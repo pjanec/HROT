@@ -50,7 +50,8 @@ internal static class OpeningPlacer
             double len = Math.Sqrt((q.X - p.X) * (q.X - p.X) + (q.Y - p.Y) * (q.Y - p.Y));
             double width = o.Type == "door" ? DoorWidth : WindowWidth;
             if (len < width + 0.1) { other++; continue; }
-            double at = Math.Clamp(bestT - width / 2, 0.05, len - width - 0.05);
+            // a wall only just longer than the opening: the upper bound can round below 0.05 (Math.Clamp would throw)
+            double at = Math.Clamp(bestT - width / 2, 0.05, Math.Max(0.05, len - width - 0.05));
             if (placed.Any(x => x.Edge == best && x.Storey == o.Storey && at < x.At + x.Width + 1e-3 && x.At < at + width + 1e-3)) { overlap++; continue; }
             placed.Add(new PlacedOpening(o.Type, best, o.Storey, Math.Round(at, 3), width, o.Type == "door" ? "d" + doors++ : null));
         }

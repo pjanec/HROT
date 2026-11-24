@@ -72,4 +72,21 @@ public sealed class OpeningPlacerDoorRuleTests
         Assert.DoesNotContain(placed, p => p.Kind == "door");
         Assert.True(counts.Doorless);
     }
+
+    /// <summary>
+    /// A door on a wall just 0.1 m longer than the door (here exactly 1.0 m) passes the length guard; the clamp's upper bound
+    /// (len - width - 0.05) then fell a rounding error below its lower bound 0.05 and <c>Math.Clamp</c> threw, aborting the whole import.
+    /// The door is placed 0.05 m in from the wall's start instead. 🔴 Red-proof: the old <c>Math.Clamp</c> ⇒ ArgumentException.
+    /// </summary>
+    [Fact]
+    public void ADoor_OnAWallJustLongEnough_IsPlaced_NotAThrow()
+    {
+        var narrow = new List<(double X, double Y)> { (0, 0), (1.0, 0), (1.0, 6), (0, 6) };   // south wall exactly 1.0 m = door + 0.1
+        var party = new PartyWalls(new[] { ("n", (IReadOnlyList<(double X, double Y)>)narrow) });
+        var (placed, counts) = OpeningPlacer.Place(narrow, "n", new List<Opening> { new("door", 0.5, 0, 0, 180, 0) }, 1, party);
+        var door = Assert.Single(placed, p => p.Kind == "door");
+        Assert.Equal(0, door.Edge);
+        Assert.Equal(0.05, door.At, 6);
+        Assert.False(counts.AddedDoor);
+    }
 }
