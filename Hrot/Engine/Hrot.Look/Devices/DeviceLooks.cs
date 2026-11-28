@@ -76,6 +76,17 @@ public static class DeviceLooks
         _ => new Rgba((byte)94, (byte)102, (byte)70, (byte)255),   // Rangefinder, Box: olive
     };
 
+    /// <summary>⭐ SD-S5e — the kind's icon (the UI's named icon, coloured by meaning: binoculars teal, the laser devices red, the drone station blue).</summary>
+    public static string IconKey(DeviceKind kind) => kind switch
+    {
+        DeviceKind.Binoculars => "device/binoculars",
+        DeviceKind.Rangefinder => "device/rangefinder",
+        DeviceKind.Designator => "device/designator",
+        DeviceKind.DroneController => "device/dronecontroller",
+        DeviceKind.Console => "device/console",
+        _ => "device/box",
+    };
+
     /// <summary>Is a raised device of this kind held to the EYES (an optic), or in front of the chest (a controller, a console, a box)?</summary>
     public static bool AtTheEyes(DeviceKind kind) => kind is DeviceKind.Binoculars or DeviceKind.Rangefinder or DeviceKind.Designator;
 

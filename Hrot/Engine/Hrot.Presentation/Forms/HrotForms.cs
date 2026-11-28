@@ -338,6 +338,16 @@ public static class HrotForms
                 AddLabel = "Add...",
                 Add = SeedKnown,
             },
+            // ⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-173 ①, mockup devices-equip.svg 28) — KIT: the devices in his kit stations (DeviceEquip.KitOf), Take away → the ONE
+            //   DeviceEquip.TakeAway; the footer counts the free kit stations. Equip… opens the type picker on Devices (stage B); until then the map's Equip ▸ (the same action)
+            new FormList
+            {
+                Label = "Kit", RowLabels = KitWords,
+                Fill = FillKit,
+                Footer = KitFooter,
+                RemoveLabel = "Take away",
+                Remove = (w, it) => { if (Hrot.Common.EntityCreation.DeviceEquip.TakeAway(w, it.Item) is { } why) Fdp.Core.Logging.FdpLog<FormDecl>.Warn("[Kit] Take away refused: {0}", why); },
+            },
             // ⭐ L-13 / CE-4313 (Scenario lifecycle LC-5) — the COMMANDER row: who he answers to (the ORBAT's Command relation). Commander… → the ONE write path the
             //   ORBAT's drop takes (`Edits.Submit(EditOp.SetCommander)`), refused by the ORBAT's own rule (`CommandHierarchyAdapter.ReparentRefusal`); Detach → no commander.
             new FormList
@@ -629,6 +639,41 @@ public static class HrotForms
         => w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && w.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(e);
 
     /// <summary>One row when he is aboard: the seat's role, the vehicle's name; the row's item is HIM (Take off disembarks him).</summary>
+    /// <summary>⭐ SD-S5e — the Kit list's row words, by the row's place (static: the label column lines up).</summary>
+    private static readonly string[] KitWords = { "Kit 1", "Kit 2", "Kit 3", "Kit 4", "Kit 5", "Kit 6", "Kit 7", "Kit 8", "Kit 9", "Kit 10", "Kit 11", "Kit 12" };
+
+    /// <summary>⭐ SD-S5e (D-173 ①) — his kit's devices, in seat order (DeviceEquip.KitOf — 0 B); none for a man with no device station.</summary>
+    private static void FillKit(EntityRepository w, Entity e, System.Collections.Generic.List<FormListItem> into)
+    {
+        Span<Hrot.Common.EntityCreation.DeviceEquip.KitSeat> kit = stackalloc Hrot.Common.EntityCreation.DeviceEquip.KitSeat[Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity];
+        int n = Hrot.Common.EntityCreation.DeviceEquip.KitOf(w, e, kit);
+        for (int i = 0; i < n && i < KitWords.Length; i++) into.Add(new FormListItem(KitWords[i], DeviceName(w, kit[i].Device), kit[i].Device));
+    }
+
+    /// <summary>⭐ SD-S5e — <i>2 of 4 kit stations free</i>; null for a man with no device station (the list then shows nothing).</summary>
+    private static string? KitFooter(EntityRepository w, Entity e)
+    {
+        int free = Hrot.Common.EntityCreation.DeviceEquip.FreeKitSeats(w, e, out int total);
+        if (total <= 0) return null;
+        if (free != _kitFree || total != _kitTotal) { _kitFree = free; _kitTotal = total; _kitText = $"{free} of {total} kit stations free"; }   // rebuilt only on a change (0 B steady)
+        return _kitText;
+    }
+    [ThreadStatic] private static int _kitFree, _kitTotal;
+    [ThreadStatic] private static string? _kitText;
+
+    /// <summary>A device's name: its own (EntityInfo), else its type's (the TKB).</summary>
+    private static FixedString64 DeviceName(EntityRepository w, Entity d)
+    {
+        if (w.IsComponentTypeRegistered<EntityInfo>() && w.HasComponent<EntityInfo>(d) && w.GetComponentRO<EntityInfo>(d).Name.Length > 0) return w.GetComponentRO<EntityInfo>(d).Name;
+        if (w.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>() && w.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.TkbIdentity>()
+            && w.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(d)
+            && w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>()!.GetByType((long)w.GetComponentRO<Fdp.Toolkit.Replication.Components.TkbIdentity>(d).TkbType) is { } t)
+            return DeviceNames.TryGetValue(t, out var cached) ? cached : DeviceNames[t] = new FixedString64(t.Name);
+        return new FixedString64("(a device)");
+    }
+    [ThreadStatic] private static System.Collections.Generic.Dictionary<Fdp.Interfaces.TkbTemplate, FixedString64>? _deviceNames;
+    private static System.Collections.Generic.Dictionary<Fdp.Interfaces.TkbTemplate, FixedString64> DeviceNames => _deviceNames ??= new();
+
     private static void FillAboard(EntityRepository w, Entity e, System.Collections.Generic.List<FormListItem> into)
     {
         if (!IsAboard(w, e)) return;

@@ -33,6 +33,15 @@ public static class Icons
             // ⭐ CE-8611 (DESIGN_Stochastic_Unit_UI UI-13, agg-ui-visuals.svg ⑨) — a MAN by his role, a VEHICLE by its class, a DOWN one; a unit draws its NATO symbol instead
             // ⭐ CE-8615 (UI-9, mockup ⑤) — the Resolution › request rows
             case "resolution/menu": icon = new("\uf522", IconPalette.Violet); return true;     // Dice — the group
+            // ⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b, mockup devices-equip.svg 27-31) — a device by its KIND (Hrot.Look DeviceLooks.IconKey), the kit list, Equip
+            case "device/binoculars": icon = new("\uf1e5", IconPalette.Teal); return true;     // Binoculars
+            case "device/rangefinder": icon = new("\uf05b", IconPalette.Error); return true;   // Crosshairs — a laser device, red
+            case "device/designator": icon = new("\uf140", IconPalette.Error); return true;    // Bullseye — a laser device, red
+            case "device/dronecontroller": icon = new("\uf03d", IconPalette.Blue); return true;   // Video — the drone's camera
+            case "device/console": icon = new("\uf26c", IconPalette.Grey); return true;       // Tv
+            case "device/box": icon = new("\uf187", IconPalette.Grey); return true;           // BoxArchive
+            case "device/kit": icon = new("\uf1b3", IconPalette.Orange); return true;         // Cubes — the Kit list
+            case "device/equip": icon = new("\uf067", IconPalette.Green); return true;        // Plus — Equip
             case "resolution/split": icon = new("\uf126", IconPalette.Blue); return true;      // CodeBranch — make physical (split)
             case "resolution/fusion": icon = new("\uf247", IconPalette.Teal); return true;     // ObjectGroup — fusion
             case "resolution/merge": icon = new("\uf387", IconPalette.Violet); return true;    // CodeMerge — aggregate
@@ -211,6 +220,14 @@ public static class Icons
         "orbat/group",
         "tab/slots",
         "resolution/menu",
+        "device/binoculars",
+        "device/rangefinder",
+        "device/designator",
+        "device/dronecontroller",
+        "device/console",
+        "device/box",
+        "device/kit",
+        "device/equip",
         "resolution/split",
         "resolution/fusion",
         "resolution/merge",

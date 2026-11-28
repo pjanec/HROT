@@ -684,10 +684,10 @@ public sealed class EntityTypeCatalogTests
         616 Rifle (pick-up) | dis 1.1.0.50.8.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
         617 Pistol (pick-up) | dis 1.1.0.50.9.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
         618 Explosive charge | dis 1.1.0.50.10.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
-        640 Laser rangefinder | dis - | family Device | folder Other | icon -
-        641 Binoculars | dis - | family Device | folder Other | icon -
-        642 Drone station | dis - | family Device | folder Other | icon -
-        643 Laser designator | dis - | family Device | folder Other | icon -
+        640 Laser rangefinder | dis - | family Device | folder Devices | icon -
+        641 Binoculars | dis - | family Device | folder Devices | icon -
+        642 Drone station | dis - | family Device | folder Devices | icon -
+        643 Laser designator | dis - | family Device | folder Devices | icon -
         1002 CivilianCar | dis 1.1.0.81.10.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         1050 Hatchback | dis 1.1.0.81.52.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         1051 DeliveryVan | dis 1.1.0.83.74.0.0 | family WheeledCar | folder Platform/Land/Cargo Truck | icon _wheeled
