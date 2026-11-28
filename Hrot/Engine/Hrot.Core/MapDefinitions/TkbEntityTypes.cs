@@ -27,6 +27,9 @@ namespace Hrot.Map.Common
         /// <summary>⭐ Simulated devices S1e-1 (DESIGN_Simulated_Devices §3.2 D-1″) — the OBSERVER HMMWV: the no-crew HMMWV plus a COMMANDER seat (6) and the device
         /// STATION (7) it operates, which starts with a laser rangefinder (<see cref="Device_LaserRangefinder"/>). 120 measured free on every lane 2026-11-28.</summary>
         public const long Truck_HMMWV_Observer = 120;
+        /// <summary>SD-S4c (devices sec 3.13f D-155) - the HMMWV with a REMOTE WEAPON STATION: the crewed HMMWV whose roof ring holds an uncrewed 7.62 mm MG (<see cref="WeaponSystem_RwsMg"/>) and whose
+        /// gunner's own device station (6) holds the <see cref="Device_RwsConsole"/> that commands it. 121 measured free on every lane 2026-11-28.</summary>
+        public const long Truck_HMMWV_Rws = 121;
         /// <summary>⭐ <c>CE-6006</c> (showcase world, DESIGN_City_Battle_Showcase §6 / D-6) — the BULLDOZER: a D9-class armoured engineering dozer, tracked, no weapon. ⛔ A permanent wire value: never reuse or renumber it.</summary>
         public const long Engineer_Bulldozer = 112;
         /// <summary>⭐ <c>CE-7014</c> (City Battle §11 R-2) — the HMMWV (102) carrying a DRONE JAMMER (a 400 m bubble, <c>JammerDto</c>): an enemy drone inside
@@ -107,6 +110,9 @@ namespace Hrot.Map.Common
         public const long WeaponSystem_ExplosiveCharge = 618;
         /// <summary>SD-S4 (devices sec 3.13b D-98) - the TOW tripod with a SIGHT UNIT in a device station its Gunner seat operates: the trainee variant (the AI TOW stays 607, untouched).</summary>
         public const long WeaponSystem_TowTripodSight = 619;
+        /// <summary>SD-S4c (devices sec 3.13f D-155) - the REMOTE WEAPON STATION's 7.62 mm MG: uncrewed (<c>NeedsOperator = false</c>), no sensor of its own (it never fights by itself), a pintle in a vehicle's ring;
+        /// commanded by a console (<see cref="Device_RwsConsole"/>). 620 measured free on every lane 2026-11-28.</summary>
+        public const long WeaponSystem_RwsMg = 620;
 
         // ⭐⭐ Simulated devices S1e-1 (docs/designs/devices/DESIGN_Simulated_Devices.md §3.1 R7-4) — DEVICES (640–659, measured free on every lane
         //   2026-11-28): items a trainee operates whose logic is a behaviour on their own brain (Gen.Device). ⛔ PERMANENT WIRE VALUES.
@@ -123,6 +129,9 @@ namespace Hrot.Map.Common
         /// <summary>SD-S4 (sec 3.13b D-92 / D-172) - the launcher SIGHT UNIT (the TOW's TAS): the fire-control unit in its mounted one-weapon profile - POWER - ARM - FIRE - VIEW; the device
         /// station of <see cref="WeaponSystem_TowTripodSight"/>.</summary>
         public const long Device_AtgmSight = 644;
+        /// <summary>SD-S4c (sec 3.13f D-154 / D-155 / D-157) - the RWS CONSOLE: the fire-control unit in its CONTROL-UNIT profile - POWER - ARM - FIRE - VIEW - SELECT - ZOOM, the MODE and RNG switches and the stick;
+        /// the device station of <see cref="Truck_HMMWV_Rws"/>. 645 measured free on every lane 2026-11-28.</summary>
+        public const long Device_RwsConsole = 645;
 
         // Lifeforms
         public const long Infantry_Rifleman = 200;

@@ -39,6 +39,8 @@ namespace Hrot.Editor.Director
         private readonly float[] _axes = new float[DeviceAxes.Count];
         private int _axesSet;   // bit k: the script set axis k
         private double _axesUntil = double.PositiveInfinity;
+        private ushort _heldBits;   // SD-S4c - the buttons the script holds down (a trigger held through a pause), by button index
+        private double _heldUntil = double.PositiveInfinity;
         private int _body;            // the possessed unit's network id (0 = none)
         private long _bound;          // the view's device (network id, 0 = the eye)
         private int _aimAt;           // aim at this unit (network id) …
@@ -134,7 +136,7 @@ namespace Hrot.Editor.Director
                 _aimAt = id; _aimPoint = null;
             }
             else if (action.AimPoint is { } p) { _aimPoint = p; _aimAt = 0; }
-            if (action.Press.Count == 0 && action.Axes.Count == 0) return null;
+            if (action.Press.Count == 0 && action.Axes.Count == 0 && action.Hold.Count == 0 && action.Release.Count == 0) return null;
             var bound = BoundEntity(w);
             if (bound.IsNull) return "the view shows no device (do: view first): a press reaches only the device the view shows";
             if (action.Press.Count > 0)
@@ -149,6 +151,19 @@ namespace Hrot.Editor.Director
                     DevicePanelClick.Press(w, _encoder, bound, type, kind, index);
                 }
             }
+            // SD-S4c - HOLD: a button held DOWN (a trigger) until its `for` seconds pass or a RELEASE names it; the level crosses like a pad's held button (D-143)
+            if (action.Hold.Count > 0 || action.Release.Count > 0)
+            {
+                var type = TypeOf(w, bound);
+                foreach (var name in action.Hold.Concat(action.Release))
+                {
+                    if (!DeviceInputEncoder.Encode(type, name, out var kind, out int index) || kind != DeviceElementKind.Button) return $"hold / release: '{name}' is not a button of the device";
+                    bool down = action.Hold.Contains(name);
+                    _encoder.Hold(bound, index, down);
+                    if (down) _heldBits |= (ushort)(1 << index); else _heldBits &= (ushort)~(1 << index);
+                }
+                if (action.Hold.Count > 0) _heldUntil = action.For > 0d ? rel + action.For : double.PositiveInfinity;
+            }
             foreach (var (axis, value) in action.Axes) { _axes[axis] = value; _axesSet |= 1 << axis; }
             if (action.Axes.Count > 0) _axesUntil = action.For > 0d ? rel + action.For : double.PositiveInfinity;
             return null;
@@ -161,6 +176,11 @@ namespace Hrot.Editor.Director
             if (n == 0) return;
             if (rel + 1e-9 >= _axesUntil) { Array.Clear(_axes); _axesUntil = double.PositiveInfinity; }
             var bound = BoundEntity(w);
+            if (_heldBits != 0 && rel + 1e-9 >= _heldUntil)   // SD-S4c - the `for` of a hold is over: let go
+            {
+                if (!bound.IsNull) for (int k = 0; k < 16; k++) if ((_heldBits & (1 << k)) != 0) _encoder.Hold(bound, k, false);
+                _heldBits = 0; _heldUntil = double.PositiveInfinity;
+            }
             if (!_bound.Equals(0L) && bound.IsNull) _bound = 0;   // dropped, taken, handed over: back to the eye (as the station does)
             var look = LookFrom(w, bound.IsNull ? _sources[0] : bound);
             for (int i = 0; i < n; i++)

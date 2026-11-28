@@ -46,6 +46,33 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
         public double LastNow;
         /// <summary>The press counters last seen and the operator epoch they are based on (the ONE tracker every device keeps).</summary>
         public Fdp.Toolkit.Behavior.Devices.DevicePressTracker Presses;
+        // SD-S4c (DESIGN_Simulated_Devices sec 3.13f D-147 / D-151 / D-154 / D-157, sec 3.13g D-181; APPENDED, R-4301) - the CONTROL-UNIT profile's memory (FireControlUnitConsole); 0 on a mounted unit.
+        /// <summary>0 = not resolved yet, 1 = the MOUNTED one-weapon profile (the launcher sight unit), 2 = the CONTROL-UNIT profile (<c>DeviceDefDto.ControlUnit</c>) - resolved once from the type.</summary>
+        public byte Profile;
+        /// <summary>The weapon index in <c>ControlledEntities</c> (0 - 3) the console commands now.</summary>
+        public byte Selected;
+        /// <summary>0 SINGLE, 1 BURST, 2 AUTO (<see cref="FireControl.FireMode"/>) - forced 0 on a per-press weapon (D-157).</summary>
+        public byte FireMode;
+        /// <summary>The zoom step (index into <see cref="FireControlUnitConsole.ZoomSteps"/>).</summary>
+        public byte Zoom;
+        /// <summary>1 while FIRE is held on AUTO and the weapon may fire (<see cref="FireControl.Trigger"/>) - the lamp's FIRING.</summary>
+        public byte Trigger;
+        /// <summary>1 when the selected weapon's gun is on the commanded line (its <c>WeaponTaskStatus</c> OnTarget) - the lamp's SLEWING until then.</summary>
+        public byte OnTarget;
+        /// <summary>1 once <see cref="LayAz"/> / <see cref="LayEl"/> hold the commanded lay (taken from the gun's own aim when the weapon is first selected).</summary>
+        public byte LayInit;
+        /// <summary>RNG: the switch position last seen (0 AUTO, 1 HOLD); the range is latched on the step to HOLD.</summary>
+        public byte RngPos;
+        /// <summary>1 when the weapon's actual aim (<see cref="AimAz"/> / <see cref="AimEl"/>) is known.</summary>
+        public byte AimKnown;
+        /// <summary>The commanded lay (radians, world: azimuth counter-clockwise from +x, elevation up) - integrated from the stick on live frames only.</summary>
+        public float LayAz, LayEl;
+        /// <summary>The weapon's ACTUAL aim (radians, world) - the barrel, which lags the lay (the HUD's GUN marker).</summary>
+        public float AimAz, AimEl;
+        /// <summary>RNG HOLD: the held range (m), latched from the muscle's measured range; 0 = AUTO (the muscle measures).</summary>
+        public float HeldRange;
+        /// <summary>The range the muscle measured under the line (m, 0 = none) - the HUD's RANGE.</summary>
+        public float MeasuredRange;
     }
 
     /// <summary>
@@ -56,5 +83,17 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
     {
         public const int Count = 4;
         public const int Power = 0, Arm = 1, Fire = 2, View = 3;
+    }
+
+    /// <summary>
+    /// SD-S4c (sec 3.13f D-154 / D-157) - the CONTROL UNIT's input elements, by index within their kind (the TKB type's order, pinned by <c>FireControlUnitTests</c>): the BUTTONS POWER, ARM, FIRE, VIEW (the same four as
+    /// the mounted unit's), SELECT, ZOOM; the SWITCHES MODE (3 positions SINGLE / BURST / AUTO) and RNG (AUTO / HOLD); the AXES YAW and PITCH (the stick: a lay RATE).
+    /// </summary>
+    public static class ControlUnitChannels
+    {
+        public const int Count = 6;
+        public const int Power = 0, Arm = 1, Fire = 2, View = 3, Select = 4, Zoom = 5;
+        public const int ModeSwitch = 0, RngSwitch = 1;
+        public const int YawAxis = 0, PitchAxis = 1;
     }
 }

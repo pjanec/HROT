@@ -224,7 +224,7 @@ namespace Hrot.Map.Definitions.Tkb
         /// stay enclosed, and the roof-ring STATION (4) it operates — a pintle, all round (the weapon's own limits), NeedsGunner — that
         /// starts with an M2. The ring's pivot is 2.3 m up (the station 2.0 m + the weapon's 0.3 m pivot), over the rear seats.
         /// </summary>
-        private static Fdp.Toolkit.Tkb.Domain.CarrierDefDto HmmwvSeats(bool crewed)
+        private static Fdp.Toolkit.Tkb.Domain.CarrierDefDto HmmwvSeats(bool crewed, long ringWeapon = TkbEntityTypes.WeaponSystem_M2Hmg)
         {
             var dto = Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PassengerSeats(3);
             dto.Seats.Add(new SeatDto
@@ -238,7 +238,7 @@ namespace Hrot.Map.Definitions.Tkb
                 Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Pintle, OperatedBy = 3, NeedsGunner = true,
                 // ⭐ 2026-10-31 — 0.45 m FORWARD of the gunner (he stands behind his gun at the ring's front edge): at the same X as him the M2's
                 //   receiver sat on his head (seen on the CE-1459 render)
-                X = 0.05f, Z = HmmwvRingPivotZ - WeaponPivotZ, StartWith = TkbEntityTypes.WeaponSystem_M2Hmg,
+                X = 0.05f, Z = HmmwvRingPivotZ - WeaponPivotZ, StartWith = ringWeapon,
                 // ⭐ 2026-10-31 — EXPOSED: the ring is on the roof. Without it the station inherited the ENCLOSED carrier, the M2 counted as a hidden
                 //   passenger (PhysicalPresence.IsEnclosedPassenger) and the 3-D map never drew it — the user saw only the gunner standing there
                 Exposed = true,
@@ -271,6 +271,21 @@ namespace Hrot.Map.Definitions.Tkb
             {
                 Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 6,
                 X = 0.6f, Y = -0.45f, Z = 1.45f, StartWith = TkbEntityTypes.Device_LaserRangefinder,
+            });
+            return dto;
+        }
+
+        /// <summary>
+        /// SD-S4c (DESIGN_Simulated_Devices sec 3.13f D-155) - the REMOTE WEAPON STATION variant's seats: the HMMWV's (0-5, their indices kept; the roof ring (4) holds the uncrewed RWS MG), then the
+        /// console's device STATION (6) the Gunner seat (3) operates, starting with the RWS console that COMMANDS the weapon in seat 4 (<c>ControlsSeat</c>; the preset fills both, the console is
+        /// created with <c>ControlledEntities</c> naming the weapon). The console sits low in the gunner's well, where he stands.
+        /// </summary>
+        private static Fdp.Toolkit.Tkb.Domain.CarrierDefDto RwsSeats(Fdp.Toolkit.Tkb.Domain.CarrierDefDto dto)
+        {
+            dto.Seats.Add(new SeatDto
+            {
+                Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 3, ControlsSeat = 4,
+                X = -0.2f, Z = 1.1f, StartWith = TkbEntityTypes.Device_RwsConsole,
             });
             return dto;
         }
@@ -379,6 +394,27 @@ namespace Hrot.Map.Definitions.Tkb
                     Magnifications = { 10f },
                 })
                 .HiddenFromPalette(TkbEntityTypes.Device_AtgmSight);
+            // SD-S4c (sec 3.13f D-154 / D-155 / D-157, sec 3.13g D-172) - the RWS CONSOLE: the ONE fire-control unit in its CONTROL-UNIT profile (it commands the weapon its ControlledEntities name).
+            //   Buttons POWER, ARM, FIRE, VIEW (the same four indices as the sight unit), SELECT, ZOOM; the MODE switch (3 positions SINGLE / BURST / AUTO) and the RNG switch (AUTO / HOLD); the stick's two
+            //   axes (YAW, PITCH: a lay RATE). Hotkeys are proposals (M / B / J / Esc are never shadowed). 4x / 8x / 16x camera, a 2 s self-test (ControlUnitChannels, pinned by FireControlUnitTests)
+            builder.DefineVehicle(TkbEntityTypes.Device_RwsConsole, "RWS console")
+                .WithDevice(TkbEntityTypes.Device_RwsConsole, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
+                {
+                    Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceFireControlUnit,
+                    FireControl = true,
+                    ControlUnit = true,
+                    TestSeconds = 2f,
+                    Elements =
+                    {
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("POWER", "P"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("ARM", "A"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("FIRE", "F"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("VIEW", "V"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("SELECT", "S"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("ZOOM", "Z"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Switch("MODE", 3, "G"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Switch("RNG", 2, "R"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("YAW"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("PITCH"),
+                    },
+                    Magnifications = { 4f, 8f, 16f },
+                })
+                .HiddenFromPalette(TkbEntityTypes.Device_RwsConsole);
         }
 
         /// <summary>⭐ SD-S5b (D-120) — the rangefinder's stacking station: a device stacked on it sits this high above it (m).</summary>
@@ -638,6 +674,14 @@ namespace Hrot.Map.Definitions.Tkb
                     DispersionMils = 3f, MagazineSize = 200, ReloadSeconds = 6f, FireOnMove = true, Category = WeaponCategory.MachineGun, TurretIndex = 0,
                     AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb762Ball), MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0f) },
                 Pintle(-20f, 60f, 120f, 60f, 0.2f), new(0.3f, 1f, 30f), sensorRange: 1200f, report: MgReport);
+            // SD-S4c (devices sec 3.13f D-155) - the REMOTE WEAPON STATION's 7.62 mm MG: the sentry's gun with NO sensor (it never fights by itself) and an all-round pintle ring, for a vehicle's station; its controller is
+            //   the host / the possessed gunner (ControllerOf), who fires it from the console (D-150). 200-round belt of 600 rpm, the sentry's own ammunition.
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_RwsMg, "RWS 7.62 mm MG", 5,
+                new WeaponSystemDto { NeedsOperator = false, Portable = WeaponPortability.Static, MountKinds = MountKinds.Pintle },
+                new WeaponMount { WeaponType = "7.62mm_RWS", Ammunition = 400, Range = 900, RateOfFire = 600, Penetration = 8, DamagePerHit = 30,
+                    DispersionMils = 3f, MagazineSize = 200, ReloadSeconds = 6f, FireOnMove = true, Category = WeaponCategory.MachineGun, TurretIndex = 0,
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb762Ball), MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0f) },
+                Pintle(-20f, 60f, 90f, 60f, 0.2f), new(0.3f, 1f, 30f), report: MgReport);
 
             // ⭐⭐ Indirect fire IF-1 (I8, IF-G; docs/designs/indirect-fire/DESIGN_Indirect_Fire.md §4) — the tubes and the towed gun: weapon
             //   systems crewed through their Gunner seat (+ a loader's for a two-man tube), class Mortar 1.1.*.10 / TowedArtillery 1.1.*.5.
@@ -864,7 +908,7 @@ namespace Hrot.Map.Definitions.Tkb
         /// <summary>⭐ <c>CE-4617</c> (RV-17) — the radar SAM's mast: its radar's (and so its sight's) height above the ground, m.</summary>
         public const float RadarSamMastM = 6f;
 
-        private static void Hmmwv(NedTkbBuilder builder, long type, string name, bool crewed, bool observer = false)
+        private static void Hmmwv(NedTkbBuilder builder, long type, string name, bool crewed, bool observer = false, bool rws = false)
         {
             builder
                 .DefineVehicle(type, name)
@@ -899,8 +943,8 @@ namespace Hrot.Map.Definitions.Tkb
                     c.SensorRange = 2000;
                 })
                 .WithFaction(type, 1)
-                .WithCarrier(type, observer ? ObserverSeats(HmmwvSeats(crewed)) : HmmwvSeats(crewed))   // ⭐ CE-2151 three passengers; ⭐ ui P1 + the roof ring; ⭐ 2026-10-31 a driver seat a player can take
-                .WithBehavior(type, crewed ? Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop : null)   // ⭐ CE-8318 — the crewed HMMWV (its roof M2 manned) fights by default
+                .WithCarrier(type, rws ? RwsSeats(HmmwvSeats(crewed, TkbEntityTypes.WeaponSystem_RwsMg)) : observer ? ObserverSeats(HmmwvSeats(crewed)) : HmmwvSeats(crewed))   // ⭐ CE-2151 three passengers; ⭐ ui P1 + the roof ring; ⭐ 2026-10-31 a driver seat a player can take
+                .WithBehavior(type, crewed && !rws ? Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop : null)   // SD-S4c: a remote weapon station is the trainee's, not the vehicle SOP's;  ⭐ CE-8318 — the crewed HMMWV (its roof M2 manned) fights by default
                 .WithSignatures(type, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))   // ⭐ CE-3281 — its M2 reports as its own weapon system
                 .WithDisType(type, new DISEntityType { Kind = 1, Domain = 1, Country = UnitedStates, Category = 6 });   // CE-1017 S0: 6 = small wheeled utility vehicle (SISO-REF-010); 3 read "armored utility vehicle"
         }
@@ -1294,6 +1338,8 @@ namespace Hrot.Map.Definitions.Tkb
             Hmmwv(builder, TkbEntityTypes.Truck_HMMWV_NoCrew, "HMMWV (M2, no crew)", crewed: false);
             // ⭐ Simulated devices S1e-1 (DESIGN_Simulated_Devices §3.2 D-1″) — the OBSERVER HMMWV: the no-crew HMMWV + a commander seat and the device station he operates
             Hmmwv(builder, TkbEntityTypes.Truck_HMMWV_Observer, "HMMWV (observer, rangefinder)", crewed: false, observer: true);
+            // SD-S4c (devices sec 3.13f D-155) - the HMMWV with a REMOTE WEAPON STATION: its roof ring holds the uncrewed RWS 7.62 mm MG, its gunner's device station the console that commands it
+            Hmmwv(builder, TkbEntityTypes.Truck_HMMWV_Rws, "HMMWV (RWS)", crewed: true, rws: true);
             // ⭐ CE-7014 (City Battle R-2) — the HMMWV with a DRONE JAMMER: the crewed HMMWV plus the jammer's bubble; DIS subcategory 9 (HROT-local) tells it apart
             Hmmwv(builder, TkbEntityTypes.Ew_DroneJammer, "HMMWV (drone jammer)", crewed: true);
             builder.WithDisType(TkbEntityTypes.Ew_DroneJammer, new DISEntityType { Kind = 1, Domain = 1, Country = UnitedStates, Category = 6, Subcategory = 9 });

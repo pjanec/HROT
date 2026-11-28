@@ -329,5 +329,323 @@ namespace Hrot.SimHost.Tests
             r.Run(1f);
             Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
         }
+
+        // -- SD-S4c: the CONTROL-UNIT profile (docs/designs/devices/DESIGN_Simulated_Devices.md sec 3.13f D-147 - D-157, sec 3.13g D-181) -------------------------------------------------
+
+        /// <summary>The console beside the weapons it commands (slots 0 and 1): the unit's own half only - the controller and the muscle have their own rails (scenarios dv-rws-*).</summary>
+        private sealed class ConsoleRig : IDisposable
+        {
+            public readonly EntityRepository W = new();
+            public readonly Entity Weapon, Turret, Device;
+            public Entity Second, SecondTurret;
+            public FireControlUnitBehavior.FireControlUnitParams P;
+            public FireControlUnitBehavior.FireControlUnitWork Ws;
+            public double Time;
+            private readonly byte[] _presses = new byte[16];
+            private readonly byte[] _switches = new byte[8];
+            private readonly float[] _axes = new float[4];
+            private ushort _held;
+            private Fdp.Toolkit.Replication.Services.NetworkEntityMap _map = null!;
+
+            public ConsoleRig(long weaponType = TkbEntityTypes.WeaponSystem_RwsMg, int rounds = 200)
+            {
+                SimHostComponentRegistry.RegisterAll(W);
+                CognitiveComponentRegistry.RegisterAll(W);
+                var tkb = HrotEnvironment.CreateTkb();
+                W.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(tkb);
+                BrainPhase.Prepare(W);
+                _map = new Fdp.Toolkit.Replication.Services.NetworkEntityMap();
+                W.SetSingletonManaged(_map);
+
+                (Weapon, Turret) = NewWeapon(weaponType, rounds, 5001, new Vector3(10f, 0f, 0f));
+
+                Device = W.CreateEntity();
+                W.AddComponent(Device, new SimTransform { Position = new Vector3(9f, 0f, 1.1f), Rotation = Quaternion.Identity });
+                W.AddComponent(Device, new DeviceInfo { DeviceType = TkbEntityTypes.Device_RwsConsole, Behavior = new FixedString64(BehaviorNames.DeviceFireControlUnit) });
+                W.AddComponent(Device, new FireControl());      // as DeviceTkbTranslator creates a fire-control device
+                W.AddComponent(Device, new GuidedFlight());
+                W.AddComponent(Device, ControlledEntities.Of(5001));
+                Input();
+            }
+
+            private (Entity, Entity) NewWeapon(long type, int rounds, int netId, Vector3 at)
+            {
+                var weapon = W.CreateEntity();
+                W.AddComponent(weapon, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+                W.AddComponent(weapon, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)type });
+                W.AddComponent(weapon, new WeaponState { Ammo = rounds, MaxAmmo = rounds, MagazineSize = 200, MagazineRounds = Math.Min(rounds, 200) });
+                W.AddComponent(weapon, new WeaponSystemState { Deploy = WeaponDeploy.Deployed });
+                W.AddComponent(weapon, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = netId });
+                _map.Register(netId, weapon);
+                var turret = TurretParts.Ensure(W, weapon, 0);
+                W.AddComponent(turret, default(WeaponTaskStatus));
+                return (weapon, turret);
+            }
+
+            /// <summary>A second weapon in slot 2 (slot 1 stays empty: SELECT skips it).</summary>
+            public void AddSecond(long type = TkbEntityTypes.WeaponSystem_RwsMg)
+            {
+                (Second, SecondTurret) = NewWeapon(type, 200, 5002, new Vector3(12f, 3f, 0f));
+                var slots = W.GetComponentRO<ControlledEntities>(Device);
+                slots.Entity2 = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(5002));
+                W.SetComponent(Device, slots);
+            }
+
+            public FireControlUnitState St => UnitMemory.Get<FireControlUnitState>(W, Device);
+            public FireControl Fc => W.GetComponentRO<FireControl>(Device);
+
+            public void Press(int button) { _presses[button]++; Input(); }
+            public void Hold(int button, bool down) { if (down) _held |= (ushort)(1 << button); else _held &= (ushort)~(1 << button); Input(); }
+            public void SetSwitch(int index, int position) { _switches[index] = (byte)position; Input(); }
+            public void Stick(float yaw, float pitch) { _axes[ControlUnitChannels.YawAxis] = yaw; _axes[ControlUnitChannels.PitchAxis] = pitch; Input(); }
+
+            private void Input()
+            {
+                var c = new DeviceControl { Held = _held };
+                for (int i = 0; i < 16; i++) c.Presses[i] = _presses[i];
+                for (int i = 0; i < 8; i++) c.Switches[i] = _switches[i];
+                for (int i = 0; i < 4; i++) c.Axes[i] = _axes[i];
+                var input = new DeviceInput { Control = c };
+                if (W.HasComponent<DeviceInput>(Device)) W.SetComponent(Device, input); else W.AddComponent(Device, input);
+            }
+
+            public void Frame(float dt = Dt)
+            {
+                Time += dt;
+                W.SetSingleton(new GlobalTime { TotalTime = Time, DeltaTime = dt });
+                ControlledBy.PrepareFrame(W);   // the brains' serial pre-pass: the console reads its weapon from it
+                if (FireControlUnitBehavior.Tick(ref P, ref Ws, Device, W) != Fbt.NodeStatus.Running) throw new InvalidOperationException("the unit ended");
+            }
+
+            public void Run(float seconds, float dt = Dt) { for (int i = 0, n = (int)MathF.Round(seconds / (dt > 0f ? dt : Dt)); i < n; i++) Frame(dt); }
+
+            /// <summary>POWER, the 2 s self-test, ARM: ARMED on a live frame.</summary>
+            public void Armed()
+            {
+                Run(0.1f); Press(ControlUnitChannels.Power); Run(FireControlUnitConsole.TestSeconds + 0.2f);
+                Press(ControlUnitChannels.Arm); Run(0.1f);
+            }
+
+            public void Dispose() => W.Dispose();
+        }
+
+        /// <summary>
+        /// D-142 / D-154 / D-155 - the console's TKB type: the control-unit profile of the ONE behaviour, its elements in the wire order the behaviour reads (the buttons, the MODE and RNG switches, the two
+        /// stick axes), the self-test and zoom steps the behaviour mirrors; and the <c>HMMWV (RWS)</c> carries the uncrewed RWS MG in its ring and the console in the gunner's own device station, paired by seat.
+        /// </summary>
+        [Fact]
+        public void SDS4c_TheConsoleType_NamesItsElementsInWireOrder_AndTheRwsHmmwvCarriesBothPaired()
+        {
+            var tkb = HrotEnvironment.CreateTkb();
+            var d = tkb.GetByType(TkbEntityTypes.Device_RwsConsole)!.GetDescriptor<DeviceDefDto>()!;
+            Assert.Equal(BehaviorNames.DeviceFireControlUnit, d.Behavior);
+            Assert.True(d.FireControl);
+            Assert.True(d.ControlUnit);
+            Assert.False(tkb.GetByType(TkbEntityTypes.Device_AtgmSight)!.GetDescriptor<DeviceDefDto>()!.ControlUnit);
+            Assert.Equal(FireControlUnitConsole.TestSeconds, d.TestSeconds);
+            Assert.Equal(FireControlUnitConsole.ZoomSteps, d.Magnifications.ToArray());
+            Assert.Equal(ControlUnitChannels.Count, d.CountOf(DeviceElementKind.Button));
+            Assert.Equal(ControlUnitChannels.Power, d.ButtonOf("POWER"));
+            Assert.Equal(ControlUnitChannels.Arm, d.ButtonOf("ARM"));
+            Assert.Equal(ControlUnitChannels.Fire, d.ButtonOf("FIRE"));
+            Assert.Equal(ControlUnitChannels.View, d.ButtonOf("VIEW"));
+            Assert.Equal(ControlUnitChannels.Select, d.ButtonOf("SELECT"));
+            Assert.Equal(ControlUnitChannels.Zoom, d.ButtonOf("ZOOM"));
+            Assert.True(d.TryElement("MODE", out var kind, out int index)); Assert.Equal((DeviceElementKind.Switch, ControlUnitChannels.ModeSwitch), (kind, index));
+            Assert.Equal(3, d.ElementAt(DeviceElementKind.Switch, ControlUnitChannels.ModeSwitch)!.Positions);   // SINGLE - BURST - AUTO (D-157)
+            Assert.True(d.TryElement("RNG", out kind, out index)); Assert.Equal((DeviceElementKind.Switch, ControlUnitChannels.RngSwitch), (kind, index));
+            Assert.True(d.TryElement("YAW", out kind, out index)); Assert.Equal((DeviceElementKind.Axis, ControlUnitChannels.YawAxis), (kind, index));
+            Assert.True(d.TryElement("PITCH", out kind, out index)); Assert.Equal((DeviceElementKind.Axis, ControlUnitChannels.PitchAxis), (kind, index));
+
+            var seats = tkb.GetByType(TkbEntityTypes.Truck_HMMWV_Rws)!.GetDescriptor<CarrierDefDto>()!.Seats;
+            Assert.Equal(TkbEntityTypes.WeaponSystem_RwsMg, seats[4].StartWith);
+            Assert.Equal(TkbEntityTypes.Device_RwsConsole, seats[6].StartWith);
+            Assert.Equal(3, seats[6].OperatedBy);            // the gunner works it
+            Assert.Equal(4, seats[6].ControlsSeat);          // and it commands the weapon in the ring
+            Assert.Equal(-1, tkb.GetByType(TkbEntityTypes.Truck_HMMWV)!.GetDescriptor<CarrierDefDto>()!.Seats[4].ControlsSeat);
+            var weapon = tkb.GetByType(TkbEntityTypes.WeaponSystem_RwsMg)!.GetDescriptor<WeaponSystemDto>()!;
+            Assert.False(weapon.NeedsOperator);              // an uncrewed station weapon
+        }
+
+        /// <summary>
+        /// D-154 / D-157 / D-112 - the console's procedure and its FIRE: ARM needs the selected weapon loaded (refused, never queued); on SINGLE a press is ONE launch request and on BURST too (the
+        /// controller makes the burst), on AUTO a press asks nothing and the held FIRE is the trigger level; a per-press weapon (a launcher) offers SINGLE only (MODE refused).
+        /// Red-proof (compiles): <c>perPress</c> ignored => the launcher reads AUTO => red.
+        /// </summary>
+        [Fact]
+        public void SDS4c_TheProcedure_ArmNeedsARound_AndFireIsPerModeAPressOrTheHeldLevel_AndALauncherOffersSingleOnly()
+        {
+            using (var empty = new ConsoleRig(rounds: 0))
+            {
+                empty.Run(0.1f); empty.Press(ControlUnitChannels.Power); empty.Run(FireControlUnitConsole.TestSeconds + 0.2f);
+                Assert.Equal(FireControlPhase.Standby, empty.St.Phase);
+                empty.Press(ControlUnitChannels.Arm); empty.Run(0.2f);
+                Assert.Equal(FireControlPhase.Standby, empty.St.Phase);           // ARM on an empty weapon: refused
+                Assert.Equal(0, empty.Fc.Ready);
+            }
+
+            using var r = new ConsoleRig();
+            r.Run(0.1f);
+            r.Press(ControlUnitChannels.Fire); r.Run(0.2f);                       // FIRE while OFF: nothing
+            Assert.Equal(0u, r.Fc.LaunchSeq);
+            r.Press(ControlUnitChannels.Power); r.Run(0.5f);
+            Assert.Equal(FireControlPhase.Test, r.St.Phase);
+            r.Run(FireControlUnitConsole.TestSeconds);
+            Assert.Equal(FireControlPhase.Standby, r.St.Phase);
+            r.Press(ControlUnitChannels.Arm); r.Run(0.1f);
+            Assert.Equal(FireControlPhase.Armed, r.St.Phase);
+            Assert.Equal(1, r.Fc.Ready);
+            Assert.Equal(200, r.St.Missiles);
+
+            r.Press(ControlUnitChannels.Fire); r.Run(0.1f);                       // SINGLE (switch position 0)
+            Assert.Equal(1u, r.Fc.LaunchSeq);
+            Assert.Equal(0, r.Fc.FireMode);
+            Assert.Equal(0, r.Fc.Trigger);
+            r.SetSwitch(ControlUnitChannels.ModeSwitch, 1); r.Press(ControlUnitChannels.Fire); r.Run(0.1f);   // BURST: the press is a request, the controller fires the burst
+            Assert.Equal(2u, r.Fc.LaunchSeq);
+            Assert.Equal(1, r.Fc.FireMode);
+            r.SetSwitch(ControlUnitChannels.ModeSwitch, 2); r.Hold(ControlUnitChannels.Fire, true); r.Press(ControlUnitChannels.Fire); r.Run(0.5f);   // AUTO: held
+            Assert.Equal(2u, r.Fc.LaunchSeq);                                     // no launch request: the level is the trigger
+            Assert.Equal(2, r.Fc.FireMode);
+            Assert.Equal(1, r.Fc.Trigger);
+            Assert.Equal(1, r.St.Trigger);
+            r.Hold(ControlUnitChannels.Fire, false); r.Run(0.1f);
+            Assert.Equal(0, r.Fc.Trigger);                                        // released: it stops
+
+            using var launcher = new ConsoleRig(TkbEntityTypes.WeaponSystem_TowTripod, 4);
+            launcher.SetSwitch(ControlUnitChannels.ModeSwitch, 2);
+            launcher.Armed();
+            Assert.Equal(FireControlPhase.Armed, launcher.St.Phase);
+            Assert.Equal(0, launcher.Fc.FireMode);                                // MODE refused: a launcher offers SINGLE only
+            launcher.Hold(ControlUnitChannels.Fire, true); launcher.Run(0.3f);
+            Assert.Equal(0, launcher.Fc.Trigger);
+        }
+
+        /// <summary>
+        /// D-151 / D-83 / D-181 - the stick is a lay RATE: the lay starts where the gun points, a full right deflection turns it clockwise at <see cref="FireControlUnitConsole.SlewDegPerSec"/> on
+        /// live frames only (nothing in a pause, nothing while off), the elevation stays inside its limits, and the unit writes the lay on ITSELF as the sight LINE the muscle ranges (Aim = Line,
+        /// no guide line of its own).
+        /// Red-proof (compiles): the <c>live</c> term dropped from the integration => the pause turns the lay => red.
+        /// </summary>
+        [Fact]
+        public void SDS4c_TheStick_TurnsTheLayByRate_OnLiveFramesOnly_AndTheUnitWritesTheSightLine()
+        {
+            using var r = new ConsoleRig();
+            r.Stick(1f, 0f); r.Run(0.5f);                                         // OFF: the stick is dead
+            Assert.Equal(0f, r.St.LayAz, 3);
+            r.Stick(0f, 0f);
+            r.Press(ControlUnitChannels.Power); r.Run(FireControlUnitConsole.TestSeconds + 0.3f);
+            Assert.Equal(FireControlPhase.Standby, r.St.Phase);
+            Assert.Equal(0f, r.St.LayAz, 3);
+            Assert.Equal(new Vector3(1f, 0f, 0f).X, r.Fc.LayDir.X, 3);            // the gun points along +x: the lay starts there
+            r.Stick(1f, 0f); r.Run(1f);                                           // right, a second
+            Assert.InRange(r.St.LayAz * 180f / MathF.PI, -FireControlUnitConsole.SlewDegPerSec - 1f, -FireControlUnitConsole.SlewDegPerSec + 1f);
+            float held = r.St.LayAz;
+            r.Run(1f, dt: 0f);                                                    // a paused second: the stick is ignored
+            Assert.Equal(held, r.St.LayAz);
+            r.Stick(0f, 1f); r.Run(10f);                                          // up for ever: clamped at the limit
+            Assert.Equal(FireControlUnitConsole.MaxElevationDeg, r.St.LayEl * 180f / MathF.PI, 1);
+
+            var fc = r.Fc;
+            Assert.Equal(FireControlAims.Line, fc.Aim);
+            Assert.Equal(1f, fc.LayDir.Length(), 3);
+            Assert.Equal(FireControlUnitConsole.Direction(r.St.LayAz, r.St.LayEl), fc.LayDir);
+            Assert.Equal(Vector3.Zero, fc.GuideDir);                              // no guide line: the muscle's LINE starts at the weapon's sight
+            Assert.Equal(0, fc.ViewFromRound);
+        }
+
+        /// <summary>
+        /// D-78 / D-154 / D-157 - in a pause FIRE is refused and never remembered (READY off, no launch request, no trigger level), while MODE, ZOOM and RNG - device state - still act; the view is the
+        /// weapon's sight (<c>DeviceViewMode.WeaponSight</c>) from STANDBY on and none while off.
+        /// Red-proof (compiles): the <c>live</c> term dropped from <c>ready</c> => the pause launches => red.
+        /// </summary>
+        [Fact]
+        public void SDS4c_Pause_RefusesFire_ButModeZoomAndRngAct_AndTheViewIsTheWeaponsSight()
+        {
+            using var r = new ConsoleRig();
+            r.Run(0.1f);
+            Assert.False(r.W.HasComponent<DeviceView>(r.Device) && r.W.GetComponentRO<DeviceView>(r.Device).Mode == DeviceViewMode.WeaponSight);   // OFF: not the weapon's sight
+            r.Armed();
+            var view = r.W.GetComponentRO<DeviceView>(r.Device);
+            Assert.Equal(r.Weapon, view.Entity);
+            Assert.Equal(DeviceViewMode.WeaponSight, view.Mode);
+
+            r.Run(0.2f, dt: 0f);
+            Assert.Equal(0, r.Fc.Ready);
+            r.Press(ControlUnitChannels.Fire); r.Run(0.2f, dt: 0f);               // SINGLE FIRE in pause
+            r.SetSwitch(ControlUnitChannels.ModeSwitch, 2); r.Hold(ControlUnitChannels.Fire, true); r.Run(0.2f, dt: 0f);   // AUTO, held, in pause
+            Assert.Equal(0u, r.Fc.LaunchSeq);
+            Assert.Equal(0, r.Fc.Trigger);
+            Assert.Equal(2, r.Fc.FireMode);                                       // MODE acts in pause (device state)
+            int zoom = r.St.Zoom;
+            r.Press(ControlUnitChannels.Zoom); r.Run(0.1f, dt: 0f);
+            Assert.Equal((zoom + 1) % FireControlUnitConsole.ZoomSteps.Length, r.St.Zoom);
+            Assert.Equal(DeviceOptics.FovDegrees(FireControlUnitConsole.Magnification(r.St.Zoom)), r.W.GetComponentRO<DevicePose>(r.Device).FovDegrees, 3);
+            r.Hold(ControlUnitChannels.Fire, false);
+            r.Run(0.2f);                                                          // resume: the refused press is gone
+            Assert.Equal(0u, r.Fc.LaunchSeq);
+            Assert.Equal(0, r.Fc.Trigger);
+        }
+
+        /// <summary>
+        /// D-181 - RNG: on AUTO the muscle measures the range under the line (the unit holds none: <c>FireControl.RangeM</c> 0); the step to HOLD latches the range the muscle reported at that moment
+        /// and back to AUTO frees it; the weapon's reported aim is copied into the unit's OWN <c>FireControl.AimPoint</c> (never a write across entities), and "gun on the line" is its status.
+        /// </summary>
+        [Fact]
+        public void SDS4c_Rng_LatchesTheMusclesMeasuredRange_AndTheStatusIsCopiedOntoTheUnit()
+        {
+            using var r = new ConsoleRig();
+            r.Armed();
+            r.W.SetComponent(r.Turret, new WeaponTaskStatus { State = WeaponTaskState.Slewing, MeasuredRange = 312f, AimPoint = new Vector3(300f, 4f, 1f) });
+            r.Run(0.1f);
+            Assert.Equal(0f, r.Fc.RangeM);                                        // AUTO
+            Assert.Equal(0, r.St.OnTarget);                                       // SLEWING
+            Assert.Equal(new Vector3(300f, 4f, 1f), r.Fc.AimPoint);
+            Assert.Equal(312f, r.St.MeasuredRange);
+            r.W.SetComponent(r.Turret, new WeaponTaskStatus { State = WeaponTaskState.OnTarget, MeasuredRange = 312f, AimPoint = new Vector3(300f, 4f, 1f) });
+            r.SetSwitch(ControlUnitChannels.RngSwitch, 1); r.Run(0.1f);           // HOLD
+            Assert.Equal(1, r.St.OnTarget);
+            Assert.Equal(312f, r.Fc.RangeM);
+            r.W.SetComponent(r.Turret, new WeaponTaskStatus { State = WeaponTaskState.OnTarget, MeasuredRange = 90f });
+            r.Run(0.1f);
+            Assert.Equal(312f, r.Fc.RangeM);                                      // held: the new measurement does not move it
+            r.SetSwitch(ControlUnitChannels.RngSwitch, 0); r.Run(0.1f);
+            Assert.Equal(0f, r.Fc.RangeM);                                        // AUTO again
+        }
+
+        /// <summary>D-147 / D-154 - SELECT steps through the connected weapons (an empty slot is skipped), re-takes the lay from the new gun, drops ARMED to STANDBY when the new weapon is unloaded
+        /// (D-112), and does nothing with one weapon or while OFF.</summary>
+        [Fact]
+        public void SDS4c_Select_StepsTheConnectedWeapons_SkipsEmptySlots_AndRetakesTheLay()
+        {
+            using var r = new ConsoleRig();
+            r.AddSecond();
+            r.Run(0.1f);
+            r.Press(ControlUnitChannels.Select); r.Run(0.1f);                     // OFF: refused
+            Assert.Equal(0, r.St.Selected);
+            r.Armed();
+            r.W.SetComponent(r.SecondTurret, new TurretPose { Azimuth = (Fdp.Core.Angle)(1.0f) });   // the second gun points elsewhere
+            r.Press(ControlUnitChannels.Select); r.Run(0.1f);
+            Assert.Equal(2, r.St.Selected);                                       // slot 1 is empty: skipped
+            Assert.Equal(r.Second, r.St.Weapon);
+            Assert.Equal(2, r.Fc.Selected);
+            Assert.Equal(1.0f, r.St.LayAz, 1);                                    // the lay is the NEW gun's aim
+            r.Press(ControlUnitChannels.Select); r.Run(0.1f);
+            Assert.Equal(0, r.St.Selected);                                       // and round again
+            Assert.Equal(r.Weapon, r.St.Weapon);
+        }
+
+        /// <summary>R-2084 - a steady tick of the console (armed, the stick over, FIRE held on AUTO) allocates nothing.</summary>
+        [Fact]
+        public void SDS4c_ASteadyConsoleTick_AllocatesNothing()
+        {
+            using var r = new ConsoleRig();
+            r.Armed();
+            r.SetSwitch(ControlUnitChannels.ModeSwitch, 2); r.Hold(ControlUnitChannels.Fire, true); r.Stick(0.5f, 0.2f);
+            r.Run(1f);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            r.Run(1f);
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
     }
 }

@@ -370,7 +370,7 @@ namespace Fdp.Toolkit.Combat.Executors
             if (WeaponSystems.IsWeaponSystem(world, platform) && SystemHold(world, entity, platform, Entity.Null) is { } systemHold)
             {
                 ReleaseTurrets(world, entity);
-                SayAt(world, entity, systemHold, p.Point);
+                SayAt(world, entity, systemHold, p.AimMode == AimModes.Line ? default : p.Point);   // SD-S4c - a LINE's Point is its direction, not a place
                 return;
             }
             if (platform == entity && WeaponLaying.IsLaidDown(world, entity, mountIndex))   // ⭐ CE-3232 (LD-3)

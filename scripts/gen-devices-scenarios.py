@@ -788,4 +788,189 @@ write("dv-sight-empty", scenario(
     "READY or GUIDING, and nothing is launched; (3) MISSILES reads 0 and the HUD says NO MISSILE (panel 7d) and never MISSILE 1 READY. Fail: ARMED, READY, GUIDING or a shot.",
     sight_world(8, 0)), {"runFor": 11, "golden": {"every": 5}, "do": SIGHT_EMPTY_DO, "expect": SIGHT_EMPTY_EXPECT}, "SD-S4")
 
+# ── ⭐ SD-S4c (DESIGN_Simulated_Devices 3.13f D-147 - D-157, 3.13g D-175 / D-181) - the REMOTE WEAPON STATION ────────────────────────────────────────────
+# A scripted trainee possesses the gunner (the preset Rifleman) of an HMMWV (RWS) (TKB 121): its roof ring holds the uncrewed RWS 7.62 mm MG, its gunner's device station the RWS console
+# that COMMANDS it (the preset fills both; the console is created with ControlledEntities naming the weapon). The console's stick turns the lay by RATE, MODE (a 3-position switch) picks
+# SINGLE / BURST / AUTO, FIRE is a press or a held trigger; the weapon's controller turns the console's FireControl into a sight-LINE order and the MUSCLE ranges, lays and fires.
+RWS_HMMWV, TRUCK = 121, 111
+RWS, RWSC, GUN = "RWS console", "FireControlUnitState", "RWS 7.62 mm MG"
+
+
+def truck(name, x, y, side="Hostile"):
+    return {
+        "SimTransform": {"Position": [x, y, 0], "Rotation": [0, 0, 0, 1]},
+        "TkbIdentity": {"TkbType": TRUCK},
+        "Health": {"Current": 350, "Max": 350},
+        "EntityInfo": {"Name": name, "ForceId": side},
+    }
+
+
+def rws_world(block, targets):
+    """The HMMWV (RWS) at the origin facing +x and `targets` = [(name, x, y)] hostile trucks."""
+    ents = {guid(block, 1): {
+        "SimTransform": {"Position": [0, 0, 0], "Rotation": [0, 0, 0, 1]},
+        "TkbIdentity": {"TkbType": RWS_HMMWV},
+        "EntityInfo": {"Name": "RWS vehicle", "ForceId": "Friend"},
+    }}
+    for i, (name, x, y) in enumerate(targets):
+        ents[guid(block, 2 + i)] = truck(name, x, y)
+    return ents
+
+
+def hold(name, at, button, seconds=0, **kw):
+    c = {"station": 1, "hold": button}
+    if seconds:
+        c["for"] = seconds
+    return {"name": name, "at": at, "control": c, **kw}
+
+
+def release(name, at, button, **kw):
+    return {"name": name, "at": at, "control": {"station": 1, "release": button}, **kw}
+
+
+def stick(name, at, yaw=None, pitch=None, seconds=1.0, **kw):
+    axis = {}
+    if yaw is not None:
+        axis["0"] = yaw
+    if pitch is not None:
+        axis["1"] = pitch
+    return {"name": name, "at": at, "control": {"station": 1, "axis": axis, "for": seconds}, **kw}
+
+
+def rws_start(arm_at=5.6):
+    """The trainee takes the gunner, views through the console, tries FIRE and ARM too early, powers it up and arms it."""
+    return [
+        {"name": "possessed", "at": 0.5, "possess": {"who": "Rifleman", "station": 1}},
+        {"name": "viewed", "at": 1.0, "view": {"station": 1, "source": RWS}},
+        press("fire early", 2.0, "FIRE"),
+        press("power", 2.5, "POWER"),
+        press("arm early", 3.0, "ARM"),
+        press("armed", arm_at, "ARM"),
+    ]
+
+
+def rws_ready_rows():
+    return [
+        mem("the console is OFF until POWER", RWS, RWSC, "Phase", "==", "Off", after="viewed", before="power"),
+        mem("POWER starts the self-test", RWS, RWSC, "Phase", "==", "Test", after="power+0.5", before="power+1.8"),
+        mem("ARM before the test ends is refused", RWS, RWSC, "Phase", "==", "Test", after="arm early+0.2", before="arm early+1.0"),
+        mem("the test ends in STANDBY", RWS, RWSC, "Phase", "==", "Standby", after="power+2.5", before="armed"),
+        mem("ARM arms it (the weapon is loaded)", RWS, RWSC, "Phase", "==", "Armed", after="armed+0.2"),
+        mem("the console reads the weapon's rounds (the type's 400)", RWS, RWSC, "Missiles", "==", 400, after="armed+0.2", before="armed+1.0"),
+    ]
+
+
+# ── dv-rws-mg: slew (the stick), ARM, hold FIRE on AUTO ───────────────────────────────────────────────────────────────────────────
+# the truck stands 60 m away 20 degrees to the LEFT of the gun (x 56.4, y 20.5): a stick deflection of 0.5 for 1.333 s turns the lay 20 degrees (rate 30 deg/s), 0.1 down for 0.4 s drops
+# the line 1.2 degrees from the ring's 2.3 m to the truck's body
+RWS_MG_DO = rws_start() + [
+    press("mode burst", 4.6, "MODE"), press("mode auto", 4.9, "MODE"),
+    stick("nose down", 6.0, pitch=-0.1, seconds=0.4),
+    stick("yaw", 6.5, yaw=-0.5, seconds=1.333),
+    hold("hold fire", 9.0, "FIRE", 2.0),
+]
+RWS_MG_EXPECT = rws_ready_rows() + [
+    mem("MODE twice: AUTO", RWS, RWSC, "FireMode", "==", 2, after="mode auto+0.2"),
+    {"name": "never a round before ARMED (FIRE early, FIRE while TEST)", "never": {"on": "shot", "by": GUN}, "before": "hold fire"},
+    mem("the lay is 20 degrees left of the gun (the stick's rate x time)", RWS, RWSC, "LayAz", ">=", 0.33, after="yaw+1.6", before="hold fire", also=[{"path": "LayAz", "op": "<=", "value": 0.37}]),
+    mem("the gun is on the line within 2 degrees of the lay (AimAz = the barrel's own aim)", RWS, RWSC, "AimAz", ">=", 0.314, after="yaw+1.8", before="hold fire", also=[{"path": "AimAz", "op": "<=", "value": 0.384}]),
+    mem("the muscle reports the gun on target", RWS, RWSC, "OnTarget", "==", 1, after="yaw+1.8", before="hold fire"),
+    mem("the muscle measured the range under the line (the truck's near side, ~60 m)", RWS, RWSC, "MeasuredRange", ">=", 45, after="yaw+1.8", before="hold fire", also=[{"path": "MeasuredRange", "op": "<=", "value": 70}]),
+    mem("the trigger is held on AUTO", RWS, RWSC, "Trigger", "==", 1, after="hold fire+0.8", before="hold fire+1.6"),
+    {"name": "the RWS fired more than 10 rounds", "on": "shot", "by": GUN, "n": 11, "after": "hold fire"},
+    {"name": "the line hit the truck", "on": "field", "who": "Truck", "path": "Health.Current", "op": "<", "value": 350, "after": "hold fire"},
+    {"name": "the weapon's own ammunition came down", "on": "field", "who": GUN, "path": "WeaponState.Ammo", "op": "<=", "value": 389, "after": "hold fire+2.5"},
+    mem("the rounds the console reads came down", RWS, RWSC, "Missiles", "<=", 389, after="hold fire+2.5"),
+    mem("FIRE let go: the trigger is off", RWS, RWSC, "Trigger", "==", 0, after="hold fire+2.5"),
+]
+write("dv-rws-mg", scenario(
+    "dv-rws-mg",
+    "Simulated devices SD-S4c (DESIGN_Simulated_Devices 3.13f D-147 / D-150 / D-151 / D-154 / D-157, 3.13g D-175 / D-181). A scripted trainee possesses the gunner of an HMMWV (RWS) (TKB 121) - its roof "
+    "ring holds the uncrewed RWS 7.62 mm MG, its gunner's device station the RWS console that commands it - and views through the console. He presses FIRE and ARM too early, powers it up, steps "
+    "MODE to AUTO, turns the stick (a lay RATE: 20 degrees to the left, a little down) onto a hostile truck 60 m away, ARMs and HOLDS FIRE for 2 s.",
+    "(1) the console follows OFF, TEST, STANDBY, ARMED and ARM before the test ends is refused; (2) nothing is fired before ARMED and FIRE; (3) the lay is the stick's rate x time (20 degrees), "
+    "the MUSCLE lays the gun on the sight line within 2 degrees (the line ranged by its own trace: the truck at ~60 m) and reports it on target; (4) AUTO fires while FIRE is held - more than 10 "
+    "rounds - the weapon's controller made a sight-LINE order of the console's FireControl and the muscle fired it; the truck is hit; the belt comes down; FIRE let go stops it. Fail: a round before "
+    "ARMED, a lay off by more than 2 degrees, no ranging, no hit, or a trigger that does not stop.",
+    rws_world(10, [("Truck", 56.4, 20.5)])), {"runFor": 13, "golden": {"every": 4}, "do": RWS_MG_DO, "expect": RWS_MG_EXPECT}, "SD-S4c")
+
+# ── dv-rws-modes: SINGLE three presses, BURST two, AUTO held ──────────────────────────────────────────────────────────────────────
+RWS_MODES_DO = rws_start() + [
+    stick("nose down", 6.0, pitch=-0.1, seconds=0.4),
+    press("single 1", 7.5, "FIRE"), press("single 2", 8.5, "FIRE"), press("single 3", 9.5, "FIRE"),
+    press("mode burst", 11.0, "MODE"),
+    press("burst 1", 12.0, "FIRE"), press("burst 2", 13.5, "FIRE"),
+    press("mode auto", 15.0, "MODE"),
+    hold("auto", 16.5, "FIRE", 1.0),
+]
+RWS_MODES_EXPECT = rws_ready_rows() + [
+    mem("SINGLE at the start", RWS, RWSC, "FireMode", "==", 0, after="armed+0.2", before="mode burst"),
+    {"name": "SINGLE: three presses, three rounds", "on": "shot", "by": GUN, "n": 3, "after": "single 1", "before": "mode burst"},
+    {"name": "SINGLE: never a fourth round", "never": {"on": "shot", "by": GUN, "n": 4}, "before": "mode burst"},
+    mem("MODE steps to BURST", RWS, RWSC, "FireMode", "==", 1, after="mode burst+0.2", before="mode auto"),
+    {"name": "BURST: stepping MODE fires nothing", "never": {"on": "shot", "by": GUN}, "after": "mode burst", "before": "burst 1"},
+    {"name": "BURST: two presses, two bursts of 5 (10 rounds)", "on": "shot", "by": GUN, "n": 10, "after": "burst 1", "before": "mode auto"},
+    {"name": "BURST: never more than the two bursts", "never": {"on": "shot", "by": GUN, "n": 11}, "after": "burst 1", "before": "mode auto"},
+    mem("MODE steps to AUTO", RWS, RWSC, "FireMode", "==", 2, after="mode auto+0.2"),
+    {"name": "AUTO: stepping MODE fires nothing", "never": {"on": "shot", "by": GUN}, "after": "mode auto", "before": "auto"},
+    {"name": "AUTO: held 1 s, a run of rounds", "on": "shot", "by": GUN, "n": 8, "after": "auto"},
+    mem("AUTO: the trigger is the held level", RWS, RWSC, "Trigger", "==", 1, after="auto+0.4", before="auto+0.9"),
+]
+write("dv-rws-modes", scenario(
+    "dv-rws-modes",
+    "Simulated devices SD-S4c (DESIGN_Simulated_Devices 3.13f D-157). The same HMMWV (RWS) and trainee: the truck dead ahead 60 m, the console armed. On SINGLE he presses FIRE three times; he steps "
+    "MODE (a 3-position latching switch) to BURST and presses FIRE twice; he steps MODE to AUTO and holds FIRE for 1 s.",
+    "(1) SINGLE fires ONE round per press (3 rounds); (2) BURST fires one burst of 5 rounds per press (10 rounds in the two presses, no more - the fixed console burst, the planner plans none for a machine gun, "
+    "see the AS BUILT note); (3) stepping MODE fires nothing; (4) AUTO fires a run while FIRE is held (at least 8 rounds). Fail: a wrong count at any stage, or a round on a MODE step.",
+    rws_world(11, [("Truck", 60, 0)])), {"runFor": 19, "golden": {"every": 5}, "do": RWS_MODES_DO, "expect": RWS_MODES_EXPECT}, "SD-S4c")
+
+# ── dv-rws-paused: FIRE held through a pause, the stick swung ──────────────────────────────────────────────────────────────────────
+RWS_PAUSED_DO = rws_start() + [
+    press("mode burst", 4.6, "MODE"), press("mode auto", 4.9, "MODE"),
+    stick("nose down", 6.0, pitch=-0.1, seconds=0.4),
+    stick("yaw", 6.5, yaw=-0.5, seconds=1.333),
+    {"name": "paused", "at": 10.0, "pause": {"frames": 90}},
+    {"name": "fire held in the pause", "atPausedFrame": 10, "control": {"station": 1, "hold": "FIRE"}},
+    {"name": "stick swung hard in the pause", "atPausedFrame": 20, "control": {"station": 1, "axis": {"0": 1.0}}},
+    {"name": "mode stepped in the pause", "atPausedFrame": 30, "control": {"station": 1, "press": "MODE"}},
+    {"name": "stick centred", "atPausedFrame": 80, "control": {"station": 1, "axis": {"0": 0.0}}},
+    release("fire let go", 14.0, "FIRE"),
+]
+PAUSE_ROW = {"atPausedFrame": 70, "on": "field", "who": RWS, "memory": RWSC}
+RWS_PAUSED_EXPECT = rws_ready_rows() + [
+    mem("the gun is on the line before the pause", RWS, RWSC, "OnTarget", "==", 1, after="yaw+1.8", before="paused"),
+    {**PAUSE_ROW, "name": "READY is off in the pause", "field": "Ready", "op": "==", "value": 0},
+    {**PAUSE_ROW, "name": "the trigger level is off in the pause (FIRE is held)", "field": "Trigger", "op": "==", "value": 0},
+    {**PAUSE_ROW, "name": "the rounds are untouched in the pause", "field": "Missiles", "op": "==", "value": 400},
+    {**PAUSE_ROW, "name": "the lay is where it was (the stick is ignored in the pause)", "field": "LayAz", "op": ">=", "value": 0.33, "also": [{"path": "LayAz", "op": "<=", "value": 0.37}]},
+    {**PAUSE_ROW, "name": "the gun's aim did not move in the pause", "field": "AimAz", "op": ">=", "value": 0.314, "also": [{"path": "AimAz", "op": "<=", "value": 0.384}]},
+    {**PAUSE_ROW, "name": "MODE acts in the pause (it was AUTO, a step wraps it to SINGLE)", "field": "FireMode", "op": "==", "value": 0},
+    {"name": "never a round before the pause ends", "never": {"on": "shot", "by": GUN}, "before": "paused+0.01"},
+    {"name": "the console is still ARMED after the pause", "on": "field", "who": RWS, "memory": RWSC, "field": "Phase", "op": "==", "value": "Armed", "after": "paused+0.5", "before": "fire let go"},
+    {"name": "the held FIRE never launches on SINGLE once the pause is over (no remembered press)", "never": {"on": "shot", "by": GUN, "n": 1}, "after": "paused+0.5"},
+]
+write("dv-rws-paused", scenario(
+    "dv-rws-paused",
+    "Simulated devices SD-S4c (DESIGN_Simulated_Devices 3.13f D-151 / D-154 / D-157, D-78 / D-83). The RWS console armed on AUTO and laid on the truck. The sim is PAUSED for 90 frames: in it the "
+    "trainee holds FIRE down, swings the stick hard, steps MODE (to SINGLE), then centres the stick; the pause ends with FIRE still held, and he lets go later.",
+    "(1) in the pause READY is off, the trigger level is off, the belt is untouched, the lay and the gun's aim have not moved - nothing turns, nothing fires; (2) MODE, a latching switch, "
+    "DOES step in the pause (device state); (3) after the pause the unit is still ARMED and, on SINGLE, the held FIRE is a level nobody asked to launch from: no round - a press is never remembered. "
+    "Fail: a round in the pause, a lay that moved, MODE refused, or a launch on resume.",
+    rws_world(12, [("Truck", 56.4, 20.5)])), {"runFor": 16, "golden": {"every": 5}, "do": RWS_PAUSED_DO, "expect": RWS_PAUSED_EXPECT}, "SD-S4c")
+
+# ── dv-sentry-unchanged: an unpaired sentry gun fights on its own, as before ──────────────────────────────────────────────────────
+SENTRY = 608
+write("dv-sentry-unchanged", scenario(
+    "dv-sentry-unchanged",
+    "Simulated devices SD-S4c (DESIGN_Simulated_Devices 3.13f D-149: an UNPAIRED automatic weapon is its own controller). A sentry gun (TKB 608, as ua-weapon-systems: WeaponSystemHold) with NO console beside it and a hostile man walking at it from 90 m.",
+    "The sentry fights on its own exactly as before the control unit existed: it fires at the man (a shot by the sentry) and hits him. Fail: the sentry never fires.",
+    {
+        guid(13, 1): {"SimTransform": {"Position": [0, 0, 0], "Rotation": [0, 0, 0, 1]}, "TkbIdentity": {"TkbType": SENTRY}, "EntityInfo": {"Name": "Sentry", "ForceId": "Friend"},
+                      "TargetMemory": {"Entries": []}, "Behavior": {"Name": "WeaponSystemHold", "Params": {}, "Origin": "Superior"}},
+        guid(13, 2): {**man("Intruder", 0, 90, side="Hostile"), "Behavior": {"Name": "MoveToLocation", "Params": {"target": [0, 20, 0]}, "Origin": "Superior"}},
+    }), {"runFor": 20, "golden": {"every": 5}, "do": [], "expect": [
+        {"name": "the unpaired sentry fires on its own", "on": "shot", "by": "Sentry", "at": "Intruder"},
+        {"name": "and hits the man", "on": "field", "who": "Intruder", "path": "Health.Current", "op": "<", "value": 100},
+    ]}, "SD-S4c")
+
 print("wrote", sorted(os.listdir(ROOT)))

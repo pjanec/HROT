@@ -156,6 +156,10 @@ namespace Hrot.Editor.Director
         public int Frames { get; init; }
         /// <summary>⭐ SD-S5v <c>click</c>: the HUD button to click, by the element's NAME (its chip's PanelButton on the bound view's HUD).</summary>
         public string? Button { get; init; }
+        /// <summary>SD-S4c <c>control</c>: buttons held DOWN (a trigger), by element NAME, released after <see cref="For"/> s (0 = until a <see cref="Release"/> names them) - the level a pad's held button sends.</summary>
+        public IReadOnlyList<string> Hold { get; init; } = Array.Empty<string>();
+        /// <summary>SD-S4c <c>control</c>: held buttons let go, by element NAME.</summary>
+        public IReadOnlyList<string> Release { get; init; } = Array.Empty<string>();
     }
 
     /// <summary>⭐ A change the check makes to the world at <see cref="At"/> (the old live checks' hand edits — wound a man, set an attribute).</summary>
@@ -415,7 +419,9 @@ namespace Hrot.Editor.Director
                 return new StationAction { Kind = "view", Station = StationOf(vo, where, problems), Who = source == "none" ? null : source };
             }
             if (a["control"] is not JsonObject co) { problems.Add($"{where}: control is {{station, press | axis | aim, for}}"); return null; }
-            foreach (var (k, _) in co) if (k is not ("station" or "press" or "axis" or "aim" or "for")) problems.Add($"{where}: control: unknown key '{k}'");
+            foreach (var (k, _) in co) if (k is not ("station" or "press" or "axis" or "aim" or "for" or "hold" or "release")) problems.Add($"{where}: control: unknown key '{k}'");
+            var hold = Names(co["hold"], $"{where}: control.hold", problems);
+            var release = Names(co["release"], $"{where}: control.release", problems);
             var press = new List<string>();
             switch (co["press"])
             {
@@ -445,8 +451,22 @@ namespace Hrot.Editor.Director
             }
             double forS = co["for"] is JsonValue fv2 && fv2.TryGetValue<double>(out double fs) ? fs : 0d;
             if (co["for"] is not null && !(forS > 0d)) problems.Add($"{where}: control.for is seconds (> 0)");
-            if (press.Count == 0 && axes.Count == 0 && aimAt == null && aimPoint == null) problems.Add($"{where}: control needs press, axis or aim");
-            return new StationAction { Kind = "control", Station = StationOf(co, where, problems), Press = press, Axes = axes, AimAt = aimAt, AimPoint = aimPoint, For = forS };
+            if (press.Count == 0 && axes.Count == 0 && hold.Count == 0 && release.Count == 0 && aimAt == null && aimPoint == null) problems.Add($"{where}: control needs press, axis or aim (or hold, release)");
+            return new StationAction { Kind = "control", Station = StationOf(co, where, problems), Press = press, Axes = axes, AimAt = aimAt, AimPoint = aimPoint, For = forS, Hold = hold, Release = release };
+        }
+
+        /// <summary>SD-S4c - a button name or a list of them (<c>control.hold</c> / <c>release</c>).</summary>
+        private static List<string> Names(JsonNode? node, string where, List<string> problems)
+        {
+            var names = new List<string>();
+            switch (node)
+            {
+                case null: break;
+                case JsonValue one when one.TryGetValue<string>(out var b) && b.Length > 0: names.Add(b); break;
+                case JsonArray many when many.All(x => x is JsonValue v && v.TryGetValue<string>(out var t) && t.Length > 0): names.AddRange(many.Select(x => x!.GetValue<string>())); break;
+                default: problems.Add($"{where} is a button name or a list of them"); break;
+            }
+            return names;
         }
 
         private static CheckCue ParseCue(JsonObject o, string where, List<string> problems, IReadOnlyCollection<string> extra)

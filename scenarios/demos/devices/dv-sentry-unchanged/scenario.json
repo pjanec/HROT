@@ -1,0 +1,89 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Simulated devices SD-S4c (DESIGN_Simulated_Devices 3.13f D-149: an UNPAIRED automatic weapon is its own controller). A sentry gun (TKB 608, as ua-weapon-systems: WeaponSystemHold) with NO console beside it and a hostile man walking at it from 90 m. Judge: The sentry fights on its own exactly as before the control unit existed: it fires at the man (a shot by the sentry) and hits him. Fail: the sentry never fires. Check: scripts/scenario-regression.sh dv-sentry-unchanged"
+  },
+  "entities": {
+    "d5e1000d-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 608
+      },
+      "EntityInfo": {
+        "Name": "Sentry",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Behavior": {
+        "Name": "WeaponSystemHold",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "d5e1000d-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          0,
+          90,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Intruder",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "Behavior": {
+        "Name": "MoveToLocation",
+        "Params": {
+          "target": [
+            0,
+            20,
+            0
+          ]
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

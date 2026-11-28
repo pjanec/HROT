@@ -314,13 +314,19 @@ public sealed class ScenarioChecksTests
                      {"name": "v", "at": 1, "view": {"source": "Rf"}},
                      {"name": "a", "at": 1.5, "control": {"aim": "Target", "press": ["MENU", "SELECT"], "axis": {"0": 0.5}, "for": 2}},
                      {"name": "z", "at": 2, "pause": {"frames": 30}},
-                     {"name": "m", "atPausedFrame": 10, "control": {"press": "RANGE"}}],
+                     {"name": "m", "atPausedFrame": 10, "control": {"press": "RANGE"}},
+                     {"name": "h", "at": 3, "control": {"hold": "FIRE", "for": 2.5}},
+                     {"name": "r", "at": 4, "control": {"hold": ["FIRE", "ARM"], "release": "ARM"}}],
               "expect": [{"name": "menu", "atPausedFrame": 12, "on": "field", "who": "Rf", "memory": "RangefinderState", "field": "MenuOpen", "op": "==", "value": 1},
                          {"name": "hud", "on": "hud", "source": "station:1", "text": ["contains", "452"]},
                          {"name": "hud2", "on": "hud", "source": "Rf", "count": [">", 0]}] }
             """, out var ok);
         Assert.Empty(ok);
-        Assert.Equal(new[] { "possess", "view", "control", "pause", "control" }, c.Do.Select(d => d.Station!.Kind));
+        Assert.Equal(new[] { "possess", "view", "control", "pause", "control", "control", "control" }, c.Do.Select(d => d.Station!.Kind));
+        Assert.Equal(new[] { "FIRE" }, c.Do[5].Station!.Hold);   // SD-S4c - a trigger held down for 2.5 s, then let go
+        Assert.Equal(2.5, c.Do[5].Station!.For);
+        Assert.Equal(new[] { "FIRE", "ARM" }, c.Do[6].Station!.Hold);
+        Assert.Equal(new[] { "ARM" }, c.Do[6].Station!.Release);
         Assert.Equal(new[] { "MENU", "SELECT" }, c.Do[2].Station!.Press);
         Assert.Equal("Target", c.Do[2].Station!.AimAt);
         Assert.Equal(30, c.Do[3].Station!.Frames);

@@ -74,19 +74,25 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
         public static NodeStatus Tick(ref FireControlUnitParams p, ref FireControlUnitWork ws, Entity self, EntityRepository world)
         {
             ref var st = ref UnitMemory.Ref<FireControlUnitState>(world, self);
-            Span<int> moved = stackalloc int[FireControlUnitChannels.Count];
+            Span<int> moved = stackalloc int[Math.Max(FireControlUnitChannels.Count, ControlUnitChannels.Count)];
             DevicePressReader.Read(world, self, ref st.Presses, moved);   // (1) (re-based on a new operator epoch, R7-11)
             bool live = Fdp.Toolkit.Replication.Attributes.FormAttributes.TimeAdvances(world);
             double now = HitModel.Now(world);
             float dt = st.LastNow > 0d && now > st.LastNow ? (float)(now - st.LastNow) : 0f;
             st.LastNow = now;
 
+            bool firstTick = st.Profile == 0;
+            if (st.Profile == 0) st.Profile = FireControlUnitConsole.IsControlUnit(world, self) ? (byte)2 : (byte)1;   // SD-S4c (D-172) - the ONE behaviour, two profiles: resolved once from the type
+            float testSeconds = st.Profile == 2 ? FireControlUnitConsole.TestSeconds : TestSeconds;
+
             // (2) POWER: the device's own state, in pause too
             if ((moved[FireControlUnitChannels.Power] & 1) != 0)
             {
-                if (st.Phase == FireControlPhase.Off) { st.Phase = TestSeconds > 0f ? FireControlPhase.Test : FireControlPhase.Standby; st.TestLeft = TestSeconds; }
+                if (st.Phase == FireControlPhase.Off) { st.Phase = testSeconds > 0f ? FireControlPhase.Test : FireControlPhase.Standby; st.TestLeft = testSeconds; }
                 else { st.Phase = FireControlPhase.Off; st.ViewFromRound = 0; st.Flying = 0; }   // a round in flight flies on unguided: no guide line (D-93)
             }
+
+            if (st.Profile == 2) return FireControlUnitConsole.Tick(ref st, moved, live, dt, now, firstTick, world, self);   // SD-S4c - the CONTROL-UNIT profile: the weapons it commands (steps 3 - 7 of its own)
 
             // (3) the weapon it is mounted in, and the flight it launched
             var weapon = WeaponOf(world, self);

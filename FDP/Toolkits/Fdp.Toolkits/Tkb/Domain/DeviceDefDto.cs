@@ -58,6 +58,10 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// device, so the weapon's controller and the muscle find them in the tick-start view from the first tick.</summary>
         public bool FireControl { get; init; }
 
+        /// <summary>SD-S4c (sec 3.13f D-147 / D-154 / D-172) - a CONTROL UNIT profile of the fire-control unit: it commands the weapons its <c>ControlledEntities</c> name (it is not mounted on them) -
+        /// SELECT steps the weapon, the stick slews the lay, the view is the weapon's sight. Unset = the MOUNTED one-weapon profile (the launcher sight unit).</summary>
+        public bool ControlUnit { get; init; }
+
         /// <summary>SD-S4 (sec 3.13b D-93) - seconds of SIM time the power-up self-test takes before STANDBY (0 = none: a box with a joystick).</summary>
         public float TestSeconds { get; init; }
 

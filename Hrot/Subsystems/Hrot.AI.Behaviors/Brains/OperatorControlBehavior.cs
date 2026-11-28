@@ -280,20 +280,23 @@ namespace Hrot.AI.Behaviors.Brains
             //   device ALONE: its LaunchSeq passing the last this man saw, with Ready, is the shot; his own trigger does nothing on that mount. The turret follows the device's sight line.
             var fireControl = FireControls.Of(world, platform);
             bool deviceFires = !fireControl.IsNull;
+            // SD-S4c (devices sec 3.13f D-150, sec 3.13g D-175 / D-181) - a CONTROL UNIT's weapon is aimed along the unit's sight LINE (FireControl.Aim = Line): the brain sends the ORDER only (the line, its held range or 0,
+            //   the mode); the weapon MUSCLE ranges it, lays the gun on it and fires - the unit's own guide line (the missile sight) is not involved
+            bool lineAim = deviceFires && world.GetComponentRO<FireControl>(fireControl).Aim == Hrot.AI.Behaviors.Devices.FireControlUnit.FireControlAims.Line;
             if (deviceFires)
             {
                 ref readonly var fc = ref world.GetComponentRO<FireControl>(fireControl);
                 if (ws.DeviceSeen != fireControl) { ws.DeviceSeen = fireControl; ws.DeviceSeq = fc.LaunchSeq; }   // a new device: the standing seq is not a press
                 else if (fc.LaunchSeq != ws.DeviceSeq)
                 {
-                    bool launch = (int)(fc.LaunchSeq - ws.DeviceSeq) > 0 && fc.Ready != 0 && CanFireNow(world, platform, platformMount) && fc.GuideDir.LengthSquared() > 0.5f;
+                    bool launch = (int)(fc.LaunchSeq - ws.DeviceSeq) > 0 && fc.Ready != 0 && CanFireNow(world, platform, platformMount) && (lineAim ? fc.LayDir.LengthSquared() > 0.5f : fc.GuideDir.LengthSquared() > 0.5f);
                     ws.DeviceSeq = fc.LaunchSeq;
                     if (launch)
                     {
                         ws.Pending = 1;
                         ws.PendingTarget = Entity.Null;
                         ws.PendingPoint = DeviceAimPoint(in fc);
-                        ws.Cap = fired + 1;
+                        ws.Cap = fired + (lineAim && fc.FireMode == 1 ? Hrot.AI.Behaviors.Devices.FireControlUnit.FireControlUnitConsole.BurstRounds : 1);   // SD-S4c (D-157) - BURST: one press, a console burst
                     }
                 }
             }
@@ -335,6 +338,7 @@ namespace Hrot.AI.Behaviors.Brains
 
             var category = mountDto?.Category ?? Fdp.Toolkit.Tkb.Domain.WeaponCategory.Unknown;
             bool held = input.Trigger != 0 && !WeaponBrainProfiles.FiresPerPress(category) && !deviceFires;
+            if (lineAim) held = world.GetComponentRO<FireControl>(fireControl) is { Trigger: not 0, Ready: not 0 } && !WeaponBrainProfiles.FiresPerPress(category);   // SD-S4c (D-157) - AUTO: the console's held trigger
             // SD-S4 (D-94) - a device-fired mount's turret follows the device's sight line (the weapon bears where the operator looks), else the crosshair as ever
             var restPoint = deviceFires && world.GetComponentRO<FireControl>(fireControl).GuideDir.LengthSquared() > 0.5f
                 ? DeviceAimPoint(in world.GetComponentRO<FireControl>(fireControl))
@@ -354,6 +358,14 @@ namespace Hrot.AI.Behaviors.Brains
                     Trigger = held ? (byte)1 : (byte)0, Mount = input.Mount, Point = restPoint,
                     CooldownSeconds = OperatorCooldownFor(mountDto),
                 };
+            if (lineAim)
+            {
+                // SD-S4c (D-175 / D-181) - the order: a sight LINE (the unit's lay and its held range, or 0 = the muscle measures it); a locked shot's target or point is not the console's
+                ref readonly var line = ref world.GetComponentRO<FireControl>(fireControl);
+                p.Operator = AimAndFireParams.OperatorLine;
+                p.Target = Entity.Null;
+                p.Point = AimAndFireParams.LineOrder(line.LayDir, line.RangeM);
+            }
         }
 
         /// <summary>
