@@ -2,11 +2,13 @@
 state: LIVE
 updated: 2026-11-28 (§3.13d S5c AS BUILT — the laser target designator: TKB 643, LaserPointing.Code, DesignatorHudGizmo to panels 16–19, dv-ltd-procedure + dv-ltd-linked pass) · 2026-11-28 (§3.13c S2d AS BUILT — the drone OSD: DroneStationHudGizmo to panels 12–15, the OSD rows in the 4 drone scenarios) · 2026-11-28 (§3.13c S2c AS BUILT — the drone ground station: ControlledEntities + ControlledBy, RemoteControl, DroneLink, RemotePilot with its failsafe, DeviceView, 5 dv-drone-* scenarios pass) · 2026-11-28 (§3.13d SD-S5b BUILT: the device link + stacking finished from the stopped WIP - a scenario-authored link needed its own translator (DeviceLinksTranslator + InitialDeviceLinksIntent + Genesis); dv-linked-target and dv-stacked-devices pass, 9 / 9 device scenarios same) · 2026-11-28 (§3.10a SD-S5d: one DeviceLooks kind rule in Hrot.Look, the forms raised / mounted / stacked — handed to the ui lane) · 2026-11-28 (§3.8a SD-S6a AS BUILT — ui: LaserVisibility + LaserLayer3D on every map host, D-34 moves to SD-C) · 2026-11-28 (§3.13e SD-S5v BUILT — the sparse device input + the virtual panel; S5v-1 / S5v-2 AS BUILT) · 2026-11-28 (§3.8a SD-S6a: one LaserVisibility rule, the band table, scatter by the weather's haze, LaserLayer3D — handed to the ui lane) · 2026-11-28 (§3.13f D-157: the control unit's mockups 20-23 and the box's panel 11 redrawn with the 3-position MODE switch - SINGLE / BURST / AUTO, greyed on a launcher) · 2026-11-28 (§3.13f D-156: the control unit's mockups, panels 20-23, drawn - `mockups/devices-hud-control.svg`; the sight sheet's panels 7-11 redrawn through HudPanel (D-128) and panel 11 reworked as the 9K11 box (D-155)) · 2026-11-28 (§3.13c S2a + S2b AS BUILT — the gamepad as keymap value sources; ONE DroneBattery, 7 drone scenarios pass) · 2026-11-28 (§3.13b D-112: ARM needs a round - user; the NO MISSILE screen is judged by `dv-sight-procedure` and the new `dv-sight-empty`) · 2026-11-28 (§3.13b D-100: the launcher sight unit's mockups, panels 7-11, drawn - `mockups/devices-hud-sight.svg`) · 2026-11-28 (§3.13c SD-S2: the gamepad as keymap value sources, one DroneBattery, the GCS device flying the drone through RemoteControl, the failsafe, one DeviceView rule) · 2026-11-28 (§3.13b SD-S4 + SD-S4b READY-TO-BUILD: the launcher sight unit, its procedure, the seq-echo launch, MCLOS, the missile's view) · 2026-11-28 (S1e AS BUILT in §5a — the device TKB type, the scripted-trainee grammar, the six SD-S1 scenarios: 6 / 6 pass, dv-replay-hud's H5 review SAME) · 2026-11-28 (S1d-3 AS BUILT in §3.6 / §3.10 — the binoculars device, CE-1219 dropped, the view source and its one FOV rule; Q-5 lean) · 2026-11-27 (waits for DESIGN_Capability_Components — built first, user) · 2026-11-27 (rev 14 consolidated — §3bb's sixth review folded in and the live design restated as ONE current part, §1–§9; no decision changed) · rev 1 … rev 14's own update lines, tables and diagrams are kept verbatim in `## ⛔ HISTORY — the decision record`
 build-state: READY-TO-BUILD (user, `2026-11-27`: "yes, go ahead autonomously" — after the capability cleanup, §3.14; SD-S1 is built as S1a … S1e, §5)
-current-answer: ⭐ §3.10a (SD-S5d a device drawn in its forms — ui lane) · ⭐ §3.8a (SD-S6a the beam on the 3-D map — the band × sensor table, ui lane) · ⭐ §3.13f (SD-S4c a control unit commanding weapons it is not mounted on — the RWS console and the 9K11 box) · ⭐ §3.13e (SD-S5v the virtual panel — clickable HUD buttons, the mouse/keyboard adapter) · ⭐ §3.13d (SD-S5b link + SD-S5c designator + SD-S6b laser-guided bomb READY-TO-BUILD) · ⭐ §3.13c (SD-S2 READY-TO-BUILD — the gamepad, the drone ground station) · ⭐ §3.13b (SD-S4 + SD-S4b READY-TO-BUILD — the launcher sight unit, the guided flight) · ⭐ §3.14 (what the capability cleanup already built) · ⭐ §3.13 (fire control, D-76–D-79) · ⭐ §2 (the diagrams) · ⭐ §3 (the design by area, §3.1–§3.12) · §4 (rejected) · §5 / §5a (slices, scenarios) · §6 (rules) · §9 (open questions, incl. the unresolved items)
+current-answer: ⭐ §3.10b (SD-S5e Equip — the editor gives a unit a device, links and pairs it) · ⭐ §3.10a (SD-S5d a device drawn in its forms — ui lane) · ⭐ §3.8a (SD-S6a the beam on the 3-D map — the band × sensor table, ui lane) · ⭐ §3.13f (SD-S4c a control unit commanding weapons it is not mounted on — the RWS console and the 9K11 box) · ⭐ §3.13e (SD-S5v the virtual panel — clickable HUD buttons, the mouse/keyboard adapter) · ⭐ §3.13d (SD-S5b link + SD-S5c designator + SD-S6b laser-guided bomb READY-TO-BUILD) · ⭐ §3.13c (SD-S2 READY-TO-BUILD — the gamepad, the drone ground station) · ⭐ §3.13b (SD-S4 + SD-S4b READY-TO-BUILD — the launcher sight unit, the guided flight) · ⭐ §3.14 (what the capability cleanup already built) · ⭐ §3.13 (fire control, D-76–D-79) · ⭐ §2 (the diagrams) · ⭐ §3 (the design by area, §3.1–§3.12) · §4 (rejected) · §5 / §5a (slices, scenarios) · §6 (rules) · §9 (open questions, incl. the unresolved items)
 stale-below: `## ⛔ HISTORY — the decision record` (every amendment round — §3's SD-1…SD-12, §3a … §3bb — the rev 13 diagrams, slices and scenarios) and `## ⛔ HISTORY — rev 1's diagrams and slices`: superseded by §1–§9, never quoted as current
 known-rot: `ValueBinding` (D-17 / D-23, §3.6) is kept as an option and is in no slice (no device needs it yet) · `BeginScope` / `EndScope` (§3.6) may change shape after R7-13's measurement (before SD-S1's ui half)
 known-conflict: ../../DESIGN_Player_HUD_And_Debrief.md §1 (every HUD element a `hud.*` feature in ONE overlay) — reconciled by R3-7 (§3.6: the station's view filter applies the `hud.*` features to non-device sources; a device's own HUD is not feature-gated); open until SD-S7 moves the overlay's parts into projectors
 related-designs:
+  - ../../UX/DESIGN_Details_Forms.md — OWNS the Details forms and `FormList`; §3.10b adds the Unit form's Kit list, a type add to `FormList`, and a Device form
+  - ../../DESIGN_Add_Entity_Picker.md — OWNS the one type picker (the gallery); §3.10b adds its Devices filter (device types stay off the map palette)
   - ../vehicle-tactics/DESIGN_Missiles_And_Ammo.md — OWNS the guided round and its guidance laws (M4 §3); §3.13b adds `GuidedRound.Device`, the device's guide line for `Command` and `GuidanceKind.Manual`
   - ../../DESIGN_Scenario_Regression.md — OWNS the checks grammar and the verifier (§3); S1e-2 added the scripted trainee (possess / view / control / pause, atPausedFrame), the field cue's memory and the hud cue there
   - ../../DESIGN_Capability_Components.md — BUILT FIRST (user, `2026-11-27`): one component per capability; this design's audit rows (R3-1, R4-1, R5-5, D-73, R6-7, R7-5, R3-4, R5-4) are its inventory and shrink to nothing when it is done
@@ -710,6 +712,132 @@ classDiagram
 
 *What the picture shows that prose hid: a device's look is DATA keyed in the shared library, and its PLACE comes from the one pose resolver — the body layer only
 puts the two together, so the map, the IG and replay draw the same device in the same place.*
+
+#### 3.10b SD-S5e — READY-TO-BUILD: EQUIP — the editor gives a unit a device, links it and pairs it *(user, `2026-11-28`: "how I as a user of HROT editor activate a device on my screen?" → "yes design it first … with mockups")*
+
+**INVENTORY** (`2026-11-28`): grep `HiddenFromPalette` (every device type 640–643 is hidden from the Add Entity palette, `NedTkbCatalog.cs:312-364`) ·
+`FormList` (`FDP/Engine/Fdp.Presentation/ImGui/Forms/FormDecl.cs:209` — a form's list with *Remove* and an *Add* that picks an ENTITY) · the Unit form's lists
+*Aboard* / *Knows about* (`Hrot/Engine/Hrot.Presentation/Forms/HrotForms.cs:318-340`) · `SeatPresets` + `PresetSeatIntent` → `Embarkation.TryEmbarkAt`
+(`Hrot/Engine/Hrot.Common/EntityCreation/SeatPresets.cs` — a created entity boarded into a named seat once its host exists) · the map menu's *Embark…* with a map
+pick (`MenuOrders.cs:104-134`) · the scenario generator's kit (`scripts/gen-devices-scenarios.py` `observer_with`: a device saved as a passenger of a kit seat —
+`PassengerBuffer` + `IsEmbarkedTag`) · `search_graph .*(Details|Inspector).*(Section|Tab|Panel|Window).*` (the Details forms, `DESIGN_Details_Forms.md`).
+Coverage could not be checked (no `check_index_coverage` in the CLI).
+
+| claim | code — how it IS | design — how it was MEANT to be |
+|---|---|---|
+| a user CANNOT give a unit a device in the editor today: the device types are hidden from the palette; only a hand-authored scenario places one | ✅ `HiddenFromPalette` on 640–643; the demos are generated | ⛔ SD-S5 named run-time ISSUE, not editor authoring — searched, no authoring design |
+| a device in a man's kit is saved as a passenger of a kit seat, and a scenario load puts it back | ✅ `PassengerBuffer` + `IsEmbarkedTag`, `InitialPassengersIntent` (the S1e scenarios) | D-63 |
+| creating an entity INTO a named seat is one existing path | ✅ `PresetSeatIntent` → `Embarkation.TryEmbarkAt` (WS-4 / W-I) through the one creation path (`CreateEntityRequestSystem`) | `DESIGN_Weapon_Systems.md` W-I |
+| a Details form already lists a unit's attachments with Add / Remove — but its Add picks an ENTITY on the map | ✅ `FormList.Add(world, unit, picked entity)`; *Aboard* · *Board…* · *Take off* | `DESIGN_Details_Forms.md` §4.0a part 4 (D4) |
+| there is ONE type picker (the gallery) | ✅ the Add Entity picker | `DESIGN_Add_Entity_Picker.md` D1–D10, §2f |
+| the links a device carries are authored references | ✅ `DeviceLinks` (Peer0 / Peer1), `ControlledEntities` (Entity0–3) — `EntityLink`s resolved by the loader (S5b review, R-184; S2c) | D-119, D-147 |
+
+##### The classes
+
+```mermaid
+classDiagram
+  class FormList { <<existing, grows>> + AddType(world, unit, type) string? · + TypeFilter — Add then opens the ONE type picker, narrowed }
+  class AddEntityPicker { <<existing>> the gallery · + a filter "Devices" (DeviceDefDto types, HiddenFromPalette ignored for this filter) }
+  class UnitForm { <<existing, grows>> + list "Kit": each carried device · Remove "Take away" · Add "Equip..." }
+  class CrewCargoForm { <<existing, grows>> a DEVICE station row · Add "Mount device..." }
+  class DeviceEquip { <<NEW static, Hrot.Common>> Equip(world, host, type) → CreateEntityRequest + PresetSeatIntent(first free station accepting Device) · TakeAway(world, device) }
+  class DeviceForm { <<NEW form, Requires DeviceInfo>> Sends to: Peer0 / Peer1 (combo of the scenario's devices) · Controls: Entity0-3 (pick on the map, filtered) }
+  class MenuOrders { <<existing, grows>> a person's right-click: Equip ▸ device types (the same DeviceEquip.Equip) }
+  class PresetSeatIntent { <<existing>> }
+  class Edits { <<existing>> the edit framework's Command op — a commit from a station that does not own the unit (Details forms §2.2) }
+  FormList ..> AddEntityPicker : AddType opens it
+  UnitForm ..> FormList
+  CrewCargoForm ..> FormList
+  UnitForm ..> DeviceEquip
+  CrewCargoForm ..> DeviceEquip
+  MenuOrders ..> DeviceEquip
+  DeviceEquip ..> PresetSeatIntent : the one seat-at-creation path
+  DeviceEquip ..> Edits : as a command
+  DeviceForm ..> Edits : writes DeviceLinks / ControlledEntities
+```
+
+*What the picture shows that prose hid: nothing new creates or boards a device — Equip is the existing creation path with the existing into-a-seat intent; the only
+new UI mechanism is a form list whose Add picks a TYPE instead of an entity, and the pairings are ordinary form rows writing authored references.*
+
+##### The sequence — Equip, then link
+
+```mermaid
+sequenceDiagram
+  participant U as user (Editor, Author hat)
+  participant F as Details ▸ Unit form ▸ Kit
+  participant P as the type picker (Devices)
+  participant E as DeviceEquip
+  participant C as CreateEntityRequestSystem (the unit's owner)
+  U->>F: Equip...
+  F->>P: open, filter = Devices
+  U->>P: Laser rangefinder
+  P->>E: Equip(world, the soldier, 640)
+  E->>E: first free kit station accepting Device (4-7), else refuse "kit full"
+  E->>C: CreateEntityRequest(640, PresetSeatIntent{soldier, seat}) — as an Edits command
+  C-->>F: the device exists, aboard ⇒ a new Kit row
+  U->>F: select the row ⇒ Details ▸ Device form
+  U->>F: Sends to: Laser designator (combo of this scenario's devices)
+  F->>E: DeviceLinks.Peer0 = it (an EntityLink, saved by GUID)
+  Note over U,C: Save ⇒ PassengerBuffer + IsEmbarkedTag + DeviceLinks, as the demo scenarios hold them
+```
+
+*What the picture shows that prose hid: the user never edits a seat or a GUID — he picks a type, and later picks a device or a drone by name; the save holds exactly
+what the hand-authored demo scenarios hold, so the two paths cannot disagree.*
+
+##### Decisions
+
+| # | decision | why |
+|---|---|---|
+| D-172 | ⭐⭐ **EQUIP is the existing creation path into a seat**: `DeviceEquip.Equip(world, host, type)` = one `CreateEntityRequest(type)` with a `PresetSeatIntent { host, the first free station that accepts Device }` (a person's kit seats 4–7; a vehicle's or a weapon's device station), sent as an edit command (a non-owner station commits through `Edits`, Details forms §2.2). A full kit refuses with the reason (*"kit full — 4 of 4"*). `TakeAway` deletes the device (the one delete path) | ruling 9 — the presets' own path; nothing new boards an entity |
+| D-173 | ⭐⭐ **three ways in, ONE action**: ① Details ▸ **Unit** form ▸ new list **Kit** — rows = the carried devices (icon, name, its kit seat), *Take away* per row, *Equip…* opens the ONE type picker narrowed to **Devices**; ② Details ▸ **Crew & cargo** — a device station row, *Mount device…* the same; ③ the map's right-click on a person — **Equip ▸** with the device types (the quick path) | the user's question was "how do I"; three entry points, one implementation |
+| D-174 *(its "Devices filter" rule refined by D-179: devices join the Add Entity palette; the picker opens on its Devices group)* | ⭐ **`FormList` grows a TYPE add**: `AddType(world, unit, type)` + `TypeFilter` — *Add* opens the type picker (the gallery) instead of a map pick. The picker gains a **Devices** filter that lists the `Gen.Device` types (their `HiddenFromPalette` keeps them OFF the map palette, not out of this filter) | the gallery is the one type picker (Add Entity D1) |
+| D-175 | ⭐⭐ **a new Details form, Device** (`Requires DeviceInfo`; opened by selecting a Kit row — a carried device is not on the map): **Sends to** = `DeviceLinks.Peer0` / `Peer1` as combos of the scenario's devices (by name, with their carrier); **Controls** = `ControlledEntities` 0–3 as pick fields (*Pick on map*, narrowed by the device's `DeviceDefDto` — a drone station picks drones, a console picks weapons) | the pairings are authored references; a form row is how the editor authors one |
+| D-176 | ⭐ **when**: in the Author hat (Edit mode) it is scenario authoring (saved); in the Instructor hat during a live run the same action ISSUES a device (SD-S5's run-time issue arrives through it — the device appears in his kit at once); ⛔ never in replay (read-only, Details forms §2.4) | one action, the hat decides what it means (Seats & Hats R-4131) |
+| D-177 | ⭐ **pictures**: until SD-S5d's device looks exist, the gallery tile of a device type is its coloured glyph (binoculars teal, rangefinder and designator red, drone station blue); after SD-S5d the atlas picture via `scripts/thumbnails.py` (Add Entity §2j's documented way) | no empty tile |
+| D-178 | ⭐ **mockups first** (R-4143) — `mockups/devices-equip.svg`: 27 the right-click *Equip ▸*, 28 the Unit form's *Kit* list, 29 the type picker on *Devices*, 30 the Device form's *Sends to* / *Controls* | R-4138 |
+
+##### Mockups — Equip (panels 27–31)
+
+🖼 **[`mockups/devices-equip.svg`](mockups/devices-equip.svg)** *(generated by `scripts/gen-devices-equip-mockup.py`; R-4138 / R-4143 — SD-S5e builds to it and
+checks fidelity itself, R-4146)*. ⛔ Scope (R-4151): only the Equip entry and its submenu, the Kit list, the picker's Devices filter and tiles, and the Device form; the
+map, the menu's other entries, the Unit form's other rows and lists, the picker's other filters and the Components tab are context (dashed, *unchanged*).
+
+| panel | specifies | context (unchanged) | chosen where the design is silent |
+|---|---|---|---|
+| 27 map right-click | *Equip ▸* on a person; the submenu header *Into his kit (2 of 4 free)*; one row per device type in its colour; a full kit greys every row with *kit full — 4 of 4* | the map, the menu's other entries | *Equip* after *Embark…*; the header line |
+| 28 Unit form ▸ Kit | one row per carried device (kit seat · icon · name · *Take away*); *Equip…*; the footer *2 of 4 kit stations free*; a selected row opens the Device form | the Unit form's rows, *Aboard*, *Knows about* | the list after *Knows about*; the cubes icon |
+| 29 the type picker on Devices | the *Devices* filter chip; one tile per device type (its glyph in its colour, the name, the TKB id); the selection framed; *Equip* / *Cancel* | the search and the other filters | the window title naming the unit |
+| 30 the Device form | *Type* and *Where* read-only (a kit seat, a station, a stack, or lying at x, y); **Link**: *Sends to* / *Sends to (2)* combos (Peer0 / Peer1), *Receives from* read-only; **Stacking**: *Stacked on* (devices with a free stacking station), *Carries* + *Take off*; **Controls**: pick fields narrowed by the type (greyed when it controls nothing) | the Components tab | the three captioned groups; the explanation lines |
+| 31 a device placed loose | Add Entity's **Devices** group (the four types in their colours); the placement ghost; a loose device on the map (its symbol, name, *loose — ready to be taken*); the possessed trainee's prompt *Take — Binoculars (F) into his kit: Kit 3* | the map, the palette's other groups | the symbol box until SD-S5d's lying form; the prompt's wording |
+
+##### ⭐ Added the same day — a device placed LOOSE on the ground, and STACKING edited in the form *(user, `2026-11-28`: "maybe we can extend the 'Add Entity' in the map context menu also to add a device to the scene as standalone object ready to be picked up. And the device needs some kind of editing the stacking to and linking with other device")*
+
+| claim | code — how it IS | design |
+|---|---|---|
+| a trainee TAKES a portable item lying alone — but the verb is offered only for a portable WEAPON | ✅ `OperatorUse.Weapon` → `Take` (`OperatorUse.cs:294-318`: `Mountable` and not `Static`); `Embarkation.CanEmbark(…, CarryMode.Carried)` puts it in his first open station that accepts its kinds | `DESIGN_Entity_Control.md` §8m PK-2 (a portable weapon taken into his first open station) |
+| a device is a portable `Mountable` (kind `Device`), and his kit stations accept `Device` | ✅ `DeviceTkbTranslator` (S1e-1), `CarrierDefDto.PersonCarrier` kit seats 4–7 (S1b-3) | D-45, D-63 |
+| a device lying on the ground is DRAWN | ⛔ not yet — SD-S5d's form ⑤ (D-165, *later*) | D-64 |
+| a device is placed on the map like any entity | ⛔ every device type is `HiddenFromPalette` | Add Entity D1 (one picker, a placement tool after it) |
+
+| # | decision | why |
+|---|---|---|
+| D-179 | ⭐⭐ **a device can be PLACED LOOSE**: the device types join the Add Entity palette under a **Devices** group (`HiddenFromPalette` removed — one picker for both the map and *Equip…*, so D-174's special filter rule falls away); the placement tool puts it on the ground (Add Entity's ground placement, `SpawnHeight` level 0), unowned and unoperated, waiting to be taken | 🔒 user; the one picker and the one placement tool |
+| D-180 | ⭐⭐ **TAKE is offered for any portable `Mountable` lying alone**, not only a weapon: `OperatorUse` routes by the capability (`Mountable` and not `Static`), so a possessed trainee — or an AI's `PickUp` — takes a device into his first free kit station (the existing path; no new verb). ⭐ Drop puts it back on the ground (SD-S5's issue / drop rides the same verbs) | ruling 9 — the item gate is already the capability (C1, `Items.IsMountable`) |
+| D-181 | ⚠ **SD-S5d's form ⑤ (a device LYING where it is) is now needed**, not *later*: the ui lane's next handoff adds it (the same kit, laid on the ground); until then a loose device is drawn by its map symbol | D-165 promoted |
+| D-182 | ⭐⭐ **STACKING is edited in the Device form**: **Stacked on** = a combo of the scenario's devices that have a FREE stacking station accepting this one (`DeviceDefDto` stacking station, S5b) — choosing one moves this device into that station through the one embark path (`Embarkation.Board` as an edit command); *— not stacked —* takes it off (back to the carrier's kit, or the ground where the host lies); **Carries** = the device in ITS stacking station, read-only with *Take off* | the stack is a mount, so the mount path edits it (D-61, D-120) |
+| D-183 | ⭐ **LINKING stays in the Device form** (*Sends to*, D-175) and gains a read-only **Receives from** (the devices whose `DeviceLinks` name this one) so a pairing is visible from both ends | the user asked for both directions to be editable / visible |
+| D-184 | ⭐ **mockups** — panel 30 redrawn with *Stacked on* / *Carries* / *Receives from*; new panel 31: the map with a loose device placed from Add Entity ▸ Devices (its ghost, then lying) | R-4143 |
+
+##### Scenarios and rails (R-4277)
+
+⭐ `dv-device-pickup` (D-179, D-180): a binoculars device placed loose; a scripted trainee walks to it and takes it ⇒ it is in his kit seat, then `view` binds it and its HUD shows. ⭐ `dv-equip-roundtrip` (a scenario authored by the action itself, the editor rail tier): Equip a rifleman with binoculars and a rangefinder, link the rangefinder to the
+binoculars, Save, reload ⇒ the two devices in his kit seats, the link resolved, and **`dv-linked-target`'s rows hold on the reloaded scene**. Rails: Equip into the first
+free kit seat; *kit full* refused; *Take away* deletes; *Mount device…* into a vehicle's device station; the Device form's combos list only devices, its pick only the
+device's controllable kind; a non-owner commit through `Edits`; read-only in replay; a frame rail per mockup panel (R-4146).
+
+##### Slice
+
+**SD-S5e** (ui + one backend piece) — `DeviceEquip`, `FormList.AddType`, devices in the Add Entity palette (D-179), the Kit list, *Mount device…*, the Device form with Sends to / Receives from / Stacked on / Carries / Controls (D-175, D-182, D-183), the map's *Equip ▸*; ⭐ backend: TAKE for any portable Mountable (D-180); ⚠ the lying form (D-181) goes to the ui lane's next handoff (D-172–D-178).
 
 ### 3.11 Recording, replay, cluster
 
@@ -1933,6 +2061,7 @@ ran FIRST; SD-S1's audit rows below are DONE in the engine and become plain uses
 | **SD-S5** the replica panel + run-time issue | the replica adapter as a node extension (one generic protocol) · a device issued, dropped and picked up at run time (the existing Take / Drop verbs) · a device drawn where it lies (D-64) · per-station node features | editor |
 | **SD-S6a** the beam on the 3-D map (READY-TO-BUILD — §3.8a, ui lane) | `LaserVisibility` (the band × sensor table, the haze), `LaserLayer3D` on every map host (D-158–D-162) — frame rails, the editor | editor |
 | **SD-S5d** a device drawn in its forms (READY-TO-BUILD — §3.10a, ui lane) | `DeviceLooks` (the kind, in `Hrot.Look`), `DeviceKits`, raised in hands / mounted at a station / stacked (D-163–D-167) | editor |
+| **SD-S5e** Equip — give a unit a device in the editor (READY-TO-BUILD — §3.10b) | `DeviceEquip` (the creation path into a seat), the Unit form's *Kit* list, `FormList.AddType` + the picker's Devices filter, *Mount device…*, the Device form (Sends to / Controls), the map's *Equip ▸* (D-172–D-184) | editor |
 | **SD-S6** the visible beam | `LaserLayer3D`, the ONE visibility rule (eye · night · thermal) for the map, the IG (D-36) and AI perception; an AI vehicle's designator (`StartWith`) pointed by its AI | editor |
 | **SD-S7** the weapon sight and the cockpit as view sources | a launcher's sight unit drives its launcher through `FireControl` (D-76) · non-device sources (D-66), the aimed-front-most switch (D-68), weapon-sight and cockpit projectors on the STATION only (a station-only constructor service, R4-4) gated by the `hud.*` features (R3-7), `FighterHud` folded in (D-69), a launcher's sight unit as a mounted device (D-67) | editor |
 | **SD-C** the cluster tier | late join; the gizmo subscriber as the ONE receiver (a batch per producer, pooled, a 16-bit producer id; the ingress translator retired; the Stride IG's gizmo rails re-run); ⭐ the ownership rows — the device components in the Brain group, `LaserSpot` muscle-owned by a device descriptor — and the brain hand-over policy (restart from type defaults) (R7-8); `DevicePanel` / `DevicePose` descriptors and the interaction payload's growth; `field` / `memory` rows judged on the device's brain node; the gateway's wire carries the space and the meta primitives (D-5); the change-only gate (D-24); `dv-two-stations`; the nightly cluster run of every slice's scenarios | the nightly cluster run |
