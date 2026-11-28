@@ -1,10 +1,10 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — initial ideas recorded, OPEN for discussion (user, `2026-11-28`: "lets pls start writing a design document by recording the initial ideas and then we will be thinking about the whole concept and discussing improvements")
-updated: 2026-11-28 (round 1 — the user's answers: the run's end, a hashed PIN, indicators and weighted aggregation in the scenario, plan unlock rules, repetition without accumulation, HUD indicators, decay, skills by what he operates, stats and trends; §8–§11) · 2026-11-28 (first draft — the user's ideas, the inventory, the proven approach, a first model, the questions)
-current-answer: §8 round 1 (decisions T-1–T-9) · §9 the indicator catalogue · §10 stats and trends · §11 round-2 questions · §0 the user's ideas · §1 what exists · §2 the proven approach · §3 the model (diagrams) · §4 the storage API · §5 the trainee station flow · §6 skill and recommendation rules (first cut) · §7 the questions with leans
+updated: 2026-11-28 (round 2 — the user's answers: invented skill indicators, devices as the measurement channels (sensors, fake devices), training and rehearsal as separate scenarios, the training service as a standalone C# module with an HTTP API and a web app, reached by nodes through one in-process interface that hides embedded vs remote; §12–§16) · 2026-11-28 (round 1 — the user's answers: the run's end, a hashed PIN, indicators and weighted aggregation in the scenario, plan unlock rules, repetition without accumulation, HUD indicators, decay, skills by what he operates, stats and trends; §8–§11) · 2026-11-28 (first draft — the user's ideas, the inventory, the proven approach, a first model, the questions)
+current-answer: §12 round 2 (decisions T-10–T-17) · §13 more indicators · §14 devices as measurement channels (diagrams) · §15 the training service (diagrams) · §16 round-3 questions · §8 round 1 (decisions T-1–T-9) · §9 the indicator catalogue · §10 stats and trends · §11 round-2 questions · §0 the user's ideas · §1 what exists · §2 the proven approach · §3 the model (diagrams) · §4 the storage API · §5 the trainee station flow · §6 skill and recommendation rules (first cut) · §7 the questions with leans
 stale-below: nothing
-known-rot: none
+known-rot: §3's first cut put Training / Rehearsal on the PlanStep — round 2 (T-11) moved it to the scenario (§3 is updated); §4's last rule ("one service") is detailed by §15; §11 Q-18 / Q-19 are answered by T-11 / T-13
 known-conflict: none
 related-designs:
   - ../../EXPLAINER_Scenario_Evaluation_And_Direction.md — OWNS what a scenario scores (objectives, measures, composites, pass marks, MemberEvaluation, ExerciseResult — §6, §8); THIS design consumes their results per trainee
@@ -80,8 +80,8 @@ classDiagram
   class TrainingPlan { Id · Name · Version · Parts }
   class PlanPart { Name · Steps · Unlock UnlockRule }
   class UnlockRule { all of: level ≥ L in area A · step S passed · proficiency ≥ P on area A · part P complete — or the instructor's release }
-  class PlanStep { Scenario · Kind Training or Rehearsal · Area · Level · Unlock UnlockRule }
-  class ScenarioAssessment { «in the SCENARIO» Indicators · Aggregation (weighted composites) · Pass rule · HUD indicators }
+  class PlanStep { Scenario · Area · Level · Unlock UnlockRule }
+  class ScenarioAssessment { «in the SCENARIO» Kind Training or Rehearsal · Indicators · Aggregation (weighted composites) · Pass rule · HUD indicators }
   class Indicator { Id · Name · Unit · Measure (a scenario measure / objective) · Target · Pass · Weight · Skill area · Lower is better }
   class HudIndicator { Indicator · ShownAtStart · instructor may toggle }
   class Attempt { «the ONE recorded fact» Id · MilitaryId · Plan · Step · Scenario + version · Started · Ended · Outcome GO / NO-GO / Aborted · Indicator values · Aggregate score · Recording ref · Station }
@@ -288,6 +288,234 @@ by which skill area the first plan trains (Q-15).
 | Q-15 | **which skill area first** — the first real plan decides which 🆕 measures are built first | ⭐ marksmanship with the personal weapon: most indicators exist today (only exposure, dispersion, recognition are new), and the paper-target range is a simple first scenario family |
 | Q-16 | **the levels' names** | a common scale for every area: 1 Basic · 2 Intermediate · 3 Advanced (· 4 Expert where an area needs it) — one vocabulary for the stats across areas |
 | Q-17 | **validity periods** | per area, set by the plan's author (lean 6 months for weapons and vehicles, 3 for devices with a procedure) |
-| Q-18 | **a step that is both** (a training run that also checks) | no — a scenario is used as training OR rehearsal in a step; the same scenario file may appear as training in one step and rehearsal in another (with different pass marks?) — ⚠ then the pass marks belong to the STEP, overriding the scenario's (to decide) |
-| Q-19 | **where the service runs** | on the exercise server (the editor / SimHost node that already reaches the NAS); stations call it over the existing HTTP API — a station never opens the NAS for training data |
+| ~~Q-18~~ ✅ T-11 | **a step that is both** (a training run that also checks) | no — a scenario is used as training OR rehearsal in a step; the same scenario file may appear as training in one step and rehearsal in another (with different pass marks?) — ⚠ then the pass marks belong to the STEP, overriding the scenario's (to decide) |
+| ~~Q-19~~ ✅ T-13 | **where the service runs** | on the exercise server (the editor / SimHost node that already reaches the NAS); stations call it over the existing HTTP API — a station never opens the NAS for training data |
 | Q-20 | **the HUD indicators' look** | a small panel of name · value · pass mark (green / red) — mockup in the next round |
+
+## 12. Round 2 — the user's answers *(🔒 `2026-11-28`)* and the decisions they make
+
+> *"feel free to come up with skill indicators, like keeping the aim on moving target, picking proper ammo type against targets etc. · some measurements
+> require the external data inputs, from some external sensors (weapon stability, heart rate, trainee posture/exposure recognition sensor etc. Maybe we could
+> somehow utilize the existing device player input change events for bringing the measured values in, or using the panel outputs for similar purpose, maybe
+> device brain for some kind of processing, not sure. Devices are very often the sources of the evaluable data channels so we likely do not need anything new as
+> "external data channels" as the devices with their IO adapters, brain, and outputs can already largely provide that. Also some "fake devices" can be used for
+> where there is no "real" device but we need the values measured. · i would rather not use same scenario for training and rehearsal, they belong to different
+> folders, likely having different evaluation criteria · service should be a standalone csharp module having its HTTP API that is not just REST but also
+> provides some simple web application allowing for browsing the stored information like skill status and trends, per individual trainee or whole military
+> unit · best if the service is integratable into existing clusterrunner nodes, accessible via some in-process method API that hides the transport type or the
+> location of the service so the node does not know if the service is just internal embedded in some all-in-one kind of application or if it is a networked
+> central service running on some kind of a server. This is for easy development and testing inside the editor all-in-one solution without the need to deploy
+> and run separate service executable."*
+
+**INVENTORY (round 2):**
+- `scripts/cbm.sh search_graph`:
+  - `.*(Gateway|Client|Proxy|Remote|InProcess|Embedded|Loopback|Transport).*` with `label=Interface` returned 8 seams. All are UI or bus seams (`IReplayTransport`, `IRunTransport`, `ITimeControlGateway`, `ICommandGateway`, `ILinkedClient` …). ⛔ None is a *service client that hides where its service runs*.
+  - `.*(StorageGateway|HttpListener|HttpServer|WebHost|HttpApi|DebugHttp|StaticFile|Dashboard).*` with `label=Class` returned 5 (`StorageGatewayModule`, `EventDrivenStorageGateway` + tests).
+  - ammo concepts: `search_code AmmoType|Warhead|…` found `AmmoChoice`, `WarheadDto`, `WeaponFireNotification`.
+- grep `HttpListener` outside tests found 2 files: `DebugApiHost` and `EditorSubsystem`. ⛔ The repository has no ASP.NET.
+- Read: `Measures.cs` (`SampleBehavior`), `UtilityScorer.cs:32-84` (`UtilityInputReaderStore`), `DeviceInput.cs`, `DevicePanel.cs`, `DeviceDefDto.cs`, `DevicePanelIo.cs`, `ExerciseResult.cs`, `AmmoChoice.cs`.
+- Coverage could not be checked (the CLI has no `check_index_coverage`).
+
+| the leans below rest on | code — how it IS | design — how it was MEANT to be |
+|---|---|---|
+| a device's input already carries an ABSOLUTE value with a RANGE: an `Axis` change is −1…1 on the wire and the type's descriptor gives the element its `Min` / `Max` | ✅ `DeviceInput.cs:31-48`, `DeviceDefDto.cs:122-124` | ✅ devices §3.13e D-142 (the descriptor) |
+| any source can send sparse changes, and they merge on the device by priority | ✅ `IDevicePanelIo` (`DevicePanelIo.cs:17`), `DeviceInputMerge` (`DeviceInput.cs:137-210`) | ✅ devices D-138 / D-145 |
+| a device has 16 float OUTPUT values, 4 text lines and 32 lamps, written only by its own tick. ⚠ They carry no names in the TKB | ✅ `DevicePanel.cs:17-60`; `DeviceDefDto` has no outputs list | ✅ devices D-28 (one writer) |
+| a scenario measure can already read a number: `Sample` reads a `[UtilityInput]` on its SUBJECT every tick (mean / max / time above). ⚠ The reader store is keyed by name to a static reader, with no parameter | ✅ `Measures.cs:253-300`, `UtilityScorer.cs:43-72` | ✅ EXPLAINER §6.1 SR-20 |
+| the right round against a target is already ONE rule: the expected damage of a round of a given ammo on the face the shot meets (the AI's choice uses it) | ✅ `AmmoChoice.cs:16-42` | ✅ `DESIGN_Missiles_And_Ammo.md` §2 (R-212 A1, no second formula) |
+| the exercise result is written on ONE node, the owner of the World Environment, and replicated | ✅ `ExerciseResult.cs:24-27`, `ScenarioVerbs.cs:199-216` | ✅ `DESIGN_Scenario_Rules.md` §00.9 SR-116 |
+| a scenario distributed to a node lands in `nodes/node-N/scenarios/{id}`, so its category folder is not part of its path there | ✅ `StorageGatewayModule.cs:27-45` | ✅ `DESIGN_Content_Layout.md` §2 |
+| a node already hosts HTTP: `HttpListener` bound to `localhost` | ✅ `DebugApiHost.cs:34, :121` | ✅ the HTTP runbook |
+| the proven solution for *"one interface, local or remote"* is a client interface with an in-process implementation and a remote proxy (the classic Remote Proxy / service-locator split; gRPC's in-process channel; ASP.NET's `HttpClient` against `TestServer`). We ADOPT it because it is the user's exact requirement, and the only cost is that every call is async | — | ⛔ searched `docs/` + `.dev/`: no design for a location-transparent service client |
+
+| # | decision | why |
+|---|---|---|
+| T-10 | ⭐⭐ **Devices ARE the measurement channels. No new "external data" path** (§14). A sensor is a device type whose descriptor names its readings as range-scaled `Axis` elements. Its adapter is an `IDevicePanelIo` that sends sparse changes like every other source. Its tick (the device brain) filters and derives, then writes named OUTPUT values on `DevicePanel`, and a scenario measure reads those outputs by name. A **fake device** is the same type with a synthetic adapter: scripted, or simulated from the sim, e.g. a heart rate derived from the man's stress. | 🔒 user; ⭐ one input path for HUD clicks, replicas, trackers and now sensors (devices ruling 9: one implementation per concept) |
+| T-11 | ⭐⭐ **A scenario is EITHER training OR rehearsal, never both**. The scenario's assessment header declares `kind`, and the pass marks are the scenario's own (no step override). Its library folder agrees (`training/<area>/…`, `rehearsal/<area>/…`); a validator warns when the folder and `kind` differ. | 🔒 user; ⭐ the header, not the folder, is the one fact, because a scenario distributed to a node loses its folder (claim row 7) |
+| T-12 | ⭐⭐ **The training service is a standalone C# module**: a core library, an HTTP host that serves REST and a small server-rendered WEB APP (status and trends per trainee and per unit, per scenario), and a standalone executable (§15). | 🔒 user |
+| T-13 | ⭐⭐⭐ **Nodes reach it through ONE in-process interface `ITrainingService`** (async), with two implementations: **embedded** (the service object in the same process, as in the editor all-in-one or a test) and **remote** (an HTTP client to a central server). A connector picks one from the cluster configuration. ⛔ No node code names either implementation. | 🔒 user; ⭐ async even when embedded, so no caller can come to depend on a synchronous answer. ⇒ the two cannot differ by construction |
+| T-14 | ⭐ **ONE writer of an attempt**: the node that owns the World Environment (where `ExerciseResult` is written) builds the attempt when the phase turns Ended, from the objectives tagged `indicator`, and sends it through `ITrainingService`. | ⭐ claim row 6: the result already has one owner; the attempt follows it |
+| T-15 | ⭐ **Only the service touches the store**: the PIN is checked IN the service, and the hash never leaves it. A station sends the military id and PIN and gets a session token back. | 🔒 round 1 T-2 + the API rule |
+| T-16 | ⭐ **the indicator catalogue grows** (§13): aim kept on a moving target, the right round, reaction time, miss bias, burst discipline, muzzle safety, range estimation, designation hold, and the sensor-borne ones (aim steadiness, heart rate, posture / exposure). | 🔒 user (*"feel free to come up with skill indicators"*) |
+| T-17 | ⭐ **one reader of a device output** (`DeviceOutputs.TryRead(world, subject, name)`), shared by `Sample`, the `InputAbove` leaf, the rules view and the HUD indicator. The subject may be the device itself or a man carrying one (the first device in his kit whose type names that output). | ⭐ the same rule that gave `Sample` and `InputAbove` one reader (`UtilityScorer.cs:69`). ⛔ Not 16 more registered inputs: a registered input has no parameter, so the name-to-index lookup belongs in the measure's resolve |
+
+## 13. More indicators *(round 2 — 🔒 user: "feel free to come up with skill indicators")*
+
+⭐ Source: **sim** = measured from the simulation by a scenario measure; **device** = a device output (§14), from a real sensor or a fake device.
+
+| skill | indicator | what it says | measured how | source |
+|---|---|---|---|---|
+| marksmanship · weapon system | 🆕 **`TrackingError`**: aim kept on a MOVING target | the mean angle (mils) between his aim line and the target's centre while he engages it, plus the share of that time the aim is inside the target's silhouette | the possessed station's aim (or the sight device's pose, `DevicePoses.TryWorld`) against the target's position, each tick the target is engaged | sim |
+| | 🆕 **`AmmoSuitability`**: the right round for the target | per shot, the expected damage of the round he fired ÷ that of the best round he had. 1 = the right round | ⭐ `AmmoChoice.ExpectedDamage` on `WeaponFireNotification`, the SAME rule the AI's choice uses (claim row 5), so trainee and AI are judged alike | sim |
+| | 🆕 **`ReactionTime`** | seconds from a target becoming visible to him to his first aimed shot at it | his perception of the target + the shot | sim |
+| | 🆕 **`MissBias`** | the mean miss vector (high / low / left / right; ahead or behind a mover), which diagnoses a jerked trigger or a wrong lead | over the misses near a target (the round's closest approach) | sim |
+| | 🆕 **`BurstDiscipline`** (MG, RWS) | the share of bursts within the doctrine length (e.g. 3–7 rounds) | the shot timeline per trigger press | sim |
+| | 🆕 **`MuzzleSafety`** | seconds his aim line swept a friendly within N m (a safety failure, usually a required indicator) | his aim against friendly positions | sim |
+| | **`Dispersion`**, **`ExposureTime`**, **`TargetOrder`**, shoot / no-shoot | (§9) | | sim |
+| | 🆕 **`AimSteadiness`** | how still the weapon is held in the second before each shot | ⭐ a weapon-mounted motion sensor's device: its adapter sends the gyro axes and its brain derives the steadiness output | device |
+| observation · fire control | 🆕 **`RangeEstimateError`** | the reported range against the truth (by eye with binoculars, or a rangefinder's reading he reported) | the report's range vs the true distance | sim |
+| | 🆕 **`DesignationHold`** | the share of a guided round's flight the laser spot stayed on the target | the designator's spot (`LaserSpotSystem`) vs the target, until impact | sim |
+| | 🆕 **`ReportCompleteness`** | the fields of a report (what, where, how many, doing what) present and correct | the report against the truth | sim |
+| drone operation | 🆕 **`BatteryMargin`** | battery left at landing (too low = failed) | `DroneBattery` at the landing | sim |
+| | 🆕 **`LinkLosses`** | the times he flew out of link or into jamming | `DroneLink` | sim |
+| | 🆕 **`TargetInView`** | seconds the target was in the drone camera's frame | the drone's view (`DeviceView`) vs the target | sim |
+| vehicle driving | 🆕 **`LaneKeeping`** | the RMS offset from the lane centre | the vehicle's position against the road | sim |
+| | 🆕 **`StopAccuracy`** | the distance from a stop line or a marked spot | the position at stop | sim |
+| | 🆕 **`ConvoyGap`** | seconds outside the ordered interval to the vehicle ahead | the distance to the leader | sim |
+| any (stress, fitness) | 🆕 **`HeartRate`**: mean, max, time above a zone; recovery after contact | the stress the scenario put on him and how he recovered | ⭐ a heart-rate belt's device (a real belt, or a fake device driven from the man's stress) | device |
+| any (exposure) | 🆕 **`PostureExposure`** | his REAL body's exposure (standing / kneeling / behind cover) from a posture-recognition sensor, against the cover the scenario offers | ⭐ the posture sensor's device: its adapter sends the recognised posture as a switch and the exposure as an axis | device |
+
+⚠ *PostureExposure* only MEASURES his real body. Making his avatar FOLLOW the recognised posture is a separate feature (a tracked body), not this design.
+
+## 14. Devices as measurement channels *(round 2 — T-10, T-17)*
+
+```mermaid
+classDiagram
+  direction LR
+  class IDevicePanelIo { <<interface — EXISTS>> Source · Encoder · OwnsLook · OwnsLatching }
+  class SensorAdapter { <<new, per sensor>> reads the belt / IMU / camera; sends Axis + Switch changes }
+  class FakeSensorAdapter { <<new>> scripted values, or derived from the sim (stress → heart rate) }
+  class DeviceInputEvent { <<EXISTS 5204>> sparse InputChange: Axis −1…1, Switch, Button }
+  class DeviceDefDto { <<EXISTS TKB>> Behavior · Elements (Axis Min/Max) · Outputs 🆕 (name · unit · index) }
+  class DeviceTickSystem { <<EXISTS>> the device brain: merge, then the type's Behavior }
+  class SensorBehavior { <<new>> pass-through, or filter + derive (gyro → steadiness) }
+  class DevicePanel { <<EXISTS>> Values[16] · Text[4] · Lamps }
+  class DeviceOutputs { <<new>> TryRead(world, subject, name) — the device, or the first in the man's kit naming it }
+  class SampleBehavior { <<EXISTS measure>> gains device-output form }
+  class HudIndicator { <<this design>> }
+  SensorAdapter ..|> IDevicePanelIo
+  FakeSensorAdapter ..|> IDevicePanelIo
+  IDevicePanelIo --> DeviceInputEvent : sends changes
+  DeviceInputEvent --> DeviceTickSystem : merged on the device
+  DeviceTickSystem --> SensorBehavior : the type's behaviour
+  SensorBehavior --> DevicePanel : writes named outputs
+  DeviceDefDto ..> SensorBehavior : names elements + outputs
+  DeviceOutputs ..> DevicePanel : reads
+  DeviceOutputs ..> DeviceDefDto : name → index
+  SampleBehavior --> DeviceOutputs
+  HudIndicator --> DeviceOutputs
+```
+
+*What the picture shows that the prose hid: the ONLY new boxes are the sensor adapters, a sensor behaviour, an `Outputs` list on the TKB type and one reader. The
+sample's path from a physical sensor to a score is the same as a replica's button press reaching a device. A fake device differs from a real one only in the
+adapter box, the swap the device IO was built for.*
+
+```mermaid
+sequenceDiagram
+  participant Belt as heart-rate belt (or a fake source)
+  participant Ad as SensorAdapter : IDevicePanelIo
+  participant Dev as the sensor device (its tick)
+  participant Pan as DevicePanel.Values
+  participant M as Sample measure (scenario)
+  participant St as ObjectiveStatus (indicator)
+  Belt->>Ad: 142 bpm
+  Ad->>Dev: DeviceInputEvent Axis 0 = 0.11 (Min 40, Max 220)
+  Note over Dev: the merge, then SensorBehavior — smooth, decode to 142
+  Dev->>Pan: Values[HeartRate] = 142 (only on a change)
+  M->>Pan: DeviceOutputs.TryRead(trainee, "HeartRate")
+  M->>St: Value = mean / max / time above the zone
+```
+
+| ⭐ rule | why |
+|---|---|
+| a sensor sends CHANGES at its own rate. The device holds the last value, and the measure samples it every tick | ⭐ the sparse-change wire (D-138): a 1 Hz belt and a 200 Hz IMU share one path |
+| a reading is RECORDED as the device's panel values (unmanaged), so the replay shows the heart rate at any moment | ⭐ the recording rule for unmanaged components; ⚠ an `Axis` keeps only 2⁻²⁴ of its range, which is ample for bpm and degrees |
+| 🆕 `DeviceDefDto.Outputs` names each value an output carries (name, unit, index into the 16) | ⛔ today the 16 are unnamed and "the type names them" only in prose (`DevicePanel.cs:40`) |
+| a sensor device sits in the man's kit like any device (`DeviceEquip.Equip`). A sensor that is not a man's (a target-mounted hit sensor) is a loose device placed by the scenario | ⭐ the Equip API exists (SD-S5e) |
+
+## 15. The training service *(round 2 — T-12, T-13, T-14, T-15)*
+
+```mermaid
+classDiagram
+  direction TB
+  class ITrainingService { <<interface — Hrot.Training.Contracts>> LogIn(militaryId, pin) → Session · Offered(session, area) · StartAttempt · RecordAttempt · Progress · Stats · Plans · Trainees }
+  class TrainingService { <<core — Hrot.Training>> the rules: unlock, proficiency, decay, recommender, stats }
+  class ITrainingStore { <<interface>> §4 }
+  class JsonFolderTrainingStore { <<first>> NAS training/ }
+  class EmbeddedTrainingService { <<in-process>> forwards to a TrainingService it owns }
+  class HttpTrainingServiceClient { <<remote — Hrot.Training.Http>> JSON over HTTP }
+  class TrainingHttpHost { <<Hrot.Training.Http>> REST /api/v1/… + the web app pages }
+  class TrainingWebApp { server-rendered HTML + SVG trends: units · trainee · area · scenario }
+  class TrainingServiceConnector { Connect(config) → ITrainingService }
+  class TrainingServer { <<executable>> a TrainingService + a TrainingHttpHost }
+  EmbeddedTrainingService ..|> ITrainingService
+  HttpTrainingServiceClient ..|> ITrainingService
+  TrainingService ..|> ITrainingService
+  TrainingService --> ITrainingStore
+  JsonFolderTrainingStore ..|> ITrainingStore
+  EmbeddedTrainingService --> TrainingService
+  TrainingHttpHost --> TrainingService
+  TrainingHttpHost *-- TrainingWebApp
+  HttpTrainingServiceClient ..> TrainingHttpHost : HTTP
+  TrainingServer *-- TrainingService
+  TrainingServer *-- TrainingHttpHost
+  TrainingServiceConnector ..> EmbeddedTrainingService : Mode = Embedded
+  TrainingServiceConnector ..> HttpTrainingServiceClient : Mode = Remote
+```
+
+*What the picture shows that prose hid: there is ONE `TrainingService`. The embedded and remote forms are two ways to REACH it, never two implementations of
+its rules, and the HTTP host wraps the same object whether it runs in the editor or on a server. So the web app also works in the all-in-one editor at
+`localhost`, with no separate deployment.*
+
+```mermaid
+graph TD
+  subgraph AIO["editor all-in-one (development · tests)"]
+    E1[Player / trainee station view] --> C1[TrainingServiceConnector<br/>Mode = Embedded]
+    E2[World Environment owner<br/>AttemptBuilder] --> C1
+    C1 --> S1[TrainingService]
+    S1 --> H1[TrainingHttpHost on localhost<br/>web app + REST, optional]
+  end
+  subgraph CL["cluster (an exercise)"]
+    P[Player nodes — trainee stations] --> C2[TrainingServiceConnector<br/>Mode = Remote]
+    O[the node owning the World Environment<br/>AttemptBuilder] --> C2
+    C2 -->|HTTP JSON| TS[TrainingServer — exe, or hosted in a ClusterRunner node]
+    TS --> NAS[(NAS training/)]
+    W[instructor's browser] -->|web app| TS
+  end
+```
+
+*What the picture shows that prose hid: in a cluster only the server touches `training/` on the NAS. The stations, the attempt writer and the browser all go
+through it. ⚠ In the all-in-one editor the embedded service writes the NAS folder itself, which is right for one process. ⛔ Several embedded services against one
+shared folder are NOT a supported setup (§4's append-only files and versions keep it safe, but the cluster's config names ONE server).*
+
+```mermaid
+sequenceDiagram
+  participant St as trainee station (Player)
+  participant Sv as ITrainingService (embedded or remote — unknown to the caller)
+  participant Ts as TrainingService
+  participant Env as World Environment owner
+  St->>Sv: LogIn(militaryId, pin)
+  Sv->>Ts: verify against the stored salted hash
+  Ts-->>St: Session (token, trainee, unit)
+  St->>Sv: Offered(session, "marksmanship")
+  Sv-->>St: steps unlocked + recommended, with reasons
+  St->>Sv: StartAttempt(session, step) → attemptId
+  Note over St,Env: the scenario runs — indicators are its own objectives (T-3)
+  Env->>Env: ExerciseResult.Phase = Ended
+  Env->>Sv: RecordAttempt(attemptId, indicators, aggregate, GO / NO-GO, recording ref)
+  Sv->>Ts: append; progress re-derived
+  St->>Sv: Progress(session) → the debrief's "your level" line
+```
+
+| ⭐ rule | why |
+|---|---|
+| ⭐⭐ every `ITrainingService` call is `async` and is made OFF the frame thread. Its answer comes back to the frame through the existing main-thread job queue (`MainThreadJobQueue`, the debug API's path) | the hot-path rule: no call per frame, no blocking a frame on the network; and the embedded form behaves like the remote one |
+| ⭐ the REST routes and the client share ONE set of DTOs (`Hrot.Training.Contracts`) | one contract, so the client and host cannot drift |
+| ⭐ the web app is server-rendered HTML with inline SVG sparklines: no JavaScript framework, no build step | a small, self-contained page set, served by the same host |
+| ⭐ the web app needs an instructor log-in; a trainee may see only his own pages | personal data (Q-13) |
+| ⭐ the attempt carries a client-made id, so a retried `RecordAttempt` cannot record twice | the remote form can retry on a lost answer |
+| ⭐ a contract test runs the SAME suite against the embedded form and against the remote form over a loopback host | ⭐ the proof that the node "does not know" which it has: the two must pass identically |
+
+## 16. Questions — round 3
+
+| # | question | lean |
+|---|---|---|
+| Q-15 | **which skill area first** | ⭐ marksmanship with the personal weapon (§9, plus `TrackingError`, `AmmoSuitability` not needed yet, `ReactionTime`, `MissBias`, `MuzzleSafety`) |
+| Q-16 | **the levels' names** | 1 Basic · 2 Intermediate · 3 Advanced (· 4 Expert) for every area |
+| Q-17 | **validity periods** | per area, set by the plan's author (lean 6 months weapons / vehicles, 3 months devices with a procedure) |
+| Q-20 | **the HUD indicators' look** | a small panel of name · value · pass mark (green / red); mockup with the station screens |
+| Q-21 | **the HTTP server** | ⭐ ASP.NET Core minimal API (Kestrel), in-process in either host. Reason: a central server must accept LAN connections, and the repo's `HttpListener` binds `localhost` only (`DebugApiHost.cs:121`); on Windows a non-localhost listener needs an admin URL reservation. ⇒ the debug API stays as it is. Alternative: `HttpListener` with `http://+:port/` and a one-off `netsh` reservation on the server |
+| Q-22 | **where the central server runs** | ⭐ its own executable (`Hrot.TrainingServer`) on the exercise server, and optionally hosted inside a ClusterRunner node (the orchestrator's) by the same `TrainingServer` class, so the cluster needs no extra process when convenient |
+| Q-23 | **when the server is unreachable** | ⭐ a TRAINING run still runs; its attempt waits in the client's in-memory outbox and is sent when the server is back (lost if the station closes first, with a warning). A REHEARSAL does not start, because the check must count |
+| Q-24 | **HTTPS** | ⭐ plain HTTP on the closed exercise LAN first; HTTPS with a server certificate before any network with others on it. ⚠ The PIN crosses the wire in the log-in call |
+| Q-25 | **the posture sensor** | ⭐ measure only (an indicator); making the avatar follow his real posture is a separate design |
