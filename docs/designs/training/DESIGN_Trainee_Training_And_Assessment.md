@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — initial ideas recorded, OPEN for discussion (user, `2026-11-28`: "lets pls start writing a design document by recording the initial ideas and then we will be thinking about the whole concept and discussing improvements")
-updated: 2026-11-28 (round 3 — slice 1 is MARKSMANSHIP: the rifle device (devices §3.13g), scoring faces generalising the archery target, target types and mechanisms, the level ladder and the courses M-1–M-11, the HUD bars, validity infinite; §17–§18) · 2026-11-28 (round 2 — the user's answers: invented skill indicators, devices as the measurement channels (sensors, fake devices), training and rehearsal as separate scenarios, the training service as a standalone C# module with an HTTP API and a web app, reached by nodes through one in-process interface that hides embedded vs remote; §12–§16) · 2026-11-28 (round 1 — the user's answers: the run's end, a hashed PIN, indicators and weighted aggregation in the scenario, plan unlock rules, repetition without accumulation, HUD indicators, decay, skills by what he operates, stats and trends; §8–§11) · 2026-11-28 (first draft — the user's ideas, the inventory, the proven approach, a first model, the questions)
-current-answer: §17 slice 1 marksmanship (T-18–T-22, the ladder, the courses, the HUD bars, the slices) · §18 round-4 questions · §12 round 2 (decisions T-10–T-17) · §13 more indicators · §14 devices as measurement channels (diagrams) · §15 the training service (diagrams) · §16 round-3 questions · §8 round 1 (decisions T-1–T-9) · §9 the indicator catalogue · §10 stats and trends · §11 round-2 questions · §0 the user's ideas · §1 what exists · §2 the proven approach · §3 the model (diagrams) · §4 the storage API · §5 the trainee station flow · §6 skill and recommendation rules (first cut) · §7 the questions with leans
+updated: 2026-11-28 (round 4 — the self-training mockups T1–T8, an icon on every indicator, the debrief after every run, one flat range scene; §19) · 2026-11-28 (round 3 — slice 1 is MARKSMANSHIP: the rifle device (devices §3.13g), scoring faces generalising the archery target, target types and mechanisms, the level ladder and the courses M-1–M-11, the HUD bars, validity infinite; §17–§18) · 2026-11-28 (round 2 — the user's answers: invented skill indicators, devices as the measurement channels (sensors, fake devices), training and rehearsal as separate scenarios, the training service as a standalone C# module with an HTTP API and a web app, reached by nodes through one in-process interface that hides embedded vs remote; §12–§16) · 2026-11-28 (round 1 — the user's answers: the run's end, a hashed PIN, indicators and weighted aggregation in the scenario, plan unlock rules, repetition without accumulation, HUD indicators, decay, skills by what he operates, stats and trends; §8–§11) · 2026-11-28 (first draft — the user's ideas, the inventory, the proven approach, a first model, the questions)
+current-answer: §19 the self-training sequence + mockups (T-23–T-25) · §17 slice 1 marksmanship (T-18–T-22, the ladder, the courses, the HUD bars, the slices) · §18 round-4 questions · §12 round 2 (decisions T-10–T-17) · §13 more indicators · §14 devices as measurement channels (diagrams) · §15 the training service (diagrams) · §16 round-3 questions · §8 round 1 (decisions T-1–T-9) · §9 the indicator catalogue · §10 stats and trends · §11 round-2 questions · §0 the user's ideas · §1 what exists · §2 the proven approach · §3 the model (diagrams) · §4 the storage API · §5 the trainee station flow · §6 skill and recommendation rules (first cut) · §7 the questions with leans
 stale-below: nothing
 known-rot: §3's first cut put Training / Rehearsal on the PlanStep — round 2 (T-11) moved it to the scenario (§3 is updated); §4's last rule ("one service") is detailed by §15; §11 Q-18 / Q-19 are answered by T-11 / T-13
 known-conflict: none
@@ -644,3 +644,52 @@ no-shoot target and the sensors.
 | Q-27 | **the first lane geometry** | ⭐ a flat range scene: a firing line with lanes, target lines at 25 / 50 / 100 … 300 m (one generated scene, reused by every marksmanship scenario) |
 | Q-28 | **mockups next** | ⭐ the trainee station screens + the HUD bars + the debrief target view, together, before TR-S1d / TR-S4 |
 | Q-29 | **build order** | ⭐ TR-S1a → TR-S1b → TR-S1c first (they prove the shooting chain and the scoring with no service), then TR-S2 |
+
+## 19. The self-training sequence — mockups *(round 4 — 🔒 user, `2026-11-28`)*
+
+> *"the indicator needs a little icon on the left to know what value it shows. level names OK · shooting range as flat scene with lanes yes · mockups should come
+> now, full self-training sequence including the debriefing at the end of each scenario · then we will summarize the design · no implementation yet"*
+
+⭐ Q-26 (level names) ✅, Q-27 (one flat range scene with lanes) ✅, Q-28 (mockups now) ✅. ⛔ No implementation until the summary is agreed.
+
+📄 [`mockups/training-self-training.svg`](mockups/training-self-training.svg) — generated by `scripts/gen-training-mockups.py` (the house kit,
+`scripts/mockup_kit.py`; FontAwesome icons in the colour of their meaning, R-4139).
+
+```mermaid
+stateDiagram-v2
+  [*] --> LogIn
+  LogIn --> Areas : PIN accepted (T1)
+  LogIn --> LogIn : wrong PIN — tries left, then a lock
+  Areas --> Plan : Train (T2)
+  Areas --> Progress : My progress
+  Plan --> Briefing : an unlocked step (T3)
+  Briefing --> Plan : Back
+  Briefing --> Run : Start (T4)
+  Run --> Debrief : the result is final, the time is up, or he gives up (T5, T-1)
+  Debrief --> Briefing : Repeat · Next
+  Debrief --> Replay : Watch replay
+  Replay --> Debrief
+  Debrief --> Plan
+  Progress --> Areas
+  Areas --> [*] : log out
+```
+
+*What the picture shows that prose hid: every run ends in the debrief, whatever the outcome, and the debrief is also where he goes next. Repeat and Next both
+pass through the briefing again, so he always sees how the next run is judged before it starts.*
+
+| panel | screen | what it fixes |
+|---|---|---|
+| T1 | **Log in** | military id + PIN; a wrong PIN says how many tries are left before the lock; the PIN is checked by the service (T-15) |
+| T2 | **Skill areas** | one card per area: the level held, the proficiency bar, how ready for the next level, the recommended next step, Train; locked areas say what unlocks them |
+| T3 | **The plan** | the levels as collapsing headers; per step: kind (Training blue / Rehearsal amber), best result or GO, attempts; locked steps say why; ★ the recommendation |
+| T4 | **Briefing** | the picture, the What text, **How you are judged** (each indicator with its icon and pass mark, or "shown on your HUD"), the rules, which weapon input is live |
+| T5 | **The run** | the HUD bars top-left: **ICON · name · bar · value** (🔒 user: *"a little icon on the left"*) |
+| T6 | **Debrief** (after EVERY scenario) | GO / NO-GO / Aborted; the proficiency change; the indicator table; the result by range; **each target's face with its holes numbered in firing order** and the miss-bias arrow; What next with its reason; Repeat · Watch replay · Next |
+| T7 | **My progress** | the weekly proficiency curve with the ready line and a medal where a level was proven; per indicator a sparkline, the latest value and a trend word |
+| T8 | **The bar** | its anatomy, the green → orange → red ramp between `Good` and `Bad`, the slice-1 icon set |
+
+| # | decision | why |
+|---|---|---|
+| T-23 | ⭐⭐ **every indicator carries an ICON**: the HUD bar, the briefing's judged list, the debrief table and the progress list all lead with it, in its colour. An `Indicator` names its icon; each measure kind gives a default (Steadiness = hand, Group size = arrows to a dot, Score = bullseye, Hits = dot in a circle, Reaction time = stopwatch, Miss bias = compass, Heart rate = heart pulse). | 🔒 user; ⭐ one icon per meaning everywhere (R-4139) |
+| T-24 | ⭐ **the debrief follows every run**: it is the station's own page, built from the attempt just recorded. A NO-GO puts the failed rows first, and an Aborted run shows the indicators without a proficiency change. | 🔒 user (*"including the debriefing at the end of each scenario"*); T-1 |
+| T-25 | ⭐ **the range is ONE generated flat scene**: a firing line with lanes and target lines at 25 / 50 / 100 … 300 m, reused by every marksmanship scenario | 🔒 user (Q-27) |
