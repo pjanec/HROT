@@ -6,6 +6,7 @@ stale-below: nothing — superseded revisions removed 2026-11-01; full history a
 known-rot: §1–§3 use illustrative parameter names (the shipped ones are in DESIGN_Scenario_Rules.md §00.8–§00.9, e.g. `minMen`, `holdSeconds`, `deadlineSeconds`); the `Count` OBJECTIVE of §3.2 / §3.4 is, as built, the `Counter` measure (a pool moved by actions, §7) or S4's `Count` measure (events by the subject, §6); §3.3's rung 3 (`PressureController`) and rung 4 (`SideAmmoFraction`) are designed illustrations, not built; most SCREENS of §9 are designed and APPROVED but not yet built (each row says which);  not verified end to end: a `do` step's own `bind`
 known-conflict: none
 related-designs:
+  - designs/training/DESIGN_Trainee_Training_And_Assessment.md — trainee training and assessment (initial ideas): ACROSS runs — a trainee's identity (military id), skill areas and levels, training / rehearsal scenarios in plans, attempts recorded behind a storage API on the NAS, recommendation, a self-training station; it CONSUMES this document's per-trainee scores as its indicators
   - docs/DESIGN_Scenario_Rules.md — OWNS every decision explained here (SR-…, T1–T10, G-…, E-…, V-…); this file only explains them with examples
   - docs/DESIGN_Scenario_Macros.md — OWNS scenario macros (§5): the file, instance, bindings, expansion, relocation, placement, InsertMacro, variants, the director
   - docs/DESIGN_Macro_Authoring_Editor.md — OWNS the editor surfaces over macros, MA-1…MA-10 (§5.2)
