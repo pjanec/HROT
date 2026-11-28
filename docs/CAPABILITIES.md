@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-11-28 (coordinator: §12a simulated devices — SD-S1's six scenarios) · 2026-11-26 (coordinator: the bridge-laying engineer is built — the not-built row corrected) · 2026-11-24 (coordinator: §7 the LLM commander — the decision contract, the duel) · 2026-11-22 (behaviors: §5 perception checked against the truth — the pe-* suite) · 2026-11-22 (coordinator: §1b external presentation clients — the linked client, client-server multiplayer through the editor) · 2026-11-19 (coordinator: §1b sensor views + the AI thermal sensor on °C; §12a flame weapons; §9 rotors and smoke dischargers; §3 the civilian mood seen everywhere; §6 the corridor street fight; §9b the engineers answer; §16 the dragon) · 2026-11-18 (coordinator: §1b data for external renderers — thermal drivers, vehicle appearance, the shared look library; §8 glass windows and removing a baked building; §9 vehicle damage / hatches / lights; §16 fixed today and in progress) · 2026-11-17 (backend: §16 bows, birds, the rabbit hunt, the warrior built; outfit data built) · 2026-11-17 (behaviors: a civilian stops on the signal; §3a / §9 firing seats engage on their own) · 2026-11-17 (coordinator: §7 NATO symbols on every unit, §9b the back-out, §13 the status table, §14.2 symbols, §15 merged, §16 being built now) · 2026-11-17 (§9 the vehicle checkpoint and ramming) · 2026-11-16 (§3a animals, §7 the battalion assault, §9 motorcycles, §10 realistic FPV / radar SAM / anti-drone fire, §9b minefields 🚧, §15 the stochastic unit 🧪, §14.7 the terrain editor; §13 refreshed) · 2026-11-15 (§2b dynamic terrain — built, the remainders marked 📐) · 2026-11-14 (§2b dynamic terrain — designed and planned, the 📐 mark; §2a's tree felling and §13 point there) · 2026-11-10 (§2a terrains from real places and at large scale; §1a, §9, §13 and §14.7 — the week's new features, from the tracker and the status files) · 2026-11-06 (§14 authoring, live control and review — what a user can change and when, per mode; from the editing-UX inventory) · 2026-10-30 (§1a running, reviewing and filming — run modes, DAR / AAR, the branch, the timeline index, the film director, scenarios as tests; §1's recorder and filming bullets point there) · 2026-10-21 (first version — coordinator; built from OVERVIEW_Rules_And_Demos.md, the scenario descriptions and a code sweep)
+updated: 2026-11-28 (coordinator: §12a simulated devices extended — the drone station, the designator, links and stacking, the virtual panel, the gamepad, the beam on the map; how to use a device in the editor) · 2026-11-28 (coordinator: §12a simulated devices — SD-S1's six scenarios) · 2026-11-26 (coordinator: the bridge-laying engineer is built — the not-built row corrected) · 2026-11-24 (coordinator: §7 the LLM commander — the decision contract, the duel) · 2026-11-22 (behaviors: §5 perception checked against the truth — the pe-* suite) · 2026-11-22 (coordinator: §1b external presentation clients — the linked client, client-server multiplayer through the editor) · 2026-11-19 (coordinator: §1b sensor views + the AI thermal sensor on °C; §12a flame weapons; §9 rotors and smoke dischargers; §3 the civilian mood seen everywhere; §6 the corridor street fight; §9b the engineers answer; §16 the dragon) · 2026-11-18 (coordinator: §1b data for external renderers — thermal drivers, vehicle appearance, the shared look library; §8 glass windows and removing a baked building; §9 vehicle damage / hatches / lights; §16 fixed today and in progress) · 2026-11-17 (backend: §16 bows, birds, the rabbit hunt, the warrior built; outfit data built) · 2026-11-17 (behaviors: a civilian stops on the signal; §3a / §9 firing seats engage on their own) · 2026-11-17 (coordinator: §7 NATO symbols on every unit, §9b the back-out, §13 the status table, §14.2 symbols, §15 merged, §16 being built now) · 2026-11-17 (§9 the vehicle checkpoint and ramming) · 2026-11-16 (§3a animals, §7 the battalion assault, §9 motorcycles, §10 realistic FPV / radar SAM / anti-drone fire, §9b minefields 🚧, §15 the stochastic unit 🧪, §14.7 the terrain editor; §13 refreshed) · 2026-11-15 (§2b dynamic terrain — built, the remainders marked 📐) · 2026-11-14 (§2b dynamic terrain — designed and planned, the 📐 mark; §2a's tree felling and §13 point there) · 2026-11-10 (§2a terrains from real places and at large scale; §1a, §9, §13 and §14.7 — the week's new features, from the tracker and the status files) · 2026-11-06 (§14 authoring, live control and review — what a user can change and when, per mode; from the editing-UX inventory) · 2026-10-30 (§1a running, reviewing and filming — run modes, DAR / AAR, the branch, the timeline index, the film director, scenarios as tests; §1's recorder and filming bullets point there) · 2026-10-21 (first version — coordinator; built from OVERVIEW_Rules_And_Demos.md, the scenario descriptions and a code sweep)
 current-answer: the whole file — WHAT THE ENGINE CAN DO, by chapter, each with the ONE scenario that shows it best
 stale-below: none
 known-rot: the ✅/⚠ marks are a 2026-10-21 snapshot of the live checks; the owning design's demo table wins
@@ -573,25 +573,54 @@ Pictures: [ground shaping and ditches](UX/ground-shaping-and-ditches.svg) · [ve
 - **Parachute:** a stick of eight jumps from a release point upwind, lands near their points and assembles. ▶ `ua-airborne-drop` ✅
 - **Falling hurts** above 6 m/s.
 
-## 12a. Simulated devices — a trainee's equipment with its own logic and HUD *(added `2026-11-28` — SD-S1, [DESIGN_Simulated_Devices](designs/devices/DESIGN_Simulated_Devices.md) §5a)*
+## 12a. Simulated devices — a trainee's equipment with its own logic and HUD *(added `2026-11-28`, extended the same day — [DESIGN_Simulated_Devices](designs/devices/DESIGN_Simulated_Devices.md))*
 
-- **A device is an entity of its own type** (a laser rangefinder, binoculars): carried in a man's kit, or pre-mounted in a vehicle station his
-  seat operates; its logic runs on its own brain every frame, PAUSED OR NOT. ▶ ✅ `dv-vehicle-station` (the observer HMMWV's rangefinder, worked
+⭐ How to use one in the editor today: open a scenario where a man carries a device (`scenarios/demos/devices/`), right-click him ▸ **Possess (FPS)**,
+press **B** (Shift+B back) to bind your view to each device he operates, then click its HUD buttons or use their hotkeys; hold the right button to look.
+
+**The framework** *(SD-S1, SD-S5v)*
+- **A device is an entity of its own type**, carried in a man's kit, pre-mounted in a vehicle station his seat operates, or stacked on another device;
+  its logic runs on its own brain every frame, PAUSED OR NOT, writing only itself. ▶ ✅ `dv-vehicle-station` (the observer HMMWV's rangefinder, worked
   from the commander's seat)
 - **Buttons by name, menus and modes:** MENU / SELECT / MODE step the device's own state; a press reaches only the device the view shows.
   ▶ ✅ `dv-menu-and-modes`
-- **A clickable HUD — the virtual panel** *(SD-S5v, §3.13e)*: the device's buttons are chips on its HUD with their hotkeys; with the cursor free he
-  CLICKS one (or presses its key, or the pad's button) — the same press on the device, through the same input path a physical replica would use;
-  holding the right button looks around. ▶ ✅ `dv-menu-and-modes-click` (the menu worked by clicking its chips: exactly the rows of the press run)
-- **The laser ranges what he looks at:** aimed at three marked men, the rangefinder reads 200 / 450 / 900 m and names the man it met; its HUD shows
-  it. ▶ ✅ `dv-range-targets`
+- **A clickable HUD — the virtual panel** *(§3.13e)*: the device's buttons are chips on its HUD with their hotkeys; with the cursor free he CLICKS one
+  (or presses its key, or the gamepad's button) — the same press on the device, through the same panel input a physical replica uses; holding the
+  right button looks around. Input travels as CHANGES only, from any source, merged by the device. ▶ ✅ `dv-menu-and-modes-click` (exactly the rows of
+  the press run)
+- **The gamepad** *(SD-S2a)*: sticks and buttons are keymap rows like the keys — the left stick walks him, and through a device the sticks are its axes.
 - **Views bound to a device:** the view shows ONE device's HUD; switching re-binds it; a viewed hand-held device is raised (the held item).
   ▶ ✅ `dv-switch-devices`
 - **Operating in pause:** the world stands still while he works the menu and takes a range (a PREVIEW, never acted on). ▶ ✅ `dv-paused-operation`
-- **Reviewed as it was:** the paused run's review shows the device's recorded state as live. ▶ ⚠ `dv-replay-hud` (the review SAME; the HUD text
-  read in the review is ⏳ CE-4713)
-- ⏳ next: the gamepad and the drone station (SD-S2), fire control (SD-S4), steering a round in flight (SD-S4b), the visible beam (SD-S6), the
-  cluster tier (SD-C)
+- **Reviewed as it was:** the paused run's review shows the device's recorded state as live. ▶ ⚠ `dv-replay-hud` (the review SAME; the HUD text read
+  in the review is ⏳ CE-4713)
+
+**The devices**
+- **Laser rangefinder** *(SD-S1)*: ranges what he looks at — three marked men read 200 / 450 / 900 m and the man it met is named. ▶ ✅ `dv-range-targets`
+- **Binoculars** *(SD-S1)*: zoom steps 5× / 7× / 10×, a mil reticle true to the zoom. ▶ ✅ `dv-switch-devices`
+- **Laser target designator** *(SD-S5c)*: POWER · LASE · CODE · RANGE; a coded beam with a 60 s duty limit and a cool-down; no designation in pause (a lase
+  pressed there waits for time to run). ▶ ✅ `dv-ltd-procedure`
+- **Drone ground station** *(SD-S2c, SD-S2d)*: flies a paired drone — take-off, hand flight on the sticks, hover, land, return home — through the station,
+  never by possessing the drone; the radio link fades with range and is cut by an enemy jammer, then the FAILSAFE hovers, flies home and lands; ONE
+  battery per drone, frozen in pause; the camera rides the drone; its on-screen display shows battery, link, height, speed, distance home, LINK LOST.
+  ▶ ✅ `dv-drone-fly` · `dv-drone-paused` · `dv-drone-jammed` · `dv-drone-battery-out` · `dv-drone-camera`
+
+**Devices together** *(SD-S5b)*
+- **Linked devices:** a rangefinder SENDs its target to the device it is linked to, which shows an arrow toward it. ▶ ✅ `dv-linked-target` ·
+  `dv-ltd-linked` (into the designator)
+- **Stacked devices:** a device mounted on another turns with it — one look drives both. ▶ ✅ `dv-stacked-devices`
+
+**Seen by others** *(SD-S6a, ui)*
+- **The laser beam and its spots on every 3-D map**, as each viewer's sensor would see them: a visible laser to the eye, the designator faint and a
+  near-infrared pointer bright under night vision, nothing in thermal, the eye-safe rangefinder by nobody; brighter in haze.
+
+**In progress / next**
+- 🚧 **Equip in the editor** *(SD-S5e)* — give a unit a device from its Details form or the map's right-click, place a device loose to be picked up,
+  link / stack / pair from a Device form (backend building on `coordinator`; the ui half handed to the ui lane).
+- 🚧 **Devices drawn as themselves** *(SD-S5d, ui)* — in his hands, at a vehicle station, stacked, lying on the ground.
+- 📐 designed: the launcher sight unit and steering a missile in flight by crosshair or by hand, with the view from the missile *(SD-S4, SD-S4b)*;
+  a control unit for a remote weapon station or a 9K11 box *(SD-S4c)*; the laser-guided bomb homing on the designator's code *(SD-S6b)*; the
+  cluster tier *(SD-C)*.
 
 ## 13. Built but not shown, and not built yet
 

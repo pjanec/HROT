@@ -168,6 +168,7 @@ HROT is a serious-gaming engine as well as a CGF: the same simulation that runs 
 | ✅ **Join, deploy, rejoin** | a trainee joins a running exercise, picks a side and a unit and deploys; leaving and rejoining is supported |
 | ✅ **Client-server multiplayer** | one HROT server — the editor, running simulation, AI and deployment in one process — and several external presentation clients (a game engine such as Unreal) connected to it, each trainee with a seat of his own |
 | 🚧 **Peer multiplayer** | HROT's own player stations as full nodes of a distributed exercise (the acceptance run is open) |
+| ✅ **Operate simulated equipment** | a trainee's devices are entities with their own logic and HUD — a laser rangefinder, binoculars, a laser target designator, a drone ground station that flies a drone (with a radio link, jamming and a failsafe); he works them from a clickable HUD, the keyboard, a gamepad, or a physical replica panel, even while the exercise is paused; devices can be linked and stacked, and the laser is seen by others under night vision ([CAPABILITIES §12a](docs/CAPABILITIES.md)) |
 | ✅ **Crew the weapons** | man a vehicle's heavy machine gun or an anti-aircraft gun; the rounds are the simulation's own ballistics and damage |
 | ✅ **Drive the vehicles** | a trainee's tank breaks through fences, hedges, garden walls and sandbags and fells lone trees — and the change is seen by everyone |
 | 🚧 **Set up the game** | playable units, deploy roles and kits, spawn areas and respawn delay per scenario (authoring of kits still basic) |
@@ -236,6 +237,7 @@ scenarios.
 | ✅ **Scenario editor** | place units from a gallery, build the order of battle, draw routes, areas and zones, set weather and start time, save and run in one tool |
 | ✅ **Missions and orders** | tasks with parameters and triggers, SOPs and rules of engagement per unit, compositions reused across scenarios |
 | ✅ **Behaviour authoring** | behaviour trees, state machines and visual blueprint scripts, with breakpoints, stepping and live variable watch — and **changed in a running exercise without a restart** |
+| 🚧 **Equip trainees** | give a unit a device from its details or the map's right-click, place a device loose on the ground to be picked up, link, stack and pair devices — designed, being built ([CAPABILITIES §12a](docs/CAPABILITIES.md)) |
 | ✅ **Data-driven** | every entity type — weapons, vehicles, ammunition, sensors, signatures, dress — is data in a type catalogue, not code |
 | ✅ **See why** | for any unit: what it is doing, why, what it knows, its squad, its orders and reports |
 
