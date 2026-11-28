@@ -286,4 +286,16 @@ public static class AttributeIds
     public const ushort AggregateDepth = 288;
     /// <summary><c>Aggregate.Heading</c> — the direction it faces / moves (degrees, 0..360).</summary>
     public const ushort AggregateHeading = 289;
+
+    // ── ⭐ Simulated devices SD-S5e (docs/designs/devices/DESIGN_Simulated_Devices.md §3.10b D-175 / D-183) — a DEVICE's authored pairings ─────────────
+    //   The ids mirror the components' (235 DeviceLinks, 327 ControlledEntities), as 281–289 mirror AggregateUnit's. The VALUE is the other entity's NETWORK id
+    //   (0 = none); the applying node writes an EntityLink with the entity's GUID (RefSpec.ByExact), so the save names it as the hand-authored scenarios do.
+
+    /// <summary><c>DeviceLinks.Peer0 / Peer1</c> — the device this one SENDS to; the slot (0 / 1) is <c>SubIndex1</c> (<c>{"Device":{"Link":{"0":42}}}</c>).
+    /// A network id that names no DEVICE is refused (nothing applied). <c>Int64</c>.</summary>
+    public const ushort DeviceLink = 235;
+
+    /// <summary><c>ControlledEntities.Entity0…3</c> — what the device commands (a drone, a weapon); the slot (0–3) is <c>SubIndex1</c>. A network id that
+    /// names nothing alive is refused. <c>Int64</c>.</summary>
+    public const ushort DeviceControls = 327;
 }

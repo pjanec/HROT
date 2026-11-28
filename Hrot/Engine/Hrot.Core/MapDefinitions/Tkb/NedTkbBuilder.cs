@@ -30,9 +30,14 @@ namespace Hrot.Map.Definitions.Tkb
         /// <summary>
         /// Define new vehicle entity type.
         /// </summary>
-        public NedTkbBuilder DefineVehicle(long tkbId, string name)
+        public NedTkbBuilder DefineVehicle(long tkbId, string name) => DefineVehicle(tkbId, name, categoryPath: "");
+
+        /// <summary>⭐ SD-S5e (docs/designs/devices/DESIGN_Simulated_Devices.md §3.10b D-179) — the same, with the template's own <c>CategoryPath</c>: the Add Entity
+        /// picker's folder for a type with NO DIS type (<c>EntityTypeCatalog.CategoryOf</c> — "Devices"). ⭐ A folder, not a DIS type: a DIS type would move the
+        /// type's map layer (<c>MapLayerAssignmentSystem</c>) and every golden that hashes it.</summary>
+        public NedTkbBuilder DefineVehicle(long tkbId, string name, string categoryPath)
         {
-            var template = new TkbTemplate(name, tkbId);
+            var template = new TkbTemplate(name, tkbId, categoryPath);
             template.AddDescriptor(new TkbMasterDto { CustomName = name });
             // ⭐ Birth-criticality is DERIVED from [BirthCritical] on the component type (2026-09-13) —
             //   it is no longer declared per template. 📄 docs/designs/tkb-1/DESIGN.md §6.6a.

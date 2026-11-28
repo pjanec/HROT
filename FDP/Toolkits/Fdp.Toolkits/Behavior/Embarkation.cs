@@ -112,7 +112,32 @@ namespace Fdp.Toolkit.Behavior
                 return result;
             }
             if (result != EmbarkResult.Applied) return result;
+            // ⭐⭐ SD-S5e (docs/designs/devices/DESIGN_Simulated_Devices.md §3.10b D-182) — an ITEM aboard ANOTHER carrier MOVES: out of that list in place
+            //   (Unlist — no Leave: it is not set down, it changes hands), then seated here. 📐 Before, it stayed listed on the old carrier too (two lists named it).
+            //   The old list is dropped where this node owns it; elsewhere its owner's list keeps it until it hears (EmbarkedStateSystem re-tags by the newest list).
+            if (Fdp.Toolkit.Combat.Items.IsMountable(repo, passenger) && Has<IsEmbarkedTag>(repo, passenger)
+                && repo.GetComponentRO<IsEmbarkedTag>(passenger).VehicleEntity is var from && from != vehicle && OwnsVehicle(repo, from))
+                Unlist(repo, passenger, from);
             return Seat(repo, passenger, vehicle, seat, mode, assistant);
+        }
+
+        /// <summary>
+        /// ⭐ SD-S5e (§3.10b D-172 / D-182) — <paramref name="thing"/> out of <paramref name="carrier"/>'s list IN PLACE: its seat empties (no compaction),
+        /// the count drops, a person's team load ends and his fire comes back — but it is NOT set down (its tag is left for the next owner: a boarding
+        /// re-tags it, a deletion removes it). The move between carriers (<see cref="TryEmbark"/>) and a device taken away (<c>DeviceEquip.TakeAway</c>)
+        /// use it. False when the list does not hold it. Call it on the node that owns the list (<see cref="OwnsVehicle"/>).
+        /// </summary>
+        public static bool Unlist(EntityRepository repo, Entity thing, Entity carrier)
+        {
+            int slot = SlotOf(repo, thing, carrier);
+            if (slot < 0) return false;
+            ref var buffer = ref repo.GetComponentRW<PassengerBuffer>(carrier);
+            buffer.Passengers[slot] = Entity.Null;
+            buffer.SetMode(slot, CarryMode.Seated);
+            if (buffer.Count > 0) buffer.Count--;
+            if (IsPersonCarrier(repo, carrier)) DropAssistant(repo, carrier);
+            ReleaseCarrier(repo, carrier);
+            return true;
         }
 
         /// <summary>

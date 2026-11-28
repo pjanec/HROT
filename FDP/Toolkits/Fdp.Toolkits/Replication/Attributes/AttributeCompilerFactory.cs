@@ -214,6 +214,16 @@ public static class AttributeCompilerFactory
                 "Weapon.AimTarget",
                 (ref Fdp.Toolkit.Combat.Components.WeaponPosture c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => { r.Skip(); },
                 kind: KindOf("Weapon.AimTarget"))
+            // ⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-175) — a device's pairings name LIVE entities (a network id, resolved where the device lives): as
+            //   Weapon.AimTarget, the creation request consumes and ignores them; the binary handler applies them (FormAttributeInstaller)
+            .RegisterValuePath<Fdp.Toolkit.Behavior.Devices.DeviceLinks>(
+                "Device.Link.*",
+                (ref Fdp.Toolkit.Behavior.Devices.DeviceLinks c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => { r.Skip(); },
+                kind: KindOf("Device.Link.*"))
+            .RegisterValuePath<Fdp.Toolkit.Behavior.Devices.ControlledEntities>(
+                "Device.Controls.*",
+                (ref Fdp.Toolkit.Behavior.Devices.ControlledEntities c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => { r.Skip(); },
+                kind: KindOf("Device.Controls.*"))
             // ⭐ Initial state S5 — the damage per part on a creation request (the live write, with its body / capability judgement, is the binary handler's)
             .RegisterValuePath<Fdp.Toolkit.Physics.BodyParts.PartDamage>(
                 "Damage.Part.*",

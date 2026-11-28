@@ -137,7 +137,7 @@ namespace Hrot.Editor.Director
     /// </summary>
     public sealed record StationAction
     {
-        /// <summary>possess · control · view · pause · ⭐ SD-S5v click</summary>
+        /// <summary>possess · control · view · pause · ⭐ SD-S5v click · ⭐ SD-S5e body</summary>
         public string Kind { get; init; } = "";
         /// <summary>The station (1 = this node's own — the only one in the editor tier).</summary>
         public int Station { get; init; } = 1;
@@ -156,6 +156,12 @@ namespace Hrot.Editor.Director
         public int Frames { get; init; }
         /// <summary>⭐ SD-S5v <c>click</c>: the HUD button to click, by the element's NAME (its chip's PanelButton on the bound view's HUD).</summary>
         public string? Button { get; init; }
+        /// <summary>⭐ SD-S5e <c>body</c> (DESIGN_Simulated_Devices §3.10b D-180): the possessed BODY walks to this unit (its name) …</summary>
+        public string? WalkTo { get; init; }
+        /// <summary>… or to this world point (it stops within <c>ScriptedStation.ArriveM</c>).</summary>
+        public System.Numerics.Vector3? WalkPoint { get; init; }
+        /// <summary>⭐ SD-S5e <c>body</c>: presses the body's USE (F / E) once on this unit (its name) — the primary verb the one rule offers (Take, Board, Open …).</summary>
+        public string? UseOn { get; init; }
     }
 
     /// <summary>⭐ A change the check makes to the world at <see cref="At"/> (the old live checks' hand edits — wound a man, set an attribute).</summary>
@@ -249,11 +255,11 @@ namespace Hrot.Editor.Director
                     var where = $"do[{i}]";
                     if (da[i] is not JsonObject a) { problems.Add($"{where} is not an object"); continue; }
                     foreach (var (k, _) in a)
-                        if (k is not ("name" or "at" or "atPausedFrame" or "set" or "order" or "resume" or "revive" or "possess" or "control" or "view" or "pause" or "click")) problems.Add($"{where}: unknown key '{k}'");
+                        if (k is not ("name" or "at" or "atPausedFrame" or "set" or "order" or "resume" or "revive" or "possess" or "control" or "view" or "pause" or "click" or "body")) problems.Add($"{where}: unknown key '{k}'");
                     int kinds = (a["set"] is null ? 0 : 1) + (a["order"] is null ? 0 : 1) + (a["resume"] is null ? 0 : 1) + (a["revive"] is null ? 0 : 1)
                               + (a["possess"] is null ? 0 : 1) + (a["control"] is null ? 0 : 1) + (a["view"] is null ? 0 : 1) + (a["pause"] is null ? 0 : 1)
-                              + (a["click"] is null ? 0 : 1);
-                    if (kinds != 1) { problems.Add($"{where}: exactly one of set, order, resume, revive, possess, control, view, pause, click"); continue; }
+                              + (a["click"] is null ? 0 : 1) + (a["body"] is null ? 0 : 1);
+                    if (kinds != 1) { problems.Add($"{where}: exactly one of set, order, resume, revive, possess, control, view, pause, click, body"); continue; }
                     // ⭐ S1e-2 — on the n-th paused frame of a pause, instead of at a time (a pause itself starts at a time)
                     int? atPaused = null;
                     if (a["atPausedFrame"] is { } apf)
@@ -265,7 +271,7 @@ namespace Hrot.Editor.Director
                     }
                     var at = atPaused is null ? Time(a["at"], where + " at", problems) : new AtExpr(0d);
                     if (at is null) { problems.Add($"{where}: at is required"); continue; }
-                    if (a["possess"] is not null || a["control"] is not null || a["view"] is not null || a["pause"] is not null || a["click"] is not null)
+                    if (a["possess"] is not null || a["control"] is not null || a["view"] is not null || a["pause"] is not null || a["click"] is not null || a["body"] is not null)
                     {
                         if (StationActionOf(a, where, problems) is { } station)
                             actions.Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, AtPausedFrame = atPaused, Who = station.Who ?? "", Station = station });
@@ -407,6 +413,26 @@ namespace Hrot.Editor.Director
                 if (cn is not JsonObject clo || clo["button"]?.ToString() is not { Length: > 0 } button) { problems.Add($"{where}: click is {{station, button}} (a HUD button's element name)"); return null; }
                 foreach (var (k, _) in clo) if (k is not ("button" or "station")) problems.Add($"{where}: click: unknown key '{k}'");
                 return new StationAction { Kind = "click", Station = StationOf(clo, where, problems), Button = button };
+            }
+            if (a["body"] is { } bn)
+            {
+                // ⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-180) — the possessed BODY, through the body's control frames (the station's own): walk to a unit or a
+                //   point, and / or press USE once on a unit — the one use rule (OperatorUseActions) decides what it does (Take a lying device, Board a vehicle …)
+                if (bn is not JsonObject bo) { problems.Add($"{where}: body is {{station, walk, use}} (walk: a unit's name or [x, y]; use: a unit's name)"); return null; }
+                foreach (var (k, _) in bo) if (k is not ("walk" or "use" or "station")) problems.Add($"{where}: body: unknown key '{k}'");
+                string? walkTo = null; System.Numerics.Vector3? walkPoint = null;
+                switch (bo["walk"])
+                {
+                    case null: break;
+                    case JsonValue wv when wv.TryGetValue<string>(out var unit) && unit.Length > 0: walkTo = unit; break;
+                    case JsonArray p when p.Count is 2 or 3 && p.All(x => x is JsonValue xv && xv.TryGetValue<double>(out _)):
+                        walkPoint = new System.Numerics.Vector3((float)p[0]!.GetValue<double>(), (float)p[1]!.GetValue<double>(), p.Count > 2 ? (float)p[2]!.GetValue<double>() : 0f); break;
+                    default: problems.Add($"{where}: body.walk is a unit's name or a point [x, y]"); break;
+                }
+                string? useOn = bo["use"] is JsonValue uv && uv.TryGetValue<string>(out var u) && u.Length > 0 ? u : null;
+                if (bo["use"] is not null && useOn is null) problems.Add($"{where}: body.use is a unit's name");
+                if (walkTo is null && walkPoint is null && useOn is null) problems.Add($"{where}: body needs walk or use");
+                return new StationAction { Kind = "body", Station = StationOf(bo, where, problems), WalkTo = walkTo, WalkPoint = walkPoint, UseOn = useOn };
             }
             if (a["view"] is { } vn)
             {
