@@ -236,6 +236,17 @@ public sealed class FormList
     public string? AddLabel { get; init; }
     /// <summary>The add action for a picked entity; returns the refusal reason, or null when sent.</summary>
     public Func<EntityRepository, Entity, Entity, string?>? Add { get; init; }
+    /// <summary>⭐ SD-S5e (D-174) — a TYPE add: <see cref="AddLabel"/> opens the ONE type picker (the Add Entity gallery, on <see cref="TypeGroup"/>) instead of a map pick,
+    /// and the chosen type goes here; returns the refusal reason, or null when sent. ⛔ Its own write path is still the domain's (<c>DeviceEquip.Equip</c>).</summary>
+    public Func<EntityRepository, Entity, long, string?>? AddType { get; init; }
+    /// <summary>The gallery group the type picker opens on (e.g. <i>Devices</i>); null ⇒ All.</summary>
+    public string? TypeGroup { get; init; }
+    /// <summary>The type picker's title (e.g. <i>Equip a device</i>).</summary>
+    public string? TypeTitle { get; init; }
+    /// <summary>The type picker's footer action (e.g. <i>Equip</i>).</summary>
+    public string? TypeAction { get; init; }
+    /// <summary>⭐ SD-S5e — whether the list is shown for this entity at all (a man with no kit station has no Kit list); null ⇒ always.</summary>
+    public Func<EntityRepository, Entity, bool>? Has { get; init; }
 }
 
 /// <summary>⭐ U-12 / D1 — one form: a title, what an entity must carry to be offered it, and its fields (common first, experts last). A declaration, like an ActionDecl.</summary>

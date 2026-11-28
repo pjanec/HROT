@@ -167,4 +167,105 @@ public sealed class DeviceEquipUiTests : IDisposable
         Assert.True(Row("Controls").Has!(_w, rf), "a rangefinder controls nothing — the row says so");
         Assert.False(Row("Controls 1").Has!(_w, rf));
     }
+
+    /// <summary>⭐ SD-S5e — the Unit form's label column holds EVERY list's row words (Kit 1, Hands, Second man): the word arrays are built before the declaration
+    /// that reads them. 🔴 Red-proof: measured red before the fix — static initialisers run in file order and the arrays sat below <c>Unit</c> (RowLabels null).</summary>
+    [Fact]
+    public void D173_TheUnitFormsLabelColumn_HoldsEveryListsRowWords()
+    {
+        Assert.All(HrotForms.Unit.Lists.Where(l => l.Label is "Kit" or "Carries" or "Carried by" or "Second man"), l => Assert.NotNull(l.RowLabels));
+        Assert.Contains("Kit 1", HrotForms.Unit.Labels);
+        Assert.Contains("Hands", HrotForms.Unit.Labels);
+        Assert.Contains("Second man", HrotForms.Unit.Labels);
+    }
+
+    private static FormList Stations => HrotForms.CrewAndCargo.Lists.Single(l => l.Label == "Device stations");
+
+    /// <summary>D-173 ① ② / D-174 (panels 28, 29) — <i>Equip…</i> on the Kit list and <i>Mount device…</i> on Crew &amp; cargo are TYPE adds into the ONE
+    /// <c>DeviceEquip.Equip</c>, opening the gallery on Devices; each list is shown only for a host with a device station (a rifleman's kit, the observer HMMWV) —
+    /// not for a tank. A full kit refuses with the backend's own reason. 🔴 Red-proof: <c>HasDeviceStations</c> answering true ⇒ red.</summary>
+    [Fact]
+    public void D174_EquipAndMountDevice_AreTypeAddsIntoTheOneEquip_OnlyWhereThereIsAStation()
+    {
+        var man = Of(TkbEntityTypes.Infantry_Rifleman, "Rifleman 2");
+        var tank = Of(TkbEntityTypes.Tank_M1Abrams, "Tank");
+        var observer = Of(TkbEntityTypes.Truck_HMMWV_Observer, "Observer");
+        Assert.Equal(("Equip...", "Devices", "Equip"), (Kit.AddLabel, Kit.TypeGroup, Kit.TypeAction));
+        Assert.Equal(("Mount device...", "Devices", "Mount"), (Stations.AddLabel, Stations.TypeGroup, Stations.TypeAction));
+        Assert.True(Kit.Has!(_w, man));
+        Assert.False(Kit.Has!(_w, tank));
+        Assert.False(Stations.Has!(_w, tank));
+        Assert.True(Stations.Has!(_w, observer));
+        Assert.Null(Kit.AddType!(_w, man, TkbEntityTypes.Device_Binoculars));   // sent — the creation lands through the edit journal
+        var seats = KitSeats(man);
+        for (int i = 0; i < seats.Length; i++) InKit(man, Of(TkbEntityTypes.Device_Binoculars, "B" + i), seats[i]);
+        Assert.Equal($"kit full — {seats.Length} of {seats.Length}", Kit.AddType!(_w, man, TkbEntityTypes.Device_Binoculars));
+    }
+
+    private sealed class FakeTypes
+    {
+        public (string? Group, string Title, string Action)? Asked;
+        public long Answer;
+        public bool Open(string? g, string t, string a, Action<long> chosen) { Asked = (g, t, a); chosen(Answer); return true; }
+    }
+
+    /// <summary>D-174 — the type choice travels the ONE pick broker: it reaches the host's chooser with the list's group / title / action, lands for the asking
+    /// path only, once; a form's scoped view forwards it (a scoped form would otherwise never see it). 🔴 Red-proof: <c>ScopedMapPickContext</c> not forwarding ⇒ red.</summary>
+    [Fact]
+    public void D174_TheTypeChoice_TravelsTheOneBroker_ForTheAskingPathOnce()
+    {
+        var types = new FakeTypes { Answer = TkbEntityTypes.Device_Binoculars };
+        var broker = new Hrot.Presentation.Facades.MapPickBroker(() => null);
+        Assert.False(broker.CanPickTypes);
+        broker.TypeList = types.Open;
+        var scoped = new Fdp.Presentation.Editing.ScopedMapPickContext(broker, "$.form1");
+        Assert.True(scoped.CanPickTypes);
+        scoped.RequestTypePick("$.list0", "Devices", "Equip a device", "Equip");
+        Assert.Equal(("Devices", "Equip a device", "Equip"), types.Asked!.Value);
+        Assert.False(scoped.TryConsumeTypePick("$.list1", out _));
+        Assert.True(scoped.TryConsumeTypePick("$.list0", out long t));
+        Assert.Equal(TkbEntityTypes.Device_Binoculars, t);
+        Assert.False(scoped.TryConsumeTypePick("$.list0", out _));   // consumed
+    }
+
+    /// <summary>D-173 ① / D-174 / D-175 in a real frame (panels 28, 30): the Unit form draws the Kit list for a rifleman (rows, footer) and the type choice the
+    /// broker holds for that list is consumed by the DRAW into the one <c>DeviceEquip.Equip</c> (no refusal shown); the Device form draws for a kit device. ⭐ Renders
+    /// <c>kit-list.png</c> / <c>device-form.png</c> under <c>HROT_RAIL_SHOTS</c> for the mockup side-by-side. 🔴 Red-proof: <c>FormView</c> not consuming the type pick ⇒
+    /// the choice is still pending after the draw ⇒ red.</summary>
+    [SkippableFact]
+    public void D173_TheKitListAndTheDeviceForm_DrawInAFrame_AndADrawConsumesTheTypeChoice()
+    {
+        Skip.IfNot(Hrot.Editor.UiFrameRail.UiFrameHarness.IsAvailable(), Hrot.Editor.UiFrameRail.UiFrameHarness.UnavailableReason);
+        var man = Of(TkbEntityTypes.Infantry_Rifleman, "Rifleman 2");
+        var seats = KitSeats(man);
+        var rf = Of(TkbEntityTypes.Device_LaserRangefinder, "Laser rangefinder");
+        InKit(man, rf, seats[0]); InKit(man, Of(TkbEntityTypes.Device_Binoculars, "Binoculars"), seats[1]);
+        int kit = -1; for (int i = 0; i < HrotForms.Unit.Lists.Count; i++) if (HrotForms.Unit.Lists[i].Label == "Kit") kit = i;
+        var types = new FakeTypes { Answer = TkbEntityTypes.Device_Binoculars };
+        var broker = new Hrot.Presentation.Facades.MapPickBroker(() => null) { TypeList = types.Open };
+        broker.RequestTypePick("form.unit.list" + kit, "Devices", "Equip a device", "Equip");   // the person chose Binoculars in the gallery
+        var view = new FormView { Pick = broker };
+        using var frame = Hrot.Editor.UiFrameRail.UiFrameHarness.Begin(700, 760);
+        frame.StepN(3, () =>
+        {
+            ImGuiNET.ImGui.SetNextWindowPos(new Vector2(10, 10)); ImGuiNET.ImGui.SetNextWindowSize(new Vector2(460, 740));
+            ImGuiNET.ImGui.Begin("Details##kit");
+            view.Draw(HrotForms.Unit, _w, new[] { man }, editable: true);
+            ImGuiNET.ImGui.End();
+        });
+        Assert.False(broker.TryConsumeTypePick("form.unit.list" + kit, out _));   // the draw took it
+        Assert.Null(view.ListProblem(kit));                                        // and Equip sent it
+        Assert.Contains("Laser rangefinder", view.ListRows);
+        string? dir = Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } d ? d : null;
+        if (dir != null) frame.Screenshot(System.IO.Path.Combine(dir, "kit-list.png"));
+        var dview = new FormView { Pick = broker };
+        frame.StepN(3, () =>
+        {
+            ImGuiNET.ImGui.SetNextWindowPos(new Vector2(10, 10)); ImGuiNET.ImGui.SetNextWindowSize(new Vector2(460, 740));
+            ImGuiNET.ImGui.Begin("Details##device");
+            dview.Draw(DeviceForm.Decl, _w, new[] { rf }, editable: true);
+            ImGuiNET.ImGui.End();
+        });
+        if (dir != null) frame.Screenshot(System.IO.Path.Combine(dir, "device-form.png"));
+    }
 }

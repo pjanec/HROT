@@ -10,6 +10,7 @@ using Hrot.Map.Common;
 using Hrot.Map.Definitions.Tkb;
 using Hrot.UI.Common.AddEntity;
 using Hrot.UI.Common.Facades;
+using NodeEditor.UI.Picker;
 using Xunit;
 
 namespace Hrot.Presentation.Tests.AddEntity;
@@ -563,6 +564,30 @@ public sealed class EntityTypeCatalogTests
         Assert.Throws<FormatException>(() => GalleryGroups.Parse("""{ "groups": [ { "name": "D", "devices": true, "masks": [ "1" ] } ] }"""));
         var shipped = GalleryGroups.Parse(File.ReadAllText(Path.Combine(Fdp.Testing.TestRepo.Root, "assets", "thumbnails", "groups.json")));
         Assert.Equal("Devices", shipped.DevicesName);
+    }
+
+    /// <summary>⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-174; mockup panel 29) — the type CHOOSER is the same gallery: opened on <i>Devices</i>, titled by the asking list,
+    /// with ONE footer action (<i>Equip</i>, not <i>Place on map</i>); a confirmed pick of a device hands its TYPE back and arms nothing; another action's result is ignored.
+    /// 🔴 Red-proof: <c>OpenTypePick</c> not passing the group ⇒ red.</summary>
+    [Fact]
+    public void SDS5e_TheTypeChooser_IsTheGalleryOnDevices_AndAPickHandsBackTheType()
+    {
+        var tkb = BuiltIn();
+        PickerRequest? opened = null; Action<PickerResult>? confirm = null;
+        var action = new AddEntityAction(() => tkb, () => (r, c) => { opened = r; confirm = c; }, () => null, gallery: () => ShippedGallery());
+        long chosen = 0;
+        Assert.True(action.OpenTypePick("Devices", "Equip a device", "Equip", t => chosen = t));
+        Assert.Equal("Devices", opened!.InitialGroup);
+        Assert.Equal("Equip a device", opened.Title);
+        var footer = Assert.Single(opened.Actions!);
+        Assert.Equal(("Equip", AddEntityAction.ChooseActionId), (footer.Label, footer.Id));
+        var bino = opened.ItemsProvider!().Single(p => p.Tag is EntityTypeEntry e && e.TkbType == Hrot.Map.Common.TkbEntityTypes.Device_Binoculars);
+        Assert.Null(footer.DisabledReason!(bino));
+        confirm!(new PickerResult(new[] { bino }) { ActionId = "place" });
+        Assert.Equal(0, chosen);   // not the chooser's action
+        confirm(new PickerResult(new[] { bino }) { ActionId = AddEntityAction.ChooseActionId });
+        Assert.Equal(Hrot.Map.Common.TkbEntityTypes.Device_Binoculars, chosen);
+        Assert.False(new AddEntityAction(() => tkb, () => (_, _) => { }, () => null).OpenTypePick("Devices", "t", "a", _ => { }));   // no gallery data ⇒ nothing opens
     }
 
     // ── CE-2138 C2 — the class table must not move a built-in type (handoff Track C §3: a golden taken BEFORE C2) ─────────

@@ -150,9 +150,12 @@ public sealed class FormView
 
     private void DrawList(int li, FormList list, EntityRepository world, Entity e, bool editable)
     {
+        if (list.Has != null && !list.Has(world, e)) return;   // ⭐ SD-S5e — not this entity's list (a man with no kit station)
         string id = _listIds[li];
         if (editable && Pick != null && list.Add != null && Pick.TryConsumeEntityPick(id, out var picked) && picked.TryResolve(world, out var pickedEntity))
             _listProblem[li] = list.Add(world, e, pickedEntity);
+        if (editable && Pick != null && list.AddType != null && Pick.TryConsumeTypePick(id, out long pickedType))   // ⭐ SD-S5e — a type chosen in the gallery
+            _listProblem[li] = list.AddType(world, e, pickedType);
         _items.Clear();
         list.Fill(world, e, _items);
         ImGui.PushID(id);
@@ -178,9 +181,11 @@ public sealed class FormView
         if (editable)
         {
             if (op.Kind == ListOpKind.Delete && list.Remove != null && op.Index >= 0 && op.Index < _items.Count && !_items[op.Index].Passive) { list.Remove(world, _items[op.Index]); _listProblem[li] = null; }
+            else if (op.Kind == ListOpKind.Add && list.AddType != null && Pick != null) { RequestType(list, id); _listProblem[li] = null; }
             else if (op.Kind == ListOpKind.Add && list.Add != null && Pick != null) { Pick.RequestEntityPick(id, null); _listProblem[li] = null; }
         }
         if (list.Footer?.Invoke(world, e) is { } footer) ImGui.TextDisabled(footer);
+        if (Pick != null && list.AddType != null && editable && Pick.CanPickTypes && ImGui.SmallButton(list.AddLabel ?? "Add...")) { RequestType(list, id); _listProblem[li] = null; }   // ⭐ SD-S5e — Equip…
         if (Pick != null && list.Add != null)
         {
             if (Pick.IsPickPendingFor(id)) ImGui.TextDisabled("pick on the map...");
@@ -189,6 +194,10 @@ public sealed class FormView
         if (_listProblem[li] is { } problem) RowMarks.ErrorLine(problem);
         ImGui.PopID();
     }
+
+    /// <summary>⭐ SD-S5e — a TYPE add opens the one type picker on the list's group.</summary>
+    private void RequestType(FormList list, string id)
+        => Pick!.RequestTypePick(id, list.TypeGroup, list.TypeTitle ?? list.Label, list.TypeAction ?? "Add");
 
     /// <summary>A section caption as the forms' mockup draws it: the words in the accent blue, then a rule line (ImGui's SeparatorText).</summary>
     public static void Caption(string text)

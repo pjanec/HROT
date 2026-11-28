@@ -140,6 +140,13 @@ public static class HrotForms
     }
 
 
+    // ⚠ The row words a declaration reads are declared ABOVE it: static initialisers run in file order, so a word array below `Unit` was still null when
+    //   its lists were built (measured: Carried by / Carries / Second man / Kit had no RowLabels — their words were missing from the label column).
+    private static readonly string[] CarryWords = { "Carried", "Carried", "Dragged", "Stretcher", "Second man" };   // by CarryMode (Seated reads as Carried), then the assistant
+    private static readonly string[] StationWords = { "Hands", "Back", "Hidden" };
+    /// <summary>⭐ SD-S5e — the Kit list's row words, by the row's place (static: the label column lines up).</summary>
+    private static readonly string[] KitWords = { "Kit 1", "Kit 2", "Kit 3", "Kit 4", "Kit 5", "Kit 6", "Kit 7", "Kit 8", "Kit 9", "Kit 10", "Kit 11", "Kit 12" };
+
     /// <summary>
     /// ⭐ D3 — the <b>Unit</b> form (§3): name · side · posture · strength · playable side / slot; ⚙ the entity's network id and TKB template.
     /// ⏳ Not yet (each needs a field kind or an attribute this commit does not add): the type's name (a derived, cached text), rounds per mount (<c>Ammo.*</c>
@@ -340,14 +347,18 @@ public static class HrotForms
                 Add = SeedKnown,
             },
             // ⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-173 ①, mockup devices-equip.svg 28) — KIT: the devices in his kit stations (DeviceEquip.KitOf), Take away → the ONE
-            //   DeviceEquip.TakeAway; the footer counts the free kit stations. Equip… opens the type picker on Devices (stage B); until then the map's Equip ▸ (the same action)
+            //   DeviceEquip.TakeAway; the footer counts the free kit stations. Equip… opens the ONE type picker on Devices (mockup 29) and the chosen type goes to the ONE
+            //   DeviceEquip.Equip — the same action as the map's Equip ▸ (D-173: three ways in, one action). Shown only for a man with a kit station.
             new FormList
             {
                 Label = "Kit", RowLabels = KitWords,
+                Has = HasDeviceStations,
                 Fill = FillKit,
                 Footer = KitFooter,
                 RemoveLabel = "Take away",
-                Remove = (w, it) => { if (Hrot.Common.EntityCreation.DeviceEquip.TakeAway(w, it.Item) is { } why) Fdp.Core.Logging.FdpLog<FormDecl>.Warn("[Kit] Take away refused: {0}", why); },
+                Remove = TakeAwayDevice,
+                AddLabel = "Equip...", TypeGroup = DevicesGroup, TypeTitle = "Equip a device", TypeAction = "Equip",
+                AddType = (w, unit, type) => Hrot.Common.EntityCreation.DeviceEquip.Equip(w, unit, type),
             },
             // ⭐ L-13 / CE-4313 (Scenario lifecycle LC-5) — the COMMANDER row: who he answers to (the ORBAT's Command relation). Commander… → the ONE write path the
             //   ORBAT's drop takes (`Edits.Submit(EditOp.SetCommander)`), refused by the ORBAT's own rule (`CommandHierarchyAdapter.ReparentRefusal`); Detach → no commander.
@@ -402,9 +413,7 @@ public static class HrotForms
     private static FormField[] Concat(FormField[] a, FormField[] b) { var r = new FormField[a.Length + b.Length]; a.CopyTo(r, 0); b.CopyTo(r, a.Length); return r; }
 
     private static readonly string[] UnitWords = { "Unit" };
-    private static readonly string[] CarryWords = { "Carried", "Carried", "Dragged", "Stretcher", "Second man" };   // by CarryMode (Seated reads as Carried), then the assistant
 
-    private static readonly string[] StationWords = { "Hands", "Back", "Hidden" };
 
     private static bool HasStations(EntityRepository w, Entity e)
         => w.IsAlive(e) && w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.CarrierStations>() && w.HasComponent<Fdp.Toolkit.Behavior.Components.CarrierStations>(e)
@@ -640,8 +649,6 @@ public static class HrotForms
         => w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && w.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(e);
 
     /// <summary>One row when he is aboard: the seat's role, the vehicle's name; the row's item is HIM (Take off disembarks him).</summary>
-    /// <summary>⭐ SD-S5e — the Kit list's row words, by the row's place (static: the label column lines up).</summary>
-    private static readonly string[] KitWords = { "Kit 1", "Kit 2", "Kit 3", "Kit 4", "Kit 5", "Kit 6", "Kit 7", "Kit 8", "Kit 9", "Kit 10", "Kit 11", "Kit 12" };
 
     /// <summary>⭐ SD-S5e (D-173 ①) — his kit's devices, in seat order (DeviceEquip.KitOf — 0 B); none for a man with no device station.</summary>
     private static void FillKit(EntityRepository w, Entity e, System.Collections.Generic.List<FormListItem> into)
@@ -661,6 +668,42 @@ public static class HrotForms
     }
     [ThreadStatic] private static int _kitFree, _kitTotal;
     [ThreadStatic] private static string? _kitText;
+
+    /// <summary>⭐ SD-S5e — the gallery group a Kit / Device stations list's type picker opens on (the shipped <c>groups.json</c> name, GalleryGroups.DevicesName).</summary>
+    internal const string DevicesGroup = "Devices";
+
+    /// <summary>⭐ SD-S5e — a host with at least one device station (a man's kit, a vehicle's device station): only then its Kit / Device stations list.</summary>
+    private static bool HasDeviceStations(EntityRepository w, Entity e)
+    {
+        Hrot.Common.EntityCreation.DeviceEquip.FreeKitSeats(w, e, out int total);
+        return total > 0;
+    }
+
+    private static void TakeAwayDevice(EntityRepository w, FormListItem it)
+    {
+        if (Hrot.Common.EntityCreation.DeviceEquip.TakeAway(w, it.Item) is { } why) Fdp.Core.Logging.FdpLog<FormDecl>.Warn("[Kit] Take away refused: {0}", why);
+    }
+
+    private static readonly string[] StationNumberWords = { "Station 1", "Station 2", "Station 3", "Station 4", "Station 5", "Station 6", "Station 7", "Station 8", "Station 9", "Station 10", "Station 11", "Station 12" };
+
+    /// <summary>⭐ SD-S5e (D-173 ②) — the devices on a vehicle's device stations, in station order (0 B).</summary>
+    private static void FillMounted(EntityRepository w, Entity e, System.Collections.Generic.List<FormListItem> into)
+    {
+        Span<Hrot.Common.EntityCreation.DeviceEquip.KitSeat> kit = stackalloc Hrot.Common.EntityCreation.DeviceEquip.KitSeat[Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity];
+        int n = Hrot.Common.EntityCreation.DeviceEquip.KitOf(w, e, kit);
+        for (int i = 0; i < n && i < StationNumberWords.Length; i++) into.Add(new FormListItem(StationNumberWords[i], DeviceName(w, kit[i].Device), kit[i].Device));
+    }
+
+    /// <summary>⭐ SD-S5e — <i>1 of 2 device stations free</i> (rebuilt only on a change).</summary>
+    private static string? MountedFooter(EntityRepository w, Entity e)
+    {
+        int free = Hrot.Common.EntityCreation.DeviceEquip.FreeKitSeats(w, e, out int total);
+        if (total <= 0) return null;
+        if (free != _mountFree || total != _mountTotal) { _mountFree = free; _mountTotal = total; _mountText = $"{free} of {total} device stations free"; }
+        return _mountText;
+    }
+    [ThreadStatic] private static int _mountFree, _mountTotal;
+    [ThreadStatic] private static string? _mountText;
 
     /// <summary>A device's name: its own (EntityInfo), else its type's (the TKB).</summary>
     private static FixedString64 DeviceName(EntityRepository w, Entity d)
@@ -717,6 +760,19 @@ public static class HrotForms
                 Remove = (w, it) => Hrot.Common.Orders.EmbarkOrders.Disembark(w, it.Item),
                 AddLabel = "Put aboard...",
                 Add = PutAboard,
+            },
+            // ⭐ SD-S5e (D-173 ②) — the vehicle's DEVICE STATIONS: what is mounted on them (DeviceEquip.KitOf), Take away; Mount device… opens the ONE type picker on Devices
+            //   and the chosen type goes to the ONE DeviceEquip.Equip (its first free station that takes it). Shown only for a host with a device station.
+            new FormList
+            {
+                Label = "Device stations", RowLabels = StationNumberWords,
+                Has = HasDeviceStations,
+                Fill = FillMounted,
+                Footer = MountedFooter,
+                RemoveLabel = "Take away",
+                Remove = TakeAwayDevice,
+                AddLabel = "Mount device...", TypeGroup = DevicesGroup, TypeTitle = "Mount a device", TypeAction = "Mount",
+                AddType = (w, host, type) => Hrot.Common.EntityCreation.DeviceEquip.Equip(w, host, type),
             },
         },
     };

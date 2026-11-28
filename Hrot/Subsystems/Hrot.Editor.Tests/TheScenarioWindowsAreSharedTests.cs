@@ -275,6 +275,19 @@ public sealed class TheScenarioWindowsAreSharedTests
     }
 
     /// <summary>
+    /// ⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-174) — the silent-default rule for the TYPE chooser: every host's Details-forms broker passes the map's one
+    /// Add Entity gallery (<c>AddEntityAction.Chooser</c>). ⛔ Forgetting it leaves the Kit list with no <i>Equip…</i> and no error — this rail is the error.
+    /// </summary>
+    [Theory]
+    [InlineData("Hrot.Editor", "EditorSubsystem.cs")]
+    [InlineData("Hrot.CGF",    "CgfSubsystem.cs")]
+    public void EveryDetailsFormsHostPassesTheTypeChooser(string project, string file)
+    {
+        var text = HostSource.Read(project, file);
+        Assert.Equal(1, System.Text.RegularExpressions.Regex.Matches(text, @"TypeList = Hrot\.UI\.Common\.AddEntity\.AddEntityAction\.Chooser\(").Count);
+    }
+
+    /// <summary>
     /// ⭐ <c>CE-1230</c> (docs/designs/gizmos-1/canvas-context-menu-design.md §11 OM-1, R-1019) — the silent-default rule for the ORBAT row's
     /// menu: a host with a map gives its ORBAT panel the map's entity menu (<c>RowMenu</c>), found through the same inspector state the
     /// inspector's menu uses. ⛔ Forgetting it leaves the tree with no menu at all — this rail is the error.

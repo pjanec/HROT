@@ -107,6 +107,45 @@ public sealed class AddEntityAction
         }
     }
 
+    /// <summary>⭐ SD-S5e — the id of the type chooser's footer action (<see cref="OpenTypePick"/>).</summary>
+    public const string ChooseActionId = "choose";
+
+    /// <summary>
+    /// ⭐⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-173/D-174, mockup devices-equip.svg panel 29) — the SAME gallery as a TYPE CHOOSER: opened on
+    /// <paramref name="group"/> (the Kit list's <i>Devices</i>), titled <paramref name="title"/>, its footer action <paramref name="actionLabel"/> (<i>Equip</i>); the chosen type goes
+    /// to <paramref name="chosen"/> — nothing is armed on the map. ⛔ Not a second picker: the request is <see cref="TypePickRequest"/>, built by the gallery's own builder.
+    /// False when the host has no TKB, picker or gallery data, or authoring is suspended (nothing opens).
+    /// </summary>
+    public bool OpenTypePick(string? group, string title, string actionLabel, Action<long> chosen)
+    {
+        ArgumentNullException.ThrowIfNull(chosen);
+        if (SuspendedReason is not null) return false;
+        var tkb = _tkb(); var openPicker = _openPicker(); var gallery = _gallery();
+        if (tkb is null || openPicker is null || gallery is null) return false;
+        openPicker(TypePickRequest(tkb, gallery, group, title, actionLabel), result =>
+        {
+            if (result.ActionId is not null && result.ActionId != ChooseActionId) return;
+            if (result.First?.Tag is EntityTypeEntry { Terrain: null, MacroPath: null } e) chosen(e.TkbType.Value);
+        });
+        return true;
+    }
+
+    /// <summary>⭐ SD-S5e — THE type chooser a <c>MapPickBroker.TypeList</c> takes: the map's own Add Entity action (read at OPEN time — hosts build the map after
+    /// their brokers), so every host's Details forms open the same gallery. ⛔ One factory, so no host hand-builds its own (a rail counts the hosts that pass it).</summary>
+    public static Func<string?, string, string, Action<long>, bool> Chooser(Func<AddEntityAction?> action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        return (group, title, label, chosen) => action() is { } a && a.OpenTypePick(group, title, label, chosen);
+    }
+
+    /// <summary>⭐ SD-S5e — the request <see cref="OpenTypePick"/> opens: the gallery on <paramref name="group"/> with one footer action, disabled for what is not a type (a block, a macro).</summary>
+    public static PickerRequest TypePickRequest(ITkbDatabase tkb, GalleryData gallery, string? group, string title, string actionLabel)
+        => BuildGalleryRequest(tkb, eForceIdentifier.FORCE_NEUTRAL, null, gallery, initialGroup: group, title: title, contextKey: "add-entity/type-choice", actions: new[]
+        {
+            new PickerAction(ChooseActionId, actionLabel, IsDefault: true,
+                             DisabledReason: e => e?.Tag is EntityTypeEntry { Terrain: null, MacroPath: null } ? null : "Choose a type."),
+        });
+
     /// <summary>⭐ L-13 / CE-4313 (LC-5) — <i>New group…</i> (the ORBAT): the SAME picker rooted at the units folder (a composite unit type comes EMPTY —
     /// its children are not auto-created), placed on the map like any entity. Returns false when the host cannot service it or authoring is suspended.</summary>
     public bool OpenNewGroup(eForceIdentifier side = eForceIdentifier.FORCE_FRIENDLY, System.Numerics.Vector2? anchorScreen = null)
@@ -166,13 +205,14 @@ public sealed class AddEntityAction
         };
     }
 
-    private static PickerRequest BuildGalleryRequest(ITkbDatabase tkb, eForceIdentifier? side, System.Numerics.Vector2? anchorScreen, GalleryData gallery, IReadOnlyList<string>? macros = null, IReadOnlyList<TerrainPick>? terrain = null, string? initialGroup = null)
+    private static PickerRequest BuildGalleryRequest(ITkbDatabase tkb, eForceIdentifier? side, System.Numerics.Vector2? anchorScreen, GalleryData gallery, IReadOnlyList<string>? macros = null, IReadOnlyList<TerrainPick>? terrain = null, string? initialGroup = null,
+                                                     string? title = null, PickerAction[]? actions = null, string? contextKey = null)
     {
         var catalog = EntityTypeCatalog.Build(tkb, gallery: gallery, macros: macros, terrain: terrain);
         return new PickerRequest
         {
-            ContextKey             = side is null ? "add-entity/gallery-graphics" : "add-entity/gallery-types",   // its own remembered layout and tile size
-            Title                  = TitleOf(side),
+            ContextKey             = contextKey ?? (side is null ? "add-entity/gallery-graphics" : "add-entity/gallery-types"),   // its own remembered layout and tile size
+            Title                  = title ?? TitleOf(side),
             Layout                 = PickerLayout.Grid,
             LayoutChoices          = new[] { PickerLayout.Tree, PickerLayout.Grid },   // List ⇄ Thumbnails
             ItemsProvider          = () => EntityTypeCatalog.ToPickerEntries(catalog, sideBearing: side is not null, gallery: true),
@@ -185,7 +225,7 @@ public sealed class AddEntityAction
             SidePaneWidth          = 300f,
             DrawPaneAfterDefault   = true,
             DrawPane               = (entry, pane) => AddEntityPane.Draw(tkb, entry, pane, side),
-            Actions                = new[]
+            Actions                = actions ?? new[]
             {
                 new PickerAction(PlaceActionId, "Place on map", IsDefault: true,
                                  DisabledReason: e => e?.Tag is EntityTypeEntry t ? t.DisabledReason : "Choose something to place."),
