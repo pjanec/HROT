@@ -1767,7 +1767,7 @@ golden is BYTE-IDENTICAL to `dv-menu-and-modes`' (but the name) — a click IS a
 lines and nothing else (S5v-1's layout, R-4301; the visible compare never saw them): `dv-menu-and-modes`, `dv-paused-operation`, `dv-range-targets`,
 `dv-replay-hud`, `dv-switch-devices`, `dv-vehicle-station`.
 
-#### 3.13f SD-S4c — READY-TO-BUILD (mockups 20–23 drawn): a CONTROL UNIT that operates weapons it is not mounted on — the remote launcher box and the remote weapon station *(user, `2026-11-28`)*
+#### 3.13f SD-S4c — RWS HALF BUILT `2026-11-28` (see SD-S4c AS BUILT above; the 9K11 box and RemoteOperated wait for S4b) - READY-TO-BUILD (mockups 20–23 drawn): a CONTROL UNIT that operates weapons it is not mounted on — the remote launcher box and the remote weapon station *(user, `2026-11-28`)*
 
 🔒 User: *"how a control unit device (which might not be a weapon itself) operates the launcher the device is connected to — how it initiates the launch, how it
 writes the steering inputs to the weapon (which might be another entity)"* · *"the 'launcher' could be also a firearm like MG mounted on a remote weapon station
@@ -1889,6 +1889,50 @@ WEAPON's sight — so the lag of a real remote station is trained, not hidden.*
 
 **SD-S4c** — after SD-S4 (`FireControl`) and SD-S5v (the panel IO): `ControlledEntities` + `ControlledBy` (the drone station moved onto it), `FireControl`'s
 growth, `RemoteOperated`, the `ControlUnit` device and its HUD (panels 20–23), `DeviceView` WeaponSight, the types (D-147–D-156).
+
+##### SD-S4c AS BUILT (`2026-11-28`, branch devices-launch-control) - the remote weapon station: the control unit, the muscle's aim modes, the weapon-sight view and the HUD (panels 20, 21, 23); NOT yet: the 9K11 box and `RemoteOperated` for an UNCREWED weapon (with S4b), the lock / TRACK / RANGE chips (S4d), the RMB look as the lay (D-123)
+
+**Built - the muscle (user, `2026-11-28`: "the muscle node itself handles the aiming at moving targets so the brain just need to send correct instruction there").** `WeaponTask` +
+`AimMode` (`AimModes`: Middle 0 - every AI order, unchanged - Led 1, Line 2), `Direction`, `RangeM`; `WeaponTaskStatus` + `AimPoint`, `MeasuredRange` - all APPENDED on the component, in `SimDescriptors`
+and in the four translators (`EntityWeaponTask*`, rail: the two-node DDS `EntityTurretPoseTranslatorTests`). `LeadAim.For` generalises `LedAtAircraft` (the air case stays, its rails call it) and is
+called from BOTH muscle places that aim at a unit - the dispatcher's turret pose and `FireProcessingSystem`'s round - so they agree by construction; `Inherited` is the one "what a round inherits from
+its body" rule (the A4 block, extracted); `SightTrace` is the laser's trace factored out of `LaserSpotSystem`, so the rangefinder and the weapon's own ranging cannot differ. The dispatcher ranges a
+LINE (measured, or held `RangeM`; the line leaves from the unit's `GuideOrigin`, else the weapon's eye; a miss aims 1 000 m out), aims at that point from the barrel's own pivot (parallax is solved) and
+reports `AimPoint` (whole metres) / `MeasuredRange`. The 32-byte `AimAndFireParams` carries the mode in its `Operator` byte (`OperatorLed` 3, `OperatorLine` 4; `LineOrder` encodes a direction x a held
+range >= 2 m, or the unit vector for "measure"; CE-4143's precedent). Rails: `AimModeTests` (5, the LED one red-proved).
+**Built - the control unit.** ONE behaviour, two profiles (D-172): `DeviceDefDto.ControlUnit` is the type datum, `FireControlUnitState.Profile` its once-resolved memory, `FireControlUnitConsole`
+(`Devices/FireControlUnit/`) the profile: POWER / ARM / FIRE / VIEW (the sight unit's indices) + SELECT, ZOOM (4x / 8x / 16x), the MODE switch (3 positions) and the RNG switch (AUTO / HOLD), the stick as a
+lay RATE (30 deg/s, live frames only, while powered) turning `FireControl.LayDir`, the held `Trigger` (AUTO) or one `LaunchSeq` per press (SINGLE, BURST), `Aim = Line` (`FireControlAims`), the muscle's
+status copied onto its OWN `FireControl.AimPoint` / memory (on target, the measured range, RNG's latch). `OperatorControlBehavior` (D-94 / D-150) turns `Aim = Line` into the order: `OperatorLine` with
+`LineOrder(LayDir, RangeM)`, `Cap = fired + BurstRounds` for a BURST press, `Trigger` while `FireControl.Trigger` and `Ready` for AUTO. TKB 645 `RWS console`, 620 `RWS 7.62 mm MG` (the sentry's gun,
+uncrewed, no sensor, a pintle), 121 `HMMWV (RWS)` (the crewed HMMWV, no vehicle SOP; ring station 4 = the MG, device station 6 operated by the Gunner = the console).
+**Built - the view and the HUD.** `DeviceViewMode.WeaponSight`; `PossessionStation.WeaponSightPose` puts the camera at the weapon's sight origin (`ShotOrigin.Eye`, where the muscle ranges from)
+along `FireControl.LayDir`. `ControlUnitHudGizmo` (`Devices/FireControlUnit/`) draws the mockup's panels 20 (armed, slewing), 21 (AUTO, FIRING, AMMO amber below a quarter of the load) and 23 (paused: READY off, FIRE greyed,
+LAY HELD, MODE "set in pause") plus OFF / TEST / STANDBY, in the mockup's own 640 x 360 numbers; `HudPanel.Switch` is the latching switch's one call (the picture and ONE PanelButton zone of kind Switch), `FireControlUnitHudGizmo`
+draws only Profile != 2. Rails: `FireControlUnitTests` +7, `ControlUnitHudGizmoTests` (14, red-proved; `scripts/render-hud-dump.py` renders the panels), a weapon-sight camera rail, the scripted trainee's
+`hold` / `release` (`ScenarioChecksTests`). Scenarios (generated): `dv-rws-mg` (the stick turns the lay 20 degrees, the gun is on the line within 2 degrees, the muscle measures ~60 m, AUTO fires > 10 rounds, the truck is hit, nothing
+before ARMED), `dv-rws-modes` (SINGLE 3 presses = 3 rounds, BURST 2 presses = 10, AUTO held 1 s), `dv-rws-paused` (READY / trigger / belt / lay / aim frozen in the pause, MODE steps in it, no remembered press),
+`dv-sentry-unchanged` (an unpaired sentry still fights alone) - with `hud` rows; **22 / 22** device scenarios pass with their goldens, also under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`.
+**Deviations, argued.**
+1. **BURST is a fixed 5 rounds, not "the weapon brain's burst planner" (D-157 amended).** `FireBursts.Choose` plans NONE for a `MachineGun` / `Autocannon` (CE-11033, Weapon Layers sec 5l: a player's burst length
+   is never known, so it is never planned), so for the 7.62 RWS the planner's length does not exist. The console's burst is `FireControlUnitConsole.BurstRounds`. If the user wants the burst planner's bursts for a console, the
+   planner must first plan for a machine gun - a decision for the weapons design, not made here.
+2. **The HMMWV's RWS is fired by the possessed gunner's own controller (D-150), not by `RemoteOperated` (D-149).** A weapon in a vehicle's Station is controlled by the host / the possessed gunner (`ControllerOf`),
+   so the D-94 path already fires it from its `FireControl`; D-149's own-brain controller is for an UNCREWED weapon outside a station (the 9K11 box's launchers) and is built with S4b.
+3. **`RemoteOperated` must not write the device's `FireControl.AimPoint` (D-149 amended).** Two writers on one component break the parallel rule; the DEVICE copies the weapon's `WeaponTaskStatus.AimPoint` /
+   `MeasuredRange` into its own state (a declared tick-start read), which also keeps the muscle's numbers out of the brain's decisions.
+4. **The picture is the slaved sight head's line (`LayDir`), not the barrel's `TurretPose` (D-152 refined by D-181)**: the cross turns at once, the HUD's GUN marker shows the barrel following - the lag is visible
+   as drawn in panels 20 / 21 / 23. The camera starts from the muscle's own ranging origin.
+5. **The pairing of a preset console with a preset weapon is `SeatDto.ControlsSeat`** (-1 = none): `CreateEntityRequestSystem` now allocates every preset's id before spawning any and gives the console
+   `ControlledEntities.Of(that weapon's network id)` (a scenario-authored host with the presets filled keeps what it saved).
+6. **The console reads its weapon from the serial pre-pass (`ControlledBy.SlotOf`), never `ControlledEntities.Resolve`, and reads nothing of another entity on its FIRST tick.** Resolving a slot reads the weapon's
+   `NetworkIdentity`, and an entity created in the same frame is not in the tick-start view - the read check threw (measured: dv-rws-mg under `HROT_READ_CHECK=1`).
+7. **`PossessedBy` is a stable read of the weapon dispatcher** (`WeaponDispatcherSystem`'s `IStableReads`): `ControllerOf` asks whether a station's gunner is possessed (CE-1210 MS-2); latent until a scenario
+   put a possessed gunner on a station weapon under the read check. The possession systems write it serially.
+8. **Only the stick lays; the RMB look as the lay (D-151 / D-123) is not built** - the scripted trainee turns the stick (`axis` + `for`), the virtual panel's RMB LOOK still points the device's pose, not `LayDir`.
+9. **`WeaponFireIntent` is 86 bytes (was 85)**: `AimMode` appended (the brain-side path always sends 0; only the muscle's own engage sets it) - `CombatComponentTests` pins the size; `WeaponTask.Direction` and
+   `WeaponTaskStatus.AimPoint` are named in the S0 rail's `NotSpatial` (a unit direction; the HUD read-out).
+10. **Scenario grammar `hold` / `release`** (`docs/DESIGN_Scenario_Regression.md`): a button held DOWN for `for` seconds (the level a pad's held button sends) - FIRE for AUTO, held through a pause.
 
 #### 3.13g SD-S4d — DESIGN (HUD mockups 27–32 drawn; no open design point): the aim methods, the lock tracker, the guidance mode in flight and the view cycle *(user, `2026-11-28`)*
 
