@@ -435,7 +435,9 @@ namespace Hrot.UI.Common.Map3D
             DrawDown(w, camera);                  // ⭐ CE-1220 (§8k K-1)
             var font = HudText.Font();
             DrawFriends(w, camera, font);   // ⭐ CE-1217 (§8k C-2)
-            DrawCompass(camera, font, cx);  // ⭐ CE-1217 (§8k C-1)
+            // ⭐ CE-1217 (§8k C-1) — the man's compass; ⭐ SD-S2d (devices-hud-drone.svg panel 12) NOT while the view rides what a device films (the drone):
+            //   that OSD's heading tape is the drone's heading, and two strips would read two headings
+            if (!device || !Fdp.Toolkit.Behavior.Devices.DeviceViews.TryTarget(w, BoundDevice, out _, out _, out _)) DrawCompass(camera, font, cx);
             // ⭐ CE-1158 (§8h U-1, U-3, O-1, §8h.6) — the use prompt, the hold-use list and the verdict: under the crosshair, where the operator looks
             int uy = cy + 26;
             foreach (var use in _driver.UseLines(w))
@@ -567,11 +569,22 @@ namespace Hrot.UI.Common.Map3D
                 ? w.GetComponentRO<Fdp.Toolkit.Behavior.Devices.DeviceInfo>(device).Behavior : default;
             if (behaviour.Equals(BinocularsName)) return ("BINOCULARS", "binoculars", HudText.Binoculars, DeviceTeal);
             if (behaviour.Equals(RangefinderName)) return ("LASER RANGEFINDER", "rangefinder", HudText.Crosshairs, DeviceRed);
+            if (behaviour.Equals(DroneStationName)) return ("DRONE STATION", "drone station", HudText.Video, EyeBlue);   // ⭐ SD-S2d (mockup devices-hud-drone.svg) — the camera, blue
+            if (behaviour.Equals(DesignatorName)) return ("LASER DESIGNATOR", "designator", HudText.Crosshairs, DeviceRed);   // ⭐ SD-S5c — a laser device, red as the rangefinder
             return ("DEVICE", "device", HudText.Crosshairs, new Color(160, 160, 170, 255));
         }
 
+        /// <summary>⭐ SD-S2d — the VIEW label's top (in the 460-px device frame): under the device's top-right status. The rangefinder's lamp (panel 6) puts it at
+        /// 94; the drone OSD's battery and link row (devices-hud-drone.svg, its 640-px frame's y 48 = 34.5 here) puts it just under that row — the drone OSD has no
+        /// lamp, and at 94 the label would sit in the empty middle of the right edge. One label, one rule: the row it sits under is the device's.</summary>
+        public static float ViewLabelTop(EntityRepository w, Entity device)
+            => !device.IsNull && w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Devices.DeviceInfo>() && w.HasComponent<Fdp.Toolkit.Behavior.Devices.DeviceInfo>(device)
+               && w.GetComponentRO<Fdp.Toolkit.Behavior.Devices.DeviceInfo>(device).Behavior.Equals(DroneStationName) ? 48f * MockupWidth / 640f : 94f;
+
         private static readonly FixedString64 BinocularsName = new(Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceBinoculars);
         private static readonly FixedString64 RangefinderName = new(Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceRangefinder);
+        private static readonly FixedString64 DroneStationName = new(Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceDroneStation);
+        private static readonly FixedString64 DesignatorName = new(Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceDesignator);
         /// <summary>The mockup kit's colours (C.BLUE, C.TEAL, C.RED).</summary>
         public static readonly Color EyeBlue = new(90, 169, 255, 255), DeviceTeal = new(62, 198, 176, 255), DeviceRed = new(230, 85, 85, 255);
 
@@ -594,12 +607,12 @@ namespace Hrot.UI.Common.Map3D
             {
                 var look = SourceLook(w, BoundDevice);
                 float lw = 56f + HudText.Measure(font, look.Label, 11f * k) / k + 13f;   // the mockup: the name at +56, 13 past its end
-                float lx = MockupWidth - 14f - lw;
-                var at = P(lx, 94f);
+                float lx = MockupWidth - 14f - lw, top = ViewLabelTop(w, BoundDevice);   // ⭐ SD-S2d — the row it sits under is the device's
+                var at = P(lx, top);
                 Raylib.DrawRectangleRounded(new Rectangle(at.X, at.Y, lw * k, 20f * k), 0.3f, 4, new Color(0, 0, 0, 178));
-                HudText.DrawIcon(look.Icon, P(lx + 6f, 97f).X, P(lx + 6f, 97f).Y, 13f * k, look.Colour);
-                LabelText(font, "VIEW", P(lx + 24f, 108.5f), 10.5f * k, grey);
-                LabelText(font, look.Label, P(lx + 56f, 108.5f), 11f * k, Color.White, bold: true);
+                HudText.DrawIcon(look.Icon, P(lx + 6f, top + 3f).X, P(lx + 6f, top + 3f).Y, 13f * k, look.Colour);
+                LabelText(font, "VIEW", P(lx + 24f, top + 14.5f), 10.5f * k, grey);
+                LabelText(font, look.Label, P(lx + 56f, top + 14.5f), 11f * k, Color.White, bold: true);
             }
             if (!Switching) return;
             int n = _sourceCount + 1;
@@ -1289,6 +1302,7 @@ namespace Hrot.UI.Common.Map3D
         /// <summary>⭐ CE-11006 (RR-6) — the operator in a unit: over its shoulder (the side and distance he set) or at its eyes.</summary>
         public void Describe(EntityRepository world, ref Hrot.Map.Common.Components.CameraSuggestion s)
         {
+            if (DeviceFilm(out var film)) { film.Describe(world, ref s); return; }   // ⭐ SD-S2c (D-109) — through the device's entity: a follow at its eye
             s.Source = Hrot.Map.Common.Components.CameraSource.Operator;
             bool shoulder = ShoulderViewOn;
             s.Mode = shoulder ? Hrot.Map.Common.Components.CameraMode.Shoulder : Hrot.Map.Common.Components.CameraMode.Eyes;
@@ -1301,7 +1315,7 @@ namespace Hrot.UI.Common.Map3D
         public const float LookSensitivity = 0.0025f;
         /// <summary>⭐ <c>CE-1351</c> — how far ahead of a flyer's nose A/D put the heading it turns to (rad): held, it turns at its own rate
         /// (a helicopter) or banks into the turn (a plane); released, it holds its heading.</summary>
-        public const float FlyerTurnLead = 0.8f;
+        public const float FlyerTurnLead = Fdp.Toolkit.Navigation.ManualFlight.TurnLead;   // ⭐ SD-S2c — the one rule (ManualFlight), shared with the remote pilot
         /// <summary>A vehicle's eye above its origin (m) — v1: the hull, not yet the turret (§8d, deferred).</summary>
         public const float VehicleEyeHeight = 2.5f;
         /// <summary>⭐ CE-2168 — a flyer's camera sits on it (an FPV view).</summary>
@@ -1547,8 +1561,39 @@ namespace Hrot.UI.Common.Map3D
         /// <summary>⭐ CE-1073 — where the eye is this frame (world metres).</summary>
         public Vector3 Eye => _eye;
 
+        /// <summary>
+        /// ⭐⭐ SD-S2c (docs/designs/devices/DESIGN_Simulated_Devices.md §3.13c D-109) — ONE "a view follows an entity" rule: while the view is bound to a device
+        /// whose <c>DeviceView</c> names a live entity on this node (a ground station's drone), the camera rides THAT entity through the existing
+        /// <see cref="FollowCameraDriver"/> — at its eye, along its heading at the gimbal's pitch (<see cref="FollowCameraDriver.EyePitch"/>), or behind it
+        /// (Chase). The operator's own driver keeps his input (the device's panel, its sticks). The follow is made again only when the entity changes.
+        /// </summary>
+        private bool DeviceFilm(out FollowCameraDriver film)
+        {
+            film = null!;
+            if (_station.BoundDevice.IsNull || _world() is not { } w
+                || !Fdp.Toolkit.Behavior.Devices.DeviceViews.TryTarget(w, _station.BoundDevice, out var target, out var mode, out float pitch))
+            {
+                _film = null;
+                return false;
+            }
+            bool chase = mode == Fdp.Toolkit.Behavior.Devices.DeviceViewMode.Chase;
+            if (_film == null || _film.Unit != target) _film = new FollowCameraDriver(_world, target, _station.Bodies, chase ? ChaseDistance : 0f);
+            _film.EyePitch = chase ? null : pitch;
+            film = _film;
+            return true;
+        }
+
+        private FollowCameraDriver? _film;
+
+        /// <summary>⭐ SD-S2c — the chase view's distance behind the entity a device films through (m).</summary>
+        public const float ChaseDistance = 8f;
+
+        /// <summary>⭐ SD-S2c — the entity the camera rides for the bound device (null: his own view).</summary>
+        public Entity FilmedEntity => _film?.Unit ?? Entity.Null;
+
         public void Update(MapCamera3D camera, float dt)
         {
+            if (DeviceFilm(out var film)) { film.Update(camera, dt); camera.FovyDegrees = ZoomFovDegrees; return; }   // ⭐ SD-S2c (D-109)
             if (_world() is not { } w || !w.IsAlive(Unit) || !w.HasComponent<SimTransform>(Unit)) return;
             var tf = w.GetComponentRO<SimTransform>(Unit);
             float hullYaw = HullYaw(tf.Rotation);
@@ -1646,6 +1691,7 @@ namespace Hrot.UI.Common.Map3D
         /// </summary>
         public void BeforeDraw(MapCamera3D camera)
         {
+            if (DeviceFilm(out var film)) { film.BeforeDraw(camera); camera.FovyDegrees = ZoomFovDegrees; return; }   // ⭐ SD-S2c (D-109)
             if (!_eyeKnown || _world() is not { } w || !w.IsAlive(Unit) || !w.HasComponent<SimTransform>(Unit)) return;
             var tf = w.GetComponentRO<SimTransform>(Unit);
             bool vehicle = IsVehicle;
@@ -2139,7 +2185,7 @@ namespace Hrot.UI.Common.Map3D
 
         /// <summary>⭐ <c>CE-1351</c> — the heading a flyer is told to turn to: its own, led <see cref="FlyerTurnLead"/> to the side A/D hold
         /// (<paramref name="side"/> +1 = A, left / counter-clockwise).</summary>
-        public static float FlyerHeading(float hullYaw, float side) => hullYaw + Math.Clamp(side, -1f, 1f) * FlyerTurnLead;
+        public static float FlyerHeading(float hullYaw, float side) => Fdp.Toolkit.Navigation.ManualFlight.Heading(hullYaw, side);   // ⭐ SD-S2c — ruling 9
 
         /// <summary>⭐ <c>CE-1204</c> (§8l LK-2) — the body's heading after a free look to <paramref name="look"/>: unchanged while the look
         /// is within <paramref name="neck"/> of it, else dragged so the look sits on the neck's limit.</summary>

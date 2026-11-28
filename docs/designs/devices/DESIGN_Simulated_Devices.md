@@ -1,12 +1,14 @@
 <!--STATUS
 state: LIVE
-updated: 2026-11-28 (§3.10a SD-S5d AS BUILT — ui: devices drawn as themselves; ⚠ station 7 sits inside the HMMWV's cab) · 2026-11-28 (§3.10a SD-S5d: one DeviceLooks kind rule in Hrot.Look, the forms raised / mounted / stacked — handed to the ui lane) · 2026-11-28 (§3.8a SD-S6a AS BUILT — ui: LaserVisibility + LaserLayer3D on every map host, D-34 moves to SD-C) · 2026-11-28 (§3.13e SD-S5v BUILT — the sparse device input + the virtual panel; S5v-1 / S5v-2 AS BUILT) · 2026-11-28 (§3.8a SD-S6a: one LaserVisibility rule, the band table, scatter by the weather's haze, LaserLayer3D — handed to the ui lane) · 2026-11-28 (§3.13f D-157: the control unit's mockups 20-23 and the box's panel 11 redrawn with the 3-position MODE switch - SINGLE / BURST / AUTO, greyed on a launcher) · 2026-11-28 (§3.13f D-156: the control unit's mockups, panels 20-23, drawn - `mockups/devices-hud-control.svg`; the sight sheet's panels 7-11 redrawn through HudPanel (D-128) and panel 11 reworked as the 9K11 box (D-155)) · 2026-11-28 (§3.13c S2a + S2b AS BUILT — the gamepad as keymap value sources; ONE DroneBattery, 7 drone scenarios pass) · 2026-11-28 (§3.13b D-112: ARM needs a round - user; the NO MISSILE screen is judged by `dv-sight-procedure` and the new `dv-sight-empty`) · 2026-11-28 (§3.13b D-100: the launcher sight unit's mockups, panels 7-11, drawn - `mockups/devices-hud-sight.svg`) · 2026-11-28 (§3.13c SD-S2: the gamepad as keymap value sources, one DroneBattery, the GCS device flying the drone through RemoteControl, the failsafe, one DeviceView rule) · 2026-11-28 (§3.13b SD-S4 + SD-S4b READY-TO-BUILD: the launcher sight unit, its procedure, the seq-echo launch, MCLOS, the missile's view) · 2026-11-28 (S1e AS BUILT in §5a — the device TKB type, the scripted-trainee grammar, the six SD-S1 scenarios: 6 / 6 pass, dv-replay-hud's H5 review SAME) · 2026-11-28 (S1d-3 AS BUILT in §3.6 / §3.10 — the binoculars device, CE-1219 dropped, the view source and its one FOV rule; Q-5 lean) · 2026-11-27 (waits for DESIGN_Capability_Components — built first, user) · 2026-11-27 (rev 14 consolidated — §3bb's sixth review folded in and the live design restated as ONE current part, §1–§9; no decision changed) · rev 1 … rev 14's own update lines, tables and diagrams are kept verbatim in `## ⛔ HISTORY — the decision record`
+updated: 2026-11-28 (§3.10a SD-S5d AS BUILT — ui: devices drawn as themselves; ⚠ station 7 sits inside the HMMWV's cab) · 2026-11-28 (§3.10a SD-S5d: one DeviceLooks kind rule in Hrot.Look, the forms raised / mounted / stacked — handed to the ui lane) · 2026-11-28 (§3.8a SD-S6a AS BUILT — ui: LaserVisibility + LaserLayer3D on every map host, D-34 moves to SD-C) · 2026-11-28 (§3.13e SD-S5v BUILT — the sparse device input + the virtual panel; S5v-1 / S5v-2 AS BUILT) · 2026-11-28 (§3.8a SD-S6a: one LaserVisibility rule, the band table, scatter by the weather's haze, LaserLayer3D — handed to the ui lane) · 2026-11-28 (§3.13f D-157: the control unit's mockups 20-23 and the box's panel 11 redrawn with the 3-position MODE switch - SINGLE / BURST / AUTO, greyed on a launcher) · 2026-11-28 (§3.13f D-156: the control unit's mockups, panels 20-23, drawn - `mockups/devices-hud-control.svg`; the sight sheet's panels 7-11 redrawn through HudPanel (D-128) and panel 11 reworked as the 9K11 box (D-155)) · 2026-11-28 (§3.13c S2a + S2b AS BUILT — the gamepad as keymap value sources; ONE DroneBattery, 7 drone scenarios pass) · 2026-11-28 (§3.13b D-112: ARM needs a round - user; the NO MISSILE screen is judged by `dv-sight-procedure` and the new `dv-sight-empty`) · 2026-11-28 (§3.13b D-100: the launcher sight unit's mockups, panels 7-11, drawn - `mockups/devices-hud-sight.svg`) · 2026-11-28 (§3.13c SD-S2: the gamepad as keymap value sources, one DroneBattery, the GCS device flying the drone through RemoteControl, the failsafe, one DeviceView rule) · 2026-11-28 (§3.13b SD-S4 + SD-S4b READY-TO-BUILD: the launcher sight unit, its procedure, the seq-echo launch, MCLOS, the missile's view) · 2026-11-28 (S1e AS BUILT in §5a — the device TKB type, the scripted-trainee grammar, the six SD-S1 scenarios: 6 / 6 pass, dv-replay-hud's H5 review SAME) · 2026-11-28 (S1d-3 AS BUILT in §3.6 / §3.10 — the binoculars device, CE-1219 dropped, the view source and its one FOV rule; Q-5 lean) · 2026-11-27 (waits for DESIGN_Capability_Components — built first, user) · 2026-11-27 (rev 14 consolidated — §3bb's sixth review folded in and the live design restated as ONE current part, §1–§9; no decision changed) · rev 1 … rev 14's own update lines, tables and diagrams are kept verbatim in `## ⛔ HISTORY — the decision record` · 2026-11-28 (§3.13d S5c AS BUILT — the laser target designator: TKB 643, LaserPointing.Code, DesignatorHudGizmo to panels 16–19, dv-ltd-procedure + dv-ltd-linked pass) · 2026-11-28 (§3.13c S2d AS BUILT — the drone OSD: DroneStationHudGizmo to panels 12–15, the OSD rows in the 4 drone scenarios) · 2026-11-28 (§3.13c S2c AS BUILT — the drone ground station: ControlledEntities + ControlledBy, RemoteControl, DroneLink, RemotePilot with its failsafe, DeviceView, 5 dv-drone-* scenarios pass) · 2026-11-28 (§3.13d SD-S5b BUILT: the device link + stacking finished from the stopped WIP - a scenario-authored link needed its own translator (DeviceLinksTranslator + InitialDeviceLinksIntent + Genesis); dv-linked-target and dv-stacked-devices pass, 9 / 9 device scenarios same)
 build-state: READY-TO-BUILD (user, `2026-11-27`: "yes, go ahead autonomously" — after the capability cleanup, §3.14; SD-S1 is built as S1a … S1e, §5)
-current-answer: ⭐ §3.10a (SD-S5d a device drawn in its forms — ui lane) · ⭐ §3.8a (SD-S6a the beam on the 3-D map — the band × sensor table, ui lane) · ⭐ §3.13f (SD-S4c a control unit commanding weapons it is not mounted on — the RWS console and the 9K11 box) · ⭐ §3.13e (SD-S5v the virtual panel — clickable HUD buttons, the mouse/keyboard adapter) · ⭐ §3.13d (SD-S5b link + SD-S5c designator + SD-S6b laser-guided bomb READY-TO-BUILD) · ⭐ §3.13c (SD-S2 READY-TO-BUILD — the gamepad, the drone ground station) · ⭐ §3.13b (SD-S4 + SD-S4b READY-TO-BUILD — the launcher sight unit, the guided flight) · ⭐ §3.14 (what the capability cleanup already built) · ⭐ §3.13 (fire control, D-76–D-79) · ⭐ §2 (the diagrams) · ⭐ §3 (the design by area, §3.1–§3.12) · §4 (rejected) · §5 / §5a (slices, scenarios) · §6 (rules) · §9 (open questions, incl. the unresolved items)
+current-answer: ⭐ §3.10b (SD-S5e Equip — the editor gives a unit a device, links and pairs it) · ⭐ §3.10a (SD-S5d a device drawn in its forms — ui lane) · ⭐ §3.8a (SD-S6a the beam on the 3-D map — the band × sensor table, ui lane) · ⭐ §3.13f (SD-S4c a control unit commanding weapons it is not mounted on — the RWS console and the 9K11 box) · ⭐ §3.13e (SD-S5v the virtual panel — clickable HUD buttons, the mouse/keyboard adapter) · ⭐ §3.13d (SD-S5b link + SD-S5c designator + SD-S6b laser-guided bomb READY-TO-BUILD) · ⭐ §3.13c (SD-S2 READY-TO-BUILD — the gamepad, the drone ground station) · ⭐ §3.13b (SD-S4 + SD-S4b READY-TO-BUILD — the launcher sight unit, the guided flight) · ⭐ §3.14 (what the capability cleanup already built) · ⭐ §3.13 (fire control, D-76–D-79) · ⭐ §2 (the diagrams) · ⭐ §3 (the design by area, §3.1–§3.12) · §4 (rejected) · §5 / §5a (slices, scenarios) · §6 (rules) · §9 (open questions, incl. the unresolved items)
 stale-below: `## ⛔ HISTORY — the decision record` (every amendment round — §3's SD-1…SD-12, §3a … §3bb — the rev 13 diagrams, slices and scenarios) and `## ⛔ HISTORY — rev 1's diagrams and slices`: superseded by §1–§9, never quoted as current
 known-rot: `ValueBinding` (D-17 / D-23, §3.6) is kept as an option and is in no slice (no device needs it yet) · `BeginScope` / `EndScope` (§3.6) may change shape after R7-13's measurement (before SD-S1's ui half)
 known-conflict: ../../DESIGN_Player_HUD_And_Debrief.md §1 (every HUD element a `hud.*` feature in ONE overlay) — reconciled by R3-7 (§3.6: the station's view filter applies the `hud.*` features to non-device sources; a device's own HUD is not feature-gated); open until SD-S7 moves the overlay's parts into projectors
 related-designs:
+  - ../../UX/DESIGN_Details_Forms.md — OWNS the Details forms and `FormList`; §3.10b adds the Unit form's Kit list, a type add to `FormList`, and a Device form
+  - ../../DESIGN_Add_Entity_Picker.md — OWNS the one type picker (the gallery); §3.10b adds its Devices filter (device types stay off the map palette)
   - ../vehicle-tactics/DESIGN_Missiles_And_Ammo.md — OWNS the guided round and its guidance laws (M4 §3); §3.13b adds `GuidedRound.Device`, the device's guide line for `Command` and `GuidanceKind.Manual`
   - ../../DESIGN_Scenario_Regression.md — OWNS the checks grammar and the verifier (§3); S1e-2 added the scripted trainee (possess / view / control / pause, atPausedFrame), the field cue's memory and the hud cue there
   - ../../DESIGN_Capability_Components.md — BUILT FIRST (user, `2026-11-27`): one component per capability; this design's audit rows (R3-1, R4-1, R5-5, D-73, R6-7, R7-5, R3-4, R5-4) are its inventory and shrink to nothing when it is done
@@ -344,6 +346,7 @@ run; his views choose what each shows (§3.6).
 | D-73 / R6-7 | the ~19 readers of `PossessedBy` outside the core are classified in SD-S1 — where *a human took over this unit* is meant, `Mode != Operated` (or `Without<DeviceInfo>`). First `PossessionSystem` and `EntityOrders`; then `DriveHandOver.HeldHere` (newest `Epoch` across entities, `DriveHandOver.cs:200-206`) and `StationClaims.TrySideOf` (the side of the last held entity, `StationClaims.cs:56-64`) — both exclude `Operated` | grep, a lower bound: squad roster, debrief, briefing, deploy, `HttpControlledUnits`, `HeatSourceSystem`, `HullBreakGate`, `WeaponSystems` |
 | R7-5 | the side lock for an `Operated` device is its **operator's body's** side | `SideLock = StationMode.SideOf(world)` (`EntityOrders.cs:81`) would refuse a neutral device (`TryAddress` → `WrongSide`) |
 | R7-11 | the device keeps in its state the `Epoch` it last saw; a new `Epoch` ⇒ its press counters re-base (no press fires) | the station's `Seq` is per station (`PossessionStation.cs:1622, :1911`); another station's counters would fire phantom presses |
+| D-168 *(SD-S5b, `2026-11-28`)* | a device STACKED in another device's station is operated by the operator of the stack's ROOT (`DeviceOperators` rule ④, recursive, depth ≤ 4); its own look and tracker are ignored while stacked (D-56) — the master's tracker turns the whole stack | one operator per mount, as a crew seat runs its station; the stack is one physical unit |
 
 ### 3.4 Input — one control frame per device
 
@@ -685,6 +688,9 @@ the leader), `DevicesViewFrameRail` (xvfb).
 | D-164 | ⭐⭐ **the forms built now** — ① **RAISED in his hands** while a view shows it (D-63): the device's own kit replaces the generic binoculars held item (a rangefinder looks like a rangefinder); ② **MOUNTED in a vehicle or weapon station** (the observer HMMWV's station 7): drawn at the station place, turned by its `DevicePose` (where the trainee looks), through the same path as a mounted weapon; ③ **STACKED on another device** (once SD-S5b lands): drawn at its host's stacking place, following the chain (`DevicePoses.TryWorld` — the ONE pose resolver). ⭐ A CARRIED device that is not raised is not drawn (D-64) | D-64's forms, as far as the model has them |
 | D-165 | ⭐ **later, named so the kits are ready**: ④ on its own TRIPOD (a manned device, D-60 — when built), ⑤ LYING where it was dropped (SD-S5's drop / pick up) — the same kit, a different place | no rush; one kit per kind serves every form |
 | D-166 | ⭐ **every renderer reads the world pose from `DevicePoses`** (never its own composition) — the body layer, the laser layer (SD-S6a), the IG later | one pose, every view agrees |
+| D-169 *(SD-S5b review, `2026-11-28`)* | ⭐ **a device's `SimTransform` is its MOUNT point; its POSE is `DevicePoses.TryWorld`** — `EmbarkedStateSystem` (Input) places a stacked device from its host's `SimTransform`, without the host's tracker rotation, so the two differ by the stack (up to the station offset in position, the whole master look in direction). ⛔ Nothing aims, traces or draws a device from its `SimTransform` | measured: every aiming reader (`LaserSpotSystem`, `LaserLayer3D`, the HUD cue, the scripted station) already reads `DevicePoses`; SD-S5d's renderer must too |
+| D-170 *(user, `2026-11-28`)* | ⭐ **a device CARRIED by a person is used at his EYE**: `DevicePoses.TryWorld` starts a device in one of his carry stations at `TerrainWorldLosStrategy.EyeOf(man, stance)` — THE eye rule (feet + 1.7 m standing · 1.1 crouched · prone low, moved by his lean) that sight, the rifle's shot (`ShotOrigin`) and command guidance use (R-217); a stack on it rises with it; a device in a vehicle station keeps the station's place. ⛔ not a fixed height — a prone observer lases from where he lies | 🔒 user: *"should definitely not be 0 because that would originate from the ground level"*; measured: the kit seats have no place and nothing wrote `DevicePose.Offset` ⇒ the laser started at his feet. Rail `DeviceLinkStackTests.D170_*` |
+| D-171 *(user, `2026-11-28`: "Yes, please add it")* | ⭐ **a device NOT carried by a person is used at its type's OPTIC above its base**: `DeviceDefDto.OpticOffsetX/Y/Z` (device frame; a tripod rangefinder ~1.3 m above its feet, a console's sight on top) → copied once into `DeviceInfo.OpticOffset` by `DeviceTkbTranslator` → `DevicePoses.TryWorld` = base (`SimTransform`, or the stacking place) ∘ `OpticOffset` turned by the base ∘ the look (`DevicePose`). Default 0 (a lying device stays on the ground; today's hand-held types unchanged). ⭐ The one pose rule for every device: *where its mount is* ∘ *where its optic sits on it* ∘ *where it points* — the carrier's eye replaces the first two (D-170) | the optic's height is the TYPE's, not anyone's look: a tripod's lens is where the tripod holds it whoever stands behind it. ⛔ rejected: the man's eye for a manned tripod (the optic does not move with him) · written into `DevicePose.Offset` by each behaviour (static type data every behaviour would have to remember). Rails `DeviceLinkStackTests.D171_*`, `DeviceTickSystemTests.S1e1_ADeviceType_…` (the copy). ⏳ the tripod TYPE comes with D-60's slice |
 | D-167 | ⭐ **mockups first** (R-4143): the six kinds' block shapes at the house's block-figure scale, and the three forms (in hands, on the HMMWV's station, stacked) | R-4138 |
 
 ```mermaid
@@ -729,6 +735,132 @@ Rails: `DeviceLooksTests` (every catalogue device type has a stated kind and the
 rangefinder is held as a rangefinder, binoculars as binoculars, pocket binoculars as the box; the viewed device is the one raised; 0 B) · `DeviceLooksFrameRail`
 (real frames: rangefinder vs binoculars in his hands differ; a carried, unraised device draws nothing; a station device's box on station 7 and turned by its pose;
 on a roof station drawn and turned).
+
+#### 3.10b SD-S5e — READY-TO-BUILD: EQUIP — the editor gives a unit a device, links it and pairs it *(user, `2026-11-28`: "how I as a user of HROT editor activate a device on my screen?" → "yes design it first … with mockups")*
+
+**INVENTORY** (`2026-11-28`): grep `HiddenFromPalette` (every device type 640–643 is hidden from the Add Entity palette, `NedTkbCatalog.cs:312-364`) ·
+`FormList` (`FDP/Engine/Fdp.Presentation/ImGui/Forms/FormDecl.cs:209` — a form's list with *Remove* and an *Add* that picks an ENTITY) · the Unit form's lists
+*Aboard* / *Knows about* (`Hrot/Engine/Hrot.Presentation/Forms/HrotForms.cs:318-340`) · `SeatPresets` + `PresetSeatIntent` → `Embarkation.TryEmbarkAt`
+(`Hrot/Engine/Hrot.Common/EntityCreation/SeatPresets.cs` — a created entity boarded into a named seat once its host exists) · the map menu's *Embark…* with a map
+pick (`MenuOrders.cs:104-134`) · the scenario generator's kit (`scripts/gen-devices-scenarios.py` `observer_with`: a device saved as a passenger of a kit seat —
+`PassengerBuffer` + `IsEmbarkedTag`) · `search_graph .*(Details|Inspector).*(Section|Tab|Panel|Window).*` (the Details forms, `DESIGN_Details_Forms.md`).
+Coverage could not be checked (no `check_index_coverage` in the CLI).
+
+| claim | code — how it IS | design — how it was MEANT to be |
+|---|---|---|
+| a user CANNOT give a unit a device in the editor today: the device types are hidden from the palette; only a hand-authored scenario places one | ✅ `HiddenFromPalette` on 640–643; the demos are generated | ⛔ SD-S5 named run-time ISSUE, not editor authoring — searched, no authoring design |
+| a device in a man's kit is saved as a passenger of a kit seat, and a scenario load puts it back | ✅ `PassengerBuffer` + `IsEmbarkedTag`, `InitialPassengersIntent` (the S1e scenarios) | D-63 |
+| creating an entity INTO a named seat is one existing path | ✅ `PresetSeatIntent` → `Embarkation.TryEmbarkAt` (WS-4 / W-I) through the one creation path (`CreateEntityRequestSystem`) | `DESIGN_Weapon_Systems.md` W-I |
+| a Details form already lists a unit's attachments with Add / Remove — but its Add picks an ENTITY on the map | ✅ `FormList.Add(world, unit, picked entity)`; *Aboard* · *Board…* · *Take off* | `DESIGN_Details_Forms.md` §4.0a part 4 (D4) |
+| there is ONE type picker (the gallery) | ✅ the Add Entity picker | `DESIGN_Add_Entity_Picker.md` D1–D10, §2f |
+| the links a device carries are authored references | ✅ `DeviceLinks` (Peer0 / Peer1), `ControlledEntities` (Entity0–3) — `EntityLink`s resolved by the loader (S5b review, R-184; S2c) | D-119, D-147 |
+
+##### The classes
+
+```mermaid
+classDiagram
+  class FormList { <<existing, grows>> + AddType(world, unit, type) string? · + TypeFilter — Add then opens the ONE type picker, narrowed }
+  class AddEntityPicker { <<existing>> the gallery · + a filter "Devices" (DeviceDefDto types, HiddenFromPalette ignored for this filter) }
+  class UnitForm { <<existing, grows>> + list "Kit": each carried device · Remove "Take away" · Add "Equip..." }
+  class CrewCargoForm { <<existing, grows>> a DEVICE station row · Add "Mount device..." }
+  class DeviceEquip { <<NEW static, Hrot.Common>> Equip(world, host, type) → CreateEntityRequest + PresetSeatIntent(first free station accepting Device) · TakeAway(world, device) }
+  class DeviceForm { <<NEW form, Requires DeviceInfo>> Sends to: Peer0 / Peer1 (combo of the scenario's devices) · Controls: Entity0-3 (pick on the map, filtered) }
+  class MenuOrders { <<existing, grows>> a person's right-click: Equip ▸ device types (the same DeviceEquip.Equip) }
+  class PresetSeatIntent { <<existing>> }
+  class Edits { <<existing>> the edit framework's Command op — a commit from a station that does not own the unit (Details forms §2.2) }
+  FormList ..> AddEntityPicker : AddType opens it
+  UnitForm ..> FormList
+  CrewCargoForm ..> FormList
+  UnitForm ..> DeviceEquip
+  CrewCargoForm ..> DeviceEquip
+  MenuOrders ..> DeviceEquip
+  DeviceEquip ..> PresetSeatIntent : the one seat-at-creation path
+  DeviceEquip ..> Edits : as a command
+  DeviceForm ..> Edits : writes DeviceLinks / ControlledEntities
+```
+
+*What the picture shows that prose hid: nothing new creates or boards a device — Equip is the existing creation path with the existing into-a-seat intent; the only
+new UI mechanism is a form list whose Add picks a TYPE instead of an entity, and the pairings are ordinary form rows writing authored references.*
+
+##### The sequence — Equip, then link
+
+```mermaid
+sequenceDiagram
+  participant U as user (Editor, Author hat)
+  participant F as Details ▸ Unit form ▸ Kit
+  participant P as the type picker (Devices)
+  participant E as DeviceEquip
+  participant C as CreateEntityRequestSystem (the unit's owner)
+  U->>F: Equip...
+  F->>P: open, filter = Devices
+  U->>P: Laser rangefinder
+  P->>E: Equip(world, the soldier, 640)
+  E->>E: first free kit station accepting Device (4-7), else refuse "kit full"
+  E->>C: CreateEntityRequest(640, PresetSeatIntent{soldier, seat}) — as an Edits command
+  C-->>F: the device exists, aboard ⇒ a new Kit row
+  U->>F: select the row ⇒ Details ▸ Device form
+  U->>F: Sends to: Laser designator (combo of this scenario's devices)
+  F->>E: DeviceLinks.Peer0 = it (an EntityLink, saved by GUID)
+  Note over U,C: Save ⇒ PassengerBuffer + IsEmbarkedTag + DeviceLinks, as the demo scenarios hold them
+```
+
+*What the picture shows that prose hid: the user never edits a seat or a GUID — he picks a type, and later picks a device or a drone by name; the save holds exactly
+what the hand-authored demo scenarios hold, so the two paths cannot disagree.*
+
+##### Decisions
+
+| # | decision | why |
+|---|---|---|
+| D-172 | ⭐⭐ **EQUIP is the existing creation path into a seat**: `DeviceEquip.Equip(world, host, type)` = one `CreateEntityRequest(type)` with a `PresetSeatIntent { host, the first free station that accepts Device }` (a person's kit seats 4–7; a vehicle's or a weapon's device station), sent as an edit command (a non-owner station commits through `Edits`, Details forms §2.2). A full kit refuses with the reason (*"kit full — 4 of 4"*). `TakeAway` deletes the device (the one delete path) | ruling 9 — the presets' own path; nothing new boards an entity |
+| D-173 | ⭐⭐ **three ways in, ONE action**: ① Details ▸ **Unit** form ▸ new list **Kit** — rows = the carried devices (icon, name, its kit seat), *Take away* per row, *Equip…* opens the ONE type picker narrowed to **Devices**; ② Details ▸ **Crew & cargo** — a device station row, *Mount device…* the same; ③ the map's right-click on a person — **Equip ▸** with the device types (the quick path) | the user's question was "how do I"; three entry points, one implementation |
+| D-174 *(its "Devices filter" rule refined by D-179: devices join the Add Entity palette; the picker opens on its Devices group)* | ⭐ **`FormList` grows a TYPE add**: `AddType(world, unit, type)` + `TypeFilter` — *Add* opens the type picker (the gallery) instead of a map pick. The picker gains a **Devices** filter that lists the `Gen.Device` types (their `HiddenFromPalette` keeps them OFF the map palette, not out of this filter) | the gallery is the one type picker (Add Entity D1) |
+| D-175 | ⭐⭐ **a new Details form, Device** (`Requires DeviceInfo`; opened by selecting a Kit row — a carried device is not on the map): **Sends to** = `DeviceLinks.Peer0` / `Peer1` as combos of the scenario's devices (by name, with their carrier); **Controls** = `ControlledEntities` 0–3 as pick fields (*Pick on map*, narrowed by the device's `DeviceDefDto` — a drone station picks drones, a console picks weapons) | the pairings are authored references; a form row is how the editor authors one |
+| D-176 | ⭐ **when**: in the Author hat (Edit mode) it is scenario authoring (saved); in the Instructor hat during a live run the same action ISSUES a device (SD-S5's run-time issue arrives through it — the device appears in his kit at once); ⛔ never in replay (read-only, Details forms §2.4) | one action, the hat decides what it means (Seats & Hats R-4131) |
+| D-177 | ⭐ **pictures**: until SD-S5d's device looks exist, the gallery tile of a device type is its coloured glyph (binoculars teal, rangefinder and designator red, drone station blue); after SD-S5d the atlas picture via `scripts/thumbnails.py` (Add Entity §2j's documented way) | no empty tile |
+| D-178 | ⭐ **mockups first** (R-4143) — `mockups/devices-equip.svg`: 27 the right-click *Equip ▸*, 28 the Unit form's *Kit* list, 29 the type picker on *Devices*, 30 the Device form's *Sends to* / *Controls* | R-4138 |
+
+##### Mockups — Equip (panels 27–31)
+
+🖼 **[`mockups/devices-equip.svg`](mockups/devices-equip.svg)** *(generated by `scripts/gen-devices-equip-mockup.py`; R-4138 / R-4143 — SD-S5e builds to it and
+checks fidelity itself, R-4146)*. ⛔ Scope (R-4151): only the Equip entry and its submenu, the Kit list, the picker's Devices filter and tiles, and the Device form; the
+map, the menu's other entries, the Unit form's other rows and lists, the picker's other filters and the Components tab are context (dashed, *unchanged*).
+
+| panel | specifies | context (unchanged) | chosen where the design is silent |
+|---|---|---|---|
+| 27 map right-click | *Equip ▸* on a person; the submenu header *Into his kit (2 of 4 free)*; one row per device type in its colour; a full kit greys every row with *kit full — 4 of 4* | the map, the menu's other entries | *Equip* after *Embark…*; the header line |
+| 28 Unit form ▸ Kit | one row per carried device (kit seat · icon · name · *Take away*); *Equip…*; the footer *2 of 4 kit stations free*; a selected row opens the Device form | the Unit form's rows, *Aboard*, *Knows about* | the list after *Knows about*; the cubes icon |
+| 29 the type picker on Devices | the *Devices* filter chip; one tile per device type (its glyph in its colour, the name, the TKB id); the selection framed; *Equip* / *Cancel* | the search and the other filters | the window title naming the unit |
+| 30 the Device form | *Type* and *Where* read-only (a kit seat, a station, a stack, or lying at x, y); **Link**: *Sends to* / *Sends to (2)* combos (Peer0 / Peer1), *Receives from* read-only; **Stacking**: *Stacked on* (devices with a free stacking station), *Carries* + *Take off*; **Controls**: pick fields narrowed by the type (greyed when it controls nothing) | the Components tab | the three captioned groups; the explanation lines |
+| 31 a device placed loose | Add Entity's **Devices** group (the four types in their colours); the placement ghost; a loose device on the map (its symbol, name, *loose — ready to be taken*); the possessed trainee's prompt *Take — Binoculars (F) into his kit: Kit 3* | the map, the palette's other groups | the symbol box until SD-S5d's lying form; the prompt's wording |
+
+##### ⭐ Added the same day — a device placed LOOSE on the ground, and STACKING edited in the form *(user, `2026-11-28`: "maybe we can extend the 'Add Entity' in the map context menu also to add a device to the scene as standalone object ready to be picked up. And the device needs some kind of editing the stacking to and linking with other device")*
+
+| claim | code — how it IS | design |
+|---|---|---|
+| a trainee TAKES a portable item lying alone — but the verb is offered only for a portable WEAPON | ✅ `OperatorUse.Weapon` → `Take` (`OperatorUse.cs:294-318`: `Mountable` and not `Static`); `Embarkation.CanEmbark(…, CarryMode.Carried)` puts it in his first open station that accepts its kinds | `DESIGN_Entity_Control.md` §8m PK-2 (a portable weapon taken into his first open station) |
+| a device is a portable `Mountable` (kind `Device`), and his kit stations accept `Device` | ✅ `DeviceTkbTranslator` (S1e-1), `CarrierDefDto.PersonCarrier` kit seats 4–7 (S1b-3) | D-45, D-63 |
+| a device lying on the ground is DRAWN | ⛔ not yet — SD-S5d's form ⑤ (D-165, *later*) | D-64 |
+| a device is placed on the map like any entity | ⛔ every device type is `HiddenFromPalette` | Add Entity D1 (one picker, a placement tool after it) |
+
+| # | decision | why |
+|---|---|---|
+| D-179 | ⭐⭐ **a device can be PLACED LOOSE**: the device types join the Add Entity palette under a **Devices** group (`HiddenFromPalette` removed — one picker for both the map and *Equip…*, so D-174's special filter rule falls away); the placement tool puts it on the ground (Add Entity's ground placement, `SpawnHeight` level 0), unowned and unoperated, waiting to be taken | 🔒 user; the one picker and the one placement tool |
+| D-180 | ⭐⭐ **TAKE is offered for any portable `Mountable` lying alone**, not only a weapon: `OperatorUse` routes by the capability (`Mountable` and not `Static`), so a possessed trainee — or an AI's `PickUp` — takes a device into his first free kit station (the existing path; no new verb). ⭐ Drop puts it back on the ground (SD-S5's issue / drop rides the same verbs) | ruling 9 — the item gate is already the capability (C1, `Items.IsMountable`) |
+| D-181 | ⚠ **SD-S5d's form ⑤ (a device LYING where it is) is now needed**, not *later*: the ui lane's next handoff adds it (the same kit, laid on the ground); until then a loose device is drawn by its map symbol | D-165 promoted |
+| D-182 | ⭐⭐ **STACKING is edited in the Device form**: **Stacked on** = a combo of the scenario's devices that have a FREE stacking station accepting this one (`DeviceDefDto` stacking station, S5b) — choosing one moves this device into that station through the one embark path (`Embarkation.Board` as an edit command); *— not stacked —* takes it off (back to the carrier's kit, or the ground where the host lies); **Carries** = the device in ITS stacking station, read-only with *Take off* | the stack is a mount, so the mount path edits it (D-61, D-120) |
+| D-183 | ⭐ **LINKING stays in the Device form** (*Sends to*, D-175) and gains a read-only **Receives from** (the devices whose `DeviceLinks` name this one) so a pairing is visible from both ends | the user asked for both directions to be editable / visible |
+| D-184 | ⭐ **mockups** — panel 30 redrawn with *Stacked on* / *Carries* / *Receives from*; new panel 31: the map with a loose device placed from Add Entity ▸ Devices (its ghost, then lying) | R-4143 |
+
+##### Scenarios and rails (R-4277)
+
+⭐ `dv-device-pickup` (D-179, D-180): a binoculars device placed loose; a scripted trainee walks to it and takes it ⇒ it is in his kit seat, then `view` binds it and its HUD shows. ⭐ `dv-equip-roundtrip` (a scenario authored by the action itself, the editor rail tier): Equip a rifleman with binoculars and a rangefinder, link the rangefinder to the
+binoculars, Save, reload ⇒ the two devices in his kit seats, the link resolved, and **`dv-linked-target`'s rows hold on the reloaded scene**. Rails: Equip into the first
+free kit seat; *kit full* refused; *Take away* deletes; *Mount device…* into a vehicle's device station; the Device form's combos list only devices, its pick only the
+device's controllable kind; a non-owner commit through `Edits`; read-only in replay; a frame rail per mockup panel (R-4146).
+
+##### Slice
+
+**SD-S5e** (ui + one backend piece) — `DeviceEquip`, `FormList.AddType`, devices in the Add Entity palette (D-179), the Kit list, *Mount device…*, the Device form with Sends to / Receives from / Stacked on / Carries / Controls (D-175, D-182, D-183), the map's *Equip ▸*; ⭐ backend: TAKE for any portable Mountable (D-180); ⚠ the lying form (D-181) goes to the ui lane's next handoff (D-172–D-178).
 
 ### 3.11 Recording, replay, cluster
 
@@ -1006,23 +1138,24 @@ classDiagram
   class KeymapReader { <<existing, grows>> pad values as value sources · ONE deadzone }
   class DeviceKeys { <<NEW rows, device scope>> pad sticks → DeviceControl.Axes 0-3 · face buttons → channels 0-5 }
   class FpsKeys { <<existing rows, grow>> pad left stick move · right stick look · triggers aim / fire }
-  class RemoteControl { <<NEW, unmanaged, replicated, on the GCS device, device-written>> Vehicle EntityRef · Mode · Forward · Lateral · Yaw · Vertical · CameraPitch · Seq }
-  class RemoteControls { <<NEW, serial pre-pass index>> ControllerOf(drone) }
-  class DroneLink { <<NEW, unmanaged, replicated, on the drone, drone-written>> Quality · Jammed · Lost }
+  class RemoteControl { <<BUILT S2c, unmanaged, on the GCS device, device-written>> Mode · Forward · Lateral · Yaw · Vertical · CameraPitch · Seq }
+  class ControlledEntities { <<BUILT S2c, D-147, on the device, authored>> Entity0-3 EntityLink — slot 0 the drone }
+  class RemoteControls { <<AS BUILT: ControlledBy, serial pre-pass index>> Of(drone) → its station }
+  class DroneLink { <<BUILT S2c, unmanaged, on the drone, drone-written>> Quality · Jammed · Lost · Phase · AckSeq (telemetry) }
   class DroneBattery { <<NEW, unmanaged, replicated, recorded, on the drone>> Remaining01 }
   class DroneBatterySystem { <<NEW, brain, WhenTimeAdvances>> drains an airborne drone by dt ÷ EnduranceSeconds }
-  class RemotePilotBehavior { <<NEW, the drone's brain>> link ok: the mode (Manual sticks → ManualDrive, TakeOff, Hover, Land, ReturnHome) · link lost: FAILSAFE · battery out: down where it is }
-  class ManualFlight { <<NEW, shared>> FromAxes(forward, lateral, yaw, vertical) → ManualDrive — OperatorControl and RemotePilot }
-  class DroneStationBehavior { <<NEW device, Hrot.AI.Behaviors/Devices/DroneStation>> POWER · ARM · TAKEOFF · LAND · RTH · CAM UP/DOWN }
+  class RemotePilotBehavior { <<BUILT S2c, the drone's brain>> link ok: the mode (Manual sticks → ManualDrive, TakeOff, Hover, Land, ReturnHome) · link lost: FAILSAFE · battery out: down where it is }
+  class ManualFlight { <<BUILT S2c, shared>> FromAxes(forward, lateral, yaw, vertical) → ManualDrive · Heading(heading, side) — OperatorControl, the station and RemotePilot }
+  class DroneStationBehavior { <<BUILT S2c device TKB 642, Hrot.AI.Behaviors/Devices/DroneStation>> POWER · ARM · TAKEOFF · LAND · RTH · CAM UP/DOWN · 4 axes }
   class DroneStationHudGizmo { <<NEW, HUD family>> the OSD — panels 12-15 }
-  class DeviceView { <<NEW, unmanaged, replicated, on the device, device-written>> Entity network id · Mode Eyes or Chase · Pitch }
+  class DeviceView { <<BUILT S2c, unmanaged, on the device, device-written>> Entity (local handle — SD-C re-keys) · Mode Eyes or Chase · Pitch }
   class PossessionStation { <<existing, grows>> a view bound to a device with DeviceView.Entity follows it }
   KeymapReader ..> IInputProvider
   DeviceKeys ..> KeymapReader
   DroneStationBehavior --> RemoteControl : self only
   DroneStationBehavior --> DeviceView : self only — the drone, Eyes, the gimbal
   DroneStationBehavior ..> DroneLink : reads (OSD state)
-  RemoteControls ..> RemoteControl : built in the serial pre-pass
+  RemoteControls ..> ControlledEntities : built in the serial pre-pass
   RemotePilotBehavior ..> RemoteControls : who controls me
   RemotePilotBehavior ..> RemoteControl : reads, tick-start view
   RemotePilotBehavior --> DroneLink : self only
@@ -1150,6 +1283,87 @@ airborne only by dt ÷ endurance, never below 0 · frozen in pause + the authori
 batteries never empty inside these runs). ⚠ `ua-drone-shelter`'s golden reads *different* — measured IDENTICAL at `eeb4af028` (before S2a / S2b: the open tank's first
 shot 5.55 s vs 5.58, its target at 10 s Drone B vs A), so it predates this slice; not recaptured here.
 
+⭐ **S2c AS BUILT (`2026-11-28`)** — the drone GROUND STATION (D-104 – D-107, D-109, D-110; D-147's pairing). **The pairing** (D-147):
+`ControlledEntities { Entity0 … Entity3 }` (id 327, `Behavior/Devices/ControlledEntities.cs`; authored on the device, recorded, saved) + **`ControlledBy`** — the
+index rebuilt every frame in `BrainPhase.PrepareToolkitFrame` (beside `DroneJamming`; two flat arrays by entity index, 0 B) — `ControlledBy.Of(entity)` is the
+device commanding it; the ground station's drone is slot 0, the SD-S4c console reuses the rest. **The command** (D-104): `RemoteControl { Mode, Forward,
+Lateral, Yaw, Vertical, CameraPitch, Seq }` (328) on the station — `RemoteMode` Off · Idle · Armed · Fly · Land · ReturnHome; `Seq` moves per accepted mode press;
+written on live frames only. **The link** (D-106): `DroneLink { Quality, Jammed, Lost, Phase, AckSeq }` (329, `Motion/DroneLink.cs`) written by the drone on
+itself through the ONE rule `RemoteLinks` (`Quality` 1 inside 80 % of `RemoteLinkDto.RangeM`, linear to 0 at it; `Jammed` = `DroneJamming.InBubble`; `Lost` =
+quality 0 or jammed or no station / station Off). `RemoteLinkDto { RangeM, FailsafeSeconds }` (`Gen.RemoteLink`, `NedTkbBuilder.WithRemoteLink`): recon 407 5 km,
+FPV 403 and bomber 408 3 km, 5 s. **The pilot** (D-104 / D-107): `RemotePilotBehavior` (`BehaviorNames.RemotePilot`, `Requires DroneBattery`; a scenario gives
+the drone `"Behavior": "RemotePilot"` — its autonomous behaviour therefore does not run) with `[UnitMemory] RemotePilotState` (phase, launch point, held
+heading, the seq acted on, the failsafe's end, the station): `PilotPhase` Grounded → TakeOff (climb to `HoverHeightM` 15 m above its launch point — no world query in a steady tick, R-2084) → Manual (the sticks through
+**`ManualFlight.FromAxes`** — the ONE axes → `ManualDrive` mapping, `OperatorControlBehavior` calls it too; the yaw stick through `ManualFlight.Heading`, the
+station's old `FlyerHeading` lead rule, which now calls it) · Land · ReturnHome (to the launch point at ≥ 15 m, the last 30 m easing, then Land) · FailsafeHover →
+FailsafeReturn → FailsafeLand · BatteryDown (down where it is, stays down). Everything is flown on the Manual axes the motion model already flies (take-off,
+the hover hold, the touch-down on its feet). **The station** (D-110): TKB **642** `Drone station` (`DeviceDefDto.RemoteStation`), elements POWER `P` · ARM
+`Enter` · TAKEOFF `T` · LAND `L` · RTH `H` · CAM UP `=` / wheel up · CAM DOWN `−` / wheel down and the axes YAW · THROTTLE · ROLL · PITCH (= the pad's axes 0–3:
+left X / up, right X / up — Mode 2; the pad's A … RB press buttons 0–5); `Devices/DroneStation/` — `DroneStationBehavior` + `[UnitMemory] DroneStationState`
+(`DroneStationMode` Off · NoLink · Linked · Armed · TakeOff · Flying · Hover · Landing · Returning · Landed · Failsafe, the command, the queue, the seq, the gimbal,
+the drone). **The view** (D-109): `DeviceView { Entity, Mode Eyes/Chase, Pitch }` (398) on the device + `DeviceViews` (the one reader / writer); the station
+camera: `FpsCameraDriver.DeviceFilm` — a view bound to a device whose `DeviceView` names a live entity drives the camera through a `FollowCameraDriver` on it
+(made again only when the entity changes) with the new **`FollowCameraDriver.EyePitch`** (a gimbal: along the heading at that pitch), and the camera suggestion
+is that follow's (`Follow`, `Eyes`, bound to the drone). No HUD (the OSD is SD-S2d; no scenario needed one).
+⚠ **Deviations, argued:** ① **`ControlledEntities` holds `EntityLink`s, not `Entity[4]`** — a scenario's `Entity` field reaches the created world as a STAGING
+handle (📐 measured: the first `dv-drone-fly` paired the station with the wrong entity); authored data uses the authored reference type
+(DESIGN_Entity_Reference; the loader's `RefResolve` fills `.Ref` with the network id from the file's GUID — `ResolutionPolicy`'s precedent, explicit fields
+because the walker does not enter an InlineArray), and SD-C needs network ids anyway. `DeviceView.Entity` stays a local handle (runtime state; SD-C re-keys it).
+② **`DroneLink` carries the TELEMETRY** (`Phase`, `AckSeq`): the station's LANDED / RETURNING / FAILSAFE comes from what the airframe does — the proven GCS
+downlink — not from what it was told. ③ **D-107 refined**: the link back during the failsafe HOVER gives the station's mode again; once the failsafe RETURN has
+begun it goes on until the station sends a NEW command (a new `Seq`) — the proven rule (an RTH is not abandoned on a flicker of link) and what makes
+`dv-drone-jammed`'s "returns home and lands" coherent (it leaves the bubble on its way home). ④ **A radio link is jammable** whatever `DroneJamming.DronesUnjammable`
+says (A-6 is the user's ruling on the AI's optical-fibre drones; its own summary names a radio class as the exception) — `DroneJamming.InBubble` is the geometry
+alone, `Jammed` = `!DronesUnjammable && InBubble`. ⑤ **Two engine rules met the remote pilot** — each found by `dv-drone-fly`, not by a rail: `PossessionSystem.LetGoOfManual`
+("Manual motion lives only under a running possession") stripped the drone's Manual axes every frame ⇒ a unit a device commands (`ControlledBy`) is its second
+owner; `DroneImpactSystem` read the take-off from the drone's feet (0.08 m, inside its 0.8 m contact radius) as a ground impact ⇒ **`ManualTouch`**: a live flyer
+with gear on the Manual axes, climbing or coming down no faster than a landing (`LandingMps` × 1.25), nearly still, meets the ground on purpose (an
+autonomous flyer is unchanged — its ground phases were already skipped). ⑥ **Cross-entity reads need the component from CREATION**: a component another phase
+ADDS this frame is not in the tick-start view and the read throws under `HROT_READ_CHECK=1` (📐 measured) ⇒ `FlightTkbTranslator` gives a radio-flown type its
+`DroneLink { Lost }`, `DeviceTkbTranslator` a `RemoteStation` device its `RemoteControl { Off }`; the pilot takes the station's place from its `SimTransform`
+(its look offset is centimetres), so `DevicePose` is not read across. ⑦ The pad reaches buttons 0–5 (CAM DOWN by `−` / the wheel) and the four axes; the
+keyboard reaches every button by its hotkey but no axis (the arrows stay the device look, S5v) — a keyboard stick needs axis hotkeys, not asked by any scenario.
+⑧ RemoteControl is written on live frames only (a pause stops the world; POWER and the gimbal act at once on the station's own state and `DeviceView`).
+**Rails** — `Hrot.SimHost.Tests/DroneStationTests` (10, also under `HROT_PARALLEL_SIM=1` + `HROT_READ_CHECK=1` + `HROT_WORLD_GUARD=1`): the type's elements in
+wire order + the drones' links · `ControlledBy` is the pre-pass index, 0 B · the link's falloff / no station / a jammer cuts it · the station flies the drone
+(OFF → LINKED → ARMED → HOVER → FLYING → LANDED, never possessed, no crash) · the failsafe (sticks ignored, hover, a link back in the hover resumes, the
+return goes on after the link returns, lands home) · RTH + the battery out down where it is · pause: the gimbal tilts, LAND queued for the first live frame ·
+the view and the gimbal steps · `ManualTouch` · end to end through the brain tick, the device tick and `PossessionSystem`, a steady frame 0 B; `Hrot.Presentation.Tests/
+PossessionStationTests.SDS2c_AViewBoundToADeviceFilmingADrone_RidesTheDroneAtTheGimbalPitch`. Red-proved, one compiling mutation per part: `ControlledBy` dropped from the pre-pass · the link reading `Jammed` · the station's command never written · the lost branch keeping the phase · a mode press in pause acting at once · `ManualTouch` false (the take-off's per-frame `Airborne` check) · `LetGoOfManual` without the device skip (end to end) · `DeviceFilm` never filming — each turned its rail red.
+**Scenarios** (R-4277, `scripts/gen-devices-scenarios.py`): `dv-drone-fly` · `dv-drone-paused` · `dv-drone-jammed` · `dv-drone-battery-out` · `dv-drone-camera`
+— **5 / 5 pass**, goldens captured. **`dv-ai-drones-unchanged`** (the gate of the two engine rules ⑤): the 7 drone scenarios (`ac-guns-drone` golden SAME · `sam-site` · `ua-drone-shelter` — golden *different*, identical at `eeb4af028`, not this slice's · `cc-battalion` · `-collapse` · `-stall` · `city-battle`) 7 / 7 pass, and the 7 device scenarios 7 / 7 pass with every golden SAME. ⏳ Not judged yet (SD-S2d): the OSD rows (`hud` LINK LOST, the battery warning) — the STATE is judged instead (`DroneLink`,
+`DroneStationState`); the 3-D camera itself (the headless run has no map camera — the frame-less rail above pins it).
+
+⭐ **S2d AS BUILT (`2026-11-28`)** — the ground station's OSD (D-111, mockup panels 12–15). **`DroneStationHudGizmo`** (`Devices/DroneStation/`, D-57): a
+stateless HUD projector on the brain (`[GizmoProjector(DeviceInfo, PossessedBy, Hud = true)]`, keyed by `DeviceHuds.IsVisible` — the station type, operated, the
+brain's authority), the mockup's 640 × 360 frame × 2 on the `ViewCanvas`. It reads the station's `DroneStationState` and its drone's `DroneLink`, `DroneBattery`,
+`SimTransform`, velocity (`ReplicatedMotion`) and `RemotePilotState` (the launch point, the failsafe's end) — ⭐ a read of ANOTHER entity is fine there: a projector
+runs in the serial PostSimulation gizmo pass, never inside a parallel phase. Drawn: the mode chip (OFF · NO LINK · STANDBY · TAKEOFF · MANUAL · HOVER · LAND · RTH ·
+LANDED · FAILSAFE from `DroneStationMode`; green a good link, amber RTH or a link under 0.5, red FAILSAFE / NO LINK) + ARMED / DISARMED; battery % (green > 30,
+amber ≤ 30, red ≤ 15 blinking by frame count — `BlinkFrames` 15) with its glyph; the link bars (`ceil(Quality × 4)`, 0 when lost); the heading tape (±60°, 2.1 px/°,
+the drone's `WorldRotation` heading under the gold caret); the gimbal scale 0° … −90° with `CameraPitch`; the centre mark; ALT above ground (`WorldQuery`
+ground) · SPD · ⌂ distance from the launch point; the TAKEOFF / LAND / RTH chips through `HudPanel.Button` (one PanelButton each, the element index 2 / 3 / 4,
+the TKB type's labels and key boxes; lit = the command in force or a press queued in pause, greyed = the press would do nothing now — the station's own `Apply`
+rules); a queued press framed gold with `queued` over its chip (R-4300); `BATTERY LOW — RETURN HOME` at ≤ 15 %, `BATTERY EMPTY` at 0; LINK LOST — a 62 % dark
+cover past the canvas, the camera-slash glyph, `LINK LOST`, the reason (`JAMMED` · `OUT OF RANGE` · `NO DRONE`), the failsafe line (`FAILSAFE: hover 3 s` ▸ return
+home ▸ land, the step it is in white), the readouts greyed and HELD at the last values the link carried, the gimbal, centre and commands hidden. ⭐ 0 B per steady
+frame: constant texts built once, each number formatted on the stack and kept until it changes; every number invariant (R-4221 — `8.4 m/s` under cs-CZ). The
+station (`PossessionStation`): `SourceLook` names the drone station (`DRONE STATION`, the FA video icon in blue) and its VIEW label sits under the OSD's top row
+(`ViewLabelTop`: 48/640 of the frame) — the label is still the station's one label; the man's compass strip is NOT drawn while the bound device films through an
+entity (`DeviceViews.TryTarget`) — the OSD's tape is the drone's heading.
+⚠ **Deviations, argued:** ① **the glyphs are SHAPES** (battery, house, warning, camera-slash) in their FA boxes — the gizmo font is Roboto only (`GizmoFont`), as
+the rangefinder's ✓ / ▸; a glyph primitive would be a GizmoMap contract change no other HUD needs yet. ② **No COMMAND popup** (panel 15 draws one): the station has
+no menu element (D-110: its buttons ARE the commands) — the queued press is shown on its own chip, framed gold and tagged `queued`. ③ **The chips carry their
+key boxes and grey when inert** — `HudPanel` draws every device's chip one way (D-122 / D-128); the mockup's plain chips predate that. ④ **SPD reads 0.0 in
+pause** — the velocity component keeps the last frame's value, the OSD says what the world does (panel 15's SPD 0). ⑤ **The failsafe line is anchored**, not one
+centred string: the gizmo font has no ▸, and a width estimate of the capitals left a gap (render 1) — the middle step is centred where the mockup puts it and the
+other two hang off it. ⑥ OFF draws only the OFF chip (the mockup has no OFF panel). **Rails:** `Hrot.Player.Tests/Gizmos/DroneStationHudGizmoTests` (9: the rule ·
+nothing un-operated / without authority / another type · panels 12–15 texts, colours, anchors, the chips' PanelButtons · OFF · cs-CZ · 0 B steady, linked and lost;
+red-proved: the lost branch drawing the commands ⇒ red) and **`Hrot.Presentation.Tests/Map3D/DroneStationHudFrameRail`** (the real frame of panels 12–15 under
+`xvfb-run -a`, each element measured at the mockup's anchor; laid beside the mockup rasterised by Chromium and checked by eye). **Scenarios**: the OSD rows
+(`hud` on `station:1`) — `dv-drone-fly` MANUAL · a battery % · ARMED; `dv-drone-paused` `queued` at paused frame 60; `dv-drone-jammed` LINK LOST + JAMMED;
+`dv-drone-battery-out` BATTERY LOW — RETURN HOME then BATTERY EMPTY. All 14 `scenarios/demos/devices/*` pass; the four drone goldens recaptured — the only judged difference was the new rows' times (the pre-capture run read every unit SAME). `GizmoSchemaFollowsDeclarationRails.CE3123` names the skipped-assembly projectors: the binoculars' (missing since S1d-3 — red at base) and this one join the list.
+
 #### 3.13d SD-S5b + SD-S5c + SD-S6b — READY-TO-BUILD (mockups pending): the laser target designator, the device link, the laser-guided bomb *(user, `2026-11-28`: "can we design the laser target designator device now? including the link?")*
 
 🔒 User, `2026-11-27` (§3r): *"the binocular with a rangefinder … can send the target location to the laser target designator … two devices working more or
@@ -1168,7 +1382,7 @@ order designations only). Coverage could not be checked (no `check_index_coverag
 | no munition homes on a laser spot | ✅ `GuidanceKind` has no laser arm | ✅ `DESIGN_Air_Operations.md` A5 (*"guided bombs are guidance kinds in `GuidedRoundSystem` … laser later still"*), :818 (a guided bomb keeps gravity and pushes sideways ≤ 1.5 g against the miss), A7 (*"later: a designator type, Strike with clearance, the laser as the round's 'gunner'"*) |
 | data between devices are messages, applied by the receiver's own brain; pairing is an address | ⛔ not built | ✅ D-52, D-53, D-58 (binary + JSON forms), D-59 (measure replay of a managed event first) |
 | stacking is mounting one device in another device's `Station`, and `DevicePoses` walks the chain | ⛔ **`DevicePoses.TryWorld` does NOT walk the chain** — it composes the device's own placed `SimTransform` with its own pose (`DevicePose.cs:81-95`); the placement (`EmbarkedStateSystem`) uses the host's `SimTransform`, not the host DEVICE's pose ⇒ a stacked device would not follow its master's look | ✅ D-61, D-49's intent (*"resolved through A at the moment it is read"*) |
-| a device type has a stacking offset | ✅ `DeviceDefDto.StackOffsetX/Y/Z` (`DeviceDefDto.cs:36-40`, S1e-1) — ⚠ corrected `2026-11-28`: an earlier version of this row said none, from a grep for `Stacking` that cannot match `StackOffset` | D-61 (the offset is the host's station place) — D-120 uses these fields |
+| a device type has a stacking offset | ✅ `DeviceDefDto.StackOffsetX/Y/Z` (`DeviceDefDto.cs:36-40`, S1e-1) — ⚠ corrected `2026-11-28`: an earlier version of this row said none, from a grep for `Stacking` that cannot match `StackOffset` | D-61 (the offset is the host's station place) — ⚠ RETIRED in S5b (no reader; the type's stacking STATION carries the place — S5b AS BUILT ①) |
 | the proven solution for a laser target designator (LTD) and semi-active-laser (SAL) homing | — | the LTD emits a PULSE-CODED beam (a 4-digit PRF code, set on the designator and on the weapon); the weapon's seeker sees spots inside its cone, accepts only its code, steers on the strongest; the designator holds the spot through the weapon's terminal seconds ("lase on"); lase time is duty-limited; a JTAC hands the target to the shooter and clears it. ⭐ adopted: the code match, the seeker cone, lase-on timing, the duty limit; ⛔ rejected: pulse timing physics, spot jitter and backscatter (no training need named) |
 
 ##### The classes
@@ -1249,8 +1463,8 @@ kit; and the hand-over between the two devices is one message, one tick late, ap
 | D-116 | ⭐⭐ **`Designations` — ONE index of live designations** (muscle, serial, after `LaserSpotSystem`): every non-`Preview` spot of a `Band 2` beam with its code, point and strength. Readers: the laser seeker (D-118); later AI perception of a spot (LS-5) | R-4212: built before the phase that reads it |
 | D-117 | ⭐⭐ **`GuidanceKind.Laser` (semi-active laser)** in `GuidedRoundSystem`: the seeker sees spots of ITS code inside its cone (`SeekerCos`), within its range and in line of sight from the round; it steers on the STRONGEST; ⭐ a falling round (a bomb) keeps gravity and pushes sideways at most `MaxG` (Air Operations :818's shape, shared with the later GPS kind); a missile steers at its turn rate as today; no spot ⇒ it flies on ballistically from where it is (it never returns to an earlier spot) | A5, A7; one guidance system |
 | D-118 | ⭐ **the weapons**: munition **GBU-12** (the Mk-82 + a laser kit: `Laser`, code 1688, cone 30°, MaxG 2) and an **A-10C (GBU-12)** variant type released by the existing Release profile on a Strike order (the scenario orders it; the strike's clearance flow stays A7's) | a designator needs a consumer to be judged; the A-10 + Release profile exist |
-| D-119 | ⭐⭐ **the link — `DeviceLinks { Peer0, Peer1 }`** on a device (scenario-authored; pairing in-sim is SD-S5's), and **`DeviceMessageEvent` (event 5205, the BINARY form of D-58: `Target · From · Seq · Kind · 64 B`)** sent through the batch's command buffer (played after the phase) and read by the receiver's OWN device tick next frame into its memory. The first DTO: **`TargetLocation { Point, Range, TakenAt, FromType }`** in `Devices/Contracts/`. The rangefinder gains a SEND channel; the designator shows a slew cue (an arrow and the angle to the received point). ⚠ The JSON form waits for D-59's measurement; the wire arm is SD-C's (in the editor configuration the bus carries it) | D-52, D-53, D-58 as designed; thread-safe by construction (§3r) |
-| D-120 | ⭐⭐ **stacking — FIX the pose chain first**: `DevicePoses.TryWorld` walks a device mounted in a device (host's world pose ∘ the host's station place ∘ own pose); `DeviceStacks.Root(device)` names the chain's root; the station's look writes the ROOT's pose, whichever device the view is bound to; a stacked device ignores its own look and tracker (D-56). A device type that carries others gets a station in its `DeviceDefDto` (`Stations`, accepting `Device`) placed at its existing `StackOffsetX/Y/Z` | D-61 as designed; the as-built gap measured above |
+| D-119 | ⭐⭐ **the link — `DeviceLinks { Peer0, Peer1 }`** (⭐ `EntityLink`s — network ids, authored by GUID / `@Key`, R-184) on a device (scenario-authored; pairing in-sim is SD-S5's), and **`DeviceMessageEvent` (event 5205, the BINARY form of D-58: `Target · From · Seq · Kind · 64 B`)** sent through the batch's command buffer (played after the phase) and read by the receiver's OWN device tick next frame into its memory. The first DTO: **`TargetLocation { Point, Range, TakenAt, FromType }`** in `Devices/Contracts/`. The rangefinder gains a SEND channel; the designator shows a slew cue (an arrow and the angle to the received point). ⚠ The JSON form waits for D-59's measurement; the wire arm is SD-C's (in the editor configuration the bus carries it) — ✅ built S5b (AS BUILT below; a scenario-authored link needed its own translator, ②) | D-52, D-53, D-58 as designed; thread-safe by construction (§3r) |
+| D-120 | ⭐⭐ **stacking — FIX the pose chain first**: `DevicePoses.TryWorld` walks a device mounted in a device (host's world pose ∘ the host's station place ∘ own pose); `DeviceStacks.Root(device)` names the chain's root; the station's look writes the ROOT's pose, whichever device the view is bound to; a stacked device ignores its own look and tracker (D-56). A device type that carries others gets a station in its `DeviceDefDto` (`Stations`, accepting `Device`) placed at its existing `StackOffsetX/Y/Z` — ✅ built S5b, ⚠ refined: the station is a `Gen.Carrier` seat and `StackOffsetX/Y/Z` are retired (S5b AS BUILT ①) | D-61 as designed; the as-built gap measured above |
 | D-121 | ⭐ **mockups before the build** (R-4143) — ✅ drawn `2026-11-28`: 16 STANDBY + received target · 17 LASING + RMB LOOK · 18 COOLING · 19 a lase queued in pause, every chip through the virtual panel (§3.13e) | R-4138 |
 
 ##### Scenarios (R-4277)
@@ -1258,8 +1472,8 @@ kit; and the hand-over between the two devices is one message, one tick late, ap
 | scenario | What | expect rows |
 |---|---|---|
 | `dv-ltd-procedure` | POWER, CODE to 1688, LASE, hold past `LaseSeconds`, wait the cool-down, LASE again; LASE pressed in a pause | `memory` Phase OFF → STANDBY → LASING → COOLING → STANDBY · `memory` Code = 1688 · ⛔ `never` a non-Preview spot during the pause · the queued lase starts on the first live frame |
-| `dv-linked-target` | the rangefinder ranges a tank and SENDs; the designator (linked) receives | `memory` the designator's received point within 2 m of the tank · `hud` shows the cue · a third, unlinked device receives nothing |
-| `dv-stacked-ltd` | the designator stacked on a tripod rangefinder; one scripted look | the two devices' world directions agree (≤ 0.1°) · the bound view's source changes nothing about the pose |
+| `dv-linked-target` | the rangefinder ranges a tank and SENDs; the designator (linked) receives | `memory` the designator's received point within 2 m of the tank · `hud` shows the cue · a third, unlinked device receives nothing — ✅ S5b built it with the BINOCULARS as the receiver (the designator is SD-S5c's), 8 rows, `scenarios/demos/devices/dv-linked-target` |
+| `dv-stacked-ltd` | the designator stacked on a tripod rangefinder; one scripted look | the two devices' world directions agree (≤ 0.1°) · the bound view's source changes nothing about the pose — ⚠ S5b judges stacking by **`dv-stacked-devices`** (the binoculars stacked on the rangefinder, 7 rows, ✅ built); this row runs with the designator in SD-S5c |
 | `dv-ltd-guided-bomb` | an A-10 (GBU-12) ordered to strike an area; the trainee lases a tank 150 m from the ordered point with code 1688 through the bomb's fall | `hit` on the tank by the A-10's bomb |
 | `dv-ltd-wrong-code` | the same, the designator on 1511 | ⛔ `never` a hit on the tank — the bomb falls ballistic near the ordered point |
 | `dv-ltd-no-lase` | the same, the lase stopped before release | ⛔ `never` a hit on the tank |
@@ -1286,6 +1500,82 @@ station adapter's hover frame / cursor / LOOK hint; the compass, the unit lines 
 `dv-linked-target`, `dv-stacked-ltd`. **SD-S5c** the designator: `LaserPointing.Code`, the `Designator` device and its HUD (D-113–D-115, D-121) —
 `dv-ltd-procedure`. **SD-S6b** the laser-guided bomb: `Designations`, `GuidanceKind.Laser`, GBU-12, the A-10 (GBU-12) (D-116–D-118) — `dv-ltd-guided-bomb`,
 `dv-ltd-wrong-code`, `dv-ltd-no-lase`. ✅ Mockups 16–19 drawn (above); SD-S5c builds after SD-S5v (§3.13e).
+
+⭐ **S5b AS BUILT (`2026-11-28`)** — the link and stacking (D-119 / D-120); **9 / 9** device scenarios pass with every golden the same.
+**The link** (`FDP/Toolkits/Fdp.Toolkits/Behavior/Devices/DeviceLink.cs`): `DeviceLinks { EntityLink Peer0, Peer1 }` (id 235, scenario-authored by GUID — deviation ②) · `DeviceMessageEvent` (id 5205, network-id ends, the
+BINARY form: `Target · From · Seq · Kind · Size · 64 B`) · `DeviceInbox` (236 — the newest two messages addressed to a device, `NoScenario`, recorded) ·
+`DeviceMessages` (`Send` / `SendToPeer` / `Ingest` / `TryTake`) · `DeviceMessageTracker` (the last applied `Seq` per sender, in the RECEIVER's memory — R3-10) · the first
+DTO `TargetLocation { Point, Range, TakenAt, FromType }` (kind 1, 32 B, `Devices/Contracts/`). The path: the sender's behaviour publishes (it rides the batch's command
+buffer); the device tick's serial pre-pass **files** it into the target's inbox (a device this node runs; ⭐ no operator gate — the address is the authorisation, D-53);
+the receiver's OWN behaviour takes it into its `[UnitMemory]` — self only, **one tick after the send**; a send is a device-local act, so it works in pause. The
+rangefinder gains a **SEND** element (index 4, key Y; greyed with nothing measured or no link; lit with a green SENT tag for 2 s of sim time); the binoculars receive and
+draw the **cue** through `HudCue` (`Fdp.Toolkits`, Diagnostics/Gizmos — ONE helper the designator, SD-S5c, will draw too).
+**Stacking:** `DevicePoses.TryWorld` WALKS the chain (the host's world pose ∘ its station place ∘ own pose) with `StationSeat.Place` — the one formula
+`EmbarkedStateSystem` shares; `DeviceStacks` (`HostOf` / `IsStacked` / `Root`, depth ≤ 4); `DeviceLooks.Follow` ignores a stacked device's own look (D-56);
+`DeviceOperators` rule ④ — a stacked device's operator is its root's; the station's look reaches the ROOT because every operated device is sent it, and the virtual
+adapter's tracker check asks the root (D-126). **Mockups** (`mockups/devices-hud-link.svg`, `scripts/gen-devices-link-mockup.py`; the SEND chip also in panels 2–6 of
+`devices-hud.svg`): 24 SEND lit + the SENT tag · 25 the received-target cue OFF the view (an amber arrow on the eyepieces' edge, TARGET ◂ 20°, the range, the sender) · 26 the
+same cue IN the view (an amber diamond on the point).
+⚠ **Deviations, argued:** ① D-120 put the stacking station in `DeviceDefDto.Stations` at `StackOffsetX/Y/Z`; built as a **`Gen.Carrier` seat** (Role Station, Accepts Device —
+TKB 640 carries one 8 cm above the rangefinder), the kit stations' one mechanism (boarding, the carry, the operator walk), and `StackOffsetX/Y/Z` are **retired** (no
+reader; two fields for one place would drift — ruling 9). ② ⭐ **A scenario-authored link is an `EntityLink`, resolved by the ONE load walker** (R-184, `DESIGN_Entity_Reference.md` §3 — corrected `2026-11-28` on review, backend): the first scenario run found that `Entity` fields read by the generic serializer named the load pass's PLACEHOLDER (a device is created through its TKB type after the file's own entities), and the WIP answered it with its own `DeviceLinksTranslator` + `InitialDeviceLinksIntent` (id 241) + `MaterializeDeviceLinks` + a readiness blocker. ⛔ SUPERSEDED: an authored reference is an `EntityRef` by ruling, and a network id does not depend on creation order. ⇒ `DeviceLinks { EntityLink Peer0, Peer1 }` — the file keeps `{"Peer0": "<the peer's entity GUID>"}` (or `"@Key"`), the auto-serializer reads it through `EntityLink`'s converter, `StagingEntityExtractor`'s walk resolves it (`EntityRefRemap.WalkObject` + `RefResolve` over the load's `ScenarioRefScope`), the editor offers the entity picker; the translator, the intent (id 241 RETIRED), the materialize step and the blocker are DELETED. `DeviceMessageEvent.Target` / `From`, the inbox's `From`, the tracker and `BinocularsState.TargetFrom` are `EntityRef`s (network ids): the message needs no re-keying when SD-C carries it, and the ONE resolve is the receiver's ingest (a message is a button press — the lookup costs nothing); the HUDs' "linked?" tests compare network ids, never resolve. Rail `DeviceLinkStackTests.SDS5b_ALinkAuthoredByGuid_IsResolvedByTheOneLoadWalker_…`. ③ The
+cue's "(linked)" means the RECEIVER's own link names the sender (a pairing, mockup 25), so `dv-linked-target` pairs Binoculars A back to the rangefinder. ④ `dv-stacked-ltd`
+needs the designator, so S5b judges stacking by **`dv-stacked-devices`** (binoculars stacked on the rangefinder); `dv-stacked-ltd` stays for SD-S5c. ⑤ The look's world direction
+is judged through what a device can SAY (the stacked binoculars' cue reads 0°): the `field` cue cannot read a nested struct path (`DevicePose.Orientation.Z`), and had the
+stacked device applied its own look as well the cue would be tens of degrees off.
+**Scenarios** (`scripts/gen-devices-scenarios.py`): `dv-linked-target` (8 rows: the range measured · no target before SEND · after it the binoculars A hold the marker's point
+within 2 m, its range, the sender's type and name · the sender counts one send · the cue and its sender line "from LASER RANGEFINDER (linked)" are on the HUD · the binoculars B,
+which no link names, never receive) and `dv-stacked-devices` (7 rows: the stacked binoculars sit in the station and are operated by the stack's operator · the root measures
+the marker and its laser met it · the target reaches the stacked binoculars · their cue reads 0° and is drawn).
+**Rails:** `DeviceLinkStackTests` (Fdp.Toolkits.Tests, 5: the inbox, the newest two and the repeat guard, 0 B, the pose chain and D-56, the stack's operator) · `DeviceLinkTests`
+(SimHost, 2: end to end through the production registry, the device tick and the muscle's laser — also under `HROT_PARALLEL_SIM=1` + `HROT_READ_CHECK=1`) · `HudCueTests` (2) ·
+`BinocularsHudGizmoTests` / `RangefinderHudGizmoTests` (the cue and the SEND chip) · this finish: `IntentTranslatorTests.SDS5b_*` (3), `GenesisMaterializationSystemTests.SDS5b_*`
+(2), `GenesisIntentComponentsTests.SDS5b_*`, `ScenarioLoadStepTests.SDS5b_*`. 🔴 **Red-proved:** the ingest removed ⇒ `DeviceLinkTests` red · the D-56 rule removed ⇒
+`dv-stacked-devices`' cue row red (the others green) · no translator ⇒ `dv-linked-target`'s link rows red (its first run). ⏳ **Not built:** the frame rail of mockup panels 24–26
+(R-4138; the HUD's geometry is in the unit rails above) · the JSON form (D-59) and the wire arm (SD-C) · `dv-stacked-ltd` (SD-S5c). ⚠ `Fdp.Toolkits.Tests` / `Hrot.Presentation.Tests`
+run whole show red tests on this machine that are not the devices' (a decimal-comma locale and Windows path separators; a code scan of another lane's panel) — measured, not chased.
+
+⭐ **S5c AS BUILT (`2026-11-28`)** — the laser target designator (D-113 – D-115, D-121); `dv-ltd-procedure` + `dv-ltd-linked` pass (goldens captured, a second fresh run SAME); the 14 earlier device scenarios pass with every golden SAME — `LaserPointing`'s new field moved no hash, so none was recaptured.
+**The device** (`Hrot.AI.Behaviors/Devices/Designator/`, D-57): TKB **643** `Laser designator` (`TkbEntityTypes.Device_LaserDesignator`, the next free id in 640–659) —
+`DeviceDefDto` elements **POWER · LASE · CODE · RANGE** (buttons 0–3, hotkeys P · L · C · R — the type's own keymap place shadows them only while a view shows it),
+`Magnifications { 10 }`, `Messages { TargetLocation }`, and a new descriptor **`Gen.LaserDesignator`** (`LaserDesignatorDto`: `LaseSeconds` 60 · `CoolSeconds` 30 ·
+`DefaultCode` 1688, read once by `DesignatorBehavior.Resolve`). `DesignatorBehavior` (`DeviceDesignator`, curated, `Requires = DeviceInfo`) ticks every frame:
+POWER OFF ⇄ STANDBY · the duty cycle on **sim-time stamps** (`LaseFrom` / `CoolFrom` — a pause stands them still by construction, D-115; a lase that reaches its
+limit cools from EXACTLY `LaseFrom + LaseSeconds`) · its own spot's answer to the current request (`LaserSpot.PointingSeq`, the S1c seq echo): the range, and
+**`Designating`** = lasing ∧ the spot answers this lase ∧ not `Preview` ∧ time advances · CODE (STANDBY only) · LASE (STANDBY: a live frame lases, a paused one
+**queues** it; LASING: stops) · RANGE (one pulse) · the received `TargetLocation` (S5b's `DeviceMessages.TryTake`, dropped while OFF) · `DeviceLooks.Follow` at 5° ·
+**`LaserPointing { On, Band 2, Power 1, Seq, Code }`** — `LaserPointing` grew **`Code`** (`ushort`, R-4301; no pinned layout hash moved). ⭐ No second laser path: the
+one `LaserSpotSystem` traces it, and `LaserLayer3D` draws it faint under night vision with no change (D-159; `LaserLayer3DTests` / `LaserBeamFrameRail` green).
+**The HUD** (`DesignatorHudGizmo`, mockup 640 × 360 × 2): window + brackets, the reticle (red while lasing), name, STATE, CODE, the LASE lamp (blinks by frame count),
+the lase timer under CODE, RANGE (`HudCue.RangeText` — `1 240 m`), the chips through `HudPanel.Button` (`StateOf`: lit while lasing or a lase is queued; greyed: all but
+POWER while OFF, CODE outside STANDBY, LASE while COOLING), `queued` over LASE, and the received-target cue through the one `HudCue`. The sender line is one helper now,
+**`HudCueSender`** (`Devices/`), used by the binoculars and the designator (ruling 9 — it was the binoculars' private method). `PossessionStation.SourceLook` names it
+`LASER DESIGNATOR` (red crosshairs).
+⚠ **Deviations, argued:** ① **CODE steps like an odometer** over the valid set (last digit fastest, each digit in its range 1 · 1–7 · 1–8 · 1–8: 1688 → 1711, 1788 →
+1111 — 448 codes); one button cannot set a digit directly. ⇒ `dv-ltd-procedure` judges the default (1688 after POWER) and ONE step across the carry (→ 1711) instead of
+"CODE to 1688" (1688 IS the default). ② **A RANGE pulse is band 2 with `Code` 0** — uncoded, so no seeker (SD-S6b) can take a ranging pulse for a designation; while
+LASING the spot ranges continuously, so RANGE adds nothing then (its chip stays Normal — the mockup's panel 17; the press is harmless). ③ **LASE while LASING stops to
+STANDBY, no cooling** (the duty limit is per lase, D-113's arrow); a stop in a pause is immediate (turning a laser off designates nothing); LASE pressed AGAIN in the
+pause un-queues. ④ **The lase bar drains, the cool-down bar FILLS** (the share cooled) — exactly the mockup's numbers (42 s ⇒ 0.7; 19 s left ⇒ 0.35). ⑤ **`Designating`
+in the device's memory** is what a scenario judges "no designation in pause" by — `LaserSpot` is `NoScenario` (the `field` cue cannot read it, S5b's rule); it is 0 on
+EVERY paused frame, also the first one after a lase ran into the pause (before the muscle has written the spot `Preview`). ⑥ **The duty cycle is its own descriptor**
+(`Gen.LaserDesignator`), not three fields on the generic `DeviceDefDto` — only a designator has one. ⑦ **No `DevicePanel`** — nothing in production reads it (the
+memory is the device's one state, as the binoculars / drone station). ⑧ **The chips at the one `HudPanel` look, 22 px high, centred in the mockup's 26-px row** (as the
+drone OSD); **the cue in `HudCue`'s three lines** (TARGET ◂ 14° · 1 240 m · from LASER RANGEFINDER (linked)), the S5b layout of panels 25–26, not panel 16's two lines —
+one helper. ⑨ **OFF** (no mockup panel) draws the window, the name, STATE OFF (grey) and the chips (only POWER live). ⑩ The gold hover frame, the cursor and the LOOK hint
+are the station adapter's (S5v) — context here, unchanged.
+**Rails:** `Hrot.SimHost.Tests/DesignatorBehaviorTests` (9: the type, the code's stepping, the procedure per press and phase, the RANGE pulse, the queue in pause, a
+lase running into a pause — laser on, no designation, the timer standing; end to end through the production registry, the device tick and the muscle — the lase meets
+the marker live and is a Preview paused, the queued lase starts live; the rangefinder's SEND reaches the linked designator one tick late; 0 B per steady frame — all
+also under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`) · `Hrot.Player.Tests/Gizmos/DesignatorHudGizmoTests` (9: the rule, nothing un-operated / without
+authority / another type, panels 16–19 texts / colours / anchors / chip states, OFF, cs-CZ, 0 B) · **`Hrot.Presentation.Tests/Map3D/DesignatorHudFrameRail`** (the
+real frame of panels 16–19 under `xvfb-run -a`, each element measured at the mockup's anchor; laid beside the Chromium-rasterised mockup and checked by eye). 🔴
+**Red-proved:** the code off the beam ⇒ 3 behaviour rails red · the cooling arm of `StateOf` ⇒ panel 18 red · the duty-limit branch ⇒ the procedure rail red.
+**Scenarios** (`scripts/gen-devices-scenarios.py`): `dv-ltd-procedure` (17 rows: OFF → STANDBY (1688) → 1711 → LASING (meets the marker, a live designation) → the code
+never changes outside STANDBY → never lasing past 60 s → COOLING (LASE refused) → STANDBY → paused: LASE QUEUED, nothing designated on any paused frame → the lase starts
+at the first sample after the pause (the book samples every 0.25 s; the exact frame is the rails') and designates · the HUD shows LASING, COOLING, `queued`) and `dv-ltd-linked` (7 rows: the rangefinder ranges and SENDs; the designator holds the
+marker's point within 2 m, its range, the sender; its HUD draws TARGET and "from LASER RANGEFINDER (linked)"). ⏳ **Not built:** `dv-stacked-ltd` (S5b judged stacking
+by `dv-stacked-devices`; the designator stacked on the rangefinder needs no new code — a scenario row for later) · the laser-guided bomb (SD-S6b).
 
 #### 3.13e SD-S5v — ✅ BUILT (`2026-11-28` — S5v-1 + S5v-2 AS BUILT at the end of this section): the VIRTUAL PANEL — a clickable HUD and the mouse/keyboard adapter for every device *(user, `2026-11-28`)*
 
@@ -1787,13 +2077,14 @@ ran FIRST; SD-S1's audit rows below are DONE in the engine and become plain uses
 | **SD-S4** the launcher sight unit (READY-TO-BUILD — §3.13b; mockups 7–11 drawn) | `FireControl` + `FireControls.Of` + `GuidedFlight` / `GuidedFlightSystem`; the `AtgmSight` device (procedure D-93, HUD panels 7–9) in a station of a NEW `TOW (tripod, sight unit)` type; the controller fires from the device (D-94); the launch is the device's by seq echo (D-95); the Command branch flies the device's guide line (D-96) | editor |
 | **SD-S4b** steer the round in flight + the missile's view (user, `2026-11-27`) | **crosshair first, then manual (Q-14 answered)**: `FireControls.Of` the one resolver (D-85); the round carries its device (D-86); `GuidedRoundSystem`'s command branch flies eye → `FireControl.AimPoint` (D-80), then `GuidanceKind.Manual` turns by `FireControl.Steer` (D-81); `FireControl.ViewFromRound` (D-87); the muscle's `GuidedFlight` on the device (D-88); the station's view follows the round with the existing `FollowCameraDriver` and gives it back (D-89, D-90); frozen guidance, live toggle in pause (D-83, D-91). ⚠ After SD-S4 (`FireControl`); a real joystick needs SD-S2's gamepad — the scenarios script the axes | editor |
 | **SD-S4c** the control unit (READY-TO-BUILD — §3.13f; mockups 20–23 drawn) | `ControlledEntities` + `ControlledBy`, `FireControl` growth (Selected, Trigger, LayDir, Zoom, FireMode — D-157), `RemoteOperated` on an uncrewed weapon, the `ControlUnit` device, `DeviceView` WeaponSight, `HMMWV (RWS)` and the 9K11 box (D-147–D-156) | editor |
-| **SD-S5b** linked devices + stacking (READY-TO-BUILD — §3.13d) | `DeviceLinks`, `DeviceMessageEvent` (binary), `TargetLocation`, the rangefinder's SEND, the pose-chain fix and stacking (D-119, D-120); trackers stay here, unscheduled | editor |
+| **SD-S5b** linked devices + stacking (✅ BUILT `2026-11-28` — §3.13d S5b AS BUILT) | `DeviceLinks`, `DeviceMessageEvent` (binary), `TargetLocation`, the rangefinder's SEND, the pose-chain fix and stacking (D-119, D-120); trackers stay here, unscheduled | editor |
 | **SD-S5v** the virtual panel (✅ BUILT `2026-11-28` — §3.13e, AS BUILT there) | `PanelButton` + `HudPanel` (the chip and its hit zone in one call), the `IDevicePanelIo` seam + `VirtualPanelAdapter` (POINT / RMB LOOK / hotkeys / wheel roles) — replaced by the replica's adapter when one is attached, every device HUD's chips through it, the by-index mouse mapping retired (D-122–D-129) | editor |
-| **SD-S5c** the laser target designator (READY-TO-BUILD — §3.13d; mockups 16–19 drawn) | `LaserPointing.Code`, the `Designator` device, its procedure and HUD (D-113–D-115, D-121) | editor |
+| **SD-S5c** the laser target designator (✅ BUILT `2026-11-28` — §3.13d S5c AS BUILT) | `LaserPointing.Code`, the `Designator` device, its procedure and HUD (D-113–D-115, D-121) | editor |
 | **SD-S6b** the laser-guided bomb (READY-TO-BUILD — §3.13d) | `Designations`, `GuidanceKind.Laser`, GBU-12, the A-10 (GBU-12) (D-116–D-118) | editor |
 | **SD-S5** the replica panel + run-time issue | the replica adapter as a node extension (one generic protocol) · a device issued, dropped and picked up at run time (the existing Take / Drop verbs) · a device drawn where it lies (D-64) · per-station node features | editor |
 | **SD-S6a** the beam on the 3-D map (READY-TO-BUILD — §3.8a, ui lane) | `LaserVisibility` (the band × sensor table, the haze), `LaserLayer3D` on every map host (D-158–D-162) — frame rails, the editor | editor |
 | **SD-S5d** a device drawn in its forms (READY-TO-BUILD — §3.10a, ui lane) | `DeviceLooks` (the kind, in `Hrot.Look`), `DeviceKits`, raised in hands / mounted at a station / stacked (D-163–D-167) | editor |
+| **SD-S5e** Equip — give a unit a device in the editor (READY-TO-BUILD — §3.10b) | `DeviceEquip` (the creation path into a seat), the Unit form's *Kit* list, `FormList.AddType` + the picker's Devices filter, *Mount device…*, the Device form (Sends to / Controls), the map's *Equip ▸* (D-172–D-184) | editor |
 | **SD-S6** the visible beam | `LaserLayer3D`, the ONE visibility rule (eye · night · thermal) for the map, the IG (D-36) and AI perception; an AI vehicle's designator (`StartWith`) pointed by its AI | editor |
 | **SD-S7** the weapon sight and the cockpit as view sources | a launcher's sight unit drives its launcher through `FireControl` (D-76) · non-device sources (D-66), the aimed-front-most switch (D-68), weapon-sight and cockpit projectors on the STATION only (a station-only constructor service, R4-4) gated by the `hud.*` features (R3-7), `FighterHud` folded in (D-69), a launcher's sight unit as a mounted device (D-67) | editor |
 | **SD-C** the cluster tier | late join; the gizmo subscriber as the ONE receiver (a batch per producer, pooled, a 16-bit producer id; the ingress translator retired; the Stride IG's gizmo rails re-run); ⭐ the ownership rows — the device components in the Brain group, `LaserSpot` muscle-owned by a device descriptor — and the brain hand-over policy (restart from type defaults) (R7-8); `DevicePanel` / `DevicePose` descriptors and the interaction payload's growth; `field` / `memory` rows judged on the device's brain node; the gateway's wire carries the space and the meta primitives (D-5); the change-only gate (D-24); `dv-two-stations`; the nightly cluster run of every slice's scenarios | the nightly cluster run |

@@ -295,8 +295,20 @@ namespace Hrot.Map.Definitions.Tkb
                     {
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("RANGE", "R"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("MODE", "O"),
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("MENU", "P"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("SELECT", "Enter"),
+                        // ⭐ SD-S5b (D-119) — SEND the last range to the link; Y: no body key (the embodied keymap leaves Y and P unbound), so it shadows nothing
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("SEND", "Y"),
                     },
                     Magnifications = { 7f },
+                    Messages = { "TargetLocation" },
+                })
+                // ⭐⭐ SD-S5b (D-120 / D-61) — the STACKING STATION: one Gen.Carrier seat accepting only a DEVICE, on top of the rangefinder (x forward, z up — a
+                //   device stacked here sits 8 cm above it and points as the rangefinder does, DevicePoses). The kit stations' one mechanism: boarding, the carry,
+                //   the operator walk (a stacked device is operated by the rangefinder's operator). Open (it is seen), and it never dies with its host.
+                .WithCarrier(TkbEntityTypes.Device_LaserRangefinder, new Fdp.Toolkit.Tkb.Domain.CarrierDefDto
+                {
+                    Seats = { new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, Z = StackStationZ } },
+                    Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Open,
+                    DiesWithCarrier = false,
                 })
                 .HiddenFromPalette(TkbEntityTypes.Device_LaserRangefinder);
             builder.DefineVehicle(TkbEntityTypes.Device_Binoculars, "Binoculars")
@@ -312,9 +324,50 @@ namespace Hrot.Map.Definitions.Tkb
                     },
                     Magnifications = { 5f, 7f, 10f },
                     DefaultStep = 1,
+                    Messages = { "TargetLocation" },
                 })
                 .HiddenFromPalette(TkbEntityTypes.Device_Binoculars);
+            // ⭐⭐ SD-S2c (§3.13c D-110) — the drone GROUND STATION: seven buttons (the pad's A … RB are buttons 0–5) and the four stick axes in Mode 2 —
+            //   axis 0 / 1 the left stick X / up (YAW / THROTTLE), 2 / 3 the right stick X / up (ROLL / PITCH), the pad's own order (EmbodiedKeys.DeviceAxis).
+            //   ⛔ M / B / J / Esc are never shadowed; the wheel tilts the gimbal. It flies the drone its ControlledEntities slot 0 names (DroneStationChannels)
+            builder.DefineVehicle(TkbEntityTypes.Device_DroneStation, "Drone station")
+                .WithDevice(TkbEntityTypes.Device_DroneStation, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
+                {
+                    Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceDroneStation,
+                    RemoteStation = true,   // its RemoteControl from creation (the drone's brain reads it)
+                    Elements =
+                    {
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("POWER", "P"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("ARM", "Enter"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("TAKEOFF", "T"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("LAND", "L"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("RTH", "H"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("CAM UP", "Equals", Fdp.Toolkit.Tkb.Domain.DeviceWheelRole.Up),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("CAM DOWN", "Minus", Fdp.Toolkit.Tkb.Domain.DeviceWheelRole.Down),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("YAW"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("THROTTLE"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("ROLL"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("PITCH"),
+                    },
+                })
+                .HiddenFromPalette(TkbEntityTypes.Device_DroneStation);
+            // ⭐⭐ SD-S5c (§3.13d D-113 / D-114) — the LASER TARGET DESIGNATOR: POWER · LASE · CODE · RANGE (the mockup's chips P · L · C · R — keys the operator does
+            //   not need while he looks through a device; the type's own keymap place shadows them only then), 10× (a SOFLAM-class optic), a 60 s lase / 30 s cool
+            //   duty cycle and the default PRF code 1688. It receives a TargetLocation (the rangefinder's SEND, D-119) — the received-target cue.
+            builder.DefineVehicle(TkbEntityTypes.Device_LaserDesignator, "Laser designator")
+                .WithDevice(TkbEntityTypes.Device_LaserDesignator, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
+                {
+                    Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceDesignator,
+                    Elements =
+                    {
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("POWER", "P"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("LASE", "L"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("CODE", "C"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("RANGE", "R"),
+                    },
+                    Magnifications = { 10f },
+                    Messages = { "TargetLocation" },
+                })
+                .WithLaserDesignator(TkbEntityTypes.Device_LaserDesignator, new Fdp.Toolkit.Tkb.Domain.LaserDesignatorDto { LaseSeconds = 60f, CoolSeconds = 30f, DefaultCode = 1688 })
+                .HiddenFromPalette(TkbEntityTypes.Device_LaserDesignator);
         }
+
+        /// <summary>⭐ SD-S5b (D-120) — the rangefinder's stacking station: a device stacked on it sits this high above it (m).</summary>
+        public const float StackStationZ = 0.08f;
 
         /// <summary>⭐ ui handoff P1 — the HMMWV roof ring's weapon pivot height (m): the roof at 1.83 m + the ring.</summary>
         private const float HmmwvRingPivotZ = 2.3f;
@@ -1874,6 +1927,7 @@ namespace Hrot.Map.Definitions.Tkb
                     { MovingAudibleRange = 300f, MovingClass = SoundSourceClass.Rotor, DetonationAudibleRange = 800f, DetonationClass = SoundSourceClass.Explosion } })
                 .WithFaction(type, 2)
                 .WithBehavior(type)
+                .WithRemoteLink(type, new Fdp.Toolkit.Tkb.Domain.RemoteLinkDto { RangeM = 3000f, FailsafeSeconds = 5f })   // ⭐ SD-S2c (D-106) — flyable from a ground station
                 .WithDisType(type, new DISEntityType { Kind = 1, Domain = 2, Category = 50 });   // air, 50 = unmanned (generic country)
         }
 
@@ -1901,6 +1955,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithSignatures(type, new SignaturesDto { Acoustic = new AcousticSignatureDto { MovingAudibleRange = 300f, MovingClass = SoundSourceClass.Rotor } })
                 .WithFaction(type, 1)
                 .WithBehavior(type)
+                .WithRemoteLink(type, new Fdp.Toolkit.Tkb.Domain.RemoteLinkDto { RangeM = 5000f, FailsafeSeconds = 5f })   // ⭐ SD-S2c (D-106) — flyable from a ground station
                 .WithDisType(type, new DISEntityType { Kind = 1, Domain = 2, Category = 50, Subcategory = 2 });   // unmanned, 2 = recon (HROT-local)
         }
 
@@ -1946,6 +2001,7 @@ namespace Hrot.Map.Definitions.Tkb
                     { MovingAudibleRange = 300f, MovingClass = SoundSourceClass.Rotor, DetonationAudibleRange = 800f, DetonationClass = SoundSourceClass.Explosion } })
                 .WithFaction(type, 2)
                 .WithBehavior(type)
+                .WithRemoteLink(type, new Fdp.Toolkit.Tkb.Domain.RemoteLinkDto { RangeM = 3000f, FailsafeSeconds = 5f })   // ⭐ SD-S2c (D-106) — flyable from a ground station
                 .WithDisType(type, new DISEntityType { Kind = 1, Domain = 2, Category = 50, Subcategory = 3 });   // unmanned, 3 = bomber (HROT-local)
         }
 
