@@ -430,6 +430,7 @@ public static class HrotForms
             if (!stations.IsStation(i)) continue;
             var weapon = buf.Passengers[i];
             if (weapon.IsNull || !w.IsAlive(weapon) || !Fdp.Toolkit.Combat.Items.IsMountable(w, weapon)) continue;
+            if (Hrot.Common.EntityCreation.DeviceEquip.IsDevice(w, weapon)) continue;   // ⭐ SD-S5e — a device in a kit station is the Kit list's row, not a carried weapon
             into.Add(new FormListItem(stations.IsConcealed(i) ? StationWords[2] : stations.IsStowed(i) ? StationWords[1] : StationWords[0], NameOf(w, weapon, "(a weapon)"), weapon));
         }
     }

@@ -185,7 +185,6 @@ public sealed class FormView
             else if (op.Kind == ListOpKind.Add && list.Add != null && Pick != null) { Pick.RequestEntityPick(id, null); _listProblem[li] = null; }
         }
         if (list.Footer?.Invoke(world, e) is { } footer) ImGui.TextDisabled(footer);
-        if (Pick != null && list.AddType != null && editable && Pick.CanPickTypes && ImGui.SmallButton(list.AddLabel ?? "Add...")) { RequestType(list, id); _listProblem[li] = null; }   // ⭐ SD-S5e — Equip…
         if (Pick != null && list.Add != null)
         {
             if (Pick.IsPickPendingFor(id)) ImGui.TextDisabled("pick on the map...");
@@ -237,6 +236,7 @@ public sealed class FormView
             _listOpts[i] = new ListOptions   // the seats' own edits only: add (a pick) and remove (the list's action); no reorder / insert / copy — the rows are the world's
             {
                 AddLabel = l.AddLabel ?? "Add",
+                NoAdd = l.Add == null && l.AddType == null,   // ⭐ SD-S5e — a list with no add shows no Add chip
                 Disabled = ListCmd.InsertAbove | ListCmd.InsertBelow | ListCmd.Duplicate | ListCmd.MoveUp | ListCmd.MoveDown | ListCmd.Copy | ListCmd.Paste | ListCmd.Reset | (l.Remove == null ? ListCmd.Delete : ListCmd.None),
             };
         }
@@ -267,7 +267,7 @@ public sealed class FormView
             {
                 var e = sel[i];
                 if (!world.IsAlive(e) || (field.Has != null && !field.Has(world, e))) { has = false; break; }   // a row common to ALL the selection only
-                if (field.Kind is FieldKind.Text or FieldKind.Pick or FieldKind.Gauge)
+                if (field.Kind is FieldKind.Text or FieldKind.Pick or FieldKind.Gauge or FieldKind.EntityChoice)   // ⭐ SD-S5e — a choice row SHOWS a text (the chosen entity's name)
                 {
                     if (!field.TryReadText(world, e, out var t)) { has = false; break; }   // ⭐ R-2: the explicit delegate, else the vocabulary's reader (false = the entity has no such value)
                     if (!has) text = t; else if (!t.Equals(text)) mixed = true;
@@ -283,7 +283,7 @@ public sealed class FormView
             if (!s.Has) continue;
             if (field.TypeValue != null) RefreshType(field, s, world, sel);
             double max = field.MaxOf != null && sel.Count == 1 && !mixed ? field.MaxOf(world, sel[0]) : double.NaN;
-            if (s.Known && s.Mixed == mixed && (field.Kind is FieldKind.Text or FieldKind.Pick or FieldKind.Gauge ? s.Text.Equals(text) : s.Number == num) && (s.Max == max || (double.IsNaN(s.Max) && double.IsNaN(max)))) continue;
+            if (s.Known && s.Mixed == mixed && (field.Kind is FieldKind.Text or FieldKind.Pick or FieldKind.Gauge or FieldKind.EntityChoice ? s.Text.Equals(text) : s.Number == num) && (s.Max == max || (double.IsNaN(s.Max) && double.IsNaN(max)))) continue;
             s.Known = true; s.Mixed = mixed; s.Number = num; s.Text = text; s.Max = max;
             s.NumberFormat = double.IsNaN(max) ? null : NumberInput.FormatFor(field.Unit) + " / " + max.ToString("0.##", CultureInfo.InvariantCulture).Replace("%", "%%");
             s.Shown = mixed ? "mixed" : Format(field, num, text) + (double.IsNaN(max) ? "" : " / " + max.ToString("0.##", CultureInfo.InvariantCulture));
@@ -305,7 +305,8 @@ public sealed class FormView
     /// <summary>The value as people read it: <c>60 s</c> · <c>62 %</c> · the choice's word · <c>yes / no</c> · the text.</summary>
     public static string Format(FormField field, double number, in FixedString64 text) => field.Kind switch
     {
-        FieldKind.Text or FieldKind.Pick or FieldKind.Gauge or FieldKind.EntityChoice => text.ToString(),
+        FieldKind.EntityChoice => text.Length == 0 ? field.NoneWord ?? "" : text.ToString(),   // ⭐ SD-S5e — nothing chosen reads as its none word
+        FieldKind.Text or FieldKind.Pick or FieldKind.Gauge => text.ToString(),
         FieldKind.Choice => field.Choices != null && (int)number >= 0 && (int)number < field.Choices.Count ? field.Choices[(int)number] : number.ToString(CultureInfo.InvariantCulture),
         FieldKind.Toggle => number != 0 ? "yes" : "no",
         _ => number.ToString("0.##", CultureInfo.InvariantCulture) + (field.Unit == null ? "" : " " + field.Unit),

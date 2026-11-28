@@ -150,18 +150,18 @@ public sealed class DeviceEquipUiTests : IDisposable
         Assert.True(DeviceForm.Decl.OffersFor(_w, rf));
         Assert.False(DeviceForm.Decl.OffersFor(_w, man));
         Assert.Equal("Laser rangefinder  (TKB 640)", Row("Type").ReadText!(_w, rf).ToString());
-        Assert.Equal("Rifleman 2 — Kit 2", Row("Where").ReadText!(_w, bino).ToString());
+        Assert.Equal("Rifleman 2, Kit 2", Row("Where").ReadText!(_w, bino).ToString());
         Span<Entity> c = stackalloc Entity[16];
         int n = Row("Sends to").EntityChoices!(_w, rf, c);
         var candidates = c.Slice(0, n).ToArray();
         Assert.Contains(bino, candidates);
         Assert.DoesNotContain(rf, candidates);
         Assert.DoesNotContain(man, candidates);
-        Assert.Equal("Binoculars — Rifleman 2", Row("Sends to").EntityChoiceName!(_w, bino));
-        Assert.Equal("— none —", Row("Receives from").ReadText!(_w, bino).ToString());
+        Assert.Equal("Binoculars - Rifleman 2", Row("Sends to").EntityChoiceName!(_w, bino));
+        Assert.Equal("(none)", Row("Receives from").ReadText!(_w, bino).ToString());
         _w.AddComponent(rf, DeviceLinks.To(new EntityRef(_w.GetComponentRO<NetworkIdentity>(bino).Value)));
         Assert.Equal("Binoculars", Row("Sends to").ReadText!(_w, rf).ToString());
-        Assert.Equal("Laser rangefinder — Rifleman 2", Row("Receives from").ReadText!(_w, bino).ToString());
+        Assert.Equal("Laser rangefinder - Rifleman 2", Row("Receives from").ReadText!(_w, bino).ToString());
         n = Row("Stacked on").EntityChoices!(_w, bino, c);
         Assert.All(c.Slice(0, n).ToArray(), h => Assert.True(_w.HasComponent<DeviceInfo>(h), "only devices can be stacked on"));
         Assert.True(Row("Controls").Has!(_w, rf), "a rangefinder controls nothing — the row says so");
@@ -255,7 +255,7 @@ public sealed class DeviceEquipUiTests : IDisposable
         });
         Assert.False(broker.TryConsumeTypePick("form.unit.list" + kit, out _));   // the draw took it
         Assert.Null(view.ListProblem(kit));                                        // and Equip sent it
-        Assert.Contains("Laser rangefinder", view.ListRows);
+        Assert.Equal(2, view.ListRows.Count(r => r == "Laser rangefinder" || r == "Binoculars"));   // in the Kit list ONLY — Carries leaves the kit devices out
         string? dir = Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } d ? d : null;
         if (dir != null) frame.Screenshot(System.IO.Path.Combine(dir, "kit-list.png"));
         var dview = new FormView { Pick = broker };
@@ -266,6 +266,9 @@ public sealed class DeviceEquipUiTests : IDisposable
             dview.Draw(DeviceForm.Decl, _w, new[] { rf }, editable: true);
             ImGuiNET.ImGui.End();
         });
+        Assert.Contains("Sends to = (none)", dview.Rows);      // ⭐ the choice rows are DRAWN (they read as text, not as a number)
+        Assert.Contains("Sends to (2) = (none)", dview.Rows);
+        Assert.Contains("Stacked on = (not stacked)", dview.Rows);
         if (dir != null) frame.Screenshot(System.IO.Path.Combine(dir, "device-form.png"));
     }
 }

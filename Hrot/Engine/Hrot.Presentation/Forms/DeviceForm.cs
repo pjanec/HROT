@@ -19,10 +19,10 @@ namespace Hrot.Presentation.Forms;
 /// </summary>
 public static class DeviceForm
 {
-    private const string NotStacked = "— not stacked —", NoPeer = "— none —";
+    private const string NotStacked = "(not stacked)", NoPeer = "(none)";   // ⚠ ASCII: the forms font has no em dash (rendered "?")
 
     private static readonly string[] CarriesWords = { "On top" };
-    private static readonly FixedString64 ControlsNothing = new("— this device controls nothing —");
+    private static readonly FixedString64 ControlsNothing = new("(this device controls nothing)");
 
     private static readonly string[] ControlsLabels = { "Controls 1", "Controls 2", "Controls 3", "Controls 4" };
 
@@ -117,7 +117,7 @@ public static class DeviceForm
     private static string DeviceWithCarrier(EntityRepository w, Entity d)
     {
         var carrier = DeviceEquip.CarrierOf(w, d);
-        return carrier.IsNull ? NameOf(w, d).ToString() : NameOf(w, d) + " — " + NameOf(w, carrier);
+        return carrier.IsNull ? NameOf(w, d).ToString() : NameOf(w, d) + " - " + NameOf(w, carrier);
     }
 
     // ── Where (cached per device, rebuilt when its holder, seat or place moves) ───────────────────────────────────────────────
@@ -135,8 +135,8 @@ public static class DeviceForm
         string text;
         if (holder.IsNull) text = $"lying at {x}, {y}";
         else if (DeviceEquip.IsDevice(w, holder)) text = "stacked on " + NameOf(w, holder);
-        else if (Fdp.Toolkit.Behavior.Embarkation.IsPersonCarrier(w, holder)) text = NameOf(w, holder) + " — Kit " + (KitIndexOf(w, holder, d) + 1);
-        else text = NameOf(w, holder) + " — station " + seat;
+        else if (Fdp.Toolkit.Behavior.Embarkation.IsPersonCarrier(w, holder)) text = NameOf(w, holder) + ", Kit " + (KitIndexOf(w, holder, d) + 1);
+        else text = NameOf(w, holder) + ", station " + seat;
         var fs = new FixedString64(text);
         cache[d] = (holder, seat, x, y, fs);
         return fs;
@@ -187,7 +187,7 @@ public static class DeviceForm
         var first = n > 0 ? from[0] : Entity.Null; var second = n > 1 ? from[1] : Entity.Null;
         var cache = t_receives ??= new Dictionary<Entity, (int, Entity, Entity, FixedString64)>();
         if (cache.TryGetValue(d, out var c) && c.Count == n && c.First == first && c.Second == second) return c.Text;
-        string text = n == 0 ? "— none —" : n == 1 ? DeviceWithCarrier(w, first) : DeviceWithCarrier(w, first) + (n == 2 ? ", " + DeviceWithCarrier(w, second) : $" and {n - 1} more");
+        string text = n == 0 ? "(none)" : n == 1 ? DeviceWithCarrier(w, first) : DeviceWithCarrier(w, first) + (n == 2 ? ", " + DeviceWithCarrier(w, second) : $" and {n - 1} more");
         var fs = new FixedString64(text);
         cache[d] = (n, first, second, fs);
         return fs;
