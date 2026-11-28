@@ -135,6 +135,17 @@
       "before": "power+2.5"
     },
     {
+      "name": "the HUD shows the self-test",
+      "on": "hud",
+      "source": "station:1",
+      "text": [
+        "==",
+        "SELF-TEST"
+      ],
+      "after": "power+0.5",
+      "before": "power+2.5"
+    },
+    {
       "name": "ARM before the test ends is refused",
       "on": "field",
       "who": "Launcher sight unit",
@@ -144,6 +155,17 @@
       "value": "Test",
       "after": "arm early+0.2",
       "before": "arm early+1.0"
+    },
+    {
+      "name": "the HUD says ARM TO FIRE once tested",
+      "on": "hud",
+      "source": "station:1",
+      "text": [
+        "==",
+        "ARM TO FIRE"
+      ],
+      "after": "power+3.5",
+      "before": "armed"
     },
     {
       "name": "the test ends in STANDBY",
@@ -190,6 +212,27 @@
       "value": 1,
       "after": "armed+0.2",
       "before": "paused"
+    },
+    {
+      "name": "the HUD shows ARMED and MISSILE 1 READY",
+      "on": "hud",
+      "source": "station:1",
+      "text": [
+        "==",
+        "MISSILE 1 READY"
+      ],
+      "after": "armed+0.2",
+      "before": "paused"
+    },
+    {
+      "name": "the HUD says PAUSED in the pause (FIRE refused)",
+      "atPausedFrame": 40,
+      "on": "hud",
+      "source": "station:1",
+      "text": [
+        "==",
+        "PAUSED"
+      ]
     },
     {
       "name": "READY is off in the pause",
@@ -250,6 +293,17 @@
       "before": "fire+1.0"
     },
     {
+      "name": "the HUD shows IN FLIGHT",
+      "on": "hud",
+      "source": "station:1",
+      "text": [
+        "contains",
+        "IN FLIGHT"
+      ],
+      "after": "fire+0.3",
+      "before": "fire+1.5"
+    },
+    {
       "name": "the missile hits the man the trainee held the crosshair on (the round flew the device's sight line)",
       "on": "field",
       "who": "Target",
@@ -278,6 +332,29 @@
       "op": "==",
       "value": 0,
       "after": "arm again-0.5"
+    },
+    {
+      "name": "the HUD shows NO MISSILE after the flight",
+      "on": "hud",
+      "source": "station:1",
+      "text": [
+        "==",
+        "NO MISSILE"
+      ],
+      "after": "fire+6.0",
+      "before": "arm again"
+    },
+    {
+      "name": "the HUD never says ARMED after the flight",
+      "never": {
+        "on": "hud",
+        "source": "station:1",
+        "text": [
+          "==",
+          "ARMED"
+        ]
+      },
+      "after": "fire+1.5"
     },
     {
       "name": "never ARMED after the flight (ARM refused on the emptied launcher, D-112)",

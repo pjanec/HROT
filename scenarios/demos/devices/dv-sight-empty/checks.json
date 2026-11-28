@@ -146,6 +146,29 @@
       "after": "viewed"
     },
     {
+      "name": "the HUD shows NO MISSILE from the test's end",
+      "on": "hud",
+      "source": "station:1",
+      "text": [
+        "==",
+        "NO MISSILE"
+      ],
+      "after": "power+3.5",
+      "before": "arm"
+    },
+    {
+      "name": "the HUD never shows ARMED or MISSILE 1 READY",
+      "never": {
+        "on": "hud",
+        "source": "station:1",
+        "text": [
+          "==",
+          "MISSILE 1 READY"
+        ]
+      },
+      "after": "viewed"
+    },
+    {
       "name": "never a launch",
       "never": {
         "on": "shot",

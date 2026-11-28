@@ -153,7 +153,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             DeviceViews.Write(world, self, st.ViewFromRound != 0 && !round.IsNull
                 ? new DeviceView { Entity = round, Mode = DeviceViewMode.Chase }
                 : default);
-            DeviceLooks.Follow(world, self, FovDegrees);   // where its operator looks, at its optic's field
+            DeviceLooks.Follow(world, self, st.ViewFromRound != 0 && !round.IsNull ? 0f : FovDegrees);   // where its operator looks, at its optic's field - none while the round's picture is shown (the chase camera is not zoomed 10x)
             return NodeStatus.Running;
         }
 

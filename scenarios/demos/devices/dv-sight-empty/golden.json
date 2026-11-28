@@ -11,6 +11,7 @@
     "power": 2,
     "MISSILES 0 (NO MISSILE) from the test's end": 5.5,
     "POWER and the test end in STANDBY": 5.5,
+    "the HUD shows NO MISSILE from the test's end": 5.5,
     "arm": 6,
     "fire": 6.5,
     "arm again": 7,
@@ -1263,6 +1264,8 @@
     "the unit never arms an empty launcher (ARM refused, also in the pause)": null,
     "never GUIDING": null,
     "never READY": null,
+    "the HUD shows NO MISSILE from the test's end": 5.5,
+    "the HUD never shows ARMED or MISSILE 1 READY": null,
     "never a launch": null,
     "it stays in STANDBY to the end - the ARM press in the pause is not carried to the first live frame": 9.25
   }

@@ -284,9 +284,11 @@ namespace Hrot.SimHost.Tests
             var view = r.W.GetComponentRO<DeviceView>(r.Device);
             Assert.Equal(round, view.Entity);
             Assert.Equal(DeviceViewMode.Chase, view.Mode);
+            Assert.Equal(0f, r.W.GetComponentRO<DevicePose>(r.Device).FovDegrees);                    // the round's picture is not zoomed by the sight's optic
             r.Press(FireControlUnitChannels.View); r.Run(0.1f);                          // and back
             Assert.Equal(0, r.Fc.ViewFromRound);
             Assert.True(r.W.GetComponentRO<DeviceView>(r.Device).Entity.IsNull);
+            Assert.Equal(FireControlUnitBehavior.FovDegrees, r.W.GetComponentRO<DevicePose>(r.Device).FovDegrees, 3);   // and the optic again
             r.Press(FireControlUnitChannels.View); r.Run(0.1f);
             Assert.Equal(1, r.Fc.ViewFromRound);
             r.W.DestroyEntity(round);
