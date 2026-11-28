@@ -305,6 +305,50 @@
       "op": "==",
       "value": 0,
       "after": "hold fire+2.5"
+    },
+    {
+      "name": "the HUD says ARM TO FIRE once tested (panel 7c of the console)",
+      "on": "hud",
+      "source": "station:1",
+      "text": [
+        "==",
+        "ARM TO FIRE"
+      ],
+      "after": "power+2.5",
+      "before": "armed"
+    },
+    {
+      "name": "the HUD shows READY TO FIRE with the gun on the line (panel 20)",
+      "on": "hud",
+      "source": "station:1",
+      "text": [
+        "==",
+        "READY TO FIRE"
+      ],
+      "after": "yaw+1.8",
+      "before": "hold fire"
+    },
+    {
+      "name": "the HUD shows the weapon's ranged line (RANGE, the muscle's measure)",
+      "on": "hud",
+      "source": "station:1",
+      "text": [
+        "contains",
+        " m"
+      ],
+      "after": "yaw+1.8",
+      "before": "hold fire"
+    },
+    {
+      "name": "the HUD shows FIRING while FIRE is held (panel 21)",
+      "on": "hud",
+      "source": "station:1",
+      "text": [
+        "==",
+        "FIRING"
+      ],
+      "after": "hold fire+0.8",
+      "before": "hold fire+1.6"
     }
   ]
 }

@@ -303,6 +303,26 @@
       "before": "paused+0.01"
     },
     {
+      "name": "the HUD says FIRE HELD IN PAUSE (panel 23)",
+      "atPausedFrame": 70,
+      "on": "hud",
+      "source": "station:1",
+      "text": [
+        "==",
+        "FIRE HELD IN PAUSE"
+      ]
+    },
+    {
+      "name": "the HUD tags the GUN marker LAY HELD",
+      "atPausedFrame": 70,
+      "on": "hud",
+      "source": "station:1",
+      "text": [
+        "==",
+        "LAY HELD"
+      ]
+    },
+    {
       "name": "the console is still ARMED after the pause",
       "on": "field",
       "who": "RWS console",

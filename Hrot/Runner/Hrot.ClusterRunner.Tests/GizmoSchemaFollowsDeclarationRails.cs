@@ -112,7 +112,8 @@ public sealed class GizmoSchemaFollowsDeclarationRails
         //    ⭐ S1d-3 the binoculars' and ⭐ SD-S2d the drone ground station's OSD join it, by the same rule (the binoculars' row was missing since S1d-3 — red at base).
         //    ⭐ SD-S5c the laser designator's HUD joins it too.
         Assert.Equal(new[] { "Hrot.AI.Behaviors.Devices.Binoculars.BinocularsHudGizmo", "Hrot.AI.Behaviors.Devices.Designator.DesignatorHudGizmo",
-                             "Hrot.AI.Behaviors.Devices.DroneStation.DroneStationHudGizmo", "Hrot.AI.Behaviors.Devices.FireControlUnit.FireControlUnitHudGizmo",
+                             "Hrot.AI.Behaviors.Devices.DroneStation.DroneStationHudGizmo", "Hrot.AI.Behaviors.Devices.FireControlUnit.ControlUnitHudGizmo",
+                             "Hrot.AI.Behaviors.Devices.FireControlUnit.FireControlUnitHudGizmo",
                              "Hrot.AI.Behaviors.Devices.Rangefinder.RangefinderHudGizmo", "Hrot.AI.Behaviors.Gizmos.HillAttackGizmo" },
                      skipped.Select(s => s.type).OrderBy(t => t, StringComparer.Ordinal).ToArray());
     }

@@ -73,6 +73,12 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
         public float HeldRange;
         /// <summary>The range the muscle measured under the line (m, 0 = none) - the HUD's RANGE.</summary>
         public float MeasuredRange;
+        /// <summary>How many of the 4 slots of <c>ControlledEntities</c> hold a live weapon (SELECT needs more than one).</summary>
+        public byte Connected;
+        /// <summary>1 when the selected weapon fires per press (a launcher): MODE is refused, SINGLE only (D-157).</summary>
+        public byte PerPress;
+        /// <summary>The selected weapon's full load (its <c>WeaponState.MaxAmmo</c>): the HUD's amber below a quarter of it.</summary>
+        public int MaxRounds;
     }
 
     /// <summary>

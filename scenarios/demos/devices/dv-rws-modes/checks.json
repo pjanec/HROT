@@ -236,6 +236,28 @@
       "before": "mode auto"
     },
     {
+      "name": "the HUD says one burst per FIRE press on BURST",
+      "on": "hud",
+      "source": "station:1",
+      "text": [
+        "==",
+        "one burst per FIRE press"
+      ],
+      "after": "mode burst+0.3",
+      "before": "burst 1"
+    },
+    {
+      "name": "the HUD says one round per FIRE press on SINGLE",
+      "on": "hud",
+      "source": "station:1",
+      "text": [
+        "==",
+        "one round per FIRE press"
+      ],
+      "after": "single 1",
+      "before": "single 3"
+    },
+    {
       "name": "BURST: stepping MODE fires nothing",
       "never": {
         "on": "shot",

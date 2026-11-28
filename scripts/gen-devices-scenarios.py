@@ -882,6 +882,10 @@ RWS_MG_EXPECT = rws_ready_rows() + [
     {"name": "the weapon's own ammunition came down", "on": "field", "who": GUN, "path": "WeaponState.Ammo", "op": "<=", "value": 389, "after": "hold fire+2.5"},
     mem("the rounds the console reads came down", RWS, RWSC, "Missiles", "<=", 389, after="hold fire+2.5"),
     mem("FIRE let go: the trigger is off", RWS, RWSC, "Trigger", "==", 0, after="hold fire+2.5"),
+    {"name": "the HUD says ARM TO FIRE once tested (panel 7c of the console)", "on": "hud", "source": "station:1", "text": ["==", "ARM TO FIRE"], "after": "power+2.5", "before": "armed"},
+    {"name": "the HUD shows READY TO FIRE with the gun on the line (panel 20)", "on": "hud", "source": "station:1", "text": ["==", "READY TO FIRE"], "after": "yaw+1.8", "before": "hold fire"},
+    {"name": "the HUD shows the weapon's ranged line (RANGE, the muscle's measure)", "on": "hud", "source": "station:1", "text": ["contains", " m"], "after": "yaw+1.8", "before": "hold fire"},
+    {"name": "the HUD shows FIRING while FIRE is held (panel 21)", "on": "hud", "source": "station:1", "text": ["==", "FIRING"], "after": "hold fire+0.8", "before": "hold fire+1.6"},
 ]
 write("dv-rws-mg", scenario(
     "dv-rws-mg",
@@ -908,6 +912,8 @@ RWS_MODES_EXPECT = rws_ready_rows() + [
     {"name": "SINGLE: three presses, three rounds", "on": "shot", "by": GUN, "n": 3, "after": "single 1", "before": "mode burst"},
     {"name": "SINGLE: never a fourth round", "never": {"on": "shot", "by": GUN, "n": 4}, "before": "mode burst"},
     mem("MODE steps to BURST", RWS, RWSC, "FireMode", "==", 1, after="mode burst+0.2", before="mode auto"),
+    {"name": "the HUD says one burst per FIRE press on BURST", "on": "hud", "source": "station:1", "text": ["==", "one burst per FIRE press"], "after": "mode burst+0.3", "before": "burst 1"},
+    {"name": "the HUD says one round per FIRE press on SINGLE", "on": "hud", "source": "station:1", "text": ["==", "one round per FIRE press"], "after": "single 1", "before": "single 3"},
     {"name": "BURST: stepping MODE fires nothing", "never": {"on": "shot", "by": GUN}, "after": "mode burst", "before": "burst 1"},
     {"name": "BURST: two presses, two bursts of 5 (10 rounds)", "on": "shot", "by": GUN, "n": 10, "after": "burst 1", "before": "mode auto"},
     {"name": "BURST: never more than the two bursts", "never": {"on": "shot", "by": GUN, "n": 11}, "after": "burst 1", "before": "mode auto"},
@@ -946,6 +952,8 @@ RWS_PAUSED_EXPECT = rws_ready_rows() + [
     {**PAUSE_ROW, "name": "the gun's aim did not move in the pause", "field": "AimAz", "op": ">=", "value": 0.314, "also": [{"path": "AimAz", "op": "<=", "value": 0.384}]},
     {**PAUSE_ROW, "name": "MODE acts in the pause (it was AUTO, a step wraps it to SINGLE)", "field": "FireMode", "op": "==", "value": 0},
     {"name": "never a round before the pause ends", "never": {"on": "shot", "by": GUN}, "before": "paused+0.01"},
+    {"name": "the HUD says FIRE HELD IN PAUSE (panel 23)", "atPausedFrame": 70, "on": "hud", "source": "station:1", "text": ["==", "FIRE HELD IN PAUSE"]},
+    {"name": "the HUD tags the GUN marker LAY HELD", "atPausedFrame": 70, "on": "hud", "source": "station:1", "text": ["==", "LAY HELD"]},
     {"name": "the console is still ARMED after the pause", "on": "field", "who": RWS, "memory": RWSC, "field": "Phase", "op": "==", "value": "Armed", "after": "paused+0.5", "before": "fire let go"},
     {"name": "the held FIRE never launches on SINGLE once the pause is over (no remembered press)", "never": {"on": "shot", "by": GUN, "n": 1}, "after": "paused+0.5"},
 ]

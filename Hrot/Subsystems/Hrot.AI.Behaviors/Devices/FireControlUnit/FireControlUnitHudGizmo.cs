@@ -76,7 +76,8 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
         public bool IsGloballyEnabled(ISimulationView view) => true;
 
         /// <summary>R7-3 - the device TYPE (its behaviour is the unit's), operated, and this node holds its brain's authority (the one rule).</summary>
-        public bool IsEntityVisible(ISimulationView view, Entity entity) => DeviceHuds.IsVisible(view, entity, in Behavior);
+        public bool IsEntityVisible(ISimulationView view, Entity entity)
+            => DeviceHuds.IsVisible(view, entity, in Behavior) && UnitMemory.GetInView<FireControlUnitState>(view, entity).Profile != 2;   // SD-S4c - the CONTROL-UNIT profile has its own HUD (ControlUnitHudGizmo)
 
         // -- the texts kept until their number changes ------------------------------------------------------------------------------------
         private struct Cached

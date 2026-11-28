@@ -71,4 +71,57 @@ public sealed partial class PossessionStationTests
             Assert.True(driver.FilmedEntity.IsNull);
         }
     }
+
+    /// <summary>
+    /// ⭐⭐ SD-S4c (DESIGN_Simulated_Devices sec 3.13f D-152, sec 3.13g D-181) - a view bound to a CONTROL UNIT whose <c>DeviceView</c> is <c>WeaponSight</c> is the weapon's SLAVED sight head: the camera at the
+    /// weapon's sight origin looking along the console's commanded line (<c>FireControl.LayDir</c>) at once, whatever the barrel does (the HUD's GUN marker lags); no lay yet it looks along the barrel; no
+    /// <c>WeaponSight</c> (the view names nothing) it is the operator's own view again.
+    /// 🔴 Red-proof (compiles): the camera taken from the weapon's own heading instead of <c>LayDir</c> => the turned lay does not turn the picture => red.
+    /// </summary>
+    [Fact]
+    public void SDS4c_AViewBoundToAControlUnit_IsTheWeaponsSlavedSightHead_AlongTheCommandedLine()
+    {
+        var (w, unit, map) = World();
+        using (w)
+        {
+            w.AddComponent(unit, new PossessedBy { StationNodeId = (Fdp.Core.StationId)(0), Mode = PossessionMode.Fps, Epoch = 1 });
+            w.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceInfo>();
+            w.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DevicePose>();
+            w.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceView>();
+            w.RegisterComponent<Fdp.Toolkit.Behavior.Devices.FireControl>();
+            w.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            w.Bus.Register<Fdp.Toolkit.Behavior.Devices.DeviceInputEvent>();
+            var console = w.CreateEntity();
+            w.AddComponent(console, new SimTransform { Position = new Vector3(100f, 50f, 1.2f), Rotation = Quaternion.Identity });
+            w.AddComponent(console, new Fdp.Toolkit.Behavior.Devices.DeviceInfo { DeviceType = 645, Behavior = new FixedString64(Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceFireControlUnit) });
+            w.AddComponent(console, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 7003 });
+            w.AddComponent(console, new PossessedBy { StationNodeId = (Fdp.Core.StationId)(0), Mode = PossessionMode.Operated, Epoch = 1 });
+            w.AddComponent(console, new Fdp.Toolkit.Behavior.Devices.DevicePose { Orientation = Quaternion.Identity });
+            w.AddComponent(console, new Fdp.Toolkit.Behavior.Devices.FireControl());
+            map.Register(7003, console);
+            var gun = w.CreateEntity();   // 300 m north of him, its barrel pointing +x
+            w.AddComponent(gun, new SimTransform { Position = new Vector3(100f, 350f, 0f), Rotation = Quaternion.Identity });
+            var (_, sw, _) = Map();
+            var station = new PossessionStation(sw, () => w) { Keymap = new Keymap(), OverShoulder = false };
+            station.Update(0.016f);
+            sw.Camera3D.Update(0.016f);
+            station.CycleView(1);
+            Assert.Equal(console, station.BoundDevice);
+
+            w.AddComponent(console, new Fdp.Toolkit.Behavior.Devices.DeviceView { Entity = gun, Mode = Fdp.Toolkit.Behavior.Devices.DeviceViewMode.WeaponSight });
+            sw.Camera3D.Update(0.016f);
+            Assert.True(Vector3.Distance(sw.Camera3D.Eye, new Vector3(100f, 350f, 0f)) < 4f, $"the camera is at the weapon's sight ({sw.Camera3D.Eye})");
+            Assert.True(Vector3.Dot(sw.Camera3D.Forward, Vector3.UnitX) > 0.99f, "no lay yet: along the barrel");
+
+            var lay = Vector3.Normalize(new Vector3(0f, 1f, 0.1f));
+            w.SetComponent(console, new Fdp.Toolkit.Behavior.Devices.FireControl { LayDir = lay });   // the stick turned the lay; the barrel has not moved
+            sw.Camera3D.Update(0.016f);
+            Assert.True(Vector3.Dot(sw.Camera3D.Forward, lay) > 0.999f, $"the picture is along the commanded line ({sw.Camera3D.Forward})");
+            Assert.True(Vector3.Distance(sw.Camera3D.Eye, new Vector3(100f, 350f, 0f)) < 4f);
+
+            w.SetComponent(console, default(Fdp.Toolkit.Behavior.Devices.DeviceView));
+            sw.Camera3D.Update(0.016f);
+            Assert.True(sw.Camera3D.Eye.Y < 60f, $"his own view again ({sw.Camera3D.Eye})");
+        }
+    }
 }

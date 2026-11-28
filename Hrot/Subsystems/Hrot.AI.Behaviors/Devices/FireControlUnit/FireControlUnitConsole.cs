@@ -79,6 +79,11 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             bool loaded = st.Missiles > 0;
             var mount = weapon.IsNull ? null : CombatTkb.MountOf(world, weapon, 0);
             bool perPress = mount != null && WeaponBrainProfiles.FiresPerPress(mount.Category);
+            st.PerPress = perPress ? (byte)1 : (byte)0;
+            st.MaxRounds = !weapon.IsNull && world.HasComponent<WeaponState>(weapon) ? world.GetComponentRO<WeaponState>(weapon).MaxAmmo : 0;
+            int connected = 0;
+            if (!settling) for (int i = 0; i < ControlledEntities.Count; i++) { var c = ControlledBy.SlotOf(world, self, i); if (!c.IsNull && world.IsAlive(c)) connected++; }
+            st.Connected = (byte)connected;
 
             // (4) the procedure
             if (st.Phase == FireControlPhase.Test)

@@ -1576,6 +1576,7 @@ namespace Hrot.UI.Common.Map3D
                 _film = null;
                 return false;
             }
+            if (mode == Fdp.Toolkit.Behavior.Devices.DeviceViewMode.WeaponSight) { _film = null; return false; }   // SD-S4c - the weapon's sight is its own camera (WeaponSightView), not a follow
             bool chase = mode == Fdp.Toolkit.Behavior.Devices.DeviceViewMode.Chase;
             if (_film == null || _film.Unit != target) _film = new FollowCameraDriver(_world, target, _station.Bodies, chase ? ChaseDistance : 0f);
             _film.EyePitch = chase ? null : pitch;
@@ -1585,6 +1586,33 @@ namespace Hrot.UI.Common.Map3D
 
         private FollowCameraDriver? _film;
 
+        /// <summary>
+        /// SD-S4c (docs/designs/devices/DESIGN_Simulated_Devices.md sec 3.13f D-152, sec 3.13g D-181) - the view of a CONTROL UNIT: while the view is bound to a device whose <c>DeviceView</c> is
+        /// <c>WeaponSight</c>, the camera is the weapon's SIGHT HEAD: at the point its sight line leaves from (<see cref="Fdp.Toolkit.Combat.ShotOrigin.Eye"/> - the point the muscle ranges from)
+        /// looking along the console's commanded line (<c>FireControl.LayDir</c>) - SLAVED: the cross turns at once and the barrel (the HUD's GUN marker) follows with the drives' lag. True when placed.
+        /// </summary>
+        public static bool WeaponSightPose(EntityRepository w, Entity device, out Vector3 eye, out Vector3 direction)
+        {
+            eye = default; direction = Vector3.UnitX;
+            if (device.IsNull || !Fdp.Toolkit.Behavior.Devices.DeviceViews.TryTarget(w, device, out var weapon, out var mode, out _) || mode != Fdp.Toolkit.Behavior.Devices.DeviceViewMode.WeaponSight) return false;
+            eye = Fdp.Toolkit.Combat.ShotOrigin.Eye(w, weapon, out _);
+            if (w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Devices.FireControl>() && w.HasComponent<Fdp.Toolkit.Behavior.Devices.FireControl>(device)
+                && w.GetComponentRO<Fdp.Toolkit.Behavior.Devices.FireControl>(device).LayDir is var lay && lay.LengthSquared() > 0.25f) direction = Vector3.Normalize(lay);
+            else if (Fdp.Toolkit.Combat.Muzzle.TryOf(w, weapon, 0, out _, out var barrel) && barrel.LengthSquared() > 0.25f) direction = Vector3.Normalize(barrel);   // no lay yet: along the barrel
+            return true;
+        }
+
+        private bool WeaponSightView(MapCamera3D camera)
+        {
+            if (_world() is not { } w || !WeaponSightPose(w, _station.BoundDevice, out var eye, out var dir)) return false;
+            camera.Yaw = MathF.Atan2(dir.Y, dir.X);
+            camera.Pitch = Math.Clamp(MathF.Asin(Math.Clamp(dir.Z, -1f, 1f)), -1.4f, 1.4f);
+            camera.Distance = camera.MinDistance;
+            camera.LookAt = eye + camera.Forward * camera.Distance;
+            camera.FovyDegrees = ZoomFovDegrees;
+            return true;
+        }
+
         /// <summary>⭐ SD-S2c — the chase view's distance behind the entity a device films through (m).</summary>
         public const float ChaseDistance = 8f;
 
@@ -1593,6 +1621,7 @@ namespace Hrot.UI.Common.Map3D
 
         public void Update(MapCamera3D camera, float dt)
         {
+            if (WeaponSightView(camera)) return;   // SD-S4c (D-152 / D-181) - a control unit: the weapon's sight head
             if (DeviceFilm(out var film)) { film.Update(camera, dt); camera.FovyDegrees = ZoomFovDegrees; return; }   // ⭐ SD-S2c (D-109)
             if (_world() is not { } w || !w.IsAlive(Unit) || !w.HasComponent<SimTransform>(Unit)) return;
             var tf = w.GetComponentRO<SimTransform>(Unit);
@@ -1691,6 +1720,7 @@ namespace Hrot.UI.Common.Map3D
         /// </summary>
         public void BeforeDraw(MapCamera3D camera)
         {
+            if (WeaponSightView(camera)) return;   // SD-S4c - re-placed on the sight as the sim moved it this frame
             if (DeviceFilm(out var film)) { film.BeforeDraw(camera); camera.FovyDegrees = ZoomFovDegrees; return; }   // ⭐ SD-S2c (D-109)
             if (!_eyeKnown || _world() is not { } w || !w.IsAlive(Unit) || !w.HasComponent<SimTransform>(Unit)) return;
             var tf = w.GetComponentRO<SimTransform>(Unit);
