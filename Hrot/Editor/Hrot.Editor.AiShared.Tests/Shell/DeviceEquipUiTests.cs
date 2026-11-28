@@ -13,6 +13,7 @@ using Hrot.Common.Actions;
 using Hrot.Common.Constants;
 using Hrot.Map.Common;
 using Hrot.Presentation.Forms;
+using Fdp.Toolkit.Replication;
 using Xunit;
 
 namespace Hrot.Editor.AiShared.Tests.Shell;
@@ -130,5 +131,40 @@ public sealed class DeviceEquipUiTests : IDisposable
         Assert.Equal($"{seats.Length - 2} of {seats.Length} kit stations free", Kit.Footer!(_w, man));
         Assert.Equal("Take away", Kit.RemoveLabel);
         Assert.NotNull(Kit.Remove);
+    }
+
+    private static FormField Row(string label) => DeviceForm.Decl.Fields.Single(f => f.Label == label);
+
+    /// <summary>D-175 / D-182 / D-183 (panel 30) — the Device form: offered for a device only; <i>Type</i> names the type and its TKB id, <i>Where</i> says the kit seat;
+    /// <i>Sends to</i>'s combo lists the scenario's OTHER devices (a carried one is not on the map — the combo reaches it); <i>Stacked on</i> lists only the devices with a free
+    /// stacking station that takes this one; <i>Receives from</i> names the device whose link names this one; a device that controls nothing says so.
+    /// 🔴 Red-proof: <c>OtherDevices</c> not skipping the device itself ⇒ red.</summary>
+    [Fact]
+    public void D175_TheDeviceForm_NamesTypeAndPlace_AndItsCombosListOnlyDevices()
+    {
+        var man = Of(TkbEntityTypes.Infantry_Rifleman, "Rifleman 2");
+        var seats = KitSeats(man);
+        var rf = Of(TkbEntityTypes.Device_LaserRangefinder, "Laser rangefinder");
+        var bino = Of(TkbEntityTypes.Device_Binoculars, "Binoculars");
+        InKit(man, rf, seats[0]); InKit(man, bino, seats[1]);
+        Assert.True(DeviceForm.Decl.OffersFor(_w, rf));
+        Assert.False(DeviceForm.Decl.OffersFor(_w, man));
+        Assert.Equal("Laser rangefinder  (TKB 640)", Row("Type").ReadText!(_w, rf).ToString());
+        Assert.Equal("Rifleman 2 — Kit 2", Row("Where").ReadText!(_w, bino).ToString());
+        Span<Entity> c = stackalloc Entity[16];
+        int n = Row("Sends to").EntityChoices!(_w, rf, c);
+        var candidates = c.Slice(0, n).ToArray();
+        Assert.Contains(bino, candidates);
+        Assert.DoesNotContain(rf, candidates);
+        Assert.DoesNotContain(man, candidates);
+        Assert.Equal("Binoculars — Rifleman 2", Row("Sends to").EntityChoiceName!(_w, bino));
+        Assert.Equal("— none —", Row("Receives from").ReadText!(_w, bino).ToString());
+        _w.AddComponent(rf, DeviceLinks.To(new EntityRef(_w.GetComponentRO<NetworkIdentity>(bino).Value)));
+        Assert.Equal("Binoculars", Row("Sends to").ReadText!(_w, rf).ToString());
+        Assert.Equal("Laser rangefinder — Rifleman 2", Row("Receives from").ReadText!(_w, bino).ToString());
+        n = Row("Stacked on").EntityChoices!(_w, bino, c);
+        Assert.All(c.Slice(0, n).ToArray(), h => Assert.True(_w.HasComponent<DeviceInfo>(h), "only devices can be stacked on"));
+        Assert.True(Row("Controls").Has!(_w, rf), "a rangefinder controls nothing — the row says so");
+        Assert.False(Row("Controls 1").Has!(_w, rf));
     }
 }

@@ -296,7 +296,7 @@ public sealed class FormView
     /// <summary>The value as people read it: <c>60 s</c> · <c>62 %</c> · the choice's word · <c>yes / no</c> · the text.</summary>
     public static string Format(FormField field, double number, in FixedString64 text) => field.Kind switch
     {
-        FieldKind.Text or FieldKind.Pick or FieldKind.Gauge => text.ToString(),
+        FieldKind.Text or FieldKind.Pick or FieldKind.Gauge or FieldKind.EntityChoice => text.ToString(),
         FieldKind.Choice => field.Choices != null && (int)number >= 0 && (int)number < field.Choices.Count ? field.Choices[(int)number] : number.ToString(CultureInfo.InvariantCulture),
         FieldKind.Toggle => number != 0 ? "yes" : "no",
         _ => number.ToString("0.##", CultureInfo.InvariantCulture) + (field.Unit == null ? "" : " " + field.Unit),
@@ -413,6 +413,7 @@ public sealed class FormView
                 if (ImGui.Checkbox("##b", ref b)) Commit(i, world, sel, b ? 1 : 0, null);
                 break;
             case FieldKind.Pick: DrawPick(i, field, s, world, sel, editable); break;
+            case FieldKind.EntityChoice: DrawEntityChoice(field, s, world, sel); break;   // ⭐ SD-S5e
             case FieldKind.Gauge: ImGui.PushStyleVar(ImGuiStyleVar.Alpha, 1f); DrawGauge(field, s, world, sel); ImGui.PopStyleVar(); break;   // ⭐ CE-8612 — a gauge is a reading: never faded by a read-only (live) form
         }
         if (CaptureLayout) _itemRects.Add((i, ImGui.GetItemRectMin(), ImGui.GetItemRectMax()));
@@ -497,6 +498,33 @@ public sealed class FormView
             case EntityFieldOpKind.PickOnMap: Pick.RequestEntityPick(id, null); s.Refusal = null; break;
             case EntityFieldOpKind.Clear when set && field.Apply != null: Commit(i, world, sel, 0, null); break;
         }
+    }
+
+    /// <summary>
+    /// ⭐ SD-S5e (D-175 / D-182) — an ENTITY CHOICE: a combo whose preview is the row's text (or its <see cref="FormField.NoneWord"/>), whose items are <see cref="FormField.NoneWord"/>
+    /// and the candidates <see cref="FormField.EntityChoices"/> gives for this entity; a choice applies through <see cref="FormField.EntityChoiceApply"/> (the domain's one path),
+    /// its refusal shown like any row's. The candidates are read only while the combo is OPEN (a user action), so a closed row costs nothing.
+    /// </summary>
+    private void DrawEntityChoice(FormField field, FieldState s, EntityRepository world, IReadOnlyList<Entity> sel)
+    {
+        if (sel.Count != 1 || field.EntityChoices == null) { ImGui.AlignTextToFramePadding(); ImGui.TextDisabled(s.Mixed ? "mixed" : s.Shown.Length > 0 ? s.Shown : field.NoneWord ?? "-"); return; }
+        ImGui.SetNextItemWidth(-1f);
+        if (!ImGui.BeginCombo("##e", s.Shown.Length > 0 ? s.Shown : field.NoneWord ?? "")) return;
+        if (field.NoneWord != null && ImGui.Selectable(field.NoneWord, s.Shown.Length == 0) && field.EntityChoiceApply != null)
+        { s.Refusal = field.EntityChoiceApply(world, sel[0], Entity.Null); s.Known = false; }
+        Span<Entity> candidates = stackalloc Entity[64];
+        int n = field.EntityChoices(world, sel[0], candidates);
+        for (int c = 0; c < n; c++)
+        {
+            var e = candidates[c];
+            string name = field.EntityChoiceName?.Invoke(world, e)
+                ?? (world.IsComponentTypeRegistered<Fdp.Core.EntityInfo>() && world.HasComponent<Fdp.Core.EntityInfo>(e)
+                    ? world.GetComponentRO<Fdp.Core.EntityInfo>(e).Name.ToString() : "#" + e.Index);
+            ImGui.PushID(c);
+            if (ImGui.Selectable(name, name == s.Shown) && field.EntityChoiceApply != null) { s.Refusal = field.EntityChoiceApply(world, sel[0], e); s.Known = false; }
+            ImGui.PopID();
+        }
+        ImGui.EndCombo();
     }
 
     private const string PickWords = "Pick on map...";

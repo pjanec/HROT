@@ -27,6 +27,7 @@ public static class HrotForms
             FormCatalogue.Register(Unit);
             FormCatalogue.Register(SlotsForm.Decl);   // ⭐ CE-8612 (UI-7) — a stochastic unit's slot table
             FormCatalogue.Register(CrewAndCargo);
+            FormCatalogue.Register(DeviceForm.Decl);   // ⭐ SD-S5e (D-175) — a device's links, stacking and what it controls
             FormCatalogue.Register(Shape);
             FormCatalogue.Register(Scenario);
         }
