@@ -551,6 +551,20 @@ public sealed class EntityTypeCatalogTests
         Assert.Throws<FormatException>(() => GalleryGroups.Parse("""{ "groups": [ { "name": "M", "macros": true, "masks": [ "1" ] } ] }"""));
     }
 
+    /// <summary>⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-179; mockup panels 29 / 31) — the gallery's DEVICES group: a device type (no DIS type) lands in it, not in
+    /// <i>Other</i>; the shipped groups file names one; it takes no masks. 🔴 Red-proof: <c>Classify</c> ignoring <c>device</c> ⇒ <i>Other</i> ⇒ red.</summary>
+    [Fact]
+    public void SDS5e_DeviceTypes_AreTheDevicesGroup()
+    {
+        var groups = GalleryGroups.Parse("""{ "groups": [ { "name": "Soldiers", "masks": [ "3" ] }, { "name": "Devices", "devices": true } ] }""");
+        Assert.Equal("Devices", groups.DevicesName);
+        Assert.Equal(("Devices", (string?)null), groups.Classify(null, PlacementToolKind.Point, hasSide: true, DisNameTable.Default, device: true));
+        Assert.Equal(GalleryGroups.OtherName, groups.Classify(null, PlacementToolKind.Point, hasSide: true, DisNameTable.Default).Group);   // not a device: as before
+        Assert.Throws<FormatException>(() => GalleryGroups.Parse("""{ "groups": [ { "name": "D", "devices": true, "masks": [ "1" ] } ] }"""));
+        var shipped = GalleryGroups.Parse(File.ReadAllText(Path.Combine(Fdp.Testing.TestRepo.Root, "assets", "thumbnails", "groups.json")));
+        Assert.Equal("Devices", shipped.DevicesName);
+    }
+
     // ── CE-2138 C2 — the class table must not move a built-in type (handoff Track C §3: a golden taken BEFORE C2) ─────────
 
     /// <summary>Every built-in type's 3-D family, picker folder and fallback icon, one line each, ordered by type.</summary>
@@ -672,6 +686,8 @@ public sealed class EntityTypeCatalogTests
         618 Explosive charge | dis 1.1.0.50.10.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
         640 Laser rangefinder | dis - | family Device | folder Other | icon -
         641 Binoculars | dis - | family Device | folder Other | icon -
+        642 Drone station | dis - | family Device | folder Other | icon -
+        643 Laser designator | dis - | family Device | folder Other | icon -
         1002 CivilianCar | dis 1.1.0.81.10.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         1050 Hatchback | dis 1.1.0.81.52.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         1051 DeliveryVan | dis 1.1.0.83.74.0.0 | family WheeledCar | folder Platform/Land/Cargo Truck | icon _wheeled
