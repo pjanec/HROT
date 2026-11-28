@@ -193,7 +193,7 @@ namespace Fdp.Toolkit.Combat.Systems
                 //   predictor (TargetLead.Point, behaviors' B13), from the round's origin at its own speed, the target's velocity as this
                 //   node knows it (ReplicatedMotion). Ground targets, guided and arcing rounds are unchanged. ⭐ Here, not on the Brain: a
                 //   shot at a UNIT is aimed by this node at fire time (AimPoint.Middle above) — the Brain's aim point is not used.
-                if (!evt.AtPoint) targetPos = LedAtAircraft(repo, shooter, target, evt, origin, targetPos, weapon.MuzzleVelocity);
+                if (!evt.AtPoint) targetPos = LeadAim.For(repo, shooter, target, evt.WeaponIndex, evt.AmmoGuid, origin, targetPos, weapon.MuzzleVelocity, evt.AimMode);   // SD-S4c (D-175) - the one lead: an aircraft always, a ground target when the order says LED
                 // ⭐ CE-4649 (bows BW-2) — an ARROW is aimed where its target will be: led by the ARC's own flight time
                 if (!evt.AtPoint) targetPos = LedForBow(repo, shooter, target, evt, origin, targetPos);
                 var delta     = targetPos - origin;
@@ -304,9 +304,8 @@ namespace Fdp.Toolkit.Combat.Systems
                 //   predicts; any other round adds the carrier's velocity to its own. ⛔ A ground shooter is unchanged.
                 //   ⭐ CE-2173 slice 6d (§9f) — the carrier is the BODY the shot leaves from (HitModel.BodyOf, as the aim above): a door gun
                 //   (a weapon system in the 404's station) has no locomotion of its own, so its round left at the muzzle speed alone.
-                if (Fdp.Toolkit.Motion.Locomotions.InAir(repo, sightBody) && repo.HasComponent<SimVelocity>(sightBody))
+                if (Inherited.TryCarrier(repo, sightBody, out var carrier))   // SD-S4c (D-175) - the ONE inherited-velocity rule, LeadAim's too
                 {
-                    var carrier = repo.GetComponentRO<SimVelocity>(sightBody).Linear;
                     if (firedMount?.Category == Fdp.Toolkit.Tkb.Domain.WeaponCategory.Bomb)
                     {
                         velocity = BombBallistics.Launch(carrier);
@@ -594,22 +593,9 @@ namespace Fdp.Toolkit.Combat.Systems
         public static Vector3 LedAtAircraft(EntityRepository repo, Entity shooter, Entity target, in WeaponFireIntent evt, Vector3 origin,
                                             Vector3 aim, float weaponMuzzle)
         {
+            // SD-S4c (D-175) - moved into LeadAim.For (ONE lead for the turret's pose and the round); this is its air case, as CE-2183's own rails call it
             if (target.IsNull || !Fdp.Toolkit.Motion.Locomotions.InAir(repo, target)) return aim;
-            var mount = CombatTkb.MountOf(repo, shooter, evt.WeaponIndex);
-            if (mount?.Category == Fdp.Toolkit.Tkb.Domain.WeaponCategory.Bomb) return aim;
-            long ammo = evt.AmmoGuid != 0 ? evt.AmmoGuid : mount != null ? unchecked((long)mount.AmmoGuid) : 0L;
-            if (CombatTkb.WarheadOf(repo, ammo) is { Indirect: true }) return aim;
-            var missile = CombatTkb.MissileOf(repo, ammo);
-            if (missile != null && missile.Guidance != Fdp.Toolkit.Tkb.Domain.GuidanceKind.Unguided) return aim;
-            float speed = missile is { SpeedMps: > 0f } ? missile.SpeedMps
-                        : mount is { MuzzleVelocity: > 0f } ? mount.MuzzleVelocity
-                        : weaponMuzzle;
-            if (!Fdp.Toolkit.Replication.ReplicatedMotion.Of(repo, target, out _, out var targetVelocity)) return aim;
-            // ⭐ CE-2173 slice 6d — the carrier the round inherits (A4, above) is the body it leaves from: a door gun's helicopter
-            var body = HitModel.BodyOf(repo, shooter);
-            var shooterVelocity = Fdp.Toolkit.Motion.Locomotions.InAir(repo, body) && repo.HasComponent<SimVelocity>(body)
-                ? repo.GetComponentRO<SimVelocity>(body).Linear : Vector3.Zero;
-            return TargetLead.Point(origin, shooterVelocity, speed, aim, targetVelocity);
+            return LeadAim.For(repo, shooter, target, evt.WeaponIndex, evt.AmmoGuid, origin, aim, weaponMuzzle, AimModes.Middle);
         }
 
         /// <summary>

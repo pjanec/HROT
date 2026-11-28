@@ -69,6 +69,14 @@ namespace Fdp.Toolkit.Combat.Components
         /// <see cref="Point"/>, but <c>Engage</c> fires every cooldown along the barrel as it points NOW (no on-target gate). 0 = the AI's /
         /// a locked shot (every zero-filled writer): fires only on target.</summary>
         public byte AlongBarrel;
+        /// <summary>SD-S4c (DESIGN_Simulated_Devices sec 3.13g D-175 / D-181; APPENDED) - how the MUSCLE aims at this order: <see cref="AimModes.Middle"/> (0: the target's middle, every AI order),
+        /// <see cref="AimModes.Led"/> (1: the target led by <c>LeadAim</c> - where it will be when the round arrives) or <see cref="AimModes.Line"/> (2: a sight line, <see cref="Direction"/>, ranged
+        /// and aimed at, no target). The brain sends the ORDER only; the numbers that depend on the ammunition and the barrel are the muscle's.</summary>
+        public byte AimMode;
+        /// <summary>SD-S4c - <see cref="AimModes.Line"/>: the sight line's world direction (a unit vector).</summary>
+        public Vector3 Direction;
+        /// <summary>SD-S4c - <see cref="AimModes.Line"/>: 0 = the muscle measures the range under the line (AUTO), &gt; 0 = a held range (m, HOLD).</summary>
+        public float RangeM;
     }
 
     /// <summary>
@@ -92,5 +100,21 @@ namespace Fdp.Toolkit.Combat.Components
         public WeaponTaskState State;
         public WeaponTaskFailure Reason;
         public ushort RoundsFired;
+        /// <summary>SD-S4c (D-175; APPENDED) - the point the muscle is aiming at (its lead or its ranged line), rounded to 1 m so it is re-sent only when it moves: for the HUD
+        /// (the LEAD pipper); nothing the weapon needs flows back through it.</summary>
+        public Vector3 AimPoint;
+        /// <summary>SD-S4c (D-181; APPENDED) - <see cref="AimModes.Line"/>: the range the muscle measured under the line (m, rounded to 1 m; 0 = nothing met) - what RANGE latches.</summary>
+        public float MeasuredRange;
+    }
+
+    /// <summary>SD-S4c (DESIGN_Simulated_Devices sec 3.13g D-175) - the values of <see cref="WeaponTask.AimMode"/> (and of the fire intent's).</summary>
+    public static class AimModes
+    {
+        /// <summary>The target's middle: every AI order, as before.</summary>
+        public const byte Middle = 0;
+        /// <summary>The target led (<c>LeadAim.For</c>): the muscle aims where it will be when the round arrives.</summary>
+        public const byte Led = 1;
+        /// <summary>A sight line ranged and aimed at (D-181): no target.</summary>
+        public const byte Line = 2;
     }
 }

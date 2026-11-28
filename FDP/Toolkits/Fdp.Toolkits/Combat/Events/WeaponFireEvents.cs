@@ -89,6 +89,9 @@ namespace Fdp.Toolkit.Combat.Events
         public byte BurstRounds;
         /// <summary>⭐ CE-11033 — this round's place in its burst, 1-based.</summary>
         public byte BurstIndex;
+        /// <summary>SD-S4c (DESIGN_Simulated_Devices sec 3.13g D-175; APPENDED) - how the MUSCLE aims this round at a unit <see cref="Target"/>: <see cref="Components.AimModes.Led"/> leads it (<c>LeadAim.For</c>);
+        /// 0 = its middle. Set by the weapon muscle's own intent (the order's mode), never on the wire - the brain-side per-shot path is always 0.</summary>
+        public byte AimMode;
     }
 
     // ── WeaponFireNotification ────────────────────────────────────────────────

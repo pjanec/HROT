@@ -857,6 +857,13 @@ namespace Hrot.NED.Descriptors
         public byte Arc;
         /// <summary>⭐ CE-4143 (DESIGN_Entity_Control §8r; APPENDED, R-169) — <c>WeaponTask.AlongBarrel</c>: 1 = fire along the barrel, no on-target gate.</summary>
         public byte AlongBarrel;
+        /// <summary>SD-S4c (DESIGN_Simulated_Devices 3.13g D-175 / D-181; APPENDED, R-169) - <c>WeaponTask.AimMode</c>: 0 middle, 1 led, 2 a sight line.</summary>
+        public byte AimMode;
+        /// <summary>SD-S4c - <c>WeaponTask.Direction</c> (a sight line's world direction) and <c>RangeM</c> (0 = measure).</summary>
+        public float DirectionX;
+        public float DirectionY;
+        public float DirectionZ;
+        public float RangeM;
     }
 
     // ⭐ WL-2b (CE-1049) — the weapon muscle's report on that order (W-3), Muscle → Brain, same key.
@@ -873,6 +880,11 @@ namespace Hrot.NED.Descriptors
         /// <summary><c>WeaponTaskFailure</c>.</summary>
         public byte Reason;
         public ushort RoundsFired;
+        /// <summary>SD-S4c (D-175 / D-181; APPENDED, R-169) - <c>WeaponTaskStatus.AimPoint</c> (the muscle's lead / ranged point, 1 m) and <c>MeasuredRange</c>.</summary>
+        public float AimPointX;
+        public float AimPointY;
+        public float AimPointZ;
+        public float MeasuredRange;
     }
 
     // ⭐ WL-6 (W-13d, R-272) — the weapon brain's posture of a unit's weapon (at ease / ready / aimed), Brain → every node, keyed by the

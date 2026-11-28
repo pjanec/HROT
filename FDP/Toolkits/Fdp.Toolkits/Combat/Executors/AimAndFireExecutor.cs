@@ -562,9 +562,10 @@ namespace Fdp.Toolkit.Combat.Executors
             //   order, so the rounds in flight keep counting while the operator sweeps.
             // ⭐ CE-1078 (§8e D-1) — an operator may LOCK a shot on a unit (Target set): the muscle then follows the unit, as for the AI.
             bool op = p.Operator != 0;
-            bool atPoint = op && p.Target.IsNull;
+            bool line = op && p.AimMode == AimModes.Line;   // SD-S4c (D-181) - a sight line: no point, no target; the muscle ranges it
+            bool atPoint = op && p.Target.IsNull && !line;
             bool fresh = current.Mode == WeaponTaskMode.Idle || current.Target != p.Target
-                      || current.MountIndex != (byte)mountIndex;
+                      || current.MountIndex != (byte)mountIndex || current.AimMode != (op ? p.AimMode : AimModes.Middle);
             // ⭐⭐ M4 (D-D: "the lock IS the aim time") — a turret mount that DECLARES an aim time locks before its first grant: the
             //   target seen continuously that long, the clock restarting on lost sight or a new target. The aim clock carries it (Ready
             //   = locked); once locked the same clock carries the guided-flight hold, as before. A mount with no AimSeconds never locks.
@@ -647,6 +648,9 @@ namespace Fdp.Toolkit.Combat.Executors
                 CooldownSeconds = CooldownFor(p.CooldownSeconds, mountDto),   // ⭐ CE-2199 — the muscle times the rounds by it
                 Epoch = epoch,
                 AmmoGuid = unchecked((ulong)loadedAmmo),   // ⭐ M8 — the loaded round (0 = the mount's own); it rides EntityWeaponTask
+                AimMode = op ? p.AimMode : AimModes.Middle,   // SD-S4c (D-175) - the muscle leads a LED target, ranges a LINE
+                Direction = line ? p.LineDirection : default,
+                RangeM = line ? p.LineRange : 0f,
                 AlongBarrel = atPoint ? p.AlongBarrel : (byte)0,   // ⭐ CE-4143 (§8r) — a player's SIGHT shot fires along the barrel
             };
             if (fresh || !current.Equals(next)) world.SetComponent(part, next);
@@ -657,7 +661,8 @@ namespace Fdp.Toolkit.Combat.Executors
                 SayAt(world, entity, beyond && p.Trigger != 0 ? ActionReason.OutOfArc   // ⭐ CE-1359
                     : BarrelHeat.IsOverheated(weapon) ? ActionReason.Overheated   // ⭐ CE-1358
                     : !loaded ? ActionReason.Reloading : p.Trigger == 0 ? ActionReason.Aiming
-                    : mine && status.State == WeaponTaskState.Slewing ? ActionReason.Slewing : ActionReason.Firing, p.Point);
+                    : mine && status.State == WeaponTaskState.Slewing ? ActionReason.Slewing : ActionReason.Firing,
+                    line ? (mine ? status.AimPoint : default) : p.Point);   // SD-S4c - a LINE's Point is its direction, not a place: the HUD's posture shows the point the muscle ranged
                 return;
             }
             if (!seen) Say(world, entity, ActionReason.HoldNotSeen, p.Target);
