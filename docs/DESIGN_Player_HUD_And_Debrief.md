@@ -6,6 +6,8 @@ current-answer: §3 (decisions) · §4 (phases) · §6 (AS BUILT H1 + H2) · §7
 stale-below: nothing
 known-rot: none
 related-designs:
+  - designs/training/DESIGN_Trainee_Training_And_Assessment.md — §21 builds the training debrief FRAME on TraineeDebrief (T-48), puts the end-of-run summary under the station flow's ended phase (T-47, Q-35) and replays through DAR (T-46)
+  - designs/training/DESIGN_Marksmanship_Training.md — §5 the marksmanship debrief BODY added to that frame
   - designs/training/DESIGN_Trainee_Training_And_Assessment.md — trainee training and assessment (initial ideas): ACROSS runs — a trainee's identity (military id), skill areas and levels, training / rehearsal scenarios in plans, attempts recorded behind a storage API on the NAS, recommendation, a self-training station; it CONSUMES the briefing screen and the trainee debrief
   - designs/devices/DESIGN_Simulated_Devices.md — simulated devices: a view shows a SOURCE (a device, a weapon sight, a cockpit) whose HUD is a projector run (`HudScope`); ⚠ known-conflict: the hud.* features vs the device HUD, reconciled in its §3w R3-7
   - DESIGN_Man_Downed_Event.md — OWNS the one kill authority (`ManDownedEvent`); PH-7 (the kill feed) reads it — and needs its wire topic (D5)

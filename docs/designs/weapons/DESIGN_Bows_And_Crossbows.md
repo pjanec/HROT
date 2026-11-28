@@ -8,7 +8,7 @@ known-rot: none
 known-conflict: none
 related-designs:
   - ../hit-location/DESIGN_Body_Parts_And_Hit_Location.md — OWNS `HitMarks` (HL-8, CE-3210): the replicated ring of marks in a body part's frame that an arrow stuck in a body becomes (BW-5)
-  - ../training/DESIGN_Trainee_Training_And_Assessment.md — §17 generalises BW-11's archery target into ONE scoring face (zones of any shape: rings, silhouettes); ArcheryScore routes to its TargetScore
+  - ../training/DESIGN_Marksmanship_Training.md — §2.1 generalises BW-11's archery target into ONE scoring face (zones of any shape: rings, silhouettes); ArcheryScore routes to its TargetScore
   - ../../DESIGN_Visual_Effects.md — OWNS the rounds' looks (`ProjectileLayer`), the thrown blades (CE-1190: axe, spear, star), the lying rounds and the impact decals BW-4 / BW-11 extend
   - ../animals/DESIGN_Animals.md — OWNS the riding horse and its firing seats (R-4269, AR-10 "mounted archers — LATER") BW-8 uses
   - ../../DESIGN_Civilians_And_Crowd_Control.md — OWNS the thrown blades as weapons (CE-3247) and the hand-item lie time the arrows reuse
