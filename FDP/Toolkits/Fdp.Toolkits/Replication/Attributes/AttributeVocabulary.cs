@@ -123,6 +123,10 @@ public static class AttributeVocabulary
         new("Aggregate.Heading",              AttributeIds.AggregateHeading,              AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Aggregate.AggregateUnit), Unit: "deg"),
         new("Weather.PrecipitationMmPerHour", AttributeIds.WeatherPrecipitationMmPerHour, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Weather.WeatherConditions), Unit: "mm/h"),
         new("Weather.FeatherM",               AttributeIds.WeatherFeatherM,               AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Weather.WeatherConditions), Unit: "m"),
+        // ⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-175 / D-183) — a device's authored pairings: the other entity's network id (0 clears); no descriptor
+        //   carries them (scenario-authored, resolved by the load walker) ⇒ BrainLocal. The handler ADDS the component when the device has none yet.
+        new("Device.Link.*",                  AttributeIds.DeviceLink,                    AttributeValueKind.CsInt64,   typeof(Fdp.Toolkit.Behavior.Devices.DeviceLinks), BrainLocal: true),
+        new("Device.Controls.*",              AttributeIds.DeviceControls,                AttributeValueKind.CsInt64,   typeof(Fdp.Toolkit.Behavior.Devices.ControlledEntities), BrainLocal: true),
     };
 
     /// <summary>

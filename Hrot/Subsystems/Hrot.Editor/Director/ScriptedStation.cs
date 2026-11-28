@@ -52,14 +52,92 @@ namespace Hrot.Editor.Director
         private readonly HudFrameReader? _hudFrame;
         private DebugPrimitive[] _kept = Array.Empty<DebugPrimitive>();
 
+        // ⭐ SD-S5e (do: body) — the BODY's control frames (the host's POST /entities/{id}/control service): sent only once a body row ran, and only on change
+        private readonly Func<int, OperatorControlFrameEvent, string?>? _control;
+        private bool _drivesBody;
+        private int _walkTo;           // walk to this unit (network id) …
+        private Vector3? _walkPoint;   // … or to this point
+        private uint _bodySeq;
+        private byte _useSeq;
+        private int _useTarget;
+        private (float Forward, float Yaw, byte Use) _sentBody = (float.NaN, float.NaN, 0);
+
+        /// <summary>⭐ SD-S5e — a walk ends within this of its target (m, in the plane): inside a man's reach of a lying item (<c>PickUpExecutor.DefaultReach</c> 1.5 m).</summary>
+        public const float ArriveM = 0.9f;
+
         /// <param name="world">the brain world (where the device tick runs).</param>
         /// <param name="possess">the host's possess service (null when accepted, else why not).</param>
         /// <param name="hudFrame">⭐ SD-S5v — the published gizmo frame (null: this host cannot click a HUD button).</param>
-        public ScriptedStation(Func<EntityRepository?> world, Func<int, string?> possess, HudFrameReader? hudFrame = null)
+        /// <param name="control">⭐ SD-S5e — the host's body-control service (one control frame for the possessed unit; null when taken, else why not) — null:
+        /// this host cannot drive the body (<c>do: body</c>).</param>
+        public ScriptedStation(Func<EntityRepository?> world, Func<int, string?> possess, HudFrameReader? hudFrame = null,
+                               Func<int, OperatorControlFrameEvent, string?>? control = null)
         {
             _world = world ?? throw new ArgumentNullException(nameof(world));
             _possess = possess ?? throw new ArgumentNullException(nameof(possess));
             _hudFrame = hudFrame;
+            _control = control;
+        }
+
+        /// <summary>
+        /// ⭐⭐ SD-S5e (docs/designs/devices/DESIGN_Simulated_Devices.md §3.10b D-180, the grammar's <c>do: body</c>) — drives the possessed BODY as a player does,
+        /// through its CONTROL FRAMES (<see cref="OperatorControlFrameEvent"/>, the host's control service — the frame the FPS station sends): <c>walk</c> heads
+        /// him for a unit or a point and stops him within <see cref="ArriveM"/>; <c>use</c> presses his USE key once on a unit (a new <c>UseSeq</c>, verb 0 = the
+        /// primary) — the one use rule (<see cref="OperatorUseActions"/>) decides what it does there: TAKE a lying device, board a vehicle, open a door. Sent
+        /// only when something changed (S1e: never frame-paced). Null when taken, else why not.
+        /// </summary>
+        public string? Body(StationAction action, double rel)
+        {
+            if (_body == 0) return "no unit is possessed at this station (do: possess first)";
+            if (_control is null) return "this host cannot drive the body (no control service)";
+            if (_world() is not { } w) return "no world";
+            if (action.WalkTo is { } to)
+            {
+                int id = IdOf(w, to);
+                if (id == 0) return $"no unit '{to}' to walk to";
+                _walkTo = id; _walkPoint = null;
+            }
+            else if (action.WalkPoint is { } p) { _walkPoint = p; _walkTo = 0; }
+            if (action.UseOn is { } on)
+            {
+                int id = IdOf(w, on);
+                if (id == 0) return $"no unit '{on}' to use";
+                _useTarget = id;
+                unchecked { _useSeq++; }
+            }
+            _drivesBody = true;
+            return SendBody(w);
+        }
+
+        /// <summary>The body's frame this instant: forward while a walk is not there yet (facing the target), still once there; the use counter.</summary>
+        private string? SendBody(EntityRepository w)
+        {
+            if (!w.HasSingletonManaged<NetworkEntityMap>() || !w.GetSingletonManaged<NetworkEntityMap>()!.TryGetEntity(_body, out var body)
+                || !w.IsAlive(body) || !w.HasComponent<SimTransform>(body)) return "the possessed unit is gone";
+            var at = w.GetComponentRO<SimTransform>(body).Position;
+            Vector3? to = _walkPoint;
+            if (to is null && _walkTo != 0 && w.GetSingletonManaged<NetworkEntityMap>()!.TryGetEntity(_walkTo, out var t) && w.IsAlive(t) && w.HasComponent<SimTransform>(t))
+                to = w.GetComponentRO<SimTransform>(t).Position;
+            float forward = 0f, yaw = _sentBody.Yaw;
+            if (to is { } target)
+            {
+                var d = new Vector2(target.X - at.X, target.Y - at.Y);
+                if (d.Length() > ArriveM) { forward = 1f; yaw = MathF.Atan2(d.Y, d.X); }
+                else { _walkTo = 0; _walkPoint = null; }   // there: he stands
+            }
+            if (float.IsNaN(yaw))
+            {
+                var f = Vector3.Transform(Vector3.UnitX, (Quaternion)w.GetComponentRO<SimTransform>(body).Rotation);
+                yaw = MathF.Atan2(f.Y, f.X);
+            }
+            yaw = MathF.Round(yaw * 50f) / 50f;   // a change smaller than 0.02 rad is no change (on-change sends, never frame-paced)
+            if (_sentBody.Forward == forward && _sentBody.Yaw == yaw && _sentBody.Use == _useSeq) return null;
+            _sentBody = (forward, yaw, _useSeq);
+            return _control!(_body, new OperatorControlFrameEvent
+            {
+                Seq = ++_bodySeq, Forward = forward, Yaw = yaw, Gait = 1,
+                UseSeq = _useSeq, UseVerb = 0, UseTarget = _useTarget,
+            });
         }
 
         // ⭐ SD-S5v (D-131) — the scripted trainee is one more PANEL IO source (the script kind)
@@ -109,6 +187,7 @@ namespace Hrot.Editor.Director
             if (why != null) return why;
             _body = networkId;
             _bound = 0;
+            _drivesBody = false; _walkTo = 0; _walkPoint = null; _bodySeq = 0; _useSeq = 0; _useTarget = 0; _sentBody = (float.NaN, float.NaN, 0);
             return null;
         }
 
@@ -157,6 +236,7 @@ namespace Hrot.Editor.Director
         public void Frame(double rel)
         {
             if (_body == 0 || _world() is not { } w) return;
+            if (_drivesBody) SendBody(w);   // ⭐ SD-S5e — the walk's frames (only on change)
             int n = Sources(w, out var station);
             if (n == 0) return;
             if (rel + 1e-9 >= _axesUntil) { Array.Clear(_axes); _axesUntil = double.PositiveInfinity; }

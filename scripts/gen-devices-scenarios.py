@@ -681,4 +681,41 @@ write("dv-ltd-linked", scenario(
     ],
 }, "SD-S5c")
 
+# ── ⭐ SD-S5e (§3.10b D-179 / D-180) — a device placed LOOSE is TAKEN by the existing verb ─────────────────────────────────────────────────────
+# dv-device-pickup — binoculars lie on the ground 6 m east of the Observer (no carrier: a device placed from Add Entity ▸ Devices lies so); the scripted
+#   trainee possesses him, WALKS him to them (do: body — his own control frames) and presses USE on them: the one use rule offers TAKE for any portable item
+#   (Items.IsMountable — a device is one), so they go into his first open station that takes a device — kit seat 4 — and his view can then be bound to them.
+loose = {guid(13, 1): man("Observer", 0, 0)}
+loose[guid(13, 10)] = {
+    "SimTransform": {"Position": [6, 0, 0], "Rotation": [0, 0, 0, 1]},
+    "TkbIdentity": {"TkbType": BINOCULARS},
+    "EntityInfo": {"Name": "Binoculars", "ForceId": "Friend"},
+}
+write("dv-device-pickup", scenario(
+    "dv-device-pickup",
+    "Simulated devices SD-S5e (§3.10b D-179 / D-180). Binoculars lie LOOSE on the ground 6 m east of the Observer - nobody carries them, as a device placed "
+    "from Add Entity > Devices lies. A scripted trainee possesses the Observer, walks him to the binoculars and presses USE on them: TAKE is offered for any "
+    "portable item lying alone, a device too, so they go into his first open station that takes a device (kit seat 4). Then his view is bound to them.",
+    "(1) he walks to them (within 1.5 m) before he takes them; (2) before the press they lie loose (no carrier), after it they are in kit seat 4 of HIS kit and "
+    "his use press is answered Done; (3) bound to them, the view shows the binoculars' HUD (BINOCULARS) at their default zoom. Fail: no Take offered, the "
+    "binoculars left on the ground or put elsewhere, or no HUD once viewed.",
+    loose), {
+    "runFor": 9, "golden": {"every": 3},
+    "do": [
+        {"name": "possessed", "at": 0.5, "possess": {"who": "Observer", "station": 1}},
+        {"name": "walked", "at": 1.0, "body": {"station": 1, "walk": "Binoculars"}},
+        {"name": "used", "at": 5.0, "body": {"station": 1, "use": "Binoculars"}},
+        {"name": "viewed", "at": 6.5, "view": {"station": 1, "source": "Binoculars"}},
+    ],
+    "expect": [
+        {"name": "he walks to the binoculars", "on": "close", "who": "Observer", "from": "Binoculars", "m": 1.5, "after": "walked", "before": "used"},
+        {"name": "before the press they lie loose", "never": {"on": "field", "who": "Binoculars", "path": "IsEmbarkedTag.Seat", "op": ">=", "value": 0},
+         "after": "possessed", "before": "used"},
+        {"name": "the press takes them into kit seat 4", "on": "field", "who": "Binoculars", "path": "IsEmbarkedTag.Seat", "op": "==", "value": 4, "after": "used"},
+        {"name": "his use press is answered Done", "on": "field", "who": "Observer", "path": "OperatorUseStatus.Outcome", "op": "==", "value": "Done", "after": "used"},
+        {"name": "the view bound to them shows the binoculars' HUD", "on": "hud", "source": "station:1", "text": ["==", "BINOCULARS"], "after": "viewed+0.25"},
+        mem("the binoculars are at their default zoom", "Binoculars", BN, "Zoom", "==", 1, after="viewed"),
+    ],
+}, "SD-S5e")
+
 print("wrote", sorted(os.listdir(ROOT)))

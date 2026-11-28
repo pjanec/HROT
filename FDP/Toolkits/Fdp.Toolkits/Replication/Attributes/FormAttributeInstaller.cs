@@ -77,6 +77,10 @@ public sealed class FormAttributeInstaller : IBinaryAttributeInstaller<EntityAtt
         Temperament(AttributeIds.TemperamentNerve, FormAttributes.TemperamentField.Nerve);
         Temperament(AttributeIds.TemperamentResolve, FormAttributes.TemperamentField.Resolve);
 
+        // ⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-175 / D-183) — a device's pairings; ONE body, FormAttributes.WriteDeviceRef (it also ADDS the component, owner proven by DeviceInfo)
+        builder.RegisterHandler(AttributeIds.DeviceLink, (ctx, r) => FormAttributes.WriteDeviceRef(ctx, r.AttributeId, r.SubIndex1, (long)FormAttributes.AsDouble(r.Value)));
+        builder.RegisterHandler(AttributeIds.DeviceControls, (ctx, r) => FormAttributes.WriteDeviceRef(ctx, r.AttributeId, r.SubIndex1, (long)FormAttributes.AsDouble(r.Value)));
+
         foreach (ushort id in AggregateIds)   // ⭐ CE-8015 — a stochastic unit's AggregateUnit
         {
             ushort attribute = id;
