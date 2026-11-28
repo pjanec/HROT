@@ -41,9 +41,11 @@ public sealed class DeviceLooksTests
             Assert.Equal(DeviceLooks.SizeOf(stated), look.Size);                              // its kind's size, never the vehicle box it was defined with
             Assert.Same(DeviceKits.For(stated), EntityBodyLayer3D.KitOf(look));
         }
-        Assert.True(devices >= 2, $"anti-vacuity: {devices} device types");
+        Assert.True(devices >= 4, $"anti-vacuity: {devices} device types");   // 640 rangefinder, 641 binoculars, 642 drone station, 643 designator
         Assert.Equal(DeviceKind.Rangefinder, DeviceLooks.KindOf(tkb.GetByType(TkbEntityTypes.Device_LaserRangefinder)));
         Assert.Equal(DeviceKind.Binoculars, DeviceLooks.KindOf(tkb.GetByType(TkbEntityTypes.Device_Binoculars)));
+        Assert.Equal(DeviceKind.DroneController, DeviceLooks.KindOf(tkb.GetByType(TkbEntityTypes.Device_DroneStation)));
+        Assert.Equal(DeviceKind.Designator, DeviceLooks.KindOf(tkb.GetByType(TkbEntityTypes.Device_LaserDesignator)));
     }
 
     [Fact]

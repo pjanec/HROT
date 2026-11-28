@@ -29,6 +29,8 @@ public static class DeviceLooks
         {
             Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceRangefinder => DeviceKind.Rangefinder,
             Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceBinoculars => DeviceKind.Binoculars,
+            Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceDesignator => DeviceKind.Designator,
+            Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceDroneStation => DeviceKind.DroneController,
             _ => DeviceKind.Box,
         };
     }
@@ -98,6 +100,23 @@ public static class DeviceLooks
             if (device.IsNull) device = item;
         }
         return !device.IsNull;
+    }
+
+    /// <summary>
+    /// ⭐ SD-S5d form ⑤ (D-165, promoted by D-181) — a device nothing holds LIES where it is: its base on the ground under <paramref name="at"/> (the world's
+    /// ground height), turned only by its heading (a dropped device does not stand at the angle it was pointed). False (nothing changed) on a world with no
+    /// ground query. The SAME rule for the 3-D map and the IG.
+    /// </summary>
+    public static bool Lying(EntityRepository w, Vector3 at, Quaternion rotation, out Vector3 lyingAt, out Quaternion lyingRotation)
+    {
+        lyingAt = at; lyingRotation = rotation;
+        var ground = Fdp.Toolkit.World.WorldQuery.Of(w);
+        if (ground == null) return false;
+        var forward = Vector3.Transform(Vector3.UnitX, rotation);
+        float yaw = MathF.Atan2(forward.Y, forward.X);
+        lyingRotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw);
+        lyingAt = new Vector3(at.X, at.Y, ground.GroundHeightAt(at.X, at.Y));
+        return true;
     }
 
     /// <summary>The kind of the device <paramref name="man"/> has raised (<see cref="RaisedBy"/>); <see cref="DeviceKind.Binoculars"/> when he carries none.</summary>

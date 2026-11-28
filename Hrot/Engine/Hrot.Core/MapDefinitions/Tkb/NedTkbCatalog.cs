@@ -334,6 +334,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithDevice(TkbEntityTypes.Device_DroneStation, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
                 {
                     Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceDroneStation,
+                    Look = "DroneController",   // ⭐ SD-S5d (D-163) — drawn as a ground-station tablet
                     RemoteStation = true,   // its RemoteControl from creation (the drone's brain reads it)
                     Elements =
                     {
@@ -354,6 +355,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithDevice(TkbEntityTypes.Device_LaserDesignator, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
                 {
                     Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceDesignator,
+                    Look = "Designator",        // ⭐ SD-S5d (D-163)
                     Elements =
                     {
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("POWER", "P"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("LASE", "L"),

@@ -134,5 +134,37 @@ public sealed class DeviceLooksFrameRail
         Assert.Equal(0, AirCombatLooksRail.Diff(without, AirCombatLooksRail.ScreenOf(s)));   // the noise floor: the scene alone is the scene it was
     }
 
+    /// <summary>
+    /// ⭐ SD-S5d form ⑤ (D-165, promoted by D-181) — a device nothing holds (placed loose, dropped) LIES where it is: its box rests on the ground under it, turned by
+    /// its heading only (here placed 3 m up and pitched — it still lies flat), and the real frame draws it. 🔴 Red-proof: <c>DeviceLooks.Lying</c> returning false
+    /// ⇒ the box hangs 3 m up ⇒ red.
+    /// </summary>
+    [SkippableFact]
+    public void D181_ALooseDevice_LiesOnTheGroundWhereItIs()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        using var s = Scene();
+        var at = new Vector3(s.Spot.X + 2f, s.Spot.Y, s.Ground + 3f);
+        Look(s, new Vector3(at.X, at.Y, s.Ground));
+        for (int i = 0; i < 4; i++) s.Render();   // settle
+        var without = AirCombatLooksRail.ScreenOf(s);
+        var d = s.World.CreateEntity();
+        var yawed = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 0.6f) * Quaternion.CreateFromAxisAngle(Vector3.UnitY, 0.5f);   // heading 0.6 rad, pitched
+        s.World.AddComponent(d, new SimTransform { Position = at, Rotation = yawed });
+        s.World.AddComponent(d, new TkbIdentity { TkbType = (TkbTypeId)TkbEntityTypes.Device_LaserDesignator });
+        s.World.AddComponent(d, new DeviceInfo { DeviceType = TkbEntityTypes.Device_LaserDesignator });
+        Assert.True(s.Bodies.TryGetBox(s.World, d, s.Tkb, out var centre, out var rotation, out _));
+        var size = Hrot.Look.Devices.DeviceLooks.SizeOf(Hrot.Look.Devices.DeviceKind.Designator);
+        Assert.True(MathF.Abs(centre.Z - (s.Ground + size.Z / 2f)) < 0.02f, $"on the ground: centre z {centre.Z}, ground {s.Ground}");
+        var up = Vector3.Transform(Vector3.UnitZ, rotation);
+        Assert.True(up.Z > 0.999f, $"flat, by its heading only: up {up}");
+        var lying = AirCombatLooksRail.ScreenOf(s);
+        s.Shot(AirCombatLooksRail.ShotsDir(), "device-lying-designator.png");
+        Assert.Equal(1, s.Bodies.LyingDevicesDrawn);
+        int drawn = AirCombatLooksRail.Diff(without, lying);
+        _out.WriteLine($"the loose designator: {drawn} px");
+        Assert.True(drawn > 40, $"drawn where it lies: {drawn} px");
+    }
+
     private static void Look(AirCombatLooksRail.JetScene s, Vector3 at) => s.Look(at, 3.0f, MathF.PI * 0.5f + 0.7f, -0.45f);
 }

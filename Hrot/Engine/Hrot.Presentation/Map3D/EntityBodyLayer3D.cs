@@ -312,6 +312,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
         // ⭐ CE-4557 (§6ak D-1) — the screen-size bands of THIS pass; no frustum (a rail with no pass) ⇒ every body Full, as before
         _scale = cull ? Fdp.Toolkit.Vis3D.ViewFrustum.CurrentScale() : default;
         BodiesFull = BodiesFar = BodiesHidden = DoorsHidden = 0;
+        LyingDevicesDrawn = 0;   // ⭐ SD-S5d form ⑤
         // ⭐ CE-4558 (§6ak D-6) — the window's pass records the boxes it drew, for the pick (a film's pass draws another camera: it records nothing)
         _recordPick = !ctx.Film;
         if (_recordPick) _pick.Begin();
@@ -389,7 +390,11 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
             var body = Matrix4x4.CreateFromQuaternion(tf.Rotation) * Matrix4x4.CreateTranslation(tf.Position);
             // ⭐ SD-S5d (D-166) — a device is drawn where the ONE pose resolver puts it: its station's place, turned by its DevicePose (where the trainee looks)
             if (look.Family == VisualFamily.Device && Fdp.Toolkit.Behavior.Devices.DevicePoses.TryWorld(world, e, out var devAt, out var devRot))
+            {
+                // ⭐ SD-S5d form ⑤ (D-165 promoted by D-181) — a device nothing holds LIES where it is: on the ground under it, by its heading only
+                if (Hrot.Look.Devices.DeviceLooks.HolderOf(world, e).IsNull && Hrot.Look.Devices.DeviceLooks.Lying(world, devAt, devRot, out devAt, out devRot)) LyingDevicesDrawn++;
                 body = Matrix4x4.CreateFromQuaternion(devRot) * Matrix4x4.CreateTranslation(devAt);
+            }
             var carriage = look.Family == VisualFamily.Person ? Carriage.Of(world, e, tkb) : FigureCarriage.Free;   // ⭐ CE-1081..1084 (§6m)
             // ⭐ CE-1033 S4 — wheels roll, limbs swing, a rotor turns while flying (MotionTracker); a parked helicopter's rotor stands.
             bool rotorTurning = !wreck && (look.Family == VisualFamily.Drone   // ⭐ CE-1086 — a drone's rotors run while it lives
@@ -2339,6 +2344,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
             if (Hrot.Look.Devices.DeviceLooks.HolderOf(world, e) is { IsNull: false } holder && world.HasComponent<TkbIdentity>(holder)
                 && LookOf(world.GetComponentRO<TkbIdentity>(holder).TkbType, tkb).Family == VisualFamily.Person) return false;
             if (!Fdp.Toolkit.Behavior.Devices.DevicePoses.TryWorld(world, e, out var at, out rotation)) return false;
+            if (Hrot.Look.Devices.DeviceLooks.HolderOf(world, e).IsNull) Hrot.Look.Devices.DeviceLooks.Lying(world, at, rotation, out at, out rotation);   // form ⑤: where it is drawn
             centre = at + Vector3.Transform(new Vector3(0f, 0f, boxLook.Size.Z / 2f), rotation);
             half = Vector3.Max(boxLook.Size / 2f, new Vector3(MinPickHalf));
             return true;
@@ -2364,6 +2370,9 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
         half = Vector3.Max(size / 2f, new Vector3(MinPickHalf));   // a person stays clickable from afar
         return true;
     }
+
+    /// <summary>⭐ SD-S5d form ⑤ — loose devices drawn lying in the last frame (rails).</summary>
+    public int LyingDevicesDrawn { get; private set; }
 
     /// <summary>The smallest half-extent a pick box gets (m).</summary>
     public const float MinPickHalf = 0.4f;
