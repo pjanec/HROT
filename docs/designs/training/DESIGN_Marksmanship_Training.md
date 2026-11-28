@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — not built (user, `2026-11-28`: "no implementation yet")
-updated: 2026-11-28 (split out of the training design — §2 targets / scoring / levels / courses, §3 the per-shot record, §4 the replay gizmo; §5 the debrief body and the targets' real faces, new)
-current-answer: §5 the marksmanship debrief body + the target images (new) · §2 targets, scoring, levels, courses (T-18–T-22) · §3 AimedShot (T-31–T-36) · §4 the replay gizmo (T-37–T-38) · §6 questions
+updated: 2026-11-28 (§5a the marksmanship DEBRIEF CONTROLLER — T-50 of the training design; Q-34 approved) · 2026-11-28 (split out of the training design — §2 targets / scoring / levels / courses, §3 the per-shot record, §4 the replay gizmo; §5 the debrief body and the targets' real faces, new)
+current-answer: §5a the debrief controller · §5 the marksmanship debrief body + the target images (new) · §2 targets, scoring, levels, courses (T-18–T-22) · §3 AimedShot (T-31–T-36) · §4 the replay gizmo (T-37–T-38) · §6 questions
 stale-below: nothing
 known-rot: none
 known-conflict: none
@@ -238,8 +238,33 @@ scenario previews and terrain previews) · `ArcheryTargetDto` (the face's centre
 📄 Mockups: [`mockups/marksmanship-debrief.svg`](mockups/marksmanship-debrief.svg) (generator `scripts/gen-training-mockups.py`): **T9** the target view with
 *Show aim* (zoomed to the group) · **T10** the AimedShot gizmo in replay (DAR).
 
+### 5a. The marksmanship DEBRIEF CONTROLLER *(training design T-50, 🔒 user `2026-11-28`)*
+
+```mermaid
+stateDiagram-v2
+  [*] --> Overview : Begin — verdict, indicators, by range / position, the target strip
+  Overview --> TargetView : a target (the strip, or a row)
+  TargetView --> TargetView : ◀ ▶ target · string · Show aim · Group circle
+  TargetView --> ShotCard : a hole
+  ShotCard --> TargetView : close
+  ShotCard --> Review : seek to this shot (DAR, the gizmo on)
+  TargetView --> Review : Watch this target's string (DAR)
+  Overview --> Review : Watch replay (DAR, from the start)
+  Review --> TargetView : leave DAR — back where he was
+  Review --> Overview
+  Overview --> [*] : Repeat · Next · Back — IsDone
+```
+
+*What the picture shows that prose hid: every replay leaves from a precise place (the whole run, a target's string, one shot) and returns to the same place.
+The controller remembers where he was, while DAR restores the live world.*
+
+| # | decision | why |
+|---|---|---|
+| T-53 | ⭐⭐ **`MarksmanshipDebriefController`** implements `IDebriefController` with the states above. It reads only the run's `AimedShot`s and the measures' statuses; it draws T6 / T9 with the shared `DebriefParts`; each replay enters DAR at a time the shot records carry (the string's first shot, or a shot's `FiredAt` − 2 s) with the `AimedShotGizmo` layer on. | training design T-50; §3 T-35 (one record, many readers); T-45 (DAR) |
+| T-54 | ⭐ **its `Summary()`** is the type's aggregates for the attempt: per target hits and points, group size and mean point of impact per string, reaction min / mean / max, hits per range and per position, steadiness mean (T-36) | T-36 |
+
 ## 6. Questions
 
 | # | question | lean |
 |---|---|---|
-| Q-34 | **the face picture's source** | ⭐ the texture the 3-D target prints (one picture for the 3-D look and the debrief), made with the target looks in TR-S1d; committed with the target type's assets like the other textures |
+| ~~Q-34~~ ✅ | **the face picture's source** | ⭐ the texture the 3-D target prints (one picture for the 3-D look and the debrief), made with the target looks in TR-S1d; committed with the target type's assets like the other textures |
