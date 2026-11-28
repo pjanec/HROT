@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — initial ideas recorded, OPEN for discussion (user, `2026-11-28`: "lets pls start writing a design document by recording the initial ideas and then we will be thinking about the whole concept and discussing improvements")
-updated: 2026-11-28 (round 5 — the station flow (TrainingFlowSystem, one flow per station, Run ▸ Self-training in the editor, a lane in a cluster), the debrief body per training type, AimedShot entities with the aim trace, aggregates-only to the service, the replay gizmo; §20) · 2026-11-28 (round 4 — the self-training mockups T1–T8, an icon on every indicator, the debrief after every run, one flat range scene; §19) · 2026-11-28 (round 3 — slice 1 is MARKSMANSHIP: the rifle device (devices §3.13g), scoring faces generalising the archery target, target types and mechanisms, the level ladder and the courses M-1–M-11, the HUD bars, validity infinite; §17–§18) · 2026-11-28 (round 2 — the user's answers: invented skill indicators, devices as the measurement channels (sensors, fake devices), training and rehearsal as separate scenarios, the training service as a standalone C# module with an HTTP API and a web app, reached by nodes through one in-process interface that hides embedded vs remote; §12–§16) · 2026-11-28 (round 1 — the user's answers: the run's end, a hashed PIN, indicators and weighted aggregation in the scenario, plan unlock rules, repetition without accumulation, HUD indicators, decay, skills by what he operates, stats and trends; §8–§11) · 2026-11-28 (first draft — the user's ideas, the inventory, the proven approach, a first model, the questions)
-current-answer: §20 round 5 (T-26–T-38: the station flow, the debrief per type, the per-shot record, the replay gizmo) · §19 the self-training sequence + mockups (T-23–T-25) · §17 slice 1 marksmanship (T-18–T-22, the ladder, the courses, the HUD bars, the slices) · §18 round-4 questions · §12 round 2 (decisions T-10–T-17) · §13 more indicators · §14 devices as measurement channels (diagrams) · §15 the training service (diagrams) · §16 round-3 questions · §8 round 1 (decisions T-1–T-9) · §9 the indicator catalogue · §10 stats and trends · §11 round-2 questions · §0 the user's ideas · §1 what exists · §2 the proven approach · §3 the model (diagrams) · §4 the storage API · §5 the trainee station flow · §6 skill and recommendation rules (first cut) · §7 the questions with leans
+updated: 2026-11-28 (round 6 — a 15-point trace in int16 mm face-relative, the recording link optional and no rebuild from it, lanes as own clusters first and a shared world later, several trainees per station, no idle log-out, mockups T9–T10; §20.6–§20.7) · 2026-11-28 (round 5 — the station flow (TrainingFlowSystem, one flow per station, Run ▸ Self-training in the editor, a lane in a cluster), the debrief body per training type, AimedShot entities with the aim trace, aggregates-only to the service, the replay gizmo; §20) · 2026-11-28 (round 4 — the self-training mockups T1–T8, an icon on every indicator, the debrief after every run, one flat range scene; §19) · 2026-11-28 (round 3 — slice 1 is MARKSMANSHIP: the rifle device (devices §3.13g), scoring faces generalising the archery target, target types and mechanisms, the level ladder and the courses M-1–M-11, the HUD bars, validity infinite; §17–§18) · 2026-11-28 (round 2 — the user's answers: invented skill indicators, devices as the measurement channels (sensors, fake devices), training and rehearsal as separate scenarios, the training service as a standalone C# module with an HTTP API and a web app, reached by nodes through one in-process interface that hides embedded vs remote; §12–§16) · 2026-11-28 (round 1 — the user's answers: the run's end, a hashed PIN, indicators and weighted aggregation in the scenario, plan unlock rules, repetition without accumulation, HUD indicators, decay, skills by what he operates, stats and trends; §8–§11) · 2026-11-28 (first draft — the user's ideas, the inventory, the proven approach, a first model, the questions)
+current-answer: §20 round 5 + round 6 (§20.6 lanes / stations / trainees, §20.7 mockups T9–T10) (T-26–T-38: the station flow, the debrief per type, the per-shot record, the replay gizmo) · §19 the self-training sequence + mockups (T-23–T-25) · §17 slice 1 marksmanship (T-18–T-22, the ladder, the courses, the HUD bars, the slices) · §18 round-4 questions · §12 round 2 (decisions T-10–T-17) · §13 more indicators · §14 devices as measurement channels (diagrams) · §15 the training service (diagrams) · §16 round-3 questions · §8 round 1 (decisions T-1–T-9) · §9 the indicator catalogue · §10 stats and trends · §11 round-2 questions · §0 the user's ideas · §1 what exists · §2 the proven approach · §3 the model (diagrams) · §4 the storage API · §5 the trainee station flow · §6 skill and recommendation rules (first cut) · §7 the questions with leans
 stale-below: nothing
 known-rot: §3's first cut put Training / Rehearsal on the PlanStep — round 2 (T-11) moved it to the scenario (§3 is updated); §4's last rule ("one service") is detailed by §15; §11 Q-18 / Q-19 are answered by T-11 / T-13
 known-conflict: none
@@ -14,6 +14,7 @@ related-designs:
   - ../../DESIGN_Scenario_Regression.md — OWNS checks.json (machine-judged expect rows) — a different purpose (engine regression), named so the two are not confused
   - ../devices/DESIGN_Simulated_Devices.md — OWNS the devices: §3.13g the RIFLE DEVICE (SD-S7) slice 1 aims with; §3.13e the input path the sensors use (§14)
   - ../weapons/DESIGN_Bows_And_Crossbows.md — OWNS the archery target (BW-11) that §17's scoring face generalises
+  - ../mgmt-1/DESIGN.md — OWNS episodes (ManageEpisode: a micro-scenario started / stopped / evaluated inside a running world) the shared-world lane mode (§20.6 T-39 b) would use
   - ../../DESIGN_Player_Join.md — OWNS the Player's deploy flow (DeployFlowSystem / IDeployFlow) and gameplay as packs; §20 adds the training flow beside it (one station flow per station)
   - ../../DESIGN_Terrain_Combat_Tuning.md — OWNS the shot traces (ShotLog, ShotTraces, FireTraceGizmo) the AimedShot gizmo mirrors
   - ../../UX/DESIGN_Seats_And_Hats.md — OWNS seats and hats (Author / Instructor / Trainee); the self-training station is a trainee seat
@@ -774,7 +775,7 @@ stateDiagram-v2
   Saving --> Choosing : Back to the plan
   Debriefing --> Replaying : Watch replay
   Replaying --> Debriefing
-  Choosing --> LoggedOut : log out (or idle for N minutes)
+  Choosing --> LoggedOut : log out (no automatic idle log-out — §20.6)
 ```
 
 *What the picture shows that prose hid: the world stays loaded through the debrief, so the debrief reads the run's own detailed data. The attempt is sent only
@@ -785,7 +786,7 @@ when the debrief closes, and the cluster unloads after that.*
 | T-26 | ⭐⭐ **`TrainingFlowSystem`, one class holding the whole state machine** (the diagram above); the screens T1–T7 only draw it, through `ITrainingFlow`, as `DeployScreen` draws `IDeployFlow`. | ⭐ the deploy flow's proven shape (claim row 1); ⛔ no logic in the screens |
 | T-27 | ⭐⭐ **a station composes AT MOST ONE station flow**: the editor's UI, the deploy flow, or the training flow. A `TrainingClientPack` composes the training flow, switched on by a node feature (`training.self-station`, `DESIGN_Node_Features.md`). The waiting screen draws the composed flow. ⭐ A small shared seam `IStationFlow` (`OwnsIdleScreen`, `DrawIdle`) is implemented by both the deploy and the training flows, so the host has ONE question to ask. | 🔒 user (*"swappable in dependency of what mode we are in"*); R-4102 packs; ruling 9 (one host, not two screens racing) |
 | T-28 | ⭐⭐ **from the editor: `Run ▸ Self-training…`** switches the editor's station to the Player seat with the training flow (embedded service). The editor's authoring UI hides and the station screens fill the window; **Exit self-training** (from the T2 top bar, behind a confirmation) returns to the editor in Edit. The flow drives the run through the editor's own run transport, the path ▶ Live takes. | 🔒 user (*"how to initiate self training mode from editor's UI"*); the all-in-one needs no second process (T-13) |
-| T-29 | ⭐ **in a cluster: a self-training LANE** is a small cluster of its own (the trainee station + a sim node + the orchestrator). The station's flow asks for transitions with `ClusterOpIntent`, and the orchestrator accepts them from a station whose profile is `self-training`. ⚠ That permission is the one open premise (claim row 3). | ⭐ one trainee, one exercise, no instructor in the loop |
+| T-29 | ⭐⭐ **slice 1: each lane is its OWN cluster** — usually ONE all-in-one node (the station, its sim and the training flow in one process), so the station IS its cluster's master and drives the run like the editor's ▶ Live: no orchestrator permission is needed. The shared-world mode is §20.6 (later). | 🔒 user (*"i would start with the each lane individual cluster as it is way more flexible and closer to what we have now"*) |
 
 ### 20.2 The training type selects the debrief — and the debrief has one frame
 
@@ -818,8 +819,8 @@ classDiagram
 ```mermaid
 classDiagram
   direction LR
-  class AimHistory { <<on the rifle device — TRANSIENT, not recorded>> ring: the last 1.0 s of bore rays at 30 Hz · written by the device's own tick }
-  class AimedShot { <<entity, unmanaged, RECORDED, NoScenario>> Seq · Shooter · Device · Weapon · FiredAt · Origin · BoreDir · Target · Outcome Hit / Miss · Face x,y (the hole, or the line's closest point) · Zone · Points · Trace[60] face mm (−1 s…+1 s) · TraceCount · Steadiness · ReactionTime · Open (still filling +1 s) }
+  class AimHistory { <<on the rifle device — TRANSIENT, not recorded>> ring: the last 1.0 s of bore rays at the trace rate (8 samples) · written by the device's own tick }
+  class AimedShot { <<entity, unmanaged, RECORDED, NoScenario — ~100 B>> Seq · Shooter · Device · Weapon · FiredAt · Origin · BoreDir · Target · Outcome Hit / Miss · Hit x,y (int16 mm, face-relative) · Zone · Points · Trace[15] (int16 mm, face-relative; −1 s…+1 s, the shot = point 8) · Steadiness · ReactionTime · Open }
   class AimedShotSystem { <<serial, the training pack>> reads the fire and strike events + AimHistory → creates / fills / closes AimedShots }
   class ScoringFaceDto { <<§17.1>> }
   class TargetScore { <<measure>> }
@@ -840,7 +841,7 @@ classDiagram
 ```
 
 *What the picture shows that prose hid: ONE record per shot feeds everything that is about shots: the measures (and so the indicators and the verdict), the
-debrief and the replay gizmo. Being recorded, the same records come back in any replay of the run, so a debrief can be rebuilt later from the recording alone.
+debrief and the replay gizmo, while the run is still loaded. The trace buffer that close shots SHARE is the device's transient ring; each shot COPIES its own
 The trace buffer that close shots SHARE is the device's transient ring; each shot COPIES its own window out of it.*
 
 ```mermaid
@@ -857,9 +858,9 @@ sequenceDiagram
   end
   F-->>S: WeaponFireNotification (shooter = a trainee, the device's mount)
   S->>S: new AimedShot (Open), pick the TARGET — struck, else the face the bore line passes closest to
-  S->>H: copy the last 1 s → Trace (projected onto that face)
+  S->>H: copy the last 1 s (8 points) → Trace (projected onto that face)
   T-->>S: DetonationNotification — the hole: face x,y, zone, points (or none: a miss keeps the closest point)
-  loop the next 1 s
+  loop the next 1 s (7 points)
     S->>H: append samples to the Trace
   end
   S->>S: close the AimedShot (Steadiness from the trace before the shot)
@@ -869,12 +870,12 @@ sequenceDiagram
 
 | # | decision | why |
 |---|---|---|
-| T-31 | ⭐⭐⭐ **one `AimedShot` entity per shot of an ASSESSED shooter** (a man whose rifle device is operated by a trainee). Unmanaged and RECORDED; `NoScenario`. It holds the shot, the target, the hole (or the miss's closest point), the zone and points, and the AIM TRACE: 60 points at 30 Hz from 1 s before to 1 s after, each the bore line's point on that target's face (mm, quantised). Steadiness and reaction time are filled when it closes. | 🔒 user (*"some new type of entities representing each hit including several points of the aiming trajectory"*); ⭐ the recorded-unmanaged rule (one memcpy in replay); ~300 B a shot, a 40-shot course ≈ 12 KB |
-| T-32 | ⭐⭐ **the shared buffer is the device's `AimHistory`**: a fixed ring of the last 1 s of bore rays, written by the device's OWN tick (the per-entity rule), `Transient` (not recorded: `DevicePose` already is). Shots in close succession each copy their own window from it, so nothing is lost when they overlap. | 🔒 user (*"some singleton (not saved to recording) based storage per weapon device"*) |
+| T-31 | ⭐⭐⭐ **one `AimedShot` entity per shot of an ASSESSED shooter** (a man whose rifle device is operated by a trainee). Unmanaged and RECORDED (the run's own replay shows it); `NoScenario`. It holds the shot, the target, the hole (or the miss's closest point), the zone and points, and the AIM TRACE: **15 points** from 1 s before to 1 s after (≈ 7.5 Hz; the shot is point 8), each the bore line's point on that target's face. ⭐ Every face point is an **int16 in mm RELATIVE TO THE FACE CENTRE** (±32 m, ample for a face and its surroundings), so a shot is about 100 B and a 40-shot course about 4 KB. ⚠ An 8-bit form scaled to the face's size was considered: it gives ~4 mm steps on a 1 m face, too coarse for a 25 m group of 2–3 cm, so int16 it is. | 🔒 user (*"15 is enough … quantization … keeping the unmanaged component at reasonable size"*); the recorded-unmanaged rule |
+| T-32 | ⭐⭐ **the shared buffer is the device's `AimHistory`**: a fixed ring of the last 1 s of bore rays at the trace rate (8 samples), written by the device's OWN tick (the per-entity rule), `Transient` (not recorded: `DevicePose` already is). Shots in close succession each copy their own window from it. ⭐ **Steadiness is NOT computed from these 15 points**: the device computes it from its full-rate pose (devices D-190), and the `AimedShot` copies the device's value at the shot. | 🔒 user (*"some singleton (not saved to recording) based storage per weapon device"*) |
 | T-33 | ⭐⭐ **`AimedShotSystem` is ONE serial system of the training pack**: it reads the recorded fire and strike events (the facts, `ShotLog` is a debug ring) and the device's ring, and it creates, fills and closes the records. It runs only where the training pack is composed and only for assessed shooters, so the military simulation is untouched (R-4104). | ⭐ serial ⇒ no cross-entity write in a parallel phase; one writer per record |
 | T-34 | ⭐ **the TARGET of a miss** is the scoring face whose centre the bore line passes closest to (angularly), within the lane. The trace is projected onto that face. ⚠ The second before the shot is projected onto the face's pose at the shot, moved back by its velocity: exact for a static or steady mover, approximate for a mover that turns. | 🔒 user (*"the one that we were shooting closest around"*) |
 | T-35 | ⭐⭐ **the measures read the `AimedShot`s** (`TargetScore`, `Dispersion`, `MissBias`, `ReactionTime`, `TrackingError`, `Steadiness`), so the indicators, the verdict, the debrief and the gizmo cannot disagree. ⇒ the per-target hits the debrief shows are the `AimedShot`s filtered by target, and `HitMarks` stays the drawn hole only. | one fact, many readers |
-| T-36 | ⭐⭐ **the debrief reads the RUN's own data; the service gets AGGREGATES**: per indicator its value, plus a small summary (per target: hits / points; the group size and the mean point of impact; reaction min / mean / max; hits per range and per position) and the recording reference. ⛔ Never the shots. | 🔒 user (*"we likely do not want to store every shot … the debriefing screen will read from the exercise own data sources"*); the xAPI split (claim row 8) |
+| T-36 | ⭐⭐ **the debrief reads the RUN's own data, immediately after the run, while it is still loaded; the service gets AGGREGATES**: per indicator its value, plus a small summary (per target: hits / points; the group size and the mean point of impact; reaction min / mean / max; hits per range and per position). ⛔ Never the shots. ⭐ **The recording link is OPTIONAL per skill area** (`keepRecording`): off for marksmanship, whose recordings are short-lived and deleted soon after the session; on for areas that archive the run and link it from the performance record. ⛔ **No debrief rebuilt from a recording in slice 1** (not needed). | 🔒 user (*"we likely do not want to store every shot"* · *"rebuilding debrief from a recording is not necessary … but this is not general rule, some kind of trainings might want to keep the recording archived and linked"*) |
 
 ### 20.4 Replay gizmos — the aim traces and the holes, in 3-D
 
@@ -887,7 +888,47 @@ sequenceDiagram
 
 | # | question | lean |
 |---|---|---|
-| Q-30 | **may a self-training station drive its lane's cluster** (T-29)? | ⭐ yes, by the orchestrator accepting `TransitionState` from a station whose profile is `self-training`, for that lane only. ⚠ To be measured against the admission design (Q110) before building |
-| Q-31 | **the trace window** | ⭐ 1 s before + 1 s after at 30 Hz (60 points); a scenario may lengthen the "before" for a slow precision shot |
-| Q-32 | **idle log-out** | ⭐ after 5 minutes without input on the plan / areas screens; never mid-run |
-| Q-33 | **mockups for the run-to-debrief details** | ⭐ add the aim trace to T6 (a toggle "show aim" on the target view) and one replay-gizmo panel, before the summary |
+| ~~Q-30~~ ✅ | **lane control** | ✅ answered: each lane its own (all-in-one) cluster first (T-29); the shared world later (§20.6) |
+| ~~Q-31~~ ✅ | **the trace window** | ✅ 15 points over −1 s…+1 s, int16 mm face-relative (T-31) |
+| ~~Q-32~~ ✅ | **idle log-out** | ✅ none — no automatic idle log-out (🔒 user) |
+| ~~Q-33~~ ✅ | **mockups for the run-to-debrief details** | ✅ T9 (the debrief's target view with *Show aim*) and T10 (the replay gizmo) — §20.7 |
+
+### 20.6 Lanes, stations and trainees *(🔒 user, `2026-11-28`)*
+
+> *"I can imagine two modes · each lane individual cluster (likely an all-in-one single node solution) · one shared world with multiple shooting lanes,
+> players standing next to each other, each with avatar and DevicePose offset so they are looking at different part of the world where their targets are
+> appearing using little sub-scenarios called "episodes" (just anticipated, not yet fully implemented) · both modes make sense, i would start with the "each
+> lane individual cluster" · also note that a "shooting lane" (more a physical trainee station) can be shared by multiple trainees in case of group scenarios -
+> especially not those shooting range based, lane-less, any-terrain scenarios · no automatic idle logout necessary"*
+
+```mermaid
+classDiagram
+  direction LR
+  class Station { «a physical trainee station / shooting lane» StationId · Devices attached (replica rifle …) }
+  class TrainingSession { «one sitting at a station» Station · Trainees 1..N · Scenario · Mode }
+  class Trainee
+  class SeatAssignment { Trainee · the avatar (unit) he operates · his devices }
+  class Attempt { «one per TRAINEE per run» }
+  class LaneMode { <<enum>> OwnCluster · SharedWorld }
+  Station "1" -- "0..1" TrainingSession : now
+  TrainingSession "1" *-- "1..*" SeatAssignment
+  SeatAssignment --> Trainee
+  TrainingSession ..> LaneMode
+  Attempt --> Trainee
+  Attempt --> TrainingSession
+```
+
+*What the picture shows that prose hid: a STATION is not a trainee. A session at one station may hold several trainees (a group scenario), each operating his
+own avatar, and each gets his OWN attempt from the same run (the per-man scoring already exists, `MemberEvaluation`).*
+
+| # | decision | why |
+|---|---|---|
+| T-39 | ⭐⭐ **two lane modes, `OwnCluster` first**: (a) **OwnCluster**: each station runs its own exercise, usually one all-in-one node (T-29); (b) **SharedWorld** (LATER): one world with many lanes side by side, each trainee an avatar whose `DevicePose` offset turns his view to his own part of the world, with his targets run by an EPISODE (a micro-scenario, `mgmt-1/DESIGN.md` `ManageEpisode` Start / Stop / Eval / Forget, designed and partly built). | 🔒 user; ⭐ (a) is what exists now; (b) waits for episodes |
+| T-40 | ⭐⭐ **a station may host SEVERAL trainees in one session** (a group scenario, typically a lane-less any-terrain one): each logs in to the session, is assigned the avatar he operates (the scenario's roles), and gets his own attempt, scored per man by the scenario (`MemberEvaluation`). Slice 1 builds ONE trainee per station; the model carries 1..N from the start. | 🔒 user; ⭐ the per-man scoring exists (EXPLAINER §6.1) |
+| T-41 | ⭐ **no automatic idle log-out**; the trainee logs out himself | 🔒 user |
+
+### 20.7 Mockups T9 and T10
+
+📄 [`mockups/training-self-training.svg`](mockups/training-self-training.svg), panels **T9** (the debrief's target view with **Show aim**: each shot's 15-point trace on
+the face, before the shot in blue, after it in grey, the hole numbered, the selected shot's details) and **T10** (the replay: the 3-D target with the traces and holes,
+the bore lines, the hover card, the *Training* layer toggle).

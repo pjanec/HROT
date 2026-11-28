@@ -6,7 +6,8 @@ Built on scripts/mockup_kit.py (the ImGui house style; icons are FontAwesome gly
     python3 scripts/gen-training-mockups.py      # -> docs/designs/training/mockups/training-self-training.svg
 
 SCOPE (R-4151):
-  SPECIFIES  T1 log-in · T2 skill areas · T3 the plan + offered scenarios · T4 briefing · T5 the HUD indicator bars (icon · name · bar · value) · T6 the debrief
+  SPECIFIES  T9 the debrief target view with Show aim (the 15-point traces) · T10 the replay gizmo (3-D target, traces, holes, bore lines, hover card).
+             T1 log-in · T2 skill areas · T3 the plan + offered scenarios · T4 briefing · T5 the HUD indicator bars (icon · name · bar · value) · T6 the debrief
              (result, indicators, the target face with numbered holes, what next) · T7 progress and trends · T8 the bar's colour rule.
   CONTEXT    dashed / grey, tagged "unchanged": the 3-D view behind the HUD, the existing Player HUD elements (crosshair, ammo, the clock).
   PROPOSAL   every layout and wording; the people, ids and units are invented examples.
@@ -25,7 +26,7 @@ IND = {"steady": ("Steadiness", HAND, C.TEAL), "group": ("Group size", TO_DOT, C
        "hits": ("Hits", CIRCLE_DOT, C.GREEN), "react": ("Reaction time", STOPWATCH, C.AMBER), "bias": ("Miss bias", COMPASS, C.VIOLET),
        "heart": ("Heart rate", HEART, C.PINK)}
 
-W, H = 1460, 2420
+W, H = 1460, 3010
 s = Svg(W, H, "Trainee station — SELF-TRAINING, slice 1 marksmanship  (DESIGN_Trainee_Training_And_Assessment §19; §5, §15, §17)",
         "Full colour = SPECIFIED · grey dashed + 'unchanged' = CONTEXT · people, ids and units are invented examples.")
 
@@ -336,6 +337,96 @@ s.note(x + 30, y + SH - 50, ["The fill always grows toward GOOD (a steadier hold
                              "The colour is a continuous ramp of where the value lies between the indicator's Good and Bad marks."])
 y = legend(x, y + SH + 14, "ICON (the indicator's own, in its colour) · name · bar · value with unit · the green → orange → red ramp between Good and Bad · the slice-1 icon set",
            ["⭐ Indicator gains Good and Bad (§17.4) and an icon name (TKB / the scenario's assessment, defaulted per indicator kind)."])
+
+
+# ── T9 · the debrief's target view with Show aim ───────────────────────────────────────────────────────────
+x, y = COL[0], 2400
+y = head(x, y, "T9 · DEBRIEF ▸ the target view with SHOW AIM — each shot's aim trace on the face (§20.3)",
+         "Scope: the marksmanship debrief body's target view (T6, right half), enlarged, with the trace toggle on and one shot selected.")
+top = screen(x, y, SW, SH)
+s.separator_text(x + 16, top + 8, "Your hits — 25 m round target · string 2", x + SW - 16)
+s.checkbox(x + 20, top + 34, True); s.text(x + 46, top + 48, "Show aim", C.TXT, 12.5)
+s.checkbox(x + 130, top + 34, True); s.text(x + 156, top + 48, "Group circle", C.TXT, 12.5)
+fx, fy, fr = x + 205, top + 215, 520                                          # the face: 10 rings, ZOOMED to the group
+s.raw(f"<clipPath id='t9clip'><rect x='{x + 20}' y='{top + 62}' width='360' height='300' rx='4'/></clipPath><g clip-path='url(#t9clip)'>")
+s.rect(x + 20, top + 62, 360, 300, '#E8E2D0')
+for k in range(10, 0, -1):
+    rr = fr * k / 10
+    s.raw(f"<circle cx='{fx}' cy='{fy}' r='{rr:.1f}' fill='{'#1A1A1A' if k <= 4 else '#E8E2D0'}' stroke='{'#E8E2D0' if k <= 4 else '#1A1A1A'}' stroke-width='0.8'/>")
+import math
+shots = [(-42, 30, -1.2, 0.0), (18, 66, 0.6, 1.2), (54, -18, 2.0, -0.4), (-12, -48, -0.2, -2.0), (72, 42, 0.4, 2.4)]
+for n, (hx, hy, dx, dy) in enumerate(shots, 1):
+    sel = n == 3
+    pts = []
+    for i in range(15):
+        t = (i - 7) / 7.0
+        wob = 26 * math.sin(i * 1.7 + n) * (1 - 0.7 * (t > 0)) * abs(t) ** 0.6
+        pts.append((fx + hx + wob + (dx * 22 if t > 0 else 0) * t, fy + hy + 20 * math.cos(i * 1.3 + n) * abs(t) ** 0.6 + (dy * 22 if t > 0 else 0) * t))
+    before = " ".join(f"{'M' if i == 0 else 'L'}{px:.0f} {py:.0f}" for i, (px, py) in enumerate(pts[:8]))
+    after = " ".join(f"{'M' if i == 0 else 'L'}{px:.0f} {py:.0f}" for i, (px, py) in enumerate(pts[7:]))
+    op = 1 if sel else 0.45
+    s.raw(f"<path d='{before}' stroke='{C.BLUE}' stroke-width='{2.2 if sel else 1.3}' fill='none' opacity='{op}'/>")
+    s.raw(f"<path d='{after}' stroke='#B8B8C4' stroke-width='{2 if sel else 1.1}' fill='none' stroke-dasharray='3 2' opacity='{op}'/>")
+    if sel:
+        for (px, py) in pts: s.raw(f"<circle cx='{px:.0f}' cy='{py:.0f}' r='2.2' fill='{C.BLUE}'/>")
+    hx2, hy2 = pts[7]
+    s.raw(f"<circle cx='{hx2:.0f}' cy='{hy2:.0f}' r='{6 if sel else 5}' fill='#FFFFFF' stroke='{C.AMBER if sel else '#000'}' stroke-width='{2 if sel else 1}'/>")
+    s.text(hx2 + 8, hy2 - 6, str(n), C.AMBER if sel else "#FFFFFF", 11.5, weight="bold")
+s.raw(f"<circle cx='{fx + 18}' cy='{fy + 14}' r='100' fill='none' stroke='{C.GREEN}' stroke-width='1.6' stroke-dasharray='5 3'/>")
+s.raw(f"<path d='M{fx + 12} {fy + 14} h12 M{fx + 18} {fy + 8} v12' stroke='{C.GREEN}' stroke-width='1.8'/>")
+s.raw('</g>')
+s.rect(x + 20, top + 62, 360, 300, 'none', stroke=C.BORDER, rx=4)
+s.text(x + 26, top + 356, 'zoomed to the group · scroll to zoom, drag to pan', '#9A9AA6', 10.5)
+px0 = x + 390
+s.rect(px0, top + 70, 274, 230, C.SECTION, rx=4)
+s.text(px0 + 12, top + 92, "Shot 3", C.AMBER, 14, weight="bold"); s.text(px0 + 262, top + 92, "ring 8 · 8 pts", C.TXT, 12, "end")
+rows3 = [("steady", "1.4 mil — unsteady before the press"), ("react", "—  (static target)"), ("bias", "pulled right after the press")]
+ry3 = top + 108
+for k, v in rows3:
+    nm, g, gc = IND[k]; s.glyph(g, px0 + 12, ry3, gc, 12); s.text(px0 + 30, ry3 + 11, v, C.SUB, 11.5); ry3 += 22
+s.line(px0 + 12, ry3 + 6, px0 + 262, ry3 + 6)
+s.raw(f"<path d='M{px0 + 14} {ry3 + 24} h22' stroke='{C.BLUE}' stroke-width='2'/>"); s.text(px0 + 42, ry3 + 28, "1 s before the shot", C.SUB, 11.5)
+s.raw(f"<path d='M{px0 + 14} {ry3 + 44} h22' stroke='#B8B8C4' stroke-width='2' stroke-dasharray='3 2'/>"); s.text(px0 + 42, ry3 + 48, "1 s after (the follow-through)", C.SUB, 11.5)
+s.raw(f"<circle cx='{px0 + 25}' cy='{ry3 + 64}' r='9' fill='none' stroke='{C.GREEN}' stroke-width='1.6' stroke-dasharray='4 2'/>"); s.text(px0 + 42, ry3 + 68, "group 3.4 cm · centre + cross", C.SUB, 11.5)
+s.text(px0 + 137, top + 318, "◀ shot 3 of 5 ▶     ◀ string 2 of 3 ▶", C.INFO, 11.5, "middle")
+y = legend(x, y + SH + 14, "Show aim and Group circle toggles · the face with its rings · per shot: the 15-point trace (solid blue = the second BEFORE, dashed grey = the second AFTER), the hole numbered in firing order · the selected shot full strength with its points, the others faded · the group circle and its centre · the shot card: ring and points, steadiness, reaction, the follow-through, the legend · ◀ ▶ through shots and strings",
+           ["⭐ A miss shows its trace on the target it passed closest to, the 'hole' drawn hollow where the line crossed the face's plane (T-34).",
+            "PROPOSAL: clicking a hole selects it; the trace's last point before the hole is the shot itself (point 8)."])
+
+# ── T10 · replay — the AimedShot gizmo in 3-D ──────────────────────────────────────────────────────────────
+x, y = COL[1], 2400
+y = head(x, y, "T10 · REPLAY — the AimedShot gizmo: traces and holes on the targets, the bore lines, a hover card (§20.4)",
+         "Scope: the 3-D layer drawn in replay, in the debrief's Watch replay and for an instructor live; never for the trainee during the run (T-38).")
+s.rect(x, y, SW, SH, "#6F8FB0"); s.rect(x, y + SH * 0.42, SW, SH * 0.58, "#6B7F4A")
+ctx(x + 4, y + 4, SW - 8, SH - 8, "unchanged — the 3-D view")
+lx = x + 120; ly = y + SH - 30
+s.raw(f"<path d='M{x + 80} {ly} L{x + 330} {y + SH * 0.42 + 6} M{x + 300} {ly} L{x + 420} {y + SH * 0.42 + 6} M{x + 520} {ly} L{x + 510} {y + SH * 0.42 + 6}' stroke='#C8C8A0' stroke-width='1' opacity='0.5'/>")
+s.raw(f"<path d='M{x + 120} {ly - 30} L{x + 370} {y + 150}' stroke='{C.AMBER}' stroke-width='1.6' stroke-dasharray='6 4'/>")
+s.rect(x + 100, ly - 46, 34, 22, "#3A4A2A", rx=3); s.glyph(FA.PERSON_RIFLE, x + 108, ly - 43, C.BLUE, 15)
+tx1, ty1 = x + 330, y + 100
+s.rect(tx1, ty1, 80, 104, "#D8C9A8", rx=2)
+s.raw(f"<circle cx='{tx1 + 40}' cy='{ty1 + 22}' r='11' fill='#3A3A3A'/><path d='M{tx1 + 18} {ty1 + 38} q22 -9 44 0 l5 62 h-54 z' fill='#3A3A3A'/>")
+trace = [(tx1 + 30, ty1 + 74), (tx1 + 36, ty1 + 66), (tx1 + 33, ty1 + 60), (tx1 + 41, ty1 + 56), (tx1 + 38, ty1 + 52), (tx1 + 44, ty1 + 50), (tx1 + 40, ty1 + 54), (tx1 + 42, ty1 + 52)]
+s.raw("<path d='" + " ".join(f"{'M' if i == 0 else 'L'}{a} {b}" for i, (a, b) in enumerate(trace)) + f"' stroke='{C.BLUE}' stroke-width='2' fill='none'/>")
+s.raw(f"<path d='M{tx1 + 42} {ty1 + 52} L{tx1 + 48} {ty1 + 46} L{tx1 + 52} {ty1 + 40}' stroke='#E0E0E8' stroke-width='1.6' stroke-dasharray='3 2' fill='none'/>")
+for n, (a, b) in enumerate(((tx1 + 42, ty1 + 52), (tx1 + 30, ty1 + 80)), 1):
+    s.raw(f"<circle cx='{a}' cy='{b}' r='4' fill='#FFFFFF' stroke='#000' stroke-width='1'/>"); s.text(a + 6, b - 4, str(n), "#000", 10, weight="bold")
+tx2, ty2 = x + 490, y + 150
+s.rect(tx2, ty2, 40, 52, "#D8C9A8", rx=1)
+s.raw(f"<circle cx='{tx2 + 20}' cy='{ty2 + 11}' r='6' fill='#3A3A3A'/><path d='M{tx2 + 9} {ty2 + 19} q11 -5 22 0 l3 31 h-28 z' fill='#3A3A3A'/>")
+s.raw(f"<path d='M{tx2 + 6} {ty2 + 40} L{tx2 + 12} {ty2 + 34} L{tx2 + 8} {ty2 + 30} L{tx2 + 3} {ty2 + 28}' stroke='{C.BLUE}' stroke-width='1.6' fill='none'/>")
+s.raw(f"<circle cx='{tx2 + 3}' cy='{ty2 + 28}' r='3.5' fill='none' stroke='{C.RED}' stroke-width='1.6'/>")
+s.tooltip(x + 420, y + 230, 236, ["Shot 1 · Pvt. Adam Král · 100 m", "hit · centre chest · 5 pts", "steadiness 0.7 mil · reaction 2.1 s", "fired 00:03:41.2"])
+s.rect(x + 14, y + 14, 214, 70, "#0B0B0E", rx=3, op=0.8)
+s.text(x + 24, y + 32, "Layers", C.SUB, 11.5)
+s.checkbox(x + 24, y + 40, True); s.glyph(FA.TARGET, x + 50, y + 42, C.RED, 12); s.text(x + 68, y + 54, "Training — aim and hits", C.TXT, 12)
+s.checkbox(x + 24, y + 62, False); s.text(x + 50, y + 76, "Fire traces (debug)", C.DIS, 12)
+s.callout(x + 372, y + 130, x + 440, y + 92, ["the trace up to the shot (blue),", "the follow-through (dashed),", "the holes numbered"])
+s.callout(x + 240, y + 260, x + 160, y + 310, ["the bore line: muzzle → face"])
+s.callout(x + 495, y + 178, x + 560, y + 128, ["a miss: hollow red ring", "where the line crossed"])
+y = legend(x, y + SH + 14, "the Training layer toggle · on every target face: each shot's trace (blue before, dashed after), the holes numbered (a miss as a hollow red ring where the line crossed the face's plane) · the selected / hovered shot's bore line from the muzzle to the face · the hover card: shot, shooter, range, zone and points, steadiness, reaction, time · shots up to the replay's current time only",
+           ["⭐ It reads the recorded AimedShot entities (T-37) — the same records the debrief and the measures read.",
+            "PROPOSAL: a bore line for the hovered shot only (all of them clutter a 40-shot course); the layer sits beside the existing Fire traces toggle."])
 
 os.makedirs(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "designs", "training", "mockups"), exist_ok=True)
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "designs", "training", "mockups", "training-self-training.svg")
