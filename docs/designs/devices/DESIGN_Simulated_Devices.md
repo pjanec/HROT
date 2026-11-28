@@ -1,12 +1,13 @@
 <!--STATUS
 state: LIVE
-updated: 2026-11-28 (§3.10b S5e backend AS BUILT — DeviceEquip in Hrot.Common, Device.Link / Device.Controls attributes, the Devices folder (still hidden: the ui pieces it needs), Take already by capability, do: body, dv-device-pickup) · 2026-11-28 (§3.13d S5c AS BUILT — the laser target designator: TKB 643, LaserPointing.Code, DesignatorHudGizmo to panels 16–19, dv-ltd-procedure + dv-ltd-linked pass) · 2026-11-28 (§3.13c S2d AS BUILT — the drone OSD: DroneStationHudGizmo to panels 12–15, the OSD rows in the 4 drone scenarios) · 2026-11-28 (§3.13c S2c AS BUILT — the drone ground station: ControlledEntities + ControlledBy, RemoteControl, DroneLink, RemotePilot with its failsafe, DeviceView, 5 dv-drone-* scenarios pass) · 2026-11-28 (§3.13d SD-S5b BUILT: the device link + stacking finished from the stopped WIP - a scenario-authored link needed its own translator (DeviceLinksTranslator + InitialDeviceLinksIntent + Genesis); dv-linked-target and dv-stacked-devices pass, 9 / 9 device scenarios same) · 2026-11-28 (§3.10a SD-S5d: one DeviceLooks kind rule in Hrot.Look, the forms raised / mounted / stacked — handed to the ui lane) · 2026-11-28 (§3.8a SD-S6a AS BUILT — ui: LaserVisibility + LaserLayer3D on every map host, D-34 moves to SD-C) · 2026-11-28 (§3.13e SD-S5v BUILT — the sparse device input + the virtual panel; S5v-1 / S5v-2 AS BUILT) · 2026-11-28 (§3.8a SD-S6a: one LaserVisibility rule, the band table, scatter by the weather's haze, LaserLayer3D — handed to the ui lane) · 2026-11-28 (§3.13f D-157: the control unit's mockups 20-23 and the box's panel 11 redrawn with the 3-position MODE switch - SINGLE / BURST / AUTO, greyed on a launcher) · 2026-11-28 (§3.13f D-156: the control unit's mockups, panels 20-23, drawn - `mockups/devices-hud-control.svg`; the sight sheet's panels 7-11 redrawn through HudPanel (D-128) and panel 11 reworked as the 9K11 box (D-155)) · 2026-11-28 (§3.13c S2a + S2b AS BUILT — the gamepad as keymap value sources; ONE DroneBattery, 7 drone scenarios pass) · 2026-11-28 (§3.13b D-112: ARM needs a round - user; the NO MISSILE screen is judged by `dv-sight-procedure` and the new `dv-sight-empty`) · 2026-11-28 (§3.13b D-100: the launcher sight unit's mockups, panels 7-11, drawn - `mockups/devices-hud-sight.svg`) · 2026-11-28 (§3.13c SD-S2: the gamepad as keymap value sources, one DroneBattery, the GCS device flying the drone through RemoteControl, the failsafe, one DeviceView rule) · 2026-11-28 (§3.13b SD-S4 + SD-S4b READY-TO-BUILD: the launcher sight unit, its procedure, the seq-echo launch, MCLOS, the missile's view) · 2026-11-28 (S1e AS BUILT in §5a — the device TKB type, the scripted-trainee grammar, the six SD-S1 scenarios: 6 / 6 pass, dv-replay-hud's H5 review SAME) · 2026-11-28 (S1d-3 AS BUILT in §3.6 / §3.10 — the binoculars device, CE-1219 dropped, the view source and its one FOV rule; Q-5 lean) · 2026-11-27 (waits for DESIGN_Capability_Components — built first, user) · 2026-11-27 (rev 14 consolidated — §3bb's sixth review folded in and the live design restated as ONE current part, §1–§9; no decision changed) · rev 1 … rev 14's own update lines, tables and diagrams are kept verbatim in `## ⛔ HISTORY — the decision record`
+updated: 2026-11-28 (§3.13g SD-S7 the RIFLE DEVICE designed — a personal weapon aimed by the trainee: one fire path through the man's OperateWeapon, the crosshair and replica adapters, a human-aimed shot without the simulated aim error, D-185–D-192) · 2026-11-28 (§3.10b S5e backend AS BUILT — DeviceEquip in Hrot.Common, Device.Link / Device.Controls attributes, the Devices folder (still hidden: the ui pieces it needs), Take already by capability, do: body, dv-device-pickup) · 2026-11-28 (§3.13d S5c AS BUILT — the laser target designator: TKB 643, LaserPointing.Code, DesignatorHudGizmo to panels 16–19, dv-ltd-procedure + dv-ltd-linked pass) · 2026-11-28 (§3.13c S2d AS BUILT — the drone OSD: DroneStationHudGizmo to panels 12–15, the OSD rows in the 4 drone scenarios) · 2026-11-28 (§3.13c S2c AS BUILT — the drone ground station: ControlledEntities + ControlledBy, RemoteControl, DroneLink, RemotePilot with its failsafe, DeviceView, 5 dv-drone-* scenarios pass) · 2026-11-28 (§3.13d SD-S5b BUILT: the device link + stacking finished from the stopped WIP - a scenario-authored link needed its own translator (DeviceLinksTranslator + InitialDeviceLinksIntent + Genesis); dv-linked-target and dv-stacked-devices pass, 9 / 9 device scenarios same) · 2026-11-28 (§3.10a SD-S5d: one DeviceLooks kind rule in Hrot.Look, the forms raised / mounted / stacked — handed to the ui lane) · 2026-11-28 (§3.8a SD-S6a AS BUILT — ui: LaserVisibility + LaserLayer3D on every map host, D-34 moves to SD-C) · 2026-11-28 (§3.13e SD-S5v BUILT — the sparse device input + the virtual panel; S5v-1 / S5v-2 AS BUILT) · 2026-11-28 (§3.8a SD-S6a: one LaserVisibility rule, the band table, scatter by the weather's haze, LaserLayer3D — handed to the ui lane) · 2026-11-28 (§3.13f D-157: the control unit's mockups 20-23 and the box's panel 11 redrawn with the 3-position MODE switch - SINGLE / BURST / AUTO, greyed on a launcher) · 2026-11-28 (§3.13f D-156: the control unit's mockups, panels 20-23, drawn - `mockups/devices-hud-control.svg`; the sight sheet's panels 7-11 redrawn through HudPanel (D-128) and panel 11 reworked as the 9K11 box (D-155)) · 2026-11-28 (§3.13c S2a + S2b AS BUILT — the gamepad as keymap value sources; ONE DroneBattery, 7 drone scenarios pass) · 2026-11-28 (§3.13b D-112: ARM needs a round - user; the NO MISSILE screen is judged by `dv-sight-procedure` and the new `dv-sight-empty`) · 2026-11-28 (§3.13b D-100: the launcher sight unit's mockups, panels 7-11, drawn - `mockups/devices-hud-sight.svg`) · 2026-11-28 (§3.13c SD-S2: the gamepad as keymap value sources, one DroneBattery, the GCS device flying the drone through RemoteControl, the failsafe, one DeviceView rule) · 2026-11-28 (§3.13b SD-S4 + SD-S4b READY-TO-BUILD: the launcher sight unit, its procedure, the seq-echo launch, MCLOS, the missile's view) · 2026-11-28 (S1e AS BUILT in §5a — the device TKB type, the scripted-trainee grammar, the six SD-S1 scenarios: 6 / 6 pass, dv-replay-hud's H5 review SAME) · 2026-11-28 (S1d-3 AS BUILT in §3.6 / §3.10 — the binoculars device, CE-1219 dropped, the view source and its one FOV rule; Q-5 lean) · 2026-11-27 (waits for DESIGN_Capability_Components — built first, user) · 2026-11-27 (rev 14 consolidated — §3bb's sixth review folded in and the live design restated as ONE current part, §1–§9; no decision changed) · rev 1 … rev 14's own update lines, tables and diagrams are kept verbatim in `## ⛔ HISTORY — the decision record`
 build-state: READY-TO-BUILD (user, `2026-11-27`: "yes, go ahead autonomously" — after the capability cleanup, §3.14; SD-S1 is built as S1a … S1e, §5)
-current-answer: ⭐ §3.10b (SD-S5e Equip — the editor gives a unit a device, links and pairs it) · ⭐ §3.10a (SD-S5d a device drawn in its forms — ui lane) · ⭐ §3.8a (SD-S6a the beam on the 3-D map — the band × sensor table, ui lane) · ⭐ §3.13f (SD-S4c a control unit commanding weapons it is not mounted on — the RWS console and the 9K11 box) · ⭐ §3.13e (SD-S5v the virtual panel — clickable HUD buttons, the mouse/keyboard adapter) · ⭐ §3.13d (SD-S5b link + SD-S5c designator + SD-S6b laser-guided bomb READY-TO-BUILD) · ⭐ §3.13c (SD-S2 READY-TO-BUILD — the gamepad, the drone ground station) · ⭐ §3.13b (SD-S4 + SD-S4b READY-TO-BUILD — the launcher sight unit, the guided flight) · ⭐ §3.14 (what the capability cleanup already built) · ⭐ §3.13 (fire control, D-76–D-79) · ⭐ §2 (the diagrams) · ⭐ §3 (the design by area, §3.1–§3.12) · §4 (rejected) · §5 / §5a (slices, scenarios) · §6 (rules) · §9 (open questions, incl. the unresolved items)
+current-answer: ⭐ §3.13g (SD-S7 the rifle device — DESIGN) · ⭐ §3.10b (SD-S5e Equip — the editor gives a unit a device, links and pairs it) · ⭐ §3.10a (SD-S5d a device drawn in its forms — ui lane) · ⭐ §3.8a (SD-S6a the beam on the 3-D map — the band × sensor table, ui lane) · ⭐ §3.13f (SD-S4c a control unit commanding weapons it is not mounted on — the RWS console and the 9K11 box) · ⭐ §3.13e (SD-S5v the virtual panel — clickable HUD buttons, the mouse/keyboard adapter) · ⭐ §3.13d (SD-S5b link + SD-S5c designator + SD-S6b laser-guided bomb READY-TO-BUILD) · ⭐ §3.13c (SD-S2 READY-TO-BUILD — the gamepad, the drone ground station) · ⭐ §3.13b (SD-S4 + SD-S4b READY-TO-BUILD — the launcher sight unit, the guided flight) · ⭐ §3.14 (what the capability cleanup already built) · ⭐ §3.13 (fire control, D-76–D-79) · ⭐ §2 (the diagrams) · ⭐ §3 (the design by area, §3.1–§3.12) · §4 (rejected) · §5 / §5a (slices, scenarios) · §6 (rules) · §9 (open questions, incl. the unresolved items)
 stale-below: `## ⛔ HISTORY — the decision record` (every amendment round — §3's SD-1…SD-12, §3a … §3bb — the rev 13 diagrams, slices and scenarios) and `## ⛔ HISTORY — rev 1's diagrams and slices`: superseded by §1–§9, never quoted as current
 known-rot: `ValueBinding` (D-17 / D-23, §3.6) is kept as an option and is in no slice (no device needs it yet) · `BeginScope` / `EndScope` (§3.6) may change shape after R7-13's measurement (before SD-S1's ui half)
 known-conflict: ../../DESIGN_Player_HUD_And_Debrief.md §1 (every HUD element a `hud.*` feature in ONE overlay) — reconciled by R3-7 (§3.6: the station's view filter applies the `hud.*` features to non-device sources; a device's own HUD is not feature-gated); open until SD-S7 moves the overlay's parts into projectors
 related-designs:
+  - ../training/DESIGN_Trainee_Training_And_Assessment.md — OWNS training and assessment: §17 the paper targets, scoring and courses the rifle device (§3.13g) shoots; §14 devices as measurement channels
   - ../../UX/DESIGN_Details_Forms.md — OWNS the Details forms and `FormList`; §3.10b adds the Unit form's Kit list, a type add to `FormList`, and a Device form
   - ../../DESIGN_Add_Entity_Picker.md — OWNS the one type picker (the gallery); §3.10b adds its Devices filter (device types stay off the map palette)
   - ../vehicle-tactics/DESIGN_Missiles_And_Ammo.md — OWNS the guided round and its guidance laws (M4 §3); §3.13b adds `GuidedRound.Device`, the device's guide line for `Command` and `GuidanceKind.Manual`
@@ -2007,6 +2008,90 @@ WEAPON's sight — so the lag of a real remote station is trained, not hidden.*
 
 **SD-S4c** — after SD-S4 (`FireControl`) and SD-S5v (the panel IO): `ControlledEntities` + `ControlledBy` (the drone station moved onto it), `FireControl`'s
 growth, `RemoteOperated`, the `ControlUnit` device and its HUD (panels 20–23), `DeviceView` WeaponSight, the types (D-147–D-156).
+
+#### 3.13g SD-S7 — DESIGN: the RIFLE DEVICE — a personal weapon aimed and fired by the trainee's own hands *(user, `2026-11-28`)*
+
+> 🔒 User, verbatim: *"we might be missing a lot of stuff for that - like a personal weapon device allowing the trainee to aim and shoot, when trainee
+> operates a physical weapon replica (rifle), while the rifle device provides the trainee avatar position in the virtual world and the device provides the line
+> of sight direction (avatar's world position + devicePose Line of sight offset/direction) and fires the trainee's avatar weapon in the virtual world. … for easy
+> testing without the physical weapon replica the rifle-device inputs could be taken from operator's FPS view center (aiming cross) if that could be used by a
+> device adapter to provide the line of sights (no shortcuts here, the shooting path should go the whole chain even in the test mode, just the physical rifle
+> replica will use different device input adapter than the player's FPS aiming HUD one."*
+
+**INVENTORY:**
+- `search_graph`:
+  - `.*(Fire|Shoot|Trigger|Aim).*(Intent|Request|Command|Input|Controller|System).*` (Class) returned `FireProcessingSystem`, `FireRequestEvent`, `WeaponFireIntent` and the fire translators;
+  - `.*(Possess|Operated|FpsView|FirstPerson|Crosshair|Reticle).*` returned `PossessionSystem`, `PossessionStation`, `OperatedDevices`, `PossessedBy`;
+  - `.*(Target|Silhouette|…|PaperTarget|Popup).*` found **`ArcheryScoring`, `ArcheryTargetDto`** (the scored face — owned by the training design §17).
+- Grep: `OperatorInput>` found ONE reader, `OperatorControlBehavior`.
+- Read:
+  - `Possession.cs:383-400` (`ApplyFrame`);
+  - `OperatorControlBehavior.cs:227-322` (`OperateWeapon`);
+  - `DeviceControl.cs`, `DeviceInput.cs:130-210` (orientation and position fields of the merge);
+  - `FireProcessingSystem.cs:195-225`, `HitModel.cs:39-63`, `BallisticsSystem.cs:224`, `OperatorFireModes.SightPoint`.
+- Coverage could not be checked.
+
+| the decisions rest on | code — how it IS | design — how it was MEANT to be |
+|---|---|---|
+| the FPS station's frame becomes the man's `OperatorInput`, and ONE behaviour fires from it (`OperateWeapon` → `AimAndFireParams` → the weapon task) | ✅ `Possession.cs:385`, `OperatorControlBehavior.cs:227-322` | ✅ `DESIGN_Entity_Control.md` §8e / §8r |
+| a device's merged input already holds a tracker's ORIENTATION and POSITION (with priorities); a device's pose is relative to its carry station and resolved to the world by one routine | ✅ `DeviceControl.cs:24-31`, `DeviceInput.cs:186-189`; `DevicePoses.TryWorld` | ✅ §3r / D-126 (`OwnsLook`) |
+| an FPS press LOCKS on the unit under the crosshair and follows it, and the SIGHT mode zeroes at the crosshair's own distance ⇒ both are aim help | ✅ `OperatorControlBehavior.cs:266-282`, `SightPoint` | ✅ §8e D-1, CE-1299 (gameplay) |
+| every shot is deflected by σ = the mount's `DispersionMils` × moving × under fire × stance × wound × proficiency | ✅ `HitModel.cs:46-63`, `FireProcessingSystem.cs:217-225` | ✅ AQ85 (R-216), CE-3259 |
+| a rifle bullet flies STRAIGHT: only an arc round falls | ✅ `BallisticsSystem.cs:224-226` | ⛔ searched, no design for bullet drop / wind |
+
+```mermaid
+classDiagram
+  direction LR
+  class IDevicePanelIo { <<EXISTS>> }
+  class ReplicaRifleAdapter { <<new>> the replica: 6-DoF tracker · trigger · safety · selector · magazine }
+  class CrosshairRifleAdapter { <<new>> the FPS station: the camera's look ray → orientation · LMB → Trigger · keys → safety / selector }
+  class DeviceInputEvent { <<EXISTS 5204>> }
+  class RifleDevice { <<new type, per weapon>> Behavior Rifle · Elements Trigger, Safety, Selector, MagRelease · Outputs Steadiness, TriggerSqueeze · WeaponMount 0 }
+  class RifleBehavior { <<new, in the device tick>> writes DevicePose (the bore line), the shot presses, Steadiness }
+  class WeaponDeviceAim { <<new, on the device>> Seq · Shots · Held · Safe · Auto }
+  class OperatorControlBehavior { <<EXISTS — the man's brain>> OperateWeapon takes the bore line + trigger from his operated rifle device }
+  class AimAndFireParams { <<EXISTS>> Operator = Human (new value) }
+  class FireProcessingSystem { <<EXISTS>> a Human shot: σ = the mount's PrecisionMils only }
+  ReplicaRifleAdapter ..|> IDevicePanelIo
+  CrosshairRifleAdapter ..|> IDevicePanelIo
+  IDevicePanelIo --> DeviceInputEvent
+  DeviceInputEvent --> RifleBehavior : merged
+  RifleDevice ..> RifleBehavior : descriptor
+  RifleBehavior --> WeaponDeviceAim : writes on ITSELF
+  OperatorControlBehavior ..> WeaponDeviceAim : reads (a declared stable read)
+  OperatorControlBehavior --> AimAndFireParams
+  AimAndFireParams --> FireProcessingSystem : the one fire path
+```
+
+*What the picture shows that prose hid: there is no second fire path. The rifle device only REPLACES WHERE `OperateWeapon` takes its aim ray and its trigger.
+The test mode and the replica differ in ONE box, the adapter. Both feed the same device, so a crosshair shot in a test travels the same chain a replica shot
+does.*
+
+```mermaid
+sequenceDiagram
+  participant A as adapter (crosshair OR replica)
+  participant D as rifle device (its tick)
+  participant M as the man's brain (OperateWeapon)
+  participant F as FireProcessingSystem
+  participant T as paper target
+  A->>D: Orientation (the bore line), [Position], ButtonDown Trigger
+  Note over D: merge → RifleBehavior: pose, Shots++ (Safe off), Steadiness from the pose history
+  M->>D: read WeaponDeviceAim + DevicePoses.TryWorld
+  M->>F: AimAndFireParams Operator Human, Point = bore line at the sight zero
+  F->>T: the round (σ = PrecisionMils only)
+  T-->>T: HitMarks + the scoring zone (training §17)
+```
+
+| # | decision | why |
+|---|---|---|
+| D-185 | ⭐⭐ **a RIFLE DEVICE type per personal weapon** (`Behavior: "Rifle"`): elements `Trigger` (button), `Safety` (switch, 2 positions), `Selector` (switch: single / auto), `MagRelease` (button); outputs `Steadiness` and `TriggerSqueeze` (a replica's analog trigger, else 0). The device is carried in the man's HAND carry station and names the weapon mount it fires (`WeaponMount`, default 0 = his main weapon). | 🔒 user; ⭐ the device pattern: the descriptor carries the meaning (D-142) |
+| D-186 | ⭐⭐⭐ **one fire path**: while the man operates a rifle device, `OperateWeapon` takes its aim ray from the device's WORLD pose (`DevicePoses.TryWorld`: the man's pose ⊕ the device's offset and orientation) and its trigger from the device's `WeaponDeviceAim` (written by the device on ITSELF, read by his brain). The station frame's own trigger, lock and aim are then IGNORED for that mount. ⛔ No direct write into the weapon, ⛔ no fire event from the device. | 🔒 user (*"no shortcuts … the whole chain even in the test mode"*); the per-entity rule (the device writes itself, the man's brain reads it — the RemoteControl / FireControl pattern, §3.13f) |
+| D-187 | ⭐⭐ **two adapters, one device**: `CrosshairRifleAdapter` (the FPS station: the camera's look ray, relative to the man, is the orientation; LMB = `Trigger` down / up; keys for the safety and the selector) and `ReplicaRifleAdapter` (the tracker's orientation + position + the replica's switches). The station binds the crosshair adapter as the virtual panel's primary source when no replica is attached (D-131 / D-141). | 🔒 user |
+| D-188 | ⭐⭐⭐ **a HUMAN-aimed shot is not given a simulated aim error**: `AimAndFireParams.Operator = Human`, and the shot's σ is the mount's new `PrecisionMils` (the weapon and the ammunition alone, about 1 MOA ≈ 0.3 mil for a service rifle), WITHOUT the moving / under fire / stance / wound / proficiency factors. ⛔ No lock on a unit, ⛔ no zero at the crosshair's distance: the round leaves along the bore line, zeroed at the weapon's `ZeroRangeM`. | ⭐ the trainee's own wobble, posture and flinch ARE the error that is measured. Adding the AI's model on top would count it twice and hide his skill. ⚠ An FPS player WITHOUT a rifle device keeps today's behaviour |
+| D-189 | ⭐ **the avatar follows the replica**: with a tracked POSITION, the man's place is the lane's firing point plus the tracker's offset (calibrated once per lane); his stance follows the rifle's height (standing / kneeling / prone bands, with hysteresis), written by his own brain from the device's reading. In the crosshair mode the stance keys apply as today. | 🔒 user (*"provides the trainee avatar position"*); the stance matters for what he sees and how exposed he is |
+| D-190 | ⭐ **`Steadiness` is the device's OWN output**: the angular spread of its bore line over the last second (and per shot, the spread just before the press). With a replica it is his real hold; with the crosshair it is the mouse's. No extra sensor is needed. A weapon-mounted IMU is only another adapter feeding the same orientation. | ⭐ T-10 of the training design; the tracker already IS the sensor |
+| D-191 | ⚠ **bullet drop and wind are NOT in slice 1**: rounds fly straight (claim row 5), so slice 1's ranges stay within the flat-fire band (≤ 300 m, where a service rifle's battle zero keeps the round within a few cm of the line). Drop and wind are a later combat item for the advanced levels. | ⭐ stated, not hidden: a 500 m course would teach the wrong holdover |
+| D-192 | ⭐ **the scenarios**: `dv-rifle-crosshair` (the crosshair adapter fires a paper target through the whole chain: the hit, its zone and `Steadiness` in the expect rows; a press with the safety on fires nothing), `dv-rifle-replica` (a recorded tracker stream through `ReplicaRifleAdapter`: the same rows, plus the stance from height) | R-4277 |
 
 ### 3.14 What the capability cleanup already built *(`2026-11-27`, docs/DESIGN_Capability_Components.md C0–C4)*
 

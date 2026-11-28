@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — initial ideas recorded, OPEN for discussion (user, `2026-11-28`: "lets pls start writing a design document by recording the initial ideas and then we will be thinking about the whole concept and discussing improvements")
-updated: 2026-11-28 (round 2 — the user's answers: invented skill indicators, devices as the measurement channels (sensors, fake devices), training and rehearsal as separate scenarios, the training service as a standalone C# module with an HTTP API and a web app, reached by nodes through one in-process interface that hides embedded vs remote; §12–§16) · 2026-11-28 (round 1 — the user's answers: the run's end, a hashed PIN, indicators and weighted aggregation in the scenario, plan unlock rules, repetition without accumulation, HUD indicators, decay, skills by what he operates, stats and trends; §8–§11) · 2026-11-28 (first draft — the user's ideas, the inventory, the proven approach, a first model, the questions)
-current-answer: §12 round 2 (decisions T-10–T-17) · §13 more indicators · §14 devices as measurement channels (diagrams) · §15 the training service (diagrams) · §16 round-3 questions · §8 round 1 (decisions T-1–T-9) · §9 the indicator catalogue · §10 stats and trends · §11 round-2 questions · §0 the user's ideas · §1 what exists · §2 the proven approach · §3 the model (diagrams) · §4 the storage API · §5 the trainee station flow · §6 skill and recommendation rules (first cut) · §7 the questions with leans
+updated: 2026-11-28 (round 3 — slice 1 is MARKSMANSHIP: the rifle device (devices §3.13g), scoring faces generalising the archery target, target types and mechanisms, the level ladder and the courses M-1–M-11, the HUD bars, validity infinite; §17–§18) · 2026-11-28 (round 2 — the user's answers: invented skill indicators, devices as the measurement channels (sensors, fake devices), training and rehearsal as separate scenarios, the training service as a standalone C# module with an HTTP API and a web app, reached by nodes through one in-process interface that hides embedded vs remote; §12–§16) · 2026-11-28 (round 1 — the user's answers: the run's end, a hashed PIN, indicators and weighted aggregation in the scenario, plan unlock rules, repetition without accumulation, HUD indicators, decay, skills by what he operates, stats and trends; §8–§11) · 2026-11-28 (first draft — the user's ideas, the inventory, the proven approach, a first model, the questions)
+current-answer: §17 slice 1 marksmanship (T-18–T-22, the ladder, the courses, the HUD bars, the slices) · §18 round-4 questions · §12 round 2 (decisions T-10–T-17) · §13 more indicators · §14 devices as measurement channels (diagrams) · §15 the training service (diagrams) · §16 round-3 questions · §8 round 1 (decisions T-1–T-9) · §9 the indicator catalogue · §10 stats and trends · §11 round-2 questions · §0 the user's ideas · §1 what exists · §2 the proven approach · §3 the model (diagrams) · §4 the storage API · §5 the trainee station flow · §6 skill and recommendation rules (first cut) · §7 the questions with leans
 stale-below: nothing
 known-rot: §3's first cut put Training / Rehearsal on the PlanStep — round 2 (T-11) moved it to the scenario (§3 is updated); §4's last rule ("one service") is detailed by §15; §11 Q-18 / Q-19 are answered by T-11 / T-13
 known-conflict: none
@@ -12,6 +12,8 @@ related-designs:
   - ../../DESIGN_Player_HUD_And_Debrief.md — OWNS the Player's briefing screen (§10) and the trainee debrief; the self-training flow reuses both
   - ../../DESIGN_Content_Layout.md — OWNS the NAS tree (the shared drive) — the training data gets its folder there, behind the API
   - ../../DESIGN_Scenario_Regression.md — OWNS checks.json (machine-judged expect rows) — a different purpose (engine regression), named so the two are not confused
+  - ../devices/DESIGN_Simulated_Devices.md — OWNS the devices: §3.13g the RIFLE DEVICE (SD-S7) slice 1 aims with; §3.13e the input path the sensors use (§14)
+  - ../weapons/DESIGN_Bows_And_Crossbows.md — OWNS the archery target (BW-11) that §17's scoring face generalises
   - ../../UX/DESIGN_Seats_And_Hats.md — OWNS seats and hats (Author / Instructor / Trainee); the self-training station is a trainee seat
 -->
 
@@ -519,3 +521,126 @@ sequenceDiagram
 | Q-23 | **when the server is unreachable** | ⭐ a TRAINING run still runs; its attempt waits in the client's in-memory outbox and is sent when the server is back (lost if the station closes first, with a warning). A REHEARSAL does not start, because the check must count |
 | Q-24 | **HTTPS** | ⭐ plain HTTP on the closed exercise LAN first; HTTPS with a server certificate before any network with others on it. ⚠ The PIN crosses the wire in the log-in call |
 | Q-25 | **the posture sensor** | ⭐ measure only (an indicator); making the avatar follow his real posture is a separate design |
+
+## 17. Slice 1 — MARKSMANSHIP *(round 3 — 🔒 user, `2026-11-28`)*
+
+> *"marksmanship is a good area to start with. we might be missing a lot of stuff for that - like a personal weapon device … We might be also missing the
+> scoring of hits to a paper target and different paper target types we can place in the scene. Such targets has different scoring zones (round target, human
+> silhouette target...) … HUD indicators could be as simple as a few small progress bars (stacked vertically) showing the amount of the variable (like weapon
+> stability), color coded to indicate good/intermediate/bad values by color (rainbow style - going from green on the good side via orange in the middle to red
+> on the bad side). validity periods - infinite for the slice 1 · level names - no idea; not even an idea of what the scenarios might look like to train
+> different aspects of the marksmanship; i guess your general military knowledge would help here"*
+
+⭐ **The weapon** the trainee aims is the RIFLE DEVICE: [`DESIGN_Simulated_Devices.md` §3.13g](../devices/DESIGN_Simulated_Devices.md) (SD-S7, D-185–D-192). It covers the
+crosshair adapter for tests, the replica adapter, one fire path, and a human-aimed shot without the simulated aim error. **This section owns the TARGETS, their
+SCORING, the LADDER and the HUD bars.**
+
+**INVENTORY (§17):**
+- `search_graph .*(Target|Silhouette|Bullseye|ScoringZone|Ring|PaperTarget|Popup|PopUp).*` (Class) found `ArcheryScoring`, `ArcheryTargetDto`. Nothing else
+  scores a target.
+- `search_code` found the users: `ArcheryScoreBehavior`, `UrbanCombatTkbCatalog.ArcheryTarget` (2015, hidden from the palette for want of a 3-D look),
+  `bw-archery-contest`.
+- Read: `ArcheryTargetDto.cs`, `ArcheryScoring.cs`, `ArcheryScoreBehavior.cs`, `DetonationNotification.cs` (`HitResolutionSystem.cs:174` publishes a bullet's
+  strike point too), `BodyPartComponents.cs:49-110` (`HitMarks`).
+- Coverage could not be checked.
+
+| the decisions rest on | code — how it IS | design — how it was MEANT to be |
+|---|---|---|
+| a SCORED TARGET exists: a prop type with a scoring face (10 concentric rings); the ring of a strike is the hit's offset in the face's plane; a measure sums the rings of the subject's arrows | ✅ `ArcheryTargetDto.cs`, `ArcheryScoring.RingAt`, `ArcheryScoreBehavior.cs` | ✅ `DESIGN_Bows_And_Crossbows.md` BW-11 |
+| a BULLET's strike on a prop is published with its point, as an arrow's is | ✅ `HitResolutionSystem.cs:174` → `DetonationNotification` (`HitX/Y/Z`) | ✅ (the combat events) |
+| the HOLES in the paper exist: `HitMarks`, a replicated ring of 24 marks in the struck body's frame, which the viewer draws | ✅ `BodyPartComponents.cs:59-110`; drawn in `EntityBodyLayer3D` | ✅ HL-8 (CE-3210), BW-11 |
+| ⚠ `ArcheryScore` counts only ARROWS (a round whose look sticks) and only RINGS | ✅ `ArcheryScoreBehavior.cs` summary | ✅ BW-11 (archery only) |
+| the proven solution: a range scores a hit by the ZONE of the target face it lands in; round faces use concentric rings, silhouettes use shaped zones; field fire uses pop-up targets for a timed exposure, and advanced courses use movers and no-shoot targets. We ADOPT it: it is what an instructor expects to see, and the zone test is a point-in-shape check in the face's own plane, which `RingAt` already does for circles | — | ⭐ general range practice; ⛔ no design in `docs/` / `.dev/` for zone shapes |
+
+### 17.1 The scoring face — one model for every paper target
+
+```mermaid
+classDiagram
+  direction LR
+  class ScoringFaceDto { <<TKB Body.ScoringFace — generalises ArcheryTargetDto>> FaceCentreZ · Width · Height · Zones (inner first) · NoShoot }
+  class ScoringZone { Name · Shape (Circle · Ellipse · Rect · Polygon, face metres) · Points · Required }
+  class TargetScoring { <<generalises ArcheryScoring>> ZoneAt(world, target, hit, travel) → zone, face x / y }
+  class TargetMechanism { <<new component>> Static · PopUp(up s, down s, falls when hit) · Mover(path, speed) }
+  class HitMarks { <<EXISTS>> the holes }
+  class TargetScore { <<new measure — ArcheryScore routes here>> Σ points · hits · zone counts · per shooter }
+  class Dispersion { <<new measure>> group size · mean point of impact vs aim point }
+  class MissBias { <<new measure>> }
+  ScoringFaceDto *-- ScoringZone
+  TargetScoring ..> ScoringFaceDto
+  TargetScore --> TargetScoring
+  Dispersion --> TargetScoring
+  MissBias --> TargetScoring
+  TargetScoring ..> HitMarks : the same strike
+```
+
+*What the picture shows that prose hid: the archery target becomes ONE instance of the general face (ten circular zones), so there is one scoring routine. The
+holes are the existing `HitMarks`, and grouping and bias read the same face coordinates the score does.*
+
+| # | decision | why |
+|---|---|---|
+| T-18 | ⭐⭐ **`ScoringFaceDto` replaces `ArcheryTargetDto`'s fields** (the archery target becomes ten circular zones). `ArcheryScoring` routes to `TargetScoring`; `ArcheryScore` stays as a name that routes to `TargetScore` filtered to arrows. | ruling 9 (one implementation); "no rush removals" — the archery contest keeps working unchanged |
+| T-19 | ⭐⭐ **the first target types** (TKB props, a paper face on a stand or a frame): **round 10-ring** (precision and grouping), **full silhouette** (a standing figure: head, centre chest, torso, outer), **half silhouette** (kneeling or in a trench: head + chest), **head target**, **no-shoot silhouette** (a civilian figure: any hit is a penalty and a required failure). Sizes and zone shapes are TKB data. | 🔒 user (*"round target, human silhouette target"*); the common range set |
+| T-20 | ⭐ **target mechanisms**: `Static`, `PopUp` (rises for an exposure, falls when hit or when the time is up; the scenario schedules it), `Mover` (along a path at a speed, walking or running). | the field-fire and advanced courses (§17.3) |
+| T-21 | ⭐ **every hit is kept in face coordinates** (zone, x / y, the shooter, the time) by the scoring measure, and the holes are `HitMarks`. The debrief shows each target's face with its holes, numbered in order, so the trainee SEES his group, his bias and his flinch. | ⭐ the most useful feedback a range gives; the debrief view is a ui item |
+| T-22 | ⭐ **a scoring face is placed from Add Entity ▸ Targets** once it has a 3-D look (a ui item, like the archery target today) | the user's "place in the scene" |
+
+### 17.2 Levels — one scale *(🔒 user: "level names — no idea … your general military knowledge would help")*
+
+| level | name | what he can do | ranges · positions | the check (rehearsal) |
+|---|---|---|---|---|
+| 1 | **Basic** | handle the weapon safely, hold it steady and press the trigger without disturbing the aim; fire a tight group | 25 m (grouping), 100 m (known distance) · prone supported | grouping: 5 rounds within an authored circle, twice |
+| 2 | **Qualified** | hit single targets that appear at unknown ranges for a short time, from the standard positions | 50–300 m pop-ups · prone supported, prone, kneeling, standing | the qualification course: an authored hit count of N exposures. ⭐ Optional GRADES by score band within the level (*marksman · sharpshooter · expert*, as many armies award) |
+| 3 | **Advanced** | engage moving targets, tell hostile from no-shoot, engage several targets quickly, use cover | 50–200 m movers, mixed pop-ups · positions and changes between them | moving + shoot / no-shoot, timed, zero no-shoot hits required |
+| 4 | **Expert** | the same under stress and movement: short sprints between positions, reloads, limited ammunition | mixed, 25–300 m · moving between positions | the stress course: hits, time, no-shoot and muzzle safety required, heart rate recorded |
+
+⭐ Validity: **infinite for slice 1** (🔒 user). The model keeps the field (§6) with "never".
+
+### 17.3 The scenarios of slice 1 — training (T) and rehearsal (R), each in its own folder (T-11)
+
+| # | level | kind | what happens | indicators (§9, §13) |
+|---|---|---|---|---|
+| M-1 | 1 | T | **Grouping 25 m**: three strings of 5 at a round target, prone supported, no time limit; after each string he sees his group | `Dispersion` (group size), `MissBias`, `Steadiness`, rounds |
+| M-2 | 1 | T | **Known distance 100 m**: 10 rounds at a round 10-ring face | `TargetScore` (rings), `Dispersion`, `Steadiness` |
+| M-3 | 1 | R | **Basic check**: two strings of 5 at 25 m; GO when both groups are within the authored size | `Dispersion` (required) |
+| M-4 | 2 | T | **Field fire**: single full silhouettes pop up at 50, 100, 150, 200, 250, 300 m for 5–10 s, in a random order, prone | hit ratio per range, `ReactionTime`, `Steadiness` |
+| M-5 | 2 | T | **Positions**: as M-4 at 50–150 m, a block from each of prone, kneeling and standing, on cue | hit ratio per position, `Steadiness` per position |
+| M-6 | 2 | R | **Qualification**: N exposures 50–300 m across the positions, one round each, with ammunition counted; GO at the authored hit count, grade by band | hits (required), rounds per hit |
+| M-7 | 3 | T | **Movers**: silhouettes walking, then running, across at 50–150 m | `TrackingError`, `MissBias` (lead), hit ratio |
+| M-8 | 3 | T | **Shoot / no-shoot**: hostile and civilian silhouettes pop up together or in turn | hostile hits, no-shoot hits (required 0), `ReactionTime` |
+| M-9 | 3 | R | **Advanced check**: movers + shoot / no-shoot, timed | hits, no-shoot (required 0), time |
+| M-10 | 4 | T | **Stress course**: sprint between three positions, engage two or three targets at each, reload on the move, limited rounds | hits, time, `MuzzleSafety`, `HeartRate` (a sensor or a fake device), rounds per hit |
+| M-11 | 4 | R | **Combat check**: as M-10 with an authored time and a required zero for no-shoot and muzzle-safety failures | the same, required |
+
+⭐ Slice 1 builds **M-1 … M-6** (levels 1–2: static and pop-up targets, the crosshair adapter, the scoring faces). M-7 … M-11 follow with the movers, the
+no-shoot target and the sensors.
+
+### 17.4 The HUD indicators — stacked bars *(🔒 user)*
+
+| | |
+|---|---|
+| ⭐ a small column of bars (one per shown indicator), each with its name, its value and a fill | 🔒 user |
+| ⭐ colour by WHERE the value is between the indicator's `Good` and `Bad` marks: green at good, through orange at the midpoint, to red at bad (a continuous rainbow ramp) | 🔒 user; ⇒ `Indicator` gains `Good` and `Bad` (the pass mark sits between them) |
+| ⭐ the bar fills toward the GOOD side (a steadier hold = a fuller, greener bar) whether lower or higher is better | one reading for every indicator |
+| ⭐ the column is drawn by the Player HUD as `hud.indicators`, from the scenario's `hudIndicators` list (T-7); the instructor toggles each | the mockup comes with the station screens |
+
+### 17.5 Slices
+
+| slice | what | proof (scenarios) | lane |
+|---|---|---|---|
+| **TR-S1a** | the rifle device + the crosshair adapter + one fire path + the human-aimed shot (devices §3.13g D-185–D-188, D-190) | `dv-rifle-crosshair` | coordinator |
+| **TR-S1b** | the scoring face (T-18, archery routed), the five target types, `TargetScore` / `Dispersion` / `MissBias`, hits in face coordinates | `mk-grouping-25` (M-1), `mk-kd-100` (M-2), `bw-archery-contest` unchanged | coordinator |
+| **TR-S1c** | pop-up targets, `ReactionTime`; the courses M-3 … M-6 | `mk-field-fire` (M-4), `mk-qualification` (M-6) | coordinator |
+| **TR-S1d** | the targets' 3-D looks, the Targets group in Add Entity, the HUD bars, the debrief target view with numbered holes | frame rails per mockup | ui |
+| **TR-S2** | the training service core + JSON store + log-in + the attempt writer, embedded (§15) | a run of M-1 records an attempt; progress derived | coordinator |
+| **TR-S3** | the HTTP host + the web app + the remote client; the contract suite on both | the contract suite | coordinator |
+| **TR-S4** | the trainee station screens (log-in · area · offered scenarios · briefing · debrief · progress) | frame rails per mockup | ui |
+| later | the replica adapter (D-187, D-189) with a recorded tracker stream; movers, no-shoot, the sensors; bullet drop and wind (D-191) | `dv-rifle-replica`, M-7 … M-11 | |
+
+## 18. Questions — round 4
+
+| # | question | lean |
+|---|---|---|
+| Q-26 | **the level names** | ⭐ Basic · Qualified · Advanced · Expert (§17.2), with optional grades inside Qualified |
+| Q-27 | **the first lane geometry** | ⭐ a flat range scene: a firing line with lanes, target lines at 25 / 50 / 100 … 300 m (one generated scene, reused by every marksmanship scenario) |
+| Q-28 | **mockups next** | ⭐ the trainee station screens + the HUD bars + the debrief target view, together, before TR-S1d / TR-S4 |
+| Q-29 | **build order** | ⭐ TR-S1a → TR-S1b → TR-S1c first (they prove the shooting chain and the scoring with no service), then TR-S2 |
