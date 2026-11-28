@@ -493,7 +493,7 @@ sequenceDiagram
   Note over St,Env: the scenario runs — indicators are its own objectives (T-3)
   Env->>Env: ExerciseResult.Phase = Ended
   Env->>Sv: RecordAttempt(attemptId, indicators, aggregate, GO / NO-GO, recording ref)
-  Sv->>Ts: append; progress re-derived
+  Sv->>Ts: append — progress re-derived
   St->>Sv: Progress(session) → the debrief's "your level" line
 ```
 
