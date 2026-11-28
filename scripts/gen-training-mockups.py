@@ -3,7 +3,8 @@
 log in → skill areas → the area's plan and offered scenarios → briefing → the run with the HUD indicator bars → the debrief at the end → progress and trends.
 Built on scripts/mockup_kit.py (the ImGui house style; icons are FontAwesome glyphs in the colour of their meaning — R-4139).
 
-    python3 scripts/gen-training-mockups.py      # -> docs/designs/training/mockups/training-self-training.svg
+    python3 scripts/gen-training-mockups.py      # -> docs/designs/training/mockups/training-self-training.svg (T1–T8)
+                                                  #    + docs/designs/training/mockups/marksmanship-debrief.svg (T9–T10, DESIGN_Marksmanship_Training §5)
 
 SCOPE (R-4151):
   SPECIFIES  T9 the debrief target view with Show aim (the 15-point traces) · T10 the replay gizmo (3-D target, traces, holes, bore lines, hover card).
@@ -26,7 +27,7 @@ IND = {"steady": ("Steadiness", HAND, C.TEAL), "group": ("Group size", TO_DOT, C
        "hits": ("Hits", CIRCLE_DOT, C.GREEN), "react": ("Reaction time", STOPWATCH, C.AMBER), "bias": ("Miss bias", COMPASS, C.VIOLET),
        "heart": ("Heart rate", HEART, C.PINK)}
 
-W, H = 1460, 3010
+W, H = 1460, 2420
 s = Svg(W, H, "Trainee station — SELF-TRAINING, slice 1 marksmanship  (DESIGN_Trainee_Training_And_Assessment §19; §5, §15, §17)",
         "Full colour = SPECIFIED · grey dashed + 'unchanged' = CONTEXT · people, ids and units are invented examples.")
 
@@ -339,9 +340,17 @@ y = legend(x, y + SH + 14, "ICON (the indicator's own, in its colour) · name ·
            ["⭐ Indicator gains Good and Bad (§17.4) and an icon name (TKB / the scenario's assessment, defaulted per indicator kind)."])
 
 
+OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "designs", "training", "mockups")
+os.makedirs(OUT_DIR, exist_ok=True)
+s.save(os.path.join(OUT_DIR, "training-self-training.svg"))
+
+# ══ the MARKSMANSHIP sheet (DESIGN_Marksmanship_Training.md §5) — the type's own panels ══════════════════════════════════════
+s = Svg(W, 650, "Marksmanship — the debrief body and the replay gizmo  (DESIGN_Marksmanship_Training §3–§5)",
+        "Full colour = SPECIFIED · grey dashed + 'unchanged' = CONTEXT · people, ids and units are invented examples.")
+
 # ── T9 · the debrief's target view with Show aim ───────────────────────────────────────────────────────────
-x, y = COL[0], 2400
-y = head(x, y, "T9 · DEBRIEF ▸ the target view with SHOW AIM — each shot's aim trace on the face (§20.3)",
+x, y = COL[0], 70
+y = head(x, y, "T9 · DEBRIEF ▸ the target view with SHOW AIM — each shot's aim trace on the face (§3, §5)",
          "Scope: the marksmanship debrief body's target view (T6, right half), enlarged, with the trace toggle on and one shot selected.")
 top = screen(x, y, SW, SH)
 s.separator_text(x + 16, top + 8, "Your hits — 25 m round target · string 2", x + SW - 16)
@@ -394,9 +403,9 @@ y = legend(x, y + SH + 14, "Show aim and Group circle toggles · the face with i
             "PROPOSAL: clicking a hole selects it; the trace's last point before the hole is the shot itself (point 8)."])
 
 # ── T10 · replay — the AimedShot gizmo in 3-D ──────────────────────────────────────────────────────────────
-x, y = COL[1], 2400
-y = head(x, y, "T10 · REPLAY — the AimedShot gizmo: traces and holes on the targets, the bore lines, a hover card (§20.4)",
-         "Scope: the 3-D layer drawn in replay, in the debrief's Watch replay and for an instructor live; never for the trainee during the run (T-38).")
+x, y = COL[1], 70
+y = head(x, y, "T10 · REPLAY — the AimedShot gizmo: traces and holes on the targets, the bore lines, a hover card (§4, in DAR)",
+         "Scope: the 3-D layer drawn in the debrief's replay — During Action Review (T-45) — and for an instructor live; never for the trainee during the run (T-38).")
 s.rect(x, y, SW, SH, "#6F8FB0"); s.rect(x, y + SH * 0.42, SW, SH * 0.58, "#6B7F4A")
 ctx(x + 4, y + 4, SW - 8, SH - 8, "unchanged — the 3-D view")
 lx = x + 120; ly = y + SH - 30
@@ -428,7 +437,5 @@ y = legend(x, y + SH + 14, "the Training layer toggle · on every target face: e
            ["⭐ It reads the recorded AimedShot entities (T-37) — the same records the debrief and the measures read.",
             "PROPOSAL: a bore line for the hovered shot only (all of them clutter a 40-shot course); the layer sits beside the existing Fire traces toggle."])
 
-os.makedirs(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "designs", "training", "mockups"), exist_ok=True)
-out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "designs", "training", "mockups", "training-self-training.svg")
-s.save(out)
-print(out)
+s.save(os.path.join(OUT_DIR, "marksmanship-debrief.svg"))
+print(OUT_DIR)

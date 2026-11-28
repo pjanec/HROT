@@ -7,7 +7,8 @@ stale-below: `## ⛔ HISTORY — the decision record` (every amendment round —
 known-rot: `ValueBinding` (D-17 / D-23, §3.6) is kept as an option and is in no slice (no device needs it yet) · `BeginScope` / `EndScope` (§3.6) may change shape after R7-13's measurement (before SD-S1's ui half)
 known-conflict: ../../DESIGN_Player_HUD_And_Debrief.md §1 (every HUD element a `hud.*` feature in ONE overlay) — reconciled by R3-7 (§3.6: the station's view filter applies the `hud.*` features to non-device sources; a device's own HUD is not feature-gated); open until SD-S7 moves the overlay's parts into projectors
 related-designs:
-  - ../training/DESIGN_Trainee_Training_And_Assessment.md — OWNS training and assessment: §17 the paper targets, scoring and courses the rifle device (§3.13g) shoots; §14 devices as measurement channels
+  - ../training/DESIGN_Trainee_Training_And_Assessment.md — OWNS training and assessment: §14 devices as measurement channels
+  - ../training/DESIGN_Marksmanship_Training.md — OWNS the paper targets, scoring and courses the rifle device (§3.13g) shoots
   - ../../UX/DESIGN_Details_Forms.md — OWNS the Details forms and `FormList`; §3.10b adds the Unit form's Kit list, a type add to `FormList`, and a Device form
   - ../../DESIGN_Add_Entity_Picker.md — OWNS the one type picker (the gallery); §3.10b adds its Devices filter (device types stay off the map palette)
   - ../vehicle-tactics/DESIGN_Missiles_And_Ammo.md — OWNS the guided round and its guidance laws (M4 §3); §3.13b adds `GuidedRound.Device`, the device's guide line for `Command` and `GuidanceKind.Manual`
@@ -2022,7 +2023,7 @@ growth, `RemoteOperated`, the `ControlUnit` device and its HUD (panels 20–23),
 - `search_graph`:
   - `.*(Fire|Shoot|Trigger|Aim).*(Intent|Request|Command|Input|Controller|System).*` (Class) returned `FireProcessingSystem`, `FireRequestEvent`, `WeaponFireIntent` and the fire translators;
   - `.*(Possess|Operated|FpsView|FirstPerson|Crosshair|Reticle).*` returned `PossessionSystem`, `PossessionStation`, `OperatedDevices`, `PossessedBy`;
-  - `.*(Target|Silhouette|…|PaperTarget|Popup).*` found **`ArcheryScoring`, `ArcheryTargetDto`** (the scored face — owned by the training design §17).
+  - `.*(Target|Silhouette|…|PaperTarget|Popup).*` found **`ArcheryScoring`, `ArcheryTargetDto`** (the scored face — owned by DESIGN_Marksmanship_Training.md §2.1).
 - Grep: `OperatorInput>` found ONE reader, `OperatorControlBehavior`.
 - Read:
   - `Possession.cs:383-400` (`ApplyFrame`);
@@ -2079,7 +2080,7 @@ sequenceDiagram
   M->>D: read WeaponDeviceAim + DevicePoses.TryWorld
   M->>F: AimAndFireParams Operator Human, Point = bore line at the sight zero
   F->>T: the round (σ = PrecisionMils only)
-  T-->>T: HitMarks + the scoring zone (training §17)
+  T-->>T: HitMarks + the scoring zone (marksmanship design §2.1)
 ```
 
 | # | decision | why |

@@ -1,0 +1,151 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1460' height='650' viewBox='0 0 1460 650'>
+<rect x='0' y='0' width='1460' height='650' fill='#1B1B1F' rx='0' opacity='1'/>
+<text x='20' y='26' fill='#E8E8EE' font-size='14' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Marksmanship — the debrief body and the replay gizmo  (DESIGN_Marksmanship_Training §3–§5)</text>
+<text x='20' y='44' fill='#8A8A96' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Full colour = SPECIFIED · grey dashed + 'unchanged' = CONTEXT · people, ids and units are invented examples.</text>
+<text x='30' y='70' fill='#E8E8EE' font-size='13.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>T9 · DEBRIEF ▸ the target view with SHOW AIM — each shot's aim trace on the face (§3, §5)</text>
+<text x='30' y='88' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Scope: the marksmanship debrief body's target view (T6, right half), enlarged, with the trace toggle on and one shot selected.</text>
+<rect x='30' y='105.5' width='680' height='400' fill='#0F0F0F' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<rect x='30' y='105.5' width='680' height='26' fill='#294A7A' rx='0' opacity='1'/>
+<path d='M265 256Q304 256 336 236V-64H144V110L90 20Q81 5 66 1Q50 -3 36 6Q21 15 17 30Q13 46 22 60L98 189Q117 221 147 238Q178 256 215 256H265ZM160 368Q161 413 200 437Q240 459 280 437Q319 413 320 368Q319 323 280 299Q240 277 200 299Q161 323 160 368ZM448 448Q463 447 464 432V316Q479 307 480 288V179L496 184V240Q497 255 512 256H528Q543 255 544 240V155Q543 144 533 140L480 123V96H528Q543 95 544 80V64Q543 49 528 48H484L507 -44Q509 -62 492 -64H432Q417 -63 416 -48V48H400Q386 48 377 57Q368 66 368 80V224Q368 238 377 247Q386 256 400 256V288Q401 307 416 316V416Q401 417 400 432Q401 447 416 448H432Z' fill='#FFFFFF' fill-opacity='1' transform='translate(38,123.154296875) scale(0.025390625,-0.025390625)'/>
+<text x='58' y='123.5' fill='#FFFFFF' font-size='12.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>HROT · Trainee station</text>
+<path d='M224 192Q259 192 288 209Q317 226 335 256Q352 286 352 320Q352 354 335 384Q317 414 288 431Q259 448 224 448Q189 448 160 431Q131 414 113 384Q96 354 96 320Q96 286 113 256Q131 226 160 209Q189 192 224 192ZM178 144Q103 142 52 92Q2 41 0 -34Q0 -47 9 -55Q17 -64 30 -64H418Q431 -64 439 -55Q448 -47 448 -34Q446 41 396 92Q345 142 270 144H178Z' fill='#5AA9FF' fill-opacity='1' transform='translate(460,123.2578125) scale(0.0234375,-0.0234375)'/>
+<text x='478' y='123.5' fill='#C8C8D0' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Pvt. Adam Král · 2nd Coy</text>
+<path d='M378 342 501 219 378 342 501 219Q512 208 512 192Q512 176 501 165L378 42Q368 32 354 32Q340 32 330 42Q320 52 320 66V128H192Q178 128 169 137Q160 146 160 160V224Q160 238 169 247Q178 256 192 256H320V318Q320 332 330 342Q340 352 354 352Q368 352 378 342ZM160 352H96H160H96Q82 352 73 343Q64 334 64 320V64Q64 50 73 41Q82 32 96 32H160Q174 32 183 23Q192 14 192 0Q192 -14 183 -23Q174 -32 160 -32H96Q55 -31 28 -4Q1 23 0 64V320Q1 361 28 388Q55 415 96 416H160Q174 416 183 407Q192 398 192 384Q192 370 183 361Q174 352 160 352Z' fill='#A0A0AA' fill-opacity='1' transform='translate(688,123.2578125) scale(0.0234375,-0.0234375)'/>
+<text x='46' y='151.5' fill='#9FB7D8' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Your hits — 25 m round target · string 2</text>
+<line x1='298.9' y1='147.5' x2='694' y2='147.5' stroke='#4A4A55' stroke-width='1'/>
+<rect x='50' y='165.5' width='19' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<path d='M54 175.5 l4 4 l7 -9' stroke='#4296FA' stroke-width='2.2' fill='none'/>
+<text x='76' y='179.5' fill='#FFFFFF' font-size='12.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Show aim</text>
+<rect x='160' y='165.5' width='19' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<path d='M164 175.5 l4 4 l7 -9' stroke='#4296FA' stroke-width='2.2' fill='none'/>
+<text x='186' y='179.5' fill='#FFFFFF' font-size='12.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Group circle</text>
+<clipPath id='t9clip'><rect x='50' y='193.5' width='360' height='300' rx='4'/></clipPath><g clip-path='url(#t9clip)'>
+<rect x='50' y='193.5' width='360' height='300' fill='#E8E2D0' rx='0' opacity='1'/>
+<circle cx='235' cy='346.5' r='520.0' fill='#E8E2D0' stroke='#1A1A1A' stroke-width='0.8'/>
+<circle cx='235' cy='346.5' r='468.0' fill='#E8E2D0' stroke='#1A1A1A' stroke-width='0.8'/>
+<circle cx='235' cy='346.5' r='416.0' fill='#E8E2D0' stroke='#1A1A1A' stroke-width='0.8'/>
+<circle cx='235' cy='346.5' r='364.0' fill='#E8E2D0' stroke='#1A1A1A' stroke-width='0.8'/>
+<circle cx='235' cy='346.5' r='312.0' fill='#E8E2D0' stroke='#1A1A1A' stroke-width='0.8'/>
+<circle cx='235' cy='346.5' r='260.0' fill='#E8E2D0' stroke='#1A1A1A' stroke-width='0.8'/>
+<circle cx='235' cy='346.5' r='208.0' fill='#1A1A1A' stroke='#E8E2D0' stroke-width='0.8'/>
+<circle cx='235' cy='346.5' r='156.0' fill='#1A1A1A' stroke='#E8E2D0' stroke-width='0.8'/>
+<circle cx='235' cy='346.5' r='104.0' fill='#1A1A1A' stroke='#E8E2D0' stroke-width='0.8'/>
+<circle cx='235' cy='346.5' r='52.0' fill='#1A1A1A' stroke='#E8E2D0' stroke-width='0.8'/>
+<path d='M215 387 L203 364 L173 362 L190 379 L209 388 L192 380 L185 371 L193 376' stroke='#5AA9FF' stroke-width='1.3' fill='none' opacity='0.45'/>
+<path d='M193 376 L191 379 L183 386 L178 378 L182 363 L178 366 L164 387 L164 395' stroke='#B8B8C4' stroke-width='1.1' fill='none' stroke-dasharray='3 2' opacity='0.45'/>
+<circle cx='193' cy='376' r='5' fill='#FFFFFF' stroke='#000' stroke-width='1'/>
+<text x='201.0' y='370.5' fill='#FFFFFF' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>1</text>
+<path d='M277 404 L240 394 L237 411 L267 426 L262 420 L242 407 L250 407 L253 412' stroke='#5AA9FF' stroke-width='1.3' fill='none' opacity='0.45'/>
+<path d='M253 412 L255 422 L253 424 L259 415 L266 416 L260 437 L258 453 L271 443' stroke='#B8B8C4' stroke-width='1.1' fill='none' stroke-dasharray='3 2' opacity='0.45'/>
+<circle cx='253' cy='412' r='5' fill='#FFFFFF' stroke='#000' stroke-width='1'/>
+<text x='261.0' y='406.5' fill='#FFFFFF' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>2</text>
+<path d='M293 309 L265 321 L291 341 L307 340 L283 324 L278 319 L294 327 L289 328' stroke='#5AA9FF' stroke-width='2.2' fill='none' opacity='1'/>
+<path d='M289 328 L293 331 L300 321 L312 313 L316 324 L314 338 L326 330 L341 306' stroke='#B8B8C4' stroke-width='2' fill='none' stroke-dasharray='3 2' opacity='1'/>
+<circle cx='293' cy='309' r='2.2' fill='#5AA9FF'/>
+<circle cx='265' cy='321' r='2.2' fill='#5AA9FF'/>
+<circle cx='291' cy='341' r='2.2' fill='#5AA9FF'/>
+<circle cx='307' cy='340' r='2.2' fill='#5AA9FF'/>
+<circle cx='283' cy='324' r='2.2' fill='#5AA9FF'/>
+<circle cx='278' cy='319' r='2.2' fill='#5AA9FF'/>
+<circle cx='294' cy='327' r='2.2' fill='#5AA9FF'/>
+<circle cx='289' cy='328' r='2.2' fill='#5AA9FF'/>
+<circle cx='293' cy='331' r='2.2' fill='#5AA9FF'/>
+<circle cx='300' cy='321' r='2.2' fill='#5AA9FF'/>
+<circle cx='312' cy='313' r='2.2' fill='#5AA9FF'/>
+<circle cx='316' cy='324' r='2.2' fill='#5AA9FF'/>
+<circle cx='314' cy='338' r='2.2' fill='#5AA9FF'/>
+<circle cx='326' cy='330' r='2.2' fill='#5AA9FF'/>
+<circle cx='341' cy='306' r='2.2' fill='#5AA9FF'/>
+<circle cx='289' cy='328' r='6' fill='#FFFFFF' stroke='#F2C033' stroke-width='2'/>
+<text x='297.0' y='322.5' fill='#F2C033' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>3</text>
+<path d='M203 285 L210 309 L242 314 L229 298 L208 287 L222 294 L231 303 L223 298' stroke='#5AA9FF' stroke-width='1.3' fill='none' opacity='0.45'/>
+<path d='M223 298 L220 291 L223 276 L225 276 L217 286 L216 279 L225 252 L222 235' stroke='#B8B8C4' stroke-width='1.1' fill='none' stroke-dasharray='3 2' opacity='0.45'/>
+<circle cx='223' cy='298' r='5' fill='#FFFFFF' stroke='#000' stroke-width='1'/>
+<text x='231.0' y='292.5' fill='#FFFFFF' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>4</text>
+<path d='M282 394 L317 407 L325 393 L295 376 L296 380 L317 393 L311 395 L307 388' stroke='#5AA9FF' stroke-width='1.3' fill='none' opacity='0.45'/>
+<path d='M307 388 L308 390 L313 398 L311 419 L307 432 L315 423 L321 416 L312 434' stroke='#B8B8C4' stroke-width='1.1' fill='none' stroke-dasharray='3 2' opacity='0.45'/>
+<circle cx='307' cy='388' r='5' fill='#FFFFFF' stroke='#000' stroke-width='1'/>
+<text x='315.0' y='382.5' fill='#FFFFFF' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>5</text>
+<circle cx='253' cy='360.5' r='100' fill='none' stroke='#5BD06A' stroke-width='1.6' stroke-dasharray='5 3'/>
+<path d='M247 360.5 h12 M253 354.5 v12' stroke='#5BD06A' stroke-width='1.8'/>
+</g>
+<rect x='50' y='193.5' width='360' height='300' fill='none' rx='4' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<text x='56' y='487.5' fill='#9A9AA6' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>zoomed to the group · scroll to zoom, drag to pan</text>
+<rect x='420' y='201.5' width='274' height='230' fill='#2B2F38' rx='4' opacity='1'/>
+<text x='432' y='223.5' fill='#F2C033' font-size='14' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>Shot 3</text>
+<text x='682' y='223.5' fill='#FFFFFF' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>ring 8 · 8 pts</text>
+<path d='M288 416Q288 430 279 439Q270 448 256 448Q242 448 233 439Q224 430 224 416V208Q223 193 208 192Q193 193 192 208V384Q192 398 183 407Q174 416 160 416Q146 416 137 407Q128 398 128 384V112Q128 110 128 107L68 165Q55 176 39 176Q23 176 11 164Q0 151 0 135Q0 119 12 107L125 0Q192 -63 285 -64H304Q379 -62 428 -12Q478 37 480 112V320Q480 334 471 343Q462 352 448 352Q434 352 425 343Q416 334 416 320V208Q415 193 400 192Q385 193 384 208V384Q384 398 375 407Q366 416 352 416Q338 416 329 407Q320 398 320 384V208Q319 193 304 192Q289 193 288 208V416Z' fill='#3EC6B0' fill-opacity='1' transform='translate(432,250.2578125) scale(0.0234375,-0.0234375)'/>
+<text x='450' y='250.5' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>1.4 mil — unsteady before the press</text>
+<path d='M176 448Q162 448 153 439Q144 430 144 416Q144 402 153 393Q162 384 176 384H192V350Q116 336 67 280Q18 224 16 144Q18 56 77 -3Q136 -62 224 -64Q312 -62 371 -3Q430 56 432 144Q431 208 399 257L423 281Q432 291 432 304Q432 317 423 327Q413 336 400 336Q387 336 377 327L356 305Q313 340 256 350V384H272Q286 384 295 393Q304 402 304 416Q304 430 295 439Q286 448 272 448H224ZM248 256V128V256V128Q246 106 224 104Q202 106 200 128V256Q202 278 224 280Q246 278 248 256Z' fill='#F2C033' fill-opacity='1' transform='translate(432,272.2578125) scale(0.0234375,-0.0234375)'/>
+<text x='450' y='272.5' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>—  (static target)</text>
+<path d='M256 -64Q326 -63 384 -30Q442 4 478 64Q512 125 512 192Q512 259 478 320Q442 380 384 414Q326 447 256 448Q186 447 128 414Q70 380 34 320Q0 259 0 192Q0 125 34 64Q70 4 128 -30Q186 -63 256 -64ZM307 123 162 67 307 123 162 67Q147 63 137 73Q127 83 131 98L187 243Q192 256 205 261L350 317Q365 321 375 311Q385 301 381 286L325 141Q320 128 307 123ZM288 192Q288 206 279 215Q270 224 256 224Q242 224 233 215Q224 206 224 192Q224 178 233 169Q242 160 256 160Q270 160 279 169Q288 178 288 192Z' fill='#B07CF0' fill-opacity='1' transform='translate(432,294.2578125) scale(0.0234375,-0.0234375)'/>
+<text x='450' y='294.5' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>pulled right after the press</text>
+<line x1='432' y1='311.5' x2='682' y2='311.5' stroke='#4A4A55' stroke-width='1'/>
+<path d='M434 329.5 h22' stroke='#5AA9FF' stroke-width='2'/>
+<text x='462' y='333.5' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>1 s before the shot</text>
+<path d='M434 349.5 h22' stroke='#B8B8C4' stroke-width='2' stroke-dasharray='3 2'/>
+<text x='462' y='353.5' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>1 s after (the follow-through)</text>
+<circle cx='445' cy='369.5' r='9' fill='none' stroke='#5BD06A' stroke-width='1.6' stroke-dasharray='4 2'/>
+<text x='462' y='373.5' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>group 3.4 cm · centre + cross</text>
+<text x='557' y='449.5' fill='#6AB0FF' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>◀ shot 3 of 5 ▶     ◀ string 2 of 3 ▶</text>
+<text x='30' y='519.5' fill='#5BD06A' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>SPECIFIES</text>
+<text x='96' y='519.5' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Show aim and Group circle toggles · the face with its rings · per shot: the 15-point trace (solid blue = the second</text>
+<text x='96' y='533.0' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>BEFORE, dashed grey = the second AFTER), the hole numbered in firing order · the selected shot full strength</text>
+<text x='96' y='546.5' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>with its points, the others faded · the group circle and its centre · the shot card: ring and points, steadiness,</text>
+<text x='96' y='560.0' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>reaction, the follow-through, the legend · ◀ ▶ through shots and strings</text>
+<text x='30' y='575.5' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>⭐ A miss shows its trace on the target it passed closest to, the 'hole' drawn hollow where the line crossed the face's plane (T-34).</text>
+<text x='30' y='591.0' fill='#F2C033' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>PROPOSAL: clicking a hole selects it; the trace's last point before the hole is the shot itself (point 8).</text>
+<text x='750' y='70' fill='#E8E8EE' font-size='13.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>T10 · REPLAY — the AimedShot gizmo: traces and holes on the targets, the bore lines, a hover card (§4, in DAR)</text>
+<text x='750' y='88' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Scope: the 3-D layer drawn in the debrief's replay — During Action Review (T-45) — and for an instructor live; never for the</text>
+<text x='750' y='101.5' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>trainee during the run (T-38).</text>
+<rect x='750' y='119.0' width='680' height='400' fill='#6F8FB0' rx='0' opacity='1'/>
+<rect x='750' y='287.0' width='680' height='231.99999999999997' fill='#6B7F4A' rx='0' opacity='1'/>
+<rect x='754' y='123.0' width='672' height='392' fill='none' rx='0' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='1423' y='120.0' fill='#8A8A96' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>unchanged — the 3-D view</text>
+<path d='M830 489.0 L1080 293.0 M1050 489.0 L1170 293.0 M1270 489.0 L1260 293.0' stroke='#C8C8A0' stroke-width='1' opacity='0.5'/>
+<path d='M870 459.0 L1120 269.0' stroke='#F2C033' stroke-width='1.6' stroke-dasharray='6 4'/>
+<rect x='850' y='443.0' width='34' height='22' fill='#3A4A2A' rx='3' opacity='1'/>
+<path d='M265 256Q304 256 336 236V-64H144V110L90 20Q81 5 66 1Q50 -3 36 6Q21 15 17 30Q13 46 22 60L98 189Q117 221 147 238Q178 256 215 256H265ZM160 368Q161 413 200 437Q240 459 280 437Q319 413 320 368Q319 323 280 299Q240 277 200 299Q161 323 160 368ZM448 448Q463 447 464 432V316Q479 307 480 288V179L496 184V240Q497 255 512 256H528Q543 255 544 240V155Q543 144 533 140L480 123V96H528Q543 95 544 80V64Q543 49 528 48H484L507 -44Q509 -62 492 -64H432Q417 -63 416 -48V48H400Q386 48 377 57Q368 66 368 80V224Q368 238 377 247Q386 256 400 256V288Q401 307 416 316V416Q401 417 400 432Q401 447 416 448H432Z' fill='#5AA9FF' fill-opacity='1' transform='translate(858,459.447265625) scale(0.029296875,-0.029296875)'/>
+<rect x='1080' y='219.0' width='80' height='104' fill='#D8C9A8' rx='2' opacity='1'/>
+<circle cx='1120' cy='241.0' r='11' fill='#3A3A3A'/><path d='M1098 257.0 q22 -9 44 0 l5 62 h-54 z' fill='#3A3A3A'/>
+<path d='M1110 293.0 L1116 285.0 L1113 279.0 L1121 275.0 L1118 271.0 L1124 269.0 L1120 273.0 L1122 271.0' stroke='#5AA9FF' stroke-width='2' fill='none'/>
+<path d='M1122 271.0 L1128 265.0 L1132 259.0' stroke='#E0E0E8' stroke-width='1.6' stroke-dasharray='3 2' fill='none'/>
+<circle cx='1122' cy='271.0' r='4' fill='#FFFFFF' stroke='#000' stroke-width='1'/>
+<text x='1128' y='267.0' fill='#000' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>1</text>
+<circle cx='1110' cy='299.0' r='4' fill='#FFFFFF' stroke='#000' stroke-width='1'/>
+<text x='1116' y='295.0' fill='#000' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>2</text>
+<rect x='1240' y='269.0' width='40' height='52' fill='#D8C9A8' rx='1' opacity='1'/>
+<circle cx='1260' cy='280.0' r='6' fill='#3A3A3A'/><path d='M1249 288.0 q11 -5 22 0 l3 31 h-28 z' fill='#3A3A3A'/>
+<path d='M1246 309.0 L1252 303.0 L1248 299.0 L1243 297.0' stroke='#5AA9FF' stroke-width='1.6' fill='none'/>
+<circle cx='1243' cy='297.0' r='3.5' fill='none' stroke='#E65555' stroke-width='1.6'/>
+<rect x='1170' y='349.0' width='236' height='74' fill='#141418' rx='3' stroke='#4A4A55' stroke-width='1' opacity='1'/>
+<text x='1178' y='365.0' fill='#FFFFFF' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Shot 1 · Pvt. Adam Král · 100 m</text>
+<text x='1178' y='381.0' fill='#FFFFFF' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>hit · centre chest · 5 pts</text>
+<text x='1178' y='397.0' fill='#FFFFFF' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>steadiness 0.7 mil · reaction 2.1 s</text>
+<text x='1178' y='413.0' fill='#FFFFFF' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>fired 00:03:41.2</text>
+<rect x='764' y='133.0' width='214' height='70' fill='#0B0B0E' rx='3' opacity='0.8'/>
+<text x='774' y='151.0' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Layers</text>
+<rect x='774' y='159.0' width='19' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<path d='M778 169.0 l4 4 l7 -9' stroke='#4296FA' stroke-width='2.2' fill='none'/>
+<path d='M448 192Q448 244 422 288Q397 332 352 358Q307 384 256 384Q205 384 160 358Q115 332 90 288Q64 244 64 192Q64 140 90 96Q115 52 160 26Q205 0 256 0Q307 0 352 26Q397 52 422 96Q448 140 448 192ZM0 192Q1 262 34 320Q68 378 128 414Q189 448 256 448Q323 448 384 414Q444 378 478 320Q511 262 512 192Q511 122 478 64Q444 6 384 -30Q323 -64 256 -64Q189 -64 128 -30Q68 6 34 64Q1 122 0 192ZM256 112Q301 113 325 152Q347 192 325 232Q301 271 256 272Q211 271 187 232Q165 192 187 152Q211 113 256 112ZM256 336Q295 336 328 317Q361 298 381 264Q400 230 400 192Q400 154 381 120Q361 86 328 67Q295 48 256 48Q217 48 184 67Q151 86 131 120Q112 154 112 192Q112 230 131 264Q151 298 184 317Q217 336 256 336ZM224 192Q224 206 233 215Q242 224 256 224Q270 224 279 215Q288 206 288 192Q288 178 279 169Q270 160 256 160Q242 160 233 169Q224 178 224 192Z' fill='#E65555' fill-opacity='1' transform='translate(800,171.7578125) scale(0.0234375,-0.0234375)'/>
+<text x='818' y='173.0' fill='#FFFFFF' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Training — aim and hits</text>
+<rect x='774' y='181.0' width='19' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<text x='800' y='195.0' fill='#808080' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Fire traces (debug)</text>
+<path d='M1122 249.0 L1184 211.0' stroke='#5A5A66' stroke-width='1' stroke-dasharray='3 3' fill='none'/>
+<text x='1190' y='215.0' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>the trace up to the shot (blue),</text>
+<text x='1190' y='229.0' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>the follow-through (dashed),</text>
+<text x='1190' y='243.0' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>the holes numbered</text>
+<path d='M990 379.0 L904 429.0' stroke='#5A5A66' stroke-width='1' stroke-dasharray='3 3' fill='none'/>
+<text x='910' y='433.0' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>the bore line: muzzle → face</text>
+<path d='M1245 297.0 L1304 247.0' stroke='#5A5A66' stroke-width='1' stroke-dasharray='3 3' fill='none'/>
+<text x='1310' y='251.0' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>a miss: hollow red ring</text>
+<text x='1310' y='265.0' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>where the line crossed</text>
+<text x='750' y='533.0' fill='#5BD06A' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>SPECIFIES</text>
+<text x='816' y='533.0' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>the Training layer toggle · on every target face: each shot's trace (blue before, dashed after), the holes</text>
+<text x='816' y='546.5' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>numbered (a miss as a hollow red ring where the line crossed the face's plane) · the selected / hovered shot's bore</text>
+<text x='816' y='560.0' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>line from the muzzle to the face · the hover card: shot, shooter, range, zone and points, steadiness, reaction, time</text>
+<text x='816' y='573.5' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>· shots up to the replay's current time only</text>
+<text x='750' y='589.0' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>⭐ It reads the recorded AimedShot entities (T-37) — the same records the debrief and the measures read.</text>
+<text x='750' y='604.5' fill='#F2C033' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>PROPOSAL: a bore line for the hovered shot only (all of them clutter a 40-shot course); the layer sits beside the existing Fire</text>
+<text x='750' y='618.0' fill='#F2C033' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>traces toggle.</text>
+</svg>

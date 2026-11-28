@@ -7,7 +7,7 @@ stale-below: nothing
 known-rot: none yet
 known-conflict: none
 related-designs:
-  - designs/training/DESIGN_Trainee_Training_And_Assessment.md — §20 adds AimedShot records (a trainee's shots with the aim trace) and an AimedShotGizmo that mirrors §5's FireTraceGizmo
+  - designs/training/DESIGN_Marksmanship_Training.md — §3–§4 add AimedShot records (a trainee's shots with the aim trace) and an AimedShotGizmo that mirrors §5's FireTraceGizmo
   - DESIGN_Vehicle_Breaching.md — reads §3's material resistance for a vehicle's break-through and for blasts breaching free walls (garden walls are panels, breached through the one `BuildingDamage` record)
   - DESIGN_Director_Timeline_Editor.md — its View track switches these layers through the film's transient override (R-4060)
   - DESIGN_Entity_Brain_View.md — the Brain tab's "Show on map" pins the §5b gizmo families on one unit
