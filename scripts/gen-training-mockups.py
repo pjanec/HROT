@@ -435,7 +435,7 @@ s.callout(x + 240, y + 260, x + 160, y + 310, ["the bore line: muzzle → face"]
 s.callout(x + 495, y + 178, x + 560, y + 128, ["a miss: hollow red ring", "where the line crossed"])
 y = legend(x, y + SH + 14, "the Training layer toggle · on every target face: each shot's trace (blue before, dashed after), the holes numbered (a miss as a hollow red ring where the line crossed the face's plane) · the selected / hovered shot's bore line from the muzzle to the face · the hover card: shot, shooter, range, zone and points, steadiness, reaction, time · shots up to the replay's current time only",
            ["⭐ It reads the recorded AimedShot entities (T-37) — the same records the debrief and the measures read.",
-            "PROPOSAL: a bore line for the hovered shot only (all of them clutter a 40-shot course); the layer sits beside the existing Fire traces toggle."])
+            "⭐ A bore line for the HOVERED shot only (T-85); the layer sits beside the existing Fire traces toggle. Holes are drawn from the AimedShots (T-75)."])
 
 s.save(os.path.join(OUT_DIR, "marksmanship-debrief.svg"))
 print(OUT_DIR)

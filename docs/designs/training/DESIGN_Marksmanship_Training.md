@@ -1,10 +1,10 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — not built (user, `2026-11-28`: "no implementation yet")
-updated: 2026-11-28 (§5a the marksmanship DEBRIEF CONTROLLER — T-50 of the training design; Q-34 approved) · 2026-11-28 (split out of the training design — §2 targets / scoring / levels / courses, §3 the per-shot record, §4 the replay gizmo; §5 the debrief body and the targets' real faces, new)
-current-answer: §5a the debrief controller · §5 the marksmanship debrief body + the target images (new) · §2 targets, scoring, levels, courses (T-18–T-22) · §3 AimedShot (T-31–T-36) · §4 the replay gizmo (T-37–T-38) · §6 questions
+updated: 2026-11-28 (§7 the independent review folded in — T-74–T-85: the round on the strike, holes from AimedShot (no HitMarks), the face plane, one AimedShot per round for every shooter, record fields, OffFace, TargetMechanism + lanes, testable sway and tracker streams; the rifle device's answers in devices §3.13g-R) · 2026-11-28 (§5a the marksmanship DEBRIEF CONTROLLER — T-50 of the training design; Q-34 approved) · 2026-11-28 (split out of the training design — §2 targets / scoring / levels / courses, §3 the per-shot record, §4 the replay gizmo; §5 the debrief body and the targets' real faces, new)
+current-answer: ⭐ §7 the review folded in (WINS over earlier text) · §5a the debrief controller · §5 the marksmanship debrief body + the target images (new) · §2 targets, scoring, levels, courses (T-18–T-22) · §3 AimedShot (T-31–T-36) · §4 the replay gizmo (T-37–T-38) · §6 questions
 stale-below: nothing
-known-rot: none
+known-rot: ⛔ SUPERSEDED by §7 — §2 claim row 3 + T-21 + T-35's HitMarks (T-75) · §2.1's measures-from-strikes (T-77) · T-37's every-shot bore line (T-85: hovered only) · the rifle's PrecisionMils / flat fire / CrosshairRifleAdapter are devices D-193 / D-194 / D-197
 known-conflict: none
 related-designs:
   - DESIGN_Trainee_Training_And_Assessment.md — OWNS training MANAGEMENT for every type: trainees, plans, attempts, the service, the station flow, the debrief FRAME, the HUD bars; THIS document is one training TYPE's detail
@@ -169,7 +169,7 @@ classDiagram
 ```
 
 *What the picture shows that prose hid: ONE record per shot feeds everything that is about shots: the measures (and so the indicators and the verdict), the
-debrief and the replay gizmo, while the run is still loaded. The trace buffer that close shots SHARE is the device's transient ring; each shot COPIES its own
+debrief and the replay gizmo, while the run is still loaded.
 The trace buffer that close shots SHARE is the device's transient ring; each shot COPIES its own window out of it.*
 
 ```mermaid
@@ -268,3 +268,61 @@ The controller remembers where he was, while DAR restores the live world.*
 | # | question | lean |
 |---|---|---|
 | ~~Q-34~~ ✅ | **the face picture's source** | ⭐ the texture the 3-D target prints (one picture for the 3-D look and the debrief), made with the target looks in TR-S1d; committed with the target type's assets like the other textures |
+
+## 7. The independent review, folded in *(round 9 — 🔒 user, `2026-11-28`: "yes fold into the design")*
+
+⭐ An independent reviewer read this design and the rifle device against the code: **3 blocking, 10 important, 4 minor**. The rifle-device answers (no added
+spread, true ballistics, the shot origin, the selector, the crosshair as a weapon mode, parallel reads) are in the device design **§3.13g-R, D-193–D-199**.
+Everything else is answered here. **This section WINS** wherever an earlier one disagrees (STATUS `known-rot`).
+
+| finding | verified at | |
+|---|---|---|
+| a strike carries no round id | `HitResolutionSystem.cs:174-189` (`DetonationNotification` without `Round`) | ✅ |
+| `HitMarks` are written only for a body PART; a target prop has none | `HitResolutionSystem.cs:194`; `ArcheryScoring.cs:12` (*"not a `HitMarks` entry"*) | ✅ ⇒ ⛔ §2's claim row 3, T-21's and T-35's `HitMarks` are WRONG |
+| the archery face has no plane; `RingAt` measures across the round's travel; the prop is a 0.3 m box | `ArcheryTargetDto.cs`, `ArcheryScoring.RingAt`, `UrbanCombatTkbCatalog.cs:472` | ✅ |
+| `ShotLog` is a managed per-round ring (256, not recorded) keyed by bullet | `ShotLog.cs:17-84` | ✅ |
+
+```mermaid
+classDiagram
+  direction LR
+  class DetonationNotification { <<EXISTS>> + Round «APPENDED, set by HitResolutionSystem» }
+  class ScoringFaceDto { Centre · Width · Height · Zones · Depth «face behind the prop's front» · the face's axes from the target's rotation }
+  class TargetScoring { StrikeOnFace(round line, face) → face x,y — the line ∩ the face plane · ZoneAt(x,y, bullet radius) }
+  class AimedShot { «one per ROUND fired at or striking a scoring face — EVERY shooter» Round · Shooter · Lane · String · Exposure · Stance · FiredAtUtc+Sim · Target · Outcome · Hit x,y · Zone · Points · Trace[15] (int16 mm, OffFace bits) «only with an AimHistory» · Steadiness · ReactionTime · Open }
+  class AimHistory { <<on a rifle device>> }
+  class AimedShotSystem { <<serial, training pack, never in DAR>> keyed by WeaponFireNotification.Round }
+  class TargetMechanism { <<new component on a target, unmanaged, recorded>> Kind Static / PopUp / Mover · Up · Path · Speed · ExposureSeq }
+  class TargetMechanismSystem { <<serial, training pack>> raises / lowers / moves each target from the scenario's schedule · a lowered target is not hittable }
+  class Lane { «scenario data» Id · FiringPoint · Targets · Schedule (seeded random order) }
+  class Measures { TargetScore · Dispersion · MissBias · ReactionTime · TrackingError — read AimedShots ONLY }
+  AimedShotSystem --> AimedShot
+  AimedShotSystem ..> DetonationNotification
+  AimedShotSystem ..> AimHistory
+  AimedShotSystem ..> TargetScoring
+  TargetScoring ..> ScoringFaceDto
+  TargetMechanismSystem --> TargetMechanism
+  Lane ..> TargetMechanism
+  Measures ..> AimedShot
+```
+
+*What the picture shows that prose hid: ONE record per round for EVERY shooter at a scoring face (an AI archer too), so every measure has a single source. The
+trace is the only part that needs a rifle device. Hits are placed by cutting the round's line with the face's own plane, not by the strike point on the box.*
+
+| # | finding | decision | why |
+|---|---|---|---|
+| T-74 | B1 strike ↔ shot | ⭐⭐ `DetonationNotification` gains `Round` (APPENDED), set by `HitResolutionSystem`; an `AimedShot` is keyed by `WeaponFireNotification.Round` | an exact join, even in auto fire |
+| T-75 | B2 the holes | ⭐⭐ **the holes are drawn from `AimedShot` hit x / y** (the debrief and `AimedShotGizmo` draw them in 3-D on the face). ⛔ No `HitMarks` on targets. ⛔ SUPERSEDES §2 claim row 3, T-21's and T-35's `HitMarks` | `HitMarks` is a body-part ring of 24 (`BodyPartComponents.cs:72`) |
+| T-76 | I6 the face plane | ⭐⭐ `ScoringFaceDto` gains the face's DEPTH behind the prop's front and its axes (from the target's rotation); the hit = the round's line (strike point − travel) ∩ that plane; a zone is hit when the bullet's edge touches it (the line-cutter rule, bullet radius from the ammo) | silhouettes and angled faces score right; the range convention |
+| T-77 | I8 one source | ⭐⭐ **an `AimedShot` for EVERY round fired at or striking a scoring face**, whoever shot; the trace only where the shooter's device keeps an `AimHistory`. All measures read `AimedShot`s only, so `ArcheryScore` (→ `TargetScore`) reads the same records. ⛔ SUPERSEDES §2.1's "measures from the strikes" | one fact, one reader path |
+| T-78 | I7 fields | ⭐ `AimedShot` gains `Lane`, `String` (strings are delimited by the scenario: a string = a numbered block of the lane schedule, or a pause ≥ the scenario's string gap), `Exposure` (the pop-up's sequence), `Stance` (the man's at the shot). **Point 8 is the EXACT pose used for the shot**; the 7 before are the ring's samples, the 7 after are sampled from the shot time; ≈ 150 B a shot. 15 points over 2 s ≈ 7 Hz (not 7.5) | the courses' "per string", "per position", reaction |
+| T-79 | I11 trace overflow | ⭐ each point is clamped to int16 mm with an **OffFace** bit (one 16-bit mask) when it falls outside ±32 m or the line is near-parallel to or behind the face plane; the debrief draws an off-face point at the view's edge | a swing between targets |
+| T-80 | I9 movers and pop-ups | ⭐⭐ **`TargetMechanism` (a recorded unmanaged component) driven by ONE serial `TargetMechanismSystem` of the training pack** from the lane's schedule (a SEEDED random order; the seed recorded with the attempt): PopUp raises the face for its exposure, lowers it when hit or when the time is up, and a lowered target is not hittable (its collision is off); Mover follows its path at its speed. ⚠ The scenario grammar has no schedule today: the lane schedule is scenario DATA read by this system (owned here), not new rule verbs. | props have no brain or locomotion |
+| T-81 | I10 lanes, reaction, trainee | ⭐ a **`Lane`** (scenario data: id, firing point, its targets, its schedule); a shooter's lane is his seat's; the miss's "closest target" is searched among his lane's targets only. **ReactionTime** starts when the pop-up is fully up and ends at the shot. A shooter is ASSESSED when his avatar is the scenario's trainee role (training design T-66). | definitions a builder needs |
+| T-82 | I13 testability | ⭐⭐ `ScriptedStation`'s `control` grammar gains an aim SWAY (amplitude, frequency, seeded) and a **recorded tracker stream** player (a JSON / CSV of poses + presses) as a test adapter; expect rows read the measures' statuses (`TargetScore`, `Dispersion` …), never the `AimedShot` entities; `dv-rifle-crosshair` gains a frame rail through the real station path (D-197) | the scenarios can only judge what they can produce |
+| T-83 | m16 cluster | ⭐ slice 1 is an OwnCluster lane on ONE node (training T-29), so the device's ring and the hit resolution are in one process. The cluster tier is later and must carry the trace window with the shot. `AimedShotSystem` never runs in DAR, and closes every open record at the run's end | stated, not hidden |
+| T-84 | m15 ShotLog | ⭐ `ShotLog` stays the debug ring (managed, not recorded, 256); `AimedShot` is the recorded training record built from the SAME events | different jobs, one source of truth (the events) |
+| T-85 | m17 assorted | ⭐ **group size** = the extreme spread (largest centre-to-centre distance) in mm and in mils, plus the mean radius · zeroing (sight clicks) is a later course, ⛔ not M-1 · `MagRelease` dropped (device D-196) · the §3 duplicated sentence removed · T10 draws the bore line of the HOVERED shot only (T-37 amended) | — |
+
+| # | question | lean |
+|---|---|---|
+| Q-36 | **every small-arms round on the true ballistics (D-199)**, with the AI aiming through the same solve | ⭐ yes as the end state (one flight model), as its own combat item after slice 1, because every combat golden moves |
