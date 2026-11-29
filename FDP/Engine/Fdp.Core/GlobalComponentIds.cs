@@ -987,6 +987,11 @@ namespace Fdp.Core
         /// <summary><c>DeviceInputBinding</c> — ⭐ CE-4737 (training stations §19 TST-16): which replica feeds a replica-served device and whether its feed is heard
         /// (<i>no signal</i>), written by the device on itself, on a change only. Recorded. 297.</summary>
         public const int DeviceInputBinding = 297;
+        /// <summary><c>CabinOf</c> — ⭐ CE-4750 (training stations §19 TST-9): the cabin a vehicle serves for the run; the vehicle is found by it. 298. ⚠ A test struct of
+        /// <c>Fdp.Toolkits.Tests</c>' ReplayBrowser harness also sits on 298 (CE-3509) — that project must not register this type.</summary>
+        public const int CabinOf = 298;
+        /// <summary><c>CabinPosition</c> — ⭐ CE-4750 (TST-10, E-67): the station controlling a cabin position's seated man (control without a body). 299. ⚠ CE-3509 as for 298.</summary>
+        public const int CabinPosition = 299;
 
         /// <summary><c>DroneLink</c> — ⭐ SD-S2c (§3.13c D-106): a remotely piloted drone's link (quality, jammed, lost) and its pilot phase, written by the drone on
         /// itself. ⚠ 329 — listed FREE AND used by no test fixture (2026-11-28; 241 collided with a fixture).</summary>

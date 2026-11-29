@@ -42,10 +42,16 @@ namespace Fdp.Toolkit.Behavior.Devices
         public static StationId? StationOf(EntityRepository w, Entity device)
         {
             var op = OperatorOf(w, device);
-            if (op.IsNull || !w.IsAlive(op) || !w.IsComponentTypeRegistered<PossessedBy>() || !w.HasComponent<PossessedBy>(op)) return null;
+            if (op.IsNull || !w.IsAlive(op)) return null;
+            if (!w.IsComponentTypeRegistered<PossessedBy>() || !w.HasComponent<PossessedBy>(op)) return CabinStationOf(w, op);   // ⭐ CE-4750 — a seated cabin man, no body hold
             ref readonly var held = ref w.GetComponentRO<PossessedBy>(op);
-            return StationBody.IsBodyMode(held.Mode) ? held.StationNodeId : null;
+            return StationBody.IsBodyMode(held.Mode) ? held.StationNodeId : CabinStationOf(w, op);
         }
+
+        /// <summary>⭐ CE-4750 (training stations §21 E-67, TST-10) — the station of <paramref name="op"/> when it holds him WITHOUT a body: a cabin position's seated
+        /// man (<see cref="Hrot.Common.CabinPosition"/>). Null otherwise.</summary>
+        private static StationId? CabinStationOf(EntityRepository w, Entity op)
+            => w.IsComponentTypeRegistered<Hrot.Common.CabinPosition>() && w.HasComponent<Hrot.Common.CabinPosition>(op) ? w.GetComponentRO<Hrot.Common.CabinPosition>(op).Station : null;
 
         private static void ClearInput(EntityRepository w, Entity device)
         {

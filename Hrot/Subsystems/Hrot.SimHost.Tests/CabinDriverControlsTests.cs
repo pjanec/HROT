@@ -208,6 +208,27 @@ namespace Hrot.SimHost.Tests
         /// device's world yaw is the hull's plus the handles' — the hull turned 90° with the handles still ⇒ the designator turned 90° with it, its own look unchanged.
         /// 🔴 Mutation: the traverse sign flipped ⇒ red.
         /// </summary>
+        /// <summary>
+        /// ⭐ CE-4750 (stations §21 E-67, TST-10) — a cabin position's man is seated and NOT held as a body: his <c>CabinPosition</c> names his station, and
+        /// <c>DeviceOperators</c> gives that station the Operated row of the device his seat operates (the driver device in station 6 ← seat 5) — and nothing of
+        /// the gunner's station. Without <c>CabinPosition</c> (and no body hold) the device has no row. 🔴 Mutation: the cabin rule dropped from
+        /// <c>DeviceOperators.StationOf</c> ⇒ no row ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE4750_ACabinPositionsStation_OperatesItsSeatsDevice_WithoutABody()
+        {
+            using var r = new Rig();
+            r.W.RemoveComponent<PossessedBy>(r.Driver);   // a cabin position: no body hold
+            DeviceOperators.Sync(r.W, r.Device);
+            Assert.False(r.W.HasComponent<PossessedBy>(r.Device));   // nobody operates it yet
+
+            r.W.AddComponent(r.Driver, new Hrot.Common.CabinPosition { Station = (StationId)Station });
+            DeviceOperators.Sync(r.W, r.Device); DeviceOperators.Sync(r.W, r.GunnerDevice);
+            var row = r.W.GetComponentRO<PossessedBy>(r.Device);
+            Assert.Equal(((StationId)Station, PossessionMode.Operated), (row.StationNodeId, row.Mode));
+            Assert.False(r.W.HasComponent<PossessedBy>(r.GunnerDevice));   // the gunner seat (3) is empty
+        }
+
         [Fact]
         public void CE4749_TheHandles_SlewTheLookRelativeToTheMount_AndItTurnsWithTheHull()
         {

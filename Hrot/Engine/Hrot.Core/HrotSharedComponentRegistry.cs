@@ -47,6 +47,8 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Hrot.Common.DeployRole>();                             // ⭐ Player Join S2 — a role, a spawn area, the gameplay settings (authored; read by the gameplay server pack)
         world.RegisterComponent<Hrot.Common.SpawnArea>();
         world.RegisterComponent<Hrot.Common.TraineeOf>();   // ⭐ CE-4732 (training TST-4) — whose man this is, stamped by the deploy server
+        world.RegisterComponent<Hrot.Common.CabinOf>();       // ⭐ CE-4750 (training TST-9) — the cabin a vehicle serves
+        world.RegisterComponent<Hrot.Common.CabinPosition>(); // ⭐ CE-4750 (TST-10, E-67) — the station controlling a seated cabin man
         world.RegisterComponent<Hrot.Common.GameplaySettings>();
         world.RegisterComponent<Hrot.Common.Playable>();                              // ⭐ Player Join D-9 — a unit a Player may deploy into (authored; read by the gameplay server pack)
         world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitSubordinate>();          // read by EntityInfoIngressTranslator

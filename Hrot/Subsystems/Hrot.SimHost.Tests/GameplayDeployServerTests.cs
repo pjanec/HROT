@@ -1125,6 +1125,77 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(TkbEntityTypes.Infantry_AutomaticRifleman, _spawnCalls[0].Tkb);   // kit 1, though the request said kit 0
         }
 
+        /// <summary>
+        /// ⭐ CE-4750 (training stations §18 E-51 / E-53, §19 TST-9 / TST-10) — a CABIN: the FIRST position's request makes the cabin's vehicle (type 122, <c>CabinOf</c>
+        /// with its final value, at the request's spawn point) and the man in his role's seat (<c>PresetSeatIntent</c> naming the vehicle's pre-allocated id,
+        /// <c>CabinPosition</c> naming his station); the answer waits until he is aboard AND the device his seat operates is there (E-49), and carries the vehicle,
+        /// <c>VehicleCreated</c> and that device. A second station asking for the taken Driver seat is refused <c>SeatTaken</c>; its Gunner request boards the SAME
+        /// vehicle (nothing new made). The first one out leaves the vehicle; the LAST one out removes it with its devices.
+        /// 🔴 Mutations: the answer not waiting for the seat device ⇒ red; the second position making a second vehicle ⇒ red; the first leave removing the vehicle ⇒ red.
+        /// </summary>
+        [Fact]
+        public void ACabin_FirstPositionMakesTheVehicle_TheSecondBoardsIt_TheLastOutRemovesIt()
+        {
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(HrotEnvironment.CreateTkb());
+            foreach (var reg in new Action[] { () => _w.RegisterComponent<PassengerBuffer>(), () => _w.RegisterComponent<IsEmbarkedTag>(), () => _w.RegisterComponent<CarrierStations>(),
+                                               () => _w.RegisterComponent<Hrot.Common.CabinOf>(), () => _w.RegisterComponent<Hrot.Common.CabinPosition>(), () => _w.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceInfo>() })
+                reg();
+            RoleEntity(300, ForceId.Friend, TkbEntityTypes.Infantry_Rifleman, "Crew", 0);
+            Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
+            string ciA = CheckIn("CZ-1", "lane-1"), ciB = CheckIn("CZ-2", "lane-2");
+            string Cab(int station, string trainee, string ci, string seat)
+            {
+                string id = Guid.NewGuid().ToString("N");
+                _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = id, StationNodeId = station, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = trainee, CheckIn = ci,
+                    Cabin = "cabin-1", VehicleType = TkbEntityTypes.Truck_HMMWV_Cabin, VehicleSpawnNetId = 400, VehicleSeat = seat });
+                return id;
+            }
+
+            string a = Cab(StationA, "7f3c", ciA, "Driver");
+            PumpUntil(() => _spawnCalls.Count == 2, "the cabin's vehicle and the driver");
+            Assert.Equal(TkbEntityTypes.Truck_HMMWV_Cabin, _spawnCalls[0].Tkb);
+            Assert.Equal("cabin-1", ((Hrot.Common.CabinOf)_spawnCalls[0].Components.First(c => c is Hrot.Common.CabinOf)).Cabin.ToString());
+            int vehicleId = _spawnCalls[0].NetId;
+            var intent = (PresetSeatIntent)_spawnCalls[1].Components.First(c => c is PresetSeatIntent);
+            Assert.Equal((vehicleId, (byte)5), (intent.HostNetworkId, intent.Seat));   // the Driver seat of type 122
+            Assert.Equal((Fdp.Core.StationId)StationA, ((Hrot.Common.CabinPosition)_spawnCalls[1].Components.First(c => c is Hrot.Common.CabinPosition)).Station);
+
+            // what creation + SeatPresetSystem would do: the vehicle with its two device stations (6 ← Driver 5, 7 ← Gunner 3), the driver aboard
+            var vehicle = Materialise(0);
+            _w.AddComponent(vehicle, new Hrot.Common.CabinOf { Cabin = new FixedString32("cabin-1") });
+            var st = new CarrierStations { StationMask = (ushort)((1 << 6) | (1 << 7)) };
+            st.Seats[6] = new Fdp.Toolkit.Behavior.Components.StationSeat { OperatedBy = 5 }; st.Seats[7] = new Fdp.Toolkit.Behavior.Components.StationSeat { OperatedBy = 3 };
+            _w.AddComponent(vehicle, st);
+            _w.AddComponent(vehicle, new PassengerBuffer());
+            Entity Aboard(Entity e, int seat) { _w.GetComponentRW<PassengerBuffer>(vehicle).Passengers[seat] = e; _w.AddComponent(e, new IsEmbarkedTag { VehicleEntity = vehicle, Seat = (byte)seat }); return e; }
+            Entity Device(int netId, int seat) { var d = _w.CreateEntity(); _w.AddComponent(d, new NetworkIdentity { Value = netId }); _w.AddComponent(d, new Fdp.Toolkit.Behavior.Devices.DeviceInfo { DeviceType = 650 }); _map.Register(netId, d); return Aboard(d, seat); }
+            Aboard(Materialise(1), 5);
+            for (int i = 0; i < 5; i++) Tick();
+            Assert.DoesNotContain(_statuses, s => s.RequestId == a);   // his seat's device is not there yet (E-49)
+            var driverDevice = Device(900, 6); var gunnerDevice = Device(901, 7);
+            var ansA = Answer(a);
+            Assert.True(ansA.Accepted, ansA.Reason);
+            Assert.Equal((vehicleId, true, 900), (ansA.VehicleNetId, ansA.VehicleCreated, ansA.SeatDeviceNetId));
+
+            var taken = Answer(Cab(StationB, "9a11", ciB, "Driver"));
+            Assert.False(taken.Accepted); Assert.StartsWith(DeployProcessorSystem.SeatTaken, taken.Reason);
+            string b = Cab(StationB, "9a11", ciB, "Gunner");
+            PumpUntil(() => _spawnCalls.Count == 3, "the gunner");
+            var intentB = (PresetSeatIntent)_spawnCalls[2].Components.First(c => c is PresetSeatIntent);
+            Assert.Equal((vehicleId, (byte)3), (intentB.HostNetworkId, intentB.Seat));   // the SAME vehicle, nothing new made
+            Aboard(Materialise(2), 3);
+            var ansB = Answer(b);
+            Assert.True(ansB.Accepted, ansB.Reason);
+            Assert.Equal((vehicleId, false, 901), (ansB.VehicleNetId, ansB.VehicleCreated, ansB.SeatDeviceNetId));
+
+            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = "out-a", StationNodeId = StationA, Leave = true, Trainee = "7f3c", CheckIn = ciA });
+            for (int i = 0; i < 10; i++) Tick();
+            Assert.True(_w.IsAlive(vehicle), "the gunner is still aboard: the vehicle stays");
+            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = "out-b", StationNodeId = StationB, Leave = true, Trainee = "9a11", CheckIn = ciB });
+            PumpUntil(() => !_w.IsAlive(vehicle), "the last one out removes the vehicle");
+            Assert.False(_w.IsAlive(driverDevice)); Assert.False(_w.IsAlive(gunnerDevice));
+        }
+
         /// <summary>Every <c>SpawnArea</c> is offered as Kind Area (all sides; its id, side, name) and a role WITH kits carries its labels by kit number — the role's name for kit 0, the kit's name or "Kit n", "" for an unset
         /// kit. ✅ Red-proof: the area offers dropped ⇒ red; the labels dropped ⇒ red.</summary>
         [Fact]

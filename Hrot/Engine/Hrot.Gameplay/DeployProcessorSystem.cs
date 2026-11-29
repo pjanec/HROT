@@ -3,6 +3,7 @@ using CycloneDDS.Runtime;
 using Fdp.Core;
 using Fdp.Interfaces;
 using Fdp.ModuleHost.Abstractions;
+using Fdp.Toolkit.Behavior.Components;
 using Fdp.Toolkit.Behavior.Possession;
 using Fdp.Toolkit.Replication.Components;
 using Fdp.Toolkit.Replication.Messages;
@@ -62,6 +63,8 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         public string? CheckIn;
         /// <summary>⭐ CE-4734 — the devices made with him, in the request's order (null: none); the answer waits for all of them (E-30).</summary>
         public List<int>? DeviceNetIds;
+        /// <summary>⭐ CE-4750 — a cabin position: the cabin, its vehicle, whether this request made it, the man's seat (null cabin: none).</summary>
+        public string? Cabin; public int VehicleNetId; public bool VehicleCreated; public int Seat = -1;
     }
 
     private readonly IGameplayWire _wire;
@@ -85,6 +88,10 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     private readonly List<int> _departing = new();   // CE-11027 — scratch for ReadDepartures (a departure is rare; reused, never shrunk)
     [Fdp.Core.SessionState("the deploy server's join ledger: the stations whose status this server wrote; cleaned when a station leaves and at a world load")]
     private readonly HashSet<int> _answered = new();   // the stations whose DeployStatusTopic this server wrote (deleted when they leave)
+    [Fdp.Core.SessionState("the cabins' vehicles this server made or found this run (E-51): a pending one is reused before it exists; checked live before use")]
+    private readonly Dictionary<string, (int NetId, bool Created, long SinceMs)> _cabins = new(StringComparer.Ordinal);
+    [Fdp.Core.SessionState("which cabin each station's trainee sits in (E-53: the last one out removes a spawned vehicle)")]
+    private readonly Dictionary<int, string> _cabinOfStation = new();
     [Fdp.Core.SessionState("the deploy server's join ledger per station: every unit id is checked against the live world before use; cleaned when a station leaves")]
     private readonly List<(int Role, int Unit, int Point)> _spawned = new();   // the men THIS server made, per role (the count a role's Max is checked against) and ⭐ CE-4728 per spawn POINT (0 = an area: who holds a point)
     [Fdp.Core.FrameScratch("the men spawned for one point: cleared before each use")]
@@ -307,18 +314,19 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         return true;
     }
 
-    private void Answer(in DeployRequestTopic r, bool accepted, string reason, int holder, int unitNetId, List<int>? devices = null)
+    private void Answer(in DeployRequestTopic r, bool accepted, string reason, int holder, int unitNetId, List<int>? devices = null, int vehicle = 0, bool vehicleCreated = false, int seatDevice = 0)
     {
         _answered.Add(r.StationNodeId);   // ⭐ the station's answer is durable (TransientLocal): deleted when the station leaves
-        WriteAnswer(r, accepted, reason, holder, unitNetId, devices);
+        WriteAnswer(r, accepted, reason, holder, unitNetId, devices, vehicle, vehicleCreated, seatDevice);
     }
 
-    private void WriteAnswer(in DeployRequestTopic r, bool accepted, string reason, int holder, int unitNetId, List<int>? devices = null)
+    private void WriteAnswer(in DeployRequestTopic r, bool accepted, string reason, int holder, int unitNetId, List<int>? devices = null, int vehicle = 0, bool vehicleCreated = false, int seatDevice = 0)
     {
         var status = new DeployStatusTopic
         {
             StationNodeId = r.StationNodeId, RequestId = r.RequestId ?? "", Accepted = accepted, Reason = reason, UnitNetId = unitNetId, HolderStation = holder,
             DeviceNetIds = devices!,   // ⭐ CE-4734 — the devices made with him, in the request's order (null = none asked)
+            VehicleNetId = vehicle, VehicleCreated = vehicleCreated, SeatDeviceNetId = seatDevice,   // ⭐ CE-4750 — a cabin position's vehicle and the device his seat operates
         };
         var key = (r.StationNodeId, r.RequestId ?? "");
         if (_trainingAnswers.ContainsKey(key)) _trainingAnswers[key] = status;   // ⭐ CE-4732 (TST-7) — a retry of this trainee request repeats it
@@ -326,6 +334,111 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     }
 
     // ── trainees (CE-4732, training stations §19 TST-4 / TST-7 / TST-8) ─────────────────────────────
+
+    public const string NoSuchSeat = "NoSuchSeat", SeatTaken = "SeatTaken", NoVehicle = "NoVehicle";
+
+    /// <summary>
+    /// ⭐ CE-4750 (training stations §18 E-51, §19 TST-9) — where a cabin position's man goes: the cabin's ONE vehicle — this server's (made or found this run, reused
+    /// even before it exists), else the world's (a query for <see cref="CabinOf"/>, so a failover server finds it), else one to MAKE (<paramref name="makeType"/> at the
+    /// request's spawn point, or a random area of the side). His seat is the vehicle type's seat of the request's role (<c>VehicleSeat</c>: Driver, Gunner …).
+    /// Null, or why not (<see cref="NoSuchSeat"/>, <see cref="SeatTaken"/>, <see cref="NoVehicle"/>, a spawn refusal).
+    /// </summary>
+    private string? CabinPlace(EntityRepository repo, in DeployRequestTopic r, ForceId side, string cabin, out int vehicleNetId, out long makeType, out SimTransform at, out int seat)
+    {
+        vehicleNetId = 0; makeType = 0; at = default; seat = -1;
+        if (!Enum.TryParse<SeatRole>(r.VehicleSeat, true, out var role)) return $"{NoSuchSeat}: '{r.VehicleSeat}' is not a vehicle seat";
+        Entity vehicle = Entity.Null;
+        if (_cabins.TryGetValue(cabin, out var known))
+        {
+            if (_map.TryGetEntity(known.NetId, out var ve) && repo.IsAlive(ve)) { vehicle = ve; vehicleNetId = known.NetId; }
+            else if (!_map.TryGetEntity(known.NetId, out _) && _nowMs() - known.SinceMs < SpawnTimeoutMs) vehicleNetId = known.NetId;   // made, not here yet: reuse it
+            else _cabins.Remove(cabin);   // destroyed (E-53: the next request makes a new one)
+        }
+        if (vehicleNetId == 0 && repo.IsComponentTypeRegistered<CabinOf>())
+            foreach (var e in repo.Query().With<CabinOf>().With<NetworkIdentity>().Build())
+                if (repo.GetComponentRO<CabinOf>(e).Cabin.ToString() == cabin && repo.IsAlive(e))
+                { vehicle = e; vehicleNetId = repo.GetComponentRO<NetworkIdentity>(e).Value; _cabins[cabin] = (vehicleNetId, false, _nowMs()); break; }
+        long type = vehicleNetId != 0
+            ? (!vehicle.IsNull && repo.HasComponent<TkbIdentity>(vehicle) ? (long)repo.GetComponentRO<TkbIdentity>(vehicle).TkbType : CabinTypeOf(vehicleNetId, r.VehicleType))
+            : r.VehicleType;
+        if (type == 0) return $"{NoVehicle}: cabin {cabin} has no vehicle and the request names no vehicle type";
+        var carrier = repo.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>() && repo.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() is { } db && db.TryGetByType(type, out var t)
+            ? t?.GetDescriptor<Fdp.Toolkit.Tkb.Domain.CarrierDefDto>() : null;
+        if (carrier is null) return $"{NoVehicle}: type {type} carries nobody";
+        for (int i = 0; i < carrier.Seats.Count && i < PassengerBuffer.Capacity && seat < 0; i++) if (carrier.Seats[i].Role == role) seat = i;
+        if (seat < 0) return $"{NoSuchSeat}: type {type} has no {role} seat";
+        for (int i = 0; i < _pending.Count; i++)
+            if (_pending[i].Cabin == cabin && _pending[i].Seat == seat && _pending[i].Station != r.StationNodeId) return $"{SeatTaken}: the {role} seat of cabin {cabin} is being taken by station {_pending[i].Station}";
+        if (!vehicle.IsNull)
+        {
+            if (repo.HasComponent<PassengerBuffer>(vehicle) && !repo.GetComponentRO<PassengerBuffer>(vehicle).Passengers[seat].IsNull) return $"{SeatTaken}: the {role} seat of cabin {cabin} is occupied";
+            at = repo.HasComponent<SimTransform>(vehicle) ? repo.GetComponentRO<SimTransform>(vehicle) : default;
+            return null;
+        }
+        if (vehicleNetId != 0) { at = _cabinAt.TryGetValue(cabin, out var a) ? a : default; return null; }   // made this run, not here yet
+        Vector3 pos; float yaw; string why;
+        if (r.VehicleSpawnNetId != 0)
+        {
+            if (!_map.TryGetEntity(r.VehicleSpawnNetId, out var sp) || !repo.IsAlive(sp) || !repo.HasComponent<SimTransform>(sp)) return SpawnPoints.NoSuchArea;
+            var st = repo.GetComponentRO<SimTransform>(sp);
+            at = st; makeType = type; _cabinAt[cabin] = at;
+            return null;
+        }
+        if (_reseed && !_rngInjected) { _rng = SeededFromRun(repo); _reseed = false; }
+        if (!SpawnPoints.Pick(repo, side, _rng, out pos, out yaw, out why)) return why;
+        at = new SimTransform { Position = pos, Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw * (MathF.PI / 180f)) };
+        makeType = type; _cabinAt[cabin] = at;
+        return null;
+    }
+
+    [Fdp.Core.SessionState("where each cabin's vehicle was made this run (a second position boards there before it exists)")]
+    private readonly Dictionary<string, SimTransform> _cabinAt = new(StringComparer.Ordinal);
+    [Fdp.Core.SessionState("the vehicle type of each cabin vehicle this server made this run")]
+    private readonly Dictionary<int, long> _cabinTypes = new();
+    private long CabinTypeOf(int vehicleNetId, long requested) => _cabinTypes.TryGetValue(vehicleNetId, out var t) ? t : requested;
+
+    /// <summary>⭐ CE-4750 — the man is aboard <paramref name="vehicleNetId"/> in <paramref name="seat"/>, and the device his seat OPERATES (a station whose
+    /// <c>OperatedBy</c> is his seat, E-49) is there: <paramref name="seatDevice"/> = its network id (0 when his seat operates none).</summary>
+    private bool Seated(EntityRepository repo, Entity man, int vehicleNetId, int seat, out int seatDevice)
+    {
+        seatDevice = 0;
+        if (!_map.TryGetEntity(vehicleNetId, out var vehicle) || !repo.IsAlive(vehicle)
+            || !repo.HasComponent<IsEmbarkedTag>(man) || repo.GetComponentRO<IsEmbarkedTag>(man).VehicleEntity != vehicle) return false;
+        if (!repo.IsComponentTypeRegistered<CarrierStations>() || !repo.HasComponent<CarrierStations>(vehicle)) return true;
+        ref readonly var stations = ref repo.GetComponentRO<CarrierStations>(vehicle);
+        for (int i = 0; i < PassengerBuffer.Capacity; i++)
+        {
+            if (!stations.IsStation(i) || stations.Seats[i].OperatedBy != seat) continue;
+            var device = repo.HasComponent<PassengerBuffer>(vehicle) ? repo.GetComponentRO<PassengerBuffer>(vehicle).Passengers[i] : Entity.Null;
+            if (device.IsNull || !repo.IsAlive(device) || !repo.HasComponent<NetworkIdentity>(device)) return false;   // created with the vehicle, not boarded yet
+            seatDevice = repo.GetComponentRO<NetworkIdentity>(device).Value;
+            return true;
+        }
+        return true;
+    }
+
+    /// <summary>⭐ CE-4750 (E-53) — the station's trainee leaves his cabin; when he was its LAST, a vehicle this server MADE is removed with the devices aboard it
+    /// (a found one is left as it is).</summary>
+    private void ReleaseCabin(EntityRepository repo, int station, string reason)
+    {
+        if (!_cabinOfStation.Remove(station, out var cabin)) return;
+        foreach (var other in _cabinOfStation.Values) if (other == cabin) return;
+        for (int i = 0; i < _pending.Count; i++) if (_pending[i].Cabin == cabin) return;   // a position still boarding keeps it
+        if (!_cabins.Remove(cabin, out var v)) return;
+        _cabinAt.Remove(cabin); _cabinTypes.Remove(v.NetId);
+        if (!v.Created || !_map.TryGetEntity(v.NetId, out var vehicle) || !repo.IsAlive(vehicle)) return;
+        if (repo.HasComponent<PassengerBuffer>(vehicle))
+        {
+            var aboard = repo.GetComponentRO<PassengerBuffer>(vehicle).Passengers;
+            for (int i = 0; i < PassengerBuffer.Capacity; i++)
+            {
+                var e = aboard[i];
+                if (e.IsNull || !repo.IsAlive(e) || !Fdp.Toolkit.Behavior.Devices.DeviceMarker.IsDevice(repo, e)) continue;
+                if (!Fdp.Toolkit.NetworkSpawning.NetworkEntityDestroy.Request(repo, e, "cabin " + reason)) repo.DestroyEntity(e);
+            }
+        }
+        if (!Fdp.Toolkit.NetworkSpawning.NetworkEntityDestroy.Request(repo, vehicle, "cabin " + reason)) repo.DestroyEntity(vehicle);
+    }
 
     public const string NoCheckIn = "NoCheckIn";
     public const string AlreadyDeployed = "AlreadyDeployed";
@@ -402,6 +515,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     /// </summary>
     private void DespawnTraineeMade(EntityRepository repo, int station, string reason, bool reportToService = false)
     {
+        ReleaseCabin(repo, station, reason);
         if (!_traineeMade.Remove(station, out var made)) return;
         foreach (var (netId, checkIn) in made)
         {
@@ -414,7 +528,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
 
     private void ForgetTraining(int? station)
     {
-        if (station is not { } st) { _validating.Clear(); _trainingAnswers.Clear(); _checkIns.Clear(); _traineeMade.Clear(); return; }
+        if (station is not { } st) { _validating.Clear(); _trainingAnswers.Clear(); _checkIns.Clear(); _traineeMade.Clear(); _cabins.Clear(); _cabinOfStation.Clear(); return; }
         for (int i = _validating.Count - 1; i >= 0; i--) if (_validating[i].Request.StationNodeId == st) _validating.RemoveAt(i);
         _scratchKeys.Clear();
         foreach (var k in _trainingAnswers.Keys) if (k.Station == st) _scratchKeys.Add(k);
@@ -458,6 +572,18 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         if (KitByWeapon(repo, r, roleName, ref personType) is { } kitWhy) { Answer(r, false, kitWhy, 0, r.UnitNetId); return; }   // ⭐ CE-4736 (TST-12) — the server picks the kit
         if (max > 0 && AliveOf(repo, r.UnitNetId) + PendingOf(r.UnitNetId, r.StationNodeId) >= max) { Answer(r, false, "RoleFull", 0, r.UnitNetId); return; }
         if (_spawner is null) { Answer(r, false, "spawning unavailable", 0, r.UnitNetId); return; }
+        Vector3 pos; float yaw; string why;
+        int pointNetId = 0;
+        // ⭐ CE-4750 (training stations §18 E-51, §19 TST-9 / TST-10) — a CABIN position: the man goes into his seat of the cabin's ONE vehicle (found, or made by this request)
+        string? cabin = trainee is not null && r.Cabin is { Length: > 0 } cabinName ? cabinName : null;
+        int vehicleNetId = 0, seat = -1; long makeVehicle = 0; SimTransform vehicleAt = default;
+        if (cabin is not null)
+        {
+            if (CabinPlace(repo, r, side, cabin, out vehicleNetId, out makeVehicle, out vehicleAt, out seat) is { } cabinWhy) { Answer(r, false, cabinWhy, 0, r.UnitNetId); return; }
+            pos = vehicleAt.Position; yaw = 0f;
+        }
+        else
+        {
         Entity? chosen = null;   // ⭐ S3-c — the Player's area, if it named one
         if (r.AreaNetId != 0)
         {
@@ -465,8 +591,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
             chosen = areaEntity;
         }
         if (_reseed && !_rngInjected) { _rng = SeededFromRun(repo); _reseed = false; }
-        Vector3 pos; float yaw; string why;
-        int pointNetId = chosen is { } c && SpawnPoints.IsPoint(repo, c) ? r.AreaNetId : 0;
+        pointNetId = chosen is { } c && SpawnPoints.IsPoint(repo, c) ? r.AreaNetId : 0;
         if (pointNetId != 0)
         {
             // ⭐ CE-4728 (stations §19 TST-1) — a named spawn POINT: exactly there, held by the man made for it while he stands on it (and by a spawn still pending for it)
@@ -477,6 +602,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
             if (!SpawnPoints.PickPoint(repo, chosen!.Value, side, r.UnitNetId, _pointMen, out pos, out yaw, out why)) { Answer(r, false, why, 0, r.UnitNetId); return; }
         }
         else if (!SpawnPoints.Pick(repo, side, _rng, out pos, out yaw, out why, chosen)) { Answer(r, false, why, 0, r.UnitNetId); return; }
+        }
 
         _spawnCounter.TryGetValue(r.UnitNetId, out int n);
         _spawnCounter[r.UnitNetId] = ++n;
@@ -488,7 +614,9 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         {
             // ⭐ CE-4732 (TST-4) — his TraineeOf WITH its final value, in his creation components; the site is his spawn point's (E-23)
             if (pointNetId != 0 && _map.TryGetEntity(pointNetId, out var point) && repo.HasComponent<SpawnArea>(point)) t.Site = repo.GetComponentRO<SpawnArea>(point).Site;
-            comps = new object[] { info, t };
+            comps = cabin is null ? new object[] { info, t }
+                : new object[] { info, t, new PresetSeatIntent { HostNetworkId = vehicleNetId, Seat = (byte)seat },   // ⭐ CE-4750 — into his seat, in the same batch
+                                 new CabinPosition { Station = (StationId)r.StationNodeId } };                        // ⭐ E-67 — his station operates his seat's device without a body
         }
         else comps = new object[] { info };
         // ⭐ CE-4734 (TST-3, E-30) — every requested device is CHECKED before the man is made: one that cannot be equipped refuses the WHOLE request
@@ -500,6 +628,21 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
             if (Hrot.Common.EntityCreation.DeviceEquip.EquipAtSpawn(repo, 0, personType, side, devices![d].TkbType, devices[d].Seat, null, null, ref used, out _, out _) is { } deviceWhy)
             { Answer(r, false, deviceWhy, 0, r.UnitNetId); return; }
             if (ParamsProblem(repo, devices[d]) is { } paramsWhy) { Answer(r, false, paramsWhy, 0, r.UnitNetId); return; }   // ⭐ CE-4735 (TST-14) — strict, before anything is made
+        }
+        bool vehicleCreated = false;
+        if (makeVehicle != 0)
+        {
+            // ⭐ CE-4750 (E-51) — the FIRST request for this cabin makes its vehicle, CabinOf with its final value; the man's seat intent names its pre-allocated id
+            int made = _spawner(makeVehicle, vehicleAt, new object[] { new EntityInfo { Name = new FixedString64(cabin + " vehicle"), ForceId = side }, new CabinOf { Cabin = new FixedString32(cabin!) } });
+            if (made == 0) { Answer(r, false, "spawning unavailable", 0, r.UnitNetId); return; }
+            if (made != vehicleNetId)
+            {
+                vehicleNetId = made;
+                comps[2] = new PresetSeatIntent { HostNetworkId = vehicleNetId, Seat = (byte)seat };
+            }
+            _cabins[cabin!] = (vehicleNetId, true, _nowMs());
+            _cabinTypes[vehicleNetId] = makeVehicle;
+            vehicleCreated = true;
         }
         int unitNetId = _spawner(personType, at, comps);   // ⭐ CE-4266 — the man's network id, fixed by the request (pre-allocated)
         if (unitNetId == 0) { Answer(r, false, "spawning unavailable", 0, r.UnitNetId); return; }
@@ -521,7 +664,8 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         }
         for (int i = _pending.Count - 1; i >= 0; i--) if (_pending[i].Station == r.StationNodeId) _pending.RemoveAt(i);   // a new request replaces the station's old one
         _pending.Add(new PendingSpawn { Station = r.StationNodeId, RequestId = r.RequestId ?? "", UnitNetId = unitNetId, RoleNetId = r.UnitNetId, Side = side, RoleName = roleName, DeadlineMs = _nowMs() + SpawnTimeoutMs, PointNetId = pointNetId,
-                                     CheckIn = trainee is { } tr ? tr.CheckIn.ToString() : null, DeviceNetIds = deviceIds });
+                                     CheckIn = trainee is { } tr ? tr.CheckIn.ToString() : null, DeviceNetIds = deviceIds,
+                                     Cabin = cabin, VehicleNetId = vehicleNetId, VehicleCreated = vehicleCreated, Seat = seat });
     }
 
     /// <summary>Each tick while a spawn is pending: the man exists (his pre-allocated network id is in the map, alive) ⇒ the slot is TakingControl on him and the Player is told; 10 s ⇒ refused.</summary>
@@ -533,6 +677,8 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         {
             var p = _pending[i];
             int unitNet = _map.TryGetEntity(p.UnitNetId, out var man) && repo.IsAlive(man) && DevicesExist(repo, p.DeviceNetIds) ? p.UnitNetId : 0;   // ⭐ CE-4734 — and every device (E-30)
+            int seatDevice = 0;
+            if (unitNet != 0 && p.Cabin is not null && !Seated(repo, man, p.VehicleNetId, p.Seat, out seatDevice)) unitNet = 0;   // ⭐ CE-4750 — boarded, and his seat's device found
             var request = new DeployRequestTopic { RequestId = p.RequestId, StationNodeId = p.Station, UnitNetId = p.RoleNetId };
             if (unitNet != 0)
             {
@@ -544,8 +690,9 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
                     made.Add((unitNet, ci));
                     if (p.DeviceNetIds is { } ids) foreach (int id in ids) made.Add((id, ci));   // his devices go with him
                 }
+                if (p.Cabin is { } cab) _cabinOfStation[p.Station] = cab;   // ⭐ CE-4750 (E-53) — who sits in which cabin
                 SetSlot(repo, p.Station, p.RoleName, p.Side, PlayerSlotState.TakingControl, unitNet, simNow + ReservationSeconds);
-                Answer(request, true, "", 0, unitNet, p.DeviceNetIds);
+                Answer(request, true, "", 0, unitNet, p.DeviceNetIds, p.VehicleNetId, p.VehicleCreated, seatDevice);
                 _offersDirty = true;
             }
             else if (nowMs >= p.DeadlineMs)
