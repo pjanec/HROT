@@ -789,7 +789,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
             switch (s.State)
             {
                 case PlayerSlotState.TakingControl:
-                    if (_map.TryGetEntity(s.UnitNetId, out var unit) && repo.IsAlive(unit) && PossessionSystem.HolderOf(repo, unit) == s.Station)
+                    if (_map.TryGetEntity(s.UnitNetId, out var unit) && repo.IsAlive(unit) && CabinSeats.HeldBy(repo, unit, s.Station))
                     {
                         s.State = PlayerSlotState.Playing; s.Until = 0;
                         WriteSlot(s);
@@ -804,7 +804,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
                         SetSlot(repo, s.Station, s.Name, s.Side, PlayerSlotState.Dead, s.UnitNetId, 0, respawnAt: delay > 0f ? simNow + delay : 0.0);
                         _offersDirty = true;
                     }
-                    else if (PossessionSystem.HolderOf(repo, man) != s.Station)
+                    else if (!CabinSeats.HeldBy(repo, man, s.Station))
                     {
                         SetSlot(repo, s.Station, "", s.Side, PlayerSlotState.Choosing, 0, 0);   // released: the unit is free again
                         _offersDirty = true;

@@ -25,3 +25,14 @@ public struct CabinPosition
 {
     public StationId Station;
 }
+
+/// <summary>
+/// ⭐ CE-4750 (training stations §19 TST-10) — the ONE "does this station control this man" rule shared by the deploy server's slot and the station's flow: the
+/// station holds him as a BODY (<c>PossessionSystem.HolderOf</c>), or he is a cabin position's seated man whose <see cref="CabinPosition"/> names it (no body).
+/// </summary>
+public static class CabinSeats
+{
+    public static bool HeldBy(EntityRepository w, Entity man, int station)
+        => Fdp.Toolkit.Behavior.Possession.PossessionSystem.HolderOf(w, man) == station
+           || (w.IsComponentTypeRegistered<CabinPosition>() && w.HasComponent<CabinPosition>(man) && (int)w.GetComponentRO<CabinPosition>(man).Station == station);
+}

@@ -441,6 +441,28 @@ namespace Hrot.SimHost.Tests
             Assert.True(string.IsNullOrEmpty(seen.Trainee));
         }
 
+        /// <summary>
+        /// ⭐ CE-4750 (training stations §18 E-51) — a CABIN position's request carries the cabin, the vehicle seat, the vehicle type and its spawn point beside the
+        /// trainee; a later training request carries none of them. 🔴 Red-proof: the cabin fields dropped from <c>Send</c> ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE4750_ACabinRequest_CarriesTheCabinAndSeat()
+        {
+            BeginRawRequestTap();
+            ToChoosing();
+            Assert.True(_flow.RequestCabin(ForceId.Friend, Rifleman, "7f3c", "ci-1", "cabin-1", "Driver", 122, 400));
+            DeployRequestTopic seen = default;
+            PumpUntil(() => TryReadRawRequest(out seen), "the cabin request");
+            Assert.Equal(("cabin-1", "Driver", 122L, 400), (seen.Cabin, seen.VehicleSeat, seen.VehicleType, seen.VehicleSpawnNetId));
+            Assert.Equal("7f3c", seen.Trainee);
+            PumpUntil(() => _flow.State == DeployFlowState.Choosing, "the refusal (no training here)");
+
+            BeginRawRequestTap();
+            Assert.True(_flow.RequestTraining(ForceId.Friend, Rifleman, 55, "7f3c", "ci-1"));
+            PumpUntil(() => TryReadRawRequest(out seen), "the plain training request");
+            Assert.True(string.IsNullOrEmpty(seen.Cabin)); Assert.Equal(0L, seen.VehicleType);
+        }
+
         /// <summary>The Player reads the area offers and a role's kit labels, and <c>GET /deploy</c>'s document carries them (kind, count, max, kits). ✅ Red-proof: the kits dropped when the offer is read ⇒ red; the area kind not reported ⇒ red.</summary>
         [Fact]
         public void TheFlow_ReadsAreaOffersAndKitLabels_AndGetReportsThem()

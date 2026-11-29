@@ -190,7 +190,7 @@ public sealed class DeployFlowSystem : IEcsModuleSystem, IDeployFlow
     public bool Request(ForceId side, int unitNetId, byte kit = 0, int areaNetId = 0)
     {
         if (State != DeployFlowState.Choosing) return false;
-        Trainee = ""; CheckIn = "";   // a game request is no trainee's
+        Trainee = ""; CheckIn = ""; _cabin = null;   // a game request is no trainee's
         return Send(side, unitNetId, observe: false, kit, areaNetId);
     }
 
@@ -203,9 +203,33 @@ public sealed class DeployFlowSystem : IEcsModuleSystem, IDeployFlow
     public bool RequestTraining(ForceId side, int roleNetId, int pointNetId, string trainee, string checkIn, List<DeployDeviceWire>? devices = null, byte kit = 0)
     {
         if (State != DeployFlowState.Choosing || string.IsNullOrEmpty(trainee) || string.IsNullOrEmpty(checkIn)) return false;
-        Trainee = trainee; CheckIn = checkIn;
+        Trainee = trainee; CheckIn = checkIn; _cabin = null;
         return Send(side, roleNetId, observe: false, kit, pointNetId, devices);
     }
+
+    /// <summary>
+    /// ⭐ CE-4750 (training stations §18 E-51, §19 TST-10) — a CABIN position's request: the trainee's request plus the cabin, his vehicle seat (Driver, Gunner …) and,
+    /// for the cabin's first position, the vehicle type and its spawn point. The server seats his man in the cabin's ONE vehicle; this station then does NOT possess
+    /// him — it OPERATES the device his seat operates (the server's <c>CabinPosition</c>), and the flow is Playing once that holds.
+    /// </summary>
+    public bool RequestCabin(ForceId side, int roleNetId, string trainee, string checkIn, string cabin, string vehicleSeat, long vehicleType = 0, int vehicleSpawnNetId = 0,
+                             List<DeployDeviceWire>? devices = null)
+    {
+        if (State != DeployFlowState.Choosing || string.IsNullOrEmpty(trainee) || string.IsNullOrEmpty(checkIn) || string.IsNullOrEmpty(cabin)) return false;
+        Trainee = trainee; CheckIn = checkIn;
+        _cabin = (cabin, vehicleSeat, vehicleType, vehicleSpawnNetId);
+        return Send(side, roleNetId, observe: false, 0, 0, devices);
+    }
+
+    [Fdp.Core.SessionState("this station's cabin request (CE-4750): the man is seated and operated, never possessed")]
+    private (string Cabin, string Seat, long Type, int Spawn)? _cabin;
+
+    /// <summary>⭐ CE-4750 — the cabin's vehicle and the device this station's seat operates (its last accepted cabin answer); 0 otherwise.</summary>
+    [field: Fdp.Core.SessionState("this station's cabin deploy: the vehicle and seat device the server answered with")]
+    public int VehicleNetId { get; private set; }
+    /// <inheritdoc cref="VehicleNetId"/>
+    [field: Fdp.Core.SessionState("this station's cabin deploy: the vehicle and seat device the server answered with")]
+    public int SeatDeviceNetId { get; private set; }
 
     /// <summary>⭐ CE-4732 — the trainee key / check-in of this station's training request (empty for a game player): a <see cref="Leave"/> carries them.</summary>
     [field: Fdp.Core.SessionState("this station's training deploy: who it asked for, so its Leave despawns him")]
@@ -234,7 +258,7 @@ public sealed class DeployFlowSystem : IEcsModuleSystem, IDeployFlow
     {
         if (State == DeployFlowState.Waiting) return false;
         _wire.RequestWriter?.Write(new DeployRequestTopic { RequestId = Guid.NewGuid().ToString("N"), StationNodeId = _station, Leave = true, Trainee = Trainee, CheckIn = CheckIn });   // ⭐ CE-4733 — a trainee's leave despawns
-        Trainee = ""; CheckIn = ""; DeviceNetIds = Array.Empty<int>();
+        Trainee = ""; CheckIn = ""; DeviceNetIds = Array.Empty<int>(); _cabin = null; VehicleNetId = 0; SeatDeviceNetId = 0;
         Reset();
         State = _serverExists ? DeployFlowState.Choosing : DeployFlowState.Observing;
         return true;
@@ -265,7 +289,8 @@ public sealed class DeployFlowSystem : IEcsModuleSystem, IDeployFlow
         _deadline = _now() + TimeoutMs;
         State = DeployFlowState.Requesting;
         writer?.Write(new DeployRequestTopic { RequestId = _requestId, StationNodeId = _station, Side = (byte)side, UnitNetId = unit, Observe = observe, Kit = kit, AreaNetId = areaNetId,
-            Trainee = Trainee, CheckIn = CheckIn, Devices = devices! });
+            Trainee = Trainee, CheckIn = CheckIn, Devices = devices!,
+            Cabin = _cabin?.Cabin!, VehicleSeat = _cabin?.Seat!, VehicleType = _cabin?.Type ?? 0, VehicleSpawnNetId = _cabin?.Spawn ?? 0 });   // ⭐ CE-4750
         return true;
     }
 
@@ -379,12 +404,14 @@ public sealed class DeployFlowSystem : IEcsModuleSystem, IDeployFlow
                 }
                 if (_pendingObserve) { State = DeployFlowState.Observing; return; }
                 DeviceNetIds = st.DeviceNetIds is { Count: > 0 } ids ? ids.ToArray() : Array.Empty<int>();   // ⭐ CE-4734 — what the server made with him
+                VehicleNetId = st.VehicleNetId; SeatDeviceNetId = st.SeatDeviceNetId;                        // ⭐ CE-4750
                 // ⭐ the unit to take is the one the SERVER names: for a placed unit it is the one asked for; for a ROLE it is the man just spawned for it
                 //   (📐 measured live 2026-11-05: possessing the asked id — the role's own entity — timed out every time).
                 if (st.UnitNetId != 0) _pendingUnit = st.UnitNetId;
                 _deadline = now + TimeoutMs;
                 State = DeployFlowState.TakingControl;
-                TryPossess(now);
+                if (_cabin is null) TryPossess(now);
+                else { _possessSent = true; _possessRefusal = ""; }   // ⭐ CE-4750 (TST-10) — a cabin position is OPERATED, never possessed: the server seated him for this station
                 return;
             }
             _takenStatus.Clear();
@@ -415,14 +442,14 @@ public sealed class DeployFlowSystem : IEcsModuleSystem, IDeployFlow
 
     private void AwaitPossession(long now)
     {
-        if (_map.TryGetEntity(_pendingUnit, out var unit) && _world.IsAlive(unit) && PossessionSystem.HolderOf(_world, unit) == _station)
+        if (_map.TryGetEntity(_pendingUnit, out var unit) && _world.IsAlive(unit) && Hrot.Common.CabinSeats.HeldBy(_world, unit, _station))   // ⭐ CE-4750 — a body hold, or his cabin position
         {
             State = DeployFlowState.Playing;
             _slotSeenPlaying = false;
             return;
         }
         if (now >= _deadline) { BackToChoosing(_possessSent ? "taking control timed out" : _possessRefusal); return; }
-        if (!_possessSent && now >= _nextPossessTry) TryPossess(now);
+        if (!_possessSent && _cabin is null && now >= _nextPossessTry) TryPossess(now);
     }
 
     /// <summary>A refusal or a timeout: back to Choosing with the reason — and no unit (the live run showed the refused unit still reported as the slot's).</summary>

@@ -1169,13 +1169,16 @@ namespace Hrot.SimHost.Tests
             _w.AddComponent(vehicle, new PassengerBuffer());
             Entity Aboard(Entity e, int seat) { _w.GetComponentRW<PassengerBuffer>(vehicle).Passengers[seat] = e; _w.AddComponent(e, new IsEmbarkedTag { VehicleEntity = vehicle, Seat = (byte)seat }); return e; }
             Entity Device(int netId, int seat) { var d = _w.CreateEntity(); _w.AddComponent(d, new NetworkIdentity { Value = netId }); _w.AddComponent(d, new Fdp.Toolkit.Behavior.Devices.DeviceInfo { DeviceType = 650 }); _map.Register(netId, d); return Aboard(d, seat); }
-            Aboard(Materialise(1), 5);
+            var driverMan = Aboard(Materialise(1), 5);
+            _w.AddComponent(driverMan, (Hrot.Common.CabinPosition)_spawnCalls[1].Components.First(c => c is Hrot.Common.CabinPosition));   // as creation applies it
             for (int i = 0; i < 5; i++) Tick();
             Assert.DoesNotContain(_statuses, s => s.RequestId == a);   // his seat's device is not there yet (E-49)
             var driverDevice = Device(900, 6); var gunnerDevice = Device(901, 7);
             var ansA = Answer(a);
             Assert.True(ansA.Accepted, ansA.Reason);
             Assert.Equal((vehicleId, true, 900), (ansA.VehicleNetId, ansA.VehicleCreated, ansA.SeatDeviceNetId));
+            // ⭐ TST-10 — his slot is PLAYING though nobody possesses him: his cabin position names the station (CabinSeats.HeldBy)
+            PumpUntil(() => _proc.TryGetSlot(StationA, out var slotState, out _) && slotState == PlayerSlotState.Playing, "the cabin driver's slot Playing without a body hold");
 
             var taken = Answer(Cab(StationB, "9a11", ciB, "Driver"));
             Assert.False(taken.Accepted); Assert.StartsWith(DeployProcessorSystem.SeatTaken, taken.Reason);
