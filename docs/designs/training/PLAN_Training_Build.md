@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 build-state: PLAN — the training designs broken into stages and tracked items; nothing built
-updated: 2026-11-29 (first draft: 9 stages, 40 items CE-4716…CE-4755, each with its success conditions)
+updated: 2026-11-29 (stage 8: the cabin's gunner seat OPERATES the built LASER TARGET DESIGNATOR, not the gun control unit — CE-4749 rewritten, R-4302) · 2026-11-29 (first draft: 9 stages, 40 items CE-4716…CE-4755, each with its success conditions)
 current-answer: §2 the stages and items · §1 the stage graph
 stale-below: nothing
 known-rot: none
@@ -12,7 +12,7 @@ related-designs:
   - DESIGN_Training_Data_And_Rules.md — OWNS the formats, rules, API and the episode model (§18) that stages 1, 2 and 7 build
   - DESIGN_Training_Stations_And_Equipment.md — OWNS check-in, spawn, devices and the cabin (§19) that stages 5, 6 and 8 build
   - ../../DESIGN_Scenario_Regression.md — OWNS the grammar stage 3 extends
-  - ../devices/DESIGN_Simulated_Devices.md — OWNS D-200 (stage 6) and the control unit SD-S4c (stage 8)
+  - ../devices/DESIGN_Simulated_Devices.md — OWNS D-200 (stage 6) and the laser target designator S5c (TKB 643, BUILT) that stage 8 mounts in the cabin vehicle
 -->
 
 # PLAN — building the training system: stages and tracked items *(🔒 user, `2026-11-29`)*
@@ -41,7 +41,7 @@ graph TD
 ```
 
 *What the picture shows that prose hid: two tracks run in parallel after stage 3. Navigation (4) proves the management stack with no hardware and no episodes.
-Check-in (5) opens the device, episode and cabin tracks. The cabin comes last because it needs both a working check-in and two device types that are not built.
+Check-in (5) opens the device, episode and cabin tracks. The cabin comes last because it needs a working check-in and the driver device, which is not built. Its gunner position uses the BUILT laser target designator (R-4302).
 Stage 9 can start as soon as the service exists.*
 
 ## 2. The items
@@ -113,15 +113,17 @@ Stage 9 can start as soon as the service exists.*
 | **CE-4745** | coordinator | `RW-M` | DEATH, RESPAWN and RE-CHECK-IN — `onDeath: fail | continue`; the server stamps the new man; a re-check-in is a new attempt | CE-4743, CE-4733 | `tr-episode-death-fail`, `tr-episode-death-continue`, `tr-episode-recheckin` pass |
 | **CE-4746** | coordinator | `RW-M` | RESTORE and PARALLEL SAFETY — the trainee index rebuilt from `TraineeOf` on seek; `StartAttempt` idempotent; declared reads; resets by command | CE-4743 | `tr-episode-seek`, `tr-episode-parallel` pass; `stepped-hash.py --threads 1,4,8` equal on `tr-episode-verdict-per-trainee` |
 
-### Stage 8 — The two-position cabin *(stations §17, §19 TST-9–11; devices §3v, §3.13f)*
+### Stage 8 — The two-position cabin: a driver and a gunner with a laser designator *(stations §17, §19 TST-9–11, §20; devices §3v, §3.13d S5c)*
+
+🔒 User, `2026-11-29` (R-4302): *"avoid working with the gun device … use another device instead for the gunner seat (laser target designator for example)"* ⇒ the gunner seat OPERATES the built laser target designator (TKB 643, `DesignatorBehavior`, `DesignatorHudGizmo`), mounted in a device station of the vehicle (`OperatedBy` the gunner seat). ⛔ The gun control unit (devices §3.13f SD-S4c) is no longer part of this plan.
 
 | id | lane | size | item | needs | ⭐ success conditions |
 |---|---|---|---|---|---|
 | **CE-4747** | coordinator | `RW-S` | `ManualDrive` gains BRAKE and GEAR, read by the car kinematics when present | — | kinematics rails: full brake from 10 m/s stops within the model's distance; reverse gear moves backward; a vehicle with no brake input drives as before (existing rails) |
 | **CE-4748** | coordinator | `RW-M` | the DRIVER DEVICE (`DriveControl`: Throttle, Steer, Brake, Gear) — writes on itself, the vehicle's brain reads it; its virtual panel and HUD (mockup first) | CE-4747 | `tr-cabin-drive`, `tr-cabin-reverse`, `tr-cabin-only-driver-drives` pass; the HUD frame matches its mockup (R-4146) |
-| **CE-4749** | coordinator | `RW-H` | the CONTROL UNIT — devices §3.13f SD-S4c (the gunner's device: select, arm, fire, slew the turret, the weapon-sight view) | — | `dv-rws-mg`, `dv-rws-modes`, `dv-rws-paused`, `dv-remote-launcher`, `dv-box-two-launchers`, `dv-sentry-unchanged` pass (§3.13f); `tr-cabin-turret-slew` passes |
-| **CE-4750** | coordinator | `RW-M` | the CABIN CHECK-IN — `CabinOf`, one vehicle per cabin, men spawned seated and NOT possessed as bodies, each position Operating its seat device; the last one out despawns the vehicle | CE-4732, CE-4724, CE-4748, CE-4749 | `tr-cabin-checkin`, `tr-cabin-second-finds-vehicle`, `tr-cabin-only-gunner-fires`, `tr-cabin-driver-alone`, `tr-cabin-fps-contrast`, `tr-cabin-checkout-one`, `tr-cabin-last-out` pass |
-| **CE-4751** | coordinator | `RW-M` | the SHARED VEHICLE VIEW — a vehicle-eyepoint view source (devices §3v) on the cabin's display channels; the gunner's own monitor on his sight; the `view` cue (FS-G7) | CE-4750 | `tr-cabin-shared-view`, `tr-cabin-own-monitor`, `tr-cabin-replay` pass |
+| **CE-4749** | coordinator | `RW-M` | the DESIGNATOR POSITION — the built laser designator (TKB 643) MOUNTED in a crew station of the cabin vehicle type (`SeatDto.StartWith` + `OperatedBy` the gunner seat, as the observer HMMWV's rangefinder, `NedTkbCatalog.cs:263-275`); the position's handles (Traverse, Elevation rates) integrated by its adapter into the device's look (`DeviceControl.Orientation`, relative to the mount — `DeviceLooks.Follow`); POWER · LASE · CODE · RANGE on its buttons; its sight view and HUD (panels 16–19, built) on the gunner's own monitor. ⛔ No change to `DesignatorBehavior` | — | `tr-cabin-ltd-slew`, `tr-cabin-ltd-marks` pass; `dv-ltd-procedure`, `dv-ltd-linked` still pass with every golden SAME |
+| **CE-4750** | coordinator | `RW-M` | the CABIN CHECK-IN — `CabinOf`, one vehicle per cabin, men spawned seated and NOT possessed as bodies, each position Operating its seat device; the last one out despawns the vehicle | CE-4732, CE-4724, CE-4748, CE-4749 | `tr-cabin-checkin`, `tr-cabin-second-finds-vehicle`, `tr-cabin-only-gunner-lases`, `tr-cabin-driver-alone`, `tr-cabin-fps-contrast`, `tr-cabin-checkout-one`, `tr-cabin-last-out` pass |
+| **CE-4751** | coordinator | `RW-M` | the SHARED VEHICLE VIEW — a vehicle-eyepoint view source (devices §3v) on the cabin's display channels; the gunner's own monitor on the designator's sight; the `view` cue (FS-G7) | CE-4750 | `tr-cabin-shared-view`, `tr-cabin-own-monitor`, `tr-cabin-replay` pass |
 
 ### Stage 9 — Web app and station screens *(TR-S3 / TR-S4 / TR-S5)*
 

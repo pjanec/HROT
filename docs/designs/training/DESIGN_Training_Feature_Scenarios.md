@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — the feature-test catalogue for the training designs, written BEFORE they are built (R-4277: a feature works only when its scenarios pass); not built
-updated: 2026-11-29 (first draft: 59 feature scenarios + 12 service rails across management, check-in / out, sites and spawn, devices with params, episodes and their evaluation, the two-position cabin; the grammar extensions they need; the gaps they expose)
+updated: 2026-11-29 (§4.5 the cabin's gunner seat OPERATES the built laser designator, not the gun control unit; tr-cabin-only-gunner-lases, tr-cabin-ltd-slew, tr-cabin-ltd-marks replace the gun rows, 60 scenarios now, R-4302) · 2026-11-29 (first draft: 59 feature scenarios + 12 service rails across management, check-in / out, sites and spawn, devices with params, episodes and their evaluation, the two-position cabin; the grammar extensions they need; the gaps they expose)
 current-answer: §4 the catalogue (one table per feature) · §3 the grammar extensions · §6 the gaps
 stale-below: nothing
 known-rot: none
@@ -13,7 +13,7 @@ related-designs:
   - DESIGN_Training_Stations_And_Equipment.md — OWNS check-in / out, stations.json, replicas.json, spawn points vs sites, outfitting, device params and cabins (§1–§19) that §4.2, §4.3 and §4.5 test
   - DESIGN_Marksmanship_Training.md — OWNS marksmanship; ⛔ its internals are OUT OF SCOPE here (only the generic machinery it shares is tested)
   - ../../DESIGN_Scenario_Regression.md — OWNS checks.json and the runner; §3 here asks it for the training / episode / replica / multi-station extensions
-  - ../devices/DESIGN_Simulated_Devices.md — OWNS devices, the panel IO, the view-source mechanism (§3v) and the control unit (§3.13f) the cabin tests reuse
+  - ../devices/DESIGN_Simulated_Devices.md — OWNS devices, the panel IO, the view-source mechanism (§3v) and the laser target designator (§3.13d S5c, BUILT) the cabin tests reuse
   - ../mgmt-1/DESIGN.md — OWNS episodes (§10 Stories) whose lifecycle §4.4 tests
 -->
 
@@ -162,25 +162,24 @@ for the lanes, and the existing vehicle test area for the cabin.
 | **tr-run-ids** | a scenario run and an episode run on the same host | ① `scn-<load>` and `epi-<id>` run ids ② each `runKey` ends `@<role>` ③ two trainees in one run share the `runId` and have distinct attempt ids minted by their stations (TDR-1) |
 | **tr-episode-parallel** | tr-episode-verdict-per-trainee under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1` | ① same verdicts ② no undeclared read (TDR-13, the parallel rule) |
 
-### 4.5 The two-position CABIN — a driver device and a gunner device, one shared view *(stations §17, §19 TST-9 / 10 / 11; devices §3v, §3.13f)*
+### 4.5 The two-position CABIN — a driver device and a designator device, one shared view *(stations §17, §19 TST-9 / 10 / 11, §20; devices §3v, §3.13d S5c)*
 
-⭐ The test vehicle: an existing crewed vehicle type with a driver seat, a gunner seat and one turret weapon. A driver-station device (`DriveControl`: Throttle,
-Steer, Brake, Gear) and a gunner-station device (the §3.13f control unit) sit in its device stations. Stations 1 and 2 are the cabin's two positions (FS-G5).
-The hardware is two fake replicas (FS-G6).
+⭐ The test vehicle: an existing crewed vehicle type with a driver seat, a gunner seat and a device station that STARTS WITH the laser designator (TKB 643) OPERATED from the gunner seat (`OperatedBy`) — the observer HMMWV's rangefinder shape, no turret weapon. A driver-station device (`DriveControl`: Throttle, Steer, Brake, Gear) and the designator sit in its device stations. Stations 1 and 2 are the cabin's two positions (FS-G5); the hardware is two fake replicas (FS-G6), the second one the gunner's handles (Traverse, Elevation, and the designator's four buttons POWER · LASE · CODE · RANGE). A target marker stands 400 m ahead of the vehicle's start. 🔒 User (R-4302): the cabin uses no gun device.
 
 | scenario | do | expect — all must hold |
 |---|---|---|
-| **tr-cabin-checkin** | checkIn driver (station 1) · checkIn gunner (station 2), same cabin | ① exactly ONE vehicle with `CabinOf.Cabin == "cabin-1"` ② both men seated (`IsEmbarkedTag.Seat` = driver / gunner seat) ③ the drive device is `PossessedBy.Mode == "Operated"` by station 1 and the gun device by station 2 ④ **neither man is possessed as a body** (`never` `PossessedBy.Mode == "Fps"` or `"Riding"` on them) |
+| **tr-cabin-checkin** | checkIn driver (station 1) · checkIn gunner (station 2), same cabin | ① exactly ONE vehicle with `CabinOf.Cabin == "cabin-1"` ② both men seated (`IsEmbarkedTag.Seat` = driver / gunner seat) ③ the drive device is `PossessedBy.Mode == "Operated"` by station 1 and the designator by station 2 ④ **neither man is possessed as a body** (`never` `PossessedBy.Mode == "Fps"` or `"Riding"` on them) |
 | **tr-cabin-second-finds-vehicle** | the gunner checks in 30 s after the driver | ① still one vehicle (found by `CabinOf`) ② the gunner's man embarks in the gunner seat of THAT vehicle |
 | **tr-cabin-drive** | FakeReplica wheel: Throttle 0.6 for 5 s · Steer 0.5 for 3 s · Brake 1.0 | ① the vehicle moves forward > 10 m while throttled ② its heading changes by > 20° while steered ③ it stops (speed < 0.2 m/s) within 4 s of the brake |
 | **tr-cabin-reverse** | Gear R · Throttle 0.4 for 4 s | ① the vehicle moves backward (body-frame velocity < 0) |
 | **tr-cabin-only-driver-drives** | the gunner station sends movement keys | ① the vehicle does not move (`still` cue) |
-| **tr-cabin-only-gunner-fires** | the driver station presses its FIRE / USE · then the gun device: ARM · FIRE | ① `never` a shot from the vehicle after the driver's press ② a `shot` from the vehicle's weapon after the gunner's FIRE |
-| **tr-cabin-driver-alone** *(the user's distinction)* | only the driver is checked in · he presses every key | ① the vehicle drives ② **no weapon fires and the turret does not move** — unlike the FPS game mode, where a lone driver may fire ③ the gunner function reads *unmanned* |
-| **tr-cabin-fps-contrast** *(control)* | the same vehicle in a game scenario, possessed FPS by one player | ① that player CAN fire (today's `Riding` / `Fps` behaviour kept) |
-| **tr-cabin-turret-slew** | the gun device's stick right for 2 s | ① the turret yaw changes, at no more than the turret's rate ② the hull heading does not |
-| **tr-cabin-shared-view** | both stations bind the cabin's shared display | ① both stations' shared display has source `vehicleSeat:Commander/hatch` (FS-G7) ② when the vehicle turns 90°, the shared view's yaw follows the hull within 1° ③ a turret slew does NOT move the shared view |
-| **tr-cabin-own-monitor** | the gunner's own monitor shows his device view | ① its source is the weapon sight ② it follows the turret, not the hull |
+| **tr-cabin-only-gunner-lases** | the driver station presses every key of its panel · then the designator: POWER · LASE | ① the designator's `memory` Phase stays OFF after the driver's presses ② Phase STANDBY after the gunner's POWER, LASING after his LASE |
+| **tr-cabin-driver-alone** *(the user's distinction)* | only the driver is checked in · he presses every key | ① the vehicle drives ② **the designator stays OFF and its look does not move** — the driver cannot operate another position's device ③ the gunner position reads *unmanned* |
+| **tr-cabin-fps-contrast** *(control)* | the same vehicle in a game scenario, possessed by one player | ① the player drives it through today's `Riding` path (kept unchanged) ② no `CabinOf` on the vehicle |
+| **tr-cabin-ltd-slew** | the gunner's handles: Traverse right for 2 s · then still while the driver turns the vehicle 90° | ① the designator's look yaw relative to the hull changes while traversed ② the hull heading does not ③ handles still ⇒ the designator turns WITH the hull (its look is relative to its mount) |
+| **tr-cabin-ltd-marks** | the gunner traverses onto the marker · POWER · LASE for 5 s | ① `memory` Designating = 1 while lasing ② the designator's RANGE within 2 m of the marker's distance (as `dv-ltd-procedure`) ③ the gunner's HUD shows LASING (panel 17) |
+| **tr-cabin-shared-view** | both stations bind the cabin's shared display | ① both stations' shared display has source `vehicleSeat:Commander/hatch` (FS-G7) ② when the vehicle turns 90°, the shared view's yaw follows the hull within 1° ③ a designator slew does NOT move the shared view |
+| **tr-cabin-own-monitor** | the gunner's own monitor shows his device view | ① its source is the designator's sight (`LASER DESIGNATOR`, the built view source) ② it follows the designator's look, not the hull |
 | **tr-cabin-checkout-one** | the driver checks out, the gunner stays | ① the vehicle stays ② the driver's man despawns ③ the drive device is no longer operated and the vehicle coasts to a stop (no input) |
 | **tr-cabin-last-out** | the gunner checks out after the driver | ① the vehicle despawns with his man (TST-6, E-53) |
 | **tr-cabin-replay** | record tr-cabin-drive · replay it | ① the vehicle's path replays within 0.01 m ② the shared view replays the same yaw (the eyepoint is derived from the recorded hull pose) |
@@ -212,7 +211,7 @@ The hardware is two fake replicas (FS-G6).
 | FS-2 | ⭐⭐ no fake replica source | §4.3 replica rows, §4.5 | devices (FS-G6) |
 | FS-3 | ⭐ a trainee's man has no authored name, so a row cannot name him | every row | FS-G8 |
 | FS-4 | ⭐ the driver device (`DriveControl` + Brake / Gear in `ManualDrive`) is DESIGN only | §4.5 drive rows | devices / stations TST-10 |
-| FS-5 | ⭐ the gunner device (the §3.13f control unit) is DESIGN only | §4.5 fire / slew rows | devices SD-S4c |
+| FS-5 | ⭐ the designator is BUILT (S5c); what is new is MOUNTING it in the cabin vehicle's crew station (`StartWith` + `OperatedBy`) and the handles adapter (rates → the device's look) | §4.5 gunner rows | training stage 8, CE-4749 |
 | FS-6 | ⭐ the vehicle-eyepoint view source and the `view` cue | tr-cabin-shared-view | devices §3v (D-66) + FS-G7 |
 | FS-7 | ⚠ `GaveUp` and `NotObserved` outcomes are named in rows but their store values need confirming against data-and-rules §4.5 when built | tr-nav-give-up, tr-episode-late-join | data-and-rules |
 | FS-8 | ⚠ the cluster tier has no station actions, so this catalogue judges in the EDITOR tier only; a cluster run of §4.4 / §4.5 waits for SD-C | replication of TraineeOf / CabinOf / EvaluationClose (TDR-8) | Scenario Regression §11 |
