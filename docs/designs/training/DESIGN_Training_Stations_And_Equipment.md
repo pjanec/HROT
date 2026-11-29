@@ -232,14 +232,14 @@ trainee with the episode by that shared place. A group scenario breaks it: four 
 ```mermaid
 classDiagram
   direction LR
-  class SpawnPoint { <<a spawn area (Player Join D-11), point-sized>> Key «@Alpha1» · position · FACING · Side · Roles accepted · Site? }
-  class TrainingSite { <<new TKB entity>> Key «@Range1» · ANCHOR position + heading (where an episode's course is placed) · footprint }
+  class SpawnPoint { <<a spawn area, point-sized>> Key Alpha1 · position · FACING · Side · Roles accepted · its Site, optional }
+  class TrainingSite { <<new TKB entity>> Key Range1 · ANCHOR position + heading · footprint }
   class Episode { <<running at a site>> course macro · args }
-  class CheckIn { trainee · devices · Spawn? «@Alpha1» · Role? }
-  class Trainee { TraineeOf attemptId · Site? (from his spawn point) }
-  SpawnPoint --> TrainingSite : 0..1 belongs to
+  class CheckIn { trainee · devices · a spawn point or a role, optional }
+  class Trainee { TraineeOf attemptId · his Site, from his spawn point }
+  SpawnPoint --> TrainingSite : belongs to, optional
   Episode --> TrainingSite : placed at its anchor
-  CheckIn ..> SpawnPoint : names one (or the station's default)
+  CheckIn ..> SpawnPoint : names one, or the station default
   Trainee ..> SpawnPoint : spawned at
   Trainee ..> TrainingSite : associated through his spawn point
 ```
