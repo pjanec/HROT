@@ -340,7 +340,7 @@ public sealed class ScenarioChecksTests
 
         Parse("""
             { "runFor": 10,
-              "do": [{"at": 1, "possess": {"who": "Obs", "station": 2}},
+              "do": [{"at": 1, "possess": {"who": "Obs", "station": 9}},
                      {"atPausedFrame": 3, "pause": {"frames": 2}},
                      {"at": 1, "atPausedFrame": 2, "control": {"press": "X"}},
                      {"at": 1, "control": {}},
@@ -730,6 +730,42 @@ public sealed class ScenarioChecksTests
         public string? View(long device) { Calls.Add($"view {device}"); BoundSource = device; return null; }
         public string? Control(StationAction a, double rel) { Calls.Add($"control {string.Join("+", a.Press)} aim={a.AimAt}"); return null; }
         public void Frame(double rel) => Frames++;
+    }
+
+    /// <summary>
+    /// ⭐ CE-4724 (docs/DESIGN_Scenario_Regression.md §12 ST2-1 / ST2-4) — <c>station</c> accepts 1…8 on every station action and <c>hud</c>'s source reads
+    /// <c>station:n</c>; 0, a negative number and 9 are refused with the range named. 🔴 Red-proof: accepting only 1 again ⇒ red.
+    /// </summary>
+    [Fact]
+    public void StationsTwoToEight_Parse()
+    {
+        var c = Parse("""
+            { "runFor": 5,
+              "do": [{"at": 1, "possess": {"who": "A", "station": 1}},
+                     {"at": 2, "possess": {"who": "B", "station": 2}},
+                     {"at": 3, "body": {"station": 8, "walk": [1, 2]}},
+                     {"at": 3, "view": {"station": 3, "source": "none"}},
+                     {"at": 3, "click": {"station": 4, "button": "X"}},
+                     {"at": 3, "control": {"station": 2, "press": "X"}},
+                     {"at": 4, "possess": {"who": "C"}}],
+              "expect": [{"name": "h2", "on": "hud", "source": "station:2", "count": ["==", 0]},
+                         {"name": "h9", "on": "hud", "source": "station:9", "count": ["==", 0]}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        Assert.Equal(new[] { 1, 2, 8, 3, 4, 2, 1 }, c.Do.Select(d => d.Station!.Station));   // none named ⇒ the node's own, 1
+        Assert.Equal(2, CheckCue.StationViewOf("station:2"));
+        Assert.Equal(8, CheckCue.StationViewOf("station:8"));
+        Assert.Null(CheckCue.StationViewOf("station:9"));
+        Assert.Null(CheckCue.StationViewOf("station:0"));
+        Assert.Null(CheckCue.StationViewOf("Observer"));
+        Assert.DoesNotContain("station:2", c.Names());   // a station's view, not a unit
+        Assert.Contains("station:9", c.Names());          // not a station: it names a unit (that does not exist, and is reported as such at run time)
+
+        foreach (string n in new[] { "0", "9", "-1", "100" })
+        {
+            Parse("{\"runFor\": 3, \"do\": [{\"at\": 1, \"possess\": {\"who\": \"A\", \"station\": " + n + "}}]}", out var bad);
+            Assert.Contains(bad, p => p.Contains("station is 1…8", StringComparison.Ordinal));
+        }
     }
 
     private sealed class FakeWorld : IVerifyWorld

@@ -101,10 +101,18 @@ namespace Hrot.Editor.Director
         public IEnumerable<string> Names() => Spec.Names().Concat(Hit != null ? new[] { Hit } : Array.Empty<string>())
             .Concat(From != null ? new[] { From } : Array.Empty<string>())
             .Concat(To != null ? new[] { To } : Array.Empty<string>())
-            .Concat(Source != null && Source != StationView ? new[] { Source } : Array.Empty<string>());
+            .Concat(Source != null && StationViewOf(Source) is null ? new[] { Source } : Array.Empty<string>());
 
-        /// <summary>⭐ S1e-2 — a <c>hud</c> cue's source naming the station's VIEW (whatever it is bound to now), not a unit.</summary>
+        /// <summary>⭐ S1e-2 — a <c>hud</c> cue's source naming the station's VIEW (whatever it is bound to now), not a unit. Station 1's; see <see cref="StationViewOf"/>.</summary>
         public const string StationView = "station:1";
+
+        /// <summary>⭐ CE-4724 (ST2-4) — the station a <c>station:&lt;n&gt;</c> source names (1…<see cref="ScenarioChecks.MaxScriptedStations"/>), or null when the source is a unit's name.</summary>
+        public static int? StationViewOf(string? source)
+        {
+            const string prefix = "station:";
+            if (source is null || !source.StartsWith(prefix, StringComparison.Ordinal)) return null;
+            return int.TryParse(source.AsSpan(prefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n is >= 1 and <= ScenarioChecks.MaxScriptedStations ? n : null;
+        }
     }
 
     /// <summary>⭐ One expectation: the cue holds once in [<see cref="After"/>, <see cref="Before"/>], NEVER in it, or at the end.</summary>
@@ -193,6 +201,9 @@ namespace Hrot.Editor.Director
     /// <summary>⭐ <c>CE-4042</c> — <c>scenarios/&lt;s&gt;/checks.json</c>: what a scenario must do, as data (§3).</summary>
     public sealed record ScenarioChecks
     {
+        /// <summary>⭐ CE-4724 (ST2-1) — how many scripted stations a scenario may drive in the editor tier: station 1 is the node's own, 2…8 are further seats of it.</summary>
+        public const int MaxScriptedStations = 8;
+
         public string Scenario { get; init; } = "";
         public double RunFor { get; init; } = 60d;
         /// <summary>Seconds between golden snapshots; null = no golden (a demo, §5).</summary>
@@ -394,8 +405,9 @@ namespace Hrot.Editor.Director
             static int StationOf(JsonObject o, string where, List<string> problems)
             {
                 if (o["station"] is null) return 1;
-                if (o["station"] is JsonValue sv && sv.TryGetValue<int>(out int n) && n == 1) return 1;
-                problems.Add($"{where}: station is 1 — this node's own station (the editor tier has one; a second station is the cluster tier's, SD-C)");
+                if (o["station"] is JsonValue sv && sv.TryGetValue<int>(out int n) && n is >= 1 and <= ScenarioChecks.MaxScriptedStations) return n;
+                // ⭐ CE-4724 (DESIGN_Scenario_Regression §12 ST2-1) — 1 is this node's own station, 2…8 further scripted stations of the SAME node (the cluster tier's one-per-node is unchanged)
+                problems.Add($"{where}: station is 1…{ScenarioChecks.MaxScriptedStations} — 1 is this node's own station, 2…{ScenarioChecks.MaxScriptedStations} further scripted stations of the editor tier");
                 return 1;
             }
             if (a["pause"] is { } pn)

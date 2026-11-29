@@ -161,6 +161,38 @@ namespace Hrot.Editor.DebugApi
                 // ⭐ SD-S5e (do: body) — the body's control frames through the SAME service POST /entities/{id}/control uses
                 (id, frame) => Orders().Control(id, frame) is var r && r.Accepted ? null : r.Detail);
 
+        // ⭐ CE-4724 (DESIGN_Scenario_Regression §12 ST2-3) — stations 2…8: each a ScriptedStation (unchanged) over an EntityOrders view whose Station is
+        //   StationId.Of(the unit's node, n − 1). Created on first use. ⛔ No HttpControlledUnits.Mark: that makes the MAP's own station 1 follow the unit.
+        private readonly Hrot.Editor.Director.ScriptedStation?[] _furtherStations = new Hrot.Editor.Director.ScriptedStation?[Hrot.Editor.Director.ScenarioChecks.MaxScriptedStations - 1];
+
+        /// <summary>⭐ CE-4724 — scripted station <paramref name="n"/> (1…8): 1 is <see cref="ScriptedStation"/>, as today; null for any other n.</summary>
+        public Hrot.Editor.Director.ScriptedStation? ScriptedStationAt(int n)
+        {
+            if (n == 1) return ScriptedStation;
+            if (n < 2 || n > Hrot.Editor.Director.ScenarioChecks.MaxScriptedStations) return null;
+            return _furtherStations[n - 2] ??= new Hrot.Editor.Director.ScriptedStation(() => _world,
+                id => OrdersAsStation(n, id).Possess(id) is var r && r.Accepted ? null : r.Detail, ScriptedHudFrame,
+                (id, frame) => OrdersAsStation(n, id).Control(id, frame) is var r && r.Accepted ? null : r.Detail);
+        }
+
+        /// <summary>⭐ CE-4724 — station 1 and every further station created so far (what the verifier ticks each frame).</summary>
+        public System.Collections.Generic.IEnumerable<Hrot.Editor.Director.ScriptedStation> ScriptedStationsCreated()
+        {
+            yield return ScriptedStation;
+            foreach (var s in _furtherStations) if (s is not null) yield return s;
+        }
+
+        /// <summary>⭐ CE-4724 — the one <see cref="Orders"/> view, as station <paramref name="n"/> of the node the unit lives on (the unit's <c>NetworkAuthority.LocalNodeId</c>,
+        /// the same node station 1's null <c>Station</c> resolves to) — the C3 one station rule takes the explicit id.</summary>
+        private Hrot.Common.Orders.EntityOrders OrdersAsStation(int n, int networkId)
+        {
+            var orders = Orders();
+            int node = _entityMap.TryGetEntity(networkId, out var unit)
+                ? Fdp.Toolkit.Behavior.Possession.StationBody.StationOf(_world, unit, null) & 0xFFFF : 0;
+            orders.Station = Fdp.Core.StationId.Of(new Fdp.Core.NodeId(node), n - 1).Value;
+            return orders;
+        }
+
         /// <summary>⭐ SD-S5v — the published gizmo frame for the scripted station's <c>do: click</c> (touches the headless gizmo gate, CE-11045).</summary>
         private ReadOnlySpan<DebugPrimitive> ScriptedHudFrame()
         {

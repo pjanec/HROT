@@ -69,7 +69,13 @@ namespace Hrot.Editor.Director
         public string? Revive(int networkId) => Service.ReviveEntity(networkId).error;
 
         /// <summary>⭐ S1e-2 (DESIGN_Simulated_Devices §5a) — the node's station the checks drive (possess · view · control), on the brain world.</summary>
-        public IVerifyStation? Station => _service() is { } s ? s.ScriptedStation : null;
+        public IVerifyStation? Station => StationAt(1);
+
+        /// <summary>⭐ CE-4724 (ST2-3) — scripted station <paramref name="n"/>: 1 is the node's own; 2…8 are further seats of the SAME node, each over its own <c>EntityOrders</c> view.</summary>
+        public IVerifyStation? StationAt(int n) => _service() is { } s ? s.ScriptedStationAt(n) : null;
+
+        /// <summary>⭐ CE-4724 — station 1 (always made, as before) and every further station a scenario has used.</summary>
+        public System.Collections.Generic.IEnumerable<IVerifyStation> Stations => _service() is { } s ? s.ScriptedStationsCreated() : System.Array.Empty<IVerifyStation>();
 
         /// <summary>⭐ S1e-2 — a unit's [UnitMemory] struct by name, read on the brain world (⛔ not <see cref="World"/> — the threaded editor's UI mirror).</summary>
         public JsonObject? Memory(int networkId, string type) => Service.UnitMemoryOf(networkId, type);

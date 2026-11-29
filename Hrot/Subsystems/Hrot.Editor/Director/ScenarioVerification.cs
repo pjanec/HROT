@@ -66,6 +66,13 @@ namespace Hrot.Editor.Director
         /// null where the host has none (a do row then says so).</summary>
         IVerifyStation? Station => null;
 
+        /// <summary>⭐ CE-4724 (DESIGN_Scenario_Regression §12 ST2-2) — scripted station <paramref name="n"/> (1…<see cref="ScenarioChecks.MaxScriptedStations"/>): 1 is
+        /// <see cref="Station"/>, the node's own; a host with more answers 2…n too. Null where the host has no such station (a do row then says so).</summary>
+        IVerifyStation? StationAt(int n) => n == 1 ? Station : null;
+
+        /// <summary>⭐ CE-4724 — every station that exists now, for the per-frame <c>Frame</c> (a station never asked for is not created just to tick).</summary>
+        IEnumerable<IVerifyStation> Stations => Station is { } s ? new[] { s } : Array.Empty<IVerifyStation>();
+
         /// <summary>⭐ S1e-2 — the unit's <c>[UnitMemory]</c> struct named <paramref name="type"/> as JSON (enums by name, an entity as the name of the unit it
         /// holds), read on the unit's BRAIN; null when the unit or the type is unknown here.</summary>
         JsonObject? Memory(int networkId, string type) => null;
@@ -635,7 +642,7 @@ namespace Hrot.Editor.Director
             if (c.Source is not { } name) return false;
             // ⭐ "station:1" — what the station's VIEW shows: the run of the source it is bound to now (the eye ⇒ no run)
             //   — read as a view bound to source 0, whose run is empty and whose texts are the unscoped ones (so "count == 0" holds on the eye)
-            IEnumerable<int> sources = name == CheckCue.StationView ? (_w.Station is { } st ? new[] { (int)st.BoundSource } : Array.Empty<int>()) : UnitsNamed(name);
+            IEnumerable<int> sources = CheckCue.StationViewOf(name) is { } stationN ? (_w.StationAt(stationN) is { } st ? new[] { (int)st.BoundSource } : Array.Empty<int>()) : UnitsNamed(name);
             foreach (var id in sources)
             {
                 _hudTexts.Clear();
@@ -1430,7 +1437,7 @@ namespace Hrot.Editor.Director
                 foreach (var a in _checks.Do)
                     if (a.AtPausedFrame == _pausedFrame && !_done.Contains(a)) { _done.Add(a); Apply(a, rel); }
             }
-            _w.Station?.Frame(rel);
+            foreach (var station in _w.Stations) station.Frame(rel);   // ⭐ CE-4724 — every CREATED station each frame
             if (_readsHud) _w.KeepHudFeed();   // ⭐ S1e-2 — every frame: the HUD must be drawing when a hud row is judged
             if (paused) _book.Observe(rel, _pausedFrame);
             else if (rel + 1e-9 >= _nextSample) { _book.Observe(rel); _nextSample += _checks.SampleEvery; }
@@ -1501,7 +1508,7 @@ namespace Hrot.Editor.Director
                 return;
             }
             string? why;
-            if (_w.Station is not { } station) why = "this host has no station to drive";
+            if (_w.StationAt(st.Station) is not { } station) why = st.Station == 1 ? "this host has no station to drive" : $"this host has no station {st.Station} to drive";
             else
             {
                 int? IdOf(string? name) => name == null ? null : _w.Named().Where(x => string.Equals(x.Name, name, StringComparison.Ordinal)).Select(x => (int?)x.Id).FirstOrDefault();
