@@ -2176,6 +2176,10 @@ namespace Hrot.NED.Descriptors
         public byte State;
         public short AimBearing10;
         public short AimElevation10;
+        public int SeekerHit;
+        public ushort SeekerRangeM;
+        public short TargetBearing10;
+        public short TargetElevation10;
     }
 
 }

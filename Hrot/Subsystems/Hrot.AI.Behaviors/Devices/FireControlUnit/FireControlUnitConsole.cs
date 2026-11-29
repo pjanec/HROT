@@ -59,6 +59,8 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
         /// <summary>One tick of the control unit, after the presses and POWER (the mounted unit's steps 1 and 2). Never ends: Running.</summary>
         public static NodeStatus Tick(ref FireControlUnitState st, ReadOnlySpan<int> moved, bool live, float dt, double now, bool settling, EntityRepository world, Entity self)
         {
+            if (st.IsMissileUnit != 0) return TickMissileUnit(ref st, moved, live, dt, now, settling, world, self);
+
             // (3) the weapon it commands: SELECT steps the slot (STANDBY or ARMED); the rounds it holds; its kind. The slots are the serial pre-pass's (ControlledBy.SlotOf): resolving one here would read the
             //   weapon's NetworkIdentity across entities. On its FIRST tick (settling) the unit reads nothing of another entity - a weapon created in the same frame is not in the tick-start view yet
             if (moved[ControlUnitChannels.Select] > 0 && (st.Phase == FireControlPhase.Standby || st.Phase == FireControlPhase.Armed))
@@ -244,6 +246,251 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             while (a > MathF.PI) a -= 2f * MathF.PI;
             while (a <= -MathF.PI) a += 2f * MathF.PI;
             return a;
+        }
+
+        /// <summary>
+        /// SD-S4d (sec 3.13g D-172 - D-180, mockups 28 - 30) - the LOCK-ON MISSILE UNIT profile of the one fire-control unit: looks through its own sight before launch (with ZOOM),
+        /// locks a target via TRACK (<c>WeaponTaskStatus.SightHit</c> before launch, <c>GuidedFlight.SeekerHit</c> in the missile's chase view), gates READY on a held lock when
+        /// <c>RequiresLock</c> is set, tracks <c>GuidedFlight.State</c> (<c>NoLock</c>, <c>Stick</c>, <c>Seeker</c>), steps <c>GUIDE</c> (<c>SEEKER</c> / <c>STICK</c>) when the munition
+        /// carries a link (<c>MissileDto.Link != None</c>), and obeys the D-178 view cycle (<c>AutoView</c>, <c>VIEW</c> toggle in flight and pause, auto-reset when flight ends).
+        /// </summary>
+        private static NodeStatus TickMissileUnit(ref FireControlUnitState st, ReadOnlySpan<int> moved, bool live, float dt, double now, bool settling, EntityRepository world, Entity self)
+        {
+            if (st.Phase == FireControlPhase.Off)
+            {
+                st.LockState = LockTracker.Search; st.TargetNet = 0; st.LockUnseen = 0f;
+                st.FlightState = GuidedFlightState.None; st.HadLostLock = 0; st.Ready = 0; st.Trigger = 0;
+            }
+
+            if (moved[ControlUnitChannels.Select] > 0 && (st.Phase == FireControlPhase.Standby || st.Phase == FireControlPhase.Armed))
+            {
+                for (int k = 1; k <= ControlledEntities.Count; k++)
+                {
+                    int i = (st.Selected + k) % ControlledEntities.Count;
+                    var cand = settling ? Entity.Null : ControlledBy.SlotOf(world, self, i);
+                    if (cand.IsNull || !world.IsAlive(cand)) continue;
+                    if (i != st.Selected) { st.Selected = (byte)i; st.Phase = FireControlPhase.Standby; st.LockState = LockTracker.Search; st.TargetNet = 0; }
+                    break;
+                }
+            }
+
+            var found = ControlledBy.SlotOf(world, self, st.Selected);
+            if (found.IsNull && st.Selected == 0) found = FireControlUnitBehavior.WeaponOf(world, self);
+            var weapon = FireControlUnitBehavior.Settled(world, ref st, found);
+            if (settling) weapon = Entity.Null;
+            if (!weapon.IsNull && !world.IsAlive(weapon)) weapon = Entity.Null;
+            st.Weapon = weapon;
+            st.Missiles = FireControlUnitBehavior.RoundsOf(world, weapon);
+            bool loaded = st.Missiles > 0;
+            var mount = weapon.IsNull ? null : CombatTkb.MountOf(world, weapon, 0);
+            var missile = mount != null ? CombatTkb.MissileOf(world, unchecked((long)mount.AmmoGuid)) : null;
+            st.PerPress = 1;
+            st.HasLink = missile != null && missile.Link != Fdp.Toolkit.Tkb.Domain.GuidanceLink.None ? (byte)1 : (byte)0;
+            st.SeekerHalfDeg = missile is { SeekerConeDeg: > 0f } ? 0.5f * missile.SeekerConeDeg : 20f;
+            st.MaxRounds = !weapon.IsNull && world.HasComponent<WeaponState>(weapon) ? world.GetComponentRO<WeaponState>(weapon).MaxAmmo : 0;
+            int connected = 0;
+            if (!settling)
+            {
+                for (int i = 0; i < ControlledEntities.Count; i++) { var c = ControlledBy.SlotOf(world, self, i); if (!c.IsNull && world.IsAlive(c)) connected++; }
+                if (connected == 0 && !weapon.IsNull) connected = 1;
+            }
+            st.Connected = (byte)connected;
+
+            bool hasFlight = !weapon.IsNull && world.IsComponentTypeRegistered<GuidedFlight>() && world.HasComponent<GuidedFlight>(weapon);
+            var flight = hasFlight ? world.GetComponentRO<GuidedFlight>(weapon) : default;
+            bool flightLive = hasFlight && flight.Live != 0 && flight.LaunchSeq == st.LaunchSeq && st.LaunchSeq != 0;
+            if (hasFlight) { st.FlightBearing10 = flight.AimBearing10; st.FlightElevation10 = flight.AimElevation10; }
+            st.FlightState = flightLive ? flight.State : GuidedFlightState.None;
+            st.SeekerHit = flightLive ? flight.SeekerHit : 0;
+            st.SeekerRangeM = flightLive ? flight.SeekerRangeM : (ushort)0;
+            st.FlightTargetBearing10 = flightLive ? flight.TargetBearing10 : (short)0;
+            st.FlightTargetElevation10 = flightLive ? flight.TargetElevation10 : (short)0;
+
+            byte guidePos = 0;
+            float yaw = 0f, pitch = 0f;
+            if (world.IsComponentTypeRegistered<DeviceInput>() && world.HasComponent<DeviceInput>(self))
+            {
+                ref readonly var c = ref world.GetComponentRO<DeviceInput>(self).Control;
+                guidePos = c.Switches[ControlUnitChannels.GuideSwitch];
+                yaw = c.Axes[ControlUnitChannels.YawAxis];
+                pitch = c.Axes[ControlUnitChannels.PitchAxis];
+            }
+            st.Guide = st.HasLink != 0 ? (byte)(guidePos % 2) : FireControlGuides.Seeker;   // D-176 / D-180: device state, acts in pause; forced SEEKER when unlinked
+            st.Stick0 = Math.Clamp(yaw, -1f, 1f); st.Stick1 = Math.Clamp(pitch, -1f, 1f);
+
+            if ((moved[ControlUnitChannels.Zoom] & 1) != 0 && st.Phase != FireControlPhase.Off)
+            {
+                int count = Math.Max((int)st.ZoomCount, 1);
+                st.Zoom = (byte)((st.Zoom + 1) % count);
+            }
+            var dto = DeviceTypes.Of(world, self);
+            st.CurrentZoomMag = dto is { Magnifications.Count: > 0 } ? dto.Magnifications[Math.Clamp((int)st.Zoom, 0, dto.Magnifications.Count - 1)] : Magnification(st.Zoom);
+            float fov = DeviceOptics.FovDegrees(st.CurrentZoomMag);
+
+            var turret = weapon.IsNull ? Entity.Null : TurretParts.Find(world, weapon, 0);
+            WeaponTaskStatus status = default;
+            if (!turret.IsNull && world.IsComponentTypeRegistered<WeaponTaskStatus>() && world.HasComponent<WeaponTaskStatus>(turret)) status = world.GetComponentRO<WeaponTaskStatus>(turret);
+            st.OnTarget = turret.IsNull || status.State == WeaponTaskState.OnTarget ? (byte)1 : (byte)0;
+            st.MeasuredRange = status.MeasuredRange;
+            st.SightHit = status.SightHit;
+
+            Vector3 sightOrigin = default, sightDir = default;
+            if (st.Phase >= FireControlPhase.Standby && DevicePoses.TryWorld(world, self, out sightOrigin, out var sightRot))
+            {
+                sightDir = Vector3.Normalize(Vector3.Transform(Vector3.UnitX, sightRot));
+                Bearing(sightDir, out st.LayAz, out st.LayEl);
+                st.LayInit = 1;
+            }
+
+            if (st.Phase == FireControlPhase.Test)
+            {
+                st.TestLeft = MathF.Max(0f, st.TestLeft - dt);
+                if (st.TestLeft <= 0f) st.Phase = FireControlPhase.Standby;
+            }
+            if (st.Phase == FireControlPhase.Armed && (!loaded || weapon.IsNull)) st.Phase = FireControlPhase.Standby;
+            if (st.Phase == FireControlPhase.Standby && moved[ControlUnitChannels.Arm] > 0 && loaded && !weapon.IsNull) st.Phase = FireControlPhase.Armed;
+
+            // Lock tracker: before launch (sight view) and in flight (retarget when linked, D-176 / D-178)
+            st.TargetRange = 0f; st.LeadKnown = 0;
+            if (st.Phase == FireControlPhase.Standby || st.Phase == FireControlPhase.Armed)
+            {
+                if (moved[ControlUnitChannels.Track] > 0 && live && st.LockLossSeconds > 0f && !weapon.IsNull)
+                {
+                    var cand = st.SightHit != 0 ? new Fdp.Toolkit.Replication.EntityRef(st.SightHit).Resolve(world) : Entity.Null;
+                    if (Lockable(world, cand, weapon))
+                    {
+                        if (st.TargetNet != st.SightHit || st.LockState != LockTracker.Tracking) { st.TargetNet = st.SightHit; unchecked { st.TargetSeq++; } }
+                        st.LockState = LockTracker.Tracking; st.LockUnseen = 0f;
+                    }
+                    else { st.LockState = LockTracker.Search; st.TargetNet = 0; st.LockUnseen = 0f; }
+                }
+                if (st.LockState == LockTracker.Tracking)
+                {
+                    var target = st.TargetNet != 0 ? new Fdp.Toolkit.Replication.EntityRef(st.TargetNet).Resolve(world) : Entity.Null;
+                    if (!Lockable(world, target, weapon)) { st.LockState = LockTracker.Search; st.TargetNet = 0; st.LockUnseen = 0f; }
+                    else if (sightDir.LengthSquared() > 0.5f)
+                    {
+                        Vector3 mid = (Vector3)world.GetComponentRO<SimTransform>(target).Position + new Vector3(0f, 0f, LockTracker.MidHeightM);
+                        bool seen = LockTracker.Sees(sightOrigin, sightDir, fov, mid, Fdp.Toolkit.World.WorldQuery.Of(world));
+                        st.LockState = LockTracker.Step(ref st.LockUnseen, seen, dt, st.LockLossSeconds);
+                        if (st.LockState == LockTracker.Lost) st.TargetNet = 0;
+                        else
+                        {
+                            Vector3 to = mid - sightOrigin;
+                            st.TargetRange = to.Length();
+                            Bearing(to, out st.TargetAz, out st.TargetEl);
+                        }
+                    }
+                }
+            }
+            else if (st.Phase == FireControlPhase.Guiding)
+            {
+                if (flightLive && st.Guide == FireControlGuides.Seeker && flight.State == GuidedFlightState.Seeker)
+                    st.HandedTargetSeq = st.TargetSeq;
+                if (flightLive && flight.State == GuidedFlightState.NoLock)
+                {
+                    st.HadLostLock = 1;
+                    if (st.Guide == FireControlGuides.Seeker && st.LockState == LockTracker.Tracking && st.HandedTargetSeq == st.TargetSeq)
+                        st.LockState = LockTracker.Lost;
+                }
+                if (moved[ControlUnitChannels.Track] > 0 && live && st.HasLink != 0 && st.LockLossSeconds > 0f && !weapon.IsNull)
+                {
+                    int candNet = st.ViewFromRound != 0 ? st.SeekerHit : (st.SightHit != 0 ? st.SightHit : st.SeekerHit);
+                    var cand = candNet != 0 ? new Fdp.Toolkit.Replication.EntityRef(candNet).Resolve(world) : Entity.Null;
+                    if (Lockable(world, cand, weapon))
+                    {
+                        st.TargetNet = candNet; unchecked { st.TargetSeq++; }
+                        st.LockState = LockTracker.Tracking; st.LockUnseen = 0f;
+                    }
+                    else { st.LockState = LockTracker.Search; st.TargetNet = 0; st.LockUnseen = 0f; }
+                }
+                if (st.TargetNet != 0)
+                {
+                    var target = new Fdp.Toolkit.Replication.EntityRef(st.TargetNet).Resolve(world);
+                    if (!Lockable(world, target, weapon)) { st.LockState = LockTracker.Search; st.TargetNet = 0; }
+                    else
+                    {
+                        Vector3 mid = (Vector3)world.GetComponentRO<SimTransform>(target).Position + new Vector3(0f, 0f, LockTracker.MidHeightM);
+                        if (st.ViewFromRound != 0 && st.SeekerRangeM > 0 && st.SeekerHit == st.TargetNet) st.TargetRange = st.SeekerRangeM;
+                        else if (sightDir.LengthSquared() > 0.5f) st.TargetRange = (mid - sightOrigin).Length();
+                        if (sightDir.LengthSquared() > 0.5f) Bearing(mid - sightOrigin, out st.TargetAz, out st.TargetEl);
+                    }
+                }
+            }
+
+            bool lockOk = st.RequiresLock == 0 || (st.LockState == LockTracker.Tracking && st.TargetNet != 0);
+            bool ready = st.Phase == FireControlPhase.Armed && loaded && live && lockOk && st.LockState != LockTracker.Lost
+                         && FireControlUnitBehavior.Deployed(world, weapon) && !FireControlUnitBehavior.Reloading(world, weapon);
+            bool launched = false;
+            if (ready && moved[ControlUnitChannels.Fire] > 0)
+            {
+                unchecked { st.LaunchSeq++; }
+                st.LaunchedAt = now;
+                st.Flying = 0;
+                st.HadLostLock = 0;
+                st.HandedTargetSeq = st.TargetSeq;
+                st.Phase = FireControlPhase.Guiding;
+                if (st.AutoView != 0) st.ViewFromRound = 1;
+                flightLive = false;
+                launched = true;
+                ready = false;
+            }
+            else if (st.Phase == FireControlPhase.Guiding)
+            {
+                if (flightLive) st.Flying = 1;
+                else if (st.Flying != 0 || now - st.LaunchedAt > FireControlUnitBehavior.LaunchGraceSeconds)
+                {
+                    st.Phase = loaded && !weapon.IsNull ? FireControlPhase.Armed : FireControlPhase.Standby;
+                    st.Flying = 0;
+                    st.ViewFromRound = 0;
+                    st.FlightState = GuidedFlightState.None;
+                    st.HadLostLock = 0;
+                    st.LockState = LockTracker.Search; st.TargetNet = 0; st.LockUnseen = 0f;
+                }
+            }
+            st.Ready = ready ? (byte)1 : (byte)0;
+            st.Trigger = 0;
+
+            // D-178: VIEW toggles SIGHT <-> MISSILE while GuidedFlight.Live (acts in pause too); resets automatically when flight ends
+            if ((moved[ControlUnitChannels.View] & 1) != 0 && flightLive && st.Phase == FireControlPhase.Guiding) st.ViewFromRound = (byte)(st.ViewFromRound ^ 1);
+            if (st.Phase != FireControlPhase.Guiding || (!flightLive && st.Flying != 0)) st.ViewFromRound = 0;
+
+            var fc = world.IsComponentTypeRegistered<FireControl>() && world.HasComponent<FireControl>(self) ? world.GetComponentRO<FireControl>(self) : default;
+            fc.Ready = launched ? (byte)1 : st.Ready;
+            fc.ViewFromRound = st.ViewFromRound;
+            fc.Selected = st.Selected;
+            fc.Trigger = 0;
+            fc.FireMode = 0;
+            fc.Zoom = st.Zoom;
+            if (live || st.Phase == FireControlPhase.Off)
+            {
+                bool tracking = st.LockState == LockTracker.Tracking && st.TargetNet != 0;
+                fc.Aim = tracking ? FireControlAims.Lock : FireControlAims.Line;
+                fc.Guide = st.Phase == FireControlPhase.Off ? FireControlGuides.Seeker : st.Guide;
+                fc.Target = new Fdp.Toolkit.Replication.EntityRef(tracking ? st.TargetNet : 0);
+                fc.TargetSeq = st.TargetSeq;
+                fc.LockState = st.LockState;
+                fc.LaunchSeq = st.LaunchSeq;
+                if (st.Phase == FireControlPhase.Off)
+                {
+                    fc.GuideOrigin = default; fc.GuideDir = default; fc.LayDir = default; fc.Steer0 = 0f; fc.Steer1 = 0f;
+                }
+                else
+                {
+                    fc.GuideOrigin = sightOrigin;
+                    fc.GuideDir = sightDir;
+                    fc.LayDir = sightDir;
+                    fc.Steer0 = st.Stick0;
+                    fc.Steer1 = st.Stick1;
+                }
+            }
+            FireControls.Write(world, self, in fc);
+
+            var round = flightLive ? flight.Round : Entity.Null;
+            bool chase = st.ViewFromRound != 0 && !round.IsNull;
+            DeviceViews.Write(world, self, chase ? new DeviceView { Entity = round, Mode = DeviceViewMode.Chase } : default);
+            DeviceLooks.Follow(world, self, chase ? 0f : fov);
+            return NodeStatus.Running;
         }
     }
 

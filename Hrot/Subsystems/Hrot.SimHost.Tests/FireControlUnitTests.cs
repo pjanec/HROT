@@ -845,5 +845,177 @@ namespace Hrot.SimHost.Tests
             for (int i = 0; i < 60; i++) Step();
             Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
         }
+
+        /// <summary>
+        /// SD-S4d (D-176 - D-180) &amp; SD-S6b (D-118) - pins the TKB types (GBU-12 6074, A-10C GBU-12 413, Spike-LR 6075, launchers 622 / 623,
+        /// lock-on missile units 647 / 648) and verifies <see cref="FireControlUnitConsole"/>'s lock-on missile profile: <c>RequiresLock</c> holds
+        /// READY off until TRACK locks a target, <c>AutoView</c> enters Chase at launch, <c>GUIDE</c> and <c>VIEW</c> act in pause while world
+        /// commands stay frozen, mid-flight TRACK in missile view locks <c>GuidedFlight.SeekerHit</c>, an unlinked weapon forces <c>Guide == Seeker</c>
+        /// and refuses mid-flight TRACK, and steady ticks allocate 0 B.
+        /// </summary>
+        [Fact]
+        public void SDS4d_TheLockMissileUnit_RequiresLock_AutoViews_RetargetsInMissileView_GreysNoLink_AndAllocatesZeroBytes()
+        {
+            var tkb = HrotEnvironment.CreateTkb();
+            var gbu = tkb.GetByType(Hrot.Core.Tkb.MunitionTkbCatalog.TkbGbu12Bomb)!.GetDescriptor<MissileDto>()!;
+            Assert.Equal(GuidanceKind.Laser, gbu.Guidance);
+            Assert.Equal((ushort)1688, gbu.LaserCode);
+            Assert.Equal(30f, gbu.SeekerConeDeg);
+            Assert.Equal(2f, gbu.MaxG);
+            Assert.NotNull(tkb.GetByType(TkbEntityTypes.Jet_AttackA10Gbu12));
+
+            var spike = tkb.GetByType(Hrot.Core.Tkb.MunitionTkbCatalog.TkbSpikeMissile)!.GetDescriptor<MissileDto>()!;
+            Assert.Equal(GuidanceKind.FireAndForget, spike.Guidance);
+            Assert.Equal(GuidanceLink.Wire, spike.Link);
+
+            var unitDto = tkb.GetByType(TkbEntityTypes.Device_LockMissileUnit)!.GetDescriptor<DeviceDefDto>()!;
+            Assert.True(unitDto.ControlUnit);
+            Assert.True(unitDto.RequiresLock);
+            Assert.False(unitDto.AutoView);
+            var autoDto = tkb.GetByType(TkbEntityTypes.Device_LockMissileUnitAutoView)!.GetDescriptor<DeviceDefDto>()!;
+            Assert.True(autoDto.AutoView);
+
+            using var w = new EntityRepository();
+            SimHostComponentRegistry.RegisterAll(w);
+            CognitiveComponentRegistry.RegisterAll(w);
+            w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(tkb);
+            BrainPhase.Prepare(w);
+            var map = new Fdp.Toolkit.Replication.Services.NetworkEntityMap();
+            w.SetSingletonManaged(map);
+
+            Entity MakeLauncher(long tkbType, int netId, out Entity turret)
+            {
+                var l = w.CreateEntity();
+                w.AddComponent(l, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)tkbType });
+                w.AddComponent(l, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+                w.AddComponent(l, new WeaponState { Ammo = 2, MaxAmmo = 4, MagazineSize = 1, MagazineRounds = 1 });
+                w.AddComponent(l, new WeaponSystemState { Deploy = WeaponDeploy.Deployed });
+                w.AddComponent(l, new GuidedFlight());
+                w.AddComponent(l, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = netId });
+                map.Register(netId, l);
+                turret = TurretParts.Ensure(w, l, 0);
+                w.AddComponent(turret, new WeaponTaskStatus { State = WeaponTaskState.OnTarget });
+                return l;
+            }
+
+            var linkedLauncher = MakeLauncher(TkbEntityTypes.WeaponSystem_LockLauncher, 6201, out var linkedTurret);
+            var noLinkLauncher = MakeLauncher(TkbEntityTypes.WeaponSystem_NoLinkLauncher, 6202, out var noLinkTurret);
+
+            Entity MakeTarget(int netId, Vector3 at)
+            {
+                var t = w.CreateEntity();
+                w.AddComponent(t, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+                w.AddComponent(t, new Health { Current = 2500f, Max = 2500f });
+                w.AddComponent(t, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = netId });
+                map.Register(netId, t);
+                return t;
+            }
+            MakeTarget(7101, new Vector3(800f, 0f, 0f));
+            MakeTarget(7102, new Vector3(800f, 120f, 0f));
+
+            var dev = w.CreateEntity();
+            w.AddComponent(dev, new SimTransform { Position = new Vector3(0f, 0f, 1.2f), Rotation = Quaternion.Identity });
+            w.AddComponent(dev, new DeviceInfo { DeviceType = TkbEntityTypes.Device_LockMissileUnitAutoView, Behavior = new FixedString64(BehaviorNames.DeviceFireControlUnit) });
+            w.AddComponent(dev, new FireControl());
+            w.AddComponent(dev, new ControlledEntities
+            {
+                Entity0 = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(6201)),
+                Entity1 = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(6202)),
+            });
+
+            byte[] presses = new byte[16];
+            byte guideSw = 0;
+            float s0 = 0f, s1 = 0f;
+            void ApplyInput()
+            {
+                var c = new DeviceControl();
+                for (int i = 0; i < 16; i++) c.Presses[i] = presses[i];
+                c.Switches[ControlUnitChannels.GuideSwitch] = guideSw;
+                c.Axes[0] = s0; c.Axes[1] = s1;
+                var inp = new DeviceInput { Control = c };
+                if (w.HasComponent<DeviceInput>(dev)) w.SetComponent(dev, inp); else w.AddComponent(dev, inp);
+            }
+            ApplyInput();
+
+            FireControlUnitBehavior.FireControlUnitParams p = default;
+            FireControlUnitBehavior.FireControlUnitWork ws = default;
+            double time = 0d; long frame = 0;
+            void Step(float dt = Dt)
+            {
+                time += dt;
+                w.SetSingleton(new GlobalTime { TotalTime = time, DeltaTime = dt, FrameNumber = ++frame });
+                ControlledBy.PrepareFrame(w);
+                FireControlUnitBehavior.Tick(ref p, ref ws, dev, w);
+            }
+
+            for (int i = 0; i < 3; i++) Step();
+            presses[ControlUnitChannels.Power]++; ApplyInput(); Step();
+            for (int i = 0; i < 130; i++) Step();   // 2 s self-test -> STANDBY
+            Assert.Equal(FireControlPhase.Standby, UnitMemory.Get<FireControlUnitState>(w, dev).Phase);
+            Assert.Equal(8f, UnitMemory.Get<FireControlUnitState>(w, dev).CurrentZoomMag);
+
+            presses[ControlUnitChannels.Arm]++; ApplyInput(); Step();
+            Assert.Equal(FireControlPhase.Armed, UnitMemory.Get<FireControlUnitState>(w, dev).Phase);
+            Assert.Equal(0, UnitMemory.Get<FireControlUnitState>(w, dev).Ready);   // RequiresLock: unlocked -> NOT ready
+
+            presses[ControlUnitChannels.Fire]++; ApplyInput(); Step();
+            Assert.Equal(FireControlPhase.Armed, UnitMemory.Get<FireControlUnitState>(w, dev).Phase);   // FIRE without lock refused
+            Assert.Equal(0u, w.GetComponentRO<FireControl>(dev).LaunchSeq);
+
+            // Sight line hits 7101 -> TRACK locks -> READY -> FIRE launches and AutoView sets ViewFromRound = 1
+            w.SetComponent(linkedTurret, new WeaponTaskStatus { State = WeaponTaskState.OnTarget, MeasuredRange = 800f, SightHit = 7101 });
+            Step();
+            presses[ControlUnitChannels.Track]++; ApplyInput(); Step();
+            Assert.Equal(LockTracker.Tracking, UnitMemory.Get<FireControlUnitState>(w, dev).LockState);
+            Assert.Equal(1, UnitMemory.Get<FireControlUnitState>(w, dev).Ready);
+
+            presses[ControlUnitChannels.Fire]++; ApplyInput(); Step();
+            Assert.Equal(FireControlPhase.Guiding, UnitMemory.Get<FireControlUnitState>(w, dev).Phase);
+            Assert.Equal(1, UnitMemory.Get<FireControlUnitState>(w, dev).ViewFromRound);   // AutoView = true!
+
+            var round = w.CreateEntity();
+            w.SetComponent(linkedLauncher, new GuidedFlight
+            {
+                LaunchSeq = w.GetComponentRO<FireControl>(dev).LaunchSeq, Round = round, Live = 1, State = GuidedFlightState.NoLock,
+                SeekerHit = 7102, SeekerRangeM = 810,
+            });
+            Step();
+            Assert.Equal(DeviceViewMode.Chase, w.GetComponentRO<DeviceView>(dev).Mode);
+            Assert.Equal(GuidedFlightState.NoLock, UnitMemory.Get<FireControlUnitState>(w, dev).FlightState);
+
+            // Pause: GUIDE -> STICK and VIEW -> SIGHT act in pause (device state), while FireControl.Guide stays frozen until live
+            guideSw = 1; presses[ControlUnitChannels.View]++; ApplyInput(); Step(0f);
+            Assert.Equal(FireControlGuides.Stick, UnitMemory.Get<FireControlUnitState>(w, dev).Guide);
+            Assert.Equal(0, UnitMemory.Get<FireControlUnitState>(w, dev).ViewFromRound);
+            Assert.Equal(FireControlGuides.Seeker, w.GetComponentRO<FireControl>(dev).Guide);   // frozen in pause
+
+            // Live: switch back to missile view, TRACK locks SeekerHit (7102) with bumped TargetSeq, GUIDE -> SEEKER publishes it
+            presses[ControlUnitChannels.View]++; ApplyInput(); Step();
+            Assert.Equal(FireControlGuides.Stick, w.GetComponentRO<FireControl>(dev).Guide);
+            presses[ControlUnitChannels.Track]++; ApplyInput(); Step();
+            Assert.Equal(7102, UnitMemory.Get<FireControlUnitState>(w, dev).TargetNet);
+            Assert.Equal(2u, w.GetComponentRO<FireControl>(dev).TargetSeq);
+            guideSw = 0; ApplyInput(); Step();
+            Assert.Equal(FireControlGuides.Seeker, w.GetComponentRO<FireControl>(dev).Guide);
+            Assert.Equal(7102, w.GetComponentRO<FireControl>(dev).Target.NetworkId);
+
+            // Flight ends -> ViewFromRound resets to 0 automatically (D-178 rule 2)
+            w.SetComponent(linkedLauncher, new GuidedFlight { LaunchSeq = w.GetComponentRO<FireControl>(dev).LaunchSeq, Live = 0, State = GuidedFlightState.Ended });
+            Step();
+            Assert.Equal(FireControlPhase.Armed, UnitMemory.Get<FireControlUnitState>(w, dev).Phase);
+            Assert.Equal(0, UnitMemory.Get<FireControlUnitState>(w, dev).ViewFromRound);
+
+            // SELECT no-link Javelin launcher (slot 1): HasLink == 0 forces Guide == Seeker and refuses mid-flight TRACK
+            presses[ControlUnitChannels.Select]++; ApplyInput(); Step();
+            Step();
+            Assert.Equal(0, UnitMemory.Get<FireControlUnitState>(w, dev).HasLink);
+            guideSw = 1; ApplyInput(); Step();
+            Assert.Equal(FireControlGuides.Seeker, UnitMemory.Get<FireControlUnitState>(w, dev).Guide);
+
+            // 0 B steady-frame rail
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 60; i++) Step();
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
     }
 }

@@ -1,0 +1,169 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Simulated devices SD-S6b (DESIGN_Simulated_Devices 3.13d D-117), the unlased twin of dv-ltd-guided-bomb. Same A-10C (GBU-12), same (600, 0, 0) basket and Designated Truck at (600, 150, 0), except the trainee powers the designator to STANDBY on 1688 and never presses LASE. Judge: (1) the designator stays in STANDBY (Designating == 0); (2) with no live spot in Designations, the GBU-12 bursts ballistically at (600, 0, 0), destroying Basket Truck; (3) Designated Truck 150 m away is not destroyed. Fail: burst near Designated Truck, Designated Truck destroyed, or Basket Truck surviving. Check: scripts/scenario-regression.sh dv-ltd-no-lase"
+  },
+  "entities": {
+    "d5e10020-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          150,
+          150,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Observer",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "d5e10020-0000-4000-8000-000000000010"
+        ],
+        "Seats": [
+          4
+        ]
+      }
+    },
+    "d5e10020-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          150,
+          150,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 643
+      },
+      "EntityInfo": {
+        "Name": "Designator",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "d5e10020-0000-4000-8000-000000000001",
+        "Seat": 4
+      }
+    },
+    "d5e10020-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          -2000,
+          0,
+          300
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 413
+      },
+      "EntityInfo": {
+        "Name": "A-10",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "AirPlatformStrike",
+        "Params": {
+          "Location": [
+            600,
+            0,
+            0
+          ],
+          "DangerClose": true
+        },
+        "Origin": "Superior"
+      }
+    },
+    "d5e10020-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          600,
+          150,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "Health": {
+        "Current": 350,
+        "Max": 350
+      },
+      "EntityInfo": {
+        "Name": "Designated Truck",
+        "ForceId": "Hostile"
+      }
+    },
+    "d5e10020-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          600,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "Health": {
+        "Current": 350,
+        "Max": 350
+      },
+      "EntityInfo": {
+        "Name": "Basket Truck",
+        "ForceId": "Hostile"
+      }
+    }
+  }
+}

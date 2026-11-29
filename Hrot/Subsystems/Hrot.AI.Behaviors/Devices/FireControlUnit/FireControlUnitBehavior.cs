@@ -89,6 +89,21 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
                 st.LockLossSeconds = dto?.LockLossSeconds ?? 0f;   // SD-S4d (D-174) - a type with TRACK declares how long a lock may stay unseen
                 st.TypeTestSeconds = dto?.TestSeconds ?? (st.Profile == 2 ? FireControlUnitConsole.TestSeconds : TestSeconds);
                 st.OpticFov = dto is { Magnifications.Count: > 0 } ? DeviceOptics.FovDegrees(dto.Magnifications[0]) : FovDegrees;
+                st.RequiresLock = dto?.RequiresLock == true ? (byte)1 : (byte)0;
+                st.AutoView = dto?.AutoView == true ? (byte)1 : (byte)0;
+                bool hasGuide = dto != null && dto.TryElement("GUIDE", out var gk, out _) && gk == Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Switch;
+                st.IsMissileUnit = (dto?.RequiresLock == true || dto?.AutoView == true || hasGuide) ? (byte)1 : (byte)0;
+                if (dto is { Magnifications.Count: > 0 })
+                {
+                    st.ZoomCount = (byte)dto.Magnifications.Count;
+                    st.Zoom = (byte)Math.Clamp(dto.DefaultStep, 0, dto.Magnifications.Count - 1);
+                    st.CurrentZoomMag = dto.Magnifications[st.Zoom];
+                }
+                else
+                {
+                    st.ZoomCount = (byte)FireControlUnitConsole.ZoomSteps.Length;
+                    st.CurrentZoomMag = FireControlUnitConsole.Magnification(st.Zoom);
+                }
             }
             float testSeconds = st.TypeTestSeconds;
 
@@ -127,6 +142,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
                 st.LaunchedAt = now;
                 st.Flying = 0;
                 st.Phase = FireControlPhase.Guiding;
+                if (st.AutoView != 0) st.ViewFromRound = 1;
                 flightLive = false;
                 launched = true;
             }
@@ -137,13 +153,14 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
                 {
                     st.Phase = loaded ? FireControlPhase.Armed : FireControlPhase.Standby;
                     st.Flying = 0;
+                    st.ViewFromRound = 0;
                 }
             }
             if (st.Phase != FireControlPhase.Armed) ready = false;
 
             // (5) VIEW: the round's picture, only while it flies; it ends with the flight (D-178)
             if ((moved[FireControlUnitChannels.View] & 1) != 0 && flightLive && st.Phase != FireControlPhase.Off) st.ViewFromRound = (byte)(st.ViewFromRound ^ 1);
-            if (!flightLive || st.Phase == FireControlPhase.Off) st.ViewFromRound = 0;
+            if (st.Phase != FireControlPhase.Guiding || (!flightLive && st.Flying != 0)) st.ViewFromRound = 0;
             st.Ready = ready ? (byte)1 : (byte)0;
 
             // (6) what it asks of its weapon: the guide line and stick on live frames only (a pause freezes the command, D-83); none while off

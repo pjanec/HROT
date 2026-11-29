@@ -1115,6 +1115,7 @@ public sealed partial class EffectTests
                                             MunitionTkbCatalog.TkbThrowingHatchet,   // ⭐ CE-1955 — the warrior (CE-4650) is the first MOUNT to load the existing hatchet (its kinetic warhead since CE-3247; no number moved)
                                             MunitionTkbCatalog.TkbArrow, MunitionTkbCatalog.TkbCrossbowBolt,   // ⭐ CE-1955 — the bows' rounds (CE-4649): their warhead carries the Sticks flag
                                             MunitionTkbCatalog.TkbRadarSamMissile,   // ⭐ CE-4617 — the radar SAM's proximity-fused library warhead (a new type on a new mount; backend's B-2 left this list one short)
+                                            MunitionTkbCatalog.TkbMalyutkaMissile, MunitionTkbCatalog.TkbGbu12Bomb, MunitionTkbCatalog.TkbSpikeMissile,   // SD-S4b / SD-S6b / SD-S4d - new munitions on new mounts (no existing number moved)
                                             MunitionTkbCatalog.TkbExplosiveCharge };   // ⭐ CE-3233 B-11b — the charge 618's 8 kg round (a new type on a new mount)   // ⭐ CE-3219 part 3 — the launcher man's gas grenades (a new type on a new mount); ⭐ CE-3223 — the security forces' non-lethal rounds (new types on new mounts)
         int mounts = 0, tracerMixed = 0;
         foreach (var t in tkb.GetAll())

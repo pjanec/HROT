@@ -56,6 +56,14 @@ namespace Fdp.Toolkit.Behavior.Devices
         public float Zoom, RangeM;
     }
 
+    /// <summary>SD-S4d (sec 3.13g D-176) - the guidance modes of <see cref="FireControl.Guide"/>.</summary>
+    public static class FireControlGuides
+    {
+        public const byte Seeker = 0;
+        public const byte Stick = 1;
+        public const byte Line = 2;
+    }
+
     /// <summary>SD-S4 (D-177 as built for the command round) - how the device's round flies now (the operator's one word is NO LOCK).</summary>
     public enum GuidedFlightState : byte
     {
@@ -89,6 +97,10 @@ namespace Fdp.Toolkit.Behavior.Devices
         public byte Live;
         public GuidedFlightState State;
         public short AimBearing10, AimElevation10;
+        /// <summary>SD-S4d (D-176 / D-178; APPENDED, R-4301) - the network id of the body under the flying round's nose (0 = none), its range in whole metres, and where the active/locked target bears against the round's heading in tenths of a degree (so the brain never reads a round).</summary>
+        public int SeekerHit;
+        public ushort SeekerRangeM;
+        public short TargetBearing10, TargetElevation10;
     }
     /// <summary>
     /// SD-S4 (sec 3.13b D-85 / D-95 / D-96, sec 3.13f D-148) - THE ONE RESOLVER of a weapon's fire control and the one launch rule: the controller reads <see cref="Of"/> to fire
@@ -125,13 +137,20 @@ namespace Fdp.Toolkit.Behavior.Devices
             return true;
         }
 
+        /// <summary>SD-S4d (D-176) - reads a powered fire-control device's <see cref="FireControl"/>; false when the device is gone or switched off (neither a guide line nor a lay is published).</summary>
+        public static bool TryCommand(EntityRepository w, Entity device, out FireControl fc)
+        {
+            fc = default;
+            if (device.IsNull || !w.IsAlive(device) || !w.IsComponentTypeRegistered<FireControl>() || !w.HasComponent<FireControl>(device)) return false;
+            fc = w.GetComponentRO<FireControl>(device);
+            return fc.GuideDir.LengthSquared() >= 0.5f || fc.LayDir.LengthSquared() >= 0.5f;
+        }
+
         /// <summary>The device's <see cref="FireControl.Steer0"/> / <see cref="FireControl.Steer1"/> (D-81): false when the device is gone or off (no sight line or lay published).</summary>
         public static bool TrySteer(EntityRepository w, Entity device, out float steer0, out float steer1)
         {
             steer0 = steer1 = 0f;
-            if (device.IsNull || !w.IsAlive(device) || !w.IsComponentTypeRegistered<FireControl>() || !w.HasComponent<FireControl>(device)) return false;
-            ref readonly var fc = ref w.GetComponentRO<FireControl>(device);
-            if (fc.GuideDir.LengthSquared() < 0.5f && fc.LayDir.LengthSquared() < 0.5f) return false;
+            if (!TryCommand(w, device, out var fc)) return false;
             steer0 = fc.Steer0; steer1 = fc.Steer1;
             return true;
         }
@@ -192,6 +211,16 @@ namespace Fdp.Toolkit.Behavior.Devices
             if (now.AimBearing10 == bearing10 && now.AimElevation10 == elevation10) return;
             ref var f = ref w.GetComponentRW<GuidedFlight>(weapon);
             f.AimBearing10 = bearing10; f.AimElevation10 = elevation10;
+        }
+
+        /// <summary>SD-S4d (D-178) - the muscle's writer of what the flying round's nose sees (<see cref="GuidedFlight.SeekerHit"/>, <see cref="GuidedFlight.SeekerRangeM"/>) and where its target bears (<see cref="GuidedFlight.TargetBearing10"/> / <see cref="GuidedFlight.TargetElevation10"/>), on change only.</summary>
+        public static void NoteSeeker(EntityRepository w, Entity weapon, int seekerHit, ushort seekerRangeM, short targetBearing10, short targetElevation10)
+        {
+            if (weapon.IsNull || !w.IsAlive(weapon) || !w.IsComponentTypeRegistered<GuidedFlight>() || !w.HasComponent<GuidedFlight>(weapon)) return;
+            ref readonly var now = ref w.GetComponentRO<GuidedFlight>(weapon);
+            if (now.SeekerHit == seekerHit && now.SeekerRangeM == seekerRangeM && now.TargetBearing10 == targetBearing10 && now.TargetElevation10 == targetElevation10) return;
+            ref var f = ref w.GetComponentRW<GuidedFlight>(weapon);
+            f.SeekerHit = seekerHit; f.SeekerRangeM = seekerRangeM; f.TargetBearing10 = targetBearing10; f.TargetElevation10 = targetElevation10;
         }
         /// <summary>Writes the device's own <see cref="FireControl"/> on change (the parallel rule: self only; added WITH its value when it was never created).</summary>
         public static void Write(EntityRepository w, Entity self, in FireControl next)

@@ -283,5 +283,102 @@ namespace Fdp.Toolkit.Combat.Tests
             Assert.Equal(GuidedFlightState.NoLock, _w.GetComponentRO<GuidedFlight>(weapon).State);
             Assert.Equal(heldVel, _w.GetComponentRO<SimVelocity>(round).Linear);
         }
+
+        /// <summary>
+        /// SD-S4d (D-176 / D-177) - a seeker round WITH a post-launch link (<see cref="GuidanceLink.Wire"/>) reports <see cref="GuidedFlightState.NoLock"/>
+        /// when its target leaves the seeker cone, accepts <c>Guide = Stick</c> takeover (<see cref="GuidedFlightState.Stick"/>), and retargets onto B when
+        /// <c>TargetSeq</c> advances and <c>Guide</c> returns to <c>Seeker</c>; an unlinked round (<see cref="GuidanceLink.None"/>) ignores post-launch
+        /// <c>Guide</c> and <c>TargetSeq</c> changes and flies to A as launched.
+        /// Red-proof (compiles): the <c>g.Link != GuidanceLink.None</c> branch removed => linked round never switches to Stick or B => red.
+        /// </summary>
+        [Fact]
+        public void SDS4d_ALinkedRound_ReportsNoLock_TakesStick_AndRetargetsInFlight_WhileAnUnlinkedRoundFliesAsLaunched()
+        {
+            _w.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            var map = new Fdp.Toolkit.Replication.Services.NetworkEntityMap();
+            _w.SetSingletonManaged(map);
+
+            var tankA = Unit(new Vector3(500f, 0f, 0f));
+            _w.AddComponent(tankA, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 8101 });
+            map.Register(8101, tankA);
+            var tankB = Unit(new Vector3(500f, -120f, 0f));
+            _w.AddComponent(tankB, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 8102 });
+            map.Register(8102, tankB);
+
+            var device = Device(new Vector3(0f, 0f, 1.5f), Vector3.UnitX, launchSeq: 1);
+            var weapon = Weapon(device);
+            float cos20 = MathF.Cos(20f * MathF.PI / 180f);
+            var linked = Round(new Vector3(1f, 0f, 1.5f), new Vector3(140f, 0f, 0f), new GuidedRound
+            {
+                Guidance = GuidanceKind.FireAndForget,
+                Link = GuidanceLink.Wire,
+                Target = tankA,
+                TargetSeq = 1,
+                LastSeen = new Vector3(500f, 0f, 0f),
+                Gunner = weapon,
+                SeekerCos = cos20,
+                TurnRateDegPerSec = 30f,
+            });
+            Assert.Equal(device, FireControls.ClaimLaunch(_w, weapon, linked, GuidanceKind.FireAndForget, device, 1));
+            _w.GetComponentRW<GuidedRound>(linked).Device = device;
+            _w.SetComponent(device, new FireControl
+            {
+                GuideOrigin = new Vector3(0f, 0f, 1.5f), GuideDir = Vector3.UnitX, LaunchSeq = 1,
+                Guide = FireControlGuides.Seeker, Target = new Fdp.Toolkit.Replication.EntityRef(8101), TargetSeq = 1,
+            });
+
+            Step(linked);
+            Assert.Equal(GuidedFlightState.Seeker, _w.GetComponentRO<GuidedFlight>(weapon).State);
+
+            // Tank A jumps outside the 20 deg half-cone: seeker reports NoLock while flying toward LastSeen
+            _w.SetComponent(tankA, new SimTransform { Position = new Vector3(0f, 400f, 0f), Rotation = Quaternion.Identity });
+            Step(linked);
+            Assert.Equal(GuidedFlightState.NoLock, _w.GetComponentRO<GuidedFlight>(weapon).State);
+
+            // Operator switches GUIDE -> STICK and turns clockwise toward Tank B (-Y), then locks B (TargetSeq = 2) and hands back to SEEKER
+            _w.SetComponent(device, new FireControl
+            {
+                GuideOrigin = new Vector3(0f, 0f, 1.5f), GuideDir = Vector3.UnitX, LaunchSeq = 1,
+                Guide = FireControlGuides.Stick, Steer0 = 0.8f, Target = new Fdp.Toolkit.Replication.EntityRef(8102), TargetSeq = 2,
+            });
+            for (int f = 0; f < 45; f++) Step(linked);
+            Assert.Equal(GuidedFlightState.Stick, _w.GetComponentRO<GuidedFlight>(weapon).State);
+            Assert.True(_w.GetComponentRO<SimVelocity>(linked).Linear.Y < -30f);
+
+            _w.SetComponent(device, new FireControl
+            {
+                GuideOrigin = new Vector3(0f, 0f, 1.5f), GuideDir = Vector3.UnitX, LaunchSeq = 1,
+                Guide = FireControlGuides.Seeker, Target = new Fdp.Toolkit.Replication.EntityRef(8102), TargetSeq = 2,
+            });
+            while (_w.GetComponentRO<SimTransform>(linked).Position.X < 500f) Step(linked);
+            Assert.Equal(tankB, _w.GetComponentRO<GuidedRound>(linked).Target);
+            Assert.Equal(GuidedFlightState.Seeker, _w.GetComponentRO<GuidedFlight>(weapon).State);
+            Assert.InRange(MathF.Abs(_w.GetComponentRO<SimTransform>(linked).Position.Y - (-120f)), 0f, 2.5f);
+
+            // Unlinked twin: same post-launch Stick + TargetSeq=2 commands are ignored; round flies straight to Tank A at (500, 0, 0)
+            _w.SetComponent(tankA, new SimTransform { Position = new Vector3(500f, 0f, 0f), Rotation = Quaternion.Identity });
+            var unlinked = Round(new Vector3(1f, 0f, 1.5f), new Vector3(140f, 0f, 0f), new GuidedRound
+            {
+                Guidance = GuidanceKind.FireAndForget,
+                Link = GuidanceLink.None,
+                Target = tankA,
+                TargetSeq = 1,
+                LastSeen = new Vector3(500f, 0f, 0f),
+                Gunner = weapon,
+                SeekerCos = cos20,
+                TurnRateDegPerSec = 30f,
+            });
+            Assert.Equal(device, FireControls.ClaimLaunch(_w, weapon, unlinked, GuidanceKind.FireAndForget, device, 2));
+            _w.GetComponentRW<GuidedRound>(unlinked).Device = device;
+            _w.SetComponent(device, new FireControl
+            {
+                GuideOrigin = new Vector3(0f, 0f, 1.5f), GuideDir = Vector3.UnitX, LaunchSeq = 2,
+                Guide = FireControlGuides.Stick, Steer0 = 1f, Target = new Fdp.Toolkit.Replication.EntityRef(8102), TargetSeq = 3,
+            });
+            for (int f = 0; f < 60; f++) Step(unlinked);
+            Assert.Equal(tankA, _w.GetComponentRO<GuidedRound>(unlinked).Target);
+            Assert.Equal(GuidedFlightState.Seeker, _w.GetComponentRO<GuidedFlight>(weapon).State);
+            Assert.Equal(0f, _w.GetComponentRO<SimTransform>(unlinked).Position.Y, 2);
+        }
     }
 }

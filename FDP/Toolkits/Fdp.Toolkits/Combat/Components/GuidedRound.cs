@@ -70,5 +70,10 @@ namespace Fdp.Toolkit.Combat.Components
         public Entity Device;
         /// <summary>SD-S4b - the device sight line's last unit direction and smoothed angular rate (1/s), so a command round riding a rotating sight line matches the line's sweep without lag. Appended (R-4301).</summary>
         public Vector3 PrevSight, SightRate;
+        /// <summary>SD-S6b (D-117) - the PRF code this laser seeker homes on (from <c>MissileDto.LaserCode</c>). Appended (R-4301).</summary>
+        public ushort LaserCode;
+        /// <summary>SD-S4d (D-176) - post-launch data link (<c>MissileDto.Link</c>) and the last <c>FireControl.TargetSeq</c> applied in flight. Appended (R-4301).</summary>
+        public Fdp.Toolkit.Tkb.Domain.GuidanceLink Link;
+        public uint TargetSeq;
     }
 }

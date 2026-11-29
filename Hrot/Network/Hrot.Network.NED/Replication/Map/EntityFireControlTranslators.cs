@@ -124,6 +124,7 @@ namespace Hrot.Map.Common.Replication.Egress
         internal static EntityGuidedFlight ToSample(int netId, in GuidedFlight c, int roundNetId) => new()
         {
             EntityId = netId, LaunchSeq = c.LaunchSeq, RoundNetId = roundNetId, Live = c.Live, State = (byte)c.State, AimBearing10 = c.AimBearing10, AimElevation10 = c.AimElevation10,
+            SeekerHit = c.SeekerHit, SeekerRangeM = c.SeekerRangeM, TargetBearing10 = c.TargetBearing10, TargetElevation10 = c.TargetElevation10,
         };
 
         public void Dispose(int networkEntityId) => _instances.Dispose(networkEntityId);
@@ -246,6 +247,7 @@ namespace Hrot.Map.Common.Replication.Ingress
             cmd.AddComponent(e, new GuidedFlight
             {
                 LaunchSeq = s.LaunchSeq, Round = round, Live = s.Live, State = (GuidedFlightState)s.State, AimBearing10 = s.AimBearing10, AimElevation10 = s.AimElevation10,
+                SeekerHit = s.SeekerHit, SeekerRangeM = s.SeekerRangeM, TargetBearing10 = s.TargetBearing10, TargetElevation10 = s.TargetElevation10,
             });
         }
 

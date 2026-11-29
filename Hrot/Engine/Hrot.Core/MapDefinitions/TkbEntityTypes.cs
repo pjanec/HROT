@@ -115,6 +115,12 @@ namespace Hrot.Map.Common
         public const long WeaponSystem_RwsMg = 620;
         /// <summary>SD-S4b (devices sec 3.13b D-97, sec 3.13f D-155) - the 9M14 MALYUTKA suitcase launcher: uncrewed (<c>NeedsOperator = false</c>), commanded by a <see cref="Device_MalyutkaBox"/> through <c>ControlledEntities</c> + <c>RemoteOperated</c>.</summary>
         public const long WeaponSystem_Malyutka = 621;
+        /// <summary>SD-S4d (devices sec 3.13g D-176 / D-179) - a tripod ATGM launcher loaded with a linked fire-and-forget missile (<c>TkbSpikeMissile</c>, <c>GuidanceLink.Wire</c>) and a <see cref="Device_LockMissileUnit"/> in its device station.</summary>
+        public const long WeaponSystem_LockLauncher = 622;
+        /// <summary>SD-S4d (devices sec 3.13g D-176) - the twin tripod ATGM launcher loaded with an unlinked fire-and-forget missile (<c>TkbJavelinMissile</c>, <c>GuidanceLink.None</c>) and a <see cref="Device_LockMissileUnit"/>.</summary>
+        public const long WeaponSystem_NoLinkLauncher = 623;
+        /// <summary>SD-S4d (devices sec 3.13g D-178 rule 3) - the AutoView variant of <see cref="WeaponSystem_LockLauncher"/> starting with <see cref="Device_LockMissileUnitAutoView"/>.</summary>
+        public const long WeaponSystem_LockLauncherAuto = 624;
 
         // ⭐⭐ Simulated devices S1e-1 (docs/designs/devices/DESIGN_Simulated_Devices.md §3.1 R7-4) — DEVICES (640–659, measured free on every lane
         //   2026-11-28): items a trainee operates whose logic is a behaviour on their own brain (Gen.Device). ⛔ PERMANENT WIRE VALUES.
@@ -136,6 +142,10 @@ namespace Hrot.Map.Common
         public const long Device_RwsConsole = 645;
         /// <summary>SD-S4b (sec 3.13b D-97, sec 3.13f D-155) - the 9S415 MCLOS control box: POWER - ARM - FIRE - VIEW and two stick axes (YAW, PITCH), 8x sight, no self-test (<c>TestSeconds = 0</c>); commands <see cref="WeaponSystem_Malyutka"/>.</summary>
         public const long Device_MalyutkaBox = 646;
+        /// <summary>SD-S4d (sec 3.13g D-172 - D-180, mockups 28 - 30) - the LOCK-ON MISSILE UNIT: POWER - ARM - FIRE - VIEW - SELECT - ZOOM - TRACK, the GUIDE switch (SEEKER / STICK) and two stick axes; requires a lock before launch.</summary>
+        public const long Device_LockMissileUnit = 647;
+        /// <summary>SD-S4d (sec 3.13g D-178 rule 3) - the AUTO-VIEW variant of <see cref="Device_LockMissileUnit"/> (<c>AutoView = true</c>): switches to the missile's view automatically at launch.</summary>
+        public const long Device_LockMissileUnitAutoView = 648;
 
         // Lifeforms
         public const long Infantry_Rifleman = 200;
@@ -328,6 +338,8 @@ namespace Hrot.Map.Common
         /// what burns (the breath attack) and rockets what does not. DIS 1.2.225.20.0.1 (the AH-64's, specific 1). ⛔ A permanent wire value (412 measured
         /// free on every lane 2026-11-19).</summary>
         public const long Heli_AH64Flame = 412;
+        /// <summary>SD-S6b (devices sec 3.13d D-118) - the A-10 with a GBU-12 Paveway II laser-guided bomb rack (munition 6074) in place of the Mk-82s; DIS 1.2.225.2.0.2 (specific 2).</summary>
+        public const long Jet_AttackA10Gbu12 = 413;
 
         // Composite Units
         public const long Unit_TankPlatoon = 301;

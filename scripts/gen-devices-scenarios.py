@@ -1423,4 +1423,370 @@ write("dv-rws-two-guns", scenario(
     "truck is never hurt - a paired weapon holds, it does not fall back to engaging on its own. Fail: A fires, B does nothing, or SELECT fires a round.",
     two_world()), {"runFor": 12, "golden": {"every": 4}, "do": TWO_DO, "expect": TWO_EXPECT}, "SD-S4e")
 
+# -- SD-S6b (DESIGN_Simulated_Devices 3.13d D-116 - D-118) - the LASER-GUIDED BOMB (GBU-12 Paveway II + A-10C GBU-12) ------------------------------------------
+A10_GBU12 = 413
+
+
+def lgb_world(block):
+    """An A-10C (GBU-12) ordered to strike an area basket at (600, 0, 0) where Basket Truck stands, while Designated Truck stands 150 m north at (600, 150, 0)
+    and an Observer 450 m west of Designated Truck at (150, 150, 0) carries a laser target designator (TKB 643, default code 1688)."""
+    ents = observer_with(block, [("Designator", DESIGNATOR, 4)], at=(150, 150))
+    ents[guid(block, 2)] = {
+        "SimTransform": {"Position": [-2000, 0, 300], "Rotation": [0, 0, 0, 1]},
+        "TkbIdentity": {"TkbType": A10_GBU12},
+        "EntityInfo": {"Name": "A-10", "ForceId": "Friend"},
+        "Behavior": {"Name": "AirPlatformStrike", "Params": {"Location": [600, 0, 0], "DangerClose": True}, "Origin": "Superior"},
+    }
+    ents[guid(block, 3)] = truck("Designated Truck", 600, 150)
+    ents[guid(block, 4)] = truck("Basket Truck", 600, 0)
+    return ents
+
+
+write("dv-ltd-guided-bomb", scenario(
+    "dv-ltd-guided-bomb",
+    "Simulated devices SD-S6b (DESIGN_Simulated_Devices 3.13d D-116 - D-118). An A-10C (GBU-12) (TKB 413, carrying GBU-12 Paveway II bombs on PRF code 1688) runs in at 300 m altitude "
+    "on an area strike order at (600, 0, 0) where Basket Truck stands, while Designated Truck stands 150 m cross-track at (600, 150, 0). A scripted trainee possesses the Observer "
+    "450 m west of Designated Truck, powers the laser designator (code 1688) and LASES Designated Truck through the drop.",
+    "(1) the designator lases Designated Truck on code 1688; (2) the A-10 drops a GBU-12 on its unguided release cue toward (600, 0, 0), the bomb's laser seeker acquires the live 1688 spot "
+    "inside its 30 deg cone and steers 150 m cross-track onto Designated Truck (Designated Truck's health drops below 350); (3) Basket Truck at the unguided aim point (600, 0, 0) is never hurt. "
+    "Fail: no lase, Designated Truck unhurt, or Basket Truck hit.",
+    lgb_world(30)), {
+    "runFor": 21, "golden": {"every": 5},
+    "do": [
+        {"name": "possessed", "at": 0.5, "possess": {"who": "Observer", "station": 1}},
+        {"name": "viewed", "at": 1.0, "view": {"station": 1, "source": "Designator"}},
+        {"name": "aimed", "at": 1.5, "control": {"aim": "Designated Truck"}},
+        press("powered", 2.0, "POWER"),
+        press("lased", 3.5, "LASE"),
+    ],
+    "expect": [
+        mem("the designator lases on PRF 1688", "Designator", DG, "Phase", "==", "Lasing", after="lased+0.3", before=19.0,
+            also=[{"path": "Code", "op": "==", "value": 1688}, {"path": "Designating", "op": "==", "value": 1}]),
+        {"name": "the GBU-12 bursts within 8 m north-south of Designated Truck (y = 150)", "on": "blast", "by": "A-10", "where": {"burst.1": [">=", 142]}},
+        {"name": "the GBU-12 bursts no past y = 158", "on": "blast", "by": "A-10", "where": {"burst.1": ["<=", 158]}},
+        {"name": "Designated Truck is destroyed by the guided GBU-12", "on": "field", "who": "Designated Truck", "path": "Health.Current", "op": "<=", "value": 0, "after": "lased"},
+        {"name": "Basket Truck at the unguided aim point (600, 0) is not destroyed", "on": "field", "who": "Basket Truck", "path": "Health.Current", "op": ">", "value": 0, "atEnd": True},
+    ],
+}, "SD-S6b")
+
+write("dv-ltd-wrong-code", scenario(
+    "dv-ltd-wrong-code",
+    "Simulated devices SD-S6b (DESIGN_Simulated_Devices 3.13d D-117), the wrong-code twin of dv-ltd-guided-bomb. Same A-10C (GBU-12, seeker code 1688), same (600, 0, 0) basket and "
+    "Designated Truck at (600, 150, 0), except the trainee steps CODE once (1688 -> 1711) before pressing LASE.",
+    "(1) the designator lases Designated Truck on code 1711; (2) the GBU-12's 1688 seeker ignores the mismatched 1711 spot and bursts ballistically at (600, 0, 0), destroying Basket Truck; "
+    "(3) Designated Truck 150 m away is not destroyed. Fail: burst near Designated Truck, Designated Truck destroyed, or Basket Truck surviving.",
+    lgb_world(31)), {
+    "runFor": 21, "golden": {"every": 5},
+    "do": [
+        {"name": "possessed", "at": 0.5, "possess": {"who": "Observer", "station": 1}},
+        {"name": "viewed", "at": 1.0, "view": {"station": 1, "source": "Designator"}},
+        {"name": "aimed", "at": 1.5, "control": {"aim": "Designated Truck"}},
+        press("powered", 2.0, "POWER"),
+        press("coded", 2.8, "CODE"),
+        press("lased", 3.5, "LASE"),
+    ],
+    "expect": [
+        mem("the designator lases on PRF 1711", "Designator", DG, "Code", "==", 1711, after="lased+0.3", before=19.0,
+            also=[{"path": "Designating", "op": "==", "value": 1}]),
+        {"name": "the GBU-12 ignores code 1711 and bursts at the unguided basket (y <= 15)", "on": "blast", "by": "A-10", "where": {"burst.1": ["<=", 15]}},
+        {"name": "Basket Truck at (600, 0) is destroyed", "on": "field", "who": "Basket Truck", "path": "Health.Current", "op": "<=", "value": 0, "after": "lased"},
+        {"name": "Designated Truck 150 m away is not destroyed", "on": "field", "who": "Designated Truck", "path": "Health.Current", "op": ">", "value": 0, "atEnd": True},
+    ],
+}, "SD-S6b")
+
+write("dv-ltd-no-lase", scenario(
+    "dv-ltd-no-lase",
+    "Simulated devices SD-S6b (DESIGN_Simulated_Devices 3.13d D-117), the unlased twin of dv-ltd-guided-bomb. Same A-10C (GBU-12), same (600, 0, 0) basket and Designated Truck at "
+    "(600, 150, 0), except the trainee powers the designator to STANDBY on 1688 and never presses LASE.",
+    "(1) the designator stays in STANDBY (Designating == 0); (2) with no live spot in Designations, the GBU-12 bursts ballistically at (600, 0, 0), destroying Basket Truck; "
+    "(3) Designated Truck 150 m away is not destroyed. Fail: burst near Designated Truck, Designated Truck destroyed, or Basket Truck surviving.",
+    lgb_world(32)), {
+    "runFor": 21, "golden": {"every": 5},
+    "do": [
+        {"name": "possessed", "at": 0.5, "possess": {"who": "Observer", "station": 1}},
+        {"name": "viewed", "at": 1.0, "view": {"station": 1, "source": "Designator"}},
+        {"name": "aimed", "at": 1.5, "control": {"aim": "Designated Truck"}},
+        press("powered", 2.0, "POWER"),
+    ],
+    "expect": [
+        mem("the designator stays in STANDBY without lasing", "Designator", DG, "Phase", "==", "Standby", after="powered+0.3", before=19.0,
+            also=[{"path": "Designating", "op": "==", "value": 0}]),
+        {"name": "with no laser spot, the GBU-12 bursts at the unguided basket (y <= 15)", "on": "blast", "by": "A-10", "where": {"burst.1": ["<=", 15]}},
+        {"name": "Basket Truck at (600, 0) is destroyed", "on": "field", "who": "Basket Truck", "path": "Health.Current", "op": "<=", "value": 0, "after": "powered"},
+        {"name": "Designated Truck 150 m away is not destroyed", "on": "field", "who": "Designated Truck", "path": "Health.Current", "op": ">", "value": 0, "atEnd": True},
+    ],
+}, "SD-S6b")
+
+# -- SD-S4d missile half (DESIGN_Simulated_Devices 3.13g D-172 - D-180, mockups 28 - 30) ------------------------------------------------------------------------
+# All positions kept inside berlin's [-750, 750]^2 spatial collider grid (CE-2193).
+LOCK_LAUNCHER, NOLINK_LAUNCHER, LOCK_LAUNCHER_AUTO = 622, 623, 624
+LOCK_UNIT, LOCK_UNIT_AUTO = 647, 648
+LMU = "Lock-on missile unit"
+LMU_AUTO = "Lock-on missile unit (auto-view)"
+GUARD_BOOTH = 8822
+
+
+def lock_missile_world(block, launcher_tkb=LOCK_LAUNCHER, targets=None, at=(-350, 0)):
+    wpn, gun = guid(block, 1), guid(block, 2)
+    lx, ly = at
+    ents = {
+        wpn: {
+            "SimTransform": {"Position": [lx, ly, 0], "Rotation": [0, 0, 0, 1]},
+            "TkbIdentity": {"TkbType": launcher_tkb},
+            "EntityInfo": {"Name": "Launcher", "ForceId": "Friend"},
+            "PassengerBuffer": {"Count": 1, "Passengers": [gun], "Seats": [0]},
+        },
+        gun: {**man("Gunner", lx, ly), "IsEmbarkedTag": {"Vehicle": wpn, "Seat": 0}},
+    }
+    for i, (name, x, y, tkb_id, hp) in enumerate(targets or [("Tank", 450, 0, T72, 2500)]):
+        ents[guid(block, 3 + i)] = {
+            "SimTransform": {"Position": [x, y, 0], "Rotation": [0, 0, 0, 1]},
+            "TkbIdentity": {"TkbType": tkb_id},
+            "Health": {"Current": hp, "Max": hp},
+            "EntityInfo": {"Name": name, "ForceId": "Hostile"},
+            "TargetMemory": {"Entries": []},
+            "Sop": {"Name": "InertSop", "Params": {}, "Origin": "Superior"},
+        }
+    return ents
+
+
+# -- dv-lock-fire: lock before launch (panel 28) ---------------------------------------------------------------------------------
+write("dv-lock-fire", scenario(
+    "dv-lock-fire",
+    "Simulated devices SD-S4d (DESIGN_Simulated_Devices 3.13g D-174 / D-179 / D-180, mockup 28). A scripted trainee mans a Spike-LR tripod launcher (TKB 622) at (-350, 0) with "
+    "its Lock-on missile unit (TKB 647, RequiresLock = true), aims at a hostile T-72 800 m ahead at (450, 0), powers and arms the unit, tries FIRE before locking (refused), tries "
+    "TRACK inside a pause (refused), then presses TRACK on a live frame and FIRE.",
+    "(1) while ARMED without a lock, READY is 0 and FIRE launches nothing; (2) TRACK inside a pause is refused (LockState stays Search); (3) live TRACK locks the tank "
+    "(LockState == 1, Ready == 1) and the HUD shows TRACKING and LOCKED - READY TO FIRE (panel 28); (4) FIRE launches the missile and hits the tank. Fail: a launch before "
+    "TRACK, a lock in pause, or no hit.",
+    lock_missile_world(33)), {
+    "runFor": 16, "golden": {"every": 4},
+    "do": [
+        {"name": "possessed", "at": 0.5, "possess": {"who": "Gunner", "station": 1}},
+        {"name": "viewed", "at": 1.0, "view": {"station": 1, "source": LMU}},
+        {"name": "aimed", "at": 1.2, "control": {"aim": "Tank"}},
+        press("power", 2.0, "POWER"),
+        press("armed", 4.5, "ARM"),
+        press("fire unlocked", 5.2, "FIRE"),
+        {"name": "paused", "at": 5.8, "pause": {"frames": 45}},
+        {"name": "track in pause", "atPausedFrame": 15, "control": {"station": 1, "press": "TRACK"}},
+        press("track", 7.2, "TRACK"),
+        press("fire", 8.2, "FIRE"),
+    ],
+    "expect": [
+        mem("ARMED without a lock keeps READY off (RequiresLock)", LMU, FC, "Ready", "==", 0, after="armed+0.2", before="track"),
+        {"name": "HUD prompts TRACK TARGET while unlocked", "on": "hud", "source": "station:1", "text": ["==", "TRACK TARGET"], "after": "armed+0.2", "before": "paused"},
+        {"name": "TRACK in pause is refused (LockState stays Search)", "atPausedFrame": 35, "on": "field", "who": LMU, "memory": FC, "field": "LockState", "op": "==", "value": 0},
+        {"name": "never a launch while LockState != TRACKING", "never": {"on": "shot", "by": "Launcher"}, "before": "fire"},
+        mem("live TRACK locks the tank and turns READY on", LMU, FC, "LockState", "==", 1, after="track+0.2", before="fire", also=[{"path": "Ready", "op": "==", "value": 1}]),
+        {"name": "HUD shows LOCKED - READY TO FIRE (panel 28)", "on": "hud", "source": "station:1", "text": ["==", "LOCKED - READY TO FIRE"], "after": "track+0.2", "before": "fire"},
+        {"name": "HUD shows TRACKING (panel 28)", "on": "hud", "source": "station:1", "text": ["==", "TRACKING"], "after": "track+0.2", "before": "fire"},
+        {"name": "FIRE launches and hits the locked tank", "on": "field", "who": "Tank", "path": "Health.Current", "op": "<", "value": 2500, "after": "fire"},
+    ],
+}, "SD-S4d")
+
+# -- dv-lock-lost: target drives behind cover after launch -> NoLock (panel 29) ---------------------------------------------------
+def lock_lost_world():
+    ents = lock_missile_world(34, targets=[], at=(-200, 200))
+    ents[guid(34, 3)] = {
+        "SimTransform": {"Position": [630, 175, 0], "Rotation": [0, 0, 0.707107, 0.707107]},
+        "TkbIdentity": {"TkbType": TRUCK},
+        "Health": {"Current": 350, "Max": 350},
+        "EntityInfo": {"Name": "Target Truck", "ForceId": "Hostile"},
+        "TargetMemory": {"Entries": []},
+        "Behavior": {"Name": "MoveToLocation", "Params": {"target": [630, 228, 0]}, "Origin": "Superior"},
+        "Sop": {"Name": "InertSop", "Params": {}, "Origin": "Superior"},
+    }
+    for k in range(9):
+        ents[guid(34, 20 + k)] = {
+            "SimTransform": {"Position": [575, 212.0 + k * 2.4, 0], "Rotation": [0, 0, 0, 1]},
+            "TkbIdentity": {"TkbType": GUARD_BOOTH},
+            "EntityInfo": {"Name": f"Cover {k + 1}", "ForceId": "Neutral"},
+        }
+    return ents
+
+
+write("dv-lock-lost", scenario(
+    "dv-lock-lost",
+    "Simulated devices SD-S4d (DESIGN_Simulated_Devices 3.13g D-177 / D-179, mockup 29). The trainee at (-200, 200) locks a moving hostile truck in the open 830 m ahead at "
+    "(630, 175 -> 228), launches a Spike-LR and switches VIEW to the missile. Before the missile arrives, the truck drives behind an opaque 2.6 m cover wall at x = 575, breaking "
+    "the seeker's line of sight.",
+    "(1) the missile launches in Seeker state; (2) once the truck passes behind cover, GuidedFlight.State becomes NoLock (FlightState == 'NoLock') and the missile-view HUD "
+    "shows NO LOCK and LOST (panel 29); (3) the round flies on to LastSeen and never hurts the hidden truck 55 m behind the wall. Fail: FlightState stays Seeker, no NO LOCK on "
+    "the HUD, or the hidden truck hurt.",
+    lock_lost_world()), {
+    "runFor": 15, "golden": {"every": 4},
+    "do": [
+        {"name": "possessed", "at": 0.5, "possess": {"who": "Gunner", "station": 1}},
+        {"name": "viewed", "at": 1.0, "view": {"station": 1, "source": LMU}},
+        {"name": "aimed", "at": 1.2, "control": {"aim": "Target Truck"}},
+        press("power", 1.8, "POWER"),
+        press("armed", 4.2, "ARM"),
+        press("track", 5.2, "TRACK"),
+        press("fire", 5.8, "FIRE"),
+        press("view missile", 6.3, "VIEW"),
+    ],
+    "expect": [
+        mem("the missile starts in Seeker guidance", LMU, FC, "FlightState", "==", "Seeker", after="fire+0.3", before="fire+1.5"),
+        mem("when the truck passes behind cover, FlightState becomes NoLock", LMU, FC, "FlightState", "==", "NoLock", after="fire+2.0", before="fire+5.8"),
+        {"name": "the missile-view HUD shows NO LOCK (panel 29)", "on": "hud", "source": "station:1", "text": ["==", "NO LOCK"], "after": "fire+2.0", "before": "fire+5.8"},
+        {"name": "the missile-view HUD shows LOST on the lost target box (panel 29)", "on": "hud", "source": "station:1", "text": ["==", "LOST"], "after": "fire+2.0", "before": "fire+5.8"},
+        {"name": "the hidden truck 55 m behind cover survives unhurt", "never": {"on": "field", "who": "Target Truck", "path": "Health.Current", "op": "<", "value": 350}},
+    ],
+}, "SD-S4d")
+
+# -- dv-retarget-in-flight: linked missile retargeted from A to B in flight (panel 30) -------------------------------------------
+RETARGET_DO = [
+    {"name": "possessed", "at": 0.5, "possess": {"who": "Gunner", "station": 1}},
+    {"name": "viewed", "at": 1.0, "view": {"station": 1, "source": LMU}},
+    {"name": "aimed A", "at": 1.2, "control": {"aim": "Tank A"}},
+    press("power", 2.0, "POWER"),
+    press("armed", 4.5, "ARM"),
+    press("track A", 5.5, "TRACK"),
+    press("fire", 6.2, "FIRE"),
+    press("view missile", 6.7, "VIEW"),
+    press("guide stick", 7.0, "GUIDE"),
+    stick("turn to B", 7.1, yaw=0.5, seconds=0.90),
+    press("track B", 8.3, "TRACK"),
+    press("guide seeker", 8.9, "GUIDE"),
+]
+
+write("dv-retarget-in-flight", scenario(
+    "dv-retarget-in-flight",
+    "Simulated devices SD-S4d (DESIGN_Simulated_Devices 3.13g D-176 / D-178, mockup 30). A Spike-LR (GuidanceLink.Wire) at (-380, 0) is locked and launched on Tank A at "
+    "(620, 0); in flight the trainee switches to the missile's view, steps GUIDE to STICK, steers clockwise onto Tank B at (620, -170), presses TRACK to lock B in the "
+    "missile's view, and steps GUIDE back to SEEKER.",
+    "(1) FlightState transitions Seeker -> Stick -> Seeker; (2) TRACK in missile view bumps TargetSeq to 2 and shows STICK - TARGET LOCKED on the HUD (panel 30); (3) returning "
+    "GUIDE to SEEKER hands the round to Tank B: Tank B is hit and Tank A is never hurt. Fail: Tank A hit, Tank B unhurt, or FlightState never enters Stick / Seeker.",
+    lock_missile_world(35, LOCK_LAUNCHER, [("Tank A", 620, 0, T72, 2500), ("Tank B", 620, -170, T72, 2500)], at=(-380, 0))), {
+    "runFor": 17, "golden": {"every": 4},
+    "do": RETARGET_DO,
+    "expect": [
+        mem("launched in Seeker state on Tank A", LMU, FC, "FlightState", "==", "Seeker", after="fire+0.3", before="guide stick"),
+        mem("GUIDE -> STICK switches FlightState to Stick", LMU, FC, "FlightState", "==", "Stick", after="guide stick+0.2", before="guide seeker"),
+        mem("TRACK in missile view locks Tank B (TargetSeq == 2)", LMU, FC, "TargetSeq", "==", 2, after="track B+0.2"),
+        {"name": "HUD shows STICK - TARGET LOCKED in missile view (panel 30)", "on": "hud", "source": "station:1", "text": ["==", "STICK - TARGET LOCKED"], "after": "track B+0.2", "before": "guide seeker"},
+        mem("GUIDE -> SEEKER hands the missile back to Seeker on Tank B", LMU, FC, "FlightState", "==", "Seeker", after="guide seeker+0.3", before=12.5),
+        {"name": "the retargeted missile hits Tank B", "on": "field", "who": "Tank B", "path": "Health.Current", "op": "<", "value": 2500, "after": "guide seeker"},
+        {"name": "Tank A is never hurt", "never": {"on": "field", "who": "Tank A", "path": "Health.Current", "op": "<", "value": 2500}},
+    ],
+}, "SD-S4d")
+
+# -- dv-nolink-fixed: twin of dv-retarget-in-flight with a no-link Javelin (D-176) -----------------------------------------------
+write("dv-nolink-fixed", scenario(
+    "dv-nolink-fixed",
+    "Simulated devices SD-S4d (DESIGN_Simulated_Devices 3.13g D-176), the no-link twin of dv-retarget-in-flight. The exact same presses on a Javelin tripod launcher (TKB 623, "
+    "munitions with GuidanceLink.None) at (-380, 0): the trainee launches on Tank A at (620, 0), enters missile view, and tries GUIDE -> STICK, stick deflection toward Tank B, "
+    "and mid-flight TRACK.",
+    "(1) HasLink is 0, Guide never leaves Seeker (0), FlightState never enters Stick, and TargetSeq never moves past 1; (2) the unlinked Javelin flies as launched and hits "
+    "Tank A, never Tank B. Fail: Guide or TargetSeq changes in flight, FlightState becomes Stick, or Tank B is hurt.",
+    lock_missile_world(36, NOLINK_LAUNCHER, [("Tank A", 620, 0, T72, 2500), ("Tank B", 620, -170, T72, 2500)], at=(-380, 0))), {
+    "runFor": 19, "golden": {"every": 4},
+    "do": RETARGET_DO,
+    "expect": [
+        mem("the unit sees no post-launch link on the Javelin munition", LMU, FC, "HasLink", "==", 0, after="armed+0.2"),
+        {"name": "GUIDE never leaves SEEKER on a no-link munition", "never": {"on": "field", "who": LMU, "memory": FC, "field": "Guide", "op": "!=", "value": 0}, "after": "viewed"},
+        {"name": "FlightState never enters Stick on a no-link munition", "never": {"on": "field", "who": LMU, "memory": FC, "field": "FlightState", "op": "==", "value": "Stick"}, "after": "fire"},
+        {"name": "mid-flight TRACK is refused (TargetSeq stays 1)", "never": {"on": "field", "who": LMU, "memory": FC, "field": "TargetSeq", "op": ">", "value": 1}, "after": "track A"},
+        {"name": "the unlinked Javelin hits Tank A as launched", "on": "field", "who": "Tank A", "path": "Health.Current", "op": "<", "value": 2500, "after": "fire"},
+        {"name": "Tank B is never hurt", "never": {"on": "field", "who": "Tank B", "path": "Health.Current", "op": "<", "value": 2500}},
+    ],
+}, "SD-S4d")
+
+# -- dv-view-cycle: D-178 AutoView + VIEW toggle in flight & pause + auto-return on end ------------------------------------------
+write("dv-view-cycle", scenario(
+    "dv-view-cycle",
+    "Simulated devices SD-S4d (DESIGN_Simulated_Devices 3.13g D-178 / D-180). A Spike-LR launcher (TKB 624) with its AutoView lock-on missile unit (TKB 648, AutoView = true) "
+    "at (-350, 0) and two hostile tanks 800 m ahead at (450, 0) and (450, 60). The trainee tries VIEW before launch, locks Tank 1 and fires (AutoView enters Chase automatically), "
+    "toggles VIEW to sight on a live frame and back to missile inside a pause, lets flight 1 end while viewing (auto-return to sight), then reloads, locks Tank 2 and fires a second round.",
+    "(1) VIEW before flight is refused; (2) AutoView switches ViewFromRound to 1 (DeviceView Chase) at launch without a VIEW press; (3) VIEW toggles to Eyes live and back to "
+    "Chase in pause; (4) when flight 1 hits Tank 1, ViewFromRound resets to 0 and DeviceView returns to Eyes automatically; (5) flight 2 enters Chase automatically again, hits "
+    "Tank 2, and returns to Eyes at the end. Fail: VIEW acts before flight, AutoView fails to enter Chase, or view fails to return at flight end.",
+    lock_missile_world(37, LOCK_LAUNCHER_AUTO, [("Tank 1", 450, 0, T72, 2500), ("Tank 2", 450, 60, T72, 2500)], at=(-350, 0))), {
+    "runFor": 32, "golden": {"every": 6},
+    "do": [
+        {"name": "two rounds", "at": 0.1, "set": {"who": "Launcher", "component": "WeaponState", "patch": {"Ammo": 2, "MagazineRounds": 1}}},
+        {"name": "possessed", "at": 0.5, "possess": {"who": "Gunner", "station": 1}},
+        {"name": "viewed", "at": 1.0, "view": {"station": 1, "source": LMU_AUTO}},
+        {"name": "aim 1", "at": 1.2, "control": {"aim": "Tank 1"}},
+        press("view early", 1.6, "VIEW"),
+        press("power", 2.0, "POWER"),
+        press("armed", 4.5, "ARM"),
+        press("track 1", 5.5, "TRACK"),
+        press("fire 1", 6.2, "FIRE"),
+        press("view to sight", 7.4, "VIEW"),
+        {"name": "paused", "at": 8.0, "pause": {"frames": 30}},
+        {"name": "view in pause", "atPausedFrame": 15, "control": {"station": 1, "press": "VIEW"}},
+        {"name": "aim 2", "at": 19.5, "control": {"aim": "Tank 2"}},
+        press("track 2", 20.5, "TRACK"),
+        press("fire 2", 21.2, "FIRE"),
+    ],
+    "expect": [
+        mem("VIEW before launch is refused (D-178 rule 1)", LMU_AUTO, FC, "ViewFromRound", "==", 0, after="view early+0.1", before="fire 1"),
+        {"name": "AutoView switches DeviceView to Chase automatically on launch 1 (D-178 rule 3)", "on": "field", "who": LMU_AUTO, "path": "DeviceView.Mode", "op": "==", "value": "Chase", "after": "fire 1+0.2", "before": "view to sight"},
+        {"name": "VIEW toggles back to sight (Eyes) on a live frame", "on": "field", "who": LMU_AUTO, "path": "DeviceView.Mode", "op": "==", "value": "Eyes", "after": "view to sight+0.1", "before": "paused"},
+        {"name": "VIEW toggles back to Chase inside pause (D-180)", "atPausedFrame": 25, "on": "field", "who": LMU_AUTO, "path": "DeviceView.Mode", "op": "==", "value": "Chase"},
+        {"name": "flight 1 hits Tank 1", "on": "field", "who": "Tank 1", "path": "Health.Current", "op": "<", "value": 2500, "after": "fire 1", "before": "fire 2"},
+        mem("when flight 1 ends, ViewFromRound resets to 0 automatically (D-178 rule 2)", LMU_AUTO, FC, "ViewFromRound", "==", 0, after="fire 1+7.2", before="fire 2"),
+        {"name": "DeviceView returns to Eyes automatically when flight 1 ends", "on": "field", "who": LMU_AUTO, "path": "DeviceView.Mode", "op": "==", "value": "Eyes", "after": "fire 1+7.2", "before": "fire 2"},
+        {"name": "flight 2 enters Chase automatically via AutoView", "on": "field", "who": LMU_AUTO, "path": "DeviceView.Mode", "op": "==", "value": "Chase", "after": "fire 2+0.2", "before": "fire 2+5.0"},
+        {"name": "flight 2 hits Tank 2", "on": "field", "who": "Tank 2", "path": "Health.Current", "op": "<", "value": 2500, "after": "fire 2"},
+        {"name": "DeviceView returns to Eyes automatically when flight 2 ends", "on": "field", "who": LMU_AUTO, "path": "DeviceView.Mode", "op": "==", "value": "Eyes", "after": "fire 2+7.5"},
+    ],
+}, "SD-S4d")
+
+# -- dv-rws-point: unlocked RWS laid onto a parked truck at 600 m, AUTO range (panel 31, D-181) ----------------------------------
+def rws_point_world():
+    ents = rws_world(38, [])
+    ents[guid(38, 2)] = {
+        **truck("Truck", 600, 0),
+        "SimTransform": {"Position": [600, 0, 0], "Rotation": [0, 0, 0.707107, 0.707107]},
+    }
+    return ents
+
+
+write("dv-rws-point", scenario(
+    "dv-rws-point",
+    "Simulated devices SD-S4d (DESIGN_Simulated_Devices 3.13g D-181, mockup 31). The HMMWV (RWS) (TKB 121) armed on AUTO, unlocked, with a hostile truck parked broadside "
+    "600 m ahead at (600, 0). The trainee slews off and back onto the truck, drops the cross onto its hull, waits for the gun to converge on the measured range, and holds FIRE.",
+    "(1) nothing is locked (LockState == 0); (2) once the cross rests on the truck, the muscle measures the range on the truck (~596 - 604 m) and converges (OnTarget == 1); "
+    "(3) AUTO fire hits the truck at 600 m. Fail: wrong range, no convergence, or no hit.",
+    rws_point_world()), {
+    "runFor": 14, "golden": {"every": 4},
+    "do": rws_start() + [
+        press("mode burst", 4.6, "MODE"), press("mode auto", 4.9, "MODE"),
+        stick("slew away", 6.0, yaw=0.5, seconds=0.4),
+        stick("slew back", 6.5, yaw=-0.5, seconds=0.4),
+        stick("nose down", 7.0, pitch=-0.05, seconds=0.09),
+        hold("hold fire", 8.8, "FIRE", 2.0),
+    ],
+    "expect": rws_ready_rows() + [
+        mem("unlocked throughout (AimMode LINE)", RWS, RWSC, "LockState", "==", 0, after="armed+0.2", before="hold fire"),
+        mem("the muscle ranges the parked truck at ~600 m", RWS, RWSC, "MeasuredRange", ">=", 595, after="nose down+0.6", before="hold fire", also=[{"path": "MeasuredRange", "op": "<=", "value": 603}]),
+        mem("the gun converges onto the ranged cross", RWS, RWSC, "OnTarget", "==", 1, after="nose down+0.6", before="hold fire"),
+        {"name": "the ranged burst hits the truck at 600 m", "on": "field", "who": "Truck", "path": "Health.Current", "op": "<", "value": 350, "after": "hold fire"},
+    ],
+}, "SD-S4d")
+
+# -- dv-ai-ground-unchanged: an AI ground gunner engages a moving truck on AimMode MIDDLE as before (D-175) ----------------------
+write("dv-ai-ground-unchanged", scenario(
+    "dv-ai-ground-unchanged",
+    "Simulated devices SD-S4d (DESIGN_Simulated_Devices 3.13g D-175: AI ground orders keep AimMode = MIDDLE). An unpaired sentry gun (TKB 608, WeaponSystemHold, no console) "
+    "engages a hostile truck driving toward it from 140 m.",
+    "The unpaired AI ground weapon engages and hits the moving truck on its unchanged path. Fail: no shot or no hit.",
+    {
+        guid(39, 1): {"SimTransform": {"Position": [0, 0, 0], "Rotation": [0, 0, 0, 1]}, "TkbIdentity": {"TkbType": SENTRY}, "EntityInfo": {"Name": "Sentry", "ForceId": "Friend"},
+                      "TargetMemory": {"Entries": []}, "Behavior": {"Name": "WeaponSystemHold", "Params": {}, "Origin": "Superior"}},
+        guid(39, 2): {**truck("Moving Truck", 140, 0), "TargetMemory": {"Entries": []},
+                      "Behavior": {"Name": "MoveToLocation", "Params": {"target": [30, 0, 0]}, "Origin": "Superior"},
+                      "Sop": {"Name": "InertSop", "Params": {}, "Origin": "Superior"}},
+    }), {
+    "runFor": 14, "golden": {"every": 4},
+    "do": [],
+    "expect": [
+        {"name": "the AI sentry fires at the moving truck", "on": "shot", "by": "Sentry", "at": "Moving Truck"},
+        {"name": "and hurts the truck", "on": "field", "who": "Moving Truck", "path": "Health.Current", "op": "<", "value": 350},
+    ],
+}, "SD-S4d")
+
 print("wrote", sorted(os.listdir(ROOT)))

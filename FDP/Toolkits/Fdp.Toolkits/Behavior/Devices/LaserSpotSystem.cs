@@ -72,6 +72,7 @@ namespace Fdp.Toolkit.Behavior.Devices
                 }
                 Store(repo, e, in next);
             }
+            Designations.Rebuild(repo);
         }
 
         private void Trace(EntityRepository repo, IWorldQuery? terrain, Entity device, Vector3 origin, Vector3 dir, float power, ref LaserSpot spot)

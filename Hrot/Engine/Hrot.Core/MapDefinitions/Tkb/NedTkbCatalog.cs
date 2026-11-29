@@ -433,6 +433,36 @@ namespace Hrot.Map.Definitions.Tkb
                     Magnifications = { 8f },
                 })
                 .HiddenFromPalette(TkbEntityTypes.Device_MalyutkaBox);
+            // SD-S4d (sec 3.13g D-172 - D-180, mockups 28 - 30) - the LOCK-ON MISSILE UNIT: ControlUnit profile with GUIDE switch (SEEKER / STICK), TRACK, RequiresLock, 4x / 8x sight (default 8x).
+            DefineLockMissileUnit(builder, TkbEntityTypes.Device_LockMissileUnit, "Lock-on missile unit", autoView: false);
+            DefineLockMissileUnit(builder, TkbEntityTypes.Device_LockMissileUnitAutoView, "Lock-on missile unit (auto-view)", autoView: true);
+        }
+
+        private static void DefineLockMissileUnit(NedTkbBuilder builder, long type, string name, bool autoView)
+        {
+            builder.DefineVehicle(type, name)
+                .WithDevice(type, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
+                {
+                    Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceFireControlUnit,
+                    FireControl = true,
+                    ControlUnit = true,
+                    RequiresLock = true,
+                    AutoView = autoView,
+                    TestSeconds = 2f,
+                    LockLossSeconds = 3f,
+                    DefaultStep = 1,
+                    Elements =
+                    {
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("POWER", "P"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("ARM", "A"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("FIRE", "F"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("VIEW", "V"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("SELECT", "S"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("ZOOM", "Z"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("TRACK", "T"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Switch("GUIDE", 2, "G"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("YAW"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("PITCH"),
+                    },
+                    Magnifications = { 4f, 8f },
+                })
+                .HiddenFromPalette(type);
         }
 
         /// <summary>⭐ SD-S5b (D-120) — the rangefinder's stacking station: a device stacked on it sits this high above it (m).</summary>
@@ -707,6 +737,28 @@ namespace Hrot.Map.Definitions.Tkb
                     AimSeconds = 0f, MagazineSize = 1, ReloadSeconds = 25f, FireOnMove = false, Category = WeaponCategory.Atgm, TurretIndex = 0,
                     AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbMalyutkaMissile), MuzzleOffset = new System.Numerics.Vector3(0.4f, 0f, 0.25f) },
                 Pintle(-5f, 15f, 30f, 15f, 0.15f), new(0.25f, 0f, 20f), report: AtgmReport);
+            // SD-S4d (devices sec 3.13g D-176 / D-179) - tripod lock-on ATGM launchers (622 linked Spike-LR, 623 unlinked Javelin) with Device_LockMissileUnit in their device station.
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_LockLauncher, "Spike-LR (tripod, lock unit)", 3, heavy with { DeploySeconds = 20f },
+                new WeaponMount { WeaponType = "Spike_LR", Ammunition = 4, Range = 4000, RateOfFire = 10, DamagePerHit = 1500,
+                    AimSeconds = 0f, MagazineSize = 1, ReloadSeconds = 6f, FireOnMove = false, Category = WeaponCategory.Atgm, TurretIndex = 0,
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbSpikeMissile), MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0.2f) },
+                Pintle(-15f, 35f, 90f, 60f, 0.3f), new(0.35f, 0f, 25f), report: AtgmReport,
+                deviceStation: new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 0,
+                                             X = 0.1f, Z = 0.7f, StartWith = TkbEntityTypes.Device_LockMissileUnit });
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_NoLinkLauncher, "Javelin (tripod, lock unit)", 3, heavy with { DeploySeconds = 20f },
+                new WeaponMount { WeaponType = "Javelin_ATGM", Ammunition = 4, Range = 2500, RateOfFire = 10, DamagePerHit = 1500,
+                    AimSeconds = 0f, MagazineSize = 1, ReloadSeconds = 6f, FireOnMove = false, Category = WeaponCategory.Atgm, TurretIndex = 0,
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbJavelinMissile), MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0.2f) },
+                Pintle(-15f, 35f, 90f, 60f, 0.3f), new(0.35f, 0f, 25f), report: AtgmReport,
+                deviceStation: new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 0,
+                                             X = 0.1f, Z = 0.7f, StartWith = TkbEntityTypes.Device_LockMissileUnit });
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_LockLauncherAuto, "Spike-LR (tripod, auto-view)", 3, heavy with { DeploySeconds = 20f },
+                new WeaponMount { WeaponType = "Spike_LR", Ammunition = 4, Range = 4000, RateOfFire = 10, DamagePerHit = 1500,
+                    AimSeconds = 0f, MagazineSize = 1, ReloadSeconds = 6f, FireOnMove = false, Category = WeaponCategory.Atgm, TurretIndex = 0,
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbSpikeMissile), MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0.2f) },
+                Pintle(-15f, 35f, 90f, 60f, 0.3f), new(0.35f, 0f, 25f), report: AtgmReport,
+                deviceStation: new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 0,
+                                             X = 0.1f, Z = 0.7f, StartWith = TkbEntityTypes.Device_LockMissileUnitAutoView });
 
             // ⭐⭐ Indirect fire IF-1 (I8, IF-G; docs/designs/indirect-fire/DESIGN_Indirect_Fire.md §4) — the tubes and the towed gun: weapon
             //   systems crewed through their Gunner seat (+ a loader's for a two-man tube), class Mortar 1.1.*.10 / TowedArtillery 1.1.*.5.
@@ -1772,7 +1824,8 @@ namespace Hrot.Map.Definitions.Tkb
                    .WithSignatures(TkbEntityTypes.Jet_MiG29, Heard(JetRange, SoundSourceClass.Rotor))   // ⭐ CE-10000 (AC-7)
                    .WithSignatures(TkbEntityTypes.Cargo_C130, Heard(JetRange, SoundSourceClass.Rotor))
                    .WithSignatures(TkbEntityTypes.Jet_AttackA10, Heard(JetRange, SoundSourceClass.Rotor, CannonReport with { Burst = BombBurstRange }))
-                   .WithSignatures(TkbEntityTypes.Jet_AttackA10Napalm, Heard(JetRange, SoundSourceClass.Rotor, CannonReport with { Burst = BombBurstRange }));   // ⭐ CE-3487 — the same airframe
+                   .WithSignatures(TkbEntityTypes.Jet_AttackA10Napalm, Heard(JetRange, SoundSourceClass.Rotor, CannonReport with { Burst = BombBurstRange }))   // ⭐ CE-3487 — the same airframe
+                   .WithSignatures(TkbEntityTypes.Jet_AttackA10Gbu12, Heard(JetRange, SoundSourceClass.Rotor, CannonReport with { Burst = BombBurstRange }));   // SD-S6b - GBU-12 variant
             // ⭐ CE-4617 (RS-2; DESIGN_Radar_SAM, a lane decision) — what a radar sees of each aircraft (m²; a radar's range is stated against
             //   10 m² and scales as RCS^¼): open-source orders of magnitude, frontal. ⇒ an 8 km radar sees a UH-60 at ~6.4 km, an FPV at ~1.4 km.
             builder.WithRadarCrossSection(TkbEntityTypes.Heli_UH60, 4f)
@@ -1783,6 +1836,7 @@ namespace Hrot.Map.Definitions.Tkb
                    .WithRadarCrossSection(TkbEntityTypes.Jet_MiG29, 4f)   // ⭐ CE-10000 (AC-7, §5a)
                    .WithRadarCrossSection(TkbEntityTypes.Jet_AttackA10, 10f)
                    .WithRadarCrossSection(TkbEntityTypes.Jet_AttackA10Napalm, 10f)   // ⭐ CE-3487
+                   .WithRadarCrossSection(TkbEntityTypes.Jet_AttackA10Gbu12, 10f)    // SD-S6b
                    .WithRadarCrossSection(TkbEntityTypes.Cargo_C130, 40f)
                    .WithRadarCrossSection(TkbEntityTypes.Drone_Fpv, 0.01f)
                    .WithRadarCrossSection(TkbEntityTypes.Drone_Recon, 0.05f)
@@ -2113,6 +2167,8 @@ namespace Hrot.Map.Definitions.Tkb
             DefineAttackPlane(builder, TkbEntityTypes.Jet_AttackA10, "A-10C Thunderbolt II", "Mk-82 rack", Hrot.Core.Tkb.MunitionTkbCatalog.TkbMk82Bomb, 1200f, 0);
             // ⭐ CE-3487 (flame FL-3, N-8) — the same aircraft with a Mk 77 FIREBOMB rack (napalm): one definition, the rack its only difference
             DefineAttackPlane(builder, TkbEntityTypes.Jet_AttackA10Napalm, "A-10C (napalm)", "Mk-77 rack", Hrot.Core.Tkb.MunitionTkbCatalog.TkbMk77Firebomb, 0f, 1);
+            // SD-S6b (devices sec 3.13d D-118) - the same aircraft with a GBU-12 Paveway II laser-guided bomb rack
+            DefineAttackPlane(builder, TkbEntityTypes.Jet_AttackA10Gbu12, "A-10C (GBU-12)", "GBU-12 rack", Hrot.Core.Tkb.MunitionTkbCatalog.TkbGbu12Bomb, 1200f, 2);
         }
 
         /// <summary>The A-10 with its bomb rack of <paramref name="bomb"/> (<paramref name="disSpecific"/> tells the variants apart).</summary>

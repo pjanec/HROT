@@ -106,6 +106,21 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
         // SD-S4b (APPENDED, R-4301) - per-type test / optic resolved once on first tick, and the observed stick axes (shown in pause too while FireControl.Steer stays frozen, D-83).
         public float TypeTestSeconds, OpticFov;
         public float Stick0, Stick1;
+        // SD-S4d missile half (DESIGN_Simulated_Devices sec 3.13g D-176 - D-180, mockups 28 - 30; APPENDED, R-4301) - lock-on missile unit state.
+        public byte IsMissileUnit;
+        public byte RequiresLock;
+        public byte AutoView;
+        public byte Guide;
+        public byte HasLink;
+        public byte ZoomCount;
+        public byte HadLostLock;
+        public Fdp.Toolkit.Behavior.Devices.GuidedFlightState FlightState;
+        public int SeekerHit;
+        public ushort SeekerRangeM;
+        public short FlightTargetBearing10, FlightTargetElevation10;
+        public float SeekerHalfDeg;
+        public float CurrentZoomMag;
+        public uint HandedTargetSeq;
     }
 
     /// <summary>
@@ -127,7 +142,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
     {
         public const int Count = 7;
         public const int Power = 0, Arm = 1, Fire = 2, View = 3, Select = 4, Zoom = 5, Track = 6;
-        public const int ModeSwitch = 0, RngSwitch = 1;
+        public const int ModeSwitch = 0, GuideSwitch = 0, RngSwitch = 1;
         public const int YawAxis = 0, PitchAxis = 1;
     }
 }

@@ -1,0 +1,326 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Simulated devices SD-S4d (DESIGN_Simulated_Devices 3.13g D-177 / D-179, mockup 29). The trainee at (-200, 200) locks a moving hostile truck in the open 830 m ahead at (630, 175 -> 228), launches a Spike-LR and switches VIEW to the missile. Before the missile arrives, the truck drives behind an opaque 2.6 m cover wall at x = 575, breaking the seeker's line of sight. Judge: (1) the missile launches in Seeker state; (2) once the truck passes behind cover, GuidedFlight.State becomes NoLock (FlightState == 'NoLock') and the missile-view HUD shows NO LOCK and LOST (panel 29); (3) the round flies on to LastSeen and never hurts the hidden truck 55 m behind the wall. Fail: FlightState stays Seeker, no NO LOCK on the HUD, or the hidden truck hurt. Check: scripts/scenario-regression.sh dv-lock-lost"
+  },
+  "entities": {
+    "d5e10022-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          -200,
+          200,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 622
+      },
+      "EntityInfo": {
+        "Name": "Launcher",
+        "ForceId": "Friend"
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "d5e10022-0000-4000-8000-000000000002"
+        ],
+        "Seats": [
+          0
+        ]
+      }
+    },
+    "d5e10022-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          -200,
+          200,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Gunner",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "d5e10022-0000-4000-8000-000000000001",
+        "Seat": 0
+      }
+    },
+    "d5e10022-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          630,
+          175,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707107,
+          0.707107
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "Health": {
+        "Current": 350,
+        "Max": 350
+      },
+      "EntityInfo": {
+        "Name": "Target Truck",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Behavior": {
+        "Name": "MoveToLocation",
+        "Params": {
+          "target": [
+            630,
+            228,
+            0
+          ]
+        },
+        "Origin": "Superior"
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "d5e10022-0000-4000-8000-000000000020": {
+      "SimTransform": {
+        "Position": [
+          575,
+          212.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8822
+      },
+      "EntityInfo": {
+        "Name": "Cover 1",
+        "ForceId": "Neutral"
+      }
+    },
+    "d5e10022-0000-4000-8000-000000000021": {
+      "SimTransform": {
+        "Position": [
+          575,
+          214.4,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8822
+      },
+      "EntityInfo": {
+        "Name": "Cover 2",
+        "ForceId": "Neutral"
+      }
+    },
+    "d5e10022-0000-4000-8000-000000000022": {
+      "SimTransform": {
+        "Position": [
+          575,
+          216.8,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8822
+      },
+      "EntityInfo": {
+        "Name": "Cover 3",
+        "ForceId": "Neutral"
+      }
+    },
+    "d5e10022-0000-4000-8000-000000000023": {
+      "SimTransform": {
+        "Position": [
+          575,
+          219.2,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8822
+      },
+      "EntityInfo": {
+        "Name": "Cover 4",
+        "ForceId": "Neutral"
+      }
+    },
+    "d5e10022-0000-4000-8000-000000000024": {
+      "SimTransform": {
+        "Position": [
+          575,
+          221.6,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8822
+      },
+      "EntityInfo": {
+        "Name": "Cover 5",
+        "ForceId": "Neutral"
+      }
+    },
+    "d5e10022-0000-4000-8000-000000000025": {
+      "SimTransform": {
+        "Position": [
+          575,
+          224.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8822
+      },
+      "EntityInfo": {
+        "Name": "Cover 6",
+        "ForceId": "Neutral"
+      }
+    },
+    "d5e10022-0000-4000-8000-000000000026": {
+      "SimTransform": {
+        "Position": [
+          575,
+          226.4,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8822
+      },
+      "EntityInfo": {
+        "Name": "Cover 7",
+        "ForceId": "Neutral"
+      }
+    },
+    "d5e10022-0000-4000-8000-000000000027": {
+      "SimTransform": {
+        "Position": [
+          575,
+          228.8,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8822
+      },
+      "EntityInfo": {
+        "Name": "Cover 8",
+        "ForceId": "Neutral"
+      }
+    },
+    "d5e10022-0000-4000-8000-000000000028": {
+      "SimTransform": {
+        "Position": [
+          575,
+          231.2,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8822
+      },
+      "EntityInfo": {
+        "Name": "Cover 9",
+        "ForceId": "Neutral"
+      }
+    }
+  }
+}

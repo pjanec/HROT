@@ -67,11 +67,22 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             HintAuto = new("FIRE held fires, release stops"), GunSlewing = new("GUN SLEWING"), GunSlewingHint = new("gun turning onto the cross"), Firing = new("FIRING"), FiringHint = new("AUTO: FIRE held, release stops"),
             Reloading = new("RELOADING"), ReloadingHint = new("the next round is loading"), NotDeployed = new("NOT DEPLOYED"), NotDeployedHint = new("the weapon is stowed"),
             HeldInPause = new("FIRE HELD IN PAUSE"), HeldInPauseHint = new("MODE / RNG / ZOOM still act"),
-            TrackingMsg = new("TRACKING"), TrackingHint = new("the gun follows the lead"), LockLost = new("LOCK LOST"), LockLostHint = new("TRACK to lock again"), LeadWord = new("LEAD");
+            TrackingMsg = new("TRACKING"), TrackingHint = new("the gun follows the lead"), LockLost = new("LOCK LOST"), LockLostHint = new("TRACK to lock again"), LeadWord = new("LEAD"),
+            MissilesWord = new("MISSILES"), LockWord = new("LOCK"), FlightWord = new("FLIGHT"), GuideWord = new("GUIDE"), SeekerWord = new("SEEKER"), StickWord = new("STICK"),
+            SearchWord = new("SEARCH"), LostWord = new("LOST"), NoLockWord = new("NO LOCK"), MissileWord = new("MISSILE"), MissileUnitWord = new("MISSILE UNIT"),
+            SightOwnSub = new("through its own sight"), SeekerSub = new("through the round's seeker"), LaserNote = new("laser"), NoLockNote = new("no lock"), HandOverNote = new("-> SEEKER hands over"),
+            LockedReady = new("LOCKED - READY TO FIRE"), LockedReadyHint = new("FIRE launches - seeker holds"), NoLockHint = new("GUIDE -> STICK or TRACK new"),
+            NoLockUnlinkedHint = new("round flying to last seen"), StickLocked = new("STICK - TARGET LOCKED"), StickLockedHint = new("GUIDE -> SEEKER sends round"),
+            StickControl = new("STICK CONTROL"), StickControlHint = new("steer stick - TRACK locks"), TrackTarget = new("TRACK TARGET"), TrackTargetHint = new("FIRE requires a lock"),
+            NoMissile = new("NO MISSILE"), NoMissileHint = new("launcher empty"), InFlight = new("IN FLIGHT"), InFlightHint = new("seeker tracking target"),
+            PausedWord = new("PAUSED"), PausedMissileHint = new("GUIDE / ZOOM / VIEW still act"), Zoom1x = new("1x");
         private static readonly HudText[] ModeNames = { new("SINGLE"), new("BURST"), new("AUTO") };
         private static readonly HudText[] RngNames = { new("AUTO"), new("HOLD") };
+        private static readonly HudText[] GuideNames = { new("SEEKER"), new("STICK") };
         private static readonly float[] ModeWidths = Array.ConvertAll(new[] { "SINGLE", "BURST", "AUTO" }, n => TextWidth(n, 10.5f) + 14f);
         private static readonly float[] RngWidths = Array.ConvertAll(new[] { "AUTO", "HOLD" }, n => TextWidth(n, 10.5f) + 14f);
+        private static readonly float[] GuideWidths = Array.ConvertAll(new[] { "SEEKER", "STICK" }, n => TextWidth(n, 10.5f) + 14f);
+        private static readonly float MissileViewWidth = TextWidth("VIEW  MISSILE", 11f) + 34f, MissileUnitViewWidth = TextWidth("VIEW  MISSILE UNIT", 11f) + 34f;
         private static readonly HudText[] ZoomTexts = Array.ConvertAll(FireControlUnitConsole.ZoomSteps, z => new HudText(((int)z).ToString(CultureInfo.InvariantCulture) + "x"));
         private static readonly FixedString64 Behavior = new(BehaviorNames.DeviceFireControlUnit);
 
@@ -95,7 +106,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             public HudText Text;
         }
 
-        private Cached _ammo, _aim, _range, _test, _weapon, _target;
+        private Cached _ammo, _aim, _range, _test, _weapon, _target, _flight, _stickVal, _zoomMag;
 
         // -- per-type labels, key boxes and widths: built once per type (allocates then, never per frame) -----------------------------------
         private sealed class Labels
@@ -163,14 +174,17 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
         public static PanelButtonState StateOf(in FireControlUnitState st, int button, bool live = true)
         {
             bool powered = st.Phase >= FireControlPhase.Standby;
+            bool guiding = st.Phase == FireControlPhase.Guiding;
             switch (button)
             {
-                case ControlUnitChannels.Track:   // SD-S4d (D-174 / D-180): lit while a lock is held; refused in a pause (a lock designates) and while off
-                    return !powered || !live ? PanelButtonState.Disabled : st.LockState == LockTracker.Tracking ? PanelButtonState.Lit : PanelButtonState.Normal;
+                case ControlUnitChannels.Track:   // SD-S4d (D-174 / D-176 / D-180): lit while a lock is held; refused in a pause, while off, or in flight on an unlinked round
+                    if (!powered || !live || (guiding && st.HasLink == 0)) return PanelButtonState.Disabled;
+                    bool trackLit = st.LockState == LockTracker.Tracking && !(guiding && st.Guide == FireControlGuides.Seeker && st.FlightState == GuidedFlightState.NoLock);
+                    return trackLit ? PanelButtonState.Lit : PanelButtonState.Normal;
                 case ControlUnitChannels.Power:
                     return st.Phase == FireControlPhase.Off ? PanelButtonState.Normal : PanelButtonState.Lit;
                 case ControlUnitChannels.Select:
-                    return powered && st.Connected > 1 ? PanelButtonState.Normal : PanelButtonState.Disabled;
+                    return powered && !guiding && st.Connected > 1 ? PanelButtonState.Normal : PanelButtonState.Disabled;
                 case ControlUnitChannels.Arm:
                     return st.Phase is FireControlPhase.Armed ? PanelButtonState.Lit
                          : st.Phase == FireControlPhase.Standby && st.Missiles > 0 ? PanelButtonState.Normal : PanelButtonState.Disabled;
@@ -179,6 +193,8 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
                 case ControlUnitChannels.Zoom:
                     return st.Phase == FireControlPhase.Off ? PanelButtonState.Disabled : PanelButtonState.Normal;
                 case ControlUnitChannels.View:
+                    if (st.IsMissileUnit != 0 && guiding && st.Flying != 0)
+                        return st.ViewFromRound != 0 ? PanelButtonState.Lit : PanelButtonState.Normal;
                     return PanelButtonState.Disabled;
             }
             return PanelButtonState.Normal;
@@ -191,6 +207,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             var w = view as EntityRepository;
             bool live = w == null || Fdp.Toolkit.Replication.Attributes.FormAttributes.TimeAdvances(w);
             var labels = LabelsOf(view, entity);
+            if (st.IsMissileUnit != 0) { DrawMissileUnit(draw, w, labels, in st, live); return; }
             bool off = st.Phase == FireControlPhase.Off, test = st.Phase == FireControlPhase.Test;
 
             if (off || test) draw.EmitRaw(ViewCanvas.Rect(P(-4000, -4000), P(8000, 8000), new Rgba32(0, 0, 0, (byte)((off ? 0.55f : 0.35f) * 255f)), default, 0f, L));
@@ -275,7 +292,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
                             labels.RngBadge, off ? PanelButtonState.Disabled : PanelButtonState.Normal, labels.RngKey, L);
         }
 
-        private static readonly float[] ModeScaled = Array.ConvertAll(ModeWidths, v => v * K), RngScaled = Array.ConvertAll(RngWidths, v => v * K);
+        private static readonly float[] ModeScaled = Array.ConvertAll(ModeWidths, v => v * K), RngScaled = Array.ConvertAll(RngWidths, v => v * K), GuideScaled = Array.ConvertAll(GuideWidths, v => v * K);
 
         // -- the lamp (top-right), the view label, the zoom -----------------------------------------------------------------------------
         private static void DrawLamp(IDebugDrawBuilder draw, in FireControlUnitState st)
@@ -365,7 +382,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
                 int e = ChipOrder[k];
                 float wi = labels.Width[e];
                 xx -= wi;
-                HudPanel.Button(draw, Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button, e, P(xx, ChipY), new Vector2(wi, ChipH) * K, labels.Chip[e], labels.Badge[e], StateOf(in st, e), labels.Key[e], L);
+                HudPanel.Button(draw, Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button, e, P(xx, ChipY), new Vector2(wi, ChipH) * K, labels.Chip[e], labels.Badge[e], StateOf(in st, e, live), labels.Key[e], L);
                 xx -= ChipGap;
             }
         }
@@ -546,6 +563,272 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             s[len++] = '.'; s[len++] = (char)('0' + tenths % 10); s[len++] = ' '; s[len++] = 's';
             _test = new Cached { Key = tenths, Set = true, Text = new HudText(s[..len]) };
             return _test.Text;
+        }
+
+        // -- SD-S4d (mockups 28, 29, 30): the LOCK-ON MISSILE UNIT's HUD ----------------------------------------------------------------
+        private void DrawMissileUnit(IDebugDrawBuilder draw, EntityRepository? w, Labels labels, in FireControlUnitState st, bool live)
+        {
+            bool off = st.Phase == FireControlPhase.Off, test = st.Phase == FireControlPhase.Test, guiding = st.Phase == FireControlPhase.Guiding;
+            bool inMissileView = guiding && st.ViewFromRound != 0;
+            float mag = st.CurrentZoomMag > 0f ? st.CurrentZoomMag : FireControlUnitConsole.Magnification(st.Zoom);
+            float fov = inMissileView ? 60f : DeviceOptics.FovDegrees(mag);
+
+            if (!inMissileView) FireControlUnitHudGizmo.DrawOptic(draw, off ? 0.55f : test ? 0.35f : 0f);
+            else DrawBrackets(draw);
+
+            if (!off && !test)
+            {
+                DrawReticle(draw, fov);
+                if (inMissileView)
+                {
+                    if (st.Guide == FireControlGuides.Seeker) DrawSeekerRing(draw, st.SeekerHalfDeg, fov);
+                    else DrawStickGauge(draw, st.Stick0, st.Stick1);
+                    DrawMissileViewBoxes(draw, in st, fov);
+                }
+                else DrawLock(draw, in st, fov);
+            }
+
+            DrawMissileStatus(draw, w, labels, in st);
+            DrawGuideSwitch(draw, labels, in st, live);
+            DrawMissileLamp(draw, in st);
+            DrawMissileViewLabel(draw, inMissileView);
+            var zoomText = inMissileView ? Zoom1x : ZoomMagText((int)MathF.Round(mag));
+            draw.EmitRaw(ViewCanvas.Text((MockupWidth - 14) * K, 124 * K, zoomText, White, 13 * K, L, ViewCanvasAlign.Right, GizmoTextStyle.HaloBold));
+            draw.EmitRaw(ViewCanvas.Text((MockupWidth - 14 - TextWidth("16x", 13f) - 6) * K, 124 * K, ZoomWord, Grey, 10.5f * K, L, ViewCanvasAlign.Right));
+            DrawMissileMessage(draw, w, in st, live);
+            DrawChips(draw, labels, in st, live);
+        }
+
+        private void DrawMissileStatus(IDebugDrawBuilder draw, EntityRepository? w, Labels labels, in FireControlUnitState st)
+        {
+            draw.EmitRaw(ViewCanvas.Text(40 * K, 50 * K, labels.Name, Title, 12 * K, L, style: GizmoTextStyle.HaloBold));
+            var c = FireControlUnitHudGizmo.PhaseColour(st.Phase);
+            int p = (int)st.Phase % PhaseTexts.Length;
+            float cw = PhaseWidths[p];
+            draw.EmitRaw(ViewCanvas.Rect(P(40, 58), new Vector2(cw, 22) * K, ChipFill, c, 1.4f * K, L));
+            draw.EmitRaw(ViewCanvas.Text((40 + cw / 2f) * K, 74 * K, PhaseTexts[p], c, 12 * K, L, ViewCanvasAlign.Centre, GizmoTextStyle.HaloBold));
+
+            draw.EmitRaw(ViewCanvas.Text(40 * K, 102 * K, MissilesWord, Grey, 10.5f * K, L));
+            draw.EmitRaw(ViewCanvas.Text(108 * K, 102 * K, AmmoText(st.Missiles), st.Missiles == 0 ? Warn : White, 12 * K, L, style: GizmoTextStyle.HaloBold));
+
+            draw.EmitRaw(ViewCanvas.Text(40 * K, 120 * K, LockWord, Grey, 10.5f * K, L));
+            bool guiding = st.Phase == FireControlPhase.Guiding;
+            bool seekerNoLock = guiding && st.Guide == FireControlGuides.Seeker && st.FlightState == GuidedFlightState.NoLock;
+            var lockText = seekerNoLock ? NoLockWord : st.LockState == LockTracker.Tracking ? TrackingMsg : st.LockState == LockTracker.Lost ? LostWord : SearchWord;
+            var lockCol = seekerNoLock ? Warn : st.LockState == LockTracker.Tracking ? Good : st.LockState == LockTracker.Lost ? Bad : White;
+            draw.EmitRaw(ViewCanvas.Text(108 * K, 120 * K, lockText, lockCol, 12 * K, L, style: GizmoTextStyle.HaloBold));
+
+            draw.EmitRaw(ViewCanvas.Text(40 * K, 138 * K, FlightWord, Grey, 10.5f * K, L));
+            if (guiding)
+            {
+                double now = w != null ? Fdp.Toolkit.Combat.HitModel.Now(w) : st.LastNow;
+                float elapsed = (float)Math.Max(0.0, now - st.LaunchedAt);
+                draw.EmitRaw(ViewCanvas.Text(108 * K, 138 * K, FlightTimeText(elapsed), White, 12 * K, L, style: GizmoTextStyle.HaloBold));
+            }
+            else draw.EmitRaw(ViewCanvas.Text(108 * K, 138 * K, NoReturn, Title, 12 * K, L, style: GizmoTextStyle.HaloBold));
+
+            if (!guiding || st.ViewFromRound == 0)
+            {
+                draw.EmitRaw(ViewCanvas.Text(40 * K, 156 * K, RangeWord, Grey, 10.5f * K, L));
+                float r = st.LockState == LockTracker.Tracking && st.TargetRange > 0f ? st.TargetRange : st.MeasuredRange;
+                if (r > 0f)
+                {
+                    draw.EmitRaw(ViewCanvas.Text(108 * K, 156 * K, RangeText((int)MathF.Round(r)), White, 12 * K, L, style: GizmoTextStyle.HaloBold));
+                    draw.EmitRaw(ViewCanvas.Text((108 + TextWidth("0000 m", 12f) + 10) * K, 156 * K, LaserNote, Grey, 10 * K, L));
+                }
+                else draw.EmitRaw(ViewCanvas.Text(108 * K, 156 * K, NoReturn, Grey, 12 * K, L, style: GizmoTextStyle.HaloBold));
+            }
+        }
+
+        private static void DrawGuideSwitch(IDebugDrawBuilder draw, Labels labels, in FireControlUnitState st, bool live)
+        {
+            bool disabled = st.Phase == FireControlPhase.Off || st.HasLink == 0;
+            draw.EmitRaw(ViewCanvas.Text(40 * K, (ModeY + 15) * K, GuideWord, Grey, 10.5f * K, L));
+            float right = HudPanel.Switch(draw, ControlUnitChannels.GuideSwitch, P(SwitchLeft, ModeY), SwitchH * K, GuideNames, GuideScaled,
+                                          st.Guide % GuideNames.Length, labels.ModeBadge, disabled ? PanelButtonState.Disabled : PanelButtonState.Normal, labels.ModeKey, L);
+            if (!live && !disabled)
+                draw.EmitRaw(ViewCanvas.Text(right + 12 * K, (ModeY + 15) * K, SetInPause, Gold, 9.5f * K, L, style: GizmoTextStyle.HaloBold));
+            else if (st.Phase == FireControlPhase.Guiding && st.Guide == FireControlGuides.Seeker && st.FlightState == GuidedFlightState.NoLock)
+                draw.EmitRaw(ViewCanvas.Text(right + 12 * K, (ModeY + 15) * K, NoLockNote, Gold, 9.5f * K, L, style: GizmoTextStyle.HaloBold));
+            else if (st.Phase == FireControlPhase.Guiding && st.Guide == FireControlGuides.Stick && st.LockState == LockTracker.Tracking)
+                draw.EmitRaw(ViewCanvas.Text(right + 12 * K, (ModeY + 15) * K, HandOverNote, Gold, 9.5f * K, L, style: GizmoTextStyle.HaloBold));
+        }
+
+        private static void DrawSeekerRing(IDebugDrawBuilder draw, float seekerHalfDeg, float fovDegrees)
+        {
+            const float cx = MockupWidth / 2f, cy = MockupHeight / 2f;
+            float r = seekerHalfDeg > 0f ? Math.Clamp(seekerHalfDeg * (MockupHeight / MathF.Max(fovDegrees, 1f)), 36f, 120f) : 64f;
+            draw.EmitRaw(ViewCanvas.Disc(P(cx, cy), r * K, default, Halo, 3.2f * K, L));
+            draw.EmitRaw(ViewCanvas.Disc(P(cx, cy), r * K, default, White, 1.2f * K, L));
+            draw.EmitRaw(ViewCanvas.Text(cx * K, (cy + r + 14f) * K, SeekerWord, Title, 10f * K, L, ViewCanvasAlign.Centre));
+        }
+
+        private void DrawStickGauge(IDebugDrawBuilder draw, float ax, float ay)
+        {
+            const float gx = 40f, gy = 206f, bx = gx + 52f;
+            draw.EmitRaw(ViewCanvas.Text(gx * K, (gy + 12f) * K, StickWord, Grey, 10.5f * K, L));
+            draw.EmitRaw(ViewCanvas.Rect(P(bx, gy - 6f), new Vector2(28f, 28f) * K, new Rgba32(0, 0, 0, 166), Rim, 1f * K, L));
+            draw.EmitRaw(ViewCanvas.Line(P(bx + 14f, gy - 4f), P(bx + 14f, gy + 20f), LampOff, 1f * K, L));
+            draw.EmitRaw(ViewCanvas.Line(P(bx + 2f, gy + 8f), P(bx + 26f, gy + 8f), LampOff, 1f * K, L));
+            float dx = bx + 14f + Math.Clamp(ax, -1f, 1f) * 11f, dy = gy + 8f - Math.Clamp(ay, -1f, 1f) * 11f;
+            draw.EmitRaw(ViewCanvas.Disc(P(dx, dy), 3.2f * K, Gold, Black, 1f * K, L));
+            draw.EmitRaw(ViewCanvas.Text((bx + 36f) * K, (gy + 12f) * K, StickValueText(ax, ay), White, 10.5f * K, L));
+        }
+
+        private void DrawMissileViewBoxes(IDebugDrawBuilder draw, in FireControlUnitState st, float fovDegrees)
+        {
+            const float cx = MockupWidth / 2f, cy = MockupHeight / 2f;
+            float pxPerDeg = MockupHeight / MathF.Max(fovDegrees, 1f);
+            float bx = cx + Math.Clamp(st.FlightTargetBearing10 * 0.1f * pxPerDeg, -(cx - 44f), cx - 44f);
+            float by = cy + Math.Clamp(-st.FlightTargetElevation10 * 0.1f * pxPerDeg, -(cy - 50f), cy - 50f);
+            if (st.LockState == LockTracker.Tracking && st.TargetNet != 0 && !(st.Guide == FireControlGuides.Seeker && st.FlightState == GuidedFlightState.NoLock))
+            {
+                const float hw = 26f, hh = 15f, leg = 9f;
+                for (int sx = -1; sx <= 1; sx += 2)
+                    for (int sy = -1; sy <= 1; sy += 2)
+                    {
+                        float px = bx + sx * hw, py = by + sy * hh;
+                        HLine(draw, px, py, px - sx * leg, py, Good, 1.8f);
+                        HLine(draw, px, py, px, py - sy * leg, Good, 1.8f);
+                    }
+                int range = (int)MathF.Round(st.TargetRange > 0f ? st.TargetRange : st.SeekerRangeM);
+                draw.EmitRaw(ViewCanvas.Text(bx * K, (by - hh - 6f) * K, TargetText(range), Good, 10.5f * K, L, ViewCanvasAlign.Centre, GizmoTextStyle.HaloBold));
+            }
+            else if (st.FlightState == GuidedFlightState.NoLock || st.HadLostLock != 0)
+            {
+                const float w = 44f, h = 26f;
+                draw.EmitRaw(ViewCanvas.Rect(P(bx - w / 2f, by - h / 2f), new Vector2(w, h) * K, default, Halo, 3.4f * K, L));
+                draw.EmitRaw(ViewCanvas.Rect(P(bx - w / 2f, by - h / 2f), new Vector2(w, h) * K, default, Bad, 1.5f * K, L));
+                draw.EmitRaw(ViewCanvas.Text(bx * K, (by - h / 2f - 6f) * K, LostWord, Bad, 10.5f * K, L, ViewCanvasAlign.Centre, GizmoTextStyle.HaloBold));
+            }
+        }
+
+        private static void DrawMissileLamp(IDebugDrawBuilder draw, in FireControlUnitState st)
+        {
+            bool guiding = st.Phase == FireControlPhase.Guiding;
+            bool on = guiding || st.Ready != 0;
+            HudText word;
+            Rgba32 c;
+            if (guiding)
+            {
+                if (st.Guide == FireControlGuides.Stick) { word = StickWord; c = Gold; }
+                else if (st.FlightState == GuidedFlightState.NoLock) { word = NoLockWord; c = Warn; }
+                else { word = SeekerWord; c = Good; }
+            }
+            else { word = ReadyWord; c = on ? Good : Grey; }
+            var at = P(MockupWidth - 50, 52);
+            if (on)
+            {
+                draw.EmitRaw(ViewCanvas.Disc(at, 11 * K, new Rgba32(0, 0, 0, 115), default, 0f, L));
+                draw.EmitRaw(ViewCanvas.Disc(at, 10 * K, new Rgba32(c.R, c.G, c.B, 71), default, 0f, L));
+                draw.EmitRaw(ViewCanvas.Disc(at, 6 * K, c, Black, 1.5f * K, L));
+            }
+            else draw.EmitRaw(ViewCanvas.Disc(at, 6 * K, LampOff, Black, 1.5f * K, L));
+            draw.EmitRaw(ViewCanvas.Text((MockupWidth - 62) * K, 57 * K, word, c, 12 * K, L, ViewCanvasAlign.Right, GizmoTextStyle.HaloBold));
+        }
+
+        private static void DrawMissileViewLabel(IDebugDrawBuilder draw, bool inMissileView)
+        {
+            float lw = inMissileView ? MissileViewWidth : MissileUnitViewWidth;
+            float lx = MockupWidth - 50 - lw + 38;
+            draw.EmitRaw(ViewCanvas.Rect(P(lx, 68), new Vector2(lw, 20) * K, ChipFill, default, 0f, L));
+            draw.EmitRaw(ViewCanvas.Text((lx + 8) * K, 82.5f * K, ViewWord, Grey, 10.5f * K, L));
+            draw.EmitRaw(ViewCanvas.Text((lx + 40) * K, 82.5f * K, inMissileView ? MissileWord : MissileUnitWord, White, 11 * K, L, style: GizmoTextStyle.HaloBold));
+            draw.EmitRaw(ViewCanvas.Text((lx + lw) * K, 102 * K, inMissileView ? SeekerSub : SightOwnSub, Grey, 9.5f * K, L, ViewCanvasAlign.Right));
+        }
+
+        private void DrawMissileMessage(IDebugDrawBuilder draw, EntityRepository? w, in FireControlUnitState st, bool live)
+        {
+            const float cx = MockupWidth / 2f;
+            float testSec = st.TypeTestSeconds > 0f ? st.TypeTestSeconds : FireControlUnitConsole.TestSeconds;
+            switch (st.Phase)
+            {
+                case FireControlPhase.Off:
+                    Line(draw, ConsoleOff, Grey, ConsoleOffHint, Title);
+                    break;
+                case FireControlPhase.Test:
+                {
+                    draw.EmitRaw(ViewCanvas.Text(cx * K, (MockupHeight - 100) * K, SelfTest, Warn, 25 * K, L, ViewCanvasAlign.Centre, GizmoTextStyle.HaloBold));
+                    float fraction = testSec > 0f ? 1f - st.TestLeft / testSec : 1f;
+                    draw.EmitRaw(ViewCanvas.Rect(P(cx - 100, MockupHeight - 88), new Vector2(200, 8) * K, BarFill, Rim, 1f * K, L));
+                    float f = Math.Clamp(fraction, 0f, 1f);
+                    if (f > 0f) draw.EmitRaw(ViewCanvas.Rect(P(cx - 100, MockupHeight - 88), new Vector2(200 * f, 8) * K, Warn, default, 0f, L));
+                    draw.EmitRaw(ViewCanvas.Text(cx * K, (MockupHeight - 66) * K, SecondsText(st.TestLeft), Title, 11.5f * K, L, ViewCanvasAlign.Centre));
+                    break;
+                }
+                case FireControlPhase.Standby:
+                    if (st.Missiles > 0) Line(draw, ArmToFire, FireControlUnitHudGizmo.Blue, ArmHint, Title);
+                    else Line(draw, NoMissile, Warn, NoMissileHint, Title);
+                    break;
+                case FireControlPhase.Armed:
+                    if (!live) Line(draw, PausedWord, Warn, PausedMissileHint, Title);
+                    else if (st.Ready != 0)
+                        Line(draw, st.LockState == LockTracker.Tracking ? LockedReady : ReadyToFire, Good, LockedReadyHint, Title);
+                    else if (st.LockState == LockTracker.Lost) Line(draw, LockLost, Bad, LockLostHint, Title);
+                    else if (w != null && FireControlUnitBehavior.Reloading(w, st.Weapon)) Line(draw, Reloading, Warn, ReloadingHint, Title);
+                    else if (w != null && !FireControlUnitBehavior.Deployed(w, st.Weapon)) Line(draw, NotDeployed, Warn, NotDeployedHint, Title);
+                    else if (st.RequiresLock != 0 && st.LockState != LockTracker.Tracking) Line(draw, TrackTarget, Gold, TrackTargetHint, Title);
+                    else Line(draw, NoMissile, Warn, NoMissileHint, Title);
+                    break;
+                case FireControlPhase.Guiding:
+                    if (st.Guide == FireControlGuides.Stick)
+                    {
+                        if (st.LockState == LockTracker.Tracking) Line(draw, StickLocked, Good, StickLockedHint, Title);
+                        else Line(draw, StickControl, Gold, StickControlHint, Title);
+                    }
+                    else if (st.FlightState == GuidedFlightState.NoLock)
+                        Line(draw, NoLockWord, Warn, st.HasLink != 0 ? NoLockHint : NoLockUnlinkedHint, Title);
+                    else Line(draw, InFlight, Good, InFlightHint, Title);
+                    break;
+            }
+        }
+
+        private HudText FlightTimeText(float seconds)
+        {
+            int tenths = (int)MathF.Floor(MathF.Max(0f, seconds) * 10f + 1e-4f);
+            if (_flight.Set && _flight.Key == tenths) return _flight.Text;
+            Span<char> s = stackalloc char[20];
+            "T+ ".AsSpan().CopyTo(s);
+            if (!(tenths / 10).TryFormat(s[3..], out int len, default, CultureInfo.InvariantCulture)) len = 0;
+            int at = 3 + len;
+            s[at++] = '.'; s[at++] = (char)('0' + tenths % 10); s[at++] = ' '; s[at++] = 's';
+            _flight = new Cached { Key = tenths, Set = true, Text = new HudText(s[..at]) };
+            return _flight.Text;
+        }
+
+        private HudText StickValueText(float ax, float ay)
+        {
+            int ix = (int)MathF.Round(Math.Clamp(ax, -1f, 1f) * 100f);
+            int iy = (int)MathF.Round(Math.Clamp(ay, -1f, 1f) * 100f);
+            long key = (ix + 1000L) * 10000L + (iy + 1000L);
+            if (_stickVal.Set && _stickVal.Key == key) return _stickVal.Text;
+            Span<char> s = stackalloc char[20];
+            int at = FormatAxis(s, ix);
+            s[at++] = ' '; s[at++] = ' ';
+            at += FormatAxis(s[at..], iy);
+            _stickVal = new Cached { Key = key, Set = true, Text = new HudText(s[..at]) };
+            return _stickVal.Text;
+        }
+
+        private static int FormatAxis(Span<char> dst, int hundredths)
+        {
+            dst[0] = hundredths < 0 ? '-' : '+';
+            int a = Math.Abs(hundredths);
+            dst[1] = (char)('0' + a / 100);
+            dst[2] = '.';
+            dst[3] = (char)('0' + a / 10 % 10);
+            dst[4] = (char)('0' + a % 10);
+            return 5;
+        }
+
+        private HudText ZoomMagText(int mag)
+        {
+            if (_zoomMag.Set && _zoomMag.Key == mag) return _zoomMag.Text;
+            Span<char> s = stackalloc char[12];
+            if (!mag.TryFormat(s, out int len, default, CultureInfo.InvariantCulture)) len = 0;
+            s[len++] = 'x';
+            _zoomMag = new Cached { Key = mag, Set = true, Text = new HudText(s[..len]) };
+            return _zoomMag.Text;
         }
     }
 }

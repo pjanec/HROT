@@ -491,5 +491,107 @@ namespace Hrot.Player.Tests.Gizmos
             }
             finally { CultureInfo.CurrentCulture = old; }
         }
+
+        /// <summary>
+        /// SD-S4d (mockups 28, 29, 30; D-176 - D-180; R-2084; R-4221) - the lock-on missile unit's HUD across sight view (panel 28),
+        /// in-flight NO LOCK in missile view (panel 29, linked vs unlinked), and in-flight STICK retargeting (panel 30), plus 0 B steady frames.
+        /// Red-proof (compiles): <c>DrawMissileUnit</c> call removed => panel 29 draws no <c>NO LOCK</c> or <c>MISSILE</c> view label => red.
+        /// </summary>
+        [Fact]
+        public void SDS4d_Panels28To30_LockMissileUnit_Locked_NoLock_RetargetOnStick_NoLinkGreyed_AndZeroBytesSteady()
+        {
+            _w.SetComponent(_d, new DeviceInfo { DeviceType = TkbEntityTypes.Device_LockMissileUnit, Behavior = new FixedString64(BehaviorNames.DeviceFireControlUnit) });
+
+            // Panel 28: ARMED and TRACKING before launch in sight view (8x)
+            var p28 = new FireControlUnitState
+            {
+                Profile = 2, IsMissileUnit = 1, RequiresLock = 1, HasLink = 1, Phase = FireControlPhase.Armed,
+                Missiles = 2, Ready = 1, OnTarget = 1, Connected = 1, Weapon = _gun, LockLossSeconds = 3f,
+                LockState = LockTracker.Tracking, TargetNet = 9001, TargetRange = 1840f, LayInit = 1,
+                CurrentZoomMag = 8f, Zoom = 1, ZoomCount = 2, SeekerHalfDeg = 20f,
+            };
+            UnitMemory.Ref<FireControlUnitState>(_w, _d) = p28;
+            var run28 = Frame();
+            var t28 = Texts(run28);
+            Assert.Contains("LOCK-ON MISSILE UNIT", t28);
+            Assert.Contains("ARMED", t28);
+            Assert.Contains("MISSILES", t28);
+            Assert.Contains("TRACKING", t28);
+            Assert.Contains("LOCKED - READY TO FIRE", t28);
+            Assert.Contains("8x", t28);
+            Assert.Contains("MISSILE UNIT", t28);
+            Assert.Equal(PanelButtonState.Lit, Chip(run28, ControlUnitChannels.Track).PanelState);
+            Assert.Equal(PanelButtonState.Normal, Chip(run28, ControlUnitChannels.Fire).PanelState);
+            Assert.Equal(PanelButtonState.Disabled, Chip(run28, ControlUnitChannels.View).PanelState);
+            Assert.Equal(PanelButtonState.Normal, Switch(run28, ControlUnitChannels.GuideSwitch).PanelState);
+
+            // Panel 29: GUIDING in missile view with NO LOCK (linked: GUIDE and TRACK pressable; unlinked: both Disabled)
+            var p29 = p28;
+            p29.Phase = FireControlPhase.Guiding;
+            p29.Missiles = 1;
+            p29.Ready = 0;
+            p29.Flying = 1;
+            p29.ViewFromRound = 1;
+            p29.LaunchedAt = 92.8;   // TotalTime = 100 -> T+ 7.2 s
+            p29.FlightState = GuidedFlightState.NoLock;
+            p29.LockState = LockTracker.Lost;
+            p29.FlightTargetBearing10 = 120;
+            p29.FlightTargetElevation10 = -40;
+            UnitMemory.Ref<FireControlUnitState>(_w, _d) = p29;
+            var run29 = Frame();
+            var t29 = Texts(run29);
+            Assert.Contains("GUIDING", t29);
+            Assert.Contains("NO LOCK", t29);
+            Assert.Contains("T+ 7.2 s", t29);
+            Assert.Contains("MISSILE", t29);
+            Assert.Contains("1x", t29);
+            Assert.Contains("SEEKER", t29);
+            Assert.Contains("LOST", t29);
+            Assert.Equal(PanelButtonState.Lit, Chip(run29, ControlUnitChannels.View).PanelState);
+            Assert.Equal(PanelButtonState.Normal, Chip(run29, ControlUnitChannels.Track).PanelState);
+            Assert.Equal(PanelButtonState.Normal, Switch(run29, ControlUnitChannels.GuideSwitch).PanelState);
+
+            var p29NoLink = p29;
+            p29NoLink.HasLink = 0;
+            UnitMemory.Ref<FireControlUnitState>(_w, _d) = p29NoLink;
+            var runNoLink = Frame();
+            Assert.Equal(PanelButtonState.Disabled, Chip(runNoLink, ControlUnitChannels.Track).PanelState);
+            Assert.Equal(PanelButtonState.Disabled, Switch(runNoLink, ControlUnitChannels.GuideSwitch).PanelState);
+
+            // Panel 30: GUIDING in missile view on STICK with new target B locked
+            var p30 = p29;
+            p30.Guide = FireControlGuides.Stick;
+            p30.Stick0 = 0.35f;
+            p30.Stick1 = -0.10f;
+            p30.LockState = LockTracker.Tracking;
+            p30.TargetNet = 9002;
+            p30.TargetRange = 2460f;
+            p30.FlightTargetBearing10 = 40;
+            p30.FlightTargetElevation10 = -15;
+            UnitMemory.Ref<FireControlUnitState>(_w, _d) = p30;
+            var run30 = Frame();
+            var t30 = Texts(run30);
+            Assert.Contains("STICK", t30);
+            Assert.Contains("STICK - TARGET LOCKED", t30);
+            Assert.Contains("+0.35  -0.10", t30);
+            Assert.Contains("TGT 2460 m", t30);
+            Assert.Contains("-> SEEKER hands over", t30);
+            Assert.Equal(PanelButtonState.Lit, Chip(run30, ControlUnitChannels.Track).PanelState);
+
+            // 0 B steady-frame allocation rail on all three missile-unit panels
+            foreach (var st in new[] { p28, p29, p30 })
+            {
+                UnitMemory.Ref<FireControlUnitState>(_w, _d) = st;
+                for (int i = 0; i < 200; i++) { _buf.EndFrame(0f); _sys.Execute(_w, 0f); }
+                long best = long.MaxValue;
+                for (int window = 0; window < 3 && best != 0; window++)
+                {
+                    long before = GC.GetAllocatedBytesForCurrentThread();
+                    for (int i = 0; i < 50; i++) { _buf.EndFrame(0f); _sys.Execute(_w, 0f); }
+                    best = Math.Min(best, GC.GetAllocatedBytesForCurrentThread() - before);
+                }
+                Assert.Equal(0L, best);
+            }
+        }
     }
 }

@@ -65,6 +65,12 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// <summary>SD-S4d (sec 3.13g D-174) - seconds a TRACKed target may stay unseen (out of the sight's field, or behind cover) before the lock is LOST; 0 = the unit has no TRACK (no lock tracker).</summary>
         public float LockLossSeconds { get; init; }
 
+        /// <summary>SD-S4d (sec 3.13g D-179 / panel 28) - true when READY requires a held lock (<c>LockState == Tracking</c>) on SEEKER before launch.</summary>
+        public bool RequiresLock { get; init; }
+
+        /// <summary>SD-S4d (sec 3.13g D-178 rule 3) - true when launch switches <c>ViewFromRound = 1</c> automatically.</summary>
+        public bool AutoView { get; init; }
+
         /// <summary>SD-S4 (sec 3.13b D-93) - seconds of SIM time the power-up self-test takes before STANDBY (0 = none: a box with a joystick).</summary>
         public float TestSeconds { get; init; }
 

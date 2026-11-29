@@ -201,6 +201,12 @@ namespace Hrot.Core.Tkb
         /// <summary>SD-S4b (DESIGN_Simulated_Devices sec 3.13b D-97) - the 9M14 MALYUTKA (AT-3 Sagger): a wire-guided MCLOS anti-tank missile (<c>GuidanceKind.Manual</c>, ~115 m/s, ~26 s). Permanent wire value.</summary>
         public const int TkbMalyutkaMissile = 6073;
         public const string MalyutkaName = "9M14 Malyutka";
+        /// <summary>SD-S6b (DESIGN_Simulated_Devices sec 3.13d D-118) - the GBU-12 Paveway II 500 lb laser-guided bomb: Mk-82 warhead + laser seeker (PRF 1688, cone 30 deg, 2 g). Permanent wire value.</summary>
+        public const int TkbGbu12Bomb = 6074;
+        public const string Gbu12Name = "GBU-12 Paveway II";
+        /// <summary>SD-S4d (DESIGN_Simulated_Devices sec 3.13g D-176) - a Spike-LR class fire-and-forget ATGM with a wire data link (<c>GuidanceLink.Wire</c>): accepts Guide switches and retargeting in flight. Permanent wire value.</summary>
+        public const int TkbSpikeMissile = 6075;
+        public const string SpikeName = "Spike-LR missile";
         /// <summary>⭐ CE-4634 — how far a dragon's breath reaches (m).</summary>
         public const float DragonFireReachM = 50f;
         public const string Mk77Name = "Mk-77 firebomb";
@@ -311,6 +317,9 @@ namespace Hrot.Core.Tkb
                      new MissileDto { Guidance = GuidanceKind.Command, SpeedMps = 300f, MaxFlightSeconds = 20f, MinRangeM = 100f, TargetDomain = TargetDomain.Ground });
             Register(tkb, MalyutkaName, TkbMalyutkaMissile, Dis(2, Russia, 1, 4), ShapedChargeOf(Rpg7LibraryName), 400f, 1000f,   // "AT-3 Sagger / 9M14 Malyutka" (SD-S4b D-97)
                      new MissileDto { Guidance = GuidanceKind.Manual, SpeedMps = 115f, MaxFlightSeconds = 26f, MinRangeM = 100f, TargetDomain = TargetDomain.Ground });
+            Register(tkb, SpikeName, TkbSpikeMissile, Dis(2, Usa, 1, 9), ShapedChargeOf(TowLibraryName, tandem: true), 800f, 1500f,   // SD-S4d (D-176): linked fire-and-forget ATGM
+                     new MissileDto { Guidance = GuidanceKind.FireAndForget, Link = GuidanceLink.Wire, SpeedMps = 140f, MaxFlightSeconds = 25f,
+                                      MinRangeM = 100f, TargetDomain = TargetDomain.Ground, SeekerConeDeg = 40f });
             Register(tkb, FpvWarheadName, TkbFpvWarhead, Dis(2, 0, 1), ShapedChargeOf(Rpg7LibraryName), 400f, 450f);   // no entry: anti-armour, guided
             Register(tkb, TankHeatMpName, TkbTankHeatMp, Dis(2, Usa, 2, 13, 6), ShapedChargeOf(TankHeatLibraryName), 600f, 1200f);   // "120 mm / M830A1 HEAT-MP-T"
             Register(tkb, TankHeFragName, TkbTankHeFrag, Dis(9, 0, 2), LibraryWarhead(TankHeLibraryName), 50f, 600f);   // no calibre named: battlefield support, ballistic
@@ -320,6 +329,10 @@ namespace Hrot.Core.Tkb
             // ⭐ Air Ops slice 4 — a free-fall bomb: indirect + area from the library (falls under gravity, bursts where it lands)
             Register(tkb, Mk82Name, TkbMk82Bomb, Dis(9, Usa, 2, 73),                                // "Mk-82" (ballistic)
                      LibraryWarhead(Mk82Name), 50f, 1200f);   // CE-3201: the library's own bomb entry (indirect, 94 kg)
+            // SD-S6b (DESIGN_Simulated_Devices sec 3.13d D-118) - GBU-12 Paveway II: Mk-82 warhead + laser seeker (1688, cone 30 deg, 2 g)
+            Register(tkb, Gbu12Name, TkbGbu12Bomb, Dis(9, Usa, 1, 1),
+                     LibraryWarhead(Mk82Name), 50f, 1200f,
+                     new MissileDto { Guidance = GuidanceKind.Laser, LaserCode = 1688, SeekerConeDeg = 30f, MaxG = 2f, MaxFlightSeconds = 60f, TargetDomain = TargetDomain.Ground });
             // ⭐ CE-3487 FL-3 — the napalm firebomb: falls like the Mk 82 (indirect), bursts into the ellipse of fire (NapalmSystem) under a smoke cloud
             Register(tkb, Mk77Name, TkbMk77Firebomb, Dis(9, Usa, 2),
                      new WarheadDto { Kind = WarheadKind.Incendiary, Indirect = true, AreaLengthM = NapalmLengthM, AreaWidthM = NapalmWidthM,
@@ -582,6 +595,8 @@ namespace Hrot.Core.Tkb
                 [TkbThrowingHatchet] = 1, [TkbThrowingSpear] = 1, [TkbThrowingStar] = 0.5f,      // ⭐ CE-3247 — the thrown blades
                 [TkbArrow] = 1, [TkbCrossbowBolt] = 1.5f,                                         // ⭐ CE-4649 — the bow's and the crossbow's rounds
                 [TkbMalyutkaMissile] = 200,                                                       // SD-S4b - 9M14 Malyutka MCLOS ATGM
+                [TkbGbu12Bomb] = 450,                                                             // SD-S6b - GBU-12 Paveway II laser-guided bomb
+                [TkbSpikeMissile] = 550,                                                          // SD-S4d - Spike-LR linked ATGM
             };
 
         /// <summary>
@@ -669,10 +684,12 @@ namespace Hrot.Core.Tkb
                 [TkbArrow] = new() { Shape = MunitionShape.Arrow, Length = 0.75f, Diameter = 0.008f, ColorHex = "#8B7355", Sticks = true },
                 [TkbCrossbowBolt] = new() { Shape = MunitionShape.Arrow, Length = 0.40f, Diameter = 0.010f, ColorHex = "#5A4A3A", Sticks = true, Bolt = true },
                 [TkbMalyutkaMissile] = new() { Shape = MunitionShape.Missile, Length = 0.86f, Diameter = 0.125f, ColorHex = "#5A5E3A", SmokeTrail = true },
+                [TkbGbu12Bomb] = new() { Shape = MunitionShape.Bomb, Length = 3.27f, Diameter = 0.27f, ColorHex = "#4B5320" },
+                [TkbSpikeMissile] = new() { Shape = MunitionShape.Missile, Length = 1.2f, Diameter = 0.13f, ColorHex = "#6B6E4A", SmokeTrail = true },
             };
 
         /// <summary>⭐ LR-3 — one of the built-in munition types above (6001–6035), whether or not it has a look: a round, never a body.</summary>
-        public static bool IsBuiltIn(long type) => type >= TkbM67Grenade && type <= TkbMalyutkaMissile;
+        public static bool IsBuiltIn(long type) => type >= TkbM67Grenade && type <= TkbSpikeMissile;
 
         /// <summary>
         /// ⭐ CE-1238 (People Display U7a, R-1023) — is <paramref name="mount"/> a MORTAR: its category says so, or it names none and fires a

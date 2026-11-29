@@ -333,7 +333,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
 
         /// <summary>The eyepiece: everything outside the circle darkened - past the canvas too, so a letterboxed view is dark to its edges - and, while OFF or in TEST, the
         /// whole field dimmed by <paramref name="dim"/>. Outside the circle's span two big boxes; across it, per strip, the area above and below the edge (two triangles each).</summary>
-        private static void DrawOptic(IDebugDrawBuilder draw, float dim)
+        internal static void DrawOptic(IDebugDrawBuilder draw, float dim)
         {
             const float Far = 4000f, cx = MockupWidth / 2f, cy = MockupHeight / 2f, r = EyeRadius;
             draw.EmitRaw(ViewCanvas.Rect(P(-Far, -Far), P(cx - r + Far, 2 * Far), Mask, default, 0f, L));              // left of the circle's span
