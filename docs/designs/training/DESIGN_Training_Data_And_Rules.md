@@ -1,10 +1,10 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — a pre-implementation DRAFT of every file format, rule and API shape, written to expose gaps (user, `2026-11-29`); not built
-updated: 2026-11-29 (§14 a worked example: the nav-basic plan, one trainee through 8 attempts with exact numbers, the variants guided / in-order / release / no re-training; the TR-S2a rails) · 2026-11-29 (§13 unlocking / recommending / imposing in one picture — criteria are data, evaluation only in the service, the recommender's policy chosen per plan) · 2026-11-29 (§12 the async ITrainingService, simplified: Task + Result<T> with refusals as values, the flow polls in its tick) · 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
-current-answer: ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
+updated: 2026-11-29 (§15 a plan step runs a SCENARIO or an EPISODE (run: {scenario} | {episode, host, args}); the training block in the run's own file; host scenarios; the flow's two load paths; EpisodeResult; slice 1 builds the scenario path only) · 2026-11-29 (§14 a worked example: the nav-basic plan, one trainee through 8 attempts with exact numbers, the variants guided / in-order / release / no re-training; the TR-S2a rails) · 2026-11-29 (§13 unlocking / recommending / imposing in one picture — criteria are data, evaluation only in the service, the recommender's policy chosen per plan) · 2026-11-29 (§12 the async ITrainingService, simplified: Task + Result<T> with refusals as values, the flow polls in its tick) · 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
+current-answer: ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
 stale-below: nothing
-known-rot: ⛔ SUPERSEDED by §10 — §3's `trainee` / `root` / in-scenario `indicators` (G-5c) · §6 StartAttempt at the Start button (G-4b) · §9 G-14 erase (deleted instead) · the §7 sequence's StartAttempt position
+known-rot: ⛔ SUPERSEDED by §15 — §4.2's step field "scenario" (now "run", read compatibly) · §12's ScenarioStamp (now RunStamp) · ⛔ SUPERSEDED by §10 — §3's `trainee` / `root` / in-scenario `indicators` (G-5c) · §6 StartAttempt at the Start button (G-4b) · §9 G-14 erase (deleted instead) · the §7 sequence's StartAttempt position
 known-conflict: none
 related-designs:
   - DESIGN_Trainee_Training_And_Assessment.md — OWNS the training-management DECISIONS (T-1…T-112); THIS document makes them concrete as files, formulas and calls, and must change when a decision there changes
@@ -776,3 +776,112 @@ never start a step the service would refuse.*
 | ⚠ **a NO-GO rehearsal's indicators also move the proficiency** (#5: pace fell to 0.76, re-locking N-2's unlock rule) — is that intended? | ⭐ yes: a rehearsal is a real measurement of the skill; it is counted like any attempt (§5.6) |
 | ⚠ `in-order` needs a FALLBACK when the next step is locked | ⭐ the last passed training step of the open part, with the reason *"practise N-1 until N-2 opens"* (as in the row above) |
 | ⚠ the time a gate opens must be shown in the STATION's local time while stored in UTC | ⭐ the service returns UTC; the station formats it in local time, culture-invariant (R-4221) |
+
+## 15. A plan step runs a SCENARIO or an EPISODE — one plan, two kinds of run *(🔒 user, `2026-11-29`)*
+
+> *"For the first tests, the scenario should be used, not episodes, but I would like to already think about how the training plan can work with episodes as well
+> as with scenarios, because the training plan is generic and should serve different training types. So for marksmanship it can run episodes for simple paper
+> target shooting, or it can run engagement scenarios, and maybe those could be also combined in the plan … How can we reference either episode or the full
+> scenario from the training plan? And what it means for picking those by the trainee and loading those in the self-training mechanism."*
+
+⭐ Builds on marksmanship §13 (a course run IS an episode: T-113–T-119) and §10 here (the trainee spawned, the verdict as an evaluation root).
+
+```mermaid
+classDiagram
+  direction LR
+  class PlanStep { Id · Run · Unlock }
+  class Run { <<one of>> }
+  class ScenarioRun { Scenario «a scenario path» }
+  class EpisodeRun { Course «a course macro path» · Host «a host scenario path» · Args }
+  class ScenarioFile { header.training — scope scenario: area, level, kind, role, start, evaluation, time limit }
+  class HostScenario { header.training.host — role, lanes, the hosted areas; NO verdict of its own }
+  class CourseMacro { header.training — scope episode: area, level, kind, root, indicators, time limit, loadout }
+  PlanStep --> Run
+  ScenarioRun ..|> Run
+  EpisodeRun ..|> Run
+  ScenarioRun --> ScenarioFile
+  EpisodeRun --> CourseMacro
+  EpisodeRun --> HostScenario
+```
+
+*What the picture shows that prose hid: a step names WHAT it runs, and the training block always lives in the runnable's OWN file: a scenario's header, or a
+course macro's header. So area, level, kind and indicators come from one place either way, and a plan freely mixes both kinds. The host scenario has no verdict:
+it is the place (terrain, lanes, the trainee start) where courses are run.*
+
+### 15.1 The plan — both kinds, mixed
+
+```jsonc
+{ "schemaVersion": 1, "id": "mk-rifle", "version": 1, "name": "Rifle marksmanship",
+  "recommend": { "policy": "in-order", "rehearsalWhen": "ready", "maxSuggestions": 2 },
+  "parts": [
+    { "id": "p1", "name": "Level 1 — Basic", "unlock": { "always": true }, "steps": [
+        { "id": "M-1", "run": { "episode": "courses/grouping-25",  "host": "ranges/flat-range" } },
+        { "id": "M-2", "run": { "episode": "courses/kd-100",       "host": "ranges/flat-range" }, "unlock": { "stepPassed": "M-1" } },
+        { "id": "M-3", "run": { "episode": "courses/group-check",  "host": "ranges/flat-range" },
+          "unlock": { "proficiency": { "skillsOf": "M-2", "atLeast": "ready" } } } ] },
+    { "id": "p4", "name": "Level 4 — Expert", "unlock": { "levelHeld": { "area": "marksmanship", "level": 3 } }, "steps": [
+        { "id": "M-10", "run": { "scenario": "training/marksmanship/compound-clearance" } },          // an ENGAGEMENT scenario
+        { "id": "M-11", "run": { "scenario": "rehearsal/marksmanship/combat-check" },
+          "unlock": { "proficiency": { "skillsOf": "M-10", "atLeast": "ready" } } } ] } ] }
+// a step may also give args to its course:  "run": { "episode": "courses/field-fire", "host": "ranges/flat-range", "args": { "upSeconds": [5, 10] } }
+// ⭐ the old  "scenario": "…"  on a step (§4.2) is read as  "run": { "scenario": "…" }
+```
+
+### 15.2 Where the training block lives
+
+| run | its training block | what it holds |
+|---|---|---|
+| scenario | the scenario's header (§10) | `scope: "scenario"`, area, level, kind, version, `role`, `start`, `evaluation` (the per-trainee root), `timeLimitSeconds`, debrief |
+| episode | the COURSE MACRO's header | `scope: "episode"`, area, level, kind, version, `root` + `indicators` (the course's own objectives, marksmanship T-114), `timeLimitSeconds`, `loadout`, debrief |
+| — the host | the HOST scenario's header | `"host": { "role": "Trainee", "lanes": ["@Lane1", …, "@Lane8"], "hosts": ["marksmanship"] }` — the place, never a verdict |
+
+⭐ The service's catalogue (G-2) reads BOTH `scenarios/**/scenario.json` and `macros/courses/**` headers. A plan step whose run names a file without a training
+block of the matching scope is a load-time error the web app shows.
+
+### 15.3 Picking — the trainee sees no difference
+
+⭐ The offer (T3) lists steps the same way whatever they run: the title, kind (training / rehearsal), level, the state and the reason come from the run's
+training block. The briefing (T4) shows the course or the scenario the same way, plus **where it runs** (*"Lane 3, flat range"* or *"Compound, test-town"*).
+Unlocks, the rehearsal gate and the recommender (§4.2, §5) never look at the kind of run.
+
+### 15.4 Loading — the flow's two paths
+
+```mermaid
+stateDiagram-v2
+  [*] --> Choosing
+  Choosing --> Briefing
+  Briefing --> LoadScenario : a SCENARIO run
+  Briefing --> HostCheck : an EPISODE run
+  HostCheck --> LoadHost : another world is loaded (or none)
+  HostCheck --> OnLane : the host is already Live here, the trainee on his lane
+  LoadHost --> OnLane : host Live · trainee spawned at his lane · possessed
+  LoadScenario --> Running : Live · trainee spawned at the start · possessed (the binder starts the attempt)
+  OnLane --> Running : StartAttempt → StartEpisode(course at the lane, trainee, attemptId)
+  Running --> Debriefing : scenario: ExerciseResult Ended  ·  episode: EpisodeResult Ended
+  Debriefing --> Saving
+  Saving --> Unloading : the next step is a SCENARIO, another HOST, or Back
+  Saving --> StopEpisode : the next step is an EPISODE on the same host (Repeat · Next)
+  StopEpisode --> OnLane : the course's entities removed by tag, the trainee reset at the lane
+  Unloading --> Choosing
+```
+
+*What the picture shows that prose hid: a scenario run always loads and unloads a world. An episode run loads its HOST only when it is not already there, and
+then runs course after course on the same lane, with the trainee staying in the world between them. The flow decides which path from the step's run, and a
+mixed plan costs one world load each time it switches between the two.*
+
+| # | decision | why |
+|---|---|---|
+| P-1 | ⭐⭐⭐ **a plan step names a RUN: `{scenario}` or `{episode, host, args?}`**; the training block lives in the run's own file (the scenario's header, or the course macro's header), with `scope` saying which | 🔒 user (*"how can we reference either episode or the full scenario from the training plan?"*); one source per fact |
+| P-2 | ⭐⭐ **a HOST scenario** is a scenario whose training block says `host` (role, lanes, the areas it hosts) and has NO verdict; several plans and courses share one host (the flat range) | the place is authored once |
+| P-3 | ⭐⭐ **the station flow has two load paths** (the diagram): a scenario run loads and unloads its world per attempt; an episode run reuses a Live host and runs StopEpisode + StartEpisode between attempts. The trainee is spawned once per host load and reset at his lane (position, stance, the course's `loadout`) before each course | the cost of a world load is paid only when it must be |
+| P-4 | ⭐⭐ **an episode ENDS by its own result**: the course's `timeLimitSeconds`, its schedule completed, its root final, or an `EndEpisode` verb in the course, written as an **`EpisodeResult`** (the episode's `ExerciseResult`: phase, reason, time) on the course's controller entity. The flow watches it like `ExerciseResult` | ⚠ a gap: episodes today stop only by command (`StopEpisode`); a course must end itself |
+| P-5 | ⭐ **the episode id IS the attempt id** (one attempt = one episode, T-117) | no second id to map |
+| P-6 | ⭐ `StartAttempt` names the run: `RunStamp {kind: scenario \| episode, path, host?, trainingVersion, contentHash}` (replacing `ScenarioStamp`, §12); for an episode the attempt starts when the flow starts the episode (the trainee is already possessed) | §12 A-1's shapes, generalised |
+| P-7 | ⭐ **the lane**: a station's config names its lane on the host (marksmanship Q-39); in a group session on one host each trainee gets his own lane | one lane per trainee at a time |
+| P-8 | ⭐ **slice 1 builds only the SCENARIO path** (navigation); the plan format, the `RunStamp`, the catalogue and the flow's state machine carry the episode shape from the start, so marksmanship adds the episode path without changing a file format | 🔒 user (*"for the first tests, the scenario should be used, not episodes"*) |
+
+| what this exposed | lean |
+|---|---|
+| ⚠ **DAR in an episode attempt** replays the whole host world, the earlier courses included | ⭐ the replay starts at the episode's start time; in one lane per cluster nothing else is running, so it is clean |
+| ⚠ **the trainee's state between courses** (ammunition spent, fatigue, a wound) | ⭐ reset at each StartEpisode from the course's `loadout` and the lane's start; nothing carries over |
+| ⚠ **switching between a scenario step and an episode step mid-session** | ⭐ allowed; the flow unloads and loads, and the briefing says *"loading the range…"* |
