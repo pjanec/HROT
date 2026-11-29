@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §18 — S-3 and §17.1's id rows (one id table, TDR-1) · V-3's episode Outcome as the verdict (TDR-3) · G-4b's station-side TraineeOf stamp (stations §19 TST-4) · P-3 / P-6 where they mint ids (TDR-1) · ⛔ SUPERSEDED by §17 — §4.5's attempt `scenario` field and §12's ScenarioStamp / AttemptDraft shape (now the run union, schemaVersion 2) · ⛔ SUPERSEDED by §15 — §4.2's step field "scenario" (now "run", read compatibly) · §12's ScenarioStamp (now RunStamp) · ⛔ SUPERSEDED by §10 — §3's `trainee` / `root` / in-scenario `indicators` (G-5c) · §6 StartAttempt at the Start button (G-4b) · §9 G-14 erase (deleted instead) · the §7 sequence's StartAttempt position
 known-conflict: none
 related-designs:
+  - DESIGN_Training_Feature_Scenarios.md — the FEATURE-TEST catalogue: the scenarios and expect rows that prove this design's features work (R-4277)
   - DESIGN_Training_Stations_And_Equipment.md — adds stations.json and replicas.json, the CheckIn command and the station roster; answers how the trainee is bound (at spawn for a scenario, as an argument of StartEpisode)
   - DESIGN_Trainee_Training_And_Assessment.md — OWNS the training-management DECISIONS (T-1…T-112); THIS document makes them concrete as files, formulas and calls, and must change when a decision there changes
   - DESIGN_Marksmanship_Training.md — one training TYPE; its indicators and debrief plug into §3 and §6 here
