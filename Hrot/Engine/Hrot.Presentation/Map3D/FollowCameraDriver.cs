@@ -73,6 +73,9 @@ public sealed class FollowCameraDriver : ICameraDriver, ICameraSuggests
     /// instead of along its gaze — a drone's camera filmed through a ground station (<c>DeviceView</c>); null ⇒ his gaze.</summary>
     public float? EyePitch { get; set; }
 
+    /// <summary>SD-S4b (devices sec 3.13a D-89) - a CHASE FLIGHT: behind a flying round (<c>DeviceViewMode.Chase</c>), looking along its velocity vector as it turns.</summary>
+    public bool ChaseFlight { get; set; }
+
     /// <summary>At his eyes the view is a pair of eyes; elsewhere it looks AT him like the free camera.</summary>
     public bool ViewsFromEye => Distance < EyesBelow;
 
@@ -87,10 +90,17 @@ public sealed class FollowCameraDriver : ICameraDriver, ICameraSuggests
         if (!Alive) { camera.Driver = null; Lost?.Invoke(); return; }   // ⭐ CE-1329 — gone (a rewind, a respawn): the layer waits for it
         var w = _world()!;
         var tf = w.GetComponentRO<SimTransform>(Unit);
-        var scheme = SchemeOf(w);
-        var eye = EyeOf(w, tf, scheme);
-        var centre = new Vector3(eye.X, eye.Y, (tf.Position.Z + eye.Z) * 0.5f);
-        if (!_placed) { _yaw = HeadingOf(tf.Rotation); _pitch = -0.35f; _placed = true; }
+        var scheme = ChaseFlight ? ControlScheme.Vehicle : SchemeOf(w);
+        Vector3 eye = ChaseFlight ? (Vector3)tf.Position : EyeOf(w, tf, scheme);
+        Vector3 centre = ChaseFlight ? (Vector3)tf.Position : new Vector3(eye.X, eye.Y, (tf.Position.Z + eye.Z) * 0.5f);
+        if (ChaseFlight && Fdp.Toolkit.Replication.ReplicatedMotion.Of(w, Unit, out _, out var flightVel) && flightVel.LengthSquared() > 1e-4f)
+        {
+            var flightDir = Vector3.Normalize(flightVel);
+            _yaw = MathF.Atan2(flightDir.Y, flightDir.X);
+            _pitch = Math.Clamp(MathF.Asin(Math.Clamp(flightDir.Z, -1f, 1f)) - 0.12f, -1.4f, 1.4f);
+            _placed = true;
+        }
+        else if (!_placed) { _yaw = HeadingOf(tf.Rotation); _pitch = -0.35f; _placed = true; }
 
         if (ViewsFromEye)
         {

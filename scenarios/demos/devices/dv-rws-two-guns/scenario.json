@@ -1,0 +1,199 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Simulated devices SD-S4e (DESIGN_Simulated_Devices 3.13f D-147 / D-149). ONE RWS console commands TWO free-standing uncrewed guns (slots 0 and 1; each brain RemoteOperated), each with its own hostile truck 70 m ahead. The trainee arms the console (gun A selected), presses SELECT, nudges the cross down and HOLDS FIRE for 2 s. Judge: (1) the console finds both guns and SELECT steps to the second; (2) only the SELECTED gun lays and fires: B fires more than 10 rounds that hit and its truck is hurt; (3) the unselected gun A NEVER fires and its truck is never hurt - a paired weapon holds, it does not fall back to engaging on its own. Fail: A fires, B does nothing, or SELECT fires a round. Check: scripts/scenario-regression.sh dv-rws-two-guns"
+  },
+  "entities": {
+    "d5e10011-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 620
+      },
+      "EntityInfo": {
+        "Name": "Remote gun A",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Behavior": {
+        "Name": "RemoteOperated",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "d5e10011-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          0,
+          20,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 620
+      },
+      "EntityInfo": {
+        "Name": "Remote gun B",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Behavior": {
+        "Name": "RemoteOperated",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "d5e10011-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          70,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "Health": {
+        "Current": 350,
+        "Max": 350
+      },
+      "EntityInfo": {
+        "Name": "Truck A",
+        "ForceId": "Hostile"
+      }
+    },
+    "d5e10011-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          70,
+          20,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "Health": {
+        "Current": 350,
+        "Max": 350
+      },
+      "EntityInfo": {
+        "Name": "Truck B",
+        "ForceId": "Hostile"
+      }
+    },
+    "d5e10075-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          -30,
+          10,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Observer",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "d5e10075-0000-4000-8000-000000000010"
+        ],
+        "Seats": [
+          4
+        ]
+      }
+    },
+    "d5e10075-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          -30,
+          10,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 645
+      },
+      "EntityInfo": {
+        "Name": "RWS console",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "d5e10075-0000-4000-8000-000000000001",
+        "Seat": 4
+      },
+      "ControlledEntities": {
+        "Entity0": "d5e10011-0000-4000-8000-000000000001",
+        "Entity1": "d5e10011-0000-4000-8000-000000000002"
+      }
+    }
+  }
+}

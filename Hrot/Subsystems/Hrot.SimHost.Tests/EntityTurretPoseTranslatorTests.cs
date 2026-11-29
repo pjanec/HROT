@@ -206,6 +206,28 @@ namespace Hrot.SimHost.Tests
             using (var cmd = new EntityCommandBuffer()) { taskIn.PollIngress(cmd, muscle); cmd.Playback(muscle); }
             Assert.Equal((byte)0, muscle.GetComponentRO<WeaponTask>(muscleTurret).AlongBarrel);
             Assert.Equal(2, taskOut.SentSampleCount);
+
+            // SD-S4c (DESIGN_Simulated_Devices 3.13g D-175 / D-181) - the AIM MODE crosses with the order: a sight LINE (its direction and a held range) from the brain to the muscle, and the aim the
+            //   muscle is using (a point, the range it measured) back. Red by construction if any of the four translators drops a field - the muscle would aim at the middle and the HUD would show nothing.
+            brain.SetComponent(brainTurret, new WeaponTask { Mode = WeaponTaskMode.Track, Epoch = 4, AimMode = AimModes.Line, Direction = new System.Numerics.Vector3(0.6f, 0.8f, 0f), RangeM = 250f, DeviceNetworkId = 7100, DeviceLaunchSeq = 5 });
+            taskOut.ScanAndPublish(brain);
+            Thread.Sleep(300);
+            using (var cmd = new EntityCommandBuffer()) { taskIn.PollIngress(cmd, muscle); cmd.Playback(muscle); }
+            var line = muscle.GetComponentRO<WeaponTask>(muscleTurret);
+            Assert.Equal(AimModes.Line, line.AimMode);
+            Assert.Equal(0.6f, line.Direction.X, 4);
+            Assert.Equal(0.8f, line.Direction.Y, 4);
+            Assert.Equal(250f, line.RangeM);
+            Assert.Equal(7100, line.DeviceNetworkId);   // SD-S4b - the fire-control device the order fires for, and the launch seq it acted on: the muscle resolves the device on ITS node
+            Assert.Equal(5u, line.DeviceLaunchSeq);
+            muscle.SetComponent(muscleTurret, new WeaponTaskStatus { Epoch = 4, State = WeaponTaskState.OnTarget, AimPoint = new System.Numerics.Vector3(150f, 200f, 3f), MeasuredRange = 250f, SightHit = 7301 });
+            statusOut.ScanAndPublish(muscle);
+            Thread.Sleep(300);
+            using (var cmd = new EntityCommandBuffer()) { statusIn.PollIngress(cmd, brain); cmd.Playback(brain); }
+            var report = brain.GetComponentRO<WeaponTaskStatus>(brainTurret);
+            Assert.Equal(new System.Numerics.Vector3(150f, 200f, 3f), report.AimPoint);
+            Assert.Equal(250f, report.MeasuredRange);
+            Assert.Equal(7301, report.SightHit);   // SD-S4d - the body the muscle's sight line met crosses to the brain (TRACK's candidate)
         }
     }
 }

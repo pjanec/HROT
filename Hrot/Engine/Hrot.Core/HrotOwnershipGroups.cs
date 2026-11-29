@@ -134,6 +134,7 @@ public static class HrotOwnershipGroups
         brain.SetBit(GlobalComponentIds.DroneBattery);
         // ⭐ devices SD-S2c (§3.13c D-106) — a remotely piloted drone's link: its brain (RemotePilot) writes it on itself. No descriptor yet (as DroneBattery).
         brain.SetBit(GlobalComponentIds.DroneLink);
+        brain.SetBit(GlobalComponentIds.FireControl);   // SD-S4b - what a fire-control device asks of its weapon: its own brain writes it (dtFireControl), the muscle that flies the round reads it
 
         // ── MuscleGround (§1.2) — dtWorldPos WHOLE (R-170), navigation status, its never-sent state ───
         var muscle = default(BitMask512);
@@ -158,6 +159,7 @@ public static class HrotOwnershipGroups
         muscle.SetBit(GlobalComponentIds.LookState);
         // ⭐ Airborne insertion B-1 (D-1) — a man coming down a rope or under a canopy: moved by the node that owns his position (dtDescent).
         muscle.SetBit(GlobalComponentIds.Descent);
+        muscle.SetBit(GlobalComponentIds.GuidedFlight);   // SD-S4b - the flight of a device's round, written by the muscle ON THE WEAPON (a Muscle-group entity; dtGuidedFlight)
         muscle.SetBit(GlobalComponentIds.WeaponTaskStatus);   // ⭐ WL-2b (W-3) — the muscle's report on a turret's task
         muscle.SetBit(GlobalComponentIds.WeaponMuscleState);  // ⭐ WL-3 — its never-sent fire timing (like FrustrationTicks)
         // ⭐ CE-3199 / R-3005 — ONE Muscle role moves every body, ground or air: a flyer's never-sent flight state and its flight

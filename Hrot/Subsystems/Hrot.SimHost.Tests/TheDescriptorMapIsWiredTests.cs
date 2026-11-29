@@ -327,7 +327,8 @@ public class TheDescriptorMapIsWiredTests
                     D(Hrot.NED.Descriptors.EDescriptorType.dtFireState),         // ⭐ CE-4657 (thermal TD-16) — fire spots, beside Health — bound 2026-11-18, never listed
                     D(Hrot.NED.Descriptors.EDescriptorType.dtVehicleOpenings),   // ⭐ CE-4670 (VA-S2) — hatches, doors, ramps — the same
                     D(Hrot.NED.Descriptors.EDescriptorType.dtVehicleLights),     // ⭐ CE-4670 (VA-S3) — the lights — the same
-                    D(Hrot.NED.Descriptors.EDescriptorType.dtBridgeCarried) },   // ⭐ CE-4693 (BL-S3) — a bridge engineer's span and order (247, sorted by ordinal)
+                    D(Hrot.NED.Descriptors.EDescriptorType.dtBridgeCarried),
+                    D(Hrot.NED.Descriptors.EDescriptorType.dtFireControl) },   // SD-S4b (248) - a fire-control device's state: its brain writes it, the muscle that flies the round reads it;  ⭐ CE-4693 (BL-S3) — a bridge engineer's span and order (247, sorted by ordinal)
             map.DescriptorsOf(Fdp.Core.NodeRole.Brain).ToArray());
         Assert.Equal(
             new[] { D(Hrot.NED.Descriptors.EDescriptorType.dtWorldPos), D(Hrot.NED.Descriptors.EDescriptorType.dtNavigationStatus),
@@ -340,7 +341,8 @@ public class TheDescriptorMapIsWiredTests
                     D(Hrot.NED.Descriptors.EDescriptorType.dtSpawnLevel),         // ⭐ CE-3271 (Q94 D) — the birth level, resolved where the position is owned
                     D(Hrot.NED.Descriptors.EDescriptorType.dtUnderFire),          // ⭐ CE-1223 — when a man was last under fire (Muscle's stamp)
                     D(Hrot.NED.Descriptors.EDescriptorType.dtFighterPilotState),   // ⭐ CE-10000 (AC-2) — a fighter's g / GCAS / live threat
-                    D(Hrot.NED.Descriptors.EDescriptorType.dtHeatSource) },        // ⭐ CE-4657 (thermal TD-6) — the heat drivers, written where it moves — bound 2026-11-18, never listed
+                    D(Hrot.NED.Descriptors.EDescriptorType.dtHeatSource),
+                    D(Hrot.NED.Descriptors.EDescriptorType.dtGuidedFlight) },      // SD-S4b (249) - the flight of a device's round, written by the muscle on the weapon;  ⭐ CE-4657 (thermal TD-6) — the heat drivers, written where it moves — bound 2026-11-18, never listed
             map.DescriptorsOf(Fdp.Core.NodeRole.MuscleGround).ToArray());
         Assert.Equal(
             new[] { D(Hrot.NED.Descriptors.EDescriptorType.dtEqsResult) },

@@ -440,6 +440,8 @@ are in §Concepts 8 and 9; "Keyed" names the key *concept* only. Roots scanned: 
 | `Hrot.NED.Descriptors.EntityMinefieldLanes` | descriptor | yes: entity id | S | Hrot.Network.NED | The lanes a node CLEARED through one field — segment, width, the clearing side (TKB 7208; `dtMinefieldLanes` 194, CE-4624 MS-T4). The clearing node → every node (no group). `[DdsManaged]` |
 | `Hrot.NED.Descriptors.EntityMineClearing` | descriptor | yes: entity id | S | Hrot.Network.NED | A mine clearer's tool marker — its plough / flail / line charge is working (`dtMineClearing` 195; the `EntityBladeCut` pattern): the brain's, read by the Muscle that clears. ⚠ Meant as the Brain group's (type and component comments), but measured 2026-11-16: `Hrot/Engine/Hrot.Core/HrotOwnershipGroups.cs` sets no Brain bit for `MineClearing` (BladeCut's is at :57), so today the creator's remainder owns it |
 | `Hrot.NED.Descriptors.EntityRamOrder` | descriptor | yes: entity id | S | Hrot.Network.NED | A hull's RAM order (CE-4622 K-2): the target it drives at, active or switched off — Brain group → the node that moves it; read by the mover's avoidance and the breach gate |
+| `Hrot.NED.Descriptors.EntityFireControl` | descriptor | yes: entity id | S | Hrot.Network.NED | A fire-control device's FireControl (SD-S4b): what it asks of its weapon, the guide line, the stick, the launch seq - Brain group, the device's brain writes it; the muscle that flies the round reads it |
+| `Hrot.NED.Descriptors.EntityGuidedFlight` | descriptor | yes: entity id | S | Hrot.Network.NED | The flight of the round a device launched (SD-S4b), written ON THE WEAPON (keyed by the weapon): the launch echo, the round's network id, live / state, the sight line's offset from the round's heading - Muscle group; the device's brain reads it |
 | `Hrot.NED.Descriptors.EntityAirCombatSteer` | descriptor | yes: entity id | S | Hrot.Network.NED | A fighter's air-combat ORDER — the manoeuvre, the target and the arena (network ids), throttle, the GCAS floor, the g the pilot will pull, his lapse (`dtAirCombatSteer` 216, CE-10000, AC-2): the Brain group's, read every frame by the motion node's `FixedWingModel.Fight` while `NavigationIntent.Mode` = `NAV_AIR_COMBAT` (8) |
 | `Hrot.NED.Descriptors.EntityFighterPilotState` | descriptor | yes: entity id | S | Hrot.Network.NED | A fighter's REPORT from its motion node — g, throttle, GCAS (active, count, lowest height), the LIVE threat (inbound rounds, the nearest's bearing, seeker, closure, time to impact), the last-ditch time, rounds defeated, speed (`dtFighterPilotState` 217, CE-10000, AC-2 / AC-9a): the Muscle group's; sent on a change of its rounded values |
 | `Hrot.NED.Descriptors.EntityAirArena` | descriptor | yes: entity id | S | Hrot.Network.NED | The air-combat ARENA — centre, radius, floor, ceiling, the show's shot cap, the stalemate clock and the last hit (`dtAirArena` 218, CE-10000, AC-10): its creator's Brain |
@@ -721,6 +723,8 @@ or its number differs.
 | 244 | `dtVehicleLights` | `Hrot.NED.Descriptors.EntityVehicleLights` |  |
 | 245 | `dtWindowDamage` | `Hrot.NED.Descriptors.EntityWindowDamage` |  |
 | 246 | `dtAmbience` | `Hrot.NED.Descriptors.EntityAmbience` |  |
+| 248 | `dtFireControl` | `Hrot.NED.Descriptors.EntityFireControl` |  |
+| 249 | `dtGuidedFlight` | `Hrot.NED.Descriptors.EntityGuidedFlight` |  |
 
 ## SUMO traffic — a separate protocol on the same domain
 

@@ -1,0 +1,1254 @@
+<!--STATUS
+state: LIVE
+build-state: DESIGN — not built (user, `2026-11-29`)
+updated: 2026-11-29 (§20 the cabin's second position OPERATES the built laser target designator, not the gun control unit — R-4302) · 2026-11-29 (§19 the second independent review folded in: point spawn points, authored DeployRoles, server-side outfitting (EquipAtSpawn, pre-allocated ids), the server stamps TraineeOf, the house wire pattern, training Leave despawns, dedup + the one deploy client, check-in authenticated, CabinOf in the world, cabins OPERATE seat devices (not Riding) with a shared vehicle-eyepoint view, the server picks the kit by weapon mount, reload read by the man's brain, BehaviorParamsValidation, departure handled by the server, DeviceInputBinding; station ids corrected) · 2026-11-29 (§18 cabin check-in examples: driver and gunner for one cabin, position-keyed params, the PositionTaken refusal, the deploy requests and answers with vehicleNetId / vehicleCreated / seatDeviceNetId) · 2026-11-29 (§17 CABINS: a cabin station with positions bound to vehicle seats and fixed hardware; the crew devices belong to the vehicle (StartWith); DriverControls; ONE vehicle per cabin per run, keyed by the cabin in the one deploy server; a placed vehicle alternative; each trainee evaluated by his role) · 2026-11-29 (§16 free-form device parameters: the device behaviour's own ParamsDto, three JSON layers (type ← replica row ← check-in), strict validation before spawn, DeviceParams on the device, the JSON on the deploy request) · 2026-11-29 (§14 the check-out flow in order (evaluation, detach, deploy Leave, release); §15 weapon and ammunition: TKB = what the weapon is and can take, the RUN's issue = rounds per magazine and magazines, the check-in = the replica's capabilities + an instructor override; manual reload on magazine sensing, AmmoChoice.Select, the device shows the loaded round) · 2026-11-29 (§13 the three ids (requestId · checkIn · session), DeployDevice.Replica = the replica id, kit vs deviceType — the replica's kit field dropped for a WEAPON match via the device type) · 2026-11-29 (§12 a group scenario's deploy requests: one per trainee from his own (seat) station, role-specific spawn points, the shared runId, refusals per trainee, late joiners) · 2026-11-29 (§11 the deploy request with devices: DeployRequestTopic + Trainee + a fixed 4-device array, DeployStatusTopic + the devices' network ids; the server answers when man and devices exist; the station possesses and attaches) · 2026-11-29 (§10 the check-in request and response: the outside source, refusals with codes, the T1-screen variant, what the station flow receives, check-out; idempotent by requestId) · 2026-11-29 (§9 the full replicas.json example: device type, kit, tracker, calibration, the driver's channel → element map, outputs, maintenance; held state is runtime only) · 2026-11-29 (§8 the full stations.json example: per-scenario default spawn points, tracker hub + calibration, rack, check-in sources) · 2026-11-29 (§7 round 3: spawn POINTS and episode SITES are separate, linked entities; a lane is a preset (one site + one spawn point); the check-in names a spawn point or a role; association by assignment through the spawn point's site) · 2026-11-29 (§6 round 2: ONE spawn path through the deploy server (DeployRequest + Trainee + Devices), a ShootingLane IS a spawn area, episodes independent of players, association by place, an attempt = one participation, leaving closes his instance, binoculars prove the device path in slice 1) · 2026-11-29 (first draft — CHECK-IN: an outside system says "trainee X with replicas R… is at station S"; stations and replicas as registered data; spawning the trainee with his weapon and his rifle device bound to the physical replica; how evaluation learns who the trainee is, for scenarios and episodes, one or many)
+current-answer: ⭐ §20 the cabin's designator position (R-4302, WINS over §17–§19 on the second position) · ⭐ §19 the review folded in (TST-1–TST-17, WINS over earlier sections) · ⭐ §18 cabin check-in (E-55–E-58) · ⭐ §17 cabins (E-48–E-54) · ⭐ §16 device params (E-42–E-47) · ⭐ §15 weapon and ammunition (W-1–W-8) · ⭐ §14 check-out (E-40–E-41) · ⭐ §13 ids and the weapon match (E-37–E-39) · ⭐ §12 group deploy (E-33–E-36) · ⭐ §11 deploy with devices (E-30–E-32) · ⭐ §10 check-in (E-27–E-29) · ⭐ §9 replicas.json · ⭐ §8 stations.json · ⭐ §7 (E-20–E-26: spawn points vs sites) · ⭐ §6 (E-10–E-19, WINS over E-4 / E-5 and §4 rows 2–3 where they differ) · the whole document
+stale-below: nothing
+known-rot: ⛔ SUPERSEDED by §20 — §17–§19's gunner device (the RWS control unit, `Trigger`, "its weapons") ⇒ the laser designator, E-59 · ⛔ SUPERSEDED by §19 — §2's diagrams (the station's TraineeOutfitter, the flow doing DeviceEquip) and §4 rows 1/4/5 (the station stamps TraineeOf) ⇒ TST-3 / TST-4 · §6 graph "ShootingLane = a SPAWN AREA" and its clearance lean ⇒ TST-1 · §7's roles list ⇒ TST-1 · §11's FixedString / InlineArray structs ⇒ TST-5 · E-37's weapon category and station-side kit match ⇒ TST-12 · E-41 ⇒ TST-15 · E-44 CheckArgs ⇒ TST-14 · E-50's frame fallback for cabins ⇒ TST-10 · W-5 WeaponReload ⇒ TST-13 · ⛔ SUPERSEDED by §13 — the replicas' `kit` field (§3, §9) and E-32 (kit by name) ⇒ the weapon match, E-37 · ⛔ SUPERSEDED by §8 / §9 — §3's stations.json and replicas.json examples · ⛔ SUPERSEDED by §7 — §6 E-11 (a lane IS a spawn area ⇒ a site + a spawn point, E-20 / E-21), E-15 (association by place ⇒ by assignment, E-23), E-16 (members: lane ⇒ members: site, E-24) · ⛔ SUPERSEDED by §6 — E-4 (the flow spawns and outfits ⇒ the deploy server spawns and equips, E-10) · E-5 + §4 row 3 (an episode names its trainees ⇒ independent of players, E-14) · E-9 (devices later ⇒ binoculars in slice 1, E-19)
+known-conflict: none
+related-designs:
+  - DESIGN_Training_Feature_Scenarios.md — the FEATURE-TEST catalogue: the scenarios and expect rows that prove this design's features work (R-4277)
+  - DESIGN_Trainee_Training_And_Assessment.md — OWNS training management (sessions, attempts, the station flow); THIS document adds the CHECK-IN that starts a station's session and the equipment it brings
+  - DESIGN_Training_Data_And_Rules.md — OWNS the files and the ITrainingService; §4 gains stations.json and replicas.json, §12 gains the check-in calls, §10 / §15 / §16 say how the trainee is bound to a scenario or an episode
+  - DESIGN_Marksmanship_Training.md — OWNS lanes and courses (§8, §13); a station is assigned to a lane here
+  - ../devices/DESIGN_Simulated_Devices.md — OWNS the laser target designator (§3.13d S5c, BUILT) the cabin's second position operates (§20), the rifle device (§3.13g SD-S7), DeviceEquip (§3.10b), the per-station IO binding (§3.13e): the replica's adapter attaches to the trainee's device through it
+  - ../../DESIGN_Player_Join.md — OWNS role spawning, spawn areas and KITS (S2, S3) the trainee's spawn reuses
+-->
+
+# DESIGN — training STATIONS, weapon REPLICAS and CHECK-IN: who stands where, holding what
+
+> 🔒 **User, `2026-11-29`:** *"When we are starting the episode or even loading a scenario, how do we tell the evaluation system what trainee is associated with
+> the scenario or the episode? … maybe even multiple trainees … Do we have some AI debug REST API for that? Is the trainee a parameter of the command for starting
+> episode or loading a scenario? Also another question: how do we associate a rifle device with a trainee? … He goes to the training place and he takes one of the
+> trainee weapons, basically the replicas, which are represented by rifle devices in our system. Each replica is identified, it has its unique ID. It's necessary
+> for identifying the tracker … we need to associate the trainee with a concrete device at runtime before the episode starts or before the scenario is loaded …
+> different types of weapon replicas representing different weapons, like a rifle, like a pistol or a grenade launcher, or … RPG launcher. All these need to have
+> their own rifle device configuration … I think it should come from outside, from some special device … some external system that tells the simulation, here is
+> the trainee with this ID and having this kind of weapon, and he came to this trainee station which is associated with some lane, and he's there ready to play.
+> Please spawn and create whatever entities and devices and associations you need."*
+
+## 1. What exists — measured `2026-11-29`
+
+**INVENTORY:**
+- `search_graph .*(Replica|Tracker|Hardware|Serial|Calibrat|PanelIoBinding|AdapterRegistry|DeviceAdapter).*` (Class) found no replica, tracker or hardware registry: the hits are serializers, trackers of other kinds, and `DevicePressTracker`.
+- `DevicePanelIo.cs:32-60` (`DevicePanelIoBinding.Attach(device, adapter)`: *"the PRIMARY adapter (an attached replica / tracker / test adapter, else the station's virtual panel)"*, station-local).
+- `DeviceEquip` (devices §3.10b: `Equip(world, host, type)` creates a device in a man's kit at run time).
+- Player Join S2 / S3 (roles spawned at spawn areas and possessed; KIT variants per role).
+- The debug API routes found: `/entities/spawn`, `/entities/{id}/possess`, `/session/seat`, `/deploy`. ⛔ No check-in, no episode start, no equip route.
+- grep `replica registry|replica id|hardware id|tracker serial|check-in` over `docs/` + `.dev/`: no design of replica identity or of a check-in.
+- Coverage could not be checked.
+
+| the design rests on | code — how it IS | design |
+|---|---|---|
+| a physical replica becomes a device's input by ATTACHING its adapter to that device on the station (`DevicePanelIoBinding.Attach`) | ✅ built (SD-S5v) | ✅ devices D-131 / D-141 |
+| a device can be CREATED in a man's kit at run time | ✅ `DeviceEquip.Equip` (SD-S5e) | ✅ devices §3.10b |
+| a man is SPAWNED for a role at a spawn area and possessed, with a KIT variant | ✅ Player Join S2, S3 | ✅ D-10, D-11, S3 kits |
+| ⛔ a replica has no identity in the system; nothing maps a replica to a device type, a weapon or a tracker | ⛔ none | ⛔ searched, none |
+| ⛔ nothing tells a station "this trainee is here" except its own log-in screen | ⛔ none | training T1 only |
+| the proven solution: a range or simulator centre runs a CHECK-IN (an armoury or kiosk hands out the weapon, scans the soldier's ID and the weapon's tag, and assigns a firing point), and the simulator receives a "shooter X with weapon W at point P" message. We ADOPT it, because it is the user's own description and it keeps the identity step outside the simulator | — | ⭐ range practice |
+
+## 2. The model
+
+```mermaid
+classDiagram
+  direction LR
+  class StationDef { <<training/stations.json>> StationId · Node · Host scenario · Lane «@Lane3» · Tracker hub · Lane calibration (tracker space → lane frame) }
+  class ReplicaDef { <<training/equipment/replicas.json>> ReplicaId «the tag on the replica» · Kind (rifle · pistol · grenade launcher · RPG) · DeviceType «its rifle-device TKB type» · Kit «the avatar's kit variant» · Tracker «the tracker's id» · Calibration (tracker → muzzle, sight height) · Driver }
+  class DeviceTypePerWeapon { <<TKB, devices SD-S7>> one rifle-device type per weapon kind: elements, MODE positions, the mount it fires }
+  class CheckIn { <<the one command>> Station · Trainee (military id or badge) · Replicas[] · Source · Mode (self-training · instructor-led) }
+  class ICheckInSource { <<interface, on the station>> }
+  class ExternalCheckIn { HTTP from an armoury / kiosk / the instructor's IOS — via the training service }
+  class ScreenCheckIn { the T1 screen: PIN + pick the replica from the station's rack }
+  class ScriptedCheckIn { checks.json / the AI agent's debug API }
+  class StationRoster { <<the station's live state>> the checked-in trainee(s) · their resolved replicas · ready }
+  class TraineeOutfitter { <<the station flow's step>> spawn the role with the replica's KIT · Equip the replica's device type · Attach the replica adapter · TraineeOf }
+  ICheckInSource <|.. ExternalCheckIn
+  ICheckInSource <|.. ScreenCheckIn
+  ICheckInSource <|.. ScriptedCheckIn
+  ICheckInSource --> CheckIn
+  CheckIn --> StationRoster
+  StationRoster ..> ReplicaDef
+  StationRoster ..> StationDef
+  TraineeOutfitter ..> StationRoster
+  ReplicaDef --> DeviceTypePerWeapon
+```
+
+*What the picture shows that prose hid: a check-in is ONE command whatever brings it (an armoury system, the station's own log-in screen, a test), just as a
+device input is one event whatever adapter sends it. The equipment is DATA: a replica's tag resolves to its weapon kind, its device type, the avatar's kit and
+its tracker, so a new kind of replica is a registry row and a TKB device type, not code.*
+
+```mermaid
+sequenceDiagram
+  participant X as armoury / kiosk / IOS (or the T1 screen, or a test)
+  participant Sv as TrainingService
+  participant F as station flow (station S)
+  participant W as the world
+  participant IO as DevicePanelIoBinding (station S)
+  X->>Sv: CheckIn {station S, trainee CZ-104-88213, replicas [R-0417], source "armoury"}
+  Sv->>Sv: trainee known and active · replica known and free · the source allowed → a SESSION for him at S
+  F->>Sv: WaitCheckInAsync(S) — the flow's pending call (long poll)
+  Sv-->>F: CheckedIn {session, trainee, replicas resolved: R-0417 = rifle, DeviceType 650, Kit "AR", Tracker T-12, calibration}
+  Note over F: the station shows "Pvt. Adam Král · rifle R-0417 · Lane 3 — ready"
+  F->>W: (when a run needs him) spawn the Trainee role at the lane with Kit "AR", possess
+  F->>W: DeviceEquip.Equip(him, 650) — the rifle device in his hand station
+  F->>IO: Attach(device, ReplicaRifleAdapter(tracker T-12, calibration, lane calibration))
+  F->>W: TraineeOf {attemptId, trainee} on his man · (an episode: StartEpisode with him as its trainee)
+```
+
+*What the picture shows that prose hid: the identity and the equipment arrive BEFORE any world needs them; the station holds them as its roster. The world
+learns about the trainee only when a run spawns him, and at that moment the three bindings are made together: the body, the device in his hand, and the
+physical replica feeding that device.*
+
+## 3. The data
+
+```jsonc
+// training/stations.json — the site's stations (seeded for dev, edited by an admin later)
+{ "schemaVersion": 1, "stations": [
+  { "id": "lane-3-pc", "node": "lane-3-pc", "host": "ranges/flat-range", "lane": "@Lane3",
+    "trackerHub": { "driver": "vive-lighthouse", "endpoint": "localhost:7000" },
+    "laneCalibration": { "origin": [0.0, 0.0, 0.0], "headingDeg": 0.0 } } ] }       // tracker space → the lane's firing point
+
+// training/equipment/replicas.json — every physical replica, by the tag on it
+{ "schemaVersion": 1, "replicas": [
+  { "id": "R-0417", "kind": "rifle",           "deviceType": 650, "kit": "AR",  "tracker": "T-12",
+    "calibration": { "trackerToMuzzle": [0.42, 0.0, -0.03], "sightHeightM": 0.065 }, "driver": "replica-usb-hid", "active": true },
+  { "id": "P-0021", "kind": "pistol",          "deviceType": 651, "kit": "PST", "tracker": "T-31", "calibration": { … }, "driver": "replica-usb-hid", "active": true },
+  { "id": "G-0003", "kind": "grenadeLauncher", "deviceType": 652, "kit": "GL",  "tracker": "T-40", "calibration": { … }, "driver": "replica-usb-hid", "active": true },
+  { "id": "A-0001", "kind": "rpg",             "deviceType": 653, "kit": "RPG", "tracker": "T-41", "calibration": { … }, "driver": "replica-usb-hid", "active": true } ] }
+
+// the check-in command (from the armoury, the kiosk, the IOS, the T1 screen or a test)
+{ "station": "lane-3-pc", "trainee": { "militaryId": "CZ-104-88213" }, "replicas": ["R-0417"],
+  "mode": "selfTraining",                       // "selfTraining" | "instructorLed"
+  "source": "armoury-kiosk-1" }                 // a REGISTERED source (its own credential); the T1 screen's source is the trainee's PIN
+```
+
+## 4. Answers to the questions
+
+| question | answer |
+|---|---|
+| **how does the evaluation know which trainee a run is for?** | ⭐ through his BODY: the flow spawns his avatar and stamps it `TraineeOf {attemptId, trainee}`. A **scenario** evaluates him through its `MemberEvaluation` (members: trainees), which inserts his evaluation at that body (data-and-rules §10); an **episode** gets him as its `trainee` argument when it starts (marksmanship §13 T-114). The attempt record names the trainee from the station's session |
+| **is the trainee a parameter of loading a scenario?** | ⭐ **no**: a world load is trainee-agnostic (several trainees, late joiners, instructor-led sessions all join a loaded world). The trainee enters at SPAWN, as above. ⛔ Putting him in the load would make a group run, a reconnect, or a second trainee joining later impossible to express |
+| **is the trainee a parameter of starting an episode?** | ⭐ **yes**: an episode is a run FOR someone, so `StartEpisode {course, host lane, trainees[], attemptIds[]}` names the trainee body (or bodies) its objectives are about. A group episode lists several |
+| **several trainees?** | ⭐ each is checked in at his own station (or several at one station, each with his replicas); each spawns his own avatar; each gets his own `TraineeOf` and attempt. A group scenario's `MemberEvaluation` evaluates each; a group episode's objectives take the list. One run, several attempts sharing a `runId` (data-and-rules §17 S-3) |
+| **is there an AI / debug REST API?** | ⭐ the debug API today has `/entities/spawn`, `/entities/{id}/possess`, `/session/seat`, `/deploy` and the training flow routes designed in data-and-rules §7 D-1. ⭐ It gains `POST /station/checkin` (the SAME `CheckIn` command, through the scripted source), `GET /station/roster`, `POST /station/checkout`, and `POST /episodes/start` / `/episodes/{id}/end` / `/episodes/{id}/stop` for tests (the same calls the flow makes) |
+| **how is a rifle device associated with the trainee?** | ⭐ the replica's registry row names its DEVICE TYPE (one rifle-device TKB type per weapon kind: rifle, pistol, grenade launcher, RPG, each with its own elements and MODE positions, devices SD-S7) and the avatar's KIT (the weapon he holds, Player Join S3 kits). At spawn the flow gives him that kit, **equips** that device type in his hand station (`DeviceEquip.Equip`), and **attaches** the replica's adapter to that device on the station (`DevicePanelIoBinding.Attach`), with the replica's tracker id and calibration and the lane's calibration |
+
+## 5. Decisions
+
+| # | decision | why |
+|---|---|---|
+| E-1 | ⭐⭐⭐ **CHECK-IN is ONE command** `CheckIn {station, trainee, replicas[], mode, source}`, received by the TRAINING SERVICE (it knows trainees, replicas and stations, and verifies them in one place) and delivered to the station's flow, which holds it as its ROSTER. Its sources are adapters (`ICheckInSource`): an external system over HTTP, the station's own T1 screen (PIN + the replica picked from the station's rack), and a scripted source for tests and the AI agent | 🔒 user (*"it should come from outside … here is the trainee with this ID and having this kind of weapon, and he came to this trainee station"*); the device-input pattern again (one event, many adapters) |
+| E-2 | ⭐⭐ **replicas and stations are REGISTERED DATA** (`training/equipment/replicas.json`, `training/stations.json`, seeded for dev, read by the service): a replica's id → kind, device type, kit, tracker, calibration, driver; a station → its node, host, lane, tracker hub and lane calibration | 🔒 user (*"each replica is identified … different types of weapon replicas … their own rifle device configuration"*) |
+| E-3 | ⭐⭐ **one rifle-device TKB type per weapon KIND** (rifle 650, pistol 651, grenade launcher 652, RPG 653 — ids to be allocated): the same `Rifle` behaviour (devices SD-S7) with its own descriptor (elements, MODE positions, the mount it fires); a new replica kind = a new device type + a registry row | data, not code (D-142) |
+| E-4 | ⭐⭐⭐ **the outfitting is ONE step of the station flow** (`TraineeOutfitter`), done when a run spawns him: the role at the start or lane, with the replica's KIT → `DeviceEquip.Equip` of the replica's device type → `DevicePanelIoBinding.Attach` of the replica's adapter → `TraineeOf`. A re-spawn (an episode reset, a death in a group scenario) repeats it, so the binding always follows the CURRENT body | the body, the device and the hardware bound together, or not at all |
+| E-5 | ⭐⭐ **the trainee is bound at SPAWN, never at LOAD** (a scenario); **an episode names its trainees when it starts** | §4 rows 2 and 3 |
+| E-6 | ⭐ **a replica is held by ONE trainee at a time** (the service refuses a second check-in of R-0417 until the first checks out); a check-OUT (the trainee leaves, or the instructor ends his session) detaches the adapter and frees the replica | a physical object is in one pair of hands |
+| E-7 | ⭐ **the external source is TRUSTED by registration**: an armoury / kiosk / IOS holds its own credential (a registered client of the service, a role `checkin`); its check-in counts as the trainee's log-in (he does not type a PIN at the station). The T1 screen remains the self-service source (PIN) | the identity step lives where the badge or ID card is read |
+| E-8 | ⭐ **the station shows its roster** (who is checked in, with which replica, which lane, ready / waiting), and the T2 home page opens directly for a trainee checked in from outside | the trainee sees that the station knows him |
+| E-9 | ⭐ **slice 1 (navigation)** needs only the trainee part: the check-in with `replicas: []` (the crosshair test mode, no hardware), from the T1 screen and the scripted source. The replica registry, the outfitter's equip / attach and the external source arrive with marksmanship | 🔒 scenarios first |
+
+| what this exposed | lean |
+|---|---|
+| ⚠ the trainee's KIT must agree with the replica (a pistol replica, a rifle in the avatar's hands) | ⭐ the replica's `kit` overrides the role's default kit; a scenario may restrict the kinds it accepts (`training.acceptsReplicas: ["rifle"]`), and the briefing refuses with the reason |
+| ⚠ the TRACKER's space must map to the LANE's frame (a station physically turned differently from the virtual lane) | ⭐ the station's `laneCalibration` (one-off, by the installer) plus the replica's `trackerToMuzzle`; the adapter applies both, so the device pose is in the lane's frame (devices D-195) |
+| ⚠ a replica broken or offline at check-in | ⭐ the station's tracker hub reports which trackers are live; the check-in is refused with *"R-0417 is not seen by this station's tracker"* |
+| ⚠ the instructor-led group exercise: who decides which role each checked-in trainee takes? | ⭐ the scenario's training block lists its trainee roles; the instructor assigns roster → roles (the Player Join deploy screen, or automatically in roster order); each assignment spawns and outfits |
+
+## 6. Round 2 — ONE spawn path (the deploy server), episodes independent of players, a device in slice 1 *(🔒 user, `2026-11-29`)*
+
+> *"I think we shouldn't leave the trainee to device association to later stages. We might need to extend the checkpoint scenario with something that actually
+> needs a device … binocular or laser target designator … we need to prove this principle of creating devices and spawning players. By the way, how the spawning
+> of the players relates to the deployment of the player on a player node? Isn't it almost the same thing, calling for unification? Also, I think the episode is
+> not started for someone. The episode can be started even with no initial player there. The player can be deployed later when the episode is already running.
+> And the evaluation system should count with such a case. And also the player can despawn from a running episode, like he simply checks out and goes away. So
+> the relation … is that episode is placed on some location, which we call training lane, it can be started and ended and stopped independently on the players.
+> The players, when checking in, bring their own pre-configured rifle device or whatever other device … or there can be multiple devices at once. and the
+> players are spawned at the training lane location, which associates him with the episode which is running there. If we are not running any episode, then the
+> association is with the scenario for the purpose of the evaluation. Please check the overlap with player deployment in the gaming mode and the player spawn
+> locations."*
+
+**INVENTORY (§6):**
+- `GameplayTopics.cs:25-42` (`DeployRequestTopic`: `StationNodeId`, `Side`, `UnitNetId` (a unit or a role), `Observe`, `Kit` (S3), `AreaNetId` (the spawn area chosen, S3), `Leave` (S12-3)).
+- `DeployProcessorSystem.cs:15-41, :233-236` (THE deploy server: validates, reserves, spawns a role's man by the ONE creation path at a free point of a spawn area of the side, answers; slot life Choosing → TakingControl → Playing → disposed; one server per cluster).
+- `DESIGN_Player_Join.md` D-10 (roles), D-11 (*"a spawn area: a map graphic with Side + FACING; a random free point (ground, navmesh, ≥ 3 m from anyone)"*), S3 (kits, the area chosen on the map), §12 (the editor as the all-in-one server).
+- Coverage could not be checked.
+
+| the unification rests on | code — how it IS |
+|---|---|
+| the game ALREADY has a spawn service: a station asks, ONE server validates, spawns a role's man at a spawn area with a facing, the station possesses him; a `Leave` releases him; a death sends him back to choose | ✅ `DeployProcessorSystem`, `DeployRequestTopic`, `DeployFlowSystem` |
+| the request already carries a KIT and a chosen SPAWN AREA | ✅ `Kit`, `AreaNetId` (S3) |
+| a spawn area is an authored map entity with a side and a FACING | ✅ D-11 |
+| ⛔ the request carries no IDENTITY (who the player is) and no DEVICES | ✅ the fields above |
+
+```mermaid
+graph TD
+  subgraph SOURCES["what asks for a man"]
+    G[Player — game deploy screen<br/>side · role · kit · area]
+    T[Trainee check-in<br/>trainee · replicas → kit + devices · his station's LANE]
+    S[a test / the AI agent]
+  end
+  G --> R
+  T --> R
+  S --> R
+  R["ONE DeployRequest<br/>+ Trainee + Devices"]
+  R --> D[THE deploy server — DeployProcessorSystem<br/>validates · reserves · spawns the role at the AREA<br/>with the kit · EQUIPS the devices]
+  D --> P[the station possesses him<br/>and ATTACHES each device's adapter]
+  P --> B[the binder: TraineeOf · the lane's EPISODE if one runs, else the scenario]
+  L[ShootingLane = a SPAWN AREA<br/>point-sized · facing down-range · + an episode anchor] -. is a .-> A[spawn area — D-11]
+```
+
+*What the picture shows that prose hid: the game player and the trainee arrive through the SAME request to the SAME server. The training check-in only adds
+WHO he is and WHAT he brings. The lane is a spawn area that can also host an episode, so "spawn at the lane" and "deploy at an area" are one operation.*
+
+| # | decision | why |
+|---|---|---|
+| E-10 | ⭐⭐⭐ **ONE spawn path: the deploy server.** The training check-in does not spawn by itself: the station's flow sends a `DeployRequest` (role, kit, area = his lane) that gains two APPENDED fields — **`Trainee`** (his session's trainee key, empty for a game player) and **`Devices[]`** (device TKB types + the replica id each one serves). The server spawns him as for any player and **equips the devices** at spawn (`DeviceEquip`, server side); the station possesses him and **attaches** each device's adapter (station-local, `DevicePanelIoBinding.Attach`). ⛔ SUPERSEDES E-4's "the flow spawns and outfits" | 🔒 user (*"isn't it almost the same thing, calling for unification?"*); ruling 9 — one spawn service |
+| E-11 | ⛔ **SUPERSEDED by §7 E-20 / E-21** — ⭐⭐⭐ **a ShootingLane IS a spawn area** (Player Join D-11) of the trainee side: point-sized, facing down-range, with its footprint and the anchor episodes run at. A navigation scenario's trainee START is a plain spawn area. ⛔ SUPERSEDES marksmanship T-86's "the lane carries a trainee seat" and data-and-rules §10 G-4's own "trainee start" | 🔒 user (*"pretty similar to the shooting lane concept and might be unified into one"*) |
+| E-12 | ⭐⭐ **the game gets the same gains for free**: a game kit may name devices too (a scout's binoculars), and the game's deploy screen is unchanged | one server, both modes |
+| E-13 | ⭐⭐ **check-out = the deploy request's `Leave`**: the server releases him, the station detaches the adapters, his devices go with his man (removed) and his replicas are freed in the service | the existing leave path |
+| E-14 | ⭐⭐⭐ **episodes are INDEPENDENT of players**: `StartEpisode {course, lane, args}` names NO trainee; it can start, end and stop with nobody on the lane. ⛔ SUPERSEDES §4 row 3 / E-5 ("an episode names its trainees"), marksmanship T-114's "subject bound at StartEpisode", T-117 and data-and-rules §15 P-5 ("the episode id IS the attempt id") | 🔒 user (*"the episode is not started for someone"*) |
+| E-15 | ⛔ **REVISED by §7 E-23** — ⭐⭐⭐ **association by PLACE**: a trainee is evaluated by **the episode running on the lane he is spawned at**; with no episode there, by the **scenario's** trainee evaluation (data-and-rules §10); with neither (a range host with no course running), by nothing: he is warming up and no attempt starts | 🔒 user (*"which associates him with the episode which is running there. If we are not running any episode, then the association is with the scenario"*) |
+| E-16 | ⛔ **REVISED by §7 E-24** — ⭐⭐⭐ **per-trainee evaluation INSIDE a course, bound late**: the course macro holds a `MemberEvaluation` whose members are **the trainees on its lane** (`members: "lane"`, the same per-member insertion as `trainees`, data-and-rules §10 G-5b), plus its course-wide objectives (the schedule's own progress). A trainee who arrives mid-course gets his instance at arrival; it counts from then. ⛔ SUPERSEDES marksmanship T-114's single root over the course | the late-binding mechanism exists (claim rows of data-and-rules §10) |
+| E-17 | ⭐⭐⭐ **an ATTEMPT = one trainee's continuous participation in one evaluation scope**: it starts at the LATER of his arrival and the scope's start (an episode started while he stands on the lane, or his spawn into a running one), and ends at the EARLIER of the scope's end and his departure. The binder starts it; the attempt names the episode (`run.episodeId`), several attempts share it (`runId` = the episode id) | the only definition that survives join and leave |
+| E-18 | ⭐⭐ **leaving closes HIS instance early**: a departure (check-out, `Leave`, a disconnect) closes his evaluation instance alone — the closing machinery scoped once more, to ONE evaluation instance (data-and-rules §16 V-1: the phase an entity reads becomes the latest of its instance's, its episode's and the exercise's) — and records the attempt **Aborted** ("left the lane") unless his root was already final (a GO before he left stays a GO) | the existing machinery, a third scope |
+| E-19 | ⭐⭐⭐ **slice 1 proves the device path with BINOCULARS on the checkpoint course**: the dev registry holds a VIRTUAL replica `B-V01` (kind binoculars, device type 641, driver `virtual`: the station's virtual panel adapter, no hardware); the check-in brings it; the deploy server spawns the trainee and equips the binoculars; the station attaches B-V01's adapter. N-1's `checks.json` asserts the trainee carries the binoculars, that their primary input is B-V01's adapter, and that a scripted `view: binoculars` works through it. ⭐ An indicator that USES them (e.g. "confirm the next checkpoint's marker through the binoculars before moving") is a later navigation step, so the slice needs no new measure | 🔒 user (*"we shouldn't leave the trainee to device association to later stages … prove this principle of creating devices and spawning players"*) |
+
+| what this exposed | lean |
+|---|---|
+| ⚠ the deploy server is a GAMEPLAY pack, ON by default where installed (R-4115); a training lane cluster must compose it | ⭐ the training client pack depends on it; the all-in-one editor already composes the server (Player Join §12, S12-4) |
+| ⚠ the deploy server picks a RANDOM free point of an area; a lane needs THE firing point | ⭐ a point-sized area (radius 0) spawns at its point; the "≥ 3 m from anyone" rule is relaxed for a lane, which holds one trainee at a time (E-6) |
+| ⚠ the deploy request's `Devices[]` is variable-length on a DDS topic | ⭐ a fixed small array (≤ 4 devices) of `{tkbType, replicaId}`, APPENDED (R-42) |
+| ⚠ an episode that keeps running with NO trainee costs simulation time | ⭐ allowed (the user's model); the instructor or the course's own trigger ends it |
+
+## 7. Round 3 — SPAWN POINTS and episode SITES are two things; a lane is just one site with one spawn point *(🔒 user, `2026-11-29`)*
+
+> *"Sometimes we can have a group scenario which really requires different locations for spawning different trainees. So the check-in probably needs to come
+> with some identification of what spawn location the trainee is deploying to. This is likely the case for engagement scenarios only … but maybe even
+> marksmanship might use it. This is closer to the spawn area with multiple spawn points maybe now identified … We still need to place the episode somewhere. But
+> it doesn't need to be the same place where we are spawning players. Any idea how can we solve that?"*
+
+⚠ §6 E-11 merged two different things into "the lane": **where a trainee APPEARS** and **where an episode's content is PLACED**, and it associated the
+trainee with the episode by that shared place. A group scenario breaks it: four trainees spawn at four places, while one episode (or none) runs elsewhere.
+
+```mermaid
+classDiagram
+  direction LR
+  class SpawnPoint { <<a spawn area, point-sized>> Key Alpha1 · position · FACING · Side · Roles accepted · its Site, optional }
+  class TrainingSite { <<new TKB entity>> Key Range1 · ANCHOR position + heading · footprint }
+  class Episode { <<running at a site>> course macro · args }
+  class CheckIn { trainee · devices · a spawn point or a role, optional }
+  class Trainee { TraineeOf attemptId · his Site, from his spawn point }
+  SpawnPoint --> TrainingSite : belongs to, optional
+  Episode --> TrainingSite : placed at its anchor
+  CheckIn ..> SpawnPoint : names one, or the station default
+  Trainee ..> SpawnPoint : spawned at
+  Trainee ..> TrainingSite : associated through his spawn point
+```
+
+*What the picture shows that prose hid: a spawn point and a site are separate entities joined by a LINK, not by sharing a position. The trainee is associated
+with a site, and so with whatever episode runs there, through the spawn point he was sent to, wherever the two stand. A shooting lane is the special case where
+one site has one spawn point standing at its firing line.*
+
+| # | decision | why |
+|---|---|---|
+| E-20 | ⭐⭐⭐ **two entities**: a **SPAWN POINT** (a point-sized spawn area of Player Join D-11 with a KEY, a facing, its side and the ROLES it accepts) and a **TRAINING SITE** (the anchor an episode's course is placed at: position + heading + footprint). A spawn point may name the SITE it belongs to. ⛔ SUPERSEDES §6 E-11 ("a ShootingLane IS a spawn area") | 🔒 user (*"we still need to place the episode somewhere … it doesn't need to be the same place where we are spawning players"*) |
+| E-21 | ⭐⭐ **a SHOOTING LANE is a preset, not a third concept**: one training site + one spawn point at its firing line, linked (the editor's *Add ▸ Shooting lane* places both, already linked and facing down-range). A multi-position course (a team drill, several firing points on one range) is one site with several spawn points | ruling 9: no third concept for a common arrangement |
+| E-22 | ⭐⭐⭐ **the check-in may NAME a spawn point** (`spawn: "@Alpha1"`) or a ROLE (the server picks a free spawn point accepting that role); without either, the STATION's default spawn point (`stations.json`) is used. The deploy request carries it in its existing **`AreaNetId`** (a spawn point IS a spawn area), so no new wire field is needed for it | 🔒 user (*"the check-in probably needs to come with some identification of what spawn location the trainee is deploying to"*) |
+| E-23 | ⭐⭐⭐ **association by ASSIGNMENT, not by current position**: at spawn the binder stamps `TraineeOf {attemptId, site}` with the site of his spawn point; he is evaluated by the episode running at THAT site, wherever he moves afterwards. A spawn point with no site ⇒ the scenario's trainee evaluation; none of either ⇒ no attempt. ⛔ REVISES §6 E-15 (association by place) | a trainee who walks off the firing line is still on his course |
+| E-24 | ⭐⭐ **the course's per-trainee evaluation selects its members by SITE**: `MemberEvaluation members: "site"` = the trainees whose `TraineeOf.site` is the episode's site. ⛔ REVISES §6 E-16's `members: "lane"` | the same late binding (join mid-course, leave early: E-17, E-18 unchanged) |
+| E-25 | ⭐⭐ **role-specific spawn points for group scenarios**: an engagement scenario authors one spawn point per trainee role (`@Alpha1` rifleman, `@Alpha2` gunner …); the check-in or the instructor names the point or the role; the server refuses a point already taken or one that does not accept that role, with the reason | engagement group runs |
+| E-26 | ⭐ **a site's episode may also be placed away from every spawn point** (an RPG drill: the trainees spawn in a trench, the course's targets run 300 m out); the course is authored around the site's anchor and relocated there (marksmanship §8) | the decoupling the user asked for |
+
+```jsonc
+// in a scenario's entities (excerpt) — a range with one shooting lane, and an engagement group's spawn points
+"@Range1":  { "TrainingSite": { "footprint": [6, 320] }, "SimTransform": { "position": [214, -88, 312], "heading": 0 } },
+"@Lane1FP": { "SpawnArea": { "side": "Friend", "radius": 0, "roles": ["Trainee"], "site": "@Range1" },
+              "SimTransform": { "position": [214, -88, 312], "heading": 0 } },                    // the lane preset: site + its firing point
+"@Alpha1":  { "SpawnArea": { "side": "Friend", "radius": 0, "roles": ["Rifleman"] }, "SimTransform": { … } },   // engagement: no site ⇒ the scenario evaluates
+"@Alpha2":  { "SpawnArea": { "side": "Friend", "radius": 0, "roles": ["Gunner"]   }, "SimTransform": { … } }
+
+// a check-in naming the spawn point
+{ "station": "lane-3-pc", "trainee": { "militaryId": "CZ-104-88213" }, "replicas": ["R-0417"], "spawn": "@Alpha1" }
+
+// StartEpisode now names a SITE, never a trainee:  { "course": "courses/field-fire", "site": "@Range1", "args": { … } }
+```
+
+| what this exposed | lean |
+|---|---|
+| ⚠ `stations.json`'s `lane` becomes a default SPAWN POINT (and, for a range, the site it belongs to) | ⭐ rename it `spawn` (`"spawn": "@Lane1FP"`); the site follows from the spawn point's link |
+| ⚠ a spawn point linked to a site where NO episode runs | ⭐ he falls back to the scenario's evaluation if it has one, else no attempt (E-23); the station says *"no course running on Range 1"* |
+| ⚠ two trainees sent to one spawn point | ⭐ a point-sized spawn point holds one man at a time; the second is refused (*"@Alpha1 is taken by Pvt. Král"*) |
+
+## 8. `training/stations.json` — the full example *(🔒 user, `2026-11-29`: "What is inside the stations.json file? Can you give me some example?")*
+
+⭐ SUPERSEDES §3's `stations.json` example (it predates §7: `lane` → per-scenario `spawns`; `laneCalibration` → `trackerCalibration`).
+
+```jsonc
+{
+  "schemaVersion": 1,
+  "stations": [
+    {
+      "id": "lane-3-pc",                        // the station's id: what a check-in names, and the T1 screen's top bar shows
+      "name": "Range — Lane 3",
+      "node": "lane-3-pc",                      // the cluster node (machine) that IS this station
+      "active": true,
+      "modes": ["selfTraining", "instructorLed"],
+
+      "spawns": {                                // ⭐ the DEFAULT spawn point when a check-in names none — PER SCENARIO, since a key lives in one scenario
+        "ranges/flat-range": "@Lane3FP",         //   the range host: this station's firing point (its site @Range3 follows from the point's link)
+        "ranges/flat-range-night": "@Lane3FP"
+      },                                         //   any other scenario: the check-in must name a spawn point or a role
+
+      "trackerHub": {                            // where this station's replicas are tracked
+        "driver": "vive-lighthouse",
+        "endpoint": "localhost:7000"
+      },
+      "trackerCalibration": {                    // tracker space → the spawn point's frame (measured once by the installer)
+        "originM": [0.12, -0.04, 0.00],          //   where the physical firing position is in tracker space
+        "headingDeg": 1.5,                       //   the physical down-range direction vs the tracker's axis
+        "scale": 1.0,
+        "calibratedUtc": "2026-11-20T10:00:00Z", "by": "installer:svoboda"
+      },
+
+      "rack": ["R-0417", "R-0418", "P-0021"],    // replicas normally kept here: the T1 screen offers these (a check-in may bring any free replica)
+
+      "checkIn": {
+        "screen": true,                          // the T1 screen may check in (PIN)
+        "external": ["armoury-kiosk-1", "ios-instructor"],   // registered sources allowed to check trainees in here
+        "maxTrainees": 1                         // a lane holds one trainee
+      },
+
+      "version": 3
+    },
+    {
+      "id": "desk-07",                            // an ordinary desktop station: no hardware, any scenario
+      "name": "Training room — desk 7",
+      "node": "desk-07",
+      "active": true,
+      "modes": ["selfTraining"],
+      "spawns": {},                              // none: the scenario's trainee spawn point (navigation's start) is used
+      "trackerHub": null,
+      "trackerCalibration": null,
+      "rack": ["B-V01"],                         // the VIRTUAL binoculars of slice 1 (driver "virtual", no hardware)
+      "checkIn": { "screen": true, "external": [], "maxTrainees": 1 },
+      "version": 1
+    }
+  ]
+}
+```
+
+| field | used by | rule |
+|---|---|---|
+| `id`, `node` | the check-in, the service, the flow | the station that receives the check-in is the node that spawns and possesses |
+| `spawns` | the check-in's default spawn point | keyed by SCENARIO path; a spawn point key is meaningful only inside its scenario. No entry ⇒ the check-in names a point or a role, or the scenario's trainee spawn point is used |
+| `trackerHub`, `trackerCalibration` | the replica adapters on this station | the adapter maps tracker space → the spawn point's frame (this), then applies the replica's own tracker → muzzle offset (`replicas.json`) |
+| `rack` | the T1 screen's replica picker | a convenience list, not ownership: a replica is free or held (§5 E-6) whatever rack it sits on |
+| `checkIn.external` | the service, on an outside check-in | only these registered sources may check trainees in at this station |
+| `maxTrainees` | the service | a lane holds 1; a group room may hold more (each with his own replicas and spawn point) |
+| `version` | the store | a versioned file, refused on a stale write (§4 rules) |
+
+## 9. `training/equipment/replicas.json` — the full example *(🔒 user, `2026-11-29`: "show an example of replicas.json too")*
+
+⭐ SUPERSEDES §3's short `replicas.json` example. A replica's ROW is its configuration; whether it is HELD right now is runtime state the service keeps
+(§5 E-6), never written here.
+
+```jsonc
+{
+  "schemaVersion": 1,
+  "replicas": [
+    {
+      "id": "R-0417",                              // the tag on the replica (a label, a barcode or an RFID read by the armoury)
+      "name": "Rifle replica 17",
+      "kind": "rifle",                             // rifle · pistol · grenadeLauncher · rpg · binoculars · rangefinder · designator …
+      "deviceType": 650,                           // the device TKB type created for it (one per weapon kind; devices SD-S7, stations E-3)
+      "kit": "AR",                                 // the avatar's kit variant: the weapon he holds (Player Join S3)
+      "active": true,
+      "tracker": { "id": "T-12", "hub": "vive-lighthouse" },
+      "calibration": {                             // the replica's OWN geometry; the station's tracker calibration is applied before it
+        "trackerToMuzzleM": [0.42, 0.00, -0.03],   //   where the muzzle is, in the tracker puck's frame
+        "trackerToBoreDeg": [0.0, 0.3, 0.0],       //   the bore's direction vs the puck (yaw, pitch, roll)
+        "sightHeightM": 0.065,                     //   sight line above the bore (the zero solve, devices D-194)
+        "calibratedUtc": "2026-11-18T09:30:00Z", "by": "armourer:dvorak"
+      },
+      "driver": {                                  // how the station reads its inputs
+        "type": "replica-usb-hid",
+        "usb": { "vendorId": "0x1209", "productId": "0x4F21", "serial": "RF17-0417" },
+        "inputs": {                                //   hardware channel → the device type's ELEMENT name (devices D-142)
+          "button0": "Trigger",
+          "switch0": { "element": "Mode", "positions": { "0": "Safe", "1": "Single", "2": "Auto" } },
+          "axis0":   { "element": "TriggerSqueeze", "min": 0, "max": 1023 }   //   an analog trigger, if the replica has one
+        },
+        "outputs": { "rumble0": "Recoil" }         //   a recoil kicker fired on each shot, if fitted
+      },
+      "maintenance": { "rounds": 18240, "lastServiceUtc": "2026-10-02T00:00:00Z", "note": "trigger spring replaced" },
+      "version": 4
+    },
+    {
+      "id": "P-0021", "name": "Pistol replica 21", "kind": "pistol", "deviceType": 651, "kit": "PST", "active": true,
+      "tracker": { "id": "T-31", "hub": "vive-lighthouse" },
+      "calibration": { "trackerToMuzzleM": [0.11, 0.00, 0.02], "trackerToBoreDeg": [0.0, 0.0, 0.0], "sightHeightM": 0.020,
+                       "calibratedUtc": "2026-11-18T09:40:00Z", "by": "armourer:dvorak" },
+      "driver": { "type": "replica-usb-hid", "usb": { "vendorId": "0x1209", "productId": "0x4F22", "serial": "PS21-0021" },
+                  "inputs": { "button0": "Trigger", "switch0": { "element": "Mode", "positions": { "0": "Safe", "1": "Single" } } } },
+      "version": 2
+    },
+    {
+      "id": "A-0001", "name": "RPG replica 1", "kind": "rpg", "deviceType": 653, "kit": "RPG", "active": true,
+      "tracker": { "id": "T-41", "hub": "vive-lighthouse" },
+      "calibration": { "trackerToMuzzleM": [0.55, 0.00, 0.08], "trackerToBoreDeg": [0.0, 0.0, 0.0], "sightHeightM": 0.090,
+                       "calibratedUtc": "2026-11-18T10:05:00Z", "by": "armourer:dvorak" },
+      "driver": { "type": "replica-usb-hid", "usb": { "vendorId": "0x1209", "productId": "0x4F30", "serial": "RP01-0001" },
+                  "inputs": { "button0": "Trigger", "button1": "Arm" } },
+      "version": 1
+    },
+    {
+      "id": "B-V01",                               // ⭐ slice 1: a VIRTUAL replica — no hardware, proves the whole device path (§6 E-19)
+      "name": "Binoculars (virtual)", "kind": "binoculars", "deviceType": 641, "kit": null, "active": true,
+      "tracker": null, "calibration": null,
+      "driver": { "type": "virtual" },             // the station's virtual panel adapter is attached as its "replica" adapter
+      "version": 1
+    }
+  ]
+}
+```
+
+| field | used by | rule |
+|---|---|---|
+| `id` | the check-in, the service, the attempt | the tag on the physical object; unique; a replica is held by one trainee at a time (E-6) |
+| `kind`, `deviceType`, `kit` | the deploy server at spawn | equip `deviceType` in his hand station; give him `kit` (a device with no weapon, e.g. binoculars, has `kit: null` and keeps the role's kit) |
+| `tracker`, `calibration` | the replica's adapter on the station | the station's `trackerCalibration` (§8), then this row's tracker → muzzle / bore offsets, give the device's pose in the spawn point's frame |
+| `driver.inputs` | the adapter | maps each hardware channel to an ELEMENT NAME of the device type's descriptor, so the adapter sends the same element-keyed changes as every other source (devices D-142); a channel naming an element the device type lacks is a load-time error |
+| `driver.outputs` | the adapter | the device's panel outputs driven back to the hardware (a recoil kicker on a shot) |
+| `maintenance` | the web app (admin) | informational; the service counts `rounds` from the attempts' summaries |
+| `active: false` | the check-in | an inactive replica is refused (*"R-0417 is out of service"*) |
+
+## 10. The CHECK-IN request and response — examples *(🔒 user, `2026-11-29`: "show an example of the check-in request and response")*
+
+⭐ The check-in goes to the TRAINING SERVICE (it knows trainees, replicas and stations, E-1); the station's flow receives the result through its pending
+`WaitCheckInAsync` (data-and-rules §12 A-2). The same command, as `ITrainingService.CheckInAsync`, serves the T1 screen and the scripted source.
+
+### 10.1 From an outside system (an armoury kiosk)
+
+```http
+POST /api/v1/checkins
+Authorization: Bearer <the kiosk's own credential — a registered source with the role "checkin">
+Content-Type: application/json
+
+{
+  "requestId": "6c2f1e0a-8b7d-4c1e-9a55-2f0d3b6e7a10",     // the caller's id; a retry with the same id returns the same answer
+  "station":   "lane-3-pc",
+  "trainee":   { "militaryId": "CZ-104-88213" },            // or { "badge": "04A2B91C" } — the service maps a badge to the trainee
+  "replicas":  ["R-0417"],                                  // 0…4 replicas he carries
+  "spawn":     null,                                        // a spawn point key, or null ⇒ the station's default for the scenario
+  "role":      null,                                        // or a role name ⇒ any free spawn point accepting it
+  "mode":      "selfTraining"                               // "selfTraining" | "instructorLed"
+}
+```
+
+```http
+201 Created
+Content-Type: application/json
+
+{
+  "requestId": "6c2f1e0a-8b7d-4c1e-9a55-2f0d3b6e7a10",
+  "checkIn":   "ci-1f9a07",                                 // the check-in id (check-out names it)
+  "session":   "s-7e21c4",                                  // his training session, opened by this check-in (no PIN at the station: E-7)
+  "station":   "lane-3-pc",
+  "trainee":   { "key": "7f3c1e2a-…", "militaryId": "CZ-104-88213", "displayName": "Pvt. Adam Král", "unit": "2coy" },
+  "replicas":  [
+    { "id": "R-0417", "kind": "rifle", "deviceType": 650, "kit": "AR", "tracker": "T-12", "seen": true }   // "seen": the station's tracker sees it
+  ],
+  "spawn":     { "key": null, "resolvedAtLoad": true },     // the default is per scenario (§8): resolved when a world is loaded
+  "state":     "ready",                                     // "ready" — the station shows him; "queued" — the station is busy (maxTrainees reached)
+  "checkedInUtc": "2026-11-29T14:01:55Z"
+}
+```
+
+### 10.2 Refused — a value with the sentence to show, never a bare error
+
+```http
+409 Conflict
+Content-Type: application/json
+
+{
+  "requestId": "6c2f1e0a-8b7d-4c1e-9a55-2f0d3b6e7a10",
+  "refusal": {
+    "code":    "ReplicaHeld",
+    "message": "Rifle replica R-0417 is held by Pvt. Jan Dvořák at lane-5-pc since 13:40.",
+    "details": { "replica": "R-0417", "heldBy": "CZ-104-88190", "station": "lane-5-pc", "sinceUtc": "2026-11-29T13:40:12Z" }
+  }
+}
+```
+
+| `code` | when | HTTP |
+|---|---|---|
+| `UnknownTrainee` · `TraineeInactive` · `TraineeDeleted` | the id or badge matches nobody usable | 404 / 409 |
+| `SessionElsewhere` | he is already checked in at another station | 409 |
+| `UnknownReplica` · `ReplicaInactive` · `ReplicaHeld` · `ReplicaNotSeen` | the replica is unknown, out of service, in another trainee's hands, or not seen by this station's tracker | 404 / 409 |
+| `UnknownStation` · `StationInactive` · `StationFull` | `maxTrainees` reached (unless the source asked to queue) | 404 / 409 |
+| `SpawnTaken` · `SpawnRefusesRole` | the named spawn point is occupied, or does not accept the role | 409 |
+| `SourceNotAllowed` | this source is not in the station's `checkIn.external` | 403 |
+| `WrongPin` · `LockedOut` | the T1 screen's PIN check (10.3) | 401 / 423 |
+
+### 10.3 From the station's own screen (T1) — the self-service source
+
+```jsonc
+// ITrainingService.CheckInAsync(…) from the station flow — the same command, with the PIN instead of an outside credential
+{ "requestId": "…", "station": "desk-07", "trainee": { "militaryId": "CZ-104-88213", "pin": "••••••" },
+  "replicas": ["B-V01"], "spawn": null, "role": null, "mode": "selfTraining" }
+// ⇒ the same response as 10.1 (the PIN is checked in the service and never stored or echoed)
+```
+
+### 10.4 What the station's flow receives (its pending `WaitCheckInAsync`)
+
+```jsonc
+{ "checkIn": "ci-1f9a07", "session": "s-7e21c4",
+  "trainee": { "key": "7f3c1e2a-…", "displayName": "Pvt. Adam Král", "unit": "2coy" },
+  "replicas": [ { "id": "R-0417", "kind": "rifle", "deviceType": 650, "kit": "AR",
+                  "tracker": { "id": "T-12", "hub": "vive-lighthouse" },
+                  "calibration": { "trackerToMuzzleM": [0.42, 0.0, -0.03], "trackerToBoreDeg": [0.0, 0.3, 0.0], "sightHeightM": 0.065 },
+                  "driver": { "type": "replica-usb-hid", "usb": { … }, "inputs": { … }, "outputs": { … } } } ],
+  "spawn": null, "role": null, "mode": "selfTraining" }
+// ⇒ the station shows "Pvt. Adam Král · rifle R-0417 · Lane 3 — ready"; when a run needs him the flow sends the DeployRequest (§6 E-10):
+//    role · kit "AR" · AreaNetId = the spawn point · Trainee = 7f3c1e2a-… · Devices = [{tkbType 650, replica "R-0417"}]
+```
+
+### 10.5 Check-out
+
+```http
+POST /api/v1/checkins/ci-1f9a07/checkout
+Authorization: Bearer <the kiosk's credential, the trainee's session, or an instructor's>
+
+{ "reason": "returned the weapon" }
+```
+
+```http
+200 OK
+{ "checkIn": "ci-1f9a07", "checkedOutUtc": "2026-11-29T15:12:08Z",
+  "released": ["R-0417"],
+  "attempt": { "id": "c7e1…", "outcome": "Aborted", "reason": "left the lane" } }   // only when he left a running scope (E-18)
+```
+
+| # | decision | why |
+|---|---|---|
+| E-27 | ⭐⭐ **idempotent by `requestId`**: a kiosk retrying after a lost answer gets the SAME check-in, never a second one | a network retry must not hand out a replica twice |
+| E-28 | ⭐ **the response says whether the station's tracker SEES each replica** (`seen`): refused when the station has a tracker hub and does not see it (`ReplicaNotSeen`); a virtual replica is always seen | a dead battery is found at check-in, not on the firing line |
+| E-29 | ⭐ **the check-out returns what it closed**: the released replicas, and the attempt it ended (Aborted "left the lane") when he left a running episode or scenario | the kiosk and the instructor see the consequence |
+
+## 11. The DEPLOY REQUEST with devices — example *(🔒 user, `2026-11-29`: "show an example of the deploy request with devices")*
+
+**INVENTORY (§11):** `GameplayTopics.cs:22-42` (`DeployRequestTopic`: `RequestId`, `StationNodeId`, `Side`, `UnitNetId`, `Observe`, `Kit`, `AreaNetId`, `Leave`)
+· `:43-60` (`DeployStatusTopic`: `StationNodeId` (key), `RequestId`, `Accepted`, `Reason`, `UnitNetId`, `HolderStation`) · `PlayerSlotTopic`. Every addition
+below is **APPENDED** (R-42: an older node reads the fields it knows).
+
+### 11.1 The request — the topic with the appended fields
+
+```csharp
+[DdsTopic]
+public partial struct DeployRequestTopic
+{
+    [DdsManaged] public string RequestId;     // the caller's id; the status echoes it
+    public int  StationNodeId;                // the requesting station
+    public byte Side;                         // ForceId
+    public int  UnitNetId;                    // a placed unit, or a role (−TKB type for an implicit role); 0 = observe
+    public bool Observe;
+    public byte Kit;                          // S3: 0 = the role's own type, 1…3 = its extra kits
+    public int  AreaNetId;                    // S3: the spawn area — ⭐ now also a keyed SPAWN POINT (§7 E-22)
+    public bool Leave;                        // S12-3: the station leaves (= the training CHECK-OUT, §6 E-13)
+    // ── ⭐ APPENDED (§6 E-10) ───────────────────────────────────────────────────────────────────────────────
+    public FixedString64 Trainee;             // the trainee's KEY (a GUID as text); empty = a game player
+    public byte DeviceCount;                  // 0…4
+    public DeployDevices Devices;             // a fixed inline array of 4 (no variable-length data on the wire)
+}
+
+[InlineArray(4)] public struct DeployDevices { private DeployDevice _e; }
+public struct DeployDevice
+{
+    public long TkbType;                      // the device type to equip (650 = the rifle device of an AR kit; 641 = binoculars)
+    public FixedString32 Replica;             // the replica it serves ("R-0417", "B-V01") — the station attaches that replica's adapter
+    public sbyte Seat;                        // the carry station to equip into: −1 = the first free that accepts it (the hand for a weapon device)
+}
+```
+
+```jsonc
+// the same request as the station's flow fills it (rendered as JSON) — a rifle trainee on Lane 3, and binoculars on desk 7
+{ "requestId": "dr-5b81", "stationNodeId": 3, "side": "Friend",
+  "unitNetId": -70011,                       // the role "Trainee" of the range host (an implicit role: −its person TKB type)
+  "observe": false, "kit": 2,                // the role's kit "AR" (the replica's kit, by name → its index in the role)
+  "areaNetId": 20483,                        // the spawn point @Lane3FP (resolved from the station's default for this scenario, §8)
+  "leave": false,
+  "trainee": "7f3c1e2a-5b0d-4c51-9e3e-1f2a4b6c8d90",
+  "deviceCount": 1,
+  "devices": [ { "tkbType": 650, "replica": "R-0417", "seat": -1 } ] }
+
+{ "requestId": "dr-5b90", "stationNodeId": 7, "side": "Friend", "unitNetId": -70011, "observe": false, "kit": 0,
+  "areaNetId": 0,                            // 0 = the scenario's trainee spawn area (navigation's start)
+  "leave": false, "trainee": "9a11…", "deviceCount": 1,
+  "devices": [ { "tkbType": 641, "replica": "B-V01", "seat": -1 } ] }
+```
+
+### 11.2 The answer — the status topic with the appended fields
+
+```csharp
+public partial struct DeployStatusTopic
+{
+    [DdsKey] public int StationNodeId;
+    [DdsManaged] public string RequestId;
+    public bool Accepted;
+    [DdsManaged] public string Reason;        // refused: NoSuchUnit · WrongSide · … ⭐ + SpawnTaken · SpawnRefusesRole · DeviceNotEquippable · DeviceTypeUnknown
+    public int  UnitNetId;                    // the man spawned for him
+    public int  HolderStation;
+    // ── ⭐ APPENDED ──────────────────────────────────────────────────────────────────────────────────────────
+    public byte DeviceCount;
+    public DeployDeviceResults DeviceNetIds;  // [InlineArray(4)] of int: the equipped devices' network ids, in the request's order (0 = not equipped)
+}
+```
+
+```jsonc
+{ "stationNodeId": 3, "requestId": "dr-5b81", "accepted": true, "reason": "",
+  "unitNetId": 80112, "holderStation": 0, "deviceCount": 1, "deviceNetIds": [80113] }
+```
+
+```mermaid
+sequenceDiagram
+  participant F as station flow (station 3)
+  participant D as deploy server (DeployProcessorSystem)
+  participant W as the world
+  participant IO as DevicePanelIoBinding (station 3)
+  F->>D: DeployRequestTopic {role Trainee, kit AR, area @Lane3FP, trainee 7f3c…, devices [{650, R-0417}]}
+  D->>D: validate: side, role, kit, the spawn point free and accepting the role, each device type equippable
+  D->>W: spawn the role's man at @Lane3FP (the one creation path), facing down-range, with kit AR
+  D->>W: DeviceEquip.Equip(him, 650) → the rifle device in his hand
+  W-->>D: the man 80112 and the device 80113 EXIST
+  D-->>F: DeployStatusTopic {accepted, unit 80112, devices [80113]}
+  F->>W: possess 80112 (EntityOrders.Possess — the deploy path's own step)
+  F->>IO: Attach(device 80113, ReplicaRifleAdapter(R-0417: tracker T-12, its calibration, the station's tracker calibration))
+  F->>W: TraineeOf {attemptId?, site @Range3} on 80112 — the binder (an attempt starts if an episode runs at @Range3)
+```
+
+*What the picture shows that prose hid: the SERVER creates the man and his devices, the way it creates any player's man, and answers only once both exist.
+The STATION does the two things that are station-local: it possesses him, and it plugs the physical replica into the device it was given back by network id.*
+
+| # | decision | why |
+|---|---|---|
+| E-30 | ⭐⭐ **the server answers only when the man AND every requested device exist** (the S2-e rule extended to the devices), with their network ids in request order; a device that cannot be equipped refuses the WHOLE request (`DeviceNotEquippable`, the man not spawned) | the station must never hold a body without the device its replica feeds |
+| E-31 | ⭐ **the replica id travels with the device** in the request, so the server can record which replica each device serves (on the device: `ReplicaOf {id}`, unmanaged, recorded) and the station attaches by it | the replay and the debrief can say which physical replica fired |
+| E-32 | ⛔ **SUPERSEDED by §13 E-37** (the kit is matched by the device type's weapon) — ⭐ **the KIT is chosen by NAME on the station** (the replica's `kit` → its index among the role's kits, from the deploy offer) and sent as today's `Kit` byte | the wire field stays as built |
+
+## 12. A GROUP scenario — the deploy requests *(🔒 user, `2026-11-29`: "show an example of the DeployRequest for a group scenario")*
+
+⭐ A group run is **one request PER TRAINEE**, each from his own station. Two trainees at one PC are two SEAT stations of that node (Player Join §12:
+`StationId = node | seat << 16`), so the server keeps one slot per trainee exactly as for game players.
+
+**The scenario** — `training/marksmanship/compound-clearance` (an engagement scenario, `scope: scenario`): four trainee roles, each with its own spawn point,
+no training site (so each trainee is evaluated by the scenario's `MemberEvaluation`, §7 E-23):
+
+| spawn point | accepts role | kit | where |
+|---|---|---|---|
+| `@Alpha1` | `TeamLeader` | `AR` | the wall's corner |
+| `@Alpha2` | `Rifleman` | `AR` | behind the car |
+| `@Alpha3` | `Grenadier` | `GL` | the ditch |
+| `@Alpha4` | `Gunner` | `MG` | the roof |
+
+**The check-ins** (instructor-led: the instructor's IOS checks each trainee in, naming the ROLE; the service resolves the spawn point):
+
+| station | trainee | replicas | role ⇒ spawn point |
+|---|---|---|---|
+| `lane-1-pc` (node 11) | Sgt. Tomáš Šimek | `R-0410` rifle, `B-0002` binoculars | `TeamLeader` ⇒ `@Alpha1` |
+| `lane-2-pc` (node 12) | Pvt. Adam Král | `R-0417` rifle | `Rifleman` ⇒ `@Alpha2` |
+| `room-pc` seat 1 (node 20) | Pvt. Jan Dvořák | `G-0003` grenade launcher | `Grenadier` ⇒ `@Alpha3` |
+| `room-pc` seat 2 (node 20) | Cpl. Eva Malá | `M-0005` MG | `Gunner` ⇒ `@Alpha4` |
+
+**The four deploy requests** (rendered as JSON; the role ids are the scenario's Deploy Role entities' network ids):
+
+```jsonc
+{ "requestId": "dr-a1", "stationNodeId": 11,               "side": "Friend", "unitNetId": 61001 /* TeamLeader */, "kit": 0 /* AR */,
+  "areaNetId": 61101 /* @Alpha1 */, "trainee": "c2d4…" /* Šimek */, "deviceCount": 2,
+  "devices": [ { "tkbType": 650, "replica": "R-0410", "seat": -1 },          // the rifle device in his hand
+               { "tkbType": 641, "replica": "B-0002", "seat": -1 } ] }       // binoculars in a free kit seat
+
+{ "requestId": "dr-a2", "stationNodeId": 12,               "side": "Friend", "unitNetId": 61002 /* Rifleman */,  "kit": 0 /* AR */,
+  "areaNetId": 61102 /* @Alpha2 */, "trainee": "7f3c…" /* Král */,  "deviceCount": 1,
+  "devices": [ { "tkbType": 650, "replica": "R-0417", "seat": -1 } ] }
+
+{ "requestId": "dr-a3", "stationNodeId": 65556 /* node 20 | 1 << 16 */, "side": "Friend", "unitNetId": 61003 /* Grenadier */, "kit": 1 /* GL */,
+  "areaNetId": 61103 /* @Alpha3 */, "trainee": "9e07…" /* Dvořák */, "deviceCount": 1,
+  "devices": [ { "tkbType": 652, "replica": "G-0003", "seat": -1 } ] }
+
+{ "requestId": "dr-a4", "stationNodeId": 131092 /* node 20 | 2 << 16 */, "side": "Friend", "unitNetId": 61004 /* Gunner */,   "kit": 2 /* MG */,
+  "areaNetId": 61104 /* @Alpha4 */, "trainee": "5b3a…" /* Malá */,  "deviceCount": 1,
+  "devices": [ { "tkbType": 654, "replica": "M-0005", "seat": -1 } ] }
+```
+
+**The answers** — one status per station, each with his man and his devices:
+
+```jsonc
+{ "stationNodeId": 11,     "requestId": "dr-a1", "accepted": true, "unitNetId": 80201, "deviceCount": 2, "deviceNetIds": [80202, 80203] }
+{ "stationNodeId": 12,     "requestId": "dr-a2", "accepted": true, "unitNetId": 80204, "deviceCount": 1, "deviceNetIds": [80205] }
+{ "stationNodeId": 65556, "requestId": "dr-a3", "accepted": true, "unitNetId": 80206, "deviceCount": 1, "deviceNetIds": [80207] }
+{ "stationNodeId": 131092, "requestId": "dr-a4", "accepted": false, "reason": "SpawnTaken",                         // e.g. a late duplicate
+  "unitNetId": 0, "deviceCount": 0, "deviceNetIds": [0] }
+```
+
+```mermaid
+sequenceDiagram
+  participant I as instructor's IOS
+  participant Sv as TrainingService
+  participant S1 as station 11 / 12 / 20.1 / 20.2 (each its own flow)
+  participant D as deploy server
+  participant W as world (compound-clearance, Live)
+  I->>Sv: four check-ins, each naming a ROLE
+  Sv-->>S1: each station's WaitCheckInAsync → its trainee, replicas, role ⇒ spawn point
+  Note over W: the instructor loads the scenario (one load for everyone — the trainee is never a load parameter)
+  S1->>D: four DeployRequests (one per trainee, his own station id)
+  D->>W: four men at @Alpha1…@Alpha4, each with his kit and devices
+  D-->>S1: four DeployStatus answers (his man + his devices)
+  S1->>W: each station possesses its man, attaches its replicas, the binder stamps TraineeOf
+  Note over W: the scenario's MemberEvaluation (members: trainees) inserts one evaluation per man — four attempts, one runId (this run)
+```
+
+*What the picture shows that prose hid: a group run needs no group-level request. Each trainee deploys alone through his own station, and the GROUP exists in
+two places only: the one scenario they all joined, and the shared `runId` their four attempts carry (data-and-rules §17 S-3).*
+
+| # | decision | why |
+|---|---|---|
+| E-33 | ⭐⭐ **a group run = N independent deploy requests**, one per trainee, from his own station (a seat station when several share a PC) | the deploy server's one-slot-per-station model stays as built |
+| E-34 | ⭐ **each attempt's `runId` = the scenario run's id** (the exercise id of this load); the binder stamps it with `TraineeOf` | the group is found afterwards by that id (who ran with whom, the team's statistics) |
+| E-35 | ⭐ **a refusal affects only that trainee**: the others deploy; the instructor sees *"Cpl. Malá — @Alpha4 taken"* on the IOS and re-assigns | one failed spawn must not block the group |
+| E-36 | ⭐ **a trainee joining LATER** (a reinforcement, a reconnect) sends his request into the running world; the `MemberEvaluation` gives him his instance then (data-and-rules §10), and his attempt starts at his arrival (§6 E-17) | late joins work the same way for one or many |
+
+## 13. Ids and fields explained — and the replica's `kit` replaced by a WEAPON match *(🔒 user, `2026-11-29`)*
+
+> *"`"checkIn": "ci-1f9a07"` - what the string means, how it differs from the request ID. In deploy device structure, what the replica fixed string means, is
+> that the unique ID of the replica? In replicas.json, what the 'kit' attribute means, how does it differ from the device type number?"*
+
+### 13.1 The three ids of a check-in
+
+| id | who makes it | lives | what it is for |
+|---|---|---|---|
+| `requestId` (`6c2f1e0a-…`) | the CALLER (the kiosk), a fresh GUID per check-in attempt | as long as the caller retries one call | **idempotency only**: the same `requestId` sent twice (a lost answer, a retry) returns the SAME result instead of a second check-in (E-27). It names an HTTP CALL, not anything in the world |
+| `checkIn` (`ci-1f9a07`) | the SERVICE, when it accepts | from check-in to check-out | **the PRESENCE record**: this trainee is at this station holding these replicas. The check-out names it; the instructor's IOS lists open check-ins; a held replica points to it (`heldBy`) |
+| `session` (`s-7e21c4`) | the SERVICE | from log-in to log-out | **the AUTHENTICATION**: what the station flow's calls carry (data-and-rules §12). A check-in opens one; an instructor's web-app session exists without any check-in |
+
+⇒ a retry repeats a `requestId`; one `checkIn` can see many attempts (his courses on the lane); one `session` belongs to one person.
+
+### 13.2 `DeployDevice.Replica`
+
+✅ **Yes: the replica's unique id**, the `id` of its `replicas.json` row (the tag on the object: `"R-0417"`, `"B-V01"`), in a `FixedString32` (up to 31 bytes).
+It travels with the device so that ① the SERVER stamps the created device with `ReplicaOf {id}` (recorded: the replay and the debrief say which physical
+replica fired, E-31), and ② the STATION, getting the device's network id back in the answer, attaches THAT replica's adapter to it. The device TYPE
+(`TkbType`) says what to create; the replica id says which physical object feeds it.
+
+### 13.3 `kit` vs `deviceType` — two different things, and the `kit` field was the wrong coupling
+
+| | `deviceType` (e.g. 650) | the avatar's KIT |
+|---|---|---|
+| what it is | the TKB type of the DEVICE entity created for the replica: its controls (trigger, MODE positions), its outputs, its `Rifle` behaviour, which weapon mount it fires (devices SD-S7, D-185) | a VARIANT of the trainee's ROLE: another **person TKB type** (Player Join S3, *"a kit is only another person TKB type on the SAME role"*), up to 3 extras per role, carrying its own WEAPON SUITE |
+| it decides | HOW he aims and fires: the input side | WHAT fires: the weapon he holds, its ammunition and ballistics |
+| example | 650 = the rifle device · 652 = the grenade-launcher device | the role *Rifleman* with its own type (an AR) and an extra kit carrying a grenade launcher |
+
+⇒ **both are needed and they must AGREE**: a grenade-launcher replica drives a grenade-launcher device, which must fire a grenade launcher the avatar actually
+carries.
+
+⚠ **The flaw**: `replicas.json`'s `"kit": "AR"` named a kit by its LABEL, but kits are authored PER ROLE IN EACH SCENARIO (`KitNName`). Every scenario author
+would have to name kits exactly "AR", "GL", "MG", or a replica would silently get the wrong weapon. The same fact (what the replica fires) would then live
+in two places: the device type and the replica's row.
+
+| # | decision | why |
+|---|---|---|
+| E-37 | ⛔ **SUPERSEDED by §19 TST-12** — ⭐⭐⭐ **the replica's `kit` field is DROPPED; the WEAPON is matched**: the device type's descriptor names the weapon CATEGORY it operates (`DeviceDefDto.Weapon`: AssaultRifle · Pistol · GrenadeLauncher · Rpg · MachineGun, beside its `WeaponMount`); the station picks the role's kit (0…3) whose person type carries a mount of that category, and sends that index as today's `Kit` byte. A device with no weapon (binoculars) keeps the role's own kit. ⛔ SUPERSEDES §3 / §9's `kit` field and E-32 ("the kit chosen by name") | ONE source of "what this replica fires": its device type; no label convention between replicas and every scenario |
+| E-38 | ⭐⭐ **no matching kit ⇒ refused** with the reason (*"the role Rifleman has no kit carrying a grenade launcher"*); several replicas with weapons (a rifle AND a launcher) ⇒ the kit must carry BOTH categories | a trainee never holds a weapon his replica does not drive |
+| E-39 | ⭐ **the scenario author's rule**: give each trainee role the kits for the replica kinds it should accept (the validator lists, per role, which replica kinds it can serve); `training.acceptsReplicas` (§5) is derived from that, not written by hand | the editor can show the author the gap |
+
+```jsonc
+// replicas.json row — revised (no "kit")
+{ "id": "G-0003", "name": "Grenade launcher replica 3", "kind": "grenadeLauncher", "deviceType": 652, "active": true,
+  "tracker": { "id": "T-40", "hub": "vive-lighthouse" }, "calibration": { … }, "driver": { … }, "version": 3 }
+
+// the device type 652 (TKB) — names the weapon category it operates
+{ "DeviceDef": { "Behavior": "Rifle", "Weapon": "GrenadeLauncher", "WeaponMount": 0, "Elements": [ … ] } }
+
+// ⇒ for the role Grenadier of compound-clearance the station finds kit 1 (its person type carries a GrenadeLauncher mount) and sends "kit": 1
+```
+
+## 14. The CHECK-OUT flow — example *(🔒 user, `2026-11-29`: "show an example of the check-out flow")*
+
+```mermaid
+sequenceDiagram
+  participant K as who checks him out (the station's Check out · the kiosk when the weapon is returned · the instructor)
+  participant Sv as TrainingService
+  participant F as station flow (lane-3-pc)
+  participant W as world
+  participant D as deploy server
+  participant IO as DevicePanelIoBinding
+  K->>Sv: POST /api/v1/checkins/ci-1f9a07/checkout {reason}
+  Sv-->>F: the station's pending WaitCheckInAsync completes: CheckedOut {ci-1f9a07}
+  alt he is in a running scope (an episode at his site, or the scenario's evaluation)
+    F->>W: close HIS evaluation instance (stations §6 E-18: reason "left the lane")
+    W-->>F: his instance closed — the root's state (final GO stays GO, else Aborted)
+    F->>Sv: RecordAttemptAsync(draft) via the spool
+  end
+  F->>IO: Detach(device 80113) — the replica stops feeding it
+  F->>D: DeployRequestTopic {stationNodeId 3, Leave: true}
+  D->>W: release and remove his man, and the devices equipped for him
+  D-->>F: DeployStatusTopic {accepted}
+  Sv->>Sv: replicas freed (R-0417) · the check-in closed · his session ended
+  F->>F: the station returns to its idle screen (T1)
+```
+
+```jsonc
+// 1. the request — from the station's own Check out button (the session's token), or the kiosk, or an instructor
+POST /api/v1/checkins/ci-1f9a07/checkout
+{ "reason": "returned the weapon" }
+
+// 2. the station flow's pending call completes with
+{ "event": "checkedOut", "checkIn": "ci-1f9a07", "by": "armoury-kiosk-1", "reason": "returned the weapon" }
+
+// 3. the response — after the station confirmed (the attempt recorded or spooled, the man removed)
+200 OK
+{ "checkIn": "ci-1f9a07", "checkedOutUtc": "2026-11-29T15:12:08Z",
+  "released": ["R-0417"],
+  "attempt":  { "id": "c7e1…", "outcome": "Aborted", "reason": "left the lane" },   // only when he left a running scope; a GO already final stays GO
+  "session":  "ended" }
+```
+
+| # | decision | why |
+|---|---|---|
+| E-40 | ⭐⭐ **check-out runs IN ORDER**: close his evaluation (and record the attempt) → detach the replicas → the deploy `Leave` (his man and his devices removed) → the replicas and the check-in released in the service. The kiosk's answer waits for the station's confirmation (≤ 10 s), else it answers *"pending at the station"* and the service completes it when the station reports | an attempt is never lost to a man removed first |
+| E-41 | ⛔ **REVISED by §19 TST-15** — ⭐ **a station that went DOWN** (no confirmation): the service releases the replicas after a timeout and marks the open attempt **Abandoned** (data-and-rules §5.6) | a physical weapon must not stay "held" by a dead PC |
+
+## 15. The WEAPON and its AMMUNITION — what is fixed where, what the trainee is issued, how he switches *(🔒 user, `2026-11-29`)*
+
+> *"please explain again how we define the weapon parameters, like weapon type and ammunition type used … how do we allow the trainee to switch ammunition?
+> … some kind of launchers can be fed by different type of ammunition. In such a case, the device likely needs to have an indication what kind of ammunition
+> is currently loaded. In case of small arms, we likely define the munition type up front together with the weapon type. Because the weapon replica might not
+> support any identification of the ammunition. It might at most detect whether the magazine is inserted or not. Also, how do we define how many rounds we have
+> in a magazine and how many magazines the trainee is given for his training session? I think this all needs to be the parameter of the weapon passed when
+> checking in."*
+
+**INVENTORY (§15):** `WeaponSuiteDto.cs:60-110, :236-252` (`WeaponMountDto`: `MagazineSize`, `ReloadSeconds`, `AmmoGuid`, `TracerAmmoGuid` / `TracerEvery`,
+`Loadout: List<AmmoLoadDto {AmmoGuid, Rounds}>` up to 4 types, the first loaded at spawn; `InitialAmmunition` = the total carried) · `AmmoLoadout.cs:7-40`
+(runtime: `Count`, `Loaded`, `SwitchRemaining`, `Ammo0…3` / `Rounds0…3`; on the mount, brain-owned, recorded) · `Magazine.cs:6-41` (`WeaponState.Ammo` = the
+total, `MagazineRounds`, `MagazineSize`, `ReloadSecondsRemaining`; an emptied magazine starts the reload AUTOMATICALLY) · `AmmoChoice.Cycle` (the operator's
+`AmmoSeq` press moves to the NEXT round, costing one reload) · Player Join §5 (*"a kit as AmmoLoadout overrides — a loadout system, rejected"* for the game).
+
+| the design rests on | code — how it IS |
+|---|---|
+| the WEAPON and its POSSIBLE ammunition are TKB data on the kit's weapon mount: the default munition, magazine size, reload time, and for a multi-round weapon up to 4 munition types with a count each | ✅ `WeaponMountDto` |
+| at run time the weapon keeps the TOTAL, the rounds in the magazine, a running reload, and (multi-round) the loaded type and the count of each | ✅ `WeaponState`, `AmmoLoadout` |
+| a reload is AUTOMATIC when the magazine empties | ✅ `Magazine.Spend` |
+| an operator can already switch the round: one press = the NEXT type, one reload | ✅ `AmmoSeq` → `AmmoChoice.Cycle` |
+| ⛔ nothing ISSUES a different number of rounds or magazines per run; nothing reloads ON DEMAND; nothing selects a type BY INDEX; no device shows the loaded round | ⛔ none |
+
+```mermaid
+graph TD
+  TKB["① TKB — the WEAPON: the kit's mount<br/>category · default munition · magazine size · reload time · the munitions it CAN take (Loadout)"]
+  RUN["② the RUN's ISSUE — the course or scenario training block<br/>munitions · rounds per magazine · magazines (the course of fire decides: 3 × 5 rounds)"]
+  CI["③ the CHECK-IN — optional OVERRIDE by an instructor<br/>(an extra magazine) · the replica's CAPABILITIES (magazine sensing, ammo selector)"]
+  W["the weapon at spawn / at each attempt start<br/>WeaponState + AmmoLoadout set from the ISSUE"]
+  DEV["the device — shows the loaded round, rounds in the magazine, magazines left<br/>takes the trainee's SELECT and the replica's MAGAZINE in / out"]
+  TKB --> W
+  RUN --> W
+  CI --> W
+  W --> DEV
+  DEV -->|select a round · reload on magazine in| W
+```
+
+*What the picture shows that prose hid: three layers decide the weapon, each owning what it knows. The TKB knows what the weapon IS and CAN take. The course
+knows what a trainee is ISSUED for this exercise. The check-in knows what this physical replica can SENSE, plus an instructor's exception. The device then
+mirrors the weapon both ways: it shows the state, and it carries the trainee's choices and the replica's magazine back in.*
+
+| # | decision | why |
+|---|---|---|
+| W-1 | ⭐⭐⭐ **the WEAPON TYPE and the munitions it CAN take are TKB**, on the kit's weapon mount (category, default `AmmoGuid`, `MagazineSize`, `ReloadSeconds`, `Loadout` of up to 4 types). The replica's device type names the weapon CATEGORY (§13 E-37), and the kit carrying it is matched | the weapon's physics stay one definition |
+| W-2 | ⭐⭐⭐ **the ISSUE belongs to the RUN, not to the check-in**: the course's (or scenario's) training block declares `issue`: for each munition its rounds per magazine and the number of magazines. A course of fire decides the ammunition (*"3 strings of 5"*), and one check-in runs MANY courses with different issues. Applied when he is outfitted and again at each attempt's start (an episode resets him, data-and-rules §15) | 🔒 user (*"how many rounds in a magazine and how many magazines"*); ⚠ the lean differs from *"all a parameter of the weapon passed when checking in"*: the check-in carries the REPLICA's capabilities and an instructor's override (W-3), the course carries the issue |
+| W-3 | ⭐⭐ **the check-in may OVERRIDE the issue** (an instructor's exception: an extra magazine, a different munition the weapon can take) and declares the replica's CAPABILITIES from its row: `senses: ["magazine"]` (the replica detects a magazine in or out), `selector: "ammo"` (it has a physical ammo selector) | the replica differs, not the exercise |
+| W-4 | ⭐⭐ **rounds per magazine × magazines** map onto the existing model: `WeaponState.MagazineSize` := the issued rounds per magazine (5 for a 5-round string, even in a 30-round replica), `Ammo` := rounds × magazines; a multi-round weapon's `AmmoLoadout` gets each type's issued count. ⚠ Magazines of DIFFERENT sizes in one issue are not modelled (uniform per munition) | the built magazine rule (`Magazine`), no second model |
+| W-5 | ⛔ **REVISED by §19 TST-13** (the man's brain reads the device's Magazine) — ⭐⭐ **SMALL ARMS: the munition is fixed by the issue** (5.56 ball, with its tracer mix from the mount); the replica cannot identify a round. **Reload**: a replica that SENSES its magazine reloads on the trainee's real action: the device's `Magazine` switch going out → in starts the reload (`WeaponReload` on his weapon, the existing reload time); the automatic reload is OFF for a human-aimed weapon with magazine sensing. Without sensing: the automatic reload stays, or a `Reload` element (button) asks for it | 🔒 user (*"it might at most detect whether the magazine is inserted or not"*) |
+| W-6 | ⭐⭐ **LAUNCHERS with several munitions: the trainee SELECTS** the round — the device type has an `AmmoSelect` element (a SWITCH whose positions name the munitions of the weapon's `Loadout`, or a button stepping them). The rifle behaviour turns a new position into **`AmmoChoice.Select(index)`** (a new sibling of `Cycle`: go to THAT type, one reload). A replica with a physical selector maps it to the element (W-3); without one, the HUD's virtual panel button does (the same element, devices D-138) | one path for the switch; the existing reload cost |
+| W-7 | ⭐⭐ **the device SHOWS the weapon's state**: its panel outputs carry `LoadedAmmo` (the round's short name as a text line), `RoundsInMagazine`, `MagazinesLeft`, `Reloading` (a lamp), read by the rifle behaviour from his weapon (a declared read of the carrier's mount: `WeaponState`, `AmmoLoadout`). The HUD draws them; a replica with a display or LEDs gets them through `driver.outputs` | 🔒 user (*"the device likely needs to have an indication what kind of ammunition is currently loaded"*) |
+| W-8 | ⭐ **every shot record carries the munition** (`AimedShot` gains `Ammo`), so a debrief and a summary can count rounds per type and "rounds per hit" per munition | the "right round" indicator (`AmmoSuitability`) needs it |
+
+```jsonc
+// ② the course's ISSUE (in its training block) — a 3 × 5 grouping course, and an RPG course with two munitions
+"issue": [ { "weapon": "AssaultRifle", "ammo": "5.56x45-ball", "roundsPerMagazine": 5, "magazines": 3 } ]
+"issue": [ { "weapon": "Rpg", "ammo": "rpg-heat", "rounds": 2 }, { "weapon": "Rpg", "ammo": "rpg-he", "rounds": 2 } ]   // single-shot: rounds, no magazines
+
+// ③ the check-in — the replica's capabilities come from its row; the instructor's override is explicit
+{ "station": "lane-3-pc", "trainee": { "militaryId": "CZ-104-88213" }, "replicas": ["R-0417"],
+  "issueOverride": [ { "weapon": "AssaultRifle", "magazines": 4 } ] }                 // optional: one extra magazine for this trainee
+
+// replicas.json — the capabilities on the replica's row
+{ "id": "R-0417", "kind": "rifle", "deviceType": 650, "senses": ["magazine"], "driver": { "inputs": { "button0": "Trigger",
+  "switch0": { "element": "Mode", "positions": { "0": "Safe", "1": "Single", "2": "Auto" } },
+  "switch1": { "element": "Magazine", "positions": { "0": "Out", "1": "In" } } } } }
+{ "id": "A-0001", "kind": "rpg", "deviceType": 653, "senses": [], "driver": { "inputs": { "button0": "Trigger", "button1": "Arm" } } }   // no selector: the HUD's AmmoSelect
+
+// the device's panel outputs (what the HUD and a replica display show)
+{ "LoadedAmmo": "HEAT", "RoundsInMagazine": 1, "MagazinesLeft": 3, "Reloading": false }
+```
+
+| what this exposed | lean |
+|---|---|
+| ⚠ an issue whose munition the weapon cannot take (a course issuing HE to a rifle) | ⭐ a load-time validator error on the course; a check-in override likewise refused with the reason |
+| ⚠ the AI and the game keep the TKB's loadout (Player Join §5 rejected loadout overrides for the GAME) | ⭐ the issue applies only to a TRAINEE's weapon (a man with `TraineeOf`); the game is unchanged |
+| ⚠ the trainee's real reload is slower or faster than `ReloadSeconds` | ⭐ with magazine sensing the reload completes on the magazine going back IN (the real action decides), not on the timer |
+
+## 16. Free-form DEVICE PARAMETERS — JSON from the replica and the check-in, into the device's behaviour *(🔒 user, `2026-11-29`)*
+
+> *"And these are the parameters of the device. So maybe the check-in might need to support some JSON or something which allows us to define whatever
+> parameters we need."*
+
+**INVENTORY (§16):**
+- `DeviceTickSystem.cs:69-75` (a device's behaviour is STARTED from `DeviceInfo.Behavior` with params **`"{}"`**) and `:99-101` (`RequestRestart(entity, name, json)` exists).
+- `BehaviorIngressSystem.AssignNow(world, entity, name, json, origin)` (any behaviour takes a JSON params object).
+- `[ParamsDto]` structs + `StepRunner.CheckArgs` (STRICT validation at assignment: an unknown property or an unreadable value THROWS; the runtime seeding stays a lenient overlay, CE-4163).
+- Layered params and presets (`DESIGN_Scenario_Macros.md` §2.1, §4: SR-27…SR-32).
+- `DeployRequestTopic` (`[DdsManaged] string RequestId`: a managed string on the wire is already used).
+- Coverage could not be checked.
+
+| the design rests on | code — how it IS |
+|---|---|
+| every behaviour takes a JSON params object, declared by a `[ParamsDto]` struct, validated strictly at assignment | ✅ `AssignNow`, `CheckArgs` |
+| a device's behaviour is started with EMPTY params today | ✅ `DeviceTickSystem.cs:75` |
+| layering (a type's defaults ← an instance's values ← a run's override) is an existing pattern | ✅ Macros SR-27…SR-32 |
+| a deploy request may carry a managed string | ✅ `RequestId` |
+
+```mermaid
+graph LR
+  A["① the device TYPE (TKB)<br/>the behaviour's ParamsDto defaults"] --> M
+  B["② the REPLICA's row<br/>replicas.json: params — this physical object (its calibrated zero, its recoil output)"] --> M
+  C["③ the CHECK-IN<br/>params per replica — this trainee / this session (an instructor's choice)"] --> M
+  M["the merged JSON<br/>validated STRICTLY against the behaviour's ParamsDto"] --> D["DeviceParams on the device<br/>(managed, immutable, set once)"]
+  D --> T["the device tick starts its behaviour WITH it<br/>(instead of {})"]
+```
+
+*What the picture shows that prose hid: there is no new parameter system. The device's behaviour already declares what it accepts. The replica and the
+check-in only add LAYERS of JSON over the type's defaults, and the strict validation that every behaviour gets refuses a typo before the trainee is ever
+spawned.*
+
+| # | decision | why |
+|---|---|---|
+| E-42 | ⭐⭐⭐ **device parameters ARE the device behaviour's params**: the rifle behaviour (and every device behaviour) declares a `[ParamsDto]` of what it accepts (zero range, reticle, trigger smoothing, recoil output on / off, steadiness window …); the device tick starts it with the merged JSON instead of `"{}"` | 🔒 user (*"some JSON … whatever parameters we need"*); the existing params machinery, no second one |
+| E-43 | ⭐⭐ **three layers, the later winning**: the device TYPE's defaults (the DTO's) ← the REPLICA's row (`replicas.json` `params`: what belongs to this physical object) ← the CHECK-IN's `params` for that replica (this trainee, this session). Merged as a JSON overlay (object fields replace; arrays replace whole) | the macros' layering pattern (SR-27…SR-32) |
+| E-44 | ⛔ **SUPERSEDED by §19 TST-14** — ⭐⭐ **validated STRICTLY before he is spawned**: the merged JSON goes through `CheckArgs` against the behaviour's DTO when the station receives the check-in. An unknown field or a bad value refuses the check-in with the sentence (*"R-0417: params: unknown field 'zeroRang' — did you mean 'zeroRange'?"*), and the station reports it back to the service and the kiosk | a typo must fail at the counter, not silently on the lane |
+| E-45 | ⭐ **the JSON travels on the deploy request** as one APPENDED managed string per device (`DeployDevice.ParamsJson`, like `RequestId`); the server stores it on the device as **`DeviceParams`** (a managed `record` with the JSON, `init`-only: set once at creation, so it is recorded at keyframes only — CLAUDE.md NEW COMPONENTS) | the existing wire shape; immutable by construction |
+| E-46 | ⭐⭐ **device params ≠ the weapon's ISSUE**: params tune the DEVICE (how he aims and fires); the ammunition he is ISSUED stays the weapon's (§15 W-2: the course's issue, and the check-in's `issueOverride`) | two owners: the device entity and the man's weapon mount |
+| E-47 | ⭐ **the service can check the shape early**: the engine exports each device behaviour's params as a JSON schema (generated from the `[ParamsDto]`, seeded with the TKB under `training/schemas/devices/<type>.json`), and the service checks a check-in against it before answering; the station's `CheckArgs` remains the authority | an immediate answer at the kiosk; one source (the DTO) |
+
+```jsonc
+// replicas.json — layer ②: what belongs to this physical replica
+{ "id": "R-0417", "kind": "rifle", "deviceType": 650, "senses": ["magazine"],
+  "params": { "zeroRangeM": 300, "recoilOutput": true, "triggerDebounceMs": 8 },
+  "driver": { … }, "version": 5 }
+
+// the check-in — layer ③: per replica, for this trainee / session
+{ "station": "lane-3-pc", "trainee": { "militaryId": "CZ-104-88213" },
+  "replicas": [ { "id": "R-0417", "params": { "zeroRangeM": 100, "reticle": "dot" } } ],     // the bare string "R-0417" stays accepted (no params)
+  "issueOverride": [ { "weapon": "AssaultRifle", "magazines": 4 } ] }
+
+// ⇒ merged and validated against the rifle behaviour's ParamsDto:
+{ "zeroRangeM": 100, "reticle": "dot", "recoilOutput": true, "triggerDebounceMs": 8 }        // + the DTO's defaults for everything else
+
+// the deploy request carries it per device (appended):
+"devices": [ { "tkbType": 650, "replica": "R-0417", "seat": -1,
+               "paramsJson": "{\"zeroRangeM\":100,\"reticle\":\"dot\",\"recoilOutput\":true,\"triggerDebounceMs\":8}" } ]
+
+// a refused check-in (E-44)
+409 { "refusal": { "code": "DeviceParamsInvalid", "message": "R-0417: params: unknown field 'zeroRang' — did you mean 'zeroRange'?",
+                   "details": { "replica": "R-0417", "field": "zeroRang" } } }
+```
+
+| what this exposed | lean |
+|---|---|
+| ⚠ the rifle behaviour's DTO must exist before params can be validated (today devices start with `{}`) | ⭐ each device behaviour gains its `[ParamsDto]` when its slice is built; binoculars (slice 1) gets one with what it already reads from the TKB (its magnification steps), proving the path with B-V01 |
+| ⚠ params that CHANGE mid-session (an instructor switches the reticle) | ⭐ a new `DeviceParams` value (a new immutable record) and a behaviour restart (`RequestRestart` with the new JSON) — the existing restart path |
+
+## 17. CABINS — several trainees, ONE vehicle, a device per crew position *(🔒 user, `2026-11-29`)*
+
+> *"Will this mechanism support also cases when we are training, for example, driving a vehicle, where the training station is basically a cabin with steering
+> wheel and pedals and dashboard … check-in using his military ID, which basically creates his avatar and likely also the vehicle he's going to drive, and
+> seats him as a driver … the second trainee comes, checks in for another role in the vehicle, and his avatar gets created and seated inside the vehicle on the
+> seat corresponding to his role. … What device the vehicle is represented by? … one vehicle … represented by multiple devices. Device for driver seat, device
+> for gunner seat … the devices need to somehow know that they belong to one single vehicle entity … check-in from multiple trainees for the same cabin does
+> not create multiple virtual vehicle entities … the first check-in does, and the second check-in for the same vehicle reuses that vehicle."*
+
+**INVENTORY (§17):**
+- `NedTkbCatalog.cs:263-275` (`ObserverSeats`: a vehicle SEAT with `Role = Station`, `Accepts = Device`, `OperatedBy = 6`, **`StartWith = Device_LaserRangefinder`**: a device created WITH the vehicle at its station and operated from another seat).
+- `SeatDto` / `SeatRole` (Driver, Commander, Station, Passenger …).
+- `OperatorControlBehavior.cs:100-115` (*"a RIDER: the possession takes his frames while the station drives his vehicle"*).
+- `ManualDrive` (`Forward` = throttle / brake, `Steer` for a vehicle).
+- Player Join D-12 (*"a crew seat is a seat slot"*: a player deploys into a PLACED vehicle's seat).
+- The scenario verb `SetVehicleLights` (§8 verbs).
+- devices §3.13f (the CONTROL UNIT pattern: a device writes a control component on ITSELF and the driven entity reads it — RWS, launcher box).
+- Coverage could not be checked.
+
+| the design rests on | code — how it IS | design |
+|---|---|---|
+| a vehicle's seat can be a STATION that STARTS WITH a device and is OPERATED from a crew seat | ✅ `SeatDto.StartWith`, `OperatedBy` (the observer HMMWV) | ✅ devices D-164 ② (a device at a vehicle station) |
+| a possessed crew member's frames drive his VEHICLE (throttle, steer) through `ManualDrive` | ✅ `OperatorControlBehavior.cs:110-115` | ✅ Entity Control §8 |
+| a player can deploy into a PLACED vehicle's crew seat | ✅ D-12 (S1) | ✅ Player Join |
+| a device that operates another entity writes its control on ITSELF; the driven entity reads it | ✅ the RWS / launcher control units (SD-S4c) | ✅ devices §3.13f |
+| ⛔ no device type drives a VEHICLE; no hardware is bound to a cabin POSITION; nothing guarantees one vehicle per cabin | ⛔ none | — |
+
+```mermaid
+classDiagram
+  direction LR
+  class CabinStation { <<stations.json kind cabin>> Id · Node · Vehicle: type + spawn per scenario, or a PLACED vehicle key · Positions[] }
+  class CabinPosition { seat station node+seat · VehicleSeat role (Driver · Gunner · Commander) · Hardware: driver + inputs → the device's elements }
+  class Vehicle { <<ONE per cabin per run>> its crew seats · its seat DEVICES created WITH it (StartWith) · CabinOf cabinId }
+  class DriverControls { <<new device type>> Steering · Throttle · Brake · Clutch · Gear · dashboard buttons (Engine, Lights, Horn) → writes DriveControl on ITSELF }
+  class DesignatorControls { <<BUILT — the laser designator, TKB 643, S5c>> POWER · LASE · CODE · RANGE · its look relative to the mount }
+  class Trainee { his man, seated in his position's vehicle seat · TraineeOf }
+  CabinStation *-- CabinPosition
+  CabinStation ..> Vehicle : owns, for the run
+  Vehicle *-- DriverControls : at the driver station
+  Vehicle *-- DesignatorControls : at the device station the gunner seat operates
+  CabinPosition ..> DriverControls : its hardware attaches here (Driver position)
+  CabinPosition ..> DesignatorControls : (Gunner position)
+  Trainee ..> CabinPosition : checked in for
+```
+
+*What the picture shows that prose hid: in a cabin the DEVICES belong to the VEHICLE, created with it at its crew stations, because they are part of the
+vehicle, not of a person. The HARDWARE belongs to the CABIN position: the wheel and pedals are bolted into the driver position whoever sits there. The trainee
+brings only himself (and any personal replica), and is seated in the vehicle seat of the position he checked in for.*
+
+```mermaid
+sequenceDiagram
+  participant K1 as check-in 1 (Pvt. Král → cabin-2, Driver)
+  participant K2 as check-in 2 (Pvt. Dvořák → cabin-2, Gunner)
+  participant D as deploy server
+  participant W as world
+  participant P1 as cabin-2 seat 1 (driver position)
+  participant P2 as cabin-2 seat 2 (gunner position)
+  K1->>D: DeployRequest {trainee Král, vehicle {cabin "cabin-2", type 120, spawn @Motorpool}, vehicleSeat Driver}
+  D->>D: cabin-2 has NO vehicle this run
+  D->>W: spawn the vehicle 120 at @Motorpool (its seat devices created with it: DriverControls, DesignatorControls) · CabinOf "cabin-2"
+  D->>W: spawn Král EMBARKED in the driver seat
+  D-->>P1: status {unit Král, vehicle 90011, the driver seat's device 90012}
+  P1->>W: possess Král · Attach(90012, wheel + pedals adapter)
+  K2->>D: DeployRequest {trainee Dvořák, vehicle {cabin "cabin-2", …}, vehicleSeat Gunner}
+  D->>D: cabin-2 ALREADY has vehicle 90011 (alive) ⇒ reuse
+  D->>W: spawn Dvořák EMBARKED in the gunner seat of 90011
+  D-->>P2: status {unit Dvořák, vehicle 90011, the gunner seat's device 90013 (the designator)}
+  P2->>W: operate 90013 · Attach(90013, gunner handles adapter)
+```
+
+*What the picture shows that prose hid: the vehicle is created by the FIRST request that needs it and found by the second, because the ONE deploy server keys
+it by the CABIN. Both trainees' requests go through that single serial server, so two check-ins arriving together can never make two vehicles.*
+
+| # | decision | why |
+|---|---|---|
+| E-48 | ⭐⭐⭐ **a CABIN is a station of kind `cabin`** whose POSITIONS are seat stations of its node (Player Join §12 seats); each position names the VEHICLE SEAT it occupies (Driver, Gunner, Commander …) and its fixed HARDWARE (a driver and an input map onto the seat device's elements, as a replica's `driver.inputs`, §9). A check-in for a cabin names the POSITION (or the role, the service picks a free one) | 🔒 user; the cabin's hardware is the cabin's, not a person's |
+| E-49 | ⭐⭐⭐ **the crew DEVICES belong to the VEHICLE**: a cabin-capable vehicle type declares, per crew station, the device it STARTS WITH (`SeatDto.StartWith`, as the observer HMMWV's rangefinder) and the seat that OPERATES it (`OperatedBy`). They are created WITH the vehicle, once, and survive a change of crew | 🔒 user (*"the devices need to somehow know that they belong to one single vehicle entity"*): they ARE parts of it |
+| E-50 | ⛔ **REVISED by §19 TST-10** (cabins OPERATE their seat devices; no frame fallback) — ⭐⭐ **a new device type `DriverControls`** (steering, throttle, brake, clutch, gear, dashboard buttons) whose behaviour writes a **`DriveControl`** on ITSELF (the control-unit pattern, §3.13f); the vehicle takes its `ManualDrive` from its driver station's device when that device is operated, and from the driver's station frame otherwise (one path, as the rifle device replaces the frame's aim, devices D-186). Dashboard buttons reach the vehicle through the existing verbs (`SetVehicleLights` …). ⛔ *(was: the GUNNER position uses the RWS control unit, SD-S4c — REPLACED by §20: the second position operates the laser designator)* | 🔒 user (*"what device the vehicle is represented by?"*): one device per crew position |
+| E-51 | ⭐⭐⭐ **ONE vehicle per cabin per run, by construction**: the deploy request gains `Vehicle {cabin, type, spawn}` and `VehicleSeat`; the ONE deploy server keeps `cabin → vehicle`. The first request for a cabin spawns the vehicle (`CabinOf {cabin}` on it) and then the man EMBARKED in his seat; every later request for that cabin finds the vehicle and embarks into it. Serial on one server ⇒ no race | 🔒 user (*"the first check-in does, and the second check-in for the same vehicle reuses that vehicle"*) |
+| E-52 | ⭐⭐ **or the scenario PLACES the vehicle**: the cabin names a placed vehicle's key per scenario (`vehicle: {placed: "@Truck1"}`), and each position deploys into its crew seat (Player Join D-12, built) | an exercise with a vehicle already in its position |
+| E-53 | ⭐ **the vehicle's life**: it stays while ANY position of the cabin is occupied; when the last trainee checks out it is removed (spawned) or released (placed). Destroyed in action ⇒ its crew is down; the next request for the cabin spawns a new one | the cabin owns it, not a trainee |
+| E-54 | ⭐ **each trainee is evaluated as HIMSELF**: `TraineeOf` on his man; his evaluation macro is chosen by his ROLE (`MemberEvaluation`'s per-member macro by role / designation, SR-81): the DRIVER's standards take his VEHICLE as their subject (lane keeping, speed, collisions — §13's driving indicators), the GUNNER's his shooting. One attempt each, sharing the `runId` | driving is judged on the vehicle he drives, the gunnery on the gunner |
+
+```jsonc
+// stations.json — a two-position cabin
+{ "id": "cabin-2", "name": "Vehicle cabin 2", "kind": "cabin", "node": "cabin-2", "active": true,
+  "vehicle": { "type": 120, "spawn": { "training/driving/convoy-route": "@Motorpool" },     // spawn one per run …
+               "placed": { "training/driving/checkpoint-drill": "@Truck1" } },             // … or take a placed one, per scenario
+  "positions": [
+    { "seat": 1, "vehicleSeat": "Driver",
+      "hardware": { "type": "wheel-usb-hid", "usb": { "vendorId": "0x046D", "productId": "0xC24F" },
+                    "inputs": { "axis0": "Steering", "axis1": "Throttle", "axis2": "Brake", "axis3": "Clutch",
+                                "switch0": { "element": "Gear", "positions": { "0": "R", "1": "N", "2": "1", "3": "2", "4": "3" } },
+                                "button3": "Engine", "button4": "Lights", "button5": "Horn" } } },
+    { "seat": 2, "vehicleSeat": "Gunner",                                            // §20: operates the vehicle's laser designator
+      "hardware": { "type": "handles-usb-hid", "usb": { … }, "inputs": { "axis0": "Traverse", "axis1": "Elevation", "button0": "Lase", "button1": "Power", "button2": "Code", "button3": "Range" } } } ],
+  "checkIn": { "screen": true, "external": ["ios-instructor"], "maxTrainees": 2 }, "version": 1 }
+
+// a check-in for a cabin position
+{ "station": "cabin-2", "trainee": { "militaryId": "CZ-104-88213" }, "position": "Driver" }
+
+// the deploy request it produces (appended fields)
+{ "requestId": "dr-c1", "stationNodeId": 65557 /* cabin-2 = node 21 | 1 << 16 */, "side": "Friend", "unitNetId": -70015 /* role Driver */,
+  "trainee": "7f3c…", "vehicle": { "cabin": "cabin-2", "type": 120, "spawnNetId": 61201 /* @Motorpool */ }, "vehicleSeat": "Driver",
+  "deviceCount": 0 }                                                                       // the seat's device is the VEHICLE's, not his
+```
+
+| what this exposed | lean |
+|---|---|
+| ⚠ the driver position's hardware must attach to a device the station does not create (the vehicle's) | ⭐ the status answer returns the seat device's network id (E-30's device list carries it as the VEHICLE's device for that seat); the position attaches to it |
+| ⚠ a cabin occupied by ONE trainee in a vehicle that needs a crew of two | ⭐ an AI fills the empty crew seat if the scenario allows (`crewFill: "ai"`), else the vehicle waits (the driver can still drive) |
+| ⚠ `DriveControl` vs the station frame both trying to drive | ⭐ the device wins while it is OPERATED (it has a live adapter); the frame drives only a vehicle with no operated driver device (the FPS test mode) — one input at a time, as D-186 |
+
+## 18. A CABIN check-in — examples *(🔒 user, `2026-11-29`: "show an example of the check-in for a cabin")*
+
+### 18.1 The driver checks in (the cabin is empty)
+
+```http
+POST /api/v1/checkins
+Authorization: Bearer <the instructor's IOS credential>
+
+{ "requestId": "3d8e…-01", "station": "cabin-2",
+  "trainee":   { "militaryId": "CZ-104-88213" },
+  "position":  "Driver",                         // a cabin position (or "role": "Driver" ⇒ any free position with that vehicle seat)
+  "replicas":  [],                               // a cabin's hardware is the CABIN's; he may still bring a personal replica (a rifle for a dismount)
+  "params":    { "Driver": { "steeringDeadzone": 0.02, "pedalCurve": "linear" } },   // layer ③ for the POSITION's device (§16), optional
+  "mode":      "instructorLed" }
+```
+
+```http
+201 Created
+{ "requestId": "3d8e…-01", "checkIn": "ci-77a0", "session": "s-91c2", "station": "cabin-2",
+  "trainee":  { "key": "7f3c…", "militaryId": "CZ-104-88213", "displayName": "Pvt. Adam Král", "unit": "2coy" },
+  "position": { "name": "Driver", "seatStation": 65557, "vehicleSeat": "Driver", "hardware": "wheel-usb-hid", "seen": true },
+  "vehicle":  { "cabin": "cabin-2", "state": "none-yet" },        // created by the first DEPLOY that needs it (E-51)
+  "state":    "ready", "checkedInUtc": "2026-11-29T09:00:14Z" }
+```
+
+### 18.2 The gunner checks in (the same cabin)
+
+```http
+POST /api/v1/checkins
+{ "requestId": "3d8e…-02", "station": "cabin-2", "trainee": { "militaryId": "CZ-104-88190" }, "position": "Gunner", "mode": "instructorLed" }
+
+201 Created
+{ "requestId": "3d8e…-02", "checkIn": "ci-77a1", "session": "s-91c3", "station": "cabin-2",
+  "trainee":  { "key": "9e07…", "militaryId": "CZ-104-88190", "displayName": "Pvt. Jan Dvořák", "unit": "2coy" },
+  "position": { "name": "Gunner", "seatStation": 131093, "vehicleSeat": "Gunner", "hardware": "handles-usb-hid", "seen": true },
+  "vehicle":  { "cabin": "cabin-2", "state": "alive", "netId": 90011 },   // already spawned for the driver: he joins it
+  "state":    "ready", "checkedInUtc": "2026-11-29T09:01:40Z" }
+```
+
+### 18.3 Refused — the position is taken
+
+```http
+409 Conflict
+{ "requestId": "3d8e…-03",
+  "refusal": { "code": "PositionTaken",
+               "message": "The Driver position of cabin-2 is taken by Pvt. Adam Král since 09:00.",
+               "details": { "station": "cabin-2", "position": "Driver", "heldBy": "CZ-104-88213" } } }
+// also: UnknownPosition · PositionHardwareNotSeen ("the wheel of cabin-2 is not connected") · CabinFull
+```
+
+### 18.4 The deploy requests and answers that follow (when the instructor's scenario is Live)
+
+```jsonc
+// the driver position (cabin-2 seat 1)
+{ "requestId": "dr-c1", "stationNodeId": 65557, "side": "Friend", "unitNetId": -70015 /* role Driver */,
+  "trainee": "7f3c…", "vehicle": { "cabin": "cabin-2", "type": 120, "spawnNetId": 61201 /* @Motorpool */ }, "vehicleSeat": "Driver",
+  "deviceCount": 0, "seatDeviceParamsJson": "{\"steeringDeadzone\":0.02,\"pedalCurve\":\"linear\"}" }
+
+{ "stationNodeId": 65557, "requestId": "dr-c1", "accepted": true,
+  "unitNetId": 80301,                               // Král, embarked in the driver seat
+  "vehicleNetId": 90011, "vehicleCreated": true,    // ⭐ the FIRST request for cabin-2 made the vehicle
+  "seatDeviceNetId": 90012,                         // the vehicle's DriverControls at the driver station: the position attaches its wheel here
+  "deviceCount": 0 }
+
+// the gunner position (cabin-2 seat 2)
+{ "requestId": "dr-c2", "stationNodeId": 131093, "side": "Friend", "unitNetId": -70016 /* role Gunner */,
+  "trainee": "9e07…", "vehicle": { "cabin": "cabin-2", "type": 120, "spawnNetId": 61201 }, "vehicleSeat": "Gunner", "deviceCount": 0 }
+
+{ "stationNodeId": 131093, "requestId": "dr-c2", "accepted": true,
+  "unitNetId": 80302, "vehicleNetId": 90011, "vehicleCreated": false,   // ⭐ the SAME vehicle, reused
+  "seatDeviceNetId": 90013,                                              // the vehicle's laser designator, operated from the gunner seat (§20)
+  "deviceCount": 0 }
+```
+
+| # | decision | why |
+|---|---|---|
+| E-55 | ⭐⭐ **a cabin check-in names a POSITION** (or a role); the response reports the position's seat station, its hardware and whether it is SEEN, and the cabin's vehicle state (`none-yet` · `alive` with its id) | the kiosk / IOS shows *"cabin-2: Driver Král, Gunner Dvořák — vehicle ready"* |
+| E-56 | ⭐⭐ **`params` in a cabin check-in are keyed by POSITION** and go to that position's SEAT DEVICE (layer ③ over the vehicle device type's defaults and the cabin position's own `params`, §16) | the seat device is the vehicle's; the tuning is the trainee's |
+| E-57 | ⭐ **the deploy answer for a vehicle seat carries `vehicleNetId`, `vehicleCreated` and `seatDeviceNetId`** (APPENDED to `DeployStatusTopic`): the position attaches its hardware to the seat device it is given, never to a device it created | the device belongs to the vehicle (E-49) |
+| E-58 | ⭐ **a refusal names the position and who holds it** (`PositionTaken`, `PositionHardwareNotSeen`, `CabinFull`) | the IOS re-assigns without guessing |
+
+## 19. The second independent review, folded in *(🔒 user, `2026-11-29`)*
+
+> *"Joining a course late — trainee to be evaluated as usual, just there will be no data from the time when he was not present · Check-out despawns the man
+> for training — yes · Cabin driving — reuse possession only if it really fits; keep in mind that the vehicle's view might be shared with other participants
+> (imagine a cylindrical projection screen around the cabin, watched by both driver and commander who look out of the hatch; also that possession of the
+> vehicle in the cabin mode if just driver is present is not the same as possession the vehicle in FPS game mode where the driver can control the weapon
+> systems if there is no gunner) · yes fold the fixes in"*
+
+⭐ Two independent reviewers read §1–§18 and the episode model against the code (**6 + 5 blocking, 10 + 9 important**). This section answers the stations
+findings; the episode / evaluation ones are `DESIGN_Training_Data_And_Rules.md` §18. **It WINS** over every earlier section here (STATUS known-rot). Verified
+by the coordinator before folding:
+- `SpawnArea` = `{Side, FacingDeg}` only, while `SpawnPoints.Pick` samples an outline with a 3 m clearance from anyone.
+- `DeployProcessorSystem.cs:242`: an implicit role refuses any kit ≠ 0.
+- `StationId.Of(20, 1)` = 65556, `Of(20, 2)` = 131092 (§12 was one seat off).
+- `PossessionMode` = `Fps · Riding · Operated` (`Possession.cs:13-25`: Riding = *"its human drives a vehicle"*; Operated = *"CONTROL without a body"*).
+- `MacroInsertion.cs:41-47` (no `EpisodeTag` on an inserted instance).
+- `EpisodeHandlerPayload(EpisodeId, ScenarioId, IsStart)`.
+- `MemberEvaluationBehavior.cs:196-202` (args hard-coded to `{subject, parent}`, heading 0).
+
+### 19.1 Who runs what — the module diagram the review asked for
+
+```mermaid
+graph TD
+  subgraph SVC["TrainingServer — or embedded in the editor"]
+    TS[TrainingService<br/>check-in · sessions · attempts · replicas held]
+  end
+  subgraph BRAIN["the node running THE deploy server (GameplayServerPack — the editor in all-in-one)"]
+    DS[DeployProcessorSystem<br/>+ trainee requests: validate the check-in, spawn, OUTFIT]
+    OUT[server-side outfitting<br/>EquipAtSpawn · TraineeOf · ReplicaOf · DeviceParams · CabinOf]
+    DEP[on a station's departure:<br/>close his instance · despawn · report]
+  end
+  subgraph STATION["each station node (TrainingClientPack)"]
+    TF[TrainingFlowSystem]
+    DF[DeployFlowSystem — the ONE deploy client]
+    IO[DevicePanelIoBinding — the replica / cabin adapters]
+    VIEW[the cabin's shared view — a vehicle eyepoint on its projectors]
+  end
+  TF -->|ITrainingService| TS
+  TF --> DF
+  DF -->|DeployRequest + CheckIn + Devices| DS
+  DS --> OUT
+  DS -->|validate the check-in| TS
+  DS --> DEP
+  DEP -->|attempt closed, replicas free| TS
+  DF -->|status: man, devices, vehicle| TF
+  TF --> IO
+```
+
+*What the picture shows that prose hid: everything that WRITES the world (spawn, equip, stamp, despawn) happens on the deploy server's node, which owns
+what it creates. The station only asks, operates and plugs in hardware. In the all-in-one editor every box is one process, and nothing in the picture
+changes.*
+
+### 19.2 Decisions
+
+| # | finding | decision |
+|---|---|---|
+| TST-1 | B2 a point spawn never resolves; lanes refuse each other | ⭐⭐⭐ `SpawnArea` gains **`Mode` (Area · Point)**, **`Role`** (an `EntityRef` to a `DeployRole`, null = any) and **`Site`** (an `EntityRef` to a `TrainingSite`), all unmanaged. `SpawnPoints.Pick` gains an EXACT-POINT branch (no random search); a point's clearance is **"no man spawned for this point still standing on it"**, never the 3 m rule. ⛔ SUPERSEDES §6's "relaxed clearance" lean and §7's `roles: [...]` list |
+| TST-2 | B1 implicit roles cannot carry kits; area 0 is random | ⭐⭐ **training scenarios author `DeployRole` entities** for every trainee role (an implicit role carries one kit and exists only while a man of its type lives); the station always sends a RESOLVED spawn point (`AreaNetId 0` keeps its built meaning: any area of the side, at random). §10.4 / §11 / §12 examples corrected below |
+| TST-3 | B3 DeviceEquip is an editor op | ⭐⭐⭐ **`DeviceEquip.EquipAtSpawn(world, host, type, seat, extraComponents, preAllocatedNetId)`**, a non-edit overload sharing `Equip`'s body (no undo journal, allowed while recording). The server PRE-ALLOCATES the devices' network ids (as `SpawnerOf` does for the man, CE-4266) and creates them in the SAME batch as the man, with `PresetSeatIntent{HostNetworkId, Seat}`, `ReplicaOf` and `DeviceParams` carrying their FINAL values (CLAUDE.md "add it WITH its final value"). `PendingSpawn` gains the devices; the answer waits for all (E-30) |
+| TST-4 | B5 the station cannot write the man | ⭐⭐⭐ **the SERVER stamps `TraineeOf {traineeKey, checkIn, site, runId}` at creation** (in the man's creation components). ⭐ This document OWNS `TraineeOf`; it holds no attempt id (attempts live with the evaluation instance, data-and-rules §18). ⛔ SUPERSEDES every station-side "binder stamps TraineeOf" (§2, §6, §11, data-and-rules G-4b) |
+| TST-5 | B4 the wire shape has no precedent | ⭐⭐⭐ **the house pattern**: `[DdsManaged] string Trainee`, `[DdsManaged] string CheckIn` (TST-8), `[DdsManaged] List<DeployDeviceWire> Devices` (`long TkbType; [DdsManaged] string Replica; [DdsManaged] string ParamsJson; sbyte Seat`), and for a cabin `[DdsManaged] string Cabin; long VehicleType; int VehicleSpawnNetId; [DdsManaged] string VehicleSeat`. The status: `[DdsManaged] List<int> DeviceNetIds; int VehicleNetId; bool VehicleCreated; int SeatDeviceNetId`. All APPENDED. ⭐ An IDL-generation rail precedes READY-TO-BUILD. ⛔ SUPERSEDES §11's `FixedString` / `[InlineArray]` structs |
+| TST-6 | B6 Leave does not despawn | ⭐⭐ 🔒 **a TRAINING `Leave` (a request carrying `Trainee`) DESPAWNS his man and the devices made for him**; a game player's `Leave` keeps today's release. The cabin's vehicle follows E-53 |
+| TST-7 | I3 a retry spawns a second man | ⭐⭐ the server dedups on (station, `RequestId`) and refuses a role request from a station already Playing a man (*"already deployed"*); **the training flow drives the existing `DeployFlowSystem`** (the ONE deploy client, which already waits for a server) — ⛔ never a second client |
+| TST-8 | I9 an unauthenticated `Trainee` | ⭐⭐ the request carries the **`CheckIn` id**; the server accepts a trainee request only for a check-in the SERVICE confirms is open at that station (the server's node holds an `ITrainingService` client, answers cached for the check-in's life) |
+| TST-9 | I2 the cabin table is session state | ⭐⭐ a cabin's vehicle is FOUND by querying the world for **`CabinOf {cabin}`** (recorded, replicated) — a failover server finds it; never a session table. The man embarks through `PresetSeatIntent{HostNetworkId, Seat}` with the vehicle's pre-allocated id, in the same batch |
+| TST-10 | I1 + 🔒 user: cabin driving | ⭐⭐⭐ **a cabin is NOT `Riding`.** Riding is the game's FPS drive: the station drives the vehicle AND runs its weapons when no gunner is there. **A cabin POSITION OPERATES its seat device** (the built `PossessionMode.Operated`: control without a body); the trainee's man is spawned SEATED and is not possessed as a body. The vehicle takes its drive ONLY from its driver-station device (`DriveControl`); its gunner-station device ONLY from the gunner position (⭐ §20: that device is the laser designator); an unmanned position leaves its function unmanned (or AI crew fill, §17). The drive model gains **`Brake` (0…1) and `Gear` (sbyte)** beside `Forward` / `Steer`, read by the vehicle model when present; a clutch is later. ⛔ SUPERSEDES E-50's "the frame drives a vehicle with no operated device" for cabins (the FPS test mode stays the game's Riding) |
+| TST-11 | 🔒 user: the shared view | ⭐⭐⭐ **a cabin renders ONE view from a VEHICLE EYEPOINT**, shared by every position: the devices §3v mechanism (a view shows a SOURCE — a device, a weapon sight, a cockpit), here the vehicle's eyepoint named in `stations.json` (`display: {source: {vehicleSeat: "Commander", eye: "hatch"}, channels: [{yawDeg: -60, fovDeg: 60}, {yawDeg: 0, …}, {yawDeg: 60, …}]}`) on the cabin's projectors. A position's OWN device view (the gunner's sight) goes on that position's own monitor. No trainee's head drives the shared view |
+| TST-12 | I6 an invented weapon enum | ⭐⭐ ⛔ no new enum: **the device type names the weapon MOUNT TYPE it fires** (`DeviceDefDto.WeaponMountType`, a TKB weapon id); **the SERVER** (it has the TKB and the world) picks the role's kit whose person type carries that mount, never the station from kit labels. ⛔ SUPERSEDES §13 E-37's `Weapon` category and station-side match |
+| TST-13 | I5 the reload writes the weapon | ⭐⭐ **the man's brain READS the device's `Magazine` element** (the same tick-start read as `WeaponDeviceAim`, devices D-186) and reloads HIS weapon through the `Magazine` rule (a manual reload request); the device never writes the weapon. Devices §3.13g gains the `Magazine` element (D-200); `MagRelease` stays dropped (D-196). ⛔ SUPERSEDES W-5's `WeaponReload` |
+| TST-14 | I7 the wrong validator | ⭐ **`BehaviorParamsValidation.Validate`** (CE-2377, unknown members disallowed): in the service (against the exported schema, E-47) and on the SERVER at spawn (the authority); the station needs no behaviour registry. ⛔ SUPERSEDES E-44's `StepRunner.CheckArgs` |
+| TST-15 | I8 crash / partition | ⭐⭐ on a station's DEPARTURE (`NodeDeparted`) **the server** closes his evaluation instance (Aborted "station lost"), despawns his man and devices, and reports to the service; the service frees replicas only after the server's report or a heartbeat timeout — ⛔ never while the station's heartbeat is alive. ⛔ REVISES E-41 |
+| TST-16 | I10 testability | ⭐ the device records **`DeviceInputBinding {replicaId, sourceKind}`** itself, from the source of the input events it merges (`DeviceInputSource` travels in every event) — recorded, readable by `checks.json`; **an episode recording includes its participants** (the filter: `EpisodeTag == e` OR `TraineeOf.site == e`'s site). Tracker hot-plug: a replica's events stopping make the device show *"no signal"* (the merge's hold expiry) and the station reports `ReplicaLost` to the service |
+| TST-17 | minor | §12 / §17 / §18 station ids corrected (`node | seat << 16`: seat 1 = 65556 on node 20); cabin-2 is node 21. Device types 650–654 are PLACEHOLDERS, allocated from the coordinator block when built. `B-0002` / `M-0005` join the replicas example. Devices D-189's "calibrated once per lane" moves to this document's §8 (station + spawn point) |
+
+## 20. The cabin's gunner seat operates the LASER DESIGNATOR, not a gun *(🔒 user, `2026-11-29`, R-4302)*
+
+> *"in part 8 'The cabin' avoid working with the gun device … use another device instead for the gunner seat (laser target designator for example)"*
+
+⭐ **It WINS over §17–§19 wherever they name the gunner's device** (the RWS control unit, the `Trigger` button, *"its weapons"*). The rest of the cabin (check-in,
+one vehicle per cabin, Operated not Riding, the shared view) is unchanged.
+
+| the decision rests on | code — how it IS | design |
+|---|---|---|
+| the laser designator is BUILT: POWER · LASE · CODE · RANGE, the duty cycle, the HUD panels 16–19, its own view source | ✅ `DesignatorBehavior.cs`, `DesignatorHudGizmo.cs`, TKB 643 (`NedTkbCatalog.cs:355-368`); `dv-ltd-procedure`, `dv-ltd-linked` pass | ✅ devices §3.13d S5c AS BUILT |
+| a vehicle can carry a device in a STATION that a crew seat OPERATES, created with the vehicle | ✅ `SeatDto.StartWith` + `OperatedBy` — the observer HMMWV's rangefinder (`NedTkbCatalog.cs:263-275`) | ✅ devices D-1″ |
+| a mounted device's look is RELATIVE TO ITS MOUNT, from its own input; the world pose walks the station | ✅ `DeviceLooks.Follow`, `DevicePoses.TryWorld` (`DevicePose.cs:52-120`) | ✅ devices D-48 |
+| ⛔ nothing turns handle RATES (Traverse, Elevation) into the device's look | ⛔ `DeviceControl.Orientation` is an absolute look | — ⇒ the cabin's handles adapter integrates them (CE-4749) |
+
+| # | decision | why |
+|---|---|---|
+| E-59 | ⭐⭐⭐ **the cabin vehicle type's GUNNER seat OPERATES a device station that STARTS WITH the laser designator** (TKB 643) — the observer HMMWV's shape with the designator in place of the rangefinder, and no turret weapon. The gunner position's hardware maps `Traverse` / `Elevation` onto the designator's look and its buttons onto POWER · LASE · CODE · RANGE | 🔒 user; the device is built, so stage 8 builds no new device for this seat |
+| E-60 | ⭐⭐ **no change to `DesignatorBehavior`**: the cabin only MOUNTS it and feeds its input; the gunner's own monitor shows the designator's built view source and HUD | one implementation per concept (ruling 9) |
+| E-61 | ⭐ **the gun control unit (devices §3.13f SD-S4c) leaves the training plan**: CE-4749 is rewritten to the designator position; the device design itself is untouched | the user's scope, not a judgement on that design |
+| E-62 | ⭐⭐ 🔒 **clarified (user, same day): the concern is GUIDED AMMUNITION** — *"magazine and rifle is not an issue, this is ok, guided ammo is the problem"*. ⇒ the rifle device and its magazine (CE-4738, TST-13) stay in the plan; ⛔ no training scenario fires a guided round, and the cabin's designator scenarios only LASE (no seeker, no guided bomb, devices SD-S6b) | the designator itself is built and guides nothing unless a seeker is in the scene |

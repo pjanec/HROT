@@ -435,7 +435,289 @@ s.callout(x + 240, y + 260, x + 160, y + 310, ["the bore line: muzzle → face"]
 s.callout(x + 495, y + 178, x + 560, y + 128, ["a miss: hollow red ring", "where the line crossed"])
 y = legend(x, y + SH + 14, "the Training layer toggle · on every target face: each shot's trace (blue before, dashed after), the holes numbered (a miss as a hollow red ring where the line crossed the face's plane) · the selected / hovered shot's bore line from the muzzle to the face · the hover card: shot, shooter, range, zone and points, steadiness, reaction, time · shots up to the replay's current time only",
            ["⭐ It reads the recorded AimedShot entities (T-37) — the same records the debrief and the measures read.",
-            "PROPOSAL: a bore line for the hovered shot only (all of them clutter a 40-shot course); the layer sits beside the existing Fire traces toggle."])
+            "⭐ A bore line for the HOVERED shot only (T-85); the layer sits beside the existing Fire traces toggle. Holes are drawn from the AimedShots (T-75)."])
 
 s.save(os.path.join(OUT_DIR, "marksmanship-debrief.svg"))
+
+# ══ the ENGAGEMENT + LANE sheet (DESIGN_Marksmanship_Training.md §8, §9) ═══════════════════════════════════════════════════
+s = Svg(W, 1300, "Marksmanship — the ENGAGEMENT debrief and the shooting LANE  (DESIGN_Marksmanship_Training §8, §9)",
+        "Full colour = SPECIFIED · grey dashed + 'unchanged' = CONTEXT · people, ids and units are invented examples.")
+SKULL_X = FA.SKULL; PERSON = FA.USER
+
+
+def figure(cx, top, k, hits=(), view="front", dim=False):
+    """The STANDARD standing figure (§9 T-97), front view, from the person's ten part boxes (BodyParts 0–9): k = px per metre; top = the head's top.
+    hits = [(part, u, v, colour, label)] — u, v in the part's own unit box (−0.5 … 0.5 across, −0.5 … 0.5 up), mapped onto that part's drawn box."""
+    z0 = top + 1.74 * k                              # the ground
+    def Z(z): return z0 - z * k
+    parts = {5: (0, 1.62, 0.22, 0.24), 4: (0, 1.24, 0.40, 0.50), 6: (-0.26, 1.30, 0.10, 0.30), 8: (0.26, 1.30, 0.10, 0.30),
+             7: (-0.27, 1.00, 0.09, 0.28), 9: (0.27, 1.00, 0.09, 0.28), 0: (-0.10, 0.70, 0.16, 0.46), 2: (0.10, 0.70, 0.16, 0.46),
+             1: (-0.10, 0.25, 0.13, 0.44), 3: (0.10, 0.25, 0.13, 0.44)}
+    fill = "#3A4450" if not dim else "#2A2E34"
+    if view == "back": parts = {k_: (-v[0],) + v[1:] for k_, v in parts.items()}   # seen from behind: his right is on the viewer's right
+    for pid, (x, z, w, h) in parts.items():
+        rx = 11 if pid == 5 else 4
+        s.rect(cx + (x - w / 2) * k, Z(z + h / 2), w * k, h * k, fill, stroke="#59626E", rx=rx, sw=1)
+    s.text(cx, Z(-0.08) + 4, view, "#8A8A96", 10, "middle")
+    for (pid, u, v, col, lab) in hits:
+        x, z, w, h = parts[pid]
+        hx = cx + (x + u * w) * k; hy = Z(z + v * h)
+        s.raw(f"<circle cx='{hx:.1f}' cy='{hy:.1f}' r='4.2' fill='{col}' stroke='#000' stroke-width='1'/>")
+        if lab: s.text(hx + 6, hy - 4, lab, "#FFFFFF", 10, weight="bold")
+
+
+# ── T11 · the engagement debrief — overview ────────────────────────────────────────────────────────────────
+x, y = COL[0], 70
+y = head(x, y, "T11 · ENGAGEMENT DEBRIEF — a card per enemy, hits on the standard figure (§9 T-97)",
+         "Scope: the body of the engagement debrief controller (the shared verdict header above it); the card strip scrolls when there are more figures.")
+top = screen(x, y, SW, SH + 40)
+s.rect(x + 16, top + 10, 200, 44, "#3A1E1E", rx=5); s.glyph(FA.CIRCLE_XMARK, x + 26, top + 21, C.ERR, 20)
+s.text(x + 54, top + 30, "NO-GO", C.ERR, 16, weight="bold"); s.text(x + 54, top + 46, "civilian hit — a required standard", C.SUB, 10.5)
+s.text(x + 232, top + 28, "Compound clearance · Expert · M-10 · attempt 2", C.TXT, 12.5)
+s.text(x + 232, top + 46, "3 of 4 enemies down · 11 rounds · 1 no-shoot hit", C.SUB, 11.5)
+cards = [("Enemy 1", "down", C.GREEN, "42 m", "1.8 s", "2 / 2", [(4, -0.1, 0.25, "#FFFFFF", "1"), (5, 0.1, 0.0, "#FFFFFF", "2")]),
+         ("Enemy 2", "down", C.GREEN, "65 m", "3.4 s", "3 / 4", [(4, 0.2, -0.1, "#FFFFFF", "1"), (4, -0.25, 0.3, "#FFFFFF", "3"), (8, 0.0, 0.2, "#FFFFFF", "4")]),
+         ("Enemy 3", "hit", C.AMBER, "90 m", "5.1 s", "1 / 3", [(2, 0.2, 0.1, "#FFFFFF", "2")]),
+         ("Civilian", "no-shoot", C.ERR, "38 m", "—", "1", [(6, 0.0, -0.2, C.ERR, "1")])]
+cx0 = x + 16
+for i, (nm, out, oc, rng, t1, hr, hits) in enumerate(cards):
+    cx = cx0 + i * 162
+    s.rect(cx, top + 68, 154, 300, C.SECTION, rx=5, stroke=(C.ERR if out == "no-shoot" else None), sw=1.6)
+    s.glyph(PERSON, cx + 10, top + 78, C.RED if out != "no-shoot" else C.GREEN, 13); s.text(cx + 30, top + 90, nm, C.TXT, 12.5)
+    chip(cx + 154 - text_width(out, 11) - 22, top + 77, out, "#0F0F0F", oc)
+    figure(cx + 77, top + 104, 92, hits)
+    s.text(cx + 10, top + 300, f"range {rng}", C.SUB, 11); s.text(cx + 144, top + 300, f"hits {hr}", C.SUB, 11, "end")
+    s.glyph(STOPWATCH, cx + 10, top + 310, C.AMBER, 11); s.text(cx + 26, top + 320, f"first hit {t1}", C.SUB, 11)
+    s.glyph(0xf03d, cx + 10, top + 334, C.TEAL, 11); s.text(cx + 28, top + 344, "watch", C.INFO, 11)
+s.text(x + 16, top + 392, "Indicators: first-round hits 2/4 · rounds per enemy down 2.7 · torso / head 6 of 7 · exposure 14 s", C.SUB, 11)
+y = legend(x, y + SH + 54, "the verdict (a required no-shoot failure first) · one CARD per enemy and per civilian: the icon, the outcome chip (down green · hit amber · no-shoot red), the STANDARD standing figure with his hits numbered in firing order (white; a civilian's in red), range, hits / rounds at him, time from his first exposure to the first hit, Watch (DAR at his first shot) · the engagement indicators",
+           ["⭐ Each hit is a HitMarks entry (part + point in the part's own box) drawn on the same part of the standard figure — exact WHERE, independent of his pose (T-97).",
+            "⭐ How he stood is the 3-D replay's job: Watch enters During Action Review (T-98)."])
+
+# ── T12 · one enemy card opened ───────────────────────────────────────────────────────────────────────────
+x, y = COL[1], 70
+y = head(x, y, "T12 · ENGAGEMENT ▸ one enemy opened — front / back, his rounds, DAR seeks (§9)",
+         "Scope: the card enlarged: the figure front and back (a hit's face says which side it entered), every round fired at him.")
+top = screen(x, y, SW, SH + 40)
+s.glyph(PERSON, x + 16, top + 12, C.RED, 15); s.text(x + 38, top + 26, "Enemy 2 · rifleman · 65 m", C.TXT, 14)
+chip(x + 226, top + 13, "down", "#0F0F0F", C.GREEN)
+figure(x + 90, top + 52, 150, [(4, 0.2, -0.1, "#FFFFFF", "1"), (4, -0.25, 0.3, "#FFFFFF", "3")], "front")
+figure(x + 250, top + 52, 150, [(8, 0.0, 0.2, "#FFFFFF", "4")], "back")
+lx = x + 350
+s.separator_text(lx, top + 44, "Rounds at him", x + SW - 16)
+rows = [("1", "3.4 s", "torso · front", "hit", C.GREEN), ("2", "3.9 s", "— passed 0.3 m left", "miss", C.GREY),
+        ("3", "4.3 s", "torso · front", "hit", C.GREEN), ("4", "5.0 s", "upper arm R · back", "hit", C.GREEN)]
+ry = top + 72
+for n, t, where, res, col in rows:
+    s.rect(lx, ry - 2, 314, 26, "#2C3A52" if n == "3" else C.NEUTRAL, rx=3)
+    s.text(lx + 10, ry + 15, n, C.AMBER, 12, weight="bold"); s.text(lx + 30, ry + 15, t, C.SUB, 11.5)
+    s.text(lx + 80, ry + 15, where, C.TXT, 11.5); s.text(lx + 260, ry + 15, res, col, 11.5)
+    s.glyph(0xf03d, lx + 292, ry + 4, C.TEAL, 11)
+    ry += 30
+s.separator_text(lx, ry + 6, "Timings", x + SW - 16)
+s.text(lx + 10, ry + 40, "exposed at 0.0 s · first shot 3.4 s · down at 4.3 s", C.SUB, 11.5)
+s.glyph(HAND, lx + 10, ry + 52, C.TEAL, 12); s.text(lx + 30, ry + 63, "steadiness before shot 1: 0.9 mil", C.SUB, 11.5)
+btn(lx, top + SH - 18, 150, "Watch from exposure", 0xf03d, C.TEAL)
+btn(lx + 160, top + SH - 18, 150, "Back to enemies", ARROW_R, C.TXT)
+y = legend(x, y + SH + 54, "the figure FRONT and BACK (a mark's face picks the view) with the hits numbered · the rounds fired at him: number, time since his exposure, where it struck (part · side) or how it missed, a seek (DAR) per row · his timings and steadiness · Watch from his exposure · Back",
+           ["⭐ A miss's distance is the AimedShot's closest pass to his torso plane (T-99, an approximation, stated)."])
+
+# ── T13 · the shooting LANE in the editor ─────────────────────────────────────────────────────────────────
+x, y = COL[0], 700
+y = head(x, y, "T13 · EDITOR — shooting LANES with their COURSE macro relocated (§8 T-86, T-87)",
+         "Scope: the map with two lanes and the Details form of the selected lane. The map and the form's other rows are context.")
+s.rect(x, y, SW, SH + 40, "#2B3324", stroke=C.BORDER); ctx(x + 4, y + 4, SW - 8, SH + 32, "unchanged — the 2-D map")
+import math
+def lane(ox, oy, hdg, sel, label):
+    a = math.radians(hdg); dx, dy = math.sin(a), -math.cos(a); px, py = math.cos(a), math.sin(a)
+    L, Wd = 300, 46
+    pts = [(ox - px * Wd / 2, oy - py * Wd / 2), (ox + px * Wd / 2, oy + py * Wd / 2), (ox + px * Wd / 2 + dx * L, oy + py * Wd / 2 + dy * L), (ox - px * Wd / 2 + dx * L, oy - py * Wd / 2 + dy * L)]
+    s.raw("<polygon points='" + " ".join(f"{a_:.0f},{b_:.0f}" for a_, b_ in pts) + f"' fill='{'#3A4A2A' if sel else '#33402A'}' stroke='{C.AMBER if sel else '#6B7F4A'}' stroke-width='{1.8 if sel else 1}' stroke-dasharray='{'' if sel else '4 3'}'/>")
+    for d, off in ((60, -10), (120, 12), (180, -6), (240, 8)):
+        tx_, ty_ = ox + dx * d + px * off, oy + dy * d + py * off
+        s.rect(tx_ - 5, ty_ - 5, 10, 10, "#D8C9A8", rx=1)
+    s.raw(f"<path d='M{ox + dx * 140 + px * 18:.0f} {oy + dy * 140 + py * 18:.0f} L{ox + dx * 200 - px * 18:.0f} {oy + dy * 200 - py * 18:.0f}' stroke='{C.VIOLET}' stroke-width='1.5' stroke-dasharray='4 3'/>")
+    s.raw(f"<circle cx='{ox}' cy='{oy}' r='9' fill='{C.BLUE}' stroke='#FFFFFF' stroke-width='1.5'/>")
+    s.raw(f"<path d='M{ox} {oy} L{ox + dx * 34:.0f} {oy + dy * 34:.0f}' stroke='#FFFFFF' stroke-width='2.2'/>")
+    s.glyph(FA.PERSON_RIFLE, ox - 6, oy + 12, C.BLUE, 12)
+    s.text(ox - px * 40 - 10, oy - py * 40 + 26, label, C.AMBER if sel else C.SUB, 11.5, "middle")
+lane(x + 170, y + 400, 0, True, "Lane 3")
+lane(x + 470, y + 410, 32, False, "Lane 4")
+s.callout(x + 180, y + 395, x + 250, y + 360, ["the firing point = the lane's anchor", "and the trainee's spawn, facing down-range"])
+s.callout(x + 175, y + 160, x + 230, y + 90, ["the course's targets and mover path,", "relocated from the macro's anchor"])
+y = legend(x, y + SH + 54, "each ShootingLane drawn as its footprint (width × length) from the firing point down-range · the firing point (blue dot, a heading tick, the trainee icon) · its course's targets and mover path where the expander put them · the selected lane outlined",
+           ["⭐ Lane 4 runs the SAME course turned 32°: the macro's authored anchor → the lane (SR-127). Dragging or turning a lane moves its whole course (SR-157)."])
+
+# ── T14 · the lane's Details form ─────────────────────────────────────────────────────────────────────────
+x, y = COL[1], 700
+y = head(x, y, "T14 · DETAILS ▸ the Lane form — course, its arguments, the trainee seat (§8)",
+         "Scope: a new Details form for a ShootingLane. Every row is an ordinary FormRow; the course row is the macro instance's macro.")
+s.window(x, y, SW, SH + 40, "Details — Lane 3", ("ShootingLane", "#0F0F0F", C.AMBER))
+fy = y + 34
+s.header(x + 10, fy, SW - 20, "Lane", FA.ROUTE, C.AMBER); fy += 30
+for lab, ctrl, args in [("Firing point", "field", ("x 214.0  y -88.5  z 312.1", )), ("Down-range", "field", ("0.0°  (north)", )), ("Width / length", "field", ("6 m · 320 m", ))]:
+    s.form_row(x + 22, fy, lab, 150, ctrl, 300, *args); fy += 26
+s.header(x + 10, fy + 4, SW - 20, "Course", FA.TARGET, C.RED); fy += 34
+s.form_row(x + 22, fy, "Course macro", 150, "combo", 300, "courses/field-fire-50-300", glyph=FA.CUBES, gc=C.VIOLET); fy += 26
+s.form_row(x + 22, fy, "Exposures", 150, "field", 300, "20 rows · 3 groups shuffled", dis=True); fy += 26
+s.form_row(x + 22, fy, "Shuffle seed", 150, "field", 300, "per attempt (recorded)", dis=True); fy += 26
+s.form_row(x + 22, fy, "Up seconds", 150, "field", 300, "5 – 10 s  (a course argument)"); fy += 26
+s.header(x + 10, fy + 4, SW - 20, "Trainee", FA.USER, C.BLUE); fy += 34
+s.form_row(x + 22, fy, "Seat", 150, "combo", 300, "Trainee — rifleman (spawns here)", glyph=FA.PERSON_RIFLE, gc=C.BLUE); fy += 26
+s.form_row(x + 22, fy, "Station", 150, "field", 300, "lane-3-pc", hint=True); fy += 34
+btn(x + 22, fy, 180, "Preview the course", FA.PLAY, C.GREEN)
+btn(x + 212, fy, 180, "Open the course macro", FA.CUBES, C.VIOLET)
+y = legend(x, y + SH + 54, "the Lane form: firing point, down-range heading, footprint · Course: the course macro (a combo of macros/courses/), its read-only exposure count and shuffle, its arguments as ordinary rows · Trainee: the seat that spawns here, the station config that owns this lane (Q-39) · Preview plays the schedule on the map; Open edits the macro",
+           ["PROPOSAL: the form's rows and buttons; the schedule's own table editor is later (Q-38)."])
+s.save(os.path.join(OUT_DIR, "marksmanship-engagement-lanes.svg"))
+
+# ══ the WEB APP sheet (DESIGN_Trainee_Training_And_Assessment.md §24 — Blazor WebAssembly + MudBlazor) ════════════════════
+s = Svg(W, 1420, "Training web app — instructor pages  (DESIGN_Trainee_Training_And_Assessment §10, §23 T-58, §24 — Blazor WebAssembly + MudBlazor)",
+        "Drawn in MudBlazor's default Material look (a browser app, not the ImGui station) · people, ids and units are invented examples.")
+MP = "#594AE2"; MBG = "#F5F5F5"; MCARD = "#FFFFFF"; MTX = "#424242"; MSUB = "#757575"; MLINE = "#E0E0E0"
+
+
+def mpage(x, y, w, h, title, active):
+    s.rect(x, y, w, h, MBG, stroke="#BDBDBD")
+    s.rect(x, y, w, 40, MP); s.glyph(GRAD, x + 14, y + 12, "#FFFFFF", 16); s.text(x + 40, y + 26, "HROT Training", "#FFFFFF", 14, weight="bold")
+    s.text(x + w - 16, y + 26, "Sgt. Petr Novák · Instructor", "#FFFFFF", 12, "end")
+    s.rect(x, y + 40, 150, h - 40, MCARD, stroke=MLINE)
+    for i, (nm, g) in enumerate((("Units", FA.USERS), ("Trainees", FA.USER), ("Scenarios", FA.TARGET), ("Plans", FA.LIST_CHECK), ("Audit", CLIP))):
+        yy = y + 54 + i * 34
+        if nm == active: s.rect(x + 6, yy - 6, 138, 28, "#EDEBFC", rx=4)
+        s.glyph(g, x + 16, yy, MP if nm == active else MSUB, 13); s.text(x + 38, yy + 12, nm, MP if nm == active else MTX, 12.5)
+    s.text(x + 168, y + 66, title, MTX, 17)
+    return x + 168, y + 80
+
+
+def mcard(x, y, w, h, title=None):
+    s.rect(x + 1, y + 2, w, h, "#E3E3E3", rx=4); s.rect(x, y, w, h, MCARD, rx=4)
+    if title: s.text(x + 14, y + 22, title, MTX, 13, weight="bold")
+
+
+def mchip(x, y, label, fg, bg):
+    w = text_width(label, 11) + 16; s.rect(x, y, w, 18, bg, rx=9); s.text(x + w / 2, y + 13, label, fg, 11, "middle"); return w
+
+
+def mbtn(x, y, w, label, primary=True):
+    s.rect(x, y, w, 30, MP if primary else MCARD, rx=4, stroke=None if primary else MP)
+    s.text(x + w / 2, y + 20, label.upper(), "#FFFFFF" if primary else MP, 11.5, "middle", "bold")
+
+
+PW, PH = 680, 520
+# ── W1 · a unit's overview ─────────────────────────────────────────────────────────────────────────────────
+x, y = COL[0], 70
+y = head(x, y, "W1 · UNITS ▸ 2nd Company — who holds what, who is due, who is stalled (§10)",
+         "Scope: the unit page: per skill area the level distribution, then the trainee table (MudDataGrid: sort, filter, page).")
+cx, cy = mpage(x, y, PW, PH, "2nd Company · Marksmanship — rifle", "Units")
+mcard(cx, cy, 480, 120, "Levels held")
+levels = [("Basic", 14, C.GREEN), ("Qualified", 9, "#7CB342"), ("Advanced", 3, "#FB8C00"), ("Expert", 1, "#E53935"), ("none", 5, "#BDBDBD")]
+bx = cx + 14
+for nm, n, col in levels:
+    w = n * 13; s.rect(bx, cy + 40, w, 26, col); s.text(bx + w / 2, cy + 58, str(n), "#FFFFFF" if nm != "none" else MTX, 11, "middle"); bx += w
+lx_ = cx + 14
+for nm, n, col in levels:
+    s.rect(lx_, cy + 82, 10, 10, col, rx=2); s.text(lx_ + 14, cy + 91, nm, MSUB, 11); lx_ += 22 + text_width(nm, 11)
+s.text(cx + 14, cy + 112, "mean proficiency 0.61 ▲ +0.04 in 4 weeks", MSUB, 11)
+gx, gy = cx, cy + 134
+mcard(gx, gy, 500, 270)
+cols = [("Trainee", 0), ("Level", 150), ("Proficiency", 232), ("Trend", 330), ("Last", 400)]
+for nm, dx in cols: s.text(gx + 14 + dx, gy + 24, nm, MSUB, 11.5, weight="bold")
+s.line(gx + 8, gy + 32, gx + 472, gy + 32, MLINE)
+rowsW = [("Pvt. Adam Král", "Basic", 0.68, [0.4, 0.5, 0.6, 0.68], "today", None),
+         ("Pvt. Jan Dvořák", "Qualified", 0.81, [0.7, 0.75, 0.8, 0.81], "2 d", None),
+         ("Cpl. Eva Malá", "Qualified", 0.44, [0.6, 0.52, 0.47, 0.44], "9 d", "falling"),
+         ("Pvt. Tomáš Šimek", "Basic", 0.30, [0.3, 0.3, 0.31, 0.30], "21 d", "stalled"),
+         ("Pvt. Lukáš Beneš", "—", 0.0, [], "never", None)]
+ry_ = gy + 50
+for nm, lvl, pr, tr, last, flag in rowsW:
+    s.text(gx + 14, ry_, nm, MTX, 12)
+    s.text(gx + 164, ry_, lvl, MTX, 12)
+    s.rect(gx + 246, ry_ - 9, 70, 8, "#EEEEEE", rx=2)
+    if pr: s.rect(gx + 246, ry_ - 9, 70 * pr, 8, ramp(1 - pr), rx=2)
+    if tr:
+        pth = " ".join(f"{'M' if i == 0 else 'L'}{gx + 344 + i * 14} {ry_ - 4 - v * 14:.0f}" for i, v in enumerate(tr)); s.raw(f"<path d='{pth}' stroke='{MP}' stroke-width='1.6' fill='none'/>")
+    s.text(gx + 414, ry_, last, MSUB, 11.5)
+    if flag: mchip(gx + 446, ry_ - 13, flag, "#FFFFFF", "#E53935" if flag == "stalled" else "#FB8C00")
+    s.line(gx + 8, ry_ + 12, gx + 492, ry_ + 12, MLINE); ry_ += 40
+s.text(gx + 470, gy + 262, "1–5 of 32  ‹  ›", MSUB, 11, "end")
+y = legend(x, y + PH + 14, "the app bar (the signed-in instructor), the navigation drawer (Units · Trainees · Scenarios · Plans · Audit) · a LEVELS card (the stacked distribution per level, the unit's mean proficiency and its 4-week trend) · the trainee GRID: level, proficiency bar (the HUD's colour ramp), a trend sparkline, last practised, a chip for stalled (no progress in N attempts) or falling",
+           ["⭐ Every figure is derived by the service from attempts + progress events (§10, T-57); a per-unit index keeps it cheap (T-72).",
+            "PROPOSAL: the unit and area pickers sit in the page title; a row click opens W2."])
+
+# ── W2 · a trainee's page ─────────────────────────────────────────────────────────────────────────────────
+x, y = COL[1], 70
+y = head(x, y, "W2 · TRAINEES ▸ Pvt. Adam Král — levels, the proficiency curve, indicator trends, his attempts",
+         "Scope: one trainee's page as an instructor sees it (the trainee sees the same page about himself only, Q-37).")
+cx, cy = mpage(x, y, PW, PH, "Pvt. Adam Král · CZ-104-88213 · 2nd Coy", "Trainees")
+mcard(cx, cy, 236, 92, "Marksmanship — rifle")
+mchip(cx + 14, cy + 34, "Level 1 · Basic", "#FFFFFF", "#43A047"); s.text(cx + 14, cy + 72, "proficiency 0.68 · nearly ready", MSUB, 11.5)
+mcard(cx + 246, cy, 230, 92, "Rehearsal")
+s.text(cx + 260, cy + 46, "M-6 Qualification: NO-GO 27 Nov", "#E53935", 11.5); s.text(cx + 260, cy + 66, "opens after: cool-down 5 h ·", MSUB, 11.5); s.text(cx + 260, cy + 82, "1 more training run (T-56)", MSUB, 11.5)
+mcard(cx, cy + 104, 476, 150, "Proficiency (weekly)")
+pts = [0.15, 0.22, 0.35, 0.33, 0.44, 0.52, 0.55, 0.62, 0.68]
+gx0, gy0, gw, gh = cx + 20, cy + 134, 440, 104
+s.line(gx0, gy0 + gh * 0.2, gx0 + gw, gy0 + gh * 0.2, "#43A047", 1, "4 3"); s.text(gx0 + gw, gy0 + gh * 0.2 - 4, "ready 0.8", "#43A047", 10, "end")
+pth = " ".join(f"{'M' if i == 0 else 'L'}{gx0 + i * gw / 8:.0f} {gy0 + gh - v * gh:.0f}" for i, v in enumerate(pts)); s.raw(f"<path d='{pth}' stroke='{MP}' stroke-width='2.2' fill='none'/>")
+for i, v in enumerate(pts): s.raw(f"<circle cx='{gx0 + i * gw / 8:.0f}' cy='{gy0 + gh - v * gh:.0f}' r='3' fill='{MP}'/>")
+mcard(cx, cy + 266, 476, 160, "Attempts")
+for nm, dx in [("Date", 0), ("Scenario", 90), ("Kind", 250), ("Result", 330), ("Score", 410)]: s.text(cx + 14 + dx, cy + 310, nm, MSUB, 11.5, weight="bold")
+att = [("28 Nov 14:02", "M-4 Field fire", "Training", "GO", "71"), ("27 Nov 09:40", "M-6 Qualification", "Rehearsal", "NO-GO", "52"), ("26 Nov 16:15", "M-4 Field fire", "Training", "NO-GO", "58")]
+ay = cy + 334
+for d, sc, k, r, v in att:
+    s.text(cx + 14, ay, d, MTX, 11.5); s.text(cx + 104, ay, sc, MTX, 11.5); s.text(cx + 264, ay, k, MSUB, 11.5)
+    mchip(cx + 344, ay - 13, r, "#FFFFFF", "#43A047" if r == "GO" else "#E53935"); s.text(cx + 446, ay, v, MTX, 11.5, "end"); ay += 28
+y = legend(x, y + PH + 14, "per area: the level chip and proficiency · a REHEARSAL card that says why the next one is not open yet (the cool-down left and the re-training still owed, T-56) · the weekly proficiency chart (MudChart line) with the ready line · the ATTEMPTS grid: date (UTC shown local), scenario, kind, GO / NO-GO / Aborted chip, score",
+           ["⭐ No shot-level data here: the service stores aggregates only (T-36); a row opens the attempt's indicator values and summary."])
+
+# ── W3 · instructor actions ────────────────────────────────────────────────────────────────────────────────
+x, y = COL[0], 750
+y = head(x, y, "W3 · TRAINEES ▸ New trainee · Reset PIN · Release a level — the instructor's forms (§23 T-58)",
+         "Scope: the three forms (MudForm with validation, MudDialog); each action is recorded as a ProgressEvent with who and when (T-57).")
+cx, cy = mpage(x, y, PW, PH, "New trainee", "Trainees")
+mcard(cx, cy, 476, 250)
+for i, (lab, val, err) in enumerate((("Military id", "CZ-104-88290", None), ("First name", "Ondřej", None), ("Middle name", "", None),
+                                     ("Last name", "Veselý", None), ("Unit", "2nd Company", None))):
+    yy = cy + 18 + i * 44
+    s.text(cx + 16, yy + 6, lab, MSUB, 10.5); s.line(cx + 16, yy + 30, cx + 300, yy + 30, MP if i == 0 else "#9E9E9E", 1.4)
+    s.text(cx + 16, yy + 24, val, MTX, 12.5)
+s.text(cx + 316, cy + 48, "unique — checked as you type", MSUB, 10.5)
+mbtn(cx + 316, cy + 200, 140, "Create")
+mcard(cx, cy + 262, 230, 156, "Reset PIN")
+s.text(cx + 14, cy + 304, "Pvt. Tomáš Šimek", MTX, 12); s.text(cx + 14, cy + 324, "a new 6-digit PIN is shown once,", MSUB, 11); s.text(cx + 14, cy + 340, "for you to hand over", MSUB, 11)
+s.rect(cx + 14, cy + 350, 120, 28, "#EDEBFC", rx=4); s.text(cx + 74, cy + 369, "4 8 1 0 3 7", MP, 14, "middle", "bold")
+mbtn(cx + 14, cy + 386, 120, "Done", False)
+mcard(cx + 246, cy + 262, 230, 156, "Release a level")
+s.text(cx + 260, cy + 304, "Cpl. Eva Malá · Marksmanship", MTX, 12); s.text(cx + 260, cy + 326, "Release: Level 3 Advanced", MTX, 11.5)
+s.text(cx + 260, cy + 346, "Reason (required)", MSUB, 10.5); s.line(cx + 260, cy + 370, cx + 462, cy + 370, "#9E9E9E", 1.4)
+s.text(cx + 260, cy + 366, "qualified at the live range 12 Nov", MTX, 11.5)
+mbtn(cx + 342, cy + 386, 120, "Release")
+y = legend(x, y + PH + 14, "NEW TRAINEE: military id (unique, checked), names, unit (a select) · RESET PIN: a new PIN generated and shown ONCE (never stored readable, T-2 / T-60) · RELEASE A LEVEL: area, level, a required reason · each action writes a ProgressEvent (T-57) shown in Audit",
+           ["⭐ Validation runs in the browser AND the service from the SAME rules in Hrot.Training.Contracts (T-94).", "PROPOSAL: the PIN is generated by the service; an Admin may also deactivate or erase (T-72) from the trainee page's menu."])
+
+# ── W4 · a scenario's statistics ───────────────────────────────────────────────────────────────────────────
+x, y = COL[1], 750
+y = head(x, y, "W4 · SCENARIOS ▸ M-6 Qualification — its real difficulty and the indicators most often failed (§10)",
+         "Scope: one scenario across every trainee: pass rate, the score distribution, the failed-indicator ranking.")
+cx, cy = mpage(x, y, PW, PH, "M-6 Qualification · Rehearsal · Level 2", "Scenarios")
+mcard(cx, cy, 150, 92, "Pass rate"); s.text(cx + 14, cy + 70, "58 %", MP, 26, weight="bold"); s.text(cx + 136, cy + 70, "of 43", MSUB, 11, "end")
+mcard(cx + 160, cy, 316, 92, "Score distribution")
+hist = [1, 2, 4, 6, 9, 8, 7, 4, 2]
+for i, v in enumerate(hist):
+    s.rect(cx + 178 + i * 31, cy + 80 - v * 5, 24, v * 5, "#43A047" if i >= 5 else "#BDBDBD", rx=2)
+s.line(cx + 178 + 5 * 31 - 4, cy + 30, cx + 178 + 5 * 31 - 4, cy + 84, "#E53935", 1.2, "3 2"); s.text(cx + 178 + 5 * 31, cy + 36, "pass", "#E53935", 10)
+mcard(cx, cy + 104, 476, 200, "Most often failed")
+fails = [("hits", "Hits at 250–300 m", 0.62), ("react", "Reaction time", 0.31), ("steady", "Steadiness (standing)", 0.24), ("bias", "Miss bias low-left", 0.18)]
+fy_ = cy + 150
+for k, lab, v in fails:
+    nm, g, gc = IND[k]; s.glyph(g, cx + 16, fy_ - 12, gc, 13); s.text(cx + 38, fy_, lab, MTX, 12)
+    s.rect(cx + 230, fy_ - 10, 200, 10, "#EEEEEE", rx=2); s.rect(cx + 230, fy_ - 10, 200 * v, 10, "#FB8C00", rx=2); s.text(cx + 462, fy_, f"{int(v * 100)} %", MSUB, 11, "end")
+    fy_ += 36
+mcard(cx, cy + 316, 476, 110, "Trend")
+pts2 = [0.40, 0.45, 0.52, 0.50, 0.58]
+pth = " ".join(f"{'M' if i == 0 else 'L'}{cx + 20 + i * 110:.0f} {cy + 410 - v * 100:.0f}" for i, v in enumerate(pts2)); s.raw(f"<path d='{pth}' stroke='{MP}' stroke-width='2' fill='none'/>")
+s.text(cx + 462, cy + 344, "pass rate by month", MSUB, 10.5, "end")
+y = legend(x, y + PH + 14, "pass rate and count · the score histogram with the pass line · the MOST OFTEN FAILED indicators, each with its icon (the same icon set as the station, T-23) and its failure share · the pass-rate trend by month",
+           ["⭐ It answers \"is this scenario too hard, and at what?\" — from aggregates alone (T-36)."])
+s.save(os.path.join(OUT_DIR, "training-web-app.svg"))
 print(OUT_DIR)

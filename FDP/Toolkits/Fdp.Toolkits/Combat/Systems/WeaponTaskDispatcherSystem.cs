@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Fdp.Core;
 using Fdp.ModuleHost.Abstractions;
@@ -54,12 +55,28 @@ namespace Fdp.Toolkit.Combat.Systems
             if (turret == null) return Failed(status, WeaponTaskFailure.NoTurret);
 
             System.Numerics.Vector3 aim;
-            if (task.Target.IsNull)
+            float measured = 0f;
+            if (task.AimMode == AimModes.Line)
+            {
+                // SD-S4c (D-181) - a sight LINE: the muscle ranges it (the SAME trace the laser rangefinder uses) and aims at the point at that range
+                if (!LinePoint(repo, hull, task, out aim, out measured, out var sightHit)) return Failed(status, WeaponTaskFailure.NoTarget);
+                // SD-S4d (D-174) - and names the body it met: the candidate a console's TRACK designates (a network id - the device never traces)
+                if (!sightHit.IsNull) status.SightHit = Fdp.Toolkit.Replication.Services.NetworkIdResolver.RuntimeNetworkIdOf(repo, sightHit);
+            }
+            else if (task.Target.IsNull)
                 aim = task.Point;
             else if (repo.IsAlive(task.Target) && repo.HasComponent<SimTransform>(task.Target))
+            {
                 aim = AimPoint.Middle(repo, task.Target, out _, out _);
+                if (task.AimMode == AimModes.Led) aim = Led(repo, hull, task, aim);   // SD-S4c (D-175) - where it will be when the round arrives
+            }
             else
                 return Failed(status, WeaponTaskFailure.NoTarget);
+            if (task.AimMode != AimModes.Middle)
+            {
+                status.AimPoint = Rounded(aim);   // the aim in use, 1 m - for the HUD only (D-175): the muscle writes it, nothing flows back to the weapon
+                status.MeasuredRange = MathF.Round(measured);
+            }
 
             var (azimuth, elevation) = BallisticAim.Solve(repo, hull, turret, CombatTkb.MountOf(repo, hull, task.MountIndex), aim,
                                                           task.Arc, unchecked((long)task.AmmoGuid));   // ⭐ ui handoff P2 — the laid gun
@@ -68,7 +85,7 @@ namespace Fdp.Toolkit.Combat.Systems
             ref var pose = ref repo.GetComponentRW<TurretPose>(part);
             pose = TurretSlew.Step(pose, azimuth, elevation, turret, dt);
             status.State = TurretSlew.OnTarget(pose, azimuth, elevation) ? WeaponTaskState.OnTarget : WeaponTaskState.Slewing;
-            if (task.Mode == WeaponTaskMode.Engage) Engage(repo, part, hull, task, ref status);
+            if (task.Mode == WeaponTaskMode.Engage) Engage(repo, part, hull, task, ref status, task.AimMode == AimModes.Line ? aim : task.Point);
             return status;
         }
 
@@ -81,7 +98,7 @@ namespace Fdp.Toolkit.Combat.Systems
         /// into a bullet), unless a friendly is on the line at that moment (<see cref="LineOfFire.BlockedByFriendly"/> — the ONE
         /// check, which the per-shot path calls too). All granted rounds fired ⇒ Done (the brain may grant more under the same epoch).
         /// </summary>
-        private static void Engage(EntityRepository repo, Entity part, Entity hull, in WeaponTask task, ref WeaponTaskStatus status)
+        private static void Engage(EntityRepository repo, Entity part, Entity hull, in WeaponTask task, ref WeaponTaskStatus status, Vector3 orderPoint)
         {
             // ⭐⭐ CE-4698 (found on ua-tank-ammo) — a hull OUT OF THE FIGHT (destroyed, knocked out, incapacitated) or whose gun is gone (a
             //   firepower kill) releases no more of its granted rounds: the brain stops, but the turret's task outlives it. 📐 The T-72, destroyed
@@ -94,7 +111,7 @@ namespace Fdp.Toolkit.Combat.Systems
             }
             // ⭐ CE-4143 (§8r R-4) — a player's SIGHT shot (AlongBarrel) needs no on-target gate: the round leaves along the barrel as it
             //   points NOW (a fast sweep shows the gun lagging). A mount with no muzzle data keeps the gate.
-            Vector3 point = task.Point;
+            Vector3 point = orderPoint;   // SD-S4c - the order's point; for a sight LINE the point the muscle ranged
             bool along = false;
             if (task.AlongBarrel != 0 && Muzzle.TryOf(repo, hull, task.MountIndex, out var muzzle, out var forward))
             {
@@ -125,6 +142,9 @@ namespace Fdp.Toolkit.Combat.Systems
                 //   WeaponFireIntentEgressTranslator), so a Brain+Muscle node cannot fire the round twice.
                 IsRemote    = true,
                 AtPoint     = task.Target.IsNull,
+                AimMode     = task.AimMode,   // SD-S4c (D-175) - the round leads the target the way the pose does
+                Device      = DeviceOf(repo, in task),   // SD-S4b (D-95) - the fire-control device this order fires for, resolved on THIS node
+                DeviceSeq   = task.DeviceLaunchSeq,
                 TargetPoint = point,
                 AmmoGuid    = unchecked((long)task.AmmoGuid),   // ⭐ M8 — the round the weapon brain loaded
             });
@@ -134,6 +154,53 @@ namespace Fdp.Toolkit.Combat.Systems
             status.State = WeaponTaskState.Firing;
         }
 
+        /// <summary>SD-S4c (D-175) - the turret's aim point led: <see cref="LeadAim.For"/> from the shot's origin, the same function the round uses at fire time.</summary>
+        private static Vector3 Led(EntityRepository repo, Entity hull, in WeaponTask task, Vector3 middle)
+        {
+            var eye = ShotOrigin.Eye(repo, hull, out _);
+            var origin = ShotOrigin.From(repo, hull, task.MountIndex, eye, middle, out _);
+            float muzzle = repo.HasComponent<Fdp.Toolkit.Combat.Components.WeaponState>(hull) ? repo.GetComponentRO<Fdp.Toolkit.Combat.Components.WeaponState>(hull).MuzzleVelocity : 0f;
+            return LeadAim.For(repo, hull, task.Target, task.MountIndex, unchecked((long)task.AmmoGuid), origin, middle, muzzle, task.AimMode);
+        }
+
+        /// <summary>A sight line that meets nothing within its reach aims at the horizon this far out (m) - a direct round only needs the direction.</summary>
+        private const float LineMissRangeM = 1000f;
+
+        [ThreadStatic] private static List<Fdp.Toolkit.World.TraceCrossing>? s_crossings;
+
+        /// <summary>
+        /// SD-S4c (D-181) - a sight LINE ranged: from the sight's place (the weapon's fire-control device's published guide origin, else the weapon's eye) along
+        /// <see cref="WeaponTask.Direction"/>; <see cref="WeaponTask.RangeM"/> 0 = the muscle MEASURES the range (the one <see cref="SightTrace"/> the laser uses - never the weapon's
+        /// own carrier group), &gt; 0 = a held range. The point goes to the weapon as an operator point and <c>BallisticAim.Solve</c> lays it from the barrel's own pivot - so the offset
+        /// between sight and barrel (parallax) is solved, not ignored. False when the order has no direction.
+        /// </summary>
+        private static bool LinePoint(EntityRepository repo, Entity hull, in WeaponTask task, out Vector3 point, out float range, out Entity hit)
+        {
+            point = default; range = 0f; hit = Entity.Null;
+            if (task.Direction.LengthSquared() < 0.25f) return false;
+            var dir = Vector3.Normalize(task.Direction);
+            var origin = Fdp.Toolkit.Behavior.Devices.FireControls.GuideLine(repo, DeviceOf(repo, in task), out var from, out _)
+                ? from : ShotOrigin.Eye(repo, hull, out _);
+            var end = origin + dir * Fdp.Toolkit.Behavior.Devices.LaserSpots.MaxRangeM;
+            var crossings = s_crossings ??= new List<Fdp.Toolkit.World.TraceCrossing>(32);
+            // the line is always traced: a held range keeps the aim point where it was held, but TRACK still needs to know what the cross is on (SD-S4d)
+            bool met = Fdp.Toolkit.Behavior.Devices.SightTrace.Trace(repo, Fdp.Toolkit.World.WorldQuery.Of(repo), hull, origin, end, crossings, out float t, out var body, out _);
+            if (met) hit = body;
+            if (task.RangeM > 0f) { range = task.RangeM; point = origin + dir * range; return true; }
+            if (met)
+            {
+                range = t * Fdp.Toolkit.Behavior.Devices.LaserSpots.MaxRangeM;
+                point = origin + dir * range;
+            }
+            else point = origin + dir * LineMissRangeM;   // nothing met: range stays 0 (the HUD's "no return")
+            return true;
+        }
+
+        /// <summary>SD-S4b (D-95) - the fire-control device an operator order names (its network id), as this node knows it; null for an AI order. The muscle never searches for a device: it has no brain-side index.</summary>
+        private static Entity DeviceOf(EntityRepository repo, in WeaponTask task)
+            => task.DeviceNetworkId == 0 ? Entity.Null : new Fdp.Toolkit.Replication.EntityRef(task.DeviceNetworkId).Resolve(repo);
+
+        private static Vector3 Rounded(Vector3 v) => new(MathF.Round(v.X), MathF.Round(v.Y), MathF.Round(v.Z));
         private static WeaponTaskStatus Failed(WeaponTaskStatus status, WeaponTaskFailure reason)
         {
             status.State = WeaponTaskState.Failed;

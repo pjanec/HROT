@@ -86,23 +86,47 @@ namespace Fdp.Toolkit.Combat.Systems
         }
 
         private EntityQuery? _rounds;
+        [Fdp.Core.FrameScratch("terrain crossings for device-round seeker boresight")]
+        private readonly System.Collections.Generic.List<Fdp.Toolkit.World.TraceCrossing> _crossings = new(32);
 
         public void Execute(ISimulationView view, float deltaTime)
         {
             if (Fdp.Toolkit.Replay.ReplayState.IsActive(view)) return;   // ⭐ CE-3329 P2 — a replay: the recording owns the world (DESIGN_Replay_Time_Axis_And_Review §12l)
             if (view is not EntityRepository repo || !repo.IsComponentTypeRegistered<GuidedRound>()) return;   // ⭐ CE-3293 S5 (R-3036 rule 8) — no hand pause gate: [TickMode(WhenTimeAdvances)] keeps this system off a frame that does not advance
             var world = Fdp.Toolkit.World.WorldQuery.Of(repo);
+            Fdp.Toolkit.Behavior.Devices.Designations.Rebuild(repo);
             uint tick = repo.HasSingleton<GlobalTime>() ? (uint)repo.GetSingleton<GlobalTime>().FrameNumber : 0u;
             _rounds = repo.Query().With<GuidedRound>().With<SimTransform>().With<SimVelocity>().Build();
             foreach (var e in _rounds)
             {
                 ref var g = ref repo.GetComponentRW<GuidedRound>(e);
-                if (g.Guidance == GuidanceKind.Unguided || g.Phase == GuidedPhase.Lost) continue;
-                if (repo.HasComponent<BallisticProjectile>(e) && repo.GetComponentRO<BallisticProjectile>(e).StoppedTick != 0) continue;
+                if (g.Guidance == GuidanceKind.Unguided) continue;
+                bool linkedDevice = !g.Device.IsNull && g.Link != GuidanceLink.None;
+                if (g.Phase == GuidedPhase.Lost && !linkedDevice) continue;
+                bool isArc = false;
+                if (repo.HasComponent<BallisticProjectile>(e))
+                {
+                    ref readonly var bp = ref repo.GetComponentRO<BallisticProjectile>(e);
+                    if (bp.StoppedTick != 0) continue;
+                    isArc = (bp.Warhead & WarheadRound.Arc) != 0;
+                }
                 var pos = repo.GetComponentRO<SimTransform>(e).Position;
                 ref var vel = ref repo.GetComponentRW<SimVelocity>(e).Linear;
-                bool steered = Steer(repo, world, ref g, pos, vel, out var desired);
-                if (g.MaxG > 0f)
+                if (!g.Device.IsNull) ReportSeeker(repo, world, in g, pos, vel, _crossings);
+                bool steered = Steer(repo, world, ref g, pos, vel, deltaTime, isArc, out var desired);
+                if (isArc)
+                {
+                    if (steered)
+                    {
+                        float spd = vel.Length();
+                        if (spd > 1e-3f)
+                        {
+                            float maxRad = (g.MaxG > 0f ? g.MaxG * CombatConstants.Gravity / spd : TurnRateOf(g.TurnRateDegPerSec) * Deg) * deltaTime;
+                            vel = Turn(vel / spd, desired, maxRad) * spd;
+                        }
+                    }
+                }
+                else if (g.MaxG > 0f)
                 {
                     // ⭐⭐ CE-10002 (AC-6) — boost / coast, the g by speed², the lag; too slow ⇒ DEFEATED: it expires, its shot row says so
                     if (Motor(ref g, ref vel, steered, desired, deltaTime))
@@ -244,16 +268,231 @@ namespace Fdp.Toolkit.Combat.Systems
             return Vector3.Dot(to, vel) / (d * v) >= g.SeekerCos;
         }
 
-        /// <summary>The direction the round wants to fly, or false when it flies on as it is (lost, no target).</summary>
-        private static bool Steer(EntityRepository repo, Fdp.Toolkit.World.IWorldQuery? world, ref GuidedRound g, Vector3 pos, Vector3 vel, out Vector3 desired)
+        /// <summary>Smoothing time (s) for a device sight line's angular rate in three-point command guidance.</summary>
+        public const float CommandSightRateLagS = 0.1f;
+
+        /// <summary>Half-angle (deg) of the seeker boresight acquisition gate used when TRACK is pressed from the missile's view.</summary>
+        public const float SeekerAcquireHalfDeg = 4f;
+        private static readonly float SeekerAcquireCos = MathF.Cos(SeekerAcquireHalfDeg * Deg);
+
+        private static void ReportSeeker(EntityRepository repo, Fdp.Toolkit.World.IWorldQuery? world, in GuidedRound g, Vector3 pos, Vector3 vel,
+                                         System.Collections.Generic.List<Fdp.Toolkit.World.TraceCrossing> crossings)
+        {
+            int hitNet = 0;
+            ushort rangeM = 0;
+            short tb = 0, te = 0;
+            if (vel.LengthSquared() > 1e-4f)
+            {
+                var nose = Vector3.Normalize(vel);
+                var end = pos + nose * Fdp.Toolkit.Behavior.Devices.LaserSpots.MaxRangeM;
+                if (Fdp.Toolkit.Behavior.Devices.SightTrace.Trace(repo, world, g.Gunner, pos, end, crossings, out float t, out var hit, out _))
+                {
+                    rangeM = (ushort)Math.Clamp((int)MathF.Round(t * Fdp.Toolkit.Behavior.Devices.LaserSpots.MaxRangeM), 0, ushort.MaxValue);
+                    if (!hit.IsNull) hitNet = Fdp.Toolkit.Replication.Services.NetworkIdResolver.RuntimeNetworkIdOf(repo, hit);
+                }
+                if (hitNet == 0 && repo.HasSingleton<global::CarKinem.Spatial.SpatialGridData>())
+                {
+                    var grid = repo.GetSingleton<global::CarKinem.Spatial.SpatialGridData>().Grid;
+                    Span<(Entity entity, Vector2 pos)> cands = stackalloc (Entity, Vector2)[128];
+                    var nearEnd = pos + nose * 4_000f;
+                    int n = grid.QuerySegment(new Vector2(pos.X, pos.Y), new Vector2(nearEnd.X, nearEnd.Y), 35f, cands, out _);
+                    float bestCos = SeekerAcquireCos;
+                    Entity best = Entity.Null;
+                    float bestDist = 0f;
+                    for (int i = 0; i < n; i++)
+                    {
+                        var c = cands[i].entity;
+                        if (c == g.Gunner || !repo.IsAlive(c) || !repo.HasComponent<SimTransform>(c) || Fdp.Toolkit.Behavior.Devices.DeviceMarker.IsDevice(repo, c)) continue;
+                        if (repo.IsComponentTypeRegistered<Health>() && repo.HasComponent<Health>(c) && repo.GetComponentRO<Health>(c).Current <= 0f) continue;
+                        if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(c)) continue;
+                        var mid = TargetPoint(repo, c);
+                        var to = mid - pos;
+                        float d = to.Length();
+                        if (d < 1f || d > 4_000f) continue;
+                        float cos = Vector3.Dot(to / d, nose);
+                        if (cos < bestCos) continue;
+                        if (world != null && world.SightBlocked(pos, mid)) continue;
+                        bestCos = cos;
+                        best = c;
+                        bestDist = d;
+                    }
+                    if (!best.IsNull)
+                    {
+                        hitNet = Fdp.Toolkit.Replication.Services.NetworkIdResolver.RuntimeNetworkIdOf(repo, best);
+                        rangeM = (ushort)Math.Clamp((int)MathF.Round(bestDist), 0, ushort.MaxValue);
+                    }
+                }
+                var boxTarget = g.Target;
+                if (!g.Device.IsNull && Fdp.Toolkit.Behavior.Devices.FireControls.TryCommand(repo, g.Device, out var rfc) && !rfc.Target.IsNone)
+                {
+                    var wanted = rfc.Target.Resolve(repo);
+                    if (!wanted.IsNull && repo.IsAlive(wanted) && repo.HasComponent<SimTransform>(wanted)) boxTarget = wanted;
+                }
+                if (!boxTarget.IsNull && repo.IsAlive(boxTarget) && repo.HasComponent<SimTransform>(boxTarget))
+                {
+                    var toTarget = TargetPoint(repo, boxTarget) - pos;
+                    if (toTarget.LengthSquared() > 0.25f)
+                        Fdp.Toolkit.Behavior.Devices.FireControls.AimOffset10(vel, Vector3.Normalize(toTarget), out tb, out te);
+                }
+            }
+            Fdp.Toolkit.Behavior.Devices.FireControls.NoteSeeker(repo, g.Gunner, hitNet, rangeM, tb, te);
+        }
+
+        private static bool SteerStick(in GuidedRound g, Vector3 vel, float steer0, float steer1, float dt, out Vector3 desired)
         {
             desired = default;
+            float s0 = Math.Clamp(steer0, -1f, 1f), s1 = Math.Clamp(steer1, -1f, 1f);
+            if ((MathF.Abs(s0) < 1e-5f && MathF.Abs(s1) < 1e-5f) || vel.LengthSquared() < 1e-8f || dt <= 0f) return false;
+            var dir = Vector3.Normalize(vel);
+            float rate = TurnRateOf(g.TurnRateDegPerSec) * Deg * dt;
+            float az = MathF.Atan2(dir.Y, dir.X) - s0 * rate;   // stick right (+1) = clockwise
+            float el = Math.Clamp(MathF.Asin(Math.Clamp(dir.Z, -1f, 1f)) + s1 * rate, -1.5f, 1.5f);
+            float ce = MathF.Cos(el);
+            desired = new Vector3(ce * MathF.Cos(az), ce * MathF.Sin(az), MathF.Sin(el));
+            return true;
+        }
+
+        private static bool SteerSightLine(EntityRepository repo, Fdp.Toolkit.World.IWorldQuery? world, ref GuidedRound g, Vector3 origin, Vector3 sight,
+                                           Vector3 pos, Vector3 vel, float dt, out Vector3 desired)
+        {
+            desired = default;
+            if (world != null && world.SightBlocked(origin, pos))
+            {
+                g.Phase = GuidedPhase.Lost;
+                Fdp.Toolkit.Behavior.Devices.FireControls.MarkFlight(repo, g.Gunner, Fdp.Toolkit.Behavior.Devices.GuidedFlightState.NoLock);
+                return false;
+            }
+            Fdp.Toolkit.Behavior.Devices.FireControls.MarkFlight(repo, g.Gunner, Fdp.Toolkit.Behavior.Devices.GuidedFlightState.Line);
+            if (Fdp.Toolkit.Behavior.Devices.FireControls.AimOffset10(vel, sight, out short bearing10, out short elevation10))
+                Fdp.Toolkit.Behavior.Devices.FireControls.NoteAim(repo, g.Gunner, bearing10, elevation10);
+            float range = MathF.Max(Vector3.Dot(pos - origin, sight), 0f);
+            if (g.PrevSight.LengthSquared() > 0.5f && dt > 1e-5f)
+            {
+                var step = (sight - g.PrevSight) / dt;
+                step -= sight * Vector3.Dot(step, sight);
+                float maxRate = TurnRateOf(g.TurnRateDegPerSec) * Deg;
+                float stepLen = step.Length();
+                if (stepLen > maxRate) step *= maxRate / stepLen;
+                float k = MathF.Min(1f, dt / CommandSightRateLagS);
+                g.SightRate += (step - g.SightRate) * k;
+                g.SightRate -= sight * Vector3.Dot(g.SightRate, sight);
+            }
+            g.PrevSight = sight;
+            float ahead = range + g.SpeedMps * CommandLookaheadSeconds;
+            var toLine = origin + sight * ahead - pos + g.SightRate * (range * CommandLookaheadSeconds);
+            if (toLine.LengthSquared() < 1e-6f) toLine = sight;
+            desired = Vector3.Normalize(toLine);
+            return true;
+        }
+
+        /// <summary>The direction the round wants to fly, or false when it flies on as it is (lost, no target).</summary>
+        private static bool Steer(EntityRepository repo, Fdp.Toolkit.World.IWorldQuery? world, ref GuidedRound g, Vector3 pos, Vector3 vel, float dt, bool isArc, out Vector3 desired)
+        {
+            desired = default;
+            if (g.Guidance == GuidanceKind.Laser)
+            {
+                // SD-S6b (DESIGN_Simulated_Devices sec 3.13d D-117) - laser seeker: homes on the strongest live Band-2 designation matching its PRF code inside its cone and clear LOS.
+                if (g.LaserCode == 0
+                    || !Fdp.Toolkit.Behavior.Devices.Designations.TryBest(repo, world, g.LaserCode, pos, vel, g.SeekerCos, Fdp.Toolkit.Behavior.Devices.LaserSpots.MaxRangeM, out var spot))
+                    return false;
+                g.LastSeen = spot;
+                var dp = spot - pos;
+                float d2 = dp.LengthSquared();
+                if (d2 < 1e-4f) return false;
+                if (isArc)
+                {
+                    float s2 = vel.LengthSquared(), grav = CombatConstants.Gravity;
+                    float b = s2 - grav * dp.Z;
+                    float disc = b * b - grav * grav * d2;
+                    float denom = b + MathF.Sqrt(MathF.Max(0f, disc));
+                    float u = denom > 1e-4f ? 2f * d2 / denom : d2 / MathF.Max(s2, 1f);
+                    var aim = dp + new Vector3(0f, 0f, 0.5f * grav * u);
+                    desired = aim.LengthSquared() > 1e-6f ? Vector3.Normalize(aim) : Vector3.Normalize(dp);
+                    return true;
+                }
+                desired = Vector3.Normalize(dp);
+                return true;
+            }
+
+            if (g.Guidance == GuidanceKind.Manual)
+            {
+                // SD-S4b (DESIGN_Simulated_Devices sec 3.13a D-81, sec 3.13b D-97) - MCLOS: the stick turns the round itself at Steer * its turn rate; it never looks at the target.
+                if (g.Device.IsNull) return false;
+                if (!Fdp.Toolkit.Behavior.Devices.FireControls.TrySteer(repo, g.Device, out float steer0, out float steer1))
+                {
+                    g.Phase = GuidedPhase.Lost;
+                    Fdp.Toolkit.Behavior.Devices.FireControls.MarkFlight(repo, g.Gunner, Fdp.Toolkit.Behavior.Devices.GuidedFlightState.NoLock);
+                    return false;
+                }
+                if (Fdp.Toolkit.Behavior.Devices.FireControls.GuideLine(repo, g.Device, out _, out var manualSight)
+                    && Fdp.Toolkit.Behavior.Devices.FireControls.AimOffset10(vel, manualSight, out short mb, out short me))
+                    Fdp.Toolkit.Behavior.Devices.FireControls.NoteAim(repo, g.Gunner, mb, me);
+                return SteerStick(in g, vel, steer0, steer1, dt, out desired);
+            }
+
+            // SD-S4d (sec 3.13g D-176 / D-177) - a round WITH a post-launch link reads FireControl.Guide, Steer and TargetSeq every advancing tick, even after losing lock.
+            if (!g.Device.IsNull && g.Link != GuidanceLink.None)
+            {
+                if (!Fdp.Toolkit.Behavior.Devices.FireControls.TryCommand(repo, g.Device, out var fc))
+                {
+                    g.Phase = GuidedPhase.Lost;
+                    Fdp.Toolkit.Behavior.Devices.FireControls.MarkFlight(repo, g.Gunner, Fdp.Toolkit.Behavior.Devices.GuidedFlightState.NoLock);
+                    return false;
+                }
+                var sightDir = fc.GuideDir.LengthSquared() >= 0.5f ? fc.GuideDir : fc.LayDir;
+                if (sightDir.LengthSquared() >= 0.5f && Fdp.Toolkit.Behavior.Devices.FireControls.AimOffset10(vel, sightDir, out short lb, out short le))
+                    Fdp.Toolkit.Behavior.Devices.FireControls.NoteAim(repo, g.Gunner, lb, le);
+                if (fc.Guide == Fdp.Toolkit.Behavior.Devices.FireControlGuides.Stick)
+                {
+                    if (g.Phase == GuidedPhase.Lost) g.Phase = GuidedPhase.Cruise;
+                    g.TopAttack = 0; g.Overfly = 0;
+                    Fdp.Toolkit.Behavior.Devices.FireControls.MarkFlight(repo, g.Gunner, Fdp.Toolkit.Behavior.Devices.GuidedFlightState.Stick);
+                    return SteerStick(in g, vel, fc.Steer0, fc.Steer1, dt, out desired);
+                }
+                if (fc.Guide == Fdp.Toolkit.Behavior.Devices.FireControlGuides.Line && fc.GuideDir.LengthSquared() >= 0.5f)
+                {
+                    if (g.Phase == GuidedPhase.Lost) g.Phase = GuidedPhase.Cruise;
+                    g.TopAttack = 0; g.Overfly = 0;
+                    return SteerSightLine(repo, world, ref g, fc.GuideOrigin, fc.GuideDir, pos, vel, dt, out desired);
+                }
+                if (fc.TargetSeq != g.TargetSeq)
+                {
+                    g.TargetSeq = fc.TargetSeq;
+                    var nextTarget = fc.Target.Resolve(repo);
+                    if (!nextTarget.IsNull && repo.IsAlive(nextTarget) && repo.HasComponent<SimTransform>(nextTarget))
+                    {
+                        g.Target = nextTarget;
+                        g.LastSeen = TargetPoint(repo, nextTarget);
+                        g.Phase = GuidedPhase.Cruise;
+                        g.TopAttack = 0; g.Overfly = 0;
+                    }
+                }
+                if (g.Phase == GuidedPhase.Lost) return false;
+            }
+            else if (!g.Device.IsNull && Fdp.Toolkit.Behavior.Devices.FireControls.GuideLine(repo, g.Device, out _, out var unlinkedSight)
+                     && Fdp.Toolkit.Behavior.Devices.FireControls.AimOffset10(vel, unlinkedSight, out short ub, out short ue))
+                Fdp.Toolkit.Behavior.Devices.FireControls.NoteAim(repo, g.Gunner, ub, ue);
+
             bool targetKnown = repo.IsAlive(g.Target) && repo.HasComponent<SimTransform>(g.Target);
             var targetPoint = targetKnown ? TargetPoint(repo, g.Target) : g.LastSeen;
             // ⭐ CE-3198 (§3b) — an overfly round's goal is above the roof, not the middle: it passes over and fires down
             if (g.Overfly != 0 && targetKnown)
                 targetPoint = repo.GetComponentRO<SimTransform>(g.Target).Position
                               + new Vector3(0f, 0f, Fdp.Toolkit.Physics.Components.PhysicsColliderReaders.HullHeight(repo, g.Target) + g.OverflyHeightM);
+
+            // SD-S4 (DESIGN_Simulated_Devices sec 3.13b D-80 / D-96, sec 3.13g D-177) - a command round launched THROUGH a fire-control device flies the DEVICE's sight line (the
+            //   crosshair the trainee holds, SACLOS by hand), not the gunner's eye onto the target's middle: it needs no target, it misses when the line is off the target.
+            //   Lost (NO LOCK) when the device is gone or off (no line) or the sight line to the ROUND is blocked - the sight must see the flare.
+            if (g.Guidance == GuidanceKind.Command && !g.Device.IsNull)
+            {
+                if (!Fdp.Toolkit.Behavior.Devices.FireControls.GuideLine(repo, g.Device, out var origin, out var sight))
+                {
+                    g.Phase = GuidedPhase.Lost;
+                    Fdp.Toolkit.Behavior.Devices.FireControls.MarkFlight(repo, g.Gunner, Fdp.Toolkit.Behavior.Devices.GuidedFlightState.NoLock);   // the flight is the WEAPON's (SD-S4b)
+                    return false;
+                }
+                return SteerSightLine(repo, world, ref g, origin, sight, pos, vel, dt, out desired);
+            }
 
             if (g.Guidance == GuidanceKind.Command)
             {
@@ -277,6 +516,8 @@ namespace Fdp.Toolkit.Combat.Systems
             //   under NotchMps (it flies across the beam — no Doppler against the ground clutter) while it is below NotchAglM above the ground
             if (sees && g.Guidance == GuidanceKind.Radar && InNotch(repo, world, g.Target, pos, targetPoint)) sees = false;
             if (sees) g.LastSeen = targetPoint;
+            if (!g.Device.IsNull)
+                Fdp.Toolkit.Behavior.Devices.FireControls.MarkFlight(repo, g.Gunner, sees ? Fdp.Toolkit.Behavior.Devices.GuidedFlightState.Seeker : Fdp.Toolkit.Behavior.Devices.GuidedFlightState.NoLock);
             var goal = g.LastSeen;
             // ⭐ CE-2187 (§3c) — a HOMING seeker (IR, radar) leads a target it sees: it steers at where the target will be when it arrives
             //   (TargetLead.Point — the one predictor, AT2's), not at where it is. ⛔ Pure pursuit at the 30°/s turn limit fell 6.8 m behind a

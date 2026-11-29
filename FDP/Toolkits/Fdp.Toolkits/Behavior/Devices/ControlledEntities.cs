@@ -52,6 +52,12 @@ namespace Fdp.Toolkit.Behavior.Devices
         private Entity[] _device = new Entity[64];       // … and the device commanding it
         private int[] _set = new int[16];                // the indexes set this frame (cleared next frame)
         private int _setCount;
+        // SD-S4c - the slots as the pre-pass resolved them, by the DEVICE's entity index (4 per device): a device ticking in the parallel phase reads its commanded weapon from here - resolving a slot there
+        //   would read the weapon's NetworkIdentity across entities, which an entity created this very frame does not have in the tick-start view
+        private Entity[] _slotEntity = new Entity[64 * ControlledEntities.Count];
+        private Entity[] _slotDevice = new Entity[64];
+        private int[] _slotSet = new int[16];
+        private int _slotSetCount;
 
         /// <summary>Pairings live this frame.</summary>
         public int Count => _setCount;
@@ -70,18 +76,39 @@ namespace Fdp.Toolkit.Behavior.Devices
             return i >= 0 && i < c._controlled.Length && c._controlled[i] == entity ? c._device[i] : Entity.Null;
         }
 
+        /// <summary>SD-S4c - the entity in slot <paramref name="slot"/> of <paramref name="device"/> as this frame's pre-pass resolved it, or <see cref="Entity.Null"/> - 0 B, no component read.</summary>
+        public static Entity SlotOf(EntityRepository repo, Entity device, int slot)
+        {
+            if (device.IsNull || (uint)slot >= ControlledEntities.Count) return Entity.Null;
+            var c = Of(repo);
+            int i = device.Index;
+            return i >= 0 && i < c._slotDevice.Length && c._slotDevice[i] == device ? c._slotEntity[i * ControlledEntities.Count + slot] : Entity.Null;
+        }
+
         private void Rebuild(EntityRepository repo)
         {
             for (int k = 0; k < _setCount; k++) { int i = _set[k]; _controlled[i] = Entity.Null; _device[i] = Entity.Null; }
             _setCount = 0;
+            for (int k = 0; k < _slotSetCount; k++) { int i = _slotSet[k]; _slotDevice[i] = Entity.Null; for (int s = 0; s < ControlledEntities.Count; s++) _slotEntity[i * ControlledEntities.Count + s] = Entity.Null; }
+            _slotSetCount = 0;
             if (!repo.IsComponentTypeRegistered<ControlledEntities>()) return;
             if (_devices == null || !ReferenceEquals(repo, _queryFor)) { _devices = repo.Query().With<ControlledEntities>().Build(); _queryFor = repo; }
             foreach (var d in _devices)
             {
                 var slots = repo.GetComponentRO<ControlledEntities>(d);
+                int di = d.Index;
+                if (di >= _slotDevice.Length)
+                {
+                    int n = Math.Max(_slotDevice.Length * 2, di + 1);
+                    Array.Resize(ref _slotDevice, n); Array.Resize(ref _slotEntity, n * ControlledEntities.Count);
+                }
+                _slotDevice[di] = d;
+                if (_slotSetCount == _slotSet.Length) Array.Resize(ref _slotSet, _slotSet.Length * 2);
+                _slotSet[_slotSetCount++] = di;
                 for (int s = 0; s < ControlledEntities.Count; s++)
                 {
                     var e = slots.Resolve(repo, s);
+                    _slotEntity[di * ControlledEntities.Count + s] = e;
                     if (e.IsNull || !repo.IsAlive(e)) continue;
                     int i = e.Index;
                     if (i >= _controlled.Length)

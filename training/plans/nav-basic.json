@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "id": "nav-basic",
+  "version": 1,
+  "name": "Checkpoint navigation — basic course",
+  "recommend": {
+    "policy": "weakest-skill",
+    "rehearsalWhen": "ready",
+    "maxSuggestions": 3,
+    "staleDays": 21
+  },
+  "guided": false,
+  "parts": [
+    {
+      "id": "p1",
+      "name": "Level 1",
+      "unlock": {
+        "always": true
+      },
+      "steps": [
+        {
+          "id": "N-1",
+          "scenario": null,
+          "run": {
+            "scenario": "training/navigation/nav-n1-three-checkpoints",
+            "episode": null,
+            "host": null,
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
+        },
+        {
+          "id": "N-2",
+          "scenario": null,
+          "run": {
+            "scenario": "rehearsal/navigation/nav-n2-three-checkpoints",
+            "episode": null,
+            "host": null,
+            "args": null
+          },
+          "unlock": {
+            "anyOf": [
+              {
+                "proficiency": {
+                  "skillsOf": "N-1",
+                  "atLeast": "ready"
+                }
+              },
+              {
+                "released": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "p2",
+      "name": "Level 2",
+      "unlock": {
+        "levelHeld": {
+          "area": "navigation",
+          "level": 1
+        }
+      },
+      "steps": [
+        {
+          "id": "N-3",
+          "scenario": null,
+          "run": {
+            "scenario": "training/navigation/nav-n3-five-checkpoints",
+            "episode": null,
+            "host": null,
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
+        },
+        {
+          "id": "N-4",
+          "scenario": null,
+          "run": {
+            "scenario": "rehearsal/navigation/nav-n4-five-checkpoints",
+            "episode": null,
+            "host": null,
+            "args": null
+          },
+          "unlock": {
+            "anyOf": [
+              {
+                "proficiency": {
+                  "skillsOf": "N-3",
+                  "atLeast": "ready"
+                }
+              },
+              {
+                "released": true
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -54,6 +54,26 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// it in the tick-start view from its first tick (a cross-entity read cannot see a component added in the same frame).</summary>
         public bool RemoteStation { get; init; }
 
+        /// <summary>SD-S4 (sec 3.13b D-76 / D-92) - a FIRE-CONTROL device (a launcher's sight unit, a control unit): its <c>FireControl</c> and <c>GuidedFlight</c> are created WITH the
+        /// device, so the weapon's controller and the muscle find them in the tick-start view from the first tick.</summary>
+        public bool FireControl { get; init; }
+
+        /// <summary>SD-S4c (sec 3.13f D-147 / D-154 / D-172) - a CONTROL UNIT profile of the fire-control unit: it commands the weapons its <c>ControlledEntities</c> name (it is not mounted on them) -
+        /// SELECT steps the weapon, the stick slews the lay, the view is the weapon's sight. Unset = the MOUNTED one-weapon profile (the launcher sight unit).</summary>
+        public bool ControlUnit { get; init; }
+
+        /// <summary>SD-S4d (sec 3.13g D-174) - seconds a TRACKed target may stay unseen (out of the sight's field, or behind cover) before the lock is LOST; 0 = the unit has no TRACK (no lock tracker).</summary>
+        public float LockLossSeconds { get; init; }
+
+        /// <summary>SD-S4d (sec 3.13g D-179 / panel 28) - true when READY requires a held lock (<c>LockState == Tracking</c>) on SEEKER before launch.</summary>
+        public bool RequiresLock { get; init; }
+
+        /// <summary>SD-S4d (sec 3.13g D-178 rule 3) - true when launch switches <c>ViewFromRound = 1</c> automatically.</summary>
+        public bool AutoView { get; init; }
+
+        /// <summary>SD-S4 (sec 3.13b D-93) - seconds of SIM time the power-up self-test takes before STANDBY (0 = none: a box with a joystick).</summary>
+        public float TestSeconds { get; init; }
+
         /// <summary>Where it can be mounted — a kit station by default (<see cref="MountKinds.Device"/>).</summary>
         public MountKinds MountKinds { get; init; } = MountKinds.Device;
 

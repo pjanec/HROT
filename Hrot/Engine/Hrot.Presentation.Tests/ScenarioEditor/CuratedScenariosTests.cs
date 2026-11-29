@@ -299,4 +299,24 @@ public class CuratedScenariosTests
         Assert.DoesNotContain(written, w => w.Contains("terrain.json", System.StringComparison.Ordinal));
         Assert.Equal(4, written.Count);
     }
+
+    /// <summary>
+    /// ⭐ CE-4719 — Save to Git never copies the NAS <c>training/</c> tree into the repository: it holds real trainees, credentials, attempts and events
+    /// (the training seed is one-way, DESIGN_Training_Data_And_Rules §22).
+    /// </summary>
+    [Fact]
+    public void CE4719_SaveToGit_NeverCopiesTheTrainingTree()
+    {
+        var tree = NewSourceTree();
+        var nas = NewTempDir();
+        ContentSeed.SeedTreeFrom(tree, nas);
+        Write(Path.Combine(nas, "training"), "attempts/t1/2026/a1.json", "{}");
+        Write(Path.Combine(nas, "training"), "trainees/real.json", "{}");
+        Write(Path.Combine(nas, "training"), "private/credentials/trainee/real.json", "{}");
+
+        var written = CuratedScenarios.SaveTreeTo(tree, nas);
+
+        Assert.DoesNotContain(written, w => w.StartsWith("training", System.StringComparison.Ordinal));
+        Assert.False(Directory.Exists(Path.Combine(tree, "training")));
+    }
 }

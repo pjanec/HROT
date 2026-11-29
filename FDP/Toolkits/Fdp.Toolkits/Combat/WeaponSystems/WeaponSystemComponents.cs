@@ -79,6 +79,7 @@ namespace Fdp.Toolkit.Combat
             yield return typeof(Mountable);   // ⭐ C1 CC-1 — the item facts, written beside the fire facts for every weapon type
             yield return typeof(WeaponSystemState);
             yield return typeof(ChargeTimer);   // ⭐ CE-4621 M-5 — registered with the weapon system (a charge is one); added only when armed
+            yield return typeof(Fdp.Toolkit.Behavior.Devices.GuidedFlight);   // SD-S4b — the flight of a device's round, written by the muscle ON THE WEAPON (a Muscle-group entity)
         }
 
         public void Inject(EntityRepository repo, Entity entity, TkbTemplate template)
@@ -99,6 +100,9 @@ namespace Fdp.Toolkit.Combat
             }
             if (repo.IsComponentTypeRegistered<WeaponSystemState>() && !repo.HasComponent<WeaponSystemState>(entity))
                 repo.AddComponent(entity, new WeaponSystemState { Deploy = WeaponDeploy.Deployed });
+            // SD-S4b — exists from creation (a cross-entity read cannot see a component another phase added this frame): the device reads it across entities, the muscle writes it
+            if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Devices.GuidedFlight>() && !repo.HasComponent<Fdp.Toolkit.Behavior.Devices.GuidedFlight>(entity))
+                repo.AddComponent(entity, new Fdp.Toolkit.Behavior.Devices.GuidedFlight());
         }
     }
 

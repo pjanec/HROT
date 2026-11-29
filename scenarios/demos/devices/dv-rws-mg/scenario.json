@@ -1,0 +1,62 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Simulated devices SD-S4c (DESIGN_Simulated_Devices 3.13f D-147 / D-150 / D-151 / D-154 / D-157, 3.13g D-175 / D-181). A scripted trainee possesses the gunner of an HMMWV (RWS) (TKB 121) - its roof ring holds the uncrewed RWS 7.62 mm MG, its gunner's device station the RWS console that commands it - and views through the console. He presses FIRE and ARM too early, powers it up, steps MODE to AUTO, turns the stick (a lay RATE: 20 degrees to the left, a little down) onto a hostile truck 60 m away, ARMs and HOLDS FIRE for 2 s. Judge: (1) the console follows OFF, TEST, STANDBY, ARMED and ARM before the test ends is refused; (2) nothing is fired before ARMED and FIRE; (3) the lay is the stick's rate x time (20 degrees), the MUSCLE lays the gun on the sight line within 2 degrees (the line ranged by its own trace: the truck at ~60 m) and reports it on target; (4) AUTO fires while FIRE is held - more than 10 rounds - the weapon's controller made a sight-LINE order of the console's FireControl and the muscle fired it; the truck is hit; the belt comes down; FIRE let go stops it. Fail: a round before ARMED, a lay off by more than 2 degrees, no ranging, no hit, or a trigger that does not stop. Check: scripts/scenario-regression.sh dv-rws-mg"
+  },
+  "entities": {
+    "d5e1000a-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 121
+      },
+      "EntityInfo": {
+        "Name": "RWS vehicle",
+        "ForceId": "Friend"
+      }
+    },
+    "d5e1000a-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          56.4,
+          20.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "Health": {
+        "Current": 350,
+        "Max": 350
+      },
+      "EntityInfo": {
+        "Name": "Truck",
+        "ForceId": "Hostile"
+      }
+    }
+  }
+}

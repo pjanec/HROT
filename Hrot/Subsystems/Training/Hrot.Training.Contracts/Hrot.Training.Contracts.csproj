@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- CE-4716 / DESIGN_Training_Data_And_Rules §19 ST-1: the records, Result/Refusal and the ONE serializer. BCL only (T-94). -->
+  <PropertyGroup>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Hrot.Training.Contracts</RootNamespace>
+    <AssemblyName>Hrot.Training.Contracts</AssemblyName>
+  </PropertyGroup>
+
+</Project>

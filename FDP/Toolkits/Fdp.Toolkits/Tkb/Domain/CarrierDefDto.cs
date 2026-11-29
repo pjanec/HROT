@@ -155,6 +155,10 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// <summary>⭐ <c>CE-4621</c> PF-4 (DESIGN_Motorcycle §2) — a FIRING seat (a person's seat with a traverse arc, PF-1) whose man fires only
         /// while the vehicle is stopped — the rider, who drives. Grows the weapon brain's existing <c>HoldMoving</c> gate. Appended.</summary>
         public bool FiresStoppedOnly { get; init; }
+
+        /// <summary>SD-S4c (DESIGN_Simulated_Devices sec 3.13f D-147 / D-155) - a device station whose device COMMANDS the weapon in the host's seat <c>ControlsSeat</c> (a remote weapon station's console:
+        /// <c>HMMWV (RWS)</c>): when the preset fills both, the console is created with <c>ControlledEntities</c> naming that weapon in slot 0. -1 = none. Appended.</summary>
+        public int ControlsSeat { get; init; } = -1;
     }
 
     /// <summary>⭐ CE-1083 — how a rider sits in a seat (the 3-D map's figure).</summary>

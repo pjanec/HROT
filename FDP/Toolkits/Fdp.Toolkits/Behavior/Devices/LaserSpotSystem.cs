@@ -31,7 +31,7 @@ namespace Fdp.Toolkit.Behavior.Devices
     public sealed class LaserSpotSystem : IEcsModuleSystem
     {
         /// <summary>The broad phase's candidate buffer per beam.</summary>
-        public const int MaxCandidates = 512;
+        public const int MaxCandidates = SightTrace.MaxCandidates;
 
         private EntityQuery? _lasers;
         private EntityRepository? _queryFor;
@@ -72,56 +72,15 @@ namespace Fdp.Toolkit.Behavior.Devices
                 }
                 Store(repo, e, in next);
             }
+            Designations.Rebuild(repo);
         }
 
         private void Trace(EntityRepository repo, IWorldQuery? terrain, Entity device, Vector3 origin, Vector3 dir, float power, ref LaserSpot spot)
         {
             Traces++;
             var end = origin + dir * LaserSpots.MaxRangeM;
-            float bestT = float.MaxValue;
-            Entity bestEntity = Entity.Null;
-            int bestPart = -1;
-
-            // ① the terrain — the first solid crossing (the ground, a wall, a roof); a wood's crossing only stops a share of rounds and is no surface
-            if (terrain != null)
-            {
-                terrain.Trace(origin, end, TracePurpose.Fire, _crossings);
-                for (int i = 0; i < _crossings.Count; i++)
-                {
-                    var c = _crossings[i];
-                    if (c.Kind == Fdp.Toolkit.Terrain.TerrainWorld.WoodsKind) continue;
-                    if (c.T >= 0f && c.T < bestT) bestT = c.T;
-                    break;
-                }
-            }
-
-            // ② the bodies — the entity grid along the beam, then each candidate's parts (the round's test) or its collider
-            if (repo.HasSingleton<SpatialGridData>())
-            {
-                var gridData = repo.GetSingleton<SpatialGridData>();
-                if (repo.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>()) VehicleBody.Prime(repo.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>());   // the pad covers every type's body (as the round's)
-                float pad = gridData.MaxRadius > 0f
-                    ? MathF.Max(MathF.Max(gridData.MaxRadius, PersonBody.MaxBoundRadius + Fdp.Toolkit.Combat.Leans.MaxShift), VehicleBody.MaxBoundRadius)
-                    : Fdp.Toolkit.Physics.PhysicsConstants.QueryExpansionRadius;
-                Span<(Entity entity, Vector2 pos)> candidates = stackalloc (Entity, Vector2)[MaxCandidates];
-                Span<BodyBox> boxes = stackalloc BodyBox[VehicleBody.MaxBoxes];
-                int n = gridData.Grid.QuerySegment(new Vector2(origin.X, origin.Y), new Vector2(end.X, end.Y), pad, candidates, out _);
-                for (int j = 0; j < n; j++)
-                {
-                    var c = candidates[j].entity;
-                    if (c == device || !repo.IsAlive(c) || !repo.HasComponent<SimTransform>(c)) continue;
-                    if (RidesAlong(repo, device, c) || DeviceMarker.IsDevice(repo, c)) continue;   // never its own carrier, his ride, nor another device
-                    if (Fdp.Toolkit.Combat.Items.IsMountable(repo, c) && Embarked(repo, c)) continue;   // carried / mounted gear is met through its carrier
-                    float t;
-                    int part = -1;
-                    if (BodyPartRay.TryHit(repo, c, origin, end, boxes, out var hit, out bool hasParts)) { t = hit.T; part = hit.Part; }
-                    else if (hasParts) continue;   // between his arm and his chest
-                    else if (!ColliderHit(repo, c, origin, end, out t)) continue;
-                    if (t < bestT) { bestT = t; bestEntity = c; bestPart = part; }
-                }
-            }
-
-            if (bestT > 1f) return;   // no return within range: Count stays 0, the request answered
+            // SD-S4c (D-181) - the trace is SightTrace's: the ONE line the weapon's own ranging uses too
+            if (!SightTrace.Trace(repo, terrain, device, origin, end, _crossings, out float bestT, out var bestEntity, out int bestPart)) return;   // no return within range: Count stays 0, the request answered
             float range = bestT * LaserSpots.MaxRangeM;
             spot.Points[0] = new LaserSpotPoint
             {
@@ -129,50 +88,6 @@ namespace Fdp.Toolkit.Behavior.Devices
             };
             spot.Count = 1;
         }
-
-        /// <summary>A body with no parts: its collider's cylinder (feet … feet + height; a height of 0 = the circle at any height).</summary>
-        private static bool ColliderHit(EntityRepository repo, Entity c, Vector3 a, Vector3 b, out float t)
-        {
-            t = 0f;
-            if (!repo.HasComponent<PhysicsCollider>(c)) return false;
-            ref readonly var col = ref repo.GetComponentRO<PhysicsCollider>(c);
-            if (col.Radius <= 0f) return false;
-            var p = repo.GetComponentRO<SimTransform>(c).Position;
-            if (!Intersection2D.SegmentInCircle(new Vector2(a.X, a.Y), new Vector2(b.X, b.Y), new Vector2(p.X, p.Y), col.Radius, out float tIn, out float tOut)) return false;
-            if (col.Height <= 0f) { t = tIn; return true; }
-            // the part of [tIn, tOut] inside the height band
-            float za = a.Z, dz = b.Z - a.Z, low = p.Z, high = p.Z + col.Height;
-            if (MathF.Abs(dz) < 1e-9f) { if (za < low || za > high) return false; t = tIn; return true; }
-            float t0 = (low - za) / dz, t1 = (high - za) / dz;
-            if (t0 > t1) (t0, t1) = (t1, t0);
-            float s = MathF.Max(tIn, t0), e = MathF.Min(tOut, t1);
-            if (s > e) return false;
-            t = s;
-            return true;
-        }
-
-        private static bool Embarked(EntityRepository repo, Entity e)
-            => repo.IsComponentTypeRegistered<IsEmbarkedTag>() && repo.HasComponent<IsEmbarkedTag>(e);
-
-        private static Entity HostOf(EntityRepository repo, Entity e)
-            => Embarked(repo, e) ? repo.GetComponentRO<IsEmbarkedTag>(e).VehicleEntity : Entity.Null;
-
-        /// <summary>
-        /// <paramref name="c"/> moves with the device: one of its hosts (the man carrying it, the vehicle he rides — up to four levels), or something
-        /// riding one of those hosts (his fellow passengers, the vehicle's other stations). The beam leaves from inside that group.
-        /// </summary>
-        private static bool RidesAlong(EntityRepository repo, Entity device, Entity c)
-        {
-            var cHost = HostOf(repo, c);
-            var h = HostOf(repo, device);
-            for (int depth = 0; depth < 4 && !h.IsNull; depth++)
-            {
-                if (c == h || cHost == h) return true;
-                h = HostOf(repo, h);
-            }
-            return false;
-        }
-
         private static void Store(EntityRepository repo, Entity e, in LaserSpot next)
         {
             if (repo.HasComponent<LaserSpot>(e))

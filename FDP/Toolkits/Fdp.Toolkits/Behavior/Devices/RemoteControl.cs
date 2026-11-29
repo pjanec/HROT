@@ -48,6 +48,8 @@ namespace Fdp.Toolkit.Behavior.Devices
         Eyes = 0,
         /// <summary>Behind it, looking along its flight (the missile's view, SD-S4b).</summary>
         Chase = 1,
+        /// <summary>SD-S4c (sec 3.13f D-152) - on a WEAPON's sight: the camera at the weapon's turret looking along its replicated <c>TurretPose</c> (the ACTUAL aim, which lags the command), at the console's zoom.</summary>
+        WeaponSight = 2,
     }
 
     /// <summary>

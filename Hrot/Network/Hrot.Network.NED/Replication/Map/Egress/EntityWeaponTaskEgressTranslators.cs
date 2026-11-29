@@ -54,6 +54,8 @@ namespace Hrot.Map.Common.Replication.Egress
                     MountIndex = task.MountIndex, RoundsGranted = task.RoundsGranted, AmmoGuid = task.AmmoGuid,
                     CooldownSeconds = task.CooldownSeconds, Epoch = task.Epoch,
                     Arc = (byte)task.Arc,   // ⭐ ui handoff P2
+                    AimMode = task.AimMode, DirectionX = task.Direction.X, DirectionY = task.Direction.Y, DirectionZ = task.Direction.Z, RangeM = task.RangeM,   // SD-S4c
+                    DeviceNetworkId = task.DeviceNetworkId, DeviceLaunchSeq = task.DeviceLaunchSeq,   // SD-S4b
                     AlongBarrel = task.AlongBarrel,   // ⭐ CE-4143
                 };
                 long key = TurretPartKey.Pack(hullNet, partId);
@@ -120,6 +122,7 @@ namespace Hrot.Map.Common.Replication.Egress
                 {
                     ParentNetworkId = hullNet, PartId = partId, Epoch = status.Epoch,
                     State = (byte)status.State, Reason = (byte)status.Reason, RoundsFired = status.RoundsFired,
+                    AimPointX = status.AimPoint.X, AimPointY = status.AimPoint.Y, AimPointZ = status.AimPoint.Z, MeasuredRange = status.MeasuredRange, SightHit = status.SightHit,   // SD-S4c / SD-S4d
                 };
                 long key = TurretPartKey.Pack(hullNet, partId);
                 if (_instances.Unchanged(key, sample)) continue;

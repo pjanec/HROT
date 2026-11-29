@@ -48,7 +48,9 @@ namespace Fdp.Toolkit.Orchestration
                 var target = Path.Combine(nasRoot, top);
                 if (!Directory.Exists(source)) continue;
 
-                if (top == ContentLayout.ScenariosDirectoryName)
+                if (top == ContentLayout.TrainingDirectoryName)
+                    SeedTraining(source, target, written);
+                else if (top == ContentLayout.ScenariosDirectoryName)
                     foreach (var rel in CuratedRelPaths(source))
                     {
                         MoveAsideStaleTopLevelCopy(nasRoot, target, rel);
@@ -61,6 +63,95 @@ namespace Fdp.Toolkit.Orchestration
         }
 
         /// <summary>The NAS folder a superseded top-level scenario copy is moved to (outside <c>scenarios/</c>, so no lister or Save-to-Git sees it).</summary>
+        // ── the training tree (CE-4719, DESIGN_Training_Data_And_Rules §22 SD-2) ─────────────────────────────
+
+        /// <summary>
+        /// ⭐ <c>areas.json</c> and <c>plans/**</c> always (definitions, <see cref="ReplaceIfDifferent"/>); <c>trainees/</c>, <c>instructors/</c> and
+        /// <c>private/credentials/**</c> ONLY when the SOURCE record says <c>"dev": true</c> (a credential: its subject's record) AND the TARGET is absent or also dev.
+        /// ⛔ Nothing else — never <c>attempts/</c>, <c>events/</c>, <c>progress/</c>, <c>index/</c>, never a real trainee or a credential that is not provably dev.
+        /// ⚠ Fdp.Toolkits must not reference Hrot.Training: the flag is read straight from the JSON.
+        /// </summary>
+        private static void SeedTraining(string source, string target, List<string> written)
+        {
+            const string label = ContentLayout.TrainingDirectoryName;
+            Directory.CreateDirectory(target);
+
+            var areas = Path.Combine(source, "areas.json");
+            if (File.Exists(areas) && ReplaceIfDifferent(areas, Path.Combine(target, "areas.json"))) written.Add(label + "/areas.json");
+
+            var plans = Path.Combine(source, "plans");
+            if (Directory.Exists(plans)) CopyTree(plans, Path.Combine(target, "plans"), label + "/plans", written);
+
+            // the roster first, so a credential's target record is judged after it
+            foreach (var folder in new[] { "trainees", "instructors" })
+                foreach (var file in JsonFilesIn(Path.Combine(source, folder)))
+                {
+                    var dst = Path.Combine(target, folder, Path.GetFileName(file));
+                    if (IsDev(file) && (!File.Exists(dst) || IsDev(dst)) && CopyDev(file, dst))
+                        written.Add(label + "/" + folder + "/" + Path.GetFileName(file));
+                }
+
+            foreach (var kind in new[] { "trainee", "instructor" })
+            {
+                var records = kind == "trainee" ? "trainees" : "instructors";
+                foreach (var file in JsonFilesIn(Path.Combine(source, "private", "credentials", kind)))
+                {
+                    var key = SubjectKey(file, kind + ":");
+                    if (key is null || !IsSafeKey(key)) continue;
+                    var dst = Path.Combine(target, "private", "credentials", kind, Path.GetFileName(file));
+                    var subjectSource = Path.Combine(source, records, key + ".json");
+                    var subjectTarget = Path.Combine(target, records, key + ".json");
+                    if (!IsDev(subjectSource)) continue;                                              // the source subject must be dev
+                    if (File.Exists(subjectTarget) && !IsDev(subjectTarget)) continue;                // a real person under a dev key never gets the dev PIN, credential or not
+                    if (File.Exists(dst) && !IsDev(subjectTarget)) continue;                          // an existing credential whose subject record is missing or corrupt stays untouched
+                    if (CopyDev(file, dst)) written.Add(label + "/private/credentials/" + kind + "/" + Path.GetFileName(file));
+                }
+            }
+        }
+
+        private static bool CopyDev(string file, string dst)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(dst)!);
+            return ReplaceIfDifferent(file, dst);
+        }
+
+        private static IEnumerable<string> JsonFilesIn(string dir)
+        {
+            if (!Directory.Exists(dir)) return Array.Empty<string>();
+            var files = new List<string>(Directory.EnumerateFiles(dir, "*.json", SearchOption.TopDirectoryOnly));
+            files.Sort(StringComparer.Ordinal);
+            return files;
+        }
+
+        /// <summary>True only when the file parses and its top-level <c>dev</c> is the JSON value <c>true</c>; absent, unreadable or corrupt ⇒ NOT dev.</summary>
+        private static bool IsDev(string file)
+        {
+            try
+            {
+                if (!File.Exists(file)) return false;
+                using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(file));
+                return doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object
+                    && doc.RootElement.TryGetProperty("dev", out var v) && v.ValueKind == System.Text.Json.JsonValueKind.True;
+            }
+            catch (Exception e) when (e is System.Text.Json.JsonException || e is IOException || e is UnauthorizedAccessException) { return false; }
+        }
+
+        private static string? SubjectKey(string credentialFile, string prefix)
+        {
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(credentialFile));
+                if (doc.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object
+                    || !doc.RootElement.TryGetProperty("subject", out var s) || s.ValueKind != System.Text.Json.JsonValueKind.String) return null;
+                var subject = s.GetString();
+                return subject != null && subject.StartsWith(prefix, StringComparison.Ordinal) ? subject.Substring(prefix.Length) : null;
+            }
+            catch (Exception e) when (e is System.Text.Json.JsonException || e is IOException || e is UnauthorizedAccessException) { return null; }
+        }
+
+        private static bool IsSafeKey(string key) =>
+            key.Length > 0 && key.IndexOfAny(new[] { '/', '\\', ':' }) < 0 && !key.Contains("..") && key.IndexOfAny(Path.GetInvalidFileNameChars()) < 0;
+
         public const string SupersededDirectoryName = ".superseded-scenarios";
 
         /// <summary>

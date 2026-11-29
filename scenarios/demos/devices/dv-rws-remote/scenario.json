@@ -1,0 +1,142 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Simulated devices SD-S4e (DESIGN_Simulated_Devices 3.13f D-149). A free-standing uncrewed RWS 7.62 mm MG (TKB 620, brain RemoteOperated) at the origin, no crew, no vehicle; the Operator 30 m behind it carries the RWS console, which names the gun. The scripted trainee works the console: FIRE and ARM too early, POWER, MODE to AUTO, ARM, then HOLDS FIRE for 2 s at a hostile truck 70 m ahead. Judge: (1) the console follows OFF, TEST, STANDBY, ARMED and finds its one weapon; (2) nothing is fired before ARMED and FIRE; (3) the GUN'S OWN BRAIN (RemoteOperated: the weapon is its own controller, no gunner) lays the gun on the sight line, ranged by the muscle (~70 m), and fires while FIRE is held: more than 10 rounds hit the truck; (4) FIRE let go stops it. Fail: a round before ARMED, an unpaired gun that does nothing, or a gun that fires on its own. Check: scripts/scenario-regression.sh dv-rws-remote"
+  },
+  "entities": {
+    "d5e10010-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 620
+      },
+      "EntityInfo": {
+        "Name": "Remote gun",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Behavior": {
+        "Name": "RemoteOperated",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "d5e10010-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          70,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "Health": {
+        "Current": 350,
+        "Max": 350
+      },
+      "EntityInfo": {
+        "Name": "Truck",
+        "ForceId": "Hostile"
+      }
+    },
+    "d5e10074-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          -30,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Observer",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "d5e10074-0000-4000-8000-000000000010"
+        ],
+        "Seats": [
+          4
+        ]
+      }
+    },
+    "d5e10074-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          -30,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 645
+      },
+      "EntityInfo": {
+        "Name": "RWS console",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "d5e10074-0000-4000-8000-000000000001",
+        "Seat": 4
+      },
+      "ControlledEntities": {
+        "Entity0": "d5e10010-0000-4000-8000-000000000001"
+      }
+    }
+  }
+}

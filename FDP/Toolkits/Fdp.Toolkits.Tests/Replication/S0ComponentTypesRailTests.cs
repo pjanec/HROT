@@ -53,6 +53,8 @@ namespace Fdp.Toolkits.Tests.Replication
             ["FakeCrowdAgentState.Velocity"] = "the fake agent's velocity, m/s",
             // ── relative angle / direction ──
             ["TurretPose.Azimuth"] = "the traverse, radians counter-clockwise from the HULL's forward — relative to the hull, not a world bearing",
+            ["WeaponTask.Direction"] = "SD-S4c D-181 a sight LINE's direction: a unit vector (an aim order of the weapon brain), not a place",
+            ["WeaponTaskStatus.AimPoint"] = "SD-S4c D-175 the point the weapon muscle aims at, whole metres: a status read-out for the HUD, nothing flows back through it",
             ["FormationTarget.TargetHeading"] = "a desired forward direction vector (unit), not a place",
             // ── a world XY place, no 2-D point type yet ──
             ["FormationTarget.TargetPosition"] = "world XY place, no 2-D point type yet (S3 relocator) — not invented here",

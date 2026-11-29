@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "login": "dev-admin",
+  "name": "Dev admin",
+  "role": "admin",
+  "units": [
+    "dev"
+  ],
+  "active": true,
+  "dev": true,
+  "version": 1
+}

@@ -258,6 +258,10 @@ namespace Hrot.NED.Descriptors
         dtAmbience                    = 246,
         // ⭐ CE-4693 (bridge laying BL-S3) — a bridge engineer's span and its brain's order (the Brain group → every node; the mover reads it). 247 measured free on every branch 2026-11-25.
         dtBridgeCarried               = 247,
+        // SD-S4b (devices sec 3.13b D-82 / D-88, cluster-correct) - a fire-control device's FireControl (the Brain group: what the device asks of its weapon, the guide line, the stick; the muscle that flies the round reads it) and
+        //   the flight of the round it launched (GuidedFlight, the Muscle group, written ON THE WEAPON; the device's brain reads it). 248 / 249 measured free on every origin branch 2026-11-29.
+        dtFireControl                 = 248,
+        dtGuidedFlight                = 249,
         // etc., all known descriptor types here
     }
 

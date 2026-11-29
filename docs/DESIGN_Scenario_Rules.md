@@ -19,6 +19,8 @@ known-conflict: none
 ui-mockup: ⭐ docs/designs/rules-view/ (4 standalone HTML boards + README) — the rules view, trigger / objective detail tabs, editing while live (SR-109); also on the claude.ai canvas https://claude.ai/artifact/VLfa5GxVGh3Z7nYsGbf65k (the committed copy wins)
 proof-of-concept: ⭐⭐ FDP/Toolkits/Fdp.Toolkits.Tests/Behavior/TriggerPoc/ — 38 rails PROVING the trigger machinery (runtime binding of shared actions, per-step occurrence slots, RunActions, BTree host, the when, restore); findings SR-108; the build rows CE-4160…CE-4166. ⛔ A builder STARTS FROM IT — lift its code into production, keep its rails; do not re-derive
 related-designs:
+  - designs/training/DESIGN_Training_Data_And_Rules.md — §16: the EPISODE's final evaluation reuses §00.9's closing (SR-116/117/122) scoped by one PhaseOf(world, self), an EpisodeResult and an EndEpisode verb sharing EndExercise's code
+  - designs/training/DESIGN_Marksmanship_Training.md — §13 T-115: the first EPISODE-scoped evaluation (a course's measures count only its own episode's shots and targets)
   - docs/designs/audio/DESIGN_Ambience.md — SetAmbience joins SR-93's one action vocabulary (AM-3)
   - designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md — the vehicle verbs HeadOut / SetVehicleLights (§6a / §6b): what they ask, and of whom
   - DESIGN_Readable_Scenario_Json.md — rule params saved as JSON objects on disk instead of escaped strings
