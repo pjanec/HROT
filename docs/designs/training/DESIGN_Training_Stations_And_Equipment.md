@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — not built (user, `2026-11-29`)
-updated: 2026-11-29 (§14 the check-out flow in order (evaluation, detach, deploy Leave, release); §15 weapon and ammunition: TKB = what the weapon is and can take, the RUN's issue = rounds per magazine and magazines, the check-in = the replica's capabilities + an instructor override; manual reload on magazine sensing, AmmoChoice.Select, the device shows the loaded round) · 2026-11-29 (§13 the three ids (requestId · checkIn · session), DeployDevice.Replica = the replica id, kit vs deviceType — the replica's kit field dropped for a WEAPON match via the device type) · 2026-11-29 (§12 a group scenario's deploy requests: one per trainee from his own (seat) station, role-specific spawn points, the shared runId, refusals per trainee, late joiners) · 2026-11-29 (§11 the deploy request with devices: DeployRequestTopic + Trainee + a fixed 4-device array, DeployStatusTopic + the devices' network ids; the server answers when man and devices exist; the station possesses and attaches) · 2026-11-29 (§10 the check-in request and response: the outside source, refusals with codes, the T1-screen variant, what the station flow receives, check-out; idempotent by requestId) · 2026-11-29 (§9 the full replicas.json example: device type, kit, tracker, calibration, the driver's channel → element map, outputs, maintenance; held state is runtime only) · 2026-11-29 (§8 the full stations.json example: per-scenario default spawn points, tracker hub + calibration, rack, check-in sources) · 2026-11-29 (§7 round 3: spawn POINTS and episode SITES are separate, linked entities; a lane is a preset (one site + one spawn point); the check-in names a spawn point or a role; association by assignment through the spawn point's site) · 2026-11-29 (§6 round 2: ONE spawn path through the deploy server (DeployRequest + Trainee + Devices), a ShootingLane IS a spawn area, episodes independent of players, association by place, an attempt = one participation, leaving closes his instance, binoculars prove the device path in slice 1) · 2026-11-29 (first draft — CHECK-IN: an outside system says "trainee X with replicas R… is at station S"; stations and replicas as registered data; spawning the trainee with his weapon and his rifle device bound to the physical replica; how evaluation learns who the trainee is, for scenarios and episodes, one or many)
-current-answer: ⭐ §15 weapon and ammunition (W-1–W-8) · ⭐ §14 check-out (E-40–E-41) · ⭐ §13 ids and the weapon match (E-37–E-39) · ⭐ §12 group deploy (E-33–E-36) · ⭐ §11 deploy with devices (E-30–E-32) · ⭐ §10 check-in (E-27–E-29) · ⭐ §9 replicas.json · ⭐ §8 stations.json · ⭐ §7 (E-20–E-26: spawn points vs sites) · ⭐ §6 (E-10–E-19, WINS over E-4 / E-5 and §4 rows 2–3 where they differ) · the whole document
+updated: 2026-11-29 (§16 free-form device parameters: the device behaviour's own ParamsDto, three JSON layers (type ← replica row ← check-in), strict validation before spawn, DeviceParams on the device, the JSON on the deploy request) · 2026-11-29 (§14 the check-out flow in order (evaluation, detach, deploy Leave, release); §15 weapon and ammunition: TKB = what the weapon is and can take, the RUN's issue = rounds per magazine and magazines, the check-in = the replica's capabilities + an instructor override; manual reload on magazine sensing, AmmoChoice.Select, the device shows the loaded round) · 2026-11-29 (§13 the three ids (requestId · checkIn · session), DeployDevice.Replica = the replica id, kit vs deviceType — the replica's kit field dropped for a WEAPON match via the device type) · 2026-11-29 (§12 a group scenario's deploy requests: one per trainee from his own (seat) station, role-specific spawn points, the shared runId, refusals per trainee, late joiners) · 2026-11-29 (§11 the deploy request with devices: DeployRequestTopic + Trainee + a fixed 4-device array, DeployStatusTopic + the devices' network ids; the server answers when man and devices exist; the station possesses and attaches) · 2026-11-29 (§10 the check-in request and response: the outside source, refusals with codes, the T1-screen variant, what the station flow receives, check-out; idempotent by requestId) · 2026-11-29 (§9 the full replicas.json example: device type, kit, tracker, calibration, the driver's channel → element map, outputs, maintenance; held state is runtime only) · 2026-11-29 (§8 the full stations.json example: per-scenario default spawn points, tracker hub + calibration, rack, check-in sources) · 2026-11-29 (§7 round 3: spawn POINTS and episode SITES are separate, linked entities; a lane is a preset (one site + one spawn point); the check-in names a spawn point or a role; association by assignment through the spawn point's site) · 2026-11-29 (§6 round 2: ONE spawn path through the deploy server (DeployRequest + Trainee + Devices), a ShootingLane IS a spawn area, episodes independent of players, association by place, an attempt = one participation, leaving closes his instance, binoculars prove the device path in slice 1) · 2026-11-29 (first draft — CHECK-IN: an outside system says "trainee X with replicas R… is at station S"; stations and replicas as registered data; spawning the trainee with his weapon and his rifle device bound to the physical replica; how evaluation learns who the trainee is, for scenarios and episodes, one or many)
+current-answer: ⭐ §16 device params (E-42–E-47) · ⭐ §15 weapon and ammunition (W-1–W-8) · ⭐ §14 check-out (E-40–E-41) · ⭐ §13 ids and the weapon match (E-37–E-39) · ⭐ §12 group deploy (E-33–E-36) · ⭐ §11 deploy with devices (E-30–E-32) · ⭐ §10 check-in (E-27–E-29) · ⭐ §9 replicas.json · ⭐ §8 stations.json · ⭐ §7 (E-20–E-26: spawn points vs sites) · ⭐ §6 (E-10–E-19, WINS over E-4 / E-5 and §4 rows 2–3 where they differ) · the whole document
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §13 — the replicas' `kit` field (§3, §9) and E-32 (kit by name) ⇒ the weapon match, E-37 · ⛔ SUPERSEDED by §8 / §9 — §3's stations.json and replicas.json examples · ⛔ SUPERSEDED by §7 — §6 E-11 (a lane IS a spawn area ⇒ a site + a spawn point, E-20 / E-21), E-15 (association by place ⇒ by assignment, E-23), E-16 (members: lane ⇒ members: site, E-24) · ⛔ SUPERSEDED by §6 — E-4 (the flow spawns and outfits ⇒ the deploy server spawns and equips, E-10) · E-5 + §4 row 3 (an episode names its trainees ⇒ independent of players, E-14) · E-9 (devices later ⇒ binoculars in slice 1, E-19)
 known-conflict: none
@@ -892,3 +892,73 @@ mirrors the weapon both ways: it shows the state, and it carries the trainee's c
 | ⚠ an issue whose munition the weapon cannot take (a course issuing HE to a rifle) | ⭐ a load-time validator error on the course; a check-in override likewise refused with the reason |
 | ⚠ the AI and the game keep the TKB's loadout (Player Join §5 rejected loadout overrides for the GAME) | ⭐ the issue applies only to a TRAINEE's weapon (a man with `TraineeOf`); the game is unchanged |
 | ⚠ the trainee's real reload is slower or faster than `ReloadSeconds` | ⭐ with magazine sensing the reload completes on the magazine going back IN (the real action decides), not on the timer |
+
+## 16. Free-form DEVICE PARAMETERS — JSON from the replica and the check-in, into the device's behaviour *(🔒 user, `2026-11-29`)*
+
+> *"And these are the parameters of the device. So maybe the check-in might need to support some JSON or something which allows us to define whatever
+> parameters we need."*
+
+**INVENTORY (§16):**
+- `DeviceTickSystem.cs:69-75` (a device's behaviour is STARTED from `DeviceInfo.Behavior` with params **`"{}"`**) and `:99-101` (`RequestRestart(entity, name, json)` exists).
+- `BehaviorIngressSystem.AssignNow(world, entity, name, json, origin)` (any behaviour takes a JSON params object).
+- `[ParamsDto]` structs + `StepRunner.CheckArgs` (STRICT validation at assignment: an unknown property or an unreadable value THROWS; the runtime seeding stays a lenient overlay, CE-4163).
+- Layered params and presets (`DESIGN_Scenario_Macros.md` §2.1, §4: SR-27…SR-32).
+- `DeployRequestTopic` (`[DdsManaged] string RequestId`: a managed string on the wire is already used).
+- Coverage could not be checked.
+
+| the design rests on | code — how it IS |
+|---|---|
+| every behaviour takes a JSON params object, declared by a `[ParamsDto]` struct, validated strictly at assignment | ✅ `AssignNow`, `CheckArgs` |
+| a device's behaviour is started with EMPTY params today | ✅ `DeviceTickSystem.cs:75` |
+| layering (a type's defaults ← an instance's values ← a run's override) is an existing pattern | ✅ Macros SR-27…SR-32 |
+| a deploy request may carry a managed string | ✅ `RequestId` |
+
+```mermaid
+graph LR
+  A["① the device TYPE (TKB)<br/>the behaviour's ParamsDto defaults"] --> M
+  B["② the REPLICA's row<br/>replicas.json: params — this physical object (its calibrated zero, its recoil output)"] --> M
+  C["③ the CHECK-IN<br/>params per replica — this trainee / this session (an instructor's choice)"] --> M
+  M["the merged JSON<br/>validated STRICTLY against the behaviour's ParamsDto"] --> D["DeviceParams on the device<br/>(managed, immutable, set once)"]
+  D --> T["the device tick starts its behaviour WITH it<br/>(instead of {})"]
+```
+
+*What the picture shows that prose hid: there is no new parameter system. The device's behaviour already declares what it accepts. The replica and the
+check-in only add LAYERS of JSON over the type's defaults, and the strict validation that every behaviour gets refuses a typo before the trainee is ever
+spawned.*
+
+| # | decision | why |
+|---|---|---|
+| E-42 | ⭐⭐⭐ **device parameters ARE the device behaviour's params**: the rifle behaviour (and every device behaviour) declares a `[ParamsDto]` of what it accepts (zero range, reticle, trigger smoothing, recoil output on / off, steadiness window …); the device tick starts it with the merged JSON instead of `"{}"` | 🔒 user (*"some JSON … whatever parameters we need"*); the existing params machinery, no second one |
+| E-43 | ⭐⭐ **three layers, the later winning**: the device TYPE's defaults (the DTO's) ← the REPLICA's row (`replicas.json` `params`: what belongs to this physical object) ← the CHECK-IN's `params` for that replica (this trainee, this session). Merged as a JSON overlay (object fields replace; arrays replace whole) | the macros' layering pattern (SR-27…SR-32) |
+| E-44 | ⭐⭐ **validated STRICTLY before he is spawned**: the merged JSON goes through `CheckArgs` against the behaviour's DTO when the station receives the check-in. An unknown field or a bad value refuses the check-in with the sentence (*"R-0417: params: unknown field 'zeroRang' — did you mean 'zeroRange'?"*), and the station reports it back to the service and the kiosk | a typo must fail at the counter, not silently on the lane |
+| E-45 | ⭐ **the JSON travels on the deploy request** as one APPENDED managed string per device (`DeployDevice.ParamsJson`, like `RequestId`); the server stores it on the device as **`DeviceParams`** (a managed `record` with the JSON, `init`-only: set once at creation, so it is recorded at keyframes only — CLAUDE.md NEW COMPONENTS) | the existing wire shape; immutable by construction |
+| E-46 | ⭐⭐ **device params ≠ the weapon's ISSUE**: params tune the DEVICE (how he aims and fires); the ammunition he is ISSUED stays the weapon's (§15 W-2: the course's issue, and the check-in's `issueOverride`) | two owners: the device entity and the man's weapon mount |
+| E-47 | ⭐ **the service can check the shape early**: the engine exports each device behaviour's params as a JSON schema (generated from the `[ParamsDto]`, seeded with the TKB under `training/schemas/devices/<type>.json`), and the service checks a check-in against it before answering; the station's `CheckArgs` remains the authority | an immediate answer at the kiosk; one source (the DTO) |
+
+```jsonc
+// replicas.json — layer ②: what belongs to this physical replica
+{ "id": "R-0417", "kind": "rifle", "deviceType": 650, "senses": ["magazine"],
+  "params": { "zeroRangeM": 300, "recoilOutput": true, "triggerDebounceMs": 8 },
+  "driver": { … }, "version": 5 }
+
+// the check-in — layer ③: per replica, for this trainee / session
+{ "station": "lane-3-pc", "trainee": { "militaryId": "CZ-104-88213" },
+  "replicas": [ { "id": "R-0417", "params": { "zeroRangeM": 100, "reticle": "dot" } } ],     // the bare string "R-0417" stays accepted (no params)
+  "issueOverride": [ { "weapon": "AssaultRifle", "magazines": 4 } ] }
+
+// ⇒ merged and validated against the rifle behaviour's ParamsDto:
+{ "zeroRangeM": 100, "reticle": "dot", "recoilOutput": true, "triggerDebounceMs": 8 }        // + the DTO's defaults for everything else
+
+// the deploy request carries it per device (appended):
+"devices": [ { "tkbType": 650, "replica": "R-0417", "seat": -1,
+               "paramsJson": "{\"zeroRangeM\":100,\"reticle\":\"dot\",\"recoilOutput\":true,\"triggerDebounceMs\":8}" } ]
+
+// a refused check-in (E-44)
+409 { "refusal": { "code": "DeviceParamsInvalid", "message": "R-0417: params: unknown field 'zeroRang' — did you mean 'zeroRange'?",
+                   "details": { "replica": "R-0417", "field": "zeroRang" } } }
+```
+
+| what this exposed | lean |
+|---|---|
+| ⚠ the rifle behaviour's DTO must exist before params can be validated (today devices start with `{}`) | ⭐ each device behaviour gains its `[ParamsDto]` when its slice is built; binoculars (slice 1) gets one with what it already reads from the TKB (its magnification steps), proving the path with B-V01 |
+| ⚠ params that CHANGE mid-session (an instructor switches the reticle) | ⭐ a new `DeviceParams` value (a new immutable record) and a behaviour restart (`RequestRestart` with the new JSON) — the existing restart path |
