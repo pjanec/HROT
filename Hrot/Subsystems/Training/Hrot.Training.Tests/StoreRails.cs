@@ -290,7 +290,7 @@ public class StoreRails
                 string rel = f.Substring(pdir.Length);
                 if (rel.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar) || rel.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar)) continue;
                 scanned++;
-                if (Path.GetFileName(f) is "JsonFolderTrainingStore.cs" or "AttemptSpool.cs") continue;   // the store and (CE-4721) the spool: the only classes that touch files
+                if (Path.GetFileName(f) is "JsonFolderTrainingStore.cs" or "AttemptSpool.cs" or "HeaderStepCatalog.cs") continue;   // the store, (CE-4721) the spool, and (CE-4725 HB-5) the header catalogue — which reads CONTENT, never the training store
                 Assert.False(io.IsMatch(File.ReadAllText(f)), $"{f} touches the file system");
             }
         }

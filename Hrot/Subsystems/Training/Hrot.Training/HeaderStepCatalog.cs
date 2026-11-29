@@ -1,0 +1,175 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using Hrot.Training.Contracts;
+
+namespace Hrot.Training;
+
+/// <summary>
+/// ⭐ §27 HB-3 — the step catalogue read from CONTENT: a plan step's scenario → <c>&lt;scenariosRoot&gt;/&lt;path&gt;/scenario.json</c> → its header's <c>Training</c> block →
+/// the evaluation entity (<c>Training.evaluation</c> = an entity key, found by its <c>RefKey</c> in the scenario's <c>entities</c>) → that entity's
+/// <c>Behavior.Params.library</c> → the macro's <c>Default/scenario.json</c> header <c>Training.indicators[].skill</c>. Read-only: it never touches the training store
+/// (HB-5, §9 G-2); a file is re-read when its write time or size changes. An unreadable or malformed file is a refusal (<see cref="Resolve"/>) and the catalogue
+/// answers null for it — the composite then falls back.
+/// </summary>
+public sealed class HeaderStepCatalog : IStepCatalog
+{
+    private readonly string _scenariosRoot;
+    private readonly string _macrosRoot;
+    private readonly Func<string, string, string?>? _stepScenario;
+    private readonly object _gate = new();
+    private readonly Dictionary<string, (long Ticks, long Length, object Parsed)> _cache = new(StringComparer.Ordinal);
+
+    /// <param name="scenariosRoot">The folder holding <c>&lt;path&gt;/scenario.json</c> (the NAS <c>scenarios</c>).</param>
+    /// <param name="macrosRoot">The folder a <c>macros/…</c> library path is relative to (the NAS <c>macros</c>).</param>
+    /// <param name="stepScenario">(plan, step) → the step's scenario path from the plan definition; null/absent ⇒ <see cref="Step"/> answers null (the host passes the store's plan).</param>
+    public HeaderStepCatalog(string scenariosRoot, string macrosRoot, Func<string, string, string?>? stepScenario = null)
+    {
+        _scenariosRoot = scenariosRoot;
+        _macrosRoot = macrosRoot;
+        _stepScenario = stepScenario;
+    }
+
+    /// <summary>What a resolved scenario says, with the macro's indicators.</summary>
+    public sealed record Resolved(ScenarioTraining Block, MacroTraining Macro, string Title, string What, string Judge, string ContentHash);
+
+    private sealed record ScenarioDoc(ScenarioTraining Block, string Library, string Description, string Hash);
+
+    public StepInfo? Step(string plan, string step)
+    {
+        string? path = _stepScenario?.Invoke(plan, step);
+        if (string.IsNullOrEmpty(path)) return null;
+        var r = Resolve(path);
+        if (!r.Ok) return null;
+        var skills = r.Value!.Macro.Indicators.Select(i => i.Skill).Distinct(StringComparer.Ordinal).ToArray();
+        return new StepInfo(plan, step, r.Value.Block.Area, r.Value.Block.Level, r.Value.Block.Kind, skills);
+    }
+
+    public ScenarioInfo? Scenario(string path)
+    {
+        var r = Resolve(path);
+        if (!r.Ok) return null;
+        var v = r.Value!;
+        var ind = v.Macro.Indicators.Select(i => new IndicatorInfo(i.Id, i.Name, i.Icon, i.Unit, i.Good, i.Bad, i.Pass, i.Hud)).ToArray();
+        return new ScenarioInfo(path, v.Title, v.What, "", ind, v.Block.Version, v.ContentHash);
+    }
+
+    /// <summary>The whole resolution with its refusal (the sentence names the file and the field) — what the catalogue interface cannot say.</summary>
+    public Result<Resolved> Resolve(string scenarioPath)
+    {
+        if (!SafeRelative(scenarioPath)) return Result<Resolved>.Fail(RefusalCode.InvalidInput, $"'{scenarioPath}' is not a scenario path.");
+        string file = Path.Combine(_scenariosRoot, scenarioPath.Replace('/', Path.DirectorySeparatorChar), "scenario.json");
+        var sc = Cached(file, ParseScenarioFile);
+        if (!sc.Ok) return Result<Resolved>.Fail(sc.Refusal!);
+        var doc = sc.Value!;
+
+        var macro = ReadMacro(doc.Library, file);
+        if (!macro.Ok) return Result<Resolved>.Fail(macro.Refusal!);
+
+        SplitDescription(doc.Description, out string what, out string judge);
+        return Result<Resolved>.Success(new Resolved(doc.Block, macro.Value!, TitleOf(what), what, judge, doc.Hash));
+    }
+
+    private Result<MacroTraining> ReadMacro(string library, string scenarioFile)
+    {
+        string rel = library.Replace('\\', '/').Trim('/');
+        if (rel.StartsWith("macros/", StringComparison.OrdinalIgnoreCase)) rel = rel.Substring("macros/".Length);
+        if (!SafeRelative(rel)) return Result<MacroTraining>.Fail(RefusalCode.InvalidInput, $"{scenarioFile}: the evaluation library '{library}' is not a macro path.");
+        string folder = Path.Combine(_macrosRoot, rel.Replace('/', Path.DirectorySeparatorChar));
+        string file = Path.Combine(folder, "Default", "scenario.json");   // a macro's default variant is a folder (the library layout)
+        if (!File.Exists(file)) file = Path.Combine(folder, "Default.json");
+        return Cached(file, ParseMacroFile);
+    }
+
+    private static Result<ScenarioDoc> ParseScenarioFile(string file, byte[] bytes)
+    {
+        using var doc = ParseJson(file, bytes, out var fail);
+        if (doc is null) return Result<ScenarioDoc>.Fail(fail!);
+        var root = doc.RootElement;
+        var header = TrainingBlocks.Prop(root, "header");
+        var block = TrainingBlocks.ParseScenario(header is { } h ? TrainingBlocks.Prop(h, "training") : null, file);
+        if (!block.Ok) return Result<ScenarioDoc>.Fail(block.Refusal!);
+
+        // the evaluation entity: Training.evaluation is an entity KEY ("@TraineeEvaluation") = the entity carrying RefKey { Value: "TraineeEvaluation" }
+        string key = block.Value!.Evaluation.TrimStart('@');
+        string? library = null;
+        if (TrainingBlocks.Prop(root, "entities") is { ValueKind: JsonValueKind.Object } entities)
+            foreach (var e in entities.EnumerateObject())
+            {
+                if (TrainingBlocks.Prop(e.Value, "RefKey") is not { } rk || TrainingBlocks.Prop(rk, "Value") is not { ValueKind: JsonValueKind.String } kv || kv.GetString() != key) continue;
+                library = LibraryOf(e.Value);
+                break;
+            }
+        if (library is null)
+            return Result<ScenarioDoc>.Fail(RefusalCode.InvalidInput, $"{file}: training.evaluation '{block.Value.Evaluation}' names no entity with that RefKey and a Behavior.Params.library.");
+        string desc = header is { } hh && TrainingBlocks.Prop(hh, "description") is { ValueKind: JsonValueKind.String } d ? d.GetString() ?? "" : "";
+        return Result<ScenarioDoc>.Success(new ScenarioDoc(block.Value, library, desc, "sha256:" + Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant()));
+    }
+
+    private static string? LibraryOf(JsonElement entity)
+    {
+        if (TrainingBlocks.Prop(entity, "Behavior") is not { } b || TrainingBlocks.Prop(b, "Params") is not { } p) return null;
+        if (p.ValueKind == JsonValueKind.String)   // params may be stored as a JSON string
+        {
+            try { using var inner = JsonDocument.Parse(p.GetString() ?? ""); return TrainingBlocks.Prop(inner.RootElement, "library") is { ValueKind: JsonValueKind.String } s ? s.GetString() : null; }
+            catch (JsonException) { return null; }
+        }
+        return TrainingBlocks.Prop(p, "library") is { ValueKind: JsonValueKind.String } l ? l.GetString() : null;
+    }
+
+    private static Result<MacroTraining> ParseMacroFile(string file, byte[] bytes)
+    {
+        using var doc = ParseJson(file, bytes, out var fail);
+        if (doc is null) return Result<MacroTraining>.Fail(fail!);
+        var header = TrainingBlocks.Prop(doc.RootElement, "header");
+        return TrainingBlocks.ParseMacro(header is { } h ? TrainingBlocks.Prop(h, "training") : null, file);
+    }
+
+    private static JsonDocument? ParseJson(string file, byte[] bytes, out Refusal? fail)
+    {
+        fail = null;
+        try { return JsonDocument.Parse(bytes, new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip }); }
+        catch (JsonException ex) { fail = new Refusal(RefusalCode.InvalidInput, $"{file}: not valid JSON ({ex.Message})."); return null; }
+    }
+
+    /// <summary>Reads and parses a file once per (write time, size); a changed file is re-read (HB-3).</summary>
+    private Result<T> Cached<T>(string file, Func<string, byte[], Result<T>> parse)
+    {
+        FileInfo fi;
+        try { fi = new FileInfo(file); if (!fi.Exists) return Result<T>.Fail(RefusalCode.NotFound, $"{file}: not found."); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return Result<T>.Fail(RefusalCode.Unavailable, $"{file}: {ex.Message}"); }
+        lock (_gate)
+        {
+            if (_cache.TryGetValue(file, out var c) && c.Ticks == fi.LastWriteTimeUtc.Ticks && c.Length == fi.Length) return (Result<T>)c.Parsed;
+            byte[] bytes;
+            try { bytes = File.ReadAllBytes(file); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return Result<T>.Fail(RefusalCode.Unavailable, $"{file}: {ex.Message}"); }
+            var r = parse(file, bytes);
+            _cache[file] = (fi.LastWriteTimeUtc.Ticks, fi.Length, r);
+            return r;
+        }
+    }
+
+    private static bool SafeRelative(string p)
+    {
+        if (string.IsNullOrWhiteSpace(p) || p.Contains('\\') || p.Contains(':') || p.Contains('\0') || p.StartsWith('/')) return false;
+        foreach (string seg in p.Split('/')) if (seg.Length == 0 || seg == "." || seg == "..") return false;
+        return true;
+    }
+
+    /// <summary>"What: … · Judge: …" (the scenario description convention) → the two parts; a description without the markers is all <c>what</c>.</summary>
+    private static void SplitDescription(string d, out string what, out string judge)
+    {
+        what = d.Trim(); judge = "";
+        int j = d.IndexOf("Judge:", StringComparison.Ordinal);
+        if (j >= 0) { judge = d.Substring(j + "Judge:".Length).Trim(); what = d.Substring(0, j).Trim().TrimEnd('·').Trim(); }
+        if (what.StartsWith("What:", StringComparison.Ordinal)) what = what.Substring("What:".Length).Trim();
+    }
+
+    private static string TitleOf(string what)
+    {
+        int end = what.Length;
+        foreach (string stop in new[] { ". ", "; ", " - " }) { int i = what.IndexOf(stop, StringComparison.Ordinal); if (i > 0 && i < end) end = i; }
+        string t = what.Substring(0, end).Trim().TrimEnd('.');
+        return t.Length > 80 ? t.Substring(0, 80).TrimEnd() + "…" : t;
+    }
+}
