@@ -242,6 +242,16 @@ namespace Hrot.AI.Behaviors.Brains
                 if (deviceMount < 0) return;
                 input = new OperatorInput { Mount = (byte)deviceMount };
             }
+            OperateWeaponWith(world, self, ref ws, lastSeq, in input);
+        }
+
+        /// <summary>
+        /// SD-S4e (devices sec 3.13f D-149) - <see cref="OperateWeapon"/> for a given input: the one weapon-order path, shared by the possessed gunner (his frame) and by an UNCREWED weapon that is its own
+        /// controller (<c>RemoteOperated</c>: <paramref name="self"/> is the weapon, the input only names its mount 0 - everything else comes from its console's <see cref="FireControl"/>).
+        /// </summary>
+        public static unsafe void OperateWeaponWith(EntityRepository world, Entity self, ref ManualControlState ws, uint lastSeq, in OperatorInput input)
+        {
+            if (!world.HasComponent<WeaponChannel>(self)) return;
             ref var channel = ref world.GetComponentRW<WeaponChannel>(self);
             ref var p = ref System.Runtime.CompilerServices.Unsafe.As<byte, AimAndFireParams>(ref channel.Params[0]);
             bool restarted = false;
@@ -416,6 +426,22 @@ namespace Hrot.AI.Behaviors.Brains
         public const float DeviceAimRangeM = 400f;
 
         private static System.Numerics.Vector3 DeviceAimPoint(in FireControl fc) => fc.GuideOrigin + fc.GuideDir * DeviceAimRangeM;
+
+        /// <summary>SD-S4e (D-149) - an uncrewed weapon its console is NOT commanding now (unpaired, another weapon selected): its turret goes back to holding its pose and its operator action ends, so a
+        /// press made while it was not selected is never carried to it (the next selection re-bases the seq).</summary>
+        public static void HoldWeapon(EntityRepository world, Entity self, ref ManualControlState ws)
+        {
+            if (world.HasComponent<WeaponChannel>(self))
+            {
+                ref var channel = ref world.GetComponentRW<WeaponChannel>(self);
+                if (channel.ActiveAction == CombatConstants.ActionIdAimAndFire)
+                {
+                    AimAndFireExecutor.ReleaseTurrets(world, self);
+                    channel.ActiveAction = 0;
+                }
+            }
+            ws.Pending = 0; ws.PendingTarget = Entity.Null; ws.DeviceSeen = Entity.Null;
+        }
 
         /// <summary>SD-S4 (D-94) - the controlled-weapon mount index (<see cref="WeaponSystems.ControlledMountBase"/> + k) of the first weapon <paramref name="man"/> controls that
         /// has a fire-control device (<see cref="FireControls.Of"/>), or -1. 0 B.</summary>

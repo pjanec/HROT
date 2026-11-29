@@ -929,10 +929,10 @@ def stick(name, at, yaw=None, pitch=None, seconds=1.0, **kw):
     return {"name": name, "at": at, "control": {"station": 1, "axis": axis, "for": seconds}, **kw}
 
 
-def rws_start(arm_at=5.6):
+def rws_start(arm_at=5.6, who="Rifleman"):
     """The trainee takes the gunner, views through the console, tries FIRE and ARM too early, powers it up and arms it."""
     return [
-        {"name": "possessed", "at": 0.5, "possess": {"who": "Rifleman", "station": 1}},
+        {"name": "possessed", "at": 0.5, "possess": {"who": who, "station": 1}},
         {"name": "viewed", "at": 1.0, "view": {"station": 1, "source": RWS}},
         press("fire early", 2.0, "FIRE"),
         press("power", 2.5, "POWER"),
@@ -1149,5 +1149,87 @@ write("dv-rws-unlocked", scenario(
             "Sop": {"Name": "InertSop", "Params": {}, "Origin": "Superior"},
         },
     }), {"runFor": LOCK_AT + 7, "golden": {"every": 4}, "do": RWS_UNLOCKED_DO, "expect": RWS_UNLOCKED_EXPECT}, "SD-S4d")
+
+# -- SD-S4e (DESIGN_Simulated_Devices 3.13f D-149) - an UNCREWED weapon commanded by a console it is not mounted on --------------------------------------------------------------
+# A free-standing remote weapon station: the uncrewed RWS 7.62 mm MG (TKB 620) stands at the origin with the brain RemoteOperated and NO crew, NO vehicle; the Operator 30 m behind it (-30, 0) carries the
+# RWS console (TKB 645) in a kit station, its ControlledEntities naming the gun. The trainee possesses the Operator and works the console: the weapon's OWN brain lays and fires as the console says.
+REMOTE_GUN = "Remote gun"
+REMOTE_DO = rws_start(who="Observer") + [
+    press("mode burst", 4.6, "MODE"), press("mode auto", 4.9, "MODE"),
+    stick("nose down", 6.0, pitch=-0.1, seconds=0.4),
+    hold("hold fire", 7.0, "FIRE", 2.0),
+]
+REMOTE_EXPECT = rws_ready_rows() + [
+    mem("MODE twice: AUTO", RWS, RWSC, "FireMode", "==", 2, after="mode auto+0.2"),
+    mem("the console found the remote gun (one connected weapon)", RWS, RWSC, "Connected", "==", 1, after="armed+0.2"),
+    {"name": "never a round before ARMED and FIRE", "never": {"on": "shot", "by": REMOTE_GUN}, "before": "hold fire"},
+    mem("the muscle measured the range under the line (the truck, ~70 m)", RWS, RWSC, "MeasuredRange", ">=", 64, after=6.0, before=7.0, also=[{"path": "MeasuredRange", "op": "<=", "value": 72}]),
+    mem("the gun's own brain laid it on the line", RWS, RWSC, "OnTarget", "==", 1, after=6.0, before=7.0),
+    {"name": "the remote gun fired more than 10 rounds that hit", "on": "shot", "by": REMOTE_GUN, "n": 11, "after": "hold fire"},
+    {"name": "the line hit the truck (a LINE order names no target, so the truck's health is the judge)", "on": "field", "who": "Truck", "path": "Health.Current", "op": "<", "value": 350, "after": "hold fire"},
+    {"name": "the gun's own ammunition came down", "on": "field", "who": REMOTE_GUN, "path": "WeaponState.Ammo", "op": "<=", "value": 389, "after": "hold fire+2.5"},
+    mem("FIRE let go: the trigger is off", RWS, RWSC, "Trigger", "==", 0, after="hold fire+2.5"),
+    {"name": "the HUD says FIRING while FIRE is held", "on": "hud", "source": "station:1", "text": ["==", "FIRING"], "after": "hold fire+0.8", "before": "hold fire+1.6"},
+]
+def remote_world():
+    ents = {
+        guid(16, 1): {"SimTransform": {"Position": [0, 0, 0], "Rotation": [0, 0, 0, 1]}, "TkbIdentity": {"TkbType": 620}, "EntityInfo": {"Name": REMOTE_GUN, "ForceId": "Friend"},
+                      "TargetMemory": {"Entries": []}, "Behavior": {"Name": "RemoteOperated", "Params": {}, "Origin": "Superior"}},
+        guid(16, 2): truck("Truck", 70, 0),
+    }
+    kit = observer_with(116, [("RWS console", 645, 4)], at=(-30, 0))   # the man ("Observer") and the console in his kit station 4
+    kit[guid(116, 10)]["ControlledEntities"] = {"Entity0": guid(16, 1)}   # an EntityLink: the GUID, the loader fills its network id
+    ents.update(kit)
+    return ents
+
+
+write("dv-rws-remote", scenario(
+    "dv-rws-remote",
+    "Simulated devices SD-S4e (DESIGN_Simulated_Devices 3.13f D-149). A free-standing uncrewed RWS 7.62 mm MG (TKB 620, brain RemoteOperated) at the origin, no crew, no vehicle; the Operator 30 m behind it carries "
+    "the RWS console, which names the gun. The scripted trainee works the console: FIRE and ARM too early, POWER, MODE to AUTO, ARM, then HOLDS FIRE for 2 s at a hostile truck 70 m ahead.",
+    "(1) the console follows OFF, TEST, STANDBY, ARMED and finds its one weapon; (2) nothing is fired before ARMED and FIRE; (3) the GUN'S OWN BRAIN (RemoteOperated: the weapon is its own controller, no gunner) lays "
+    "the gun on the sight line, ranged by the muscle (~70 m), and fires while FIRE is held: more than 10 rounds hit the truck; (4) FIRE let go stops it. Fail: a round before ARMED, an unpaired gun that does nothing, "
+    "or a gun that fires on its own.",
+    remote_world()), {"runFor": 12, "golden": {"every": 4}, "do": REMOTE_DO, "expect": REMOTE_EXPECT}, "SD-S4e")
+
+# Two uncrewed guns on one console (the box case, D-147 / D-149): gun A at the origin (slot 0, selected at first) and gun B 20 m to its left (slot 1), each with its own hostile truck 70 m ahead. The trainee
+# presses SELECT, lays B's line down a little and holds FIRE: only the SELECTED gun lays and fires; the other holds (its brain is paired, so it neither idles into an AI engagement nor follows the lay).
+TWO_DO = rws_start(who="Observer") + [
+    press("mode burst", 4.6, "MODE"), press("mode auto", 4.9, "MODE"),
+    press("select", 6.0, "SELECT"),
+    press("arm again", 6.6, "ARM"),
+    hold("hold fire", 8.5, "FIRE", 2.0),
+]
+TWO_EXPECT = rws_ready_rows()[:-1] + [
+    mem("the console found both guns", RWS, RWSC, "Connected", "==", 2, after="armed+0.2"),
+    mem("SELECT steps to the second gun", RWS, RWSC, "Selected", "==", 1, after="select+0.2"),
+    mem("SELECT drops the console to STANDBY (the new weapon is read afresh): ARM again", RWS, RWSC, "Phase", "==", "Standby", after="select+0.2", before="arm again"),
+    mem("ARM again arms it on the second gun", RWS, RWSC, "Phase", "==", "Armed", after="arm again+0.3"),
+    {"name": "the unselected gun A never fires (it holds: it is paired, no autonomous engagement)", "never": {"on": "shot", "by": "Remote gun A"}},
+    {"name": "and its truck is never hurt", "never": {"on": "field", "who": "Truck A", "path": "Health.Current", "op": "<", "value": 350}},
+    mem("the muscle ranges B's line on its truck (~67 m), not the ground", RWS, RWSC, "MeasuredRange", ">=", 64, after="arm again+0.3", before="hold fire", also=[{"path": "MeasuredRange", "op": "<=", "value": 72}]),
+    {"name": "the selected gun B fires more than 10 rounds that hit", "on": "shot", "by": "Remote gun B", "n": 11, "after": "hold fire"},
+    {"name": "and its truck is hurt", "on": "field", "who": "Truck B", "path": "Health.Current", "op": "<", "value": 350, "after": "hold fire"},
+    {"name": "never a round of B before FIRE is held (SELECT fires nothing)", "never": {"on": "shot", "by": "Remote gun B"}, "before": "hold fire"},
+]
+def two_world():
+    def gun(n, name, y):
+        return {"SimTransform": {"Position": [0, y, 0], "Rotation": [0, 0, 0, 1]}, "TkbIdentity": {"TkbType": 620}, "EntityInfo": {"Name": name, "ForceId": "Friend"},
+                "TargetMemory": {"Entries": []}, "Behavior": {"Name": "RemoteOperated", "Params": {}, "Origin": "Superior"}}
+    ents = {guid(17, 1): gun(1, "Remote gun A", 0), guid(17, 2): gun(2, "Remote gun B", 20),
+            guid(17, 3): truck("Truck A", 70, 0), guid(17, 4): truck("Truck B", 70, 20)}
+    kit = observer_with(117, [("RWS console", 645, 4)], at=(-30, 10))
+    kit[guid(117, 10)]["ControlledEntities"] = {"Entity0": guid(17, 1), "Entity1": guid(17, 2)}
+    ents.update(kit)
+    return ents
+
+
+write("dv-rws-two-guns", scenario(
+    "dv-rws-two-guns",
+    "Simulated devices SD-S4e (DESIGN_Simulated_Devices 3.13f D-147 / D-149). ONE RWS console commands TWO free-standing uncrewed guns (slots 0 and 1; each brain RemoteOperated), each with its own hostile truck 70 m ahead. "
+    "The trainee arms the console (gun A selected), presses SELECT, nudges the cross down and HOLDS FIRE for 2 s.",
+    "(1) the console finds both guns and SELECT steps to the second; (2) only the SELECTED gun lays and fires: B fires more than 10 rounds that hit and its truck is hurt; (3) the unselected gun A NEVER fires and its "
+    "truck is never hurt - a paired weapon holds, it does not fall back to engaging on its own. Fail: A fires, B does nothing, or SELECT fires a round.",
+    two_world()), {"runFor": 12, "golden": {"every": 4}, "do": TWO_DO, "expect": TWO_EXPECT}, "SD-S4e")
 
 print("wrote", sorted(os.listdir(ROOT)))

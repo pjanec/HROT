@@ -147,6 +147,7 @@ ReachArea | hostedInput=- | inputBytes=216
 ReactToContact | hostedInput=Hrot.Map.Definitions.Behavior.ReactToContactParamsJsonDto | inputBytes=1872
 ReactToFireFromBuilding | hostedInput=Hrot.Map.Definitions.Behavior.NoParams | inputBytes=0
 ReconMinefield | hostedInput=Hrot.Map.Definitions.Behavior.ReconMinefieldParamsJsonDto | inputBytes=520
+RemoteOperated | hostedInput=Hrot.Map.Definitions.Behavior.NoParams | inputBytes=0
 RemotePilot | hostedInput=Hrot.Map.Definitions.Behavior.NoParams | inputBytes=0
 ReportLatency | hostedInput=- | inputBytes=168
 Sample | hostedInput=- | inputBytes=264

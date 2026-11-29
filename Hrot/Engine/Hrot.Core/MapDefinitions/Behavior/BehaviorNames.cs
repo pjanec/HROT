@@ -415,5 +415,7 @@ namespace Hrot.Map.Definitions.Behavior
         public const string RemotePilot = "RemotePilot";
         /// <summary>SD-S4 (sec 3.13g D-172) - the ONE fire-control unit's logic: the launcher sight unit (mounted, one weapon) today; the control unit and the lock follow in S4c / S4d (TKB 644).</summary>
         public const string DeviceFireControlUnit = "DeviceFireControlUnit";
+        /// <summary>SD-S4e (sec 3.13f D-149) - an UNCREWED weapon commanded by a control unit: lays and fires as its console says while selected, holds otherwise.</summary>
+        public const string RemoteOperated = "RemoteOperated";
     }
 }
