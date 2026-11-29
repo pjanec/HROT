@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — a pre-implementation DRAFT of every file format, rule and API shape, written to expose gaps (user, `2026-11-29`); not built
-updated: 2026-11-29 (§15 a plan step runs a SCENARIO or an EPISODE (run: {scenario} | {episode, host, args}); the training block in the run's own file; host scenarios; the flow's two load paths; EpisodeResult; slice 1 builds the scenario path only) · 2026-11-29 (§14 a worked example: the nav-basic plan, one trainee through 8 attempts with exact numbers, the variants guided / in-order / release / no re-training; the TR-S2a rails) · 2026-11-29 (§13 unlocking / recommending / imposing in one picture — criteria are data, evaluation only in the service, the recommender's policy chosen per plan) · 2026-11-29 (§12 the async ITrainingService, simplified: Task + Result<T> with refusals as values, the flow polls in its tick) · 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
-current-answer: ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
+updated: 2026-11-29 (§16 the episode's final evaluation: the exercise's closing machinery scoped by ONE PhaseOf(world, self), EpisodeResult, EndEpisode sharing EndExercise's code, ending ≠ removing) · 2026-11-29 (§15 a plan step runs a SCENARIO or an EPISODE (run: {scenario} | {episode, host, args}); the training block in the run's own file; host scenarios; the flow's two load paths; EpisodeResult; slice 1 builds the scenario path only) · 2026-11-29 (§14 a worked example: the nav-basic plan, one trainee through 8 attempts with exact numbers, the variants guided / in-order / release / no re-training; the TR-S2a rails) · 2026-11-29 (§13 unlocking / recommending / imposing in one picture — criteria are data, evaluation only in the service, the recommender's policy chosen per plan) · 2026-11-29 (§12 the async ITrainingService, simplified: Task + Result<T> with refusals as values, the flow polls in its tick) · 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
+current-answer: ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §15 — §4.2's step field "scenario" (now "run", read compatibly) · §12's ScenarioStamp (now RunStamp) · ⛔ SUPERSEDED by §10 — §3's `trainee` / `root` / in-scenario `indicators` (G-5c) · §6 StartAttempt at the Start button (G-4b) · §9 G-14 erase (deleted instead) · the §7 sequence's StartAttempt position
 known-conflict: none
@@ -885,3 +885,62 @@ mixed plan costs one world load each time it switches between the two.*
 | ⚠ **DAR in an episode attempt** replays the whole host world, the earlier courses included | ⭐ the replay starts at the episode's start time; in one lane per cluster nothing else is running, so it is clean |
 | ⚠ **the trainee's state between courses** (ammunition spent, fatigue, a wound) | ⭐ reset at each StartEpisode from the course's `loadout` and the lane's start; nothing carries over |
 | ⚠ **switching between a scenario step and an episode step mid-session** | ⭐ allowed; the flow unloads and loads, and the briefing says *"loading the range…"* |
+
+## 16. The episode's FINAL evaluation — the exercise's closing machinery, SCOPED to the episode *(🔒 user, `2026-11-29`)*
+
+> *"Where and how and when will the episode evaluation run? I mean the final evaluation, like in the scenario we have exercise end event, and on that the
+> scenario is evaluated. Do we plan something like that for the episodes as well? I guess we need to. And can we reuse the machinery for evaluation? Just scope
+> it to the episode?"*
+
+**INVENTORY (§16):**
+- `ExerciseResult.cs:11` (`ExercisePhase` = Running · Closing · Ended), `:47-53` (`PhaseOf(world)`: the ONE global phase, from the World Environment's result).
+- `ScenarioVerbs.cs:185-230` (`EndExercise`: Closing, wait for the stragglers, then the outcomes, Ended and `ExerciseEndedEvent`; `CloseTimeoutSeconds = 2.0`).
+- `ObjectiveHost.cs:97-99` (every objective, at its next tick once the phase is not Running, takes its kind's close rule ONCE) and `:150-156` (`CloseComposite`: a composite closes when every child has).
+- `ObjectiveRules.cs:220-245` (`OnClose`: Active ⇒ Failed *"not achieved by the end"*; a judged-at-end constraint ⇒ Achieved *"within limits"*; Pending ⇒ Skipped; a measure freezes; `Closed = 1`).
+- grep `PhaseOf(world)` found 8 more readers: `RuleCadence`, `TriggerBehavior`, `BountyBehavior`, `BestBehavior`, `MemberEvaluationBehavior` …
+- Coverage could not be checked.
+
+| the plan rests on | code — how it IS | design |
+|---|---|---|
+| the scenario's final evaluation is a CLOSING protocol: `EndExercise` sets Closing; each objective closes ITSELF on its next tick by its kind's rule; composites close after all their children; `EndExercise` waits for the stragglers, then writes the outcomes, Ended and `ExerciseEndedEvent` | ✅ the files above | ✅ Scenario Rules §00.9 SR-116 / SR-117 / SR-122 |
+| everything in it is generic EXCEPT ONE lookup: the phase every objective reads is the global `ExerciseResult.PhaseOf(world)` | ✅ `ExerciseResult.cs:47` + its readers | — |
+| an episode's entities carry `EpisodeTag` (the course's objectives too, once the expander inherits it, marksmanship T-116) | ✅ the tag; ⛔ inheritance not yet built | mgmt-1 §10.1 |
+| the episode as an evaluation scope is designed, not built | — | Scenario Rules :1079 |
+
+```mermaid
+sequenceDiagram
+  participant C as the course's trigger (or the flow / the instructor)
+  participant E as EndEpisode (the verb — EndExercise's code, scoped)
+  participant R as EpisodeResult (on the course's instance entity)
+  participant O as the episode's objectives (EpisodeTag = this episode)
+  participant F as the station flow
+  C->>E: the schedule is done · the time limit · the root is final · Stop
+  E->>R: Phase = Closing (serially, RuleAfterPhase — another entity)
+  O->>O: next tick: PhaseOf(world, self) = this episode's Closing ⇒ each takes its close rule once
+  O->>O: composites close after their children — the ROOT last
+  E->>E: wait for this episode's stragglers (≤ 2 s)
+  E->>R: Outcome = the root's state · RootScore · Phase = Ended · EndedAt
+  E-->>F: EpisodeEndedEvent {episodeId}
+  F->>O: the debrief reads the CLOSED statuses (they stay until StopEpisode)
+  F->>F: Saving … then StopEpisode removes the course by its tag
+```
+
+*What the picture shows that prose hid: an episode ends by CLOSING (its objectives judge themselves, the same way as at the exercise's end) and only later is
+it REMOVED. Ending and removing are two steps, so the debrief reads the final verdict before the course disappears. The only new thing on the objectives' side
+is which phase they read.*
+
+| # | decision | why |
+|---|---|---|
+| V-1 | ⭐⭐⭐ **ONE routine: `ExerciseResult.PhaseOf(world, self)`** — an entity with an `EpisodeTag` gets the LATER of its episode's phase and the exercise's phase; any other entity gets the exercise's. Every reader that asks "is it closing?" (`ObjectiveHost.Enter`, `CloseComposite`, `TriggerBehavior`, `BountyBehavior`, `BestBehavior`, `MemberEvaluationBehavior`) calls it with `self`. ⭐ Nothing else in the closing rules changes | 🔒 user (*"can we reuse the machinery … just scope it to the episode?"*); the one global coupling (claim row 2) |
+| V-2 | ⭐⭐⭐ **`EpisodeResult`** (unmanaged, recorded) on the episode's instance entity (the course macro's instance, which carries the tag): `EpisodeId`, `Phase` (the SAME `ExercisePhase`), `EndedAt`, `Reason`, `Outcome` (the root's final state ⇒ Go / NoGo), `RootScore` | the episode's `ExerciseResult`; the flow watches it (§15 P-4) |
+| V-3 | ⭐⭐⭐ **`EndEpisode`, a verb sharing `EndExercise`'s code path**, parameterised by its SCOPE: Closing on the episode's result (serially, as CE-3448 does for the World Environment), the stragglers counted among THIS episode's objectives only, then the outcome from the course's root (`training.root`), Ended, and `EpisodeEndedEvent {episodeId}`. ⛔ Not a copy of `EndExercise`: one implementation, two scopes | ruling 9 |
+| V-4 | ⭐⭐ **WHEN an episode ends**: ① its own trigger calls `EndEpisode` (the course's schedule done, or its root final: authored in the course, like a scenario's end rule); ② its `timeLimitSeconds` (a deadline the course's controller enforces); ③ the flow or the instructor (a give-up or a forced stop, reason recorded, the flow tags it Aborted); ④ **the exercise itself ending** closes every running episode too (V-1's "the later of the two phases") | every way a course can stop is a CLOSE first |
+| V-5 | ⭐⭐ **ending ≠ removing**: `EndEpisode` only closes and judges; the course's entities stay, frozen and readable, until the flow calls `StopEpisode` after the debrief is saved. A `StopEpisode` on an episode that is still Running first runs `EndEpisode` (reason "stopped"), so a removal never loses a verdict | the debrief reads the closed statuses (T-36) |
+| V-6 | ⭐ **where it runs**: on the node that owns the episode's objectives (their brain owner), like `EndExercise`; the result replicates to the station like `ExerciseResult`. In the one-node lane of slice 1 that is the same process | the existing ownership |
+| V-7 | ⭐ **0 B per tick**: `PhaseOf(world, self)` resolves an episode's result through a small index (episode id → its instance entity) rebuilt in the serial pre-pass when an episode starts or stops; the global phase stays a single cached read per tick | the hot-path rule (every objective asks every tick) |
+
+| what this exposed | lean |
+|---|---|
+| ⚠ `PhaseOf(world)` today runs a query per call | ⭐ V-7's index serves both scopes; the global one becomes a cached value (a small win for every scenario too) |
+| ⚠ `RuleCadence` (the rules' scheduler) reads the GLOBAL phase to speed up closing | ⭐ it also learns of a closing EPISODE through the same index, so an ending course closes in the next tick, not on its cadence |
+| ⚠ a scenario-scoped attempt (navigation) and an episode attempt read their verdict differently | ⭐ the flow reads the verdict from the attempt's scope: `ExerciseResult` + the member root, or `EpisodeResult` (which already holds the root's outcome) |
