@@ -228,9 +228,38 @@ public sealed partial class TrainingService
         {
             Sweep();
             var who = Auth(s); if (!who.Ok) return No<Offer>(who.Refusal!);
-            var (attempts, events) = History(who.Value.T.Key);
-            var offers = OffersOf(who.Value.T, attempts, events, _clock.UtcNow);
-            return offers.Ok ? Result<Offer>.Success(BuildOffer(offers.Value!, attempts, area)) : No<Offer>(offers.Refusal!);
+            return OfferCore(who.Value.T, area);
+        }
+    }
+
+    private Result<Offer> OfferCore(TraineeRecord t, string? area)
+    {
+        var (attempts, events) = History(t.Key);
+        var offers = OffersOf(t, attempts, events, _clock.UtcNow);
+        return offers.Ok ? Result<Offer>.Success(BuildOffer(offers.Value!, attempts, area)) : No<Offer>(offers.Refusal!);
+    }
+
+    // ───────────────────────────── core queries without a session (CE-4723: what a scenario's training cue reads — never the files) ─────────────────────────────
+
+    /// <summary>A trainee's offer by KEY (every area when <paramref name="area"/> is null) — the same computation as <see cref="GetOffer"/>.</summary>
+    public Result<Offer> OfferOf(string traineeKey, string? area = null)
+    {
+        lock (_gate)
+        {
+            Sweep();
+            var t = _store.Trainee(traineeKey);
+            return t.Ok ? OfferCore(t.Value!, area) : No<Offer>(t.Refusal!);
+        }
+    }
+
+    /// <summary>A trainee's stored attempts (empty for an unknown or invalid key), oldest first.</summary>
+    public AttemptRecord[] AttemptsOf(string traineeKey)
+    {
+        lock (_gate)
+        {
+            Sweep();
+            var r = _store.Attempts(traineeKey);
+            return r.Ok ? r.Value! : Array.Empty<AttemptRecord>();
         }
     }
 

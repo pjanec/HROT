@@ -220,6 +220,7 @@ namespace Hrot.Editor.Director
                 }
             }
             _verification = null;
+            _verifyWorld?.EndTrainingRun();   // ⭐ CE-4723 — the editor's own training host stands again
             if (ReplayCheck) { BeginReplayCheck(v); return true; }
             r.Result = v;
             r.Status = v.Passed ? "pass" : "fail";
@@ -239,7 +240,7 @@ namespace Hrot.Editor.Director
 
         public void Reset()
         {
-            _verification = null; _phase = "";
+            _verification = null; _phase = ""; _verifyWorld?.EndTrainingRun();
             _r1Target = double.NaN; _r1Frames = 0; _r1Written = false;
             _liveRecording = null; _pendingVerify = null; _recordedSnapshots = null; _checkIndex = 0; CloseRecorded();
             _reviewDone = false; _lookEntered = false; _lookTimes = null; _lookLive = null; _lookIndex = 0; _standing = 0; _lookSnapshots = null; _atLive = null;
@@ -263,6 +264,7 @@ namespace Hrot.Editor.Director
             var loaded = LoadChecks(Item.Scenario);
             if (loaded.Value is not { } checks) { _ctx.Fail(string.Join("; ", loaded.Problems)); return null; }
             _ctx.Units.Reset();
+            _verifyWorld?.BeginTrainingRun();   // ⭐ CE-4723 (TG-5) — a FRESH training host for this run: no check-in, attempt or moved clock inherited
             var missing = ScenarioVerification.MissingNames(checks, _ctx.Units);
             if (missing.Count > 0) { Report.Problems.AddRange(missing); _ctx.Fail("the checks name what this scenario does not have"); return null; }
             // ⭐ CE-4045 H1a — a replay check compares the run with its own recording, not with golden.json (a live run is not the preview

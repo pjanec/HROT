@@ -37,7 +37,8 @@ Ids: the tracker rows are the handoff's own (CE-4728…4751); new component ids 
 ## 2. Waits and findings
 
 - ✅ **H-1 landed** on coordinator (`701f8b808`, `NOTE_Coordinator_To_Backend_Training_Service.md`): `ITrainingService` + `FakeTrainingService` ⇒ wave 2's code (CE-4730 → 4732 → 4733) can start after merging coordinator.
-- ⏳ **H-2** (coordinator): every `tr-checkin-*` / `tr-cabin-*` scenario needs the `checkIn` grammar; those rows stay open until they pass.
+- ✅ **H-2 landed** (coordinator `8e5ed887e`, merged into backend `2026-11-29 22:xx`): the `checkIn` grammar + stations 2…N. Mine done: `trainee:<row>` resolves via `TraineeOf.CheckIn` (`EditorVerifyWorld.TraineeManById`); both training hosts (the editor's and each verify run's) read `stations.json` / `replicas.json` (`InMemoryStationCatalog` over the files).
+- ⏳ **CE-4726** (coordinator, the station flow): nothing turns a scripted check-in into a deploy yet — the client half is built (`DeployFlowSystem.RequestTraining`); the `tr-checkin-*` scenarios that need a spawned man wait for its caller.
 - ⏳ **NEXT** (in order): ① the HUD *no signal* text (CE-4737's UI half); ② the driver HUD mockup (R-4143) + gizmo + frame rail (CE-4748's UI half).
 - 📐 Cross-lane fix, said: `EntityTypeCatalogTests.CE2138_…` was RED at the merged coordinator (types 413, 619–624, 640–648 missing from its golden) — regenerated from the actual (purely additive, 20 lines incl. our 122 / 650).
 - 📐 **No game deploy scenario exists** in `scenarios/` (searched `SpawnArea`, `DeployRole`, deploy cues) — "the game deploy scenarios unchanged" is held by the

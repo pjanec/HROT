@@ -174,7 +174,7 @@ public sealed class TheTrainingRoutesTests : IClassFixture<TrainingEditorFixture
     public void EditorTrainingServiceKnowsTheInstallersStations()
     {
         var host = _f.Editor.TrainingHost!;
-        Assert.IsType<Hrot.Training.FileStationCatalog>(host.Stations);
+        Assert.IsType<Hrot.Training.FileStationCatalog>(host.Equipment);
         Assert.NotNull(host.Stations.Station("desk-01"));
         Assert.Equal("cabin", host.Stations.Station("cabin-1")!.Kind);
         Assert.Equal(641L, host.Stations.Replica("B-V01")!.DeviceType);

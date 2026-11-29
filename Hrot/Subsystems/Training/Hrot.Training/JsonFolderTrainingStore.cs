@@ -308,15 +308,7 @@ public sealed class JsonFolderTrainingStore : ITrainingStore
     }
 
     /// <summary>ST-8: a key / login / id becomes part of a path, so it must never carry a separator, a "..", or a character a file name cannot hold.</summary>
-    private static bool IsSafe(string? s)
-    {
-        if (string.IsNullOrEmpty(s) || s.Length > 128 || s[0] == '.' || s.Contains("..", StringComparison.Ordinal)) return false;
-        foreach (char c in s)
-        {
-            if (c < 32 || c == '/' || c == '\\' || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' || c == '|') return false;
-        }
-        return s.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 && s[^1] != ' ';
-    }
+    private static bool IsSafe(string? s) => SafeKey.IsSafe(s);
 
     // ───────────────────────────── file plumbing (all IO is here) ─────────────────────────────
 
@@ -360,7 +352,8 @@ public sealed class JsonFolderTrainingStore : ITrainingStore
         WriteAtomic(path, bytes);
     }
 
-    private static void WriteAtomic(string path, byte[] bytes)
+    /// <summary>Temp beside the file, then one move over it (ST-6). Shared with <see cref="AttemptSpool"/>.</summary>
+    internal static void WriteAtomic(string path, byte[] bytes)
     {
         string tmp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try

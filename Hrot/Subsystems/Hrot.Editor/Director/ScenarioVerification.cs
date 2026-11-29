@@ -66,6 +66,31 @@ namespace Hrot.Editor.Director
         /// null where the host has none (a do row then says so).</summary>
         IVerifyStation? Station => null;
 
+        /// <summary>⭐ CE-4724 (DESIGN_Scenario_Regression §12 ST2-2) — scripted station <paramref name="n"/> (1…<see cref="ScenarioChecks.MaxScriptedStations"/>): 1 is
+        /// <see cref="Station"/>, the node's own; a host with more answers 2…n too. Null where the host has no such station (a do row then says so).</summary>
+        IVerifyStation? StationAt(int n) => n == 1 ? Station : null;
+
+        /// <summary>⭐ CE-4723 part 1 (TG-1/TG-3) — the training host this run reads and drives (the editor's, fresh per verify run, TG-5); null where the host has none
+        /// (a training row then says so).</summary>
+        Hrot.Training.Hosting.TrainingHost? Training => null;
+
+        /// <summary>⭐ CE-4723 (TG-4) — the network id of the man the check-in named <paramref name="checkIn"/> (a scenario's row name) brought; null = none yet.
+        /// Backend's CE-4732 implements it from <c>TraineeOf.checkIn</c>.</summary>
+        int? TraineeMan(string checkIn) => null;
+
+        /// <summary>⭐ CE-4732 (TG-4) — the network id of the man whose <c>TraineeOf.CheckIn</c> is the SERVICE's check-in id <paramref name="checkInId"/>; null = none.
+        /// The verifier maps a row name to that id (its accepted check-in) and asks here when <see cref="TraineeMan"/> knows none.</summary>
+        int? TraineeManById(string checkInId) => null;
+
+        /// <summary>⭐ CE-4723 (TG-5) — a verify run begins: the host builds its fresh training host. No-op where there is none.</summary>
+        void BeginTrainingRun() { }
+
+        /// <summary>⭐ CE-4723 — the run ended: the editor's own training host stands again.</summary>
+        void EndTrainingRun() { }
+
+        /// <summary>⭐ CE-4724 — every station that exists now, for the per-frame <c>Frame</c> (a station never asked for is not created just to tick).</summary>
+        IEnumerable<IVerifyStation> Stations => Station is { } s ? new[] { s } : Array.Empty<IVerifyStation>();
+
         /// <summary>⭐ S1e-2 — the unit's <c>[UnitMemory]</c> struct named <paramref name="type"/> as JSON (enums by name, an entity as the name of the unit it
         /// holds), read on the unit's BRAIN; null when the unit or the type is unknown here.</summary>
         JsonObject? Memory(int networkId, string type) => null;
@@ -307,6 +332,8 @@ namespace Hrot.Editor.Director
                     return Lasted(c, -1, BunchedHolds(c)) ? _rel : null;
                 case "hud":
                     return Lasted(c, -1, HudHolds(c)) ? _rel : null;   // ⭐ S1e-2
+                case "training":
+                    return Lasted(c, -1, TrainingHolds(c)) ? _rel : null;   // ⭐ CE-4723 part 1 (TG-3) — a value read through the training service
                 default:
                 {
                     // a task cue may name several behaviours: any of them
@@ -635,7 +662,7 @@ namespace Hrot.Editor.Director
             if (c.Source is not { } name) return false;
             // ⭐ "station:1" — what the station's VIEW shows: the run of the source it is bound to now (the eye ⇒ no run)
             //   — read as a view bound to source 0, whose run is empty and whose texts are the unscoped ones (so "count == 0" holds on the eye)
-            IEnumerable<int> sources = name == CheckCue.StationView ? (_w.Station is { } st ? new[] { (int)st.BoundSource } : Array.Empty<int>()) : UnitsNamed(name);
+            IEnumerable<int> sources = CheckCue.StationViewOf(name) is { } stationN ? (_w.StationAt(stationN) is { } st ? new[] { (int)st.BoundSource } : Array.Empty<int>()) : UnitsNamed(name);
             foreach (var id in sources)
             {
                 _hudTexts.Clear();
@@ -767,8 +794,28 @@ namespace Hrot.Editor.Director
             return c;
         }
 
+        /// <summary>⭐ CE-4723 — what the run's training do-rows were answered (by row name).</summary>
+        public TrainingAnswers TrainingAnswers { get; } = new();
+
+        /// <summary>⭐ CE-4723 (TG-3) — the cue's path, read through the run's training service (never the files), compared by <c>op</c> / <c>value</c>.</summary>
+        private bool TrainingHolds(CheckCue c)
+        {
+            if (_w.Training is not { } host || c.Path is null) return false;
+            var parsed = TrainingPath.Parse(c.Path);
+            return parsed.Ok && Compare(TrainingPath.Read(host, TrainingAnswers, parsed), c.Op, c.Value);
+        }
+
+        /// <summary>⭐ CE-4732 (TG-4) — the man a check-in ROW brought: the world's own answer by name, else the man stamped with that row's accepted check-in id.</summary>
+        internal int? ManOfCheckIn(string row)
+            => _w.TraineeMan(row) ?? (TrainingAnswers.CheckIns.TryGetValue(row, out var ci) && ci.Ok ? _w.TraineeManById(ci.Value!.CheckIn) : null);
+
         private IEnumerable<int> UnitsNamed(string who)
         {
+            if (TraineeRef.Is(who))   // ⭐ CE-4723 (TG-4) — the man a check-in brought, through the world's seam (none yet ⇒ no unit)
+            {
+                if (ManOfCheckIn(TraineeRef.CheckInOf(who)) is { } man) yield return man;
+                yield break;
+            }
             // ⭐ R-8335 (agg-behaviors, cross-lane) — a NETWORK ID names the unit too, as the near / task cues already read it (WorldUnits.Resolve): an
             //   UNNAMED entity (a stochastic unit's split children, which carry no name) is otherwise out of every field cue's reach
             if (who.Length > 0 && char.IsAsciiDigit(who[0]) && int.TryParse(who, NumberStyles.None, CultureInfo.InvariantCulture, out int networkId))
@@ -1430,7 +1477,7 @@ namespace Hrot.Editor.Director
                 foreach (var a in _checks.Do)
                     if (a.AtPausedFrame == _pausedFrame && !_done.Contains(a)) { _done.Add(a); Apply(a, rel); }
             }
-            _w.Station?.Frame(rel);
+            foreach (var station in _w.Stations) station.Frame(rel);   // ⭐ CE-4724 — every CREATED station each frame
             if (_readsHud) _w.KeepHudFeed();   // ⭐ S1e-2 — every frame: the HUD must be drawing when a hud row is judged
             if (paused) _book.Observe(rel, _pausedFrame);
             else if (rel + 1e-9 >= _nextSample) { _book.Observe(rel); _nextSample += _checks.SampleEvery; }
@@ -1472,10 +1519,13 @@ namespace Hrot.Editor.Director
         {
             {
                 if (a.Station is { } st) { ApplyStation(a, st, rel); return; }
-                var ids = _w.Named().Where(x => a.Who.StartsWith('*') ? x.Name.Contains(a.Who[1..], StringComparison.Ordinal)
+                if (a.Training is { } tr) { ApplyTraining(a, tr, rel); return; }
+                if (a.Clock is { } ck) { ApplyClock(a, ck, rel); return; }
+                var ids = TraineeRef.Is(a.Who) ? (ManOfCheckIn(TraineeRef.CheckInOf(a.Who)) is { } man ? new List<int> { man } : new List<int>())   // ⭐ CE-4723 (TG-4)
+                    : _w.Named().Where(x => a.Who.StartsWith('*') ? x.Name.Contains(a.Who[1..], StringComparison.Ordinal)
                                                                        : string.Equals(x.Name, a.Who, StringComparison.Ordinal))
                                     .Select(x => x.Id).Distinct().ToList();
-                if (ids.Count == 0) ActionProblems.Add($"do at {rel:0.###} s: no unit '{a.Who}'");
+                if (ids.Count == 0) ActionProblems.Add($"do at {rel:0.###} s: {NoMan(a.Who, "unit")}");
                 foreach (var id in ids)
                 {
                     string? why = a.Order is { } order ? _w.Order(id, order)
@@ -1487,6 +1537,40 @@ namespace Hrot.Editor.Director
                 }
                 if (a.Name != null) _book.Record(a.Name, rel);
             }
+        }
+
+        /// <summary>
+        /// ⭐ CE-4723 part 1 (TG-1) — a <c>training</c> row: the scripted check-in source, through the run's <see cref="Hrot.Training.Contracts.ITrainingService"/>. The embedded
+        /// service completes each call on the thread pool (never on this thread), so the task is awaited SYNCHRONOUSLY here — the verifier applies a row between two
+        /// steps, and an expected refusal is a VALUE kept under the row's name (the cue and a later check-out read it), never a problem of the row.
+        /// </summary>
+        private void ApplyTraining(CheckAction a, TrainingAction tr, double rel)
+        {
+            if (_w.Training is not { } host) { ActionProblems.Add($"do at {rel:0.###} s: training: this host has no training service"); return; }
+            var answers = _book.TrainingAnswers;
+            if (tr.Kind == "checkIn")
+            {
+                var request = new Hrot.Training.Contracts.CheckInRequest(a.Name ?? Guid.NewGuid().ToString("N"), tr.Station, tr.MilitaryId, tr.Position, tr.Replicas.ToArray(),
+                    tr.Params is null ? null : System.Text.Json.JsonDocument.Parse(tr.Params.ToJsonString()).RootElement.Clone(), tr.Mode);
+                var result = host.Service.CheckInAsync(request).GetAwaiter().GetResult();
+                if (a.Name != null) answers.CheckIns[a.Name] = result;
+            }
+            else
+            {
+                if (!answers.CheckIns.TryGetValue(tr.CheckOutOf!, out var ci) || !ci.Ok)
+                { ActionProblems.Add($"do at {rel:0.###} s: training.checkOut: no accepted check-in named '{tr.CheckOutOf}'"); return; }
+                var result = host.Service.CheckOutAsync(ci.Value!.CheckIn, tr.Reason ?? "scripted check-out").GetAwaiter().GetResult();
+                if (a.Name != null) answers.CheckOuts[a.Name] = result;
+            }
+            if (a.Name != null) _book.Record(a.Name, rel);
+        }
+
+        /// <summary>⭐ CE-4723 part 1 (TG-2) — moves the run's training clock ONLY; the sim time is untouched.</summary>
+        private void ApplyClock(CheckAction a, ClockAction ck, double rel)
+        {
+            if (_w.Training is not { } host) { ActionProblems.Add($"do at {rel:0.###} s: clock: this host has no training service"); return; }
+            if (ck.Advance is { } by) host.Clock.Add(by); else host.Clock.Set(ck.SetUtc!.Value);
+            if (a.Name != null) _book.Record(a.Name, rel);
         }
 
         /// <summary>⭐ S1e-2 — a trainee's action: through the host's station (possess · control · view), or the verifier's own pause.</summary>
@@ -1501,14 +1585,14 @@ namespace Hrot.Editor.Director
                 return;
             }
             string? why;
-            if (_w.Station is not { } station) why = "this host has no station to drive";
+            if (_w.StationAt(st.Station) is not { } station) why = st.Station == 1 ? "this host has no station to drive" : $"this host has no station {st.Station} to drive";
             else
             {
-                int? IdOf(string? name) => name == null ? null : _w.Named().Where(x => string.Equals(x.Name, name, StringComparison.Ordinal)).Select(x => (int?)x.Id).FirstOrDefault();
+                int? IdOf(string? name) => name == null ? null : TraineeRef.Is(name) ? ManOfCheckIn(TraineeRef.CheckInOf(name)) : _w.Named().Where(x => string.Equals(x.Name, name, StringComparison.Ordinal)).Select(x => (int?)x.Id).FirstOrDefault();
                 why = st.Kind switch
                 {
-                    "possess" => IdOf(st.Who) is { } who ? station.Possess(who) : $"no unit '{st.Who}'",
-                    "view" => st.Who == null ? station.View(0) : IdOf(st.Who) is { } dev ? station.View(dev) : $"no device '{st.Who}'",
+                    "possess" => IdOf(st.Who) is { } who ? station.Possess(who) : NoMan(st.Who, "unit"),
+                    "view" => st.Who == null ? station.View(0) : IdOf(st.Who) is { } dev ? station.View(dev) : NoMan(st.Who, "device"),
                     "click" => station.Click(st, rel),
                     "body" => station.Body(st, rel),
                     _ => station.Control(st, rel),
@@ -1517,6 +1601,10 @@ namespace Hrot.Editor.Director
             if (why != null) ActionProblems.Add($"do at {when}: {st.Kind}: {why}");
             if (a.Name != null && st.Kind != "pause") _book.Record(a.Name, rel);
         }
+
+        private int? ManOfCheckIn(string row) => _book.ManOfCheckIn(row);
+
+        private static string NoMan(string? who, string what) => TraineeRef.Is(who) ? $"no man for check-in {TraineeRef.CheckInOf(who!)} yet" : $"no {what} '{who}'";
 
         public VerifyResult Finish(double rel, long steps)
         {

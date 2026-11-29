@@ -10,8 +10,10 @@ public sealed class TrainingHost
     public JsonFolderTrainingStore Store { get; }
     public AdjustableTrainingClock Clock { get; }
     public InMemoryStepCatalog Steps { get; }
-    /// <summary>⭐ CE-4730 — the stations and replicas: the installer's files (<c>FileStationCatalog</c>, built by the host that reads them) or an empty in-memory one.</summary>
-    public IStationCatalog Stations { get; }
+    /// <summary>⭐ CE-4730 — the stations and replicas the service reads: what is ADDED here (rails, a grammar), over the installer's files (<see cref="Equipment"/>).</summary>
+    public InMemoryStationCatalog Stations { get; }
+    /// <summary>⭐ CE-4730 — the installer's files beneath <see cref="Stations"/> (the editor passes a <c>FileStationCatalog</c>); null = none.</summary>
+    public IStationCatalog? Equipment { get; }
     public TrainingService Core { get; }
     public EmbeddedTrainingService Service { get; }
 
@@ -21,9 +23,24 @@ public sealed class TrainingHost
         Clock = new AdjustableTrainingClock();
         Store = new JsonFolderTrainingStore(Path.Combine(nasRoot, "training"), Clock);
         Steps = new InMemoryStepCatalog();
-        Stations = stations ?? new InMemoryStationCatalog();
+        Equipment = stations;
+        Stations = new InMemoryStationCatalog(stations);
         Core = new TrainingService(Store, Steps, Stations, Clock, options);
         Service = new EmbeddedTrainingService(Core);
+    }
+
+    /// <summary>
+    /// The DEV step catalogue (DESIGN_Training_Data_And_Rules §23 SV-7: "rails and the dev seed until CE-4725's header catalogue"): the four steps of the seeded
+    /// <c>nav-basic</c> plan, so a host over the seeded NAS can answer its offers. CE-4725's reader of scenario headers replaces it.
+    /// </summary>
+    public TrainingHost UseDevCatalogue()
+    {
+        string[] skills = { "navigation.route", "navigation.pace", "navigation.discipline" };
+        Steps.Add(new Contracts.StepInfo("nav-basic", "N-1", "navigation", 1, "training", skills))
+             .Add(new Contracts.StepInfo("nav-basic", "N-2", "navigation", 1, "rehearsal", skills))
+             .Add(new Contracts.StepInfo("nav-basic", "N-3", "navigation", 2, "training", skills))
+             .Add(new Contracts.StepInfo("nav-basic", "N-4", "navigation", 2, "rehearsal", skills));
+        return this;
     }
 
     /// <summary>Builds the host over a NAS root. Pure construction: nothing is read or written until the first call.</summary>

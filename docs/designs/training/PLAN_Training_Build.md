@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 build-state: PLAN — the training designs broken into stages and tracked items; nothing built
-updated: 2026-11-29 (lanes: stages 5, 6, 8 → backend ([handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_Training_Spawn_Devices_Cabin.md)); the rest coordinator, CE-4754/4755 ui; CE-4738 held — the rifle device it reads is not built) · 2026-11-29 (stage 8: the cabin's gunner seat OPERATES the built LASER TARGET DESIGNATOR, not the gun control unit — CE-4749 rewritten, R-4302) · 2026-11-29 (first draft: 9 stages, 40 items CE-4716…CE-4755, each with its success conditions)
+updated: 2026-11-29 (stage 4 also waits on backend's H-3 — the dashed edge in §1) · 2026-11-29 (lanes: stages 5, 6, 8 → backend ([handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_Training_Spawn_Devices_Cabin.md)); the rest coordinator, CE-4754/4755 ui; CE-4738 held — the rifle device it reads is not built) · 2026-11-29 (stage 8: the cabin's gunner seat OPERATES the built LASER TARGET DESIGNATOR, not the gun control unit — CE-4749 rewritten, R-4302) · 2026-11-29 (first draft: 9 stages, 40 items CE-4716…CE-4755, each with its success conditions)
 current-answer: §2 the stages and items · §1 the stage graph
 stale-below: nothing
 known-rot: none
@@ -38,6 +38,7 @@ graph TD
   S5 --> S7[7 Episodes and evaluation]
   S6 --> S8[8 The cabin]
   S7 --> S8
+  S5 -.H-3: TraineeOf + the trainee spawn (CE-4731 / CE-4732).-> S4
   S2 --> S9[9 Web app and screens]
   S4 --> S9
 ```
@@ -45,6 +46,8 @@ graph TD
 *What the picture shows that prose hid: two tracks run in parallel after stage 3. Navigation (4) proves the management stack with no hardware and no episodes.
 Check-in (5) opens the device, episode and cabin tracks. The cabin comes last because it needs a working check-in and the driver device, which is not built. Its gunner position uses the BUILT laser target designator (R-4302).
 Stage 9 can start as soon as the service exists.*
+
+⚠ **Found building stage 2 (`2026-11-29`): stage 4 also waits on backend's H-3** (the dashed edge). CE-4726's flow spawns the trainee through the deploy server with his check-in (CE-4731 / CE-4732), and the navigation verdict is the trainee's member root — `MemberEvaluation` `members: "trainees"` reads `TraineeOf` (data-and-rules §10 G-5b), which CE-4732 creates. ⇒ CE-4725's scenarios, header block and catalogue can be built first; its trainee-scoped evaluation, CE-4726 and CE-4727 follow H-3. Stage 7's CE-4739–CE-4742 need nothing from backend.
 
 ## 2. The items
 
@@ -70,14 +73,14 @@ Stage 9 can start as soon as the service exists.*
 
 | id | lane | size | item | needs | ⭐ success conditions |
 |---|---|---|---|---|---|
-| **CE-4723** | coordinator | `RW-M` | the training GRAMMAR — FS-G1 `training` do (login, choose, start, giveUp, closeDebrief, checkIn, checkOut), FS-G2 `on: training` cue, FS-G3 `clock` do, FS-G8 `who` by role (`trainee:` / `device:` / `cabin:`) | CE-4722 | a smoke scenario `tr-harness-smoke` logs in, reads `lastAttempt`, advances the clock and names the trainee's man; each new row kind red-proved by a mutation; Scenario Regression §3 updated to the as-built |
+| **CE-4723** | coordinator | `RW-M` | ⚠ split (Scenario Regression §13): ✅ part 1 BUILT `8e5ed887e1` (checkIn / checkOut, clock, the `training` cue, `who: trainee:` parsed); the flow rows land with CE-4726, the man's resolution with backend's CE-4732 — the training GRAMMAR — FS-G1 `training` do (login, choose, start, giveUp, closeDebrief, checkIn, checkOut), FS-G2 `on: training` cue, FS-G3 `clock` do, FS-G8 `who` by role (`trainee:` / `device:` / `cabin:`) | CE-4722 | a smoke scenario `tr-harness-smoke` logs in, reads `lastAttempt`, advances the clock and names the trainee's man; each new row kind red-proved by a mutation; Scenario Regression §3 updated to the as-built |
 | **CE-4724** | coordinator | `RW-M` | STATIONS 2…N in the editor tier (FS-G5) — one `ScriptedStation` per station id; `possess` / `control` / `view` / `body` take `station: n` | — | a scenario with two scripted stations possesses two units and walks each to its own point (rows per station); the existing station-1 scenarios unchanged |
 
 ### Stage 4 — First type: checkpoint navigation *(the whole management stack proven on a type that already runs)*
 
 | id | lane | size | item | needs | ⭐ success conditions |
 |---|---|---|---|---|---|
-| **CE-4725** | coordinator | `RW-M` | the four NAVIGATION SCENARIOS N-1…N-4 — the training block in the header, the checkpoint objectives, the forbidden area, the evaluation macro (training and rehearsal as separate scenarios); ⭐ the `training` header block in `ScenarioHeaderJson` and the `IStepCatalog` form that reads scenario headers + evaluation macros (data-and-rules §23 SV-7) | CE-4723 | each loads with no validator error; a scripted walk through the checkpoints gives a verdict from the trainee's member root |
+| **CE-4725** | coordinator | `RW-M` | the four NAVIGATION SCENARIOS N-1…N-4 — the training block in the header, the checkpoint objectives, the forbidden area, the evaluation macro (training and rehearsal as separate scenarios); ⭐ the `training` header block in `ScenarioHeaderJson` and the `IStepCatalog` form that reads scenario headers + evaluation macros (data-and-rules §23 SV-7); ⛔ and REMOVES `TrainingHost.UseDevCatalogue()` (the temporary hard-coded nav-basic catalogue, Scenario Regression §13 as-built ②) | CE-4723 | each loads with no validator error; a scripted walk through the checkpoints gives a verdict from the trainee's member root |
 | **CE-4726** | coordinator | `RW-M` | the SELF-TRAINING STATION FLOW and the GENERIC DEBRIEF in the editor tier — log in, choose, brief, run, debrief, attempt recorded | CE-4725, CE-4721 | `tr-nav-go` and `tr-nav-give-up` pass (`scripts/scenario-regression.sh`) |
 | **CE-4727** | coordinator | `RW-M` | the MANAGEMENT RULES PROVEN END TO END on navigation | CE-4726 | `tr-nav-nogo-cooldown`, `tr-nav-retraining-gate`, `tr-nav-level-unlock`, `tr-nav-forbidden-area`, `tr-nav-guided`, `tr-nav-proficiency-fade`, `tr-nav-spool` pass |
 

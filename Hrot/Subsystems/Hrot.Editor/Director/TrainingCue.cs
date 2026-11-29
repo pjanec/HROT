@@ -1,0 +1,140 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Fdp.Toolkit.Orchestration;
+using Hrot.Training;
+using Hrot.Training.Contracts;
+using Hrot.Training.Hosting;
+
+namespace Hrot.Editor.Director
+{
+    /// <summary>⭐ CE-4723 part 1 (TG-4) — <c>who: "trainee:&lt;check-in row name&gt;"</c>: the man a trainee brings, resolved at run time through the world's seam.</summary>
+    public static class TraineeRef
+    {
+        public const string Prefix = "trainee:";
+        public static bool Is(string? who) => who is not null && who.StartsWith(Prefix, StringComparison.Ordinal);
+        public static string CheckInOf(string who) => who.Substring(Prefix.Length);
+    }
+
+    /// <summary>The answers a run's training do-rows got, by the row's name — what the training cue and a check-out read.</summary>
+    public sealed class TrainingAnswers
+    {
+        public Dictionary<string, Result<CheckInInfo>> CheckIns { get; } = new(StringComparer.Ordinal);
+        public Dictionary<string, Result<CheckOutResult>> CheckOuts { get; } = new(StringComparer.Ordinal);
+    }
+
+    /// <summary>One parsed <c>training</c> cue path (TG-3).</summary>
+    public readonly record struct TrainingPathParse(bool Ok, string Kind, string Arg1 = "", string Arg2 = "");
+
+    /// <summary>
+    /// ⭐ CE-4723 part 1 (docs/DESIGN_Scenario_Regression.md §13 TG-3) — the <c>on: "training"</c> cue's path grammar, parsed at load, and the READ of each form
+    /// THROUGH THE SERVICE (the core's queries): ⛔ never the files.
+    /// </summary>
+    public static class TrainingPath
+    {
+        public static readonly IReadOnlyList<string> Forms = new[]
+        {
+            "clock.utc", "checkIn(<n>).state", "refusal(<n>).code", "replica(<id>).heldBy", "trainee(<key>).attempts", "trainee(<key>).lastAttempt.outcome", "trainee(<key>).step(<id>).state",
+        };
+
+        private static readonly (string Kind, Regex Pattern)[] Patterns =
+        {
+            ("clock", new Regex(@"^clock\.utc$", RegexOptions.Compiled)),
+            ("checkIn", new Regex(@"^checkIn\((?<a>[^()]+)\)\.state$", RegexOptions.Compiled)),
+            ("refusal", new Regex(@"^refusal\((?<a>[^()]+)\)\.code$", RegexOptions.Compiled)),
+            ("replica", new Regex(@"^replica\((?<a>[^()]+)\)\.heldBy$", RegexOptions.Compiled)),
+            ("attempts", new Regex(@"^trainee\((?<a>[^()]+)\)\.attempts$", RegexOptions.Compiled)),
+            ("lastOutcome", new Regex(@"^trainee\((?<a>[^()]+)\)\.lastAttempt\.outcome$", RegexOptions.Compiled)),
+            ("step", new Regex(@"^trainee\((?<a>[^()]+)\)\.step\((?<b>[^()]+)\)\.state$", RegexOptions.Compiled)),
+        };
+
+        public static TrainingPathParse Parse(string? path)
+        {
+            if (path is null) return new TrainingPathParse(false, "");
+            foreach (var (kind, re) in Patterns)
+                if (re.Match(path) is { Success: true } m) return new TrainingPathParse(true, kind, m.Groups["a"].Value, m.Groups["b"].Value);
+            return new TrainingPathParse(false, "");
+        }
+
+        private static string Camel(object value) => JsonNamingPolicy.CamelCase.ConvertName(value.ToString()!);
+
+        /// <summary>The value the path names, read through <paramref name="host"/>'s service core; null when it names nothing (yet).</summary>
+        public static JsonNode? Read(TrainingHost host, TrainingAnswers answers, TrainingPathParse p)
+        {
+            switch (p.Kind)
+            {
+                case "clock":
+                    return JsonValue.Create(host.Clock.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'", System.Globalization.CultureInfo.InvariantCulture));
+                case "checkIn":
+                    return answers.CheckIns.TryGetValue(p.Arg1, out var ci) && ci.Ok && host.Core.PhaseOf(ci.Value!.CheckIn) is { } phase
+                        ? JsonValue.Create(phase switch { CheckInPhase.Open => "ready", CheckInPhase.Playing => "playing", CheckInPhase.CheckedOut => "checkedOut", _ => "refused" })
+                        : null;
+                case "refusal":
+                    return answers.CheckIns.TryGetValue(p.Arg1, out var rc) && !rc.Ok ? JsonValue.Create(Camel(rc.Refusal!.Code))
+                         : answers.CheckOuts.TryGetValue(p.Arg1, out var ro) && !ro.Ok ? JsonValue.Create(Camel(ro.Refusal!.Code)) : null;
+                case "replica":
+                    return host.Core.ReplicaHolder(p.Arg1) is { } holder ? JsonValue.Create(holder) : null;
+                case "attempts":
+                    return JsonValue.Create(host.Core.AttemptsOf(p.Arg1).Length);
+                case "lastOutcome":
+                {
+                    var last = host.Core.AttemptsOf(p.Arg1).OrderBy(a => a.StartedUtc).ThenBy(a => a.Id, StringComparer.Ordinal).LastOrDefault();
+                    return last is null ? null : JsonValue.Create(Camel(last.Outcome));
+                }
+                case "step":
+                {
+                    var offer = host.Core.OfferOf(p.Arg1);
+                    return offer.Ok && offer.Value!.Steps.FirstOrDefault(s => s.Step.Step == p.Arg2) is { } step ? JsonValue.Create(Camel(step.Open)) : null;
+                }
+                default: return null;
+            }
+        }
+    }
+
+    /// <summary>
+    /// ⭐ CE-4723 part 1 (TG-5) — the editor's training host and, for the life of a VERIFY RUN, a FRESH one: a temp copy of the NAS <c>training/</c> tree
+    /// (definitions and the dev roster by the seed's own rule — never attempts, events, progress or a real trainee), a fresh service, the clock FROZEN at
+    /// 2026-01-01T00:00:00Z. A run therefore inherits no check-in, attempt or moved clock from an earlier one (D-5), and its expect values are stable.
+    /// </summary>
+    public sealed class TrainingHostSlot
+    {
+        /// <summary>The start of every verify run's training clock.</summary>
+        public static readonly DateTime RunStartUtc = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        private readonly TrainingHost _own;
+        private TrainingHost? _run;
+        private string? _temp;
+
+        public TrainingHostSlot(TrainingHost own) => _own = own ?? throw new ArgumentNullException(nameof(own));
+
+        /// <summary>The host in use: the run's while a verify run lasts, else the editor's own.</summary>
+        public TrainingHost Current => _run ?? _own;
+
+        /// <summary>True while a verify run's host stands in for the editor's own.</summary>
+        public bool InRun => _run is not null;
+
+        public TrainingHost BeginRun()
+        {
+            EndRun();
+            _temp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hrot-training-run-" + Guid.NewGuid().ToString("N"));
+            System.IO.Directory.CreateDirectory(System.IO.Path.Combine(_temp, "training"));
+            ContentSeed.SeedTrainingTree(System.IO.Path.Combine(_own.NasRoot, "training"), System.IO.Path.Combine(_temp, "training"));
+            _run = TrainingHost.ForNas(_temp, stations: TrainingEquipment.Read(System.IO.Path.Combine(_temp, "training"))).UseDevCatalogue();   // ⭐ CE-4730 — the run's copy of the stations / replicas
+            _run.Clock.Freeze(RunStartUtc);
+            return _run;
+        }
+
+        public void EndRun()
+        {
+            _run = null;
+            if (_temp is not null)
+            {
+                try { System.IO.Directory.Delete(_temp, recursive: true); } catch (System.IO.IOException) { } catch (UnauthorizedAccessException) { }
+                _temp = null;
+            }
+        }
+    }
+}

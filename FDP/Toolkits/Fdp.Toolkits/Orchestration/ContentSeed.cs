@@ -71,6 +71,17 @@ namespace Fdp.Toolkit.Orchestration
         /// ⛔ Nothing else — never <c>attempts/</c>, <c>events/</c>, <c>progress/</c>, <c>index/</c>, never a real trainee or a credential that is not provably dev.
         /// ⚠ Fdp.Toolkits must not reference Hrot.Training: the flag is read straight from the JSON.
         /// </summary>
+        /// <summary>
+        /// ⭐ CE-4723 (TG-5) — the training seed rule alone, over a source <c>training/</c> folder and a target one: definitions always, the DEV roster only.
+        /// A verify run copies the NAS's training tree through it, so a run never inherits attempts, events, progress or a real trainee.
+        /// </summary>
+        public static IReadOnlyList<string> SeedTrainingTree(string sourceTraining, string targetTraining)
+        {
+            var written = new List<string>();
+            if (Directory.Exists(sourceTraining)) SeedTraining(sourceTraining, targetTraining, written);
+            return written;
+        }
+
         private static void SeedTraining(string source, string target, List<string> written)
         {
             const string label = ContentLayout.TrainingDirectoryName;

@@ -18,9 +18,12 @@ namespace Hrot.Editor.Director
         private readonly Func<EntityRepository?> _world;
         private readonly Func<int, string?> _behaviourName;
         private readonly Func<DebugApiService?> _service;
+        private readonly Func<TrainingHostSlot?>? _trainingSlot;
 
-        public EditorVerifyWorld(Func<EntityRepository?> world, IShotWorld units, Func<int, string?> behaviourName, Func<DebugApiService?> service)
+        public EditorVerifyWorld(Func<EntityRepository?> world, IShotWorld units, Func<int, string?> behaviourName, Func<DebugApiService?> service,
+                                 Func<TrainingHostSlot?>? trainingSlot = null)
         {
+            _trainingSlot = trainingSlot;
             _world = world ?? throw new ArgumentNullException(nameof(world));
             Units = units ?? throw new ArgumentNullException(nameof(units));
             _behaviourName = behaviourName ?? throw new ArgumentNullException(nameof(behaviourName));
@@ -69,7 +72,31 @@ namespace Hrot.Editor.Director
         public string? Revive(int networkId) => Service.ReviveEntity(networkId).error;
 
         /// <summary>⭐ S1e-2 (DESIGN_Simulated_Devices §5a) — the node's station the checks drive (possess · view · control), on the brain world.</summary>
-        public IVerifyStation? Station => _service() is { } s ? s.ScriptedStation : null;
+        public IVerifyStation? Station => StationAt(1);
+
+        /// <summary>⭐ CE-4723 (TG-1/TG-5) — the editor's training host: the run's fresh one while a verify run lasts.</summary>
+        /// <summary>⭐ CE-4732 (TG-4) — the man the deploy server stamped with check-in <paramref name="checkInId"/> (<c>TraineeOf.CheckIn</c>, TST-4); null = none (yet).</summary>
+        public int? TraineeManById(string checkInId)
+        {
+            if (_world() is not { } w || string.IsNullOrEmpty(checkInId) || !w.IsComponentTypeRegistered<Hrot.Common.TraineeOf>()) return null;
+            foreach (var e in w.Query().With<Hrot.Common.TraineeOf>().With<Fdp.Toolkit.Replication.Components.NetworkIdentity>().Build())
+                if (w.GetComponentRO<Hrot.Common.TraineeOf>(e).CheckIn.ToString() == checkInId)
+                    return w.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(e).Value;
+            return null;
+        }
+
+        public Hrot.Training.Hosting.TrainingHost? Training => _trainingSlot?.Invoke()?.Current;
+
+        /// <summary>⭐ CE-4723 (TG-5) — every verify run starts on a FRESH training host (the editor's <c>TrainingHost</c> then points at it, and so do the debug routes).</summary>
+        public void BeginTrainingRun() => _trainingSlot?.Invoke()?.BeginRun();
+
+        public void EndTrainingRun() => _trainingSlot?.Invoke()?.EndRun();
+
+        /// <summary>⭐ CE-4724 (ST2-3) — scripted station <paramref name="n"/>: 1 is the node's own; 2…8 are further seats of the SAME node, each over its own <c>EntityOrders</c> view.</summary>
+        public IVerifyStation? StationAt(int n) => _service() is { } s ? s.ScriptedStationAt(n) : null;
+
+        /// <summary>⭐ CE-4724 — station 1 (always made, as before) and every further station a scenario has used.</summary>
+        public System.Collections.Generic.IEnumerable<IVerifyStation> Stations => _service() is { } s ? s.ScriptedStationsCreated() : System.Array.Empty<IVerifyStation>();
 
         /// <summary>⭐ S1e-2 — a unit's [UnitMemory] struct by name, read on the brain world (⛔ not <see cref="World"/> — the threaded editor's UI mirror).</summary>
         public JsonObject? Memory(int networkId, string type) => Service.UnitMemoryOf(networkId, type);
