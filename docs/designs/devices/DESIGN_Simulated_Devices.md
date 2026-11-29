@@ -7,6 +7,7 @@ stale-below: `## ⛔ HISTORY — the decision record` (every amendment round —
 known-rot: `ValueBinding` (D-17 / D-23, §3.6) is kept as an option and is in no slice (no device needs it yet) · `BeginScope` / `EndScope` (§3.6) may change shape after R7-13's measurement (before SD-S1's ui half)
 known-conflict: ../../DESIGN_Player_HUD_And_Debrief.md §1 (every HUD element a `hud.*` feature in ONE overlay) — reconciled by R3-7 (§3.6: the station's view filter applies the `hud.*` features to non-device sources; a device's own HUD is not feature-gated); open until SD-S7 moves the overlay's parts into projectors
 related-designs:
+  - ../training/DESIGN_Training_Stations_And_Equipment.md — a REPLICA registry (id → rifle-device type per weapon kind, kit, tracker, calibration) and the outfitting that equips the device and attaches the replica adapter at spawn
   - ../training/DESIGN_Trainee_Training_And_Assessment.md — OWNS training and assessment: §14 devices as measurement channels
   - ../training/DESIGN_Marksmanship_Training.md — OWNS the paper targets, scoring and courses the rifle device (§3.13g) shoots
   - ../../UX/DESIGN_Details_Forms.md — OWNS the Details forms and `FormList`; §3.10b adds the Unit form's Kit list, a type add to `FormList`, and a Device form

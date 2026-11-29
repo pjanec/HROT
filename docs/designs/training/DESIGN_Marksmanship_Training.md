@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §7 — §2 claim row 3 + T-21 + T-35's HitMarks (T-75) · §2.1's measures-from-strikes (T-77) · T-37's every-shot bore line (T-85: hovered only) · the rifle's PrecisionMils / flat fire / CrosshairRifleAdapter are devices D-193 / D-194 / D-197
 known-conflict: none
 related-designs:
+  - DESIGN_Training_Stations_And_Equipment.md — the trainee checked in with his replica, outfitted on his lane (kit, rifle device, the replica's adapter)
   - DESIGN_Trainee_Training_And_Assessment.md — OWNS training MANAGEMENT for every type: trainees, plans, attempts, the service, the station flow, the debrief FRAME, the HUD bars; THIS document is one training TYPE's detail
   - ../devices/DESIGN_Simulated_Devices.md — OWNS the RIFLE DEVICE (§3.13g, SD-S7, D-185–D-192) this type aims with
   - ../weapons/DESIGN_Bows_And_Crossbows.md — OWNS the archery target (BW-11) that §2.1's scoring face generalises
