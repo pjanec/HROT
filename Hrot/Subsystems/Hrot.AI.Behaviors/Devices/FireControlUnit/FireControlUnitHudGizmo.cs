@@ -192,7 +192,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
         {
             const float cx = MockupWidth / 2f, cy = MockupHeight / 2f;
             draw.EmitRaw(ViewCanvas.Text(cx * K, (MockupHeight - 62) * K, FlightText(now - st.LaunchedAt), Bad, 21 * K, L, ViewCanvasAlign.Centre, GizmoTextStyle.HaloBold));
-            if (!AimOffset(w, entity, out float bearing, out float elevation))
+            if (!AimOffset(in st, out float bearing, out float elevation))
             {
                 draw.EmitRaw(ViewCanvas.Text(cx * K, (MockupHeight - 46) * K, FlightHint, Title, 11 * K, L, ViewCanvasAlign.Centre));
                 return;
@@ -206,28 +206,13 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             draw.EmitRaw(ViewCanvas.Text(cx * K, (MockupHeight - 46) * K, AimText(bearing, elevation), Title, 11 * K, L, ViewCanvasAlign.Centre));
         }
 
-        /// <summary>Where the shooter's sight line (<see cref="FireControl.GuideDir"/>) is relative to the round's heading: degrees right (+) / left (-) and up (+) / down (-);
-        /// false when the round or its heading is not on this node.</summary>
-        public static bool AimOffset(EntityRepository w, Entity device, out float bearing, out float elevation)
+        /// <summary>Where the shooter's sight line is relative to the round's heading: degrees right (+) / left (-) and up (+) / down (-). SD-S4b: the MUSCLE computes it where the round is
+        /// (<c>GuidedFlight.AimBearing10</c>, tenths of a degree) and the unit copies it into its memory - the brain never reads a round, so this works on a cluster. False while no round flies.</summary>
+        public static bool AimOffset(in FireControlUnitState st, out float bearing, out float elevation)
         {
-            bearing = elevation = 0f;
-            if (!w.IsComponentTypeRegistered<GuidedFlight>() || !w.HasComponent<GuidedFlight>(device) || !w.IsComponentTypeRegistered<FireControl>() || !w.HasComponent<FireControl>(device)) return false;
-            var round = w.GetComponentRO<GuidedFlight>(device).Round;
-            if (round.IsNull || !w.IsAlive(round) || !w.HasComponent<SimVelocity>(round)) return false;
-            var heading = w.GetComponentRO<SimVelocity>(round).Linear;
-            var guide = w.GetComponentRO<FireControl>(device).GuideDir;
-            if (heading.LengthSquared() < 1e-4f || guide.LengthSquared() < 0.5f) return false;
-            heading = Vector3.Normalize(heading);
-            float yawH = MathF.Atan2(heading.Y, heading.X), yawG = MathF.Atan2(guide.Y, guide.X);
-            float d = yawG - yawH;
-            while (d > MathF.PI) d -= 2f * MathF.PI;
-            while (d < -MathF.PI) d += 2f * MathF.PI;
-            const float Deg = 180f / MathF.PI;
-            bearing = -d * Deg;   // a guide line counter-clockwise (left) of the heading is a NEGATIVE (left) bearing
-            elevation = (MathF.Asin(Math.Clamp(guide.Z, -1f, 1f)) - MathF.Asin(Math.Clamp(heading.Z, -1f, 1f))) * Deg;
-            return true;
+            bearing = st.FlightBearing10 / 10f; elevation = st.FlightElevation10 / 10f;
+            return st.Flying != 0;
         }
-
         // -- the chips through HudPanel (D-122 / D-128): POWER, ARM, FIRE, VIEW, right-aligned -------------------------------------------------
         private static readonly string[] DefaultNames = { "POWER", "ARM", "FIRE", "VIEW" };   // with no TKB type (a bare rail): the channel's own name
 

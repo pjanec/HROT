@@ -65,6 +65,7 @@ namespace Hrot.Map.Common.Replication.Ingress
                 CooldownSeconds = d.CooldownSeconds, Epoch = d.Epoch,
                 Arc = (Fdp.Toolkit.Combat.ArcPreference)d.Arc,   // ⭐ ui handoff P2
                 AimMode = d.AimMode, Direction = new System.Numerics.Vector3(d.DirectionX, d.DirectionY, d.DirectionZ), RangeM = d.RangeM,   // SD-S4c
+                DeviceNetworkId = d.DeviceNetworkId, DeviceLaunchSeq = d.DeviceLaunchSeq,   // SD-S4b
                 AlongBarrel = d.AlongBarrel,   // ⭐ CE-4143
             };
         }

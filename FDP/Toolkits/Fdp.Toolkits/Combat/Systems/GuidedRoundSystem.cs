@@ -264,9 +264,11 @@ namespace Fdp.Toolkit.Combat.Systems
                     || (world != null && world.SightBlocked(origin, pos)))
                 {
                     g.Phase = GuidedPhase.Lost;
-                    Fdp.Toolkit.Behavior.Devices.FireControls.MarkFlight(repo, g.Device, Fdp.Toolkit.Behavior.Devices.GuidedFlightState.NoLock);
+                    Fdp.Toolkit.Behavior.Devices.FireControls.MarkFlight(repo, g.Gunner, Fdp.Toolkit.Behavior.Devices.GuidedFlightState.NoLock);   // the flight is the WEAPON's (SD-S4b)
                     return false;
                 }
+                if (Fdp.Toolkit.Behavior.Devices.FireControls.AimOffset10(vel, sight, out short bearing10, out short elevation10))
+                    Fdp.Toolkit.Behavior.Devices.FireControls.NoteAim(repo, g.Gunner, bearing10, elevation10);   // where the sight line is against the round's heading - for the device's HUD, computed where the round is
                 float ahead = MathF.Max(Vector3.Dot(pos - origin, sight) + g.SpeedMps * CommandLookaheadSeconds, 0f);
                 var toLine = origin + sight * ahead - pos;
                 if (toLine.LengthSquared() < 1e-6f) toLine = sight;

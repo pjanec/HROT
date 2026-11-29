@@ -72,7 +72,10 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
                     break;
                 }
             }
-            var weapon = settling ? Entity.Null : ControlledBy.SlotOf(world, self, st.Selected);
+            var found = ControlledBy.SlotOf(world, self, st.Selected);
+            // nothing of a weapon is read in the frame it is first SEEN (it is not in the tick-start view yet): a later frame reads it
+            var weapon = FireControlUnitBehavior.Settled(world, ref st, found);
+            if (settling) weapon = Entity.Null;
             if (!weapon.IsNull && !world.IsAlive(weapon)) weapon = Entity.Null;
             st.Weapon = weapon;
             st.Missiles = FireControlUnitBehavior.RoundsOf(world, weapon);

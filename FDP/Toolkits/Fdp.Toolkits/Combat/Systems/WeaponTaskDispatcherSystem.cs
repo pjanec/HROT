@@ -141,6 +141,8 @@ namespace Fdp.Toolkit.Combat.Systems
                 IsRemote    = true,
                 AtPoint     = task.Target.IsNull,
                 AimMode     = task.AimMode,   // SD-S4c (D-175) - the round leads the target the way the pose does
+                Device      = DeviceOf(repo, in task),   // SD-S4b (D-95) - the fire-control device this order fires for, resolved on THIS node
+                DeviceSeq   = task.DeviceLaunchSeq,
                 TargetPoint = point,
                 AmmoGuid    = unchecked((long)task.AmmoGuid),   // ⭐ M8 — the round the weapon brain loaded
             });
@@ -175,7 +177,7 @@ namespace Fdp.Toolkit.Combat.Systems
             point = default; range = 0f;
             if (task.Direction.LengthSquared() < 0.25f) return false;
             var dir = Vector3.Normalize(task.Direction);
-            var origin = Fdp.Toolkit.Behavior.Devices.FireControls.GuideLine(repo, Fdp.Toolkit.Behavior.Devices.FireControls.Of(repo, hull), out var from, out _)
+            var origin = Fdp.Toolkit.Behavior.Devices.FireControls.GuideLine(repo, DeviceOf(repo, in task), out var from, out _)
                 ? from : ShotOrigin.Eye(repo, hull, out _);
             if (task.RangeM > 0f) { range = task.RangeM; point = origin + dir * range; return true; }
             var end = origin + dir * Fdp.Toolkit.Behavior.Devices.LaserSpots.MaxRangeM;
@@ -188,6 +190,10 @@ namespace Fdp.Toolkit.Combat.Systems
             else point = origin + dir * LineMissRangeM;   // nothing met: range stays 0 (the HUD's "no return")
             return true;
         }
+
+        /// <summary>SD-S4b (D-95) - the fire-control device an operator order names (its network id), as this node knows it; null for an AI order. The muscle never searches for a device: it has no brain-side index.</summary>
+        private static Entity DeviceOf(EntityRepository repo, in WeaponTask task)
+            => task.DeviceNetworkId == 0 ? Entity.Null : new Fdp.Toolkit.Replication.EntityRef(task.DeviceNetworkId).Resolve(repo);
 
         private static Vector3 Rounded(Vector3 v) => new(MathF.Round(v.X), MathF.Round(v.Y), MathF.Round(v.Z));
         private static WeaponTaskStatus Failed(WeaponTaskStatus status, WeaponTaskFailure reason)

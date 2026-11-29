@@ -55,6 +55,7 @@ namespace Hrot.Map.Common.Replication.Egress
                     CooldownSeconds = task.CooldownSeconds, Epoch = task.Epoch,
                     Arc = (byte)task.Arc,   // ⭐ ui handoff P2
                     AimMode = task.AimMode, DirectionX = task.Direction.X, DirectionY = task.Direction.Y, DirectionZ = task.Direction.Z, RangeM = task.RangeM,   // SD-S4c
+                    DeviceNetworkId = task.DeviceNetworkId, DeviceLaunchSeq = task.DeviceLaunchSeq,   // SD-S4b
                     AlongBarrel = task.AlongBarrel,   // ⭐ CE-4143
                 };
                 long key = TurretPartKey.Pack(hullNet, partId);

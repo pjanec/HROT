@@ -864,6 +864,9 @@ namespace Hrot.NED.Descriptors
         public float DirectionY;
         public float DirectionZ;
         public float RangeM;
+        /// <summary>SD-S4b (D-95; APPENDED, R-169) - <c>WeaponTask.DeviceNetworkId</c> (0 = none) and <c>DeviceLaunchSeq</c>: the fire-control device this order fires for, and the launch seq it acted on.</summary>
+        public int DeviceNetworkId;
+        public uint DeviceLaunchSeq;
     }
 
     // ⭐ WL-2b (CE-1049) — the weapon muscle's report on that order (W-3), Muscle → Brain, same key.
@@ -2116,6 +2119,61 @@ namespace Hrot.NED.Descriptors
         public byte  Via;
         /// <summary>⭐ <c>CE-2474</c> (Sensing §8.6d) — the bang's token on the hearing node (0 = a continuous sound); never its source.</summary>
         public long  Sound;
+    }
+
+    // SD-S4b (DESIGN_Simulated_Devices sec 3.13b D-82 / D-88 / D-96) - a fire-control DEVICE's FireControl, the Brain group's (the device's own brain writes it: what it asks of its weapon, the guide line, the stick), applied on
+    //   every other node - the MUSCLE that flies the round reads it (GuidedRoundSystem). Keyed by the device's network id. Whole component, on change; Target (EntityRef) as its network id.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityFireControl
+    {
+        [DdsKey]
+        public int EntityId;
+        public byte Ready;
+        public byte ViewFromRound;
+        public byte Selected;
+        public byte Trigger;
+        public byte FireMode;
+        public byte Aim;
+        public byte Guide;
+        public byte LockState;
+        public uint LaunchSeq;
+        public uint TargetSeq;
+        public int TargetNetId;
+        public float GuideOriginX;
+        public float GuideOriginY;
+        public float GuideOriginZ;
+        public float GuideDirX;
+        public float GuideDirY;
+        public float GuideDirZ;
+        public float LayDirX;
+        public float LayDirY;
+        public float LayDirZ;
+        public float AimPointX;
+        public float AimPointY;
+        public float AimPointZ;
+        public float Steer0;
+        public float Steer1;
+        public float Zoom;
+        public float RangeM;
+    }
+
+    // SD-S4b (D-88 / D-99) - the flight of the round a fire-control device launched, the Muscle group's, written by the muscle ON THE WEAPON (a Muscle-group entity; a device is not one) and applied on every other node - the
+    //   device's brain reads it. Keyed by the WEAPON's network id. The round as its network id (0 = none / unknown here); the sight line's offset from the round's heading in tenths of a degree is computed where the round is.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityGuidedFlight
+    {
+        [DdsKey]
+        public int EntityId;
+        public uint LaunchSeq;
+        public int RoundNetId;
+        public byte Live;
+        public byte State;
+        public short AimBearing10;
+        public short AimElevation10;
     }
 
 }

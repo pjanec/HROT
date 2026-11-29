@@ -72,10 +72,12 @@ namespace Fdp.Toolkit.Behavior.Devices
     }
 
     /// <summary>
-    /// SD-S4 (sec 3.13b D-88 / D-95) - THE FLIGHT OF THE DEVICE'S ROUND, written ON THE DEVICE by the MUSCLE only (the same shape as <c>LaserSpot</c>): <see cref="LaunchSeq"/> echoes
-    /// the <see cref="FireControl.LaunchSeq"/> the round was launched for (what makes a launch "the device's" - an AI shot from the same weapon moves no seq), <see cref="Round"/>
-    /// is the round, <see cref="Live"/> goes to 0 when the round is gone, <see cref="State"/> is how it flies. Created with the device (a read of it across entities needs it from
-    /// the tick start). NOTE: AS BUILT: <see cref="Round"/> is this node's handle, as <see cref="DeviceView.Entity"/> - SD-C re-keys both by network id. Unmanaged, recorded; not authored.
+    /// SD-S4 (sec 3.13b D-88 / D-95), CLUSTER-CORRECT since SD-S4b - THE FLIGHT OF THE ROUND A FIRE-CONTROL DEVICE LAUNCHED, written by the MUSCLE only, ON THE WEAPON that launched it (a
+    /// weapon system is a Muscle-group entity; a device is not, so a muscle-written component could never leave the muscle node from a device): <see cref="LaunchSeq"/> echoes the
+    /// <see cref="FireControl.LaunchSeq"/> the round was launched for (what makes a launch "the device's" - an AI shot moves no seq), <see cref="Round"/> is the round (THIS node's handle -
+    /// on the wire it is a network id), <see cref="Live"/> goes to 0 when the round is gone, <see cref="State"/> is how it flies, and <see cref="AimBearing10"/> / <see cref="AimElevation10"/>
+    /// are where the device's sight line is against the round's heading in tenths of a degree (right / up positive) - computed where the round is, for the device's HUD (the brain never
+    /// reads a round). Created with the weapon (<c>WeaponSystemTkbTranslator</c>: a cross-entity read cannot see a component another phase added this frame). Unmanaged, recorded; not authored.
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     [ComponentId(GlobalComponentIds.GuidedFlight)]
@@ -86,8 +88,8 @@ namespace Fdp.Toolkit.Behavior.Devices
         public Entity Round;
         public byte Live;
         public GuidedFlightState State;
+        public short AimBearing10, AimElevation10;
     }
-
     /// <summary>
     /// SD-S4 (sec 3.13b D-85 / D-95 / D-96, sec 3.13f D-148) - THE ONE RESOLVER of a weapon's fire control and the one launch rule: the controller reads <see cref="Of"/> to fire
     /// (D-94) and the muscle reads it at launch to know which device guides the round (D-95) - two readers, one walk.
@@ -134,16 +136,15 @@ namespace Fdp.Toolkit.Behavior.Devices
         }
 
         /// <summary>
-        /// D-95 - the launch is the device's BY SEQ ECHO: when the weapon's fire-control device has a <see cref="FireControl.LaunchSeq"/> past its own
-        /// <see cref="GuidedFlight.LaunchSeq"/>, the round just born is the device's - the flight is written on the device (the echo, the round, live, how it flies) and the
-        /// device is returned (the round's <c>GuidedRound.Device</c>). Otherwise (an AI shot, a man's own trigger) null: the round flies today's line. The muscle's, serial.
+        /// D-95, cluster-correct (SD-S4b) - the launch is the device's BY SEQ ECHO: the weapon task names the device (its network id, resolved to this node's handle by the weapon dispatcher) and the
+        /// <paramref name="seq"/> its controller acted on; when that seq is past the weapon's own <see cref="GuidedFlight.LaunchSeq"/>, the round just born is the device's - the flight is written
+        /// on the WEAPON (the echo, the round, live, how it flies) and the device is returned (the round's <c>GuidedRound.Device</c>). Otherwise (an AI shot: no device named, or the seq already
+        /// claimed) null: the round flies today's line. The muscle's, serial. ⛔ It never resolves a device itself: the muscle node has no brain-side <c>ControlledBy</c> index.
         /// </summary>
-        public static Entity ClaimLaunch(EntityRepository w, Entity weapon, Entity round, GuidanceKind guidance)
+        public static Entity ClaimLaunch(EntityRepository w, Entity weapon, Entity round, GuidanceKind guidance, Entity device, uint seq)
         {
-            var device = Of(w, weapon);
-            if (device.IsNull || !w.IsComponentTypeRegistered<GuidedFlight>() || !w.HasComponent<GuidedFlight>(device)) return Entity.Null;
-            uint seq = w.GetComponentRO<FireControl>(device).LaunchSeq;
-            ref var flight = ref w.GetComponentRW<GuidedFlight>(device);
+            if (device.IsNull || seq == 0 || !w.IsAlive(device) || !w.IsComponentTypeRegistered<GuidedFlight>() || !w.HasComponent<GuidedFlight>(weapon)) return Entity.Null;
+            ref var flight = ref w.GetComponentRW<GuidedFlight>(weapon);
             if ((int)(seq - flight.LaunchSeq) <= 0) return Entity.Null;
             flight = new GuidedFlight
             {
@@ -158,14 +159,38 @@ namespace Fdp.Toolkit.Behavior.Devices
             return device;
         }
 
-        /// <summary>The muscle's one writer of <see cref="GuidedFlight.State"/> on a live flight (a change only).</summary>
-        public static void MarkFlight(EntityRepository w, Entity device, GuidedFlightState state)
+        /// <summary>The muscle's one writer of <see cref="GuidedFlight.State"/> on a live flight of <paramref name="weapon"/> (a change only).</summary>
+        public static void MarkFlight(EntityRepository w, Entity weapon, GuidedFlightState state)
         {
-            if (device.IsNull || !w.IsAlive(device) || !w.IsComponentTypeRegistered<GuidedFlight>() || !w.HasComponent<GuidedFlight>(device)) return;
-            if (w.GetComponentRO<GuidedFlight>(device).State == state) return;
-            w.GetComponentRW<GuidedFlight>(device).State = state;
+            if (weapon.IsNull || !w.IsAlive(weapon) || !w.IsComponentTypeRegistered<GuidedFlight>() || !w.HasComponent<GuidedFlight>(weapon)) return;
+            if (w.GetComponentRO<GuidedFlight>(weapon).State == state) return;
+            w.GetComponentRW<GuidedFlight>(weapon).State = state;
         }
 
+        /// <summary>Where the sight line <paramref name="guide"/> is against the round's <paramref name="heading"/>, in tenths of a degree: right (+) / left (-) and up (+) / down (-) of the heading; false when either has no direction.</summary>
+        public static bool AimOffset10(Vector3 heading, Vector3 guide, out short bearing10, out short elevation10)
+        {
+            bearing10 = elevation10 = 0;
+            if (heading.LengthSquared() < 1e-4f || guide.LengthSquared() < 0.5f) return false;
+            heading = Vector3.Normalize(heading);
+            float d = MathF.Atan2(guide.Y, guide.X) - MathF.Atan2(heading.Y, heading.X);
+            while (d > MathF.PI) d -= 2f * MathF.PI;
+            while (d < -MathF.PI) d += 2f * MathF.PI;
+            const float Deg = 180f / MathF.PI;
+            bearing10 = (short)Math.Clamp((int)MathF.Round(-d * Deg * 10f), short.MinValue, short.MaxValue);   // a guide line counter-clockwise (left) of the heading is a NEGATIVE (left) bearing
+            elevation10 = (short)Math.Clamp((int)MathF.Round((MathF.Asin(Math.Clamp(guide.Z, -1f, 1f)) - MathF.Asin(Math.Clamp(heading.Z, -1f, 1f))) * Deg * 10f), short.MinValue, short.MaxValue);
+            return true;
+        }
+
+        /// <summary>The muscle's writer of where the device's sight line is against the round's heading (tenths of a degree, a change only) - the device's HUD reads it, never the round.</summary>
+        public static void NoteAim(EntityRepository w, Entity weapon, short bearing10, short elevation10)
+        {
+            if (weapon.IsNull || !w.IsAlive(weapon) || !w.IsComponentTypeRegistered<GuidedFlight>() || !w.HasComponent<GuidedFlight>(weapon)) return;
+            ref readonly var now = ref w.GetComponentRO<GuidedFlight>(weapon);
+            if (now.AimBearing10 == bearing10 && now.AimElevation10 == elevation10) return;
+            ref var f = ref w.GetComponentRW<GuidedFlight>(weapon);
+            f.AimBearing10 = bearing10; f.AimElevation10 = elevation10;
+        }
         /// <summary>Writes the device's own <see cref="FireControl"/> on change (the parallel rule: self only; added WITH its value when it was never created).</summary>
         public static void Write(EntityRepository w, Entity self, in FireControl next)
         {

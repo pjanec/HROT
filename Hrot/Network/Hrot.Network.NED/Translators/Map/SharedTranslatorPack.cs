@@ -218,6 +218,11 @@ namespace Hrot.Map.Common.Translators
             // ⭐ CE-1223 (Entity Control §8k S-2) — when a man was last under fire: the Muscle's stamp out, every other node's hit model reads it.
             yield return new Hrot.Map.Common.Replication.Egress.EntityUnderFireEgressTranslator(participant);
             yield return new Hrot.Map.Common.Replication.Ingress.EntityUnderFireIngressTranslator(participant, entityMap);
+            // SD-S4b - a fire-control device's FireControl (its brain's state out, the muscle that flies the round in) and the flight of the round it launched, written on the WEAPON (the muscle out, the device's brain in).
+            yield return new Hrot.Map.Common.Replication.Egress.EntityFireControlEgressTranslator(participant);
+            yield return new Hrot.Map.Common.Replication.Ingress.EntityFireControlIngressTranslator(participant, entityMap);
+            yield return new Hrot.Map.Common.Replication.Egress.EntityGuidedFlightEgressTranslator(participant);
+            yield return new Hrot.Map.Common.Replication.Ingress.EntityGuidedFlightIngressTranslator(participant, entityMap);
             // ⭐ CE-4623 AB-3 — an animal's state and a flock's: its brain node out, every other node (the presentation's pose, gait, birds) in.
             yield return new Hrot.Map.Common.Replication.Egress.EntityAnimalStateEgressTranslator(participant);
             yield return new Hrot.Map.Common.Replication.Ingress.EntityAnimalStateIngressTranslator(participant, entityMap);

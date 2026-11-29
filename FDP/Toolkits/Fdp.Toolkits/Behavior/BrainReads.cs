@@ -63,6 +63,8 @@ namespace Fdp.Toolkit.Behavior
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.WeaponSystemState>();
             // devices SD-S4c (sec 3.13f / 3.13g D-175 / D-181) - the control unit copies what the weapon MUSCLE reports of its turret (on target, the measured range, the aim in use) into its own FireControl: a tick-start read
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.Components.WeaponTaskStatus>();
+            // devices SD-S4b - the sight unit reads the flight of its round off its WEAPON (the muscle writes it there; a Muscle-group entity, so it crosses the wire): a tick-start read
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Devices.GuidedFlight>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.Mountable>();                       // ⭐ C1 — is a carried thing an item (Items.IsMountable: checkpoint / stop-at-signal, carry stations, operator use)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.Components.WeaponPosture>();            // CE-7035 — a civilian reads how a forces man holds his weapon (covered / aimed at: CE-2239, CE-2241)
             ParallelReadCheck.DeclareUnmanaged<global::CarKinem.Core.VehicleParams>();               // CE-7035 — a civilian / rioter tells a vehicle from a man (its params)

@@ -79,6 +79,12 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
         public byte PerPress;
         /// <summary>The selected weapon's full load (its <c>WeaponState.MaxAmmo</c>): the HUD's amber below a quarter of it.</summary>
         public int MaxRounds;
+        /// <summary>SD-S4b - where the device's sight line is against the flying round's heading, tenths of a degree (right / up positive): the muscle computes it where the round is (<c>GuidedFlight.AimBearing10</c>) and the unit copies it - the HUD's AIM ring reads this, never a round.</summary>
+        public short FlightBearing10, FlightElevation10;
+        /// <summary>SD-S4b - the weapon found last tick: a weapon seen for the FIRST time is not read until the next tick (it is not in the tick-start view yet).</summary>
+        public Entity WeaponSeen;
+        /// <summary>The frame (<c>GlobalTime.FrameNumber</c>) <see cref="WeaponSeen"/> was first seen in.</summary>
+        public long WeaponSeenFrame;
     }
 
     /// <summary>

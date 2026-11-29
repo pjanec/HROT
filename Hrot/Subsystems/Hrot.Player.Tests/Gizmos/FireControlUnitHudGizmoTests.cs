@@ -255,13 +255,10 @@ namespace Hrot.Player.Tests.Gizmos
         [Fact]
         public void SDS4_Panel10_TheMissilesView_TheAimRing_AndItsDegrees()
         {
-            var round = _w.CreateEntity();
-            _w.AddComponent(round, new SimTransform { Position = new Vector3(300f, 0f, 2f), Rotation = Quaternion.Identity });
-            _w.AddComponent(round, new SimVelocity { Linear = new Vector3(200f, 0f, 0f) });
-            _w.SetComponent(_d, new GuidedFlight { LaunchSeq = 1, Round = round, Live = 1, State = GuidedFlightState.Line });
-            float yaw = -1.8f * MathF.PI / 180f, el = 0.6f * MathF.PI / 180f;   // clockwise = right
-            _w.SetComponent(_d, new FireControl { GuideOrigin = Vector3.Zero, GuideDir = new Vector3(MathF.Cos(el) * MathF.Cos(yaw), MathF.Cos(el) * MathF.Sin(yaw), MathF.Sin(el)) });
-            State(FireControlPhase.Guiding, missiles: 0, flying: 1, view: 1, launchedAt: 100.0 - 6.4);
+            // SD-S4b - the offset is the MUSCLE's (GuidedFlight.AimBearing10 on the weapon, tenths of a degree, copied into the unit's memory): no round is read here, so it works on a cluster
+            var st = State(FireControlPhase.Guiding, missiles: 0, flying: 1, view: 1, launchedAt: 100.0 - 6.4);
+            st.FlightBearing10 = 18; st.FlightElevation10 = 6;   // 1.8 degrees right, 0.6 up
+            UnitMemory.Ref<FireControlUnitState>(_w, _d) = st;
             var run = Frame();
             Assert.False(HasReticle(run), "the missile's picture has no sight reticle");
             Assert.Contains("AIM  1.8 deg R - 0.6 deg U", Texts(run));
@@ -298,12 +295,6 @@ namespace Hrot.Player.Tests.Gizmos
             string? dir = Environment.GetEnvironmentVariable("HROT_HUD_DUMP");
             if (string.IsNullOrEmpty(dir)) return;
             System.IO.Directory.CreateDirectory(dir);
-            var round = _w.CreateEntity();
-            _w.AddComponent(round, new SimTransform { Position = new Vector3(300f, 0f, 2f), Rotation = Quaternion.Identity });
-            _w.AddComponent(round, new SimVelocity { Linear = new Vector3(200f, 0f, 0f) });
-            _w.SetComponent(_d, new GuidedFlight { LaunchSeq = 1, Round = round, Live = 1, State = GuidedFlightState.Line });
-            float yaw = -1.8f * MathF.PI / 180f, el = 0.6f * MathF.PI / 180f;
-            _w.SetComponent(_d, new FireControl { GuideDir = new Vector3(MathF.Cos(el) * MathF.Cos(yaw), MathF.Cos(el) * MathF.Sin(yaw), MathF.Sin(el)) });
             void Dump(string name, FireControlUnitState st, bool paused = false)
             {
                 UnitMemory.Ref<FireControlUnitState>(_w, _d) = st;
@@ -335,7 +326,7 @@ namespace Hrot.Player.Tests.Gizmos
             Dump("8-armed", new FireControlUnitState { Phase = FireControlPhase.Armed, Missiles = 1, Ready = 1 });
             Dump("8p-armed-paused", new FireControlUnitState { Phase = FireControlPhase.Armed, Missiles = 1 }, paused: true);
             Dump("9-guiding", new FireControlUnitState { Phase = FireControlPhase.Guiding, Missiles = 0, Flying = 1, LaunchedAt = 100.0 - 6.4 });
-            Dump("10-missileview", new FireControlUnitState { Phase = FireControlPhase.Guiding, Missiles = 0, Flying = 1, ViewFromRound = 1, LaunchedAt = 100.0 - 6.4 });
+            Dump("10-missileview", new FireControlUnitState { Phase = FireControlPhase.Guiding, Missiles = 0, Flying = 1, ViewFromRound = 1, LaunchedAt = 100.0 - 6.4, FlightBearing10 = 18, FlightElevation10 = 6 });
         }
 
         /// <summary>R-2084 - a steady frame of every phase's HUD allocates nothing (the texts are kept until their number changes).</summary>

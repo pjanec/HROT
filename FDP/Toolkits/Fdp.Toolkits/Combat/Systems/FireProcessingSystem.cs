@@ -427,8 +427,9 @@ namespace Fdp.Toolkit.Combat.Systems
                     bool top = !evt.AtPoint && GuidedRoundSystem.TopAttackFits(missile, velocity.Length(),
                                    new Vector2(targetPos.X - muzzlePos.X, targetPos.Y - muzzlePos.Y).Length(), muzzlePos.Z - targetPos.Z, out apex);
                     // SD-S4 (DESIGN_Simulated_Devices sec 3.13b D-95) - the launch is the DEVICE's by seq echo: the weapon's fire-control device moved its LaunchSeq past the flight it
-                    //   last echoed => this round is its (the flight is written on the device); an AI shot moves no seq and flies today's line
-                    var fireControl = Fdp.Toolkit.Behavior.Devices.FireControls.ClaimLaunch(repo, shooter, bullet, missile.Guidance);
+                    //   last echoed => this round is its (the flight is written on the WEAPON); an AI shot names no device and flies today's line. SD-S4b: the device is the one the order NAMED
+                    //   (a network id resolved on this node by the weapon dispatcher) - the muscle node has no brain-side index to search
+                    var fireControl = Fdp.Toolkit.Behavior.Devices.FireControls.ClaimLaunch(repo, shooter, bullet, missile.Guidance, evt.Device, evt.DeviceSeq);
                     repo.AddComponent(bullet, new GuidedRound
                     {
                         Device        = fireControl,

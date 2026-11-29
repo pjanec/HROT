@@ -50,7 +50,6 @@ namespace Fdp.Toolkit.Combat.Tests
         {
             var d = _w.CreateEntity();
             _w.AddComponent(d, new FireControl { GuideOrigin = origin, GuideDir = dir, LaunchSeq = launchSeq });
-            _w.AddComponent(d, new GuidedFlight());
             return d;
         }
 
@@ -58,6 +57,7 @@ namespace Fdp.Toolkit.Combat.Tests
         private Entity Weapon(Entity device)
         {
             var weapon = Unit(Vector3.Zero);
+            _w.AddComponent(weapon, new GuidedFlight());   // SD-S4b - the flight is the WEAPON's (the muscle writes it there)
             var seats = new PassengerBuffer();
             seats.Passengers[2] = device;
             seats.Count = 1;
@@ -118,31 +118,32 @@ namespace Fdp.Toolkit.Combat.Tests
         [Fact]
         public void SDS4_ADeviceRound_IsLost_WhenTheDeviceIsOffOrTheSightToTheRoundIsBlocked()
         {
-            var gunner = Unit(Vector3.Zero);
+            var gunner = Unit(Vector3.Zero);   // the weapon: its flight
+            _w.AddComponent(gunner, new GuidedFlight { LaunchSeq = 1, Live = 1, State = GuidedFlightState.Line });
             var device = Device(new Vector3(0, 0, 1.6f), Vector3.UnitX);
-            _w.SetComponent(device, new GuidedFlight { LaunchSeq = 1, Live = 1, State = GuidedFlightState.Line });
             var round = Round(new Vector3(5, 0, 1.6f), new Vector3(200, 0, 0), new GuidedRound { Guidance = GuidanceKind.Command, Gunner = gunner, Device = device });
             for (int f = 0; f < 30; f++) Step(round);
             Assert.Equal(GuidedPhase.Cruise, _w.GetComponentRO<GuidedRound>(round).Phase);
-            Assert.Equal(GuidedFlightState.Line, _w.GetComponentRO<GuidedFlight>(device).State);
+            Assert.Equal(GuidedFlightState.Line, _w.GetComponentRO<GuidedFlight>(gunner).State);
 
             _w.SetComponent(device, new FireControl());   // switched off: no line
             Step(round);
             Assert.Equal(GuidedPhase.Lost, _w.GetComponentRO<GuidedRound>(round).Phase);
-            Assert.Equal(GuidedFlightState.NoLock, _w.GetComponentRO<GuidedFlight>(device).State);
+            Assert.Equal(GuidedFlightState.NoLock, _w.GetComponentRO<GuidedFlight>(gunner).State);
             Assert.Equal(new Vector3(200, 0, 0), _w.GetComponentRO<SimVelocity>(round).Linear);   // flies on straight
 
             // a wall between the device and the round
+            var gunner2 = Unit(Vector3.Zero);
+            _w.AddComponent(gunner2, new GuidedFlight { LaunchSeq = 1, Live = 1, State = GuidedFlightState.Line });
             var device2 = Device(new Vector3(0, 0, 1.6f), Vector3.UnitX);
-            _w.SetComponent(device2, new GuidedFlight { LaunchSeq = 1, Live = 1, State = GuidedFlightState.Line });
-            var blind = Round(new Vector3(5, 0, 1.6f), new Vector3(200, 0, 0), new GuidedRound { Guidance = GuidanceKind.Command, Gunner = gunner, Device = device2 });
+            var blind = Round(new Vector3(5, 0, 1.6f), new Vector3(200, 0, 0), new GuidedRound { Guidance = GuidanceKind.Command, Gunner = gunner2, Device = device2 });
             _w.SetSingletonManaged(TerrainWorldParser.Parse("""
             { "type": "FeatureCollection", "features": [
               { "type": "Feature", "properties": { "kind": "wall", "height": 6, "thickness": 0.5 }, "geometry": { "type": "LineString", "coordinates": [[100,-200],[100,300]] } } ] }
             """));
             for (int f = 0; f < 60; f++) Step(blind);
             Assert.Equal(GuidedPhase.Lost, _w.GetComponentRO<GuidedRound>(blind).Phase);
-            Assert.Equal(GuidedFlightState.NoLock, _w.GetComponentRO<GuidedFlight>(device2).State);
+            Assert.Equal(GuidedFlightState.NoLock, _w.GetComponentRO<GuidedFlight>(gunner2).State);
         }
 
         /// <summary>
@@ -159,16 +160,39 @@ namespace Fdp.Toolkit.Combat.Tests
             Assert.True(FireControls.Of(_w, Unit(Vector3.Zero)).IsNull);   // a weapon with no device
             var r1 = _w.CreateEntity(); var r2 = _w.CreateEntity(); var r3 = _w.CreateEntity();
 
-            Assert.True(FireControls.ClaimLaunch(_w, weapon, r1, GuidanceKind.Command).IsNull, "an AI shot: no seq moved");
-            _w.GetComponentRW<FireControl>(device).LaunchSeq = 1;
-            Assert.Equal(device, FireControls.ClaimLaunch(_w, weapon, r2, GuidanceKind.Command));
-            var flight = _w.GetComponentRO<GuidedFlight>(device);
+            Assert.True(FireControls.ClaimLaunch(_w, weapon, r1, GuidanceKind.Command, Entity.Null, 0).IsNull, "an AI shot: the order names no device");
+            Assert.True(FireControls.ClaimLaunch(_w, weapon, r1, GuidanceKind.Command, device, 0).IsNull, "a device that moved no seq");
+            Assert.Equal(device, FireControls.ClaimLaunch(_w, weapon, r2, GuidanceKind.Command, device, 1));   // the order named the device and the seq it acted on
+            var flight = _w.GetComponentRO<GuidedFlight>(weapon);   // SD-S4b: the flight is written on the WEAPON
             Assert.Equal(1u, flight.LaunchSeq);
             Assert.Equal(r2, flight.Round);
             Assert.Equal(1, flight.Live);
             Assert.Equal(GuidedFlightState.Line, flight.State);
-            Assert.True(FireControls.ClaimLaunch(_w, weapon, r3, GuidanceKind.Command).IsNull, "claimed once: the next shot is an AI's");
-            Assert.True(FireControls.ClaimLaunch(_w, Unit(Vector3.Zero), r3, GuidanceKind.Command).IsNull);
+            Assert.True(FireControls.ClaimLaunch(_w, weapon, r3, GuidanceKind.Command, device, 1).IsNull, "claimed once: the same seq is not claimed twice");
+            Assert.True(FireControls.ClaimLaunch(_w, Unit(Vector3.Zero), r3, GuidanceKind.Command, device, 2).IsNull, "a unit with no flight claims nothing");
+            Assert.Equal(device, FireControls.ClaimLaunch(_w, weapon, r3, GuidanceKind.Command, device, 2));   // the next press claims
+        }
+
+        /// <summary>
+        /// SD-S4b (cluster-correct) - where the device's sight line is against the round's heading is computed WHERE THE ROUND IS (<see cref="FireControls.AimOffset10"/>, tenths of a degree, left / down negative) and
+        /// written on the weapon's flight by the round system: the brain never reads a round. A flying round with a device line 5 degrees LEFT of its heading writes about -50.
+        /// Red-proof (compiles): <c>NoteAim</c> dropped from the device branch => the flight keeps 0 => red.
+        /// </summary>
+        [Fact]
+        public void SDS4b_TheRoundSystem_WritesTheSightLinesOffsetOnTheWeaponsFlight()
+        {
+            Assert.True(FireControls.AimOffset10(Vector3.UnitX, Vector3.Normalize(new Vector3(MathF.Cos(0.0873f), MathF.Sin(0.0873f), 0f)), out short b, out short e));
+            Assert.InRange(b, (short)-51, (short)-49);   // 5 degrees counter-clockwise (left) of the heading: negative
+            Assert.Equal(0, e);
+            Assert.True(FireControls.AimOffset10(Vector3.UnitX, Vector3.Normalize(new Vector3(1f, 0f, 0.0349f)), out _, out e));
+            Assert.InRange(e, (short)19, (short)21);     // 2 degrees up
+            Assert.False(FireControls.AimOffset10(Vector3.Zero, Vector3.UnitX, out _, out _));
+
+            var weapon = Weapon(Device(Vector3.Zero, Vector3.UnitX));
+            var device = Device(new Vector3(0, 0, 1.6f), Vector3.Normalize(new Vector3(MathF.Cos(0.0873f), MathF.Sin(0.0873f), 0f)));
+            Round(new Vector3(5, 0, 1.6f), new Vector3(200, 0, 0), new GuidedRound { Guidance = GuidanceKind.Command, Gunner = weapon, Device = device });
+            _sys.Execute(_w, Dt);
+            Assert.InRange(_w.GetComponentRO<GuidedFlight>(weapon).AimBearing10, (short)-60, (short)-30);
         }
 
         /// <summary>
@@ -179,7 +203,7 @@ namespace Fdp.Toolkit.Combat.Tests
         [Fact]
         public void SDS4_TheFlight_EndsWhenItsRoundIsGone_AndAllocatesNothing()
         {
-            var device = Device(Vector3.Zero, Vector3.UnitX);
+            var device = Weapon(Device(Vector3.Zero, Vector3.UnitX));   // the weapon carrying the flight
             var round = _w.CreateEntity();
             _w.SetComponent(device, new GuidedFlight { LaunchSeq = 1, Round = round, Live = 1, State = GuidedFlightState.Line });
             var sys = new GuidedFlightSystem();

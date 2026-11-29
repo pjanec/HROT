@@ -653,6 +653,17 @@ namespace Fdp.Toolkit.Combat.Executors
                 RangeM = line ? p.LineRange : 0f,
                 AlongBarrel = atPoint ? p.AlongBarrel : (byte)0,   // ⭐ CE-4143 (§8r) — a player's SIGHT shot fires along the barrel
             };
+            // SD-S4b (D-95, cluster-correct) - an OPERATOR order for a weapon with a fire-control device names that device (its network id) and the launch seq it acted on, in the TASK: the weapon
+            //   muscle may be another node and has no brain-side index to find the device by. An AI order (not op) names none: its round flies today's line (D-79)
+            if (op)
+            {
+                var device = Fdp.Toolkit.Behavior.Devices.FireControls.Of(world, world.GetComponentRO<Fdp.Toolkit.Replication.Components.PartMetadata>(part).ParentEntity);   // the weapon the turret belongs to
+                if (!device.IsNull)
+                {
+                    next.DeviceNetworkId = Fdp.Toolkit.Replication.Services.NetworkIdResolver.RuntimeNetworkIdOf(world, device);
+                    next.DeviceLaunchSeq = world.GetComponentRO<Fdp.Toolkit.Behavior.Devices.FireControl>(device).LaunchSeq;
+                }
+            }
             if (fresh || !current.Equals(next)) world.SetComponent(part, next);
 
             channel.Status = NodeStatus.Running;

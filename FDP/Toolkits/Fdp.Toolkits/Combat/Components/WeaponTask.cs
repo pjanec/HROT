@@ -77,6 +77,11 @@ namespace Fdp.Toolkit.Combat.Components
         public Vector3 Direction;
         /// <summary>SD-S4c - <see cref="AimModes.Line"/>: 0 = the muscle measures the range under the line (AUTO), &gt; 0 = a held range (m, HOLD).</summary>
         public float RangeM;
+        /// <summary>SD-S4b (D-95, cluster-correct; APPENDED) - the fire-control DEVICE this operator order fires for, as its NETWORK ID (0 = none: an AI order, a trainee's own trigger). The weapon muscle resolves it on ITS node
+        /// and claims the launched round for it (<c>FireControls.ClaimLaunch</c>) - it has no brain-side index to find the device by.</summary>
+        public int DeviceNetworkId;
+        /// <summary>SD-S4b - the device's <c>FireControl.LaunchSeq</c> the controller acted on: a round born while this is past the weapon's <c>GuidedFlight.LaunchSeq</c> is the device's (the echo, D-95).</summary>
+        public uint DeviceLaunchSeq;
     }
 
     /// <summary>

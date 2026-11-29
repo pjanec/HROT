@@ -22,7 +22,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
     /// <para>Each tick: (1) the presses (<see cref="DevicePressReader"/>); (2) POWER acts at once - the device's own state, in pause too: it starts the self-test (<see cref="TestSeconds"/>
     /// of SIM time, frozen in pause) or switches off; (3) the weapon it is mounted in (its host station) - the rounds it holds and whether it is deployed; (4) the procedure
     /// <c>STANDBY ->(ARM) ARMED ->(FIRE) GUIDING ->(the flight ends) ARMED / STANDBY</c>: ARM needs a round (D-112: refused, never queued - in pause too), FIRE acts on a live frame only
-    /// (D-78: refused in pause, never carried to the first live frame), the flight is read from <see cref="GuidedFlight"/> (the muscle writes it on this device, D-88); (5) VIEW
+    /// (D-78: refused in pause, never carried to the first live frame), the flight is read from <see cref="GuidedFlight"/> (the muscle writes it on the WEAPON, D-88 / SD-S4b); (5) VIEW
     /// toggles the round's view while it flies (D-178 (1)), and gives the picture back by itself when the flight ends ((2)); (6) on a live frame its <see cref="FireControl"/> - the guide line
     /// (its world pose, the look the station sends, D-96), the launch seq, <see cref="FireControl.Ready"/> - which the weapon's controller reads (D-94); (7) its <see cref="DeviceView"/>.</para>
     /// <para>The parallel rule: it writes ONLY its own entity (memory, <see cref="FireControl"/>, <see cref="DeviceView"/>, <see cref="DevicePose"/>); it reads its weapon's
@@ -95,11 +95,12 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             if (st.Profile == 2) return FireControlUnitConsole.Tick(ref st, moved, live, dt, now, firstTick, world, self);   // SD-S4c - the CONTROL-UNIT profile: the weapons it commands (steps 3 - 7 of its own)
 
             // (3) the weapon it is mounted in, and the flight it launched
-            var weapon = WeaponOf(world, self);
+            var weapon = Settled(world, ref st, WeaponOf(world, self));
             st.Weapon = weapon;
             st.Missiles = RoundsOf(world, weapon);
             bool loaded = st.Missiles > 0;
-            var flight = FlightOf(world, self, out bool hasFlight);
+            var flight = FlightOf(world, weapon, out bool hasFlight);   // SD-S4b - the flight is written on the WEAPON by the muscle (cluster-correct: the weapon is a Muscle-group entity)
+            if (hasFlight) { st.FlightBearing10 = flight.AimBearing10; st.FlightElevation10 = flight.AimElevation10; }
             bool flightLive = hasFlight && flight.Live != 0 && flight.LaunchSeq == st.LaunchSeq && st.LaunchSeq != 0;
 
             // (4) the procedure
@@ -163,6 +164,17 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             return NodeStatus.Running;
         }
 
+        /// <summary>
+        /// SD-S4b - a weapon is read across entities only from a LATER FRAME than the one it was first seen in: in the frame it is created / activated it is not in the tick-start view (the read check threw), however
+        /// many times the unit ticks in that frame. Returns <paramref name="found"/> once settled, else null (the unit then sees no weapon for that frame).
+        /// </summary>
+        public static Entity Settled(EntityRepository world, ref FireControlUnitState st, Entity found)
+        {
+            long frame = world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().FrameNumber : 0L;
+            if (found != st.WeaponSeen) { st.WeaponSeen = found; st.WeaponSeenFrame = frame; }
+            return found.IsNull || frame > st.WeaponSeenFrame ? found : Entity.Null;
+        }
+
         /// <summary>The weapon the unit is mounted in: the host of its station (<see cref="IsEmbarkedTag.VehicleEntity"/>), or null.</summary>
         public static Entity WeaponOf(EntityRepository world, Entity self)
         {
@@ -184,10 +196,10 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
         public static bool Reloading(EntityRepository world, Entity weapon)
             => !weapon.IsNull && world.HasComponent<WeaponState>(weapon) && Magazine.Reloading(world.GetComponentRO<WeaponState>(weapon));
 
-        private static GuidedFlight FlightOf(EntityRepository world, Entity self, out bool has)
+        private static GuidedFlight FlightOf(EntityRepository world, Entity weapon, out bool has)
         {
-            has = world.IsComponentTypeRegistered<GuidedFlight>() && world.HasComponent<GuidedFlight>(self);
-            return has ? world.GetComponentRO<GuidedFlight>(self) : default;
+            has = !weapon.IsNull && world.IsComponentTypeRegistered<GuidedFlight>() && world.HasComponent<GuidedFlight>(weapon);
+            return has ? world.GetComponentRO<GuidedFlight>(weapon) : default;
         }
 
         private static FireControl FireControlOf(EntityRepository world, Entity self)

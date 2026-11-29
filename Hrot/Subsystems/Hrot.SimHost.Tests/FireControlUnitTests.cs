@@ -51,7 +51,7 @@ namespace Hrot.SimHost.Tests
                 W.AddComponent(Device, new SimTransform { Position = new Vector3(10f, 0f, 0.7f), Rotation = Quaternion.Identity });
                 W.AddComponent(Device, new DeviceInfo { DeviceType = TkbEntityTypes.Device_AtgmSight, Behavior = new FixedString64(BehaviorNames.DeviceFireControlUnit) });
                 W.AddComponent(Device, new FireControl());      // as DeviceTkbTranslator creates a fire-control device
-                W.AddComponent(Device, new GuidedFlight());
+                W.AddComponent(Weapon, new GuidedFlight());   // SD-S4b - the flight is written on the WEAPON by the muscle
                 W.AddComponent(Device, new IsEmbarkedTag { VehicleEntity = Weapon, Seat = 2 });
                 var seats = new PassengerBuffer();
                 seats.Passengers[2] = Device;
@@ -62,7 +62,7 @@ namespace Hrot.SimHost.Tests
 
             public FireControlUnitState St => UnitMemory.Get<FireControlUnitState>(W, Device);
             public FireControl Fc => W.GetComponentRO<FireControl>(Device);
-            public GuidedFlight Gf => W.GetComponentRO<GuidedFlight>(Device);
+            public GuidedFlight Gf => W.GetComponentRO<GuidedFlight>(Weapon);
 
             public void Press(int button) { _presses[button]++; Input(); }
 
@@ -78,9 +78,10 @@ namespace Hrot.SimHost.Tests
             public void Frame(float dt = Dt)
             {
                 Time += dt;
-                W.SetSingleton(new GlobalTime { TotalTime = Time, DeltaTime = dt });
+                W.SetSingleton(new GlobalTime { TotalTime = Time, DeltaTime = dt, FrameNumber = ++_frame });
                 if (FireControlUnitBehavior.Tick(ref P, ref Ws, Device, W) != Fbt.NodeStatus.Running) throw new InvalidOperationException("the unit ended");
             }
+            private long _frame;
 
             public void Run(float seconds, float dt = Dt) { for (int i = 0, n = (int)MathF.Round(seconds / (dt > 0f ? dt : Dt)); i < n; i++) Frame(dt); }
 
@@ -91,7 +92,7 @@ namespace Hrot.SimHost.Tests
             public Entity Launched()
             {
                 var round = W.CreateEntity();
-                W.SetComponent(Device, new GuidedFlight { LaunchSeq = Fc.LaunchSeq, Round = round, Live = 1, State = GuidedFlightState.Line });
+                W.SetComponent(Weapon, new GuidedFlight { LaunchSeq = Fc.LaunchSeq, Round = round, Live = 1, State = GuidedFlightState.Line });
                 W.GetComponentRW<WeaponState>(Weapon).Ammo--;
                 return round;
             }
@@ -170,7 +171,7 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(FireControlPhase.Guiding, r.St.Phase);
             Assert.Equal(1, r.St.Flying);
             r.W.DestroyEntity(round);
-            r.W.GetComponentRW<GuidedFlight>(r.Device).Live = 0;   // the muscle's GuidedFlightSystem
+            r.W.GetComponentRW<GuidedFlight>(r.Weapon).Live = 0;   // the muscle's GuidedFlightSystem
             r.Run(0.1f);
             Assert.Equal(FireControlPhase.Standby, r.St.Phase);    // the launcher is empty: NO MISSILE
             Assert.Equal(0, r.St.Missiles);
@@ -292,7 +293,7 @@ namespace Hrot.SimHost.Tests
             r.Press(FireControlUnitChannels.View); r.Run(0.1f);
             Assert.Equal(1, r.Fc.ViewFromRound);
             r.W.DestroyEntity(round);
-            r.W.GetComponentRW<GuidedFlight>(r.Device).Live = 0;
+            r.W.GetComponentRW<GuidedFlight>(r.Weapon).Live = 0;
             r.Run(0.1f);
             Assert.Equal(0, r.Fc.ViewFromRound);                                         // the flight ended: the sight again, without a press
             Assert.Equal(FireControlPhase.Armed, r.St.Phase);                            // a second round is left
@@ -346,6 +347,7 @@ namespace Hrot.SimHost.Tests
             private readonly float[] _axes = new float[4];
             private ushort _held;
             private Fdp.Toolkit.Replication.Services.NetworkEntityMap _map = null!;
+            private long _frame;
 
             public ConsoleRig(long weaponType = TkbEntityTypes.WeaponSystem_RwsMg, int rounds = 200)
             {
@@ -363,7 +365,7 @@ namespace Hrot.SimHost.Tests
                 W.AddComponent(Device, new SimTransform { Position = new Vector3(9f, 0f, 1.1f), Rotation = Quaternion.Identity });
                 W.AddComponent(Device, new DeviceInfo { DeviceType = TkbEntityTypes.Device_RwsConsole, Behavior = new FixedString64(BehaviorNames.DeviceFireControlUnit) });
                 W.AddComponent(Device, new FireControl());      // as DeviceTkbTranslator creates a fire-control device
-                W.AddComponent(Device, new GuidedFlight());
+                W.AddComponent(Weapon, new GuidedFlight());   // SD-S4b - the flight is written on the WEAPON by the muscle
                 W.AddComponent(Device, ControlledEntities.Of(5001));
                 Input();
             }
@@ -412,7 +414,7 @@ namespace Hrot.SimHost.Tests
             public void Frame(float dt = Dt)
             {
                 Time += dt;
-                W.SetSingleton(new GlobalTime { TotalTime = Time, DeltaTime = dt });
+                W.SetSingleton(new GlobalTime { TotalTime = Time, DeltaTime = dt, FrameNumber = ++_frame });
                 ControlledBy.PrepareFrame(W);   // the brains' serial pre-pass: the console reads its weapon from it
                 if (FireControlUnitBehavior.Tick(ref P, ref Ws, Device, W) != Fbt.NodeStatus.Running) throw new InvalidOperationException("the unit ended");
             }
