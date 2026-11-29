@@ -2,7 +2,7 @@ using Hrot.Training.Contracts;
 
 namespace Hrot.Training.Rules;
 
-public readonly record struct LevelHeld(int Level, DateTime? ProvenUtc);
+public readonly record struct HeldLevel(int Level, DateTime? ProvenUtc);
 
 /// <summary>§5.3 / RE-4 — the level held in an area. ⛔ Proficiency never grants a level.</summary>
 public static class Levels
@@ -11,7 +11,7 @@ public static class Levels
     /// The highest level with a counted rehearsal Go, or a <c>levelSet</c> / <c>release</c> event naming it, ignoring any grant made before a later
     /// <c>levelReset</c> of that level (a reset naming no level clears every level). Level 0 = none held.
     /// </summary>
-    public static LevelHeld Held(string area, IEnumerable<AttemptRecord> attempts, IEnumerable<ProgressEventRecord> events)
+    public static HeldLevel Held(string area, IEnumerable<AttemptRecord> attempts, IEnumerable<ProgressEventRecord> events)
     {
         var grants = new List<(int Level, DateTime Utc)>();
         foreach (var a in attempts)
@@ -32,6 +32,6 @@ public static class Levels
             if (g.Level > best) { best = g.Level; proven = g.Utc; }
             else if (g.Level == best && (proven is null || g.Utc > proven)) proven = g.Utc;
         }
-        return new LevelHeld(best, proven);
+        return new HeldLevel(best, proven);
     }
 }

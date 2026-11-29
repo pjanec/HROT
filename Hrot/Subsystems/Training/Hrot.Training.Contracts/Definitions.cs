@@ -42,8 +42,10 @@ public sealed record PlanRecord
     public string Id { get; init; } = "";
     public int Version { get; init; }
     public string Name { get; init; } = "";
-    /// <summary>The recommendation settings (§13); parsed later.</summary>
-    public JsonElement? Recommend { get; init; }
+    /// <summary>The recommendation settings (§13). Null = the defaults of <see cref="RecommendSettings"/>.</summary>
+    public RecommendSettings? Recommend { get; init; }
+    /// <summary>§13 R-4: the station offers only the first recommendation.</summary>
+    public bool Guided { get; init; }
     public PlanPart[] Parts { get; init; } = Array.Empty<PlanPart>();
 }
 
@@ -72,4 +74,13 @@ public sealed record PlanRun
     public string? Episode { get; init; }
     public string? Host { get; init; }
     public JsonElement? Args { get; init; }
+}
+
+/// <summary>§13 <c>recommend</c> block. Policy: "weakest-skill" | "in-order". RehearsalWhen: "ready" | "nearly" | "unlocked".</summary>
+public sealed record RecommendSettings
+{
+    public string Policy { get; init; } = "weakest-skill";
+    public string RehearsalWhen { get; init; } = "ready";
+    public int MaxSuggestions { get; init; } = 3;
+    public int StaleDays { get; init; } = 21;
 }

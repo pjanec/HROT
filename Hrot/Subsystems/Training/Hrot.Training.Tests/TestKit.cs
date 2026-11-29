@@ -56,7 +56,7 @@ internal static class Samples
     public static PlanRecord Plan(string id = "nav-basic", string name = "Checkpoint navigation — basic course") => new()
     {
         Id = id, Name = name,
-        Recommend = Json("""{ "policy": "in-order", "maxSuggestions": 2 }"""),
+        Recommend = new RecommendSettings { Policy = "in-order", MaxSuggestions = 2 }, Guided = true,
         Parts = new[]
         {
             new PlanPart
