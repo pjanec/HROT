@@ -68,6 +68,9 @@ namespace Fdp.Toolkit.Behavior.Devices
             _ => -2,
         };
 
+        /// <summary>The switch position of a <c>ManualDrive.Gear</c> value — <see cref="GearOf"/>'s inverse (the HUD's gear strip); an unknown gear ⇒ N (2).</summary>
+        public static int PositionOf(sbyte gear) => gear switch { 0 => 0, -1 => 1, -2 => 2, 1 => 3, 2 => 4, 3 => 5, _ => 2 };
+
         /// <summary>The label of a <c>ManualDrive.Gear</c> value.</summary>
         public static string LabelOf(sbyte gear) => gear switch { 0 => "D", -1 => "R", -2 => "N", 1 => "1", 2 => "2", 3 => "3", _ => "?" };
     }
