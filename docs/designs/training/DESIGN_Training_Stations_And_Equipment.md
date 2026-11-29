@@ -1,10 +1,10 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — not built (user, `2026-11-29`)
-updated: 2026-11-29 (§6 round 2: ONE spawn path through the deploy server (DeployRequest + Trainee + Devices), a ShootingLane IS a spawn area, episodes independent of players, association by place, an attempt = one participation, leaving closes his instance, binoculars prove the device path in slice 1) · 2026-11-29 (first draft — CHECK-IN: an outside system says "trainee X with replicas R… is at station S"; stations and replicas as registered data; spawning the trainee with his weapon and his rifle device bound to the physical replica; how evaluation learns who the trainee is, for scenarios and episodes, one or many)
-current-answer: ⭐ §6 (E-10–E-19, WINS over E-4 / E-5 and §4 rows 2–3 where they differ) · the whole document
+updated: 2026-11-29 (§7 round 3: spawn POINTS and episode SITES are separate, linked entities; a lane is a preset (one site + one spawn point); the check-in names a spawn point or a role; association by assignment through the spawn point's site) · 2026-11-29 (§6 round 2: ONE spawn path through the deploy server (DeployRequest + Trainee + Devices), a ShootingLane IS a spawn area, episodes independent of players, association by place, an attempt = one participation, leaving closes his instance, binoculars prove the device path in slice 1) · 2026-11-29 (first draft — CHECK-IN: an outside system says "trainee X with replicas R… is at station S"; stations and replicas as registered data; spawning the trainee with his weapon and his rifle device bound to the physical replica; how evaluation learns who the trainee is, for scenarios and episodes, one or many)
+current-answer: ⭐ §7 (E-20–E-26: spawn points vs sites) · ⭐ §6 (E-10–E-19, WINS over E-4 / E-5 and §4 rows 2–3 where they differ) · the whole document
 stale-below: nothing
-known-rot: ⛔ SUPERSEDED by §6 — E-4 (the flow spawns and outfits ⇒ the deploy server spawns and equips, E-10) · E-5 + §4 row 3 (an episode names its trainees ⇒ independent of players, E-14) · E-9 (devices later ⇒ binoculars in slice 1, E-19)
+known-rot: ⛔ SUPERSEDED by §7 — §6 E-11 (a lane IS a spawn area ⇒ a site + a spawn point, E-20 / E-21), E-15 (association by place ⇒ by assignment, E-23), E-16 (members: lane ⇒ members: site, E-24) · ⛔ SUPERSEDED by §6 — E-4 (the flow spawns and outfits ⇒ the deploy server spawns and equips, E-10) · E-5 + §4 row 3 (an episode names its trainees ⇒ independent of players, E-14) · E-9 (devices later ⇒ binoculars in slice 1, E-19)
 known-conflict: none
 related-designs:
   - DESIGN_Trainee_Training_And_Assessment.md — OWNS training management (sessions, attempts, the station flow); THIS document adds the CHECK-IN that starts a station's session and the equipment it brings
@@ -202,12 +202,12 @@ WHO he is and WHAT he brings. The lane is a spawn area that can also host an epi
 | # | decision | why |
 |---|---|---|
 | E-10 | ⭐⭐⭐ **ONE spawn path: the deploy server.** The training check-in does not spawn by itself: the station's flow sends a `DeployRequest` (role, kit, area = his lane) that gains two APPENDED fields — **`Trainee`** (his session's trainee key, empty for a game player) and **`Devices[]`** (device TKB types + the replica id each one serves). The server spawns him as for any player and **equips the devices** at spawn (`DeviceEquip`, server side); the station possesses him and **attaches** each device's adapter (station-local, `DevicePanelIoBinding.Attach`). ⛔ SUPERSEDES E-4's "the flow spawns and outfits" | 🔒 user (*"isn't it almost the same thing, calling for unification?"*); ruling 9 — one spawn service |
-| E-11 | ⭐⭐⭐ **a ShootingLane IS a spawn area** (Player Join D-11) of the trainee side: point-sized, facing down-range, with its footprint and the anchor episodes run at. A navigation scenario's trainee START is a plain spawn area. ⛔ SUPERSEDES marksmanship T-86's "the lane carries a trainee seat" and data-and-rules §10 G-4's own "trainee start" | 🔒 user (*"pretty similar to the shooting lane concept and might be unified into one"*) |
+| E-11 | ⛔ **SUPERSEDED by §7 E-20 / E-21** — ⭐⭐⭐ **a ShootingLane IS a spawn area** (Player Join D-11) of the trainee side: point-sized, facing down-range, with its footprint and the anchor episodes run at. A navigation scenario's trainee START is a plain spawn area. ⛔ SUPERSEDES marksmanship T-86's "the lane carries a trainee seat" and data-and-rules §10 G-4's own "trainee start" | 🔒 user (*"pretty similar to the shooting lane concept and might be unified into one"*) |
 | E-12 | ⭐⭐ **the game gets the same gains for free**: a game kit may name devices too (a scout's binoculars), and the game's deploy screen is unchanged | one server, both modes |
 | E-13 | ⭐⭐ **check-out = the deploy request's `Leave`**: the server releases him, the station detaches the adapters, his devices go with his man (removed) and his replicas are freed in the service | the existing leave path |
 | E-14 | ⭐⭐⭐ **episodes are INDEPENDENT of players**: `StartEpisode {course, lane, args}` names NO trainee; it can start, end and stop with nobody on the lane. ⛔ SUPERSEDES §4 row 3 / E-5 ("an episode names its trainees"), marksmanship T-114's "subject bound at StartEpisode", T-117 and data-and-rules §15 P-5 ("the episode id IS the attempt id") | 🔒 user (*"the episode is not started for someone"*) |
-| E-15 | ⭐⭐⭐ **association by PLACE**: a trainee is evaluated by **the episode running on the lane he is spawned at**; with no episode there, by the **scenario's** trainee evaluation (data-and-rules §10); with neither (a range host with no course running), by nothing: he is warming up and no attempt starts | 🔒 user (*"which associates him with the episode which is running there. If we are not running any episode, then the association is with the scenario"*) |
-| E-16 | ⭐⭐⭐ **per-trainee evaluation INSIDE a course, bound late**: the course macro holds a `MemberEvaluation` whose members are **the trainees on its lane** (`members: "lane"`, the same per-member insertion as `trainees`, data-and-rules §10 G-5b), plus its course-wide objectives (the schedule's own progress). A trainee who arrives mid-course gets his instance at arrival; it counts from then. ⛔ SUPERSEDES marksmanship T-114's single root over the course | the late-binding mechanism exists (claim rows of data-and-rules §10) |
+| E-15 | ⛔ **REVISED by §7 E-23** — ⭐⭐⭐ **association by PLACE**: a trainee is evaluated by **the episode running on the lane he is spawned at**; with no episode there, by the **scenario's** trainee evaluation (data-and-rules §10); with neither (a range host with no course running), by nothing: he is warming up and no attempt starts | 🔒 user (*"which associates him with the episode which is running there. If we are not running any episode, then the association is with the scenario"*) |
+| E-16 | ⛔ **REVISED by §7 E-24** — ⭐⭐⭐ **per-trainee evaluation INSIDE a course, bound late**: the course macro holds a `MemberEvaluation` whose members are **the trainees on its lane** (`members: "lane"`, the same per-member insertion as `trainees`, data-and-rules §10 G-5b), plus its course-wide objectives (the schedule's own progress). A trainee who arrives mid-course gets his instance at arrival; it counts from then. ⛔ SUPERSEDES marksmanship T-114's single root over the course | the late-binding mechanism exists (claim rows of data-and-rules §10) |
 | E-17 | ⭐⭐⭐ **an ATTEMPT = one trainee's continuous participation in one evaluation scope**: it starts at the LATER of his arrival and the scope's start (an episode started while he stands on the lane, or his spawn into a running one), and ends at the EARLIER of the scope's end and his departure. The binder starts it; the attempt names the episode (`run.episodeId`), several attempts share it (`runId` = the episode id) | the only definition that survives join and leave |
 | E-18 | ⭐⭐ **leaving closes HIS instance early**: a departure (check-out, `Leave`, a disconnect) closes his evaluation instance alone — the closing machinery scoped once more, to ONE evaluation instance (data-and-rules §16 V-1: the phase an entity reads becomes the latest of its instance's, its episode's and the exercise's) — and records the attempt **Aborted** ("left the lane") unless his root was already final (a GO before he left stays a GO) | the existing machinery, a third scope |
 | E-19 | ⭐⭐⭐ **slice 1 proves the device path with BINOCULARS on the checkpoint course**: the dev registry holds a VIRTUAL replica `B-V01` (kind binoculars, device type 641, driver `virtual`: the station's virtual panel adapter, no hardware); the check-in brings it; the deploy server spawns the trainee and equips the binoculars; the station attaches B-V01's adapter. N-1's `checks.json` asserts the trainee carries the binoculars, that their primary input is B-V01's adapter, and that a scripted `view: binoculars` works through it. ⭐ An indicator that USES them (e.g. "confirm the next checkpoint's marker through the binoculars before moving") is a later navigation step, so the slice needs no new measure | 🔒 user (*"we shouldn't leave the trainee to device association to later stages … prove this principle of creating devices and spawning players"*) |
@@ -218,3 +218,62 @@ WHO he is and WHAT he brings. The lane is a spawn area that can also host an epi
 | ⚠ the deploy server picks a RANDOM free point of an area; a lane needs THE firing point | ⭐ a point-sized area (radius 0) spawns at its point; the "≥ 3 m from anyone" rule is relaxed for a lane, which holds one trainee at a time (E-6) |
 | ⚠ the deploy request's `Devices[]` is variable-length on a DDS topic | ⭐ a fixed small array (≤ 4 devices) of `{tkbType, replicaId}`, APPENDED (R-42) |
 | ⚠ an episode that keeps running with NO trainee costs simulation time | ⭐ allowed (the user's model); the instructor or the course's own trigger ends it |
+
+## 7. Round 3 — SPAWN POINTS and episode SITES are two things; a lane is just one site with one spawn point *(🔒 user, `2026-11-29`)*
+
+> *"Sometimes we can have a group scenario which really requires different locations for spawning different trainees. So the check-in probably needs to come
+> with some identification of what spawn location the trainee is deploying to. This is likely the case for engagement scenarios only … but maybe even
+> marksmanship might use it. This is closer to the spawn area with multiple spawn points maybe now identified … We still need to place the episode somewhere. But
+> it doesn't need to be the same place where we are spawning players. Any idea how can we solve that?"*
+
+⚠ §6 E-11 merged two different things into "the lane": **where a trainee APPEARS** and **where an episode's content is PLACED**, and it associated the
+trainee with the episode by that shared place. A group scenario breaks it: four trainees spawn at four places, while one episode (or none) runs elsewhere.
+
+```mermaid
+classDiagram
+  direction LR
+  class SpawnPoint { <<a spawn area (Player Join D-11), point-sized>> Key «@Alpha1» · position · FACING · Side · Roles accepted · Site? }
+  class TrainingSite { <<new TKB entity>> Key «@Range1» · ANCHOR position + heading (where an episode's course is placed) · footprint }
+  class Episode { <<running at a site>> course macro · args }
+  class CheckIn { trainee · devices · Spawn? «@Alpha1» · Role? }
+  class Trainee { TraineeOf attemptId · Site? (from his spawn point) }
+  SpawnPoint --> TrainingSite : 0..1 belongs to
+  Episode --> TrainingSite : placed at its anchor
+  CheckIn ..> SpawnPoint : names one (or the station's default)
+  Trainee ..> SpawnPoint : spawned at
+  Trainee ..> TrainingSite : associated through his spawn point
+```
+
+*What the picture shows that prose hid: a spawn point and a site are separate entities joined by a LINK, not by sharing a position. The trainee is associated
+with a site, and so with whatever episode runs there, through the spawn point he was sent to, wherever the two stand. A shooting lane is the special case where
+one site has one spawn point standing at its firing line.*
+
+| # | decision | why |
+|---|---|---|
+| E-20 | ⭐⭐⭐ **two entities**: a **SPAWN POINT** (a point-sized spawn area of Player Join D-11 with a KEY, a facing, its side and the ROLES it accepts) and a **TRAINING SITE** (the anchor an episode's course is placed at: position + heading + footprint). A spawn point may name the SITE it belongs to. ⛔ SUPERSEDES §6 E-11 ("a ShootingLane IS a spawn area") | 🔒 user (*"we still need to place the episode somewhere … it doesn't need to be the same place where we are spawning players"*) |
+| E-21 | ⭐⭐ **a SHOOTING LANE is a preset, not a third concept**: one training site + one spawn point at its firing line, linked (the editor's *Add ▸ Shooting lane* places both, already linked and facing down-range). A multi-position course (a team drill, several firing points on one range) is one site with several spawn points | ruling 9: no third concept for a common arrangement |
+| E-22 | ⭐⭐⭐ **the check-in may NAME a spawn point** (`spawn: "@Alpha1"`) or a ROLE (the server picks a free spawn point accepting that role); without either, the STATION's default spawn point (`stations.json`) is used. The deploy request carries it in its existing **`AreaNetId`** (a spawn point IS a spawn area), so no new wire field is needed for it | 🔒 user (*"the check-in probably needs to come with some identification of what spawn location the trainee is deploying to"*) |
+| E-23 | ⭐⭐⭐ **association by ASSIGNMENT, not by current position**: at spawn the binder stamps `TraineeOf {attemptId, site}` with the site of his spawn point; he is evaluated by the episode running at THAT site, wherever he moves afterwards. A spawn point with no site ⇒ the scenario's trainee evaluation; none of either ⇒ no attempt. ⛔ REVISES §6 E-15 (association by place) | a trainee who walks off the firing line is still on his course |
+| E-24 | ⭐⭐ **the course's per-trainee evaluation selects its members by SITE**: `MemberEvaluation members: "site"` = the trainees whose `TraineeOf.site` is the episode's site. ⛔ REVISES §6 E-16's `members: "lane"` | the same late binding (join mid-course, leave early: E-17, E-18 unchanged) |
+| E-25 | ⭐⭐ **role-specific spawn points for group scenarios**: an engagement scenario authors one spawn point per trainee role (`@Alpha1` rifleman, `@Alpha2` gunner …); the check-in or the instructor names the point or the role; the server refuses a point already taken or one that does not accept that role, with the reason | engagement group runs |
+| E-26 | ⭐ **a site's episode may also be placed away from every spawn point** (an RPG drill: the trainees spawn in a trench, the course's targets run 300 m out); the course is authored around the site's anchor and relocated there (marksmanship §8) | the decoupling the user asked for |
+
+```jsonc
+// in a scenario's entities (excerpt) — a range with one shooting lane, and an engagement group's spawn points
+"@Range1":  { "TrainingSite": { "footprint": [6, 320] }, "SimTransform": { "position": [214, -88, 312], "heading": 0 } },
+"@Lane1FP": { "SpawnArea": { "side": "Friend", "radius": 0, "roles": ["Trainee"], "site": "@Range1" },
+              "SimTransform": { "position": [214, -88, 312], "heading": 0 } },                    // the lane preset: site + its firing point
+"@Alpha1":  { "SpawnArea": { "side": "Friend", "radius": 0, "roles": ["Rifleman"] }, "SimTransform": { … } },   // engagement: no site ⇒ the scenario evaluates
+"@Alpha2":  { "SpawnArea": { "side": "Friend", "radius": 0, "roles": ["Gunner"]   }, "SimTransform": { … } }
+
+// a check-in naming the spawn point
+{ "station": "lane-3-pc", "trainee": { "militaryId": "CZ-104-88213" }, "replicas": ["R-0417"], "spawn": "@Alpha1" }
+
+// StartEpisode now names a SITE, never a trainee:  { "course": "courses/field-fire", "site": "@Range1", "args": { … } }
+```
+
+| what this exposed | lean |
+|---|---|
+| ⚠ `stations.json`'s `lane` becomes a default SPAWN POINT (and, for a range, the site it belongs to) | ⭐ rename it `spawn` (`"spawn": "@Lane1FP"`); the site follows from the spawn point's link |
+| ⚠ a spawn point linked to a site where NO episode runs | ⭐ he falls back to the scenario's evaluation if it has one, else no attempt (E-23); the station says *"no course running on Range 1"* |
+| ⚠ two trainees sent to one spawn point | ⭐ a point-sized spawn point holds one man at a time; the second is refused (*"@Alpha1 is taken by Pvt. Král"*) |
