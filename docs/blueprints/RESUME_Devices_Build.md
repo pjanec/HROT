@@ -10,6 +10,8 @@ related-designs:
 
 # Resume — the simulated-devices build (coordinator lane)
 
+> ⭐ The remote weapon station lane (SD-S4c / S4d lock / S4e `RemoteOperated`) has its own, narrower and more current resume: [RESUME_Remote_Weapon_Station.md](RESUME_Remote_Weapon_Station.md) — state, the file map, how to run and verify, pitfalls, and the prioritised queue.
+
 🔒 User, `2026-11-27`: *"yes, go ahead autonomously"* (READY-TO-BUILD, measurements, mockups, S1a) · *"Go autonomously overnight"*.
 Branch `coordinator` (no other lane active — the user, same day). ⛔ Per CLAUDE.md: feature unit tests suffice as gates (no scenario runs
 except as a slice's own proof in S1e); red-prove the key rail; fold the as-built into the design; commit by path, push after green.
