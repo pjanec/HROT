@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — a pre-implementation DRAFT of every file format, rule and API shape, written to expose gaps (user, `2026-11-29`); not built
-updated: 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
-current-answer: ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
+updated: 2026-11-29 (§12 the async ITrainingService, simplified: Task + Result<T> with refusals as values, the flow polls in its tick) · 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
+current-answer: ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §10 — §3's `trainee` / `root` / in-scenario `indicators` (G-5c) · §6 StartAttempt at the Start button (G-4b) · §9 G-14 erase (deleted instead) · the §7 sequence's StartAttempt position
 known-conflict: none
@@ -541,3 +541,106 @@ recorded.*
 | X-3 | ⭐⭐ **recommendations and series are computed ONLY by the service**; the station draws what it returns | one implementation of §5 (ruling 9); the web app and the station cannot disagree |
 | X-4 | ⭐ **`"guided": true`** on a plan: the station offers only the recommended next step | 🔒 user (*"imposed by the skill progress recommendation mechanism"*) |
 | X-5 | ⭐ **the draft's indicator values are read on the station from replicated statuses**, mapped by the evaluation macro's `training.indicators` (§10 G-5c); the station never computes a score itself | the objectives already compute every score (§5.1) |
+
+## 12. The async API the station flow calls — `ITrainingService` (simplified) *(🔒 user, `2026-11-29`: "What will be the async API to the training management system? … Can you show simplified interface?")*
+
+⭐ In `Hrot.Training.Contracts` (no engine dependency, shared with the web app, T-94). One implementation per side: the embedded service, and the HTTP
+client (T-13). The same calls back the REST routes of §6.
+
+```csharp
+namespace Hrot.Training.Contracts;
+
+public interface ITrainingService
+{
+    // ── session ────────────────────────────────────────────────────────────────────────────────────────
+    Task<Result<Session>>          LogInAsync(string militaryId, string pin, string station, CancellationToken ct = default);
+    Task                           LogOutAsync(SessionToken s, CancellationToken ct = default);
+
+    // ── choosing and briefing ─────────────────────────────────────────────────────────────────────────
+    Task<Result<AreaOverview[]>>   GetAreasAsync(SessionToken s, CancellationToken ct = default);                  // T2
+    Task<Result<Offer>>            GetOfferAsync(SessionToken s, string area, CancellationToken ct = default);     // T3: steps + recommended
+    Task<Result<Briefing>>         GetBriefingAsync(SessionToken s, StepRef step, CancellationToken ct = default); // T4
+
+    // ── one attempt ───────────────────────────────────────────────────────────────────────────────────────
+    Task<Result<AttemptId>>        StartAttemptAsync(SessionToken s, StepRef step, ScenarioStamp scenario, CancellationToken ct = default);
+    Task<Result<AttemptPreview>>   PreviewAsync(SessionToken s, AttemptDraft draft, CancellationToken ct = default);    // nothing stored
+    Task<Result<ProgressSnapshot>> RecordAttemptAsync(SessionToken s, AttemptDraft draft, CancellationToken ct = default); // idempotent on draft.Id
+
+    // ── progress ──────────────────────────────────────────────────────────────────────────────────────────
+    Task<Result<ProgressSnapshot>> GetProgressAsync(SessionToken s, CancellationToken ct = default);               // T7
+    Task<Result<ProgressHistory>>  GetHistoryAsync(SessionToken s, string area, DateTime fromUtc, DateTime toUtc,
+                                                   HistoryGrain grain, CancellationToken ct = default);           // charts
+}
+
+// ── the result: an expected refusal is a VALUE (shown to the trainee), never an exception ────────────────────
+public readonly record struct Result<T>(T? Value, Refusal? Refusal) { public bool Ok => Refusal is null; }
+public sealed record Refusal(RefusalCode Code, string Message);   // Message: the sentence the screen shows
+public enum RefusalCode { WrongPin, LockedOut, SessionElsewhere, SessionExpired, StepLocked, RehearsalGated, UnknownStep,
+                          ScenarioChanged, Unavailable /* the server cannot be reached: the spool takes over */ }
+
+// ── the shapes (records, immutable) ─────────────────────────────────────────────────────────────────────────
+public readonly record struct SessionToken(string Value);
+public readonly record struct AttemptId(Guid Value);
+public sealed record Session(SessionToken Token, TraineeInfo Trainee, string[] Plans);
+public sealed record TraineeInfo(string Key, string MilitaryId, string DisplayName, string Unit);
+public sealed record StepRef(string Plan, int PlanVersion, string Step);
+public sealed record ScenarioStamp(string Path, int TrainingVersion, string ContentHash);
+
+public sealed record AreaOverview(string Area, string Name, string Icon, int LevelHeld, string LevelName,
+                                  double Proficiency, Readiness Readiness, Recommendation? Next);
+public sealed record Offer(StepState[] Steps, Recommendation[] Recommended, bool Guided);
+public sealed record StepState(StepRef Step, string Title, string Kind, int Level, StepOpen Open, string? Why,
+                               string? Best, int Attempts);                    // Open: Open | Locked | Gated
+public sealed record Recommendation(StepRef Step, string Reason);
+public sealed record Briefing(StepRef Step, ScenarioStamp Scenario, string Title, string What, IndicatorInfo[] Indicators,
+                              string Rules, string? GateReason);
+public sealed record IndicatorInfo(string Id, string Name, string Icon, string Unit, double Good, double Bad, string Pass, bool Hud);
+
+public sealed record AttemptDraft(AttemptId Id, Outcome Outcome, string EndReason, DateTime StartedUtc, DateTime EndedUtc,
+                                  double SimSeconds, IndicatorValue[] Indicators, JsonElement? Summary);
+public sealed record IndicatorValue(string Id, double Value, double Score, string State);
+public sealed record AttemptPreview(ProgressSnapshot Before, ProgressSnapshot After, int? NewLevel, StepRef[] Unlocked,
+                                    Recommendation[] Next);
+public sealed record ProgressSnapshot(AreaProgress[] Areas);
+public sealed record AreaProgress(string Area, int Level, Dictionary<string, double> Skills, double Proficiency, Readiness Readiness,
+                                  DateTime? RehearsalOpensUtc, int RetrainingOwed);
+public sealed record ProgressHistory(Dictionary<string, SeriesPoint[]> Skills, Dictionary<string, AttemptPoint[]> Indicators,
+                                     LevelPoint[] Levels);
+public readonly record struct SeriesPoint(DateTime Utc, double Value);
+public readonly record struct AttemptPoint(DateTime Utc, double Value, double Score, Outcome Outcome);
+public readonly record struct LevelPoint(DateTime Utc, int Level);
+
+public enum Outcome { Go, NoGo, Aborted, Abandoned }
+public enum Readiness { NotYet, Nearly, Ready }
+public enum HistoryGrain { Week, Attempt }
+```
+
+**How the flow calls it — never awaiting on the frame:**
+
+```csharp
+// inside TrainingFlowSystem (main thread). ONE pending call at a time; the state machine waits in a "…ing" state.
+private Task<Result<Offer>>? _pending;
+
+void OnAreaChosen(string area)
+{
+    _state = FlowState.FetchingOffer;
+    _pending = _service.GetOfferAsync(_session.Token, area, _cts.Token);   // off the frame: the client does the I/O
+}
+
+void Tick()                                                               // every frame, allocation-free while waiting
+{
+    if (_state == FlowState.FetchingOffer && _pending is { IsCompleted: true } t)
+    {
+        var r = t.Result; _pending = null;
+        if (r.Ok) { _offer = r.Value; _state = FlowState.Choosing; }
+        else      { _error = r.Refusal!.Message; _state = FlowState.Choosing; }   // the screen shows the sentence
+    }
+}
+```
+
+| # | decision | why |
+|---|---|---|
+| A-1 | ⭐⭐ **every call is `Task`-returning, takes a `CancellationToken`, and returns `Result<T>`**: an expected refusal is a value with the sentence to show; an exception means a BUG | the station shows refusals; it must never crash on a wrong PIN |
+| A-2 | ⭐⭐ **the flow POLLS the task in its tick** (one pending call, a waiting state) instead of `await` on the frame thread or a continuation that touches the world; the embedded service completes on a worker, the HTTP client on its I/O thread | the hot-path and threading rules; no `MainThreadJobQueue` dependency in the flow (T-71 becomes unnecessary for the station) |
+| A-3 | ⭐ **`RecordAttemptAsync` returning `Unavailable` is NOT a failure for the flow**: the remote client has already written the draft to its spool and will resend; the flow moves on and the debrief says so (X-2) | T-64 |
+| A-4 | ⭐ **the shapes are immutable records** in the contracts assembly, serialised as §4's camelCase JSON (culture-invariant, UTC) | one definition for the station, the server and the web app |
