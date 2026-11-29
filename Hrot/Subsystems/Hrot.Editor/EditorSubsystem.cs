@@ -1846,7 +1846,8 @@ namespace Hrot.Editor
                 // ⭐ CE-4722 (DESIGN_Training_Data_And_Rules §24 ED-1) — the editor OWNS one embedded training service. Built HERE, after the host start's content seed
                 //   (SubsystemOrchestrator.Initialize / EditorStrideSubsystem seed the NAS before this Initialize), over the NAS the seed filled. The debug API below
                 //   and the coming station flow (CE-4726) share it. ⛔ Not in StrideNodeShell: a player node has no owner (it reaches the service remotely, CE-4752).
-                _trainingHost = Hrot.Training.Hosting.TrainingHost.ForNas(Fdp.Toolkit.Orchestration.ContentLayout.NasRoot);
+                _trainingHost = Hrot.Training.Hosting.TrainingHost.ForNas(Fdp.Toolkit.Orchestration.ContentLayout.NasRoot,
+                    stations: TrainingEquipment.Read(System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.NasRoot, "training")));   // ⭐ CE-4730 — the installer's stations / replicas
                 var portEnv = EnvVars.Read(EnvVars.HrotDebugApiPort);
                 if (!string.IsNullOrWhiteSpace(portEnv) && int.TryParse(portEnv, out var debugApiPort) && debugApiPort > 0)
                 {

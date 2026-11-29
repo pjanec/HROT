@@ -128,6 +128,37 @@ public sealed class EquipmentRails
         Assert.Contains(errors, x => x.Contains(expected, StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// ⭐ The PRODUCTION catalogue feeds the REAL service (coordinator's NOTE: "your CE-4730 loader fills IStationCatalog"): the files' rows become the service's
+    /// defs and it refuses from them — an unknown station, an inactive one, an unknown replica, an inactive replica (the scenarios tr-checkin-replica-* judge the
+    /// same refusals once the grammar lands). A cabin's position seat station is <c>node | seat &lt;&lt; 16</c> (TST-17: node 20 seat 1 = 65556).
+    /// 🔴 Mutation: ToReplicaDef dropping Active ⇒ ReplicaInactive red.
+    /// </summary>
+    [Fact]
+    public void TheFileCatalogue_FeedsTheRealService_ItsRefusalsComeFromTheFiles()
+    {
+        var (st, rp) = Files(
+            stations: j => j.Replace("\"id\": \"desk-07\", \"name\": \"Training room — desk 7\", \"node\": \"desk-07\", \"active\": true",
+                                     "\"id\": \"desk-07\", \"name\": \"Training room — desk 7\", \"node\": \"desk-07\", \"active\": false"),
+            replicas: j => j.Replace("\"deviceType\": 650, \"active\": true", "\"deviceType\": 650, \"active\": false"));
+        var files = new EquipmentCatalog(st, rp);
+        var catalog = new FileStationCatalog(files, node => node == "cabin-2" ? 20 : null);
+        Assert.Equal(new long[] { 65556, 131092 }, catalog.Station("cabin-2")!.Positions.Select(p => p.SeatStation).ToArray());
+        Assert.Equal(("Driver", "wheel-usb-hid"), (catalog.Station("cabin-2")!.Positions[0].Name, catalog.Station("cabin-2")!.Positions[0].Hardware));
+        Assert.Empty(catalog.Station("lane-3-pc")!.Positions);
+
+        using var env = new ServiceEnv();
+        var service = new TrainingService(env.Store, env.Steps, catalog, env.Clock, null);
+        CheckInRequest Req(string id, string station, params string[] replicas) => new(id, station, "DEV-002", null, replicas, null, CheckInMode.SelfTraining);
+        Assert.Equal(RefusalCode.UnknownStation, service.CheckIn(Req("a", "nowhere")).Refusal!.Code);
+        Assert.Equal(RefusalCode.StationInactive, service.CheckIn(Req("b", "desk-07")).Refusal!.Code);
+        Assert.Equal(RefusalCode.UnknownReplica, service.CheckIn(Req("c", "lane-3-pc", "R-9999")).Refusal!.Code);
+        Assert.Equal(RefusalCode.ReplicaInactive, service.CheckIn(Req("d", "lane-3-pc", "R-0417")).Refusal!.Code);
+        var ok = service.CheckIn(Req("e", "lane-3-pc", "B-V01"));
+        Assert.True(ok.Ok, ok.Refusal?.Message);
+        Assert.Equal(641L, Assert.Single(ok.Value!.Replicas).DeviceType);
+    }
+
     /// <summary>A host with no training has neither file: an EMPTY, VALID catalogue; a file that does not parse is an error naming it.</summary>
     [Fact]
     public void FromBytes_NoFilesIsEmptyAndValid_AnUnparsableFileIsAnError()
@@ -159,17 +190,17 @@ public sealed class EquipmentRails
         string root = Path.Combine(SeedRailsPaths.RepoRoot(), "training");
         var stations = new StationsFile(1, new[]
         {
-            new StationDef("desk-01", "Training room — desk 1", "desk-01", true, new[] { CheckInMode.SelfTraining, CheckInMode.InstructorLed },
-                new Dictionary<string, string>(), null, null, new[] { "B-V01" }, new StationCheckInDef(true, Array.Empty<string>(), 1), 1),
-            new StationDef("cabin-1", "Vehicle cabin 1", "cabin-1", true, new[] { CheckInMode.SelfTraining, CheckInMode.InstructorLed },
-                null, null, null, null, new StationCheckInDef(true, Array.Empty<string>(), 2), 1, "cabin",
-                new CabinVehicleDef(122, new Dictionary<string, string>(), null),
-                new[] { new CabinPositionDef(1, "Driver", Samples.Json("{\"type\": \"virtual\"}")), new CabinPositionDef(2, "Gunner", Samples.Json("{\"type\": \"virtual\"}")) }),
+            new StationRow("desk-01", "Training room — desk 1", "desk-01", true, new[] { CheckInMode.SelfTraining, CheckInMode.InstructorLed },
+                new Dictionary<string, string>(), null, null, new[] { "B-V01" }, new StationCheckInRow(true, Array.Empty<string>(), 1), 1),
+            new StationRow("cabin-1", "Vehicle cabin 1", "cabin-1", true, new[] { CheckInMode.SelfTraining, CheckInMode.InstructorLed },
+                null, null, null, null, new StationCheckInRow(true, Array.Empty<string>(), 2), 1, "cabin",
+                new CabinVehicleRow(122, new Dictionary<string, string>(), null),
+                new[] { new CabinPositionRow(1, "Driver", Samples.Json("{\"type\": \"virtual\"}")), new CabinPositionRow(2, "Gunner", Samples.Json("{\"type\": \"virtual\"}")) }),
         });
         var replicas = new ReplicasFile(1, new[]
         {
-            new ReplicaDef("B-V01", "Binoculars (virtual)", "binoculars", 641, true, null, null, Samples.Json("{\"type\": \"virtual\"}"), null, 1),
-            new ReplicaDef("RF-V01", "Rangefinder (virtual)", "rangefinder", 640, true, null, null, Samples.Json("{\"type\": \"virtual\"}"), null, 1),
+            new ReplicaRow("B-V01", "Binoculars (virtual)", "binoculars", 641, true, null, null, Samples.Json("{\"type\": \"virtual\"}"), null, 1),
+            new ReplicaRow("RF-V01", "Rangefinder (virtual)", "rangefinder", 640, true, null, null, Samples.Json("{\"type\": \"virtual\"}"), null, 1),
         });
         Directory.CreateDirectory(Path.Combine(root, "equipment"));
         File.WriteAllBytes(Path.Combine(root, EquipmentCatalog.StationsPath), TrainingJson.ToBytes(stations));

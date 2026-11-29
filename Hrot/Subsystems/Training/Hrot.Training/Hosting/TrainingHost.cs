@@ -10,25 +10,27 @@ public sealed class TrainingHost
     public JsonFolderTrainingStore Store { get; }
     public AdjustableTrainingClock Clock { get; }
     public InMemoryStepCatalog Steps { get; }
-    public InMemoryStationCatalog Stations { get; }
+    /// <summary>⭐ CE-4730 — the stations and replicas: the installer's files (<c>FileStationCatalog</c>, built by the host that reads them) or an empty in-memory one.</summary>
+    public IStationCatalog Stations { get; }
     public TrainingService Core { get; }
     public EmbeddedTrainingService Service { get; }
 
-    private TrainingHost(string nasRoot, TrainingServiceOptions? options)
+    private TrainingHost(string nasRoot, TrainingServiceOptions? options, IStationCatalog? stations)
     {
         NasRoot = nasRoot;
         Clock = new AdjustableTrainingClock();
         Store = new JsonFolderTrainingStore(Path.Combine(nasRoot, "training"), Clock);
         Steps = new InMemoryStepCatalog();
-        Stations = new InMemoryStationCatalog();
+        Stations = stations ?? new InMemoryStationCatalog();
         Core = new TrainingService(Store, Steps, Stations, Clock, options);
         Service = new EmbeddedTrainingService(Core);
     }
 
     /// <summary>Builds the host over a NAS root. Pure construction: nothing is read or written until the first call.</summary>
-    public static TrainingHost ForNas(string nasRoot, TrainingServiceOptions? options = null)
+    /// <param name="stations">⭐ CE-4730 — the station catalogue (the editor passes a <c>FileStationCatalog</c> over the NAS's <c>stations.json</c> / <c>replicas.json</c>); null = empty.</param>
+    public static TrainingHost ForNas(string nasRoot, TrainingServiceOptions? options = null, IStationCatalog? stations = null)
     {
         if (string.IsNullOrWhiteSpace(nasRoot)) throw new ArgumentException("A NAS root is required.", nameof(nasRoot));
-        return new TrainingHost(nasRoot, options);
+        return new TrainingHost(nasRoot, options, stations);
     }
 }

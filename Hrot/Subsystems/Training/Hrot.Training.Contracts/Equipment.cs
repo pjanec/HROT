@@ -5,46 +5,49 @@ namespace Hrot.Training.Contracts;
 // ⭐⭐ CE-4730 (docs/designs/training/DESIGN_Training_Stations_And_Equipment.md §8, §9, §17, §19; data-and-rules §23 IStationCatalog) — the two EQUIPMENT
 // files: training/stations.json (the stations and cabins: what a check-in names) and training/equipment/replicas.json (the physical replicas). ⭐ ONE
 // shape, read by the deploy server (it maps its stationNodeId to a station id here) and by the service (its IStationCatalog returns these records).
+// ⭐ ROWS vs DEFS (necessary, not a duplicate): a *Row is the FILE's line as an installer writes it (node NAMES, seat numbers, hardware JSON); the service's
+// StationDef / ReplicaDef (StationDefs.cs, CE-4720) are the RESOLVED view (a cabin position's numeric seat station id, whether its hardware is seen) that a
+// file cannot hold. EquipmentCatalog.ToStationDef / ToReplicaDef is the ONE mapping.
 // The hardware-facing parts (driver, calibration, tracker calibration, maintenance) stay JsonElement: the station's adapters own their meaning.
 
 /// <summary>§8 — <c>training/stations.json</c>.</summary>
-public sealed record StationsFile(int SchemaVersion, StationDef[] Stations);
+public sealed record StationsFile(int SchemaVersion, StationRow[] Stations);
 
 /// <summary>§8 / §17 — one station: a desk, a lane PC, or a CABIN (<see cref="Kind"/> <c>cabin</c>, with a vehicle and positions).</summary>
-public sealed record StationDef(
+public sealed record StationRow(
     string Id, string Name, string Node, bool Active, CheckInMode[] Modes,
     // The default spawn point per SCENARIO path (a key such as <c>@Lane3FP</c>, meaningful inside that scenario only); empty = none.
     Dictionary<string, string>? Spawns,
     JsonElement? TrackerHub, JsonElement? TrackerCalibration,
     // The replicas normally kept here (the T1 picker's list; not ownership).
     string[]? Rack,
-    StationCheckInDef CheckIn,
+    StationCheckInRow CheckIn,
     int Version,
     // §17 E-48 — <c>station</c> (the default) or <c>cabin</c>.
     string? Kind = null,
-    CabinVehicleDef? Vehicle = null,
-    CabinPositionDef[]? Positions = null)
+    CabinVehicleRow? Vehicle = null,
+    CabinPositionRow[]? Positions = null)
 {
     [System.Text.Json.Serialization.JsonIgnore] public bool IsCabin => string.Equals(Kind, "cabin", StringComparison.Ordinal);
 }
 
 /// <summary>§8 — who may check trainees in at a station, and how many it holds.</summary>
-public sealed record StationCheckInDef(bool Screen, string[]? External, int MaxTrainees);
+public sealed record StationCheckInRow(bool Screen, string[]? External, int MaxTrainees);
 
 /// <summary>§17 E-51 / E-52 — a cabin's vehicle: its TKB type and the spawn point per scenario, or a PLACED vehicle per scenario.</summary>
-public sealed record CabinVehicleDef(long Type, Dictionary<string, string>? Spawn, Dictionary<string, string>? Placed);
+public sealed record CabinVehicleRow(long Type, Dictionary<string, string>? Spawn, Dictionary<string, string>? Placed);
 
 /// <summary>§17 E-48 — one cabin position: its seat station (1, 2 …), the vehicle seat it occupies, and its fixed hardware.</summary>
-public sealed record CabinPositionDef(int Seat, string VehicleSeat, JsonElement? Hardware);
+public sealed record CabinPositionRow(int Seat, string VehicleSeat, JsonElement? Hardware);
 
 /// <summary>§9 — <c>training/equipment/replicas.json</c>.</summary>
-public sealed record ReplicasFile(int SchemaVersion, ReplicaDef[] Replicas);
+public sealed record ReplicasFile(int SchemaVersion, ReplicaRow[] Replicas);
 
 /// <summary>§9 (TST-12: no <c>kit</c> — the server matches the kit by the device type's weapon mount) — one physical replica's CONFIGURATION; whether it
 /// is HELD is the service's runtime state (E-6), never written here.</summary>
-public sealed record ReplicaDef(
+public sealed record ReplicaRow(
     string Id, string Name, string Kind, long DeviceType, bool Active,
-    ReplicaTrackerDef? Tracker, JsonElement? Calibration, JsonElement? Driver, JsonElement? Maintenance, int Version)
+    ReplicaTrackerRow? Tracker, JsonElement? Calibration, JsonElement? Driver, JsonElement? Maintenance, int Version)
 {
     /// <summary>The driver's <c>type</c> (<c>virtual</c> = no hardware, E-19); null when the row has none.</summary>
     [System.Text.Json.Serialization.JsonIgnore] public string? DriverType => Driver is { ValueKind: JsonValueKind.Object } d && d.TryGetProperty("type", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
@@ -53,7 +56,7 @@ public sealed record ReplicaDef(
 }
 
 /// <summary>§9 — the tracker puck on a replica and the hub that sees it.</summary>
-public sealed record ReplicaTrackerDef(string Id, string Hub);
+public sealed record ReplicaTrackerRow(string Id, string Hub);
 
 /// <summary>
 /// ⭐ CE-4730 — the two files loaded and VALIDATED together (a rack naming an unknown replica is an error only the pair can see). Load-time errors are
@@ -64,20 +67,20 @@ public sealed class EquipmentCatalog
     public const string StationsPath = "stations.json";
     public const string ReplicasPath = "equipment/replicas.json";
 
-    private readonly Dictionary<string, StationDef> _stations = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, StationDef> _byNode = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, ReplicaDef> _replicas = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, StationRow> _stations = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, StationRow> _byNode = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ReplicaRow> _replicas = new(StringComparer.Ordinal);
 
     public EquipmentCatalog(StationsFile? stations, ReplicasFile? replicas)
     {
-        Stations = stations ?? new StationsFile(1, Array.Empty<StationDef>());
-        Replicas = replicas ?? new ReplicasFile(1, Array.Empty<ReplicaDef>());
-        foreach (var s in Stations.Stations ?? Array.Empty<StationDef>())
+        Stations = stations ?? new StationsFile(1, Array.Empty<StationRow>());
+        Replicas = replicas ?? new ReplicasFile(1, Array.Empty<ReplicaRow>());
+        foreach (var s in Stations.Stations ?? Array.Empty<StationRow>())
         {
             if (s?.Id is { Length: > 0 }) _stations.TryAdd(s.Id, s);
             if (s?.Node is { Length: > 0 }) _byNode.TryAdd(s.Node, s);
         }
-        foreach (var r in Replicas.Replicas ?? Array.Empty<ReplicaDef>())
+        foreach (var r in Replicas.Replicas ?? Array.Empty<ReplicaRow>())
             if (r?.Id is { Length: > 0 }) _replicas.TryAdd(r.Id, r);
     }
 
@@ -85,13 +88,33 @@ public sealed class EquipmentCatalog
     public ReplicasFile Replicas { get; }
 
     /// <summary>The station named <paramref name="id"/> (the id a check-in and the service use), or null.</summary>
-    public StationDef? Station(string id) => _stations.TryGetValue(id, out var s) ? s : null;
+    public StationRow? Station(string id) => _stations.TryGetValue(id, out var s) ? s : null;
 
     /// <summary>The station whose cluster NODE is <paramref name="node"/> — how the deploy server turns its <c>stationNodeId</c>'s node into a station id.</summary>
-    public StationDef? StationOfNode(string node) => _byNode.TryGetValue(node, out var s) ? s : null;
+    public StationRow? StationOfNode(string node) => _byNode.TryGetValue(node, out var s) ? s : null;
 
     /// <summary>The replica tagged <paramref name="id"/>, or null.</summary>
-    public ReplicaDef? Replica(string id) => _replicas.TryGetValue(id, out var r) ? r : null;
+    public ReplicaRow? Replica(string id) => _replicas.TryGetValue(id, out var r) ? r : null;
+
+    /// <summary>⭐ The service's view of station <paramref name="id"/> (<c>IStationCatalog</c>): a cabin position's seat station is
+    /// <c>node | seat &lt;&lt; 16</c> (<c>StationId.Of</c>) when <paramref name="nodeIdOf"/> knows the node's id, else the bare seat number; its name is its vehicle
+    /// seat; its hardware is the hardware's <c>type</c>; seen = true (a hardware probe sets it later, E-28). Null when unknown.</summary>
+    public StationDef? ToStationDef(string id, Func<string, int?>? nodeIdOf = null)
+    {
+        if (Station(id) is not { } s) return null;
+        int? node = nodeIdOf?.Invoke(s.Node);
+        var positions = new List<PositionDef>();
+        foreach (var p in s.Positions ?? Array.Empty<CabinPositionRow>())
+        {
+            string hardware = p.Hardware is { ValueKind: JsonValueKind.Object } h && h.TryGetProperty("type", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() ?? "" : "";
+            positions.Add(new PositionDef(p.VehicleSeat, node is { } n ? (long)(uint)n | ((long)p.Seat << 16) : p.Seat, p.VehicleSeat, hardware));
+        }
+        return new StationDef(s.Id, s.Active, s.Kind ?? "station", positions.ToArray());
+    }
+
+    /// <summary>⭐ The service's view of replica <paramref name="id"/>; null when unknown.</summary>
+    public ReplicaDef? ToReplicaDef(string id)
+        => Replica(id) is { } r ? new ReplicaDef(r.Id, r.Kind, r.DeviceType, r.Active, r.Driver, r.Calibration) : null;
 
     /// <summary>The two files' bytes (either may be null: absent) parsed and validated as a pair. ⛔ No file IO here (<c>Store_OnlyTheStoreTouchesFiles</c>): the
     /// caller reads <see cref="StationsPath"/> / <see cref="ReplicasPath"/> under its training root (the store, or the deploy server's host). A file that does
@@ -126,7 +149,7 @@ public sealed class EquipmentCatalog
         if (Replicas.SchemaVersion != 1) e.Add($"{rf}: schemaVersion {Replicas.SchemaVersion} is not supported (1).");
 
         var ids = new HashSet<string>(StringComparer.Ordinal); var nodes = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var s in Stations.Stations ?? Array.Empty<StationDef>())
+        foreach (var s in Stations.Stations ?? Array.Empty<StationRow>())
         {
             if (s is null) { e.Add($"{sf}: an empty station row."); continue; }
             string at = $"{sf}: station '{s.Id}'";
@@ -149,7 +172,7 @@ public sealed class EquipmentCatalog
                     e.Add($"{at}: a cabin needs a vehicle (a TKB type to spawn, or a placed vehicle per scenario).");
                 if (s.Positions is null || s.Positions.Length == 0) e.Add($"{at}: a cabin needs at least one position.");
                 var seats = new HashSet<int>(); var vehicleSeats = new HashSet<string>(StringComparer.Ordinal);
-                foreach (var p in s.Positions ?? Array.Empty<CabinPositionDef>())
+                foreach (var p in s.Positions ?? Array.Empty<CabinPositionRow>())
                 {
                     if (p.Seat < 1) e.Add($"{at}: position seat {p.Seat} must be 1 or more (seat 0 is the node's own station).");
                     else if (!seats.Add(p.Seat)) e.Add($"{at}: position seat {p.Seat} is used twice.");
@@ -163,7 +186,7 @@ public sealed class EquipmentCatalog
         }
 
         var rids = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var r in Replicas.Replicas ?? Array.Empty<ReplicaDef>())
+        foreach (var r in Replicas.Replicas ?? Array.Empty<ReplicaRow>())
         {
             if (r is null) { e.Add($"{rf}: an empty replica row."); continue; }
             string at = $"{rf}: replica '{r.Id}'";

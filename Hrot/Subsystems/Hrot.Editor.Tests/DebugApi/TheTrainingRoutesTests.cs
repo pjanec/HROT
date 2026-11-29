@@ -167,4 +167,16 @@ public sealed class TheTrainingRoutesTests : IClassFixture<TrainingEditorFixture
         Assert.Same(editorHost, service!.TrainingHostInUse);
         Assert.Equal(System.Net.HttpStatusCode.OK, _f.Call("GET", "/training/clock").Status);   // not "training is not hosted here"
     }
+
+    /// <summary>⭐ CE-4730 — the editor's training service knows the INSTALLER'S stations and replicas: its host's catalogue is the files' (seeded from
+    /// <c>training/stations.json</c> + <c>equipment/replicas.json</c>), never the empty in-memory one. 🔴 Mutation: the editor not passing <c>stations:</c> ⇒ red.</summary>
+    [Fact(Timeout = 180_000)]
+    public void EditorTrainingServiceKnowsTheInstallersStations()
+    {
+        var host = _f.Editor.TrainingHost!;
+        Assert.IsType<Hrot.Training.FileStationCatalog>(host.Stations);
+        Assert.NotNull(host.Stations.Station("desk-01"));
+        Assert.Equal("cabin", host.Stations.Station("cabin-1")!.Kind);
+        Assert.Equal(641L, host.Stations.Replica("B-V01")!.DeviceType);
+    }
 }
