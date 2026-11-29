@@ -31,6 +31,17 @@ namespace Hrot.AI.Behaviors.Brains.Objectives.Verbs
             string key = $"insert:{self.Index}:{world.SimulationTick}";
             instanceGuid = EntityGuidDerivation.Derive(inserter, salt.Length == 0 ? key : key + ":" + salt);
             var rotation = Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.WithHeadingDeg(System.Numerics.Quaternion.Identity, heading.Degrees);
+            // ⭐ CE-4740 (DESIGN_Training_Data_And_Rules §26 EP-1, TDR-2) — the inserter's EPISODE travels to the instance, in its CREATION components (never Added later):
+            //   the expander then gives it to every entity the instance expands into. An inserter with no tag ⇒ the request is exactly as before (EP-3).
+            //   Reads SELF's own component only (the per-entity parallel rule): a brain behaviour may read its own entity.
+            var initial = new List<object>
+            {
+                new SimTransform { Position = at, Rotation = rotation },
+                new EntityInfo { Name = macro.Length > 60 ? macro.Substring(0, 60) : macro },
+                new EntityGuid(instanceGuid),
+                new MacroInstance { Macro = macro, ArgsJson = string.IsNullOrWhiteSpace(argsJson) ? "{}" : argsJson },
+            };
+            if (world.IsComponentTypeRegistered<EpisodeTag>() && world.HasComponent<EpisodeTag>(self)) initial.Add(world.GetComponentRO<EpisodeTag>(self));
             world.Bus.PublishManaged(new EntityCreationRequest
             {
                 RequestId = Guid.NewGuid(),
@@ -38,13 +49,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives.Verbs
                 TkbType = (TkbTypeId)Hrot.Map.Common.TkbEntityTypes.ScenarioMacro,
                 InitType = ReliableInitType.None,
                 IsTransient = true,   // SR-171
-                InitialComponents = new List<object>
-                {
-                    new SimTransform { Position = at, Rotation = rotation },
-                    new EntityInfo { Name = macro.Length > 60 ? macro.Substring(0, 60) : macro },
-                    new EntityGuid(instanceGuid),
-                    new MacroInstance { Macro = macro, ArgsJson = string.IsNullOrWhiteSpace(argsJson) ? "{}" : argsJson },
-                },
+                InitialComponents = initial,
             });
             return null;
         }

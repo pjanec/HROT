@@ -325,6 +325,94 @@ namespace Hrot.SimHost.Tests
             return (repo, sys, inst, men);
         }
 
+        // ════════ ⭐ CE-4740 (DESIGN_Training_Data_And_Rules §26, TDR-2) — an inserted macro carries its inserter's EPISODE, two hops ════════
+
+        /// <summary>The ONE insertion request from an inserter (with or without an episode), the instance the creation path makes from it, and the children its expansion publishes.</summary>
+        private static (EntityRepository Repo, Entity Instance, EntityCreationRequest Request, EntityCreationRequest[] Children) InsertAndExpand(EpisodeTag? episode)
+        {
+            var repo = new EntityRepository();
+            HrotSharedComponentRegistry.RegisterAll(repo);
+            Hrot.CGF.CgfComponentRegistry.RegisterAll(repo);
+            if (!repo.IsComponentTypeRegistered<EpisodeTag>()) repo.RegisterComponent<EpisodeTag>();
+            Ensure<EntityCreationRequest>(repo);
+            Ensure<Fdp.Toolkit.Navigation.PlacementRequestBatch>(repo);
+            Ensure<Fdp.Toolkit.Navigation.PlacementResponseBatch>(repo);
+            var map = new NetworkEntityMap();
+            var sys = new MacroExpansionSystem(Expander(Library()), map, new SequentialIdAllocator(), Owner);
+
+            var inserter = repo.CreateEntity();
+            repo.AddComponent(inserter, new EntityGuid(Guid.NewGuid()));
+            if (episode is { } ep) repo.AddComponent(inserter, ep);
+            Assert.Null(Hrot.AI.Behaviors.Brains.Objectives.Verbs.MacroInsertion.Request(repo, inserter, FireTeam, new WorldPoint(100, 100, 0), new Bearing(0f), "{}", out _));
+            repo.Bus.SwapBuffers();
+            var request = Assert.Single(((ISimulationView)repo).ReadManagedEvents<EntityCreationRequest>().ToArray());
+
+            // the creation path in miniature: the instance entity is made FROM the request's creation components
+            var inst = repo.CreateEntity();
+            foreach (var c in request.InitialComponents!)
+                switch (c)
+                {
+                    case EntityGuid g: repo.AddComponent(inst, g); break;
+                    case SimTransform t: repo.AddComponent(inst, t); break;
+                    case EntityInfo i: repo.AddComponent(inst, i); break;
+                    case EpisodeTag t: repo.AddComponent(inst, t); break;
+                    case MacroInstance mi: repo.SetManagedComponent(inst, mi); break;
+                }
+            repo.AddComponent(inst, new MacroExpansionStatus { State = MacroExpansionState.Expanding });
+            repo.SetManagedComponent(inst, new MacroExpansionIntent());
+            map.Register(500, inst);
+
+            var ask = Assert.Single(Frame<Fdp.Toolkit.Navigation.PlacementRequestBatch>(repo, sys));
+            repo.Bus.PublishManaged(AnswerAll(ask, System.Numerics.Vector3.Zero));
+            repo.Bus.SwapBuffers();
+            sys.Execute(repo, 0f);
+            repo.Bus.SwapBuffers();
+            var children = ((ISimulationView)repo).ReadManagedEvents<EntityCreationRequest>().ToArray();
+            return (repo, inst, request, children);
+        }
+
+        /// <summary>
+        /// ⭐ EP-1 / EP-2 — an inserter carrying <see cref="EpisodeTag"/> <c>e</c> inserts a macro: the INSTANCE's creation components carry <c>e</c> (EP-1), and every entity the
+        /// instance expands into is created WITH <c>e</c> in its creation components (EP-2) — never Added afterwards — so the episode recorder and <c>PhaseOf</c> see them from tick
+        /// one. The expansion runs in <c>MacroExpansionSystem</c> (<c>SystemPhase.Input</c>, serial); the tag is read from the instance's own entity and travels in the requests.
+        /// 🔴 Red-proofs: EP-1 dropped (the instance untagged) ⇒ red; EP-2 dropped (the children untagged) ⇒ red.
+        /// </summary>
+        [Fact]
+        public void InsertedMacro_CarriesTheEpisode()
+        {
+            var e = new EpisodeTag { EpisodeId = EpisodeId.NewId() };
+            var (repo, inst, request, children) = InsertAndExpand(e);
+
+            Assert.Equal(e.EpisodeId, One<EpisodeTag>(request).EpisodeId);                 // EP-1: in the instance's creation components
+            Assert.True(repo.HasComponent<EpisodeTag>(inst));
+            Assert.Equal(e.EpisodeId, repo.GetComponentRO<EpisodeTag>(inst).EpisodeId);
+
+            Assert.NotEmpty(children);
+            foreach (var child in children)                                                 // EP-2: every expanded entity, with its final value from creation
+            {
+                var tags = child.InitialComponents!.OfType<EpisodeTag>().ToArray();
+                Assert.Equal(e.EpisodeId, Assert.Single(tags).EpisodeId);
+            }
+        }
+
+        /// <summary>⭐ EP-3 — an inserter WITHOUT an episode inserts exactly as before: no tag on the instance, none on any child, the same component types as a plain expansion.</summary>
+        [Fact]
+        public void InsertedMacro_WithoutAnEpisode_Unchanged()
+        {
+            var (repo, inst, request, children) = InsertAndExpand(null);
+
+            Assert.DoesNotContain(request.InitialComponents!, c => c is EpisodeTag);
+            Assert.Equal(new[] { "SimTransform", "EntityInfo", "EntityGuid", "MacroInstance" }, request.InitialComponents!.Select(c => c.GetType().Name).ToArray());
+            Assert.False(repo.HasComponent<EpisodeTag>(inst));
+            Assert.NotEmpty(children);
+            Assert.All(children, child => Assert.DoesNotContain(child.InitialComponents!, c => c is EpisodeTag));
+
+            // the children's component types are exactly a plain expansion's
+            var plain = Expand(Expander(Library()), FireTeam, Guid.NewGuid(), At(100, 100, 0));
+            Assert.Equal(plain.Children.Select(c => string.Join(",", c.InitialComponents!.Select(x => x.GetType().Name).OrderBy(x => x, StringComparer.Ordinal))).OrderBy(x => x, StringComparer.Ordinal),
+                         children.Select(c => string.Join(",", c.InitialComponents!.Select(x => x.GetType().Name).OrderBy(x => x, StringComparer.Ordinal))).OrderBy(x => x, StringComparer.Ordinal));
+        }
+
         /// <summary>⭐ N-9 (CE-4471) — the placement answer moves the children by building NEW requests: the published children stand where the
         /// solver put them, and the PARKED requests (held by the managed <c>MacroExpansionIntent</c>, which snapshots and the presentation world
         /// share by reference) are left exactly as they were. 🔴 Red-proof: write the placed position into the parked request's own list ⇒ the
