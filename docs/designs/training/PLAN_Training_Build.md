@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 build-state: PLAN — the training designs broken into stages and tracked items; nothing built
-updated: 2026-11-29 (stage 8: the cabin's gunner seat OPERATES the built LASER TARGET DESIGNATOR, not the gun control unit — CE-4749 rewritten, R-4302) · 2026-11-29 (first draft: 9 stages, 40 items CE-4716…CE-4755, each with its success conditions)
+updated: 2026-11-29 (lanes: stages 5, 6, 8 → backend ([handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_Training_Spawn_Devices_Cabin.md)); the rest coordinator, CE-4754/4755 ui; CE-4738 held — the rifle device it reads is not built) · 2026-11-29 (stage 8: the cabin's gunner seat OPERATES the built LASER TARGET DESIGNATOR, not the gun control unit — CE-4749 rewritten, R-4302) · 2026-11-29 (first draft: 9 stages, 40 items CE-4716…CE-4755, each with its success conditions)
 current-answer: §2 the stages and items · §1 the stage graph
 stale-below: nothing
 known-rot: none
@@ -18,6 +18,8 @@ related-designs:
 # PLAN — building the training system: stages and tracked items *(🔒 user, `2026-11-29`)*
 
 > 🔒 **User:** *"break the designs into stages and trackable items please · each with clear success conditions"*
+
+⭐ **Lanes** (user, `2026-11-29`: *"approved"*): **coordinator** — stages 1–4, 7 and the host + web app of 9 · **backend** — stages 5, 6, 8 ([handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_Training_Spawn_Devices_Cabin.md), with the three hand-over points H-1…H-3) · **ui** — CE-4754, CE-4755. ⏸ CE-4738 is held: the rifle device it reads (devices SD-S7) is not built.
 
 ⭐ Every item is a row in [`Blueprint_Issues_Tracker.md`](../../blueprints/Blueprint_Issues_Tracker.md) (coordinator block). ⭐ **An item is DONE only when its
 success conditions hold**: the named rails green and the named scenarios passing `scripts/scenario-regression.sh <name>` (R-4277). A green rail set alone
@@ -83,22 +85,22 @@ Stage 9 can start as soon as the service exists.*
 
 | id | lane | size | item | needs | ⭐ success conditions |
 |---|---|---|---|---|---|
-| **CE-4728** | coordinator | `RW-M` | POINT SPAWN POINTS — `SpawnArea` gains Mode (Area · Point), Role and Site (EntityRefs); `SpawnPoints.Pick` exact-point branch; a point's clearance = no man spawned for it still on it | — | a rail picks the exact point and heading; `tr-checkin-two-sites` and `tr-checkin-point-taken` pass; the game's area spawn scenarios unchanged |
-| **CE-4729** | coordinator | `RW-S` | AUTHORED `DeployRole` entities in training scenarios, and the station always sending a resolved spawn point | CE-4728 | `tr-checkin-authored-role` passes (the authored role's kit applied; a kit on an implicit role refused `NoSuchKit`) |
-| **CE-4730** | coordinator | `RW-M` | the CHECK-IN command with `stations.json` and `replicas.json` — loading, validation, the refusals (busy, inactive, not seen) | CE-4720, CE-4723 | load-time validator rails on both files; `tr-checkin-replica-busy`, `tr-checkin-replica-inactive`, `tr-checkin-unseen-replica` pass |
-| **CE-4731** | coordinator | `RW-M` | the DEPLOY WIRE fields — `[DdsManaged]` Trainee, CheckIn, Devices[] and the cabin fields on the request; device / vehicle ids on the status; all appended | — | an IDL-generation rail round-trips every new field; the existing game deploy scenarios pass unchanged |
-| **CE-4732** | coordinator | `RW-M` | the SERVER stamps `TraineeOf` at creation, authenticates the check-in, de-duplicates on (station, RequestId); the training flow drives the one `DeployFlowSystem` | CE-4730, CE-4731, CE-4729 | `tr-checkin-spawn`, `tr-checkin-unauthenticated`, `tr-checkin-retry` pass |
-| **CE-4733** | coordinator | `RW-M` | CHECK-OUT and STATION LOSS — a training Leave despawns his man and devices; the server closes his attempt and despawns on `NodeDeparted`; replicas freed after the server's report | CE-4732 | `tr-checkout-despawn`, `tr-game-leave-unchanged`, `tr-station-lost` pass |
+| **CE-4728** | backend | `RW-M` | POINT SPAWN POINTS — `SpawnArea` gains Mode (Area · Point), Role and Site (EntityRefs); `SpawnPoints.Pick` exact-point branch; a point's clearance = no man spawned for it still on it | — | a rail picks the exact point and heading; `tr-checkin-two-sites` and `tr-checkin-point-taken` pass; the game's area spawn scenarios unchanged |
+| **CE-4729** | backend | `RW-S` | AUTHORED `DeployRole` entities in training scenarios, and the station always sending a resolved spawn point | CE-4728 | `tr-checkin-authored-role` passes (the authored role's kit applied; a kit on an implicit role refused `NoSuchKit`) |
+| **CE-4730** | backend | `RW-M` | the CHECK-IN command with `stations.json` and `replicas.json` — loading, validation, the refusals (busy, inactive, not seen) | CE-4720, CE-4723 | load-time validator rails on both files; `tr-checkin-replica-busy`, `tr-checkin-replica-inactive`, `tr-checkin-unseen-replica` pass |
+| **CE-4731** | backend | `RW-M` | the DEPLOY WIRE fields — `[DdsManaged]` Trainee, CheckIn, Devices[] and the cabin fields on the request; device / vehicle ids on the status; all appended | — | an IDL-generation rail round-trips every new field; the existing game deploy scenarios pass unchanged |
+| **CE-4732** | backend | `RW-M` | the SERVER stamps `TraineeOf` at creation, authenticates the check-in, de-duplicates on (station, RequestId); the training flow drives the one `DeployFlowSystem` | CE-4730, CE-4731, CE-4729 | `tr-checkin-spawn`, `tr-checkin-unauthenticated`, `tr-checkin-retry` pass |
+| **CE-4733** | backend | `RW-M` | CHECK-OUT and STATION LOSS — a training Leave despawns his man and devices; the server closes his attempt and despawns on `NodeDeparted`; replicas freed after the server's report | CE-4732 | `tr-checkout-despawn`, `tr-game-leave-unchanged`, `tr-station-lost` pass |
 
 ### Stage 6 — Devices with parameters *(stations §8, §14–§16, §19 TST-3/12–14/16; devices D-200)*
 
 | id | lane | size | item | needs | ⭐ success conditions |
 |---|---|---|---|---|---|
-| **CE-4734** | coordinator | `RW-M` | `DeviceEquip.EquipAtSpawn` — pre-allocated device ids, created in the man's batch with their final values (`PresetSeatIntent`, `ReplicaOf`, `DeviceParams`); the devices in `PendingSpawn` | CE-4732 | `tr-device-equip-at-spawn` passes (devices in his kit in the same status as the man, no undo-journal entry) |
-| **CE-4735** | coordinator | `RW-M` | DEVICE PARAMETERS — the three JSON layers (type, scenario, check-in) validated by `BehaviorParamsValidation` in the service and on the server | CE-4734 | `tr-device-params-layers`, `tr-device-params-typo`, `tr-device-params-range` pass |
-| **CE-4736** | coordinator | `RW-S` | the KIT picked BY WEAPON MOUNT on the server (`DeviceDefDto.WeaponMountType`) | CE-4734 | `tr-checkin-no-kit` passes; a rail picks the right kit among two kits carrying different mounts |
-| **CE-4737** | coordinator | `RW-M` | the FAKE REPLICA (FS-G6) and the recorded `DeviceInputBinding {replicaId, sourceKind}`; a dropped feed shows *no signal* and reports `ReplicaLost` | CE-4734, CE-4723 | `tr-device-replica-input`, `tr-device-replica-drop`, `tr-device-linked-pair` pass |
-| **CE-4738** | coordinator | `RW-M` | D-200 — the rifle device's `Magazine` element, READ by the man's brain to reload his weapon | CE-4737 | `tr-device-magazine` passes; the rail runs under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1` with no undeclared read |
+| **CE-4734** | backend | `RW-M` | `DeviceEquip.EquipAtSpawn` — pre-allocated device ids, created in the man's batch with their final values (`PresetSeatIntent`, `ReplicaOf`, `DeviceParams`); the devices in `PendingSpawn` | CE-4732 | `tr-device-equip-at-spawn` passes (devices in his kit in the same status as the man, no undo-journal entry) |
+| **CE-4735** | backend | `RW-M` | DEVICE PARAMETERS — the three JSON layers (type, scenario, check-in) validated by `BehaviorParamsValidation` in the service and on the server | CE-4734 | `tr-device-params-layers`, `tr-device-params-typo`, `tr-device-params-range` pass |
+| **CE-4736** | backend | `RW-S` | the KIT picked BY WEAPON MOUNT on the server (`DeviceDefDto.WeaponMountType`) | CE-4734 | `tr-checkin-no-kit` passes; a rail picks the right kit among two kits carrying different mounts |
+| **CE-4737** | backend | `RW-M` | the FAKE REPLICA (FS-G6) and the recorded `DeviceInputBinding {replicaId, sourceKind}`; a dropped feed shows *no signal* and reports `ReplicaLost` | CE-4734, CE-4723 | `tr-device-replica-input`, `tr-device-replica-drop`, `tr-device-linked-pair` pass |
+| **CE-4738** | ⏸ held | `RW-M` | D-200 — the rifle device's `Magazine` element, READ by the man's brain to reload his weapon | CE-4737, ⛔ the rifle device (devices SD-S7) — NOT BUILT | `tr-device-magazine` passes; the rail runs under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1` with no undeclared read |
 
 ### Stage 7 — Episodes and their evaluation *(data-and-rules §18 TDR-1–15)*
 
@@ -119,11 +121,11 @@ Stage 9 can start as soon as the service exists.*
 
 | id | lane | size | item | needs | ⭐ success conditions |
 |---|---|---|---|---|---|
-| **CE-4747** | coordinator | `RW-S` | `ManualDrive` gains BRAKE and GEAR, read by the car kinematics when present | — | kinematics rails: full brake from 10 m/s stops within the model's distance; reverse gear moves backward; a vehicle with no brake input drives as before (existing rails) |
-| **CE-4748** | coordinator | `RW-M` | the DRIVER DEVICE (`DriveControl`: Throttle, Steer, Brake, Gear) — writes on itself, the vehicle's brain reads it; its virtual panel and HUD (mockup first) | CE-4747 | `tr-cabin-drive`, `tr-cabin-reverse`, `tr-cabin-only-driver-drives` pass; the HUD frame matches its mockup (R-4146) |
-| **CE-4749** | coordinator | `RW-M` | the DESIGNATOR POSITION — the built laser designator (TKB 643) MOUNTED in a crew station of the cabin vehicle type (`SeatDto.StartWith` + `OperatedBy` the gunner seat, as the observer HMMWV's rangefinder, `NedTkbCatalog.cs:263-275`); the position's handles (Traverse, Elevation rates) integrated by its adapter into the device's look (`DeviceControl.Orientation`, relative to the mount — `DeviceLooks.Follow`); POWER · LASE · CODE · RANGE on its buttons; its sight view and HUD (panels 16–19, built) on the gunner's own monitor. ⛔ No change to `DesignatorBehavior` | — | `tr-cabin-ltd-slew`, `tr-cabin-ltd-marks` pass; `dv-ltd-procedure`, `dv-ltd-linked` still pass with every golden SAME |
-| **CE-4750** | coordinator | `RW-M` | the CABIN CHECK-IN — `CabinOf`, one vehicle per cabin, men spawned seated and NOT possessed as bodies, each position Operating its seat device; the last one out despawns the vehicle | CE-4732, CE-4724, CE-4748, CE-4749 | `tr-cabin-checkin`, `tr-cabin-second-finds-vehicle`, `tr-cabin-only-gunner-lases`, `tr-cabin-driver-alone`, `tr-cabin-fps-contrast`, `tr-cabin-checkout-one`, `tr-cabin-last-out` pass |
-| **CE-4751** | coordinator | `RW-M` | the SHARED VEHICLE VIEW — a vehicle-eyepoint view source (devices §3v) on the cabin's display channels; the gunner's own monitor on the designator's sight; the `view` cue (FS-G7) | CE-4750 | `tr-cabin-shared-view`, `tr-cabin-own-monitor`, `tr-cabin-replay` pass |
+| **CE-4747** | backend | `RW-S` | `ManualDrive` gains BRAKE and GEAR, read by the car kinematics when present | — | kinematics rails: full brake from 10 m/s stops within the model's distance; reverse gear moves backward; a vehicle with no brake input drives as before (existing rails) |
+| **CE-4748** | backend | `RW-M` | the DRIVER DEVICE (`DriveControl`: Throttle, Steer, Brake, Gear) — writes on itself, the vehicle's brain reads it; its virtual panel and HUD (mockup first) | CE-4747 | `tr-cabin-drive`, `tr-cabin-reverse`, `tr-cabin-only-driver-drives` pass; the HUD frame matches its mockup (R-4146) |
+| **CE-4749** | backend | `RW-M` | the DESIGNATOR POSITION — the built laser designator (TKB 643) MOUNTED in a crew station of the cabin vehicle type (`SeatDto.StartWith` + `OperatedBy` the gunner seat, as the observer HMMWV's rangefinder, `NedTkbCatalog.cs:263-275`); the position's handles (Traverse, Elevation rates) integrated by its adapter into the device's look (`DeviceControl.Orientation`, relative to the mount — `DeviceLooks.Follow`); POWER · LASE · CODE · RANGE on its buttons; its sight view and HUD (panels 16–19, built) on the gunner's own monitor. ⛔ No change to `DesignatorBehavior` | — | `tr-cabin-ltd-slew`, `tr-cabin-ltd-marks` pass; `dv-ltd-procedure`, `dv-ltd-linked` still pass with every golden SAME |
+| **CE-4750** | backend | `RW-M` | the CABIN CHECK-IN — `CabinOf`, one vehicle per cabin, men spawned seated and NOT possessed as bodies, each position Operating its seat device; the last one out despawns the vehicle | CE-4732, CE-4724, CE-4748, CE-4749 | `tr-cabin-checkin`, `tr-cabin-second-finds-vehicle`, `tr-cabin-only-gunner-lases`, `tr-cabin-driver-alone`, `tr-cabin-fps-contrast`, `tr-cabin-checkout-one`, `tr-cabin-last-out` pass |
+| **CE-4751** | backend | `RW-M` | the SHARED VEHICLE VIEW — a vehicle-eyepoint view source (devices §3v) on the cabin's display channels; the gunner's own monitor on the designator's sight; the `view` cue (FS-G7) | CE-4750 | `tr-cabin-shared-view`, `tr-cabin-own-monitor`, `tr-cabin-replay` pass |
 
 ### Stage 9 — Web app and station screens *(TR-S3 / TR-S4 / TR-S5)*
 
