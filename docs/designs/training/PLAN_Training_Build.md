@@ -77,7 +77,7 @@ Stage 9 can start as soon as the service exists.*
 
 | id | lane | size | item | needs | ⭐ success conditions |
 |---|---|---|---|---|---|
-| **CE-4725** | coordinator | `RW-M` | the four NAVIGATION SCENARIOS N-1…N-4 — the training block in the header, the checkpoint objectives, the forbidden area, the evaluation macro (training and rehearsal as separate scenarios) | CE-4723 | each loads with no validator error; a scripted walk through the checkpoints gives a verdict from the trainee's member root |
+| **CE-4725** | coordinator | `RW-M` | the four NAVIGATION SCENARIOS N-1…N-4 — the training block in the header, the checkpoint objectives, the forbidden area, the evaluation macro (training and rehearsal as separate scenarios); ⭐ the `training` header block in `ScenarioHeaderJson` and the `IStepCatalog` form that reads scenario headers + evaluation macros (data-and-rules §23 SV-7) | CE-4723 | each loads with no validator error; a scripted walk through the checkpoints gives a verdict from the trainee's member root |
 | **CE-4726** | coordinator | `RW-M` | the SELF-TRAINING STATION FLOW and the GENERIC DEBRIEF in the editor tier — log in, choose, brief, run, debrief, attempt recorded | CE-4725, CE-4721 | `tr-nav-go` and `tr-nav-give-up` pass (`scripts/scenario-regression.sh`) |
 | **CE-4727** | coordinator | `RW-M` | the MANAGEMENT RULES PROVEN END TO END on navigation | CE-4726 | `tr-nav-nogo-cooldown`, `tr-nav-retraining-gate`, `tr-nav-level-unlock`, `tr-nav-forbidden-area`, `tr-nav-guided`, `tr-nav-proficiency-fade`, `tr-nav-spool` pass |
 

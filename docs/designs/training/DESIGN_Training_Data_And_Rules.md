@@ -2,7 +2,7 @@
 state: LIVE
 build-state: §19 the store BUILT (CE-4716); §20 the rules engine BUILT (CE-4718, CE-4717); the rest DESIGN — a pre-implementation DRAFT of every file format, rule and API shape, written to expose gaps (user, `2026-11-29`); not built
 updated: 2026-11-29 (§20 the RULES ENGINE ready to build — pure functions, CE-4718 before CE-4717) · 2026-11-29 (§19 the STORE ready to build — ITrainingStore, JsonFolderTrainingStore, the records, ST-1–ST-8 and its rails; CE-4716) · 2026-11-29 (§18 the second review folded in: one id table (runId per run, the station mints the attempt id, the role in runKey), MacroInsertion copies EpisodeTag, every verdict is his member root, a per-instance close, the episode payload grows and Stop is two steps, late joiners evaluated over their own window, death / respawn, the replication table; ids prefixed TDR-) · 2026-11-29 (§17 the stored attempt distinguishes scenario and episode runs: the run union, runKey, runId, verdictSource, the sim window, the recording union, attempt schemaVersion 2) · 2026-11-29 (§16 the episode's final evaluation: the exercise's closing machinery scoped by ONE PhaseOf(world, self), EpisodeResult, EndEpisode sharing EndExercise's code, ending ≠ removing) · 2026-11-29 (§15 a plan step runs a SCENARIO or an EPISODE (run: {scenario} | {episode, host, args}); the training block in the run's own file; host scenarios; the flow's two load paths; EpisodeResult; slice 1 builds the scenario path only) · 2026-11-29 (§14 a worked example: the nav-basic plan, one trainee through 8 attempts with exact numbers, the variants guided / in-order / release / no re-training; the TR-S2a rails) · 2026-11-29 (§13 unlocking / recommending / imposing in one picture — criteria are data, evaluation only in the service, the recommender's policy chosen per plan) · 2026-11-29 (§12 the async ITrainingService, simplified: Task + Result<T> with refusals as values, the flow polls in its tick) · 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
-current-answer: ⭐ §22 the seed (CE-4719, READY-TO-BUILD) · ⭐ §21 the service contract + fake (H-1, BUILT — see its AS BUILT) · ⭐ §20 the rules engine (CE-4718 + CE-4717, BUILT — see its AS BUILT) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
+current-answer: ⭐ §23 the embedded service (CE-4720, READY-TO-BUILD) · ⭐ §22 the seed (CE-4719, READY-TO-BUILD) · ⭐ §21 the service contract + fake (H-1, BUILT — see its AS BUILT) · ⭐ §20 the rules engine (CE-4718 + CE-4717, BUILT — see its AS BUILT) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §22 — §8's `data/shared/training/` (the seed's source is `<repo>/training/`, SD-1) · ⛔ SUPERSEDED by §21 — §12's `AttemptId(Guid)`, its server-issued id, `ScenarioStamp` in StartAttempt and the DTO names StepState / Recommendation (SC-2, SC-3) · ⛔ SUPERSEDED by §18 — S-3 and §17.1's id rows (one id table, TDR-1) · V-3's episode Outcome as the verdict (TDR-3) · G-4b's station-side TraineeOf stamp (stations §19 TST-4) · P-3 / P-6 where they mint ids (TDR-1) · ⛔ SUPERSEDED by §17 — §4.5's attempt `scenario` field and §12's ScenarioStamp / AttemptDraft shape (now the run union, schemaVersion 2) · ⛔ SUPERSEDED by §15 — §4.2's step field "scenario" (now "run", read compatibly) · §12's ScenarioStamp (now RunStamp) · ⛔ SUPERSEDED by §10 — §3's `trainee` / `root` / in-scenario `indicators` (G-5c) · §6 StartAttempt at the Start button (G-4b) · §9 G-14 erase (deleted instead) · the §7 sequence's StartAttempt position
 known-conflict: none
@@ -1405,3 +1405,79 @@ the other trees is what it must NOT copy — a dev roster file may be refreshed,
 | `Seed_SecondStart_KeepsHistory` | an attempt and an event appended between two seeds are still there after the second; a dev trainee's runtime version bump is overwritten (dev) |
 | `Seed_NeverTouchesARealTrainee` | a NAS trainee and credential with `dev: false` and the SAME key as a source dev file stay byte-identical |
 | `Seed_RepoTreeIsValid` | every file under `<repo>/training/` deserialises through `TrainingJson` into its record; no file under attempts / events / progress exists in the repo |
+
+## 23. The EMBEDDED SERVICE — `TrainingService` over the store and the rules, READY-TO-BUILD *(CE-4720)*
+
+⭐ The ONE implementation of the rules behind `ITrainingService` (trainee design §15: `TrainingService` + `EmbeddedTrainingService`, T-13). It replaces
+backend's fake without a caller change (§21).
+
+**INVENTORY (§23):** the built store (§19), rules (§20), contract + fake (§21), seed (§22) · trainee design §15 (the class diagram: ONE `TrainingService`;
+the embedded and HTTP forms only REACH it) · ⛔ no scenario catalogue exists (G-2: the service must know each step's area, level, kind and skills — the
+scenario header's `training` block and the evaluation macro's indicators, neither built yet: CE-4725 adds them) · ⛔ no loader for `stations.json` /
+`replicas.json` exists (backend's CE-4730) · graph `search_graph .*TrainingService.* Class` (the built fake only) · Coverage could not be checked.
+
+```mermaid
+classDiagram
+  direction LR
+  class ITrainingService { <<Contracts — built>> }
+  class TrainingService { <<Hrot.Training>> the ONE implementation: sessions · lockout · offers via Recommender · StartAttempt re-checks · RecordAttempt idempotent · progress · check-ins · replica holding · Abandoned sweep }
+  class EmbeddedTrainingService { <<Hrot.Training>> forwards each call to a TrainingService it owns, on the thread pool (Task.Run) — never on the caller's frame }
+  class IStepCatalog { <<Hrot.Training — NEW seam>> Step(plan, step) → StepInfo · Scenario(path) → title, what, indicators }
+  class InMemoryStepCatalog { <<Hrot.Training>> rails and the dev seed until CE-4725's header catalogue }
+  class IStationCatalog { <<Hrot.Training — NEW seam>> Station(id) → StationDef · Replica(id) → ReplicaDef }
+  class InMemoryStationCatalog { <<Hrot.Training>> rails; backend's CE-4730 loader implements the seam from stations.json / replicas.json }
+  class TrainingServiceOptions { MaxFailedLogins 5 · LockoutMinutes 15 · AbandonAfterHours 24 · SessionIdleHours 12 }
+  class ITrainingStore { <<built §19>> }
+  class Recommender { <<built §20>> }
+  TrainingService ..|> ITrainingService
+  EmbeddedTrainingService ..|> ITrainingService
+  EmbeddedTrainingService --> TrainingService
+  TrainingService --> ITrainingStore
+  TrainingService --> IStepCatalog
+  TrainingService --> IStationCatalog
+  TrainingService ..> Recommender
+  TrainingService --> TrainingServiceOptions
+  InMemoryStepCatalog ..|> IStepCatalog
+  InMemoryStationCatalog ..|> IStationCatalog
+```
+
+*What the picture shows that prose hid: the service needs TWO facts it cannot read from its own store — what a step trains (from scenario content) and what a
+station and a replica are (from the stations / replicas files) — so both enter through a seam with an in-memory form now, and the content-reading forms land
+with the items that create that content (CE-4725, backend's CE-4730), never as a second rules path.*
+
+```mermaid
+sequenceDiagram
+  participant F as station flow
+  participant E as EmbeddedTrainingService
+  participant S as TrainingService
+  participant St as store
+  participant R as rules
+  F->>E: StartAttemptAsync(s, step, run, att-lane3-17)
+  E->>S: (thread pool)
+  S->>S: session open? trainee not deleted?
+  S->>St: Plan · Areas · Attempts · Events
+  S->>R: Recommender.Offer(context, now) — the SAME evaluator as GetOffer (R-2)
+  alt the step is open
+    S->>S: remember att-lane3-17 as started (idempotent: a known id answers itself)
+    S-->>F: Ok(att-lane3-17)
+  else locked / gated
+    S-->>F: Refusal StepLocked / RehearsalGated + the reason sentence
+  end
+  F->>E: RecordAttemptAsync(s, draft)
+  S->>St: AppendAttempt (AlreadyExists ⇒ answer the existing — idempotent)
+  S->>R: progress after
+  S-->>F: ProgressSnapshot
+```
+
+| # | decision | why |
+|---|---|---|
+| SV-1 | ⭐⭐⭐ **ONE `TrainingService` (synchronous core, one lock); `EmbeddedTrainingService` runs each call on the thread pool** and returns its task — so the station's frame never runs store IO (§12 A-2) | trainee design §15; the hot-path rule |
+| SV-2 | ⭐⭐ **log-in**: unknown military id ⇒ `UnknownTrainee`; deleted ⇒ `Deleted`; locked (`LockedUntil > now`) ⇒ `LockedOut` naming when it lifts; a wrong PIN counts `FailedAttempts` and says the tries left; the `MaxFailedLogins`-th sets `LockedUntil = now + LockoutMinutes`; a right PIN resets the count. ⭐ ONE live session per trainee: a second log-in ⇒ `SessionElsewhere` naming the station and time (G-8); a session idle `SessionIdleHours` expires. Sessions live in memory (a service restart logs everyone out) | T-60, G-8; ⚠ the numbers are LEANS (no design gave them) |
+| SV-3 | ⭐⭐ **offers and StartAttempt use the ONE `Recommender.Offer`** over the trainee's ASSIGNED plans; `StartAttempt` refuses a step that offer does not show open; a repeated attempt id answers itself (TDR-12) | R-2 |
+| SV-4 | ⭐⭐ **RecordAttempt**: the id must be one this session started (else `UnknownStep`), builds the `AttemptRecord` (unit stamped now, `runKey` = `<run kind>:<path>` + `@<role>` per §18.1), appends it (an existing id ⇒ the existing answer); `Preview` computes the same without storing | T-55, T-60, §18.1 |
+| SV-5 | ⭐ **Abandoned**: an attempt started and not recorded within `AbandonAfterHours` is written `Abandoned` by a sweep run at the start of every call (no timer thread) | §5.6, T-64 |
+| SV-6 | ⭐⭐ **check-ins** (the contract's five calls): state machine Open → Playing (on `StartAttempt` of its session) → CheckedOut, Open → Refused; replicas held one holder each (`ReplicaBusy`); freed on check-out or `ReportDeparture` only (TST-15); `ValidateCheckIn` as the fake (§21). In memory, like sessions | stations §10, §19 |
+| SV-7 | ⭐⭐ **two seams with in-memory forms**: `IStepCatalog` (CE-4725 adds the form that reads scenario headers + evaluation macros) and `IStationCatalog` (backend's CE-4730 adds the JSON loader) | G-2; CE-4730 is backend's |
+| SV-8 | ⭐ **the contract suite**: an abstract `TrainingServiceContract` test class run against every `ITrainingService` that implements the rules — the embedded one now, the HTTP client at CE-4752 | the plan's "contract suite green on BOTH clients" |
+
+**The rails** (`Hrot.Training.Tests`): `TrainingServiceContract` (log-in · offer · start · record · progress · check-in round trip, through `EmbeddedTrainingService` on a temp store seeded by §22) · `CheckIn_Lifecycle` (Open → Playing → CheckedOut, Open → Refused, an illegal transition refused) · `Replica_Holding` (one holder; freed on check-out or the departure report only) · `LogIn_Lockout` (N wrong ⇒ locked, the refusal names when it lifts, a right PIN before N resets) · `LogIn_OneSession` · `StartAttempt_RefusesALockedStep` · `RecordAttempt_Idempotent` · `Abandoned_Sweep`.
