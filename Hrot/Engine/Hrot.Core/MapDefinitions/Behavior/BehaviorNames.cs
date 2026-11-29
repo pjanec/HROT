@@ -417,5 +417,9 @@ namespace Hrot.Map.Definitions.Behavior
         public const string DeviceFireControlUnit = "DeviceFireControlUnit";
         /// <summary>SD-S4e (sec 3.13f D-149) - an UNCREWED weapon commanded by a control unit: lays and fires as its console says while selected, holds otherwise.</summary>
         public const string RemoteOperated = "RemoteOperated";
+        /// <summary>⭐ CE-4748 (training stations §21) — the DRIVER DEVICE's logic (TKB 650): its axes, GEAR switch and dashboard → <c>DriveControl</c> on itself.</summary>
+        public const string DeviceDriverControls = "DeviceDriverControls";
+        /// <summary>⭐ CE-4748 (training stations §21) — a CABIN vehicle's brain: it drives from its driver-station device's <c>DriveControl</c> while that device is operated (never possessed).</summary>
+        public const string CabinVehicle = "CabinVehicle";
     }
 }

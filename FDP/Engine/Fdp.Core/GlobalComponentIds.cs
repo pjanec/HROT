@@ -972,6 +972,11 @@ namespace Fdp.Core
         /// <summary><c>RemoteControl</c> — ⭐ SD-S2c (§3.13c D-104): the drone ground station's command on ITSELF (mode, the four sticks, the gimbal, seq), read by the
         /// paired drone's own brain. ⚠ 328 — listed FREE AND used by no test fixture (2026-11-28; 236 collided with a fixture).</summary>
         public const int RemoteControl = 328;
+        /// <summary><c>DriveControl</c> — ⭐ CE-4748 (training stations §21 E-63): the DRIVER DEVICE's command on ITSELF (throttle, steer, brake, clutch, gear, the dashboard,
+        /// whether it is operated), read by the cabin vehicle's own brain (<c>CabinVehicle</c>). ⭐ 293 is the first of the run 293–299 the training stages 5 / 6 / 8 take
+        /// (measured FREE by <c>ComponentIdCatalogueTests</c> on `exp/agg-backend` 2026-11-29; the lane blocks are full): TraineeOf · ReplicaOf · DeviceParams · CabinOf ·
+        /// DeviceInputBinding follow.</summary>
+        public const int DriveControl = 293;
 
         /// <summary><c>DroneLink</c> — ⭐ SD-S2c (§3.13c D-106): a remotely piloted drone's link (quality, jammed, lost) and its pilot phase, written by the drone on
         /// itself. ⚠ 329 — listed FREE AND used by no test fixture (2026-11-28; 241 collided with a fixture).</summary>

@@ -1260,3 +1260,84 @@ one vehicle per cabin, Operated not Riding, the shared view) is unchanged.
 | E-60 | ⭐⭐ **no change to `DesignatorBehavior`**: the cabin only MOUNTS it and feeds its input; the gunner's own monitor shows the designator's built view source and HUD | one implementation per concept (ruling 9) |
 | E-61 | ⭐ **the gun control unit (devices §3.13f SD-S4c) leaves the training plan**: CE-4749 is rewritten to the designator position; the device design itself is untouched | the user's scope, not a judgement on that design |
 | E-62 | ⭐⭐ 🔒 **clarified (user, same day): the concern is GUIDED AMMUNITION** — *"magazine and rifle is not an issue, this is ok, guided ammo is the problem"*. ⇒ the rifle device and its magazine (CE-4738, TST-13) stay in the plan; ⛔ no training scenario fires a guided round, and the cabin's designator scenarios only LASE (no seeker, no guided bomb, devices SD-S6b) | the designator itself is built and guides nothing unless a seeker is in the scene |
+
+## 21. The DRIVER DEVICE and the CABIN VEHICLE's brain — buildable design for CE-4748 / CE-4749 *(backend, `2026-11-29`)*
+
+**INVENTORY (§21)** — `scripts/cbm.sh search_graph` (`.*(DeviceDef|DeviceControl|DeviceElement|DeviceInput).*`, Class: 0 hits — these are structs) + grep:
+`DroneStationBehavior.cs` (a device's logic reads `DeviceInput.Control.Axes` / presses, writes `RemoteControl` ON ITSELF) · `RemotePilotBehavior.cs` (the DRIVEN
+entity's own brain reads its station's command — a declared tick-start read — and writes its OWN `ManualDrive`, `NavigationMode.Manual`) · `DeviceControl.cs`
+(`DeviceAxes` 4, `DeviceSwitches` 8, `DevicePresses` 16) · `DeviceOperators.cs` (③ a vehicle station's device is operated by the occupant of its `OperatedBy` seat;
+its `PossessedBy {Operated}` row follows that occupant's BODY hold) · `NedTkbCatalog.ObserverSeats` (a station that `StartWith`s a device, `OperatedBy` a crew seat) ·
+`ManualDrive` + CE-4747's `Brake` / `Gear` · `OperatorControlBehavior` (a POSSESSED vehicle — `Riding` — drives from the station frame: the FPS path, unchanged).
+Coverage could not be checked (the CLI has no `check_index_coverage`).
+
+```mermaid
+classDiagram
+  direction LR
+  class DriverControls { <<device type TKB 650>> axes STEER · THROTTLE · BRAKE · CLUTCH · switch GEAR (D · R · N · 1 · 2 · 3) · buttons ENGINE · LIGHTS · HORN }
+  class DriverControlsBehavior { <<device logic, NEW>> reads its DeviceInput · writes DriveControl on ITSELF (live frames) }
+  class DriveControl { <<component 293, NEW, recorded>> Throttle · Steer · Brake · Clutch · Gear · Engine · Lights · Horn · Operated · Seq }
+  class CabinVehicleBehavior { <<the vehicle's brain, NEW>> finds its driver-station device · reads DriveControl (declared) · writes its OWN ManualDrive }
+  class ManualDrive { <<existing + CE-4747>> Forward · Steer · Brake · Gear }
+  class HmmwvCabin { <<vehicle type TKB 122, NEW>> HMMWV seats + station 6 (OperatedBy Driver 5) StartWith 650 + station 7 (OperatedBy Gunner 3) StartWith 643 · no ring weapon }
+  class DesignatorBehavior { <<BUILT, unchanged>> }
+  class HandlesLookAdapter { <<station-side panel IO, NEW>> Replica source · owns the look · TRAVERSE / ELEVATION rates → yaw / pitch relative to the mount }
+  HandlesLookAdapter ..> DesignatorBehavior : its input (orientation, presses)
+  HmmwvCabin *-- DriverControls : station 6
+  HmmwvCabin *-- DesignatorBehavior : station 7 (the laser designator 643)
+  DriverControls ..> DriverControlsBehavior : its logic
+  DriverControlsBehavior --> DriveControl : writes (own entity)
+  CabinVehicleBehavior ..> DriveControl : reads (tick-start)
+  CabinVehicleBehavior --> ManualDrive : writes (own entity)
+```
+
+*What the picture shows that prose hid: the device and the vehicle each write only THEMSELVES — the drone station / remote pilot shape, so the parallel rule holds by
+construction. The gunner's device is a different entity at a different station; nothing it does can reach `DriveControl`, so "only the driver drives" needs no check.*
+
+```mermaid
+sequenceDiagram
+  participant S1 as station 1 (driver position)
+  participant DC as DriverControls (device at station 6)
+  participant V as the cabin vehicle (CabinVehicle brain)
+  participant K as CarKinematicsSystem (muscle)
+  S1->>DC: DeviceInput (axes, GEAR switch, presses) — the operated device's input
+  DC->>DC: DriverControlsBehavior: DriveControl {Throttle, Steer, Brake, Gear, Operated 1}
+  V->>DC: read DriveControl (tick-start view)
+  V->>V: ManualDrive {Forward = Throttle, Steer, Brake, Gear} · NavigationMode.Manual
+  V-->>K: ManualDrive (EntityManualDrive on the wire, CE-4747)
+  K->>K: ManualMotion.Vehicle(throttle, steer, brake, gear)
+```
+
+```mermaid
+graph TD
+  DT[DeviceTick — the device logic phase] --> DCB[DriverControlsBehavior]
+  BR[the brain phase — per-entity parallel] --> CVB[CabinVehicleBehavior]
+  CVB -. declared read .-> DCTL[DriveControl on the device]
+  DCB --> DCTL
+  CVB --> MD[ManualDrive on the vehicle]
+  MD --> EG[EntityManualDrive egress → the muscle node]
+  POSS[PossessionSystem: a POSSESSED vehicle] --> OCB[OperatorControlBehavior — Riding, the FPS path, unchanged]
+```
+
+*What the module picture shows: a POSSESSED vehicle's brain is replaced by `OperatorControl` (Riding) for as long as it is held, so the cabin brain and the FPS
+drive can never both write `ManualDrive` — "the FPS contrast" is the possession system's existing switch, not a new check.*
+
+| # | decision | why |
+|---|---|---|
+| E-63 | ⭐⭐⭐ **`DriveControl` (component 293) on the DEVICE**, written only by `DriverControlsBehavior` on live frames; the vehicle's brain reads it (declared, `BrainReads`). `Operated` = the device has an operator row (`PossessedBy {Operated}`) — the vehicle drives from it only then; otherwise its `ManualDrive` is neutral (it coasts to a stop) | the control-unit pattern (devices §3.13f, the drone station D-104); one writer per entity |
+| E-64 | ⭐⭐ **the GEAR switch's position 0 is `D` (the automatic drive, `ManualDrive.GearAuto`)**, then R · N · 1 · 2 · 3 — so a fresh device (switch 0) drives forward on throttle; a hardware map names its own positions onto these (`stations.json` `switch0.positions`) | ⛔ a default of R or N would leave a keyboard trainee unable to move (`tr-cabin-drive` sets no gear) |
+| E-65 | ⭐⭐ **the cabin vehicle is a NEW TKB type (122, *HMMWV (cabin)*)**: the HMMWV's seats + a driver device station (6, `OperatedBy` the Driver seat 5, `StartWith` 650) + the designator station (7, `OperatedBy` the Gunner seat 3, `StartWith` 643, E-59), the roof ring (4) left empty (no weapon); its behaviour is `CabinVehicle` | the observer HMMWV's shape (E-49); a type per cabin vehicle keeps the game's HMMWVs untouched |
+| E-66 | ⭐ **ENGINE · LIGHTS · HORN** are toggles / a hold recorded on `DriveControl`; the vehicle acts on LIGHTS through the existing `SetVehicleLights` path in a later item — ⛔ not in CE-4748's success conditions | E-50's "dashboard buttons reach the vehicle through the existing verbs" |
+| E-67 | ⚠ **finding for CE-4750**: `DeviceOperators.Sync` writes a device's `Operated` row from its operator's BODY hold (`StationBody.IsBodyMode`) — a cabin position (TST-10: control WITHOUT a body) gets no row and would lose one it was given. The cabin check-in must give the station its seat device's row by its own rule (the position's station, not a body) | measured `DeviceOperators.cs:42-74` |
+| E-68 | ⭐⭐ **the gunner's HANDLES are a `Replica`-source panel IO that OWNS the look** (`HandlesLookAdapter`, the D-130 seam): TRAVERSE / ELEVATION rates (30°/s at full handle; pitch −20° … +60°) integrated into a yaw / pitch RELATIVE TO THE MOUNT, staged as the device's orientation; its buttons press the designator's own channels. `DeviceLooks.Follow` puts the look on the station's place, so the designator turns WITH the hull while the handles rest | E-60: the designator is fed, never changed; the seam every replica uses |
+
+### 21.1 AS BUILT *(CE-4748 / CE-4749 backend half, `2026-11-29`)*
+
+| as built | where |
+|---|---|
+| ✅ `DriveControl` (component **293**, the first of the run 293–299 the training stages take — measured FREE by `ComponentIdCatalogueTests`; the lane blocks are full), created WITH the device (`DeviceDefDto.DriverControls`, the `RemoteStation` rule) so the vehicle reads it from its first tick; declared in `BrainReads` | `DriveControl.cs`, `DeviceTkbTranslator` |
+| ✅ **`DriverDevices.Of(vehicle)`** — the ONE "which device drives this vehicle" lookup (the first station occupant carrying `DriveControl`), shared by the cabin brain and the possession system | `DriveControl.cs` |
+| ✅ ⚠ **found while building: `PossessionSystem.LetGoOfManual`** lets go of Manual motion on any unit not held by a body — the drone's exception (`ControlledBy`) did not cover a cabin vehicle. A cabin vehicle is now its THIRD owner (`DriverDevices.Of` non-null). 📐 Without it the vehicle's brain re-asked Manual every frame: the drive looked right but the motion request's `IntentId` churned each frame (replicated) — the end-to-end rail pins `IntentId` steady | `Possession.cs` `LetGoOfManual` |
+| ✅ TKB **650** *Driver controls* (ENGINE · LIGHTS · HORN, GEAR 6 positions, STEER · THROTTLE · BRAKE · CLUTCH; hidden from the palette — a vehicle's part) and TKB **122** *HMMWV (cabin)* (`CabinSeats`: station 6 → 650 operated by the Driver seat 5, station 7 → 643 operated by the Gunner seat 3, the roof ring empty; brain `CabinVehicle`) | `NedTkbCatalog.cs`, `TkbEntityTypes.cs` |
+| ✅ `DriverControlsBehavior` (device logic) and `CabinVehicleBehavior` (the vehicle's brain), each writing only itself; 0 B steady; green under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1` | `CabinDriverControlsTests` (5) |
+| ⏳ **not yet**: the driver HUD (mockup FIRST, R-4143) · the scenarios (`tr-cabin-*`, they need the cabin check-in CE-4750 and the grammar H-2) · E-67's operated-without-a-body row (CE-4750) · the handles adapter's wiring into a station's binding from `stations.json` (CE-4750 / CE-4737) | — |

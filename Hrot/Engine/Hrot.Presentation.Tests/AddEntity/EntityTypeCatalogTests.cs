@@ -615,6 +615,9 @@ public sealed class EntityTypeCatalogTests
         117 M67 flame tank | dis 1.1.225.1.20.0.0 | family Tank | folder Platform/Land/United States/Tank | icon _tank
         118 Assault Bridge Layer | dis 1.1.225.9.3.0.0 | family BridgeLayer | folder Platform/Land/United States/Large Tracked Utility Vehicle | icon _tank
         119 Floating Bridge Engineer | dis 1.1.225.7.1.0.0 | family FloatingBridge | folder Platform/Land/United States/Large Wheeled Utility Vehicle | icon _wheeled
+        120 HMMWV (observer, rangefinder) | dis 1.1.225.6.0.0.0 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
+        121 HMMWV (RWS) | dis 1.1.225.6.0.0.0 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
+        122 HMMWV (cabin) | dis 1.1.225.6.0.0.0 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
         200 Rifleman | dis 3.1.225.1.0.0.0 | family Person | folder Life Form/Land/United States/Infantry (HROT) | icon _person
         201 Officer | dis 3.1.225.1.0.0.0 | family Person | folder Life Form/Land/United States/Infantry (HROT) | icon _person
         202 Rifleman (Stinger) | dis 3.1.225.1.0.0.0 | family Person | folder Life Form/Land/United States/Infantry (HROT) | icon _person
@@ -650,6 +653,7 @@ public sealed class EntityTypeCatalogTests
         410 A-10C (napalm) | dis 1.2.225.2.0.1.0 | family AttackJet | folder Platform/Air/United States/Attack/Strike | icon -
         411 Dragon | dis 1.2.0.20.99.0.0 | family Dragon | folder Platform/Air/Attack Helicopter | icon -
         412 AH-64 (flame) | dis 1.2.225.20.0.1.0 | family AttackHelicopter | folder Platform/Air/United States/Attack Helicopter | icon -
+        413 A-10C (GBU-12) | dis 1.2.225.2.0.2.0 | family AttackJet | folder Platform/Air/United States/Attack/Strike | icon -
         600 M2 HMG | dis 1.1.0.50.1.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
         601 DShK HMG | dis 1.1.0.50.1.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
         602 M134 minigun | dis 1.1.0.50.2.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
@@ -669,6 +673,22 @@ public sealed class EntityTypeCatalogTests
         616 Rifle (pick-up) | dis 1.1.0.50.8.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
         617 Pistol (pick-up) | dis 1.1.0.50.9.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
         618 Explosive charge | dis 1.1.0.50.10.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
+        619 TOW (tripod, sight unit) | dis 1.1.0.50.3.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
+        620 RWS 7.62 mm MG | dis 1.1.0.50.5.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
+        621 Malyutka (suitcase) | dis 1.1.0.50.3.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
+        622 Spike-LR (tripod, lock unit) | dis 1.1.0.50.3.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
+        623 Javelin (tripod, lock unit) | dis 1.1.0.50.3.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
+        624 Spike-LR (tripod, auto-view) | dis 1.1.0.50.3.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
+        640 Laser rangefinder | dis - | family Unknown | folder Devices | icon -
+        641 Binoculars | dis - | family Unknown | folder Devices | icon -
+        642 Drone station | dis - | family Unknown | folder Devices | icon -
+        643 Laser designator | dis - | family Unknown | folder Devices | icon -
+        644 Launcher sight unit | dis - | family Unknown | folder Devices | icon -
+        645 RWS console | dis - | family Unknown | folder Devices | icon -
+        646 9S415 control box | dis - | family Unknown | folder Devices | icon -
+        647 Lock-on missile unit | dis - | family Unknown | folder Devices | icon -
+        648 Lock-on missile unit (auto-view) | dis - | family Unknown | folder Devices | icon -
+        650 Driver controls | dis - | family Unknown | folder Devices | icon -
         1002 CivilianCar | dis 1.1.0.81.10.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         1050 Hatchback | dis 1.1.0.81.52.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         1051 DeliveryVan | dis 1.1.0.83.74.0.0 | family WheeledCar | folder Platform/Land/Cargo Truck | icon _wheeled
