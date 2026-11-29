@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — not built (user, `2026-11-29`)
-updated: 2026-11-29 (§13 the three ids (requestId · checkIn · session), DeployDevice.Replica = the replica id, kit vs deviceType — the replica's kit field dropped for a WEAPON match via the device type) · 2026-11-29 (§12 a group scenario's deploy requests: one per trainee from his own (seat) station, role-specific spawn points, the shared runId, refusals per trainee, late joiners) · 2026-11-29 (§11 the deploy request with devices: DeployRequestTopic + Trainee + a fixed 4-device array, DeployStatusTopic + the devices' network ids; the server answers when man and devices exist; the station possesses and attaches) · 2026-11-29 (§10 the check-in request and response: the outside source, refusals with codes, the T1-screen variant, what the station flow receives, check-out; idempotent by requestId) · 2026-11-29 (§9 the full replicas.json example: device type, kit, tracker, calibration, the driver's channel → element map, outputs, maintenance; held state is runtime only) · 2026-11-29 (§8 the full stations.json example: per-scenario default spawn points, tracker hub + calibration, rack, check-in sources) · 2026-11-29 (§7 round 3: spawn POINTS and episode SITES are separate, linked entities; a lane is a preset (one site + one spawn point); the check-in names a spawn point or a role; association by assignment through the spawn point's site) · 2026-11-29 (§6 round 2: ONE spawn path through the deploy server (DeployRequest + Trainee + Devices), a ShootingLane IS a spawn area, episodes independent of players, association by place, an attempt = one participation, leaving closes his instance, binoculars prove the device path in slice 1) · 2026-11-29 (first draft — CHECK-IN: an outside system says "trainee X with replicas R… is at station S"; stations and replicas as registered data; spawning the trainee with his weapon and his rifle device bound to the physical replica; how evaluation learns who the trainee is, for scenarios and episodes, one or many)
-current-answer: ⭐ §13 ids and the weapon match (E-37–E-39) · ⭐ §12 group deploy (E-33–E-36) · ⭐ §11 deploy with devices (E-30–E-32) · ⭐ §10 check-in (E-27–E-29) · ⭐ §9 replicas.json · ⭐ §8 stations.json · ⭐ §7 (E-20–E-26: spawn points vs sites) · ⭐ §6 (E-10–E-19, WINS over E-4 / E-5 and §4 rows 2–3 where they differ) · the whole document
+updated: 2026-11-29 (§14 the check-out flow in order (evaluation, detach, deploy Leave, release); §15 weapon and ammunition: TKB = what the weapon is and can take, the RUN's issue = rounds per magazine and magazines, the check-in = the replica's capabilities + an instructor override; manual reload on magazine sensing, AmmoChoice.Select, the device shows the loaded round) · 2026-11-29 (§13 the three ids (requestId · checkIn · session), DeployDevice.Replica = the replica id, kit vs deviceType — the replica's kit field dropped for a WEAPON match via the device type) · 2026-11-29 (§12 a group scenario's deploy requests: one per trainee from his own (seat) station, role-specific spawn points, the shared runId, refusals per trainee, late joiners) · 2026-11-29 (§11 the deploy request with devices: DeployRequestTopic + Trainee + a fixed 4-device array, DeployStatusTopic + the devices' network ids; the server answers when man and devices exist; the station possesses and attaches) · 2026-11-29 (§10 the check-in request and response: the outside source, refusals with codes, the T1-screen variant, what the station flow receives, check-out; idempotent by requestId) · 2026-11-29 (§9 the full replicas.json example: device type, kit, tracker, calibration, the driver's channel → element map, outputs, maintenance; held state is runtime only) · 2026-11-29 (§8 the full stations.json example: per-scenario default spawn points, tracker hub + calibration, rack, check-in sources) · 2026-11-29 (§7 round 3: spawn POINTS and episode SITES are separate, linked entities; a lane is a preset (one site + one spawn point); the check-in names a spawn point or a role; association by assignment through the spawn point's site) · 2026-11-29 (§6 round 2: ONE spawn path through the deploy server (DeployRequest + Trainee + Devices), a ShootingLane IS a spawn area, episodes independent of players, association by place, an attempt = one participation, leaving closes his instance, binoculars prove the device path in slice 1) · 2026-11-29 (first draft — CHECK-IN: an outside system says "trainee X with replicas R… is at station S"; stations and replicas as registered data; spawning the trainee with his weapon and his rifle device bound to the physical replica; how evaluation learns who the trainee is, for scenarios and episodes, one or many)
+current-answer: ⭐ §15 weapon and ammunition (W-1–W-8) · ⭐ §14 check-out (E-40–E-41) · ⭐ §13 ids and the weapon match (E-37–E-39) · ⭐ §12 group deploy (E-33–E-36) · ⭐ §11 deploy with devices (E-30–E-32) · ⭐ §10 check-in (E-27–E-29) · ⭐ §9 replicas.json · ⭐ §8 stations.json · ⭐ §7 (E-20–E-26: spawn points vs sites) · ⭐ §6 (E-10–E-19, WINS over E-4 / E-5 and §4 rows 2–3 where they differ) · the whole document
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §13 — the replicas' `kit` field (§3, §9) and E-32 (kit by name) ⇒ the weapon match, E-37 · ⛔ SUPERSEDED by §8 / §9 — §3's stations.json and replicas.json examples · ⛔ SUPERSEDED by §7 — §6 E-11 (a lane IS a spawn area ⇒ a site + a spawn point, E-20 / E-21), E-15 (association by place ⇒ by assignment, E-23), E-16 (members: lane ⇒ members: site, E-24) · ⛔ SUPERSEDED by §6 — E-4 (the flow spawns and outfits ⇒ the deploy server spawns and equips, E-10) · E-5 + §4 row 3 (an episode names its trainees ⇒ independent of players, E-14) · E-9 (devices later ⇒ binoculars in slice 1, E-19)
 known-conflict: none
@@ -769,3 +769,126 @@ in two places: the device type and the replica's row.
 
 // ⇒ for the role Grenadier of compound-clearance the station finds kit 1 (its person type carries a GrenadeLauncher mount) and sends "kit": 1
 ```
+
+## 14. The CHECK-OUT flow — example *(🔒 user, `2026-11-29`: "show an example of the check-out flow")*
+
+```mermaid
+sequenceDiagram
+  participant K as who checks him out (the station's Check out · the kiosk when the weapon is returned · the instructor)
+  participant Sv as TrainingService
+  participant F as station flow (lane-3-pc)
+  participant W as world
+  participant D as deploy server
+  participant IO as DevicePanelIoBinding
+  K->>Sv: POST /api/v1/checkins/ci-1f9a07/checkout {reason}
+  Sv-->>F: the station's pending WaitCheckInAsync completes: CheckedOut {ci-1f9a07}
+  alt he is in a running scope (an episode at his site, or the scenario's evaluation)
+    F->>W: close HIS evaluation instance (stations §6 E-18: reason "left the lane")
+    W-->>F: his instance closed — the root's state (final GO stays GO, else Aborted)
+    F->>Sv: RecordAttemptAsync(draft) via the spool
+  end
+  F->>IO: Detach(device 80113) — the replica stops feeding it
+  F->>D: DeployRequestTopic {stationNodeId 3, Leave: true}
+  D->>W: release and remove his man, and the devices equipped for him
+  D-->>F: DeployStatusTopic {accepted}
+  Sv->>Sv: replicas freed (R-0417) · the check-in closed · his session ended
+  F->>F: the station returns to its idle screen (T1)
+```
+
+```jsonc
+// 1. the request — from the station's own Check out button (the session's token), or the kiosk, or an instructor
+POST /api/v1/checkins/ci-1f9a07/checkout
+{ "reason": "returned the weapon" }
+
+// 2. the station flow's pending call completes with
+{ "event": "checkedOut", "checkIn": "ci-1f9a07", "by": "armoury-kiosk-1", "reason": "returned the weapon" }
+
+// 3. the response — after the station confirmed (the attempt recorded or spooled, the man removed)
+200 OK
+{ "checkIn": "ci-1f9a07", "checkedOutUtc": "2026-11-29T15:12:08Z",
+  "released": ["R-0417"],
+  "attempt":  { "id": "c7e1…", "outcome": "Aborted", "reason": "left the lane" },   // only when he left a running scope; a GO already final stays GO
+  "session":  "ended" }
+```
+
+| # | decision | why |
+|---|---|---|
+| E-40 | ⭐⭐ **check-out runs IN ORDER**: close his evaluation (and record the attempt) → detach the replicas → the deploy `Leave` (his man and his devices removed) → the replicas and the check-in released in the service. The kiosk's answer waits for the station's confirmation (≤ 10 s), else it answers *"pending at the station"* and the service completes it when the station reports | an attempt is never lost to a man removed first |
+| E-41 | ⭐ **a station that went DOWN** (no confirmation): the service releases the replicas after a timeout and marks the open attempt **Abandoned** (data-and-rules §5.6) | a physical weapon must not stay "held" by a dead PC |
+
+## 15. The WEAPON and its AMMUNITION — what is fixed where, what the trainee is issued, how he switches *(🔒 user, `2026-11-29`)*
+
+> *"please explain again how we define the weapon parameters, like weapon type and ammunition type used … how do we allow the trainee to switch ammunition?
+> … some kind of launchers can be fed by different type of ammunition. In such a case, the device likely needs to have an indication what kind of ammunition
+> is currently loaded. In case of small arms, we likely define the munition type up front together with the weapon type. Because the weapon replica might not
+> support any identification of the ammunition. It might at most detect whether the magazine is inserted or not. Also, how do we define how many rounds we have
+> in a magazine and how many magazines the trainee is given for his training session? I think this all needs to be the parameter of the weapon passed when
+> checking in."*
+
+**INVENTORY (§15):** `WeaponSuiteDto.cs:60-110, :236-252` (`WeaponMountDto`: `MagazineSize`, `ReloadSeconds`, `AmmoGuid`, `TracerAmmoGuid` / `TracerEvery`,
+`Loadout: List<AmmoLoadDto {AmmoGuid, Rounds}>` up to 4 types, the first loaded at spawn; `InitialAmmunition` = the total carried) · `AmmoLoadout.cs:7-40`
+(runtime: `Count`, `Loaded`, `SwitchRemaining`, `Ammo0…3` / `Rounds0…3`; on the mount, brain-owned, recorded) · `Magazine.cs:6-41` (`WeaponState.Ammo` = the
+total, `MagazineRounds`, `MagazineSize`, `ReloadSecondsRemaining`; an emptied magazine starts the reload AUTOMATICALLY) · `AmmoChoice.Cycle` (the operator's
+`AmmoSeq` press moves to the NEXT round, costing one reload) · Player Join §5 (*"a kit as AmmoLoadout overrides — a loadout system, rejected"* for the game).
+
+| the design rests on | code — how it IS |
+|---|---|
+| the WEAPON and its POSSIBLE ammunition are TKB data on the kit's weapon mount: the default munition, magazine size, reload time, and for a multi-round weapon up to 4 munition types with a count each | ✅ `WeaponMountDto` |
+| at run time the weapon keeps the TOTAL, the rounds in the magazine, a running reload, and (multi-round) the loaded type and the count of each | ✅ `WeaponState`, `AmmoLoadout` |
+| a reload is AUTOMATIC when the magazine empties | ✅ `Magazine.Spend` |
+| an operator can already switch the round: one press = the NEXT type, one reload | ✅ `AmmoSeq` → `AmmoChoice.Cycle` |
+| ⛔ nothing ISSUES a different number of rounds or magazines per run; nothing reloads ON DEMAND; nothing selects a type BY INDEX; no device shows the loaded round | ⛔ none |
+
+```mermaid
+graph TD
+  TKB["① TKB — the WEAPON: the kit's mount<br/>category · default munition · magazine size · reload time · the munitions it CAN take (Loadout)"]
+  RUN["② the RUN's ISSUE — the course or scenario training block<br/>munitions · rounds per magazine · magazines (the course of fire decides: 3 × 5 rounds)"]
+  CI["③ the CHECK-IN — optional OVERRIDE by an instructor<br/>(an extra magazine) · the replica's CAPABILITIES (magazine sensing, ammo selector)"]
+  W["the weapon at spawn / at each attempt start<br/>WeaponState + AmmoLoadout set from the ISSUE"]
+  DEV["the device — shows the loaded round, rounds in the magazine, magazines left<br/>takes the trainee's SELECT and the replica's MAGAZINE in / out"]
+  TKB --> W
+  RUN --> W
+  CI --> W
+  W --> DEV
+  DEV -->|select a round · reload on magazine in| W
+```
+
+*What the picture shows that prose hid: three layers decide the weapon, each owning what it knows. The TKB knows what the weapon IS and CAN take. The course
+knows what a trainee is ISSUED for this exercise. The check-in knows what this physical replica can SENSE, plus an instructor's exception. The device then
+mirrors the weapon both ways: it shows the state, and it carries the trainee's choices and the replica's magazine back in.*
+
+| # | decision | why |
+|---|---|---|
+| W-1 | ⭐⭐⭐ **the WEAPON TYPE and the munitions it CAN take are TKB**, on the kit's weapon mount (category, default `AmmoGuid`, `MagazineSize`, `ReloadSeconds`, `Loadout` of up to 4 types). The replica's device type names the weapon CATEGORY (§13 E-37), and the kit carrying it is matched | the weapon's physics stay one definition |
+| W-2 | ⭐⭐⭐ **the ISSUE belongs to the RUN, not to the check-in**: the course's (or scenario's) training block declares `issue`: for each munition its rounds per magazine and the number of magazines. A course of fire decides the ammunition (*"3 strings of 5"*), and one check-in runs MANY courses with different issues. Applied when he is outfitted and again at each attempt's start (an episode resets him, data-and-rules §15) | 🔒 user (*"how many rounds in a magazine and how many magazines"*); ⚠ the lean differs from *"all a parameter of the weapon passed when checking in"*: the check-in carries the REPLICA's capabilities and an instructor's override (W-3), the course carries the issue |
+| W-3 | ⭐⭐ **the check-in may OVERRIDE the issue** (an instructor's exception: an extra magazine, a different munition the weapon can take) and declares the replica's CAPABILITIES from its row: `senses: ["magazine"]` (the replica detects a magazine in or out), `selector: "ammo"` (it has a physical ammo selector) | the replica differs, not the exercise |
+| W-4 | ⭐⭐ **rounds per magazine × magazines** map onto the existing model: `WeaponState.MagazineSize` := the issued rounds per magazine (5 for a 5-round string, even in a 30-round replica), `Ammo` := rounds × magazines; a multi-round weapon's `AmmoLoadout` gets each type's issued count. ⚠ Magazines of DIFFERENT sizes in one issue are not modelled (uniform per munition) | the built magazine rule (`Magazine`), no second model |
+| W-5 | ⭐⭐ **SMALL ARMS: the munition is fixed by the issue** (5.56 ball, with its tracer mix from the mount); the replica cannot identify a round. **Reload**: a replica that SENSES its magazine reloads on the trainee's real action: the device's `Magazine` switch going out → in starts the reload (`WeaponReload` on his weapon, the existing reload time); the automatic reload is OFF for a human-aimed weapon with magazine sensing. Without sensing: the automatic reload stays, or a `Reload` element (button) asks for it | 🔒 user (*"it might at most detect whether the magazine is inserted or not"*) |
+| W-6 | ⭐⭐ **LAUNCHERS with several munitions: the trainee SELECTS** the round — the device type has an `AmmoSelect` element (a SWITCH whose positions name the munitions of the weapon's `Loadout`, or a button stepping them). The rifle behaviour turns a new position into **`AmmoChoice.Select(index)`** (a new sibling of `Cycle`: go to THAT type, one reload). A replica with a physical selector maps it to the element (W-3); without one, the HUD's virtual panel button does (the same element, devices D-138) | one path for the switch; the existing reload cost |
+| W-7 | ⭐⭐ **the device SHOWS the weapon's state**: its panel outputs carry `LoadedAmmo` (the round's short name as a text line), `RoundsInMagazine`, `MagazinesLeft`, `Reloading` (a lamp), read by the rifle behaviour from his weapon (a declared read of the carrier's mount: `WeaponState`, `AmmoLoadout`). The HUD draws them; a replica with a display or LEDs gets them through `driver.outputs` | 🔒 user (*"the device likely needs to have an indication what kind of ammunition is currently loaded"*) |
+| W-8 | ⭐ **every shot record carries the munition** (`AimedShot` gains `Ammo`), so a debrief and a summary can count rounds per type and "rounds per hit" per munition | the "right round" indicator (`AmmoSuitability`) needs it |
+
+```jsonc
+// ② the course's ISSUE (in its training block) — a 3 × 5 grouping course, and an RPG course with two munitions
+"issue": [ { "weapon": "AssaultRifle", "ammo": "5.56x45-ball", "roundsPerMagazine": 5, "magazines": 3 } ]
+"issue": [ { "weapon": "Rpg", "ammo": "rpg-heat", "rounds": 2 }, { "weapon": "Rpg", "ammo": "rpg-he", "rounds": 2 } ]   // single-shot: rounds, no magazines
+
+// ③ the check-in — the replica's capabilities come from its row; the instructor's override is explicit
+{ "station": "lane-3-pc", "trainee": { "militaryId": "CZ-104-88213" }, "replicas": ["R-0417"],
+  "issueOverride": [ { "weapon": "AssaultRifle", "magazines": 4 } ] }                 // optional: one extra magazine for this trainee
+
+// replicas.json — the capabilities on the replica's row
+{ "id": "R-0417", "kind": "rifle", "deviceType": 650, "senses": ["magazine"], "driver": { "inputs": { "button0": "Trigger",
+  "switch0": { "element": "Mode", "positions": { "0": "Safe", "1": "Single", "2": "Auto" } },
+  "switch1": { "element": "Magazine", "positions": { "0": "Out", "1": "In" } } } } }
+{ "id": "A-0001", "kind": "rpg", "deviceType": 653, "senses": [], "driver": { "inputs": { "button0": "Trigger", "button1": "Arm" } } }   // no selector: the HUD's AmmoSelect
+
+// the device's panel outputs (what the HUD and a replica display show)
+{ "LoadedAmmo": "HEAT", "RoundsInMagazine": 1, "MagazinesLeft": 3, "Reloading": false }
+```
+
+| what this exposed | lean |
+|---|---|
+| ⚠ an issue whose munition the weapon cannot take (a course issuing HE to a rifle) | ⭐ a load-time validator error on the course; a check-in override likewise refused with the reason |
+| ⚠ the AI and the game keep the TKB's loadout (Player Join §5 rejected loadout overrides for the GAME) | ⭐ the issue applies only to a TRAINEE's weapon (a man with `TraineeOf`); the game is unchanged |
+| ⚠ the trainee's real reload is slower or faster than `ReloadSeconds` | ⭐ with magazine sensing the reload completes on the magazine going back IN (the real action decides), not on the timer |
