@@ -218,6 +218,27 @@ public class SeedRails
     }
 
     [Fact]
+    public void Seed_NeverGivesARealTraineeADevPin()
+    {
+        using var d = WithRepoSource();
+        // real people (dev: false) under the dev keys, with NO credential yet: the seed must not hand them the dev PIN
+        var store = StoreOf(d);
+        Assert.True(store.PutTrainee(Samples.Trainee("dev-trainee-2") with { Dev = false }, 0).Ok);
+        Assert.True(store.PutInstructor(Samples.Instructor("dev-admin") with { Dev = false }, 0).Ok);
+        string tCred = Path.Combine(d.NasTraining, "private", "credentials", "trainee", "dev-trainee-2.json");
+        string iCred = Path.Combine(d.NasTraining, "private", "credentials", "instructor", "dev-admin.json");
+        Assert.False(File.Exists(tCred)); Assert.False(File.Exists(iCred));
+
+        var written = ContentSeed.SeedTreeFrom(d.Source, d.Nas);
+
+        Assert.False(File.Exists(tCred)); Assert.False(File.Exists(iCred));
+        Assert.False(store.VerifySecret("trainee:dev-trainee-2", Pin)); Assert.False(store.VerifySecret("instructor:dev-admin", Pin));
+        Assert.DoesNotContain(written, w => w.Contains("dev-trainee-2") || w.Contains("dev-admin"));
+        Assert.False(store.Trainee("dev-trainee-2").Value!.Dev);
+        Assert.True(store.VerifySecret("trainee:dev-trainee-1", Pin));   // the dev subjects that are not taken still get theirs
+    }
+
+    [Fact]
     public void Seed_RepoTreeIsValid()
     {
         string root = RepoTraining();

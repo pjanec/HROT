@@ -102,7 +102,8 @@ namespace Fdp.Toolkit.Orchestration
                     var subjectSource = Path.Combine(source, records, key + ".json");
                     var subjectTarget = Path.Combine(target, records, key + ".json");
                     if (!IsDev(subjectSource)) continue;                                              // the source subject must be dev
-                    if (File.Exists(dst) && !IsDev(subjectTarget)) continue;                          // an existing target credential needs a dev target subject
+                    if (File.Exists(subjectTarget) && !IsDev(subjectTarget)) continue;                // a real person under a dev key never gets the dev PIN, credential or not
+                    if (File.Exists(dst) && !IsDev(subjectTarget)) continue;                          // an existing credential whose subject record is missing or corrupt stays untouched
                     if (CopyDev(file, dst)) written.Add(label + "/private/credentials/" + kind + "/" + Path.GetFileName(file));
                 }
             }
