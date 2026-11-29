@@ -2,7 +2,7 @@
 state: LIVE
 build-state: §19 the store BUILT (CE-4716); §20 the rules engine BUILT (CE-4718, CE-4717); the rest DESIGN — a pre-implementation DRAFT of every file format, rule and API shape, written to expose gaps (user, `2026-11-29`); not built
 updated: 2026-11-29 (§20 the RULES ENGINE ready to build — pure functions, CE-4718 before CE-4717) · 2026-11-29 (§19 the STORE ready to build — ITrainingStore, JsonFolderTrainingStore, the records, ST-1–ST-8 and its rails; CE-4716) · 2026-11-29 (§18 the second review folded in: one id table (runId per run, the station mints the attempt id, the role in runKey), MacroInsertion copies EpisodeTag, every verdict is his member root, a per-instance close, the episode payload grows and Stop is two steps, late joiners evaluated over their own window, death / respawn, the replication table; ids prefixed TDR-) · 2026-11-29 (§17 the stored attempt distinguishes scenario and episode runs: the run union, runKey, runId, verdictSource, the sim window, the recording union, attempt schemaVersion 2) · 2026-11-29 (§16 the episode's final evaluation: the exercise's closing machinery scoped by ONE PhaseOf(world, self), EpisodeResult, EndEpisode sharing EndExercise's code, ending ≠ removing) · 2026-11-29 (§15 a plan step runs a SCENARIO or an EPISODE (run: {scenario} | {episode, host, args}); the training block in the run's own file; host scenarios; the flow's two load paths; EpisodeResult; slice 1 builds the scenario path only) · 2026-11-29 (§14 a worked example: the nav-basic plan, one trainee through 8 attempts with exact numbers, the variants guided / in-order / release / no re-training; the TR-S2a rails) · 2026-11-29 (§13 unlocking / recommending / imposing in one picture — criteria are data, evaluation only in the service, the recommender's policy chosen per plan) · 2026-11-29 (§12 the async ITrainingService, simplified: Task + Result<T> with refusals as values, the flow polls in its tick) · 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
-current-answer: ⭐ §27 the header Training block + header step catalogue (CE-4725 part 1, READY-TO-BUILD) · ⭐ §26 macro insertion carries the episode (CE-4740, READY-TO-BUILD) · ⭐ §25 the spool (CE-4721, BUILT — see its AS BUILT) · ⭐ §24 the editor's service + debug routes + test clock (CE-4722, BUILT — see its AS BUILT) · ⭐ §23 the embedded service (CE-4720, BUILT — see its AS BUILT) · ⭐ §22 the seed (CE-4719, BUILT — see its AS BUILT) · ⭐ §21 the service contract + fake (H-1, BUILT — see its AS BUILT) · ⭐ §20 the rules engine (CE-4718 + CE-4717, BUILT — see its AS BUILT) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
+current-answer: ⭐ §28 the per-instance close (CE-4742, READY-TO-BUILD) · ⭐ §27 the header Training block + header step catalogue (CE-4725 part 1, READY-TO-BUILD) · ⭐ §26 macro insertion carries the episode (CE-4740, READY-TO-BUILD) · ⭐ §25 the spool (CE-4721, BUILT — see its AS BUILT) · ⭐ §24 the editor's service + debug routes + test clock (CE-4722, BUILT — see its AS BUILT) · ⭐ §23 the embedded service (CE-4720, BUILT — see its AS BUILT) · ⭐ §22 the seed (CE-4719, BUILT — see its AS BUILT) · ⭐ §21 the service contract + fake (H-1, BUILT — see its AS BUILT) · ⭐ §20 the rules engine (CE-4718 + CE-4717, BUILT — see its AS BUILT) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §22 — §8's `data/shared/training/` (the seed's source is `<repo>/training/`, SD-1) · ⛔ SUPERSEDED by §21 — §12's `AttemptId(Guid)`, its server-issued id, `ScenarioStamp` in StartAttempt and the DTO names StepState / Recommendation (SC-2, SC-3) · ⛔ SUPERSEDED by §18 — S-3 and §17.1's id rows (one id table, TDR-1) · V-3's episode Outcome as the verdict (TDR-3) · G-4b's station-side TraineeOf stamp (stations §19 TST-4) · P-3 / P-6 where they mint ids (TDR-1) · ⛔ SUPERSEDED by §17 — §4.5's attempt `scenario` field and §12's ScenarioStamp / AttemptDraft shape (now the run union, schemaVersion 2) · ⛔ SUPERSEDED by §15 — §4.2's step field "scenario" (now "run", read compatibly) · §12's ScenarioStamp (now RunStamp) · ⛔ SUPERSEDED by §10 — §3's `trainee` / `root` / in-scenario `indicators` (G-5c) · §6 StartAttempt at the Start button (G-4b) · §9 G-14 erase (deleted instead) · the §7 sequence's StartAttempt position
 known-conflict: none
@@ -1674,3 +1674,48 @@ catalogue survives only as the LAST fallback until the navigation scenarios can 
 **The rails:** `ScenarioHeader_TrainingRoundTrips` (FDP: a header with a `Training` object writes and reads back byte-equal; a header without one is unchanged —
 in the existing `ScenarioHeaderJson` suite) · `HeaderCatalog_ReadsAStep` (a temp scenarios + macros tree: the step's area / level / kind / skills / hash) ·
 `HeaderCatalog_RefusesABadBlock` (a missing `area` named with the file) · `HeaderCatalog_SeesAnEdit` (a changed header re-read) · `CompositeCatalog_FallsBack`.
+
+## 28. The PER-INSTANCE close — `EvaluationClose` and `PhaseOf(world, self)`, READY-TO-BUILD *(CE-4742 — TDR-4, V-1, V-7)*
+
+⭐ An evaluation macro INSTANCE (one trainee's standards, one course) closes on its own while the exercise keeps running; every objective asks "am I closing?"
+through ONE routine that knows its instance. ⚠ `EpisodeResult` (an episode's own phase, V-2) is CE-4741's; it joins the same routine there.
+
+**INVENTORY (§28):** `FDP/Toolkits/Fdp.Toolkits/ScenarioRules/ExerciseResult.cs:47` (`PhaseOf(world)` — a QUERY per call) · its nine objective readers:
+`ObjectiveHost.cs:98, :153`, `RuleCadence.cs:98`, `TriggerBehavior.cs:234`, `BountyBehavior.cs:58, :91`, `BestBehavior.cs:60, :77`,
+`MemberEvaluationBehavior.cs:140` (the presentation readers — `InstructorEnd`, `RunModeTypes`, `MissionSummaryModel` — are about the EXERCISE and stay on
+`PhaseOf(world)`) · `FDP/Toolkits/Fdp.Toolkits/Scenario/Macros/MacroTypes.cs:56` ⭐ **`MacroOrigin { Instance }` on every expanded child** (`MacroExpander.cs`
+`PerChild`) — the link to its instance already exists · `RuleControl.cs:7` `RuleRequest` (no `Close`) · CE-3448's serial `RuleAfterPhase` (how a rule writes
+another entity) · Coverage could not be checked.
+
+```mermaid
+classDiagram
+  direction LR
+  class EvaluationClose { <<NEW, unmanaged, recorded>> Phase: ExercisePhase · Reason: FixedString64 · AtSimTime }
+  class ExerciseResult { <<existing>> + PhaseOf(world, self) — the LATER of the exercise's phase and self's instance's EvaluationClose }
+  class ClosePhaseIndex { <<NEW — serial pre-pass, per tick>> the exercise phase (cached once) · instance → its EvaluationClose phase (only closing instances) · reused buffers, 0 B }
+  class MacroOrigin { <<existing>> Instance }
+  class RuleRequest { <<existing enum>> + Close = 7 (targets an evaluation instance) }
+  class CloseInstance { <<NEW — serial, RuleAfterPhase>> writes EvaluationClose Closing on the instance AND its nested instances }
+  ExerciseResult ..> ClosePhaseIndex
+  ClosePhaseIndex ..> EvaluationClose
+  ExerciseResult ..> MacroOrigin : self's own component
+  RuleRequest ..> CloseInstance
+  CloseInstance ..> EvaluationClose
+```
+
+*What the picture shows that prose hid: an objective reads only its OWN `MacroOrigin` and a table built before the phase — never another entity's component —
+so the per-instance close keeps the parallel rule; and writing the close onto the nested instances at close time keeps the lookup ONE hop deep.*
+
+| # | decision | why |
+|---|---|---|
+| PC-1 | ⭐⭐⭐ **`EvaluationClose {Phase, Reason, AtSimTime}`** (unmanaged, recorded, replicated with the instance) on an evaluation macro instance; absent = Running | TDR-4 |
+| PC-2 | ⭐⭐⭐ **`ExerciseResult.PhaseOf(world, self)`** = the later of the exercise's phase and the phase of the instance in self's `MacroOrigin` (via the index); an entity with no `MacroOrigin` gets the exercise's. The nine objective readers call it with `self`; ⭐ the exercise closing therefore closes EVERY instance with no extra step (TDR-4's last sentence) | V-1; one routine |
+| PC-3 | ⭐⭐⭐ **`ClosePhaseIndex`** is built in the serial pre-pass each tick (the exercise phase read ONCE; the instances carrying `EvaluationClose` ≠ Running, into a reused table); `PhaseOf(world, self)` is a lookup — 0 B per steady tick, no query per call | V-7, R-2084; and the old per-call query disappears for every scenario |
+| PC-4 | ⭐⭐ **`RuleRequest.Close = 7`** aimed at an instance; it is applied SERIALLY (the `RuleAfterPhase` path CE-3448 uses for another entity's write): `EvaluationClose = Closing` on the instance and every instance nested in it (their `MacroOrigin` chain), then the objectives close themselves on their next tick by their kind's rule; when the instance's root has closed, `Phase = Ended` | TDR-4; the parallel rule (write another entity by command); one-hop lookup |
+| PC-5 | ⭐ **a scenario with no instances or closes behaves exactly as today** (every existing objective scenario's golden unchanged) | the global path is the same value, now cached |
+
+**The rails:** `PhaseOf_Self_FollowsItsInstance` (two instances, one closed: its objectives read Closing, the other's Running, the exercise Running) ·
+`PhaseOf_ExerciseClosing_ClosesEveryInstance` · `CloseRequest_ClosesNestedInstances` · `PhaseOf_ZeroAllocation` (300 steady ticks, 0 B) · the objective
+rails (`ObjectiveHost`, `MemberEvaluation`, triggers) under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1` · `stepped-hash.py --threads 1,4,8`
+on one objective scenario · two objective scenarios' goldens SAME. ⚠ `tr-episode-per-instance-close` / `tr-exercise-end` need the `episode` do-row —
+they land with CE-4741.
