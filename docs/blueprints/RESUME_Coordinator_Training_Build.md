@@ -20,7 +20,8 @@ i will start the backend lane in parallel"*. R-4302: no guided ammunition in tra
 - ✅ CE-4719 the seed `e0967f227f` + `98431872fe` (§22).
 - ✅ CE-4720 the embedded service `0cf5efbca1` (§23); NOTE to backend on `IStationCatalog`.
 - ✅ CE-4722 the editor's host + debug routes + test clock `cc5e847ec1` (§24).
-- NEXT: CE-4723 + CE-4724 (H-2 for backend), then CE-4721 (the spool).
+- ✅ CE-4724 stations 2…N `6444040bce` (Scenario Regression §12).
+- NEXT: CE-4723 the training grammar (completes H-2 → NOTE to backend), then CE-4721 (the spool).
 - Waiting on backend: H-3 (`TraineeOf` + check-out, CE-4732 / CE-4733) before CE-4743 / CE-4745.
 
 ## 2. How
