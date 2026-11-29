@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — not built (user, `2026-11-28`: "no implementation yet")
-updated: 2026-11-29 (§12 course swap IN slice 1 — LaneCourse.Set + SetCourse, a macro change is a full replace, the course controller holds the progress; TR-S1e) · 2026-11-29 (§11 mockups T11–T14: the engagement debrief, one enemy opened, lanes in the editor, the Lane form) · 2026-11-29 (§10 the course DEFINITION managed + PROGRESS unmanaged, as the mission plan; the runtime course swap explained; Q-38–Q-40 approved) · 2026-11-29 (§8 lanes and courses as MACROS — ShootingLane = the course's macro instance and the trainee's spawn, CourseSchedule; §9 the ENGAGEMENT family and its debrief — hits on a standard figure from HitMarks, DAR for the 3-D truth) · 2026-11-28 (§7 the independent review folded in — T-74–T-85: the round on the strike, holes from AimedShot (no HitMarks), the face plane, one AimedShot per round for every shooter, record fields, OffFace, TargetMechanism + lanes, testable sway and tracker streams; the rifle device's answers in devices §3.13g-R) · 2026-11-28 (§5a the marksmanship DEBRIEF CONTROLLER — T-50 of the training design; Q-34 approved) · 2026-11-28 (split out of the training design — §2 targets / scoring / levels / courses, §3 the per-shot record, §4 the replay gizmo; §5 the debrief body and the targets' real faces, new)
-current-answer: ⭐ §12 course swap (T-103–T-107, TR-S1e) · ⭐ §10 (T-101 the course's definition / progress split, T-102 the runtime swap) · ⭐ §8 lanes + courses (T-86–T-91) · ⭐ §9 engagement (T-96–T-100) · ⭐ §7 the review folded in (WINS over earlier text) · §5a the debrief controller · §5 the marksmanship debrief body + the target images (new) · §2 targets, scoring, levels, courses (T-18–T-22) · §3 AimedShot (T-31–T-36) · §4 the replay gizmo (T-37–T-38) · §6 questions
+updated: 2026-11-29 (§13 a course run IS an EPISODE: the episode gives lifecycle, isolation and evaluation scope, the macro the relocatable content; the course carries its own evaluation; 1 attempt = 1 episode; supersedes §12's swap) · 2026-11-29 (§12 course swap IN slice 1 — LaneCourse.Set + SetCourse, a macro change is a full replace, the course controller holds the progress; TR-S1e) · 2026-11-29 (§11 mockups T11–T14: the engagement debrief, one enemy opened, lanes in the editor, the Lane form) · 2026-11-29 (§10 the course DEFINITION managed + PROGRESS unmanaged, as the mission plan; the runtime course swap explained; Q-38–Q-40 approved) · 2026-11-29 (§8 lanes and courses as MACROS — ShootingLane = the course's macro instance and the trainee's spawn, CourseSchedule; §9 the ENGAGEMENT family and its debrief — hits on a standard figure from HitMarks, DAR for the 3-D truth) · 2026-11-28 (§7 the independent review folded in — T-74–T-85: the round on the strike, holes from AimedShot (no HitMarks), the face plane, one AimedShot per round for every shooter, record fields, OffFace, TargetMechanism + lanes, testable sway and tracker streams; the rifle device's answers in devices §3.13g-R) · 2026-11-28 (§5a the marksmanship DEBRIEF CONTROLLER — T-50 of the training design; Q-34 approved) · 2026-11-28 (split out of the training design — §2 targets / scoring / levels / courses, §3 the per-shot record, §4 the replay gizmo; §5 the debrief body and the targets' real faces, new)
+current-answer: ⭐ §13 episodes (T-113–T-119) · ⭐ §12 (its swap SUPERSEDED by T-113) course swap (T-103–T-107, TR-S1e) · ⭐ §10 (T-101 the course's definition / progress split, T-102 the runtime swap) · ⭐ §8 lanes + courses (T-86–T-91) · ⭐ §9 engagement (T-96–T-100) · ⭐ §7 the review folded in (WINS over earlier text) · §5a the debrief controller · §5 the marksmanship debrief body + the target images (new) · §2 targets, scoring, levels, courses (T-18–T-22) · §3 AimedShot (T-31–T-36) · §4 the replay gizmo (T-37–T-38) · §6 questions
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §7 — §2 claim row 3 + T-21 + T-35's HitMarks (T-75) · §2.1's measures-from-strikes (T-77) · T-37's every-shot bore line (T-85: hovered only) · the rifle's PrecisionMils / flat fire / CrosshairRifleAdapter are devices D-193 / D-194 / D-197
 known-conflict: none
@@ -12,6 +12,7 @@ related-designs:
   - ../weapons/DESIGN_Bows_And_Crossbows.md — OWNS the archery target (BW-11) that §2.1's scoring face generalises
   - ../../DESIGN_Player_HUD_And_Debrief.md — OWNS the trainee debrief (TraineeDebrief, PH-6) the debrief frame builds on
   - ../../DESIGN_Terrain_Combat_Tuning.md — OWNS the shot traces (ShotLog, ShotTraces, FireTraceGizmo) §4's gizmo mirrors
+  - ../mgmt-1/DESIGN.md — OWNS EPISODES (§10 Stories: start / stop / replay / forget, the episode tag, its recording, isolation, an evaluation scope): §13 runs each course as an episode
   - ../../DESIGN_Scenario_Macros.md — OWNS macros, their anchor and relocation (SR-127, SR-152–SR-157) and InsertMacro (§16): §8's courses are macros, the lane their instance
   - ../hit-location/DESIGN_Body_Parts_And_Hit_Location.md — OWNS HitMarks (part + point in the part, HL-8): §9 draws them on a standard figure
   - ../../DESIGN_Add_Entity_Picker.md — OWNS the entity thumbnail atlas (§2j) §5 reuses for the target list
@@ -500,11 +501,11 @@ sequenceDiagram
 
 | # | decision | why |
 |---|---|---|
-| T-103 | ⭐⭐⭐ **a course swap = changing the lane's `MacroInstance` {course, args}**, through ONE API `LaneCourse.Set(world, lane, course, args, force)` in `Hrot.Common` (an `EditOp.Write` on the lane through the edit framework, like `DeviceEquip`), plus a rule verb **`SetCourse {lane: "@Key", course, params}`** for scenarios. The training flow, the instructor (Details ▸ Lane form, T14, live) and a rule all use it. ⛔ No `InsertMacro` of a second instance. | 🔒 user (*"do not defer"*); ⭐ the anchor is the lane, so its heading is right by construction |
+| T-103 | ⛔ **SUPERSEDED by §13 T-113 / T-117** (the swap is StopEpisode + StartEpisode) — ⭐⭐⭐ **a course swap = changing the lane's `MacroInstance` {course, args}**, through ONE API `LaneCourse.Set(world, lane, course, args, force)` in `Hrot.Common` (an `EditOp.Write` on the lane through the edit framework, like `DeviceEquip`), plus a rule verb **`SetCourse {lane: "@Key", course, params}`** for scenarios. The training flow, the instructor (Details ▸ Lane form, T14, live) and a rule all use it. ⛔ No `InsertMacro` of a second instance. | 🔒 user (*"do not defer"*); ⭐ the anchor is the lane, so its heading is right by construction |
 | T-104 | ⭐⭐⭐ **a changed MACRO is a FULL REPLACE in `MaybeReconcile`**: when the expanded-with macro differs from the instance's macro, every child of the old expansion is destroyed and the new course expanded fresh. An ARGS-only change keeps today's reconcile by GUID. | ⚠ claim row 3: copied course files share inner GUIDs, and reconcile would keep a stale target re-applying only its transform and name |
 | T-105 | ⭐⭐ **the course's DEFINITION and PROGRESS (T-101) live on a COURSE CONTROLLER entity inside the macro**, not on the lane, so a swap replaces them with the course and the progress always starts at row 0 with a new seed | one owner, cleaned up by the swap itself |
-| T-106 | ⭐⭐ **when a swap is allowed**: when the course is IDLE (no exposure up, no round in flight at its targets); otherwise it is refused with the reason, unless `force` (the instructor), which first ends the running attempt as **Aborted** through the training flow. The avatar stays where he stands; the new course's `Load` cue (T-89) tells him the course changed. | the debrief must never mix two courses |
-| T-107 | ⭐ **the training flow uses the swap for a plan step that chains courses in ONE run** (for example M-1's three strings as three short courses) and for the instructor's "next course". *Repeat* and *Next* to another step still RELOAD (training T-69), so every attempt starts from the authored world. | a clean attempt stays the default |
+| T-106 | ⛔ **SUPERSEDED by §13 T-113 / T-117** (the swap is StopEpisode + StartEpisode) — ⭐⭐ **when a swap is allowed**: when the course is IDLE (no exposure up, no round in flight at its targets); otherwise it is refused with the reason, unless `force` (the instructor), which first ends the running attempt as **Aborted** through the training flow. The avatar stays where he stands; the new course's `Load` cue (T-89) tells him the course changed. | the debrief must never mix two courses |
+| T-107 | ⛔ **SUPERSEDED by §13 T-113 / T-117** (the swap is StopEpisode + StartEpisode) — ⭐ **the training flow uses the swap for a plan step that chains courses in ONE run** (for example M-1's three strings as three short courses) and for the instructor's "next course". *Repeat* and *Next* to another step still RELOAD (training T-69), so every attempt starts from the authored world. | a clean attempt stays the default |
 
 | proof | |
 |---|---|
@@ -513,3 +514,71 @@ sequenceDiagram
 
 ⭐ **Slice: TR-S1e (course swap)** joins slice 1, after TR-S1c (pop-ups, lanes, courses). The `InsertMacro` heading default (T-102 ①) is NOT needed for this path;
 it stays an independent small improvement for other macros.
+
+## 13. A course run IS an EPISODE — the episode gives the lifecycle, the isolation and the evaluation scope; the macro gives the content *(🔒 user, `2026-11-29`)*
+
+> *"Shouldn't this have its own evaluation? Did you mean that we can have different courses and just dynamically instantiate them on the lane by expanding their
+> macros? How could we evaluate such a dynamically instantiated stuff? Isn't this exactly what the episodes are all about? Could you please read their owning
+> design and try to match it with what we are trying to achieve in the marksmanship? I guess the episodes are exactly those little scenarios or macros, whatever
+> we implement them, but the important part is that they might have some evaluation defined."*
+
+**INVENTORY (§13):**
+- Read `docs/designs/mgmt-1/DESIGN.md` §10 "Stories — Multi-Tenant Micro-Scenarios" (§10.0–§10.6) end to end.
+- `DESIGN_Scenario_Rules.md:58, :1079` (*"Stories (per-trainee micro-exercises, evaluation filtered by story) — designed, NOT built … a story = one more evaluation scope (later)"*).
+- grep `EpisodeTag` found its users: `Fdp.Core/EpisodeTag.cs`, `ScenarioSerializer.cs:409, :537`, `ReferenceEpisodeLoadHandler.cs`, `CgfEpisodeLoadHandler.cs:17-29, :95-118`, `StagingEntityExtractor`, `EpisodeRecorderModule.cs`, `RecordingConfiguration.cs:24`, `EcsRecordReplayController`.
+- ⛔ None in `Hrot.Common/Macros`, `Combat`, `ScenarioRules` or the objective behaviours.
+- `EpisodeReplayTag.cs` exists; no playback class.
+- Coverage could not be checked.
+
+| the match rests on | code — how it IS | design — how it was MEANT to be |
+|---|---|---|
+| an EPISODE (the design's *Story*) is an isolated micro-scenario run INSIDE the live world while the cluster stays Live: started, stopped, replayed for immediate feedback, then forgotten | ⚠ half built (below) | ✅ mgmt-1 §10.0, §10.6 |
+| **built**: `StartEpisode` loads a scenario FILE as an episode and stamps every entity it creates with `EpisodeTag {EpisodeId}`; `StopEpisode` destroys every entity carrying that tag (through the lifecycle, not a raw destroy); a per-episode RECORDING (`EpisodeRecorderModule`, filtered by the tag) | ✅ `CgfEpisodeLoadHandler.cs`, `ScenarioSerializer.cs:537`, `EpisodeRecorderModule`, `RecordingConfiguration.cs:24` | ✅ §10.1, §10.3, §10.6 |
+| **designed, NOT built**: tag INHERITANCE (*"systems that spawn child entities must propagate the parent's StoryTag"*, e.g. a fired round); EVENT ISOLATION (*"evaluator and scoring modules validate this ID … preventing cross-story scoring contamination"*); the episode as an EVALUATION SCOPE; GHOST replay beside the live world | ⛔ no `EpisodeTag` in macros, combat, rules; no playback | ✅ §10.1, §10.4–§10.5; Scenario Rules :1079 |
+| ⛔ an episode today is placed where its file was authored: **no relocation** (an episode file is a whole scenario at its own coordinates) | ✅ `PrepareStartEpisode` extracts the file as-is | mgmt-1 §10.0 (*"non-overlapping zones"*) |
+| a MACRO is relocatable content (anchor → instance, params, nesting, closed objectives) but has NO lifecycle, isolation or own recording of its own | ✅ Macros §0, §10 | ✅ SR-127, SR-58 |
+
+⇒ ⭐ **The user is right, and the two concepts are COMPLEMENTARY, not rivals.** An episode answers *"a bounded run inside a live world: start it, stop it,
+record it, replay it, and score it in isolation"*. A macro answers *"put this authored content HERE, turned THIS way, with THESE params"*. A course run on a lane
+needs both.
+
+```mermaid
+classDiagram
+  direction LR
+  class Episode { <<EXISTS, half built>> EpisodeId · StartEpisode / StopEpisode / ReplayEpisode / ForgetEpisode · EpisodeTag on every entity · its own recording }
+  class CourseMacro { <<macros/courses/…>> targets · CourseSchedule · the course's OWN objectives (root = verdict + indicators) · params: trainee, lane }
+  class ShootingLane { <<§8>> the anchor (firing point + heading) · the trainee start }
+  class Trainee { the spawned man · TraineeOf attemptId, episodeId }
+  class Attempt { 1 attempt = 1 episode }
+  Episode *-- CourseMacro : its content, instanced AT the lane
+  CourseMacro ..> ShootingLane : relocated to
+  CourseMacro ..> Trainee : objectives' subject = the trainee arg
+  Attempt --> Episode
+  Episode ..> Trainee : scores only HIS rounds at ITS targets
+```
+
+*What the picture shows that prose hid: the trainee and the lane live in the scenario, and the COURSE comes and goes as an episode. Its objectives are inside
+it and are bound to the trainee when it starts, so the late-binding problem disappears: he already exists before the course begins. Stopping the episode
+removes every target, schedule and objective by its tag, so the next course starts clean without reloading the world.*
+
+| # | decision | why |
+|---|---|---|
+| T-113 | ⭐⭐⭐ **a course run on a lane = an EPISODE whose content is the course MACRO instanced at the lane's anchor**: `StartEpisode {episodeId, course, args, lane, trainee, attemptId}` creates ONE macro instance at the lane, tagged with the episode, and the expander relocates and creates its children, every one tagged too; `StopEpisode` removes them all by the tag. ⛔ SUPERSEDES §12's swap through the lane's `MacroInstance` (T-103 / T-106 / T-107): **a swap is StopEpisode + StartEpisode**. T-104 (a changed macro is a full replace) stays as a general guard for macros | 🔒 user (*"isn't this exactly what the episodes are all about?"*); ⭐ the built half of episodes (start, stop by tag, a recording) is exactly the lifecycle a course needs |
+| T-114 | ⭐⭐⭐ **the course carries its OWN EVALUATION**: its objectives are inside the course macro (closed, SR-58): ONE root composite (the attempt's verdict) and the indicator objectives under it, with the course macro's header listing them (`training.root`, `training.indicators`, the shape of training data-and-rules §10 G-5c). Their subject is the macro's `trainee` param, bound at `StartEpisode` to the man already on the lane | 🔒 user (*"they might have some evaluation defined"*); the trainee exists before the course, so no late binding is needed |
+| T-115 | ⭐⭐ **the episode is the evaluation SCOPE**: the course's measures count only what belongs to the episode: an `AimedShot` carries the shooter's `EpisodeId` (from his `TraineeOf {attemptId, episodeId}`) and a target carries the episode's tag; a measure reads only shots and targets of its own episode. This is the designed *"event isolation … preventing cross-story scoring contamination"* (mgmt-1 §10.1), made concrete for marksmanship | ⭐ two lanes side by side (the shared world, training T-39) can never score each other's rounds |
+| T-116 | ⭐⭐ **tag inheritance, the designed rule, implemented where marksmanship needs it**: ① the macro expander copies the instance's `EpisodeTag` to every child (and to nested instances); ② `AimedShot` takes the episode from the shooter's `TraineeOf`. ⚠ A fired ROUND itself need not be tagged (rounds live < 2 s and are scored through their `AimedShot`) | the minimum of mgmt-1 §10.1's inheritance that scoring needs |
+| T-117 | ⭐⭐ **1 attempt = 1 episode** for course training: the training flow starts an episode per attempt on the trainee's lane; *Repeat* and *Next* are StopEpisode + StartEpisode, with NO world reload; the trainee is reset at the lane's start (position, stance, ammunition from the course's loadout) by the flow. The attempt's verdict is the episode's root. ⛔ SUPERSEDES training T-69's "Repeat reloads" FOR COURSE TRAINING (a whole-scenario type like navigation still reloads) | faster, and clean by construction (destroy by tag) |
+| T-118 | ⭐ **two attempt scopes, ONE attempt shape**: a SCENARIO attempt (navigation: the whole run; verdict = his `MemberEvaluation` member root, data-and-rules §10) and an EPISODE attempt (marksmanship courses: verdict = the episode's root). Both fill the same `AttemptDraft`; the scenario's `training` block says which (`"scope": "scenario" \| "episode"`) | one record, one service, two ways to bound a run |
+| T-119 | ⭐ **the replay**: slice 1 (one lane per cluster) uses the cluster's DAR (T-46); the episode's own RECORDING (built) is the source for the designed GHOST replay later, which the shared-world mode needs (DAR would pause every lane) | stated: DAR first, ghosts when lanes share a world |
+
+| what episodes still need, for this | where it is designed | in which slice |
+|---|---|---|
+| `StartEpisode` with a RELOCATABLE content (a macro + args + an anchor entity) instead of a whole scenario file | ⛔ new (an extension of mgmt-1 §10.6's payload) | TR-S1e (replaces §12's swap) |
+| tag inheritance through the macro expander | mgmt-1 §10.1 (the rule) | TR-S1e |
+| objectives scoped to an episode (the course's measures read only its shots and targets) | Scenario Rules :1079 (*"one more evaluation scope"*) | TR-S1b / S1c |
+| the trainee's `TraineeOf` carrying the episode | this §, T-115 | TR-S1e |
+| ghost replay of an episode beside the live world | mgmt-1 §10.4–§10.5 | later (shared-world lanes) |
+
+| # | question | lean |
+|---|---|---|
+| Q-42 | **does navigation (training management's first type) move to episodes too?** | ⭐ not now: navigation is a whole-scenario run (`scope: scenario`), which tests management with no episode work at all; episodes arrive with marksmanship, and a later navigation course can use them unchanged |
