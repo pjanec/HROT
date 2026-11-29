@@ -427,7 +427,7 @@ sequenceDiagram
   participant F as station flow (self-training — or the deploy flow in a group exercise)
   participant Sv as ITrainingService
   participant W as the world (Live)
-  participant St as the trainee start (a spawn point; a ShootingLane is one)
+  participant St as the trainee start (a spawn point, e.g. a ShootingLane)
   participant B as TrainingAttemptBinder (the station's node)
   participant ME as MemberEvaluation (members: trainees)
   F->>W: load the scenario Live
