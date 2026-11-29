@@ -888,6 +888,8 @@ namespace Hrot.NED.Descriptors
         public float AimPointY;
         public float AimPointZ;
         public float MeasuredRange;
+        /// <summary>SD-S4d (D-174; APPENDED, R-169) - <c>WeaponTaskStatus.SightHit</c>: the network id of the body the sight line meets first (0 = none).</summary>
+        public int SightHit;
     }
 
     // ⭐ WL-6 (W-13d, R-272) — the weapon brain's posture of a unit's weapon (at ease / ready / aimed), Brain → every node, keyed by the

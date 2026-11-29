@@ -1073,4 +1073,81 @@ write("dv-sentry-unchanged", scenario(
         {"name": "and hits the man", "on": "field", "who": "Intruder", "path": "Health.Current", "op": "<", "value": 100},
     ]}, "SD-S4c")
 
+# -- SD-S4d (DESIGN_Simulated_Devices 3.13g D-173 / D-174 / D-175 / D-180) - the RWS LOCKS a moving target --------------------------------------------------------------------
+# A hostile T-72 drives across the gun's line 150 m away (it starts at y -60 and drives to y 400 on x 150). The trainee lays the cross a little down, ARMs, and presses TRACK at the instant the
+# tank is under the cross (the muscle's own sight trace names the body: WeaponTaskStatus.SightHit); the unit then holds it: the sight head follows it, the weapon's controller orders LED and the
+# MUSCLE leads it. AUTO FIRE held for 2 s. The tank's own motion decides the instant: LOCK_AT is measured (the tank crosses y = 0 about LOCK_AT s into the run).
+LOCK_AT = 8.75
+RWS_LOCK_DO = rws_start() + [
+    press("mode burst", 4.6, "MODE"), press("mode auto", 4.9, "MODE"),
+    stick("nose down", 6.0, pitch=-0.05, seconds=0.4),
+    press("track", LOCK_AT, "TRACK"),
+    hold("hold fire", LOCK_AT + 1.0, "FIRE", 2.0),
+    press("track again", LOCK_AT + 4.0, "TRACK"),
+]
+RWS_LOCK_EXPECT = rws_ready_rows() + [
+    mem("nothing is locked before TRACK", RWS, RWSC, "LockState", "==", 0, after="armed+0.2", before="track"),
+    mem("the muscle's sight line named the tank under the cross", RWS, RWSC, "SightHit", ">", 0, after=LOCK_AT - 0.3, before=LOCK_AT + 0.01),
+    mem("TRACK locks it: TRACKING", RWS, RWSC, "LockState", "==", 1, after="track+0.3", before="track again"),
+    mem("the unit holds the tank's network id", RWS, RWSC, "TargetNet", ">", 0, after="track+0.3", before="track again"),
+    mem("the unit knows how far the tank is (the label's range)", RWS, RWSC, "TargetRange", ">=", 100, after="track+0.3", before="track again", also=[{"path": "TargetRange", "op": "<=", "value": 260}]),
+    mem("the muscle reports the lead (the pipper)", RWS, RWSC, "LeadKnown", "==", 1, after="track+0.5", before="track again"),
+    mem("the gun gets onto the lead", RWS, RWSC, "OnTarget", "==", 1, after="track+1.5", before="track again"),
+    mem("TRACKING keeps the unit ready to fire", RWS, RWSC, "Ready", "==", 1, after="track+1.5", before="track again"),
+    {"name": "never a round before FIRE is held", "never": {"on": "shot", "by": GUN}, "before": "hold fire"},
+    {"name": "AUTO on the lock: more than 10 rounds hit the MOVING tank (the lead)", "on": "shot", "by": GUN, "at": "Tank", "n": 11, "after": "hold fire"},
+    {"name": "TRACK again lets the lock go", "on": "field", "who": RWS, "memory": RWSC, "field": "LockState", "op": "==", "value": 0, "after": "track again+0.3"},
+    {"name": "the HUD says TRACKING (panel 27)", "on": "hud", "source": "station:1", "text": ["==", "TRACKING"], "after": "track+1.5", "before": "track again"},
+    {"name": "the HUD draws the lock's label", "on": "hud", "source": "station:1", "text": ["contains", "TGT"], "after": "track+0.5", "before": "track again"},
+    {"name": "the HUD draws the LEAD pipper", "on": "hud", "source": "station:1", "text": ["==", "LEAD"], "after": "track+1.5", "before": "track again"},
+]
+write("dv-rws-lock", scenario(
+    "dv-rws-lock",
+    "Simulated devices SD-S4d (DESIGN_Simulated_Devices 3.13g D-173 / D-174 / D-175 / D-180). The HMMWV (RWS) console armed on AUTO, the cross laid a little down. A hostile T-72 drives across the gun's line 150 m away. "
+    "The trainee presses TRACK as it passes under the cross, then HOLDS FIRE for 2 s, then presses TRACK again.",
+    "(1) nothing is locked before TRACK; the muscle's own sight line names the tank under the cross; (2) TRACK locks it (TRACKING, its network id, its range) - the sight head follows it and the weapon's controller orders "
+    "the MUSCLE to LEAD it: the lead is reported, the gun gets onto it and the unit is ready; (3) AUTO fires while FIRE is held - more than 10 rounds, and the rounds HIT the moving tank (the lead); never a round before FIRE; "
+    "(4) the HUD draws TRACKING, the lock's TGT label and the LEAD pipper; (5) TRACK again lets the lock go. Fail: a lock that never forms, no lead, no hit on the moving tank, or a lock that holds.",
+    {
+        **rws_world(14, []),
+        guid(14, 2): {
+            "SimTransform": {"Position": [150, -60, 0], "Rotation": [0, 0, 0.707107, 0.707107]},
+            "TkbIdentity": {"TkbType": T72},
+            "EntityInfo": {"Name": "Tank", "ForceId": "Hostile"},
+            "TargetMemory": {"Entries": []},
+            "Behavior": {"Name": "MoveToLocation", "Params": {"target": [150, 400, 0]}, "Origin": "Superior"},
+            "Sop": {"Name": "InertSop", "Params": {}, "Origin": "Superior"},
+        },
+    }), {"runFor": LOCK_AT + 7, "golden": {"every": 4}, "do": RWS_LOCK_DO, "expect": RWS_LOCK_EXPECT}, "SD-S4d")
+
+# The twin: the same tank, the same burst, TRACK never pressed - the cross stays where it was laid (the line, D-181) and the tank has driven out of it before the burst: the lock is what makes the hits.
+RWS_UNLOCKED_DO = rws_start() + [
+    press("mode burst", 4.6, "MODE"), press("mode auto", 4.9, "MODE"),
+    stick("nose down", 6.0, pitch=-0.05, seconds=0.4),
+    hold("hold fire", LOCK_AT + 2.0, "FIRE", 2.0),
+]
+RWS_UNLOCKED_EXPECT = rws_ready_rows() + [
+    mem("nothing is ever locked", RWS, RWSC, "LockState", "==", 0, after="armed+0.2", before="hold fire"),
+    {"name": "the unlocked RWS fires on the line (the belt comes down)", "on": "field", "who": RWS, "memory": RWSC, "field": "Missiles", "op": "<=", "value": 390, "after": "hold fire+2.5"},
+    {"name": "and the tank is never hit: the cross it left is where the burst goes", "never": {"on": "shot", "by": GUN, "at": "Tank"}},
+    {"name": "the HUD never says TRACKING", "never": {"on": "hud", "source": "station:1", "text": ["==", "TRACKING"]}},
+]
+write("dv-rws-unlocked", scenario(
+    "dv-rws-unlocked",
+    "Simulated devices SD-S4d (DESIGN_Simulated_Devices 3.13g D-173 / D-181), the twin of dv-rws-lock. The same HMMWV (RWS), the same crossing T-72 and the same 2 s AUTO burst - but TRACK is never pressed and the burst starts "
+    "a second later, after the tank has driven out of the cross.",
+    "The unlocked RWS aims along the cross's line only (AimMode LINE): it fires - the belt comes down - and nothing hits the tank that is no longer under the cross; nothing is locked; the HUD never says TRACKING. "
+    "Together with dv-rws-lock it shows the lock, not the stick or the range, put the rounds on the moving tank. Fail: a hit on the tank, or a lock without TRACK.",
+    {
+        **rws_world(15, []),
+        guid(15, 2): {
+            "SimTransform": {"Position": [150, -60, 0], "Rotation": [0, 0, 0.707107, 0.707107]},
+            "TkbIdentity": {"TkbType": T72},
+            "EntityInfo": {"Name": "Tank", "ForceId": "Hostile"},
+            "TargetMemory": {"Entries": []},
+            "Behavior": {"Name": "MoveToLocation", "Params": {"target": [150, 400, 0]}, "Origin": "Superior"},
+            "Sop": {"Name": "InertSop", "Params": {}, "Origin": "Superior"},
+        },
+    }), {"runFor": LOCK_AT + 7, "golden": {"every": 4}, "do": RWS_UNLOCKED_DO, "expect": RWS_UNLOCKED_EXPECT}, "SD-S4d")
+
 print("wrote", sorted(os.listdir(ROOT)))

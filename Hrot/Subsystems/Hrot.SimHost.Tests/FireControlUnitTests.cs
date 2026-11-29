@@ -396,6 +396,23 @@ namespace Hrot.SimHost.Tests
             public FireControlUnitState St => UnitMemory.Get<FireControlUnitState>(W, Device);
             public FireControl Fc => W.GetComponentRO<FireControl>(Device);
 
+            /// <summary>SD-S4d - a standing body a lock may hold (a truck at <paramref name="at"/>), registered under <paramref name="netId"/>.</summary>
+            public Entity AddTarget(int netId, Vector3 at)
+            {
+                var t = W.CreateEntity();
+                W.AddComponent(t, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+                W.AddComponent(t, new Health { Current = 100f, Max = 100f });
+                W.AddComponent(t, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = netId });
+                _map.Register(netId, t);
+                return t;
+            }
+
+            /// <summary>SD-S4d - what the weapon muscle reports the sight line is on (<c>WeaponTaskStatus.SightHit</c>), as the dispatcher writes it.</summary>
+            public void SightOn(int netId) => W.SetComponent(Turret, new WeaponTaskStatus { State = WeaponTaskState.OnTarget, SightHit = netId });
+
+            /// <summary>SD-S4d - the unit's memory, for a rail that shortens the type's loss time.</summary>
+            public ref FireControlUnitState Memory => ref UnitMemory.Ref<FireControlUnitState>(W, Device);
+
             public void Press(int button) { _presses[button]++; Input(); }
             public void Hold(int button, bool down) { if (down) _held |= (ushort)(1 << button); else _held &= (ushort)~(1 << button); Input(); }
             public void SetSwitch(int index, int position) { _switches[index] = (byte)position; Input(); }
@@ -453,6 +470,9 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(ControlUnitChannels.View, d.ButtonOf("VIEW"));
             Assert.Equal(ControlUnitChannels.Select, d.ButtonOf("SELECT"));
             Assert.Equal(ControlUnitChannels.Zoom, d.ButtonOf("ZOOM"));
+            Assert.Equal(ControlUnitChannels.Track, d.ButtonOf("TRACK"));   // SD-S4d (D-174)
+            Assert.True(d.LockLossSeconds > 0f);                            // the console has a lock tracker; the launcher sight unit does not (yet)
+            Assert.Equal(0f, tkb.GetByType(TkbEntityTypes.Device_AtgmSight)!.GetDescriptor<DeviceDefDto>()!.LockLossSeconds);
             Assert.True(d.TryElement("MODE", out var kind, out int index)); Assert.Equal((DeviceElementKind.Switch, ControlUnitChannels.ModeSwitch), (kind, index));
             Assert.Equal(3, d.ElementAt(DeviceElementKind.Switch, ControlUnitChannels.ModeSwitch)!.Positions);   // SINGLE - BURST - AUTO (D-157)
             Assert.True(d.TryElement("RNG", out kind, out index)); Assert.Equal((DeviceElementKind.Switch, ControlUnitChannels.RngSwitch), (kind, index));
@@ -613,6 +633,87 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(312f, r.Fc.RangeM);                                      // held: the new measurement does not move it
             r.SetSwitch(ControlUnitChannels.RngSwitch, 0); r.Run(0.1f);
             Assert.Equal(0f, r.Fc.RangeM);                                        // AUTO again
+        }
+
+        /// <summary>
+        /// D-174 / D-180 - TRACK designates the body the muscle's sight line met (<c>WeaponTaskStatus.SightHit</c>): the unit publishes it as the target with the aim method LOCK and a bumped <c>TargetSeq</c>;
+        /// the sight head then FOLLOWS it (the stick is ignored while TRACKING); TRACK with nothing under the cross lets the lock go. A press in a PAUSE designates nothing (a lock acts on the world, as FIRE).
+        /// Red-proof (compiles): TRACK not gated on a live frame ==> the pause locks ==> red.
+        /// </summary>
+        [Fact]
+        public void SDS4d_Track_LocksTheBodyUnderTheCross_TheSightFollowsIt_AndNothingLocksInAPause()
+        {
+            using var r = new ConsoleRig();
+            r.AddTarget(7001, new Vector3(10f, 200f, 0f));   // north of the gun: azimuth 90 deg, the gun points along +x
+            r.Armed();
+            r.SightOn(7001); r.Run(0.1f);
+            r.Press(ControlUnitChannels.Track); r.Run(0.1f, dt: 0f);                 // TRACK in a pause: refused
+            Assert.Equal(LockTracker.Search, r.St.LockState);
+            Assert.Equal(FireControlAims.Line, r.Fc.Aim);
+            Assert.True(r.Fc.Target.IsNone);
+
+            r.Press(ControlUnitChannels.Track); r.Run(0.1f);                         // live: the lock
+            Assert.Equal(LockTracker.Tracking, r.St.LockState);
+            Assert.Equal(7001, r.St.TargetNet);
+            Assert.Equal(FireControlAims.Lock, r.Fc.Aim);
+            Assert.Equal(LockTracker.Tracking, r.Fc.LockState);
+            Assert.Equal(7001, r.Fc.Target.NetworkId);
+            Assert.Equal(1u, r.Fc.TargetSeq);
+
+            r.Stick(1f, 0f);                                                          // a full stick: ignored while TRACKING
+            r.Run(2f);
+            float want = MathF.Atan2(200f, 0f);                                       // the truck bears 90 deg from the gun: pi / 2
+            Assert.Equal(want, r.St.LayAz, 1);                                        // the sight head followed it round (60 deg/s: well inside 2 s)
+            Assert.Equal(LockTracker.Tracking, r.St.LockState);                       // and kept it
+
+            r.Stick(0f, 0f);
+            r.SightOn(0); r.Press(ControlUnitChannels.Track); r.Run(0.1f);            // TRACK on nothing: lets go
+            Assert.Equal(LockTracker.Search, r.St.LockState);
+            Assert.Equal(FireControlAims.Line, r.Fc.Aim);
+            Assert.True(r.Fc.Target.IsNone);
+        }
+
+        /// <summary>
+        /// D-174 / D-177 / D-180 - a held lock is LOST after the type's seconds with the target out of the sight's field, on SIM time (a pause stands the clock still), and a LOST lock holds fire (READY off)
+        /// until the next TRACK; a target that dies RELEASES the lock (back to SEARCH, never LOST) and a re-TRACK on a standing one locks again with a new <c>TargetSeq</c>.
+        /// Red-proof (compiles): the loss clock stepped with the wall frame instead of sim dt ==> it runs in the pause ==> red.
+        /// </summary>
+        [Fact]
+        public void SDS4d_ALock_IsLostAfterTheTypesSecondsUnseen_OnSimTime_AndHoldsFire()
+        {
+            using var r = new ConsoleRig();
+            var truck = r.AddTarget(7001, new Vector3(210f, 0f, 0f));                 // dead ahead of the gun, inside the 4x field (12.5 deg)
+            r.Armed();
+            r.Memory.LockLossSeconds = 0.5f;                                          // a short lock for the rail (the type's own is 3 s)
+            r.SightOn(7001); r.Press(ControlUnitChannels.Track); r.Run(0.1f);
+            Assert.Equal(LockTracker.Tracking, r.St.LockState);
+            Assert.Equal(1, r.St.Ready);
+
+            r.W.SetComponent(truck, new SimTransform { Position = new Vector3(-190f, 0f, 0f), Rotation = Quaternion.Identity });   // jumps to the far side: 180 deg off the sight, out of its field
+            r.Run(0.3f, dt: 0f);                                                      // a pause: the clock stands still
+            Assert.Equal(LockTracker.Tracking, r.St.LockState);
+            r.Run(0.3f);
+            Assert.Equal(LockTracker.Tracking, r.St.LockState);                       // 0.3 s unseen < 0.5 s
+            r.Run(0.4f);
+            Assert.Equal(LockTracker.Lost, r.St.LockState);
+            Assert.True(r.Fc.Target.IsNone);
+            Assert.Equal(FireControlAims.Line, r.Fc.Aim);
+            Assert.Equal(0, r.St.Ready);                                              // fire held until the next TRACK
+            Assert.Equal(0, r.Fc.Ready);
+
+            r.W.SetComponent(truck, new SimTransform { Position = new Vector3(210f, 0f, 0f), Rotation = Quaternion.Identity });
+            r.Memory.LockLossSeconds = 3f;                                            // the sight head is still turned away: the type's own time lets it come back
+            r.SightOn(7001); r.Press(ControlUnitChannels.Track); r.Run(0.1f);        // a new TRACK
+            Assert.Equal(LockTracker.Tracking, r.St.LockState);
+            Assert.Equal(2u, r.Fc.TargetSeq);                                         // a NEW lock
+            r.Run(0.1f);
+            Assert.Equal(1, r.St.Ready);
+
+            r.W.SetComponent(truck, new Health { Current = 0f, Max = 100f });         // the target dies
+            r.Run(0.1f);
+            Assert.Equal(LockTracker.Search, r.St.LockState);                         // released, not lost
+            Assert.Equal(FireControlAims.Line, r.Fc.Aim);
+            Assert.Equal(1, r.St.Ready);                                              // the line may fire again
         }
 
         /// <summary>D-147 / D-154 - SELECT steps through the connected weapons (an empty slot is skipped), re-takes the lay from the new gun, drops ARMED to STANDBY when the new weapon is unloaded

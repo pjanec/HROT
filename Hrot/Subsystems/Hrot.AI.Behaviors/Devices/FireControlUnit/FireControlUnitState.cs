@@ -85,6 +85,24 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
         public Entity WeaponSeen;
         /// <summary>The frame (<c>GlobalTime.FrameNumber</c>) <see cref="WeaponSeen"/> was first seen in.</summary>
         public long WeaponSeenFrame;
+        // SD-S4d (DESIGN_Simulated_Devices sec 3.13g D-174 / D-180; APPENDED, R-4301) - the LOCK TRACKER's memory (the control unit's TRACK); all 0 on a unit whose type has no TRACK.
+        /// <summary>The type's <c>LockLossSeconds</c> (0 = no TRACK), resolved once with the profile.</summary>
+        public float LockLossSeconds;
+        /// <summary><c>LockTracker</c>'s state (<c>FireControl.LockState</c>): 0 SEARCH, 1 TRACKING, 2 LOST.</summary>
+        public byte LockState;
+        /// <summary>The locked target's network id (0 = none) - what <c>FireControl.Target</c> publishes.</summary>
+        public int TargetNet;
+        /// <summary>Sim seconds the locked target has been out of sight (the loss clock; stands still in a pause).</summary>
+        public float LockUnseen;
+        /// <summary>The network id of the body the muscle's sight line meets first (<c>WeaponTaskStatus.SightHit</c>) - TRACK's candidate.</summary>
+        public int SightHit;
+        /// <summary>Bumped per new lock (<c>FireControl.TargetSeq</c>): a round in flight tells a retarget from the standing target (D-176).</summary>
+        public uint TargetSeq;
+        /// <summary>While TRACKING: where the target's middle bears from the sight (radians, world: azimuth counter-clockwise from +x, elevation up) and how far it is (m, 0 = none) - the HUD's lock box and its label.</summary>
+        public float TargetAz, TargetEl, TargetRange;
+        /// <summary>While TRACKING: where the muscle is aiming the round (<c>WeaponTaskStatus.AimPoint</c>, the lead) bears from the sight, same angles - the HUD's LEAD pipper; <see cref="LeadKnown"/> 0 = the muscle has not reported one yet.</summary>
+        public float LeadAz, LeadEl;
+        public byte LeadKnown;
     }
 
     /// <summary>
@@ -99,12 +117,12 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
 
     /// <summary>
     /// SD-S4c (sec 3.13f D-154 / D-157) - the CONTROL UNIT's input elements, by index within their kind (the TKB type's order, pinned by <c>FireControlUnitTests</c>): the BUTTONS POWER, ARM, FIRE, VIEW (the same four as
-    /// the mounted unit's), SELECT, ZOOM; the SWITCHES MODE (3 positions SINGLE / BURST / AUTO) and RNG (AUTO / HOLD); the AXES YAW and PITCH (the stick: a lay RATE).
+    /// the mounted unit's), SELECT, ZOOM, TRACK (SD-S4d, D-174); the SWITCHES MODE (3 positions SINGLE / BURST / AUTO) and RNG (AUTO / HOLD); the AXES YAW and PITCH (the stick: a lay RATE).
     /// </summary>
     public static class ControlUnitChannels
     {
-        public const int Count = 6;
-        public const int Power = 0, Arm = 1, Fire = 2, View = 3, Select = 4, Zoom = 5;
+        public const int Count = 7;
+        public const int Power = 0, Arm = 1, Fire = 2, View = 3, Select = 4, Zoom = 5, Track = 6;
         public const int ModeSwitch = 0, RngSwitch = 1;
         public const int YawAxis = 0, PitchAxis = 1;
     }

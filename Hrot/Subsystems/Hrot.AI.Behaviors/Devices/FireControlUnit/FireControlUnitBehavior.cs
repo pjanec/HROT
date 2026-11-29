@@ -82,7 +82,11 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             st.LastNow = now;
 
             bool firstTick = st.Profile == 0;
-            if (st.Profile == 0) st.Profile = FireControlUnitConsole.IsControlUnit(world, self) ? (byte)2 : (byte)1;   // SD-S4c (D-172) - the ONE behaviour, two profiles: resolved once from the type
+            if (st.Profile == 0)
+            {
+                st.Profile = FireControlUnitConsole.IsControlUnit(world, self) ? (byte)2 : (byte)1;   // SD-S4c (D-172) - the ONE behaviour, two profiles: resolved once from the type
+                st.LockLossSeconds = DeviceTypes.Of(world, self)?.LockLossSeconds ?? 0f;   // SD-S4d (D-174) - a type with TRACK declares how long a lock may stay unseen
+            }
             float testSeconds = st.Profile == 2 ? FireControlUnitConsole.TestSeconds : TestSeconds;
 
             // (2) POWER: the device's own state, in pause too

@@ -409,10 +409,12 @@ namespace Hrot.Map.Definitions.Tkb
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("POWER", "P"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("ARM", "A"),
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("FIRE", "F"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("VIEW", "V"),
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("SELECT", "S"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("ZOOM", "Z"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("TRACK", "T"),   // SD-S4d (D-174): lock the target under the cross
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Switch("MODE", 3, "G"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Switch("RNG", 2, "R"),
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("YAW"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("PITCH"),
                     },
                     Magnifications = { 4f, 8f, 16f },
+                    LockLossSeconds = 3f,
                 })
                 .HiddenFromPalette(TkbEntityTypes.Device_RwsConsole);
         }

@@ -113,7 +113,7 @@ namespace Hrot.Map.Common.Replication.Ingress
                 cmd.SetComponent(part, new WeaponTaskStatus
                 {
                     Epoch = d.Epoch, State = (WeaponTaskState)d.State, Reason = (WeaponTaskFailure)d.Reason, RoundsFired = d.RoundsFired,
-                    AimPoint = new System.Numerics.Vector3(d.AimPointX, d.AimPointY, d.AimPointZ), MeasuredRange = d.MeasuredRange,   // SD-S4c
+                    AimPoint = new System.Numerics.Vector3(d.AimPointX, d.AimPointY, d.AimPointZ), MeasuredRange = d.MeasuredRange, SightHit = d.SightHit,   // SD-S4c / SD-S4d
                 });
             }
         }

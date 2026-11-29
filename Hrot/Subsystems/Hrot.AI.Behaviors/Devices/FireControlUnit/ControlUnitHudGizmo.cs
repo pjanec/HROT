@@ -38,6 +38,9 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
         /// <summary>The chip row (mockup px): its right edge, top and height and the gap between chips.</summary>
         public const float ChipRight = MockupWidth - 14f, ChipY = MockupHeight - 50f, ChipH = 24f, ChipGap = 3f;
 
+        /// <summary>SD-S4d (mockup 27): the aim chips' row (TRACK), above the command chips (mockup px).</summary>
+        public const float AimRowY = ChipY - 30f;
+
         /// <summary>The MODE and RNG switches (mockup px): their left edge, top and height.</summary>
         public const float SwitchLeft = 78f, ModeY = 172f, RngY = 200f, SwitchH = 22f;
 
@@ -63,7 +66,8 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             NoAmmo = new("NO AMMO"), NoAmmoHint = new("the weapon holds no round"), ReadyToFire = new("READY TO FIRE"), HintSingle = new("one round per FIRE press"), HintBurst = new("one burst per FIRE press"),
             HintAuto = new("FIRE held fires, release stops"), GunSlewing = new("GUN SLEWING"), GunSlewingHint = new("gun turning onto the cross"), Firing = new("FIRING"), FiringHint = new("AUTO: FIRE held, release stops"),
             Reloading = new("RELOADING"), ReloadingHint = new("the next round is loading"), NotDeployed = new("NOT DEPLOYED"), NotDeployedHint = new("the weapon is stowed"),
-            HeldInPause = new("FIRE HELD IN PAUSE"), HeldInPauseHint = new("MODE / RNG / ZOOM still act");
+            HeldInPause = new("FIRE HELD IN PAUSE"), HeldInPauseHint = new("MODE / RNG / ZOOM still act"),
+            TrackingMsg = new("TRACKING"), TrackingHint = new("the gun follows the lead"), LockLost = new("LOCK LOST"), LockLostHint = new("TRACK to lock again"), LeadWord = new("LEAD");
         private static readonly HudText[] ModeNames = { new("SINGLE"), new("BURST"), new("AUTO") };
         private static readonly HudText[] RngNames = { new("AUTO"), new("HOLD") };
         private static readonly float[] ModeWidths = Array.ConvertAll(new[] { "SINGLE", "BURST", "AUTO" }, n => TextWidth(n, 10.5f) + 14f);
@@ -91,7 +95,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             public HudText Text;
         }
 
-        private Cached _ammo, _aim, _range, _test, _weapon;
+        private Cached _ammo, _aim, _range, _test, _weapon, _target;
 
         // -- per-type labels, key boxes and widths: built once per type (allocates then, never per frame) -----------------------------------
         private sealed class Labels
@@ -123,7 +127,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
                 dto = t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DeviceDefDto>();
                 if (!string.IsNullOrEmpty(t.Name)) name = t.Name.ToUpperInvariant();
             }
-            string[] defaults = { "POWER", "ARM", "FIRE", "VIEW", "SELECT", "ZOOM" };
+            string[] defaults = { "POWER", "ARM", "FIRE", "VIEW", "SELECT", "ZOOM", "TRACK" };
             for (int i = 0; i < ControlUnitChannels.Count; i++)
             {
                 var el = dto?.ElementAt(Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button, i);
@@ -156,11 +160,13 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
 
         /// <summary>A chip's state - the unit's own rules (<see cref="FireControlUnitConsole.Tick"/>): POWER lit while on; SELECT needs a second weapon and a powered unit; ARM refused until STANDBY with a
         /// round, lit once armed; FIRE pressable only when READY (lit while the trigger is held); ZOOM once on; VIEW never (a gun has no flight).</summary>
-        public static PanelButtonState StateOf(in FireControlUnitState st, int button)
+        public static PanelButtonState StateOf(in FireControlUnitState st, int button, bool live = true)
         {
             bool powered = st.Phase >= FireControlPhase.Standby;
             switch (button)
             {
+                case ControlUnitChannels.Track:   // SD-S4d (D-174 / D-180): lit while a lock is held; refused in a pause (a lock designates) and while off
+                    return !powered || !live ? PanelButtonState.Disabled : st.LockState == LockTracker.Tracking ? PanelButtonState.Lit : PanelButtonState.Normal;
                 case ControlUnitChannels.Power:
                     return st.Phase == FireControlPhase.Off ? PanelButtonState.Normal : PanelButtonState.Lit;
                 case ControlUnitChannels.Select:
@@ -193,6 +199,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             {
                 float fov = DeviceOptics.FovDegrees(FireControlUnitConsole.Magnification(st.Zoom));
                 DrawReticle(draw, fov);
+                DrawLock(draw, in st, fov);
                 DrawGun(draw, in st, fov, live);
             }
             DrawStatus(draw, view, in st);
@@ -202,7 +209,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             draw.EmitRaw(ViewCanvas.Text((MockupWidth - 14) * K, 124 * K, ZoomTexts[st.Zoom % ZoomTexts.Length], White, 13 * K, L, ViewCanvasAlign.Right, GizmoTextStyle.HaloBold));
             draw.EmitRaw(ViewCanvas.Text((MockupWidth - 14 - TextWidth("16x", 13f) - 6) * K, 124 * K, ZoomWord, Grey, 10.5f * K, L, ViewCanvasAlign.Right));
             DrawMessage(draw, w, in st, live);
-            DrawChips(draw, labels, in st);
+            DrawChips(draw, labels, in st, live);
         }
 
         /// <summary>The weapon camera's frame: corner brackets only, nothing darkened.</summary>
@@ -324,8 +331,10 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
                     {
                         if (st.Trigger != 0) Line(draw, Firing, Bad, FiringHint, Title);
                         else if (st.OnTarget == 0) Line(draw, GunSlewing, Warn, GunSlewingHint, Title);
+                        else if (st.LockState == LockTracker.Tracking) Line(draw, TrackingMsg, Good, TrackingHint, Title);   // SD-S4d (mockup 27): a lock held, the gun on the lead
                         else Line(draw, ReadyToFire, Gold, st.FireMode == 2 ? HintAuto : st.FireMode == 1 ? HintBurst : HintSingle, Title);
                     }
+                    else if (st.LockState == LockTracker.Lost) Line(draw, LockLost, Bad, LockLostHint, Title);   // SD-S4d: fire is held until the next TRACK
                     else if (!live) Line(draw, HeldInPause, Warn, HeldInPauseHint, Title);
                     else if (w != null && FireControlUnitBehavior.Reloading(w, st.Weapon)) Line(draw, Reloading, Warn, ReloadingHint, Title);
                     else if (w != null && !FireControlUnitBehavior.Deployed(w, st.Weapon)) Line(draw, NotDeployed, Warn, NotDeployedHint, Title);
@@ -341,8 +350,15 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
         }
 
         // -- the chips through HudPanel (D-122 / D-128), right-aligned -----------------------------------------------------------------
-        private static void DrawChips(IDebugDrawBuilder draw, Labels labels, in FireControlUnitState st)
+        private static void DrawChips(IDebugDrawBuilder draw, Labels labels, in FireControlUnitState st, bool live)
         {
+            // SD-S4d (mockup 27): the aim chips sit in a row above the commands, so the six commands keep their place; a type with a lock tracker has TRACK
+            if (st.LockLossSeconds > 0f)
+            {
+                int t = ControlUnitChannels.Track;
+                float wi = labels.Width[t];
+                HudPanel.Button(draw, Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button, t, P(ChipRight - wi, AimRowY), new Vector2(wi, ChipH) * K, labels.Chip[t], labels.Badge[t], StateOf(in st, t, live), labels.Key[t], L);
+            }
             float xx = ChipRight;
             for (int k = ChipOrder.Length - 1; k >= 0; k--)
             {
@@ -377,16 +393,65 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
         }
 
         /// <summary>Where the barrel points against the cross (mockup px from the centre): the lay minus the actual aim, in degrees x the frame's pixels per degree (the cross is the lay).</summary>
-        public static Vector2 GunOffset(in FireControlUnitState st, float fovDegrees)
+        public static Vector2 GunOffset(in FireControlUnitState st, float fovDegrees) => OffsetOf(st.AimAz, st.AimEl, st.LayAz, st.LayEl, fovDegrees);
+
+        /// <summary>Where a direction (<paramref name="az"/>, <paramref name="el"/>, radians) is against the cross - the sight's own line (<paramref name="layAz"/>, <paramref name="layEl"/>) - in mockup px from the
+        /// frame's centre: to the right for clockwise of it, up for above it, clamped inside the frame (the GUN marker, the lock box and the LEAD pipper share this one rule).</summary>
+        public static Vector2 OffsetOf(float az, float el, float layAz, float layEl, float fovDegrees)
         {
             float pxPerDeg = MockupHeight / MathF.Max(fovDegrees, 0.1f);
             const float Deg = 180f / MathF.PI;
-            float dAz = st.LayAz - st.AimAz;
+            float dAz = layAz - az;
             while (dAz > MathF.PI) dAz -= 2f * MathF.PI;
             while (dAz < -MathF.PI) dAz += 2f * MathF.PI;
             float dx = Math.Clamp(dAz * Deg * pxPerDeg, -(MockupWidth / 2f - 40f), MockupWidth / 2f - 40f);
-            float dy = Math.Clamp(-(st.AimEl - st.LayEl) * Deg * pxPerDeg, -(MockupHeight / 2f - 50f), MockupHeight / 2f - 50f);
+            float dy = Math.Clamp(-(el - layEl) * Deg * pxPerDeg, -(MockupHeight / 2f - 50f), MockupHeight / 2f - 50f);
             return new Vector2(dx, dy);
+        }
+
+        private static readonly Rgba32 LeadColour = new(95, 215, 240);
+
+        /// <summary>
+        /// SD-S4d (mockup 27): while a lock is held - the TRACKING box (green corners) on the target with its label "TGT n m", and the LEAD pipper (a cyan diamond, dotted from the target's middle) where the MUSCLE
+        /// aims the round (<c>WeaponTaskStatus.AimPoint</c>, copied by the unit): ahead of a crossing target by the lead. Both are the unit's published angles against the cross; the HUD calculates nothing.
+        /// </summary>
+        private void DrawLock(IDebugDrawBuilder draw, in FireControlUnitState st, float fov)
+        {
+            if (st.LockState != LockTracker.Tracking || st.TargetNet == 0 || st.LayInit == 0) return;
+            const float cx = MockupWidth / 2f, cy = MockupHeight / 2f, hw = 29f, hh = 17f, leg = 9f;
+            var o = OffsetOf(st.TargetAz, st.TargetEl, st.LayAz, st.LayEl, fov);
+            float bx = cx + o.X, by = cy + o.Y;
+            for (int sx = -1; sx <= 1; sx += 2)
+                for (int sy = -1; sy <= 1; sy += 2)
+                {
+                    float px = bx + sx * hw, py = by + sy * hh;
+                    HLine(draw, px, py, px - sx * leg, py, Good, 1.8f);
+                    HLine(draw, px, py, px, py - sy * leg, Good, 1.8f);
+                }
+            draw.EmitRaw(ViewCanvas.Text(bx * K, (by + hh + 14) * K, TargetText((int)MathF.Round(st.TargetRange)), Good, 10.5f * K, L, ViewCanvasAlign.Centre, GizmoTextStyle.HaloBold));
+            if (st.LeadKnown == 0) return;
+            var l = OffsetOf(st.LeadAz, st.LeadEl, st.LayAz, st.LayEl, fov);
+            float lx = cx + l.X, ly = cy + l.Y;
+            if (MathF.Abs(lx - bx) + MathF.Abs(ly - by) > 8f) HLine(draw, bx, by, lx, ly, LeadColour, 0.8f);
+            const float d = 6f;
+            HLine(draw, lx, ly - d, lx + d, ly, LeadColour, 1.4f);
+            HLine(draw, lx + d, ly, lx, ly + d, LeadColour, 1.4f);
+            HLine(draw, lx, ly + d, lx - d, ly, LeadColour, 1.4f);
+            HLine(draw, lx - d, ly, lx, ly - d, LeadColour, 1.4f);
+            draw.EmitRaw(ViewCanvas.Text((lx + 10) * K, (ly - 8) * K, LeadWord, LeadColour, 10 * K, L, style: GizmoTextStyle.HaloBold));
+        }
+
+        /// <summary>"TGT 620 m" - the locked target's range in whole metres.</summary>
+        private HudText TargetText(int metres)
+        {
+            if (_target.Set && _target.Key == metres) return _target.Text;
+            Span<char> s = stackalloc char[20];
+            "TGT ".AsSpan().CopyTo(s);
+            if (!metres.TryFormat(s[4..], out int len, default, CultureInfo.InvariantCulture)) len = 0;
+            int at = 4 + len;
+            s[at++] = ' '; s[at++] = 'm';
+            _target = new Cached { Key = metres, Set = true, Text = new HudText(s[..at]) };
+            return _target.Text;
         }
 
         private static void DrawGun(IDebugDrawBuilder draw, in FireControlUnitState st, float fov, bool live)

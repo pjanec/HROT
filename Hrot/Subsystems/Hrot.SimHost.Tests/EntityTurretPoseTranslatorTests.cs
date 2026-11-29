@@ -220,13 +220,14 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(250f, line.RangeM);
             Assert.Equal(7100, line.DeviceNetworkId);   // SD-S4b - the fire-control device the order fires for, and the launch seq it acted on: the muscle resolves the device on ITS node
             Assert.Equal(5u, line.DeviceLaunchSeq);
-            muscle.SetComponent(muscleTurret, new WeaponTaskStatus { Epoch = 4, State = WeaponTaskState.OnTarget, AimPoint = new System.Numerics.Vector3(150f, 200f, 3f), MeasuredRange = 250f });
+            muscle.SetComponent(muscleTurret, new WeaponTaskStatus { Epoch = 4, State = WeaponTaskState.OnTarget, AimPoint = new System.Numerics.Vector3(150f, 200f, 3f), MeasuredRange = 250f, SightHit = 7301 });
             statusOut.ScanAndPublish(muscle);
             Thread.Sleep(300);
             using (var cmd = new EntityCommandBuffer()) { statusIn.PollIngress(cmd, brain); cmd.Playback(brain); }
             var report = brain.GetComponentRO<WeaponTaskStatus>(brainTurret);
             Assert.Equal(new System.Numerics.Vector3(150f, 200f, 3f), report.AimPoint);
             Assert.Equal(250f, report.MeasuredRange);
+            Assert.Equal(7301, report.SightHit);   // SD-S4d - the body the muscle's sight line met crosses to the brain (TRACK's candidate)
         }
     }
 }

@@ -119,6 +119,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             if (!turret.IsNull && world.IsComponentTypeRegistered<WeaponTaskStatus>() && world.HasComponent<WeaponTaskStatus>(turret)) status = world.GetComponentRO<WeaponTaskStatus>(turret);
             st.OnTarget = status.State == WeaponTaskState.OnTarget ? (byte)1 : (byte)0;
             st.MeasuredRange = status.MeasuredRange;
+            st.SightHit = status.SightHit;
             if (!weapon.IsNull && Muzzle.TryOf(world, weapon, 0, out _, out var forward) && forward.LengthSquared() > 0.25f)
             {
                 forward = Vector3.Normalize(forward);
@@ -133,15 +134,24 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             st.RngPos = rngPos;
             if (rngPos == 0) st.HeldRange = 0f;
 
-            // the stick: a lay RATE, integrated on LIVE frames only (D-151, D-83) - and only while powered
+            // TRACK (SD-S4d, D-174): designate what the cross is on, hold it while the sight sees it, lose it after the type's seconds unseen
+            bool following = Lock(ref st, moved[ControlUnitChannels.Track], live, dt, world, weapon, status.AimPoint, out var lockAt);
+
+            // the stick: a lay RATE, integrated on LIVE frames only (D-151, D-83) - and only while powered; a held lock turns the sight head itself (the stick is ignored while TRACKING)
             if (live && dt > 0f && st.LayInit != 0 && (st.Phase == FireControlPhase.Standby || st.Phase == FireControlPhase.Armed))
             {
-                st.LayAz = Wrap(st.LayAz - yaw * SlewDegPerSec * Deg * dt);   // stick right = clockwise
-                st.LayEl = Math.Clamp(st.LayEl + pitch * SlewDegPerSec * Deg * dt, MinElevationDeg * Deg, MaxElevationDeg * Deg);
+                if (following) LockTracker.Slew(ref st.LayAz, ref st.LayEl, lockAt, dt);
+                else
+                {
+                    st.LayAz = Wrap(st.LayAz - yaw * SlewDegPerSec * Deg * dt);   // stick right = clockwise
+                    st.LayEl = st.LayEl + pitch * SlewDegPerSec * Deg * dt;
+                }
+                st.LayEl = Math.Clamp(st.LayEl, MinElevationDeg * Deg, MaxElevationDeg * Deg);
             }
 
             // the trigger: SINGLE / BURST one launch request per FIRE press, AUTO the held level; only on a live frame with the weapon ready (a pause refuses, never remembers, D-78)
-            bool ready = st.Phase == FireControlPhase.Armed && loaded && live && FireControlUnitBehavior.Deployed(world, weapon) && !FireControlUnitBehavior.Reloading(world, weapon);
+            // a LOST lock holds fire until the next TRACK (D-174: the operator designated a target that is gone - nothing fires on the line it left)
+            bool ready = st.Phase == FireControlPhase.Armed && loaded && live && st.LockState != LockTracker.Lost && FireControlUnitBehavior.Deployed(world, weapon) && !FireControlUnitBehavior.Reloading(world, weapon);
             st.Ready = ready ? (byte)1 : (byte)0;
             st.Trigger = ready && st.FireMode == 2 && fireHeld ? (byte)1 : (byte)0;
             if (ready && st.FireMode != 2 && moved[ControlUnitChannels.Fire] > 0) { unchecked { st.LaunchSeq++; } st.LaunchedAt = now; }
@@ -154,7 +164,11 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             fc.Selected = st.Selected;
             fc.Trigger = st.Trigger;
             fc.FireMode = st.FireMode;
-            fc.Aim = FireControlAims.Line;
+            bool tracking = st.LockState == LockTracker.Tracking && st.TargetNet != 0;
+            fc.Aim = tracking ? FireControlAims.Lock : FireControlAims.Line;   // SD-S4d (D-173): a held lock is aimed (led) by the muscle; else the cross's line
+            fc.Target = new Fdp.Toolkit.Replication.EntityRef(tracking ? st.TargetNet : 0);
+            fc.TargetSeq = st.TargetSeq;
+            fc.LockState = st.LockState;
             fc.Zoom = st.Zoom;
             fc.RangeM = st.HeldRange;
             fc.LayDir = st.LayInit != 0 ? Direction(st.LayAz, st.LayEl) : default;
@@ -170,6 +184,58 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             DeviceLooks.Follow(world, self, DeviceOptics.FovDegrees(Magnification(st.Zoom)));
             return NodeStatus.Running;
         }
+
+        /// <summary>
+        /// SD-S4d (D-174 / D-180) - the lock: TRACK (a LIVE frame only - a lock designates, so it is refused in a pause, as FIRE is) takes the body the muscle's sight line met (<c>WeaponTaskStatus.SightHit</c>) as the
+        /// target, or - with nothing under the cross - lets a held lock go. A held lock is judged each tick by <see cref="LockTracker"/> (the field and the line of sight from the weapon's muzzle, the type's seconds
+        /// unseen on SIM time); a target that is gone or down releases it. True while the sight head should FOLLOW the target (<paramref name="to"/> = from the muzzle to its middle).
+        /// </summary>
+        private static bool Lock(ref FireControlUnitState st, int track, bool live, float dt, EntityRepository world, Entity weapon, Vector3 leadPoint, out Vector3 to)
+        {
+            to = default;
+            st.TargetRange = 0f; st.LeadKnown = 0;   // the HUD's lock box and LEAD pipper exist only while a lock is held (set below)
+            if (st.LockLossSeconds <= 0f) return false;   // a type with no TRACK
+            if (weapon.IsNull || (st.Phase != FireControlPhase.Standby && st.Phase != FireControlPhase.Armed))
+            {
+                st.LockState = LockTracker.Search; st.TargetNet = 0; st.LockUnseen = 0f;   // switched off, or the weapon taken: nothing held
+                return false;
+            }
+            if (track > 0 && live)
+            {
+                var candidate = st.SightHit != 0 ? new Fdp.Toolkit.Replication.EntityRef(st.SightHit).Resolve(world) : Entity.Null;
+                if (Lockable(world, candidate, weapon))
+                {
+                    if (st.TargetNet != st.SightHit || st.LockState != LockTracker.Tracking) { st.TargetNet = st.SightHit; unchecked { st.TargetSeq++; } }
+                    st.LockState = LockTracker.Tracking; st.LockUnseen = 0f;
+                }
+                else { st.LockState = LockTracker.Search; st.TargetNet = 0; st.LockUnseen = 0f; }   // nothing under the cross: TRACK lets go (also after LOST)
+            }
+            if (st.LockState != LockTracker.Tracking) return false;
+            var target = st.TargetNet != 0 ? new Fdp.Toolkit.Replication.EntityRef(st.TargetNet).Resolve(world) : Entity.Null;
+            if (!Lockable(world, target, weapon)) { st.LockState = LockTracker.Search; st.TargetNet = 0; st.LockUnseen = 0f; return false; }   // gone or down: released, not lost
+            Vector3 eye = Muzzle.TryOf(world, weapon, 0, out var muzzle, out _) ? muzzle : world.GetComponentRO<SimTransform>(weapon).Position;
+            var mid = world.GetComponentRO<SimTransform>(target).Position + new Vector3(0f, 0f, LockTracker.MidHeightM);
+            float fov = DeviceOptics.FovDegrees(Magnification(st.Zoom));
+            bool seen = LockTracker.Sees(eye, Direction(st.LayAz, st.LayEl), fov, mid, Fdp.Toolkit.World.WorldQuery.Of(world));
+            st.LockState = LockTracker.Step(ref st.LockUnseen, seen, dt, st.LockLossSeconds);
+            if (st.LockState == LockTracker.Lost) { st.TargetNet = 0; return false; }   // unseen too long: fire is held until the next TRACK
+            to = mid - eye;
+            st.TargetRange = to.Length();
+            Bearing(to, out st.TargetAz, out st.TargetEl);
+            if (leadPoint != default) { Bearing(leadPoint - eye, out st.LeadAz, out st.LeadEl); st.LeadKnown = 1; }
+            return true;
+        }
+
+        private static void Bearing(Vector3 v, out float az, out float el)
+        {
+            az = MathF.Atan2(v.Y, v.X);
+            el = v.LengthSquared() > 1e-6f ? MathF.Asin(Math.Clamp(v.Z / v.Length(), -1f, 1f)) : 0f;
+        }
+
+        /// <summary>A body a lock may hold: alive, placed, not the weapon itself and still standing (a down target is not tracked).</summary>
+        private static bool Lockable(EntityRepository world, Entity e, Entity weapon)
+            => !e.IsNull && e != weapon && world.IsAlive(e) && world.HasComponent<SimTransform>(e)
+               && (!world.IsComponentTypeRegistered<Health>() || !world.HasComponent<Health>(e) || world.GetComponentRO<Health>(e).Current > 0f);
 
         private static float Wrap(float a)
         {

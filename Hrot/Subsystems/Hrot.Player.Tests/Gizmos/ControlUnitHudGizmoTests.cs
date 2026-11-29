@@ -358,6 +358,61 @@ namespace Hrot.Player.Tests.Gizmos
             Assert.True(ControlUnitHudGizmo.GunOffset(in st, 10f).X < 0f);
         }
 
+        /// <summary>
+        /// SD-S4d (mockup 27, D-174 / D-175 / D-180) - the LOCK on the HUD: TRACKING draws the green box on the target (left of the cross when it is counter-clockwise of the sight, above when higher) with its "TGT 620 m"
+        /// label, the LEAD pipper (cyan) where the muscle aims, the "TRACKING" message and the TRACK chip LIT in the aim row above the six commands; LOST draws no box, says "LOCK LOST" and TRACK is pressable again;
+        /// in a pause TRACK is greyed (a lock designates); a type with no tracker (no <c>LockLossSeconds</c>) has no TRACK chip.
+        /// Red-proof (compiles): the box's offset taken as lay minus target (sign flipped) ==> the box is on the wrong side ==> red.
+        /// </summary>
+        /// <summary>SD-S4d - the unit as the console tick leaves it with a lock held: the target 2 deg left of and 1 deg above the cross, the lead 4 deg left of it.</summary>
+        private FireControlUnitState Tracking()
+        {
+            var st = State(FireControlPhase.Armed, ready: 1, onTarget: 1);
+            st.LockLossSeconds = 3f; st.LockState = LockTracker.Tracking; st.TargetNet = 7001; st.TargetRange = 620f;
+            st.TargetAz = st.LayAz + 2f * Deg; st.TargetEl = st.LayEl + 1f * Deg;
+            st.LeadAz = st.LayAz + 4f * Deg; st.LeadEl = st.LayEl + 1f * Deg; st.LeadKnown = 1;
+            UnitMemory.Ref<FireControlUnitState>(_w, _d) = st;
+            return st;
+        }
+
+        [Fact]
+        public void SDS4d_TheLock_TheBoxOnTheTarget_TheLeadPipper_TheTrackChip_AndLostSaysSo()
+        {
+            var st = State(FireControlPhase.Armed, ready: 1, onTarget: 1);
+            Assert.DoesNotContain(Buttons(Frame()), b => b.PanelElement == ControlUnitChannels.Track && b.PanelKind == (byte)Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button);   // no tracker in the type
+
+            st = Tracking();   // the target 2 deg counter-clockwise (left) and 1 deg above the cross
+            var run = Frame();
+            float fov = DeviceOptics.FovDegrees(FireControlUnitConsole.Magnification(st.Zoom));
+            var want = ControlUnitHudGizmo.OffsetOf(st.TargetAz, st.TargetEl, st.LayAz, st.LayEl, fov);
+            Assert.True(want.X < 0f && want.Y < 0f, $"left of and above the cross: {want}");
+            var label = TextOf(run, "TGT 620 m");
+            Assert.Equal(FireControlUnitHudGizmo.Good, label.Color);
+            Assert.Equal((ControlUnitHudGizmo.MockupWidth / 2f + want.X) * K, label.TextX, 1);
+            Assert.Contains(run, p => p.Shape == DebugPrimitiveShape.Line && p.Color.Equals(FireControlUnitHudGizmo.Good));   // the box's corners
+            var lead = TextOf(run, "LEAD");
+            var wantLead = ControlUnitHudGizmo.OffsetOf(st.LeadAz, st.LeadEl, st.LayAz, st.LayEl, fov);
+            Assert.True(wantLead.X < want.X, "the lead is ahead of the target in its direction of travel (further counter-clockwise: left of the box)");
+            Assert.Equal((ControlUnitHudGizmo.MockupWidth / 2f + wantLead.X + 10f) * K, lead.TextX, 1);   // the label hangs off the pipper
+            Assert.NotEqual(FireControlUnitHudGizmo.Good, lead.Color);                                    // in the lead's own colour, not the box's green
+            Assert.Equal(FireControlUnitHudGizmo.Good, TextOf(run, "TRACKING").Color);
+            Assert.Equal(PanelButtonState.Lit, Chip(run, ControlUnitChannels.Track).PanelState);
+            Assert.Equal(ControlUnitHudGizmo.AimRowY * K, Chip(run, ControlUnitChannels.Track).PanelY, 1);
+            Assert.Equal(6, Buttons(run).Count(b => b.PanelKind == (byte)Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button && Math.Abs(b.PanelY - ControlUnitHudGizmo.ChipY * K) < 0.5f));   // the six commands keep their row
+
+            Paused(true);
+            Assert.Equal(PanelButtonState.Disabled, Chip(Frame(), ControlUnitChannels.Track).PanelState);   // a lock designates: refused in a pause
+            Paused(false);
+
+            st.LockState = LockTracker.Lost; st.TargetNet = 0; st.TargetRange = 0f; st.LeadKnown = 0; st.Ready = 0;
+            UnitMemory.Ref<FireControlUnitState>(_w, _d) = st;
+            run = Frame();
+            Assert.Equal(FireControlUnitHudGizmo.Bad, TextOf(run, "LOCK LOST").Color);
+            Assert.DoesNotContain(Texts(run), t => t.StartsWith("TGT", StringComparison.Ordinal));
+            Assert.DoesNotContain("LEAD", Texts(run));
+            Assert.Equal(PanelButtonState.Normal, Chip(run, ControlUnitChannels.Track).PanelState);
+        }
+
         /// <summary>Review aid: with HROT_HUD_DUMP set, the frames of panels 20, 21 and 23 are written as JSON for scripts/render-hud-dump.py.</summary>
         [Fact]
         public void SDS4c_ReviewDump_OfPanels20_21_23_WhenAsked()
@@ -391,6 +446,7 @@ namespace Hrot.Player.Tests.Gizmos
             Dump("20-rws-armed", State(FireControlPhase.Armed, mode: 1, ready: 1, onTarget: 0));
             Dump("21-rws-firing", State(FireControlPhase.Armed, mode: 2, ammo: 42, ready: 1, onTarget: 1, trigger: 1));
             Dump("23-rws-paused", State(FireControlPhase.Armed, mode: 0, ready: 0, onTarget: 1), paused: true);
+            Dump("27-rws-tracking", Tracking());
             Dump("0-rws-off", State(FireControlPhase.Off));
             Dump("0-rws-test", State(FireControlPhase.Test, testLeft: 1.1f));
         }
@@ -401,7 +457,7 @@ namespace Hrot.Player.Tests.Gizmos
         {
             var states = new[]
             {
-                State(FireControlPhase.Test, testLeft: 1.5f), State(FireControlPhase.Standby), State(FireControlPhase.Armed, ready: 1, onTarget: 1), State(FireControlPhase.Armed, mode: 2, ready: 1, trigger: 1),
+                State(FireControlPhase.Test, testLeft: 1.5f), State(FireControlPhase.Standby), State(FireControlPhase.Armed, ready: 1, onTarget: 1), State(FireControlPhase.Armed, mode: 2, ready: 1, trigger: 1), Tracking(),
             };
             foreach (var st in states)
             {

@@ -153,6 +153,45 @@ namespace Fdp.Toolkit.Combat.Tests
         }
 
         /// <summary>
+        /// D-174 - TRACK's candidate: the muscle names (by NETWORK ID, on the status) the body its sight line meets first - the same trace that ranges the line - also when the range is HELD (the aim point
+        /// stays at the held range, the cross is still on the body); a line that meets no body names none, so TRACK finds nothing.
+        /// Red-proof (compiles): <c>SightHit</c> not written by the dispatcher ==> 0 ==> red.
+        /// </summary>
+        [Fact]
+        public void SDS4d_Line_NamesTheBodyItMet_ByNetworkId_AlsoWhenHeld_AndNothingOnAMiss()
+        {
+            _world.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+            _world.RegisterComponent<NetworkIdentity>();
+            var grid = global::CarKinem.Spatial.SpatialHashGrid.Create(100, 100, 20f, 1000, Fdp.Core.Collections.Allocator.Persistent, originX: -1000f, originY: -1000f);
+            try
+            {
+                grid.Clear();
+                var body = _world.CreateEntity();
+                _world.AddComponent(body, new SimTransform { Position = new Vector3(200f, 0f, 0f), Rotation = Quaternion.Identity });
+                _world.AddComponent(body, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 1f, Height = 10f, CollisionLayer = 1 });
+                _world.AddComponent(body, new NetworkIdentity { Value = 4242 });
+                grid.Add(body, new Vector2(200f, 0f));
+                _world.SetSingleton(new global::CarKinem.Spatial.SpatialGridData { Grid = grid });
+                var (_, turret) = Gun();
+
+                _world.AddOrSet(turret, new WeaponTask { Mode = WeaponTaskMode.Track, AimMode = AimModes.Line, Direction = Vector3.UnitX, Epoch = 1 });
+                Run(5);
+                Assert.Equal(4242, Status(turret).SightHit);
+                Assert.InRange(Status(turret).MeasuredRange, 197f, 201f);
+
+                _world.AddOrSet(turret, new WeaponTask { Mode = WeaponTaskMode.Track, AimMode = AimModes.Line, Direction = Vector3.UnitX, RangeM = 90f, Epoch = 2 });
+                Run(5);
+                Assert.Equal(90f, Status(turret).MeasuredRange);                   // held: aimed at 90 m
+                Assert.Equal(4242, Status(turret).SightHit);                       // the cross is still on the body
+
+                _world.AddOrSet(turret, new WeaponTask { Mode = WeaponTaskMode.Track, AimMode = AimModes.Line, Direction = Vector3.UnitY, Epoch = 3 });
+                Run(5);
+                Assert.Equal(0, Status(turret).SightHit);                          // nothing on this line
+            }
+            finally { grid.Dispose(); }
+        }
+
+        /// <summary>
         /// D-181 - a LINE swung round (the operator turns the sight) is the SAME order: the pose follows with no new epoch and the rounds fired so far keep counting; the gun lays at the
         /// ranged point (the pose points where the line meets, not along the line).
         /// </summary>

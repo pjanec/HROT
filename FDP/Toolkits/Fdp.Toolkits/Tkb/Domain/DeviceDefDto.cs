@@ -62,6 +62,9 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// SELECT steps the weapon, the stick slews the lay, the view is the weapon's sight. Unset = the MOUNTED one-weapon profile (the launcher sight unit).</summary>
         public bool ControlUnit { get; init; }
 
+        /// <summary>SD-S4d (sec 3.13g D-174) - seconds a TRACKed target may stay unseen (out of the sight's field, or behind cover) before the lock is LOST; 0 = the unit has no TRACK (no lock tracker).</summary>
+        public float LockLossSeconds { get; init; }
+
         /// <summary>SD-S4 (sec 3.13b D-93) - seconds of SIM time the power-up self-test takes before STANDBY (0 = none: a box with a joystick).</summary>
         public float TestSeconds { get; init; }
 

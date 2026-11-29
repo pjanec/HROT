@@ -110,6 +110,9 @@ namespace Fdp.Toolkit.Combat.Components
         public Vector3 AimPoint;
         /// <summary>SD-S4c (D-181; APPENDED) - <see cref="AimModes.Line"/>: the range the muscle measured under the line (m, rounded to 1 m; 0 = nothing met) - what RANGE latches.</summary>
         public float MeasuredRange;
+        /// <summary>SD-S4d (D-174; APPENDED) - <see cref="AimModes.Line"/>: the NETWORK ID of the body the sight line meets first (0 = terrain or nothing) - the candidate a console's TRACK designates. The muscle writes it from the
+        /// same trace that ranges the line, so the device never traces (nor reads a body) across nodes.</summary>
+        public int SightHit;
     }
 
     /// <summary>SD-S4c (DESIGN_Simulated_Devices sec 3.13g D-175) - the values of <see cref="WeaponTask.AimMode"/> (and of the fire intent's).</summary>

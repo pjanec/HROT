@@ -122,7 +122,7 @@ namespace Hrot.Map.Common.Replication.Egress
                 {
                     ParentNetworkId = hullNet, PartId = partId, Epoch = status.Epoch,
                     State = (byte)status.State, Reason = (byte)status.Reason, RoundsFired = status.RoundsFired,
-                    AimPointX = status.AimPoint.X, AimPointY = status.AimPoint.Y, AimPointZ = status.AimPoint.Z, MeasuredRange = status.MeasuredRange,   // SD-S4c
+                    AimPointX = status.AimPoint.X, AimPointY = status.AimPoint.Y, AimPointZ = status.AimPoint.Z, MeasuredRange = status.MeasuredRange, SightHit = status.SightHit,   // SD-S4c / SD-S4d
                 };
                 long key = TurretPartKey.Pack(hullNet, partId);
                 if (_instances.Unchanged(key, sample)) continue;

@@ -59,7 +59,9 @@ namespace Fdp.Toolkit.Combat.Systems
             if (task.AimMode == AimModes.Line)
             {
                 // SD-S4c (D-181) - a sight LINE: the muscle ranges it (the SAME trace the laser rangefinder uses) and aims at the point at that range
-                if (!LinePoint(repo, hull, task, out aim, out measured)) return Failed(status, WeaponTaskFailure.NoTarget);
+                if (!LinePoint(repo, hull, task, out aim, out measured, out var sightHit)) return Failed(status, WeaponTaskFailure.NoTarget);
+                // SD-S4d (D-174) - and names the body it met: the candidate a console's TRACK designates (a network id - the device never traces)
+                if (!sightHit.IsNull) status.SightHit = Fdp.Toolkit.Replication.Services.NetworkIdResolver.RuntimeNetworkIdOf(repo, sightHit);
             }
             else if (task.Target.IsNull)
                 aim = task.Point;
@@ -172,17 +174,20 @@ namespace Fdp.Toolkit.Combat.Systems
         /// own carrier group), &gt; 0 = a held range. The point goes to the weapon as an operator point and <c>BallisticAim.Solve</c> lays it from the barrel's own pivot - so the offset
         /// between sight and barrel (parallax) is solved, not ignored. False when the order has no direction.
         /// </summary>
-        private static bool LinePoint(EntityRepository repo, Entity hull, in WeaponTask task, out Vector3 point, out float range)
+        private static bool LinePoint(EntityRepository repo, Entity hull, in WeaponTask task, out Vector3 point, out float range, out Entity hit)
         {
-            point = default; range = 0f;
+            point = default; range = 0f; hit = Entity.Null;
             if (task.Direction.LengthSquared() < 0.25f) return false;
             var dir = Vector3.Normalize(task.Direction);
             var origin = Fdp.Toolkit.Behavior.Devices.FireControls.GuideLine(repo, DeviceOf(repo, in task), out var from, out _)
                 ? from : ShotOrigin.Eye(repo, hull, out _);
-            if (task.RangeM > 0f) { range = task.RangeM; point = origin + dir * range; return true; }
             var end = origin + dir * Fdp.Toolkit.Behavior.Devices.LaserSpots.MaxRangeM;
             var crossings = s_crossings ??= new List<Fdp.Toolkit.World.TraceCrossing>(32);
-            if (Fdp.Toolkit.Behavior.Devices.SightTrace.Trace(repo, Fdp.Toolkit.World.WorldQuery.Of(repo), hull, origin, end, crossings, out float t, out _, out _))
+            // the line is always traced: a held range keeps the aim point where it was held, but TRACK still needs to know what the cross is on (SD-S4d)
+            bool met = Fdp.Toolkit.Behavior.Devices.SightTrace.Trace(repo, Fdp.Toolkit.World.WorldQuery.Of(repo), hull, origin, end, crossings, out float t, out var body, out _);
+            if (met) hit = body;
+            if (task.RangeM > 0f) { range = task.RangeM; point = origin + dir * range; return true; }
+            if (met)
             {
                 range = t * Fdp.Toolkit.Behavior.Devices.LaserSpots.MaxRangeM;
                 point = origin + dir * range;
