@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — not built (user, `2026-11-29`)
-updated: 2026-11-29 (§10 the check-in request and response: the outside source, refusals with codes, the T1-screen variant, what the station flow receives, check-out; idempotent by requestId) · 2026-11-29 (§9 the full replicas.json example: device type, kit, tracker, calibration, the driver's channel → element map, outputs, maintenance; held state is runtime only) · 2026-11-29 (§8 the full stations.json example: per-scenario default spawn points, tracker hub + calibration, rack, check-in sources) · 2026-11-29 (§7 round 3: spawn POINTS and episode SITES are separate, linked entities; a lane is a preset (one site + one spawn point); the check-in names a spawn point or a role; association by assignment through the spawn point's site) · 2026-11-29 (§6 round 2: ONE spawn path through the deploy server (DeployRequest + Trainee + Devices), a ShootingLane IS a spawn area, episodes independent of players, association by place, an attempt = one participation, leaving closes his instance, binoculars prove the device path in slice 1) · 2026-11-29 (first draft — CHECK-IN: an outside system says "trainee X with replicas R… is at station S"; stations and replicas as registered data; spawning the trainee with his weapon and his rifle device bound to the physical replica; how evaluation learns who the trainee is, for scenarios and episodes, one or many)
-current-answer: ⭐ §10 check-in (E-27–E-29) · ⭐ §9 replicas.json · ⭐ §8 stations.json · ⭐ §7 (E-20–E-26: spawn points vs sites) · ⭐ §6 (E-10–E-19, WINS over E-4 / E-5 and §4 rows 2–3 where they differ) · the whole document
+updated: 2026-11-29 (§11 the deploy request with devices: DeployRequestTopic + Trainee + a fixed 4-device array, DeployStatusTopic + the devices' network ids; the server answers when man and devices exist; the station possesses and attaches) · 2026-11-29 (§10 the check-in request and response: the outside source, refusals with codes, the T1-screen variant, what the station flow receives, check-out; idempotent by requestId) · 2026-11-29 (§9 the full replicas.json example: device type, kit, tracker, calibration, the driver's channel → element map, outputs, maintenance; held state is runtime only) · 2026-11-29 (§8 the full stations.json example: per-scenario default spawn points, tracker hub + calibration, rack, check-in sources) · 2026-11-29 (§7 round 3: spawn POINTS and episode SITES are separate, linked entities; a lane is a preset (one site + one spawn point); the check-in names a spawn point or a role; association by assignment through the spawn point's site) · 2026-11-29 (§6 round 2: ONE spawn path through the deploy server (DeployRequest + Trainee + Devices), a ShootingLane IS a spawn area, episodes independent of players, association by place, an attempt = one participation, leaving closes his instance, binoculars prove the device path in slice 1) · 2026-11-29 (first draft — CHECK-IN: an outside system says "trainee X with replicas R… is at station S"; stations and replicas as registered data; spawning the trainee with his weapon and his rifle device bound to the physical replica; how evaluation learns who the trainee is, for scenarios and episodes, one or many)
+current-answer: ⭐ §11 deploy with devices (E-30–E-32) · ⭐ §10 check-in (E-27–E-29) · ⭐ §9 replicas.json · ⭐ §8 stations.json · ⭐ §7 (E-20–E-26: spawn points vs sites) · ⭐ §6 (E-10–E-19, WINS over E-4 / E-5 and §4 rows 2–3 where they differ) · the whole document
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §8 / §9 — §3's stations.json and replicas.json examples · ⛔ SUPERSEDED by §7 — §6 E-11 (a lane IS a spawn area ⇒ a site + a spawn point, E-20 / E-21), E-15 (association by place ⇒ by assignment, E-23), E-16 (members: lane ⇒ members: site, E-24) · ⛔ SUPERSEDED by §6 — E-4 (the flow spawns and outfits ⇒ the deploy server spawns and equips, E-10) · E-5 + §4 row 3 (an episode names its trainees ⇒ independent of players, E-14) · E-9 (devices later ⇒ binoculars in slice 1, E-19)
 known-conflict: none
@@ -533,3 +533,103 @@ Authorization: Bearer <the kiosk's credential, the trainee's session, or an inst
 | E-27 | ⭐⭐ **idempotent by `requestId`**: a kiosk retrying after a lost answer gets the SAME check-in, never a second one | a network retry must not hand out a replica twice |
 | E-28 | ⭐ **the response says whether the station's tracker SEES each replica** (`seen`): refused when the station has a tracker hub and does not see it (`ReplicaNotSeen`); a virtual replica is always seen | a dead battery is found at check-in, not on the firing line |
 | E-29 | ⭐ **the check-out returns what it closed**: the released replicas, and the attempt it ended (Aborted "left the lane") when he left a running episode or scenario | the kiosk and the instructor see the consequence |
+
+## 11. The DEPLOY REQUEST with devices — example *(🔒 user, `2026-11-29`: "show an example of the deploy request with devices")*
+
+**INVENTORY (§11):** `GameplayTopics.cs:22-42` (`DeployRequestTopic`: `RequestId`, `StationNodeId`, `Side`, `UnitNetId`, `Observe`, `Kit`, `AreaNetId`, `Leave`)
+· `:43-60` (`DeployStatusTopic`: `StationNodeId` (key), `RequestId`, `Accepted`, `Reason`, `UnitNetId`, `HolderStation`) · `PlayerSlotTopic`. Every addition
+below is **APPENDED** (R-42: an older node reads the fields it knows).
+
+### 11.1 The request — the topic with the appended fields
+
+```csharp
+[DdsTopic]
+public partial struct DeployRequestTopic
+{
+    [DdsManaged] public string RequestId;     // the caller's id; the status echoes it
+    public int  StationNodeId;                // the requesting station
+    public byte Side;                         // ForceId
+    public int  UnitNetId;                    // a placed unit, or a role (−TKB type for an implicit role); 0 = observe
+    public bool Observe;
+    public byte Kit;                          // S3: 0 = the role's own type, 1…3 = its extra kits
+    public int  AreaNetId;                    // S3: the spawn area — ⭐ now also a keyed SPAWN POINT (§7 E-22)
+    public bool Leave;                        // S12-3: the station leaves (= the training CHECK-OUT, §6 E-13)
+    // ── ⭐ APPENDED (§6 E-10) ───────────────────────────────────────────────────────────────────────────────
+    public FixedString64 Trainee;             // the trainee's KEY (a GUID as text); empty = a game player
+    public byte DeviceCount;                  // 0…4
+    public DeployDevices Devices;             // a fixed inline array of 4 (no variable-length data on the wire)
+}
+
+[InlineArray(4)] public struct DeployDevices { private DeployDevice _e; }
+public struct DeployDevice
+{
+    public long TkbType;                      // the device type to equip (650 = the rifle device of an AR kit; 641 = binoculars)
+    public FixedString32 Replica;             // the replica it serves ("R-0417", "B-V01") — the station attaches that replica's adapter
+    public sbyte Seat;                        // the carry station to equip into: −1 = the first free that accepts it (the hand for a weapon device)
+}
+```
+
+```jsonc
+// the same request as the station's flow fills it (rendered as JSON) — a rifle trainee on Lane 3, and binoculars on desk 7
+{ "requestId": "dr-5b81", "stationNodeId": 3, "side": "Friend",
+  "unitNetId": -70011,                       // the role "Trainee" of the range host (an implicit role: −its person TKB type)
+  "observe": false, "kit": 2,                // the role's kit "AR" (the replica's kit, by name → its index in the role)
+  "areaNetId": 20483,                        // the spawn point @Lane3FP (resolved from the station's default for this scenario, §8)
+  "leave": false,
+  "trainee": "7f3c1e2a-5b0d-4c51-9e3e-1f2a4b6c8d90",
+  "deviceCount": 1,
+  "devices": [ { "tkbType": 650, "replica": "R-0417", "seat": -1 } ] }
+
+{ "requestId": "dr-5b90", "stationNodeId": 7, "side": "Friend", "unitNetId": -70011, "observe": false, "kit": 0,
+  "areaNetId": 0,                            // 0 = the scenario's trainee spawn area (navigation's start)
+  "leave": false, "trainee": "9a11…", "deviceCount": 1,
+  "devices": [ { "tkbType": 641, "replica": "B-V01", "seat": -1 } ] }
+```
+
+### 11.2 The answer — the status topic with the appended fields
+
+```csharp
+public partial struct DeployStatusTopic
+{
+    [DdsKey] public int StationNodeId;
+    [DdsManaged] public string RequestId;
+    public bool Accepted;
+    [DdsManaged] public string Reason;        // refused: NoSuchUnit · WrongSide · … ⭐ + SpawnTaken · SpawnRefusesRole · DeviceNotEquippable · DeviceTypeUnknown
+    public int  UnitNetId;                    // the man spawned for him
+    public int  HolderStation;
+    // ── ⭐ APPENDED ──────────────────────────────────────────────────────────────────────────────────────────
+    public byte DeviceCount;
+    public DeployDeviceResults DeviceNetIds;  // [InlineArray(4)] of int: the equipped devices' network ids, in the request's order (0 = not equipped)
+}
+```
+
+```jsonc
+{ "stationNodeId": 3, "requestId": "dr-5b81", "accepted": true, "reason": "",
+  "unitNetId": 80112, "holderStation": 0, "deviceCount": 1, "deviceNetIds": [80113] }
+```
+
+```mermaid
+sequenceDiagram
+  participant F as station flow (station 3)
+  participant D as deploy server (DeployProcessorSystem)
+  participant W as the world
+  participant IO as DevicePanelIoBinding (station 3)
+  F->>D: DeployRequestTopic {role Trainee, kit AR, area @Lane3FP, trainee 7f3c…, devices [{650, R-0417}]}
+  D->>D: validate: side, role, kit, the spawn point free and accepting the role, each device type equippable
+  D->>W: spawn the role's man at @Lane3FP (the one creation path), facing down-range, with kit AR
+  D->>W: DeviceEquip.Equip(him, 650) → the rifle device in his hand
+  W-->>D: the man 80112 and the device 80113 EXIST
+  D-->>F: DeployStatusTopic {accepted, unit 80112, devices [80113]}
+  F->>W: possess 80112 (EntityOrders.Possess — the deploy path's own step)
+  F->>IO: Attach(device 80113, ReplicaRifleAdapter(R-0417: tracker T-12, its calibration, the station's tracker calibration))
+  F->>W: TraineeOf {attemptId?, site @Range3} on 80112 — the binder (an attempt starts if an episode runs at @Range3)
+```
+
+*What the picture shows that prose hid: the SERVER creates the man and his devices, the way it creates any player's man, and answers only once both exist.
+The STATION does the two things that are station-local: it possesses him, and it plugs the physical replica into the device it was given back by network id.*
+
+| # | decision | why |
+|---|---|---|
+| E-30 | ⭐⭐ **the server answers only when the man AND every requested device exist** (the S2-e rule extended to the devices), with their network ids in request order; a device that cannot be equipped refuses the WHOLE request (`DeviceNotEquippable`, the man not spawned) | the station must never hold a body without the device its replica feeds |
+| E-31 | ⭐ **the replica id travels with the device** in the request, so the server can record which replica each device serves (on the device: `ReplicaOf {id}`, unmanaged, recorded) and the station attaches by it | the replay and the debrief can say which physical replica fired |
+| E-32 | ⭐ **the KIT is chosen by NAME on the station** (the replica's `kit` → its index among the role's kits, from the deploy offer) and sent as today's `Kit` byte | the wire field stays as built |
