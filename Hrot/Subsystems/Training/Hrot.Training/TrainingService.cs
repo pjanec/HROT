@@ -419,9 +419,25 @@ public sealed partial class TrainingService
         {
             Sweep();
             var who = Auth(s); if (!who.Ok) return No<ProgressSnapshot>(who.Refusal!);
-            var (attempts, events) = History(who.Value.T.Key);
-            return Result<ProgressSnapshot>.Success(Snapshot(Areas(), attempts, events, _clock.UtcNow));
+            return ProgressCore(who.Value.T.Key);
         }
+    }
+
+    /// <summary>A trainee's progress by KEY, with no session — what the editor's debug routes show (CE-4722); GetProgress is the same computation.</summary>
+    public Result<ProgressSnapshot> ProgressOf(string traineeKey)
+    {
+        lock (_gate)
+        {
+            Sweep();
+            var t = _store.Trainee(traineeKey);
+            return t.Ok ? ProgressCore(traineeKey) : No<ProgressSnapshot>(t.Refusal!);
+        }
+    }
+
+    private Result<ProgressSnapshot> ProgressCore(string traineeKey)
+    {
+        var (attempts, events) = History(traineeKey);
+        return Result<ProgressSnapshot>.Success(Snapshot(Areas(), attempts, events, _clock.UtcNow));
     }
 
     public Result<ProgressHistory> GetHistory(SessionToken s, string area, DateTime fromUtc, DateTime toUtc, HistoryGrain grain)

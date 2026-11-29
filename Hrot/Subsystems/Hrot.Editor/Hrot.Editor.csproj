@@ -32,6 +32,7 @@
     <ProjectReference Include="..\..\Engine\Hrot.Traffic\Hrot.Traffic.csproj" />
     <ProjectReference Include="..\..\..\FDP\Toolkits\Fdp.Toolkits\Fdp.Toolkits.csproj" />
     <ProjectReference Include="..\Hrot.SimHost\Hrot.SimHost.csproj" />
+    <ProjectReference Include="..\Training\Hrot.Training\Hrot.Training.csproj" />   <!-- ⭐ CE-4722 — the editor OWNS the embedded training service (§24 ED-1) -->
     <ProjectReference Include="..\Hrot.CGF\Hrot.CGF.csproj" />
     <ProjectReference Include="..\Hrot.Orchestrator\Hrot.Orchestrator.csproj" />
 

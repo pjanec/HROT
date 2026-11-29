@@ -2660,6 +2660,73 @@ namespace Hrot.Editor.DebugApi
             ExampleArgsJson: "{\"Lane\":{\"Id\":\"dmg\",\"DisplayName\":\"Damage\"},\"When\":{\"$type\":\"PropertyMatch\",\"ComponentType\":\"Health\",\"PropertyPath\":\"Current\",\"Operator\":\"Changed\",\"Predicate\":{\"$type\":\"Numeric\"}}}",
             ExampleGist: "add a lane that marks every health change"),
 
+        // ⭐ CE-4722 (DESIGN_Training_Data_And_Rules §24) — the editor's training service
+        [("GET", "/training/clock")] = new RouteDoc(
+            Tool:    "get_training_clock",
+            Group:   "Y — node diagnostics",
+            Summary: "The training service's clock: its now, the system's, and the offset between them (CE-4722). It is the clock the lockout, the abandon sweep and the rehearsal cool-down read — not the simulation's time.",
+            Returns: "{ utc, systemUtc, offsetSeconds }",
+            Hint:    "No params. Example: get_training_clock({})",
+            Notes: new[] { "Only the editor owns a training service; other hosts answer 404 \"training is not hosted here\"." },
+            ExampleArgsJson: "{}",
+            ExampleGist: "what time the training service thinks it is"),
+
+        [("POST", "/training/clock")] = new RouteDoc(
+            Tool:    "set_training_clock",
+            Group:   "Y — node diagnostics",
+            Summary: "Move the training service's clock (CE-4722): to an absolute time, or forward by hours. Moves ONLY that clock — the simulation's time is untouched. The clock keeps running from the new value.",
+            Returns: "{ utc, systemUtc, offsetSeconds }",
+            Hint:    "Give exactly one of utc (ISO-8601, ending in Z) or addHours (a number, may be negative). Example: set_training_clock({addHours:25})",
+            Params: new RouteParam[]
+            {
+                new("utc", "string", false, "The time the service's clock should read now, ISO-8601 ending in Z"),
+                new("addHours", "number", false, "Move the clock by this many hours"),
+            },
+            Notes: new[] { "Use it to test a lockout that lifts, an attempt abandoned after 24 h, a rehearsal that reopens — without waiting." },
+            ExampleArgsJson: "{\"addHours\":25}",
+            ExampleGist: "jump the training clock a day ahead"),
+
+        [("GET", "/training/store/trainees")] = new RouteDoc(
+            Tool:    "get_training_trainees",
+            Group:   "Y — node diagnostics",
+            Summary: "Every trainee in the training store, the deleted ones included and flagged (CE-4722).",
+            Returns: "{ count, trainees:[{key, militaryId, firstName, lastName, unit, plans, active, dev, deleted, isDeleted, version}] }",
+            Hint:    "No params. Example: get_training_trainees({})",
+            Notes: new[] { "A read-only view; never a credential." },
+            ExampleArgsJson: "{}",
+            ExampleGist: "who is in the training roster"),
+
+        [("GET", "/training/store/trainee")] = new RouteDoc(
+            Tool:    "get_training_trainee",
+            Group:   "Y — node diagnostics",
+            Summary: "One trainee: his record, his attempts and his events (CE-4722).",
+            Returns: "{ trainee, attempts:[…], events:[…] }",
+            Hint:    "Req: key (query; get_training_trainees lists them). Example: get_training_trainee({key:\"dev-trainee-1\"})",
+            Params: new RouteParam[] { new("key", "string", true, "The trainee's key") },
+            Notes: new[] { "404 when there is no such trainee. ⛔ Never a PIN, a salt or a hash: the store does not hand them out." },
+            ExampleArgsJson: "{\"key\":\"dev-trainee-1\"}",
+            ExampleGist: "what the store holds about one trainee"),
+
+        [("GET", "/training/store/plans")] = new RouteDoc(
+            Tool:    "get_training_plans",
+            Group:   "Y — node diagnostics",
+            Summary: "Every training plan in the store (CE-4722), with its parts, steps and unlock rules.",
+            Returns: "{ count, plans:[{id, version, name, recommend, guided, parts:[…]}] }",
+            Hint:    "No params. Example: get_training_plans({})",
+            ExampleArgsJson: "{}",
+            ExampleGist: "what plans the NAS holds"),
+
+        [("GET", "/training/store/progress")] = new RouteDoc(
+            Tool:    "get_training_progress",
+            Group:   "Y — node diagnostics",
+            Summary: "A trainee's progress — per area his level, skills, proficiency, readiness and what re-training is owed — computed by the service core from his attempts and events, with no session (CE-4722).",
+            Returns: "{ trainee, progress:{ areas:[{area, level, skills, proficiency, readiness, rehearsalOpensUtc, retrainingOwed}] } }",
+            Hint:    "Req: key (query). Example: get_training_progress({key:\"dev-trainee-1\"})",
+            Params: new RouteParam[] { new("key", "string", true, "The trainee's key") },
+            Notes: new[] { "Evaluated at the training clock's now (set_training_clock moves it)." },
+            ExampleArgsJson: "{\"key\":\"dev-trainee-1\"}",
+            ExampleGist: "where a trainee stands"),
+
         [("GET", "/entities/{networkId}/journal/history")] = new RouteDoc(
             Tool:    "get_journal_history",
             Group:   "I — Replay",

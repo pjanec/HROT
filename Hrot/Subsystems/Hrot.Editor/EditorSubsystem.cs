@@ -466,6 +466,9 @@ namespace Hrot.Editor
                 ? w.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(sel).Value : null;
         /// <summary>⭐ CE-4292 — the rules bundle this host composed (forwarding rails).</summary>
         internal Hrot.Editor.AiShared.Rules.RulesBundle? RulesBundleForTest => _rulesBundle;
+        /// <summary>⭐ CE-4722 — the training service this editor owns (what the debug routes and, later, the station flow talk to).</summary>
+        public Hrot.Training.Hosting.TrainingHost? TrainingHost => _trainingHost;
+        internal Hrot.Editor.DebugApi.DebugApiService? DebugApiServiceForTest => _debugApiService;
         // ⭐ L-2 / CE-4320 — CE-4240's "open Mission summary when the exercise ends" moved INTO the RulesBundle (RulesBundle.WatchTheRun): every host that composes it now does it, and on Live start too
         private Fdp.Presentation.WindowManager.WindowManager? _rulesWindowManager;
         internal Hrot.Presentation.Windows.RulesWindow? RulesWindow => _rulesWindow;
@@ -709,6 +712,7 @@ namespace Hrot.Editor
         private BehaviorRegistry? _behaviorRegistry;
         /// <summary>The AI-debug service, kept so late-built collaborators can be handed to it.</summary>
         private Hrot.Editor.DebugApi.DebugApiService? _debugApiService;
+        private Hrot.Training.Hosting.TrainingHost? _trainingHost;   // ⭐ CE-4722 — the ONE embedded training service this editor owns
 
         // ?? AI behavior hot-reload coordinator ?????????????????????????????????
 
@@ -1839,6 +1843,10 @@ namespace Hrot.Editor
             //    Full surface: the behavior-trace tracer and the record/replay controller are wired below
             //    (own instances, dedicated to the API). See docs/MCP_Integration.md.
             {
+                // ⭐ CE-4722 (DESIGN_Training_Data_And_Rules §24 ED-1) — the editor OWNS one embedded training service. Built HERE, after the host start's content seed
+                //   (SubsystemOrchestrator.Initialize / EditorStrideSubsystem seed the NAS before this Initialize), over the NAS the seed filled. The debug API below
+                //   and the coming station flow (CE-4726) share it. ⛔ Not in StrideNodeShell: a player node has no owner (it reaches the service remotely, CE-4752).
+                _trainingHost = Hrot.Training.Hosting.TrainingHost.ForNas(Fdp.Toolkit.Orchestration.ContentLayout.NasRoot);
                 var portEnv = EnvVars.Read(EnvVars.HrotDebugApiPort);
                 if (!string.IsNullOrWhiteSpace(portEnv) && int.TryParse(portEnv, out var debugApiPort) && debugApiPort > 0)
                 {
@@ -1941,7 +1949,9 @@ namespace Hrot.Editor
                         //   RegisterWindows, which has not run yet) — so an eager call would capture
                         //   the empty pre-registration state and get_logs would stay empty forever.
                         logSinks: () => Fdp.Core.Logging.MessageLogSinks.ForDiagnostics(
-                            _wm?.MessageLogRegistry));
+                            _wm?.MessageLogRegistry),
+                        // ⭐ CE-4722 (§24 ED-2) — the editor's ONE training host, for /training/*. ⛔ The editor HOLDS it (the silent-default rule): a rail asserts it is passed.
+                        training: () => _trainingHost);
 
                     // ⭐⭐ MD-002 — the editor path has no PerspectiveScopedDispatcher, so it hands its own
                     //    kernel snapshot over directly. ⛔ On the cluster path this is NOT repeated: there
