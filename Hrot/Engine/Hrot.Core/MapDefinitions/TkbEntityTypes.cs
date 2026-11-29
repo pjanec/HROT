@@ -113,6 +113,8 @@ namespace Hrot.Map.Common
         /// <summary>SD-S4c (devices sec 3.13f D-155) - the REMOTE WEAPON STATION's 7.62 mm MG: uncrewed (<c>NeedsOperator = false</c>), no sensor of its own (it never fights by itself), a pintle in a vehicle's ring;
         /// commanded by a console (<see cref="Device_RwsConsole"/>). 620 measured free on every lane 2026-11-28.</summary>
         public const long WeaponSystem_RwsMg = 620;
+        /// <summary>SD-S4b (devices sec 3.13b D-97, sec 3.13f D-155) - the 9M14 MALYUTKA suitcase launcher: uncrewed (<c>NeedsOperator = false</c>), commanded by a <see cref="Device_MalyutkaBox"/> through <c>ControlledEntities</c> + <c>RemoteOperated</c>.</summary>
+        public const long WeaponSystem_Malyutka = 621;
 
         // ⭐⭐ Simulated devices S1e-1 (docs/designs/devices/DESIGN_Simulated_Devices.md §3.1 R7-4) — DEVICES (640–659, measured free on every lane
         //   2026-11-28): items a trainee operates whose logic is a behaviour on their own brain (Gen.Device). ⛔ PERMANENT WIRE VALUES.
@@ -132,6 +134,8 @@ namespace Hrot.Map.Common
         /// <summary>SD-S4c (sec 3.13f D-154 / D-155 / D-157) - the RWS CONSOLE: the fire-control unit in its CONTROL-UNIT profile - POWER - ARM - FIRE - VIEW - SELECT - ZOOM, the MODE and RNG switches and the stick;
         /// the device station of <see cref="Truck_HMMWV_Rws"/>. 645 measured free on every lane 2026-11-28.</summary>
         public const long Device_RwsConsole = 645;
+        /// <summary>SD-S4b (sec 3.13b D-97, sec 3.13f D-155) - the 9S415 MCLOS control box: POWER - ARM - FIRE - VIEW and two stick axes (YAW, PITCH), 8x sight, no self-test (<c>TestSeconds = 0</c>); commands <see cref="WeaponSystem_Malyutka"/>.</summary>
+        public const long Device_MalyutkaBox = 646;
 
         // Lifeforms
         public const long Infantry_Rifleman = 200;

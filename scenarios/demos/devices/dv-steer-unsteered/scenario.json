@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "berlin",
-    "description": "What: Simulated devices SD-S4 (the control of dv-steer-in-flight). The same world and presses; the trainee's look is held on a FIXED point - where the tank stood at the start - for the whole flight. Judge: The tank is never hit: the round flew the device's line, and a line that does not move cannot meet a tank that does. It proves that in dv-steer-in-flight the STICK (the look), not the AI's line onto the target, decided the hit. Fail: the tank hurt. Check: scripts/scenario-regression.sh dv-steer-unsteered"
+    "description": "What: Simulated devices SD-S4b (the control of dv-steer-in-flight). The same world and presses; the trainee's look is held on a FIXED point - where the tank stood at the start - for the whole flight. Judge: The tank is never hit: the round flew the device's line, and a line that does not move cannot meet a tank that does. It proves that in dv-steer-in-flight the STICK (the look), not the AI's line onto the target, decided the hit. Fail: the tank hurt. Check: scripts/scenario-regression.sh dv-steer-unsteered"
   },
   "entities": {
     "d5e1000f-0000-4000-8000-000000000001": {

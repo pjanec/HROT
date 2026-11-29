@@ -84,10 +84,13 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             bool firstTick = st.Profile == 0;
             if (st.Profile == 0)
             {
-                st.Profile = FireControlUnitConsole.IsControlUnit(world, self) ? (byte)2 : (byte)1;   // SD-S4c (D-172) - the ONE behaviour, two profiles: resolved once from the type
-                st.LockLossSeconds = DeviceTypes.Of(world, self)?.LockLossSeconds ?? 0f;   // SD-S4d (D-174) - a type with TRACK declares how long a lock may stay unseen
+                var dto = DeviceTypes.Of(world, self);
+                st.Profile = dto?.ControlUnit == true ? (byte)2 : (byte)1;   // SD-S4c (D-172) - the ONE behaviour, two profiles: resolved once from the type
+                st.LockLossSeconds = dto?.LockLossSeconds ?? 0f;   // SD-S4d (D-174) - a type with TRACK declares how long a lock may stay unseen
+                st.TypeTestSeconds = dto?.TestSeconds ?? (st.Profile == 2 ? FireControlUnitConsole.TestSeconds : TestSeconds);
+                st.OpticFov = dto is { Magnifications.Count: > 0 } ? DeviceOptics.FovDegrees(dto.Magnifications[0]) : FovDegrees;
             }
-            float testSeconds = st.Profile == 2 ? FireControlUnitConsole.TestSeconds : TestSeconds;
+            float testSeconds = st.TypeTestSeconds;
 
             // (2) POWER: the device's own state, in pause too
             if ((moved[FireControlUnitChannels.Power] & 1) != 0)
@@ -98,8 +101,9 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
 
             if (st.Profile == 2) return FireControlUnitConsole.Tick(ref st, moved, live, dt, now, firstTick, world, self);   // SD-S4c - the CONTROL-UNIT profile: the weapons it commands (steps 3 - 7 of its own)
 
-            // (3) the weapon it is mounted in, and the flight it launched
+            // (3) the weapon it is mounted in (or commands via slot 0), and the flight it launched
             var weapon = Settled(world, ref st, WeaponOf(world, self));
+            if (!weapon.IsNull && world.IsComponentTypeRegistered<GuidedFlight>() && !world.HasComponent<GuidedFlight>(weapon)) weapon = Entity.Null;
             st.Weapon = weapon;
             st.Missiles = RoundsOf(world, weapon);
             bool loaded = st.Missiles > 0;
@@ -142,7 +146,15 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             if (!flightLive || st.Phase == FireControlPhase.Off) st.ViewFromRound = 0;
             st.Ready = ready ? (byte)1 : (byte)0;
 
-            // (6) what it asks of its weapon: the guide line on live frames only (a pause freezes the command, D-83); none while off
+            // (6) what it asks of its weapon: the guide line and stick on live frames only (a pause freezes the command, D-83); none while off
+            float stick0 = 0f, stick1 = 0f;
+            if (world.IsComponentTypeRegistered<DeviceInput>() && world.HasComponent<DeviceInput>(self))
+            {
+                ref readonly var ctrl = ref world.GetComponentRO<DeviceInput>(self).Control;
+                stick0 = Math.Clamp(ctrl.Axes[FireControlUnitChannels.YawAxis], -1f, 1f);
+                stick1 = Math.Clamp(ctrl.Axes[FireControlUnitChannels.PitchAxis], -1f, 1f);
+            }
+            st.Stick0 = stick0; st.Stick1 = stick1;
             var fc = FireControlOf(world, self);
             // the launch tick still publishes READY: the controller fires when it sees the seq move AND Ready (D-94) - the unit is GUIDING from this tick, READY only a lamp from the next
             fc.Ready = launched ? (byte)1 : st.Ready;
@@ -150,11 +162,15 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             if (live || st.Phase == FireControlPhase.Off)
             {
                 fc.LaunchSeq = st.LaunchSeq;
-                if (st.Phase == FireControlPhase.Off) { fc.GuideOrigin = default; fc.GuideDir = default; }
-                else if (DevicePoses.TryWorld(world, self, out var origin, out var rotation))
+                if (st.Phase == FireControlPhase.Off) { fc.GuideOrigin = default; fc.GuideDir = default; fc.Steer0 = 0f; fc.Steer1 = 0f; }
+                else
                 {
-                    fc.GuideOrigin = origin;
-                    fc.GuideDir = Vector3.Normalize(Vector3.Transform(Vector3.UnitX, rotation));
+                    fc.Steer0 = stick0; fc.Steer1 = stick1;
+                    if (DevicePoses.TryWorld(world, self, out var origin, out var rotation))
+                    {
+                        fc.GuideOrigin = origin;
+                        fc.GuideDir = Vector3.Normalize(Vector3.Transform(Vector3.UnitX, rotation));
+                    }
                 }
             }
             FireControls.Write(world, self, in fc);
@@ -164,7 +180,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             DeviceViews.Write(world, self, st.ViewFromRound != 0 && !round.IsNull
                 ? new DeviceView { Entity = round, Mode = DeviceViewMode.Chase }
                 : default);
-            DeviceLooks.Follow(world, self, st.ViewFromRound != 0 && !round.IsNull ? 0f : FovDegrees);   // where its operator looks, at its optic's field - none while the round's picture is shown (the chase camera is not zoomed 10x)
+            DeviceLooks.Follow(world, self, st.ViewFromRound != 0 && !round.IsNull ? 0f : st.OpticFov);   // where its operator looks, at its optic's field - none while the round's picture is shown (the chase camera is not zoomed 10x)
             return NodeStatus.Running;
         }
 
@@ -179,9 +195,11 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             return found.IsNull || frame > st.WeaponSeenFrame ? found : Entity.Null;
         }
 
-        /// <summary>The weapon the unit is mounted in: the host of its station (<see cref="IsEmbarkedTag.VehicleEntity"/>), or null.</summary>
+        /// <summary>The weapon the unit commands (slot 0 of <see cref="ControlledBy"/>) or is mounted in (<see cref="IsEmbarkedTag.VehicleEntity"/>), or null.</summary>
         public static Entity WeaponOf(EntityRepository world, Entity self)
         {
+            var commanded = ControlledBy.SlotOf(world, self, 0);
+            if (!commanded.IsNull && world.IsAlive(commanded)) return commanded;
             if (!world.IsComponentTypeRegistered<IsEmbarkedTag>() || !world.HasComponent<IsEmbarkedTag>(self)) return Entity.Null;
             var host = world.GetComponentRO<IsEmbarkedTag>(self).VehicleEntity;
             return !host.IsNull && world.IsAlive(host) ? host : Entity.Null;

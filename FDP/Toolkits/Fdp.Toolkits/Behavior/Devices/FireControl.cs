@@ -125,12 +125,13 @@ namespace Fdp.Toolkit.Behavior.Devices
             return true;
         }
 
-        /// <summary>The device's <see cref="FireControl.Steer0"/> / <see cref="FireControl.Steer1"/> (D-81), or zeros.</summary>
+        /// <summary>The device's <see cref="FireControl.Steer0"/> / <see cref="FireControl.Steer1"/> (D-81): false when the device is gone or off (no sight line or lay published).</summary>
         public static bool TrySteer(EntityRepository w, Entity device, out float steer0, out float steer1)
         {
             steer0 = steer1 = 0f;
             if (device.IsNull || !w.IsAlive(device) || !w.IsComponentTypeRegistered<FireControl>() || !w.HasComponent<FireControl>(device)) return false;
             ref readonly var fc = ref w.GetComponentRO<FireControl>(device);
+            if (fc.GuideDir.LengthSquared() < 0.5f && fc.LayDir.LengthSquared() < 0.5f) return false;
             steer0 = fc.Steer0; steer1 = fc.Steer1;
             return true;
         }
@@ -152,6 +153,7 @@ namespace Fdp.Toolkit.Behavior.Devices
                 State = guidance switch
                 {
                     GuidanceKind.Command => GuidedFlightState.Line,
+                    GuidanceKind.Manual => GuidedFlightState.Stick,
                     GuidanceKind.Unguided => GuidedFlightState.None,
                     _ => GuidedFlightState.Seeker,
                 },

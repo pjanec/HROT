@@ -101,7 +101,7 @@ namespace Fdp.Toolkit.Combat.Systems
                 if (repo.HasComponent<BallisticProjectile>(e) && repo.GetComponentRO<BallisticProjectile>(e).StoppedTick != 0) continue;
                 var pos = repo.GetComponentRO<SimTransform>(e).Position;
                 ref var vel = ref repo.GetComponentRW<SimVelocity>(e).Linear;
-                bool steered = Steer(repo, world, ref g, pos, vel, out var desired);
+                bool steered = Steer(repo, world, ref g, pos, vel, deltaTime, out var desired);
                 if (g.MaxG > 0f)
                 {
                     // ⭐⭐ CE-10002 (AC-6) — boost / coast, the g by speed², the lag; too slow ⇒ DEFEATED: it expires, its shot row says so
@@ -244,10 +244,37 @@ namespace Fdp.Toolkit.Combat.Systems
             return Vector3.Dot(to, vel) / (d * v) >= g.SeekerCos;
         }
 
+        /// <summary>Smoothing time (s) for a device sight line's angular rate in three-point command guidance.</summary>
+        public const float CommandSightRateLagS = 0.1f;
+
         /// <summary>The direction the round wants to fly, or false when it flies on as it is (lost, no target).</summary>
-        private static bool Steer(EntityRepository repo, Fdp.Toolkit.World.IWorldQuery? world, ref GuidedRound g, Vector3 pos, Vector3 vel, out Vector3 desired)
+        private static bool Steer(EntityRepository repo, Fdp.Toolkit.World.IWorldQuery? world, ref GuidedRound g, Vector3 pos, Vector3 vel, float dt, out Vector3 desired)
         {
             desired = default;
+            if (g.Guidance == GuidanceKind.Manual)
+            {
+                // SD-S4b (DESIGN_Simulated_Devices sec 3.13a D-81, sec 3.13b D-97) - MCLOS: the stick turns the round itself at Steer * its turn rate; it never looks at the target.
+                if (g.Device.IsNull) return false;
+                if (!Fdp.Toolkit.Behavior.Devices.FireControls.TrySteer(repo, g.Device, out float steer0, out float steer1))
+                {
+                    g.Phase = GuidedPhase.Lost;
+                    Fdp.Toolkit.Behavior.Devices.FireControls.MarkFlight(repo, g.Gunner, Fdp.Toolkit.Behavior.Devices.GuidedFlightState.NoLock);
+                    return false;
+                }
+                if (Fdp.Toolkit.Behavior.Devices.FireControls.GuideLine(repo, g.Device, out _, out var manualSight)
+                    && Fdp.Toolkit.Behavior.Devices.FireControls.AimOffset10(vel, manualSight, out short mb, out short me))
+                    Fdp.Toolkit.Behavior.Devices.FireControls.NoteAim(repo, g.Gunner, mb, me);
+                float s0 = Math.Clamp(steer0, -1f, 1f), s1 = Math.Clamp(steer1, -1f, 1f);
+                if ((MathF.Abs(s0) < 1e-5f && MathF.Abs(s1) < 1e-5f) || vel.LengthSquared() < 1e-8f || dt <= 0f) return false;
+                var dir = Vector3.Normalize(vel);
+                float rate = TurnRateOf(g.TurnRateDegPerSec) * Deg * dt;
+                float az = MathF.Atan2(dir.Y, dir.X) - s0 * rate;   // stick right (+1) = clockwise
+                float el = Math.Clamp(MathF.Asin(Math.Clamp(dir.Z, -1f, 1f)) + s1 * rate, -1.5f, 1.5f);
+                float ce = MathF.Cos(el);
+                desired = new Vector3(ce * MathF.Cos(az), ce * MathF.Sin(az), MathF.Sin(el));
+                return true;
+            }
+
             bool targetKnown = repo.IsAlive(g.Target) && repo.HasComponent<SimTransform>(g.Target);
             var targetPoint = targetKnown ? TargetPoint(repo, g.Target) : g.LastSeen;
             // ⭐ CE-3198 (§3b) — an overfly round's goal is above the roof, not the middle: it passes over and fires down
@@ -269,9 +296,21 @@ namespace Fdp.Toolkit.Combat.Systems
                 }
                 if (Fdp.Toolkit.Behavior.Devices.FireControls.AimOffset10(vel, sight, out short bearing10, out short elevation10))
                     Fdp.Toolkit.Behavior.Devices.FireControls.NoteAim(repo, g.Gunner, bearing10, elevation10);   // where the sight line is against the round's heading - for the device's HUD, computed where the round is
-                if (Environment.GetEnvironmentVariable("HROT_DBG_STEER") == "1") Console.Error.WriteLine($"DBGSTEER pos={pos.X:0.0},{pos.Y:0.0},{pos.Z:0.0} vel={vel.X:0.0},{vel.Y:0.0},{vel.Z:0.0} origin={origin.X:0.0},{origin.Y:0.0},{origin.Z:0.0} sight={sight.X:0.000},{sight.Y:0.000},{sight.Z:0.000}");
-                float ahead = MathF.Max(Vector3.Dot(pos - origin, sight) + g.SpeedMps * CommandLookaheadSeconds, 0f);
-                var toLine = origin + sight * ahead - pos;
+                float range = MathF.Max(Vector3.Dot(pos - origin, sight), 0f);
+                if (g.PrevSight.LengthSquared() > 0.5f && dt > 1e-5f)
+                {
+                    var step = (sight - g.PrevSight) / dt;
+                    step -= sight * Vector3.Dot(step, sight);
+                    float maxRate = TurnRateOf(g.TurnRateDegPerSec) * Deg;
+                    float stepLen = step.Length();
+                    if (stepLen > maxRate) step *= maxRate / stepLen;
+                    float k = MathF.Min(1f, dt / CommandSightRateLagS);
+                    g.SightRate += (step - g.SightRate) * k;
+                    g.SightRate -= sight * Vector3.Dot(g.SightRate, sight);
+                }
+                g.PrevSight = sight;
+                float ahead = range + g.SpeedMps * CommandLookaheadSeconds;
+                var toLine = origin + sight * ahead - pos + g.SightRate * (range * CommandLookaheadSeconds);
                 if (toLine.LengthSquared() < 1e-6f) toLine = sight;
                 desired = Vector3.Normalize(toLine);
                 return true;

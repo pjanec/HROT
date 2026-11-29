@@ -68,5 +68,7 @@ namespace Fdp.Toolkit.Combat.Components
         /// <c>FireControls.ClaimLaunch</c>); null for an AI shot. A <see cref="Fdp.Toolkit.Tkb.Domain.GuidanceKind.Command"/> round with a device flies the DEVICE's sight line
         /// (D-96), not the gunner's eye onto the target. Appended (R-4301).</summary>
         public Entity Device;
+        /// <summary>SD-S4b - the device sight line's last unit direction and smoothed angular rate (1/s), so a command round riding a rotating sight line matches the line's sweep without lag. Appended (R-4301).</summary>
+        public Vector3 PrevSight, SightRate;
     }
 }

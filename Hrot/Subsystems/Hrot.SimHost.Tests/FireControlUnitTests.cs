@@ -750,5 +750,100 @@ namespace Hrot.SimHost.Tests
             r.Run(1f);
             Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
         }
+
+        /// <summary>
+        /// SD-S4b (D-81 / D-83 / D-91 / D-97) - the 9S415 MCLOS control box (TKB 646) commanding an uncrewed Malyutka suitcase launcher (TKB 621, 9M14 Malyutka <c>GuidanceKind.Manual</c>):
+        /// <c>TestSeconds == 0</c> goes straight from OFF to STANDBY on POWER; stick axes 0 / 1 write <c>FireControl.Steer0 / Steer1</c> on live frames only and freeze in pause (while <c>St.Stick0 / Stick1</c>
+        /// still observes the swung stick for the HUD); VIEW toggles <c>DeviceView.Mode == Chase</c> in pause too; and steady guiding frames allocate 0 B.
+        /// </summary>
+        [Fact]
+        public void SDS4b_TheMalyutkaBox_HasNoSelfTest_WritesStickOnLiveFramesOnly_FreezesInPause_AndTogglesViewInPause()
+        {
+            var tkb = HrotEnvironment.CreateTkb();
+            var mun = tkb.GetByType(Hrot.Core.Tkb.MunitionTkbCatalog.TkbMalyutkaMissile)!.GetDescriptor<MissileDto>()!;
+            Assert.Equal(GuidanceKind.Manual, mun.Guidance);
+            Assert.Equal(115f, mun.SpeedMps);
+            var launcherDto = tkb.GetByType(TkbEntityTypes.WeaponSystem_Malyutka)!.GetDescriptor<WeaponSystemDto>()!;
+            Assert.False(launcherDto.NeedsOperator);
+            var boxDto = tkb.GetByType(TkbEntityTypes.Device_MalyutkaBox)!.GetDescriptor<DeviceDefDto>()!;
+            Assert.Equal(0f, boxDto.TestSeconds);
+            Assert.Equal(8f, boxDto.Magnifications[0]);
+            Assert.Equal(2, boxDto.CountOf(DeviceElementKind.Axis));
+
+            using var w = new EntityRepository();
+            SimHostComponentRegistry.RegisterAll(w);
+            CognitiveComponentRegistry.RegisterAll(w);
+            w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(tkb);
+            BrainPhase.Prepare(w);
+            var map = new Fdp.Toolkit.Replication.Services.NetworkEntityMap();
+            w.SetSingletonManaged(map);
+
+            var launcher = w.CreateEntity();
+            w.AddComponent(launcher, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            w.AddComponent(launcher, new WeaponState { Ammo = 1, MaxAmmo = 1, MagazineSize = 1, MagazineRounds = 1 });
+            w.AddComponent(launcher, new WeaponSystemState { Deploy = WeaponDeploy.Deployed });
+            w.AddComponent(launcher, new GuidedFlight());
+            w.AddComponent(launcher, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 6001 });
+            map.Register(6001, launcher);
+
+            var box = w.CreateEntity();
+            w.AddComponent(box, new SimTransform { Position = new Vector3(-5f, 0f, 1.2f), Rotation = Quaternion.Identity });
+            w.AddComponent(box, new DeviceInfo { DeviceType = TkbEntityTypes.Device_MalyutkaBox, Behavior = new FixedString64(BehaviorNames.DeviceFireControlUnit) });
+            w.AddComponent(box, new FireControl());
+            w.AddComponent(box, ControlledEntities.Of(6001));
+
+            byte[] presses = new byte[16];
+            float s0 = 0f, s1 = 0f;
+            void SetInput()
+            {
+                var c = new DeviceControl();
+                for (int i = 0; i < 16; i++) c.Presses[i] = presses[i];
+                c.Axes[0] = s0; c.Axes[1] = s1;
+                var inp = new DeviceInput { Control = c };
+                if (w.HasComponent<DeviceInput>(box)) w.SetComponent(box, inp); else w.AddComponent(box, inp);
+            }
+            SetInput();
+            FireControlUnitBehavior.FireControlUnitParams p = default;
+            FireControlUnitBehavior.FireControlUnitWork ws = default;
+            double time = 0d; long frame = 0;
+            void Step(float dt = Dt)
+            {
+                time += dt;
+                w.SetSingleton(new GlobalTime { TotalTime = time, DeltaTime = dt, FrameNumber = ++frame });
+                ControlledBy.PrepareFrame(w);
+                FireControlUnitBehavior.Tick(ref p, ref ws, box, w);
+            }
+
+            for (int i = 0; i < 4; i++) Step();
+            presses[FireControlUnitChannels.Power]++; SetInput(); Step();
+            Assert.Equal(FireControlPhase.Standby, UnitMemory.Get<FireControlUnitState>(w, box).Phase);   // TestSeconds == 0: straight to STANDBY
+            presses[FireControlUnitChannels.Arm]++; SetInput(); Step();
+            Assert.Equal(FireControlPhase.Armed, UnitMemory.Get<FireControlUnitState>(w, box).Phase);
+            presses[FireControlUnitChannels.Fire]++; SetInput(); Step();
+            var round = w.CreateEntity();
+            w.SetComponent(launcher, new GuidedFlight { LaunchSeq = w.GetComponentRO<FireControl>(box).LaunchSeq, Round = round, Live = 1, State = GuidedFlightState.Stick });
+            w.GetComponentRW<WeaponState>(launcher).Ammo = 0;
+
+            s0 = 0.4f; s1 = -0.25f; SetInput(); Step();
+            Assert.Equal(0.4f, w.GetComponentRO<FireControl>(box).Steer0, 3);
+            Assert.Equal(-0.25f, w.GetComponentRO<FireControl>(box).Steer1, 3);
+
+            // Pause: swing stick hard and toggle VIEW - stick command stays frozen (D-83), VIEW acts immediately (D-91)
+            s0 = -1f; s1 = 0.9f; presses[FireControlUnitChannels.View]++; SetInput();
+            Step(0f);
+            Assert.Equal(-1f, UnitMemory.Get<FireControlUnitState>(w, box).Stick0, 3);
+            Assert.Equal(0.4f, w.GetComponentRO<FireControl>(box).Steer0, 3);
+            Assert.Equal(-0.25f, w.GetComponentRO<FireControl>(box).Steer1, 3);
+            Assert.Equal(1, w.GetComponentRO<FireControl>(box).ViewFromRound);
+            Assert.Equal(round, w.GetComponentRO<DeviceView>(box).Entity);
+            Assert.Equal(DeviceViewMode.Chase, w.GetComponentRO<DeviceView>(box).Mode);
+
+            // Resume + steady-frame 0 B allocation rail
+            Step();
+            Assert.Equal(-1f, w.GetComponentRO<FireControl>(box).Steer0, 3);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 60; i++) Step();
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
     }
 }

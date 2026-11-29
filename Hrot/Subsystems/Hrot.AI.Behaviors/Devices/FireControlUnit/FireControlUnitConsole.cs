@@ -175,6 +175,8 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             fc.AimPoint = status.AimPoint;
             fc.LaunchSeq = st.LaunchSeq;
             fc.GuideOrigin = default; fc.GuideDir = default;   // no guide line of its own: the muscle's LINE starts at the weapon's sight
+            st.Stick0 = Math.Clamp(yaw, -1f, 1f); st.Stick1 = Math.Clamp(pitch, -1f, 1f);
+            if (live || st.Phase == FireControlPhase.Off) { fc.Steer0 = st.Phase == FireControlPhase.Off ? 0f : st.Stick0; fc.Steer1 = st.Phase == FireControlPhase.Off ? 0f : st.Stick1; }
             FireControls.Write(world, self, in fc);
 
             // (7) its view: the weapon's sight from STANDBY on (the picture is the sight head's, slaved - D-152 / D-181), at the zoom step

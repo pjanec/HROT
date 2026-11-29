@@ -103,6 +103,9 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
         /// <summary>While TRACKING: where the muscle is aiming the round (<c>WeaponTaskStatus.AimPoint</c>, the lead) bears from the sight, same angles - the HUD's LEAD pipper; <see cref="LeadKnown"/> 0 = the muscle has not reported one yet.</summary>
         public float LeadAz, LeadEl;
         public byte LeadKnown;
+        // SD-S4b (APPENDED, R-4301) - per-type test / optic resolved once on first tick, and the observed stick axes (shown in pause too while FireControl.Steer stays frozen, D-83).
+        public float TypeTestSeconds, OpticFov;
+        public float Stick0, Stick1;
     }
 
     /// <summary>
@@ -113,6 +116,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
     {
         public const int Count = 4;
         public const int Power = 0, Arm = 1, Fire = 2, View = 3;
+        public const int YawAxis = 0, PitchAxis = 1;
     }
 
     /// <summary>

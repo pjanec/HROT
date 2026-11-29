@@ -198,6 +198,9 @@ namespace Hrot.Core.Tkb
         /// <see cref="DragonFireReachM"/> long, wider than a pump's (9°), burning what it lights 60 s. ⛔ A permanent wire value.</summary>
         public const int TkbDragonFire = 6072;
         public const string DragonFireName = "dragon fire";
+        /// <summary>SD-S4b (DESIGN_Simulated_Devices sec 3.13b D-97) - the 9M14 MALYUTKA (AT-3 Sagger): a wire-guided MCLOS anti-tank missile (<c>GuidanceKind.Manual</c>, ~115 m/s, ~26 s). Permanent wire value.</summary>
+        public const int TkbMalyutkaMissile = 6073;
+        public const string MalyutkaName = "9M14 Malyutka";
         /// <summary>⭐ CE-4634 — how far a dragon's breath reaches (m).</summary>
         public const float DragonFireReachM = 50f;
         public const string Mk77Name = "Mk-77 firebomb";
@@ -306,6 +309,8 @@ namespace Hrot.Core.Tkb
                                       TurnRateDegPerSec = 120f, ClimbAngleDeg = 45f });
             Register(tkb, KornetName, TkbKornetMissile, Dis(2, Russia, 1, 15), ShapedChargeOf(TowLibraryName, tandem: true), 1100f, 2000f,   // "AT-14"
                      new MissileDto { Guidance = GuidanceKind.Command, SpeedMps = 300f, MaxFlightSeconds = 20f, MinRangeM = 100f, TargetDomain = TargetDomain.Ground });
+            Register(tkb, MalyutkaName, TkbMalyutkaMissile, Dis(2, Russia, 1, 4), ShapedChargeOf(Rpg7LibraryName), 400f, 1000f,   // "AT-3 Sagger / 9M14 Malyutka" (SD-S4b D-97)
+                     new MissileDto { Guidance = GuidanceKind.Manual, SpeedMps = 115f, MaxFlightSeconds = 26f, MinRangeM = 100f, TargetDomain = TargetDomain.Ground });
             Register(tkb, FpvWarheadName, TkbFpvWarhead, Dis(2, 0, 1), ShapedChargeOf(Rpg7LibraryName), 400f, 450f);   // no entry: anti-armour, guided
             Register(tkb, TankHeatMpName, TkbTankHeatMp, Dis(2, Usa, 2, 13, 6), ShapedChargeOf(TankHeatLibraryName), 600f, 1200f);   // "120 mm / M830A1 HEAT-MP-T"
             Register(tkb, TankHeFragName, TkbTankHeFrag, Dis(9, 0, 2), LibraryWarhead(TankHeLibraryName), 50f, 600f);   // no calibre named: battlefield support, ballistic
@@ -576,6 +581,7 @@ namespace Hrot.Core.Tkb
                 [Tkb60mmMortarSmoke] = 25, [Tkb81mmMortarSmoke] = 40, [Tkb120mmMortarSmoke] = 60, // ⭐ CE-7025 — the smoke bombs
                 [TkbThrowingHatchet] = 1, [TkbThrowingSpear] = 1, [TkbThrowingStar] = 0.5f,      // ⭐ CE-3247 — the thrown blades
                 [TkbArrow] = 1, [TkbCrossbowBolt] = 1.5f,                                         // ⭐ CE-4649 — the bow's and the crossbow's rounds
+                [TkbMalyutkaMissile] = 200,                                                       // SD-S4b - 9M14 Malyutka MCLOS ATGM
             };
 
         /// <summary>
@@ -662,10 +668,11 @@ namespace Hrot.Core.Tkb
                 // ⭐ CE-4649 (BW-3 data, BW-4) — an arrow 0.75 m × Ø 8 mm, a bolt 0.40 m × Ø 10 mm: both STICK (ui draws them fletched, and along their stuck rotation)
                 [TkbArrow] = new() { Shape = MunitionShape.Arrow, Length = 0.75f, Diameter = 0.008f, ColorHex = "#8B7355", Sticks = true },
                 [TkbCrossbowBolt] = new() { Shape = MunitionShape.Arrow, Length = 0.40f, Diameter = 0.010f, ColorHex = "#5A4A3A", Sticks = true, Bolt = true },
+                [TkbMalyutkaMissile] = new() { Shape = MunitionShape.Missile, Length = 0.86f, Diameter = 0.125f, ColorHex = "#5A5E3A", SmokeTrail = true },
             };
 
         /// <summary>⭐ LR-3 — one of the built-in munition types above (6001–6035), whether or not it has a look: a round, never a body.</summary>
-        public static bool IsBuiltIn(long type) => type >= TkbM67Grenade && type <= TkbChaff;
+        public static bool IsBuiltIn(long type) => type >= TkbM67Grenade && type <= TkbMalyutkaMissile;
 
         /// <summary>
         /// ⭐ CE-1238 (People Display U7a, R-1023) — is <paramref name="mount"/> a MORTAR: its category says so, or it names none and fires a

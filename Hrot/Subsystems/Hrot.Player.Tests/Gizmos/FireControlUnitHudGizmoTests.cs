@@ -367,5 +367,33 @@ namespace Hrot.Player.Tests.Gizmos
             }
             finally { CultureInfo.CurrentCulture = old; }
         }
+
+        /// <summary>SD-S4b (mockup panel 11) - the 9S415 MCLOS box in flight draws its own title, the STICK gauge and the signed stick deflection in hundredths (invariant under cs-CZ, 0 B steady).</summary>
+        [Fact]
+        public void SDS4b_Panel11_MalyutkaBox_DrawsStickGaugeAndNumbers_InvariantUnderCsCz_AndZeroAlloc()
+        {
+            var old = CultureInfo.CurrentCulture;
+            try
+            {
+                CultureInfo.CurrentCulture = new CultureInfo("cs-CZ");
+                _w.SetComponent(_d, new DeviceInfo { DeviceType = TkbEntityTypes.Device_MalyutkaBox, Behavior = new FixedString64(BehaviorNames.DeviceFireControlUnit) });
+                var st = State(FireControlPhase.Guiding, missiles: 0, flying: 1, launchedAt: 100.0 - 9.81);
+                st.Stick0 = 0.35f; st.Stick1 = 0.20f;
+                UnitMemory.Ref<FireControlUnitState>(_w, _d) = st;
+                var run = Frame();
+                foreach (var t in new[] { "9S415 CONTROL BOX", "GUIDING", "STICK", "IN FLIGHT  T+ 9.8 s", "turn  X +0.35 - Y +0.20" })
+                    Assert.Contains(t, Texts(run));
+                for (int i = 0; i < 200; i++) { _buf.EndFrame(0f); _sys.Execute(_w, 0f); }
+                long best = long.MaxValue;
+                for (int window = 0; window < 3 && best != 0; window++)
+                {
+                    long before = GC.GetAllocatedBytesForCurrentThread();
+                    for (int i = 0; i < 50; i++) { _buf.EndFrame(0f); _sys.Execute(_w, 0f); }
+                    best = Math.Min(best, GC.GetAllocatedBytesForCurrentThread() - before);
+                }
+                Assert.Equal(0L, best);
+            }
+            finally { CultureInfo.CurrentCulture = old; }
+        }
     }
 }

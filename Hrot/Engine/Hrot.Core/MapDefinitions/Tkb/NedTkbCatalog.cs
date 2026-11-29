@@ -417,6 +417,22 @@ namespace Hrot.Map.Definitions.Tkb
                     LockLossSeconds = 3f,
                 })
                 .HiddenFromPalette(TkbEntityTypes.Device_RwsConsole);
+            // SD-S4b (sec 3.13b D-97, sec 3.13f D-155) - the 9S415 MCLOS control box: POWER, ARM, FIRE, VIEW and the stick's two axes (YAW, PITCH: direct missile turn rate), 8x sight, no self-test (TestSeconds 0).
+            builder.DefineVehicle(TkbEntityTypes.Device_MalyutkaBox, "9S415 control box")
+                .WithDevice(TkbEntityTypes.Device_MalyutkaBox, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
+                {
+                    Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceFireControlUnit,
+                    FireControl = true,
+                    TestSeconds = 0f,
+                    Elements =
+                    {
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("POWER", "P"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("ARM", "A"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("FIRE", "F"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("VIEW", "V"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("YAW"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("PITCH"),
+                    },
+                    Magnifications = { 8f },
+                })
+                .HiddenFromPalette(TkbEntityTypes.Device_MalyutkaBox);
         }
 
         /// <summary>⭐ SD-S5b (D-120) — the rangefinder's stacking station: a device stacked on it sits this high above it (m).</summary>
@@ -684,6 +700,13 @@ namespace Hrot.Map.Definitions.Tkb
                     DispersionMils = 3f, MagazineSize = 200, ReloadSeconds = 6f, FireOnMove = true, Category = WeaponCategory.MachineGun, TurretIndex = 0,
                     AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb762Ball), MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0f) },
                 Pintle(-20f, 60f, 90f, 60f, 0.2f), new(0.3f, 1f, 30f), report: MgReport);
+            // SD-S4b (devices sec 3.13b D-97, sec 3.13f D-155) - the 9M14 Malyutka suitcase launcher: uncrewed (NeedsOperator = false, no sensor), commanded by a 9S415 box via RemoteOperated.
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Malyutka, "Malyutka (suitcase)", 3,
+                new WeaponSystemDto { NeedsOperator = false, Portable = WeaponPortability.OneMan, MountKinds = MountKinds.Ground, DeploySeconds = 20f, PackSeconds = 15f, CarrySpeedFactor = 0.7f },
+                new WeaponMount { WeaponType = "9M14_Malyutka", Ammunition = 1, Range = 3000, RateOfFire = 2, DamagePerHit = 1000,
+                    AimSeconds = 0f, MagazineSize = 1, ReloadSeconds = 25f, FireOnMove = false, Category = WeaponCategory.Atgm, TurretIndex = 0,
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbMalyutkaMissile), MuzzleOffset = new System.Numerics.Vector3(0.4f, 0f, 0.25f) },
+                Pintle(-5f, 15f, 30f, 15f, 0.15f), new(0.25f, 0f, 20f), report: AtgmReport);
 
             // ⭐⭐ Indirect fire IF-1 (I8, IF-G; docs/designs/indirect-fire/DESIGN_Indirect_Fire.md §4) — the tubes and the towed gun: weapon
             //   systems crewed through their Gunner seat (+ a loader's for a two-man tube), class Mortar 1.1.*.10 / TowedArtillery 1.1.*.5.

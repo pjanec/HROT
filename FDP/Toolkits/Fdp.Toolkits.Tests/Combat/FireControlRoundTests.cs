@@ -218,5 +218,70 @@ namespace Fdp.Toolkit.Combat.Tests
             Assert.Equal(0, flight.Live);
             Assert.Equal(GuidedFlightState.Ended, flight.State);
         }
+
+        /// <summary>
+        /// SD-S4b (D-80 / D-96) - a COMMAND round riding a ROTATING sight line (a trainee tracking a tank crossing at 10 m/s 700 m away) matches the line's angular sweep and arrives within 1 m of the crosshair at 700 m.
+        /// Red-proof (compiles): <c>SightRate</c> dropped from <c>GuidedRoundSystem.Steer</c> => pure lookahead lags v_target * 0.5 s = 5.0 m behind the tank => red.
+        /// </summary>
+        [Fact]
+        public void SDS4b_ACommandRoundWithADevice_RidesARotatingSightLine_WithoutLaggingBehindACrossingTarget()
+        {
+            var gunner = Unit(Vector3.Zero);
+            var origin = new Vector3(0f, 0f, 1f);
+            Vector3 TankAt(float t) => new(700f, -100f + 10f * t, 1f);
+            var s0 = Vector3.Normalize(TankAt(0f) - origin);
+            var device = Device(origin, s0);
+            var round = Round(origin + s0 * 0.7f, s0 * 280f, new GuidedRound { Guidance = GuidanceKind.Command, Gunner = gunner, Device = device });
+            float t = 0f;
+            while (_w.GetComponentRO<SimTransform>(round).Position.X < 700f && t < 4f)
+            {
+                t += Dt;
+                var sight = Vector3.Normalize(TankAt(t) - origin);
+                _w.SetComponent(device, new FireControl { GuideOrigin = origin, GuideDir = sight });
+                Step(round);
+            }
+            var pos = _w.GetComponentRO<SimTransform>(round).Position;
+            var tank = TankAt(t);
+            Assert.InRange(MathF.Abs(pos.Y - tank.Y), 0f, 1.2f);
+        }
+
+        /// <summary>
+        /// SD-S4b (D-81 / D-97) - a MANUAL (MCLOS) round claimed by a device starts in <see cref="GuidedFlightState.Stick"/>, flies straight with the stick neutral (ignoring <c>Target</c>), turns clockwise / up at
+        /// <c>Steer * TurnRateDegPerSec</c> when deflected, and goes <see cref="GuidedPhase.Lost"/> (<see cref="GuidedFlightState.NoLock"/>) when the device switches off.
+        /// Red-proof (compiles): the <c>GuidanceKind.Manual</c> branch removed => the round homes on <c>Target</c> instead of turning by the stick => red.
+        /// </summary>
+        [Fact]
+        public void SDS4b_AManualRound_TurnsByTheDevicesStickAtItsTurnRate_IgnoresTarget_AndGoesLostWhenOff()
+        {
+            var device = Device(new Vector3(0f, 0f, 1.6f), Vector3.UnitX, launchSeq: 1);
+            var weapon = Weapon(device);
+            var target = Unit(new Vector3(400f, 90f, 1.6f));   // 90 m left: a seeker or AI line would pull +Y
+            var round = Round(new Vector3(1f, 0f, 1.6f), new Vector3(115f, 0f, 0f),
+                new GuidedRound { Guidance = GuidanceKind.Manual, Target = target, Gunner = weapon, TurnRateDegPerSec = 30f });
+            Assert.Equal(device, FireControls.ClaimLaunch(_w, weapon, round, GuidanceKind.Manual, device, 1));
+            _w.GetComponentRW<GuidedRound>(round).Device = device;
+            Assert.Equal(GuidedFlightState.Stick, _w.GetComponentRO<GuidedFlight>(weapon).State);
+
+            // 1 s neutral stick: straight along +X, ignoring Target at +90 Y
+            for (int f = 0; f < 60; f++) Step(round);
+            Assert.Equal(0f, _w.GetComponentRO<SimTransform>(round).Position.Y, 3);
+
+            // 1 s half right stick (+0.5 * 30 deg/s = 15 deg clockwise -> -Y) and 0.2 up (+6 deg -> +Z)
+            _w.SetComponent(device, new FireControl { GuideOrigin = new Vector3(0f, 0f, 1.6f), GuideDir = Vector3.UnitX, Steer0 = 0.5f, Steer1 = 0.2f });
+            for (int f = 0; f < 60; f++) Step(round);
+            var vel = _w.GetComponentRO<SimVelocity>(round).Linear;
+            float azDeg = MathF.Atan2(vel.Y, vel.X) * 180f / MathF.PI;
+            float elDeg = MathF.Asin(vel.Z / vel.Length()) * 180f / MathF.PI;
+            Assert.InRange(azDeg, -15.3f, -14.7f);
+            Assert.InRange(elDeg, 5.8f, 6.2f);
+
+            // device switched off: round goes Lost / NoLock and holds its last velocity
+            var heldVel = vel;
+            _w.SetComponent(device, new FireControl());
+            Step(round);
+            Assert.Equal(GuidedPhase.Lost, _w.GetComponentRO<GuidedRound>(round).Phase);
+            Assert.Equal(GuidedFlightState.NoLock, _w.GetComponentRO<GuidedFlight>(weapon).State);
+            Assert.Equal(heldVel, _w.GetComponentRO<SimVelocity>(round).Linear);
+        }
     }
 }

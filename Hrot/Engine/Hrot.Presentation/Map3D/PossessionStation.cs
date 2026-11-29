@@ -571,6 +571,16 @@ namespace Hrot.UI.Common.Map3D
             if (behaviour.Equals(RangefinderName)) return ("LASER RANGEFINDER", "rangefinder", HudText.Crosshairs, DeviceRed);
             if (behaviour.Equals(DroneStationName)) return ("DRONE STATION", "drone station", HudText.Video, EyeBlue);   // ⭐ SD-S2d (mockup devices-hud-drone.svg) — the camera, blue
             if (behaviour.Equals(DesignatorName)) return ("LASER DESIGNATOR", "designator", HudText.Crosshairs, DeviceRed);   // ⭐ SD-S5c — a laser device, red as the rangefinder
+            if (behaviour.Equals(FireControlUnitName))
+            {
+                if (Fdp.Toolkit.Behavior.Devices.DeviceViews.TryTarget(w, device, out _, out var vmode, out _) && vmode == Fdp.Toolkit.Behavior.Devices.DeviceViewMode.Chase)
+                    return ("MISSILE", "missile", HudText.Rocket, DeviceRed);   // SD-S4b (mockup panel 10): VIEW -> MISSILE
+                if (Fdp.Toolkit.Behavior.Devices.DeviceTypes.Of(w, device)?.ControlUnit == true)
+                    return ("RWS CONSOLE", "console", HudText.Crosshairs, EyeBlue);
+                if (w.GetComponentRO<Fdp.Toolkit.Behavior.Devices.DeviceInfo>(device).DeviceType == Hrot.Map.Common.TkbEntityTypes.Device_MalyutkaBox)
+                    return ("9S415", "9s415", HudText.Crosshairs, DeviceRed);   // SD-S4b (mockup panel 11)
+                return ("ATGM SIGHT", "sight", HudText.Crosshairs, DeviceRed);
+            }
             return ("DEVICE", "device", HudText.Crosshairs, new Color(160, 160, 170, 255));
         }
 
@@ -585,6 +595,7 @@ namespace Hrot.UI.Common.Map3D
         private static readonly FixedString64 RangefinderName = new(Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceRangefinder);
         private static readonly FixedString64 DroneStationName = new(Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceDroneStation);
         private static readonly FixedString64 DesignatorName = new(Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceDesignator);
+        private static readonly FixedString64 FireControlUnitName = new(Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceFireControlUnit);
         /// <summary>The mockup kit's colours (C.BLUE, C.TEAL, C.RED).</summary>
         public static readonly Color EyeBlue = new(90, 169, 255, 255), DeviceTeal = new(62, 198, 176, 255), DeviceRed = new(230, 85, 85, 255);
 
@@ -1580,6 +1591,7 @@ namespace Hrot.UI.Common.Map3D
             bool chase = mode == Fdp.Toolkit.Behavior.Devices.DeviceViewMode.Chase;
             if (_film == null || _film.Unit != target) _film = new FollowCameraDriver(_world, target, _station.Bodies, chase ? ChaseDistance : 0f);
             _film.EyePitch = chase ? null : pitch;
+            _film.ChaseFlight = chase;
             film = _film;
             return true;
         }

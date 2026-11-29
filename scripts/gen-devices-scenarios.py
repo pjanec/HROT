@@ -794,9 +794,9 @@ write("dv-sight-empty", scenario(
 T72 = 103
 
 
-def tank_world(block, rounds):
+def tank_world(block, rounds, decoy=False):
     wpn, gun, tgt = guid(block, 1), guid(block, 2), guid(block, 3)
-    return {
+    ents = {
         wpn: {
             "SimTransform": {"Position": [0, 0, 0], "Rotation": [0, 0, 0, 1]},
             "TkbIdentity": {"TkbType": TOW_SIGHT},
@@ -813,6 +813,14 @@ def tank_world(block, rounds):
             "Sop": {"Name": "InertSop", "Params": {}, "Origin": "Superior"},
         },
     }
+    if decoy:
+        ents[guid(block, 4)] = {
+            "SimTransform": {"Position": [740, -108, 0], "Rotation": [0, 0, 0, 1]},
+            "TkbIdentity": {"TkbType": 111},
+            "Health": {"Current": 350, "Max": 350},
+            "EntityInfo": {"Name": "Decoy", "ForceId": "Hostile"},
+        }
+    return ents
 
 
 def steer_do(aim):
@@ -834,51 +842,234 @@ STEER_BASE = [
 ]
 write("dv-steer-in-flight", scenario(
     "dv-steer-in-flight",
-    "Simulated devices SD-S4 (DESIGN_Simulated_Devices 3.13a D-80 / D-96, 3.13b). A scripted trainee at the TOW's sight unit (TKB 619, ONE round) powers it, arms it and fires at a hostile T-72 CROSSING the range 700 m away "
-    "(it drives from y -150 to y 250 and does not shoot back). His look TRACKS the tank for the whole flight: the crosshair he holds is the line the command round flies (SACLOS by hand).",
-    "The missile hits the crossing tank - the tank's health drops below its 2500 - although the tank is tens of metres from where it was at the launch: the round followed the DEVICE's line, which followed the look. "
-    "Its twin dv-steer-unsteered holds the look still and never hits. Fail: no launch, or the tank unhurt.",
-    tank_world(14, 1)), {"runFor": 20, "golden": {"every": 5}, "do": steer_do("Tank"), "expect": STEER_BASE + [
+    "Simulated devices SD-S4b (DESIGN_Simulated_Devices 3.13a D-80 / D-96, 3.13b). A scripted trainee at the TOW's sight unit (TKB 619, ONE round) powers it, arms it and fires at a hostile T-72 CROSSING the range 700 m away "
+    "(it drives from y -150 to y 250 and does not shoot back), with a decoy truck parked on the launch-time line beyond it. His look TRACKS the tank for the whole flight: the crosshair he holds is the line the command round flies (SACLOS by hand).",
+    "The missile hits the crossing tank - the tank's health drops below its 2500 - although the tank is tens of metres from where it was at the launch, and never hits the decoy truck on the launch-time line. "
+    "Its twin dv-steer-unsteered holds the look still and never hits. Fail: no launch, the decoy hit, or the tank unhurt.",
+    tank_world(14, 1, decoy=True)), {"runFor": 16, "golden": {"every": 4}, "do": steer_do("Tank"), "expect": STEER_BASE + [
         {"name": "the tracked missile hits the crossing tank", "on": "field", "who": "Tank", "path": "Health.Current", "op": "<", "value": 2500, "after": "fire"},
-        {"name": "PROBE tank y>-100", "on": "field", "who": "Tank", "path": "SimTransform.Position.1", "op": ">", "value": -100},
-        {"name": "PROBE tank y>-50", "on": "field", "who": "Tank", "path": "SimTransform.Position.1", "op": ">", "value": -50},
-        {"name": "PROBE tank y>0", "on": "field", "who": "Tank", "path": "SimTransform.Position.1", "op": ">", "value": 0},
-        {"name": "PROBE tank y>50", "on": "field", "who": "Tank", "path": "SimTransform.Position.1", "op": ">", "value": 50},
-        {"name": "PROBE tank y>100", "on": "field", "who": "Tank", "path": "SimTransform.Position.1", "op": ">", "value": 100},
-        {"name": "PROBE tank y>150", "on": "field", "who": "Tank", "path": "SimTransform.Position.1", "op": ">", "value": 150},
-        {"name": "PROBE flight NoLock", "on": "field", "who": "TOW", "path": "GuidedFlight.State", "op": "==", "value": "NoLock", "after": "fire"},
-        {"name": "PROBE flight Ended", "on": "field", "who": "TOW", "path": "GuidedFlight.State", "op": "==", "value": "Ended", "after": "fire"},
-        {"name": "PROBE guide.y>-0.14", "on": "field", "who": "Launcher sight unit", "path": "FireControl.GuideDir.1", "op": ">", "value": -0.14, "after": "fire"},
-        {"name": "PROBE guide.y>-0.13", "on": "field", "who": "Launcher sight unit", "path": "FireControl.GuideDir.1", "op": ">", "value": -0.13, "after": "fire"},
-        {"name": "PROBE guide.y>-0.12", "on": "field", "who": "Launcher sight unit", "path": "FireControl.GuideDir.1", "op": ">", "value": -0.12, "after": "fire"},
-        {"name": "PROBE guide.y>-0.11", "on": "field", "who": "Launcher sight unit", "path": "FireControl.GuideDir.1", "op": ">", "value": -0.11, "after": "fire"},
-        {"name": "PROBE guide.y>-0.1", "on": "field", "who": "Launcher sight unit", "path": "FireControl.GuideDir.1", "op": ">", "value": -0.1, "after": "fire"},
-        mem("PROBE bearing <-30 in 0.2-0.8", "Launcher sight unit", FC, "FlightBearing10", "<", -30, after="fire+0.2", before="fire+0.8"),
-        mem("PROBE bearing <-10 in 0.2-0.8", "Launcher sight unit", FC, "FlightBearing10", "<", -10, after="fire+0.2", before="fire+0.8"),
-        mem("PROBE bearing >10 in 0.2-0.8", "Launcher sight unit", FC, "FlightBearing10", ">", 10, after="fire+0.2", before="fire+0.8"),
-        mem("PROBE bearing >30 in 0.2-0.8", "Launcher sight unit", FC, "FlightBearing10", ">", 30, after="fire+0.2", before="fire+0.8"),
-        mem("PROBE bearing <-30 in 0.8-1.4", "Launcher sight unit", FC, "FlightBearing10", "<", -30, after="fire+0.8", before="fire+1.4"),
-        mem("PROBE bearing <-10 in 0.8-1.4", "Launcher sight unit", FC, "FlightBearing10", "<", -10, after="fire+0.8", before="fire+1.4"),
-        mem("PROBE bearing >10 in 0.8-1.4", "Launcher sight unit", FC, "FlightBearing10", ">", 10, after="fire+0.8", before="fire+1.4"),
-        mem("PROBE bearing >30 in 0.8-1.4", "Launcher sight unit", FC, "FlightBearing10", ">", 30, after="fire+0.8", before="fire+1.4"),
-        mem("PROBE bearing <-30 in 1.4-2", "Launcher sight unit", FC, "FlightBearing10", "<", -30, after="fire+1.4", before="fire+2"),
-        mem("PROBE bearing <-10 in 1.4-2", "Launcher sight unit", FC, "FlightBearing10", "<", -10, after="fire+1.4", before="fire+2"),
-        mem("PROBE bearing >10 in 1.4-2", "Launcher sight unit", FC, "FlightBearing10", ">", 10, after="fire+1.4", before="fire+2"),
-        mem("PROBE bearing >30 in 1.4-2", "Launcher sight unit", FC, "FlightBearing10", ">", 30, after="fire+1.4", before="fire+2"),
-        mem("PROBE bearing <-30 in 2-2.6", "Launcher sight unit", FC, "FlightBearing10", "<", -30, after="fire+2", before="fire+2.6"),
-        mem("PROBE bearing <-10 in 2-2.6", "Launcher sight unit", FC, "FlightBearing10", "<", -10, after="fire+2", before="fire+2.6"),
-        mem("PROBE bearing >10 in 2-2.6", "Launcher sight unit", FC, "FlightBearing10", ">", 10, after="fire+2", before="fire+2.6"),
-        mem("PROBE bearing >30 in 2-2.6", "Launcher sight unit", FC, "FlightBearing10", ">", 30, after="fire+2", before="fire+2.6"),
-        {"name": "PROBE flight Line", "on": "field", "who": "TOW", "path": "GuidedFlight.State", "op": "==", "value": "Line", "after": "fire"},
-    ]}, "SD-S4")
+        {"name": "never a hit on the decoy truck on the launch-time line", "never": {"on": "field", "who": "Decoy", "path": "Health.Current", "op": "<", "value": 350}, "after": "fire"},
+        {"name": "the flight ends after impact", "on": "field", "who": "TOW", "path": "GuidedFlight.State", "op": "==", "value": "Ended", "after": "fire+1.0"},
+    ]}, "SD-S4b")
 write("dv-steer-unsteered", scenario(
     "dv-steer-unsteered",
-    "Simulated devices SD-S4 (the control of dv-steer-in-flight). The same world and presses; the trainee's look is held on a FIXED point - where the tank stood at the start - for the whole flight.",
+    "Simulated devices SD-S4b (the control of dv-steer-in-flight). The same world and presses; the trainee's look is held on a FIXED point - where the tank stood at the start - for the whole flight.",
     "The tank is never hit: the round flew the device's line, and a line that does not move cannot meet a tank that does. It proves that in dv-steer-in-flight the STICK (the look), not the AI's line onto the target, decided the hit. "
     "Fail: the tank hurt.",
     tank_world(15, 1)), {"runFor": 20, "golden": {"every": 5}, "do": steer_do([700, -150, 1.2]), "expect": STEER_BASE + [
         {"name": "the held look never hits the crossing tank", "never": {"on": "field", "who": "Tank", "path": "Health.Current", "op": "<", "value": 2500}, "after": "fire"},
+    ]}, "SD-S4b")
+
+# -- dv-ai-tow-unchanged (SD-S4, D-95): an AI TOW tripod (TKB 607, no sight unit) engages a crossing tank as before --
+AI_TOW, RIFLEMAN = 607, 200
+
+
+def ai_tow_world(block):
+    wpn, gun, ldr, tgt = guid(block, 1), guid(block, 2), guid(block, 3), guid(block, 4)
+    return {
+        wpn: {
+            "SimTransform": {"Position": [100, 300, 0], "Rotation": [0, 0, 0, 1]},
+            "TkbIdentity": {"TkbType": AI_TOW},
+            "EntityInfo": {"Name": "AI TOW", "ForceId": "Friend"},
+            "PassengerBuffer": {"Count": 2, "Passengers": [gun, ldr], "Seats": [0, 1]},
+        },
+        gun: {
+            "SimTransform": {"Position": [100, 300, 0], "Rotation": [0, 0, 0, 1]},
+            "Health": {"Current": 100, "Max": 100},
+            "TkbIdentity": {"TkbType": RIFLEMAN},
+            "EntityInfo": {"Name": "AI Gunner", "ForceId": "Friend"},
+            "TargetMemory": {"Entries": []},
+            "IsEmbarkedTag": {"Vehicle": wpn, "Seat": 0},
+            "Roe": {"Fire": "FireAtWill", "Reactions": "StayOnTask", "SetBy": "Operator", "ForceLevel": "Lethal"},
+            "Sop": {"Name": "InertSop", "Params": {}, "Origin": "Superior"},
+            "Behavior": {"Name": "FireAtTarget", "Params": {"targetNetworkId": tgt}, "Origin": "Superior"},
+        },
+        ldr: {**man("AI Loader", 100, 300), "IsEmbarkedTag": {"Vehicle": wpn, "Seat": 1}},
+        tgt: {
+            "SimTransform": {"Position": [500, 240, 0], "Rotation": NORTH},
+            "TkbIdentity": {"TkbType": T72},
+            "EntityInfo": {"Name": "Tank", "ForceId": "Hostile"},
+            "TargetMemory": {"Entries": []},
+            "Behavior": {"Name": "MoveToLocation", "Params": {"target": [500, 420, 0]}, "Origin": "Superior"},
+            "Sop": {"Name": "InertSop", "Params": {}, "Origin": "Superior"},
+        },
+    }
+
+
+write("dv-ai-tow-unchanged", scenario(
+    "dv-ai-tow-unchanged",
+    "Simulated devices SD-S4 (DESIGN_Simulated_Devices 3.13b D-95 / D-98). An AI-crewed TOW tripod (TKB 607, NO sight unit) at (100, 300) meets a hostile T-72 crossing 400 m ahead inside its gunner's sensor range.",
+    "The AI gunner acquires, locks and fires the TOW without a fire-control device: GuidedFlight.LaunchSeq stays 0 (no device claimed the launch, D-95) and the command missile flies the AI gunner's sight line onto the tank (Health < 2500). "
+    "Fail: no shot, a claimed device flight, or the tank unhurt.",
+    ai_tow_world(30)), {"runFor": 12, "golden": {"every": 4}, "do": [], "expect": [
+        {"name": "the AI TOW launches at the crossing tank", "on": "shot", "by": "AI TOW", "n": 1},
+        {"name": "no device claims an AI launch (GuidedFlight.LaunchSeq stays 0)", "never": {"on": "field", "who": "AI TOW", "path": "GuidedFlight.LaunchSeq", "op": ">", "value": 0}},
+        {"name": "the AI command line hits the tank", "on": "field", "who": "Tank", "path": "Health.Current", "op": "<", "value": 2500},
     ]}, "SD-S4")
+
+# -- SD-S4b (DESIGN_Simulated_Devices 3.13a D-81..D-91, 3.13b D-97..D-100): MCLOS manual steering, pause freeze, and missile view toggle --
+MALYUTKA, BOX_9S415 = 621, 646
+BOX_NAME = "9S415 control box"
+
+
+def malyutka_world(wblock, oblock, decoy_on_line=True, swung_decoy=False):
+    ents = {
+        guid(wblock, 1): {
+            "SimTransform": {"Position": [0, 0, 0], "Rotation": [0, 0, 0, 1]},
+            "TkbIdentity": {"TkbType": MALYUTKA},
+            "EntityInfo": {"Name": "Malyutka", "ForceId": "Friend"},
+            "TargetMemory": {"Entries": []},
+            "Behavior": {"Name": "RemoteOperated", "Params": {}, "Origin": "Superior"},
+        },
+        guid(wblock, 2): {
+            "SimTransform": {"Position": [400, -79, 0], "Rotation": NORTH},
+            "TkbIdentity": {"TkbType": T72},
+            "EntityInfo": {"Name": "Tank", "ForceId": "Hostile"},
+            "TargetMemory": {"Entries": []},
+            "Sop": {"Name": "InertSop", "Params": {}, "Origin": "Superior"},
+        },
+    }
+    if decoy_on_line:
+        ents[guid(wblock, 3)] = {
+            "SimTransform": {"Position": [420, 0, 0], "Rotation": [0, 0, 0, 1]},
+            "TkbIdentity": {"TkbType": 111},
+            "Health": {"Current": 350, "Max": 350},
+            "EntityInfo": {"Name": "Boresight decoy", "ForceId": "Hostile"},
+        }
+    if swung_decoy:
+        ents[guid(wblock, 4)] = {
+            "SimTransform": {"Position": [220, 80, 0], "Rotation": [0, 0, 0, 1]},
+            "TkbIdentity": {"TkbType": 111},
+            "Health": {"Current": 350, "Max": 350},
+            "EntityInfo": {"Name": "Swung decoy", "ForceId": "Hostile"},
+        }
+    kit = observer_with(oblock, [(BOX_NAME, BOX_9S415, 4)], at=(-10, 0))
+    kit[guid(oblock, 10)]["ControlledEntities"] = {"Entity0": guid(wblock, 1)}
+    ents.update(kit)
+    return ents
+
+
+write("dv-steer-manual", scenario(
+    "dv-steer-manual",
+    "Simulated devices SD-S4b (DESIGN_Simulated_Devices 3.13a D-81, 3.13b D-97, panel 11). The Operator carries the 9S415 control box (TKB 646, TestSeconds 0, 8x, stick axes YAW / PITCH) commanding an uncrewed "
+    "Malyutka (suitcase) launcher (TKB 621, 9M14 Malyutka GuidanceKind.Manual, 115 m/s) loaded with 2 rounds. A decoy truck sits dead ahead on the +x boresight at (420, 0); a hostile T-72 stands 79 m right of the "
+    "boresight at (400, -79). Shot 1 is fired with the stick neutral; Shot 2 is steered right (axis 0 = +0.5 for 1.0 s -> 15 deg clockwise turn) onto the tank.",
+    "(1) POWER goes straight to STANDBY (no self-test on the 9S415 box); (2) Shot 1 flies straight with GuidedFlight.State == Stick, hits the boresight decoy and NEVER hurts the off-axis tank (Manual never looks at a target); "
+    "(3) Shot 2 turns at Steer * TurnRate while the HUD shows STICK and 'turn  X +0.50 - Y +0.00' (panel 11), hits the off-axis tank, and leaves the emptied launcher in STANDBY (NO MISSILE). Fail: a self-test, Shot 1 turning toward the tank, or Shot 2 missing.",
+    malyutka_world(31, 131, decoy_on_line=True)), {
+    "runFor": 48, "golden": {"every": 12},
+    "do": [
+        {"name": "loaded", "at": 0.1, "set": {"who": "Malyutka", "component": "WeaponState", "patch": {"Ammo": 2, "MaxAmmo": 2, "MagazineRounds": 1}}},
+        {"name": "possessed", "at": 0.5, "possess": {"who": "Observer", "station": 1}},
+        {"name": "viewed", "at": 1.0, "view": {"station": 1, "source": BOX_NAME}},
+        {"name": "aimed", "at": 1.2, "control": {"aim": [420, 0, 1.0]}},
+        press("power", 1.5, "POWER"),
+        press("armed", 2.0, "ARM"),
+        press("fire 1", 2.5, "FIRE"),
+        press("fire 2", 41.0, "FIRE"),
+        {"name": "steer right", "at": 41.5, "control": {"station": 1, "axis": {"0": 0.5, "1": 0.0}, "for": 1.0}},
+    ],
+    "expect": [
+        {"name": "the 9S415 box has no self-test (never TEST)", "never": {"on": "field", "who": BOX_NAME, "memory": FC, "field": "Phase", "op": "==", "value": "Test"}, "after": "viewed"},
+        mem("POWER goes straight to STANDBY", BOX_NAME, FC, "Phase", "==", "Standby", after="power+0.1", before="armed"),
+        mem("ARM arms the box", BOX_NAME, FC, "Phase", "==", "Armed", after="armed+0.1", before="fire 1"),
+        {"name": "Shot 1 flies in Stick mode", "on": "field", "who": "Malyutka", "path": "GuidedFlight.State", "op": "==", "value": "Stick", "after": "fire 1+0.2", "before": "fire 1+2.0"},
+        {"name": "the unsteered Shot 1 hits the boresight decoy", "on": "field", "who": "Boresight decoy", "path": "Health.Current", "op": "<", "value": 350, "after": "fire 1", "before": "fire 2"},
+        {"name": "the unsteered Shot 1 never hurts the off-axis tank", "never": {"on": "field", "who": "Tank", "path": "Health.Current", "op": "<", "value": 2500}, "before": "fire 2"},
+        {"name": "the HUD draws the STICK gauge in flight (panel 11)", "on": "hud", "source": "station:1", "text": ["==", "STICK"], "after": "steer right+0.2", "before": "steer right+0.8"},
+        {"name": "the HUD shows the stick numbers", "on": "hud", "source": "station:1", "text": ["==", "turn  X +0.50 - Y +0.00"], "after": "steer right+0.2", "before": "steer right+0.8"},
+        {"name": "the stick-steered Shot 2 hits the off-axis tank", "on": "field", "who": "Tank", "path": "Health.Current", "op": "<", "value": 2500, "after": "fire 2"},
+        mem("emptied after Shot 2: back to STANDBY", BOX_NAME, FC, "Phase", "==", "Standby", after="fire 2+4.5"),
+    ],
+}, "SD-S4b")
+
+write("dv-steer-paused", scenario(
+    "dv-steer-paused",
+    "Simulated devices SD-S4b (DESIGN_Simulated_Devices 3.13a D-83, 3.13b). Mid-turn on a stick-steered Malyutka flight (Steer0 = +0.5 toward the tank at (400, -79)), the run PAUSES for 60 frames and the trainee swings "
+    "the stick hard the other way (X = -1.0, Y = +0.8) and swings his look sideways, before returning the stick prior to resume.",
+    "(1) inside the pause the HUD observes the swung stick ('turn  X -1.00 - Y +0.80'), while FireControl.Steer0 stays frozen at +0.5 and GuideDir stays frozen on +x (D-83); (2) nothing hits or moves in the pause; "
+    "(3) on resume there is no step toward the swung decoy and the missile continues its pre-pause turn into the tank. Fail: FireControl changes in pause, or the missile misses.",
+    malyutka_world(32, 132, decoy_on_line=False, swung_decoy=True)), {
+    "runFor": 10, "golden": {"every": 5},
+    "do": [
+        {"name": "possessed", "at": 0.5, "possess": {"who": "Observer", "station": 1}},
+        {"name": "viewed", "at": 1.0, "view": {"station": 1, "source": BOX_NAME}},
+        {"name": "aimed", "at": 1.2, "control": {"aim": [420, 0, 1.0]}},
+        press("power", 1.5, "POWER"),
+        press("armed", 2.0, "ARM"),
+        press("fire", 3.0, "FIRE"),
+        {"name": "steer right", "at": 3.5, "control": {"station": 1, "axis": {"0": 0.5, "1": 0.0}, "for": 1.0}},
+        {"name": "paused", "at": 4.0, "pause": {"frames": 60}},
+        {"name": "swing in pause", "atPausedFrame": 10, "control": {"station": 1, "aim": [0, 300, 20], "axis": {"0": -1.0, "1": 0.8}, "for": 0.5}},
+        {"name": "restore before resume", "atPausedFrame": 50, "control": {"station": 1, "aim": [420, 0, 1.0], "axis": {"0": 0.5, "1": 0.0}, "for": 0.5}},
+    ],
+    "expect": [
+        {"name": "the HUD observes the swung stick in pause", "atPausedFrame": 30, "on": "hud", "source": "station:1", "text": ["==", "turn  X -1.00 - Y +0.80"]},
+        {"name": "FireControl.Steer0 stays frozen at +0.5 in pause (D-83)", "atPausedFrame": 30, "on": "field", "who": BOX_NAME, "path": "FireControl.Steer0", "op": "==", "value": 0.5,
+         "also": [{"path": "FireControl.Steer1", "op": "==", "value": 0.0}]},
+        {"name": "FireControl.GuideDir stays frozen on +x in pause (D-83)", "atPausedFrame": 30, "on": "field", "who": BOX_NAME, "path": "FireControl.GuideDir.0", "op": ">=", "value": 0.99},
+        {"name": "never a hit on the swung-side decoy", "never": {"on": "field", "who": "Swung decoy", "path": "Health.Current", "op": "<", "value": 350}},
+        {"name": "after resume the missile completes its pre-pause turn and hits the tank", "on": "field", "who": "Tank", "path": "Health.Current", "op": "<", "value": 2500, "after": "paused"},
+    ],
+}, "SD-S4b")
+
+
+def view_toggle_world(block):
+    ents = tank_world(block, 2)
+    ents[guid(block, 4)] = {
+        "SimTransform": {"Position": [600, 60, 0], "Rotation": [0, 0, 0, 1]},
+        "TkbIdentity": {"TkbType": 111},
+        "Health": {"Current": 350, "Max": 350},
+        "EntityInfo": {"Name": "Second target", "ForceId": "Hostile"},
+    }
+    return ents
+
+
+write("dv-steer-view-toggle", scenario(
+    "dv-steer-view-toggle",
+    "Simulated devices SD-S4b (DESIGN_Simulated_Devices 3.13a D-87..D-91, 3.13b D-112 / D-178, panel 10). The TOW (sight unit) is authored with TWO rounds. On flight 1 the trainee presses VIEW in flight (entering the "
+    "missile's chase view while continuing to track the crossing tank, D-90), toggles VIEW off and back on inside a 30-frame pause (D-91), then presses VIEW back to the shooter before impact. On flight 2 at a parked truck "
+    "he presses VIEW in flight and leaves it on through impact.",
+    "(1) VIEW before launch is refused; (2) in flight VIEW sets DeviceView.Mode == Chase and draws the missile-view AIM readout (panel 10), toggles cleanly in pause too, and steering from the missile view still hits the "
+    "crossing tank; (3) VIEW back returns DeviceView to Eyes before flight 1 ends; (4) when flight 2 ends while viewing the missile, the view automatically returns to the shooter (ViewFromRound == 0, Eyes) and the emptied "
+    "sight shows STANDBY with NO MISSILE (D-112). Station 3-D camera suggestion Follow -> Operator is pinned in PossessionStationTests. Fail: VIEW stuck, pause toggle ignored, missed target, or NO MISSILE missing.",
+    view_toggle_world(33)), {
+    "runFor": 52, "golden": {"every": 13},
+    "do": [
+        {"name": "loaded 2", "at": 0.1, "set": {"who": "TOW", "component": "WeaponState", "patch": {"Ammo": 2, "MaxAmmo": 2, "MagazineRounds": 1}}},
+        {"name": "possessed", "at": 0.5, "possess": {"who": "Gunner", "station": 1}},
+        {"name": "viewed", "at": 1.0, "view": {"station": 1, "source": "Launcher sight unit"}},
+        {"name": "aim tank", "at": 1.2, "control": {"aim": "Tank"}},
+        press("power", 2.0, "POWER"),
+        press("armed", 6.0, "ARM"),
+        press("view early", 6.5, "VIEW"),
+        press("fire 1", 8.0, "FIRE"),
+        press("view on 1", 8.5, "VIEW"),
+        {"name": "pause in flight", "at": 9.1, "pause": {"frames": 30}},
+        {"name": "view off in pause", "atPausedFrame": 10, "control": {"station": 1, "press": "VIEW"}},
+        {"name": "view on in pause", "atPausedFrame": 20, "control": {"station": 1, "press": "VIEW"}},
+        press("view back 1", 9.6, "VIEW"),
+        {"name": "aim second", "at": 45.0, "control": {"aim": "Second target"}},
+        press("fire 2", 46.5, "FIRE"),
+        press("view on 2", 47.0, "VIEW"),
+    ],
+    "expect": [
+        mem("VIEW before launch is refused", "Launcher sight unit", FC, "ViewFromRound", "==", 0, after="view early+0.1", before="fire 1"),
+        {"name": "VIEW in flight switches DeviceView to Chase", "on": "field", "who": "Launcher sight unit", "path": "DeviceView.Mode", "op": "==", "value": "Chase", "after": "view on 1+0.1", "before": "pause in flight"},
+        {"name": "the missile view HUD shows AIM (panel 10)", "on": "hud", "source": "station:1", "text": ["==", "AIM"], "after": "view on 1+0.1", "before": "pause in flight"},
+        {"name": "VIEW toggles back to shooter inside pause (D-91)", "atPausedFrame": 15, "on": "field", "who": "Launcher sight unit", "memory": FC, "field": "ViewFromRound", "op": "==", "value": 0},
+        {"name": "VIEW toggles back to missile inside pause (D-91)", "atPausedFrame": 25, "on": "field", "who": "Launcher sight unit", "path": "DeviceView.Mode", "op": "==", "value": "Chase"},
+        {"name": "VIEW on live frame returns to shooter before impact", "on": "field", "who": "Launcher sight unit", "path": "DeviceView.Mode", "op": "==", "value": "Eyes", "after": "view back 1+0.1", "before": "fire 1+2.2"},
+        {"name": "steering while in missile view hits the crossing tank (D-90)", "on": "field", "who": "Tank", "path": "Health.Current", "op": "<", "value": 2500, "after": "fire 1", "before": "fire 2"},
+        mem("a round remains after flight 1: returns to ARMED", "Launcher sight unit", FC, "Phase", "==", "Armed", after="fire 1+3.2", before="fire 2"),
+        {"name": "flight 2 enters Chase view", "on": "field", "who": "Launcher sight unit", "path": "DeviceView.Mode", "op": "==", "value": "Chase", "after": "view on 2+0.1", "before": "fire 2+1.8"},
+        {"name": "flight 2 hits the second target", "on": "field", "who": "Second target", "path": "Health.Current", "op": "<", "value": 350, "after": "fire 2"},
+        mem("flight 2 ending resets ViewFromRound to 0 automatically", "Launcher sight unit", FC, "ViewFromRound", "==", 0, after="fire 2+3.5"),
+        {"name": "DeviceView returns to shooter automatically when flight 2 ends", "on": "field", "who": "Launcher sight unit", "path": "DeviceView.Mode", "op": "==", "value": "Eyes", "after": "fire 2+3.5"},
+        mem("emptied after two rounds: STANDBY", "Launcher sight unit", FC, "Phase", "==", "Standby", after="fire 2+3.5"),
+        {"name": "the sight HUD shows NO MISSILE after the second flight ends (D-112)", "on": "hud", "source": "station:1", "text": ["==", "NO MISSILE"], "after": "fire 2+3.5"},
+    ],
+}, "SD-S4b")
 
 # ── ⭐ SD-S4c (DESIGN_Simulated_Devices 3.13f D-147 - D-157, 3.13g D-175 / D-181) - the REMOTE WEAPON STATION ────────────────────────────────────────────
 # A scripted trainee possesses the gunner (the preset Rifleman) of an HMMWV (RWS) (TKB 121): its roof ring holds the uncrewed RWS 7.62 mm MG, its gunner's device station the RWS console

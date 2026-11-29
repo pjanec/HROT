@@ -54,7 +54,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
         private static readonly Rgba32 Halo = new(0, 0, 0, 153), Mask = new(0, 0, 0, 237), Black = new(0, 0, 0), BarFill = new(0, 0, 0, 191), ChipFill = new(0, 0, 0, 178),
             Rim = new(138, 138, 150);
 
-        private static readonly HudText Name = new("ATGM SIGHT - TOW"), MissilesWord = new("MISSILES"), ReadyWord = new("READY"), AimWord = new("AIM");
+        private static readonly HudText Name = new("ATGM SIGHT - TOW"), MissilesWord = new("MISSILES"), ReadyWord = new("READY"), AimWord = new("AIM"), StickWord = new("STICK");
         private static readonly HudText[] PhaseTexts = { new("OFF"), new("TEST"), new("STANDBY"), new("ARMED"), new("GUIDING") };
         private static readonly string[] PhaseNames = { "OFF", "TEST", "STANDBY", "ARMED", "GUIDING" };
         /// <summary>The phase chip's width (mockup px): its word at 11.5 px plus 18 - computed once (no string per frame).</summary>
@@ -87,12 +87,13 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             public HudText Text;
         }
 
-        private Cached _missiles, _flight, _test, _aim;
+        private Cached _missiles, _flight, _test, _aim, _stick;
 
         // -- the HUD --------------------------------------------------------------------------------------------------------------------
         public void Draw(ISimulationView view, Entity entity, IDebugDrawBuilder draw)
         {
             var st = UnitMemory.GetInView<FireControlUnitState>(view, entity);
+            var c = ChipsOf(view, entity);
             var w = view as EntityRepository;
             double now = w != null ? Fdp.Toolkit.Combat.HitModel.Now(w) : 0d;
             bool live = w == null || Fdp.Toolkit.Replication.Attributes.FormAttributes.TimeAdvances(w);
@@ -102,20 +103,21 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             if (!missileView)
             {
                 DrawOptic(draw, off ? 0.55f : test ? 0.35f : 0f);
-                if (!off && !test) DrawReticle(draw, st.Phase == FireControlPhase.Guiding ? Gold : White);
+                if (!off && !test) DrawReticle(draw, st.Phase == FireControlPhase.Guiding && !c.HasStick ? Gold : White, c.MilPx);
             }
 
-            DrawStatus(draw, in st);
+            DrawStatus(draw, in st, c.Title);
             DrawLamp(draw, st.Ready != 0);
+            if (c.HasStick && st.Phase == FireControlPhase.Guiding && st.Flying != 0) DrawStick(draw, st.Stick0, st.Stick1);
             if (missileView && w != null) DrawAim(draw, w, entity, in st, now);
-            else DrawMessage(draw, w, in st, now, live);
-            DrawChips(draw, view, entity, in st);
+            else DrawMessage(draw, w, in st, c, now, live);
+            DrawChips(draw, c, in st);
         }
 
         // -- the status: name, phase chip, missiles (top-left) -----------------------------------------------------------------------------
-        private void DrawStatus(IDebugDrawBuilder draw, in FireControlUnitState st)
+        private void DrawStatus(IDebugDrawBuilder draw, in FireControlUnitState st, in HudText title)
         {
-            draw.EmitRaw(ViewCanvas.Text(24 * K, 82 * K, Name, Title, 11 * K, L, style: GizmoTextStyle.HaloBold));
+            draw.EmitRaw(ViewCanvas.Text(24 * K, 82 * K, title, Title, 11 * K, L, style: GizmoTextStyle.HaloBold));
             var c = PhaseColour(st.Phase);
             var word = PhaseTexts[(int)st.Phase % PhaseTexts.Length];
             float cw = PhaseWidths[(int)st.Phase % PhaseWidths.Length];
@@ -140,7 +142,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
         }
 
         // -- the message line (bottom-centre) ---------------------------------------------------------------------------------------------
-        private void DrawMessage(IDebugDrawBuilder draw, EntityRepository? w, in FireControlUnitState st, double now, bool live)
+        private void DrawMessage(IDebugDrawBuilder draw, EntityRepository? w, in FireControlUnitState st, Chips c, double now, bool live)
         {
             const float cx = MockupWidth / 2f;
             switch (st.Phase)
@@ -151,7 +153,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
                 case FireControlPhase.Test:
                     {
                         draw.EmitRaw(ViewCanvas.Text(cx * K, (MockupHeight - 78) * K, SelfTest, Warn, 21 * K, L, ViewCanvasAlign.Centre, GizmoTextStyle.HaloBold));
-                        float fraction = FireControlUnitBehavior.TestSeconds > 0f ? 1f - st.TestLeft / FireControlUnitBehavior.TestSeconds : 1f;
+                        float fraction = c.TestSeconds > 0f ? 1f - st.TestLeft / c.TestSeconds : 1f;
                         draw.EmitRaw(ViewCanvas.Rect(P(cx - 90, MockupHeight - 66), new Vector2(180, 8) * K, BarFill, Rim, 1f * K, L));
                         float f = Math.Clamp(fraction, 0f, 1f);
                         if (f > 0f) draw.EmitRaw(ViewCanvas.Rect(P(cx - 90, MockupHeight - 66), new Vector2(180 * f, 8) * K, Warn, default, 0f, L));
@@ -175,7 +177,8 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
                     else
                     {
                         draw.EmitRaw(ViewCanvas.Text(cx * K, (MockupHeight - 62) * K, FlightText(now - st.LaunchedAt), Bad, 21 * K, L, ViewCanvasAlign.Centre, GizmoTextStyle.HaloBold));
-                        draw.EmitRaw(ViewCanvas.Text(cx * K, (MockupHeight - 46) * K, FlightHint, Title, 11 * K, L, ViewCanvasAlign.Centre));
+                        var sub = c.HasStick ? StickText(st.Stick0, st.Stick1) : FlightHint;
+                        draw.EmitRaw(ViewCanvas.Text(cx * K, (MockupHeight - 46) * K, sub, Title, 11 * K, L, ViewCanvasAlign.Centre));
                     }
                     break;
             }
@@ -222,6 +225,10 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
         private sealed class Chips
         {
             public long Type = long.MinValue;
+            public HudText Title = Name;
+            public float MilPx = FireControlUnitHudGizmo.MilPx;
+            public float TestSeconds = FireControlUnitBehavior.TestSeconds;
+            public bool HasStick;
             public readonly HudText[] Labels = new HudText[FireControlUnitChannels.Count];
             public readonly HudText[] Badges = new HudText[FireControlUnitChannels.Count];
             public readonly ushort[] Keys = new ushort[FireControlUnitChannels.Count];
@@ -240,7 +247,21 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             Fdp.Toolkit.Tkb.Domain.DeviceDefDto? dto = null;
             if (view is EntityRepository rw && rw.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>()
                 && rw.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() is { } db && db.TryGetByType(type, out var t) && t != null)
+            {
                 dto = t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DeviceDefDto>();
+                if (type != Hrot.Map.Common.TkbEntityTypes.Device_AtgmSight && !string.IsNullOrEmpty(t.Name))
+                    c.Title = new HudText(t.Name.ToUpperInvariant());
+            }
+            if (dto != null)
+            {
+                c.TestSeconds = dto.TestSeconds;
+                c.HasStick = dto.CountOf(Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Axis) >= 2;
+                if (dto.Magnifications.Count > 0)
+                {
+                    float fov = DeviceOptics.FovDegrees(dto.Magnifications[0]);
+                    if (fov > 0f) c.MilPx = MockupHeight / (fov * 17.4533f);
+                }
+            }
             for (int i = 0; i < FireControlUnitChannels.Count; i++)
             {
                 var el = dto?.ElementAt(Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button, i);
@@ -281,9 +302,8 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             return xx;
         }
 
-        private void DrawChips(IDebugDrawBuilder draw, ISimulationView view, Entity entity, in FireControlUnitState st)
+        private static void DrawChips(IDebugDrawBuilder draw, Chips c, in FireControlUnitState st)
         {
-            var c = ChipsOf(view, entity);
             float xx = ChipRight;
             for (int i = FireControlUnitChannels.Count - 1; i >= 0; i--)
             {
@@ -292,6 +312,20 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
                 HudPanel.Button(draw, Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button, i, P(xx, ChipY), new Vector2(wi, ChipH) * K, c.Labels[i], c.Badges[i], StateOf(in st, i), c.Keys[i], L);
                 xx -= ChipGap;
             }
+        }
+
+        /// <summary>SD-S4b (mockup panel 11) - the MCLOS STICK gauge: the deflection the device reads (axes 0 / 1), drawn above the chips.</summary>
+        private static void DrawStick(IDebugDrawBuilder draw, float x, float y)
+        {
+            const float gx = MockupWidth - 96f, gy = MockupHeight - 128f, gs = 80f, cx = gx + gs / 2f, cy = gy + gs / 2f, r = gs / 2f - 8f;
+            draw.EmitRaw(ViewCanvas.Rect(P(gx, gy), new Vector2(gs, gs) * K, new Rgba32(0, 0, 0, 153), Rim, 1f * K, L));
+            HLine(draw, cx, gy + 6f, cx, gy + gs - 6f, Rim, 0.9f);
+            HLine(draw, gx + 6f, cy, gx + gs - 6f, cy, Rim, 0.9f);
+            draw.EmitRaw(ViewCanvas.Disc(P(cx, cy), r * K, default, Rim, 0.8f * K, L));
+            float sx = cx + Math.Clamp(x, -1f, 1f) * r, sy = cy - Math.Clamp(y, -1f, 1f) * r;
+            HLine(draw, cx, cy, sx, sy, Gold, 1.4f);
+            draw.EmitRaw(ViewCanvas.Disc(P(sx, sy), 5f * K, Gold, Black, 1f * K, L));
+            draw.EmitRaw(ViewCanvas.Text(cx * K, (gy - 5f) * K, StickWord, Title, 10.5f * K, L, ViewCanvasAlign.Centre, GizmoTextStyle.HaloBold));
         }
 
         // -- the parts -----------------------------------------------------------------------------------------------------------------
@@ -321,8 +355,8 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
         private static float Half(float dx, float r) => MathF.Abs(dx) >= r ? 0f : MathF.Sqrt(r * r - dx * dx);
 
         /// <summary>The mil reticle (mockup <c>reticle()</c>): a gapped cross (the lower arm stops above the message line), a centre dot and mil ticks every 5 mil to 25 - true to
-        /// the optic's field: one mil is <see cref="MilPx"/> mockup px.</summary>
-        private static void DrawReticle(IDebugDrawBuilder draw, Rgba32 c)
+        /// the optic's field: one mil is <paramref name="milPx"/> mockup px.</summary>
+        private static void DrawReticle(IDebugDrawBuilder draw, Rgba32 c, float milPx)
         {
             const float cx = MockupWidth / 2f, cy = MockupHeight / 2f;
             for (int sgn = -1; sgn <= 1; sgn += 2)
@@ -332,7 +366,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             }
             for (int m = 5; m < 30; m += 5)
             {
-                float d = m * MilPx, half = m % 10 == 0 ? 4f : 2.5f;
+                float d = m * milPx, half = m % 10 == 0 ? 4f : 2.5f;
                 for (int sgn = -1; sgn <= 1; sgn += 2)
                 {
                     HLine(draw, cx + sgn * d, cy - half, cx + sgn * d, cy + half, c, 1f);
@@ -405,6 +439,34 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             at = Tenths(s, at, Math.Abs(e)); " deg ".AsSpan().CopyTo(s[at..]); at += 5; s[at++] = e >= 0 ? 'U' : 'D';
             _aim = new Cached { Key = key, Set = true, Text = new HudText(s[..at]) };
             return _aim.Text;
+        }
+
+        /// <summary>"turn  X +0.35 - Y +0.20" (mockup panel 11) - the stick's two axes in hundredths, invariant, 0 B on steady frames.</summary>
+        private HudText StickText(float x, float y)
+        {
+            int ix = Math.Clamp((int)MathF.Round(x * 100f), -100, 100), iy = Math.Clamp((int)MathF.Round(y * 100f), -100, 100);
+            int key = (ix + 200) * 1024 + (iy + 200);
+            if (_stick.Set && _stick.Key == key) return _stick.Text;
+            Span<char> s = stackalloc char[32];
+            int at = 0;
+            "turn  X ".AsSpan().CopyTo(s); at = 8;
+            at = SignedHundredths(s, at, ix);
+            " - Y ".AsSpan().CopyTo(s[at..]); at += 5;
+            at = SignedHundredths(s, at, iy);
+            _stick = new Cached { Key = key, Set = true, Text = new HudText(s[..at]) };
+            return _stick.Text;
+        }
+
+        private static int SignedHundredths(Span<char> s, int at, int h)
+        {
+            s[at++] = h >= 0 ? '+' : '-';
+            int a = Math.Abs(h);
+            if (!(a / 100).TryFormat(s[at..], out int len, default, CultureInfo.InvariantCulture)) len = 0;
+            at += len; s[at++] = '.';
+            int rem = a % 100;
+            s[at++] = (char)('0' + rem / 10);
+            s[at++] = (char)('0' + rem % 10);
+            return at;
         }
 
         private static int Tenths(Span<char> s, int at, int tenths)
