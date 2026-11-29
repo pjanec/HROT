@@ -935,6 +935,54 @@ namespace Hrot.SimHost.Tests
             Assert.Single(_spawnCalls);
         }
 
+        /// <summary>
+        /// ⭐ CE-4733 (TST-6, `tr-checkout-despawn` / `tr-game-leave-unchanged`): a TRAINING leave (it carries the trainee) DESPAWNS the man made for him; a game
+        /// player's leave keeps him (released, today's rule). 🔴 Mutation: the trainee despawn dropped ⇒ his man lives on ⇒ red.
+        /// </summary>
+        [Fact]
+        public void ATraineesCheckOut_DespawnsHisMan_AGamePlayersLeaveKeepsHis()
+        {
+            RoleEntity(300, ForceId.Friend, 2002, "Trainee", 0);
+            Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
+            string ci = CheckIn("CZ-1", "lane-1");
+            var id = AskAsTrainee(StationA, 300, "7f3c", ci);
+            PumpUntil(() => _spawnCalls.Count == 1, "his man is spawned");
+            var man = Materialise(0);
+            Assert.True(Answer(id).Accepted);
+
+            var game = Unit(Rifleman, ForceId.Friend, "Rifleman 1");      // a game player at station B
+            Assert.True(Request(StationB, ForceId.Friend, Rifleman).Accepted);
+
+            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = "out-1", StationNodeId = StationA, Leave = true, Trainee = "7f3c", CheckIn = ci });
+            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = "out-2", StationNodeId = StationB, Leave = true });
+            PumpUntil(() => !_w.IsAlive(man), "the trainee's man is despawned at his check-out");
+            for (int i = 0; i < 5; i++) Tick();
+            Assert.True(_w.IsAlive(game), "a game player's leave releases his man, never despawns him");
+        }
+
+        /// <summary>
+        /// ⭐ CE-4733 (TST-15, `tr-station-lost`): a trainee's STATION departs (<c>NodeDeparted</c>) ⇒ his man is despawned and the service is told
+        /// (<c>ReportDeparture ci-… stationLost</c> — it frees his replicas then, never while the station lives). 🔴 Mutation: the departure loop dropped ⇒ red.
+        /// </summary>
+        [Fact]
+        public void ATraineesStationLost_DespawnsHisMan_AndReportsTheDeparture()
+        {
+            RoleEntity(300, ForceId.Friend, 2002, "Trainee", 0);
+            Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
+            string ci = CheckIn("CZ-1", "lane-1");
+            var id = AskAsTrainee(StationA, 300, "7f3c", ci);
+            PumpUntil(() => _spawnCalls.Count == 1, "his man is spawned");
+            var man = Materialise(0);
+            Assert.True(Answer(id).Accepted);
+            Assert.DoesNotContain(_training.Calls, c => c.StartsWith("ReportDeparture"));   // never while the station lives
+
+            _w.Bus.Publish(new NodeDeparted { NodeId = (NodeId)StationA });
+            _w.Bus.SwapBuffers();
+            _proc.Execute(_w, 0.016f);
+            Assert.False(_w.IsAlive(man));
+            Assert.Contains($"ReportDeparture {ci} {DeployProcessorSystem.StationLost}", _training.Calls);
+        }
+
         /// <summary>Every <c>SpawnArea</c> is offered as Kind Area (all sides; its id, side, name) and a role WITH kits carries its labels by kit number — the role's name for kit 0, the kit's name or "Kit n", "" for an unset
         /// kit. ✅ Red-proof: the area offers dropped ⇒ red; the labels dropped ⇒ red.</summary>
         [Fact]

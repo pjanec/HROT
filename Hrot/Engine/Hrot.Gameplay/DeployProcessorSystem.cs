@@ -58,6 +58,8 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         public int Station; public string RequestId = ""; public int UnitNetId; public int RoleNetId; public ForceId Side; public string RoleName = ""; public long DeadlineMs;
         /// <summary>⭐ CE-4728 — the spawn POINT's network id the man is made for; 0 = an area.</summary>
         public int PointNetId;
+        /// <summary>⭐ CE-4733 — the trainee's check-in when this is a trainee's man (null: a game player's).</summary>
+        public string? CheckIn;
     }
 
     private readonly IGameplayWire _wire;
@@ -96,6 +98,8 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     private readonly Dictionary<(int Station, string RequestId), DeployStatusTopic?> _trainingAnswers = new();
     [Fdp.Core.SessionState("the deploy server's training ledger: check-ins the service confirmed, cached for the check-in's life (TST-8); cleaned when a station leaves")]
     private readonly Dictionary<string, (int Station, string Trainee)> _checkIns = new(StringComparer.Ordinal);
+    [Fdp.Core.SessionState("the deploy server's training ledger: the men (and later devices) made for each station's trainee, despawned at his check-out or the station's loss (TST-6, TST-15)")]
+    private readonly Dictionary<int, List<(int NetId, string CheckIn)>> _traineeMade = new();
     [Fdp.Core.NotState("Random injected, or seeded from the run seed at the first spawn after a world load (SeededFromRun); picks a spawn point")]
     private Random _rng;
     [Fdp.Core.NotState("true when a test or host injected the Random: it is never re-seeded")]
@@ -209,7 +213,13 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
 
     private void Handle(EntityRepository repo, in DeployRequestTopic r, double simNow)
     {
-        if (r.Leave) { Leave(repo, r.StationNodeId); return; }
+        if (r.Leave)
+        {
+            // ⭐ CE-4733 (TST-6) — a TRAINING leave (it carries the trainee) DESPAWNS what was made for him; a game player's leave keeps today's release
+            if (!string.IsNullOrEmpty(r.Trainee)) DespawnTraineeMade(repo, r.StationNodeId, "checked out");
+            Leave(repo, r.StationNodeId);
+            return;
+        }
         if (!string.IsNullOrEmpty(r.Trainee)) { HandleTrainee(repo, r); return; }   // ⭐ CE-4732 — a TRAINEE's request: the service confirms the check-in first
         var side = (ForceId)r.Side;
         if (r.Observe)
@@ -321,9 +331,29 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         return false;
     }
 
+    public const string StationLost = "stationLost";
+
+    /// <summary>
+    /// ⭐ CE-4733 (TST-6 / TST-15) — ends what the server made for <paramref name="station"/>'s trainee: each live entity through the ONE network teardown
+    /// (<c>NetworkEntityDestroy</c>; an offline world destroys at once), and — on a station's LOSS — reports each check-in's departure to the service (it closes
+    /// the check-in and frees the replicas; idempotent, fire-and-forget: its answer changes nothing here). ⚠ Closing his evaluation instance (Aborted "station
+    /// lost") waits for the per-instance close (coordinator CE-4742).
+    /// </summary>
+    private void DespawnTraineeMade(EntityRepository repo, int station, string reason, bool reportToService = false)
+    {
+        if (!_traineeMade.Remove(station, out var made)) return;
+        foreach (var (netId, checkIn) in made)
+        {
+            if (_map.TryGetEntity(netId, out var e) && repo.IsAlive(e)
+                && !Fdp.Toolkit.NetworkSpawning.NetworkEntityDestroy.Request(repo, e, "trainee " + reason)) repo.DestroyEntity(e);
+            if (reportToService && _training?.Service is { } service) _ = service.ReportDepartureAsync(checkIn, reason);
+        }
+        _offersDirty = true;
+    }
+
     private void ForgetTraining(int? station)
     {
-        if (station is not { } st) { _validating.Clear(); _trainingAnswers.Clear(); _checkIns.Clear(); return; }
+        if (station is not { } st) { _validating.Clear(); _trainingAnswers.Clear(); _checkIns.Clear(); _traineeMade.Clear(); return; }
         for (int i = _validating.Count - 1; i >= 0; i--) if (_validating[i].Request.StationNodeId == st) _validating.RemoveAt(i);
         _scratchKeys.Clear();
         foreach (var k in _trainingAnswers.Keys) if (k.Station == st) _scratchKeys.Add(k);
@@ -402,7 +432,8 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         int unitNetId = _spawner(personType, at, comps);   // ⭐ CE-4266 — the man's network id, fixed by the request (pre-allocated)
         if (unitNetId == 0) { Answer(r, false, "spawning unavailable", 0, r.UnitNetId); return; }
         for (int i = _pending.Count - 1; i >= 0; i--) if (_pending[i].Station == r.StationNodeId) _pending.RemoveAt(i);   // a new request replaces the station's old one
-        _pending.Add(new PendingSpawn { Station = r.StationNodeId, RequestId = r.RequestId ?? "", UnitNetId = unitNetId, RoleNetId = r.UnitNetId, Side = side, RoleName = roleName, DeadlineMs = _nowMs() + SpawnTimeoutMs, PointNetId = pointNetId });
+        _pending.Add(new PendingSpawn { Station = r.StationNodeId, RequestId = r.RequestId ?? "", UnitNetId = unitNetId, RoleNetId = r.UnitNetId, Side = side, RoleName = roleName, DeadlineMs = _nowMs() + SpawnTimeoutMs, PointNetId = pointNetId,
+                                     CheckIn = trainee is { } tr ? tr.CheckIn.ToString() : null });
     }
 
     /// <summary>Each tick while a spawn is pending: the man exists (his pre-allocated network id is in the map, alive) ⇒ the slot is TakingControl on him and the Player is told; 10 s ⇒ refused.</summary>
@@ -419,6 +450,11 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
             {
                 _pending.RemoveAt(i);
                 _spawned.Add((p.RoleNetId, unitNet, p.PointNetId));
+                if (p.CheckIn is { } ci)   // ⭐ CE-4733 — a trainee's man: remembered for his check-out and his station's loss
+                {
+                    if (!_traineeMade.TryGetValue(p.Station, out var made)) _traineeMade[p.Station] = made = new List<(int, string)>();
+                    made.Add((unitNet, ci));
+                }
                 SetSlot(repo, p.Station, p.RoleName, p.Side, PlayerSlotState.TakingControl, unitNet, simNow + ReservationSeconds);
                 Answer(request, true, "", 0, unitNet);
                 _offersDirty = true;
@@ -560,9 +596,13 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
 
     private void ReadDepartures(EntityRepository repo)
     {
-        if ((_slots.Count == 0 && _answered.Count == 0) || !repo.Bus.IsRegistered<NodeDeparted>()) return;
+        if ((_slots.Count == 0 && _answered.Count == 0 && _traineeMade.Count == 0) || !repo.Bus.IsRegistered<NodeDeparted>()) return;
         foreach (ref readonly var gone in repo.ReadEvents<NodeDeparted>())
         {
+            // ⭐ CE-4733 (TST-15) — every trainee of a station on the departed node: his man despawned and the service told (it frees his replicas then)
+            _departing.Clear();
+            foreach (int st in _traineeMade.Keys) if (((Fdp.Core.StationId)st).Node == gone.NodeId) _departing.Add(st);
+            foreach (int st in _departing) DespawnTraineeMade(repo, st, StationLost, reportToService: true);
             for (int i = _slots.Count - 1; i >= 0; i--)
                 if (((Fdp.Core.StationId)_slots[i].Station).Node == gone.NodeId) DisposeSlotAt(repo, i);   // ⭐ CE-11027 A′ — every station on the node
             _departing.Clear();
