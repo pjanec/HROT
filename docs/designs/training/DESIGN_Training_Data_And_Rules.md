@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — a pre-implementation DRAFT of every file format, rule and API shape, written to expose gaps (user, `2026-11-29`); not built
-updated: 2026-11-29 (§12 the async ITrainingService, simplified: Task + Result<T> with refusals as values, the flow polls in its tick) · 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
-current-answer: ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
+updated: 2026-11-29 (§13 unlocking / recommending / imposing in one picture — criteria are data, evaluation only in the service, the recommender's policy chosen per plan) · 2026-11-29 (§12 the async ITrainingService, simplified: Task + Result<T> with refusals as values, the flow polls in its tick) · 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
+current-answer: ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §10 — §3's `trainee` / `root` / in-scenario `indicators` (G-5c) · §6 StartAttempt at the Start button (G-4b) · §9 G-14 erase (deleted instead) · the §7 sequence's StartAttempt position
 known-conflict: none
@@ -644,3 +644,74 @@ void Tick()                                                               // eve
 | A-2 | ⭐⭐ **the flow POLLS the task in its tick** (one pending call, a waiting state) instead of `await` on the frame thread or a continuation that touches the world; the embedded service completes on a worker, the HTTP client on its I/O thread | the hot-path and threading rules; no `MainThreadJobQueue` dependency in the flow (T-71 becomes unnecessary for the station) |
 | A-3 | ⭐ **`RecordAttemptAsync` returning `Unavailable` is NOT a failure for the flow**: the remote client has already written the draft to its spool and will resend; the flow moves on and the debrief says so (X-2) | T-64 |
 | A-4 | ⭐ **the shapes are immutable records** in the contracts assembly, serialised as §4's camelCase JSON (culture-invariant, UTC) | one definition for the station, the server and the web app |
+
+## 13. Unlocking, recommending and imposing — where the criteria are DEFINED and where they RUN *(🔒 user, `2026-11-29`)*
+
+> *"How the mechanism for recommending or imposing next scenarios to train works, where the criteria for recommending are executed and defined, and how also
+> the criteria for unlocking next scenarios once the trainee reaches necessary skill level."*
+
+```mermaid
+graph TD
+  subgraph DEFINED["DEFINED — data, authored in git, seeded"]
+    A[areas.json<br/>skills · ready / nearly · alpha · fade · cool-down · re-training]
+    P[plans/plan.json<br/>parts + steps · UNLOCK rules · recommend policy · guided]
+    H[scenario header training block + its evaluation macro<br/>area · level · kind · indicators → SKILLS]
+  end
+  subgraph HISTORY["HISTORY — the store"]
+    AT[attempts]
+    EV[events: release · levelSet · planAssign …]
+  end
+  subgraph RUN["EXECUTED — ONE place: the TrainingService"]
+    PR[Progress: skills' proficiency · levels held · readiness]
+    UL[Unlock evaluator — §4.2 grammar]
+    GT[Rehearsal gate — §5.4]
+    RC[Recommender — §5.5, the plan's policy]
+  end
+  A --> PR
+  H --> PR
+  AT --> PR
+  EV --> PR
+  P --> UL
+  PR --> UL
+  PR --> GT
+  AT --> GT
+  UL --> RC
+  GT --> RC
+  P --> RC
+  RC -->|Offer: steps open / locked / gated + why · recommended + reasons · guided| ST[station flow · web app]
+  ST -->|StartAttempt: the SAME evaluator re-checks| UL
+```
+
+*What the picture shows that prose hid: every CRITERION is data, authored with the area, the plan and the scenario, and it all RUNS in one place, the service,
+as a pure function of (definitions, attempts, events, now). The station only shows the answer, and StartAttempt re-asks the same evaluator, so a station can
+never start a step the service would refuse.*
+
+| question | where DEFINED | where it RUNS | what it does |
+|---|---|---|---|
+| what a scenario trains | the evaluation macro's `training.indicators[].skill` (§10 G-5c) | the service, when an attempt is recorded | each indicator's score feeds its skill's proficiency (§5.2) |
+| when a skill is "ready" | `areas.json` `params.ready` / `nearly` | the service | `ready` ≥ 0.8 by default |
+| when a step UNLOCKS | the plan: each part's and step's `unlock` rule (§4.2: `levelHeld`, `stepPassed`, `proficiency {skills, atLeast}`, `partComplete`, `released`, `allOf` / `anyOf`) | the service's ONE unlock evaluator: on every `GetOffer`, `Preview`, and again in `StartAttempt` | a part unlocks first, then a step inside it; re-evaluated from scratch each time (no stored "unlocked" flag is trusted) |
+| when a LEVEL is held | a rehearsal GO at that level (§5.3) or an instructor's `release` / `levelSet` | the service | levels unlock the next parts (`levelHeld`) |
+| when a REHEARSAL may be retaken | `areas.json` `rehearsalCooldownHours`, `retrainingRuns` (§5.4) | the service, as part of the step's state | `gated` with the reason, until both are met |
+| what is RECOMMENDED | the plan's `recommend` (below) + `areas.json` thresholds | the service's recommender (§5.5), on `GetOffer` and `Preview` | up to 3 steps, each with its reason |
+| what is IMPOSED | the plan's `"guided": true` | the station flow obeys it (it is in the `Offer`) | only `recommended[0]` can be started ("Train next") |
+
+**The recommender's policy is per PLAN** (the gap this section closes; §5.5 had one fixed policy):
+
+```jsonc
+"recommend": {
+  "policy": "weakest-skill",       // "weakest-skill" (§5.5: an open rehearsal when ready, else the training step whose skills are weakest)
+                                   // | "in-order"     (the first unlocked step not yet passed, in the plan's order — a strict course)
+  "rehearsalWhen": "ready",        // "ready" | "nearly" | "unlocked" — when a rehearsal is offered first
+  "maxSuggestions": 3,
+  "staleDays": 21                  // a step not practised for this long is suggested ("N-1 — not tried for 21 days")
+}
+```
+
+| # | decision | why |
+|---|---|---|
+| R-1 | ⭐⭐⭐ **every criterion is DATA** (areas, plans, the scenarios' skills), and **every evaluation RUNS ONLY in the service**, as a pure function of (definitions, attempts, events, now) | one implementation; the station, the web app and a test cannot disagree; an injected clock tests it (D-3) |
+| R-2 | ⭐⭐ **unlocks are never stored as truth**: re-evaluated on every read and re-checked in `StartAttempt` (the progress cache's `unlocked` list is a convenience, rebuilt) | a plan edit or an instructor's release takes effect at once, and a stale cache cannot open a step |
+| R-3 | ⭐⭐ **the recommender's POLICY is chosen by the plan** (`recommend.policy`: `weakest-skill` · `in-order`) with its knobs; ⛔ no scripting language for policies — a new policy is a new named policy in the service | a strict course and a free-practice plan need different orders; named policies stay testable |
+| R-4 | ⭐ **imposing = `guided`**: the same recommender, but the station offers only its first answer | 🔒 user (*"imposed by the skill progress recommendation mechanism"*), X-4 |
+| R-5 | ⭐ **every answer carries its REASON** (why locked, why gated, why recommended) as the sentence the screen shows | the trainee and the instructor must see why, not just what |
