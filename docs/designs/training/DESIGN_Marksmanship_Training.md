@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — not built (user, `2026-11-28`: "no implementation yet")
-updated: 2026-11-29 (§8 lanes and courses as MACROS — ShootingLane = the course's macro instance and the trainee's spawn, CourseSchedule; §9 the ENGAGEMENT family and its debrief — hits on a standard figure from HitMarks, DAR for the 3-D truth) · 2026-11-28 (§7 the independent review folded in — T-74–T-85: the round on the strike, holes from AimedShot (no HitMarks), the face plane, one AimedShot per round for every shooter, record fields, OffFace, TargetMechanism + lanes, testable sway and tracker streams; the rifle device's answers in devices §3.13g-R) · 2026-11-28 (§5a the marksmanship DEBRIEF CONTROLLER — T-50 of the training design; Q-34 approved) · 2026-11-28 (split out of the training design — §2 targets / scoring / levels / courses, §3 the per-shot record, §4 the replay gizmo; §5 the debrief body and the targets' real faces, new)
-current-answer: ⭐ §8 lanes + courses (T-86–T-91) · ⭐ §9 engagement (T-96–T-100) · ⭐ §7 the review folded in (WINS over earlier text) · §5a the debrief controller · §5 the marksmanship debrief body + the target images (new) · §2 targets, scoring, levels, courses (T-18–T-22) · §3 AimedShot (T-31–T-36) · §4 the replay gizmo (T-37–T-38) · §6 questions
+updated: 2026-11-29 (§10 the course DEFINITION managed + PROGRESS unmanaged, as the mission plan; the runtime course swap explained; Q-38–Q-40 approved) · 2026-11-29 (§8 lanes and courses as MACROS — ShootingLane = the course's macro instance and the trainee's spawn, CourseSchedule; §9 the ENGAGEMENT family and its debrief — hits on a standard figure from HitMarks, DAR for the 3-D truth) · 2026-11-28 (§7 the independent review folded in — T-74–T-85: the round on the strike, holes from AimedShot (no HitMarks), the face plane, one AimedShot per round for every shooter, record fields, OffFace, TargetMechanism + lanes, testable sway and tracker streams; the rifle device's answers in devices §3.13g-R) · 2026-11-28 (§5a the marksmanship DEBRIEF CONTROLLER — T-50 of the training design; Q-34 approved) · 2026-11-28 (split out of the training design — §2 targets / scoring / levels / courses, §3 the per-shot record, §4 the replay gizmo; §5 the debrief body and the targets' real faces, new)
+current-answer: ⭐ §10 (T-101 the course's definition / progress split, T-102 the runtime swap) · ⭐ §8 lanes + courses (T-86–T-91) · ⭐ §9 engagement (T-96–T-100) · ⭐ §7 the review folded in (WINS over earlier text) · §5a the debrief controller · §5 the marksmanship debrief body + the target images (new) · §2 targets, scoring, levels, courses (T-18–T-22) · §3 AimedShot (T-31–T-36) · §4 the replay gizmo (T-37–T-38) · §6 questions
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §7 — §2 claim row 3 + T-21 + T-35's HitMarks (T-75) · §2.1's measures-from-strikes (T-77) · T-37's every-shot bore line (T-85: hovered only) · the rifle's PrecisionMils / flat fire / CrosshairRifleAdapter are devices D-193 / D-194 / D-197
 known-conflict: none
@@ -380,15 +380,15 @@ relocation. The same course file runs on any lane anywhere, and moving or turnin
 |---|---|---|
 | T-86 | ⭐⭐⭐ **a `ShootingLane` entity type**: its transform is the FIRING POINT and the DOWN-RANGE heading; it carries the lane's width and length, the TRAINEE SEAT (the trainee's avatar spawns there facing down-range; the training flow possesses it, training T-66), and it **IS the `MacroInstance` of its course** (`{course, args}`). | 🔒 user (*"a special lane entity which could serve also as spawn point for the trainee avatar"*); ⭐ the anchor already exists (SR-152) |
 | T-87 | ⭐⭐⭐ **a COURSE is a MACRO authored around a firing point** (anchor = the firing point, heading 0 = down-range): its target entities, mover paths, `CourseSchedule` and measures. The expander relocates everything to the lane (SR-127, SR-154), so **the same course runs on any lane anywhere in the world**; a course may nest smaller macros (a target bank). Courses live in `macros/courses/` and are seeded like every macro. | 🔒 user (*"the same scenario for targets for any shooting lane anywhere … implemented as macros"*) |
-| T-88 | ⭐⭐ **the target BEHAVIOUR is one ordered record, `CourseSchedule`** (like a mission plan: ordered rows + an active pointer): each row an exposure (which target, when it starts, how long it stays up, falls when hit, group, repeat), with groups that may be SHUFFLED by a seed recorded with the attempt. ⭐ **Unmanaged and fixed-size (64 rows)**, not a managed record, because it is RECORDED and its active pointer changes every exposure (CLAUDE.md "NEW COMPONENTS": recorded ⇒ unmanaged). Run by `TargetMechanismSystem` (T-80). ⛔ SUPERSEDES T-80's "the lane schedule is scenario data" location: it lives in the course macro. | 🔒 user (*"defined by some managed record … similarly to how mission plans"*); ⚠ unmanaged rather than managed, for the recording rule |
+| T-88 | ⛔ **REVISED by T-101** (definition managed, progress unmanaged — the mission plan's own split) — ⭐⭐ **the target BEHAVIOUR is one ordered record** (like a mission plan): rows of exposures (which target, when it starts, how long it stays up, falls when hit, group, repeat), groups SHUFFLED by a seed recorded with the attempt, run by `TargetMechanismSystem` (T-80). | 🔒 user (*"defined by some managed record … similarly to how mission plans"*) |
 | T-89 | ⭐ **triggers stay for CUES**, not for the schedule: "Load", "Fire", "Cease fire" messages and the end of the course (`EndExercise` when the schedule is done), written in the same macro. | the trigger's own job (§10.11) |
 | T-90 | ⭐ the miss's "closest target" (T-34) and the lane of a shot (T-81) are **the course's own targets**, the lane's macro children: exact by construction, no geometric lane test | the macro scope (SR-58) |
-| T-91 | ⭐ a lane's course can be **changed in a running world** by `InsertMacro` at `@<lane>`. ⚠ That needs `heading` to default to the key entity's heading (a small extension of `InsertMacroParams`); slice 1 sets the course at load, so it is LATER. | the instructor's "next course" |
+| T-91 | ⛔ **REVISED by T-102** — ⭐ a lane's course can be changed in a running world (LATER). | the instructor's "next course" |
 
 | # | question | lean |
 |---|---|---|
-| Q-38 | the course schedule's EDITOR | ⭐ JSON in the macro file first; a table editor (rows of exposures, a preview that plays the course on the lane) later, beside the mission plan editor |
-| Q-39 | one ShootingLane per station in the OwnCluster mode | ⭐ the range scene holds N lanes; a station's config names its lane, and the scenario loaded for it uses only that lane (its course is set per attempt from the plan step) |
+| ~~Q-38~~ ✅ | the course schedule's EDITOR | ⭐ JSON in the macro file first; a table editor (rows of exposures, a preview that plays the course on the lane) later, beside the mission plan editor |
+| ~~Q-39~~ ✅ | one ShootingLane per station in the OwnCluster mode | ⭐ the range scene holds N lanes; a station's config names its lane, and the scenario loaded for it uses only that lane (its course is set per attempt from the plan step) |
 
 ## 9. Shooting at SOLDIERS — the ENGAGEMENT debrief *(round 10 — 🔒 user, `2026-11-29`)*
 
@@ -419,4 +419,39 @@ and pose-free (part + point in the part), so it CAN be drawn on a standard stand
 
 | # | question | lean |
 |---|---|---|
-| Q-40 | a mockup of the engagement debrief (the enemy cards with the standing figure) | ⭐ yes, before TR-S1d, with the target-course debrief's |
+| ~~Q-40~~ ✅ | a mockup of the engagement debrief (the enemy cards with the standing figure) | ⭐ yes, before TR-S1d, with the target-course debrief's |
+
+## 10. Round 11 — the course's DEFINITION and PROGRESS split as the mission plan's; swapping a course *(🔒 user, `2026-11-29`)*
+
+> *"isn't it that the existing mission plans definitions are managed (not recorded) and only the plan progress (recorded) is unmanaged? I remember that the
+> behaviors use json parameters so the mission plan definition can not be strictly unmanaged. · Pls explain "Swapping a course in a running world needs a small
+> extension". · ok to your leans on open questions"* ⇒ Q-38, Q-39, Q-40 ✅.
+
+| the decisions rest on | code — how it IS |
+|---|---|
+| the mission plan DEFINITION is a managed, immutable record: `ActiveMissionPlan` (a `sealed record`, changed only by a new value + Set) holding `DomainMissionPlan` → tasks, each with a behaviour name and **JSON `BehaviorParams`** and triggers with JSON `Params`. ⚠ It IS recorded and saved (`DataPolicy.NoPreview` only: *"world state … recorded and saved"*), but it changes RARELY, so a recording holds it at keyframes only | ✅ `DomainMissionPlan.cs:13-70` |
+| the mission PROGRESS is unmanaged: `MissionPlanQueue` (up to 16 phases inline, each phase's state; `NoScenario`), the part that changes as the plan runs | ✅ `MissionComponents.cs:131-155` |
+| ⇒ the user's memory is right about the SPLIT; the one nuance is that the definition is recorded too, which is fine BECAUSE it changes rarely (CLAUDE.md "NEW COMPONENTS": a recorded managed component must change rarely) | |
+| `InsertMacro` creates a NEW, transient instance entity at a point and a heading: `at` (coordinates, or `"@Key"` resolved to that entity's POSITION only, the bug of §16.1 fixed with rail `InsertMacro_AtAKey_StandsAtThatEntity`) and `heading`, a plain number that defaults to 0 = north | ✅ `MacroVerbs.cs:21-27`, `MacroInsertion.cs:23-45` |
+
+```mermaid
+classDiagram
+  direction LR
+  class CourseDefinition { <<managed sealed record, immutable — recorded at keyframes only>> Rows: Target key · Start · UpSeconds · FallsWhenHit · Group · Repeat · Params JSON «per-row options, e.g. a mover's gait» · Shuffle groups }
+  class CourseProgress { <<unmanaged, NoScenario, recorded — changes every exposure>> Seed · Order[64] «row indices after the shuffle» · ActiveRow · RowState[64] (waiting / up / hit / done) · UpSince }
+  class ActiveMissionPlan { <<EXISTS — the precedent>> managed definition }
+  class MissionPlanQueue { <<EXISTS — the precedent>> unmanaged progress }
+  class TargetMechanismSystem { reads the definition · writes ONLY the progress and each target's TargetMechanism }
+  ActiveMissionPlan .. CourseDefinition : same split
+  MissionPlanQueue .. CourseProgress : same split
+  TargetMechanismSystem ..> CourseDefinition
+  TargetMechanismSystem --> CourseProgress
+```
+
+*What the picture shows that prose hid: exactly the mission plan's division. The definition may carry JSON and any number of rows because it is written
+once; what moves every exposure is a small fixed unmanaged block, so the recording copies bytes and never allocates.*
+
+| # | decision | why |
+|---|---|---|
+| T-101 | ⭐⭐ **the course's DEFINITION is a managed immutable record (`CourseDefinition`, JSON row options allowed), its PROGRESS an unmanaged fixed block (`CourseProgress`: the shuffled order, the active row, each row's state)** — the mission plan's split (`ActiveMissionPlan` + `MissionPlanQueue`). The definition is set once when the course is expanded and never mutated; only the progress changes. The progress caps a course at 64 exposures. ⛔ SUPERSEDES T-88's "unmanaged fixed 64-row record". | 🔒 user (the mission plan precedent, verified); CLAUDE.md "NEW COMPONENTS" |
+| T-102 | ⭐ **swapping a course at run time** (LATER, not slice 1) is two missing pieces, stated plainly: ① `InsertMacro` places a NEW instance at a point, so `at: "@Lane3"` puts it at the lane's firing POINT but turned to the number in `heading` (default 0 = north), NOT down the lane ⇒ the extension: *when `heading` is omitted and `at` names an entity, take that entity's heading*. ② the lane's OLD course is not removed by inserting a new one ⇒ the swap is **change the lane's `MacroInstance` macro / args and let the expander reconcile** (remove the old children, expand the new) — whether reconcile handles a changed MACRO (it handles a moved anchor, SR-157) is ⛔ not measured. | the user asked what "small extension" meant |
