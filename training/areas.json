@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    {
+      "id": "navigation",
+      "name": "Checkpoint navigation",
+      "domain": "tactics",
+      "icon": "route",
+      "levels": [
+        {
+          "level": 1,
+          "name": "Basic"
+        },
+        {
+          "level": 2,
+          "name": "Qualified"
+        }
+      ],
+      "skills": [
+        {
+          "id": "navigation.route",
+          "name": "Finding the checkpoints"
+        },
+        {
+          "id": "navigation.pace",
+          "name": "Pace"
+        },
+        {
+          "id": "navigation.discipline",
+          "name": "Keeping out of forbidden ground"
+        }
+      ],
+      "params": {
+        "alpha": 0.3,
+        "fadeHalfLifeDays": 60,
+        "ready": 0.8,
+        "nearly": 0.6,
+        "rehearsalCooldownHours": 24,
+        "retrainingRuns": 2,
+        "validityMonths": null
+      }
+    }
+  ]
+}

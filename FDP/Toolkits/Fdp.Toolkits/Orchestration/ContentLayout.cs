@@ -73,6 +73,12 @@ namespace Fdp.Toolkit.Orchestration
         public const string ParamsFolder = "Params";
 
         /// <summary>The marker file that identifies the repository (<c>HROT.sln</c> beside an <c>assets/</c> folder).</summary>
+        /// <summary>
+        /// ⭐ CE-4719 / DESIGN_Training_Data_And_Rules §22 — the training tree: definitions (<c>areas.json</c>, <c>plans/</c>) and a DEV roster, seeded by
+        /// <see cref="ContentSeed"/>'s own rule (<c>SeedTraining</c>). ⛔ Never copied back by Save to Git: the NAS copy holds real trainees, attempts and credentials.
+        /// </summary>
+        public const string TrainingDirectoryName = "training";
+
         public const string RepositoryMarkerFileName = "HROT.sln";
 
         /// <summary>⭐ The top-level folders a dev start copies from the repository into the NAS, in order. ⭐ <c>macros/</c> too (ui note
@@ -80,7 +86,7 @@ namespace Fdp.Toolkit.Orchestration
         /// stages from the NAS — without it a repo-authored macro reached a node only through <c>FileMacroLibrary</c>'s content-source fallback.
         /// Copied whole (like <c>assets/</c>), never as curated scenarios (<c>CuratedRelPaths</c> walks <c>scenarios/</c> only).</summary>
         public static IReadOnlyList<string> SeededDirectories { get; } =
-            new[] { ScenariosDirectoryName, AssetsDirectoryName, RecipesDirectoryName, MacrosDirectoryName };
+            new[] { ScenariosDirectoryName, AssetsDirectoryName, RecipesDirectoryName, MacrosDirectoryName, TrainingDirectoryName };
 
         // ── the roots, under ANY content root (the NAS, the repository, a test's temp tree) ─────────────
 

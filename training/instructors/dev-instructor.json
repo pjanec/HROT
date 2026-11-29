@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "login": "dev-instructor",
+  "name": "Dev instructor",
+  "role": "instructor",
+  "units": [
+    "dev"
+  ],
+  "active": true,
+  "dev": true,
+  "version": 1
+}
