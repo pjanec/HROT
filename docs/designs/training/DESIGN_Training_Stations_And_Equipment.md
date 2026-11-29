@@ -1,10 +1,10 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — not built (user, `2026-11-29`)
-updated: 2026-11-29 (§12 a group scenario's deploy requests: one per trainee from his own (seat) station, role-specific spawn points, the shared runId, refusals per trainee, late joiners) · 2026-11-29 (§11 the deploy request with devices: DeployRequestTopic + Trainee + a fixed 4-device array, DeployStatusTopic + the devices' network ids; the server answers when man and devices exist; the station possesses and attaches) · 2026-11-29 (§10 the check-in request and response: the outside source, refusals with codes, the T1-screen variant, what the station flow receives, check-out; idempotent by requestId) · 2026-11-29 (§9 the full replicas.json example: device type, kit, tracker, calibration, the driver's channel → element map, outputs, maintenance; held state is runtime only) · 2026-11-29 (§8 the full stations.json example: per-scenario default spawn points, tracker hub + calibration, rack, check-in sources) · 2026-11-29 (§7 round 3: spawn POINTS and episode SITES are separate, linked entities; a lane is a preset (one site + one spawn point); the check-in names a spawn point or a role; association by assignment through the spawn point's site) · 2026-11-29 (§6 round 2: ONE spawn path through the deploy server (DeployRequest + Trainee + Devices), a ShootingLane IS a spawn area, episodes independent of players, association by place, an attempt = one participation, leaving closes his instance, binoculars prove the device path in slice 1) · 2026-11-29 (first draft — CHECK-IN: an outside system says "trainee X with replicas R… is at station S"; stations and replicas as registered data; spawning the trainee with his weapon and his rifle device bound to the physical replica; how evaluation learns who the trainee is, for scenarios and episodes, one or many)
-current-answer: ⭐ §12 group deploy (E-33–E-36) · ⭐ §11 deploy with devices (E-30–E-32) · ⭐ §10 check-in (E-27–E-29) · ⭐ §9 replicas.json · ⭐ §8 stations.json · ⭐ §7 (E-20–E-26: spawn points vs sites) · ⭐ §6 (E-10–E-19, WINS over E-4 / E-5 and §4 rows 2–3 where they differ) · the whole document
+updated: 2026-11-29 (§13 the three ids (requestId · checkIn · session), DeployDevice.Replica = the replica id, kit vs deviceType — the replica's kit field dropped for a WEAPON match via the device type) · 2026-11-29 (§12 a group scenario's deploy requests: one per trainee from his own (seat) station, role-specific spawn points, the shared runId, refusals per trainee, late joiners) · 2026-11-29 (§11 the deploy request with devices: DeployRequestTopic + Trainee + a fixed 4-device array, DeployStatusTopic + the devices' network ids; the server answers when man and devices exist; the station possesses and attaches) · 2026-11-29 (§10 the check-in request and response: the outside source, refusals with codes, the T1-screen variant, what the station flow receives, check-out; idempotent by requestId) · 2026-11-29 (§9 the full replicas.json example: device type, kit, tracker, calibration, the driver's channel → element map, outputs, maintenance; held state is runtime only) · 2026-11-29 (§8 the full stations.json example: per-scenario default spawn points, tracker hub + calibration, rack, check-in sources) · 2026-11-29 (§7 round 3: spawn POINTS and episode SITES are separate, linked entities; a lane is a preset (one site + one spawn point); the check-in names a spawn point or a role; association by assignment through the spawn point's site) · 2026-11-29 (§6 round 2: ONE spawn path through the deploy server (DeployRequest + Trainee + Devices), a ShootingLane IS a spawn area, episodes independent of players, association by place, an attempt = one participation, leaving closes his instance, binoculars prove the device path in slice 1) · 2026-11-29 (first draft — CHECK-IN: an outside system says "trainee X with replicas R… is at station S"; stations and replicas as registered data; spawning the trainee with his weapon and his rifle device bound to the physical replica; how evaluation learns who the trainee is, for scenarios and episodes, one or many)
+current-answer: ⭐ §13 ids and the weapon match (E-37–E-39) · ⭐ §12 group deploy (E-33–E-36) · ⭐ §11 deploy with devices (E-30–E-32) · ⭐ §10 check-in (E-27–E-29) · ⭐ §9 replicas.json · ⭐ §8 stations.json · ⭐ §7 (E-20–E-26: spawn points vs sites) · ⭐ §6 (E-10–E-19, WINS over E-4 / E-5 and §4 rows 2–3 where they differ) · the whole document
 stale-below: nothing
-known-rot: ⛔ SUPERSEDED by §8 / §9 — §3's stations.json and replicas.json examples · ⛔ SUPERSEDED by §7 — §6 E-11 (a lane IS a spawn area ⇒ a site + a spawn point, E-20 / E-21), E-15 (association by place ⇒ by assignment, E-23), E-16 (members: lane ⇒ members: site, E-24) · ⛔ SUPERSEDED by §6 — E-4 (the flow spawns and outfits ⇒ the deploy server spawns and equips, E-10) · E-5 + §4 row 3 (an episode names its trainees ⇒ independent of players, E-14) · E-9 (devices later ⇒ binoculars in slice 1, E-19)
+known-rot: ⛔ SUPERSEDED by §13 — the replicas' `kit` field (§3, §9) and E-32 (kit by name) ⇒ the weapon match, E-37 · ⛔ SUPERSEDED by §8 / §9 — §3's stations.json and replicas.json examples · ⛔ SUPERSEDED by §7 — §6 E-11 (a lane IS a spawn area ⇒ a site + a spawn point, E-20 / E-21), E-15 (association by place ⇒ by assignment, E-23), E-16 (members: lane ⇒ members: site, E-24) · ⛔ SUPERSEDED by §6 — E-4 (the flow spawns and outfits ⇒ the deploy server spawns and equips, E-10) · E-5 + §4 row 3 (an episode names its trainees ⇒ independent of players, E-14) · E-9 (devices later ⇒ binoculars in slice 1, E-19)
 known-conflict: none
 related-designs:
   - DESIGN_Trainee_Training_And_Assessment.md — OWNS training management (sessions, attempts, the station flow); THIS document adds the CHECK-IN that starts a station's session and the equipment it brings
@@ -632,7 +632,7 @@ The STATION does the two things that are station-local: it possesses him, and it
 |---|---|---|
 | E-30 | ⭐⭐ **the server answers only when the man AND every requested device exist** (the S2-e rule extended to the devices), with their network ids in request order; a device that cannot be equipped refuses the WHOLE request (`DeviceNotEquippable`, the man not spawned) | the station must never hold a body without the device its replica feeds |
 | E-31 | ⭐ **the replica id travels with the device** in the request, so the server can record which replica each device serves (on the device: `ReplicaOf {id}`, unmanaged, recorded) and the station attaches by it | the replay and the debrief can say which physical replica fired |
-| E-32 | ⭐ **the KIT is chosen by NAME on the station** (the replica's `kit` → its index among the role's kits, from the deploy offer) and sent as today's `Kit` byte | the wire field stays as built |
+| E-32 | ⛔ **SUPERSEDED by §13 E-37** (the kit is matched by the device type's weapon) — ⭐ **the KIT is chosen by NAME on the station** (the replica's `kit` → its index among the role's kits, from the deploy offer) and sent as today's `Kit` byte | the wire field stays as built |
 
 ## 12. A GROUP scenario — the deploy requests *(🔒 user, `2026-11-29`: "show an example of the DeployRequest for a group scenario")*
 
@@ -715,3 +715,57 @@ two places only: the one scenario they all joined, and the shared `runId` their 
 | E-34 | ⭐ **each attempt's `runId` = the scenario run's id** (the exercise id of this load); the binder stamps it with `TraineeOf` | the group is found afterwards by that id (who ran with whom, the team's statistics) |
 | E-35 | ⭐ **a refusal affects only that trainee**: the others deploy; the instructor sees *"Cpl. Malá — @Alpha4 taken"* on the IOS and re-assigns | one failed spawn must not block the group |
 | E-36 | ⭐ **a trainee joining LATER** (a reinforcement, a reconnect) sends his request into the running world; the `MemberEvaluation` gives him his instance then (data-and-rules §10), and his attempt starts at his arrival (§6 E-17) | late joins work the same way for one or many |
+
+## 13. Ids and fields explained — and the replica's `kit` replaced by a WEAPON match *(🔒 user, `2026-11-29`)*
+
+> *"`"checkIn": "ci-1f9a07"` - what the string means, how it differs from the request ID. In deploy device structure, what the replica fixed string means, is
+> that the unique ID of the replica? In replicas.json, what the 'kit' attribute means, how does it differ from the device type number?"*
+
+### 13.1 The three ids of a check-in
+
+| id | who makes it | lives | what it is for |
+|---|---|---|---|
+| `requestId` (`6c2f1e0a-…`) | the CALLER (the kiosk), a fresh GUID per check-in attempt | as long as the caller retries one call | **idempotency only**: the same `requestId` sent twice (a lost answer, a retry) returns the SAME result instead of a second check-in (E-27). It names an HTTP CALL, not anything in the world |
+| `checkIn` (`ci-1f9a07`) | the SERVICE, when it accepts | from check-in to check-out | **the PRESENCE record**: this trainee is at this station holding these replicas. The check-out names it; the instructor's IOS lists open check-ins; a held replica points to it (`heldBy`) |
+| `session` (`s-7e21c4`) | the SERVICE | from log-in to log-out | **the AUTHENTICATION**: what the station flow's calls carry (data-and-rules §12). A check-in opens one; an instructor's web-app session exists without any check-in |
+
+⇒ a retry repeats a `requestId`; one `checkIn` can see many attempts (his courses on the lane); one `session` belongs to one person.
+
+### 13.2 `DeployDevice.Replica`
+
+✅ **Yes: the replica's unique id**, the `id` of its `replicas.json` row (the tag on the object: `"R-0417"`, `"B-V01"`), in a `FixedString32` (up to 31 bytes).
+It travels with the device so that ① the SERVER stamps the created device with `ReplicaOf {id}` (recorded: the replay and the debrief say which physical
+replica fired, E-31), and ② the STATION, getting the device's network id back in the answer, attaches THAT replica's adapter to it. The device TYPE
+(`TkbType`) says what to create; the replica id says which physical object feeds it.
+
+### 13.3 `kit` vs `deviceType` — two different things, and the `kit` field was the wrong coupling
+
+| | `deviceType` (e.g. 650) | the avatar's KIT |
+|---|---|---|
+| what it is | the TKB type of the DEVICE entity created for the replica: its controls (trigger, MODE positions), its outputs, its `Rifle` behaviour, which weapon mount it fires (devices SD-S7, D-185) | a VARIANT of the trainee's ROLE: another **person TKB type** (Player Join S3, *"a kit is only another person TKB type on the SAME role"*), up to 3 extras per role, carrying its own WEAPON SUITE |
+| it decides | HOW he aims and fires: the input side | WHAT fires: the weapon he holds, its ammunition and ballistics |
+| example | 650 = the rifle device · 652 = the grenade-launcher device | the role *Rifleman* with its own type (an AR) and an extra kit carrying a grenade launcher |
+
+⇒ **both are needed and they must AGREE**: a grenade-launcher replica drives a grenade-launcher device, which must fire a grenade launcher the avatar actually
+carries.
+
+⚠ **The flaw**: `replicas.json`'s `"kit": "AR"` named a kit by its LABEL, but kits are authored PER ROLE IN EACH SCENARIO (`KitNName`). Every scenario author
+would have to name kits exactly "AR", "GL", "MG", or a replica would silently get the wrong weapon. The same fact (what the replica fires) would then live
+in two places: the device type and the replica's row.
+
+| # | decision | why |
+|---|---|---|
+| E-37 | ⭐⭐⭐ **the replica's `kit` field is DROPPED; the WEAPON is matched**: the device type's descriptor names the weapon CATEGORY it operates (`DeviceDefDto.Weapon`: AssaultRifle · Pistol · GrenadeLauncher · Rpg · MachineGun, beside its `WeaponMount`); the station picks the role's kit (0…3) whose person type carries a mount of that category, and sends that index as today's `Kit` byte. A device with no weapon (binoculars) keeps the role's own kit. ⛔ SUPERSEDES §3 / §9's `kit` field and E-32 ("the kit chosen by name") | ONE source of "what this replica fires": its device type; no label convention between replicas and every scenario |
+| E-38 | ⭐⭐ **no matching kit ⇒ refused** with the reason (*"the role Rifleman has no kit carrying a grenade launcher"*); several replicas with weapons (a rifle AND a launcher) ⇒ the kit must carry BOTH categories | a trainee never holds a weapon his replica does not drive |
+| E-39 | ⭐ **the scenario author's rule**: give each trainee role the kits for the replica kinds it should accept (the validator lists, per role, which replica kinds it can serve); `training.acceptsReplicas` (§5) is derived from that, not written by hand | the editor can show the author the gap |
+
+```jsonc
+// replicas.json row — revised (no "kit")
+{ "id": "G-0003", "name": "Grenade launcher replica 3", "kind": "grenadeLauncher", "deviceType": 652, "active": true,
+  "tracker": { "id": "T-40", "hub": "vive-lighthouse" }, "calibration": { … }, "driver": { … }, "version": 3 }
+
+// the device type 652 (TKB) — names the weapon category it operates
+{ "DeviceDef": { "Behavior": "Rifle", "Weapon": "GrenadeLauncher", "WeaponMount": 0, "Elements": [ … ] } }
+
+// ⇒ for the role Grenadier of compound-clearance the station finds kit 1 (its person type carries a GrenadeLauncher mount) and sends "kit": 1
+```
