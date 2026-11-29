@@ -980,6 +980,8 @@ namespace Fdp.Core
         /// <summary><c>TraineeOf</c> — ⭐ CE-4732 (training stations §19 TST-4): whose man this is (trainee key, check-in, site, run), stamped by the deploy server at
         /// creation. 294, the second of the training run 293–299.</summary>
         public const int TraineeOf = 294;
+        /// <summary><c>ReplicaOf</c> — ⭐ CE-4734 (training stations E-31): which physical replica a device serves, written at its creation. 295 (the training run).</summary>
+        public const int ReplicaOf = 295;
 
         /// <summary><c>DroneLink</c> — ⭐ SD-S2c (§3.13c D-106): a remotely piloted drone's link (quality, jammed, lost) and its pilot phase, written by the drone on
         /// itself. ⚠ 329 — listed FREE AND used by no test fixture (2026-11-28; 241 collided with a fixture).</summary>

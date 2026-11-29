@@ -60,6 +60,8 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         public int PointNetId;
         /// <summary>⭐ CE-4733 — the trainee's check-in when this is a trainee's man (null: a game player's).</summary>
         public string? CheckIn;
+        /// <summary>⭐ CE-4734 — the devices made with him, in the request's order (null: none); the answer waits for all of them (E-30).</summary>
+        public List<int>? DeviceNetIds;
     }
 
     private readonly IGameplayWire _wire;
@@ -247,17 +249,25 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         _offersDirty = true;   // the unit now shows its reserving station
     }
 
-    private void Answer(in DeployRequestTopic r, bool accepted, string reason, int holder, int unitNetId)
+    private bool DevicesExist(EntityRepository repo, List<int>? ids)
     {
-        _answered.Add(r.StationNodeId);   // ⭐ the station's answer is durable (TransientLocal): deleted when the station leaves
-        WriteAnswer(r, accepted, reason, holder, unitNetId);
+        if (ids is null) return true;
+        foreach (int id in ids) if (!_map.TryGetEntity(id, out var d) || !repo.IsAlive(d)) return false;
+        return true;
     }
 
-    private void WriteAnswer(in DeployRequestTopic r, bool accepted, string reason, int holder, int unitNetId)
+    private void Answer(in DeployRequestTopic r, bool accepted, string reason, int holder, int unitNetId, List<int>? devices = null)
+    {
+        _answered.Add(r.StationNodeId);   // ⭐ the station's answer is durable (TransientLocal): deleted when the station leaves
+        WriteAnswer(r, accepted, reason, holder, unitNetId, devices);
+    }
+
+    private void WriteAnswer(in DeployRequestTopic r, bool accepted, string reason, int holder, int unitNetId, List<int>? devices = null)
     {
         var status = new DeployStatusTopic
         {
             StationNodeId = r.StationNodeId, RequestId = r.RequestId ?? "", Accepted = accepted, Reason = reason, UnitNetId = unitNetId, HolderStation = holder,
+            DeviceNetIds = devices!,   // ⭐ CE-4734 — the devices made with him, in the request's order (null = none asked)
         };
         var key = (r.StationNodeId, r.RequestId ?? "");
         if (_trainingAnswers.ContainsKey(key)) _trainingAnswers[key] = status;   // ⭐ CE-4732 (TST-7) — a retry of this trainee request repeats it
@@ -429,11 +439,32 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
             comps = new object[] { info, t };
         }
         else comps = new object[] { info };
+        // ⭐ CE-4734 (TST-3, E-30) — every requested device is CHECKED before the man is made: one that cannot be equipped refuses the WHOLE request
+        var devices = r.Devices;
+        int deviceCount = devices?.Count ?? 0;
+        ushort used = 0;
+        for (int d = 0; d < deviceCount; d++)
+            if (Hrot.Common.EntityCreation.DeviceEquip.EquipAtSpawn(repo, 0, personType, side, devices![d].TkbType, devices[d].Seat, null, null, ref used, out _, out _) is { } deviceWhy)
+            { Answer(r, false, deviceWhy, 0, r.UnitNetId); return; }
         int unitNetId = _spawner(personType, at, comps);   // ⭐ CE-4266 — the man's network id, fixed by the request (pre-allocated)
         if (unitNetId == 0) { Answer(r, false, "spawning unavailable", 0, r.UnitNetId); return; }
+        List<int>? deviceIds = null;
+        if (deviceCount > 0)
+        {
+            // ⭐ CE-4734 — the devices in the SAME batch, each pre-allocated by the spawner, boarded into his kit (PresetSeatIntent), ReplicaOf with its final value
+            deviceIds = new List<int>(deviceCount);
+            used = 0;
+            for (int d = 0; d < deviceCount; d++)
+            {
+                var dev = devices![d];
+                object[]? extra = string.IsNullOrEmpty(dev.Replica) ? null : new object[] { new Fdp.Toolkit.Behavior.Devices.ReplicaOf { ReplicaId = new FixedString32(dev.Replica) } };
+                Hrot.Common.EntityCreation.DeviceEquip.EquipAtSpawn(repo, unitNetId, personType, side, dev.TkbType, dev.Seat, extra, at, ref used, out var deviceComps, out _);
+                deviceIds.Add(_spawner(dev.TkbType, at, deviceComps));
+            }
+        }
         for (int i = _pending.Count - 1; i >= 0; i--) if (_pending[i].Station == r.StationNodeId) _pending.RemoveAt(i);   // a new request replaces the station's old one
         _pending.Add(new PendingSpawn { Station = r.StationNodeId, RequestId = r.RequestId ?? "", UnitNetId = unitNetId, RoleNetId = r.UnitNetId, Side = side, RoleName = roleName, DeadlineMs = _nowMs() + SpawnTimeoutMs, PointNetId = pointNetId,
-                                     CheckIn = trainee is { } tr ? tr.CheckIn.ToString() : null });
+                                     CheckIn = trainee is { } tr ? tr.CheckIn.ToString() : null, DeviceNetIds = deviceIds });
     }
 
     /// <summary>Each tick while a spawn is pending: the man exists (his pre-allocated network id is in the map, alive) ⇒ the slot is TakingControl on him and the Player is told; 10 s ⇒ refused.</summary>
@@ -444,7 +475,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         for (int i = _pending.Count - 1; i >= 0; i--)
         {
             var p = _pending[i];
-            int unitNet = _map.TryGetEntity(p.UnitNetId, out var man) && repo.IsAlive(man) ? p.UnitNetId : 0;
+            int unitNet = _map.TryGetEntity(p.UnitNetId, out var man) && repo.IsAlive(man) && DevicesExist(repo, p.DeviceNetIds) ? p.UnitNetId : 0;   // ⭐ CE-4734 — and every device (E-30)
             var request = new DeployRequestTopic { RequestId = p.RequestId, StationNodeId = p.Station, UnitNetId = p.RoleNetId };
             if (unitNet != 0)
             {
@@ -454,9 +485,10 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
                 {
                     if (!_traineeMade.TryGetValue(p.Station, out var made)) _traineeMade[p.Station] = made = new List<(int, string)>();
                     made.Add((unitNet, ci));
+                    if (p.DeviceNetIds is { } ids) foreach (int id in ids) made.Add((id, ci));   // his devices go with him
                 }
                 SetSlot(repo, p.Station, p.RoleName, p.Side, PlayerSlotState.TakingControl, unitNet, simNow + ReservationSeconds);
-                Answer(request, true, "", 0, unitNet);
+                Answer(request, true, "", 0, unitNet, p.DeviceNetIds);
                 _offersDirty = true;
             }
             else if (nowMs >= p.DeadlineMs)

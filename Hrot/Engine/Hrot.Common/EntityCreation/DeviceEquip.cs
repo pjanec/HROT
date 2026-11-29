@@ -57,12 +57,8 @@ namespace Hrot.Common.EntityCreation
             var template = TemplateOf(world, type)!;
             string typeName = NameOf(template);
             int hostId = NetworkIdResolver.RuntimeNetworkIdOf(world, host);
-            var components = new List<object>
-            {
-                new EntityInfo { Name = new FixedString64(typeName), ForceId = Has<EntityInfo>(world, host) ? world.GetComponentRO<EntityInfo>(host).ForceId : ForceId.Neutral },
-                new PresetSeatIntent { HostNetworkId = hostId, Seat = (byte)seat },
-            };
-            if (Has<SimTransform>(world, host)) components.Add(world.GetComponentRO<SimTransform>(host));   // created where he stands, then boarded
+            var components = ComponentsOf(typeName, Has<EntityInfo>(world, host) ? world.GetComponentRO<EntityInfo>(host).ForceId : ForceId.Neutral, hostId, seat,
+                Has<SimTransform>(world, host) ? world.GetComponentRO<SimTransform>(host) : null, null);
             var ticket = Edits.Submit(world, EditOp.Create(id => world.Bus.PublishManaged(new EntityCreationRequest
             {
                 RequestId = id,
@@ -71,6 +67,54 @@ namespace Hrot.Common.EntityCreation
             }), $"Equip {UnitName(world, host)} with {typeName}"));
             requestId = ticket.RequestId;
             return RefusalOf(world, ticket);
+        }
+
+        /// <summary>⭐ The ONE device-creation body (<see cref="Equip"/> and <see cref="EquipAtSpawn"/>): its name, its side, the seat it is boarded into
+        /// (<see cref="PresetSeatIntent"/>), where it is created (the host's place, then boarded) and any extra components WITH their final values.</summary>
+        private static List<object> ComponentsOf(string typeName, ForceId side, int hostNetworkId, int seat, SimTransform? at, IReadOnlyList<object>? extra)
+        {
+            var components = new List<object>
+            {
+                new EntityInfo { Name = new FixedString64(typeName), ForceId = side },
+                new PresetSeatIntent { HostNetworkId = hostNetworkId, Seat = (byte)seat },
+            };
+            if (at is { } t) components.Add(t);   // created where he stands, then boarded
+            if (extra is not null) for (int i = 0; i < extra.Count; i++) components.Add(extra[i]);
+            return components;
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-4732 / CE-4734 (training stations §19 TST-3) — the NON-EDIT form of <see cref="Equip"/> for a man that does not exist yet: the deploy server equips
+        /// a trainee's devices IN THE SAME BATCH as his man (his network id pre-allocated). The seat comes from his TYPE's carrier (<paramref name="hostType"/>:
+        /// <paramref name="seat"/> ≥ 0 that station, −1 = the first station accepting the device's kinds that is not in <paramref name="usedSeats"/>), the components
+        /// from the ONE body (<c>ComponentsOf</c>) with <paramref name="extra"/> (<c>ReplicaOf</c>, <c>DeviceParams</c>) carrying their final values. ⛔ Nothing is
+        /// journalled (not an edit: no undo entry, allowed while recording); nothing is sent — the caller creates it through its own creation path (the server's
+        /// spawner, which pre-allocates the device's id). Null with <paramref name="components"/> filled, else why not (<c>DeviceTypeUnknown</c> /
+        /// <c>DeviceNotEquippable</c>, the reason after a colon).
+        /// </summary>
+        public static string? EquipAtSpawn(EntityRepository world, int hostNetworkId, long hostType, ForceId side, long type, int seat, IReadOnlyList<object>? extra,
+                                           SimTransform? at, ref ushort usedSeats, out List<object> components, out int chosenSeat)
+        {
+            ArgumentNullException.ThrowIfNull(world);
+            components = null!; chosenSeat = -1;
+            if (TemplateOf(world, type) is not { } template || template.GetDescriptor<DeviceDefDto>() is not { } dto) return $"DeviceTypeUnknown: type {type} is not a device";
+            if (TemplateOf(world, hostType)?.GetDescriptor<CarrierDefDto>() is not { } carrier) return $"DeviceNotEquippable: type {hostType} carries nothing";
+            byte kinds = (byte)dto.MountKinds;
+            int n = Math.Min(carrier.Seats.Count, PassengerBuffer.Capacity);
+            if (seat >= 0)
+            {
+                if (seat >= n || carrier.Seats[seat].Role != SeatRole.Station || ((byte)carrier.Seats[seat].Accepts & kinds) == 0 || (usedSeats & (1 << seat)) != 0)
+                    return $"DeviceNotEquippable: station {seat} does not take a {NameOf(template).ToLowerInvariant()}";
+                chosenSeat = seat;
+            }
+            else
+                for (int i = 0; i < n && chosenSeat < 0; i++)
+                    if (carrier.Seats[i].Role == SeatRole.Station && ((byte)carrier.Seats[i].Accepts & kinds) != 0 && (usedSeats & (1 << i)) == 0 && carrier.Seats[i].StartWith == 0)
+                        chosenSeat = i;
+            if (chosenSeat < 0) return $"DeviceNotEquippable: no free station takes a {NameOf(template).ToLowerInvariant()}";
+            usedSeats |= (ushort)(1 << chosenSeat);
+            components = ComponentsOf(NameOf(template), side, hostNetworkId, chosenSeat, at, extra);
+            return null;
         }
 
         /// <summary>The check <see cref="Equip"/> makes, sending nothing: null when <paramref name="type"/> can be given to <paramref name="host"/> now (with the

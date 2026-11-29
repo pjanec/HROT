@@ -1,3 +1,5 @@
+using Hrot.Map.Common;
+using Fdp.Toolkit.Behavior.Components;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -981,6 +983,64 @@ namespace Hrot.SimHost.Tests
             _proc.Execute(_w, 0.016f);
             Assert.False(_w.IsAlive(man));
             Assert.Contains($"ReportDeparture {ci} {DeployProcessorSystem.StationLost}", _training.Calls);
+        }
+
+        /// <summary>
+        /// ⭐ CE-4734 (TST-3, E-30, `tr-device-equip-at-spawn` ①②): a trainee's request with two devices makes the man AND both devices in the same batch — each
+        /// device pre-allocated by the spawner, boarded into HIS kit (<c>PresetSeatIntent</c> naming his id, kit seats 4 and 5), the replica's id on it as
+        /// <c>ReplicaOf</c> — and the answer waits until the man and EVERY device exist, carrying their ids in the request's order. 🔴 Mutation: the answer not
+        /// waiting for the devices ⇒ accepted with the devices missing ⇒ red.
+        /// </summary>
+        [Fact]
+        public void ATraineesDevices_AreMadeWithHim_InHisKit_AndTheAnswerWaitsForThemAll()
+        {
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(HrotEnvironment.CreateTkb());
+            RoleEntity(300, ForceId.Friend, TkbEntityTypes.Infantry_Rifleman, "Trainee", 0);
+            Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
+            string ci = CheckIn("CZ-1", "lane-1");
+            string id = Guid.NewGuid().ToString("N");
+            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = id, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
+                Devices = new List<DeployDeviceWire> { new() { TkbType = TkbEntityTypes.Device_Binoculars, Replica = "B-V01", Seat = -1 }, new() { TkbType = TkbEntityTypes.Device_LaserRangefinder, Replica = "", Seat = -1 } } });
+            PumpUntil(() => _spawnCalls.Count == 3, "the man and his two devices");
+            Assert.Equal(TkbEntityTypes.Infantry_Rifleman, _spawnCalls[0].Tkb);
+            int man = _spawnCalls[0].NetId;
+            var seat1 = (PresetSeatIntent)_spawnCalls[1].Components.First(c => c is PresetSeatIntent);
+            var seat2 = (PresetSeatIntent)_spawnCalls[2].Components.First(c => c is PresetSeatIntent);
+            Assert.Equal((man, (byte)4, man, (byte)5), (seat1.HostNetworkId, seat1.Seat, seat2.HostNetworkId, seat2.Seat));
+            Assert.Equal("B-V01", ((Fdp.Toolkit.Behavior.Devices.ReplicaOf)_spawnCalls[1].Components.First(c => c is Fdp.Toolkit.Behavior.Devices.ReplicaOf)).ReplicaId.ToString());
+            Assert.DoesNotContain(_spawnCalls[2].Components, c => c is Fdp.Toolkit.Behavior.Devices.ReplicaOf);
+
+            Materialise(0);
+            for (int i = 0; i < 5; i++) Tick();
+            Assert.DoesNotContain(_statuses, s => s.RequestId == id);   // the man alone is not the answer (E-30)
+            Materialise(1); Materialise(2);
+            var answer = Answer(id);
+            Assert.True(answer.Accepted, answer.Reason);
+            Assert.Equal(new[] { _spawnCalls[1].NetId, _spawnCalls[2].NetId }, answer.DeviceNetIds);
+        }
+
+        /// <summary>⭐ CE-4734 (E-30): a device type that is not a device, or more devices than his kit holds, refuses the WHOLE request before anything is made.
+        /// 🔴 Mutation: the pre-check dropped ⇒ the man is spawned ⇒ red.</summary>
+        [Fact]
+        public void AnUnequippableDevice_RefusesTheWholeRequest_BeforeTheManIsMade()
+        {
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(HrotEnvironment.CreateTkb());
+            RoleEntity(300, ForceId.Friend, TkbEntityTypes.Infantry_Rifleman, "Trainee", 0);
+            Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
+            string ci = CheckIn("CZ-1", "lane-1");
+            DeployStatusTopic Ask(List<DeployDeviceWire> devices)
+            {
+                string id = Guid.NewGuid().ToString("N");
+                _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = id, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci, Devices = devices });
+                return Answer(id);
+            }
+            var unknown = Ask(new List<DeployDeviceWire> { new() { TkbType = 99999, Seat = -1 } });
+            Assert.False(unknown.Accepted); Assert.StartsWith("DeviceTypeUnknown", unknown.Reason);
+            var five = new List<DeployDeviceWire>();
+            for (int i = 0; i < 5; i++) five.Add(new() { TkbType = TkbEntityTypes.Device_Binoculars, Seat = -1 });
+            var full = Ask(five);
+            Assert.False(full.Accepted); Assert.StartsWith("DeviceNotEquippable", full.Reason);
+            Assert.Empty(_spawnCalls);
         }
 
         /// <summary>Every <c>SpawnArea</c> is offered as Kind Area (all sides; its id, side, name) and a role WITH kits carries its labels by kit number — the role's name for kit 0, the kit's name or "Kit n", "" for an unset
