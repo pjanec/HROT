@@ -1,0 +1,141 @@
+<!--STATUS
+state: LIVE
+build-state: PLAN — the training designs broken into stages and tracked items; nothing built
+updated: 2026-11-29 (first draft: 9 stages, 40 items CE-4716…CE-4755, each with its success conditions)
+current-answer: §2 the stages and items · §1 the stage graph
+stale-below: nothing
+known-rot: none
+known-conflict: none
+related-designs:
+  - DESIGN_Training_Feature_Scenarios.md — OWNS the scenarios and rails every success condition here names
+  - DESIGN_Trainee_Training_And_Assessment.md — OWNS the slices TR-S2a…TR-S5 (§23); stages 1, 2, 4 and 9 break them down
+  - DESIGN_Training_Data_And_Rules.md — OWNS the formats, rules, API and the episode model (§18) that stages 1, 2 and 7 build
+  - DESIGN_Training_Stations_And_Equipment.md — OWNS check-in, spawn, devices and the cabin (§19) that stages 5, 6 and 8 build
+  - ../../DESIGN_Scenario_Regression.md — OWNS the grammar stage 3 extends
+  - ../devices/DESIGN_Simulated_Devices.md — OWNS D-200 (stage 6) and the control unit SD-S4c (stage 8)
+-->
+
+# PLAN — building the training system: stages and tracked items *(🔒 user, `2026-11-29`)*
+
+> 🔒 **User:** *"break the designs into stages and trackable items please · each with clear success conditions"*
+
+⭐ Every item is a row in [`Blueprint_Issues_Tracker.md`](../../blueprints/Blueprint_Issues_Tracker.md) (coordinator block). ⭐ **An item is DONE only when its
+success conditions hold**: the named rails green and the named scenarios passing `scripts/scenario-regression.sh <name>` (R-4277). A green rail set alone
+is not done. ⭐ Each item's design is the section its stage cites; an item that changes the design folds the as-built back into it.
+
+## 1. The stages
+
+```mermaid
+graph TD
+  S1[1 Records and rules] --> S2[2 The service]
+  S2 --> S3[3 The test harness]
+  S3 --> S4[4 Checkpoint navigation]
+  S2 --> S5[5 Check-in, spawn, check-out]
+  S3 --> S5
+  S5 --> S6[6 Devices with parameters]
+  S5 --> S7[7 Episodes and evaluation]
+  S6 --> S8[8 The cabin]
+  S7 --> S8
+  S2 --> S9[9 Web app and screens]
+  S4 --> S9
+```
+
+*What the picture shows that prose hid: two tracks run in parallel after stage 3. Navigation (4) proves the management stack with no hardware and no episodes.
+Check-in (5) opens the device, episode and cabin tracks. The cabin comes last because it needs both a working check-in and two device types that are not built.
+Stage 9 can start as soon as the service exists.*
+
+## 2. The items
+
+
+### Stage 1 — Records and rules *(TR-S2a — the service's model and rules, no world)*
+
+| id | lane | size | item | needs | ⭐ success conditions |
+|---|---|---|---|---|---|
+| **CE-4716** | coordinator | `RW-M` | the training STORE — trainees, plans, attempts, progress events as JSON through the store API (schemaVersion, UTC, invariant culture, PIN as a hash, trainees marked deleted, versioned writes) | — | rails `Pin_Never_Readable`, `Deleted_Trainee`, `Plan_Versioning`, `Formats_Invariant` (under cs-CZ) green; a stale write is refused; no code path outside the store API touches the files |
+| **CE-4717** | coordinator | `RW-M` | the RULES ENGINE — the unlock grammar (always, levelHeld, stepPassed, proficiency, partComplete, released, allOf / anyOf) and the recommender policies (weakest-skill, in-order, guided) | CE-4716 | rails `UnlockGrammar_*` (one per form + a nested allOf(anyOf)) and `Recommender_Policies` (ties break by plan order) green |
+| **CE-4718** | coordinator | `RW-L` | PROFICIENCY and the REHEARSAL GATE on an injectable clock — EWMA α 0.3, the time fade, the ready / nearly bands, the 24 h cool-down + 2 re-training runs | CE-4716 | rails `Proficiency_Ewma` (to 1e-9), `Proficiency_Fade` (+0 / +30 / +60 days, band edges exact) and `Rehearsal_Gate` (23:59 h refused, 24:00 h still needs re-training) green |
+
+### Stage 2 — The service *(TR-S2b / TR-S2c — seed, embedded client, attempts)*
+
+| id | lane | size | item | needs | ⭐ success conditions |
+|---|---|---|---|---|---|
+| **CE-4719** | coordinator | `RW-L` | the TRAINING SEED through `ContentSeed.SeedIntoNas` — the navigation plan, the dev trainees, the areas | CE-4716 | a fresh NAS after start holds the plan, `dev-trainee-1…3` and the areas; a second start keeps every attempt (rail) |
+| **CE-4720** | coordinator | `RW-M` | `ITrainingService` + the EMBEDDED client — `Task<Result<T>>` with refusals as values, log-in and lockout, the check-in lifecycle, replica holding | CE-4717, CE-4718, CE-4719 | the contract suite green on the embedded client; rails `CheckIn_Lifecycle`, `Replica_Holding`; a wrong PIN N times locks the trainee out, the refusal names when it lifts |
+| **CE-4721** | coordinator | `RW-M` | the ATTEMPT WRITER and the SPOOL — the station flow writes one attempt per participation, held while the service is unreachable, de-duplicated by `runKey` + attempt id | CE-4720 | rail `Spool_ExactlyOnce`; an attempt written offline appears once after reconnect |
+| **CE-4722** | coordinator | `RW-S` | the DEBUG ROUTES (D-1) and the TEST CLOCK route (D-3) | CE-4720 | `GET /help` lists the `/training/*` routes; `POST /training/clock` moves the service clock and leaves sim time untouched (rail) |
+
+### Stage 3 — The test harness *(Scenario Regression extensions FS-G1–G5, G8)*
+
+| id | lane | size | item | needs | ⭐ success conditions |
+|---|---|---|---|---|---|
+| **CE-4723** | coordinator | `RW-M` | the training GRAMMAR — FS-G1 `training` do (login, choose, start, giveUp, closeDebrief, checkIn, checkOut), FS-G2 `on: training` cue, FS-G3 `clock` do, FS-G8 `who` by role (`trainee:` / `device:` / `cabin:`) | CE-4722 | a smoke scenario `tr-harness-smoke` logs in, reads `lastAttempt`, advances the clock and names the trainee's man; each new row kind red-proved by a mutation; Scenario Regression §3 updated to the as-built |
+| **CE-4724** | coordinator | `RW-M` | STATIONS 2…N in the editor tier (FS-G5) — one `ScriptedStation` per station id; `possess` / `control` / `view` / `body` take `station: n` | — | a scenario with two scripted stations possesses two units and walks each to its own point (rows per station); the existing station-1 scenarios unchanged |
+
+### Stage 4 — First type: checkpoint navigation *(the whole management stack proven on a type that already runs)*
+
+| id | lane | size | item | needs | ⭐ success conditions |
+|---|---|---|---|---|---|
+| **CE-4725** | coordinator | `RW-M` | the four NAVIGATION SCENARIOS N-1…N-4 — the training block in the header, the checkpoint objectives, the forbidden area, the evaluation macro (training and rehearsal as separate scenarios) | CE-4723 | each loads with no validator error; a scripted walk through the checkpoints gives a verdict from the trainee's member root |
+| **CE-4726** | coordinator | `RW-M` | the SELF-TRAINING STATION FLOW and the GENERIC DEBRIEF in the editor tier — log in, choose, brief, run, debrief, attempt recorded | CE-4725, CE-4721 | `tr-nav-go` and `tr-nav-give-up` pass (`scripts/scenario-regression.sh`) |
+| **CE-4727** | coordinator | `RW-M` | the MANAGEMENT RULES PROVEN END TO END on navigation | CE-4726 | `tr-nav-nogo-cooldown`, `tr-nav-retraining-gate`, `tr-nav-level-unlock`, `tr-nav-forbidden-area`, `tr-nav-guided`, `tr-nav-proficiency-fade`, `tr-nav-spool` pass |
+
+### Stage 5 — Check-in, spawn and check-out *(stations §19 TST-1/2/4–8/15)*
+
+| id | lane | size | item | needs | ⭐ success conditions |
+|---|---|---|---|---|---|
+| **CE-4728** | coordinator | `RW-M` | POINT SPAWN POINTS — `SpawnArea` gains Mode (Area · Point), Role and Site (EntityRefs); `SpawnPoints.Pick` exact-point branch; a point's clearance = no man spawned for it still on it | — | a rail picks the exact point and heading; `tr-checkin-two-sites` and `tr-checkin-point-taken` pass; the game's area spawn scenarios unchanged |
+| **CE-4729** | coordinator | `RW-S` | AUTHORED `DeployRole` entities in training scenarios, and the station always sending a resolved spawn point | CE-4728 | `tr-checkin-authored-role` passes (the authored role's kit applied; a kit on an implicit role refused `NoSuchKit`) |
+| **CE-4730** | coordinator | `RW-M` | the CHECK-IN command with `stations.json` and `replicas.json` — loading, validation, the refusals (busy, inactive, not seen) | CE-4720, CE-4723 | load-time validator rails on both files; `tr-checkin-replica-busy`, `tr-checkin-replica-inactive`, `tr-checkin-unseen-replica` pass |
+| **CE-4731** | coordinator | `RW-M` | the DEPLOY WIRE fields — `[DdsManaged]` Trainee, CheckIn, Devices[] and the cabin fields on the request; device / vehicle ids on the status; all appended | — | an IDL-generation rail round-trips every new field; the existing game deploy scenarios pass unchanged |
+| **CE-4732** | coordinator | `RW-M` | the SERVER stamps `TraineeOf` at creation, authenticates the check-in, de-duplicates on (station, RequestId); the training flow drives the one `DeployFlowSystem` | CE-4730, CE-4731, CE-4729 | `tr-checkin-spawn`, `tr-checkin-unauthenticated`, `tr-checkin-retry` pass |
+| **CE-4733** | coordinator | `RW-M` | CHECK-OUT and STATION LOSS — a training Leave despawns his man and devices; the server closes his attempt and despawns on `NodeDeparted`; replicas freed after the server's report | CE-4732 | `tr-checkout-despawn`, `tr-game-leave-unchanged`, `tr-station-lost` pass |
+
+### Stage 6 — Devices with parameters *(stations §8, §14–§16, §19 TST-3/12–14/16; devices D-200)*
+
+| id | lane | size | item | needs | ⭐ success conditions |
+|---|---|---|---|---|---|
+| **CE-4734** | coordinator | `RW-M` | `DeviceEquip.EquipAtSpawn` — pre-allocated device ids, created in the man's batch with their final values (`PresetSeatIntent`, `ReplicaOf`, `DeviceParams`); the devices in `PendingSpawn` | CE-4732 | `tr-device-equip-at-spawn` passes (devices in his kit in the same status as the man, no undo-journal entry) |
+| **CE-4735** | coordinator | `RW-M` | DEVICE PARAMETERS — the three JSON layers (type, scenario, check-in) validated by `BehaviorParamsValidation` in the service and on the server | CE-4734 | `tr-device-params-layers`, `tr-device-params-typo`, `tr-device-params-range` pass |
+| **CE-4736** | coordinator | `RW-S` | the KIT picked BY WEAPON MOUNT on the server (`DeviceDefDto.WeaponMountType`) | CE-4734 | `tr-checkin-no-kit` passes; a rail picks the right kit among two kits carrying different mounts |
+| **CE-4737** | coordinator | `RW-M` | the FAKE REPLICA (FS-G6) and the recorded `DeviceInputBinding {replicaId, sourceKind}`; a dropped feed shows *no signal* and reports `ReplicaLost` | CE-4734, CE-4723 | `tr-device-replica-input`, `tr-device-replica-drop`, `tr-device-linked-pair` pass |
+| **CE-4738** | coordinator | `RW-M` | D-200 — the rifle device's `Magazine` element, READ by the man's brain to reload his weapon | CE-4737 | `tr-device-magazine` passes; the rail runs under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1` with no undeclared read |
+
+### Stage 7 — Episodes and their evaluation *(data-and-rules §18 TDR-1–15)*
+
+| id | lane | size | item | needs | ⭐ success conditions |
+|---|---|---|---|---|---|
+| **CE-4739** | coordinator | `RW-M` | ONE ID TABLE — `RunStamp.runId` for both kinds (`scn-` / `epi-`), the station mints the attempt id, the host's role in `runKey` | CE-4721 | `tr-run-ids` passes; the contract suite green after the change |
+| **CE-4740** | coordinator | `RW-S` | `MacroInsertion` copies the inserter's `EpisodeTag` onto the instance and every entity it creates | — | a rail (an episode macro inserts an instance; every entity carries the episode id from its first tick); `tr-episode-macro-tag` passes |
+| **CE-4741** | coordinator | `RW-M` | the EPISODE PAYLOAD grows (MacroPath, SiteGuid, ArgsJson); Stop is two steps (close, then despawn unless keep); the `episode` do-action (FS-G4) | CE-4740, CE-4723 | `tr-episode-stop-two-step`, `tr-episode-keep` pass |
+| **CE-4742** | coordinator | `RW-M` | the PER-INSTANCE CLOSE — `EvaluationClose` on the instance, `RuleRequest.Close` targets an instance, `PhaseOf` resolves it; exercise end closes every instance | CE-4741 | `tr-episode-per-instance-close`, `tr-exercise-end` pass |
+| **CE-4743** | coordinator | `RW-M` | PER-TRAINEE VERDICTS in an episode — `MemberEvaluation` args + `at: self`, the `trainees` / `site` subject modes; `EpisodeResult.Outcome` course-level only | CE-4742, CE-4724, CE-4732 | `tr-episode-scoped`, `tr-episode-verdict-per-trainee` pass |
+| **CE-4744** | coordinator | `RW-M` | the LATE JOINER — evaluated over his own window; a step that ended before he joined is `NotObserved` and shown so in the debrief | CE-4743 | `tr-episode-late-join` passes |
+| **CE-4745** | coordinator | `RW-M` | DEATH, RESPAWN and RE-CHECK-IN — `onDeath: fail | continue`; the server stamps the new man; a re-check-in is a new attempt | CE-4743, CE-4733 | `tr-episode-death-fail`, `tr-episode-death-continue`, `tr-episode-recheckin` pass |
+| **CE-4746** | coordinator | `RW-M` | RESTORE and PARALLEL SAFETY — the trainee index rebuilt from `TraineeOf` on seek; `StartAttempt` idempotent; declared reads; resets by command | CE-4743 | `tr-episode-seek`, `tr-episode-parallel` pass; `stepped-hash.py --threads 1,4,8` equal on `tr-episode-verdict-per-trainee` |
+
+### Stage 8 — The two-position cabin *(stations §17, §19 TST-9–11; devices §3v, §3.13f)*
+
+| id | lane | size | item | needs | ⭐ success conditions |
+|---|---|---|---|---|---|
+| **CE-4747** | coordinator | `RW-S` | `ManualDrive` gains BRAKE and GEAR, read by the car kinematics when present | — | kinematics rails: full brake from 10 m/s stops within the model's distance; reverse gear moves backward; a vehicle with no brake input drives as before (existing rails) |
+| **CE-4748** | coordinator | `RW-M` | the DRIVER DEVICE (`DriveControl`: Throttle, Steer, Brake, Gear) — writes on itself, the vehicle's brain reads it; its virtual panel and HUD (mockup first) | CE-4747 | `tr-cabin-drive`, `tr-cabin-reverse`, `tr-cabin-only-driver-drives` pass; the HUD frame matches its mockup (R-4146) |
+| **CE-4749** | coordinator | `RW-H` | the CONTROL UNIT — devices §3.13f SD-S4c (the gunner's device: select, arm, fire, slew the turret, the weapon-sight view) | — | `dv-rws-mg`, `dv-rws-modes`, `dv-rws-paused`, `dv-remote-launcher`, `dv-box-two-launchers`, `dv-sentry-unchanged` pass (§3.13f); `tr-cabin-turret-slew` passes |
+| **CE-4750** | coordinator | `RW-M` | the CABIN CHECK-IN — `CabinOf`, one vehicle per cabin, men spawned seated and NOT possessed as bodies, each position Operating its seat device; the last one out despawns the vehicle | CE-4732, CE-4724, CE-4748, CE-4749 | `tr-cabin-checkin`, `tr-cabin-second-finds-vehicle`, `tr-cabin-only-gunner-fires`, `tr-cabin-driver-alone`, `tr-cabin-fps-contrast`, `tr-cabin-checkout-one`, `tr-cabin-last-out` pass |
+| **CE-4751** | coordinator | `RW-M` | the SHARED VEHICLE VIEW — a vehicle-eyepoint view source (devices §3v) on the cabin's display channels; the gunner's own monitor on his sight; the `view` cue (FS-G7) | CE-4750 | `tr-cabin-shared-view`, `tr-cabin-own-monitor`, `tr-cabin-replay` pass |
+
+### Stage 9 — Web app and station screens *(TR-S3 / TR-S4 / TR-S5)*
+
+| id | lane | size | item | needs | ⭐ success conditions |
+|---|---|---|---|---|---|
+| **CE-4752** | coordinator | `RW-M` | the HTTP HOST and the REMOTE client | CE-4720 | the contract suite green on BOTH clients (embedded and remote) |
+| **CE-4753** | coordinator | `RW-H` | the WEB APP W1–W4 (Blazor WebAssembly + MudBlazor) — browse progress, instructor forms (put a trainee on a plan, release a step) | CE-4752, CE-4727 | web-app rails per page; a trainee put on a plan in the app is visible to `ITrainingService` and to the station's choose |
+| **CE-4754** | ui | `RW-M` | the STATION SCREENS T1–T8 and the HUD bars on `hud.own-evaluation` | CE-4726 | frame rails per mockup (R-4146); `tr-nav-hud` passes |
+| **CE-4755** | ui | `RW-S` | the ENDED PHASE under every station flow (Q-35) | CE-4754 | the existing end-of-run summaries open as before (rails) |
+
+## 3. How an item closes
+
+1. Its success conditions hold, and the report quotes each named rail's counts and each scenario's verdict (gate report contract, rule 8).
+2. Any scenario it adds keeps its `description` and `checks.json` in step (R-4277).
+3. The owning design section is updated to the as-built where the build deviated.
+4. The tracker row is ticked with the commit.
+

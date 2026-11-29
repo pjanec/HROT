@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: none
 related-designs:
+  - PLAN_Training_Build.md — the BUILD PLAN: 9 stages, items CE-4716…CE-4755, each done when the scenarios / rails here that it names pass
   - DESIGN_Trainee_Training_And_Assessment.md — OWNS the management decisions (plans, unlocks, the rehearsal gate, proficiency, the recommender, the checkpoint-navigation plan N-1…N-4) that §4.1 tests
   - DESIGN_Training_Data_And_Rules.md — OWNS the formats, the rules, the API, the debug routes (D-1), the training grammar proposal (D-2), the clock (D-3), the three test layers (D-4) and the episode / id model (§15–§18) that §4.4 tests
   - DESIGN_Training_Stations_And_Equipment.md — OWNS check-in / out, stations.json, replicas.json, spawn points vs sites, outfitting, device params and cabins (§1–§19) that §4.2, §4.3 and §4.5 test
