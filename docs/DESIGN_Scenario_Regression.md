@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 build-state: BUILT (slice 1, 2026-10-22, §8) — the ENGINE verifier (§2, §8): a Verify mode of the film director's runner, /director/verify routes, and --verify on the command line. ⛔ The Python proof of concept is SUPERSEDED (user, 2026-10-22: "not as a Python … supported by the engine")
-updated: 2026-10-27 (§10-3a / §10-4 re-run after backend's fixes — H5 and H1b green on ua-civ-melee) · 2026-10-27 (§7 the run after the 10-25/26 merges — a layout change at t = 0 hides later drift) · 2026-10-26 (§10-3a H5 built and measured live — the review shows the live run; CE-4056, CE-4057 found) · 2026-10-26 (§4 a per-run request id by meaning — CE-3334, R-4090) · 2026-10-26 (§10-2 the harness after DAR — RH-3 superseded, H1b on the sim axis after P1, H5 the review phase, H2 the wire — R-4086) · 2026-10-26 (§10-1 H1 split: H1a the recording's data now, H1b the control after CE-4051…4053 — R-4085) · 2026-10-26 (§10-0 step 0 measured: RH-3's premise false — CE-4051…CE-4054; H1 stopped pending the user) · 2026-10-26 (§10 approved, R-4084) · 2026-10-26 (§10 — the replay harness H1–H4, CE-4045: the product's replay through the master, a stepped LIVE run as the reference, leans RH-1…RH-10) · 2026-10-25 (§9 approved, R-4077: the gaps land in the shared predicate model) · 2026-10-22 (second pass — the engine owns it: Verify mode, HTTP, command line; R-4066) · 2026-10-22 (first version, coordinator, CE-4042, R-4065)
-current-answer: ⭐ §11 the two-tier suite (BUILT §11.5; RT-7 partial → CE-3466) · §0 the user's rulings · §1 the picture · §2 classes · §2a one run · §3 the checks grammar · §4 the golden · §5 which scenarios get what · §6 inventory · §7 measured · §8 the build · §9 the grammar's gaps (approved) · §10 the replay harness H1–H4 (APPROVED R-4084, building) · ⭐ §10-2 the re-cut after DAR (R-4086) — read it before §10's RH rows
+updated: 2026-11-29 (§12 stations 2…N in the editor tier — FS-G5, CE-4724) · 2026-10-27 (§10-3a / §10-4 re-run after backend's fixes — H5 and H1b green on ua-civ-melee) · 2026-10-27 (§7 the run after the 10-25/26 merges — a layout change at t = 0 hides later drift) · 2026-10-26 (§10-3a H5 built and measured live — the review shows the live run; CE-4056, CE-4057 found) · 2026-10-26 (§4 a per-run request id by meaning — CE-3334, R-4090) · 2026-10-26 (§10-2 the harness after DAR — RH-3 superseded, H1b on the sim axis after P1, H5 the review phase, H2 the wire — R-4086) · 2026-10-26 (§10-1 H1 split: H1a the recording's data now, H1b the control after CE-4051…4053 — R-4085) · 2026-10-26 (§10-0 step 0 measured: RH-3's premise false — CE-4051…CE-4054; H1 stopped pending the user) · 2026-10-26 (§10 approved, R-4084) · 2026-10-26 (§10 — the replay harness H1–H4, CE-4045: the product's replay through the master, a stepped LIVE run as the reference, leans RH-1…RH-10) · 2026-10-25 (§9 approved, R-4077: the gaps land in the shared predicate model) · 2026-10-22 (second pass — the engine owns it: Verify mode, HTTP, command line; R-4066) · 2026-10-22 (first version, coordinator, CE-4042, R-4065)
+current-answer: ⭐ §12 stations 2…N (FS-G5, CE-4724, READY-TO-BUILD) · ⭐ §11 the two-tier suite (BUILT §11.5; RT-7 partial → CE-3466) · §0 the user's rulings · §1 the picture · §2 classes · §2a one run · §3 the checks grammar · §4 the golden · §5 which scenarios get what · §6 inventory · §7 measured · §8 the build · §9 the grammar's gaps (approved) · §10 the replay harness H1–H4 (APPROVED R-4084, building) · ⭐ §10-2 the re-cut after DAR (R-4086) — read it before §10's RH rows
 stale-below: none
 known-rot: §10 RH-3 (replay seconds = sim seconds) — SUPERSEDED by R-3056 / R-4086 (the replay clock stays wall; a sim seek is atSimSeconds) · §10-1 "H1b after CE-4051…4053" — those are fixed / ruled; H1b now waits for DAR P1 (§10-2) · §10 RH-1's "EnterReplay through Idle" is no longer the only product path — a REVIEW replays the run in place (H5, §10-2)
 known-conflict: blueprints/DESIGN_Smoke_Suite.md says "do not build a DSL" — written for a different shape (one entity, one behaviour, panel checks; the JSON TestScript kept for cluster/DDS/replay). checks.json EXTENDS the film takes' anchor grammar, which is already built and read by the engine (AnchorBook); it is not a new language. Not reconciled with the Smoke Suite's author — named here so a reader sees both.
@@ -1036,6 +1036,49 @@ behaviour when the repository is quiet for weeks; DDS multicast on a GitHub runn
 | **RT-8** where it runs | `.github/workflows/scenario-regression.yml`: one `build` job (the runner's bin uploaded as an artifact) → `list` → an editor-tier and a cluster-tier matrix job per scenario (the cluster job installs xvfb + mesa); nightly cron `17 2 * * *` + `workflow_dispatch` (`scenarios`, `tiers`); each job writes `nproc` / `free` to the step summary and the junit through `scripts/junit-summary.py`; `scripts/scenario-regression.sh` gains `TIER=cluster` | ⏳ the first manual run (cores, memory, DDS on a runner) needs the workflow on the default branch |
 | **RT-7** one condition set | all 107 scenarios of `utility-demo-check.py` audited (not 81); ~270 conditions an `expect` row already states retired (6226 → 5905 lines); a condition that drives the run's timing kept as a bare evaluation | ⚠ **partial (R-106):** 407 conditions stay — the grammar has no cue for them (decision winners, time shares / counts, paths, run-spawned units, all three hosts, door states at load, an OR across effects, mid-run injections) — **CE-3466**, with the lean to extend the grammar in that order of reach |
 | **the scenarios with no checks** | 23 new `checks.json` (9 with goldens): 17 PASS, 6 FAIL on the feature (CE-3460…CE-3465); 4 left without (two perf rigs judged by budget scripts, two morale barrages that need a mid-run order); none moved to `showcases/` | the failing rows stay as the descriptions demand |
+
+
+## 12. STATIONS 2…N in the editor tier — FS-G5 *(coordinator, `2026-11-29`; CE-4724; build-state: READY-TO-BUILD)*
+
+⭐ The training feature scenarios need two scripted trainees in one editor run (`DESIGN_Training_Feature_Scenarios.md` §3 FS-G5: §4.4's two-trainee rows,
+all of §4.5's cabin). Today the grammar refuses any `station` but 1 (*"a second station is the cluster tier's, SD-C"*).
+
+**INVENTORY (§12):** `Hrot.Editor/Director/ScenarioChecks.cs:392-399` (`StationActionOf` — `station` parsed, only 1 accepted) · `:107` `CheckCue.StationView =
+"station:1"` · `ScenarioVerification.cs:67` `IVerifyWorld.Station` (one), `:638` (the hud/view cue's source), `:1433` (one `Frame` per run frame), `:1474` /
+`:1504` (`ApplyStation`) · `EditorVerifyWorld.cs:72` (`Station => service.ScriptedStation`) · `DebugApiService.Panels.cs:160` (the one `ScriptedStation`,
+possessing through `PostPossess` → `EntityOrders.Possess`, and marking `HttpControlledUnits` so the map's own station follows) · ⭐
+`Hrot.Common/Orders/EntityOrders.cs:204` **`int? Station { get; set; }`** + `:296` `StationFor` = `StationBody.StationOf(world, entity, Station)` — ⭐ the
+ONE station rule already takes an explicit station id · `StationId.Of(node, seat)` (`node | seat << 16`) · Coverage could not be checked.
+
+```mermaid
+classDiagram
+  direction LR
+  class IVerifyWorld { Station (= StationAt 1, kept) · StationAt(n) → IVerifyStation or null }
+  class EditorVerifyWorld { StationAt(n) → service.ScriptedStationAt(n) }
+  class DebugApiService { ScriptedStation (= ScriptedStationAt 1, unchanged) · ScriptedStationAt(n): station 1 as today; n ≥ 2 a ScriptedStation over an EntityOrders with Station = StationId.Of(node, n − 1) }
+  class EntityOrders { <<existing>> Station override · StationFor — the one station rule }
+  class ScriptedStation { <<existing, unchanged>> }
+  IVerifyWorld <|.. EditorVerifyWorld
+  EditorVerifyWorld ..> DebugApiService
+  DebugApiService --> ScriptedStation : one per station n
+  ScriptedStation ..> EntityOrders : possess / control as station n
+```
+
+*What the picture shows that prose hid: nothing new decides WHICH station acts — the order service already asks the one station rule with an explicit id, so
+station n is just another `EntityOrders` view with `Station = StationId.Of(node, n − 1)`; the scripted station itself does not change.*
+
+| # | decision | why |
+|---|---|---|
+| ST2-1 | ⭐⭐⭐ **`station` accepts 1…8** (`MaxScriptedStations`); 0, negative or > 8 is a parse problem naming the range. Station 1 behaves exactly as today | FS-G5; the existing station-1 scenarios unchanged |
+| ST2-2 | ⭐⭐ **`IVerifyWorld.StationAt(n)`** (default: `n == 1 ? Station : null`); every station action and `Frame` goes through it; `Frame` is called on every CREATED station each run frame | one dispatch, no special case per n |
+| ST2-3 | ⭐⭐ **station n ≥ 2 is a `ScriptedStation` over an `EntityOrders` view with `Station = StationId.Of(localNode, n − 1)`** (grammar station 1 = the node's own station, index 0 — `StationId.Of(node)` = `Of(node, 0)`, `StationId.cs:42`) — possess and control frames carry station n; ⛔ no `HttpControlledUnits.Mark` (that makes the MAP's own station 1 follow) | the C3 one station rule; station 1's follow behaviour untouched |
+| ST2-4 | ⭐ **the view/hud cue's source is `station:n`** (`CheckCue.StationView` becomes the `station:` prefix + n); `station:1` reads as today | FS-G7 needs `station: 2` |
+| ST2-5 | ⭐ **editor tier only** — the cluster tier (a station per node, SD-C) is unchanged | FS-G5 |
+
+**The rails:** `StationsTwoToEight_Parse` (2 and 8 accepted, 0 and 9 refused with the range) · a scenario **`sr-two-stations`** (two riflemen; `do: possess`
+A at station 1 and B at station 2, `do: body walk` each to its own point; expect: each `near` its point, `PossessedBy.StationNodeId` differs between them,
+station 1's man is still held by station 1 after station 2 possesses) passing `scripts/scenario-regression.sh sr-two-stations` · the existing station-1
+scenarios unchanged (`dv-device-pickup`, `dv-ltd-procedure`, `dv-rws-unlocked` pass).
 
 ## ⛔ HISTORY
 
