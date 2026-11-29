@@ -930,6 +930,8 @@ namespace Hrot.NED.Descriptors
         public byte Gait;
         public uint Seq;
         public float Vertical;   // ⭐ CE-2168 (Motion Domains MD-D) — a flyer's climb axis; appended (the handoff's one allowed wire change)
+        public float Brake;      // ⭐ CE-4747 (training stations TST-10) — a vehicle's brake pedal 0…1; APPENDED (R-42), an older sender reads 0 = none
+        public sbyte Gear;       // ⭐ CE-4747 — a vehicle's gear (0 auto = as before, −1 R, −2 N, 1…n forward); APPENDED
     }
 
     // ⭐ CE-3172 S4e (§8c, C-3) — which station holds a unit, Brain → every node, keyed by the unit. Reliable + TransientLocal +

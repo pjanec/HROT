@@ -56,6 +56,8 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     private sealed class PendingSpawn
     {
         public int Station; public string RequestId = ""; public int UnitNetId; public int RoleNetId; public ForceId Side; public string RoleName = ""; public long DeadlineMs;
+        /// <summary>⭐ CE-4728 — the spawn POINT's network id the man is made for; 0 = an area.</summary>
+        public int PointNetId;
     }
 
     private readonly IGameplayWire _wire;
@@ -80,7 +82,9 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     [Fdp.Core.SessionState("the deploy server's join ledger: the stations whose status this server wrote; cleaned when a station leaves and at a world load")]
     private readonly HashSet<int> _answered = new();   // the stations whose DeployStatusTopic this server wrote (deleted when they leave)
     [Fdp.Core.SessionState("the deploy server's join ledger per station: every unit id is checked against the live world before use; cleaned when a station leaves")]
-    private readonly List<(int Role, int Unit)> _spawned = new();   // the men THIS server made, per role (the count a role's Max is checked against)
+    private readonly List<(int Role, int Unit, int Point)> _spawned = new();   // the men THIS server made, per role (the count a role's Max is checked against) and ⭐ CE-4728 per spawn POINT (0 = an area: who holds a point)
+    [Fdp.Core.FrameScratch("the men spawned for one point: cleared before each use")]
+    private readonly List<int> _pointMen = new();
     private readonly RoleSpawner? _spawner;
     [Fdp.Core.NotState("Random injected, or seeded from the run seed at the first spawn after a world load (SeededFromRun); picks a spawn point")]
     private Random _rng;
@@ -262,7 +266,18 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
             chosen = areaEntity;
         }
         if (_reseed && !_rngInjected) { _rng = SeededFromRun(repo); _reseed = false; }
-        if (!SpawnPoints.Pick(repo, side, _rng, out var pos, out float yaw, out string why, chosen)) { Answer(r, false, why, 0, r.UnitNetId); return; }
+        Vector3 pos; float yaw; string why;
+        int pointNetId = chosen is { } c && SpawnPoints.IsPoint(repo, c) ? r.AreaNetId : 0;
+        if (pointNetId != 0)
+        {
+            // ⭐ CE-4728 (stations §19 TST-1) — a named spawn POINT: exactly there, held by the man made for it while he stands on it (and by a spawn still pending for it)
+            for (int i = 0; i < _pending.Count; i++)
+                if (_pending[i].PointNetId == pointNetId && _pending[i].Station != r.StationNodeId) { Answer(r, false, SpawnPoints.SpawnTaken + ": the point is being taken by station " + _pending[i].Station, 0, r.UnitNetId); return; }
+            _pointMen.Clear();
+            for (int i = 0; i < _spawned.Count; i++) if (_spawned[i].Point == pointNetId) _pointMen.Add(_spawned[i].Unit);
+            if (!SpawnPoints.PickPoint(repo, chosen!.Value, side, r.UnitNetId, _pointMen, out pos, out yaw, out why)) { Answer(r, false, why, 0, r.UnitNetId); return; }
+        }
+        else if (!SpawnPoints.Pick(repo, side, _rng, out pos, out yaw, out why, chosen)) { Answer(r, false, why, 0, r.UnitNetId); return; }
 
         _spawnCounter.TryGetValue(r.UnitNetId, out int n);
         _spawnCounter[r.UnitNetId] = ++n;
@@ -272,7 +287,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         int unitNetId = _spawner(personType, at, comps);   // ⭐ CE-4266 — the man's network id, fixed by the request (pre-allocated)
         if (unitNetId == 0) { Answer(r, false, "spawning unavailable", 0, r.UnitNetId); return; }
         for (int i = _pending.Count - 1; i >= 0; i--) if (_pending[i].Station == r.StationNodeId) _pending.RemoveAt(i);   // a new request replaces the station's old one
-        _pending.Add(new PendingSpawn { Station = r.StationNodeId, RequestId = r.RequestId ?? "", UnitNetId = unitNetId, RoleNetId = r.UnitNetId, Side = side, RoleName = roleName, DeadlineMs = _nowMs() + SpawnTimeoutMs });
+        _pending.Add(new PendingSpawn { Station = r.StationNodeId, RequestId = r.RequestId ?? "", UnitNetId = unitNetId, RoleNetId = r.UnitNetId, Side = side, RoleName = roleName, DeadlineMs = _nowMs() + SpawnTimeoutMs, PointNetId = pointNetId });
     }
 
     /// <summary>Each tick while a spawn is pending: the man exists (his pre-allocated network id is in the map, alive) ⇒ the slot is TakingControl on him and the Player is told; 10 s ⇒ refused.</summary>
@@ -288,7 +303,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
             if (unitNet != 0)
             {
                 _pending.RemoveAt(i);
-                _spawned.Add((p.RoleNetId, unitNet));
+                _spawned.Add((p.RoleNetId, unitNet, p.PointNetId));
                 SetSlot(repo, p.Station, p.RoleName, p.Side, PlayerSlotState.TakingControl, unitNet, simNow + ReservationSeconds);
                 Answer(request, true, "", 0, unitNet);
                 _offersDirty = true;

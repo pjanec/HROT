@@ -323,7 +323,7 @@ namespace CarKinem.Systems
                 }
                 else
                 {
-                    turnRate = ManualMotion.Vehicle(ref pos2D, ref fwd2D, ref state, in @params, drive.Forward, drive.Steer, dt);
+                    turnRate = ManualMotion.Vehicle(ref pos2D, ref fwd2D, ref state, in @params, drive.Forward, drive.Steer, dt, drive.Brake, drive.Gear);   // ⭐ CE-4747 — + brake and gear (0 / 0 = as before)
                     planar = fwd2D * state.Speed;
                 }
                 FinishMove(repo, entity, ref state, ref nav, ref tf, ref vel, pos2D, fwd2D, planar, turnRate, walker, dt, hull: @params);
