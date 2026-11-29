@@ -325,4 +325,4 @@ trace is the only part that needs a rifle device. Hits are placed by cutting the
 
 | # | question | lean |
 |---|---|---|
-| Q-36 | **every small-arms round on the true ballistics (D-199)**, with the AI aiming through the same solve | ⭐ yes as the end state (one flight model), as its own combat item after slice 1, because every combat golden moves |
+| ~~Q-36~~ ✅ | **every small-arms round on the true ballistics (D-199)** | ✅ **NO** — 🔒 user `2026-11-29`: *"if AI rounds can stay simplified (straight linear for small arms) lets keep it, there could be thousands AI shooters and true ballistics adds nothing but consistency; performance wins here"* ⇒ AI small-arms rounds stay straight for good; only human-aimed rounds integrate drag (devices D-199) |
