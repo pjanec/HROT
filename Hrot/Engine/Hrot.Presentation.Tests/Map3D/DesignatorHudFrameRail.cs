@@ -110,6 +110,9 @@ public sealed class DesignatorHudFrameRail
             world.AddComponent(device, DeviceLinks.To(EntityRef.Of(world, sender)));
             var registry = new StatelessGizmoRegistry();
             registry.Register(new DesignatorHudGizmo(), typeof(DesignatorHudGizmo).GetCustomAttribute<GizmoProjectorAttribute>()!.RequiredComponents);
+            // ⭐ CE-4737 — the NO SIGNAL banner (devices-hud-nosignal.svg panels 20–21) runs in the same HUD run, over any device's own HUD
+            if (!world.IsComponentTypeRegistered<DeviceInputBinding>()) world.RegisterComponent<DeviceInputBinding>();
+            registry.Register(new Hrot.AI.Behaviors.Devices.NoSignalHudGizmo(), typeof(Hrot.AI.Behaviors.Devices.NoSignalHudGizmo).GetCustomAttribute<GizmoProjectorAttribute>()!.RequiredComponents);
             var system = new StatelessGizmoSystem(registry, buffer);
 
             Image Render(string name, DesignatorState st, bool paused = false)
@@ -200,6 +203,25 @@ public sealed class DesignatorHudFrameRail
                 Assert.True(Count(img, chipRow, 170, 12, Blue).n > 400, "the queued LASE chip lit");
                 Assert.True(Count(img, lamp, 8, 8, Red).n < 5, "no lamp, no lase in the pause");
             }
+            finally { Raylib.UnloadImage(img); }
+
+            // ── 20 · CE-4737: the replica is silent — NO SIGNAL at top centre over the designator's own HUD ──
+            var banner = At(320, 22 + 15);
+            world.AddComponent(device, new DeviceInputBinding { ReplicaId = new Fdp.Core.FixedString32("R-0417"), Signal = 0 });
+            img = Render("20-nosignal", new DesignatorState { Phase = DesignatorPhase.Standby, Code = 1688 });
+            try
+            {
+                var b = Count(img, banner, 70, 9, Amber);
+                Assert.True(b.n > 150, $"NO SIGNAL in amber at the banner's place ({b.n})");
+                Assert.InRange(b.centre.X, At(320, 0).X - 12, At(320, 0).X + 12);   // centred
+                Assert.True(Count(img, phase, 34, 9, Green).n > 120, "the designator's own HUD still drawn (STANDBY)");
+            }
+            finally { Raylib.UnloadImage(img); }
+
+            // ── 21 · the replica heard again — no banner ──
+            world.SetComponent(device, new DeviceInputBinding { ReplicaId = new Fdp.Core.FixedString32("R-0417"), Signal = 1, Heard = 1, Source = DeviceInputSource.Replica });
+            img = Render("21-heard", new DesignatorState { Phase = DesignatorPhase.Standby, Code = 1688 });
+            try { Assert.True(Count(img, banner, 70, 9, Amber).n < 20, "no banner once the replica is heard"); }
             finally { Raylib.UnloadImage(img); }
         }
         finally { GizmoMap.Presentation.DebugPrimitiveRenderer2D.TextFont = fontBefore; }
