@@ -190,8 +190,33 @@ public sealed class DeployFlowSystem : IEcsModuleSystem, IDeployFlow
     public bool Request(ForceId side, int unitNetId, byte kit = 0, int areaNetId = 0)
     {
         if (State != DeployFlowState.Choosing) return false;
+        Trainee = ""; CheckIn = "";   // a game request is no trainee's
         return Send(side, unitNetId, observe: false, kit, areaNetId);
     }
+
+    /// <summary>
+    /// ⭐ CE-4732 (training stations §19 TST-7 / TST-8, §10.4) — a TRAINEE's request through this ONE deploy client: the role, the spawn point, his trainee key, the
+    /// check-in the service confirmed at this station and the devices his replicas need (TST-3). Only from Choosing; the server authenticates the check-in
+    /// (<c>NoCheckIn</c> otherwise), spawns and outfits him, and the flow takes control of the man it names, as for a game request. A later <see cref="Leave"/>
+    /// carries the trainee, so the server DESPAWNS what it made for him (TST-6).
+    /// </summary>
+    public bool RequestTraining(ForceId side, int roleNetId, int pointNetId, string trainee, string checkIn, List<DeployDeviceWire>? devices = null, byte kit = 0)
+    {
+        if (State != DeployFlowState.Choosing || string.IsNullOrEmpty(trainee) || string.IsNullOrEmpty(checkIn)) return false;
+        Trainee = trainee; CheckIn = checkIn;
+        return Send(side, roleNetId, observe: false, kit, pointNetId, devices);
+    }
+
+    /// <summary>⭐ CE-4732 — the trainee key / check-in of this station's training request (empty for a game player): a <see cref="Leave"/> carries them.</summary>
+    [field: Fdp.Core.SessionState("this station's training deploy: who it asked for, so its Leave despawns him")]
+    public string Trainee { get; private set; } = "";
+    /// <inheritdoc cref="Trainee"/>
+    [field: Fdp.Core.SessionState("this station's training deploy: who it asked for, so its Leave despawns him")]
+    public string CheckIn { get; private set; } = "";
+
+    /// <summary>⭐ CE-4734 — the devices the server made for this station's trainee (its last accepted answer, in request order); empty otherwise.</summary>
+    [field: Fdp.Core.SessionState("this station's training deploy: the devices the server answered with")]
+    public IReadOnlyList<int> DeviceNetIds { get; private set; } = Array.Empty<int>();
 
     /// <summary>Ask to observe on <paramref name="side"/> (D-13): the server makes a Choosing slot of it. From Choosing, or Observing with a server.</summary>
     public bool Observe(ForceId side)
@@ -208,7 +233,8 @@ public sealed class DeployFlowSystem : IEcsModuleSystem, IDeployFlow
     public bool Leave()
     {
         if (State == DeployFlowState.Waiting) return false;
-        _wire.RequestWriter?.Write(new DeployRequestTopic { RequestId = Guid.NewGuid().ToString("N"), StationNodeId = _station, Leave = true });
+        _wire.RequestWriter?.Write(new DeployRequestTopic { RequestId = Guid.NewGuid().ToString("N"), StationNodeId = _station, Leave = true, Trainee = Trainee, CheckIn = CheckIn });   // ⭐ CE-4733 — a trainee's leave despawns
+        Trainee = ""; CheckIn = ""; DeviceNetIds = Array.Empty<int>();
         Reset();
         State = _serverExists ? DeployFlowState.Choosing : DeployFlowState.Observing;
         return true;
@@ -230,7 +256,7 @@ public sealed class DeployFlowSystem : IEcsModuleSystem, IDeployFlow
     [field: Fdp.Core.SessionState("this station's join flow with the deploy server: the unit it asked for is checked live (IsAlive) before use")]
     public int RequestedAreaNetId { get; private set; }
 
-    private bool Send(ForceId side, int unit, bool observe, byte kit = 0, int areaNetId = 0)
+    private bool Send(ForceId side, int unit, bool observe, byte kit = 0, int areaNetId = 0, List<DeployDeviceWire>? devices = null)
     {
         RequestedKit = kit; RequestedAreaNetId = areaNetId; Side = side;
         var writer = _wire.RequestWriter;
@@ -238,7 +264,8 @@ public sealed class DeployFlowSystem : IEcsModuleSystem, IDeployFlow
         _pendingUnit = unit; _pendingObserve = observe; LastRefusal = "";
         _deadline = _now() + TimeoutMs;
         State = DeployFlowState.Requesting;
-        writer?.Write(new DeployRequestTopic { RequestId = _requestId, StationNodeId = _station, Side = (byte)side, UnitNetId = unit, Observe = observe, Kit = kit, AreaNetId = areaNetId });
+        writer?.Write(new DeployRequestTopic { RequestId = _requestId, StationNodeId = _station, Side = (byte)side, UnitNetId = unit, Observe = observe, Kit = kit, AreaNetId = areaNetId,
+            Trainee = Trainee, CheckIn = CheckIn, Devices = devices! });
         return true;
     }
 
@@ -351,6 +378,7 @@ public sealed class DeployFlowSystem : IEcsModuleSystem, IDeployFlow
                     return;
                 }
                 if (_pendingObserve) { State = DeployFlowState.Observing; return; }
+                DeviceNetIds = st.DeviceNetIds is { Count: > 0 } ids ? ids.ToArray() : Array.Empty<int>();   // ⭐ CE-4734 — what the server made with him
                 // ⭐ the unit to take is the one the SERVER names: for a placed unit it is the one asked for; for a ROLE it is the man just spawned for it
                 //   (📐 measured live 2026-11-05: possessing the asked id — the role's own entity — timed out every time).
                 if (st.UnitNetId != 0) _pendingUnit = st.UnitNetId;

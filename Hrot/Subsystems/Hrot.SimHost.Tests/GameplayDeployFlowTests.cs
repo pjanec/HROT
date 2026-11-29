@@ -409,6 +409,38 @@ namespace Hrot.SimHost.Tests
             Assert.Equal((byte)2, seen.Kit); Assert.Equal(55, seen.AreaNetId); Assert.Equal(Rifleman, seen.UnitNetId);
         }
 
+        /// <summary>
+        /// ⭐ CE-4732 (training stations §19 TST-7 / TST-8) — the training flow drives THIS one deploy client: <c>RequestTraining</c> sends the trainee key, the check-in
+        /// and the devices on the request; a server with no training service refuses it <c>NoCheckIn</c> (back to Choosing); a later game <c>Request</c> carries NO
+        /// trainee; and the trainee's <c>Leave</c> carries him (so the server despawns, TST-6). 🔴 Red-proof: the trainee dropped from <c>Send</c> ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE4732_ATrainingRequest_CarriesTheTraineeAndDevices_AndItsLeaveCarriesHim()
+        {
+            BeginRawRequestTap();
+            ToChoosing();
+            var devices = new List<DeployDeviceWire> { new() { TkbType = 641, Replica = "B-V01", ParamsJson = "{\"zoom\":7}", Seat = -1 } };
+            Assert.True(_flow.RequestTraining(ForceId.Friend, Rifleman, 55, "7f3c", "ci-1", devices));
+            DeployRequestTopic seen = default;
+            PumpUntil(() => TryReadRawRequest(out seen), "the training request");
+            Assert.Equal("7f3c", seen.Trainee); Assert.Equal("ci-1", seen.CheckIn); Assert.Equal(55, seen.AreaNetId);
+            Assert.Single(seen.Devices); Assert.Equal(641, seen.Devices[0].TkbType); Assert.Equal("B-V01", seen.Devices[0].Replica);
+            PumpUntil(() => _flow.State == DeployFlowState.Choosing, "the refusal");
+            Assert.StartsWith(DeployProcessorSystem.NoCheckIn, _flow.LastRefusal);   // this server serves no training
+            Assert.Empty(_possessCalls);
+
+            BeginRawRequestTap();   // the hub's tap reads its FIRST recorded request: start a fresh one per step
+            Assert.True(_flow.Leave());
+            PumpUntil(() => TryReadRawRequest(out seen) && seen.Leave, "the leave");
+            Assert.Equal("7f3c", seen.Trainee); Assert.Equal("ci-1", seen.CheckIn);
+            Assert.Equal("", _flow.Trainee);
+
+            BeginRawRequestTap();
+            Assert.True(_flow.Request(ForceId.Friend, Rifleman));
+            PumpUntil(() => TryReadRawRequest(out seen) && !seen.Leave, "the game request");
+            Assert.True(string.IsNullOrEmpty(seen.Trainee));
+        }
+
         /// <summary>The Player reads the area offers and a role's kit labels, and <c>GET /deploy</c>'s document carries them (kind, count, max, kits). ✅ Red-proof: the kits dropped when the offer is read ⇒ red; the area kind not reported ⇒ red.</summary>
         [Fact]
         public void TheFlow_ReadsAreaOffersAndKitLabels_AndGetReportsThem()
