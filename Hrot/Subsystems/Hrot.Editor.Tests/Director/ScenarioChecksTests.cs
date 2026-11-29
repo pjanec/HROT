@@ -768,6 +768,171 @@ public sealed class ScenarioChecksTests
         }
     }
 
+    // ── ⭐ CE-4723 part 1 (docs/DESIGN_Scenario_Regression.md §13) — the training grammar ─────────────────────────────────────────────────
+
+    /// <summary>⭐ TG-1…TG-4 — the training do-rows, the clock row, the training cue's path grammar and <c>who: "trainee:&lt;n&gt;"</c> parse; the station-flow rows
+    /// are refused with the CE-4726 sentence; a bad path, a bad duration and a nameless check-in are named.</summary>
+    [Fact]
+    public void TrainingGrammar_Parses()
+    {
+        var c = Parse("""
+            { "runFor": 10,
+              "do": [{"name": "ci-a", "at": 1, "training": {"checkIn": {"station": "lane-3", "trainee": {"militaryId": "DEV-001"}, "position": "Driver", "replicas": ["R-1"], "params": {"k": 1}, "mode": "instructorLed"}}},
+                     {"name": "out", "at": 5, "training": {"checkOut": "ci-a", "reason": "returned"}},
+                     {"name": "day", "at": 6, "clock": {"advance": "P1D"}},
+                     {"name": "set", "at": 7, "clock": {"set": "2026-03-01T00:00:00Z"}},
+                     {"at": 8, "clock": {"advance": "PT36H"}},
+                     {"at": 2, "possess": {"who": "trainee:ci-a", "station": 1}}],
+              "expect": [{"name": "c1", "on": "training", "path": "clock.utc", "op": "==", "value": "2026-01-02T00:00:00Z"},
+                         {"name": "c2", "on": "training", "path": "checkIn(ci-a).state", "value": "ready"},
+                         {"name": "c3", "on": "training", "path": "refusal(ci-x).code", "value": "unknownStation"},
+                         {"name": "c4", "on": "training", "path": "replica(R-1).heldBy", "value": null},
+                         {"name": "c5", "on": "training", "path": "trainee(dev-trainee-1).attempts", "value": 0},
+                         {"name": "c6", "on": "training", "path": "trainee(dev-trainee-1).lastAttempt.outcome", "value": "go"},
+                         {"name": "c7", "on": "training", "path": "trainee(dev-trainee-1).step(N-1).state", "value": "open"},
+                         {"name": "c8", "on": "field", "who": "trainee:ci-a", "path": "Health.Current", "op": ">", "value": 0}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        Assert.Equal("checkIn", c.Do[0].Training!.Kind);
+        Assert.Equal("lane-3", c.Do[0].Training!.Station);
+        Assert.Equal("DEV-001", c.Do[0].Training!.MilitaryId);
+        Assert.Equal("Driver", c.Do[0].Training!.Position);
+        Assert.Equal(new[] { "R-1" }, c.Do[0].Training!.Replicas);
+        Assert.Equal(Hrot.Training.Contracts.CheckInMode.InstructorLed, c.Do[0].Training!.Mode);
+        Assert.Equal("ci-a", c.Do[1].Training!.CheckOutOf); Assert.Equal("returned", c.Do[1].Training!.Reason);
+        Assert.Equal(TimeSpan.FromDays(1), c.Do[2].Clock!.Advance);
+        Assert.Equal(new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc), c.Do[3].Clock!.SetUtc);
+        Assert.Equal(TimeSpan.FromHours(36), c.Do[4].Clock!.Advance);
+        Assert.DoesNotContain("trainee:ci-a", c.Names());   // a man resolved at run time, not a unit of the scenario
+        Assert.DoesNotContain("", c.Names());
+        Assert.All(new[] { "clock.utc", "checkIn(ci-a).state", "refusal(x).code", "replica(R-1).heldBy", "trainee(k).attempts", "trainee(k).lastAttempt.outcome", "trainee(k).step(N-1).state" },
+            path => Assert.True(Hrot.Editor.Director.TrainingPath.Parse(path).Ok, path));
+
+        // the flow rows land with CE-4726, never as a stub
+        foreach (string flow in new[] { "login", "choose", "start", "giveUp", "closeDebrief" })
+        {
+            Parse("{\"runFor\": 3, \"do\": [{\"at\": 1, \"training\": {\"" + flow + "\": {}}}]}", out var flowBad);
+            Assert.Contains(flowBad, p => p.Contains("lands with CE-4726 (the station flow)", StringComparison.Ordinal));
+        }
+        Parse("""
+            { "runFor": 3,
+              "do": [{"at": 1, "training": {"checkIn": {"station": "s", "trainee": {"militaryId": "D"}}}},
+                     {"name": "x", "at": 1, "training": {"checkIn": {"station": "s"}}},
+                     {"name": "y", "at": 1, "training": {"checkIn": {"station": "s", "trainee": {"militaryId": "D"}, "mode": "nope"}}},
+                     {"at": 1, "clock": {"advance": "tomorrow"}},
+                     {"at": 1, "clock": {"set": "soon"}},
+                     {"at": 1, "clock": {"advance": "P1D", "set": "2026-01-01T00:00:00Z"}},
+                     {"at": 1, "clock": {}},
+                     {"at": 1, "training": {"checkOut": ""}},
+                     {"at": 1, "clock": {"advance": "P1D"}, "training": {"checkOut": "x"}}],
+              "expect": [{"name": "a", "on": "training", "path": "clock.now", "value": "x"},
+                         {"name": "b", "on": "training", "value": "x"},
+                         {"name": "c", "on": "training", "path": "trainee(k).step().state", "value": "x"}] }
+            """, out var bad);
+        Assert.Contains(bad, p => p.Contains("a checkIn row needs a name", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("checkIn.trainee is", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("checkIn.mode is selfTraining or instructorLed", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("'tomorrow' is not an ISO-8601 duration", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("'soon' is not an ISO-8601 UTC time", StringComparison.Ordinal));
+        Assert.Equal(2, bad.Count(p => p.Contains("clock takes exactly one of advance and set", StringComparison.Ordinal)));
+        Assert.Contains(bad, p => p.Contains("checkOut is the name of the checkIn row", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("exactly one of set, order", StringComparison.Ordinal));
+        Assert.Equal(3, bad.Count(p => p.Contains("a training cue's path is one of", StringComparison.Ordinal)));
+    }
+
+    /// <summary>
+    /// ⭐ TG-1 / TG-3 — the executor against a host whose station catalogue holds a station: the check-in is accepted (kept under its row name), the cue reads
+    /// <c>checkIn(n).state == ready</c> and <c>replica(id).heldBy</c> = its check-in id THROUGH THE SERVICE, the check-out frees the replica; an unknown station is
+    /// a refusal the cue names (<c>unknownStation</c>), never a row problem; a host with no training service says so.
+    /// </summary>
+    [Fact]
+    public void TrainingDo_CheckIn_AgainstASeededCatalog()
+    {
+        string nas = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hrot-tgrail-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var host = Hrot.Training.Hosting.TrainingHost.ForNas(nas);
+            host.Clock.Freeze(Hrot.Editor.Director.TrainingHostSlot.RunStartUtc);
+            host.Stations.Add(new Hrot.Training.Contracts.StationDef("lane-3", true, "lane", Array.Empty<Hrot.Training.Contracts.PositionDef>()))
+                         .Add(new Hrot.Training.Contracts.ReplicaDef("R-1", "rifle", 650, true));
+            Assert.True(host.Store.PutTrainee(new Hrot.Training.Contracts.TraineeRecord { Key = "dev-trainee-1", MilitaryId = "DEV-001", FirstName = "Dev", LastName = "One", Unit = "dev" }, 0).Ok);
+
+            var c = Parse("""
+                { "runFor": 10,
+                  "do": [{"name": "ci-a", "at": 1, "training": {"checkIn": {"station": "lane-3", "trainee": {"militaryId": "DEV-001"}, "replicas": ["R-1"]}}},
+                         {"name": "ci-x", "at": 1.5, "training": {"checkIn": {"station": "no-such-station", "trainee": {"militaryId": "DEV-001"}}}},
+                         {"name": "out", "at": 4, "training": {"checkOut": "ci-a", "reason": "done"}}],
+                  "expect": [{"name": "ready", "on": "training", "path": "checkIn(ci-a).state", "value": "ready", "after": "ci-a", "before": "out"},
+                             {"name": "held", "on": "training", "path": "replica(R-1).heldBy", "op": "!=", "value": null, "after": "ci-a", "before": "out"},
+                             {"name": "refused", "on": "training", "path": "refusal(ci-x).code", "value": "unknownStation", "after": "ci-x"},
+                             {"name": "no refusal for the accepted one", "never": {"on": "training", "path": "refusal(ci-a).code", "op": "!=", "value": null}},
+                             {"name": "freed", "on": "training", "path": "replica(R-1).heldBy", "value": null, "after": "out"},
+                             {"name": "checked out", "on": "training", "path": "checkIn(ci-a).state", "value": "checkedOut", "after": "out", "atEnd": true},
+                             {"name": "the clock stands still", "on": "training", "path": "clock.utc", "value": "2026-01-01T00:00:00Z", "atEnd": true}] }
+                """, out var problems);
+            Assert.Empty(problems);
+            var w = new FakeWorld { TrainingHost = host };
+            var v = new ScenarioVerification(c, null, false, w, 0);
+            for (double t = 0; t <= 10; t += 0.5) { v.ApplyDue(t); v.Observe(t); }
+            var result = v.Finish(10, 20);
+
+            Assert.Empty(result.Problems);
+            foreach (var verdict in result.Verdicts) Assert.True(verdict.Ok, verdict.Name);
+            Assert.Equal(7, result.Verdicts.Count);
+
+            // a host with no training service says so, once per row, and does not pretend
+            var none = new ScenarioVerification(c, null, false, new FakeWorld(), 0);
+            none.ApplyDue(1);
+            Assert.Contains(none.ActionProblems, p => p.Contains("this host has no training service", StringComparison.Ordinal));
+        }
+        finally { try { System.IO.Directory.Delete(nas, true); } catch (System.IO.IOException) { } }
+    }
+
+    /// <summary>
+    /// ⭐ TG-5 — every verify run gets a FRESH training host: a temp copy of the NAS training tree (definitions and the DEV roster — never an attempt, an event or a
+    /// real trainee), a fresh service, the clock FROZEN at 2026-01-01T00:00:00Z; a second run sees no check-in of the first and the clock reads the fixed start; the
+    /// editor's own host is untouched and stands again at the end. 🔴 Red-proof: the run reusing the editor's host ⇒ red.
+    /// </summary>
+    [Fact]
+    public void TrainingRun_StartsFresh()
+    {
+        string nas = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hrot-tgfresh-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var own = Hrot.Training.Hosting.TrainingHost.ForNas(nas).UseDevCatalogue();
+            Assert.True(own.Store.PutAreas(new Hrot.Training.Contracts.AreasRecord { Areas = new[] { new Hrot.Training.Contracts.AreaRecord { Id = "navigation", Name = "Nav" } } }).Ok);
+            Assert.True(own.Store.PutTrainee(new Hrot.Training.Contracts.TraineeRecord { Key = "dev-trainee-1", MilitaryId = "DEV-001", Dev = true, Unit = "dev" }, 0).Ok);
+            Assert.True(own.Store.PutTrainee(new Hrot.Training.Contracts.TraineeRecord { Key = "real-1", MilitaryId = "R-1", Dev = false, Unit = "real" }, 0).Ok);
+            Assert.True(own.Store.AppendAttempt(new Hrot.Training.Contracts.AttemptRecord { Id = "a1", Trainee = "dev-trainee-1", StartedUtc = DateTime.UtcNow, EndedUtc = DateTime.UtcNow }).Ok);
+            var slot = new Hrot.Editor.Director.TrainingHostSlot(own);
+            Assert.Same(own, slot.Current);
+
+            var run1 = slot.BeginRun();
+            Assert.NotSame(own, run1);
+            Assert.Same(run1, slot.Current);                                                            // the editor's TrainingHost property points at the run's
+            Assert.Equal(Hrot.Editor.Director.TrainingHostSlot.RunStartUtc, run1.Clock.UtcNow);
+            Assert.Equal(new[] { "dev-trainee-1" }, run1.Store.Trainees(true).Select(t => t.Key).ToArray());   // the dev roster, not the real trainee
+            Assert.Empty(run1.Store.Attempts("dev-trainee-1").Value!);                                  // never an attempt
+            run1.Stations.Add(new Hrot.Training.Contracts.StationDef("lane-3", true, "lane", Array.Empty<Hrot.Training.Contracts.PositionDef>()));
+            var ci = run1.Service.CheckInAsync(new Hrot.Training.Contracts.CheckInRequest("r1", "lane-3", "DEV-001", null, Array.Empty<string>(), null, Hrot.Training.Contracts.CheckInMode.SelfTraining)).Result;
+            Assert.True(ci.Ok);
+            run1.Clock.Add(TimeSpan.FromDays(3));
+            Assert.Equal(Hrot.Training.CheckInPhase.Open, run1.Core.PhaseOf(ci.Value!.CheckIn));
+            slot.EndRun();
+            Assert.Same(own, slot.Current);                                                             // the editor's own host stands again
+
+            var run2 = slot.BeginRun();                                                                 // a second run
+            Assert.NotSame(run1, run2); Assert.NotSame(own, run2);
+            Assert.Null(run2.Core.PhaseOf(ci.Value!.CheckIn));                                          // sees no check-in of the first
+            Assert.Equal(Hrot.Editor.Director.TrainingHostSlot.RunStartUtc, run2.Clock.UtcNow);                    // the clock reads the fixed start, not run 1's moved one
+            Assert.True(run2.Clock.IsFrozen);
+            Assert.Empty(own.Store.Attempts("real-1").Value!);
+            Assert.Equal(new[] { "a1" }, own.Store.Attempts("dev-trainee-1").Value!.Select(a => a.Id).ToArray());   // the editor's own store keeps its attempt
+            slot.EndRun();
+        }
+        finally { try { System.IO.Directory.Delete(nas, true); } catch (System.IO.IOException) { } }
+    }
+
     private sealed class FakeWorld : IVerifyWorld
     {
         public readonly Units U = new();
@@ -793,6 +958,10 @@ public sealed class ScenarioChecksTests
         // ⭐ S1e-2 — a station the checks drive, a unit's memory structs, and the published HUD runs (texts per source network id)
         public FakeStation? St;
         public IVerifyStation? Station => St;
+        public Hrot.Training.Hosting.TrainingHost? TrainingHost;   // ⭐ CE-4723 — the run's training host (null: this host has none)
+        public Hrot.Training.Hosting.TrainingHost? Training => TrainingHost;
+        public readonly Dictionary<string, int> Men = new();
+        public int? TraineeMan(string checkIn) => Men.TryGetValue(checkIn, out var m) ? m : null;
         public readonly Dictionary<(int, string), JsonObject> Memories = new();
         public JsonObject? Memory(int networkId, string type) => Memories.TryGetValue((networkId, type), out var m) ? m : null;
         public readonly Dictionary<long, List<string>> Huds = new();

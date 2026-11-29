@@ -86,7 +86,7 @@ namespace Hrot.Editor.Director
         /// <summary>The cues a check may use: the take's nine, <c>field</c> and ⭐ <c>knowledge</c> (CE-4624 — what a side knows of a minefield:
         /// <c>"is": "Marked"</c>, or a cell state — <c>Suspected</c> / <c>KnownClear</c> / <c>KnownMined</c> / <c>Unknown</c> — counted and compared by
         /// <c>op</c> / <c>value</c>, default <c>&gt;= 1</c>).</summary>
-        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "cover", "bunched", "still", "exposed", "perceives", "report", "hud" }).ToArray();
+        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training" }).ToArray();
         /// <summary>⭐ <c>CE-4672</c> <c>cover</c>: <c>in</c> — a cover point (the terrain's cover database) within <see cref="M"/> of the unit; <c>open</c> — none.</summary>
         public static readonly IReadOnlyList<string> CoverStates = new[] { "in", "open" };
 
@@ -176,6 +176,34 @@ namespace Hrot.Editor.Director
         public string? UseOn { get; init; }
     }
 
+    /// <summary>
+    /// ⭐ CE-4723 part 1 (docs/DESIGN_Scenario_Regression.md §13 TG-1) — a <c>training</c> do-row: a check-in made through the editor's training service (the
+    /// scripted check-in source, stations §10) or a check-out of one the scenario made earlier. The answer is kept under the row's <c>name</c>.
+    /// </summary>
+    public sealed record TrainingAction
+    {
+        /// <summary>checkIn · checkOut</summary>
+        public string Kind { get; init; } = "";
+        public string Station { get; init; } = "";
+        public string MilitaryId { get; init; } = "";
+        public string? Position { get; init; }
+        public IReadOnlyList<string> Replicas { get; init; } = Array.Empty<string>();
+        public JsonObject? Params { get; init; }
+        public Hrot.Training.Contracts.CheckInMode Mode { get; init; } = Hrot.Training.Contracts.CheckInMode.SelfTraining;
+        /// <summary><c>checkOut</c>: the NAME of the checkIn row to check out.</summary>
+        public string? CheckOutOf { get; init; }
+        public string? Reason { get; init; }
+    }
+
+    /// <summary>⭐ CE-4723 part 1 (TG-2) — a <c>clock</c> do-row: moves the training service's clock ONLY (the sim time is untouched).</summary>
+    public sealed record ClockAction
+    {
+        /// <summary><c>advance</c>: an ISO-8601 duration (<c>P1D</c>, <c>PT36H</c>).</summary>
+        public TimeSpan? Advance { get; init; }
+        /// <summary><c>set</c>: an absolute UTC time.</summary>
+        public DateTime? SetUtc { get; init; }
+    }
+
     /// <summary>⭐ A change the check makes to the world at <see cref="At"/> (the old live checks' hand edits — wound a man, set an attribute).</summary>
     public sealed record CheckAction
     {
@@ -196,6 +224,10 @@ namespace Hrot.Editor.Director
         public StationAction? Station { get; init; }
         /// <summary>⭐ S1e-2 — applied on the n-th paused frame of a <c>do: pause</c> instead of at <see cref="At"/> (the sim time stands still there).</summary>
         public int? AtPausedFrame { get; init; }
+        /// <summary>⭐ CE-4723 part 1 (TG-1) — a check-in / check-out through the editor's training service.</summary>
+        public TrainingAction? Training { get; init; }
+        /// <summary>⭐ CE-4723 part 1 (TG-2) — the training service's clock moved.</summary>
+        public ClockAction? Clock { get; init; }
     }
 
     /// <summary>⭐ <c>CE-4042</c> — <c>scenarios/&lt;s&gt;/checks.json</c>: what a scenario must do, as data (§3).</summary>
@@ -226,8 +258,9 @@ namespace Hrot.Editor.Director
         public IEnumerable<string> Names() =>
             Anchors.Values.SelectMany(a => a.Names())
                 .Concat(Expect.SelectMany(e => e.Cue.Names()))
-                .Concat(Do.Where(a => a.Station == null).Select(a => a.Who))
+                .Concat(Do.Where(a => a.Station == null && a.Training == null && a.Clock == null).Select(a => a.Who))
                 .Concat(Do.Where(a => a.Station != null).SelectMany(a => new[] { a.Station!.Who, a.Station.AimAt }).Where(n => n != null).Select(n => n!))   // ⭐ S1e-2
+                .Where(n => !TraineeRef.Is(n))   // ⭐ CE-4723 (TG-4) — "trainee:<check-in>" is a man the trainee brings, resolved at run time, not a unit of the scenario
                 .Distinct(StringComparer.Ordinal);
     }
 
@@ -270,11 +303,11 @@ namespace Hrot.Editor.Director
                     var where = $"do[{i}]";
                     if (da[i] is not JsonObject a) { problems.Add($"{where} is not an object"); continue; }
                     foreach (var (k, _) in a)
-                        if (k is not ("name" or "at" or "atPausedFrame" or "set" or "order" or "resume" or "revive" or "possess" or "control" or "view" or "pause" or "click" or "body")) problems.Add($"{where}: unknown key '{k}'");
+                        if (k is not ("name" or "at" or "atPausedFrame" or "set" or "order" or "resume" or "revive" or "possess" or "control" or "view" or "pause" or "click" or "body" or "training" or "clock")) problems.Add($"{where}: unknown key '{k}'");
                     int kinds = (a["set"] is null ? 0 : 1) + (a["order"] is null ? 0 : 1) + (a["resume"] is null ? 0 : 1) + (a["revive"] is null ? 0 : 1)
                               + (a["possess"] is null ? 0 : 1) + (a["control"] is null ? 0 : 1) + (a["view"] is null ? 0 : 1) + (a["pause"] is null ? 0 : 1)
-                              + (a["click"] is null ? 0 : 1) + (a["body"] is null ? 0 : 1);
-                    if (kinds != 1) { problems.Add($"{where}: exactly one of set, order, resume, revive, possess, control, view, pause, click, body"); continue; }
+                              + (a["click"] is null ? 0 : 1) + (a["body"] is null ? 0 : 1) + (a["training"] is null ? 0 : 1) + (a["clock"] is null ? 0 : 1);
+                    if (kinds != 1) { problems.Add($"{where}: exactly one of set, order, resume, revive, possess, control, view, pause, click, body, training, clock"); continue; }
                     // ⭐ S1e-2 — on the n-th paused frame of a pause, instead of at a time (a pause itself starts at a time)
                     int? atPaused = null;
                     if (a["atPausedFrame"] is { } apf)
@@ -286,6 +319,15 @@ namespace Hrot.Editor.Director
                     }
                     var at = atPaused is null ? Time(a["at"], where + " at", problems) : new AtExpr(0d);
                     if (at is null) { problems.Add($"{where}: at is required"); continue; }
+                    if (a["training"] is not null || a["clock"] is not null)
+                    {
+                        if (atPaused != null) { problems.Add($"{where}: atPausedFrame belongs to a station action"); continue; }
+                        var training = a["training"] is not null ? TrainingActionOf(a, where, problems) : null;
+                        var clock = a["clock"] is not null ? ClockActionOf(a["clock"]!, where, problems) : null;
+                        if (training is not null || clock is not null)
+                            actions.Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Training = training, Clock = clock });
+                        continue;
+                    }
                     if (a["possess"] is not null || a["control"] is not null || a["view"] is not null || a["pause"] is not null || a["click"] is not null || a["body"] is not null)
                     {
                         if (StationActionOf(a, where, problems) is { } station)
@@ -397,6 +439,74 @@ namespace Hrot.Editor.Director
             if (n is null) return null;
             try { return AtExpr.Parse(n); }
             catch (FormatException ex) { problems.Add($"{where}: {ex.Message}"); return null; }
+        }
+
+        private static readonly string[] FlowRows = { "login", "choose", "start", "giveUp", "closeDebrief" };
+
+        /// <summary>⭐ CE-4723 part 1 (TG-1) — <c>training: {checkIn: {...}}</c> · <c>{checkOut: "&lt;row name&gt;", reason?}</c>; the station-flow rows are a named problem.</summary>
+        private static TrainingAction? TrainingActionOf(JsonObject a, string where, List<string> problems)
+        {
+            if (a["training"] is not JsonObject t) { problems.Add($"{where}: training is {{checkIn: {{…}}}} or {{checkOut: \"<row name>\"}}"); return null; }
+            foreach (var (k, _) in t)
+                if (FlowRows.Contains(k)) { problems.Add($"{where}: training.{k} lands with CE-4726 (the station flow)"); return null; }
+            if (t["checkIn"] is { } ci)
+            {
+                foreach (var (k, _) in t) if (k != "checkIn") problems.Add($"{where}: training: unknown key '{k}' beside checkIn");
+                if (a["name"]?.ToString() is not { Length: > 0 }) problems.Add($"{where}: a checkIn row needs a name (its answer is kept under it; checkOut and the training cue name it)");
+                if (ci is not JsonObject co) { problems.Add($"{where}: checkIn is {{station, trainee: {{militaryId}}, position?, replicas?, params?, mode?}}"); return null; }
+                foreach (var (k, _) in co)
+                    if (k is not ("station" or "trainee" or "position" or "replicas" or "params" or "mode")) problems.Add($"{where}: checkIn: unknown key '{k}'");
+                string? station = co["station"] is JsonValue sv && sv.TryGetValue<string>(out var ss) && ss.Length > 0 ? ss : null;
+                if (station is null) problems.Add($"{where}: checkIn.station is the station's id (a string)");
+                string? mid = co["trainee"] is JsonObject to && to["militaryId"] is JsonValue mv && mv.TryGetValue<string>(out var ms) && ms.Length > 0 ? ms : null;
+                if (mid is null) problems.Add($"{where}: checkIn.trainee is {{\"militaryId\": \"…\"}}");
+                string? position = null;
+                if (co["position"] is { } pn) { if (pn is JsonValue pv && pv.TryGetValue<string>(out var ps) && ps.Length > 0) position = ps; else problems.Add($"{where}: checkIn.position is a position name"); }
+                var replicas = new List<string>();
+                if (co["replicas"] is { } rn)
+                {
+                    if (rn is JsonArray ra && ra.All(x => x is JsonValue v && v.TryGetValue<string>(out var rs) && rs.Length > 0)) replicas.AddRange(ra.Select(x => x!.GetValue<string>()));
+                    else problems.Add($"{where}: checkIn.replicas is a list of replica ids");
+                }
+                if (co["params"] is { } prn && prn is not JsonObject) problems.Add($"{where}: checkIn.params is an object");
+                var mode = Hrot.Training.Contracts.CheckInMode.SelfTraining;
+                if (co["mode"] is { } mn)
+                {
+                    if (mn is JsonValue mov && mov.TryGetValue<string>(out var mos) && Enum.TryParse(mos, ignoreCase: true, out Hrot.Training.Contracts.CheckInMode parsed)) mode = parsed;
+                    else problems.Add($"{where}: checkIn.mode is selfTraining or instructorLed");
+                }
+                if (station is null || mid is null) return null;
+                return new TrainingAction { Kind = "checkIn", Station = station, MilitaryId = mid, Position = position, Replicas = replicas, Params = co["params"] as JsonObject, Mode = mode };
+            }
+            if (t["checkOut"] is { } cn)
+            {
+                foreach (var (k, _) in t) if (k is not ("checkOut" or "reason")) problems.Add($"{where}: training: unknown key '{k}' beside checkOut");
+                if (cn is not JsonValue cv || !cv.TryGetValue<string>(out var cname) || cname.Length == 0) { problems.Add($"{where}: checkOut is the name of the checkIn row"); return null; }
+                if (t["reason"] is { } rsn && !(rsn is JsonValue rv && rv.TryGetValue<string>(out _))) problems.Add($"{where}: checkOut reason is a string");
+                return new TrainingAction { Kind = "checkOut", CheckOutOf = cname, Reason = t["reason"]?.ToString() };
+            }
+            problems.Add($"{where}: training is {{checkIn}} or {{checkOut}} (login, choose, start, giveUp and closeDebrief land with CE-4726, the station flow)");
+            return null;
+        }
+
+        /// <summary>⭐ CE-4723 part 1 (TG-2) — <c>clock: {advance: "P1D"}</c> (an ISO-8601 duration) or <c>{set: "…Z"}</c>.</summary>
+        private static ClockAction? ClockActionOf(JsonNode node, string where, List<string> problems)
+        {
+            if (node is not JsonObject c) { problems.Add($"{where}: clock is {{advance: \"P1D\"}} or {{set: \"2026-01-02T00:00:00Z\"}}"); return null; }
+            foreach (var (k, _) in c) if (k is not ("advance" or "set")) problems.Add($"{where}: clock: unknown key '{k}'");
+            if ((c["advance"] is null) == (c["set"] is null)) { problems.Add($"{where}: clock takes exactly one of advance and set"); return null; }
+            if (c["advance"] is { } adv)
+            {
+                string? text = adv is JsonValue av && av.TryGetValue<string>(out var at) ? at : null;
+                try { if (text is not null) return new ClockAction { Advance = System.Xml.XmlConvert.ToTimeSpan(text) }; }
+                catch (Exception e) when (e is FormatException or OverflowException) { }
+                problems.Add($"{where}: clock.advance '{adv}' is not an ISO-8601 duration (P1D, PT36H, P1DT2H)");
+                return null;
+            }
+            string? set = c["set"] is JsonValue sv && sv.TryGetValue<string>(out var st) ? st : null;
+            if (set is null || !DateTime.TryParse(set, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var utc))
+            { problems.Add($"{where}: clock.set '{c["set"]}' is not an ISO-8601 UTC time such as 2026-01-02T00:00:00Z"); return null; }
+            return new ClockAction { SetUtc = DateTime.SpecifyKind(utc, DateTimeKind.Utc) };
         }
 
         /// <summary>⭐ S1e-2 (DESIGN_Simulated_Devices §5a) — <c>possess</c> · <c>control</c> · <c>view</c> · <c>pause</c>; null (with the problems named) when malformed.</summary>
@@ -584,7 +694,12 @@ namespace Hrot.Editor.Director
             // a take anchor's parser checks the take keys; "field" is the verifier's own, so it is checked here
             var anchorProblems = new List<string>();
             var parsed = TakeJson.ParseAnchor(spec, where, anchorProblems);
-            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud") || !p.Contains("is not one of", StringComparison.Ordinal)));
+            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training") || !p.Contains("is not one of", StringComparison.Ordinal)));
+            if (on == "training")   // ⭐ CE-4723 part 1 (TG-3) — a value read through the training service; the path grammar is checked at load
+            {
+                if (string.IsNullOrWhiteSpace(path) || !TrainingPath.Parse(path).Ok)
+                    problems.Add($"{where}: a training cue's path is one of {string.Join(" · ", TrainingPath.Forms)} (got '{path}')");
+            }
             if (on == "hud")   // ⭐ S1e-2 (DESIGN_Simulated_Devices §5a) — the published HUD run a view bound to the source draws
             {
                 if (string.IsNullOrWhiteSpace(source)) problems.Add($"{where}: a hud cue needs source (the device or unit a view is bound to)");

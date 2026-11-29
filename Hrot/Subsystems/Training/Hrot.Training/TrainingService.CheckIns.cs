@@ -37,6 +37,16 @@ public sealed partial class TrainingService
         c.Info = c.Info with { State = to == CheckInPhase.Playing ? "playing" : to == CheckInPhase.Open ? "ready" : c.Info.State };
     }
 
+    /// <summary>The id of the live check-in holding the replica, or null when nobody does (CE-4723's <c>replica(id).heldBy</c>).</summary>
+    public string? ReplicaHolder(string replicaId)
+    {
+        lock (_gate)
+        {
+            Sweep();
+            return _checkIns.FirstOrDefault(c => Live(c) && c.Info.Replicas.Any(x => x.Id == replicaId))?.Info.CheckIn;
+        }
+    }
+
     /// <summary>The phase of a check-in, or null when unknown (for rails and diagnostics).</summary>
     public CheckInPhase? PhaseOf(string checkIn)
     {

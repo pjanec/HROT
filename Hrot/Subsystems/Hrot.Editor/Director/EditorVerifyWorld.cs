@@ -18,9 +18,12 @@ namespace Hrot.Editor.Director
         private readonly Func<EntityRepository?> _world;
         private readonly Func<int, string?> _behaviourName;
         private readonly Func<DebugApiService?> _service;
+        private readonly Func<TrainingHostSlot?>? _trainingSlot;
 
-        public EditorVerifyWorld(Func<EntityRepository?> world, IShotWorld units, Func<int, string?> behaviourName, Func<DebugApiService?> service)
+        public EditorVerifyWorld(Func<EntityRepository?> world, IShotWorld units, Func<int, string?> behaviourName, Func<DebugApiService?> service,
+                                 Func<TrainingHostSlot?>? trainingSlot = null)
         {
+            _trainingSlot = trainingSlot;
             _world = world ?? throw new ArgumentNullException(nameof(world));
             Units = units ?? throw new ArgumentNullException(nameof(units));
             _behaviourName = behaviourName ?? throw new ArgumentNullException(nameof(behaviourName));
@@ -70,6 +73,14 @@ namespace Hrot.Editor.Director
 
         /// <summary>⭐ S1e-2 (DESIGN_Simulated_Devices §5a) — the node's station the checks drive (possess · view · control), on the brain world.</summary>
         public IVerifyStation? Station => StationAt(1);
+
+        /// <summary>⭐ CE-4723 (TG-1/TG-5) — the editor's training host: the run's fresh one while a verify run lasts.</summary>
+        public Hrot.Training.Hosting.TrainingHost? Training => _trainingSlot?.Invoke()?.Current;
+
+        /// <summary>⭐ CE-4723 (TG-5) — every verify run starts on a FRESH training host (the editor's <c>TrainingHost</c> then points at it, and so do the debug routes).</summary>
+        public void BeginTrainingRun() => _trainingSlot?.Invoke()?.BeginRun();
+
+        public void EndTrainingRun() => _trainingSlot?.Invoke()?.EndRun();
 
         /// <summary>⭐ CE-4724 (ST2-3) — scripted station <paramref name="n"/>: 1 is the node's own; 2…8 are further seats of the SAME node, each over its own <c>EntityOrders</c> view.</summary>
         public IVerifyStation? StationAt(int n) => _service() is { } s ? s.ScriptedStationAt(n) : null;
