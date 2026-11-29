@@ -86,6 +86,16 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     [Fdp.Core.FrameScratch("the men spawned for one point: cleared before each use")]
     private readonly List<int> _pointMen = new();
     private readonly RoleSpawner? _spawner;
+    [Fdp.Core.NotState("injected training service and station map (CE-4732)")]
+    private readonly TrainingGate? _training;
+    /// <summary>⭐ CE-4732 — a trainee request waiting for the service to confirm its check-in (TST-8).</summary>
+    private sealed class Validation { public DeployRequestTopic Request; public Task<Hrot.Training.Contracts.Result<Hrot.Training.Contracts.CheckInInfo>> Task = null!; }
+    [Fdp.Core.SessionState("the deploy server's training ledger: check-ins being validated by the service; cleaned when a station leaves and at a world load")]
+    private readonly List<Validation> _validating = new();
+    [Fdp.Core.SessionState("the deploy server's training ledger: every trainee request (station, RequestId) and its answer, so a retry repeats it (TST-7); cleaned when a station leaves")]
+    private readonly Dictionary<(int Station, string RequestId), DeployStatusTopic?> _trainingAnswers = new();
+    [Fdp.Core.SessionState("the deploy server's training ledger: check-ins the service confirmed, cached for the check-in's life (TST-8); cleaned when a station leaves")]
+    private readonly Dictionary<string, (int Station, string Trainee)> _checkIns = new(StringComparer.Ordinal);
     [Fdp.Core.NotState("Random injected, or seeded from the run seed at the first spawn after a world load (SeededFromRun); picks a spawn point")]
     private Random _rng;
     [Fdp.Core.NotState("true when a test or host injected the Random: it is never re-seeded")]
@@ -117,11 +127,13 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     /// <param name="election">Who serves; null ⇒ this node always does (a single-server test or a node with no cluster cache).</param>
     /// <param name="nowMs">Wall milliseconds, for the 1 s cadences (tests inject).</param>
     /// <param name="spawner">⭐ S2 — how a role's man is made (the pack passes the node's <c>EntityCreation</c>); null ⇒ role requests are refused "spawning unavailable".</param>
+    /// <param name="training">⭐ CE-4732 — the training service + station map a TRAINEE request is checked against (TST-8); null ⇒ every trainee request is refused <c>NoCheckIn</c>.</param>
     /// <param name="rng">The spawn point's randomness (tests inject it); null ⇒ ⭐ CE-11027 S12-4 (Q114 J) seeded from the run seed (<see cref="SeededFromRun"/>) at the first spawn of each world, so one scenario replays its spawn points.</param>
     public DeployProcessorSystem(IGameplayWire wire, NetworkEntityMap map, int localNode, DeployServerElection? election = null, Func<long>? nowMs = null,
-                                 RoleSpawner? spawner = null, Random? rng = null)
+                                 RoleSpawner? spawner = null, Random? rng = null, TrainingGate? training = null)
     {
         _spawner = spawner;
+        _training = training;
         _rng = rng ?? new Random(0);   // replaced at the first spawn by the world's seed (SeededFromRun)
         _rngInjected = rng is not null;
         _wire = wire ?? throw new ArgumentNullException(nameof(wire));
@@ -133,6 +145,9 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
 
     /// <summary>True while this node is THE server (the last election).</summary>
     public bool IsServer => _isServer;
+
+    /// <summary>⭐ CE-4732 — the training gate trainee requests are checked against (null: none).</summary>
+    public TrainingGate? Training => _training;
 
     /// <summary>How many player slots this server holds.</summary>
     public int SlotCount => _slots.Count;
@@ -172,6 +187,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
 
         double simNow = (_clock ??= SimClock.Of(repo)).TotalTime;   // ⭐ ONE boxed clock, kept: SimClock.Of returns the interface, so asking per frame would box a struct (24 B) every frame (R-2084)
         ReadRequests(repo, simNow);
+        PollValidations(repo);
         ReadDepartures(repo);
         ResolveSpawns(repo, now);
         Progress(repo, simNow);
@@ -194,6 +210,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     private void Handle(EntityRepository repo, in DeployRequestTopic r, double simNow)
     {
         if (r.Leave) { Leave(repo, r.StationNodeId); return; }
+        if (!string.IsNullOrEmpty(r.Trainee)) { HandleTrainee(repo, r); return; }   // ⭐ CE-4732 — a TRAINEE's request: the service confirms the check-in first
         var side = (ForceId)r.Side;
         if (r.Observe)
         {
@@ -227,10 +244,100 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     }
 
     private void WriteAnswer(in DeployRequestTopic r, bool accepted, string reason, int holder, int unitNetId)
-        => _wire.Status?.Write(new DeployStatusTopic
+    {
+        var status = new DeployStatusTopic
         {
             StationNodeId = r.StationNodeId, RequestId = r.RequestId ?? "", Accepted = accepted, Reason = reason, UnitNetId = unitNetId, HolderStation = holder,
-        });
+        };
+        var key = (r.StationNodeId, r.RequestId ?? "");
+        if (_trainingAnswers.ContainsKey(key)) _trainingAnswers[key] = status;   // ⭐ CE-4732 (TST-7) — a retry of this trainee request repeats it
+        _wire.Status?.Write(status);
+    }
+
+    // ── trainees (CE-4732, training stations §19 TST-4 / TST-7 / TST-8) ─────────────────────────────
+
+    public const string NoCheckIn = "NoCheckIn";
+    public const string AlreadyDeployed = "AlreadyDeployed";
+
+    /// <summary>
+    /// ⭐ CE-4732 — a request carrying a <c>Trainee</c>: ① a RETRY (the same station and <c>RequestId</c>) repeats the first answer and spawns nothing (TST-7);
+    /// ② a station already holding a man (a pending spawn, or a slot on a live unit) is refused <see cref="AlreadyDeployed"/>; ③ the request must name a check-in
+    /// the SERVICE confirms open at this station for this trainee (TST-8) — asked off the frame (<see cref="PollValidations"/>), the answer cached for the
+    /// check-in's life; ④ then the ONE role path spawns him with <see cref="TraineeOf"/> in his creation components (TST-4).
+    /// </summary>
+    private void HandleTrainee(EntityRepository repo, in DeployRequestTopic r)
+    {
+        var key = (r.StationNodeId, r.RequestId ?? "");
+        if (_trainingAnswers.TryGetValue(key, out var previous))
+        {
+            if (previous is { } answered) _wire.Status?.Write(answered);   // the same answer again; in flight ⇒ the first will answer
+            return;
+        }
+        _trainingAnswers[key] = null;
+        if (StationHoldsAMan(repo, r.StationNodeId)) { Answer(r, false, AlreadyDeployed + ": this station already has a man deployed", 0, r.UnitNetId); return; }
+        if (string.IsNullOrEmpty(r.CheckIn)) { Answer(r, false, NoCheckIn + ": the request names no check-in", 0, r.UnitNetId); return; }
+        var service = _training?.Service;
+        if (service is null) { Answer(r, false, NoCheckIn + ": training is not served here", 0, r.UnitNetId); return; }
+        if (_checkIns.TryGetValue(r.CheckIn, out var known) && known.Station == r.StationNodeId && known.Trainee == r.Trainee) { SpawnTrainee(repo, r); return; }
+        string? station = _training!.StationIdOf(r.StationNodeId);
+        if (station is null) { Answer(r, false, NoCheckIn + ": this station is not a training station", 0, r.UnitNetId); return; }
+        _validating.Add(new Validation { Request = r, Task = service.ValidateCheckInAsync(r.CheckIn, station) });
+    }
+
+    /// <summary>⭐ CE-4732 — each tick: the service's answers that arrived (never waited on — a check-in is IO, §12 A-2).</summary>
+    private void PollValidations(EntityRepository repo)
+    {
+        for (int i = _validating.Count - 1; i >= 0; i--)
+        {
+            var v = _validating[i];
+            if (!v.Task.IsCompleted) continue;
+            _validating.RemoveAt(i);
+            var r = v.Request;
+            if (!v.Task.IsCompletedSuccessfully) { Answer(r, false, NoCheckIn + ": the training service failed", 0, r.UnitNetId); continue; }
+            var result = v.Task.Result;
+            if (!result.Ok) { Answer(r, false, NoCheckIn + ": " + result.Refusal!.Message, 0, r.UnitNetId); continue; }
+            if (!string.Equals(result.Value!.Trainee.Key, r.Trainee, StringComparison.Ordinal)) { Answer(r, false, NoCheckIn + ": the check-in is another trainee's", 0, r.UnitNetId); continue; }
+            _checkIns[r.CheckIn] = (r.StationNodeId, r.Trainee);
+            SpawnTrainee(repo, r);
+        }
+    }
+
+    private void SpawnTrainee(EntityRepository repo, in DeployRequestTopic r)
+    {
+        var trainee = new TraineeOf { TraineeKey = new FixedString64(r.Trainee), CheckIn = new FixedString32(r.CheckIn) };
+        HandleRole(repo, r, (ForceId)r.Side, trainee);
+    }
+
+    /// <summary>A station with a spawn in flight, or a slot on a live man (TakingControl / Playing).</summary>
+    private bool StationHoldsAMan(EntityRepository repo, int station)
+    {
+        for (int i = 0; i < _pending.Count; i++) if (_pending[i].Station == station) return true;
+        for (int i = 0; i < _slots.Count; i++)
+        {
+            var s = _slots[i];
+            if (s.Station != station || s.UnitNetId == 0 || (s.State != PlayerSlotState.TakingControl && s.State != PlayerSlotState.Playing)) continue;
+            if (_map.TryGetEntity(s.UnitNetId, out var unit) && repo.IsAlive(unit) && PossessionSystem.Alive(repo, unit)) return true;
+        }
+        return false;
+    }
+
+    private void ForgetTraining(int? station)
+    {
+        if (station is not { } st) { _validating.Clear(); _trainingAnswers.Clear(); _checkIns.Clear(); return; }
+        for (int i = _validating.Count - 1; i >= 0; i--) if (_validating[i].Request.StationNodeId == st) _validating.RemoveAt(i);
+        _scratchKeys.Clear();
+        foreach (var k in _trainingAnswers.Keys) if (k.Station == st) _scratchKeys.Add(k);
+        foreach (var k in _scratchKeys) _trainingAnswers.Remove(k);
+        _scratchKeys.Clear();
+        _scratchCheckIns.Clear();
+        foreach (var (id, who) in _checkIns) if (who.Station == st) _scratchCheckIns.Add(id);
+        foreach (var id in _scratchCheckIns) _checkIns.Remove(id);
+    }
+
+    [Fdp.Core.FrameScratch("keys removed when a station leaves: cleared before each use")]
+    private readonly List<(int Station, string RequestId)> _scratchKeys = new();
+    [Fdp.Core.FrameScratch("check-ins removed when a station leaves: cleared before each use")]
+    private readonly List<string> _scratchCheckIns = new();
 
     // ── roles (S2) ──────────────────────────────────────────────────────────────────────────
 
@@ -238,7 +345,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     /// ⭐ S2-a/c/e — a request that names a ROLE: the role's side must match, its <c>MaxCount</c> not be reached, a free point must exist in a spawn area of the side — then ONE man is asked for through the
     /// creation path and the answer waits for him (a <see cref="PendingSpawn"/>). A role is a Deploy Role entity (its network id) or, where the side declares none, an implicit one: <c>-(person TKB type)</c>.
     /// </summary>
-    private void HandleRole(EntityRepository repo, in DeployRequestTopic r, ForceId side)
+    private void HandleRole(EntityRepository repo, in DeployRequestTopic r, ForceId side, TraineeOf? trainee = null)
     {
         long personType; string roleName; int max; ForceId roleSide;
         if (r.UnitNetId < 0)
@@ -283,7 +390,15 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         _spawnCounter[r.UnitNetId] = ++n;
         float rad = yaw * (MathF.PI / 180f);
         var at = new SimTransform { Position = pos, Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, rad) };
-        var comps = new object[] { new EntityInfo { Name = new FixedString64($"{roleName} {n}"), ForceId = side } };
+        var info = new EntityInfo { Name = new FixedString64($"{roleName} {n}"), ForceId = side };
+        object[] comps;
+        if (trainee is { } t)
+        {
+            // ⭐ CE-4732 (TST-4) — his TraineeOf WITH its final value, in his creation components; the site is his spawn point's (E-23)
+            if (pointNetId != 0 && _map.TryGetEntity(pointNetId, out var point) && repo.HasComponent<SpawnArea>(point)) t.Site = repo.GetComponentRO<SpawnArea>(point).Site;
+            comps = new object[] { info, t };
+        }
+        else comps = new object[] { info };
         int unitNetId = _spawner(personType, at, comps);   // ⭐ CE-4266 — the man's network id, fixed by the request (pre-allocated)
         if (unitNetId == 0) { Answer(r, false, "spawning unavailable", 0, r.UnitNetId); return; }
         for (int i = _pending.Count - 1; i >= 0; i--) if (_pending[i].Station == r.StationNodeId) _pending.RemoveAt(i);   // a new request replaces the station's old one
@@ -475,6 +590,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         for (int i = _slots.Count - 1; i >= 0; i--) if (_slots[i].Station == station) DisposeSlotAt(repo, i);
         DisposeAnswer(station);
         for (int i = _pending.Count - 1; i >= 0; i--) if (_pending[i].Station == station) _pending.RemoveAt(i);
+        ForgetTraining(station);   // ⭐ CE-4732 — its trainee requests, validations and confirmed check-ins
         if (!repo.Bus.IsRegistered<ReleaseStationEvent>()) repo.Bus.Register<ReleaseStationEvent>();
         repo.Bus.Publish(new ReleaseStationEvent { StationNodeId = (Fdp.Core.StationId)station });
         _offersDirty = true;
@@ -603,6 +719,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         _pending.Clear();         // a spawn in flight belongs to the world that ended
         _reseed = true;           // ⭐ S12-4 (Q114 J): the next world's spawn choice starts from ITS seed
         _spawned.Clear();         // so do the men this server made
+        ForgetTraining(null);     // ⭐ CE-4732 — and every trainee ledger
         _offersDirty = true;
     }
 

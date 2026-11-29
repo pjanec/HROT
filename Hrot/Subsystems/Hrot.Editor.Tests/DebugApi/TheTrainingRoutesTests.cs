@@ -179,4 +179,16 @@ public sealed class TheTrainingRoutesTests : IClassFixture<TrainingEditorFixture
         Assert.Equal("cabin", host.Stations.Station("cabin-1")!.Kind);
         Assert.Equal(641L, host.Stations.Replica("B-V01")!.DeviceType);
     }
+
+    /// <summary>⭐ CE-4732 — the forwarding rail (a production caller that HAS a dependency must pass it): the editor's COMPOSED deploy server holds the editor's
+    /// training gate, and that gate's service is the editor's own training host — so a trainee request is checked against the service the station checked in with.
+    /// 🔴 Mutation: the bootstrapper not passing <c>training:</c> to the pack ⇒ the processor's gate is null ⇒ red.</summary>
+    [Fact(Timeout = 180_000)]
+    public void EditorDeployServerAsksItsTrainingService()
+    {
+        var pack = _f.Editor.CapabilitiesForTest.OfType<Hrot.Gameplay.GameplayServerPack>().Single();
+        Assert.NotNull(pack.Processor);
+        Assert.Same(_f.Editor.TrainingGate, pack.Processor!.Training);
+        Assert.Same(_f.Editor.TrainingHost!.Service, pack.Processor.Training!.Service);
+    }
 }

@@ -96,6 +96,18 @@ public sealed class EquipmentCatalog
     /// <summary>The replica tagged <paramref name="id"/>, or null.</summary>
     public ReplicaRow? Replica(string id) => _replicas.TryGetValue(id, out var r) ? r : null;
 
+    /// <summary>⭐ CE-4732 — the station id of a deploy request's <c>StationNodeId</c> (<c>node | seat &lt;&lt; 16</c>) by the FILES: seat 0 ⇒ the station whose
+    /// node is that node's name; seat n ⇒ the CABIN at that node with a position on seat n. <paramref name="nodeNameOf"/> names a node id (the cluster roster);
+    /// null when the node is unknown or no row matches.</summary>
+    public string? StationIdOf(int stationNodeId, Func<int, string?> nodeNameOf)
+    {
+        int node = stationNodeId & 0xFFFF, seat = (stationNodeId >> 16) & 0xFFFF;
+        if (nodeNameOf(node) is not { Length: > 0 } name || StationOfNode(name) is not { } s) return null;
+        if (seat == 0) return s.Id;
+        if (s.IsCabin && s.Positions is { } ps) foreach (var p in ps) if (p.Seat == seat) return s.Id;
+        return null;
+    }
+
     /// <summary>⭐ The service's view of station <paramref name="id"/> (<c>IStationCatalog</c>): a cabin position's seat station is
     /// <c>node | seat &lt;&lt; 16</c> (<c>StationId.Of</c>) when <paramref name="nodeIdOf"/> knows the node's id, else the bare seat number; its name is its vehicle
     /// seat; its hardware is the hardware's <c>type</c>; seen = true (a hardware probe sets it later, E-28). Null when unknown.</summary>

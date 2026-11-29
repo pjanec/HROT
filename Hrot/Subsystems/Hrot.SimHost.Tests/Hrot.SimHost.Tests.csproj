@@ -27,6 +27,7 @@
   <ItemGroup>    <ProjectReference Include="..\Hrot.Orchestrator\Hrot.Orchestrator.csproj" />    <ProjectReference Include="..\Hrot.SimHost\Hrot.SimHost.csproj" />
     <ProjectReference Include="..\Hrot.CGF\Hrot.CGF.csproj" />
     <ProjectReference Include="..\..\Engine\Hrot.Gameplay\Hrot.Gameplay.csproj" />   <!-- Player Join §9 -->
+    <ProjectReference Include="..\Training\Hrot.Training\Hrot.Training.csproj" />   <!-- ⭐ CE-4732 — the deploy server's trainee rails run against FakeTrainingService -->
     <ProjectReference Include="..\Hrot.Player\Hrot.Player.csproj" />   <!-- CE-4208: the R-134 placement scan must reach IG's wire types -->
     <ProjectReference Include="..\..\Network\Hrot.Network.NED\Hrot.Network.NED.csproj" />
     <ProjectReference Include="..\..\..\FDP\Engine\Fdp.Core\Fdp.Core.csproj" />

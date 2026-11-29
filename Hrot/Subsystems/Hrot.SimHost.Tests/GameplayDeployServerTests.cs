@@ -51,6 +51,12 @@ namespace Hrot.SimHost.Tests
         private readonly List<(bool valid, PlayerSlotTopic slot)> _slotLog = new();
         private readonly Dictionary<int, DeployOfferTopic> _offersSeen = new();
         private readonly List<(long Tkb, SimTransform At, object[] Components, int NetId)> _spawnCalls = new();
+        // ⭐ CE-4732 — the training service the server asks (H-1's fake): station A is "lane-1", station B "lane-2"; one trainee
+        protected readonly Hrot.Training.Testing.FakeTrainingService _training = new(new Hrot.Training.Hosting.AdjustableTrainingClock(),
+            new Hrot.Training.Testing.FakeSeed(
+                new[] { new Hrot.Training.Testing.FakeTrainee("CZ-1", "7f3c", "Pvt. Kral", "1st", "123456"), new Hrot.Training.Testing.FakeTrainee("CZ-2", "9a11", "Pvt. Novak", "1st", "123456") },
+                new[] { new Hrot.Training.Testing.FakeStation("lane-1"), new Hrot.Training.Testing.FakeStation("lane-2") },
+                Array.Empty<Hrot.Training.Testing.FakeReplica>()));
         private double _now = 100;
         private long _wallMs = 1_000;
 
@@ -76,7 +82,8 @@ namespace Hrot.SimHost.Tests
             _w.RegisterComponent<SimTransform>(); _w.RegisterManagedComponent<EditablePolyline>();
             SetTime(_now);
             _proc = new DeployProcessorSystem(_wire, _map, Server, election: null, nowMs: () => _wallMs,
-                spawner: (tkb, at, comps) => { int id = 200 + _spawnCalls.Count; _spawnCalls.Add((tkb, at, comps.ToArray(), id)); return id; }, rng: new Random(7));
+                spawner: (tkb, at, comps) => { int id = 200 + _spawnCalls.Count; _spawnCalls.Add((tkb, at, comps.ToArray(), id)); return id; }, rng: new Random(7),
+                training: new TrainingGate(_training, station => station == StationA ? "lane-1" : station == StationB ? "lane-2" : null));
             _slots = new ServerPlayerSlotReaderSystem(_wire);
             _ = _station.RequestWriter; _ = _station.StatusReader; _ = _station.SlotReader; _ = _station.OfferReader;   // the station's ends exist from the start (DDS: created, and matched below)
             Tick();   // creates the server's request reader (the wire is lazy) so the station's volatile writer can match it
@@ -834,6 +841,98 @@ namespace Hrot.SimHost.Tests
             var role = Answer(Ask(StationB, ForceId.Friend, 300, areaNetId: 412));
             Assert.False(role.Accepted);
             Assert.StartsWith(SpawnPoints.SpawnRefusesRole, role.Reason);
+        }
+
+        // ── ⭐ CE-4732 (training stations §19 TST-4 / TST-7 / TST-8) — trainee requests ──
+
+        private string CheckIn(string militaryId, string station)
+        {
+            var r = _training.CheckInAsync(new Hrot.Training.Contracts.CheckInRequest(Guid.NewGuid().ToString("N"), station, militaryId, null, Array.Empty<string>(), null,
+                Hrot.Training.Contracts.CheckInMode.SelfTraining)).Result;
+            Assert.True(r.Ok, r.Refusal?.Message);
+            return r.Value!.CheckIn;
+        }
+
+        private string AskAsTrainee(int station, int unitNetId, string trainee, string checkIn, int areaNetId = 0, string? requestId = null)
+        {
+            string id = requestId ?? Guid.NewGuid().ToString("N");
+            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = id, StationNodeId = station, Side = (byte)ForceId.Friend, UnitNetId = unitNetId,
+                AreaNetId = areaNetId, Trainee = trainee, CheckIn = checkIn });
+            return id;
+        }
+
+        /// <summary>
+        /// ⭐ TST-8 + TST-4 (`tr-checkin-spawn` ②): a trainee's request for a check-in the service confirms OPEN AT THIS STATION spawns his man through the one role
+        /// path, with <see cref="TraineeOf"/> {his key, the check-in, the spawn point's site} in his CREATION components; the server asked the service once
+        /// (<c>ValidateCheckIn ci-… @lane-1</c>). 🔴 Mutation: TraineeOf not added to the comps ⇒ red.
+        /// </summary>
+        [Fact]
+        public void ATraineesRequest_ForAnOpenCheckIn_SpawnsHim_WithTraineeOfStampedAtCreation()
+        {
+            RoleEntity(300, ForceId.Friend, 2002, "Trainee", 0);
+            var range = Unit(990, ForceId.Friend, "Range 1");   // stands in for the training site (any entity with a network id)
+            var point = SpawnPointEntity(410, ForceId.Friend, new Vector3(214f, -88f, 3f), 90f, "Lane1FP");
+            var sp = _w.GetComponentRO<SpawnArea>(point); sp.Site = new Fdp.Toolkit.Replication.EntityRef(990); _w.SetComponent(point, sp);
+            string ci = CheckIn("CZ-1", "lane-1");
+
+            var id = AskAsTrainee(StationA, 300, "7f3c", ci, areaNetId: 410);
+            PumpUntil(() => _spawnCalls.Count == 1, "his man is spawned");
+            var stamp = (TraineeOf)_spawnCalls[0].Components.First(c => c is TraineeOf);
+            Assert.Equal(("7f3c", ci, 990), (stamp.TraineeKey.ToString(), stamp.CheckIn.ToString(), stamp.Site.NetworkId));
+            Materialise(0);
+            Assert.True(Answer(id).Accepted);
+            Assert.Contains($"ValidateCheckIn {ci} @lane-1", _training.Calls);
+        }
+
+        /// <summary>
+        /// ⭐ TST-8 (`tr-checkin-unauthenticated`): a trainee request with NO check-in, an unknown one, one OPEN AT ANOTHER STATION, or one that is another trainee's
+        /// is refused <c>NoCheckIn</c> and no man is spawned. 🔴 Mutation: the trainee-key comparison dropped ⇒ the borrowed check-in spawns ⇒ red.
+        /// </summary>
+        [Fact]
+        public void ATraineesRequest_WithoutAnOpenCheckInHere_IsRefusedNoCheckIn_AndSpawnsNothing()
+        {
+            RoleEntity(300, ForceId.Friend, 2002, "Trainee", 0);
+            Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
+            string ciB = CheckIn("CZ-1", "lane-2");                      // open at lane-2, not lane-1
+            foreach (var (checkIn, trainee) in new[] { ("", "7f3c"), ("ci-9999", "7f3c"), (ciB, "7f3c") })
+            {
+                var answer = Answer(AskAsTrainee(StationA, 300, trainee, checkIn));
+                Assert.False(answer.Accepted);
+                Assert.StartsWith(DeployProcessorSystem.NoCheckIn, answer.Reason);
+            }
+            var other = Answer(AskAsTrainee(StationB, 300, "9a11", ciB));   // the right station, another trainee's check-in
+            Assert.False(other.Accepted);
+            Assert.StartsWith(DeployProcessorSystem.NoCheckIn, other.Reason);
+            Assert.Empty(_spawnCalls);
+        }
+
+        /// <summary>
+        /// ⭐ TST-7 (`tr-checkin-retry`): the SAME request sent twice (same station, same RequestId) spawns ONE man and the second answer repeats the first; a NEW
+        /// request from a station that already holds a man is refused <c>AlreadyDeployed</c>. A game request is untouched by all of it. 🔴 Mutation: the retry
+        /// ledger dropped ⇒ two spawns ⇒ red.
+        /// </summary>
+        [Fact]
+        public void ATraineesRetry_RepeatsTheAnswer_AndASecondManIsRefused()
+        {
+            RoleEntity(300, ForceId.Friend, 2002, "Trainee", 0);
+            Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
+            string ci = CheckIn("CZ-1", "lane-1");
+            AskAsTrainee(StationA, 300, "7f3c", ci, requestId: "dr-1");
+            PumpUntil(() => _spawnCalls.Count == 1, "his man is spawned");
+            Materialise(0);
+            var first = Answer("dr-1");
+            Assert.True(first.Accepted);
+            int answers = _statuses.Count;
+            AskAsTrainee(StationA, 300, "7f3c", ci, requestId: "dr-1");   // the retry
+            PumpUntil(() => _statuses.Count > answers, "the retry is answered");
+            var again = _statuses[^1];
+            Assert.Equal(("dr-1", true, first.UnitNetId), (again.RequestId, again.Accepted, again.UnitNetId));
+            Assert.Single(_spawnCalls);
+
+            var second = Answer(AskAsTrainee(StationA, 300, "7f3c", ci));   // a NEW request while his man lives
+            Assert.False(second.Accepted);
+            Assert.StartsWith(DeployProcessorSystem.AlreadyDeployed, second.Reason);
+            Assert.Single(_spawnCalls);
         }
 
         /// <summary>Every <c>SpawnArea</c> is offered as Kind Area (all sides; its id, side, name) and a role WITH kits carries its labels by kit number — the role's name for kit 0, the kit's name or "Kit n", "" for an unset

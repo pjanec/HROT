@@ -712,7 +712,10 @@ namespace Hrot.Editor
         private BehaviorRegistry? _behaviorRegistry;
         /// <summary>The AI-debug service, kept so late-built collaborators can be handed to it.</summary>
         private Hrot.Editor.DebugApi.DebugApiService? _debugApiService;
-        private Hrot.Training.Hosting.TrainingHost? _trainingHost;   // ⭐ CE-4722 — the ONE embedded training service this editor owns
+        private Hrot.Training.Hosting.TrainingHost? _trainingHost;
+        private Hrot.Gameplay.TrainingGate? _trainingGate;   // ⭐ CE-4732 — the deploy server's door to the training host
+        /// <summary>⭐ CE-4732 — the editor's training gate (the training grammar binds its stations here, H-2).</summary>
+        public Hrot.Gameplay.TrainingGate? TrainingGate => _trainingGate;   // ⭐ CE-4722 — the ONE embedded training service this editor owns
 
         // ?? AI behavior hot-reload coordinator ?????????????????????????????????
 
@@ -1598,6 +1601,11 @@ namespace Hrot.Editor
             string isolatedTempRoot = Fdp.Toolkit.Orchestration.OrchestrationConstants.GetNodeStagingRoot(EditorNodeId);
             _bootstrapper = new EditorNodeBootstrapper(EditorNodeId, isolatedTempRoot, _fdpEventHistory, _navmesh, _blueprintRegistry, MuscleCapabilitiesFactory, TranslatorPlacements);
             _bootstrapper.ApplicationSystemsRegistrar = RegisterHostSystems;
+            // ⭐ CE-4732 (training stations TST-8) — the deploy server asks THIS editor's training service (built later, so resolved per request); a station node id
+            //   maps to a stations.json id by a binding (the training grammar's stations, H-2) or by the files (this editor's node name, a cabin position's seat)
+            _trainingGate = new Hrot.Gameplay.TrainingGate(() => _trainingHost?.Service,
+                id => (_trainingHost?.Stations as Hrot.Training.FileStationCatalog)?.Files.StationIdOf(id, node => node == EditorNodeId ? NodeName : null));
+            _bootstrapper.TrainingGate = _trainingGate;
             _bootstrapper.ClockRunsFree = () => _timeController?.GetMode() != Fdp.ModuleHost.Time.TimeMode.Deterministic;   // ⭐ CE-4679 — the master steps ⇒ a seat's hold is the stepper's
             _bootstrapper.RecordingPath = () => _clusterHandlers?.RecordReplayController?.ActiveRecordingModule?.FilePath;   // ⭐ CE-4679 — a commander seat's model log sits beside the recording
             _bootstrapper.MapBuildStatus = () => _map3DBuild;   // ⭐ CE-3354 ③ — lazy: the map layers are attached after the bootstrap
