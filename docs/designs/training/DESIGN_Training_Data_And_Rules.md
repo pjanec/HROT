@@ -436,7 +436,7 @@ sequenceDiagram
   B->>Sv: StartAttempt(session, step) → attemptId  — "a trainee started playing"
   B->>W: TraineeOf {attemptId} on the man (unmanaged, recorded)
   ME->>W: a member not served yet: insert the evaluation macro AT him, subject = him
-  Note over W: the macro's ROOT is his member root = HIS verdict; its leaves are his indicators
+  Note over W: the macro's ROOT is his member root = HIS verdict, its leaves his indicators
   W-->>F: ExerciseResult Ended → the member root's state = GO / NO-GO
   F->>Sv: RecordAttempt(attemptId, the member root + the indicators under it)
 ```
