@@ -55,7 +55,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             if (f.Reset) { b.Armed = 1; b.Started = 0; b.Waiting = 0; }
             ref var s = ref world.GetComponentRW<ObjectiveStatus>(self);
             bool live = s.Closed == 0 && s.State is ObjectiveState.Active or ObjectiveState.Pending;
-            if (live && ExerciseResult.PhaseOf(world) == ExercisePhase.Running)
+            if (live && ExerciseResult.PhaseOf(world, self) == ExercisePhase.Running)
             {
                 var subject = b.Common.Subject.Resolve(world);
                 bool wasActive = s.State == ObjectiveState.Active && b.Started != 0;
@@ -88,7 +88,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                     b.Started = 1;
                 }
             }
-            else if (s.Closed == 0 && ExerciseResult.PhaseOf(world) != ExercisePhase.Running)
+            else if (s.Closed == 0 && ExerciseResult.PhaseOf(world, self) != ExercisePhase.Running)
             {
                 // the close: a bounty still standing is Achieved, otherwise Skipped (it never — or no longer — stood)
                 ObjectiveHost.Settle(ref s, Kind, s.State == ObjectiveState.Active ? ObjectiveState.Achieved : ObjectiveState.Skipped, s.State == ObjectiveState.Active ? "still standing at the end" : "no bounty at the end", f.Now);

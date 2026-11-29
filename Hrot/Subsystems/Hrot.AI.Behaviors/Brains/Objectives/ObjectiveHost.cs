@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Fdp.Core;
 using Fdp.Toolkit.ScenarioRules;
 
@@ -95,7 +96,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             run.LastNow = now;
             if (l.Parent != linksBefore.Parent || l.Subject != linksBefore.Subject) RuleTree.Invalidate(world);
             // ⭐ SR-116 — the exercise is closing (or ended): this status takes its kind's OnClose rule, once, and nothing changes it afterwards.
-            if (close == CloseMode.Own && s.Closed == 0 && ExerciseResult.PhaseOf(world) != ExercisePhase.Running)
+            if (close == CloseMode.Own && s.Closed == 0 && ExerciseResult.PhaseOf(world, self) != ExercisePhase.Running)
                 ObjectiveRules.OnClose(ref s, ObjectiveRules.CloseRuleOf(kind, capture), now);
             return new Frame { Ready = true, Now = now, Dt = dt, Reset = then != 0, Evaluate = s.Closed == 0 && s.State == ObjectiveState.Active, Control = control };
         }
@@ -121,6 +122,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 case RuleRequest.Deactivate:
                 case RuleRequest.Disarm: refused = ObjectiveRules.SetActive(ref s, false, false, now); break;
                 case RuleRequest.Reset: refused = ObjectiveRules.SetActive(ref s, true, true, now); break;
+                case RuleRequest.Close: refused = CloseInstanceOf(world, self, now, (RuleOrigin)origin); break;   // ⭐ CE-4742 PC-4
                 case RuleRequest.Fire:
                 case RuleRequest.Rearm:
                     if (role == ObjectiveRole.Trigger) forTrigger = request; else refused = $"{request} is a trigger's request";
@@ -134,6 +136,32 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             Fdp.Toolkit.Behavior.Diagnostics.BrainJournalOf.Write(world, self, Fdp.Toolkit.Behavior.Diagnostics.BrainJournalKind.RuleControl,
                 a: (int)request, b: seq, origin: origin, cause: (byte)(refused != null ? 1 : 0));
             return forTrigger;
+        }
+
+        /// <summary>
+        /// ⭐ CE-4742 PC-4 — <see cref="RuleRequest.Close"/>: closes the evaluation INSTANCE <paramref name="self"/> belongs to (its own <c>MacroOrigin</c>) and every instance nested in it. The instance is ANOTHER
+        /// entity, so the write is serial (<see cref="RuleAfterPhase"/>, CE-3448); the instance's rules are woken and take their kind's close rule on their next tick (<c>Enter</c> asks
+        /// <c>PhaseOf(world, self)</c>); the instance becomes Ended once its objectives have all closed (the pre-pass, <c>InstanceClose.Settle</c>). Returns why it was refused, else null.
+        /// </summary>
+        private static string? CloseInstanceOf(EntityRepository world, Entity self, double now, RuleOrigin origin)
+        {
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.MacroOrigin>() || !world.HasComponent<Fdp.Toolkit.Scenario.MacroOrigin>(self)) return "it belongs to no evaluation instance";
+            var instance = world.GetComponentRO<Fdp.Toolkit.Scenario.MacroOrigin>(self).Instance.Resolve(world);
+            if (instance.IsNull) return "its evaluation instance is gone";
+            string reason = $"closed by {origin}";
+            RuleAfterPhase.Run(world, self, w =>
+            {
+                var affected = new List<int>();
+                InstanceClose.Close(w, instance, (SimInstant)now, reason, affected);
+                var rules = RuleTree.Of(w).All;   // wake every rule of a closed instance: a sleeping rule would take its close rule only at its next sample
+                for (int i = 0; i < rules.Count; i++)
+                {
+                    var r = rules[i];
+                    if (w.IsAlive(r) && w.HasComponent<Fdp.Toolkit.Scenario.MacroOrigin>(r) && affected.Contains(w.GetComponentRO<Fdp.Toolkit.Scenario.MacroOrigin>(r).Instance.NetworkId)) RuleCadence.Wake(w, r);
+                }
+                Fdp.Core.Logging.FdpLog<Log>.Info($"evaluation instance closing ({reason}) at {now:0.###} s: {affected.Count} instance(s)");
+            });
+            return null;
         }
 
         /// <summary>⭐ CE-2380 part 2 — reports the verdict of the pending <see cref="RuleControl"/> request of <paramref name="self"/> (its id from <see cref="RuleRequestIds"/>): Applied when <paramref name="refusedWhy"/> is null, else Refused with the text.</summary>
@@ -150,7 +178,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         /// <summary>⭐ SR-116 — a composite's close: once the exercise is closing and EVERY child is closed (its own verdict settled first), it is closed too.</summary>
         public static void CloseComposite(EntityRepository world, Entity self, ref ObjectiveStatus s, double now, Func<Entity, bool>? member = null)
         {
-            if (s.Closed != 0 || ExerciseResult.PhaseOf(world) == ExercisePhase.Running) return;
+            if (s.Closed != 0 || ExerciseResult.PhaseOf(world, self) == ExercisePhase.Running) return;
             var t = ObjectiveChildren.Of(world, self, member);
             if (t.Closed < t.Count) return;
             ObjectiveRules.OnClose(ref s, CloseRule.Ordinary, now);

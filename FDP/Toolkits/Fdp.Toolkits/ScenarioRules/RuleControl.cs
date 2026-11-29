@@ -4,7 +4,7 @@ using Fdp.Core;
 namespace Fdp.Toolkit.ScenarioRules
 {
     /// <summary>⭐ rules V-4 — what an instructor / an agent asks of a rule entity (a trigger or an objective). <c>NoRequest</c> = nothing (⚠ not <c>None</c>: this assembly's enums share one IDL scope).</summary>
-    public enum RuleRequest : byte { NoRequest = 0, Fire = 1, Disarm = 2, Rearm = 3, Reset = 4, Activate = 5, Deactivate = 6 }
+    public enum RuleRequest : byte { NoRequest = 0, Fire = 1, Disarm = 2, Rearm = 3, Reset = 4, Activate = 5, Deactivate = 6, /** ⭐ CE-4742 — close the evaluation INSTANCE the rule belongs to (its MacroOrigin) and every instance nested in it */ Close = 7 }
 
     /// <summary>⭐ rules V-4 — who asked, for the journal text ("Disarm by instructor").</summary>
     public enum RuleOrigin : byte { Unknown = 0, DebugApi = 1, Instructor = 2, /** ⭐ CE-4307 — another rule's step (BeginPhase) */ Rule = 3 }
