@@ -19,7 +19,7 @@ related-designs:
 
 > 🔒 **User:** *"break the designs into stages and trackable items please · each with clear success conditions"*
 
-⭐ **Lanes** (user, `2026-11-29`: *"approved"*): **coordinator** — stages 1–4, 7 and the host + web app of 9 · **backend** — stages 5, 6, 8 ([handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_Training_Spawn_Devices_Cabin.md), with the three hand-over points H-1…H-3) · **ui** — CE-4754, CE-4755. ⏸ CE-4738 is held: the rifle device it reads (devices SD-S7) is not built.
+⭐ **Lanes** (user, `2026-11-29`: *"approved"*): **coordinator** — stages 1–4, 7 and the host + web app of 9 · **backend** — stages 5, 6, 8 ([handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_Training_Spawn_Devices_Cabin.md), with the three hand-over points H-1…H-3) · **ui** — CE-4754, CE-4755. ⏸ CE-4738 is held: the rifle device it reads (devices SD-S7) is not built. ⭐ Scope (R-4302, clarified): rifles and magazines are in; ⛔ no guided ammunition in any training item or scenario.
 
 ⭐ Every item is a row in [`Blueprint_Issues_Tracker.md`](../../blueprints/Blueprint_Issues_Tracker.md) (coordinator block). ⭐ **An item is DONE only when its
 success conditions hold**: the named rails green and the named scenarios passing `scripts/scenario-regression.sh <name>` (R-4277). A green rail set alone
