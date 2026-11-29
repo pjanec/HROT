@@ -70,7 +70,7 @@ Stage 9 can start as soon as the service exists.*
 
 | id | lane | size | item | needs | ⭐ success conditions |
 |---|---|---|---|---|---|
-| **CE-4723** | coordinator | `RW-M` | the training GRAMMAR — FS-G1 `training` do (login, choose, start, giveUp, closeDebrief, checkIn, checkOut), FS-G2 `on: training` cue, FS-G3 `clock` do, FS-G8 `who` by role (`trainee:` / `device:` / `cabin:`) | CE-4722 | a smoke scenario `tr-harness-smoke` logs in, reads `lastAttempt`, advances the clock and names the trainee's man; each new row kind red-proved by a mutation; Scenario Regression §3 updated to the as-built |
+| **CE-4723** | coordinator | `RW-M` | ⚠ split (Scenario Regression §13): part 1 now (checkIn / checkOut, clock, the `training` cue, `who: trainee:` parsed); the flow rows land with CE-4726, the man's resolution with backend's CE-4732 — the training GRAMMAR — FS-G1 `training` do (login, choose, start, giveUp, closeDebrief, checkIn, checkOut), FS-G2 `on: training` cue, FS-G3 `clock` do, FS-G8 `who` by role (`trainee:` / `device:` / `cabin:`) | CE-4722 | a smoke scenario `tr-harness-smoke` logs in, reads `lastAttempt`, advances the clock and names the trainee's man; each new row kind red-proved by a mutation; Scenario Regression §3 updated to the as-built |
 | **CE-4724** | coordinator | `RW-M` | STATIONS 2…N in the editor tier (FS-G5) — one `ScriptedStation` per station id; `possess` / `control` / `view` / `body` take `station: n` | — | a scenario with two scripted stations possesses two units and walks each to its own point (rows per station); the existing station-1 scenarios unchanged |
 
 ### Stage 4 — First type: checkpoint navigation *(the whole management stack proven on a type that already runs)*
