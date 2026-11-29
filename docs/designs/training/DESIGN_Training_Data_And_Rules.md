@@ -1,0 +1,401 @@
+<!--STATUS
+state: LIVE
+build-state: DESIGN — a pre-implementation DRAFT of every file format, rule and API shape, written to expose gaps (user, `2026-11-29`); not built
+updated: 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
+current-answer: the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
+stale-below: nothing
+known-rot: none
+known-conflict: none
+related-designs:
+  - DESIGN_Trainee_Training_And_Assessment.md — OWNS the training-management DECISIONS (T-1…T-112); THIS document makes them concrete as files, formulas and calls, and must change when a decision there changes
+  - DESIGN_Marksmanship_Training.md — one training TYPE; its indicators and debrief plug into §3 and §6 here
+  - ../../DESIGN_Scenario_Rules.md — OWNS the objectives whose statuses become indicators (§10.2, the common block)
+  - ../../DESIGN_Content_Layout.md — OWNS the NAS tree and the ONE seed (ContentSeed.SeedIntoNas) the training data joins
+  - ../../DESIGN_Scenario_Regression.md — OWNS checks.json; §7 here asks it for a training do-action and a training expect row
+  - ../../DESIGN_Node_Features.md — OWNS the scenario's feature preset (header.features, P-7 / F-27) the HUD indicators use
+-->
+
+# DESIGN — training DATA and RULES: every file, formula and call, drafted before building *(first type: checkpoint navigation)*
+
+> 🔒 **User, `2026-11-29`:** *"the checkpoint run is good as i need it to be fully machine drivable/scriptable so that AI agent can drive it throughout the
+> development of the training management. can we design (or just present) the details of how the training management file storage formats look like, how the
+> recommendation for what next scenarios to train, how to specify what scenario trains what skills (what the extended scenario header would look like) and all
+> those little stuff that are good to draft before implementation start to expose possible gaps and flaws?"*
+
+⭐ Every example below is the FIRST type, **checkpoint navigation** (training design §26). All files are JSON, camelCase (as the scenario files are), UTF-8,
+culture-invariant numbers, times in **ISO 8601 UTC** (`2026-11-29T14:02:11Z`), and every file carries `schemaVersion`.
+
+## 1. What exists — measured `2026-11-29`
+
+**INVENTORY:**
+- `FDP/Toolkits/Fdp.Toolkits/Scenario/ScenarioHeader.cs:38-69`: the header record. Its fields are `SubsystemType`, `TerrainName`, `Description`, `Features` (P-7 / F-27, *the scenario's feature PRESET*), `Kind`, `Params`, `Anchor`, `MaxShift`, `Presets` and `Relocatable`. All header JSON is read and written in ONE place, `ScenarioHeaderJson`.
+- `sr-objectives-march/scenario.json`: the file is `{"$meta","header","entities"}`, with `entities` a GUID-keyed map. An objective is an entity (TKB 8860) with `Behavior: {Name, Params: {common: {…}, …}}`.
+- `ObjectiveParamsJsonDtos.cs:12-13`: the objective's common block is `title, subject, parent, required, scored, weight, points, deadlineSeconds, startActive, visibleSides`.
+- `ObjectiveStatus` (`Value`, `Target`, `Score` 0..1 with lower-is-better folded in, the state) is the replicated per-objective result.
+- `ScenarioChecks.cs` (the `do` kinds: `possess`, `body`, `click`, `view`, `control` …; the `expect` kinds read the WORLD: `field`, `shot`, `task`, `near`, `hud` …).
+- `ContentSeed.SeedIntoNas` (Content Layout §2 / §5b).
+
+| the drafts rest on | code — how it IS |
+|---|---|
+| the scenario header is a record read and written in ONE place, `ScenarioHeaderJson` ⇒ a new `training` block joins there | ✅ `ScenarioHeader.cs:126-131` |
+| a scenario can already preset node features (`header.features`), so the HUD indicator preset needs no new field | ✅ `ScenarioHeader.cs:49-50` (P-7 / F-27) |
+| an objective's result is a replicated status with a normalised `Score` (0..1) and its `Value` / `Target` | ✅ `ObjectiveStatus`, `ObjectiveRules.WriteScore` |
+| an objective's weight and `required` already live in its common block | ✅ `ObjectiveParamsJsonDtos.cs:12-13` |
+| ⛔ a `checks.json` expect row reads only the WORLD; the training store is outside it | ✅ `ScenarioChecks.cs:501-542` |
+
+## 2. The NAS tree, and who touches what
+
+```
+<NAS>/training/                                  ⭐ only the TrainingService reads or writes anything here (T-60, T-72)
+  schema.json                                    { "schemaVersion": 1 } — the tree's own version
+  areas.json                                     skill areas, their levels and skills, their rule parameters        SEEDED from git
+  plans/<planId>.json                            training plans                                                     SEEDED from git
+  instructors/<login>.json                       instructor accounts (no secret)                                    SEEDED (dev) · web app
+  trainees/<traineeKey>.json                     identity, unit, assigned plans (no secret)                         SEEDED (dev) · web app
+  private/credentials/<subjectKey>.json          PIN / password hashes + lockout — the service account only         SEEDED (dev) · web app
+  attempts/<traineeKey>/<yyyy>/<attemptId>.json  one file per attempt, APPEND-ONLY                                  runtime
+  events/<traineeKey>/<yyyy>/<eventId>.json      one file per progress event, APPEND-ONLY                           runtime
+  progress/<traineeKey>.json                     the derived cache (rebuildable)                                    runtime
+  index/units/<unitId>.json                      per-unit summary for the web app (rebuildable)                     runtime
+<NAS>/scenarios/training/<area>/<name>/scenario.json  ·  …/rehearsal/<area>/<name>/  the scenarios (content; the service READS their headers)
+<station local data>/training-spool/<attemptId>.json  the remote client's durable spool (T-64) — never the NAS
+```
+
+```mermaid
+classDiagram
+  direction LR
+  class AreasFile { areas.json }
+  class PlanFile { plans/planId.json }
+  class ScenarioHeaderTraining { scenario.json header.training }
+  class TraineeFile { trainees/key.json }
+  class CredentialFile { private/credentials/key.json }
+  class AttemptFile { attempts/key/yyyy/id.json }
+  class EventFile { events/key/yyyy/id.json }
+  class ProgressFile { progress/key.json «cache» }
+  class UnitIndex { index/units/unit.json «cache» }
+  PlanFile ..> AreasFile : levels, skills
+  PlanFile ..> ScenarioHeaderTraining : steps name scenarios
+  ScenarioHeaderTraining ..> AreasFile : area, level, skills
+  TraineeFile ..> PlanFile : assigned plans
+  AttemptFile ..> TraineeFile
+  AttemptFile ..> PlanFile : plan + version + step
+  AttemptFile ..> ScenarioHeaderTraining : scenario + version
+  EventFile ..> TraineeFile
+  ProgressFile ..> AttemptFile : derived
+  ProgressFile ..> EventFile : derived
+  UnitIndex ..> ProgressFile : derived
+```
+
+*What the picture shows that prose hid: every arrow points from a RECORD to a DEFINITION, and only the two caches are derived. A definition (area, plan,
+scenario) can change version while the records keep naming the version they were made under, so the history never re-reads differently.*
+
+## 3. The scenario header's `training` block — what a scenario trains, and how it is judged
+
+⭐ It joins the header beside `features` (read and written by `ScenarioHeaderJson`). The indicators REFERENCE the scenario's own objectives (T-3): weight and
+`required` stay in the objective's common block, and the block adds only what the objective does not know.
+
+```jsonc
+// scenarios/training/navigation/nav-n1-three-checkpoints/scenario.json  (header excerpt)
+"header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "test-town",
+  "description": "What: … · Judge: …",
+  "features": { "hud.own-evaluation": "on", "hud.objectives": "on" },   // the HUD preset (T-68)
+  "training": {
+    "schemaVersion": 1,
+    "version": 3,                         // bumped by the author whenever the assessment changes (pass marks, indicators); stamped on every attempt
+    "area": "navigation",                 // areas.json
+    "level": 1,
+    "kind": "training",                   // "training" | "rehearsal" (T-11)
+    "debrief": null,                      // null = the area's domain default (T-50); "generic" here
+    "trainee": "@Trainee",                // the entity the trainee possesses (T-66); the objectives' subject
+    "root": "@Course",                    // the composite objective whose GO / NO-GO is the attempt's outcome
+    "timeLimitSeconds": 900,              // the run ends here if nothing else ended it (T-1)
+    "indicators": [
+      { "id": "cp-reached",  "objective": "@CheckpointsReached", "skill": "navigation.route", "icon": "location-dot",
+        "unit": "count",     "good": 3,   "bad": 0,   "hud": true },
+      { "id": "course-time", "objective": "@CourseTime",         "skill": "navigation.pace",  "icon": "stopwatch",
+        "unit": "s",         "good": 420, "bad": 900, "hud": true },
+      { "id": "no-forbidden","objective": "@StayOutOfMinefield", "skill": "navigation.discipline", "icon": "ban",
+        "unit": "violations","good": 0,   "bad": 1,   "hud": false }
+    ]
+  }
+}
+```
+
+| field | rule |
+|---|---|
+| `area`, `level`, `kind` | the ONE source of a step's area, level and kind (T-61) |
+| `version` | an integer the author raises when the assessment changes; the attempt stores it, and the content hash of the file beside it (§4.5) |
+| `trainee` | an entity KEY (`@Key`, the scenario-entity-key form); a group scenario lists several roles: `"trainees": ["@Trainee1", "@Trainee2"]` (T-66) |
+| `root` | the composite objective (`WeightedMean` / `AllMustPass`) whose final state is GO (Achieved) or NO-GO (Failed) |
+| `indicators[].objective` | an objective entity in the SAME scenario; its `Score` (0..1) is the indicator's normalised score; its `Value` is shown with `unit` |
+| `indicators[].skill` | a skill of the area (areas.json); several indicators may train one skill |
+| `good` / `bad` | DISPLAY marks for the bar's colour ramp (T-23 / §17.4); the PASS is the objective's own (its target and the composite) |
+| `hud` | whether the indicator joins the HUD bars when `hud.own-evaluation` is on |
+
+## 4. The files — one example each
+
+### 4.1 `areas.json` — areas, levels, skills and their rule parameters
+
+```jsonc
+{
+  "schemaVersion": 1,
+  "areas": [{
+    "id": "navigation", "name": "Checkpoint navigation", "domain": "tactics", "icon": "route",
+    "levels": [ { "level": 1, "name": "Basic" }, { "level": 2, "name": "Qualified" } ],
+    "skills": [
+      { "id": "navigation.route",      "name": "Finding the checkpoints" },
+      { "id": "navigation.pace",       "name": "Pace" },
+      { "id": "navigation.discipline", "name": "Keeping out of forbidden ground" }
+    ],
+    "params": {
+      "alpha": 0.3,               // the recency weight of the newest result (T-63)
+      "fadeHalfLifeDays": 60,     // proficiency fades toward 0 with time since practice
+      "ready": 0.8, "nearly": 0.6,
+      "rehearsalCooldownHours": 24,
+      "retrainingRuns": 2,        // training attempts of that level owed after a NO-GO rehearsal (T-56)
+      "validityMonths": null      // null = proven levels never expire (slice 1)
+    }
+  }]
+}
+```
+
+### 4.2 `plans/nav-basic.json` — a plan
+
+```jsonc
+{
+  "schemaVersion": 1, "id": "nav-basic", "version": 2, "name": "Checkpoint navigation — basic course",
+  "parts": [
+    { "id": "p1", "name": "Level 1", "unlock": { "always": true },
+      "steps": [
+        { "id": "N-1", "scenario": "training/navigation/nav-n1-three-checkpoints",  "unlock": { "always": true } },
+        { "id": "N-2", "scenario": "rehearsal/navigation/nav-n2-three-checkpoints", "unlock": { "anyOf": [
+              { "proficiency": { "skillsOf": "N-1", "atLeast": "ready" } },
+              { "released": true } ] } } ] },
+    { "id": "p2", "name": "Level 2", "unlock": { "levelHeld": { "area": "navigation", "level": 1 } },
+      "steps": [
+        { "id": "N-3", "scenario": "training/navigation/nav-n3-five-checkpoints",  "unlock": { "always": true } },
+        { "id": "N-4", "scenario": "rehearsal/navigation/nav-n4-five-checkpoints", "unlock": { "anyOf": [
+              { "proficiency": { "skillsOf": "N-3", "atLeast": "ready" } }, { "released": true } ] } } ] }
+  ]
+}
+```
+
+**The unlock grammar** (one evaluator, every clause pure over the progress):
+
+| clause | true when |
+|---|---|
+| `{"always": true}` | always |
+| `{"levelHeld": {"area", "level"}}` | a rehearsal GO at that level in that area, or a `release` / `levelSet` event (§4.6) |
+| `{"stepPassed": "N-3"}` | an attempt of that step ended GO |
+| `{"proficiency": {"skillsOf": "N-1" \| "skills": [...], "atLeast": "ready" \| "nearly" \| 0.75}}` | every named skill's proficiency ≥ the mark |
+| `{"partComplete": "p1"}` | every step of the part has a GO |
+| `{"released": true}` | an instructor's `release` event names this step or its level |
+| `{"allOf": [...]}`, `{"anyOf": [...]}` | the obvious |
+
+⭐ A rehearsal step is ALSO gated by the rehearsal rule (§5.4) whatever its unlock says.
+
+### 4.3 `trainees/<traineeKey>.json` and `private/credentials/<subjectKey>.json`
+
+```jsonc
+// trainees/7f3c1e2a-….json
+{ "schemaVersion": 1, "key": "7f3c1e2a-5b0d-4c51-9e3e-1f2a4b6c8d90", "militaryId": "CZ-104-88213",
+  "firstName": "Adam", "middleName": null, "lastName": "Král", "unit": "2coy",
+  "plans": ["nav-basic"], "active": true, "dev": true, "version": 4 }
+
+// private/credentials/7f3c1e2a-….json      (the same shape for an instructor, keyed by the login)
+{ "schemaVersion": 1, "subject": "trainee:7f3c1e2a-…",
+  "algorithm": "PBKDF2-SHA256", "iterations": 600000, "salt": "base64…", "hash": "base64…",
+  "failedAttempts": 0, "lockedUntil": null, "changedUtc": "2026-11-29T08:00:00Z", "version": 2 }
+```
+
+### 4.4 `instructors/<login>.json`
+
+```jsonc
+{ "schemaVersion": 1, "login": "novak.p", "name": "Sgt. Petr Novák", "role": "instructor",   // "instructor" | "admin"
+  "units": ["2coy"], "active": true, "dev": true, "version": 1 }
+```
+
+### 4.5 `attempts/<traineeKey>/<yyyy>/<attemptId>.json` — the record
+
+```jsonc
+{ "schemaVersion": 1, "id": "a1b2c3d4-…",                     // issued by StartAttempt
+  "trainee": "7f3c1e2a-…", "unit": "2coy",                     // the unit AT THE TIME (statistics follow history)
+  "session": "s-…", "station": "lane-3-pc",
+  "plan": { "id": "nav-basic", "version": 2, "step": "N-2" },
+  "scenario": { "path": "rehearsal/navigation/nav-n2-three-checkpoints", "trainingVersion": 3, "contentHash": "sha256:…" },
+  "area": "navigation", "level": 1, "kind": "rehearsal",
+  "startedUtc": "2026-11-29T14:02:11Z", "endedUtc": "2026-11-29T14:09:40Z", "simSeconds": 448.6,
+  "outcome": "NoGo",                                           // "Go" | "NoGo" | "Aborted" | "Abandoned"
+  "endReason": "time limit",                                   // the ExerciseResult reason, or "gave up", or "load failed"
+  "rootScore": 0.62,
+  "indicators": [
+    { "id": "cp-reached",   "skill": "navigation.route",      "value": 2,     "unit": "count", "score": 0.67, "state": "Failed" },
+    { "id": "course-time",  "skill": "navigation.pace",       "value": 448.6, "unit": "s",     "score": 0.76, "state": "Achieved" },
+    { "id": "no-forbidden", "skill": "navigation.discipline", "value": 0,     "unit": "violations", "score": 1.0, "state": "Achieved" } ],
+  "summary": null,                                             // the type controller's aggregates (T-36 / T-54); null for the generic debrief
+  "recordingRef": null }
+```
+
+### 4.6 `events/<traineeKey>/<yyyy>/<eventId>.json` — people's actions (T-57)
+
+```jsonc
+{ "schemaVersion": 1, "id": "e-…", "trainee": "7f3c1e2a-…", "utc": "2026-11-29T15:00:00Z",
+  "by": "instructor:novak.p",                                  // or "system"
+  "kind": "release",                                           // release · levelSet · levelReset · pinReset · planAssign · planUnassign · deactivate · erase
+  "payload": { "area": "navigation", "level": 1, "step": "N-2", "reason": "qualified at the live range 12 Nov" } }
+```
+
+### 4.7 `progress/<traineeKey>.json` — the cache (rebuildable from §4.5 + §4.6)
+
+```jsonc
+{ "schemaVersion": 1, "trainee": "7f3c1e2a-…", "computedUtc": "2026-11-29T14:09:41Z",
+  "builtFrom": { "attempts": 7, "events": 1, "lastAttempt": "a1b2c3d4-…", "lastEvent": "e-…" },
+  "areas": { "navigation": {
+      "level": 1, "provenUtc": "2026-11-27T10:12:00Z",
+      "skills": { "navigation.route": 0.71, "navigation.pace": 0.82, "navigation.discipline": 0.95 },
+      "area": 0.80, "readiness": "ready",
+      "rehearsal": { "nextOpensUtc": "2026-11-30T14:09:40Z", "retrainingOwed": 2, "afterNoGo": "a1b2c3d4-…" } } },
+  "plans": { "nav-basic": { "version": 2, "unlocked": ["N-1", "N-2", "N-3"], "passed": ["N-1", "N-3"] } } }
+```
+
+## 5. The rules, as formulas
+
+### 5.1 An indicator's score
+
+`score` = the objective's `ObjectiveStatus.Score` at the run's end (0..1; *lower is better* already folded in by the objective). ⭐ No second normalisation.
+
+### 5.2 Proficiency per SKILL (T-63)
+
+For skill *k* of a trainee, over his COUNTED attempts (outcome Go or NoGo, NOT Aborted / Abandoned) in time order, each contributing the mean score of its
+indicators that name *k*:
+
+```
+p₀ = first counted contribution
+pᵢ = α · sᵢ + (1 − α) · pᵢ₋₁                           (α = area.params.alpha)
+proficiency(k, now) = p_last · 0.5 ^ (daysSince(last counted attempt with k) / fadeHalfLifeDays)
+area proficiency    = the mean of its skills' proficiencies that have any attempt (a skill never trained is excluded, and SAID: "pace: not yet trained")
+readiness           = "ready" ≥ params.ready · "nearly" ≥ params.nearly · else "not yet"
+```
+
+⭐ A worked check: α 0.3, scores 0.5, 0.7, 0.9 ⇒ 0.5 → 0.56 → 0.662. Five runs of 0.9 from there ⇒ 0.87: repetition approaches the trainee's level
+and never exceeds it (T-5).
+
+### 5.3 A level is held
+
+`level(area)` = the highest level L with a rehearsal attempt of area / level L ending **Go**, or a `levelSet` / `release` event for L, minus any later
+`levelReset`. ⛔ Proficiency never grants a level.
+
+### 5.4 The rehearsal gate (T-56) — for a rehearsal step at level L
+
+```
+lastNoGo = the latest NoGo rehearsal attempt of this area and level L (none ⇒ open)
+open when BOTH:
+  now ≥ lastNoGo.endedUtc + params.rehearsalCooldownHours
+  count(counted TRAINING attempts of area at level L with startedUtc > lastNoGo.endedUtc) ≥ params.retrainingRuns
+an instructor's "release" naming the step opens it at once (an event)
+```
+
+### 5.5 The recommender
+
+```
+candidates = every step of the trainee's ASSIGNED plans that is unlocked (§4.2) and, for a rehearsal, open (§5.4)
+for each candidate:
+  rehearsal → eligible only when the level is not yet held AND readiness(area) == "ready"
+  training  → need = 1 − min over the step's skills of proficiency(skill)        (an untrained skill counts as 0)
+pick, in order:
+  1. an eligible rehearsal (he is ready: the check comes first)
+  2. the training step with the HIGHEST need, ties broken by: the lower level · the LEAST recently attempted · the plan's step order
+return up to 3, each with its REASON:
+  "Rehearsal N-2 — you are ready (proficiency 0.82)" · "N-3 trains pace (0.41), your weakest skill" · "N-1 — not tried for 21 days"
+```
+
+### 5.6 The attempt's outcome
+
+| how the run ended | outcome | counted? |
+|---|---|---|
+| `ExerciseResult` Ended and the `root` objective Achieved | `Go` | ✅ |
+| Ended, root Failed or not Achieved (the time limit, a required objective failed) | `NoGo` | ✅ |
+| the trainee pressed *Give up* (the flow tags it before the ender ends the run) | `Aborted` | ⛔ |
+| started but never recorded within 24 h, or the load failed | `Abandoned` (written by the service) | ⛔ |
+
+## 6. The API — `ITrainingService` (and the same routes over HTTP)
+
+| call | REST | who | notes |
+|---|---|---|---|
+| `LogIn(militaryId or login, secret)` → `Session` | `POST /api/v1/sessions` | station, web | lockout; ONE live session per trainee (§9 G-8) |
+| `LogOut(session)` | `DELETE /api/v1/sessions/{id}` | both | |
+| `Areas(session)` → areas + his levels + readiness | `GET /api/v1/me/areas` | station | T2 |
+| `Offered(session, area)` → plan parts / steps with state + the recommendation with reasons | `GET /api/v1/me/areas/{area}/steps` | station | T3, §5.5 |
+| `Briefing(session, step)` → the scenario's header + indicators + the gate's reason if closed | `GET /api/v1/me/steps/{step}/briefing` | station | T4 |
+| `StartAttempt(session, step)` → attemptId | `POST /api/v1/attempts` | station | refused with the reason when locked or closed |
+| `RecordAttempt(session, attempt)` | `PUT /api/v1/attempts/{id}` | station | idempotent on the id (T-60, T-64) |
+| `Progress(session)` | `GET /api/v1/me/progress` | station, web | T7, W2 |
+| instructor: trainees · units · scenarios · events | `GET/POST /api/v1/trainees…`, `/units/…`, `/scenarios/…`, `POST /api/v1/trainees/{key}/events` | web | W1–W4 |
+
+## 7. Machine drivability — so an AI agent and the regression suite can run it all *(🔒 user)*
+
+```mermaid
+sequenceDiagram
+  participant A as AI agent / checks.json
+  participant D as debug API (/training/…) or the checks' do-actions
+  participant F as TrainingFlowSystem
+  participant S as ITrainingService (embedded)
+  participant R as the run (scripted body)
+  A->>D: POST /training/login {militaryId, pin}
+  D->>F: the SAME ITrainingFlow call the T1 screen makes
+  F->>S: LogIn
+  A->>D: GET /training/state → {state: "Choosing", offered: [...], recommended: [...]}
+  A->>D: POST /training/choose {step: "N-1"} · POST /training/start
+  F->>R: load Live, possess @Trainee
+  A->>R: do: body walk [x, y] … (the checkpoints)
+  R-->>F: ExerciseResult Ended
+  A->>D: GET /training/state → {state: "Debriefing", verdict, indicators}
+  A->>D: POST /training/debrief/close
+  F->>S: RecordAttempt
+  A->>D: GET /training/state → {state: "Choosing", unlocked: ["N-1","N-2"]}
+```
+
+*What the picture shows that prose hid: the agent never calls the service directly. It drives the SAME flow the screens drive, so the screens cannot do
+anything the agent cannot test.*
+
+| # | decision | why |
+|---|---|---|
+| D-1 | ⭐⭐⭐ **debug API routes for the flow**: `GET /training/state` (the flow state, offered steps, recommendation with reasons, the gate's reason, the last attempt), `POST /training/login`, `/logout`, `/choose`, `/start`, `/giveup`, `/debrief/close`, `/next`, `/repeat`; each calls `ITrainingFlow` exactly as a screen button does. Plus `GET /training/store/...` (read-only views of the trainee's attempts, events and progress) for asserting | 🔒 user (*"fully machine drivable … AI agent can drive it"*); the `ai-debug-http` pattern |
+| D-2 | ⭐⭐ **checks.json gets a `training` do-action** (`{"training": {"login": {"militaryId", "pin"}}}`, `{"choose": "N-1"}`, `"start"`, `"giveUp"`, `"closeDebrief"`) **and a `training` expect row** reading the flow's state and the embedded store (`{"on": "training", "path": "lastAttempt.outcome", "op": "==", "value": "Go"}`, `"unlocked"`, `"rehearsal.nextOpensUtc"`). ⚠ An extension of `DESIGN_Scenario_Regression.md`'s grammar | §1 last row: expect rows read only the world today |
+| D-3 | ⭐⭐ **the clock is injectable** in the service (`ITrainingClock`): the debug API's `POST /training/clock {utc}` (dev builds only) lets a test pass the 24 h cool-down in one call | the rehearsal gate must be testable in seconds |
+| D-4 | ⭐ **three test layers**: ① rails on the rules engine (synthetic attempts, an injected clock: §5's formulas, the unlock grammar, the gate, the recommender's order) · ② one-run scenarios (`checks.json`: login → run → record, GO and NO-GO) · ③ a multi-run SESSION script (an agent or a scripted list of debug-API calls: N-1 GO → N-2 unlocked → N-2 NO-GO → refused → the clock +24 h → 2 × N-1 → N-2 open) | one scenario run is one attempt; the plan's logic needs several |
+| D-5 | ⭐ **a fresh dev store per test**: the embedded service accepts a store root, and every test seeds a temporary one from `data/shared/training/` | tests never share history |
+
+## 8. What the seed holds (`data/shared/training/`, T-59)
+
+| file | dev content |
+|---|---|
+| `areas.json` | `navigation` (§4.1) |
+| `plans/nav-basic.json` | §4.2 |
+| `trainees/*.json` + `private/credentials/*.json` | 3 dev trainees (one fresh, one at level 1, one locked out) with PIN `000000`, `dev: true` |
+| `instructors/*.json` + credentials | one instructor, one admin, password `dev` |
+| ⛔ never | attempts, events, progress: runtime only; the seed never overwrites a non-dev file |
+
+## 9. GAPS the drafting exposed — each with a lean
+
+| # | gap | lean |
+|---|---|---|
+| G-1 | **which plans a trainee is on** was never said | `trainee.plans`, set by an instructor (`planAssign` event) or by his unit's default plan list (`index/units`) |
+| G-2 | **the service needs the scenarios' `training` blocks** to brief, check and recommend: where does it read them? | ⭐ it reads `<NAS>/scenarios/**/scenario.json` headers READ-ONLY (content, not the store) into a catalogue, rebuilt when the seed or a save changes them; a plan step naming a missing scenario is a load-time error the web app shows |
+| G-3 | **a scenario changed after attempts were made** (pass marks moved) | the header's `training.version` + the content hash on the attempt; proficiency uses all versions; the web app's scenario statistics split by version |
+| G-4 | **which entity is the trainee** in the scenario, and the objectives' subject | `training.trainee: "@Trainee"` (an entity key); every indicator objective's `subject` is that key; a validator refuses a training scenario whose indicators' subject is not a trainee role |
+| G-5 | **the outcome from the world**: which objective is "the" verdict | `training.root`; a validator refuses a training scenario without one |
+| G-6 | **the HUD bars' good / bad marks** are display-only and could disagree with the objective's pass | they are DISPLAY marks; the briefing shows the objective's own pass, and a validator warns when the pass lies outside [good, bad] |
+| G-7 | **an untrained skill** in the area proficiency | excluded from the mean and SAID in the UI ("pace: not yet trained") so a partial picture never reads as complete |
+| G-8 | **one trainee logged in on two stations** | one live session per trainee: a second login is refused with "logged in at lane-3-pc since 14:02"; an instructor can end a session |
+| G-9 | **unit changes over time** | the attempt stamps the unit at its time; unit statistics use the attempt's unit |
+| G-10 | **a training step's GO** | recorded and shown, but it proves nothing: only a rehearsal GO holds a level (§5.3) |
+| G-11 | **the expect grammar cannot see attempts** | D-2 (a `training` expect row) |
+| G-12 | **a 24 h cool-down in a test** | D-3 (the injectable clock) |
+| G-13 | **the forbidden area's objective** ("never enter") | Q-41: an existing area objective inverted if one fits; else one tiny kind, needed only from N-3 |
+| G-14 | **erasing a trainee** vs append-only files | erase deletes his attempts / events / progress / credential files and writes ONE `erase` event under a new anonymous key (no personal data) for the audit count; a hard requirement of personal-data law over append-only |
+| G-15 | **the time limit vs the objectives' deadlines** | `timeLimitSeconds` ends the RUN; deadlines fail single objectives earlier; the time limit is the scenario's `EndExercise` trigger, authored once |
+| G-16 | **plan version changes mid-progress** | the progress is re-derived against the NEW version; a step the new version removed keeps its attempts (shown under "retired steps"); a proven level is never re-locked (T-62) |
