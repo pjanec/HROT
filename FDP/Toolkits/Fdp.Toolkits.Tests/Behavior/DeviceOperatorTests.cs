@@ -218,6 +218,44 @@ namespace Fdp.Toolkit.Behavior.Tests
             public void Dispose() => W.Dispose();
         }
 
+        /// <summary>
+        /// ⭐ CE-4737 (training stations §19 TST-16) — a replica-served device records WHO feeds it: no event yet ⇒ <i>no signal</i>; a replica's events ⇒ its id,
+        /// source Replica, signal; a quiet LIVE replica (it changes nothing, so it re-sends only on its 1 s heal) stays heard; the feed stopping ⇒ <i>no signal</i>
+        /// within <see cref="DeviceInputMerge.SignalSeconds"/>, while a HUD click is heard (source Virtual, still no signal); the feed returning clears it. A device
+        /// with no replica gets no binding. 🔴 Red-proofs (compile): the window = <see cref="DeviceInputMerge.HoldSeconds"/> ⇒ the quiet replica flickers to no signal at
+        /// 1.4 s; <c>physical</c> always true ⇒ the HUD click alone shows a signal.
+        /// </summary>
+        [Fact]
+        public void CE4737_AReplicaServedDevice_RecordsItsFeed_AndNoSignalWhenItDrops()
+        {
+            using var r = new MergeRig();
+            r.W.RegisterComponent<ReplicaOf>();
+            r.W.RegisterComponent<DeviceInputBinding>();
+            r.W.AddComponent(r.D, new ReplicaOf { ReplicaId = new FixedString32("R-0417") });
+            DeviceInputBinding B() => r.W.GetComponentRO<DeviceInputBinding>(r.D);
+            r.Frame();
+            Assert.Equal("R-0417", B().ReplicaId.ToString()); Assert.True(B().NoSignal); Assert.Equal(0, B().Heard);
+
+            var replica = r.Encoder(DeviceInputSource.Replica);
+            replica.SetAxis(r.D, 0, 0.5f);
+            r.Flush(replica); r.Frame();
+            Assert.False(B().NoSignal); Assert.Equal(DeviceInputSource.Replica, B().Source);
+
+            for (int i = 1; i <= 6; i++) { r.Now = i * 0.7; r.Flush(replica); r.Frame(); Assert.False(B().NoSignal); }   // quiet but live: the heal keeps it heard
+
+            double dropped = r.Now;   // the feed stops
+            var hud = r.Encoder(DeviceInputSource.Virtual);
+            r.Now = dropped + DeviceInputMerge.SignalSeconds + 0.1;
+            hud.Press(r.D, 0); r.Flush(hud); r.Frame();
+            Assert.True(B().NoSignal); Assert.Equal(1, B().Heard); Assert.Equal(DeviceInputSource.Virtual, B().Source);
+
+            r.Now += 0.5; replica.SetAxis(r.D, 0, -0.5f); r.Flush(replica); r.Frame();
+            Assert.False(B().NoSignal); Assert.Equal(DeviceInputSource.Replica, B().Source);
+
+            var plain = Device(r.W); r.Frame();
+            Assert.False(r.W.HasComponent<DeviceInputBinding>(plain));
+        }
+
         /// <summary>⭐ D-138 / D-141 — two sources press the same button in ONE frame (the replica's button, a HUD click beside it): the DEVICE counts BOTH; the HUD's
         /// press-only event leaves the replica's axis and the look untouched. 🔴 Red-proof (compiles): the merge SETS the counter (<c>= Count</c>) instead of adding ⇒ 1.</summary>
         [Fact]

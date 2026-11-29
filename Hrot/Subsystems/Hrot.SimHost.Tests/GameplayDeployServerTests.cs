@@ -1086,6 +1086,45 @@ namespace Hrot.SimHost.Tests
             Assert.Equal("{\"zoom\": 10}", p.Json);
         }
 
+        /// <summary>
+        /// ⭐ CE-4736 (training stations §19 TST-12, E-38) — a device that FIRES a weapon makes the SERVER pick the kit: of a role whose kit 0 is a rifleman (M4) and
+        /// kit 1 an automatic rifleman (M249), a request carrying an M249 replica's device spawns the automatic rifleman (the request's kit byte 0 ignored), and one
+        /// carrying a PKM replica's device is refused <c>NoMatchingKit</c>, naming the role and the mount — before anything is made.
+        /// 🔴 Mutation: the kit pick dropped ⇒ the rifleman (kit 0) spawns with an M249 replica ⇒ red.
+        /// </summary>
+        [Fact]
+        public void AWeaponDevice_PicksTheRolesKitCarryingItsMount_OrIsRefused()
+        {
+            var tkb = HrotEnvironment.CreateTkb();
+            const long M249Replica = 990_001, PkmReplica = 990_002;
+            foreach (var (id, mount) in new[] { (M249Replica, "M249_LMG"), (PkmReplica, "PKM_LMG") })
+            {
+                var t = new Fdp.Interfaces.TkbTemplate("Replica " + mount, id);
+                t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DeviceDefDto { WeaponMountType = mount });
+                tkb.Register(t);
+            }
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(tkb);
+            RoleEntity(300, ForceId.Friend, TkbEntityTypes.Infantry_Rifleman, "Trainee", 0, kit1: TkbEntityTypes.Infantry_AutomaticRifleman, kit1Name: "AR");
+            Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
+            string ci = CheckIn("CZ-1", "lane-1");
+            DeployStatusTopic Ask(long device)
+            {
+                string id = Guid.NewGuid().ToString("N");
+                _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = id, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Kit = 0, Trainee = "7f3c", CheckIn = ci,
+                    Devices = new List<DeployDeviceWire> { new() { TkbType = device, Replica = "R-1", Seat = -1 } } });
+                return Answer(id);
+            }
+            var pkm = Ask(PkmReplica);
+            Assert.False(pkm.Accepted);
+            Assert.StartsWith(DeployProcessorSystem.NoMatchingKit, pkm.Reason); Assert.Contains("Trainee", pkm.Reason); Assert.Contains("PKM_LMG", pkm.Reason);
+            Assert.Empty(_spawnCalls);
+
+            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = Guid.NewGuid().ToString("N"), StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Kit = 0,
+                Trainee = "7f3c", CheckIn = ci, Devices = new List<DeployDeviceWire> { new() { TkbType = M249Replica, Replica = "R-1", Seat = -1 } } });
+            PumpUntil(() => _spawnCalls.Count == 2, "the man and his M249 replica's device");
+            Assert.Equal(TkbEntityTypes.Infantry_AutomaticRifleman, _spawnCalls[0].Tkb);   // kit 1, though the request said kit 0
+        }
+
         /// <summary>Every <c>SpawnArea</c> is offered as Kind Area (all sides; its id, side, name) and a role WITH kits carries its labels by kit number — the role's name for kit 0, the kit's name or "Kit n", "" for an unset
         /// kit. ✅ Red-proof: the area offers dropped ⇒ red; the labels dropped ⇒ red.</summary>
         [Fact]

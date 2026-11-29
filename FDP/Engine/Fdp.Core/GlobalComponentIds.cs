@@ -984,6 +984,9 @@ namespace Fdp.Core
         public const int ReplicaOf = 295;
         /// <summary><c>DeviceParams</c> — ⭐ CE-4735 (training stations §16 E-45): a device's params JSON (managed, init-only, set at creation); its behaviour starts with it. 296.</summary>
         public const int DeviceParams = 296;
+        /// <summary><c>DeviceInputBinding</c> — ⭐ CE-4737 (training stations §19 TST-16): which replica feeds a replica-served device and whether its feed is heard
+        /// (<i>no signal</i>), written by the device on itself, on a change only. Recorded. 297.</summary>
+        public const int DeviceInputBinding = 297;
 
         /// <summary><c>DroneLink</c> — ⭐ SD-S2c (§3.13c D-106): a remotely piloted drone's link (quality, jammed, lost) and its pilot phase, written by the drone on
         /// itself. ⚠ 329 — listed FREE AND used by no test fixture (2026-11-28; 241 collided with a fixture).</summary>

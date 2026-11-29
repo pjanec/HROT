@@ -92,6 +92,20 @@ namespace Fdp.Toolkit.Behavior.Devices
                     if (!Merge.Apply(in f, ref input)) continue;
                     if (has) repo.SetComponent(f.Device, input); else repo.AddComponent(f.Device, input);
                 }
+            // ⭐ CE-4737 (training TST-16) — a replica-served device records WHO feeds it and whether its replica is heard (no signal), on a change only
+            if (repo.IsComponentTypeRegistered<ReplicaOf>() && repo.IsComponentTypeRegistered<DeviceInputBinding>())
+            {
+                double now = Merge.Clock();
+                foreach (var e in _devices)
+                {
+                    if (!repo.HasComponent<ReplicaOf>(e)) continue;
+                    var want = new DeviceInputBinding { ReplicaId = repo.GetComponentRO<ReplicaOf>(e).ReplicaId };
+                    if (Merge.Heard(e, now, out var best, out bool physical)) { want.Heard = 1; want.Source = best; want.Signal = physical ? (byte)1 : (byte)0; }
+                    if (!repo.HasComponent<DeviceInputBinding>(e)) { repo.AddComponent(e, want); continue; }
+                    ref readonly var had = ref repo.GetComponentRO<DeviceInputBinding>(e);
+                    if (had.Heard != want.Heard || had.Signal != want.Signal || had.Source != want.Source || !had.ReplicaId.Equals(want.ReplicaId)) repo.SetComponent(e, want);
+                }
+            }
             // ⭐⭐ SD-S5b (D-119) — the MESSAGE ingest, beside the input merge: last frame's DeviceMessageEvents filed into each target's inbox (newest two), which its
             //   own behaviour reads this frame — one tick late, applied by the receiver only. No operator gate: the address is the authorisation (D-53).
             DeviceMessages.Ingest(repo);

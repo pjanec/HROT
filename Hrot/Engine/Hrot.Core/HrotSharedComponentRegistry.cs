@@ -272,9 +272,10 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DevicePanel>();     // ⭐ S1c — a device's generic panel outputs, on change
         world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.ControlledEntities>();   // ⭐ SD-S2c (D-147) — what a device commands (authored; ControlledBy indexes it)
         world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.RemoteControl>();        // ⭐ SD-S2c (D-104) — the ground station's command on itself
-        world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DriveControl>();
-        world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.ReplicaOf>();
-        world.RegisterManagedComponent<Fdp.Toolkit.Behavior.Devices.DeviceParams>();   // ⭐ CE-4735 (training E-45) — a device's params, set once at creation            // ⭐ CE-4734 (training E-31) — the replica a device serves         // ⭐ CE-4748 (training §21 E-63) — the driver device's command on itself
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DriveControl>();         // ⭐ CE-4748 (training §21 E-63) — the driver device's command on itself
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.ReplicaOf>();            // ⭐ CE-4734 (training E-31) — the replica a device serves
+        world.RegisterManagedComponent<Fdp.Toolkit.Behavior.Devices.DeviceParams>();  // ⭐ CE-4735 (training E-45) — a device's params, set once at creation
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceInputBinding>();   // ⭐ CE-4737 (training TST-16) — which replica feeds the device, and whether it is heard
         world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceView>();           // ⭐ SD-S2c (D-109) — the entity a view bound to the device films through
         world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.FireControl>();          // SD-S4 (D-76) - what a fire-control device asks of its weapon (the device writes it on itself)
         world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.GuidedFlight>();         // SD-S4 (D-88) - the flight of the device's round (the muscle writes it on the device)
