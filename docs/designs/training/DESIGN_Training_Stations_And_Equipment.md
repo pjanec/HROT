@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — not built (user, `2026-11-29`)
-updated: 2026-11-29 (§11 the deploy request with devices: DeployRequestTopic + Trainee + a fixed 4-device array, DeployStatusTopic + the devices' network ids; the server answers when man and devices exist; the station possesses and attaches) · 2026-11-29 (§10 the check-in request and response: the outside source, refusals with codes, the T1-screen variant, what the station flow receives, check-out; idempotent by requestId) · 2026-11-29 (§9 the full replicas.json example: device type, kit, tracker, calibration, the driver's channel → element map, outputs, maintenance; held state is runtime only) · 2026-11-29 (§8 the full stations.json example: per-scenario default spawn points, tracker hub + calibration, rack, check-in sources) · 2026-11-29 (§7 round 3: spawn POINTS and episode SITES are separate, linked entities; a lane is a preset (one site + one spawn point); the check-in names a spawn point or a role; association by assignment through the spawn point's site) · 2026-11-29 (§6 round 2: ONE spawn path through the deploy server (DeployRequest + Trainee + Devices), a ShootingLane IS a spawn area, episodes independent of players, association by place, an attempt = one participation, leaving closes his instance, binoculars prove the device path in slice 1) · 2026-11-29 (first draft — CHECK-IN: an outside system says "trainee X with replicas R… is at station S"; stations and replicas as registered data; spawning the trainee with his weapon and his rifle device bound to the physical replica; how evaluation learns who the trainee is, for scenarios and episodes, one or many)
-current-answer: ⭐ §11 deploy with devices (E-30–E-32) · ⭐ §10 check-in (E-27–E-29) · ⭐ §9 replicas.json · ⭐ §8 stations.json · ⭐ §7 (E-20–E-26: spawn points vs sites) · ⭐ §6 (E-10–E-19, WINS over E-4 / E-5 and §4 rows 2–3 where they differ) · the whole document
+updated: 2026-11-29 (§12 a group scenario's deploy requests: one per trainee from his own (seat) station, role-specific spawn points, the shared runId, refusals per trainee, late joiners) · 2026-11-29 (§11 the deploy request with devices: DeployRequestTopic + Trainee + a fixed 4-device array, DeployStatusTopic + the devices' network ids; the server answers when man and devices exist; the station possesses and attaches) · 2026-11-29 (§10 the check-in request and response: the outside source, refusals with codes, the T1-screen variant, what the station flow receives, check-out; idempotent by requestId) · 2026-11-29 (§9 the full replicas.json example: device type, kit, tracker, calibration, the driver's channel → element map, outputs, maintenance; held state is runtime only) · 2026-11-29 (§8 the full stations.json example: per-scenario default spawn points, tracker hub + calibration, rack, check-in sources) · 2026-11-29 (§7 round 3: spawn POINTS and episode SITES are separate, linked entities; a lane is a preset (one site + one spawn point); the check-in names a spawn point or a role; association by assignment through the spawn point's site) · 2026-11-29 (§6 round 2: ONE spawn path through the deploy server (DeployRequest + Trainee + Devices), a ShootingLane IS a spawn area, episodes independent of players, association by place, an attempt = one participation, leaving closes his instance, binoculars prove the device path in slice 1) · 2026-11-29 (first draft — CHECK-IN: an outside system says "trainee X with replicas R… is at station S"; stations and replicas as registered data; spawning the trainee with his weapon and his rifle device bound to the physical replica; how evaluation learns who the trainee is, for scenarios and episodes, one or many)
+current-answer: ⭐ §12 group deploy (E-33–E-36) · ⭐ §11 deploy with devices (E-30–E-32) · ⭐ §10 check-in (E-27–E-29) · ⭐ §9 replicas.json · ⭐ §8 stations.json · ⭐ §7 (E-20–E-26: spawn points vs sites) · ⭐ §6 (E-10–E-19, WINS over E-4 / E-5 and §4 rows 2–3 where they differ) · the whole document
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §8 / §9 — §3's stations.json and replicas.json examples · ⛔ SUPERSEDED by §7 — §6 E-11 (a lane IS a spawn area ⇒ a site + a spawn point, E-20 / E-21), E-15 (association by place ⇒ by assignment, E-23), E-16 (members: lane ⇒ members: site, E-24) · ⛔ SUPERSEDED by §6 — E-4 (the flow spawns and outfits ⇒ the deploy server spawns and equips, E-10) · E-5 + §4 row 3 (an episode names its trainees ⇒ independent of players, E-14) · E-9 (devices later ⇒ binoculars in slice 1, E-19)
 known-conflict: none
@@ -633,3 +633,85 @@ The STATION does the two things that are station-local: it possesses him, and it
 | E-30 | ⭐⭐ **the server answers only when the man AND every requested device exist** (the S2-e rule extended to the devices), with their network ids in request order; a device that cannot be equipped refuses the WHOLE request (`DeviceNotEquippable`, the man not spawned) | the station must never hold a body without the device its replica feeds |
 | E-31 | ⭐ **the replica id travels with the device** in the request, so the server can record which replica each device serves (on the device: `ReplicaOf {id}`, unmanaged, recorded) and the station attaches by it | the replay and the debrief can say which physical replica fired |
 | E-32 | ⭐ **the KIT is chosen by NAME on the station** (the replica's `kit` → its index among the role's kits, from the deploy offer) and sent as today's `Kit` byte | the wire field stays as built |
+
+## 12. A GROUP scenario — the deploy requests *(🔒 user, `2026-11-29`: "show an example of the DeployRequest for a group scenario")*
+
+⭐ A group run is **one request PER TRAINEE**, each from his own station. Two trainees at one PC are two SEAT stations of that node (Player Join §12:
+`StationId = node | seat << 16`), so the server keeps one slot per trainee exactly as for game players.
+
+**The scenario** — `training/marksmanship/compound-clearance` (an engagement scenario, `scope: scenario`): four trainee roles, each with its own spawn point,
+no training site (so each trainee is evaluated by the scenario's `MemberEvaluation`, §7 E-23):
+
+| spawn point | accepts role | kit | where |
+|---|---|---|---|
+| `@Alpha1` | `TeamLeader` | `AR` | the wall's corner |
+| `@Alpha2` | `Rifleman` | `AR` | behind the car |
+| `@Alpha3` | `Grenadier` | `GL` | the ditch |
+| `@Alpha4` | `Gunner` | `MG` | the roof |
+
+**The check-ins** (instructor-led: the instructor's IOS checks each trainee in, naming the ROLE; the service resolves the spawn point):
+
+| station | trainee | replicas | role ⇒ spawn point |
+|---|---|---|---|
+| `lane-1-pc` (node 11) | Sgt. Tomáš Šimek | `R-0410` rifle, `B-0002` binoculars | `TeamLeader` ⇒ `@Alpha1` |
+| `lane-2-pc` (node 12) | Pvt. Adam Král | `R-0417` rifle | `Rifleman` ⇒ `@Alpha2` |
+| `room-pc` seat 1 (node 20) | Pvt. Jan Dvořák | `G-0003` grenade launcher | `Grenadier` ⇒ `@Alpha3` |
+| `room-pc` seat 2 (node 20) | Cpl. Eva Malá | `M-0005` MG | `Gunner` ⇒ `@Alpha4` |
+
+**The four deploy requests** (rendered as JSON; the role ids are the scenario's Deploy Role entities' network ids):
+
+```jsonc
+{ "requestId": "dr-a1", "stationNodeId": 11,               "side": "Friend", "unitNetId": 61001 /* TeamLeader */, "kit": 0 /* AR */,
+  "areaNetId": 61101 /* @Alpha1 */, "trainee": "c2d4…" /* Šimek */, "deviceCount": 2,
+  "devices": [ { "tkbType": 650, "replica": "R-0410", "seat": -1 },          // the rifle device in his hand
+               { "tkbType": 641, "replica": "B-0002", "seat": -1 } ] }       // binoculars in a free kit seat
+
+{ "requestId": "dr-a2", "stationNodeId": 12,               "side": "Friend", "unitNetId": 61002 /* Rifleman */,  "kit": 0 /* AR */,
+  "areaNetId": 61102 /* @Alpha2 */, "trainee": "7f3c…" /* Král */,  "deviceCount": 1,
+  "devices": [ { "tkbType": 650, "replica": "R-0417", "seat": -1 } ] }
+
+{ "requestId": "dr-a3", "stationNodeId": 131092 /* node 20 | seat 1 << 16 */, "side": "Friend", "unitNetId": 61003 /* Grenadier */, "kit": 1 /* GL */,
+  "areaNetId": 61103 /* @Alpha3 */, "trainee": "9e07…" /* Dvořák */, "deviceCount": 1,
+  "devices": [ { "tkbType": 652, "replica": "G-0003", "seat": -1 } ] }
+
+{ "requestId": "dr-a4", "stationNodeId": 196628 /* node 20 | seat 2 << 16 */, "side": "Friend", "unitNetId": 61004 /* Gunner */,   "kit": 2 /* MG */,
+  "areaNetId": 61104 /* @Alpha4 */, "trainee": "5b3a…" /* Malá */,  "deviceCount": 1,
+  "devices": [ { "tkbType": 654, "replica": "M-0005", "seat": -1 } ] }
+```
+
+**The answers** — one status per station, each with his man and his devices:
+
+```jsonc
+{ "stationNodeId": 11,     "requestId": "dr-a1", "accepted": true, "unitNetId": 80201, "deviceCount": 2, "deviceNetIds": [80202, 80203] }
+{ "stationNodeId": 12,     "requestId": "dr-a2", "accepted": true, "unitNetId": 80204, "deviceCount": 1, "deviceNetIds": [80205] }
+{ "stationNodeId": 131092, "requestId": "dr-a3", "accepted": true, "unitNetId": 80206, "deviceCount": 1, "deviceNetIds": [80207] }
+{ "stationNodeId": 196628, "requestId": "dr-a4", "accepted": false, "reason": "SpawnTaken",                         // e.g. a late duplicate
+  "unitNetId": 0, "deviceCount": 0, "deviceNetIds": [0] }
+```
+
+```mermaid
+sequenceDiagram
+  participant I as instructor's IOS
+  participant Sv as TrainingService
+  participant S1 as station 11 / 12 / 20.1 / 20.2 (each its own flow)
+  participant D as deploy server
+  participant W as world (compound-clearance, Live)
+  I->>Sv: four check-ins, each naming a ROLE
+  Sv-->>S1: each station's WaitCheckInAsync → its trainee, replicas, role ⇒ spawn point
+  Note over W: the instructor loads the scenario (one load for everyone — the trainee is never a load parameter)
+  S1->>D: four DeployRequests (one per trainee, his own station id)
+  D->>W: four men at @Alpha1…@Alpha4, each with his kit and devices
+  D-->>S1: four DeployStatus answers (his man + his devices)
+  S1->>W: each station possesses its man, attaches its replicas, the binder stamps TraineeOf
+  Note over W: the scenario's MemberEvaluation (members: trainees) inserts one evaluation per man — four attempts, one runId (this run)
+```
+
+*What the picture shows that prose hid: a group run needs no group-level request. Each trainee deploys alone through his own station, and the GROUP exists in
+two places only: the one scenario they all joined, and the shared `runId` their four attempts carry (data-and-rules §17 S-3).*
+
+| # | decision | why |
+|---|---|---|
+| E-33 | ⭐⭐ **a group run = N independent deploy requests**, one per trainee, from his own station (a seat station when several share a PC) | the deploy server's one-slot-per-station model stays as built |
+| E-34 | ⭐ **each attempt's `runId` = the scenario run's id** (the exercise id of this load); the binder stamps it with `TraineeOf` | the group is found afterwards by that id (who ran with whom, the team's statistics) |
+| E-35 | ⭐ **a refusal affects only that trainee**: the others deploy; the instructor sees *"Cpl. Malá — @Alpha4 taken"* on the IOS and re-assigns | one failed spawn must not block the group |
+| E-36 | ⭐ **a trainee joining LATER** (a reinforcement, a reconnect) sends his request into the running world; the `MemberEvaluation` gives him his instance then (data-and-rules §10), and his attempt starts at his arrival (§6 E-17) | late joins work the same way for one or many |
