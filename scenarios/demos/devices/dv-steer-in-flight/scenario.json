@@ -1,0 +1,150 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Simulated devices SD-S4b (DESIGN_Simulated_Devices 3.13a D-80 / D-96, 3.13b). A scripted trainee at the TOW's sight unit (TKB 619, ONE round) powers it, arms it and fires at a hostile T-72 CROSSING the range 700 m away (it drives from y -150 to y 250 and does not shoot back), with a decoy truck parked on the launch-time line beyond it. His look TRACKS the tank for the whole flight: the crosshair he holds is the line the command round flies (SACLOS by hand). Judge: The missile hits the crossing tank - the tank's health drops below its 2500 - although the tank is tens of metres from where it was at the launch, and never hits the decoy truck on the launch-time line. Its twin dv-steer-unsteered holds the look still and never hits. Fail: no launch, the decoy hit, or the tank unhurt. Check: scripts/scenario-regression.sh dv-steer-in-flight"
+  },
+  "entities": {
+    "d5e1000e-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 619
+      },
+      "EntityInfo": {
+        "Name": "TOW",
+        "ForceId": "Friend"
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "d5e1000e-0000-4000-8000-000000000002"
+        ],
+        "Seats": [
+          0
+        ]
+      }
+    },
+    "d5e1000e-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Gunner",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "d5e1000e-0000-4000-8000-000000000001",
+        "Seat": 0
+      }
+    },
+    "d5e1000e-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          700,
+          -150,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 103
+      },
+      "EntityInfo": {
+        "Name": "Tank",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Behavior": {
+        "Name": "MoveToLocation",
+        "Params": {
+          "target": [
+            700,
+            250,
+            0
+          ]
+        },
+        "Origin": "Superior"
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "d5e1000e-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          740,
+          -108,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "Health": {
+        "Current": 350,
+        "Max": 350
+      },
+      "EntityInfo": {
+        "Name": "Decoy",
+        "ForceId": "Hostile"
+      }
+    }
+  }
+}

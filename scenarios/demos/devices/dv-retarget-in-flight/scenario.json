@@ -1,0 +1,151 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Simulated devices SD-S4d (DESIGN_Simulated_Devices 3.13g D-176 / D-178, mockup 30). A Spike-LR (GuidanceLink.Wire) at (-380, 0) is locked and launched on Tank A at (620, 0); in flight the trainee switches to the missile's view, steps GUIDE to STICK, steers clockwise onto Tank B at (620, -170), presses TRACK to lock B in the missile's view, and steps GUIDE back to SEEKER. Judge: (1) FlightState transitions Seeker -> Stick -> Seeker; (2) TRACK in missile view bumps TargetSeq to 2 and shows STICK - TARGET LOCKED on the HUD (panel 30); (3) returning GUIDE to SEEKER hands the round to Tank B: Tank B is hit and Tank A is never hurt. Fail: Tank A hit, Tank B unhurt, or FlightState never enters Stick / Seeker. Check: scripts/scenario-regression.sh dv-retarget-in-flight"
+  },
+  "entities": {
+    "d5e10023-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          -380,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 622
+      },
+      "EntityInfo": {
+        "Name": "Launcher",
+        "ForceId": "Friend"
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "d5e10023-0000-4000-8000-000000000002"
+        ],
+        "Seats": [
+          0
+        ]
+      }
+    },
+    "d5e10023-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          -380,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Gunner",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "d5e10023-0000-4000-8000-000000000001",
+        "Seat": 0
+      }
+    },
+    "d5e10023-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          620,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 103
+      },
+      "Health": {
+        "Current": 2500,
+        "Max": 2500
+      },
+      "EntityInfo": {
+        "Name": "Tank A",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "d5e10023-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          620,
+          -170,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 103
+      },
+      "Health": {
+        "Current": 2500,
+        "Max": 2500
+      },
+      "EntityInfo": {
+        "Name": "Tank B",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    }
+  }
+}

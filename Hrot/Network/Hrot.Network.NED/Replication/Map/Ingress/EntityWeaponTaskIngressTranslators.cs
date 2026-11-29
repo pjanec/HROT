@@ -64,6 +64,8 @@ namespace Hrot.Map.Common.Replication.Ingress
                 MountIndex = d.MountIndex, RoundsGranted = d.RoundsGranted, AmmoGuid = d.AmmoGuid,
                 CooldownSeconds = d.CooldownSeconds, Epoch = d.Epoch,
                 Arc = (Fdp.Toolkit.Combat.ArcPreference)d.Arc,   // ⭐ ui handoff P2
+                AimMode = d.AimMode, Direction = new System.Numerics.Vector3(d.DirectionX, d.DirectionY, d.DirectionZ), RangeM = d.RangeM,   // SD-S4c
+                DeviceNetworkId = d.DeviceNetworkId, DeviceLaunchSeq = d.DeviceLaunchSeq,   // SD-S4b
                 AlongBarrel = d.AlongBarrel,   // ⭐ CE-4143
             };
         }
@@ -111,6 +113,7 @@ namespace Hrot.Map.Common.Replication.Ingress
                 cmd.SetComponent(part, new WeaponTaskStatus
                 {
                     Epoch = d.Epoch, State = (WeaponTaskState)d.State, Reason = (WeaponTaskFailure)d.Reason, RoundsFired = d.RoundsFired,
+                    AimPoint = new System.Numerics.Vector3(d.AimPointX, d.AimPointY, d.AimPointZ), MeasuredRange = d.MeasuredRange, SightHit = d.SightHit,   // SD-S4c / SD-S4d
                 });
             }
         }

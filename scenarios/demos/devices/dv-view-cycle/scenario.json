@@ -1,0 +1,151 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Simulated devices SD-S4d (DESIGN_Simulated_Devices 3.13g D-178 / D-180). A Spike-LR launcher (TKB 624) with its AutoView lock-on missile unit (TKB 648, AutoView = true) at (-350, 0) and two hostile tanks 800 m ahead at (450, 0) and (450, 60). The trainee tries VIEW before launch, locks Tank 1 and fires (AutoView enters Chase automatically), toggles VIEW to sight on a live frame and back to missile inside a pause, lets flight 1 end while viewing (auto-return to sight), then reloads, locks Tank 2 and fires a second round. Judge: (1) VIEW before flight is refused; (2) AutoView switches ViewFromRound to 1 (DeviceView Chase) at launch without a VIEW press; (3) VIEW toggles to Eyes live and back to Chase in pause; (4) when flight 1 hits Tank 1, ViewFromRound resets to 0 and DeviceView returns to Eyes automatically; (5) flight 2 enters Chase automatically again, hits Tank 2, and returns to Eyes at the end. Fail: VIEW acts before flight, AutoView fails to enter Chase, or view fails to return at flight end. Check: scripts/scenario-regression.sh dv-view-cycle"
+  },
+  "entities": {
+    "d5e10025-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          -350,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 624
+      },
+      "EntityInfo": {
+        "Name": "Launcher",
+        "ForceId": "Friend"
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "d5e10025-0000-4000-8000-000000000002"
+        ],
+        "Seats": [
+          0
+        ]
+      }
+    },
+    "d5e10025-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          -350,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Gunner",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "d5e10025-0000-4000-8000-000000000001",
+        "Seat": 0
+      }
+    },
+    "d5e10025-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          450,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 103
+      },
+      "Health": {
+        "Current": 2500,
+        "Max": 2500
+      },
+      "EntityInfo": {
+        "Name": "Tank 1",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "d5e10025-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          450,
+          60,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 103
+      },
+      "Health": {
+        "Current": 2500,
+        "Max": 2500
+      },
+      "EntityInfo": {
+        "Name": "Tank 2",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    }
+  }
+}
