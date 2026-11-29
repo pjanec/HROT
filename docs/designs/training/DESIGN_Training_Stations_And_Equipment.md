@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — not built (user, `2026-11-29`)
-updated: 2026-11-29 (§16 free-form device parameters: the device behaviour's own ParamsDto, three JSON layers (type ← replica row ← check-in), strict validation before spawn, DeviceParams on the device, the JSON on the deploy request) · 2026-11-29 (§14 the check-out flow in order (evaluation, detach, deploy Leave, release); §15 weapon and ammunition: TKB = what the weapon is and can take, the RUN's issue = rounds per magazine and magazines, the check-in = the replica's capabilities + an instructor override; manual reload on magazine sensing, AmmoChoice.Select, the device shows the loaded round) · 2026-11-29 (§13 the three ids (requestId · checkIn · session), DeployDevice.Replica = the replica id, kit vs deviceType — the replica's kit field dropped for a WEAPON match via the device type) · 2026-11-29 (§12 a group scenario's deploy requests: one per trainee from his own (seat) station, role-specific spawn points, the shared runId, refusals per trainee, late joiners) · 2026-11-29 (§11 the deploy request with devices: DeployRequestTopic + Trainee + a fixed 4-device array, DeployStatusTopic + the devices' network ids; the server answers when man and devices exist; the station possesses and attaches) · 2026-11-29 (§10 the check-in request and response: the outside source, refusals with codes, the T1-screen variant, what the station flow receives, check-out; idempotent by requestId) · 2026-11-29 (§9 the full replicas.json example: device type, kit, tracker, calibration, the driver's channel → element map, outputs, maintenance; held state is runtime only) · 2026-11-29 (§8 the full stations.json example: per-scenario default spawn points, tracker hub + calibration, rack, check-in sources) · 2026-11-29 (§7 round 3: spawn POINTS and episode SITES are separate, linked entities; a lane is a preset (one site + one spawn point); the check-in names a spawn point or a role; association by assignment through the spawn point's site) · 2026-11-29 (§6 round 2: ONE spawn path through the deploy server (DeployRequest + Trainee + Devices), a ShootingLane IS a spawn area, episodes independent of players, association by place, an attempt = one participation, leaving closes his instance, binoculars prove the device path in slice 1) · 2026-11-29 (first draft — CHECK-IN: an outside system says "trainee X with replicas R… is at station S"; stations and replicas as registered data; spawning the trainee with his weapon and his rifle device bound to the physical replica; how evaluation learns who the trainee is, for scenarios and episodes, one or many)
-current-answer: ⭐ §16 device params (E-42–E-47) · ⭐ §15 weapon and ammunition (W-1–W-8) · ⭐ §14 check-out (E-40–E-41) · ⭐ §13 ids and the weapon match (E-37–E-39) · ⭐ §12 group deploy (E-33–E-36) · ⭐ §11 deploy with devices (E-30–E-32) · ⭐ §10 check-in (E-27–E-29) · ⭐ §9 replicas.json · ⭐ §8 stations.json · ⭐ §7 (E-20–E-26: spawn points vs sites) · ⭐ §6 (E-10–E-19, WINS over E-4 / E-5 and §4 rows 2–3 where they differ) · the whole document
+updated: 2026-11-29 (§17 CABINS: a cabin station with positions bound to vehicle seats and fixed hardware; the crew devices belong to the vehicle (StartWith); DriverControls; ONE vehicle per cabin per run, keyed by the cabin in the one deploy server; a placed vehicle alternative; each trainee evaluated by his role) · 2026-11-29 (§16 free-form device parameters: the device behaviour's own ParamsDto, three JSON layers (type ← replica row ← check-in), strict validation before spawn, DeviceParams on the device, the JSON on the deploy request) · 2026-11-29 (§14 the check-out flow in order (evaluation, detach, deploy Leave, release); §15 weapon and ammunition: TKB = what the weapon is and can take, the RUN's issue = rounds per magazine and magazines, the check-in = the replica's capabilities + an instructor override; manual reload on magazine sensing, AmmoChoice.Select, the device shows the loaded round) · 2026-11-29 (§13 the three ids (requestId · checkIn · session), DeployDevice.Replica = the replica id, kit vs deviceType — the replica's kit field dropped for a WEAPON match via the device type) · 2026-11-29 (§12 a group scenario's deploy requests: one per trainee from his own (seat) station, role-specific spawn points, the shared runId, refusals per trainee, late joiners) · 2026-11-29 (§11 the deploy request with devices: DeployRequestTopic + Trainee + a fixed 4-device array, DeployStatusTopic + the devices' network ids; the server answers when man and devices exist; the station possesses and attaches) · 2026-11-29 (§10 the check-in request and response: the outside source, refusals with codes, the T1-screen variant, what the station flow receives, check-out; idempotent by requestId) · 2026-11-29 (§9 the full replicas.json example: device type, kit, tracker, calibration, the driver's channel → element map, outputs, maintenance; held state is runtime only) · 2026-11-29 (§8 the full stations.json example: per-scenario default spawn points, tracker hub + calibration, rack, check-in sources) · 2026-11-29 (§7 round 3: spawn POINTS and episode SITES are separate, linked entities; a lane is a preset (one site + one spawn point); the check-in names a spawn point or a role; association by assignment through the spawn point's site) · 2026-11-29 (§6 round 2: ONE spawn path through the deploy server (DeployRequest + Trainee + Devices), a ShootingLane IS a spawn area, episodes independent of players, association by place, an attempt = one participation, leaving closes his instance, binoculars prove the device path in slice 1) · 2026-11-29 (first draft — CHECK-IN: an outside system says "trainee X with replicas R… is at station S"; stations and replicas as registered data; spawning the trainee with his weapon and his rifle device bound to the physical replica; how evaluation learns who the trainee is, for scenarios and episodes, one or many)
+current-answer: ⭐ §17 cabins (E-48–E-54) · ⭐ §16 device params (E-42–E-47) · ⭐ §15 weapon and ammunition (W-1–W-8) · ⭐ §14 check-out (E-40–E-41) · ⭐ §13 ids and the weapon match (E-37–E-39) · ⭐ §12 group deploy (E-33–E-36) · ⭐ §11 deploy with devices (E-30–E-32) · ⭐ §10 check-in (E-27–E-29) · ⭐ §9 replicas.json · ⭐ §8 stations.json · ⭐ §7 (E-20–E-26: spawn points vs sites) · ⭐ §6 (E-10–E-19, WINS over E-4 / E-5 and §4 rows 2–3 where they differ) · the whole document
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §13 — the replicas' `kit` field (§3, §9) and E-32 (kit by name) ⇒ the weapon match, E-37 · ⛔ SUPERSEDED by §8 / §9 — §3's stations.json and replicas.json examples · ⛔ SUPERSEDED by §7 — §6 E-11 (a lane IS a spawn area ⇒ a site + a spawn point, E-20 / E-21), E-15 (association by place ⇒ by assignment, E-23), E-16 (members: lane ⇒ members: site, E-24) · ⛔ SUPERSEDED by §6 — E-4 (the flow spawns and outfits ⇒ the deploy server spawns and equips, E-10) · E-5 + §4 row 3 (an episode names its trainees ⇒ independent of players, E-14) · E-9 (devices later ⇒ binoculars in slice 1, E-19)
 known-conflict: none
@@ -962,3 +962,116 @@ spawned.*
 |---|---|
 | ⚠ the rifle behaviour's DTO must exist before params can be validated (today devices start with `{}`) | ⭐ each device behaviour gains its `[ParamsDto]` when its slice is built; binoculars (slice 1) gets one with what it already reads from the TKB (its magnification steps), proving the path with B-V01 |
 | ⚠ params that CHANGE mid-session (an instructor switches the reticle) | ⭐ a new `DeviceParams` value (a new immutable record) and a behaviour restart (`RequestRestart` with the new JSON) — the existing restart path |
+
+## 17. CABINS — several trainees, ONE vehicle, a device per crew position *(🔒 user, `2026-11-29`)*
+
+> *"Will this mechanism support also cases when we are training, for example, driving a vehicle, where the training station is basically a cabin with steering
+> wheel and pedals and dashboard … check-in using his military ID, which basically creates his avatar and likely also the vehicle he's going to drive, and
+> seats him as a driver … the second trainee comes, checks in for another role in the vehicle, and his avatar gets created and seated inside the vehicle on the
+> seat corresponding to his role. … What device the vehicle is represented by? … one vehicle … represented by multiple devices. Device for driver seat, device
+> for gunner seat … the devices need to somehow know that they belong to one single vehicle entity … check-in from multiple trainees for the same cabin does
+> not create multiple virtual vehicle entities … the first check-in does, and the second check-in for the same vehicle reuses that vehicle."*
+
+**INVENTORY (§17):**
+- `NedTkbCatalog.cs:263-275` (`ObserverSeats`: a vehicle SEAT with `Role = Station`, `Accepts = Device`, `OperatedBy = 6`, **`StartWith = Device_LaserRangefinder`**: a device created WITH the vehicle at its station and operated from another seat).
+- `SeatDto` / `SeatRole` (Driver, Commander, Station, Passenger …).
+- `OperatorControlBehavior.cs:100-115` (*"a RIDER: the possession takes his frames while the station drives his vehicle"*).
+- `ManualDrive` (`Forward` = throttle / brake, `Steer` for a vehicle).
+- Player Join D-12 (*"a crew seat is a seat slot"*: a player deploys into a PLACED vehicle's seat).
+- The scenario verb `SetVehicleLights` (§8 verbs).
+- devices §3.13f (the CONTROL UNIT pattern: a device writes a control component on ITSELF and the driven entity reads it — RWS, launcher box).
+- Coverage could not be checked.
+
+| the design rests on | code — how it IS | design |
+|---|---|---|
+| a vehicle's seat can be a STATION that STARTS WITH a device and is OPERATED from a crew seat | ✅ `SeatDto.StartWith`, `OperatedBy` (the observer HMMWV) | ✅ devices D-164 ② (a device at a vehicle station) |
+| a possessed crew member's frames drive his VEHICLE (throttle, steer) through `ManualDrive` | ✅ `OperatorControlBehavior.cs:110-115` | ✅ Entity Control §8 |
+| a player can deploy into a PLACED vehicle's crew seat | ✅ D-12 (S1) | ✅ Player Join |
+| a device that operates another entity writes its control on ITSELF; the driven entity reads it | ✅ the RWS / launcher control units (SD-S4c) | ✅ devices §3.13f |
+| ⛔ no device type drives a VEHICLE; no hardware is bound to a cabin POSITION; nothing guarantees one vehicle per cabin | ⛔ none | — |
+
+```mermaid
+classDiagram
+  direction LR
+  class CabinStation { <<stations.json kind cabin>> Id · Node · Vehicle: type + spawn per scenario, or a PLACED vehicle key · Positions[] }
+  class CabinPosition { seat station node+seat · VehicleSeat role (Driver · Gunner · Commander) · Hardware: driver + inputs → the device's elements }
+  class Vehicle { <<ONE per cabin per run>> its crew seats · its seat DEVICES created WITH it (StartWith) · CabinOf cabinId }
+  class DriverControls { <<new device type>> Steering · Throttle · Brake · Clutch · Gear · dashboard buttons (Engine, Lights, Horn) → writes DriveControl on ITSELF }
+  class GunnerControls { <<EXISTS — the RWS control unit, SD-S4c>> }
+  class Trainee { his man, seated in his position's vehicle seat · TraineeOf }
+  CabinStation *-- CabinPosition
+  CabinStation ..> Vehicle : owns, for the run
+  Vehicle *-- DriverControls : at the driver station
+  Vehicle *-- GunnerControls : at the gunner station
+  CabinPosition ..> DriverControls : its hardware attaches here (Driver position)
+  CabinPosition ..> GunnerControls : (Gunner position)
+  Trainee ..> CabinPosition : checked in for
+```
+
+*What the picture shows that prose hid: in a cabin the DEVICES belong to the VEHICLE, created with it at its crew stations, because they are part of the
+vehicle, not of a person. The HARDWARE belongs to the CABIN position: the wheel and pedals are bolted into the driver position whoever sits there. The trainee
+brings only himself (and any personal replica), and is seated in the vehicle seat of the position he checked in for.*
+
+```mermaid
+sequenceDiagram
+  participant K1 as check-in 1 (Pvt. Král → cabin-2, Driver)
+  participant K2 as check-in 2 (Pvt. Dvořák → cabin-2, Gunner)
+  participant D as deploy server
+  participant W as world
+  participant P1 as cabin-2 seat 1 (driver position)
+  participant P2 as cabin-2 seat 2 (gunner position)
+  K1->>D: DeployRequest {trainee Král, vehicle {cabin "cabin-2", type 120, spawn @Motorpool}, vehicleSeat Driver}
+  D->>D: cabin-2 has NO vehicle this run
+  D->>W: spawn the vehicle 120 at @Motorpool (its seat devices created with it: DriverControls, GunnerControls) · CabinOf "cabin-2"
+  D->>W: spawn Král EMBARKED in the driver seat
+  D-->>P1: status {unit Král, vehicle 90011, the driver seat's device 90012}
+  P1->>W: possess Král · Attach(90012, wheel + pedals adapter)
+  K2->>D: DeployRequest {trainee Dvořák, vehicle {cabin "cabin-2", …}, vehicleSeat Gunner}
+  D->>D: cabin-2 ALREADY has vehicle 90011 (alive) ⇒ reuse
+  D->>W: spawn Dvořák EMBARKED in the gunner seat of 90011
+  D-->>P2: status {unit Dvořák, vehicle 90011, the gunner seat's device 90013}
+  P2->>W: possess Dvořák · Attach(90013, gunner handles adapter)
+```
+
+*What the picture shows that prose hid: the vehicle is created by the FIRST request that needs it and found by the second, because the ONE deploy server keys
+it by the CABIN. Both trainees' requests go through that single serial server, so two check-ins arriving together can never make two vehicles.*
+
+| # | decision | why |
+|---|---|---|
+| E-48 | ⭐⭐⭐ **a CABIN is a station of kind `cabin`** whose POSITIONS are seat stations of its node (Player Join §12 seats); each position names the VEHICLE SEAT it occupies (Driver, Gunner, Commander …) and its fixed HARDWARE (a driver and an input map onto the seat device's elements, as a replica's `driver.inputs`, §9). A check-in for a cabin names the POSITION (or the role, the service picks a free one) | 🔒 user; the cabin's hardware is the cabin's, not a person's |
+| E-49 | ⭐⭐⭐ **the crew DEVICES belong to the VEHICLE**: a cabin-capable vehicle type declares, per crew station, the device it STARTS WITH (`SeatDto.StartWith`, as the observer HMMWV's rangefinder) and the seat that OPERATES it (`OperatedBy`). They are created WITH the vehicle, once, and survive a change of crew | 🔒 user (*"the devices need to somehow know that they belong to one single vehicle entity"*): they ARE parts of it |
+| E-50 | ⭐⭐ **a new device type `DriverControls`** (steering, throttle, brake, clutch, gear, dashboard buttons) whose behaviour writes a **`DriveControl`** on ITSELF (the control-unit pattern, §3.13f); the vehicle takes its `ManualDrive` from its driver station's device when that device is operated, and from the driver's station frame otherwise (one path, as the rifle device replaces the frame's aim, devices D-186). Dashboard buttons reach the vehicle through the existing verbs (`SetVehicleLights` …). The GUNNER position uses the existing RWS control unit (SD-S4c) | 🔒 user (*"what device the vehicle is represented by?"*): one device per crew position |
+| E-51 | ⭐⭐⭐ **ONE vehicle per cabin per run, by construction**: the deploy request gains `Vehicle {cabin, type, spawn}` and `VehicleSeat`; the ONE deploy server keeps `cabin → vehicle`. The first request for a cabin spawns the vehicle (`CabinOf {cabin}` on it) and then the man EMBARKED in his seat; every later request for that cabin finds the vehicle and embarks into it. Serial on one server ⇒ no race | 🔒 user (*"the first check-in does, and the second check-in for the same vehicle reuses that vehicle"*) |
+| E-52 | ⭐⭐ **or the scenario PLACES the vehicle**: the cabin names a placed vehicle's key per scenario (`vehicle: {placed: "@Truck1"}`), and each position deploys into its crew seat (Player Join D-12, built) | an exercise with a vehicle already in its position |
+| E-53 | ⭐ **the vehicle's life**: it stays while ANY position of the cabin is occupied; when the last trainee checks out it is removed (spawned) or released (placed). Destroyed in action ⇒ its crew is down; the next request for the cabin spawns a new one | the cabin owns it, not a trainee |
+| E-54 | ⭐ **each trainee is evaluated as HIMSELF**: `TraineeOf` on his man; his evaluation macro is chosen by his ROLE (`MemberEvaluation`'s per-member macro by role / designation, SR-81): the DRIVER's standards take his VEHICLE as their subject (lane keeping, speed, collisions — §13's driving indicators), the GUNNER's his shooting. One attempt each, sharing the `runId` | driving is judged on the vehicle he drives, the gunnery on the gunner |
+
+```jsonc
+// stations.json — a two-position cabin
+{ "id": "cabin-2", "name": "Vehicle cabin 2", "kind": "cabin", "node": "cabin-2", "active": true,
+  "vehicle": { "type": 120, "spawn": { "training/driving/convoy-route": "@Motorpool" },     // spawn one per run …
+               "placed": { "training/driving/checkpoint-drill": "@Truck1" } },             // … or take a placed one, per scenario
+  "positions": [
+    { "seat": 1, "vehicleSeat": "Driver",
+      "hardware": { "type": "wheel-usb-hid", "usb": { "vendorId": "0x046D", "productId": "0xC24F" },
+                    "inputs": { "axis0": "Steering", "axis1": "Throttle", "axis2": "Brake", "axis3": "Clutch",
+                                "switch0": { "element": "Gear", "positions": { "0": "R", "1": "N", "2": "1", "3": "2", "4": "3" } },
+                                "button3": "Engine", "button4": "Lights", "button5": "Horn" } } },
+    { "seat": 2, "vehicleSeat": "Gunner",
+      "hardware": { "type": "handles-usb-hid", "usb": { … }, "inputs": { "axis0": "Traverse", "axis1": "Elevation", "button0": "Trigger", "button1": "Laser" } } } ],
+  "checkIn": { "screen": true, "external": ["ios-instructor"], "maxTrainees": 2 }, "version": 1 }
+
+// a check-in for a cabin position
+{ "station": "cabin-2", "trainee": { "militaryId": "CZ-104-88213" }, "position": "Driver" }
+
+// the deploy request it produces (appended fields)
+{ "requestId": "dr-c1", "stationNodeId": 65556 /* cabin-2 node | seat 1 << 16 */, "side": "Friend", "unitNetId": -70015 /* role Driver */,
+  "trainee": "7f3c…", "vehicle": { "cabin": "cabin-2", "type": 120, "spawnNetId": 61201 /* @Motorpool */ }, "vehicleSeat": "Driver",
+  "deviceCount": 0 }                                                                       // the seat's device is the VEHICLE's, not his
+```
+
+| what this exposed | lean |
+|---|---|
+| ⚠ the driver position's hardware must attach to a device the station does not create (the vehicle's) | ⭐ the status answer returns the seat device's network id (E-30's device list carries it as the VEHICLE's device for that seat); the position attaches to it |
+| ⚠ a cabin occupied by ONE trainee in a vehicle that needs a crew of two | ⭐ an AI fills the empty crew seat if the scenario allows (`crewFill: "ai"`), else the vehicle waits (the driver can still drive) |
+| ⚠ `DriveControl` vs the station frame both trying to drive | ⭐ the device wins while it is OPERATED (it has a live adapter); the frame drives only a vehicle with no operated driver device (the FPS test mode) — one input at a time, as D-186 |
