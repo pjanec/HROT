@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-build-state: §19 the store READY-TO-BUILD (CE-4716); the rest DESIGN — a pre-implementation DRAFT of every file format, rule and API shape, written to expose gaps (user, `2026-11-29`); not built
-updated: 2026-11-29 (§19 the STORE ready to build — ITrainingStore, JsonFolderTrainingStore, the records, ST-1–ST-8 and its rails; CE-4716) · 2026-11-29 (§18 the second review folded in: one id table (runId per run, the station mints the attempt id, the role in runKey), MacroInsertion copies EpisodeTag, every verdict is his member root, a per-instance close, the episode payload grows and Stop is two steps, late joiners evaluated over their own window, death / respawn, the replication table; ids prefixed TDR-) · 2026-11-29 (§17 the stored attempt distinguishes scenario and episode runs: the run union, runKey, runId, verdictSource, the sim window, the recording union, attempt schemaVersion 2) · 2026-11-29 (§16 the episode's final evaluation: the exercise's closing machinery scoped by ONE PhaseOf(world, self), EpisodeResult, EndEpisode sharing EndExercise's code, ending ≠ removing) · 2026-11-29 (§15 a plan step runs a SCENARIO or an EPISODE (run: {scenario} | {episode, host, args}); the training block in the run's own file; host scenarios; the flow's two load paths; EpisodeResult; slice 1 builds the scenario path only) · 2026-11-29 (§14 a worked example: the nav-basic plan, one trainee through 8 attempts with exact numbers, the variants guided / in-order / release / no re-training; the TR-S2a rails) · 2026-11-29 (§13 unlocking / recommending / imposing in one picture — criteria are data, evaluation only in the service, the recommender's policy chosen per plan) · 2026-11-29 (§12 the async ITrainingService, simplified: Task + Result<T> with refusals as values, the flow polls in its tick) · 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
-current-answer: ⭐ §19 the store (CE-4716, READY-TO-BUILD) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
+build-state: §19 the store BUILT (CE-4716); the rest DESIGN — a pre-implementation DRAFT of every file format, rule and API shape, written to expose gaps (user, `2026-11-29`); not built
+updated: 2026-11-29 (§20 the RULES ENGINE ready to build — pure functions, CE-4718 before CE-4717) · 2026-11-29 (§19 the STORE ready to build — ITrainingStore, JsonFolderTrainingStore, the records, ST-1–ST-8 and its rails; CE-4716) · 2026-11-29 (§18 the second review folded in: one id table (runId per run, the station mints the attempt id, the role in runKey), MacroInsertion copies EpisodeTag, every verdict is his member root, a per-instance close, the episode payload grows and Stop is two steps, late joiners evaluated over their own window, death / respawn, the replication table; ids prefixed TDR-) · 2026-11-29 (§17 the stored attempt distinguishes scenario and episode runs: the run union, runKey, runId, verdictSource, the sim window, the recording union, attempt schemaVersion 2) · 2026-11-29 (§16 the episode's final evaluation: the exercise's closing machinery scoped by ONE PhaseOf(world, self), EpisodeResult, EndEpisode sharing EndExercise's code, ending ≠ removing) · 2026-11-29 (§15 a plan step runs a SCENARIO or an EPISODE (run: {scenario} | {episode, host, args}); the training block in the run's own file; host scenarios; the flow's two load paths; EpisodeResult; slice 1 builds the scenario path only) · 2026-11-29 (§14 a worked example: the nav-basic plan, one trainee through 8 attempts with exact numbers, the variants guided / in-order / release / no re-training; the TR-S2a rails) · 2026-11-29 (§13 unlocking / recommending / imposing in one picture — criteria are data, evaluation only in the service, the recommender's policy chosen per plan) · 2026-11-29 (§12 the async ITrainingService, simplified: Task + Result<T> with refusals as values, the flow polls in its tick) · 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
+current-answer: ⭐ §20 the rules engine (CE-4718 then CE-4717, READY-TO-BUILD) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §18 — S-3 and §17.1's id rows (one id table, TDR-1) · V-3's episode Outcome as the verdict (TDR-3) · G-4b's station-side TraineeOf stamp (stations §19 TST-4) · P-3 / P-6 where they mint ids (TDR-1) · ⛔ SUPERSEDED by §17 — §4.5's attempt `scenario` field and §12's ScenarioStamp / AttemptDraft shape (now the run union, schemaVersion 2) · ⛔ SUPERSEDED by §15 — §4.2's step field "scenario" (now "run", read compatibly) · §12's ScenarioStamp (now RunStamp) · ⛔ SUPERSEDED by §10 — §3's `trainee` / `root` / in-scenario `indicators` (G-5c) · §6 StartAttempt at the Start button (G-4b) · §9 G-14 erase (deleted instead) · the §7 sequence's StartAttempt position
 known-conflict: none
@@ -55,7 +55,7 @@ culture-invariant numbers, times in **ISO 8601 UTC** (`2026-11-29T14:02:11Z`), a
   plans/<planId>.json                            training plans                                                     SEEDED from git
   instructors/<login>.json                       instructor accounts (no secret)                                    SEEDED (dev) · web app
   trainees/<traineeKey>.json                     identity, unit, assigned plans (no secret)                         SEEDED (dev) · web app
-  private/credentials/<subjectKey>.json          PIN / password hashes + lockout — the service account only         SEEDED (dev) · web app
+  private/credentials/{trainee|instructor}/<key>.json  PIN / password hashes + lockout — the service account only  SEEDED (dev) · web app  (§19 ⑩)
   attempts/<traineeKey>/<yyyy>/<attemptId>.json  one file per attempt, APPEND-ONLY                                  runtime
   events/<traineeKey>/<yyyy>/<eventId>.json      one file per progress event, APPEND-ONLY                           runtime
   progress/<traineeKey>.json                     the derived cache (rebuildable)                                    runtime
@@ -1196,3 +1196,104 @@ the hot path entirely; and the rules engine never touches it, it is given record
 | `Store_AppendOnly` | appending an attempt or event with an existing id is refused `AlreadyExists`; the original is unchanged |
 | `Store_OnlyTheStoreTouchesFiles` | a source scan of `Hrot.Training*` finds `System.IO.File` / `Directory` / `FileStream` only in `JsonFolderTrainingStore` |
 | `Store_PathEscape` | a key with `/`, `\` or `..` is refused; nothing is written outside the root |
+
+⭐ **§19 AS BUILT (`2026-11-29`, CE-4716)** — `Hrot/Subsystems/Training/` (`Hrot.Training.Contracts`, `Hrot.Training`, `Hrot.Training.Tests`); the eight rails
+above + `Pin_Rules_And_Lockout`, `Store_Reads_SchemaVersion1_Attempt_AsAScenarioRun`, `Store_Lists_And_Plain_Reads`,
+`Secret_TraineeAndInstructor_NeverShare`. Red-proved: the PIN written into the credential's subject · `Trainees` ignoring `includeDeleted` · the version check
+off (Plan_Versioning + Store_StaleWrite) · `CurrentCulture` time formatting under cs-CZ · the shared credential folder. ⚠ **Deviations, argued:**
+① `RefusalCode.InvalidInput` (a bad key / login / PIN, refused before any IO) beside StaleWrite · NotFound · AlreadyExists · Deleted.
+② `PutAreas` is UNVERSIONED (replaced whole): `areas.json` is a seeded definition with no `version` field (§4.1).
+③ `PutTrainee` keeps the stored `Deleted` stamp; only `MarkDeleted` / `Restore` change it. `Restore` of a live trainee is `InvalidInput`; `MarkDeleted` of a deleted one is `Deleted`.
+④ enums are written **camelCase** (`"noGo"`, `"memberRoot"`) per ST-5 — §4.5 / §17.1's examples show `"NoGo"`; reads are case-insensitive, so both load.
+⑤ keyed reads and `Attempts` / `Events` return `Result<…>` (a bad key is a refusal, not an exception); `Trainees` / `Plans` / `Instructors` return arrays.
+⑥ free-form JSON (`Unlock`, `Payload`, `Args`, `Summary`) is `JsonElement?`.
+⑦ `PlanStep` carries §4.2's `scenario` string AND §15.1's `run` object.
+⑧ `AttemptRecord.JoinedAtSimTime` (optional, TDR-10).
+⑨ `schema.json` is written on the first write.
+⑩ ⛔ **the credential folder is split by kind** — `private/credentials/trainee/<key>.json` and `…/instructor/<login>.json`, and the stored subject is checked on every read. Review finding: one folder keyed by the bare id let an instructor login equal to a trainee key share his secret. ⛔ SUPERSEDES §2's `private/credentials/<subjectKey>.json`.
+⚠ Known: `MarkDeleted` appends its event before it rewrites the trainee; a crash between the two leaves an event with no stamp (audit only — the next `MarkDeleted` succeeds).
+
+## 20. The RULES ENGINE — proficiency, levels, the rehearsal gate, unlocks and the recommender, READY-TO-BUILD *(CE-4718, then CE-4717)*
+
+⭐ §5 and §13 as code: **pure static functions of (definitions, attempts, events, now)** in `Hrot.Training/Rules/` (R-1). No IO, no clock read, no state —
+the service (CE-4720) loads the records through the store and hands them in, so every rail is a table of inputs with an injected `now`.
+
+**INVENTORY (§20):** the §19 store and records (built, CE-4716) · graph `search_graph .*(Unlock|Recommend|Proficien|Ewma|Cooldown).* Class` re-run by the
+builder before the first commit (a hit is reused) · grep `Ewma|ExponentialMoving` over `Hrot/` + `FDP/` (the perception/AI smoothing helpers are per-frame
+floats on components, not a history fold — not reused) · Coverage could not be checked.
+
+```mermaid
+classDiagram
+  direction LR
+  class StepInfo { <<input record>> Plan · Step · Area · Level · Kind (training | rehearsal) · Skills[] — from the scenario catalogue (G-2, CE-4720) }
+  class Counted { <<static>> IsCounted(attempt): Go or NoGo · SkillScore(attempt, skill): mean of its indicators naming the skill, or none }
+  class Proficiency { <<static — CE-4718>> Skill(area params, attempts, skill, now) → value or untrained · Area(...) → mean of trained skills + the untrained list · Readiness(value, params) → ready | nearly | notYet }
+  class Levels { <<static — CE-4718>> Held(area, attempts, events) → level + provenUtc  (§5.3: rehearsal Go, levelSet / release, minus a later levelReset) }
+  class RehearsalGate { <<static — CE-4718>> State(area params, level, attempts, events, step, now) → Open, or Gated + opensUtc + trainingOwed + the sentence }
+  class UnlockClause { <<parsed from PlanStep.Unlock — CE-4717>> Always · LevelHeld · StepPassed · ProficiencyAtLeast · PartComplete · Released · AllOf · AnyOf }
+  class UnlockParser { <<static>> Parse(JsonElement) → UnlockClause, or a refusal naming the bad clause (load-time) }
+  class UnlockEvaluator { <<static>> Evaluate(clause, RuleContext) → true / false + the reason sentence }
+  class RuleContext { <<record>> plan · steps (StepInfo) · areas · attempts · events · now }
+  class StepState { <<record>> Step · Unlocked · Gated · Passed · Reason }
+  class Recommender { <<static — CE-4717>> Offer(plan, RuleContext) → StepState[] + Recommendation[] (≤ maxSuggestions, each with its reason) · policies weakest-skill · in-order · guided flag }
+  UnlockParser ..> UnlockClause
+  UnlockEvaluator ..> UnlockClause
+  UnlockEvaluator ..> Levels : levelHeld
+  UnlockEvaluator ..> Proficiency : proficiency atLeast
+  Recommender ..> UnlockEvaluator
+  Recommender ..> RehearsalGate
+  Recommender ..> Proficiency
+  Proficiency ..> Counted
+  RehearsalGate ..> Counted
+  Levels ..> Counted
+```
+
+*What the picture shows that prose hid: everything below the recommender is CE-4718 and everything that parses or evaluates the plan is CE-4717, and the arrows
+only go one way — so CE-4718 is built first and CE-4717 consumes it (the plan's "CE-4717 needs CE-4716 only" was one dependency short). Nothing here
+touches a file or a clock: `now` is an argument.*
+
+```mermaid
+sequenceDiagram
+  participant Sv as TrainingService (CE-4720)
+  participant St as ITrainingStore
+  participant R as Recommender
+  participant U as UnlockEvaluator
+  participant G as RehearsalGate
+  participant P as Proficiency / Levels
+  Sv->>St: Plan · Areas · Attempts(key) · Events(key)
+  Sv->>R: Offer(plan, context with now)
+  loop each part, then each step
+    R->>U: Evaluate(part.unlock), then Evaluate(step.unlock)
+    U->>P: levelHeld / proficiency, when a clause asks
+    R->>G: State(...) for a rehearsal step
+  end
+  R->>P: the skills' proficiency for the policy
+  R-->>Sv: StepState[] (open / locked / gated + why) + up to 3 recommendations + why
+```
+
+*What the picture shows that prose hid: the same `Offer` call answers the station's list AND re-checks a `StartAttempt` (R-2) — there is no second path that
+could open a step the list shows locked.*
+
+| # | decision | why |
+|---|---|---|
+| RE-1 | ⭐⭐⭐ **pure static functions, `now` passed in** — no `ITrainingClock` read inside the rules | R-1; the rails are input tables (D-3's test clock only moves the `now` the service passes) |
+| RE-2 | ⭐⭐ **counted = Go or NoGo**; Aborted and Abandoned count nowhere (proficiency, levels, the gate's re-training) | §5.6 |
+| RE-3 | ⭐⭐ **proficiency per skill** = EWMA (α from the area) over counted attempts in `StartedUtc` order, each contributing the mean of its indicators naming the skill; faded by `0.5 ^ (days since the last contributing attempt / fadeHalfLifeDays)`; an untrained skill is ABSENT (not 0) and listed; the area value is the mean of the trained skills; a band is ≥ (`ready` 0.8 ⇒ ready, `nearly` 0.6 ⇒ nearly) | §5.2, T-63, G-7 |
+| RE-4 | ⭐⭐ **a level** = the highest L with a counted rehearsal Go at L in the area, or a `levelSet` / `release` event naming L, ignoring any granted before a later `levelReset` of that level | §5.3; ⛔ proficiency never grants a level |
+| RE-5 | ⭐⭐ **the gate**, for a rehearsal at level L: after the latest NoGo rehearsal at L, open only when `now ≥ endedUtc + cooldownHours` AND counted training attempts at L started after it ≥ `retrainingRuns`; a `release` event naming the step opens it at once; the answer carries `opensUtc`, `trainingOwed` and the sentence (*"rehearsal opens in 6 h · 1 more training run"*) | §5.4, T-56 |
+| RE-6 | ⭐⭐ **the unlock grammar** parses ONCE per plan read into `UnlockClause` records; an unknown key or a bad shape is a load-time refusal naming the clause; `skillsOf: "N-1"` resolves to that step's skills; `atLeast` takes `ready` · `nearly` · a number | §4.2, §13 |
+| RE-7 | ⭐⭐ **a step is open** only when its part's clause AND its own clause hold, and (rehearsal) the gate is open; a `released` clause reads a `release` event naming the step or its level | §13 table |
+| RE-8 | ⭐⭐ **the recommender**: `weakest-skill` (an open rehearsal first when the level is not held and readiness meets `rehearsalWhen`; then the training steps by need = 1 − min skill proficiency (untrained = 0), ties: lower level · least recently attempted · plan order; a step older than `staleDays` says so) · `in-order` (the first open step not yet passed); `guided` passes through on the offer; ≤ `maxSuggestions`, each with its reason sentence | §5.5, §13 R-3–R-5 |
+| RE-9 | ⭐ **numbers in reason sentences are invariant** (`0.82`, never `0,82`) | R-4221 |
+
+**The rails** (`Hrot.Training.Tests`, names from the plan and `DESIGN_Training_Feature_Scenarios.md` §5):
+
+| rail | item | success condition |
+|---|---|---|
+| `Proficiency_Ewma` | CE-4718 | α 0.3: scores 0.5, 0.7, 0.9 ⇒ 0.662 (1e-9); Go, NoGo, Go from 0 matches the formula; an Aborted between them changes nothing |
+| `Proficiency_Fade` | CE-4718 | at +0 / +30 / +60 days the value is ×1, ×0.5^(30/60), ×0.5; the ready / nearly bands are exact at 0.8 and 0.6; an untrained skill is absent and listed |
+| `Levels_Held` | CE-4718 | a rehearsal Go holds the level; a training Go does not; `levelSet` grants, a later `levelReset` removes |
+| `Rehearsal_Gate` | CE-4718 | after a NoGo: 23:59 h refused; 24:00 h with 1 training run still refused (*1 more training run*); 24:00 h with 2 opens; a `release` opens at once; Aborted training runs do not count |
+| `UnlockGrammar_<Form>` | CE-4717 | one rail per form (`always`, `levelHeld`, `stepPassed`, `proficiency`, `partComplete`, `released`, `allOf`, `anyOf`) true and false; `UnlockGrammar_Nested` an `allOf(anyOf(...))`; `UnlockGrammar_BadClause` refused with the clause named |
+| `Recommender_Policies` | CE-4717 | `weakest-skill` and `in-order` pick per fixture; ties break by level · least recent · plan order; a ready trainee gets the rehearsal first; `guided` set on the offer; each recommendation has its reason |
+| `Rules_Invariant` | both | reason sentences under cs-CZ carry no decimal comma |
