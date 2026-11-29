@@ -160,6 +160,8 @@ public sealed class JsonFolderTrainingStore : ITrainingStore
         {
             if (!TryCredentialPath(subject, out string path)) return Bad<int>("subject", subject);
             if (!SecretHasher.IsAcceptablePin(pin)) return Result<int>.Fail(RefusalCode.InvalidInput, "A PIN is at least 6 digits.");
+            if (File.Exists(path) && Read<CredentialFile>(path).Subject != subject)
+                return Result<int>.Fail(RefusalCode.NotFound, "There is no secret for that subject.");
             var (salt, hash) = SecretHasher.Create(pin);
             var fresh = new CredentialFile
             {
@@ -176,6 +178,7 @@ public sealed class JsonFolderTrainingStore : ITrainingStore
         {
             if (!TryCredentialPath(subject, out string path) || pin is null || !File.Exists(path)) return false;
             var c = Read<CredentialFile>(path);
+            if (c.Subject != subject) return false;
             return SecretHasher.Verify(pin, c.Salt, c.Hash, c.Iterations);
         }
     }
@@ -187,6 +190,7 @@ public sealed class JsonFolderTrainingStore : ITrainingStore
             if (!TryCredentialPath(subject, out string path)) return Bad<LockoutState>("subject", subject);
             if (!File.Exists(path)) return Result<LockoutState>.Fail(RefusalCode.NotFound, "There is no secret for that subject.");
             var c = Read<CredentialFile>(path);
+            if (c.Subject != subject) return Result<LockoutState>.Fail(RefusalCode.NotFound, "There is no secret for that subject.");
             return Result<LockoutState>.Success(new LockoutState(c.FailedAttempts, c.LockedUntil, c.Version));
         }
     }
@@ -198,6 +202,7 @@ public sealed class JsonFolderTrainingStore : ITrainingStore
             if (!TryCredentialPath(subject, out string path)) return Bad<int>("subject", subject);
             if (!File.Exists(path)) return Result<int>.Fail(RefusalCode.NotFound, "There is no secret for that subject.");
             var c = Read<CredentialFile>(path);
+            if (c.Subject != subject) return Result<int>.Fail(RefusalCode.NotFound, "There is no secret for that subject.");
             if (c.Version != state.Version) return Stale<int>(c.Version);
             int next = c.Version + 1;
             Write(path, c with { FailedAttempts = state.FailedAttempts, LockedUntil = state.LockedUntil, Version = next });
@@ -291,14 +296,14 @@ public sealed class JsonFolderTrainingStore : ITrainingStore
     private bool TryCredentialPath(string subject, out string path)
     {
         path = "";
-        string? key = null;
+        string? key = null, kind = null;
         if (subject is not null)
         {
-            if (subject.StartsWith(TraineePrefix, StringComparison.Ordinal)) key = subject.Substring(TraineePrefix.Length);
-            else if (subject.StartsWith(InstructorPrefix, StringComparison.Ordinal)) key = subject.Substring(InstructorPrefix.Length);
+            if (subject.StartsWith(TraineePrefix, StringComparison.Ordinal)) { key = subject.Substring(TraineePrefix.Length); kind = "trainee"; }
+            else if (subject.StartsWith(InstructorPrefix, StringComparison.Ordinal)) { key = subject.Substring(InstructorPrefix.Length); kind = "instructor"; }
         }
         if (!IsSafe(key)) return false;
-        path = Path.Combine(_root, "private", "credentials", key + ".json");
+        path = Path.Combine(_root, "private", "credentials", kind!, key + ".json");
         return true;
     }
 

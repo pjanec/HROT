@@ -42,6 +42,28 @@ public class StoreRails
     }
 
     [Fact]
+    public void Secret_TraineeAndInstructor_NeverShare()
+    {
+        using var t = new TempStore();
+        Assert.Equal(1, t.Store.SetSecret("trainee:abc123", "111111", 0).Value);
+        Assert.Equal(1, t.Store.SetSecret("instructor:abc123", "222222", 0).Value);
+        Assert.True(t.Store.VerifySecret("trainee:abc123", "111111"));
+        Assert.False(t.Store.VerifySecret("trainee:abc123", "222222"));
+        Assert.True(t.Store.VerifySecret("instructor:abc123", "222222"));
+        Assert.False(t.Store.VerifySecret("instructor:abc123", "111111"));
+        Assert.Equal(2, t.AllFiles().Count(f => f.Contains("credentials")));
+
+        // defence in depth: a file whose stored subject is not the requested one is not served
+        string tf = Path.Combine(t.Root, "private", "credentials", "trainee", "abc123.json");
+        string forged = File.ReadAllText(tf).Replace("trainee:abc123", "instructor:abc123");
+        File.WriteAllText(tf, forged);
+        Assert.False(t.Store.VerifySecret("trainee:abc123", "111111"));
+        Assert.Equal(RefusalCode.NotFound, t.Store.Lockout("trainee:abc123").Refusal!.Code);
+        Assert.Equal(RefusalCode.NotFound, t.Store.PutLockout("trainee:abc123", new LockoutState(1, null, 1)).Refusal!.Code);
+        Assert.Equal(RefusalCode.NotFound, t.Store.SetSecret("trainee:abc123", "333333", 1).Refusal!.Code);
+    }
+
+    [Fact]
     public void Pin_Rules_And_Lockout()
     {
         using var t = new TempStore();
