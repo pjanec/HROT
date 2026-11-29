@@ -1,10 +1,10 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — not built (user, `2026-11-29`)
-updated: 2026-11-29 (first draft — CHECK-IN: an outside system says "trainee X with replicas R… is at station S"; stations and replicas as registered data; spawning the trainee with his weapon and his rifle device bound to the physical replica; how evaluation learns who the trainee is, for scenarios and episodes, one or many)
-current-answer: the whole document
+updated: 2026-11-29 (§6 round 2: ONE spawn path through the deploy server (DeployRequest + Trainee + Devices), a ShootingLane IS a spawn area, episodes independent of players, association by place, an attempt = one participation, leaving closes his instance, binoculars prove the device path in slice 1) · 2026-11-29 (first draft — CHECK-IN: an outside system says "trainee X with replicas R… is at station S"; stations and replicas as registered data; spawning the trainee with his weapon and his rifle device bound to the physical replica; how evaluation learns who the trainee is, for scenarios and episodes, one or many)
+current-answer: ⭐ §6 (E-10–E-19, WINS over E-4 / E-5 and §4 rows 2–3 where they differ) · the whole document
 stale-below: nothing
-known-rot: none
+known-rot: ⛔ SUPERSEDED by §6 — E-4 (the flow spawns and outfits ⇒ the deploy server spawns and equips, E-10) · E-5 + §4 row 3 (an episode names its trainees ⇒ independent of players, E-14) · E-9 (devices later ⇒ binoculars in slice 1, E-19)
 known-conflict: none
 related-designs:
   - DESIGN_Trainee_Training_And_Assessment.md — OWNS training management (sessions, attempts, the station flow); THIS document adds the CHECK-IN that starts a station's session and the equipment it brings
@@ -152,3 +152,69 @@ physical replica feeding that device.*
 | ⚠ the TRACKER's space must map to the LANE's frame (a station physically turned differently from the virtual lane) | ⭐ the station's `laneCalibration` (one-off, by the installer) plus the replica's `trackerToMuzzle`; the adapter applies both, so the device pose is in the lane's frame (devices D-195) |
 | ⚠ a replica broken or offline at check-in | ⭐ the station's tracker hub reports which trackers are live; the check-in is refused with *"R-0417 is not seen by this station's tracker"* |
 | ⚠ the instructor-led group exercise: who decides which role each checked-in trainee takes? | ⭐ the scenario's training block lists its trainee roles; the instructor assigns roster → roles (the Player Join deploy screen, or automatically in roster order); each assignment spawns and outfits |
+
+## 6. Round 2 — ONE spawn path (the deploy server), episodes independent of players, a device in slice 1 *(🔒 user, `2026-11-29`)*
+
+> *"I think we shouldn't leave the trainee to device association to later stages. We might need to extend the checkpoint scenario with something that actually
+> needs a device … binocular or laser target designator … we need to prove this principle of creating devices and spawning players. By the way, how the spawning
+> of the players relates to the deployment of the player on a player node? Isn't it almost the same thing, calling for unification? Also, I think the episode is
+> not started for someone. The episode can be started even with no initial player there. The player can be deployed later when the episode is already running.
+> And the evaluation system should count with such a case. And also the player can despawn from a running episode, like he simply checks out and goes away. So
+> the relation … is that episode is placed on some location, which we call training lane, it can be started and ended and stopped independently on the players.
+> The players, when checking in, bring their own pre-configured rifle device or whatever other device … or there can be multiple devices at once. and the
+> players are spawned at the training lane location, which associates him with the episode which is running there. If we are not running any episode, then the
+> association is with the scenario for the purpose of the evaluation. Please check the overlap with player deployment in the gaming mode and the player spawn
+> locations."*
+
+**INVENTORY (§6):**
+- `GameplayTopics.cs:25-42` (`DeployRequestTopic`: `StationNodeId`, `Side`, `UnitNetId` (a unit or a role), `Observe`, `Kit` (S3), `AreaNetId` (the spawn area chosen, S3), `Leave` (S12-3)).
+- `DeployProcessorSystem.cs:15-41, :233-236` (THE deploy server: validates, reserves, spawns a role's man by the ONE creation path at a free point of a spawn area of the side, answers; slot life Choosing → TakingControl → Playing → disposed; one server per cluster).
+- `DESIGN_Player_Join.md` D-10 (roles), D-11 (*"a spawn area: a map graphic with Side + FACING; a random free point (ground, navmesh, ≥ 3 m from anyone)"*), S3 (kits, the area chosen on the map), §12 (the editor as the all-in-one server).
+- Coverage could not be checked.
+
+| the unification rests on | code — how it IS |
+|---|---|
+| the game ALREADY has a spawn service: a station asks, ONE server validates, spawns a role's man at a spawn area with a facing, the station possesses him; a `Leave` releases him; a death sends him back to choose | ✅ `DeployProcessorSystem`, `DeployRequestTopic`, `DeployFlowSystem` |
+| the request already carries a KIT and a chosen SPAWN AREA | ✅ `Kit`, `AreaNetId` (S3) |
+| a spawn area is an authored map entity with a side and a FACING | ✅ D-11 |
+| ⛔ the request carries no IDENTITY (who the player is) and no DEVICES | ✅ the fields above |
+
+```mermaid
+graph TD
+  subgraph SOURCES["what asks for a man"]
+    G[Player — game deploy screen<br/>side · role · kit · area]
+    T[Trainee check-in<br/>trainee · replicas → kit + devices · his station's LANE]
+    S[a test / the AI agent]
+  end
+  G --> R
+  T --> R
+  S --> R
+  R["ONE DeployRequest<br/>+ Trainee + Devices"]
+  R --> D[THE deploy server — DeployProcessorSystem<br/>validates · reserves · spawns the role at the AREA<br/>with the kit · EQUIPS the devices]
+  D --> P[the station possesses him<br/>and ATTACHES each device's adapter]
+  P --> B[the binder: TraineeOf · the lane's EPISODE if one runs, else the scenario]
+  L[ShootingLane = a SPAWN AREA<br/>point-sized · facing down-range · + an episode anchor] -. is a .-> A[spawn area — D-11]
+```
+
+*What the picture shows that prose hid: the game player and the trainee arrive through the SAME request to the SAME server. The training check-in only adds
+WHO he is and WHAT he brings. The lane is a spawn area that can also host an episode, so "spawn at the lane" and "deploy at an area" are one operation.*
+
+| # | decision | why |
+|---|---|---|
+| E-10 | ⭐⭐⭐ **ONE spawn path: the deploy server.** The training check-in does not spawn by itself: the station's flow sends a `DeployRequest` (role, kit, area = his lane) that gains two APPENDED fields — **`Trainee`** (his session's trainee key, empty for a game player) and **`Devices[]`** (device TKB types + the replica id each one serves). The server spawns him as for any player and **equips the devices** at spawn (`DeviceEquip`, server side); the station possesses him and **attaches** each device's adapter (station-local, `DevicePanelIoBinding.Attach`). ⛔ SUPERSEDES E-4's "the flow spawns and outfits" | 🔒 user (*"isn't it almost the same thing, calling for unification?"*); ruling 9 — one spawn service |
+| E-11 | ⭐⭐⭐ **a ShootingLane IS a spawn area** (Player Join D-11) of the trainee side: point-sized, facing down-range, with its footprint and the anchor episodes run at. A navigation scenario's trainee START is a plain spawn area. ⛔ SUPERSEDES marksmanship T-86's "the lane carries a trainee seat" and data-and-rules §10 G-4's own "trainee start" | 🔒 user (*"pretty similar to the shooting lane concept and might be unified into one"*) |
+| E-12 | ⭐⭐ **the game gets the same gains for free**: a game kit may name devices too (a scout's binoculars), and the game's deploy screen is unchanged | one server, both modes |
+| E-13 | ⭐⭐ **check-out = the deploy request's `Leave`**: the server releases him, the station detaches the adapters, his devices go with his man (removed) and his replicas are freed in the service | the existing leave path |
+| E-14 | ⭐⭐⭐ **episodes are INDEPENDENT of players**: `StartEpisode {course, lane, args}` names NO trainee; it can start, end and stop with nobody on the lane. ⛔ SUPERSEDES §4 row 3 / E-5 ("an episode names its trainees"), marksmanship T-114's "subject bound at StartEpisode", T-117 and data-and-rules §15 P-5 ("the episode id IS the attempt id") | 🔒 user (*"the episode is not started for someone"*) |
+| E-15 | ⭐⭐⭐ **association by PLACE**: a trainee is evaluated by **the episode running on the lane he is spawned at**; with no episode there, by the **scenario's** trainee evaluation (data-and-rules §10); with neither (a range host with no course running), by nothing: he is warming up and no attempt starts | 🔒 user (*"which associates him with the episode which is running there. If we are not running any episode, then the association is with the scenario"*) |
+| E-16 | ⭐⭐⭐ **per-trainee evaluation INSIDE a course, bound late**: the course macro holds a `MemberEvaluation` whose members are **the trainees on its lane** (`members: "lane"`, the same per-member insertion as `trainees`, data-and-rules §10 G-5b), plus its course-wide objectives (the schedule's own progress). A trainee who arrives mid-course gets his instance at arrival; it counts from then. ⛔ SUPERSEDES marksmanship T-114's single root over the course | the late-binding mechanism exists (claim rows of data-and-rules §10) |
+| E-17 | ⭐⭐⭐ **an ATTEMPT = one trainee's continuous participation in one evaluation scope**: it starts at the LATER of his arrival and the scope's start (an episode started while he stands on the lane, or his spawn into a running one), and ends at the EARLIER of the scope's end and his departure. The binder starts it; the attempt names the episode (`run.episodeId`), several attempts share it (`runId` = the episode id) | the only definition that survives join and leave |
+| E-18 | ⭐⭐ **leaving closes HIS instance early**: a departure (check-out, `Leave`, a disconnect) closes his evaluation instance alone — the closing machinery scoped once more, to ONE evaluation instance (data-and-rules §16 V-1: the phase an entity reads becomes the latest of its instance's, its episode's and the exercise's) — and records the attempt **Aborted** ("left the lane") unless his root was already final (a GO before he left stays a GO) | the existing machinery, a third scope |
+| E-19 | ⭐⭐⭐ **slice 1 proves the device path with BINOCULARS on the checkpoint course**: the dev registry holds a VIRTUAL replica `B-V01` (kind binoculars, device type 641, driver `virtual`: the station's virtual panel adapter, no hardware); the check-in brings it; the deploy server spawns the trainee and equips the binoculars; the station attaches B-V01's adapter. N-1's `checks.json` asserts the trainee carries the binoculars, that their primary input is B-V01's adapter, and that a scripted `view: binoculars` works through it. ⭐ An indicator that USES them (e.g. "confirm the next checkpoint's marker through the binoculars before moving") is a later navigation step, so the slice needs no new measure | 🔒 user (*"we shouldn't leave the trainee to device association to later stages … prove this principle of creating devices and spawning players"*) |
+
+| what this exposed | lean |
+|---|---|
+| ⚠ the deploy server is a GAMEPLAY pack, ON by default where installed (R-4115); a training lane cluster must compose it | ⭐ the training client pack depends on it; the all-in-one editor already composes the server (Player Join §12, S12-4) |
+| ⚠ the deploy server picks a RANDOM free point of an area; a lane needs THE firing point | ⭐ a point-sized area (radius 0) spawns at its point; the "≥ 3 m from anyone" rule is relaxed for a lane, which holds one trainee at a time (E-6) |
+| ⚠ the deploy request's `Devices[]` is variable-length on a DDS topic | ⭐ a fixed small array (≤ 4 devices) of `{tkbType, replicaId}`, APPENDED (R-42) |
+| ⚠ an episode that keeps running with NO trainee costs simulation time | ⭐ allowed (the user's model); the instructor or the course's own trigger ends it |
