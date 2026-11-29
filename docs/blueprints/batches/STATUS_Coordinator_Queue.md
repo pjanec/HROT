@@ -1,0 +1,34 @@
+<!--STATUS
+state: LIVE · updated: 2026-11-29 · current-answer: §1
+related-designs:
+  - ../../designs/training/PLAN_Training_Build.md — the plan this queue follows (coordinator: stages 1–4, 7, the 9 host + web app)
+  - ../RESUME_Coordinator_Training_Build.md — the lane's resume doc (what is built, how the worker is used)
+  - PROTOCOL_Autonomous_Lanes.md — how: push per row, the loop, decisions skipped and written
+-->
+# STATUS — coordinator, the training queue (overnight run)
+
+🔒 User, `2026-11-29`: *"work autonomously overnight"*. Self-wake-up: the scheduled task `coordinator self-wake-up` (hourly), §1a text verbatim.
+Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
+
+## 1. Now
+⏳ CE-4740 — the worker's commit `24eafe5a93` survived a container restart, its report did not; re-verifying its rails before pushing.
+
+## 2. The queue (in order)
+| row | state | sha | rail | scenario |
+|---|---|---|---|---|
+| CE-4740 an inserted macro carries its inserter's episode (§26) | IN PROGRESS | `24eafe5a93` (local) | `InsertedMacro_CarriesTheEpisode`, `…_WithoutAnEpisode_Unchanged` | `tr-episode-macro-tag` lands with CE-4741 |
+| CE-4741 the episode payload grows; Stop in two steps; the `episode` do-row (FS-G4) | TODO | | | `tr-episode-stop-two-step`, `tr-episode-keep`, `tr-episode-macro-tag` |
+| CE-4742 the per-instance close (`EvaluationClose`) | TODO | | | `tr-episode-per-instance-close`, `tr-exercise-end` |
+| CE-4739 one id table (`runId` for both kinds, the station mints the attempt id) | TODO | | | `tr-run-ids` |
+| CE-4725 part 1 — the header `training` block, the header step catalogue (removes `UseDevCatalogue`), N-1…N-4 authored | TODO | | | the trainee-scoped verdict waits for H-3 |
+| CE-4756 one atomic file writer (four copies) | TODO | | | — |
+| CE-4743…CE-4746, CE-4726, CE-4727, CE-4723 parts 2/3 | ⏸ BLOCKED by backend CE-4732 (H-3: `TraineeOf` + the trainee spawn) | | | |
+
+## 3. Taken from new handoffs
+—
+
+## 4. Notes sent / received
+- sent: `NOTE_Coordinator_To_Backend_Training_Service.md` (H-1), `NOTE_Coordinator_To_Backend_Training_Station_Catalog.md`, `NOTE_Coordinator_To_Backend_Training_Grammar.md` (H-2)
+
+## 5. Gates (rule 8)
+Per row in its commit and the owning design's AS BUILT.
