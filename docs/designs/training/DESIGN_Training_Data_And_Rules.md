@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — a pre-implementation DRAFT of every file format, rule and API shape, written to expose gaps (user, `2026-11-29`); not built
-updated: 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
-current-answer: ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
+updated: 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
+current-answer: ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §10 — §3's `trainee` / `root` / in-scenario `indicators` (G-5c) · §6 StartAttempt at the Start button (G-4b) · §9 G-14 erase (deleted instead) · the §7 sequence's StartAttempt position
 known-conflict: none
@@ -482,3 +482,62 @@ station's trainee is now in a body" into StartAttempt. The verdict is not a fixe
 | without a `role`, a `start` and an `evaluation` whose members are `trainees` | no trainee, no place, no verdict |
 | whose evaluation macro has no `training.root`, or an indicator naming an objective outside the macro | the verdict and the indicators must be HIS |
 | whose `start` is not of the trainee's side | the spawn would be refused at run time |
+
+## 11. The exchange between the simulation and training management — end to end *(🔒 user, `2026-11-29`: "pls explain how we exchange data between the simulation and the training management system")*
+
+⭐ **Three parties, and ONE rule for who talks to whom:** the **world** (the scenario's entities, objectives and statuses, replicated as today) never calls the
+training service; the **station flow** (`TrainingFlowSystem` and its binder and debrief controller, on the trainee's station) is the ONLY caller; the **service**
+holds the history and computes everything derived from it (progress, recommendations, series).
+
+```mermaid
+sequenceDiagram
+  participant T as trainee (screens T1–T7)
+  participant F as station flow
+  participant Sv as ITrainingService
+  participant W as world (Live)
+  T->>F: log in
+  F->>Sv: LogIn → Session (trainee, levels, assigned plans)
+  F->>Sv: Offered(area) → steps (open / locked + why) + RECOMMENDED (reasons)
+  T->>F: pick a step (or "Train next" = recommended[0])
+  F->>Sv: Briefing(step) → scenario path + its training block + indicators + the gate
+  F->>W: load the scenario Live, spawn the trainee role at the start, possess it
+  W-->>F: PossessedBy (the binder)
+  F->>Sv: StartAttempt(step, scenario version + hash) → attemptId  (re-checks the gate)
+  F->>W: TraineeOf {attemptId} on his man → his evaluation is inserted
+  Note over F,W: the run — NO service traffic, the HUD reads his objective statuses locally
+  W-->>F: ExerciseResult Ended
+  F->>F: build the AttemptDraft from the WORLD (his member root + its indicator statuses + the controller's summary)
+  F->>Sv: Preview(draft) → progress change + the NEXT recommendations (nothing stored)
+  T->>F: the debrief (the world's own detail + the preview's "proficiency 0.62 → 0.68", "What next")
+  T->>F: close the debrief
+  F->>Sv: RecordAttempt(draft) (via the spool) → the stored progress
+  F->>W: unload
+  T->>F: My progress
+  F->>Sv: History(area, by week) → series for the charts
+```
+
+*What the picture shows that prose hid: the service is called only at the edges of a run (before it starts and after it ends), never during it. The debrief's
+detail comes from the world, while its "what this did to my progress" comes from the service as a PREVIEW, so the debrief can show it before anything is
+recorded.*
+
+| moment | call | carries → returns | where the data comes from |
+|---|---|---|---|
+| log in | `LogIn(militaryId, pin)` | → `Session {token, trainee, levels, plans}` | the store |
+| choose | `Offered(area)` | → `[{step, scenario, kind, level, state: open \| locked \| gated, why, best, attempts}]` + `recommended: [{step, reason}]` | the store + §5.5 (the SERVICE computes it; ⛔ never the station) |
+| imposed mode | the same `Offered`; a plan with `"guided": true` lets the station start ONLY `recommended[0]` ("Train next") | — | the plan file |
+| brief | `Briefing(step)` | → `{scenario path, training block, indicators (id, icon, unit, good / bad, pass), rules, gate}` | the scenario catalogue (G-2) |
+| start | the station loads the scenario itself (the editor's run transport, or its own lane cluster); on POSSESSION the binder calls `StartAttempt(step, scenarioVersion, contentHash)` | → `attemptId` (or a refusal: locked, gated, a session elsewhere) | ⭐ the gate is re-checked HERE, authoritatively |
+| run | ⛔ none | — | the HUD bars read his objective statuses in the world |
+| end | the flow reads the WORLD: his member root's state (GO / NO-GO), each indicator's `ObjectiveStatus` (value, score, state) by the evaluation macro's `training.indicators`, the debrief controller's `Summary()` | builds `AttemptDraft {attemptId, outcome, endReason, simSeconds, indicators[], summary}` | replicated statuses (the station receives them like any node) |
+| debrief | `Preview(draft)` | → `{progressBefore, progressAfter, levelChange?, unlocked[], gate, recommended[]}` — computed by the SAME code as `RecordAttempt`, stored NOWHERE | the store + the draft |
+| close | `RecordAttempt(draft)` through the spool (T-64) | → the stored `progress` | — |
+| progress | `Progress()` · `History(area, from, to, by: "week" \| "attempt")` | → `{skills: {id: [[weekUtc, p], …]}, indicators: {id: [[attemptUtc, value, score], …]}, levels: [[utc, level]]}` | the store; series computed by the service (§10 of the training design: one measure for the charts and the "ready" decision) |
+| web app | the same reads with an instructor session, scoped to his units | — | the store + the unit index |
+
+| # | decision | why |
+|---|---|---|
+| X-1 | ⭐⭐⭐ **the station flow is the ONLY caller**; the world never calls the service, and the service never reaches into the world | one seam; the world stays free of storage and network calls (no allocation, no blocking on the frame) |
+| X-2 | ⭐⭐ **`Preview(draft)`**: the debrief's progress change and "What next" come from the service's own computation over the draft, without storing it. ⚠ When the service is unreachable the debrief says *"your progress updates when the training server is back"*, and the attempt waits in the spool | the gap the drafting exposed: the debrief needs the result before the record (T-36 records at close) |
+| X-3 | ⭐⭐ **recommendations and series are computed ONLY by the service**; the station draws what it returns | one implementation of §5 (ruling 9); the web app and the station cannot disagree |
+| X-4 | ⭐ **`"guided": true`** on a plan: the station offers only the recommended next step | 🔒 user (*"imposed by the skill progress recommendation mechanism"*) |
+| X-5 | ⭐ **the draft's indicator values are read on the station from replicated statuses**, mapped by the evaluation macro's `training.indicators` (§10 G-5c); the station never computes a score itself | the objectives already compute every score (§5.1) |
