@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "stations": [
+    {
+      "id": "desk-01",
+      "name": "Training room — desk 1",
+      "node": "desk-01",
+      "active": true,
+      "modes": [
+        "selfTraining",
+        "instructorLed"
+      ],
+      "spawns": {},
+      "trackerHub": null,
+      "trackerCalibration": null,
+      "rack": [
+        "B-V01"
+      ],
+      "checkIn": {
+        "screen": true,
+        "external": [],
+        "maxTrainees": 1
+      },
+      "version": 1,
+      "kind": null,
+      "vehicle": null,
+      "positions": null
+    },
+    {
+      "id": "cabin-1",
+      "name": "Vehicle cabin 1",
+      "node": "cabin-1",
+      "active": true,
+      "modes": [
+        "selfTraining",
+        "instructorLed"
+      ],
+      "spawns": null,
+      "trackerHub": null,
+      "trackerCalibration": null,
+      "rack": null,
+      "checkIn": {
+        "screen": true,
+        "external": [],
+        "maxTrainees": 2
+      },
+      "version": 1,
+      "kind": "cabin",
+      "vehicle": {
+        "type": 122,
+        "spawn": {},
+        "placed": null
+      },
+      "positions": [
+        {
+          "seat": 1,
+          "vehicleSeat": "Driver",
+          "hardware": {
+            "type": "virtual"
+          }
+        },
+        {
+          "seat": 2,
+          "vehicleSeat": "Gunner",
+          "hardware": {
+            "type": "virtual"
+          }
+        }
+      ]
+    }
+  ]
+}

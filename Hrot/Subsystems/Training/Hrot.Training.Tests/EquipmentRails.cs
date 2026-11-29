@@ -1,0 +1,188 @@
+using System.Text.Json;
+using Hrot.Training.Contracts;
+using Xunit;
+
+namespace Hrot.Training.Tests;
+
+/// <summary>
+/// ⭐⭐ CE-4730 (stations §8, §9, §17, §19; data-and-rules §23 IStationCatalog) — the EQUIPMENT files: <c>stations.json</c> and <c>equipment/replicas.json</c>
+/// load into ONE catalogue (by station id, by cluster node, by replica tag) and are VALIDATED together at load time; every rule refuses with a sentence naming
+/// the file, the row and the field. The repo's dev files (<c>training/</c>) are valid and round-trip byte-identical (<c>SeedRails.Seed_RepoTreeIsValid</c>).
+/// </summary>
+public sealed class EquipmentRails
+{
+    // the design's own examples (§8, §9 without TST-12's dropped kit, §17's cabin)
+    private const string StationsJson = """
+        { "schemaVersion": 1, "stations": [
+          { "id": "lane-3-pc", "name": "Range — Lane 3", "node": "lane-3-pc", "active": true, "modes": ["selfTraining", "instructorLed"],
+            "spawns": { "ranges/flat-range": "@Lane3FP" }, "trackerHub": { "driver": "vive-lighthouse", "endpoint": "localhost:7000" },
+            "trackerCalibration": { "originM": [0.12, -0.04, 0.0], "headingDeg": 1.5, "scale": 1.0 },
+            "rack": ["R-0417"], "checkIn": { "screen": true, "external": ["armoury-kiosk-1"], "maxTrainees": 1 }, "version": 3 },
+          { "id": "desk-07", "name": "Training room — desk 7", "node": "desk-07", "active": true, "modes": ["selfTraining"],
+            "spawns": {}, "trackerHub": null, "trackerCalibration": null, "rack": ["B-V01"], "checkIn": { "screen": true, "external": [], "maxTrainees": 1 }, "version": 1 },
+          { "id": "cabin-2", "name": "Vehicle cabin 2", "kind": "cabin", "node": "cabin-2", "active": true, "modes": ["selfTraining", "instructorLed"],
+            "vehicle": { "type": 122, "spawn": { "training/driving/convoy-route": "@Motorpool" } },
+            "positions": [ { "seat": 1, "vehicleSeat": "Driver", "hardware": { "type": "wheel-usb-hid" } },
+                           { "seat": 2, "vehicleSeat": "Gunner", "hardware": { "type": "handles-usb-hid" } } ],
+            "checkIn": { "screen": true, "external": ["ios-instructor"], "maxTrainees": 2 }, "version": 1 } ] }
+        """;
+
+    private const string ReplicasJson = """
+        { "schemaVersion": 1, "replicas": [
+          { "id": "R-0417", "name": "Rifle replica 17", "kind": "rifle", "deviceType": 650, "active": true,
+            "tracker": { "id": "T-12", "hub": "vive-lighthouse" }, "calibration": { "sightHeightM": 0.065 },
+            "driver": { "type": "replica-usb-hid", "inputs": { "button0": "Trigger", "switch0": { "element": "Mode", "positions": { "0": "Safe" } } } },
+            "maintenance": null, "version": 4 },
+          { "id": "B-V01", "name": "Binoculars (virtual)", "kind": "binoculars", "deviceType": 641, "active": true,
+            "tracker": null, "calibration": null, "driver": { "type": "virtual" }, "maintenance": null, "version": 1 } ] }
+        """;
+
+    private static (StationsFile S, ReplicasFile R) Files(Func<string, string>? stations = null, Func<string, string>? replicas = null)
+        => (TrainingJson.Deserialize<StationsFile>((stations ?? (x => x))(StationsJson))!, TrainingJson.Deserialize<ReplicasFile>((replicas ?? (x => x))(ReplicasJson))!);
+
+    private static List<string> Errors(Func<string, string>? stations = null, Func<string, string>? replicas = null, Func<long, string, bool>? elements = null)
+    {
+        var (s, r) = Files(stations, replicas);
+        return new EquipmentCatalog(s, r).Validate(elements);
+    }
+
+    /// <summary>The design's examples are VALID; the catalogue answers by station id, by cluster node, by replica tag; a cabin is a cabin; a virtual replica
+    /// is virtual. 🔴 Mutation: the node index dropped ⇒ StationOfNode null ⇒ red.</summary>
+    [Fact]
+    public void TheDesignsExamples_LoadValid_AndTheCatalogueAnswersByIdNodeAndTag()
+    {
+        var (s, r) = Files();
+        var c = new EquipmentCatalog(s, r);
+        Assert.Empty(c.Validate((type, element) => true));
+        Assert.Equal("Range — Lane 3", c.Station("lane-3-pc")!.Name);
+        Assert.Equal("desk-07", c.StationOfNode("desk-07")!.Id);
+        Assert.True(c.Station("cabin-2")!.IsCabin);
+        Assert.Equal(2, c.Station("cabin-2")!.Positions!.Length);
+        Assert.Equal(122L, c.Station("cabin-2")!.Vehicle!.Type);
+        Assert.Equal("@Lane3FP", c.Station("lane-3-pc")!.Spawns!["ranges/flat-range"]);
+        Assert.Equal(650L, c.Replica("R-0417")!.DeviceType);
+        Assert.True(c.Replica("B-V01")!.IsVirtual);
+        Assert.False(c.Replica("R-0417")!.IsVirtual);
+        Assert.Null(c.Station("nope")); Assert.Null(c.Replica("nope"));
+    }
+
+    /// <summary>Every load-time rule refuses with a sentence naming the file, the row and the field. 🔴 Mutation: any rule dropped ⇒ its row red.</summary>
+    [Theory]
+    [InlineData("dup-station", "station 'desk-07': the id is used twice")]
+    [InlineData("dup-node", "node 'lane-3-pc' is already another station's")]
+    [InlineData("rack", "rack names replica 'R-9999', which replicas.json does not list")]
+    [InlineData("spawn", "is not a spawn point key (@Name)")]
+    [InlineData("max", "checkIn.maxTrainees must be at least 1")]
+    [InlineData("modes", "names no mode")]
+    [InlineData("cabin-no-pos", "a cabin needs at least one position")]
+    [InlineData("cabin-seat", "vehicle seat 'Driver' is taken by two positions")]
+    [InlineData("cabin-max", "checkIn.maxTrainees 3 is more than its 2 position(s)")]
+    [InlineData("not-cabin", "only a cabin (kind 'cabin') has a vehicle or positions")]
+    [InlineData("schema", "stations.json: schemaVersion 2 is not supported (1)")]
+    public void AStationsRule_RefusesWithItsSentence(string mutation, string expected)
+    {
+        string Mut(string j) => mutation switch
+        {
+            "dup-station" => j.Replace("\"id\": \"lane-3-pc\", \"name\": \"Range — Lane 3\", \"node\": \"lane-3-pc\"", "\"id\": \"desk-07\", \"name\": \"Range — Lane 3\", \"node\": \"lane-3-pc\""),
+            "dup-node" => j.Replace("\"node\": \"desk-07\"", "\"node\": \"lane-3-pc\""),
+            "rack" => j.Replace("\"rack\": [\"B-V01\"]", "\"rack\": [\"B-V01\", \"R-9999\"]"),
+            "spawn" => j.Replace("\"@Lane3FP\"", "\"Lane3FP\""),
+            "max" => j.Replace("\"external\": [], \"maxTrainees\": 1", "\"external\": [], \"maxTrainees\": 0"),
+            "modes" => j.Replace("\"modes\": [\"selfTraining\"],", "\"modes\": [],"),
+            "cabin-no-pos" => System.Text.RegularExpressions.Regex.Replace(j, @"""positions"": \[.*?\],\s*""checkIn""", "\"positions\": [], \"checkIn\"",
+                                  System.Text.RegularExpressions.RegexOptions.Singleline).Replace("\"maxTrainees\": 2", "\"maxTrainees\": 1"),
+            "cabin-seat" => j.Replace("\"vehicleSeat\": \"Gunner\"", "\"vehicleSeat\": \"Driver\""),
+            "cabin-max" => j.Replace("\"maxTrainees\": 2", "\"maxTrainees\": 3"),
+            "not-cabin" => j.Replace("\"rack\": [\"B-V01\"],", "\"rack\": [\"B-V01\"], \"positions\": [ { \"seat\": 1, \"vehicleSeat\": \"Driver\", \"hardware\": null } ],"),
+            "schema" => j.Replace("{ \"schemaVersion\": 1, \"stations\"", "{ \"schemaVersion\": 2, \"stations\""),
+            _ => j,
+        };
+        Assert.NotEqual(StationsJson, Mut(StationsJson));   // the mutation applied (anti-vacuity)
+        var errors = Errors(stations: Mut);
+        Assert.Contains(errors, x => x.Contains(expected, StringComparison.Ordinal));
+    }
+
+    /// <summary>The replicas' rules — and §9's "a channel naming an element the device type lacks is a load-time error" through the TKB answer the host gives.
+    /// 🔴 Mutation: any rule dropped ⇒ its row red.</summary>
+    [Theory]
+    [InlineData("dup", "replica 'B-V01': the id is used twice")]
+    [InlineData("device", "replica 'B-V01': has no deviceType")]
+    [InlineData("virtual-tracker", "replica 'B-V01': a virtual replica has no tracker")]
+    [InlineData("hw-no-tracker", "replica 'R-0417': a hardware replica needs its tracker")]
+    [InlineData("no-driver", "replica 'B-V01': has no driver.type")]
+    [InlineData("element", "driver.inputs.switch0 names element 'Mode', which device type 650 does not declare")]
+    public void AReplicasRule_RefusesWithItsSentence(string mutation, string expected)
+    {
+        string Mut(string j) => mutation switch
+        {
+            "dup" => j.Replace("\"id\": \"R-0417\"", "\"id\": \"B-V01\""),
+            "device" => j.Replace("\"deviceType\": 641", "\"deviceType\": 0"),
+            "virtual-tracker" => j.Replace("\"tracker\": null, \"calibration\": null, \"driver\": { \"type\": \"virtual\" }", "\"tracker\": { \"id\": \"T-1\", \"hub\": \"h\" }, \"calibration\": null, \"driver\": { \"type\": \"virtual\" }"),
+            "hw-no-tracker" => j.Replace("\"tracker\": { \"id\": \"T-12\", \"hub\": \"vive-lighthouse\" }", "\"tracker\": null"),
+            "no-driver" => j.Replace("\"driver\": { \"type\": \"virtual\" }", "\"driver\": null"),
+            _ => j,
+        };
+        Func<long, string, bool>? elements = mutation == "element" ? (type, element) => element == "Trigger" : null;
+        if (mutation != "element") Assert.NotEqual(ReplicasJson, Mut(ReplicasJson));
+        var errors = Errors(replicas: Mut, elements: elements);
+        Assert.Contains(errors, x => x.Contains(expected, StringComparison.Ordinal));
+    }
+
+    /// <summary>A host with no training has neither file: an EMPTY, VALID catalogue; a file that does not parse is an error naming it.</summary>
+    [Fact]
+    public void FromBytes_NoFilesIsEmptyAndValid_AnUnparsableFileIsAnError()
+    {
+        var empty = EquipmentCatalog.FromBytes(null, null, out var none);
+        Assert.Empty(none);
+        Assert.Empty(empty.Stations.Stations);
+        EquipmentCatalog.FromBytes(System.Text.Encoding.UTF8.GetBytes("{ not json"), null, out var bad);
+        Assert.Contains(bad, x => x.StartsWith("stations.json: does not parse", StringComparison.Ordinal));
+    }
+
+    /// <summary>The repo's dev equipment (<c>training/stations.json</c>, <c>training/equipment/replicas.json</c>) is valid and names the built device types.</summary>
+    [Fact]
+    public void TheRepoDevEquipment_IsValid()
+    {
+        string root = Path.Combine(SeedRailsPaths.RepoRoot(), "training");
+        static byte[]? Bytes(string p) => File.Exists(p) ? File.ReadAllBytes(p) : null;
+        var c = EquipmentCatalog.FromBytes(Bytes(Path.Combine(root, EquipmentCatalog.StationsPath)), Bytes(Path.Combine(root, EquipmentCatalog.ReplicasPath)), out var errors);
+        Assert.Empty(errors);
+        Assert.NotEmpty(c.Stations.Stations);
+        Assert.NotEmpty(c.Replicas.Replicas);
+    }
+
+    /// <summary>Writes the dev equipment files through the ONE serializer (run once with <c>HROT_WRITE_TRAINING_EQUIPMENT=1</c>), so they round-trip byte-identical.</summary>
+    [Fact]
+    public void WriteTheDevEquipment_WhenAsked()
+    {
+        if (Environment.GetEnvironmentVariable("HROT_WRITE_TRAINING_EQUIPMENT") != "1") return;
+        string root = Path.Combine(SeedRailsPaths.RepoRoot(), "training");
+        var stations = new StationsFile(1, new[]
+        {
+            new StationDef("desk-01", "Training room — desk 1", "desk-01", true, new[] { CheckInMode.SelfTraining, CheckInMode.InstructorLed },
+                new Dictionary<string, string>(), null, null, new[] { "B-V01" }, new StationCheckInDef(true, Array.Empty<string>(), 1), 1),
+            new StationDef("cabin-1", "Vehicle cabin 1", "cabin-1", true, new[] { CheckInMode.SelfTraining, CheckInMode.InstructorLed },
+                null, null, null, null, new StationCheckInDef(true, Array.Empty<string>(), 2), 1, "cabin",
+                new CabinVehicleDef(122, new Dictionary<string, string>(), null),
+                new[] { new CabinPositionDef(1, "Driver", Samples.Json("{\"type\": \"virtual\"}")), new CabinPositionDef(2, "Gunner", Samples.Json("{\"type\": \"virtual\"}")) }),
+        });
+        var replicas = new ReplicasFile(1, new[]
+        {
+            new ReplicaDef("B-V01", "Binoculars (virtual)", "binoculars", 641, true, null, null, Samples.Json("{\"type\": \"virtual\"}"), null, 1),
+            new ReplicaDef("RF-V01", "Rangefinder (virtual)", "rangefinder", 640, true, null, null, Samples.Json("{\"type\": \"virtual\"}"), null, 1),
+        });
+        Directory.CreateDirectory(Path.Combine(root, "equipment"));
+        File.WriteAllBytes(Path.Combine(root, EquipmentCatalog.StationsPath), TrainingJson.ToBytes(stations));
+        File.WriteAllBytes(Path.Combine(root, EquipmentCatalog.ReplicasPath), TrainingJson.ToBytes(replicas));
+    }
+}
+
+internal static class SeedRailsPaths
+{
+    public static string RepoRoot()
+    {
+        var d = new DirectoryInfo(AppContext.BaseDirectory);
+        while (d is not null && !File.Exists(Path.Combine(d.FullName, "HROT.sln"))) d = d.Parent;
+        return d?.FullName ?? throw new InvalidOperationException("repo root not found");
+    }
+}

@@ -282,6 +282,8 @@ public class SeedRails
                 Same<InstructorRecord>(rel, bytes, i => { Assert.Equal(Path.GetFileNameWithoutExtension(rel), i.Login); if (i.Dev) devSubjects.Add("instructor:" + i.Login); });
             else if (rel.StartsWith("private/credentials/trainee/") || rel.StartsWith("private/credentials/instructor/"))
                 credentials.Add((rel.Split('/')[2], Path.GetFileNameWithoutExtension(rel), bytes));
+            else if (rel == EquipmentCatalog.StationsPath) Same<StationsFile>(rel, bytes);          // ⭐ CE-4730 — the dev stations (EquipmentRails validates them)
+            else if (rel == EquipmentCatalog.ReplicasPath) Same<ReplicasFile>(rel, bytes);          // ⭐ CE-4730 — the dev replicas
             else Assert.Fail("unexpected file in the training seed: " + rel);
         }
         Assert.True(files >= 10);
