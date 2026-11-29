@@ -1,10 +1,10 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — not built (user, `2026-11-29`)
-updated: 2026-11-29 (§7 round 3: spawn POINTS and episode SITES are separate, linked entities; a lane is a preset (one site + one spawn point); the check-in names a spawn point or a role; association by assignment through the spawn point's site) · 2026-11-29 (§6 round 2: ONE spawn path through the deploy server (DeployRequest + Trainee + Devices), a ShootingLane IS a spawn area, episodes independent of players, association by place, an attempt = one participation, leaving closes his instance, binoculars prove the device path in slice 1) · 2026-11-29 (first draft — CHECK-IN: an outside system says "trainee X with replicas R… is at station S"; stations and replicas as registered data; spawning the trainee with his weapon and his rifle device bound to the physical replica; how evaluation learns who the trainee is, for scenarios and episodes, one or many)
-current-answer: ⭐ §7 (E-20–E-26: spawn points vs sites) · ⭐ §6 (E-10–E-19, WINS over E-4 / E-5 and §4 rows 2–3 where they differ) · the whole document
+updated: 2026-11-29 (§8 the full stations.json example: per-scenario default spawn points, tracker hub + calibration, rack, check-in sources) · 2026-11-29 (§7 round 3: spawn POINTS and episode SITES are separate, linked entities; a lane is a preset (one site + one spawn point); the check-in names a spawn point or a role; association by assignment through the spawn point's site) · 2026-11-29 (§6 round 2: ONE spawn path through the deploy server (DeployRequest + Trainee + Devices), a ShootingLane IS a spawn area, episodes independent of players, association by place, an attempt = one participation, leaving closes his instance, binoculars prove the device path in slice 1) · 2026-11-29 (first draft — CHECK-IN: an outside system says "trainee X with replicas R… is at station S"; stations and replicas as registered data; spawning the trainee with his weapon and his rifle device bound to the physical replica; how evaluation learns who the trainee is, for scenarios and episodes, one or many)
+current-answer: ⭐ §8 stations.json · ⭐ §7 (E-20–E-26: spawn points vs sites) · ⭐ §6 (E-10–E-19, WINS over E-4 / E-5 and §4 rows 2–3 where they differ) · the whole document
 stale-below: nothing
-known-rot: ⛔ SUPERSEDED by §7 — §6 E-11 (a lane IS a spawn area ⇒ a site + a spawn point, E-20 / E-21), E-15 (association by place ⇒ by assignment, E-23), E-16 (members: lane ⇒ members: site, E-24) · ⛔ SUPERSEDED by §6 — E-4 (the flow spawns and outfits ⇒ the deploy server spawns and equips, E-10) · E-5 + §4 row 3 (an episode names its trainees ⇒ independent of players, E-14) · E-9 (devices later ⇒ binoculars in slice 1, E-19)
+known-rot: ⛔ SUPERSEDED by §8 — §3's stations.json example (lane, laneCalibration) · ⛔ SUPERSEDED by §7 — §6 E-11 (a lane IS a spawn area ⇒ a site + a spawn point, E-20 / E-21), E-15 (association by place ⇒ by assignment, E-23), E-16 (members: lane ⇒ members: site, E-24) · ⛔ SUPERSEDED by §6 — E-4 (the flow spawns and outfits ⇒ the deploy server spawns and equips, E-10) · E-5 + §4 row 3 (an episode names its trainees ⇒ independent of players, E-14) · E-9 (devices later ⇒ binoculars in slice 1, E-19)
 known-conflict: none
 related-designs:
   - DESIGN_Trainee_Training_And_Assessment.md — OWNS training management (sessions, attempts, the station flow); THIS document adds the CHECK-IN that starts a station's session and the equipment it brings
@@ -277,3 +277,71 @@ one site has one spawn point standing at its firing line.*
 | ⚠ `stations.json`'s `lane` becomes a default SPAWN POINT (and, for a range, the site it belongs to) | ⭐ rename it `spawn` (`"spawn": "@Lane1FP"`); the site follows from the spawn point's link |
 | ⚠ a spawn point linked to a site where NO episode runs | ⭐ he falls back to the scenario's evaluation if it has one, else no attempt (E-23); the station says *"no course running on Range 1"* |
 | ⚠ two trainees sent to one spawn point | ⭐ a point-sized spawn point holds one man at a time; the second is refused (*"@Alpha1 is taken by Pvt. Král"*) |
+
+## 8. `training/stations.json` — the full example *(🔒 user, `2026-11-29`: "What is inside the stations.json file? Can you give me some example?")*
+
+⭐ SUPERSEDES §3's `stations.json` example (it predates §7: `lane` → per-scenario `spawns`; `laneCalibration` → `trackerCalibration`).
+
+```jsonc
+{
+  "schemaVersion": 1,
+  "stations": [
+    {
+      "id": "lane-3-pc",                        // the station's id: what a check-in names, and the T1 screen's top bar shows
+      "name": "Range — Lane 3",
+      "node": "lane-3-pc",                      // the cluster node (machine) that IS this station
+      "active": true,
+      "modes": ["selfTraining", "instructorLed"],
+
+      "spawns": {                                // ⭐ the DEFAULT spawn point when a check-in names none — PER SCENARIO, since a key lives in one scenario
+        "ranges/flat-range": "@Lane3FP",         //   the range host: this station's firing point (its site @Range3 follows from the point's link)
+        "ranges/flat-range-night": "@Lane3FP"
+      },                                         //   any other scenario: the check-in must name a spawn point or a role
+
+      "trackerHub": {                            // where this station's replicas are tracked
+        "driver": "vive-lighthouse",
+        "endpoint": "localhost:7000"
+      },
+      "trackerCalibration": {                    // tracker space → the spawn point's frame (measured once by the installer)
+        "originM": [0.12, -0.04, 0.00],          //   where the physical firing position is in tracker space
+        "headingDeg": 1.5,                       //   the physical down-range direction vs the tracker's axis
+        "scale": 1.0,
+        "calibratedUtc": "2026-11-20T10:00:00Z", "by": "installer:svoboda"
+      },
+
+      "rack": ["R-0417", "R-0418", "P-0021"],    // replicas normally kept here: the T1 screen offers these (a check-in may bring any free replica)
+
+      "checkIn": {
+        "screen": true,                          // the T1 screen may check in (PIN)
+        "external": ["armoury-kiosk-1", "ios-instructor"],   // registered sources allowed to check trainees in here
+        "maxTrainees": 1                         // a lane holds one trainee
+      },
+
+      "version": 3
+    },
+    {
+      "id": "desk-07",                            // an ordinary desktop station: no hardware, any scenario
+      "name": "Training room — desk 7",
+      "node": "desk-07",
+      "active": true,
+      "modes": ["selfTraining"],
+      "spawns": {},                              // none: the scenario's trainee spawn point (navigation's start) is used
+      "trackerHub": null,
+      "trackerCalibration": null,
+      "rack": ["B-V01"],                         // the VIRTUAL binoculars of slice 1 (driver "virtual", no hardware)
+      "checkIn": { "screen": true, "external": [], "maxTrainees": 1 },
+      "version": 1
+    }
+  ]
+}
+```
+
+| field | used by | rule |
+|---|---|---|
+| `id`, `node` | the check-in, the service, the flow | the station that receives the check-in is the node that spawns and possesses |
+| `spawns` | the check-in's default spawn point | keyed by SCENARIO path; a spawn point key is meaningful only inside its scenario. No entry ⇒ the check-in names a point or a role, or the scenario's trainee spawn point is used |
+| `trackerHub`, `trackerCalibration` | the replica adapters on this station | the adapter maps tracker space → the spawn point's frame (this), then applies the replica's own tracker → muzzle offset (`replicas.json`) |
+| `rack` | the T1 screen's replica picker | a convenience list, not ownership: a replica is free or held (§5 E-6) whatever rack it sits on |
+| `checkIn.external` | the service, on an outside check-in | only these registered sources may check trainees in at this station |
+| `maxTrainees` | the service | a lane holds 1; a group room may hold more (each with his own replicas and spawn point) |
+| `version` | the store | a versioned file, refused on a stale write (§4 rules) |
