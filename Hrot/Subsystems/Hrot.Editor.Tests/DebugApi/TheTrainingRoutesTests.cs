@@ -1,0 +1,170 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Fdp.Toolkit.Orchestration;
+using Fdp.Toolkit.Runner;
+using Hrot.Editor.DebugApi;
+using Xunit;
+
+namespace Hrot.Editor.Tests;
+
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class TrainingEditorCollection { public const string Name = "TrainingEditor"; }
+
+/// <summary>
+/// One real headless editor, started through the ONE host start (so the NAS is seeded, §22) with its debug API on a free port — shared by the CE-4722 rails.
+/// The routes run on the main thread, so every call pumps the editor's frames meanwhile.
+/// </summary>
+public sealed class TrainingEditorFixture : IDisposable
+{
+    public EditorSubsystem Editor { get; } = new();
+    public int Port { get; } = DebugApiTestHost.FreePort();
+    private readonly HttpClient _client = new() { Timeout = TimeSpan.FromSeconds(120) };
+
+    public TrainingEditorFixture()
+    {
+        string? before = Environment.GetEnvironmentVariable("HROT_DEBUG_API_PORT");
+        Environment.SetEnvironmentVariable("HROT_DEBUG_API_PORT", Port.ToString());
+        try { new SubsystemOrchestrator(new ISubsystem[] { Editor }, new RunnerOptions { Headless = true }).Initialize(); }
+        finally { Environment.SetEnvironmentVariable("HROT_DEBUG_API_PORT", before); }
+    }
+
+    public (System.Net.HttpStatusCode Status, string Body) Call(string method, string path, string json = "{}")
+    {
+        var task = method == "GET"
+            ? _client.GetAsync($"http://localhost:{Port}{path}")
+            : _client.PostAsync($"http://localhost:{Port}{path}", new StringContent(json, System.Text.Encoding.UTF8, "application/json"));
+        var until = DateTime.UtcNow.AddSeconds(90);
+        while (!task.IsCompleted && DateTime.UtcNow < until) { Editor.Update(0.016f); System.Threading.Thread.Sleep(1); }
+        Assert.True(task.IsCompleted, $"{method} {path} did not answer in 90 s");
+        var response = task.GetAwaiter().GetResult();
+        return (response.StatusCode, response.Content.ReadAsStringAsync().GetAwaiter().GetResult());
+    }
+
+    public (System.Net.HttpStatusCode Status, JsonNode Body) Json(string method, string path, string json = "{}")
+    {
+        var (status, body) = Call(method, path, json);
+        var parsed = JsonNode.Parse(body)!;
+        return (status, parsed["data"] ?? parsed);   // the host's envelope is {ok, data, error}
+    }
+
+    public void Dispose() { try { Editor.Shutdown(); } finally { _client.Dispose(); } }
+}
+
+/// <summary>
+/// ⭐ CE-4722 (DESIGN_Training_Data_And_Rules §24) — the editor owns ONE embedded training service; its debug routes read the store and move ONLY the
+/// service's clock. 🔴 Red-proofs: the clock route ignoring <c>addHours</c> ⇒ <c>TrainingClock_MovesOnlyTheServiceClock</c>; the editor not passing
+/// <c>training:</c> to its debug service ⇒ <c>EditorPassesItsTrainingHost</c>.
+/// </summary>
+[Collection(TrainingEditorCollection.Name)]
+public sealed class TheTrainingRoutesTests : IClassFixture<TrainingEditorFixture>
+{
+    private readonly TrainingEditorFixture _f;
+    public TheTrainingRoutesTests(TrainingEditorFixture f) => _f = f;
+
+    private static JsonNode Data(string body) { var n = JsonNode.Parse(body)!; return n["data"] ?? n; }
+
+    private static readonly string[] Routes =
+    {
+        "/training/clock", "/training/store/trainees", "/training/store/trainee", "/training/store/plans", "/training/store/progress",
+    };
+
+    [Fact(Timeout = 180_000)]
+    public void TrainingRoutes_ListedInHelp()
+    {
+        foreach (var (m, p) in new[] { ("GET", "/training/clock"), ("POST", "/training/clock"), ("GET", "/training/store/trainees"), ("GET", "/training/store/trainee"),
+                                       ("GET", "/training/store/plans"), ("GET", "/training/store/progress") })
+            Assert.True(DebugApiRouteDocs.ByRoute.ContainsKey((m, p)), $"{m} {p} has no RouteDoc");
+        Assert.Contains(DebugApiHost.EnumerateRouteTemplates(), r => r.Method == "POST" && r.Template == "/training/clock");
+
+        var (status, help) = _f.Call("GET", "/help");
+        Assert.Equal(System.Net.HttpStatusCode.OK, status);
+        foreach (string route in Routes) Assert.Contains(route, help);
+        Assert.Contains("addHours", help);
+    }
+
+    [Fact(Timeout = 180_000)]
+    public void TrainingClock_MovesOnlyTheServiceClock()
+    {
+        var host = _f.Editor.TrainingHost!;
+        double SimTime() => _f.Editor.TimeControllerForTest!.GetCurrentState().TotalTime;
+        double sim0 = SimTime();
+        Assert.Equal(sim0, SimTime());   // the editor's sim is idle: a stable baseline to compare against
+
+        var before = _f.Json("GET", "/training/clock");
+        Assert.Equal(System.Net.HttpStatusCode.OK, before.Status);
+        Assert.InRange(before.Body["offsetSeconds"]!.GetValue<double>(), -1, 1);
+
+        var moved = _f.Json("POST", "/training/clock", "{\"addHours\": 25}");
+        Assert.Equal(System.Net.HttpStatusCode.OK, moved.Status);
+        Assert.InRange(moved.Body["offsetSeconds"]!.GetValue<double>(), 25 * 3600 - 1, 25 * 3600 + 1);
+        Assert.InRange((host.Clock.UtcNow - DateTime.UtcNow).TotalHours, 24.99, 25.01);               // the SERVICE's clock moved…
+        Assert.Equal(sim0, SimTime());                                                                 // …and the world's sim time did not
+
+        // an absolute time; both keys, none and nonsense are refused
+        var absolute = _f.Json("POST", "/training/clock", "{\"utc\": \"2030-01-01T00:00:00Z\"}");
+        Assert.Equal(System.Net.HttpStatusCode.OK, absolute.Status);
+        Assert.InRange((host.Clock.UtcNow - new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds, 0, 30);
+        Assert.StartsWith("2030-01-01T00:00:", absolute.Body["utc"]!.GetValue<string>());
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, _f.Call("POST", "/training/clock", "{\"utc\": \"2030-01-01T00:00:00Z\", \"addHours\": 1}").Status);
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, _f.Call("POST", "/training/clock", "{}").Status);
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, _f.Call("POST", "/training/clock", "{\"utc\": \"soon\"}").Status);
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, _f.Call("POST", "/training/clock", "{\"addHours\": \"many\"}").Status);
+        Assert.Equal(sim0, SimTime());
+
+        host.Clock.Add(-host.Clock.Offset);   // leave the shared editor's service clock on the system's
+    }
+
+    [Fact(Timeout = 180_000)]
+    public void TrainingStoreView_NeverShowsACredential()
+    {
+        string nas = ContentLayout.NasRoot;
+        string credFile = Path.Combine(nas, "training", "private", "credentials", "trainee", "dev-trainee-1.json");
+        Assert.True(File.Exists(credFile), "the host start seeds the dev credentials, so there is something to hide: " + credFile);
+        string hash = JsonNode.Parse(File.ReadAllText(credFile))!["hash"]!.GetValue<string>();
+        string salt = JsonNode.Parse(File.ReadAllText(credFile))!["salt"]!.GetValue<string>();
+
+        var answers = new[]
+        {
+            _f.Call("GET", "/training/store/trainees"), _f.Call("GET", "/training/store/trainee?key=dev-trainee-1"), _f.Call("GET", "/training/store/plans"),
+            _f.Call("GET", "/training/store/progress?key=dev-trainee-1"), _f.Call("GET", "/training/store/trainee?key=dev-trainee-3"),
+        };
+        Assert.All(answers, a => Assert.Equal(System.Net.HttpStatusCode.OK, a.Status));
+        foreach (var (_, body) in answers)
+        {
+            Assert.DoesNotMatch(new Regex("\"(salt|hash|passwordHash|secretHash|pin|iterations|algorithm|failedAttempts|lockedUntil)\"\\s*:", RegexOptions.IgnoreCase), body);
+            Assert.DoesNotContain(hash, body);
+            Assert.DoesNotContain(salt, body);
+        }
+
+        // and the view shows what it should: the seeded roster, the plan, a computed progress
+        var trainees = Data(answers[0].Body)["trainees"]!.AsArray().Select(t => t!["key"]!.GetValue<string>()).ToArray();
+        Assert.Contains("dev-trainee-1", trainees); Assert.Contains("dev-trainee-3", trainees);
+        Assert.Contains(Data(answers[2].Body)["plans"]!.AsArray(), p => p!["id"]!.GetValue<string>() == "nav-basic");
+        Assert.NotNull(Data(answers[3].Body)["progress"]!["areas"]);
+        Assert.Equal("dev-trainee-1", Data(answers[1].Body)["trainee"]!["key"]!.GetValue<string>());
+
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, _f.Call("GET", "/training/store/trainee?key=nobody-here").Status);
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, _f.Call("GET", "/training/store/progress?key=nobody-here").Status);
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, _f.Call("GET", "/training/store/trainee").Status);
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, _f.Call("GET", "/training/store/trainee?key=..%2Fx").Status);   // a path escape is refused, not read
+    }
+
+    /// <summary>
+    /// ⭐ CE-4722 (§24 ED-2) — the forwarding rail: the debug service the EDITOR composes holds the editor's own training host (a production caller that HAS a
+    /// dependency must pass it). Asserted on the CONSTRUCTED service of a real headless editor, and through its route.
+    /// </summary>
+    [Fact(Timeout = 180_000)]
+    public void EditorPassesItsTrainingHost()
+    {
+        var editorHost = _f.Editor.TrainingHost;
+        Assert.NotNull(editorHost);
+        var service = _f.Editor.DebugApiServiceForTest;
+        Assert.NotNull(service);
+        Assert.Same(editorHost, service!.TrainingHostInUse);
+        Assert.Equal(System.Net.HttpStatusCode.OK, _f.Call("GET", "/training/clock").Status);   // not "training is not hosted here"
+    }
+}

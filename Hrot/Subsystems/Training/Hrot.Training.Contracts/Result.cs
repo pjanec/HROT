@@ -24,5 +24,5 @@ public enum RefusalCode
     NotCheckedIn, CheckInElsewhere, CheckedOut, ReplicaBusy, ReplicaInactive, ReplicaNotSeen, UnknownStation, StationInactive,
     PositionTaken, UnknownPosition, PositionHardwareNotSeen, CabinFull,
     // §10.2 — named by the request itself, added beyond SC-4 for the fake
-    UnknownTrainee, UnknownReplica,
+    UnknownTrainee, UnknownReplica, TraineeInactive,
 }

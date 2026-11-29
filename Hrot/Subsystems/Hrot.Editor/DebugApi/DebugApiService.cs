@@ -642,8 +642,11 @@ namespace Hrot.Editor.DebugApi
             Func<Guid, Fdp.Toolkit.Orchestration.UnsavedCheckOutcome?>? unsavedCheck = null,
             Func<bool?>? scenarioDirty = null,
             // ⭐⭐ CE-3344 (R-3069) — the editor's node's ONE cluster read model; CanOperate gates the HTTP cluster routes. ⛔ The editor HOLDS it (silent-default rule).
-            Func<Fdp.Toolkit.Orchestration.ClusterView?>? clusterView = null)
+            Func<Fdp.Toolkit.Orchestration.ClusterView?>? clusterView = null,
+            // ⭐ CE-4722 (§24 ED-2) — the editor's ONE training host (/training/*). ⛔ The editor HOLDS it; ⛔ a player node has none (it answers "not hosted here").
+            Func<Hrot.Training.Hosting.TrainingHost?>? training = null)
         {
+            _training = training;
             _editorClusterView = clusterView;
             _editorRecordLiveRunsOff = recordLiveRunsOff;
             _editorAskToKeepRecordings = askToKeepRecordings;

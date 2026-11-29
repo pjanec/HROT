@@ -1405,6 +1405,18 @@ namespace Hrot.Editor.DebugApi
                 return error is null ? Ok(node) : Fail(400, error);
             })));
 
+            // ⭐ CE-4722 (DESIGN_Training_Data_And_Rules §24 ED-3) — the editor's training service: its clock and a read-only view of the store (never a credential).
+            _routes.Add(new("GET", "/training/clock", _ => RunMainResult(s => { var (n, e, st) = s.GetTrainingClock(); return e is null ? Ok(n) : Fail(st, e); })));
+            _routes.Add(new("POST", "/training/clock", ctx => RunMainResult(s =>
+            {
+                var (n, e, st) = s.SetTrainingClock(ctx.Body?["utc"], ctx.Body?["addHours"]);
+                return e is null ? Ok(n) : Fail(st, e);
+            })));
+            _routes.Add(new("GET", "/training/store/trainees", _ => RunMainResult(s => { var (n, e, st) = s.GetTrainingTrainees(); return e is null ? Ok(n) : Fail(st, e); })));
+            _routes.Add(new("GET", "/training/store/trainee", ctx => RunMainResult(s => { var (n, e, st) = s.GetTrainingTrainee(ctx.Query("key")); return e is null ? Ok(n) : Fail(st, e); })));
+            _routes.Add(new("GET", "/training/store/plans", _ => RunMainResult(s => { var (n, e, st) = s.GetTrainingPlans(); return e is null ? Ok(n) : Fail(st, e); })));
+            _routes.Add(new("GET", "/training/store/progress", ctx => RunMainResult(s => { var (n, e, st) = s.GetTrainingProgress(ctx.Query("key")); return e is null ? Ok(n) : Fail(st, e); })));
+
             _routes.Add(new("GET", "/selection", async _ =>
             {
                 var node = await _jobQueue.RunOnMainThread(() => Service().GetSelection()).ConfigureAwait(false);

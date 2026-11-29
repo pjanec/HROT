@@ -18,8 +18,9 @@ i will start the backend lane in parallel"*. R-4302: no guided ammunition in tra
 - ✅ CE-4718 `dd188f9c21` + CE-4717 `bd5de04afd` — the rules engine, 28 rails; as-built §20.
 - ✅ **H-1** `701f8b8081` — the contract + `FakeTrainingService` (§21), announced to backend by `NOTE_Coordinator_To_Backend_Training_Service.md`.
 - ✅ CE-4719 the seed `e0967f227f` + `98431872fe` (§22).
-- ⏳ CE-4720 the embedded service (§23), with the worker.
-- NEXT: CE-4722, CE-4723 + CE-4724 (H-2).
+- ✅ CE-4720 the embedded service `0cf5efbca1` (§23); NOTE to backend on `IStationCatalog`.
+- ✅ CE-4722 the editor's host + debug routes + test clock `cc5e847ec1` (§24).
+- NEXT: CE-4723 + CE-4724 (H-2 for backend), then CE-4721 (the spool).
 - Waiting on backend: H-3 (`TraineeOf` + check-out, CE-4732 / CE-4733) before CE-4743 / CE-4745.
 
 ## 2. How

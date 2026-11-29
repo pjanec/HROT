@@ -2,7 +2,7 @@
 state: LIVE
 build-state: §19 the store BUILT (CE-4716); §20 the rules engine BUILT (CE-4718, CE-4717); the rest DESIGN — a pre-implementation DRAFT of every file format, rule and API shape, written to expose gaps (user, `2026-11-29`); not built
 updated: 2026-11-29 (§20 the RULES ENGINE ready to build — pure functions, CE-4718 before CE-4717) · 2026-11-29 (§19 the STORE ready to build — ITrainingStore, JsonFolderTrainingStore, the records, ST-1–ST-8 and its rails; CE-4716) · 2026-11-29 (§18 the second review folded in: one id table (runId per run, the station mints the attempt id, the role in runKey), MacroInsertion copies EpisodeTag, every verdict is his member root, a per-instance close, the episode payload grows and Stop is two steps, late joiners evaluated over their own window, death / respawn, the replication table; ids prefixed TDR-) · 2026-11-29 (§17 the stored attempt distinguishes scenario and episode runs: the run union, runKey, runId, verdictSource, the sim window, the recording union, attempt schemaVersion 2) · 2026-11-29 (§16 the episode's final evaluation: the exercise's closing machinery scoped by ONE PhaseOf(world, self), EpisodeResult, EndEpisode sharing EndExercise's code, ending ≠ removing) · 2026-11-29 (§15 a plan step runs a SCENARIO or an EPISODE (run: {scenario} | {episode, host, args}); the training block in the run's own file; host scenarios; the flow's two load paths; EpisodeResult; slice 1 builds the scenario path only) · 2026-11-29 (§14 a worked example: the nav-basic plan, one trainee through 8 attempts with exact numbers, the variants guided / in-order / release / no re-training; the TR-S2a rails) · 2026-11-29 (§13 unlocking / recommending / imposing in one picture — criteria are data, evaluation only in the service, the recommender's policy chosen per plan) · 2026-11-29 (§12 the async ITrainingService, simplified: Task + Result<T> with refusals as values, the flow polls in its tick) · 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
-current-answer: ⭐ §23 the embedded service (CE-4720, READY-TO-BUILD) · ⭐ §22 the seed (CE-4719, BUILT — see its AS BUILT) · ⭐ §21 the service contract + fake (H-1, BUILT — see its AS BUILT) · ⭐ §20 the rules engine (CE-4718 + CE-4717, BUILT — see its AS BUILT) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
+current-answer: ⭐ §24 the editor's service + debug routes + test clock (CE-4722, BUILT — see its AS BUILT) · ⭐ §23 the embedded service (CE-4720, BUILT — see its AS BUILT) · ⭐ §22 the seed (CE-4719, BUILT — see its AS BUILT) · ⭐ §21 the service contract + fake (H-1, BUILT — see its AS BUILT) · ⭐ §20 the rules engine (CE-4718 + CE-4717, BUILT — see its AS BUILT) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §22 — §8's `data/shared/training/` (the seed's source is `<repo>/training/`, SD-1) · ⛔ SUPERSEDED by §21 — §12's `AttemptId(Guid)`, its server-issued id, `ScenarioStamp` in StartAttempt and the DTO names StepState / Recommendation (SC-2, SC-3) · ⛔ SUPERSEDED by §18 — S-3 and §17.1's id rows (one id table, TDR-1) · V-3's episode Outcome as the verdict (TDR-3) · G-4b's station-side TraineeOf stamp (stations §19 TST-4) · P-3 / P-6 where they mint ids (TDR-1) · ⛔ SUPERSEDED by §17 — §4.5's attempt `scenario` field and §12's ScenarioStamp / AttemptDraft shape (now the run union, schemaVersion 2) · ⛔ SUPERSEDED by §15 — §4.2's step field "scenario" (now "run", read compatibly) · §12's ScenarioStamp (now RunStamp) · ⛔ SUPERSEDED by §10 — §3's `trainee` / `root` / in-scenario `indicators` (G-5c) · §6 StartAttempt at the Start button (G-4b) · §9 G-14 erase (deleted instead) · the §7 sequence's StartAttempt position
 known-conflict: none
@@ -1491,3 +1491,66 @@ generator rail, so byte-for-byte the store's format). Rails `Seed_FreshNas`, `Se
 `CE4719_SaveToGit_NeverCopiesTheTrainingTree`) ② ⭐ a credential is skipped whenever its TARGET subject record exists and is not dev (review finding: a
 real trainee with a dev key and no credential would have received the dev PIN) ③ `nav-basic` uses §15.1's `run: {scenario}` form ④ `schema.json` is not
 seeded (the store writes it).
+
+⭐ **§23 AS BUILT (`2026-11-29`, `0cf5efbca1`)** — `TrainingService` (partial: core + `TrainingService.CheckIns.cs`), `EmbeddedTrainingService` (`.Core`),
+`TrainingServiceOptions` (+ `HostRole` "editor"), `CheckInPhase`, `IStepCatalog` / `ScenarioInfo` / `InMemoryStepCatalog`, `IStationCatalog` /
+`InMemoryStationCatalog`; Contracts `StationDef`, `PositionDef`, `ReplicaDef`, `RefusalCode.TraineeInactive`. Rails `LogIn_Lockout`, `LogIn_OneSession`,
+`StartAttempt_RefusesALockedStep`, `RecordAttempt_Idempotent`, `Abandoned_Sweep`, `CheckIn_Lifecycle`, `Replica_Holding`, `Levels_And_History` + the
+abstract `TrainingServiceContract` (`Contract_RoundTrip`, run by `EmbeddedTrainingServiceContract` on a store seeded from the real `<repo>/training/`):
+51 green. Red-proved: no `LockedUntil` · no offer re-check · a double append · replicas freed on `WaitCheckIn`. ⚠ **Deviations, argued:**
+① the N-th wrong PIN locks and keeps the count; a lifted lock restarts it ② log-in also checks the station (`UnknownStation` / `StationInactive`); no
+credential ⇒ `WrongPin`; an inactive trainee ⇒ `TraineeInactive` ③ ⭐ `runKey` = `<runId>@<role>` (§18.1 wins over §17 S-2's grouping key — the statistics
+group by `run.scenario.path` / the course + args hash, read from `run`) ④ `RootScore` is null on a recorded attempt (`AttemptDraft` carries none); an
+offer's `Best` is the best root score, else the mean indicator score ⑤ `StartAttempt` answers `ScenarioChanged` when the plan version or the scenario's
+content hash differs from the catalogue's ⑥ check-out, a refusal and a departure report each write the session's unrecorded attempts Aborted ("left the
+lane" · "check-in refused" · "station lost") and end the session ⑦ `Open → Refused` is `TrainingService.RefuseCheckIn` (core only — no contract call);
+`PhaseOf` is core only ⑧ `CheckInInfo.State` "ready" / "playing" ⑨ a check-in reuses the trainee's log-in session at that station ⑩ `Offer.Guided` when
+any assigned plan is guided. ⚠ **Known:** started attempts and check-ins live in memory (SV-2 / SV-6) — after a service restart an attempt started before
+it is never written `Abandoned` (it simply has no file); the spool (CE-4721) records the station's side.
+
+## 24. The service IN THE EDITOR, its debug routes and the test clock, READY-TO-BUILD *(CE-4722)*
+
+⭐ D-1 / D-3, the part that does not need the station flow: the editor OWNS one embedded service, the debug API reads it and moves its clock. ⚠ D-1's FLOW
+routes (`/training/login`, `/choose`, `/start`, `/giveup`, `/debrief/close` …) call `ITrainingFlow`, which is CE-4726 (stage 4) — they land there, on this
+same owner.
+
+**INVENTORY (§24):** `Hrot/Subsystems/Hrot.Editor/EditorSubsystem.cs:1875` (the editor builds its `DebugApiService`; optional dependencies are constructor
+parameters) · `DebugApiHost.cs` (`_routes.Add(new("GET", "/timeline/lanes", …))`, `RunMain` / `RunMainResult`) · `RouteDoc.cs` (what `/help` lists) ·
+`Stride/HrotStrideApp.Game/StrideNodeShell.cs:602` (a player node's debug service — ⛔ no training owner there: a player reaches the service through the
+remote client, CE-4752) · the built `EmbeddedTrainingService` + `ITrainingClock` · the seed already runs at editor start (§22) · Coverage could not be
+checked.
+
+```mermaid
+graph TD
+  ES[EditorSubsystem — start] -->|after the seed| TH[TrainingHost.ForNas — ONE per editor]
+  TH --> SVC[EmbeddedTrainingService over NAS training/]
+  TH --> CLK[AdjustableTrainingClock — UTC + an offset]
+  ES -->|passes Func of TrainingHost| DBG[DebugApiService]
+  DBG -->|/training/clock · /training/store/*| TH
+  FLOW[TrainingFlowSystem — CE-4726, later] -.the same owner.-> TH
+  SN[StrideNodeShell — a player node] -.no training owner — remote client, CE-4752.-> X[ ]
+```
+
+*What the picture shows that prose hid: the debug routes and the coming station flow must talk to the SAME service object (or the routes would read a store
+the flow never wrote) — so the editor owns one `TrainingHost` and hands it to both; the player node deliberately has none.*
+
+| # | decision | why |
+|---|---|---|
+| ED-1 | ⭐⭐⭐ **`Hrot.Training.Hosting.TrainingHost`** (`ForNas(nasRoot, options)`): the store at `<nas>/training`, an `AdjustableTrainingClock`, the embedded service, and the two in-memory catalogues (empty until CE-4725 / CE-4730 fill them). **The editor builds ONE after the seed** and keeps it | one owner the flow (CE-4726) and the routes share |
+| ED-2 | ⭐⭐ **`DebugApiService` takes `Func<TrainingHost?> training`**; the editor passes its host. ⭐ A forwarding rail asserts the CONSTRUCTED debug service in the editor composition holds the editor's host (CLAUDE.md "a production caller that HAS a dependency must pass it") | the silent-default pattern |
+| ED-3 | ⭐⭐ **routes** (each in `RouteDoc`, so `/help` lists them): `GET /training/clock` · `POST /training/clock {utc}` or `{addHours}` (moves ONLY the service clock — sim time untouched) · `GET /training/store/trainees` (incl. deleted, flagged) · `GET /training/store/trainee?key=` (the record + attempts + events — ⛔ never a credential) · `GET /training/store/plans` · `GET /training/store/progress?key=` (computed by the service core, no session) | D-1, D-3; machine drivability |
+| ED-4 | ⭐ **no extra dev gate on the clock**: the debug API is itself a development surface (it runs only with its port on) | the existing debug-API model |
+
+**The rails:** `TrainingRoutes_ListedInHelp` · `TrainingClock_MovesOnlyTheServiceClock` (POST `addHours: 25` ⇒ the service's `UtcNow` +25 h, the world's sim
+time unchanged) · `TrainingStoreView_NeverShowsACredential` (no `salt` / `hash` in any `/training/store/*` answer) · `EditorPassesItsTrainingHost` (the
+forwarding rail, ED-2).
+
+⭐ **§24 AS BUILT (`2026-11-29`, `cc5e847ec1`)** — `Hrot.Training/Hosting/TrainingHost.cs` + `AdjustableTrainingClock.cs`; `TrainingService.ProgressOf(key)`
+(`GetProgress` reuses it); the editor builds its host in `EditorSubsystem.Initialize` (`TrainingHost.ForNas(ContentLayout.NasRoot)`) — the seed runs
+before it on both start paths (`SubsystemOrchestrator.Initialize`, `EditorStrideSubsystem`) — ⭐ also with the debug port OFF (the station flow needs it);
+public `EditorSubsystem.TrainingHost`. Routes in `DebugApiService.Training.cs` + `DebugApiHost.cs` + six `RouteDoc`s. Rails: `HostingRails` (2) +
+`Hrot.Editor.Tests/DebugApi/TheTrainingRoutesTests` (the four §24 rails, on ONE real headless editor started through the orchestrator — the forwarding rail
+asserts the CONSTRUCTED debug service); the route-conformance classes (`EveryRouteIsDocumentedTests`, `EveryRouteReadsItsParamsWhereDerivedTests`,
+`AgentGuideTests`, `DebugApiRouteSidesTests`) 46 / 0 with them. Red-proved: `addHours` ignored · the `training:` argument dropped. ⚠ **Deviations:** answers in
+the host's `{ok, data, error}` envelope; a clock move takes exactly one of `utc` / `addHours` (else 400) and keeps running from the new value; the trainee
+list adds `isDeleted`; the clock rail reads sim time through the time controller (`/sim/state`'s `totalTime` is null on a headless editor).
