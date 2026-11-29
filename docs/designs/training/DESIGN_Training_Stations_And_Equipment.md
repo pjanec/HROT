@@ -1,10 +1,10 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — not built (user, `2026-11-29`)
-updated: 2026-11-29 (§8 the full stations.json example: per-scenario default spawn points, tracker hub + calibration, rack, check-in sources) · 2026-11-29 (§7 round 3: spawn POINTS and episode SITES are separate, linked entities; a lane is a preset (one site + one spawn point); the check-in names a spawn point or a role; association by assignment through the spawn point's site) · 2026-11-29 (§6 round 2: ONE spawn path through the deploy server (DeployRequest + Trainee + Devices), a ShootingLane IS a spawn area, episodes independent of players, association by place, an attempt = one participation, leaving closes his instance, binoculars prove the device path in slice 1) · 2026-11-29 (first draft — CHECK-IN: an outside system says "trainee X with replicas R… is at station S"; stations and replicas as registered data; spawning the trainee with his weapon and his rifle device bound to the physical replica; how evaluation learns who the trainee is, for scenarios and episodes, one or many)
-current-answer: ⭐ §8 stations.json · ⭐ §7 (E-20–E-26: spawn points vs sites) · ⭐ §6 (E-10–E-19, WINS over E-4 / E-5 and §4 rows 2–3 where they differ) · the whole document
+updated: 2026-11-29 (§9 the full replicas.json example: device type, kit, tracker, calibration, the driver's channel → element map, outputs, maintenance; held state is runtime only) · 2026-11-29 (§8 the full stations.json example: per-scenario default spawn points, tracker hub + calibration, rack, check-in sources) · 2026-11-29 (§7 round 3: spawn POINTS and episode SITES are separate, linked entities; a lane is a preset (one site + one spawn point); the check-in names a spawn point or a role; association by assignment through the spawn point's site) · 2026-11-29 (§6 round 2: ONE spawn path through the deploy server (DeployRequest + Trainee + Devices), a ShootingLane IS a spawn area, episodes independent of players, association by place, an attempt = one participation, leaving closes his instance, binoculars prove the device path in slice 1) · 2026-11-29 (first draft — CHECK-IN: an outside system says "trainee X with replicas R… is at station S"; stations and replicas as registered data; spawning the trainee with his weapon and his rifle device bound to the physical replica; how evaluation learns who the trainee is, for scenarios and episodes, one or many)
+current-answer: ⭐ §9 replicas.json · ⭐ §8 stations.json · ⭐ §7 (E-20–E-26: spawn points vs sites) · ⭐ §6 (E-10–E-19, WINS over E-4 / E-5 and §4 rows 2–3 where they differ) · the whole document
 stale-below: nothing
-known-rot: ⛔ SUPERSEDED by §8 — §3's stations.json example (lane, laneCalibration) · ⛔ SUPERSEDED by §7 — §6 E-11 (a lane IS a spawn area ⇒ a site + a spawn point, E-20 / E-21), E-15 (association by place ⇒ by assignment, E-23), E-16 (members: lane ⇒ members: site, E-24) · ⛔ SUPERSEDED by §6 — E-4 (the flow spawns and outfits ⇒ the deploy server spawns and equips, E-10) · E-5 + §4 row 3 (an episode names its trainees ⇒ independent of players, E-14) · E-9 (devices later ⇒ binoculars in slice 1, E-19)
+known-rot: ⛔ SUPERSEDED by §8 / §9 — §3's stations.json and replicas.json examples · ⛔ SUPERSEDED by §7 — §6 E-11 (a lane IS a spawn area ⇒ a site + a spawn point, E-20 / E-21), E-15 (association by place ⇒ by assignment, E-23), E-16 (members: lane ⇒ members: site, E-24) · ⛔ SUPERSEDED by §6 — E-4 (the flow spawns and outfits ⇒ the deploy server spawns and equips, E-10) · E-5 + §4 row 3 (an episode names its trainees ⇒ independent of players, E-14) · E-9 (devices later ⇒ binoculars in slice 1, E-19)
 known-conflict: none
 related-designs:
   - DESIGN_Trainee_Training_And_Assessment.md — OWNS training management (sessions, attempts, the station flow); THIS document adds the CHECK-IN that starts a station's session and the equipment it brings
@@ -345,3 +345,78 @@ one site has one spawn point standing at its firing line.*
 | `checkIn.external` | the service, on an outside check-in | only these registered sources may check trainees in at this station |
 | `maxTrainees` | the service | a lane holds 1; a group room may hold more (each with his own replicas and spawn point) |
 | `version` | the store | a versioned file, refused on a stale write (§4 rules) |
+
+## 9. `training/equipment/replicas.json` — the full example *(🔒 user, `2026-11-29`: "show an example of replicas.json too")*
+
+⭐ SUPERSEDES §3's short `replicas.json` example. A replica's ROW is its configuration; whether it is HELD right now is runtime state the service keeps
+(§5 E-6), never written here.
+
+```jsonc
+{
+  "schemaVersion": 1,
+  "replicas": [
+    {
+      "id": "R-0417",                              // the tag on the replica (a label, a barcode or an RFID read by the armoury)
+      "name": "Rifle replica 17",
+      "kind": "rifle",                             // rifle · pistol · grenadeLauncher · rpg · binoculars · rangefinder · designator …
+      "deviceType": 650,                           // the device TKB type created for it (one per weapon kind; devices SD-S7, stations E-3)
+      "kit": "AR",                                 // the avatar's kit variant: the weapon he holds (Player Join S3)
+      "active": true,
+      "tracker": { "id": "T-12", "hub": "vive-lighthouse" },
+      "calibration": {                             // the replica's OWN geometry; the station's tracker calibration is applied before it
+        "trackerToMuzzleM": [0.42, 0.00, -0.03],   //   where the muzzle is, in the tracker puck's frame
+        "trackerToBoreDeg": [0.0, 0.3, 0.0],       //   the bore's direction vs the puck (yaw, pitch, roll)
+        "sightHeightM": 0.065,                     //   sight line above the bore (the zero solve, devices D-194)
+        "calibratedUtc": "2026-11-18T09:30:00Z", "by": "armourer:dvorak"
+      },
+      "driver": {                                  // how the station reads its inputs
+        "type": "replica-usb-hid",
+        "usb": { "vendorId": "0x1209", "productId": "0x4F21", "serial": "RF17-0417" },
+        "inputs": {                                //   hardware channel → the device type's ELEMENT name (devices D-142)
+          "button0": "Trigger",
+          "switch0": { "element": "Mode", "positions": { "0": "Safe", "1": "Single", "2": "Auto" } },
+          "axis0":   { "element": "TriggerSqueeze", "min": 0, "max": 1023 }   //   an analog trigger, if the replica has one
+        },
+        "outputs": { "rumble0": "Recoil" }         //   a recoil kicker fired on each shot, if fitted
+      },
+      "maintenance": { "rounds": 18240, "lastServiceUtc": "2026-10-02T00:00:00Z", "note": "trigger spring replaced" },
+      "version": 4
+    },
+    {
+      "id": "P-0021", "name": "Pistol replica 21", "kind": "pistol", "deviceType": 651, "kit": "PST", "active": true,
+      "tracker": { "id": "T-31", "hub": "vive-lighthouse" },
+      "calibration": { "trackerToMuzzleM": [0.11, 0.00, 0.02], "trackerToBoreDeg": [0.0, 0.0, 0.0], "sightHeightM": 0.020,
+                       "calibratedUtc": "2026-11-18T09:40:00Z", "by": "armourer:dvorak" },
+      "driver": { "type": "replica-usb-hid", "usb": { "vendorId": "0x1209", "productId": "0x4F22", "serial": "PS21-0021" },
+                  "inputs": { "button0": "Trigger", "switch0": { "element": "Mode", "positions": { "0": "Safe", "1": "Single" } } } },
+      "version": 2
+    },
+    {
+      "id": "A-0001", "name": "RPG replica 1", "kind": "rpg", "deviceType": 653, "kit": "RPG", "active": true,
+      "tracker": { "id": "T-41", "hub": "vive-lighthouse" },
+      "calibration": { "trackerToMuzzleM": [0.55, 0.00, 0.08], "trackerToBoreDeg": [0.0, 0.0, 0.0], "sightHeightM": 0.090,
+                       "calibratedUtc": "2026-11-18T10:05:00Z", "by": "armourer:dvorak" },
+      "driver": { "type": "replica-usb-hid", "usb": { "vendorId": "0x1209", "productId": "0x4F30", "serial": "RP01-0001" },
+                  "inputs": { "button0": "Trigger", "button1": "Arm" } },
+      "version": 1
+    },
+    {
+      "id": "B-V01",                               // ⭐ slice 1: a VIRTUAL replica — no hardware, proves the whole device path (§6 E-19)
+      "name": "Binoculars (virtual)", "kind": "binoculars", "deviceType": 641, "kit": null, "active": true,
+      "tracker": null, "calibration": null,
+      "driver": { "type": "virtual" },             // the station's virtual panel adapter is attached as its "replica" adapter
+      "version": 1
+    }
+  ]
+}
+```
+
+| field | used by | rule |
+|---|---|---|
+| `id` | the check-in, the service, the attempt | the tag on the physical object; unique; a replica is held by one trainee at a time (E-6) |
+| `kind`, `deviceType`, `kit` | the deploy server at spawn | equip `deviceType` in his hand station; give him `kit` (a device with no weapon, e.g. binoculars, has `kit: null` and keeps the role's kit) |
+| `tracker`, `calibration` | the replica's adapter on the station | the station's `trackerCalibration` (§8), then this row's tracker → muzzle / bore offsets, give the device's pose in the spawn point's frame |
+| `driver.inputs` | the adapter | maps each hardware channel to an ELEMENT NAME of the device type's descriptor, so the adapter sends the same element-keyed changes as every other source (devices D-142); a channel naming an element the device type lacks is a load-time error |
+| `driver.outputs` | the adapter | the device's panel outputs driven back to the hardware (a recoil kicker on a shot) |
+| `maintenance` | the web app (admin) | informational; the service counts `rounds` from the attempts' summaries |
+| `active: false` | the check-in | an inactive replica is refused (*"R-0417 is out of service"*) |
