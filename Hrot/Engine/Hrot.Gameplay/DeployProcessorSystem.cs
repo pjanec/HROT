@@ -249,6 +249,22 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         _offersDirty = true;   // the unit now shows its reserving station
     }
 
+    public const string InvalidParams = "InvalidParams";
+
+    /// <summary>⭐ CE-4735 (training stations §19 TST-14) — a device's params, checked STRICTLY against its behaviour's params DTO (and its validator) by the
+    /// host's check on the gate: null when it has none or they are fine, else <c>InvalidParams: &lt;device&gt;: &lt;the problems&gt;</c>.</summary>
+    private string? ParamsProblem(EntityRepository repo, in DeployDeviceWire device)
+    {
+        if (string.IsNullOrWhiteSpace(device.ParamsJson)) return null;
+        string name = device.Replica is { Length: > 0 } rep ? rep : "device " + device.TkbType;
+        if (_training?.ValidateParams is not { } validate) return $"{InvalidParams}: {name}: its params cannot be checked on this server";
+        string? behavior = repo.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>() && repo.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() is { } db
+                           && db.TryGetByType(device.TkbType, out var t) ? t?.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DeviceDefDto>()?.Behavior : null;
+        if (string.IsNullOrEmpty(behavior)) return $"{InvalidParams}: {name}: type {device.TkbType} has no behaviour to take params";
+        var problems = validate(behavior!, device.ParamsJson);
+        return problems.Count == 0 ? null : $"{InvalidParams}: {name}: {string.Join("; ", problems)}";
+    }
+
     private bool DevicesExist(EntityRepository repo, List<int>? ids)
     {
         if (ids is null) return true;
@@ -444,8 +460,11 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         int deviceCount = devices?.Count ?? 0;
         ushort used = 0;
         for (int d = 0; d < deviceCount; d++)
+        {
             if (Hrot.Common.EntityCreation.DeviceEquip.EquipAtSpawn(repo, 0, personType, side, devices![d].TkbType, devices[d].Seat, null, null, ref used, out _, out _) is { } deviceWhy)
             { Answer(r, false, deviceWhy, 0, r.UnitNetId); return; }
+            if (ParamsProblem(repo, devices[d]) is { } paramsWhy) { Answer(r, false, paramsWhy, 0, r.UnitNetId); return; }   // ⭐ CE-4735 (TST-14) — strict, before anything is made
+        }
         int unitNetId = _spawner(personType, at, comps);   // ⭐ CE-4266 — the man's network id, fixed by the request (pre-allocated)
         if (unitNetId == 0) { Answer(r, false, "spawning unavailable", 0, r.UnitNetId); return; }
         List<int>? deviceIds = null;
@@ -457,7 +476,9 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
             for (int d = 0; d < deviceCount; d++)
             {
                 var dev = devices![d];
-                object[]? extra = string.IsNullOrEmpty(dev.Replica) ? null : new object[] { new Fdp.Toolkit.Behavior.Devices.ReplicaOf { ReplicaId = new FixedString32(dev.Replica) } };
+                var extra = new List<object>(2);
+                if (!string.IsNullOrEmpty(dev.Replica)) extra.Add(new Fdp.Toolkit.Behavior.Devices.ReplicaOf { ReplicaId = new FixedString32(dev.Replica) });
+                if (!string.IsNullOrWhiteSpace(dev.ParamsJson)) extra.Add(new Fdp.Toolkit.Behavior.Devices.DeviceParams { Json = dev.ParamsJson });   // ⭐ CE-4735 — its behaviour starts with them
                 Hrot.Common.EntityCreation.DeviceEquip.EquipAtSpawn(repo, unitNetId, personType, side, dev.TkbType, dev.Seat, extra, at, ref used, out var deviceComps, out _);
                 deviceIds.Add(_spawner(dev.TkbType, at, deviceComps));
             }

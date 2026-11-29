@@ -26,6 +26,10 @@ public sealed class TrainingGate
         _stationIdOf = stationIdOf;
     }
 
+    /// <summary>⭐ CE-4735 (TST-14) — the host's STRICT params check (<c>BehaviorParamsValidation.Validate</c> over its behaviour registry): (behaviour name, JSON) ⇒
+    /// the problems (empty = fine). Null ⇒ a device that carries params is refused (they cannot be checked here).</summary>
+    public Func<string, string, IReadOnlyList<string>>? ValidateParams { get; init; }
+
     /// <summary>The service now, or null (not built yet / not hosted).</summary>
     public ITrainingService? Service => _service();
 

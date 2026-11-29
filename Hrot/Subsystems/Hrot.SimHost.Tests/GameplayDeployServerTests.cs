@@ -71,6 +71,13 @@ namespace Hrot.SimHost.Tests
         /// <summary>A writer of SLOT samples that plays the SERVER for the slot reader (the reader's own rail).</summary>
         protected abstract IGameplayOut<PlayerSlotTopic> SlotWriterPlayingTheServer();
 
+        private static readonly Lazy<Fdp.Toolkit.Behavior.BehaviorRegistry> Registry = new(() =>
+        {
+            var r = new Fdp.Toolkit.Behavior.BehaviorRegistry();
+            Hrot.CGF.Configuration.CgfBehaviorSetup.LoadFromAiAssembly(r);
+            return r;
+        });
+
         protected GameplayDeployServerTests()
         {
             CreateTransport(out _wire, out _station);
@@ -85,7 +92,10 @@ namespace Hrot.SimHost.Tests
             SetTime(_now);
             _proc = new DeployProcessorSystem(_wire, _map, Server, election: null, nowMs: () => _wallMs,
                 spawner: (tkb, at, comps) => { int id = 200 + _spawnCalls.Count; _spawnCalls.Add((tkb, at, comps.ToArray(), id)); return id; }, rng: new Random(7),
-                training: new TrainingGate(_training, station => station == StationA ? "lane-1" : station == StationB ? "lane-2" : null));
+                training: new TrainingGate(_training, station => station == StationA ? "lane-1" : station == StationB ? "lane-2" : null)
+                {
+                    ValidateParams = (behavior, json) => Fdp.Toolkit.Behavior.BehaviorParamsValidation.Validate(Registry.Value, behavior, json),   // ⭐ CE-4735 — the production registry's strict check
+                });
             _slots = new ServerPlayerSlotReaderSystem(_wire);
             _ = _station.RequestWriter; _ = _station.StatusReader; _ = _station.SlotReader; _ = _station.OfferReader;   // the station's ends exist from the start (DDS: created, and matched below)
             Tick();   // creates the server's request reader (the wire is lazy) so the station's volatile writer can match it
@@ -1041,6 +1051,39 @@ namespace Hrot.SimHost.Tests
             var full = Ask(five);
             Assert.False(full.Accepted); Assert.StartsWith("DeviceNotEquippable", full.Reason);
             Assert.Empty(_spawnCalls);
+        }
+
+        /// <summary>
+        /// ⭐ CE-4735 (TST-14, `tr-device-params-typo` / `-range`): a device's params are checked STRICTLY against its behaviour before anything is made — a typo or
+        /// an out-of-range value refuses the WHOLE request <c>InvalidParams</c> naming the problem; valid params ride on the device as <see cref="Fdp.Toolkit.Behavior.Devices.DeviceParams"/>.
+        /// 🔴 Mutation: the server's params check dropped ⇒ the typo spawns ⇒ red.
+        /// </summary>
+        [Fact]
+        public void ADevicesParams_AreCheckedBeforeTheMan_AndRideOnTheDevice()
+        {
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(HrotEnvironment.CreateTkb());
+            RoleEntity(300, ForceId.Friend, TkbEntityTypes.Infantry_Rifleman, "Trainee", 0);
+            Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
+            string ci = CheckIn("CZ-1", "lane-1");
+            DeployStatusTopic Ask(string json)
+            {
+                string id = Guid.NewGuid().ToString("N");
+                _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = id, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
+                    Devices = new List<DeployDeviceWire> { new() { TkbType = TkbEntityTypes.Device_Binoculars, Replica = "B-V01", ParamsJson = json, Seat = -1 } } });
+                return Answer(id);
+            }
+            var typo = Ask("{\"zooom\": 10}");
+            Assert.False(typo.Accepted); Assert.StartsWith(DeployProcessorSystem.InvalidParams, typo.Reason); Assert.Contains("zooom", typo.Reason);
+            var range = Ask("{\"zoom\": 99}");
+            Assert.False(range.Accepted); Assert.Contains("5, 7, 10", range.Reason);
+            Assert.Empty(_spawnCalls);
+
+            string ok = Guid.NewGuid().ToString("N");
+            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = ok, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
+                Devices = new List<DeployDeviceWire> { new() { TkbType = TkbEntityTypes.Device_Binoculars, Replica = "B-V01", ParamsJson = "{\"zoom\": 10}", Seat = -1 } } });
+            PumpUntil(() => _spawnCalls.Count == 2, "the man and his binoculars");
+            var p = (Fdp.Toolkit.Behavior.Devices.DeviceParams)_spawnCalls[1].Components.First(c => c is Fdp.Toolkit.Behavior.Devices.DeviceParams);
+            Assert.Equal("{\"zoom\": 10}", p.Json);
         }
 
         /// <summary>Every <c>SpawnArea</c> is offered as Kind Area (all sides; its id, side, name) and a role WITH kits carries its labels by kit number — the role's name for kit 0, the kit's name or "Kit n", "" for an unset

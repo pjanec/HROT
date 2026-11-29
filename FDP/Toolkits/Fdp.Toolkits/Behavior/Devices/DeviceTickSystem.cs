@@ -72,7 +72,9 @@ namespace Fdp.Toolkit.Behavior.Devices
                 if (info.Behavior.IsEmpty) continue;
                 if (_refusedAtInstance.TryGetValue(e.Index, out uint at) && at == b.InstanceId) continue;
                 string name = info.Behavior.ToString();   // a start is rare (a new device, a finish): the string is fine here
-                if (_ingress.AssignNow(repo, e, name, "{}", BehaviorOrigin.Self)) { Starts++; _refusedAtInstance.Remove(e.Index); }
+                // ⭐ CE-4735 (training §16 E-42) — started WITH its params (validated when it was made), else empty
+                string json = repo.TryGetTable(typeof(DeviceParams), out _) && repo.HasManagedComponent<DeviceParams>(e) ? ((ISimulationView)repo).GetManagedComponentRO<DeviceParams>(e)?.Json ?? "{}" : "{}";
+                if (_ingress.AssignNow(repo, e, name, json, BehaviorOrigin.Self)) { Starts++; _refusedAtInstance.Remove(e.Index); }
                 else _refusedAtInstance[e.Index] = b.InstanceId;
             }
             // ⭐ S1b-2 / ⭐⭐ SD-S5v (D-138) — the DEVICE INGEST: this frame's SPARSE input events aimed at a device this node runs, sent by the station its

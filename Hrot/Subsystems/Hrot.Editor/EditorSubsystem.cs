@@ -1604,7 +1604,12 @@ namespace Hrot.Editor
             // ⭐ CE-4732 (training stations TST-8) — the deploy server asks THIS editor's training service (built later, so resolved per request); a station node id
             //   maps to a stations.json id by a binding (the training grammar's stations, H-2) or by the files (this editor's node name, a cabin position's seat)
             _trainingGate = new Hrot.Gameplay.TrainingGate(() => _trainingHost?.Service,
-                id => (_trainingHost?.Stations as Hrot.Training.FileStationCatalog)?.Files.StationIdOf(id, node => node == EditorNodeId ? NodeName : null));
+                id => (_trainingHost?.Stations as Hrot.Training.FileStationCatalog)?.Files.StationIdOf(id, node => node == EditorNodeId ? NodeName : null))
+            {
+                // ⭐ CE-4735 (TST-14) — a device's params checked STRICTLY against its behaviour (the registry is built later: read per request)
+                ValidateParams = (behavior, json) => _behaviorRegistry is { } registry
+                    ? Fdp.Toolkit.Behavior.BehaviorParamsValidation.Validate(registry, behavior, json) : new[] { "the behaviour registry is not ready" },
+            };
             _bootstrapper.TrainingGate = _trainingGate;
             _bootstrapper.ClockRunsFree = () => _timeController?.GetMode() != Fdp.ModuleHost.Time.TimeMode.Deterministic;   // ⭐ CE-4679 — the master steps ⇒ a seat's hold is the stepper's
             _bootstrapper.RecordingPath = () => _clusterHandlers?.RecordReplayController?.ActiveRecordingModule?.FilePath;   // ⭐ CE-4679 — a commander seat's model log sits beside the recording
