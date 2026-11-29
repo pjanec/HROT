@@ -10,11 +10,11 @@ related-designs:
   - ../../designs/training/DESIGN_Training_Feature_Scenarios.md — §4.2 / §4.3 / §4.5, the scenarios that decide DONE
 -->
 
-# STATUS — training stages 5, 6, 8 *(built on `exp/agg-backend`; the handoff addressed `backend`)*
+# STATUS — training stages 5, 6, 8 *(lane `backend`)*
 
-⭐ The user asked this lane (`exp/agg-backend`) to merge coordinator and follow the backend training handoff (`2026-11-29`). Merged coordinator at
-`ce2b17606` (a fast-forward: coordinator already held every agg-backend commit). Ids: tracker rows are the handoff's own (CE-4728…4751); any new
-component id comes from the free ids `ComponentIdCatalogueTests` prints (the lane blocks, ours 281–289 and backend's 434–449, are full).
+⭐ Built first on `exp/agg-backend` (`7739de191`, `08dee07cc`, coordinator merged at `ce2b17606`); 🔒 user `2026-11-29`: *"i need you to work on the backend
+lane so please merge coordinator there and continue working there"* ⇒ `backend` merged coordinator and those two commits; the work continues on `backend`.
+Ids: the tracker rows are the handoff's own (CE-4728…4751); new component ids take the free run 293–299 (the lane blocks are full).
 
 ## 1. Items
 
