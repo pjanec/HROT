@@ -2,7 +2,7 @@
 state: LIVE
 build-state: BUILT (slice 1, 2026-10-22, §8) — the ENGINE verifier (§2, §8): a Verify mode of the film director's runner, /director/verify routes, and --verify on the command line. ⛔ The Python proof of concept is SUPERSEDED (user, 2026-10-22: "not as a Python … supported by the engine")
 updated: 2026-11-29 (§13 the training grammar part 1 — check-in, clock, the training cue; CE-4723) · 2026-11-29 (§12 stations 2…N in the editor tier — FS-G5, CE-4724) · 2026-10-27 (§10-3a / §10-4 re-run after backend's fixes — H5 and H1b green on ua-civ-melee) · 2026-10-27 (§7 the run after the 10-25/26 merges — a layout change at t = 0 hides later drift) · 2026-10-26 (§10-3a H5 built and measured live — the review shows the live run; CE-4056, CE-4057 found) · 2026-10-26 (§4 a per-run request id by meaning — CE-3334, R-4090) · 2026-10-26 (§10-2 the harness after DAR — RH-3 superseded, H1b on the sim axis after P1, H5 the review phase, H2 the wire — R-4086) · 2026-10-26 (§10-1 H1 split: H1a the recording's data now, H1b the control after CE-4051…4053 — R-4085) · 2026-10-26 (§10-0 step 0 measured: RH-3's premise false — CE-4051…CE-4054; H1 stopped pending the user) · 2026-10-26 (§10 approved, R-4084) · 2026-10-26 (§10 — the replay harness H1–H4, CE-4045: the product's replay through the master, a stepped LIVE run as the reference, leans RH-1…RH-10) · 2026-10-25 (§9 approved, R-4077: the gaps land in the shared predicate model) · 2026-10-22 (second pass — the engine owns it: Verify mode, HTTP, command line; R-4066) · 2026-10-22 (first version, coordinator, CE-4042, R-4065)
-current-answer: ⭐ §13 the training grammar part 1 (CE-4723, READY-TO-BUILD) · ⭐ §12 stations 2…N (FS-G5, CE-4724, BUILT — see its AS BUILT) · ⭐ §11 the two-tier suite (BUILT §11.5; RT-7 partial → CE-3466) · §0 the user's rulings · §1 the picture · §2 classes · §2a one run · §3 the checks grammar · §4 the golden · §5 which scenarios get what · §6 inventory · §7 measured · §8 the build · §9 the grammar's gaps (approved) · §10 the replay harness H1–H4 (APPROVED R-4084, building) · ⭐ §10-2 the re-cut after DAR (R-4086) — read it before §10's RH rows
+current-answer: ⭐ §13 the training grammar part 1 (CE-4723, BUILT — see its AS BUILT) · ⭐ §12 stations 2…N (FS-G5, CE-4724, BUILT — see its AS BUILT) · ⭐ §11 the two-tier suite (BUILT §11.5; RT-7 partial → CE-3466) · §0 the user's rulings · §1 the picture · §2 classes · §2a one run · §3 the checks grammar · §4 the golden · §5 which scenarios get what · §6 inventory · §7 measured · §8 the build · §9 the grammar's gaps (approved) · §10 the replay harness H1–H4 (APPROVED R-4084, building) · ⭐ §10-2 the re-cut after DAR (R-4086) — read it before §10's RH rows
 stale-below: none
 known-rot: §10 RH-3 (replay seconds = sim seconds) — SUPERSEDED by R-3056 / R-4086 (the replay clock stays wall; a sim seek is atSimSeconds) · §10-1 "H1b after CE-4051…4053" — those are fixed / ruled; H1b now waits for DAR P1 (§10-2) · §10 RH-1's "EnterReplay through Idle" is no longer the only product path — a REVIEW replays the run in place (H5, §10-2)
 known-conflict: blueprints/DESIGN_Smoke_Suite.md says "do not build a DSL" — written for a different shape (one entity, one behaviour, panel checks; the JSON TestScript kept for cluster/DDS/replay). checks.json EXTENDS the film takes' anchor grammar, which is already built and read by the engine (AnchorBook); it is not a new language. Not reconciled with the Smoke Suite's author — named here so a reader sees both.
@@ -1090,7 +1090,7 @@ re-run · T-1: `dv-device-pickup`, `dv-ltd-procedure`, `dv-rws-unlocked` PASS, g
 station 2 = `65537`).
 
 
-## 13. The TRAINING grammar, part 1 — check-in, the clock, the training cue *(coordinator, `2026-11-29`; CE-4723 part 1, hand-over H-2; build-state: READY-TO-BUILD)*
+## 13. The TRAINING grammar, part 1 — check-in, the clock, the training cue *(coordinator, `2026-11-29`; CE-4723 part 1, hand-over H-2; build-state: BUILT)*
 
 ⭐ FS-G1 / FS-G2 / FS-G3 / FS-G8 (`DESIGN_Training_Feature_Scenarios.md` §3), the part that exists to test TODAY. ⚠ Three parts of the plan's CE-4723 depend on
 items not built yet and land WITH them, never as stubs that pretend: the FLOW rows (`login`, `choose`, `start`, `giveUp`, `closeDebrief` — they drive
@@ -1116,6 +1116,18 @@ ready`, `replica(id).heldBy` = its id, check-out frees it) · `TrainingRun_Start
 start) · a smoke scenario **`tr-harness-smoke`** (`scenarios/tests/`): `clock advance P1D` ⇒ `clock.utc == 2026-01-02T00:00:00Z`; a check-in at
 `no-such-station` ⇒ `refusal(ci-x).code == unknownStation`; `trainee(dev-trainee-1).attempts == 0`; `trainee(dev-trainee-1).step(N-1).state == open` — passing
 `scripts/scenario-regression.sh tr-harness-smoke`. ⭐ Its *"names the trainee's man"* row is added by backend with CE-4732 (TG-4).
+
+⭐ **§13 AS BUILT (`2026-11-29`, `8e5ed887e1`)** — parser: `TrainingAction`, `ClockAction`, the `training` cue kind (paths checked at load), `who: "trainee:<n>"`;
+executor: `IVerifyWorld.Training` / `TraineeMan` / `BeginTrainingRun` / `EndTrainingRun`, `ApplyTraining`, `ApplyClock`; `Director/TrainingCue.cs` (`TraineeRef`,
+`TrainingAnswers`, `TrainingPath`, ⭐ `TrainingHostSlot` — the editor's `TrainingHost` and the debug routes read `slot.Current`); core queries `ReplicaHolder`,
+`OfferOf` (sharing `GetOffer`'s `OfferCore`), `AttemptsOf`; `ContentSeed.SeedTrainingTree` (public — the run's temp tree is copied by the seed's own dev-only rule).
+Do-rows await the embedded task synchronously (it completes on the pool, never needs the main thread). Rails `TrainingGrammar_Parses`,
+`TrainingDo_CheckIn_AgainstASeededCatalog`, `TrainingRun_StartsFresh` (+ `ScenarioChecksTests` 42 / 0, route + conformance 52 / 0, Training 53 / 0) ·
+**`scenarios/tests/tr-harness-smoke`** PASS 5 / 5, golden SAME · `sr-two-stations`, `dv-device-pickup` PASS, goldens SAME. Red-proved: the clock advance
+ignored · the run reusing the editor's host. ⚠ **Deviations:** ① the run's clock is FROZEN (`AdjustableTrainingClock.Freeze`), not merely set — a running
+clock never equals an exact instant; the debug-route clock stays live ② ⛔ **`TrainingHost.UseDevCatalogue()` — a TEMPORARY hard-coded step catalogue
+(`nav-basic`'s four steps)** so offers work before CE-4725's header catalogue; ⭐ CE-4725 REMOVES it ③ a fifth smoke row ("every run starts on the fixed clock")
+④ a `checkIn` row must carry a `name`.
 
 ## ⛔ HISTORY
 

@@ -21,7 +21,8 @@ i will start the backend lane in parallel"*. R-4302: no guided ammunition in tra
 - ✅ CE-4720 the embedded service `0cf5efbca1` (§23); NOTE to backend on `IStationCatalog`.
 - ✅ CE-4722 the editor's host + debug routes + test clock `cc5e847ec1` (§24).
 - ✅ CE-4724 stations 2…N `6444040bce` (Scenario Regression §12).
-- NEXT: CE-4723 the training grammar (completes H-2 → NOTE to backend), then CE-4721 (the spool).
+- ✅ CE-4723 part 1 `8e5ed887e1` (Scenario Regression §13) ⇒ H-2 delivered (NOTE to backend). Parts 2/3 with CE-4726 / backend's CE-4732.
+- NEXT: CE-4721 (the attempt writer + spool), then stage 4 (CE-4725 navigation scenarios — removes UseDevCatalogue, CE-4726 the flow, CE-4727) and stage 7.
 - Waiting on backend: H-3 (`TraineeOf` + check-out, CE-4732 / CE-4733) before CE-4743 / CE-4745.
 
 ## 2. How
