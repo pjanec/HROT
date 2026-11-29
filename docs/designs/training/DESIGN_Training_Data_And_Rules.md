@@ -1,10 +1,10 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — a pre-implementation DRAFT of every file format, rule and API shape, written to expose gaps (user, `2026-11-29`); not built
-updated: 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
-current-answer: the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
+updated: 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
+current-answer: ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
 stale-below: nothing
-known-rot: none
+known-rot: ⛔ SUPERSEDED by §10 — §3's `trainee` / `root` / in-scenario `indicators` (G-5c) · §6 StartAttempt at the Start button (G-4b) · §9 G-14 erase (deleted instead) · the §7 sequence's StartAttempt position
 known-conflict: none
 related-designs:
   - DESIGN_Trainee_Training_And_Assessment.md — OWNS the training-management DECISIONS (T-1…T-112); THIS document makes them concrete as files, formulas and calls, and must change when a decision there changes
@@ -12,6 +12,7 @@ related-designs:
   - ../../DESIGN_Scenario_Rules.md — OWNS the objectives whose statuses become indicators (§10.2, the common block)
   - ../../DESIGN_Content_Layout.md — OWNS the NAS tree and the ONE seed (ContentSeed.SeedIntoNas) the training data joins
   - ../../DESIGN_Scenario_Regression.md — OWNS checks.json; §7 here asks it for a training do-action and a training expect row
+  - ../../DESIGN_Player_Join.md — OWNS role spawning at spawn areas (S2, D-10 / D-11) the trainee start reuses (§10 G-4)
   - ../../DESIGN_Node_Features.md — OWNS the scenario's feature preset (header.features, P-7 / F-27) the HUD indicators use
 -->
 
@@ -399,3 +400,85 @@ anything the agent cannot test.*
 | G-14 | **erasing a trainee** vs append-only files | erase deletes his attempts / events / progress / credential files and writes ONE `erase` event under a new anonymous key (no personal data) for the audit count; a hard requirement of personal-data law over append-only |
 | G-15 | **the time limit vs the objectives' deadlines** | `timeLimitSeconds` ends the RUN; deadlines fail single objectives earlier; the time limit is the scenario's `EndExercise` trigger, authored once |
 | G-16 | **plan version changes mid-progress** | the progress is re-derived against the NEW version; a step the new version removed keeps its attempts (shown under "retired steps"); a proven level is never re-locked (T-62) |
+
+## 10. Round 2 — the trainee is SPAWNED, the verdict is his MEMBER ROOT, plans are assigned on the trainee, deleted not erased *(🔒 user, `2026-11-29`)*
+
+> *"trainee is put on a plan by instructor using the web app. for our testing, the plan and the assignment of a trainee to a plan is in the seeded training
+> management plan data · G-2: ok · G-3: ok · G4, G5: the trainee is not in the scenario directly, it gets spawned at lane origin position. when spawning in the
+> training plan mode (for example the self-training that we designed before), we need to tell the training management system that a trainee started playing a
+> scenario. how do we define what objective in the scenario is the verdict? · do not erase trainees, just mark them deleted"*
+
+**INVENTORY (§10):**
+- `MemberEvaluationBehavior.cs:24-32` + `MemberEvaluationParamsJsonDto` (`ObjectiveParamsJsonDtos.cs:311-321`: `library`, `overrides`, `members`: roster | side, `aggregate`: mean | points).
+- `TraineeDebrief.cs:32-36` (*"the man's member root (a child of a MemberEvaluation whose Subject is him)"*).
+- `DESIGN_Player_Join.md` §10 (S2: roles, spawn AREAS: *"a role spawns at a free point of its side's area and is possessed"*, D-10, D-11; built).
+- The lane entity (marksmanship §8 T-86).
+- Coverage could not be checked.
+
+| the answer rests on | code — how it IS | design — how it was MEANT to be |
+|---|---|---|
+| **an evaluation that binds LATE already exists**: `MemberEvaluation` inserts, for every member it has not served yet, ONE macro from its library AT that member with args `{subject: member, parent: this}`, live, so a man who appears later still gets his instance and a casualty's instance keeps its result | ✅ `MemberEvaluationBehavior.cs:25-31` | ✅ rules S4 E-1, SR-72 / SR-81 |
+| its members are the subject's roster, or every man of the side as he appears (a respawned man is in no roster) | ✅ `members: roster \| side` | ✅ S7 P-5 |
+| the inserted macro's ROOT (the "member root", subject = him) is already what the trainee debrief reads as HIS result | ✅ `TraineeDebrief.cs:32-36` | ✅ PH-6 |
+| a role is already SPAWNED at a spawn area of its side and possessed by the station | ✅ Player Join S2 (built) | ✅ D-10, D-11 |
+
+```mermaid
+sequenceDiagram
+  participant F as station flow (self-training — or the deploy flow in a group exercise)
+  participant Sv as ITrainingService
+  participant W as the world (Live)
+  participant St as the trainee start (a spawn point; a ShootingLane is one)
+  participant B as TrainingAttemptBinder (the station's node)
+  participant ME as MemberEvaluation (members: trainees)
+  F->>W: load the scenario Live
+  F->>St: spawn the TRAINEE role at the start (the S2 role spawn) and possess it
+  W-->>B: PossessedBy: this station now holds a trainee-role man
+  B->>Sv: StartAttempt(session, step) → attemptId  — "a trainee started playing"
+  B->>W: TraineeOf {attemptId} on the man (unmanaged, recorded)
+  ME->>W: a member not served yet: insert the evaluation macro AT him, subject = him
+  Note over W: the macro's ROOT is his member root = HIS verdict; its leaves are his indicators
+  W-->>F: ExerciseResult Ended → the member root's state = GO / NO-GO
+  F->>Sv: RecordAttempt(attemptId, the member root + the indicators under it)
+```
+
+*What the picture shows that prose hid: nothing in the scenario names the trainee in advance. He appears when the station spawns and possesses him, and three
+existing mechanisms take it from there: the role spawn, the possession, and the late-binding evaluation. The one new piece is the binder that turns "this
+station's trainee is now in a body" into StartAttempt. The verdict is not a fixed objective in the scenario: it is the root of HIS evaluation instance.*
+
+| # | decision | why |
+|---|---|---|
+| G-1 ✅ | **the plan assignment lives ON THE TRAINEE** (`trainee.plans`, a versioned field the web app edits; each change also writes a `planAssign` / `planUnassign` event for the audit). The SEED's dev trainee files carry their assignments, so a fresh dev store is ready to run | 🔒 user (*"put on a plan by instructor using the web app … for our testing … in the seeded … data"*); ⚠ read as "the seeded trainee records name their plans" — one owner of the fact (the trainee), not a list inside the plan |
+| G-4 ✅ | ⭐⭐⭐ **the trainee is SPAWNED, never pre-placed**: the scenario declares a **TRAINEE ROLE** (Player Join D-10: the TKB person type + the role name `Trainee`) and a **TRAINEE START** (a spawn point of the trainee's side with a facing, Player Join D-11 with a point-sized area). A `ShootingLane` (marksmanship §8) IS such a start with a course; a navigation scenario has a plain start at the first leg. The station flow spawns the role at the start and possesses it, on the existing S2 path | 🔒 user (*"spawned at lane origin position"*); ⭐ one spawn path |
+| G-4b | ⭐⭐ **"a trainee started playing" = the moment his station first possesses a trainee-role man**: a `TrainingAttemptBinder` on the station's node sees the possession, calls `StartAttempt`, and stamps the man with **`TraineeOf {attemptId}`** (unmanaged, recorded). The SAME binder serves the self-training flow and a group exercise joined through the deploy flow. ⛔ SUPERSEDES §6's `StartAttempt` at the briefing's *Start*: the attempt starts with the BODY, not with the button | 🔒 user (*"we need to tell the training management system that a trainee started playing a scenario"*) |
+| G-5 ✅ | ⭐⭐⭐ **the verdict is the trainee's MEMBER ROOT**: the scenario holds ONE `MemberEvaluation` objective whose members are the trainees, with a library of EVALUATION MACROS; each spawned trainee gets an instance AT him with subject = him; that instance's root composite (`WeightedMean` / `AllMustPass`) is HIS verdict (Achieved = GO, Failed / not Achieved at the end = NO-GO), and the objectives under it are HIS indicators. The scenario's `training` block names the evaluation (`"evaluation": "@TraineeEvaluation"`) instead of a fixed root | 🔒 user (*"how do we define what objective in the scenario is the verdict?"*); ⭐ exactly what the trainee debrief already reads (claim row 3) |
+| G-5b | ⭐ **`MemberEvaluation` gains `members: "trainees"`** — every man carrying `TraineeOf` (a third value beside `roster` and `side`, the same per-member insertion) — so the AI men of the trainee's side get no evaluation | ⚠ the one extension to the rules engine; `side` would evaluate every AI soldier too |
+| G-5c | ⭐⭐ **the INDICATORS move into the evaluation MACRO's header** (`training.indicators`, the same shape as §3, the `objective` fields naming objectives INSIDE the macro): one standards macro serves every scenario of a course family with its params (the checkpoints, the deadlines). The SCENARIO's `training` block keeps `version`, `area`, `level`, `kind`, `debrief`, `timeLimitSeconds`, `start`, `role`, `evaluation`. ⛔ SUPERSEDES §3's `trainee` / `root` / in-scenario `indicators` | the indicators belong with the objectives they name |
+| G-14 ✅ | ⭐⭐ **trainees are never erased — they are marked DELETED**: `trainee.deleted: {utc, by}` (and an event); a deleted trainee cannot log in, is hidden from lists and statistics by default, keeps every attempt and event, and an Admin can RESTORE him. ⛔ SUPERSEDES §9 G-14 (erase) and training T-72's erase | 🔒 user (*"do not erase trainees, just mark them deleted"*) ⚠ a personal-data retention policy may later require a real erase; that is a user decision, not built |
+
+**§3 revised — the scenario's block and the evaluation macro's block:**
+
+```jsonc
+// scenarios/training/navigation/nav-n1-three-checkpoints/scenario.json  (header excerpt)
+"training": {
+  "schemaVersion": 1, "version": 3, "area": "navigation", "level": 1, "kind": "training", "debrief": null,
+  "role": "Trainee",                     // the role the station spawns (Player Join D-10)
+  "start": "@Start",                     // the trainee start (a point spawn area with a facing; a ShootingLane is one)
+  "evaluation": "@TraineeEvaluation",    // the MemberEvaluation (members: "trainees") whose per-trainee ROOT is the verdict
+  "timeLimitSeconds": 900
+}
+// …and in "entities": the MemberEvaluation objective  { "Behavior": { "Name": "MemberEvaluation", "Params": {
+//      "common": { "title": "Trainee evaluation" }, "library": "evaluation/navigation", "members": "trainees" } } }
+
+// macros/evaluation/navigation/Default.json  (the evaluation macro, header excerpt) — inserted AT each trainee, subject = him
+"header": { "kind": "macro", "params": [ { "name": "checkpoints" }, { "name": "courseLimitSeconds" } ],
+  "training": { "schemaVersion": 1, "root": "@Verdict", "indicators": [
+      { "id": "cp-reached",   "objective": "@CheckpointsReached", "skill": "navigation.route",      "icon": "location-dot", "unit": "count", "good": 3,   "bad": 0,   "hud": true },
+      { "id": "course-time",  "objective": "@CourseTime",         "skill": "navigation.pace",       "icon": "stopwatch",    "unit": "s",     "good": 420, "bad": 900, "hud": true },
+      { "id": "no-forbidden", "objective": "@StayOutOfMinefield", "skill": "navigation.discipline", "icon": "ban",          "unit": "violations", "good": 0, "bad": 1, "hud": false } ] } }
+```
+
+| a validator refuses a training scenario … | because |
+|---|---|
+| without a `role`, a `start` and an `evaluation` whose members are `trainees` | no trainee, no place, no verdict |
+| whose evaluation macro has no `training.root`, or an indicator naming an objective outside the macro | the verdict and the indicators must be HIS |
+| whose `start` is not of the trainee's side | the spawn would be refused at run time |
