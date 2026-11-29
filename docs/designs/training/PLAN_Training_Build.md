@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 build-state: PLAN — the training designs broken into stages and tracked items; nothing built
-updated: 2026-11-29 (lanes: stages 5, 6, 8 → backend ([handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_Training_Spawn_Devices_Cabin.md)); the rest coordinator, CE-4754/4755 ui; CE-4738 held — the rifle device it reads is not built) · 2026-11-29 (stage 8: the cabin's gunner seat OPERATES the built LASER TARGET DESIGNATOR, not the gun control unit — CE-4749 rewritten, R-4302) · 2026-11-29 (first draft: 9 stages, 40 items CE-4716…CE-4755, each with its success conditions)
+updated: 2026-11-29 (stage 4 also waits on backend's H-3 — the dashed edge in §1) · 2026-11-29 (lanes: stages 5, 6, 8 → backend ([handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_Training_Spawn_Devices_Cabin.md)); the rest coordinator, CE-4754/4755 ui; CE-4738 held — the rifle device it reads is not built) · 2026-11-29 (stage 8: the cabin's gunner seat OPERATES the built LASER TARGET DESIGNATOR, not the gun control unit — CE-4749 rewritten, R-4302) · 2026-11-29 (first draft: 9 stages, 40 items CE-4716…CE-4755, each with its success conditions)
 current-answer: §2 the stages and items · §1 the stage graph
 stale-below: nothing
 known-rot: none
@@ -38,6 +38,7 @@ graph TD
   S5 --> S7[7 Episodes and evaluation]
   S6 --> S8[8 The cabin]
   S7 --> S8
+  S5 -.H-3: TraineeOf + the trainee spawn (CE-4731 / CE-4732).-> S4
   S2 --> S9[9 Web app and screens]
   S4 --> S9
 ```
@@ -45,6 +46,8 @@ graph TD
 *What the picture shows that prose hid: two tracks run in parallel after stage 3. Navigation (4) proves the management stack with no hardware and no episodes.
 Check-in (5) opens the device, episode and cabin tracks. The cabin comes last because it needs a working check-in and the driver device, which is not built. Its gunner position uses the BUILT laser target designator (R-4302).
 Stage 9 can start as soon as the service exists.*
+
+⚠ **Found building stage 2 (`2026-11-29`): stage 4 also waits on backend's H-3** (the dashed edge). CE-4726's flow spawns the trainee through the deploy server with his check-in (CE-4731 / CE-4732), and the navigation verdict is the trainee's member root — `MemberEvaluation` `members: "trainees"` reads `TraineeOf` (data-and-rules §10 G-5b), which CE-4732 creates. ⇒ CE-4725's scenarios, header block and catalogue can be built first; its trainee-scoped evaluation, CE-4726 and CE-4727 follow H-3. Stage 7's CE-4739–CE-4742 need nothing from backend.
 
 ## 2. The items
 
