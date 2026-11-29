@@ -1,0 +1,226 @@
+using Hrot.Training.Contracts;
+
+namespace Hrot.Training;
+
+/// <summary>§23 SV-6: the phases of a check-in. Open → Playing → CheckedOut, Open → CheckedOut, Open → Refused; nothing leaves CheckedOut or Refused.</summary>
+public enum CheckInPhase { Open, Playing, CheckedOut, Refused }
+
+public sealed partial class TrainingService
+{
+    private sealed class CheckInRec
+    {
+        public required CheckInInfo Info; public CheckInPhase Phase; public required string TraineeKey; public required string TraineeName;
+        public required string SessionToken; public bool Delivered; public DateTime ClosedUtc;
+    }
+
+    private sealed record Waiter(string Station, TaskCompletionSource<Result<CheckInInfo>> Tcs);
+
+    private readonly List<CheckInRec> _checkIns = new();
+    private readonly Dictionary<string, Result<CheckInInfo>> _byRequest = new();
+    private readonly List<Waiter> _waiters = new();
+
+    private static bool Live(CheckInRec c) => c.Phase is CheckInPhase.Open or CheckInPhase.Playing;
+
+    private static bool CanMove(CheckInPhase from, CheckInPhase to) => (from, to) switch
+    {
+        (CheckInPhase.Open, CheckInPhase.Playing) => true,
+        (CheckInPhase.Open, CheckInPhase.CheckedOut) => true,
+        (CheckInPhase.Open, CheckInPhase.Refused) => true,
+        (CheckInPhase.Playing, CheckInPhase.CheckedOut) => true,
+        _ => false,
+    };
+
+    private static void Move(CheckInRec c, CheckInPhase to)
+    {
+        if (!CanMove(c.Phase, to)) throw new InvalidOperationException($"Illegal check-in transition {c.Phase} → {to}.");
+        c.Phase = to;
+        c.Info = c.Info with { State = to == CheckInPhase.Playing ? "playing" : to == CheckInPhase.Open ? "ready" : c.Info.State };
+    }
+
+    /// <summary>The phase of a check-in, or null when unknown (for rails and diagnostics).</summary>
+    public CheckInPhase? PhaseOf(string checkIn)
+    {
+        lock (_gate) return _checkIns.FirstOrDefault(c => c.Info.CheckIn == checkIn)?.Phase;
+    }
+
+    /// <summary>Open → Playing when his session starts an attempt (called under the lock).</summary>
+    private void MarkPlaying(SessionState s)
+    {
+        var c = _checkIns.FirstOrDefault(x => x.SessionToken == s.Token && x.Phase == CheckInPhase.Open);
+        if (c is not null) Move(c, CheckInPhase.Playing);
+    }
+
+    // ───────────────────────────── check-in ─────────────────────────────
+
+    public Result<CheckInInfo> CheckIn(CheckInRequest r)
+    {
+        Waiter? wake = null; Result<CheckInInfo> answer;
+        lock (_gate)
+        {
+            Sweep();
+            if (_byRequest.TryGetValue(r.RequestId, out var again)) return again;   // E-27: the same answer, never a second check-in
+            answer = Decide(r);
+            if (answer.Ok)
+            {
+                _byRequest[r.RequestId] = answer;
+                wake = _waiters.FirstOrDefault(w => w.Station == r.Station && !w.Tcs.Task.IsCompleted);
+                if (wake is not null) _checkIns.First(c => c.Info.CheckIn == answer.Value!.CheckIn).Delivered = true;
+            }
+        }
+        wake?.Tcs.TrySetResult(answer);
+        return answer;
+    }
+
+    private Result<CheckInInfo> Decide(CheckInRequest r)
+    {
+        var st = _stations.Station(r.Station);
+        if (st is null) return No<CheckInInfo>(RefusalCode.UnknownStation, $"Station '{r.Station}' is unknown.");
+        if (!st.Active) return No<CheckInInfo>(RefusalCode.StationInactive, $"Station '{r.Station}' is out of service.");
+        var t = ByMilitaryId(r.Trainee);
+        if (CheckTrainee(t, r.Trainee) is { } bad) return No<CheckInInfo>(bad);
+        if (r.Pin is not null && CheckPin(t!, r.Pin) is { } pin) return No<CheckInInfo>(pin);
+
+        var open = _checkIns.FirstOrDefault(c => Live(c) && c.TraineeKey == t!.Key);
+        if (open is not null)
+            return open.Info.Station == r.Station ? Result<CheckInInfo>.Success(open.Info)
+                : No<CheckInInfo>(RefusalCode.SessionElsewhere, $"{open.TraineeName} is already checked in at {open.Info.Station}.");
+        var live = _sessions.Values.FirstOrDefault(x => x.TraineeKey == t!.Key);
+        if (live is not null && live.Station != r.Station)
+            return No<CheckInInfo>(RefusalCode.SessionElsewhere, $"You are already logged in at {live.Station} since {When(live.Created)}.");
+
+        // a cabin: the position
+        PositionInfo? position = null;
+        if (st.Positions.Length > 0)
+        {
+            var def = r.Position is not null ? st.Positions.FirstOrDefault(p => p.Name == r.Position)
+                    : r.Role is not null ? st.Positions.Where(p => p.VehicleSeat == r.Role).FirstOrDefault(p => !PositionHeld(r.Station, p.Name))
+                    : st.Positions.FirstOrDefault(p => !PositionHeld(r.Station, p.Name));
+            if (def is null)
+            {
+                if (r.Position is null && r.Role is null) return No<CheckInInfo>(RefusalCode.CabinFull, $"Every position of {r.Station} is taken.");
+                if (r.Position is null) return No<CheckInInfo>(RefusalCode.CabinFull, $"No free {r.Role} position at {r.Station}.");
+                return No<CheckInInfo>(RefusalCode.UnknownPosition, $"{r.Station} has no position '{r.Position}'.");
+            }
+            var holder = _checkIns.FirstOrDefault(c => Live(c) && c.Info.Station == r.Station && c.Info.Position?.Name == def.Name);
+            if (holder is not null)
+                return No<CheckInInfo>(RefusalCode.PositionTaken, $"The {def.Name} position of {r.Station} is taken by {holder.TraineeName} since {holder.Info.CheckedInUtc.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)}.");
+            if (!def.Seen) return No<CheckInInfo>(RefusalCode.PositionHardwareNotSeen, $"The {def.Hardware} of {r.Station} is not connected.");
+            position = new PositionInfo(def.Name, def.SeatStation, def.VehicleSeat, def.Hardware, def.Seen);
+        }
+        else if (r.Position is not null)
+            return No<CheckInInfo>(RefusalCode.UnknownPosition, $"{r.Station} has no position '{r.Position}'.");
+
+        // replicas: all checked before one is held (a refusal holds nothing)
+        var infos = new List<ReplicaInfo>();
+        foreach (string id in r.Replicas ?? Array.Empty<string>())
+        {
+            var rep = _stations.Replica(id);
+            if (rep is null) return No<CheckInInfo>(RefusalCode.UnknownReplica, $"Replica '{id}' is unknown.");
+            if (!rep.Active) return No<CheckInInfo>(RefusalCode.ReplicaInactive, $"Replica {id} is out of service.");
+            var holder = _checkIns.FirstOrDefault(c => Live(c) && c.Info.Replicas.Any(x => x.Id == id));
+            if (holder is not null)
+                return No<CheckInInfo>(RefusalCode.ReplicaBusy, $"{rep.Kind} replica {id} is held by {holder.TraineeName} at {holder.Info.Station} since {holder.Info.CheckedInUtc.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)}.");
+            infos.Add(new ReplicaInfo(id, rep.Kind, rep.DeviceType, rep.Driver, rep.Calibration, r.Params, true));
+        }
+
+        // his session: the one he already has at this station, or a new one (no PIN at the station: E-7)
+        var now = _clock.UtcNow;
+        var session = live ?? new SessionState { Token = Id("s-"), TraineeKey = t!.Key, Station = r.Station, Created = now, LastUsed = now };
+        session.LastUsed = now;
+        _sessions[session.Token] = session;
+        string ci = Id("ci-");
+        session.CheckInId = ci;
+        var info = new CheckInInfo(r.RequestId, ci, session.Token, r.Station, InfoOf(t!), infos.ToArray(), position, r.Mode, "ready", now);
+        _checkIns.Add(new CheckInRec { Info = info, Phase = CheckInPhase.Open, TraineeKey = t!.Key, TraineeName = info.Trainee.DisplayName, SessionToken = session.Token });
+        return Result<CheckInInfo>.Success(info);
+    }
+
+    private bool PositionHeld(string station, string position) =>
+        _checkIns.Any(c => Live(c) && c.Info.Station == station && c.Info.Position?.Name == position);
+
+    public Task<Result<CheckInInfo>> WaitCheckIn(string station, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            Sweep();
+            if (_stations.Station(station) is null) return Task.FromResult(No<CheckInInfo>(RefusalCode.UnknownStation, $"Station '{station}' is unknown."));
+            var ready = _checkIns.FirstOrDefault(c => Live(c) && !c.Delivered && c.Info.Station == station);
+            if (ready is not null) { ready.Delivered = true; return Task.FromResult(Result<CheckInInfo>.Success(ready.Info)); }
+
+            var tcs = new TaskCompletionSource<Result<CheckInInfo>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _waiters.RemoveAll(w => w.Tcs.Task.IsCompleted);
+            _waiters.Add(new Waiter(station, tcs));
+            if (ct.CanBeCanceled) ct.Register(() => tcs.TrySetCanceled(ct));
+            return tcs.Task;
+        }
+    }
+
+    // ───────────────────────────── closing (replicas are freed HERE only, TST-15) ─────────────────────────────
+
+    /// <summary>Closes the check-in: the replicas are free (they are held only by live check-ins), his session ends, and attempts he never recorded are written Aborted.</summary>
+    private ClosedAttempt? Close(CheckInRec c, CheckInPhase to, string attemptReason)
+    {
+        Move(c, to);
+        c.ClosedUtc = _clock.UtcNow;
+        ClosedAttempt? closed = null;
+        foreach (var a in _started.Values.Where(a => !a.Done && a.Session == c.SessionToken).ToList())
+        {
+            WriteClosed(a, Outcome.Aborted, attemptReason, c.ClosedUtc);
+            closed ??= new ClosedAttempt(a.Id, Outcome.Aborted, attemptReason);
+        }
+        _sessions.Remove(c.SessionToken);
+        return closed;
+    }
+
+    public Result<CheckOutResult> CheckOut(string checkIn, string reason)
+    {
+        lock (_gate)
+        {
+            Sweep();
+            var c = _checkIns.FirstOrDefault(x => x.Info.CheckIn == checkIn);
+            if (c is null) return No<CheckOutResult>(RefusalCode.NotCheckedIn, $"There is no check-in '{checkIn}'.");
+            if (!Live(c)) return No<CheckOutResult>(RefusalCode.CheckedOut, $"{checkIn} is already closed.");
+            var closed = Close(c, CheckInPhase.CheckedOut, "left the lane");
+            return Result<CheckOutResult>.Success(new CheckOutResult(checkIn, c.ClosedUtc, c.Info.Replicas.Select(x => x.Id).ToArray(), closed));
+        }
+    }
+
+    /// <summary>Open → Refused (the deploy server or an instructor turns a check-in down). Not on the contract; legal only from Open.</summary>
+    public Result<bool> RefuseCheckIn(string checkIn, string reason)
+    {
+        lock (_gate)
+        {
+            Sweep();
+            var c = _checkIns.FirstOrDefault(x => x.Info.CheckIn == checkIn);
+            if (c is null) return No<bool>(RefusalCode.NotCheckedIn, $"There is no check-in '{checkIn}'.");
+            if (!CanMove(c.Phase, CheckInPhase.Refused)) return No<bool>(RefusalCode.InvalidInput, $"A check-in that is {c.Phase} cannot be refused.");
+            Close(c, CheckInPhase.Refused, "check-in refused");
+            return Result<bool>.Success(true);
+        }
+    }
+
+    public Result<CheckInInfo> ValidateCheckIn(string checkIn, string station)
+    {
+        lock (_gate)
+        {
+            Sweep();
+            var c = _checkIns.FirstOrDefault(x => x.Info.CheckIn == checkIn);
+            if (c is null) return No<CheckInInfo>(RefusalCode.NotCheckedIn, $"There is no check-in '{checkIn}'.");
+            if (!Live(c)) return No<CheckInInfo>(RefusalCode.CheckedOut, $"{checkIn} has been closed.");
+            if (c.Info.Station != station) return No<CheckInInfo>(RefusalCode.CheckInElsewhere, $"{checkIn} is checked in at {c.Info.Station}, not {station}.");
+            return Result<CheckInInfo>.Success(c.Info);
+        }
+    }
+
+    public Result<bool> ReportDeparture(string checkIn, string reason)
+    {
+        lock (_gate)
+        {
+            Sweep();
+            var c = _checkIns.FirstOrDefault(x => x.Info.CheckIn == checkIn);
+            if (c is null) return No<bool>(RefusalCode.NotCheckedIn, $"There is no check-in '{checkIn}'.");
+            if (Live(c)) Close(c, CheckInPhase.CheckedOut, "station lost");
+            return Result<bool>.Success(true);   // idempotent
+        }
+    }
+}
