@@ -269,6 +269,7 @@ namespace Fdp.Toolkit.Combat.Systems
                 }
                 if (Fdp.Toolkit.Behavior.Devices.FireControls.AimOffset10(vel, sight, out short bearing10, out short elevation10))
                     Fdp.Toolkit.Behavior.Devices.FireControls.NoteAim(repo, g.Gunner, bearing10, elevation10);   // where the sight line is against the round's heading - for the device's HUD, computed where the round is
+                if (Environment.GetEnvironmentVariable("HROT_DBG_STEER") == "1") Console.Error.WriteLine($"DBGSTEER pos={pos.X:0.0},{pos.Y:0.0},{pos.Z:0.0} vel={vel.X:0.0},{vel.Y:0.0},{vel.Z:0.0} origin={origin.X:0.0},{origin.Y:0.0},{origin.Z:0.0} sight={sight.X:0.000},{sight.Y:0.000},{sight.Z:0.000}");
                 float ahead = MathF.Max(Vector3.Dot(pos - origin, sight) + g.SpeedMps * CommandLookaheadSeconds, 0f);
                 var toLine = origin + sight * ahead - pos;
                 if (toLine.LengthSquared() < 1e-6f) toLine = sight;

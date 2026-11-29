@@ -788,6 +788,98 @@ write("dv-sight-empty", scenario(
     "READY or GUIDING, and nothing is launched; (3) MISSILES reads 0 and the HUD says NO MISSILE (panel 7d) and never MISSILE 1 READY. Fail: ARMED, READY, GUIDING or a shot.",
     sight_world(8, 0)), {"runFor": 11, "golden": {"every": 5}, "do": SIGHT_EMPTY_DO, "expect": SIGHT_EMPTY_EXPECT}, "SD-S4")
 
+# ── dv-steer-in-flight / dv-steer-unsteered (S4, D-80 / D-96): the trainee's crosshair IS the line the round flies ──────────────────────────────────────────
+# a hostile T-72 (2500 health) CROSSES the range 700 m away (x 700, y -150 -> 250, inert: it does not shoot back). The trainee views through the sight unit and the scripted look TRACKS the tank (control aim "Tank": the look
+# follows the unit every frame); the twin holds the look on a fixed point where the tank was at the start. A TOW is ~280 m/s, so the flight is ~2.5 s: the tank has moved tens of metres, a fixed line cannot hit it.
+T72 = 103
+
+
+def tank_world(block, rounds):
+    wpn, gun, tgt = guid(block, 1), guid(block, 2), guid(block, 3)
+    return {
+        wpn: {
+            "SimTransform": {"Position": [0, 0, 0], "Rotation": [0, 0, 0, 1]},
+            "TkbIdentity": {"TkbType": TOW_SIGHT},
+            "EntityInfo": {"Name": "TOW", "ForceId": "Friend"},
+            "PassengerBuffer": {"Count": 1, "Passengers": [gun], "Seats": [0]},
+        },
+        gun: {**man("Gunner", 0, 0), "IsEmbarkedTag": {"Vehicle": wpn, "Seat": 0}},
+        tgt: {
+            "SimTransform": {"Position": [700, -150, 0], "Rotation": [0, 0, 0, 1]},
+            "TkbIdentity": {"TkbType": T72},
+            "EntityInfo": {"Name": "Tank", "ForceId": "Hostile"},
+            "TargetMemory": {"Entries": []},
+            "Behavior": {"Name": "MoveToLocation", "Params": {"target": [700, 250, 0]}, "Origin": "Superior"},
+            "Sop": {"Name": "InertSop", "Params": {}, "Origin": "Superior"},
+        },
+    }
+
+
+def steer_do(aim):
+    return [
+        {"name": "loaded", "at": 0.1, "set": {"who": "TOW", "component": "WeaponState", "patch": {"Ammo": 1, "MagazineRounds": 1}}},
+        {"name": "possessed", "at": 0.5, "possess": {"who": "Gunner", "station": 1}},
+        {"name": "viewed", "at": 1.0, "view": {"station": 1, "source": "Launcher sight unit"}},
+        {"name": "aimed", "at": 1.2, "control": {"aim": aim}},
+        press("power", 2.0, "POWER"),
+        press("armed", 6.0, "ARM"),
+        press("fire", 8.0, "FIRE"),
+    ]
+
+
+STEER_BASE = [
+    mem("ARMED before the shot", "Launcher sight unit", FC, "Phase", "==", "Armed", after="armed+0.2", before="fire"),
+    {"name": "FIRE launches the missile", "on": "shot", "by": "TOW", "n": 1, "after": "fire"},
+    {"name": "no hit before the launch", "never": {"on": "field", "who": "Tank", "path": "Health.Current", "op": "<", "value": 2500}, "before": "fire"},
+]
+write("dv-steer-in-flight", scenario(
+    "dv-steer-in-flight",
+    "Simulated devices SD-S4 (DESIGN_Simulated_Devices 3.13a D-80 / D-96, 3.13b). A scripted trainee at the TOW's sight unit (TKB 619, ONE round) powers it, arms it and fires at a hostile T-72 CROSSING the range 700 m away "
+    "(it drives from y -150 to y 250 and does not shoot back). His look TRACKS the tank for the whole flight: the crosshair he holds is the line the command round flies (SACLOS by hand).",
+    "The missile hits the crossing tank - the tank's health drops below its 2500 - although the tank is tens of metres from where it was at the launch: the round followed the DEVICE's line, which followed the look. "
+    "Its twin dv-steer-unsteered holds the look still and never hits. Fail: no launch, or the tank unhurt.",
+    tank_world(14, 1)), {"runFor": 20, "golden": {"every": 5}, "do": steer_do("Tank"), "expect": STEER_BASE + [
+        {"name": "the tracked missile hits the crossing tank", "on": "field", "who": "Tank", "path": "Health.Current", "op": "<", "value": 2500, "after": "fire"},
+        {"name": "PROBE tank y>-100", "on": "field", "who": "Tank", "path": "SimTransform.Position.1", "op": ">", "value": -100},
+        {"name": "PROBE tank y>-50", "on": "field", "who": "Tank", "path": "SimTransform.Position.1", "op": ">", "value": -50},
+        {"name": "PROBE tank y>0", "on": "field", "who": "Tank", "path": "SimTransform.Position.1", "op": ">", "value": 0},
+        {"name": "PROBE tank y>50", "on": "field", "who": "Tank", "path": "SimTransform.Position.1", "op": ">", "value": 50},
+        {"name": "PROBE tank y>100", "on": "field", "who": "Tank", "path": "SimTransform.Position.1", "op": ">", "value": 100},
+        {"name": "PROBE tank y>150", "on": "field", "who": "Tank", "path": "SimTransform.Position.1", "op": ">", "value": 150},
+        {"name": "PROBE flight NoLock", "on": "field", "who": "TOW", "path": "GuidedFlight.State", "op": "==", "value": "NoLock", "after": "fire"},
+        {"name": "PROBE flight Ended", "on": "field", "who": "TOW", "path": "GuidedFlight.State", "op": "==", "value": "Ended", "after": "fire"},
+        {"name": "PROBE guide.y>-0.14", "on": "field", "who": "Launcher sight unit", "path": "FireControl.GuideDir.1", "op": ">", "value": -0.14, "after": "fire"},
+        {"name": "PROBE guide.y>-0.13", "on": "field", "who": "Launcher sight unit", "path": "FireControl.GuideDir.1", "op": ">", "value": -0.13, "after": "fire"},
+        {"name": "PROBE guide.y>-0.12", "on": "field", "who": "Launcher sight unit", "path": "FireControl.GuideDir.1", "op": ">", "value": -0.12, "after": "fire"},
+        {"name": "PROBE guide.y>-0.11", "on": "field", "who": "Launcher sight unit", "path": "FireControl.GuideDir.1", "op": ">", "value": -0.11, "after": "fire"},
+        {"name": "PROBE guide.y>-0.1", "on": "field", "who": "Launcher sight unit", "path": "FireControl.GuideDir.1", "op": ">", "value": -0.1, "after": "fire"},
+        mem("PROBE bearing <-30 in 0.2-0.8", "Launcher sight unit", FC, "FlightBearing10", "<", -30, after="fire+0.2", before="fire+0.8"),
+        mem("PROBE bearing <-10 in 0.2-0.8", "Launcher sight unit", FC, "FlightBearing10", "<", -10, after="fire+0.2", before="fire+0.8"),
+        mem("PROBE bearing >10 in 0.2-0.8", "Launcher sight unit", FC, "FlightBearing10", ">", 10, after="fire+0.2", before="fire+0.8"),
+        mem("PROBE bearing >30 in 0.2-0.8", "Launcher sight unit", FC, "FlightBearing10", ">", 30, after="fire+0.2", before="fire+0.8"),
+        mem("PROBE bearing <-30 in 0.8-1.4", "Launcher sight unit", FC, "FlightBearing10", "<", -30, after="fire+0.8", before="fire+1.4"),
+        mem("PROBE bearing <-10 in 0.8-1.4", "Launcher sight unit", FC, "FlightBearing10", "<", -10, after="fire+0.8", before="fire+1.4"),
+        mem("PROBE bearing >10 in 0.8-1.4", "Launcher sight unit", FC, "FlightBearing10", ">", 10, after="fire+0.8", before="fire+1.4"),
+        mem("PROBE bearing >30 in 0.8-1.4", "Launcher sight unit", FC, "FlightBearing10", ">", 30, after="fire+0.8", before="fire+1.4"),
+        mem("PROBE bearing <-30 in 1.4-2", "Launcher sight unit", FC, "FlightBearing10", "<", -30, after="fire+1.4", before="fire+2"),
+        mem("PROBE bearing <-10 in 1.4-2", "Launcher sight unit", FC, "FlightBearing10", "<", -10, after="fire+1.4", before="fire+2"),
+        mem("PROBE bearing >10 in 1.4-2", "Launcher sight unit", FC, "FlightBearing10", ">", 10, after="fire+1.4", before="fire+2"),
+        mem("PROBE bearing >30 in 1.4-2", "Launcher sight unit", FC, "FlightBearing10", ">", 30, after="fire+1.4", before="fire+2"),
+        mem("PROBE bearing <-30 in 2-2.6", "Launcher sight unit", FC, "FlightBearing10", "<", -30, after="fire+2", before="fire+2.6"),
+        mem("PROBE bearing <-10 in 2-2.6", "Launcher sight unit", FC, "FlightBearing10", "<", -10, after="fire+2", before="fire+2.6"),
+        mem("PROBE bearing >10 in 2-2.6", "Launcher sight unit", FC, "FlightBearing10", ">", 10, after="fire+2", before="fire+2.6"),
+        mem("PROBE bearing >30 in 2-2.6", "Launcher sight unit", FC, "FlightBearing10", ">", 30, after="fire+2", before="fire+2.6"),
+        {"name": "PROBE flight Line", "on": "field", "who": "TOW", "path": "GuidedFlight.State", "op": "==", "value": "Line", "after": "fire"},
+    ]}, "SD-S4")
+write("dv-steer-unsteered", scenario(
+    "dv-steer-unsteered",
+    "Simulated devices SD-S4 (the control of dv-steer-in-flight). The same world and presses; the trainee's look is held on a FIXED point - where the tank stood at the start - for the whole flight.",
+    "The tank is never hit: the round flew the device's line, and a line that does not move cannot meet a tank that does. It proves that in dv-steer-in-flight the STICK (the look), not the AI's line onto the target, decided the hit. "
+    "Fail: the tank hurt.",
+    tank_world(15, 1)), {"runFor": 20, "golden": {"every": 5}, "do": steer_do([700, -150, 1.2]), "expect": STEER_BASE + [
+        {"name": "the held look never hits the crossing tank", "never": {"on": "field", "who": "Tank", "path": "Health.Current", "op": "<", "value": 2500}, "after": "fire"},
+    ]}, "SD-S4")
+
 # ── ⭐ SD-S4c (DESIGN_Simulated_Devices 3.13f D-147 - D-157, 3.13g D-175 / D-181) - the REMOTE WEAPON STATION ────────────────────────────────────────────
 # A scripted trainee possesses the gunner (the preset Rifleman) of an HMMWV (RWS) (TKB 121): its roof ring holds the uncrewed RWS 7.62 mm MG, its gunner's device station the RWS console
 # that COMMANDS it (the preset fills both; the console is created with ControlledEntities naming the weapon). The console's stick turns the lay by RATE, MODE (a 3-position switch) picks
