@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — not built (user, `2026-11-29`)
-updated: 2026-11-29 (§9 the full replicas.json example: device type, kit, tracker, calibration, the driver's channel → element map, outputs, maintenance; held state is runtime only) · 2026-11-29 (§8 the full stations.json example: per-scenario default spawn points, tracker hub + calibration, rack, check-in sources) · 2026-11-29 (§7 round 3: spawn POINTS and episode SITES are separate, linked entities; a lane is a preset (one site + one spawn point); the check-in names a spawn point or a role; association by assignment through the spawn point's site) · 2026-11-29 (§6 round 2: ONE spawn path through the deploy server (DeployRequest + Trainee + Devices), a ShootingLane IS a spawn area, episodes independent of players, association by place, an attempt = one participation, leaving closes his instance, binoculars prove the device path in slice 1) · 2026-11-29 (first draft — CHECK-IN: an outside system says "trainee X with replicas R… is at station S"; stations and replicas as registered data; spawning the trainee with his weapon and his rifle device bound to the physical replica; how evaluation learns who the trainee is, for scenarios and episodes, one or many)
-current-answer: ⭐ §9 replicas.json · ⭐ §8 stations.json · ⭐ §7 (E-20–E-26: spawn points vs sites) · ⭐ §6 (E-10–E-19, WINS over E-4 / E-5 and §4 rows 2–3 where they differ) · the whole document
+updated: 2026-11-29 (§10 the check-in request and response: the outside source, refusals with codes, the T1-screen variant, what the station flow receives, check-out; idempotent by requestId) · 2026-11-29 (§9 the full replicas.json example: device type, kit, tracker, calibration, the driver's channel → element map, outputs, maintenance; held state is runtime only) · 2026-11-29 (§8 the full stations.json example: per-scenario default spawn points, tracker hub + calibration, rack, check-in sources) · 2026-11-29 (§7 round 3: spawn POINTS and episode SITES are separate, linked entities; a lane is a preset (one site + one spawn point); the check-in names a spawn point or a role; association by assignment through the spawn point's site) · 2026-11-29 (§6 round 2: ONE spawn path through the deploy server (DeployRequest + Trainee + Devices), a ShootingLane IS a spawn area, episodes independent of players, association by place, an attempt = one participation, leaving closes his instance, binoculars prove the device path in slice 1) · 2026-11-29 (first draft — CHECK-IN: an outside system says "trainee X with replicas R… is at station S"; stations and replicas as registered data; spawning the trainee with his weapon and his rifle device bound to the physical replica; how evaluation learns who the trainee is, for scenarios and episodes, one or many)
+current-answer: ⭐ §10 check-in (E-27–E-29) · ⭐ §9 replicas.json · ⭐ §8 stations.json · ⭐ §7 (E-20–E-26: spawn points vs sites) · ⭐ §6 (E-10–E-19, WINS over E-4 / E-5 and §4 rows 2–3 where they differ) · the whole document
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §8 / §9 — §3's stations.json and replicas.json examples · ⛔ SUPERSEDED by §7 — §6 E-11 (a lane IS a spawn area ⇒ a site + a spawn point, E-20 / E-21), E-15 (association by place ⇒ by assignment, E-23), E-16 (members: lane ⇒ members: site, E-24) · ⛔ SUPERSEDED by §6 — E-4 (the flow spawns and outfits ⇒ the deploy server spawns and equips, E-10) · E-5 + §4 row 3 (an episode names its trainees ⇒ independent of players, E-14) · E-9 (devices later ⇒ binoculars in slice 1, E-19)
 known-conflict: none
@@ -420,3 +420,116 @@ one site has one spawn point standing at its firing line.*
 | `driver.outputs` | the adapter | the device's panel outputs driven back to the hardware (a recoil kicker on a shot) |
 | `maintenance` | the web app (admin) | informational; the service counts `rounds` from the attempts' summaries |
 | `active: false` | the check-in | an inactive replica is refused (*"R-0417 is out of service"*) |
+
+## 10. The CHECK-IN request and response — examples *(🔒 user, `2026-11-29`: "show an example of the check-in request and response")*
+
+⭐ The check-in goes to the TRAINING SERVICE (it knows trainees, replicas and stations, E-1); the station's flow receives the result through its pending
+`WaitCheckInAsync` (data-and-rules §12 A-2). The same command, as `ITrainingService.CheckInAsync`, serves the T1 screen and the scripted source.
+
+### 10.1 From an outside system (an armoury kiosk)
+
+```http
+POST /api/v1/checkins
+Authorization: Bearer <the kiosk's own credential — a registered source with the role "checkin">
+Content-Type: application/json
+
+{
+  "requestId": "6c2f1e0a-8b7d-4c1e-9a55-2f0d3b6e7a10",     // the caller's id; a retry with the same id returns the same answer
+  "station":   "lane-3-pc",
+  "trainee":   { "militaryId": "CZ-104-88213" },            // or { "badge": "04A2B91C" } — the service maps a badge to the trainee
+  "replicas":  ["R-0417"],                                  // 0…4 replicas he carries
+  "spawn":     null,                                        // a spawn point key, or null ⇒ the station's default for the scenario
+  "role":      null,                                        // or a role name ⇒ any free spawn point accepting it
+  "mode":      "selfTraining"                               // "selfTraining" | "instructorLed"
+}
+```
+
+```http
+201 Created
+Content-Type: application/json
+
+{
+  "requestId": "6c2f1e0a-8b7d-4c1e-9a55-2f0d3b6e7a10",
+  "checkIn":   "ci-1f9a07",                                 // the check-in id (check-out names it)
+  "session":   "s-7e21c4",                                  // his training session, opened by this check-in (no PIN at the station: E-7)
+  "station":   "lane-3-pc",
+  "trainee":   { "key": "7f3c1e2a-…", "militaryId": "CZ-104-88213", "displayName": "Pvt. Adam Král", "unit": "2coy" },
+  "replicas":  [
+    { "id": "R-0417", "kind": "rifle", "deviceType": 650, "kit": "AR", "tracker": "T-12", "seen": true }   // "seen": the station's tracker sees it
+  ],
+  "spawn":     { "key": null, "resolvedAtLoad": true },     // the default is per scenario (§8): resolved when a world is loaded
+  "state":     "ready",                                     // "ready" — the station shows him; "queued" — the station is busy (maxTrainees reached)
+  "checkedInUtc": "2026-11-29T14:01:55Z"
+}
+```
+
+### 10.2 Refused — a value with the sentence to show, never a bare error
+
+```http
+409 Conflict
+Content-Type: application/json
+
+{
+  "requestId": "6c2f1e0a-8b7d-4c1e-9a55-2f0d3b6e7a10",
+  "refusal": {
+    "code":    "ReplicaHeld",
+    "message": "Rifle replica R-0417 is held by Pvt. Jan Dvořák at lane-5-pc since 13:40.",
+    "details": { "replica": "R-0417", "heldBy": "CZ-104-88190", "station": "lane-5-pc", "sinceUtc": "2026-11-29T13:40:12Z" }
+  }
+}
+```
+
+| `code` | when | HTTP |
+|---|---|---|
+| `UnknownTrainee` · `TraineeInactive` · `TraineeDeleted` | the id or badge matches nobody usable | 404 / 409 |
+| `SessionElsewhere` | he is already checked in at another station | 409 |
+| `UnknownReplica` · `ReplicaInactive` · `ReplicaHeld` · `ReplicaNotSeen` | the replica is unknown, out of service, in another trainee's hands, or not seen by this station's tracker | 404 / 409 |
+| `UnknownStation` · `StationInactive` · `StationFull` | `maxTrainees` reached (unless the source asked to queue) | 404 / 409 |
+| `SpawnTaken` · `SpawnRefusesRole` | the named spawn point is occupied, or does not accept the role | 409 |
+| `SourceNotAllowed` | this source is not in the station's `checkIn.external` | 403 |
+| `WrongPin` · `LockedOut` | the T1 screen's PIN check (10.3) | 401 / 423 |
+
+### 10.3 From the station's own screen (T1) — the self-service source
+
+```jsonc
+// ITrainingService.CheckInAsync(…) from the station flow — the same command, with the PIN instead of an outside credential
+{ "requestId": "…", "station": "desk-07", "trainee": { "militaryId": "CZ-104-88213", "pin": "••••••" },
+  "replicas": ["B-V01"], "spawn": null, "role": null, "mode": "selfTraining" }
+// ⇒ the same response as 10.1 (the PIN is checked in the service and never stored or echoed)
+```
+
+### 10.4 What the station's flow receives (its pending `WaitCheckInAsync`)
+
+```jsonc
+{ "checkIn": "ci-1f9a07", "session": "s-7e21c4",
+  "trainee": { "key": "7f3c1e2a-…", "displayName": "Pvt. Adam Král", "unit": "2coy" },
+  "replicas": [ { "id": "R-0417", "kind": "rifle", "deviceType": 650, "kit": "AR",
+                  "tracker": { "id": "T-12", "hub": "vive-lighthouse" },
+                  "calibration": { "trackerToMuzzleM": [0.42, 0.0, -0.03], "trackerToBoreDeg": [0.0, 0.3, 0.0], "sightHeightM": 0.065 },
+                  "driver": { "type": "replica-usb-hid", "usb": { … }, "inputs": { … }, "outputs": { … } } } ],
+  "spawn": null, "role": null, "mode": "selfTraining" }
+// ⇒ the station shows "Pvt. Adam Král · rifle R-0417 · Lane 3 — ready"; when a run needs him the flow sends the DeployRequest (§6 E-10):
+//    role · kit "AR" · AreaNetId = the spawn point · Trainee = 7f3c1e2a-… · Devices = [{tkbType 650, replica "R-0417"}]
+```
+
+### 10.5 Check-out
+
+```http
+POST /api/v1/checkins/ci-1f9a07/checkout
+Authorization: Bearer <the kiosk's credential, the trainee's session, or an instructor's>
+
+{ "reason": "returned the weapon" }
+```
+
+```http
+200 OK
+{ "checkIn": "ci-1f9a07", "checkedOutUtc": "2026-11-29T15:12:08Z",
+  "released": ["R-0417"],
+  "attempt": { "id": "c7e1…", "outcome": "Aborted", "reason": "left the lane" } }   // only when he left a running scope (E-18)
+```
+
+| # | decision | why |
+|---|---|---|
+| E-27 | ⭐⭐ **idempotent by `requestId`**: a kiosk retrying after a lost answer gets the SAME check-in, never a second one | a network retry must not hand out a replica twice |
+| E-28 | ⭐ **the response says whether the station's tracker SEES each replica** (`seen`): refused when the station has a tracker hub and does not see it (`ReplicaNotSeen`); a virtual replica is always seen | a dead battery is found at check-in, not on the firing line |
+| E-29 | ⭐ **the check-out returns what it closed**: the released replicas, and the attempt it ended (Aborted "left the lane") when he left a running episode or scenario | the kiosk and the instructor see the consequence |
