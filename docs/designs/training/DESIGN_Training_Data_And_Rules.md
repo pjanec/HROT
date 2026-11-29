@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-build-state: DESIGN — a pre-implementation DRAFT of every file format, rule and API shape, written to expose gaps (user, `2026-11-29`); not built
-updated: 2026-11-29 (§18 the second review folded in: one id table (runId per run, the station mints the attempt id, the role in runKey), MacroInsertion copies EpisodeTag, every verdict is his member root, a per-instance close, the episode payload grows and Stop is two steps, late joiners evaluated over their own window, death / respawn, the replication table; ids prefixed TDR-) · 2026-11-29 (§17 the stored attempt distinguishes scenario and episode runs: the run union, runKey, runId, verdictSource, the sim window, the recording union, attempt schemaVersion 2) · 2026-11-29 (§16 the episode's final evaluation: the exercise's closing machinery scoped by ONE PhaseOf(world, self), EpisodeResult, EndEpisode sharing EndExercise's code, ending ≠ removing) · 2026-11-29 (§15 a plan step runs a SCENARIO or an EPISODE (run: {scenario} | {episode, host, args}); the training block in the run's own file; host scenarios; the flow's two load paths; EpisodeResult; slice 1 builds the scenario path only) · 2026-11-29 (§14 a worked example: the nav-basic plan, one trainee through 8 attempts with exact numbers, the variants guided / in-order / release / no re-training; the TR-S2a rails) · 2026-11-29 (§13 unlocking / recommending / imposing in one picture — criteria are data, evaluation only in the service, the recommender's policy chosen per plan) · 2026-11-29 (§12 the async ITrainingService, simplified: Task + Result<T> with refusals as values, the flow polls in its tick) · 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
-current-answer: ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
+build-state: §19 the store READY-TO-BUILD (CE-4716); the rest DESIGN — a pre-implementation DRAFT of every file format, rule and API shape, written to expose gaps (user, `2026-11-29`); not built
+updated: 2026-11-29 (§19 the STORE ready to build — ITrainingStore, JsonFolderTrainingStore, the records, ST-1–ST-8 and its rails; CE-4716) · 2026-11-29 (§18 the second review folded in: one id table (runId per run, the station mints the attempt id, the role in runKey), MacroInsertion copies EpisodeTag, every verdict is his member root, a per-instance close, the episode payload grows and Stop is two steps, late joiners evaluated over their own window, death / respawn, the replication table; ids prefixed TDR-) · 2026-11-29 (§17 the stored attempt distinguishes scenario and episode runs: the run union, runKey, runId, verdictSource, the sim window, the recording union, attempt schemaVersion 2) · 2026-11-29 (§16 the episode's final evaluation: the exercise's closing machinery scoped by ONE PhaseOf(world, self), EpisodeResult, EndEpisode sharing EndExercise's code, ending ≠ removing) · 2026-11-29 (§15 a plan step runs a SCENARIO or an EPISODE (run: {scenario} | {episode, host, args}); the training block in the run's own file; host scenarios; the flow's two load paths; EpisodeResult; slice 1 builds the scenario path only) · 2026-11-29 (§14 a worked example: the nav-basic plan, one trainee through 8 attempts with exact numbers, the variants guided / in-order / release / no re-training; the TR-S2a rails) · 2026-11-29 (§13 unlocking / recommending / imposing in one picture — criteria are data, evaluation only in the service, the recommender's policy chosen per plan) · 2026-11-29 (§12 the async ITrainingService, simplified: Task + Result<T> with refusals as values, the flow polls in its tick) · 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
+current-answer: ⭐ §19 the store (CE-4716, READY-TO-BUILD) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §18 — S-3 and §17.1's id rows (one id table, TDR-1) · V-3's episode Outcome as the verdict (TDR-3) · G-4b's station-side TraineeOf stamp (stations §19 TST-4) · P-3 / P-6 where they mint ids (TDR-1) · ⛔ SUPERSEDED by §17 — §4.5's attempt `scenario` field and §12's ScenarioStamp / AttemptDraft shape (now the run union, schemaVersion 2) · ⛔ SUPERSEDED by §15 — §4.2's step field "scenario" (now "run", read compatibly) · §12's ScenarioStamp (now RunStamp) · ⛔ SUPERSEDED by §10 — §3's `trainee` / `root` / in-scenario `indicators` (G-5c) · §6 StartAttempt at the Start button (G-4b) · §9 G-14 erase (deleted instead) · the §7 sequence's StartAttempt position
 known-conflict: none
@@ -1084,3 +1084,115 @@ Verified before folding:
 | `EvaluationClose` | the instance's owner (the episode's node) | at close | ✓ | ✓ |
 | `EpisodeResult` | the same | at close | ✓ | ✓ |
 | `CabinOf {cabin}` | the deploy server | at the vehicle's creation | ✓ | ✓ |
+
+## 19. The STORE — `ITrainingStore` and its JSON folder, READY-TO-BUILD *(CE-4716; plan stage 1)*
+
+⭐ The first build item of the training plan (`PLAN_Training_Build.md` CE-4716): the records of §4 / §17 and the ONE class that reads and writes the NAS
+`training/` tree (§2, T-60, T-72). The rules (CE-4717, CE-4718) and the service (CE-4720) build on it.
+
+**INVENTORY (§19):**
+- grep `interface I\w*Store\b` over `Hrot/` + `FDP/` (0: no store seam to extend).
+- grep `StaleWrite|VersionConflict|ExpectedVersion` (the mission-control ack's `VersionConflictCode`, a wire code, not a file store).
+- grep `Rfc2898DeriveBytes|Pbkdf2` (0: no password hashing in the repo).
+- `Hrot.AiEditor.Persistence/AtomicFileWriter.cs` (netstandard2.0, delete-then-move — not atomic; an AI-editor assembly the training core must not reference).
+- §12's `Result<T>` / `Refusal` / `RefusalCode` (designed for the contracts assembly).
+- the class diagram of the trainee design §15 (`ITrainingStore`, `JsonFolderTrainingStore`).
+- graph: `search_graph .*Store.* Interface` (1 — `IReplayRestoreGated`, unrelated) · `search_graph .*(Store|Hasher|Credential|Atomic).* Class` (43: preference stores `BookmarkStore` / `FavoritesStore` / `RecentStore` — unversioned UI state; hashers of content ids, not secrets; ⭐ TWO atomic writers: `AtomicFileWriter` (AI-editor persistence) and `AtomicMultiFileWriter` (`Hrot.Editor.AiShared`) — ST-6, CE-4756).
+- Coverage could not be checked.
+
+| the design rests on | code — how it IS | design |
+|---|---|---|
+| nothing in the repo stores versioned JSON records or hashes a secret ⇒ the store is new | ✅ the three greps above (0) | ✅ trainee design §15 (`JsonFolderTrainingStore <<first>>`) |
+| only the service writes the store ⇒ a version check under ONE in-process lock is the concurrency control | — | ✅ T-72 (*"Only the service writes the store, so a version check is a lock in one process"*) |
+| the contracts assembly has no engine dependency | — | ✅ T-94 |
+| the seed copies definitions and the dev roster into the tree at start, before the service opens it | — | ✅ T-59 (the one exception to "only the store touches the files"; it never touches attempts, events or a non-dev credential) |
+
+```mermaid
+classDiagram
+  direction LR
+  class TrainingJson { <<Contracts, static>> Options: camelCase · enums as camelCase strings · UTC ISO-8601 'Z' · invariant numbers · no BOM }
+  class Result~T~ { <<Contracts — §12>> Value · Refusal · Ok }
+  class RefusalCode { <<Contracts — §12>> + StaleWrite · NotFound · AlreadyExists · Deleted }
+  class TraineeRecord { <<Contracts §4.3>> Key · MilitaryId · names · Unit · Plans[] · Active · Dev · Deleted: Utc + By, or none · Version }
+  class InstructorRecord { <<Contracts §4.4>> Login · Name · Role · Units[] · Active · Dev · Version }
+  class AreasRecord { <<Contracts §4.1>> Areas[]: levels · skills · params }
+  class PlanRecord { <<Contracts §4.2>> Id · Version · Name · Parts[] → Steps[] · Unlock: JsonElement (parsed by CE-4717) }
+  class AttemptRecord { <<Contracts §17.1, schemaVersion 2>> Id · Trainee · Unit · Session · Station · Plan · Run (scenario | episode) · RunKey · … · Indicators[] }
+  class ProgressEventRecord { <<Contracts §4.6>> Id · Trainee · Utc · By · Kind · Payload: JsonElement }
+  class ProgressCacheRecord { <<Contracts §4.7>> Trainee · ComputedUtc · BuiltFrom · Areas · Plans · Version }
+  class ITrainingStore { <<Hrot.Training>> definitions: Areas · Plan(id) · Plans · PutPlan(plan, expectedVersion) ; people: Trainee(key) · Trainees(includeDeleted) · PutTrainee(r, expectedVersion) · MarkDeleted / Restore(key, by, expectedVersion) · Instructor(login) · PutInstructor ; secrets: SetSecret(subject, pin, expectedVersion) · VerifySecret(subject, pin) · Lockout(subject) · PutLockout ; records: AppendAttempt · Attempts(key) · AppendEvent · Events(key) ; cache: Progress(key) · PutProgress(r, expectedVersion) }
+  class JsonFolderTrainingStore { <<Hrot.Training — the ONLY class that touches training/>> root · ITrainingClock · one lock · atomic write (temp + File.Move overwrite) }
+  class SecretHasher { <<Hrot.Training, internal>> PBKDF2-SHA256 · 600 000 iterations · 16-byte salt per subject · FixedTimeEquals }
+  class CredentialFile { <<Hrot.Training, INTERNAL — never public>> Subject · Algorithm · Iterations · Salt · Hash · FailedAttempts · LockedUntil · ChangedUtc · Version }
+  class ITrainingClock { <<Hrot.Training>> UtcNow — injectable (CE-4718's rails, D-3's test clock) }
+  JsonFolderTrainingStore ..|> ITrainingStore
+  JsonFolderTrainingStore --> SecretHasher
+  JsonFolderTrainingStore --> CredentialFile : reads / writes, never returns
+  JsonFolderTrainingStore --> ITrainingClock
+  JsonFolderTrainingStore ..> TrainingJson
+  ITrainingStore ..> Result~T~ : every write
+  ITrainingStore ..> TraineeRecord
+  ITrainingStore ..> AttemptRecord
+  ITrainingStore ..> PlanRecord
+```
+
+*What the picture shows that prose hid: the credential is the one shape that is NOT a contract — it lives inside the store's assembly and no public member
+returns it, so "the PIN is never readable" is true by the type system (the API offers only `SetSecret` / `VerifySecret`), not by discipline. Every other
+shape is an immutable record in the contracts assembly, so the station, the server and the web app read one definition (T-94).*
+
+```mermaid
+sequenceDiagram
+  participant C as caller (the service, CE-4720)
+  participant S as JsonFolderTrainingStore
+  participant F as training/trainees/key.json
+  C->>S: PutTrainee(record v4, expectedVersion 4)
+  S->>S: lock
+  S->>F: read the current file → version 4
+  alt current == expected
+    S->>F: write a temp beside it, then File.Move(overwrite) — the record with version 5
+    S-->>C: Ok(5)
+  else current ≠ expected (someone saved since you read)
+    S-->>C: Refusal StaleWrite "Changed by another edit since you read it (now version 5)."
+  end
+  S->>S: unlock
+```
+
+*What the picture shows that prose hid: a stale write is refused BEFORE anything touches the file, and a successful write never leaves a half-written file
+(temp then one move), so a crash mid-write keeps the old version readable.*
+
+```mermaid
+graph TD
+  SEED[ContentSeed.SeedIntoNas — CE-4719<br/>copies definitions + the dev roster at start] -->|writes, before the service opens| TREE[(NAS training/)]
+  SVC[TrainingService — CE-4720] --> ST[JsonFolderTrainingStore]
+  ST -->|the only reader / writer at run time| TREE
+  ED[the editor — embedded] --> SVC
+  TSV[Hrot.TrainingServer] --> SVC
+  RULES[rules engine — CE-4717 / CE-4718<br/>pure functions over records] -.reads records handed in by.-> SVC
+```
+
+*What the picture shows that prose hid: the store is never ticked — it is called on a person's action (log in, record, an instructor's form), so it is off
+the hot path entirely; and the rules engine never touches it, it is given records. Nothing in a node's frame loop reaches the tree.*
+
+| # | decision | why |
+|---|---|---|
+| ST-1 | ⭐⭐⭐ **three projects** under `Hrot/Subsystems/Training/`: `Hrot.Training.Contracts` (net8.0, BCL only — the records, `Result` / `Refusal`, `TrainingJson`), `Hrot.Training` (the store, later the rules and the service; references Contracts only), `Hrot.Training.Tests` | T-94; the service must run in `Hrot.TrainingServer` and inside the editor with no engine assembly |
+| ST-2 | ⭐⭐⭐ **every MUTABLE file carries `version`; a write names the version it read** (0 = create): equal ⇒ written as version + 1; different ⇒ `StaleWrite`, nothing written. Mutable: trainee, instructor, credential, plan, progress cache. **Attempts and events are APPEND-ONLY**: `Append*` refuses an existing id (`AlreadyExists`); there is no update or delete for them | T-62, T-72; history stays true |
+| ST-3 | ⭐⭐⭐ **the credential never leaves the store**: `CredentialFile` is internal; the API is `SetSecret(subject, pin, expectedVersion)` (PBKDF2-SHA256, 600 000 iterations, a fresh 16-byte salt, ⛔ a PIN shorter than 6 digits refused), `VerifySecret(subject, pin) → bool` (fixed-time compare) and the lockout state (`FailedAttempts`, `LockedUntil`) read / written as a small public record without the hash. Subjects are `trainee:<key>` / `instructor:<login>`; the file name is the subject's opaque key (T-72), under `private/credentials/` | T-60; true by construction, not by care |
+| ST-4 | ⭐⭐ **deleted, not erased**: `MarkDeleted(key, by, expectedVersion)` sets `Deleted {Utc, By}` and appends a `deactivate` event; `Restore` clears it and appends one; `Trainees(includeDeleted: false)` hides them; his attempts, events and progress stay readable. ⛔ No erase (the service refuses a deleted trainee's log-in — CE-4720) | §10 G-14 |
+| ST-5 | ⭐⭐ **ONE serializer** (`TrainingJson.Options`): camelCase, enums as camelCase strings, `DateTime` written as UTC ISO-8601 with `Z` (a non-UTC value is refused at write), numbers through the invariant culture, UTF-8 without BOM, indented. Every file carries `schemaVersion`; an attempt of `schemaVersion` 1 reads as a scenario run with `runKey` derived (§17 S-6) | R-4221; §17 S-6 |
+| ST-6 | ⭐⭐ **one lock, atomic writes**: every public call holds one in-process lock; a write goes to `<file>.<guid>.tmp` in the same folder, then `File.Move(tmp, file, overwrite: true)`. ⛔ `AtomicFileWriter` is not reused: it lives in an AI-editor assembly (and deletes before it moves); CE-4756 files the duplicate (now three writers) | T-72; a crash keeps the old file |
+| ST-7 | ⭐ **the store reads the tree, never caches across calls** (the definitions are small; the progress cache is the cache). Attempts are listed by walking `attempts/<key>/<yyyy>/` | the NAS is the truth; a second process (the seed at start) may have written |
+| ST-8 | ⭐ **paths come from the record**, never from a caller string: `trainees/<Key>.json`, `attempts/<Trainee>/<yyyy of StartedUtc>/<Id>.json` — a key containing a path separator or `..` is refused | a trainee key must never escape the tree |
+
+**The rails** (`Hrot.Training.Tests`, the data-and-rules §5 names — see `DESIGN_Training_Feature_Scenarios.md` §5):
+
+| rail | success condition |
+|---|---|
+| `Pin_Never_Readable` | after `SetSecret`, a scan of EVERY file under the root finds no occurrence of the PIN; reflection over the public types of both assemblies finds no member exposing a salt or hash; `VerifySecret` is true for the PIN and false for another |
+| `Deleted_Trainee` | `MarkDeleted` hides him from `Trainees()`, shows him with `includeDeleted`, keeps his attempts and events readable, appends the event; `Restore` brings him back |
+| `Plan_Versioning` | an attempt recorded under plan v1 keeps `plan.version` 1 after the plan is saved as v2; saving with the old expected version is refused `StaleWrite` and the file is unchanged |
+| `Formats_Invariant` | under `cs-CZ`, every record kind round-trips equal; the written files contain no decimal comma and every time ends in `Z` |
+| `Store_StaleWrite` | two writers read version 4; the first writes (5), the second is refused and the file holds the first's content |
+| `Store_AppendOnly` | appending an attempt or event with an existing id is refused `AlreadyExists`; the original is unchanged |
+| `Store_OnlyTheStoreTouchesFiles` | a source scan of `Hrot.Training*` finds `System.IO.File` / `Directory` / `FileStream` only in `JsonFolderTrainingStore` |
+| `Store_PathEscape` | a key with `/`, `\` or `..` is refused; nothing is written outside the root |
