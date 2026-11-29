@@ -20,4 +20,9 @@ public enum RefusalCode
     StaleWrite, NotFound, AlreadyExists, Deleted,
     /// <summary>A key / login / id / PIN that is not acceptable (a path escape, a short PIN) — refused before any IO.</summary>
     InvalidInput,
+    // §21 SC-4 — the check-in refusals
+    NotCheckedIn, CheckInElsewhere, CheckedOut, ReplicaBusy, ReplicaInactive, ReplicaNotSeen, UnknownStation, StationInactive,
+    PositionTaken, UnknownPosition, PositionHardwareNotSeen, CabinFull,
+    // §10.2 — named by the request itself, added beyond SC-4 for the fake
+    UnknownTrainee, UnknownReplica,
 }

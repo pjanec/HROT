@@ -139,3 +139,9 @@ internal static class Samples
         Plans = new() { ["nav-basic"] = new ProgressPlanRecord { Version = 2, Unlocked = new[] { "N-1", "N-2" }, Passed = new[] { "N-1" } } },
     };
 }
+
+internal static class TaskExtensions
+{
+    /// <summary>The fake completes its tasks synchronously; reading <c>.Result</c> here (outside a test method) keeps the rails short.</summary>
+    public static T R<T>(this Task<T> t) => t.Result;
+}
