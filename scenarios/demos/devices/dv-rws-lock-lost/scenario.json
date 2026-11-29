@@ -1,0 +1,152 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Simulated devices SD-S4d (DESIGN_Simulated_Devices 3.13g D-174 / D-180). The HMMWV (RWS) console armed on AUTO tracks a crossing T-72 at 150 m (TRACK at 8.75 s). Around 11.3 s the tank passes behind an 8 m concrete wall at x = 100 (y = 20..170) and stays hidden past LockLossSeconds (3 s); once LOST, the trainee holds FIRE down for 2.0 s (nothing fires), slews clear into the open, presses TRACK at 18.4 s to clear LOST, and fires a burst. Judge: (1) TRACK locks the crossing tank in the open; (2) once unseen for LockLossSeconds (3 s), LockState becomes LOST (2), Ready drops to 0, the HUD says LOCK LOST, and NEVER a round leaves the barrel after the loss even with FIRE held down; (3) a new TRACK press clears LOST and restores firing. Fail: no LOST, a shot while LOST, or fire permanently stuck after a new TRACK. Check: scripts/scenario-regression.sh dv-rws-lock-lost"
+  },
+  "entities": {
+    "d5e10028-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 121
+      },
+      "EntityInfo": {
+        "Name": "RWS vehicle",
+        "ForceId": "Friend"
+      }
+    },
+    "d5e10028-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          150,
+          -60,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707107,
+          0.707107
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 103
+      },
+      "Health": {
+        "Current": 2500,
+        "Max": 2500
+      },
+      "EntityInfo": {
+        "Name": "Tank",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Behavior": {
+        "Name": "MoveToLocation",
+        "Params": {
+          "target": [
+            150,
+            300,
+            0
+          ]
+        },
+        "Origin": "Superior"
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "d5e10028-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          100,
+          95,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8808
+      },
+      "EntityInfo": {
+        "Name": "Cover Wall",
+        "ForceId": "Neutral"
+      },
+      "ObstacleShape": {
+        "Length": 4.0,
+        "Width": 150.0,
+        "Height": 8.0
+      }
+    },
+    "d5e10028-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          -20,
+          -90,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8820
+      },
+      "EntityInfo": {
+        "Name": "Marker S",
+        "ForceId": "Neutral"
+      }
+    },
+    "d5e10028-0000-4000-8000-000000000005": {
+      "SimTransform": {
+        "Position": [
+          200,
+          350,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8820
+      },
+      "EntityInfo": {
+        "Name": "Marker N",
+        "ForceId": "Neutral"
+      }
+    }
+  }
+}

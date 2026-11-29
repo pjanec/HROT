@@ -250,4 +250,45 @@ public sealed partial class PossessionStationTests
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
         Assert.NotNull(r.Driver.Panel.Hovered);
     }
+
+    /// <summary>
+    /// SD-S4c (D-123 / D-151) - on a slaved RWS console (<c>ControlUnit = true, RequiresLock = false, AutoView = false</c>), holding RMB and dragging (or pressing arrow keys)
+    /// drives the console's slew rate axes (<c>Axes[0]</c> right +, <c>Axes[1]</c> up +) instead of turning the operator's own look / body heading.
+    /// Red-proof (compiles): <c>consoleLay</c> forced false in <c>VirtualPanelAdapter.Frame</c> ==> <c>Axes[0]</c> stays 0 and <c>Driver.Yaw</c> turns ==> red.
+    /// </summary>
+    [Fact]
+    public void SDS4c_OnASlavedRwsConsole_RmbLookAndArrowsDriveTheSlewAxes_NotTheOperatorBody()
+    {
+        using var r = BoundToADevice();
+        var db = (Fdp.Toolkit.Tkb.TkbDatabase)r.W.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>();
+        var consoleTpl = new Fdp.Interfaces.TkbTemplate("Test RWS console", 79);
+        consoleTpl.AddDescriptor(new DeviceDefDto
+        {
+            Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceFireControlUnit,
+            FireControl = true,
+            ControlUnit = true,
+            Elements = { DeviceElementDto.Button("POWER", "P"), DeviceElementDto.Axis("YAW"), DeviceElementDto.Axis("PITCH") },
+        });
+        db.Register(consoleTpl);
+        r.W.SetComponent(r.Device, new DeviceInfo { DeviceType = 79, Behavior = new FixedString64(Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceFireControlUnit) });
+
+        float yaw0 = r.Driver.Yaw;
+        float pitch0 = r.Driver.Pitch;
+        var drag = new Input { MousePosition = new Vector2(300f, 200f), RightDown = true, MouseDelta = new Vector2(6f, -3f) };
+        r.Frame(drag);
+        Assert.True(drag.Locked);
+        Assert.Equal(yaw0, r.Driver.Yaw);                                      // operator's own look / body did NOT spin
+        Assert.Equal(pitch0, r.Driver.Pitch);
+        Assert.Equal(0.5f, r.Input.Axes[0], 3);                                // +6 / 12 px = +0.5 clockwise yaw slew
+        Assert.Equal(0.25f, r.Input.Axes[1], 3);                               // -(-3) / 12 px = +0.25 upward pitch slew
+
+        r.Frame(new Input { MousePosition = new Vector2(500f, 400f) });        // RMB released: axes return to 0
+        Assert.Equal(0f, r.Input.Axes[0], 3);
+        Assert.Equal(0f, r.Input.Axes[1], 3);
+
+        var arrow = new Input(); arrow.Keys.Add((int)Raylib_cs.KeyboardKey.Right);
+        r.Frame(arrow);
+        Assert.Equal(yaw0, r.Driver.Yaw);
+        Assert.True(r.Input.Axes[0] > 0.1f);                                   // Right arrow slews clockwise
+    }
 }

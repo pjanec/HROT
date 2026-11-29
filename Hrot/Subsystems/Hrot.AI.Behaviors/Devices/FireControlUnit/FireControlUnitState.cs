@@ -140,8 +140,8 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
     /// </summary>
     public static class ControlUnitChannels
     {
-        public const int Count = 7;
-        public const int Power = 0, Arm = 1, Fire = 2, View = 3, Select = 4, Zoom = 5, Track = 6;
+        public const int Count = 8;
+        public const int Power = 0, Arm = 1, Fire = 2, View = 3, Select = 4, Zoom = 5, Track = 6, Range = 7;
         public const int ModeSwitch = 0, GuideSwitch = 0, RngSwitch = 1;
         public const int YawAxis = 0, PitchAxis = 1;
     }

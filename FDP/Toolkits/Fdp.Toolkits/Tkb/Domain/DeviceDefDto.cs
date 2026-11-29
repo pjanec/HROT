@@ -71,6 +71,9 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// <summary>SD-S4d (sec 3.13g D-178 rule 3) - true when launch switches <c>ViewFromRound = 1</c> automatically.</summary>
         public bool AutoView { get; init; }
 
+        /// <summary>SD-S4d (sec 3.13g D-181 rule 4) - fallback range (m) latched on RNG HOLD when no return was measured under the cross yet.</summary>
+        public float ZeroRangeM { get; init; }
+
         /// <summary>SD-S4 (sec 3.13b D-93) - seconds of SIM time the power-up self-test takes before STANDBY (0 = none: a box with a joystick).</summary>
         public float TestSeconds { get; init; }
 

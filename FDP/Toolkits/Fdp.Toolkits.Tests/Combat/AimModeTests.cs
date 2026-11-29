@@ -144,8 +144,8 @@ namespace Fdp.Toolkit.Combat.Tests
             _world.AddOrSet(turret, new WeaponTask { Mode = WeaponTaskMode.Track, AimMode = AimModes.Line, Direction = Vector3.UnitX, RangeM = 150f, Epoch = 2 });
             Run(60);
             s = Status(turret);
-            Assert.Equal(150f, s.MeasuredRange);                               // held: aimed at 150 m, not at the wall
-            Assert.InRange(s.AimPoint.X, 145f, 155f);
+            Assert.InRange(s.MeasuredRange, 295f, 305f);                       // live range under the cross (D-181 panel 32 UNDER CROSS + re-lase)
+            Assert.InRange(s.AimPoint.X, 145f, 155f);                          // held: aimed at 150 m, not at the wall
 
             _world.AddOrSet(turret, new WeaponTask { Mode = WeaponTaskMode.Track, AimMode = AimModes.Line, Direction = Vector3.Zero, Epoch = 3 });
             Run(2);
@@ -181,7 +181,8 @@ namespace Fdp.Toolkit.Combat.Tests
 
                 _world.AddOrSet(turret, new WeaponTask { Mode = WeaponTaskMode.Track, AimMode = AimModes.Line, Direction = Vector3.UnitX, RangeM = 90f, Epoch = 2 });
                 Run(5);
-                Assert.Equal(90f, Status(turret).MeasuredRange);                   // held: aimed at 90 m
+                Assert.InRange(Status(turret).AimPoint.X, 88f, 92f);               // held: aimed at 90 m
+                Assert.InRange(Status(turret).MeasuredRange, 197f, 201f);          // live range under the cross stays on the body
                 Assert.Equal(4242, Status(turret).SightHit);                       // the cross is still on the body
 
                 _world.AddOrSet(turret, new WeaponTask { Mode = WeaponTaskMode.Track, AimMode = AimModes.Line, Direction = Vector3.UnitY, Epoch = 3 });

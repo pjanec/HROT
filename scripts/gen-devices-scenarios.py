@@ -1523,7 +1523,7 @@ LOCK_LAUNCHER, NOLINK_LAUNCHER, LOCK_LAUNCHER_AUTO = 622, 623, 624
 LOCK_UNIT, LOCK_UNIT_AUTO = 647, 648
 LMU = "Lock-on missile unit"
 LMU_AUTO = "Lock-on missile unit (auto-view)"
-GUARD_BOOTH = 8822
+CONCRETE_BLOCK, BARREL = 8808, 8820
 
 
 def lock_missile_world(block, launcher_tkb=LOCK_LAUNCHER, targets=None, at=(-350, 0)):
@@ -1587,51 +1587,54 @@ write("dv-lock-fire", scenario(
 
 # -- dv-lock-lost: target drives behind cover after launch -> NoLock (panel 29) ---------------------------------------------------
 def lock_lost_world():
-    ents = lock_missile_world(34, targets=[], at=(-200, 200))
+    ents = lock_missile_world(34, targets=[], at=(-350, 0))
     ents[guid(34, 3)] = {
-        "SimTransform": {"Position": [630, 175, 0], "Rotation": [0, 0, 0.707107, 0.707107]},
-        "TkbIdentity": {"TkbType": TRUCK},
-        "Health": {"Current": 350, "Max": 350},
-        "EntityInfo": {"Name": "Target Truck", "ForceId": "Hostile"},
+        "SimTransform": {"Position": [550, -35, 0], "Rotation": [0, 0, 0.707107, 0.707107]},
+        "TkbIdentity": {"TkbType": T72},
+        "Health": {"Current": 2500, "Max": 2500},
+        "EntityInfo": {"Name": "Target Tank", "ForceId": "Hostile"},
         "TargetMemory": {"Entries": []},
-        "Behavior": {"Name": "MoveToLocation", "Params": {"target": [630, 228, 0]}, "Origin": "Superior"},
+        "Behavior": {"Name": "MoveToLocation", "Params": {"target": [550, 300, 0]}, "Origin": "Superior"},
         "Sop": {"Name": "InertSop", "Params": {}, "Origin": "Superior"},
     }
-    for k in range(9):
-        ents[guid(34, 20 + k)] = {
-            "SimTransform": {"Position": [575, 212.0 + k * 2.4, 0], "Rotation": [0, 0, 0, 1]},
-            "TkbIdentity": {"TkbType": GUARD_BOOTH},
-            "EntityInfo": {"Name": f"Cover {k + 1}", "ForceId": "Neutral"},
-        }
+    ents[guid(34, 20)] = {
+        "SimTransform": {"Position": [450, 85, 0], "Rotation": [0, 0, 0, 1]},
+        "TkbIdentity": {"TkbType": CONCRETE_BLOCK},
+        "EntityInfo": {"Name": "Cover Wall", "ForceId": "Neutral"},
+        "ObstacleShape": {"Length": 4.0, "Width": 130.0, "Height": 10.0},
+    }
+    # Navmesh bounds anchors on flat berlin so the tank's full north corridor (y = -35..300) sits on baked Recast tiles
+    ents[guid(34, 21)] = {"SimTransform": {"Position": [430, -60, 0], "Rotation": [0, 0, 0, 1]}, "TkbIdentity": {"TkbType": BARREL}, "EntityInfo": {"Name": "Marker S", "ForceId": "Neutral"}}
+    ents[guid(34, 22)] = {"SimTransform": {"Position": [580, 320, 0], "Rotation": [0, 0, 0, 1]}, "TkbIdentity": {"TkbType": BARREL}, "EntityInfo": {"Name": "Marker N", "ForceId": "Neutral"}}
     return ents
 
 
 write("dv-lock-lost", scenario(
     "dv-lock-lost",
-    "Simulated devices SD-S4d (DESIGN_Simulated_Devices 3.13g D-177 / D-179, mockup 29). The trainee at (-200, 200) locks a moving hostile truck in the open 830 m ahead at "
-    "(630, 175 -> 228), launches a Spike-LR and switches VIEW to the missile. Before the missile arrives, the truck drives behind an opaque 2.6 m cover wall at x = 575, breaking "
+    "Simulated devices SD-S4d (DESIGN_Simulated_Devices 3.13g D-177 / D-179, mockup 29). The trainee at (-350, 0) locks a moving hostile T-72 in the open 900 m ahead at "
+    "(550, -35 -> 300), launches a Spike-LR and switches VIEW to the missile. Mid-flight, the tank passes behind an opaque 10 m concrete wall at x = 450 (y = 20..150), breaking "
     "the seeker's line of sight.",
-    "(1) the missile launches in Seeker state; (2) once the truck passes behind cover, GuidedFlight.State becomes NoLock (FlightState == 'NoLock') and the missile-view HUD "
-    "shows NO LOCK and LOST (panel 29); (3) the round flies on to LastSeen and never hurts the hidden truck 55 m behind the wall. Fail: FlightState stays Seeker, no NO LOCK on "
-    "the HUD, or the hidden truck hurt.",
+    "(1) the missile launches in Seeker state; (2) once the tank passes behind the concrete wall, GuidedFlight.State becomes NoLock (FlightState == 'NoLock') and the missile-view HUD "
+    "shows NO LOCK and LOST (panel 29); (3) the round flies on to LastSeen into the wall and never hurts the hidden tank 100 m behind it. Fail: FlightState stays Seeker, no NO LOCK on "
+    "the HUD, or the hidden tank hurt.",
     lock_lost_world()), {
     "runFor": 15, "golden": {"every": 4},
     "do": [
         {"name": "possessed", "at": 0.5, "possess": {"who": "Gunner", "station": 1}},
         {"name": "viewed", "at": 1.0, "view": {"station": 1, "source": LMU}},
-        {"name": "aimed", "at": 1.2, "control": {"aim": "Target Truck"}},
+        {"name": "aimed", "at": 1.2, "control": {"aim": "Target Tank"}},
         press("power", 1.8, "POWER"),
         press("armed", 4.2, "ARM"),
-        press("track", 5.2, "TRACK"),
-        press("fire", 5.8, "FIRE"),
-        press("view missile", 6.3, "VIEW"),
+        press("track", 5.5, "TRACK"),
+        press("fire", 6.0, "FIRE"),
+        press("view missile", 6.5, "VIEW"),
     ],
     "expect": [
         mem("the missile starts in Seeker guidance", LMU, FC, "FlightState", "==", "Seeker", after="fire+0.3", before="fire+1.5"),
-        mem("when the truck passes behind cover, FlightState becomes NoLock", LMU, FC, "FlightState", "==", "NoLock", after="fire+2.0", before="fire+5.8"),
-        {"name": "the missile-view HUD shows NO LOCK (panel 29)", "on": "hud", "source": "station:1", "text": ["==", "NO LOCK"], "after": "fire+2.0", "before": "fire+5.8"},
-        {"name": "the missile-view HUD shows LOST on the lost target box (panel 29)", "on": "hud", "source": "station:1", "text": ["==", "LOST"], "after": "fire+2.0", "before": "fire+5.8"},
-        {"name": "the hidden truck 55 m behind cover survives unhurt", "never": {"on": "field", "who": "Target Truck", "path": "Health.Current", "op": "<", "value": 350}},
+        mem("when the tank passes behind cover, FlightState becomes NoLock", LMU, FC, "FlightState", "==", "NoLock", after="fire+2.0", before="fire+5.5"),
+        {"name": "the missile-view HUD shows NO LOCK (panel 29)", "on": "hud", "source": "station:1", "text": ["==", "NO LOCK"], "after": "fire+2.0", "before": "fire+5.5"},
+        {"name": "the missile-view HUD shows LOST on the lost target box (panel 29)", "on": "hud", "source": "station:1", "text": ["==", "LOST"], "after": "fire+2.0", "before": "fire+5.5"},
+        {"name": "the hidden tank 100 m behind cover survives unhurt", "never": {"on": "field", "who": "Target Tank", "path": "Health.Current", "op": "<", "value": 2500}},
     ],
 }, "SD-S4d")
 
@@ -1825,5 +1828,216 @@ write("dv-device-pickup", scenario(
         mem("the binoculars are at their default zoom", "Binoculars", BN, "Zoom", "==", 1, after="viewed"),
     ],
 }, "SD-S5e")
+
+# -- SD-S4d (DESIGN_Simulated_Devices 3.13g D-174 / D-180) - dv-rws-lock-lost: target passes behind cover > LockLossSeconds -------
+def rws_lock_lost_world():
+    ents = {
+        **rws_world(40, []),
+        guid(40, 2): {
+            "SimTransform": {"Position": [150, -60, 0], "Rotation": [0, 0, 0.707107, 0.707107]},
+            "TkbIdentity": {"TkbType": T72},
+            "Health": {"Current": 2500, "Max": 2500},
+            "EntityInfo": {"Name": "Tank", "ForceId": "Hostile"},
+            "TargetMemory": {"Entries": []},
+            "Behavior": {"Name": "MoveToLocation", "Params": {"target": [150, 300, 0]}, "Origin": "Superior"},
+            "Sop": {"Name": "InertSop", "Params": {}, "Origin": "Superior"},
+        },
+        guid(40, 3): {
+            "SimTransform": {"Position": [100, 95, 0], "Rotation": [0, 0, 0, 1]},
+            "TkbIdentity": {"TkbType": CONCRETE_BLOCK},
+            "EntityInfo": {"Name": "Cover Wall", "ForceId": "Neutral"},
+            "ObstacleShape": {"Length": 4.0, "Width": 150.0, "Height": 8.0},
+        },
+        guid(40, 4): {"SimTransform": {"Position": [-20, -90, 0], "Rotation": [0, 0, 0, 1]}, "TkbIdentity": {"TkbType": BARREL}, "EntityInfo": {"Name": "Marker S", "ForceId": "Neutral"}},
+        guid(40, 5): {"SimTransform": {"Position": [200, 350, 0], "Rotation": [0, 0, 0, 1]}, "TkbIdentity": {"TkbType": BARREL}, "EntityInfo": {"Name": "Marker N", "ForceId": "Neutral"}},
+    }
+    return ents
+
+
+write("dv-rws-lock-lost", scenario(
+    "dv-rws-lock-lost",
+    "Simulated devices SD-S4d (DESIGN_Simulated_Devices 3.13g D-174 / D-180). The HMMWV (RWS) console armed on AUTO tracks a crossing T-72 at 150 m (TRACK at 8.75 s). Around "
+    "11.3 s the tank passes behind an 8 m concrete wall at x = 100 (y = 20..170) and stays hidden past LockLossSeconds (3 s); once LOST, the trainee holds FIRE down for 2.0 s "
+    "(nothing fires), slews clear into the open, presses TRACK at 18.4 s to clear LOST, and fires a burst.",
+    "(1) TRACK locks the crossing tank in the open; (2) once unseen for LockLossSeconds (3 s), LockState becomes LOST (2), Ready drops to 0, the HUD says LOCK LOST, and "
+    "NEVER a round leaves the barrel after the loss even with FIRE held down; (3) a new TRACK press clears LOST and restores firing. Fail: no LOST, a shot while LOST, or "
+    "fire permanently stuck after a new TRACK.",
+    rws_lock_lost_world()), {
+    "runFor": 22, "golden": {"every": 5},
+    "do": rws_start() + [
+        press("mode burst", 4.6, "MODE"), press("mode auto", 4.9, "MODE"),
+        stick("nose down", 6.0, pitch=-0.05, seconds=0.4),
+        press("track", LOCK_AT, "TRACK"),
+        hold("hold fire while lost", 15.0, "FIRE", 1.8),
+        stick("slew clear", 17.0, yaw=1.0, seconds=1.1),
+        press("new track", 18.4, "TRACK"),
+        hold("fire after track", 19.0, "FIRE", 0.8),
+    ],
+    "expect": rws_ready_rows() + [
+        mem("TRACK locks the crossing tank in the open", RWS, RWSC, "LockState", "==", 1, after="track+0.3", before=11.0),
+        mem("after LockLossSeconds behind the wall, LockState becomes LOST (2) and Ready goes 0", RWS, RWSC, "LockState", "==", 2, after=14.0, before=16.5, also=[{"path": "Ready", "op": "==", "value": 0}]),
+        {"name": "the HUD says LOCK LOST", "on": "hud", "source": "station:1", "text": ["==", "LOCK LOST"], "after": 14.5, "before": "new track"},
+        {"name": "never a shot after lock loss until a new TRACK (even with FIRE held)", "never": {"on": "shot", "by": GUN}, "before": "new track"},
+        mem("a new TRACK clears LOST and restores Ready", RWS, RWSC, "LockState", "==", 0, after="new track+0.2", before="fire after track", also=[{"path": "Ready", "op": "==", "value": 1}]),
+        {"name": "after the new TRACK, FIRE shoots again", "on": "shot", "by": GUN, "n": 3, "after": "fire after track"},
+    ],
+}, "SD-S4d")
+
+# -- SD-S4d (DESIGN_Simulated_Devices 3.13g D-181, panel 32) - dv-rws-range-hold: stored range + RANGE re-lase --------------------
+def rws_range_hold_world():
+    ents = rws_world(41, [])
+    ents[guid(41, 2)] = {
+        "SimTransform": {"Position": [600, 0, 0], "Rotation": [0, 0, 0.707107, 0.707107]},
+        "TkbIdentity": {"TkbType": TRUCK},
+        "Health": {"Current": 350, "Max": 350},
+        "EntityInfo": {"Name": "Far Truck", "ForceId": "Hostile"},
+    }
+    ents[guid(41, 3)] = {
+        "SimTransform": {"Position": [210, 56.3, 0], "Rotation": [0, 0, 0, 1]},
+        "TkbIdentity": {"TkbType": CONCRETE_BLOCK},
+        "EntityInfo": {"Name": "Near Wall", "ForceId": "Neutral"},
+        "ObstacleShape": {"Length": 3.0, "Width": 30.0, "Height": 6.0},
+    }
+    return ents
+
+
+write("dv-rws-range-hold", scenario(
+    "dv-rws-range-hold",
+    "Simulated devices SD-S4d (DESIGN_Simulated_Devices 3.13g D-181, mockup 32). The HMMWV (RWS) console armed on BURST lays on Far Truck broadside at (600, 0), steps RNG to "
+    "HOLD and presses RANGE (~600 m latched); then swings the cross 15 deg left onto Near Wall at (210, 56.3) (~216 m away) and fires; then presses RANGE on the wall.",
+    "(1) RNG = HOLD latches ~600 m into FireControl.RangeM; (2) when the cross swings onto the nearer wall (~216 m), MeasuredRange drops to the wall while FireControl.RangeM stays "
+    "unchanged at ~600 m, the HUD shows HELD / UNDER CROSS / RANGE HELD (panel 32), and the weapon aims ~600 m out along the cross (AimPoint.0 >= 550, not at the 210 m wall); "
+    "(3) pressing RANGE on the wall updates FireControl.RangeM and AimPoint to the wall's range (~216 m). Fail: RangeM drifts with the cross, aims at the wall before re-lase, or "
+    "RANGE fails to update RangeM.",
+    rws_range_hold_world()), {
+    "runFor": 14, "golden": {"every": 4},
+    "do": rws_start() + [
+        press("mode burst", 4.6, "MODE"),
+        stick("nose down", 5.8, pitch=-0.05, seconds=0.09),
+        press("rng hold", 6.5, "RNG"),
+        press("lase truck", 7.0, "RANGE"),
+        stick("swing to wall", 7.4, yaw=-0.5, seconds=1.0),
+        press("fire held", 9.4, "FIRE"),
+        press("relase wall", 11.0, "RANGE"),
+    ],
+    "expect": rws_ready_rows() + [
+        {"name": "RNG HOLD latches the ~600 m truck reading in FireControl.RangeM", "on": "field", "who": RWS, "path": "FireControl.RangeM", "op": ">=", "value": 595,
+         "after": "lase truck+0.2", "before": "swing to wall", "also": [{"path": "FireControl.RangeM", "op": "<=", "value": 603}]},
+        mem("swinging onto the nearer wall updates the live MeasuredRange under the cross (~216 m)", RWS, RWSC, "MeasuredRange", ">=", 180,
+            after=7.8, before=10.8, also=[{"path": "MeasuredRange", "op": "<=", "value": 245}]),
+        {"name": "FireControl.RangeM stays unchanged at ~600 m while the cross is on the nearer wall", "on": "field", "who": RWS, "path": "FireControl.RangeM", "op": ">=", "value": 595,
+         "after": "swing to wall+1.2", "before": "relase wall", "also": [{"path": "FireControl.RangeM", "op": "<=", "value": 603}]},
+        {"name": "the weapon's aim point stays ~600 m out along the cross (X >= 550 m, not on the 210 m wall)", "on": "field", "who": RWS, "path": "FireControl.AimPoint.0", "op": ">=", "value": 550,
+         "after": "swing to wall+1.4", "before": "relase wall"},
+        {"name": "Panel 32 HUD shows UNDER CROSS beside the held range", "on": "hud", "source": "station:1", "text": ["==", "UNDER CROSS"], "after": "swing to wall+1.4", "before": "relase wall"},
+        {"name": "Panel 32 HUD shows RANGE HELD message", "on": "hud", "source": "station:1", "text": ["contains", "RANGE HELD"], "after": "swing to wall+1.4", "before": "fire held"},
+        {"name": "firing uses the held 600 m range", "on": "shot", "by": GUN, "n": 5, "after": "fire held", "before": "relase wall"},
+        {"name": "a second RANGE press on the wall updates FireControl.RangeM to the wall's distance", "on": "field", "who": RWS, "path": "FireControl.RangeM", "op": ">=", "value": 180,
+         "after": "relase wall+0.2", "also": [{"path": "FireControl.RangeM", "op": "<=", "value": 245}]},
+        {"name": "and pulls the aim point in onto the wall (X <= 235 m)", "on": "field", "who": RWS, "path": "FireControl.AimPoint.0", "op": "<=", "value": 235, "after": "relase wall+0.6"},
+    ],
+}, "SD-S4d")
+
+# -- SD-S4d (DESIGN_Simulated_Devices 3.13g D-175) - dv-rws-moving-shooter: RWS vehicle driving >= 12 m/s past a standing target --
+ROUTE = 8802
+
+
+def rws_moving_shooter_world():
+    ents = rws_world(42, [])
+    route_id = guid(42, 3)
+    ents[route_id] = {
+        "SimTransform": {"Position": [0, 0, 0], "Rotation": [0, 0, 0, 1]},
+        "TkbIdentity": {"TkbType": ROUTE},
+        "EntityInfo": {"Name": "RWS route", "ForceId": "Neutral"},
+        "RoutePlan": {
+            "Waypoints": [
+                {"X": 0, "Y": 0, "Z": 0, "TargetSpeed": 14, "HeightAgl": 0},
+                {"X": 500, "Y": 0, "Z": 0, "TargetSpeed": 14, "HeightAgl": 0},
+            ],
+            "IsLoop": False,
+        },
+    }
+    ents[guid(42, 1)]["TargetMemory"] = {"Entries": []}
+    ents[guid(42, 1)]["Behavior"] = {"Name": "FollowRoute", "Params": {"routeEntityId": route_id, "Speed": 14}, "Origin": "Superior"}
+    ents[guid(42, 1)]["Sop"] = {"Name": "InertSop", "Params": {}, "Origin": "Superior"}
+    ents[guid(42, 2)] = {
+        "SimTransform": {"Position": [300, 20, 0], "Rotation": [0, 0, 0.707107, 0.707107]},
+        "TkbIdentity": {"TkbType": TRUCK},
+        "Health": {"Current": 350, "Max": 350},
+        "EntityInfo": {"Name": "Standing Truck", "ForceId": "Hostile"},
+    }
+    return ents
+
+
+write("dv-rws-moving-shooter", scenario(
+    "dv-rws-moving-shooter",
+    "Simulated devices SD-S4d (DESIGN_Simulated_Devices 3.13g D-175). The HMMWV (RWS) drives east along a 14 m/s route (>= 12 m/s) past a standing "
+    "hostile truck broadside at (300, 20). The trainee lays 5.1 deg left onto the truck, presses TRACK to lock it, and holds AUTO FIRE while driving past at >= 12 m/s.",
+    "(1) the RWS vehicle drives at >= 12 m/s (VehicleState.Speed >= 12) during the fire pass; (2) TRACK holds the standing target as the vehicle sweeps past it; (3) AUTO fire on the move hits "
+    "Standing Truck (Inherited.Velocity == 0 on the ground, D-175, pinned by AimModeTests; moving dispersion D-L applies). Fail: vehicle slower than 12 m/s, lock lost, or no hit.",
+    rws_moving_shooter_world()), {
+    "runFor": 18, "golden": {"every": 4},
+    "do": rws_start() + [
+        press("mode burst", 4.6, "MODE"), press("mode auto", 4.9, "MODE"),
+        stick("slew left", 5.8, yaw=-0.5, seconds=0.337),
+        stick("nose down", 6.3, pitch=-0.05, seconds=0.15),
+        press("track", 7.0, "TRACK"),
+        hold("hold fire", 10.5, "FIRE", 3.5),
+    ],
+    "expect": rws_ready_rows() + [
+        {"name": "the RWS vehicle drives at >= 12 m/s during the fire pass", "on": "field", "who": "RWS vehicle", "path": "VehicleState.Speed", "op": ">=", "value": 12.0,
+         "after": "hold fire", "before": "hold fire+3.0"},
+        mem("TRACK holds the standing truck on the move", RWS, RWSC, "LockState", "==", 1, after="track+0.3", before="hold fire+3.0"),
+        {"name": "AUTO fire from the moving RWS hits the standing truck", "on": "shot", "by": GUN, "at": "Standing Truck", "n": 5, "after": "hold fire"},
+        {"name": "Standing Truck takes damage", "on": "field", "who": "Standing Truck", "path": "Health.Current", "op": "<", "value": 350, "after": "hold fire"},
+    ],
+}, "SD-S4d")
+
+# -- SD-S4e + SD-S4d: dv-rws-remote-lock: locking and leading a moving target through an uncrewed RemoteOperated gun --------------
+def rws_remote_lock_world():
+    ents = {
+        guid(43, 1): {
+            "SimTransform": {"Position": [0, 0, 0], "Rotation": [0, 0, 0, 1]},
+            "TkbIdentity": {"TkbType": 620},
+            "EntityInfo": {"Name": REMOTE_GUN, "ForceId": "Friend"},
+            "TargetMemory": {"Entries": []},
+            "Behavior": {"Name": "RemoteOperated", "Params": {}, "Origin": "Superior"},
+        },
+        guid(43, 2): {
+            "SimTransform": {"Position": [150, -60, 0], "Rotation": [0, 0, 0.707107, 0.707107]},
+            "TkbIdentity": {"TkbType": T72},
+            "Health": {"Current": 2500, "Max": 2500},
+            "EntityInfo": {"Name": "Tank", "ForceId": "Hostile"},
+            "TargetMemory": {"Entries": []},
+            "Behavior": {"Name": "MoveToLocation", "Params": {"target": [150, 400, 0]}, "Origin": "Superior"},
+            "Sop": {"Name": "InertSop", "Params": {}, "Origin": "Superior"},
+        },
+    }
+    kit = observer_with(143, [(RWS, 645, 4)], at=(-30, 0))
+    kit[guid(143, 10)]["ControlledEntities"] = {"Entity0": guid(43, 1)}
+    ents.update(kit)
+    return ents
+
+
+write("dv-rws-remote-lock", scenario(
+    "dv-rws-remote-lock",
+    "Simulated devices SD-S4e + SD-S4d (DESIGN_Simulated_Devices 3.13f D-149, 3.13g D-174 / D-175). An uncrewed RWS 7.62 mm MG (TKB 620, brain RemoteOperated) at (0, 0) is "
+    "commanded by an Operator 30 m behind it carrying the RWS console in kit seat 4. A hostile T-72 crosses at 150 m; the operator presses TRACK at 8.75 s and holds AUTO FIRE.",
+    "(1) the console locks the crossing tank through the uncrewed gun's sight trace; (2) RemoteOperated issues the OperatorLed order and the muscle leads and hits the moving "
+    "tank with > 10 rounds. Fail: no lock, no lead, or <= 10 hits.",
+    rws_remote_lock_world()), {
+    "runFor": LOCK_AT + 7, "golden": {"every": 4},
+    "do": rws_start(who="Observer") + [
+        press("mode burst", 4.6, "MODE"), press("mode auto", 4.9, "MODE"),
+        stick("nose down", 6.0, pitch=-0.05, seconds=0.4),
+        press("track", LOCK_AT, "TRACK"),
+        hold("hold fire", LOCK_AT + 1.0, "FIRE", 2.0),
+    ],
+    "expect": rws_ready_rows() + [
+        mem("TRACK locks the crossing tank through the remote gun", RWS, RWSC, "LockState", "==", 1, after="track+0.3"),
+        mem("the muscle reports the lead back to the remote console", RWS, RWSC, "LeadKnown", "==", 1, after="track+0.5"),
+        {"name": "the remote-operated gun hits the moving tank > 10 times", "on": "shot", "by": REMOTE_GUN, "at": "Tank", "n": 11, "after": "hold fire"},
+    ],
+}, "SD-S4d")
 
 print("wrote", sorted(os.listdir(ROOT)))

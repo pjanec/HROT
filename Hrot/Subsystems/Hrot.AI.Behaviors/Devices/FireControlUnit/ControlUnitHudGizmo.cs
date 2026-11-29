@@ -68,6 +68,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             Reloading = new("RELOADING"), ReloadingHint = new("the next round is loading"), NotDeployed = new("NOT DEPLOYED"), NotDeployedHint = new("the weapon is stowed"),
             HeldInPause = new("FIRE HELD IN PAUSE"), HeldInPauseHint = new("MODE / RNG / ZOOM still act"),
             TrackingMsg = new("TRACKING"), TrackingHint = new("the gun follows the lead"), LockLost = new("LOCK LOST"), LockLostHint = new("TRACK to lock again"), LeadWord = new("LEAD"),
+            UnderCrossWord = new("UNDER CROSS"), RangeHeldHint = new("RANGE re-lases at the cross - RNG -> AUTO follows it"),
             MissilesWord = new("MISSILES"), LockWord = new("LOCK"), FlightWord = new("FLIGHT"), GuideWord = new("GUIDE"), SeekerWord = new("SEEKER"), StickWord = new("STICK"),
             SearchWord = new("SEARCH"), LostWord = new("LOST"), NoLockWord = new("NO LOCK"), MissileWord = new("MISSILE"), MissileUnitWord = new("MISSILE UNIT"),
             SightOwnSub = new("through its own sight"), SeekerSub = new("through the round's seeker"), LaserNote = new("laser"), NoLockNote = new("no lock"), HandOverNote = new("-> SEEKER hands over"),
@@ -106,7 +107,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             public HudText Text;
         }
 
-        private Cached _ammo, _aim, _range, _test, _weapon, _target, _flight, _stickVal, _zoomMag;
+        private Cached _ammo, _aim, _range, _liveRange, _heldMsg, _test, _weapon, _target, _flight, _stickVal, _zoomMag;
 
         // -- per-type labels, key boxes and widths: built once per type (allocates then, never per frame) -----------------------------------
         private sealed class Labels
@@ -118,6 +119,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             public readonly float[] Width = new float[ControlUnitChannels.Count];
             public HudText ModeBadge, RngBadge;
             public ushort ModeKey, RngKey;
+            public bool HasRange;
             public HudText Name;
             public float ViewWidth;
         }
@@ -138,7 +140,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
                 dto = t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DeviceDefDto>();
                 if (!string.IsNullOrEmpty(t.Name)) name = t.Name.ToUpperInvariant();
             }
-            string[] defaults = { "POWER", "ARM", "FIRE", "VIEW", "SELECT", "ZOOM", "TRACK" };
+            string[] defaults = { "POWER", "ARM", "FIRE", "VIEW", "SELECT", "ZOOM", "TRACK", "RANGE" };
             for (int i = 0; i < ControlUnitChannels.Count; i++)
             {
                 var el = dto?.ElementAt(Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button, i);
@@ -148,6 +150,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
                 c.Key[i] = HudPanel.HotkeyCode(el?.Hotkey);
                 c.Width[i] = ChipWidth(label);
             }
+            c.HasRange = dto?.ButtonOf("RANGE") == ControlUnitChannels.Range;
             var mode = dto?.ElementAt(Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Switch, ControlUnitChannels.ModeSwitch);
             var rng = dto?.ElementAt(Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Switch, ControlUnitChannels.RngSwitch);
             c.ModeBadge = HudPanel.Badge(mode?.Hotkey); c.ModeKey = HudPanel.HotkeyCode(mode?.Hotkey);
@@ -181,6 +184,8 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
                     if (!powered || !live || (guiding && st.HasLink == 0)) return PanelButtonState.Disabled;
                     bool trackLit = st.LockState == LockTracker.Tracking && !(guiding && st.Guide == FireControlGuides.Seeker && st.FlightState == GuidedFlightState.NoLock);
                     return trackLit ? PanelButtonState.Lit : PanelButtonState.Normal;
+                case ControlUnitChannels.Range:   // SD-S4d (D-181, panels 20-23 / 27 / 31-32): pressable on RNG HOLD while powered (device state, acts in pause too)
+                    return powered && st.RngPos != 0 ? PanelButtonState.Normal : PanelButtonState.Disabled;
                 case ControlUnitChannels.Power:
                     return st.Phase == FireControlPhase.Off ? PanelButtonState.Normal : PanelButtonState.Lit;
                 case ControlUnitChannels.Select:
@@ -271,6 +276,14 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
                 var text = RangeText((int)MathF.Round(range));
                 draw.EmitRaw(ViewCanvas.Text(108 * K, 156 * K, text, held ? Warn : White, 12 * K, L, style: GizmoTextStyle.HaloBold));
                 draw.EmitRaw(ViewCanvas.Text((108 + TextWidth("0000 m", 12f) + 10) * K, 156 * K, held ? HeldNote : AutoNote, Grey, 10 * K, L));
+                if (held)
+                {
+                    draw.EmitRaw(ViewCanvas.Text(190 * K, 156 * K, UnderCrossWord, Grey, 10.5f * K, L));
+                    if (st.MeasuredRange > 0f)
+                        draw.EmitRaw(ViewCanvas.Text(268 * K, 156 * K, LiveRangeText((int)MathF.Round(st.MeasuredRange)), Title, 12 * K, L, style: GizmoTextStyle.HaloBold));
+                    else
+                        draw.EmitRaw(ViewCanvas.Text(268 * K, 156 * K, NoReturn, Grey, 12 * K, L, style: GizmoTextStyle.HaloBold));
+                }
             }
             else
             {
@@ -349,6 +362,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
                         if (st.Trigger != 0) Line(draw, Firing, Bad, FiringHint, Title);
                         else if (st.OnTarget == 0) Line(draw, GunSlewing, Warn, GunSlewingHint, Title);
                         else if (st.LockState == LockTracker.Tracking) Line(draw, TrackingMsg, Good, TrackingHint, Title);   // SD-S4d (mockup 27): a lock held, the gun on the lead
+                        else if (st.HeldRange > 0f) Line(draw, RangeHeldText((int)MathF.Round(st.HeldRange)), Warn, RangeHeldHint, Title);   // SD-S4d (mockup 32): RNG HOLD
                         else Line(draw, ReadyToFire, Gold, st.FireMode == 2 ? HintAuto : st.FireMode == 1 ? HintBurst : HintSingle, Title);
                     }
                     else if (st.LockState == LockTracker.Lost) Line(draw, LockLost, Bad, LockLostHint, Title);   // SD-S4d: fire is held until the next TRACK
@@ -369,12 +383,22 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
         // -- the chips through HudPanel (D-122 / D-128), right-aligned -----------------------------------------------------------------
         private static void DrawChips(IDebugDrawBuilder draw, Labels labels, in FireControlUnitState st, bool live)
         {
-            // SD-S4d (mockup 27): the aim chips sit in a row above the commands, so the six commands keep their place; a type with a lock tracker has TRACK
+            // SD-S4d (mockups 20-23 / 27 / 31-32): the aim chips (TRACK, RANGE) sit in a row above the commands, so the six commands keep their place
+            float aimX = ChipRight;
+            if (labels.HasRange)
+            {
+                int r = ControlUnitChannels.Range;
+                float wi = labels.Width[r];
+                aimX -= wi;
+                HudPanel.Button(draw, Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button, r, P(aimX, AimRowY), new Vector2(wi, ChipH) * K, labels.Chip[r], labels.Badge[r], StateOf(in st, r, live), labels.Key[r], L);
+                aimX -= ChipGap;
+            }
             if (st.LockLossSeconds > 0f)
             {
                 int t = ControlUnitChannels.Track;
                 float wi = labels.Width[t];
-                HudPanel.Button(draw, Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button, t, P(ChipRight - wi, AimRowY), new Vector2(wi, ChipH) * K, labels.Chip[t], labels.Badge[t], StateOf(in st, t, live), labels.Key[t], L);
+                aimX -= wi;
+                HudPanel.Button(draw, Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button, t, P(aimX, AimRowY), new Vector2(wi, ChipH) * K, labels.Chip[t], labels.Badge[t], StateOf(in st, t, live), labels.Key[t], L);
             }
             float xx = ChipRight;
             for (int k = ChipOrder.Length - 1; k >= 0; k--)
@@ -529,6 +553,28 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             s[len++] = ' '; s[len++] = 'm';
             _range = new Cached { Key = metres, Set = true, Text = new HudText(s[..len]) };
             return _range.Text;
+        }
+
+        private HudText LiveRangeText(int metres)
+        {
+            if (_liveRange.Set && _liveRange.Key == metres) return _liveRange.Text;
+            Span<char> s = stackalloc char[16];
+            if (!metres.TryFormat(s, out int len, default, CultureInfo.InvariantCulture)) len = 0;
+            s[len++] = ' '; s[len++] = 'm';
+            _liveRange = new Cached { Key = metres, Set = true, Text = new HudText(s[..len]) };
+            return _liveRange.Text;
+        }
+
+        private HudText RangeHeldText(int metres)
+        {
+            if (_heldMsg.Set && _heldMsg.Key == metres) return _heldMsg.Text;
+            Span<char> s = stackalloc char[28];
+            "RANGE HELD ".AsSpan().CopyTo(s);
+            if (!metres.TryFormat(s[11..], out int len, default, CultureInfo.InvariantCulture)) len = 0;
+            int at = 11 + len;
+            s[at++] = ' '; s[at++] = 'm';
+            _heldMsg = new Cached { Key = metres, Set = true, Text = new HudText(s[..at]) };
+            return _heldMsg.Text;
         }
 
         /// <summary>"AZ 047  EL +2.5" - the actual aim: the compass bearing (clockwise from north) in whole degrees and the elevation in tenths.</summary>

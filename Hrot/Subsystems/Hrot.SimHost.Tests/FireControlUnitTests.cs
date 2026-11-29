@@ -471,7 +471,9 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(ControlUnitChannels.Select, d.ButtonOf("SELECT"));
             Assert.Equal(ControlUnitChannels.Zoom, d.ButtonOf("ZOOM"));
             Assert.Equal(ControlUnitChannels.Track, d.ButtonOf("TRACK"));   // SD-S4d (D-174)
+            Assert.Equal(ControlUnitChannels.Range, d.ButtonOf("RANGE"));   // SD-S4d (D-181)
             Assert.True(d.LockLossSeconds > 0f);                            // the console has a lock tracker; the launcher sight unit does not (yet)
+            Assert.True(d.ZeroRangeM > 0f);                                 // fallback battle range when HOLD has no return yet (D-181)
             Assert.Equal(0f, tkb.GetByType(TkbEntityTypes.Device_AtgmSight)!.GetDescriptor<DeviceDefDto>()!.LockLossSeconds);
             Assert.True(d.TryElement("MODE", out var kind, out int index)); Assert.Equal((DeviceElementKind.Switch, ControlUnitChannels.ModeSwitch), (kind, index));
             Assert.Equal(3, d.ElementAt(DeviceElementKind.Switch, ControlUnitChannels.ModeSwitch)!.Positions);   // SINGLE - BURST - AUTO (D-157)
@@ -631,8 +633,17 @@ namespace Hrot.SimHost.Tests
             r.W.SetComponent(r.Turret, new WeaponTaskStatus { State = WeaponTaskState.OnTarget, MeasuredRange = 90f });
             r.Run(0.1f);
             Assert.Equal(312f, r.Fc.RangeM);                                      // held: the new measurement does not move it
+            r.Press(ControlUnitChannels.Range); r.Run(0.1f, dt: 0f);              // RANGE in pause updates device HeldRange while FireControl.RangeM stays frozen (D-83 / D-181)
+            Assert.Equal(90f, r.St.HeldRange);
+            Assert.Equal(312f, r.Fc.RangeM);
+            r.Run(0.1f);                                                          // live: FireControl.RangeM catches up to the re-lased 90 m
+            Assert.Equal(90f, r.Fc.RangeM);
             r.SetSwitch(ControlUnitChannels.RngSwitch, 0); r.Run(0.1f);
             Assert.Equal(0f, r.Fc.RangeM);                                        // AUTO again
+            r.W.SetComponent(r.Turret, new WeaponTaskStatus { State = WeaponTaskState.OnTarget, MeasuredRange = 0f });
+            r.SetSwitch(ControlUnitChannels.RngSwitch, 1); r.Run(0.1f);           // HOLD with no return falls back to ZeroRangeM (400 m)
+            Assert.Equal(400f, r.St.HeldRange);
+            Assert.Equal(400f, r.Fc.RangeM);
         }
 
         /// <summary>

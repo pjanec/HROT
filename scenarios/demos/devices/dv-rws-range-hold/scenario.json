@@ -1,0 +1,89 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Simulated devices SD-S4d (DESIGN_Simulated_Devices 3.13g D-181, mockup 32). The HMMWV (RWS) console armed on BURST lays on Far Truck broadside at (600, 0), steps RNG to HOLD and presses RANGE (~600 m latched); then swings the cross 15 deg left onto Near Wall at (210, 56.3) (~216 m away) and fires; then presses RANGE on the wall. Judge: (1) RNG = HOLD latches ~600 m into FireControl.RangeM; (2) when the cross swings onto the nearer wall (~216 m), MeasuredRange drops to the wall while FireControl.RangeM stays unchanged at ~600 m, the HUD shows HELD / UNDER CROSS / RANGE HELD (panel 32), and the weapon aims ~600 m out along the cross (AimPoint.0 >= 550, not at the 210 m wall); (3) pressing RANGE on the wall updates FireControl.RangeM and AimPoint to the wall's range (~216 m). Fail: RangeM drifts with the cross, aims at the wall before re-lase, or RANGE fails to update RangeM. Check: scripts/scenario-regression.sh dv-rws-range-hold"
+  },
+  "entities": {
+    "d5e10029-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 121
+      },
+      "EntityInfo": {
+        "Name": "RWS vehicle",
+        "ForceId": "Friend"
+      }
+    },
+    "d5e10029-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          600,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707107,
+          0.707107
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "Health": {
+        "Current": 350,
+        "Max": 350
+      },
+      "EntityInfo": {
+        "Name": "Far Truck",
+        "ForceId": "Hostile"
+      }
+    },
+    "d5e10029-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          210,
+          56.3,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8808
+      },
+      "EntityInfo": {
+        "Name": "Near Wall",
+        "ForceId": "Neutral"
+      },
+      "ObstacleShape": {
+        "Length": 3.0,
+        "Width": 30.0,
+        "Height": 6.0
+      }
+    }
+  }
+}

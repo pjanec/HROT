@@ -131,10 +131,16 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             }
             if (st.LayInit == 0 && st.AimKnown != 0) { st.LayAz = st.AimAz; st.LayEl = st.AimEl; st.LayInit = 1; }   // the lay starts where the gun points
 
-            // RNG: AUTO = the muscle measures the range under the line; HOLD latches the range it measured at the step (D-181)
-            if (rngPos != st.RngPos) st.HeldRange = rngPos != 0 ? status.MeasuredRange : 0f;
-            st.RngPos = rngPos;
-            if (rngPos == 0) st.HeldRange = 0f;
+            // RNG: AUTO = the muscle measures the range under the line; HOLD latches the range it measured at the step or on RANGE (falling back to ZeroRangeM, D-181)
+            if (st.Phase == FireControlPhase.Off) { st.RngPos = 0; st.HeldRange = 0f; }
+            else
+            {
+                if (rngPos != st.RngPos) st.HeldRange = rngPos != 0 ? LatchRange(world, self, status.MeasuredRange) : 0f;
+                st.RngPos = rngPos;
+                if (rngPos == 0) st.HeldRange = 0f;
+                else if (moved[ControlUnitChannels.Range] > 0 && st.Phase >= FireControlPhase.Standby)
+                    st.HeldRange = LatchRange(world, self, status.MeasuredRange);
+            }
 
             // TRACK (SD-S4d, D-174): designate what the cross is on, hold it while the sight sees it, lose it after the type's seconds unseen
             bool following = Lock(ref st, moved[ControlUnitChannels.Track], live, dt, world, weapon, status.AimPoint, out var lockAt);
@@ -172,7 +178,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             fc.TargetSeq = st.TargetSeq;
             fc.LockState = st.LockState;
             fc.Zoom = st.Zoom;
-            fc.RangeM = st.HeldRange;
+            if (live || st.Phase == FireControlPhase.Off) fc.RangeM = st.Phase == FireControlPhase.Off ? 0f : st.HeldRange;   // D-83 / D-181: frozen in pause with the lay
             fc.LayDir = st.LayInit != 0 ? Direction(st.LayAz, st.LayEl) : default;
             fc.AimPoint = status.AimPoint;
             fc.LaunchSeq = st.LaunchSeq;
@@ -240,6 +246,9 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
         private static bool Lockable(EntityRepository world, Entity e, Entity weapon)
             => !e.IsNull && e != weapon && world.IsAlive(e) && world.HasComponent<SimTransform>(e)
                && (!world.IsComponentTypeRegistered<Health>() || !world.HasComponent<Health>(e) || world.GetComponentRO<Health>(e).Current > 0f);
+
+        private static float LatchRange(EntityRepository world, Entity self, float measured)
+            => measured > 0f ? measured : MathF.Max(DeviceTypes.Of(world, self)?.ZeroRangeM ?? 0f, 0f);
 
         private static float Wrap(float a)
         {

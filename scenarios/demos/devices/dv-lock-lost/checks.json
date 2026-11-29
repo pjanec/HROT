@@ -25,7 +25,7 @@
       "name": "aimed",
       "at": 1.2,
       "control": {
-        "aim": "Target Truck"
+        "aim": "Target Tank"
       }
     },
     {
@@ -46,7 +46,7 @@
     },
     {
       "name": "track",
-      "at": 5.2,
+      "at": 5.5,
       "control": {
         "station": 1,
         "press": "TRACK"
@@ -54,7 +54,7 @@
     },
     {
       "name": "fire",
-      "at": 5.8,
+      "at": 6.0,
       "control": {
         "station": 1,
         "press": "FIRE"
@@ -62,7 +62,7 @@
     },
     {
       "name": "view missile",
-      "at": 6.3,
+      "at": 6.5,
       "control": {
         "station": 1,
         "press": "VIEW"
@@ -82,7 +82,7 @@
       "before": "fire+1.5"
     },
     {
-      "name": "when the truck passes behind cover, FlightState becomes NoLock",
+      "name": "when the tank passes behind cover, FlightState becomes NoLock",
       "on": "field",
       "who": "Lock-on missile unit",
       "memory": "FireControlUnitState",
@@ -90,7 +90,7 @@
       "op": "==",
       "value": "NoLock",
       "after": "fire+2.0",
-      "before": "fire+5.8"
+      "before": "fire+5.5"
     },
     {
       "name": "the missile-view HUD shows NO LOCK (panel 29)",
@@ -101,7 +101,7 @@
         "NO LOCK"
       ],
       "after": "fire+2.0",
-      "before": "fire+5.8"
+      "before": "fire+5.5"
     },
     {
       "name": "the missile-view HUD shows LOST on the lost target box (panel 29)",
@@ -112,16 +112,16 @@
         "LOST"
       ],
       "after": "fire+2.0",
-      "before": "fire+5.8"
+      "before": "fire+5.5"
     },
     {
-      "name": "the hidden truck 55 m behind cover survives unhurt",
+      "name": "the hidden tank 100 m behind cover survives unhurt",
       "never": {
         "on": "field",
-        "who": "Target Truck",
+        "who": "Target Tank",
         "path": "Health.Current",
         "op": "<",
-        "value": 350
+        "value": 2500
       }
     }
   ]

@@ -145,9 +145,18 @@ namespace Hrot.UI.Common.Map3D
 
             // ⭐ SD-S2a (§3.13c D-103) — the pad, through the device place's rows: A B X Y LB RB = buttons 0–5; the sticks = axes 0–3 (the primary's only)
             for (int b = 0; b < EmbodiedKeys.PadDeviceChannels; b++) if (_deviceKeys.Pressed(EmbodiedKeys.DeviceChannel(b))) Encoder.Press(bound, b);
+            bool consoleLay = type is { ControlUnit: true, RequiresLock: false, AutoView: false };   // SD-S4c (D-123 / D-151): on a slaved RWS console, RMB look and arrows slew the lay rate
             if (primary)
-                for (int a = 0; a < DeviceAxes.Count; a++) Encoder.SetAxis(bound, a, _deviceKeys.Axis(EmbodiedKeys.DeviceAxis(a)));
-            return look;
+            {
+                for (int a = 0; a < DeviceAxes.Count; a++)
+                {
+                    float v = _deviceKeys.Axis(EmbodiedKeys.DeviceAxis(a));
+                    if (consoleLay && a == 0) v = Math.Clamp(v + look.X / EmbodiedKeys.PadLookPixelsPerFrame, -1f, 1f);
+                    else if (consoleLay && a == 1) v = Math.Clamp(v - look.Y / EmbodiedKeys.PadLookPixelsPerFrame, -1f, 1f);
+                    Encoder.SetAxis(bound, a, v);
+                }
+            }
+            return consoleLay ? Vector2.Zero : look;
         }
 
         /// <summary>The bound type's hotkey place, actions and wheel roles — declared and built on the FIRST sight of the type (a user action), then reused.</summary>

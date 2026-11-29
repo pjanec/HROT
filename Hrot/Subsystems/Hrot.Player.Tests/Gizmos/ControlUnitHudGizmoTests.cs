@@ -311,7 +311,7 @@ namespace Hrot.Player.Tests.Gizmos
             Assert.Equal(PanelButtonState.Normal, Switch(run, ControlUnitChannels.RngSwitch).PanelState);
         }
 
-        /// <summary>D-181 - RANGE: the muscle's measured range ("312 m" white, AUTO) and the HELD one (amber, HELD); "--" with no return; RNG HOLD lit on the second position.</summary>
+        /// <summary>D-181 - RANGE: the muscle's measured range ("312 m" white, AUTO) and the HELD one (amber, HELD, plus panel 32 UNDER CROSS, RANGE chip and RANGE HELD message); "--" with no return; RNG HOLD lit on the second position.</summary>
         [Fact]
         public void SDS4c_Range_TheMeasuredAndTheHeldValue()
         {
@@ -320,11 +320,25 @@ namespace Hrot.Player.Tests.Gizmos
             var run = Frame();
             Assert.Equal(FireControlUnitHudGizmo.White, TextOf(run, "312 m").Color);
             Assert.Contains("AUTO", Texts(run));
+            Assert.Equal(PanelButtonState.Disabled, Chip(run, ControlUnitChannels.Range).PanelState);   // greyed on AUTO
             st.HeldRange = 600f; st.RngPos = 1; UnitMemory.Ref<FireControlUnitState>(_w, _d) = st;
             run = Frame();
             Assert.Equal(FireControlUnitHudGizmo.Warn, TextOf(run, "600 m").Color);
             Assert.Contains("HELD", Texts(run));
+            Assert.Contains("UNDER CROSS", Texts(run));
+            Assert.Contains("312 m", Texts(run));
+            Assert.Equal(FireControlUnitHudGizmo.Warn, TextOf(run, "RANGE HELD 600 m").Color);
+            Assert.Equal(PanelButtonState.Normal, Chip(run, ControlUnitChannels.Range).PanelState);     // pressable on HOLD (also in pause, panel 23)
+            Paused(true);
+            Assert.Equal(PanelButtonState.Normal, Chip(Frame(), ControlUnitChannels.Range).PanelState);
+            Paused(false);
             Assert.Contains(run, p => p.Shape == DebugPrimitiveShape.Box2D && p.FillColor.Equals(HudPanel.LitFill) && Math.Abs(p.BoxCenterX - TextOf(run, "HOLD").TextX) < 4f * K);
+
+            // 0 B steady-frame allocation rail on Panel 32 (both _range and _liveRange active simultaneously)
+            for (int i = 0; i < 100; i++) { _buf.EndFrame(0f); _sys.Execute(_w, 0f); }
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 50; i++) { _buf.EndFrame(0f); _sys.Execute(_w, 0f); }
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
         }
 
         /// <summary>The chips sit right-aligned in the order POWER SELECT ARM FIRE ZOOM VIEW on the chip row, each its element's index; the switches carry the SWITCH kind.</summary>
@@ -333,7 +347,7 @@ namespace Hrot.Player.Tests.Gizmos
         {
             State(FireControlPhase.Armed, ready: 1);
             var run = Frame();
-            var buttons = Buttons(run).Where(b => b.PanelKind == (byte)Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button).ToArray();
+            var buttons = Buttons(run).Where(b => b.PanelKind == (byte)Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button && Math.Abs(b.PanelY - ControlUnitHudGizmo.ChipY * K) < 0.5f).ToArray();
             Assert.Equal(6, buttons.Length);
             Assert.Equal(ControlUnitHudGizmo.ChipRight * K, buttons.Max(b => b.PanelX + b.PanelW), 1);
             Assert.All(buttons, b => Assert.Equal(ControlUnitHudGizmo.ChipY * K, b.PanelY, 1));

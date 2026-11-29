@@ -1,0 +1,119 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Simulated devices SD-S4d (DESIGN_Simulated_Devices 3.13g D-175). The HMMWV (RWS) drives east along a 14 m/s route (>= 12 m/s) past a standing hostile truck broadside at (300, 20). The trainee lays 5.1 deg left onto the truck, presses TRACK to lock it, and holds AUTO FIRE while driving past at >= 12 m/s. Judge: (1) the RWS vehicle drives at >= 12 m/s (VehicleState.Speed >= 12) during the fire pass; (2) TRACK holds the standing target as the vehicle sweeps past it; (3) AUTO fire on the move hits Standing Truck (Inherited.Velocity == 0 on the ground, D-175, pinned by AimModeTests; moving dispersion D-L applies). Fail: vehicle slower than 12 m/s, lock lost, or no hit. Check: scripts/scenario-regression.sh dv-rws-moving-shooter"
+  },
+  "entities": {
+    "d5e1002a-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 121
+      },
+      "EntityInfo": {
+        "Name": "RWS vehicle",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Behavior": {
+        "Name": "FollowRoute",
+        "Params": {
+          "routeEntityId": "d5e1002a-0000-4000-8000-000000000003",
+          "Speed": 14
+        },
+        "Origin": "Superior"
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "d5e1002a-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "RWS route",
+        "ForceId": "Neutral"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": 0,
+            "Y": 0,
+            "Z": 0,
+            "TargetSpeed": 14,
+            "HeightAgl": 0
+          },
+          {
+            "X": 500,
+            "Y": 0,
+            "Z": 0,
+            "TargetSpeed": 14,
+            "HeightAgl": 0
+          }
+        ],
+        "IsLoop": false
+      }
+    },
+    "d5e1002a-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          300,
+          20,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707107,
+          0.707107
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "Health": {
+        "Current": 350,
+        "Max": 350
+      },
+      "EntityInfo": {
+        "Name": "Standing Truck",
+        "ForceId": "Hostile"
+      }
+    }
+  }
+}

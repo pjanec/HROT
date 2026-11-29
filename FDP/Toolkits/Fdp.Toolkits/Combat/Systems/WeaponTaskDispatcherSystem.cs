@@ -183,16 +183,11 @@ namespace Fdp.Toolkit.Combat.Systems
                 ? from : ShotOrigin.Eye(repo, hull, out _);
             var end = origin + dir * Fdp.Toolkit.Behavior.Devices.LaserSpots.MaxRangeM;
             var crossings = s_crossings ??= new List<Fdp.Toolkit.World.TraceCrossing>(32);
-            // the line is always traced: a held range keeps the aim point where it was held, but TRACK still needs to know what the cross is on (SD-S4d)
+            // the line is always traced: a held range keeps the aim point where it was held, while MeasuredRange and SightHit still report what is under the cross (SD-S4d D-174 / D-181)
             bool met = Fdp.Toolkit.Behavior.Devices.SightTrace.Trace(repo, Fdp.Toolkit.World.WorldQuery.Of(repo), hull, origin, end, crossings, out float t, out var body, out _);
-            if (met) hit = body;
-            if (task.RangeM > 0f) { range = task.RangeM; point = origin + dir * range; return true; }
-            if (met)
-            {
-                range = t * Fdp.Toolkit.Behavior.Devices.LaserSpots.MaxRangeM;
-                point = origin + dir * range;
-            }
-            else point = origin + dir * LineMissRangeM;   // nothing met: range stays 0 (the HUD's "no return")
+            if (met) { hit = body; range = t * Fdp.Toolkit.Behavior.Devices.LaserSpots.MaxRangeM; }
+            if (task.RangeM > 0f) { point = origin + dir * task.RangeM; return true; }
+            point = met ? origin + dir * range : origin + dir * LineMissRangeM;   // nothing met: range stays 0 (the HUD's "no return")
             return true;
         }
 
