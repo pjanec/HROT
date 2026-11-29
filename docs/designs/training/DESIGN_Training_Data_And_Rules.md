@@ -1,10 +1,10 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — a pre-implementation DRAFT of every file format, rule and API shape, written to expose gaps (user, `2026-11-29`); not built
-updated: 2026-11-29 (§16 the episode's final evaluation: the exercise's closing machinery scoped by ONE PhaseOf(world, self), EpisodeResult, EndEpisode sharing EndExercise's code, ending ≠ removing) · 2026-11-29 (§15 a plan step runs a SCENARIO or an EPISODE (run: {scenario} | {episode, host, args}); the training block in the run's own file; host scenarios; the flow's two load paths; EpisodeResult; slice 1 builds the scenario path only) · 2026-11-29 (§14 a worked example: the nav-basic plan, one trainee through 8 attempts with exact numbers, the variants guided / in-order / release / no re-training; the TR-S2a rails) · 2026-11-29 (§13 unlocking / recommending / imposing in one picture — criteria are data, evaluation only in the service, the recommender's policy chosen per plan) · 2026-11-29 (§12 the async ITrainingService, simplified: Task + Result<T> with refusals as values, the flow polls in its tick) · 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
-current-answer: ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
+updated: 2026-11-29 (§17 the stored attempt distinguishes scenario and episode runs: the run union, runKey, runId, verdictSource, the sim window, the recording union, attempt schemaVersion 2) · 2026-11-29 (§16 the episode's final evaluation: the exercise's closing machinery scoped by ONE PhaseOf(world, self), EpisodeResult, EndEpisode sharing EndExercise's code, ending ≠ removing) · 2026-11-29 (§15 a plan step runs a SCENARIO or an EPISODE (run: {scenario} | {episode, host, args}); the training block in the run's own file; host scenarios; the flow's two load paths; EpisodeResult; slice 1 builds the scenario path only) · 2026-11-29 (§14 a worked example: the nav-basic plan, one trainee through 8 attempts with exact numbers, the variants guided / in-order / release / no re-training; the TR-S2a rails) · 2026-11-29 (§13 unlocking / recommending / imposing in one picture — criteria are data, evaluation only in the service, the recommender's policy chosen per plan) · 2026-11-29 (§12 the async ITrainingService, simplified: Task + Result<T> with refusals as values, the flow polls in its tick) · 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
+current-answer: ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
 stale-below: nothing
-known-rot: ⛔ SUPERSEDED by §15 — §4.2's step field "scenario" (now "run", read compatibly) · §12's ScenarioStamp (now RunStamp) · ⛔ SUPERSEDED by §10 — §3's `trainee` / `root` / in-scenario `indicators` (G-5c) · §6 StartAttempt at the Start button (G-4b) · §9 G-14 erase (deleted instead) · the §7 sequence's StartAttempt position
+known-rot: ⛔ SUPERSEDED by §17 — §4.5's attempt `scenario` field and §12's ScenarioStamp / AttemptDraft shape (now the run union, schemaVersion 2) · ⛔ SUPERSEDED by §15 — §4.2's step field "scenario" (now "run", read compatibly) · §12's ScenarioStamp (now RunStamp) · ⛔ SUPERSEDED by §10 — §3's `trainee` / `root` / in-scenario `indicators` (G-5c) · §6 StartAttempt at the Start button (G-4b) · §9 G-14 erase (deleted instead) · the §7 sequence's StartAttempt position
 known-conflict: none
 related-designs:
   - DESIGN_Trainee_Training_And_Assessment.md — OWNS the training-management DECISIONS (T-1…T-112); THIS document makes them concrete as files, formulas and calls, and must change when a decision there changes
@@ -944,3 +944,86 @@ is which phase they read.*
 | ⚠ `PhaseOf(world)` today runs a query per call | ⭐ V-7's index serves both scopes; the global one becomes a cached value (a small win for every scenario too) |
 | ⚠ `RuleCadence` (the rules' scheduler) reads the GLOBAL phase to speed up closing | ⭐ it also learns of a closing EPISODE through the same index, so an ending course closes in the next tick, not on its cadence |
 | ⚠ a scenario-scoped attempt (navigation) and an episode attempt read their verdict differently | ⭐ the flow reads the verdict from the attempt's scope: `ExerciseResult` + the member root, or `EpisodeResult` (which already holds the root's outcome) |
+
+## 17. The stored attempt distinguishes a SCENARIO run from an EPISODE run *(🔒 user, `2026-11-29`)*
+
+> *"The data structures that are used by the training management system for storing the results, do they count with that now we differentiate between the
+> episodes and scenarios? They both keep some results. They are pretty similar, but they are not exactly the same."*
+
+⚠ **They did not.** §4.5's attempt and §12's `AttemptDraft` still had the scenario-only shape (`"scenario": {path, trainingVersion, contentHash}`). §15 P-6
+introduced `RunStamp` without carrying it into the stored record or into the keys the statistics group by. This section is the fix, and it SUPERSEDES §4.5's
+`scenario` field and §12's `ScenarioStamp` / `AttemptDraft` shape.
+
+| | SCENARIO run | EPISODE run | so the record needs |
+|---|---|---|---|
+| what was run | a scenario file | a course macro + its ARGS, on a HOST scenario, at a LANE | a `run` union; the args and the host stored |
+| what decides the difficulty | the scenario file | the course + its args (an `upSeconds` of 5 is not 10); the host's terrain and light too | a content hash of the course + the args, and the host's hash beside it |
+| the verdict comes from | his `MemberEvaluation` member root, at `ExerciseResult` Ended | the course's root, at `EpisodeResult` Ended | `verdictSource` |
+| the end reason | `ExerciseResult.Reason` | `EpisodeResult.Reason` | the same field, from the right result |
+| the times | the run's start to its end | the episode's start to its end inside a host world running longer | `sim` start and end (the DAR seek window), not only a duration |
+| the recording | the whole run (optional, per area) | the host's recording + the episode's time window, and the episode's OWN recording (`EpisodeRecorderModule`) | `recording` as a union too |
+| shared with others | a group scenario: several trainees, one run ⇒ several attempts | one trainee per episode | a `runId` grouping the attempts of ONE run |
+| where | the station | the station AND the lane | `lane` |
+| the statistics group by | the scenario | the course + its args variant (NOT the host) | a derived `runKey` |
+
+### 17.1 The attempt, both shapes
+
+```jsonc
+// attempts/<trainee>/<yyyy>/<id>.json — a SCENARIO attempt
+{ "schemaVersion": 2, "id": "a1b2…", "trainee": "7f3c…", "unit": "2coy", "session": "s-…", "station": "lane-3-pc",
+  "plan": { "id": "nav-basic", "version": 2, "step": "N-2" },
+  "run": { "kind": "scenario", "runId": "r-9d2e…",
+           "scenario": { "path": "rehearsal/navigation/nav-n2-three-checkpoints", "trainingVersion": 3, "contentHash": "sha256:…" } },
+  "runKey": "scenario:rehearsal/navigation/nav-n2-three-checkpoints",
+  "area": "navigation", "level": 1, "kind": "rehearsal",
+  "startedUtc": "…", "endedUtc": "…", "sim": { "start": 0.0, "end": 448.6 },
+  "verdictSource": "memberRoot", "outcome": "NoGo", "endReason": "time limit", "rootScore": 0.62,
+  "indicators": [ … as §4.5 … ], "summary": null,
+  "recording": null }
+
+// the same file — an EPISODE attempt (a marksmanship course)
+{ "schemaVersion": 2, "id": "c7e1…", "trainee": "7f3c…", "unit": "2coy", "session": "s-…", "station": "lane-3-pc",
+  "plan": { "id": "mk-rifle", "version": 1, "step": "M-2" },
+  "run": { "kind": "episode", "runId": "c7e1…",                                    // one trainee per episode: runId = the attempt id
+           "course": { "path": "courses/field-fire", "trainingVersion": 2, "contentHash": "sha256:…" },
+           "args": { "upSeconds": [5, 10] }, "argsHash": "sha256:…",
+           "host": { "path": "ranges/flat-range", "contentHash": "sha256:…" },
+           "lane": "@Lane3", "episodeId": "c7e1…" },                               // the episode id IS the attempt id (§15 P-5)
+  "runKey": "episode:courses/field-fire#sha256:…(args)",
+  "area": "marksmanship", "level": 2, "kind": "training",
+  "startedUtc": "…", "endedUtc": "…", "sim": { "start": 1312.4, "end": 1460.9 },  // inside the host world's clock
+  "verdictSource": "episodeRoot", "outcome": "Go", "endReason": "course complete", "rootScore": 0.74,
+  "indicators": [ … ], "summary": { "byRange": { … }, "groupMm": { … } },          // the marksmanship controller's Summary() (T-54)
+  "recording": { "kind": "episode", "file": "episodes/c7e1…_node1.fdp", "hostRun": "r-…", "window": [1312.4, 1460.9] } }
+```
+
+### 17.2 The contract shapes, revised (§12)
+
+```csharp
+public abstract record RunStamp(string RunId);                                   // ⭐ the union
+public sealed record ScenarioRunStamp(string RunId, ContentRef Scenario) : RunStamp(RunId);
+public sealed record EpisodeRunStamp(string RunId, ContentRef Course, JsonElement? Args, string ArgsHash,
+                                     ContentRef Host, string Lane, Guid EpisodeId) : RunStamp(RunId);
+public sealed record ContentRef(string Path, int TrainingVersion, string ContentHash);
+
+public enum VerdictSource { MemberRoot, EpisodeRoot }
+
+public sealed record AttemptDraft(AttemptId Id, RunStamp Run, VerdictSource VerdictSource, Outcome Outcome, string EndReason,
+                                  DateTime StartedUtc, DateTime EndedUtc, double SimStart, double SimEnd,
+                                  IndicatorValue[] Indicators, JsonElement? Summary, RecordingRef? Recording);
+public abstract record RecordingRef;
+public sealed record RunRecordingRef(string File) : RecordingRef;
+public sealed record EpisodeRecordingRef(string File, string HostRun, double WindowStart, double WindowEnd) : RecordingRef;
+
+// StartAttemptAsync(SessionToken s, StepRef step, RunStamp run, …)  — the scenario / episode union in, the attempt id out
+```
+
+| # | decision | why |
+|---|---|---|
+| S-1 | ⭐⭐⭐ **the attempt carries a `run` UNION** (`scenario` \| `episode`): the episode side stores the COURSE, its ARGS (+ their hash), the HOST (+ its hash), the LANE and the episode id; everything else (outcome, indicators, summary, times) is the same for both | 🔒 user (*"pretty similar, but not exactly the same"*); one record, no second attempt type |
+| S-2 | ⭐⭐ **`runKey`**, derived and stored: what the statistics group by — `scenario:<path>`, or `episode:<course>#<argsHash>` (the args are part of the difficulty; the host is NOT, it is the place). The web app's scenario page (W4) becomes a RUN page over `runKey` | a course at 5 s exposures is a different exercise from 10 s |
+| S-3 | ⭐⭐ **`runId`** groups the attempts of ONE run: a group scenario's trainees share it; an episode's runId is its own attempt id | group statistics and "who was in that run with me" |
+| S-4 | ⭐ **`verdictSource`** (`memberRoot` \| `episodeRoot`) and **`sim {start, end}`** in the host's clock, so a DAR seek knows where the episode lies inside a longer host run | the two verdict paths (§16) and the replay window |
+| S-5 | ⭐ **`recording` is a union**: a scenario run's file, or an episode's own file + the host run's file + the window | both recordings exist (§15, `EpisodeRecorderModule`) |
+| S-6 | ⭐ `schemaVersion` 2 for attempts; a version-1 file (scenario-only) reads as `run.kind = scenario` with `runKey` derived on read | no migration of history |
+| S-7 | ⭐ proficiency (§5.2), levels (§5.3), the gate (§5.4) and the recommender (§5.5) read only the COMMON fields: they never look at the kind of run | 🔒 the plan is generic (§15) |
