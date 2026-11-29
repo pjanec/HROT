@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — a pre-implementation DRAFT of every file format, rule and API shape, written to expose gaps (user, `2026-11-29`); not built
-updated: 2026-11-29 (§13 unlocking / recommending / imposing in one picture — criteria are data, evaluation only in the service, the recommender's policy chosen per plan) · 2026-11-29 (§12 the async ITrainingService, simplified: Task + Result<T> with refusals as values, the flow polls in its tick) · 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
-current-answer: ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
+updated: 2026-11-29 (§14 a worked example: the nav-basic plan, one trainee through 8 attempts with exact numbers, the variants guided / in-order / release / no re-training; the TR-S2a rails) · 2026-11-29 (§13 unlocking / recommending / imposing in one picture — criteria are data, evaluation only in the service, the recommender's policy chosen per plan) · 2026-11-29 (§12 the async ITrainingService, simplified: Task + Result<T> with refusals as values, the flow polls in its tick) · 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
+current-answer: ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §10 — §3's `trainee` / `root` / in-scenario `indicators` (G-5c) · §6 StartAttempt at the Start button (G-4b) · §9 G-14 erase (deleted instead) · the §7 sequence's StartAttempt position
 known-conflict: none
@@ -715,3 +715,64 @@ never start a step the service would refuse.*
 | R-3 | ⭐⭐ **the recommender's POLICY is chosen by the plan** (`recommend.policy`: `weakest-skill` · `in-order`) with its knobs; ⛔ no scripting language for policies — a new policy is a new named policy in the service | a strict course and a free-practice plan need different orders; named policies stay testable |
 | R-4 | ⭐ **imposing = `guided`**: the same recommender, but the station offers only its first answer | 🔒 user (*"imposed by the skill progress recommendation mechanism"*), X-4 |
 | R-5 | ⭐ **every answer carries its REASON** (why locked, why gated, why recommended) as the sentence the screen shows | the trainee and the instructor must see why, not just what |
+
+## 14. A worked example — one plan, one trainee, every criterion in action *(🔒 user, `2026-11-29`: "provide a concrete but simple example of a plan with these criteria and recommendation settings demonstrated")*
+
+⭐ These numbers are exact (the §5.2 formula, α = 0.3) and become the **rails of TR-S2a** as written: the same attempts in, the same offer out.
+
+### 14.1 The definitions
+
+```jsonc
+// areas.json (the navigation area's params)
+"params": { "alpha": 0.3, "fadeHalfLifeDays": 60, "ready": 0.8, "nearly": 0.6, "rehearsalCooldownHours": 24, "retrainingRuns": 2, "validityMonths": null }
+// skills: navigation.route · navigation.pace · navigation.discipline
+
+// plans/nav-basic.json
+{ "schemaVersion": 1, "id": "nav-basic", "version": 2, "name": "Checkpoint navigation — basic course",
+  "guided": false,
+  "recommend": { "policy": "weakest-skill", "rehearsalWhen": "ready", "maxSuggestions": 2, "staleDays": 14 },
+  "parts": [
+    { "id": "p1", "name": "Level 1 — Basic", "unlock": { "always": true }, "steps": [
+        { "id": "N-1", "scenario": "training/navigation/nav-n1-three-checkpoints",  "unlock": { "always": true } },
+        { "id": "N-2", "scenario": "rehearsal/navigation/nav-n2-three-checkpoints",
+          "unlock": { "anyOf": [ { "proficiency": { "skillsOf": "N-1", "atLeast": "ready" } }, { "released": true } ] } } ] },
+    { "id": "p2", "name": "Level 2 — Qualified", "unlock": { "levelHeld": { "area": "navigation", "level": 1 } }, "steps": [
+        { "id": "N-3", "scenario": "training/navigation/nav-n3-five-checkpoints",   "unlock": { "always": true } },
+        { "id": "N-4", "scenario": "rehearsal/navigation/nav-n4-five-checkpoints",
+          "unlock": { "anyOf": [ { "proficiency": { "skillsOf": "N-3", "atLeast": "ready" } }, { "released": true } ] } } ] } ] }
+
+// what the scenarios train (their evaluation macros' indicators):
+//   N-1, N-2: cp-reached → route · course-time → pace
+//   N-3, N-4: the same + no-forbidden → discipline
+```
+
+### 14.2 Pvt. Adam Král goes through it *(each row evaluated right after the attempt; the fade over hours is ≤ 0.3 % and is ignored here)*
+
+| # | when | he runs | indicator scores (route · pace) | outcome | route | pace | area | what the service then OFFERS |
+|---|---|---|---|---|---|---|---|---|
+| 0 | day 1 09:00 | — | — | — | — | — | — | **N-1 open** · N-2 🔒 *"needs route and pace ready (not yet trained)"* · part 2 🔒 *"needs Level 1"* · ⭐ recommended: **N-1** *"trains route and pace — not yet trained"* |
+| 1 | 09:20 | N-1 | 0.67 · 0.60 | NO-GO | 0.670 | 0.600 | 0.635 nearly | N-2 🔒 *"route 0.67, pace 0.60 — needs 0.80"* · ⭐ **N-1** *"pace 0.60, your weakest skill"* |
+| 2 | 09:45 | N-1 | 1.00 · 0.90 | GO | 0.769 | 0.690 | 0.729 nearly | N-2 🔒 *"route 0.77, pace 0.69 — needs 0.80"* · ⭐ **N-1** *"pace 0.69, your weakest"* (a training GO proves nothing, §5.3) |
+| 3 | 10:10 | N-1 | 1.00 · 1.00 | GO | 0.838 | 0.783 | 0.811 ready | N-2 🔒 *"pace 0.78 — needs 0.80"* (route is ready; EVERY named skill must be) · ⭐ **N-1** *"pace 0.78"* |
+| 4 | 10:35 | N-1 | 1.00 · 1.00 | GO | 0.887 | 0.848 | 0.867 ready | ✅ **N-2 UNLOCKED** (route 0.89, pace 0.85 ≥ 0.80) · ⭐ 1. **N-2** *"Rehearsal — you are ready (0.87)"* (`rehearsalWhen: ready`, so it comes first) · 2. N-1 *"pace 0.85, your weakest"* (`maxSuggestions: 2`) |
+| 5 | 14:00 | **N-2** (rehearsal) | 1.00 · 0.55 | **NO-GO** (time limit) | 0.921 | 0.759 | 0.840 ready | N-2 ⏳ **gated** *"opens day 2 at 14:00 · 2 more training runs"* AND 🔒 *"pace 0.76 — needs 0.80"* (the NO-GO's slow pace counts too) · ⭐ **N-1** *"pace 0.76, your weakest"* |
+| 6 | 16:00 | N-1 | 1.00 · 1.00 | GO | 0.945 | 0.831 | 0.888 ready | N-2 ⏳ *"opens day 2 at 14:00 · 1 more training run"* (unlock met again: pace 0.83) · ⭐ **N-1** *"pace 0.83"* |
+| 7 | day 2 08:00 | N-1 | 1.00 · 1.00 | GO | 0.961 | 0.882 | 0.921 ready | N-2 ⏳ *"opens at 14:00"* (re-training done; the cool-down still runs) · ⭐ **N-1** *"pace 0.88"* |
+| — | day 2 14:05 | (opens the station) | | | 0.958 | 0.880 | 0.919 | (6 h since #7: × 0.997) ✅ **N-2 open** · ⭐ 1. **N-2** *"Rehearsal — you are ready (0.92)"* · 2. N-1 |
+| 8 | 14:20 | **N-2** | 1.00 · 0.95 | **GO** | 0.973 | 0.902 | 0.938 | ⭐ **LEVEL 1 HELD** (a rehearsal GO, §5.3) ⇒ part 2 unlocks (`levelHeld`) · **N-3 open** · N-4 🔒 *"needs route, pace and discipline ready — discipline not yet trained"* · ⭐ **N-3** *"trains discipline — not yet trained"* (an untrained skill counts as 0, the weakest) |
+
+### 14.3 The same history under the other settings
+
+| setting | what changes | at which row |
+|---|---|---|
+| `"guided": true` | the station shows ONE button, *Train next*, starting only the first recommendation: after #4 he MUST take the rehearsal N-2; after #5 he must re-train on N-1 | every row: only the ⭐1 is startable |
+| `"policy": "in-order"` | the first unlocked step not yet passed, in plan order. N-1 is passed at #2, and N-2 is still locked, so the fallback is the LAST passed training step of the open part (*"practise N-1 until N-2 opens"*); after #4: N-2 | rows 2–7: N-1 by fallback, not by weakest skill; the reasons say *"next in the course"* |
+| `"rehearsalWhen": "nearly"` | the rehearsal is suggested first once it is UNLOCKED and the area is ≥ 0.6. ⚠ The step's own unlock still needs every skill ready, so nothing changes in this plan | — (it matters only for a step unlocked by `released` or a weaker rule) |
+| an instructor's `release` of N-2 at #2 | N-2 opens at once (`anyOf … released`); the recommender suggests it only when `rehearsalWhen` allows (area 0.73 = nearly, not ready ⇒ not first); under `guided` it is not offered until the recommender picks it | #2 |
+| `areas.json` `retrainingRuns: 0` | after #5 only the 24 h cool-down gates N-2 | #5–#7 |
+
+| what the example exposed | lean |
+|---|---|
+| ⚠ **a NO-GO rehearsal's indicators also move the proficiency** (#5: pace fell to 0.76, re-locking N-2's unlock rule) — is that intended? | ⭐ yes: a rehearsal is a real measurement of the skill; it is counted like any attempt (§5.6) |
+| ⚠ `in-order` needs a FALLBACK when the next step is locked | ⭐ the last passed training step of the open part, with the reason *"practise N-1 until N-2 opens"* (as in the row above) |
+| ⚠ the time a gate opens must be shown in the STATION's local time while stored in UTC | ⭐ the service returns UTC; the station formats it in local time, culture-invariant (R-4221) |
