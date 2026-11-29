@@ -411,7 +411,7 @@ namespace Hrot.SimHost.Tests
         [Fact]
         public void CE3173_ManualDrive_TheAxesOfTheBrain_AreAppliedOnTheMuscle()
         {
-            var drive = new ManualDrive { Forward = 1f, Lateral = -1f, Steer = 0.5f, Yaw = 2f, Gait = 1, Seq = 9 };
+            var drive = new ManualDrive { Forward = 1f, Lateral = -1f, Steer = 0.5f, Yaw = 2f, Gait = 1, Seq = 9, Brake = 0.75f, Gear = Fdp.Toolkit.Navigation.ManualDrive.GearReverse };   // ⭐ CE-4747 — brake and gear travel too
             var sample = EntityManualDriveEgressTranslator.ToSample(77, drive);
             Assert.Equal(77L, sample.EntityId);
 

@@ -244,6 +244,68 @@ namespace Hrot.SimHost.Tests
             Assert.True(StationReservations.Of(_w).TryReservedFor(Rifleman, out int holder)); Assert.Equal(StationA, holder);
         }
 
+        /// <summary>
+        /// ⭐ CE-4731 (training stations §19 TST-5) — THE WIRE ROUND-TRIP of the appended training fields, over the generated IDL marshalling (the DDS subclass) and the
+        /// in-process hub: a request carrying a trainee, a check-in, two devices (one with a replica and parameters) and a cabin seat arrives with every field; a status
+        /// carrying device ids and the cabin's vehicle comes back with every field. The game's own fields keep their values beside them (appended, R-42).
+        /// 🔴 Mutations: a field dropped from the generated struct (or a nested <see cref="DeployDeviceWire"/> member) ⇒ that assert red.
+        /// </summary>
+        [Fact]
+        public void TheTrainingFields_RoundTripTheWire_RequestAndStatus()
+        {
+            var sent = new DeployRequestTopic
+            {
+                RequestId = "dr-5b81", StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = -70011, Kit = 2, AreaNetId = 20483,
+                Trainee = "7f3c1e2a-5b0d-4c51-9e3e-1f2a4b6c8d90", CheckIn = "ci-0042",
+                Devices = new List<DeployDeviceWire>
+                {
+                    new() { TkbType = 650, Replica = "R-0417", ParamsJson = "{\"zeroM\":100}", Seat = -1 },
+                    new() { TkbType = 641, Replica = "", ParamsJson = "", Seat = 2 },
+                },
+                Cabin = "cabin-1", VehicleType = 512, VehicleSpawnNetId = 20500, VehicleSeat = "Gunner",
+            };
+            _station.RequestWriter!.Write(sent);
+            var took = new List<GameplaySample<DeployRequestTopic>>();
+            Until(() => { _wire.Requests!.TakeInto(took); return took.Exists(s => s.Alive && s.Data.RequestId == "dr-5b81"); }, "the server must read the training request");
+            var got = took.Find(s => s.Alive && s.Data.RequestId == "dr-5b81").Data;
+            Assert.Equal((StationA, (byte)ForceId.Friend, -70011, (byte)2, 20483, false), (got.StationNodeId, got.Side, got.UnitNetId, got.Kit, got.AreaNetId, got.Leave));
+            Assert.Equal("7f3c1e2a-5b0d-4c51-9e3e-1f2a4b6c8d90", got.Trainee);
+            Assert.Equal("ci-0042", got.CheckIn);
+            Assert.NotNull(got.Devices);
+            Assert.Equal(2, got.Devices.Count);
+            Assert.Equal((650L, "R-0417", "{\"zeroM\":100}", (sbyte)-1), (got.Devices[0].TkbType, got.Devices[0].Replica, got.Devices[0].ParamsJson, got.Devices[0].Seat));
+            Assert.Equal((641L, (sbyte)2), (got.Devices[1].TkbType, got.Devices[1].Seat));
+            Assert.True(string.IsNullOrEmpty(got.Devices[1].Replica));
+            Assert.Equal(("cabin-1", 512L, 20500, "Gunner"), (got.Cabin, got.VehicleType, got.VehicleSpawnNetId, got.VehicleSeat));
+
+            _wire.Status!.Write(new DeployStatusTopic
+            {
+                StationNodeId = StationA, RequestId = "dr-5b81", Accepted = true, Reason = "", UnitNetId = 80112,
+                DeviceNetIds = new List<int> { 80113, 80114 }, VehicleNetId = 80100, VehicleCreated = true, SeatDeviceNetId = 80101,
+            });
+            DeployStatusTopic back = default;
+            Until(() => { foreach (var s in _statuses) if (s.RequestId == "dr-5b81") { back = s; return true; } return false; }, "the station must read the training status");
+            Assert.True(back.Accepted);
+            Assert.Equal(80112, back.UnitNetId);
+            Assert.Equal(new[] { 80113, 80114 }, back.DeviceNetIds);
+            Assert.Equal((80100, true, 80101), (back.VehicleNetId, back.VehicleCreated, back.SeatDeviceNetId));
+        }
+
+        /// <summary>A game request (no training field set) round-trips with the training fields EMPTY — what an older station's request reads as.</summary>
+        [Fact]
+        public void AGameRequest_CarriesNoTrainingFields()
+        {
+            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = "game-1", StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = Rifleman });
+            var took = new List<GameplaySample<DeployRequestTopic>>();
+            Until(() => { _wire.Requests!.TakeInto(took); return took.Exists(s => s.Alive && s.Data.RequestId == "game-1"); }, "the server must read the game request");
+            var got = took.Find(s => s.Alive && s.Data.RequestId == "game-1").Data;
+            Assert.True(string.IsNullOrEmpty(got.Trainee));
+            Assert.True(string.IsNullOrEmpty(got.CheckIn));
+            Assert.True(got.Devices is null || got.Devices.Count == 0);
+            Assert.True(string.IsNullOrEmpty(got.Cabin));
+            Assert.Equal((0L, 0), (got.VehicleType, got.VehicleSpawnNetId));
+        }
+
         /// <summary>A request naming the OTHER side than the unit's is refused <c>WrongSide</c>; a missing unit, a non-playable one and a dead one are refused by name; no slot is made.
         /// ✅ Red-proof: the side comparison removed ⇒ the wrong-side request is accepted ⇒ red.</summary>
         [Fact]
@@ -717,6 +779,61 @@ namespace Hrot.SimHost.Tests
             PumpUntil(() => _spawnCalls.Count == 4, "a spawn in any area");
             var any = _spawnCalls[3].At.Position;
             Assert.True((Math.Abs(any.X - 100f) <= 20f && Math.Abs(any.Y - 200f) <= 20f) || (Math.Abs(any.X - 1000f) <= 20f && Math.Abs(any.Y - 2000f) <= 20f));
+        }
+
+        private Entity SpawnPointEntity(int netId, ForceId side, Vector3 at, float facing, string name, int role = 0)
+        {
+            var e = _w.CreateEntity();
+            _w.AddComponent(e, new NetworkIdentity { Value = netId }); _map.Register(netId, e);
+            _w.AddComponent(e, new EntityInfo { Name = new FixedString64(name), ForceId = side });
+            _w.AddComponent(e, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            _w.AddComponent(e, new SpawnArea { Side = side, FacingDeg = facing, Mode = SpawnAreaMode.Point, Role = new Fdp.Toolkit.Replication.EntityRef(role) });
+            return e;
+        }
+
+        /// <summary>
+        /// ⭐ CE-4728 (training stations §19 TST-1) — a request naming a spawn POINT spawns the man EXACTLY there, facing the point; two lanes a metre apart both serve; a second
+        /// station asking for a point whose man still stands on it is refused <c>SpawnTaken</c> naming him (only that request: the first man is untouched); once he walks off
+        /// the point is free again; a point that accepts another role refuses <c>SpawnRefusesRole</c>.
+        /// 🔴 Mutations: the point taking the area pick ⇒ NoSuchArea (no outline); the hold check dropped ⇒ the SpawnTaken assert red; the 3 m crowd rule used ⇒ lane 2 refused.
+        /// </summary>
+        [Fact]
+        public void ANamedSpawnPoint_IsExact_HeldByItsMan_AndTwoLanesDoNotRefuseEachOther()
+        {
+            RoleEntity(300, ForceId.Friend, 2002, "Trainee", 0);
+            RoleEntity(301, ForceId.Friend, 2002, "Gunner", 0);
+            SpawnPointEntity(410, ForceId.Friend, new Vector3(214f, -88f, 3f), 90f, "Lane1FP");
+            SpawnPointEntity(411, ForceId.Friend, new Vector3(215f, -88f, 3f), 90f, "Lane2FP");
+            SpawnPointEntity(412, ForceId.Friend, new Vector3(300f, 0f, 3f), 0f, "Alpha2", role: 301);
+
+            var a = Ask(StationA, ForceId.Friend, 300, areaNetId: 410);
+            PumpUntil(() => _spawnCalls.Count == 1, "the spawn at lane 1's point");
+            { var q = _spawnCalls[0].At.Position; Assert.Equal((214.0, -88.0, 3.0), ((double)q.X, (double)q.Y, (double)q.Z)); }
+            float yaw = 2f * MathF.Atan2(_spawnCalls[0].At.Rotation.Z, _spawnCalls[0].At.Rotation.W) * 180f / MathF.PI;
+            Assert.Equal(90f, yaw, 2);
+            var manA = Materialise(0);
+            Assert.True(Answer(a).Accepted);
+
+            var lane2 = Ask(StationB, ForceId.Friend, 300, areaNetId: 411);   // a metre away: never the 3 m crowd rule
+            PumpUntil(() => _spawnCalls.Count == 2, "the spawn at lane 2's point");
+            { var q = _spawnCalls[1].At.Position; Assert.Equal((215.0, -88.0, 3.0), ((double)q.X, (double)q.Y, (double)q.Z)); }
+            Materialise(1);
+            Assert.True(Answer(lane2).Accepted);
+
+            var taken = Answer(Ask(StationB, ForceId.Friend, 300, areaNetId: 410));
+            Assert.False(taken.Accepted);
+            Assert.StartsWith(SpawnPoints.SpawnTaken, taken.Reason);
+            Assert.Contains("Trainee 1", taken.Reason);   // the reason names the man who holds it
+            Assert.Equal(2, _spawnCalls.Count);
+            Assert.True(_w.IsAlive(manA));
+
+            var walked = _w.GetComponentRO<SimTransform>(manA); walked.Position += new Vector3(0f, 5f, 0f); _w.SetComponent(manA, walked);
+            Ask(StationB, ForceId.Friend, 300, areaNetId: 410);
+            PumpUntil(() => _spawnCalls.Count == 3, "lane 1's point is free once its man walked off");
+
+            var role = Answer(Ask(StationB, ForceId.Friend, 300, areaNetId: 412));
+            Assert.False(role.Accepted);
+            Assert.StartsWith(SpawnPoints.SpawnRefusesRole, role.Reason);
         }
 
         /// <summary>Every <c>SpawnArea</c> is offered as Kind Area (all sides; its id, side, name) and a role WITH kits carries its labels by kit number — the role's name for kit 0, the kit's name or "Kit n", "" for an unset

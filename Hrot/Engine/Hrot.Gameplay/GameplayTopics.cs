@@ -40,6 +40,38 @@ public partial struct DeployRequestTopic
     public int AreaNetId;
     /// <summary>⭐ CE-11027 S12-3 (Q114 E) — the station LEAVES: the server frees its slot and its answer at once and tells the possession system to release every unit the station holds. APPENDED LAST.</summary>
     public bool Leave;
+
+    // ── ⭐ CE-4731 (training stations §19 TST-5, the house pattern) — the training fields, all APPENDED (R-42: an older node reads the fields it knows) ──
+    /// <summary>⭐ CE-4731 — the trainee's KEY (a GUID as text); null / empty = a game player. A training <see cref="Leave"/> carries it (TST-6).</summary>
+    [DdsManaged] public string Trainee;
+    /// <summary>⭐ CE-4731 — the CHECK-IN id the training service issued (TST-8): the server accepts a trainee request only for a check-in the service confirms open at this station.</summary>
+    [DdsManaged] public string CheckIn;
+    /// <summary>⭐ CE-4731 — the devices to equip on the man, in order (TST-3); null / empty = none. The status answers their network ids in this order.</summary>
+    [DdsManaged] public List<DeployDeviceWire> Devices;
+    /// <summary>⭐ CE-4731 — a CABIN check-in: the cabin's id (stations §17, TST-9); null / empty = not a cabin.</summary>
+    [DdsManaged] public string Cabin;
+    /// <summary>⭐ CE-4731 — a cabin: the vehicle's TKB type, created when the cabin has none yet.</summary>
+    public long VehicleType;
+    /// <summary>⭐ CE-4731 — a cabin: the spawn point (a <c>SpawnArea</c> network id) the vehicle is created at; 0 = none.</summary>
+    public int VehicleSpawnNetId;
+    /// <summary>⭐ CE-4731 — a cabin: the vehicle seat this position takes ("Driver", "Gunner"); the man is spawned in it.</summary>
+    [DdsManaged] public string VehicleSeat;
+}
+
+/// <summary>⭐ CE-4731 (stations TST-5) — one device a deploy request asks the server to equip on the man.</summary>
+[DdsStruct]
+[DdsIdlFile("hrot-gameplay")]
+[DdsManaged]
+public partial struct DeployDeviceWire
+{
+    /// <summary>The device's TKB type (641 binoculars, 643 the laser designator …).</summary>
+    public long TkbType;
+    /// <summary>The replica it serves ("R-0417"); the server records it on the device (<c>ReplicaOf</c>) and the station attaches that replica's adapter. Empty = none.</summary>
+    [DdsManaged] public string Replica;
+    /// <summary>The check-in's device parameters (a JSON object, TST-14); empty = none.</summary>
+    [DdsManaged] public string ParamsJson;
+    /// <summary>The carry station to equip into; −1 = the first free one that accepts it.</summary>
+    public sbyte Seat;
 }
 
 /// <summary>The server's answer to the station's last request. Readers filter by <see cref="RequestId"/>.</summary>
@@ -56,6 +88,16 @@ public partial struct DeployStatusTopic
     public int UnitNetId;
     /// <summary>The station that holds / has reserved the unit when it was refused for that; 0 otherwise.</summary>
     public int HolderStation;
+
+    // ── ⭐ CE-4731 (stations TST-5) — APPENDED (R-42) ──
+    /// <summary>⭐ CE-4731 — the equipped devices' network ids, in the request's <c>Devices</c> order; null / empty = none asked.</summary>
+    [DdsManaged] public List<int> DeviceNetIds;
+    /// <summary>⭐ CE-4731 — a cabin: the cabin's vehicle network id; 0 = not a cabin.</summary>
+    public int VehicleNetId;
+    /// <summary>⭐ CE-4731 — a cabin: true when THIS request created the vehicle (the cabin had none).</summary>
+    public bool VehicleCreated;
+    /// <summary>⭐ CE-4731 — a cabin: the network id of the seat's device this position operates (the driver's <c>DriveControl</c>, the gunner's designator); 0 = none.</summary>
+    public int SeatDeviceNetId;
 }
 
 /// <summary>A station's player slot (D-8): its side and the unit reserved for it. Keyed by station; disposed when the slot ends.</summary>

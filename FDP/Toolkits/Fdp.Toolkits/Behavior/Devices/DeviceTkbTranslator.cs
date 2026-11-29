@@ -47,6 +47,9 @@ namespace Fdp.Toolkit.Behavior.Devices
             // ⭐ SD-S2c (§3.13c D-104) — a ground station's command exists from creation (Off): its drone's brain reads it across entities
             if (dto.RemoteStation && repo.IsComponentTypeRegistered<RemoteControl>() && !repo.HasComponent<RemoteControl>(entity))
                 repo.AddComponent(entity, new RemoteControl { Mode = RemoteMode.Off });
+            // ⭐ CE-4748 (training §21 E-63) — a driver device's command exists from creation (not operated, its engine running): the cabin vehicle's brain reads it
+            if (dto.DriverControls && repo.IsComponentTypeRegistered<DriveControl>() && !repo.HasComponent<DriveControl>(entity))
+                repo.AddComponent(entity, new DriveControl { Engine = 1 });
             // SD-S4 (sec 3.13b D-76 / D-88) - a FIRE-CONTROL device's FireControl exists from creation too: the weapon's controller and the muscle read it across entities
             //   (a cross-entity read cannot see a component another phase added this frame). SD-S4b: the flight of its round is written on the WEAPON, not on the device
             if (dto.FireControl)

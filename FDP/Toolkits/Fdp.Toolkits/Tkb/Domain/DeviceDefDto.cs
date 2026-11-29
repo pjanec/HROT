@@ -54,6 +54,10 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// it in the tick-start view from its first tick (a cross-entity read cannot see a component added in the same frame).</summary>
         public bool RemoteStation { get; init; }
 
+        /// <summary>⭐ CE-4748 (training stations §21 E-63) — a DRIVER DEVICE: its command (<c>DriveControl</c>) is created WITH the device, so the vehicle it sits in
+        /// finds it in the tick-start view from its first tick (the <see cref="RemoteStation"/> rule).</summary>
+        public bool DriverControls { get; init; }
+
         /// <summary>SD-S4 (sec 3.13b D-76 / D-92) - a FIRE-CONTROL device (a launcher's sight unit, a control unit): its <c>FireControl</c> and <c>GuidedFlight</c> are created WITH the
         /// device, so the weapon's controller and the muscle find them in the tick-start view from the first tick.</summary>
         public bool FireControl { get; init; }

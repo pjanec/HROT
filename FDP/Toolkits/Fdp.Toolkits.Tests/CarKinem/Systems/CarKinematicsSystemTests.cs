@@ -1977,6 +1977,67 @@ namespace CarKinem.Tests.Systems
             repo.Dispose();
         }
 
+        // ── ⭐ CE-4747 (training stations §19 TST-10) — the drive's BRAKE and GEAR ──
+
+        /// <summary>Drives a car up to <paramref name="speed"/> m/s straight ahead, then releases the throttle (returns the run-up distance).</summary>
+        private static void RunUpTo(EntityRepository repo, Entity e, float speed)
+        {
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(new TrajectoryPoolManager());
+            for (int i = 0; i < 60 * 30 && repo.GetComponent<VehicleState>(e).Speed < speed; i++) { spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f); }
+            Assert.True(repo.GetComponent<VehicleState>(e).Speed >= speed - 0.5f, "anti-vacuity: the car reaches the run-up speed");
+        }
+
+        /// <summary>Full brake from 10 m/s (throttle released) stops within the model's distance v² / (2 · MaxDecel) (plus one step), and stays stopped — never rolling back.
+        /// 🔴 Mutation: the brake not read ⇒ the car only coasts at a quarter of MaxDecel ⇒ ~4× the distance ⇒ red.</summary>
+        [Fact]
+        public void CE4747_FullBrakeFrom10MetresPerSecond_StopsWithinTheModelsDistance()
+        {
+            var (repo, e) = ManualWorld(VehicleClass.PersonalCar, new Fdp.Toolkit.Navigation.ManualDrive { Forward = 1f });
+            RunUpTo(repo, e, 10f);
+            float v0 = repo.GetComponent<VehicleState>(e).Speed;
+            var start = repo.GetComponent<SimTransform>(e).Position;
+            var p = repo.GetComponent<VehicleParams>(e);
+            repo.SetComponent(e, new Fdp.Toolkit.Navigation.ManualDrive { Forward = 0f, Brake = 1f });
+            Run(repo, 6f);
+            var end = repo.GetComponent<SimTransform>(e).Position;
+            float travelled = new Vector2((float)(end.X - start.X), (float)(end.Y - start.Y)).Length();
+            float model = v0 * v0 / (2f * p.MaxDecel) + v0 / 60f;
+            Assert.Equal(0f, repo.GetComponent<VehicleState>(e).Speed, 3);
+            Assert.True(travelled <= model, $"stopped in {travelled:0.00} m; the model's distance from {v0:0.0} m/s is {model:0.00} m");
+            Assert.True(travelled >= 0.6f * (model - v0 / 60f), $"anti-vacuity: a real stop, not a teleport — the coasting drag adds a quarter of MaxDecel to the brake, so ~0.8× the brake-only distance ({travelled:0.00} m)");
+        }
+
+        /// <summary>The brake against full throttle in automatic: the car still slows (brake + drive), and standing with the brake held it does not creep forward. 🔴 Mutation: the
+        /// standing hold dropped ⇒ the car creeps ⇒ red.</summary>
+        [Fact]
+        public void CE4747_TheBrakeHeld_StandingAgainstAGentleThrottle_KeepsTheCarStill()
+        {
+            var (repo, e) = ManualWorld(VehicleClass.PersonalCar, new Fdp.Toolkit.Navigation.ManualDrive { Forward = 0.2f, Brake = 1f });
+            Run(repo, 3f);
+            Assert.Equal(0f, repo.GetComponent<VehicleState>(e).Speed, 3);
+        }
+
+        /// <summary>Reverse gear with a POSITIVE throttle moves the car backward; a forward gear with the same throttle moves it forward; neutral coasts (no drive); gear 0 is today's drive.
+        /// 🔴 Mutation: the gear ignored ⇒ reverse moves forward ⇒ red.</summary>
+        [Fact]
+        public void CE4747_ReverseGear_MovesBackward_ForwardGearForward_NeutralNotAtAll()
+        {
+            var (repo, e) = ManualWorld(VehicleClass.PersonalCar, new Fdp.Toolkit.Navigation.ManualDrive { Forward = 1f, Gear = Fdp.Toolkit.Navigation.ManualDrive.GearReverse });
+            Run(repo, 3f);
+            Assert.True(repo.GetComponent<VehicleState>(e).Speed < -0.5f, $"reverse gear: speed {repo.GetComponent<VehicleState>(e).Speed}");
+            Assert.True(repo.GetComponent<SimTransform>(e).Position.X < -0.5f, "backward along its facing (+X)");
+
+            var (fw, f) = ManualWorld(VehicleClass.PersonalCar, new Fdp.Toolkit.Navigation.ManualDrive { Forward = 1f, Gear = 1 });
+            Run(fw, 3f);
+            Assert.True(fw.GetComponent<VehicleState>(f).Speed > 1f);
+
+            var (nw, n) = ManualWorld(VehicleClass.PersonalCar, new Fdp.Toolkit.Navigation.ManualDrive { Forward = 1f, Gear = Fdp.Toolkit.Navigation.ManualDrive.GearNeutral });
+            Run(nw, 3f);
+            Assert.Equal(0f, nw.GetComponent<VehicleState>(n).Speed, 3);
+            repo.Dispose(); fw.Dispose(); nw.Dispose();
+        }
+
         [Fact]
         public void CE3173_ManualWithNoDriveYet_HoldsStill()
         {

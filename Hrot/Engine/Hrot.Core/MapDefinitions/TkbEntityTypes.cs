@@ -30,6 +30,9 @@ namespace Hrot.Map.Common
         /// <summary>SD-S4c (devices sec 3.13f D-155) - the HMMWV with a REMOTE WEAPON STATION: the crewed HMMWV whose roof ring holds an uncrewed 7.62 mm MG (<see cref="WeaponSystem_RwsMg"/>) and whose
         /// gunner's own device station (6) holds the <see cref="Device_RwsConsole"/> that commands it. 121 measured free on every lane 2026-11-28.</summary>
         public const long Truck_HMMWV_Rws = 121;
+        /// <summary>⭐ CE-4748 / CE-4749 (training stations §21 E-65, §20 E-59) — the CABIN HMMWV: the HMMWV's seats, its roof ring empty, a DRIVER DEVICE station (6) the Driver seat (5)
+        /// operates and the LASER DESIGNATOR's station (7) the Gunner seat (3) operates; its brain drives from the driver device. 122 measured free 2026-11-29.</summary>
+        public const long Truck_HMMWV_Cabin = 122;
         /// <summary>⭐ <c>CE-6006</c> (showcase world, DESIGN_City_Battle_Showcase §6 / D-6) — the BULLDOZER: a D9-class armoured engineering dozer, tracked, no weapon. ⛔ A permanent wire value: never reuse or renumber it.</summary>
         public const long Engineer_Bulldozer = 112;
         /// <summary>⭐ <c>CE-7014</c> (City Battle §11 R-2) — the HMMWV (102) carrying a DRONE JAMMER (a 400 m bubble, <c>JammerDto</c>): an enemy drone inside
@@ -146,6 +149,9 @@ namespace Hrot.Map.Common
         public const long Device_LockMissileUnit = 647;
         /// <summary>SD-S4d (sec 3.13g D-178 rule 3) - the AUTO-VIEW variant of <see cref="Device_LockMissileUnit"/> (<c>AutoView = true</c>): switches to the missile's view automatically at launch.</summary>
         public const long Device_LockMissileUnitAutoView = 648;
+        /// <summary>⭐ CE-4748 (training stations §21 E-63) — the DRIVER DEVICE: steering, throttle, brake, clutch, the GEAR switch, ENGINE · LIGHTS · HORN; it drives the cabin
+        /// vehicle it is mounted in. 650 measured free 2026-11-29 (stations TST-17 named 650–654 as placeholders for the training devices).</summary>
+        public const long Device_DriverControls = 650;
 
         // Lifeforms
         public const long Infantry_Rifleman = 200;
