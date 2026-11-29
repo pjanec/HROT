@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — not built (user, `2026-11-28`: "no implementation yet")
-updated: 2026-11-29 (§11 mockups T11–T14: the engagement debrief, one enemy opened, lanes in the editor, the Lane form) · 2026-11-29 (§10 the course DEFINITION managed + PROGRESS unmanaged, as the mission plan; the runtime course swap explained; Q-38–Q-40 approved) · 2026-11-29 (§8 lanes and courses as MACROS — ShootingLane = the course's macro instance and the trainee's spawn, CourseSchedule; §9 the ENGAGEMENT family and its debrief — hits on a standard figure from HitMarks, DAR for the 3-D truth) · 2026-11-28 (§7 the independent review folded in — T-74–T-85: the round on the strike, holes from AimedShot (no HitMarks), the face plane, one AimedShot per round for every shooter, record fields, OffFace, TargetMechanism + lanes, testable sway and tracker streams; the rifle device's answers in devices §3.13g-R) · 2026-11-28 (§5a the marksmanship DEBRIEF CONTROLLER — T-50 of the training design; Q-34 approved) · 2026-11-28 (split out of the training design — §2 targets / scoring / levels / courses, §3 the per-shot record, §4 the replay gizmo; §5 the debrief body and the targets' real faces, new)
-current-answer: ⭐ §10 (T-101 the course's definition / progress split, T-102 the runtime swap) · ⭐ §8 lanes + courses (T-86–T-91) · ⭐ §9 engagement (T-96–T-100) · ⭐ §7 the review folded in (WINS over earlier text) · §5a the debrief controller · §5 the marksmanship debrief body + the target images (new) · §2 targets, scoring, levels, courses (T-18–T-22) · §3 AimedShot (T-31–T-36) · §4 the replay gizmo (T-37–T-38) · §6 questions
+updated: 2026-11-29 (§12 course swap IN slice 1 — LaneCourse.Set + SetCourse, a macro change is a full replace, the course controller holds the progress; TR-S1e) · 2026-11-29 (§11 mockups T11–T14: the engagement debrief, one enemy opened, lanes in the editor, the Lane form) · 2026-11-29 (§10 the course DEFINITION managed + PROGRESS unmanaged, as the mission plan; the runtime course swap explained; Q-38–Q-40 approved) · 2026-11-29 (§8 lanes and courses as MACROS — ShootingLane = the course's macro instance and the trainee's spawn, CourseSchedule; §9 the ENGAGEMENT family and its debrief — hits on a standard figure from HitMarks, DAR for the 3-D truth) · 2026-11-28 (§7 the independent review folded in — T-74–T-85: the round on the strike, holes from AimedShot (no HitMarks), the face plane, one AimedShot per round for every shooter, record fields, OffFace, TargetMechanism + lanes, testable sway and tracker streams; the rifle device's answers in devices §3.13g-R) · 2026-11-28 (§5a the marksmanship DEBRIEF CONTROLLER — T-50 of the training design; Q-34 approved) · 2026-11-28 (split out of the training design — §2 targets / scoring / levels / courses, §3 the per-shot record, §4 the replay gizmo; §5 the debrief body and the targets' real faces, new)
+current-answer: ⭐ §12 course swap (T-103–T-107, TR-S1e) · ⭐ §10 (T-101 the course's definition / progress split, T-102 the runtime swap) · ⭐ §8 lanes + courses (T-86–T-91) · ⭐ §9 engagement (T-96–T-100) · ⭐ §7 the review folded in (WINS over earlier text) · §5a the debrief controller · §5 the marksmanship debrief body + the target images (new) · §2 targets, scoring, levels, courses (T-18–T-22) · §3 AimedShot (T-31–T-36) · §4 the replay gizmo (T-37–T-38) · §6 questions
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §7 — §2 claim row 3 + T-21 + T-35's HitMarks (T-75) · §2.1's measures-from-strikes (T-77) · T-37's every-shot bore line (T-85: hovered only) · the rifle's PrecisionMils / flat fire / CrosshairRifleAdapter are devices D-193 / D-194 / D-197
 known-conflict: none
@@ -454,7 +454,7 @@ once; what moves every exposure is a small fixed unmanaged block, so the recordi
 | # | decision | why |
 |---|---|---|
 | T-101 | ⭐⭐ **the course's DEFINITION is a managed immutable record (`CourseDefinition`, JSON row options allowed), its PROGRESS an unmanaged fixed block (`CourseProgress`: the shuffled order, the active row, each row's state)** — the mission plan's split (`ActiveMissionPlan` + `MissionPlanQueue`). The definition is set once when the course is expanded and never mutated; only the progress changes. The progress caps a course at 64 exposures. ⛔ SUPERSEDES T-88's "unmanaged fixed 64-row record". | 🔒 user (the mission plan precedent, verified); CLAUDE.md "NEW COMPONENTS" |
-| T-102 | ⭐ **swapping a course at run time** (LATER, not slice 1) is two missing pieces, stated plainly: ① `InsertMacro` places a NEW instance at a point, so `at: "@Lane3"` puts it at the lane's firing POINT but turned to the number in `heading` (default 0 = north), NOT down the lane ⇒ the extension: *when `heading` is omitted and `at` names an entity, take that entity's heading*. ② the lane's OLD course is not removed by inserting a new one ⇒ the swap is **change the lane's `MacroInstance` macro / args and let the expander reconcile** (remove the old children, expand the new) — whether reconcile handles a changed MACRO (it handles a moved anchor, SR-157) is ⛔ not measured. | the user asked what "small extension" meant |
+| T-102 | ⛔ **SUPERSEDED by §12** (the swap is IN slice 1, through the lane's own record; the heading default is not needed for it) — ⭐ **swapping a course at run time** (LATER, not slice 1) is two missing pieces, stated plainly: ① `InsertMacro` places a NEW instance at a point, so `at: "@Lane3"` puts it at the lane's firing POINT but turned to the number in `heading` (default 0 = north), NOT down the lane ⇒ the extension: *when `heading` is omitted and `at` names an entity, take that entity's heading*. ② the lane's OLD course is not removed by inserting a new one ⇒ the swap is **change the lane's `MacroInstance` macro / args and let the expander reconcile** (remove the old children, expand the new) — whether reconcile handles a changed MACRO (it handles a moved anchor, SR-157) is ⛔ not measured. | the user asked what "small extension" meant |
 
 ## 11. Mockups T11–T14 — the engagement debrief and the shooting lane *(🔒 user, `2026-11-29`: "draw the missing mockups like the engagement debrief")*
 
@@ -466,3 +466,50 @@ once; what moves every exposure is a small fixed unmanaged block, so the recordi
 | **T12** one enemy opened | the figure FRONT and BACK (a mark's face picks the view; the back view is mirrored), every round fired at him (time since his exposure, where it struck or how it missed, a DAR seek per row), his timings and steadiness (T-97–T-99) |
 | **T13** lanes in the editor | each ShootingLane as its footprint from the firing point down-range, the trainee's spawn, its course's targets and mover path where the expander put them; a second lane running the SAME course turned 32° (T-86, T-87) |
 | **T14** the Lane form | firing point, down-range, footprint · the course macro (a combo of `macros/courses/`), its exposures and shuffle, its arguments as ordinary rows · the trainee seat and the station that owns the lane · Preview the course / Open the course macro |
+
+## 12. Swapping a course in a running world — IN slice 1 *(🔒 user, `2026-11-29`: "let's plan the extension for swapping a course in a running world for slice (do not defer)")*
+
+**INVENTORY (§12):** `MacroExpansionSystem.cs:340-400` (`MaybeReconcile`) · `SliceExpander.cs:74` (`ChildGuid`) · `DESIGN_Scenario_Macros.md` SR-150, SR-157 ·
+`MacroInsertion.cs:23-45`.
+
+| the plan rests on | code — how it IS | design |
+|---|---|---|
+| an instance whose `MacroInstance` record changes **re-expands from the files and reconciles**: the record compares by VALUE, macro AND args (`MaybeReconcile`, *"the record compares by value (args + macro)"*), so a changed macro already triggers a re-expansion at the instance's anchor | ✅ `MacroExpansionSystem.cs:358-360` | ✅ SR-150, SR-157 |
+| reconcile is BY CHILD GUID: a child whose GUID persists keeps its entity and gets ONLY `SimTransform` and `EntityInfo` re-applied; a changed behaviour param reaches NEW children only | ✅ `MacroExpansionSystem.cs:343-348` | ✅ SR-150 |
+| a child's GUID = Derive(instance GUID, prefix + the child's GUID INSIDE the macro file) ⇒ ⚠ a course made by COPYING another course file shares those inner GUIDs, so swapping between them would KEEP the shared targets with their old state | ✅ `SliceExpander.cs:74` | ⛔ no design covers a macro change |
+| `InsertMacro` creates a NEW instance; its heading is a number defaulting to 0 | ✅ `MacroInsertion.cs` | Macros §16 |
+
+```mermaid
+sequenceDiagram
+  participant W as who swaps (the training flow · the instructor · a rule)
+  participant L as LaneCourse.Set (Hrot.Common)
+  participant E as the edit framework
+  participant X as MacroExpansionSystem (the lane's owner)
+  participant C as the new course's children
+  W->>L: Set(lane, "courses/field-fire-50-300", args)
+  L->>L: refuse unless the lane's course is IDLE (no exposure up) — or Force (the instructor)
+  L->>E: EditOp.Write — the lane's MacroInstance := {new macro, args}
+  E->>X: the record changed (macro differs)
+  X->>X: MACRO changed ⇒ FULL REPLACE: destroy every child of the old expansion
+  X->>C: expand the new course at the lane's anchor (its position + heading)
+  C-->>W: MacroExpansionStatus Done — the new course controller starts its progress at row 0
+```
+
+*What the picture shows that prose hid: the lane IS the anchor, so a swap is one edit of the lane's own record, and the existing expander does the rest. The
+`InsertMacro` heading problem never arises. The one new rule sits in the expander: a different MACRO replaces everything, never reconciles by GUID.*
+
+| # | decision | why |
+|---|---|---|
+| T-103 | ⭐⭐⭐ **a course swap = changing the lane's `MacroInstance` {course, args}**, through ONE API `LaneCourse.Set(world, lane, course, args, force)` in `Hrot.Common` (an `EditOp.Write` on the lane through the edit framework, like `DeviceEquip`), plus a rule verb **`SetCourse {lane: "@Key", course, params}`** for scenarios. The training flow, the instructor (Details ▸ Lane form, T14, live) and a rule all use it. ⛔ No `InsertMacro` of a second instance. | 🔒 user (*"do not defer"*); ⭐ the anchor is the lane, so its heading is right by construction |
+| T-104 | ⭐⭐⭐ **a changed MACRO is a FULL REPLACE in `MaybeReconcile`**: when the expanded-with macro differs from the instance's macro, every child of the old expansion is destroyed and the new course expanded fresh. An ARGS-only change keeps today's reconcile by GUID. | ⚠ claim row 3: copied course files share inner GUIDs, and reconcile would keep a stale target re-applying only its transform and name |
+| T-105 | ⭐⭐ **the course's DEFINITION and PROGRESS (T-101) live on a COURSE CONTROLLER entity inside the macro**, not on the lane, so a swap replaces them with the course and the progress always starts at row 0 with a new seed | one owner, cleaned up by the swap itself |
+| T-106 | ⭐⭐ **when a swap is allowed**: when the course is IDLE (no exposure up, no round in flight at its targets); otherwise it is refused with the reason, unless `force` (the instructor), which first ends the running attempt as **Aborted** through the training flow. The avatar stays where he stands; the new course's `Load` cue (T-89) tells him the course changed. | the debrief must never mix two courses |
+| T-107 | ⭐ **the training flow uses the swap for a plan step that chains courses in ONE run** (for example M-1's three strings as three short courses) and for the instructor's "next course". *Repeat* and *Next* to another step still RELOAD (training T-69), so every attempt starts from the authored world. | a clean attempt stays the default |
+
+| proof | |
+|---|---|
+| rails | the swap destroys EVERY old child (including two course files that share inner GUIDs) and creates the new course at the lane's anchor and heading · an args-only edit still reconciles by GUID (unchanged) · refused while an exposure is up; forced ⇒ the attempt Aborted · the progress restarts at row 0 · the lane turned 90° ⇒ the swapped course faces down the lane |
+| scenario `mk-course-swap` | a lane with course A; a rule `SetCourse` to course B at t = 20 s; expect rows: A's targets gone, B's targets at their relocated positions, B's first exposure up at its schedule time, A's measures closed |
+
+⭐ **Slice: TR-S1e (course swap)** joins slice 1, after TR-S1c (pop-ups, lanes, courses). The `InsertMacro` heading default (T-102 ①) is NOT needed for this path;
+it stays an independent small improvement for other macros.
