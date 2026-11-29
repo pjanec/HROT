@@ -17,11 +17,11 @@ Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKI
 | row | state | sha | rail | scenario |
 |---|---|---|---|---|
 | CE-4740 an inserted macro carries its inserter's episode (§26) | IN PROGRESS | `24eafe5a93` (local) | `InsertedMacro_CarriesTheEpisode`, `…_WithoutAnEpisode_Unchanged` | `tr-episode-macro-tag` lands with CE-4741 |
-| CE-4741 the episode payload grows; Stop in two steps; the `episode` do-row (FS-G4) | TODO | | | `tr-episode-stop-two-step`, `tr-episode-keep`, `tr-episode-macro-tag` |
-| CE-4742 the per-instance close (`EvaluationClose`) | TODO | | | `tr-episode-per-instance-close`, `tr-exercise-end` |
-| CE-4739 one id table (`runId` for both kinds, the station mints the attempt id) | TODO | | | `tr-run-ids` |
-| CE-4725 part 1 — the header `training` block, the header step catalogue (removes `UseDevCatalogue`), N-1…N-4 authored | TODO | | | the trainee-scoped verdict waits for H-3 |
+| CE-4725 part 1 — the header `training` block (scenario + evaluation macro), the header step catalogue (removes `UseDevCatalogue`), N-1…N-4 authored | TODO (next — design P-8: slice 1 is the SCENARIO path) | | | the trainee-scoped verdict waits for H-3 |
 | CE-4756 one atomic file writer (four copies) | TODO | | | — |
+| CE-4739 one id table | ⏸ mostly BUILT by H-1 + CE-4720 (station-minted string `AttemptId`, `runKey` = `<runId>@<role>`); the rest (`scn-<load id>` minted by the station) lands with CE-4726 | | | `tr-run-ids` with CE-4726 |
+| CE-4741 the episode payload grows; Stop in two steps; the `episode` do-row (FS-G4) | TODO (after CE-4725 — a cluster 2PC wire change; `EpisodeResult` / `EndEpisode` with it) | | | `tr-episode-stop-two-step`, `tr-episode-keep`, `tr-episode-macro-tag` |
+| CE-4742 the per-instance close (`EvaluationClose`, `PhaseOf(world, self)` — every objective, every tick: the hot-path rule) | TODO | | | `tr-episode-per-instance-close`, `tr-exercise-end` |
 | CE-4743…CE-4746, CE-4726, CE-4727, CE-4723 parts 2/3 | ⏸ BLOCKED by backend CE-4732 (H-3: `TraineeOf` + the trainee spawn) | | | |
 
 ## 3. Taken from new handoffs

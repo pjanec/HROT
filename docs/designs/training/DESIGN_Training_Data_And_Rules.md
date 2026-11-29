@@ -2,7 +2,7 @@
 state: LIVE
 build-state: §19 the store BUILT (CE-4716); §20 the rules engine BUILT (CE-4718, CE-4717); the rest DESIGN — a pre-implementation DRAFT of every file format, rule and API shape, written to expose gaps (user, `2026-11-29`); not built
 updated: 2026-11-29 (§20 the RULES ENGINE ready to build — pure functions, CE-4718 before CE-4717) · 2026-11-29 (§19 the STORE ready to build — ITrainingStore, JsonFolderTrainingStore, the records, ST-1–ST-8 and its rails; CE-4716) · 2026-11-29 (§18 the second review folded in: one id table (runId per run, the station mints the attempt id, the role in runKey), MacroInsertion copies EpisodeTag, every verdict is his member root, a per-instance close, the episode payload grows and Stop is two steps, late joiners evaluated over their own window, death / respawn, the replication table; ids prefixed TDR-) · 2026-11-29 (§17 the stored attempt distinguishes scenario and episode runs: the run union, runKey, runId, verdictSource, the sim window, the recording union, attempt schemaVersion 2) · 2026-11-29 (§16 the episode's final evaluation: the exercise's closing machinery scoped by ONE PhaseOf(world, self), EpisodeResult, EndEpisode sharing EndExercise's code, ending ≠ removing) · 2026-11-29 (§15 a plan step runs a SCENARIO or an EPISODE (run: {scenario} | {episode, host, args}); the training block in the run's own file; host scenarios; the flow's two load paths; EpisodeResult; slice 1 builds the scenario path only) · 2026-11-29 (§14 a worked example: the nav-basic plan, one trainee through 8 attempts with exact numbers, the variants guided / in-order / release / no re-training; the TR-S2a rails) · 2026-11-29 (§13 unlocking / recommending / imposing in one picture — criteria are data, evaluation only in the service, the recommender's policy chosen per plan) · 2026-11-29 (§12 the async ITrainingService, simplified: Task + Result<T> with refusals as values, the flow polls in its tick) · 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
-current-answer: ⭐ §26 macro insertion carries the episode (CE-4740, READY-TO-BUILD) · ⭐ §25 the spool (CE-4721, BUILT — see its AS BUILT) · ⭐ §24 the editor's service + debug routes + test clock (CE-4722, BUILT — see its AS BUILT) · ⭐ §23 the embedded service (CE-4720, BUILT — see its AS BUILT) · ⭐ §22 the seed (CE-4719, BUILT — see its AS BUILT) · ⭐ §21 the service contract + fake (H-1, BUILT — see its AS BUILT) · ⭐ §20 the rules engine (CE-4718 + CE-4717, BUILT — see its AS BUILT) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
+current-answer: ⭐ §27 the header Training block + header step catalogue (CE-4725 part 1, READY-TO-BUILD) · ⭐ §26 macro insertion carries the episode (CE-4740, READY-TO-BUILD) · ⭐ §25 the spool (CE-4721, BUILT — see its AS BUILT) · ⭐ §24 the editor's service + debug routes + test clock (CE-4722, BUILT — see its AS BUILT) · ⭐ §23 the embedded service (CE-4720, BUILT — see its AS BUILT) · ⭐ §22 the seed (CE-4719, BUILT — see its AS BUILT) · ⭐ §21 the service contract + fake (H-1, BUILT — see its AS BUILT) · ⭐ §20 the rules engine (CE-4718 + CE-4717, BUILT — see its AS BUILT) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §22 — §8's `data/shared/training/` (the seed's source is `<repo>/training/`, SD-1) · ⛔ SUPERSEDED by §21 — §12's `AttemptId(Guid)`, its server-issued id, `ScenarioStamp` in StartAttempt and the DTO names StepState / Recommendation (SC-2, SC-3) · ⛔ SUPERSEDED by §18 — S-3 and §17.1's id rows (one id table, TDR-1) · V-3's episode Outcome as the verdict (TDR-3) · G-4b's station-side TraineeOf stamp (stations §19 TST-4) · P-3 / P-6 where they mint ids (TDR-1) · ⛔ SUPERSEDED by §17 — §4.5's attempt `scenario` field and §12's ScenarioStamp / AttemptDraft shape (now the run union, schemaVersion 2) · ⛔ SUPERSEDED by §15 — §4.2's step field "scenario" (now "run", read compatibly) · §12's ScenarioStamp (now RunStamp) · ⛔ SUPERSEDED by §10 — §3's `trainee` / `root` / in-scenario `indicators` (G-5c) · §6 StartAttempt at the Start button (G-4b) · §9 G-14 erase (deleted instead) · the §7 sequence's StartAttempt position
 known-conflict: none
@@ -1629,3 +1629,48 @@ CREATION components, so no entity ever exists for a tick without its episode (CL
 **The rails:** `InsertedMacro_CarriesTheEpisode` (an inserter with `EpisodeTag e` inserts a macro; on the first tick the instance AND every expanded entity
 carry `e`) · `InsertedMacro_WithoutAnEpisode_Unchanged` · the existing macro / objective rails and two macro scenarios unchanged. ⚠ The plan's
 `tr-episode-macro-tag` scenario needs the `episode` do-row (FS-G4, CE-4741) — it lands with CE-4741.
+
+## 27. The scenario header's `Training` block and the HEADER STEP CATALOGUE, READY-TO-BUILD *(CE-4725 part 1)*
+
+⭐ §3 / §10 G-5c / §9 G-2 as code: the scenario header carries its `Training` block, the evaluation macro's header carries `Training {root, indicators}`, and
+the service learns what each plan step trains by READING those headers (content, read-only) — the `IStepCatalog` form promised in §23 SV-7.
+
+**INVENTORY (§27):** `FDP/Toolkits/Fdp.Toolkits/Scenario/ScenarioHeader.cs` (`ScenarioHeader` record: `Features`, `Kind`, `Params`, `Anchor`, `MaxShift`,
+`Presets` …; `ScenarioHeaderJson.HasAny / Write / Read` — the ONE place header JSON is read and written; PascalCase keys) · §10's revised scenario block
+(`version, area, level, kind, debrief, role, start, evaluation, timeLimitSeconds`) and the macro block (`root`, `indicators[]`) · the built `IStepCatalog` /
+`InMemoryStepCatalog` / `TrainingHost.UseDevCatalogue()` (temporary, Scenario Regression §13 as-built ②) · `Store_OnlyTheStoreTouchesFiles` (IO allowed only in
+the store and the spool) · Coverage could not be checked.
+
+```mermaid
+classDiagram
+  direction LR
+  class ScenarioHeader { <<FDP — existing>> + Training: JsonObject? — opaque to FDP, round-tripped verbatim }
+  class ScenarioHeaderJson { <<FDP — existing, the ONE reader / writer>> + "Training" in HasAny · Write · Read }
+  class HeaderStepCatalog { <<Hrot.Training — NEW, read-only content>> scenariosRoot · macrosRoot · Step(plan, step) → StepInfo · Scenario(path) → ScenarioInfo · rebuilt when asked after a change (mtime) }
+  class TrainingBlocks { <<Hrot.Training — NEW>> ScenarioTraining: Version, Area, Level, Kind, Debrief, Role, Start, Evaluation, TimeLimitSeconds · MacroTraining: Root, Indicators · parsed from the header's Training node }
+  class CompositeStepCatalog { <<Hrot.Training — NEW>> first catalogue that knows the step wins }
+  class InMemoryStepCatalog { <<built — UseDevCatalogue's fallback until N-1…N-4 exist>> }
+  class IStepCatalog { <<built>> }
+  HeaderStepCatalog ..|> IStepCatalog
+  CompositeStepCatalog ..|> IStepCatalog
+  CompositeStepCatalog --> HeaderStepCatalog : first
+  CompositeStepCatalog --> InMemoryStepCatalog : fallback (temporary)
+  HeaderStepCatalog ..> TrainingBlocks
+  ScenarioHeaderJson ..> ScenarioHeader
+```
+
+*What the picture shows that prose hid: FDP only CARRIES the block (it never interprets training), and the service only READS headers (it never writes
+content) — so the block has one writer (the scenario's author, through `ScenarioHeaderJson`) and one interpreter (`TrainingBlocks`), and the temporary dev
+catalogue survives only as the LAST fallback until the navigation scenarios can be authored.*
+
+| # | decision | why |
+|---|---|---|
+| HB-1 | ⭐⭐⭐ **`ScenarioHeader.Training` is a `JsonObject?`** round-tripped verbatim by `ScenarioHeaderJson` (key `"Training"`, like `Presets`' args); FDP never interprets it | §3 (*"read and written by `ScenarioHeaderJson`"*); Fdp.Toolkits must not know training types |
+| HB-2 | ⭐⭐ **`TrainingBlocks`** (Hrot.Training) parses the scenario block and the macro block; a missing required field (`area`, `level`, `kind`, `evaluation` — the role / start checks need the spawn, H-3) is a refusal naming the file and field | §10's validator table, the part that needs no world |
+| HB-3 | ⭐⭐ **`HeaderStepCatalog`** maps a plan step's `run.scenario` path to `<scenariosRoot>/<path>/scenario.json`, reads its header's `Training`, finds the evaluation entity (`Training.evaluation`, an entity key) and its `library`, reads that macro folder's `Default.json` header `Training.indicators[].skill` ⇒ `StepInfo{Area, Level, Kind, Skills}`; `ScenarioInfo` adds title (the scenario's `Description` What line), indicators and the content hash (sha256 of the scenario.json bytes, `sha256:<hex>`). Re-read when a file's write time changes | G-2, G-5c, §17 `contentHash` |
+| HB-4 | ⭐ **`CompositeStepCatalog(header, dev)`**: the header catalogue first, the dev one as the fallback; `TrainingHost` composes it. ⛔ The dev fallback is REMOVED with the four navigation scenarios (after H-3) | keeps `tr-harness-smoke` and offers working without pretending the scenarios exist |
+| HB-5 | ⭐ **`HeaderStepCatalog.cs` joins `Store_OnlyTheStoreTouchesFiles`' allow-list** — it reads CONTENT (never the training store), exactly as §9 G-2 rules | the rail's purpose is the store's single writer, not "no IO" |
+
+**The rails:** `ScenarioHeader_TrainingRoundTrips` (FDP: a header with a `Training` object writes and reads back byte-equal; a header without one is unchanged —
+in the existing `ScenarioHeaderJson` suite) · `HeaderCatalog_ReadsAStep` (a temp scenarios + macros tree: the step's area / level / kind / skills / hash) ·
+`HeaderCatalog_RefusesABadBlock` (a missing `area` named with the file) · `HeaderCatalog_SeesAnEdit` (a changed header re-read) · `CompositeCatalog_FallsBack`.
