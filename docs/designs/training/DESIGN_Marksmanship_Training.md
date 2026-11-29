@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — not built (user, `2026-11-28`: "no implementation yet")
-updated: 2026-11-28 (§7 the independent review folded in — T-74–T-85: the round on the strike, holes from AimedShot (no HitMarks), the face plane, one AimedShot per round for every shooter, record fields, OffFace, TargetMechanism + lanes, testable sway and tracker streams; the rifle device's answers in devices §3.13g-R) · 2026-11-28 (§5a the marksmanship DEBRIEF CONTROLLER — T-50 of the training design; Q-34 approved) · 2026-11-28 (split out of the training design — §2 targets / scoring / levels / courses, §3 the per-shot record, §4 the replay gizmo; §5 the debrief body and the targets' real faces, new)
-current-answer: ⭐ §7 the review folded in (WINS over earlier text) · §5a the debrief controller · §5 the marksmanship debrief body + the target images (new) · §2 targets, scoring, levels, courses (T-18–T-22) · §3 AimedShot (T-31–T-36) · §4 the replay gizmo (T-37–T-38) · §6 questions
+updated: 2026-11-29 (§8 lanes and courses as MACROS — ShootingLane = the course's macro instance and the trainee's spawn, CourseSchedule; §9 the ENGAGEMENT family and its debrief — hits on a standard figure from HitMarks, DAR for the 3-D truth) · 2026-11-28 (§7 the independent review folded in — T-74–T-85: the round on the strike, holes from AimedShot (no HitMarks), the face plane, one AimedShot per round for every shooter, record fields, OffFace, TargetMechanism + lanes, testable sway and tracker streams; the rifle device's answers in devices §3.13g-R) · 2026-11-28 (§5a the marksmanship DEBRIEF CONTROLLER — T-50 of the training design; Q-34 approved) · 2026-11-28 (split out of the training design — §2 targets / scoring / levels / courses, §3 the per-shot record, §4 the replay gizmo; §5 the debrief body and the targets' real faces, new)
+current-answer: ⭐ §8 lanes + courses (T-86–T-91) · ⭐ §9 engagement (T-96–T-100) · ⭐ §7 the review folded in (WINS over earlier text) · §5a the debrief controller · §5 the marksmanship debrief body + the target images (new) · §2 targets, scoring, levels, courses (T-18–T-22) · §3 AimedShot (T-31–T-36) · §4 the replay gizmo (T-37–T-38) · §6 questions
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §7 — §2 claim row 3 + T-21 + T-35's HitMarks (T-75) · §2.1's measures-from-strikes (T-77) · T-37's every-shot bore line (T-85: hovered only) · the rifle's PrecisionMils / flat fire / CrosshairRifleAdapter are devices D-193 / D-194 / D-197
 known-conflict: none
@@ -12,6 +12,8 @@ related-designs:
   - ../weapons/DESIGN_Bows_And_Crossbows.md — OWNS the archery target (BW-11) that §2.1's scoring face generalises
   - ../../DESIGN_Player_HUD_And_Debrief.md — OWNS the trainee debrief (TraineeDebrief, PH-6) the debrief frame builds on
   - ../../DESIGN_Terrain_Combat_Tuning.md — OWNS the shot traces (ShotLog, ShotTraces, FireTraceGizmo) §4's gizmo mirrors
+  - ../../DESIGN_Scenario_Macros.md — OWNS macros, their anchor and relocation (SR-127, SR-152–SR-157) and InsertMacro (§16): §8's courses are macros, the lane their instance
+  - ../hit-location/DESIGN_Body_Parts_And_Hit_Location.md — OWNS HitMarks (part + point in the part, HL-8): §9 draws them on a standard figure
   - ../../DESIGN_Add_Entity_Picker.md — OWNS the entity thumbnail atlas (§2j) §5 reuses for the target list
 -->
 
@@ -326,3 +328,95 @@ trace is the only part that needs a rifle device. Hits are placed by cutting the
 | # | question | lean |
 |---|---|---|
 | ~~Q-36~~ ✅ | **every small-arms round on the true ballistics (D-199)** | ✅ **NO** — 🔒 user `2026-11-29`: *"if AI rounds can stay simplified (straight linear for small arms) lets keep it, there could be thousands AI shooters and true ballistics adds nothing but consistency; performance wins here"* ⇒ AI small-arms rounds stay straight for good; only human-aimed rounds integrate drag (devices D-199) |
+
+## 8. Lanes and courses — targets placed RELATIVE to the lane, as MACROS *(round 10 — 🔒 user, `2026-11-29`)*
+
+> *"It would be nice if we could place them relatively to the shooting lane. Position and orientation in the virtual world. Meaning that we can use the same
+> scenario for targets for any shooting lane anywhere in the world. The question is how we define the lane origin and orientation in the world, possibly a
+> special lane entity which could serve also as spawn point for the trainee avatar. the scenario defining the target behavior then can be written in lane
+> relative manner. maybe those targets entities and their behavior might be implemented as macros, so they are reusable, inserted at lane origin and direction
+> in the world. The target behaviors might be defined by some managed record in the scenario, similarly to how mission plans are defined, need some investigation."*
+
+**INVENTORY (§8):**
+- `search_graph .*(Macro|Prefab|Insert|Anchor|SpawnArea|SpawnPoint|LocalFrame|RelativeTo|Origin).*` (Class) found the macro machinery: `MacroAnchor`, `MacroExpander`, `MacroExpansionSystem`, `MacroInstance` / `EntityMacroOrigin` (replicated), `InsertMacroParams`, `FileMacroLibrary`, `MacroBirth` (Add Entity).
+- `search_graph .*(MissionPlan|Mission|PlanStep|Waypoint).*` found `DomainMissionPlan` / `DomainMissionTask` / `ActiveMissionPlan`.
+- The scenario verbs (`[SharedAiAction]` in `Verbs/`) are AddToCounter, BeginPhase, EndExercise, HeadOut, InsertMacro, Message, MissionCommand, Order, SetAmbience, SetObjectiveActive, SetResolutionPolicy, SetSkillAmplifier, SetVehicleLights.
+- Read: `DESIGN_Scenario_Macros.md` §0, §10.3, §16.1; `ScenarioHeader.cs:119-120`; `MacroVerbs.cs:15-29`; `BehaviorNames.cs:400-402` (the Trigger).
+- Coverage could not be checked.
+
+| the decisions rest on | code — how it IS | design — how it was MEANT to be |
+|---|---|---|
+| a MACRO is a scenario-shaped file inserted as ONE instance entity (`MacroInstance` + its `SimTransform` = the instance anchor); the expander creates its entities as transient children | ✅ `MacroExpander`, `MacroExpansionSystem` | ✅ Macros §0, SR-144 (core infrastructure) |
+| **relocation is built**: the macro records its AUTHORED anchor (position + heading); placing an instance applies authored → instance (translate, rotate by the heading difference) to every literal point, rotation, bearing, waypoint and area; nested macros compose; moving an instance reconciles its children | ✅ `MacroAnchor(WorldPoint, Bearing)` (`ScenarioHeader.cs:120`) | ✅ SR-127, SR-152–SR-157 |
+| a running rule can insert a macro: `InsertMacro {macro, at: coordinates or "@Key", heading, params}` | ✅ `MacroVerbs.cs:15-29` | ✅ Macros §16 (B1) |
+| a macro is CLOSED: its objectives and measures go with it | ✅ | ✅ SR-58, SR-60 |
+| the scenario's own timing tool is the TRIGGER (when a condition rises: hold, wait, act, cool down): good for cues, verbose for a 40-exposure schedule; there is no pop-up / raise / lower verb | ✅ `BehaviorNames.Trigger` (§10.11) | ✅ Scenario Rules §10.11 |
+| a "plan" as one ordered record + an active pointer already exists for missions | ✅ `DomainMissionPlan` ("ordered task list + active task pointer") | ✅ Mission Plan Editor |
+| the proven solution on a real range: each LANE has a firing point and a fixed target layout; a COURSE OF FIRE is a timed table of exposures run identically on every lane. We ADOPT it: the course = a macro (layout + table) and the lane = its anchor | — | ⭐ range practice |
+
+```mermaid
+classDiagram
+  direction LR
+  class ShootingLane { <<new TKB entity type>> SimTransform = the FIRING POINT + down-range heading · Width · Length · TraineeSeat (the avatar spawns here, facing down-range) · MacroInstance course + args }
+  class CourseMacro { <<a macro file — macros/courses/…>> anchor = the firing point, heading 0 = down-range · target entities · mover paths · the course's measures · CourseSchedule }
+  class CourseSchedule { <<unmanaged, recorded, fixed 64 rows>> Exposure rows: Target «a key inside the macro» · Start (after the previous / at t) · UpSeconds · FallsWhenHit · Group · Repeat · Shuffle groups (seed recorded) · ActiveRow · State }
+  class TargetMechanism { <<§7 T-80>> on each target }
+  class TargetMechanismSystem { <<§7 T-80>> runs every lane's CourseSchedule }
+  class MacroExpander { <<EXISTS>> relocates authored → lane }
+  class Trigger { <<EXISTS>> cues only: "Load", "Fire", end of course }
+  ShootingLane --> CourseMacro : is the instance of
+  MacroExpander ..> ShootingLane : anchor
+  CourseMacro *-- CourseSchedule
+  CourseMacro *-- TargetMechanism : its targets
+  TargetMechanismSystem ..> CourseSchedule
+  TargetMechanismSystem --> TargetMechanism
+  CourseMacro ..> Trigger : may carry
+```
+
+*What the picture shows that prose hid: the lane IS the macro instance, so its position and heading are the anchor, and the existing expander does all the
+relocation. The same course file runs on any lane anywhere, and moving or turning a lane moves its whole course, schedule and scoring with it.*
+
+| # | decision | why |
+|---|---|---|
+| T-86 | ⭐⭐⭐ **a `ShootingLane` entity type**: its transform is the FIRING POINT and the DOWN-RANGE heading; it carries the lane's width and length, the TRAINEE SEAT (the trainee's avatar spawns there facing down-range; the training flow possesses it, training T-66), and it **IS the `MacroInstance` of its course** (`{course, args}`). | 🔒 user (*"a special lane entity which could serve also as spawn point for the trainee avatar"*); ⭐ the anchor already exists (SR-152) |
+| T-87 | ⭐⭐⭐ **a COURSE is a MACRO authored around a firing point** (anchor = the firing point, heading 0 = down-range): its target entities, mover paths, `CourseSchedule` and measures. The expander relocates everything to the lane (SR-127, SR-154), so **the same course runs on any lane anywhere in the world**; a course may nest smaller macros (a target bank). Courses live in `macros/courses/` and are seeded like every macro. | 🔒 user (*"the same scenario for targets for any shooting lane anywhere … implemented as macros"*) |
+| T-88 | ⭐⭐ **the target BEHAVIOUR is one ordered record, `CourseSchedule`** (like a mission plan: ordered rows + an active pointer): each row an exposure (which target, when it starts, how long it stays up, falls when hit, group, repeat), with groups that may be SHUFFLED by a seed recorded with the attempt. ⭐ **Unmanaged and fixed-size (64 rows)**, not a managed record, because it is RECORDED and its active pointer changes every exposure (CLAUDE.md "NEW COMPONENTS": recorded ⇒ unmanaged). Run by `TargetMechanismSystem` (T-80). ⛔ SUPERSEDES T-80's "the lane schedule is scenario data" location: it lives in the course macro. | 🔒 user (*"defined by some managed record … similarly to how mission plans"*); ⚠ unmanaged rather than managed, for the recording rule |
+| T-89 | ⭐ **triggers stay for CUES**, not for the schedule: "Load", "Fire", "Cease fire" messages and the end of the course (`EndExercise` when the schedule is done), written in the same macro. | the trigger's own job (§10.11) |
+| T-90 | ⭐ the miss's "closest target" (T-34) and the lane of a shot (T-81) are **the course's own targets**, the lane's macro children: exact by construction, no geometric lane test | the macro scope (SR-58) |
+| T-91 | ⭐ a lane's course can be **changed in a running world** by `InsertMacro` at `@<lane>`. ⚠ That needs `heading` to default to the key entity's heading (a small extension of `InsertMacroParams`); slice 1 sets the course at load, so it is LATER. | the instructor's "next course" |
+
+| # | question | lean |
+|---|---|---|
+| Q-38 | the course schedule's EDITOR | ⭐ JSON in the macro file first; a table editor (rows of exposures, a preview that plays the course on the lane) later, beside the mission plan editor |
+| Q-39 | one ShootingLane per station in the OwnCluster mode | ⭐ the range scene holds N lanes; a station's config names its lane, and the scenario loaded for it uses only that lane (its course is set per attempt from the plan step) |
+
+## 9. Shooting at SOLDIERS — the ENGAGEMENT debrief *(round 10 — 🔒 user, `2026-11-29`)*
+
+> *"in the scenarios where the trainee is shooting at enemy soldiers, this likely might need to be treated differently than shooting at targets, because in the
+> debriefing we cannot easily show the hit at the target, because the target is not a flat static texture but animated figure, and we do not know what exact pose
+> the enemy soldier was at when the bullet hit him. So this is likely different type of scenario which requires different type of debriefing, likely only the
+> during action review one in full 3D."*
+
+**INVENTORY (§9):** `BodyPartComponents.cs:59-110` (`HitMarks`) · `BodyParts.cs:19` (the person's ten part ids) · `PersonBody.Tables.g.cs` (the part boxes per
+stance) · `DESIGN_Body_Parts_And_Hit_Location.md` HL-3, HL-8.
+
+| the decision rests on | code — how it IS | design — how it was MEANT to be |
+|---|---|---|
+| a hit on a man is recorded **per BODY PART, as a point INSIDE that part's own unit box** (part 0–9: thighs, shins, torso, head, upper arms, forearms), with the face it entered: independent of his pose. Up to 24 per man, written by the node that resolves the hit, replicated, recorded | ✅ `HitMarks` (`BodyPartComponents.cs:59-110`, `NoScenario`) | ✅ HL-8 (CE-3210) |
+| the part boxes of a STANDING man are table data | ✅ `PersonBody.Tables.g.cs` | ✅ HL-3 |
+| his pose and aspect at the moment of the hit exist only in the recording | ✅ the recorded pose | ✅ |
+
+⭐ ⇒ **Half of the premise holds and half does not.** We cannot show the hit on the figure *as he stood* without the 3-D replay. But WHERE he was hit is exact
+and pose-free (part + point in the part), so it CAN be drawn on a standard standing figure, a "paper doll", without any replay.
+
+| # | decision | why |
+|---|---|---|
+| T-96 | ⭐⭐ **a second marksmanship scenario family: ENGAGEMENT** (live figures: enemy soldiers, civilians, moving people), its own debrief controller **`EngagementDebriefController`** (chosen by the scenario's `debrief: engagement`, training T-50). Same skill area (marksmanship); the Advanced and Expert courses (M-10, M-11 and the engagement drills) use it. | 🔒 user (*"different type of scenario which requires different type of debriefing"*) |
+| T-97 | ⭐⭐ **its debrief**: per ENEMY a card: a **standard standing figure with his hits drawn on it** (each `HitMarks` point mapped from its part's unit box onto the standing figure's same part: exact WHERE, pose-free), the outcome (unhurt · hit · down), the time from his first exposure to the first hit, the rounds fired at him, the range, and which shots missed him. Per civilian (no-shoot): any hit in red. | ⭐ the data already exists and is pose-independent |
+| T-98 | ⭐⭐ **the 3-D truth is During Action Review**: every card and every shot seeks into DAR at that shot, with the `AimedShotGizmo` drawing the bore line, the trace and the strike on the man as he actually stood. | 🔒 user (*"the during action review one in full 3D"*); T-45 |
+| T-99 | ⭐ **the `AimedShot` for a figure**: its target is the man (struck, or the one the bore line passed closest to); its trace is projected onto the plane through his torso centre facing the shooter at the shot (an approximation: it shows "how the aim moved relative to him", not a silhouette hit). Hit x / y is left empty and the hit is the `HitMarks` entry (part + point). Zone points come from a per-part table in the scenario (head, torso, limb) | ⚠ stated as an approximation |
+| T-100 | ⭐ **its indicators**: hits per enemy, first-round hit ratio, time to the first hit, rounds per enemy down, the share of torso / head hits, no-shoot hits (required 0), exposure time (§13) | the engagement skills |
+
+| # | question | lean |
+|---|---|---|
+| Q-40 | a mockup of the engagement debrief (the enemy cards with the standing figure) | ⭐ yes, before TR-S1d, with the target-course debrief's |
