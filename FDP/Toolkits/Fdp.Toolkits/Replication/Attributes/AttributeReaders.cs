@@ -243,6 +243,25 @@ public static class AttributeReaders
         });
         I<WeaponPosture>(AttributeIds.WeaponHeldItem, static c => (int)c.HeldItem);
 
+        // ── ⭐ SD-S5e — a device's pairings: the network id each slot names (0 = none); a device with no pairing yet reads 0 in every slot ──
+        t[AttributeIds.DeviceLink] = (EntityRepository r, Entity e, int slot, out AttributeValue v) =>
+        {
+            v = default;
+            if (slot < 0 || slot > 1 || !Has<Fdp.Toolkit.Behavior.Devices.DeviceInfo>(r, e)) return false;
+            if (!Has<Fdp.Toolkit.Behavior.Devices.DeviceLinks>(r, e)) { v = AttributeValue.FromLong(0); return true; }
+            ref readonly var c = ref r.GetComponentRO<Fdp.Toolkit.Behavior.Devices.DeviceLinks>(e);
+            v = AttributeValue.FromLong(FormAttributes.DeviceRefOf(slot == 0 ? c.Peer0 : c.Peer1));
+            return true;
+        };
+        t[AttributeIds.DeviceControls] = (EntityRepository r, Entity e, int slot, out AttributeValue v) =>
+        {
+            v = default;
+            if (slot < 0 || slot >= Fdp.Toolkit.Behavior.Devices.ControlledEntities.Count || !Has<Fdp.Toolkit.Behavior.Devices.DeviceInfo>(r, e)) return false;
+            if (!Has<Fdp.Toolkit.Behavior.Devices.ControlledEntities>(r, e)) { v = AttributeValue.FromLong(0); return true; }
+            v = AttributeValue.FromLong(FormAttributes.DeviceRefOf(r.GetComponentRO<Fdp.Toolkit.Behavior.Devices.ControlledEntities>(e).At(slot)));
+            return true;
+        };
+
         // ── the damage per part, and the mobility kill as one switch ──
         t[AttributeIds.DamagePart] = (EntityRepository r, Entity e, int part, out AttributeValue v) =>
         {

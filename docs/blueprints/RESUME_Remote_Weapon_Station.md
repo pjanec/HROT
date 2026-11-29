@@ -88,3 +88,7 @@ Paused mid-verification on queue item 4 (`SD-S6b` + missile half of `SD-S4d`) du
 - **Immediate next command on resume**:
   1. Run `dotnet Hrot/Runner/Hrot.ClusterRunner/bin/Debug/net8.0/Hrot.ClusterRunner.dll --mode editor --headless --verify dv-lock-fire,dv-lock-lost,dv-retarget-in-flight,dv-nolink-fixed,dv-view-cycle,dv-rws-point --verify-capture` (and tune any stick/timing cue in `scripts/gen-devices-scenarios.py` if needed).
   2. Re-run `--verify` without `--verify-capture` across all 10 scenarios + `dv-sight-*`/`dv-steer-*`/`dv-rws-*` regressions (`GOLDEN same`), then run `dotnet build HROT.sln --no-restore -m:1 -nr:false -nologo -clp:ErrorsOnly`.
+
+## 7. Update `2026-11-29` (proof run, backend lane, at `aef4849440`)
+
+Ran the six un-captured SD-S4d scenarios (`--verify --verify-capture`, then a second `--verify`): **`dv-lock-fire`, `dv-retarget-in-flight`, `dv-nolink-fixed`, `dv-view-cycle`, `dv-rws-point` PASS, goldens committed, `GOLDEN same`.** **`dv-lock-lost` FAILS** (NoLock never reported behind cover; the hidden truck is hurt) - tracked as **CE-3508** with the two hypotheses and the probe that separates them. Queue item 4 is therefore 9 of 10 scenarios proven. Not run: the wider `dv-sight-*` / `dv-steer-*` / `dv-rws-*` regressions and the parallel-check variants (`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`) on the merged tree.

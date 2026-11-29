@@ -7,6 +7,9 @@ stale-below: §8 HISTORY (rev 1: the join on the master's ClusterOpRequest, a Re
 known-rot: docs/blueprints/Architect_Question_91_Player_Nodes.md §0 "a Player is an ordinary IG node (NodeRole.Map2D), no Player role" — the NAME is superseded by R-4101 (IG is the obsolete name of the Player); being a player stays a composition choice
 known-conflict: none
 related-designs:
+  - designs/training/DESIGN_Training_Stations_And_Equipment.md — §6 / §19: the training check-in goes through THIS deploy server (DeployRequest APPENDS Trainee, CheckIn, Devices[] and the cabin fields — the [DdsManaged] house pattern); SpawnArea gains Mode (Area · Point), Role and Site; the server outfits the man (EquipAtSpawn, pre-allocated ids) and stamps TraineeOf; a training Leave despawns
+  - designs/training/DESIGN_Training_Data_And_Rules.md — §10: a training TRAINEE ROLE spawned at a trainee start (a point spawn area) through S2, and a binder that starts the attempt when his station possesses him
+  - designs/training/DESIGN_Trainee_Training_And_Assessment.md — §20 adds a SECOND station flow beside the deploy flow: the self-training TrainingFlowSystem (one flow per station, a shared IStationFlow seam)
   - designs/devices/DESIGN_Simulated_Devices.md — simulated devices: the devices a playable slot is issued, operated from its station
   - docs/blueprints/Architect_Question_114_Seats_On_One_Node.md — proposes the deploy server in the editor, a local gameplay wire beside the DDS one, one DeployFlowSystem per gateway seat (R-11010) — awaiting the user
   - docs/UX/DESIGN_Seats_And_Hats.md — the Player and the Observer as SEATS (what they may do), possession as the Embodied hat

@@ -343,6 +343,40 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.Equal(UseVerbKind.Man, For(me, tripod)[0].Verb);
         }
 
+        /// <summary>A DEVICE lying on the ground as <c>DeviceTkbTranslator</c> makes one (binoculars): an item of kind Device, one-man portable — no weapon.</summary>
+        private Entity LyingDevice(Vector3 at)
+        {
+            var e = _world.CreateEntity();
+            _world.AddComponent(e, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            _world.AddComponent(e, new Mountable { MountKinds = (byte)MountKinds.Device, Portable = (byte)WeaponPortability.OneMan, CarrySpeedFactor = 1f });
+            return e;
+        }
+
+        /// <summary>
+        /// ⭐⭐ SD-S5e (docs/designs/devices/DESIGN_Simulated_Devices.md §3.10b D-180) — TAKE is offered for ANY portable item lying alone, a DEVICE too (routed by
+        /// the item capability, <c>Items.IsMountable</c>, never by "is a weapon"): in reach it is available (pick up 9, Carried), out of reach it says so; taken,
+        /// it goes into his first open station that accepts a DEVICE — kit seat 4, never his hands (1) — and a device he (or anyone) already carries offers no Take.
+        /// The AI's pick-up executes the same embark (<see cref="PickUpExecutor"/> has no weapon gate — measured). ✅ Red-proof: the item route narrowed back to
+        /// <c>WeaponSystemParams</c> ⇒ the device offers nothing ⇒ red.
+        /// </summary>
+        [Fact]
+        public void SDS5e_ALooseDevice_IsTakenIntoAKitSeat_AndOneAlreadyCarriedOffersNoTake()
+        {
+            var me = Soldier(new Vector3(0, 0, 0));
+            var binoculars = LyingDevice(new Vector3(1, 0, 0));
+            var take = For(me, binoculars);
+            Assert.Equal((UseVerbKind.Take, true, BehaviorConstants.ActionIdPickUp, CarryMode.Carried), (take[0].Verb, take[0].Available, take[0].ActionId, take[0].Mode));
+            Assert.Equal((UseVerbKind.Take, false, UseReason.OutOfReach), (For(me, LyingDevice(new Vector3(5, 0, 0)))[0].Verb,
+                For(me, LyingDevice(new Vector3(5, 0, 0)))[0].Available, For(me, LyingDevice(new Vector3(5, 0, 0)))[0].Reason));
+
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(_world, binoculars, me, SeatRole.Passenger, CarryMode.Carried));   // what PickUpExecutor's command does
+            Assert.Equal(4, CarryStations.SeatOf(_world, binoculars, out var carrier));                                               // his first KIT seat
+            Assert.Equal(me, carrier);
+            Assert.DoesNotContain(For(me, binoculars), a => a.Verb == UseVerbKind.Take);                                               // carried: no Take
+            Assert.DoesNotContain(For(Soldier(new Vector3(0, 1, 0)), binoculars), a => a.Verb == UseVerbKind.Take);                  // nor for anyone else
+            Assert.Contains(For(me, Entity.Null), a => a.Verb == UseVerbKind.Drop && a.Target == binoculars);                         // and he may drop it again
+        }
+
         /// <summary>⭐ One rule, no copy: <see cref="Embarkation.CanEmbark"/> answers what <see cref="Embarkation.TryEmbark"/> then does, and seats
         /// nobody — for a seat, a full vehicle, a unit, a weapon onto a station, a man down and a man standing onto a carrier.</summary>
         [Fact]

@@ -115,6 +115,9 @@ public class TheFourRoutingTablesAgreeTests
         ("Aggregate.Heading",              AttributeIds.AggregateHeading,              "{\"Aggregate\":{\"Heading\":45}}"),
         ("Weather.PrecipitationMmPerHour", AttributeIds.WeatherPrecipitationMmPerHour, "{\"Weather\":{\"PrecipitationMmPerHour\":4.0}}"),
         ("Weather.FeatherM",               AttributeIds.WeatherFeatherM,               "{\"Weather\":{\"FeatherM\":500.0}}"),
+        // ⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-175) — a device's pairings: the other entity's network id per slot
+        ("Device.Link.*",                  AttributeIds.DeviceLink,                    "{\"Device\":{\"Link\":{\"0\":1}}}"),
+        ("Device.Controls.*",              AttributeIds.DeviceControls,                "{\"Device\":{\"Controls\":{\"0\":1}}}"),
     };
 
     public static IEnumerable<object[]> VocabularyCases()
@@ -156,7 +159,8 @@ public class TheFourRoutingTablesAgreeTests
                            "\"Weapon\":{\"Posture\":2,\"AimPoint\":{\"0\":12.5},\"AimTarget\":1,\"HeldItem\":1}," +
                            "\"Damage\":{\"Part\":{\"3\":128},\"MobilityKill\":1}," +
                            "\"Proficiency\":0.8,\"Temperament\":{\"RiskAcceptance\":0.7,\"Obedience\":0.6,\"Nerve\":0.5,\"Resolve\":0.4}," +
-                           "\"Weather\":{\"GroundTemperatureC\":21.5,\"LapseRateKPerKm\":6.0,\"SeaLevelPressureHpa\":1008.0,\"RelativeHumidity\":0.4,\"VisibilityM\":9000.0,\"FogTopM\":300.0,\"FogVisibilityM\":150.0,\"Precipitation\":2,\"PrecipitationMmPerHour\":4.0,\"FeatherM\":500.0},\"Aggregate\":{\"Resolution\":3,\"Pin\":1,\"Echelon\":1,\"Formation\":2,\"Posture\":1,\"Prepared\":2,\"Width\":200.0,\"Depth\":80.0,\"Heading\":45.0}}";
+                           "\"Weather\":{\"GroundTemperatureC\":21.5,\"LapseRateKPerKm\":6.0,\"SeaLevelPressureHpa\":1008.0,\"RelativeHumidity\":0.4,\"VisibilityM\":9000.0,\"FogTopM\":300.0,\"FogVisibilityM\":150.0,\"Precipitation\":2,\"PrecipitationMmPerHour\":4.0,\"FeatherM\":500.0},\"Aggregate\":{\"Resolution\":3,\"Pin\":1,\"Echelon\":1,\"Formation\":2,\"Posture\":1,\"Prepared\":2,\"Width\":200.0,\"Depth\":80.0,\"Heading\":45.0}," +
+                           "\"Device\":{\"Link\":{\"0\":1},\"Controls\":{\"0\":1}}}";
 
         var emitter = Emit(AttributeCompilerFactory.BuildEdgeCompiler(), all);
 
@@ -496,6 +500,9 @@ public class TheFourRoutingTablesAgreeTests
         ("Aggregate.Heading", 0, "{\"Aggregate\":{\"Heading\":405}}", Want.Number, 45.0, ""),   // normalised 0..360
         ("Weather.PrecipitationMmPerHour", 0, "{\"Weather\":{\"PrecipitationMmPerHour\":4.0}}", Want.Number, 4.0, ""),
         ("Weather.FeatherM", 0, "{\"Weather\":{\"FeatherM\":500.0}}", Want.Number, 500.0, ""),
+        // ⭐ SD-S5e — like Weapon.AimTarget, a creation request cannot pair a LIVE entity: consumed and ignored (reads 0 = none); the binary handler applies it
+        ("Device.Link.*", 0, "{\"Device\":{\"Link\":{\"0\":1}}}", Want.Long, 0, ""),
+        ("Device.Controls.*", 0, "{\"Device\":{\"Controls\":{\"0\":1}}}", Want.Long, 0, ""),
     };
 
     public static IEnumerable<object[]> ReadBackCases() => ReadBack.Select(r => new object[] { r.Path });
@@ -629,6 +636,7 @@ public class TheFourRoutingTablesAgreeTests
             "Name", "Affiliation", "Rule.Request", "Rule.Seq", "Rule.Origin", "Rule.Params", "Rule.EditSeq", "Rule.EditOrigin", "Health.Current",
             "Playable.Side", "Playable.SlotName", "SpawnArea.Side", "Stance", "Weapon.Posture", "Weapon.AimTarget", "Weapon.HeldItem", "Damage.MobilityKill", "Weather.Precipitation",
             "Aggregate.Resolution", "Aggregate.Pin", "Aggregate.Echelon", "Aggregate.Formation", "Aggregate.Posture", "Aggregate.Prepared",   // ⭐ CE-8015 — codes
+            "Device.Link.*", "Device.Controls.*",   // ⭐ SD-S5e — references (network ids)
         };
         foreach (var d in AttributeVocabulary.All)
             Assert.True(unitless.Contains(d.JsonPath) == (d.Unit == null), $"'{d.JsonPath}': Unit = {d.Unit ?? "null"}");
@@ -711,6 +719,9 @@ public class TheFourRoutingTablesAgreeTests
         if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.NetworkIdentity>()) repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
         var aimedAt = repo.CreateEntity();   // ⭐ S2 — a unit with network id 1, so Weapon.AimTarget = 1 resolves
         repo.AddComponent(aimedAt, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 1 });
+        // ⭐ SD-S5e — the entity is a DEVICE (its pairings' two attributes), and network id 1 is one too (a link joins two devices)
+        AddOwned(repo, e, default(Fdp.Toolkit.Behavior.Devices.DeviceInfo));
+        repo.AddComponent(aimedAt, default(Fdp.Toolkit.Behavior.Devices.DeviceInfo));
         repo.SetManagedComponent(e, new Fdp.Toolkit.ScenarioRules.RuleEdit());   // ⭐ rules ② — a live edit's three attributes (managed, replaced whole)
         repo.SetAuthority(e, ManagedComponentType<Fdp.Toolkit.ScenarioRules.RuleEdit>.ID, true);
         return (repo, e);

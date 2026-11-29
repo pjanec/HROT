@@ -524,6 +524,71 @@ public sealed class ScenarioChecksTests
     }
 
     /// <summary>
+    /// ⭐⭐ SD-S5e (docs/designs/devices/DESIGN_Simulated_Devices.md §3.10b D-180, the grammar's <c>do: body</c>) — the scripted trainee drives the possessed BODY
+    /// through its control frames (the host's control service): <c>walk</c> heads him for a unit (forward, facing it) and stops him within
+    /// <see cref="ScriptedStation.ArriveM"/>; <c>use</c> presses USE once on a unit (a new UseSeq, verb 0, the unit's network id); frames go only ON CHANGE (never
+    /// frame-paced); the grammar parses <c>body</c> and names its mistakes; with no possession or no control service it says why. ✅ Red-proof (compiles): the
+    /// on-change test removed ⇒ 21 frames for 21 unchanged instants ⇒ red.
+    /// </summary>
+    [Fact]
+    public void SDS5e_TheScriptedBody_WalksToAUnit_AndPressesUseOnIt_OnChangeOnly()
+    {
+        var c = Parse("""
+            { "runFor": 10,
+              "do": [{"name": "w", "at": 1, "body": {"station": 1, "walk": "Device"}}, {"name": "u", "at": 3, "body": {"use": "Device"}},
+                     {"at": 4, "body": {"walk": [5, 6]}}],
+              "expect": [{"name": "x", "on": "field", "who": "Device", "path": "IsEmbarkedTag.Seat", "op": "==", "value": 4, "after": "u"}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        Assert.Equal(("body", "Device", (string?)null), (c.Do[0].Station!.Kind, c.Do[0].Station!.WalkTo, c.Do[0].Station!.UseOn));
+        Assert.Equal("Device", c.Do[1].Station!.UseOn);
+        Assert.Equal(new Vector3(5f, 6f, 0f), c.Do[2].Station!.WalkPoint);
+        Parse("""{ "runFor": 10, "do": [{"at": 1, "body": {"station": 1}}, {"at": 1, "body": {"use": 3, "jump": 1}}] }""", out var bad);
+        Assert.Contains(bad, p => p.Contains("body needs walk or use", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("body: unknown key 'jump'", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("body.use is a unit's name", StringComparison.Ordinal));
+
+        using var w = new EntityRepository();
+        w.RegisterComponent<NetworkIdentity>(); w.RegisterComponent<EntityInfo>(); w.RegisterComponent<SimTransform>();
+        w.RegisterComponent<Fdp.Toolkit.Behavior.Possession.PossessedBy>();
+        var map = new Fdp.Toolkit.Replication.Services.NetworkEntityMap();
+        w.SetSingletonManaged(map);
+        Entity Make(int id, string name, Vector3 at)
+        {
+            var e = w.CreateEntity();
+            w.AddComponent(e, new NetworkIdentity { Value = id });
+            w.AddComponent(e, new EntityInfo { Name = name });
+            w.AddComponent(e, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            map.Register(id, e);
+            return e;
+        }
+        var man = Make(1, "Man", Vector3.Zero);
+        Make(2, "Device", new Vector3(0f, 6f, 0f));
+        var sent = new List<Fdp.Toolkit.Behavior.Possession.OperatorControlFrameEvent>();
+        var noControl = new ScriptedStation(() => w, _ => null);
+        Assert.Null(noControl.Possess(1));
+        Assert.Contains("no control service", noControl.Body(new StationAction { Kind = "body", WalkTo = "Device" }, 0)!);
+        var s = new ScriptedStation(() => w, _ => null, control: (id, f) => { Assert.Equal(1, id); sent.Add(f); return null; });
+        Assert.Contains("do: possess first", s.Body(new StationAction { Kind = "body", WalkTo = "Device" }, 0)!);
+        Assert.Null(s.Possess(1));
+        Assert.Contains("no unit 'Ghost'", s.Body(new StationAction { Kind = "body", WalkTo = "Ghost" }, 0)!);
+
+        Assert.Null(s.Body(new StationAction { Kind = "body", WalkTo = "Device" }, 0));
+        var walk = Assert.Single(sent);
+        Assert.Equal((1f, MathF.Round(MathF.PI / 2f * 50f) / 50f, (byte)0), (walk.Forward, walk.Yaw, walk.UseSeq));   // north, toward the device
+        for (int i = 0; i < 20; i++) s.Frame(0);
+        Assert.Single(sent);                                                                                        // nothing changed: nothing sent
+        w.GetComponentRW<SimTransform>(man).Position = new Vector3(0f, 5.5f, 0f);                                   // he arrived (within ArriveM)
+        s.Frame(0);
+        Assert.Equal(0f, sent[^1].Forward);
+        Assert.Null(s.Body(new StationAction { Kind = "body", UseOn = "Device" }, 0));
+        Assert.Equal(((byte)1, (byte)0, 2), (sent[^1].UseSeq, sent[^1].UseVerb, sent[^1].UseTarget));             // one use press, the primary, on the device
+        int n = sent.Count;
+        for (int i = 0; i < 20; i++) s.Frame(0);
+        Assert.Equal(n, sent.Count);
+    }
+
+    /// <summary>
     /// ⭐⭐ SD-S5v (docs/designs/devices/DESIGN_Simulated_Devices.md §3.13e D-122 / D-125 / D-130, the grammar's <c>do: click</c>) — the scripted trainee CLICKS a HUD
     /// button by its element NAME through the panel's one click path: the button's rectangle is found in the HUD run a view bound to the device keeps (the chip's
     /// PanelButton, drawn by <c>HudPanel.Button</c>) and its centre is hit-tested — the event is EXACTLY the one <c>press</c> makes (one press, every source); a chip

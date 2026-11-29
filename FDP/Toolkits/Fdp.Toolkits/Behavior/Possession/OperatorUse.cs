@@ -157,7 +157,8 @@ namespace Fdp.Toolkit.Behavior.Possession
         {
             if (target.IsNull || target == actor || !world.IsAlive(target)) return n;
             if (Has<DoorState>(world, target)) return Doors(world, actor, target, into, n);
-            if (Fdp.Toolkit.Combat.Items.IsMountable(world, target)) return Weapon(world, actor, target, into, n);   // a weapon is never Drag / Carry
+            // ⭐ SD-S5e (D-180) — routed by the ITEM capability (C1, Items.IsMountable): a weapon AND a device (Mountable kind Device) — never Drag / Carry
+            if (Fdp.Toolkit.Combat.Items.IsMountable(world, target)) return Item(world, actor, target, into, n);
             if (Has<PassengerBuffer>(world, target) && !Embarkation.IsPersonCarrier(world, target)) return Vehicle(world, actor, target, into, n);
             if (Has<Health>(world, target) && load.IsNull) return Body(world, actor, target, into, n);
             if (Fdp.Toolkit.Combat.RoundPickUp.IsLying(world, target) && Fdp.Toolkit.Combat.RoundPickUp.IsHandItem(world, target))
@@ -291,10 +292,11 @@ namespace Fdp.Toolkit.Behavior.Possession
             return seat >= 0 && world.HasComponent<CarrierSeats>(vehicle) && world.GetComponentRO<CarrierSeats>(vehicle).Roles[seat] == SeatRole.Driver;
         }
 
-        private static int Weapon(EntityRepository world, Entity actor, Entity weapon, Span<UseAction> into, int n)
+        private static int Item(EntityRepository world, Entity actor, Entity weapon, Span<UseAction> into, int n)
         {
-            // ⭐ CE-1207 (§8m PK-2) — a PORTABLE weapon (a rifle, a pistol, a launcher) lying alone is TAKEN into his first open station; a
-            //   STATIC one (a tripod gun, a ZU-23) is manned (U-5). One already carried by someone is neither.
+            // ⭐ CE-1207 (§8m PK-2) — a PORTABLE item (a rifle, a pistol, a launcher; ⭐ SD-S5e D-180 a DEVICE — binoculars, a rangefinder: OneMan by
+            //   DeviceDefDto) lying alone is TAKEN into his first open station that accepts its kinds (a device: a kit seat); a STATIC one (a tripod
+            //   gun, a ZU-23) is manned (U-5). One already carried by someone is neither.
             if (Has<Fdp.Toolkit.Combat.Mountable>(world, weapon)
                 && world.GetComponentRO<Fdp.Toolkit.Combat.Mountable>(weapon).Portable != (byte)Fdp.Toolkit.Tkb.Domain.WeaponPortability.Static)
                 return Take(world, actor, weapon, into, n);

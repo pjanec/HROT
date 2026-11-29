@@ -294,12 +294,16 @@ namespace Hrot.Map.Definitions.Tkb
         /// ⭐⭐ Simulated devices S1e-1 (docs/designs/devices/DESIGN_Simulated_Devices.md §3.1 R7-4 / D-26) — the DEVICE types: a hand-held laser
         /// rangefinder and binoculars (<c>Gen.Device</c>). Each names the behaviour the device tick runs and its input ELEMENTS by NAME (D-142 — the wire is the
         /// index — <c>RangefinderChannels</c> / <c>BinocularsChannels</c>, pinned to these names by <c>DeviceTkbTypesTests</c>) and its optic.
-        /// Hidden from the Add Entity picker (placed by a scenario or a station preset; issued at run time from SD-S5); no map symbol (drawn where it
-        /// lies from SD-S5, D-64).
+        /// ⭐ SD-S5e (D-179) — each in the <see cref="DevicesFolder"/> folder (its <c>CategoryPath</c>: the picker's folder for a type with no DIS). ⚠ Still
+        /// <c>HiddenFromPalette</c> — measured: listing them reds three ui-lane rails that ARE the missing ui pieces — the gallery groups a type ONLY by its DIS
+        /// mask, so a device lands in Other (<c>EntityTypeCatalogTests.CE4142_GL1_…</c>), it has no 3-D family until D-181's lying form
+        /// (<c>Map3DTests.S1_EveryPlaceableBuiltInType_HasAFamily_…</c>), and the picker snapshot (<c>CE2138_…</c>). ⇒ the ui slice drops the four
+        /// <c>HiddenFromPalette</c> calls with those (design §3.10b S5e backend AS BUILT). Given to a unit meanwhile with <c>DeviceEquip.Equip</c>; taken from
+        /// the ground (D-180) wherever a scenario lays one.
         /// </summary>
         private static void RegisterDevices(NedTkbBuilder builder)
         {
-            builder.DefineVehicle(TkbEntityTypes.Device_LaserRangefinder, "Laser rangefinder")
+            builder.DefineVehicle(TkbEntityTypes.Device_LaserRangefinder, "Laser rangefinder", DevicesFolder)
                 .WithDevice(TkbEntityTypes.Device_LaserRangefinder, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
                 {
                     Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceRangefinder,
@@ -324,8 +328,8 @@ namespace Hrot.Map.Definitions.Tkb
                     Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Open,
                     DiesWithCarrier = false,
                 })
-                .HiddenFromPalette(TkbEntityTypes.Device_LaserRangefinder);
-            builder.DefineVehicle(TkbEntityTypes.Device_Binoculars, "Binoculars")
+                .HiddenFromPalette(TkbEntityTypes.Device_LaserRangefinder);   // ⭐ SD-S5e — until the ui slice (see RegisterDevices)
+            builder.DefineVehicle(TkbEntityTypes.Device_Binoculars, "Binoculars", DevicesFolder)
                 .WithDevice(TkbEntityTypes.Device_Binoculars, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
                 {
                     Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceBinoculars,
@@ -339,11 +343,11 @@ namespace Hrot.Map.Definitions.Tkb
                     DefaultStep = 1,
                     Messages = { "TargetLocation" },
                 })
-                .HiddenFromPalette(TkbEntityTypes.Device_Binoculars);
+                .HiddenFromPalette(TkbEntityTypes.Device_Binoculars);   // ⭐ SD-S5e — until the ui slice (see RegisterDevices)
             // ⭐⭐ SD-S2c (§3.13c D-110) — the drone GROUND STATION: seven buttons (the pad's A … RB are buttons 0–5) and the four stick axes in Mode 2 —
             //   axis 0 / 1 the left stick X / up (YAW / THROTTLE), 2 / 3 the right stick X / up (ROLL / PITCH), the pad's own order (EmbodiedKeys.DeviceAxis).
             //   ⛔ M / B / J / Esc are never shadowed; the wheel tilts the gimbal. It flies the drone its ControlledEntities slot 0 names (DroneStationChannels)
-            builder.DefineVehicle(TkbEntityTypes.Device_DroneStation, "Drone station")
+            builder.DefineVehicle(TkbEntityTypes.Device_DroneStation, "Drone station", DevicesFolder)
                 .WithDevice(TkbEntityTypes.Device_DroneStation, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
                 {
                     Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceDroneStation,
@@ -359,11 +363,11 @@ namespace Hrot.Map.Definitions.Tkb
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("ROLL"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("PITCH"),
                     },
                 })
-                .HiddenFromPalette(TkbEntityTypes.Device_DroneStation);
+                .HiddenFromPalette(TkbEntityTypes.Device_DroneStation);   // ⭐ SD-S5e — until the ui slice (see RegisterDevices)
             // ⭐⭐ SD-S5c (§3.13d D-113 / D-114) — the LASER TARGET DESIGNATOR: POWER · LASE · CODE · RANGE (the mockup's chips P · L · C · R — keys the operator does
             //   not need while he looks through a device; the type's own keymap place shadows them only then), 10× (a SOFLAM-class optic), a 60 s lase / 30 s cool
             //   duty cycle and the default PRF code 1688. It receives a TargetLocation (the rangefinder's SEND, D-119) — the received-target cue.
-            builder.DefineVehicle(TkbEntityTypes.Device_LaserDesignator, "Laser designator")
+            builder.DefineVehicle(TkbEntityTypes.Device_LaserDesignator, "Laser designator", DevicesFolder)
                 .WithDevice(TkbEntityTypes.Device_LaserDesignator, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
                 {
                     Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceDesignator,
@@ -376,11 +380,11 @@ namespace Hrot.Map.Definitions.Tkb
                     Messages = { "TargetLocation" },
                 })
                 .WithLaserDesignator(TkbEntityTypes.Device_LaserDesignator, new Fdp.Toolkit.Tkb.Domain.LaserDesignatorDto { LaseSeconds = 60f, CoolSeconds = 30f, DefaultCode = 1688 })
-                .HiddenFromPalette(TkbEntityTypes.Device_LaserDesignator);
+                .HiddenFromPalette(TkbEntityTypes.Device_LaserDesignator);   // SD-S5e - until the ui slice (see RegisterDevices)
             // SD-S4 (sec 3.13b D-92 / D-93 / D-172) - the launcher SIGHT UNIT (the TOW's TAS): the ONE fire-control unit in its mounted one-weapon profile. Four buttons (the sight
             //   sheet's chips, mockup panels 7-10; the hotkeys are proposals): POWER, ARM, FIRE, VIEW (FireControlUnitChannels); a 10x optic; a 3 s power-up self-test. Its FireControl
             //   and GuidedFlight exist from creation (the weapon's controller and the muscle read / write them across entities)
-            builder.DefineVehicle(TkbEntityTypes.Device_AtgmSight, "Launcher sight unit")
+            builder.DefineVehicle(TkbEntityTypes.Device_AtgmSight, "Launcher sight unit", DevicesFolder)
                 .WithDevice(TkbEntityTypes.Device_AtgmSight, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
                 {
                     Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceFireControlUnit,
@@ -397,7 +401,7 @@ namespace Hrot.Map.Definitions.Tkb
             // SD-S4c (sec 3.13f D-154 / D-155 / D-157, sec 3.13g D-172) - the RWS CONSOLE: the ONE fire-control unit in its CONTROL-UNIT profile (it commands the weapon its ControlledEntities name).
             //   Buttons POWER, ARM, FIRE, VIEW (the same four indices as the sight unit), SELECT, ZOOM; the MODE switch (3 positions SINGLE / BURST / AUTO) and the RNG switch (AUTO / HOLD); the stick's two
             //   axes (YAW, PITCH: a lay RATE). Hotkeys are proposals (M / B / J / Esc are never shadowed). 4x / 8x / 16x camera, a 2 s self-test (ControlUnitChannels, pinned by FireControlUnitTests)
-            builder.DefineVehicle(TkbEntityTypes.Device_RwsConsole, "RWS console")
+            builder.DefineVehicle(TkbEntityTypes.Device_RwsConsole, "RWS console", DevicesFolder)
                 .WithDevice(TkbEntityTypes.Device_RwsConsole, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
                 {
                     Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceFireControlUnit,
@@ -418,7 +422,7 @@ namespace Hrot.Map.Definitions.Tkb
                 })
                 .HiddenFromPalette(TkbEntityTypes.Device_RwsConsole);
             // SD-S4b (sec 3.13b D-97, sec 3.13f D-155) - the 9S415 MCLOS control box: POWER, ARM, FIRE, VIEW and the stick's two axes (YAW, PITCH: direct missile turn rate), 8x sight, no self-test (TestSeconds 0).
-            builder.DefineVehicle(TkbEntityTypes.Device_MalyutkaBox, "9S415 control box")
+            builder.DefineVehicle(TkbEntityTypes.Device_MalyutkaBox, "9S415 control box", DevicesFolder)
                 .WithDevice(TkbEntityTypes.Device_MalyutkaBox, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
                 {
                     Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceFireControlUnit,
@@ -440,7 +444,7 @@ namespace Hrot.Map.Definitions.Tkb
 
         private static void DefineLockMissileUnit(NedTkbBuilder builder, long type, string name, bool autoView)
         {
-            builder.DefineVehicle(type, name)
+            builder.DefineVehicle(type, name, DevicesFolder)
                 .WithDevice(type, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
                 {
                     Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceFireControlUnit,
@@ -464,6 +468,9 @@ namespace Hrot.Map.Definitions.Tkb
                 })
                 .HiddenFromPalette(type);
         }
+
+        /// <summary>⭐ SD-S5e (D-179) — the Add Entity folder every device type is listed under (its <c>CategoryPath</c>: devices have no DIS type).</summary>
+        public const string DevicesFolder = "Devices";
 
         /// <summary>⭐ SD-S5b (D-120) — the rangefinder's stacking station: a device stacked on it sits this high above it (m).</summary>
         public const float StackStationZ = 0.08f;

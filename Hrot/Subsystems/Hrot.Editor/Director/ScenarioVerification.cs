@@ -101,6 +101,9 @@ namespace Hrot.Editor.Director
 
         /// <summary>⭐ SD-S5v (<c>do: click</c>) — clicks the bound device's HUD button by its element NAME, through the panel's click path; null when clicked, else why not.</summary>
         string? Click(StationAction action, double rel) => "this station cannot click a HUD button";
+
+        /// <summary>⭐ SD-S5e (<c>do: body</c>) — drives the possessed BODY: walk to a unit / point, press USE once on a unit; null when taken, else why not.</summary>
+        string? Body(StationAction action, double rel) => "this station cannot drive the body";
     }
 
     /// <summary>One expectation's verdict: <see cref="Time"/> is when it held (or, for <c>never</c>, when it was broken).</summary>
@@ -1507,6 +1510,7 @@ namespace Hrot.Editor.Director
                     "possess" => IdOf(st.Who) is { } who ? station.Possess(who) : $"no unit '{st.Who}'",
                     "view" => st.Who == null ? station.View(0) : IdOf(st.Who) is { } dev ? station.View(dev) : $"no device '{st.Who}'",
                     "click" => station.Click(st, rel),
+                    "body" => station.Body(st, rel),
                     _ => station.Control(st, rel),
                 };
             }

@@ -158,6 +158,67 @@ public static class FormAttributes
     /// <summary>Is <paramref name="part"/> a part id a <see cref="Fdp.Toolkit.Physics.BodyParts.PartDamage"/> holds (0..<c>MaxParts</c>-1)?</summary>
     public static bool IsPartId(int part) => part >= 0 && part < Fdp.Toolkit.Physics.BodyParts.PartDamage.MaxParts;
 
+    // ── a device's pairings (SD-S5e, DESIGN_Simulated_Devices §3.10b D-175 / D-183) ───────────────────────────────────────────────────────
+
+    /// <summary>How many slots <paramref name="attribute"/> has: <see cref="AttributeIds.DeviceLink"/> 2 (Peer0 / Peer1), <see cref="AttributeIds.DeviceControls"/> 4.</summary>
+    public static int DeviceSlots(ushort attribute) => attribute == AttributeIds.DeviceLink ? 2 : attribute == AttributeIds.DeviceControls ? 4 : 0;
+
+    /// <summary>
+    /// ⭐⭐ SD-S5e — the binary handlers' ONE body for <see cref="AttributeIds.DeviceLink"/> / <see cref="AttributeIds.DeviceControls"/>: slot <paramref name="slot"/>
+    /// of the device's <c>DeviceLinks</c> / <c>ControlledEntities</c> becomes an AUTHORED link to the entity whose network id is <paramref name="networkId"/>
+    /// (0 clears) — <c>EntityLink(its ref, RefSpec.ByExact(its EntityGuid))</c>, the form the entity picker writes and the scenario file holds, so a save
+    /// names the GUID and a load resolves it (R-184). Refused (nothing applied): not a device, a slot out of range, an id that names nothing alive, a link to a
+    /// non-device or to itself. The component is ADDED when the device has none yet (a device carries no pairing by type); the owner is proven by
+    /// <c>DeviceInfo</c>. No world (the creation path) ⇒ nothing.
+    /// </summary>
+    public static void WriteDeviceRef(BinaryPatchContext ctx, ushort attribute, int slot, long networkId)
+    {
+        var repo = ctx.Repo;
+        if (repo == null || slot < 0 || slot >= DeviceSlots(attribute)) return;
+        var device = ctx.Entity;
+        if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Devices.DeviceInfo>() || !repo.HasComponent<Fdp.Toolkit.Behavior.Devices.DeviceInfo>(device)) return;
+        var link = Fdp.Toolkit.Replication.EntityLink.None;
+        if (networkId != 0)
+        {
+            var target = networkId is > 0 and <= int.MaxValue ? Fdp.Toolkit.Replication.Services.NetworkIdResolver.FindEntityByNetworkId(repo, (int)networkId) : Entity.Null;
+            if (target.IsNull || !repo.IsAlive(target) || target == device) return;
+            if (attribute == AttributeIds.DeviceLink && !repo.HasComponent<Fdp.Toolkit.Behavior.Devices.DeviceInfo>(target)) return;   // a link joins two devices
+            var r = new Fdp.Toolkit.Replication.EntityRef((int)networkId);
+            link = repo.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.EntityGuid>() && repo.HasComponent<Fdp.Toolkit.Scenario.EntityGuid>(target)
+                ? new Fdp.Toolkit.Replication.EntityLink(r, RefSpec.ByExact(repo.GetComponentRO<Fdp.Toolkit.Scenario.EntityGuid>(target).Value))
+                : new Fdp.Toolkit.Replication.EntityLink(r);
+        }
+        if (attribute == AttributeIds.DeviceLink)
+        {
+            if (!Ensure<Fdp.Toolkit.Behavior.Devices.DeviceLinks>(ctx, repo, device)) return;
+            ref var c = ref ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Behavior.Devices.DeviceLinks>();
+            if (slot == 0) c.Peer0 = link; else c.Peer1 = link;
+        }
+        else
+        {
+            if (!Ensure<Fdp.Toolkit.Behavior.Devices.ControlledEntities>(ctx, repo, device)) return;
+            ref var c = ref ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Behavior.Devices.ControlledEntities>();
+            switch (slot) { case 0: c.Entity0 = link; break; case 1: c.Entity1 = link; break; case 2: c.Entity2 = link; break; default: c.Entity3 = link; break; }
+        }
+    }
+
+    /// <summary>The device has <typeparamref name="T"/> and this node may write it: its own authority bit, else — the component absent (a device carries no
+    /// pairing by type) or never stamped — this node OWNS the device (<c>AuthorityExtensions.HasAuthority</c>: its primary owner; no <c>NetworkAuthority</c> = a
+    /// networkless world, ours), and then it is added / stamped owned here.</summary>
+    private static bool Ensure<T>(BinaryPatchContext ctx, EntityRepository repo, Entity device) where T : unmanaged
+    {
+        if (!repo.IsComponentTypeRegistered<T>()) return false;
+        bool has = repo.HasComponent<T>(device);
+        if (has && ctx.PatchContext.CanWrite<T>()) return true;
+        if (!Fdp.Toolkit.Replication.Extensions.AuthorityExtensions.HasAuthority(repo, device)) return false;
+        if (!has) repo.AddComponent(device, default(T));
+        repo.SetAuthority<T>(device, true);
+        return true;
+    }
+
+    /// <summary>The network id slot <paramref name="slot"/> of a device's pairing names (0 = none) — the reader's answer.</summary>
+    public static long DeviceRefOf(in Fdp.Toolkit.Replication.EntityLink link) => link.Ref.IsNone ? 0 : link.Ref.NetworkId;
+
     /// <summary>
     /// ⭐ S5 — one part's damage level: <paramref name="value"/> clamped to 0..255 and rounded. The one logic of the JSON setter, the binary handler and the
     /// mobility switch. A part id out of range changes nothing. <c>true</c> when the level went DOWN (the caller then gives capabilities back).
