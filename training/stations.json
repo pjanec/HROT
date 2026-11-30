@@ -50,7 +50,17 @@
       "kind": "cabin",
       "vehicle": {
         "type": 122,
-        "spawn": {},
+        "spawn": {
+          "tests/tr-cabin-checkin": "@Start",
+          "tests/tr-cabin-checkout-one": "@Start",
+          "tests/tr-cabin-last-out": "@Start",
+          "tests/tr-cabin-second-finds-vehicle": "@Start",
+          "tests/tr-cabin-drive": "@Start",
+          "tests/tr-cabin-reverse": "@Start",
+          "tests/tr-cabin-only-driver-drives": "@Start",
+          "tests/tr-cabin-only-gunner-lases": "@Start",
+          "tests/tr-cabin-driver-alone": "@Start"
+        },
         "placed": null
       },
       "positions": [

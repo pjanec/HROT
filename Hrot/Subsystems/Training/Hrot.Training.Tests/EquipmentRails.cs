@@ -229,7 +229,8 @@ public sealed class EquipmentRails
                 new Dictionary<string, string>(), null, null, new[] { "B-V01", "B-V02", "B-V03" }, new StationCheckInRow(true, Array.Empty<string>(), 1), 1),
             new StationRow("cabin-1", "Vehicle cabin 1", "cabin-1", true, new[] { CheckInMode.SelfTraining, CheckInMode.InstructorLed },
                 null, null, null, null, new StationCheckInRow(true, Array.Empty<string>(), 2), 1, "cabin",
-                new CabinVehicleRow(122, new Dictionary<string, string>(), null),
+                // ⭐ CE-4750 — the cabin's vehicle spawn point per cabin scenario (a point area is never drawn at random, CE-4728)
+                new CabinVehicleRow(122, new Dictionary<string, string> { ["tests/tr-cabin-checkin"] = "@Start", ["tests/tr-cabin-checkout-one"] = "@Start", ["tests/tr-cabin-last-out"] = "@Start", ["tests/tr-cabin-second-finds-vehicle"] = "@Start", ["tests/tr-cabin-drive"] = "@Start", ["tests/tr-cabin-reverse"] = "@Start", ["tests/tr-cabin-only-driver-drives"] = "@Start", ["tests/tr-cabin-only-gunner-lases"] = "@Start", ["tests/tr-cabin-driver-alone"] = "@Start" }, null),
                 new[] { new CabinPositionRow(1, "Driver", Samples.Json("{\"type\": \"virtual\"}")), new CabinPositionRow(2, "Gunner", Samples.Json("{\"type\": \"virtual\"}")) }),
         });
         var replicas = new ReplicasFile(1, new[]
@@ -239,6 +240,8 @@ public sealed class EquipmentRails
             // ⭐ CE-4735 (E-43 layer ②) — a replica with its OWN params, so tr-device-params-layers can see the replica layer and the check-in over it
             new ReplicaRow("B-V02", "Binoculars 2 (virtual, preset 10x)", "binoculars", 641, true, null, null, Samples.Json("{\"type\": \"virtual\"}"), null, 1, Samples.Json("{\"zoom\": 10}")),
             new ReplicaRow("B-V03", "Binoculars 3 (virtual, preset 10x)", "binoculars", 641, true, null, null, Samples.Json("{\"type\": \"virtual\"}"), null, 1, Samples.Json("{\"zoom\": 10}")),
+            // ⭐ tr-checkin-replica-inactive — a replica marked out of service (E-27): a check-in naming it is refused ReplicaInactive
+            new ReplicaRow("B-X01", "Binoculars (virtual, OUT OF SERVICE)", "binoculars", 641, false, null, null, Samples.Json("{\"type\": \"virtual\"}"), null, 1),
         });
         Directory.CreateDirectory(Path.Combine(root, "equipment"));
         File.WriteAllBytes(Path.Combine(root, EquipmentCatalog.StationsPath), TrainingJson.ToBytes(stations));

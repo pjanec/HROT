@@ -1218,6 +1218,8 @@ without a golden needs nothing there. `tr-checkin-spawn` now has `"live": true` 
 | ① `ScriptedStation` keyed on its own station id | ⭐ backend (cross-lane, said in its commit): it owns the cabin scenarios this unblocks | `Scripted_NoBody_OperatesItsStationsDevice` · `Scripted_NoBody_CannotReachAnotherStationsDevice` · `tr-cabin-drive`, `-reverse`, `-only-driver-drives`, `-only-gunner-lases`, `-driver-alone` |
 | ② `PossessionStation` (the interactive station), the same rule | ⭐ ui (CE-4771) | a rail: no body, an operated device ⇒ its sources list it and its frames go out |
 
+**AS BUILT (backend, 2026-11-30):** the ONE rule is `OperatedDevices.StationOf(w, body, own)` (`Fdp.Toolkits/Behavior/Devices/CarriedDevices.cs`): the station of the body held (body-mode `PossessedBy`), else the station's own id — ⭐ ui's `PossessionStation.RefreshSources` (part ②, CE-4771) calls the same. `ScriptedStation` takes `ownStation` (the debug service passes `TrainingSeats.StationOf(n)` for every n); `Sources` goes through the rule; `view` / `control` / `click` refuse only when the station holds no body AND operates nothing; `Frame` runs without a body (body frames only with one). ⭐ A scenario names a cabin seat's device as `trainee:<row>/seat` (the deploy answer's `SeatDeviceNetId`, kept by the flow); the station's local `IdOf` resolves `trainee:` / `cabin:` through the condition book's `UnitsNamed`. Rails: `Scripted_NoBody_OperatesItsStationsDevice`, `Scripted_NoBody_CannotReachAnotherStationsDevice` (both red-proved: the fallback removed ⇒ red). Scenario: `tr-cabin-drive`.
+
 ## ⛔ HISTORY
 
 - **First version (2026-10-22, R-4065):** a Python runner over HTTP (`scripts/scenario-check.py`) as phase 1, the engine as phase 2. ⛔

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text.Json;
 
 namespace Hrot.Training.Contracts;
@@ -6,7 +7,10 @@ namespace Hrot.Training.Contracts;
 public sealed record PositionDef(string Name, long SeatStation, string VehicleSeat, string Hardware, bool Seen = true);
 
 /// <summary>What the service must know about a station (stations §8). <c>Positions</c> is empty for a lane or a desk, non-empty for a cabin.</summary>
-public sealed record StationDef(string Id, bool Active, string Kind, PositionDef[] Positions);
+/// <summary>⭐ CE-4750 (backend) — a cabin's vehicle: its TKB type (made at the first check-in when none stands) and its spawn point per SCENARIO path (a RefKey such as <c>@Motorpool</c>).</summary>
+public sealed record CabinVehicleDef(long Type, IReadOnlyDictionary<string, string>? Spawn);
+
+public sealed record StationDef(string Id, bool Active, string Kind, PositionDef[] Positions, CabinVehicleDef? Vehicle = null);
 
 /// <summary>What the service must know about a replica (stations §9): the weapon replica a trainee carries.</summary>
 /// <summary>⭐ CE-4735 — <see cref="Params"/>: the replica's own device params (E-43 layer ②); a check-in's params for it override them key by key.</summary>

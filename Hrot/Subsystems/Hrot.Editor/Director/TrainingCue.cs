@@ -16,7 +16,16 @@ namespace Hrot.Editor.Director
     {
         public const string Prefix = "trainee:";
         public static bool Is(string? who) => who is not null && who.StartsWith(Prefix, StringComparison.Ordinal);
-        public static string CheckInOf(string who) { int slash = who.IndexOf(DeviceInfix, StringComparison.Ordinal); return slash < 0 ? who.Substring(Prefix.Length) : who.Substring(Prefix.Length, slash - Prefix.Length); }
+        public static string CheckInOf(string who)
+        {
+            int slash = who.IndexOf(DeviceInfix, StringComparison.Ordinal);
+            if (slash < 0 && who.EndsWith(SeatSuffix, StringComparison.Ordinal)) slash = who.Length - SeatSuffix.Length;
+            return slash < 0 ? who.Substring(Prefix.Length) : who.Substring(Prefix.Length, slash - Prefix.Length);
+        }
+
+        /// <summary>⭐ CE-4750 (backend) — <c>trainee:&lt;row&gt;/seat</c>: the device his CABIN position's seat operates (the vehicle's driver controls, designator …).</summary>
+        public const string SeatSuffix = "/seat";
+        public static bool IsSeat(string who) => who.EndsWith(SeatSuffix, StringComparison.Ordinal);
 
         /// <summary>⭐ backend (LV-3) — <c>trainee:&lt;row&gt;/device:&lt;n&gt;</c>: the n-th device (1-based, the check-in's order) made with his man.</summary>
         public const string DeviceInfix = "/device:";
@@ -28,6 +37,15 @@ namespace Hrot.Editor.Director
             if (slash < 0) return 0;
             return int.TryParse(who.AsSpan(slash + DeviceInfix.Length), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int n) && n > 0 ? n : -1;
         }
+    }
+
+    /// <summary>⭐ CE-4750 (FS-G8) — <c>who: "cabin:&lt;cabin id&gt;"</c>: the vehicle of a training cabin (<c>CabinOf</c>), resolved at run time — it exists only once a position checks in.</summary>
+    public static class CabinRef
+    {
+        public const string Prefix = "cabin:";
+        /// <summary><c>cabin:&lt;id&gt;/station:&lt;n&gt;</c> — the device in the vehicle's passenger slot n (a device station: the HMMWV cabin's driver controls 6, designator 7).</summary>
+        public const string StationInfix = "/station:";
+        public static bool Is(string? who) => who is not null && who.StartsWith(Prefix, StringComparison.Ordinal);
     }
 
     /// <summary>The answers a run's training do-rows got, by the row's name — what the training cue and a check-out read.</summary>

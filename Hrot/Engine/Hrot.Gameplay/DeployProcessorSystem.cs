@@ -406,15 +406,24 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
             || !repo.HasComponent<IsEmbarkedTag>(man) || repo.GetComponentRO<IsEmbarkedTag>(man).VehicleEntity != vehicle) return false;
         if (!repo.IsComponentTypeRegistered<CarrierStations>() || !repo.HasComponent<CarrierStations>(vehicle)) return true;
         ref readonly var stations = ref repo.GetComponentRO<CarrierStations>(vehicle);
+        // ⭐ CE-4750 (tr-cabin-checkin, measured) — a seat may operate SEVERAL stations (the cabin gunner: the roof-ring mount, EMPTY in a cabin, and the designator
+        //   station): the seat device is the one that carries a device; wait only for a station its type STARTS WITH a device in. ⛔ Before, the first station
+        //   operated by the seat decided: an empty mount read "not boarded yet" for ever and the gunner's answer never came.
+        var carrier = repo.HasComponent<TkbIdentity>(vehicle) && repo.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>() && repo.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() is { } db
+                      && db.TryGetByType((long)repo.GetComponentRO<TkbIdentity>(vehicle).TkbType, out var t) ? t?.GetDescriptor<Fdp.Toolkit.Tkb.Domain.CarrierDefDto>() : null;
+        bool waiting = false;
         for (int i = 0; i < PassengerBuffer.Capacity; i++)
         {
             if (!stations.IsStation(i) || stations.Seats[i].OperatedBy != seat) continue;
             var device = repo.HasComponent<PassengerBuffer>(vehicle) ? repo.GetComponentRO<PassengerBuffer>(vehicle).Passengers[i] : Entity.Null;
-            if (device.IsNull || !repo.IsAlive(device) || !repo.HasComponent<NetworkIdentity>(device)) return false;   // created with the vehicle, not boarded yet
-            seatDevice = repo.GetComponentRO<NetworkIdentity>(device).Value;
-            return true;
+            if (!device.IsNull && repo.IsAlive(device) && repo.HasComponent<NetworkIdentity>(device))
+            {
+                seatDevice = repo.GetComponentRO<NetworkIdentity>(device).Value;
+                return true;
+            }
+            if (carrier is null || (i < carrier.Seats.Count && carrier.Seats[i].StartWith != 0)) waiting = true;   // created with the vehicle, not boarded yet
         }
-        return true;
+        return !waiting;
     }
 
     /// <summary>⭐ CE-4750 (E-53) — the station's trainee leaves his cabin; when he was its LAST, a vehicle this server MADE is removed with the devices aboard it

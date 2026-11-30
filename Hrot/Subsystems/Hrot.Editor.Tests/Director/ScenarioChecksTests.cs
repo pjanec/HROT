@@ -660,6 +660,76 @@ public sealed class ScenarioChecksTests
         Assert.Empty(Changes());
     }
 
+    /// <summary>A world with two devices Operated by stations 2 and 3 (a cabin's driver controls and designator) — and NO body anywhere (TST-10).</summary>
+    private static (EntityRepository W, Entity Drive, Entity Laser) BodylessCabin()
+    {
+        var w = new EntityRepository();
+        w.RegisterComponent<NetworkIdentity>(); w.RegisterComponent<EntityInfo>(); w.RegisterComponent<SimTransform>();
+        w.RegisterComponent<Fdp.Toolkit.Behavior.Possession.PossessedBy>(); w.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceInfo>();
+        w.Bus.Register<Fdp.Toolkit.Behavior.Devices.DeviceInputEvent>();
+        var map = new Fdp.Toolkit.Replication.Services.NetworkEntityMap();
+        w.SetSingletonManaged(map);
+        var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+        var drive = new Fdp.Interfaces.TkbTemplate("Driver controls", 650);
+        drive.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DeviceDefDto { Behavior = "DeviceDriverControls", Elements = { Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("ENGINE"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("THROTTLE") } });
+        db.Register(drive);
+        w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+        Entity Device(int net, long type, int station)
+        {
+            var d = w.CreateEntity(); w.AddComponent(d, new NetworkIdentity { Value = net }); map.Register(net, d);
+            w.AddComponent(d, new Fdp.Toolkit.Behavior.Devices.DeviceInfo { DeviceType = type });
+            w.AddComponent(d, new Fdp.Toolkit.Behavior.Possession.PossessedBy { StationNodeId = (StationId)station, Mode = Fdp.Toolkit.Behavior.Possession.PossessionMode.Operated, Epoch = 1 });
+            return d;
+        }
+        return (w, Device(20, 650, 0x20001), Device(21, 643, 0x30001));
+    }
+
+    private static Fdp.Toolkit.Behavior.Devices.DeviceInputEvent[] Sent(EntityRepository w, ScriptedStation s)
+    {
+        s.Frame(0);
+        w.Bus.SwapBuffers();
+        return ((Fdp.ModuleHost.Abstractions.ISimulationView)w).ReadEvents<Fdp.Toolkit.Behavior.Devices.DeviceInputEvent>().ToArray();
+    }
+
+    /// <summary>
+    /// ⭐ §16 (DESIGN_Scenario_Regression, user-approved 2026-11-30; CE-4750 cabins) — a station WITHOUT a body operates the devices whose <c>Operated</c> row names its
+    /// OWN id: <c>view</c> binds the cabin seat's device, <c>control</c> presses ENGINE and sets THROTTLE on it, and the frames go out under the station's id. With no own
+    /// id it still refuses as before. 🔴 Red-proof: <c>Sources</c> without the own-id fallback (body-only) ⇒ the view is refused ⇒ red.
+    /// </summary>
+    [Fact]
+    public void Scripted_NoBody_OperatesItsStationsDevice()
+    {
+        var (w, drive, _) = BodylessCabin();
+        using var _w = w;
+        Assert.Contains("operates no device", new ScriptedStation(() => w, _ => null).View(20)!);   // no body, no own id: refused as before
+        var s = new ScriptedStation(() => w, _ => "no possess here", ownStation: () => (StationId)0x20001);
+        s.Encoder.Clock = () => 0d;
+        Assert.Null(s.View(20));
+        Assert.Equal(drive, s.BoundDevice);
+        Assert.Null(s.Control(new StationAction { Kind = "control", Press = new[] { "ENGINE" }, Axes = new[] { (0, 0.6f) } }, 0));
+        var sent = Sent(w, s);
+        Assert.NotEmpty(sent);
+        Assert.All(sent, e => Assert.Equal((drive, (StationId)0x20001), (e.Device, e.Station)));   // its device, under its own id
+        Assert.Contains(sent, e => Enumerable.Range(0, e.Count).Any(i => e.Changes[i].Kind == Fdp.Toolkit.Behavior.Devices.InputChangeKind.ButtonDown));
+    }
+
+    /// <summary>
+    /// ⭐ §16 — the device's OWN row is the authority: a body-less station cannot view, press or send to a device Operated by ANOTHER station (the gunner's designator
+    /// from the driver's seat — <c>tr-cabin-driver-alone</c> / <c>-only-gunner-lases</c>). 🔴 Red-proof: <c>Sources</c> ignoring the station (every Operated device) ⇒ red.
+    /// </summary>
+    [Fact]
+    public void Scripted_NoBody_CannotReachAnotherStationsDevice()
+    {
+        var (w, _, laser) = BodylessCabin();
+        using var _w = w;
+        var driverSeat = new ScriptedStation(() => w, _ => "no possess here", ownStation: () => (StationId)0x20001);
+        driverSeat.Encoder.Clock = () => 0d;
+        Assert.Contains("is not operated by this station", driverSeat.View(21)!);   // the designator names station 3
+        Assert.Null(driverSeat.View(20));
+        Assert.Null(driverSeat.Control(new StationAction { Kind = "control", Press = new[] { "ENGINE" } }, 0));
+        Assert.DoesNotContain(Sent(w, driverSeat), e => e.Device == laser);
+    }
+
     public enum S1e2Mode : byte { One = 0, Two = 1 }
 
     [UnitMemory]
