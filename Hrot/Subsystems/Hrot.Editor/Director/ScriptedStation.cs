@@ -42,11 +42,14 @@ namespace Hrot.Editor.Director
         private ushort _heldBits;   // SD-S4c - the buttons the script holds down (a trigger held through a pause), by button index
         private double _heldUntil = double.PositiveInfinity;
         private int _body;            // the possessed unit's network id (0 = none)
+        private readonly Func<StationId?>? _ownStation;   // ⭐ §16 — the station's own id (a body-less cabin seat operates its position's device)
         private long _bound;          // the view's device (network id, 0 = the eye)
         private int _aimAt;           // aim at this unit (network id) …
         private Vector3? _aimPoint;   // … or at this point
 
         public const int MaxDevices = 8;
+
+        private const string NothingOperated = "no unit is possessed at this station and it operates no device (do: possess first, or check in at a cabin position)";
 
         /// <summary>⭐ SD-S5v — the published gizmo frame (the HUD runs), for <c>do: click</c>; the host touches its gizmo gate when it reads it.</summary>
         public delegate ReadOnlySpan<DebugPrimitive> HudFrameReader();
@@ -72,9 +75,12 @@ namespace Hrot.Editor.Director
         /// <param name="hudFrame">⭐ SD-S5v — the published gizmo frame (null: this host cannot click a HUD button).</param>
         /// <param name="control">⭐ SD-S5e — the host's body-control service (one control frame for the possessed unit; null when taken, else why not) — null:
         /// this host cannot drive the body (<c>do: body</c>).</param>
+        /// <param name="ownStation">⭐ §16 (cabins, user-approved 2026-11-30) — this station's OWN id (scripted station n = <c>StationId.Of(node, n − 1)</c>): without a
+        /// body it operates the devices whose <c>Operated</c> row names it (<see cref="OperatedDevices.StationOf"/>). Null: body-only, as before.</param>
         public ScriptedStation(Func<EntityRepository?> world, Func<int, string?> possess, HudFrameReader? hudFrame = null,
-                               Func<int, OperatorControlFrameEvent, string?>? control = null)
+                               Func<int, OperatorControlFrameEvent, string?>? control = null, Func<StationId?>? ownStation = null)
         {
+            _ownStation = ownStation;
             _world = world ?? throw new ArgumentNullException(nameof(world));
             _possess = possess ?? throw new ArgumentNullException(nameof(possess));
             _hudFrame = hudFrame;
@@ -154,8 +160,8 @@ namespace Hrot.Editor.Director
         /// </summary>
         public string? Click(StationAction action, double rel)
         {
-            if (_body == 0) return "no unit is possessed at this station (do: possess first)";
             if (_world() is not { } w) return "no world";
+            if (_body == 0 && Sources(w, out _) == 0) return NothingOperated;
             var bound = BoundEntity(w);
             if (bound.IsNull) return "the view shows no device (do: view first): a click reaches only the HUD the view shows";
             var type = TypeOf(w, bound);
@@ -208,9 +214,9 @@ namespace Hrot.Editor.Director
 
         public string? View(long deviceNetworkId)
         {
-            if (_body == 0) return "no unit is possessed at this station (do: possess first)";
             if (deviceNetworkId == 0) { _bound = 0; return null; }
             if (_world() is not { } w) return "no world";
+            if (_body == 0 && Sources(w, out _) == 0) return NothingOperated;
             int n = Sources(w, out _);
             for (int i = 0; i < n; i++)
                 if (OperatedDevices.NetIdOf(w, _sources[i]) == deviceNetworkId) { _bound = deviceNetworkId; return null; }
@@ -219,8 +225,8 @@ namespace Hrot.Editor.Director
 
         public string? Control(StationAction action, double rel)
         {
-            if (_body == 0) return "no unit is possessed at this station (do: possess first)";
             if (_world() is not { } w) return "no world";
+            if (_body == 0 && Sources(w, out _) == 0) return NothingOperated;
             if (action.AimAt is { } who)
             {
                 int id = IdOf(w, who);
@@ -263,8 +269,8 @@ namespace Hrot.Editor.Director
 
         public void Frame(double rel)
         {
-            if (_body == 0 || _world() is not { } w) return;
-            if (_drivesBody) SendBody(w);   // ⭐ SD-S5e — the walk's frames (only on change)
+            if (_world() is not { } w) return;
+            if (_body != 0 && _drivesBody) SendBody(w);   // ⭐ SD-S5e — the walk's frames (only on change; only with a body)
             int n = Sources(w, out var station);
             if (n == 0) return;
             if (rel + 1e-9 >= _axesUntil) { Array.Clear(_axes); _axesUntil = double.PositiveInfinity; }
@@ -291,11 +297,10 @@ namespace Hrot.Editor.Director
         private int Sources(EntityRepository w, out StationId station)
         {
             station = default;
-            if (!w.HasSingletonManaged<NetworkEntityMap>() || !w.GetSingletonManaged<NetworkEntityMap>()!.TryGetEntity(_body, out var body)) return 0;
-            if (!w.IsAlive(body) || !w.IsComponentTypeRegistered<PossessedBy>() || !w.HasComponent<PossessedBy>(body)) return 0;
-            ref readonly var row = ref w.GetComponentRO<PossessedBy>(body);
-            if (!StationBody.IsBodyMode(row.Mode)) return 0;
-            station = row.StationNodeId;
+            var body = _body != 0 && w.HasSingletonManaged<NetworkEntityMap>() && w.GetSingletonManaged<NetworkEntityMap>()!.TryGetEntity(_body, out var b) ? b : Entity.Null;
+            // ⭐ §16 — the body's station, else this station's OWN id (the ONE rule, OperatedDevices.StationOf)
+            if (OperatedDevices.StationOf(w, body, _ownStation?.Invoke()) is not { } s) return 0;
+            station = s;
             return OperatedDevices.Of(w, station, _sources);
         }
 

@@ -78,6 +78,8 @@ namespace Hrot.Editor.Director
         /// <summary>⭐ backend (LV-3, DESIGN_Scenario_Regression.md) — the devices the deploy server made with his man, in the request's order
         /// (<see cref="Hrot.Gameplay.DeployFlowSystem.DeviceNetIds"/>); empty before he plays.</summary>
         public IReadOnlyList<int> DeviceNetIds => _devices;
+        /// <summary>⭐ CE-4750 — the device his CABIN position's seat operates (the deploy answer's <c>SeatDeviceNetId</c>); 0 when none.</summary>
+        public int SeatDeviceNetId => _seatDevice;
         /// <summary>The service accepted this run's attempt (StartAttempt answered): a verdict will be recorded.</summary>
         public bool AttemptStarted => _attemptStarted;
 
@@ -92,7 +94,7 @@ namespace Hrot.Editor.Director
         private string _runId = "", _attemptId = ""; private int _attemptSeq;
         private bool _attemptStarted, _requested, _sawRequesting, _giveUp, _wasPlaying;
         private Guid _loadExercise, _loadRequest; private long _loadDeadline;
-        private int _manNet; private IReadOnlyList<int> _devices = Array.Empty<int>(); private double _simStart; private DateTime _startedUtc;
+        private int _manNet; private IReadOnlyList<int> _devices = Array.Empty<int>(); private int _seatDevice; private double _simStart; private DateTime _startedUtc;
         private AttemptDraft? _draft;
 
         public TrainingFlow(string stationId, LocalSeat seat, TrainingFlowEnv env)
@@ -393,7 +395,7 @@ namespace Hrot.Editor.Director
             if (sf.State is DeployFlowState.Requesting or DeployFlowState.TakingControl) _sawRequesting = true;
             if (sf.State == DeployFlowState.Playing)
             {
-                _manNet = sf.UnitNetId; _devices = sf.DeviceNetIds; _wasPlaying = true;
+                _manNet = sf.UnitNetId; _devices = sf.DeviceNetIds; _seatDevice = sf.SeatDeviceNetId; _wasPlaying = true;
                 BeginAttempt();
                 State = TrainingFlowState.Running;
                 return;
@@ -625,7 +627,7 @@ namespace Hrot.Editor.Director
 
         private void ResetRun(bool keepStep = false)
         {
-            _runId = ""; _attemptId = ""; _manNet = 0; _devices = Array.Empty<int>(); _replicaSaid = Array.Empty<byte>(); _giveUp = false; _wasPlaying = false; _requested = false; _sawRequesting = false; _attemptStarted = false;
+            _runId = ""; _attemptId = ""; _manNet = 0; _devices = Array.Empty<int>(); _seatDevice = 0; _replicaSaid = Array.Empty<byte>(); _giveUp = false; _wasPlaying = false; _requested = false; _sawRequesting = false; _attemptStarted = false;
             if (!keepStep && Mode != TrainingFlowMode.InstructorLed) { _step = null; _briefing = null; _scenarioPath = ""; _content = null; }
             Verdict = null; _draft = null;
         }
