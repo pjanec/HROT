@@ -39,8 +39,6 @@ namespace Hrot.Editor.Director
         public Hrot.Presentation.DebugApi.IClusterMasterControl? Master => _master?.Invoke();
         /// <summary>⭐ CE-4778 (TI-1; R-4305) — where TEST input enters, as a person's does: the presentation world A on a composed / threaded node, else the node's world; the shown world when there is no service.</summary>
         public EntityRepository? InputWorld => _service()?.InputWorld ?? _world();
-        /// <summary>⭐ CE-4778 — the sim world S (the debug service's own); the shown world when there is no service.</summary>
-        public EntityRepository? SimWorld => _service()?.SimWorld ?? _world();
         public IShotWorld Units { get; }
         public string? BehaviourName(int hash) => _behaviourName(hash);
 

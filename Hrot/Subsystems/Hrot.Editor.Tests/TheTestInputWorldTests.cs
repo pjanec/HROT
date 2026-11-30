@@ -42,7 +42,7 @@ public sealed class TheTestInputWorldTests
             Assert.NotNull(svc.PresentationWorld);
             Assert.Same(svc.PresentationWorld, svc.InputWorld);
             Assert.Same(svc.PresentationWorld, svc.ScriptedWorldForTest);
-            Assert.NotSame(svc.SimWorld, svc.InputWorld);
+            Assert.NotSame(editor!.NodeForTest!.World, svc.InputWorld);
             Assert.True(svc.InputWorld!.Bus.IsRegistered<Fdp.Toolkit.Behavior.Devices.DeviceInputEvent>(), "A's bus must know DeviceInputEvent (CE-1993)");
         }
         finally { editor?.Shutdown(); Fdp.ModuleHost.ThreadedKernelGate.Configure(prior); }
@@ -59,8 +59,8 @@ public sealed class TheTestInputWorldTests
         {
             var svc = BootService(out editor);
             Assert.Null(svc.PresentationWorld);
-            Assert.Same(svc.SimWorld, svc.InputWorld);
-            Assert.Same(svc.SimWorld, svc.ScriptedWorldForTest);
+            Assert.Same(editor!.NodeForTest!.World, svc.InputWorld);
+            Assert.Same(editor!.NodeForTest!.World, svc.ScriptedWorldForTest);
         }
         finally { editor?.Shutdown(); Fdp.ModuleHost.ThreadedKernelGate.Configure(prior); }
     }
