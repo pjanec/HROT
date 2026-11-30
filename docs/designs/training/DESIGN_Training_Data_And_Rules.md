@@ -2,7 +2,7 @@
 state: LIVE
 build-state: §19 the store BUILT (CE-4716); §20 the rules engine BUILT (CE-4718, CE-4717); the rest DESIGN — a pre-implementation DRAFT of every file format, rule and API shape, written to expose gaps (user, `2026-11-29`); not built
 updated: 2026-11-29 (§20 the RULES ENGINE ready to build — pure functions, CE-4718 before CE-4717) · 2026-11-29 (§19 the STORE ready to build — ITrainingStore, JsonFolderTrainingStore, the records, ST-1–ST-8 and its rails; CE-4716) · 2026-11-29 (§18 the second review folded in: one id table (runId per run, the station mints the attempt id, the role in runKey), MacroInsertion copies EpisodeTag, every verdict is his member root, a per-instance close, the episode payload grows and Stop is two steps, late joiners evaluated over their own window, death / respawn, the replication table; ids prefixed TDR-) · 2026-11-29 (§17 the stored attempt distinguishes scenario and episode runs: the run union, runKey, runId, verdictSource, the sim window, the recording union, attempt schemaVersion 2) · 2026-11-29 (§16 the episode's final evaluation: the exercise's closing machinery scoped by ONE PhaseOf(world, self), EpisodeResult, EndEpisode sharing EndExercise's code, ending ≠ removing) · 2026-11-29 (§15 a plan step runs a SCENARIO or an EPISODE (run: {scenario} | {episode, host, args}); the training block in the run's own file; host scenarios; the flow's two load paths; EpisodeResult; slice 1 builds the scenario path only) · 2026-11-29 (§14 a worked example: the nav-basic plan, one trainee through 8 attempts with exact numbers, the variants guided / in-order / release / no re-training; the TR-S2a rails) · 2026-11-29 (§13 unlocking / recommending / imposing in one picture — criteria are data, evaluation only in the service, the recommender's policy chosen per plan) · 2026-11-29 (§12 the async ITrainingService, simplified: Task + Result<T> with refusals as values, the flow polls in its tick) · 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
-current-answer: ⭐ §35 the management rules end to end (CE-4727, BUILT — see its AS BUILT) · ⭐ §34 the station flow part C + the navigation scenarios (CE-4726c + CE-4725 part 2, BUILT — see its AS BUILT) · ⭐ §33 the station flow part B — the state machine (CE-4726b, BUILT — see its AS BUILT) · ⭐ §32 the station flow part A — a training seat (CE-4726a, BUILT — see its AS BUILT) · ⭐ §31 per-trainee evaluation (CE-4743 part 1, BUILT — see its AS BUILT) · ⭐ §30 the HTTP host + remote client (CE-4752, BUILT — see its AS BUILT; the WaitCheckIn cursor fix) · ⭐ §29 CE-4741 measured, parked (D-2) · ⭐ §28 the per-instance close (CE-4742, BUILT — see its AS BUILT) · ⭐ §27 the header Training block + header step catalogue (CE-4725 part 1, BUILT — see its AS BUILT) · ⭐ §26 macro insertion carries the episode (CE-4740, BUILT — see its AS BUILT) · ⭐ §25 the spool (CE-4721, BUILT — see its AS BUILT) · ⭐ §24 the editor's service + debug routes + test clock (CE-4722, BUILT — see its AS BUILT) · ⭐ §23 the embedded service (CE-4720, BUILT — see its AS BUILT) · ⭐ §22 the seed (CE-4719, BUILT — see its AS BUILT) · ⭐ §21 the service contract + fake (H-1, BUILT — see its AS BUILT) · ⭐ §20 the rules engine (CE-4718 + CE-4717, BUILT — see its AS BUILT) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
+current-answer: ⭐ §36 the instructor service (CE-4753 A, READY-TO-BUILD) · ⭐ §37 the web app (CE-4753 B, READY-TO-BUILD) · ⭐ §35 the management rules end to end (CE-4727, BUILT — see its AS BUILT) · ⭐ §34 the station flow part C + the navigation scenarios (CE-4726c + CE-4725 part 2, BUILT — see its AS BUILT) · ⭐ §33 the station flow part B — the state machine (CE-4726b, BUILT — see its AS BUILT) · ⭐ §32 the station flow part A — a training seat (CE-4726a, BUILT — see its AS BUILT) · ⭐ §31 per-trainee evaluation (CE-4743 part 1, BUILT — see its AS BUILT) · ⭐ §30 the HTTP host + remote client (CE-4752, BUILT — see its AS BUILT; the WaitCheckIn cursor fix) · ⭐ §29 CE-4741 measured, parked (D-2) · ⭐ §28 the per-instance close (CE-4742, BUILT — see its AS BUILT) · ⭐ §27 the header Training block + header step catalogue (CE-4725 part 1, BUILT — see its AS BUILT) · ⭐ §26 macro insertion carries the episode (CE-4740, BUILT — see its AS BUILT) · ⭐ §25 the spool (CE-4721, BUILT — see its AS BUILT) · ⭐ §24 the editor's service + debug routes + test clock (CE-4722, BUILT — see its AS BUILT) · ⭐ §23 the embedded service (CE-4720, BUILT — see its AS BUILT) · ⭐ §22 the seed (CE-4719, BUILT — see its AS BUILT) · ⭐ §21 the service contract + fake (H-1, BUILT — see its AS BUILT) · ⭐ §20 the rules engine (CE-4718 + CE-4717, BUILT — see its AS BUILT) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §22 — §8's `data/shared/training/` (the seed's source is `<repo>/training/`, SD-1) · ⛔ SUPERSEDED by §21 — §12's `AttemptId(Guid)`, its server-issued id, `ScenarioStamp` in StartAttempt and the DTO names StepState / Recommendation (SC-2, SC-3) · ⛔ SUPERSEDED by §18 — S-3 and §17.1's id rows (one id table, TDR-1) · V-3's episode Outcome as the verdict (TDR-3) · G-4b's station-side TraineeOf stamp (stations §19 TST-4) · P-3 / P-6 where they mint ids (TDR-1) · ⛔ SUPERSEDED by §17 — §4.5's attempt `scenario` field and §12's ScenarioStamp / AttemptDraft shape (now the run union, schemaVersion 2) · ⛔ SUPERSEDED by §15 — §4.2's step field "scenario" (now "run", read compatibly) · §12's ScenarioStamp (now RunStamp) · ⛔ SUPERSEDED by §10 — §3's `trainee` / `root` / in-scenario `indicators` (G-5c) · §6 StartAttempt at the Start button (G-4b) · §9 G-14 erase (deleted instead) · the §7 sequence's StartAttempt position
 known-conflict: none
@@ -2056,3 +2056,152 @@ is refused at START (the briefing of a gated step carries its reason, `GateReaso
 comes from history) — the "2 more training runs" sentence is read as `step(N-2).state == gated` only ④ the flow resends a spooled attempt every 5 s once the
 service is back (before: only on the next record) ⑤ row names say `N1`, not `N-1` (the time grammar read `-1` as an offset) ⑥ no goldens (wall-paced Live
 loads). ⛔ **Finding → CE-4758:** with history attempts the editor stalls ~16 s after the load and can spiral at 100 % CPU — ⛔ the training-cue hypothesis was MEASURED AND REFUTED (CE-4758: ~100 store reads in 231 s; the frames go to an editor-tier post-load catch-up, not training code). ⏸ `tr-nav-forbidden-area` waits for D-3; `tr-nav-hud` is ui's CE-4754.
+
+
+## 36. The INSTRUCTOR side of the service — `IInstructorService`, READY-TO-BUILD *(CE-4753 part A; trainee design §24 T-92–T-95, §23 T-57/T-58, §25 W1–W4)*
+
+**INVENTORY (§36):**
+- `ITrainingService` (`Hrot.Training.Contracts/ITrainingService.cs`) has 16 calls, all for the STATION: trainee log-in, offer, attempt, progress, check-in. ⛔ It has NO instructor call.
+- §6 sketched the instructor half as one row: *"instructor: trainees · units · scenarios · events"*.
+- `ITrainingStore` already holds every read and write the instructor half needs: `Trainees`, `PutTrainee`, `Instructors`, `Instructor(login)`, `SetSecret`, `VerifySecret`, `Lockout`, `AppendEvent`, `Events`, `Attempts`, `Progress`.
+- `ProgressEventRecord.Kind` already names `release · levelSet · levelReset · pinReset · planAssign · planUnassign · deactivate · restore · erase`, and the rules read `release` / `levelSet` (`RehearsalGate.cs:23`, `UnlockEvaluator.cs:31`, `Levels.cs:25`).
+- `GetHistoryAsync` already computes the series the charts draw.
+- `InstructorRecord { Login, Name, Role, Units[], Active, Dev, Version }`.
+- `rg stalled|falling` over the training code → 0: the W1 chips have no rule yet.
+- Coverage could not be checked (no `check_index_coverage` through the CLI).
+
+**Decision:** a SECOND contract, `IInstructorService`, implemented by the SAME `TrainingService` and by its embedded, fake and HTTP clients.
+
+- Its own session type is `InstructorSession` (login, name, role, units) with its own token map, so a trainee token can never act as an instructor.
+- Every read is SCOPED: an `Instructor` sees the trainees whose `Unit` is one of his `Units`, an `Admin` sees all. Outside that scope the answer is the new refusal `OutOfScope`.
+- Every write appends a `ProgressEventRecord` with `By = "instructor:<login>"` (T-57).
+- Every figure comes from the code the station already uses: `GetHistory`'s series, `Levels`, `RehearsalGate`. ⛔ There is no second computation for the web.
+
+**Rejected:**
+- Adding the calls to `ITrainingService`: the station would then carry 10 calls it must never make, and a fake would have to implement both halves.
+- A separate instructor service class: that is a second owner of the same store and rules (ruling 9).
+
+**Design docs checked:**
+- Trainee design §24 / §25 *applies*: the pages and forms this API serves.
+- §23 T-57 / T-58 *applies*: an instructor action is an event, and instructor accounts have a role.
+- This doc's §6 row *applies*: the routes, now made concrete.
+- §19 ST-3 *applies*: a new PIN is generated by the service and set through `SetSecret`, never returned again.
+
+```mermaid
+classDiagram
+  class IInstructorService {
+    <<Contracts, NEW>>
+    +LogInInstructorAsync(login, password) Result~InstructorSession~
+    +LogOutInstructorAsync(s) Result~bool~
+    +GetUnitAsync(s, unit, area) Result~UnitOverview~
+    +GetTraineeAsync(s, key) Result~TraineePage~
+    +GetTraineeHistoryAsync(s, key, area, from, to, grain) Result~ProgressHistory~
+    +CreateTraineeAsync(s, NewTrainee) Result~TraineeInfo~
+    +ResetPinAsync(s, key) Result~string~
+    +ReleaseLevelAsync(s, key, area, level, reason) Result~bool~
+    +AssignPlanAsync(s, key, plan, on) Result~bool~
+    +GetScenarioStatsAsync(s, plan, step, fromUtc, toUtc) Result~ScenarioStats~
+    +GetEventsAsync(s, key) Result~ProgressEventRecord[]~
+  }
+  class ITrainingService { <<Contracts, existing - the station's>> }
+  class TrainingService { <<Hrot.Training, existing>> }
+  class EmbeddedTrainingService { <<existing>> }
+  class HttpTrainingServiceClient { <<existing>> }
+  class FakeTrainingService { <<existing>> }
+  class TraineeRules { <<Contracts, NEW>> +Validate(NewTrainee) string[] }
+  class InstructorStats { <<Hrot.Training/Rules, NEW, pure>> +Flag(history, attempts) TraineeFlag +UnitOverview(...) +ScenarioStats(...) }
+  TrainingService ..|> ITrainingService
+  TrainingService ..|> IInstructorService
+  EmbeddedTrainingService ..|> IInstructorService
+  HttpTrainingServiceClient ..|> IInstructorService
+  FakeTrainingService ..|> IInstructorService
+  TrainingService ..> TraineeRules : the same rules the browser runs
+  TrainingService ..> InstructorStats
+```
+
+*What the class diagram shows that prose hid:* one implementation with two faces. The four existing classes each gain the second interface; nothing new owns the store.
+
+```mermaid
+sequenceDiagram
+  participant W as web app (browser)
+  participant H as TrainingHttpHost
+  participant S as TrainingService
+  participant St as ITrainingStore
+  W->>H: POST /api/v1/instructor/sessions {login, password}
+  H->>S: LogInInstructorAsync
+  S->>St: Instructor(login) · Lockout · VerifySecret("instructor", login)
+  S-->>W: InstructorSession (token)
+  W->>H: POST /api/v1/trainees/{key}/release {area, level, reason} + token
+  H->>S: ReleaseLevelAsync
+  S->>S: scope check (his units) · reason required
+  S->>St: AppendEvent {kind: release, by: instructor:login, payload {area, level, reason}}
+  S-->>W: ok — the station's next offer sees the level (R-2: unlocks are re-evaluated on every read)
+```
+
+| # | decision | why |
+|---|---|---|
+| IA-1 | ⭐⭐⭐ **`IInstructorService` is separate from `ITrainingService`, and `TrainingService` implements both.** `InstructorSession(Token, Login, Name, Role, Units)` lives in its own token map | the station and the web app are two audiences; there is one owner |
+| IA-2 | ⭐⭐⭐ **Scope:** `Instructor` ⇒ trainees with `Unit ∈ Units`; `Admin` ⇒ all. Outside it ⇒ `OutOfScope`, a new `RefusalCode` | personal data (Q-13) |
+| IA-3 | ⭐⭐ **writes are events**: `release` (`{area, level, reason}`, reason required), `pinReset`, `planAssign` / `planUnassign` (and `trainee.plans` through `PutTrainee` with its version, G-1), `create` as `PutTrainee(version 0)` + a `restore`-free first event `created`. `ResetPin` generates a 6-digit PIN with a CSPRNG, calls `SetSecret`, and returns it ONCE | T-57, ST-3 |
+| IA-4 | ⭐⭐ **`TraineeRules.Validate(NewTrainee)` lives in Contracts**: military id pattern, names non-empty, unit known. The service calls it, and the web form calls it too | T-94 |
+| IA-5 | ⭐⭐ **the W1 chips, a lean (tunable constants in `InstructorStats`):** *stalled* = the last 3 attempts in the area raised the area's proficiency by < 0.01; *falling* = the 4-week proficiency trend < −0.05 | §10 names them without numbers; ⚠ the numbers are a lean, and the code names them as constants |
+| IA-6 | ⭐ **routes**: `POST/DELETE /api/v1/instructor/sessions` · `GET /api/v1/units/{unit}?area=` · `GET /api/v1/trainees/{key}` · `GET /api/v1/trainees/{key}/history?area&from&to&grain` · `POST /api/v1/trainees` · `POST /api/v1/trainees/{key}/pin` · `POST /api/v1/trainees/{key}/release` · `POST /api/v1/trainees/{key}/plans` · `GET /api/v1/trainees/{key}/events` · `GET /api/v1/stats/steps/{plan}/{step}?from&to` | §6 |
+| IA-7 | ⭐ **the dev seed already carries an instructor + an admin with password `dev`** (§8 row): the rails and the web app log in with them | T-59 |
+
+**The rails (the contract suite, run on the embedded, fake and HTTP clients, as T-13 requires):**
+- `Instructor_LogIn_WrongPassword_Refused` and `Instructor_TraineeToken_IsNotAnInstructor`;
+- `Scope_OtherUnit_OutOfScope` and `Admin_SeesAllUnits`;
+- `Release_WritesTheEvent_AndTheOfferOpens`, which goes through `ITrainingService.GetOfferAsync`, so the station side is the judge;
+- `ResetPin_ReturnsOnce_AndTheNewPinLogsIn`;
+- `CreateTrainee_ValidatedBySharedRules`;
+- `AssignPlan_TheStationsChooseSeesIt`: CE-4753's own "done when";
+- `UnitOverview_FromAttempts`, `ScenarioStats_PassRateAndHistogram`, and `Flags_StalledAndFalling` (pure, in the rules tests).
+
+## 37. The WEB APP — `Hrot.Training.Web` (Blazor WebAssembly + MudBlazor), READY-TO-BUILD *(CE-4753 part B; trainee design §24 / §25)*
+
+**Decision:** one Blazor WebAssembly standalone project, `Hrot/Subsystems/Training/Hrot.Training.Web`.
+
+- It references `Hrot.Training.Contracts` and MudBlazor, and calls the API through the SAME `HttpTrainingServiceClient`.
+- That needs the client to sit in an assembly with no `HttpListener`. ⇒ the client moves to a new `Hrot.Training.Http.Client` (net8.0, BCL + Contracts), and the host keeps `Hrot.Training.Http`.
+- `TrainingHttpHost` serves the published `wwwroot` as static files: MIME types, `.br` with `Content-Encoding`, and an SPA fallback to `index.html` for any non-`/api` GET.
+- The pages are W1–W4 as the mockup draws them (`mockups/training-web-app.svg`; the mockup is the acceptance spec, R-4138).
+- The rails are **bUnit** component tests, one class per page, against `FakeTrainingService`.
+
+**Rejected:**
+- A second, hand-written browser HTTP client: that is a second implementation of one wire (ruling 9).
+- Blazor Server / ASP.NET Core: T-92 rejected a second HTTP stack.
+- Testing the pages only through a headless browser: slow, and it needs the app published. bUnit renders the components in-process and is the standard for Blazor.
+
+**Design docs checked:**
+- Trainee §24 T-92–T-95 *applies*: the technology, MudBlazor, the shared DTOs, the costs.
+- §25 *applies*: the pages.
+- This doc's §30 *applies*: the HTTP host the static files join.
+- R-4138 *applies*: the mockup is the fidelity spec; the builder renders and compares.
+
+```mermaid
+graph TD
+  C[Hrot.Training.Contracts<br/>DTOs · IInstructorService · TraineeRules]
+  CL[Hrot.Training.Http.Client NEW<br/>HttpTrainingServiceClient MOVED here]
+  HO[Hrot.Training.Http<br/>TrainingHttpHost + static files + SPA fallback]
+  WEB[Hrot.Training.Web NEW<br/>Blazor WASM · MudBlazor · W1–W4]
+  T[Hrot.Training.Web.Tests NEW<br/>bUnit, one class per page]
+  CL --> C
+  HO --> C
+  WEB --> CL
+  WEB --> C
+  T --> WEB
+  ED[Hrot.Editor] --> HO
+  ED -.serves the published wwwroot.-> WEB
+```
+
+*What the module diagram shows:* the browser code reaches the service only through the one client, and the server only through the one host. The single cross edge is the editor serving the app's files: who publishes them, and where they land, is WA-3.
+
+| # | decision | why |
+|---|---|---|
+| WA-1 | ⭐⭐⭐ **`Hrot.Training.Http.Client`** holds `HttpTrainingServiceClient`, which implements both interfaces. ⛔ It holds no `HttpListener` (browser-safe) | one wire implementation |
+| WA-2 | ⭐⭐ **pages:** `/units/{unit}` (W1), `/trainees/{key}` (W2), the three dialogs of W3 on W2 / W1, `/scenarios/{plan}/{step}` (W4), `/login`. The app bar names the instructor. The drawer holds Units · Trainees · Scenarios; Plans and Audit are listed but disabled in slice 1 | §25 |
+| WA-3 | ⭐⭐ **serving:** `dotnet publish` of the web project lands in its own `bin/.../publish/wwwroot`. The host takes a `webRoot` path, null = no app. The editor passes the published folder when it exists. ⛔ No publish inside an ordinary build: the release script publishes | the build stays fast |
+| WA-4 | ⭐ **fidelity:** the builder renders each page headless (Playwright over the published app against the fake) and compares it with the mockup panel, fixing deviations itself (R-4146). Screenshots stay out of git | R-4138 / R-4146 |
+| WA-5 | ⭐ culture-invariant (R-4221): dates are shown in ISO form or by an explicit invariant format | |
+
+✅ **Feasibility, measured before dispatch (`2026-11-30`):** a scratch `dotnet new blazorwasm` + `MudBlazor 7.15.0` restored in 4.9 s, including the `browser-wasm` runtime pack and `Components.WebAssembly`. An xunit project + `bunit 1.31.3` restored in 2.7 s. No workload was needed.
