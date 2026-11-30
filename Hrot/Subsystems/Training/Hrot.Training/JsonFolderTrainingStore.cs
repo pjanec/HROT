@@ -355,17 +355,8 @@ public sealed class JsonFolderTrainingStore : ITrainingStore
     /// <summary>Temp beside the file, then one move over it (ST-6). Shared with <see cref="AttemptSpool"/>.</summary>
     internal static void WriteAtomic(string path, byte[] bytes)
     {
-        string tmp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
-        {
-            File.WriteAllBytes(tmp, bytes);
-            File.Move(tmp, path, overwrite: true);
-        }
-        catch
-        {
-            try { if (File.Exists(tmp)) File.Delete(tmp); } catch (IOException) { } catch (UnauthorizedAccessException) { }
-            throw;
-        }
+        // ⭐ CE-4756 — the ONE atomic write (a unique temp: two writers may race on one file)
+        Fdp.Core.IO.AtomicFile.WriteAllBytes(path, bytes, uniqueTemp: true);
     }
 
     private void EnsureSchemaFile()

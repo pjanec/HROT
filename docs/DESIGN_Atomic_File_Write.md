@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-11-30
-build-state: READY-TO-BUILD
+build-state: BUILT (slice 1, 2026-11-30) - see the AS BUILT in section 3
 current-answer: §1 (the decision) · §2 (the diagrams) · §3 (the routes)
 stale-below: none
 known-rot: none
@@ -84,6 +84,16 @@ graph TD
 | `ContentSeed.ReplaceIfDifferent` | its own temp + move | compares, then `AtomicFile.WriteAllBytes` |
 | `JsonFolderTrainingStore` :358 | a unique temp + `Move(overwrite)` | `AtomicFile.WriteAllBytes(…, uniqueTemp: true)` |
 | `AtomicMultiFileWriter` | its own temp per file + move | keeps its two-phase loop; only the temp naming and the move go through `AtomicFile` (a `MoveOver(tmp, path)` member, if the builder needs one) |
+
+**AS BUILT (2026-11-30, slice 1):** the six callers are routed; `AtomicFile` (`FDP/Engine/Fdp.Core/IO/AtomicFile.cs`, `Fdp.Core.IO`, `#nullable enable`) has `WriteAllText`, `WriteAllBytes`, and two members for the
+two-phase caller: `TempPathFor(path, uniqueTemp)` and `MoveOver(tmp, path)` (`File.Move(overwrite)` on net5+; `File.Replace`, or `File.Move` with a Replace retry when the target appeared meanwhile, on netstandard2.0).
+**Visibility, measured:** `Fdp.Core` grants InternalsVisibleTo to `Fdp.Toolkits` (already) ⇒ **Fdp.Toolkits uses IVT, no link** (`ContentSeed`). **Linked source** (a `<Compile Include Link="Shared\AtomicFile.cs">`, no IVT):
+`Hrot.AiEditor.Persistence` (netstandard2.0), `NodeEditor.Core`, `Hrot.Training`, and `Hrot.Editor.AiShared` (references Fdp.Core but is NOT in its InternalsVisibleTo list - measured: the internal class is not visible - so it links
+rather than gaining a new grant). Compiled into `Fdp.Core` itself. No assembly has both (no CS0436). Callers keep their policy: `AtomicFileWriter` throws (UTF-8, no BOM); `AiEmitCoreBase.WriteAtomic` compares first;
+`SafeTextFile.TryWrite` catches into false; `ContentSeed.ReplaceIfDifferent` compares bytes first, `uniqueTemp: true`; `JsonFolderTrainingStore.WriteAtomic` (shared with `AttemptSpool`) `uniqueTemp: true`; `AtomicMultiFileWriter` keeps
+its two phases (its temp names and its moves go through `TempPathFor` / `MoveOver`; it still writes its temps with UTF-8 + BOM as before). Behaviour changes: `AtomicFileWriter` and `AiEmitCoreBase` no longer delete the target
+before the move (the CE-4756 defect); `SafeTextFile` and `AtomicFileWriter` now share one temp name (`path.tmp`), `ContentSeed` / the store / the multi-writer keep their unique temps. Rails: `AtomicFile_ReplacesAnExistingTarget`,
+`AtomicFile_FailureLeavesTargetAndNoTemp` (Fdp.Core.Tests), `AtomicFile_NetstandardPath` (Hrot.AiEditor.Persistence.Tests).
 
 ⏳ **Left for the follow-up row (CE-4760):** the inline temp + move sites in
 - `AccessTrace`, `EntityCensus`, `FileSystemMigrationStorage`;

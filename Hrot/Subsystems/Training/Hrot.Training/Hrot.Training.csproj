@@ -14,4 +14,8 @@
     <ProjectReference Include="..\Hrot.Training.Contracts\Hrot.Training.Contracts.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- ⭐ CE-4756 — the ONE atomic write (docs/DESIGN_Atomic_File_Write.md): linked source, Hrot.Training references Contracts only -->
+    <Compile Include="..\..\..\..\FDP\Engine\Fdp.Core\IO\AtomicFile.cs" Link="Shared\AtomicFile.cs" />
+  </ItemGroup>
 </Project>

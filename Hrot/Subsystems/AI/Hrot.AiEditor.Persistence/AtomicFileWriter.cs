@@ -46,21 +46,7 @@ public static class AtomicFileWriter
         if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
             Directory.CreateDirectory(dir);
 
-        var tmp = path + ".tmp";
-        try
-        {
-            File.WriteAllText(tmp, content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-            // Move over the target — atomic on same-volume NTFS; delete first for netstandard2.0
-            // compatibility (File.Move(src, dst, overwrite) is .NET 5+).
-            if (File.Exists(path))
-                File.Delete(path);
-            File.Move(tmp, path);
-        }
-        catch
-        {
-            // Clean up the temp file on failure to avoid leaving stale .tmp files.
-            try { if (File.Exists(tmp)) File.Delete(tmp); } catch { /* swallow cleanup errors */ }
-            throw;
-        }
+        // ⭐ CE-4756 — the ONE atomic write (never deletes the target first); UTF-8 without a BOM, as before; throws on failure
+        global::Fdp.Core.IO.AtomicFile.WriteAllText(path, content);
     }
 }

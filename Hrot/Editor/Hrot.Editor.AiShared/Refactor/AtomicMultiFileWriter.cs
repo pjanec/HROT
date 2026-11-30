@@ -8,7 +8,7 @@ public sealed class AtomicMultiFileWriter
         var tempFiles = new List<(string TempPath, string FinalPath)>();
         foreach (var (finalPath, content) in filePathToContent)
         {
-            var tempPath = finalPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            var tempPath = Fdp.Core.IO.AtomicFile.TempPathFor(finalPath, uniqueTemp: true);   // ⭐ CE-4756 — the ONE temp naming
             try
             {
                 File.WriteAllText(tempPath, content, System.Text.Encoding.UTF8);
@@ -30,7 +30,7 @@ public sealed class AtomicMultiFileWriter
         {
             try
             {
-                File.Move(tempPath, finalPath, overwrite: true);
+                Fdp.Core.IO.AtomicFile.MoveOver(tempPath, finalPath);   // ⭐ CE-4756 — the ONE move (never deletes the target first)
                 written.Add(finalPath);
             }
             catch (Exception ex)

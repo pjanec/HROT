@@ -16,4 +16,8 @@
     <ProjectReference Include="..\NodeEditor.Primitives\NodeEditor.Primitives.csproj" />
     <PackageReference Include="ImGui.NET" Version="1.91.6.1" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- ⭐ CE-4756 — the ONE atomic write (docs/DESIGN_Atomic_File_Write.md): linked source, ExtDeps cannot reference Fdp.Core -->
+    <Compile Include="..\..\..\..\Engine\Fdp.Core\IO\AtomicFile.cs" Link="Shared\AtomicFile.cs" />
+  </ItemGroup>
 </Project>

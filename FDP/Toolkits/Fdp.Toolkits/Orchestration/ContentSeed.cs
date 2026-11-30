@@ -271,17 +271,9 @@ namespace Fdp.Toolkit.Orchestration
                 if (File.Exists(target) && File.ReadAllBytes(target).AsSpan().SequenceEqual(bytes)) return false;
             }
             catch (IOException) { /* being replaced right now — write our own copy below */ }
-            var temp = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
-            try
-            {
-                File.WriteAllBytes(temp, bytes);
-                File.Move(temp, target, overwrite: true);
-                return true;
-            }
-            finally
-            {
-                if (File.Exists(temp)) File.Delete(temp);
-            }
+            // ⭐ CE-4756 — the ONE atomic write (a unique temp: two hosts may seed one NAS at once); compare-first stays here
+            Fdp.Core.IO.AtomicFile.WriteAllBytes(target, bytes, uniqueTemp: true);
+            return true;
         }
     }
 }
