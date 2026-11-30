@@ -1578,7 +1578,7 @@ namespace Hrot.Editor.Director
             {
                 // ⭐ CE-4726c (§34 FC-2) — a station-flow row: the SAME call a screen button makes (D-1), never the service
                 if (_w.TrainingSeats is not { } seats) { ActionProblems.Add($"do at {rel:0.###} s: training.{tr.Kind}: this host has no training seats"); return; }
-                string? why;
+                string? why; bool refusal = false;
                 try
                 {
                     if (tr.Kind == "bind") { seats.Bind(tr.FlowStation, tr.BindId!); why = null; }
@@ -1598,7 +1598,9 @@ namespace Hrot.Editor.Director
                     }
                 }
                 catch (InvalidOperationException e) { why = e.Message; }
-                if (why != null) ActionProblems.Add($"do at {rel:0.###} s: training.{tr.Kind} (station {tr.FlowStation}): {why}");
+                // ⭐ CE-4727 — a refusal the flow RECORDED (its code is on flow(n).refusal.*) is a value the expect rows read, like a refused check-in: never a problem of the row
+                if (why != null && tr.Kind != "bind" && _w.TrainingSeats?.ExistingFlow(tr.FlowStation) is { LastRefusalCode.Length: > 0 } rf && rf.LastRefusal == why) refusal = true;
+                if (why != null && !refusal) ActionProblems.Add($"do at {rel:0.###} s: training.{tr.Kind} (station {tr.FlowStation}): {why}");
                 if (a.Name != null) _book.Record(a.Name, rel);
                 return;
             }
