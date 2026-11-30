@@ -35,13 +35,13 @@ public sealed class TheEditorServesSeatsCollection { public const string Name = 
 [Collection(TheEditorServesSeatsCollection.Name)]
 public sealed class TheEditorServesSeatsTests
 {
-    private const int RoleNetId = 7001, AreaNetId = 7002;
+    internal const int RoleNetId = 7001, AreaNetId = 7002;
 
     private static GameplayServerPack ServerPack(EditorSubsystem editor)
         => editor.CapabilitiesForTest.OfType<GameplayServerPack>().Single();
 
     /// <summary>The editor's two authored things a role needs: a big Friend spawn area and a role of the Rifleman type (TKB 200).</summary>
-    private static void AuthorRole(EditorSubsystem editor)
+    internal static void AuthorRole(EditorSubsystem editor)
     {
         var node = editor.NodeForTest!; var w = node.World;
         var area = w.CreateEntity();
@@ -152,7 +152,7 @@ public sealed class TheEditorServesSeatsTests
 
     private sealed class Seat
     {
-        public StationId Station; public LocalGameplayEnd End = null!; public PlayerSlotReaderSystem Slots = null!; public DeployFlowSystem Flow = null!; public EntityOrders Orders = null!;
+        public LocalSeat Local = null!; public StationId Station; public LocalGameplayEnd End = null!; public PlayerSlotReaderSystem Slots = null!; public DeployFlowSystem Flow = null!; public EntityOrders Orders = null!;
         public readonly System.Collections.Generic.List<DeployFlowState> Visited = new();
     }
 
@@ -160,14 +160,8 @@ public sealed class TheEditorServesSeatsTests
     private static Seat NewSeat(EditorSubsystem editor, int index)
     {
         var node = editor.NodeForTest!; var world = node.World;
-        var seat = new Seat { Station = StationId.Of(node.NodeId, index) };
-        seat.End = LocalGameplayHub.Of(world).ClientEnd();
-        seat.Orders = new EntityOrders(world, node.EntityMap, node.GeoTransform) { Station = seat.Station.Value };
-        var env = new DeployFlowEnvironment(() => true, () => true, () => true, unit => { var r = seat.Orders.Possess(unit); return (r.Accepted, r.Detail); });
-        seat.Flow = new DeployFlowSystem(seat.End, world, node.EntityMap, seat.Station.Value, env, register: false);
-        seat.Slots = new PlayerSlotReaderSystem(seat.End, () => seat.Flow.ServerExists);
-        seat.Flow.Slots = seat.Slots.TryGetSlot;
-        return seat;
+        var local = LocalSeat.Create(world, node.EntityMap, node.GeoTransform, StationId.Of(node.NodeId, index));   // ⭐ CE-4726a — the ONE seat recipe, in production
+        return new Seat { Local = local, Station = local.Station, End = local.End, Orders = local.Orders, Slots = local.Slots, Flow = local.Flow };
     }
 
     private static void Pump(EditorSubsystem editor, Seat seat, Func<bool> done, string what, int timeoutMs = 30_000)
@@ -179,8 +173,7 @@ public sealed class TheEditorServesSeatsTests
             Assert.True(Environment.TickCount64 < end, $"timed out: {what} (state {seat.Flow.State}, refusal '{seat.Flow.LastRefusal}', reason '{seat.Flow.Reason}'; the possess journal: "
                 + string.Join("; ", JournalOf(world, "Take control").Select(e => $"{e.Status} '{e.Reason}' in {e.Mode}")) + ")");
             editor.Update(0.016f);
-            seat.Slots.Execute(world, 0.016f);
-            seat.Flow.Execute(world, 0.016f);
+            seat.Local.Tick(0.016f);
             if (seat.Visited.Count == 0 || seat.Visited[^1] != seat.Flow.State) seat.Visited.Add(seat.Flow.State);
             System.Threading.Thread.Sleep(5);
         }
