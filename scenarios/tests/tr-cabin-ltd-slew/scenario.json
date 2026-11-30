@@ -1,0 +1,125 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: training stations CE-4749 / CE-4750 (DESIGN_Training_Feature_Scenarios §4.5 tr-cabin-ltd-slew; DESIGN_Scenario_Regression §16, §17 the heading cue). The cabin cabin-1's vehicle is made at @Start facing +X; DEV-001 is the Driver (station 2), DEV-002 the Gunner (station 3). The gunner's body-less station views the cabin designator and AIMS it 90° to the right (a point at (100, -200)), while the vehicle stands still. Judge: (1) the designator's look turns more than 45° RELATIVE TO ITS MOUNT since the aim; (2) the hull's world heading does not change (under 2°). (③ \"handles still ⇒ the designator turns WITH the hull\" needs the handles' rate input (HandlesLookAdapter, a hardware replica's) as a scenario row — a scripted station sends a WORLD look, which by design holds its aim as the hull turns; not judged here.) Fail: the designator does not slew, or the hull turns with it. Check: scripts/scenario-regression.sh tr-cabin-ltd-slew",
+    "training": {
+      "schemaVersion": 1,
+      "version": 1,
+      "area": "navigation",
+      "level": 1,
+      "kind": "training",
+      "debrief": null,
+      "role": "Trainee",
+      "start": "@Start",
+      "evaluation": "@TraineeEvaluation",
+      "timeLimitSeconds": 60
+    }
+  },
+  "entities": {
+    "f10b0000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8815
+      },
+      "EntityInfo": {
+        "Name": "Role Trainee",
+        "ForceId": "Friend"
+      },
+      "DeployRole": {
+        "Side": "Friend",
+        "PersonTkbType": 2002,
+        "Name": "Trainee",
+        "MaxCount": 4
+      }
+    },
+    "f10b0000-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8814
+      },
+      "EntityInfo": {
+        "Name": "Start",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Start"
+      },
+      "SimTransform": {
+        "Position": [
+          100,
+          100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "SpawnArea": {
+        "Side": "Friend",
+        "FacingDeg": 0,
+        "Mode": "Point"
+      }
+    },
+    "f10b0000-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Trainee evaluation",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "TraineeEvaluation"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Trainee evaluation"
+          },
+          "library": "macros/test/tr-flow-eval",
+          "members": "trainees",
+          "at": "self"
+        },
+        "Origin": "Superior"
+      }
+    },
+    "f10b0000-0000-4000-8000-000000000004": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "The end",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": {
+          "common": {
+            "title": "The end"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 25
+          },
+          "do": [
+            {
+              "act": "EndExercise",
+              "args": {
+                "reason": "time"
+              }
+            }
+          ]
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

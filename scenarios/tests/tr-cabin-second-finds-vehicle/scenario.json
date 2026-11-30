@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "berlin",
-    "description": "What: training stations CE-4750 (DESIGN_Training_Feature_Scenarios §4.5 tr-cabin-second-finds-vehicle; E-51 / E-53). The driver (DEV-001, station 2) checks into cabin-1 and its vehicle is made; the gunner (DEV-002, station 3) checks in 30 s LATER. The server finds the cabin's vehicle by CabinOf and boards him into it — it never makes a second one. Judge: (1) the cabin has its vehicle before the gunner arrives; (2) the gunner is embarked after he checks in; (3) the cabin's vehicle is still there at the end; (4) the gunner's check-in is accepted. (His station's flow is not judged: the exercise has ENDED by 32 s — the driver's evaluation is achieved at once — so a late flow goes straight to its debrief; a late joiner into an ended exercise belongs to the episode work, CE-4764.) (Exactly one vehicle is held by GameplayDeployServerTests.ACabin_…: no cue counts entities.) Fail: a refusal, or the gunner left outside. Check: scripts/scenario-regression.sh tr-cabin-second-finds-vehicle",
+    "description": "What: training stations CE-4750 (DESIGN_Training_Feature_Scenarios §4.5 tr-cabin-second-finds-vehicle; E-51 / E-53). The driver (DEV-001, station 2) checks into cabin-1 and its vehicle is made; the gunner (DEV-002, station 3) checks in 30 s LATER. The server finds the cabin's vehicle by CabinOf and boards him into it — it never makes a second one. Judge: (1) the cabin has its vehicle before the gunner arrives; (2) the gunner is embarked after he checks in; (3) the cabin's vehicle is still there at the end; (4) the gunner's check-in is accepted and his station's flow runs him. The exercise's end trigger (\"The end\") is at 60 s here, so the gunner arrives into a RUNNING exercise — a check-in after the end is refused (CE-4775, tr-checkin-after-end). (Exactly one vehicle is held by GameplayDeployServerTests.ACabin_…: no cue counts entities.) Fail: a refusal, or the gunner left outside. Check: scripts/scenario-regression.sh tr-cabin-second-finds-vehicle",
     "training": {
       "schemaVersion": 1,
       "version": 1,
@@ -107,7 +107,7 @@
           },
           "when": {
             "$type": "ScenarioTime",
-            "fromSeconds": 25
+            "fromSeconds": 60
           },
           "do": [
             {

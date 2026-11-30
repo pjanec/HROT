@@ -1,0 +1,96 @@
+{
+  "$doc": "tr-cabin-ltd-slew: live; no golden.",
+  "runFor": 8,
+  "live": true,
+  "do": [
+    {
+      "name": "bound2",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 2,
+          "id": "cabin-1"
+        }
+      }
+    },
+    {
+      "name": "bound3",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 3,
+          "id": "cabin-1"
+        }
+      }
+    },
+    {
+      "name": "drv",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "cabin-1",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "position": "Driver"
+        }
+      }
+    },
+    {
+      "name": "gun",
+      "at": 2,
+      "training": {
+        "checkIn": {
+          "station": "cabin-1",
+          "trainee": {
+            "militaryId": "DEV-002"
+          },
+          "position": "Gunner"
+        }
+      }
+    },
+    {
+      "name": "gview",
+      "at": 3,
+      "view": {
+        "station": 3,
+        "source": "trainee:gun/seat"
+      }
+    },
+    {
+      "name": "aimed",
+      "at": 4,
+      "control": {
+        "station": 3,
+        "aim": [
+          100,
+          -200,
+          1
+        ]
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the designator slews relative to its mount",
+      "on": "heading",
+      "who": "trainee:gun/seat",
+      "frame": "mount",
+      "since": "gview",
+      "op": ">",
+      "value": 45,
+      "after": "aimed+1"
+    },
+    {
+      "name": "the hull does not turn",
+      "on": "heading",
+      "who": "cabin:cabin-1",
+      "frame": "world",
+      "since": "gview",
+      "op": "<",
+      "value": 2,
+      "after": "aimed+1",
+      "atEnd": true
+    }
+  ]
+}

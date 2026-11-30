@@ -92,6 +92,17 @@
       "before": "brk"
     },
     {
+      "name": "its heading changes by more than 20 degrees while steered",
+      "on": "heading",
+      "who": "cabin:cabin-1",
+      "frame": "world",
+      "since": "steer",
+      "op": ">",
+      "value": 20,
+      "after": "steer",
+      "before": "brk"
+    },
+    {
       "name": "after the brake it stands still",
       "on": "still",
       "who": "cabin:cabin-1",
