@@ -316,3 +316,17 @@ CONSTRUCTION — no factory needed, R-5 answered more strongly than planned.
 **Rails (all green):** `WindowInputTests` (9: press / click / merge / position rule / queues / held-key timeout / delays / 0 B / the direct-read scan) ·
 `ImGuiElementsTests` (6) · `PossessionStationTests.CE1994_AHudButtonByName_…` (U-R2: list, click POWER → the switch ON through the station's own hit test,
 key RANGE → the press, every refusal) · `DebugApiRouteSidesTests` · the existing `PossessionStationTests` (110 in the class run, unchanged).
+
+### 9.1 The live check (U-R4), `2026-11-30` — what a real hidden-window editor taught *(dv-ltd-procedure, Preview, the threaded default; serial re-run agrees)*
+
+| step | result | the finding |
+|---|---|---|
+| `GET /ui/input` in a hidden window | ✅ frames advance, events apply (`HiddenWindow … hidden=True`) | layer ① works with no OS window |
+| `POST /entities/1000/possess`, then `/ui/hud` | ✅ 409 *"No device is bound — press B"* | refusals name the next step |
+| `/ui/input {key:B}` | ⛔ no effect — then ✅ after an injected click on the map | ⚠ an HTTP possess does not give the map the KEYBOARD (a person's click does, `KeyboardFocus.MapHasKeyboard`) — an agent clicks the map first |
+| `/ui/hud` | ✅ the designator's POWER · LASE · CODE · RANGE, by name, with hotkeys and states | layer ② lists from the real kept frame |
+| `/ui/hud/click {POWER}` | ⛔ `clicks` stays 0 | ⭐ the chip sits at y ≈ 1023 of a 2200 × 1200 window, UNDER a docked ImGui panel ⇒ the map skips input while the pointer is there (R-2 measured live) — the HOTKEY failed too while the injected pointer stayed parked on the chip |
+| `/ui/input {move: map centre, key:P}` | ✅ `hotkeyPresses` 1 — ⛔ the device never got it (`eventsPublished` 0) | ⭐⭐ NOT a product bug: an HTTP possess MARKS the unit HTTP-controlled (`HttpControlledUnits`, CE-1464) and the station then sends NO device frames by design. ⇒ the live check must possess through the UI, as a person (the map's context menu "Possess (FPS)") |
+| possess through the context menu | ⏳ not reached: the follow camera reports FPS (no menu on right-click), and option A cannot find the menu item without its popup's ID path | ⇒ two gaps for the next slice: **a frame capture route** (an agent drives the UI blind otherwise) and **the map menu's popup path in `/help`** |
+
+⭐ Diagnostics added for this: `GET /ui/hud` → `encoder.eventsPublished` / `droppedUnregistered`, `worlds.shownIsInput` / `shownKnowsDeviceInput` / `inputKnowsDeviceInput` / `staged` — they located the stop in one run.
