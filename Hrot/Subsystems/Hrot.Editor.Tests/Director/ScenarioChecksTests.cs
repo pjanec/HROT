@@ -1297,14 +1297,24 @@ public sealed class ScenarioChecksTests
         var a = new EntityRepository(); var s = new EntityRepository();
         var w = new FakeWorld { World = a, InputWorld = a, SimWorld = s };
         var v = new ScenarioVerification(Parse("""{"runFor":10,"do":[]}""", out _), null, false, w, 0);
-        v.Observe(0);
-        double step = Fdp.Toolkit.Behavior.Devices.DeviceClock.Of(a).FixedPauseStep ?? -1;
-        Assert.True(step > 0);
-        Assert.Equal(step, Fdp.Toolkit.Behavior.Devices.DeviceClock.Of(s).FixedPauseStep);
-        // one world (a single-world host): the same clock, set once, no second write needed
-        var one = new EntityRepository();
-        new ScenarioVerification(Parse("""{"runFor":10,"do":[]}""", out _), null, false, new FakeWorld { World = one }, 0).Observe(0);
-        Assert.Equal(step, Fdp.Toolkit.Behavior.Devices.DeviceClock.Of(one).FixedPauseStep);
+        // ⭐ backend R-3120 DCP-5 (as merged) — ONE process-wide step (DeviceClock.RunPausedStep) replaces the per-world setter: assert the BEHAVIOUR — on a paused
+        //   frame BOTH worlds' clocks (A, the input world; S, the node's) move the run's fixed step, with a wall that never moves
+        try
+        {
+            v.Observe(0);
+            Assert.Equal(ScenarioVerification.VerifyPausedStep, Fdp.Toolkit.Behavior.Devices.DeviceClock.RunPausedStep);
+            foreach (var world in new[] { a, s })
+            {
+                var c = Fdp.Toolkit.Behavior.Devices.DeviceClock.Of(world);
+                c.Wall = () => 0;
+                world.SetSingleton(new Fdp.Core.GlobalTime { TotalTime = 2.0, DeltaTime = 0f });
+                c.Advance(world);                       // on the paused clock (sim time 2.0)
+                double before = c.Now;
+                c.Advance(world); c.Advance(world);     // two paused frames
+                Assert.Equal(2 * ScenarioVerification.VerifyPausedStep, c.Now - before, 9);
+            }
+        }
+        finally { Fdp.Toolkit.Behavior.Devices.DeviceClock.RunPausedStep = null; }
     }
 
     /// <summary>A host with no UI — every member but the ones the interface must have, so its DEFAULT <c>Ui</c> answers.</summary>

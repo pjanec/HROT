@@ -34,8 +34,22 @@ namespace Fdp.Toolkit.Behavior.Devices
         /// wall seconds (a remote source's heal) is <c>seconds × Rate</c> on this clock.</summary>
         public double Rate => Volatile.Read(ref _rate);
 
-        /// <summary>⭐ DCP-5 — a verify run's paused step (s per paused frame), so <c>atPausedFrame: N</c> is a reproducible time; null ⇒ the wall (live).</summary>
+        /// <summary>⭐ DCP-5 — this clock's own paused step (s per paused frame, a rail's); null ⇒ <see cref="RunPausedStep"/>, else the wall (live).</summary>
         public double? FixedPauseStep { get; set; }
+
+        private static double s_runPausedStep;   // 0 = none
+
+        /// <summary>
+        /// ⭐ DCP-5 — a VERIFY RUN's paused step for EVERY device clock of the process (s per paused frame), so <c>atPausedFrame: N</c> is a reproducible time on
+        /// every world at once — the station's input world AND the node's, whose merge reads its own clock. ⛔ Was set per world (the input world only): with
+        /// input entering the presentation world A, the node's merge fell back to the wall in a pause (📌 coordinator, `e1dede9f5`, measured on
+        /// <c>tr-device-replica-drop</c>). Null ⇒ none (live). Set by the verify run at its start, cleared at its finish.
+        /// </summary>
+        public static double? RunPausedStep
+        {
+            get { double v = Volatile.Read(ref s_runPausedStep); return v > 0 ? v : null; }
+            set => Volatile.Write(ref s_runPausedStep, value is > 0 ? value.Value : 0);
+        }
 
         /// <summary>The wall clock (s) — a rail sets its own.</summary>
         public Func<double> Wall { get; set; } = () => System.Diagnostics.Stopwatch.GetTimestamp() * TicksToSeconds;
@@ -68,7 +82,7 @@ namespace Fdp.Toolkit.Behavior.Devices
             if (t.DeltaTime > 0f) _rate = Math.Max(1.0, t.TimeScale);
             else
             {
-                double step = FixedPauseStep ?? (double.IsNaN(_lastWall) ? 0.0 : Math.Clamp(wall - _lastWall, 0.0, MaxPausedStep));
+                double step = FixedPauseStep ?? RunPausedStep ?? (double.IsNaN(_lastWall) ? 0.0 : Math.Clamp(wall - _lastWall, 0.0, MaxPausedStep));
                 _pausedSum += step;
                 _rate = 1.0;
             }
