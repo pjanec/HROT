@@ -1,0 +1,128 @@
+{
+  "$doc": "tr-cabin-ltd-marks: live; no golden.",
+  "runFor": 11,
+  "live": true,
+  "do": [
+    {
+      "name": "bound2",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 2,
+          "id": "cabin-1"
+        }
+      }
+    },
+    {
+      "name": "bound3",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 3,
+          "id": "cabin-1"
+        }
+      }
+    },
+    {
+      "name": "drv",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "cabin-1",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "position": "Driver"
+        }
+      }
+    },
+    {
+      "name": "gun",
+      "at": 2,
+      "training": {
+        "checkIn": {
+          "station": "cabin-1",
+          "trainee": {
+            "militaryId": "DEV-002"
+          },
+          "position": "Gunner"
+        }
+      }
+    },
+    {
+      "name": "gview",
+      "at": 3,
+      "view": {
+        "station": 3,
+        "source": "trainee:gun/seat"
+      }
+    },
+    {
+      "name": "aimed",
+      "at": 3.5,
+      "control": {
+        "station": 3,
+        "aim": "Marker"
+      }
+    },
+    {
+      "name": "power",
+      "at": 4,
+      "control": {
+        "station": 3,
+        "press": "POWER"
+      }
+    },
+    {
+      "name": "lase",
+      "at": 5,
+      "control": {
+        "station": 3,
+        "press": "LASE"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "STANDBY after POWER",
+      "on": "field",
+      "who": "trainee:gun/seat",
+      "memory": "DesignatorState",
+      "field": "Phase",
+      "op": "==",
+      "value": "Standby",
+      "after": "power",
+      "before": "lase"
+    },
+    {
+      "name": "LASING after LASE",
+      "on": "field",
+      "who": "trainee:gun/seat",
+      "memory": "DesignatorState",
+      "field": "Phase",
+      "op": "==",
+      "value": "Lasing",
+      "after": "lase"
+    },
+    {
+      "name": "it designates while lasing",
+      "on": "field",
+      "who": "trainee:gun/seat",
+      "memory": "DesignatorState",
+      "field": "Designating",
+      "op": "==",
+      "value": 1,
+      "after": "lase"
+    },
+    {
+      "name": "the gunner's HUD shows LASING",
+      "on": "hud",
+      "source": "station:3",
+      "text": [
+        "==",
+        "LASING"
+      ],
+      "after": "lase+0.25"
+    }
+  ]
+}

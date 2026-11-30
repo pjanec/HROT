@@ -59,7 +59,8 @@
           "tests/tr-cabin-reverse": "@Start",
           "tests/tr-cabin-only-driver-drives": "@Start",
           "tests/tr-cabin-only-gunner-lases": "@Start",
-          "tests/tr-cabin-driver-alone": "@Start"
+          "tests/tr-cabin-driver-alone": "@Start",
+          "tests/tr-cabin-ltd-marks": "@Start"
         },
         "placed": null
       },
