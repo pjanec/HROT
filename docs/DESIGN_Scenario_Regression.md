@@ -2,7 +2,7 @@
 state: LIVE
 build-state: BUILT (slice 1, 2026-10-22, §8) — the ENGINE verifier (§2, §8): a Verify mode of the film director's runner, /director/verify routes, and --verify on the command line. ⛔ The Python proof of concept is SUPERSEDED (user, 2026-10-22: "not as a Python … supported by the engine")
 updated: 2026-11-29 (§13 the training grammar part 1 — check-in, clock, the training cue; CE-4723) · 2026-11-29 (§12 stations 2…N in the editor tier — FS-G5, CE-4724) · 2026-10-27 (§10-3a / §10-4 re-run after backend's fixes — H5 and H1b green on ua-civ-melee) · 2026-10-27 (§7 the run after the 10-25/26 merges — a layout change at t = 0 hides later drift) · 2026-10-26 (§10-3a H5 built and measured live — the review shows the live run; CE-4056, CE-4057 found) · 2026-10-26 (§4 a per-run request id by meaning — CE-3334, R-4090) · 2026-10-26 (§10-2 the harness after DAR — RH-3 superseded, H1b on the sim axis after P1, H5 the review phase, H2 the wire — R-4086) · 2026-10-26 (§10-1 H1 split: H1a the recording's data now, H1b the control after CE-4051…4053 — R-4085) · 2026-10-26 (§10-0 step 0 measured: RH-3's premise false — CE-4051…CE-4054; H1 stopped pending the user) · 2026-10-26 (§10 approved, R-4084) · 2026-10-26 (§10 — the replay harness H1–H4, CE-4045: the product's replay through the master, a stepped LIVE run as the reference, leans RH-1…RH-10) · 2026-10-25 (§9 approved, R-4077: the gaps land in the shared predicate model) · 2026-10-22 (second pass — the engine owns it: Verify mode, HTTP, command line; R-4066) · 2026-10-22 (first version, coordinator, CE-4042, R-4065)
-current-answer: ⭐ §15 `"live": true` (CE-4759, READY-TO-BUILD) · ⭐ §14 the fake-replica do-row (FS-G6, BUILT — see its AS BUILT) · ⭐ §13 the training grammar part 1 (CE-4723, BUILT — see its AS BUILT) · ⭐ §12 stations 2…N (FS-G5, CE-4724, BUILT — see its AS BUILT) · ⭐ §11 the two-tier suite (BUILT §11.5; RT-7 partial → CE-3466) · §0 the user's rulings · §1 the picture · §2 classes · §2a one run · §3 the checks grammar · §4 the golden · §5 which scenarios get what · §6 inventory · §7 measured · §8 the build · §9 the grammar's gaps (approved) · §10 the replay harness H1–H4 (APPROVED R-4084, building) · ⭐ §10-2 the re-cut after DAR (R-4086) — read it before §10's RH rows
+current-answer: ⭐ §16 a body-less station operates its own station's devices (cabins, READY-TO-BUILD) · ⭐ §15 `"live": true` (CE-4759, READY-TO-BUILD) · ⭐ §14 the fake-replica do-row (FS-G6, BUILT — see its AS BUILT) · ⭐ §13 the training grammar part 1 (CE-4723, BUILT — see its AS BUILT) · ⭐ §12 stations 2…N (FS-G5, CE-4724, BUILT — see its AS BUILT) · ⭐ §11 the two-tier suite (BUILT §11.5; RT-7 partial → CE-3466) · §0 the user's rulings · §1 the picture · §2 classes · §2a one run · §3 the checks grammar · §4 the golden · §5 which scenarios get what · §6 inventory · §7 measured · §8 the build · §9 the grammar's gaps (approved) · §10 the replay harness H1–H4 (APPROVED R-4084, building) · ⭐ §10-2 the re-cut after DAR (R-4086) — read it before §10's RH rows
 stale-below: none
 known-rot: §10 RH-3 (replay seconds = sim seconds) — SUPERSEDED by R-3056 / R-4086 (the replay clock stays wall; a sim seek is atSimSeconds) · §10-1 "H1b after CE-4051…4053" — those are fixed / ruled; H1b now waits for DAR P1 (§10-2) · §10 RH-1's "EnterReplay through Idle" is no longer the only product path — a REVIEW replays the run in place (H5, §10-2)
 known-conflict: blueprints/DESIGN_Smoke_Suite.md says "do not build a DSL" — written for a different shape (one entity, one behaviour, panel checks; the JSON TestScript kept for cluster/DDS/replay). checks.json EXTENDS the film takes' anchor grammar, which is already built and read by the engine (AnchorBook); it is not a new language. Not reconciled with the Smoke Suite's author — named here so a reader sees both.
@@ -1186,6 +1186,37 @@ without a golden needs nothing there. `tr-checkin-spawn` now has `"live": true` 
 
 **The rails:** `Checks_Live_Parses` · `Checks_LiveWithGolden_IsRefused` · `LoadsLive_ForALiveScenario` · ⭐ `tr-checkin-spawn` (backend's, committed red) runs with
 `"live": true` and no golden — its result is reported, ⛔ not chased here if the remaining red is backend's spawn.
+
+
+## 16. A station WITHOUT A BODY operates the devices of ITS OWN STATION — cabins *(coordinator, `2026-11-30`; user-approved; answers backend's `NOTE_Backend_To_Coordinator_Training_Cabin_Input.md`; build-state: READY-TO-BUILD)*
+
+**INVENTORY (§16):**
+- `rg "OperatedDevices.Of("` → TWO callers, both body-keyed:
+  - `ScriptedStation.Sources` (`ScriptedStation.cs:291-299`, the station id read from the possessed body's `PossessedBy`; every `control` row refuses without a body at :93, :157, :211, :222; `Frame` returns at :266);
+  - `PossessionStation.RefreshSources` (`PossessionStation.cs:356-358`, only while `_driver != null`).
+- `OperatedDevices.Of` (`CarriedDevices.cs:55-66`) matches a device's OWN `Operated` row on the station id.
+- Training stations TST-10: a cabin position OPERATES its seat device; nobody possesses its man.
+- Coverage could not be checked.
+
+**Decision:** a station's devices are those whose `Operated` row names the station's OWN id. That is `StationId.Of(node, n − 1)` for scripted station n (`TrainingSeats.StationOf`), and the station's own id for the interactive one.
+- With a body, this is the SAME id: the body's row names the station that possesses it (`PossessionStation.cs:350`). So the body path is unchanged.
+- Without a body, the station still reaches the devices it operates. That is a cabin position.
+- `Frame` / `control` refuse only when the station operates NOTHING. The look comes from the device (`LookFrom` on the bound device or the first source); the body frames are sent only with a body.
+- ⭐ Both stations take the id from one helper, so the two hosts cannot differ by construction.
+
+**Rejected:**
+- Possessing the cabin man: TST-10 says a cabin is not Riding.
+- A cabin-only input path: a second way to send device frames.
+
+**Design docs checked:**
+- TST-10 / §21 (the driver device) *applies*.
+- S1e-2 (the scripted trainee) *applies*: the body rows unchanged.
+- §12 stations 2…N *applies*: the station id per seat.
+
+| part | who | rails |
+|---|---|---|
+| ① `ScriptedStation` keyed on its own station id | ⭐ backend (cross-lane, said in its commit): it owns the cabin scenarios this unblocks | `Scripted_NoBody_OperatesItsStationsDevice` · `Scripted_NoBody_CannotReachAnotherStationsDevice` · `tr-cabin-drive`, `-reverse`, `-only-driver-drives`, `-only-gunner-lases`, `-driver-alone` |
+| ② `PossessionStation` (the interactive station), the same rule | ⭐ ui (CE-4771) | a rail: no body, an operated device ⇒ its sources list it and its frames go out |
 
 ## ⛔ HISTORY
 
