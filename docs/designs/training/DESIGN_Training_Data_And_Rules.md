@@ -2055,6 +2055,4 @@ is refused at START (the briefing of a gated step carries its reason, `GateReaso
 `release` event as a fixture so N-2's proficiency unlock holds and the GATE is what is exercised ③ `tr-nav-retraining-gate` has ONE real N-1 run (the second
 comes from history) — the "2 more training runs" sentence is read as `step(N-2).state == gated` only ④ the flow resends a spooled attempt every 5 s once the
 service is back (before: only on the next record) ⑤ row names say `N1`, not `N-1` (the time grammar read `-1` as an offset) ⑥ no goldens (wall-paced Live
-loads). ⛔ **Finding → CE-4758:** with history attempts the editor stalls ~16 s after the load and can spiral at 100 % CPU — ⭐ hypothesis: every expect cue is
-evaluated EVERY frame (`ScenarioVerification.cs:222`) and a `training` cue reads through the service, whose store re-reads its files on every call (ST-7) ⇒
-file IO per frame that grows with the history. ⏸ `tr-nav-forbidden-area` waits for D-3; `tr-nav-hud` is ui's CE-4754.
+loads). ⛔ **Finding → CE-4758:** with history attempts the editor stalls ~16 s after the load and can spiral at 100 % CPU — ⛔ the training-cue hypothesis was MEASURED AND REFUTED (CE-4758: ~100 store reads in 231 s; the frames go to an editor-tier post-load catch-up, not training code). ⏸ `tr-nav-forbidden-area` waits for D-3; `tr-nav-hud` is ui's CE-4754.
