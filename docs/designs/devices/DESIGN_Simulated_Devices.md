@@ -2552,6 +2552,74 @@ intent — the test path and the replica path will differ in the adapter box alo
 | ⭐⭐ the ONE encoder (`DeviceInputEncoder.Hold`) now counts a held level's DOWN EDGE as the press when it happens — ⛔ it used to derive the press at the flush from the sent level alone, so a tap whose down and up both fell between two flushes was LOST. 📌 Measured: `dv-rifle-window`'s SINGLE click lost in 3 of 4 windowed runs. Every adapter that holds a level (the virtual panel, a replica) gains it | `DeviceInputEncoder.cs`, rail `DeviceOperatorTests.SDS7_ATapBetweenTwoFlushes_…` |
 | ⭐ the scenario grammar gains `{"ui": {"button": "left"}}` — a click where the pointer is (cross-lane, the ui lane's `ScenarioChecks` / `DebugApiService.RunUiAction`, said in the commit) | `ScenarioChecks.cs`, `DebugApiService.UiInput.cs` |
 
+##### 3.13g-B2 — R-2 DESIGN: the point-mass flight of a human-aimed round *(backend, `2026-11-30`; CE-4784; D-194 / D-199)*
+
+*build-state: READY-TO-BUILD (the handoff decided D-194 / D-199; this names the classes and the order).*
+
+**INVENTORY:** `search_graph` `.*(Ballistic|Trajectory|Drag|Exterior|FireSolution|Zero).*` (Class) → `BallisticsSystem`, `BallisticProjectile`,
+`FireSolution` (the vacuum arc solver of indirect fire: `TryArc`), `LeadAim`, `AmmoWeaponBallisticsDto`; nothing integrates drag. Grep `Gravity \*`: the ONE
+gravity step, `BallisticsSystem.cs:225` (an `Arc` round), position by `LinearKinematicsSystem` AFTER it (the documented order, `BallisticsSystem.cs:31`).
+The reference ammo (`Tkb/Reference/Data/ammo.json`) carries calibre, mass, velocity; no drag. Coverage could not be checked.
+
+```mermaid
+classDiagram
+  direction LR
+  class AmmoWeaponBallisticsDto { <<EXISTS>> MuzzleSpeed · + G7Bc (lb/in², APPENDED) }
+  class PointMass { <<new, static, pure>> G7Cd(mach) · DragK(bc) · Step(pos, v, dt, k) · Fly(...) · ZeroAngle(v0, k, zero, sightHeight) }
+  class BallisticProjectile { <<EXISTS>> + Flight (0 as before · 1 point mass) · + DragK · + TrueVelocity (APPENDED) }
+  class FireProcessingSystem { <<EXISTS>> Human + a G7 profile ⇒ Flight 1, DragK, TrueVelocity }
+  class BallisticsSystem { <<EXISTS>> Flight 1 ⇒ PointMass.Step over dt; SimVelocity = Δpos / dt }
+  class LinearKinematicsSystem { <<EXISTS>> pos += v·dt (moves it exactly Δpos) }
+  class RifleDevices { <<EXISTS R-1>> BorePoint(device, zeroAngle) }
+  class DeviceDefDto { <<EXISTS>> + ZeroRangeM (APPENDED, default 100) }
+  class OperatorControlBehavior { <<EXISTS>> the rifle branch: the zero angle raised in the DEVICE frame }
+  FireProcessingSystem ..> AmmoWeaponBallisticsDto
+  FireProcessingSystem --> BallisticProjectile
+  BallisticsSystem ..> PointMass
+  BallisticsSystem --> LinearKinematicsSystem : before
+  OperatorControlBehavior ..> PointMass : ZeroAngle
+  OperatorControlBehavior ..> DeviceDefDto
+  OperatorControlBehavior ..> RifleDevices
+```
+
+*What the picture shows that prose hid: ONE integrator (`PointMass`) serves both the flight and the zero, so the zero is exact by construction; the
+existing position owner (`LinearKinematicsSystem`) is kept — the ballistics step only hands it the tick's exact mean velocity; an AI round never meets
+any new box (`Flight` 0).*
+
+```mermaid
+sequenceDiagram
+  participant M as man's brain (rifle branch)
+  participant F as FireProcessingSystem
+  participant B as BallisticsSystem (every tick)
+  participant K as LinearKinematicsSystem
+  M->>M: θ = PointMass.ZeroAngle(v0, k, ZeroRangeM, 0)  (per press, 0 B)
+  M->>F: WeaponFireIntent Human, AtPoint = BorePoint(device, θ) — θ about the DEVICE's own pitch axis, so a cant moves the impact
+  F->>F: a G7 profile (ammo × weapon) ⇒ Flight 1 · DragK = ρ·π / (8·BC·703.07) · TrueVelocity = v0·dir
+  loop every tick (dt > 0)
+    B->>B: RK4 substeps (h ≤ 1/240 s) of a = g − k·Cd_G7(|v|/c)·|v|·v from (pos, TrueVelocity) ⇒ Δpos, v_end
+    B->>K: SimVelocity = Δpos / dt, TrueVelocity = v_end
+    K->>K: pos += SimVelocity·dt (= Δpos), then the segment ray-test as today
+  end
+```
+
+| # | decision — lean, with the reason | rejected (one line each) |
+|---|---|---|
+| B2-1 | ⭐ the drag: the standard **G7** reference curve (Cd vs Mach, the published table, ~80 points, linear interpolation), ICAO sea-level air (ρ 1.225 kg/m³, c 340.3 m/s); a round's `DragK = ρ·π / (8·BC_SI)`, `BC_SI = G7Bc × 703.07` kg/m² | a drop table — wrong off horizontal (🔒 user) · G1 — a worse fit for boat-tail rifle bullets · air from the weather — later, same `DragK` |
+| B2-2 | ⭐ the integrator: **RK4 in fixed substeps** (≤ 1/240 s) over each tick's dt, in `float`, no fused multiply-add | semi-implicit Euler per tick — ~6 cm off at 500 m at 60 Hz and dependent on the DYNAMIC step · double — no gain at this size, and a second code path |
+| B2-3 | ⭐ position stays `LinearKinematicsSystem`'s: the ballistics step sets the tick's MEAN velocity (Δpos / dt) and keeps the true velocity in `BallisticProjectile.TrueVelocity` | the ballistics system writing the position — a second position owner for one entity (the "one owner" rule) |
+| B2-4 | ⭐ the zero: `PointMass.ZeroAngle` — **bisection** on the launch angle until the round crosses the sight line at `ZeroRangeM` (default 100 m, the device type's) with the sight `SightHeightM` (0 for the crosshair: the round leaves from the eye); solved per PRESS on the brain (0 B, ~3 k steps), never cached in a static (the parallel rule) | a cache — static mutable state in a parallel phase · the muscle solving it — the muscle does not know the device's frame |
+| B2-5 | ⭐ the zero angle turns the bore line about the DEVICE's own pitch axis (`RifleDevices.BorePoint(w, device, θ)`), so a canted rifle's zero leans with it and the impact moves sideways — as in life (D-194) | in the world vertical — a cant would change nothing |
+| B2-6 | ⭐ D-199: only `Human` rounds whose ammo × weapon profile has `G7Bc > 0` fly `Flight 1`; every other round is untouched (its fields default 0; the AI rails and goldens are the proof) | every small-arms round — thousands of AI shooters (🔒 user) |
+| B2-7 | ⭐ data: `G7Bc` on the generic profile of 5.56×45 ball (0.151) and 7.62×51 ball (0.200), the reference values of M855 / M80-class rounds; a `Flight 1` round lives `ArcRoundLifetimeTicks` (a 1 000 m shot outlives the bullet's 2 s) | — |
+
+**Proof:** `PointMassBallisticsTests` — ① vacuum (k = 0) equals the parabola to < 1 mm at 500 m; ② a constant-Cd round equals the closed form
+`v(x) = v0·e^(−k·Cd·x)` (horizontal, no gravity) to < 0.1 %; ③a ⭐ the PUBLISHED reference — RWS's SS109 / M855-class sheet (914 m/s, G7 0.151):
+time of flight 115 ms at 100 m and 567 ms at 400 m; the model gives 116.3 / 571.7 ms (within 1.1 %; tolerance ±3 %); ③ the 5.56 ball (930 m/s, zero 100 m):
+drop below the sight line 0 / 0.478 / 1.965 m and time of flight 0.114 / 0.391 / 0.757 s at 100 / 300 / 500 m, held to ±10 % (drop) and ±4 % (time) —
+⛔ the first guessed bands (0.20–0.40 m at 300 m) were too tight, and replaced by the validated model's values; ④ an uphill 30° shot hits HIGH of a horizontal-zeroed hold (the rifleman's rule), a canted rifle (30°) moves
+the 300 m impact sideways toward the cant; ⑤ the result is the same for dt = 1/30, 1/60, 1/144 within 1 cm (the substeps); ⑥ an AI round is unchanged;
+0 B per tick. `dv-rifle-crosshair` gains a 300 m face.
+
 **Scenarios:** `dv-rifle-crosshair` (the scripted station: SAFE refused · SINGLE one round, human, ring ≥ 8 · STEADY < 0.5 mil · AUTO a burst) ·
 `dv-rifle-window` (the windowed twin: menu possess · B · LMB on SAFE · Y · LMB · P · LMB in POINT fires nothing).
 **Rails:** `RifleDeviceTests` (SimHost) · `FireProcessingSystemTests.SDS7_*` · the wire rails · `PossessionStationTests.SDS7_*` · `RifleHudGizmoTests` (Player) ·

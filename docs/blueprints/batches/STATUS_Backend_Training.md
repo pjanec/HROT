@@ -13,14 +13,19 @@ related-designs:
 > ⭐⭐ **CURRENT WORK (user, `2026-11-30`): [`HANDOFF_Coordinator_To_Backend_Rifle_Device.md`](HANDOFF_Coordinator_To_Backend_Rifle_Device.md)** — the RIFLE DEVICE, R-1 → R-2 → R-3 (CE-4783…CE-4785). The training
 > handoff below is DONE but for its blocked rows (CE-4751 / SD-S8). A wake-up continues the RIFLE queue:
 > - ✅ R-1 step 0 — the weapon-mode mockup `mockups/devices-hud-rifle.svg` (panels 33–36), `df75f7755`.
-> - 🟡 R-1 build — `ab3b44daf` (device 649, `WeaponDeviceAim`, `Human` on the fire intent + wire, the man's brain fires, `dv-rifle-crosshair`) + `650fb222b`
->   (station WEAPON mode / P, `RifleHudGizmo`, the windowed twin `dv-rifle-window`, the `ui` `button` row — cross-lane, as-built §3.13g-B1). ✅ `dv-rifle-crosshair`
->   PASS serial AND under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1` (the read check found `PossessedBy` undeclared — fixed); rifle rails 6/6 both ways.
->   📐 Found: `WeaponDeviceAim` 280 collided with a SimHost fixture ⇒ 108; the SimHost fixture `EpisodeTagForTest` collided with `RadarEmission` 497 (made 3
->   `EpisodeLoadClusterOpHandlerTests` reds by test order) ⇒ 508. ⏳ running: the HUD rails, the frame rail (xvfb), `dv-rifle-window`, `stepped-hash` 1/4/8 (on RELEASE —
->   the first attempt measured a stale Release runner and was stopped).
-> - ⏳ coordinator's [NOTE](NOTE_Coordinator_To_Backend_TI1_Four_Goldens.md): re-capture `dv-sight-procedure`, `dv-steer-in-flight`, `dv-steer-manual`, `dv-steer-view-toggle` here (next).
-> - ⏳ R-2 (CE-4784) → R-3 (CE-4785).
+> - ✅ **R-1 DONE** (CE-4783) — `ab3b44daf`, `650fb222b`, `0b3060499` + this push. Gates: `dv-rifle-crosshair` PASS serial and under `HROT_PARALLEL_SIM=1
+>   HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`; golden SAME at 1 / 4 / 8 threads with `HROT_PARALLEL_SIM=1` (⚠ replaces `stepped-hash.py`, which cannot exercise a rifle: it
+>   needs ≥ 6 networked entities and never applies the possess / press rows); `dv-rifle-window` (windowed, the real UI) PASS 3/3 after the encoder fix, golden captured;
+>   rails: `RifleDeviceTests` 6/6 (both ways), `RifleHudGizmoTests` 7/7, `RifleHudFrameRail` (xvfb; side-by-side sent), `PossessionStationTests` 96/96,
+>   `ScenarioChecksTests` 64/64, `DeviceOperatorTests` 13/13 (+ the tap rail, red-proved), SimHost device suites 107/107, Presentation possession 120/120.
+>   📐 Found and fixed: `PossessedBy` undeclared brain read; `WeaponDeviceAim` 280 → 108 (a fixture's); fixture 497 → 508 (`RadarEmission`); ⭐ the ONE encoder lost a tap
+>   between two flushes (3 of 4 windowed runs) — now counted at the edge. ⛔ Pre-existing reds, proven at base `6add67bd2`: `EveryFixtureComponentId_IsUnique` (fixtures 501),
+>   `PersonHandsTests.CE3248`, `UrbanCombatCatalogRails` (17 vs 27), the 8 editor reds named in R-1's report, the ClusterRunner classify cap.
+> - ✅ coordinator's [NOTE](NOTE_Coordinator_To_Backend_TI1_Four_Goldens.md): `dv-sight-procedure`, `dv-steer-in-flight`, `dv-steer-manual`, `dv-steer-view-toggle` re-captured here,
+>   4/4 PASS; diff shape = `firedAt` +1/60 s (TI-1) + 1-ulp positions and their hashes, nothing else. CE-4787's cause: not known here.
+> - 🟡 **R-2** (CE-4784) — design §3.13g-B2 written (UML); `PointMass` (G7 + RK4 substeps + zero by bisection) + `PointMassBallisticsTests` 7/7 — ⭐ VALIDATED against the published
+>   RWS SS109/M855 sheet (TOF 115 / 567 ms at 100 / 400 m; model 116.3 / 571.7, within 1.1 %). Next: the projectile fields, the flight step, the brain's zero, the 300 m face.
+> - ⏳ R-3 (CE-4785).
 
 # STATUS — training stages 5, 6, 8 *(lane `backend`)*
 
