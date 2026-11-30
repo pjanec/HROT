@@ -24,6 +24,8 @@ namespace Fdp.Core
     /// <para><b>⭐ R-2056 (2026-10-19) — NEW ids come from the LANE's block</b> (existing ids are never renumbered):
     /// behaviors 418–433 · backend 434–449 · traffic 450–459 (reserved) · ui 460–475 · coordinator / a new lane 476–495 ·
     /// 496–511 held back (the 512-bit mask). 📄 docs/blueprints/batches/NOTE_Backend_To_All_Lanes_Component_Id_Space.md.</para>
+    /// <para>⭐ R-4303 (2026-11-30, D-1) — the held-back block goes to the COORDINATOR (its 476–495 is full). ⚠ Measured that day: 496–499 were already
+    /// taken (<c>LiveTerrainBakeInfo</c> 496, the radar's 497–499), so the coordinator's NEW ids are <b>500–511</b>; after that the mask must grow.</para>
     /// <para>⭐ R-4276 (2026-11-16) — the EXPERIMENTAL aggregate lanes (`exp/agg-*`, CE-4616) take the free holes 281–289 and 324–329:
     /// the contract 281 AggregateUnit · 282 UnitSlotTable · 283 UnitHoldings · 284 FireAllocation (declared below); then agg-backend 285–289,
     /// agg-behaviors ⭐ 119, 138, 139 (MOVED 2026-11-16: terrain took 324–326 for MinefieldLanes / MineClearing / MineBreadcrumbs before agg-behaviors used any), agg-ui 327–329. ⚠ 280 is a test fixture's (EditLoadClusterOpHandlerTests), 318/319/323 minefields'.</para>
@@ -1305,7 +1307,7 @@ namespace Fdp.Core
         /// <summary>⭐ AQ104 E ③ (backend) — <c>DoorHeard</c>: the door state this node's sound system last heard, so a change makes a
         /// sound once (R-3039: a system's memory is a component). Local, recorded. 448 free on every lane by a census, 2026-10-25.</summary>
         public const int DoorHeard = 448;
-        // ── coordinator / a new lane: 476–495 (R-2056) ──
+        // ── coordinator / a new lane: 476–495 (R-2056) · then 500–511 (R-4303 D-1; 496–499 were already taken) ──
         /// <summary>⭐ CE-4046 ② (backend, for the COORDINATOR's handoff "Replay Recording Fixes"; backend's 434–449 is full) —
         /// <c>AirFollower</c>: an aircraft's follower state on its <c>AirPath</c>, unmanaged, recorded. 476 free on every lane, 2026-10-26.</summary>
         public const int AirFollower = 476;
