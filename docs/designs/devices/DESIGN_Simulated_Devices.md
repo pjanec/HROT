@@ -2477,6 +2477,8 @@ no table. The zero is one angle, solved by the same integrator, and the trainee'
 
 *build-state: READY-TO-BUILD. Step 0 of R-1 is the weapon-mode MOCKUP (R-4143: no UI built without one) — drawn by the builder over `scripts/mockup_kit.py`, beside the other device mockups, before any code.*
 
+⭐ **Step 0 DONE (`2026-11-30`, backend):** [`mockups/devices-hud-rifle.svg`](mockups/devices-hud-rifle.svg) (`scripts/gen-devices-rifle-mockup.py`), panels **33–36**: WEAPON mode SAFE (a press fires nothing) · SINGLE (one press, one shot; the strike on the face is the world) · AUTO held (STEADY worsens) · POINT mode (`P`; the chips clickable again, the lever steps in a pause, a trigger press in a pause refused — DCP-3). Keys `P` (weapon / point) and `Y` (the MODE lever) are PROPOSALS — free in the Embodied keymap (`V` is the station's next view). The bore-line crosshair is white while SAFE, red when it would fire, dimmed in POINT.
+
 | slice | decisions | proof | unblocks |
 |---|---|---|---|
 | **R-1** (CE-4783) — the device, the crosshair weapon mode, ONE fire path | D-185 (minus `MagRelease`, D-196) · D-186 · D-190 · D-193 · D-195 · D-196 · D-197 · D-198 — the 3.13g-R rows WIN over D-185–D-192 | `dv-rifle-crosshair` (D-192: the hit, its zone, `Steadiness` in expect rows; safety on ⇒ nothing fires; Single = one shot per press); rails per decision, red-proved; the parallel checks + `stepped-hash.py --threads 1,4,8` | the marksmanship scoring (TR-S1b, coordinator) · CE-4736's `tr-checkin-no-kit` (kit picked by the rifle's mount) |
