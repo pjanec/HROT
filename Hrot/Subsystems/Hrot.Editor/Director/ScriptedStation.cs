@@ -197,6 +197,8 @@ namespace Hrot.Editor.Director
         /// ⭐ CE-4726a (§32 SE-3) — this station DRIVES a man it did not possess itself: the training seat of the SAME station id (<c>TrainingSeats</c>) took him through the deploy flow, so the
         /// scripted station only adopts him — <c>body</c> / <c>control</c> / <c>view</c> then work as after <see cref="Possess"/>, without a second possess (no race between two possessors).
         /// </summary>
+        public int BodyId => _body;
+
         public void Adopt(int networkId)
         {
             _body = networkId;

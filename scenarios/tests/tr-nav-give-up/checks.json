@@ -1,0 +1,107 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Training_Data_And_Rules.md \u00a734 (CE-4726c): the station flow driven through its do-rows \u2014 log in, choose N-1, start, give up. The verdict is the machine's: the attempt is Aborted, never Go, and N-2 stays locked. No golden: the step's scenario is loaded Live (wall-paced, Continuous), so snapshot and verdict TIMES jitter by milliseconds between runs and a golden is never 'same' \u2014 the machine verdict is the expect rows.",
+  "runFor": 60,
+  "do": [
+    {
+      "name": "bind",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "log in",
+      "at": 1.0,
+      "training": {
+        "login": {
+          "militaryId": "DEV-001",
+          "pin": "000000"
+        }
+      }
+    },
+    {
+      "name": "choose",
+      "at": 5.0,
+      "training": {
+        "choose": "N-1"
+      }
+    },
+    {
+      "name": "start",
+      "at": 9.0,
+      "training": {
+        "start": true
+      }
+    },
+    {
+      "name": "give up",
+      "at": 40.0,
+      "training": {
+        "giveUp": true
+      }
+    },
+    {
+      "name": "close",
+      "at": 50.0,
+      "training": {
+        "closeDebrief": true
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "he is logged in and choosing",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "choosing",
+      "after": "log in",
+      "before": "choose"
+    },
+    {
+      "name": "the flow runs the step",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "running",
+      "after": "start",
+      "before": "give up"
+    },
+    {
+      "name": "giving up ends the attempt Aborted",
+      "on": "training",
+      "path": "lastAttempt.outcome",
+      "op": "==",
+      "value": "aborted",
+      "atEnd": true
+    },
+    {
+      "name": "the attempt is of step N-1",
+      "on": "training",
+      "path": "lastAttempt.step",
+      "op": "==",
+      "value": "N-1",
+      "atEnd": true
+    },
+    {
+      "name": "N-2 stays locked",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).step(N-2).state",
+      "op": "==",
+      "value": "locked",
+      "atEnd": true
+    },
+    {
+      "name": "the flow is back at the step list",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "choosing",
+      "after": "close",
+      "atEnd": true
+    }
+  ]
+}

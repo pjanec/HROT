@@ -965,7 +965,7 @@ public sealed class ScenarioChecksTests
         string nas = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hrot-tgfresh-" + Guid.NewGuid().ToString("N"));
         try
         {
-            var own = Hrot.Training.Hosting.TrainingHost.ForNas(nas).UseDevCatalogue();
+            var own = Hrot.Training.Hosting.TrainingHost.ForNas(nas);
             Assert.True(own.Store.PutAreas(new Hrot.Training.Contracts.AreasRecord { Areas = new[] { new Hrot.Training.Contracts.AreaRecord { Id = "navigation", Name = "Nav" } } }).Ok);
             Assert.True(own.Store.PutTrainee(new Hrot.Training.Contracts.TraineeRecord { Key = "dev-trainee-1", MilitaryId = "DEV-001", Dev = true, Unit = "dev" }, 0).Ok);
             Assert.True(own.Store.PutTrainee(new Hrot.Training.Contracts.TraineeRecord { Key = "real-1", MilitaryId = "R-1", Dev = false, Unit = "real" }, 0).Ok);

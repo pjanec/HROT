@@ -132,6 +132,10 @@ namespace Hrot.Editor.Director
 
         /// <summary>⭐ SD-S5e (<c>do: body</c>) — drives the possessed BODY: walk to a unit / point, press USE once on a unit; null when taken, else why not.</summary>
         string? Body(StationAction action, double rel) => "this station cannot drive the body";
+
+        /// <summary>⭐ CE-4726c — the man the station drives now (0 = none), and <see cref="Adopt"/>: drive a man the station's TRAINING SEAT took through the deploy flow (no second possess).</summary>
+        int BodyId => 0;
+        void Adopt(int networkId) { }
     }
 
     /// <summary>One expectation's verdict: <see cref="Time"/> is when it held (or, for <c>never</c>, when it was broken).</summary>
@@ -810,7 +814,14 @@ namespace Hrot.Editor.Director
 
         /// <summary>⭐ CE-4732 (TG-4) — the man a check-in ROW brought: the world's own answer by name, else the man stamped with that row's accepted check-in id.</summary>
         internal int? ManOfCheckIn(string row)
-            => _w.TraineeMan(row) ?? (TrainingAnswers.CheckIns.TryGetValue(row, out var ci) && ci.Ok ? _w.TraineeManById(ci.Value!.CheckIn) : null);
+            => FlowManOf(row) ?? _w.TraineeMan(row) ?? (TrainingAnswers.CheckIns.TryGetValue(row, out var ci) && ci.Ok ? _w.TraineeManById(ci.Value!.CheckIn) : null);
+
+        /// <summary>⭐ CE-4726c — <c>trainee:flow(n)</c>: the man station n's training flow spawned (the flow's own check-in has no row name); null when there is none yet.</summary>
+        private int? FlowManOf(string row)
+        {
+            if (!row.StartsWith("flow(", StringComparison.Ordinal) || !row.EndsWith(')') || !int.TryParse(row.AsSpan(5, row.Length - 6), NumberStyles.None, CultureInfo.InvariantCulture, out int n)) return null;
+            return _w.TrainingSeats?.ExistingFlow(n) is { ManNetId: > 0 } f ? f.ManNetId : null;
+        }
 
         private IEnumerable<int> UnitsNamed(string who)
         {
@@ -1624,6 +1635,8 @@ namespace Hrot.Editor.Director
             if (_w.StationAt(st.Station) is not { } station) why = st.Station == 1 ? "this host has no station to drive" : $"this host has no station {st.Station} to drive";
             else
             {
+                // ⭐ CE-4726c — the man a station's training flow spawned for it is the one the body / control rows drive (SE-3: the seat possessed him; the scripted station adopts)
+                if (st.Kind is "body" or "control" or "view" or "click" && _w.TrainingSeats?.ExistingFlow(st.Station) is { ManNetId: > 0 } flowOf && station.BodyId != flowOf.ManNetId) station.Adopt(flowOf.ManNetId);
                 int? IdOf(string? name) => name == null ? null : TraineeRef.Is(name) ? ManOfCheckIn(TraineeRef.CheckInOf(name)) : _w.Named().Where(x => string.Equals(x.Name, name, StringComparison.Ordinal)).Select(x => (int?)x.Id).FirstOrDefault();
                 why = st.Kind switch
                 {

@@ -1,0 +1,13 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "test-town",
+  "description": "What: the training station flow end to end on the first navigation step (CE-4726c). This scenario is only the host the editor starts in; the do-rows bind station 1, log dev-trainee-1 in, choose N-1, press Start (the editor loads scenarios/training/navigation/nav-n1-three-checkpoints Live and spawns him through the station's seat), walk him through the three checkpoints with the scripted station, and close the debrief. Judge: the flow reaches Running, the attempt ends Go (his member root Achieved), is recorded under the run, N-2 opens, and the flow is back at the step list."
+ },
+ "entities": {}
+}

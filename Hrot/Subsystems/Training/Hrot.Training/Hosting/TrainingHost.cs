@@ -9,7 +9,7 @@ public sealed class TrainingHost
     public string NasRoot { get; }
     public JsonFolderTrainingStore Store { get; }
     public AdjustableTrainingClock Clock { get; }
-    /// <summary>The TEMPORARY dev catalogue (<see cref="UseDevCatalogue"/>) — the composite's fallback, removed with the navigation scenarios (§27 HB-4).</summary>
+    /// <summary>The in-memory fallback of the composite (rails add steps here); empty on a real host — the navigation scenarios' headers answer (§27 HB-4, CE-4725 part 2).</summary>
     public InMemoryStepCatalog Steps { get; }
     /// <summary>⭐ §27 HB-3 — the step catalogue read from the NAS scenarios and macros headers.</summary>
     public HeaderStepCatalog Headers { get; }
@@ -22,13 +22,13 @@ public sealed class TrainingHost
     public TrainingService Core { get; }
     public EmbeddedTrainingService Service { get; }
 
-    private TrainingHost(string nasRoot, TrainingServiceOptions? options, IStationCatalog? stations)
+    private TrainingHost(string nasRoot, TrainingServiceOptions? options, IStationCatalog? stations, string? contentRoot)
     {
         NasRoot = nasRoot;
         Clock = new AdjustableTrainingClock();
         Store = new JsonFolderTrainingStore(Path.Combine(nasRoot, "training"), Clock);
         Steps = new InMemoryStepCatalog();
-        Headers = new HeaderStepCatalog(Path.Combine(nasRoot, "scenarios"), Path.Combine(nasRoot, "macros"), StepScenario);
+        Headers = new HeaderStepCatalog(Path.Combine(contentRoot ?? nasRoot, "scenarios"), Path.Combine(contentRoot ?? nasRoot, "macros"), StepScenario);
         Catalogue = new CompositeStepCatalog(Headers, Steps);
         Equipment = stations;
         Stations = new InMemoryStationCatalog(stations);
@@ -47,25 +47,12 @@ public sealed class TrainingHost
         return null;
     }
 
-    /// <summary>
-    /// The DEV step catalogue (DESIGN_Training_Data_And_Rules §23 SV-7: "rails and the dev seed until CE-4725's header catalogue"): the four steps of the seeded
-    /// <c>nav-basic</c> plan, so a host over the seeded NAS can answer its offers. CE-4725's reader of scenario headers replaces it.
-    /// </summary>
-    public TrainingHost UseDevCatalogue()
-    {
-        string[] skills = { "navigation.route", "navigation.pace", "navigation.discipline" };
-        Steps.Add(new Contracts.StepInfo("nav-basic", "N-1", "navigation", 1, "training", skills))
-             .Add(new Contracts.StepInfo("nav-basic", "N-2", "navigation", 1, "rehearsal", skills))
-             .Add(new Contracts.StepInfo("nav-basic", "N-3", "navigation", 2, "training", skills))
-             .Add(new Contracts.StepInfo("nav-basic", "N-4", "navigation", 2, "rehearsal", skills));
-        return this;
-    }
-
     /// <summary>Builds the host over a NAS root. Pure construction: nothing is read or written until the first call.</summary>
+    /// <param name="contentRoot">⭐ CE-4725 part 2 — where the <c>scenarios/</c> and <c>macros/</c> the header catalogue reads live (default: <paramref name="nasRoot"/>); a verify run's temp host reads the REAL content.</param>
     /// <param name="stations">⭐ CE-4730 — the station catalogue (the editor passes a <c>FileStationCatalog</c> over the NAS's <c>stations.json</c> / <c>replicas.json</c>); null = empty.</param>
-    public static TrainingHost ForNas(string nasRoot, TrainingServiceOptions? options = null, IStationCatalog? stations = null)
+    public static TrainingHost ForNas(string nasRoot, TrainingServiceOptions? options = null, IStationCatalog? stations = null, string? contentRoot = null)
     {
         if (string.IsNullOrWhiteSpace(nasRoot)) throw new ArgumentException("A NAS root is required.", nameof(nasRoot));
-        return new TrainingHost(nasRoot, options, stations);
+        return new TrainingHost(nasRoot, options, stations, contentRoot);
     }
 }

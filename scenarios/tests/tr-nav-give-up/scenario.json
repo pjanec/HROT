@@ -1,0 +1,13 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "test-town",
+  "description": "What: giving a navigation attempt up (CE-4726c). Bind station 1, log dev-trainee-1 in, choose N-1, press Start, then Give up while he stands at the start. Judge: the attempt ends Aborted (never Go), is recorded, N-2 stays locked, and the flow is back at the step list."
+ },
+ "entities": {}
+}
