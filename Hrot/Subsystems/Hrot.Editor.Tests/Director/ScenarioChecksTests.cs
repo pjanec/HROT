@@ -889,6 +889,27 @@ public sealed class ScenarioChecksTests
     }
 
     /// <summary>
+    /// ⭐ CE-4732 (TG-4) — <c>who: "trainee:&lt;row&gt;"</c> resolves to the man the deploy server STAMPED with that row's check-in: the editor world finds the man whose
+    /// <c>TraineeOf.CheckIn</c> is the service's check-in id, and the verifier maps the row name to that id. 🔴 Red-proof: <c>TraineeManById</c> → null ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE4732_ATraineeRow_ResolvesToTheManStampedWithItsCheckIn()
+    {
+        using var repo = new EntityRepository();
+        repo.RegisterComponent<Hrot.Common.TraineeOf>();
+        repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+        foreach (var (net, ci) in new[] { (501, "ci-other"), (502, "ci-mine") })
+        {
+            var e = repo.CreateEntity();
+            repo.AddComponent(e, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = net });
+            repo.AddComponent(e, new Hrot.Common.TraineeOf { TraineeKey = new Fdp.Core.FixedString64("k"), CheckIn = new Fdp.Core.FixedString32(ci) });
+        }
+        var world = new Hrot.Editor.Director.EditorVerifyWorld(() => repo, new Units(), _ => null, () => null);
+        Assert.Equal(502, world.TraineeManById("ci-mine"));
+        Assert.Null(world.TraineeManById("ci-none"));
+    }
+
+    /// <summary>
     /// ⭐ TG-5 — every verify run gets a FRESH training host: a temp copy of the NAS training tree (definitions and the DEV roster — never an attempt, an event or a
     /// real trainee), a fresh service, the clock FROZEN at 2026-01-01T00:00:00Z; a second run sees no check-in of the first and the clock reads the fixed start; the
     /// editor's own host is untouched and stands again at the end. 🔴 Red-proof: the run reusing the editor's host ⇒ red.

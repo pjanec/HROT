@@ -167,4 +167,28 @@ public sealed class TheTrainingRoutesTests : IClassFixture<TrainingEditorFixture
         Assert.Same(editorHost, service!.TrainingHostInUse);
         Assert.Equal(System.Net.HttpStatusCode.OK, _f.Call("GET", "/training/clock").Status);   // not "training is not hosted here"
     }
+
+    /// <summary>⭐ CE-4730 — the editor's training service knows the INSTALLER'S stations and replicas: its host's catalogue is the files' (seeded from
+    /// <c>training/stations.json</c> + <c>equipment/replicas.json</c>), never the empty in-memory one. 🔴 Mutation: the editor not passing <c>stations:</c> ⇒ red.</summary>
+    [Fact(Timeout = 180_000)]
+    public void EditorTrainingServiceKnowsTheInstallersStations()
+    {
+        var host = _f.Editor.TrainingHost!;
+        Assert.IsType<Hrot.Training.FileStationCatalog>(host.Equipment);
+        Assert.NotNull(host.Stations.Station("desk-01"));
+        Assert.Equal("cabin", host.Stations.Station("cabin-1")!.Kind);
+        Assert.Equal(641L, host.Stations.Replica("B-V01")!.DeviceType);
+    }
+
+    /// <summary>⭐ CE-4732 — the forwarding rail (a production caller that HAS a dependency must pass it): the editor's COMPOSED deploy server holds the editor's
+    /// training gate, and that gate's service is the editor's own training host — so a trainee request is checked against the service the station checked in with.
+    /// 🔴 Mutation: the bootstrapper not passing <c>training:</c> to the pack ⇒ the processor's gate is null ⇒ red.</summary>
+    [Fact(Timeout = 180_000)]
+    public void EditorDeployServerAsksItsTrainingService()
+    {
+        var pack = _f.Editor.CapabilitiesForTest.OfType<Hrot.Gameplay.GameplayServerPack>().Single();
+        Assert.NotNull(pack.Processor);
+        Assert.Same(_f.Editor.TrainingGate, pack.Processor!.Training);
+        Assert.Same(_f.Editor.TrainingHost!.Service, pack.Processor.Training!.Service);
+    }
 }

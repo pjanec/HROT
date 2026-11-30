@@ -93,6 +93,18 @@ namespace Fdp.Toolkit.Orchestration
             var plans = Path.Combine(source, "plans");
             if (Directory.Exists(plans)) CopyTree(plans, Path.Combine(target, "plans"), label + "/plans", written);
 
+            // ⭐ CE-4730 (training data-and-rules §22 SD-6, stations §8 / §9) — the EQUIPMENT files are the INSTALLER'S (measured calibrations, the site's
+            //   stations and replicas): the repo's dev files are copied ONLY when the target has none — ⛔ an existing one is never overwritten
+            foreach (var rel in new[] { "stations.json", Path.Combine("equipment", "replicas.json") })
+            {
+                var src = Path.Combine(source, rel);
+                var dst = Path.Combine(target, rel);
+                if (!File.Exists(src) || File.Exists(dst)) continue;
+                Directory.CreateDirectory(Path.GetDirectoryName(dst)!);
+                File.Copy(src, dst);
+                written.Add(label + "/" + rel.Replace('\\', '/'));
+            }
+
             // the roster first, so a credential's target record is judged after it
             foreach (var folder in new[] { "trainees", "instructors" })
                 foreach (var file in JsonFilesIn(Path.Combine(source, folder)))

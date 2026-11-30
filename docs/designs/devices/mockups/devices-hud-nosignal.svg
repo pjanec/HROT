@@ -1,0 +1,57 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1400' height='600' viewBox='0 0 1400 600'>
+<rect x='0' y='0' width='1400' height='600' fill='#1B1B1F' rx='0' opacity='1'/>
+<text x='20' y='26' fill='#E8E8EE' font-size='14' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Training stations — NO SIGNAL on a replica-served device  (CE-4737, DESIGN_Training_Stations_And_Equipment §19 TST-16)</text>
+<text x='20' y='44' fill='#8A8A96' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Full colour = SPECIFIED · grey dashed + 'unchanged' = CONTEXT · the scene is illustrative · one banner for EVERY replica-served device type.</text>
+<text x='30' y='96' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>20 · the replica's feed is lost (none heard for 2 s) — the banner</text>
+<rect x='30' y='110' width='640' height='198.00000000000003' fill='#7F9BB0'/>
+<rect x='30' y='308.0' width='640' height='162.0' fill='#5E7A4E'/>
+<rect x='30' y='110' width='640' height='360' fill='none' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<rect x='56' y='136' width='588' height='308' fill='none' rx='0' stroke='#8A8A96' stroke-width='1' stroke-dasharray='5 4' opacity='1'/>
+<text x='70' y='160' fill='#A0A0AA' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='0.8' xml:space='preserve'>LASER DESIGNATOR</text>
+<text x='70' y='180' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='0.8' xml:space='preserve'>STATE  STANDBY</text>
+<text x='70' y='199' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='0.8' xml:space='preserve'>CODE  1688</text>
+<line x1='340.0' y1='290.0' x2='304.0' y2='290.0' stroke='#C8C8D0' stroke-width='1.2' stroke-dasharray='4 3'/>
+<line x1='360.0' y1='290.0' x2='396.0' y2='290.0' stroke='#C8C8D0' stroke-width='1.2' stroke-dasharray='4 3'/>
+<line x1='350.0' y1='280.0' x2='350.0' y2='244.0' stroke='#C8C8D0' stroke-width='1.2' stroke-dasharray='4 3'/>
+<line x1='350.0' y1='300.0' x2='350.0' y2='336.0' stroke='#C8C8D0' stroke-width='1.2' stroke-dasharray='4 3'/>
+<rect x='180' y='414' width='78' height='24' fill='none' rx='4' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='219' y='430' fill='#A0A0AA' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='0.8' xml:space='preserve'>POWER</text>
+<rect x='268' y='414' width='78' height='24' fill='none' rx='4' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='307' y='430' fill='#A0A0AA' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='0.8' xml:space='preserve'>LASE</text>
+<rect x='356' y='414' width='78' height='24' fill='none' rx='4' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='395' y='430' fill='#A0A0AA' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='0.8' xml:space='preserve'>CODE</text>
+<rect x='444' y='414' width='78' height='24' fill='none' rx='4' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='483' y='430' fill='#A0A0AA' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='0.8' xml:space='preserve'>RANGE</text>
+<text x='662' y='462' fill='#8A8A96' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>the device's own HUD — unchanged (context)</text>
+<rect x='230.0' y='132' width='240' height='46' fill='#000000' rx='4' stroke='#F2C033' stroke-width='2' opacity='0.7'/>
+<rect x='230.0' y='132' width='240' height='46' fill='none' rx='4' stroke='#F2C033' stroke-width='2' opacity='1'/>
+<text x='350.0' y='153' fill='#F2C033' font-size='17' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>NO SIGNAL</text>
+<text x='350.0' y='170' fill='#E8E8EE' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>replica R-0417</text>
+<text x='730' y='96' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>21 · the replica is heard again — no banner</text>
+<rect x='730' y='110' width='640' height='198.00000000000003' fill='#7F9BB0'/>
+<rect x='730' y='308.0' width='640' height='162.0' fill='#5E7A4E'/>
+<rect x='730' y='110' width='640' height='360' fill='none' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<rect x='756' y='136' width='588' height='308' fill='none' rx='0' stroke='#8A8A96' stroke-width='1' stroke-dasharray='5 4' opacity='1'/>
+<text x='770' y='160' fill='#A0A0AA' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='0.8' xml:space='preserve'>LASER DESIGNATOR</text>
+<text x='770' y='180' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='0.8' xml:space='preserve'>STATE  STANDBY</text>
+<text x='770' y='199' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='0.8' xml:space='preserve'>CODE  1688</text>
+<line x1='1040.0' y1='290.0' x2='1004.0' y2='290.0' stroke='#C8C8D0' stroke-width='1.2' stroke-dasharray='4 3'/>
+<line x1='1060.0' y1='290.0' x2='1096.0' y2='290.0' stroke='#C8C8D0' stroke-width='1.2' stroke-dasharray='4 3'/>
+<line x1='1050.0' y1='280.0' x2='1050.0' y2='244.0' stroke='#C8C8D0' stroke-width='1.2' stroke-dasharray='4 3'/>
+<line x1='1050.0' y1='300.0' x2='1050.0' y2='336.0' stroke='#C8C8D0' stroke-width='1.2' stroke-dasharray='4 3'/>
+<rect x='880' y='414' width='78' height='24' fill='none' rx='4' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='919' y='430' fill='#A0A0AA' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='0.8' xml:space='preserve'>POWER</text>
+<rect x='968' y='414' width='78' height='24' fill='none' rx='4' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='1007' y='430' fill='#A0A0AA' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='0.8' xml:space='preserve'>LASE</text>
+<rect x='1056' y='414' width='78' height='24' fill='none' rx='4' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='1095' y='430' fill='#A0A0AA' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='0.8' xml:space='preserve'>CODE</text>
+<rect x='1144' y='414' width='78' height='24' fill='none' rx='4' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='1183' y='430' fill='#A0A0AA' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='0.8' xml:space='preserve'>RANGE</text>
+<text x='1362' y='462' fill='#8A8A96' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>the device's own HUD — unchanged (context)</text>
+<text x='30' y='500' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>SPECIFIED banner: box 240 × 46 (mockup px) at top centre, y 22; black 70 % with an amber rim (2, #F2C033); 'NO SIGNAL' bold 17 amber; 'replica &lt;id>' 10.5 #E8E8EE (a HUD text holds 32 bytes: no advice line).</text>
+<text x='30' y='514' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>A HUD click (a Virtual source) while the replica is silent does NOT clear the banner — only a Replica or Tracker source does.</text>
+<text x='30' y='528' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>SPECIFIED: one projector (NoSignalHudGizmo) for every replica-served device — drawn when the device is Operated, this node runs its brain, and</text>
+<text x='30' y='542' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>  DeviceInputBinding.NoSignal (no Replica / Tracker source heard within DeviceInputMerge.SignalSeconds = 2 s). A device with no ReplicaOf never has a binding ⇒ never a banner.</text>
+<text x='30' y='556' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>PROPOSAL: the place (top centre, clear of every device HUD's top-left status block and bottom chips) and the wording.</text>
+<text x='30' y='570' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Judged by tr-device-replica-drop ① (the HUD shows no signal within the expiry) and ③ (the feed returns ⇒ it clears).</text>
+</svg>

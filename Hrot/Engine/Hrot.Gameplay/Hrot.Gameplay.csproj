@@ -10,6 +10,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Hrot.Core\Hrot.Core.csproj" />
     <ProjectReference Include="..\Hrot.Common\Hrot.Common.csproj" />
+    <ProjectReference Include="..\..\Subsystems\Training\Hrot.Training.Contracts\Hrot.Training.Contracts.csproj" />   <!-- ⭐ CE-4732 — the deploy server asks the training service (TST-8); BCL-only contracts -->
     <ProjectReference Include="..\..\..\FDP\Engine\Fdp.Core\Fdp.Core.csproj" />
     <ProjectReference Include="..\..\..\FDP\Toolkits\Fdp.Toolkits\Fdp.Toolkits.csproj" />
   </ItemGroup>

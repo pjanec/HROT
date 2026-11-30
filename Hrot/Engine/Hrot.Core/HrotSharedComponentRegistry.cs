@@ -46,6 +46,9 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<EntityInfo>();                                         // EntityInfoIngressTranslator
         world.RegisterComponent<Hrot.Common.DeployRole>();                             // ⭐ Player Join S2 — a role, a spawn area, the gameplay settings (authored; read by the gameplay server pack)
         world.RegisterComponent<Hrot.Common.SpawnArea>();
+        world.RegisterComponent<Hrot.Common.TraineeOf>();   // ⭐ CE-4732 (training TST-4) — whose man this is, stamped by the deploy server
+        world.RegisterComponent<Hrot.Common.CabinOf>();       // ⭐ CE-4750 (training TST-9) — the cabin a vehicle serves
+        world.RegisterComponent<Hrot.Common.CabinPosition>(); // ⭐ CE-4750 (TST-10, E-67) — the station controlling a seated cabin man
         world.RegisterComponent<Hrot.Common.GameplaySettings>();
         world.RegisterComponent<Hrot.Common.Playable>();                              // ⭐ Player Join D-9 — a unit a Player may deploy into (authored; read by the gameplay server pack)
         world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitSubordinate>();          // read by EntityInfoIngressTranslator
@@ -271,6 +274,10 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DevicePanel>();     // ⭐ S1c — a device's generic panel outputs, on change
         world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.ControlledEntities>();   // ⭐ SD-S2c (D-147) — what a device commands (authored; ControlledBy indexes it)
         world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.RemoteControl>();        // ⭐ SD-S2c (D-104) — the ground station's command on itself
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DriveControl>();         // ⭐ CE-4748 (training §21 E-63) — the driver device's command on itself
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.ReplicaOf>();            // ⭐ CE-4734 (training E-31) — the replica a device serves
+        world.RegisterManagedComponent<Fdp.Toolkit.Behavior.Devices.DeviceParams>();  // ⭐ CE-4735 (training E-45) — a device's params, set once at creation
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceInputBinding>();   // ⭐ CE-4737 (training TST-16) — which replica feeds the device, and whether it is heard
         world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceView>();           // ⭐ SD-S2c (D-109) — the entity a view bound to the device films through
         world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.FireControl>();          // SD-S4 (D-76) - what a fire-control device asks of its weapon (the device writes it on itself)
         world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.GuidedFlight>();         // SD-S4 (D-88) - the flight of the device's round (the muscle writes it on the device)

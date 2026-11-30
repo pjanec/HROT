@@ -32,6 +32,11 @@ namespace Fdp.Toolkit.Tkb.Domain
         public float MuzzleOffsetY { get; init; }
         public float MuzzleOffsetZ { get; init; }
 
+        /// <summary>⭐ CE-4736 (training stations §19 TST-12) — the weapon's NAME in the type catalogue (<c>"M4_Carbine"</c>, <c>"M1014_Shotgun"</c>): the mount's
+        /// identity a device type names in <see cref="DeviceDefDto.WeaponMountType"/> (a rifle replica fires an M4), so the deploy server picks the role's kit
+        /// whose man carries it. Empty = unnamed (a thrown grenade, an older type).</summary>
+        public string WeaponType { get; init; } = "";
+
         /// <summary>TKB GUID of the weapon entity mounted here. Zero = no weapon linked.</summary>
         [WeaponRef]
         public ulong WeaponGuid { get; init; }

@@ -218,6 +218,10 @@ namespace Fdp.Toolkit.Behavior.Tests
             public void Dispose() => W.Dispose();
         }
 
+        // ⭐ CE-4737's binding rail lives in Hrot.SimHost.Tests (DeviceInputBindingTests): ⛔ not here — this project's ReplayBrowser harness claims ids 296–299
+        //   for test structs, and ComponentTypeRegistry is process-global (a second type on one id THROWS), so registering DeviceInputBinding (297) /
+        //   ReplicaOf (295) here would pass or fail by test order.
+
         /// <summary>⭐ D-138 / D-141 — two sources press the same button in ONE frame (the replica's button, a HUD click beside it): the DEVICE counts BOTH; the HUD's
         /// press-only event leaves the replica's axis and the look untouched. 🔴 Red-proof (compiles): the merge SETS the counter (<c>= Count</c>) instead of adding ⇒ 1.</summary>
         [Fact]

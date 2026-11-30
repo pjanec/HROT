@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Fbt;
 using Fbt.Compiler;
@@ -25,11 +26,19 @@ namespace Hrot.AI.Behaviors.Devices.Binoculars
     /// </summary>
     public static class BinocularsBehavior
     {
+        /// <summary>⭐ CE-4735 — the step whose magnification is <paramref name="zoom"/> (0 or none matching ⇒ the default step).</summary>
+        public static int StepOf(float zoom)
+        {
+            var steps = BinocularsZoom.Steps;
+            for (int i = 0; i < steps.Length; i++) if (steps[i] == zoom) return i;
+            return BinocularsZoom.DefaultStep;
+        }
+
         [StructLayout(LayoutKind.Sequential)]
         public struct BinocularsParams
         {
-            /// <summary>None yet — the steps are placeholders until the TKB type (<see cref="BinocularsZoom"/>).</summary>
-            public byte Reserved;
+            /// <summary>⭐ CE-4735 — the magnification it starts at (its params' <c>zoom</c>); 0 = the default step.</summary>
+            public float StartZoom;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -48,11 +57,28 @@ namespace Hrot.AI.Behaviors.Devices.Binoculars
         }
 
         [BehaviorResolver(BehaviorNames.DeviceBinoculars)]
-        public static void Resolve(in NoParams authored, ref BinocularsBlackboard block, EntityRepository world, Entity self)
-            => block = default;
+        public static void Resolve(in BinocularsParamsJsonDto authored, ref BinocularsBlackboard block, EntityRepository world, Entity self)
+        {
+            block = default;
+            block.Params.StartZoom = authored.Zoom;   // ⭐ CE-4735 — its params (DeviceParams), validated before it was made
+        }
+
+        /// <summary>⭐ CE-4735 (training §19 TST-14) — the binoculars' params check: <c>zoom</c> absent / 0 or one of its steps, else the sentence naming the steps.</summary>
+        [BehaviorValidator(BehaviorNames.DeviceBinoculars)]
+        public static IEnumerable<string> Validate(string json)
+        {
+            BinocularsParamsJsonDto dto;
+            try { dto = System.Text.Json.JsonSerializer.Deserialize<BinocularsParamsJsonDto>(json, BehaviorParams.JsonOptions); }
+            catch (System.Text.Json.JsonException ex) { return new[] { $"params are not valid JSON — {ex.Message}" }; }
+            if (dto.Zoom == 0f) return Array.Empty<string>();
+            foreach (float step in BinocularsZoom.Steps) if (step == dto.Zoom) return Array.Empty<string>();
+            var allowed = new List<string>();
+            foreach (float step in BinocularsZoom.Steps) allowed.Add(step.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+            return new[] { $"zoom {dto.Zoom.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)} is not one of the binoculars' magnifications: {string.Join(", ", allowed)}" };
+        }
 
         // ⛔ Offered to nothing but a device: Requires DeviceInfo (BehaviorFit's AND), so no unit's task picker lists it.
-        [Behavior(BehaviorNames.DeviceBinoculars, Params = typeof(NoParams), Requires = new[] { typeof(DeviceInfo) },
+        [Behavior(BehaviorNames.DeviceBinoculars, Params = typeof(BinocularsParamsJsonDto), Requires = new[] { typeof(DeviceInfo) },
                   Description = "A device's logic: the binoculars (run by the device tick, never assigned).")]
         [BTreeDefinition(BehaviorNames.DeviceBinoculars, Curated = true, Group = "Library/Devices", ParamsType = typeof(BinocularsBlackboard))]
         public static BTreeBuilder<BinocularsBlackboard, BTreeContext> BuildTree()
@@ -64,7 +90,7 @@ namespace Hrot.AI.Behaviors.Devices.Binoculars
         public static NodeStatus Tick(ref BinocularsParams p, ref BinocularsWork ws, Entity self, EntityRepository world)
         {
             ref var st = ref UnitMemory.Ref<BinocularsState>(world, self);
-            if (st.Ready == 0) { st.Zoom = BinocularsZoom.DefaultStep; st.Ready = 1; }
+            if (st.Ready == 0) { st.Zoom = (byte)StepOf(p.StartZoom); st.Ready = 1; }
             Span<int> moved = stackalloc int[BinocularsChannels.Count];
             DevicePressReader.Read(world, self, ref st.Presses, moved);
             int top = BinocularsZoom.Steps.Length - 1;

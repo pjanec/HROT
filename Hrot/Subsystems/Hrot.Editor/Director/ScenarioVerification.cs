@@ -78,6 +78,10 @@ namespace Hrot.Editor.Director
         /// Backend's CE-4732 implements it from <c>TraineeOf.checkIn</c>.</summary>
         int? TraineeMan(string checkIn) => null;
 
+        /// <summary>⭐ CE-4732 (TG-4) — the network id of the man whose <c>TraineeOf.CheckIn</c> is the SERVICE's check-in id <paramref name="checkInId"/>; null = none.
+        /// The verifier maps a row name to that id (its accepted check-in) and asks here when <see cref="TraineeMan"/> knows none.</summary>
+        int? TraineeManById(string checkInId) => null;
+
         /// <summary>⭐ CE-4723 (TG-5) — a verify run begins: the host builds its fresh training host. No-op where there is none.</summary>
         void BeginTrainingRun() { }
 
@@ -801,11 +805,15 @@ namespace Hrot.Editor.Director
             return parsed.Ok && Compare(TrainingPath.Read(host, TrainingAnswers, parsed), c.Op, c.Value);
         }
 
+        /// <summary>⭐ CE-4732 (TG-4) — the man a check-in ROW brought: the world's own answer by name, else the man stamped with that row's accepted check-in id.</summary>
+        internal int? ManOfCheckIn(string row)
+            => _w.TraineeMan(row) ?? (TrainingAnswers.CheckIns.TryGetValue(row, out var ci) && ci.Ok ? _w.TraineeManById(ci.Value!.CheckIn) : null);
+
         private IEnumerable<int> UnitsNamed(string who)
         {
             if (TraineeRef.Is(who))   // ⭐ CE-4723 (TG-4) — the man a check-in brought, through the world's seam (none yet ⇒ no unit)
             {
-                if (_w.TraineeMan(TraineeRef.CheckInOf(who)) is { } man) yield return man;
+                if (ManOfCheckIn(TraineeRef.CheckInOf(who)) is { } man) yield return man;
                 yield break;
             }
             // ⭐ R-8335 (agg-behaviors, cross-lane) — a NETWORK ID names the unit too, as the near / task cues already read it (WorldUnits.Resolve): an
@@ -1513,7 +1521,7 @@ namespace Hrot.Editor.Director
                 if (a.Station is { } st) { ApplyStation(a, st, rel); return; }
                 if (a.Training is { } tr) { ApplyTraining(a, tr, rel); return; }
                 if (a.Clock is { } ck) { ApplyClock(a, ck, rel); return; }
-                var ids = TraineeRef.Is(a.Who) ? (_w.TraineeMan(TraineeRef.CheckInOf(a.Who)) is { } man ? new List<int> { man } : new List<int>())   // ⭐ CE-4723 (TG-4)
+                var ids = TraineeRef.Is(a.Who) ? (ManOfCheckIn(TraineeRef.CheckInOf(a.Who)) is { } man ? new List<int> { man } : new List<int>())   // ⭐ CE-4723 (TG-4)
                     : _w.Named().Where(x => a.Who.StartsWith('*') ? x.Name.Contains(a.Who[1..], StringComparison.Ordinal)
                                                                        : string.Equals(x.Name, a.Who, StringComparison.Ordinal))
                                     .Select(x => x.Id).Distinct().ToList();
@@ -1580,7 +1588,7 @@ namespace Hrot.Editor.Director
             if (_w.StationAt(st.Station) is not { } station) why = st.Station == 1 ? "this host has no station to drive" : $"this host has no station {st.Station} to drive";
             else
             {
-                int? IdOf(string? name) => name == null ? null : TraineeRef.Is(name) ? _w.TraineeMan(TraineeRef.CheckInOf(name)) : _w.Named().Where(x => string.Equals(x.Name, name, StringComparison.Ordinal)).Select(x => (int?)x.Id).FirstOrDefault();
+                int? IdOf(string? name) => name == null ? null : TraineeRef.Is(name) ? ManOfCheckIn(TraineeRef.CheckInOf(name)) : _w.Named().Where(x => string.Equals(x.Name, name, StringComparison.Ordinal)).Select(x => (int?)x.Id).FirstOrDefault();
                 why = st.Kind switch
                 {
                     "possess" => IdOf(st.Who) is { } who ? station.Possess(who) : NoMan(st.Who, "unit"),
@@ -1593,6 +1601,8 @@ namespace Hrot.Editor.Director
             if (why != null) ActionProblems.Add($"do at {when}: {st.Kind}: {why}");
             if (a.Name != null && st.Kind != "pause") _book.Record(a.Name, rel);
         }
+
+        private int? ManOfCheckIn(string row) => _book.ManOfCheckIn(row);
 
         private static string NoMan(string? who, string what) => TraineeRef.Is(who) ? $"no man for check-in {TraineeRef.CheckInOf(who!)} yet" : $"no {what} '{who}'";
 

@@ -140,6 +140,7 @@ namespace Fdp.Toolkit.Behavior.Devices
         [InlineArray(Fields)] private struct Bytes { private byte _e; }
         [InlineArray(Fields)] private struct Times { private double _e; }
         [InlineArray(DeviceInputSources.Kinds)] private struct Seqs { private uint _e; }
+        [InlineArray(DeviceInputSources.Kinds)] private struct Heards { private double _e; }
 
         private struct State
         {
@@ -148,6 +149,7 @@ namespace Fdp.Toolkit.Behavior.Devices
             public StationId Station;   // the station the sequences belong to (a new operator re-bases)
             public Seqs LastSeq;
             public byte SeqKnown;    // bit k: LastSeq[k] is valid
+            public Heards HeardAt;   // ⭐ CE-4737 — when source k was last heard (wall s); valid where SeqKnown has bit k
         }
 
         private readonly System.Collections.Generic.Dictionary<long, State> _states = new();
@@ -182,6 +184,7 @@ namespace Fdp.Toolkit.Behavior.Devices
 
             byte prio = DeviceInputSources.Priority(e.Source);
             double now = Clock();
+            st.HeardAt[k] = now;
             ref var c = ref input.Control;
             if ((e.PoseMask & DeviceInputEvent.OrientationPresent) != 0 && May(ref st, FOrientation, prio, now))
             { c.Orientation = e.Orientation; c.Trackers |= DeviceControl.OrientationPresent; }
@@ -215,6 +218,30 @@ namespace Fdp.Toolkit.Behavior.Devices
                 }
             }
             return true;
+        }
+
+        /// <summary>⭐ CE-4737 (training TST-16) — how long a source stays HEARD after its last event (s, wall): two heals (<see cref="DeviceInputEncoder.HealSeconds"/>), so a
+        /// live source that changes nothing still re-sends within the window. ⚠ Not the field hold (<see cref="HoldSeconds"/>, 0.5 s) — shorter than a heal, it would
+        /// flicker <i>no signal</i> on a quiet live replica.</summary>
+        public const double SignalSeconds = 2 * DeviceInputEncoder.HealSeconds;
+
+        /// <summary>⭐ CE-4737 — the sources of <paramref name="device"/> heard within <see cref="SignalSeconds"/> of <paramref name="now"/>: the highest-priority one in
+        /// <paramref name="best"/>, and whether a PHYSICAL one (a replica or a tracker) is among them. False when none is heard. 0 B.</summary>
+        public bool Heard(Entity device, double now, out DeviceInputSource best, out bool physical)
+        {
+            best = DeviceInputSource.Virtual; physical = false;
+            if (!_states.TryGetValue(Key(device), out var st)) return false;
+            bool any = false; byte top = 0;
+            for (int k = 0; k < DeviceInputSources.Kinds; k++)
+            {
+                if ((st.SeqKnown & (1 << k)) == 0 || now - st.HeardAt[k] > SignalSeconds) continue;
+                var s = (DeviceInputSource)k;
+                byte p = DeviceInputSources.Priority(s);
+                if (!any || p > top) { best = s; top = p; }
+                any = true;
+                if (s is DeviceInputSource.Replica or DeviceInputSource.Tracker) physical = true;
+            }
+            return any;
         }
 
         /// <summary>D-139 — may a source of <paramref name="prio"/> write field <paramref name="f"/> now? Last writer wins unless a HIGHER priority wrote it

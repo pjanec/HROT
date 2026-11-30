@@ -54,6 +54,10 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// it in the tick-start view from its first tick (a cross-entity read cannot see a component added in the same frame).</summary>
         public bool RemoteStation { get; init; }
 
+        /// <summary>⭐ CE-4748 (training stations §21 E-63) — a DRIVER DEVICE: its command (<c>DriveControl</c>) is created WITH the device, so the vehicle it sits in
+        /// finds it in the tick-start view from its first tick (the <see cref="RemoteStation"/> rule).</summary>
+        public bool DriverControls { get; init; }
+
         /// <summary>SD-S4 (sec 3.13b D-76 / D-92) - a FIRE-CONTROL device (a launcher's sight unit, a control unit): its <c>FireControl</c> and <c>GuidedFlight</c> are created WITH the
         /// device, so the weapon's controller and the muscle find them in the tick-start view from the first tick.</summary>
         public bool FireControl { get; init; }
@@ -73,6 +77,11 @@ namespace Fdp.Toolkit.Tkb.Domain
 
         /// <summary>SD-S4 (sec 3.13b D-93) - seconds of SIM time the power-up self-test takes before STANDBY (0 = none: a box with a joystick).</summary>
         public float TestSeconds { get; init; }
+
+        /// <summary>⭐ CE-4736 (training stations §19 TST-12) — the weapon this device FIRES, by the mount's name (<see cref="WeaponMountDto.WeaponType"/>, e.g.
+        /// <c>"M4_Carbine"</c>): a rifle replica's device names its rifle. The deploy server picks the role's kit whose man carries a mount of that name (E-38: every
+        /// weapon device's, together); empty = no weapon (binoculars keep the role's own kit).</summary>
+        public string WeaponMountType { get; init; } = "";
 
         /// <summary>Where it can be mounted — a kit station by default (<see cref="MountKinds.Device"/>).</summary>
         public MountKinds MountKinds { get; init; } = MountKinds.Device;

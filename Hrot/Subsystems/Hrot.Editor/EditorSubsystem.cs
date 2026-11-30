@@ -713,6 +713,9 @@ namespace Hrot.Editor
         /// <summary>The AI-debug service, kept so late-built collaborators can be handed to it.</summary>
         private Hrot.Editor.DebugApi.DebugApiService? _debugApiService;
         private Hrot.Editor.Director.TrainingHostSlot? _trainingSlot;   // ⭐ CE-4722 — the ONE embedded training service this editor owns (⭐ CE-4723 TG-5: a verify run's fresh one stands in for it for the run's life)
+        private Hrot.Gameplay.TrainingGate? _trainingGate;   // ⭐ CE-4732 — the deploy server's door to the training host
+        /// <summary>⭐ CE-4732 — the editor's training gate (the training grammar binds its stations here, H-2).</summary>
+        public Hrot.Gameplay.TrainingGate? TrainingGate => _trainingGate;
 
         // ?? AI behavior hot-reload coordinator ?????????????????????????????????
 
@@ -1598,6 +1601,16 @@ namespace Hrot.Editor
             string isolatedTempRoot = Fdp.Toolkit.Orchestration.OrchestrationConstants.GetNodeStagingRoot(EditorNodeId);
             _bootstrapper = new EditorNodeBootstrapper(EditorNodeId, isolatedTempRoot, _fdpEventHistory, _navmesh, _blueprintRegistry, MuscleCapabilitiesFactory, TranslatorPlacements);
             _bootstrapper.ApplicationSystemsRegistrar = RegisterHostSystems;
+            // ⭐ CE-4732 (training stations TST-8) — the deploy server asks THIS editor's training service (built later, so resolved per request); a station node id
+            //   maps to a stations.json id by a binding (the training grammar's stations, H-2) or by the files (this editor's node name, a cabin position's seat)
+            _trainingGate = new Hrot.Gameplay.TrainingGate(() => _trainingSlot?.Current.Service,   // ⭐ CE-4723 TG-5 — a verify run's fresh host answers during the run
+                id => (_trainingSlot?.Current.Equipment as Hrot.Training.FileStationCatalog)?.Files.StationIdOf(id, node => node == EditorNodeId ? NodeName : null))
+            {
+                // ⭐ CE-4735 (TST-14) — a device's params checked STRICTLY against its behaviour (the registry is built later: read per request)
+                ValidateParams = (behavior, json) => _behaviorRegistry is { } registry
+                    ? Fdp.Toolkit.Behavior.BehaviorParamsValidation.Validate(registry, behavior, json) : new[] { "the behaviour registry is not ready" },
+            };
+            _bootstrapper.TrainingGate = _trainingGate;
             _bootstrapper.ClockRunsFree = () => _timeController?.GetMode() != Fdp.ModuleHost.Time.TimeMode.Deterministic;   // ⭐ CE-4679 — the master steps ⇒ a seat's hold is the stepper's
             _bootstrapper.RecordingPath = () => _clusterHandlers?.RecordReplayController?.ActiveRecordingModule?.FilePath;   // ⭐ CE-4679 — a commander seat's model log sits beside the recording
             _bootstrapper.MapBuildStatus = () => _map3DBuild;   // ⭐ CE-3354 ③ — lazy: the map layers are attached after the bootstrap
@@ -1847,7 +1860,8 @@ namespace Hrot.Editor
                 // ⭐ CE-4722 (DESIGN_Training_Data_And_Rules §24 ED-1) — the editor OWNS one embedded training service. Built HERE, after the host start's content seed
                 //   (SubsystemOrchestrator.Initialize / EditorStrideSubsystem seed the NAS before this Initialize), over the NAS the seed filled. The debug API below
                 //   and the coming station flow (CE-4726) share it. ⛔ Not in StrideNodeShell: a player node has no owner (it reaches the service remotely, CE-4752).
-                _trainingSlot = new Hrot.Editor.Director.TrainingHostSlot(Hrot.Training.Hosting.TrainingHost.ForNas(Fdp.Toolkit.Orchestration.ContentLayout.NasRoot).UseDevCatalogue());
+                _trainingSlot = new Hrot.Editor.Director.TrainingHostSlot(Hrot.Training.Hosting.TrainingHost.ForNas(Fdp.Toolkit.Orchestration.ContentLayout.NasRoot,
+                    stations: TrainingEquipment.Read(System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.NasRoot, "training"))).UseDevCatalogue());   // ⭐ CE-4730 — the installer's stations / replicas
                 var portEnv = EnvVars.Read(EnvVars.HrotDebugApiPort);
                 if (!string.IsNullOrWhiteSpace(portEnv) && int.TryParse(portEnv, out var debugApiPort) && debugApiPort > 0)
                 {

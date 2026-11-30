@@ -75,6 +75,16 @@ namespace Hrot.Editor.Director
         public IVerifyStation? Station => StationAt(1);
 
         /// <summary>⭐ CE-4723 (TG-1/TG-5) — the editor's training host: the run's fresh one while a verify run lasts.</summary>
+        /// <summary>⭐ CE-4732 (TG-4) — the man the deploy server stamped with check-in <paramref name="checkInId"/> (<c>TraineeOf.CheckIn</c>, TST-4); null = none (yet).</summary>
+        public int? TraineeManById(string checkInId)
+        {
+            if (_world() is not { } w || string.IsNullOrEmpty(checkInId) || !w.IsComponentTypeRegistered<Hrot.Common.TraineeOf>()) return null;
+            foreach (var e in w.Query().With<Hrot.Common.TraineeOf>().With<Fdp.Toolkit.Replication.Components.NetworkIdentity>().Build())
+                if (w.GetComponentRO<Hrot.Common.TraineeOf>(e).CheckIn.ToString() == checkInId)
+                    return w.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(e).Value;
+            return null;
+        }
+
         public Hrot.Training.Hosting.TrainingHost? Training => _trainingSlot?.Invoke()?.Current;
 
         /// <summary>⭐ CE-4723 (TG-5) — every verify run starts on a FRESH training host (the editor's <c>TrainingHost</c> then points at it, and so do the debug routes).</summary>

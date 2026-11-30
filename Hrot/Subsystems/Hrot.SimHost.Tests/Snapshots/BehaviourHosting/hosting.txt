@@ -26,6 +26,7 @@ Breach | hostedInput=Hrot.Map.Definitions.Behavior.BreachParamsJsonDto | inputBy
 BreachDoor | hostedInput=Hrot.Map.Definitions.Behavior.BreachDoorParamsJsonDto | inputBytes=216
 Break | hostedInput=Hrot.Map.Definitions.Behavior.BreakParamsJsonDto | inputBytes=20
 BreakContact | hostedInput=Hrot.Map.Definitions.Behavior.BreakContactParamsJsonDto | inputBytes=1432
+CabinVehicle | hostedInput=Hrot.Map.Definitions.Behavior.NoParams | inputBytes=0
 CarryCasualty | hostedInput=Hrot.Map.Definitions.Behavior.CarryCasualtyParamsJsonDto | inputBytes=56
 CarryWeapon | hostedInput=Hrot.Map.Definitions.Behavior.CarryWeaponParamsJsonDto | inputBytes=104
 CasualtyCare | hostedInput=Hrot.Map.Definitions.Behavior.CasualtyCareParamsJsonDto | inputBytes=1264
@@ -60,8 +61,9 @@ Demo_TakeCover | hostedInput=- | inputBytes=0
 Demo_TaskChain | hostedInput=Hrot.AI.Behaviors.Brains.DemoTaskChainParams | inputBytes=120
 DestroyTargets | hostedInput=- | inputBytes=192
 DetonateCharge | hostedInput=Hrot.Map.Definitions.Behavior.DetonateChargeParamsJsonDto | inputBytes=16
-DeviceBinoculars | hostedInput=Hrot.Map.Definitions.Behavior.NoParams | inputBytes=0
+DeviceBinoculars | hostedInput=Hrot.Map.Definitions.Behavior.BinocularsParamsJsonDto | inputBytes=8
 DeviceDesignator | hostedInput=Hrot.Map.Definitions.Behavior.NoParams | inputBytes=0
+DeviceDriverControls | hostedInput=Hrot.Map.Definitions.Behavior.NoParams | inputBytes=0
 DeviceDroneStation | hostedInput=Hrot.Map.Definitions.Behavior.NoParams | inputBytes=0
 DeviceFireControlUnit | hostedInput=Hrot.Map.Definitions.Behavior.NoParams | inputBytes=0
 DeviceRangefinder | hostedInput=Hrot.Map.Definitions.Behavior.NoParams | inputBytes=0

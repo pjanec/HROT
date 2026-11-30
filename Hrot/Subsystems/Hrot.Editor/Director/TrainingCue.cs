@@ -122,7 +122,7 @@ namespace Hrot.Editor.Director
             _temp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hrot-training-run-" + Guid.NewGuid().ToString("N"));
             System.IO.Directory.CreateDirectory(System.IO.Path.Combine(_temp, "training"));
             ContentSeed.SeedTrainingTree(System.IO.Path.Combine(_own.NasRoot, "training"), System.IO.Path.Combine(_temp, "training"));
-            _run = TrainingHost.ForNas(_temp).UseDevCatalogue();
+            _run = TrainingHost.ForNas(_temp, stations: TrainingEquipment.Read(System.IO.Path.Combine(_temp, "training"))).UseDevCatalogue();   // ⭐ CE-4730 — the run's copy of the stations / replicas
             _run.Clock.Freeze(RunStartUtc);
             return _run;
         }

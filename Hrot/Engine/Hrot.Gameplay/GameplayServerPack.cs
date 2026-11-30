@@ -16,12 +16,16 @@ public sealed class GameplayServerPack : INodeCapability
     private readonly Func<HrotNodeContext, DeployServerElection?>? _election;
     private readonly Func<Hrot.Common.EntityCreation.EntityCreation?>? _creation;
     private readonly bool _local;
+    private readonly TrainingGate? _training;
 
     /// <param name="creation">⭐ S2 — the node's entity-creation pack (the bootstrapper's <c>EntityCreation</c>, resolved LAZILY: it is built after the capabilities resolve), through which a role's man is spawned; null ⇒ role requests are refused.</param>
     /// <param name="election">Reads the cluster cache of the node being composed (null ⇒ no election: this node always serves). The host passes it because this assembly does not reference the NED network layer.</param>
     /// <param name="local">⭐ CE-11027 S12-4 (Q114 B) — true: the server speaks over the node's IN-PROCESS hub (<see cref="LocalGameplayHub.Of"/>, its server end) instead of DDS — the editor, which is networkless and serves alone (so no election).</param>
-    public GameplayServerPack(Func<HrotNodeContext, DeployServerElection?>? election = null, Func<Hrot.Common.EntityCreation.EntityCreation?>? creation = null, bool local = false)
+    /// <param name="training">⭐ CE-4732 — the training gate a trainee request is checked against (the host that owns a training service passes it); null ⇒ trainee requests are refused <c>NoCheckIn</c>.</param>
+    public GameplayServerPack(Func<HrotNodeContext, DeployServerElection?>? election = null, Func<Hrot.Common.EntityCreation.EntityCreation?>? creation = null, bool local = false,
+                              TrainingGate? training = null)
     {
+        _training = training;
         _election = election;
         _creation = creation;
         _local = local;
@@ -59,7 +63,7 @@ public sealed class GameplayServerPack : INodeCapability
     {
         if (WireEnd is not null) throw new InvalidOperationException("GameplayServerPack is composed once per node.");
         WireEnd = wire ?? throw new ArgumentNullException(nameof(wire));
-        Processor = new DeployProcessorSystem(wire, entityMap, nodeId, election, spawner: spawner, rng: rng);
+        Processor = new DeployProcessorSystem(wire, entityMap, nodeId, election, spawner: spawner, rng: rng, training: _training);   // ⭐ CE-4732 — the host's training gate
         input.Add(Processor);
         input.Add(new ServerPlayerSlotReaderSystem(wire));
     }

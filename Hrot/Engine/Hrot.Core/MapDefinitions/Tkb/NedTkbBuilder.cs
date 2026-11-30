@@ -334,6 +334,7 @@ namespace Hrot.Map.Definitions.Tkb
                     suite.Mounts.Add(new WeaponMountDto
                     {
                         InitialAmmunition = wm.Ammunition,
+                        WeaponType        = wm.WeaponType ?? "",   // ⭐ CE-4736 (TST-12) — the mount's identity a device type names
                         MuzzleVelocity    = wm.MuzzleVelocity > 0f ? wm.MuzzleVelocity : EngineFallbacks.MuzzleVelocityFromRange(wm.Range),   // ⭐ CE-3233
                         // ⭐ CE-3071 (A4) — each mount keeps its OWN range and munition (the TOW is not the 25 mm).
                         Range             = wm.Range,

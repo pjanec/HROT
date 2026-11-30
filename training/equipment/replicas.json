@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "replicas": [
+    {
+      "id": "B-V01",
+      "name": "Binoculars (virtual)",
+      "kind": "binoculars",
+      "deviceType": 641,
+      "active": true,
+      "tracker": null,
+      "calibration": null,
+      "driver": {
+        "type": "virtual"
+      },
+      "maintenance": null,
+      "version": 1
+    },
+    {
+      "id": "RF-V01",
+      "name": "Rangefinder (virtual)",
+      "kind": "rangefinder",
+      "deviceType": 640,
+      "active": true,
+      "tracker": null,
+      "calibration": null,
+      "driver": {
+        "type": "virtual"
+      },
+      "maintenance": null,
+      "version": 1
+    }
+  ]
+}

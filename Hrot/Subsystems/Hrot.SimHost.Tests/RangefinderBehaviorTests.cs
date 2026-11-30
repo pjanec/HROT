@@ -465,5 +465,53 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
             Assert.Equal(1, r.State.HasRange);
         }
+    
+        // ── ⭐ CE-4735 (training stations §16 E-42, §19 TST-14) — device PARAMS: validated strictly, and the device tick starts the behaviour WITH them ──
+
+        /// <summary>The binoculars' params check through the ONE validator (<c>BehaviorParamsValidation</c> over the production registry): <c>zoom</c> 10 is fine;
+        /// a TYPO (<c>zooom</c>) is refused by the strict read naming it (`tr-device-params-typo`); <c>zoom</c> 99 is refused naming 5, 7, 10 (`tr-device-params-range`).
+        /// 🔴 Mutation: the binoculars' validator dropped ⇒ 99 accepted ⇒ red.</summary>
+        [Fact]
+        public void CE4735_TheBinocularsParams_AreCheckedStrictly_TypoAndRangeRefused()
+        {
+            var registry = new BehaviorRegistry();
+            CgfBehaviorSetup.LoadFromAiAssembly(registry);
+            Assert.Empty(BehaviorParamsValidation.Validate(registry, BehaviorNames.DeviceBinoculars, "{\"zoom\": 10}"));
+            Assert.Contains(BehaviorParamsValidation.Validate(registry, BehaviorNames.DeviceBinoculars, "{\"zooom\": 10}"), p => p.Contains("zooom"));
+            Assert.Contains(BehaviorParamsValidation.Validate(registry, BehaviorNames.DeviceBinoculars, "{\"zoom\": 99}"), p => p.Contains("5, 7, 10"));
+        }
+
+        /// <summary>The DEVICE TICK starts a device's behaviour WITH its <see cref="DeviceParams"/> (instead of <c>{}</c>): binoculars made with <c>{"zoom":10}</c>
+        /// start at the 10× step; with none, at the type's default step (`tr-device-params-layers` ①). 🔴 Mutation: the tick passing "{}" ⇒ the default step ⇒ red.</summary>
+        [Fact]
+        public void CE4735_TheDeviceTick_StartsTheBehaviourWithItsParams()
+        {
+            var w = new EntityRepository();
+            try
+            {
+                SimHostComponentRegistry.RegisterAll(w);
+                CognitiveComponentRegistry.RegisterAll(w);
+                BlueprintTierTable.RegisterAll(w);
+                var registry = new BehaviorRegistry();
+                CgfBehaviorSetup.LoadFromAiAssembly(registry);
+                var ingress = new BehaviorIngressSystem(registry);
+                var devices = new DeviceTickSystem(registry, ingress);
+                Entity Binoculars(string? json)
+                {
+                    var d = w.CreateEntity();
+                    w.AddComponent(d, new BehaviorState());
+                    w.SetAuthority<BehaviorState>(d, true);
+                    w.AddComponent(d, new DeviceInfo { DeviceType = 641, Behavior = new FixedString64(BehaviorNames.DeviceBinoculars) });
+                    if (json is not null) w.SetManagedComponent(d, new DeviceParams { Json = json });
+                    return d;
+                }
+                var ten = Binoculars("{\"zoom\": 10}");
+                var plain = Binoculars(null);
+                for (int i = 0; i < 3; i++) { w.Tick(); w.Bus.SwapBuffers(); devices.Execute(w, 1f / 60f); }
+                Assert.Equal(2, UnitMemory.Get<Hrot.AI.Behaviors.Devices.Binoculars.BinocularsState>(w, ten).Zoom);   // 10× = step 2
+                Assert.Equal(Hrot.AI.Behaviors.Devices.Binoculars.BinocularsZoom.DefaultStep, UnitMemory.Get<Hrot.AI.Behaviors.Devices.Binoculars.BinocularsState>(w, plain).Zoom);
+            }
+            finally { w.Dispose(); }
+        }
     }
 }

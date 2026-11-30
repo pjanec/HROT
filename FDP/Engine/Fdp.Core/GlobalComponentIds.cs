@@ -972,6 +972,26 @@ namespace Fdp.Core
         /// <summary><c>RemoteControl</c> — ⭐ SD-S2c (§3.13c D-104): the drone ground station's command on ITSELF (mode, the four sticks, the gimbal, seq), read by the
         /// paired drone's own brain. ⚠ 328 — listed FREE AND used by no test fixture (2026-11-28; 236 collided with a fixture).</summary>
         public const int RemoteControl = 328;
+        /// <summary><c>DriveControl</c> — ⭐ CE-4748 (training stations §21 E-63): the DRIVER DEVICE's command on ITSELF (throttle, steer, brake, clutch, gear, the dashboard,
+        /// whether it is operated), read by the cabin vehicle's own brain (<c>CabinVehicle</c>). ⭐ 293 is the first of the run 293–299 the training stages 5 / 6 / 8 take
+        /// (measured FREE by <c>ComponentIdCatalogueTests</c> on `exp/agg-backend` 2026-11-29; the lane blocks are full): TraineeOf · ReplicaOf · DeviceParams · CabinOf ·
+        /// DeviceInputBinding follow.</summary>
+        public const int DriveControl = 293;
+        /// <summary><c>TraineeOf</c> — ⭐ CE-4732 (training stations §19 TST-4): whose man this is (trainee key, check-in, site, run), stamped by the deploy server at
+        /// creation. 294, the second of the training run 293–299.</summary>
+        public const int TraineeOf = 294;
+        /// <summary><c>ReplicaOf</c> — ⭐ CE-4734 (training stations E-31): which physical replica a device serves, written at its creation. 295 (the training run).</summary>
+        public const int ReplicaOf = 295;
+        /// <summary><c>DeviceParams</c> — ⭐ CE-4735 (training stations §16 E-45): a device's params JSON (managed, init-only, set at creation); its behaviour starts with it. 296.</summary>
+        public const int DeviceParams = 296;
+        /// <summary><c>DeviceInputBinding</c> — ⭐ CE-4737 (training stations §19 TST-16): which replica feeds a replica-served device and whether its feed is heard
+        /// (<i>no signal</i>), written by the device on itself, on a change only. Recorded. 297.</summary>
+        public const int DeviceInputBinding = 297;
+        /// <summary><c>CabinOf</c> — ⭐ CE-4750 (training stations §19 TST-9): the cabin a vehicle serves for the run; the vehicle is found by it. 298. ⚠ A test struct of
+        /// <c>Fdp.Toolkits.Tests</c>' ReplayBrowser harness also sits on 298 (CE-3509) — that project must not register this type.</summary>
+        public const int CabinOf = 298;
+        /// <summary><c>CabinPosition</c> — ⭐ CE-4750 (TST-10, E-67): the station controlling a cabin position's seated man (control without a body). 299. ⚠ CE-3509 as for 298.</summary>
+        public const int CabinPosition = 299;
 
         /// <summary><c>DroneLink</c> — ⭐ SD-S2c (§3.13c D-106): a remotely piloted drone's link (quality, jammed, lost) and its pilot phase, written by the drone on
         /// itself. ⚠ 329 — listed FREE AND used by no test fixture (2026-11-28; 241 collided with a fixture).</summary>

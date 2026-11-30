@@ -1,3 +1,5 @@
+using Hrot.Map.Common;
+using Fdp.Toolkit.Behavior.Components;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -51,6 +53,12 @@ namespace Hrot.SimHost.Tests
         private readonly List<(bool valid, PlayerSlotTopic slot)> _slotLog = new();
         private readonly Dictionary<int, DeployOfferTopic> _offersSeen = new();
         private readonly List<(long Tkb, SimTransform At, object[] Components, int NetId)> _spawnCalls = new();
+        // ⭐ CE-4732 — the training service the server asks (H-1's fake): station A is "lane-1", station B "lane-2"; one trainee
+        protected readonly Hrot.Training.Testing.FakeTrainingService _training = new(new Hrot.Training.Hosting.AdjustableTrainingClock(),
+            new Hrot.Training.Testing.FakeSeed(
+                new[] { new Hrot.Training.Testing.FakeTrainee("CZ-1", "7f3c", "Pvt. Kral", "1st", "123456"), new Hrot.Training.Testing.FakeTrainee("CZ-2", "9a11", "Pvt. Novak", "1st", "123456") },
+                new[] { new Hrot.Training.Testing.FakeStation("lane-1"), new Hrot.Training.Testing.FakeStation("lane-2") },
+                Array.Empty<Hrot.Training.Testing.FakeReplica>()));
         private double _now = 100;
         private long _wallMs = 1_000;
 
@@ -62,6 +70,13 @@ namespace Hrot.SimHost.Tests
 
         /// <summary>A writer of SLOT samples that plays the SERVER for the slot reader (the reader's own rail).</summary>
         protected abstract IGameplayOut<PlayerSlotTopic> SlotWriterPlayingTheServer();
+
+        private static readonly Lazy<Fdp.Toolkit.Behavior.BehaviorRegistry> Registry = new(() =>
+        {
+            var r = new Fdp.Toolkit.Behavior.BehaviorRegistry();
+            Hrot.CGF.Configuration.CgfBehaviorSetup.LoadFromAiAssembly(r);
+            return r;
+        });
 
         protected GameplayDeployServerTests()
         {
@@ -76,7 +91,11 @@ namespace Hrot.SimHost.Tests
             _w.RegisterComponent<SimTransform>(); _w.RegisterManagedComponent<EditablePolyline>();
             SetTime(_now);
             _proc = new DeployProcessorSystem(_wire, _map, Server, election: null, nowMs: () => _wallMs,
-                spawner: (tkb, at, comps) => { int id = 200 + _spawnCalls.Count; _spawnCalls.Add((tkb, at, comps.ToArray(), id)); return id; }, rng: new Random(7));
+                spawner: (tkb, at, comps) => { int id = 200 + _spawnCalls.Count; _spawnCalls.Add((tkb, at, comps.ToArray(), id)); return id; }, rng: new Random(7),
+                training: new TrainingGate(_training, station => station == StationA ? "lane-1" : station == StationB ? "lane-2" : null)
+                {
+                    ValidateParams = (behavior, json) => Fdp.Toolkit.Behavior.BehaviorParamsValidation.Validate(Registry.Value, behavior, json),   // ⭐ CE-4735 — the production registry's strict check
+                });
             _slots = new ServerPlayerSlotReaderSystem(_wire);
             _ = _station.RequestWriter; _ = _station.StatusReader; _ = _station.SlotReader; _ = _station.OfferReader;   // the station's ends exist from the start (DDS: created, and matched below)
             Tick();   // creates the server's request reader (the wire is lazy) so the station's volatile writer can match it
@@ -242,6 +261,68 @@ namespace Hrot.SimHost.Tests
             Assert.Equal("Rifleman 1", slot.Name);
             Assert.Equal(100 + DeployProcessorSystem.ReservationSeconds, slot.ReservedUntilSim, 3);
             Assert.True(StationReservations.Of(_w).TryReservedFor(Rifleman, out int holder)); Assert.Equal(StationA, holder);
+        }
+
+        /// <summary>
+        /// ⭐ CE-4731 (training stations §19 TST-5) — THE WIRE ROUND-TRIP of the appended training fields, over the generated IDL marshalling (the DDS subclass) and the
+        /// in-process hub: a request carrying a trainee, a check-in, two devices (one with a replica and parameters) and a cabin seat arrives with every field; a status
+        /// carrying device ids and the cabin's vehicle comes back with every field. The game's own fields keep their values beside them (appended, R-42).
+        /// 🔴 Mutations: a field dropped from the generated struct (or a nested <see cref="DeployDeviceWire"/> member) ⇒ that assert red.
+        /// </summary>
+        [Fact]
+        public void TheTrainingFields_RoundTripTheWire_RequestAndStatus()
+        {
+            var sent = new DeployRequestTopic
+            {
+                RequestId = "dr-5b81", StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = -70011, Kit = 2, AreaNetId = 20483,
+                Trainee = "7f3c1e2a-5b0d-4c51-9e3e-1f2a4b6c8d90", CheckIn = "ci-0042",
+                Devices = new List<DeployDeviceWire>
+                {
+                    new() { TkbType = 650, Replica = "R-0417", ParamsJson = "{\"zeroM\":100}", Seat = -1 },
+                    new() { TkbType = 641, Replica = "", ParamsJson = "", Seat = 2 },
+                },
+                Cabin = "cabin-1", VehicleType = 512, VehicleSpawnNetId = 20500, VehicleSeat = "Gunner",
+            };
+            _station.RequestWriter!.Write(sent);
+            var took = new List<GameplaySample<DeployRequestTopic>>();
+            Until(() => { _wire.Requests!.TakeInto(took); return took.Exists(s => s.Alive && s.Data.RequestId == "dr-5b81"); }, "the server must read the training request");
+            var got = took.Find(s => s.Alive && s.Data.RequestId == "dr-5b81").Data;
+            Assert.Equal((StationA, (byte)ForceId.Friend, -70011, (byte)2, 20483, false), (got.StationNodeId, got.Side, got.UnitNetId, got.Kit, got.AreaNetId, got.Leave));
+            Assert.Equal("7f3c1e2a-5b0d-4c51-9e3e-1f2a4b6c8d90", got.Trainee);
+            Assert.Equal("ci-0042", got.CheckIn);
+            Assert.NotNull(got.Devices);
+            Assert.Equal(2, got.Devices.Count);
+            Assert.Equal((650L, "R-0417", "{\"zeroM\":100}", (sbyte)-1), (got.Devices[0].TkbType, got.Devices[0].Replica, got.Devices[0].ParamsJson, got.Devices[0].Seat));
+            Assert.Equal((641L, (sbyte)2), (got.Devices[1].TkbType, got.Devices[1].Seat));
+            Assert.True(string.IsNullOrEmpty(got.Devices[1].Replica));
+            Assert.Equal(("cabin-1", 512L, 20500, "Gunner"), (got.Cabin, got.VehicleType, got.VehicleSpawnNetId, got.VehicleSeat));
+
+            _wire.Status!.Write(new DeployStatusTopic
+            {
+                StationNodeId = StationA, RequestId = "dr-5b81", Accepted = true, Reason = "", UnitNetId = 80112,
+                DeviceNetIds = new List<int> { 80113, 80114 }, VehicleNetId = 80100, VehicleCreated = true, SeatDeviceNetId = 80101,
+            });
+            DeployStatusTopic back = default;
+            Until(() => { foreach (var s in _statuses) if (s.RequestId == "dr-5b81") { back = s; return true; } return false; }, "the station must read the training status");
+            Assert.True(back.Accepted);
+            Assert.Equal(80112, back.UnitNetId);
+            Assert.Equal(new[] { 80113, 80114 }, back.DeviceNetIds);
+            Assert.Equal((80100, true, 80101), (back.VehicleNetId, back.VehicleCreated, back.SeatDeviceNetId));
+        }
+
+        /// <summary>A game request (no training field set) round-trips with the training fields EMPTY — what an older station's request reads as.</summary>
+        [Fact]
+        public void AGameRequest_CarriesNoTrainingFields()
+        {
+            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = "game-1", StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = Rifleman });
+            var took = new List<GameplaySample<DeployRequestTopic>>();
+            Until(() => { _wire.Requests!.TakeInto(took); return took.Exists(s => s.Alive && s.Data.RequestId == "game-1"); }, "the server must read the game request");
+            var got = took.Find(s => s.Alive && s.Data.RequestId == "game-1").Data;
+            Assert.True(string.IsNullOrEmpty(got.Trainee));
+            Assert.True(string.IsNullOrEmpty(got.CheckIn));
+            Assert.True(got.Devices is null || got.Devices.Count == 0);
+            Assert.True(string.IsNullOrEmpty(got.Cabin));
+            Assert.Equal((0L, 0), (got.VehicleType, got.VehicleSpawnNetId));
         }
 
         /// <summary>A request naming the OTHER side than the unit's is refused <c>WrongSide</c>; a missing unit, a non-playable one and a dead one are refused by name; no slot is made.
@@ -717,6 +798,405 @@ namespace Hrot.SimHost.Tests
             PumpUntil(() => _spawnCalls.Count == 4, "a spawn in any area");
             var any = _spawnCalls[3].At.Position;
             Assert.True((Math.Abs(any.X - 100f) <= 20f && Math.Abs(any.Y - 200f) <= 20f) || (Math.Abs(any.X - 1000f) <= 20f && Math.Abs(any.Y - 2000f) <= 20f));
+        }
+
+        private Entity SpawnPointEntity(int netId, ForceId side, Vector3 at, float facing, string name, int role = 0)
+        {
+            var e = _w.CreateEntity();
+            _w.AddComponent(e, new NetworkIdentity { Value = netId }); _map.Register(netId, e);
+            _w.AddComponent(e, new EntityInfo { Name = new FixedString64(name), ForceId = side });
+            _w.AddComponent(e, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            _w.AddComponent(e, new SpawnArea { Side = side, FacingDeg = facing, Mode = SpawnAreaMode.Point, Role = new Fdp.Toolkit.Replication.EntityRef(role) });
+            return e;
+        }
+
+        /// <summary>
+        /// ⭐ CE-4728 (training stations §19 TST-1) — a request naming a spawn POINT spawns the man EXACTLY there, facing the point; two lanes a metre apart both serve; a second
+        /// station asking for a point whose man still stands on it is refused <c>SpawnTaken</c> naming him (only that request: the first man is untouched); once he walks off
+        /// the point is free again; a point that accepts another role refuses <c>SpawnRefusesRole</c>.
+        /// 🔴 Mutations: the point taking the area pick ⇒ NoSuchArea (no outline); the hold check dropped ⇒ the SpawnTaken assert red; the 3 m crowd rule used ⇒ lane 2 refused.
+        /// </summary>
+        [Fact]
+        public void ANamedSpawnPoint_IsExact_HeldByItsMan_AndTwoLanesDoNotRefuseEachOther()
+        {
+            RoleEntity(300, ForceId.Friend, 2002, "Trainee", 0);
+            RoleEntity(301, ForceId.Friend, 2002, "Gunner", 0);
+            SpawnPointEntity(410, ForceId.Friend, new Vector3(214f, -88f, 3f), 90f, "Lane1FP");
+            SpawnPointEntity(411, ForceId.Friend, new Vector3(215f, -88f, 3f), 90f, "Lane2FP");
+            SpawnPointEntity(412, ForceId.Friend, new Vector3(300f, 0f, 3f), 0f, "Alpha2", role: 301);
+
+            var a = Ask(StationA, ForceId.Friend, 300, areaNetId: 410);
+            PumpUntil(() => _spawnCalls.Count == 1, "the spawn at lane 1's point");
+            { var q = _spawnCalls[0].At.Position; Assert.Equal((214.0, -88.0, 3.0), ((double)q.X, (double)q.Y, (double)q.Z)); }
+            float yaw = 2f * MathF.Atan2(_spawnCalls[0].At.Rotation.Z, _spawnCalls[0].At.Rotation.W) * 180f / MathF.PI;
+            Assert.Equal(90f, yaw, 2);
+            var manA = Materialise(0);
+            Assert.True(Answer(a).Accepted);
+
+            var lane2 = Ask(StationB, ForceId.Friend, 300, areaNetId: 411);   // a metre away: never the 3 m crowd rule
+            PumpUntil(() => _spawnCalls.Count == 2, "the spawn at lane 2's point");
+            { var q = _spawnCalls[1].At.Position; Assert.Equal((215.0, -88.0, 3.0), ((double)q.X, (double)q.Y, (double)q.Z)); }
+            Materialise(1);
+            Assert.True(Answer(lane2).Accepted);
+
+            var taken = Answer(Ask(StationB, ForceId.Friend, 300, areaNetId: 410));
+            Assert.False(taken.Accepted);
+            Assert.StartsWith(SpawnPoints.SpawnTaken, taken.Reason);
+            Assert.Contains("Trainee 1", taken.Reason);   // the reason names the man who holds it
+            Assert.Equal(2, _spawnCalls.Count);
+            Assert.True(_w.IsAlive(manA));
+
+            var walked = _w.GetComponentRO<SimTransform>(manA); walked.Position += new Vector3(0f, 5f, 0f); _w.SetComponent(manA, walked);
+            Ask(StationB, ForceId.Friend, 300, areaNetId: 410);
+            PumpUntil(() => _spawnCalls.Count == 3, "lane 1's point is free once its man walked off");
+
+            var role = Answer(Ask(StationB, ForceId.Friend, 300, areaNetId: 412));
+            Assert.False(role.Accepted);
+            Assert.StartsWith(SpawnPoints.SpawnRefusesRole, role.Reason);
+        }
+
+        // ── ⭐ CE-4732 (training stations §19 TST-4 / TST-7 / TST-8) — trainee requests ──
+
+        private string CheckIn(string militaryId, string station)
+        {
+            var r = _training.CheckInAsync(new Hrot.Training.Contracts.CheckInRequest(Guid.NewGuid().ToString("N"), station, militaryId, null, Array.Empty<string>(), null,
+                Hrot.Training.Contracts.CheckInMode.SelfTraining)).Result;
+            Assert.True(r.Ok, r.Refusal?.Message);
+            return r.Value!.CheckIn;
+        }
+
+        private string AskAsTrainee(int station, int unitNetId, string trainee, string checkIn, int areaNetId = 0, string? requestId = null)
+        {
+            string id = requestId ?? Guid.NewGuid().ToString("N");
+            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = id, StationNodeId = station, Side = (byte)ForceId.Friend, UnitNetId = unitNetId,
+                AreaNetId = areaNetId, Trainee = trainee, CheckIn = checkIn });
+            return id;
+        }
+
+        /// <summary>
+        /// ⭐ TST-8 + TST-4 (`tr-checkin-spawn` ②): a trainee's request for a check-in the service confirms OPEN AT THIS STATION spawns his man through the one role
+        /// path, with <see cref="TraineeOf"/> {his key, the check-in, the spawn point's site} in his CREATION components; the server asked the service once
+        /// (<c>ValidateCheckIn ci-… @lane-1</c>). 🔴 Mutation: TraineeOf not added to the comps ⇒ red.
+        /// </summary>
+        [Fact]
+        public void ATraineesRequest_ForAnOpenCheckIn_SpawnsHim_WithTraineeOfStampedAtCreation()
+        {
+            RoleEntity(300, ForceId.Friend, 2002, "Trainee", 0);
+            var range = Unit(990, ForceId.Friend, "Range 1");   // stands in for the training site (any entity with a network id)
+            var point = SpawnPointEntity(410, ForceId.Friend, new Vector3(214f, -88f, 3f), 90f, "Lane1FP");
+            var sp = _w.GetComponentRO<SpawnArea>(point); sp.Site = new Fdp.Toolkit.Replication.EntityRef(990); _w.SetComponent(point, sp);
+            string ci = CheckIn("CZ-1", "lane-1");
+
+            var id = AskAsTrainee(StationA, 300, "7f3c", ci, areaNetId: 410);
+            PumpUntil(() => _spawnCalls.Count == 1, "his man is spawned");
+            var stamp = (TraineeOf)_spawnCalls[0].Components.First(c => c is TraineeOf);
+            Assert.Equal(("7f3c", ci, 990), (stamp.TraineeKey.ToString(), stamp.CheckIn.ToString(), stamp.Site.NetworkId));
+            Materialise(0);
+            Assert.True(Answer(id).Accepted);
+            Assert.Contains($"ValidateCheckIn {ci} @lane-1", _training.Calls);
+        }
+
+        /// <summary>
+        /// ⭐ TST-8 (`tr-checkin-unauthenticated`): a trainee request with NO check-in, an unknown one, one OPEN AT ANOTHER STATION, or one that is another trainee's
+        /// is refused <c>NoCheckIn</c> and no man is spawned. 🔴 Mutation: the trainee-key comparison dropped ⇒ the borrowed check-in spawns ⇒ red.
+        /// </summary>
+        [Fact]
+        public void ATraineesRequest_WithoutAnOpenCheckInHere_IsRefusedNoCheckIn_AndSpawnsNothing()
+        {
+            RoleEntity(300, ForceId.Friend, 2002, "Trainee", 0);
+            Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
+            string ciB = CheckIn("CZ-1", "lane-2");                      // open at lane-2, not lane-1
+            foreach (var (checkIn, trainee) in new[] { ("", "7f3c"), ("ci-9999", "7f3c"), (ciB, "7f3c") })
+            {
+                var answer = Answer(AskAsTrainee(StationA, 300, trainee, checkIn));
+                Assert.False(answer.Accepted);
+                Assert.StartsWith(DeployProcessorSystem.NoCheckIn, answer.Reason);
+            }
+            var other = Answer(AskAsTrainee(StationB, 300, "9a11", ciB));   // the right station, another trainee's check-in
+            Assert.False(other.Accepted);
+            Assert.StartsWith(DeployProcessorSystem.NoCheckIn, other.Reason);
+            Assert.Empty(_spawnCalls);
+        }
+
+        /// <summary>
+        /// ⭐ TST-7 (`tr-checkin-retry`): the SAME request sent twice (same station, same RequestId) spawns ONE man and the second answer repeats the first; a NEW
+        /// request from a station that already holds a man is refused <c>AlreadyDeployed</c>. A game request is untouched by all of it. 🔴 Mutation: the retry
+        /// ledger dropped ⇒ two spawns ⇒ red.
+        /// </summary>
+        [Fact]
+        public void ATraineesRetry_RepeatsTheAnswer_AndASecondManIsRefused()
+        {
+            RoleEntity(300, ForceId.Friend, 2002, "Trainee", 0);
+            Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
+            string ci = CheckIn("CZ-1", "lane-1");
+            AskAsTrainee(StationA, 300, "7f3c", ci, requestId: "dr-1");
+            PumpUntil(() => _spawnCalls.Count == 1, "his man is spawned");
+            Materialise(0);
+            var first = Answer("dr-1");
+            Assert.True(first.Accepted);
+            int answers = _statuses.Count;
+            AskAsTrainee(StationA, 300, "7f3c", ci, requestId: "dr-1");   // the retry
+            PumpUntil(() => _statuses.Count > answers, "the retry is answered");
+            var again = _statuses[^1];
+            Assert.Equal(("dr-1", true, first.UnitNetId), (again.RequestId, again.Accepted, again.UnitNetId));
+            Assert.Single(_spawnCalls);
+
+            var second = Answer(AskAsTrainee(StationA, 300, "7f3c", ci));   // a NEW request while his man lives
+            Assert.False(second.Accepted);
+            Assert.StartsWith(DeployProcessorSystem.AlreadyDeployed, second.Reason);
+            Assert.Single(_spawnCalls);
+        }
+
+        /// <summary>
+        /// ⭐ CE-4733 (TST-6, `tr-checkout-despawn` / `tr-game-leave-unchanged`): a TRAINING leave (it carries the trainee) DESPAWNS the man made for him; a game
+        /// player's leave keeps him (released, today's rule). 🔴 Mutation: the trainee despawn dropped ⇒ his man lives on ⇒ red.
+        /// </summary>
+        [Fact]
+        public void ATraineesCheckOut_DespawnsHisMan_AGamePlayersLeaveKeepsHis()
+        {
+            RoleEntity(300, ForceId.Friend, 2002, "Trainee", 0);
+            Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
+            string ci = CheckIn("CZ-1", "lane-1");
+            var id = AskAsTrainee(StationA, 300, "7f3c", ci);
+            PumpUntil(() => _spawnCalls.Count == 1, "his man is spawned");
+            var man = Materialise(0);
+            Assert.True(Answer(id).Accepted);
+
+            var game = Unit(Rifleman, ForceId.Friend, "Rifleman 1");      // a game player at station B
+            Assert.True(Request(StationB, ForceId.Friend, Rifleman).Accepted);
+
+            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = "out-1", StationNodeId = StationA, Leave = true, Trainee = "7f3c", CheckIn = ci });
+            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = "out-2", StationNodeId = StationB, Leave = true });
+            PumpUntil(() => !_w.IsAlive(man), "the trainee's man is despawned at his check-out");
+            for (int i = 0; i < 5; i++) Tick();
+            Assert.True(_w.IsAlive(game), "a game player's leave releases his man, never despawns him");
+        }
+
+        /// <summary>
+        /// ⭐ CE-4733 (TST-15, `tr-station-lost`): a trainee's STATION departs (<c>NodeDeparted</c>) ⇒ his man is despawned and the service is told
+        /// (<c>ReportDeparture ci-… stationLost</c> — it frees his replicas then, never while the station lives). 🔴 Mutation: the departure loop dropped ⇒ red.
+        /// </summary>
+        [Fact]
+        public void ATraineesStationLost_DespawnsHisMan_AndReportsTheDeparture()
+        {
+            RoleEntity(300, ForceId.Friend, 2002, "Trainee", 0);
+            Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
+            string ci = CheckIn("CZ-1", "lane-1");
+            var id = AskAsTrainee(StationA, 300, "7f3c", ci);
+            PumpUntil(() => _spawnCalls.Count == 1, "his man is spawned");
+            var man = Materialise(0);
+            Assert.True(Answer(id).Accepted);
+            Assert.DoesNotContain(_training.Calls, c => c.StartsWith("ReportDeparture"));   // never while the station lives
+
+            _w.Bus.Publish(new NodeDeparted { NodeId = (NodeId)StationA });
+            _w.Bus.SwapBuffers();
+            _proc.Execute(_w, 0.016f);
+            Assert.False(_w.IsAlive(man));
+            Assert.Contains($"ReportDeparture {ci} {DeployProcessorSystem.StationLost}", _training.Calls);
+        }
+
+        /// <summary>
+        /// ⭐ CE-4734 (TST-3, E-30, `tr-device-equip-at-spawn` ①②): a trainee's request with two devices makes the man AND both devices in the same batch — each
+        /// device pre-allocated by the spawner, boarded into HIS kit (<c>PresetSeatIntent</c> naming his id, kit seats 4 and 5), the replica's id on it as
+        /// <c>ReplicaOf</c> — and the answer waits until the man and EVERY device exist, carrying their ids in the request's order. 🔴 Mutation: the answer not
+        /// waiting for the devices ⇒ accepted with the devices missing ⇒ red.
+        /// </summary>
+        [Fact]
+        public void ATraineesDevices_AreMadeWithHim_InHisKit_AndTheAnswerWaitsForThemAll()
+        {
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(HrotEnvironment.CreateTkb());
+            RoleEntity(300, ForceId.Friend, TkbEntityTypes.Infantry_Rifleman, "Trainee", 0);
+            Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
+            string ci = CheckIn("CZ-1", "lane-1");
+            string id = Guid.NewGuid().ToString("N");
+            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = id, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
+                Devices = new List<DeployDeviceWire> { new() { TkbType = TkbEntityTypes.Device_Binoculars, Replica = "B-V01", Seat = -1 }, new() { TkbType = TkbEntityTypes.Device_LaserRangefinder, Replica = "", Seat = -1 } } });
+            PumpUntil(() => _spawnCalls.Count == 3, "the man and his two devices");
+            Assert.Equal(TkbEntityTypes.Infantry_Rifleman, _spawnCalls[0].Tkb);
+            int man = _spawnCalls[0].NetId;
+            var seat1 = (PresetSeatIntent)_spawnCalls[1].Components.First(c => c is PresetSeatIntent);
+            var seat2 = (PresetSeatIntent)_spawnCalls[2].Components.First(c => c is PresetSeatIntent);
+            Assert.Equal((man, (byte)4, man, (byte)5), (seat1.HostNetworkId, seat1.Seat, seat2.HostNetworkId, seat2.Seat));
+            Assert.Equal("B-V01", ((Fdp.Toolkit.Behavior.Devices.ReplicaOf)_spawnCalls[1].Components.First(c => c is Fdp.Toolkit.Behavior.Devices.ReplicaOf)).ReplicaId.ToString());
+            Assert.DoesNotContain(_spawnCalls[2].Components, c => c is Fdp.Toolkit.Behavior.Devices.ReplicaOf);
+
+            Materialise(0);
+            for (int i = 0; i < 5; i++) Tick();
+            Assert.DoesNotContain(_statuses, s => s.RequestId == id);   // the man alone is not the answer (E-30)
+            Materialise(1); Materialise(2);
+            var answer = Answer(id);
+            Assert.True(answer.Accepted, answer.Reason);
+            Assert.Equal(new[] { _spawnCalls[1].NetId, _spawnCalls[2].NetId }, answer.DeviceNetIds);
+        }
+
+        /// <summary>⭐ CE-4734 (E-30): a device type that is not a device, or more devices than his kit holds, refuses the WHOLE request before anything is made.
+        /// 🔴 Mutation: the pre-check dropped ⇒ the man is spawned ⇒ red.</summary>
+        [Fact]
+        public void AnUnequippableDevice_RefusesTheWholeRequest_BeforeTheManIsMade()
+        {
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(HrotEnvironment.CreateTkb());
+            RoleEntity(300, ForceId.Friend, TkbEntityTypes.Infantry_Rifleman, "Trainee", 0);
+            Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
+            string ci = CheckIn("CZ-1", "lane-1");
+            DeployStatusTopic Ask(List<DeployDeviceWire> devices)
+            {
+                string id = Guid.NewGuid().ToString("N");
+                _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = id, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci, Devices = devices });
+                return Answer(id);
+            }
+            var unknown = Ask(new List<DeployDeviceWire> { new() { TkbType = 99999, Seat = -1 } });
+            Assert.False(unknown.Accepted); Assert.StartsWith("DeviceTypeUnknown", unknown.Reason);
+            var five = new List<DeployDeviceWire>();
+            for (int i = 0; i < 5; i++) five.Add(new() { TkbType = TkbEntityTypes.Device_Binoculars, Seat = -1 });
+            var full = Ask(five);
+            Assert.False(full.Accepted); Assert.StartsWith("DeviceNotEquippable", full.Reason);
+            Assert.Empty(_spawnCalls);
+        }
+
+        /// <summary>
+        /// ⭐ CE-4735 (TST-14, `tr-device-params-typo` / `-range`): a device's params are checked STRICTLY against its behaviour before anything is made — a typo or
+        /// an out-of-range value refuses the WHOLE request <c>InvalidParams</c> naming the problem; valid params ride on the device as <see cref="Fdp.Toolkit.Behavior.Devices.DeviceParams"/>.
+        /// 🔴 Mutation: the server's params check dropped ⇒ the typo spawns ⇒ red.
+        /// </summary>
+        [Fact]
+        public void ADevicesParams_AreCheckedBeforeTheMan_AndRideOnTheDevice()
+        {
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(HrotEnvironment.CreateTkb());
+            RoleEntity(300, ForceId.Friend, TkbEntityTypes.Infantry_Rifleman, "Trainee", 0);
+            Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
+            string ci = CheckIn("CZ-1", "lane-1");
+            DeployStatusTopic Ask(string json)
+            {
+                string id = Guid.NewGuid().ToString("N");
+                _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = id, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
+                    Devices = new List<DeployDeviceWire> { new() { TkbType = TkbEntityTypes.Device_Binoculars, Replica = "B-V01", ParamsJson = json, Seat = -1 } } });
+                return Answer(id);
+            }
+            var typo = Ask("{\"zooom\": 10}");
+            Assert.False(typo.Accepted); Assert.StartsWith(DeployProcessorSystem.InvalidParams, typo.Reason); Assert.Contains("zooom", typo.Reason);
+            var range = Ask("{\"zoom\": 99}");
+            Assert.False(range.Accepted); Assert.Contains("5, 7, 10", range.Reason);
+            Assert.Empty(_spawnCalls);
+
+            string ok = Guid.NewGuid().ToString("N");
+            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = ok, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
+                Devices = new List<DeployDeviceWire> { new() { TkbType = TkbEntityTypes.Device_Binoculars, Replica = "B-V01", ParamsJson = "{\"zoom\": 10}", Seat = -1 } } });
+            PumpUntil(() => _spawnCalls.Count == 2, "the man and his binoculars");
+            var p = (Fdp.Toolkit.Behavior.Devices.DeviceParams)_spawnCalls[1].Components.First(c => c is Fdp.Toolkit.Behavior.Devices.DeviceParams);
+            Assert.Equal("{\"zoom\": 10}", p.Json);
+        }
+
+        /// <summary>
+        /// ⭐ CE-4736 (training stations §19 TST-12, E-38) — a device that FIRES a weapon makes the SERVER pick the kit: of a role whose kit 0 is a rifleman (M4) and
+        /// kit 1 an automatic rifleman (M249), a request carrying an M249 replica's device spawns the automatic rifleman (the request's kit byte 0 ignored), and one
+        /// carrying a PKM replica's device is refused <c>NoMatchingKit</c>, naming the role and the mount — before anything is made.
+        /// 🔴 Mutation: the kit pick dropped ⇒ the rifleman (kit 0) spawns with an M249 replica ⇒ red.
+        /// </summary>
+        [Fact]
+        public void AWeaponDevice_PicksTheRolesKitCarryingItsMount_OrIsRefused()
+        {
+            var tkb = HrotEnvironment.CreateTkb();
+            const long M249Replica = 990_001, PkmReplica = 990_002;
+            foreach (var (id, mount) in new[] { (M249Replica, "M249_LMG"), (PkmReplica, "PKM_LMG") })
+            {
+                var t = new Fdp.Interfaces.TkbTemplate("Replica " + mount, id);
+                t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DeviceDefDto { WeaponMountType = mount });
+                tkb.Register(t);
+            }
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(tkb);
+            RoleEntity(300, ForceId.Friend, TkbEntityTypes.Infantry_Rifleman, "Trainee", 0, kit1: TkbEntityTypes.Infantry_AutomaticRifleman, kit1Name: "AR");
+            Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
+            string ci = CheckIn("CZ-1", "lane-1");
+            DeployStatusTopic Ask(long device)
+            {
+                string id = Guid.NewGuid().ToString("N");
+                _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = id, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Kit = 0, Trainee = "7f3c", CheckIn = ci,
+                    Devices = new List<DeployDeviceWire> { new() { TkbType = device, Replica = "R-1", Seat = -1 } } });
+                return Answer(id);
+            }
+            var pkm = Ask(PkmReplica);
+            Assert.False(pkm.Accepted);
+            Assert.StartsWith(DeployProcessorSystem.NoMatchingKit, pkm.Reason); Assert.Contains("Trainee", pkm.Reason); Assert.Contains("PKM_LMG", pkm.Reason);
+            Assert.Empty(_spawnCalls);
+
+            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = Guid.NewGuid().ToString("N"), StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Kit = 0,
+                Trainee = "7f3c", CheckIn = ci, Devices = new List<DeployDeviceWire> { new() { TkbType = M249Replica, Replica = "R-1", Seat = -1 } } });
+            PumpUntil(() => _spawnCalls.Count == 2, "the man and his M249 replica's device");
+            Assert.Equal(TkbEntityTypes.Infantry_AutomaticRifleman, _spawnCalls[0].Tkb);   // kit 1, though the request said kit 0
+        }
+
+        /// <summary>
+        /// ⭐ CE-4750 (training stations §18 E-51 / E-53, §19 TST-9 / TST-10) — a CABIN: the FIRST position's request makes the cabin's vehicle (type 122, <c>CabinOf</c>
+        /// with its final value, at the request's spawn point) and the man in his role's seat (<c>PresetSeatIntent</c> naming the vehicle's pre-allocated id,
+        /// <c>CabinPosition</c> naming his station); the answer waits until he is aboard AND the device his seat operates is there (E-49), and carries the vehicle,
+        /// <c>VehicleCreated</c> and that device. A second station asking for the taken Driver seat is refused <c>SeatTaken</c>; its Gunner request boards the SAME
+        /// vehicle (nothing new made). The first one out leaves the vehicle; the LAST one out removes it with its devices.
+        /// 🔴 Mutations: the answer not waiting for the seat device ⇒ red; the second position making a second vehicle ⇒ red; the first leave removing the vehicle ⇒ red.
+        /// </summary>
+        [Fact]
+        public void ACabin_FirstPositionMakesTheVehicle_TheSecondBoardsIt_TheLastOutRemovesIt()
+        {
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(HrotEnvironment.CreateTkb());
+            foreach (var reg in new Action[] { () => _w.RegisterComponent<PassengerBuffer>(), () => _w.RegisterComponent<IsEmbarkedTag>(), () => _w.RegisterComponent<CarrierStations>(),
+                                               () => _w.RegisterComponent<Hrot.Common.CabinOf>(), () => _w.RegisterComponent<Hrot.Common.CabinPosition>(), () => _w.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceInfo>() })
+                reg();
+            RoleEntity(300, ForceId.Friend, TkbEntityTypes.Infantry_Rifleman, "Crew", 0);
+            Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
+            string ciA = CheckIn("CZ-1", "lane-1"), ciB = CheckIn("CZ-2", "lane-2");
+            string Cab(int station, string trainee, string ci, string seat)
+            {
+                string id = Guid.NewGuid().ToString("N");
+                _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = id, StationNodeId = station, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = trainee, CheckIn = ci,
+                    Cabin = "cabin-1", VehicleType = TkbEntityTypes.Truck_HMMWV_Cabin, VehicleSpawnNetId = 400, VehicleSeat = seat });
+                return id;
+            }
+
+            string a = Cab(StationA, "7f3c", ciA, "Driver");
+            PumpUntil(() => _spawnCalls.Count == 2, "the cabin's vehicle and the driver");
+            Assert.Equal(TkbEntityTypes.Truck_HMMWV_Cabin, _spawnCalls[0].Tkb);
+            Assert.Equal("cabin-1", ((Hrot.Common.CabinOf)_spawnCalls[0].Components.First(c => c is Hrot.Common.CabinOf)).Cabin.ToString());
+            int vehicleId = _spawnCalls[0].NetId;
+            var intent = (PresetSeatIntent)_spawnCalls[1].Components.First(c => c is PresetSeatIntent);
+            Assert.Equal((vehicleId, (byte)5), (intent.HostNetworkId, intent.Seat));   // the Driver seat of type 122
+            Assert.Equal((Fdp.Core.StationId)StationA, ((Hrot.Common.CabinPosition)_spawnCalls[1].Components.First(c => c is Hrot.Common.CabinPosition)).Station);
+
+            // what creation + SeatPresetSystem would do: the vehicle with its two device stations (6 ← Driver 5, 7 ← Gunner 3), the driver aboard
+            var vehicle = Materialise(0);
+            _w.AddComponent(vehicle, new Hrot.Common.CabinOf { Cabin = new FixedString32("cabin-1") });
+            var st = new CarrierStations { StationMask = (ushort)((1 << 6) | (1 << 7)) };
+            st.Seats[6] = new Fdp.Toolkit.Behavior.Components.StationSeat { OperatedBy = 5 }; st.Seats[7] = new Fdp.Toolkit.Behavior.Components.StationSeat { OperatedBy = 3 };
+            _w.AddComponent(vehicle, st);
+            _w.AddComponent(vehicle, new PassengerBuffer());
+            Entity Aboard(Entity e, int seat) { _w.GetComponentRW<PassengerBuffer>(vehicle).Passengers[seat] = e; _w.AddComponent(e, new IsEmbarkedTag { VehicleEntity = vehicle, Seat = (byte)seat }); return e; }
+            Entity Device(int netId, int seat) { var d = _w.CreateEntity(); _w.AddComponent(d, new NetworkIdentity { Value = netId }); _w.AddComponent(d, new Fdp.Toolkit.Behavior.Devices.DeviceInfo { DeviceType = 650 }); _map.Register(netId, d); return Aboard(d, seat); }
+            var driverMan = Aboard(Materialise(1), 5);
+            _w.AddComponent(driverMan, (Hrot.Common.CabinPosition)_spawnCalls[1].Components.First(c => c is Hrot.Common.CabinPosition));   // as creation applies it
+            for (int i = 0; i < 5; i++) Tick();
+            Assert.DoesNotContain(_statuses, s => s.RequestId == a);   // his seat's device is not there yet (E-49)
+            var driverDevice = Device(900, 6); var gunnerDevice = Device(901, 7);
+            var ansA = Answer(a);
+            Assert.True(ansA.Accepted, ansA.Reason);
+            Assert.Equal((vehicleId, true, 900), (ansA.VehicleNetId, ansA.VehicleCreated, ansA.SeatDeviceNetId));
+            // ⭐ TST-10 — his slot is PLAYING though nobody possesses him: his cabin position names the station (CabinSeats.HeldBy)
+            PumpUntil(() => _proc.TryGetSlot(StationA, out var slotState, out _) && slotState == PlayerSlotState.Playing, "the cabin driver's slot Playing without a body hold");
+
+            var taken = Answer(Cab(StationB, "9a11", ciB, "Driver"));
+            Assert.False(taken.Accepted); Assert.StartsWith(DeployProcessorSystem.SeatTaken, taken.Reason);
+            string b = Cab(StationB, "9a11", ciB, "Gunner");
+            PumpUntil(() => _spawnCalls.Count == 3, "the gunner");
+            var intentB = (PresetSeatIntent)_spawnCalls[2].Components.First(c => c is PresetSeatIntent);
+            Assert.Equal((vehicleId, (byte)3), (intentB.HostNetworkId, intentB.Seat));   // the SAME vehicle, nothing new made
+            Aboard(Materialise(2), 3);
+            var ansB = Answer(b);
+            Assert.True(ansB.Accepted, ansB.Reason);
+            Assert.Equal((vehicleId, false, 901), (ansB.VehicleNetId, ansB.VehicleCreated, ansB.SeatDeviceNetId));
+
+            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = "out-a", StationNodeId = StationA, Leave = true, Trainee = "7f3c", CheckIn = ciA });
+            for (int i = 0; i < 10; i++) Tick();
+            Assert.True(_w.IsAlive(vehicle), "the gunner is still aboard: the vehicle stays");
+            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = "out-b", StationNodeId = StationB, Leave = true, Trainee = "9a11", CheckIn = ciB });
+            PumpUntil(() => !_w.IsAlive(vehicle), "the last one out removes the vehicle");
+            Assert.False(_w.IsAlive(driverDevice)); Assert.False(_w.IsAlive(gunnerDevice));
         }
 
         /// <summary>Every <c>SpawnArea</c> is offered as Kind Area (all sides; its id, side, name) and a role WITH kits carries its labels by kit number — the role's name for kit 0, the kit's name or "Kit n", "" for an unset

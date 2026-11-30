@@ -15,11 +15,14 @@ public sealed class TrainingHost
     public HeaderStepCatalog Headers { get; }
     /// <summary>What the service asks: <see cref="Headers"/> first, <see cref="Steps"/> as the fallback (§27 HB-4).</summary>
     public CompositeStepCatalog Catalogue { get; }
+    /// <summary>⭐ CE-4730 — the stations and replicas the service reads: what is ADDED here (rails, a grammar), over the installer's files (<see cref="Equipment"/>).</summary>
     public InMemoryStationCatalog Stations { get; }
+    /// <summary>⭐ CE-4730 — the installer's files beneath <see cref="Stations"/> (the editor passes a <c>FileStationCatalog</c>); null = none.</summary>
+    public IStationCatalog? Equipment { get; }
     public TrainingService Core { get; }
     public EmbeddedTrainingService Service { get; }
 
-    private TrainingHost(string nasRoot, TrainingServiceOptions? options)
+    private TrainingHost(string nasRoot, TrainingServiceOptions? options, IStationCatalog? stations)
     {
         NasRoot = nasRoot;
         Clock = new AdjustableTrainingClock();
@@ -27,7 +30,8 @@ public sealed class TrainingHost
         Steps = new InMemoryStepCatalog();
         Headers = new HeaderStepCatalog(Path.Combine(nasRoot, "scenarios"), Path.Combine(nasRoot, "macros"), StepScenario);
         Catalogue = new CompositeStepCatalog(Headers, Steps);
-        Stations = new InMemoryStationCatalog();
+        Equipment = stations;
+        Stations = new InMemoryStationCatalog(stations);
         Core = new TrainingService(Store, Catalogue, Stations, Clock, options);
         Service = new EmbeddedTrainingService(Core);
     }
@@ -58,9 +62,10 @@ public sealed class TrainingHost
     }
 
     /// <summary>Builds the host over a NAS root. Pure construction: nothing is read or written until the first call.</summary>
-    public static TrainingHost ForNas(string nasRoot, TrainingServiceOptions? options = null)
+    /// <param name="stations">⭐ CE-4730 — the station catalogue (the editor passes a <c>FileStationCatalog</c> over the NAS's <c>stations.json</c> / <c>replicas.json</c>); null = empty.</param>
+    public static TrainingHost ForNas(string nasRoot, TrainingServiceOptions? options = null, IStationCatalog? stations = null)
     {
         if (string.IsNullOrWhiteSpace(nasRoot)) throw new ArgumentException("A NAS root is required.", nameof(nasRoot));
-        return new TrainingHost(nasRoot, options);
+        return new TrainingHost(nasRoot, options, stations);
     }
 }

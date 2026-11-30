@@ -282,6 +282,8 @@ public class SeedRails
                 Same<InstructorRecord>(rel, bytes, i => { Assert.Equal(Path.GetFileNameWithoutExtension(rel), i.Login); if (i.Dev) devSubjects.Add("instructor:" + i.Login); });
             else if (rel.StartsWith("private/credentials/trainee/") || rel.StartsWith("private/credentials/instructor/"))
                 credentials.Add((rel.Split('/')[2], Path.GetFileNameWithoutExtension(rel), bytes));
+            else if (rel == EquipmentCatalog.StationsPath) Same<StationsFile>(rel, bytes);          // ⭐ CE-4730 — the dev stations (EquipmentRails validates them)
+            else if (rel == EquipmentCatalog.ReplicasPath) Same<ReplicasFile>(rel, bytes);          // ⭐ CE-4730 — the dev replicas
             else Assert.Fail("unexpected file in the training seed: " + rel);
         }
         Assert.True(files >= 10);
@@ -300,5 +302,20 @@ public class SeedRails
             Assert.Equal(32, Convert.FromBase64String(e.GetProperty("hash").GetString()!).Length);
             Assert.True(e.GetProperty("version").GetInt32() >= 1);
         }
+    }
+
+    /// <summary>⭐ CE-4730 (§22 SD-6) — the EQUIPMENT files reach a NAS that has none (the editor's catalogue then knows the dev stations), and an INSTALLER'S
+    /// file is never overwritten by a later seed. 🔴 Mutation: the "only when absent" check dropped ⇒ the installer's edit is lost ⇒ red.</summary>
+    [Fact]
+    public void Seed_Equipment_OnlyWhenAbsent_NeverOverTheInstallers()
+    {
+        using var d = WithRepoSource();
+        ContentSeed.SeedTreeFrom(d.Source, d.Nas);
+        string stations = Path.Combine(d.NasTraining, EquipmentCatalog.StationsPath), replicas = Path.Combine(d.NasTraining, EquipmentCatalog.ReplicasPath);
+        Assert.True(File.Exists(stations)); Assert.True(File.Exists(replicas));
+        Assert.Equal(File.ReadAllBytes(Path.Combine(d.Source, "training", EquipmentCatalog.StationsPath)), File.ReadAllBytes(stations));
+        File.WriteAllText(stations, "{ \"schemaVersion\": 1, \"stations\": [] }");   // the installer's own file
+        ContentSeed.SeedTreeFrom(d.Source, d.Nas);
+        Assert.Equal("{ \"schemaVersion\": 1, \"stations\": [] }", File.ReadAllText(stations));
     }
 }

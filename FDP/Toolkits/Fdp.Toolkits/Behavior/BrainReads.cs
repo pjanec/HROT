@@ -56,6 +56,7 @@ namespace Fdp.Toolkit.Behavior
             //   the drone's brain on itself) — tick-start reads across the brain and device phases. ⚠ Both exist from CREATION (DeviceTkbTranslator /
             //   FlightTkbTranslator): a component another phase ADDED this frame is not in the tick-start view, and the read throws (measured, SD-S2c)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Devices.RemoteControl>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Devices.DriveControl>();   // ⭐ CE-4748 — the cabin vehicle reads its driver device's command
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Motion.DroneLink>();
             // devices SD-S4 (sec 3.13b D-94) - the weapon's controller (OperatorControlBehavior) reads its fire-control device's FireControl (written by the device tick, its own
             //   system - a tick-start read; the device holds it from CREATION, DeviceTkbTranslator) and the device reads its weapon's deploy state (WeaponDeploySystem writes it, serially)

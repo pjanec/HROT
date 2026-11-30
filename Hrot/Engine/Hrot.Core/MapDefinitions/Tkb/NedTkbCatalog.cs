@@ -276,6 +276,27 @@ namespace Hrot.Map.Definitions.Tkb
         }
 
         /// <summary>
+        /// ⭐⭐ CE-4748 / CE-4749 (training stations §21 E-65, §20 E-59) — the CABIN variant's seats: the HMMWV's (0–5, indices kept; the roof ring (4) left empty), then the
+        /// DRIVER DEVICE station (6) the Driver seat (5) operates, starting with the driver controls, and the LASER DESIGNATOR's station (7) the Gunner seat (3) operates —
+        /// the observer HMMWV's station shape (<see cref="ObserverSeats"/>), one per crew position, both created with the vehicle (E-49).
+        /// </summary>
+        private static Fdp.Toolkit.Tkb.Domain.CarrierDefDto CabinSeats(Fdp.Toolkit.Tkb.Domain.CarrierDefDto dto)
+        {
+            dto.Seats.Add(new SeatDto
+            {
+                Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 5,
+                X = 0.75f, Y = 0.45f, Z = 0.9f, StartWith = TkbEntityTypes.Device_DriverControls,   // at the driver's wheel
+            });
+            dto.Seats.Add(new SeatDto
+            {
+                Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 3,
+                X = -0.3f, Z = 2.0f, StartWith = TkbEntityTypes.Device_LaserDesignator,              // in the roof ring, at the gunner's eye
+                Exposed = true,
+            });
+            return dto;
+        }
+
+        /// <summary>
         /// SD-S4c (DESIGN_Simulated_Devices sec 3.13f D-155) - the REMOTE WEAPON STATION variant's seats: the HMMWV's (0-5, their indices kept; the roof ring (4) holds the uncrewed RWS MG), then the
         /// console's device STATION (6) the Gunner seat (3) operates, starting with the RWS console that COMMANDS the weapon in seat 4 (<c>ControlsSeat</c>; the preset fills both, the console is
         /// created with <c>ControlledEntities</c> naming the weapon). The console sits low in the gunner's well, where he stands.
@@ -381,6 +402,24 @@ namespace Hrot.Map.Definitions.Tkb
                 })
                 .WithLaserDesignator(TkbEntityTypes.Device_LaserDesignator, new Fdp.Toolkit.Tkb.Domain.LaserDesignatorDto { LaseSeconds = 60f, CoolSeconds = 30f, DefaultCode = 1688 })
                 .HiddenFromPalette(TkbEntityTypes.Device_LaserDesignator);   // SD-S5e - until the ui slice (see RegisterDevices)
+            // ⭐⭐ CE-4748 (training stations §21 E-63 / E-64) — the DRIVER DEVICE: four axes (STEER · THROTTLE · BRAKE · CLUTCH — a wheel and pedals, the pad order), the GEAR
+            //   switch (D · R · N · 1 · 2 · 3; position 0 = D so a fresh device drives forward) and the dashboard (ENGINE · LIGHTS toggle, HORN held). Its logic writes DriveControl
+            //   on itself; the cabin vehicle's own brain drives from it (CabinVehicle). Hotkeys are proposals for the virtual panel (a cabin has no body keys to shadow)
+            builder.DefineVehicle(TkbEntityTypes.Device_DriverControls, "Driver controls", DevicesFolder)
+                .WithDevice(TkbEntityTypes.Device_DriverControls, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
+                {
+                    Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceDriverControls,
+                    DriverControls = true,   // its DriveControl exists from creation (the vehicle reads it across entities)
+                    Elements =
+                    {
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("ENGINE", "I"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("LIGHTS", "L"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("HORN", "H"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Switch("GEAR", Fdp.Toolkit.Behavior.Devices.DriveGears.Positions, "G"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("STEER"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("THROTTLE"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("BRAKE"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("CLUTCH"),
+                    },
+                })
+                .HiddenFromPalette(TkbEntityTypes.Device_DriverControls);   // a vehicle's part (the cabin HMMWV's driver station), never placed alone
             // SD-S4 (sec 3.13b D-92 / D-93 / D-172) - the launcher SIGHT UNIT (the TOW's TAS): the ONE fire-control unit in its mounted one-weapon profile. Four buttons (the sight
             //   sheet's chips, mockup panels 7-10; the hotkeys are proposals): POWER, ARM, FIRE, VIEW (FireControlUnitChannels); a 10x optic; a 3 s power-up self-test. Its FireControl
             //   and GuidedFlight exist from creation (the weapon's controller and the muscle read / write them across entities)
@@ -992,7 +1031,7 @@ namespace Hrot.Map.Definitions.Tkb
         /// <summary>⭐ <c>CE-4617</c> (RV-17) — the radar SAM's mast: its radar's (and so its sight's) height above the ground, m.</summary>
         public const float RadarSamMastM = 6f;
 
-        private static void Hmmwv(NedTkbBuilder builder, long type, string name, bool crewed, bool observer = false, bool rws = false)
+        private static void Hmmwv(NedTkbBuilder builder, long type, string name, bool crewed, bool observer = false, bool rws = false, bool cabin = false)
         {
             builder
                 .DefineVehicle(type, name)
@@ -1027,8 +1066,8 @@ namespace Hrot.Map.Definitions.Tkb
                     c.SensorRange = 2000;
                 })
                 .WithFaction(type, 1)
-                .WithCarrier(type, rws ? RwsSeats(HmmwvSeats(crewed, TkbEntityTypes.WeaponSystem_RwsMg)) : observer ? ObserverSeats(HmmwvSeats(crewed)) : HmmwvSeats(crewed))   // ⭐ CE-2151 three passengers; ⭐ ui P1 + the roof ring; ⭐ 2026-10-31 a driver seat a player can take
-                .WithBehavior(type, crewed && !rws ? Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop : null)   // SD-S4c: a remote weapon station is the trainee's, not the vehicle SOP's;  ⭐ CE-8318 — the crewed HMMWV (its roof M2 manned) fights by default
+                .WithCarrier(type, cabin ? CabinSeats(HmmwvSeats(crewed, ringWeapon: 0L)) : rws ? RwsSeats(HmmwvSeats(crewed, TkbEntityTypes.WeaponSystem_RwsMg)) : observer ? ObserverSeats(HmmwvSeats(crewed)) : HmmwvSeats(crewed))   // ⭐ CE-2151 three passengers; ⭐ ui P1 + the roof ring; ⭐ 2026-10-31 a driver seat a player can take
+                .WithBehavior(type, cabin ? Hrot.Map.Definitions.Behavior.BehaviorNames.CabinVehicle : crewed && !rws ? Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop : null)   // ⭐ CE-4748 — a cabin vehicle drives from its driver device   // SD-S4c: a remote weapon station is the trainee's, not the vehicle SOP's;  ⭐ CE-8318 — the crewed HMMWV (its roof M2 manned) fights by default
                 .WithSignatures(type, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))   // ⭐ CE-3281 — its M2 reports as its own weapon system
                 .WithDisType(type, new DISEntityType { Kind = 1, Domain = 1, Country = UnitedStates, Category = 6 });   // CE-1017 S0: 6 = small wheeled utility vehicle (SISO-REF-010); 3 read "armored utility vehicle"
         }
@@ -1424,6 +1463,7 @@ namespace Hrot.Map.Definitions.Tkb
             Hmmwv(builder, TkbEntityTypes.Truck_HMMWV_Observer, "HMMWV (observer, rangefinder)", crewed: false, observer: true);
             // SD-S4c (devices sec 3.13f D-155) - the HMMWV with a REMOTE WEAPON STATION: its roof ring holds the uncrewed RWS 7.62 mm MG, its gunner's device station the console that commands it
             Hmmwv(builder, TkbEntityTypes.Truck_HMMWV_Rws, "HMMWV (RWS)", crewed: true, rws: true);
+            Hmmwv(builder, TkbEntityTypes.Truck_HMMWV_Cabin, "HMMWV (cabin)", crewed: false, cabin: true);   // ⭐ CE-4748 / CE-4749 — the training cabin's vehicle (§21 E-65)
             // ⭐ CE-7014 (City Battle R-2) — the HMMWV with a DRONE JAMMER: the crewed HMMWV plus the jammer's bubble; DIS subcategory 9 (HROT-local) tells it apart
             Hmmwv(builder, TkbEntityTypes.Ew_DroneJammer, "HMMWV (drone jammer)", crewed: true);
             builder.WithDisType(TkbEntityTypes.Ew_DroneJammer, new DISEntityType { Kind = 1, Domain = 1, Country = UnitedStates, Category = 6, Subcategory = 9 });
