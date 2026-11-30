@@ -2,7 +2,7 @@
 state: LIVE
 build-state: §19 the store BUILT (CE-4716); §20 the rules engine BUILT (CE-4718, CE-4717); the rest DESIGN — a pre-implementation DRAFT of every file format, rule and API shape, written to expose gaps (user, `2026-11-29`); not built
 updated: 2026-11-29 (§20 the RULES ENGINE ready to build — pure functions, CE-4718 before CE-4717) · 2026-11-29 (§19 the STORE ready to build — ITrainingStore, JsonFolderTrainingStore, the records, ST-1–ST-8 and its rails; CE-4716) · 2026-11-29 (§18 the second review folded in: one id table (runId per run, the station mints the attempt id, the role in runKey), MacroInsertion copies EpisodeTag, every verdict is his member root, a per-instance close, the episode payload grows and Stop is two steps, late joiners evaluated over their own window, death / respawn, the replication table; ids prefixed TDR-) · 2026-11-29 (§17 the stored attempt distinguishes scenario and episode runs: the run union, runKey, runId, verdictSource, the sim window, the recording union, attempt schemaVersion 2) · 2026-11-29 (§16 the episode's final evaluation: the exercise's closing machinery scoped by ONE PhaseOf(world, self), EpisodeResult, EndEpisode sharing EndExercise's code, ending ≠ removing) · 2026-11-29 (§15 a plan step runs a SCENARIO or an EPISODE (run: {scenario} | {episode, host, args}); the training block in the run's own file; host scenarios; the flow's two load paths; EpisodeResult; slice 1 builds the scenario path only) · 2026-11-29 (§14 a worked example: the nav-basic plan, one trainee through 8 attempts with exact numbers, the variants guided / in-order / release / no re-training; the TR-S2a rails) · 2026-11-29 (§13 unlocking / recommending / imposing in one picture — criteria are data, evaluation only in the service, the recommender's policy chosen per plan) · 2026-11-29 (§12 the async ITrainingService, simplified: Task + Result<T> with refusals as values, the flow polls in its tick) · 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
-current-answer: ⭐ §40 episodes ①+② — one handler on both hosts, a course at a lane, EpisodeSpec (CE-4764/4765, READY-TO-BUILD) · ⭐ §39 navigation level 2 — AvoidArea + ordered checkpoints by triggers (CE-4763, READY-TO-BUILD) · ⭐ §38 who hosts the HTTP host + web app (CE-4761, editor half READY-TO-BUILD) · ⭐ §36 the instructor service (CE-4753 A, READY-TO-BUILD) · ⭐ §37 the web app (CE-4753 B, READY-TO-BUILD) · ⭐ §35 the management rules end to end (CE-4727, BUILT — see its AS BUILT) · ⭐ §34 the station flow part C + the navigation scenarios (CE-4726c + CE-4725 part 2, BUILT — see its AS BUILT) · ⭐ §33 the station flow part B — the state machine (CE-4726b, BUILT — see its AS BUILT) · ⭐ §32 the station flow part A — a training seat (CE-4726a, BUILT — see its AS BUILT) · ⭐ §31 per-trainee evaluation (CE-4743 part 1, BUILT — see its AS BUILT) · ⭐ §30 the HTTP host + remote client (CE-4752, BUILT — see its AS BUILT; the WaitCheckIn cursor fix) · ⭐ §29 CE-4741 measured, parked (D-2) · ⭐ §28 the per-instance close (CE-4742, BUILT — see its AS BUILT) · ⭐ §27 the header Training block + header step catalogue (CE-4725 part 1, BUILT — see its AS BUILT) · ⭐ §26 macro insertion carries the episode (CE-4740, BUILT — see its AS BUILT) · ⭐ §25 the spool (CE-4721, BUILT — see its AS BUILT) · ⭐ §24 the editor's service + debug routes + test clock (CE-4722, BUILT — see its AS BUILT) · ⭐ §23 the embedded service (CE-4720, BUILT — see its AS BUILT) · ⭐ §22 the seed (CE-4719, BUILT — see its AS BUILT) · ⭐ §21 the service contract + fake (H-1, BUILT — see its AS BUILT) · ⭐ §20 the rules engine (CE-4718 + CE-4717, BUILT — see its AS BUILT) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
+current-answer: ⭐ §41 the cluster half — the deploy server's node hosts the service (CE-4761 part 2, READY-TO-BUILD) · ⭐ §40 episodes ①+② — one handler on both hosts, a course at a lane, EpisodeSpec (CE-4764/4765, READY-TO-BUILD) · ⭐ §39 navigation level 2 — AvoidArea + ordered checkpoints by triggers (CE-4763, READY-TO-BUILD) · ⭐ §38 who hosts the HTTP host + web app (CE-4761, editor half READY-TO-BUILD) · ⭐ §36 the instructor service (CE-4753 A, READY-TO-BUILD) · ⭐ §37 the web app (CE-4753 B, READY-TO-BUILD) · ⭐ §35 the management rules end to end (CE-4727, BUILT — see its AS BUILT) · ⭐ §34 the station flow part C + the navigation scenarios (CE-4726c + CE-4725 part 2, BUILT — see its AS BUILT) · ⭐ §33 the station flow part B — the state machine (CE-4726b, BUILT — see its AS BUILT) · ⭐ §32 the station flow part A — a training seat (CE-4726a, BUILT — see its AS BUILT) · ⭐ §31 per-trainee evaluation (CE-4743 part 1, BUILT — see its AS BUILT) · ⭐ §30 the HTTP host + remote client (CE-4752, BUILT — see its AS BUILT; the WaitCheckIn cursor fix) · ⭐ §29 CE-4741 measured, parked (D-2) · ⭐ §28 the per-instance close (CE-4742, BUILT — see its AS BUILT) · ⭐ §27 the header Training block + header step catalogue (CE-4725 part 1, BUILT — see its AS BUILT) · ⭐ §26 macro insertion carries the episode (CE-4740, BUILT — see its AS BUILT) · ⭐ §25 the spool (CE-4721, BUILT — see its AS BUILT) · ⭐ §24 the editor's service + debug routes + test clock (CE-4722, BUILT — see its AS BUILT) · ⭐ §23 the embedded service (CE-4720, BUILT — see its AS BUILT) · ⭐ §22 the seed (CE-4719, BUILT — see its AS BUILT) · ⭐ §21 the service contract + fake (H-1, BUILT — see its AS BUILT) · ⭐ §20 the rules engine (CE-4718 + CE-4717, BUILT — see its AS BUILT) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §22 — §8's `data/shared/training/` (the seed's source is `<repo>/training/`, SD-1) · ⛔ SUPERSEDED by §21 — §12's `AttemptId(Guid)`, its server-issued id, `ScenarioStamp` in StartAttempt and the DTO names StepState / Recommendation (SC-2, SC-3) · ⛔ SUPERSEDED by §18 — S-3 and §17.1's id rows (one id table, TDR-1) · V-3's episode Outcome as the verdict (TDR-3) · G-4b's station-side TraineeOf stamp (stations §19 TST-4) · P-3 / P-6 where they mint ids (TDR-1) · ⛔ SUPERSEDED by §17 — §4.5's attempt `scenario` field and §12's ScenarioStamp / AttemptDraft shape (now the run union, schemaVersion 2) · ⛔ SUPERSEDED by §15 — §4.2's step field "scenario" (now "run", read compatibly) · §12's ScenarioStamp (now RunStamp) · ⛔ SUPERSEDED by §10 — §3's `trainee` / `root` / in-scenario `indicators` (G-5c) · §6 StartAttempt at the Start button (G-4b) · §9 G-14 erase (deleted instead) · the §7 sequence's StartAttempt position
 known-conflict: none
@@ -2417,3 +2417,60 @@ graph TD
 - `ScenarioEpisode_Unchanged`: the existing CGF episode rails stay green.
 - `EpisodeSpec_JsonRoundTrip_OldMessageReads`.
 - `MacroInsertion_SameRequestAsBefore`: the extracted builder gives the brain path a byte-identical request. The `InsertMacro` / `MemberEvaluation` rails stay green.
+
+
+## 41. The CLUSTER half — the DEPLOY SERVER's node hosts the training service, its gate and (opt-in) the HTTP host + web app, READY-TO-BUILD *(CE-4761 part 2; R-4303 D-4)*
+
+**INVENTORY (§41):**
+- `rg "new TrainingGate("` → only `EditorSubsystem.cs:1641`.
+- `rg "GameplayServerPack("` → the editor passes `training: TrainingGate` (`EditorNodeBootstrapper.cs:300`); ⛔ **the CGF node passes NONE** (`CgfNodeBootstrapper.cs:187`). So in a cluster, the deploy server, which is the elected CGF node (`DeployServerElection`, "one server per cluster: the lowest node id with the feature on"), has NO training service. A trainee check-in cannot spawn there today.
+- `rg "TrainingHost.ForNas"` → the editor only (`EditorSubsystem.cs:1898`).
+- `TrainingHttpComposition` / `TrainingSlotForwarder` / `TrainingHttpEndpoint` live in `Hrot.Editor/Director/TrainingHttp.cs` (§38), and are editor-only by placement, not by need.
+- `Hrot.Gameplay` references `Hrot.Training.Contracts` only.
+- Trainee design Q-19 / T-13: *"on the exercise server (the editor / SimHost node that already reaches the NAS)"*. Q-22: *"optionally hosted inside a ClusterRunner node … by the same `TrainingServer` class"*.
+- Coverage could not be checked.
+
+**Decision (R-4303 D-4):**
+- The CGF node builds ONE `TrainingHost` over `ContentLayout.NasRoot`, with the file station catalogue as the editor does. That is pure construction: the store is touched on the first call.
+- It hands `GameplayServerPack` a `TrainingGate` over it, so the elected deploy server gates trainee spawns exactly as the editor's does.
+- The SAME `HROT_TRAINING_HTTP_PORT` starts the HTTP host + web app on that node. A deployment sets it on the deploy server's machine only.
+- ⭐ The hosting code MOVES out of the editor to `Hrot.Training.Http` (`TrainingHttpComposition`, `TrainingHttpEndpoint`, and a forwarder over a `Func<TrainingHost>`). The editor passes `() => slot.Current`, and the CGF node passes its one host. ⛔ There is no second copy (ruling 9).
+
+**Rejected:**
+- Hosting it on the orchestrator / ClusterRunner master: the deploy server is the node that needs the gate. Putting the service elsewhere means a remote call inside the spawn path.
+- A standalone `TrainingServer` exe now: a later option for a site without a cluster (D-4's own text), and nothing needs it yet.
+- Starting the HTTP host on EVERY CGF node: port collisions on one machine, and several hosts on one store.
+
+**Design docs checked:**
+- Trainee Q-19 / T-13 / Q-22 *applies*: where the service runs.
+- Stations §6 E-10 *applies*: ONE spawn path, the deploy server, which takes the gate.
+- This doc's §38 *applies*: the editor half, which this generalises.
+- §24 ED-1 *applies*: one service per owning host.
+
+```mermaid
+graph TD
+  subgraph Editor["editor node (built, §38)"]
+    ES[TrainingHostSlot] --> EG[TrainingGate] --> EDS[GameplayServerPack — deploy server]
+  end
+  subgraph CGF["CGF node — the ELECTED deploy server (NEW)"]
+    CH[TrainingHost over the NAS] --> CG[TrainingGate] --> CDS[GameplayServerPack — deploy server]
+  end
+  C[TrainingHttpComposition — MOVED to Hrot.Training.Http<br/>forwarder over a Func of TrainingHost] -->|HROT_TRAINING_HTTP_PORT| HH[TrainingHttpHost + web app]
+  ES -.->|slot.Current| C
+  CH -.->|the one host| C
+```
+
+*What the module diagram shows:* the CGF edge into the deploy server's gate is the missing one, and both hosts start the HTTP host through one composition. On a CGF node that is not the elected server, the gate exists but its deploy server never runs, so nothing is served.
+
+| # | decision | why |
+|---|---|---|
+| CL-1 | ⭐⭐⭐ `CgfNodeBootstrapper` builds `TrainingHost.ForNas(ContentLayout.NasRoot, stations: FileStationCatalog over the NAS)` and passes `training: new TrainingGate(() => host.Service, <the station-id rule backend built>)` to `GameplayServerPack` | the gap measured above |
+| CL-2 | ⭐⭐ `TrainingHttpComposition` moves to `Hrot.Training.Http` and takes `Func<TrainingHost?>`. `TrainingSlotForwarder` becomes `TrainingHostForwarder` (same behaviour: it resolves the host on every call). The editor keeps calling it with `() => slot.Current` | ruling 9 |
+| CL-3 | ⭐ the CGF node starts it with the same env vars and the same web-root convention, and disposes it on shutdown | §38 |
+| CL-4 | ⚠ the `TrainingEquipment.Read` file reader is in the EDITOR (`Hrot.Editor`, backend's note: `Store_OnlyTheStoreTouchesFiles`). ⇒ it moves beside the store, or into a host-free `Hrot.Training/Hosting` helper the rail allows, so the CGF node reads `stations.json` the same way | one reader |
+
+**The rails:**
+- `Cgf_DeployServer_HasTheTrainingGate`, on the constructed pack (the silent-default rule).
+- `Cgf_TrainingHttp_OffByDefault` and `Cgf_TrainingHttp_StartsOnThePort`.
+- The editor's three §38 rails, unchanged, over the moved composition.
+- `TrainingHostForwarder_ResolvesEveryCall`.
