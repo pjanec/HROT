@@ -1,0 +1,58 @@
+{
+  "$doc": "tr-cabin-fps-contrast: live; no golden.",
+  "runFor": 8,
+  "live": true,
+  "do": [
+    {
+      "name": "held",
+      "at": 2,
+      "possess": {
+        "who": "Jeep",
+        "station": 1
+      }
+    },
+    {
+      "name": "drive",
+      "at": 3,
+      "body": {
+        "station": 1,
+        "walk": [
+          200,
+          100
+        ]
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the station holds the Jeep as Fps",
+      "on": "field",
+      "who": "Jeep",
+      "path": "PossessedBy.Mode",
+      "op": "==",
+      "value": "Fps",
+      "after": "held"
+    },
+    {
+      "name": "the Jeep drives more than 5 m",
+      "on": "far",
+      "who": "Jeep",
+      "point": [
+        110,
+        100
+      ],
+      "m": 5,
+      "after": "drive"
+    },
+    {
+      "name": "no CabinOf on the Jeep",
+      "never": {
+        "on": "field",
+        "who": "Jeep",
+        "path": "CabinOf.Cabin",
+        "op": "!=",
+        "value": null
+      }
+    }
+  ]
+}

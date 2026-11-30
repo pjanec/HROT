@@ -80,6 +80,14 @@
       "after": "gun"
     },
     {
+      "name": "station 3's flow runs him",
+      "on": "training",
+      "path": "flow(3).state",
+      "op": "==",
+      "value": "running",
+      "after": "gun"
+    },
+    {
       "on": "field",
       "who": "cabin:cabin-1",
       "path": "CabinOf.Cabin",
