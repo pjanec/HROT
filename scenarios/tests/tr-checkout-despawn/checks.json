@@ -1,0 +1,71 @@
+{
+  "$doc": "tr-checkout-despawn: live; no golden.",
+  "runFor": 12,
+  "live": true,
+  "do": [
+    {
+      "name": "bound",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            "B-V01"
+          ]
+        }
+      }
+    },
+    {
+      "name": "out",
+      "at": 6,
+      "training": {
+        "checkOut": "ci"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "his man exists before the check-out",
+      "on": "field",
+      "who": "trainee:ci",
+      "path": "TraineeOf.TraineeKey",
+      "op": "==",
+      "value": "dev-trainee-1",
+      "after": "ci",
+      "before": "out"
+    },
+    {
+      "name": "no man of his check-in from 4 s after",
+      "never": {
+        "on": "field",
+        "who": "trainee:ci",
+        "path": "TraineeOf.TraineeKey",
+        "op": "==",
+        "value": "dev-trainee-1"
+      },
+      "after": "out+4"
+    },
+    {
+      "name": "the replica is free",
+      "on": "training",
+      "path": "replica(B-V01).heldBy",
+      "op": "==",
+      "value": null,
+      "after": "out",
+      "atEnd": true
+    }
+  ]
+}
