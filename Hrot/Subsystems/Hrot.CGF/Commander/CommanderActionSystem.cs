@@ -39,6 +39,7 @@ public sealed class CommanderActionSystem : IEcsModuleSystem
     public static readonly TimeSpan MaxHold = ExternalMind.DefaultTimeout + TimeSpan.FromSeconds(10);
 
     /// <summary>The orders L-1 takes (a squad fulfils each: Move / Hold / Attack by its class, Defend / BreakContact as the platoon plays send them).</summary>
+    [Fdp.Core.NotState("the fixed table of order names a squad takes here")]
     public static readonly string[] Orders = { "Move", "Hold", "Attack", "SupportByFire", "Defend", "BreakContact" };
 
     /// <summary>
@@ -49,6 +50,7 @@ public sealed class CommanderActionSystem : IEcsModuleSystem
     /// his class resolves (<see cref="CommanderFeedSystem.OwnOrdersOf"/>); this is the set without a registry. ⛔ SUPERSEDED (CE-4680 B-1): the
     /// platoon play NAMES (PlatoonAttack / PlatoonDefend / PlatoonBound / PlatoonHold).
     /// </summary>
+    [Fdp.Core.NotState("the fixed table of order kinds a commander takes as a whole")]
     public static readonly string[] OwnOrders = { "Attack", "Defend", "Bound", "Hold" };
 
     /// <summary>A direct squad order that waits for the running play to end (not a verdict — it is given or refused once the play is gone).</summary>
@@ -66,9 +68,12 @@ public sealed class CommanderActionSystem : IEcsModuleSystem
     }
 
     /// <summary>Actions given / refused since construction (a rail / diagnostics probe).</summary>
+    [field: Fdp.Core.WorldDerived("diagnostic counter (rails, the HTTP surface)")]
     public int Given { get; private set; }
     /// <summary>⭐ CE-4683 ② — repeats of the order in force answered as no-ops (a rail / diagnostics probe).</summary>
+    [field: Fdp.Core.WorldDerived("diagnostic counter (rails, the HTTP surface)")]
     public int NoOps { get; private set; }
+    [field: Fdp.Core.WorldDerived("diagnostic counter (rails, the HTTP surface)")]
     public int Refused { get; private set; }
 
     public void Execute(ISimulationView view, float deltaTime)
@@ -165,7 +170,9 @@ public sealed class CommanderActionSystem : IEcsModuleSystem
     }
 
     /// <summary>⭐ CE-4684 — decisions applied, and refused because a newer cycle had come (a rail / diagnostics probe).</summary>
+    [field: Fdp.Core.WorldDerived("diagnostic counter (rails, the HTTP surface)")]
     public int Decisions { get; private set; }
+    [field: Fdp.Core.WorldDerived("diagnostic counter (rails, the HTTP surface)")]
     public int StaleDecisions { get; private set; }
 
     /// <summary>

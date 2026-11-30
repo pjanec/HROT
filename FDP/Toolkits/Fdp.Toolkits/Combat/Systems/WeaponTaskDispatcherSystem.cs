@@ -166,6 +166,7 @@ namespace Fdp.Toolkit.Combat.Systems
         /// <summary>A sight line that meets nothing within its reach aims at the horizon this far out (m) - a direct round only needs the direction.</summary>
         private const float LineMissRangeM = 1000f;
 
+        [Fdp.Core.FrameScratch("per-thread scratch list the line-of-fire trace fills and the same call reads (the world query clears it into each trace)")]
         [ThreadStatic] private static List<Fdp.Toolkit.World.TraceCrossing>? s_crossings;
 
         /// <summary>

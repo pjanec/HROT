@@ -141,6 +141,7 @@ namespace CarKinem.Systems
         public const float TileSampleShare = 0.25f;
 
         /// <summary>⭐ CE-4674 — failed (unreachable) moves this system re-planned because the navmesh changed after they failed (rails, diagnostics).</summary>
+        [field: Fdp.Core.WorldDerived("diagnostic counter (rails)")]
         public long MeshReplans { get; private set; }
 
         /// <summary>

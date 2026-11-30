@@ -31,6 +31,7 @@ public enum CommanderMode : byte
 /// it never changes during a run, so recording it costs one keyframe value.
 /// </summary>
 [ComponentId(GlobalComponentIds.CommanderSeat)]
+[DataPolicy(DataPolicy.Default)]   // ⭐ CE-4772 — declared: authored world state, saved with the scenario and recorded (one keyframe value; what it got by default)
 [StructLayout(LayoutKind.Sequential)]
 public struct CommanderSeat
 {

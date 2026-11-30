@@ -510,6 +510,7 @@ public sealed class CommanderFeedSystem : IEcsModuleSystem
         return kinds.Count > 0 ? kinds.ToArray() : CommanderActionSystem.OwnOrders;
     }
 
+    [Fdp.Core.NotState("the fixed table of the order kinds a commander's own unit may take as a whole")]
     private static readonly Hrot.AI.Behaviors.Orders.OrderKind[] PlayKinds =
     {
         Hrot.AI.Behaviors.Orders.OrderKind.Attack, Hrot.AI.Behaviors.Orders.OrderKind.Defend,

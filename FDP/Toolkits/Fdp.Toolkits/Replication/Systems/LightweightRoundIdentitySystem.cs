@@ -33,6 +33,7 @@ namespace Fdp.Toolkit.Replication.Systems
         [Fdp.Core.WorldDerived("the rounds this system identified and has not yet unmapped — each one is a live world entity with a NetworkIdentity; the map's own RebuildFromWorld covers a restore")]
         private readonly List<(int Id, Entity Round)> _assigned = new();
         private EntityRepository? _queryWorld;
+        private int _worldEpoch;
         private EntityQuery? _query;
 
         public LightweightRoundIdentitySystem(INetworkIdAllocator? ids, NetworkEntityMap entityMap, int localNodeId)
@@ -57,6 +58,9 @@ namespace Fdp.Toolkit.Replication.Systems
             Assigned = 0;
             if (Fdp.Toolkit.Replay.ReplayState.IsActive(view)) return;   // ⭐ CE-3329 P2 — a replay: the recording owns the world (DESIGN_Replay_Time_Axis_And_Review §12l)
             if (_ids == null || view is not EntityRepository world || !world.IsComponentTypeRegistered<LightweightRound>()) return;
+            // ⭐ CE-4772 — the world boundary: an in-place clear (SoftClear, a restore) keeps the SAME repository, so the reference test below cannot see it — the epoch does
+            bool moved = Fdp.Toolkit.Replication.Services.WorldEpoch.Moved(view, ref _worldEpoch);
+            if (moved) _assigned.Clear();
             if (!ReferenceEquals(world, _queryWorld))
             {
                 _queryWorld = world;
