@@ -2,7 +2,7 @@
 state: LIVE
 build-state: §19 the store BUILT (CE-4716); §20 the rules engine BUILT (CE-4718, CE-4717); the rest DESIGN — a pre-implementation DRAFT of every file format, rule and API shape, written to expose gaps (user, `2026-11-29`); not built
 updated: 2026-11-29 (§20 the RULES ENGINE ready to build — pure functions, CE-4718 before CE-4717) · 2026-11-29 (§19 the STORE ready to build — ITrainingStore, JsonFolderTrainingStore, the records, ST-1–ST-8 and its rails; CE-4716) · 2026-11-29 (§18 the second review folded in: one id table (runId per run, the station mints the attempt id, the role in runKey), MacroInsertion copies EpisodeTag, every verdict is his member root, a per-instance close, the episode payload grows and Stop is two steps, late joiners evaluated over their own window, death / respawn, the replication table; ids prefixed TDR-) · 2026-11-29 (§17 the stored attempt distinguishes scenario and episode runs: the run union, runKey, runId, verdictSource, the sim window, the recording union, attempt schemaVersion 2) · 2026-11-29 (§16 the episode's final evaluation: the exercise's closing machinery scoped by ONE PhaseOf(world, self), EpisodeResult, EndEpisode sharing EndExercise's code, ending ≠ removing) · 2026-11-29 (§15 a plan step runs a SCENARIO or an EPISODE (run: {scenario} | {episode, host, args}); the training block in the run's own file; host scenarios; the flow's two load paths; EpisodeResult; slice 1 builds the scenario path only) · 2026-11-29 (§14 a worked example: the nav-basic plan, one trainee through 8 attempts with exact numbers, the variants guided / in-order / release / no re-training; the TR-S2a rails) · 2026-11-29 (§13 unlocking / recommending / imposing in one picture — criteria are data, evaluation only in the service, the recommender's policy chosen per plan) · 2026-11-29 (§12 the async ITrainingService, simplified: Task + Result<T> with refusals as values, the flow polls in its tick) · 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
-current-answer: ⭐ §39 navigation level 2 — AvoidArea + ordered checkpoints by triggers (CE-4763, READY-TO-BUILD) · ⭐ §38 who hosts the HTTP host + web app (CE-4761, editor half READY-TO-BUILD) · ⭐ §36 the instructor service (CE-4753 A, READY-TO-BUILD) · ⭐ §37 the web app (CE-4753 B, READY-TO-BUILD) · ⭐ §35 the management rules end to end (CE-4727, BUILT — see its AS BUILT) · ⭐ §34 the station flow part C + the navigation scenarios (CE-4726c + CE-4725 part 2, BUILT — see its AS BUILT) · ⭐ §33 the station flow part B — the state machine (CE-4726b, BUILT — see its AS BUILT) · ⭐ §32 the station flow part A — a training seat (CE-4726a, BUILT — see its AS BUILT) · ⭐ §31 per-trainee evaluation (CE-4743 part 1, BUILT — see its AS BUILT) · ⭐ §30 the HTTP host + remote client (CE-4752, BUILT — see its AS BUILT; the WaitCheckIn cursor fix) · ⭐ §29 CE-4741 measured, parked (D-2) · ⭐ §28 the per-instance close (CE-4742, BUILT — see its AS BUILT) · ⭐ §27 the header Training block + header step catalogue (CE-4725 part 1, BUILT — see its AS BUILT) · ⭐ §26 macro insertion carries the episode (CE-4740, BUILT — see its AS BUILT) · ⭐ §25 the spool (CE-4721, BUILT — see its AS BUILT) · ⭐ §24 the editor's service + debug routes + test clock (CE-4722, BUILT — see its AS BUILT) · ⭐ §23 the embedded service (CE-4720, BUILT — see its AS BUILT) · ⭐ §22 the seed (CE-4719, BUILT — see its AS BUILT) · ⭐ §21 the service contract + fake (H-1, BUILT — see its AS BUILT) · ⭐ §20 the rules engine (CE-4718 + CE-4717, BUILT — see its AS BUILT) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
+current-answer: ⭐ §40 episodes ①+② — one handler on both hosts, a course at a lane, EpisodeSpec (CE-4764/4765, READY-TO-BUILD) · ⭐ §39 navigation level 2 — AvoidArea + ordered checkpoints by triggers (CE-4763, READY-TO-BUILD) · ⭐ §38 who hosts the HTTP host + web app (CE-4761, editor half READY-TO-BUILD) · ⭐ §36 the instructor service (CE-4753 A, READY-TO-BUILD) · ⭐ §37 the web app (CE-4753 B, READY-TO-BUILD) · ⭐ §35 the management rules end to end (CE-4727, BUILT — see its AS BUILT) · ⭐ §34 the station flow part C + the navigation scenarios (CE-4726c + CE-4725 part 2, BUILT — see its AS BUILT) · ⭐ §33 the station flow part B — the state machine (CE-4726b, BUILT — see its AS BUILT) · ⭐ §32 the station flow part A — a training seat (CE-4726a, BUILT — see its AS BUILT) · ⭐ §31 per-trainee evaluation (CE-4743 part 1, BUILT — see its AS BUILT) · ⭐ §30 the HTTP host + remote client (CE-4752, BUILT — see its AS BUILT; the WaitCheckIn cursor fix) · ⭐ §29 CE-4741 measured, parked (D-2) · ⭐ §28 the per-instance close (CE-4742, BUILT — see its AS BUILT) · ⭐ §27 the header Training block + header step catalogue (CE-4725 part 1, BUILT — see its AS BUILT) · ⭐ §26 macro insertion carries the episode (CE-4740, BUILT — see its AS BUILT) · ⭐ §25 the spool (CE-4721, BUILT — see its AS BUILT) · ⭐ §24 the editor's service + debug routes + test clock (CE-4722, BUILT — see its AS BUILT) · ⭐ §23 the embedded service (CE-4720, BUILT — see its AS BUILT) · ⭐ §22 the seed (CE-4719, BUILT — see its AS BUILT) · ⭐ §21 the service contract + fake (H-1, BUILT — see its AS BUILT) · ⭐ §20 the rules engine (CE-4718 + CE-4717, BUILT — see its AS BUILT) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §22 — §8's `data/shared/training/` (the seed's source is `<repo>/training/`, SD-1) · ⛔ SUPERSEDED by §21 — §12's `AttemptId(Guid)`, its server-issued id, `ScenarioStamp` in StartAttempt and the DTO names StepState / Recommendation (SC-2, SC-3) · ⛔ SUPERSEDED by §18 — S-3 and §17.1's id rows (one id table, TDR-1) · V-3's episode Outcome as the verdict (TDR-3) · G-4b's station-side TraineeOf stamp (stations §19 TST-4) · P-3 / P-6 where they mint ids (TDR-1) · ⛔ SUPERSEDED by §17 — §4.5's attempt `scenario` field and §12's ScenarioStamp / AttemptDraft shape (now the run union, schemaVersion 2) · ⛔ SUPERSEDED by §15 — §4.2's step field "scenario" (now "run", read compatibly) · §12's ScenarioStamp (now RunStamp) · ⛔ SUPERSEDED by §10 — §3's `trainee` / `root` / in-scenario `indicators` (G-5c) · §6 StartAttempt at the Start button (G-4b) · §9 G-14 erase (deleted instead) · the §7 sequence's StartAttempt position
 known-conflict: none
@@ -2320,3 +2320,100 @@ root, ContentLayout's one walk-up) and disposes the endpoint with the debug API 
 **The rails:**
 - `AvoidArea_FailsTheMomentOneIsInside`, `AvoidArea_AchievedAtCloseWhenNeverEntered` and `AvoidArea_FailedIsFinal`, all run under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`.
 - `AvoidArea_SteadyFrame_ZeroAlloc`.
+
+
+## 40. Episodes ① + ② — ONE episode handler on BOTH hosts, a COURSE MACRO at a lane, ONE payload shape, READY-TO-BUILD *(CE-4764 + CE-4765; R-4303 D-2; §15 P-1…P-8, §29)*
+
+**INVENTORY (§40):**
+- `search_graph .*Episode.* Class` → 28 results. The production ones are `CgfEpisodeLoadHandler` (`Hrot.CGF/Orchestration/Handlers`, 29-221), `ReferenceEpisodeLoadHandler` + `EpisodeHandlerPayload(EpisodeId, ScenarioId, IsStart)` (FDP), `NodeEpisodePayloadDto` and `ManageEpisodePayloadDto` (`OrchestrationPayloadDtos.cs:160, :467`), `ManageEpisodeIntent` (`ClusterOpIntents.cs:42`), `EpisodeTag`, `EpisodeRecorderModule`, `EpisodeConsensusAggregator` and `EpisodeProcessManager`.
+- **The editor registers NO handler:** `EditorNodeBootstrapper.cs:356` passes `ScenarioHandlers = []`. The CGF node builds its own at `CgfNodeBootstrapper.cs:240` from `serializer, scenarioLoader, extractor, IdAllocator, World, behaviorRemapper`, all of which the editor holds too. `Hrot.Editor` already references `Hrot.CGF`.
+- **A macro instance's creation request has ONE shape**, `MacroInsertion.Request` (`Hrot.AI.Behaviors/.../Verbs/MacroInsertion.cs:23`): a transient `ScenarioMacro` request with `MacroInstance {Macro, ArgsJson}`, a derived GUID, and the inserter's `EpisodeTag` in its creation components (CE-4740). ⛔ But it is written for a BRAIN, keyed on `self`.
+- **A named place is an entity with a `RefKey`.** `TrainingFlow.cs:411-425` resolves `@Start` that way.
+- §29 lists the payload's 3 wire + 6 request hand-copy sites.
+- Coverage could not be checked.
+
+**Decision:**
+- **① ONE handler, both hosts, by construction.** `CgfEpisodeLoadHandler` is built by ONE factory both bootstrappers call (`EpisodeHandlers.For(spec)`). The editor's `ScenarioHandlers` stops being empty.
+- **② The handler serves TWO kinds of episode from ONE payload record, `EpisodeSpec`.** It is `(EpisodeId, ScenarioId?, Course?, At?, ArgsJson?, IsStart)`.
+  - A SCENARIO episode (`ScenarioId`) works exactly as today.
+  - A COURSE episode (`Course` = a macro path, `At` = a place's `RefKey`) resolves the place on the node and publishes ONE macro-instance creation request, tagged `EpisodeTag(EpisodeId)`.
+- That request comes from the SAME builder `MacroInsertion` uses, extracted to a host-free function (`MacroInstanceRequest.Build(macro, at, heading, argsJson, guid, episode?)`). `MacroInsertion.Request` keeps only its brain half: the GUID derived from `self` and the tag read from `self`.
+- `EpisodeSpec` replaces the loose `EpisodeId` / `ScenarioId` fields at every site §29 lists.
+- **The validation rule:** a course episode needs `Course` + `At` and no `ScenarioId`, and skips the prefetch step; a scenario episode is unchanged.
+
+**Rejected:**
+- A second, "training" episode handler: two handlers for one op on one node, the double-registration CGF's comment already warns of (ruling 9).
+- Building the macro request inside the handler by hand: a second creation shape for a macro instance. CE-4740 already made the request the one place an episode tag travels.
+- Resolving the lane on the master: the place is a node-side entity (`RefKey`), and the master holds no world.
+
+**Design docs checked:**
+- §15 P-1…P-8 *applies*: `EpisodeRun {Course, Host, Args}`, and the flow's "StartEpisode(course at the lane, trainee, attemptId)".
+- §26 (CE-4740) *applies*: the tag rides the creation components.
+- §28 *applies*: the close, which is CE-4766, not here.
+- §29 *applies*: the measured sites.
+- Marksmanship §13 *applies*: a course run IS an episode.
+- CLAUDE.md "make hosts agree by construction" *applies*.
+
+```mermaid
+classDiagram
+  class EpisodeSpec { <<record, ONE shape — NEW>> EpisodeId · ScenarioId? · Course? · At? · ArgsJson? · IsStart · Validate() string? }
+  class CgfEpisodeLoadHandler { <<existing, Hrot.CGF>> PrepareStart: scenario ⇒ extractor (as today) · course ⇒ resolve At, one macro request }
+  class EpisodeHandlers { <<NEW>> +For(world, serializer, loader, extractor, ids, remapper) IClusterStateHandler[] }
+  class MacroInstanceRequest { <<NEW, extracted>> +Build(macro, at, heading, argsJson, guid, episode?) EntityCreationRequest }
+  class MacroInsertion { <<existing, brain half>> +Request(world, self, ...) }
+  class CgfNodeBootstrapper { <<existing>> }
+  class EditorNodeBootstrapper { <<existing — ScenarioHandlers = [] today>> }
+  CgfNodeBootstrapper ..> EpisodeHandlers
+  EditorNodeBootstrapper ..> EpisodeHandlers
+  EpisodeHandlers ..> CgfEpisodeLoadHandler : builds
+  CgfEpisodeLoadHandler ..> EpisodeSpec
+  CgfEpisodeLoadHandler ..> MacroInstanceRequest : course episode
+  MacroInsertion ..> MacroInstanceRequest
+```
+
+*What the class diagram shows that prose hid:* two hosts and one factory, and two macro-request callers sharing one builder. Nothing new owns an op or a creation shape.
+
+```mermaid
+sequenceDiagram
+  participant F as station flow / episode do-row (CE-4767)
+  participant M as ClusterMaster (validates EpisodeSpec)
+  participant N as node: CgfEpisodeLoadHandler (editor OR CGF)
+  participant W as world: creation pack + MacroExpander
+  F->>M: ManageEpisode(EpisodeSpec{Course "courses/kd-100", At "Lane3", Args, IsStart})
+  M->>M: Validate (course ⇒ no ScenarioId, no prefetch)
+  M->>N: StartEpisode(EpisodeSpec) — prepare
+  N->>N: resolve RefKey "Lane3" ⇒ its SimTransform (missing ⇒ not participating, the reason logged)
+  M->>N: commit
+  N->>W: MacroInstanceRequest.Build(course, at, heading, args, guid, EpisodeTag(id))
+  W->>W: expand — every child tagged with the episode (CE-4740)
+```
+
+```mermaid
+graph TD
+  CGF[CGF node] -->|ScenarioHandlers| EH[EpisodeHandlers.For]
+  ED[Editor node] -->|ScenarioHandlers — was EMPTY| EH
+  EH --> H[CgfEpisodeLoadHandler]
+  H -->|scenario episode| X[StagingEntityExtractor]
+  H -->|course episode| R[MacroInstanceRequest.Build]
+  BR[brain verbs: InsertMacro / MemberEvaluation] --> MI[MacroInsertion.Request] --> R
+```
+
+*What the module diagram shows:* the editor's edge into the handler is the new one, and both creation paths end at one builder. Nothing here runs every frame: the handler runs on an op, and expansion is the existing system.
+
+| # | decision | why |
+|---|---|---|
+| EP-10 | ⭐⭐⭐ **`EpisodeHandlers.For(...)`**, called by `CgfNodeBootstrapper` and `EditorNodeBootstrapper`. The editor's "registers no episode handler" line goes | ① — hosts agree by construction |
+| EP-11 | ⭐⭐⭐ **`EpisodeSpec`** (FDP Orchestration, beside `EpisodeHandlerPayload`, which it replaces) carries the payload everywhere: the intent, the request DTOs, the node DTO, the UI cache. The DTOs keep their JSON names and add `Course`, `At` and `Args`, all optional, so an old scenario-episode message still reads | ② — one shape (§29's 9 sites) |
+| EP-12 | ⭐⭐ **the course path:** resolve `At` as a `RefKey` entity's `SimTransform` (position + heading), then ONE `MacroInstanceRequest.Build(Course, at, heading, Args, Guid derived from the EpisodeId, EpisodeTag(EpisodeId))`. A missing place or macro ⇒ not participating, with the reason in the op's log | §15 P-3 |
+| EP-13 | ⭐⭐ **`MacroInstanceRequest.Build`** is extracted from `MacroInsertion.Request`'s body into an assembly the CGF handler references (both reach `Hrot.Common` or `Hrot.Core`). `MacroInsertion.Request` calls it | ruling 9 — one creation shape |
+| EP-14 | ⭐ **validation:** `EpisodeSpec.Validate()`: start ⇒ `EpisodeId` set and exactly one of {`ScenarioId`} / {`Course` + `At`}. A course episode skips `PrefetchScenario` (`TransitionPlanner.cs:213`); stop needs only the id | §29 |
+| EP-15 | ⭐ **StopEpisode is unchanged here** (tag ⇒ destroy). The two-step close is CE-4766 | scope |
+
+**The rails:**
+- `EditorAndCgf_RegisterTheSameEpisodeHandler`, on the CONSTRUCTED handlers (the silent-default rule).
+- `CourseEpisode_SpawnsTheMacroAtThePlace_Tagged`, on the editor composition: StartEpisode, then the instance at the `RefKey`'s position and every expanded child carrying the `EpisodeTag`.
+- `CourseEpisode_UnknownPlace_NotParticipating`.
+- `EpisodeSpec_Validate` (both kinds, the invalid mixes).
+- `ScenarioEpisode_Unchanged`: the existing CGF episode rails stay green.
+- `EpisodeSpec_JsonRoundTrip_OldMessageReads`.
+- `MacroInsertion_SameRequestAsBefore`: the extracted builder gives the brain path a byte-identical request. The `InsertMacro` / `MemberEvaluation` rails stay green.
