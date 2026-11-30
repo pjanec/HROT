@@ -29,4 +29,7 @@ public enum RefusalCode
     Guided,
     /// <summary>⭐ CE-4753 IA-2 — the trainee or unit is outside the instructor's units (an Admin has none outside).</summary>
     OutOfScope,
+    /// <summary>⭐ CE-4775 (§17 HC-3) — a SCENARIO check-in arrived after the exercise ENDED: nothing is left to run him in, so the station flow does not spawn him
+    /// (no debrief of nothing) and checks him out with this refusal's sentence. ⛔ Never the episode path (E-68): an episode check-in spans every episode on its site.</summary>
+    ExerciseEnded,
 }

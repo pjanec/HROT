@@ -169,6 +169,9 @@ namespace Hrot.Editor.Director
             _wait = service.WaitCheckInAsync(Station, _cursor, _waitCts.Token);
         }
 
+        /// <summary>⭐ CE-4775 — the sentence a check-in after the end is refused with (also the check-out's reason).</summary>
+        public const string ExerciseEndedSentence = "the exercise has ended";
+
         private void OnWait()
         {
             var task = _wait!; _wait = null; _waitCts?.Dispose(); _waitCts = null;
@@ -180,6 +183,15 @@ namespace Hrot.Editor.Director
             // ⭐ CE-4750 (backend, cross-lane) — a CABIN has one seat per POSITION, each bound to the same cabin id: a seat takes only the check-in for ITS
             //   position (the position's seat number = this seat's station index; a catalogue with node ids gives node | seat << 16, one without the bare seat)
             if (info.Position is { } pos && SeatOf(pos.SeatStation) != _seat.Station.Index) { _waitRetryAt = _now(); return; }
+            // ⭐ CE-4775 (§17 HC-3) — a SCENARIO check-in after the exercise ENDED is refused: not spawned, and answered by checking him out with the reason
+            //   (the service accepted it before the flow saw it — the flow is the only place that knows the exercise's phase). ⛔ Not the episode path (E-68).
+            if (_env.World() is { } ended && ExerciseResult.PhaseOf(ended) == ExercisePhase.Ended)
+            {
+                LastRefusal = ExerciseEndedSentence; LastRefusalCode = nameof(RefusalCode.ExerciseEnded);
+                if (_env.Service() is { } svc && !Call(svc.CheckOutAsync(info.CheckIn, ExerciseEndedSentence), _ => { })) _ = svc.CheckOutAsync(info.CheckIn, ExerciseEndedSentence);
+                _waitRetryAt = _now();
+                return;
+            }
             _checkIn = info; Mode = TrainingFlowMode.InstructorLed;
             _session = new SessionToken(info.SessionId); _trainee = info.Trainee.Key;
             ResetRun();

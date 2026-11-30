@@ -1,0 +1,69 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md §17 HC-3 (CE-4775) — a scenario check-in after the exercise ended is refused by the station flow: not spawned, checked out with 'the exercise has ended'. Runs LIVE (checks.live, CE-4759).",
+  "runFor": 10,
+  "live": true,
+  "do": [
+    {
+      "name": "bound",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 2,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": []
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the flow refuses him: the exercise has ended",
+      "on": "training",
+      "path": "flow(1).refusal.code",
+      "op": "==",
+      "value": "exerciseEnded",
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "the refusal says why",
+      "on": "training",
+      "path": "flow(1).refusal.reason",
+      "op": "==",
+      "value": "the exercise has ended",
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "the flow did not run him",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "idle",
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "no man ever stands for the check-in",
+      "never": {
+        "on": "field",
+        "who": "trainee:ci",
+        "path": "TraineeOf.TraineeKey",
+        "op": "==",
+        "value": "dev-trainee-1"
+      }
+    }
+  ]
+}

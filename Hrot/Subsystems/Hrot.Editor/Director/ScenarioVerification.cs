@@ -187,6 +187,8 @@ namespace Hrot.Editor.Director
         // ⭐ CE-2455 — "for": since when each (cue, unit) has held without a break (unit -1 = the cue itself); "still": where each (cue, unit) settled
         private readonly Dictionary<(CheckCue Cue, int Unit), double> _heldSince = new();
         private readonly Dictionary<(CheckCue Cue, int Unit), System.Numerics.Vector2> _settledAt = new();
+        private readonly Dictionary<(CheckCue Cue, int Unit), float> _yawAt = new();
+        private readonly CheckCue[] _headingCues;   // ⭐ CE-4774 — every heading cue: its reference yaw is taken every sample, whether or not its row is judged then (an atEnd row is judged once)   // ⭐ CE-4774 — heading: the yaw at `since`
         // ⭐ CE-2456 — the standing vehicles' cover points of THIS sample (the AI's own live rule), built on the first cover cue that asks
         private List<Fdp.Toolkit.Spatial.Eqs.CoverPoint>? _vehiclePoints;
         // ⭐ CE-2458 — the unit that made each per-unit cue hold THIS sample, and who broke each never row
@@ -200,6 +202,7 @@ namespace Hrot.Editor.Director
             _w = world ?? throw new ArgumentNullException(nameof(world));
             _t0 = t0;
             // ⚠ the logs live beside the world and outlast a load: only what happens from now on counts
+            _headingCues = checks.Expect.Select(e => e.Cue).Concat(checks.Anchors.Values).Where(c => c.On == "heading").ToArray();
             _shotFloor = MaxSeq(world.Shots());
             _blastFloor = MaxSeq(world.Blasts());
         }
@@ -227,6 +230,7 @@ namespace Hrot.Editor.Director
             _holder.Clear();
             _nameOf = _w.Named().GroupBy(x => x.Id).ToDictionary(g => g.Key, g => g.First().Name);
             ReadRows();
+            for (int i = 0; i < _headingCues.Length; i++) CaptureHeading(_headingCues[i]);
             foreach (var (name, cue) in _checks.Anchors)
                 if (!_times.ContainsKey(name) && When(cue) is { } t) _times[name] = t;
             foreach (var e in _checks.Expect)
@@ -339,6 +343,8 @@ namespace Hrot.Editor.Director
                     return Lasted(c, -1, BetweenHolds(c)) ? _rel : null;
                 case "cover":
                     return CoverHolds(c) ? _rel : null;      // per unit (CE-2455 for)
+                case "heading":
+                    return HeadingHolds(c) ? _rel : null;    // ⭐ CE-4774 — per unit
                 case "still":
                     return StillHolds(c) ? _rel : null;      // ⭐ CE-2455 — per unit
                 case "exposed":
@@ -566,6 +572,43 @@ namespace Hrot.Editor.Director
         /// <see cref="CheckCue.Quantifier"/> counts them. 📌 With <c>fighting</c> and a window after the first contact: "a man in the fight stood still 20 s".
         /// Both tiers (<see cref="PositionOf"/>).
         /// </summary>
+        private bool HeadingHolds(CheckCue c)
+        {
+            if (c.Spec.Who is not { } who || c.Since is not { } since || !_times.ContainsKey(since)) return false;
+            int units = 0, held = 0;
+            foreach (var id in UnitsNamed(who))
+            {
+                if (YawOf(id, c.Frame == "mount") is not { } yaw) continue;
+                if (!_yawAt.TryGetValue((c, id), out var then)) { _yawAt[(c, id)] = yaw; then = yaw; }
+                float d = MathF.Abs(yaw - then) % 360f;
+                if (d > 180f) d = 360f - d;
+                units++;
+                if (Compare(JsonValue.Create((double)d), c.Op, c.Value)) held++;
+            }
+            return Quantified(c.Quantifier, units, held);
+        }
+
+        /// <summary>⭐ CE-4774 — the first sample once <c>since</c> has happened is each unit's reference yaw, stored once per row and unit (no allocation after that).</summary>
+        private void CaptureHeading(CheckCue c)
+        {
+            if (c.Spec.Who is not { } who || c.Since is not { } since || !_times.ContainsKey(since)) return;
+            foreach (var id in UnitsNamed(who))
+                if (!_yawAt.ContainsKey((c, id)) && YawOf(id, c.Frame == "mount") is { } yaw) _yawAt[(c, id)] = yaw;
+        }
+
+        /// <summary>⭐ CE-4774 — a unit's / device's yaw in degrees through THE heading helper (<c>SimTransformBridgeSystem.RotationToHeadingDeg</c>): mount = its
+        /// <c>DevicePose.Orientation</c>; world = a device's <c>DevicePoses.TryWorld</c> rotation, else a unit's <c>SimTransform.Rotation</c>. Live repository only.</summary>
+        private float? YawOf(int id, bool mount)
+        {
+            if (_w.World is not { } world) return null;
+            var e = new Fdp.Toolkit.Replication.EntityRef(id).Resolve(world);
+            if (e.IsNull || !world.IsAlive(e)) return null;
+            bool device = world.HasComponent<Fdp.Toolkit.Behavior.Devices.DevicePose>(e);
+            if (mount) return device ? Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(world.GetComponentRO<Fdp.Toolkit.Behavior.Devices.DevicePose>(e).Orientation) : null;
+            if (device && Fdp.Toolkit.Behavior.Devices.DevicePoses.TryWorld(world, e, out _, out var rot)) return Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(rot);
+            return world.HasComponent<SimTransform>(e) ? Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(world.GetComponentRO<SimTransform>(e).Rotation) : null;
+        }
+
         private bool StillHolds(CheckCue c)
         {
             if (c.Spec.Who is not { } who) return false;
