@@ -1,0 +1,79 @@
+{
+  "$doc": "tr-cabin-reverse: live; no golden.",
+  "runFor": 12,
+  "live": true,
+  "do": [
+    {
+      "name": "bound2",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 2,
+          "id": "cabin-1"
+        }
+      }
+    },
+    {
+      "name": "drv",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "cabin-1",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "position": "Driver"
+        }
+      }
+    },
+    {
+      "name": "viewed",
+      "at": 3,
+      "view": {
+        "station": 2,
+        "source": "trainee:drv/seat"
+      }
+    },
+    {
+      "name": "rev",
+      "at": 4,
+      "control": {
+        "station": 2,
+        "press": "GEAR"
+      }
+    },
+    {
+      "name": "thr",
+      "at": 5,
+      "control": {
+        "station": 2,
+        "axis": {
+          "1": 0.4
+        },
+        "for": 4
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the drv check-in is accepted",
+      "on": "training",
+      "path": "refusal(drv).code",
+      "op": "==",
+      "value": null,
+      "after": "drv",
+      "atEnd": true
+    },
+    {
+      "name": "the vehicle moves backward",
+      "on": "far",
+      "who": "cabin:cabin-1",
+      "point": [
+        110,
+        100
+      ],
+      "m": 13,
+      "after": "thr"
+    }
+  ]
+}

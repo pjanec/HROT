@@ -43,6 +43,8 @@ namespace Hrot.Editor.Director
     public static class CabinRef
     {
         public const string Prefix = "cabin:";
+        /// <summary><c>cabin:&lt;id&gt;/station:&lt;n&gt;</c> — the device in the vehicle's passenger slot n (a device station: the HMMWV cabin's driver controls 6, designator 7).</summary>
+        public const string StationInfix = "/station:";
         public static bool Is(string? who) => who is not null && who.StartsWith(Prefix, StringComparison.Ordinal);
     }
 

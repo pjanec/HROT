@@ -92,6 +92,9 @@ namespace Hrot.Editor.Director
         /// <summary>⭐ CE-4750 (FS-G8, backend) — <c>who: "cabin:&lt;cabin id&gt;"</c>: the network id of the vehicle carrying <c>CabinOf.Cabin == cabin</c>; null = none (yet, or gone).</summary>
         int? CabinVehicle(string cabin) => null;
 
+        /// <summary>⭐ CE-4750 — <c>cabin:&lt;id&gt;/station:&lt;n&gt;</c>: the device aboard the cabin vehicle's passenger slot <paramref name="station"/> (its device station); null = none.</summary>
+        int? CabinStationDevice(string cabin, int station) => null;
+
         /// <summary>⭐ CE-4723 (TG-5) — a verify run begins: the host builds its fresh training host. No-op where there is none.</summary>
         void BeginTrainingRun() { }
 
@@ -855,7 +858,14 @@ namespace Hrot.Editor.Director
         {
             if (who.StartsWith(CabinRef.Prefix, StringComparison.Ordinal))   // ⭐ CE-4750 (FS-G8) — the cabin's vehicle, found by CabinOf (none ⇒ no unit)
             {
-                if (_w.CabinVehicle(who.Substring(CabinRef.Prefix.Length)) is { } vehicle) yield return vehicle;
+                string rest = who.Substring(CabinRef.Prefix.Length);
+                int st = rest.IndexOf(CabinRef.StationInfix, StringComparison.Ordinal);
+                if (st >= 0)
+                {
+                    if (int.TryParse(rest.AsSpan(st + CabinRef.StationInfix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out int n) && _w.CabinStationDevice(rest.Substring(0, st), n) is { } device) yield return device;
+                    yield break;
+                }
+                if (_w.CabinVehicle(rest) is { } vehicle) yield return vehicle;
                 yield break;
             }
             if (TraineeRef.Is(who))   // ⭐ CE-4723 (TG-4) — the man a check-in brought, through the world's seam (none yet ⇒ no unit)
