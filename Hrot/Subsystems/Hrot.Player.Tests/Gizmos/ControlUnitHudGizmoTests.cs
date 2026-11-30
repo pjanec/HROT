@@ -225,7 +225,7 @@ namespace Hrot.Player.Tests.Gizmos
             var rng = Switch(run, ControlUnitChannels.RngSwitch);
             Assert.Equal(PanelButtonState.Normal, rng.PanelState);
             Assert.Equal(ControlUnitHudGizmo.RngY * K, rng.PanelY, 1);
-            Assert.Contains(run, p => p.Shape == DebugPrimitiveShape.Box2D && p.FillColor.Equals(HudPanel.LitFill) && Math.Abs(p.BoxCenterX - TextOf(run, "AUTO").TextX) < 4f * K && p.BoxCenterY > ControlUnitHudGizmo.RngY * K);   // RNG on AUTO
+            Assert.Contains(run, p => p.Shape == DebugPrimitiveShape.Box2D && p.FillColor.Equals(HudPanel.LitFill) && Math.Abs(p.BoxCenterX - run.First(t => t.Shape == DebugPrimitiveShape.Text && t.TextContent.ToString() == "AUTO" && t.TextY > ControlUnitHudGizmo.RngY * K).TextX) < 4f * K && p.BoxCenterY > ControlUnitHudGizmo.RngY * K);   // RNG on AUTO — ⚠ the RNG switch's AUTO (the MODE switch has one too: the first AUTO is MODE's; this passed by a lit chip that happened to sit under it, measured 2026-11-30)
 
             Assert.Equal(PanelButtonState.Lit, Chip(run, ControlUnitChannels.Power).PanelState);
             Assert.Equal(PanelButtonState.Lit, Chip(run, ControlUnitChannels.Arm).PanelState);
@@ -334,13 +334,14 @@ namespace Hrot.Player.Tests.Gizmos
             State(FireControlPhase.Armed, ready: 1);
             var run = Frame();
             var buttons = Buttons(run).Where(b => b.PanelKind == (byte)Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button).ToArray();
-            Assert.Equal(6, buttons.Length);
+            Assert.Equal(7, buttons.Length);   // ⭐ the six commands + SENSOR, appended last (mockup devices-hud-sensor.svg panel 35)
             Assert.Equal(ControlUnitHudGizmo.ChipRight * K, buttons.Max(b => b.PanelX + b.PanelW), 1);
             Assert.All(buttons, b => Assert.Equal(ControlUnitHudGizmo.ChipY * K, b.PanelY, 1));
-            var names = new[] { "POWER", "SELECT", "ARM", "FIRE", "ZOOM", "VIEW" };
+            var names = new[] { "POWER", "SELECT", "ARM", "FIRE", "ZOOM", "VIEW", "SENSOR" };
             var widths = names.Select(ControlUnitHudGizmo.ChipWidth).ToArray();
-            for (int k = 0; k < 6; k++)
-                Assert.Equal(ControlUnitHudGizmo.ChipLeft(k, widths) * K, buttons.Single(b => b.PanelElement == ControlUnitHudGizmo.ChipOrder[k]).PanelX, 1);
+            var elements = ControlUnitHudGizmo.ChipOrder.Append(ControlUnitChannels.Count).ToArray();
+            for (int k = 0; k < 7; k++)
+                Assert.Equal(ControlUnitHudGizmo.ChipLeft(k, widths) * K, buttons.Single(b => b.PanelElement == elements[k]).PanelX, 1);
             Assert.Equal(2, Buttons(run).Count(b => b.PanelKind == (byte)Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Switch));
         }
 
@@ -398,7 +399,7 @@ namespace Hrot.Player.Tests.Gizmos
             Assert.Equal(FireControlUnitHudGizmo.Good, TextOf(run, "TRACKING").Color);
             Assert.Equal(PanelButtonState.Lit, Chip(run, ControlUnitChannels.Track).PanelState);
             Assert.Equal(ControlUnitHudGizmo.AimRowY * K, Chip(run, ControlUnitChannels.Track).PanelY, 1);
-            Assert.Equal(6, Buttons(run).Count(b => b.PanelKind == (byte)Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button && Math.Abs(b.PanelY - ControlUnitHudGizmo.ChipY * K) < 0.5f));   // the six commands keep their row
+            Assert.Equal(7, Buttons(run).Count(b => b.PanelKind == (byte)Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button && Math.Abs(b.PanelY - ControlUnitHudGizmo.ChipY * K) < 0.5f));   // the six commands keep their row, + SENSOR (devices-hud-sensor.svg)
 
             Paused(true);
             Assert.Equal(PanelButtonState.Disabled, Chip(Frame(), ControlUnitChannels.Track).PanelState);   // a lock designates: refused in a pause
@@ -593,5 +594,23 @@ namespace Hrot.Player.Tests.Gizmos
                 Assert.Equal(0L, best);
             }
         }
-    }
+    
+        /// <summary>⭐ user `2026-11-30` (mockup <c>devices-hud-sensor.svg</c> panel 35) — the type's SENSOR chip is drawn (closing the command row) at the type's sensor index, pressable in DAY
+        /// and LIT once the optic is in Thermal (<c>DeviceSensors.ChipState</c>, the one rule). 🔴 Red-proof: the HUD not drawing the type's SENSOR ⇒ no such button ⇒ red.</summary>
+        [Fact]
+        public void Sensor_TheSensorChip_IsDrawn_AndLitOutOfDay()
+        {
+            if (!_w.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>()) _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(Hrot.Map.Common.HrotEnvironment.CreateTkb());
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Devices.DeviceSensor>()) _w.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceSensor>();
+            _w.SetComponent(_d, new DeviceInfo { DeviceType = Hrot.Map.Common.TkbEntityTypes.Device_RwsConsole, Behavior = new FixedString64(BehaviorNames.DeviceFireControlUnit) });
+            int sensor = Fdp.Toolkit.Behavior.Devices.DeviceSensors.ButtonOf(_w, Hrot.Map.Common.TkbEntityTypes.Device_RwsConsole);
+            Assert.True(sensor >= 0);
+            State(FireControlPhase.Armed, ready: 1);   // the console drawn as its other rails draw it
+            var chip = Frame().Where(p => PanelButtons.Is(p) && p.PanelElement == sensor).ToArray();
+            Assert.Single(chip);
+            Assert.Equal(PanelButtonState.Normal, chip[0].PanelState);                                  // DAY: pressable
+            _w.AddComponent(_d, new Fdp.Toolkit.Behavior.Devices.DeviceSensor { Mode = Fdp.Toolkit.Behavior.Devices.ViewSensor.Thermal });
+            Assert.Equal(PanelButtonState.Lit, Frame().Single(p => PanelButtons.Is(p) && p.PanelElement == sensor).PanelState);
+        }
+}
 }

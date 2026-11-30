@@ -74,8 +74,9 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
         public static NodeStatus Tick(ref FireControlUnitParams p, ref FireControlUnitWork ws, Entity self, EntityRepository world)
         {
             ref var st = ref UnitMemory.Ref<FireControlUnitState>(world, self);
-            Span<int> moved = stackalloc int[Math.Max(FireControlUnitChannels.Count, ControlUnitChannels.Count)];
+            Span<int> moved = stackalloc int[DevicePresses.Count];   // ⭐ the whole press table: the type's SENSOR button sits after its channels (4 on the sight, 7 on a console)
             DevicePressReader.Read(world, self, ref st.Presses, moved);   // (1) (re-based on a new operator epoch, R7-11)
+            DeviceSensors.Follow(world, self, moved);   // ⭐ user 2026-11-30 — the sight's / the RWS's night and thermal channels: SENSOR steps DAY → NV → THERMAL (device state: acts in pause; both profiles)
             bool live = Fdp.Toolkit.Replication.Attributes.FormAttributes.TimeAdvances(world);
             double now = HitModel.Now(world);
             float dt = st.LastNow > 0d && now > st.LastNow ? (float)(now - st.LastNow) : 0f;

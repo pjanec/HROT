@@ -687,6 +687,10 @@ namespace Hrot.ScenarioEditor.Map
             var possession = new Hrot.UI.Common.Map3D.PossessionStation(viewSwitch, worldProvider, bodies, featureGate);   // ⭐ CE-4148 — the host's gate: the hud.* features   // ⭐ CE-1073 — the drawn heads
             possession.OwnStation = ownStation;   // ⭐ CE-4771 (§16 ②) — the host's own station: a body-less cabin seat operates its devices. ⛔ Every live host passes it (HrotNodeContext.OwnStation); a replay host has none
             stats.Possession = possession;   // ⭐ CE-1262 (AV-1) — the view snapshot names the possessed unit and its crosshair target
+            // ⭐ D-71 (the view half; user 2026-11-30) — a view looking through a device with sensor modes shows the DEVICE's mode (its SENSOR button), the user's own
+            //   setting otherwise. Here, so no map host can lack it. 0 B per frame (DeviceSensors.TryViewOf; the closure is built once).
+            sensorView.Source = () => !possession.BoundDevice.IsNull && worldProvider() is { } sw
+                && Fdp.Toolkit.Behavior.Devices.DeviceSensors.TryViewOf(sw, possession.BoundDevice, out var deviceSensor) ? deviceSensor : null;
             possession.ViewLayer = gizmoLayer;   // ⭐ S1d-3 (devices D-38 / D-41) — the view's source binds the gizmo layer (only that device's HUD run is drawn)
             canvas.AddLayer(possession);
             // ⭐ CE-1462 (W-B1) — the 2-D map frames its terrain when one is loaded (and when it changes), on EVERY host: here, so no host can lack it. Never a camera the user or a station owns (3-D on screen, a driver, first person).

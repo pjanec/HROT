@@ -88,4 +88,36 @@ public sealed class SensorViewTests
         Assert.Equal((int)Fdp.Toolkit.Perception.Signatures.ThermalScene.SurfaceClass(materials, "forest"), codes[249 - 224]);
         Assert.Equal((int)Fdp.Toolkit.Perception.Signatures.ThermalScene.SurfaceClass(materials, "water"), codes[255 - 224]);
     }
+
+    /// <summary>
+    /// ⭐⭐ D-71 (the view half; user `2026-11-30`) — while the view looks through a device with sensor modes (<see cref="SensorView.Source"/>), the DEVICE's mode is the
+    /// view's mode; the user's own setting (F4, the menu) is kept and returns when the view stops looking through it — a user change made meanwhile is the one that
+    /// returns. 🔴 Red-proof: <c>Update</c> not reading <c>Source</c> ⇒ the mode stays the user's ⇒ red.
+    /// </summary>
+    [Fact]
+    public void D71_TheViewFollowsTheDevicesSensor_AndReturnsToTheUsersSetting()
+    {
+        var (view, _) = Make();
+        Fdp.Toolkit.Behavior.Devices.ViewSensor? device = null;
+        view.Source = () => device;
+        view.SetMode(SceneSensor.NightVision);                       // the user's own setting
+        view.Update(0f);
+        Assert.Equal(SceneSensor.NightVision, view.Mode);
+        Assert.False(view.FollowsDevice);
+
+        device = Fdp.Toolkit.Behavior.Devices.ViewSensor.Thermal;    // looking through a device in THERMAL
+        view.Update(0f);
+        Assert.Equal(SceneSensor.Thermal, view.Mode);
+        Assert.True(view.FollowsDevice);
+        device = Fdp.Toolkit.Behavior.Devices.ViewSensor.Eye;        // its SENSOR pressed back to DAY: the device decides — a plain view
+        view.Update(0f);
+        Assert.Equal(SceneSensor.None, view.Mode);
+        Assert.Equal(SceneSensor.NightVision, view.UserMode);
+
+        view.Act(Hrot.Common.Constants.GlobalActionIds.SensorViewOff);  // the user turns the map's sensor off meanwhile
+        device = null;                                               // and looks away
+        view.Update(0f);
+        Assert.Equal(SceneSensor.None, view.Mode);
+        Assert.False(view.FollowsDevice);
+    }
 }

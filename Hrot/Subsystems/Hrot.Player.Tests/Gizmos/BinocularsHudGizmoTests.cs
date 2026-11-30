@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -216,5 +217,22 @@ namespace Hrot.Player.Tests.Gizmos
             for (int i = 0; i < 50; i++) { _buf.EndFrame(0f); _sys.Execute(_w, 0f); }
             Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
         }
-    }
+    
+        /// <summary>⭐ user `2026-11-30` (mockup <c>devices-hud-sensor.svg</c> panel 33) — the type's SENSOR chip is drawn (the lone chip, bottom-right) at the type's sensor index, pressable in DAY
+        /// and LIT once the optic is in Thermal (<c>DeviceSensors.ChipState</c>, the one rule). 🔴 Red-proof: the HUD not drawing the type's SENSOR ⇒ no such button ⇒ red.</summary>
+        [Fact]
+        public void Sensor_TheSensorChip_IsDrawn_AndLitOutOfDay()
+        {
+            if (!_w.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>()) _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(Hrot.Map.Common.HrotEnvironment.CreateTkb());
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Devices.DeviceSensor>()) _w.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceSensor>();
+            _w.SetComponent(_d, new DeviceInfo { DeviceType = Hrot.Map.Common.TkbEntityTypes.Device_Binoculars, Behavior = new FixedString64(BehaviorNames.DeviceBinoculars) });
+            int sensor = Fdp.Toolkit.Behavior.Devices.DeviceSensors.ButtonOf(_w, Hrot.Map.Common.TkbEntityTypes.Device_Binoculars);
+            Assert.True(sensor >= 0);
+            var chip = Frame().Where(p => PanelButtons.Is(p) && p.PanelElement == sensor).ToArray();
+            Assert.Single(chip);
+            Assert.Equal(PanelButtonState.Normal, chip[0].PanelState);                                  // DAY: pressable
+            _w.AddComponent(_d, new Fdp.Toolkit.Behavior.Devices.DeviceSensor { Mode = Fdp.Toolkit.Behavior.Devices.ViewSensor.Thermal });
+            Assert.Equal(PanelButtonState.Lit, Frame().Single(p => PanelButtons.Is(p) && p.PanelElement == sensor).PanelState);
+        }
+}
 }

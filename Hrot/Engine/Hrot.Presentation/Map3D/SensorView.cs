@@ -67,7 +67,30 @@ public sealed class SensorView : IMapLayer
     /// <summary>The shared post-process (the canvas' <see cref="Fdp.Toolkit.Vis2D.MapCanvas.PostProcess"/>).</summary>
     public SensorPostProcess Post { get; } = new();
 
-    public SceneSensor Mode { get; set; }
+    /// <summary>The view's mode now: ⭐ D-71 (the view half; user `2026-11-30`) — while the view looks THROUGH a device whose optic has sensor modes (<see cref="Source"/>),
+    /// the DEVICE's mode (its SENSOR button decides); otherwise the user's own setting (F4, View ▸ Sensor View, <c>POST /view/sensor</c>). ⭐ Setting it always sets the
+    /// USER's mode, so leaving the device returns to what the user chose.</summary>
+    public SceneSensor Mode { get => _following ? _deviceMode : _userMode; set => _userMode = value; }
+    private SceneSensor _userMode, _deviceMode;
+    private bool _following;
+
+    /// <summary>⭐ D-71 — the sensor mode of the device the view looks through, or null (the plain eye, or a device with no modes: the user's setting stays). Wired by
+    /// <c>MapInteractionPack</c> from the station's bound device (<c>DeviceSensors.TryViewOf</c>); read once a frame in <see cref="Update"/>.</summary>
+    public Func<Fdp.Toolkit.Behavior.Devices.ViewSensor?>? Source { get; set; }
+
+    /// <summary>⭐ D-71 — true while the mode is the bound device's, not the user's.</summary>
+    public bool FollowsDevice => _following;
+
+    /// <summary>The user's own mode (what the view returns to when it stops looking through a device with modes).</summary>
+    public SceneSensor UserMode => _userMode;
+
+    /// <summary>The scene mode a device's optic sensor shows.</summary>
+    public static SceneSensor SceneOf(Fdp.Toolkit.Behavior.Devices.ViewSensor sensor) => sensor switch
+    {
+        Fdp.Toolkit.Behavior.Devices.ViewSensor.NightVision => SceneSensor.NightVision,
+        Fdp.Toolkit.Behavior.Devices.ViewSensor.Thermal => SceneSensor.Thermal,
+        _ => SceneSensor.None,
+    };
     /// <summary>Night vision: 0 green (P43), 1 white (P45); thermal: 0 white-hot, 1 black-hot, 2 ironbow.</summary>
     public int Palette { get; set; }
     public bool Halo { get; set; } = true;
@@ -114,6 +137,8 @@ public sealed class SensorView : IMapLayer
 
     public void Update(float dt)
     {
+        if (Source?.Invoke() is { } device) { _deviceMode = SceneOf(device); _following = true; }   // ⭐ D-71 — the device decides while the view looks through it
+        else _following = false;
         Post.ProbePixel = Mode == SceneSensor.Thermal && Pointer?.Invoke() is { } p ? p : null;   // ⭐ CE-1985 — the spot meter, read back by the next frame's post
         if (_keys.Pressed(SensorViewKeys.Next)) Next();   // ⭐ CE-1989 — F4, on the map and in first person
         if (_bus == null) return;

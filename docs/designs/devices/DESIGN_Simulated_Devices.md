@@ -952,9 +952,54 @@ same label and the same sensor mode the 3-D station shows.
 | # | as built | note / deviation |
 |---|---|---|
 | CE-11080 | the view source's label / short name / glyph / colour is `Hrot.Look.Devices.DeviceSources.Of` (`SourceLook`, `SourceGlyph`, the kit's `Rgba` colours); `PossessionStation.SourceLook` maps it onto its FontAwesome glyphs and raylib colours | ⭐ `Hrot.Look` (the shared look library, no renderer reference — its rail), not Fdp.Toolkits: the rule reads `BehaviorNames` and `TkbEntityTypes` (Hrot) |
-| CE-11081 (D-71's DATA half) | `DeviceSensor { ViewSensor Mode }` (component 107), written by the device's own logic through ONE rule `DeviceSensors.Follow` from its type's `DeviceDefDto.Sensors` (TKB data, in step order; the first is the start); a `SENSOR` button steps it, wrapping; absent = the eye. The new type **Thermal binoculars (651)**: the binoculars' behaviour + `SENSOR` (key O), `Sensors = Day, Thermal` | ⚠ **a component of its own, not the handoff's `DevicePose.Sensor`**: 📐 ≈ 40 device goldens hash `DevicePose`'s bytes, and a device with no modes must not move them — the component exists only on a type with modes. ⚠ the mode reuses the toolkit's viewer-sensor enum (D-158: "the viewer's sensor") — no fourth enum; ⭐ renamed `LaserSensor` → **`ViewSensor`** by Roslyn (71 references, 6 files), since it is now the device's sensor mode as well as the laser rule's input. ⏳ HROT's own view following it (D-71's VIEW half) is not built; ⚠ 649 was taken by backend's `Device_Rifle`, hence 651 |
+| CE-11081 (D-71's DATA half) — ⚠ the Thermal binoculars (651) row is SUPERSEDED by the SENSOR SWITCH section below (merged into 641) | `DeviceSensor { ViewSensor Mode }` (component 107), written by the device's own logic through ONE rule `DeviceSensors.Follow` from its type's `DeviceDefDto.Sensors` (TKB data, in step order; the first is the start); a `SENSOR` button steps it, wrapping; absent = the eye. The new type **Thermal binoculars (651)**: the binoculars' behaviour + `SENSOR` (key O), `Sensors = Day, Thermal` | ⚠ **a component of its own, not the handoff's `DevicePose.Sensor`**: 📐 ≈ 40 device goldens hash `DevicePose`'s bytes, and a device with no modes must not move them — the component exists only on a type with modes. ⚠ the mode reuses the toolkit's viewer-sensor enum (D-158: "the viewer's sensor") — no fourth enum; ⭐ renamed `LaserSensor` → **`ViewSensor`** by Roslyn (71 references, 6 files), since it is now the device's sensor mode as well as the laser rule's input. ⏳ HROT's own view following it (D-71's VIEW half) is not built; ⚠ 649 was taken by backend's `Device_Rifle`, hence 651 |
 
 Rails: `DeviceSourcesTests.CE11080_*` (Hrot.Look.Tests — no UI) · `PossessionStationTests.DeviceView` (the strip unchanged) · `BinocularsBehaviorTests.CE11081_AThermalDevice_*` (Thermal after the press, Day after the next, the plain binoculars untouched, 0 B).
+
+##### ⭐ THE SENSOR SWITCH AS BUILT — one binoculars, night / thermal on the designator, the RWS and the missile sights *(ui, `2026-11-30`)*
+
+> 🔒 **User, verbatim:** *"Please merge the binoculars and thermal binoculars into one single device. We really do not need two. And please add the option (switching
+> button) of the night vision to the laser target designator. And please add the option of night vision and thermal view to the remote weapon station and to fire
+> control unit head up displays."*
+
+🖼 **[`mockups/devices-hud-sensor.svg`](mockups/devices-hud-sensor.svg)** *(panels 33–36, `scripts/gen-devices-sensor-mockup.py`)* — ① the SENSOR chip appended at the end of each HUD's
+row (the binoculars: alone, bottom-right), lit while not in DAY · ② the mode word in the station's shared VIEW label · ③ the view in that mode.
+
+```mermaid
+sequenceDiagram
+  participant B as a device behaviour (binoculars · designator · fire-control unit)
+  participant DS as DeviceSensors (Fdp.Toolkits)
+  participant C as DeviceSensor (component)
+  participant H as the device HUD
+  participant ST as PossessionStation (VIEW label)
+  participant SV as SensorView (MapInteractionPack)
+  B->>DS: Follow(w, self, moved) — after its press read
+  DS->>DS: the type's modes + its SENSOR index (TKB, once per type)
+  DS->>C: written only on a change, and only once off the first mode
+  H->>DS: ChipState(w, device) — lit out of DAY
+  ST->>DS: TryViewOf(w, bound) — the mode word
+  SV->>DS: Source = TryViewOf(w, bound) — the view's mode while looking through it
+```
+*What the picture shows that the prose hid:* ONE rule answers the behaviour, every HUD, the station's label and the view — no reader decides a device's mode itself, and the
+view follows the device without the device knowing there is a view.
+
+| device | `Sensors` | its SENSOR (key O) | note |
+|---|---|---|---|
+| **binoculars 641** | Day, Thermal | the 3rd button | ⭐ **the thermal binoculars (651) are MERGED in and gone** — 651 lived one day, on `ui` only; nothing references it |
+| laser designator 643 | Day, NightVision | the 5th (after RANGE) | its own 1 064 nm spot shows faintly under NV (D-159) — the laser rule unchanged |
+| ATGM sight 644 | Day, NightVision, Thermal | the 5th (after VIEW) | the fire-control unit's sight profile (`FireControlUnitHudGizmo`) |
+| RWS console 645 · lock-on missile units 647 / 648 | Day, NightVision, Thermal | the 8th (after TRACK) | the control-unit profile (`ControlUnitHudGizmo`): SENSOR closes the command row |
+| 9S415 box 646 | — | — | ⚠ left out: a 1960s manual-guidance box has no night channel |
+
+| ⭐ decision | why |
+|---|---|
+| a fresh device in its type's FIRST mode carries NO `DeviceSensor` (absent reads as that mode); written only once it leaves it | 📐 every device scenario's golden hashes its entities' components — a device nobody switches must record nothing new (`dv-sensor-switch` proves the switching, the rest stay byte-identical) |
+| the SENSOR button is found BY NAME (`DeviceSensors.ButtonName`), appended last on every type | the channels keep their indices (no behaviour, keymap or rail moved); the sight's is the 5th and the console's the 8th — one rule finds both |
+| ⭐ **D-71's VIEW half is BUILT**: `SensorView.Mode` is the device's mode while the view looks through a device that HAS modes, the user's own setting otherwise; F4 / the menu always set the USER's | a SENSOR button that changed nothing on screen would be a dead control; the user's setting returns when the view looks away (`SensorViewTests.D71_*`) |
+| the mode word sits in the station's shared VIEW label, not in each HUD | ⭐ one place every device passes through (by construction); each HUD only gains its chip |
+
+Rails: `BinocularsBehaviorTests.CE11081_TheBinoculars_*` · `DesignatorBehaviorTests.Sensor_*` · `FireControlUnitTests.Sensor_*` (sight + RWS) · the four HUD suites' `Sensor_TheSensorChip_IsDrawn_AndLitOutOfDay` ·
+`SensorViewTests.D71_*` · scenario **`dv-sensor-switch`** (binoculars DAY → THERMAL → DAY, the designator → NV, both HUDs' SENSOR chips).
 
 ##### Slice
 

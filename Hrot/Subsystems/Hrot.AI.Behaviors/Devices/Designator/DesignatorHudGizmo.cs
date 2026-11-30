@@ -138,10 +138,12 @@ namespace Hrot.AI.Behaviors.Devices.Designator
         private sealed class Chips
         {
             public long Type = long.MinValue;
-            public readonly HudText[] Labels = new HudText[DesignatorChannels.Count];
-            public readonly HudText[] Badges = new HudText[DesignatorChannels.Count];
-            public readonly ushort[] Keys = new ushort[DesignatorChannels.Count];
-            public readonly float[] Widths = new float[DesignatorChannels.Count];
+            /// <summary>⭐ The chips drawn: the four channels, + SENSOR when the type has it (appended last, mockup devices-hud-sensor.svg panel 34).</summary>
+            public int Count = DesignatorChannels.Count;
+            public readonly HudText[] Labels = new HudText[DesignatorChannels.Count + 1];
+            public readonly HudText[] Badges = new HudText[DesignatorChannels.Count + 1];
+            public readonly ushort[] Keys = new ushort[DesignatorChannels.Count + 1];
+            public readonly float[] Widths = new float[DesignatorChannels.Count + 1];
         }
 
         private static readonly string[] DefaultNames = { "POWER", "LASE", "CODE", "RANGE" };   // with no TKB type (a bare rail): the channel's own name
@@ -158,10 +160,11 @@ namespace Hrot.AI.Behaviors.Devices.Designator
             if (view is EntityRepository rw && rw.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>()
                 && rw.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() is { } db && db.TryGetByType(type, out var t) && t != null)
                 dto = t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DeviceDefDto>();
-            for (int i = 0; i < DesignatorChannels.Count; i++)
+            if (dto?.ButtonOf(DeviceSensors.ButtonName) == DesignatorChannels.Count) c.Count = DesignatorChannels.Count + 1;   // ⭐ the type's SENSOR (user 2026-11-30)
+            for (int i = 0; i < c.Count; i++)
             {
                 var el = dto?.ElementAt(Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button, i);
-                string name = el?.Name ?? DefaultNames[i];
+                string name = el?.Name ?? (i < DefaultNames.Length ? DefaultNames[i] : DeviceSensors.ButtonName);
                 c.Labels[i] = new HudText(name);
                 c.Badges[i] = HudPanel.Badge(el?.Hotkey);
                 c.Keys[i] = HudPanel.HotkeyCode(el?.Hotkey);
@@ -199,12 +202,13 @@ namespace Hrot.AI.Behaviors.Devices.Designator
         {
             var c = ChipsOf(view, entity);
             float xx = ChipRight;
-            for (int i = DesignatorChannels.Count - 1; i >= 0; i--)
+            for (int i = c.Count - 1; i >= 0; i--)
             {
                 float wi = c.Widths[i];
                 xx -= wi;
+                var state = i == DesignatorChannels.Count && view is EntityRepository sw ? DeviceSensors.ChipState(sw, entity) : StateOf(in st, i);   // ⭐ SENSOR: lit while not in DAY
                 HudPanel.Button(draw, Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button, i, P(xx, ChipY), new Vector2(wi, ChipH) * K, c.Labels[i], c.Badges[i],
-                                StateOf(in st, i), c.Keys[i], L);
+                                state, c.Keys[i], L);
                 xx -= ChipGap;
             }
         }

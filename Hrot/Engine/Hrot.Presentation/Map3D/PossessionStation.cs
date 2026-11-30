@@ -653,6 +653,17 @@ namespace Hrot.UI.Common.Map3D
             _ => HudText.Crosshairs,
         };
 
+        /// <summary>⭐ D-71 — the VIEW label's mode word for a device's sensor (null in DAY: no word) and its colours (mockup devices-hud-sensor.svg ②).</summary>
+        public static string? ModeWord(Fdp.Toolkit.Behavior.Devices.ViewSensor sensor) => sensor switch
+        {
+            Fdp.Toolkit.Behavior.Devices.ViewSensor.NightVision => "NV",
+            Fdp.Toolkit.Behavior.Devices.ViewSensor.Thermal => "THERMAL",
+            _ => null,
+        };
+        private const string ModeDot = "·";
+        /// <summary>The mode word's colours: NV the tube's green, THERMAL a warm white.</summary>
+        public static readonly Color NightVisionWord = new(156, 255, 106, 255), ThermalWord = new(255, 232, 200, 255);
+
         /// <summary>⭐ SD-S2d — the VIEW label's top (in the 460-px device frame): under the device's top-right status. The rangefinder's lamp (panel 6) puts it at
         /// 94; the drone OSD's battery and link row (devices-hud-drone.svg, its 640-px frame's y 48 = 34.5 here) puts it just under that row — the drone OSD has no
         /// lamp, and at 94 the label would sit in the empty middle of the right edge. One label, one rule: the row it sits under is the device's.</summary>
@@ -684,13 +695,24 @@ namespace Hrot.UI.Common.Map3D
             if (!BoundDevice.IsNull)
             {
                 var look = SourceLook(w, BoundDevice);
-                float lw = 56f + HudText.Measure(font, look.Label, 11f * k) / k + 13f;   // the mockup: the name at +56, 13 past its end
+                // ⭐ D-71 (mockup devices-hud-sensor.svg ②; user 2026-11-30) — the device's sensor mode after its name: NV green, THERMAL warm white, nothing in DAY
+                string? mode = Fdp.Toolkit.Behavior.Devices.DeviceSensors.TryViewOf(w, BoundDevice, out var sensor) ? ModeWord(sensor) : null;
+                float nameW = HudText.Measure(font, look.Label, 11f * k) / k;
+                float modeW = mode != null ? 8f + HudText.Measure(font, ModeDot, 11f * k) / k + 4f + HudText.Measure(font, mode, 11f * k) / k : 0f;
+                float lw = 56f + nameW + modeW + 13f;   // the mockup: the name at +56, 13 past its end
                 float lx = MockupWidth - 14f - lw, top = ViewLabelTop(w, BoundDevice);   // ⭐ SD-S2d — the row it sits under is the device's
                 var at = P(lx, top);
                 Raylib.DrawRectangleRounded(new Rectangle(at.X, at.Y, lw * k, 20f * k), 0.3f, 4, new Color(0, 0, 0, 178));
                 HudText.DrawIcon(look.Icon, P(lx + 6f, top + 3f).X, P(lx + 6f, top + 3f).Y, 13f * k, look.Colour);
                 LabelText(font, "VIEW", P(lx + 24f, top + 14.5f), 10.5f * k, grey);
                 LabelText(font, look.Label, P(lx + 56f, top + 14.5f), 11f * k, Color.White, bold: true);
+                if (mode != null)
+                {
+                    float mx = lx + 56f + nameW + 8f;
+                    LabelText(font, ModeDot, P(mx, top + 14.5f), 11f * k, new Color(160, 160, 170, 255));
+                    LabelText(font, mode, P(mx + HudText.Measure(font, ModeDot, 11f * k) / k + 4f, top + 14.5f), 11f * k,
+                              sensor == Fdp.Toolkit.Behavior.Devices.ViewSensor.Thermal ? ThermalWord : NightVisionWord, bold: true);
+                }
             }
             if (!Switching) return;
             int n = _sourceCount + 1;

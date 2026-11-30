@@ -88,7 +88,37 @@ namespace Hrot.AI.Behaviors.Devices.Binoculars
                                              ViewCanvasAlign.Right, on ? GizmoTextStyle.HaloBold : GizmoTextStyle.Halo));
             }
             DrawMark(draw, MockupWidth - 36, 78);
+            if (view is EntityRepository sw) DrawSensorChip(draw, sw, entity);   // ⭐ user 2026-11-30 — the one SENSOR chip, bottom-right (mockup devices-hud-sensor.svg panel 33)
             if (st.HasTarget != 0 && view is EntityRepository w) DrawCue(draw, w, entity, in st, BinocularsZoom.FovDegrees(step));
+        }
+
+        // ── ⭐ user `2026-11-30` (mockup devices-hud-sensor.svg panel 33) — the binoculars' only chip: SENSOR, bottom-right (their zoom is the wheel) ──────────────
+
+        /// <summary>The chip (mockup px): its right edge, top and height — the sight unit's row (the same 460 × 259 frame).</summary>
+        public const float ChipRight = MockupWidth - 14f, ChipY = MockupHeight - 38f, ChipH = 20f;
+
+        private long _chipType = long.MinValue;
+        private int _chipIndex = -1;
+        private HudText _chipLabel, _chipBadge;
+        private ushort _chipKey;
+        private float _chipWidth;
+
+        /// <summary>The SENSOR chip of a type that has one — its label, badge and key from the TKB element (built once per type), lit while the optic is not in DAY.</summary>
+        private void DrawSensorChip(IDebugDrawBuilder draw, EntityRepository w, Entity entity)
+        {
+            long type = w.IsComponentTypeRegistered<DeviceInfo>() && w.HasComponent<DeviceInfo>(entity) ? w.GetComponentRO<DeviceInfo>(entity).DeviceType : long.MinValue;
+            if (type != _chipType)
+            {
+                _chipType = type;
+                _chipIndex = type == long.MinValue ? -1 : DeviceSensors.ButtonOf(w, type);
+                var el = _chipIndex >= 0 ? DeviceTypes.Of(w, entity)?.ElementAt(Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button, _chipIndex) : null;
+                string name = el?.Name ?? DeviceSensors.ButtonName;
+                _chipLabel = new HudText(name); _chipBadge = HudPanel.Badge(el?.Hotkey); _chipKey = HudPanel.HotkeyCode(el?.Hotkey);
+                _chipWidth = FireControlUnit.FireControlUnitHudGizmo.ChipWidth(name);
+            }
+            if (_chipIndex < 0) return;
+            HudPanel.Button(draw, Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button, _chipIndex, P(ChipRight - _chipWidth, ChipY), new Vector2(_chipWidth, ChipH) * K,
+                            _chipLabel, _chipBadge, DeviceSensors.ChipState(w, entity), _chipKey, L);
         }
 
         // ── ⭐⭐ SD-S5b (§3.13d D-119, mockup devices-hud-link.svg panels 25 / 26) — the RECEIVED-TARGET cue, through the one helper (HudCue) ───────────────
