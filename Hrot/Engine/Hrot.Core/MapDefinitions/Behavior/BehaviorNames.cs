@@ -359,6 +359,8 @@ namespace Hrot.Map.Definitions.Behavior
         // ⭐ rules S1 (DESIGN_Scenario_Rules §10.2) — the objective kinds and aggregators (the brain of an Objective entity, TKB 8860)
         /// <summary>at least MinMen of the subject's men inside an area.</summary>
         public const string ReachArea = "ReachArea";
+        /// <summary>⭐ CE-4763 — a constraint: no man of the subject ever inside an area (Failed at once, judged at the end).</summary>
+        public const string AvoidArea = "AvoidArea";
         /// <summary>hold an area against enemy for a time (or capture it).</summary>
         public const string HoldArea = "HoldArea";
         /// <summary>no enemy inside for a time. ⚠ Named <c>ClearAreaObjective</c>: <c>ClearArea</c> is the building-clearing task.</summary>

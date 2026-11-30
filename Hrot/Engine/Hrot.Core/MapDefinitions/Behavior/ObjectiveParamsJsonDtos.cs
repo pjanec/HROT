@@ -24,6 +24,15 @@ namespace Hrot.Map.Definitions.Behavior
         [JsonPropertyName("minMen")] public int MinMen;
     }
 
+    /// <summary>⭐ CE-4763 — <c>AvoidArea</c>: Failed the moment any man of the subject is inside <see cref="Area"/>; Achieved at the end otherwise (judged at the end).</summary>
+    [ParamsDto]
+    public struct AvoidAreaParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.AvoidArea;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("area")] public AreaLink Area;
+    }
+
     /// <summary><c>HoldArea</c>: held (≥ MinMen of the subject's men inside, ≤ MaxEnemy enemies) for HoldSeconds; <see cref="Capture"/> never ends.</summary>
     [ParamsDto]
     public struct HoldAreaParamsJsonDto

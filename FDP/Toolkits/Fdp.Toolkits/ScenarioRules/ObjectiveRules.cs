@@ -11,7 +11,7 @@ namespace Fdp.Toolkit.ScenarioRules
     {
         /// <summary>Active → Failed ("not achieved by the end"); Pending / Inactive → Skipped.</summary>
         Ordinary = 0,
-        /// <summary>A constraint (Protect, NoHarm): Active → Achieved when it did not fail.</summary>
+        /// <summary>A constraint (Protect, NoHarm, AvoidArea): Active → Achieved when it did not fail.</summary>
         JudgedAtEnd = 1,
         /// <summary>A capture objective: freezes its Owner, the state stays.</summary>
         Capture = 2,
@@ -219,7 +219,7 @@ namespace Fdp.Toolkit.ScenarioRules
 
         /// <summary>How the kind named <paramref name="kind"/> closes (S2's EndExercise asks): the constraints are judged at the end.</summary>
         public static CloseRule CloseRuleOf(string kind, bool capture = false)
-            => capture ? CloseRule.Capture : kind is "Protect" or "NoHarm" ? CloseRule.JudgedAtEnd : CloseRule.Ordinary;
+            => capture ? CloseRule.Capture : kind is "Protect" or "NoHarm" or "AvoidArea" ? CloseRule.JudgedAtEnd : CloseRule.Ordinary;
 
         /// <summary>
         /// ⭐ SR-117 — closes an objective at the end of the exercise: judged-at-end → Achieved when it did not fail; every other Active →

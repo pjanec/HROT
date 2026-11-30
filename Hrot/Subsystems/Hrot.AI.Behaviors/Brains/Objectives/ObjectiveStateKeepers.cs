@@ -34,6 +34,10 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         public static void KeepReachArea(ref ReachAreaBehavior.ReachAreaBlackboard fresh, in ReachAreaBehavior.ReachAreaBlackboard old)
             => fresh.Block.Run = old.Block.Run;
 
+        [BehaviorStateKeeper(BehaviorNames.AvoidArea)]
+        public static void KeepAvoidArea(ref AvoidAreaBehavior.AvoidAreaBlackboard fresh, in AvoidAreaBehavior.AvoidAreaBlackboard old)
+            => fresh.Block.Run = old.Block.Run;
+
         [BehaviorStateKeeper(BehaviorNames.ClearAreaObjective)]
         public static void KeepClearArea(ref ClearAreaObjectiveBehavior.ClearAreaObjectiveBlackboard fresh, in ClearAreaObjectiveBehavior.ClearAreaObjectiveBlackboard old)
         {

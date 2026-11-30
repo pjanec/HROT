@@ -259,7 +259,7 @@ public sealed class RuleEditorR5cTests : IDisposable
     public void CE4308_TheGallery_OffersTheMockupsStartingPoints_PreFilledFromWhereTheAuthorCame()
     {
         var all = RuleGallery.For(RuleGallery.Context.Empty);
-        Assert.Equal(new[] { "Take and hold an area", "Reach an area", "Destroy", "Protect", "Survive", "Begin a phase when ...", "End the exercise when ...",
+        Assert.Equal(new[] { "Take and hold an area", "Reach an area", "Avoid an area", "Destroy", "Protect", "Survive", "Begin a phase when ...", "End the exercise when ...",
             "Bring in ... when ...", "Brief Blue when ...", "Tell everyone when ...", "Hit ratio", "Report latency" }, all.Select(t => t.Label));
         Assert.Equal(RuleGallery.Groups, all.Select(t => t.Group).Distinct());
         Assert.All(all, t => Assert.Contains(t.Kind, RuleAdd.Kinds()));                                      // every starting point is a real kind
