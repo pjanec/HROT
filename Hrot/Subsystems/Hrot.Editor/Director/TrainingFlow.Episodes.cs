@@ -1,0 +1,266 @@
+using System;
+using System.Collections.Generic;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Fdp.Core;
+using Fdp.Toolkit.Replication;
+using Fdp.Toolkit.Replication.Components;
+using Fdp.Toolkit.Scenario;
+using Fdp.Toolkit.ScenarioRules;
+using Hrot.AI.Behaviors.Brains.Objectives;
+using Hrot.Training;
+using Hrot.Training.Contracts;
+using Hrot.Training.Hosting;
+using Hrot.UI.Common.Rules;
+
+namespace Hrot.Editor.Director
+{
+    /// <summary>⭐ CE-4776 (§43 OS-3 / OS-6) — one episode attempt of the man on the site, as the flow shows it: the episode, its run, its attempt, where it stands, how it ended.</summary>
+    public sealed record TrainingEpisodeInfo(Guid EpisodeId, string Course, string RunId, string AttemptId, string Phase, bool Recorded, string Outcome, double Score);
+
+    /// <summary>
+    /// ⭐⭐⭐ CE-4776 (📄 docs/designs/training/DESIGN_Training_Data_And_Rules.md §43 OS-3, OS-5, OS-6) — the flow's EPISODE path. A check-in whose spawn point has a site spawns his man ONCE and the flow stays
+    /// <see cref="TrainingFlowState.OnSite"/>; it watches for MEMBER instances of HIS man (an episode-tagged <c>MacroInstance</c> whose <c>subject</c> arg is his guid — what a course's <c>MemberEvaluation</c>
+    /// with <c>members: "site"</c> inserts) and gives each one attempt: <c>StartAttempt(EpisodeRunStamp epi-…)</c> when it appears · <c>Preview</c> then <c>RecordAttempt</c> (with the host run's recording window)
+    /// when its <see cref="EvaluationClose"/> reaches Ended. A SET of attempts runs at once (OS-6: two overlapping courses = two attempts). The scenario path (<see cref="TrainingFlowState.Running"/>) is untouched.
+    /// ⛔ Read-only on the world: the close of a member that LEFT is the deploy server's (the check-out path, "left"), never written from here.
+    /// </summary>
+    public sealed partial class TrainingFlow
+    {
+        private enum EpPhase { Running, Judged, Recording, Done }
+
+        private sealed class EpisodeAttempt
+        {
+            public int InstanceNet; public Guid EpisodeId; public string Course = "", MemberMacro = "", RunId = "", AttemptId = "";
+            public RunStamp Stamp = null!; public StepRef? Step; public bool StartAsked, Started, Recorded, PreviewAsked, PreviewDone;
+            public double SimStart; public DateTime StartedUtc; public EpPhase Phase;
+            public AttemptDraft? Draft, Provisional; public string Outcome = ""; public double Score;
+        }
+
+        private readonly List<EpisodeAttempt> _episodes = new();
+        private readonly HashSet<int> _instancesSeen = new();   // every episode-tagged instance looked at (mine or not): parsed once
+        private EntityQuery? _epQuery; private bool _epHave; private EntityRepository? _epWorld; private string _manSubject = "";
+        private int _siteNet;
+
+        /// <summary>The site the man was spawned at (the spawn point's <c>SpawnArea.Site</c> network id); 0 = the scenario path.</summary>
+        public int SiteNetId => _siteNet;
+
+        /// <summary>The attempts of this check-in on the site, running and finished (the finished stay for the debrief until the next one starts).</summary>
+        public IReadOnlyList<TrainingEpisodeInfo> Episodes
+        {
+            get
+            {
+                var list = new List<TrainingEpisodeInfo>(_episodes.Count);
+                foreach (var e in _episodes) list.Add(InfoOf(e));
+                return list;
+            }
+        }
+
+        /// <summary>The attempt that finished last — the episode debrief (a view, cleared by <see cref="CloseDebrief"/>); null = none shown.</summary>
+        public TrainingEpisodeInfo? EpisodeDebrief { get; private set; }
+
+        /// <summary>The preview the service gave for the last finished episode attempt (the debrief's "what this did to my progress"); null = none.</summary>
+        public AttemptPreview? EpisodePreview { get; private set; }
+
+        /// <summary>How many episode attempts have been started on this check-in (running ones, done ones, free ones): a rail's counter.</summary>
+        public int EpisodesSeen { get; private set; }
+
+        private static TrainingEpisodeInfo InfoOf(EpisodeAttempt e) =>
+            new(e.EpisodeId, e.Course, e.RunId, e.AttemptId, e.Phase.ToString(), e.Recorded, e.Outcome, e.Score);
+
+        private void ResetEpisodes()
+        {
+            _episodes.Clear(); _instancesSeen.Clear(); _epHave = false; _epWorld = null; _manSubject = "";
+            EpisodeDebrief = null; EpisodePreview = null; EpisodesSeen = 0; _siteNet = 0;
+        }
+
+        // ═══════════════════════════════════════════ the frame ══════════════════════════════════════════════════
+
+        private void TickOnSite()
+        {
+            var world = _env.World();
+            if (world is null || !world.IsComponentTypeRegistered<EpisodeTag>()) return;   // OnSite waits, episode or none (the refusal after the end reads ExerciseResult only)
+            if (_manSubject.Length == 0) _manSubject = ManSubject(world);
+            if (_manSubject.Length > 0) ScanForEpisodes(world);
+            for (int i = 0; i < _episodes.Count; i++)
+                if (Advance(world, _episodes[i])) break;   // one service call at a time
+        }
+
+        private string ManSubject(EntityRepository world)
+        {
+            if (_manNet == 0 || !world.IsComponentTypeRegistered<EntityGuid>()) return "";
+            var man = new EntityRef(_manNet).Resolve(world);
+            return man.IsNull || !world.IsAlive(man) || !world.HasComponent<EntityGuid>(man) ? "" : world.GetComponentRO<EntityGuid>(man).Value.ToString("D");
+        }
+
+        /// <summary>The new member instances of his man: an episode-tagged <c>MacroInstance</c> never looked at, whose <c>subject</c> arg is his guid. Each is looked at ONCE (0 B per tick when nothing is new).</summary>
+        private void ScanForEpisodes(EntityRepository world)
+        {
+            if (!ReferenceEquals(_epWorld, world) || !_epHave) { _epWorld = world; _epQuery = world.Query().With<EpisodeTag>().Build(); _epHave = true; }
+            foreach (var e in _epQuery!)
+            {
+                if (!world.HasManagedComponent<MacroInstance>(e)) continue;
+                int net = EntityRef.Of(world, e).NetworkId;
+                if (net == 0 || !_instancesSeen.Add(net)) continue;
+                var mi = ((Fdp.ModuleHost.Abstractions.ISimulationView)world).GetManagedComponentRO<MacroInstance>(e);
+                if (TraineeEvaluation.ArgOf(mi.ArgsJson, "subject") != _manSubject) continue;
+                StartEpisode(world, net, mi, world.GetComponentRO<EpisodeTag>(e));
+            }
+        }
+
+        // ═══════════════════════════════════════════ a new attempt (OS-3) ═══════════════════════════════════════
+
+        private void StartEpisode(EntityRepository world, int instanceNet, MacroInstance member, EpisodeTag tag)
+        {
+            var host = _env.Host();
+            Guid episodeId = (Guid)tag.EpisodeId;
+            // ⚠ defaulted, said in the report: the COURSE is the episode's own course instance (tagged, nested in nothing, not a member's); without one the member's macro stands in
+            string course = member.Macro, args = "{}";
+            foreach (var c in _epQuery!)
+            {
+                if (!world.HasManagedComponent<MacroInstance>(c) || world.GetComponentRO<EpisodeTag>(c).EpisodeId != tag.EpisodeId) continue;
+                if (world.IsComponentTypeRegistered<MacroOrigin>() && world.HasComponent<MacroOrigin>(c)) continue;
+                var ci = ((Fdp.ModuleHost.Abstractions.ISimulationView)world).GetManagedComponentRO<MacroInstance>(c);
+                if (TraineeEvaluation.IsMemberArgs(ci.ArgsJson)) continue;
+                course = ci.Macro; args = ci.ArgsJson; break;
+            }
+            _attemptSeq++; EpisodesSeen++;
+            var now = host?.Clock.UtcNow ?? DateTime.UtcNow;
+            var ep = new EpisodeAttempt
+            {
+                InstanceNet = instanceNet, EpisodeId = episodeId, Course = course, MemberMacro = member.Macro, RunId = RunIds.Episode(episodeId),
+                AttemptId = $"att-{Station}-{now:yyMMddHHmmss}-{_attemptSeq:0000}", SimStart = SimClockTime(world), StartedUtc = now, Phase = EpPhase.Running,
+                Step = host is null ? null : FindEpisodeStep(host, _trainee, course),
+            };
+            JsonElement? argsElement = null;
+            if (args != "{}") { try { using var d = JsonDocument.Parse(args); argsElement = d.RootElement.Clone(); } catch (JsonException) { } }
+            string hash = "sha256:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(args))).ToLowerInvariant();
+            int siteNet = _siteNet != 0 ? _siteNet : tag.SiteNetworkId;
+            ep.Stamp = new EpisodeRunStamp(ep.RunId, host?.Headers.Course(course) ?? new ContentRef(course, 0, ""), argsElement, hash,
+                                           _content ?? new ContentRef(_scenarioPath, 0, ""), RefKeyOfNet(world, siteNet), episodeId);
+            _episodes.Add(ep);
+            EpisodeDebrief = null;   // a new attempt starts: the last one's debrief is gone
+        }
+
+        /// <summary>The plan step of the trainee that runs <paramref name="course"/> as an episode (<c>run.episode</c>); null = none (a free episode: judged and shown, nothing kept).</summary>
+        private static StepRef? FindEpisodeStep(TrainingHost host, string traineeKey, string course)
+        {
+            var t = host.Store.Trainee(traineeKey);
+            if (!t.Ok) return null;
+            foreach (string planId in t.Value!.Plans)
+            {
+                var p = host.Store.Plan(planId);
+                if (!p.Ok) continue;
+                foreach (var part in p.Value!.Parts)
+                    foreach (var st in part.Steps)
+                        if (string.Equals(st.Run?.Episode, course, StringComparison.Ordinal)) return new StepRef(p.Value.Id, p.Value.Version, st.Id);
+            }
+            return null;
+        }
+
+        /// <summary>The <c>RefKey</c> of the entity with network id <paramref name="net"/> (the lane's name); empty when none.</summary>
+        private static string RefKeyOfNet(EntityRepository world, int net)
+        {
+            if (net == 0 || !world.IsComponentTypeRegistered<RefKey>() || !world.IsComponentTypeRegistered<NetworkIdentity>()) return "";
+            foreach (var e in world.Query().With<RefKey>().With<NetworkIdentity>().Build())
+                if (world.GetComponentRO<NetworkIdentity>(e).Value == net) return world.GetComponentRO<RefKey>(e).Value.ToString();
+            return "";
+        }
+
+        // ═══════════════════════════════════════════ one attempt's life ═════════════════════════════════════════
+
+        /// <summary>Advances one attempt; true when it used (or is waiting on) the one service call slot, so the caller stops for this tick.</summary>
+        private bool Advance(EntityRepository world, EpisodeAttempt ep)
+        {
+            if (!ep.StartAsked)
+            {
+                if (ep.Step is not { } step || _env.Service() is not { } svc) ep.StartAsked = true;   // a free episode: nothing is kept
+                else
+                {
+                    if (_call is not null) return true;
+                    ep.StartAsked = true;
+                    Call(svc.StartAttemptAsync(_session, step, ep.Stamp, new AttemptId(ep.AttemptId)), r =>
+                    {
+                        if (r.Ok) ep.Started = true; else { LastRefusal = "the attempt was not started: " + r.Refusal!.Message; LastRefusalCode = r.Refusal.Code.ToString(); }
+                    });
+                    return true;
+                }
+            }
+            switch (ep.Phase)
+            {
+                case EpPhase.Running: JudgeWhenEnded(world, ep); return false;
+                case EpPhase.Judged:
+                    if (_call is not null) return true;
+                    if (!ep.Started || ep.Draft is null || _env.Service() is not { } service) { Finish(ep, recorded: false, note: null); return false; }
+                    // Preview first (the debrief's progress change, stored nowhere), then the record: two calls, one at a time
+                    if (!ep.PreviewAsked)
+                    {
+                        ep.PreviewAsked = true;
+                        Call(service.PreviewAsync(_session, ep.Draft), pr => { if (pr.Ok) EpisodePreview = pr.Value; ep.PreviewDone = true; });
+                        return true;
+                    }
+                    if (!ep.PreviewDone) return true;
+                    ep.Phase = EpPhase.Recording;
+                    Call(service.RecordAttemptAsync(_session, ep.Draft), r => Finish(ep, r.Ok || r.Refusal!.Code == RefusalCode.Unavailable, r.Ok ? null : r.Refusal!.Code == RefusalCode.Unavailable ? "saved, will be sent" : r.Refusal.Message));
+                    return true;
+                case EpPhase.Recording: return _call is not null;
+            }
+            return false;
+        }
+
+        private void JudgeWhenEnded(EntityRepository world, EpisodeAttempt ep)
+        {
+            var inst = new EntityRef(ep.InstanceNet).Resolve(world);
+            bool gone = inst.IsNull || !world.IsAlive(inst);
+            var phase = ExercisePhase.Running; string why = "";
+            if (!gone && world.IsComponentTypeRegistered<EvaluationClose>() && world.HasComponent<EvaluationClose>(inst))
+            {
+                ref readonly var c = ref world.GetComponentRO<EvaluationClose>(inst);
+                phase = c.Phase; why = c.Reason.ToString();
+            }
+            bool exerciseEnded = ExerciseResult.PhaseOf(world) == ExercisePhase.Ended;
+            if (!gone && phase == ExercisePhase.Closing && ep.Provisional is null && ep.Draft is null) ep.Provisional = BuildEpisodeDraft(world, ep, why, aborted: false);   // what stood when the close began: kept in case the course is removed first
+            if (gone) ep.Draft = ep.Provisional ?? BuildEpisodeDraft(world, ep, "the course was removed", aborted: true);
+            else if (phase == ExercisePhase.Ended) ep.Draft = BuildEpisodeDraft(world, ep, why.Length > 0 ? why : "the course ended", aborted: why == "left");
+            else if (exerciseEnded) ep.Draft = BuildEpisodeDraft(world, ep, "the exercise ended", aborted: true);
+            else return;
+            ep.Provisional = null;
+            ep.Phase = EpPhase.Judged;
+        }
+
+        /// <summary>The attempt's verdict from the world: HIS member root of THIS instance (a child of an evaluation whose subject is his man, expanded from this member instance), the indicators the member macro's header names, the recording window.</summary>
+        private AttemptDraft BuildEpisodeDraft(EntityRepository world, EpisodeAttempt ep, string reason, bool aborted)
+        {
+            var host = _env.Host();
+            var entries = RulesReader.Read(world, includeAuthored: false);
+            RulesReader.Entry? root = null;
+            foreach (var e in TraineeDebrief.Roots(entries))
+                if (e.SubjectNetworkId == _manNet && world.IsComponentTypeRegistered<MacroOrigin>() && world.HasComponent<MacroOrigin>(e.Entity) && world.GetComponentRO<MacroOrigin>(e.Entity).Instance.NetworkId == ep.InstanceNet) { root = e; break; }
+            Outcome outcome; double score = 0;
+            var indicators = new List<IndicatorValue>();
+            if (root is not null)
+            {
+                score = root.Status.Score;
+                outcome = aborted ? Outcome.Aborted : root.Status.State == ObjectiveState.Achieved ? Outcome.Go : Outcome.NoGo;
+                if (host?.Headers.Macro(ep.MemberMacro) is { Ok: true } macro) indicators.AddRange(ReadIndicators(world, entries, macro.Value!, root));
+            }
+            else { outcome = Outcome.Aborted; reason = aborted ? reason : "no evaluation of his was found"; }
+            ep.Outcome = outcome.ToString(); ep.Score = score;
+            var endedUtc = host?.Clock.UtcNow ?? DateTime.UtcNow;
+            if (endedUtc < ep.StartedUtc) endedUtc = ep.StartedUtc;
+            double simEnd = SimClockTime(world);
+            // ⭐ OS-5 — the recording is the HOST run's file and this attempt's window in it (the scenario path fills none today: the flow asks the node for the file now; EpisodeRecorderModule is NOT wired)
+            RecordingRef? recording = _env.RecordingFile?.Invoke() is { Length: > 0 } file ? new EpisodeRecordingRef(file, _runId, ep.SimStart, simEnd) : null;
+            return new AttemptDraft(new AttemptId(ep.AttemptId), ep.Stamp, VerdictSource.MemberRoot, outcome, reason, ep.StartedUtc, endedUtc, ep.SimStart, simEnd, indicators.ToArray(), null, recording);
+        }
+
+        private void Finish(EpisodeAttempt ep, bool recorded, string? note)
+        {
+            ep.Phase = EpPhase.Done; ep.Recorded = recorded;
+            if (note is not null && !recorded) LastRefusal = note;
+            Verdict = new TrainingVerdict(Enum.TryParse<Outcome>(ep.Outcome, out var o) ? o : Outcome.Aborted, ep.Score, ep.Draft?.EndReason ?? "", recorded, note);
+            EpisodeDebrief = InfoOf(ep);
+        }
+    }
+}

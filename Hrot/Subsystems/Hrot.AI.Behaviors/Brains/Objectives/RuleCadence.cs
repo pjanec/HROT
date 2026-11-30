@@ -99,6 +99,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             bool all = _phaseKnown && phase != _phase;
             _phase = phase; _phaseKnown = true;
             bool control = repo.IsComponentTypeRegistered<RuleControl>();
+            WakeClosedInstances(repo);
             if (!all && !control) return;
             var rules = RuleTree.Of(repo).All;
             for (int i = 0; i < rules.Count; i++)
@@ -112,6 +113,55 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                     if (c.Seq != c.Done) RuleCadence.Wake(repo, e);
                 }
             }
+        }
+
+        // ⭐ CE-4776 (§43 part B; found by the episode path) — an evaluation INSTANCE's close (CE-4742 PC-1) is a phase change like the exercise's, but only the exercise's woke the rules: a rule already FINAL
+        //   (Achieved — the usual state of a member's standards) sleeps (closed / final => asleep until woken) and never took its close rule, so the instance sat Closing until the 10 s deadline. Each instance
+        //   whose EvaluationClose phase CHANGED wakes the rules of that instance, once. 0 B while no instance is closing: an empty query.
+        [Fdp.Core.WorldDerived("the phase last seen per closing instance (network id): edge detector for waking an instance's rules")]
+        private readonly System.Collections.Generic.Dictionary<int, ExercisePhase> _instancePhase = new();
+        [Fdp.Core.WorldDerived("scratch: the instances whose phase changed this frame")]
+        private readonly System.Collections.Generic.List<int> _changed = new();
+        [Fdp.Core.WorldDerived("scratch: the instances carrying a close this frame")]
+        private readonly System.Collections.Generic.HashSet<int> _present = new();
+        [Fdp.Core.WorldDerived("scratch: the instances forgotten this frame")]
+        private readonly System.Collections.Generic.List<int> _gone = new();
+        [Fdp.Core.WorldDerived("scratch: the instances closing this frame")]
+        private readonly System.Collections.Generic.List<int> _closing = new();
+        private Fdp.Core.EntityQuery? _closeQuery;
+
+        private void WakeClosedInstances(EntityRepository repo)
+        {
+            if (!repo.IsComponentTypeRegistered<EvaluationClose>() || !repo.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.MacroOrigin>()) return;
+            _closeQuery ??= repo.Query().With<EvaluationClose>().WithLifecycle(EntityLifecycle.All).Build();
+            _changed.Clear(); _present.Clear(); _closing.Clear();
+            foreach (var e in _closeQuery)
+            {
+                int id = Fdp.Toolkit.Replication.EntityRef.Of(repo, e).NetworkId;
+                if (id == 0) continue;
+                _present.Add(id);
+                var phase = repo.GetComponentRO<EvaluationClose>(e).Phase;
+                if (phase == ExercisePhase.Closing) _closing.Add(id);   // a CLOSING instance wakes its rules every frame until it is Ended: a cascade (child, then parent, one level a frame) must not stall on a single edge
+                if (_instancePhase.TryGetValue(id, out var seen) && seen == phase) continue;
+                _instancePhase[id] = phase; _changed.Add(id);
+            }
+            if (_instancePhase.Count > _present.Count)   // an instance that is gone is forgotten: a NEW instance may reuse its network id and must read as a change
+            {
+                _gone.Clear();
+                foreach (var k in _instancePhase.Keys) if (!_present.Contains(k)) _gone.Add(k);
+                for (int i = 0; i < _gone.Count; i++) _instancePhase.Remove(_gone[i]);
+            }
+            if (_changed.Count == 0 && _closing.Count == 0) return;
+            var rules = RuleTree.Of(repo).All;
+            int woken = 0;
+            for (int i = 0; i < rules.Count; i++)
+            {
+                var e = rules[i];
+                if (!repo.IsAlive(e) || !repo.HasComponent<Fdp.Toolkit.Scenario.MacroOrigin>(e)) continue;
+                int inst = repo.GetComponentRO<Fdp.Toolkit.Scenario.MacroOrigin>(e).Instance.NetworkId;
+                if (_changed.Contains(inst) || _closing.Contains(inst)) { RuleCadence.Wake(repo, e); woken++; }
+            }
+            if (_changed.Count > 0) Fdp.Core.Logging.FdpLog<RuleWakeSystem>.Info($"[Rules] {_changed.Count} evaluation instance(s) changed phase: {woken} rule(s) woken ({rules.Count} rules in the tree).");
         }
     }
 }

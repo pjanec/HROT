@@ -1,0 +1,106 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Training_Feature_Scenarios.md tr-run-ids rows 1-2 (CE-4739); row 3 (two trainees of one run) needs two spawn points and is railed elsewhere. Runs LIVE; no golden.",
+  "runFor": 18,
+  "live": true,
+  "do": [
+    {
+      "name": "history",
+      "at": 0.2,
+      "training": {
+        "history": {
+          "trainee": "dev-trainee-1",
+          "plan": {
+            "id": "ep-site-run",
+            "from": "ep-site"
+          }
+        }
+      }
+    },
+    {
+      "name": "bound",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": []
+        }
+      }
+    },
+    {
+      "name": "c1 begin",
+      "at": 6,
+      "episode": {
+        "start": {
+          "name": "c1",
+          "course": "test/tr-episode-site-course",
+          "at": "@Lane1"
+        }
+      }
+    },
+    {
+      "name": "c1 halt",
+      "at": 12,
+      "episode": {
+        "stop": {
+          "name": "c1"
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the run id is an episode id",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).runId",
+      "op": "contains",
+      "value": "epi-",
+      "after": "c1 halt"
+    },
+    {
+      "name": "it is never a scenario id",
+      "never": {
+        "on": "training",
+        "path": "trainee(dev-trainee-1).attempt(1).runId",
+        "op": "contains",
+        "value": "scn-"
+      }
+    },
+    {
+      "name": "the run key ends with the role",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).runKey",
+      "op": "contains",
+      "value": "@editor",
+      "after": "c1 halt"
+    },
+    {
+      "name": "the recording is an episode window",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).recording",
+      "op": "==",
+      "value": "episode",
+      "after": "c1 halt"
+    },
+    {
+      "name": "the window ends after it starts",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).recording.windowEnd",
+      "op": ">",
+      "value": 7,
+      "after": "c1 halt"
+    }
+  ]
+}

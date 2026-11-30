@@ -56,7 +56,7 @@ namespace Hrot.Editor.Director
     }
 
     /// <summary>One parsed <c>training</c> cue path (TG-3).</summary>
-    public readonly record struct TrainingPathParse(bool Ok, string Kind, string Arg1 = "", string Arg2 = "");
+    public readonly record struct TrainingPathParse(bool Ok, string Kind, string Arg1 = "", string Arg2 = "", string Arg3 = "");
 
     /// <summary>
     /// ⭐ CE-4723 part 1 (docs/DESIGN_Scenario_Regression.md §13 TG-3) — the <c>on: "training"</c> cue's path grammar, parsed at load, and the READ of each form
@@ -70,6 +70,9 @@ namespace Hrot.Editor.Director
             "flow(<n>).state", "flow(<n>).verdict", "flow(<n>).attempt", "flow(<n>).refusal.code", "lastAttempt.outcome", "lastAttempt.step", "lastAttempt.endReason",
             "trainee(<key>).recommended", "trainee(<key>).step(<id>).proficiency", "trainee(<key>).level(<area>)", "flow(<n>).refusal.reason", "trainee(<key>).lastAttempt.indicator(<id>).score",
             "episode(<name>).phase", "episode(<name>).root.state", "episode(<name>).root.score", "episode(<name>).entities",   // ⭐ CE-4767 (§18 ED-3) — read by EpisodeCue, from the world
+            // ⭐ CE-4776 (§43 OS-3 / OS-5, the episode path): the n-th attempt of a trainee (oldest first, 1-based) and how the flow stands on the site
+            "trainee(<key>).attempt(<n>).runId", "trainee(<key>).attempt(<n>).runKey", "trainee(<key>).attempt(<n>).outcome", "trainee(<key>).attempt(<n>).endReason",
+            "trainee(<key>).attempt(<n>).recording", "trainee(<key>).attempt(<n>).recording.windowStart", "trainee(<key>).attempt(<n>).recording.windowEnd", "flow(<n>).episodes", "flow(<n>).episode(<i>).phase",
         };
 
         private static readonly (string Kind, Regex Pattern)[] Patterns =
@@ -98,13 +101,16 @@ namespace Hrot.Editor.Director
             ("episodeRootScore", new Regex(@"^episode\((?<a>[^()]+)\)\.root\.score$", RegexOptions.Compiled)),
             ("episodeEntities", new Regex(@"^episode\((?<a>[^()]+)\)\.entities$", RegexOptions.Compiled)),
             ("step", new Regex(@"^trainee\((?<a>[^()]+)\)\.step\((?<b>[^()]+)\)\.state$", RegexOptions.Compiled)),
+            ("attemptField", new Regex(@"^trainee\((?<a>[^()]+)\)\.attempt\((?<b>\d+)\)\.(?<c>runId|runKey|outcome|endReason|recording|recording\.windowStart|recording\.windowEnd)$", RegexOptions.Compiled)),
+            ("flowEpisodePhase", new Regex(@"^flow\((?<a>\d+)\)\.episode\((?<b>\d+)\)\.phase$", RegexOptions.Compiled)),
+            ("flowEpisodes", new Regex(@"^flow\((?<a>\d+)\)\.episodes$", RegexOptions.Compiled)),
         };
 
         public static TrainingPathParse Parse(string? path)
         {
             if (path is null) return new TrainingPathParse(false, "");
             foreach (var (kind, re) in Patterns)
-                if (re.Match(path) is { Success: true } m) return new TrainingPathParse(true, kind, m.Groups["a"].Value, m.Groups["b"].Value);
+                if (re.Match(path) is { Success: true } m) return new TrainingPathParse(true, kind, m.Groups["a"].Value, m.Groups["b"].Value, m.Groups["c"].Value);
             return new TrainingPathParse(false, "");
         }
 
@@ -151,6 +157,29 @@ namespace Hrot.Editor.Director
                     var events = host.Store.Events(p.Arg1).Value ?? Array.Empty<ProgressEventRecord>();
                     return JsonValue.Create(Hrot.Training.Rules.Levels.Held(p.Arg2, attempts, events).Level);
                 }
+                case "attemptField":
+                {
+                    var all = host.Core.AttemptsOf(p.Arg1).OrderBy(a => a.StartedUtc).ThenBy(a => a.Id, StringComparer.Ordinal).ToList();
+                    if (!int.TryParse(p.Arg2, out int nth) || nth < 1 || nth > all.Count) return null;
+                    var at = all[nth - 1];
+                    return p.Arg3 switch
+                    {
+                        "runId" => JsonValue.Create(at.Run.RunId),
+                        "runKey" => JsonValue.Create(at.RunKey),
+                        "outcome" => JsonValue.Create(Camel(at.Outcome)),
+                        "endReason" => JsonValue.Create(at.EndReason),
+                        "recording" => at.Recording is null ? null : JsonValue.Create(at.Recording is EpisodeRecordingRef ? "episode" : "run"),
+                        "recording.windowStart" => at.Recording is EpisodeRecordingRef er ? JsonValue.Create(Math.Round(er.WindowStart, 4)) : null,
+                        _ => at.Recording is EpisodeRecordingRef ew ? JsonValue.Create(Math.Round(ew.WindowEnd, 4)) : null,
+                    };
+                }
+                case "flowEpisodePhase":
+                {
+                    var eps = seats?.ExistingFlow(int.TryParse(p.Arg1, out int pn) ? pn : -1)?.Episodes;
+                    return eps is not null && int.TryParse(p.Arg2, out int ix) && ix >= 1 && ix <= eps.Count ? JsonValue.Create(Camel(eps[ix - 1].Phase)) : null;
+                }
+                case "flowEpisodes":
+                    return seats?.ExistingFlow(int.TryParse(p.Arg1, out int en) ? en : -1) is { } ef ? JsonValue.Create(ef.EpisodesSeen) : null;
                 case "flowReason":
                     return seats?.ExistingFlow(int.TryParse(p.Arg1, out int rn) ? rn : -1) is { LastRefusal.Length: > 0 } rf ? JsonValue.Create(rf.LastRefusal) : null;
                 case "indicatorScore":

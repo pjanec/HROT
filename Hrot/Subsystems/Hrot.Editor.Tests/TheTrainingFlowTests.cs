@@ -368,4 +368,167 @@ public sealed class TheTrainingFlowTests
         }
         finally { editor.Shutdown(); }
     }
+
+    // ═══════════════ ⭐ CE-4776 (§43 OS-3 / OS-5 / OS-6) — the EPISODE path: a check-in at a SITE, one attempt per member instance ═══════════════
+
+    private const string SiteHost = "tests/tr-episode-site-two-courses", SiteCourse = "test/tr-episode-site-course", EpisodePlan = "ep-site-flow", EpisodeStep = "E-1";
+
+    /// <summary>The trainee follows a plan whose only step is the site course as an EPISODE (<c>run.episode</c>), open at once.</summary>
+    private static void EnsureEpisodePlan(EditorSubsystem editor)
+    {
+        var store = editor.TrainingHost!.Store;
+        if (!store.Plan(EpisodePlan).Ok)
+        {
+            var always = JsonDocument.Parse("""{"always":true}""").RootElement.Clone();
+            Assert.True(store.PutPlan(new PlanRecord
+            {
+                Id = EpisodePlan, Version = 1, Name = "Site courses",
+                Parts = new[] { new PlanPart { Id = "p1", Name = "Level 1", Unlock = always, Steps = new[] { new PlanStep { Id = EpisodeStep, Run = new PlanRun { Episode = SiteCourse, Host = SiteHost }, Unlock = always } } } },
+            }, 0).Ok);
+        }
+        var t = store.Trainee("dev-trainee-1").Value!;
+        if (!t.Plans.Contains(EpisodePlan)) Assert.True(store.PutTrainee(t with { Plans = t.Plans.Append(EpisodePlan).ToArray() }, t.Version).Ok);
+    }
+
+    /// <summary>The site host is Live and DEV-001 is checked in: the flow stands his man at the site's spawn point and waits there.</summary>
+    private static (TrainingFlow Flow, CheckInInfo CheckIn) OnTheSite(EditorSubsystem editor)
+    {
+        EnsureEpisodePlan(editor);
+        var seats = editor.TrainingSeats; seats.Bind(1, Station);
+        var flow = seats.FlowOf(1);
+        editor.OrchestrationBusForTest!.PublishManaged(ScenarioLoadSequence.LiveLoadIntent(SiteHost, startPaused: false));
+        WaitLive(editor);
+        Frames(editor, () => flow.State == TrainingFlowState.Idle, "idle");
+        var ci = CheckIn(editor, "req-site-" + Guid.NewGuid().ToString("N"), CheckInMode.InstructorLed);
+        Frames(editor, () => flow.State == TrainingFlowState.OnSite, "on the site", () => Where(flow));
+        return (flow, ci);
+    }
+
+    private static Guid StartCourse(EditorSubsystem editor)
+    {
+        var id = Guid.NewGuid();
+        var master = new Hrot.Presentation.DebugApi.OrchestrationBusMasterControl(() => editor.OrchestrationBusForTest);
+        master.ManageEpisode(new ManageEpisodeIntent { TransactionId = Guid.NewGuid(), Spec = new Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec(new EpisodeId(id), null, SiteCourse, "@Lane1", null, true) });
+        return id;
+    }
+
+    private static void StopCourse(EditorSubsystem editor, Guid id)
+    {
+        var master = new Hrot.Presentation.DebugApi.OrchestrationBusMasterControl(() => editor.OrchestrationBusForTest);
+        master.ManageEpisode(new ManageEpisodeIntent { TransactionId = Guid.NewGuid(), Spec = new Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec(new EpisodeId(id), null, null, null, null, false) });
+    }
+
+    /// <summary>The attempts of the given episodes (the editor's store is the real one: other rails' attempts stand in it).</summary>
+    private static AttemptRecord[] Attempts(EditorSubsystem editor, params Guid[] episodes) =>
+        editor.TrainingHost!.Store.Attempts("dev-trainee-1").Value!.Where(a => episodes.Any(e => a.Run.RunId == RunIds.Episode(e))).OrderBy(a => a.Id, StringComparer.Ordinal).ToArray();
+
+    /// <summary>
+    /// ⭐ OS-3 / OS-5 — ONE check-in, TWO courses one after the other ⇒ his man is spawned ONCE (the same network id, never a Running state), and each course's member instance is ONE attempt: distinct attempt ids,
+    /// each run id <c>epi-&lt;its own episode id&gt;</c>, both recorded. 🔴 Red-proof: the second episode reusing the first attempt (the attempt id minted once) ⇒ one record ⇒ red.
+    /// </summary>
+    [Fact(Timeout = 300_000)]
+    public void Flow_OneCheckIn_TwoEpisodes_TwoAttempts()
+    {
+        var editor = NewEditor();
+        try
+        {
+            var (flow, _) = OnTheSite(editor);
+            int man = flow.ManNetId;
+            Assert.NotEqual(0, man);
+            Assert.NotEqual(0, flow.SiteNetId);
+            var ids = new Guid[2];
+            for (int n = 0; n < 2; n++)
+            {
+                ids[n] = StartCourse(editor);
+                Frames(editor, () => flow.EpisodesSeen == n + 1 && flow.Episodes.Count > 0 && flow.Episodes[^1].AttemptId.Length > 0, "the course's member instance is his attempt", () => Where(flow));
+                Frames(editor, () => flow.Episodes[^1].Phase == "Running", "running", () => Where(flow));
+                StopCourse(editor, ids[n]);
+                Frames(editor, () => flow.EpisodeDebrief is { Recorded: true } d && d.EpisodeId == ids[n], "judged and recorded", () => Where(flow) + " " + string.Join(",", flow.Episodes.Select(e => e.Phase)), timeoutMs: 60_000);
+                Assert.Equal(TrainingFlowState.OnSite, flow.State);
+                Assert.Equal(man, flow.ManNetId);   // his man stays (E-69): never respawned
+            }
+            var recs = Attempts(editor, ids);
+            Assert.Equal(2, recs.Length);
+            Assert.NotEqual(recs[0].Id, recs[1].Id);
+            Assert.Equal(new[] { RunIds.Episode(ids[0]), RunIds.Episode(ids[1]) }.OrderBy(x => x, StringComparer.Ordinal), recs.Select(r => r.Run.RunId).OrderBy(x => x, StringComparer.Ordinal));
+            foreach (var r in recs)
+            {
+                var stamp = Assert.IsType<EpisodeRunStamp>(r.Run);
+                Assert.StartsWith("epi-", stamp.RunId);
+                Assert.Equal(SiteCourse, stamp.Course.Path);
+                Assert.Equal("Lane1", stamp.Lane);
+                Assert.Equal(VerdictSource.MemberRoot, r.VerdictSource);
+                Assert.EndsWith("@editor", r.RunKey);
+                if (r.Recording is { } rec) { var w = Assert.IsType<EpisodeRecordingRef>(rec); Assert.True(w.WindowEnd > w.WindowStart); }
+            }
+            Assert.True(editor.NodeForTest!.EntityMap.TryGetEntity(man, out var alive) && editor.NodeForTest.World.IsAlive(alive));
+        }
+        finally { editor.Shutdown(); }
+    }
+
+    /// <summary>
+    /// ⭐ OS-3 — a CHECK-OUT in the middle of a course ends the site: the flow goes Idle, his man despawns, his member instance is closed "left" by the deploy server (CE-4733's path) and his attempt is
+    /// recorded Aborted (the service's own close) — while the COURSE goes on. 🔴 Red-proof: the check-out not closing his member ("left" dropped) ⇒ the instance stays Running ⇒ red.
+    /// </summary>
+    [Fact(Timeout = 300_000)]
+    public void Flow_CheckInElsewhere_EndsTheSite()
+    {
+        var editor = NewEditor();
+        try
+        {
+            var (flow, ci) = OnTheSite(editor);
+            var world = editor.NodeForTest!.World;
+            var id = StartCourse(editor);
+            Frames(editor, () => flow.Episodes.Count == 1 && flow.Episodes[0].Phase == "Running", "his attempt runs", () => Where(flow));
+            Frames(editor, () => flow.Episodes[0].AttemptId.Length > 0 && editor.TrainingHost!.Core.PhaseOf(ci.CheckIn) == Hrot.Training.CheckInPhase.Playing, "started at the service", () => Where(flow));
+            Assert.True(editor.TrainingHost!.Service.CheckOutAsync(ci.CheckIn, "moved to another station").GetAwaiter().GetResult().Ok);
+            Frames(editor, () => flow.State == TrainingFlowState.Idle, "idle again", () => Where(flow));
+            var recs = Attempts(editor, id);
+            var one = Assert.Single(recs);
+            Assert.Equal(Outcome.Aborted, one.Outcome);
+            Assert.Equal(0, flow.Episodes.Count);
+            // his member instance is closed "left"; the course instance is not
+            Frames(editor, () => LeftMembers(world) == 1, "his member instance closed 'left'", () => $"members {LeftMembers(world)}");
+            Assert.Equal(0, ClosedCourses(world));
+            StopCourse(editor, id);
+        }
+        finally { editor.Shutdown(); }
+    }
+
+    private static int LeftMembers(EntityRepository world) => CountInstances(world, member: true, reason: "left");
+    private static int ClosedCourses(EntityRepository world) => CountInstances(world, member: false, reason: null);
+
+    private static int CountInstances(EntityRepository world, bool member, string? reason)
+    {
+        int n = 0;
+        foreach (var e in world.Query().With<EpisodeTag>().WithLifecycle(EntityLifecycle.All).Build())
+        {
+            if (!world.HasManagedComponent<Fdp.Toolkit.Scenario.MacroInstance>(e)) continue;
+            bool isMember = Hrot.CGF.Orchestration.Handlers.CgfEpisodeLoadHandler.IsMemberInstance(world, e);
+            if (isMember != member) continue;
+            bool has = world.HasComponent<EvaluationClose>(e);
+            if (reason is null ? has : has && world.GetComponentRO<EvaluationClose>(e).Reason.ToString() == reason) n++;
+        }
+        return n;
+    }
+
+    /// <summary>⭐ OS-6 — two courses at once are two attempts: both run together (two Running attempts), both end, both are recorded with their own ids. 🔴 Red-proof: the set collapsed to one attempt ⇒ one record ⇒ red.</summary>
+    [Fact(Timeout = 300_000)]
+    public void Flow_Overlapping_TwoAttempts()
+    {
+        var editor = NewEditor();
+        try
+        {
+            var (flow, _) = OnTheSite(editor);
+            var a = StartCourse(editor); var b = StartCourse(editor);
+            Frames(editor, () => flow.Episodes.Count == 2 && flow.Episodes.All(e => e.Phase == "Running"), "two attempts running at once", () => Where(flow) + " " + string.Join(",", flow.Episodes.Select(e => e.Phase)));
+            Assert.NotEqual(flow.Episodes[0].AttemptId, flow.Episodes[1].AttemptId);
+            StopCourse(editor, a); StopCourse(editor, b);
+            Frames(editor, () => flow.Episodes.Count == 2 && flow.Episodes.All(e => e.Phase == "Done"), "both judged and recorded", () => Where(flow) + " " + string.Join(",", flow.Episodes.Select(e => e.Phase)), timeoutMs: 90_000);
+            var recs = Attempts(editor, a, b);
+            Assert.Equal(2, recs.Length);
+            Assert.Equal(new[] { RunIds.Episode(a), RunIds.Episode(b) }.OrderBy(x => x, StringComparer.Ordinal), recs.Select(r => r.Run.RunId).OrderBy(x => x, StringComparer.Ordinal));
+        }
+        finally { editor.Shutdown(); }
+    }
 }

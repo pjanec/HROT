@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "ep-site",
+  "version": 1,
+  "name": "Site courses (episode steps)",
+  "recommend": {
+    "policy": "in-order",
+    "rehearsalWhen": "ready",
+    "maxSuggestions": 3,
+    "staleDays": 21
+  },
+  "guided": false,
+  "parts": [
+    {
+      "id": "p1",
+      "name": "Level 1",
+      "unlock": {
+        "always": true
+      },
+      "steps": [
+        {
+          "id": "E-1",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "test/tr-episode-site-course",
+            "host": "tests/tr-episode-site-two-courses",
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
+        }
+      ]
+    }
+  ]
+}
