@@ -25,4 +25,6 @@ public enum RefusalCode
     PositionTaken, UnknownPosition, PositionHardwareNotSeen, CabinFull,
     // §10.2 — named by the request itself, added beyond SC-4 for the fake
     UnknownTrainee, UnknownReplica, TraineeInactive,
+    /// <summary>⭐ CE-4727 MR-3 — the plan is GUIDED: the station offers only its first recommendation (R-4); the sentence names it.</summary>
+    Guided,
 }

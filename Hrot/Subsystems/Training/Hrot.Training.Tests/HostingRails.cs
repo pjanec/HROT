@@ -43,4 +43,31 @@ public class HostingRails
         }
         finally { try { Directory.Delete(nas, true); } catch (IOException) { } }
     }
+
+    /// <summary>⭐ CE-4727 MR-2 — the host's <c>Link</c> answers <c>Unavailable</c> to every call while Offline and forwards when not. 🔴 Red-proof: a switch that forwards while Offline ⇒ red.</summary>
+    [Fact]
+    public async Task OfflineSwitch_AnswersUnavailableWhileOffline_AndForwardsWhenOn()
+    {
+        string nas = Path.Combine(Path.GetTempPath(), "hrot-link-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var host = TrainingHost.ForNas(nas);
+            Assert.True(host.Store.PutAreas(Samples.Areas()).Ok);
+            Assert.True(host.Store.PutTrainee(Samples.Trainee("t1"), 0).Ok);
+            var req = new CheckInRequest("r1", "no-such-station", "DEV-001", null, Array.Empty<string>(), null, CheckInMode.SelfTraining);
+
+            Assert.False(host.Link.Offline);
+            Assert.NotEqual(RefusalCode.Unavailable, (await host.Link.CheckInAsync(req)).Refusal!.Code);   // on: the service's own answer (the station is unknown)
+
+            host.Link.Offline = true;
+            Assert.Equal(RefusalCode.Unavailable, (await host.Link.CheckInAsync(req)).Refusal!.Code);
+            Assert.Equal(RefusalCode.Unavailable, (await host.Link.LogInAsync("DEV-001", "000000", "s")).Refusal!.Code);
+            Assert.Equal(RefusalCode.Unavailable, (await host.Link.RecordAttemptAsync(new SessionToken("x"), new AttemptDraft(new AttemptId("a"), new ScenarioRunStamp("r", new ContentRef("p", 0, "")), VerdictSource.MemberRoot, Outcome.Go, "", DateTime.UtcNow, DateTime.UtcNow, 0, 1, Array.Empty<IndicatorValue>(), null, null))).Refusal!.Code);
+            Assert.NotEqual(RefusalCode.Unavailable, (await host.Service.CheckInAsync(req)).Refusal!.Code);   // the embedded service itself is untouched
+
+            host.Link.Offline = false;
+            Assert.NotEqual(RefusalCode.Unavailable, (await host.Link.CheckInAsync(req)).Refusal!.Code);
+        }
+        finally { try { Directory.Delete(nas, true); } catch (IOException) { } }
+    }
 }

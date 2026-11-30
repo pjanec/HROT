@@ -236,4 +236,32 @@ public class SpoolRails
         Assert.Empty(folder.Files());
         Assert.True((await spool.GetOfferAsync(s, "navigation")).Value!.Guided);   // the inner's answer comes back unchanged
     }
+
+    /// <summary>⭐ CE-4727 MR-2 — the spool over the host's <see cref="Hrot.Training.Hosting.OfflineSwitch"/>: an attempt recorded while offline is KEPT (the flow sees "saved"), nothing reaches the service;
+    /// back online a flush sends it, exactly once. 🔴 Red-proof: the spool dropping a draft on Unavailable ⇒ the inner never sees it ⇒ red.</summary>
+    [Fact]
+    public async Task Spool_OverTheOfflineSwitch_KeepsWhileOffline_AndSendsOnceWhenBack()
+    {
+        using var folder = new TempFolder();
+        var inner = new ScriptedInner();
+        var link = new Hrot.Training.Hosting.OfflineSwitch(inner);
+        var spool = new SpoolingTrainingService(link, folder.Path);
+        var s = new SessionToken("tok");
+
+        link.Offline = true;
+        var kept = await spool.RecordAttemptAsync(s, Draft("att-off-1"));
+        Assert.Equal(RefusalCode.Unavailable, kept.Refusal!.Code);   // "saved, will be sent"
+        Assert.Equal(1, spool.Pending);
+        Assert.Empty(inner.Sent);                                    // nothing reached the service
+
+        await spool.FlushAsync();                                    // still away: nothing moves, nothing is lost
+        Assert.Equal(1, spool.Pending); Assert.Empty(inner.Sent);
+
+        link.Offline = false;
+        await spool.FlushAsync();
+        Assert.Equal(0, spool.Pending);
+        Assert.Equal(new[] { "att-off-1" }, inner.Sent.ToArray());   // sent exactly once
+        await spool.FlushAsync();
+        Assert.Single(inner.Sent);
+    }
 }

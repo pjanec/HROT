@@ -108,6 +108,7 @@ namespace Hrot.Editor.Director
         public void Tick()
         {
             PollCall();
+            if (_now() >= _nextFlush) FlushSpool();
             if (_sequence.IsWaitingForIdle) _sequence.Pump();
             switch (State)
             {
@@ -119,6 +120,18 @@ namespace Hrot.Editor.Director
                 case TrainingFlowState.Unloading: if (_env.State() == ClusterState.Idle) State = TrainingFlowState.Choosing; break;
             }
             if (_checkIn is not null && Mode == TrainingFlowMode.InstructorLed) CheckStillOpen();
+        }
+
+        // ⭐ CE-4727 MR-2 — what the spool kept while the service was away is resent every few seconds once it is back (SP-2 resends at the next record too, but a station that
+        // just waits for the next step would never reach it). Off the frame: FlushAsync runs on the pool; an empty spool costs one timestamp compare per tick.
+        private const long FlushMs = 5_000;
+        private long _nextFlush; private Task? _flush;
+
+        private void FlushSpool()
+        {
+            _nextFlush = _now() + FlushMs;
+            if (_flush is { IsCompleted: false }) return;
+            if (_env.Service() is SpoolingTrainingService spool && spool.Pending > 0) _flush = spool.FlushAsync();
         }
 
         private void PollCall()
@@ -199,26 +212,46 @@ namespace Hrot.Editor.Director
             return (_selfCheckIn is { } ci ? Call(service.CheckOutAsync(ci, "logged out"), _ => Done()) : Call(service.LogOutAsync(token), _ => Done())) ? null : "a call is pending";
         }
 
-        /// <summary>Choosing → Briefing: the briefing of <paramref name="step"/> (a scenario step only).</summary>
+        /// <summary>
+        /// Choosing → Briefing: the briefing of <paramref name="step"/> (a scenario step only). ⭐ CE-4727 MR-3 (R-4) — a GUIDED plan offers only its first recommendation: any other step is
+        /// refused with <see cref="RefusalCode.Guided"/> and the sentence names the recommended one (the offer is asked of the service first, so the station and the rule agree).
+        /// </summary>
         public string? Choose(StepRef step)
         {
             if (State != TrainingFlowState.Choosing) return $"the station is {State}";
             if (_call is not null || _env.Service() is not { } service) return "a call is pending";
-            return Call(service.GetBriefingAsync(_session, step), r =>
+            if (_env.Host()?.Store.Plan(step.Plan) is { Ok: true, Value.Guided: true })
+                return Call(service.GetOfferAsync(_session, null!), r =>
+                {
+                    if (!r.Ok) { LastRefusal = r.Refusal!.Message; LastRefusalCode = r.Refusal.Code.ToString(); return; }
+                    var first = r.Value!.Recommended.FirstOrDefault(x => x.Step.Plan == step.Plan);
+                    if (first is not null && first.Step.Step != step.Step)
+                    {
+                        LastRefusal = $"This plan is guided: do {first.Step.Step} next ({first.Reason}).";
+                        LastRefusalCode = nameof(RefusalCode.Guided);
+                        return;
+                    }
+                    RequestBriefing(service, step);
+                }) ? null : "a call is pending";
+            return RequestBriefing(service, step) ? null : "a call is pending";
+        }
+
+        private bool RequestBriefing(ITrainingService service, StepRef step) =>
+            Call(service.GetBriefingAsync(_session, step), r =>
             {
                 if (!r.Ok) { LastRefusal = r.Refusal!.Message; LastRefusalCode = r.Refusal.Code.ToString(); return; }
                 if (r.Value!.Run is not ScenarioRunStamp stamp) { LastRefusal = "only scenario steps run at a station in this build"; return; }
-                _step = step; _briefing = r.Value; _scenarioPath = stamp.Scenario.Path; _content = stamp.Scenario; LastRefusal = "";
+                _step = step; _briefing = r.Value; _scenarioPath = stamp.Scenario.Path; _content = stamp.Scenario; LastRefusal = ""; LastRefusalCode = "";
                 State = TrainingFlowState.Briefing;
-            }) ? null : "a call is pending";
-        }
+            });
 
         /// <summary>⭐ CE-4726c (§34 FC-1/FC-2) — <see cref="Choose(StepRef)"/> by step id (<c>"N-1"</c>): the first plan of the store that holds a step of that id. Null when asked, else why not.</summary>
         public string? Choose(string stepId)
         {
             if (string.IsNullOrWhiteSpace(stepId)) return "a step id is required";
             if (_env.Host() is not { } host) return "the training host is not ready";
-            foreach (var plan in host.Store.Plans())
+            var mine = host.Store.Trainee(_trainee) is { Ok: true } t ? t.Value!.Plans : Array.Empty<string>();
+            foreach (var plan in host.Store.Plans().OrderBy(p => mine.Contains(p.Id) ? 0 : 1).ThenBy(p => p.Id, StringComparer.Ordinal))
                 foreach (var part in plan.Parts)
                     foreach (var st in part.Steps)
                         if (st.Id == stepId) return Choose(new StepRef(plan.Id, plan.Version, stepId));
@@ -236,7 +269,13 @@ namespace Hrot.Editor.Director
         public string? Start()
         {
             if (State != TrainingFlowState.Briefing || _briefing is null) return $"the station is {State}";
-            if (_briefing.GateReason is { } gate) return gate;
+            if (_briefing.GateReason is { } gate)
+            {
+                // ⭐ CE-4727 — a gated rehearsal / locked step: the station shows the reason with the code (the offer's own state says which)
+                LastRefusal = gate;
+                LastRefusalCode = StepGateCode();
+                return gate;
+            }
             var intent = ScenarioLoadSequence.LiveLoadIntent(_scenarioPath, startPaused: false);
             _loadExercise = (Guid)intent.ExerciseId; _loadRequest = intent.TransactionId; _loadDeadline = _now() + LoadTimeoutMs;
             ResetRun(keepStep: true);   // the briefing's step and scenario are what we are about to load
@@ -244,6 +283,15 @@ namespace Hrot.Editor.Director
             LastRefusal = "";
             State = TrainingFlowState.Loading;
             return null;
+        }
+
+        /// <summary>RehearsalGated when the offer says the chosen step is gated, else StepLocked.</summary>
+        private string StepGateCode()
+        {
+            if (_step is { } st && _env.Host()?.Core.OfferOf(_trainee) is { Ok: true } offer
+                && offer.Value!.Steps.FirstOrDefault(x => x.Step.Plan == st.Plan && x.Step.Step == st.Step) is { } os)
+                return os.Open == StepOpen.Gated ? nameof(RefusalCode.RehearsalGated) : nameof(RefusalCode.StepLocked);
+            return nameof(RefusalCode.StepLocked);
         }
 
         private void TickLoading()

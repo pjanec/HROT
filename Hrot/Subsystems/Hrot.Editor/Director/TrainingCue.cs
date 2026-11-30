@@ -39,6 +39,7 @@ namespace Hrot.Editor.Director
         {
             "clock.utc", "checkIn(<n>).state", "refusal(<n>).code", "replica(<id>).heldBy", "trainee(<key>).attempts", "trainee(<key>).lastAttempt.outcome", "trainee(<key>).step(<id>).state",
             "flow(<n>).state", "flow(<n>).verdict", "flow(<n>).attempt", "flow(<n>).refusal.code", "lastAttempt.outcome", "lastAttempt.step", "lastAttempt.endReason",
+            "trainee(<key>).recommended", "trainee(<key>).step(<id>).proficiency", "trainee(<key>).level(<area>)", "flow(<n>).refusal.reason", "trainee(<key>).lastAttempt.indicator(<id>).score",
         };
 
         private static readonly (string Kind, Regex Pattern)[] Patterns =
@@ -56,6 +57,11 @@ namespace Hrot.Editor.Director
             ("lastAttemptOutcome", new Regex(@"^lastAttempt\.outcome$", RegexOptions.Compiled)),
             ("lastAttemptStep", new Regex(@"^lastAttempt\.step$", RegexOptions.Compiled)),
             ("lastAttemptEndReason", new Regex(@"^lastAttempt\.endReason$", RegexOptions.Compiled)),
+            ("recommended", new Regex(@"^trainee\((?<a>[^()]+)\)\.recommended$", RegexOptions.Compiled)),
+            ("proficiency", new Regex(@"^trainee\((?<a>[^()]+)\)\.step\((?<b>[^()]+)\)\.proficiency$", RegexOptions.Compiled)),
+            ("level", new Regex(@"^trainee\((?<a>[^()]+)\)\.level\((?<b>[^()]+)\)$", RegexOptions.Compiled)),
+            ("flowReason", new Regex(@"^flow\((?<a>\d+)\)\.refusal\.reason$", RegexOptions.Compiled)),
+            ("indicatorScore", new Regex(@"^trainee\((?<a>[^()]+)\)\.lastAttempt\.indicator\((?<b>[^()]+)\)\.score$", RegexOptions.Compiled)),
             ("step", new Regex(@"^trainee\((?<a>[^()]+)\)\.step\((?<b>[^()]+)\)\.state$", RegexOptions.Compiled)),
         };
 
@@ -77,6 +83,9 @@ namespace Hrot.Editor.Director
             return best;
         }
 
+        private static AttemptRecord? LastAttemptOf(TrainingHost host, string trainee) =>
+            host.Core.AttemptsOf(trainee).OrderBy(a => a.StartedUtc).ThenBy(a => a.Id, StringComparer.Ordinal).LastOrDefault();
+
         private static string Camel(object value) => JsonNamingPolicy.CamelCase.ConvertName(value.ToString()!);
 
         /// <summary>The value the path names, read through <paramref name="host"/>'s service core; null when it names nothing (yet).</summary>
@@ -84,6 +93,36 @@ namespace Hrot.Editor.Director
         {
             switch (p.Kind)
             {
+                case "recommended":
+                {
+                    var offer = host.Core.OfferOf(p.Arg1);
+                    return offer.Ok && offer.Value!.Recommended.Length > 0 ? JsonValue.Create(offer.Value.Recommended[0].Step.Step) : null;
+                }
+                case "proficiency":
+                {
+                    // ⭐ CE-4727 MR-4 — the MIN of the step's skills (an untrained skill = 0, as the recommender reads it), faded to the run's clock
+                    var offer = host.Core.OfferOf(p.Arg1);
+                    if (!offer.Ok || offer.Value!.Steps.FirstOrDefault(x => x.Step.Step == p.Arg2) is not { } os) return null;
+                    if (host.Catalogue.Step(os.Step.Plan, p.Arg2) is not { } info) return null;
+                    var area = host.Store.Areas().Value?.Areas.FirstOrDefault(a => a.Id == info.Area);
+                    if (area is null) return null;
+                    var mine = host.Core.AttemptsOf(p.Arg1).Where(a => a.Area == info.Area).ToList();
+                    double min = info.Skills.Length == 0 ? 0 : info.Skills.Min(sk => Hrot.Training.Rules.Proficiency.Skill(area.Params, mine, sk, host.Clock.UtcNow) ?? 0);
+                    return JsonValue.Create(Math.Round(min, 4));
+                }
+                case "level":
+                {
+                    var attempts = host.Core.AttemptsOf(p.Arg1);
+                    var events = host.Store.Events(p.Arg1).Value ?? Array.Empty<ProgressEventRecord>();
+                    return JsonValue.Create(Hrot.Training.Rules.Levels.Held(p.Arg2, attempts, events).Level);
+                }
+                case "flowReason":
+                    return seats?.ExistingFlow(int.TryParse(p.Arg1, out int rn) ? rn : -1) is { LastRefusal.Length: > 0 } rf ? JsonValue.Create(rf.LastRefusal) : null;
+                case "indicatorScore":
+                {
+                    var last = LastAttemptOf(host, p.Arg1);
+                    return last?.Indicators.FirstOrDefault(i => i.Id == p.Arg2) is { } iv ? JsonValue.Create(Math.Round(iv.Score, 4)) : null;
+                }
                 case "flowState": case "flowVerdict": case "flowAttempt": case "flowRefusal":
                 {
                     if (seats is null || !int.TryParse(p.Arg1, out int n) || seats.ExistingFlow(n) is not { } flow) return null;
