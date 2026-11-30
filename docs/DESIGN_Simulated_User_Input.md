@@ -4,7 +4,7 @@ build-state: DESIGN (revised after the independent review, §6 — the §3 rows 
 updated: 2026-11-30
 current-answer: §1 the decision; §6 the review and the REVISED decisions (R-1 … R-13) — where §6 and §2/§3 disagree, §6 wins
 stale-below: nothing
-known-rot: §2 module diagram (only editor/Player have input — WRONG, every MapCanvas falls back to RaylibInputProvider, §6 R-5); U-1 (canvas calls BeginFrame — WRONG clock, R-8); U-6 (order — WRONG, R-3); U-7 (/ui is not a UI prefix — R-1); U-9 (answered, R-5)
+known-rot: §3 U-1 (BeginFrame by the canvas — superseded by R-8), U-3 (position rule — R-7 + §7.1), U-6 (ImGui order — R-3), U-7 (/ui prefix — R-1), U-9 (answered — R-5); §6 R-12 (withdrawn — §7.1). §2 is redrawn to the revision
 known-conflict: none
 related-designs:
   - DESIGN_Debug_Api_Http_Only.md — OWNS the debug API's surface (HTTP only, the route table, /help); this file adds the UI-INPUT routes to it
@@ -36,66 +36,70 @@ rails registered the event by hand on one world, and no HTTP route reaches the U
 - the scenario grammar's `do: click` — runs on the SCRIPTED station on S; that is why `CE-1993` stayed hidden.
 - a per-widget API for every panel — ⛔ N surfaces; layer ② is the pattern (a panel that publishes its elements gets addressing), ImGui panels get layer ① only (§3 U-6).
 
-## 2. Diagrams
+## 2. Diagrams *(revised `2026-11-30` after the review, §6, and the user's rulings, §7)*
 
 ```mermaid
 classDiagram
   direction LR
-  class IInputProvider { <<existing, Fdp.Presentation>> IsKeyPressed · IsKeyDown · IsMouseButtonPressed · MousePosition … }
-  class RaylibInputProvider { <<existing>> the hardware }
-  class InjectedInput { <<NEW, Fdp.Presentation>> Queue(SyntheticInput) · BeginFrame() · Pending · Applied }
-  class SyntheticInput { <<NEW record struct>> Kind · Key · Button · Position · Wheel · Frames }
+  class IInputProvider { <<existing, Fdp.Presentation>> every member: edges · levels · MouseDelta · GetKeyPressed · capture · SetCursorLocked · SetMousePosition · gamepad }
+  class RaylibInputProvider { <<existing>> the hardware — built ONLY by InputProviders }
+  class InputProviders { <<NEW, Fdp.Presentation>> Shared : InjectedInput — the ONE factory (MapCanvas's fallback and every host) }
+  class InjectedInput { <<NEW>> Queue(SyntheticInput) · BeginFrame(frameNo) idempotent · held-key timeout · LastApplied }
+  class ImGuiInputFeed { <<NEW, Fdp.Presentation>> Frame(IInputProvider) — rlImGui's event step, reading the WRAPPED provider }
+  class ClickLatch { <<existing>> Tick — the "before input is polled" boundary }
   class MapCanvas { <<existing>> Input }
-  class PossessionStation { <<existing>> BoundDevice · ViewLayer · Driver.Panel }
-  class VirtualPanelAdapter { <<existing>> Frame(input, bound, view …) }
-  class PanelButtons { <<existing, GizmoMap.Contracts>> Find(kind, element) · CentreOnView · Hit · ToCanvas }
-  class UiInputService { <<NEW, Hrot.Editor DebugApi>> Hud() · ClickElement() · KeyElement() · Input() }
-  class MainThreadJobQueue { <<existing>> RunOnMainThread (the UI queue when threaded) }
+  class PossessionStation { <<existing>> BoundDevice · ViewLayer · camera.Viewport }
+  class PanelButtons { <<existing, GizmoMap.Contracts>> Find · CentreOnView · Hit }
+  class UiInputService { <<NEW, debug API>> Input() · Hud() · ClickHud() · KeyHud() }
+  class ImGuiElements { <<NEW, Fdp.Presentation>> IdOf(path) · Activate(path) · Type(path, text) — cimgui internals }
+  class DebugApiRouteSides { <<existing>> UiPrefixes + "/ui" }
   InjectedInput ..|> IInputProvider
   InjectedInput o-- RaylibInputProvider : wraps
+  InputProviders --> InjectedInput : one per process
+  ClickLatch ..> InjectedInput : BeginFrame at the same boundary
+  ImGuiInputFeed --> IInputProvider
   MapCanvas --> IInputProvider
-  PossessionStation --> VirtualPanelAdapter
-  VirtualPanelAdapter --> PanelButtons : hit test
-  UiInputService --> MainThreadJobQueue : runs on the UI thread
-  UiInputService --> PossessionStation : the bound device, the frame
-  UiInputService --> PanelButtons : Find · CentreOnView
   UiInputService --> InjectedInput : Queue
+  UiInputService --> PossessionStation : via MapInteractionPack
+  UiInputService --> PanelButtons
+  UiInputService --> ImGuiElements
+  DebugApiRouteSides ..> UiInputService : runs it on the UI thread
 ```
-*What the picture shows that prose hid:* the new pieces sit only at the two ends — a provider decorator and a service. ⭐ Everything between (the station, the panel, the
-encoder, the crossing to S) is UNCHANGED and therefore exercised.
+*What the picture shows that prose hid:* ONE provider per process (the factory), and ImGui reads it like every other consumer — ⇒ a person and an agent drive ONE input, in parallel; no reader can see the hardware without the injection.
 
 ```mermaid
 sequenceDiagram
   participant H as HTTP thread
-  participant Q as MainThreadJobQueue (UI)
-  participant U as UiInputService (UI thread)
+  participant Q as UI queue (/ui is a UI prefix)
+  participant U as UiInputService
   participant I as InjectedInput
-  participant P as PossessionStation + VirtualPanelAdapter
-  participant S as the sim world S
+  participant L as process frame loop
+  participant G as ImGui (ImGuiInputFeed)
+  participant P as MapCanvas → PossessionStation
   H->>Q: POST /ui/hud/click {element:"POWER"}
-  Q->>U: ClickElement("POWER")
-  U->>P: BoundDevice, ViewLayer.ViewFrame(), the view size
-  U->>U: name → (kind, index) from the device's type · PanelButtons.Find · CentreOnView
-  U->>I: Queue(move to centre · LMB press · LMB release)
-  U-->>H: {element, centre, frame:N}  (queued, not yet applied)
-  Note over I,P: next UI frame
-  I->>P: the frame's input = hardware + the synthetic events
-  P->>P: hit test → DevicePanelClick → encoder → Flush on A
-  P-->>S: the staging carries A's publish up (threaded) — or the same world
+  Q->>U: (UI thread, drained before canvas.Update)
+  U->>U: refusals (no device 409 · LOOK/locked 409 · occluded 409 · latching D-135 409)
+  U->>U: name → (kind,index) · PanelButtons.Find · CentreOnView(camera.Viewport)
+  U->>I: Queue(move · Fire binding down · up next frame)
+  L->>I: BeginFrame(n) — at the ClickLatch boundary
+  L->>G: ImGuiInputFeed.Frame(wrapped) — position = the injected point ⇒ WantCaptureMouse judged there
+  L->>P: canvas.Update → HandleInput → hit test → DevicePanelClick → encoder → A→S
+  H->>Q: POST /ui/imgui/activate {path:"Properties/Apply"}
+  Q->>U: ImGuiElements.Activate → igActivateItemByID(id) — applied by ImGui next frame
 ```
 
 ```mermaid
 graph TD
-  ED[Editor: MapCanvas new RaylibInputProvider] -->|wraps| IJ[InjectedInput]
-  PL[Player: MapCanvas new RaylibInputProvider] -->|wraps| IJ
-  CGF[CGF / SimHost / ReplayBrowser: no input provider] -. none .-> X[no layer ①: their maps take no input]
-  API[DebugApiHost routes /ui/*] --> SVC[UiInputService]
-  SVC -->|RunOnMainThread, UI side| UI[the UI frame]
-  IJ -->|BeginFrame at the frame start| UI
-  IMG[ImGui panels: rlImGui reads raylib] -. layer ① feeds ImGuiIO too, U-6 .-> IJ
+  F[InputProviders.Shared — one InjectedInput per process] --> ED[Editor MapCanvas]
+  F --> PL[Player MapCanvas + camera keys + gizmo undo]
+  F --> CG[CGF / ReplayBrowser / SimHost MapCanvas]
+  F --> IM[ImGuiInputFeed — every ImGui panel]
+  F --> DR[the former direct readers: SensorView · MapViewModeLayer · AudioLayer · MenuShortcuts · tooltip · MapStatsOverlay · PerformanceOverlay]
+  RL[direct Raylib.Is* / new RaylibInputProvider outside the factory] -. ⛔ rail fails .-> F
+  API[EditorSubsystem DebugApiHost / ClusterRunner DebugApiHost — Player, CGF] --> SVC[UiInputService]
+  HL[headless: no canvas] -. 501 .-> SVC
 ```
-*What the module picture shows:* only the two hosts that build a real provider (editor, Player) can take injected input; the others have no input to inject into —
-a route there answers 501 (`NotSupportedHereException`), never a silent success.
+*What the module picture shows:* the injection reaches every host and every reader BY CONSTRUCTION; the only host without it is headless, and it says so.
 
 ## 3. Decisions
 
@@ -156,7 +160,39 @@ a route there answers 501 (`NotSupportedHereException`), never a silent success.
 | R-9 | major | both | a minimised window may block the loop (no host sets `AlwaysRunWindow`; raylib behaviour from memory, not measured); no timeout on main-thread jobs | a job timeout ⇒ 503 *"UI loop not running"* (hidden mode is fine: its loop runs) |
 | R-10 | minor | ② | `PanelHotkey` may be a mouse / pad / wheel source (`RaylibKeyCodes.Of` → 0); keymap rows are rebindable and modifiers shadow (`KeymapReader.cs:111-128`); Fire may be rebound off LMB | `/ui/hud/key` presses what the KEYMAP binds (`KeymapReader.ChordOf`), modifiers released; the click uses Fire's binding |
 | R-11 | minor | ② | the view size must be the station's `camera.Viewport` (`PossessionStation.cs:2092`, incl. `ViewportOverride` / film); no one-frame lag — the job drains (`:3363`) before `canvas.Update` (`:3386`), same `ViewFrame` | resolve with the station's viewport; U-8 says "applied the same / next frame"; add the latching-chip refusal (D-135) |
-| R-12 | minor | ① | the listener is `localhost` and opt-in (`DebugApiHost.cs:121`, `HROT_DEBUG_API_PORT`), but injection on a trainee Player could drive a scored exercise | a second opt-in (`HROT_DEBUG_INPUT=1`); without it the input routes answer 403 |
+| R-12 | minor | ① | the listener is `localhost` and opt-in (`DebugApiHost.cs:121`, `HROT_DEBUG_API_PORT`), but injection on a trainee Player could drive a scored exercise | ⛔ **WITHDRAWN `2026-11-30`** (user: *"can't the injection work in parallel to physical user input all the time?"*) — the API is already localhost + opt-in and can change the sim directly; a click adds no power ⇒ no second variable (§7.1) |
 | R-13 | reuse | — | `MockInputProvider` (Fdp.Presentation.Tests), `ManualChordInput` (`KeymapReader.cs:215`); `ClickLatch.Tick` already marks "before input is polled" | U-R1 / U-R2 build on them; R-8's site is `ClickLatch.Tick`'s |
 
 ⭐ **Verified correct by the reviewer:** the `IInputProvider` / `RaylibInputProvider` facts; `PanelButtons` and `CentreOnView` as `ToCanvas`'s inverse; `DeviceInputEncoder.Encode` name → (kind, index) (D-146); the click on the Fire row; `UiQueue` + `/view/sensor`; the headless editor builds no canvas; rlImGui reads raylib directly; `CE-1993`'s fix and rail exist (U-R3's red-proof target); no production injection seam; hidden mode keeps the loop running; rejecting `do: click`.
+
+## 7. User rulings `2026-11-30` and ImGui elements
+
+🔒 **User, verbatim:** *"oh, nothing should read keyboard and mouse directly"* · *"yes make the imgui input consistent with other so it reads wrapped input source. we want the imgui panels driven."* · *"why opt-in variable, can't the injection work in parallel to physical user input all the time"* · *"approved, A first (or maybe only A as long as we can live with that)"*
+
+### 7.1 Always on, in parallel with the person
+
+| case | rule |
+|---|---|
+| both move the mouse | the injected position holds for its click; the next REAL motion (non-zero raylib delta while unlocked) takes the pointer back |
+| a held injected key never released | auto-released after 5 s (`GET /ui/input` reports it) |
+| injected click during a person's drag | buttons are OR-ed; the drag goes on |
+| the person cannot see the agent's click (the OS pointer never moves) | a brief marker at each injected click |
+
+### 7.2 ImGui elements — option A: by ID path, activated by ImGui itself
+
+⭐ **The proven solution:** Dear ImGui's Test Engine addresses a widget by its ID path (`"Window/Button"`); an ID is the hash of the window name, the `PushID` scopes and the label. ⭐ **Measured:** ImGui.NET 1.91.6.1's native `libcimgui.so` exports the internals A needs — `igImHashStr`, `igGetIDWithSeed_Str`, `igFindWindowByName`, `igActivateItemByID`, `igFocusItem`, `igScrollToItem`, `igSetFocusID`; ⛔ it has NO test-engine hook (no per-frame item list) — that is option B (our own cimgui build), ⛔ not built unless A proves insufficient.
+
+| route | does |
+|---|---|
+| `POST /ui/imgui/activate {path}` | id = hash of the path, seeded by the window's id; `igActivateItemByID(id)` — ImGui activates it next frame as a nav activation (button pressed, checkbox toggled, tree node opened, input text enters edit) — ⭐ no coordinates, ⭐ no `NavEnableKeyboard` (so no arrow-key change to the map) |
+| `POST /ui/imgui/type {path, text, enter}` | activate, then the text through `InjectedInput` (→ `AddInputCharacter`), Enter if asked |
+| `POST /ui/imgui/focus {window}` | `igFocusWindow(igFindWindowByName)` — then layer ① keys go to it |
+
+| ⚠ the limits of A (stated, not hidden) | answer |
+|---|---|
+| no listing — the caller must know the path (usually the visible label; `GET /panels` names the windows) | window not found ⇒ 404 naming the open windows; ⛔ an unknown LABEL cannot be detected without B |
+| path syntax: `PushID(int)` scopes as `#3`; a child window's items are seeded by the CHILD's id | the path grammar covers both; documented in `/help` |
+| a widget not submitted this frame (clipped list row, collapsed header) is not activated | the route verifies the next frame (`igGetHoveredID` / the item's effect) where it can, else answers *"requested, unverified"* — ⛔ never a silent success |
+| ⚠ **to measure before building:** `ActivateItemByID` without `NavEnableKeyboard`; the child-window seed; a `##`/`###` label | a rail on a real panel (the Properties window) proves each |
+
+⭐ **When A is not enough** (an agent that must DISCOVER widgets, repeated labels in tables, mouse-only widgets) ⇒ option B, the test-engine hook in our own native build — a new decision then, not now.
