@@ -1155,6 +1155,8 @@ frame from `ScenarioVerification.Frame` by the station that HOLDS the device (`P
 seconds — the verifier cannot reach the device tick's `Merge.Clock` (an instance inside the kernel), so the TIME at which *no signal* shows follows the run's wall pace; the OUTCOME is deterministic (a long enough
 `after <drop>` window). The unit rail injects both clocks and is exact. `ScriptedStation` does not set the encoder clock either (the brief said it does) — nothing mirrored.
 
+⭐ **AS BUILT, backend (2026-11-30) — two fixes and the watcher, judged by `tr-device-replica-drop` (6/6, live):** ① the feed flushes into `IVerifyWorld.InputWorld` — the node's world, the one the scripted stations write into — ⛔ not `World`: on a threaded node that is the presentation MIRROR, whose bus no device tick reads, so every replica row was silently never heard; ② a `replica` do-row names no unit (`ScenarioChecks.Names`) — ⛔ before, each gave `''` and the load refused *"no unit named ''"*; ③ FR-4's station-side watcher: `TrainingFlow.WatchReplicas` (in `Running`) reports a device's `DeviceInputBinding.Signal` heard → silent as `ReportReplicaAsync(…, lost: true)` and silent → heard as `false`; a replica never heard is not "lost".
+
 **The rails:** `ReplicaRow_Parses` · `ReplicaRow_DrivesTheDeviceAsReplica` (the device's `DeviceInputBinding.Source` reads Replica) · `ReplicaRow_Drop_GoesNoSignal` ·
 `ReportReplica_RoundTrips` (embedded + HTTP, the contract suite).
 

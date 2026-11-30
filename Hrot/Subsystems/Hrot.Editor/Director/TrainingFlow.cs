@@ -476,8 +476,37 @@ namespace Hrot.Editor.Director
             if (_giveUp) { _draft = BuildDraft(world, aborted: true, "gave up"); State = TrainingFlowState.Debriefing; return; }
             if (ExerciseResult.PhaseOf(world) == ExercisePhase.Ended) { _draft = BuildDraft(world, aborted: false, "the exercise ended"); State = TrainingFlowState.Debriefing; return; }
             var sf = _seat.Flow;
-            if (_wasPlaying && sf.State is DeployFlowState.Dead or DeployFlowState.Choosing) { _draft = BuildDraft(world, aborted: false, "his man died"); State = TrainingFlowState.Debriefing; }
+            if (_wasPlaying && sf.State is DeployFlowState.Dead or DeployFlowState.Choosing) { _draft = BuildDraft(world, aborted: false, "his man died"); State = TrainingFlowState.Debriefing; return; }
+            WatchReplicas(world);
         }
+
+        /// <summary>
+        /// ⭐ CE-4737 (TST-16, the H-3 reply) — the station tells the service when a replica serving one of his devices goes silent and when it comes back
+        /// (<c>ReportReplicaAsync(checkIn, replicaId, lost)</c>), from the device's own <see cref="Fdp.Toolkit.Behavior.Devices.DeviceInputBinding"/>.
+        /// A replica that was never heard is not "lost" — only a heard → silent edge reports, and silent → heard after it. One call at a time (the flow's
+        /// call slot); a change met while a call is pending is reported on a later tick. ⭐ 0 B per steady tick: index loops, a buffer sized once per run.
+        /// </summary>
+        private void WatchReplicas(EntityRepository world)
+        {
+            if (_devices.Count == 0 || (_checkIn?.CheckIn ?? _selfCheckIn) is not { Length: > 0 } checkIn || _env.Service() is not { } service) return;
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Devices.DeviceInputBinding>()) return;
+            if (_replicaSaid.Length != _devices.Count) _replicaSaid = new byte[_devices.Count];
+            for (int i = 0; i < _devices.Count; i++)
+            {
+                var e = new Fdp.Toolkit.Replication.EntityRef(_devices[i]).Resolve(world);
+                if (e.IsNull || !world.HasComponent<Fdp.Toolkit.Behavior.Devices.DeviceInputBinding>(e)) continue;
+                ref readonly var b = ref world.GetComponentRO<Fdp.Toolkit.Behavior.Devices.DeviceInputBinding>(e);
+                byte now = b.NoSignal ? ReplicaSilent : ReplicaHeard;
+                byte said = _replicaSaid[i];
+                if (said == now) continue;
+                if (said == ReplicaUnknown) { if (now == ReplicaHeard) _replicaSaid[i] = ReplicaHeard; continue; }   // first heard: not news; never heard: not lost
+                if (Call(service.ReportReplicaAsync(checkIn, b.ReplicaId.ToString(), now == ReplicaSilent), static _ => { })) _replicaSaid[i] = now;
+                return;   // one call at a time
+            }
+        }
+
+        private const byte ReplicaUnknown = 0, ReplicaHeard = 1, ReplicaSilent = 2;
+        private byte[] _replicaSaid = Array.Empty<byte>();   // per device of this run: what the service was last told
 
         private AttemptDraft BuildDraft(EntityRepository world, bool aborted, string reason)
         {
@@ -569,7 +598,7 @@ namespace Hrot.Editor.Director
 
         private void ResetRun(bool keepStep = false)
         {
-            _runId = ""; _attemptId = ""; _manNet = 0; _devices = Array.Empty<int>(); _giveUp = false; _wasPlaying = false; _requested = false; _sawRequesting = false; _attemptStarted = false;
+            _runId = ""; _attemptId = ""; _manNet = 0; _devices = Array.Empty<int>(); _replicaSaid = Array.Empty<byte>(); _giveUp = false; _wasPlaying = false; _requested = false; _sawRequesting = false; _attemptStarted = false;
             if (!keepStep && Mode != TrainingFlowMode.InstructorLed) { _step = null; _briefing = null; _scenarioPath = ""; _content = null; }
             Verdict = null; _draft = null;
         }

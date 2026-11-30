@@ -1174,6 +1174,8 @@ namespace Hrot.Editor.DebugApi
         internal EntityRepository? PresentationWorld { get; set; }
         internal Fdp.Toolkit.Replication.Services.NetworkEntityMap? PresentationMap { get; set; }
         private EntityRepository ShownWorld => PresentationWorld ?? _world;
+        /// <summary>⭐ backend (FS-G6) — the world station input enters (the scripted stations' <c>() =&gt; _world</c>): the node's, never the presentation mirror. Null when none.</summary>
+        internal EntityRepository? InputWorld => _editorWorld ?? _dispatcher?.World;
         private Fdp.Toolkit.Replication.Services.NetworkEntityMap ShownMap => PresentationMap ?? _entityMap;
 
         /// <summary>

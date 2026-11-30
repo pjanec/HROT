@@ -19,6 +19,10 @@ namespace Hrot.Editor.Director
     {
         EntityRepository? World { get; }
 
+        /// <summary>⭐ backend (FS-G6, threaded node) — the world a STATION's input enters: the node's own (S) when <see cref="World"/> is the presentation's mirror
+        /// (A), whose bus no device tick reads. The scripted stations write here through the debug service; a fake replica feed must too.</summary>
+        EntityRepository? InputWorld => World;
+
         /// <summary>The units by name (the director's <see cref="WorldUnits"/>) — ⚠ ONE id per name.</summary>
         IShotWorld Units { get; }
 
@@ -1553,7 +1557,7 @@ namespace Hrot.Editor.Director
                 if (a.Clock is { } ck) { ApplyClock(a, ck, rel); return; }
                 if (a.Replica is { } rp)   // ⭐ FS-G6 — a fake replica's input, through a Replica-source encoder
                 {
-                    _replicas ??= new ReplicaFeeds(() => _w.World);
+                    _replicas ??= new ReplicaFeeds(() => _w.InputWorld);   // ⭐ backend — the node's world, as the scripted stations' (⛔ the mirror: its bus has no device tick ⇒ never heard)
                     if (_replicas.Apply(rp, rel) is { } why) ActionProblems.Add($"do at {rel:0.###} s: replica {rp.Id}: {why}");
                     if (a.Name != null) _book.Record(a.Name, rel);
                     return;

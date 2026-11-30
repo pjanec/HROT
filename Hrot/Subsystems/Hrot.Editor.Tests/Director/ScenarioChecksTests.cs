@@ -979,6 +979,7 @@ public sealed class ScenarioChecksTests
         Assert.True(c.Do[2].Replica!.Drop); Assert.False(c.Do[3].Replica!.Drop); Assert.Equal(2, c.Do[3].Replica!.Press.Count);
         Assert.Equal(("reportReplica", "ci", "R-1", true), (c.Do[5].Training!.Kind, c.Do[5].Training!.ReportOf, c.Do[5].Training!.ReplicaId, c.Do[5].Training!.Lost));
         Assert.True(Hrot.Editor.Director.TrainingPath.Parse("replica(R-1).lost").Ok);
+        Assert.Empty(c.Names());   // ⭐ backend — a replica row names no unit (⛔ before, each gave '' ⇒ "no unit named ''" at load, tr-device-replica-drop)
 
         Parse("""
             { "runFor": 3,
