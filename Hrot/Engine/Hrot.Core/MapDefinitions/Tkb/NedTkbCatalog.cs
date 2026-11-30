@@ -409,6 +409,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithDevice(TkbEntityTypes.Device_DriverControls, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
                 {
                     Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceDriverControls,
+                    Look = "Console",        // ⭐ SD-S5d (D-163; ui, 2026-11-30) — a control set mounted at its station, as the fire-control units: never the generic box
                     DriverControls = true,   // its DriveControl exists from creation (the vehicle reads it across entities)
                     Elements =
                     {
@@ -427,6 +428,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithDevice(TkbEntityTypes.Device_AtgmSight, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
                 {
                     Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceFireControlUnit,
+                    Look = "Console",          // ⭐ SD-S5d (D-163; ui, 2026-11-30) — a fire-control unit is drawn as a control console, never the generic box
                     FireControl = true,
                     TestSeconds = 3f,
                     Elements =
@@ -444,6 +446,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithDevice(TkbEntityTypes.Device_RwsConsole, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
                 {
                     Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceFireControlUnit,
+                    Look = "Console",          // ⭐ SD-S5d (D-163; ui, 2026-11-30) — a fire-control unit is drawn as a control console, never the generic box
                     FireControl = true,
                     ControlUnit = true,
                     TestSeconds = 2f,
@@ -465,6 +468,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithDevice(TkbEntityTypes.Device_MalyutkaBox, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
                 {
                     Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceFireControlUnit,
+                    Look = "Console",          // ⭐ SD-S5d (D-163; ui, 2026-11-30) — a fire-control unit is drawn as a control console, never the generic box
                     FireControl = true,
                     TestSeconds = 0f,
                     Elements =
@@ -487,6 +491,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithDevice(type, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
                 {
                     Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceFireControlUnit,
+                    Look = "Console",          // ⭐ SD-S5d (D-163; ui, 2026-11-30) — a fire-control unit is drawn as a control console, never the generic box
                     FireControl = true,
                     ControlUnit = true,
                     RequiresLock = true,
