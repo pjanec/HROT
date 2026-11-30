@@ -526,6 +526,12 @@ namespace Hrot.SimHost.Tests
             var course = new Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec((EpisodeId)id, null, FireTeam, "Lane3", "{\"n\":2}", true);
             var json = System.Text.Json.JsonSerializer.Serialize(Hrot.Network.Orchestration.NodeEpisodePayloadDto.From(course), opts);
             Assert.Equal(course, System.Text.Json.JsonSerializer.Deserialize<Hrot.Network.Orchestration.NodeEpisodePayloadDto>(json, opts)!.ToSpec());
+            // ⭐ CE-4766 — Keep rides the same way: absent ⇒ false (and not written), present ⇒ read back
+            var keep = new Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec((EpisodeId)id, null, null, null, null, IsStart: false, Keep: true);
+            string keepJson = System.Text.Json.JsonSerializer.Serialize(Hrot.Network.Orchestration.ManageEpisodePayloadDto.From(keep), opts);
+            Assert.Contains("\"Keep\":true", keepJson);
+            Assert.Equal(keep, System.Text.Json.JsonSerializer.Deserialize<Hrot.Network.Orchestration.ManageEpisodePayloadDto>(keepJson, opts)!.ToSpec());
+            Assert.DoesNotContain("Keep", System.Text.Json.JsonSerializer.Serialize(Hrot.Network.Orchestration.ManageEpisodePayloadDto.From(keep with { Keep = false }), opts));
         }
 
         /// <summary>

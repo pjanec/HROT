@@ -3,9 +3,9 @@ namespace Fdp.Toolkit.Orchestration.Handlers
     /// <summary>
     /// ⭐ CE-4764 / CE-4765 (DESIGN_Training_Data_And_Rules §40 EP-11) — the ONE shape of an episode op's payload, at every site that carries it (the intent, the request and node DTOs, the UI cache,
     /// the handlers). Two kinds of START: a SCENARIO episode (<see cref="ScenarioId"/>) and a COURSE episode (<see cref="Course"/> = a macro path, <see cref="At"/> = the <c>RefKey</c> of a place
-    /// on the node, <see cref="ArgsJson"/> = the macro's args). A STOP needs only <see cref="EpisodeId"/>. Replaces <c>EpisodeSpec</c>.
+    /// on the node, <see cref="ArgsJson"/> = the macro's args). A STOP needs only <see cref="EpisodeId"/>; ⭐ CE-4766 (§42 EP-21) <see cref="Keep"/> on a stop = close and judge the course but REMOVE nothing (the debrief reads the frozen statuses; a second stop without it removes them). Replaces <c>EpisodeSpec</c>.
     /// </summary>
-    public record struct EpisodeSpec(Fdp.Core.EpisodeId EpisodeId, string? ScenarioId, string? Course, string? At, string? ArgsJson, bool IsStart)
+    public record struct EpisodeSpec(Fdp.Core.EpisodeId EpisodeId, string? ScenarioId, string? Course, string? At, string? ArgsJson, bool IsStart, bool Keep = false)
     {
         /// <summary>A scenario episode's (or a stop's) spec — the pre-course shape.</summary>
         public EpisodeSpec(Fdp.Core.EpisodeId episodeId, string? scenarioId, bool IsStart) : this(episodeId, scenarioId, null, null, null, IsStart) { }

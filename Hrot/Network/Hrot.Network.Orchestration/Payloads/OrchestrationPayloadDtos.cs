@@ -178,15 +178,20 @@ public record ManageEpisodePayloadDto(
 
     [property: JsonPropertyName("Args")]
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    string?        Args = null
+    string?        Args = null,
+
+    // ⭐ CE-4766 (§42 EP-21) — a STOP that closes and judges but removes nothing; absent from an older sender ⇒ false
+    [property: JsonPropertyName("Keep")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    bool           Keep = false
 )
 {
     public static ManageEpisodePayloadDto From(Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec s) =>
-        new(s.IsStart, s.EpisodeId == Guid.Empty ? null : (Guid)s.EpisodeId, s.ScenarioId, s.Course, s.At, s.ArgsJson);
+        new(s.IsStart, s.EpisodeId == Guid.Empty ? null : (Guid)s.EpisodeId, s.ScenarioId, s.Course, s.At, s.ArgsJson, s.Keep);
 
     /// <summary>The ONE conversion to <c>EpisodeSpec</c>.</summary>
     public Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec ToSpec() =>
-        new((Fdp.Core.EpisodeId)(EpisodeId ?? Guid.Empty), ScenarioId, Course, At, Args, IsStart);
+        new((Fdp.Core.EpisodeId)(EpisodeId ?? Guid.Empty), ScenarioId, Course, At, Args, IsStart, Keep);
 };
 
 /// <summary>Payload DTO for <c>ClusterOpType.ExportArchive</c> / <c>ImportArchive</c> DDS requests.</summary>
@@ -506,15 +511,20 @@ public record NodeEpisodePayloadDto(
 
     [property: JsonPropertyName("Args")]
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    string?        Args = null
+    string?        Args = null,
+
+    // ⭐ CE-4766 (§42 EP-21) — a STOP that closes and judges but removes nothing; absent from an older sender ⇒ false
+    [property: JsonPropertyName("Keep")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    bool           Keep = false
 )
 {
     public static NodeEpisodePayloadDto From(Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec s) =>
-        new(s.IsStart, s.EpisodeId == Guid.Empty ? null : (Guid)s.EpisodeId, s.ScenarioId, s.Course, s.At, s.ArgsJson);
+        new(s.IsStart, s.EpisodeId == Guid.Empty ? null : (Guid)s.EpisodeId, s.ScenarioId, s.Course, s.At, s.ArgsJson, s.Keep);
 
     /// <summary>The ONE conversion to <c>EpisodeSpec</c>.</summary>
     public Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec ToSpec() =>
-        new((Fdp.Core.EpisodeId)(EpisodeId ?? Guid.Empty), ScenarioId, Course, At, Args, IsStart);
+        new((Fdp.Core.EpisodeId)(EpisodeId ?? Guid.Empty), ScenarioId, Course, At, Args, IsStart, Keep);
 };
 
 /// <summary>Node-level prefetch payload DTO for <c>PrefetchFiles</c>.</summary>
