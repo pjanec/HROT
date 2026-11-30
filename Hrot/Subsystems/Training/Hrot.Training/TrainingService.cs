@@ -71,7 +71,7 @@ public sealed partial class TrainingService
         _store.AppendAttempt(rec);   // an existing id (recorded elsewhere) is answered by the store's AlreadyExists: nothing to do
     }
 
-    private string RunKey(RunStamp run) => run.RunId + "@" + _o.HostRole;
+    private string RunKey(RunStamp run) => RunIds.Key(run.RunId, _o.HostRole);   // ⭐ CE-4776 (§43 OS-4) — <runId>@<role>, the ONE table
 
     private readonly record struct Who(SessionState S, TraineeRecord T);
 

@@ -345,7 +345,7 @@ namespace Hrot.Editor.Director
 
         private void BeginSpawn()
         {
-            _runId = "scn-" + _env.ExerciseId().ToString("D");   // ⛔ no ScenarioSession counter exists: the load's ExerciseId is the run (FL-3)
+            _runId = RunIds.Scenario(_env.ExerciseId());   // ⛔ no ScenarioSession counter exists: the load's ExerciseId is the run (FL-3)
             if (_env.Host() is not { } host) { FailSpawn("no training host"); return; }
             if (Mode == TrainingFlowMode.InstructorLed)
             {

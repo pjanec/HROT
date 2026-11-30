@@ -601,6 +601,48 @@ public class ServiceRails
         Assert.Equal("r-1@node-3", b.Store.Attempts("dev-trainee-1").Value!.Single().RunKey);
     }
 
+    /// <summary>⭐ CE-4739 / CE-4776 (§43 OS-4) — the ONE table of run ids: a scenario run is <c>scn-&lt;ExerciseId&gt;</c>, an episode run is <c>epi-&lt;EpisodeId&gt;</c> (36-character "D" guid, nothing else), one helper for both paths.</summary>
+    [Fact]
+    public void RunIds_ScnAndEpi()
+    {
+        var g = Guid.Parse("0f8fad5b-d9cb-469f-a165-70867728950e");
+        Assert.Equal("scn-0f8fad5b-d9cb-469f-a165-70867728950e", RunIds.Scenario(g));
+        Assert.Equal("epi-0f8fad5b-d9cb-469f-a165-70867728950e", RunIds.Episode(g));
+        Assert.NotEqual(RunIds.Scenario(g), RunIds.Episode(g));
+        Assert.Equal("scn-".Length + 36, RunIds.Scenario(Guid.NewGuid()).Length);
+        Assert.Equal("scn-00000000-0000-0000-0000-000000000000", RunIds.Scenario(Guid.Empty));
+        Assert.Equal("epi-1@cgf", RunIds.Key("epi-1", "cgf"));
+    }
+
+    /// <summary>
+    /// ⭐ CE-4776 (§43 OS-4) — the stored <c>runKey</c> ends <c>@&lt;role&gt;</c> for a scenario run AND an episode run, with the role the HOST names (<c>TrainingServiceOptions.HostRole</c>: the editor's default
+    /// "editor"; a CGF node's "cgf" — the CGF host composes its options with it), so the editor and a cluster node of the same run never share one. 🔴 Red-proof: the key without the role ⇒ red.
+    /// </summary>
+    [Fact]
+    public void RunKey_EndsWithTheRole()
+    {
+        var episode = Guid.NewGuid();
+        var epiRun = new EpisodeRunStamp(RunIds.Episode(episode), new ContentRef("macros/evaluation/navigation", 1, "sha256:c"), null, "sha256:a", new ContentRef("training/host", 1, "sha256:h"), "lane-3", episode);
+        foreach (var (role, options) in new[] { ("editor", new TrainingServiceOptions()), ("cgf", new TrainingServiceOptions { HostRole = "cgf" }) })
+        {
+            using var env = new ServiceEnv(options);
+            var tok = env.LogIn();
+            var scn = RunIds.Scenario(Guid.NewGuid());
+            var id1 = new AttemptId("att-lane-3-0001"); var id2 = new AttemptId("att-lane-3-0002");
+            Assert.True(env.Core.StartAttempt(tok, ServiceEnv.N("N-1"), ServiceEnv.Run(scn), id1).Ok);
+            Assert.True(env.Core.RecordAttempt(tok, env.Draft(id1.Value, runId: scn)).Ok);
+            var stored = env.Store.Attempts("dev-trainee-1").Value!;
+            Assert.Equal(scn + "@" + role, Assert.Single(stored).RunKey);
+            Assert.EndsWith("@" + role, stored[0].RunKey);
+            // an episode run: the same rule — the run id is epi-<EpisodeId>, the key ends with the role
+            Assert.True(env.Core.StartAttempt(tok, ServiceEnv.N("N-1"), epiRun, id2).Ok);
+            Assert.True(env.Core.RecordAttempt(tok, env.Draft(id2.Value) with { Run = epiRun }).Ok);
+            var epiStored = env.Store.Attempts("dev-trainee-1").Value!.Single(x => x.Id == id2.Value);
+            Assert.Equal(RunIds.Episode(episode) + "@" + role, epiStored.RunKey);
+            Assert.StartsWith("epi-", epiStored.RunKey);
+        }
+    }
+
     [Fact]
     public void Abandoned_Sweep()
     {

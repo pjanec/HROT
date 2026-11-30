@@ -440,6 +440,38 @@ namespace Hrot.SimHost.Tests
             foreach (var child in children) Assert.Equal(episode, Assert.Single(child.InitialComponents!.OfType<EpisodeTag>()).EpisodeId);   // every expanded child
         }
 
+        /// <summary>
+        /// ⭐ CE-4776 (§43 OS-1) — the SITE travels on the tag: the course path sets <c>EpisodeTag.SiteNetworkId</c> from the resolved <c>At</c> entity's network id, and the expansion copies the WHOLE struct onto every
+        /// child (a child's tag has the site too, so a <c>site</c> evaluation reads its own). A place with no network id ⇒ site 0. 🔴 Red-proof: the handler leaves the site out ⇒ red.
+        /// </summary>
+        [Fact]
+        public async System.Threading.Tasks.Task EpisodeTag_CarriesTheSite()
+        {
+            var (repo, map, sys) = CourseWorld();
+            var place = PlaceAt(repo, "Lane3", 120f, 80f, 90f);
+            repo.AddComponent(place, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 4242 });
+            var episode = EpisodeId.NewId();
+            var (handler, intent) = CourseHandler(repo, new Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec(episode, null, FireTeam, "@Lane3", "{}", IsStart: true));
+            await handler.PrepareAsync(intent, default);
+            handler.Commit(intent, repo);
+            repo.Bus.SwapBuffers();
+            var request = Assert.Single(((ISimulationView)repo).ReadManagedEvents<EntityCreationRequest>().ToArray());
+            Assert.Equal((episode, 4242), (One<EpisodeTag>(request).EpisodeId, One<EpisodeTag>(request).SiteNetworkId));
+            var (inst, children) = ExpandRequest(repo, map, sys, request);
+            Assert.Equal(4242, repo.GetComponentRO<EpisodeTag>(inst).SiteNetworkId);
+            Assert.NotEmpty(children);
+            foreach (var child in children) Assert.Equal((episode, 4242), (Assert.Single(child.InitialComponents!.OfType<EpisodeTag>()).EpisodeId, Assert.Single(child.InitialComponents!.OfType<EpisodeTag>()).SiteNetworkId));
+
+            // a place with no network id: site 0 (no site)
+            var (repo2, _, _) = CourseWorld();
+            PlaceAt(repo2, "Lane3", 1f, 1f, 0f);
+            var (h2, i2) = CourseHandler(repo2, new Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec(EpisodeId.NewId(), null, FireTeam, "@Lane3", "{}", IsStart: true));
+            await h2.PrepareAsync(i2, default);
+            h2.Commit(i2, repo2);
+            repo2.Bus.SwapBuffers();
+            Assert.Equal(0, One<EpisodeTag>(Assert.Single(((ISimulationView)repo2).ReadManagedEvents<EntityCreationRequest>().ToArray())).SiteNetworkId);
+        }
+
         /// <summary>⭐ EP-12 — a place this node does not hold ⇒ NOT participating: nothing is published (and the reason is in the log).</summary>
         [Fact]
         public async System.Threading.Tasks.Task CourseEpisode_UnknownPlace_NotParticipating()

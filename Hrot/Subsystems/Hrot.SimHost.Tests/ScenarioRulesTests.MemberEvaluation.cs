@@ -489,6 +489,62 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(new[] { GuidOf(w, t1).ToString("D"), GuidOf(w, t2).ToString("D") }.OrderBy(g => g), w.Created.Select(r => ArgsOf(r)["subject"]!.GetValue<string>()).OrderBy(g => g));
         }
 
+        // ───────────── ⭐ CE-4776 (📄 data-and-rules §43 OS-2) — members: "site": the trainees AT the site this episode runs at ─────────────
+
+        private static Entity SiteTrainee(ObjWorld w, Vector3 at, string key, Entity? site)
+        {
+            var e = TraineeMan(w, at, key);
+            if (site is { } s) w.Repo.SetComponent(e, new Hrot.Common.TraineeOf { TraineeKey = new FixedString64(key), CheckIn = new FixedString32("ci-" + key), Site = new EntityRef(w.Net(s)) });
+            return e;
+        }
+
+        /// <summary>A <c>members: "site"</c> evaluation carrying the course's tag: <paramref name="siteNetworkId"/> = the episode's site; <paramref name="tagged"/> false = no tag at all.</summary>
+        private static Entity SiteEvaluation(ObjWorld w, int siteNetworkId, bool tagged = true)
+        {
+            var e = w.Objective("MemberEvaluation", $"{{\"common\":{{\"title\":\"E\"}},\"library\":\"{EvalLibrary}\",\"members\":\"site\"}}");
+            w.Repo.AddComponent(e, new EntityGuid(Guid.NewGuid()));
+            if (tagged)
+            {
+                if (!w.Repo.IsComponentTypeRegistered<EpisodeTag>()) w.Repo.RegisterComponent<EpisodeTag>();
+                w.Repo.AddComponent(e, new EpisodeTag { EpisodeId = EpisodeId.NewId(), SiteNetworkId = siteNetworkId });
+            }
+            return e;
+        }
+
+        /// <summary>
+        /// OS-2 — TWO sites: the course on site A serves ONLY site A's trainees (not site B's, not a trainee with no site, not a bot of the same side). 🔴 Red-proof: the census without the site filter (every
+        /// trainee) ⇒ site B's and the siteless man are served too ⇒ red.
+        /// </summary>
+        [Fact]
+        public void SiteMembers_OnlyTheSitesTrainees()
+        {
+            var w = EvalWorld(Lib("Default"));
+            var siteA = Soldier(w, new Vector3(100, 0, 0)); var siteB = Soldier(w, new Vector3(500, 0, 0));
+            var a1 = SiteTrainee(w, new Vector3(101, 0, 0), "a1", siteA); var a2 = SiteTrainee(w, new Vector3(102, 0, 0), "a2", siteA);
+            SiteTrainee(w, new Vector3(501, 0, 0), "b1", siteB);
+            SiteTrainee(w, new Vector3(9, 9, 0), "free", null);
+            Soldier(w, new Vector3(3, 3, 0));
+            SiteEvaluation(w, w.Net(siteA));
+            w.Run(4);
+            Assert.Equal(new[] { GuidOf(w, a1).ToString("D"), GuidOf(w, a2).ToString("D") }.OrderBy(g => g), w.Created.Select(r => ArgsOf(r)["subject"]!.GetValue<string>()).OrderBy(g => g));
+        }
+
+        /// <summary>OS-2 — no site is NO members, never every trainee: an evaluation with no tag, and one whose tag says site 0, serve nobody; and a "site" evaluation is a valid <c>members</c> value.</summary>
+        [Fact]
+        public void SiteMembers_NoSite_NoMembers()
+        {
+            var w = EvalWorld(Lib("Default"));
+            var site = Soldier(w, new Vector3(100, 0, 0));
+            SiteTrainee(w, new Vector3(101, 0, 0), "a1", site);
+            SiteTrainee(w, new Vector3(9, 9, 0), "free", null);
+            SiteEvaluation(w, 0);                    // the tag names no site
+            SiteEvaluation(w, w.Net(site), tagged: false);   // no tag at all
+            w.Run(4);
+            Assert.Empty(w.Created);
+            Assert.Empty(Hrot.AI.Behaviors.Brains.Objectives.MemberEvaluationBehavior.Validate("{\"library\":\"" + EvalLibrary + "\",\"members\":\"site\"}"));
+            Assert.Contains(Hrot.AI.Behaviors.Brains.Objectives.MemberEvaluationBehavior.Validate("{\"library\":\"" + EvalLibrary + "\",\"members\":\"sites\"}"), p => p.Contains("'site'"));
+        }
+
         /// <summary>MT-1 — a trainee who appears later is served on a following tick; the first is not served again.</summary>
         [Fact]
         public void Trainees_LateTraineeIsServed()

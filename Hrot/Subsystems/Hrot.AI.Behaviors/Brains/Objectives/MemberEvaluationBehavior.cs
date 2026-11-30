@@ -71,7 +71,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             bb.Block = new Block
             {
                 Common = ObjectiveCommonBlock.From(in authored.Common), Library = new FixedString64(Folder(authored.Library)),
-                Members = (byte)(Is(authored.Members, "side") ? 1 : Is(authored.Members, "trainees") ? 2 : 0), Aggregate = (byte)(Is(authored.Aggregate, "points") ? 1 : 0),
+                Members = (byte)(Is(authored.Members, "side") ? 1 : Is(authored.Members, "trainees") ? 2 : Is(authored.Members, "site") ? 3 : 0), Aggregate = (byte)(Is(authored.Aggregate, "points") ? 1 : 0),
                 AtSelf = (byte)(Is(authored.At, "self") ? 1 : 0),
             };
             string overrides = authored.Overrides is { Count: > 0 } ? JsonSerializer.Serialize(authored.Overrides, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed) : "{}";
@@ -94,7 +94,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             string lib = Folder(a.Library);
             if (lib.Length == 0) problems.Add("'library' is required (a folder under macros/, e.g. macros/evaluation/infantry).");
             else if (lib.Length > 63) problems.Add($"'library' is {lib.Length} characters; at most 63.");
-            if (!string.IsNullOrWhiteSpace(a.Members) && !Is(a.Members, "roster") && !Is(a.Members, "side") && !Is(a.Members, "trainees")) problems.Add($"members '{a.Members}': must be 'roster', 'side' or 'trainees'.");
+            if (!string.IsNullOrWhiteSpace(a.Members) && !Is(a.Members, "roster") && !Is(a.Members, "side") && !Is(a.Members, "trainees") && !Is(a.Members, "site")) problems.Add($"members '{a.Members}': must be 'roster', 'side', 'trainees' or 'site'.");
             if (!string.IsNullOrWhiteSpace(a.At) && !Is(a.At, "self")) problems.Add($"at '{a.At}': must be 'self' (or absent).");
             if (a.Args != null)
                 foreach (var kv in a.Args)
@@ -162,7 +162,8 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         /// </summary>
         private static string Serve(ref Block b, Entity self, EntityRepository world)
         {
-            bool trainees = b.Members == 2;   // ⭐ CE-4743 MT-1 — every man carrying TraineeOf; no subject
+            bool site = b.Members == 3;       // ⭐ CE-4776 (§43 OS-2) — the trainees AT THE SITE this episode runs at: self's own EpisodeTag.SiteNetworkId; no subject
+            bool trainees = b.Members == 2 || site;   // ⭐ CE-4743 MT-1 — every man carrying TraineeOf (mode 2: all of them); no subject
             var subject = b.Common.Subject.Resolve(world);
             if (!trainees && (subject.IsNull || !world.IsAlive(subject))) return "";
             bool bySide = b.Members != 0;   // side and trainees: a list of men gathered by a census, not a roster
@@ -172,7 +173,13 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             int count;
             if (trainees)
             {
-                ObjectiveCensus.Trainees(world, s_side);
+                if (site)
+                {
+                    // self is the evaluation entity, a child of the course: it carries the course's tag (the expander copies the whole struct, CE-4740). No tag, or site 0 ⇒ NO members (never all of them).
+                    int siteId = world.IsComponentTypeRegistered<EpisodeTag>() && world.HasComponent<EpisodeTag>(self) ? world.GetComponentRO<EpisodeTag>(self).SiteNetworkId : 0;
+                    ObjectiveCensus.TraineesAtSite(world, siteId, s_side);
+                }
+                else ObjectiveCensus.Trainees(world, s_side);
                 count = s_side.Count;
                 foreach (var m in s_side) s_current.Add(EntityRef.Of(world, m).NetworkId);
             }

@@ -27,5 +27,11 @@ namespace Fdp.Core
     {
         /// <summary>Identifier of the episode this entity belongs to.</summary>
         public EpisodeId EpisodeId;
+
+        /// <summary>
+        /// ⭐ CE-4776 (DESIGN_Training_Data_And_Rules §43 OS-1) — the network id of the SITE the episode runs at (the course's <c>At</c> entity); 0 = no site. It travels with the tag:
+        /// the expander copies the whole struct onto every child of a tagged instance (CE-4740), so a <c>MemberEvaluation</c> with <c>members: "site"</c> reads its OWN tag.
+        /// </summary>
+        public int SiteNetworkId;
     }
 }
