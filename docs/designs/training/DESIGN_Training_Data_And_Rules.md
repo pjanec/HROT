@@ -2705,7 +2705,7 @@ sequenceDiagram
 
 ## 44. The late joiner — NotObserved (CE-4744)
 
-*build-state: DESIGN (coordinator, `2026-11-30`; TDR-10, feature scenarios `tr-episode-late-join` + FS-7, stations E-36; §31, §40, §42, §43). ⚠ Leans L-1 and L-2 have an engine-wide blast radius and need the user.*
+*build-state: READY-TO-BUILD (coordinator, `2026-11-30`; TDR-10, feature scenarios `tr-episode-late-join` + FS-7, stations E-36; §31, §40, §42, §43). ✅ Leans L-1…L-4 APPROVED (R-4306; 🔒 user `2026-11-30`: *"L-1 to L-4 approved, go ahead with CE-4744"*).*
 
 **INVENTORY (§44)** — graph via `scripts/cbm.sh`, then grep:
 - `search_graph name_pattern ".*(Objective|Member|Trainee|Episode).*" label Class` → 95 (two pages). The machinery is `ObjectiveRules`, `ObjectiveHost`, `ObjectiveChildren`, `MemberEvaluationBehavior`, `ObjectiveCensus`, `EpisodeTag`, `TraineeDebrief*`. ⛔ Nothing about late joins.
