@@ -1647,6 +1647,105 @@ public sealed class ScenarioChecksTests
     /// <c>for</c> on <c>cover</c> counts a man only after HE has been in the open that long — a one-sample break starts his time again.
     /// 🔴 Red-proofs: <c>Lasted</c> ignoring <c>For</c> ⇒ the walker's "still" and the broken "open 10 s" hold ⇒ red; <c>InTheFight</c> always true ⇒ the downed man counts ⇒ red.
     /// </summary>
+    private const string HeadingDo = "\"do\": [{\"name\": \"go\", \"at\": 2, \"set\": {\"who\": \"Tank\", \"component\": \"Health\", \"patch\": {\"Current\": 99}}}]";
+
+    /// <summary>⭐ CE-4774 (HC-1) — the heading cue's grammar: who, since (a known name), frame, a 0..180 value.</summary>
+    [Fact]
+    public void Heading_Parses()
+    {
+        Parse("{ \"runFor\": 10, " + HeadingDo + ", \"expect\": [{\"name\": \"turned\", \"on\": \"heading\", \"who\": \"Tank\", \"since\": \"go\", \"frame\": \"mount\", \"op\": \">=\", \"value\": 45}] }", out var ok);
+        Assert.Empty(ok);
+        Parse("{ \"runFor\": 10, " + HeadingDo + ", \"expect\": [{\"name\": \"turned\", \"on\": \"heading\", \"who\": \"Tank\", \"since\": \"go\", \"op\": \">\", \"value\": 10}] }", out var dflt);
+        Assert.Empty(dflt);   // frame defaults to world
+        Parse("{ \"runFor\": 10, " + HeadingDo + ", \"expect\": [{\"name\": \"a\", \"on\": \"heading\", \"who\": \"Tank\", \"value\": 10}, {\"name\": \"b\", \"on\": \"heading\", \"who\": \"Tank\", \"since\": \"nope\", \"value\": 10}, "
+              + "{\"name\": \"c\", \"on\": \"heading\", \"who\": \"Tank\", \"since\": \"go\", \"frame\": \"sky\", \"value\": 10}, {\"name\": \"d\", \"on\": \"heading\", \"who\": \"Tank\", \"since\": \"go\", \"value\": 270}, "
+              + "{\"name\": \"e\", \"on\": \"still\", \"who\": \"Tank\", \"m\": 1, \"for\": 1, \"since\": \"go\"}] }", out var bad);
+        Assert.Contains(bad, p => p.Contains("needs since"));
+        Assert.Contains(bad, p => p.Contains("since names 'nope'"));
+        Assert.Contains(bad, p => p.Contains("frame is mount or world"));
+        Assert.Contains(bad, p => p.Contains("0..180"));
+        Assert.Contains(bad, p => p.Contains("belong to a heading cue"));
+    }
+
+    private static (EntityRepository W, Entity Carrier, Entity Device) HeadingWorld(FakeWorld fw)
+    {
+        var w = new EntityRepository();
+        w.RegisterComponent<NetworkIdentity>(); w.RegisterComponent<EntityInfo>(); w.RegisterComponent<SimTransform>();
+        w.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DevicePose>();
+        var map = new Fdp.Toolkit.Replication.Services.NetworkEntityMap();
+        w.SetSingletonManaged(map);
+        Entity Make(int id, string name)
+        {
+            var e = w.CreateEntity();
+            w.AddComponent(e, new NetworkIdentity { Value = id });
+            w.AddComponent(e, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            map.Register(id, e);
+            fw.U.Ids[name] = id;
+            fw.Comps[id] = new JsonObject { ["Health"] = new JsonObject { ["Current"] = 100, ["Max"] = 100 } };
+            return e;
+        }
+        var carrier = Make(1, "Tank");
+        var device = Make(2, "Sight");
+        w.AddComponent(device, new Fdp.Toolkit.Behavior.Devices.DevicePose { Orientation = Quaternion.Identity });
+        fw.World = w;
+        return (w, carrier, device);
+    }
+
+    private static void Face(EntityRepository w, Entity e, float headingDeg)
+    {
+        var t = w.GetComponentRO<SimTransform>(e);
+        w.SetComponent(e, t with { Rotation = Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.HeadingDegToRotation(headingDeg) });
+    }
+
+    /// <summary>⭐ CE-4774 — world frame: the unit's yaw since the named time, the SHORT way round (350 → 10 is 20°, not 340°).</summary>
+    [Fact]
+    public void Heading_World_FollowsTheUnitsTurn()
+    {
+        var checks = Parse("{ \"runFor\": 10, " + HeadingDo + ", \"expect\": ["
+            + "{\"name\": \"turned a quarter\", \"on\": \"heading\", \"who\": \"Tank\", \"since\": \"go\", \"op\": \">=\", \"value\": 80}, "
+            + "{\"name\": \"never turned a half\", \"never\": {\"on\": \"heading\", \"who\": \"Tank\", \"since\": \"go\", \"op\": \">\", \"value\": 100}}] }", out var problems);
+        Assert.Empty(problems);
+        var fw = new FakeWorld();
+        var (w, tank, _) = HeadingWorld(fw);
+        using var _w = w;
+        var book = new ConditionBook(checks, fw, 0);
+        Face(w, tank, 350f);
+        for (int t = 0; t <= 8; t++)
+        {
+            if (t == 2) book.Record("go", 2);
+            if (t >= 5) Face(w, tank, 350f + 90f);   // 80 degrees past north-wrapped: a 90-degree turn from the reference, through 0
+            book.Observe(t);
+        }
+        book.Finish(9);
+        var v = book.Verdicts().ToDictionary(x => x.Name);
+        Assert.True(v["turned a quarter"].Ok);
+        Assert.True(v["never turned a half"].Ok);
+    }
+
+    /// <summary>⭐ CE-4774 — mount frame: relative to the carrier. The carrier turns while the device holds still ⇒ mount ≈ 0, world &gt; 0.</summary>
+    [Fact]
+    public void Heading_Mount_IsRelativeToTheCarrier()
+    {
+        var checks = Parse("{ \"runFor\": 10, " + HeadingDo + ", \"expect\": ["
+            + "{\"name\": \"mount held\", \"on\": \"heading\", \"who\": \"Sight\", \"since\": \"go\", \"frame\": \"mount\", \"op\": \"<\", \"value\": 1, \"atEnd\": true}, "
+            + "{\"name\": \"world turned\", \"on\": \"heading\", \"who\": \"Sight\", \"since\": \"go\", \"frame\": \"world\", \"op\": \">\", \"value\": 40, \"atEnd\": true}] }", out var problems);
+        Assert.Empty(problems);
+        var fw = new FakeWorld();
+        var (w, tank, sight) = HeadingWorld(fw);
+        using var _w = w;
+        var book = new ConditionBook(checks, fw, 0);
+        for (int t = 0; t <= 8; t++)
+        {
+            if (t == 2) book.Record("go", 2);
+            if (t >= 4) { Face(w, tank, 0f); Face(w, sight, 0f); }   // the engine places the embarked device at its carrier's place; its own pose is unchanged
+            book.Observe(t);
+        }
+        book.Finish(9);
+        var v = book.Verdicts().ToDictionary(x => x.Name);
+        Assert.True(v["mount held"].Ok);
+        Assert.True(v["world turned"].Ok);
+    }
+
     [Fact]
     public void CE2455_StillForAndFighting_JudgeAManOverTime()
     {

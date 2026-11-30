@@ -1,3 +1,4 @@
+using Fdp.Toolkit.ScenarioRules;
 using System;
 using System.Linq;
 using System.Text.Json;
@@ -112,6 +113,36 @@ public sealed class TheTrainingFlowTests
             Frames(editor, () => flow.AttemptStarted, "the attempt started", () => Where(flow));
             Assert.Equal("scn-" + ((Guid)node.ClusterSlave.View.ExerciseId).ToString("D"), flow.RunId);
             Assert.Matches(@"^att-desk-01-\d{12}-0001$", flow.AttemptId);
+        }
+        finally { editor.Shutdown(); }
+    }
+
+    /// <summary>
+    /// ⭐ CE-4775 (DESIGN_Scenario_Regression §17 HC-3) — a SCENARIO check-in that arrives once the exercise has ENDED is refused by the flow: not spawned (no debrief of
+    /// nothing), <c>LastRefusalCode</c> = <c>ExerciseEnded</c> with the sentence, and the check-in is checked out. 🔴 Red-proof: the phase test in <c>OnWait</c> removed ⇒
+    /// the flow spawns him (Running) ⇒ red.
+    /// </summary>
+    [Fact(Timeout = 300_000)]
+    public void CheckIn_AfterTheExerciseEnded_IsRefused()
+    {
+        var editor = NewEditor();
+        try
+        {
+            var node = editor.NodeForTest!; var world = node.World;
+            var seats = editor.TrainingSeats; seats.Bind(1, Station);
+            var flow = seats.FlowOf(1);
+            editor.OrchestrationBusForTest!.PublishManaged(ScenarioLoadSequence.LiveLoadIntent("tests/tr-checkin-after-end", startPaused: false));
+            WaitLive(editor);
+            Frames(editor, () => ExerciseResult.PhaseOf(world) == ExercisePhase.Ended, "the exercise ended (the trigger, 0.5 s)", () => Where(flow));
+            Frames(editor, () => flow.State == TrainingFlowState.Idle, "idle");
+            var ci = CheckIn(editor, "req-flow-after-end", CheckInMode.InstructorLed);
+            Frames(editor, () => flow.LastRefusalCode == nameof(RefusalCode.ExerciseEnded), "the flow refused the check-in", () => Where(flow));
+            Assert.Equal("the exercise has ended", flow.LastRefusal);
+            for (int i = 0; i < 120; i++) editor.Update(0.016f);   // a spawn would have begun by now
+            Assert.Equal(TrainingFlowState.Idle, flow.State);
+            Assert.False(world.Query().With<TraineeOf>().Build().GetEnumerator().MoveNext(), "no man was spawned for the check-in");
+            var again = editor.TrainingHost!.Service.CheckOutAsync(ci.CheckIn, "again").GetAwaiter().GetResult();
+            Assert.True(!again.Ok && again.Refusal!.Code == RefusalCode.CheckedOut, "the check-in was already checked out: " + (again.Ok ? "accepted" : again.Refusal!.Code.ToString()));
         }
         finally { editor.Shutdown(); }
     }

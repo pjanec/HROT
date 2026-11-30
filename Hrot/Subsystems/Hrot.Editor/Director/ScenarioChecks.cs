@@ -76,6 +76,10 @@ namespace Hrot.Editor.Director
         public string? Memory { get; init; }
         /// <summary>⭐ S1e-2 <c>hud</c>: the source (a device, or a unit) whose HUD RUN a view bound to it draws.</summary>
         public string? Source { get; init; }
+        /// <summary>⭐ <c>CE-4774</c> <c>heading</c> — <c>mount</c> (a device's <c>DevicePose.Orientation</c> yaw, relative to its carrier) or <c>world</c> (default).</summary>
+        public string Frame { get; init; } = "world";
+        /// <summary>⭐ <c>CE-4774</c> <c>heading</c> — the do-row / anchor / expectation whose time the turn is measured FROM.</summary>
+        public string? Since { get; init; }
         /// <summary>⭐ S1e-2 <c>hud</c>: <c>"text": [op, value]</c> — some text of the run compares (<c>contains</c> …).</summary>
         public (string Op, JsonNode? Value)? Text { get; init; }
         /// <summary>⭐ S1e-2 <c>hud</c>: <c>"count": [op, n]</c> — the run's primitive count compares (<c>[">", 0]</c>: the view shows the source's HUD).</summary>
@@ -86,7 +90,7 @@ namespace Hrot.Editor.Director
         /// <summary>The cues a check may use: the take's nine, <c>field</c> and ⭐ <c>knowledge</c> (CE-4624 — what a side knows of a minefield:
         /// <c>"is": "Marked"</c>, or a cell state — <c>Suspected</c> / <c>KnownClear</c> / <c>KnownMined</c> / <c>Unknown</c> — counted and compared by
         /// <c>op</c> / <c>value</c>, default <c>&gt;= 1</c>).</summary>
-        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training" }).ToArray();
+        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading" }).ToArray();
         /// <summary>⭐ <c>CE-4672</c> <c>cover</c>: <c>in</c> — a cover point (the terrain's cover database) within <see cref="M"/> of the unit; <c>open</c> — none.</summary>
         public static readonly IReadOnlyList<string> CoverStates = new[] { "in", "open" };
 
@@ -473,6 +477,8 @@ namespace Hrot.Editor.Director
             var known = new HashSet<string>(anchors.Keys.Concat(actions.Where(a => a.Name != null).Select(a => a.Name!)).Concat(seen), StringComparer.Ordinal);
             foreach (var t in actions.Select(a => (AtExpr?)a.At).Concat(expect.SelectMany(e => new[] { e.After, e.Before })))
                 if (t is { Anchor: { } n } && !known.Contains(n)) problems.Add($"a time names '{n}', which is no anchor, action or expectation");
+            foreach (var e in expect.Where(x => x.Cue.Since != null && !known.Contains(x.Cue.Since)))
+                problems.Add($"expect '{e.Name}': since names '{e.Cue.Since}', which is no anchor, action or expectation");
             foreach (var e in expect.Where(x => x.If != null && !known.Contains(x.If)))
                 problems.Add($"expect '{e.Name}': if names '{e.If}', which is no anchor, action or expectation");
             foreach (var e in expect.Where(x => x.Unless != null && !known.Contains(x.Unless)))
@@ -886,6 +892,7 @@ namespace Hrot.Editor.Director
             string? hit = null, path = null, op = "==", quantifier = "any", side = null, from = null, to = null, building = null;
             bool dead = false, upright = false, fighting = false; int men = 2;
             string? truth = null, metric = null; bool squad = false, through = true;   // ⭐ CE-2476
+            string? frame = null, since = null;   // ⭐ CE-4774 — heading
             string? memory = null, source = null; (string, JsonNode?)? text = null, count = null;   // ⭐ S1e-2
             double forSeconds = 0d;
             var also = new List<(string, string, JsonNode?)>();
@@ -906,6 +913,8 @@ namespace Hrot.Editor.Director
                     case "memory": memory = v?.ToString(); break;                 // ⭐ S1e-2 — a [UnitMemory] struct by name
                     case "field": path = v?.ToString(); break;                    // ⭐ S1e-2 — its field (the memory row's wording)
                     case "source": source = v?.ToString(); break;                 // ⭐ S1e-2 — hud
+                    case "frame": frame = v?.ToString(); break;                   // ⭐ CE-4774 — heading: mount | world
+                    case "since": since = v?.ToString(); break;                   // ⭐ CE-4774 — heading: the named time the turn counts from
                     case "text" or "count":                                       // ⭐ S1e-2 — hud: [op, value]
                         if (v is JsonArray hp && hp.Count == 2 && hp[0] is JsonValue hop && CheckCue.Ops.Contains(hop.ToString()))
                         { if (k == "text") text = (hop.ToString(), hp[1]?.DeepClone()); else count = (hop.ToString(), hp[1]?.DeepClone()); }
@@ -954,7 +963,7 @@ namespace Hrot.Editor.Director
             // a take anchor's parser checks the take keys; "field" is the verifier's own, so it is checked here
             var anchorProblems = new List<string>();
             var parsed = TakeJson.ParseAnchor(spec, where, anchorProblems);
-            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training") || !p.Contains("is not one of", StringComparison.Ordinal)));
+            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading") || !p.Contains("is not one of", StringComparison.Ordinal)));
             if (on == "training")   // ⭐ CE-4723 part 1 (TG-3) — a value read through the training service; the path grammar is checked at load
             {
                 if (string.IsNullOrWhiteSpace(path) || !TrainingPath.Parse(path).Ok)
@@ -966,6 +975,14 @@ namespace Hrot.Editor.Director
                 if (text is null && count is null) problems.Add($"{where}: a hud cue needs text or count ([op, value])");
             }
             else if (source != null || text != null || count != null) problems.Add($"{where}: source, text and count belong to a hud cue");
+            if (on == "heading")   // ⭐ CE-4774 (HC-1) — how far a unit / device turned since a named time, 0..180 degrees the short way round
+            {
+                if (parsed.Who == null) problems.Add($"{where}: a heading cue needs who");
+                if (string.IsNullOrWhiteSpace(since)) problems.Add($"{where}: a heading cue needs since (an action, anchor or expectation name)");
+                if (frame != null && frame is not ("mount" or "world")) problems.Add($"{where}: a heading cue's frame is mount or world");
+                if (value is not JsonValue hv || !hv.TryGetValue<double>(out var hd) || hd < 0d || hd > 180d) problems.Add($"{where}: a heading cue's value is a number of degrees, 0..180");
+            }
+            else if (frame != null || since != null) problems.Add($"{where}: frame and since belong to a heading cue");
             if (memory != null && on != "field") problems.Add($"{where}: memory belongs to a field cue");
             if (on == "window")
             {
@@ -1065,7 +1082,7 @@ namespace Hrot.Editor.Director
             if (where_.Count > 0 && on == "field" && !(path ?? "").Contains(".*.", StringComparison.Ordinal)) problems.Add($"{where}: where on a field cue filters the elements of a path with a * part");
             if (hit != null && on != "shot") problems.Add($"{where}: hit belongs to a shot cue");
             return new CheckCue { Spec = parsed, Where = where_, Hit = hit, Path = path, Op = op, Value = value, Quantifier = quantifier, Elements = elements, Side = side, From = from, To = to, Margin = margin, M = m, Building = building, Dead = dead, Upright = upright, Also = also, For = forSeconds, Fighting = fighting, Men = men,
-                                 Truth = truth, Metric = metric, Squad = squad, Through = through, Memory = memory, Source = source, Text = text, Count = count };
+                                 Truth = truth, Metric = metric, Squad = squad, Through = through, Memory = memory, Source = source, Text = text, Count = count, Frame = frame ?? "world", Since = since };
         }
     }
 }
