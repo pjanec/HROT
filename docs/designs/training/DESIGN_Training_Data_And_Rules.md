@@ -2517,7 +2517,7 @@ bootstrapper builds the pack through it), `Cgf_TrainingHttp_OffByDefault`, `Cgf_
 ⚠ The CGF node cannot stand up headless, so the rails build `CgfTraining.Compose` (what the bootstrapper calls), not the node. No ids allocated.
 
 
-## 42. Episodes ③ — the TWO-STEP STOP on `EvaluationClose`: close and judge, THEN remove, READY-TO-BUILD *(CE-4766; §16 V-2 / V-5, §18 TDR-4, §28)*
+## 42. Episodes ③ — the TWO-STEP STOP on `EvaluationClose`: close and judge, THEN remove, BUILT *(CE-4766; §16 V-2 / V-5, §18 TDR-4, §28)*
 
 **INVENTORY (§42):**
 - `CgfEpisodeLoadHandler.PrepareStopEpisode` / `CommitStopEpisode` (`Hrot.CGF/Orchestration/Handlers`): today ONE step, destroying every entity tagged with the episode.
@@ -2593,3 +2593,13 @@ classDiagram
 - `Stop_NeverClosing_RemovesAtTheDeadline`.
 - `Removal_IdleTick_ZeroAlloc`.
 - The existing `CgfEpisodeLoadHandlerTests`, with their expectations updated to the two steps.
+
+⭐ **§42 AS BUILT (`2026-11-30`, CE-4766)** — **EP-20** no new component (none added): the result is the course instance's `EvaluationClose` + its root's `ObjectiveStatus`. **EP-21** `EpisodeSpec` gained `Keep` (a trailing `bool Keep = false`); both payload DTOs carry it as the optional JSON member `Keep`
+(`WhenWritingDefault`, so an old message reads and a normal stop is written as before), through the same `From` / `ToSpec`. `CgfEpisodeLoadHandler` stop: `PrepareStopEpisode` finds the COURSE instance (`FindCourseInstance`: the entity with a `MacroInstance` and the episode's `EpisodeTag` that has no `MacroOrigin`, i.e. not a nested instance); with one,
+`CommitStopEpisode` runs `CloseThenRemove`: `InstanceClose.Close(world, instance, now, "stopped")` unless its `EvaluationClose` is already Closing / Ended, and ONLY where `HasAuthority(instance)` (the node that owns it), then — unless `Keep` — `EpisodeRemovalSystem.Of(world).Add(episode, instance, now)`. With none (a SCENARIO episode) it is today's direct destroy-by-tag, unchanged (`Keep` has no effect there:
+there is nothing to close). **EP-22** `EpisodeRemovalSystem` (`Hrot.CGF/Orchestration/Handlers/`): one per world (`ConditionalWeakTable`), a reused `List<Pending(EpisodeId, Instance, Deadline = now + 10 s sim)>`; its `PrepareFrame` is contributed to `BrainPhase` (`BrainPhase.Contribute("Hrot.CGF.EpisodeRemoval", …)`, called by `EpisodeHandlers.For`, so wherever the handler is composed), i.e. the brains' SERIAL pre-pass, registered AFTER
+`Fdp.Toolkits`' own entry, which holds `ClosePhaseIndex.PrepareFrame` ⇒ the `Settle` of a tick precedes the removal of that tick, on the CGF node and the editor alike (both run `BrainPhase.Prepare`). Each tick it removes the entries whose instance is Ended (or gone) or whose deadline passed (a logged warning) through `CgfEpisodeLoadHandler.CollectEpisodeNetworkIds` + `DestroyEntityCommand` (the handler's own code, now `internal static`).
+An idle tick returns on `Count == 0`: 0 B, measured. ⚠ `ClosePhaseIndex` sees a new close on the tick AFTER `Close` and settles it the tick after that, so an instance whose objectives are already closed becomes Ended two pre-passes after the stop. **EP-23** a node that does not own the instance does not close it and (the close being brain-local, never replicated) never sees `Ended`: it removes its own tagged
+entities at the deadline. Rails (`EpisodeStopRails`, a hand-built world: a tagged course instance, its open root objective, one tagged child; each tick is `BrainPhase.Prepare`): `Stop_ClosesThenRemoves` (Closing with reason "stopped"; nothing removed while the root is open; after it closes the instance is Ended and only THEN 100 / 101 / 102 are destroyed, the root's `Closed` still readable),
+`Stop_Keep_ClosesOnly`, `Stop_AlreadyEnded_RemovesAtOnce` (not closed again, reason and time kept), `Stop_NeverClosing_RemovesAtTheDeadline`, `Removal_IdleTick_ZeroAlloc`; `EpisodeSpec_JsonRoundTrip_OldMessageReads` extended with `Keep`. 🔴 Red-proof: the removal not waiting for Ended ⇒ `Stop_ClosesThenRemoves` red. `CgfEpisodeLoadHandlerTests` keep their scenario-episode expectations (a comment names the course path). No ids allocated.
+

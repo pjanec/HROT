@@ -10,6 +10,8 @@ using Fdp.Toolkit.Orchestration;
 using Fdp.Toolkit.Orchestration.Handlers;
 using Fdp.Toolkit.Replication.Components;
 using Fdp.Toolkit.Scenario;
+using Fdp.Toolkit.ScenarioRules;
+using Fdp.Toolkit.Replication.Extensions;
 using Hrot.AI.Behaviors.Brains.Objectives.Verbs;
 using Hrot.Core.Network;
 
@@ -43,6 +45,8 @@ namespace Hrot.CGF.Orchestration.Handlers
 
         private IReadOnlyList<EntityCreationRequest>? _pendingRequests;
         private List<int>? _pendingDestroyNetworkIds;
+        private EpisodeSpec _pendingStop;
+        private Entity _pendingInstance;   // ⭐ CE-4766 — the course instance of a stop (null = a scenario episode: destroy by tag)
         private Guid? _pendingTransactionId;
         private bool _pendingIsParticipating;
 
@@ -100,6 +104,7 @@ namespace Hrot.CGF.Orchestration.Handlers
         {
             _pendingRequests          = null;
             _pendingDestroyNetworkIds = null;
+            _pendingInstance          = Entity.Null;
             _pendingTransactionId     = null;
             _pendingIsParticipating   = false;
         }
@@ -205,7 +210,9 @@ namespace Hrot.CGF.Orchestration.Handlers
                 return Task.FromResult<object?>(null);
             }
 
-            _pendingDestroyNetworkIds = CollectEpisodeNetworkIds(_world, episodeId);
+            _pendingStop              = payload;
+            _pendingInstance          = FindCourseInstance(_world, episodeId);
+            _pendingDestroyNetworkIds = _pendingInstance.IsNull ? CollectEpisodeNetworkIds(_world, episodeId) : null;   // a scenario episode: today's direct destroy-by-tag
             _pendingTransactionId     = intent.TransactionId;
             _pendingIsParticipating   = true;
             return Task.FromResult<object?>(null);
@@ -217,11 +224,13 @@ namespace Hrot.CGF.Orchestration.Handlers
             {
                 _pendingTransactionId     = null;
                 _pendingDestroyNetworkIds = null;
+                _pendingInstance          = Entity.Null;
                 return;
             }
 
             try
             {
+                if (!_pendingInstance.IsNull) { CloseThenRemove(); return; }   // ⭐ CE-4766 — a COURSE episode: the two-step stop
                 var networkIds = _pendingDestroyNetworkIds ?? new List<int>();
                 foreach (var networkId in networkIds)
                 {
@@ -235,9 +244,40 @@ namespace Hrot.CGF.Orchestration.Handlers
             finally
             {
                 _pendingDestroyNetworkIds = null;
+                _pendingInstance          = Entity.Null;
                 _pendingTransactionId     = null;
                 _pendingIsParticipating   = false;
             }
+        }
+
+        /// <summary>
+        /// ⭐ CE-4766 (§42 EP-21 / EP-23) — step ONE: the course instance is CLOSED here (unless already Closing / Ended, and only on the node that OWNS it: the instance's objectives live there and are judged
+        /// there); step TWO — the removal — is handed to <see cref="EpisodeRemovalSystem"/>, which waits for Ended (or the deadline) so the verdict stands first. <c>Keep</c> = close only.
+        /// </summary>
+        private void CloseThenRemove()
+        {
+            var instance = _pendingInstance; var spec = _pendingStop;
+            double now = Hrot.AI.Behaviors.Brains.Objectives.ObjectiveHost.Now(_world);
+            if (_world.IsComponentTypeRegistered<EvaluationClose>() && _world.HasAuthority(instance))
+            {
+                bool done = _world.HasComponent<EvaluationClose>(instance) && _world.GetComponentRO<EvaluationClose>(instance).Phase != ExercisePhase.Running;
+                if (!done) InstanceClose.Close(_world, instance, (SimInstant)now, "stopped");
+            }
+            if (!spec.Keep) EpisodeRemovalSystem.Of(_world).Add(spec.EpisodeId, instance, now);
+        }
+
+        /// <summary>The course instance of an episode: the tagged <c>MacroInstance</c> entity that is not nested in another (no <c>MacroOrigin</c>); <see cref="Entity.Null"/> for a scenario episode.</summary>
+        private static Entity FindCourseInstance(EntityRepository world, Guid episodeId)
+        {
+            if (!world.IsComponentTypeRegistered<EpisodeTag>()) return Entity.Null;
+            bool origins = world.IsComponentTypeRegistered<MacroOrigin>();
+            foreach (var e in world.Query().With<EpisodeTag>().WithLifecycle(EntityLifecycle.All).Build())
+            {
+                if (world.GetComponentRO<EpisodeTag>(e).EpisodeId != episodeId || !world.HasManagedComponent<MacroInstance>(e)) continue;
+                if (origins && world.HasComponent<MacroOrigin>(e)) continue;
+                return e;
+            }
+            return Entity.Null;
         }
 
         /// <summary>
@@ -245,7 +285,7 @@ namespace Hrot.CGF.Orchestration.Handlers
         /// Uses <c>WithLifecycle(EntityLifecycle.All)</c> to also catch entities in the
         /// <c>Constructing</c> state.
         /// </summary>
-        private static List<int> CollectEpisodeNetworkIds(EntityRepository repo, Guid episodeId)
+        internal static List<int> CollectEpisodeNetworkIds(EntityRepository repo, Guid episodeId)
         {
             var result = new List<int>();
             if (!repo.IsComponentTypeRegistered<EpisodeTag>()) return result;

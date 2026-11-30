@@ -18,6 +18,9 @@ namespace Hrot.CGF.Orchestration.Handlers
         public static IClusterStateHandler[] For(
             ScenarioSerializer serializer, IScenarioLoader scenarioLoader, StagingEntityExtractor extractor,
             INetworkIdAllocator idAllocator, EntityRepository world, ScenarioBehaviorRemapper? remapper)
-            => new IClusterStateHandler[] { new CgfEpisodeLoadHandler(serializer, scenarioLoader, extractor, idAllocator, world, remapper) };
+        {
+            EpisodeRemovalSystem.Register();   // ⭐ CE-4766 (§42 EP-22) — the serial wait between the two steps of a stop, on EVERY host that composes the handler (it runs in the brains' pre-pass)
+            return new IClusterStateHandler[] { new CgfEpisodeLoadHandler(serializer, scenarioLoader, extractor, idAllocator, world, remapper) };
+        }
     }
 }
