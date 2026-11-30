@@ -315,10 +315,14 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>The macro folder, e.g. <c>macros/evaluation/infantry</c> (the leading <c>macros/</c> is optional).</summary>
         [JsonPropertyName("library")] public string Library;
         [JsonPropertyName("overrides")] public Dictionary<string, string>? Overrides;
-        /// <summary>⭐ S7 P-5 — whose men get an instance: <c>roster</c> (default: the subject's <c>UnitRoster</c>) or <c>side</c> (every man of the subject's side as he appears — a respawned bot is in no roster).</summary>
+        /// <summary>⭐ S7 P-5 — whose men get an instance: <c>roster</c> (default: the subject's <c>UnitRoster</c>), <c>side</c> (every man of the subject's side as he appears — a respawned bot is in no roster) or ⭐ CE-4743 <c>trainees</c> (every man carrying <c>TraineeOf</c>; no subject needed).</summary>
         [JsonPropertyName("members")] public string? Members;
         /// <summary>⭐ S7 P-5 — the verdict: <c>mean</c> (default: the weighted mean of the instances) or <c>points</c> (Value = the sum of the instances' <c>Value</c>, the team total; never Failed).</summary>
         [JsonPropertyName("aggregate")] public string? Aggregate;
+        /// <summary>⭐ CE-4743 MT-2 — an authored object, merged into every member's macro args beside <c>{subject, parent}</c> (an authored <c>subject</c> / <c>parent</c> is refused).</summary>
+        [JsonPropertyName("args")] public System.Text.Json.Nodes.JsonObject? Args;
+        /// <summary>⭐ CE-4743 MT-3 — <c>"self"</c>: the macro is inserted at the MEMBER's position AND heading; absent = at his position, heading 0 (as before).</summary>
+        [JsonPropertyName("at")] public string? At;
     }
 
     /// <summary>⭐ rules S4 ① (§00.11) — <c>SelectionMean</c>: the weighted mean (the ONE <c>WeightedMeanBehavior.Aggregate</c>) of a SELECTION of the statuses under the

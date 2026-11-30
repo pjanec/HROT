@@ -159,6 +159,13 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             }
         }
 
+        /// <summary>⭐ CE-4743 MT-1 — every entity carrying <see cref="Hrot.Common.TraineeOf"/> (written only by the deploy server at creation: a stable read in the brain phase), added to <paramref name="into"/> in entity order.</summary>
+        public static void Trainees(EntityRepository world, List<Entity> into)
+        {
+            if (!world.IsComponentTypeRegistered<Hrot.Common.TraineeOf>()) return;
+            foreach (var e in world.Query().With<Hrot.Common.TraineeOf>().With<SimTransform>().Build()) into.Add(e);
+        }
+
         /// <summary>⭐ S7 P-5 — every living man of <paramref name="side"/>, whoever his unit (a respawned bot is in no roster): added to <paramref name="into"/>.</summary>
         public static void MenOfSide(EntityRepository world, ForceId side, List<Entity> into)
         {
