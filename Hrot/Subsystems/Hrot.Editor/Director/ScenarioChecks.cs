@@ -193,6 +193,14 @@ namespace Hrot.Editor.Director
         /// <summary><c>checkOut</c>: the NAME of the checkIn row to check out.</summary>
         public string? CheckOutOf { get; init; }
         public string? Reason { get; init; }
+        /// <summary>⭐ CE-4726c (§34 FC-2) — the station flow's rows: login · logOut · choose · start · back · giveUp · closeDebrief · bind. The station (1-based) the row acts on.</summary>
+        public int FlowStation { get; init; } = 1;
+        /// <summary><c>login</c>: his PIN.</summary>
+        public string? Pin { get; init; }
+        /// <summary><c>choose</c>: the plan step id (<c>N-1</c>).</summary>
+        public string? StepId { get; init; }
+        /// <summary><c>bind</c>: the stations.json id station <see cref="FlowStation"/> is bound to.</summary>
+        public string? BindId { get; init; }
     }
 
     /// <summary>⭐ CE-4723 part 1 (TG-2) — a <c>clock</c> do-row: moves the training service's clock ONLY (the sim time is untouched).</summary>
@@ -441,14 +449,13 @@ namespace Hrot.Editor.Director
             catch (FormatException ex) { problems.Add($"{where}: {ex.Message}"); return null; }
         }
 
-        private static readonly string[] FlowRows = { "login", "choose", "start", "giveUp", "closeDebrief" };
+        private static readonly string[] FlowVerbs = { "start", "back", "giveUp", "closeDebrief", "logOut" };
 
         /// <summary>⭐ CE-4723 part 1 (TG-1) — <c>training: {checkIn: {...}}</c> · <c>{checkOut: "&lt;row name&gt;", reason?}</c>; the station-flow rows are a named problem.</summary>
         private static TrainingAction? TrainingActionOf(JsonObject a, string where, List<string> problems)
         {
             if (a["training"] is not JsonObject t) { problems.Add($"{where}: training is {{checkIn: {{…}}}} or {{checkOut: \"<row name>\"}}"); return null; }
-            foreach (var (k, _) in t)
-                if (FlowRows.Contains(k)) { problems.Add($"{where}: training.{k} lands with CE-4726 (the station flow)"); return null; }
+            if (t["login"] is not null || t["choose"] is not null || t["station"] is not null || FlowVerbs.Any(v => t[v] is not null)) return FlowActionOf(t, where, problems);
             if (t["checkIn"] is { } ci)
             {
                 foreach (var (k, _) in t) if (k != "checkIn") problems.Add($"{where}: training: unknown key '{k}' beside checkIn");
@@ -485,8 +492,61 @@ namespace Hrot.Editor.Director
                 if (t["reason"] is { } rsn && !(rsn is JsonValue rv && rv.TryGetValue<string>(out _))) problems.Add($"{where}: checkOut reason is a string");
                 return new TrainingAction { Kind = "checkOut", CheckOutOf = cname, Reason = t["reason"]?.ToString() };
             }
-            problems.Add($"{where}: training is {{checkIn}} or {{checkOut}} (login, choose, start, giveUp and closeDebrief land with CE-4726, the station flow)");
+            problems.Add($"{where}: training is {{checkIn}}, {{checkOut}} or a station-flow row (login, logOut, choose, start, back, giveUp, closeDebrief, station)");
             return null;
+        }
+
+        /// <summary>
+        /// ⭐ CE-4726c (§34 FC-2) — the station-flow rows: <c>{login: {militaryId, pin}, station?}</c> · <c>{choose: "N-1", station?}</c> · <c>{start|back|giveUp|closeDebrief|logOut: true, station?}</c> · <c>{station: {n, id}}</c> (Bind).
+        /// Each runs the flow EXACTLY as a screen button does; <c>station</c> (default 1) is the training station the row acts on.
+        /// </summary>
+        private static TrainingAction? FlowActionOf(JsonObject t, string where, List<string> problems)
+        {
+            int station = 1;
+            string? bindId = null; bool bind = false;
+            if (t["station"] is { } sn)
+            {
+                if (sn is JsonObject so)
+                {
+                    foreach (var (k, _) in so) if (k is not ("n" or "id")) problems.Add($"{where}: training.station: unknown key '{k}'");
+                    if (t.Count != 1) problems.Add($"{where}: a station bind row ({{station: {{n, id}}}}) stands alone");
+                    if (so["n"] is JsonValue nv && nv.TryGetValue<int>(out int n) && n is >= 1 and <= ScenarioChecks.MaxScriptedStations) station = n;
+                    else problems.Add($"{where}: training.station.n is 1…{ScenarioChecks.MaxScriptedStations}");
+                    if (so["id"] is JsonValue iv && iv.TryGetValue<string>(out var id) && id.Length > 0) bindId = id; else problems.Add($"{where}: training.station.id is a stations.json id");
+                    bind = true;
+                }
+                else if (sn is JsonValue sv && sv.TryGetValue<int>(out int sNum) && sNum is >= 1 and <= ScenarioChecks.MaxScriptedStations) station = sNum;
+                else problems.Add($"{where}: training.station is a number 1…{ScenarioChecks.MaxScriptedStations} (or {{n, id}} to bind)");
+            }
+            if (bind) return bindId is null ? null : new TrainingAction { Kind = "bind", FlowStation = station, BindId = bindId };
+
+            string? kind = null; string? mid = null, pin = null, step = null;
+            int verbs = (t["login"] is null ? 0 : 1) + (t["choose"] is null ? 0 : 1) + FlowVerbs.Count(v => t[v] is not null);
+            if (verbs != 1) { problems.Add($"{where}: a station-flow row has exactly one of login, choose, start, back, giveUp, closeDebrief, logOut"); return null; }
+            foreach (var (k, _) in t) if (!(k is "login" or "choose" or "station" || FlowVerbs.Contains(k))) problems.Add($"{where}: training: unknown key '{k}'");
+            if (t["login"] is { } ln)
+            {
+                kind = "login";
+                if (ln is JsonObject lo)
+                {
+                    foreach (var (k, _) in lo) if (k is not ("militaryId" or "pin")) problems.Add($"{where}: login: unknown key '{k}'");
+                    mid = lo["militaryId"] is JsonValue mv && mv.TryGetValue<string>(out var ms) && ms.Length > 0 ? ms : null;
+                    pin = lo["pin"] is JsonValue pv ? pv.ToString() : null;
+                }
+                if (mid is null || pin is null) { problems.Add($"{where}: login is {{\"militaryId\": \"…\", \"pin\": \"…\"}}"); return null; }
+            }
+            else if (t["choose"] is { } cn)
+            {
+                kind = "choose";
+                step = cn is JsonValue cv && cv.TryGetValue<string>(out var cs) && cs.Length > 0 ? cs : null;
+                if (step is null) { problems.Add($"{where}: choose is a plan step id such as \"N-1\""); return null; }
+            }
+            else
+            {
+                kind = FlowVerbs.First(v => t[v] is not null);
+                if (t[kind] is not JsonValue bv || !bv.TryGetValue<bool>(out var on) || !on) { problems.Add($"{where}: {kind} is true"); return null; }
+            }
+            return new TrainingAction { Kind = kind, FlowStation = station, MilitaryId = mid ?? "", Pin = pin, StepId = step };
         }
 
         /// <summary>⭐ CE-4723 part 1 (TG-2) — <c>clock: {advance: "P1D"}</c> (an ISO-8601 duration) or <c>{set: "…Z"}</c>.</summary>

@@ -38,6 +38,7 @@ namespace Hrot.Editor.Director
         public static readonly IReadOnlyList<string> Forms = new[]
         {
             "clock.utc", "checkIn(<n>).state", "refusal(<n>).code", "replica(<id>).heldBy", "trainee(<key>).attempts", "trainee(<key>).lastAttempt.outcome", "trainee(<key>).step(<id>).state",
+            "flow(<n>).state", "flow(<n>).verdict", "flow(<n>).attempt", "flow(<n>).refusal.code", "lastAttempt.outcome", "lastAttempt.step", "lastAttempt.endReason",
         };
 
         private static readonly (string Kind, Regex Pattern)[] Patterns =
@@ -48,6 +49,13 @@ namespace Hrot.Editor.Director
             ("replica", new Regex(@"^replica\((?<a>[^()]+)\)\.heldBy$", RegexOptions.Compiled)),
             ("attempts", new Regex(@"^trainee\((?<a>[^()]+)\)\.attempts$", RegexOptions.Compiled)),
             ("lastOutcome", new Regex(@"^trainee\((?<a>[^()]+)\)\.lastAttempt\.outcome$", RegexOptions.Compiled)),
+            ("flowState", new Regex(@"^flow\((?<a>\d+)\)\.state$", RegexOptions.Compiled)),
+            ("flowVerdict", new Regex(@"^flow\((?<a>\d+)\)\.verdict$", RegexOptions.Compiled)),
+            ("flowAttempt", new Regex(@"^flow\((?<a>\d+)\)\.attempt$", RegexOptions.Compiled)),
+            ("flowRefusal", new Regex(@"^flow\((?<a>\d+)\)\.refusal\.code$", RegexOptions.Compiled)),
+            ("lastAttemptOutcome", new Regex(@"^lastAttempt\.outcome$", RegexOptions.Compiled)),
+            ("lastAttemptStep", new Regex(@"^lastAttempt\.step$", RegexOptions.Compiled)),
+            ("lastAttemptEndReason", new Regex(@"^lastAttempt\.endReason$", RegexOptions.Compiled)),
             ("step", new Regex(@"^trainee\((?<a>[^()]+)\)\.step\((?<b>[^()]+)\)\.state$", RegexOptions.Compiled)),
         };
 
@@ -59,13 +67,45 @@ namespace Hrot.Editor.Director
             return new TrainingPathParse(false, "");
         }
 
+        /// <summary>The last attempt the flows recorded in this run — read through the service core (the run's host is fresh, so every attempt is the run's).</summary>
+        private static AttemptRecord? LastAttempt(TrainingHost host)
+        {
+            AttemptRecord? best = null;
+            foreach (var t in host.Store.Trainees(includeDeleted: true))
+                foreach (var a in host.Core.AttemptsOf(t.Key))
+                    if (best is null || a.StartedUtc > best.StartedUtc || (a.StartedUtc == best.StartedUtc && string.CompareOrdinal(a.Id, best.Id) > 0)) best = a;
+            return best;
+        }
+
         private static string Camel(object value) => JsonNamingPolicy.CamelCase.ConvertName(value.ToString()!);
 
         /// <summary>The value the path names, read through <paramref name="host"/>'s service core; null when it names nothing (yet).</summary>
-        public static JsonNode? Read(TrainingHost host, TrainingAnswers answers, TrainingPathParse p)
+        public static JsonNode? Read(TrainingHost host, TrainingAnswers answers, TrainingPathParse p, TrainingSeats? seats = null)
         {
             switch (p.Kind)
             {
+                case "flowState": case "flowVerdict": case "flowAttempt": case "flowRefusal":
+                {
+                    if (seats is null || !int.TryParse(p.Arg1, out int n) || seats.ExistingFlow(n) is not { } flow) return null;
+                    return p.Kind switch
+                    {
+                        "flowState" => JsonValue.Create(Camel(flow.State)),
+                        "flowVerdict" => flow.Verdict is { } v ? JsonValue.Create(Camel(v.Outcome)) : null,
+                        "flowAttempt" => flow.AttemptId is { } id ? JsonValue.Create(id) : null,
+                        _ => flow.LastRefusalCode.Length > 0 ? JsonValue.Create(Camel(flow.LastRefusalCode)) : null,
+                    };
+                }
+                case "lastAttemptOutcome": case "lastAttemptStep": case "lastAttemptEndReason":
+                {
+                    var last = LastAttempt(host);
+                    if (last is null) return null;
+                    return p.Kind switch
+                    {
+                        "lastAttemptOutcome" => JsonValue.Create(Camel(last.Outcome)),
+                        "lastAttemptStep" => JsonValue.Create(last.Plan.Step),
+                        _ => JsonValue.Create(last.EndReason),
+                    };
+                }
                 case "clock":
                     return JsonValue.Create(host.Clock.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'", System.Globalization.CultureInfo.InvariantCulture));
                 case "checkIn":

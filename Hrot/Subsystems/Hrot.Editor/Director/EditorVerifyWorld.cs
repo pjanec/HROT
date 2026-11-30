@@ -19,11 +19,13 @@ namespace Hrot.Editor.Director
         private readonly Func<int, string?> _behaviourName;
         private readonly Func<DebugApiService?> _service;
         private readonly Func<TrainingHostSlot?>? _trainingSlot;
+        private readonly Action? _resetSeats;
 
         public EditorVerifyWorld(Func<EntityRepository?> world, IShotWorld units, Func<int, string?> behaviourName, Func<DebugApiService?> service,
-                                 Func<TrainingHostSlot?>? trainingSlot = null)
+                                 Func<TrainingHostSlot?>? trainingSlot = null, Action? resetSeats = null)
         {
             _trainingSlot = trainingSlot;
+            _resetSeats = resetSeats;
             _world = world ?? throw new ArgumentNullException(nameof(world));
             Units = units ?? throw new ArgumentNullException(nameof(units));
             _behaviourName = behaviourName ?? throw new ArgumentNullException(nameof(behaviourName));
@@ -85,12 +87,15 @@ namespace Hrot.Editor.Director
             return null;
         }
 
+        /// <summary>⭐ CE-4726c (§34 FC-2) — the editor's training seats, the ones <c>/training/login …</c> drive.</summary>
+        public TrainingSeats? TrainingSeats => _service()?.TrainingSeatsInUse;
+
         public Hrot.Training.Hosting.TrainingHost? Training => _trainingSlot?.Invoke()?.Current;
 
         /// <summary>⭐ CE-4723 (TG-5) — every verify run starts on a FRESH training host (the editor's <c>TrainingHost</c> then points at it, and so do the debug routes).</summary>
-        public void BeginTrainingRun() => _trainingSlot?.Invoke()?.BeginRun();
+        public void BeginTrainingRun() { _resetSeats?.Invoke(); _trainingSlot?.Invoke()?.BeginRun(); }
 
-        public void EndTrainingRun() => _trainingSlot?.Invoke()?.EndRun();
+        public void EndTrainingRun() { _resetSeats?.Invoke(); _trainingSlot?.Invoke()?.EndRun(); }
 
         /// <summary>⭐ CE-4724 (ST2-3) — scripted station <paramref name="n"/>: 1 is the node's own; 2…8 are further seats of the SAME node, each over its own <c>EntityOrders</c> view.</summary>
         public IVerifyStation? StationAt(int n) => _service() is { } s ? s.ScriptedStationAt(n) : null;

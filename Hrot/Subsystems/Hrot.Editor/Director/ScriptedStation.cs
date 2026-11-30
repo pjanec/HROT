@@ -193,6 +193,17 @@ namespace Hrot.Editor.Director
             return null;
         }
 
+        /// <summary>
+        /// ⭐ CE-4726a (§32 SE-3) — this station DRIVES a man it did not possess itself: the training seat of the SAME station id (<c>TrainingSeats</c>) took him through the deploy flow, so the
+        /// scripted station only adopts him — <c>body</c> / <c>control</c> / <c>view</c> then work as after <see cref="Possess"/>, without a second possess (no race between two possessors).
+        /// </summary>
+        public void Adopt(int networkId)
+        {
+            _body = networkId;
+            _bound = 0;
+            _drivesBody = false; _walkTo = 0; _walkPoint = null; _bodySeq = 0; _useSeq = 0; _useTarget = 0; _sentBody = (float.NaN, float.NaN, 0);
+        }
+
         public string? View(long deviceNetworkId)
         {
             if (_body == 0) return "no unit is possessed at this station (do: possess first)";

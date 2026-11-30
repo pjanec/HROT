@@ -2,7 +2,7 @@
 state: LIVE
 build-state: §19 the store BUILT (CE-4716); §20 the rules engine BUILT (CE-4718, CE-4717); the rest DESIGN — a pre-implementation DRAFT of every file format, rule and API shape, written to expose gaps (user, `2026-11-29`); not built
 updated: 2026-11-29 (§20 the RULES ENGINE ready to build — pure functions, CE-4718 before CE-4717) · 2026-11-29 (§19 the STORE ready to build — ITrainingStore, JsonFolderTrainingStore, the records, ST-1–ST-8 and its rails; CE-4716) · 2026-11-29 (§18 the second review folded in: one id table (runId per run, the station mints the attempt id, the role in runKey), MacroInsertion copies EpisodeTag, every verdict is his member root, a per-instance close, the episode payload grows and Stop is two steps, late joiners evaluated over their own window, death / respawn, the replication table; ids prefixed TDR-) · 2026-11-29 (§17 the stored attempt distinguishes scenario and episode runs: the run union, runKey, runId, verdictSource, the sim window, the recording union, attempt schemaVersion 2) · 2026-11-29 (§16 the episode's final evaluation: the exercise's closing machinery scoped by ONE PhaseOf(world, self), EpisodeResult, EndEpisode sharing EndExercise's code, ending ≠ removing) · 2026-11-29 (§15 a plan step runs a SCENARIO or an EPISODE (run: {scenario} | {episode, host, args}); the training block in the run's own file; host scenarios; the flow's two load paths; EpisodeResult; slice 1 builds the scenario path only) · 2026-11-29 (§14 a worked example: the nav-basic plan, one trainee through 8 attempts with exact numbers, the variants guided / in-order / release / no re-training; the TR-S2a rails) · 2026-11-29 (§13 unlocking / recommending / imposing in one picture — criteria are data, evaluation only in the service, the recommender's policy chosen per plan) · 2026-11-29 (§12 the async ITrainingService, simplified: Task + Result<T> with refusals as values, the flow polls in its tick) · 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
-current-answer: ⭐ §32 the station flow part A — a training seat (CE-4726a, READY-TO-BUILD) · ⭐ §31 per-trainee evaluation (CE-4743 part 1, BUILT — see its AS BUILT) · ⭐ §30 the HTTP host + remote client (CE-4752, BUILT — see its AS BUILT; the WaitCheckIn cursor fix) · ⭐ §29 CE-4741 measured, parked (D-2) · ⭐ §28 the per-instance close (CE-4742, BUILT — see its AS BUILT) · ⭐ §27 the header Training block + header step catalogue (CE-4725 part 1, BUILT — see its AS BUILT) · ⭐ §26 macro insertion carries the episode (CE-4740, BUILT — see its AS BUILT) · ⭐ §25 the spool (CE-4721, BUILT — see its AS BUILT) · ⭐ §24 the editor's service + debug routes + test clock (CE-4722, BUILT — see its AS BUILT) · ⭐ §23 the embedded service (CE-4720, BUILT — see its AS BUILT) · ⭐ §22 the seed (CE-4719, BUILT — see its AS BUILT) · ⭐ §21 the service contract + fake (H-1, BUILT — see its AS BUILT) · ⭐ §20 the rules engine (CE-4718 + CE-4717, BUILT — see its AS BUILT) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
+current-answer: ⭐ §34 the station flow part C + the navigation scenarios (CE-4726c + CE-4725 part 2, READY-TO-BUILD) · ⭐ §33 the station flow part B — the state machine (CE-4726b, BUILT — see its AS BUILT) · ⭐ §32 the station flow part A — a training seat (CE-4726a, BUILT — see its AS BUILT) · ⭐ §31 per-trainee evaluation (CE-4743 part 1, BUILT — see its AS BUILT) · ⭐ §30 the HTTP host + remote client (CE-4752, BUILT — see its AS BUILT; the WaitCheckIn cursor fix) · ⭐ §29 CE-4741 measured, parked (D-2) · ⭐ §28 the per-instance close (CE-4742, BUILT — see its AS BUILT) · ⭐ §27 the header Training block + header step catalogue (CE-4725 part 1, BUILT — see its AS BUILT) · ⭐ §26 macro insertion carries the episode (CE-4740, BUILT — see its AS BUILT) · ⭐ §25 the spool (CE-4721, BUILT — see its AS BUILT) · ⭐ §24 the editor's service + debug routes + test clock (CE-4722, BUILT — see its AS BUILT) · ⭐ §23 the embedded service (CE-4720, BUILT — see its AS BUILT) · ⭐ §22 the seed (CE-4719, BUILT — see its AS BUILT) · ⭐ §21 the service contract + fake (H-1, BUILT — see its AS BUILT) · ⭐ §20 the rules engine (CE-4718 + CE-4717, BUILT — see its AS BUILT) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §22 — §8's `data/shared/training/` (the seed's source is `<repo>/training/`, SD-1) · ⛔ SUPERSEDED by §21 — §12's `AttemptId(Guid)`, its server-issued id, `ScenarioStamp` in StartAttempt and the DTO names StepState / Recommendation (SC-2, SC-3) · ⛔ SUPERSEDED by §18 — S-3 and §17.1's id rows (one id table, TDR-1) · V-3's episode Outcome as the verdict (TDR-3) · G-4b's station-side TraineeOf stamp (stations §19 TST-4) · P-3 / P-6 where they mint ids (TDR-1) · ⛔ SUPERSEDED by §17 — §4.5's attempt `scenario` field and §12's ScenarioStamp / AttemptDraft shape (now the run union, schemaVersion 2) · ⛔ SUPERSEDED by §15 — §4.2's step field "scenario" (now "run", read compatibly) · §12's ScenarioStamp (now RunStamp) · ⛔ SUPERSEDED by §10 — §3's `trainee` / `root` / in-scenario `indicators` (G-5c) · §6 StartAttempt at the Start button (G-4b) · §9 G-14 erase (deleted instead) · the §7 sequence's StartAttempt position
 known-conflict: none
@@ -1899,3 +1899,108 @@ lives only in a test, which is exactly the duplicate-in-waiting ruling 9 forbids
 **The rails:** `LocalSeat_IsTheTestsRecipe` (`TheEditorServesSeatsTests` green on `LocalSeat`) · `TrainingSeat_SpawnsATraineeWithTraineeOf` (an editor, a checked-in
 dev trainee, `RequestTraining` through seat 1 ⇒ a man with `TraineeOf {traineeKey, checkIn}`, possessed by station 1) · `TrainingSeat_BindsItsStation` (the
 server maps seat n to its `stations.json` id) · `TrainingSeats_StartFreshPerRun`.
+
+⭐ **§32 AS BUILT (`2026-11-30`, `fa229ddd99`)** — `Hrot.Gameplay/LocalSeat.cs` (the ONE seat recipe; `TheEditorServesSeatsTests` now builds on it, assertions
+unchanged) · `Hrot.Editor/Director/TrainingSeats.cs` (`StationOf(n)` = `StationId.Of(node, n − 1)`, `Bind(n, stationsJsonId)` — the caller's mapping, `SeatOf(n)`
+on first use, `Tick()`, `Reset()` disposes + unbinds) · `EditorSubsystem.TrainingSeats`, ticked from `Update` beside the director (on a staged editor posted to
+the SIM thread, `PostToSim`, so the flow runs on the node world's own thread) · the verify run's `BeginTrainingRun` / `EndTrainingRun` reset the seats ·
+⭐ `ScriptedStation.Adopt(networkId)` — the scripted station n takes the seat's man as its body WITHOUT possessing (SE-3). Rails (`TheTrainingSeatsTests`):
+`LocalSeat_IsTheTestsRecipe`, `TrainingSeat_SpawnsATraineeWithTraineeOf` (check-in at `desk-01` from the seeded `stations.json`, `RequestTraining` on an authored
+`DeployRole` + `SpawnArea` ⇒ Playing, `TraineeOf {dev-trainee-1, checkIn}`, held by the seat's station), `TrainingSeat_BindsItsStation`,
+`TrainingSeats_StartFreshPerRun`, the SE-3 drive rail (the adopted man walks 12 m, no second "Take control", still held by the seat) — with the seats / routes /
+`ScenarioChecksTests` classes 57 / 0; Training 94 / 0; `tr-harness-smoke`, `sr-two-stations` PASS, goldens SAME. Red-proved: no `Bind` · `Reset` not disposing.
+⭐ **Ruled (coordinator, consistent with Scenario Regression §12 ST2-3): seat n ≡ scripted station n ≡ station index n − 1 — seat 1 IS the editor's own station
+(index 0)**: on a self-training editor the person at the screen is the trainee at station 1; extra trainees take seats 2…8. ⚠ `LocalSeat` reports gate open /
+live / server present (the all-in-one editor); a networked gateway passes its own. ⚠ The staged-editor `PostToSim` path has no rail (the headless editor is not
+staged).
+
+## 33. The station flow, part B — the STATE MACHINE, READY-TO-BUILD *(CE-4726b; trainee design §23.2, stations §10 / §19)*
+
+⭐ One `TrainingFlow` per training station (seat n, §32) drives the service, the seat, the load and the debrief. TWO modes share it: **self-training** (the
+trainee logs in at the station and picks steps — trainee design §23.2) and **instructor-led** (an outside check-in arrives for the station; when the
+instructor's scenario is Live the flow spawns him — stations §10.4, §19 TST-7). ⭐ The second is what every check-in / device / cabin scenario needs.
+
+**INVENTORY (§33):** §32's `LocalSeat` / `TrainingSeats` (`RequestTraining(side, roleNetId, pointNetId, trainee, checkIn, devices, kit)`; the seat possesses) · the
+editor's load / unload / state (`DebugApiService.LoadScenarioLive` `:1497` — mints a fresh `ExerciseId` `:1494`; `EditorDirector.StopLive` `:256`;
+`IsOperatingLive` `:254`) · `ExerciseResult.PhaseOf(world)` · `TraineeDebrief.Build` / `.Roots` (`Hrot.Presentation/Rules/TraineeDebrief.cs:48-59`, headless) over
+`RulesReader.Read(world)` · the spool (§25) over the editor's service · the header `Training` block's `role` / `start` / `evaluation` (§27) · `TraineeOf` (H-3) ·
+`TraineeEvaluation` (§31) · ⛔ no `ScenarioSession` load counter (the run id comes from the load's `ExerciseId`) · Coverage could not be checked.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Idle
+  Idle --> Choosing : self — LogIn accepted
+  Choosing --> Briefing : choose(step)
+  Briefing --> Choosing : back
+  Briefing --> Loading : start — load the step's scenario Live
+  Idle --> WaitingLive : instructor-led — a check-in for this station (WaitCheckIn cursor)
+  WaitingLive --> Spawning : the scenario is Live
+  Loading --> Spawning : OperatingLive
+  Spawning --> Running : the seat is Playing — StartAttempt(run scn-ExerciseId, att-station-seq)
+  Spawning --> Briefing : refused / load failed — nothing started
+  Running --> Debriefing : ExerciseResult Ended · giveUp (Aborted) · his man dead (onDeath fail)
+  Debriefing --> Saving : closeDebrief — the draft from HIS member root
+  Saving --> Unloading : self — spooled (sent or kept)
+  Saving --> Idle : instructor-led — spooled · the station waits for the next check-in
+  Unloading --> Choosing : next / back
+  Choosing --> Idle : logOut
+```
+
+*What the picture shows that prose hid: the two modes differ only in how the trainee ARRIVES (a log-in and a choice, or a check-in while the instructor's
+scenario runs) and who UNLOADS; spawning, running, the verdict and saving are one path — so the group exercise and self-training cannot drift apart.*
+
+| # | decision | why |
+|---|---|---|
+| FL-1 | ⭐⭐⭐ **`TrainingFlow`** (Hrot.Editor, one per station, ticked with its seat from `TrainingSeats.Tick`): the states above; every service call is a task POLLED in the tick (§12 A-2), never awaited on the frame; one pending call at a time | §12 A-2; the hot-path rule |
+| FL-2 | ⭐⭐ **the spawn**: role + point from the step's header `Training` block (`role` → the scenario's `DeployRole` of that name; `start` → the entity key's `SpawnArea`) in self-training; from the check-in's `role` / `spawn` (stations §10.1) or the scenario's training block in instructor-led; `RequestTraining(side of the role, role, point, trainee key, check-in id, devices from the check-in's replicas, kit)` | TST-1 / TST-2 / TST-7; the server stamps `TraineeOf` |
+| FL-3 | ⭐⭐ **the run id** = `scn-<ExerciseId>` of the Live load (⛔ no `ScenarioSession` counter exists); the attempt id = `att-<station id>-<seq>` minted by the flow; `StartAttempt(session, step, ScenarioRunStamp(runId, the catalogue's ContentRef), attemptId)` when the seat reaches Playing (the attempt starts with the BODY, G-4b) | §18.1, TDR-1 |
+| FL-4 | ⭐⭐ **the verdict**: on `ExerciseResult` Ended, the flow reads HIS member root (`TraineeDebrief.Roots` filtered to the evaluation's instance whose subject is his man — §31) and builds the `AttemptDraft` (outcome Go = root Achieved, NoGo otherwise; the indicators from the macro block's indicator ids → their objectives' `ObjectiveStatus`); `giveUp` ⇒ Aborted "gave up"; recorded through the SPOOL | T-55, §5.6, §25 |
+| FL-5 | ⭐ **unload** in self-training = `StopLive` after saving; in instructor-led the instructor owns the world — the flow only checks the trainee out (`Leave` — TST-6 despawn) when the check-in closes | the world's owner unloads it |
+| FL-6 | ⭐ **one flow ⇄ one station ⇄ one session at a time**; a second check-in for a busy station waits (the cursor) | G-8; stations E-27 |
+
+**The rails** (Hrot.Editor.Tests, a real headless editor): `Flow_InstructorLed_SpawnsOnCheckIn` (a scenario Live with a trainee `DeployRole` + `SpawnArea`, a
+`checkIn` for station 1 ⇒ the flow spawns him: `TraineeOf`, possessed by station 1, an attempt started) · `Flow_Self_LoginChooseStartRun` (log in dev-trainee-1,
+choose a step whose scenario carries a `Training` block, start ⇒ Live, spawned, attempt started) · `Flow_GiveUp_RecordsAborted` · `Flow_Ended_RecordsHisVerdict`
+(the member root's state ⇒ the recorded outcome) · `Flow_RunId_IsTheLoadsExercise` · `Flow_ZeroAllocationWhileWaiting` (300 idle ticks, 0 B).
+
+⭐ **§33 AS BUILT (`2026-11-30`, `0f0df129f0`)** — `Hrot.Editor/Director/TrainingFlow.cs` (the states as drawn; one pending service call polled per tick + its own
+check-in long poll; `Snapshot()` = state, mode, station, check-in, session, trainee, scenario, run id, attempt id, last refusal, verdict) · `TrainingSeats.FlowOf(n)`
+(the station must be bound) / `ExistingFlow(n)`, flows ticked after their seat, disposed in `Reset` · the spooled service (spool under
+`nodes/node-<N>/training-spool/own`; a verify run's host gets `training-spool/run-<guid>`) · `MacroTraining.Keys` (RefKey → the macro's entity id). The run id
+is `scn-<ExerciseId>` read from the node's `ClusterSlave.View` (a self-training load mints its own intent and waits for `View.ExerciseId` to match); Ended =
+`ExerciseResult.PhaseOf(nodeWorld)`; a load failure from `View.OutcomeOf(requestId)`. Test content: `scenarios/tests/tr-flow-nav` (header `training` block,
+`DeployRole` Trainee, point `SpawnArea` @Start, `MemberEvaluation` members: trainees + at: self, an end trigger at 25 s) and `macros/test/tr-flow-eval`
+(`Training` block, `WeightedMean` Course ⊃ `ReachArea` Reach). Rails `TheTrainingFlowTests` 6 (instructor-led spawn, self login→choose→start→run, give up ⇒
+Aborted, Ended ⇒ HIS verdict, run id = the load's exercise, 0 B while waiting) — with seats / routes / `ScenarioChecksTests` 63 / 0; Training 94 / 0;
+`tr-harness-smoke`, `sr-two-stations` PASS, goldens SAME. Red-proved: the check-in ignored · the root of no-one recorded. ⚠ **Deviations, argued:** ① the
+attempt id is `att-<station>-<yyMMddHHmmss of the training clock>-<seq>` (the flow's counter restarts with the editor, the store does not) ② self-training makes
+its OWN check-in at start (the deploy server spawns only a confirmed check-in; log-out checks out) ③ instructor-led finds the step as the trainee's plan step
+whose scenario is the one loaded (a check-in names no step); none ⇒ a free exercise, no attempt ④ ⛔ **no devices are passed from the check-in's replicas to
+`RequestTraining` yet** — follow-up (the replicas → `DeployDeviceWire` mapping) ⑤ `CloseDebrief` stays explicit (part C) ⑥ the self-training flow `Leave`s its
+seat before unloading (the seat's environment always reports Live, §32) ⑦ the instructor-led check-out path is built without a rail. ⚠ `Phase2ConventionTests`
+also scans the git-IGNORED scratch NAS `data/shared/` (made by an earlier run) — an environment artifact, not this change.
+
+## 34. The station flow, part C — its routes and do-rows, the navigation scenarios, READY-TO-BUILD *(CE-4726c + CE-4725 part 2)*
+
+⭐ Closes stage 4's machinery: the flow is DRIVEN from outside the same way a screen drives it (D-1, §7), the scenario grammar can say every flow step
+(FS-G1 part 2), and the four navigation scenarios exist — so the temporary dev catalogue goes.
+
+**INVENTORY (§34):** the built `TrainingFlow` + `Snapshot()` (§33) · `TrainingSeats.Bind` / `FlowOf` (§32) · the reserved flow do-rows refused with *"lands with
+CE-4726"* (`ScenarioChecks.cs:444-451`) · the `on: training` cue (Scenario Regression §13 TG-3) · the debug routes `/training/clock`, `/training/store/*`
+(§24) · `TrainingHost.UseDevCatalogue()` (temporary, §27 HB-4) · the seeded `training/plans/nav-basic.json` (N-1…N-4 → `training/navigation/nav-n1-…` paths) ·
+`tr-flow-nav` + `tr-flow-eval` (the test content §33 authored — the pattern to copy) · `ReplicaDef.DeviceType` + `DeployDeviceWire` · trainee design §26
+T-108–T-111 (the four navigation scenarios) · Coverage could not be checked.
+
+| # | decision | why |
+|---|---|---|
+| FC-1 | ⭐⭐⭐ **debug routes** (each in `RouteDoc`): `GET /training/state?station=n` (the snapshot) · `POST /training/login {station, militaryId, pin}` · `/training/logout` · `/training/choose {station, step}` · `/training/start` · `/training/back` · `/training/giveup` · `/training/debrief/close` · `POST /training/station {n, id}` (Bind) — each calls the flow EXACTLY as a screen button would | D-1 — the agent never calls the service directly |
+| FC-2 | ⭐⭐⭐ **the flow do-rows**: `{"training": {"login": {"militaryId", "pin"}, "station"?}}` · `{"training": {"choose": "N-1"}}` · `"start"` · `"back"` · `"giveUp"` · `"closeDebrief"` · `"logOut"` · `{"training": {"station": {"n": 2, "id": "lane-3-pc"}}}` (Bind); the parse refusals go | FS-G1 part 2 |
+| FC-3 | ⭐⭐ **the cue reads the flow**: `flow(n).state` · `flow(n).verdict` · `flow(n).attempt` · `flow(n).refusal.code` · `lastAttempt.*` now = the LAST attempt the flows recorded in this run (through the service, TG-3) | FS-G2 |
+| FC-4 | ⭐⭐ **devices from the check-in's replicas**: each `ReplicaInfo` ⇒ `DeployDeviceWire {TkbType = DeviceType, Replica = id, ParamsJson = the check-in's params for it, Seat = the device type's default}` in `RequestTraining` (§33 as-built ④) | backend's device rows (CE-4734 …) |
+| FC-5 | ⭐⭐⭐ **the four navigation scenarios** (T-109) at the seeded plan's paths: N-1 training 3 checkpoints generous (route drawn), N-2 rehearsal 3 tight, N-3 training 5 + a forbidden area, N-4 rehearsal 5; each with the header `Training` block (`role`, `start`, `evaluation`), a trainee `DeployRole`, a point `SpawnArea`, a `MemberEvaluation` (members: trainees) over an evaluation macro (`macros/evaluation/navigation/Default`) whose `Training` block names the indicators (cp-reached · course-time · no-forbidden), an end rule (all checkpoints, or the time limit). ⚠ Q-41 (the forbidden area's objective) is checked when N-3 is written; if no existing kind says "never enter", N-3 / N-4 wait and that is a FINDING | T-108–T-111 |
+| FC-6 | ⭐⭐ **`UseDevCatalogue()` is REMOVED** — the header catalogue answers every `nav-basic` step from the real scenarios; `tr-harness-smoke` keeps passing | §27 HB-4's promise |
+
+**The scenarios** (the plan's CE-4726 success): **`tr-nav-go`** (instructor-led OR self: log in dev-trainee-1, choose N-1, start, the scripted station walks him
+through the 3 checkpoints, close the debrief ⇒ `flow(1).verdict == Go`, `trainee(dev-trainee-1).lastAttempt.outcome == go`, `trainee(dev-trainee-1).step(N-2).state
+== open`) · **`tr-nav-give-up`** (choose N-1, start, `giveUp` ⇒ `lastAttempt.outcome == aborted`, N-2 still locked). Both pass
+`scripts/scenario-regression.sh`. Rails: `TrainingRoutes_DriveTheFlow`, `TrainingGrammar_FlowRows`, `Flow_PassesTheReplicasAsDevices`.

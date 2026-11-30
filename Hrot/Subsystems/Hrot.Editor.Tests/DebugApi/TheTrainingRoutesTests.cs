@@ -191,4 +191,50 @@ public sealed class TheTrainingRoutesTests : IClassFixture<TrainingEditorFixture
         Assert.Same(_f.Editor.TrainingGate, pack.Processor!.Training);
         Assert.Same(_f.Editor.TrainingHost!.Service, pack.Processor.Training!.Service);
     }
+
+    private void PumpUntil(Func<bool> done, string what)
+    {
+        long until = Environment.TickCount64 + 60_000;
+        while (!done()) { Assert.True(Environment.TickCount64 < until, "timed out: " + what); _f.Editor.Update(0.016f); System.Threading.Thread.Sleep(2); }
+    }
+
+    /// <summary>
+    /// ⭐ CE-4726c (§34 FC-1) — each <c>/training/*</c> flow route runs the station's own <see cref="Hrot.Editor.Director.TrainingFlow"/> (D-1): the flow object the SEATS hold moves, the
+    /// route's answer is the flow's snapshot, and a refusal is a 409 with the flow's words. 🔴 Red-proof: a route that answers without calling the flow ⇒ the flow stays Idle ⇒ red.
+    /// </summary>
+    [Fact(Timeout = 180_000)]
+    public void TrainingRoutes_DriveTheFlow()
+    {
+        // an unbound station has no flow: 409 naming the bind route
+        var unbound = _f.Call("GET", "/training/state?station=3");
+        Assert.Equal(System.Net.HttpStatusCode.Conflict, unbound.Status);
+        Assert.Contains("/training/station", unbound.Body);
+
+        Assert.Equal(System.Net.HttpStatusCode.OK, _f.Call("POST", "/training/station", "{\"n\":1,\"id\":\"desk-01\"}").Status);
+        var flow = _f.Editor.TrainingSeats.FlowOf(1);
+        Assert.Equal("Idle", _f.Json("GET", "/training/state?station=1").Body["state"]!.GetValue<string>());
+
+        // a step before a login is refused by the flow, as a button would be
+        Assert.Equal(System.Net.HttpStatusCode.Conflict, _f.Call("POST", "/training/start", "{\"station\":1}").Status);
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, _f.Call("POST", "/training/login", "{\"station\":1}").Status);
+
+        var login = _f.Json("POST", "/training/login", "{\"station\":1,\"militaryId\":\"DEV-001\",\"pin\":\"000000\"}");
+        Assert.Equal(System.Net.HttpStatusCode.OK, login.Status);
+        PumpUntil(() => flow.State == Hrot.Editor.Director.TrainingFlowState.Choosing, "logged in through the route");   // the flow moved, not just the answer
+        Assert.Equal("Choosing", _f.Json("GET", "/training/state?station=1").Body["state"]!.GetValue<string>());
+        Assert.False(string.IsNullOrEmpty(_f.Json("GET", "/training/state").Body["trainee"]?.GetValue<string>()));   // station defaults to 1
+
+        var chosen = _f.Json("POST", "/training/choose", "{\"station\":1,\"step\":\"N-1\"}");
+        Assert.Equal(System.Net.HttpStatusCode.OK, chosen.Status);
+        PumpUntil(() => flow.State == Hrot.Editor.Director.TrainingFlowState.Briefing, "the briefing through the route");
+        Assert.Equal("N-1", _f.Json("GET", "/training/state?station=1").Body["step"]!.GetValue<string>());
+        Assert.Equal(System.Net.HttpStatusCode.Conflict, _f.Call("POST", "/training/choose", "{\"station\":1,\"step\":\"N-2\"}").Status);   // not in Choosing any more
+
+        Assert.Equal(System.Net.HttpStatusCode.OK, _f.Call("POST", "/training/back", "{\"station\":1}").Status);
+        Assert.Equal(Hrot.Editor.Director.TrainingFlowState.Choosing, flow.State);
+        Assert.Equal(System.Net.HttpStatusCode.Conflict, _f.Call("POST", "/training/choose", "{\"station\":1,\"step\":\"no-such-step\"}").Status);
+
+        Assert.Equal(System.Net.HttpStatusCode.OK, _f.Call("POST", "/training/logout", "{\"station\":1}").Status);
+        PumpUntil(() => flow.State == Hrot.Editor.Director.TrainingFlowState.Idle, "logged out through the route");
+    }
 }

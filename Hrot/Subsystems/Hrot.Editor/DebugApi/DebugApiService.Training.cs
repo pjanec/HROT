@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json.Nodes;
 using Hrot.Training.Contracts;
 using Hrot.Training.Hosting;
+using Hrot.Editor.Director;
 
 namespace Hrot.Editor.DebugApi
 {
@@ -101,6 +102,80 @@ namespace Hrot.Editor.DebugApi
             var p = h.Core.ProgressOf(key);
             if (!p.Ok) return (null, p.Refusal!.Message, p.Refusal.Code == RefusalCode.InvalidInput ? 400 : 404);
             return (new JsonObject { ["trainee"] = key, ["progress"] = Json(p.Value) }, null, 200);
+        }
+        // ═══════ ⭐ CE-4726c (§34 FC-1) — the station flow, driven EXACTLY as a screen's buttons would (D-1: the agent never calls the service itself) ═══════
+
+        private Func<TrainingSeats?>? _trainingSeats;
+
+        /// <summary>The seats this service drives (null: none). A rail reads it to prove the editor passed its own.</summary>
+        internal TrainingSeats? TrainingSeatsInUse => _trainingSeats?.Invoke();
+
+        /// <summary>The flow of station <paramref name="n"/> (1-based), or why there is none.</summary>
+        private (TrainingFlow? Flow, string? Error, int Status) FlowOfStation(int n)
+        {
+            if (TrainingHostInUse is null || TrainingSeatsInUse is not { } seats) return (null, NotHosted, 404);
+            if (n < 1) return (null, "station must be a number ≥ 1.", 400);
+            try { return (seats.FlowOf(n), null, 200); }
+            catch (InvalidOperationException e) { return (null, e.Message + " (POST /training/station {n, id}).", 409); }
+        }
+
+        private static JsonNode? FlowNode(int n, TrainingFlow f)
+        {
+            var s = f.Snapshot();
+            var node = new JsonObject
+            {
+                ["station"] = n, ["stationId"] = s.Station, ["state"] = s.State.ToString(), ["mode"] = s.Mode.ToString(), ["checkIn"] = s.CheckIn, ["session"] = s.Session, ["trainee"] = s.Trainee,
+                ["scenario"] = s.Scenario, ["runId"] = s.RunId, ["attemptId"] = s.AttemptId, ["lastRefusal"] = s.LastRefusal, ["step"] = f.Step?.Step,
+            };
+            if (s.Verdict is { } v) node["verdict"] = new JsonObject { ["outcome"] = v.Outcome.ToString(), ["score"] = v.Score, ["endReason"] = v.EndReason, ["recorded"] = v.Recorded, ["saveNote"] = v.SaveNote };
+            return node;
+        }
+
+        private static (int N, string? Error) StationNumber(string? station)
+        {
+            if (string.IsNullOrWhiteSpace(station)) return (1, null);
+            return int.TryParse(station, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) && n >= 1 ? (n, null) : (0, "station must be a number ≥ 1.");
+        }
+
+        /// <summary><c>GET /training/state?station=n</c> — where station n's flow stands.</summary>
+        public (JsonNode? Result, string? Error, int Status) GetTrainingState(string? station)
+        {
+            var (n, bad) = StationNumber(station); if (bad is not null) return (null, bad, 400);
+            var (f, e, st) = FlowOfStation(n);
+            return f is null ? (null, e, st) : (FlowNode(n, f), null, 200);
+        }
+
+        /// <summary>One flow action: <paramref name="act"/> returns null when the flow asked, else why not (409).</summary>
+        public (JsonNode? Result, string? Error, int Status) DriveTrainingFlow(string? station, Func<TrainingFlow, string?> act)
+        {
+            var (n, bad) = StationNumber(station); if (bad is not null) return (null, bad, 400);
+            var (f, e, st) = FlowOfStation(n);
+            if (f is null) return (null, e, st);
+            var why = act(f);
+            return why is null ? (new JsonObject { ["asked"] = true, ["flow"] = FlowNode(n, f) }, null, 200) : (null, why, 409);
+        }
+
+        /// <summary><c>POST /training/login {station, militaryId, pin}</c>.</summary>
+        public (JsonNode? Result, string? Error, int Status) TrainingLogin(string? station, string? militaryId, string? pin)
+        {
+            if (string.IsNullOrWhiteSpace(militaryId) || pin is null) return (null, "militaryId and pin are required.", 400);
+            return DriveTrainingFlow(station, f => f.LogIn(militaryId, pin));
+        }
+
+        /// <summary><c>POST /training/choose {station, step}</c> — the step by id (<c>"N-1"</c>).</summary>
+        public (JsonNode? Result, string? Error, int Status) TrainingChoose(string? station, string? step)
+        {
+            if (string.IsNullOrWhiteSpace(step)) return (null, "step is required (a plan step id such as N-1).", 400);
+            return DriveTrainingFlow(station, f => f.Choose(step));
+        }
+
+        /// <summary><c>POST /training/station {n, id}</c> — binds station n to a stations.json id (what the check-in screen's station setting does).</summary>
+        public (JsonNode? Result, string? Error, int Status) BindTrainingStation(int n, string? id)
+        {
+            if (TrainingHostInUse is null || TrainingSeatsInUse is not { } seats) return (null, NotHosted, 404);
+            if (n < 1 || string.IsNullOrWhiteSpace(id)) return (null, "n (≥ 1) and id (a stations.json id) are required.", 400);
+            seats.Bind(n, id);
+            return (new JsonObject { ["station"] = n, ["id"] = id }, null, 200);
         }
     }
 }

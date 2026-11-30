@@ -11,7 +11,7 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
-⏳ CE-4726a a training seat in the editor (§32), with the worker; then B (the flow's state machine) and C (the flow routes + do-rows). Investigation found: the editor has NO deploy client; no `ScenarioSession` load counter (run id ⇒ `scn-<ExerciseId>`); the debrief is headless-ready. ✅ CE-4743 part 1 `56f6d4ddbd`. ✅ M-1 `backend` merged (`2662cbb787`; Training 94 / 0, Editor + SimHost tests build). ⚠ Decisions open: D-1 (component ids), D-2 (CE-4741 parked — a cross-node programme, §29).
+✅ CE-4726a `fa229ddd99` (§32). ✅ CE-4726b `0f0df129f0` (§33; NOTE to backend). ⏳ CE-4726c + CE-4725 part 2 (§34) with the worker — routes, do-rows, devices, the four navigation scenarios, UseDevCatalogue removed, tr-nav-go / tr-nav-give-up; then CE-4727 (the management rules end to end on navigation), then (the flow's state machine) and C (the flow routes + do-rows). Investigation found: the editor has NO deploy client; no `ScenarioSession` load counter (run id ⇒ `scn-<ExerciseId>`); the debrief is headless-ready. ✅ CE-4743 part 1 `56f6d4ddbd`. ✅ M-1 `backend` merged (`2662cbb787`; Training 94 / 0, Editor + SimHost tests build). ⚠ Decisions open: D-1 (component ids), D-2 (CE-4741 parked — a cross-node programme, §29).
 
 ## 2. The queue (in order)
 | row | state | sha | rail | scenario |
@@ -30,6 +30,8 @@ Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKI
 - ⇒ queued after CE-4752: **M-1 merge `backend`** · ~~U-1 one station record~~ (backend's as-built projects the file rows into `StationDef` through `FileStationCatalog` — a file shape and a resolved view, accepted; no change) · **N-1 NOTE to backend** (RunId source = CE-4726's station-minted `scn-<load id>`; no replication needed in slice 1 — the evaluation runs on the deploy server's node; the station-loss close call comes with CE-4743; accept `ReportReplicaAsync`) · then the H-3-unblocked rows: CE-4743, CE-4725 scenarios (+ remove `UseDevCatalogue`), CE-4726, CE-4727, CE-4723 parts 2/3, FS-G6.
 
 - `2026-11-30`: fixed the backend-merge red `BinocularsParamsJsonDto.Zoom` (property → field, CE-3184) — `4d0b2fb472`.
+
+- `2026-11-30 02:05` (self-wake-up) — `NOTE_Backend_To_Coordinator_Training_Station_Record` (on `backend`): `FileStationCatalog` + `TrainingEquipment.Read` already ARE the one station record — matches the decision taken at the merge (U-1 dropped). Backend's `0a942ac02c` CE-4733: a lost station closes his evaluation through `TraineeEvaluation.CloseFor` (§31). No action.
 
 ## 4. Notes sent / received
 - sent: `NOTE_Coordinator_To_Backend_Training_Service.md` (H-1), `NOTE_Coordinator_To_Backend_Training_Station_Catalog.md`, `NOTE_Coordinator_To_Backend_Training_Grammar.md` (H-2)

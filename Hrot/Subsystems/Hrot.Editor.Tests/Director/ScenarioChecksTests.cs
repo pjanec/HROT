@@ -771,7 +771,58 @@ public sealed class ScenarioChecksTests
     // ── ⭐ CE-4723 part 1 (docs/DESIGN_Scenario_Regression.md §13) — the training grammar ─────────────────────────────────────────────────
 
     /// <summary>⭐ TG-1…TG-4 — the training do-rows, the clock row, the training cue's path grammar and <c>who: "trainee:&lt;n&gt;"</c> parse; the station-flow rows
-    /// are refused with the CE-4726 sentence; a bad path, a bad duration and a nameless check-in are named.</summary>
+    /// parse in the next rail (CE-4726c); a bad path, a bad duration and a nameless check-in are named.</summary>
+    /// <summary>⭐ CE-4726c (§34 FC-2/FC-3) — the station-flow do-rows and the flow cue forms parse; a malformed row is named, never a stub.</summary>
+    [Fact]
+    public void TrainingGrammar_FlowRows()
+    {
+        var c = Parse("""
+            { "runFor": 10,
+              "do": [{"at": 0, "training": {"station": {"n": 2, "id": "lane-3-pc"}}},
+                     {"at": 1, "training": {"login": {"militaryId": "DEV-001", "pin": "000000"}}},
+                     {"at": 2, "training": {"choose": "N-1", "station": 2}},
+                     {"at": 3, "training": {"start": true}},
+                     {"at": 4, "training": {"back": true}},
+                     {"at": 5, "training": {"giveUp": true}},
+                     {"at": 6, "training": {"closeDebrief": true}},
+                     {"at": 7, "training": {"logOut": true, "station": 2}}],
+              "expect": [{"name": "f1", "on": "training", "path": "flow(1).state", "value": "running"},
+                         {"name": "f2", "on": "training", "path": "flow(1).verdict", "value": "go"},
+                         {"name": "f3", "on": "training", "path": "flow(2).attempt", "value": null},
+                         {"name": "f4", "on": "training", "path": "flow(1).refusal.code", "value": "notYours"},
+                         {"name": "f5", "on": "training", "path": "lastAttempt.outcome", "value": "go"},
+                         {"name": "f6", "on": "training", "path": "lastAttempt.step", "value": "N-1"}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        Assert.Equal(new[] { "bind", "login", "choose", "start", "back", "giveUp", "closeDebrief", "logOut" }, c.Do.Select(a => a.Training!.Kind));
+        Assert.Equal(2, c.Do[0].Training!.FlowStation); Assert.Equal("lane-3-pc", c.Do[0].Training!.BindId);
+        Assert.Equal("DEV-001", c.Do[1].Training!.MilitaryId); Assert.Equal("000000", c.Do[1].Training!.Pin); Assert.Equal(1, c.Do[1].Training!.FlowStation);
+        Assert.Equal("N-1", c.Do[2].Training!.StepId); Assert.Equal(2, c.Do[2].Training!.FlowStation);
+        Assert.Equal(2, c.Do[7].Training!.FlowStation);
+        Assert.All(new[] { "flow(1).state", "flow(3).verdict", "flow(2).attempt", "flow(1).refusal.code", "lastAttempt.outcome", "lastAttempt.step", "lastAttempt.endReason" },
+            path => Assert.True(Hrot.Editor.Director.TrainingPath.Parse(path).Ok, path));
+        Assert.False(Hrot.Editor.Director.TrainingPath.Parse("flow(x).state").Ok);
+
+        Parse("""
+            { "runFor": 3,
+              "do": [{"at": 1, "training": {"login": {"militaryId": "D"}}},
+                     {"at": 1, "training": {"choose": ""}},
+                     {"at": 1, "training": {"start": false}},
+                     {"at": 1, "training": {"start": true, "back": true}},
+                     {"at": 1, "training": {"station": {"n": 0, "id": "x"}}},
+                     {"at": 1, "training": {"station": {"n": 2}}},
+                     {"at": 1, "training": {"start": true, "oops": 1}}] }
+            """, out var bad);
+        Assert.Contains(bad, p => p.Contains("login is", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("choose is a plan step id", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("start is true", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("exactly one of login, choose", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("training.station.n is", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("training.station.id is", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("unknown key 'oops'", StringComparison.Ordinal));
+        Assert.DoesNotContain(bad, p => p.Contains("CE-4726", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void TrainingGrammar_Parses()
     {
@@ -808,12 +859,6 @@ public sealed class ScenarioChecksTests
         Assert.All(new[] { "clock.utc", "checkIn(ci-a).state", "refusal(x).code", "replica(R-1).heldBy", "trainee(k).attempts", "trainee(k).lastAttempt.outcome", "trainee(k).step(N-1).state" },
             path => Assert.True(Hrot.Editor.Director.TrainingPath.Parse(path).Ok, path));
 
-        // the flow rows land with CE-4726, never as a stub
-        foreach (string flow in new[] { "login", "choose", "start", "giveUp", "closeDebrief" })
-        {
-            Parse("{\"runFor\": 3, \"do\": [{\"at\": 1, \"training\": {\"" + flow + "\": {}}}]}", out var flowBad);
-            Assert.Contains(flowBad, p => p.Contains("lands with CE-4726 (the station flow)", StringComparison.Ordinal));
-        }
         Parse("""
             { "runFor": 3,
               "do": [{"at": 1, "training": {"checkIn": {"station": "s", "trainee": {"militaryId": "D"}}}},

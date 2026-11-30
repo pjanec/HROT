@@ -468,6 +468,38 @@ namespace Hrot.Editor
         internal Hrot.Editor.AiShared.Rules.RulesBundle? RulesBundleForTest => _rulesBundle;
         /// <summary>⭐ CE-4722 — the training service this editor owns (what the debug routes and, later, the station flow talk to).</summary>
         public Hrot.Training.Hosting.TrainingHost? TrainingHost => _trainingSlot?.Current;
+        /// <summary>⭐ CE-4726a (§32 SE-2) — the editor's training seats: a deploy client per training station (the editor composes the server only). Disposed at the start and the end of every verify run (SE-4).</summary>
+        public Hrot.Editor.Director.TrainingSeats TrainingSeats => _trainingSeats ??= new Hrot.Editor.Director.TrainingSeats(
+            () => _node?.World, () => _node?.EntityMap, () => _node?.GeoTransform, () => _node?.NodeId ?? default, () => _trainingGate, TrainingFlowEnvironment);
+        private Hrot.Training.SpoolingTrainingService? _spooledService; private Hrot.Training.Hosting.TrainingHost? _spooledFor;
+
+        /// <summary>⭐ CE-4726b — the service every training flow calls: the editor's training host's, behind the SPOOL (§25: an attempt is written to disk before it is sent). The spool lives in this node's staging root, <c>…/nodes/node-N/training-spool/own</c> (a verify run's fresh host gets its own folder, so runs never share a spool).</summary>
+        private Hrot.Training.Contracts.ITrainingService? SpooledTrainingService()
+        {
+            var host = _trainingSlot?.Current;
+            if (host is null) return null;
+            if (!ReferenceEquals(host, _spooledFor))
+            {
+                string folder = System.IO.Path.Combine(Fdp.Toolkit.Orchestration.OrchestrationConstants.GetNodeStagingRoot(EditorNodeId), "training-spool", _trainingSlot!.InRun ? "run-" + Guid.NewGuid().ToString("N") : "own");
+                _spooledService = new Hrot.Training.SpoolingTrainingService(host.Service, folder, host.Clock);
+                _spooledFor = host;
+            }
+            return _spooledService;
+        }
+
+        private Hrot.Editor.Director.TrainingFlowEnv? TrainingFlowEnvironment()
+        {
+            if (_node is not { } node) return null;
+            var view = node.ClusterSlave.View;
+            var master = new Hrot.Presentation.DebugApi.OrchestrationBusMasterControl(() => _orchestrationBus);
+            return new Hrot.Editor.Director.TrainingFlowEnv(
+                World: () => _node?.World, State: () => view.State, ExerciseId: () => (Guid)view.ExerciseId, LoadedScenario: () => view.LastLoadScenario,
+                Send: master.Transition,
+                LoadFailed: id => view.OutcomeOf(id) is { } o && o.Status is not (Fdp.Toolkit.Orchestration.OrchestrationStatusCode.Success or Fdp.Toolkit.Orchestration.OrchestrationStatusCode.InProgress or Fdp.Toolkit.Orchestration.OrchestrationStatusCode.Pending) ? (o.Reason ?? o.Status.ToString()) : null,
+                Host: () => _trainingSlot?.Current, Service: SpooledTrainingService);
+        }
+        private Hrot.Editor.Director.TrainingSeats? _trainingSeats;
+        private Action? _tickTrainingSeats;
         internal Hrot.Editor.DebugApi.DebugApiService? DebugApiServiceForTest => _debugApiService;
         // ⭐ L-2 / CE-4320 — CE-4240's "open Mission summary when the exercise ends" moved INTO the RulesBundle (RulesBundle.WatchTheRun): every host that composes it now does it, and on Live start too
         private Fdp.Presentation.WindowManager.WindowManager? _rulesWindowManager;
@@ -1840,7 +1872,8 @@ namespace Hrot.Editor
                         units => new Hrot.Editor.Director.EditorVerifyWorld(() => _world, units,
                             hash => _behaviorRegistry != null && _behaviorRegistry.TryGetName(hash, out var n) ? n : null,
                             () => _debugApiService,
-                            () => _trainingSlot)),   // ⭐ CE-4723 (TG-5) — a verify run begins on a fresh training host through the editor's slot
+                            () => _trainingSlot,   // ⭐ CE-4723 (TG-5) — a verify run begins on a fresh training host through the editor's slot
+                            () => _trainingSeats?.Reset())),   // ⭐ CE-4726a (SE-4) — …and with no training seat: each is disposed at the run's start and end
                     WindowTabs: new Hrot.UI.Common.Map3D.Director.IDirectorWindowTab[] { new Hrot.Editor.Director.VerifyTab() },
                     EventAt:   EventAnchorAt,
                     TitleBarColor: Hrot.Editor.Windows.EditorWindowColor.TitleBar,
@@ -1968,7 +2001,8 @@ namespace Hrot.Editor
                         logSinks: () => Fdp.Core.Logging.MessageLogSinks.ForDiagnostics(
                             _wm?.MessageLogRegistry),
                         // ⭐ CE-4722 (§24 ED-2) — the editor's ONE training host, for /training/*. ⛔ The editor HOLDS it (the silent-default rule): a rail asserts it is passed.
-                        training: () => _trainingSlot?.Current);
+                        training: () => _trainingSlot?.Current,
+                        trainingSeats: () => TrainingSeats);
 
                     // ⭐⭐ MD-002 — the editor path has no PerspectiveScopedDispatcher, so it hands its own
                     //    kernel snapshot over directly. ⛔ On the cluster path this is NOT repeated: there
@@ -3325,6 +3359,8 @@ namespace Hrot.Editor
             //   this frame) and before the map's update (its held shot and its capture are served there). ⭐⭐ At most ONE step per frame
             //   (§0, R-3038) — the runner asserts it.
             using (Fdp.Core.AccessTrace.Scope("editor: film director")) _directorPack?.Tick();   // ⭐ A-1
+            // ⭐ CE-4726a (SE-2) — the training seats' frame, beside the director's: on the thread that owns the node's world (the sim's, when the node is staged)
+            if (_trainingSeats is { Count: > 0 } seats) { if (Staged) PostToSim("training seats", _tickTrainingSeats ??= () => seats.Tick()); else seats.Tick(deltaTime); }
             // ⭐ CE-4042 — --verify: start the run once the editor is Idle; leave with the verdict when it is done
             if (_directorPack != null)
                 _commandLineVerify?.Tick(_directorPack.Runner, _editorApp != null && UiClusterState == Fdp.Toolkit.Orchestration.ClusterState.Idle, _requestAppExit);
