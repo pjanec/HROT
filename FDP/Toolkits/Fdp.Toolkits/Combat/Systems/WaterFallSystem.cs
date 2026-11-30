@@ -24,6 +24,7 @@ namespace Fdp.Toolkit.Combat.Systems
         public const float FallDamage = 1.0e6f;
 
         private EntityRepository? _for;
+        private int _worldEpoch;
         private EntityQuery? _decks, _bodies;
         [Fdp.Core.WorldDerived("decks already handled: a fall is assessed once per deck")]
         private readonly HashSet<Entity> _handled = new();
@@ -38,6 +39,8 @@ namespace Fdp.Toolkit.Combat.Systems
             if (view is not EntityRepository repo || !repo.IsComponentTypeRegistered<StaticObstacle>() || !repo.IsComponentTypeRegistered<Health>()
                 || !repo.IsComponentTypeRegistered<SimTransform>() || !repo.HasSingletonManaged<TerrainWorld>()) return;
             var world = repo.GetSingletonManaged<TerrainWorld>();
+            // ⭐ CE-4772 — the world boundary: the next run's decks may take the same handles, and a handled one would never be assessed
+            if (Fdp.Toolkit.Replication.Services.WorldEpoch.Moved(view, ref _worldEpoch)) _handled.Clear();
             if (world == null || !world.HasObstacleDecks) { if (_handled.Count > 0) _handled.Clear(); return; }
             if (!ReferenceEquals(repo, _for) || _decks == null || _bodies == null)
             {

@@ -128,6 +128,7 @@ namespace Fdp.Toolkit.Behavior.Devices
     /// <c>SourceSeq</c> not above that source's last) is dropped. ⭐ The bookkeeping (per field: the writer's priority and when; per source: its last seq) is
     /// this object's own, never recorded (a wall time in recorded state would make the recording depend on the wall clock). 0 B per steady frame.
     /// </summary>
+    [Fdp.Core.WorldDerived("bookkeeping of the input events HEARD (per device: the writer priority and wall time of each field, the last sequence per source): a window of seconds, never recorded; a stale entry re-bases at the next event of a new station and loses nothing the world holds")]
     public sealed class DeviceInputMerge
     {
         /// <summary>How long a higher-priority writer holds a field (s, wall) — D-139.</summary>

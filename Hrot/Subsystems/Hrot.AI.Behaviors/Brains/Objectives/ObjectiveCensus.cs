@@ -166,6 +166,14 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             foreach (var e in world.Query().With<Hrot.Common.TraineeOf>().With<SimTransform>().Build()) into.Add(e);
         }
 
+        /// <summary>⭐ CE-4776 (§43 OS-2) — the <see cref="Hrot.Common.TraineeOf"/> men whose <c>Site</c> is the entity with network id <paramref name="siteNetworkId"/>; nothing for 0 (no site: never "every trainee"). The same declared read as <see cref="Trainees"/>; no allocation.</summary>
+        public static void TraineesAtSite(EntityRepository world, int siteNetworkId, List<Entity> into)
+        {
+            if (siteNetworkId == 0 || !world.IsComponentTypeRegistered<Hrot.Common.TraineeOf>()) return;
+            foreach (var e in world.Query().With<Hrot.Common.TraineeOf>().With<SimTransform>().Build())
+                if (world.GetComponentRO<Hrot.Common.TraineeOf>(e).Site.NetworkId == siteNetworkId) into.Add(e);
+        }
+
         /// <summary>⭐ S7 P-5 — every living man of <paramref name="side"/>, whoever his unit (a respawned bot is in no roster): added to <paramref name="into"/>.</summary>
         public static void MenOfSide(EntityRepository world, ForceId side, List<Entity> into)
         {

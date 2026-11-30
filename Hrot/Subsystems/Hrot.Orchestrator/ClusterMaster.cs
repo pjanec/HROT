@@ -821,7 +821,9 @@ public sealed partial class ClusterMaster : IDisposable
         // Broadcast AbortTransaction + PrepareState(Standby) to surviving nodes only.
         var survivingIds = new List<int>(_roster.ActiveNodes.Keys);
         FanOutNodeOp(NodeOpType.AbortTransaction, Guid.NewGuid(), null, survivingIds);
-        FanOutNodeOp(NodeOpType.PrepareState,     Guid.NewGuid(), (int)ClusterState.Idle, survivingIds);
+        // ⭐ CE-4773 — the payload of a PrepareState is an EditLoadHandlerPayload (as at every other fan-out): the bare `(int)ClusterState.Idle` that stood here crossed the wire as `0`, and every
+        //   surviving node's slave translator threw a JsonException deserialising it into NodeTransitionPayloadDto, out of its Tick, the moment any node was lost.
+        FanOutNodeOp(NodeOpType.PrepareState,     Guid.NewGuid(), new EditLoadHandlerPayload(null, false, FdpClusterState.Idle), survivingIds);
 
         // The bootstrap latch stays engaged (set above) until the mandatory node / role returns (CheckBootstrapLatch).
     }

@@ -20,6 +20,7 @@ namespace Fdp.Toolkit.Behavior.Devices
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     [ComponentId(GlobalComponentIds.ControlledEntities)]
+    [DataPolicy(DataPolicy.Default)]   // ⭐ CE-4772 — declared: authored world state, recorded and saved (what it got by default; the doc above says so)
     public struct ControlledEntities
     {
         public const int Count = 4;

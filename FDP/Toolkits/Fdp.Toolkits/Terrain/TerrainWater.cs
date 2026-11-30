@@ -12,6 +12,7 @@ namespace Fdp.Toolkit.Terrain
     /// into a river from dry ground — <c>CarKinematicsSystem.FinishMove</c>). Built once per surface LIST (a derived world shares its parent's surfaces, so it
     /// shares the index too); a query allocates nothing.
     /// </summary>
+    [Fdp.Core.WorldDerived("a pure function of the terrain's water polygons, rebuilt on demand (TerrainWater.Of); holds no entity and no run state")]
     public sealed class TerrainWater
     {
         private const float Bin = 32f;

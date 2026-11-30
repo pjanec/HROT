@@ -302,6 +302,7 @@ namespace Fdp.Toolkit.Behavior.Systems
         /// ⚠ False = this host has none: the ingress publishes the order itself. ⛔ A host that registers the tactical system must set it — <c>CgfLogicPack</c>
         /// does, with a forwarding rail (the silent-default rule).
         /// </summary>
+        [field: Fdp.Core.NotState("host wiring set once at composition (CgfLogicPack), never changed during a run")]
         public bool TasksTakenByOrders { get; set; }
 
         /// <summary>
@@ -312,6 +313,7 @@ namespace Fdp.Toolkit.Behavior.Systems
         public Fdp.Toolkit.Behavior.TacticalOrderMapper.IntentClearRegistry? Holds { get; set; }
 
         /// <summary>⭐ <c>CE-3494</c> — units whose authored intent was applied since this system was built (a test / diagnostics probe).</summary>
+        [field: Fdp.Core.WorldDerived("diagnostic counter (a test / diagnostics probe)")]
         public int IntentsApplied { get; private set; }
 
         [Fdp.Core.FrameScratch("scratch — cleared at the top of each apply and filled from this frame's world")]

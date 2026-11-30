@@ -36,6 +36,7 @@ namespace Hrot.ScenarioEditor.Map
         private Task<int>? _enemy;
         [Fdp.Core.SessionState("pending interactive two-point pick task of the menu UI, not the world")]
         private Task<(Fdp.Core.WorldPoint A, Fdp.Core.WorldPoint B)>? _segment;   // ⭐ CE-6500 — the order's two required map points, in one gesture
+        [Fdp.Core.SessionState("the two field names the pending two-point pick (_segment) fills: UI gesture state, not the world")]
         private string? _segmentFirst, _segmentSecond;   // ⭐ CE-6500 — the two fields it fills
         [Fdp.Core.WorldDerived("editor UI pending-pick unit; lost pick cancels, sim unaffected")]
         private int _unit;

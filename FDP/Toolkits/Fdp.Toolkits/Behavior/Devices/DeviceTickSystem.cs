@@ -30,14 +30,17 @@ namespace Fdp.Toolkit.Behavior.Devices
         private EntityQuery? _devices;
         private EntityRepository? _queryFor;
         // a device whose start was REFUSED (an unknown behaviour, the gate) is not retried every frame: no string, no allocation — until its run changes
+        [Fdp.Core.WorldDerived("a retry guard keyed by entity index + the run's InstanceId: a stale entry (another world) has another InstanceId and costs one retry, never a wrong answer")]
         private readonly System.Collections.Generic.Dictionary<int, uint> _refusedAtInstance = new();
 
         /// <summary>⭐ SD-S5v (D-138) — the device-side merge of every source's sparse input events (its own wall clock and bookkeeping; a rail sets the clock).</summary>
         public DeviceInputMerge Merge { get; } = new();
 
         /// <summary>Starts ever made (a rail reads it; never reset).</summary>
+        [field: Fdp.Core.WorldDerived("diagnostic counter (rails)")]
         public int Starts { get; private set; }
         /// <summary>⭐ CE-4735 — devices whose params the strict check refused at their start (each runs nothing; the log names why).</summary>
+        [field: Fdp.Core.WorldDerived("diagnostic counter (rails)")]
         public int Refused { get; private set; }
 
         public DeviceTickSystem(BehaviorRegistry registry, BehaviorIngressSystem ingress, bool gateOnAuthority = false)

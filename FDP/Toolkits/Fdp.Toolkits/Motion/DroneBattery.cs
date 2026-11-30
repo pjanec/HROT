@@ -16,6 +16,7 @@ namespace Fdp.Toolkit.Motion
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     [ComponentId(GlobalComponentIds.DroneBattery)]
+    [DataPolicy(DataPolicy.Default)]   // ⭐ CE-4772 — declared: world state, recorded and saved (the authored start survives a load; what it got by default)
     public struct DroneBattery
     {
         /// <summary>The charge left, 1 = full … 0 = empty.</summary>

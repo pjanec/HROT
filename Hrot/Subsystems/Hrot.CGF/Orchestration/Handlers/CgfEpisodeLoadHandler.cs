@@ -143,7 +143,7 @@ namespace Hrot.CGF.Orchestration.Handlers
         private Task<object?> PrepareCourseEpisode(EpisodeSpec spec)
         {
             string at = spec.At!.TrimStart('@');
-            if (!TryFindPlace(_world, at, out var position, out var headingDeg))
+            if (!TryFindPlace(_world, at, out var position, out var headingDeg, out int siteNetworkId))
             {
                 Fdp.Core.Logging.FdpLog<CgfEpisodeLoadHandler>.Warn(
                     $"[Episode] course '{spec.Course}' of episode {spec.EpisodeId}: no place '{at}' on this node — not participating.");
@@ -154,15 +154,15 @@ namespace Hrot.CGF.Orchestration.Handlers
             var guid = EntityGuidDerivation.Derive((Guid)spec.EpisodeId, "episode-course:" + spec.Course);
             _pendingRequests = new[]
             {
-                MacroInstanceRequest.Build(spec.Course!, position, new Bearing(headingDeg), spec.ArgsJson ?? "{}", guid, new EpisodeTag { EpisodeId = spec.EpisodeId }),
+                MacroInstanceRequest.Build(spec.Course!, position, new Bearing(headingDeg), spec.ArgsJson ?? "{}", guid, new EpisodeTag { EpisodeId = spec.EpisodeId, SiteNetworkId = siteNetworkId }),   // ⭐ CE-4776 (§43 OS-1) — the site travels on the tag
             };
             _pendingIsParticipating = true;
             return Task.FromResult<object?>(null);
         }
 
-        private static bool TryFindPlace(EntityRepository world, string key, out WorldPoint position, out float headingDeg)
+        private static bool TryFindPlace(EntityRepository world, string key, out WorldPoint position, out float headingDeg, out int siteNetworkId)
         {
-            position = default; headingDeg = 0f;
+            position = default; headingDeg = 0f; siteNetworkId = 0;
             if (!world.IsComponentTypeRegistered<RefKey>() || !world.IsComponentTypeRegistered<SimTransform>()) return false;
             foreach (var e in world.Query().With<RefKey>().With<SimTransform>().Build())
             {
@@ -170,6 +170,7 @@ namespace Hrot.CGF.Orchestration.Handlers
                 ref readonly var t = ref world.GetComponentRO<SimTransform>(e);
                 position = t.Position;
                 headingDeg = Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(t.Rotation);
+                siteNetworkId = world.IsComponentTypeRegistered<NetworkIdentity>() && world.HasComponent<NetworkIdentity>(e) ? world.GetComponentRO<NetworkIdentity>(e).Value : 0;   // ⭐ CE-4776 — the place IS the site
                 return true;
             }
             return false;
