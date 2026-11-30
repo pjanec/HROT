@@ -11,7 +11,7 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
-⏳ CE-4726a a training seat in the editor (§32), with the worker; then B (the flow's state machine) and C (the flow routes + do-rows). Investigation found: the editor has NO deploy client; no `ScenarioSession` load counter (run id ⇒ `scn-<ExerciseId>`); the debrief is headless-ready. ✅ CE-4743 part 1 `56f6d4ddbd`. ✅ M-1 `backend` merged (`2662cbb787`; Training 94 / 0, Editor + SimHost tests build). ⚠ Decisions open: D-1 (component ids), D-2 (CE-4741 parked — a cross-node programme, §29).
+✅ CE-4726a `fa229ddd99` (§32). ⏳ CE-4726b the flow's state machine — designing; then (the flow's state machine) and C (the flow routes + do-rows). Investigation found: the editor has NO deploy client; no `ScenarioSession` load counter (run id ⇒ `scn-<ExerciseId>`); the debrief is headless-ready. ✅ CE-4743 part 1 `56f6d4ddbd`. ✅ M-1 `backend` merged (`2662cbb787`; Training 94 / 0, Editor + SimHost tests build). ⚠ Decisions open: D-1 (component ids), D-2 (CE-4741 parked — a cross-node programme, §29).
 
 ## 2. The queue (in order)
 | row | state | sha | rail | scenario |
