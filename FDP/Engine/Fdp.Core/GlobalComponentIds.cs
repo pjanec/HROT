@@ -1458,6 +1458,11 @@ namespace Fdp.Core
         /// <summary><c>TerrainFeature</c> — ⭐ O-4 (CE-4415, §18c): one placed terrain feature (a house in v1: template, heading, pad); its position is the entity's <c>SimTransform</c>. Authored, saved.</summary>
         public const int TerrainFeature = 495;
 
+        /// <summary><c>EvaluationClose</c> — ⭐ CE-4742 (docs/designs/training/DESIGN_Training_Data_And_Rules.md §28 PC-1): an evaluation macro INSTANCE's own close — Closing / Ended,
+        /// when, why — beside the exercise's <c>ExerciseResult</c>; absent = Running. Unmanaged, recorded, NoScenario, brain-local. ⚠ 492: the coordinator block 476–495 has no other id
+        /// free; 492 is only a test-local struct's (<c>VariantFormsTests.PresetSpeed</c>, left free in production — the 487–491 / 493 precedent; that suite never registers this type).</summary>
+        public const int EvaluationClose = 492;
+
         /// <summary><c>LiveTerrainBakeInfo</c> — ⭐ terrain authoring U-3 / U-6 (docs/DESIGN_Terrain_Authoring.md §15a): the editor's live bake published to its views (the block outlines, the dirty rectangles). A node-local managed
         /// singleton, never saved, recorded or sent. ⚠ 496 measured free in backend, ui, behaviors and coordinator 2026-11-11 (the highest in use was 495).</summary>
         public const int LiveTerrainBakeInfo = 496;

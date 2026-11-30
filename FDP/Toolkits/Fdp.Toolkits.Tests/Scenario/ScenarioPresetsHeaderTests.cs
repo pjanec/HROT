@@ -57,5 +57,28 @@ namespace Fdp.Toolkits.Tests.Scenario
             Assert.False(new PresetVariant(PresetVariantKind.Number, 3).Saveable);
             Assert.False(PresetVariant.RandomEachRun.Saveable);
         }
+
+        /// <summary>⭐ CE-4725 HB-1 — the opaque <c>Training</c> block is written and read back verbatim; a header without one is unchanged.
+        /// 🔴 Red-proof (compiles): dropping the <c>Write</c> of "Training" ⇒ red.</summary>
+        [Fact]
+        public void ScenarioHeader_TrainingRoundTrips()
+        {
+            var training = JsonNode.Parse("""{"version":3,"area":"navigation","level":1,"kind":"training","evaluation":"@TraineeEvaluation","timeLimitSeconds":900,"start":{"x":1.5,"y":2},"debrief":null}""")!.AsObject();
+            var h = new ScenarioHeader("Hrot.Scenario") { Training = training };
+            Assert.True(ScenarioHeaderJson.HasAny(h));
+            var node = new JsonObject();
+            ScenarioHeaderJson.Write(node, h);
+            Assert.Equal(training.ToJsonString(), node["Training"]!.ToJsonString());
+            Assert.NotSame(training, node["Training"]);   // a deep clone, never shared
+            var back = ScenarioHeaderJson.Read(new JsonObject { ["Header"] = node })!.Training!;
+            Assert.Equal(training.ToJsonString(), back.ToJsonString());
+            Assert.NotSame(node["Training"], back);
+            Assert.Equal("navigation", ScenarioHeaderJson.Read(JsonNode.Parse("""{"header":{"training":{"area":"navigation"}}}""")!.AsObject())!.Training!["area"]!.GetValue<string>());   // either key case
+
+            var plain = new JsonObject();
+            ScenarioHeaderJson.Write(plain, new ScenarioHeader("Hrot.Scenario") { Kind = "macro" });
+            Assert.False(plain.ContainsKey("Training"));
+            Assert.Null(ScenarioHeaderJson.Read(new JsonObject { ["Header"] = plain })!.Training);
+        }
     }
 }

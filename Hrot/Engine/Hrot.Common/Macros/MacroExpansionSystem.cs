@@ -143,6 +143,10 @@ namespace Hrot.Common.Macros
                 Finish(repo, e, MacroExpansionState.Failed, $"{left} of {intent.Awaited.Count} macro entities never appeared");
         }
 
+        /// <summary>⭐ CE-4740 (§26 EP-2) — the instance's own <see cref="EpisodeTag"/>, or null: what every entity it expands into is created with.</summary>
+        private static EpisodeTag? EpisodeOf(EntityRepository repo, Entity e)
+            => repo.IsComponentTypeRegistered<EpisodeTag>() && repo.HasComponent<EpisodeTag>(e) ? repo.GetComponentRO<EpisodeTag>(e) : null;
+
         private void Begin(EntityRepository repo, Entity e)
         {
             if (_expander is null)
@@ -163,7 +167,7 @@ namespace Hrot.Common.Macros
                 : EntityGuidDerivation.Derive(Guid.Empty, "instance:" + instanceId);   // a transient instance (SR-167's runtime case is S3b)
             var anchor = repo.HasComponent<SimTransform>(e) ? repo.GetComponentRO<SimTransform>(e) : default;
 
-            var result = _expander.Expand(mi, instanceId, guid, _localNode, anchor, Fdp.Toolkit.Scenario.LiveRefScope.Of(repo), _idAllocator, VariantOf(repo));
+            var result = _expander.Expand(mi, instanceId, guid, _localNode, anchor, Fdp.Toolkit.Scenario.LiveRefScope.Of(repo), _idAllocator, VariantOf(repo), EpisodeOf(repo, e));
             if (!result.Ok)
             {
                 FdpLog<MacroExpansionSystem>.Error($"[Macros] instance #{instanceId} '{mi.Macro}' failed: {result.Failure}");
@@ -363,7 +367,7 @@ namespace Hrot.Common.Macros
             Guid guid = repo.IsComponentTypeRegistered<EntityGuid>() && repo.HasComponent<EntityGuid>(e) ? repo.GetComponentRO<EntityGuid>(e).Value
                       : EntityGuidDerivation.Derive(Guid.Empty, "instance:" + instanceId);
             var scope = Fdp.Toolkit.Scenario.LiveRefScope.Of(repo);
-            var now = _expander!.Expand(mi, instanceId, guid, _localNode, anchor, scope, _idAllocator, VariantOf(repo));
+            var now = _expander!.Expand(mi, instanceId, guid, _localNode, anchor, scope, _idAllocator, VariantOf(repo), EpisodeOf(repo, e));
             if (!now.Ok)
             {
                 FdpLog<MacroExpansionSystem>.Error($"[Macros] instance #{instanceId} re-expansion of '{mi.Macro}' failed: {now.Failure} — its entities are left as they were");
@@ -443,7 +447,7 @@ namespace Hrot.Common.Macros
             var anchor = target.Anchor;
             var mi = target.Instance;
             var now = new MacroExpander.Result(children, null);
-            var before = _expander!.Expand(with.Instance, instanceId, guid, _localNode, with.Anchor, scope, new Hrot.Core.Network.SequentialIdAllocator(), VariantOf(repo));
+            var before = _expander!.Expand(with.Instance, instanceId, guid, _localNode, with.Anchor, scope, new Hrot.Core.Network.SequentialIdAllocator(), VariantOf(repo), EpisodeOf(repo, e));
             var madeBefore = new HashSet<Guid>();
             var beforeByGuid = new Dictionary<Guid, EntityCreationRequest>();
             foreach (var c in before.Children) { madeBefore.Add(GuidOf(c)); beforeByGuid[GuidOf(c)] = c; }

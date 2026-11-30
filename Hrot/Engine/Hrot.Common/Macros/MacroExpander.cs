@@ -74,14 +74,16 @@ namespace Hrot.Common.Macros
         /// <param name="idAllocator">Fresh network ids for the children (SR-151).</param>
         /// <param name="variant">⭐ macros S3b B2 — the run's variant (<see cref="ScenarioVariants"/>): presence and one-of-N inside the files, salted
         /// by each instance's GUID. 0 = as authored.</param>
+        /// <param name="episode">⭐ CE-4740 (§26 EP-2) — the instance's <see cref="EpisodeTag"/> when it carries one: EVERY child (at every nesting level) is created WITH it in
+        /// its creation components, so the episode recorder and <c>PhaseOf</c> see it from the first tick. Null ⇒ the children are exactly as before (EP-3).</param>
         public Result Expand(MacroInstance instance, int instanceNetworkId, Guid instanceGuid, NodeId owner, SimTransform anchor,
-                             IRefScope? outside, INetworkIdAllocator idAllocator, int variant = 0)
+                             IRefScope? outside, INetworkIdAllocator idAllocator, int variant = 0, EpisodeTag? episode = null)
         {
             var children = new List<EntityCreationRequest>();
             var top = new ScenarioHeader?[1];
             try
             {
-                Flatten(instance, instanceNetworkId, instanceGuid, owner, anchor, outside, idAllocator, new List<string>(), children, top, variant);
+                Flatten(instance, instanceNetworkId, instanceGuid, owner, anchor, outside, idAllocator, new List<string>(), children, top, variant, episode);
                 return new Result(children, null, top[0]?.EffectiveMaxShift ?? ScenarioHeader.DefaultMaxShift, top[0]?.Relocatable ?? true);
             }
             catch (Refused r) { return new Result(Array.Empty<EntityCreationRequest>(), r.Message); }
@@ -90,7 +92,7 @@ namespace Hrot.Common.Macros
         }
 
         private void Flatten(MacroInstance mi, int instanceId, Guid instanceGuid, NodeId owner, SimTransform anchor, IRefScope? outside,
-                             INetworkIdAllocator ids, List<string> path, List<EntityCreationRequest> into, ScenarioHeader?[] top, int variant)
+                             INetworkIdAllocator ids, List<string> path, List<EntityCreationRequest> into, ScenarioHeader?[] top, int variant, EpisodeTag? episode)
         {
             string here = path.Count == 0 ? mi.Macro : string.Join(" / ", path) + " / " + mi.Macro;
             if (path.Contains(mi.Macro, StringComparer.Ordinal))
@@ -132,13 +134,14 @@ namespace Hrot.Common.Macros
                     for (int i = comps.Count - 1; i >= 0; i--)
                         if (comps[i] is ParamBindings or MacroExpansionStatus) comps.RemoveAt(i);   // SR-168: a transient child never needs them · set below for a nested instance
                     comps.Add(new MacroOrigin { Instance = new EntityRef(instanceId), Local = local });
+                    if (episode is { } tag && !comps.OfType<EpisodeTag>().Any()) comps.Add(tag);   // ⭐ CE-4740 EP-2 — the instance's episode, in the CREATION components
 
                     // a nested instance: flatten it NOW from its file (its transform is already moved, so the transforms compose — SR-155)
                     if (comps.OfType<MacroInstance>().FirstOrDefault() is { } nested)
                     {
                         var nestedAnchor = comps.OfType<SimTransform>().FirstOrDefault();
                         path.Add(mi.Macro);
-                        try { Flatten(nested, r.PreAllocatedNetworkId, childGuid, owner, nestedAnchor, outside, ids, path, into, top, variant); }
+                        try { Flatten(nested, r.PreAllocatedNetworkId, childGuid, owner, nestedAnchor, outside, ids, path, into, top, variant, episode); }
                         finally { path.RemoveAt(path.Count - 1); }
                         comps.Add(new MacroExpansionStatus { State = MacroExpansionState.Done });   // E-2: never expanded again
                     }

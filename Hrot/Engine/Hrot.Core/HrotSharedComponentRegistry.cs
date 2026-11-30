@@ -294,6 +294,7 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.ScenarioRules.ObjectiveLinks>();    // ⭐ rules S1-a — an objective's subject / parent, on every node
         world.RegisterComponent<Fdp.Toolkit.ScenarioRules.RuleLeaves>();        // ⭐ rules V-3 — a trigger's when-leaves with their live values, on every node (dtRuleLeaves)
         world.RegisterComponent<Fdp.Toolkit.ScenarioRules.ExerciseResult>();    // ⭐ rules S2-e — the exercise's phase and outcome per side, on every node (dtExerciseResult)
+        world.RegisterComponent<Fdp.Toolkit.ScenarioRules.EvaluationClose>();   // ⭐ CE-4742 — an evaluation instance's own close (492), brain-local, recorded
         world.RegisterManagedComponent<Fdp.Toolkit.ScenarioRules.Actions.ActionArgs>();   // ⭐ rules S2-d — the step lists an entity's actions run (immutable record, 428)
         world.RegisterManagedComponent<Fdp.Toolkit.ScenarioRules.RuleEdit>();              // ⭐ rules ② — a live edit of a rule's params (immutable record, 433), brain-local
         world.RegisterComponent<Fdp.Toolkit.ScenarioRules.RuleControl>();                  // ⭐ rules V-4 — a rule entity's runtime control (430), brain-local

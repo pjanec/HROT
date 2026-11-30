@@ -137,7 +137,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             s.Target = 0f; s.Score = 0f;
             var t = ObjectiveChildren.Of(world, self);
             s.ProgressCur = t.Closed; s.ProgressNeed = t.Count;
-            bool done = ExerciseResult.PhaseOf(world) != ExercisePhase.Running && t.Closed >= t.Count;
+            bool done = ExerciseResult.PhaseOf(world, self) != ExercisePhase.Running && t.Closed >= t.Count;
             string reason = $"{s.Value:0.##} points from {n} member(s)";
             ObjectiveHost.Settle(ref s, Kind, done ? ObjectiveState.Achieved : ObjectiveState.Active, note.Length == 0 ? reason : reason + "; " + note, now);
         }

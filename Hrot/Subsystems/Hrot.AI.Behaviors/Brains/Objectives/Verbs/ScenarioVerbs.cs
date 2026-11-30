@@ -200,6 +200,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives.Verbs
                         if (r0.Phase == ExercisePhase.Ended) return;
                         r0.Phase = ExercisePhase.Closing; r0.Reason = reason;
                     }
+                    ClosePhaseIndex.Invalidate(w);   // ⭐ CE-4742 — outside a phase the next objective reads the new phase at once, as the per-call query did
                     Fdp.Core.Logging.FdpLog<Log>.Info($"exercise closing ({reason}) at {now:0.###} s");
                 });
                 s.Began = 1; s.StartedAt = (SimInstant)now;
@@ -220,6 +221,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives.Verbs
                 r.Phase = ExercisePhase.Ended; r.EndedAt = (SimInstant)now;
                 if (!w.Bus.IsRegistered<ExerciseEndedEvent>()) w.Bus.Register<ExerciseEndedEvent>();
                 w.Bus.Publish(new ExerciseEndedEvent { EndedAt = (SimInstant)now });
+                ClosePhaseIndex.Invalidate(w);
                 Fdp.Core.Logging.FdpLog<Log>.Info($"exercise ended at {now:0.###} s: Friend {r.Friend.Outcome} {r.Friend.Score:0.00}, Hostile {r.Hostile.Outcome} {r.Hostile.Score:0.00}");
             });
             return NodeStatus.Success;

@@ -2,7 +2,7 @@
 state: LIVE
 build-state: §19 the store BUILT (CE-4716); §20 the rules engine BUILT (CE-4718, CE-4717); the rest DESIGN — a pre-implementation DRAFT of every file format, rule and API shape, written to expose gaps (user, `2026-11-29`); not built
 updated: 2026-11-29 (§20 the RULES ENGINE ready to build — pure functions, CE-4718 before CE-4717) · 2026-11-29 (§19 the STORE ready to build — ITrainingStore, JsonFolderTrainingStore, the records, ST-1–ST-8 and its rails; CE-4716) · 2026-11-29 (§18 the second review folded in: one id table (runId per run, the station mints the attempt id, the role in runKey), MacroInsertion copies EpisodeTag, every verdict is his member root, a per-instance close, the episode payload grows and Stop is two steps, late joiners evaluated over their own window, death / respawn, the replication table; ids prefixed TDR-) · 2026-11-29 (§17 the stored attempt distinguishes scenario and episode runs: the run union, runKey, runId, verdictSource, the sim window, the recording union, attempt schemaVersion 2) · 2026-11-29 (§16 the episode's final evaluation: the exercise's closing machinery scoped by ONE PhaseOf(world, self), EpisodeResult, EndEpisode sharing EndExercise's code, ending ≠ removing) · 2026-11-29 (§15 a plan step runs a SCENARIO or an EPISODE (run: {scenario} | {episode, host, args}); the training block in the run's own file; host scenarios; the flow's two load paths; EpisodeResult; slice 1 builds the scenario path only) · 2026-11-29 (§14 a worked example: the nav-basic plan, one trainee through 8 attempts with exact numbers, the variants guided / in-order / release / no re-training; the TR-S2a rails) · 2026-11-29 (§13 unlocking / recommending / imposing in one picture — criteria are data, evaluation only in the service, the recommender's policy chosen per plan) · 2026-11-29 (§12 the async ITrainingService, simplified: Task + Result<T> with refusals as values, the flow polls in its tick) · 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
-current-answer: ⭐ §26 macro insertion carries the episode (CE-4740, READY-TO-BUILD) · ⭐ §25 the spool (CE-4721, BUILT — see its AS BUILT) · ⭐ §24 the editor's service + debug routes + test clock (CE-4722, BUILT — see its AS BUILT) · ⭐ §23 the embedded service (CE-4720, BUILT — see its AS BUILT) · ⭐ §22 the seed (CE-4719, BUILT — see its AS BUILT) · ⭐ §21 the service contract + fake (H-1, BUILT — see its AS BUILT) · ⭐ §20 the rules engine (CE-4718 + CE-4717, BUILT — see its AS BUILT) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
+current-answer: ⭐ §30 the HTTP host + remote client (CE-4752, READY-TO-BUILD) · ⭐ §29 CE-4741 measured, parked (D-2) · ⭐ §28 the per-instance close (CE-4742, BUILT — see its AS BUILT) · ⭐ §27 the header Training block + header step catalogue (CE-4725 part 1, BUILT — see its AS BUILT) · ⭐ §26 macro insertion carries the episode (CE-4740, BUILT — see its AS BUILT) · ⭐ §25 the spool (CE-4721, BUILT — see its AS BUILT) · ⭐ §24 the editor's service + debug routes + test clock (CE-4722, BUILT — see its AS BUILT) · ⭐ §23 the embedded service (CE-4720, BUILT — see its AS BUILT) · ⭐ §22 the seed (CE-4719, BUILT — see its AS BUILT) · ⭐ §21 the service contract + fake (H-1, BUILT — see its AS BUILT) · ⭐ §20 the rules engine (CE-4718 + CE-4717, BUILT — see its AS BUILT) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §22 — §8's `data/shared/training/` (the seed's source is `<repo>/training/`, SD-1) · ⛔ SUPERSEDED by §21 — §12's `AttemptId(Guid)`, its server-issued id, `ScenarioStamp` in StartAttempt and the DTO names StepState / Recommendation (SC-2, SC-3) · ⛔ SUPERSEDED by §18 — S-3 and §17.1's id rows (one id table, TDR-1) · V-3's episode Outcome as the verdict (TDR-3) · G-4b's station-side TraineeOf stamp (stations §19 TST-4) · P-3 / P-6 where they mint ids (TDR-1) · ⛔ SUPERSEDED by §17 — §4.5's attempt `scenario` field and §12's ScenarioStamp / AttemptDraft shape (now the run union, schemaVersion 2) · ⛔ SUPERSEDED by §15 — §4.2's step field "scenario" (now "run", read compatibly) · §12's ScenarioStamp (now RunStamp) · ⛔ SUPERSEDED by §10 — §3's `trainee` / `root` / in-scenario `indicators` (G-5c) · §6 StartAttempt at the Start button (G-4b) · §9 G-14 erase (deleted instead) · the §7 sequence's StartAttempt position
 known-conflict: none
@@ -1630,3 +1630,182 @@ CREATION components, so no entity ever exists for a tick without its episode (CL
 **The rails:** `InsertedMacro_CarriesTheEpisode` (an inserter with `EpisodeTag e` inserts a macro; on the first tick the instance AND every expanded entity
 carry `e`) · `InsertedMacro_WithoutAnEpisode_Unchanged` · the existing macro / objective rails and two macro scenarios unchanged. ⚠ The plan's
 `tr-episode-macro-tag` scenario needs the `episode` do-row (FS-G4, CE-4741) — it lands with CE-4741.
+
+## 27. The scenario header's `Training` block and the HEADER STEP CATALOGUE, READY-TO-BUILD *(CE-4725 part 1)*
+
+⭐ §3 / §10 G-5c / §9 G-2 as code: the scenario header carries its `Training` block, the evaluation macro's header carries `Training {root, indicators}`, and
+the service learns what each plan step trains by READING those headers (content, read-only) — the `IStepCatalog` form promised in §23 SV-7.
+
+**INVENTORY (§27):** `FDP/Toolkits/Fdp.Toolkits/Scenario/ScenarioHeader.cs` (`ScenarioHeader` record: `Features`, `Kind`, `Params`, `Anchor`, `MaxShift`,
+`Presets` …; `ScenarioHeaderJson.HasAny / Write / Read` — the ONE place header JSON is read and written; PascalCase keys) · §10's revised scenario block
+(`version, area, level, kind, debrief, role, start, evaluation, timeLimitSeconds`) and the macro block (`root`, `indicators[]`) · the built `IStepCatalog` /
+`InMemoryStepCatalog` / `TrainingHost.UseDevCatalogue()` (temporary, Scenario Regression §13 as-built ②) · `Store_OnlyTheStoreTouchesFiles` (IO allowed only in
+the store and the spool) · Coverage could not be checked.
+
+```mermaid
+classDiagram
+  direction LR
+  class ScenarioHeader { <<FDP — existing>> + Training: JsonObject? — opaque to FDP, round-tripped verbatim }
+  class ScenarioHeaderJson { <<FDP — existing, the ONE reader / writer>> + "Training" in HasAny · Write · Read }
+  class HeaderStepCatalog { <<Hrot.Training — NEW, read-only content>> scenariosRoot · macrosRoot · Step(plan, step) → StepInfo · Scenario(path) → ScenarioInfo · rebuilt when asked after a change (mtime) }
+  class TrainingBlocks { <<Hrot.Training — NEW>> ScenarioTraining: Version, Area, Level, Kind, Debrief, Role, Start, Evaluation, TimeLimitSeconds · MacroTraining: Root, Indicators · parsed from the header's Training node }
+  class CompositeStepCatalog { <<Hrot.Training — NEW>> first catalogue that knows the step wins }
+  class InMemoryStepCatalog { <<built — UseDevCatalogue's fallback until N-1…N-4 exist>> }
+  class IStepCatalog { <<built>> }
+  HeaderStepCatalog ..|> IStepCatalog
+  CompositeStepCatalog ..|> IStepCatalog
+  CompositeStepCatalog --> HeaderStepCatalog : first
+  CompositeStepCatalog --> InMemoryStepCatalog : fallback (temporary)
+  HeaderStepCatalog ..> TrainingBlocks
+  ScenarioHeaderJson ..> ScenarioHeader
+```
+
+*What the picture shows that prose hid: FDP only CARRIES the block (it never interprets training), and the service only READS headers (it never writes
+content) — so the block has one writer (the scenario's author, through `ScenarioHeaderJson`) and one interpreter (`TrainingBlocks`), and the temporary dev
+catalogue survives only as the LAST fallback until the navigation scenarios can be authored.*
+
+| # | decision | why |
+|---|---|---|
+| HB-1 | ⭐⭐⭐ **`ScenarioHeader.Training` is a `JsonObject?`** round-tripped verbatim by `ScenarioHeaderJson` (key `"Training"`, like `Presets`' args); FDP never interprets it | §3 (*"read and written by `ScenarioHeaderJson`"*); Fdp.Toolkits must not know training types |
+| HB-2 | ⭐⭐ **`TrainingBlocks`** (Hrot.Training) parses the scenario block and the macro block; a missing required field (`area`, `level`, `kind`, `evaluation` — the role / start checks need the spawn, H-3) is a refusal naming the file and field | §10's validator table, the part that needs no world |
+| HB-3 | ⭐⭐ **`HeaderStepCatalog`** maps a plan step's `run.scenario` path to `<scenariosRoot>/<path>/scenario.json`, reads its header's `Training`, finds the evaluation entity (`Training.evaluation`, an entity key) and its `library`, reads that macro folder's `Default.json` header `Training.indicators[].skill` ⇒ `StepInfo{Area, Level, Kind, Skills}`; `ScenarioInfo` adds title (the scenario's `Description` What line), indicators and the content hash (sha256 of the scenario.json bytes, `sha256:<hex>`). Re-read when a file's write time changes | G-2, G-5c, §17 `contentHash` |
+| HB-4 | ⭐ **`CompositeStepCatalog(header, dev)`**: the header catalogue first, the dev one as the fallback; `TrainingHost` composes it. ⛔ The dev fallback is REMOVED with the four navigation scenarios (after H-3) | keeps `tr-harness-smoke` and offers working without pretending the scenarios exist |
+| HB-5 | ⭐ **`HeaderStepCatalog.cs` joins `Store_OnlyTheStoreTouchesFiles`' allow-list** — it reads CONTENT (never the training store), exactly as §9 G-2 rules | the rail's purpose is the store's single writer, not "no IO" |
+
+**The rails:** `ScenarioHeader_TrainingRoundTrips` (FDP: a header with a `Training` object writes and reads back byte-equal; a header without one is unchanged —
+in the existing `ScenarioHeaderJson` suite) · `HeaderCatalog_ReadsAStep` (a temp scenarios + macros tree: the step's area / level / kind / skills / hash) ·
+`HeaderCatalog_RefusesABadBlock` (a missing `area` named with the file) · `HeaderCatalog_SeesAnEdit` (a changed header re-read) · `CompositeCatalog_FallsBack`.
+
+## 28. The PER-INSTANCE close — `EvaluationClose` and `PhaseOf(world, self)`, READY-TO-BUILD *(CE-4742 — TDR-4, V-1, V-7)*
+
+⭐ An evaluation macro INSTANCE (one trainee's standards, one course) closes on its own while the exercise keeps running; every objective asks "am I closing?"
+through ONE routine that knows its instance. ⚠ `EpisodeResult` (an episode's own phase, V-2) is CE-4741's; it joins the same routine there.
+
+**INVENTORY (§28):** `FDP/Toolkits/Fdp.Toolkits/ScenarioRules/ExerciseResult.cs:47` (`PhaseOf(world)` — a QUERY per call) · its nine objective readers:
+`ObjectiveHost.cs:98, :153`, `RuleCadence.cs:98`, `TriggerBehavior.cs:234`, `BountyBehavior.cs:58, :91`, `BestBehavior.cs:60, :77`,
+`MemberEvaluationBehavior.cs:140` (the presentation readers — `InstructorEnd`, `RunModeTypes`, `MissionSummaryModel` — are about the EXERCISE and stay on
+`PhaseOf(world)`) · `FDP/Toolkits/Fdp.Toolkits/Scenario/Macros/MacroTypes.cs:56` ⭐ **`MacroOrigin { Instance }` on every expanded child** (`MacroExpander.cs`
+`PerChild`) — the link to its instance already exists · `RuleControl.cs:7` `RuleRequest` (no `Close`) · CE-3448's serial `RuleAfterPhase` (how a rule writes
+another entity) · Coverage could not be checked.
+
+```mermaid
+classDiagram
+  direction LR
+  class EvaluationClose { <<NEW, unmanaged, recorded>> Phase: ExercisePhase · Reason: FixedString64 · AtSimTime }
+  class ExerciseResult { <<existing>> + PhaseOf(world, self) — the LATER of the exercise's phase and self's instance's EvaluationClose }
+  class ClosePhaseIndex { <<NEW — serial pre-pass, per tick>> the exercise phase (cached once) · instance → its EvaluationClose phase (only closing instances) · reused buffers, 0 B }
+  class MacroOrigin { <<existing>> Instance }
+  class RuleRequest { <<existing enum>> + Close = 7 (targets an evaluation instance) }
+  class CloseInstance { <<NEW — serial, RuleAfterPhase>> writes EvaluationClose Closing on the instance AND its nested instances }
+  ExerciseResult ..> ClosePhaseIndex
+  ClosePhaseIndex ..> EvaluationClose
+  ExerciseResult ..> MacroOrigin : self's own component
+  RuleRequest ..> CloseInstance
+  CloseInstance ..> EvaluationClose
+```
+
+*What the picture shows that prose hid: an objective reads only its OWN `MacroOrigin` and a table built before the phase — never another entity's component —
+so the per-instance close keeps the parallel rule; and writing the close onto the nested instances at close time keeps the lookup ONE hop deep.*
+
+| # | decision | why |
+|---|---|---|
+| PC-1 | ⭐⭐⭐ **`EvaluationClose {Phase, Reason, AtSimTime}`** (unmanaged, recorded, replicated with the instance) on an evaluation macro instance; absent = Running | TDR-4 |
+| PC-2 | ⭐⭐⭐ **`ExerciseResult.PhaseOf(world, self)`** = the later of the exercise's phase and the phase of the instance in self's `MacroOrigin` (via the index); an entity with no `MacroOrigin` gets the exercise's. The nine objective readers call it with `self`; ⭐ the exercise closing therefore closes EVERY instance with no extra step (TDR-4's last sentence) | V-1; one routine |
+| PC-3 | ⭐⭐⭐ **`ClosePhaseIndex`** is built in the serial pre-pass each tick (the exercise phase read ONCE; the instances carrying `EvaluationClose` ≠ Running, into a reused table); `PhaseOf(world, self)` is a lookup — 0 B per steady tick, no query per call | V-7, R-2084; and the old per-call query disappears for every scenario |
+| PC-4 | ⭐⭐ **`RuleRequest.Close = 7`** aimed at an instance; it is applied SERIALLY (the `RuleAfterPhase` path CE-3448 uses for another entity's write): `EvaluationClose = Closing` on the instance and every instance nested in it (their `MacroOrigin` chain), then the objectives close themselves on their next tick by their kind's rule; when the instance's root has closed, `Phase = Ended` | TDR-4; the parallel rule (write another entity by command); one-hop lookup |
+| PC-5 | ⭐ **a scenario with no instances or closes behaves exactly as today** (every existing objective scenario's golden unchanged) | the global path is the same value, now cached |
+
+**The rails:** `PhaseOf_Self_FollowsItsInstance` (two instances, one closed: its objectives read Closing, the other's Running, the exercise Running) ·
+`PhaseOf_ExerciseClosing_ClosesEveryInstance` · `CloseRequest_ClosesNestedInstances` · `PhaseOf_ZeroAllocation` (300 steady ticks, 0 B) · the objective
+rails (`ObjectiveHost`, `MemberEvaluation`, triggers) under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1` · `stepped-hash.py --threads 1,4,8`
+on one objective scenario · two objective scenarios' goldens SAME. ⚠ `tr-episode-per-instance-close` / `tr-exercise-end` need the `episode` do-row —
+they land with CE-4741.
+
+⭐ **§26 AS BUILT (`2026-11-29`, `af1d206dfa`)** — EP-1 in `MacroInsertion.Request` (self's own `EpisodeTag` into the instance's creation components — a read
+of SELF only); EP-2 in `Hrot.Common/Macros/MacroExpansionSystem.cs` (`EpisodeOf(instance)` passed to the expander at every expand / re-expand) and
+`MacroExpander.cs` (`PerChild`: every child at every nesting level gets the tag in its CREATION components, next to `MacroOrigin`). Rails
+`InsertedMacro_CarriesTheEpisode`, `InsertedMacro_WithoutAnEpisode_Unchanged` in the feature's own `MacroExpanderTests` — the class 21 / 0 plain AND under
+`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`. Red-proved (by the coordinator after a container restart lost the worker's report): EP-2
+disabled ⇒ `InsertedMacro_CarriesTheEpisode` red, the no-episode rail green. ⚠ `tr-episode-macro-tag` lands with CE-4741 (the `episode` do-row).
+
+⭐ **§27 AS BUILT (`2026-11-30`, `6679927556`)** — `ScenarioHeader.Training` round-tripped by `ScenarioHeaderJson` (rail `ScenarioHeader_TrainingRoundTrips`
+in the existing `ScenarioPresetsHeaderTests`, 4 / 0); `TrainingBlocks`, `HeaderStepCatalog`, `CompositeStepCatalog`; `TrainingHost` composes
+`CompositeStepCatalog(Headers, the dev catalogue)` (`TrainingHost.Headers` / `.Catalogue`). Rails `CatalogRails` (4) + Training 62 / 0; `tr-harness-smoke`
+PASS (dev fallback). Red-proved: the `"Training"` write dropped · the catalogue cache ignoring the file stamp. ⚠ **Deviations — two correct the design:**
+① ⛔ a macro's file is `<library>/Default/scenario.json` (a macro is a scenario folder), NOT `<library>/Default.json` — the catalogue reads the folder form
+(and accepts the file form) ② ⛔ `library` is NAS-relative and already starts with `macros/` (e.g. `macros/evaluation/infantry`) — stripped before joining
+`macrosRoot` ③ `Step(plan, step)` gets the step's scenario path through a `Func` the host passes (it reads the store's plan) — the catalogue never touches
+the store ④ `IStepCatalog` returns null on a bad block (so the composite falls back); the sentence naming file + field is on `HeaderStepCatalog.Resolve(path)`
+⑤ an entity key `@TraineeEvaluation` = the entity whose `RefKey.Value` is `TraineeEvaluation` (learned from `scenarios/showcases/player-station`) ⑥ title =
+the description's What sentence (≤ 80 chars); `IndicatorInfo.Name` = `name` or `id`; `Pass` = `pass` or empty ⑦ keys read case-insensitively.
+
+⭐ **§28 AS BUILT (`2026-11-30`, `6a02f65211`)** — `FDP/Toolkits/Fdp.Toolkits/ScenarioRules/EvaluationClose.cs` (`EvaluationClose` id **492**, `InstanceClose`
+Close + Settle, `ClosePhaseIndex`); `ExerciseResult.PhaseOf(world, self)`; `RuleRequest.Close = 7`; ⭐ the index is built in
+`BrainPhase.PrepareToolkitFrame` (the serial pre-pass BOTH `BrainTickSystem.Prepare` sites run — every host), frozen inside a per-entity phase (as `RuleTree`),
+rebuilt outside a phase only when invalidated (`EndExercise`, `InstanceClose.Close`). Rails (in `ScenarioRulesTests`): `PhaseOf_Self_FollowsItsInstance`,
+`PhaseOf_ExerciseClosing_ClosesEveryInstance`, `CloseRequest_ClosesNestedInstances`, `PhaseOf_ZeroAllocation`; with the objective / macro / wire classes
+196 / 0 plain AND under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`. `stepped-hash.py --threads 1,4,8` on `sr-objectives-march`: STATE EQUAL.
+`player-station` PASS (no golden); `sr-objectives-march` PASS with a golden DIFFERENT — ⚠ the identical difference at the base commit (pre-existing,
+CE-4757). Red-proved: the instance ignored · LINQ per call. ⚠ **Deviations, argued:** ① EIGHT readers move to `(world, self)`: `RuleCadence`'s
+`RuleWakeSystem` watches the EXERCISE edge with no self — instead `Close` wakes every rule of the closed instance (`ObjectiveHost.CloseInstanceOf`) ② ⛔
+`EvaluationClose` is recorded but NOT replicated (no descriptor / translator): only the owning node's objectives read it, like `RuleControl` — PC-1's
+"replicated with the instance" is deferred until a replica needs it ③ `RuleRequest.Close` is written to any OBJECTIVE of the instance (an instance has no
+brain); its own `MacroOrigin.Instance` names what closes ④ `Ended` = every non-trigger objective carrying the instance's `MacroOrigin` has closed (stands in
+for "its root closed" — a composite closes after its children), checked in the pre-pass only while a close is open. ⚠ **Id 492**: the coordinator block
+476–495 is FULL; 492 was held only by two TEST structs (`VariantFormsTests.PresetSpeed`, `TwoWorldsTests.TwUiOnly`) — no assembly registers both today; both
+added to CE-4715; the block's exhaustion is a user decision (`DECISIONS_Coordinator.md` D-1).
+
+## 29. CE-4741 measured — the episode ops are a CROSS-NODE change, PARKED for the user *(`2026-11-30`, D-2)*
+
+⭐ A read-only sweep before designing CE-4741 (episode payload + two-step stop + the `episode` do-row) found it is far larger than its plan row (`RW-M`):
+
+| measured | where |
+|---|---|
+| ⛔ **the editor has NO episode handler**: `EditorNodeBootstrapper.cs:352` passes `ScenarioHandlers = []`, which also suppresses the default `ReferenceEpisodeLoadHandler` (`NodeBootstrapper.cs:346-347`) ⇒ a StartEpisode in the editor is ACKed `Success, IsParticipating=false` and spawns NOTHING (`ClusterSlave.cs:~770`) | the deterministic editor tier cannot run an episode today |
+| the only issuer is the cluster panel (`ClusterScenarioPanel.cs:982, :1009`); ⛔ no debug route, no `IClusterMasterControl` member, no do-row path | a test step needs a new facade method |
+| start is validated as a SCENARIO episode: `ScenarioId` required (`ClusterOpRequestAdapter.cs:103`, `TransitionPlanner.cs:207`) + a mandatory `PrefetchScenario` step (`:213`) | a MACRO episode (course at a site) has no scenario id |
+| the payload is hand-copied at three wire sites (`ClusterMaster.cs:1958`, `NodeOpMasterTranslator.cs:151` + `NodeEpisodePayloadDto` `OrchestrationPayloadDtos.cs:467`, `NodeOpSlaveTranslator.cs:243`) + `ClusterUiCache.cs:233`; the request DTO at six more (`ClusterOpEgressTranslator.cs:289`, `ClusterOpMasterTranslator.cs:198`, `ClusterOpRequestAdapter.cs:84`, `ClusterScenarioPanel.cs:194/:984/:1011`) | a positional record — every constructor site moves |
+| stop is ONE destroy step in both handlers (`CgfEpisodeLoadHandler.cs:171-190`) — no "close, then despawn unless keep" precedent | V-5 / TDR-5 are new behaviour |
+| ⛔ `EpisodeRecorderModule` is never started by the episode ops (`EcsRecordReplayController.StartEpisodeRecordingAsync` has NO production caller) | §15's episode recording is new wiring |
+| ✅ a macro-instance `EntityCreationRequest` from a node handler DOES expand on the CGF node and the editor (`EntityCreationPack.cs:262`), and CE-4740 already tags its children | the course half is ready |
+
+⇒ ⭐ **lean for the user (D-2):** split CE-4741 into ① a TRAINING episode handler registered on the editor and the CGF node (macro at a site, `EpisodeTag`, the CE-4740 path) ② the request / payload growth with a macro-episode validation rule (no scenario id, no prefetch) ③ the two-step stop folded onto §28's `EvaluationClose` (⭐ `EpisodeResult` = `EvaluationClose` on the course instance + an outcome field — ONE concept, and no new component id while D-1 is open) ④ the `episode` do-row through a new `IClusterMasterControl.ManageEpisode` ⑤ the episode recorder wiring. ⚠ P-8 (*"for the first tests, the scenario should be used, not episodes"*) argues it waits until navigation runs end to end.
+
+## 30. The HTTP HOST and the REMOTE CLIENT, READY-TO-BUILD *(CE-4752)*
+
+⭐ Trainee design §15 (`TrainingHttpHost`, `HttpTrainingServiceClient` in `Hrot.Training.Http`) + T-71 (ONE HTTP stack: `HttpListener`, as the debug API):
+the same `ITrainingService` reached over JSON, so a remote station (a player node, a kiosk) and the in-process editor run the SAME contract suite.
+
+**INVENTORY (§30):** `Hrot.Editor/DebugApi/DebugApiHost.cs:34` (`HttpListener` host — the precedent; ⚠ the runbook's trap: bind the `localhost` HOSTNAME,
+`127.0.0.1` answers 404) · the built `ITrainingService` (15 calls, §21) and `TrainingServiceContract` (the abstract suite, §23 SV-8) · §6's route table ·
+§12 A-1 (a refusal is a value) / A-3 (`Unavailable` when the server cannot be reached — the spool takes over, §25) · Coverage could not be checked.
+
+```mermaid
+classDiagram
+  direction LR
+  class ITrainingService { <<Contracts>> }
+  class TrainingHttpHost { <<Hrot.Training.Http>> HttpListener on a given prefix · each route → one ITrainingService call · the Result JSON back (200) · Start / Stop }
+  class HttpTrainingServiceClient { <<Hrot.Training.Http>> HttpClient · each call → one route · a transport failure ⇒ Refusal Unavailable }
+  class TrainingServiceContract { <<built — abstract suite>> }
+  class HttpTrainingServiceContract { <<Tests — NEW>> embedded service behind a TrainingHttpHost on localhost + the client }
+  TrainingHttpHost --> ITrainingService : wraps ANY implementation
+  HttpTrainingServiceClient ..|> ITrainingService
+  HttpTrainingServiceClient ..> TrainingHttpHost : HTTP JSON
+  HttpTrainingServiceContract --|> TrainingServiceContract
+```
+
+*What the picture shows that prose hid: the host wraps the INTERFACE, not the core — so `Hrot.Training.Http` needs only the contracts, a player node can carry
+the client without the store or the rules, and the contract suite proves the wire adds nothing and loses nothing.*
+
+| # | decision | why |
+|---|---|---|
+| HT-1 | ⭐⭐⭐ **`Hrot/Subsystems/Training/Hrot.Training.Http`** (references `Hrot.Training.Contracts` ONLY): `TrainingHttpHost(ITrainingService, prefix)` + `HttpTrainingServiceClient(Uri, HttpClient?)` | trainee design §15; a client without the core |
+| HT-2 | ⭐⭐ **the routes** (§6, completed for the 15 calls): `POST /api/v1/sessions` · `DELETE /api/v1/sessions/current` · `GET /api/v1/me/areas` · `GET /api/v1/me/areas/{area}/offer` · `POST /api/v1/me/briefing` {step} · `POST /api/v1/attempts` {step, run, id} · `POST /api/v1/attempts/preview` {draft} · `PUT /api/v1/attempts/{id}` {draft} · `GET /api/v1/me/progress` · `GET /api/v1/me/history?area&fromUtc&toUtc&grain` · `POST /api/v1/checkins` {request} · `GET /api/v1/stations/{station}/checkin?waitSeconds=n` (long poll) · `POST /api/v1/checkins/{id}/checkout` {reason} · `GET /api/v1/checkins/{id}?station=` (validate) · `POST /api/v1/checkins/{id}/departure` {reason}; the session token travels as `Authorization: Bearer <token>` | §6, stations §10 |
+| HT-3 | ⭐⭐⭐ **the body is the `Result<T>` JSON (`TrainingJson`), status 200 for BOTH a value and a refusal** (a refusal is a value, A-1); 400 only for a malformed request; the client turns a connection failure, a timeout or a 5xx into `Refusal(Unavailable, "The training server cannot be reached.")` | A-1, A-3; the spool keys on `Unavailable` |
+| HT-4 | ⭐ **the long poll**: `WaitCheckIn` holds the request up to `waitSeconds` (default 25) and answers 204 when nothing came; the client loops until a check-in or its token is cancelled | stations §10.4 |
+| HT-5 | ⚠ **no authentication beyond the session token in v1**: the check-in and server calls are open on the closed exercise LAN (Q-24); an instructor / kiosk credential arrives with the web app's instructor log-in (CE-4753) | said, not hidden |
+| HT-6 | ⭐ **not composed into a host yet**: `Hrot.TrainingServer` and the editor's optional API port come with CE-4753 (the web app is served by the same host) | one item at a time |
+
+**The rails:** `HttpTrainingServiceContract` (the WHOLE abstract suite through host + client on `http://localhost:<free port>/`) · `Http_NoServer_IsUnavailable` ·
+`Http_RefusalIsAValue` (a wrong PIN over HTTP is a 200 with the refusal) · `Http_WaitCheckIn_LongPolls` · `Http_Json_Invariant` (under cs-CZ, no decimal comma
+on the wire).

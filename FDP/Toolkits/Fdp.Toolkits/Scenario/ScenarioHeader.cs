@@ -65,6 +65,10 @@ namespace Fdp.Toolkit.Scenario
         /// <b>Default</b> is NOT stored (it is the declarations' defaults, as authored, always first). Null = none.</summary>
         public IReadOnlyList<ScenarioPreset>? Presets { get; init; }
 
+        /// <summary>⭐ CE-4725 (📄 docs/designs/training/DESIGN_Training_Data_And_Rules.md §27 HB-1) — the OPAQUE <c>Training</c> block (a scenario's training block, or an evaluation macro's
+        /// <c>{root, indicators}</c>): carried and round-tripped verbatim, ⛔ never interpreted here — the training service reads it. Null = none.</summary>
+        public System.Text.Json.Nodes.JsonObject? Training { get; init; }
+
         /// <summary>⭐ SR-156 — <c>false</c> = the macro's content is pinned to its authored place (it is not relocated). Written only when false.</summary>
         public bool Relocatable { get; init; } = true;
 
@@ -126,7 +130,7 @@ namespace Fdp.Toolkit.Scenario
     public static class ScenarioHeaderJson
     {
         public static bool HasAny(ScenarioHeader h)
-            => h.Kind != null || h.Params is { Count: > 0 } || h.Anchor != null || h.MaxShift != null || !h.Relocatable || h.Features is { Count: > 0 } || h.Presets is { Count: > 0 };
+            => h.Kind != null || h.Params is { Count: > 0 } || h.Anchor != null || h.MaxShift != null || !h.Relocatable || h.Features is { Count: > 0 } || h.Presets is { Count: > 0 } || h.Training != null;
 
         public static void Write(JsonObject headerNode, ScenarioHeader h)
         {
@@ -180,6 +184,7 @@ namespace Fdp.Toolkit.Scenario
                 }
                 headerNode["Presets"] = arr;
             }
+            if (h.Training != null) headerNode["Training"] = h.Training.DeepClone();   // ⭐ CE-4725 HB-1 — opaque, verbatim
         }
 
         /// <summary>Reads a scenario DOM's <c>Header</c> (<c>Header</c>/<c>header</c>, either key case) into a <see cref="ScenarioHeader"/>; null when the DOM has no header.
@@ -252,6 +257,7 @@ namespace Fdp.Toolkit.Scenario
                 Relocatable = relocatable,
                 Features = features,
                 Presets = presets,
+                Training = Get(h, "Training") is JsonObject tr ? (JsonObject)tr.DeepClone() : null,
             };
 
             static string? Str(JsonObject o, string key) => Get(o, key) is JsonValue v && v.TryGetValue(out string? s) ? s : null;

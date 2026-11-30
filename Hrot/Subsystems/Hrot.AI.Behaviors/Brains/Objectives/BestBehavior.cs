@@ -57,7 +57,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             {
                 var among = b.Among.Resolve(world);
                 var best = Find(world, self, among, in b, out int candidates, out int closed, out bool found, out float value);
-                bool closing = ExerciseResult.PhaseOf(world) != ExercisePhase.Running;
+                bool closing = ExerciseResult.PhaseOf(world, self) != ExercisePhase.Running;
                 if (closing && closed == candidates)
                 {
                     // every measure it compares is final: settle once
@@ -74,7 +74,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                         ObjectiveHost.Settle(ref s, Kind, ObjectiveState.Active, found ? Reason(world, in b, value) : "nobody qualifies yet", f.Now);
                 }
             }
-            else if (s.Closed == 0 && ExerciseResult.PhaseOf(world) != ExercisePhase.Running)
+            else if (s.Closed == 0 && ExerciseResult.PhaseOf(world, self) != ExercisePhase.Running)
                 ObjectiveRules.OnClose(ref s, CloseRule.Ordinary, f.Now);   // never active (Pending / Inactive): Skipped, so a composite above can close
             // the winner is the status's Subject once settled; Enter re-copies the authored link every tick, so write it after
             if (b.Settled != 0)

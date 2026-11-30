@@ -95,6 +95,7 @@ namespace Fdp.Toolkit.Behavior
             Fdp.Toolkit.Motion.DroneJamming.PrepareFrame(repo);               // ⭐ CE-7014 — the jammer bubbles a drone's brain reads
             Fdp.Toolkit.Behavior.Devices.ControlledBy.PrepareFrame(repo);     // ⭐ devices SD-S2c (D-147) — which device commands an entity (a drone's station)
             Fdp.Toolkit.Motion.AirArenaSystem.PrepareFrame(repo);             // ⭐ CE-10004 — the arenas a fighter's brain reads; the stalemate clock
+            Fdp.Toolkit.ScenarioRules.ClosePhaseIndex.PrepareFrame(repo);     // ⭐ CE-4742 PC-3 — the exercise's phase and each evaluation instance's close, read by every objective
         }
     }
 }
