@@ -49,8 +49,10 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             public int Unmatched;
             /// <summary>⭐ S4 ① — the means already inserted: role keys and standard titles (FNV-1a hashes, ≤ <see cref="MeansCap"/> of each; a full set inserts no more and says so).</summary>
             public Ids16 RoleMeans, StandardMeans; public int RoleMeanCount, StandardMeanCount;
-            /// <summary>⭐ S7 P-5 — <c>members</c> (0 roster · 1 side) and <c>aggregate</c> (0 mean · 1 points).</summary>
+            /// <summary>⭐ S7 P-5 — <c>members</c> (0 roster · 1 side · ⭐ CE-4743 2 trainees) and <c>aggregate</c> (0 mean · 1 points).</summary>
             public byte Members, Aggregate;
+            /// <summary>⭐ CE-4743 MT-3 — <c>at: "self"</c>: the macro goes in at the member's position AND heading.</summary>
+            public byte AtSelf;
         }
 
         /// <summary>The cap of role means, and of standard means, one evaluation keeps.</summary>
@@ -69,10 +71,12 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             bb.Block = new Block
             {
                 Common = ObjectiveCommonBlock.From(in authored.Common), Library = new FixedString64(Folder(authored.Library)),
-                Members = (byte)(Is(authored.Members, "side") ? 1 : 0), Aggregate = (byte)(Is(authored.Aggregate, "points") ? 1 : 0),
+                Members = (byte)(Is(authored.Members, "side") ? 1 : Is(authored.Members, "trainees") ? 2 : 0), Aggregate = (byte)(Is(authored.Aggregate, "points") ? 1 : 0),
+                AtSelf = (byte)(Is(authored.At, "self") ? 1 : 0),
             };
             string overrides = authored.Overrides is { Count: > 0 } ? JsonSerializer.Serialize(authored.Overrides, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed) : "{}";
-            if (world != null && world.IsAlive(self)) world.SetManagedComponent(self, new ActionArgs(new[] { overrides }));
+            string args = authored.Args is { Count: > 0 } ? authored.Args.ToJsonString() : "{}";
+            if (world != null && world.IsAlive(self)) world.SetManagedComponent(self, new ActionArgs(new[] { overrides, args }));   // item 0 overrides, item 1 the authored macro args (CE-4743)
         }
 
         [BehaviorValidator(BehaviorNames.MemberEvaluation)]
@@ -90,7 +94,12 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             string lib = Folder(a.Library);
             if (lib.Length == 0) problems.Add("'library' is required (a folder under macros/, e.g. macros/evaluation/infantry).");
             else if (lib.Length > 63) problems.Add($"'library' is {lib.Length} characters; at most 63.");
-            if (!string.IsNullOrWhiteSpace(a.Members) && !Is(a.Members, "roster") && !Is(a.Members, "side")) problems.Add($"members '{a.Members}': must be 'roster' or 'side'.");
+            if (!string.IsNullOrWhiteSpace(a.Members) && !Is(a.Members, "roster") && !Is(a.Members, "side") && !Is(a.Members, "trainees")) problems.Add($"members '{a.Members}': must be 'roster', 'side' or 'trainees'.");
+            if (!string.IsNullOrWhiteSpace(a.At) && !Is(a.At, "self")) problems.Add($"at '{a.At}': must be 'self' (or absent).");
+            if (a.Args != null)
+                foreach (var kv in a.Args)
+                    if (string.Equals(kv.Key, "subject", StringComparison.OrdinalIgnoreCase) || string.Equals(kv.Key, "parent", StringComparison.OrdinalIgnoreCase))
+                        problems.Add($"args '{kv.Key}': is reserved — the member is the macro's subject and this evaluation its parent.");
             if (!string.IsNullOrWhiteSpace(a.Aggregate) && !Is(a.Aggregate, "mean") && !Is(a.Aggregate, "points")) problems.Add($"aggregate '{a.Aggregate}': must be 'mean' or 'points'.");
             if (a.Overrides != null)
                 foreach (var (k, v) in a.Overrides)
@@ -153,14 +162,21 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         /// </summary>
         private static string Serve(ref Block b, Entity self, EntityRepository world)
         {
+            bool trainees = b.Members == 2;   // ⭐ CE-4743 MT-1 — every man carrying TraineeOf; no subject
             var subject = b.Common.Subject.Resolve(world);
-            if (subject.IsNull || !world.IsAlive(subject)) return "";
-            bool bySide = b.Members != 0;
+            if (!trainees && (subject.IsNull || !world.IsAlive(subject))) return "";
+            bool bySide = b.Members != 0;   // side and trainees: a list of men gathered by a census, not a roster
             if (!bySide && !world.HasComponent<UnitRoster>(subject)) return "";
             UnitRoster roster = default;
             s_side.Clear(); s_current.Clear();
             int count;
-            if (bySide)
+            if (trainees)
+            {
+                ObjectiveCensus.Trainees(world, s_side);
+                count = s_side.Count;
+                foreach (var m in s_side) s_current.Add(EntityRef.Of(world, m).NetworkId);
+            }
+            else if (bySide)
             {
                 var side = ObjectiveCensus.SideOf(world, subject);
                 if (side == ForceId.Neutral) return "";
@@ -177,6 +193,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             string library = b.Library.ToString();
             IMacroLibrary? macros = world.HasSingletonManaged<IMacroLibrary>() ? world.GetSingletonManaged<IMacroLibrary>() : null;
             Dictionary<string, string>? overrides = null;
+            JsonObject? authoredArgs = null;
             string? refused = null;
             for (int i = 0; i < count; i++)
             {
@@ -193,13 +210,14 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 if (macro is null) { Mark(ref b, nid); b.Unmatched++; continue; }   // asked once: a missing macro is a Reason, not an error
                 if (!world.IsComponentTypeRegistered<EntityGuid>() || !world.HasComponent<EntityGuid>(member) || !world.HasComponent<EntityGuid>(self))
                 { Mark(ref b, nid); b.Unmatched++; continue; }   // SR-45: a macro takes its subject / parent by their stable ids
-                var args = new JsonObject
-                {
-                    ["subject"] = world.GetComponentRO<EntityGuid>(member).Value.ToString("D"),
-                    ["parent"] = world.GetComponentRO<EntityGuid>(self).Value.ToString("D"),
-                };
+                authoredArgs ??= ReadArgs(world, self);
+                var args = (JsonObject)authoredArgs.DeepClone();   // ⭐ CE-4743 MT-2 — the authored args, then the member's and the evaluation's (reserved keys were refused at parse)
+                args["subject"] = world.GetComponentRO<EntityGuid>(member).Value.ToString("D");
+                args["parent"] = world.GetComponentRO<EntityGuid>(self).Value.ToString("D");
                 var at = world.HasComponent<SimTransform>(member) ? world.GetComponentRO<SimTransform>(member).Position : default;
-                string? why = MacroInsertion.Request(world, self, macro, at, default, args.ToJsonString(), out _, salt: nid.ToString());
+                Bearing heading = default;   // ⭐ CE-4743 MT-3 — at: self faces the macro the way the member faces; absent = heading 0, as before
+                if (b.AtSelf != 0 && world.HasComponent<SimTransform>(member)) heading = new Bearing(SimTransformHeading(world.GetComponentRO<SimTransform>(member).Rotation));
+                string? why = MacroInsertion.Request(world, self, macro, at, heading, args.ToJsonString(), out _, salt: nid.ToString());
                 if (why != null) { refused = why; break; }   // asked again next tick
                 Mark(ref b, nid);
             }
@@ -299,6 +317,21 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         private static void Mark(ref Block b, int nid) => b.Served[b.ServedCount++] = nid;   // MakeRoom ran before this member was handled
 
         private const int Ids16Length = 16;
+
+        private static float SimTransformHeading(System.Numerics.Quaternion rotation) => Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(rotation);
+
+        /// <summary>⭐ CE-4743 MT-2 — the authored macro args (<see cref="ActionArgs"/> item 1); an empty object when none.</summary>
+        private static JsonObject ReadArgs(EntityRepository world, Entity self)
+        {
+            if (!world.HasManagedComponent<ActionArgs>(self)) return new JsonObject();
+            var items = ((ISimulationView)world).GetManagedComponentRO<ActionArgs>(self).Items;
+            if (items.Count <= ArgsItem || string.IsNullOrWhiteSpace(items[ArgsItem])) return new JsonObject();
+            try { return JsonNode.Parse(items[ArgsItem]) as JsonObject ?? new JsonObject(); }
+            catch (JsonException) { return new JsonObject(); }
+        }
+
+        /// <summary>⭐ CE-4743 — the authored macro args live in <see cref="ActionArgs"/> item 1.</summary>
+        public const int ArgsItem = 1;
 
         private static Dictionary<string, string> ReadOverrides(EntityRepository world, Entity self)
         {

@@ -458,5 +458,123 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(("role", "member", "^scope", "^parent"), (pj["by"]!.GetValue<string>(), pj["key"]!.GetValue<string>(), pj["scope"]!.GetValue<string>(), pj["common"]!["parent"]!.GetValue<string>()));
             Assert.False(pj["common"]!["scored"]!.GetValue<bool>());
         }
+
+        // ───────────── ⭐ CE-4743 part 1 (📄 data-and-rules §31) — per-trainee evaluation: members: "trainees", args, at: self, CloseFor ─────────────
+
+        private static Entity TraineeMan(ObjWorld w, Vector3 at, string key = "t")
+        {
+            var e = Soldier(w, at);
+            if (!w.Repo.IsComponentTypeRegistered<Hrot.Common.TraineeOf>()) w.Repo.RegisterComponent<Hrot.Common.TraineeOf>();
+            w.Repo.AddComponent(e, new Hrot.Common.TraineeOf { TraineeKey = new FixedString64(key), CheckIn = new FixedString32("ci-" + key) });
+            return e;
+        }
+
+        private static Entity TraineesEvaluation(ObjWorld w, string extra = "")
+        {
+            var e = w.Objective("MemberEvaluation", $"{{\"common\":{{\"title\":\"E\"}},\"library\":\"{EvalLibrary}\",\"members\":\"trainees\"{extra}}}");
+            w.Repo.AddComponent(e, new EntityGuid(Guid.NewGuid()));
+            return e;
+        }
+
+        /// <summary>MT-1 — <c>members: "trainees"</c> serves ONLY the men carrying <c>TraineeOf</c> (no subject needed); the bots of the same side get none; asked once. 🔴 Red-proof: trainees = the side's men ⇒ the bots are served ⇒ red.</summary>
+        [Fact]
+        public void Trainees_ServesOnlyTraineeOfMen()
+        {
+            var w = EvalWorld(Lib("Default"));
+            var t1 = TraineeMan(w, new Vector3(1, 1, 0), "a"); var t2 = TraineeMan(w, new Vector3(2, 2, 0), "b");
+            Soldier(w, new Vector3(3, 3, 0)); Soldier(w, new Vector3(4, 4, 0));
+            TraineesEvaluation(w);
+            w.Run(4);
+            Assert.Equal(2, w.Created.Count);
+            Assert.Equal(new[] { GuidOf(w, t1).ToString("D"), GuidOf(w, t2).ToString("D") }.OrderBy(g => g), w.Created.Select(r => ArgsOf(r)["subject"]!.GetValue<string>()).OrderBy(g => g));
+        }
+
+        /// <summary>MT-1 — a trainee who appears later is served on a following tick; the first is not served again.</summary>
+        [Fact]
+        public void Trainees_LateTraineeIsServed()
+        {
+            var w = EvalWorld(Lib("Default"));
+            var t1 = TraineeMan(w, new Vector3(1, 1, 0), "a");
+            TraineesEvaluation(w);
+            w.Run(3);
+            Assert.Equal(1, w.Created.Count);
+            var t2 = TraineeMan(w, new Vector3(9, 9, 0), "b");
+            w.Run(3);
+            Assert.Equal(2, w.Created.Count);
+            Assert.Equal(GuidOf(w, t2).ToString("D"), ArgsOf(w.Created[1])["subject"]!.GetValue<string>());
+            Assert.Equal(GuidOf(w, t1).ToString("D"), ArgsOf(w.Created[0])["subject"]!.GetValue<string>());
+        }
+
+        /// <summary>MT-2 — an authored <c>args</c> object is merged with <c>{subject, parent}</c>; an authored <c>subject</c> / <c>parent</c> (any case) is a parse problem, and so is a bad <c>at</c>.</summary>
+        [Fact]
+        public void Args_MergedWithSubjectAndParent()
+        {
+            var w = EvalWorld(Lib("Default"));
+            var t = TraineeMan(w, new Vector3(1, 1, 0));
+            var eval = TraineesEvaluation(w, ",\"args\":{\"limit\":900,\"label\":\"nav\"}");
+            w.Run(3);
+            var args = ArgsOf(Assert.Single(w.Created));
+            Assert.Equal(900, args["limit"]!.GetValue<int>());
+            Assert.Equal("nav", args["label"]!.GetValue<string>());
+            Assert.Equal(GuidOf(w, t).ToString("D"), args["subject"]!.GetValue<string>());
+            Assert.Equal(GuidOf(w, eval).ToString("D"), args["parent"]!.GetValue<string>());
+
+            string P(string extra) => $"{{\"common\":{{\"title\":\"E\"}},\"library\":\"{EvalLibrary}\",\"members\":\"trainees\"{extra}}}";
+            Assert.Empty(Hrot.AI.Behaviors.Brains.Objectives.MemberEvaluationBehavior.Validate(P(",\"args\":{\"limit\":1}")));
+            Assert.Contains(Hrot.AI.Behaviors.Brains.Objectives.MemberEvaluationBehavior.Validate(P(",\"args\":{\"subject\":\"x\"}")), p => p.Contains("reserved"));
+            Assert.Contains(Hrot.AI.Behaviors.Brains.Objectives.MemberEvaluationBehavior.Validate(P(",\"args\":{\"Parent\":\"x\"}")), p => p.Contains("reserved"));
+            Assert.Contains(Hrot.AI.Behaviors.Brains.Objectives.MemberEvaluationBehavior.Validate(P(",\"at\":\"parent\"")), p => p.Contains("'self'"));
+        }
+
+        /// <summary>MT-3 — <c>at: "self"</c> inserts the macro at the MEMBER's position and heading; absent = his position, heading 0 (as before).</summary>
+        [Fact]
+        public void AtSelf_UsesTheMembersPose()
+        {
+            var w = EvalWorld(Lib("Default"));
+            var t = TraineeMan(w, new Vector3(30, 40, 0));
+            w.Repo.GetComponentRW<SimTransform>(t).Rotation = Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.WithHeadingDeg(Quaternion.Identity, 90f);
+            TraineesEvaluation(w, ",\"at\":\"self\"");
+            var w2 = EvalWorld(Lib("Default"));
+            var t2 = TraineeMan(w2, new Vector3(30, 40, 0));
+            w2.Repo.GetComponentRW<SimTransform>(t2).Rotation = Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.WithHeadingDeg(Quaternion.Identity, 90f);
+            TraineesEvaluation(w2);
+            w.Run(3); w2.Run(3);
+            var pose = Assert.Single(w.Created).InitialComponents!.OfType<SimTransform>().Single();
+            Assert.Equal((30.0, 40.0), (pose.Position.X, pose.Position.Y));
+            Assert.Equal(90f, Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(pose.Rotation), 2);
+            var plain = Assert.Single(w2.Created).InitialComponents!.OfType<SimTransform>().Single();
+            Assert.Equal((30.0, 40.0), (plain.Position.X, plain.Position.Y));
+            Assert.Equal(0f, Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(plain.Rotation), 2);   // absent: heading 0, as before
+        }
+
+        /// <summary>MT-4 — <c>TraineeEvaluation.CloseFor</c> closes HIS instance (and what is nested in it) and no other; a man with no instance answers false.
+        /// 🔴 Red-proof: closing the first instance found ⇒ the other trainee's instance is closed ⇒ red.</summary>
+        [Fact]
+        public void CloseFor_ClosesHisInstanceOnly()
+        {
+            var w = EvalWorld(Lib("Default"));
+            var t1 = TraineeMan(w, new Vector3(1, 1, 0), "a"); var t2 = TraineeMan(w, new Vector3(2, 2, 0), "b");
+            var bot = Soldier(w, new Vector3(3, 3, 0));
+            TraineesEvaluation(w);
+            w.Run(3);
+            Assert.Equal(2, w.Created.Count);
+            // the creating node would build each instance from the request: its creation components, a network id
+            Entity InstanceOf(Entity man)
+            {
+                var req = w.Created.Single(r => ArgsOf(r)["subject"]!.GetValue<string>() == GuidOf(w, man).ToString("D"));
+                var e = w.Repo.CreateEntity();
+                w.Repo.AddComponent(e, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 700 + e.Index });
+                foreach (var c in req.InitialComponents!)
+                    if (c is MacroInstance mi) w.Repo.SetManagedComponent(e, mi); else if (c is EntityGuid g) w.Repo.AddComponent(e, g);
+                return e;
+            }
+            var i1 = InstanceOf(t1); var i2 = InstanceOf(t2);
+            Assert.True(Hrot.AI.Behaviors.Brains.Objectives.TraineeEvaluation.CloseFor(w.Repo, t1, "left the station"));
+            Assert.Equal(ExercisePhase.Closing, w.Repo.GetComponentRO<EvaluationClose>(i1).Phase);
+            Assert.Equal("left the station", w.Repo.GetComponentRO<EvaluationClose>(i1).Reason.ToString());
+            Assert.False(w.Repo.HasComponent<EvaluationClose>(i2));
+            Assert.False(Hrot.AI.Behaviors.Brains.Objectives.TraineeEvaluation.CloseFor(w.Repo, bot, "x"));   // no instance of his
+            Assert.False(w.Repo.HasComponent<EvaluationClose>(i2));
+        }
     }
 }

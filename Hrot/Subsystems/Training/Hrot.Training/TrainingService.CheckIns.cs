@@ -10,10 +10,11 @@ public sealed partial class TrainingService
     private sealed class CheckInRec
     {
         public required CheckInInfo Info; public CheckInPhase Phase; public required string TraineeKey; public required string TraineeName;
-        public required string SessionToken; public bool Delivered; public DateTime ClosedUtc;
+        public required string SessionToken; public long Seq; public DateTime ClosedUtc;
     }
 
-    private sealed record Waiter(string Station, TaskCompletionSource<Result<CheckInInfo>> Tcs);
+    private sealed record Waiter(string Station, long AfterSeq, TaskCompletionSource<Result<CheckInInfo>> Tcs);
+    private long _checkInSeq;   // the creation sequence: the long-poll cursor orders by it (a check-in id is random)
 
     private readonly List<CheckInRec> _checkIns = new();
     private readonly Dictionary<string, Result<CheckInInfo>> _byRequest = new();
@@ -64,7 +65,7 @@ public sealed partial class TrainingService
 
     public Result<CheckInInfo> CheckIn(CheckInRequest r)
     {
-        Waiter? wake = null; Result<CheckInInfo> answer;
+        List<Waiter>? wake = null; Result<CheckInInfo> answer;
         lock (_gate)
         {
             Sweep();
@@ -73,11 +74,11 @@ public sealed partial class TrainingService
             if (answer.Ok)
             {
                 _byRequest[r.RequestId] = answer;
-                wake = _waiters.FirstOrDefault(w => w.Station == r.Station && !w.Tcs.Task.IsCompleted);
-                if (wake is not null) _checkIns.First(c => c.Info.CheckIn == answer.Value!.CheckIn).Delivered = true;
+                long seq = _checkIns.First(c => c.Info.CheckIn == answer.Value!.CheckIn).Seq;
+                wake = _waiters.Where(w => w.Station == r.Station && w.AfterSeq < seq && !w.Tcs.Task.IsCompleted).ToList();   // every poll that has not seen it; none is "handed" it for good
             }
         }
-        wake?.Tcs.TrySetResult(answer);
+        if (wake is not null) foreach (var w in wake) w.Tcs.TrySetResult(answer);
         return answer;
     }
 
@@ -141,25 +142,26 @@ public sealed partial class TrainingService
         string ci = Id("ci-");
         session.CheckInId = ci;
         var info = new CheckInInfo(r.RequestId, ci, session.Token, r.Station, InfoOf(t!), infos.ToArray(), position, r.Mode, "ready", now);
-        _checkIns.Add(new CheckInRec { Info = info, Phase = CheckInPhase.Open, TraineeKey = t!.Key, TraineeName = info.Trainee.DisplayName, SessionToken = session.Token });
+        _checkIns.Add(new CheckInRec { Seq = ++_checkInSeq, Info = info, Phase = CheckInPhase.Open, TraineeKey = t!.Key, TraineeName = info.Trainee.DisplayName, SessionToken = session.Token });
         return Result<CheckInInfo>.Success(info);
     }
 
     private bool PositionHeld(string station, string position) =>
         _checkIns.Any(c => Live(c) && c.Info.Station == station && c.Info.Position?.Name == position);
 
-    public Task<Result<CheckInInfo>> WaitCheckIn(string station, CancellationToken ct = default)
+    public Task<Result<CheckInInfo>> WaitCheckIn(string station, string? after = null, CancellationToken ct = default)
     {
         lock (_gate)
         {
             Sweep();
             if (_stations.Station(station) is null) return Task.FromResult(No<CheckInInfo>(RefusalCode.UnknownStation, $"Station '{station}' is unknown."));
-            var ready = _checkIns.FirstOrDefault(c => Live(c) && !c.Delivered && c.Info.Station == station);
-            if (ready is not null) { ready.Delivered = true; return Task.FromResult(Result<CheckInInfo>.Success(ready.Info)); }
+            long afterSeq = after is null ? 0 : _checkIns.FirstOrDefault(c => c.Info.CheckIn == after)?.Seq ?? 0;   // an unknown id = from the start
+            var ready = _checkIns.FirstOrDefault(c => Live(c) && c.Info.Station == station && c.Seq > afterSeq);   // the list is in creation order: the OLDEST open one after the cursor
+            if (ready is not null) return Task.FromResult(Result<CheckInInfo>.Success(ready.Info));
 
             var tcs = new TaskCompletionSource<Result<CheckInInfo>>(TaskCreationOptions.RunContinuationsAsynchronously);
             _waiters.RemoveAll(w => w.Tcs.Task.IsCompleted);
-            _waiters.Add(new Waiter(station, tcs));
+            _waiters.Add(new Waiter(station, afterSeq, tcs));
             if (ct.CanBeCanceled) ct.Register(() => tcs.TrySetCanceled(ct));
             return tcs.Task;
         }

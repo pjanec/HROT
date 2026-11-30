@@ -2,7 +2,7 @@
 state: LIVE
 build-state: §19 the store BUILT (CE-4716); §20 the rules engine BUILT (CE-4718, CE-4717); the rest DESIGN — a pre-implementation DRAFT of every file format, rule and API shape, written to expose gaps (user, `2026-11-29`); not built
 updated: 2026-11-29 (§20 the RULES ENGINE ready to build — pure functions, CE-4718 before CE-4717) · 2026-11-29 (§19 the STORE ready to build — ITrainingStore, JsonFolderTrainingStore, the records, ST-1–ST-8 and its rails; CE-4716) · 2026-11-29 (§18 the second review folded in: one id table (runId per run, the station mints the attempt id, the role in runKey), MacroInsertion copies EpisodeTag, every verdict is his member root, a per-instance close, the episode payload grows and Stop is two steps, late joiners evaluated over their own window, death / respawn, the replication table; ids prefixed TDR-) · 2026-11-29 (§17 the stored attempt distinguishes scenario and episode runs: the run union, runKey, runId, verdictSource, the sim window, the recording union, attempt schemaVersion 2) · 2026-11-29 (§16 the episode's final evaluation: the exercise's closing machinery scoped by ONE PhaseOf(world, self), EpisodeResult, EndEpisode sharing EndExercise's code, ending ≠ removing) · 2026-11-29 (§15 a plan step runs a SCENARIO or an EPISODE (run: {scenario} | {episode, host, args}); the training block in the run's own file; host scenarios; the flow's two load paths; EpisodeResult; slice 1 builds the scenario path only) · 2026-11-29 (§14 a worked example: the nav-basic plan, one trainee through 8 attempts with exact numbers, the variants guided / in-order / release / no re-training; the TR-S2a rails) · 2026-11-29 (§13 unlocking / recommending / imposing in one picture — criteria are data, evaluation only in the service, the recommender's policy chosen per plan) · 2026-11-29 (§12 the async ITrainingService, simplified: Task + Result<T> with refusals as values, the flow polls in its tick) · 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
-current-answer: ⭐ §30 the HTTP host + remote client (CE-4752, READY-TO-BUILD) · ⭐ §29 CE-4741 measured, parked (D-2) · ⭐ §28 the per-instance close (CE-4742, BUILT — see its AS BUILT) · ⭐ §27 the header Training block + header step catalogue (CE-4725 part 1, BUILT — see its AS BUILT) · ⭐ §26 macro insertion carries the episode (CE-4740, BUILT — see its AS BUILT) · ⭐ §25 the spool (CE-4721, BUILT — see its AS BUILT) · ⭐ §24 the editor's service + debug routes + test clock (CE-4722, BUILT — see its AS BUILT) · ⭐ §23 the embedded service (CE-4720, BUILT — see its AS BUILT) · ⭐ §22 the seed (CE-4719, BUILT — see its AS BUILT) · ⭐ §21 the service contract + fake (H-1, BUILT — see its AS BUILT) · ⭐ §20 the rules engine (CE-4718 + CE-4717, BUILT — see its AS BUILT) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
+current-answer: ⭐ §32 the station flow part A — a training seat (CE-4726a, READY-TO-BUILD) · ⭐ §31 per-trainee evaluation (CE-4743 part 1, BUILT — see its AS BUILT) · ⭐ §30 the HTTP host + remote client (CE-4752, BUILT — see its AS BUILT; the WaitCheckIn cursor fix) · ⭐ §29 CE-4741 measured, parked (D-2) · ⭐ §28 the per-instance close (CE-4742, BUILT — see its AS BUILT) · ⭐ §27 the header Training block + header step catalogue (CE-4725 part 1, BUILT — see its AS BUILT) · ⭐ §26 macro insertion carries the episode (CE-4740, BUILT — see its AS BUILT) · ⭐ §25 the spool (CE-4721, BUILT — see its AS BUILT) · ⭐ §24 the editor's service + debug routes + test clock (CE-4722, BUILT — see its AS BUILT) · ⭐ §23 the embedded service (CE-4720, BUILT — see its AS BUILT) · ⭐ §22 the seed (CE-4719, BUILT — see its AS BUILT) · ⭐ §21 the service contract + fake (H-1, BUILT — see its AS BUILT) · ⭐ §20 the rules engine (CE-4718 + CE-4717, BUILT — see its AS BUILT) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §22 — §8's `data/shared/training/` (the seed's source is `<repo>/training/`, SD-1) · ⛔ SUPERSEDED by §21 — §12's `AttemptId(Guid)`, its server-issued id, `ScenarioStamp` in StartAttempt and the DTO names StepState / Recommendation (SC-2, SC-3) · ⛔ SUPERSEDED by §18 — S-3 and §17.1's id rows (one id table, TDR-1) · V-3's episode Outcome as the verdict (TDR-3) · G-4b's station-side TraineeOf stamp (stations §19 TST-4) · P-3 / P-6 where they mint ids (TDR-1) · ⛔ SUPERSEDED by §17 — §4.5's attempt `scenario` field and §12's ScenarioStamp / AttemptDraft shape (now the run union, schemaVersion 2) · ⛔ SUPERSEDED by §15 — §4.2's step field "scenario" (now "run", read compatibly) · §12's ScenarioStamp (now RunStamp) · ⛔ SUPERSEDED by §10 — §3's `trainee` / `root` / in-scenario `indicators` (G-5c) · §6 StartAttempt at the Start button (G-4b) · §9 G-14 erase (deleted instead) · the §7 sequence's StartAttempt position
 known-conflict: none
@@ -1809,3 +1809,93 @@ the client without the store or the rules, and the contract suite proves the wir
 **The rails:** `HttpTrainingServiceContract` (the WHOLE abstract suite through host + client on `http://localhost:<free port>/`) · `Http_NoServer_IsUnavailable` ·
 `Http_RefusalIsAValue` (a wrong PIN over HTTP is a 200 with the refusal) · `Http_WaitCheckIn_LongPolls` · `Http_Json_Invariant` (under cs-CZ, no decimal comma
 on the wire).
+
+⭐ **§30 AS BUILT (`2026-11-30`, `f2ef995986`)** — `Hrot.Training.Http` (`Wire.cs` — the routes and bodies both halves share, `TrainingHttpHost`,
+`HttpTrainingServiceClient`; references the contracts only). Routes exactly HT-2 (status 200 value or refusal · 400 malformed · 404 unknown route · 500 a
+bug; `waitSeconds` default 25, clamped to 60). Rails: `HttpTrainingServiceContract` (the WHOLE abstract suite through host + client), `Http_NoServer_IsUnavailable`,
+`Http_RefusalIsAValue` (+ the raw wire: wrong PIN 200 + refusal · bad JSON 400 · unknown route 404 · no token 200 + `SessionExpired`), `Http_WaitCheckIn_LongPolls`,
+`Http_Json_Invariant` (cs-CZ: `0.9` on the wire) — Training 67 / 0. Red-proved: the Bearer header dropped · the transport exception rethrown. ⚠
+**Deviations:** a 4xx ⇒ `InvalidInput` (a client bug — never `Unavailable`, which would make the spool retry forever); a non-JSON body ⇒ `Unavailable` (not
+our server); a session call without a token reaches the service as an empty token (refused `SessionExpired` — a value); the client's `WaitSeconds` is
+settable. ⛔ **Review finding, fixed next:** a check-in handed to a long poll whose client had gone was marked delivered and never re-offered (`WaitCheckIn`
+handed each out ONCE, §21 as-built ⑤) ⇒ `WaitCheckIn` takes a CURSOR (`after` = the last check-in the station saw) and the service keeps no delivered state —
+a lost answer is simply delivered again. ⛔ SUPERSEDES §21 as-built ⑤.
+
+## 31. Per-trainee evaluation — `members: "trainees"`, `args`, `at: self`, and `CloseFor`, READY-TO-BUILD *(CE-4743 part 1 — the SCENARIO path; G-5b, TDR-6)*
+
+⭐ Each spawned trainee gets HIS evaluation instance (G-5): `MemberEvaluation` learns a third member mode (every man carrying `TraineeOf`, backend's H-3), its
+macro takes authored args and the member's own pose, and backend's station-loss path gets the call that closes HIS instance (promised in
+`NOTE_Coordinator_To_Backend_Training_H3_Reply.md`). ⚠ The EPISODE subject modes (`trainees` minus site-placed, `site` — TDR-7) and `EpisodeResult` wait for D-2.
+
+**INVENTORY (§31):** `Hrot.AI.Behaviors/Brains/Objectives/MemberEvaluationBehavior.cs` (`Members` 0 roster / 1 side, `:55`; the parse check `:76`; the per-member
+insertion `:130-176` — args `{subject, parent}` hard-coded, inserted at the PARENT's position with heading 0; the side census through per-thread scratch,
+`:123-125`, CE-4473) · `ObjectiveCensus.MenOfSide` · `TraineeOf` (`FDP/Toolkits/Fdp.Toolkits/Gameplay/TraineeOf.cs`, id 294 — written ONLY by the deploy
+server at creation ⇒ nobody writes it in the brain phase: a stable declared read) · `MacroInsertion.Request(..., at, heading, argsJson, salt: <member nid>)` (the
+instance GUID is derived from the inserter + the salt) · §28's `InstanceClose.Close` · Coverage could not be checked.
+
+| # | decision | why |
+|---|---|---|
+| MT-1 | ⭐⭐⭐ **`members: "trainees"`** (`Members = 2`): every man carrying `TraineeOf` (a census helper `ObjectiveCensus.Trainees(world, list)`, per-thread scratch as the side census); no `subject` needed; a trainee who appears later is served on the next tick, as today's late members are | G-5b; the AI men of his side get no evaluation |
+| MT-2 | ⭐⭐ **`args`** (an authored object) is merged with `{subject, parent}`; an authored `subject` / `parent` is a parse problem (they are the member's and the evaluation's) | TDR-6 (`MemberEvaluationBehavior.cs:196-202` hard-coded them) |
+| MT-3 | ⭐⭐ **`at: "self"`**: the macro is inserted at the MEMBER's position and heading; absent = today's (the parent's position, heading 0) | TDR-6 — a course laid out around the trainee |
+| MT-4 | ⭐⭐ **`TraineeEvaluation.CloseFor(world, traineeMan, reason)`** — resolves the instance this evaluation inserted for that member (the derived GUID: the evaluation's own + the member's network id) and closes it through `InstanceClose.Close` (serial — the caller is backend's `NodeDeparted` handling, outside the brain phase); no instance ⇒ false | the H-3 reply; one close path (§28) |
+| MT-5 | ⭐ **a scenario without `trainees` is unchanged** (roster / side identical, every existing `MemberEvaluation` golden SAME) | no behaviour change outside training |
+
+**The rails** (in `MemberEvaluation`'s OWN suite): `Trainees_ServesOnlyTraineeOfMen` · `Trainees_LateTraineeIsServed` · `Args_MergedWithSubjectAndParent` (+ a
+reserved key refused at parse) · `AtSelf_UsesTheMembersPose` · `CloseFor_ClosesHisInstanceOnly` — plain AND under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1
+HROT_WORLD_GUARD=1` · a `MemberEvaluation` scenario's golden SAME (`player-station`'s checks pass) · `stepped-hash.py --threads 1,4,8` on it.
+
+⭐ **§31 AS BUILT (`2026-11-30`, `56f6d4ddbd`)** — `MemberEvaluationBehavior` (`Members = 2` trainees, an `AtSelf` byte, authored `args` as item 1 of its
+`ActionArgs`), `ObjectiveCensus.Trainees` (every entity with `TraineeOf` + `SimTransform`), `TraineeOf` declared a read in `AiBrainReads`, the DTO's `args` / `at`;
+⭐ `Hrot.AI.Behaviors/Brains/Objectives/TraineeEvaluation.cs` `CloseFor(world, traineeMan, reason)`. Rails (in `ScenarioRulesTests`): the five §31 rails; with the
+objective / macro / read-check classes 185 / 0 plain AND under the parallel env; `player-station` PASS, `showcase-crossfire` PASS; `stepped-hash.py --threads
+1,4,8` on `player-station`: STATE EQUAL. Red-proved: trainees = the whole side · `CloseFor` closing the first instance found. ⚠ **Deviations:** ① the code
+ALREADY inserted at the MEMBER's position (heading 0) — §31's "the parent's position" was wrong; `at: "self"` adds the member's HEADING ② ⭐ `CloseFor` finds
+HIS instances by their `subject` arg = his `EntityGuid` (the derived GUID includes the insertion TICK, unknowable later) and closes each through
+`InstanceClose.Close` (nested ones with it) ③ the census has NO `IsMan` filter — a downed trainee still owns his instance ④ `CloseFor` allocates — serial callers
+only (MT-4). ⚠ No `MemberEvaluation` scenario carries a golden (searched `scenarios/**`, `macros/**`) — MT-5 rests on the 185 rails and the two passing scenarios.
+
+## 32. The station flow, part A — a TRAINING SEAT in the editor, READY-TO-BUILD *(CE-4726a; stations §19 TST-7)*
+
+⭐ CE-4726 (the self-training station flow) splits in three: **A** a seat — one deploy client per station in the editor (this section) · **B** the flow's state
+machine over the service, the seat, the load and the debrief · **C** the flow's debug routes (D-1) and the flow do-rows (FS-G1 part 2) with `tr-nav-go` /
+`tr-nav-give-up`. ⭐ It is on BOTH lanes' critical path: in the editor tier a trainee is spawned ONLY through a deploy client, and the editor has none.
+
+**INVENTORY (§32):** `Hrot.Gameplay/DeployFlowSystem.cs:42` (the deploy client; `RequestTraining(side, roleNetId, pointNetId, trainee, checkIn, devices, kit)`
+`:203`, `RequestCabin` `:222`, `Leave` `:138`; it POSSESSES the spawned man itself through its environment, `:443-452`) — composed in production ONLY by
+`GameplayClientPack.cs:36` on the Player host · `EditorNodeBootstrapper.cs:300` (the editor composes the SERVER: `GameplayServerPack(local: true, training:
+TrainingGate)`) · `Hrot.Gameplay/LocalGameplayHub.cs:16` (the editor's in-process wire, Player Join §12 / Q114 ✅) · ⭐ the seat RECIPE exists only in a test:
+`Hrot.Editor.Tests/TheEditorServesSeatsTests.cs:155-168` (`hub.ClientEnd()` + `DeployFlowSystem(register: false)` + `PlayerSlotReaderSystem` + `EntityOrders
+{Station}`; its doc: *"a gateway seat as the gateway will make it"*) · `Hrot.Gameplay/TrainingGate.cs:35` `Bind(stationNodeId, stationId)` — no production caller ·
+the scripted stations possess through their own `EntityOrders` (`DebugApiService.Panels.cs:160-187`) · Player Join §12.3 (the gateway-seat sequence) ·
+Coverage could not be checked.
+
+```mermaid
+classDiagram
+  direction LR
+  class LocalSeat { <<NEW, Hrot.Gameplay — the ONE seat recipe>> Create(world, map, geo, StationId) · End · Flow · Slots · Orders · Tick() · Dispose (leaves) }
+  class DeployFlowSystem { <<existing>> register: false — ticked by its owner }
+  class LocalGameplayHub { <<existing>> ClientEnd() }
+  class EntityOrders { <<existing>> Station = the seat's }
+  class TrainingSeats { <<NEW, Hrot.Editor>> one LocalSeat per training station n (StationId.Of(node, n − 1)) · Bind(n, stationsJsonId) on the TrainingGate · Tick() each editor frame }
+  class TrainingGate { <<existing>> Bind }
+  LocalSeat *-- DeployFlowSystem
+  LocalSeat ..> LocalGameplayHub
+  LocalSeat *-- EntityOrders
+  TrainingSeats *-- LocalSeat
+  TrainingSeats ..> TrainingGate : Bind
+```
+
+*What the picture shows that prose hid: the seat is ONE recipe (`LocalSeat`) that the editor test, a future gateway and the training flow all build — today it
+lives only in a test, which is exactly the duplicate-in-waiting ruling 9 forbids; the training flow only OWNS seats and binds them to their station ids.*
+
+| # | decision | why |
+|---|---|---|
+| SE-1 | ⭐⭐⭐ **`Hrot.Gameplay.LocalSeat`** = the test recipe moved to production (client end + `register: false` flow + slot reader + the seat's `EntityOrders`, possess through them); `TheEditorServesSeatsTests` uses it | ruling 9 — one recipe for the test, the gateway, the training flow |
+| SE-2 | ⭐⭐ **`TrainingSeats`** (editor): a `LocalSeat` per training station n, created on first use; `TrainingGate.Bind(StationId.Of(node, n − 1), <stations.json id>)` so the server maps that seat to its station; ticked from the editor's main `Update` (`EditorSubsystem.cs:3252`), as the film director is | TST-7; the gate's `Bind` finally has its production caller |
+| SE-3 | ⭐⭐ **a seat's possess IS the deploy flow's** — a trainee spawned through `RequestTraining` is possessed by his seat (`AwaitPossession`); the scripted station n then DRIVES that man (control / body / view through `ScriptedStationAt(n)`, same station id) without possessing again | one possession route per station; no race between two possessors |
+| SE-4 | ⭐ **every verify run starts with no seats** (created on first use, disposed — `Leave` — at the run's end, like the run's training host, TG-5) | runs never share a seat |
+
+**The rails:** `LocalSeat_IsTheTestsRecipe` (`TheEditorServesSeatsTests` green on `LocalSeat`) · `TrainingSeat_SpawnsATraineeWithTraineeOf` (an editor, a checked-in
+dev trainee, `RequestTraining` through seat 1 ⇒ a man with `TraineeOf {traineeKey, checkIn}`, possessed by station 1) · `TrainingSeat_BindsItsStation` (the
+server maps seat n to its `stations.json` id) · `TrainingSeats_StartFreshPerRun`.

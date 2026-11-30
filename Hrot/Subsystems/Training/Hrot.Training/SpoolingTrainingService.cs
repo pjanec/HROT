@@ -94,7 +94,7 @@ public sealed class SpoolingTrainingService : ITrainingService
     public Task<Result<ProgressHistory>> GetHistoryAsync(SessionToken s, string area, DateTime fromUtc, DateTime toUtc, HistoryGrain grain, CancellationToken ct = default) =>
         _inner.GetHistoryAsync(s, area, fromUtc, toUtc, grain, ct);
     public Task<Result<CheckInInfo>> CheckInAsync(CheckInRequest request, CancellationToken ct = default) => _inner.CheckInAsync(request, ct);
-    public Task<Result<CheckInInfo>> WaitCheckInAsync(string station, CancellationToken ct = default) => _inner.WaitCheckInAsync(station, ct);
+    public Task<Result<CheckInInfo>> WaitCheckInAsync(string station, string? after = null, CancellationToken ct = default) => _inner.WaitCheckInAsync(station, after, ct);
     public Task<Result<CheckOutResult>> CheckOutAsync(string checkIn, string reason, CancellationToken ct = default) => _inner.CheckOutAsync(checkIn, reason, ct);
     public Task<Result<CheckInInfo>> ValidateCheckInAsync(string checkIn, string station, CancellationToken ct = default) => _inner.ValidateCheckInAsync(checkIn, station, ct);
     public Task<Result<bool>> ReportDepartureAsync(string checkIn, string reason, CancellationToken ct = default) => _inner.ReportDepartureAsync(checkIn, reason, ct);
