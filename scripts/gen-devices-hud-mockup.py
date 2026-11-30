@@ -344,7 +344,7 @@ for i, (g, gc, nm, sel) in enumerate(((FA.EYE, C.BLUE, "eye", False), (FA.BINOCU
 compass(x, y, tag=False); unit_lines(x, y)
 yy = legend(x, y, "the VIEW ▸ label of the bound source (its glyph in its colour + the device name, top-right under the lamp) · the cycle strip (eye · binoculars · rangefinder), selection framed",
             "compass · unit lines · the bound device's own HUD (panel 2)", [
-            "The label is always on while a view shows a device; the strip is drawn only while switching. Below: the label for each source the strip offers today (more sources — weapon sight, cockpit — join with SD-S7).",
+            "The label is always on while a view shows a device; the strip is drawn only while switching. Below: the label for each source the strip offers today (more sources — weapon sight, cockpit — join with SD-S8).",
             "PROPOSAL (all of it): the strip, the label's place and how long the strip stays are the ui lane's call; the wheel's key is open (Q-5). The design fixes only: one source per view (D-38 / D-66), the plain eye is the 'none' source."])
 for i, (g, gc, nm) in enumerate(((FA.EYE, C.BLUE, "plain eye"), (FA.BINOCULARS, C.TEAL, "binoculars"), (FA.CROSSHAIRS, C.RED, "rangefinder"))):
     bx = x + i * 152

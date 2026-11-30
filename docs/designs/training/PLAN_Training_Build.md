@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 build-state: PLAN — the training designs broken into stages and tracked items; nothing built
-updated: 2026-11-29 (stage 4 also waits on backend's H-3 — the dashed edge in §1) · 2026-11-29 (lanes: stages 5, 6, 8 → backend ([handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_Training_Spawn_Devices_Cabin.md)); the rest coordinator, CE-4754/4755 ui; CE-4738 held — the rifle device it reads is not built) · 2026-11-29 (stage 8: the cabin's gunner seat OPERATES the built LASER TARGET DESIGNATOR, not the gun control unit — CE-4749 rewritten, R-4302) · 2026-11-29 (first draft: 9 stages, 40 items CE-4716…CE-4755, each with its success conditions)
+updated: 2026-12-01 (the rifle device dispatched to backend, R-4307: CE-4783…CE-4785; CE-4738 follows CE-4785) · 2026-11-29 (stage 4 also waits on backend's H-3 — the dashed edge in §1) · 2026-11-29 (lanes: stages 5, 6, 8 → backend ([handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_Training_Spawn_Devices_Cabin.md)); the rest coordinator, CE-4754/4755 ui; CE-4738 held — the rifle device it reads is not built) · 2026-11-29 (stage 8: the cabin's gunner seat OPERATES the built LASER TARGET DESIGNATOR, not the gun control unit — CE-4749 rewritten, R-4302) · 2026-11-29 (first draft: 9 stages, 40 items CE-4716…CE-4755, each with its success conditions)
 current-answer: §2 the stages and items · §1 the stage graph
 stale-below: nothing
 known-rot: none
@@ -103,7 +103,7 @@ Stage 9 can start as soon as the service exists.*
 | **CE-4735** | backend | `RW-M` | DEVICE PARAMETERS — the three JSON layers (type, scenario, check-in) validated by `BehaviorParamsValidation` in the service and on the server | CE-4734 | `tr-device-params-layers`, `tr-device-params-typo`, `tr-device-params-range` pass |
 | **CE-4736** | backend | `RW-S` | the KIT picked BY WEAPON MOUNT on the server (`DeviceDefDto.WeaponMountType`) | CE-4734 | `tr-checkin-no-kit` passes; a rail picks the right kit among two kits carrying different mounts |
 | **CE-4737** | backend | `RW-M` | the FAKE REPLICA (FS-G6) and the recorded `DeviceInputBinding {replicaId, sourceKind}`; a dropped feed shows *no signal* and reports `ReplicaLost` | CE-4734, CE-4723 | `tr-device-replica-input`, `tr-device-replica-drop`, `tr-device-linked-pair` pass |
-| **CE-4738** | ⏸ held | `RW-M` | D-200 — the rifle device's `Magazine` element, READ by the man's brain to reload his weapon | CE-4737, ⛔ the rifle device (devices SD-S7) — NOT BUILT | `tr-device-magazine` passes; the rail runs under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1` with no undeclared read |
+| **CE-4738** | ⏸ held → ⭐ CE-4785 (backend, R-4307) | `RW-M` | D-200 — the rifle device's `Magazine` element, READ by the man's brain to reload his weapon | CE-4737, ⭐ the rifle device (devices SD-S7) is now DISPATCHED to backend (CE-4783…CE-4785, R-4307) — NOT BUILT | `tr-device-magazine` passes; the rail runs under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1` with no undeclared read |
 
 ### Stage 7 — Episodes and their evaluation *(data-and-rules §18 TDR-1–15)*
 
