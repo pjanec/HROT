@@ -9,7 +9,7 @@ supersedes: NOTE_Coordinator_To_UI_Simulated_Input_And_Scripted_Station.md (sent
 -->
 # HANDOFF coordinator → ui: simulated user input — build it (TI-2…TI-5)
 
-Dispatched at `<see the commit that adds this file>` on `coordinator`. ⭐ Your scope is FROZEN at that sha; documents that change after it are FYI only — a later change that INVALIDATES an item ⇒ stop that item and report it.
+Dispatched at `5a18fc9572` on `coordinator`. ⭐ Your scope is FROZEN at that sha; documents that change after it are FYI only — a later change that INVALIDATES an item ⇒ stop that item and report it.
 
 🔒 **User, `2026-11-30`:** *"my goal was to allow testing stuff the tests were not able to catch, like the device HUD buttons not-responding to clicks, and to make it possible to test the bugs by replicating user inputs … deterministic regression is not same as user bug report hunting."* · *"yes go ahead writing the design on the testable player input (you can amend the one the ui lane prepared to avoid duplicating anything), write handoff to ui about whatever it should do"*
 
