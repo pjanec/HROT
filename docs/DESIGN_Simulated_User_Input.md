@@ -352,3 +352,15 @@ regression row needs is STRUCTURED state, never a picture.
 | a wheel zoom-out about the map centre (injected), then the menu | ✅ a menu OPENED and was listed — ⛔ the GROUND menu ("Measurement Tool"): the right-click did not land on the unit |
 | ⚠ the cause, partly measured | `ViewReader.InView`'s 2-D screen point FLIPS Y (`(hi.Y − p.Y)`), while the rectangle it uses comes from raylib's 2-D camera, which does not flip (`MapStatsOverlay`: `(screen − Offset) / Zoom + Target`). ⛔ But a right-click at the UNFLIPPED point opened nothing and a left-click there selected nothing — so the unit's pick point is not proven either way |
 | ⏳ next | project the unit through the map's OWN camera (the view switch's 2-D / 3-D camera — what the map draws with) and confirm by a SELECTION (`GET /view` selection), never by a picture; then the faithful check: menu → "Possess (FPS)" → B → POWER |
+
+### 10.2 The faithful live check — ✅ the HUD powers the device (`2026-11-30`)
+
+| step | result |
+|---|---|
+| `POST /ui/map/menu/choose {unit:1000, item:"Possess (FPS)"}` — Observer's own menu, its action fired as the popup's click fires it (`DebugGizmoLayer.InvokeMenuAction`, the ONE path both use) | ✅ possessed, mode FPS — ⭐ NOT HTTP-marked (the menu's `Orders().Possess`) |
+| an injected click on the map, then `{key:B}` | ✅ the designator bound; `/ui/hud` lists POWER Normal, LASE / CODE / RANGE Disabled |
+| `/ui/hud/click {POWER}` | ✅ refused, named: *"covered by the panel 'Message Log###fdp_message_log/…'"* — the chip is at (1204, 1023), under the docked log in this layout |
+| `/ui/hud/key {POWER}` (pointer over the map) | ✅ `hotkeyPresses` 1, `encoder.eventsPublished` 13 → the device's `DeviceInput` exists → LASE / CODE / RANGE **Normal**: ⭐⭐ **the designator POWERED UP from the HUD on the threaded editor — CE-1993's fix holds live** |
+| closing the Message Log by `/ui/imgui/activate {path:".../#CLOSE"}` | ⛔ no effect — a DOCKED window's close button is its dock TAB's, another id (option A's stated limit) ⇒ the HUD CLICK path was not exercised live in this layout; its hit test is the U-R2 rail |
+
+⚠ `CE-1998` — an injected click on a unit in the 2-D map picks nothing (filed; the menu route's `{unit, item}` form fires the unit's own action instead).

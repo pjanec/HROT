@@ -218,7 +218,8 @@ namespace Hrot.Editor.DebugApi
         {
             if ((NoWindow() ?? NoStation()) is { } no) return no;
             if (body?["item"]?.GetValue<string>() is not { Length: > 0 } item) return UiFail(400, "A body {item: 'Possess (FPS)'} — the label as GET /ui/map/menu lists it.");
-            if (ShownMenu is not { IsOpen: true } menu) return UiFail(409, "No map menu is open — POST /ui/map/menu {unit} opens one.");
+            if (body["unit"] is JsonValue uv && uv.TryGetValue<int>(out int unit)) return ChooseFromUnitMenu(unit, item);
+            if (ShownMenu is not { IsOpen: true } menu) return UiFail(409, "No map menu is open — POST /ui/map/menu {unit} opens one (or send {unit, item}).");
             GizmoMap.Presentation.ContextMenuAdapter.MenuItemInfo? found = null;
             var labels = new System.Collections.Generic.List<string>();
             foreach (var i in menu.OpenItems)
@@ -231,6 +232,35 @@ namespace Hrot.Editor.DebugApi
             var c = (f.Min + f.Max) * 0.5f;
             WindowInput.Current.Click(c);
             return UiOk(new JsonObject { ["item"] = f.Label, ["action"] = f.ActionId, ["at"] = new JsonObject { ["x"] = c.X, ["y"] = c.Y }, ["frame"] = WindowInput.Current.Frame });
+        }
+
+        /// <summary>⭐ §10 — <c>{unit, item}</c>: the unit's OWN menu (the host's resolver builds it, as for a right-click on him), the item found by label
+        /// (missing / disabled refused), and its action fired through the SAME method the popup's click uses (<c>DebugGizmoLayer.InvokeMenuAction</c>).
+        /// It skips only the pick and the popup — what follows (the order, the possession, the station) is a person's path.</summary>
+        private UiAnswer ChooseFromUnitMenu(int unit, string item)
+        {
+            if (ShownStation?.ViewLayer is not { } layer) return UiFail(501, "No map gizmo layer on this host.");
+            if (layer.MenuJsonFor(unit) is not { Length: > 0 } json) return UiFail(409, $"Unit {unit} has no map menu here (no menu builder, or not a unit of this world).");
+            var labels = new System.Collections.Generic.List<string>();
+            (int Id, bool Enabled, string Label)? found = null;
+            void Walk(JsonNode? n)
+            {
+                if (n is not JsonArray a) return;
+                foreach (var e in a)
+                {
+                    if (e is not JsonObject o) continue;
+                    if (o["children"] is JsonArray kids) { Walk(kids); continue; }
+                    if (o["label"]?.GetValue<string>() is not { } l || o["id"] is not JsonValue idv || !idv.TryGetValue<int>(out int id)) continue;
+                    labels.Add(l);
+                    bool enabled = o["enabled"] is not JsonValue ev || !ev.TryGetValue<bool>(out var en) || en;
+                    if (found is null && string.Equals(l.Trim(), item.Trim(), StringComparison.OrdinalIgnoreCase)) found = (id, enabled, l);
+                }
+            }
+            Walk(JsonNode.Parse(json));
+            if (found is not { } f) return UiFail(404, $"Unit {unit}'s menu has no item '{item}'. Its items: {string.Join(" · ", labels)}.");
+            if (!f.Enabled) return UiFail(409, $"'{f.Label}' is disabled in unit {unit}'s menu.");
+            layer.InvokeMenuAction(unit, f.Id);
+            return UiOk(new JsonObject { ["unit"] = unit, ["item"] = f.Label, ["action"] = f.Id, ["via"] = "the menu's action (no pick)", ["frame"] = WindowInput.Current.Frame });
         }
 
         /// <summary><c>POST /ui/imgui/activate {path}</c> — an ImGui widget by its ID path, activated by ImGui on the next frame (§7.2).</summary>

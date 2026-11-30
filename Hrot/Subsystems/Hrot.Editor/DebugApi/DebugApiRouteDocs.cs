@@ -3155,7 +3155,7 @@ namespace Hrot.Editor.DebugApi
             Summary: "Clicks an item of the open map menu by its label (CE-1994 §10), at the item's centre — the menu's own click, as a person's.",
             Returns: "{ item, action, at:{x,y}, frame }; 404 no such item (the answer lists them); 409 disabled, or no menu open.",
             Hint:    "Example: choose_map_menu({item:'Possess (FPS)'})",
-            Params: new RouteParam[] { new("item", "string", true, "the item's label as GET /ui/map/menu lists it, case-insensitive (body)") },
+            Params: new RouteParam[] { new("item", "string", true, "the item's label as GET /ui/map/menu lists it, case-insensitive (body)"), new("unit", "integer", false, "⭐ without an open menu: the unit whose OWN map menu to choose from — its action fired as the popup's click fires it (the pick and the popup skipped) (body)") },
             Notes: new[] { "Drives the REAL UI path exactly as a person; the window may be hidden. The answer means QUEUED — poll the state you expect. 501 headless." },
             ExampleArgsJson: "{\"item\":\"Possess (FPS)\"}",
             ExampleGist: "possess a unit as a person does"),
