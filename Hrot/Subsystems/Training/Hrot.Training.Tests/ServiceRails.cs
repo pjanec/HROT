@@ -358,11 +358,14 @@ public abstract class TrainingServiceContract
         Assert.Equal(unit.MeanProficiency, unit.Trend[^1], 3);                                              // the trend ends at now
         Assert.Equal(0d, unit.Trend[0]);                                                                    // three weeks ago nothing had been done
         Assert.Equal(unit.Trainees.Select(t => t.Name).OrderBy(n => n, StringComparer.Ordinal), unit.Trainees.Select(t => t.Name));
+        Assert.Equal("Checkpoint navigation", unit.Label!.Name);                                            // CE-4753 B: the names the web app shows
+        Assert.Equal("Basic", unit.Label.Levels[1]); Assert.Equal(0.8, unit.Label.Ready);
         Assert.Equal(RefusalCode.NotFound, (await inst.GetUnitAsync(i, "dev", "swimming")).Refusal!.Code);
 
         var page = (await inst.GetTraineeAsync(i, "dev-trainee-1")).Value!;                                 // W2: progress + gates + attempts
         Assert.Equal(0.9, page.Progress.Areas.Single().Skills["navigation.route"], 3);
         Assert.Single(page.Attempts);
+        Assert.Equal("Checkpoint navigation", page.Labels!["navigation"].Name);
         Assert.True(page.RehearsalGate.ContainsKey("navigation"));
         var hist = (await inst.GetTraineeHistoryAsync(i, "dev-trainee-1", "navigation", env.Clock.UtcNow.AddDays(-1), env.Clock.UtcNow.AddDays(1), HistoryGrain.Attempt)).Value!;
         Assert.Equal(TrainingJson.Serialize((await svc.GetHistoryAsync(tok, "navigation", env.Clock.UtcNow.AddDays(-1), env.Clock.UtcNow.AddDays(1), HistoryGrain.Attempt)).Value!),

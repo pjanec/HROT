@@ -2167,7 +2167,7 @@ rails log in with that. ④ history/stats routes take `from`/`to` query names. R
 (pure) and `Fake_Instructor_LoginScopeCreateReleaseAssign`; red-proofs: `InScope`⇒`true` reddens `Scope_OtherUnit_OutOfScope`, `ReleaseLevel` without the event reddens
 `Release_WritesTheEvent_AndTheOfferOpens` (both ×2 faces). No ids allocated.
 
-## 37. The WEB APP — `Hrot.Training.Web` (Blazor WebAssembly + MudBlazor), READY-TO-BUILD *(CE-4753 part B; trainee design §24 / §25)*
+## 37. The WEB APP — `Hrot.Training.Web` (Blazor WebAssembly + MudBlazor), BUILT *(CE-4753 part B; trainee design §24 / §25)*
 
 **Decision:** one Blazor WebAssembly standalone project, `Hrot/Subsystems/Training/Hrot.Training.Web`.
 
@@ -2215,3 +2215,24 @@ graph TD
 | WA-5 | ⭐ culture-invariant (R-4221): dates are shown in ISO form or by an explicit invariant format | |
 
 ✅ **Feasibility, measured before dispatch (`2026-11-30`):** a scratch `dotnet new blazorwasm` + `MudBlazor 7.15.0` restored in 4.9 s, including the `browser-wasm` runtime pack and `Components.WebAssembly`. An xunit project + `bunit 1.31.3` restored in 2.7 s. No workload was needed.
+
+⭐ **§37 AS BUILT (`2026-11-30`, CE-4753 B)** — WA-1 `Hrot.Training.Http.Client` holds `HttpTrainingServiceClient` AND `Wire` (made `public`; the host references the client for it; namespace `Hrot.Training.Http` kept so no
+`using` moved). `Hrot.Training.Web` (BlazorWebAssembly, net8.0, MudBlazor 7.15.0) references Contracts + the client only; `Hrot.Training.Web.Tests` (bUnit 1.31.3). Pages as WA-2:
+`/login` · `/units` (+`/units/{unit}` W1) · `/trainees` (+`/trainees/{key}` W2, `TraineeDetail.razor`) · `/scenarios` (+`/scenarios/{plan}/{step}` W4) · the three W3 dialogs in `Shared/`.
+The session lives in memory only (a reload signs in again). **Publish:** `dotnet publish Hrot/Subsystems/Training/Hrot.Training.Web -c Release -o <dir>` ⇒ `<dir>/wwwroot` is the `webRoot`
+(default output `bin/Release/net8.0/publish/wwwroot`); no publish in the ordinary build. **Measured first load** (Chromium, `localhost`, brotli, cold cache): **3.3 MB over the wire** (3 307 028 B summed
+`content-length`; the `.br` files total 2.67 MB, the largest `dotnet.native.wasm` 951 KB, `MudBlazor.wasm` 305 KB), **~1 s** to the login card; 9.1 MB uncompressed on disk. No `wasm-tools` workload ⇒ not AOT, not IL-trimmed.
+WA-3 `TrainingHttpHost(…, instructor, webRoot)`: static files with MIME types, a `.br` sibling with `Content-Encoding: br` when accepted, `index.html` for any non-`/api` GET **without a file extension**
+(a missing `*.js` is a 404, never the page). ⚠ **Not wired in the editor:** nothing constructs `TrainingHttpHost` outside the rails today (grep: only `Hrot.Training.Tests`), so there is no editor site to pass the
+published folder from — the wiring belongs to whoever first hosts the service in a process (pass the folder only if `Directory.Exists`). WA-5: `InvariantGlobalization` is in `Directory.Build.targets` for every
+non-test `Exe` (the WASM project is one) and is also set in its csproj; every number/date goes through `Fmt` (invariant). ⛔ **Deviations / additions to §36's contract (all optional trailing members, no
+renumbering):** `UnitOverview.Label` + `TraineePage.Labels` (`AreaLabel`: area name, level names, ready threshold) and `ScenarioStats.Title` + `IndicatorFailures.Name/Icon` — the browser has no other way to
+get names (the definitions are not on the instructor contract); filled by the core from `areas.json` and the step catalogue. The W2 chart draws one line per SKILL (the history has no area line; a second
+formula in the browser would be a second implementation) plus the ready line. Test double: `Hrot.Training/Testing/DemoInstructorService` (the mockup's figures; `FakeTrainingService` keeps no attempts, so its
+instructor figures are empty) — used by the page rails and by the fidelity check. **Fidelity (WA-4)** vs the mockup, 680 px wide, rendered from the published app over `TrainingHttpHost` + the demo service:
+W1, W2 and W4 match in structure and colours. ⚠ **Not matched, named:** dates are UTC (header says so; the mockup shows local time) · the attempts' *Scenario* column shows the step id (the attempt record carries no
+scenario title) · MudBlazor's own sort/pager chrome (the pager shows `1-5 of 5`, the mockup `1–5 of 32 ‹ ›`) · the Reset PIN / New trainee / Release buttons are additions the mockup does not draw · below 600 px the
+drawer closes behind a menu button · the W2 *Rehearsal* card is one red sentence (the service's gate sentence), the mockup splits it into two lines · the pass line is drawn at score 0.6 (a presentation line; the verdict
+is the recorded outcome). Rails: 25 bUnit (login · layout · W1 ×6 · W2 ×6 · W3 ×3 · W4 ×6) + 5 host rails (`StaticServingRails`); red-proofs: `falling` chip text swapped reddens
+`Grid_FlagsTheFallingAndTheStalled_Only`; the SPA fallback removed reddens `Static_SpaFallback_…`. No ids allocated.
+

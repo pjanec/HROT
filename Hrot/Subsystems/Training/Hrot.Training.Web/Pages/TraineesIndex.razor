@@ -1,0 +1,37 @@
+@page "/trainees"
+@inherits InstructorPage
+
+<div class="page-head">
+    <MudText Typo="Typo.h6" Class="page-title">Trainees</MudText>
+    <MudSpacer />
+    <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.PersonAdd" Class="new-trainee" OnClick="NewTrainee">New trainee</MudButton>
+</div>
+@if (Error is not null) { <MudAlert Severity="Severity.Error">@Error</MudAlert> }
+<MudPaper Class="pa-2 mt-3 trainee-grid" Elevation="1">
+    <MudDataGrid T="(string Unit, TraineeRow Row)" Items="_rows" Hover="true" RowClick="@(e => Nav.NavigateTo("/trainees/" + Uri.EscapeDataString(e.Item.Row.Key)))">
+        <Columns>
+            <PropertyColumn Property="r => r.Row.Name" Title="Trainee" />
+            <PropertyColumn Property="r => r.Unit" Title="Unit" />
+        </Columns>
+        <PagerContent><MudDataGridPager T="(string Unit, TraineeRow Row)" /></PagerContent>
+    </MudDataGrid>
+</MudPaper>
+
+@code {
+    [Inject] private IDialogService Dialogs { get; set; } = default!;
+    private List<(string Unit, TraineeRow Row)> _rows = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Session is not { } s) return;
+        foreach (var u in s.Units)
+            if (Take(await Service.GetUnitAsync(s, u, "")) is { } o) _rows.AddRange(o.Trainees.Select(t => (u, t)));
+    }
+
+    private async Task NewTrainee()
+    {
+        var p = new DialogParameters<NewTraineeDialog> { { x => x.Unit, Session?.Units.FirstOrDefault() ?? "" } };
+        var r = await (await Dialogs.ShowAsync<NewTraineeDialog>("New trainee", p)).Result;
+        if (r is { Canceled: false, Data: TraineeInfo t }) Nav.NavigateTo("/trainees/" + Uri.EscapeDataString(t.Key));
+    }
+}

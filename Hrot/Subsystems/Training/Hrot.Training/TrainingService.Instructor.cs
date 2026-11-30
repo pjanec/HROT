@@ -87,6 +87,8 @@ public sealed partial class TrainingService
 
     // ───────────────────────────── reads ─────────────────────────────
 
+    private static AreaLabel LabelOf(AreaRecord a) => new(a.Name, a.Levels.ToDictionary(l => l.Level, l => l.Name), a.Params.Ready);
+
     public Result<UnitOverview> GetUnit(InstructorSession s, string unit, string area)
     {
         lock (_gate)
@@ -99,7 +101,7 @@ public sealed partial class TrainingService
             if (def is null) return No<UnitOverview>(RefusalCode.NotFound, $"There is no area '{area}'.");
             var members = _store.Trainees(includeDeleted: false).Where(t => t.Unit == unit)
                 .Select(t => { var (a, e) = History(t.Key); return (t.Key, InfoOf(t).DisplayName, a, e); }).ToList();
-            return Result<UnitOverview>.Success(InstructorStats.Overview(unit!, def, members, _clock.UtcNow));
+            return Result<UnitOverview>.Success(InstructorStats.Overview(unit!, def, members, _clock.UtcNow) with { Label = LabelOf(def) });
         }
     }
 
@@ -121,7 +123,8 @@ public sealed partial class TrainingService
                 gates[area.Id] = g.Open ? null : g.Sentence;
             }
             return Result<TraineePage>.Success(new TraineePage(InfoOf(t.Value!), Snapshot(areas, attempts, events, now), gates,
-                                                              attempts.OrderBy(a => a.EndedUtc).ThenBy(a => a.Id, StringComparer.Ordinal).ToArray()));
+                                                              attempts.OrderBy(a => a.EndedUtc).ThenBy(a => a.Id, StringComparer.Ordinal).ToArray(),
+                                                              areas.Areas.ToDictionary(a => a.Id, LabelOf)));
         }
     }
 
@@ -155,7 +158,12 @@ public sealed partial class TrainingService
             var who = AuthInstructor(s); if (!who.Ok) return No<ScenarioStats>(who.Refusal!);
             if (!_store.Plan(plan ?? "").Ok) return No<ScenarioStats>(RefusalCode.NotFound, $"There is no plan '{plan}'.");
             var attempts = _store.Trainees(includeDeleted: false).Where(t => InScope(who.Value!.Who, t.Unit)).SelectMany(t => History(t.Key).Attempts);
-            return Result<ScenarioStats>.Success(InstructorStats.Stats(plan!, step ?? "", attempts, fromUtc, toUtc));
+            var stats = InstructorStats.Stats(plan!, step ?? "", attempts, fromUtc, toUtc);
+            var ps = _store.Plan(plan!).Value!.Parts.SelectMany(p => p.Steps).FirstOrDefault(x => x.Id == step);
+            var sc = ps is null ? null : _steps.Scenario(ps.Run?.Scenario ?? ps.Run?.Episode ?? ps.Scenario ?? "");
+            if (sc is null) return Result<ScenarioStats>.Success(stats);
+            var named = stats.MostFailed.Select(f => sc.Indicators.FirstOrDefault(i => i.Id == f.Indicator) is { } i ? f with { Name = i.Name, Icon = i.Icon } : f).ToArray();
+            return Result<ScenarioStats>.Success(stats with { Title = sc.Title, MostFailed = named });
         }
     }
 

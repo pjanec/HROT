@@ -1,0 +1,8 @@
+<div class="prof-bar" role="progressbar" aria-valuemin="0" aria-valuemax="1" aria-valuenow="@Fmt.Prof(Value)" style="width:@(Width)px">
+    <div class="prof-fill" style="width:@Fmt.Number((int)Math.Round(Math.Clamp(Value, 0, 1) * 100))%;background:@Fmt.RampColour(Value)"></div>
+</div>
+
+@code {
+    [Parameter] public double Value { get; set; }
+    [Parameter] public int Width { get; set; } = 68;
+}

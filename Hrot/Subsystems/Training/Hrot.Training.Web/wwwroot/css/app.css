@@ -1,0 +1,54 @@
+body { font-family: Roboto, "Segoe UI", Arial, sans-serif; }
+.boot { padding: 24px; color: #666; }
+#blazor-error-ui { display: none; position: fixed; bottom: 0; left: 0; right: 0; padding: .6rem 1.25rem; background: #ffffe0; z-index: 2000; }
+#blazor-error-ui .reload { margin-left: .5rem; }
+
+.app-main { padding: 12px 20px; }
+.app-title, .app-who, .app-signout { white-space: nowrap; }
+.mud-appbar { --mud-appbar-height: 40px; }
+.page-head { display: flex; align-items: center; margin-bottom: 12px; }
+.page-title { font-weight: 400; }
+
+/* W1 — levels card */
+.levels-card { max-width: 480px; }
+.levels-bar { display: flex; height: 26px; width: 100%; max-width: 416px; }
+.levels-seg { display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; min-width: 14px; }
+.levels-legend { margin-top: 12px; font-size: 12px; display: flex; flex-wrap: wrap; gap: 12px; }
+.levels-dot { display: inline-block; width: 10px; height: 10px; margin-right: 4px; }
+
+/* the proficiency bar and the sparkline */
+.prof-bar { height: 8px; background: #E0E0E0; border-radius: 2px; overflow: hidden; display: inline-block; }
+.prof-bar.prof-none { width: 56px; }
+.prof-fill { height: 100%; }
+.sparkline { display: block; }
+
+/* W2 */
+.area-row { display: flex; gap: 16px; margin-bottom: 16px; }
+.area-row > .mud-paper { flex: 1 1 0; min-width: 0; }
+.pin-value { font-family: monospace; font-size: 26px; letter-spacing: 6px; background: #E8E6FB; color: #594AE2; padding: 6px 14px; display: inline-block; margin-top: 8px; }
+
+/* W4 */
+.stat-row { display: flex; gap: 16px; }
+.stat-row > .mud-paper { flex: 1 1 0; min-width: 0; }
+.passrate-line { margin-top: 12px; }
+.passrate-value { font-size: 40px; font-weight: 500; color: #594AE2; }
+.passrate-of { margin-left: 24px; color: #777; font-size: 12px; }
+.histogram { position: relative; display: flex; align-items: flex-end; gap: 4px; height: 62px; margin-top: 8px; }
+.hist-bar { flex: 1 1 0; }
+.hist-fail { background: #B0B0B0; }
+.hist-pass { background: #4CAF50; }
+.hist-passline { position: absolute; top: -4px; bottom: 0; border-left: 1px dashed #E53935; color: #E53935; font-size: 10px; padding-left: 2px; }
+.failed-row { display: flex; align-items: center; gap: 12px; height: 36px; }
+.failed-icon { width: 20px; }
+.failed-name { width: 220px; font-size: 14px; }
+.failed-bar { flex: 1 1 0; height: 8px; background: #E0E0E0; }
+.failed-fill { height: 100%; background: #F28A2E; }
+.failed-pct { width: 48px; text-align: right; font-size: 12px; color: #555; }
+
+/* dense grids, as the mockup's 13 px rows */
+.trainee-grid .mud-table-cell, .attempts-grid .mud-table-cell { padding: 6px 8px !important; font-size: 13px; }
+.trainee-grid .mud-table-head .mud-table-cell, .attempts-grid .mud-table-head .mud-table-cell { font-weight: 600; }
+.histogram { padding-top: 14px; box-sizing: content-box; }
+.ready-line { color: #4CAF50; }
+.weekly-chart path[stroke="#4CAF50"] { stroke-dasharray: 5 4; }   /* the ready line is the second palette colour */
+.mud-table-pagination-toolbar > .mud-select, .mud-table-pagination-toolbar > p.mud-table-pagination-caption:first-of-type { display: none; }

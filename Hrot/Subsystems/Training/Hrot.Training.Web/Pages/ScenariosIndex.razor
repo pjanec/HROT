@@ -1,0 +1,17 @@
+@page "/scenarios"
+@inherits InstructorPage
+
+<MudText Typo="Typo.h6" Class="page-title">Scenarios</MudText>
+<MudPaper Class="pa-4 mt-3" Elevation="1">
+    <MudText Typo="Typo.caption">A scenario's statistics: the plan and the step.</MudText>
+    <div class="d-flex mt-2">
+        <MudTextField @bind-Value="_plan" Label="Plan" Immediate="true" Class="s-plan" />
+        <MudTextField @bind-Value="_step" Label="Step" Immediate="true" Class="s-step ml-3" />
+        <MudButton Class="ml-3 s-open" Disabled="@(string.IsNullOrWhiteSpace(_plan) || string.IsNullOrWhiteSpace(_step))"
+                   OnClick="@(() => Nav.NavigateTo($"/scenarios/{Uri.EscapeDataString(_plan.Trim())}/{Uri.EscapeDataString(_step.Trim())}"))">Open</MudButton>
+    </div>
+</MudPaper>
+
+@code {
+    private string _plan = "", _step = "";
+}

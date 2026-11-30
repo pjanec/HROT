@@ -1,0 +1,19 @@
+@page "/units"
+@inherits InstructorPage
+
+<MudText Typo="Typo.h6" Class="page-title">Units</MudText>
+<MudPaper Class="pa-4 mt-3 units-list" Elevation="1">
+    @foreach (var u in Session?.Units ?? Array.Empty<string>())
+    {
+        <div><MudLink Href="@("/units/" + Uri.EscapeDataString(u))" Class="unit-link">@u</MudLink></div>
+    }
+    <MudText Typo="Typo.caption" Class="mt-2">@(Session?.Role == "admin" ? "An admin sees every unit — type its name." : "Your units.")</MudText>
+    <div class="d-flex mt-2">
+        <MudTextField @bind-Value="_other" Label="Unit" Immediate="true" Class="unit-name" />
+        <MudButton Class="ml-3 unit-open" Disabled="@string.IsNullOrWhiteSpace(_other)" OnClick="@(() => Nav.NavigateTo("/units/" + Uri.EscapeDataString(_other.Trim())))">Open</MudButton>
+    </div>
+</MudPaper>
+
+@code {
+    private string _other = "";
+}

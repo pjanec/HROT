@@ -1,0 +1,29 @@
+@* W1 — "Levels held": the distribution as a stacked bar, the legend, the unit's mean proficiency and its trend. *@
+<MudPaper Class="pa-4 levels-card" Elevation="1">
+    <MudText Typo="Typo.subtitle1" Class="font-weight-bold mb-3">Levels held</MudText>
+    <div class="levels-bar">
+        @foreach (var (level, count) in Segments())
+        {
+            <div class="levels-seg" data-level="@level" style="flex:@Fmt.Number(count) 0 0;background:@Colour(level)">@Fmt.Number(count)</div>
+        }
+    </div>
+    <div class="levels-legend">
+        @foreach (var level in Levels())
+        {
+            <span class="levels-key" data-level="@level"><span class="levels-dot" style="background:@Colour(level)"></span>@(level == 0 ? "none" : Fmt.Level(level, Unit.Label?.Levels))</span>
+        }
+    </div>
+    <MudText Typo="Typo.caption" Class="mt-2 levels-mean">mean proficiency @Fmt.Prof(Unit.MeanProficiency) @Arrow() @Fmt.Signed(Delta()) in @Fmt.Number(Unit.Trend.Length) weeks</MudText>
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired] public UnitOverview Unit { get; set; } = default!;
+
+    private static readonly string[] Palette = { "#B0B0B0", "#5BD16A", "#8DB43E", "#F28A2E", "#E53935", "#8E24AA" };   // none · Basic · Qualified · Advanced · Expert …
+    private static string Colour(int level) => Palette[Math.Clamp(level, 0, Palette.Length - 1)];
+
+    private IEnumerable<int> Levels() => Unit.LevelDistribution.Keys.Concat(Unit.Label?.Levels.Keys ?? Enumerable.Empty<int>()).Distinct().Where(l => l > 0).Prepend(0).OrderBy(l => l);
+    private IEnumerable<(int Level, int Count)> Segments() => Unit.LevelDistribution.OrderBy(k => k.Key == 0 ? int.MaxValue : k.Key).Where(k => k.Value > 0).Select(k => (k.Key, k.Value));
+    private double Delta() => Unit.Trend.Length < 2 ? 0 : Unit.Trend[^1] - Unit.Trend[0];
+    private string Arrow() => Delta() >= 0 ? "▲" : "▼";
+}

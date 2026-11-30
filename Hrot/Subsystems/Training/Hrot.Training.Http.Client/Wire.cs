@@ -3,7 +3,7 @@ using Hrot.Training.Contracts;
 namespace Hrot.Training.Http;
 
 /// <summary>§30 HT-2 — the request bodies and the route constants both halves share, so the host and the client cannot drift.</summary>
-internal static class Wire
+public static class Wire
 {
     public const string Sessions = "/api/v1/sessions";
     public const string SessionCurrent = "/api/v1/sessions/current";

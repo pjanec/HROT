@@ -19,10 +19,14 @@ public sealed class TrainingHttpHost : IDisposable
     private readonly HttpListener _listener = new();
     private readonly CancellationTokenSource _stopping = new();
     private Task? _loop;
+    private readonly string? _webRoot;
 
     /// <param name="instructor">⭐ CE-4753 (§36 IA-6) — the instructor face (default: <paramref name="service"/> itself when it implements it); null ⇒ the instructor routes answer 404.</param>
-    public TrainingHttpHost(ITrainingService service, string prefix, IInstructorService? instructor = null)
+    /// <param name="webRoot">⭐ CE-4753 B (§37 WA-3) — the PUBLISHED web app's <c>wwwroot</c>: served as static files (MIME types, a <c>.br</c> sibling with <c>Content-Encoding: br</c> when the request accepts it)
+    /// with a fallback to <c>index.html</c> for any non-<c>/api</c> GET; null = no app (every non-API path answers 404).</param>
+    public TrainingHttpHost(ITrainingService service, string prefix, IInstructorService? instructor = null, string? webRoot = null)
     {
+        _webRoot = string.IsNullOrWhiteSpace(webRoot) ? null : Path.GetFullPath(webRoot);
         _service = service ?? throw new ArgumentNullException(nameof(service));
         _instructor = instructor ?? service as IInstructorService;
         if (string.IsNullOrWhiteSpace(prefix)) throw new ArgumentException("A prefix such as http://localhost:8080/ is required.", nameof(prefix));
@@ -75,6 +79,47 @@ public sealed class TrainingHttpHost : IDisposable
         catch (Exception ex) { await Text(ctx, 500, ex.GetType().Name + ": " + ex.Message).ConfigureAwait(false); }
     }
 
+    private static readonly Dictionary<string, string> Mime = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [".html"] = "text/html; charset=utf-8", [".htm"] = "text/html; charset=utf-8", [".js"] = "text/javascript", [".mjs"] = "text/javascript", [".css"] = "text/css",
+        [".json"] = "application/json", [".wasm"] = "application/wasm", [".map"] = "application/json", [".txt"] = "text/plain; charset=utf-8",
+        [".svg"] = "image/svg+xml", [".png"] = "image/png", [".jpg"] = "image/jpeg", [".jpeg"] = "image/jpeg", [".ico"] = "image/x-icon", [".gif"] = "image/gif",
+        [".woff"] = "font/woff", [".woff2"] = "font/woff2", [".ttf"] = "font/ttf", [".otf"] = "font/otf", [".xml"] = "application/xml",
+        [".dll"] = "application/octet-stream", [".dat"] = "application/octet-stream", [".pdb"] = "application/octet-stream", [".blat"] = "application/octet-stream",
+    };
+
+    /// <summary>§37 WA-3 — a file of the web root, or <c>index.html</c> (the SPA fallback) when the path names none. Never leaves the root (a <c>..</c> segment is a 404).</summary>
+    private async Task Static(HttpListenerContext ctx, bool headOnly)
+    {
+        string root = _webRoot!;
+        string rel = Uri.UnescapeDataString(ctx.Request.Url!.AbsolutePath).TrimStart('/');
+        string full = Path.GetFullPath(Path.Combine(root, rel.Length == 0 ? "index.html" : rel));
+        if (!full.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal) && full != root) { await Text(ctx, 404, "no such file").ConfigureAwait(false); return; }
+        if (!File.Exists(full))
+        {
+            if (Path.HasExtension(rel) && rel.Length > 0) { await Text(ctx, 404, "no such file").ConfigureAwait(false); return; }   // a missing asset is a 404; only a page route falls back
+            full = Path.Combine(root, "index.html");
+            if (!File.Exists(full)) { await Text(ctx, 404, "no such file").ConfigureAwait(false); return; }
+        }
+        string sendPath = full;
+        if ((ctx.Request.Headers["Accept-Encoding"] ?? "").Split(',').Any(e => e.Trim().StartsWith("br", StringComparison.OrdinalIgnoreCase)) && File.Exists(full + ".br"))
+        {
+            sendPath = full + ".br";
+            ctx.Response.AddHeader("Content-Encoding", "br");
+        }
+        ctx.Response.AddHeader("Vary", "Accept-Encoding");
+        ctx.Response.StatusCode = 200;
+        ctx.Response.ContentType = Mime.TryGetValue(Path.GetExtension(full), out var m) ? m : "application/octet-stream";
+        var info = new FileInfo(sendPath);
+        ctx.Response.ContentLength64 = info.Length;
+        if (!headOnly)
+        {
+            await using var fs = new FileStream(sendPath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
+            await fs.CopyToAsync(ctx.Response.OutputStream).ConfigureAwait(false);
+        }
+        ctx.Response.Close();
+    }
+
     private sealed class BadRequest : Exception { public BadRequest(string m) : base(m) { } }
 
     private async Task Route(HttpListenerContext ctx)
@@ -83,6 +128,7 @@ public sealed class TrainingHttpHost : IDisposable
         string method = req.HttpMethod.ToUpperInvariant();
         string[] seg = req.Url!.AbsolutePath.Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries).Select(Uri.UnescapeDataString).ToArray();
         var ct = _stopping.Token;
+        if (_webRoot is not null && (method is "GET" or "HEAD") && (seg.Length == 0 || seg[0] != "api")) { await Static(ctx, method == "HEAD").ConfigureAwait(false); return; }
         if (seg.Length < 3 || seg[0] != "api" || seg[1] != "v1") { await Text(ctx, 404, "no such route").ConfigureAwait(false); return; }
         var token = new SessionToken(Bearer(req));
         string[] r = seg.Skip(2).ToArray();   // after /api/v1

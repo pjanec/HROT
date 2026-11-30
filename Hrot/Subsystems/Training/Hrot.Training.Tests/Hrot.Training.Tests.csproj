@@ -25,6 +25,7 @@
     <ProjectReference Include="..\Hrot.Training.Contracts\Hrot.Training.Contracts.csproj" />
     <ProjectReference Include="..\Hrot.Training\Hrot.Training.csproj" />
     <ProjectReference Include="..\Hrot.Training.Http\Hrot.Training.Http.csproj" />
+    <ProjectReference Include="..\Hrot.Training.Http.Client\Hrot.Training.Http.Client.csproj" />
     <ProjectReference Include="..\..\..\..\FDP\Toolkits\Fdp.Toolkits\Fdp.Toolkits.csproj" />
   </ItemGroup>
 </Project>
