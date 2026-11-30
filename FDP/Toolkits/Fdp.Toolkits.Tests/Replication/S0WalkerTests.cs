@@ -213,5 +213,52 @@ namespace Fdp.Toolkits.Tests.Replication
 
         private static void AssertNear(Vector3 expected, Vector3 actual)
             => Assert.True(Vector3.Distance(expected, actual) < 1e-3f, $"expected {expected}, got {actual}");
+
+        // ═══════════ ⭐ CE-4769 (DESIGN_Scenario_Macros §18) — a trigger step's free ARGS, typed by its act, entered only by an opt-in applier ═══════════
+
+        /// <summary>A params contract holding a step list, as a trigger's does.</summary>
+        public sealed class StepsParams { public List<Fdp.Toolkit.ScenarioRules.Actions.ActionStep> Do = new(); }
+
+        private static readonly Guid Rebased = Guid.Parse("aaaaaaaa-0000-4000-8000-000000000001");
+
+        /// <summary>An applier that opts into step args and writes every key link as one fixed GUID.</summary>
+        private sealed class RebaseKeys : LeafApplier
+        {
+            public override bool EntersRunTimeArgs => true;
+            public override EntityLink Link(EntityLink l) => l.Spec.Form == RefForm.Key ? l.WithSpec(RefSpec.ByExact(Rebased)) : l;
+        }
+
+        private const string StepJson = "{\"Do\":[{\"act\":\"TestLogLink\",\"args\":{\"Target\":\"@K\"}}]}";
+
+        /// <summary>
+        /// ① an applier that opts in reaches a leaf INSIDE a step's args, typed by the act's params (the catalogue's test action). 🔴 Red-proof: the <c>[ArgsTypedBy]</c> attribute dropped from
+        /// <c>ActionStep.Args</c> ⇒ the walker never enters the args ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE4769_AnOptInApplier_ReachesALeafInAStepsArgs_TypedByItsAct()
+        {
+            var outJson = EntityRefRemap.WalkJson(typeof(StepsParams), StepJson, new RebaseKeys())!;
+            var target = JsonNode.Parse(outJson)!["Do"]![0]!["args"]!["Target"]!.GetValue<string>();
+            Assert.Equal(Rebased, Guid.Parse(target));
+        }
+
+        /// <summary>② the other appliers — load-time resolve, remap, binding, relocation — leave a step naming <c>@Nobody</c> byte for byte: a strict resolve neither refuses nor enters it (load and expansion untouched).</summary>
+        [Fact]
+        public void CE4769_EveryOtherApplier_LeavesAStepsArgsAlone()
+        {
+            const string json = "{\"Do\":[{\"act\":\"TestLogLink\",\"args\":{\"Target\":\"@Nobody\"}}]}";
+            var scope = new Scope();
+            Assert.Equal(json, EntityRefRemap.WalkJson(typeof(StepsParams), json, new RefResolve(scope)));
+            Assert.Equal(json, EntityRefRemap.WalkJson(typeof(StepsParams), json, new RefRemap(new Dictionary<int, int> { [1] = 2 })));
+            Assert.Equal(json, EntityRefRemap.WalkJson(typeof(StepsParams), json, new Relocation(new WorldPoint(0, 0, 0), 0f, new WorldPoint(10, 10, 0), 90f)));
+        }
+
+        /// <summary>③ an UNKNOWN act (or an ambiguous short name) types nothing: the args are left as they are, and nothing throws.</summary>
+        [Fact]
+        public void CE4769_AnUnknownAct_IsLeftAlone_NoThrow()
+        {
+            const string json = "{\"Do\":[{\"act\":\"NoSuchAct\",\"args\":{\"Target\":\"@K\"}}]}";
+            Assert.Equal(json, EntityRefRemap.WalkJson(typeof(StepsParams), json, new RebaseKeys()));
+        }
     }
 }

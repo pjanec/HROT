@@ -127,7 +127,7 @@ namespace Hrot.Common.Macros
 
             // ⭐ A5 — the ONE slice expansion (shared with Copy / Paste): ids pre-allocated, references remapped, relocated, child GUIDs derived (SR-167).
             //   ⛔ No outside scope: a macro reaches the world outside ONLY through its args (SR-58) — a file reference to it stays refused.
-            var options = new SliceExpander.Options(instanceGuid, "macro:", (int)owner, Transient: true,   // SR-169 — a macro child is never saved
+            var options = new SliceExpander.Options(instanceGuid, "macro:", (int)owner, Transient: true, LocalKeys: true,   // SR-169 — a macro child is never saved · ⭐ CE-4769 — a local @Key rebases too (SR-65)
                 BeforeResolve: new ParamBind(source),
                 PerChild: (r, comps, local, childGuid) =>
                 {

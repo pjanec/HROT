@@ -38,7 +38,7 @@ namespace Fdp.Toolkit.Replication
         /// <summary>The leaf types the plan finds.</summary>
         private enum LeafKind : byte { EntityRef, EntityLink, WorldPoint, PointLink, AreaLink, WorldRotation, Bearing }
 
-        private enum Kind : byte { Leaf, LeafSequence, Nested, NestedSequence, Poly, PolySequence }
+        private enum Kind : byte { Leaf, LeafSequence, Nested, NestedSequence, Poly, PolySequence, ArgsTyped }
 
         private sealed class Entry
         {
@@ -49,6 +49,7 @@ namespace Fdp.Toolkit.Replication
             public MemberInfo Member = null!;
             public Type MemberType = null!;
             public Plan? Nested;             // Nested / NestedSequence
+            public IArgsType? ArgsType;      // ⭐ CE-4769 — ArgsTyped: what types this member's free JSON, given its owner
         }
 
         private sealed class Plan
@@ -128,9 +129,13 @@ namespace Fdp.Toolkit.Replication
         {
             Entry? e = null;
             bool ids = false;
+            // ⭐ CE-4769 (DESIGN_Scenario_Macros §18) — a JsonObject member typed by its OWNER (a step's args, typed by its act): the dynamic twin of the discriminator below. Detected FIRST (a JsonObject is
+            //   otherwise unwalkable), carries NO ids (so HoldsRefs / CompileJson do not change) and is entered only by an applier that opts in (LeafApplier.EntersRunTimeArgs).
+            if (member.GetCustomAttribute<ArgsTypedByAttribute>() is { } typed)
+            { e = new Entry { Kind = Kind.ArgsTyped, ArgsType = (IArgsType)Activator.CreateInstance(typed.Type)! }; }
             // ⭐ SR-164 — a member typed as a BindableNode (a predicate, a do entry) is POLYMORPHIC: walked by the RUNTIME type's plan
             //   (the JSON's discriminator), so a tree of predicates is reached at any depth.
-            if (typeof(BindableNode).IsAssignableFrom(memberType))
+            else if (typeof(BindableNode).IsAssignableFrom(memberType))
             { e = new Entry { Kind = Kind.Poly }; ids = PolyHoldsIds(memberType, visiting); }
             else if (ElementType(memberType) is { } pe && typeof(BindableNode).IsAssignableFrom(pe))
             { e = new Entry { Kind = Kind.PolySequence }; ids = PolyHoldsIds(pe, visiting); }
@@ -338,6 +343,9 @@ namespace Fdp.Toolkit.Replication
                         foreach (var item in seq)
                             if (item is JsonObject o) changed |= WalkObject(o, e.Nested!, applier);
                         break;
+                    case Kind.ArgsTyped when applier.EntersRunTimeArgs && node is JsonObject targs:   // ⭐ CE-4769 — only an applier that opts in enters free args
+                        if (e.ArgsType!.Of(obj) is { } at && PlanOf(at) is { } ap) changed |= WalkObject(targs, ap, applier);
+                        break;
                 }
             }
             if (rewrites is not null)
@@ -508,6 +516,9 @@ namespace Fdp.Toolkit.Replication
                         foreach (var item in (IList)v)
                             if (item is not null && PlanOf(item.GetType()) is { } ip && Apply(item, applier, ip)) changed = true;
                         break;
+                    case Kind.ArgsTyped when applier.EntersRunTimeArgs && v is JsonObject mem:   // ⭐ CE-4769 — the in-memory twin: the member's value is the JsonObject, typed by its owner object
+                        if (e.ArgsType!.Of(target) is { } mt && PlanOf(mt) is { } mp && WalkObject(mem, mp, applier)) changed = true;
+                        break;
                     case Kind.NestedSequence:
                         var seq = (IList)v;
                         for (int i = 0; i < seq.Count; i++)
@@ -590,6 +601,28 @@ namespace Fdp.Toolkit.Replication
         /// <summary>⛔ CE-4153 S10 — <c>true</c> for an applier over AUTHORED content at load (<see cref="RefResolve"/>): a leaf its converter cannot
         /// read, or a key the contract marks <see cref="RetiredJsonKeysAttribute"/>, is a LOUD error instead of being left for later.</summary>
         public virtual bool RefusesOldForms => false;
+
+        /// <summary>⭐ CE-4769 (DESIGN_Scenario_Macros §18) — <c>true</c> for an applier that ALSO enters a member typed by its owner (<see cref="ArgsTypedByAttribute"/>: a trigger step's free <c>args</c>, typed by its
+        /// <c>act</c>). Default <c>false</c>: every other applier — load-time <see cref="RefResolve"/>, <see cref="RefRemap"/>, binding, relocation, every scan — never enters run-time step args, exactly as before.</summary>
+        public virtual bool EntersRunTimeArgs => false;
+    }
+
+    /// <summary>⭐ CE-4769 — what types a free <c>JsonObject</c> member given the object that owns it (a step's <c>args</c> from its <c>act</c>). Null = unknown ⇒ the args are left alone.</summary>
+    public interface IArgsType
+    {
+        /// <summary>The contract type of the args of the JSON object <paramref name="owner"/> (the step), or null.</summary>
+        Type? Of(JsonObject owner);
+        /// <summary>The same for an in-memory owner (the step object).</summary>
+        Type? Of(object owner);
+    }
+
+    /// <summary>⭐ CE-4769 — marks a <see cref="JsonObject"/> member whose contract is named by its owner: <paramref name="typer"/> is an <see cref="IArgsType"/> with a public parameterless constructor.</summary>
+    [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field)]
+    public sealed class ArgsTypedByAttribute : Attribute
+    {
+        public Type Typer { get; }
+        public Type Type => Typer;
+        public ArgsTypedByAttribute(Type typer) => Typer = typer;
     }
 
     /// <summary>⭐ Old → new network ids (scenario load, D3): every <see cref="EntityRef"/>, a link's answer, an area entity.</summary>

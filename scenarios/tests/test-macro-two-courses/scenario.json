@@ -1,0 +1,97 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "test-town",
+    "description": "What: CE-4769 (DESIGN_Scenario_Macros \\u00a718) \\u2014 TWO instances of the shipped evaluation macro navigation-level2 in one world. Two Friend riflemen, Walker A (200, 300) and Walker B (280, 300), both facing north (rotation z=w=0.7071: the identity rotation faces EAST); a MemberEvaluation (members: side, at: self) inserts one course per man in his own frame. Each is walked to HIS checkpoint 1, then to HIS checkpoint 2 (the route keeps clear of the forbidden circle). Judge: (1) two courses expand; (2) each man reaches his OWN checkpoint 2 (two Achieved, not one); (3) each instance's checkpoint 3 opens (two Active); (4) no checkpoint 4 opens (two Inactive). Fail: with the defect both 'Checkpoint 2 opens' triggers open the SAME (first) checkpoint 2, so at most one is ever reached. Check: scripts/scenario-regression.sh test-macro-two-courses"
+  },
+  "entities": {
+    "c4a90000-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          200,
+          300,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.70710678,
+          0.70710678
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Walker A",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "WalkerA"
+      }
+    },
+    "c4a90000-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          280,
+          300,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.70710678,
+          0.70710678
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Walker B",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "WalkerB"
+      }
+    },
+    "c4a90000-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Course evaluation",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "CourseEvaluation"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Courses",
+            "subject": "@WalkerA"
+          },
+          "library": "macros/evaluation/navigation-level2",
+          "members": "side",
+          "at": "self"
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

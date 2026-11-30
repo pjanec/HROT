@@ -920,6 +920,82 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(78, typed.Common.Parent.Ref.NetworkId);
         }
 
+        // ═══════════ ⭐ CE-4769 (DESIGN_Scenario_Macros §18) — a macro's trigger STEP args are rebased per instance ═══════════
+
+        private static (MacroExpander Expander, Fdp.Toolkit.Behavior.BehaviorRegistry Registry, Fdp.Toolkit.Behavior.ScenarioBehaviorRemapper Remapper, Fdp.Toolkit.Scenario.ScenarioSerializer Serializer) RealParts()
+        {
+            var registry = new Fdp.Toolkit.Behavior.BehaviorRegistry();
+            Hrot.CGF.Configuration.CgfBehaviorSetup.LoadFromAiAssembly(registry);
+            var serializer = Hrot.SimHost.Serializers.HrotScenarioSerializerFactory.Build(registry, null, UnknownComponentPolicy.WarnAndSkip);
+            var remapper = Hrot.CGF.Configuration.CgfBehaviorSetup.CreateBehaviorRemapper(registry);
+            return (new MacroExpander(new FileMacroLibrary(TestRepo.Root), new StagingEntityExtractor(), serializer, remapper), registry, remapper, serializer);
+        }
+
+        /// <summary>The first step's <c>args</c> of the trigger titled <paramref name="title"/> among <paramref name="children"/> (its params blob).</summary>
+        private static JsonObject StepArgs(IEnumerable<EntityCreationRequest> children, string title, int step = 0)
+        {
+            foreach (var c in children)
+            {
+                var slot = c.InitialComponents!.OfType<Fdp.Toolkit.Behavior.Components.UnitIntent>().FirstOrDefault()?.Behavior;
+                if (slot?.Name != "Trigger") continue;
+                var p = JsonNode.Parse(slot.Params)!;
+                if (p["common"]?["title"]?.GetValue<string>() == title) return (JsonObject)p["do"]![step]!["args"]!;
+            }
+            throw new Xunit.Sdk.XunitException($"no trigger titled '{title}'");
+        }
+
+        private static Guid Local(int n) => Guid.Parse($"f2100000-0000-4000-8000-{n:000000000000}");
+
+        /// <summary>
+        /// ⭐ CE-4769 ① — TWO instances of the shipped <c>evaluation/navigation-level2</c>: each instance's <c>Checkpoint 2 opens</c> step names ITS OWN checkpoint 2 (the child GUID derived from ITS instance, SR-167), never the first
+        /// instance's; the two differ. 🔴 Red-proof: <c>EntersRunTimeArgs = false</c> on <c>SliceRefRebase</c> ⇒ the step keeps the authored <c>@Checkpoint2</c> ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE4769_TwoInstancesOfNavigationLevel2_EachStepNamesItsOwnCheckpoint()
+        {
+            var x = RealParts().Expander;
+            Guid a = Guid.NewGuid(), b = Guid.NewGuid();
+            var ra = x.Expand(new MacroInstance { Macro = "evaluation/navigation-level2/Default", ArgsJson = "{}" }, 500, a, Owner, At(200, 300, 0), null, new SequentialIdAllocator());
+            var rb = x.Expand(new MacroInstance { Macro = "evaluation/navigation-level2/Default", ArgsJson = "{}" }, 501, b, Owner, At(300, 300, 0), null, new SequentialIdAllocator());
+            Assert.True(ra.Ok, ra.Failure); Assert.True(rb.Ok, rb.Failure);
+            string ta = StepArgs(ra.Children, "Checkpoint 2 opens")["target"]!.GetValue<string>();
+            string tb = StepArgs(rb.Children, "Checkpoint 2 opens")["target"]!.GetValue<string>();
+            Assert.Equal(SliceExpander.ChildGuid(a, "macro:", Local(4)), Guid.Parse(ta));
+            Assert.Equal(SliceExpander.ChildGuid(b, "macro:", Local(4)), Guid.Parse(tb));
+            Assert.NotEqual(ta, tb);
+            // and it IS a child of its own instance (the entity the step will find at run time)
+            Assert.Contains(ra.Children, c => One<EntityGuid>(c).Value == Guid.Parse(ta));
+        }
+
+        /// <summary>⭐ CE-4769 ② — an OUTSIDE key stays a key (the world resolves it at run time): <c>control/counter-attack</c>'s <c>InsertMacro.at</c> is still <c>@CounterAttackFrom</c>.</summary>
+        [Fact]
+        public void CE4769_AnOutsideKey_StaysAKey()
+        {
+            var r = RealParts().Expander.Expand(new MacroInstance { Macro = "control/counter-attack", ArgsJson = "{}" }, 502, Guid.NewGuid(), Owner, At(0, 0, 0), null, new SequentialIdAllocator());
+            Assert.True(r.Ok, r.Failure);
+            Assert.Equal("@CounterAttackFrom", StepArgs(r.Children, "Counter-attack")["at"]!.GetValue<string>());
+        }
+
+        /// <summary>⭐ CE-4769 ③ — a PASTE slice (<c>LocalKeys: false</c>) rebases a slice-local GUID to its own copy and keeps a key (K-2). The same slice as the macro's, its <c>@Checkpoint2</c> written once as a key, once as the file GUID.</summary>
+        [Fact]
+        public void CE4769_APasteSlice_RebasesAGuid_AndKeepsAKey()
+        {
+            var parts = RealParts();
+            string file = File.ReadAllText(Path.Combine(TestRepo.Root, "macros", "evaluation", "navigation-level2", "Default", "scenario.json"));
+            var slice = new SliceExpander(new StagingEntityExtractor(), parts.Serializer, parts.Remapper);
+            Guid root = Guid.NewGuid();
+            List<EntityCreationRequest> Run(string json)
+            {
+                var into = new List<EntityCreationRequest>();
+                slice.Expand(json, null, new SequentialIdAllocator(), new SliceExpander.Options(root, "copy:", (int)Owner, Transient: false, BeforeResolve: null, LocalKeys: false), into);
+                return into;
+            }
+            Assert.Equal("@Checkpoint2", StepArgs(Run(file), "Checkpoint 2 opens")["target"]!.GetValue<string>());   // a key is kept
+            string asGuid = file.Replace("@Checkpoint2", Local(4).ToString("D"));
+            Assert.NotEqual(file, asGuid);
+            Assert.Equal(SliceExpander.ChildGuid(root, "copy:", Local(4)), Guid.Parse(StepArgs(Run(asGuid), "Checkpoint 2 opens")["target"]!.GetValue<string>()));
+        }
+
         private static JsonNode ParamsOf(EntityCreationRequest child)
         {
             var slot = One<Fdp.Toolkit.Behavior.Components.UnitIntent>(child).Behavior;

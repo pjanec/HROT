@@ -1,0 +1,128 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Macros.md \\u00a718 (CE-4769) \\u2014 two instances of navigation-level2 in one world: each trigger opens ITS OWN checkpoint. No golden (the walk timing jitters, as tr-nav-*).",
+  "runFor": 100,
+  "golden": false,
+  "later": [
+    "evaluation/navigation-level2/Default",
+    "Checkpoint 1",
+    "Checkpoint 2",
+    "Checkpoint 3",
+    "Checkpoint 4"
+  ],
+  "do": [
+    {
+      "name": "A to CP1",
+      "at": 2,
+      "order": {
+        "who": "Walker A",
+        "kind": "behavior",
+        "behavior": "MoveToLocation",
+        "params": {
+          "speed": 3,
+          "arrivalRadius": 3,
+          "target": [
+            200,
+            325,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "name": "B to CP1",
+      "at": 2,
+      "order": {
+        "who": "Walker B",
+        "kind": "behavior",
+        "behavior": "MoveToLocation",
+        "params": {
+          "speed": 3,
+          "arrivalRadius": 3,
+          "target": [
+            280,
+            325,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "name": "A to CP2",
+      "at": 24,
+      "order": {
+        "who": "Walker A",
+        "kind": "behavior",
+        "behavior": "MoveToLocation",
+        "params": {
+          "speed": 3,
+          "arrivalRadius": 3,
+          "target": [
+            170,
+            325,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "name": "B to CP2",
+      "at": 24,
+      "order": {
+        "who": "Walker B",
+        "kind": "behavior",
+        "behavior": "MoveToLocation",
+        "params": {
+          "speed": 3,
+          "arrivalRadius": 3,
+          "target": [
+            250,
+            325,
+            0
+          ]
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "two courses expand",
+      "on": "field",
+      "who": "*navigation-level2",
+      "path": "MacroExpansionStatus.State",
+      "op": "==",
+      "value": "Done",
+      "quantifier": "atLeast:2",
+      "before": 10
+    },
+    {
+      "name": "each man reaches HIS checkpoint 2",
+      "on": "field",
+      "who": "Checkpoint 2",
+      "path": "ObjectiveStatus.State",
+      "op": "==",
+      "value": "Achieved",
+      "quantifier": "atLeast:2",
+      "before": 90
+    },
+    {
+      "name": "each instance's own checkpoint 3 opens",
+      "on": "field",
+      "who": "Checkpoint 3",
+      "path": "ObjectiveStatus.State",
+      "op": "==",
+      "value": "Active",
+      "quantifier": "atLeast:2",
+      "before": 90
+    },
+    {
+      "name": "nobody opens a checkpoint 4",
+      "on": "field",
+      "who": "Checkpoint 4",
+      "path": "ObjectiveStatus.State",
+      "op": "==",
+      "value": "Inactive",
+      "quantifier": "atLeast:2",
+      "before": 90
+    }
+  ]
+}
