@@ -26,7 +26,8 @@ Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKI
 | CE-4743…CE-4746, CE-4726, CE-4727, CE-4723 parts 2/3 | ⏸ BLOCKED by backend CE-4732 (H-3: `TraineeOf` + the trainee spawn) | | | |
 
 ## 3. Taken from new handoffs
-—
+- `2026-11-30 00:05` (self-wake-up) — on `origin/backend`: ⭐ `NOTE_Backend_To_Coordinator_Training_TraineeOf` (**H-3 delivered**: `TraineeOf` id 294, stamped at creation; check-out + station loss), `…_Equipment_Records` (the stations / replicas records + `EquipmentCatalog` in `Hrot.Training.Contracts/Equipment.cs` as `StationRow` / `ReplicaRow` — asks `IStationCatalog` to return THEM: ruling 9, retire my `StationDef` / `ReplicaDef` / `PositionDef`), `…_Replica_Binding` (FS-G6 fake-replica do-row + a `ReportReplicaAsync(checkIn, replicaId, lost)` shape wait on me).
+- ⇒ queued after CE-4752: **M-1 merge `backend`** · **U-1 one station record** (`IStationCatalog` over `EquipmentCatalog`; the store reads the two files) · **N-1 NOTE to backend** (RunId source = CE-4726's station-minted `scn-<load id>`; no replication needed in slice 1 — the evaluation runs on the deploy server's node; the station-loss close call comes with CE-4743; accept `ReportReplicaAsync`) · then the H-3-unblocked rows: CE-4743, CE-4725 scenarios (+ remove `UseDevCatalogue`), CE-4726, CE-4727, CE-4723 parts 2/3, FS-G6.
 
 ## 4. Notes sent / received
 - sent: `NOTE_Coordinator_To_Backend_Training_Service.md` (H-1), `NOTE_Coordinator_To_Backend_Training_Station_Catalog.md`, `NOTE_Coordinator_To_Backend_Training_Grammar.md` (H-2)
