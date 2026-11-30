@@ -10,6 +10,7 @@ using Hrot.Map.Common;
 using Hrot.Map.Definitions.Tkb;
 using Hrot.UI.Common.AddEntity;
 using Hrot.UI.Common.Facades;
+using NodeEditor.UI.Picker;
 using Xunit;
 
 namespace Hrot.Presentation.Tests.AddEntity;
@@ -551,6 +552,44 @@ public sealed class EntityTypeCatalogTests
         Assert.Throws<FormatException>(() => GalleryGroups.Parse("""{ "groups": [ { "name": "M", "macros": true, "masks": [ "1" ] } ] }"""));
     }
 
+    /// <summary>⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-179; mockup panels 29 / 31) — the gallery's DEVICES group: a device type (no DIS type) lands in it, not in
+    /// <i>Other</i>; the shipped groups file names one; it takes no masks. 🔴 Red-proof: <c>Classify</c> ignoring <c>device</c> ⇒ <i>Other</i> ⇒ red.</summary>
+    [Fact]
+    public void SDS5e_DeviceTypes_AreTheDevicesGroup()
+    {
+        var groups = GalleryGroups.Parse("""{ "groups": [ { "name": "Soldiers", "masks": [ "3" ] }, { "name": "Devices", "devices": true } ] }""");
+        Assert.Equal("Devices", groups.DevicesName);
+        Assert.Equal(("Devices", (string?)null), groups.Classify(null, PlacementToolKind.Point, hasSide: true, DisNameTable.Default, device: true));
+        Assert.Equal(GalleryGroups.OtherName, groups.Classify(null, PlacementToolKind.Point, hasSide: true, DisNameTable.Default).Group);   // not a device: as before
+        Assert.Throws<FormatException>(() => GalleryGroups.Parse("""{ "groups": [ { "name": "D", "devices": true, "masks": [ "1" ] } ] }"""));
+        var shipped = GalleryGroups.Parse(File.ReadAllText(Path.Combine(Fdp.Testing.TestRepo.Root, "assets", "thumbnails", "groups.json")));
+        Assert.Equal("Devices", shipped.DevicesName);
+    }
+
+    /// <summary>⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-174; mockup panel 29) — the type CHOOSER is the same gallery: opened on <i>Devices</i>, titled by the asking list,
+    /// with ONE footer action (<i>Equip</i>, not <i>Place on map</i>); a confirmed pick of a device hands its TYPE back and arms nothing; another action's result is ignored.
+    /// 🔴 Red-proof: <c>OpenTypePick</c> not passing the group ⇒ red.</summary>
+    [Fact]
+    public void SDS5e_TheTypeChooser_IsTheGalleryOnDevices_AndAPickHandsBackTheType()
+    {
+        var tkb = BuiltIn();
+        PickerRequest? opened = null; Action<PickerResult>? confirm = null;
+        var action = new AddEntityAction(() => tkb, () => (r, c) => { opened = r; confirm = c; }, () => null, gallery: () => ShippedGallery());
+        long chosen = 0;
+        Assert.True(action.OpenTypePick("Devices", "Equip a device", "Equip", t => chosen = t));
+        Assert.Equal("Devices", opened!.InitialGroup);
+        Assert.Equal("Equip a device", opened.Title);
+        var footer = Assert.Single(opened.Actions!);
+        Assert.Equal(("Equip", AddEntityAction.ChooseActionId), (footer.Label, footer.Id));
+        var bino = opened.ItemsProvider!().Single(p => p.Tag is EntityTypeEntry e && e.TkbType == Hrot.Map.Common.TkbEntityTypes.Device_Binoculars);
+        Assert.Null(footer.DisabledReason!(bino));
+        confirm!(new PickerResult(new[] { bino }) { ActionId = "place" });
+        Assert.Equal(0, chosen);   // not the chooser's action
+        confirm(new PickerResult(new[] { bino }) { ActionId = AddEntityAction.ChooseActionId });
+        Assert.Equal(Hrot.Map.Common.TkbEntityTypes.Device_Binoculars, chosen);
+        Assert.False(new AddEntityAction(() => tkb, () => (_, _) => { }, () => null).OpenTypePick("Devices", "t", "a", _ => { }));   // no gallery data ⇒ nothing opens
+    }
+
     // ── CE-2138 C2 — the class table must not move a built-in type (handoff Track C §3: a golden taken BEFORE C2) ─────────
 
     /// <summary>Every built-in type's 3-D family, picker folder and fallback icon, one line each, ordered by type.</summary>
@@ -679,16 +718,16 @@ public sealed class EntityTypeCatalogTests
         622 Spike-LR (tripod, lock unit) | dis 1.1.0.50.3.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
         623 Javelin (tripod, lock unit) | dis 1.1.0.50.3.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
         624 Spike-LR (tripod, auto-view) | dis 1.1.0.50.3.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
-        640 Laser rangefinder | dis - | family Unknown | folder Devices | icon -
-        641 Binoculars | dis - | family Unknown | folder Devices | icon -
-        642 Drone station | dis - | family Unknown | folder Devices | icon -
-        643 Laser designator | dis - | family Unknown | folder Devices | icon -
-        644 Launcher sight unit | dis - | family Unknown | folder Devices | icon -
-        645 RWS console | dis - | family Unknown | folder Devices | icon -
-        646 9S415 control box | dis - | family Unknown | folder Devices | icon -
-        647 Lock-on missile unit | dis - | family Unknown | folder Devices | icon -
-        648 Lock-on missile unit (auto-view) | dis - | family Unknown | folder Devices | icon -
-        650 Driver controls | dis - | family Unknown | folder Devices | icon -
+        640 Laser rangefinder | dis - | family Device | folder Devices | icon -
+        641 Binoculars | dis - | family Device | folder Devices | icon -
+        642 Drone station | dis - | family Device | folder Devices | icon -
+        643 Laser designator | dis - | family Device | folder Devices | icon -
+        644 Launcher sight unit | dis - | family Device | folder Devices | icon -
+        645 RWS console | dis - | family Device | folder Devices | icon -
+        646 9S415 control box | dis - | family Device | folder Devices | icon -
+        647 Lock-on missile unit | dis - | family Device | folder Devices | icon -
+        648 Lock-on missile unit (auto-view) | dis - | family Device | folder Devices | icon -
+        650 Driver controls | dis - | family Device | folder Devices | icon -
         1002 CivilianCar | dis 1.1.0.81.10.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         1050 Hatchback | dis 1.1.0.81.52.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         1051 DeliveryVan | dis 1.1.0.83.74.0.0 | family WheeledCar | folder Platform/Land/Cargo Truck | icon _wheeled

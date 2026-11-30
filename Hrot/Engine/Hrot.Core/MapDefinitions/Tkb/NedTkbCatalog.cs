@@ -328,6 +328,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithDevice(TkbEntityTypes.Device_LaserRangefinder, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
                 {
                     Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceRangefinder,
+                    Look = "Rangefinder",   // ⭐ SD-S5d (D-163) — drawn as a rangefinder (ui, the one field the handoff lets ui add)
                     // ⭐ SD-S5v (D-142 / D-124) — the descriptor: four buttons, each with its virtual-panel hotkey (keys the operator does not need
                     //   while he looks through a device: R next round, O the shoulder view; P and Enter are free)
                     Elements =
@@ -348,12 +349,12 @@ namespace Hrot.Map.Definitions.Tkb
                     Seats = { new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, Z = StackStationZ } },
                     Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Open,
                     DiesWithCarrier = false,
-                })
-                .HiddenFromPalette(TkbEntityTypes.Device_LaserRangefinder);   // ⭐ SD-S5e — until the ui slice (see RegisterDevices)
+                });   // ⭐ SD-S5e (D-179) — listed: the gallery's Devices group, drawn lying when loose (ui)
             builder.DefineVehicle(TkbEntityTypes.Device_Binoculars, "Binoculars", DevicesFolder)
                 .WithDevice(TkbEntityTypes.Device_Binoculars, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
                 {
                     Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceBinoculars,
+                    Look = "Binoculars",    // ⭐ SD-S5d (D-163)
                     // ⭐ SD-S5v (D-124 / D-125) — the WHEEL zooms (a notch up = ZOOM IN, down = ZOOM OUT; ⛔ S1d-3's wheel-by-index retired); + / − too
                     Elements =
                     {
@@ -363,8 +364,7 @@ namespace Hrot.Map.Definitions.Tkb
                     Magnifications = { 5f, 7f, 10f },
                     DefaultStep = 1,
                     Messages = { "TargetLocation" },
-                })
-                .HiddenFromPalette(TkbEntityTypes.Device_Binoculars);   // ⭐ SD-S5e — until the ui slice (see RegisterDevices)
+                });   // ⭐ SD-S5e (D-179) — listed: the gallery's Devices group, drawn lying when loose (ui)
             // ⭐⭐ SD-S2c (§3.13c D-110) — the drone GROUND STATION: seven buttons (the pad's A … RB are buttons 0–5) and the four stick axes in Mode 2 —
             //   axis 0 / 1 the left stick X / up (YAW / THROTTLE), 2 / 3 the right stick X / up (ROLL / PITCH), the pad's own order (EmbodiedKeys.DeviceAxis).
             //   ⛔ M / B / J / Esc are never shadowed; the wheel tilts the gimbal. It flies the drone its ControlledEntities slot 0 names (DroneStationChannels)
@@ -372,6 +372,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithDevice(TkbEntityTypes.Device_DroneStation, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
                 {
                     Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceDroneStation,
+                    Look = "DroneController",   // ⭐ SD-S5d (D-163) — drawn as a ground-station tablet
                     RemoteStation = true,   // its RemoteControl from creation (the drone's brain reads it)
                     Elements =
                     {
@@ -383,8 +384,7 @@ namespace Hrot.Map.Definitions.Tkb
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("YAW"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("THROTTLE"),
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("ROLL"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("PITCH"),
                     },
-                })
-                .HiddenFromPalette(TkbEntityTypes.Device_DroneStation);   // ⭐ SD-S5e — until the ui slice (see RegisterDevices)
+                });   // ⭐ SD-S5e (D-179) — listed: the gallery's Devices group, drawn lying when loose (ui)
             // ⭐⭐ SD-S5c (§3.13d D-113 / D-114) — the LASER TARGET DESIGNATOR: POWER · LASE · CODE · RANGE (the mockup's chips P · L · C · R — keys the operator does
             //   not need while he looks through a device; the type's own keymap place shadows them only then), 10× (a SOFLAM-class optic), a 60 s lase / 30 s cool
             //   duty cycle and the default PRF code 1688. It receives a TargetLocation (the rangefinder's SEND, D-119) — the received-target cue.
@@ -392,6 +392,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithDevice(TkbEntityTypes.Device_LaserDesignator, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
                 {
                     Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceDesignator,
+                    Look = "Designator",        // ⭐ SD-S5d (D-163)
                     Elements =
                     {
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("POWER", "P"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("LASE", "L"),
@@ -400,8 +401,7 @@ namespace Hrot.Map.Definitions.Tkb
                     Magnifications = { 10f },
                     Messages = { "TargetLocation" },
                 })
-                .WithLaserDesignator(TkbEntityTypes.Device_LaserDesignator, new Fdp.Toolkit.Tkb.Domain.LaserDesignatorDto { LaseSeconds = 60f, CoolSeconds = 30f, DefaultCode = 1688 })
-                .HiddenFromPalette(TkbEntityTypes.Device_LaserDesignator);   // SD-S5e - until the ui slice (see RegisterDevices)
+                .WithLaserDesignator(TkbEntityTypes.Device_LaserDesignator, new Fdp.Toolkit.Tkb.Domain.LaserDesignatorDto { LaseSeconds = 60f, CoolSeconds = 30f, DefaultCode = 1688 });   // ⭐ SD-S5e (D-179) — listed: the gallery's Devices group, drawn lying when loose (ui)
             // ⭐⭐ CE-4748 (training stations §21 E-63 / E-64) — the DRIVER DEVICE: four axes (STEER · THROTTLE · BRAKE · CLUTCH — a wheel and pedals, the pad order), the GEAR
             //   switch (D · R · N · 1 · 2 · 3; position 0 = D so a fresh device drives forward) and the dashboard (ENGINE · LIGHTS toggle, HORN held). Its logic writes DriveControl
             //   on itself; the cabin vehicle's own brain drives from it (CabinVehicle). Hotkeys are proposals for the virtual panel (a cabin has no body keys to shadow)

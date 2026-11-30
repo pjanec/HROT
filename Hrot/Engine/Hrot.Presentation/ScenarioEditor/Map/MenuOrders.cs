@@ -116,6 +116,17 @@ namespace Hrot.ScenarioEditor.Map
                     else Hrot.Common.Actions.ResolutionRequests.Request(_world, unit, pin);
                 });
             }
+            // ⭐ SD-S5e (D-173 ③, mockup 27) — Equip ▸ <device type>: the one DeviceEquip.Equip (a refused row is greyed with its reason; a late refusal is logged)
+            for (int i = 0; i < GlobalActionIds.EquipDeviceCount; i++)
+            {
+                int actionId = GlobalActionIds.EquipDeviceBase + i;
+                actions.RegisterLocal(actionId, (_, unit) =>
+                {
+                    var tkb = _world.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>() ? _world.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() : null;
+                    if (!Hrot.Common.Actions.DeviceMenu.TryTypeOf(tkb, actionId, out long type)) return;
+                    if (Hrot.Common.EntityCreation.DeviceEquip.Equip(_world, unit, type) is { } why) FdpLog<MenuOrders>.Warn("[Equip] refused: {0}", why);
+                });
+            }
             actions.RegisterLocal(GlobalActionIds.Disembark, (_, unit) =>
             {
                 if (PickService?.Invoke() is null) return;

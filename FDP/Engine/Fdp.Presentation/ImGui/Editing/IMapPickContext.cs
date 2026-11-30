@@ -48,6 +48,18 @@ namespace Fdp.Presentation.Editing
         /// <paramref name="filterPresets"/> as a map pick is. A no-op where <see cref="CanListEntities"/> is false.</summary>
         void RequestEntityListPick(string jsonPath, string[]? filterPresets) { }
 
+        /// <summary>⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-174) — <see langword="true"/> when this context can open the ONE type picker (the Add Entity gallery) as a
+        /// CHOOSER: a form list's <i>Equip…</i> picks a TYPE, not an entity. False (the default) for a host with no gallery: the list then offers no type add.</summary>
+        bool CanPickTypes => false;
+
+        /// <summary>⭐ SD-S5e — opens the type picker for the list at <paramref name="jsonPath"/> on <paramref name="group"/> (a gallery group, e.g. <i>Devices</i>; null ⇒ All),
+        /// titled <paramref name="title"/>, its footer action <paramref name="actionLabel"/>. The chosen type arrives through <see cref="TryConsumeTypePick"/>. A no-op where
+        /// <see cref="CanPickTypes"/> is false.</summary>
+        void RequestTypePick(string jsonPath, string? group, string title, string actionLabel) { }
+
+        /// <summary>⭐ SD-S5e — the type chosen for <paramref name="jsonPath"/>, once (consumed).</summary>
+        bool TryConsumeTypePick(string jsonPath, out long tkbType) { tkbType = 0; return false; }
+
         /// <summary>
         /// ⭐ <c>CE-4206</c> R1 (DESIGN_Map_Picking_Unification §6.2, F2) — the LIVE reference scope of the world this surface edits: the names, GUIDs and keys the
         /// reference leaves (<c>EntityLink</c>, <c>PointLink</c>) show and write. <see langword="null"/> (the default) for a host with no repository

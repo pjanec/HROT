@@ -31,6 +31,8 @@ public sealed class ListOptions
     public ListKind[] Kinds = Array.Empty<ListKind>();
     /// <summary>B4 — slots: no <i>Add</i>, no insert / delete, a "n / n — fixed size" footer.</summary>
     public bool FixedSize;
+    /// <summary>No <i>Add</i> chip: a list whose rows come from elsewhere and that offers no add (a form's <i>Carries</i>).</summary>
+    public bool NoAdd;
     /// <summary>Commands greyed out (e.g. <see cref="ListCmd.Paste"/> while nothing is copied).</summary>
     public ListCmd Disabled;
     /// <summary>The shortcut label each command shows, by <c>(int)</c> bit position of <see cref="ListCmd"/> (0 = InsertAbove … 8 = Delete); null = none. The kit never reads keys — the keymap supplies the labels.</summary>
@@ -418,6 +420,7 @@ public static class ListBlock
             ImGui.PopStyleColor();
             return;
         }
+        if (opt.NoAdd) return;
         bool pick = opt.Kinds.Length > 1;
         var addHit = Chip.Draw("##add", opt.AddLabel, new IconGlyph(KitGlyph.Plus, IconPalette.Green), 220f, pick ? ChipEnd.Dropdown : ChipEnd.None);
         KitProbe.Set(KitProbe.ListAdd, ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
