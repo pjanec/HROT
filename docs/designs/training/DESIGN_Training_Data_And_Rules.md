@@ -1753,3 +1753,19 @@ brain); its own `MacroOrigin.Instance` names what closes ④ `Ended` = every non
 for "its root closed" — a composite closes after its children), checked in the pre-pass only while a close is open. ⚠ **Id 492**: the coordinator block
 476–495 is FULL; 492 was held only by two TEST structs (`VariantFormsTests.PresetSpeed`, `TwoWorldsTests.TwUiOnly`) — no assembly registers both today; both
 added to CE-4715; the block's exhaustion is a user decision (`DECISIONS_Coordinator.md` D-1).
+
+## 29. CE-4741 measured — the episode ops are a CROSS-NODE change, PARKED for the user *(`2026-11-30`, D-2)*
+
+⭐ A read-only sweep before designing CE-4741 (episode payload + two-step stop + the `episode` do-row) found it is far larger than its plan row (`RW-M`):
+
+| measured | where |
+|---|---|
+| ⛔ **the editor has NO episode handler**: `EditorNodeBootstrapper.cs:352` passes `ScenarioHandlers = []`, which also suppresses the default `ReferenceEpisodeLoadHandler` (`NodeBootstrapper.cs:346-347`) ⇒ a StartEpisode in the editor is ACKed `Success, IsParticipating=false` and spawns NOTHING (`ClusterSlave.cs:~770`) | the deterministic editor tier cannot run an episode today |
+| the only issuer is the cluster panel (`ClusterScenarioPanel.cs:982, :1009`); ⛔ no debug route, no `IClusterMasterControl` member, no do-row path | a test step needs a new facade method |
+| start is validated as a SCENARIO episode: `ScenarioId` required (`ClusterOpRequestAdapter.cs:103`, `TransitionPlanner.cs:207`) + a mandatory `PrefetchScenario` step (`:213`) | a MACRO episode (course at a site) has no scenario id |
+| the payload is hand-copied at three wire sites (`ClusterMaster.cs:1958`, `NodeOpMasterTranslator.cs:151` + `NodeEpisodePayloadDto` `OrchestrationPayloadDtos.cs:467`, `NodeOpSlaveTranslator.cs:243`) + `ClusterUiCache.cs:233`; the request DTO at six more (`ClusterOpEgressTranslator.cs:289`, `ClusterOpMasterTranslator.cs:198`, `ClusterOpRequestAdapter.cs:84`, `ClusterScenarioPanel.cs:194/:984/:1011`) | a positional record — every constructor site moves |
+| stop is ONE destroy step in both handlers (`CgfEpisodeLoadHandler.cs:171-190`) — no "close, then despawn unless keep" precedent | V-5 / TDR-5 are new behaviour |
+| ⛔ `EpisodeRecorderModule` is never started by the episode ops (`EcsRecordReplayController.StartEpisodeRecordingAsync` has NO production caller) | §15's episode recording is new wiring |
+| ✅ a macro-instance `EntityCreationRequest` from a node handler DOES expand on the CGF node and the editor (`EntityCreationPack.cs:262`), and CE-4740 already tags its children | the course half is ready |
+
+⇒ ⭐ **lean for the user (D-2):** split CE-4741 into ① a TRAINING episode handler registered on the editor and the CGF node (macro at a site, `EpisodeTag`, the CE-4740 path) ② the request / payload growth with a macro-episode validation rule (no scenario id, no prefetch) ③ the two-step stop folded onto §28's `EvaluationClose` (⭐ `EpisodeResult` = `EvaluationClose` on the course instance + an outcome field — ONE concept, and no new component id while D-1 is open) ④ the `episode` do-row through a new `IClusterMasterControl.ManageEpisode` ⑤ the episode recorder wiring. ⚠ P-8 (*"for the first tests, the scenario should be used, not episodes"*) argues it waits until navigation runs end to end.
