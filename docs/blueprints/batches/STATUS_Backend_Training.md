@@ -23,9 +23,11 @@ related-designs:
 >   `PersonHandsTests.CE3248`, `UrbanCombatCatalogRails` (17 vs 27), the 8 editor reds named in R-1's report, the ClusterRunner classify cap.
 > - ✅ coordinator's [NOTE](NOTE_Coordinator_To_Backend_TI1_Four_Goldens.md): `dv-sight-procedure`, `dv-steer-in-flight`, `dv-steer-manual`, `dv-steer-view-toggle` re-captured here,
 >   4/4 PASS; diff shape = `firedAt` +1/60 s (TI-1) + 1-ulp positions and their hashes, nothing else. CE-4787's cause: not known here.
-> - 🟡 **R-2** (CE-4784) — design §3.13g-B2 written (UML); `PointMass` (G7 + RK4 substeps + zero by bisection) + `PointMassBallisticsTests` 7/7 — ⭐ VALIDATED against the published
->   RWS SS109/M855 sheet (TOF 115 / 567 ms at 100 / 400 m; model 116.3 / 571.7, within 1.1 %). Next: the projectile fields, the flight step, the brain's zero, the 300 m face.
-> - ⏳ R-3 (CE-4785).
+> - 🟡 **R-2** (CE-4784) — BUILT (`1aa5f4a3a`, `79f125ccb`, `87c7e5f9d`): `PointMass` validated against the published RWS SS109/M855 sheet within 1.1 %; muscle flag + flight
+>   step + the brain's zero; `dv-rifle-crosshair`'s 300 m face PASS (800 m/s ⇒ 0.66 m low ⇒ below the face, ring 0); rails red-proved ×3. ⚠ `1aa5f4a3a` briefly held a red-proof
+>   MUTANT of `PointMass` (committed mid-run) — repaired in `79f125ccb`. ⏳ the JOBS=3 sweep of the 165 shot scenarios, at `fb5aeeaa9` (baseline) and here: AI rounds unmoved.
+> - 🟡 **R-3** (CE-4785 / CE-4738) — BUILT `c091a4745`: MAG switch (0 in / 1 out, key R), `WeaponDeviceAim.ReloadSeq`, `Magazine.Reload` from the man's brain; rail red-proved;
+>   `tr-device-magazine` authored (rifle replica `R-V01`). ⏳ its live run (after the sweep frees the runner), the parallel checks.
 
 # STATUS — training stages 5, 6, 8 *(lane `backend`)*
 
