@@ -11,7 +11,7 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
-⏳ CE-4752 the HTTP host + the remote client — designing. ⚠ Decisions open: D-1 (component ids), D-2 (CE-4741 parked — a cross-node programme, §29).
+⏳ M-1 merging `backend` (H-3). ⚠ Decisions open: D-1 (component ids), D-2 (CE-4741 parked — a cross-node programme, §29).
 
 ## 2. The queue (in order)
 | row | state | sha | rail | scenario |
@@ -22,7 +22,7 @@ Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKI
 | CE-4739 one id table | ⏸ mostly BUILT by H-1 + CE-4720 (station-minted string `AttemptId`, `runKey` = `<runId>@<role>`); the rest (`scn-<load id>` minted by the station) lands with CE-4726 | | | `tr-run-ids` with CE-4726 |
 | CE-4741 the episode payload grows; Stop in two steps; the `episode` do-row (FS-G4) | ⏸ SKIPPED — needs decision D-2 (measured: a cross-node programme, data-and-rules §29) | | | `tr-episode-stop-two-step`, `tr-episode-keep`, `tr-episode-macro-tag` |
 | CE-4742 the per-instance close (`EvaluationClose`, `PhaseOf(world, self)` — every objective, every tick: the hot-path rule) | ✅ DONE `6a02f65211` (§28) | | | `tr-episode-per-instance-close`, `tr-exercise-end` |
-| CE-4752 the HTTP host + the remote client (stage 9; needs only CE-4720) | IN PROGRESS | | contract suite on both clients | — |
+| CE-4752 the HTTP host + the remote client (stage 9; needs only CE-4720) | ✅ DONE | `f2ef995986` + `b1206008af` | contract suite on both clients | — |
 | CE-4743…CE-4746, CE-4726, CE-4727, CE-4723 parts 2/3 | ⏸ BLOCKED by backend CE-4732 (H-3: `TraineeOf` + the trainee spawn) | | | |
 
 ## 3. Taken from new handoffs
