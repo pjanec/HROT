@@ -56,6 +56,7 @@ public sealed class CommanderActionSystem : IEcsModuleSystem
     /// <summary>A direct squad order that waits for the running play to end (not a verdict — it is given or refused once the play is gone).</summary>
     private const string Deferred = "\u0001after-play";
 
+    [Fdp.Core.ProtocolCache("the world's LLM-commander seats (the play in force, queued orders, the think-pause hold): closed at a world replacement — CommanderSeats.ForgetLastWorld, CE-4772")]
     private CommanderSeats? _seats;
     private readonly Fdp.Core.FdpEventBus? _clockBus;
 
@@ -80,7 +81,8 @@ public sealed class CommanderActionSystem : IEcsModuleSystem
     {
         if (view is not EntityRepository world) return;
         var seats = _seats ??= CommanderSeats.For(world);
-        if (seats.Count == 0) return;
+        seats.ForgetLastWorld(view);   // ⭐ CE-4772 — a seek / reset: the last world's queued actions and holds are gone
+        if (seats.Count == 0) { if (seats.ClockPausedBySeats) HoldClock(world, seats); return; }   // a hold whose seats were closed still lets go
         double now = CommanderFeedSystem.Now(world);
         foreach (var seat in seats.All)
         {

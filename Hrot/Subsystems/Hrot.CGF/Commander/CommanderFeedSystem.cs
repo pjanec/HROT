@@ -196,6 +196,23 @@ public sealed class CommanderSeats : IDisposable
         return null;
     }
 
+    private int _worldEpoch;
+
+    /// <summary>
+    /// ⭐ CE-4772 (R-3039 class B, DESIGN_System_State_Inventory) — the world boundary: at a replacement (a replay seek, a reset, a load) every open seat is
+    /// CLOSED — its play in force, its queued and after-play orders, its feed's seq and its mind's run belong to the world before. The feed reopens a seat for
+    /// each commander of the new world on its next frame (a fresh snapshot, as at a start). The clock-hold flags survive: if the seats were holding the clock,
+    /// the action system's next frame sees no seat holding and resumes it. Called first by each of the three systems that share the seats; the first one
+    /// in a frame does the work.
+    /// </summary>
+    public void ForgetLastWorld(ISimulationView view)
+    {
+        if (!Fdp.Toolkit.Replication.Services.WorldEpoch.Moved(view, ref _worldEpoch) || _seats.Count == 0) return;
+        foreach (var s in _seats.Values) s.Dispose();
+        _seats.Clear();
+        Volatile.Write(ref _snapshot, Array.Empty<SeatRuntime>());
+    }
+
     public void Dispose()
     {
         foreach (var s in _seats.Values) s.Dispose();
@@ -222,6 +239,7 @@ public sealed class CommanderFeedSystem : IEcsModuleSystem
     /// <summary>⭐ CE-4684 C-3 — the model's own next decision is held to at least this after the last wake, and at most this (sim s).</summary>
     public const double NextDecisionFloor = 10.0, NextDecisionCeiling = 300.0;
 
+    [Fdp.Core.ProtocolCache("the world's LLM-commander seats (the play in force, queued orders, the think-pause hold): closed at a world replacement — CommanderSeats.ForgetLastWorld, CE-4772")]
     private CommanderSeats? _seats;
     private readonly bool _gateOnAuthority;
     [Fdp.Core.FrameScratch("scratch — cleared at the top of each run")]
@@ -260,6 +278,7 @@ public sealed class CommanderFeedSystem : IEcsModuleSystem
     {
         if (view is not EntityRepository world || !world.IsComponentTypeRegistered<CommanderSeat>()) return;
         var seats = _seats ??= CommanderSeats.For(world);
+        seats.ForgetLastWorld(view);   // ⭐ CE-4772 — a seek / reset closes the last world's seats; this loop reopens them
         double now = Now(world);
         _query ??= world.Query().With<CommanderSeat>().Build();
         foreach (var commander in _query)
