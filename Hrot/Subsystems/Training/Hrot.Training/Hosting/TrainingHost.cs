@@ -7,6 +7,8 @@ namespace Hrot.Training.Hosting;
 public sealed class TrainingHost
 {
     public string NasRoot { get; }
+    /// <summary>⭐ CE-4725 part 2 — where the <c>scenarios/</c> and <c>macros/</c> the header catalogue reads live (a verify run's temp host: the REAL content).</summary>
+    public string ContentRoot { get; }
     public JsonFolderTrainingStore Store { get; }
     public AdjustableTrainingClock Clock { get; }
     /// <summary>The in-memory fallback of the composite (rails add steps here); empty on a real host — the navigation scenarios' headers answer (§27 HB-4, CE-4725 part 2).</summary>
@@ -30,7 +32,8 @@ public sealed class TrainingHost
         Clock = new AdjustableTrainingClock();
         Store = new JsonFolderTrainingStore(Path.Combine(nasRoot, "training"), Clock);
         Steps = new InMemoryStepCatalog();
-        Headers = new HeaderStepCatalog(Path.Combine(contentRoot ?? nasRoot, "scenarios"), Path.Combine(contentRoot ?? nasRoot, "macros"), StepScenario);
+        ContentRoot = contentRoot ?? nasRoot;
+        Headers = new HeaderStepCatalog(Path.Combine(ContentRoot, "scenarios"), Path.Combine(ContentRoot, "macros"), StepScenario);
         Catalogue = new CompositeStepCatalog(Headers, Steps);
         Equipment = stations;
         Stations = new InMemoryStationCatalog(stations);

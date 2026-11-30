@@ -979,6 +979,7 @@ public sealed class ScenarioChecksTests
         Assert.True(c.Do[2].Replica!.Drop); Assert.False(c.Do[3].Replica!.Drop); Assert.Equal(2, c.Do[3].Replica!.Press.Count);
         Assert.Equal(("reportReplica", "ci", "R-1", true), (c.Do[5].Training!.Kind, c.Do[5].Training!.ReportOf, c.Do[5].Training!.ReplicaId, c.Do[5].Training!.Lost));
         Assert.True(Hrot.Editor.Director.TrainingPath.Parse("replica(R-1).lost").Ok);
+        Assert.Empty(c.Names());   // ⭐ backend — a replica row names no unit (⛔ before, each gave '' ⇒ "no unit named ''" at load, tr-device-replica-drop)
 
         Parse("""
             { "runFor": 3,
@@ -1130,6 +1131,19 @@ public sealed class ScenarioChecksTests
         var world = new Hrot.Editor.Director.EditorVerifyWorld(() => repo, new Units(), _ => null, () => null);
         Assert.Equal(502, world.TraineeManById("ci-mine"));
         Assert.Null(world.TraineeManById("ci-none"));
+    }
+
+    /// <summary>⭐ LV-3 (backend) — <c>trainee:&lt;row&gt;/device:&lt;n&gt;</c>: the row is the check-in's, n its 1-based device; the man himself is device 0; a bad
+    /// number is -1 (resolves to nothing). The end-to-end resolution is judged by <c>tr-checkin-spawn</c> ④.</summary>
+    [Fact]
+    public void LV3_ATraineeDeviceRef_SplitsIntoTheRowAndTheDevice()
+    {
+        Assert.Equal("ci", Hrot.Editor.Director.TraineeRef.CheckInOf("trainee:ci/device:2"));
+        Assert.Equal(2, Hrot.Editor.Director.TraineeRef.DeviceOf("trainee:ci/device:2"));
+        Assert.Equal("flow(1)", Hrot.Editor.Director.TraineeRef.CheckInOf("trainee:flow(1)"));
+        Assert.Equal(0, Hrot.Editor.Director.TraineeRef.DeviceOf("trainee:flow(1)"));
+        Assert.Equal(-1, Hrot.Editor.Director.TraineeRef.DeviceOf("trainee:ci/device:0"));
+        Assert.Equal(-1, Hrot.Editor.Director.TraineeRef.DeviceOf("trainee:ci/device:x"));
     }
 
     /// <summary>

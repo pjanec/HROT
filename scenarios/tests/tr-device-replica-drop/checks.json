@@ -1,0 +1,115 @@
+{
+  "$doc": "tr-device-replica-drop (CE-4737, \u00a74.3): a fake replica feed is heard, drops, returns; the binding and the service follow. Live (the flow needs Live).",
+  "runFor": 24,
+  "live": true,
+  "do": [
+    {
+      "name": "bound",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            "B-V01"
+          ]
+        }
+      }
+    },
+    {
+      "name": "fed",
+      "at": 4,
+      "replica": {
+        "id": "B-V01",
+        "press": "ZOOM IN"
+      }
+    },
+    {
+      "name": "dropped",
+      "at": 6,
+      "replica": {
+        "id": "B-V01",
+        "drop": true
+      }
+    },
+    {
+      "name": "back",
+      "at": 18,
+      "replica": {
+        "id": "B-V01",
+        "drop": false,
+        "press": "ZOOM OUT"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the check-in is accepted",
+      "on": "training",
+      "path": "refusal(ci).code",
+      "op": "==",
+      "value": null,
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "the replica is heard after the press",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "DeviceInputBinding.Signal",
+      "op": "==",
+      "value": 1,
+      "after": "fed",
+      "before": "dropped"
+    },
+    {
+      "name": "the drop reads no signal",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "DeviceInputBinding.Signal",
+      "op": "==",
+      "value": 0,
+      "after": "dropped",
+      "before": "back"
+    },
+    {
+      "name": "the service records B-V01 lost",
+      "on": "training",
+      "path": "replica(B-V01).lost",
+      "op": "==",
+      "value": true,
+      "after": "dropped",
+      "before": "back"
+    },
+    {
+      "name": "the signal is back",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "DeviceInputBinding.Signal",
+      "op": "==",
+      "value": 1,
+      "atEnd": true
+    },
+    {
+      "name": "the service records B-V01 back",
+      "on": "training",
+      "path": "replica(B-V01).lost",
+      "op": "==",
+      "value": false,
+      "after": "back",
+      "atEnd": true
+    }
+  ]
+}

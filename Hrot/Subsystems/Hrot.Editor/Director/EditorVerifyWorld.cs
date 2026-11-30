@@ -33,6 +33,8 @@ namespace Hrot.Editor.Director
         }
 
         public EntityRepository? World => _world();
+        /// <summary>⭐ backend — the debug service's world (the one its scripted stations write input into); the shown world when there is no service.</summary>
+        public EntityRepository? InputWorld => _service()?.InputWorld ?? _world();
         public IShotWorld Units { get; }
         public string? BehaviourName(int hash) => _behaviourName(hash);
 
