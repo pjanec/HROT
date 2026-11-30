@@ -870,6 +870,55 @@ namespace Fdp.Toolkit.Combat.Tests
             for (int i = 1; i < bearings.Count; i++) Assert.InRange(bearings[i] - bearings[i - 1], 19f, 25f);         // evenly: 22° apart
         }
 
+        /// <summary>
+        /// ⭐⭐ SD-S7 R-1 (DESIGN_Simulated_Devices §3.13g-R D-193) — a HUMAN-aimed shot (a rifle device, <c>WeaponFireIntent.Human</c>) adds NO spread: every round leaves exactly along
+        /// the aim, while the same rifle's AI / operator shots are deflected by its <c>DispersionMils</c>. 🔴 Red-proof: σ not zeroed for Human ⇒ the human rounds spread ⇒ red.
+        /// </summary>
+        [Fact]
+        public void SDS7_AHumanShot_AddsNoSpread_TheSameRiflesOtherShotsDo()
+        {
+            _world.RegisterComponent<TkbIdentity>();
+            _world.RegisterComponent<ShotOrdinal>();
+            const long Rifle = 9711;
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var rifle = new Fdp.Interfaces.TkbTemplate("rifleman", Rifle);
+            rifle.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto { Mounts = { new Fdp.Toolkit.Tkb.Domain.WeaponMountDto
+                { Category = Fdp.Toolkit.Tkb.Domain.WeaponCategory.SmallArms, InitialAmmunition = 40, DamagePerHit = 25, Penetration = 5, MuzzleVelocity = 900f,
+                  Range = 600f, DispersionMils = 6f } } });
+            db.Register(rifle);
+            _world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            var man = SpawnShooter(Vector3.Zero, muzzleVelocity: 900f);
+            _world.AddComponent(man, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)Rifle });
+            _world.GetComponentRW<WeaponState>(man).Ammo = 40;
+            var aim = new Vector3(300f, 40f, 1.5f);
+
+            System.Collections.Generic.List<Vector3> Fire(byte human)
+            {
+                var dirs = new System.Collections.Generic.List<Vector3>();
+                for (int i = 0; i < 8; i++)
+                {
+                    _world.Bus.Publish(new WeaponFireIntent { Shooter = man, AtPoint = true, TargetPoint = aim, Human = human });
+                    _world.Bus.SwapBuffers();
+                    _sys.Execute(_world, 0.016f);
+                    foreach (var r in Rounds())
+                    {
+                        var from = (Vector3)_world.GetComponent<SimTransform>(r).Position;
+                        dirs.Add(Vector3.Normalize(_world.GetComponent<SimVelocity>(r).Linear));
+                        Assert.True(Vector3.Dot(Vector3.Normalize(aim - from), dirs[^1]) > 0.99f, "along the aim, roughly");
+                        if (human != 0)
+                            Assert.True(Vector3.Distance(Vector3.Normalize(aim - from), dirs[^1]) < 1e-4f, $"a human round leaves exactly along the aim: {dirs[^1]} vs {Vector3.Normalize(aim - from)}");
+                        _world.DestroyEntity(r);
+                    }
+                }
+                return dirs;
+            }
+            var ai = Fire(0);
+            Assert.Equal(8, ai.Count);
+            Assert.True(new System.Collections.Generic.HashSet<Vector3>(ai).Count > 1, "an AI / operator shot is deflected by the mount's dispersion");
+            var human = Fire(1);
+            Assert.Equal(8, human.Count);
+        }
+
         private System.Collections.Generic.List<Entity> Rounds()
         {
             var rounds = new System.Collections.Generic.List<Entity>();

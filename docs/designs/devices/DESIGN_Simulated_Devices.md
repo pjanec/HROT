@@ -2477,6 +2477,25 @@ no table. The zero is one angle, solved by the same integrator, and the trainee'
 
 *build-state: READY-TO-BUILD. Step 0 of R-1 is the weapon-mode MOCKUP (R-4143: no UI built without one) — drawn by the builder over `scripts/mockup_kit.py`, beside the other device mockups, before any code.*
 
+⭐ **Findings RE-MEASURED at `fe49e787c` (`2026-11-30`, backend — the review's dated findings against today's code; ⛔ = contradicts the text above):**
+
+| finding | today |
+|---|---|
+| `WeaponFireIntent` has no operator flag | ✅ still none (`WeaponFireEvents.cs:27-99`; `AimMode` / `Device` / `DeviceSeq` appended since, never on the wire). Wire: `WeaponFireRequest` (`FireInteractionMessages.cs:30-84`, last `BurstIndex` :83), egress `WeaponFireIntentEgressTranslator.cs:108-126`, ingress `WeaponFireRequestIngressTranslator.cs:93-112` ⇒ `Human` is APPENDED there (the man's shot is raised on the brain node) |
+| ⛔ the intent carries origin + direction | it carries a POINT only (`AtPoint` / `TargetPoint`); the muscle aims from the EYE (`FireProcessingSystem.cs:145, 191, 199-202`, `ShotOrigin.cs:16-30` — a rifleman has no `Muzzle`). ⇒ **R-1 (the crosshair) needs no origin field**: a hand-held device sits at the eye too (`DevicePose.cs:113-114`), so a point far along the device's bore line IS the bore line. A muzzle ORIGIN only matters for the replica's tracked muzzle (D-195) — not in these slices |
+| σ in `FireProcessingSystem` / `HitModel.Sigma`; `Rotate` about the vertical only | ✅ (`FireProcessingSystem.cs:216-225`, `HitModel.cs:46-63, 110-116`); a 2-D `Pitch` exists for air targets (:148-157). Lock and `SightPoint` are BRAIN-side (`OperatorControlBehavior.cs:288, 334-340`) — the rifle branch simply does not use them |
+| `AimAndFireParams.Operator` | 0 AI · 1 operator · 2 along-barrel · 3 led · 4 line ⇒ **5 = Human** (the 32-byte struct is full; the byte has room). A rifle has no turret ⇒ `OperatorFire` → `FireAtPointExecutor.ShootAtPoint` (`FireAtPointExecutor.cs:336-347`) |
+| ⛔ `ZeroRangeM` / `SightHeight` / `PrecisionMils` exist | none exists; the only zero is `SightZeroMetres = 300` (`WeaponBrainProfiles.cs:121`) ⇒ R-2 adds the zero; R-1's rounds fly straight with σ = 0 |
+| no drag / G7 data | ✅ none in `AmmoWeaponBallisticsDto` or the reference `ammo.json` (calibre, mass, velocity only); 5.56 / 7.62 balls (6003 / 6020) have NO ballistics descriptor ⇒ R-2 adds the G7 coefficient |
+| `FiresPerPress` excludes small arms | ✅ (`WeaponBrainProfiles.cs:71-74`) ⇒ the MODE lever decides it for the rifle (D-196) |
+| `SendDeviceFrames` gives every device the look | ⚠ it sets `Viewed` on every operated device but writes the LOOK only where the virtual panel is the primary input (`PossessionStation.cs:2319-2334`); LMB fire and the trigger are SUPPRESSED while any device is bound (`:2235-2236, :2264`); `VirtualPanelAdapter` has POINT and LOOK only ⇒ WEAPON mode is new station code (the windowed twin's path) |
+| ⛔ `CarrierStations` undeclared | it IS declared (`AiBrainReads.cs:52`); `DevicePose` is NOT ⇒ declare `DevicePose` and `WeaponDeviceAim` |
+| `DevicePoses.TryWorld` | `(w, device, out position, out rotation)` (`DevicePose.cs:87-125`) |
+| the precedent: a device fires the man's weapon | `FireControls.Of` + `LaunchSeq` (`OperatorControlBehavior.cs:291-323`); created with the device by `DeviceTkbTranslator.cs:55-58` (`DeviceDefDto.FireControl`), registered `HrotSharedComponentRegistry.cs:290`, replicated `dtFireControl` ⇒ `WeaponDeviceAim` follows it |
+| device ids | 640–648, 650 taken ⇒ **the rifle device is 649** (E-3's 650 is stale — CE-4748's driver device) |
+| ⛔ archery scores a bullet | `ArcheryScoreBehavior.cs:63-75` counts only rounds whose look `Sticks` (arrows) ⇒ a bullet's zone needs `ArcheryScoring.RingAt` (`ArcheryScoring.cs:36-44`) applied to a bullet strike — measured when the scenario is built |
+| `Magazine` | automatic reload only, no magazines carried (`Combat/Magazine.cs:52, 59`) ⇒ R-3's counted magazines are new |
+
 ⭐ **Step 0 DONE (`2026-11-30`, backend):** [`mockups/devices-hud-rifle.svg`](mockups/devices-hud-rifle.svg) (`scripts/gen-devices-rifle-mockup.py`), panels **33–36**: WEAPON mode SAFE (a press fires nothing) · SINGLE (one press, one shot; the strike on the face is the world) · AUTO held (STEADY worsens) · POINT mode (`P`; the chips clickable again, the lever steps in a pause, a trigger press in a pause refused — DCP-3). Keys `P` (weapon / point) and `Y` (the MODE lever) are PROPOSALS — free in the Embodied keymap (`V` is the station's next view). The bore-line crosshair is white while SAFE, red when it would fire, dimmed in POINT.
 
 | slice | decisions | proof | unblocks |

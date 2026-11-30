@@ -239,6 +239,7 @@ namespace Hrot.AI.Behaviors.Brains
                 // SD-S4 (devices sec 3.13b D-94) - a station that sends NO body frame (the scripted trainee, which drives only its devices) still fires the weapon whose fire-control
                 //   device he operates: the first weapon he controls that has one; nothing else of the operator's weapon runs without a frame
                 int deviceMount = DeviceFiredMountOf(world, self);
+                if (deviceMount < 0 && !RifleDevices.Of(world, self).IsNull) deviceMount = 0;   // ⭐ SD-S7 R-1 — his RIFLE device fires his selected weapon
                 if (deviceMount < 0) return;
                 input = new OperatorInput { Mount = (byte)deviceMount };
             }
@@ -320,7 +321,24 @@ namespace Hrot.AI.Behaviors.Brains
                     }
                 }
             }
-            if (input.ShotSeq != ws.ShotSeq && deviceFires) ws.ShotSeq = input.ShotSeq;   // his trigger is not the weapon's
+            // ⭐⭐ SD-S7 R-1 (devices sec 3.13g D-186 / D-193 / D-196) - a RIFLE DEVICE fires his OWN weapon: its press count passing the last he saw is the shot, along the device's
+            //   BORE LINE (its world pose), as a HUMAN shot (no spread, no lock, no SightPoint); held on AUTO it fires at the weapon's rate. His station's own trigger does nothing on it
+            var rifle = platform == self && !deviceFires ? RifleDevices.Of(world, self) : Entity.Null;
+            bool rifleFires = !rifle.IsNull && world.HasComponent<WeaponDeviceAim>(rifle);
+            System.Numerics.Vector3 borePoint = default;
+            bool hasBore = rifleFires && RifleDevices.BorePoint(world, rifle, out borePoint);
+            if (rifleFires)
+            {
+                ref readonly var aim = ref world.GetComponentRO<WeaponDeviceAim>(rifle);
+                if (ws.DeviceSeen != rifle) { ws.DeviceSeen = rifle; ws.DeviceSeq = aim.Seq; }   // a new device: the standing count is not a press
+                else if (aim.Seq != ws.DeviceSeq)
+                {
+                    bool shot = (int)(aim.Seq - ws.DeviceSeq) > 0 && hasBore && CanFireNow(world, platform, platformMount);   // CE-4344's rule: a press while it cannot fire is dropped
+                    ws.DeviceSeq = aim.Seq;
+                    if (shot) { ws.Pending = 3; ws.PendingTarget = Entity.Null; ws.PendingPoint = borePoint; ws.Cap = fired + 1; }
+                }
+            }
+            if (input.ShotSeq != ws.ShotSeq && (deviceFires || rifleFires)) ws.ShotSeq = input.ShotSeq;   // his trigger is not the weapon's
             else if (input.ShotSeq != ws.ShotSeq)
             {
                 ws.ShotSeq = input.ShotSeq;
@@ -357,24 +375,28 @@ namespace Hrot.AI.Behaviors.Brains
                 ws.Pending = 0;   // the round left — or the unit it was locked on is gone
 
             var category = mountDto?.Category ?? Fdp.Toolkit.Tkb.Domain.WeaponCategory.Unknown;
-            bool held = input.Trigger != 0 && !WeaponBrainProfiles.FiresPerPress(category) && !deviceFires;
+            bool held = input.Trigger != 0 && !WeaponBrainProfiles.FiresPerPress(category) && !deviceFires && !rifleFires;
+            if (rifleFires) held = hasBore && world.GetComponentRO<WeaponDeviceAim>(rifle).Held != 0;   // ⭐ SD-S7 R-1 (D-196) - AUTO: the device's held trigger
             if (consoleAim) held = world.GetComponentRO<FireControl>(fireControl) is { Trigger: not 0, Ready: not 0 } && !WeaponBrainProfiles.FiresPerPress(category);   // SD-S4c (D-157) - AUTO: the console's held trigger
             // SD-S4 (D-94) - a device-fired mount's turret follows the device's sight line (the weapon bears where the operator looks), else the crosshair as ever
-            var restPoint = deviceFires && world.GetComponentRO<FireControl>(fireControl).GuideDir.LengthSquared() > 0.5f
+            var restPoint = hasBore ? borePoint   // ⭐ SD-S7 R-1 - the rifle: its bore line
+                : deviceFires && world.GetComponentRO<FireControl>(fireControl).GuideDir.LengthSquared() > 0.5f
                 ? DeviceAimPoint(in world.GetComponentRO<FireControl>(fireControl))
                 : alongBarrel ? lookPoint : input.AimPoint;
             p = ws.Pending != 0
                 ? new AimAndFireParams
                 {
-                    Operator = ws.Pending == 2 && alongBarrel ? AimAndFireParams.OperatorAlongBarrel : (byte)1,   // ⭐ CE-4143
+                    Operator = rifleFires ? AimAndFireParams.OperatorHuman   // ⭐ SD-S7 R-1 (D-193) - a human-aimed shot
+                             : ws.Pending == 2 && alongBarrel ? AimAndFireParams.OperatorAlongBarrel : (byte)1,   // ⭐ CE-4143
                     Trigger = 1, Mount = input.Mount, Target = ws.PendingTarget, Rounds = ws.Cap,
-                    Point = ws.Pending == 2 ? (alongBarrel ? lookPoint : input.AimPoint)   // ⭐ CE-1127 — SIGHT: this tick's crosshair (CE-4143: a turret's look ray)
+                    Point = ws.Pending == 3 ? (hasBore ? borePoint : ws.PendingPoint)   // ⭐ SD-S7 R-1 - the rifle's shot: this tick's bore line
+                          : ws.Pending == 2 ? (alongBarrel ? lookPoint : input.AimPoint)   // ⭐ CE-1127 — SIGHT: this tick's crosshair (CE-4143: a turret's look ray)
                           : ws.PendingTarget.IsNull ? ws.PendingPoint : AimPoint.FromUnitFrame(world, ws.PendingTarget, ws.PendingPoint),
                     CooldownSeconds = OperatorCooldownFor(mountDto),
                 }
                 : new AimAndFireParams
                 {
-                    Operator = alongBarrel ? AimAndFireParams.OperatorAlongBarrel : (byte)1,   // ⭐ CE-4143
+                    Operator = rifleFires ? AimAndFireParams.OperatorHuman : alongBarrel ? AimAndFireParams.OperatorAlongBarrel : (byte)1,   // ⭐ CE-4143; SD-S7 R-1
                     Trigger = held ? (byte)1 : (byte)0, Mount = input.Mount, Point = restPoint,
                     CooldownSeconds = OperatorCooldownFor(mountDto),
                 };

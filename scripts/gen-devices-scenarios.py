@@ -1858,4 +1858,57 @@ write("dv-hud-click", scenario(
     ],
 }, "TI-5")
 
+# ⭐⭐ SD-S7 R-1 (CE-4783; §3.13g D-185 / D-186 / D-190 / D-193 / D-196) — dv-rifle-crosshair: the RIFLE DEVICE through the whole chain in its test mode — the scripted
+#   station (the crosshair adapter of a scenario) presses the device's TRIGGER and steps its MODE lever; the device writes WeaponDeviceAim on itself; the Observer's own
+#   brain fires HIS rifle along the device's bore line as a HUMAN shot (no spread); the round strikes an archery face 100 m out and the shot row reads its ring.
+RIFLE = 649
+RD = "RifleState"
+RIFLE_BLOCK = 70
+RX, RY = OX, OY + 220
+ents = observer_with(RIFLE_BLOCK, [("Rifle", RIFLE, 4)], at=(RX, RY))
+target = {
+    "SimTransform": {"Position": [RX + 100, RY, 0], "Rotation": [0, 0, 1, 0]},
+    "Health": {"Current": 100000, "Max": 100000},
+    "TkbIdentity": {"TkbType": 2015},
+    "EntityInfo": {"Name": "Target 100", "ForceId": "Hostile"},
+    "TargetMemory": {"Entries": []},
+}
+ents[guid(RIFLE_BLOCK, 2)] = target
+write("dv-rifle-crosshair", scenario(
+    "dv-rifle-crosshair",
+    "Simulated devices SD-S7 R-1 (CE-4783; §3.13g D-185, D-186, D-190, D-193, D-196). The Observer carries a RIFLE DEVICE (TKB 649) in his kit; an archery target stands "
+    "100 m in front of him. A scripted trainee possesses him, binds his view to the rifle and aims at the target's face. He presses the TRIGGER with the MODE lever on SAFE, "
+    "steps the lever to SINGLE and HOLDS the trigger for a second, then steps it to AUTO and holds it again. Every shot goes the whole chain: the device's own logic, his own "
+    "brain's one weapon order (a HUMAN shot along the device's bore line), the muscle's round.",
+    "(1) a fresh rifle is SAFE and its trigger press fires nothing (refused); (2) on SINGLE a held trigger fires exactly ONE round; (3) that round is a human shot (no spread, "
+    "sigma 0) and strikes the target face in the gold (ring 8 or better); (4) the shot's steadiness is the scripted hold's: still (under 0.5 mil); (5) on AUTO a held trigger "
+    "fires several rounds. Fail: a round on SAFE, two rounds from one SINGLE press, a spread (sigma > 0), a miss of the face, or no burst on AUTO.",
+    ents), {
+    "runFor": 14, "golden": {"every": 2},
+    "do": [
+        {"name": "possessed", "at": 0.5, "possess": {"who": "Observer", "station": 1}},
+        {"name": "viewed", "at": 1.0, "view": {"station": 1, "source": "Rifle"}},
+        {"name": "aimed", "at": 1.5, "control": {"aim": "Target 100"}},
+        press("safe press", 3.0, "TRIGGER"),
+        press("single", 4.0, "MODE"),
+        hold("single held", 5.0, "TRIGGER", seconds=1.0),
+        press("auto", 8.0, "MODE"),
+        hold("auto held", 9.0, "TRIGGER", seconds=1.0),
+    ],
+    "expect": [
+        mem("a fresh rifle is SAFE", "Rifle", RD, "Mode", "==", 0, after="viewed", before="single"),
+        {"name": "SAFE: the trigger press fires nothing", "never": {"on": "shot", "by": "Observer"}, "after": "safe press", "before": "single"},
+        mem("… the press is refused", "Rifle", RD, "Refused", ">=", 1, after="safe press+0.3", before="single"),
+        mem("the lever on SINGLE", "Rifle", RD, "Mode", "==", 1, after="single+0.3", before="auto"),
+        {"name": "SINGLE, the trigger held 1 s: one round", "on": "shot", "by": "Observer", "after": "single held", "before": "single held+1.0"},
+        {"name": "… and only one", "never": {"on": "shot", "by": "Observer", "n": 2}, "after": "single held", "before": "auto"},
+        {"name": "the round is a HUMAN shot (no spread) and strikes the face in the gold", "on": "shot", "by": "Observer", "hit": "Target 100",
+         "where": {"sigmaRad": 0, "ring": [">=", 8]}, "after": "single held", "before": "auto"},
+        mem("the device counted one shot, held still (STEADY under 0.5 mil)", "Rifle", RD, "Shots", "==", 1, after="single held+0.5", before="auto",
+            also=[{"path": "ShotSteadiness", "op": "<", "value": 0.5}]),
+        mem("the lever on AUTO", "Rifle", RD, "Mode", "==", 2, after="auto+0.3"),
+        {"name": "AUTO, the trigger held 1 s: a burst (4 rounds in all, or more)", "on": "shot", "by": "Observer", "n": 4, "after": "auto held", "before": "auto held+2.0"},
+    ],
+}, "SD-S7 R-1")
+
 print("wrote", sorted(os.listdir(ROOT)))

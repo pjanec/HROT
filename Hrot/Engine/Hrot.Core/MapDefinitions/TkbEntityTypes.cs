@@ -152,6 +152,9 @@ namespace Hrot.Map.Common
         /// <summary>⭐ CE-4748 (training stations §21 E-63) — the DRIVER DEVICE: steering, throttle, brake, clutch, the GEAR switch, ENGINE · LIGHTS · HORN; it drives the cabin
         /// vehicle it is mounted in. 650 measured free 2026-11-29 (stations TST-17 named 650–654 as placeholders for the training devices).</summary>
         public const long Device_DriverControls = 650;
+        /// <summary>⭐ SD-S7 R-1 (CE-4783; devices §3.13g D-185) — the RIFLE device: a trainee's personal weapon aimed and fired by his own hands (the crosshair weapon mode, or a
+        /// replica later). ⭐ 649 — free in the 640–659 device block (training E-3's "rifle 650" was stale: 650 is the driver device).</summary>
+        public const long Device_Rifle = 649;
 
         // Lifeforms
         public const long Infantry_Rifleman = 200;

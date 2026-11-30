@@ -421,6 +421,23 @@ namespace Hrot.Map.Definitions.Tkb
                     },
                 })
                 .HiddenFromPalette(TkbEntityTypes.Device_DriverControls);   // a vehicle's part (the cabin HMMWV's driver station), never placed alone
+            // ⭐⭐ SD-S7 R-1 (CE-4783; devices §3.13g D-185 / D-196) — the RIFLE DEVICE: a trainee's personal weapon fired by his own hands. TRIGGER (a button: LMB in the station's WEAPON
+            //   mode — no hotkey) and the MODE lever (a switch: SAFE · SINGLE · AUTO, position 0 = SAFE so a fresh device fires nothing; hotkey Y — a proposal, free in the Embodied keymap,
+            //   mockup panels 33–36). No optic of its own (the eye's view along the bore). Its WeaponDeviceAim exists from creation (the man's brain reads it). ⚠ Look Box until a rifle
+            //   look kind exists (the man's own weapon is what is drawn — a ui follow-up)
+            builder.DefineVehicle(TkbEntityTypes.Device_Rifle, "Rifle device", DevicesFolder)
+                .WithDevice(TkbEntityTypes.Device_Rifle, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
+                {
+                    Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceRifle,
+                    Look = "Box",
+                    WeaponDevice = true,
+                    Elements =
+                    {
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("TRIGGER"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Switch("MODE", Fdp.Toolkit.Behavior.Devices.RifleModes.Positions, "Y"),
+                    },
+                })
+                .HiddenFromPalette(TkbEntityTypes.Device_Rifle);   // issued at a check-in (a replica) or by DeviceEquip, never placed alone
             // SD-S4 (sec 3.13b D-92 / D-93 / D-172) - the launcher SIGHT UNIT (the TOW's TAS): the ONE fire-control unit in its mounted one-weapon profile. Four buttons (the sight
             //   sheet's chips, mockup panels 7-10; the hotkeys are proposals): POWER, ARM, FIRE, VIEW (FireControlUnitChannels); a 10x optic; a 3 s power-up self-test. Its FireControl
             //   and GuidedFlight exist from creation (the weapon's controller and the muscle read / write them across entities)

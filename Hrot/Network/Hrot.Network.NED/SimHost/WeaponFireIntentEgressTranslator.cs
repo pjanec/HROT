@@ -122,6 +122,7 @@ namespace Hrot.Network.NED.SimHost
                     BurnSeconds     = evt.BurnSeconds,   // ⭐ CE-3236 (R-169 appended) — a thrown-back canister's burn left
                     RequestId       = evt.RequestId,     // ⭐ Q94 A-1 (R-3018)
                     BurstId = evt.BurstId, BurstRounds = evt.BurstRounds, BurstIndex = evt.BurstIndex,   // ⭐ CE-11033 (R-11013)
+                    Human = evt.Human,   // ⭐ SD-S7 R-1 (D-193, appended)
                     OriginalShooterEntityId = !evt.OriginalShooter.IsNull && _entityMap.TryGetNetworkId(evt.OriginalShooter, out int originalNetId) ? originalNetId : 0,   // ⭐ CE-4155 (SR-82)
                 });
                 SentSampleCount++;

@@ -81,6 +81,9 @@ namespace Hrot.NED.Messages
         public uint BurstId;
         public byte BurstRounds;
         public byte BurstIndex;
+
+        /// <summary>⭐ SD-S7 R-1 (devices §3.13g-R D-193; R-169 — APPENDED) — 1 = a human-aimed shot (a rifle device): the muscle adds no spread.</summary>
+        public byte Human;
     }
 
     /// <summary>

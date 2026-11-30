@@ -96,6 +96,9 @@ namespace Fdp.Toolkit.Combat.Events
         /// launch seq the controller acted on: <c>FireProcessingSystem</c> claims the round for the device when it is past the weapon's <c>GuidedFlight.LaunchSeq</c>. Never on the wire - the brain-side per-shot path sends none.</summary>
         public Entity Device;
         public uint DeviceSeq;
+        /// <summary>⭐ SD-S7 R-1 (DESIGN_Simulated_Devices §3.13g-R D-193; APPENDED, on the wire) — 1 = a HUMAN-aimed shot (the trainee's own hands through a rifle
+        /// device): <c>FireProcessingSystem</c> adds NO spread (σ = 0) — the trainee's hold is the only error. 0 = every other shot, unchanged.</summary>
+        public byte Human;
     }
 
     // ── WeaponFireNotification ────────────────────────────────────────────────

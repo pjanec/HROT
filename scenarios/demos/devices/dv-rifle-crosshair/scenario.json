@@ -1,0 +1,112 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Simulated devices SD-S7 R-1 (CE-4783; §3.13g D-185, D-186, D-190, D-193, D-196). The Observer carries a RIFLE DEVICE (TKB 649) in his kit; an archery target stands 100 m in front of him. A scripted trainee possesses him, binds his view to the rifle and aims at the target's face. He presses the TRIGGER with the MODE lever on SAFE, steps the lever to SINGLE and HOLDS the trigger for a second, then steps it to AUTO and holds it again. Every shot goes the whole chain: the device's own logic, his own brain's one weapon order (a HUMAN shot along the device's bore line), the muscle's round. Judge: (1) a fresh rifle is SAFE and its trigger press fires nothing (refused); (2) on SINGLE a held trigger fires exactly ONE round; (3) that round is a human shot (no spread, sigma 0) and strikes the target face in the gold (ring 8 or better); (4) the shot's steadiness is the scripted hold's: still (under 0.5 mil); (5) on AUTO a held trigger fires several rounds. Fail: a round on SAFE, two rounds from one SINGLE press, a spread (sigma > 0), a miss of the face, or no burst on AUTO. Check: scripts/scenario-regression.sh dv-rifle-crosshair"
+  },
+  "entities": {
+    "d5e10046-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          -450,
+          -80,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Observer",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "d5e10046-0000-4000-8000-000000000010"
+        ],
+        "Seats": [
+          4
+        ]
+      }
+    },
+    "d5e10046-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          -450,
+          -80,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 649
+      },
+      "EntityInfo": {
+        "Name": "Rifle",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "d5e10046-0000-4000-8000-000000000001",
+        "Seat": 4
+      }
+    },
+    "d5e10046-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          -350,
+          -80,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          1,
+          0
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 2015
+      },
+      "EntityInfo": {
+        "Name": "Target 100",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      }
+    }
+  }
+}

@@ -165,5 +165,18 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(1, events.Length);
             Assert.Equal((0xABCD_0102u, (byte)3, (byte)2), (events[0].BurstId, events[0].BurstRounds, events[0].BurstIndex));
         }
+
+        /// <summary>⭐ SD-S7 R-1 (devices §3.13g-R D-193) — the request's HUMAN flag becomes the muscle's intent flag. ✅ Red-proof: the mapped line removed ⇒ 0 ⇒ red.</summary>
+        [Fact]
+        public void SDS7_TheHumanFlag_SurvivesTheRequestIngress()
+        {
+            var translator = BuildTranslator();
+            var a = _world.CreateEntity(); var b = _world.CreateEntity();
+            _entityMap.Register(1, a); _entityMap.Register(2, b);
+            var request = new WeaponFireRequest { ShooterEntityId = 1, TargetEntityId = 2, Human = 1 };
+            var events = ProcessAndFlush(translator, in request);
+            Assert.Equal(1, events.Length);
+            Assert.Equal(1, events[0].Human);
+        }
     }
 }

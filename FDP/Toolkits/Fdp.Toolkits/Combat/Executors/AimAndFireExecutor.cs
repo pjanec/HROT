@@ -416,7 +416,7 @@ namespace Fdp.Toolkit.Combat.Executors
             // ⭐ CE-1358 (§5k) — the operator asks 0 = the mount's own cyclic rate (CooldownFor); the barrel heat blocks the bursts
             float gap = FirePacing.Gap(CooldownFor(p.CooldownSeconds, mountDto), platform, RoundsFired(ref channel), channel.ActionInstanceId);
             var reason = FireAtPointExecutor.ShootAtPoint(world, platform, mountIndex, ref weapon, point, gap, dt, obeyRoe: false, obeyArc: false,
-                                                          ammo: loadedAmmo);
+                                                          ammo: loadedAmmo, human: p.Operator == AimAndFireParams.OperatorHuman ? (byte)1 : (byte)0);   // ⭐ SD-S7 R-1 (D-193)
             if (reason == ActionReason.Firing)
             {
                 RoundsFired(ref channel)++;   // ⭐ CE-1079 / Q94 A-3 — the loaded type's count is spent by the muscle's answer (ShotLedger)

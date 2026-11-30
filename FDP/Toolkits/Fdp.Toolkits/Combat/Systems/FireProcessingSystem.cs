@@ -213,7 +213,8 @@ namespace Fdp.Toolkit.Combat.Systems
                 //   that bearing (DischargerPoint), so the arc solve below aims there and never refuses a far threat as out of reach
                 if (firedMount?.Category == Fdp.Toolkit.Tkb.Domain.WeaponCategory.SmokeDischarger)
                     targetPos = DischargerPoint(repo.GetComponent<SimTransform>(shooter).Position, targetPos, firedMount, 1, 0);
-                float sigma = HitModel.Sigma(repo, shooter, firedMount, HitModel.Now(repo));
+                // ⭐ SD-S7 R-1 (devices §3.13g-R D-193) — a HUMAN-aimed shot (a rifle device) adds NO spread: the trainee's hold is the only error
+                float sigma = evt.Human != 0 ? 0f : HitModel.Sigma(repo, shooter, firedMount, HitModel.Now(repo));
                 // ⭐⭐ CE-2436 AU-7 (A-10, R-2110) — at a target in the AIR the aim error is 2-D (the elevation too, on the second stream) and
                 //   widens with the target's speed (HitModel.AirFactor): a small fast drone is hard to track. A ground target is unchanged.
                 bool atAir = !evt.AtPoint && Fdp.Toolkit.Motion.Locomotions.InAir(repo, target);
