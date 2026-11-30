@@ -180,6 +180,15 @@ namespace Fdp.Toolkit.Combat.Components
         /// <summary>⭐ <c>CE-2436</c> AU-7 (A-10a; APPENDED) — the round is SPENT this far from its <see cref="Muzzle"/> (m): a shotgun's pellet
         /// past its mount's range does nothing (<c>BallisticsSystem</c> ends it, <c>ShotOutcome.Expired</c>). 0 = no limit (every other round).</summary>
         public float RangeLimitM;
+
+        /// <summary>⭐ SD-S7 R-2 (CE-4784; §3.13g-B2; APPENDED) — how it flies: 0 = as before (straight, or the <see cref="WarheadRound.Arc"/> gravity arc) · 1 = the
+        /// POINT-MASS flight of a human-aimed round (gravity + G7 drag, <c>PointMass.Step</c> in <c>BallisticsSystem</c>). AI rounds stay 0 (D-199).</summary>
+        public byte Flight;
+        /// <summary>R-2 — the point-mass drag factor k (1/m, <c>PointMass.DragK</c>); 0 unless <see cref="Flight"/> is 1.</summary>
+        public float DragK;
+        /// <summary>R-2 — the point-mass state velocity (m/s): <c>SimVelocity</c> carries the tick's MEAN velocity (Δpos / dt) so the one position owner moves it
+        /// exactly; this keeps the true one.</summary>
+        public Vector3 TrueVelocity;
     }
 
     /// <summary>⭐ Stage 6 (<c>CE-1032</c>) — the warhead bits of <see cref="BallisticProjectile.Warhead"/>.</summary>

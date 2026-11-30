@@ -326,7 +326,8 @@ namespace Hrot.AI.Behaviors.Brains
             var rifle = platform == self && !deviceFires ? RifleDevices.Of(world, self) : Entity.Null;
             bool rifleFires = !rifle.IsNull && world.HasComponent<WeaponDeviceAim>(rifle);
             System.Numerics.Vector3 borePoint = default;
-            bool hasBore = rifleFires && RifleDevices.BorePoint(world, rifle, out borePoint);
+            // ⭐ SD-S7 R-2 (§3.13g-B2 B2-4 / B2-5) — the bore line raised by the ZERO (the same integrator the round flies), about the device's own pitch axis
+            bool hasBore = rifleFires && RifleDevices.BorePoint(world, rifle, out borePoint, RifleDevices.ZeroAngle(world, self, rifle));
             if (rifleFires)
             {
                 ref readonly var aim = ref world.GetComponentRO<WeaponDeviceAim>(rifle);

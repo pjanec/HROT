@@ -1,3 +1,4 @@
+using System;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Fdp.Core;
@@ -64,12 +65,30 @@ namespace Fdp.Toolkit.Behavior.Devices
             return Entity.Null;
         }
 
-        /// <summary>The device's bore line as an aim point (<see cref="BorePointMetres"/> along it, world); false when the device has no world pose.</summary>
-        public static bool BorePoint(EntityRepository w, Entity device, out Vector3 point)
+        /// <summary>The default zero range (m) when the device type states none.</summary>
+        public const float DefaultZeroRangeM = 100f;
+
+        /// <summary>
+        /// ⭐ SD-S7 R-2 (CE-4784; §3.13g-B2 B2-4) — the ZERO ANGLE (rad) of <paramref name="man"/>'s main weapon fired through <paramref name="device"/>: the round crosses
+        /// the sight line at the device type's <see cref="DeviceDefDto.ZeroRangeM"/> (default 100 m), by the SAME integrator the round flies (<c>PointMass</c>). 0 when
+        /// his round states no G7 coefficient (it flies straight, R-1's behaviour). Solved per call (~1 k RK4 steps), never cached in a static (the parallel rule). 0 B.
+        /// </summary>
+        public static float ZeroAngle(EntityRepository w, Entity man, Entity device)
+        {
+            if (Fdp.Toolkit.Combat.CombatTkb.MountOf(w, man, 0) is not { } mount || mount.MuzzleVelocity <= 0f || !w.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>()) return 0f;
+            float bc = Fdp.Toolkit.Combat.PointMass.G7BcOf(w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(), mount, unchecked((long)mount.AmmoGuid));
+            if (bc <= 0f) return 0f;
+            float zero = DeviceTypes.Of(w, device)?.ZeroRangeM is > 0f and var z ? z : DefaultZeroRangeM;
+            return Fdp.Toolkit.Combat.PointMass.ZeroAngle(mount.MuzzleVelocity, Fdp.Toolkit.Combat.PointMass.DragK(bc), zero);
+        }
+
+        /// <summary>The device's bore line as an aim point (<see cref="BorePointMetres"/> along it, world), raised by <paramref name="zeroAngle"/> about the DEVICE's own
+        /// pitch axis (R-2 B2-5: a canted rifle's zero leans with it); false when the device has no world pose.</summary>
+        public static bool BorePoint(EntityRepository w, Entity device, out Vector3 point, float zeroAngle = 0f)
         {
             point = default;
             if (!DevicePoses.TryWorld(w, device, out var origin, out var rotation)) return false;
-            var dir = Vector3.Transform(Vector3.UnitX, rotation);
+            var dir = Vector3.Transform(new Vector3(MathF.Cos(zeroAngle), 0f, MathF.Sin(zeroAngle)), rotation);
             if (dir.LengthSquared() < 1e-6f) return false;
             point = origin + Vector3.Normalize(dir) * BorePointMetres;
             return true;

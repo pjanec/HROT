@@ -71,6 +71,10 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// from its first tick (the SD-S2c trap: a component another phase added this frame is not in the tick-start view).</summary>
         public bool WeaponDevice { get; init; }
 
+        /// <summary>⭐ SD-S7 R-2 (CE-4784; §3.13g-B2 B2-4; APPENDED) — a weapon device's ZERO RANGE (m): the round crosses its sight line here (<c>PointMass.ZeroAngle</c>,
+        /// solved on a level range). 0 = the default, 100 m.</summary>
+        public float ZeroRangeM { get; init; }
+
         /// <summary>SD-S4c (sec 3.13f D-147 / D-154 / D-172) - a CONTROL UNIT profile of the fire-control unit: it commands the weapons its <c>ControlledEntities</c> name (it is not mounted on them) -
         /// SELECT steps the weapon, the stick slews the lay, the view is the weapon's sight. Unset = the MOUNTED one-weapon profile (the launcher sight unit).</summary>
         public bool ControlUnit { get; init; }

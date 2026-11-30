@@ -51,6 +51,21 @@ namespace Fdp.Toolkit.Combat
             return Cd[lo] + t * (Cd[hi] - Cd[lo]);
         }
 
+        /// <summary>The G7 coefficient of <paramref name="ammo"/> fired from <paramref name="mount"/>: the round's profile for this weapon, else its generic one (the
+        /// <c>FireSolution.ChargesOf</c> rule); 0 = none ⇒ no point-mass flight.</summary>
+        public static float G7BcOf(Fdp.Interfaces.ITkbDatabase? db, Fdp.Toolkit.Tkb.Domain.WeaponMountDto mount, long ammo)
+        {
+            if (db == null || ammo == 0 || !db.TryGetByType(ammo, out var t) || t == null) return 0f;
+            float generic = 0f;
+            foreach (var (type, _, data) in t.GetAllDescriptors())
+            {
+                if (type != typeof(Fdp.Toolkit.Tkb.Domain.AmmoWeaponBallisticsDto) || data is not Fdp.Toolkit.Tkb.Domain.AmmoWeaponBallisticsDto b || b.G7Bc <= 0f) continue;
+                if (b.WeaponGuid != 0 && unchecked((ulong)b.WeaponGuid) == mount.WeaponGuid) return b.G7Bc;
+                if (b.WeaponGuid == 0 && generic == 0f) generic = b.G7Bc;
+            }
+            return generic;
+        }
+
         /// <summary>The round's drag factor k (1/m): its deceleration is <c>k · Cd_G7(M) · |v|²</c>. <c>k = ρ·π / (8 · BC_SI)</c>. 0 for no coefficient.</summary>
         public static float DragK(float g7BcLbPerSqIn) => g7BcLbPerSqIn > 0f ? AirDensity * MathF.PI / (8f * g7BcLbPerSqIn * LbPerSqInToKgPerSqM) : 0f;
 
@@ -62,7 +77,7 @@ namespace Fdp.Toolkit.Combat
             float speed = v.Length();
             if (speed <= 0f) return a;
             float drag = k * G7Cd(speed / SpeedOfSound) * speed;
-            return a - v * drag;
+            return a;
         }
 
         /// <summary>⭐ The flight over <paramref name="dt"/>: RK4 in equal substeps of at most <see cref="MaxSubstep"/>. Returns the displacement; <paramref name="v"/>

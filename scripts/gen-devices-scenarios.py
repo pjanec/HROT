@@ -1874,17 +1874,24 @@ target = {
     "TargetMemory": {"Entries": []},
 }
 ents[guid(RIFLE_BLOCK, 2)] = target
+# ⭐ SD-S7 R-2 (CE-4784; §3.13g-B2) — a face PAST FLAT FIRE: 300 m out, 30 m to the side (its own line of fire)
+far = json.loads(json.dumps(target))
+far["SimTransform"]["Position"] = [RX + 300, RY + 30, 0]
+far["EntityInfo"]["Name"] = "Target 300"
+ents[guid(RIFLE_BLOCK, 3)] = far
 write("dv-rifle-crosshair", scenario(
     "dv-rifle-crosshair",
     "Simulated devices SD-S7 R-1 (CE-4783; §3.13g D-185, D-186, D-190, D-193, D-196). The Observer carries a RIFLE DEVICE (TKB 649) in his kit; an archery target stands "
     "100 m in front of him. A scripted trainee possesses him, binds his view to the rifle and aims at the target's face. He presses the TRIGGER with the MODE lever on SAFE, "
-    "steps the lever to SINGLE and HOLDS the trigger for a second, then steps it to AUTO and holds it again. Every shot goes the whole chain: the device's own logic, his own "
+    "steps the lever to SINGLE and HOLDS the trigger for a second, then steps it to AUTO and holds it again. Then (R-2) he aims at the CENTRE of a second face 300 m out, steps the lever
+round to SINGLE and fires once: the rifle is zeroed at 100 m, so the round, flying true ballistics (gravity and G7 drag), strikes the face LOW. Every shot goes the whole chain: the device's own logic, his own "
     "brain's one weapon order (a HUMAN shot along the device's bore line), the muscle's round.",
     "(1) a fresh rifle is SAFE and its trigger press fires nothing (refused); (2) on SINGLE a held trigger fires exactly ONE round; (3) that round is a human shot (no spread, "
     "sigma 0) and strikes the target face in the gold (ring 8 or better); (4) the shot's steadiness is the scripted hold's: still (under 0.5 mil); (5) on AUTO a held trigger "
-    "fires several rounds. Fail: a round on SAFE, two rounds from one SINGLE press, a spread (sigma > 0), a miss of the face, or no burst on AUTO.",
+    "fires several rounds; (6) the 300 m round, aimed at the centre, strikes the face BELOW the gold (rings 1 to 6: about half a metre of drop). Fail: a round on SAFE, two rounds from one
+SINGLE press, a spread (sigma > 0), a miss of the 100 m face, no burst on AUTO, or a 300 m round in the gold (no drop — the round flew straight).",
     ents), {
-    "runFor": 14, "golden": {"every": 2},
+    "runFor": 19, "golden": {"every": 2},
     "do": [
         {"name": "possessed", "at": 0.5, "possess": {"who": "Observer", "station": 1}},
         {"name": "viewed", "at": 1.0, "view": {"station": 1, "source": "Rifle"}},
@@ -1894,6 +1901,10 @@ write("dv-rifle-crosshair", scenario(
         hold("single held", 5.0, "TRIGGER", seconds=1.0),
         press("auto", 8.0, "MODE"),
         hold("auto held", 9.0, "TRIGGER", seconds=1.0),
+        {"name": "aimed far", "at": 12.0, "control": {"aim": "Target 300"}},
+        press("far safe", 13.0, "MODE"),
+        press("far single", 13.5, "MODE"),
+        press("far shot", 15.0, "TRIGGER"),
     ],
     "expect": [
         mem("a fresh rifle is SAFE", "Rifle", RD, "Mode", "==", 0, after="viewed", before="single"),
@@ -1908,8 +1919,13 @@ write("dv-rifle-crosshair", scenario(
             also=[{"path": "ShotSteadiness", "op": "<", "value": 0.5}]),
         mem("the lever on AUTO", "Rifle", RD, "Mode", "==", 2, after="auto+0.3"),
         {"name": "AUTO, the trigger held 1 s: a burst (4 rounds in all, or more)", "on": "shot", "by": "Observer", "n": 4, "after": "auto held", "before": "auto held+2.0"},
+        mem("the lever back on SINGLE for the far shot", "Rifle", RD, "Mode", "==", 1, after="far single+0.3"),
+        {"name": "R-2: the 300 m round, aimed at the centre, strikes the face LOW (rings 1-6: the drop)", "on": "shot", "by": "Observer", "hit": "Target 300",
+         "where": {"sigmaRad": 0, "ring": [">=", 1]}, "after": "far shot", "before": "far shot+2.0"},
+        {"name": "… never in the gold (a straight round would be)", "never": {"on": "shot", "by": "Observer", "hit": "Target 300", "where": {"ring": [">=", 7]}},
+         "after": "far shot"},
     ],
-}, "SD-S7 R-1")
+}, "SD-S7 R-1 / R-2")
 
 # ⭐⭐ SD-S7 R-1 (CE-4783; §3.13g D-197, mockup devices-hud-rifle.svg panels 33–36) — dv-rifle-window: the SAME rifle through the REAL UI in a WINDOWED run (the
 #   twin of dv-rifle-crosshair, whose station is scripted): the man possessed through his own map menu, B binds the view to the rifle — a WEAPON device's view opens in
