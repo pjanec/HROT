@@ -25,6 +25,7 @@ namespace Fdp.Toolkit.Behavior.Devices
     public sealed class DeviceTickSystem : BrainTickSystem
     {
         private readonly BehaviorIngressSystem _ingress;
+        private readonly BehaviorRegistry _paramsRegistry;   // ⭐ CE-4735 — the strict check of a device's params at its start
         private readonly bool _gate;
         private EntityQuery? _devices;
         private EntityRepository? _queryFor;
@@ -36,11 +37,14 @@ namespace Fdp.Toolkit.Behavior.Devices
 
         /// <summary>Starts ever made (a rail reads it; never reset).</summary>
         public int Starts { get; private set; }
+        /// <summary>⭐ CE-4735 — devices whose params the strict check refused at their start (each runs nothing; the log names why).</summary>
+        public int Refused { get; private set; }
 
         public DeviceTickSystem(BehaviorRegistry registry, BehaviorIngressSystem ingress, bool gateOnAuthority = false)
             : base(registry, gateOnAuthority)
         {
             _ingress = ingress ?? throw new ArgumentNullException(nameof(ingress));
+            _paramsRegistry = registry;
             _gate = gateOnAuthority;
         }
 
@@ -74,6 +78,15 @@ namespace Fdp.Toolkit.Behavior.Devices
                 string name = info.Behavior.ToString();   // a start is rare (a new device, a finish): the string is fine here
                 // ⭐ CE-4735 (training §16 E-42) — started WITH its params (validated when it was made), else empty
                 string json = repo.TryGetTable(typeof(DeviceParams), out _) && repo.HasManagedComponent<DeviceParams>(e) ? ((ISimulationView)repo).GetManagedComponentRO<DeviceParams>(e)?.Json ?? "{}" : "{}";
+                // ⭐ CE-4735 (TST-14) — STRICT, whoever set them (a scenario-PLACED device's own params, DeviceParamsTranslator; a trainee's were already checked by
+                //   the deploy server): an unknown key or a bad value ⇒ the device runs NOTHING and the log says why (CE-2377's rule for a brain), never a silent default
+                if (json.Length > 2 && BehaviorParamsValidation.Validate(_paramsRegistry, name, json) is { Count: > 0 } problems)
+                {
+                    Fdp.Core.Logging.FdpLog<DeviceTickSystem>.Error("[DeviceTick] device #{0} '{1}' not started: its params are refused — {2}", e.Index, name, string.Join("; ", problems));
+                    Refused++;
+                    _refusedAtInstance[e.Index] = b.InstanceId;
+                    continue;
+                }
                 if (_ingress.AssignNow(repo, e, name, json, BehaviorOrigin.Self)) { Starts++; _refusedAtInstance.Remove(e.Index); }
                 else _refusedAtInstance[e.Index] = b.InstanceId;
             }

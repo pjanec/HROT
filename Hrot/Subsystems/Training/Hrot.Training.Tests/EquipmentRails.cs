@@ -159,6 +159,41 @@ public sealed class EquipmentRails
         Assert.Equal(641L, Assert.Single(ok.Value!.Replicas).DeviceType);
     }
 
+    /// <summary>
+    /// ⭐⭐ CE-4735 (E-43; user 2026-11-30 — per concrete device, the check-in's params on top) — a device's params through the REAL service: the replica's own
+    /// (<c>replicas.json</c> <c>params</c>) under the check-in's FOR THAT REPLICA (keyed by replica id), merged key by key; a replica the check-in says nothing
+    /// for keeps its own; a check-in params key that is not one of its replicas, or a non-object value, is refused <c>InvalidInput</c> naming it; a replica row's
+    /// params that are not an object are a file error. 🔴 Mutation: <c>ForReplica</c> merging the replica's OVER the check-in's ⇒ the zoom reads 10 ⇒ red.
+    /// </summary>
+    [Fact]
+    public void DeviceParams_TheReplicasOwn_UnderTheCheckInsForThatReplica()
+    {
+        var (st, rp) = Files(replicas: j => j.Replace("\"deviceType\": 641, \"active\": true,", "\"deviceType\": 641, \"active\": true, \"params\": { \"zoom\": 10, \"reticle\": \"mil\" },")
+            .Replace("\"version\": 1 } ] }", "\"version\": 1 },\n  { \"id\": \"B-V02\", \"name\": \"b2\", \"kind\": \"binoculars\", \"deviceType\": 641, \"active\": true, \"params\": { \"zoom\": 10 }, \"tracker\": null, \"calibration\": null, \"driver\": { \"type\": \"virtual\" }, \"maintenance\": null, \"version\": 1 } ] }"));
+        var files = new EquipmentCatalog(st, rp);
+        Assert.Empty(files.Validate());
+        using var env = new ServiceEnv();
+        var service = new TrainingService(env.Store, env.Steps, new FileStationCatalog(files, _ => null), env.Clock, null);
+        CheckInRequest Req(string id, string? p) => new(id, "lane-3-pc", "DEV-002", null, new[] { "B-V01", "B-V02" }, p is null ? null : JsonDocument.Parse(p).RootElement.Clone(), CheckInMode.SelfTraining);
+
+        var ok = service.CheckIn(Req("a", """{ "B-V01": { "zoom": 5 } }"""));
+        Assert.True(ok.Ok, ok.Refusal?.Message);
+        var b1 = ok.Value!.Replicas.Single(r => r.Id == "B-V01").Params!.Value;
+        Assert.Equal(5, b1.GetProperty("zoom").GetInt32());                         // the check-in's, over the replica's 10
+        Assert.Equal("mil", b1.GetProperty("reticle").GetString());                  // the replica's own key the check-in did not set
+        Assert.Equal(10, ok.Value.Replicas.Single(r => r.Id == "B-V02").Params!.Value.GetProperty("zoom").GetInt32());   // not named in the check-in: its own
+        Assert.True(service.CheckOut(ok.Value.CheckIn, "done").Ok);
+
+        var bad = service.CheckIn(Req("b", """{ "R-0417": { "zoom": 5 } }"""));
+        Assert.Equal(RefusalCode.InvalidInput, bad.Refusal!.Code);
+        Assert.Contains("'R-0417' is not a replica of this check-in", bad.Refusal.Message);
+        Assert.Equal(RefusalCode.InvalidInput, service.CheckIn(Req("c", """{ "zoom": 5 }""")).Refusal!.Code);   // ⛔ the old flat form: one blob for every device
+        Assert.Equal(RefusalCode.InvalidInput, service.CheckIn(Req("d", """{ "B-V01": 5 }""")).Refusal!.Code);
+
+        Assert.Contains(Errors(replicas: j => j.Replace("\"deviceType\": 641, \"active\": true,", "\"deviceType\": 641, \"active\": true, \"params\": 7,")),
+            x => x.Contains("replica 'B-V01': params must be an object", StringComparison.Ordinal));
+    }
+
     /// <summary>A host with no training has neither file: an EMPTY, VALID catalogue; a file that does not parse is an error naming it.</summary>
     [Fact]
     public void FromBytes_NoFilesIsEmptyAndValid_AnUnparsableFileIsAnError()
@@ -191,7 +226,7 @@ public sealed class EquipmentRails
         var stations = new StationsFile(1, new[]
         {
             new StationRow("desk-01", "Training room — desk 1", "desk-01", true, new[] { CheckInMode.SelfTraining, CheckInMode.InstructorLed },
-                new Dictionary<string, string>(), null, null, new[] { "B-V01" }, new StationCheckInRow(true, Array.Empty<string>(), 1), 1),
+                new Dictionary<string, string>(), null, null, new[] { "B-V01", "B-V02", "B-V03" }, new StationCheckInRow(true, Array.Empty<string>(), 1), 1),
             new StationRow("cabin-1", "Vehicle cabin 1", "cabin-1", true, new[] { CheckInMode.SelfTraining, CheckInMode.InstructorLed },
                 null, null, null, null, new StationCheckInRow(true, Array.Empty<string>(), 2), 1, "cabin",
                 new CabinVehicleRow(122, new Dictionary<string, string>(), null),
@@ -201,6 +236,9 @@ public sealed class EquipmentRails
         {
             new ReplicaRow("B-V01", "Binoculars (virtual)", "binoculars", 641, true, null, null, Samples.Json("{\"type\": \"virtual\"}"), null, 1),
             new ReplicaRow("RF-V01", "Rangefinder (virtual)", "rangefinder", 640, true, null, null, Samples.Json("{\"type\": \"virtual\"}"), null, 1),
+            // ⭐ CE-4735 (E-43 layer ②) — a replica with its OWN params, so tr-device-params-layers can see the replica layer and the check-in over it
+            new ReplicaRow("B-V02", "Binoculars 2 (virtual, preset 10x)", "binoculars", 641, true, null, null, Samples.Json("{\"type\": \"virtual\"}"), null, 1, Samples.Json("{\"zoom\": 10}")),
+            new ReplicaRow("B-V03", "Binoculars 3 (virtual, preset 10x)", "binoculars", 641, true, null, null, Samples.Json("{\"type\": \"virtual\"}"), null, 1, Samples.Json("{\"zoom\": 10}")),
         });
         Directory.CreateDirectory(Path.Combine(root, "equipment"));
         File.WriteAllBytes(Path.Combine(root, EquipmentCatalog.StationsPath), TrainingJson.ToBytes(stations));

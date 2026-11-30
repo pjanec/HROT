@@ -1007,7 +1007,7 @@ public sealed class ScenarioChecksTests
     {
         var c = Parse("""
             { "runFor": 10,
-              "do": [{"name": "ci-a", "at": 1, "training": {"checkIn": {"station": "lane-3", "trainee": {"militaryId": "DEV-001"}, "position": "Driver", "replicas": ["R-1"], "params": {"k": 1}, "mode": "instructorLed"}}},
+              "do": [{"name": "ci-a", "at": 1, "training": {"checkIn": {"station": "lane-3", "trainee": {"militaryId": "DEV-001"}, "position": "Driver", "replicas": ["R-1"], "params": {"R-1": {"k": 1}}, "mode": "instructorLed"}}},
                      {"name": "out", "at": 5, "training": {"checkOut": "ci-a", "reason": "returned"}},
                      {"name": "day", "at": 6, "clock": {"advance": "P1D"}},
                      {"name": "set", "at": 7, "clock": {"set": "2026-03-01T00:00:00Z"}},
@@ -1131,6 +1131,30 @@ public sealed class ScenarioChecksTests
         var world = new Hrot.Editor.Director.EditorVerifyWorld(() => repo, new Units(), _ => null, () => null);
         Assert.Equal(502, world.TraineeManById("ci-mine"));
         Assert.Null(world.TraineeManById("ci-none"));
+    }
+
+    /// <summary>⭐ CE-4735 (E-43; user 2026-11-30 "per concrete device") — a check-in's params are PER REPLICA: an entry <c>{"id", "params"}</c> and the keyed
+    /// <c>params</c> object both land in the request's Params keyed by replica id; a non-object entry params or a non-object keyed value is named.</summary>
+    [Fact]
+    public void CE4735_ACheckInsParams_ArePerReplica()
+    {
+        var c = Parse("""
+            { "runFor": 5,
+              "do": [{"name": "ci", "at": 1, "training": {"checkIn": {"station": "s", "trainee": {"militaryId": "D"},
+                      "replicas": ["B-V01", {"id": "B-V03", "params": {"zoom": 5}}], "params": {"B-V01": {"zoom": 10}}}}}],
+              "expect": [{"name": "ok", "on": "training", "path": "refusal(ci).code", "value": null, "atEnd": true}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        var tr = c.Do[0].Training!;
+        Assert.Equal(new[] { "B-V01", "B-V03" }, tr.Replicas);
+        Assert.Equal("""{"B-V01":{"zoom":10},"B-V03":{"zoom":5}}""", tr.Params!.ToJsonString());
+        Parse("""
+            { "runFor": 5,
+              "do": [{"name": "ci", "at": 1, "training": {"checkIn": {"station": "s", "trainee": {"militaryId": "D"},
+                      "replicas": [{"id": "B-V03", "params": 5}], "params": {"B-V01": 10}}}}] }
+            """, out var bad);
+        Assert.Contains(bad, p => p.Contains("checkIn.replicas 'B-V03': params is an object", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("checkIn.params.B-V01 is an object", StringComparison.Ordinal));
     }
 
     /// <summary>⭐ LV-3 (backend) — <c>trainee:&lt;row&gt;/device:&lt;n&gt;</c>: the row is the check-in's, n its 1-based device; the man himself is device 0; a bad

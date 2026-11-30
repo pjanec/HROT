@@ -1,0 +1,95 @@
+{
+  "$doc": "tr-device-params-layers: live; no golden.",
+  "runFor": 10,
+  "live": true,
+  "do": [
+    {
+      "name": "bound",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            "B-V01",
+            "B-V02",
+            {
+              "id": "B-V03",
+              "params": {
+                "zoom": 5
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the check-in is accepted",
+      "on": "training",
+      "path": "refusal(ci).code",
+      "op": "==",
+      "value": null,
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "B-V01 at the type default 7x (fov above 7.1)",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "DevicePose.FovDegrees",
+      "op": ">",
+      "value": 7.1,
+      "after": "ci"
+    },
+    {
+      "name": "B-V01 at the type default 7x (fov below 7.2)",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "DevicePose.FovDegrees",
+      "op": "<",
+      "value": 7.2,
+      "after": "ci"
+    },
+    {
+      "name": "B-V02 at its replica's 10x",
+      "on": "field",
+      "who": "trainee:ci/device:2",
+      "path": "DevicePose.FovDegrees",
+      "op": "==",
+      "value": 5,
+      "after": "ci"
+    },
+    {
+      "name": "B-V03 at the check-in's 5x over its replica's 10x",
+      "on": "field",
+      "who": "trainee:ci/device:3",
+      "path": "DevicePose.FovDegrees",
+      "op": "==",
+      "value": 10,
+      "after": "ci"
+    },
+    {
+      "name": "the placed Observer's binoculars at their own 5x",
+      "on": "field",
+      "who": "Observer binoculars",
+      "path": "DevicePose.FovDegrees",
+      "op": "==",
+      "value": 10,
+      "atEnd": true
+    }
+  ]
+}

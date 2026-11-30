@@ -578,12 +578,33 @@ namespace Hrot.Editor.Director
                 string? position = null;
                 if (co["position"] is { } pn) { if (pn is JsonValue pv && pv.TryGetValue<string>(out var ps) && ps.Length > 0) position = ps; else problems.Add($"{where}: checkIn.position is a position name"); }
                 var replicas = new List<string>();
+                // ⭐ CE-4735 (E-43 layer ③, backend, cross-lane) — a replica entry is its id, or {"id", "params"} (the design's check-in form): the params are
+                //   THIS replica's (per concrete device), gathered into the request's Params keyed by replica id; "params" itself is that keyed object too
+                JsonObject? keyed = co["params"] is JsonObject pk ? (JsonObject)pk.DeepClone() : null;
+                if (co["params"] is { } prn && prn is not JsonObject) problems.Add($"{where}: checkIn.params is an object keyed by replica id: {{\"<replica>\": {{…}}}}");
+                if (keyed is not null)
+                    foreach (var (k, v) in keyed) if (v is not JsonObject) problems.Add($"{where}: checkIn.params.{k} is an object of that device's params");
                 if (co["replicas"] is { } rn)
                 {
-                    if (rn is JsonArray ra && ra.All(x => x is JsonValue v && v.TryGetValue<string>(out var rs) && rs.Length > 0)) replicas.AddRange(ra.Select(x => x!.GetValue<string>()));
-                    else problems.Add($"{where}: checkIn.replicas is a list of replica ids");
+                    if (rn is JsonArray ra)
+                        foreach (var x in ra)
+                        {
+                            if (x is JsonValue v && v.TryGetValue<string>(out var rs) && rs.Length > 0) { replicas.Add(rs); continue; }
+                            if (x is JsonObject ro && ro["id"] is JsonValue iv && iv.TryGetValue<string>(out var rid) && rid.Length > 0)
+                            {
+                                foreach (var (k, _) in ro) if (k is not ("id" or "params")) problems.Add($"{where}: checkIn.replicas: unknown key '{k}' (an entry is {{id, params?}})");
+                                replicas.Add(rid);
+                                if (ro["params"] is { } rp)
+                                {
+                                    if (rp is not JsonObject) problems.Add($"{where}: checkIn.replicas '{rid}': params is an object");
+                                    else (keyed ??= new JsonObject())[rid] = rp.DeepClone();
+                                }
+                                continue;
+                            }
+                            problems.Add($"{where}: checkIn.replicas is a list of replica ids or {{id, params}} entries");
+                        }
+                    else problems.Add($"{where}: checkIn.replicas is a list of replica ids or {{id, params}} entries");
                 }
-                if (co["params"] is { } prn && prn is not JsonObject) problems.Add($"{where}: checkIn.params is an object");
                 var mode = Hrot.Training.Contracts.CheckInMode.SelfTraining;
                 if (co["mode"] is { } mn)
                 {
@@ -591,7 +612,7 @@ namespace Hrot.Editor.Director
                     else problems.Add($"{where}: checkIn.mode is selfTraining or instructorLed");
                 }
                 if (station is null || mid is null) return null;
-                return new TrainingAction { Kind = "checkIn", Station = station, MilitaryId = mid, Position = position, Replicas = replicas, Params = co["params"] as JsonObject, Mode = mode };
+                return new TrainingAction { Kind = "checkIn", Station = station, MilitaryId = mid, Position = position, Replicas = replicas, Params = keyed, Mode = mode };
             }
             if (t["checkOut"] is { } cn)
             {

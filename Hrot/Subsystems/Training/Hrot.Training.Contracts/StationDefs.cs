@@ -9,4 +9,5 @@ public sealed record PositionDef(string Name, long SeatStation, string VehicleSe
 public sealed record StationDef(string Id, bool Active, string Kind, PositionDef[] Positions);
 
 /// <summary>What the service must know about a replica (stations §9): the weapon replica a trainee carries.</summary>
-public sealed record ReplicaDef(string Id, string Kind, long DeviceType, bool Active, JsonElement? Driver = null, JsonElement? Calibration = null);
+/// <summary>⭐ CE-4735 — <see cref="Params"/>: the replica's own device params (E-43 layer ②); a check-in's params for it override them key by key.</summary>
+public sealed record ReplicaDef(string Id, string Kind, long DeviceType, bool Active, JsonElement? Driver = null, JsonElement? Calibration = null, JsonElement? Params = null);
