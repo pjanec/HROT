@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: none — MCP_Integration.md and the other docs that name the removed server carry a HISTORY note (CE-4528)
 related-designs:
+  - DESIGN_Simulated_User_Input.md — OWNS the UI-INPUT routes (/ui/input, /ui/hud): simulated keys and clicks into the real UI path, hidden window (CE-1994)
   - designs/ai-debug-api/DESIGN.md — OWNS the WHY of the AI debug HTTP API and its endpoint groups A–N (historical, as designed); this file retires only its "companion MCP server" half
   - MCP_Integration.md — OWNS the API's as-built record on trunk; its MCP-server sections become HISTORY here, its endpoint record stays
   - RUNBOOK_Cluster_Debugging_Over_Http.md — OWNS how to START an editor, a node or `--mode all` and reach it over HTTP (the one thing a running process cannot tell you); the skill points there

@@ -1,5 +1,6 @@
 <!--STATUS
-state: LIVE
+state: SUPERSEDED
+superseded-by: docs/blueprints/batches/HANDOFF_Coordinator_To_UI_Simulated_Input.md (after the user's discussion — point ⑤ withdrawn)
 updated: 2026-11-30
 current-answer: whole file (short) — steering, one question for the user
 related-designs:
