@@ -7,6 +7,7 @@ stale-below: nothing yet
 known-rot: none
 known-conflict: AMENDS `DESIGN_Simulated_Devices.md` D-115 (LASE in pause was QUEUED; now it lights a Preview at once — DCP-2) and its R6-4 line "the device ticks on SIM time" (the INPUT timers move to the device clock — DCP-4); that doc carries a pointer here
 related-designs:
+  - ../../DESIGN_Simulated_User_Input.md — §8 TI-1 moves scripted / replica input into the presentation world A; its step 0 asks which world's device clock those timers read
   - DESIGN_Simulated_Devices.md — OWNS the devices, the device tick (§3.5), R6-4 / R-4300 (pause = observation), D-78 (no launch in pause), D-115 (no designation in pause), the laser spot and its Preview (§3.8); THIS owns the device clock and how a device behaves in a pause
   - ../training/DESIGN_Training_Stations_And_Equipment.md — OWNS the replica feed and its "no signal" (TST-16, `DeviceInputBinding`); its 2 s signal window moves to the device clock here
   - ../../DESIGN_Scenario_Regression.md — OWNS the verifier, `atPausedFrame` and the scripted station; a verify run fixes the paused step (DCP-5)

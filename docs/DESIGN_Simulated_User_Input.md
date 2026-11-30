@@ -2,7 +2,7 @@
 state: LIVE
 build-state: DESIGN (revised after the independent review, §6 — the §3 rows it overturns are marked)
 updated: 2026-11-30
-current-answer: §1 the decision; §6 the review and the REVISED decisions (R-1 … R-13) — where §6 and §2/§3 disagree, §6 wins
+current-answer: §1 the decision; §6 the review and the REVISED decisions (R-1 … R-13) — where §6 and §2/§3 disagree, §6 wins; §8 (coordinator) — where test input enters and the rows TI-1…TI-5
 stale-below: nothing
 known-rot: §3 U-1 (BeginFrame by the canvas — superseded by R-8), U-3 (position rule — R-7 + §7.1), U-6 (ImGui order — R-3), U-7 (/ui prefix — R-1), U-9 (answered — R-5); §6 R-12 (withdrawn — §7.1). §2 is redrawn to the revision
 known-conflict: none
@@ -11,6 +11,8 @@ related-designs:
   - designs/devices/DESIGN_Simulated_Devices.md — OWNS the device HUD and its virtual panel (§3.13e: PanelButton kind/index, DevicePanelClick, the encoder); layer 2 addresses ITS buttons
   - DESIGN_Threaded_Simulation_Presentation.md — OWNS the two worlds (S, A) and D-9 (UI writes are commands into S); injected input enters A exactly as a user's does
   - RUNBOOK_Cluster_Debugging_Over_Http.md — OWNS how to start the process the routes are called on
+  - DESIGN_Scenario_Regression.md — OWNS the scripted station and the checks grammar; §8 here moves the station's input into A (TI-1) and adds the ui: do-row (TI-4)
+  - designs/devices/DESIGN_Device_Clock_And_Pause.md — OWNS the device clock the input timers run on (DCP-4/5); TI-1's step 0
 -->
 # Simulated user input over the debug API — *interact with the UI as a user, with the window hidden* (ui, `CE-1994`)
 
@@ -196,3 +198,71 @@ graph TD
 | ⚠ **to measure before building:** `ActivateItemByID` without `NavEnableKeyboard`; the child-window seed; a `##`/`###` label | a rail on a real panel (the Properties window) proves each |
 
 ⭐ **When A is not enough** (an agent that must DISCOVER widgets, repeated labels in tables, mouse-only widgets) ⇒ option B, the test-engine hook in our own native build — a new decision then, not now.
+
+## 8. Testable player input — ONE input path for the regression run, the agent and the bug report *(coordinator, `2026-11-30`; user-approved; CE-4778)*
+
+🔒 **User, `2026-11-30`:** *"my goal was to allow testing stuff the tests were not able to catch, like the device HUD buttons not-responding to clicks, and to make it possible to test the bugs by replicating user inputs … duplication is always undesired so if there is reasonable ways to use same input methods it is always welcome; not sure if we can apply that blindly, deterministic regression is not same as user bug report hunting."* · *"ok agreed, measure first yourself, only then we tell ui which way to go"* · *"yes go ahead writing the design on the testable player input (you can amend the one the ui lane prepared to avoid duplicating anything)"*
+
+### 8.1 The picture
+
+```mermaid
+graph TD
+  subgraph A["presentation world A (UI thread)"]
+    HW[hardware mouse / keys] --> INJ[InjectedInput — layer ①]
+    HTTP1["POST /ui/input · /ui/hud/* · /ui/imgui/* — layers ①②"] --> INJ
+    REP["input replay (TI-3) — a recorded session"] --> INJ
+    UIROW["scenario do-row ui: (TI-4) — windowed runs only"] --> HTTP1
+    INJ --> PS[PossessionStation — hit test · key routing · ImGui capture]
+    PS --> DPC[DevicePanelClick]
+    SS["ScriptedStation — do: possess/press/click/control/handles (TI-1)"] --> DPC
+    FR["fake replica do-row (TI-1)"] --> ENC
+    DPC --> ENC[DeviceInputEncoder — the ONE encoder]
+    ENC --> BUSA[A bus: DeviceInputEvent]
+  end
+  BUSA -->|A→S hop: Pull uplink, TakeUplinks| BUSS
+  subgraph S["sim world S"]
+    BUSS[S bus] --> DT[DeviceTickSystem]
+  end
+  OLD["⛔ before TI-1: ScriptedStation and fake replicas published on S"] -.->|skipped the A bus and the hop — where CE-1993 hid| BUSS
+```
+*What the picture shows that prose hid:* every input — a person, an agent, a recorded session, a scenario — reaches the device through ONE encoder and ONE hop. The sources differ only in how much of the UI they pass through above `DevicePanelClick`: the scripted station skips the hit test and the window, on purpose (§8.2), and the hit test is exactly what layers ①② add.
+
+### 8.2 The decision — two jobs, one path below the UI
+
+| source | job | determinism | passes through |
+|---|---|---|---|
+| ⭐ **`ScriptedStation` + the fake replica** (the scenario grammar, `DESIGN_Scenario_Regression.md` S1e-2, §12, §14, §16, §19) | **deterministic regression** (R-4277): headless, layout-free, every scenario | ✅ frame-exact | `DevicePanelClick` → the encoder → **A's bus → the hop → S** *(TI-1, new)* |
+| ⭐ **layers ①② + §7.2** (this design) | **the real UI**: the hit test, key routing, ImGui capture, a widget that does not respond | ⚠ windowed; frame-exact only as far as the window is | everything above, plus the station's input |
+| ⭐ **input record / replay** (TI-3) | **bug hunting**: a person's session reproduced | ⛔ best effort (a person's run is real time) | through `InjectedInput`, exactly as recorded |
+| ⭐ **`ui:` do-row** (TI-4) | **a found UI bug kept as a regression**: the scenario drives layer ② | ✅ in the deterministic windowed run | layers ①② |
+
+**Rejected:**
+- *The scripted station as raw clicks through `InjectedInput`* — needs a window and a camera, so pixel positions depend on the layout; the headless suite (every scenario) loses determinism. ⛔ Not "the same method applied blindly" (user's caution).
+- *Keep test input on S* — measured: it is the gap CE-1993 hid in (8/8 scenarios green with the bug present).
+- *A switch, both paths* — two paths again (ruling 9), and the default would be the blind one.
+- *A third HUD-click implementation for the routes* — `/ui/hud/click` resolves the element and clicks its CENTRE through ① (§1, R-2); ⛔ never a direct `DevicePanelClick` call from HTTP.
+
+**Design docs checked:** `DESIGN_Scenario_Regression.md` §12/§16/§19 *applies* — the scripted station's grammar is unchanged, only the world it publishes into moves. `DESIGN_Threaded_Simulation_Presentation.md` D-9 *applies* — UI input is a command from A into S; TI-1 makes test input obey it. `DESIGN_Device_Clock_And_Pause.md` DCP-4/5 *applies* — the input timers run on the device clock (⏳ TI-1 step 0 below). `DESIGN_Debug_Api_Http_Only.md` *does not settle it* — it owns the routes, not where input enters.
+
+### 8.3 Measured `2026-11-30` (`846aabe7e5`, `HROT_TEST_INPUT_VIA_A=1`, 48 scenarios: 42 dv-* with a golden + 6 tr-*)
+
+| | test input on S (today) | test input on A |
+|---|---|---|
+| pass | 47/48 | 47/48, both runs |
+| the two A runs agree (verdicts, times, golden diffs) | — | 48/48 |
+| 1 / 4 / 8 sim threads (dv-ltd-procedure, dv-rws-lock, dv-drone-fly) | — | identical |
+| ⭐ CE-1993 reverted (8 device scenarios) | 🔴 **8/8 pass — blind** | ✅ **7/8 fail — caught** |
+| latency | — | a press lands ONE tick later (1/60 s), every run — the hop, as a person's press |
+| cost | — | 17 dv goldens move by that tick or its knock-on (positions); verdict times move one tick in 10 scenarios |
+
+The one red (`tr-device-replica-drop`) fails on S too. The map (file:line): S is `_nodeWorld` (`EditorSubsystem.cs:2274`), A is `_world` (`:2276`); the scripted stations were built over S (`DebugApiService.Panels.cs:160,174`) and `InputWorld` was S (`DebugApiService.cs:1178`); the hop copies S's bus registrations to A once (`StagedPresentation.cs:~96`), the UI's `Pull` carries A's events up (`StagingWorlds.cs:252`), `TakeUplinks` publishes them on S between ticks (`:209-219`).
+
+### 8.4 The rows
+
+| row | what | lane | state |
+|---|---|---|---|
+| **TI-1** (CE-4778) | the scripted stations and the fake replicas publish into A whenever A exists (the threaded editor); the measurement switch is removed; the 17 goldens re-recorded once, their diff shape reported | coordinator | ⏳ step 0: backend's `DeviceClock` (one per world, DCP-S2) — does A's clock advance for the scripted station's merge / heal timers? measured before building |
+| **TI-2** | layers ①②, §7.1, §7.2 as designed above (R-1…R-13) | ui | READY-TO-BUILD after this section |
+| **TI-3** | **input record / replay**: `InjectedInput` records every applied event per frame (hardware and injected — it is the one place that sees both) to a file on request (`POST /ui/input/record {start|stop}`); `POST /ui/input/replay {file}` queues it back frame by frame. A bug report attaches the file. ⚠ Best effort: the sim is real time in a person's run, so a replay reproduces the INPUT, not the outcome — when the outcome matters, the bug becomes a TI-4 scenario | ui | after TI-2; ui designs the file format (UML here) |
+| **TI-4** | **`ui:` do-row** in `checks.json`: `{"do":"ui","hud":"POWER"}` · `{"do":"ui","key":"B"}` · `{"do":"ui","imgui":"Properties/Apply"}` — calls layer ①②'s service; a scenario carrying one is marked `"windowed": true` and runs in the windowed (xvfb) verify run; headless ⇒ the row REFUSES (never a silent skip) | ui (cross-lane edit of `DESIGN_Scenario_Regression.md` §3 grammar, said) | after TI-2 |
+| **TI-5** | `dv-hud-click`: a windowed scenario — possess Observer, `ui: hud POWER`, expect the designator ON — the regression that would have caught CE-1993 through the WHOLE path (hit test included); red-proved by reverting the CE-1993 registration | ui | with TI-4 |
