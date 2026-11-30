@@ -546,7 +546,8 @@ namespace Hrot.ScenarioEditor.Map
             int layerBitIndex = 31,
             Func<bool>? gridAlsoWhen = null,
             Fdp.Toolkit.Vis3D.Map3DBuildPolicy map3DBuildPolicy = Fdp.Toolkit.Vis3D.Map3DBuildPolicy.OnFirst3DRequest,
-            Func<Fdp.ModuleHost.IFeatureGate?>? featureGate = null)
+            Func<Fdp.ModuleHost.IFeatureGate?>? featureGate = null,
+            Func<Fdp.Core.StationId?>? ownStation = null)
         {
             if (canvas is null) throw new ArgumentNullException(nameof(canvas));
             // ⭐ CE-4388 — FIRST: the layer that writes this map's view snapshot each frame (its Update runs before the kernel's gizmo pass)
@@ -684,6 +685,7 @@ namespace Hrot.ScenarioEditor.Map
             //   PossessedBy, so a unit held by this node puts the map into its eyes (camera driver, cursor lock, HUD) and losing it
             //   leaves. Here, so no map host can lack it.
             var possession = new Hrot.UI.Common.Map3D.PossessionStation(viewSwitch, worldProvider, bodies, featureGate);   // ⭐ CE-4148 — the host's gate: the hud.* features   // ⭐ CE-1073 — the drawn heads
+            possession.OwnStation = ownStation;   // ⭐ CE-4771 (§16 ②) — the host's own station: a body-less cabin seat operates its devices. ⛔ Every live host passes it (HrotNodeContext.OwnStation); a replay host has none
             stats.Possession = possession;   // ⭐ CE-1262 (AV-1) — the view snapshot names the possessed unit and its crosshair target
             possession.ViewLayer = gizmoLayer;   // ⭐ S1d-3 (devices D-38 / D-41) — the view's source binds the gizmo layer (only that device's HUD run is drawn)
             canvas.AddLayer(possession);

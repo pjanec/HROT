@@ -1221,6 +1221,23 @@ without a golden needs nothing there. `tr-checkin-spawn` now has `"live": true` 
 **AS BUILT (backend, 2026-11-30):** the ONE rule is `OperatedDevices.StationOf(w, body, own)` (`Fdp.Toolkits/Behavior/Devices/CarriedDevices.cs`): the station of the body held (body-mode `PossessedBy`), else the station's own id — ⭐ ui's `PossessionStation.RefreshSources` (part ②, CE-4771) calls the same. `ScriptedStation` takes `ownStation` (the debug service passes `TrainingSeats.StationOf(n)` for every n); `Sources` goes through the rule; `view` / `control` / `click` refuse only when the station holds no body AND operates nothing; `Frame` runs without a body (body frames only with one). ⭐ A scenario names a cabin seat's device as `trainee:<row>/seat` (the deploy answer's `SeatDeviceNetId`, kept by the flow); the station's local `IdOf` resolves `trainee:` / `cabin:` through the condition book's `UnitsNamed`. Rails: `Scripted_NoBody_OperatesItsStationsDevice`, `Scripted_NoBody_CannotReachAnotherStationsDevice` (both red-proved: the fallback removed ⇒ red). Scenario: `tr-cabin-drive`.
 
 
+**AS BUILT (ui, part ②, CE-4771, 2026-11-30 — option A):**
+- **Mode.** `PossessionStation` takes its host's OWN station (`OwnStation`, a `Func<StationId?>`). `MapInteractionPack.AttachMapLayers(…, ownStation)` passes it, and every live host gives `HrotNodeContext.OwnStation` = `StationId.Of(NodeId)`: the editor, Player, CGF and SimHost.
+- **The Player's id, measured.** It is the station its own deploy flow plays as: `GameplayClientPack` makes the flow with `station = nodeId`.
+- **Replay host.** ⛔ The Replay Browser passes none: a replay has no live station, so its map station stays body-only.
+- **Sources.** `RefreshSources` calls `OperatedDevices.StationOf(w, body, own)`, the one rule; the device frames are sent as that station (`SourcesStation`). With a body it is the body's station, so nothing changes there.
+- **Entering.** With no body held and a man whose seat names this station (`CabinSeats.HeldBy`), the station enters an OPERATE-ONLY `FpsCameraDriver`: the camera at his seat (`SeatSwitch.TryEye`), bound at once to the first device it operates.
+- **Input.** `OperateInput` is the device half of the driver's `HandleInput`: B / Shift+B, the virtual panel, the look and `SendDeviceFrames`. ⛔ No body frame, possess, seat or squad switch, map peek or weapons.
+- **Exit.** Esc goes back to the map, and the seat is not re-entered until it stops naming the station. The mode ends when the seat names another station, or when this station takes a body.
+- **Defect found while building.** The body path's "released" branch caught the operate driver and left and re-entered it every frame; the rail now asserts one driver kept frame to frame.
+- **Race check.** The headless verify editor builds no map station (`EditorSubsystem.cs:2067`), so scripted cabin runs cannot race it.
+  - ⚠ A WINDOWED editor running a scripted cabin seat 1 would operate the same device from both stations (they share `StationId.Of(node, 0)`); not guarded.
+- **Rails.**
+  - `PossessionStationTests.CE4771_NoBody_…`: listed, bound, frames out, no body frame, another station's device not listed, the B cycle, Esc, hand-over, no own station ⇒ nothing. Red-proved: the own id dropped from the rule ⇒ red.
+  - `CE4771_WithABody_…`: the body path unchanged.
+  - `DevicesViewFrameRail.CE4771_TheRealFrame_AtACabinSeat_…` (xvfb): through the seat device's HUD with no body.
+  - The FPS suite: 93 / 93.
+
 ## 17. The `heading` cue, and refusing a check-in after the end *(coordinator, `2026-11-30`; R-4304; CE-4774 + CE-4775; build-state: BUILT, 2026-11-30 — see the AS BUILT below)*
 
 **INVENTORY (§17):**

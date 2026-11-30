@@ -858,6 +858,8 @@ stale index, ⇒ grep only, re-checked below once it is up): `ISimSteppedSubsyst
 `MapInteractionPack.Build` — both hosts; its threaded split (`NodeSideInteractionSystems`, `RunInteractionBlock`) — editor only;
 `NodeRunControls.For` — both hosts, the editor overriding it in mode 3 with a UI-side mirror.
 
+> ⚠⚠ **A finding, `2026-11-30` (ui, `CE-1993`) — the compose copies S's bus registrations ONCE (`StagedPresentation.Compose`: `a.Bus.CopyRegistrationsFrom(s.Bus)`).** An event a system registers LAZILY on S on its first tick is therefore unknown on A, and a UI writer that publishes only when its event is registered drops silently. 📌 Measured: `DeviceInputEvent` (registered by the device tick) ⇒ every device HUD click and hotkey of the threaded editor was lost. ⭐ The rule: **an event the UI raises is registered at BOOTSTRAP on every world** (`HrotSharedComponentRegistry`) — never only lazily on the sim side. ⚠ Other lazily-registered events were not swept (the uplink's `addMissingStreams` covers S, not A).
+
 ⛔ **Measured, the defect:** the presentation half of the threaded node lives in `EditorSubsystem`; `SubsystemOrchestrator.Draws` draws only an
 `ISimSteppedSubsystem` beside the sim worker ⇒ a threaded player shows blank windows (U-3, `STATUS_Unify_Threaded_Defaults_On.md` D-U3).
 

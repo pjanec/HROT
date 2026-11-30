@@ -2228,7 +2228,8 @@ namespace Hrot.Editor
                 var editorMapLayers = Hrot.ScenarioEditor.Map.MapInteractionPack.AttachMapLayers(
                     _canvas!, _gizmoBuffer!, interactionBus, () => _world, () => _tkbDatabase,
                     gridAlsoWhen: () => _mapViewConfig?.ShowGrid ?? false,
-                    featureGate: () => _node?.Features);   // ⭐ CE-4148 — the hud.* features
+                    featureGate: () => _node?.Features,   // ⭐ CE-4148 — the hud.* features
+                    ownStation: () => _node?.OwnStation);   // ⭐ CE-4771 — = TrainingSeats.StationOf(1), the map's own station
                 _gizmoLayer = editorMapLayers.GizmoLayer;
                 _map3DBuild = editorMapLayers.Map3D;
 

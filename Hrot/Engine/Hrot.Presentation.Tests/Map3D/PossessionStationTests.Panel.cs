@@ -120,6 +120,36 @@ public sealed partial class PossessionStationTests
     }
 
     /// <summary>
+    /// ⭐⭐ <c>CE-1993</c> — the THREADED editor (the default, R-4224): the UI's presentation world A copies the simulation world S's bus registrations ONCE, when the node is
+    /// composed (<c>StagedPresentation.Compose</c>: <c>a.Bus.CopyRegistrationsFrom(s.Bus)</c>) — before any tick. A device press the panel stages on A must still be PUBLISHED
+    /// there (the staging carries A's publishes up to S): so <c>DeviceInputEvent</c> is registered by the shared registry at bootstrap, never only lazily by the device tick.
+    /// 🔒 User, 2026-11-30: <i>"LMB click does not power the device up … Same when i press the P key … applies to all other devices"</i>. ⚠ The panel rig above registers the
+    /// event on its one world by hand — which is why no rail saw this. 🔴 Red-proof: the two registrations dropped from <c>HrotSharedComponentRegistry</c> ⇒ nothing is published ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE1993_AComposedPresentationWorld_KnowsDeviceInput_SoAPanelPressIsPublished()
+    {
+        using var s = new EntityRepository();
+        Hrot.Map.Common.HrotSharedComponentRegistry.RegisterAll(s);
+        Assert.True(s.Bus.IsRegistered<DeviceInputEvent>(), "registered at bootstrap, on every world — not first by the device tick");
+        Assert.True(s.Bus.IsRegistered<DeviceMessageEvent>());
+        using var a = new EntityRepository();
+        a.Bus.CopyRegistrationsFrom(s.Bus);   // ⭐ what StagedPresentation.Compose does, once, before any tick
+        Assert.True(a.Bus.IsRegistered<DeviceInputEvent>());
+        if (!a.IsComponentTypeRegistered<PossessedBy>()) a.RegisterComponent<PossessedBy>();
+        var device = a.CreateEntity();
+        a.AddComponent(device, new PossessedBy { StationNodeId = (StationId)1, Mode = PossessionMode.Operated, Epoch = 1 });
+        var encoder = new DeviceInputEncoder(DeviceInputSource.Virtual) { Clock = () => 0d };
+        encoder.Press(device, 0);                         // the POWER chip / P
+        encoder.Flush(a, (StationId)1, new[] { device });
+        a.Bus.SwapBuffers();
+        var sent = a.Bus.Read<DeviceInputEvent>().ToArray();
+        Assert.Single(sent);                              // ⭐ published on A — the staging carries it up to S
+        Assert.Equal(device, sent[0].Device);
+        Assert.Equal(InputChangeKind.ButtonDown, sent[0].Changes[0].Kind);
+    }
+
+    /// <summary>
     /// ⭐⭐ D-122 / D-123 / D-125 — POINT: the cursor is FREE; the chip under it is the hover; LMB on it presses ITS element — the same counter the type's HOTKEY
     /// (R, shadowing the body's next-round key) and the pad's button 0 bump; LMB on no chip presses nothing and fires no shot; the wheel presses the element its
     /// type names for it. 🔴 Red-proof (compiles): the click's hit test skipped (<c>DevicePanelClick.Click</c> returns −1) ⇒ the counter stays 0 ⇒ red.

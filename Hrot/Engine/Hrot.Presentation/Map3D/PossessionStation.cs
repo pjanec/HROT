@@ -168,6 +168,21 @@ namespace Hrot.UI.Common.Map3D
         /// <summary>True while this station drives a unit in first person.</summary>
         public bool InFps => _driver != null;
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-4771</c> (DESIGN_Scenario_Regression.md §16 part ②, option A, user-approved `2026-11-30`) — this station's OWN id (the node's station, <c>HrotNodeContext.OwnStation</c>;
+        /// the host passes it through <c>MapInteractionPack.AttachMapLayers</c>). With it, a station that holds NO body still operates the devices whose <c>Operated</c> row names it
+        /// (<see cref="Fdp.Toolkit.Behavior.Devices.OperatedDevices.StationOf"/>, the ONE rule the scripted station uses too) and enters an OPERATE-ONLY driver for the man whose cabin
+        /// seat names it (<see cref="Hrot.Common.CabinSeats.HeldBy"/>, TST-10). Null (a replay host) ⇒ body-only, as before.
+        /// </summary>
+        public Func<Fdp.Core.StationId?>? OwnStation { get; set; }
+
+        /// <summary>⭐ <c>CE-4771</c> — true while the driver is OPERATE-ONLY: a training cabin seat (TST-10) — his seat's eye, his seat's devices (B / Shift+B, the panel, the device
+        /// frames through the SAME code), ⛔ never a body frame, a possess or the Riding path.</summary>
+        public bool Operating => _driver is { OperateOnly: true };
+
+        /// <summary>⭐ <c>CE-4771</c> — the cabin man Esc stepped out of: not re-entered until his seat stops naming this station (Esc is the operator's way back to the map).</summary>
+        private Entity _operateDismissed = Entity.Null;
+
         /// <summary>The unit driven now (<see cref="Entity.Null"/> when not in FPS).</summary>
         public Entity Unit => _driver?.Unit ?? Entity.Null;
 
@@ -218,7 +233,9 @@ namespace Hrot.UI.Common.Map3D
             //   end the peek it had just begun (a one-frame flash back to 3-D). One press = one toggle.
             if (MapPeek && _peekJustBegun) _peekJustBegun = false;
             else if (MapPeek && _driver is { Input: not null } peekDriver && peekDriver.Keys.Pressed(EmbodiedKeys.Map)) EndMapPeek();
-            if (_driver != null && (held.IsNull || held != _driver.Unit))
+            // ⭐ CE-4771 — an OPERATE-ONLY driver ends when his seat stops naming this station, or when this station takes a body (the body path wins)
+            if (_driver is { OperateOnly: true } op) { if (!held.IsNull || w is null || !OperatesCabinMan(w, op.Unit)) Leave(); }
+            else if (_driver != null && (held.IsNull || held != _driver.Unit))
             {
                 // ⭐ CE-1220 (§8k K-1) — released because he FELL: the fall screen holds the view; a release just after a hit waits a
                 //   moment for his death to arrive (the release and the health may replicate in either order)
@@ -231,7 +248,14 @@ namespace Hrot.UI.Common.Map3D
             }
             else _releasedAt = -1f;
             if (_driver == null && !held.IsNull && w is not null) Enter(w, held);
+            // ⭐ CE-4771 — no body held: the man whose cabin seat names this station is OPERATED (his seat's eye, his seat's devices)
+            if (_driver == null && held.IsNull && w is not null && Fall == null && !MapPeek && CabinMan(w) is { IsNull: false } man)
+            {
+                if (man != _operateDismissed) EnterOperating(w, man);
+            }
+            else if (_driver == null && (w is null || CabinMan(w).IsNull)) _operateDismissed = Entity.Null;
             RefreshSources(w);   // ⭐ S1d-3 — the devices he operates now (a dropped one leaves the cycle and the view)
+            if (Operating && !_operateBound && _sourceCount > 0) { Bind(_sources[0]); _operateBound = true; }   // ⭐ CE-4771 — bound at once to his seat's device
             if (_driver == null && _softLeft && !handing && Fall == null) RestoreView();   // a hand-over that came to nothing
             if (Fall != null && w is not null) Fall.Step(w, dt);
         }
@@ -277,10 +301,50 @@ namespace Hrot.UI.Common.Map3D
             }
         }
 
+        /// <summary>⭐ CE-4771 — the man whose cabin seat names this station (<see cref="Hrot.Common.CabinSeats.HeldBy"/>), or <see cref="Entity.Null"/>. 0 B (one cached query).</summary>
+        internal Entity CabinMan(EntityRepository w)
+        {
+            if (OwnStation?.Invoke() is not { } own || !w.IsComponentTypeRegistered<Hrot.Common.CabinPosition>()) return Entity.Null;
+            if (_cabinQuery == null || !ReferenceEquals(w, _cabinWorld)) { _cabinQuery = w.Query().With<Hrot.Common.CabinPosition>().Build(); _cabinWorld = w; }
+            foreach (var man in _cabinQuery)
+                if (w.IsAlive(man) && Hrot.Common.CabinSeats.HeldBy(w, man, own.Value)) return man;
+            return Entity.Null;
+        }
+
+        private bool OperatesCabinMan(EntityRepository w, Entity man)
+            => OwnStation?.Invoke() is { } own && w.IsAlive(man) && Hrot.Common.CabinSeats.HeldBy(w, man, own.Value);
+
+        private EntityQuery? _cabinQuery;
+        private EntityRepository? _cabinWorld;
+        private bool _operateBound;
+
+        /// <summary>⭐ CE-4771 — enters the OPERATE-ONLY driver for the cabin man <paramref name="man"/>: the camera at his seat, nothing possessed.</summary>
+        private void EnterOperating(EntityRepository w, Entity man)
+        {
+            Fall = null;
+            _releasedAt = -1f;
+            int netId = w.HasSingletonManaged<NetworkEntityMap>() && w.GetSingletonManaged<NetworkEntityMap>()!.TryGetNetworkId(man, out int id) ? id : 0;
+            if (!_softLeft) { _before = _view.CurrentPose; _was3D = _view.Is3D; }
+            _softLeft = false;
+            _view.Set(true, animate: false);
+            _driver = new FpsCameraDriver(this, _world, man, netId, operateOnly: true);
+            _view.Camera3D.Driver = _driver;
+            _operateBound = false;
+            if (Hrot.ScenarioEditor.Map.HatArbiter.Of(w) is { } hats) hats.Embodied = true;
+            if (Bodies != null) Bodies.FirstPerson = man;
+        }
+
+        /// <summary>⭐ CE-4771 — Esc at a cabin seat: back to the map; the seat is not re-entered until it stops naming this station.</summary>
+        internal void DismissOperating()
+        {
+            if (_driver is { OperateOnly: true } op) _operateDismissed = op.Unit;
+            Leave();
+        }
+
         /// <param name="restore">False during a hand-over: the view stays in first person while possession moves to the other unit.</param>
         private void Leave(bool restore = true)
         {
-            if (_driver != null) HttpControlledUnits.Clear(_driver.NetId);   // ⭐ CE-1464 — a unit left is no longer HTTP's: the operator's own possess drives it again
+            if (_driver is { OperateOnly: false }) HttpControlledUnits.Clear(_driver.NetId);   // ⭐ CE-1464 — a unit left is no longer HTTP's: the operator's own possess drives it again
             MapPeek = false;                // ⭐ CE-1218 — a peek ends with the possession
             _view.Camera3D.Driver = null;   // Detached unlocks the cursor
             _driver = null;
@@ -352,9 +416,17 @@ namespace Hrot.UI.Common.Map3D
             => _driver is { } d && w.IsAlive(d.Unit) && w.IsComponentTypeRegistered<PossessedBy>() && w.HasComponent<PossessedBy>(d.Unit)
                 ? w.GetComponentRO<PossessedBy>(d.Unit).StationNodeId : null;
 
+        /// <summary>⭐ CE-4771 — the station whose devices are the sources now (<see cref="Fdp.Toolkit.Behavior.Devices.OperatedDevices.StationOf"/>: the held body's, else this station's own); what the
+        /// device frames are sent as. Null ⇒ none.</summary>
+        internal Fdp.Core.StationId? SourcesStation { get; private set; }
+
         private void RefreshSources(EntityRepository? w)
         {
-            _sourceCount = w is not null && _driver != null && BodyStation(w) is { } station
+            // ⭐ CE-4771 — THE ONE RULE (backend's part ①): the body's station while one is held (unchanged), else the station's OWN id — a cabin seat operates its device with no body
+            var body = _driver is { OperateOnly: false } d ? d.Unit : Entity.Null;
+            SourcesStation = w is null || (_driver == null && OwnStation == null) ? null
+                : Fdp.Toolkit.Behavior.Devices.OperatedDevices.StationOf(w, body, OwnStation?.Invoke());
+            _sourceCount = w is not null && SourcesStation is { } station
                 ? Fdp.Toolkit.Behavior.Devices.OperatedDevices.Of(w, station, _sources) : 0;
             if (!BoundDevice.IsNull && _sources.AsSpan(0, _sourceCount).IndexOf(BoundDevice) < 0) Bind(Entity.Null);   // dropped, taken, handed over
         }
@@ -1410,8 +1482,9 @@ namespace Hrot.UI.Common.Map3D
         /// <summary>⭐ CE-1158 (§8h.6 ②) — how long the brain's verdict line stays (s).</summary>
         public const float VerdictSeconds = 2f;
 
-        internal FpsCameraDriver(PossessionStation station, Func<EntityRepository?> world, Entity unit, int netId)
+        internal FpsCameraDriver(PossessionStation station, Func<EntityRepository?> world, Entity unit, int netId, bool operateOnly = false)
         {
+            OperateOnly = operateOnly;
             _station = station;
             _world = world;
             Unit = unit;
@@ -1424,6 +1497,9 @@ namespace Hrot.UI.Common.Map3D
 
         public Entity Unit { get; }
         public int Mount { get; private set; }
+
+        /// <summary>⭐ CE-4771 — a training cabin seat (TST-10): the man is OPERATED, never possessed — his seat's eye and his devices only; no body frame is ever sent.</summary>
+        public bool OperateOnly { get; }
 
         /// <summary>⭐ CE-1078 — a shot locked by the last press has not left yet, as this station sees it (the mount's count has not
         /// dropped since the press; X clears it — ⭐ CE-1211, RMB before). The HUD's LOCKED.</summary>
@@ -1973,6 +2049,7 @@ namespace Hrot.UI.Common.Map3D
         {
             if (_locked == null) { input.SetCursorLocked(true); _locked = input; }
             Bind(input);
+            if (OperateOnly) return OperateInput(camera, input);   // ⭐ CE-4771 — a cabin seat: the device half of this method only
             if (_keys.Pressed(EmbodiedKeys.Release))
             {
                 // ⭐ CE-1158 (§8h U-4) — Esc in a vehicle with a rider is Get out (back into him), not a release that strands him aboard
@@ -2197,6 +2274,33 @@ namespace Hrot.UI.Common.Map3D
             return true;
         }
 
+        /// <summary>
+        /// ⭐⭐ CE-4771 (§16 part ②, option A) — the OPERATE-ONLY input of a training cabin seat: the SAME device code the body path runs (B / Shift+B, the virtual panel, the
+        /// look, <see cref="SendDeviceFrames"/>), and nothing of the body's — ⛔ no body frame, no release / possess / seat switch / squad switch, no map peek, no weapons.
+        /// Esc goes back to the map. ⭐ One input path, as §16 rules (a cabin-only one was rejected).
+        /// </summary>
+        private bool OperateInput(MapCamera3D camera, IInputProvider input)
+        {
+            if (_keys.Pressed(EmbodiedKeys.Release)) { _station.DismissOperating(); return true; }
+            if (_keys.Pressed(EmbodiedKeys.ViewPrevious)) _station.CycleView(-1);
+            else if (_keys.Pressed(EmbodiedKeys.ViewNext)) _station.CycleView(+1);
+            var delta = new Vector2(_keys.Axis(EmbodiedKeys.LookX), _keys.Axis(EmbodiedKeys.LookY));
+            if (_world() is { } panelWorld)
+            {
+                var panelLook = _panel.Frame(panelWorld, input, _station.BoundDevice, _station.PanelIo,
+                    _station.ViewLayer is { } viewLayer ? viewLayer.ViewFrame() : default, camera.Viewport);
+                if (!_station.BoundDevice.IsNull) delta = panelLook;
+            }
+            float look = FpsZoom.SensitivityFor(ZoomFovDegrees);
+            if (delta != Vector2.Zero) _lookIdle = 0f;
+            _yaw -= delta.X * look;
+            _pitch = Math.Clamp(_pitch - delta.Y * look, -1.4f, 1.4f);
+            _bodyYaw = _yaw;
+            Place(camera);
+            SendDeviceFrames(viewing: true, _keys.Axis(EmbodiedKeys.CameraDistance));
+            return true;
+        }
+
         // ── ⭐⭐ S1d-3 — the device input (docs/designs/devices/DESIGN_Simulated_Devices.md §3.4 D-43 / R5-13, §3.6 D-38) ─────────────────────────────
         //   ⭐ SD-S5v (§3.13e D-146) — written through THE ONE encoder every adapter uses: here the virtual panel's (its presses staged by VirtualPanelAdapter.Frame);
         //   an attached primary (a replica, a tracker) flushes its own
@@ -2211,7 +2315,8 @@ namespace Hrot.UI.Common.Map3D
         /// </summary>
         private void SendDeviceFrames(bool viewing, float wheel = 0f)
         {
-            if (_world() is not { } w || HttpControlledUnits.IsMarked(_netId) || _station.BodyStation(w) is not { } station) return;
+            // ⭐ CE-4771 — sent AS the sources' station (the one rule: the body's, else the station's own — the same id with a body)
+            if (_world() is not { } w || HttpControlledUnits.IsMarked(_netId) || _station.SourcesStation is not { } station) return;
             var devices = _station.ViewSources;
             var bound = _station.BoundDevice;
             var io = _station.PanelIo;
