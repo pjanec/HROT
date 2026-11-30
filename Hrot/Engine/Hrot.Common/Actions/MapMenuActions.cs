@@ -112,6 +112,13 @@ namespace Hrot.Common.Actions
                 Modes = ActionModes.InEdit | ActionModes.InLive,
                 Offer = ctx => ctx.Unit.Embark == EmbarkOffer.Embark ? new ContextMenuItemDto { Id = GlobalActionIds.Embark, Label = "Embark…" } : null,
             });
+            // ⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-173 ③, mockup 27) — Equip ▸ device types, after Embark…: the same DeviceEquip.Equip as the Kit list's Equip…
+            //   (Author hat: authoring · Instructor live: issuing — D-176); ⛔ never in a recording (the facts say 0 there)
+            catalogue.Declare(new ActionDecl(0, "Equip", ActionGroup.Embark, First + 2, Unit)
+            {
+                Modes = ActionModes.InEdit | ActionModes.InLive,
+                Offer = ctx => ctx.Unit.DeviceStations > 0 && ctx.View is Fdp.Core.EntityRepository r ? DeviceMenu.Submenu(r, ctx.Entity) : null,
+            });
 
             // ── View ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
             catalogue.Declare(new ActionDecl(GlobalActionIds.CenterOnEntity, "Center View", ActionGroup.View, First, Everything) { Shortcut = "C" });
@@ -320,8 +327,17 @@ namespace Hrot.Common.Actions
             return new ActionContext(view, entity, ActionTarget.Unit, mode,
                 new UnitFacts(degraded, brain, orders, dis, isUnit, form && orders, manned && orders, embark, pins, traceOn,
                     Plan: view.HasManagedComponent<Fdp.Toolkit.Behavior.Components.ActiveMissionPlan>(entity),
-                    Aggregate: repo != null ? ResolutionRequests.Pack(repo, entity) : (byte)0))
+                    Aggregate: repo != null ? ResolutionRequests.Pack(repo, entity) : (byte)0,
+                    DeviceStations: DeviceStationsOf(repo, entity, isUnit || showsRecording)))
                 { Level = level, Side = side, UnitSide = unitSide, Seat = seat };
+        }
+
+        /// <summary>⭐ SD-S5e — how many stations of <paramref name="entity"/> take a device (0 in a recording, for a unit, or with no world).</summary>
+        private static int DeviceStationsOf(EntityRepository? repo, Entity entity, bool never)
+        {
+            if (repo == null || never || !repo.IsAlive(entity)) return 0;
+            Hrot.Common.EntityCreation.DeviceEquip.FreeKitSeats(repo, entity, out int total);
+            return total;
         }
     }
 }
