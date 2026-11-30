@@ -231,6 +231,13 @@ public static class HrotSharedComponentRegistry
         world.RegisterEvent<Fdp.Toolkit.Behavior.Possession.PossessRequestEvent>();
         world.RegisterEvent<Fdp.Toolkit.Behavior.Possession.ReleasePossessionEvent>();
         world.RegisterEvent<Fdp.Toolkit.Behavior.Possession.OperatorControlFrameEvent>();
+        // ⭐ CE-1993 — a station's DEVICE input and a device's message are raised by a station (the UI) as its body's control frame is: registered on EVERY world
+        //   at bootstrap, never only lazily by the device tick on its first run. 🔴 Measured: the threaded presentation world A copies S's bus registrations ONCE at
+        //   compose (StagedPresentation.Compose) — before the device tick's first run registered DeviceInputEvent on S — so A's bus never knew it, the panel's
+        //   encoder (DeviceInputEncoder.Flush: "nothing is published when the event is not registered") dropped every click and hotkey, and no device ever
+        //   powered up from the HUD (user, 2026-11-30: "LMB click does not power the device up … Same when i press the P key … applies to all other devices").
+        world.RegisterEvent<Fdp.Toolkit.Behavior.Devices.DeviceInputEvent>();
+        world.RegisterEvent<Fdp.Toolkit.Behavior.Devices.DeviceMessageEvent>();
         // ⭐ CE-1148 S2 (Node Roles §3.5) — the world events every node now receives (a shot, a burst, a round's mark).
         world.RegisterEvent<Fdp.Toolkit.Combat.Events.WeaponFireNotification>();
         world.RegisterEvent<Fdp.Toolkit.Combat.Contracts.DetonationNotification>();
