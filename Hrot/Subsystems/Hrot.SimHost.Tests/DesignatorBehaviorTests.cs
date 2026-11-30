@@ -220,31 +220,29 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(DesignatorPhase.Standby, n.State.Phase);
         }
 
+        /// <summary>
+        /// ⭐ R-3120 DCP-2 (DESIGN_Device_Clock_And_Pause.md) — LASE pressed in a PAUSE lights the beam AT ONCE (the spot is the muscle's Preview), designates
+        /// nothing there, and its duty timer stands (sim time); the first live frame designates with no new press; pressed again in the pause, it stops.
+        /// 🔴 Mutation: the old queue (`if (live) StartLase`) ⇒ no beam in pause.
+        /// </summary>
         [Fact]
-        public void SDS5c_InPause_ALaseIsQueued_ThenStartsOnTheFirstLiveFrame_AndPressedAgainIsUnQueued()
+        public void DCP2_InPause_ALaseLightsTheBeamAtOnce_DesignatesNothing_TheDutyTimerStands_AndTheFirstLiveFrameDesignates()
         {
             using var n = new Node();
             n.Press(DesignatorChannels.Power); n.Tick();
             n.Press(DesignatorChannels.Lase); n.Tick(0f);                  // pressed in a pause
-            Assert.Equal(DesignatorPhase.Standby, n.State.Phase);
-            Assert.Equal(1, n.State.Queued);
-            Assert.Equal(0, n.Laser.On);                                   // ⛔ no designation in pause
-            for (int i = 0; i < 10; i++) n.Tick(0f);
-            Assert.Equal(0, n.Laser.On);
-            Assert.Equal(1, n.State.Queued);
-            n.Press(DesignatorChannels.Code); n.Tick(0f);
-            Assert.Equal((ushort)1711, n.State.Code);                      // the device's own state still changes in pause
-            n.Tick();                                                      // the first live frame
             Assert.Equal(DesignatorPhase.Lasing, n.State.Phase);
-            Assert.Equal(0, n.State.Queued);
+            Assert.Equal(1, n.Laser.On);                                   // ⭐ the beam is on in the pause
+            Assert.Equal(0, n.State.Designating);                          // ⛔ no designation in pause
+            double from = n.State.LaseFrom;
+            for (int i = 0; i < 10; i++) n.Tick(0f);
+            Assert.Equal(DesignatorPhase.Lasing, n.State.Phase);
+            Assert.Equal(from, n.State.LaseFrom);                          // the duty timer stands
+            n.Tick();                                                      // the first live frame: still the same lase
+            Assert.Equal(DesignatorPhase.Lasing, n.State.Phase);
             Assert.Equal(1, n.Laser.On);
-            Assert.Equal((ushort)1711, n.Laser.Code);
 
-            n.Press(DesignatorChannels.Lase); n.Tick();                    // stop
-            n.Press(DesignatorChannels.Lase); n.Tick(0f);                  // queued …
-            n.Press(DesignatorChannels.Lase); n.Tick(0f);                  // … and pressed again: un-queued
-            Assert.Equal(0, n.State.Queued);
-            n.Tick();
+            n.Press(DesignatorChannels.Lase); n.Tick(0f);                  // pressed again in a pause: it stops
             Assert.Equal(DesignatorPhase.Standby, n.State.Phase);
             Assert.Equal(0, n.Laser.On);
         }
@@ -356,7 +354,7 @@ namespace Hrot.SimHost.Tests
         }
 
         [Fact]
-        public void SDS5c_EndToEnd_TheLaseMeetsTheMarker_ALiveDesignation_APausedFrameIsAPreview_AndTheQueuedLaseStartsLive()
+        public void SDS5c_EndToEnd_ALaseInPauseIsAPreviewSpot_TheFirstLiveFrameDesignatesTheMarker()
         {
             using var r = new Rig();
             for (int i = 0; i < 3; i++) r.Frame();                                    // started, based
@@ -364,10 +362,12 @@ namespace Hrot.SimHost.Tests
             r.Press(DesignatorChannels.Power);
             r.Frame();
             r.Press(DesignatorChannels.Lase);
-            r.Frame(0f);                                                              // in a pause: queued
+            r.Frame(0f);                                                              // in a pause: the beam lights at once (R-3120 DCP-2)
             for (int i = 0; i < 5; i++) r.Frame(0f);
-            Assert.Equal(1, r.State.Queued);
-            Assert.False(r.W.HasComponent<LaserSpot>(r.D) && r.Spot.Count > 0, "no spot while the lase waits");
+            Assert.Equal(DesignatorPhase.Lasing, r.State.Phase);
+            Assert.True(r.Spot.Count > 0, "the spot is seen in the pause");
+            Assert.Equal(1, r.Spot.Preview);                                          // a Preview: nothing homes on it
+            Assert.Equal(0, r.State.Designating);
             for (int i = 0; i < 3; i++) r.Frame();                                    // live: lase → the muscle's spot → the device reads it
             var st = r.State;
             Assert.Equal(DesignatorPhase.Lasing, st.Phase);

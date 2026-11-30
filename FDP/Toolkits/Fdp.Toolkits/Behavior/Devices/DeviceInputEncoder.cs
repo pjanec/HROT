@@ -176,7 +176,7 @@ namespace Fdp.Toolkit.Behavior.Devices
                 if (!registered) { s.Downs = default; continue; }
                 uint epoch = EpochOf(w, s.Device);
                 if (!s.Known || epoch != s.Epoch) { ResetSent(ref s); s.Known = true; s.Epoch = epoch; s.HealNow = true; }
-                bool heal = s.HealNow || now - s.LastHeal >= HealSeconds;
+                bool heal = s.HealNow || now - s.LastHeal >= HealSeconds || now < s.LastHeal;   // ⭐ R-3120 — a clock that went back (a load, a seek) heals at once
                 int n = 0;
                 for (int b = 0; b < DevicePresses.Count; b++)
                 {
@@ -205,7 +205,10 @@ namespace Fdp.Toolkit.Behavior.Devices
                 if (s.HasPosition && (heal || !s.SentHasPosition || s.SentPosition != s.Position)) pose |= DeviceInputEvent.PositionPresent;
                 if (s.HasViewed && (heal || !s.SentHasViewed || s.SentViewed != s.Viewed))
                     pose |= (byte)(DeviceInputEvent.ViewedPresent | (s.Viewed ? DeviceInputEvent.ViewedOn : 0));
-                if (n > 0 || pose != 0)
+                // ⭐ R-3120 DCP-S2 (TST-16) — a due HEAL always sends, an empty heartbeat when this source owns nothing to repeat (a press-only feed): "heard" is
+                //   liveness, so a quiet live source stays heard. 📌 Measured: a press-only fake replica read NO SIGNAL 2 s after its last press once the window ran on
+                //   the device clock — it had passed only while the window was wall time and the run stepped faster than the wall.
+                if (n > 0 || pose != 0 || heal)
                 {
                     int at = 0;
                     do

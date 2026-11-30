@@ -131,7 +131,7 @@ namespace Fdp.Toolkit.Behavior.Devices
     [Fdp.Core.WorldDerived("bookkeeping of the input events HEARD (per device: the writer priority and wall time of each field, the last sequence per source): a window of seconds, never recorded; a stale entry re-bases at the next event of a new station and loses nothing the world holds")]
     public sealed class DeviceInputMerge
     {
-        /// <summary>How long a higher-priority writer holds a field (s, wall) — D-139.</summary>
+        /// <summary>How long a higher-priority writer holds a field (s, on the merge's clock — the device clock, R-3120) — D-139.</summary>
         public const double HoldSeconds = 0.5;
 
         // the fields: axes 0–3, switches 4–11, orientation 12, position 13
@@ -156,8 +156,17 @@ namespace Fdp.Toolkit.Behavior.Devices
         private readonly System.Collections.Generic.Dictionary<long, State> _states = new();
         private static readonly double TicksToSeconds = 1.0 / System.Diagnostics.Stopwatch.Frequency;
 
-        /// <summary>The wall clock (s) — a rail sets its own.</summary>
-        public Func<double> Clock { get; set; } = () => System.Diagnostics.Stopwatch.GetTimestamp() * TicksToSeconds;
+        private Func<double> _clock = () => System.Diagnostics.Stopwatch.GetTimestamp() * TicksToSeconds;
+
+        /// <summary>The merge's clock (s). ⭐ R-3120 DCP-7 — the device tick points it at its world's <see cref="DeviceClock"/> unless a rail set its own; standalone it
+        /// is the wall.</summary>
+        public Func<double> Clock { get => _clock; set { _clock = value ?? throw new ArgumentNullException(nameof(value)); ClockSet = true; } }
+
+        /// <summary>True once someone set <see cref="Clock"/> (a rail) — the device tick then leaves it alone.</summary>
+        public bool ClockSet { get; private set; }
+
+        /// <summary>⭐ DCP-7 — forgets every device's bookkeeping: the clock went backwards (a load, a seek), so every stamp is in its future.</summary>
+        public void ForgetAll() => _states.Clear();
 
         /// <summary>Events taken / dropped as duplicates / refused by the hold (rails).</summary>
         public long Taken { get; private set; }
@@ -228,14 +237,18 @@ namespace Fdp.Toolkit.Behavior.Devices
 
         /// <summary>⭐ CE-4737 — the sources of <paramref name="device"/> heard within <see cref="SignalSeconds"/> of <paramref name="now"/>: the highest-priority one in
         /// <paramref name="best"/>, and whether a PHYSICAL one (a replica or a tracker) is among them. False when none is heard. 0 B.</summary>
-        public bool Heard(Entity device, double now, out DeviceInputSource best, out bool physical)
+        public bool Heard(Entity device, double now, out DeviceInputSource best, out bool physical) => Heard(device, now, SignalSeconds, out best, out physical);
+
+        /// <summary>⭐ R-3120 DCP-6 — <see cref="Heard(Entity, double, out DeviceInputSource, out bool)"/> within <paramref name="window"/> s (the device tick passes
+        /// <c>SignalSeconds × DeviceClock.Rate</c>: a remote source heals on its WALL clock, so the window is wall-equivalent at any sim rate).</summary>
+        public bool Heard(Entity device, double now, double window, out DeviceInputSource best, out bool physical)
         {
             best = DeviceInputSource.Virtual; physical = false;
             if (!_states.TryGetValue(Key(device), out var st)) return false;
             bool any = false; byte top = 0;
             for (int k = 0; k < DeviceInputSources.Kinds; k++)
             {
-                if ((st.SeqKnown & (1 << k)) == 0 || now - st.HeardAt[k] > SignalSeconds) continue;
+                if ((st.SeqKnown & (1 << k)) == 0 || now - st.HeardAt[k] > window) continue;
                 var s = (DeviceInputSource)k;
                 byte p = DeviceInputSources.Priority(s);
                 if (!any || p > top) { best = s; top = p; }

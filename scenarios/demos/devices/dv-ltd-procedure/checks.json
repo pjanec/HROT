@@ -222,19 +222,24 @@
       "before": "paused"
     },
     {
-      "name": "the LASE pressed in the pause is QUEUED, the phase STANDBY (paused frame 60)",
+      "name": "the LASE pressed in the pause lights the beam at once: LASING, its spot a Preview, not designating (paused frame 60)",
       "atPausedFrame": 60,
       "on": "field",
       "who": "Designator",
       "memory": "DesignatorState",
-      "field": "Queued",
+      "field": "Phase",
       "op": "==",
-      "value": 1,
+      "value": "Lasing",
       "also": [
         {
-          "path": "Phase",
+          "path": "RangePreview",
           "op": "==",
-          "value": "Standby"
+          "value": 1
+        },
+        {
+          "path": "Designating",
+          "op": "==",
+          "value": 0
         }
       ]
     },
@@ -252,7 +257,7 @@
       "before": "paused"
     },
     {
-      "name": "the queued lase starts on the first live frame (lasing at the first sample after the pause)",
+      "name": "the lase begun in the pause runs on after it (its duty timer stood: lasing at the first sample after the pause)",
       "on": "field",
       "who": "Designator",
       "memory": "DesignatorState",
@@ -263,7 +268,7 @@
       "before": 96.3,
       "also": [
         {
-          "path": "Queued",
+          "path": "RangePreview",
           "op": "==",
           "value": 0
         }
@@ -303,13 +308,13 @@
       "before": 93.5
     },
     {
-      "name": "the HUD shows the lase queued in the pause (paused frame 60)",
+      "name": "the HUD shows LASING in the pause (paused frame 60)",
       "atPausedFrame": 60,
       "on": "hud",
       "source": "station:1",
       "text": [
         "==",
-        "queued"
+        "LASING"
       ]
     }
   ]

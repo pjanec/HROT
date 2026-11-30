@@ -226,20 +226,21 @@ legend(x, y, "STATE COOLING (amber) · the cool-down bar (19 s of 30) · LASE an
        ["Disabled is the DEVICE's state drawn on the chip (D-122); the adapter does not decide it — a hotkey L is refused the same way (the device ignores it).",
         "PROPOSAL: a disabled chip still takes the hover frame, so the trainee sees why nothing happens."])
 
-# ── 19 · paused, a lase queued ─────────────────────────────────────────────────────────────────────────
-x, y = head(3, "19 · PAUSED — LASE clicked in a pause: queued for the first live frame",
-            "Scope: the same HUD in pause, STANDBY, the LASE chip lit with 'queued', no spot. The toolbar's paused state is context.")
-scene(x, y); window(x, y); reticle(x, y); status(x, y, "STANDBY", C.GREEN, "1688"); lamp(x, y, False); rng(x, y, "— m")
-r = chips(x, y, active="LASE", hover="LASE", queued="LASE"); compass_ctx(x, y); unit_lines(x, y); look_hint(x, y, False)
+# ── 19 · paused, lasing: a preview spot (R-3120 DCP-2) ────────────────────────────────────────────────────
+x, y = head(3, "19 · PAUSED — LASE clicked in a pause: the beam and spot at once, a PREVIEW",
+            "Scope: the same HUD in pause, LASING — the lamp lit, the reticle red, the lase timer STANDING, the range to the spot. The toolbar's paused state is context.")
+scene(x, y); window(x, y); reticle(x, y, True); status(x, y, "LASING", LASE, "1688"); lamp(x, y, True); timer(x, y, "LASE", 1.0, LASE, "60 s")
+rng(x, y, "1 240 m"); r = chips(x, y, active="LASE", hover="LASE", disabled=("CODE",)); compass_ctx(x, y); unit_lines(x, y); look_hint(x, y, False)
 cx_, cy_, w_ = r["LASE"]; cursor(cx_ + w_ - 8, cy_ + 16, "hand")
 ty = y + PH + 8
 s.rect(x, ty, 300, 24, C.PAGE, stroke="#8A8A96", dash="4 3", rx=3)
 s.glyph(0xf111, x + 8, ty + 5, "#E63838", 13); s.glyph(PLAY, x + 40, ty + 5, "#E63838", 13)
 s.text(x + 64, ty + 16, "toolbar, paused: ▶ shown (context)", C.NOTE, 10.5)
-legend(x, y, "LASE pressed in pause: the chip lit with 'queued' (no designation in pause — R-4300 / D-115) · the lamp off and no spot until time runs · POINT and LOOK still work (D-129)",
+legend(x, y, "LASE pressed in pause: LASING at once — the lamp lit, the beam and spot seen, the range read off the frozen scene · the lase timer stands (sim time) · "
+             "the spot is a PREVIEW: nothing homes on it, no designation until time runs (R-3120 DCP-2, D-115) · POINT and LOOK still work (D-129)",
        "the toolbar's run controls (paused) · compass · unit lines · the scene",
-       ["Judged by dv-ltd-procedure: no non-Preview spot during the pause; the queued lase starts on the first live frame.",
-        "PROPOSAL: the 'queued' tag above the chip (the drone OSD's queued command, panel 15, says it the same way)."], dy=34)
+       ["Judged by dv-ltd-procedure / dv-ltd-lase-in-pause: lasing in the pause, never Designating there; designating on the first live frame.",
+        "AS BUILT: the HUD is panel 17's — nothing extra marks the pause (the toolbar says it)."], dy=34)
 
 os.makedirs("docs/designs/devices/mockups", exist_ok=True)
 s.save("docs/designs/devices/mockups/devices-hud-designator.svg")

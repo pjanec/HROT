@@ -18,7 +18,7 @@ namespace Fdp.Toolkit.Behavior.Devices
     /// <para>The pre-pass (serial, before the phase): ⛔ nothing while a replay plays (a paused replay must never overwrite the restored state — R3-3);
     /// ⭐ a device whose behaviour is not running (new, finished, faulted, cleared) is STARTED from its <see cref="DeviceInfo.Behavior"/> through the
     /// configured ingress instance (R6-2, R7-12) — in pause too, so a trainee can use a device before time ever advances; a device's logic never stops.
-    /// Pause is observation only: the device ticks on SIM time (dt = 0 in pause — R6-4).</para>
+    /// Pause is observation only: the device's logic ticks on SIM time (dt = 0 in pause — R6-4); its INPUT timers run on the <see cref="DeviceClock"/> (R-3120).</para>
     /// </summary>
     [UpdateInPhase(SystemPhase.Simulation)]
     [TickMode(TickPolicy.EveryFrame)]
@@ -26,6 +26,8 @@ namespace Fdp.Toolkit.Behavior.Devices
     {
         private readonly BehaviorIngressSystem _ingress;
         private readonly BehaviorRegistry _paramsRegistry;   // ⭐ CE-4735 — the strict check of a device's params at its start
+        [Fdp.Core.WorldDerived("the world's DeviceClock the merge reads (DeviceClock.Of) — a reference, re-bound when the world changes")]
+        private DeviceClock? _clockFor;
         private readonly bool _gate;
         private EntityQuery? _devices;
         private EntityRepository? _queryFor;
@@ -33,7 +35,8 @@ namespace Fdp.Toolkit.Behavior.Devices
         [Fdp.Core.WorldDerived("a retry guard keyed by entity index + the run's InstanceId: a stale entry (another world) has another InstanceId and costs one retry, never a wrong answer")]
         private readonly System.Collections.Generic.Dictionary<int, uint> _refusedAtInstance = new();
 
-        /// <summary>⭐ SD-S5v (D-138) — the device-side merge of every source's sparse input events (its own wall clock and bookkeeping; a rail sets the clock).</summary>
+        /// <summary>⭐ SD-S5v (D-138) — the device-side merge of every source's sparse input events (its bookkeeping; its clock is the world's <see cref="DeviceClock"/>,
+        /// R-3120 — unless a rail set its own).</summary>
         public DeviceInputMerge Merge { get; } = new();
 
         /// <summary>Starts ever made (a rail reads it; never reset).</summary>
@@ -57,6 +60,11 @@ namespace Fdp.Toolkit.Behavior.Devices
         {
             if (!repo.IsComponentTypeRegistered<DeviceInfo>() || !repo.IsComponentTypeRegistered<BehaviorState>()) return false;
             if (Fdp.Toolkit.Replay.ReplayState.IsActive(repo)) return false;
+            // ⭐⭐ R-3120 DCP-4 / DCP-7 — the DEVICE CLOCK first: the input timers below run on it (sim time running, the wall — or a verify run's fixed step — paused)
+            var clock = DeviceClock.Of(repo);
+            if (clock.Advance(repo, this, deviceTick: true)) Merge.ForgetAll();   // it went backwards (a load, a seek): every stamp is in its future
+            // bound once per world; ⛔ never over a clock a rail set before the first tick (ClockSet with nothing bound by us)
+            if (!ReferenceEquals(_clockFor, clock) && (!Merge.ClockSet || _clockFor != null)) { var c = clock; Merge.Clock = () => c.Now; _clockFor = c; }
             if (_devices == null || !ReferenceEquals(repo, _queryFor))
             {
                 _devices = repo.Query().With<DeviceInfo>().WithOwnedWhen<BehaviorState>(_gate).Build();
@@ -116,7 +124,7 @@ namespace Fdp.Toolkit.Behavior.Devices
                 {
                     if (!repo.HasComponent<ReplicaOf>(e)) continue;
                     var want = new DeviceInputBinding { ReplicaId = repo.GetComponentRO<ReplicaOf>(e).ReplicaId };
-                    if (Merge.Heard(e, now, out var best, out bool physical)) { want.Heard = 1; want.Source = best; want.Signal = physical ? (byte)1 : (byte)0; }
+                    if (Merge.Heard(e, now, DeviceInputMerge.SignalSeconds * clock.Rate, out var best, out bool physical)) { want.Heard = 1; want.Source = best; want.Signal = physical ? (byte)1 : (byte)0; }
                     if (!repo.HasComponent<DeviceInputBinding>(e)) { repo.AddComponent(e, want); continue; }
                     ref readonly var had = ref repo.GetComponentRO<DeviceInputBinding>(e);
                     if (had.Heard != want.Heard || had.Signal != want.Signal || had.Source != want.Source || !had.ReplicaId.Equals(want.ReplicaId)) repo.SetComponent(e, want);

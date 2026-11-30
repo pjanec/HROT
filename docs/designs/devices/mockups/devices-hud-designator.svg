@@ -411,8 +411,9 @@
 <text x='30' y='1154.5' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Disabled is the DEVICE's state drawn on the chip (D-122); the adapter does not decide it — a hotkey L is refused the same</text>
 <text x='30' y='1167.5' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>way (the device ignores it).</text>
 <text x='30' y='1182.5' fill='#F2C033' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>PROPOSAL: a disabled chip still takes the hover frame, so the trainee sees why nothing happens.</text>
-<text x='750' y='694' fill='#E8E8EE' font-size='13.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>19 · PAUSED — LASE clicked in a pause: queued for the first live frame</text>
-<text x='750' y='710' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Scope: the same HUD in pause, STANDBY, the LASE chip lit with 'queued', no spot. The toolbar's paused state is context.</text>
+<text x='750' y='694' fill='#E8E8EE' font-size='13.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>19 · PAUSED — LASE clicked in a pause: the beam and spot at once, a PREVIEW</text>
+<text x='750' y='710' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Scope: the same HUD in pause, LASING — the lamp lit, the reticle red, the lase timer STANDING, the range to the spot.</text>
+<text x='750' y='723' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>The toolbar's paused state is context.</text>
 <clipPath id='z4'><rect x='750' y='732' width='640' height='360'/></clipPath><g clip-path='url(#z4)'>
 <g transform='translate(1070.0,912.0) scale(2.4) translate(-1070.0,-912.0)'>
 <rect x='350' y='432' width='1440' height='498.0' fill='url(#sky)'/>
@@ -487,37 +488,41 @@
 <line x1='1364' y1='1066' x2='1364' y2='1044' stroke='#000' stroke-width='3.8000000000000003'/>
 <line x1='1364' y1='1066' x2='1364' y2='1044' stroke='#FFFFFF' stroke-width='1.6'/>
 <line x1='1060.0' y1='912.0' x2='1024.0' y2='912.0' stroke='#000' stroke-width='3.6'/>
-<line x1='1060.0' y1='912.0' x2='1024.0' y2='912.0' stroke='#FFFFFF' stroke-width='1.4'/>
+<line x1='1060.0' y1='912.0' x2='1024.0' y2='912.0' stroke='#FF3B30' stroke-width='1.4'/>
 <line x1='1080.0' y1='912.0' x2='1116.0' y2='912.0' stroke='#000' stroke-width='3.6'/>
-<line x1='1080.0' y1='912.0' x2='1116.0' y2='912.0' stroke='#FFFFFF' stroke-width='1.4'/>
+<line x1='1080.0' y1='912.0' x2='1116.0' y2='912.0' stroke='#FF3B30' stroke-width='1.4'/>
 <line x1='1070.0' y1='902.0' x2='1070.0' y2='866.0' stroke='#000' stroke-width='3.6'/>
-<line x1='1070.0' y1='902.0' x2='1070.0' y2='866.0' stroke='#FFFFFF' stroke-width='1.4'/>
+<line x1='1070.0' y1='902.0' x2='1070.0' y2='866.0' stroke='#FF3B30' stroke-width='1.4'/>
 <line x1='1070.0' y1='922.0' x2='1070.0' y2='958.0' stroke='#000' stroke-width='3.6'/>
-<line x1='1070.0' y1='922.0' x2='1070.0' y2='958.0' stroke='#FFFFFF' stroke-width='1.4'/>
-<rect x='1065.0' y='907.0' width='10' height='10' fill='none' rx='0' stroke='#FFFFFF' stroke-width='1.4' opacity='1'/>
+<line x1='1070.0' y1='922.0' x2='1070.0' y2='958.0' stroke='#FF3B30' stroke-width='1.4'/>
+<rect x='1065.0' y='907.0' width='10' height='10' fill='none' rx='0' stroke='#FF3B30' stroke-width='1.4' opacity='1'/>
 <text x='790' y='782' fill='#C8C8D0' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>LASER DESIGNATOR</text>
 <text x='790' y='802' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>STATE</text>
-<text x='842' y='802' fill='#5BD06A' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>STANDBY</text>
+<text x='842' y='802' fill='#FF3B30' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>LASING</text>
 <text x='790' y='821' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>CODE</text>
 <text x='842' y='821' fill='#FFD700' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>1688</text>
-<text x='1328' y='789' fill='#A0A0AA' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>LASE</text>
-<circle cx='1340' cy='784' r='6' fill='#3A3A44' stroke='#000' stroke-width='1.5'/>
+<text x='1328' y='789' fill='#FF3B30' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>LASE</text>
+<circle cx='1340' cy='784' r='11' fill='#000' opacity='0.45'/><circle cx='1340' cy='784' r='10' fill='#FF3B30' opacity='0.28'/>
+<circle cx='1340' cy='784' r='6' fill='#FF3B30' stroke='#000' stroke-width='1.5'/>
+<text x='790' y='846' fill='#A0A0AA' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>LASE</text>
+<rect x='842' y='838' width='150' height='9' fill='#000' rx='2' stroke='#8A8A96' stroke-width='0.8' opacity='0.6'/>
+<rect x='843' y='839' width='148.0' height='7' fill='#FF3B30' rx='2' opacity='1'/>
+<text x='998' y='847' fill='#FF3B30' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>60 s</text>
 <text x='1070.0' y='976' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>RANGE</text>
-<text x='1070.0' y='1002' fill='#FFD700' font-size='24' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>— m</text>
+<text x='1070.0' y='1002' fill='#FFD700' font-size='24' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>1 240 m</text>
 <rect x='1283.9615384615386' y='1026' width='72.03846153846155' height='26' fill='#000' rx='3' stroke='#8A8A96' stroke-width='1' opacity='0.62'/>
 <text x='1291.9615384615386' y='1043.5' fill='#FFFFFF' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>RANGE</text>
 <rect x='1336.0' y='1032' width='14' height='14' fill='none' rx='2' stroke='#C8C8D0' stroke-width='1' opacity='1'/>
 <text x='1343.0' y='1042.5' fill='#C8C8D0' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>R</text>
 <rect x='1213.5307692307692' y='1026' width='64.43076923076923' height='26' fill='#000' rx='3' stroke='#8A8A96' stroke-width='1' opacity='0.62'/>
-<text x='1221.5307692307692' y='1043.5' fill='#FFFFFF' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>CODE</text>
-<rect x='1257.9615384615386' y='1032' width='14' height='14' fill='none' rx='2' stroke='#C8C8D0' stroke-width='1' opacity='1'/>
-<text x='1264.9615384615386' y='1042.5' fill='#C8C8D0' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>C</text>
+<text x='1221.5307692307692' y='1043.5' fill='#6A6A74' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>CODE</text>
+<rect x='1257.9615384615386' y='1032' width='14' height='14' fill='none' rx='2' stroke='#6A6A74' stroke-width='1' opacity='1'/>
+<text x='1264.9615384615386' y='1042.5' fill='#6A6A74' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>C</text>
 <rect x='1143.1' y='1026' width='64.43076923076923' height='26' fill='#3369AD' rx='3' opacity='0.85'/>
 <text x='1151.1' y='1043.5' fill='#FFFFFF' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>LASE</text>
 <rect x='1187.5307692307692' y='1032' width='14' height='14' fill='none' rx='2' stroke='#C8C8D0' stroke-width='1' opacity='1'/>
 <text x='1194.5307692307692' y='1042.5' fill='#C8C8D0' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>L</text>
 <rect x='1140.1' y='1023' width='70.43076923076923' height='32' fill='none' rx='4' stroke='#FFD700' stroke-width='2' opacity='1'/>
-<text x='1175.3153846153846' y='1018' fill='#FFD700' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>queued</text>
 <rect x='1065.0615384615385' y='1026' width='72.03846153846155' height='26' fill='#000' rx='3' stroke='#8A8A96' stroke-width='1' opacity='0.62'/>
 <text x='1073.0615384615385' y='1043.5' fill='#FFFFFF' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>POWER</text>
 <rect x='1117.1' y='1032' width='14' height='14' fill='none' rx='2' stroke='#C8C8D0' stroke-width='1' opacity='1'/>
@@ -537,10 +542,12 @@
 <path d='M73 409Q49 423 25 410Q1 396 0 368V16Q1 -12 25 -26Q49 -39 73 -25L361 151Q383 165 384 192Q383 218 361 233L73 409Z' fill='#E63838' fill-opacity='1' transform='translate(790,1116.654296875) scale(0.025390625,-0.025390625)'/>
 <text x='814' y='1116' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>toolbar, paused: ▶ shown (context)</text>
 <text x='750' y='1142' fill='#5BD06A' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>SPECIFIES</text>
-<text x='816' y='1142' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>LASE pressed in pause: the chip lit with 'queued' (no designation in pause — R-4300 / D-115) · the lamp off</text>
-<text x='816' y='1155.5' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>and no spot until time runs · POINT and LOOK still work (D-129)</text>
-<text x='750' y='1171.0' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>CONTEXT</text>
-<text x='816' y='1171.0' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>the toolbar's run controls (paused) · compass · unit lines · the scene</text>
-<text x='750' y='1188.5' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Judged by dv-ltd-procedure: no non-Preview spot during the pause; the queued lase starts on the first live frame.</text>
-<text x='750' y='1203.5' fill='#F2C033' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>PROPOSAL: the 'queued' tag above the chip (the drone OSD's queued command, panel 15, says it the same way).</text>
+<text x='816' y='1142' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>LASE pressed in pause: LASING at once — the lamp lit, the beam and spot seen, the range read off the</text>
+<text x='816' y='1155.5' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>frozen scene · the lase timer stands (sim time) · the spot is a PREVIEW: nothing homes on it, no</text>
+<text x='816' y='1169.0' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>designation until time runs (R-3120 DCP-2, D-115) · POINT and LOOK still work (D-129)</text>
+<text x='750' y='1184.5' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>CONTEXT</text>
+<text x='816' y='1184.5' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>the toolbar's run controls (paused) · compass · unit lines · the scene</text>
+<text x='750' y='1202.0' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Judged by dv-ltd-procedure / dv-ltd-lase-in-pause: lasing in the pause, never Designating there; designating on the first live</text>
+<text x='750' y='1215.0' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>frame.</text>
+<text x='750' y='1230.0' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>AS BUILT: the HUD is panel 17's — nothing extra marks the pause (the toolbar says it).</text>
 </svg>

@@ -591,15 +591,16 @@ ents[guid(LTD_BLOCK, 2)] = man("Marker 450", MX, MY)
 LASE_AT, PAUSE_AT = 4.0, 96.0
 write("dv-ltd-procedure", scenario(
     "dv-ltd-procedure",
-    "Simulated devices SD-S5c (§3.13d D-113 - D-115, R-4300). The Observer carries a laser target designator (kit 1; TKB 643: a lase lasts at most 60 s, then "
+    "Simulated devices SD-S5c (§3.13d D-113 - D-115, R-4300; the pause per R-3120 DCP-2). The Observer carries a laser target designator (kit 1; TKB 643: a lase lasts at most 60 s, then "
     "the laser cools 30 s; its PRF code starts at 1688 and CODE steps it to the next valid code, each digit in its proven range: 1 / 1-7 / 1-8 / 1-8). A "
     "scripted trainee possesses him, binds his view to the designator and aims at a marker 450 m away; POWER; CODE once (1688 -> 1711); LASE at 4 s and "
     "holds it past the duty limit; a CODE press while lasing and a LASE press while cooling; after the cool-down the run PAUSES for 120 frames and he presses "
     "LASE inside the pause (paused frame 10).",
-    "(1) the phase runs OFF -> STANDBY -> LASING -> COOLING (at the 60 s limit) -> STANDBY (30 s later) -> LASING (the queued lase); (2) the code is 1688 "
+    "(1) the phase runs OFF -> STANDBY -> LASING -> COOLING (at the 60 s limit) -> STANDBY (30 s later) -> LASING (pressed in the pause); (2) the code is 1688 "
     "after POWER and 1711 after CODE, and the presses while lasing / cooling are refused (the code stays, the cooling runs on); (3) while lasing the laser "
-    "meets the marker and is a live designation; (4) the LASE pressed in the pause is QUEUED - nothing is designated on any paused frame - and the lase "
-    "starts on the first live frame after it; (5) the HUD shows LASING, then COOLING, then 'queued' in the pause. Fail: a lase past 60 s, a lase "
+    "meets the marker and is a live designation; (4) the LASE pressed in the pause lights the beam AT ONCE - LASING at paused "
+    "frame 60, its spot a PREVIEW (RangePreview) - nothing is designated on any paused frame, and the same lase designates from the first live frame; "
+    "(5) the HUD shows LASING, then COOLING, then LASING in the pause. Fail: a lase past 60 s, a lase "
     "while cooling, a code changed outside STANDBY, or a designation inside the pause.",
     ents), {
     "runFor": 100, "golden": {"every": 25},
@@ -627,16 +628,17 @@ write("dv-ltd-procedure", scenario(
         mem("at the duty limit it COOLS", "Designator", DG, "Phase", "==", "Cooling", after=LASE_AT + 60.5, before=LASE_AT + 61.0),
         mem("LASE while cooling is refused: still COOLING", "Designator", DG, "Phase", "==", "Cooling", after="lase while cooling+0.5", before=LASE_AT + 89.5),
         mem("cooled: STANDBY again", "Designator", DG, "Phase", "==", "Standby", after=LASE_AT + 90.5, before="paused"),
-        {"name": "the LASE pressed in the pause is QUEUED, the phase STANDBY (paused frame 60)", "atPausedFrame": 60, "on": "field", "who": "Designator", "memory": DG,
-         "field": "Queued", "op": "==", "value": 1, "also": [{"path": "Phase", "op": "==", "value": "Standby"}]},
+        {"name": "the LASE pressed in the pause lights the beam at once: LASING, its spot a Preview, not designating (paused frame 60)", "atPausedFrame": 60, "on": "field",
+         "who": "Designator", "memory": DG, "field": "Phase", "op": "==", "value": "Lasing",
+         "also": [{"path": "RangePreview", "op": "==", "value": 1}, {"path": "Designating", "op": "==", "value": 0}]},
         {"name": "nothing is designated on any paused frame", "never": {"on": "field", "who": "Designator", "memory": DG, "field": "Designating", "op": "!=", "value": 0}, "after": "paused", "before": "paused"},
         # the book samples every 0.25 s of sim time out of a pause: the first sample after it (96.25 s) — the frame itself is the rails' (DesignatorBehaviorTests)
-        mem("the queued lase starts on the first live frame (lasing at the first sample after the pause)", "Designator", DG, "Phase", "==", "Lasing", after=PAUSE_AT + 0.05, before=PAUSE_AT + 0.3,
-            also=[{"path": "Queued", "op": "==", "value": 0}]),
+        mem("the lase begun in the pause runs on after it (its duty timer stood: lasing at the first sample after the pause)", "Designator", DG, "Phase", "==", "Lasing",
+            after=PAUSE_AT + 0.05, before=PAUSE_AT + 0.3, also=[{"path": "RangePreview", "op": "==", "value": 0}]),
         mem("… and designates the marker", "Designator", DG, "Designating", "==", 1, after=PAUSE_AT + 0.02, before=PAUSE_AT + 1.0),
         {"name": "the HUD shows LASING", "on": "hud", "source": "station:1", "text": ["==", "LASING"], "after": "lased+0.25", "before": LASE_AT + 59.5},
         {"name": "the HUD shows COOLING", "on": "hud", "source": "station:1", "text": ["==", "COOLING"], "after": LASE_AT + 60.5, "before": LASE_AT + 89.5},
-        {"name": "the HUD shows the lase queued in the pause (paused frame 60)", "atPausedFrame": 60, "on": "hud", "source": "station:1", "text": ["==", "queued"]},
+        {"name": "the HUD shows LASING in the pause (paused frame 60)", "atPausedFrame": 60, "on": "hud", "source": "station:1", "text": ["==", "LASING"]},
     ],
 }, "SD-S5c")
 

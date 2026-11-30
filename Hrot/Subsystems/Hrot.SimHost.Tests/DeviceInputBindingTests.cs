@@ -25,7 +25,7 @@ namespace Hrot.SimHost.Tests
             public readonly Entity D;
             public double Now;
 
-            public Rig()
+            public Rig(bool ownClock = true)
             {
                 SimHostComponentRegistry.RegisterAll(W);
                 Hrot.SimHost.CognitiveComponentRegistry.RegisterAll(W);
@@ -33,7 +33,7 @@ namespace Hrot.SimHost.Tests
                 if (!W.Bus.IsRegistered<DeviceInputEvent>()) W.Bus.Register<DeviceInputEvent>();
                 var registry = new BehaviorRegistry();
                 Tick = new DeviceTickSystem(registry, new BehaviorIngressSystem(registry));
-                Tick.Merge.Clock = () => Now;
+                if (ownClock) Tick.Merge.Clock = () => Now;   // ⭐ R-3120 — else the device tick binds the world's DeviceClock
                 var man = W.CreateEntity();
                 W.AddComponent(man, new PersonCarrier());
                 W.AddComponent(man, new PassengerBuffer());
@@ -89,6 +89,78 @@ namespace Hrot.SimHost.Tests
             r.W.AddComponent(plain, new DeviceInfo { DeviceType = 77 });
             r.Frame();
             Assert.False(r.W.HasComponent<DeviceInputBinding>(plain));
+        }
+        // ── ⭐ R-3120 DCP-S2 — the DEVICE CLOCK (docs/designs/devices/DESIGN_Device_Clock_And_Pause.md) ──────────────────────────────────────────────
+
+        private static void Time(EntityRepository w, double total, float dt, float scale = 1f)
+            => w.SetSingleton(new GlobalTime { TotalTime = total, DeltaTime = dt, TimeScale = scale });
+
+        /// <summary>
+        /// ⭐ DCP-5 — a replica that drops INSIDE a pause reads <i>no signal</i> after <see cref="DeviceInputMerge.SignalSeconds"/> of PAUSED frames at the verify
+        /// run's fixed step — at a reproducible frame (2 s × 60 = frame 120), never before. The station's encoder is on the same clock.
+        /// 🔴 Mutation: the merge on sim time (the clock's paused step 0) ⇒ a dropped replica stays heard for the whole pause.
+        /// </summary>
+        [Fact]
+        public void DCP5_AReplicaDroppedInAPause_ReadsNoSignal_AfterTwoSecondsOfPausedFrames()
+        {
+            using var r = new Rig(ownClock: false);
+            var clock = DeviceClock.Of(r.W);
+            clock.FixedPauseStep = 1.0 / 60.0;
+            r.W.AddComponent(r.D, new ReplicaOf { ReplicaId = new FixedString32("R-0417") });
+            DeviceInputBinding B() => r.W.GetComponentRO<DeviceInputBinding>(r.D);
+            var replica = new DeviceInputEncoder(DeviceInputSource.Replica) { Clock = () => clock.Now };
+            Time(r.W, 10.0, 0.016f);
+            replica.SetAxis(r.D, 0, 0.5f); r.Flush(replica); r.Frame();
+            Assert.False(B().NoSignal);
+
+            Time(r.W, 10.0, 0f);   // paused; the feed stops
+            int k = 0;
+            for (; k < 119; k++) { r.Frame(); Assert.False(B().NoSignal, $"no signal too early, paused frame {k + 1}"); }
+            for (; k < 125 && !B().NoSignal; k++) r.Frame();
+            Assert.True(B().NoSignal);
+            Assert.InRange(k, 120, 122);
+            Assert.Equal(10.0 + k / 60.0, clock.Now, 6);   // the clock moved only by the paused steps
+        }
+
+        /// <summary>
+        /// ⭐ DCP-6 — at 4× sim rate a remote replica that heals every WALL second (4 sim s apart) stays HEARD: the window is <c>SignalSeconds × Rate</c>.
+        /// 🔴 Mutation: the window without the rate ⇒ no signal between heals.
+        /// </summary>
+        [Fact]
+        public void DCP6_AtFourTimesTheRate_AReplicaHealingEveryWallSecond_StaysHeard()
+        {
+            using var r = new Rig(ownClock: false);
+            r.W.AddComponent(r.D, new ReplicaOf { ReplicaId = new FixedString32("R-0417") });
+            DeviceInputBinding B() => r.W.GetComponentRO<DeviceInputBinding>(r.D);
+            double wall = 0;
+            var replica = new DeviceInputEncoder(DeviceInputSource.Replica) { Clock = () => wall };   // ITS OWN wall clock (another process)
+            replica.SetAxis(r.D, 0, 0.5f);
+            for (int s = 0; s < 6; s++)   // six wall seconds, 4 sim s each, a heal each
+            {
+                wall = s; Time(r.W, 4.0 * s, 0.064f, 4f);
+                r.Flush(replica); r.Frame();
+                Time(r.W, 4.0 * s + 3.9, 0.064f, 4f); r.Frame();   // the frame just before the next heal
+                Assert.False(B().NoSignal, $"no signal between heals, wall second {s}");
+            }
+            Assert.Equal(4.0, DeviceClock.Of(r.W).Rate);
+        }
+
+        /// <summary>⭐ DCP-4 — the clock: running it is sim time (+ what the pauses added); paused it moves by the wall delta (capped) or the fixed step;
+        /// monotone over pause / resume; a load to an earlier time reports BACKWARDS.</summary>
+        [Fact]
+        public void DCP4_TheDeviceClock_SimTimeRunning_WallOrFixedStepPaused_Monotone_AndReportsGoingBack()
+        {
+            using var w = new EntityRepository();
+            var c = DeviceClock.Of(w);
+            Assert.Same(c, DeviceClock.Of(w));
+            double wall = 100;
+            c.Wall = () => wall;
+            Time(w, 5.0, 0.1f); Assert.False(c.Advance(w)); Assert.Equal(5.0, c.Now, 9);
+            Time(w, 5.0, 0f); wall += 0.2; c.Advance(w); Assert.Equal(5.2, c.Now, 9);        // live pause: the wall
+            wall += 10; c.Advance(w); Assert.Equal(5.2 + DeviceClock.MaxPausedStep, c.Now, 9); // a stalled frame: capped
+            c.FixedPauseStep = 0.5; wall += 3; c.Advance(w); Assert.Equal(5.95, c.Now, 9);     // verify run: the fixed step
+            Time(w, 6.0, 0.1f); Assert.False(c.Advance(w)); Assert.Equal(6.95, c.Now, 9);      // resumed: sim time + the paused sum
+            Time(w, 1.0, 0.1f); Assert.True(c.Advance(w));                                      // a load to an earlier time
         }
     }
 }

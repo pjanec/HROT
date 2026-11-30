@@ -25,8 +25,8 @@ namespace Hrot.Presentation.Tests.Map3D;
 
 /// <summary>
 /// ⭐⭐ Simulated devices SD-S5c (docs/designs/devices/DESIGN_Simulated_Devices.md §3.13d D-121, the Mockups table; R-4138 / R-4146) — THE REAL FRAME of the laser
-/// target designator's HUD, one per mockup panel (<c>mockups/devices-hud-designator.svg</c> 16 STANDBY + a received target · 17 LASING · 18 COOLING · 19 paused, a
-/// lase queued): the production projector run by the production gizmo system into a map buffer, drawn by the 3-D map's gizmo layer BOUND to the device (its screen
+/// target designator's HUD, one per mockup panel (<c>mockups/devices-hud-designator.svg</c> 16 STANDBY + a received target · 17 LASING · 18 COOLING · 19 paused, lasing (R-3120) · 
+/// a preview spot): the production projector run by the production gizmo system into a map buffer, drawn by the 3-D map's gizmo layer BOUND to the device (its screen
 /// pass), over the test town. Each frame is measured where the mockup puts each element (the canvas fit: 1280 × 800 ⇒ the 1280 × 720 canvas at y + 40; the mockup's
 /// 640 × 360 frame × 2). PNGs to <c>HROT_RAIL_SHOTS</c> as <c>designator-&lt;n&gt;-*.png</c>; SKIPS without a display:
 /// <c>xvfb-run -a dotnet test … --filter FullyQualifiedName~DesignatorHudFrameRail</c>.
@@ -194,14 +194,12 @@ public sealed class DesignatorHudFrameRail
             }
             finally { Raylib.UnloadImage(img); }
 
-            // ── 19 · paused, a lase queued ──
-            img = Render("19-paused-queued", new DesignatorState { Phase = DesignatorPhase.Standby, Code = 1688, Queued = 1 }, paused: true);
+            // ── 19 · paused, lasing — a preview spot (R-3120 DCP-2): panel 17's HUD, the timer standing ──
+            img = Render("19-paused-lasing", new DesignatorState { Phase = DesignatorPhase.Lasing, Code = 1688, LaseFrom = 100, HasRange = 1, LastRange = 1240f }, paused: true);
             try
             {
-                Assert.True(Count(img, phase, 34, 9, Green).n > 120, "still STANDBY");
-                Assert.True(Count(img, At(440, 284), 180, 8, Gold).n > 30, "'queued' in gold over the LASE chip");
-                Assert.True(Count(img, chipRow, 170, 12, Blue).n > 400, "the queued LASE chip lit");
-                Assert.True(Count(img, lamp, 8, 8, Red).n < 5, "no lamp, no lase in the pause");
+                Assert.True(Count(img, phase, 34, 9, Red).n > 100, "LASING in red");
+                Assert.True(Count(img, chipRow, 170, 12, Blue).n > 400, "the LASE chip lit");
             }
             finally { Raylib.UnloadImage(img); }
 

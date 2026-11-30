@@ -326,6 +326,7 @@ public sealed class ConditionWatcher
 [TickMode(TickPolicy.WhenTimeAdvances)]
 public sealed class CommanderWatchSystem : IEcsModuleSystem
 {
+    [Fdp.Core.ProtocolCache("the world's LLM-commander seats (the play in force, queued orders, the think-pause hold): closed at a world replacement — CommanderSeats.ForgetLastWorld, CE-4772")]
     private CommanderSeats? _seats;
 
     public CommanderWatchSystem(CommanderSeats? seats = null) => _seats = seats;
@@ -334,6 +335,7 @@ public sealed class CommanderWatchSystem : IEcsModuleSystem
     {
         if (view is not EntityRepository world) return;
         var seats = _seats ??= CommanderSeats.For(world);
+        seats.ForgetLastWorld(view);   // ⭐ CE-4772 — a seek / reset closes the last world's seats
         if (seats.Count == 0) return;
         double now = CommanderFeedSystem.Now(world);
         foreach (var seat in seats.All)

@@ -308,7 +308,35 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
-        /// ⭐⭐ CE-4679 ① — the hold never un-pauses a USER's pause: a pause asked for while the mind thinks outlives the hold (no resume when it answers),
+        /// ⭐ CE-4772 (R-3039 class B) — a WORLD REPLACEMENT (a replay seek, a reset) closes every seat: the next frame opens a NEW one for the commander
+        /// (a fresh feed and its opening snapshot), and a seat that was holding the clock for its mind lets go of it — one resume, never a clock stuck paused.
+        /// 🔴 Mutations: <c>ForgetLastWorld</c> not called ⇒ the old seat survives the seek; the empty-seats clock release dropped ⇒ the clock stays paused.
+        /// </summary>
+        [Fact]
+        public void CE4772_AWorldReplacement_ClosesTheSeats_TheyReopen_AndAHeldClockIsReleased()
+        {
+            var clock = new RailClock();
+            var mind = new SlowMind();
+            var s = new Seated(mind, clockBus: clock.Bus);
+            for (int i = 0; i < 5; i++) { s.Tick(); clock.EndFrame(); }
+            var before = s.Seat;
+            mind.Slow = true;
+            s.P.ReportSpot(s.P.Alpha, new Vector3(100f, 130f, 0f), 3);
+            for (int i = 0; i < 3; i++) { s.Tick(); clock.EndFrame(); }
+            Assert.True(clock.Paused);   // the seat holds the clock for its mind
+
+            Fdp.Toolkit.Replication.Services.WorldEpoch.Advance(s.Repo);   // the seek / reset
+            mind.Slow = false; mind.Gate.Set();
+            for (int i = 0; i < 3; i++) { s.Tick(); clock.EndFrame(); }
+            Assert.NotSame(before, s.Seat);                                           // a NEW seat for the new world
+            Assert.Contains(s.Items(), i => i.Kind == FeedKind.Snapshot && i.Wake);   // opened afresh: its snapshot
+            Assert.False(clock.Paused);                                               // the closed seat's hold let go
+            Assert.Equal(1, clock.Resumes);
+            s.Seats.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-4679 ① — the hold never un-pauses a USER's pause:a pause asked for while the mind thinks outlives the hold (no resume when it answers),
         /// and a clock the user had paused BEFORE the wake is never paused or resumed by the seat at all.
         /// 🔴 Mutation: the user-pause check dropped ⇒ the seat resumes the clock the user paused.
         /// </summary>

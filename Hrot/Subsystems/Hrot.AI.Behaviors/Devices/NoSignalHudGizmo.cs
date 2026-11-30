@@ -14,7 +14,7 @@ namespace Hrot.AI.Behaviors.Devices
     /// ⭐ CE-4737 (docs/designs/training/DESIGN_Training_Stations_And_Equipment.md §19 TST-16, mockup <c>docs/designs/devices/mockups/devices-hud-nosignal.svg</c>
     /// panels 20–21) — the NO SIGNAL banner of EVERY replica-served device: ONE stateless projector on the BRAIN (as every device HUD), run inside the device's
     /// <c>HudScope</c> beside its own HUD, drawn while its <see cref="DeviceInputBinding"/> says the replica is not heard. A device without a replica has no binding
-    /// and never a banner; a HUD click (a Virtual source) never clears it — only a Replica or Tracker source does (<see cref="DeviceInputMerge.Heard"/>).
+    /// and never a banner; a HUD click (a Virtual source) never clears it — only a Replica or Tracker source does (<see cref="DeviceInputMerge.Heard(Entity, double, double, out DeviceInputSource, out bool)"/>).
     /// <para>The mockup's numbers (a 640 × 360 frame) × <see cref="K"/>: a 240 × 46 box at top centre, y 22, black 70 % with an amber rim; <c>NO SIGNAL</c> bold 17
     /// amber; <c>replica &lt;id&gt;</c> 10.5 light grey. ⭐ 0 B per steady frame: the replica line is built once per id and kept.</para>
     /// </summary>

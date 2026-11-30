@@ -24,7 +24,7 @@ namespace Hrot.Player.Tests.Gizmos
     /// ⭐⭐ Simulated devices SD-S5c (docs/designs/devices/DESIGN_Simulated_Devices.md §3.13d D-113 – D-115 / D-121, mockup <c>devices-hud-designator.svg</c>
     /// panels 16–19) — the LASER TARGET DESIGNATOR's HUD projector through the production path (<see cref="StatelessGizmoRegistry"/> +
     /// <see cref="StatelessGizmoSystem"/>, as the other device HUDs): nothing for an un-operated device, a node without the brain's authority or another type; per
-    /// mockup panel — STANDBY with a received target (16), LASING (17), COOLING (18), a lase queued in pause (19) — the texts, colours and anchors; the chips
+    /// mockup panel — STANDBY with a received target (16), LASING (17), COOLING (18), lasing in pause (19, R-3120 DCP-2) — the texts, colours and anchors; the chips
     /// through <see cref="HudPanel"/> (one PanelButton each, the element's index, their states); OFF; 0 B per steady frame; every number invariant under cs-CZ.
     /// 🔴 Red-proof (compiles): <c>StateOf</c>'s cooling arm for LASE removed ⇒ <see cref="SDS5c_Panel18_Cooling_TheCoolDownBarFills_LaseAndCodeGreyed"/> fails.
     /// </summary>
@@ -67,11 +67,11 @@ namespace Hrot.Player.Tests.Gizmos
 
         public void Dispose() => _w.Dispose();
 
-        private DesignatorState State(DesignatorPhase phase, ushort code = 1688, float? range = null, byte queued = 0, double laseFrom = 0, double coolFrom = 0)
+        private DesignatorState State(DesignatorPhase phase, ushort code = 1688, float? range = null, double laseFrom = 0, double coolFrom = 0)
         {
             var st = new DesignatorState
             {
-                Phase = phase, Ready = 1, Code = code, Queued = queued, LaseSeconds = 60f, CoolSeconds = 30f, LaseFrom = laseFrom, CoolFrom = coolFrom,
+                Phase = phase, Ready = 1, Code = code, LaseSeconds = 60f, CoolSeconds = 30f, LaseFrom = laseFrom, CoolFrom = coolFrom,
                 HasRange = range.HasValue ? (byte)1 : (byte)0, LastRange = range ?? 0f,
             };
             UnitMemory.Ref<DesignatorState>(_w, _d) = st;
@@ -159,7 +159,7 @@ namespace Hrot.Player.Tests.Gizmos
             foreach (var t in new[] { "LASER DESIGNATOR", "STATE", "STANDBY", "CODE", "1688", "RANGE", "— m", "POWER", "LASE", "P", "L", "C", "R",
                                       "TARGET", "14°", "1 240 m", "from LASER RANGEFINDER (linked)" })
                 Assert.Contains(t, texts);
-            foreach (var t in new[] { "COOL", "queued", "LASING" }) Assert.DoesNotContain(t, texts);
+            foreach (var t in new[] { "COOL", "LASING" }) Assert.DoesNotContain(t, texts);
             Assert.Equal(DesignatorHudGizmo.Good, TextOf(run, "STANDBY").Color);
             Assert.Equal(DesignatorHudGizmo.Gold, TextOf(run, "1688").Color);
             Assert.Equal(92 * K, TextOf(run, "1688").TextX, 1);
@@ -228,22 +228,17 @@ namespace Hrot.Player.Tests.Gizmos
             Assert.DoesNotContain(run, p => p.Shape == DebugPrimitiveShape.Sphere && p.FillColor.Equals(DesignatorHudGizmo.Laser));       // the lamp off
         }
 
-        /// <summary>Panel 19 — PAUSED, a lase queued: STANDBY, the LASE chip lit with <c>queued</c> over it (gold), no timer, no lamp.</summary>
+        /// <summary>Panel 19 — PAUSED, LASING (R-3120 DCP-2): the same HUD as a live lase — LASING, the lamp lit, the LASE chip lit, the timer full and STANDING (sim time).</summary>
         [Fact]
-        public void SDS5c_Panel19_Paused_ALaseQueued_IsShownQueuedOverTheLitChip()
+        public void DCP2_Panel19_Paused_ALaseIsLasing_TheLampLit_TheTimerStands()
         {
             _w.SetSingleton(new GlobalTime { DeltaTime = 0f, TotalTime = 100 });
-            State(DesignatorPhase.Standby, queued: 1);
+            State(DesignatorPhase.Lasing, laseFrom: 100);
             var run = Frame();
-            var queued = TextOf(run, "queued");
-            Assert.Equal(DesignatorHudGizmo.Gold, queued.Color);
+            Assert.Contains("LASING", Texts(run));
+            Assert.DoesNotContain("queued", Texts(run));
             var lase = Buttons(run).Single(b => b.PanelElement == DesignatorChannels.Lase);
             Assert.Equal(PanelButtonState.Lit, lase.PanelState);
-            Assert.Equal(lase.PanelX + lase.PanelW / 2f, queued.TextX, 1);
-            Assert.Equal((360 - 74) * K, queued.TextY, 1);
-            Assert.Contains("STANDBY", Texts(run));
-            Assert.DoesNotContain("LASE", Texts(run).Where(t => t == "COOL"));
-            Assert.DoesNotContain(run, p => p.Shape == DebugPrimitiveShape.Sphere && p.FillColor.Equals(DesignatorHudGizmo.Laser));
         }
 
         [Fact]
