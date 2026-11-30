@@ -11,7 +11,7 @@ related-designs:
 -->
 # HANDOFF coordinator → backend: the RIFLE DEVICE — R-1, R-2, R-3 (CE-4783 … CE-4785)
 
-Dispatched at `<sha>` on `coordinator`. ⭐ Your scope is FROZEN at that sha; documents that change after it are FYI only — a later change that INVALIDATES an item ⇒ stop that item and report it (R-106: never the batch).
+Dispatched at `d9587f2956` on `coordinator`. ⭐ Your scope is FROZEN at that sha; documents that change after it are FYI only — a later change that INVALIDATES an item ⇒ stop that item and report it (R-106: never the batch).
 
 🔒 **User, `2026-12-01`:** *"lifted, give it to backend, go ahead"* (R-4307 — the marksmanship design's *"no implementation yet"* is lifted for the rifle device). The user's original ask (`2026-11-28`, devices §3.13g): *"… for easy testing without the physical weapon replica the rifle-device inputs could be taken from operator's FPS view center (aiming cross) … no shortcuts here, the shooting path should go the whole chain even in the test mode, just the physical rifle replica will use different device input adapter than the player's FPS aiming HUD one."*
 
