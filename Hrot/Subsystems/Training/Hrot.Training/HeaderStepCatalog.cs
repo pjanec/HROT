@@ -15,18 +15,19 @@ public sealed class HeaderStepCatalog : IStepCatalog
 {
     private readonly string _scenariosRoot;
     private readonly string _macrosRoot;
-    private readonly Func<string, string, string?>? _stepScenario;
+    private readonly Func<string, string, string?>? _stepScenario, _stepEpisode;
     private readonly object _gate = new();
     private readonly Dictionary<string, (long Ticks, long Length, object Parsed)> _cache = new(StringComparer.Ordinal);
 
     /// <param name="scenariosRoot">The folder holding <c>&lt;path&gt;/scenario.json</c> (the NAS <c>scenarios</c>).</param>
     /// <param name="macrosRoot">The folder a <c>macros/…</c> library path is relative to (the NAS <c>macros</c>).</param>
     /// <param name="stepScenario">(plan, step) → the step's scenario path from the plan definition; null/absent ⇒ <see cref="Step"/> answers null (the host passes the store's plan).</param>
-    public HeaderStepCatalog(string scenariosRoot, string macrosRoot, Func<string, string, string?>? stepScenario = null)
+    public HeaderStepCatalog(string scenariosRoot, string macrosRoot, Func<string, string, string?>? stepScenario = null, Func<string, string, string?>? stepEpisode = null)
     {
         _scenariosRoot = scenariosRoot;
         _macrosRoot = macrosRoot;
         _stepScenario = stepScenario;
+        _stepEpisode = stepEpisode;   // ⭐ CE-4776 — (plan, step) → the step's COURSE macro path (run.episode)
     }
 
     /// <summary>What a resolved scenario says, with the macro's indicators.</summary>
@@ -37,7 +38,7 @@ public sealed class HeaderStepCatalog : IStepCatalog
     public StepInfo? Step(string plan, string step)
     {
         string? path = _stepScenario?.Invoke(plan, step);
-        if (string.IsNullOrEmpty(path)) return null;
+        if (string.IsNullOrEmpty(path)) return _stepEpisode?.Invoke(plan, step) is { Length: > 0 } course ? EpisodeStep(plan, step, course) : null;
         var r = Resolve(path);
         if (!r.Ok) return null;
         var skills = r.Value!.Macro.Indicators.Select(i => i.Skill).Distinct(StringComparer.Ordinal).ToArray();
@@ -68,6 +69,43 @@ public sealed class HeaderStepCatalog : IStepCatalog
         SplitDescription(doc.Description, out string what, out string judge);
         return Result<Resolved>.Success(new Resolved(doc.Block, macro.Value!, TitleOf(what), what, judge, doc.Hash));
     }
+
+    /// <summary>⭐ CE-4776 (§43 OS-3) — the training block of the macro at <paramref name="library"/> (a path under <c>macros/</c>): an episode's per-trainee evaluation macro, whose indicators the flow reads.</summary>
+    public Result<MacroTraining> Macro(string library) => ReadMacro(library, "(an episode's evaluation macro)");
+
+    /// <summary>⭐ CE-4776 (§43 OS-3) — an EPISODE step's info from the course macro's header <c>training</c> block (<c>scope: "episode"</c>, <c>area</c>, <c>level</c>, <c>kind</c>; design §10): null when the macro has none (the step is then "not in the catalogue").
+    /// ⚠ Skills stay empty: a course's own indicators are not read yet (the member evaluation's are, at the attempt).</summary>
+    private StepInfo? EpisodeStep(string plan, string step, string course)
+    {
+        string? file = MacroFile(course);
+        if (file is null) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllBytes(file), new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
+            if (TrainingBlocks.Prop(doc.RootElement, "header") is not { } h || TrainingBlocks.Prop(h, "training") is not { } t) return null;
+            string area = TrainingBlocks.Prop(t, "area") is { ValueKind: JsonValueKind.String } a ? a.GetString() ?? "" : "";
+            int level = TrainingBlocks.Prop(t, "level") is { ValueKind: JsonValueKind.Number } l && l.TryGetInt32(out int lv) ? lv : 0;
+            string kind = TrainingBlocks.Prop(t, "kind") is { ValueKind: JsonValueKind.String } k ? k.GetString() ?? "training" : "training";
+            return area.Length == 0 ? null : new StepInfo(plan, step, area, level, kind, Array.Empty<string>());
+        }
+        catch (JsonException) { return null; }
+    }
+
+    private string? MacroFile(string macroPath)
+    {
+        string rel = macroPath.Replace('\\', '/').Trim('/');
+        if (rel.StartsWith("macros/", StringComparison.OrdinalIgnoreCase)) rel = rel.Substring("macros/".Length);
+        if (!SafeRelative(rel)) return null;
+        string folder = Path.Combine(_macrosRoot, rel.Replace('/', Path.DirectorySeparatorChar));
+        foreach (string f in new[] { Path.Combine(folder, "scenario.json"), Path.Combine(folder, "Default", "scenario.json"), folder + ".json" })
+            if (File.Exists(f)) return f;
+        return null;
+    }
+
+    /// <summary>⭐ CE-4776 (§43 OS-3) — the content reference of a COURSE macro (<c>macros/&lt;path&gt;/scenario.json</c>): its path and the hash of its file. ⚠ Defaulted: <c>TrainingVersion</c> 0 (a course macro carries no
+    /// training version yet); a missing file gives an empty hash.</summary>
+    public ContentRef Course(string macroPath) =>
+        MacroFile(macroPath) is { } file ? new ContentRef(macroPath, 0, "sha256:" + Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file))).ToLowerInvariant()) : new ContentRef(macroPath, 0, "");
 
     private Result<MacroTraining> ReadMacro(string library, string scenarioFile)
     {

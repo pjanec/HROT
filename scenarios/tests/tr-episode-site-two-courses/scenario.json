@@ -1,0 +1,151 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: CE-4776 (DESIGN_Training_Data_And_Rules \u00a743 OS-3 / OS-6) \u2014 ONE check-in at a SITE, TWO courses one after the other. The dev trainee is checked in at desk-01; his spawn point '@Start' belongs to the site '@Lane1', so his man is spawned ONCE and the flow stays on the site. At 6 s the checks start the course test/tr-episode-site-course at the site as episode c1 (a MemberEvaluation members:site inserts HIS evaluation), at 12 s they stop it, then the same with c2 at 18 s and 24 s. Judge: (1) after the check-in the flow reads onSite and never running (the scenario path is not taken); (2) after c1's stop exactly ONE attempt is recorded, its run id is an episode id (epi-...), its run key ends @editor, and its recording is an episode WINDOW inside the host run's file; (3) after c2's stop there are TWO attempts and two episodes were judged; (4) the man was never respawned (he stands at @Start the whole time) and the flow still reads onSite at the end. Fail: a scenario run id on an episode attempt, one attempt for two courses, a second spawn, or the flow leaving the site. Check: scripts/scenario-regression.sh tr-episode-site-two-courses",
+    "training": {
+      "schemaVersion": 1,
+      "version": 1,
+      "area": "navigation",
+      "level": 1,
+      "kind": "training",
+      "debrief": null,
+      "role": "Trainee",
+      "start": "@Start",
+      "evaluation": "@TraineeEvaluation",
+      "timeLimitSeconds": 120
+    }
+  },
+  "entities": {
+    "f10e0000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8815
+      },
+      "EntityInfo": {
+        "Name": "Role Trainee",
+        "ForceId": "Friend"
+      },
+      "DeployRole": {
+        "Side": "Friend",
+        "PersonTkbType": 2002,
+        "Name": "Trainee",
+        "MaxCount": 4
+      }
+    },
+    "f10e0000-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8814
+      },
+      "EntityInfo": {
+        "Name": "Start",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Start"
+      },
+      "SimTransform": {
+        "Position": [
+          100,
+          100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "SpawnArea": {
+        "Side": "Friend",
+        "FacingDeg": 0,
+        "Mode": "Point",
+        "Site": "@Lane1"
+      }
+    },
+    "f10e0000-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Trainee evaluation",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "TraineeEvaluation"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Trainee evaluation"
+          },
+          "library": "macros/test/tr-flow-eval",
+          "members": "trainees",
+          "at": "self"
+        },
+        "Origin": "Superior"
+      }
+    },
+    "f10e0000-0000-4000-8000-000000000004": {
+      "TkbIdentity": {
+        "TkbType": 8803
+      },
+      "EntityInfo": {
+        "Name": "Lane1",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Lane1"
+      },
+      "SimTransform": {
+        "Position": [
+          110,
+          100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "f10e0000-0000-4000-8000-000000000005": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "The end",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": {
+          "common": {
+            "title": "The end"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 90
+          },
+          "do": [
+            {
+              "act": "EndExercise",
+              "args": {
+                "reason": "time"
+              }
+            }
+          ]
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

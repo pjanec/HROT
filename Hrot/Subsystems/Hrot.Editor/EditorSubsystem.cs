@@ -496,7 +496,8 @@ namespace Hrot.Editor
                 World: () => _node?.World, State: () => view.State, ExerciseId: () => (Guid)view.ExerciseId, LoadedScenario: () => view.LastLoadScenario,
                 Send: master.Transition,
                 LoadFailed: id => view.OutcomeOf(id) is { } o && o.Status is not (Fdp.Toolkit.Orchestration.OrchestrationStatusCode.Success or Fdp.Toolkit.Orchestration.OrchestrationStatusCode.InProgress or Fdp.Toolkit.Orchestration.OrchestrationStatusCode.Pending) ? (o.Reason ?? o.Status.ToString()) : null,
-                Host: () => _trainingSlot?.Current, Service: SpooledTrainingService);
+                Host: () => _trainingSlot?.Current, Service: SpooledTrainingService,
+                RecordingFile: () => _clusterHandlers?.RecordReplayController?.ActiveRecordingModule?.FilePath);   // ⭐ CE-4776 (§43 OS-5) — the host run's recording an episode attempt's window points into
         }
         private Hrot.Editor.Director.TrainingSeats? _trainingSeats;
         private Action? _tickTrainingSeats;

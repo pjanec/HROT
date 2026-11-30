@@ -225,7 +225,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         if (r.Leave)
         {
             // ⭐ CE-4733 (TST-6) — a TRAINING leave (it carries the trainee) DESPAWNS what was made for him; a game player's leave keeps today's release
-            if (!string.IsNullOrEmpty(r.Trainee)) DespawnTraineeMade(repo, r.StationNodeId, "checked out");
+            if (!string.IsNullOrEmpty(r.Trainee)) DespawnTraineeMade(repo, r.StationNodeId, "checked out", closeReason: "left");   // ⭐ CE-4776 — his evaluation instance(s) close "left" first (the episode path: his attempt is judged by what he did)
             Leave(repo, r.StationNodeId);
             return;
         }
@@ -522,14 +522,14 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     /// the check-in and frees the replicas; idempotent, fire-and-forget: its answer changes nothing here). ⚠ Closing his evaluation instance (Aborted "station
     /// lost") waits for the per-instance close (coordinator CE-4742).
     /// </summary>
-    private void DespawnTraineeMade(EntityRepository repo, int station, string reason, bool reportToService = false)
+    private void DespawnTraineeMade(EntityRepository repo, int station, string reason, bool reportToService = false, string? closeReason = null)
     {
         ReleaseCabin(repo, station, reason);
         if (!_traineeMade.Remove(station, out var made)) return;
         foreach (var (netId, checkIn) in made)
         {
             // ⭐ CE-4733 (TST-15, data-and-rules §28) — a LOST station: his evaluation closes Aborted "station lost" while his man still lives (devices have none: false)
-            if (reportToService && _training?.CloseEvaluation is { } close && _map.TryGetEntity(netId, out var live) && repo.IsAlive(live)) close(repo, live, "station lost");
+            if ((reportToService || closeReason is not null) && _training?.CloseEvaluation is { } close && _map.TryGetEntity(netId, out var live) && repo.IsAlive(live)) close(repo, live, reportToService ? "station lost" : closeReason!);
             if (_map.TryGetEntity(netId, out var e) && repo.IsAlive(e)
                 && !Fdp.Toolkit.NetworkSpawning.NetworkEntityDestroy.Request(repo, e, "trainee " + reason)) repo.DestroyEntity(e);
             if (reportToService && _training?.Service is { } service) _ = service.ReportDepartureAsync(checkIn, reason);
@@ -624,7 +624,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         if (trainee is { } t)
         {
             // ⭐ CE-4732 (TST-4) — his TraineeOf WITH its final value, in his creation components; the site is his spawn point's (E-23)
-            if (pointNetId != 0 && _map.TryGetEntity(pointNetId, out var point) && repo.HasComponent<SpawnArea>(point)) t.Site = repo.GetComponentRO<SpawnArea>(point).Site;
+            if (pointNetId != 0 && _map.TryGetEntity(pointNetId, out var point) && repo.HasComponent<SpawnArea>(point)) t.Site = repo.GetComponentRO<SpawnArea>(point).Site.Ref;
             comps = cabin is null ? new object[] { info, t }
                 : new object[] { info, t, new PresetSeatIntent { HostNetworkId = vehicleNetId, Seat = (byte)seat },   // ⭐ CE-4750 — into his seat, in the same batch
                                  new CabinPosition { Station = (StationId)r.StationNodeId } };                        // ⭐ E-67 — his station operates his seat's device without a body

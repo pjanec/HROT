@@ -17,8 +17,10 @@ public struct SpawnArea
     public SpawnAreaMode Mode;
     /// <summary>⭐ CE-4728 — the <c>DeployRole</c> entity a POINT accepts; none = any role.</summary>
     public EntityRef Role;
-    /// <summary>⭐ CE-4728 — the training site a POINT belongs to (stations E-20, E-23: a trainee spawned here is associated with it); none = no site.</summary>
-    public EntityRef Site;
+    /// <summary>⭐ CE-4728 — the training site a POINT belongs to (stations E-20, E-23: a trainee spawned here is associated with it); none = no site.
+    /// <para>⭐ CE-4776 (DESIGN_Training_Data_And_Rules §43) — an <see cref="EntityLink"/>, the AUTHORED reference type (as <c>ControlledEntities</c>' slots): a scenario file writes the site as <c>"@Lane1"</c> (or a GUID) and the
+    /// scenario loader fills <c>.Ref</c> with its network id — a plain <see cref="EntityRef"/> could not be authored (a scenario file may not name an entity by network id, S8). Read <c>Site.Ref</c>.</para></summary>
+    public EntityLink Site;
 }
 
 /// <summary>⭐ CE-4728 — how a <see cref="SpawnArea"/> places a man.</summary>

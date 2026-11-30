@@ -18,7 +18,9 @@ using Hrot.UI.Common.Rules;
 namespace Hrot.Editor.Director
 {
     /// <summary>⭐ CE-4726b (📄 docs/designs/training/DESIGN_Training_Data_And_Rules.md §33 FL-1) — where a station's training flow stands.</summary>
-    public enum TrainingFlowState { Idle, Choosing, Briefing, Loading, WaitingLive, Spawning, Running, Debriefing, Saving, Unloading }
+    public enum TrainingFlowState { Idle, Choosing, Briefing, Loading, WaitingLive, Spawning, Running, Debriefing, Saving, Unloading,
+        /// <summary>⭐ CE-4776 (§43 OS-3, E-68 / E-69) — his man STANDS at a site spawn point (spawned ONCE); the flow waits for member instances of his, one attempt each (<see cref="TrainingFlow.Episodes"/>).</summary>
+        OnSite }
 
     /// <summary>How the trainee ARRIVED: logged in at the station (<see cref="Self"/>) or checked in from outside while the instructor's scenario runs (<see cref="InstructorLed"/>).</summary>
     public enum TrainingFlowMode { None, Self, InstructorLed }
@@ -39,8 +41,9 @@ namespace Hrot.Editor.Director
     /// <param name="LoadFailed">Why load <c>requestId</c> failed, or null while it is pending / succeeded.</param>
     /// <param name="Host">The editor's training host (its catalogue, its store, its clock — a verify run's fresh one while a run lasts).</param>
     /// <param name="Service">The service the flow calls: the host's, behind the spool (§25).</param>
+    /// <param name="RecordingFile">⭐ CE-4776 (§43 OS-5) — the file the node's ACTIVE recording writes (null = none): the host run's recording an episode attempt's window points into.</param>
     public sealed record TrainingFlowEnv(Func<EntityRepository?> World, Func<ClusterState> State, Func<Guid> ExerciseId, Func<string?> LoadedScenario, Action<TransitionStateIntent> Send,
-                                         Func<Guid, string?> LoadFailed, Func<TrainingHost?> Host, Func<ITrainingService?> Service, Func<long>? NowMs = null);
+                                         Func<Guid, string?> LoadFailed, Func<TrainingHost?> Host, Func<ITrainingService?> Service, Func<long>? NowMs = null, Func<string?>? RecordingFile = null);
 
     /// <summary>
     /// ⭐⭐⭐ CE-4726b (§33 FL-1…FL-6; trainee design §23.2; stations §10 / §19) — ONE station's training flow: LoggedOut/Idle → (Choosing → Briefing → Loading) | (WaitingLive) → Spawning → Running → Debriefing → Saving →
@@ -48,7 +51,7 @@ namespace Hrot.Editor.Director
     /// <see cref="LocalSeat"/> (the deploy client that spawns and possesses him), the editor's load, and the verdict from HIS member root. The two modes differ only in how he ARRIVES and who UNLOADS (FL-5).
     /// Owned and ticked by <see cref="TrainingSeats"/>. ⛔ Allocation-free while it waits (the hot-path rule): an idle tick touches fields and one completed-check.
     /// </summary>
-    public sealed class TrainingFlow : IDisposable
+    public sealed partial class TrainingFlow : IDisposable
     {
         public const long LoadTimeoutMs = 180_000;
         private const long RetryMs = 2_000, CheckInMs = 1_000;
@@ -122,6 +125,7 @@ namespace Hrot.Editor.Director
                 case TrainingFlowState.WaitingLive: TickWaitingLive(); break;
                 case TrainingFlowState.Spawning: TickSpawning(); break;
                 case TrainingFlowState.Running: TickRunning(); break;
+                case TrainingFlowState.OnSite: TickOnSite(); break;
                 case TrainingFlowState.Unloading: if (_env.State() == ClusterState.Idle) State = TrainingFlowState.Choosing; break;
             }
             if (_checkIn is not null && Mode == TrainingFlowMode.InstructorLed) CheckStillOpen();
@@ -408,6 +412,7 @@ namespace Hrot.Editor.Director
             if (sf.State == DeployFlowState.Playing)
             {
                 _manNet = sf.UnitNetId; _devices = sf.DeviceNetIds; _seatDevice = sf.SeatDeviceNetId; _wasPlaying = true;
+                if (_siteNet != 0 && Mode == TrainingFlowMode.InstructorLed) { State = TrainingFlowState.OnSite; return; }   // ⭐ CE-4776 — spawned ONCE; no attempt now: each member instance of his is one (TickOnSite)
                 BeginAttempt();
                 State = TrainingFlowState.Running;
                 return;
@@ -431,7 +436,7 @@ namespace Hrot.Editor.Director
 
         private bool TryFindSpawn(out ForceId side, out int roleNet, out int pointNet, out string why)
         {
-            side = ForceId.Neutral; roleNet = pointNet = 0; why = "";
+            side = ForceId.Neutral; roleNet = pointNet = 0; why = ""; _siteNet = 0;
             var world = _env.World();
             var host = _env.Host();
             if (world is null || host is null) { why = "no world"; return false; }
@@ -452,7 +457,12 @@ namespace Hrot.Editor.Director
             {
                 if (!world.IsComponentTypeRegistered<RefKey>() || !world.IsComponentTypeRegistered<SpawnArea>()) { why = "this node has no spawn points"; return false; }
                 foreach (var e in world.Query().With<SpawnArea>().With<RefKey>().With<NetworkIdentity>().Build())
-                    if (world.GetComponentRO<RefKey>(e).Value.ToString() == start) { pointNet = world.GetComponentRO<NetworkIdentity>(e).Value; break; }
+                    if (world.GetComponentRO<RefKey>(e).Value.ToString() == start)
+                    {
+                        pointNet = world.GetComponentRO<NetworkIdentity>(e).Value;
+                        _siteNet = world.GetComponentRO<SpawnArea>(e).Site.Ref.NetworkId;   // ⭐ CE-4776 (§43 OS-3) — a spawn point WITH a site takes the episode path; none = today's scenario path
+                        break;
+                    }
                 if (pointNet == 0) { why = $"the scenario has no spawn point '@{start}'"; return false; }
             }
             return true;
@@ -564,17 +574,7 @@ namespace Hrot.Editor.Director
                 var macro = host?.Headers.Resolve(_scenarioPath) is { Ok: true } resolved ? resolved.Value!.Macro : null;
                 if (macro is not null)
                 {
-                    var subtree = RulesModel.SubtreeIds(entries, root.NetworkId);
-                    foreach (var ind in macro.Indicators)
-                    {
-                        RulesReader.Entry? hit = null;
-                        if (macro.Keys.TryGetValue(ind.Objective.TrimStart('@'), out var local))
-                            foreach (var e in entries)
-                                if (subtree.Contains(e.NetworkId) && world.IsComponentTypeRegistered<MacroOrigin>() && world.HasComponent<MacroOrigin>(e.Entity) && world.GetComponentRO<MacroOrigin>(e.Entity).Local == local) { hit = e; break; }
-                        indicators.Add(hit is null
-                            ? new IndicatorValue { Id = ind.Id, Skill = ind.Skill, Unit = ind.Unit, State = "Missing" }
-                            : new IndicatorValue { Id = ind.Id, Skill = ind.Skill, Value = hit.Status.Value, Unit = ind.Unit, Score = hit.Status.Score, State = hit.Status.State.ToString() });
-                    }
+                    indicators.AddRange(ReadIndicators(world, entries, macro, root));
                 }
             }
             else
@@ -588,9 +588,28 @@ namespace Hrot.Editor.Director
             return new AttemptDraft(new AttemptId(_attemptId), stamp, VerdictSource.MemberRoot, outcome, reason, _startedUtc, endedUtc, _simStart, SimClockTime(world), indicators.ToArray(), null, null);
         }
 
+        /// <summary>The macro's indicators read from the statuses under <paramref name="root"/> (the member root): each names an objective INSIDE the evaluation macro by its key; one not found is "Missing".</summary>
+        private static List<IndicatorValue> ReadIndicators(EntityRepository world, IReadOnlyList<RulesReader.Entry> entries, MacroTraining macro, RulesReader.Entry root)
+        {
+            var indicators = new List<IndicatorValue>();
+            var subtree = RulesModel.SubtreeIds(entries, root.NetworkId);
+            foreach (var ind in macro.Indicators)
+            {
+                RulesReader.Entry? hit = null;
+                if (macro.Keys.TryGetValue(ind.Objective.TrimStart('@'), out var local))
+                    foreach (var e in entries)
+                        if (subtree.Contains(e.NetworkId) && world.IsComponentTypeRegistered<MacroOrigin>() && world.HasComponent<MacroOrigin>(e.Entity) && world.GetComponentRO<MacroOrigin>(e.Entity).Local == local) { hit = e; break; }
+                indicators.Add(hit is null
+                    ? new IndicatorValue { Id = ind.Id, Skill = ind.Skill, Unit = ind.Unit, State = "Missing" }
+                    : new IndicatorValue { Id = ind.Id, Skill = ind.Skill, Value = hit.Status.Value, Unit = ind.Unit, Score = hit.Status.Score, State = hit.Status.State.ToString() });
+            }
+            return indicators;
+        }
+
         /// <summary>Debriefing → Saving: the draft is recorded through the spool (sent or kept); self-training then unloads, instructor-led goes back to waiting.</summary>
         public string? CloseDebrief()
         {
+            if (State == TrainingFlowState.OnSite) { EpisodeDebrief = null; return null; }   // ⭐ CE-4776 — the episode debrief is a view, never a stop: closing it leaves the site's hold as it is
             if (State != TrainingFlowState.Debriefing) return $"the station is {State}";
             if (_draft is null || !_attemptStarted || _env.Service() is not { } service) { AfterSaved(null); return null; }
             if (_call is not null) return "a call is pending";
@@ -623,7 +642,8 @@ namespace Hrot.Editor.Director
             string ci = _checkIn.CheckIn;
             Call(service.ValidateCheckInAsync(ci, Station), r =>
             {
-                if (r.Ok || r.Refusal!.Code is RefusalCode.Unavailable or RefusalCode.CheckInElsewhere) return;
+                if (r.Ok || r.Refusal!.Code is RefusalCode.Unavailable) return;
+                if (r.Refusal.Code == RefusalCode.CheckInElsewhere && State != TrainingFlowState.OnSite) return;   // ⭐ CE-4776 — on a site, a check-in ELSEWHERE ends this site's hold of him (the scenario path ignores it, as before)
                 OnCheckInClosed();   // CheckedOut / NotCheckedIn: he left — his man is despawned through the seat (TST-6)
             });
         }
@@ -633,6 +653,7 @@ namespace Hrot.Editor.Director
             if (_seat.Flow.State is DeployFlowState.Playing or DeployFlowState.TakingControl) _seat.Flow.Leave();
             _checkIn = null; Mode = TrainingFlowMode.None; _session = default; _trainee = "";
             ResetRun();
+            ResetEpisodes();
             State = TrainingFlowState.Idle;
             _draft = null; _attemptStarted = false;
         }
@@ -641,7 +662,7 @@ namespace Hrot.Editor.Director
         {
             _runId = ""; _attemptId = ""; _manNet = 0; _devices = Array.Empty<int>(); _seatDevice = 0; _replicaSaid = Array.Empty<byte>(); _giveUp = false; _wasPlaying = false; _requested = false; _sawRequesting = false; _attemptStarted = false;
             if (!keepStep && Mode != TrainingFlowMode.InstructorLed) { _step = null; _briefing = null; _scenarioPath = ""; _content = null; }
-            Verdict = null; _draft = null;
+            Verdict = null; _draft = null; _siteNet = 0;
         }
 
         public void Dispose()

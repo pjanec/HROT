@@ -37,15 +37,24 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             return closed;
         }
 
-        private static bool ArgSubjectIs(string argsJson, string subject)
+        private static bool ArgSubjectIs(string argsJson, string subject) => ArgOf(argsJson, "subject") == subject;
+
+        /// <summary>
+        /// ⭐ CE-4776 (§43 OS-3) — the string value of <paramref name="key"/> in an instance's args JSON object, or null (absent, not a string, not JSON). The ONE reader of the reserved <c>subject</c> / <c>parent</c>
+        /// keys <see cref="MemberEvaluationBehavior"/> writes — the flow finds "his" member instance by it, the episode stop tells a member's instance from the course's.
+        /// </summary>
+        public static string? ArgOf(string argsJson, string key)
         {
-            if (string.IsNullOrWhiteSpace(argsJson) || argsJson.IndexOf(subject, StringComparison.Ordinal) < 0) return false;
+            if (string.IsNullOrWhiteSpace(argsJson) || argsJson.IndexOf(key, StringComparison.Ordinal) < 0) return null;
             try
             {
                 using var doc = JsonDocument.Parse(argsJson);
-                return doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("subject", out var s) && s.ValueKind == JsonValueKind.String && s.GetString() == subject;
+                return doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty(key, out var s) && s.ValueKind == JsonValueKind.String ? s.GetString() : null;
             }
-            catch (JsonException) { return false; }
+            catch (JsonException) { return null; }
         }
+
+        /// <summary>⭐ CE-4776 — true for the args of a MEMBER instance (<c>MemberEvaluation</c> writes BOTH reserved keys, <c>subject</c> and <c>parent</c>); a course instance never carries both.</summary>
+        public static bool IsMemberArgs(string argsJson) => ArgOf(argsJson, "subject") is not null && ArgOf(argsJson, "parent") is not null;
     }
 }

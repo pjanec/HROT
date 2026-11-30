@@ -886,7 +886,7 @@ namespace Hrot.SimHost.Tests
             RoleEntity(300, ForceId.Friend, 2002, "Trainee", 0);
             var range = Unit(990, ForceId.Friend, "Range 1");   // stands in for the training site (any entity with a network id)
             var point = SpawnPointEntity(410, ForceId.Friend, new Vector3(214f, -88f, 3f), 90f, "Lane1FP");
-            var sp = _w.GetComponentRO<SpawnArea>(point); sp.Site = new Fdp.Toolkit.Replication.EntityRef(990); _w.SetComponent(point, sp);
+            var sp = _w.GetComponentRO<SpawnArea>(point); sp.Site = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(990)); _w.SetComponent(point, sp);
             string ci = CheckIn("CZ-1", "lane-1");
 
             var id = AskAsTrainee(StationA, 300, "7f3c", ci, areaNetId: 410);

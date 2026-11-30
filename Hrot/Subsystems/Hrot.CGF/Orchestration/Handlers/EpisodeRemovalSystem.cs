@@ -43,6 +43,14 @@ namespace Hrot.CGF.Orchestration.Handlers
             sys.Tick(world, Hrot.AI.Behaviors.Brains.Objectives.ObjectiveHost.Now(world));
         }
 
+        private static bool MembersEnded(EntityRepository world, EpisodeId episode)
+        {
+            if (!world.IsComponentTypeRegistered<EvaluationClose>()) return true;
+            foreach (var m in CgfEpisodeLoadHandler.MemberInstances(world, (Guid)episode))
+                if (!(world.HasComponent<EvaluationClose>(m) && world.GetComponentRO<EvaluationClose>(m).Phase == ExercisePhase.Ended)) return false;
+            return true;
+        }
+
         /// <summary>Removes every due entry (an Ended or vanished instance, or a passed deadline).</summary>
         public void Tick(EntityRepository world, double now)
         {
@@ -51,8 +59,10 @@ namespace Hrot.CGF.Orchestration.Handlers
                 var p = _pending[i];
                 bool ended = !world.IsAlive(p.Instance) || (world.IsComponentTypeRegistered<EvaluationClose>() && world.HasComponent<EvaluationClose>(p.Instance)
                                                            && world.GetComponentRO<EvaluationClose>(p.Instance).Phase == ExercisePhase.Ended);
+                if (ended) ended = MembersEnded(world, p.Episode);   // ⭐ CE-4776 — the verdict of every trainee's member instance stands before the course goes
                 bool late = now >= p.Deadline;
                 if (!ended && !late) continue;
+                if (ended) Fdp.Core.Logging.FdpLog<EpisodeRemovalSystem>.Info($"[Episode] {p.Episode}: the course and its members ended — removing it.");
                 if (!ended) Fdp.Core.Logging.FdpLog<EpisodeRemovalSystem>.Warn($"[Episode] {p.Episode}: the course did not end within {MaxCloseSeconds:0} s of sim time — removing it anyway.");
                 foreach (int networkId in CgfEpisodeLoadHandler.CollectEpisodeNetworkIds(world, p.Episode))
                     world.Bus.PublishManaged(new DestroyEntityCommand { NetworkId = networkId, Reason = "CgfEpisodeStop" });

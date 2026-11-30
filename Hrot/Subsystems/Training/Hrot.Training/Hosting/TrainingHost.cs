@@ -33,7 +33,7 @@ public sealed class TrainingHost
         Store = new JsonFolderTrainingStore(Path.Combine(nasRoot, "training"), Clock);
         Steps = new InMemoryStepCatalog();
         ContentRoot = contentRoot ?? nasRoot;
-        Headers = new HeaderStepCatalog(Path.Combine(ContentRoot, "scenarios"), Path.Combine(ContentRoot, "macros"), StepScenario);
+        Headers = new HeaderStepCatalog(Path.Combine(ContentRoot, "scenarios"), Path.Combine(ContentRoot, "macros"), StepScenario, StepEpisode);
         Catalogue = new CompositeStepCatalog(Headers, Steps);
         Equipment = stations;
         Stations = new InMemoryStationCatalog(stations);
@@ -50,6 +50,17 @@ public sealed class TrainingHost
         foreach (var part in p.Value!.Parts)
             foreach (var st in part.Steps)
                 if (st.Id == step) return st.Run?.Scenario ?? st.Scenario;
+        return null;
+    }
+
+    /// <summary>⭐ CE-4776 — (plan, step) → the course macro path of an EPISODE step (<c>run.episode</c>); null for any other.</summary>
+    private string? StepEpisode(string plan, string step)
+    {
+        var p = Store.Plan(plan);
+        if (!p.Ok) return null;
+        foreach (var part in p.Value!.Parts)
+            foreach (var st in part.Steps)
+                if (st.Id == step) return st.Run?.Episode;
         return null;
     }
 
