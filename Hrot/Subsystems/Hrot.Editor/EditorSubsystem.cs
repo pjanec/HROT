@@ -3586,7 +3586,7 @@ namespace Hrot.Editor
             if (_isActiveMapOwner() && !ImGuiNET.ImGui.GetIO().WantCaptureMouse && _canvas != null && _world != null
                 && _canvas.Camera is not Fdp.Toolkit.Vis3D.MapCamera3D { Driver: not null })
             {
-                var mouseWorld = _canvas.Camera.ScreenToWorld(Raylib_cs.Raylib.GetMousePosition());
+                var mouseWorld = _canvas.Camera.ScreenToWorld(global::Fdp.Presentation.Raylib.WindowInput.GetMousePosition());
                 var hovered = _canvas.PickTopmostEntity(mouseWorld);
 
                 if (hovered.HasValue && hovered.Value != Entity.Null)

@@ -132,7 +132,7 @@ namespace GizmoMap.Presentation
             bool? keyboardCaptured = null,
             Func<long, bool>? rayOnlyAnchor = null)
         {
-            var screenPos = Raylib.GetMousePosition();
+            var screenPos = global::Fdp.Presentation.Raylib.WindowInput.GetMousePosition();
             // ⭐ CE-1033 S2 (M19) — a host camera that knows height (the 3-D map) answers screen → world itself: the PICK point for
             //   presses and hovers, the TERRAIN point for drags (P2). Without one, the 2-D math at Z = 0 — byte-identical to before.
             var worldPos3 = screenToWorld?.Invoke(screenPos, false)
@@ -142,7 +142,7 @@ namespace GizmoMap.Presentation
             var dragPos   = new Vector2(dragPos3.X, dragPos3.Y);
             _dragZ = dragPos3.Z;
             float pickZoom = zoomAt?.Invoke(worldPos3) ?? camera.Zoom;
-            var delta = Raylib.GetMouseDelta();
+            var delta = global::Fdp.Presentation.Raylib.WindowInput.GetMouseDelta();
             
             // FIX: Respect ImGui hardware capture state
             bool isMouseCaptured = ImGuiNET.ImGui.GetIO().WantCaptureMouse;
@@ -166,7 +166,7 @@ namespace GizmoMap.Presentation
             //   🔴 Only the raw route carried them: every left press reached SelectionInteractionSystem as a plain Left, so the map's Shift-click
             //   (add), Ctrl-click (toggle), Alt-click (cycle) and Shift-band rows (B-17 P5) never fired in the product — a Shift-click REPLACED the
             //   selection, and "select three, drag one" moved only the grabbed one. 📐 Measured live on a real editor with X input (STATUS_Ui_Group_Drag.md).
-            int modifiers = HeldModifiers(static k => Raylib.IsKeyDown(k));
+            int modifiers = HeldModifiers(static k => global::Fdp.Presentation.Raylib.WindowInput.IsKeyDown(k));
 
             long? exclusiveAnchorId = null;
             bool routeRawInput = false;
@@ -187,14 +187,14 @@ namespace GizmoMap.Presentation
                 break;
             }
 
-            if (Raylib.IsMouseButtonPressed(MouseButton.Right))
+            if (global::Fdp.Presentation.Raylib.WindowInput.IsMouseButtonPressed(MouseButton.Right))
             {
                 _rightPressScreenPos = screenPos;
                 // If ImGui captured the press, treat it as already dragged so it never triggers a canvas menu upon release
                 _rightWasDragged = isMouseCaptured;
             }
 
-            if (Raylib.IsMouseButtonDown(MouseButton.Right) &&
+            if (global::Fdp.Presentation.Raylib.WindowInput.IsMouseButtonDown(MouseButton.Right) &&
                 Vector2.DistanceSquared(_rightPressScreenPos, screenPos) > RightDragThresholdSq)
             {
                 _rightWasDragged = true;
@@ -210,7 +210,7 @@ namespace GizmoMap.Presentation
 
             // ---- Try to start a new interaction on left press ----------------------------
             // Gate activation: ignore if ImGui is capturing the mouse
-            if (_activeTool == null && !isMouseCaptured && Raylib.IsMouseButtonPressed(MouseButton.Left))
+            if (_activeTool == null && !isMouseCaptured && global::Fdp.Presentation.Raylib.WindowInput.IsMouseButtonPressed(MouseButton.Left))
             {
                 var best = FindTopmostInteractivePrimitive(primitives, worldPos, pickZoom, exclusiveAnchorId, rayOnlyAnchor);
                 if (best.HasValue)
@@ -238,7 +238,7 @@ namespace GizmoMap.Presentation
 
             // ---- Right-click: show context menu for the topmost hit primitive, or canvas ---
             bool contextMenuOpened = false;
-            if (_activeTool == null && Raylib.IsMouseButtonReleased(MouseButton.Right))
+            if (_activeTool == null && global::Fdp.Presentation.Raylib.WindowInput.IsMouseButtonReleased(MouseButton.Right))
             {
                 bool suppressMenu = _rightWasDragged;
                 _rightWasDragged = false;
@@ -312,19 +312,19 @@ namespace GizmoMap.Presentation
             // if the mouse strays over ImGui, otherwise drags would get stuck.
             if (_activeTool != null)
             {
-                if (Raylib.IsMouseButtonDown(MouseButton.Left))
+                if (global::Fdp.Presentation.Raylib.WindowInput.IsMouseButtonDown(MouseButton.Left))
                 {
                     if (delta.X != 0f || delta.Y != 0f)
                         _activeTool.HandleDrag(dragPos, delta);
                 }
 
-                if (Raylib.IsMouseButtonReleased(MouseButton.Left))
+                if (global::Fdp.Presentation.Raylib.WindowInput.IsMouseButtonReleased(MouseButton.Left))
                     _activeTool.HandleClick(dragPos, MouseButton.Left);
 
-                if (Raylib.IsMouseButtonReleased(MouseButton.Right))
+                if (global::Fdp.Presentation.Raylib.WindowInput.IsMouseButtonReleased(MouseButton.Right))
                     _activeTool.HandleClick(dragPos, MouseButton.Right);
 
-                if (!isKeyboardCaptured && Raylib.IsKeyPressed(KeyboardKey.Escape))
+                if (!isKeyboardCaptured && global::Fdp.Presentation.Raylib.WindowInput.IsKeyPressed(KeyboardKey.Escape))
                     _activeTool.HandleKeyPressed(KeyboardKey.Escape);
             }
 
@@ -342,7 +342,7 @@ namespace GizmoMap.Presentation
                 // ⭐ CE-4342 — polled once at the top of HandleInput (HeldModifiers); the masks are the same bits for keys and buttons.
 
                 // Only send raw PRESSED events if ImGui doesn't want the mouse...
-                if (Raylib.IsMouseButtonPressed(MouseButton.Left))
+                if (global::Fdp.Presentation.Raylib.WindowInput.IsMouseButtonPressed(MouseButton.Left))
                 {
                     if (_leftRaw.OnPress(isMouseCaptured))
                         onInteraction?.Invoke(captureToken, GizmoInteractionEventKind.RawInput,
@@ -354,20 +354,20 @@ namespace GizmoMap.Presentation
                 // handing a gizmo a release it never earned (press swallowed by a panel ⇒ suppressed).
                 //   🔴 CE-259n: VertexEditGizmo treats a right-RELEASE as "commit and exit", so an
                 //   unpaired one destroyed the edit on any panel right-click.
-                else if (Raylib.IsMouseButtonReleased(MouseButton.Left))
+                else if (global::Fdp.Presentation.Raylib.WindowInput.IsMouseButtonReleased(MouseButton.Left))
                 {
                     if (_leftRaw.OnRelease())
                         onInteraction?.Invoke(captureToken, GizmoInteractionEventKind.RawInput,
                             worldPos3, (int)MapMouseButton.Left | modifiers, 0x80);
                 }
 
-                if (Raylib.IsMouseButtonPressed(MouseButton.Right))
+                if (global::Fdp.Presentation.Raylib.WindowInput.IsMouseButtonPressed(MouseButton.Right))
                 {
                     if (_rightRaw.OnPress(isMouseCaptured))
                         onInteraction?.Invoke(captureToken, GizmoInteractionEventKind.RawInput,
                             worldPos3, (int)MapMouseButton.Right | modifiers, 0x81);
                 }
-                else if (Raylib.IsMouseButtonReleased(MouseButton.Right))
+                else if (global::Fdp.Presentation.Raylib.WindowInput.IsMouseButtonReleased(MouseButton.Right))
                 {
                     // ⚠ !contextMenuOpened is PRESERVED: the map's own canvas menu consumes the release.
                     if (_rightRaw.OnRelease() && !contextMenuOpened)
@@ -380,7 +380,7 @@ namespace GizmoMap.Presentation
                 // ⭐ CE-3175 — the queue has ONE reader per frame. A host whose MapCanvas already drained it (to route keys to
                 //   its layers) hands the keys on through nextTypedKey; without that, this read found an empty queue and every
                 //   key press — Escape on a backend tool among them — was lost. Standalone (no canvas): Raylib's own queue.
-                StreamTypedKeys(nextTypedKey ?? Raylib.GetKeyPressed, isKeyboardCaptured, modifiers,
+                StreamTypedKeys(nextTypedKey ?? global::Fdp.Presentation.Raylib.WindowInput.GetKeyPressed, isKeyboardCaptured, modifiers,
                     key => onInteraction?.Invoke(captureToken, GizmoInteractionEventKind.RawInput, worldPos3, key, 0x01));
 
                 // =====================================================================
@@ -395,16 +395,16 @@ namespace GizmoMap.Presentation
                 // waiting for a key-up event that the windowing library failed to queue.
                 if (!isKeyboardCaptured)
                 {
-                    if (Raylib.IsKeyReleased(KeyboardKey.Escape))
+                    if (global::Fdp.Presentation.Raylib.WindowInput.IsKeyReleased(KeyboardKey.Escape))
                         onInteraction?.Invoke(captureToken, GizmoInteractionEventKind.RawInput,
                             worldPos3, (int)MapKeyboardKey.Escape | modifiers, 0x00);
-                    if (Raylib.IsKeyReleased(KeyboardKey.Enter))
+                    if (global::Fdp.Presentation.Raylib.WindowInput.IsKeyReleased(KeyboardKey.Enter))
                         onInteraction?.Invoke(captureToken, GizmoInteractionEventKind.RawInput,
                             worldPos3, (int)MapKeyboardKey.Enter | modifiers, 0x00);
-                    if (Raylib.IsKeyReleased(KeyboardKey.Delete))
+                    if (global::Fdp.Presentation.Raylib.WindowInput.IsKeyReleased(KeyboardKey.Delete))
                         onInteraction?.Invoke(captureToken, GizmoInteractionEventKind.RawInput,
                             worldPos3, (int)MapKeyboardKey.Delete | modifiers, 0x00);
-                    if (Raylib.IsKeyReleased(KeyboardKey.Tab))
+                    if (global::Fdp.Presentation.Raylib.WindowInput.IsKeyReleased(KeyboardKey.Tab))
                         onInteraction?.Invoke(captureToken, GizmoInteractionEventKind.RawInput,
                             worldPos3, (int)MapKeyboardKey.Tab | modifiers, 0x00);
 
@@ -412,10 +412,10 @@ namespace GizmoMap.Presentation
                     // that use them as hotkeys (e.g. holding Shift to snap to grid) receive the transitions.
                     void RouteMod(KeyboardKey rlKey, MapKeyboardKey mapKey)
                     {
-                        if (Raylib.IsKeyPressed(rlKey))
+                        if (global::Fdp.Presentation.Raylib.WindowInput.IsKeyPressed(rlKey))
                             onInteraction?.Invoke(captureToken, GizmoInteractionEventKind.RawInput,
                                 worldPos3, (int)mapKey | modifiers, 0x01);
-                        if (Raylib.IsKeyReleased(rlKey))
+                        if (global::Fdp.Presentation.Raylib.WindowInput.IsKeyReleased(rlKey))
                             onInteraction?.Invoke(captureToken, GizmoInteractionEventKind.RawInput,
                                 worldPos3, (int)mapKey | modifiers, 0x00);
                     }

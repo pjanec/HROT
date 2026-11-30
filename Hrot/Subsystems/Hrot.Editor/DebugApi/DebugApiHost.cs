@@ -1381,6 +1381,17 @@ namespace Hrot.Editor.DebugApi
                 return error is null ? Ok(node) : Fail(409, error);
             })));
 
+            // ⭐⭐ CE-1994 (docs/DESIGN_Simulated_User_Input.md) — simulated user input into the REAL UI path (the window hidden or shown, in parallel with a person)
+            static RouteResult Ui(DebugApiService.UiAnswer a) => a.Error is null ? Ok(a.Node) : Fail(a.Status, a.Error);
+            _routes.Add(new("GET", "/ui/input", _ => RunMainResult(s => Ui(s.GetUiInput()))));
+            _routes.Add(new("POST", "/ui/input", ctx => RunMainResult(s => Ui(s.PostUiInput(ctx.Body)))));
+            _routes.Add(new("GET", "/ui/hud", _ => RunMainResult(s => Ui(s.GetUiHud()))));
+            _routes.Add(new("POST", "/ui/hud/click", ctx => RunMainResult(s => Ui(s.ClickUiHud(ctx.Body)))));
+            _routes.Add(new("POST", "/ui/hud/key", ctx => RunMainResult(s => Ui(s.KeyUiHud(ctx.Body)))));
+            _routes.Add(new("POST", "/ui/imgui/activate", ctx => RunMainResult(s => Ui(s.ActivateImGui(ctx.Body)))));
+            _routes.Add(new("POST", "/ui/imgui/type", ctx => RunMainResult(s => Ui(s.TypeImGui(ctx.Body)))));
+            _routes.Add(new("POST", "/ui/imgui/focus", ctx => RunMainResult(s => Ui(s.FocusImGui(ctx.Body)))));
+
             // ⭐ RB-7 (R-4083) — point the operator's panels at a unit, on every host, through SelectEntityCommand → SelectionRequestSystem.
             _routes.Add(new("POST", "/selection", ctx => RunMainResult(s =>
             {

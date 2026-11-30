@@ -53,7 +53,8 @@ public sealed class UiFrameSession : IDisposable
         Raylib.BeginDrawing();
         Fdp.Presentation.Raylib.HiddenWindow.BeginFrame();   // ⭐ CE-4386 — hidden mode: into the off-screen target (no-op otherwise)
         Raylib.ClearBackground(Color.DarkGray);
-        rlImGui.Begin();
+        Fdp.Presentation.Raylib.WindowInput.BeginFrame();   // ⭐ CE-1994 — the rail's frame is a frame too
+        Fdp.Presentation.Raylib.ImGuiInput.Begin();
         try     { draw(); }
         finally { UiFrameAbCompare.EndImGui(); Fdp.Presentation.Raylib.HiddenWindow.EndFrame(); Raylib.EndDrawing(); Fdp.Presentation.Raylib.HiddenWindow.AfterFrame(); FramesRendered++; }
     }

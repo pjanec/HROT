@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-build-state: DESIGN (revised after the independent review, §6 — the §3 rows it overturns are marked)
+build-state: BUILDING — TI-2 built (§9 as built); TI-4 / TI-5 / TI-3 next
 updated: 2026-11-30
-current-answer: §1 the decision; §6 the review and the REVISED decisions (R-1 … R-13) — where §6 and §2/§3 disagree, §6 wins; §8 (coordinator) — where test input enters and the rows TI-1…TI-5
+current-answer: §9 AS BUILT (TI-2) — where §9 and §2/§6/§7 disagree, §9 wins; §1 the decision; §6 the review and the REVISED decisions (R-1 … R-13) — where §6 and §2/§3 disagree, §6 wins; §8 (coordinator) — where test input enters and the rows TI-1…TI-5
 stale-below: nothing
 known-rot: §3 U-1 (BeginFrame by the canvas — superseded by R-8), U-3 (position rule — R-7 + §7.1), U-6 (ImGui order — R-3), U-7 (/ui prefix — R-1), U-9 (answered — R-5); §6 R-12 (withdrawn — §7.1). §2 is redrawn to the revision
 known-conflict: none
@@ -266,3 +266,53 @@ The one red (`tr-device-replica-drop`) fails on S too. The map (file:line): S is
 | **TI-3** | **input record / replay**: `InjectedInput` records every applied event per frame (hardware and injected — it is the one place that sees both) to a file on request (`POST /ui/input/record {start|stop}`); `POST /ui/input/replay {file}` queues it back frame by frame. A bug report attaches the file. ⚠ Best effort: the sim is real time in a person's run, so a replay reproduces the INPUT, not the outcome — when the outcome matters, the bug becomes a TI-4 scenario | ui | after TI-2; ui designs the file format (UML here) |
 | **TI-4** | **`ui:` do-row** in `checks.json`: `{"do":"ui","hud":"POWER"}` · `{"do":"ui","key":"B"}` · `{"do":"ui","imgui":"Properties/Apply"}` — calls layer ①②'s service; a scenario carrying one is marked `"windowed": true` and runs in the windowed (xvfb) verify run; headless ⇒ the row REFUSES (never a silent skip) | ui (cross-lane edit of `DESIGN_Scenario_Regression.md` §3 grammar, said) | after TI-2 |
 | **TI-5** | `dv-hud-click`: a windowed scenario — possess Observer, `ui: hud POWER`, expect the designator ON — the regression that would have caught CE-1993 through the WHOLE path (hit test included); red-proved by reverting the CE-1993 registration | ui | with TI-4 |
+
+## 9. AS BUILT — TI-2 (ui, `2026-11-30`) *(supersedes §2's class picture and §6 R-5 / R-6 / R-8 where they differ)*
+
+```mermaid
+classDiagram
+  direction LR
+  class IWindowHardware { <<NEW, GizmoMap.Presentation>> levels · edges · the key and char QUEUES · mouse · wheel }
+  class RaylibHardware { <<NEW>> THE one reader of raylib's keyboard / mouse }
+  class InputFrame { <<NEW>> BeginFrame() · Enqueue / PressKey / HoldKey / Click / Type · IsKeyDown… · GetKeyPressed (one cursor) · KeysPressedThisFrame · LastApplied }
+  class WindowInput { <<NEW, static>> Current : InputFrame — one per process · BeginFrame() · raylib-named reads }
+  class ImGuiInput { <<NEW>> Begin() — rlImGui's NewFrame + FrameEvents, reading WindowInput }
+  class ImGuiElements { <<NEW>> Resolve(path) · Activate(path) · Focus(window) — cimgui internals }
+  class RaylibInputProvider { <<existing>> now reads WindowInput }
+  class HudInput { <<NEW, Hrot.Presentation>> List · Click · Key — by element name }
+  class MapViewModeLayer { <<existing>> + Possession (found via ViewControl) }
+  class DebugApiService { <<existing, partial UiInput>> /ui/input · /ui/hud · /ui/imgui }
+  RaylibHardware ..|> IWindowHardware
+  InputFrame o-- IWindowHardware
+  WindowInput --> InputFrame
+  RaylibInputProvider --> WindowInput
+  ImGuiInput --> WindowInput
+  HudInput --> InputFrame : Click / Key inject
+  DebugApiService --> HudInput
+  DebugApiService --> ImGuiElements
+  DebugApiService --> MapViewModeLayer : the station
+```
+*What the picture shows that §2 did not:* the injection is NOT a decorator over the provider — it sits BELOW every reader, in the lowest raylib + ImGui assembly
+(`GizmoMap.Presentation`, beside `ImGuiRenderer`), because ImGui's feed and the gizmo layer live there or below `Fdp.Presentation`, where a provider decorator
+could not reach. ⇒ every provider instance (the editor's, the Player's, the `MapCanvas` fallback, the Replay Browser's per-frame one) reads the SAME frame BY
+CONSTRUCTION — no factory needed, R-5 answered more strongly than planned.
+
+| design | as built | why |
+|---|---|---|
+| §2 / U-1: an `InjectedInput` decorator, one factory | ⭐ `InputFrame` under `WindowInput` (static, one per process); `RaylibInputProvider` reads it | the decorator could not reach ImGui (R-3) or `DebugGizmoLayer` (22 direct reads) — both below `Fdp.Presentation` |
+| R-4: route every direct reader | ✅ 41 reads in 8 files retargeted to `WindowInput` (raylib's names, same signatures); the rail `NoProductSource_ReadsRaylibsKeyboardOrMouse_ExceptThroughTheOneInputFrame` scans `Hrot/`, `FDP/Engine`, `FDP/Toolkits`, `GizmoMap.Presentation`; ⚠ allowed: the Windows click latch's 3 button reads (it compensates the HARDWARE before the frame); demos / examples / Stride are not the product | user: *"nothing should read keyboard and mouse directly"* |
+| R-3: ImGui reads the wrapped input | ✅ `ImGuiInput.Begin` replaces `rlImGui.Begin` in all 5 loops (ClusterRunner, `FdpApplication`, the Player, the GizmoMap viewer, the frame-rail session); keys sent as LEVEL changes (a sub-frame tap goes down then up — rlImGui's press-queue / released pair left it stuck) | one input for the map and every panel; WantCaptureMouse judged where an injected click aims (R-2) |
+| R-6: every provider member | ✅ by construction: the provider's members all read the frame; `MouseDelta` = hardware + the injected move; `GetKeyPressed` pops ONE shared cursor over the frame's snapshot (raylib's semantics — two consumers still share the queue, as before); ImGui reads the snapshot without popping | — |
+| R-8: one `BeginFrame` per process frame | ✅ at each loop's top, beside the click latch | — |
+| U-2: a click = move, down, up | ✅ move at frame n, button down n+1, up n+2 — ImGui's capture (a frame behind) has seen the pointer there before the press | measured in `AClick_MovesFirst_…` |
+| R-1 `/ui` UI-side | ✅ `DebugApiRouteSides.UiPrefixes` + the rail `DebugApiRouteSidesTests` (it did not exist, though the class doc named it) | — |
+| R-2: 409 "occluded by a panel" BEFORE the click | ⚠ NOT a pre-check — ImGui's window rectangles are not reachable through the public API. ⭐ Post hoc: `/ui/hud/click` answers `clicksBefore`; `GET /ui/hud`'s `clicks` rises only when the press hit a chip (a press ImGui captured does not) | said in `/help` |
+| R-9: a job timeout ⇒ 503 | ⚠ NOT built — headless answers 501 (`WindowInput.Running`); a MINIMISED window may still stall a UI-queue job | open, filed with the next rows |
+| R-10: the keymap's chord | ✅ `HudInput.Key` presses the chord bound to the element's action (modifiers held around it); a mouse / pad binding ⇒ 409; the click uses the button bound to Fire | — |
+| R-11: the station's own view size | ✅ `VirtualPanelAdapter.LastViewSize` (the viewport the last bound frame hit-tested at); the route refuses until one bound frame drew the HUD | — |
+| §7.1 the injected-click marker | ⚠ NOT built | follow-up |
+| §7.2 option A — measured | ✅ in a real (headless) ImGui context: activation WITHOUT `NavEnableKeyboard`, a child window's seed (`"%s/%s_%08X"`), `##` / `###` labels, an integer `PushID` (`#3`), a checkbox — 6 rails green | the design's three "measure before building" rows are settled |
+
+**Rails (all green):** `WindowInputTests` (9: press / click / merge / position rule / queues / held-key timeout / delays / 0 B / the direct-read scan) ·
+`ImGuiElementsTests` (6) · `PossessionStationTests.CE1994_AHudButtonByName_…` (U-R2: list, click POWER → the switch ON through the station's own hit test,
+key RANGE → the press, every refusal) · `DebugApiRouteSidesTests` · the existing `PossessionStationTests` (110 in the class run, unchanged).
