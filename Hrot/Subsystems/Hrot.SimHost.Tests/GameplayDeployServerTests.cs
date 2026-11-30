@@ -1168,7 +1168,10 @@ namespace Hrot.SimHost.Tests
             // what creation + SeatPresetSystem would do: the vehicle with its two device stations (6 ← Driver 5, 7 ← Gunner 3), the driver aboard
             var vehicle = Materialise(0);
             _w.AddComponent(vehicle, new Hrot.Common.CabinOf { Cabin = new FixedString32("cabin-1") });
-            var st = new CarrierStations { StationMask = (ushort)((1 << 6) | (1 << 7)) };
+            // ⭐ and the roof-ring MOUNT (4 ← Gunner 3), EMPTY in a cabin (type 122 starts it with nothing): the gunner's seat operates TWO stations — his answer must
+            //   find the designator at 7, not wait for ever on the empty 4 (📐 tr-cabin-checkin found it; ⛔ before, the first station operated by the seat decided)
+            var st = new CarrierStations { StationMask = (ushort)((1 << 4) | (1 << 6) | (1 << 7)) };
+            st.Seats[4] = new Fdp.Toolkit.Behavior.Components.StationSeat { OperatedBy = 3 };
             st.Seats[6] = new Fdp.Toolkit.Behavior.Components.StationSeat { OperatedBy = 5 }; st.Seats[7] = new Fdp.Toolkit.Behavior.Components.StationSeat { OperatedBy = 3 };
             _w.AddComponent(vehicle, st);
             _w.AddComponent(vehicle, new PassengerBuffer());

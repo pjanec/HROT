@@ -78,6 +78,8 @@ namespace Hrot.Editor.Director
         /// <summary>⭐ backend (LV-3, DESIGN_Scenario_Regression.md) — the devices the deploy server made with his man, in the request's order
         /// (<see cref="Hrot.Gameplay.DeployFlowSystem.DeviceNetIds"/>); empty before he plays.</summary>
         public IReadOnlyList<int> DeviceNetIds => _devices;
+        /// <summary>⭐ CE-4750 — the device his CABIN position's seat operates (the deploy answer's <c>SeatDeviceNetId</c>); 0 when none.</summary>
+        public int SeatDeviceNetId => _seatDevice;
         /// <summary>The service accepted this run's attempt (StartAttempt answered): a verdict will be recorded.</summary>
         public bool AttemptStarted => _attemptStarted;
 
@@ -92,7 +94,7 @@ namespace Hrot.Editor.Director
         private string _runId = "", _attemptId = ""; private int _attemptSeq;
         private bool _attemptStarted, _requested, _sawRequesting, _giveUp, _wasPlaying;
         private Guid _loadExercise, _loadRequest; private long _loadDeadline;
-        private int _manNet; private IReadOnlyList<int> _devices = Array.Empty<int>(); private double _simStart; private DateTime _startedUtc;
+        private int _manNet; private IReadOnlyList<int> _devices = Array.Empty<int>(); private int _seatDevice; private double _simStart; private DateTime _startedUtc;
         private AttemptDraft? _draft;
 
         public TrainingFlow(string stationId, LocalSeat seat, TrainingFlowEnv env)
@@ -175,12 +177,18 @@ namespace Hrot.Editor.Director
             if (!r.Ok) { if (r.Refusal!.Code != RefusalCode.Unavailable) { LastRefusal = r.Refusal.Message; LastRefusalCode = r.Refusal.Code.ToString(); } _waitRetryAt = _now() + RetryMs; return; }
             var info = r.Value!;
             _cursor = info.CheckIn;                              // the cursor: the last check-in this flow HANDLED (a lost answer is delivered again, never skipped)
+            // ⭐ CE-4750 (backend, cross-lane) — a CABIN has one seat per POSITION, each bound to the same cabin id: a seat takes only the check-in for ITS
+            //   position (the position's seat number = this seat's station index; a catalogue with node ids gives node | seat << 16, one without the bare seat)
+            if (info.Position is { } pos && SeatOf(pos.SeatStation) != _seat.Station.Index) { _waitRetryAt = _now(); return; }
             _checkIn = info; Mode = TrainingFlowMode.InstructorLed;
             _session = new SessionToken(info.SessionId); _trainee = info.Trainee.Key;
             ResetRun();
             LastRefusal = "";
             State = TrainingFlowState.WaitingLive;
         }
+
+        /// <summary>The seat number of a cabin position's seat station (the high 16 bits when it carries the node, else the bare number).</summary>
+        private static int SeatOf(long seatStation) => seatStation > 0xFFFF ? (int)((ulong)seatStation >> 16) : (int)seatStation;
 
         private void CancelWait()
         {
@@ -371,13 +379,23 @@ namespace Hrot.Editor.Director
                 }
                 if (sf.State != DeployFlowState.Choosing) return;   // the seat reads the server's offers first
                 if (!TryFindSpawn(out var side, out int roleNet, out int pointNet, out string why)) { FailSpawn(why); return; }
+                // ⭐ CE-4750 (backend, cross-lane) — a CABIN check-in (it names a position): the man is seated in the cabin's vehicle and OPERATES his position's
+                //   seat device; never possessed (TST-10). The vehicle: the station's type, at its spawn point for this scenario (made by the first in)
+                if (_checkIn?.Position is { } position)
+                {
+                    var cabinDef = _env.Host()?.Stations.Station(_checkIn.Station);
+                    int vehicleSpawn = cabinDef?.Vehicle?.Spawn is { } spawns && spawns.TryGetValue(_scenarioPath, out var key) ? NetOfRefKey(key) : 0;
+                    if (!sf.RequestCabin(side, roleNet, _trainee, _checkIn.CheckIn, _checkIn.Station, position.VehicleSeat, cabinDef?.Vehicle?.Type ?? 0, vehicleSpawn, DevicesOf(_checkIn)))
+                    { FailSpawn("the deploy flow refused the cabin request"); return; }
+                    _requested = true; return;
+                }
                 if (!sf.RequestTraining(side, roleNet, pointNet, _trainee, _checkIn?.CheckIn ?? CheckInOfSelf(), DevicesOf(_checkIn))) { FailSpawn("the deploy flow refused the request"); return; }
                 _requested = true; return;
             }
             if (sf.State is DeployFlowState.Requesting or DeployFlowState.TakingControl) _sawRequesting = true;
             if (sf.State == DeployFlowState.Playing)
             {
-                _manNet = sf.UnitNetId; _devices = sf.DeviceNetIds; _wasPlaying = true;
+                _manNet = sf.UnitNetId; _devices = sf.DeviceNetIds; _seatDevice = sf.SeatDeviceNetId; _wasPlaying = true;
                 BeginAttempt();
                 State = TrainingFlowState.Running;
                 return;
@@ -426,6 +444,17 @@ namespace Hrot.Editor.Director
                 if (pointNet == 0) { why = $"the scenario has no spawn point '@{start}'"; return false; }
             }
             return true;
+        }
+
+        /// <summary>The network id of the entity whose <c>RefKey</c> is <paramref name="key"/> (a leading <c>@</c> allowed); 0 when none.</summary>
+        private int NetOfRefKey(string key)
+        {
+            var world = _env.World();
+            string k = key.TrimStart('@');
+            if (world is null || k.Length == 0 || !world.IsComponentTypeRegistered<RefKey>() || !world.IsComponentTypeRegistered<NetworkIdentity>()) return 0;
+            foreach (var e in world.Query().With<RefKey>().With<NetworkIdentity>().Build())
+                if (world.GetComponentRO<RefKey>(e).Value.ToString() == k) return world.GetComponentRO<NetworkIdentity>(e).Value;
+            return 0;
         }
 
         private void BeginAttempt()
@@ -598,7 +627,7 @@ namespace Hrot.Editor.Director
 
         private void ResetRun(bool keepStep = false)
         {
-            _runId = ""; _attemptId = ""; _manNet = 0; _devices = Array.Empty<int>(); _replicaSaid = Array.Empty<byte>(); _giveUp = false; _wasPlaying = false; _requested = false; _sawRequesting = false; _attemptStarted = false;
+            _runId = ""; _attemptId = ""; _manNet = 0; _devices = Array.Empty<int>(); _seatDevice = 0; _replicaSaid = Array.Empty<byte>(); _giveUp = false; _wasPlaying = false; _requested = false; _sawRequesting = false; _attemptStarted = false;
             if (!keepStep && Mode != TrainingFlowMode.InstructorLed) { _step = null; _briefing = null; _scenarioPath = ""; _content = null; }
             Verdict = null; _draft = null;
         }

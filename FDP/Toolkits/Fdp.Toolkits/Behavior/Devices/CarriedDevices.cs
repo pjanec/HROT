@@ -70,6 +70,22 @@ namespace Fdp.Toolkit.Behavior.Devices
             return n;
         }
 
+        /// <summary>
+        /// ⭐⭐ The ONE rule for WHICH station's devices a station operates (DESIGN_Scenario_Regression.md §16, user-approved 2026-11-30): the station of the BODY
+        /// it holds (its body-mode <see cref="PossessedBy"/> row) — else its OWN id (<paramref name="own"/>: a training CABIN seat holds no body, TST-10, yet operates
+        /// its position's seat device). With a body the two are the same id, so nothing changes there. The device's own <c>Operated</c> row stays the authority:
+        /// a station reaches only what names it. Null when neither is known. ⭐ The scripted station and the interactive <c>PossessionStation</c> both call this.
+        /// </summary>
+        public static StationId? StationOf(EntityRepository w, Entity body, StationId? own)
+        {
+            if (!body.IsNull && w.IsAlive(body) && w.IsComponentTypeRegistered<PossessedBy>() && w.HasComponent<PossessedBy>(body))
+            {
+                ref readonly var row = ref w.GetComponentRO<PossessedBy>(body);
+                if (StationBody.IsBodyMode(row.Mode)) return row.StationNodeId;
+            }
+            return own;
+        }
+
         /// <summary>The device's network id (what a view binds to, D-41), or 0.</summary>
         public static long NetIdOf(EntityRepository w, Entity d)
             => w.IsComponentTypeRegistered<NetworkIdentity>() && w.HasComponent<NetworkIdentity>(d) ? w.GetComponentRO<NetworkIdentity>(d).Value : 0;

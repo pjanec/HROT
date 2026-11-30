@@ -89,6 +89,9 @@ namespace Hrot.Editor.Director
         /// The verifier maps a row name to that id (its accepted check-in) and asks here when <see cref="TraineeMan"/> knows none.</summary>
         int? TraineeManById(string checkInId) => null;
 
+        /// <summary>⭐ CE-4750 (FS-G8, backend) — <c>who: "cabin:&lt;cabin id&gt;"</c>: the network id of the vehicle carrying <c>CabinOf.Cabin == cabin</c>; null = none (yet, or gone).</summary>
+        int? CabinVehicle(string cabin) => null;
+
         /// <summary>⭐ CE-4723 (TG-5) — a verify run begins: the host builds its fresh training host. No-op where there is none.</summary>
         void BeginTrainingRun() { }
 
@@ -351,7 +354,7 @@ namespace Hrot.Editor.Director
                     var specs = a.Is is JsonArray many ? many.Select(x => a with { Is = x?.DeepClone() }) : new[] { a };
                     // ⭐ CE-4732 (backend, cross-lane) — "trainee:<row>" is no NAME the world's unit table knows (the man exists only after the check-in):
                     //   it is resolved by UnitsNamed and read per unit below, as the field cue reads it. ⛔ Before, a live near / task cue on it read false.
-                    if (_w.World is { } world && !TraineeRef.Is(a.Who ?? "")) return Lasted(c, -1, specs.Any(s => AnchorBook.HoldsFor(s, world, _w.Units, _w.BehaviourName))) ? _rel : null;
+                    if (_w.World is { } world && !TraineeRef.Is(a.Who ?? "") && !CabinRef.Is(a.Who)) return Lasted(c, -1, specs.Any(s => AnchorBook.HoldsFor(s, world, _w.Units, _w.BehaviourName))) ? _rel : null;
                     // ⭐ RT-5 (R-3094) — a world with no repository (the cluster tier reads a node over HTTP): the SAME value comparisons
                     //   (AnchorBook's TaskHolds / SideHolds / HealthHolds / EmbarkHolds / GestureHolds, CE-4117 N6) on the unit's dumped components.
                     //   ⛔ Before, every near / task / side / health / embark / gesture cue silently read false there.
@@ -832,6 +835,15 @@ namespace Hrot.Editor.Director
             return null;
         }
 
+        /// <summary>⭐ CE-4750 — the device <paramref name="man"/>'s cabin seat operates, from the flow that ran him; null when none.</summary>
+        private int? SeatDeviceOfMan(int man)
+        {
+            if (_w.TrainingSeats is not { } seats) return null;
+            for (int s = 1; s <= Math.Max(seats.Count, 8); s++)
+                if (seats.ExistingFlow(s) is { } f && f.ManNetId == man) return f.SeatDeviceNetId > 0 ? f.SeatDeviceNetId : null;
+            return null;
+        }
+
         /// <summary>⭐ CE-4726c — <c>trainee:flow(n)</c>: the man station n's training flow spawned (the flow's own check-in has no row name); null when there is none yet.</summary>
         private int? FlowManOf(string row)
         {
@@ -839,11 +851,17 @@ namespace Hrot.Editor.Director
             return _w.TrainingSeats?.ExistingFlow(n) is { ManNetId: > 0 } f ? f.ManNetId : null;
         }
 
-        private IEnumerable<int> UnitsNamed(string who)
+        internal IEnumerable<int> UnitsNamed(string who)
         {
+            if (who.StartsWith(CabinRef.Prefix, StringComparison.Ordinal))   // ⭐ CE-4750 (FS-G8) — the cabin's vehicle, found by CabinOf (none ⇒ no unit)
+            {
+                if (_w.CabinVehicle(who.Substring(CabinRef.Prefix.Length)) is { } vehicle) yield return vehicle;
+                yield break;
+            }
             if (TraineeRef.Is(who))   // ⭐ CE-4723 (TG-4) — the man a check-in brought, through the world's seam (none yet ⇒ no unit)
             {
                 if (ManOfCheckIn(TraineeRef.CheckInOf(who)) is not { } man) yield break;
+                if (TraineeRef.IsSeat(who)) { if (SeatDeviceOfMan(man) is { } seatDevice) yield return seatDevice; yield break; }   // ⭐ CE-4750 — his cabin seat's device
                 int device = TraineeRef.DeviceOf(who);
                 if (device == 0) { yield return man; yield break; }
                 if (DeviceOfMan(man, device) is { } d) yield return d;   // ⭐ backend (LV-3) — trainee:<row>/device:<n>
@@ -1687,7 +1705,7 @@ namespace Hrot.Editor.Director
             {
                 // ⭐ CE-4726c — the man a station's training flow spawned for it is the one the body / control rows drive (SE-3: the seat possessed him; the scripted station adopts)
                 if (st.Kind is "body" or "control" or "view" or "click" && _w.TrainingSeats?.ExistingFlow(st.Station) is { ManNetId: > 0 } flowOf && station.BodyId != flowOf.ManNetId) station.Adopt(flowOf.ManNetId);
-                int? IdOf(string? name) => name == null ? null : TraineeRef.Is(name) ? ManOfCheckIn(TraineeRef.CheckInOf(name)) : _w.Named().Where(x => string.Equals(x.Name, name, StringComparison.Ordinal)).Select(x => (int?)x.Id).FirstOrDefault();
+                int? IdOf(string? name) => name == null ? null : TraineeRef.Is(name) || CabinRef.Is(name) ? _book.UnitsNamed(name).Select(x => (int?)x).FirstOrDefault() : _w.Named().Where(x => string.Equals(x.Name, name, StringComparison.Ordinal)).Select(x => (int?)x.Id).FirstOrDefault();
                 why = st.Kind switch
                 {
                     "possess" => IdOf(st.Who) is { } who ? station.Possess(who) : NoMan(st.Who, "unit"),

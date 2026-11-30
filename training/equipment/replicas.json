@@ -64,6 +64,21 @@
       "params": {
         "zoom": 10
       }
+    },
+    {
+      "id": "B-X01",
+      "name": "Binoculars (virtual, OUT OF SERVICE)",
+      "kind": "binoculars",
+      "deviceType": 641,
+      "active": false,
+      "tracker": null,
+      "calibration": null,
+      "driver": {
+        "type": "virtual"
+      },
+      "maintenance": null,
+      "version": 1,
+      "params": null
     }
   ]
 }

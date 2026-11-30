@@ -1,0 +1,129 @@
+{
+  "$doc": "tr-cabin-checkin: live; no golden.",
+  "runFor": 14,
+  "live": true,
+  "do": [
+    {
+      "name": "bound2",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 2,
+          "id": "cabin-1"
+        }
+      }
+    },
+    {
+      "name": "bound3",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 3,
+          "id": "cabin-1"
+        }
+      }
+    },
+    {
+      "name": "drv",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "cabin-1",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "position": "Driver"
+        }
+      }
+    },
+    {
+      "name": "gun",
+      "at": 2,
+      "training": {
+        "checkIn": {
+          "station": "cabin-1",
+          "trainee": {
+            "militaryId": "DEV-002"
+          },
+          "position": "Gunner"
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the driver's check-in is accepted",
+      "on": "training",
+      "path": "refusal(drv).code",
+      "op": "==",
+      "value": null,
+      "after": "drv",
+      "atEnd": true
+    },
+    {
+      "name": "the gunner's check-in is accepted",
+      "on": "training",
+      "path": "refusal(gun).code",
+      "op": "==",
+      "value": null,
+      "after": "gun",
+      "atEnd": true
+    },
+    {
+      "name": "station 2's flow runs",
+      "on": "training",
+      "path": "flow(2).state",
+      "op": "==",
+      "value": "running",
+      "after": "drv",
+      "atEnd": true
+    },
+    {
+      "name": "station 3's flow runs",
+      "on": "training",
+      "path": "flow(3).state",
+      "op": "==",
+      "value": "running",
+      "after": "gun",
+      "atEnd": true
+    },
+    {
+      "name": "the driver is embarked",
+      "on": "field",
+      "who": "trainee:drv",
+      "path": "IsEmbarkedTag.Seat",
+      "op": ">=",
+      "value": 0,
+      "after": "drv"
+    },
+    {
+      "name": "the gunner is embarked",
+      "on": "field",
+      "who": "trainee:gun",
+      "path": "IsEmbarkedTag.Seat",
+      "op": ">=",
+      "value": 0,
+      "after": "gun"
+    },
+    {
+      "name": "the driver is never possessed as a body",
+      "never": {
+        "on": "field",
+        "who": "trainee:drv",
+        "path": "PossessedBy.Mode",
+        "op": "==",
+        "value": "Fps"
+      }
+    },
+    {
+      "name": "the gunner is never possessed as a body",
+      "never": {
+        "on": "field",
+        "who": "trainee:gun",
+        "path": "PossessedBy.Mode",
+        "op": "==",
+        "value": "Fps"
+      }
+    }
+  ]
+}

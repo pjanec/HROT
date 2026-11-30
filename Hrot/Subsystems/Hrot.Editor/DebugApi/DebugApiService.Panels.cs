@@ -159,7 +159,8 @@ namespace Hrot.Editor.DebugApi
         public Hrot.Editor.Director.ScriptedStation ScriptedStation
             => _scriptedStation ??= new Hrot.Editor.Director.ScriptedStation(() => _world, id => PostPossess(id).error, ScriptedHudFrame,
                 // ⭐ SD-S5e (do: body) — the body's control frames through the SAME service POST /entities/{id}/control uses
-                (id, frame) => Orders().Control(id, frame) is var r && r.Accepted ? null : r.Detail);
+                (id, frame) => Orders().Control(id, frame) is var r && r.Accepted ? null : r.Detail,
+                () => TrainingSeatsInUse?.StationOf(1));   // ⭐ §16 — its own id: a body-less cabin seat operates its position's device
 
         // ⭐ CE-4724 (DESIGN_Scenario_Regression §12 ST2-3) — stations 2…8: each a ScriptedStation (unchanged) over an EntityOrders view whose Station is
         //   StationId.Of(the unit's node, n − 1). Created on first use. ⛔ No HttpControlledUnits.Mark: that makes the MAP's own station 1 follow the unit.
@@ -172,7 +173,8 @@ namespace Hrot.Editor.DebugApi
             if (n < 2 || n > Hrot.Editor.Director.ScenarioChecks.MaxScriptedStations) return null;
             return _furtherStations[n - 2] ??= new Hrot.Editor.Director.ScriptedStation(() => _world,
                 id => OrdersAsStation(n, id).Possess(id) is var r && r.Accepted ? null : r.Detail, ScriptedHudFrame,
-                (id, frame) => OrdersAsStation(n, id).Control(id, frame) is var r && r.Accepted ? null : r.Detail);
+                (id, frame) => OrdersAsStation(n, id).Control(id, frame) is var r && r.Accepted ? null : r.Detail,
+                () => TrainingSeatsInUse?.StationOf(n));   // ⭐ §16 (cabins) — its own id, StationId.Of(node, n − 1)
         }
 
         /// <summary>⭐ CE-4724 — station 1 and every further station created so far (what the verifier ticks each frame).</summary>

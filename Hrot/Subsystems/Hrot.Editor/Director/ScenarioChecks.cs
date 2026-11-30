@@ -305,7 +305,7 @@ namespace Hrot.Editor.Director
                 .Concat(Expect.SelectMany(e => e.Cue.Names()))
                 .Concat(Do.Where(a => a.Station == null && a.Training == null && a.Clock == null && a.Replica == null).Select(a => a.Who))   // ⭐ backend (FS-G6) — a replica row names a replica id, no unit
                 .Concat(Do.Where(a => a.Station != null).SelectMany(a => new[] { a.Station!.Who, a.Station.AimAt }).Where(n => n != null).Select(n => n!))   // ⭐ S1e-2
-                .Where(n => !TraineeRef.Is(n))   // ⭐ CE-4723 (TG-4) — "trainee:<check-in>" is a man the trainee brings, resolved at run time, not a unit of the scenario
+                .Where(n => !TraineeRef.Is(n) && !CabinRef.Is(n))   // ⭐ CE-4723 (TG-4) — "trainee:<check-in>" is a man the trainee brings, resolved at run time, not a unit of the scenario
                 .Distinct(StringComparer.Ordinal);
     }
 
