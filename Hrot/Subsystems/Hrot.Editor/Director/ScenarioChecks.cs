@@ -178,6 +178,10 @@ namespace Hrot.Editor.Director
         public System.Numerics.Vector3? WalkPoint { get; init; }
         /// <summary>⭐ SD-S5e <c>body</c>: presses the body's USE (F / E) once on this unit (its name) — the primary verb the one rule offers (Take, Board, Open …).</summary>
         public string? UseOn { get; init; }
+        /// <summary>⭐ CE-4777 (§19) <c>control</c>: <c>handles: {traverse, elevation}</c> (each −1…1) — the cabin gunner's handles, for <see cref="For"/> s (0 = until changed); the device's look is then the
+        /// <see cref="Fdp.Toolkit.Behavior.Devices.HandlesLookAdapter"/>'s, relative to its mount. <see cref="HandlesSet"/> with a null <see cref="Handles"/> is <c>handles: null</c> — the look goes back to the station.</summary>
+        public (float Traverse, float Elevation)? Handles { get; init; }
+        public bool HandlesSet { get; init; }
     }
 
     /// <summary>
@@ -886,7 +890,7 @@ namespace Hrot.Editor.Director
                 return new StationAction { Kind = "view", Station = StationOf(vo, where, problems), Who = source == "none" ? null : source };
             }
             if (a["control"] is not JsonObject co) { problems.Add($"{where}: control is {{station, press | axis | aim, for}}"); return null; }
-            foreach (var (k, _) in co) if (k is not ("station" or "press" or "axis" or "aim" or "for" or "hold" or "release")) problems.Add($"{where}: control: unknown key '{k}'");
+            foreach (var (k, _) in co) if (k is not ("station" or "press" or "axis" or "aim" or "for" or "hold" or "release" or "handles")) problems.Add($"{where}: control: unknown key '{k}'");
             var hold = Names(co["hold"], $"{where}: control.hold", problems);
             var release = Names(co["release"], $"{where}: control.release", problems);
             var press = new List<string>();
@@ -916,10 +920,19 @@ namespace Hrot.Editor.Director
                     aimPoint = new System.Numerics.Vector3((float)p[0]!.GetValue<double>(), (float)p[1]!.GetValue<double>(), p.Count > 2 ? (float)p[2]!.GetValue<double>() : 0f); break;
                 default: problems.Add($"{where}: control.aim is a unit's name or a point [x, y, z]"); break;
             }
+            (float, float)? handles = null; bool handlesSet = co.ContainsKey("handles");
+            if (co["handles"] is { } hn)
+            {
+                if (hn is JsonObject ho && ho.All(kv => kv.Key is "traverse" or "elevation")
+                    && (ho["traverse"] is null || (ho["traverse"] is JsonValue tv && tv.TryGetValue<double>(out double tr) && tr is >= -1d and <= 1d))
+                    && (ho["elevation"] is null || (ho["elevation"] is JsonValue ev && ev.TryGetValue<double>(out double el) && el is >= -1d and <= 1d)))
+                    handles = ((float)(ho["traverse"]?.GetValue<double>() ?? 0d), (float)(ho["elevation"]?.GetValue<double>() ?? 0d));
+                else problems.Add($"{where}: control.handles is {{traverse, elevation}} (each -1…1) or null");
+            }
             double forS = co["for"] is JsonValue fv2 && fv2.TryGetValue<double>(out double fs) ? fs : 0d;
             if (co["for"] is not null && !(forS > 0d)) problems.Add($"{where}: control.for is seconds (> 0)");
-            if (press.Count == 0 && axes.Count == 0 && hold.Count == 0 && release.Count == 0 && aimAt == null && aimPoint == null) problems.Add($"{where}: control needs press, axis or aim (or hold, release)");
-            return new StationAction { Kind = "control", Station = StationOf(co, where, problems), Press = press, Axes = axes, AimAt = aimAt, AimPoint = aimPoint, For = forS, Hold = hold, Release = release };
+            if (press.Count == 0 && axes.Count == 0 && hold.Count == 0 && release.Count == 0 && aimAt == null && aimPoint == null && !handlesSet) problems.Add($"{where}: control needs press, axis or aim (or hold, release, handles)");
+            return new StationAction { Kind = "control", Station = StationOf(co, where, problems), Press = press, Axes = axes, AimAt = aimAt, AimPoint = aimPoint, For = forS, Hold = hold, Release = release, Handles = handles, HandlesSet = handlesSet };
         }
 
         /// <summary>SD-S4c - a button name or a list of them (<c>control.hold</c> / <c>release</c>).</summary>

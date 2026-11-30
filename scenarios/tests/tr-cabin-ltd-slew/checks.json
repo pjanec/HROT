@@ -1,6 +1,6 @@
 {
   "$doc": "tr-cabin-ltd-slew: live; no golden.",
-  "runFor": 8,
+  "runFor": 20,
   "live": true,
   "do": [
     {
@@ -68,6 +68,48 @@
           1
         ]
       }
+    },
+    {
+      "name": "dview",
+      "at": 3.5,
+      "view": {
+        "station": 2,
+        "source": "trainee:drv/seat"
+      }
+    },
+    {
+      "name": "handles",
+      "at": 6,
+      "control": {
+        "station": 3,
+        "handles": {
+          "traverse": 1
+        },
+        "for": 2
+      }
+    },
+    {
+      "name": "still",
+      "at": 8.5,
+      "control": {
+        "station": 3,
+        "handles": {
+          "traverse": 0,
+          "elevation": 0
+        }
+      }
+    },
+    {
+      "name": "turn",
+      "at": 9,
+      "control": {
+        "station": 2,
+        "axis": {
+          "0": 0.5,
+          "1": 0.3
+        },
+        "for": 4
+      }
     }
   ],
   "expect": [
@@ -82,14 +124,47 @@
       "after": "aimed+1"
     },
     {
-      "name": "the hull does not turn",
+      "name": "the hull does not turn while the gunner aims",
+      "never": {
+        "on": "heading",
+        "who": "cabin:cabin-1",
+        "frame": "world",
+        "since": "gview",
+        "op": ">",
+        "value": 2
+      },
+      "before": "turn"
+    },
+    {
+      "name": "the handles slew the designator relative to its mount",
       "on": "heading",
-      "who": "cabin:cabin-1",
-      "frame": "world",
-      "since": "gview",
+      "who": "trainee:gun/seat",
+      "frame": "mount",
+      "since": "handles",
+      "op": ">",
+      "value": 30,
+      "after": "handles"
+    },
+    {
+      "name": "handles still: the designator does not turn relative to its mount",
+      "on": "heading",
+      "who": "trainee:gun/seat",
+      "frame": "mount",
+      "since": "still",
       "op": "<",
-      "value": 2,
-      "after": "aimed+1",
+      "value": 3,
+      "after": "turn",
+      "atEnd": true
+    },
+    {
+      "name": "handles still: the designator turns with the hull in the world",
+      "on": "heading",
+      "who": "trainee:gun/seat",
+      "frame": "world",
+      "since": "still",
+      "op": ">",
+      "value": 60,
+      "after": "turn",
       "atEnd": true
     }
   ]

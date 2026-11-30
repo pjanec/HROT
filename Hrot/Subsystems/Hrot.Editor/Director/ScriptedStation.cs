@@ -49,6 +49,20 @@ namespace Hrot.Editor.Director
 
         public const int MaxDevices = 8;
 
+        // ⭐ CE-4777 (DESIGN_Scenario_Regression §19) — a gunner's HANDLES: ONE HandlesLookAdapter per bound device, created on the first handles row. From then on the adapter OWNS that device's look
+        //   (the station sends no world look for it) and is fed the rates every run frame. ⚠ A Replica-source adapter (priority 2) holds a device's ORIENTATION against this Script source (priority 1) for
+        //   DeviceInputMerge.HoldSeconds (wall) after its last write — so giving the look back (`handles: null` / `aim`) takes effect that long after the adapter goes quiet; harmless, and the merge's own rule.
+        private sealed class HandlesState
+        {
+            public readonly HandlesLookAdapter Adapter;
+            public bool Owns;               // the adapter owns the look now
+            public float Traverse, Elevation;
+            public double Until = double.PositiveInfinity;   // the sim time the rates end (then 0 / 0: the look rests relative to the mount)
+            public HandlesState(HandlesLookAdapter adapter) => Adapter = adapter;
+        }
+        private readonly Dictionary<long, HandlesState> _handles = new();
+        private double _lastFrameRel = double.NaN;
+
         private const string NothingOperated = "no unit is possessed at this station and it operates no device (do: possess first, or check in at a cabin position)";
 
         /// <summary>⭐ SD-S5v — the published gizmo frame (the HUD runs), for <c>do: click</c>; the host touches its gizmo gate when it reads it.</summary>
@@ -194,7 +208,7 @@ namespace Hrot.Editor.Director
             var why = _possess(networkId);
             if (why != null) return why;
             _body = networkId;
-            _bound = 0;
+            _bound = 0; _handles.Clear();
             _drivesBody = false; _walkTo = 0; _walkPoint = null; _bodySeq = 0; _useSeq = 0; _useTarget = 0; _sentBody = (float.NaN, float.NaN, 0);
             return null;
         }
@@ -208,7 +222,7 @@ namespace Hrot.Editor.Director
         public void Adopt(int networkId)
         {
             _body = networkId;
-            _bound = 0;
+            _bound = 0; _handles.Clear();
             _drivesBody = false; _walkTo = 0; _walkPoint = null; _bodySeq = 0; _useSeq = 0; _useTarget = 0; _sentBody = (float.NaN, float.NaN, 0);
         }
 
@@ -234,6 +248,19 @@ namespace Hrot.Editor.Director
                 _aimAt = id; _aimPoint = null;
             }
             else if (action.AimPoint is { } p) { _aimPoint = p; _aimAt = 0; }
+            if ((action.AimAt != null || action.AimPoint != null) && _bound != 0 && _handles.TryGetValue(_bound, out var aimed)) aimed.Owns = false;   // ⭐ CE-4777 — an aim gives the look back to the station
+            if (action.HandlesSet)
+            {
+                var hb = BoundEntity(w);
+                if (hb.IsNull) return "the view shows no device (do: view first): handles drive the device the view shows";
+                if (action.Handles is not { } h) { if (_handles.TryGetValue(_bound, out var given)) given.Owns = false; }   // `handles: null` — the look goes back to the station
+                else
+                {
+                    if (!_handles.TryGetValue(_bound, out var hs)) _handles[_bound] = hs = new HandlesState(new HandlesLookAdapter(() => _encoder.Clock()));   // ONE adapter per device, on first use
+                    hs.Owns = true; hs.Traverse = h.Traverse; hs.Elevation = h.Elevation;
+                    hs.Until = action.For > 0d ? rel + action.For : double.PositiveInfinity;
+                }
+            }
             if (action.Press.Count == 0 && action.Axes.Count == 0 && action.Hold.Count == 0 && action.Release.Count == 0) return null;
             var bound = BoundEntity(w);
             if (bound.IsNull) return "the view shows no device (do: view first): a press reaches only the device the view shows";
@@ -281,11 +308,22 @@ namespace Hrot.Editor.Director
                 _heldBits = 0; _heldUntil = double.PositiveInfinity;
             }
             if (!_bound.Equals(0L) && bound.IsNull) _bound = 0;   // dropped, taken, handed over: back to the eye (as the station does)
+            float dt = double.IsNaN(_lastFrameRel) || rel <= _lastFrameRel ? 0f : (float)(rel - _lastFrameRel);   // the run frame's sim dt (0 on a paused frame)
+            _lastFrameRel = rel;
             var look = LookFrom(w, bound.IsNull ? _sources[0] : bound);
             for (int i = 0; i < n; i++)
             {
-                _encoder.SetWorldLook(w, _sources[i], look);
+                // ⭐ CE-4777 — a device whose HANDLES adapter owns the look (IDevicePanelIo.OwnsLook, D-126) gets no world look from the station: the adapter's relative look is the device's
+                if (!(_sources[i] == bound && _handles.TryGetValue(_bound, out var hs) && hs.Owns && hs.Adapter.OwnsLook))
+                    _encoder.SetWorldLook(w, _sources[i], look);
+                else _encoder.ReleaseLook(_sources[i]);   // not only unsent: DROPPED, or the heal re-sends the stale world look into the merge (see ReleaseLook)
                 _encoder.SetViewed(_sources[i], _sources[i] == bound);
+            }
+            if (!bound.IsNull && _handles.TryGetValue(_bound, out var own) && own.Owns)
+            {
+                bool run = rel - dt + 1e-4 < own.Until;   // the frame interval that began before `for` ended still integrates
+                own.Adapter.Handles(bound, run ? own.Traverse : 0f, run ? own.Elevation : 0f, dt);
+                own.Adapter.Encoder.Flush(w, station, _sources.AsSpan(0, n));   // the adapter's own Replica-source encoder, flushed as the station flushes its own
             }
             if (!bound.IsNull)
                 for (int k = 0; k < DeviceAxes.Count; k++) if ((_axesSet & (1 << k)) != 0) _encoder.SetAxis(bound, k, _axes[k]);

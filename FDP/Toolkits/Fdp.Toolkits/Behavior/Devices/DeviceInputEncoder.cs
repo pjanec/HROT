@@ -126,6 +126,14 @@ namespace Fdp.Toolkit.Behavior.Devices
             s.HasLook = true;
         }
 
+        /// <summary>⭐ CE-4777 — this source stops speaking for the device's orientation (another source OWNS the look): the staged look is dropped, so neither a change nor a HEAL sends it again. ⚠ Without it the
+        /// last staged look is re-sent on every heal (1 s, wall) — and a lower-priority source's stale orientation lands in the gap the higher one leaves (its hold is 0.5 s): the look would jump back to the old aim.</summary>
+        public void ReleaseLook(Entity device)
+        {
+            ref var s = ref SlotOf(device);
+            s.HasLook = false;
+        }
+
         /// <summary>The station's LOOK (world) as the device's orientation RELATIVE TO ITS MOUNT (R5-13 — the mouse mode: the device writes its own pose from it).</summary>
         public void SetWorldLook(EntityRepository w, Entity device, Quaternion look)
         {

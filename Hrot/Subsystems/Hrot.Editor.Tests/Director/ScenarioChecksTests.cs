@@ -1712,6 +1712,117 @@ public sealed class ScenarioChecksTests
         Assert.NotEqual(Guid.Empty, a);
     }
 
+    /// <summary>⭐ CE-4777 (§19) — the control row's <c>handles</c>: each −1…1, <c>null</c> gives the look back, and it counts as the row's one action.</summary>
+    [Fact]
+    public void Control_Handles_Parses()
+    {
+        var ok = Parse("""
+            { "runFor": 10, "do": [
+              {"name": "h", "at": 1, "control": {"station": 3, "handles": {"traverse": 1, "elevation": -0.5}, "for": 2}},
+              {"name": "t", "at": 2, "control": {"handles": {"traverse": 0.25}}},
+              {"name": "off", "at": 3, "control": {"handles": null}}], "expect": [{"name": "x", "on": "near", "who": "A", "point": [0, 0], "within": 5}] }
+            """, out var problems);
+        Assert.Empty(problems);
+        Assert.Equal((1f, -0.5f), ok.Do[0].Station!.Handles!.Value);
+        Assert.Equal(2d, ok.Do[0].Station!.For);
+        Assert.Equal((0.25f, 0f), ok.Do[1].Station!.Handles!.Value);
+        Assert.True(ok.Do[2].Station!.HandlesSet && ok.Do[2].Station!.Handles is null);
+        Parse("""
+            { "runFor": 10, "do": [
+              {"at": 1, "control": {"handles": {"traverse": 2}}}, {"at": 1, "control": {"handles": {"yaw": 1}}}, {"at": 1, "control": {"handles": 5}}, {"at": 1, "control": {"for": 1}}] }
+            """, out var bad);
+        Assert.Equal(4, bad.Count(p => p.Contains("handles") || p.Contains("control needs")));
+    }
+
+    private static double s_handlesNow;
+
+    private static (EntityRepository W, Entity Carrier, Entity Device, ScriptedStation S) HandlesCabin()
+    {
+        var (w, _, laser) = BodylessCabin();
+        w.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DevicePose>();
+        w.AddComponent(laser, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+        w.AddComponent(laser, new Fdp.Toolkit.Behavior.Devices.DevicePose { Orientation = Quaternion.Identity });
+        var s = new ScriptedStation(() => w, _ => "no possess here", ownStation: () => (StationId)0x30001);
+        s.Encoder.Clock = () => s_handlesNow;   // the run's time as the encoders' wall clock: a heal falls due every second, as in a real run
+        Assert.Null(s.View(21));
+        return (w, laser, laser, s);
+    }
+
+    /// <summary>One run frame: the station's frame at <paramref name="rel"/>, the bus swapped, the events read; the device takes the Replica source's last orientation (as the merge does — priority 2 over the Script's 1).</summary>
+    private static Fdp.Toolkit.Behavior.Devices.DeviceInputEvent[] HandlesFrame(EntityRepository w, ScriptedStation s, Entity device, double rel)
+    {
+        s_handlesNow = rel;
+        s.Frame(rel);
+        w.Bus.SwapBuffers();
+        var events = ((Fdp.ModuleHost.Abstractions.ISimulationView)w).ReadEvents<Fdp.Toolkit.Behavior.Devices.DeviceInputEvent>().ToArray();
+        var pose = w.GetComponentRO<Fdp.Toolkit.Behavior.Devices.DevicePose>(device);
+        foreach (var e in events)
+            if (e.Device == device && e.Source == Fdp.Toolkit.Behavior.Devices.DeviceInputSource.Replica && (e.PoseMask & Fdp.Toolkit.Behavior.Devices.DeviceInputEvent.OrientationPresent) != 0)
+                w.SetComponent(device, pose with { Orientation = e.Orientation });
+        return events;
+    }
+
+    private static float Heading(Quaternion q) => Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(q);
+
+    /// <summary>⭐ CE-4777 — traverse right for 1 s turns the look 30° RELATIVE TO THE MOUNT (a full handle is 30°/s), through the adapter's Replica-source events; the look returns to the station on <c>handles: null</c>.</summary>
+    [Fact]
+    public void Handles_Traverse_TurnsRelativeToTheMount()
+    {
+        var (w, _, dev, s) = HandlesCabin();
+        using var _w = w;
+        HandlesFrame(w, s, dev, 0);
+        float before = Heading(w.GetComponentRO<Fdp.Toolkit.Behavior.Devices.DevicePose>(dev).Orientation);
+        Assert.Null(s.Control(new StationAction { Kind = "control", Handles = (1f, 0f), HandlesSet = true, For = 1d }, 0));
+        var replica = 0;
+        for (int i = 1; i <= 10; i++)
+            foreach (var e in HandlesFrame(w, s, dev, i * 0.1))
+                if (e.Source == Fdp.Toolkit.Behavior.Devices.DeviceInputSource.Replica) replica++;
+        Assert.True(replica > 0, "the adapter's Replica-source encoder was flushed");
+        float after = Heading(w.GetComponentRO<Fdp.Toolkit.Behavior.Devices.DevicePose>(dev).Orientation);
+        Assert.Equal(30f, MathF.Abs(after - before), 1);                       // 30 degrees in 1 s, relative to the mount
+        Assert.True(after > before, "traverse + is right (the heading grows)");
+        for (int i = 11; i <= 20; i++) HandlesFrame(w, s, dev, i * 0.1);          // the `for` is over: 0 / 0 — the look rests
+        Assert.Equal(after, Heading(w.GetComponentRO<Fdp.Toolkit.Behavior.Devices.DevicePose>(dev).Orientation), 1);
+    }
+
+    /// <summary>
+    /// ⭐ CE-4777 — handles STILL ⇒ the device turns WITH the carrier: its mount-relative heading stays put while the carrier turns 90°, so its WORLD heading follows the carrier. Once the adapter owns the
+    /// look the station sends NO world look for that device (a Script-source orientation event after the row would hold the aim in the world and fight the adapter).
+    /// 🔴 Red-proof: send the world look anyway ⇒ Script-source orientation events keep coming ⇒ red.
+    /// </summary>
+    [Fact]
+    public void Handles_Still_DeviceTurnsWithTheCarrier()
+    {
+        var (w, _, dev, s) = HandlesCabin();
+        using var _w = w;
+        HandlesFrame(w, s, dev, 0);
+        Assert.Null(s.Control(new StationAction { Kind = "control", Handles = (0f, 0f), HandlesSet = true }, 0));
+        var scriptLooksAfter = new List<double>();
+        float mount0 = float.NaN, world0 = float.NaN;
+        for (int i = 1; i <= 80; i++)
+        {
+            double rel = i * 0.05;
+            if (i >= 10)   // the carrier turns 90 degrees over 1.5 s while the handles rest; the engine places the embarked device at its carrier's place
+            {
+                float yaw = MathF.Min(i - 10, 30) / 30f * (MathF.PI / 2f);
+                w.SetComponent(dev, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw) });
+            }
+            foreach (var e in HandlesFrame(w, s, dev, rel))
+                if (e.Source == Fdp.Toolkit.Behavior.Devices.DeviceInputSource.Script && (e.PoseMask & Fdp.Toolkit.Behavior.Devices.DeviceInputEvent.OrientationPresent) != 0) scriptLooksAfter.Add(rel);
+            if (i == 9)
+            {
+                mount0 = Heading(w.GetComponentRO<Fdp.Toolkit.Behavior.Devices.DevicePose>(dev).Orientation);
+                Fdp.Toolkit.Behavior.Devices.DevicePoses.TryWorld(w, dev, out _, out var r0); world0 = Heading(r0);
+            }
+        }
+        Assert.Empty(scriptLooksAfter);
+        float mount1 = Heading(w.GetComponentRO<Fdp.Toolkit.Behavior.Devices.DevicePose>(dev).Orientation);
+        Fdp.Toolkit.Behavior.Devices.DevicePoses.TryWorld(w, dev, out _, out var r1);
+        Assert.True(MathF.Abs(mount1 - mount0) < 3f, $"the mount-relative heading stays put ({mount0} -> {mount1})");
+        float turned = MathF.Abs(Heading(r1) - world0); if (turned > 180f) turned = 360f - turned;
+        Assert.True(turned > 80f, $"the world heading follows the carrier ({world0} -> {Heading(r1)})");
+    }
+
     private const string HeadingDo = "\"do\": [{\"name\": \"go\", \"at\": 2, \"set\": {\"who\": \"Tank\", \"component\": \"Health\", \"patch\": {\"Current\": 99}}}]";
 
     /// <summary>⭐ CE-4774 (HC-1) — the heading cue's grammar: who, since (a known name), frame, a 0..180 value.</summary>
