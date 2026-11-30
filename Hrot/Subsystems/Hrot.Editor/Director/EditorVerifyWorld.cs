@@ -48,6 +48,9 @@ namespace Hrot.Editor.Director
 
         public string? NameOfEntityIndex(int index) => VerifyWorldNames.NameOfEntityIndex(_world(), index);
 
+        /// <summary>⭐ CE-1996 / TI-4 — through the debug service's <c>/ui</c> handlers (the routes an agent calls), on this frame's UI thread.</summary>
+        public string? Ui(UiAction ui, int? unit) => Service.RunUiAction(ui, unit);
+
         public JsonObject? Components(int networkId) => Service.DumpEntity(networkId)?["Components"] as JsonObject;
 
         public JsonArray Shots() => Service.GetShots(int.MaxValue, null, null)["shots"] as JsonArray ?? new JsonArray();

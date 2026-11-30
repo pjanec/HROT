@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-build-state: BUILDING — TI-2 built (§9 as built); TI-4 / TI-5 / TI-3 next
+build-state: BUILDING — TI-2 built (§9, §10), TI-4 / TI-5 built (§11); TI-3 DESIGN (§12, awaiting the user)
 updated: 2026-11-30
 current-answer: §9 AS BUILT (TI-2) — where §9 and §2/§6/§7 disagree, §9 wins; §1 the decision; §6 the review and the REVISED decisions (R-1 … R-13) — where §6 and §2/§3 disagree, §6 wins; §8 (coordinator) — where test input enters and the rows TI-1…TI-5
 stale-below: nothing
@@ -364,3 +364,112 @@ regression row needs is STRUCTURED state, never a picture.
 | closing the Message Log by `/ui/imgui/activate {path:".../#CLOSE"}` | ⛔ no effect — a DOCKED window's close button is its dock TAB's, another id (option A's stated limit) ⇒ the HUD CLICK path was not exercised live in this layout; its hit test is the U-R2 rail |
 
 ⚠ `CE-1998` — an injected click on a unit in the 2-D map picks nothing (filed; the menu route's `{unit, item}` form fires the unit's own action instead).
+
+
+## 11. AS BUILT — TI-4 (the `ui` do-row, `CE-1996`) and TI-5 (`dv-hud-click`, `CE-1997`) *(ui, `2026-11-30`)*
+
+```mermaid
+sequenceDiagram
+  participant R as scenario-regression.sh
+  participant E as windowed editor (xvfb, HROT_HIDDEN_WINDOW=1)
+  participant V as ScenarioVerification (the UI frame — DirectorPack.Tick)
+  participant W as EditorVerifyWorld.Ui
+  participant D as DebugApiService.RunUiAction
+  participant F as InputFrame → the map → the station → the encoder → A→S
+  R->>R: split the list: checks "windowed": true ⇒ the windowed run, the rest headless
+  R->>E: --mode editor --verify <windowed set> --verify-out $OUT/windowed
+  E->>V: ApplyDue(rel): a ui row is due
+  V->>W: Ui(row, unit by name)
+  W->>D: the SAME handlers the /ui routes call (hud · hudKey · key · click · menu · imgui)
+  D->>F: injected input / the unit menu's action (pointer put on the map, the map given the keyboard)
+  D-->>V: null, or the refusal ⇒ a PROBLEM in the verdict (never a skip)
+```
+*What the picture shows that prose hid:* a `ui` row is the agent's route, run by the verifier on the UI frame — one implementation for the agent, the
+scenario and (later) the replay; a headless host REFUSES the row through `IVerifyWorld.Ui`'s default.
+
+| built | file |
+|---|---|
+| grammar: `{"ui": {"hud" \| "hudKey" \| "key" \| "imgui": name}}` · `{"ui": {"click": {x, y}}}` · `{"ui": {"menu": {who, item}}}`; top-level `"windowed": true`, REQUIRED with a ui row | `ScenarioChecks.cs` (`UiAction`, `UiActionOf`, `Windowed`) |
+| the verifier applies it on the UI frame; a menu row's unit resolved by name; a refusal is a problem | `ScenarioVerification.ApplyUi`, `IVerifyWorld.Ui` (default: *"this host draws no UI (headless)"*) |
+| the editor runs it through the `/ui` handlers | `EditorVerifyWorld.Ui` → `DebugApiService.RunUiAction` |
+| the regression script routes `windowed` scenarios to a windowed editor under xvfb (`$OUT/windowed`) | `scripts/scenario-regression.sh` |
+| `dv-hud-click` — the designator through the real UI: menu possess, B, the HUD's POWER and CODE hotkeys; 3 expect rows + golden | `scripts/gen-devices-scenarios.py` → `scenarios/demos/devices/dv-hud-click/` |
+
+| measured, on the way | the fix |
+|---|---|
+| a ui row's empty `Who` was asked of the cast (*"no unit named ''"*) | only a `menu` row names a unit (`ScenarioChecks.Names`) — asserted by the rail |
+| B never bound the device in the verify run: the pointer sat at (0, 0) over the menu bar, ImGui owned the mouse, the map skipped its WHOLE input pipeline — keys included | the `{unit, item}` menu choice puts the pointer where the person's right-click would be (the unit's screen point, else the map's centre) and gives the map the keyboard |
+| ⭐⭐ **the red-proof did not go red**: with CE-1993's registrations removed `dv-hud-click` still passed | `ScriptedStationsCreated()` yielded station 1 UNCONDITIONALLY ⇒ every verify run framed a scripted station 1 — the map station's own id — whose flush put device input on S, and the pulled packets gave A the stream: **the harness repaired CE-1993 by itself**. ⇒ station 1 is framed only once a row created it (`DebugApiService.Panels.cs`, cross-lane) |
+| a windowed threaded verify run crashed once (`QueryCandidateIndex.Build`, `IndexOutOfRange`) | ⚠ `ScriptedStation.Frame` reads S from the UI thread while the sim worker writes it — pre-existing; filed `CE-6507`; TI-1 (the scripted stations onto A) removes it |
+| the HUD's CLICK is not used | the docked Message Log covers the chips' bottom row in the verify window (§10.2) — a covered chip is refused, never clicked |
+
+**Rails:** `ScenarioChecksTests.CE1996_AUiRow_…` (every kind parses, `windowed` required, the host call by name, headless refuses every row, every mistake named) ·
+`dv-hud-click` in the windowed run: PASS ×4, `GOLDEN same` ×2 (deterministic).
+
+## 12. TI-3 — input record and replay *(DESIGN, `2026-11-30` — awaiting the user's decision on the four leans below; `CE-1995`)*
+
+🔒 **User, `2026-11-30`:** *"recording and replay of input likely needs small design, please present it"* · the handoff: *"bug hunting: a person's session reproduced
+… best effort: it reproduces the INPUT, not a real-time run's outcome"*.
+
+⭐ **The proven solution for the problem class:** an input journal (*"record the inputs, re-feed them"* — game engines' demo / replay files, test-automation
+macro recorders). It is deterministic only when the program is (lock-step games); a real-time simulation is NOT ⇒ ⭐ we adopt the journal and its file, and
+⛔ reject the promise of an identical outcome (*why*: the sim runs on its own clock in a person's run; frames and ticks do not line up from run to run).
+
+```mermaid
+classDiagram
+  direction LR
+  class InputFrame { <<existing, TI-2>> BeginFrame() · Enqueue() · the one place that sees hardware AND injected }
+  class InputJournal { <<NEW>> a preallocated ring of JournalEvent · Begin(header) · Note(frame, event) · Snapshot() }
+  class JournalEvent { <<NEW record struct>> Frame · Seconds · Kind (keyDown/Up, buttonDown/Up, move, wheel, char) · Code · X · Y · Source (person / injected) }
+  class JournalFile { <<NEW>> Write(path, header, events) · Read(path) — JSON Lines }
+  class JournalReplay { <<NEW>> Feed(InputFrame, frame) — each due frame's events as injected events }
+  class UiInputService { <<existing>> POST /ui/input/record · POST /ui/input/replay · GET /ui/input }
+  InputFrame --> InputJournal : notes every APPLIED event (hardware edges and injected)
+  InputFrame --> JournalReplay : at BeginFrame, before the hardware read
+  JournalReplay --> InputFrame : Enqueue (the TI-2 path)
+  UiInputService --> InputJournal
+  UiInputService --> JournalFile
+  UiInputService --> JournalReplay
+```
+*What the picture shows:* the journal hangs off the ONE input frame — nothing else is recorded and nothing else replays; a replay is injected input (§7.1:
+in parallel with a person).
+
+```mermaid
+sequenceDiagram
+  participant P as a person / an agent
+  participant F as InputFrame
+  participant J as InputJournal (ring)
+  participant S as UiInputService
+  P->>F: hardware edges · /ui events
+  F->>J: Note(frame, event) — only while recording (or always, lean ④)
+  P->>S: POST /ui/input/record {stop} (or {dump})
+  S->>J: Snapshot()
+  S-->>P: {path, frames, events, seconds} — a .jsonl file a bug report attaches
+  P->>S: POST /ui/input/replay {path}
+  S->>F: JournalReplay armed (refused if the window size differs, lean ③)
+  loop each UI frame
+    F->>F: BeginFrame: the replay's due events → Enqueue → applied as injected
+  end
+```
+
+**The file** — JSON Lines, readable and diffable:
+```
+{"journal":1,"startedUtc":"…","scenario":"demos/devices/dv-ltd-procedure","viewport":[2200,1200],"simTime":4.52,"threaded":true}
+{"f":12,"t":0.200,"e":[["move",1100,600],["down",0]]}
+{"f":13,"t":0.217,"e":[["up",0],["key",66]]}
+```
+
+| # | decision | ⭐ lean | rejected — one line |
+|---|---|---|---|
+| ① | **the timing basis of a replay** | ⭐ **UI frames** (frame offsets from the start; the seconds kept for reading) — the same unit TI-2's injection uses, so a click's move / press / release stay a frame apart | wall-clock: two frames' events can collapse into one when the replay runs faster · sim time: the UI has no sim clock while paused, and a person's input is not paced by it |
+| ② | **the person's hardware during a replay** | ⭐ **merged, as every injection (§7.1)**; an option `exclusive: true` mutes the hardware for the replay | always muted: a person cannot stop a runaway replay with the mouse |
+| ③ | **a different window size** | ⭐ **refused** (409, both sizes named) unless `force: true` | scaling the coordinates: the docked panels do not scale, so a scaled click lands on a different widget |
+| ④ | **a "flight recorder"** — the journal ALWAYS on, the last N minutes in a preallocated ring, dumped on request (`POST /ui/input/record {dump: true}`, later a *Help ▸ Save input for a bug report* item) | ⭐ **yes, 2 minutes** — a bug is noticed AFTER it happens; 0 B per frame (a preallocated ring of structs) | record only on demand: the input that caused the bug is already gone when the person thinks to press record |
+
+| ⚠ what it is not | |
+|---|---|
+| ⛔ an outcome replay | the sim's own recording (`.fdp`, the Replay Browser) reproduces the WORLD; this reproduces the HANDS. A bug whose outcome matters becomes a TI-4 scenario (`ui` rows) |
+| ⛔ a scenario generator | turning a journal into `ui` rows (by name: the HUD element, the menu item) is a later step — the journal holds pixels and keys |
+
+**Rails (when built):** record N frames of fake hardware + injected events → the file round-trips; replay it → the applied log is IDENTICAL frame for frame
+(the handoff's acceptance); a window-size mismatch refused; the ring's steady frame allocates 0 B; recording off ⇒ no journal work.

@@ -259,8 +259,41 @@ namespace Hrot.Editor.DebugApi
             Walk(JsonNode.Parse(json));
             if (found is not { } f) return UiFail(404, $"Unit {unit}'s menu has no item '{item}'. Its items: {string.Join(" · ", labels)}.");
             if (!f.Enabled) return UiFail(409, $"'{f.Label}' is disabled in unit {unit}'s menu.");
+            // ⭐ the right-click this form skips is a click ON THE MAP: the pointer is there afterwards, and the map has the keyboard (B-10 K1). 📌 Measured in the
+            //   windowed verify run (dv-hud-click): without it the pointer stayed at (0, 0) over the menu bar, ImGui owned the mouse, the map skipped its whole
+            //   input pipeline — and with it the station's keys (B never bound the device).
+            WindowInput.Current.Enqueue(new SyntheticInput(SyntheticInputKind.Move, Position: MapPointFor(unit)));
+            Fdp.Presentation.Input.KeyboardFocus.MapHasKeyboard = true;   // ⭐ the right-click this form skips is a click on the MAP: it gives the map the keyboard (B-10 K1), as a person's does
             layer.InvokeMenuAction(unit, f.Id);
             return UiOk(new JsonObject { ["unit"] = unit, ["item"] = f.Label, ["action"] = f.Id, ["via"] = "the menu's action (no pick)", ["frame"] = WindowInput.Current.Frame });
+        }
+
+        /// <summary>⭐ CE-1996 / TI-4 — a scenario's <c>ui</c> do-row, through the SAME handlers the <c>/ui</c> routes call; null when queued, else the refusal.</summary>
+        public string? RunUiAction(Hrot.Editor.Director.UiAction ui, int? unit)
+        {
+            UiAnswer r = ui.Kind switch
+            {
+                "hud" => ClickUiHud(new JsonObject { ["element"] = ui.Value }),
+                "hudKey" => KeyUiHud(new JsonObject { ["element"] = ui.Value }),
+                "key" => PostUiInput(new JsonObject { ["key"] = ui.Value }),
+                "click" => PostUiInput(new JsonObject { ["click"] = new JsonObject { ["x"] = ui.X, ["y"] = ui.Y } }),
+                "menu" => ChooseMapMenu(new JsonObject { ["unit"] = unit, ["item"] = ui.Value }),
+                "imgui" => ActivateImGui(new JsonObject { ["path"] = ui.Value }),
+                _ => UiFail(400, $"unknown ui row '{ui.Kind}'"),
+            };
+            return r.Error;
+        }
+
+        /// <summary>Where a person's right-click on <paramref name="unit"/> would be: his screen point when the map shows him uncovered, else the map's centre.</summary>
+        private Vector2 MapPointFor(int unit)
+        {
+            if (ViewTelemetry.Of(ShownWorld) is { } view)
+            {
+                foreach (var u in ViewReader.InView(ShownWorld, view, 500))
+                    if (u.NetworkId == unit && ImGuiElements.PanelOver(u.Screen) is null) return u.Screen;
+                return view.Viewport * 0.5f;
+            }
+            return new Vector2(Raylib_cs.Raylib.GetScreenWidth(), Raylib_cs.Raylib.GetScreenHeight()) * 0.5f;
         }
 
         /// <summary><c>POST /ui/imgui/activate {path}</c> — an ImGui widget by its ID path, activated by ImGui on the next frame (§7.2).</summary>

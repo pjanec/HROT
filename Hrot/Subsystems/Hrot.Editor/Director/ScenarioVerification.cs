@@ -70,6 +70,10 @@ namespace Hrot.Editor.Director
         /// null where the host has none (a do row then says so).</summary>
         IVerifyStation? Station => null;
 
+        /// <summary>⭐ CE-1996 / TI-4 — a <c>ui</c> do-row on this host's REAL UI (<paramref name="unit"/>: a <c>menu</c> row's unit, resolved by name); null when
+        /// queued, else why not. Default: no UI (a headless host) — the row refuses.</summary>
+        string? Ui(UiAction ui, int? unit) => "this host draws no UI (headless) — a ui row needs the windowed run (\"windowed\": true, under xvfb)";
+
         /// <summary>⭐ CE-4767 (§18 ED-1) — the cluster master's control, the one issuer path for an <c>episode</c> do-row; null where the host holds none (a row then says so).</summary>
         Hrot.Presentation.DebugApi.IClusterMasterControl? Master => null;
 
@@ -1639,6 +1643,7 @@ namespace Hrot.Editor.Director
         private void Apply(CheckAction a, double rel)
         {
             {
+                if (a.Ui is { } ui) { ApplyUi(a, ui, rel); return; }   // ⭐ CE-1996 / TI-4
                 if (a.Station is { } st) { ApplyStation(a, st, rel); return; }
                 if (a.Training is { } tr) { ApplyTraining(a, tr, rel); return; }
                 if (a.Clock is { } ck) { ApplyClock(a, ck, rel); return; }
@@ -1777,6 +1782,20 @@ namespace Hrot.Editor.Director
         {
             if (_w.Training is not { } host) { ActionProblems.Add($"do at {rel:0.###} s: clock: this host has no training service"); return; }
             if (ck.Advance is { } by) host.Clock.Add(by); else host.Clock.Set(ck.SetUtc!.Value);
+            if (a.Name != null) _book.Record(a.Name, rel);
+        }
+
+        /// <summary>⭐ CE-1996 / TI-4 (DESIGN_Simulated_User_Input §11) — a person's input on the REAL UI, through the host's <c>/ui</c> service (the window's input
+        /// frame, the station's HUD, the map menu, ImGui). A host with no window refuses — a problem in the verdict, never a silent skip.</summary>
+        private void ApplyUi(CheckAction a, UiAction ui, double rel)
+        {
+            int? unit = null;
+            if (ui.Who is { } who)
+            {
+                unit = _w.Named().Where(x => string.Equals(x.Name, who, StringComparison.Ordinal)).Select(x => (int?)x.Id).FirstOrDefault();
+                if (unit is null) { ActionProblems.Add($"do at {rel:0.###} s: ui {ui.Kind}: no unit '{who}'"); return; }
+            }
+            if (_w.Ui(ui, unit) is { } why) ActionProblems.Add($"do at {rel:0.###} s: ui {ui.Kind} '{ui.Value}': {why}");
             if (a.Name != null) _book.Record(a.Name, rel);
         }
 
