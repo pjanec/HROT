@@ -144,6 +144,37 @@ public abstract class TrainingServiceContract
         Assert.True((await svc.LogOutAsync(tok)).Ok);
         Assert.Equal(RefusalCode.SessionExpired, (await svc.GetProgressAsync(tok)).Refusal!.Code);
     }
+    /// <summary>⭐ the long-poll CURSOR: the service keeps no delivered state — an answer the caller never received (a dropped connection) is returned again by the next wait with the same
+    /// <c>after</c>. 🔴 Red-proof (compiles): marking a check-in Delivered when a waiter takes it ⇒ the second wait pends ⇒ red.</summary>
+    [Fact]
+    public async Task WaitCheckIn_LostAnswer_IsDeliveredAgain()
+    {
+        using var env = new ServiceEnv();
+        var svc = Create(env);
+        var first = svc.WaitCheckInAsync("lane-5");
+        var ci = await svc.CheckInAsync(new CheckInRequest("req-lost", "lane-5", "DEV-002", null, new[] { "R-1" }, null, CheckInMode.SelfTraining));
+        Assert.True(ci.Ok, ci.Refusal?.Message);
+        Assert.Equal(ci.Value!.CheckIn, (await first.WaitAsync(TimeSpan.FromSeconds(5))).Value!.CheckIn);   // …and the station never got that answer: it waits again with the same cursor
+        var again = svc.WaitCheckInAsync("lane-5");
+        Assert.Equal(ci.Value.CheckIn, (await again.WaitAsync(TimeSpan.FromSeconds(5))).Value!.CheckIn);
+    }
+
+    /// <summary>The cursor skips what the caller has seen and returns the OLDEST open one after it (creation order); a closed check-in is never returned.</summary>
+    [Fact]
+    public async Task WaitCheckIn_Cursor_SkipsSeen()
+    {
+        using var env = new ServiceEnv();
+        var svc = Create(env);
+        var a = (await svc.CheckInAsync(new CheckInRequest("req-a", "lane-5", "DEV-002", null, new[] { "R-1" }, null, CheckInMode.SelfTraining))).Value!;
+        var b = (await svc.CheckInAsync(new CheckInRequest("req-b", "lane-5", "DEV-001", null, new[] { "R-2" }, null, CheckInMode.SelfTraining))).Value!;
+        Assert.Equal(a.CheckIn, (await svc.WaitCheckInAsync("lane-5").WaitAsync(TimeSpan.FromSeconds(5))).Value!.CheckIn);            // the oldest open one
+        Assert.Equal(b.CheckIn, (await svc.WaitCheckInAsync("lane-5", a.CheckIn).WaitAsync(TimeSpan.FromSeconds(5))).Value!.CheckIn);  // after the first: the second
+        var none = svc.WaitCheckInAsync("lane-5", b.CheckIn);
+        await Task.Delay(200);
+        Assert.False(none.IsCompleted);                                                                                                  // nothing after the last one: it waits
+        await svc.CheckOutAsync(a.CheckIn, "done");
+        Assert.Equal(b.CheckIn, (await svc.WaitCheckInAsync("lane-5").WaitAsync(TimeSpan.FromSeconds(5))).Value!.CheckIn);            // a closed one is no longer offered
+    }
 }
 
 public sealed class EmbeddedTrainingServiceContract : TrainingServiceContract
@@ -398,7 +429,7 @@ public class ServiceRails
 
         // waiting for check-ins, and a check-in being delivered, hold and free nothing
         Assert.Equal(a.CheckIn, (await s.WaitCheckIn("lane-3").WaitAsync(TimeSpan.FromSeconds(5))).Value!.CheckIn);
-        var pending = s.WaitCheckIn("lane-3");
+        var pending = s.WaitCheckIn("lane-3", a.CheckIn);
         Assert.False(pending.IsCompleted);
         Assert.Equal(RefusalCode.ReplicaBusy, s.CheckIn(new CheckInRequest("b2", "lane-5", "DEV-002", null, new[] { "R-1" }, null, CheckInMode.SelfTraining)).Refusal!.Code);
 

@@ -32,7 +32,7 @@ public class SpoolRails
         public Task<Result<ProgressSnapshot>> GetProgressAsync(SessionToken s, CancellationToken ct = default) => Log($"GetProgress {s.Value}", new ProgressSnapshot(Array.Empty<AreaProgress>()));
         public Task<Result<ProgressHistory>> GetHistoryAsync(SessionToken s, string area, DateTime f, DateTime t, HistoryGrain g, CancellationToken ct = default) => Log($"GetHistory {s.Value} {area} {g}", new ProgressHistory(new(), new(), Array.Empty<LevelPoint>()));
         public Task<Result<CheckInInfo>> CheckInAsync(CheckInRequest r, CancellationToken ct = default) => Log($"CheckIn {r.RequestId}", Info(r.Station));
-        public Task<Result<CheckInInfo>> WaitCheckInAsync(string station, CancellationToken ct = default) => Log($"WaitCheckIn {station}", Info(station));
+        public Task<Result<CheckInInfo>> WaitCheckInAsync(string station, string? after = null, CancellationToken ct = default) => Log($"WaitCheckIn {station}", Info(station));
         public Task<Result<CheckOutResult>> CheckOutAsync(string ci, string reason, CancellationToken ct = default) => Log($"CheckOut {ci} {reason}", new CheckOutResult(ci, DateTime.UnixEpoch, Array.Empty<string>(), null));
         public Task<Result<CheckInInfo>> ValidateCheckInAsync(string ci, string station, CancellationToken ct = default) => Log($"ValidateCheckIn {ci} {station}", Info(station));
         public Task<Result<bool>> ReportDepartureAsync(string ci, string reason, CancellationToken ct = default) => Log($"ReportDeparture {ci} {reason}", true);
@@ -88,7 +88,7 @@ public class SpoolRails
         public Task<Result<ProgressSnapshot>> GetProgressAsync(SessionToken s, CancellationToken ct = default) => _real.GetProgressAsync(s, ct);
         public Task<Result<ProgressHistory>> GetHistoryAsync(SessionToken s, string a, DateTime f, DateTime t, HistoryGrain g, CancellationToken ct = default) => _real.GetHistoryAsync(s, a, f, t, g, ct);
         public Task<Result<CheckInInfo>> CheckInAsync(CheckInRequest r, CancellationToken ct = default) => _real.CheckInAsync(r, ct);
-        public Task<Result<CheckInInfo>> WaitCheckInAsync(string st, CancellationToken ct = default) => _real.WaitCheckInAsync(st, ct);
+        public Task<Result<CheckInInfo>> WaitCheckInAsync(string st, string? after = null, CancellationToken ct = default) => _real.WaitCheckInAsync(st, after, ct);
         public Task<Result<CheckOutResult>> CheckOutAsync(string c, string r, CancellationToken ct = default) => _real.CheckOutAsync(c, r, ct);
         public Task<Result<CheckInInfo>> ValidateCheckInAsync(string c, string st, CancellationToken ct = default) => _real.ValidateCheckInAsync(c, st, ct);
         public Task<Result<bool>> ReportDepartureAsync(string c, string r, CancellationToken ct = default) => _real.ReportDepartureAsync(c, r, ct);

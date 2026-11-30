@@ -108,7 +108,7 @@ public class HttpRails
         Assert.Equal(ci.Value!.CheckIn, (await wait.WaitAsync(TimeSpan.FromSeconds(5))).Value!.CheckIn);
 
         using var cts = new CancellationTokenSource();                           // a cancelled token ends the poll
-        var cancelled = pair.Client.WaitCheckInAsync("lane-3", cts.Token);
+        var cancelled = pair.Client.WaitCheckInAsync("lane-3", ct: cts.Token);
         cts.CancelAfter(300);
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelled);
     }

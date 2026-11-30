@@ -17,11 +17,12 @@ public sealed class FakeTrainingService : ITrainingService
 {
     private sealed class OpenCheckIn
     {
-        public required CheckInInfo Info; public bool Closed; public bool Delivered; public DateTime ClosedUtc;
+        public required CheckInInfo Info; public bool Closed; public long Seq; public DateTime ClosedUtc;
         public required string TraineeKey; public required string TraineeName;
     }
 
-    private sealed record Waiter(string Station, TaskCompletionSource<Result<CheckInInfo>> Tcs);
+    private sealed record Waiter(string Station, long AfterSeq, TaskCompletionSource<Result<CheckInInfo>> Tcs);
+    private long _checkInSeq;
 
     private readonly object _gate = new();
     private readonly ITrainingClock _clock;
@@ -147,7 +148,7 @@ public sealed class FakeTrainingService : ITrainingService
 
     public Task<Result<CheckInInfo>> CheckInAsync(CheckInRequest r, CancellationToken ct = default)
     {
-        Waiter? wake = null; Result<CheckInInfo> answer;
+        List<Waiter>? wake = null; Result<CheckInInfo> answer;
         lock (_gate)
         {
             Log($"CheckIn {r.RequestId} @{r.Station}");
@@ -157,11 +158,11 @@ public sealed class FakeTrainingService : ITrainingService
             if (answer.Ok)
             {
                 _byRequest[r.RequestId] = answer;
-                wake = _waiters.FirstOrDefault(x => x.Station == r.Station && !x.Tcs.Task.IsCompleted);
-                if (wake is not null) _checkIns.First(c => c.Info.CheckIn == answer.Value!.CheckIn).Delivered = true;
+                long seq = _checkIns.First(c => c.Info.CheckIn == answer.Value!.CheckIn).Seq;
+                wake = _waiters.Where(x => x.Station == r.Station && x.AfterSeq < seq && !x.Tcs.Task.IsCompleted).ToList();
             }
         }
-        wake?.Tcs.TrySetResult(answer);
+        if (wake is not null) foreach (var w in wake) w.Tcs.TrySetResult(answer);
         return Done(answer);
     }
 
@@ -200,22 +201,23 @@ public sealed class FakeTrainingService : ITrainingService
         _sessions[session] = t;
         var pos = r.Position is null ? null : new PositionInfo(r.Position, 0, r.Position, "", true);
         var info = new CheckInInfo(r.RequestId, ci, session, r.Station, Info(t), infos.ToArray(), pos, r.Mode, "ready", _clock.UtcNow);
-        _checkIns.Add(new OpenCheckIn { Info = info, TraineeKey = t.Key, TraineeName = t.DisplayName });
+        _checkIns.Add(new OpenCheckIn { Seq = ++_checkInSeq, Info = info, TraineeKey = t.Key, TraineeName = t.DisplayName });
         return Result<CheckInInfo>.Success(info);
     }
 
-    public Task<Result<CheckInInfo>> WaitCheckInAsync(string station, CancellationToken ct = default)
+    public Task<Result<CheckInInfo>> WaitCheckInAsync(string station, string? after = null, CancellationToken ct = default)
     {
         lock (_gate)
         {
-            Log($"WaitCheckIn @{station}");
+            Log(after is null ? $"WaitCheckIn @{station}" : $"WaitCheckIn @{station} after {after}");
             if (!_stations.ContainsKey(station)) return Fail<CheckInInfo>(RefusalCode.UnknownStation, $"Station '{station}' is unknown.");
-            var ready = _checkIns.FirstOrDefault(c => !c.Closed && !c.Delivered && c.Info.Station == station);
-            if (ready is not null) { ready.Delivered = true; return Done(Result<CheckInInfo>.Success(ready.Info)); }
+            long afterSeq = after is null ? 0 : _checkIns.FirstOrDefault(c => c.Info.CheckIn == after)?.Seq ?? 0;
+            var ready = _checkIns.FirstOrDefault(c => !c.Closed && c.Info.Station == station && c.Seq > afterSeq);
+            if (ready is not null) return Done(Result<CheckInInfo>.Success(ready.Info));
 
             var tcs = new TaskCompletionSource<Result<CheckInInfo>>(TaskCreationOptions.RunContinuationsAsynchronously);
             _waiters.RemoveAll(w => w.Tcs.Task.IsCompleted);
-            _waiters.Add(new Waiter(station, tcs));
+            _waiters.Add(new Waiter(station, afterSeq, tcs));
             if (ct.CanBeCanceled) ct.Register(() => tcs.TrySetCanceled(ct));
             return tcs.Task;
         }

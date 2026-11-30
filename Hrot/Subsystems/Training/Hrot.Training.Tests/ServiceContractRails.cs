@@ -148,7 +148,7 @@ public class ServiceContractRails
         Assert.Equal("ci-0001", got.Value!.CheckIn);
         Assert.False(other.IsCompleted);                                                    // another station's wait is untouched
 
-        var next = s.WaitCheckInAsync("lane-3");                                            // the first one was handed out: wait for the next
+        var next = s.WaitCheckInAsync("lane-3", "ci-0001");                                  // the cursor: after the one already seen
         Assert.False(next.IsCompleted);
         Assert.True(CheckIn(s, Req("b", "lane-3", "CZ-2", "R-2")).Ok);
         Assert.Equal("ci-0002", (await next.WaitAsync(TimeSpan.FromSeconds(5))).Value!.CheckIn);
@@ -159,7 +159,7 @@ public class ServiceContractRails
 
         // the token is honoured
         using var cts = new CancellationTokenSource();
-        var cancellable = s.WaitCheckInAsync("cabin-2", cts.Token);
+        var cancellable = s.WaitCheckInAsync("cabin-2", ct: cts.Token);
         cts.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancellable);
         Assert.True((await s.WaitCheckInAsync("nowhere")).Refusal!.Code == RefusalCode.UnknownStation);
@@ -173,7 +173,8 @@ public class ServiceContractRails
         var w = s.WaitCheckInAsync("lane-3");
         Assert.True(w.IsCompleted);
         Assert.Equal("ci-0001", w.R().Value!.CheckIn);
-        Assert.False(s.WaitCheckInAsync("lane-3").IsCompleted);
+        Assert.True(s.WaitCheckInAsync("lane-3").IsCompleted);                              // no delivered state: asked again, it answers again
+        Assert.False(s.WaitCheckInAsync("lane-3", "ci-0001").IsCompleted);                  // …until the caller says it has SEEN it
     }
 
     [Fact]

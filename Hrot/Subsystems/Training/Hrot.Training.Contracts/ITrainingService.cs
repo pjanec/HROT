@@ -28,8 +28,12 @@ public interface ITrainingService
 
     // check-in (stations §10) — idempotent by RequestId (E-27)
     Task<Result<CheckInInfo>> CheckInAsync(CheckInRequest request, CancellationToken ct = default);
-    /// <summary>The station's long poll (§10.4): completes with the next check-in at that station not yet handed out; honours the token.</summary>
-    Task<Result<CheckInInfo>> WaitCheckInAsync(string station, CancellationToken ct = default);
+    /// <summary>
+    /// The station's long poll (§10.4) with a CURSOR: completes with the OLDEST check-in at <paramref name="station"/> that is still open (ready or playing) and was created AFTER the
+    /// check-in <paramref name="after"/> (null, or an id the service does not know = the oldest open one). The service keeps NO delivered state: an answer the caller never received
+    /// (a dropped connection) is returned again by the next wait with the same <paramref name="after"/>; the caller passes the id of the last check-in it SAW. Honours the token.
+    /// </summary>
+    Task<Result<CheckInInfo>> WaitCheckInAsync(string station, string? after = null, CancellationToken ct = default);
     Task<Result<CheckOutResult>> CheckOutAsync(string checkIn, string reason, CancellationToken ct = default);
 
     // the deploy server's two questions (TST-8, TST-15)

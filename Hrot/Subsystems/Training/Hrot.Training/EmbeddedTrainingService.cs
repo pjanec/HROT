@@ -28,7 +28,7 @@ public sealed class EmbeddedTrainingService : ITrainingService
     public Task<Result<ProgressHistory>> GetHistoryAsync(SessionToken s, string area, DateTime fromUtc, DateTime toUtc, HistoryGrain grain, CancellationToken ct = default) =>
         Task.Run(() => _core.GetHistory(s, area, fromUtc, toUtc, grain), ct);
     public Task<Result<CheckInInfo>> CheckInAsync(CheckInRequest request, CancellationToken ct = default) => Task.Run(() => _core.CheckIn(request), ct);
-    public Task<Result<CheckInInfo>> WaitCheckInAsync(string station, CancellationToken ct = default) => Task.Run(() => _core.WaitCheckIn(station, ct), ct);
+    public Task<Result<CheckInInfo>> WaitCheckInAsync(string station, string? after = null, CancellationToken ct = default) => Task.Run(() => _core.WaitCheckIn(station, after, ct), ct);
     public Task<Result<CheckOutResult>> CheckOutAsync(string checkIn, string reason, CancellationToken ct = default) => Task.Run(() => _core.CheckOut(checkIn, reason), ct);
     public Task<Result<CheckInInfo>> ValidateCheckInAsync(string checkIn, string station, CancellationToken ct = default) =>
         Task.Run(() => _core.ValidateCheckIn(checkIn, station), ct);

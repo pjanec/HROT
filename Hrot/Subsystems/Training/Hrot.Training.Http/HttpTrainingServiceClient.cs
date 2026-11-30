@@ -57,9 +57,9 @@ public sealed class HttpTrainingServiceClient : ITrainingService
         Send<bool>(HttpMethod.Post, $"{Wire.CheckIns}/{Uri.EscapeDataString(checkIn)}/departure", new Wire.ReasonBody(reason), null, ct);
 
     /// <summary>§30 HT-4 — loops on 204 until a check-in came, a refusal, an unreachable server (Unavailable), or <paramref name="ct"/> is cancelled (the OperationCanceledException).</summary>
-    public async Task<Result<CheckInInfo>> WaitCheckInAsync(string station, CancellationToken ct = default)
+    public async Task<Result<CheckInInfo>> WaitCheckInAsync(string station, string? after = null, CancellationToken ct = default)
     {
-        string path = $"{Wire.Stations}/{Uri.EscapeDataString(station)}/checkin?waitSeconds={WaitSeconds.ToString(CultureInfo.InvariantCulture)}";
+        string path = $"{Wire.Stations}/{Uri.EscapeDataString(station)}/checkin?waitSeconds={WaitSeconds.ToString(CultureInfo.InvariantCulture)}" + (after is null ? "" : $"&after={Uri.EscapeDataString(after)}");
         while (true)
         {
             ct.ThrowIfCancellationRequested();

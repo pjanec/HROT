@@ -161,14 +161,14 @@ public sealed class TrainingHttpHost : IDisposable
                 break;
 
             case "stations" when r.Length == 3 && r[2] == "checkin" && method == "GET":
-                await LongPoll(ctx, r[1], Query(req, "waitSeconds")).ConfigureAwait(false);
+                await LongPoll(ctx, r[1], Query(req, "waitSeconds"), Query(req, "after")).ConfigureAwait(false);
                 return;
         }
         await Text(ctx, 404, $"no such route: {method} {req.Url.AbsolutePath}").ConfigureAwait(false);
     }
 
-    /// <summary>§30 HT-4 — holds the request up to <c>waitSeconds</c> (default 25, at most 60); 204 when nothing came.</summary>
-    private async Task LongPoll(HttpListenerContext ctx, string station, string? waitSeconds)
+    /// <summary>§30 HT-4 — holds the request up to <c>waitSeconds</c> (default 25, at most 60); 204 when nothing came. <c>after</c> is the cursor (the last check-in id the caller saw).</summary>
+    private async Task LongPoll(HttpListenerContext ctx, string station, string? waitSeconds, string? after)
     {
         int wait = Wire.DefaultWaitSeconds;
         if (waitSeconds is not null && (!int.TryParse(waitSeconds, NumberStyles.None, CultureInfo.InvariantCulture, out wait))) throw new BadRequest("waitSeconds must be a whole number");
@@ -177,7 +177,7 @@ public sealed class TrainingHttpHost : IDisposable
         cts.CancelAfter(TimeSpan.FromSeconds(wait));
         try
         {
-            await Reply(ctx, await _service.WaitCheckInAsync(station, cts.Token).ConfigureAwait(false)).ConfigureAwait(false);
+            await Reply(ctx, await _service.WaitCheckInAsync(station, string.IsNullOrEmpty(after) ? null : after, cts.Token).ConfigureAwait(false)).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (!_stopping.IsCancellationRequested)
         {
