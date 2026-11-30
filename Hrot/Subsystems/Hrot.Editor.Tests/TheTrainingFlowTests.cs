@@ -152,6 +152,72 @@ public sealed class TheTrainingFlowTests
         finally { editor.Shutdown(); }
     }
 
+    private static void EnsurePlan(EditorSubsystem editor, string id, bool guided, params (string Step, string Unlock)[] steps)
+    {
+        var store = editor.TrainingHost!.Store;
+        if (!store.Plan(id).Ok)
+            Assert.True(store.PutPlan(new PlanRecord
+            {
+                Id = id, Version = 1, Name = id, Guided = guided,
+                Parts = new[] { new PlanPart { Id = "p1", Name = "Part", Unlock = JsonDocument.Parse("""{"always":true}""").RootElement.Clone(), Steps = steps.Select(st => new PlanStep
+                    { Id = st.Step, Run = new PlanRun { Scenario = Scenario }, Unlock = JsonDocument.Parse(st.Unlock).RootElement.Clone() }).ToArray() } },
+            }, 0).Ok);
+        var t = store.Trainee("dev-trainee-1").Value!;
+        if (!t.Plans.Contains(id)) Assert.True(store.PutTrainee(t with { Plans = t.Plans.Append(id).ToArray() }, t.Version).Ok);
+    }
+
+    /// <summary>
+    /// ⭐ CE-4727 MR-3 (R-4) — a GUIDED plan offers only its first recommendation: choosing any other step is refused <c>Guided</c> and the sentence names the recommended one;
+    /// choosing the recommended one opens its briefing. 🔴 Red-proof: <c>Choose</c> not asking the offer ⇒ G-2 is accepted ⇒ red.
+    /// </summary>
+    [Fact(Timeout = 300_000)]
+    public void Flow_Guided_RefusesAnyStepButTheFirstRecommendation()
+    {
+        var editor = NewEditor();
+        try
+        {
+            EnsurePlan(editor, "flow-guided", guided: true, ("G-1", """{"always":true}"""), ("G-2", """{"always":true}"""));
+            var seats = editor.TrainingSeats; seats.Bind(1, Station);
+            var flow = seats.FlowOf(1);
+            Assert.Null(flow.LogIn("DEV-001", "000000"));
+            Frames(editor, () => flow.State == TrainingFlowState.Choosing, "logged in", () => Where(flow));
+
+            Assert.Null(flow.Choose("G-2"));                                                  // asked …
+            Frames(editor, () => flow.LastRefusalCode == nameof(RefusalCode.Guided), "refused as guided", () => Where(flow));
+            Assert.Equal(TrainingFlowState.Choosing, flow.State);                              // … and refused: no briefing
+            Assert.Contains("G-1", flow.LastRefusal);                                          // the sentence names the recommended step
+
+            Assert.Null(flow.Choose("G-1"));
+            Frames(editor, () => flow.State == TrainingFlowState.Briefing, "the recommended step is briefed", () => Where(flow));
+            Assert.Equal("G-1", flow.Step!.Step);
+            Assert.Equal("", flow.LastRefusal);
+        }
+        finally { editor.Shutdown(); }
+    }
+
+    /// <summary>⭐ CE-4727 — a step the rules keep closed is briefed with its reason, and Start is refused with the offer's CODE and sentence (the cue's <c>flow(n).refusal.code</c> / <c>.reason</c>).</summary>
+    [Fact(Timeout = 300_000)]
+    public void Flow_ClosedStep_StartIsRefusedWithItsCodeAndReason()
+    {
+        var editor = NewEditor();
+        try
+        {
+            EnsurePlan(editor, "flow-locked", guided: false, ("L-1", """{"released":true}"""));
+            var seats = editor.TrainingSeats; seats.Bind(1, Station);
+            var flow = seats.FlowOf(1);
+            Assert.Null(flow.LogIn("DEV-001", "000000"));
+            Frames(editor, () => flow.State == TrainingFlowState.Choosing, "logged in", () => Where(flow));
+            Assert.Null(flow.Choose("L-1"));
+            Frames(editor, () => flow.State == TrainingFlowState.Briefing, "the briefing", () => Where(flow));
+            string? why = flow.Start();
+            Assert.False(string.IsNullOrEmpty(why));
+            Assert.Equal(why, flow.LastRefusal);
+            Assert.Equal(nameof(RefusalCode.StepLocked), flow.LastRefusalCode);
+            Assert.Equal(TrainingFlowState.Briefing, flow.State);                              // nothing loads
+        }
+        finally { editor.Shutdown(); }
+    }
+
     private static bool HasDevice(EntityRepository world, string replica)
     {
         if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Devices.ReplicaOf>()) return false;

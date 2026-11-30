@@ -481,7 +481,7 @@ namespace Hrot.Editor
             if (!ReferenceEquals(host, _spooledFor))
             {
                 string folder = System.IO.Path.Combine(Fdp.Toolkit.Orchestration.OrchestrationConstants.GetNodeStagingRoot(EditorNodeId), "training-spool", _trainingSlot!.InRun ? "run-" + Guid.NewGuid().ToString("N") : "own");
-                _spooledService = new Hrot.Training.SpoolingTrainingService(host.Service, folder, host.Clock);
+                _spooledService = new Hrot.Training.SpoolingTrainingService(host.Link, folder, host.Clock);
                 _spooledFor = host;
             }
             return _spooledService;

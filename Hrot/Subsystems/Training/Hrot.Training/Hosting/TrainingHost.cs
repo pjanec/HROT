@@ -21,6 +21,8 @@ public sealed class TrainingHost
     public IStationCatalog? Equipment { get; }
     public TrainingService Core { get; }
     public EmbeddedTrainingService Service { get; }
+    /// <summary>⭐ CE-4727 MR-2 — <see cref="Service"/> behind an <see cref="OfflineSwitch"/>: what the station flow's spool sits on (a scenario flips it).</summary>
+    public OfflineSwitch Link { get; }
 
     private TrainingHost(string nasRoot, TrainingServiceOptions? options, IStationCatalog? stations, string? contentRoot)
     {
@@ -34,6 +36,7 @@ public sealed class TrainingHost
         Stations = new InMemoryStationCatalog(stations);
         Core = new TrainingService(Store, Catalogue, Stations, Clock, options);
         Service = new EmbeddedTrainingService(Core);
+        Link = new OfflineSwitch(Service);
     }
 
     /// <summary>(plan, step) → the step's scenario path from the plan in the store — the one thing the header catalogue cannot read from content (§27 HB-3).</summary>

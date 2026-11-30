@@ -1562,6 +1562,18 @@ namespace Hrot.Editor.Director
         {
             if (_w.Training is not { } host) { ActionProblems.Add($"do at {rel:0.###} s: training: this host has no training service"); return; }
             var answers = _book.TrainingAnswers;
+            if (tr.Kind == "offline")
+            {
+                host.Link.Offline = tr.Offline;   // ⭐ CE-4727 MR-2 — the run's service link (beneath the spool)
+                if (a.Name != null) _book.Record(a.Name, rel);
+                return;
+            }
+            if (tr.Kind == "history")
+            {
+                foreach (var why in TrainingHistory.Apply(host, tr.History!)) ActionProblems.Add($"do at {rel:0.###} s: training.history: {why}");
+                if (a.Name != null) _book.Record(a.Name, rel);
+                return;
+            }
             if (tr.Kind is "login" or "logOut" or "choose" or "start" or "back" or "giveUp" or "closeDebrief" or "bind")
             {
                 // ⭐ CE-4726c (§34 FC-2) — a station-flow row: the SAME call a screen button makes (D-1), never the service

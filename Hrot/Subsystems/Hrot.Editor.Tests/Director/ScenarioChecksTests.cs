@@ -823,6 +823,116 @@ public sealed class ScenarioChecksTests
         Assert.DoesNotContain(bad, p => p.Contains("CE-4726", StringComparison.Ordinal));
     }
 
+    /// <summary>⭐ CE-4727 MR-1 / MR-2 / MR-4 — the <c>history</c> and <c>offline</c> do-rows and the management cue forms parse; a malformed row is named.</summary>
+    [Fact]
+    public void TrainingGrammar_HistoryOfflineAndManagementCues()
+    {
+        var c = Parse("""
+            { "runFor": 10,
+              "do": [{"at": 0, "training": {"history": {"trainee": "dev-trainee-1",
+                        "plan": {"id": "nav-guided", "from": "nav-basic", "guided": true},
+                        "attempts": [{"step": "N-2", "outcome": "noGo", "ago": "PT25H", "scores": {"cp-reached": 0.6}}, {"step": "N-1", "outcome": "go"}],
+                        "events": [{"kind": "levelSet", "area": "navigation", "level": 1, "ago": "P1D"}]}}},
+                     {"at": 1, "training": {"offline": true}},
+                     {"at": 2, "training": {"offline": false}}],
+              "expect": [{"name": "m1", "on": "training", "path": "trainee(dev-trainee-1).recommended", "value": "N-1"},
+                         {"name": "m2", "on": "training", "path": "trainee(dev-trainee-1).step(N-1).proficiency", "op": "<", "value": 0.8},
+                         {"name": "m3", "on": "training", "path": "trainee(dev-trainee-1).level(navigation)", "value": 1},
+                         {"name": "m4", "on": "training", "path": "flow(1).refusal.reason", "op": "contains", "value": "24 h"},
+                         {"name": "m5", "on": "training", "path": "trainee(dev-trainee-1).lastAttempt.indicator(cp-reached).score", "value": 0.6}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        var h = c.Do[0].Training!.History!;
+        Assert.Equal("history", c.Do[0].Training!.Kind); Assert.Equal("dev-trainee-1", h.Trainee);
+        Assert.Equal(("nav-guided", "nav-basic", true), (h.Plan!.Id, h.Plan.From, h.Plan.Guided));
+        Assert.Equal(2, h.Attempts.Count);
+        Assert.Equal((Hrot.Training.Contracts.Outcome.NoGo, TimeSpan.FromHours(25), 0.6), (h.Attempts[0].Outcome, h.Attempts[0].Ago, h.Attempts[0].Scores["cp-reached"]));
+        Assert.Equal(TimeSpan.Zero, h.Attempts[1].Ago);
+        Assert.Equal(("levelSet", "navigation", 1, TimeSpan.FromDays(1)), (h.Events[0].Kind, h.Events[0].Area, h.Events[0].Level, h.Events[0].Ago));
+        Assert.True(c.Do[1].Training!.Offline); Assert.False(c.Do[2].Training!.Offline); Assert.Equal("offline", c.Do[1].Training!.Kind);
+        Assert.All(new[] { "trainee(k).recommended", "trainee(k).step(N-1).proficiency", "trainee(k).level(navigation)", "flow(1).refusal.reason", "trainee(k).lastAttempt.indicator(cp-reached).score" },
+            path => Assert.True(Hrot.Editor.Director.TrainingPath.Parse(path).Ok, path));
+
+        Parse("""
+            { "runFor": 3,
+              "do": [{"at": 1, "training": {"history": {}}},
+                     {"at": 1, "training": {"history": {"trainee": "k", "attempts": [{"step": "N-1", "outcome": "fine"}]}}},
+                     {"at": 1, "training": {"history": {"trainee": "k", "attempts": [{"outcome": "go"}]}}},
+                     {"at": 1, "training": {"history": {"trainee": "k", "attempts": [{"step": "N-1", "outcome": "go", "ago": "yesterday", "scores": {"a": 3}}]}}},
+                     {"at": 1, "training": {"history": {"trainee": "k", "plan": {"id": "x"}, "oops": 1}}},
+                     {"at": 1, "training": {"offline": "yes"}}] }
+            """, out var bad);
+        Assert.Contains(bad, p => p.Contains("history.trainee is a trainee key", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("outcome is go, noGo, aborted or abandoned", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("step is a plan step id", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("'yesterday' is not an ISO-8601 duration", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("scores.a is a number 0…1", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("history.plan is {id, from, guided?}", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("history: unknown key 'oops'", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("offline is true or false", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// ⭐ CE-4727 MR-1 / MR-4 — the history row writes ONLY the host's store, through <c>ITrainingStore</c>: the catalogue fills area / level / kind / runKey, <c>ago</c> is relative to the
+    /// frozen clock, a plan fixture is a guided COPY the trainee follows alone (the seeded plan is untouched), and the management cue forms read the result through the service.
+    /// </summary>
+    [Fact]
+    public void TrainingHistory_WritesTheRunStore_AndTheCuesReadIt()
+    {
+        string root = AppContext.BaseDirectory;
+        while (root is not null && !(System.IO.Directory.Exists(System.IO.Path.Combine(root, "training")) && System.IO.Directory.Exists(System.IO.Path.Combine(root, "scenarios")))) root = System.IO.Path.GetDirectoryName(root)!;
+        Assert.NotNull(root);
+        string nas = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hrot-hist-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            foreach (string sub in new[] { "plans", "trainees" })
+            {
+                System.IO.Directory.CreateDirectory(System.IO.Path.Combine(nas, "training", sub));
+                foreach (string f in System.IO.Directory.GetFiles(System.IO.Path.Combine(root, "training", sub), sub == "trainees" ? "dev-trainee-1.json" : "*.json"))
+                    System.IO.File.Copy(f, System.IO.Path.Combine(nas, "training", sub, System.IO.Path.GetFileName(f)));
+            }
+            System.IO.File.Copy(System.IO.Path.Combine(root, "training", "areas.json"), System.IO.Path.Combine(nas, "training", "areas.json"));
+            var host = Hrot.Training.Hosting.TrainingHost.ForNas(nas, contentRoot: root);
+            host.Clock.Freeze(Hrot.Editor.Director.TrainingHostSlot.RunStartUtc);
+            var now = host.Clock.UtcNow;
+
+            var h = new HistoryAction("dev-trainee-1", new HistoryPlan("nav-guided", "nav-basic", true), new[]
+            {
+                new HistoryAttempt("N-1", null, Hrot.Training.Contracts.Outcome.Go, TimeSpan.FromDays(60), new Dictionary<string, double>()),
+                new HistoryAttempt("N-2", null, Hrot.Training.Contracts.Outcome.NoGo, TimeSpan.FromHours(25), new Dictionary<string, double> { ["cp-reached"] = 0.6 }),
+            }, new[] { new HistoryEvent("levelSet", "navigation", 1, null, TimeSpan.FromHours(2)) });
+            Assert.Empty(Hrot.Editor.Director.TrainingHistory.Apply(host, h));
+
+            var attempts = host.Store.Attempts("dev-trainee-1").Value!;
+            Assert.Equal(2, attempts.Length);
+            var n2 = attempts.Single(a => a.Plan.Step == "N-2");
+            Assert.Equal(("navigation", 1, "rehearsal", Hrot.Training.Contracts.Outcome.NoGo, "nav-guided"), (n2.Area, n2.Level, n2.Kind, n2.Outcome, n2.Plan.Id));
+            Assert.Equal(now - TimeSpan.FromHours(25), n2.EndedUtc);
+            Assert.False(string.IsNullOrEmpty(n2.RunKey));
+            var cp = n2.Indicators.Single(i => i.Id == "cp-reached");
+            Assert.Equal((0.6, "navigation.route"), (cp.Score, cp.Skill));
+            Assert.Equal(1.0, attempts.Single(a => a.Plan.Step == "N-1").Indicators.Single(i => i.Id == "course-time").Score);   // a go with no scores: every indicator 1
+
+            Assert.True(host.Store.Plan("nav-guided").Value!.Guided);
+            Assert.False(host.Store.Plan("nav-basic").Value!.Guided);                                    // the seeded plan is never edited
+            Assert.Equal(new[] { "nav-guided" }, host.Store.Trainee("dev-trainee-1").Value!.Plans);
+
+            // the cue forms read it through the service core
+            object? Read(string path, Hrot.Editor.Director.TrainingAnswers? a = null) => Hrot.Editor.Director.TrainingPath.Read(host, a ?? new Hrot.Editor.Director.TrainingAnswers(), Hrot.Editor.Director.TrainingPath.Parse(path));
+            Assert.Equal(1, ((JsonNode)Read("trainee(dev-trainee-1).level(navigation)")!).GetValue<int>());
+            Assert.Equal("N-1", ((JsonNode)Read("trainee(dev-trainee-1).recommended")!).GetValue<string>());
+            double prof = ((JsonNode)Read("trainee(dev-trainee-1).step(N-1).proficiency")!).GetValue<double>();
+            Assert.InRange(prof, 0.77, 0.79);                                                           // the MIN of its skills: pace 1.0 → 0.3 (the N-2 no-go's default score) by α 0.3, faded 25 h
+            Assert.Equal(0.6, ((JsonNode)Read("trainee(dev-trainee-1).lastAttempt.indicator(cp-reached).score")!).GetValue<double>());
+
+            // a bad row is a named problem, never a throw
+            Assert.Contains(Hrot.Editor.Director.TrainingHistory.Apply(host, h with { Trainee = "nobody", Plan = null }), p => p.Contains("no trainee 'nobody'", StringComparison.Ordinal));
+            Assert.Contains(Hrot.Editor.Director.TrainingHistory.Apply(host, new HistoryAction("dev-trainee-1", null, new[] { new HistoryAttempt("N-9", null, Hrot.Training.Contracts.Outcome.Go, TimeSpan.Zero, new Dictionary<string, double>()) }, Array.Empty<HistoryEvent>())),
+                p => p.Contains("N-9", StringComparison.Ordinal));
+        }
+        finally { try { System.IO.Directory.Delete(nas, true); } catch (System.IO.IOException) { } }
+    }
+
     [Fact]
     public void TrainingGrammar_Parses()
     {
