@@ -1175,7 +1175,11 @@ namespace Hrot.Editor.DebugApi
         internal Fdp.Toolkit.Replication.Services.NetworkEntityMap? PresentationMap { get; set; }
         private EntityRepository ShownWorld => PresentationWorld ?? _world;
         /// <summary>⭐ backend (FS-G6) — the world station input enters (the scripted stations' <c>() =&gt; _world</c>): the node's, never the presentation mirror. Null when none.</summary>
-        internal EntityRepository? InputWorld => _editorWorld ?? _dispatcher?.World;
+        internal EntityRepository? InputWorld => TestInputViaA && PresentationWorld is { } a ? a : _editorWorld ?? _dispatcher?.World;
+
+        /// <summary>⭐ MEASUREMENT (env <c>HROT_TEST_INPUT_VIA_A=1</c>) — scripted stations and fake replicas publish device input into the PRESENTATION world A (as a user's station does; the A→S hop carries it), not into S. Off by default.</summary>
+        internal static readonly bool TestInputViaA = Environment.GetEnvironmentVariable("HROT_TEST_INPUT_VIA_A") == "1";
+        private EntityRepository? ScriptedWorld() => TestInputViaA && PresentationWorld is { } a ? a : _world;
         private Fdp.Toolkit.Replication.Services.NetworkEntityMap ShownMap => PresentationMap ?? _entityMap;
 
         /// <summary>
