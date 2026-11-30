@@ -2701,3 +2701,200 @@ sequenceDiagram
 - **Ending (OS-3):** a check-out, or `CheckInElsewhere` while OnSite, ⇒ `OnCheckInClosed` ⇒ Idle, his man leaves. The deploy server's check-out leave now closes his evaluation instance(s) "left" through CE-4733's `CloseEvaluation` (`DespawnTraineeMade(closeReason: "left")`) — ⚠ this also closes a SCENARIO-path trainee's evaluation at a check-out (it was left running); the service itself records the open attempt Aborted "left the lane" (so the flow records nothing after a check-out). ⚠ `CheckInElsewhere` is handled but not railed: the service refuses a second check-in of the same trainee elsewhere (SessionElsewhere), so only a service double could produce it.
 - **Three defects found on the way, fixed (node side, serial):** (1) member instances are not nested in the course (inserted with the tag only), so a course stop closed the course but not them and `FindCourseInstance` could pick a member: `FindCourseInstance` skips member instances (`TraineeEvaluation.IsMemberArgs`: both reserved keys `subject` + `parent`), the stop closes every member beside the course, `EpisodeRemovalSystem` waits for every member to be Ended before removing. (2) ⭐ **an evaluation instance's close never woke a rule that was already FINAL** (Achieved — the usual state of a member's standards): `RuleCadence` puts closed/final rules to sleep and only the EXERCISE's phase change woke them, so an Achieved objective never took its close rule and its instance sat Closing until the 10 s deadline (CE-4742 PC-1 was only ever railed with Active objectives). `RuleWakeSystem` now wakes the rules of every instance that is Closing, every frame until Ended (a one-edge wake stalled the child-then-parent cascade on the second course); ids of gone instances are forgotten (an id may be reused). (3) the scenario cue gained `trainee(k).attempt(n).runId|runKey|outcome|endReason|recording[.windowStart|.windowEnd]`, `flow(n).episodes`, `flow(n).episode(i).phase`.
 - **Rails:** `TheTrainingFlowTests` — `Flow_OneCheckIn_TwoEpisodes_TwoAttempts`, `Flow_CheckInElsewhere_EndsTheSite` (check-out mid-course: Idle, member closed "left", attempt Aborted, the course goes on), `Flow_Overlapping_TwoAttempts`. **Scenarios** (`live: true`): `tr-episode-site-two-courses`, `tr-episode-checkout-mid`, `tr-run-ids` (rows 1–2 of its catalogue entry; row 3, two trainees of one run, needs a second spawn point and a per-check-in start — not built; the `scn-` id is railed by `Flow_RunId_IsTheLoadsExercise`).
+
+## 44. The late joiner — NotObserved (CE-4744)
+
+*build-state: DESIGN (coordinator, `2026-11-30`; TDR-10, feature scenarios `tr-episode-late-join` + FS-7, stations E-36; §31, §40, §42, §43). ⚠ Leans L-1 and L-2 have an engine-wide blast radius and need the user.*
+
+**INVENTORY (§44)** — graph via `scripts/cbm.sh`, then grep:
+- `search_graph name_pattern ".*(Objective|Member|Trainee|Episode).*" label Class` → 95 (two pages). The machinery is `ObjectiveRules`, `ObjectiveHost`, `ObjectiveChildren`, `MemberEvaluationBehavior`, `ObjectiveCensus`, `EpisodeTag`, `TraineeDebrief*`. ⛔ Nothing about late joins.
+- `search_graph ".*(CourseProgress|CourseDefinition|CourseSchedule|TargetMechanism|AimedShot|HitRatio|NotObserved|JoinedAt).*"` → 24. The marksmanship course schedule exists only as **design diagram elements** (not built). `HitRatioBehavior` is built. There is no `NotObserved` symbol.
+- `search_code "ObjectiveState.Skipped" limit 200` → 13 results, 17 matches. Grep agrees. **Production readers: 6 sites** that must decide about a new value: `ObjectiveStatus.IsFinal` :98, `ObjectiveRules.Score` :192 + `OnClose` :242, `ObjectiveChildren.Of` (`ObjectiveAggregators.cs:47-60`, 4 refs), `ScenarioVerbs.Outcomes` :272, `SelectionMeanBehavior.RawMeans` :113, `MissionSummaryModel.EventOf` :266. `BountyBehavior` :94 is a writer.
+- The wider enum: grep `ObjectiveState\.` → **38 production files, 115 references**. Readers with a default branch that would misread a new value: `PlayerHud.cs:151` (shows Waiting) and `TraineeDebrief.cs:86-88` (go = false). `RulesModel.cs:184/188` falls to grey, which is right.
+- `search_graph ".*(Debrief|Indicator|AttemptDraft|AttemptRecord).*" label Class` → 15. `search_graph label Method ".*(Deadline|LateJoin|Joined|Window).*"` in Objectives → 6, none relevant. `search_graph label Interface ".*Objective.*"` → 0.
+- Grep `JoinedAtSimTime` → only the declaration (`Records.cs:78`). `AttemptDraft` (`ServiceShapes.cs:38`) has no such field, and `TrainingService.Build` (:354-366) copies none.
+- Grep `deadlineSeconds` in `macros/` → **0 files**. All 10 users are scenarios.
+- Coverage could not be checked (no `check_index_coverage` in the CLI).
+
+**What a "step" is, measured (Q1).** A course step is **an objective inside HIS member instance**: one of the children of his member root (for example `navigation-level2`'s Checkpoint1…5, Forbidden and CourseTime, every one with `subject: ^subject`). The flow of a late join:
+1. `MemberEvaluation members:"site"` runs its census every tick (`MemberEvaluationBehavior.Serve`). The first tick that sees his `TraineeOf` man at the site inserts his member instance through `MacroInsertion`.
+2. His objectives Begin at their own first tick (`ObjectiveHost.Enter` :81 → `ObjectiveRules.Begin` :105) as **Active** (or **Inactive** with `startActive: false`), never Pending. Pending is a composite's "no child started".
+3. ⇒ His steps start AT HIS JOIN. Nothing of his can "end before he joined" unless a step's end is set on the COURSE's clock.
+
+The only built per-step end is `common.deadlineSeconds`. It is ABSOLUTE world sim time (`DeadlinePassed` :183 against `ObjectiveHost.Now` = `GlobalTime.TotalTime`). Today a late joiner's step whose deadline already passed is set to **Failed** at its first evaluation (e.g. `ReachAreaBehavior.cs:41`). Its parent reads that as a failed required child (`ObjectiveAggregators.cs:58`), so he gets NO-GO, which contradicts TDR-10.
+
+```mermaid
+classDiagram
+  direction LR
+  class ObjectiveState {
+    <<enum, Fdp.Toolkits, CHANGED>>
+    Pending Active Achieved Failed Inactive Skipped
+    NotObserved = 6 NEW
+  }
+  class EpisodeTag {
+    <<Fdp.Core id 84, CHANGED>>
+    EpisodeId
+    SiteNetworkId
+    StartedAt NEW (course start, sim s)
+  }
+  class ObjectiveHost {
+    <<static, CHANGED>>
+    Enter(world, self, ...) Frame
+    Frame.CourseNow NEW = Now - own EpisodeTag.StartedAt
+  }
+  class ObjectiveRules {
+    <<static, CHANGED>>
+    Begin(..., now, courseNow) NotObserved when deadline already behind
+    DeadlinePassed(c, courseNow)
+    Timing(s, c, courseStart)
+    Score() NaN for Skipped and NotObserved
+  }
+  class ObjectiveChildren {
+    <<static, CHANGED>>
+    Of() Tally.NotObserved NEW, never failed, no weight
+  }
+  class WeightedMeanBehavior {
+    <<CHANGED>>
+    Aggregate() every child NotObserved gives NotObserved
+  }
+  class MemberEvaluationBehavior {
+    <<unchanged>>
+    Serve() inserts his member instance at his join
+  }
+  class TrainingFlow {
+    <<Episodes partial, CHANGED>>
+    StartEpisode() JoinedAt when SimStart - StartedAt over 1 s
+    BuildEpisodeDraft() root NotObserved gives Aborted
+  }
+  class AttemptDraft {
+    <<record, CHANGED>>
+    JoinedAtSimTime NEW optional
+  }
+  class AttemptRecord {
+    <<record, exists>>
+    JoinedAtSimTime written now
+    Indicators[].State notObserved
+  }
+  class Counted {
+    <<CHANGED>>
+    SkillScore() skips NotObserved indicators
+  }
+  class TraineeDebrief {
+    <<CHANGED>>
+    card: not observed, go null
+  }
+  ObjectiveHost ..> EpisodeTag : reads own
+  ObjectiveHost ..> ObjectiveRules
+  ObjectiveRules ..> ObjectiveState
+  WeightedMeanBehavior ..> ObjectiveChildren
+  MemberEvaluationBehavior ..> WeightedMeanBehavior : its own aggregate
+  TrainingFlow ..> EpisodeTag : course start
+  TrainingFlow --> AttemptDraft
+  AttemptDraft --> AttemptRecord : TrainingService.Build
+  Counted ..> AttemptRecord
+  TraineeDebrief ..> ObjectiveState
+```
+
+*What the class diagram shows that the prose hid:* every change lands in an EXISTING seam. Two are engine-wide, the enum and the tag field. The training side only reads them. No new component, system or registration is added.
+
+```mermaid
+sequenceDiagram
+  participant D as do-row / instructor
+  participant H as CgfEpisodeLoadHandler
+  participant M as course MemberEvaluation site
+  participant O as his step objectives
+  participant R as his member root WeightedMean
+  participant F as his TrainingFlow
+  participant S as ITrainingService
+  D->>H: StartEpisode(course, At)
+  H->>H: EpisodeTag{EpisodeId, SiteNetworkId, StartedAt = now}
+  Note over D,F: step 1 deadline 4 s course time passes, B not here
+  D->>S: checkIn B (late)
+  M->>M: census sees B at the site, MacroInsertion of his member instance (tag copied)
+  O->>O: first tick, courseNow = now - StartedAt
+  O->>O: step 1 deadline 4 is behind, Begin = NotObserved, final
+  O->>O: steps 2 and 3 Begin Active, then Achieved
+  R->>R: Aggregate excludes NotObserved, Achieved, score 1
+  F->>F: sees his instance, StartEpisode, JoinedAt = SimStart
+  D->>H: StopEpisode, close (sec 42)
+  F->>S: RecordAttempt(draft Go, step-1 notObserved, JoinedAtSimTime)
+  S->>S: Build copies JoinedAtSimTime, SkillScore skips step-1
+```
+
+*What the sequence shows that prose hid:* NotObserved is decided ONCE, at the step's first tick, from data the step already holds: its own deadline and its own tag. Nothing watches the trainee's arrival, and the verdict path from §43 is unchanged.
+
+| the lean rests on | code: how it IS | design: how it was MEANT |
+|---|---|---|
+| his steps begin at his join | ✅ `MemberEvaluationBehavior.Serve` + `ObjectiveHost.Enter:81` → `Begin:105` | ✅ stations E-36; §43 OS-2 |
+| no built course has a course-timed step except via a deadline | ✅ grep: 0 `deadlineSeconds` in `macros/`; the course schedule is not built (graph) | ⚠ marksmanship T-101 `CourseProgress` will add course-timed rows. The same rule applies to them when built |
+| deadlines are absolute world time, so they are wrong in any episode started later | ✅ `ObjectiveRules.cs:183`, `ObjectiveHost.cs:38` | ⛔ searched §15–§18 and §40–§43: no episode clock is designed |
+| a required Skipped is NO-GO | ✅ `ObjectiveAggregators.cs:58` | ✅ Scenario Rules SR-117 (:332), E-5 (:562) |
+| HitRatio, Sample (mean, timeAbove) and the held-for kinds already count only HIS window | ✅ they accumulate only under `f.Evaluate` (`Measures.cs:58-66`, `MeasureEvidence.Update`), from his Begin | ✅ TDR-10's two examples |
+| TimeTo does NOT measure his window | ✅ `Value = target.ChangedAt`, an absolute time (`Measures.cs` TimeTo) | ⛔ searched, none |
+| `JoinedAtSimTime` has no writer and the draft cannot carry it | ✅ `Records.cs:78`, `ServiceShapes.cs:38`, `TrainingService.cs:354` | ✅ TDR-10 |
+| the flow's episode attempt starts at his join | ✅ `TrainingFlow.Episodes.cs:133` (`SimStart` when his instance is first seen) | ✅ §43 part B |
+| a new enum value is safe on the wire | ✅ the State field is a `byte` (`SimDescriptors.cs` `EntityObjectiveStatus`); the IDL enum is regenerated on build | ✅ Scenario Rules S1 |
+| proficiency would be dragged down by a 0-scored missed step | ✅ `Counted.cs:11-16` averages every indicator of a skill | ✅ RE-2 (§20) |
+| the proven solution: test and LMS practice marks an item never presented as "not attempted" and leaves it out of the denominator (SCORM's `not attempted`, a GO/NO-GO checklist's N/A) | — | ⭐ ADOPTED: excluded, shown, never a fail. The measured reason: SR-117 would otherwise fail him |
+
+**Decision (Q2, Q3, Q5):**
+- ⭐⭐⭐ **NotObserved = an objective that BEGINS after its own deadline.** The deadline is read in **COURSE time**: `now − own EpisodeTag.StartedAt`, which is 0 without a tag, so a scenario keeps its meaning.
+  - That is the exact signal for "the step ended before he joined".
+  - It is decided in `ObjectiveRules.Begin`, ONCE. Triggers and resets are exempt.
+  - It is generic: today it changes nothing measured (0 macro deadlines; scenario objectives begin at load).
+- ⭐⭐⭐ **(a) a new `ObjectiveState.NotObserved = 6` (L-1).** It is final (`IsFinal`) and its `Score` is NaN.
+  - `ObjectiveChildren.Of` counts it in Count and Final, never in Started, Weight or Failed, even when required.
+  - A composite whose children are ALL NotObserved is NotObserved itself, so it rolls up.
+  - `OnClose` leaves it (final).
+  - `ScenarioVerbs.Outcomes` and `SelectionMean.RawMeans` skip it like a non-required Skipped. `MissionSummary` reports it as news. The HUD shows a grey "not observed" mark.
+- ⭐⭐ **`EpisodeTag.StartedAt`** (sim s, L-2): stamped by `CgfEpisodeLoadHandler.PrepareCourseEpisode` (:157) with `SiteNetworkId`, and copied whole with the tag (OS-1 precedent: recorded, no migration, no wire descriptor). ⚠ It is stamped at PREPARE, a few frames before the instance exists. That is harmless at the scale of seconds.
+- ⭐⭐ **Q5**: a member root that is NotObserved (he joined after the last step) ⇒ `Outcome.Aborted`, `EndReason` "joined after the last step". It is not counted (RE-2). **FS-7 resolved:** NotObserved is a STEP state (`IndicatorValue.State = "NotObserved"`), never an Outcome.
+- ⭐⭐ **Q4 — this row:**
+  - The flow writes `JoinedAtSimTime = ep.SimStart` when it is more than `LateJoinSeconds` = 1 s past the tag's `StartedAt`. That second covers the census tick and the expansion.
+  - `AttemptDraft` gains an optional trailing `JoinedAtSimTime`, and the service copies it.
+  - `Counted.SkillScore` and the instructor's "most failed" denominator skip NotObserved.
+- **Follow-ups (not this row):** ① `TimeTo` measured from its own begin (his window; it is also wrong in every episode today). It moves N-1…N-4's `course-time` values. ② the scenario path's `JoinedAtSimTime` (a scenario trainee always spawns seconds in, so "late" needs a reference to be designed). ③ the marksmanship schedule's rows as course-timed steps, when it is built.
+
+**Rejected:**
+- (b) Skipped plus a flag: the 6 Skipped readers must all learn the flag, and `ObjectiveStatus` gains a wire field (descriptor + 2 translators). One forgetful reader reads NO-GO silently.
+- (c) Skipped as it is: SR-117 makes a required Skipped NO-GO, and the debrief prints "Skipped" with go = false.
+- Signal = a course-level objective closed, or a phase past: built courses have no course-level step objective, and a member macro sees only `subject`, `parent` and `args`, so it cannot name a course phase trigger.
+- Signal = "he came after the course start" alone: it says he was late, not WHICH step he missed.
+- A new `Outcome.NotObserved`: a store enum read by RE-2, the stats and the web. `Aborted` already means "no verdict".
+- Keeping deadlines absolute: any deadline in an episode started after it is reached fails at once, and that is the defect we would be keying on.
+
+**Design docs checked:**
+- TDR-10 / TDR-15 (§18) — *applies*: the ruling itself.
+- §43 OS-2 / part B — *applies*: the member instance and the flow's attempt start.
+- §42 / §28 — *applies*: the close; NotObserved is final, so the close and settle are unchanged.
+- §20 RE-2 — *applies*: what counts.
+- Scenario Rules SR-117 / E-5 / S1-e — *applies*: the Skipped-required rule this row must step around, and the deadline's meaning.
+- Feature Scenarios `tr-episode-late-join` + FS-7 — *applies*: acceptance; FS-7 is answered above.
+- Stations E-36 — *applies*: a late joiner gets his instance at arrival.
+- Marksmanship T-101 — *does not apply yet*: it is not built; recorded as follow-up ③.
+- §16 V-4 `timeLimitSeconds` — *does not apply*: it ends the course, not a step.
+
+**The build** (one Sonnet worker; run every rail under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`):
+
+| # | seam | change | rail (in the feature's own suite) |
+|---|---|---|---|
+| B-1 | `ObjectiveStatus.cs:10, :98`; `SimDescriptors.cs` State comment | `NotObserved = 6`; `IsFinal` includes it | `ObjectiveRulesTests.Score_…`: NotObserved is NaN and final |
+| B-2 | `EpisodeTag.cs`; `CgfEpisodeLoadHandler.cs:157` | `double StartedAt` = the node's sim time | `MacroExpanderTests.EpisodeTag_CarriesTheSite`: extended with StartedAt on every child |
+| B-3 | `ObjectiveHost.cs:41-100`; `ObjectiveRules.cs:105, :140, :183`; the 7 kinds' `DeadlinePassed(…, f.Now)` + `TriggerBehavior.cs:309` | `Frame.CourseNow`; `Begin(…, courseNow)` sets NotObserved, reason "ended before he joined", when `role != Trigger && then == 0 && DeadlinePassed(c, courseNow)`; `Timing` gets `ExpectedAt = StartedAt + deadline`; the kinds call `DeadlinePassed(in c, f.CourseNow)` | `ScenarioRulesTests`: `LateObjective_PastDeadline_BeginsNotObserved`, `Episode_DeadlineCountsFromCourseStart`, `Reset_AfterDeadline_NotNotObserved` |
+| B-4 | `ObjectiveAggregators.cs:33-64, :169-183` | the Tally rules above; all children NotObserved gives NotObserved | `ScenarioRulesTests.Score`: `RequiredNotObserved_NeitherPassNorFail` (red-proof: treat it as Skipped ⇒ Failed), `AllNotObserved_RollsUp` |
+| B-5 | `ScenarioVerbs.cs:272`, `SelectionMeanBehavior.cs:113`, `MissionSummaryModel.cs:266`, `PlayerHud.cs:151`, `TraineeDebrief.cs:86-88` | skip it; HUD mark; card text "not observed", go = null | `DebriefModelTests.NotObserved_ShownNeitherGoNorNoGo` |
+| B-6 | `ServiceShapes.cs:38`; `TrainingService.cs:354`; `Counted.cs:11`; `InstructorStats.cs:97` | the optional draft field; Build copies it; skip NotObserved | `RulesRails.SkillScore_SkipsNotObserved`; `HttpRails`: the draft round trip with and without the field |
+| B-7 | `TrainingFlow.Episodes.cs:114-141, :233-256` | `JoinedAt`; a root that is NotObserved gives Aborted "joined after the last step" | `TheTrainingFlowTests.Flow_LateJoin_RecordsJoinedAt_AndNotObserved`, `Flow_JoinAfterLastStep_Aborted` |
+| B-8 | `TrainingCue.cs:104` (`attemptField`) | new paths `trainee(k).attempt(n).joinedAt` and `.indicator(<id>).state` (camelCase) | `ScenarioChecksTests.TrainingGrammar_Parses` |
+| B-9 | `macros/test/tr-late-steps/Default` (root `Course`, then `Step1` / `Step2` / `Step3` ReachArea r 15 at self, required, deadlines 4 / 30 / none, header indicators `step-1..3`) + `macros/test/tr-episode-late-course` (`members: site` over it) | — | scenario below |
+
+**`tr-episode-late-join`** (`live: true`, `runFor` 30). The do-rows are `history`, `station desk-01` and `c1 begin` at 6, then the late check-in `ci` at **12** (step 1 ended at course time 4, ≈ t 10), then `c1 halt` at 24. Expect rows in the existing grammar, plus B-8:
+1. `refusal(ci).code == null`.
+2. `trainee(dev-trainee-1).attempts == 1` after `c1 halt`.
+3. `attempt(1).runId contains "epi-"`.
+4. ⭐ `attempt(1).indicator(step-1).state == "notObserved"` (①, ④).
+5. `attempt(1).indicator(step-2).state == "achieved"` and the same for step-3 (②).
+6. ⭐ `attempt(1).outcome == "go"` (③). It is decisive: today the deadline FAILS step 1, and Skipped-required would too, so both give `noGo`.
+7. `attempt(1).joinedAt > 10` and `< 18`.
+
+⚠ The grammar has no cue for one WORLD objective of a member instance by title, so ④'s on-screen card is railed by B-5, not by the scenario. A second trainee on time (the contrast) needs a second spawn point, as `tr-run-ids` row 3 does; it is not built, so the contrast is the rail B-3.
