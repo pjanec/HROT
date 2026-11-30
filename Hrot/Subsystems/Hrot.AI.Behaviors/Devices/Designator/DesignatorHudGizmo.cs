@@ -49,7 +49,7 @@ namespace Hrot.AI.Behaviors.Devices.Designator
         private static readonly Rgba32 Halo = new(0, 0, 0, 153), Mask = new(0, 0, 0, 140), Black = new(0, 0, 0), BarFill = new(0, 0, 0, 153);
 
         private static readonly HudText Name = new("LASER DESIGNATOR"), StateLabel = new("STATE"), CodeLabel = new("CODE"), LaseWord = new("LASE"),
-            CoolWord = new("COOL"), RangeLabel = new("RANGE"), NoRange = new("— m"), QueuedText = new("queued");
+            CoolWord = new("COOL"), RangeLabel = new("RANGE"), NoRange = new("— m");
 
         private static readonly HudText[] PhaseTexts = { new("OFF"), new("STANDBY"), new("LASING"), new("COOLING") };
         private static readonly FixedString64 Behavior = new(BehaviorNames.DeviceDesignator);
@@ -179,7 +179,7 @@ namespace Hrot.AI.Behaviors.Devices.Designator
             switch (button)
             {
                 case DesignatorChannels.Lase:
-                    return st.Phase == DesignatorPhase.Lasing || st.Queued != 0 ? PanelButtonState.Lit
+                    return st.Phase == DesignatorPhase.Lasing ? PanelButtonState.Lit
                          : st.Phase == DesignatorPhase.Cooling ? PanelButtonState.Disabled : PanelButtonState.Normal;
                 case DesignatorChannels.Code:
                     return st.Phase == DesignatorPhase.Standby ? PanelButtonState.Normal : PanelButtonState.Disabled;
@@ -205,8 +205,6 @@ namespace Hrot.AI.Behaviors.Devices.Designator
                 xx -= wi;
                 HudPanel.Button(draw, Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button, i, P(xx, ChipY), new Vector2(wi, ChipH) * K, c.Labels[i], c.Badges[i],
                                 StateOf(in st, i), c.Keys[i], L);
-                if (i == DesignatorChannels.Lase && st.Queued != 0 && st.Phase == DesignatorPhase.Standby)   // D-115 — a lase waits for the first live frame
-                    draw.EmitRaw(ViewCanvas.Text((xx + wi / 2f) * K, (MockupHeight - 74f) * K, QueuedText, Gold, 9.5f * K, L, ViewCanvasAlign.Centre, GizmoTextStyle.HaloBold));
                 xx -= ChipGap;
             }
         }

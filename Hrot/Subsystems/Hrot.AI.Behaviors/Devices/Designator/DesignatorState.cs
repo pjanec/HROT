@@ -25,8 +25,6 @@ namespace Hrot.AI.Behaviors.Devices.Designator
         public DesignatorPhase Phase;
         /// <summary>1 once the first tick took the type's data (the default code, the duty cycle).</summary>
         public byte Ready;
-        /// <summary>⭐ D-115 — 1 while a LASE pressed in a pause waits for the first live frame (the HUD's <c>queued</c>).</summary>
-        public byte Queued;
         /// <summary>⭐ D-115 / R-4300 — 1 while its own spot is a LIVE designation: LASING, the spot answers this lase, it is not a <c>Preview</c> and time
         /// advances. 0 on every paused frame — what a scenario judges "no designation in pause" by (the <c>LaserSpot</c> itself is <c>NoScenario</c>).</summary>
         public byte Designating;

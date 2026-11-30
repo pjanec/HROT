@@ -19,7 +19,7 @@ namespace Hrot.AI.Behaviors.Devices.Designator
     /// a lase that ran <c>LaseSeconds</c> of sim time goes off and COOLS, a cooling that ran <c>CoolSeconds</c> returns to STANDBY (sim-time stamps: a pause
     /// stands them still, D-115); ④ the answer of its own spot to the CURRENT request (<c>LaserSpot.PointingSeq</c>): the range (a RANGE pulse, or continuously
     /// while lasing) and whether the spot is a live designation; ⑤ CODE steps the PRF code (STANDBY only, <see cref="DesignatorCodes"/>); ⑥ LASE — STANDBY lases
-    /// on a live frame and QUEUES in a pause (R-4300: no designation in pause; the queued lase starts on the first live frame), LASING stops; ⑦ RANGE fires one
+    /// at once, in a pause too (R-3120 DCP-2: the beam and spot are a non-destructive Preview there; it designates from the first live frame), LASING stops; ⑦ RANGE fires one
     /// uncoded pulse; ⑧ a target a linked device SENT (its inbox) into its memory — the HUD's cue; ⑨ its own outputs, on change: the look
     /// (<see cref="DeviceLooks.Follow"/>) and the laser (<see cref="LaserPointing"/> — band 2 with its code while lasing, D-114: the S1c laser, traced by the
     /// one <c>LaserSpotSystem</c>; ⛔ no second laser path).</para>
@@ -107,7 +107,7 @@ namespace Hrot.AI.Behaviors.Devices.Designator
             if ((moved[DesignatorChannels.Power] & 1) != 0)
             {
                 st.Phase = st.Phase == DesignatorPhase.Off ? DesignatorPhase.Standby : DesignatorPhase.Off;
-                st.Queued = 0; st.Ranging = 0;
+                st.Ranging = 0;
             }
 
             // ③ the duty cycle (sim time: it stands in a pause)
@@ -139,18 +139,13 @@ namespace Hrot.AI.Behaviors.Devices.Designator
             if (st.Phase == DesignatorPhase.Standby)
                 for (int i = 0; i < moved[DesignatorChannels.Code]; i++) st.Code = DesignatorCodes.Next(st.Code);
 
-            // ⑥ LASE — each press in order; a pause QUEUES a lase (R-4300 / D-115), the first live frame starts it
+            // ⑥ LASE — each press in order, live or paused (R-3120 DCP-2): in a pause the beam and spot light at once as a PREVIEW (the spot system writes
+            //   it, nothing homes on it, Designating stays 0 — ④ needs `live`), and the duty timer stands (sim time); the first live frame designates
             for (int i = 0; i < moved[DesignatorChannels.Lase]; i++)
             {
                 if (st.Phase == DesignatorPhase.Lasing) { st.Phase = DesignatorPhase.Standby; st.Designating = 0; }
-                else if (st.Phase == DesignatorPhase.Standby)
-                {
-                    if (live) StartLase(ref st, now);
-                    else st.Queued = st.Queued == 0 ? (byte)1 : (byte)0;   // pressed again in the pause: un-queued
-                }
+                else if (st.Phase == DesignatorPhase.Standby) StartLase(ref st, now);
             }
-            if (st.Phase != DesignatorPhase.Standby) st.Queued = 0;
-            else if (st.Queued != 0 && live) { st.Queued = 0; StartLase(ref st, now); }
 
             // ⑦ RANGE — one uncoded pulse (powered, not lasing: a lase ranges continuously)
             if (moved[DesignatorChannels.Range] > 0 && st.Phase is DesignatorPhase.Standby or DesignatorPhase.Cooling) { st.Seq++; st.Ranging = 1; }

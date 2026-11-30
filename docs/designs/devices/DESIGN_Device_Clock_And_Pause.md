@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
-updated: 2026-11-30
-build-state: READY-TO-BUILD (user, `2026-11-30`: "approved … yes write as a design" — R-3120)
+updated: 2026-11-30 (DCP-S1 built)
+build-state: BUILDING — DCP-S1 built; DCP-S2 next (user, `2026-11-30`: "approved … yes write as a design" — R-3120)
 current-answer: §2 (the diagrams) · §3 (the decisions DCP-1 … DCP-7) · §5 (the slices and their scenarios)
 stale-below: nothing yet
 known-rot: none
@@ -169,7 +169,7 @@ device requests — R-3116.
 | `Fdp.Toolkits/Behavior/Devices/DeviceClock.cs` *(new)* | DCP-4 / DCP-5 / DCP-6 |
 | `DeviceTickSystem.cs` | owns `Clock`; `BeforeDeviceTick` advances it first; `Merge.Clock = () => Clock.Now` |
 | `DeviceInput.cs` (`DeviceInputMerge`) | the window × `Rate`; `ForgetAll` on a backwards `Now` |
-| `DesignatorBehavior.cs` ⑥ | `StartLase` on any frame; `Queued` removed (and its HUD "queued" text) |
+| `DesignatorBehavior.cs` ⑥ | ✅ `StartLase` on any frame; `DesignatorState.Queued` removed, and the HUD's `queued` tag; mockup panel 19 is now *paused, lasing* (`scripts/gen-devices-designator-mockup.py`), rails `DCP2_*` (`DesignatorBehaviorTests`, `DesignatorHudGizmoTests`), frame rail panel `19-paused-lasing` |
 | `ScriptedStation.cs` · `VirtualPanelAdapter` host | the encoder's clock from the device tick |
 | `ScenarioVerification.cs` | `FixedPauseStep = 1/60` for the run |
 
@@ -177,8 +177,8 @@ device requests — R-3116.
 
 | slice | scenario | expect rows |
 |---|---|---|
-| **DCP-S1** LASE in pause | `dv-ltd-procedure` (amended) | paused frame 10: `Phase = Lasing`, the spot `Preview = 1`, `Designating = 0`; never designated on a paused frame; first live sample: designated; the HUD no longer says "queued" |
-| | `dv-ltd-lase-in-pause` *(new)* | lase pressed at paused frame 5 → spot on, preview; paused frame 600 (10 device s): still `Lasing` (the duty timer stood); resume → `Designating = 1` before `LaseSeconds` of sim time |
+| **DCP-S1** LASE in pause ✅ BUILT `2026-11-30` | `dv-ltd-procedure` (amended, generator `scripts/gen-devices-scenarios.py`) | paused frame 60: `Phase = Lasing`, `RangePreview = 1` (its spot a Preview), `Designating = 0`; never designated on a paused frame; first sample after the pause: still `Lasing` (the timer stood), `RangePreview = 0`, designating; the HUD says LASING at paused frame 60 |
+| | ⛔ ~~`dv-ltd-lase-in-pause`~~ — **folded into `dv-ltd-procedure` as built** | the procedure already presses LASE in a 120-frame pause and judges the frames after it; a second scenario would repeat it |
 | **DCP-S2** the device clock | `tr-device-replica-drop` (amended: the drop inside a pause) | replica heard → pause → feed stops → `DeviceInputBinding.Heard = 0` by paused frame 150 (2.5 device s), never before frame 120 |
 | | `dv-held-look-in-pause` *(new)* | a scripted look held then dropped in pause: the field lets go by paused frame 40 (0.5 s + slack) |
 | rails | `DeviceClockTests` | running: `Now − TotalTime` constant; paused: + 1/60 per frame; monotone over pause / resume; 0 B per frame |
