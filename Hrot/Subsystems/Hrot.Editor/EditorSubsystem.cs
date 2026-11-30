@@ -1999,7 +1999,8 @@ namespace Hrot.Editor
                         logSinks: () => Fdp.Core.Logging.MessageLogSinks.ForDiagnostics(
                             _wm?.MessageLogRegistry),
                         // ⭐ CE-4722 (§24 ED-2) — the editor's ONE training host, for /training/*. ⛔ The editor HOLDS it (the silent-default rule): a rail asserts it is passed.
-                        training: () => _trainingSlot?.Current);
+                        training: () => _trainingSlot?.Current,
+                        trainingSeats: () => TrainingSeats);
 
                     // ⭐⭐ MD-002 — the editor path has no PerspectiveScopedDispatcher, so it hands its own
                     //    kernel snapshot over directly. ⛔ On the cluster path this is NOT repeated: there

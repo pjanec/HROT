@@ -74,6 +74,9 @@ namespace Hrot.Editor.Director
         /// (a training row then says so).</summary>
         Hrot.Training.Hosting.TrainingHost? Training => null;
 
+        /// <summary>⭐ CE-4726c (§34 FC-2) — the editor's training seats (the station flows the <c>training</c> flow rows drive); null where the host has none.</summary>
+        TrainingSeats? TrainingSeats => null;
+
         /// <summary>⭐ CE-4723 (TG-4) — the network id of the man the check-in named <paramref name="checkIn"/> (a scenario's row name) brought; null = none yet.
         /// Backend's CE-4732 implements it from <c>TraineeOf.checkIn</c>.</summary>
         int? TraineeMan(string checkIn) => null;
@@ -802,7 +805,7 @@ namespace Hrot.Editor.Director
         {
             if (_w.Training is not { } host || c.Path is null) return false;
             var parsed = TrainingPath.Parse(c.Path);
-            return parsed.Ok && Compare(TrainingPath.Read(host, TrainingAnswers, parsed), c.Op, c.Value);
+            return parsed.Ok && Compare(TrainingPath.Read(host, TrainingAnswers, parsed, _w.TrainingSeats), c.Op, c.Value);
         }
 
         /// <summary>⭐ CE-4732 (TG-4) — the man a check-in ROW brought: the world's own answer by name, else the man stamped with that row's accepted check-in id.</summary>
@@ -1548,6 +1551,34 @@ namespace Hrot.Editor.Director
         {
             if (_w.Training is not { } host) { ActionProblems.Add($"do at {rel:0.###} s: training: this host has no training service"); return; }
             var answers = _book.TrainingAnswers;
+            if (tr.Kind is "login" or "logOut" or "choose" or "start" or "back" or "giveUp" or "closeDebrief" or "bind")
+            {
+                // ⭐ CE-4726c (§34 FC-2) — a station-flow row: the SAME call a screen button makes (D-1), never the service
+                if (_w.TrainingSeats is not { } seats) { ActionProblems.Add($"do at {rel:0.###} s: training.{tr.Kind}: this host has no training seats"); return; }
+                string? why;
+                try
+                {
+                    if (tr.Kind == "bind") { seats.Bind(tr.FlowStation, tr.BindId!); why = null; }
+                    else
+                    {
+                        var flow = seats.FlowOf(tr.FlowStation);
+                        why = tr.Kind switch
+                        {
+                            "login" => flow.LogIn(tr.MilitaryId, tr.Pin ?? ""),
+                            "logOut" => flow.LogOut(),
+                            "choose" => flow.Choose(tr.StepId!),
+                            "start" => flow.Start(),
+                            "back" => flow.Back(),
+                            "giveUp" => flow.GiveUp(),
+                            _ => flow.CloseDebrief(),
+                        };
+                    }
+                }
+                catch (InvalidOperationException e) { why = e.Message; }
+                if (why != null) ActionProblems.Add($"do at {rel:0.###} s: training.{tr.Kind} (station {tr.FlowStation}): {why}");
+                if (a.Name != null) _book.Record(a.Name, rel);
+                return;
+            }
             if (tr.Kind == "checkIn")
             {
                 var request = new Hrot.Training.Contracts.CheckInRequest(a.Name ?? Guid.NewGuid().ToString("N"), tr.Station, tr.MilitaryId, tr.Position, tr.Replicas.ToArray(),

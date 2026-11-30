@@ -116,6 +116,50 @@ public sealed class TheTrainingFlowTests
         finally { editor.Shutdown(); }
     }
 
+    /// <summary>
+    /// ⭐ CE-4726c (§34 FC-4) — the check-in's replicas reach the deploy request as devices: <c>TkbType = DeviceType</c>, <c>Replica = id</c>, <c>ParamsJson</c> = the check-in's params, the type's default seat.
+    /// Proven on the wire (the pure mapping) AND on the world: an instructor-led check-in with replica <c>B-V01</c> ⇒ a device entity <c>ReplicaOf B-V01</c> exists once he is spawned.
+    /// 🔴 Red-proof (compile): <c>RequestTraining</c> called without the devices ⇒ red.
+    /// </summary>
+    [Fact(Timeout = 300_000)]
+    public void Flow_PassesTheReplicasAsDevices()
+    {
+        var info = new CheckInInfo("r", "ci", "s", Station, new TraineeInfo("k", "DEV-001", "A B", "U"), new[]
+        {
+            new ReplicaInfo("B-V01", "binoculars", 641, null, null, JsonDocument.Parse("""{"zoom":8}""").RootElement.Clone(), true),
+            new ReplicaInfo("RF-V01", "rangefinder", 640, null, null, null, true),
+        }, null, CheckInMode.InstructorLed, "ready", DateTime.UtcNow);
+        var devices = TrainingFlow.DevicesOf(info)!;
+        Assert.Equal(2, devices.Count);
+        Assert.Equal((641L, "B-V01", """{"zoom":8}""", (sbyte)-1), (devices[0].TkbType, devices[0].Replica, devices[0].ParamsJson, devices[0].Seat));
+        Assert.Equal((640L, "RF-V01", "", (sbyte)-1), (devices[1].TkbType, devices[1].Replica, devices[1].ParamsJson, devices[1].Seat));
+        Assert.Null(TrainingFlow.DevicesOf(null));
+
+        var editor = NewEditor();
+        try
+        {
+            var node = editor.NodeForTest!; var world = node.World;
+            var seats = editor.TrainingSeats; seats.Bind(1, Station);
+            var flow = seats.FlowOf(1);
+            editor.OrchestrationBusForTest!.PublishManaged(ScenarioLoadSequence.LiveLoadIntent(Scenario, startPaused: false));
+            WaitLive(editor);
+            Frames(editor, () => flow.State == TrainingFlowState.Idle, "idle");
+            var r = editor.TrainingHost!.Service.CheckInAsync(new CheckInRequest("req-flow-dev", Station, "DEV-001", null, new[] { "B-V01" }, null, CheckInMode.InstructorLed)).GetAwaiter().GetResult();
+            Assert.True(r.Ok, r.Refusal?.Message);
+            Frames(editor, () => flow.State == TrainingFlowState.Running, "spawned and running", () => Where(flow));
+            Frames(editor, () => HasDevice(world, "B-V01"), "the replica's device exists", () => Where(flow));
+        }
+        finally { editor.Shutdown(); }
+    }
+
+    private static bool HasDevice(EntityRepository world, string replica)
+    {
+        if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Devices.ReplicaOf>()) return false;
+        foreach (var e in world.Query().With<Fdp.Toolkit.Behavior.Devices.ReplicaOf>().Build())
+            if (world.GetComponentRO<Fdp.Toolkit.Behavior.Devices.ReplicaOf>(e).ReplicaId.ToString() == replica) return true;
+        return false;
+    }
+
     /// <summary>FL-1 (self) — log in as dev-trainee-1, choose a step whose scenario carries a Training block, start ⇒ the scenario is loaded Live, he is spawned, the attempt is started.</summary>
     [Fact(Timeout = 300_000)]
     public void Flow_Self_LoginChooseStartRun()

@@ -87,6 +87,9 @@ namespace Hrot.Editor.Director
             return null;
         }
 
+        /// <summary>⭐ CE-4726c (§34 FC-2) — the editor's training seats, the ones <c>/training/login …</c> drive.</summary>
+        public TrainingSeats? TrainingSeats => _service()?.TrainingSeatsInUse;
+
         public Hrot.Training.Hosting.TrainingHost? Training => _trainingSlot?.Invoke()?.Current;
 
         /// <summary>⭐ CE-4723 (TG-5) — every verify run starts on a FRESH training host (the editor's <c>TrainingHost</c> then points at it, and so do the debug routes).</summary>

@@ -1417,6 +1417,30 @@ namespace Hrot.Editor.DebugApi
             _routes.Add(new("GET", "/training/store/plans", _ => RunMainResult(s => { var (n, e, st) = s.GetTrainingPlans(); return e is null ? Ok(n) : Fail(st, e); })));
             _routes.Add(new("GET", "/training/store/progress", ctx => RunMainResult(s => { var (n, e, st) = s.GetTrainingProgress(ctx.Query("key")); return e is null ? Ok(n) : Fail(st, e); })));
 
+            // ⭐ CE-4726c (§34 FC-1) — the station flow, each route the SAME call a screen button makes (the agent never calls the service directly, D-1).
+            _routes.Add(new("GET", "/training/state", ctx => RunMainResult(s => { var (n, e, st) = s.GetTrainingState(ctx.Query("station")); return e is null ? Ok(n) : Fail(st, e); })));
+            _routes.Add(new("POST", "/training/login", ctx => RunMainResult(s =>
+            {
+                var (n, e, st) = s.TrainingLogin(ctx.Body?["station"]?.ToString(), ctx.Body?["militaryId"]?.ToString(), ctx.Body?["pin"]?.ToString());
+                return e is null ? Ok(n) : Fail(st, e);
+            })));
+            _routes.Add(new("POST", "/training/logout", ctx => RunMainResult(s => { var (n, e, st) = s.DriveTrainingFlow(ctx.Body?["station"]?.ToString(), f => f.LogOut()); return e is null ? Ok(n) : Fail(st, e); })));
+            _routes.Add(new("POST", "/training/choose", ctx => RunMainResult(s =>
+            {
+                var (n, e, st) = s.TrainingChoose(ctx.Body?["station"]?.ToString(), ctx.Body?["step"]?.ToString());
+                return e is null ? Ok(n) : Fail(st, e);
+            })));
+            _routes.Add(new("POST", "/training/start", ctx => RunMainResult(s => { var (n, e, st) = s.DriveTrainingFlow(ctx.Body?["station"]?.ToString(), f => f.Start()); return e is null ? Ok(n) : Fail(st, e); })));
+            _routes.Add(new("POST", "/training/back", ctx => RunMainResult(s => { var (n, e, st) = s.DriveTrainingFlow(ctx.Body?["station"]?.ToString(), f => f.Back()); return e is null ? Ok(n) : Fail(st, e); })));
+            _routes.Add(new("POST", "/training/giveup", ctx => RunMainResult(s => { var (n, e, st) = s.DriveTrainingFlow(ctx.Body?["station"]?.ToString(), f => f.GiveUp()); return e is null ? Ok(n) : Fail(st, e); })));
+            _routes.Add(new("POST", "/training/debrief/close", ctx => RunMainResult(s => { var (n, e, st) = s.DriveTrainingFlow(ctx.Body?["station"]?.ToString(), f => f.CloseDebrief()); return e is null ? Ok(n) : Fail(st, e); })));
+            _routes.Add(new("POST", "/training/station", ctx => RunMainResult(s =>
+            {
+                int.TryParse(ctx.Body?["n"]?.ToString(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var num);
+                var (n, e, st) = s.BindTrainingStation(num, ctx.Body?["id"]?.ToString());
+                return e is null ? Ok(n) : Fail(st, e);
+            })));
+
             _routes.Add(new("GET", "/selection", async _ =>
             {
                 var node = await _jobQueue.RunOnMainThread(() => Service().GetSelection()).ConfigureAwait(false);

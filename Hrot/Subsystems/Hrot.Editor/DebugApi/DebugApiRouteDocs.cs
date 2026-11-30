@@ -2686,6 +2686,136 @@ namespace Hrot.Editor.DebugApi
             ExampleArgsJson: "{\"addHours\":25}",
             ExampleGist: "jump the training clock a day ahead"),
 
+        [("GET", "/training/state")] = new RouteDoc(
+            Tool:    "get_training_state",
+            Group:   "Y — node diagnostics",
+            Summary: "Where station n's training flow stands: state, mode, check-in, session, trainee, scenario, run and attempt ids, the last refusal and the verdict (CE-4726c).",
+            Returns: "{ station, stationId, state, mode, checkIn, session, trainee, scenario, runId, attemptId, lastRefusal, step, verdict? }",
+            Hint:    "Query: station (default 1). Example: get_training_state({station:1})",
+            Params: new RouteParam[]
+            {
+                new("station", "number", false, "The training station, 1-based (default 1)"),
+            },
+            Notes: new[] { "The agent drives the flow exactly as a screen's buttons do — it never calls the training service itself (CE-4726c, D-1). Calls are asked, not awaited: read GET /training/state for the result." },
+            ExampleArgsJson: "{\"station\":1}",
+            ExampleGist: "read a station's flow state"),
+
+        [("POST", "/training/login")] = new RouteDoc(
+            Tool:    "training_login",
+            Group:   "Y — node diagnostics",
+            Summary: "Log a trainee in at a station, as the station's login screen does (CE-4726c).",
+            Returns: "{ asked, flow }",
+            Hint:    "Body: station, militaryId, pin. 409 when the station is not idle.",
+            Params: new RouteParam[]
+            {
+                new("station", "number", false, "The training station, 1-based (default 1)"),
+                new("militaryId", "string", true, "His military id"),
+                new("pin", "string", true, "His PIN"),
+            },
+            Notes: new[] { "The agent drives the flow exactly as a screen's buttons do — it never calls the training service itself (CE-4726c, D-1). Calls are asked, not awaited: read GET /training/state for the result." },
+            ExampleArgsJson: "{\"station\":1,\"militaryId\":\"1001\",\"pin\":\"1234\"}",
+            ExampleGist: "log a trainee in"),
+
+        [("POST", "/training/logout")] = new RouteDoc(
+            Tool:    "training_logout",
+            Group:   "Y — node diagnostics",
+            Summary: "Log the trainee out of a station (CE-4726c).",
+            Returns: "{ asked, flow }",
+            Hint:    "Body: station.",
+            Params: new RouteParam[]
+            {
+                new("station", "number", false, "The training station, 1-based (default 1)"),
+            },
+            Notes: new[] { "The agent drives the flow exactly as a screen's buttons do — it never calls the training service itself (CE-4726c, D-1). Calls are asked, not awaited: read GET /training/state for the result." },
+            ExampleArgsJson: "{\"station\":1}",
+            ExampleGist: "log out"),
+
+        [("POST", "/training/choose")] = new RouteDoc(
+            Tool:    "training_choose",
+            Group:   "Y — node diagnostics",
+            Summary: "Choose a plan step by id (N-1) at a station: opens its briefing (CE-4726c).",
+            Returns: "{ asked, flow }",
+            Hint:    "Body: station, step.",
+            Params: new RouteParam[]
+            {
+                new("station", "number", false, "The training station, 1-based (default 1)"),
+                new("step", "string", true, "The plan step id, e.g. N-1"),
+            },
+            Notes: new[] { "The agent drives the flow exactly as a screen's buttons do — it never calls the training service itself (CE-4726c, D-1). Calls are asked, not awaited: read GET /training/state for the result." },
+            ExampleArgsJson: "{\"station\":1,\"step\":\"N-1\"}",
+            ExampleGist: "pick a step"),
+
+        [("POST", "/training/start")] = new RouteDoc(
+            Tool:    "training_start",
+            Group:   "Y — node diagnostics",
+            Summary: "Start the briefed step: loads its scenario live and spawns the trainee (CE-4726c).",
+            Returns: "{ asked, flow }",
+            Hint:    "Body: station.",
+            Params: new RouteParam[]
+            {
+                new("station", "number", false, "The training station, 1-based (default 1)"),
+            },
+            Notes: new[] { "The agent drives the flow exactly as a screen's buttons do — it never calls the training service itself (CE-4726c, D-1). Calls are asked, not awaited: read GET /training/state for the result." },
+            ExampleArgsJson: "{\"station\":1}",
+            ExampleGist: "press Start"),
+
+        [("POST", "/training/back")] = new RouteDoc(
+            Tool:    "training_back",
+            Group:   "Y — node diagnostics",
+            Summary: "Leave the briefing for the step list (CE-4726c).",
+            Returns: "{ asked, flow }",
+            Hint:    "Body: station.",
+            Params: new RouteParam[]
+            {
+                new("station", "number", false, "The training station, 1-based (default 1)"),
+            },
+            Notes: new[] { "The agent drives the flow exactly as a screen's buttons do — it never calls the training service itself (CE-4726c, D-1). Calls are asked, not awaited: read GET /training/state for the result." },
+            ExampleArgsJson: "{\"station\":1}",
+            ExampleGist: "press Back"),
+
+        [("POST", "/training/giveup")] = new RouteDoc(
+            Tool:    "training_giveup",
+            Group:   "Y — node diagnostics",
+            Summary: "Give up the running attempt (CE-4726c).",
+            Returns: "{ asked, flow }",
+            Hint:    "Body: station.",
+            Params: new RouteParam[]
+            {
+                new("station", "number", false, "The training station, 1-based (default 1)"),
+            },
+            Notes: new[] { "The agent drives the flow exactly as a screen's buttons do — it never calls the training service itself (CE-4726c, D-1). Calls are asked, not awaited: read GET /training/state for the result." },
+            ExampleArgsJson: "{\"station\":1}",
+            ExampleGist: "press Give up"),
+
+        [("POST", "/training/debrief/close")] = new RouteDoc(
+            Tool:    "training_debrief_close",
+            Group:   "Y — node diagnostics",
+            Summary: "Close the debrief: unload the run and return to the step list (CE-4726c).",
+            Returns: "{ asked, flow }",
+            Hint:    "Body: station.",
+            Params: new RouteParam[]
+            {
+                new("station", "number", false, "The training station, 1-based (default 1)"),
+            },
+            Notes: new[] { "The agent drives the flow exactly as a screen's buttons do — it never calls the training service itself (CE-4726c, D-1). Calls are asked, not awaited: read GET /training/state for the result." },
+            ExampleArgsJson: "{\"station\":1}",
+            ExampleGist: "close the debrief"),
+
+        [("POST", "/training/station")] = new RouteDoc(
+            Tool:    "bind_training_station",
+            Group:   "Y — node diagnostics",
+            Summary: "Bind training station n to a stations.json id, as the station setting does (CE-4726c).",
+            Returns: "{ station, id }",
+            Hint:    "Body: n, id.",
+            Params: new RouteParam[]
+            {
+                new("n", "number", true, "The training station, 1-based"),
+                new("id", "string", true, "The stations.json id"),
+            },
+            Notes: new[] { "The agent drives the flow exactly as a screen's buttons do — it never calls the training service itself (CE-4726c, D-1). Calls are asked, not awaited: read GET /training/state for the result." },
+            ExampleArgsJson: "{\"n\":1,\"id\":\"desk-01\"}",
+            ExampleGist: "bind a station"),
+
         [("GET", "/training/store/trainees")] = new RouteDoc(
             Tool:    "get_training_trainees",
             Group:   "Y — node diagnostics",

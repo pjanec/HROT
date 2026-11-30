@@ -65,6 +65,8 @@ namespace Hrot.Editor.Director
         public bool ListenForCheckIns { get; set; } = true;
         /// <summary>The last refusal / failure, in words (empty = none).</summary>
         public string LastRefusal { get; private set; } = "";
+        /// <summary>⭐ CE-4726c (FC-3) — the <see cref="RefusalCode"/> of the last SERVICE refusal (empty = none; a flow-own failure has no code).</summary>
+        public string LastRefusalCode { get; private set; } = "";
         public TrainingVerdict? Verdict { get; private set; }
         public SessionToken Session => _session;
         public string? RunId => _runId.Length == 0 ? null : _runId;
@@ -154,7 +156,7 @@ namespace Hrot.Editor.Director
             var task = _wait!; _wait = null; _waitCts?.Dispose(); _waitCts = null;
             if (!task.IsCompletedSuccessfully) { _waitRetryAt = _now() + RetryMs; return; }
             var r = task.Result;
-            if (!r.Ok) { if (r.Refusal!.Code != RefusalCode.Unavailable) LastRefusal = r.Refusal.Message; _waitRetryAt = _now() + RetryMs; return; }
+            if (!r.Ok) { if (r.Refusal!.Code != RefusalCode.Unavailable) { LastRefusal = r.Refusal.Message; LastRefusalCode = r.Refusal.Code.ToString(); } _waitRetryAt = _now() + RetryMs; return; }
             var info = r.Value!;
             _cursor = info.CheckIn;                              // the cursor: the last check-in this flow HANDLED (a lost answer is delivered again, never skipped)
             _checkIn = info; Mode = TrainingFlowMode.InstructorLed;
@@ -181,7 +183,7 @@ namespace Hrot.Editor.Director
             ListenForCheckIns = false;   // a self-training session is the station's one session (FL-6): the poll resumes at log-out
             return Call(service.LogInAsync(militaryId, pin, Station), r =>
             {
-                if (!r.Ok) { LastRefusal = r.Refusal!.Message; ListenForCheckIns = true; return; }
+                if (!r.Ok) { LastRefusal = r.Refusal!.Message; LastRefusalCode = r.Refusal.Code.ToString(); ListenForCheckIns = true; return; }
                 _session = r.Value!.Token; _trainee = r.Value.Trainee.Key; Mode = TrainingFlowMode.Self; LastRefusal = ""; State = TrainingFlowState.Choosing;
             }) ? null : "a call is pending";
         }
@@ -204,11 +206,23 @@ namespace Hrot.Editor.Director
             if (_call is not null || _env.Service() is not { } service) return "a call is pending";
             return Call(service.GetBriefingAsync(_session, step), r =>
             {
-                if (!r.Ok) { LastRefusal = r.Refusal!.Message; return; }
+                if (!r.Ok) { LastRefusal = r.Refusal!.Message; LastRefusalCode = r.Refusal.Code.ToString(); return; }
                 if (r.Value!.Run is not ScenarioRunStamp stamp) { LastRefusal = "only scenario steps run at a station in this build"; return; }
                 _step = step; _briefing = r.Value; _scenarioPath = stamp.Scenario.Path; _content = stamp.Scenario; LastRefusal = "";
                 State = TrainingFlowState.Briefing;
             }) ? null : "a call is pending";
+        }
+
+        /// <summary>⭐ CE-4726c (§34 FC-1/FC-2) — <see cref="Choose(StepRef)"/> by step id (<c>"N-1"</c>): the first plan of the store that holds a step of that id. Null when asked, else why not.</summary>
+        public string? Choose(string stepId)
+        {
+            if (string.IsNullOrWhiteSpace(stepId)) return "a step id is required";
+            if (_env.Host() is not { } host) return "the training host is not ready";
+            foreach (var plan in host.Store.Plans())
+                foreach (var part in plan.Parts)
+                    foreach (var st in part.Steps)
+                        if (st.Id == stepId) return Choose(new StepRef(plan.Id, plan.Version, stepId));
+            return $"no plan holds a step '{stepId}'";
         }
 
         public string? Back()
@@ -294,7 +308,7 @@ namespace Hrot.Editor.Director
                 }
                 if (sf.State != DeployFlowState.Choosing) return;   // the seat reads the server's offers first
                 if (!TryFindSpawn(out var side, out int roleNet, out int pointNet, out string why)) { FailSpawn(why); return; }
-                if (!sf.RequestTraining(side, roleNet, pointNet, _trainee, _checkIn?.CheckIn ?? CheckInOfSelf())) { FailSpawn("the deploy flow refused the request"); return; }
+                if (!sf.RequestTraining(side, roleNet, pointNet, _trainee, _checkIn?.CheckIn ?? CheckInOfSelf(), DevicesOf(_checkIn))) { FailSpawn("the deploy flow refused the request"); return; }
                 _requested = true; return;
             }
             if (sf.State is DeployFlowState.Requesting or DeployFlowState.TakingControl) _sawRequesting = true;
@@ -309,6 +323,16 @@ namespace Hrot.Editor.Director
         }
 
         /// <summary>A self-training session has no outside check-in; the deploy server needs ONE confirmed open at this station (TST-8) — the flow's own, made through the service.</summary>
+        /// <summary>⭐ CE-4726c (§34 FC-4) — each replica of the check-in becomes a device request: its type, the replica id, the check-in's params for it, and the type's default seat (−1 = the first free carry station that accepts it).</summary>
+        internal static List<DeployDeviceWire>? DevicesOf(CheckInInfo? checkIn)
+        {
+            if (checkIn?.Replicas is not { Length: > 0 } replicas) return null;
+            var list = new List<DeployDeviceWire>(replicas.Length);
+            foreach (var r in replicas)
+                list.Add(new DeployDeviceWire { TkbType = r.DeviceType, Replica = r.Id, ParamsJson = r.Params is { } p && p.ValueKind == System.Text.Json.JsonValueKind.Object ? p.GetRawText() : "", Seat = -1 });
+            return list;
+        }
+
         private string CheckInOfSelf() => _selfCheckIn ?? "";
         private string? _selfCheckIn; private bool _selfCheckInAsked; private string _militaryId = ""; private int _selfRequests;
 
@@ -354,7 +378,7 @@ namespace Hrot.Editor.Director
             var stamp = new ScenarioRunStamp(_runId, _content);
             Call(service.StartAttemptAsync(_session, step, stamp, new AttemptId(_attemptId)), r =>
             {
-                if (r.Ok) _attemptStarted = true; else LastRefusal = "the attempt was not started: " + r.Refusal!.Message;
+                if (r.Ok) _attemptStarted = true; else { LastRefusal = "the attempt was not started: " + r.Refusal!.Message; LastRefusalCode = r.Refusal.Code.ToString(); }
             });
         }
 
