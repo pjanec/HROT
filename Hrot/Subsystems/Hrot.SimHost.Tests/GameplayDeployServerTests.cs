@@ -951,7 +951,8 @@ namespace Hrot.SimHost.Tests
 
         /// <summary>
         /// ⭐ CE-4733 (TST-6, `tr-checkout-despawn` / `tr-game-leave-unchanged`): a TRAINING leave (it carries the trainee) DESPAWNS the man made for him; a game
-        /// player's leave keeps him (released, today's rule). 🔴 Mutation: the trainee despawn dropped ⇒ his man lives on ⇒ red.
+        /// player's leave keeps him (released, today's rule); ⭐ and the check-out drops the cached validation of his check-in (E-68). 🔴 Mutations: the trainee despawn dropped ⇒ his
+        /// man lives on ⇒ red; ForgetTraining keeping the station's confirmed check-ins ⇒ the closed check-in spawns him again ⇒ red.
         /// </summary>
         [Fact]
         public void ATraineesCheckOut_DespawnsHisMan_AGamePlayersLeaveKeepsHis()
@@ -973,6 +974,14 @@ namespace Hrot.SimHost.Tests
             Assert.Empty(_closed);   // ⭐ a check-out closes no evaluation here: the service closes his attempt (E-29)
             for (int i = 0; i < 5; i++) Tick();
             Assert.True(_w.IsAlive(game), "a game player's leave releases his man, never despawns him");
+
+            // ⭐ E-68 (R-4304) — the check-out also drops the server's cached validation of that check-in (every Leave → ForgetTraining(station)): the service has
+            //   closed it, so a request naming it again is asked afresh and refused
+            Assert.True(_training.CheckOutAsync(ci, "done").Result.Ok);
+            var reused = Answer(AskAsTrainee(StationA, 300, "7f3c", ci));
+            Assert.False(reused.Accepted);
+            Assert.StartsWith(DeployProcessorSystem.NoCheckIn, reused.Reason);
+            Assert.Single(_spawnCalls.Where(c => c.Tkb == 2002 && c.Components.Any(x => x is Hrot.Common.TraineeOf)));
         }
 
         /// <summary>
