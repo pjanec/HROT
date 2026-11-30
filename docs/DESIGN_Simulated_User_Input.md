@@ -1,10 +1,10 @@
 <!--STATUS
 state: LIVE
-build-state: DESIGN (under independent review)
+build-state: DESIGN (revised after the independent review, §6 — the §3 rows it overturns are marked)
 updated: 2026-11-30
-current-answer: whole file — §1 the decision, §2 the diagrams, §3 decisions, §4 routes, §5 rails
+current-answer: §1 the decision; §6 the review and the REVISED decisions (R-1 … R-13) — where §6 and §2/§3 disagree, §6 wins
 stale-below: nothing
-known-rot: none
+known-rot: §2 module diagram (only editor/Player have input — WRONG, every MapCanvas falls back to RaylibInputProvider, §6 R-5); U-1 (canvas calls BeginFrame — WRONG clock, R-8); U-6 (order — WRONG, R-3); U-7 (/ui is not a UI prefix — R-1); U-9 (answered, R-5)
 known-conflict: none
 related-designs:
   - DESIGN_Debug_Api_Http_Only.md — OWNS the debug API's surface (HTTP only, the route table, /help); this file adds the UI-INPUT routes to it
@@ -138,3 +138,25 @@ a route there answers 501 (`NotSupportedHereException`), never a silent success.
 - `MainThreadJobQueue.RunOnMainThread` with the UI queue for UI routes in the threaded editor (`MainThreadJobQueue.cs:32`); `POST /view/sensor` is a UI route.
 - ImGui: `rlImGui.Begin()` (`FdpApplication.cs:79`) reads raylib; `ImGui.GetIO()` is reachable.
 - ⚠ Index coverage cannot be checked through the CLI.
+
+## 6. Independent review `2026-11-30` — what it found and how the design changes
+
+⭐ A separate reviewer verified the design against the source (its queries: `search_graph` over injection/fake/input-provider class names → 8 and 15; `search_code "new RaylibInputProvider"` → 18). The two blockers were re-checked by hand (`DebugApiRouteSides.cs:20`, `MapCanvas.cs:269`). ⭐ The two-layer shape stands; these change how it is built.
+
+| # | sev | layer | finding (evidence) | ⭐ revised decision |
+|---|---|---|---|---|
+| R-1 | 🔴 blocker | ② | `/ui` is not in `DebugApiRouteSides.UiPrefixes` (`:20`) ⇒ in the threaded editor the route drains on the SIM worker (`EditorSubsystem.cs:3154`) and reads the station / `ViewFrame()` off the UI thread | add `"/ui"` to `UiPrefixes`; extend `DebugApiRouteSidesTests` (supersedes U-7's "runs on the UI side" as an assumption) |
+| R-2 | 🔴 blocker | ② (and ① mouse) | `MapCanvas.cs:269` returns on `IsMouseCaptured` = ImGui's `WantCaptureMouse`, computed from the HARDWARE pointer ⇒ in a hidden window a click / hotkey is dropped silently when the real pointer sits over a docked panel | the decorator owns capture: ImGui is fed the injected point (R-3), so capture is judged where the click aims; a chip under a panel ⇒ 409 *"occluded by `<panel>`"* |
+| R-3 | major | ① | `rlImGui.Begin` runs AFTER the canvas and queues the hardware position last (it wins); it drains `GetKeyPressed`/`GetCharPressed`; skipped on X-4 map-only frames; shell hotkeys read ImGui (`KeyRouter.cs:89`) | ⭐ one input for both: rlImGui's event step moves into `Fdp.Presentation` and reads the DECORATED provider (position, buttons, keys, `AddInputCharacter` for text) — supersedes U-6 |
+| R-4 | major | ① | ⛔ not the single seam: direct raylib reads in the Player (`PlayerApplication.cs:1319, 1368, 1381-1399`), `PerformanceOverlay.cs:54`, `ReplayBrowserSubsystem.cs:496`, `SensorView.cs:63`, `MapViewModeLayer.cs:148`, `AudioLayer.cs:86`, `MenuShortcuts.cs:164`, `EditorSubsystem.cs:3587`, `MapStatsOverlay.cs:119`, `ClickLatch.Tick` | each is routed through the provider or named OUT OF SCOPE in §1; a rail greps for new direct `Raylib.Is*` / `new RaylibInputProvider` outside the one factory |
+| R-5 | major | ① | ⛔ the host claim was wrong: `MapCanvas(IInputProvider? input = null)` falls back to `new RaylibInputProvider()` (`MapCanvas.cs:29`) ⇒ CGF, ReplayBrowser, SimHost read hardware too; every host builds its station through `MapInteractionPack.Build` (`:687`). U-9 answered: the Player is served by ClusterRunner's `DebugApiHost` (`Program.cs:494-516`) | ⭐ decorate ONCE in the shared factory (the `MapCanvas` fallback) — every host by construction; the routes resolve the station through the pack, not editor fields; 501 only when headless |
+| R-6 | major | ① | the interface also has `MouseDelta`, the `GetKeyPressed` queue, capture flags and DEFAULT-bodied `SetCursorLocked` / `SetMousePosition` / gamepad members (`IInputProvider.cs:24-52`) — an unforwarded default silently breaks the first-person lock for real users | the decorator implements EVERY member: delta from injected moves, injected presses enqueued in `GetKeyPressed`, defaults forwarded; a reflection rail asserts every member is declared on it |
+| R-7 | major | ① | "the position stays until the hardware moves" cannot be judged: `EnableCursor` re-centres (`RaylibInputProvider.cs:62`); GLFW's cursor set is a no-op on an unfocused window (GLFW documented, not measured) | hardware motion = a non-zero raylib delta while unlocked; the decorator owns `SetMousePosition`; `/ui/hud/click` ⇒ 409 while LOOK / locked |
+| R-8 | major | ① | `canvas.Update` is skipped on X-4 frames (`EditorSubsystem.cs:3317`) and by the Player when not owning the map (`:1001`); several canvases in `--mode all` | one `BeginFrame(frame)` per PROCESS frame at the loop boundary beside `ClickLatch.Tick` / `DrainAll` (`Program.cs:707-722`), idempotent per frame number — supersedes U-1's "called by the canvas" |
+| R-9 | major | both | a minimised window may block the loop (no host sets `AlwaysRunWindow`; raylib behaviour from memory, not measured); no timeout on main-thread jobs | a job timeout ⇒ 503 *"UI loop not running"* (hidden mode is fine: its loop runs) |
+| R-10 | minor | ② | `PanelHotkey` may be a mouse / pad / wheel source (`RaylibKeyCodes.Of` → 0); keymap rows are rebindable and modifiers shadow (`KeymapReader.cs:111-128`); Fire may be rebound off LMB | `/ui/hud/key` presses what the KEYMAP binds (`KeymapReader.ChordOf`), modifiers released; the click uses Fire's binding |
+| R-11 | minor | ② | the view size must be the station's `camera.Viewport` (`PossessionStation.cs:2092`, incl. `ViewportOverride` / film); no one-frame lag — the job drains (`:3363`) before `canvas.Update` (`:3386`), same `ViewFrame` | resolve with the station's viewport; U-8 says "applied the same / next frame"; add the latching-chip refusal (D-135) |
+| R-12 | minor | ① | the listener is `localhost` and opt-in (`DebugApiHost.cs:121`, `HROT_DEBUG_API_PORT`), but injection on a trainee Player could drive a scored exercise | a second opt-in (`HROT_DEBUG_INPUT=1`); without it the input routes answer 403 |
+| R-13 | reuse | — | `MockInputProvider` (Fdp.Presentation.Tests), `ManualChordInput` (`KeymapReader.cs:215`); `ClickLatch.Tick` already marks "before input is polled" | U-R1 / U-R2 build on them; R-8's site is `ClickLatch.Tick`'s |
+
+⭐ **Verified correct by the reviewer:** the `IInputProvider` / `RaylibInputProvider` facts; `PanelButtons` and `CentreOnView` as `ToCanvas`'s inverse; `DeviceInputEncoder.Encode` name → (kind, index) (D-146); the click on the Fire row; `UiQueue` + `/view/sensor`; the headless editor builds no canvas; rlImGui reads raylib directly; `CE-1993`'s fix and rail exist (U-R3's red-proof target); no production injection seam; hidden mode keeps the loop running; rejecting `do: click`.
