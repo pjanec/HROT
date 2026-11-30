@@ -92,7 +92,37 @@ public sealed class InputFrame
     private int _logNext;
     private long _logCount;
 
-    public InputFrame(IWindowHardware hardware) => _hw = hardware ?? throw new ArgumentNullException(nameof(hardware));
+    // ⭐ CE-1995 / TI-3 — the journal (the flight recorder + a session), a replay, the person's hardware muted for an exclusive replay
+    private JournalReplay? _replay;
+    private bool _muted;
+    private readonly ApplyEvent _apply;
+    private readonly int[] _hwDown = new int[QueueCapacity];
+    private int _hwDownCount;
+    private Vector2 _lastHwPos;
+    private bool _hwPosKnown;
+
+    /// <summary>Applies one event (the replay's hand into the frame).</summary>
+    internal delegate void ApplyEvent(in SyntheticInput e);
+
+    public InputFrame(IWindowHardware hardware, InputJournal? journal = null)
+    {
+        _hw = hardware ?? throw new ArgumentNullException(nameof(hardware));
+        Journal = journal;
+        _apply = Apply;   // ⭐ one delegate, made once: the replay's feed allocates nothing per frame
+    }
+
+    /// <summary>⭐ CE-1995 — the input journal (null: none). The process's frame has one, always on (the flight recorder, §12 lean ④).</summary>
+    public InputJournal? Journal { get; set; }
+    /// <summary>⭐ CE-1995 — the replay playing, or null.</summary>
+    public JournalReplay? Replay => _replay;
+    /// <summary>⭐ CE-1995 — the person's hardware is muted (an exclusive replay).</summary>
+    public bool HardwareMuted => _muted;
+
+    /// <summary>⭐ CE-1995 — plays <paramref name="replay"/> from the next frame (a running one is replaced).</summary>
+    public void StartReplay(JournalReplay replay) { _replay = replay; _muted = replay.Exclusive; }
+
+    /// <summary>⭐ CE-1995 — stops the replay (the hardware heard again).</summary>
+    public void StopReplay() { _replay = null; _muted = false; }
 
     /// <summary>Frames begun.</summary>
     public long Frame { get; private set; }
@@ -170,8 +200,31 @@ public sealed class InputFrame
         _movedThisFrame = false;
 
         int k;
-        while ((k = _hw.NextKeyPressed()) != 0) if (_keysCount < QueueCapacity) _keysPressed[_keysCount++] = k;
-        while ((k = _hw.NextCharPressed()) != 0) if (_charsCount < QueueCapacity) _chars[_charsCount++] = k;
+        var journal = Journal;
+        while ((k = _hw.NextKeyPressed()) != 0)
+        {
+            if (_muted) continue;   // an exclusive replay: the person's key is drained, not heard
+            if (_keysCount < QueueCapacity) _keysPressed[_keysCount++] = k;
+            if (journal != null)
+            {
+                journal.Note(Frame, SyntheticInputKind.KeyDown, k, default, 0f, person: true);
+                if (_hwDownCount < QueueCapacity) _hwDown[_hwDownCount++] = k;
+            }
+        }
+        while ((k = _hw.NextCharPressed()) != 0)
+        {
+            if (_muted) continue;
+            if (_charsCount < QueueCapacity) _chars[_charsCount++] = k;
+            journal?.Note(Frame, SyntheticInputKind.Char, k, default, 0f, person: true);
+        }
+        if (journal != null && !_muted) NoteHardware(journal);
+
+        // ⭐ CE-1995 — a replay's due events, paced by frames (§12 lean ①), applied as injected input — before this frame's own pending events
+        if (_replay is { } replay)
+        {
+            replay.Feed(Frame, _apply);
+            if (replay.Done) StopReplay();
+        }
 
         lock (_gate)
         {
@@ -192,8 +245,36 @@ public sealed class InputFrame
         for (int i = 0; i < MaxKeys; i++) if (_key[i] && _keyPrev[i] && now - _keySince[i] > limit) _key[i] = false;
     }
 
+    /// <summary>⭐ CE-1995 — the person's other edges, journaled: a key released, a button, the pointer's move, the wheel. Only keys the journal saw go down are
+    /// asked about (a short list), so the steady frame costs a few reads and 0 B.</summary>
+    private void NoteHardware(InputJournal journal)
+    {
+        for (int i = _hwDownCount - 1; i >= 0; i--)
+        {
+            int key = _hwDown[i];
+            if (_hw.KeyDown(key)) continue;
+            journal.Note(Frame, SyntheticInputKind.KeyUp, key, default, 0f, person: true);
+            _hwDown[i] = _hwDown[--_hwDownCount];
+        }
+        for (int b = 0; b < 3; b++)
+        {
+            if (_hw.ButtonPressed(b)) journal.Note(Frame, SyntheticInputKind.ButtonDown, b, default, 0f, person: true);
+            if (_hw.ButtonReleased(b)) journal.Note(Frame, SyntheticInputKind.ButtonUp, b, default, 0f, person: true);
+        }
+        var pos = _hw.MousePosition;
+        if (!_hwPosKnown || pos != _lastHwPos)
+        {
+            if (_hwPosKnown) journal.Note(Frame, SyntheticInputKind.Move, 0, pos, 0f, person: true);
+            _lastHwPos = pos;
+            _hwPosKnown = true;
+        }
+        float wheel = _hw.Wheel.Y;
+        if (wheel != 0f) journal.Note(Frame, SyntheticInputKind.Wheel, 0, default, wheel, person: true);
+    }
+
     private void Apply(in SyntheticInput e)
     {
+        Journal?.Note(Frame, e.Kind, e.Code, e.Position, e.Wheel, person: false);   // ⭐ CE-1995
         switch (e.Kind)
         {
             case SyntheticInputKind.KeyDown when (uint)e.Code < MaxKeys:
@@ -217,15 +298,16 @@ public sealed class InputFrame
 
     // ── the reads (raylib's names and meanings) ─────────────────────────────────────────────
 
-    public bool IsKeyDown(int key) => _hw.KeyDown(key) || ((uint)key < MaxKeys && _key[key]);
-    public bool IsKeyPressed(int key) => _hw.KeyPressed(key) || ((uint)key < MaxKeys && _key[key] && !_keyPrev[key]);
-    public bool IsKeyReleased(int key) => _hw.KeyReleased(key) || ((uint)key < MaxKeys && !_key[key] && _keyPrev[key]);
-    public bool IsButtonDown(int b) => _hw.ButtonDown(b) || ((uint)b < MaxButtons && _btn[b]);
-    public bool IsButtonPressed(int b) => _hw.ButtonPressed(b) || ((uint)b < MaxButtons && _btn[b] && !_btnPrev[b]);
-    public bool IsButtonReleased(int b) => _hw.ButtonReleased(b) || ((uint)b < MaxButtons && !_btn[b] && _btnPrev[b]);
+    // ⭐ CE-1995 — an exclusive replay mutes the hardware (`!_muted && …`): the person's input is not heard while it plays
+    public bool IsKeyDown(int key) => (!_muted && _hw.KeyDown(key)) || ((uint)key < MaxKeys && _key[key]);
+    public bool IsKeyPressed(int key) => (!_muted && _hw.KeyPressed(key)) || ((uint)key < MaxKeys && _key[key] && !_keyPrev[key]);
+    public bool IsKeyReleased(int key) => (!_muted && _hw.KeyReleased(key)) || ((uint)key < MaxKeys && !_key[key] && _keyPrev[key]);
+    public bool IsButtonDown(int b) => (!_muted && _hw.ButtonDown(b)) || ((uint)b < MaxButtons && _btn[b]);
+    public bool IsButtonPressed(int b) => (!_muted && _hw.ButtonPressed(b)) || ((uint)b < MaxButtons && _btn[b] && !_btnPrev[b]);
+    public bool IsButtonReleased(int b) => (!_muted && _hw.ButtonReleased(b)) || ((uint)b < MaxButtons && !_btn[b] && _btnPrev[b]);
     public Vector2 MousePosition => _posHeld ? _pos : _hw.MousePosition;
-    public Vector2 MouseDelta => _hw.MouseDelta + _moveDelta;
-    public Vector2 Wheel => _hw.Wheel + _wheel;
+    public Vector2 MouseDelta => (_muted ? Vector2.Zero : _hw.MouseDelta) + _moveDelta;
+    public Vector2 Wheel => (_muted ? Vector2.Zero : _hw.Wheel) + _wheel;
 
     /// <summary>Raylib's key queue: the next key pressed this frame (hardware, then injected), 0 when none — one shared cursor, as raylib's own queue.</summary>
     public int GetKeyPressed() => _keysCursor < _keysCount ? _keysPressed[_keysCursor++] : 0;
@@ -252,7 +334,7 @@ public static class WindowInput
     /// <summary>The process's input. ⛔ Read raylib's keyboard / mouse through this, never <c>Raylib.Is*</c>.</summary>
     public static InputFrame Current
     {
-        get => _current ??= new InputFrame(new RaylibHardware());
+        get => _current ??= new InputFrame(new RaylibHardware(), new InputJournal());   // ⭐ CE-1995 — the flight recorder, always on
         set => _current = value;
     }
 

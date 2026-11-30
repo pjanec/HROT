@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-build-state: BUILDING — TI-2 built (§9, §10), TI-4 / TI-5 built (§11); TI-3 DESIGN (§12, awaiting the user)
+build-state: BUILT — TI-2 (§9, §10), TI-4 / TI-5 (§11), TI-3 (§12, §12.1)
 updated: 2026-11-30
 current-answer: §9 AS BUILT (TI-2) — where §9 and §2/§6/§7 disagree, §9 wins; §1 the decision; §6 the review and the REVISED decisions (R-1 … R-13) — where §6 and §2/§3 disagree, §6 wins; §8 (coordinator) — where test input enters and the rows TI-1…TI-5
 stale-below: nothing
@@ -406,7 +406,7 @@ scenario and (later) the replay; a headless host REFUSES the row through `IVerif
 **Rails:** `ScenarioChecksTests.CE1996_AUiRow_…` (every kind parses, `windowed` required, the host call by name, headless refuses every row, every mistake named) ·
 `dv-hud-click` in the windowed run: PASS ×4, `GOLDEN same` ×2 (deterministic).
 
-## 12. TI-3 — input record and replay *(DESIGN, `2026-11-30` — awaiting the user's decision on the four leans below; `CE-1995`)*
+## 12. TI-3 — input record and replay *(✅ BUILT `2026-11-30` — the four leans APPROVED (user: "approved, build TI-3 with your leans"); as built §12.1; `CE-1995`)*
 
 🔒 **User, `2026-11-30`:** *"recording and replay of input likely needs small design, please present it"* · the handoff: *"bug hunting: a person's session reproduced
 … best effort: it reproduces the INPUT, not a real-time run's outcome"*.
@@ -473,3 +473,21 @@ sequenceDiagram
 
 **Rails (when built):** record N frames of fake hardware + injected events → the file round-trips; replay it → the applied log is IDENTICAL frame for frame
 (the handoff's acceptance); a window-size mismatch refused; the ring's steady frame allocates 0 B; recording off ⇒ no journal work.
+
+### 12.1 AS BUILT — TI-3 (`2026-11-30`)
+
+🔒 **User:** *"approved, build TI-3 with your leans; i assume Always-on 'flight recorder' is the player input json recorder, not the one for recording HROT ecs repo"* —
+⭐ yes: the journal holds the PLAYER'S INPUT only; the world stays the `.fdp` recorder's.
+
+| piece | file | note |
+|---|---|---|
+| `InputJournal` — the always-on ring (32 768 events, the last 120 s on dump) + a session list | `GizmoMap.Presentation/Input/InputJournal.cs` | built by `WindowInput.Current` for every window process |
+| the person's edges journaled in `InputFrame.BeginFrame` (`NoteHardware`): keys from raylib's queue and their releases (only keys seen down are asked), buttons 0–2, the pointer's moves, the wheel, characters; every injected event in `Apply` | `InputFrame.cs` | 0 B per frame (rail) |
+| `JournalFile` — JSON Lines (header + one line per frame with input), invariant numbers; `ViewportRefusal` | `InputJournal.cs` | as §12's sample |
+| `JournalReplay` — paced by frames, fed at the frame start BEFORE the pending events; `Exclusive` mutes the hardware (`!_muted && …` on every read; the queues drained, not heard) | `InputJournal.cs`, `InputFrame.cs` | one delegate made once — no per-frame allocation |
+| `POST /ui/input/record {action: start \| stop \| dump, path?, seconds?}` · `POST /ui/input/replay {path, exclusive?, force?}` / `{stop: true}` · `GET /ui/input`'s `journal` | `DebugApiService.UiInput.cs`, `/help` | default path `<temp>/hrot-input/input-<UTC>.jsonl`; the header names the scenario and the window size |
+
+**Rails:** `InputJournalTests` (5, red-proved: the person's edges, the session → file → replay applies the same events FROM THE FRAME IT WAS ARMED — a
+uniformly late replay is red, found by red-proving a weaker first form —, the window size, exclusive, 0 B). **Live** (hidden-window editor): dump,
+a session of B + a click + text written and replayed at the same frame offsets (0, 1, 3, 4, 5, 6, 6), a smaller window's journal refused.
+⚠ Person events cannot be exercised live in a hidden window (no hardware) — the rail's fake hardware covers them.

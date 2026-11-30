@@ -41,6 +41,13 @@ namespace Hrot.Editor.DebugApi
                 ["frame"] = f.Frame, ["pending"] = f.Pending, ["applied"] = f.Applied, ["lastAppliedFrame"] = f.LastAppliedFrame,
                 ["pointer"] = new JsonObject { ["x"] = pos.X, ["y"] = pos.Y, ["injected"] = f.PositionInjected },
                 ["cursorLocked"] = f.CursorLocked, ["last"] = applied,
+                // ⭐ CE-1995 — the journal: the flight recorder's fill, a session, a replay
+                ["journal"] = f.Journal is not { } j ? null : new JsonObject
+                {
+                    ["flightRecorderEvents"] = Math.Min(j.Count, 32768), ["flightRecorderSeconds"] = InputJournal.RingSeconds,
+                    ["recording"] = j.Recording, ["sessionEvents"] = j.SessionCount,
+                    ["replay"] = f.Replay is not { } r ? null : new JsonObject { ["played"] = r.Played, ["total"] = r.Total, ["exclusive"] = r.Exclusive },
+                },
                 // ⭐ §10 — what ImGui makes of the pointer: a panel under it takes the mouse from the map
                 ["imgui"] = ImGuiNET.ImGui.GetCurrentContext() == IntPtr.Zero ? null : new JsonObject
                 {
@@ -295,6 +302,74 @@ namespace Hrot.Editor.DebugApi
             }
             return new Vector2(Raylib_cs.Raylib.GetScreenWidth(), Raylib_cs.Raylib.GetScreenHeight()) * 0.5f;
         }
+
+        // ── ⭐ CE-1995 / TI-3 (§12) — record and replay the PLAYER'S INPUT (never the world: the .fdp recordings keep that) ──────────────────────────
+
+        /// <summary><c>POST /ui/input/record {action: start | stop | dump, path?, seconds?}</c> — a session from now (<c>start</c>), written at <c>stop</c>; or the
+        /// always-on flight recorder's last <c>seconds</c> (default 120) written now (<c>dump</c>).</summary>
+        public UiAnswer RecordInput(JsonNode? body)
+        {
+            if (NoWindow() is { } no) return no;
+            if (WindowInput.Current.Journal is not { } journal) return UiFail(501, "This host's input frame keeps no journal.");
+            string action = body?["action"]?.GetValue<string>() ?? "";
+            switch (action)
+            {
+                case "start":
+                    journal.Start();
+                    return UiOk(new JsonObject { ["recording"] = true, ["frame"] = WindowInput.Current.Frame });
+                case "stop":
+                    if (!journal.Recording) return UiFail(409, "No session is recording — {action:'start'} begins one (or {action:'dump'} writes the flight recorder).");
+                    return WriteJournal(journal.Stop(), body, "session");
+                case "dump":
+                    double seconds = body?["seconds"] is JsonValue sv && sv.TryGetValue<double>(out var sec) && sec > 0 ? Math.Min(sec, InputJournal.RingSeconds) : InputJournal.RingSeconds;
+                    return WriteJournal(journal.Dump(seconds), body, $"the last {seconds:0} s");
+                default:
+                    return UiFail(400, "A body {action: 'start' | 'stop' | 'dump', path?, seconds?}.");
+            }
+        }
+
+        private UiAnswer WriteJournal(JournalEvent[] events, JsonNode? body, string what)
+        {
+            string path = body?["path"]?.GetValue<string>() is { Length: > 0 } p ? p
+                : System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hrot-input", $"input-{DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture)}.jsonl");
+            var header = new JsonObject
+            {
+                ["startedUtc"] = DateTime.UtcNow.ToString("o", System.Globalization.CultureInfo.InvariantCulture), ["what"] = what,
+                ["viewport"] = new JsonArray(Raylib_cs.Raylib.GetScreenWidth(), Raylib_cs.Raylib.GetScreenHeight()),
+                ["scenario"] = CurrentScenarioName(),
+            };
+            try { JournalFile.Write(path, header, events); }
+            catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException) { return UiFail(500, $"Could not write '{path}': {e.Message}"); }
+            long frames = events.Length == 0 ? 0 : events[^1].Frame - events[0].Frame + 1;
+            int person = 0; foreach (var e in events) if (e.Person) person++;
+            return UiOk(new JsonObject { ["path"] = path, ["events"] = events.Length, ["personEvents"] = person, ["frames"] = frames,
+                ["seconds"] = events.Length == 0 ? 0 : Math.Round(events[^1].Seconds - events[0].Seconds, 3), ["what"] = what });
+        }
+
+        /// <summary><c>POST /ui/input/replay {path, exclusive?, force?}</c> — plays a journal back as injected input, paced by frames; <c>{stop: true}</c> stops it.</summary>
+        public UiAnswer ReplayInput(JsonNode? body)
+        {
+            if (NoWindow() is { } no) return no;
+            var f = WindowInput.Current;
+            if (body?["stop"]?.GetValue<bool>() == true)
+            {
+                bool was = f.Replay != null;
+                f.StopReplay();
+                return UiOk(new JsonObject { ["stopped"] = was });
+            }
+            if (body?["path"]?.GetValue<string>() is not { Length: > 0 } path) return UiFail(400, "A body {path, exclusive?, force?} — a journal from POST /ui/input/record; or {stop: true}.");
+            if (!System.IO.File.Exists(path)) return UiFail(404, $"No journal at '{path}'.");
+            JsonObject header; JournalEvent[] events;
+            try { (header, events) = JournalFile.Read(path); }
+            catch (Exception e) when (e is System.IO.InvalidDataException or System.Text.Json.JsonException or InvalidOperationException) { return UiFail(400, $"'{path}' is not an input journal: {e.Message}"); }
+            bool force = body["force"]?.GetValue<bool>() == true, exclusive = body["exclusive"]?.GetValue<bool>() == true;
+            if (JournalFile.ViewportRefusal(header, new Vector2(Raylib_cs.Raylib.GetScreenWidth(), Raylib_cs.Raylib.GetScreenHeight()), force) is { } refused) return UiFail(409, refused);
+            f.StartReplay(new JournalReplay(events, exclusive));
+            return UiOk(new JsonObject { ["path"] = path, ["events"] = events.Length, ["frames"] = events.Length == 0 ? 0 : events[^1].Frame + 1, ["exclusive"] = exclusive,
+                ["scenario"] = header["scenario"]?.DeepClone(), ["note"] = "best effort: the INPUT is reproduced, not a real-time run's outcome (GET /ui/input shows its progress)" });
+        }
+
+        private string? CurrentScenarioName() { try { return _editor.LoadedScenarioName; } catch (Exception) { return null; } }
 
         /// <summary><c>POST /ui/imgui/activate {path}</c> — an ImGui widget by its ID path, activated by ImGui on the next frame (§7.2).</summary>
         public UiAnswer ActivateImGui(JsonNode? body)

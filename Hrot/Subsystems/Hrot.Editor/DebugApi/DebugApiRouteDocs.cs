@@ -3127,6 +3127,39 @@ namespace Hrot.Editor.DebugApi
             ExampleArgsJson: "{\"element\":\"POWER\"}",
             ExampleGist: "power the designator up by its hotkey"),
 
+        [("POST", "/ui/input/record")] = new RouteDoc(
+            Tool:    "record_ui_input",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "Records the PLAYER'S INPUT (CE-1995, §12) — keys, buttons, pointer moves, wheel, text; a person's and injected — to a JSON Lines journal a bug report can attach. start / stop records a session; dump writes the always-on flight recorder's last seconds (default 120). ⚠ The input only — the world is the .fdp recording's.",
+            Returns: "{ path, events, personEvents, frames, seconds, what } (stop / dump); { recording:true, frame } (start); 409 stop with no session.",
+            Hint:    "Example: record_ui_input({action:'dump'}) · record_ui_input({action:'start'}) … record_ui_input({action:'stop', path:'/tmp/bug.jsonl'})",
+            Params: new RouteParam[]
+            {
+                new("action", "string", true, "start · stop · dump (body)", EnumJson: "[\"start\",\"stop\",\"dump\"]"),
+                new("path", "string", false, "where to write (default: <temp>/hrot-input/input-<UTC>.jsonl) (body)"),
+                new("seconds", "number", false, "dump: how many of the last seconds (≤ 120) (body)"),
+            },
+            Notes: new[] { "The flight recorder is always on (a preallocated ring, 0 B per frame): a bug noticed after it happened can still be dumped.", "501 headless." },
+            ExampleArgsJson: "{\"action\":\"dump\"}",
+            ExampleGist: "save the last two minutes of input for a bug report"),
+
+        [("POST", "/ui/input/replay")] = new RouteDoc(
+            Tool:    "replay_ui_input",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "Plays an input journal back as injected input (CE-1995, §12), paced by UI frames; with a person's input merged, or muted (exclusive). Best effort: it reproduces the INPUT, not a real-time run's outcome.",
+            Returns: "{ path, events, frames, exclusive, scenario, note }; { stopped } for {stop:true}; 404 no file; 400 not a journal; 409 recorded in another window size (force:true replays anyway).",
+            Hint:    "Example: replay_ui_input({path:'/tmp/bug.jsonl'})",
+            Params: new RouteParam[]
+            {
+                new("path", "string", false, "the journal (body; not with stop)"),
+                new("exclusive", "boolean", false, "mute the person's hardware while it plays (body)"),
+                new("force", "boolean", false, "replay a journal recorded in another window size (body)"),
+                new("stop", "boolean", false, "stop the replay playing (body)"),
+            },
+            Notes: new[] { "A replay's events are injected events: GET /ui/input shows its progress (journal.replay).", "When the outcome matters, the bug belongs in a scenario's ui rows (TI-4)." },
+            ExampleArgsJson: "{\"path\":\"/tmp/bug.jsonl\"}",
+            ExampleGist: "reproduce a person's input from a bug report"),
+
         [("POST", "/ui/map/menu")] = new RouteDoc(
             Tool:    "open_map_menu",
             Group:   "U — Simulated user input (the real UI path, CE-1994)",
