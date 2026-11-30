@@ -72,7 +72,7 @@ namespace Hrot.Editor.Director
             "episode(<name>).phase", "episode(<name>).root.state", "episode(<name>).root.score", "episode(<name>).entities",   // ⭐ CE-4767 (§18 ED-3) — read by EpisodeCue, from the world
             // ⭐ CE-4776 (§43 OS-3 / OS-5, the episode path): the n-th attempt of a trainee (oldest first, 1-based) and how the flow stands on the site
             "trainee(<key>).attempt(<n>).runId", "trainee(<key>).attempt(<n>).runKey", "trainee(<key>).attempt(<n>).outcome", "trainee(<key>).attempt(<n>).endReason",
-            "trainee(<key>).attempt(<n>).recording", "trainee(<key>).attempt(<n>).recording.windowStart", "trainee(<key>).attempt(<n>).recording.windowEnd", "flow(<n>).episodes", "flow(<n>).episode(<i>).phase",
+            "trainee(<key>).attempt(<n>).recording", "trainee(<key>).attempt(<n>).recording.windowStart", "trainee(<key>).attempt(<n>).recording.windowEnd", "trainee(<key>).attempt(<n>).joinedAt", "trainee(<key>).attempt(<n>).indicator(<id>).state", "flow(<n>).episodes", "flow(<n>).episode(<i>).phase",
         };
 
         private static readonly (string Kind, Regex Pattern)[] Patterns =
@@ -101,7 +101,7 @@ namespace Hrot.Editor.Director
             ("episodeRootScore", new Regex(@"^episode\((?<a>[^()]+)\)\.root\.score$", RegexOptions.Compiled)),
             ("episodeEntities", new Regex(@"^episode\((?<a>[^()]+)\)\.entities$", RegexOptions.Compiled)),
             ("step", new Regex(@"^trainee\((?<a>[^()]+)\)\.step\((?<b>[^()]+)\)\.state$", RegexOptions.Compiled)),
-            ("attemptField", new Regex(@"^trainee\((?<a>[^()]+)\)\.attempt\((?<b>\d+)\)\.(?<c>runId|runKey|outcome|endReason|recording|recording\.windowStart|recording\.windowEnd)$", RegexOptions.Compiled)),
+            ("attemptField", new Regex(@"^trainee\((?<a>[^()]+)\)\.attempt\((?<b>\d+)\)\.(?<c>runId|runKey|outcome|endReason|recording|recording\.windowStart|recording\.windowEnd|joinedAt|indicator\([^()]+\)\.state)$", RegexOptions.Compiled)),
             ("flowEpisodePhase", new Regex(@"^flow\((?<a>\d+)\)\.episode\((?<b>\d+)\)\.phase$", RegexOptions.Compiled)),
             ("flowEpisodes", new Regex(@"^flow\((?<a>\d+)\)\.episodes$", RegexOptions.Compiled)),
         };
@@ -162,8 +162,14 @@ namespace Hrot.Editor.Director
                     var all = host.Core.AttemptsOf(p.Arg1).OrderBy(a => a.StartedUtc).ThenBy(a => a.Id, StringComparer.Ordinal).ToList();
                     if (!int.TryParse(p.Arg2, out int nth) || nth < 1 || nth > all.Count) return null;
                     var at = all[nth - 1];
+                    if (p.Arg3.StartsWith("indicator(", StringComparison.Ordinal))   // ⭐ CE-4744 B-8 — one indicator's state, camelCase ("notObserved")
+                    {
+                        string id = p.Arg3.Substring(10, p.Arg3.IndexOf(')') - 10);
+                        return at.Indicators.FirstOrDefault(i => i.Id == id) is { } iv ? JsonValue.Create(JsonNamingPolicy.CamelCase.ConvertName(iv.State)) : null;
+                    }
                     return p.Arg3 switch
                     {
+                        "joinedAt" => at.JoinedAtSimTime is { } ja ? JsonValue.Create(Math.Round(ja, 4)) : null,
                         "runId" => JsonValue.Create(at.Run.RunId),
                         "runKey" => JsonValue.Create(at.RunKey),
                         "outcome" => JsonValue.Create(Camel(at.Outcome)),

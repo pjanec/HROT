@@ -1,0 +1,136 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: the ALL-ENDED test evaluation (CE-4744 L-4): the same three required steps as tr-late-steps but EVERY one has a deadline (4 / 5 / 6 s of course time). Judge: a trainee who joins after the last step has every step NotObserved and a NotObserved root, so his attempt is Aborted 'joined after the last step', never a NO-GO.",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "subject",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      }
+    ],
+    "Training": {
+      "schemaVersion": 1,
+      "root": "@Course",
+      "indicators": [
+        {
+          "id": "step-1",
+          "objective": "@Step1",
+          "skill": "navigation.route",
+          "icon": "flag",
+          "unit": "count",
+          "good": 1,
+          "bad": 0,
+          "hud": true
+        },
+        {
+          "id": "step-2",
+          "objective": "@Step2",
+          "skill": "navigation.route",
+          "icon": "flag",
+          "unit": "count",
+          "good": 1,
+          "bad": 0,
+          "hud": true
+        },
+        {
+          "id": "step-3",
+          "objective": "@Step3",
+          "skill": "navigation.route",
+          "icon": "flag",
+          "unit": "count",
+          "good": 1,
+          "bad": 0,
+          "hud": true
+        }
+      ]
+    }
+  },
+  "entities": {
+    "f1100000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Course",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Course"
+      },
+      "Behavior": {
+        "Name": "WeightedMean",
+        "Params": "{\"common\": {\"title\": \"Course\", \"subject\": \"^subject\", \"parent\": \"^parent\"}}",
+        "Origin": "Superior"
+      }
+    },
+    "f1100000-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Step 1",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Step1"
+      },
+      "Behavior": {
+        "Name": "ReachArea",
+        "Params": "{\"common\": {\"title\": \"Step 1\", \"subject\": \"^subject\", \"parent\": \"f1100000-0000-4000-8000-000000000001\", \"required\": true, \"deadlineSeconds\": 4}, \"area\": {\"circle\": {\"center\": [0, 0, 0], \"radius\": 15}}}",
+        "Origin": "Superior"
+      }
+    },
+    "f1100000-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Step 2",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Step2"
+      },
+      "Behavior": {
+        "Name": "ReachArea",
+        "Params": "{\"common\": {\"title\": \"Step 2\", \"subject\": \"^subject\", \"parent\": \"f1100000-0000-4000-8000-000000000001\", \"required\": true, \"deadlineSeconds\": 5}, \"area\": {\"circle\": {\"center\": [0, 0, 0], \"radius\": 15}}}",
+        "Origin": "Superior"
+      }
+    },
+    "f1100000-0000-4000-8000-000000000004": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Step 3",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Step3"
+      },
+      "Behavior": {
+        "Name": "ReachArea",
+        "Params": "{\"common\": {\"title\": \"Step 3\", \"subject\": \"^subject\", \"parent\": \"f1100000-0000-4000-8000-000000000001\", \"required\": true, \"deadlineSeconds\": 6}, \"area\": {\"circle\": {\"center\": [0, 0, 0], \"radius\": 15}}}",
+        "Origin": "Superior"
+      }
+    }
+  }
+}

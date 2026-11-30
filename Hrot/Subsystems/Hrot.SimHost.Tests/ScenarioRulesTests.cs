@@ -102,7 +102,7 @@ namespace Hrot.SimHost.Tests
             var expected = new Dictionary<ObjectiveState, bool>
             {
                 [ObjectiveState.Pending] = false, [ObjectiveState.Active] = false, [ObjectiveState.Achieved] = true,
-                [ObjectiveState.Failed] = true, [ObjectiveState.Inactive] = false, [ObjectiveState.Skipped] = true,
+                [ObjectiveState.Failed] = true, [ObjectiveState.Inactive] = false, [ObjectiveState.Skipped] = true, [ObjectiveState.NotObserved] = true,
             };
             foreach (var (state, final) in expected) Assert.Equal(final, new ObjectiveStatus { State = state }.IsFinal);
         }

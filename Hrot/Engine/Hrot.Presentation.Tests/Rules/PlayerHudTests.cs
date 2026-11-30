@@ -140,6 +140,7 @@ public sealed class PlayerHudTests : IDisposable
         Add(32, "Soon", state: ObjectiveState.Pending);
         Add(33, "Lost", state: ObjectiveState.Failed);
         Add(34, "Kill five", edit: (ref ObjectiveStatus s) => { s.ProgressCur = 2; s.ProgressNeed = 5; });
+        Add(35, "Ended before he came", state: ObjectiveState.NotObserved);   // ⭐ CE-4744 L-1: a grey dash, never Waiting
         var o = TrainingHud.Build(Entries(), Me(1, ForceId.Friend), 0).Objectives.ToDictionary(x => x.Title);
         Assert.Equal(HudMark.Done, o["Done"].Mark); Assert.Equal(-1f, o["Done"].Fraction);
         Assert.Equal(HudMark.Active, o["Hold the bridge"].Mark);
@@ -148,6 +149,7 @@ public sealed class PlayerHudTests : IDisposable
         Assert.Equal("2 / 5", o["Kill five"].Detail);                       // any other progress is a plain count
         Assert.Equal(HudMark.Waiting, o["Soon"].Mark);
         Assert.Equal(HudMark.Failed, o["Lost"].Mark);
+        Assert.Equal(HudMark.NotObserved, o["Ended before he came"].Mark);
     }
 
     [Fact]

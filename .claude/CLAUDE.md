@@ -1051,6 +1051,13 @@ packages never reached their `bin`**. ⇒ the terrain index failed at load, the 
 | ⭐⭐ **the decisive probe: the same commit in a CLEAN worktree** *(`git worktree add`, a full build with restore)* | ⭐ passes there ⇒ your tree's build output is stale; ⛔ never bisect commits until this rules the tree out |
 
 
+#### ⛔⛔ THE FOURTH STALE-BINARY TRAP — **a mutation restored with an OLD mtime is not rebuilt** *(measured `2026-12-01`, CE-4744 — twice in one batch)*
+
+📌 A red-proof mutates a source, tests, then restores it — ⛔ a restore that brings back the file's OLD timestamp (`git checkout`, `cp -p`, a
+stash pop) leaves the incremental build believing the mutant output is newer ⇒ ⚠ every later run tests the MUTANT, and its reds look like real
+failures (an hour lost on two scenario rows; then 5 "failing" rails on the committed tree — all green after a touch + rebuild). ⭐ After a
+mutation batch: `git diff --name-only <base> HEAD | xargs touch`, build the TEST project once, and only then trust a result or push.
+
 ### ⛔⛔⛔ T-1 — **EVERY FEATURE HAS ITS OWN RAILS. FIND AND RUN THEM FIRST** *(user, `2026-09-04`)*
 
 > ⭐⭐⭐ **User, verbatim:** *"remember that every feature has own rails so first thing to do to verify if

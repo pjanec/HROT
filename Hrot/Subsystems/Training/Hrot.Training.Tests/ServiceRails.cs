@@ -357,6 +357,23 @@ public abstract class TrainingServiceContract
         Assert.Equal(RefusalCode.NotFound, (await inst.AssignPlanAsync(i, "new-050", "no-such-plan", true)).Refusal!.Code);
     }
 
+    /// <summary>⭐ CE-4744 B-6 — the draft's optional <c>JoinedAtSimTime</c> lands in the stored record; a draft without it stores null. 🔴 Red-proof: <c>TrainingService.Build</c> not copying it ⇒ null ⇒ red.</summary>
+    [Fact]
+    public async Task RecordAttempt_StoresTheLateJoinTime()
+    {
+        using var env = new ServiceEnv();
+        var svc = Create(env);
+        var tok = (await svc.LogInAsync("DEV-001", "000000", "lane-3")).Value!.Token;
+        var late = new AttemptId("att-lane-3-0001"); var onTime = new AttemptId("att-lane-3-0002");
+        Assert.True((await svc.StartAttemptAsync(tok, ServiceEnv.N("N-1"), ServiceEnv.Run("r-late"), late)).Ok);
+        Assert.True((await svc.RecordAttemptAsync(tok, env.Draft(late.Value, runId: "r-late") with { JoinedAtSimTime = 14.25 })).Ok);
+        Assert.True((await svc.StartAttemptAsync(tok, ServiceEnv.N("N-1"), ServiceEnv.Run("r-on"), onTime)).Ok);
+        Assert.True((await svc.RecordAttemptAsync(tok, env.Draft(onTime.Value, runId: "r-on"))).Ok);
+        var stored = env.Store.Attempts("dev-trainee-1").Value!;
+        Assert.Equal(14.25, stored.Single(a => a.Id == late.Value).JoinedAtSimTime);
+        Assert.Null(stored.Single(a => a.Id == onTime.Value).JoinedAtSimTime);
+    }
+
     [Fact]
     public async Task UnitOverview_FromAttempts()
     {

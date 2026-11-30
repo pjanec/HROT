@@ -362,6 +362,7 @@ public sealed partial class TrainingService
             Area = started.Info?.Area ?? "", Level = started.Info?.Level ?? 0, Kind = started.Info?.Kind ?? "training",
             StartedUtc = Utc(d.StartedUtc), EndedUtc = Utc(d.EndedUtc), Sim = new SimWindow(d.SimStart, d.SimEnd),
             VerdictSource = d.VerdictSource, Outcome = d.Outcome, EndReason = d.EndReason, Indicators = d.Indicators, Summary = d.Summary, Recording = d.Recording,
+            JoinedAtSimTime = d.JoinedAtSimTime,   // ⭐ CE-4744 (TDR-10)
         };
         return Result<AttemptRecord>.Success(rec);
     }

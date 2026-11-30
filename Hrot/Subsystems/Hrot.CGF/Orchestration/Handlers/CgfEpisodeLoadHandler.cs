@@ -154,7 +154,7 @@ namespace Hrot.CGF.Orchestration.Handlers
             var guid = EntityGuidDerivation.Derive((Guid)spec.EpisodeId, "episode-course:" + spec.Course);
             _pendingRequests = new[]
             {
-                MacroInstanceRequest.Build(spec.Course!, position, new Bearing(headingDeg), spec.ArgsJson ?? "{}", guid, new EpisodeTag { EpisodeId = spec.EpisodeId, SiteNetworkId = siteNetworkId }),   // ⭐ CE-4776 (§43 OS-1) — the site travels on the tag
+                MacroInstanceRequest.Build(spec.Course!, position, new Bearing(headingDeg), spec.ArgsJson ?? "{}", guid, new EpisodeTag { EpisodeId = spec.EpisodeId, SiteNetworkId = siteNetworkId, StartedAt = Hrot.AI.Behaviors.Brains.Objectives.ObjectiveHost.Now(_world) }),   // ⭐ CE-4776 (§43 OS-1) — the site travels on the tag
             };
             _pendingIsParticipating = true;
             return Task.FromResult<object?>(null);

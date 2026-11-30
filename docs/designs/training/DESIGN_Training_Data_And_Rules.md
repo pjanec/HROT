@@ -2899,3 +2899,259 @@ sequenceDiagram
 7. `attempt(1).joinedAt > 10` and `< 18`.
 
 ⚠ The grammar has no cue for one WORLD objective of a member instance by title, so ④'s on-screen card is railed by B-5, not by the scenario. A second trainee on time (the contrast) needs a second spawn point, as `tr-run-ids` row 3 does; it is not built, so the contrast is the rail B-3.
+
+⭐ **§44 AS BUILT (CE-4744; coordinator lane, `2026-11-30`; user-approved leans L-1…L-4 = R-4306):** rows B-1…B-9 built as written, with these deviations (the table above is the design; this is what the code does):
+- **Inventory re-run** (`scripts/cbm.sh search_code` + `git grep` at the base `9dc158fdc4`; `check_index_coverage` is not in the CLI, so completeness is unchecked): `ObjectiveState` is named in **45 production files / 142 references** (89 files / 458 with tests) — not the design's 38 / 115, which counted a narrower pattern. Every reader the design lists was handled (the six `Skipped` sites, `PlayerHud`, `TraineeDebrief`).
+- **B-4 correction:** the all-NotObserved roll-up is in ONE place, `ObjectiveHost.CloseComposite` (a composite still Pending/Inactive when its children have all closed NotObserved settles NotObserved before `OnClose` would make it Skipped). It is NOT in `Aggregate`. `IndicatorValue.State` is the string `NotObserved` (PascalCase); the cue grammar reports it camelCase (`notObserved`).
+- **B-9 content:** `tr-late-steps` Step 1 is a ReachArea 5 km from the trainee, so the scenario fails (NO-GO) with NotObserved disabled — a step he could not reach is Failed, not Achieved. Red-proved: `BeginsAfterItsDeadline` disabled ⇒ `step 1 ended before he joined` and `the verdict is GO` both FAIL. `tr-episode-late-join` passes (9 rows); at the base it fails.
+- **B-7 rails:** `Flow_LateJoin_RecordsJoinedAt_AndNotObserved`, `Flow_JoinAfterLastStep_Aborted` (plan `ep-late-flow` created by the rail; an episode with no plan step is "free" and records nothing). `Provisional` is now built only once the member root is closed (`MemberRootClosed`), so the draft reads the root after its close verdict, not the moment the close begins.
+- **Parallel checks:** every rail above ran under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`. `scripts/stepped-hash.py --threads 1,4,8 --scenario tr-episode-late-join` runs but is NOT comparable: it drives no scripted station, so the world is at 2 s with 6 entities (before the course starts at 6 s and the check-in at 12 s) and the three runs take different step counts. The new per-frame code is one `HasComponent` + `GetComponentRO` read of the objective's own entity (`CourseStartOf`), no allocation.
+- **B-3 deviation:** `ObjectiveRules.Begin` is UNCHANGED; the late check is a separate `ObjectiveRules.BeginsAfterItsDeadline(ref s, in c, role, courseNow, now)` called by `ObjectiveHost.Enter` right after the `then != 0` guard, so a reset or a `then`-chained objective never reads NotObserved. `Timing(…, courseStart)` makes `ExpectedAt = courseStart + deadline`. `Frame.CourseNow` = `now - EpisodeTag.StartedAt` (0 outside an episode, so every non-episode scenario is unchanged); the kinds read the deadline against `f.CourseNow`.
+- **B-4 deviation:** the all-NotObserved roll-up fires only while the close is open (`ExercisePhase != Running`). Children begin on staggered ticks, so rolling up earlier made the Course root read NotObserved while only step 1 had begun.
+- **B-6/B-9:** `HeaderStepCatalog.Macro(library)` strips a trailing `/Default` (the member macro path carries it; indicators were empty without). `HudMark.NotObserved` was APPENDED to the enum (no value shifts).
+- **L-4 content:** `macros/test/tr-ended-steps` + `tr-episode-ended-course` (every step has a deadline ≤ 6 s) feed `Flow_JoinAfterLastStep_Aborted`; `Flow_LateJoin_RecordsJoinedAt_AndNotObserved` uses `tr-episode-late-course` on host `tests/tr-episode-late-join`.
+- **Not built:** follow-ups ①–③ above.
+- ⭐ **L-3 is a behaviour change for EVERY deadline objective, in or out of an episode (deliberate, measured):** an objective whose first tick finds its `deadlineSeconds` already past now reads `NotObserved` where it read `Failed` at the base `9dc158fdc4`. Outside an episode the deadline is read in world time (`StartedAt` = 0), so a scenario objective that is CREATED late with an absolute deadline already behind the clock changes verdict. Measured: `ScenarioRulesTests.P5_MembersBySide_ServesARespawnedMan_AggregatePointsSums` built a `ReachArea` with `deadlineSeconds: 1` at world time ≈ 4.5 s and expected `Failed`; it now reads `NotObserved`. The test's premise (a deadline already past at creation) is exactly what L-3 reclassifies, so the test now sets the deadline just AHEAD of the objective's first tick (`Now + 1.25`). The 1.25 s margin is NOT absorbing a new tick: the objective's components land at the merge and it begins one or more ticks after creation (the `if (!f.Ready) return` of CE-4568, present at the base). The dv-/tr- sweep in the report lists any scenario whose verdict moved for the same reason.
+- ⚠ **Known edge, filed as CE-4788 (not built):** a member root that closes before it has seen its children. A child's `ObjectiveLinks.Parent` is written by its OWN first tick, so a composite that takes `CloseComposite` in the tick the instance is stopped sees zero linked children (`Closed 0 ≥ Count 0`) and `OnClose` settles it `Skipped` "never became active" — read as NO-GO — even though its steps then settle `NotObserved`. Measured: an episode stopped within a tick of a late check-in. `Flow_JoinAfterLastStep_Aborted` therefore lets the course run 2 s sim with him before the stop; the rail does not cover the edge. Likely fix: at the close, a composite with zero linked children reads `NotObserved`, not `Skipped` — it touches every zero-child composite, so it needs a measured dv-/tr- sweep first.
+
+## 45. Death, respawn and re-check-in (CE-4745)
+
+*build-state: DESIGN (coordinator, `2026-11-30`; TDR-11, TDR-13, feature scenarios `tr-episode-death-fail`, `tr-episode-death-continue`, `tr-episode-recheckin`; §42, §43, §44; stations E-4, §8, TST-4; Player Join D-14). ⚠ Leans **L-1, L-2 and L-3 need the user** (each reads a word of TDR-11 or a scenario row that the ruling does not settle). L-4…L-6 are coordinator calls.*
+
+**INVENTORY (§45)** — graph via `scripts/cbm.sh`, then grep:
+- `search_graph name_pattern ".*(Death|Dead|Died|Kill|Respawn|Incapacit).*" label Class` → 24. The death machinery is combat-side: `DeathCrossings` (`Combat/DeathCrossings.cs:16`, the alive→dead crossing rule), `KillFeed`, `KillerVictimTable`, `MobilityKill`. ⛔ Nothing in training.
+- `search_graph name_pattern ".*(Respawn|Revive|Died|OnDeath).*" label Method` → 29. `DeployProcessorSystem.RespawnDelay`, `CombatLife.Revive` / the `revive` do-row, and the railed GAME-player death (`GameplayDeployServerTests.ADeadUnit_MakesTheSlotDead_ThenChoosingAtTheRespawnTime`, `GameplayDeployFlowTests.WithARespawnDelayOfZero_TheFlowStaysDead…`). ⛔ No trainee death rail.
+- `search_graph name_pattern ".*(Trainee|CheckIn|Census|MemberEvaluation|TrainingFlow).*" label Class` → 15. ⚠ The index lags HEAD (it has no `TrainingFlow`, no `TraineeEvaluation`), so those two were read by grep.
+- `search_code "onDeath" limit 100` → 13 results: only this document, the feature scenarios, the tracker and the plan. ⛔ No code.
+- Grep: `Dead|Health|died|death` in `TrainingFlow*.cs` → ONE production hit, the scenario path (`TrainingFlow.cs:530`). `Health|Alive` in `ObjectiveCensus.Trainees` / `TraineesAtSite` (`ObjectiveCensus.cs:163-175`) → none. `CloseEvaluation` → 3 sites (`TrainingGate.cs:36`, `CgfTraining.cs:33`, `EditorSubsystem.cs:1650`; called only from `DespawnTraineeMade`, `DeployProcessorSystem.cs:532`). `PlayerSlotState.Dead` writer → `DeployProcessorSystem.cs:815` only.
+- Coverage could not be checked (no `check_index_coverage` in the CLI).
+
+**What happens today, measured (Q1–Q3):**
+1. **His man dies** (`Health.Current ≤ 0`, `PossessionSystem.Alive`, `Possession.cs:429`). The deploy server's slot goes Playing → Dead (`DeployProcessorSystem.cs:811-818`) and, after the World Environment's `respawnDelay` (default 10 s, 0 = observe for good; `:836`), Dead → Choosing (`:824-829`). His station's `DeployFlowSystem` follows (`DeployFlowSystem.cs:369-384`).
+2. **The scenario path** ends his attempt at the seat's Dead: `TickRunning` builds the draft at once with reason "his man died" (`TrainingFlow.cs:530`; no rail). `onDeath` is not read; the §33 diagram's label "(onDeath fail)" does not hold as built.
+3. **The episode path does nothing.** `TickOnSite` (`TrainingFlow.Episodes.cs:84-92`) never looks at the seat. His member instance keeps evaluating a corpse until the course stops; the attempt is then judged with the course's reason ("stopped"). Nobody re-requests a man.
+4. **The evaluation does nothing either.** `TraineesAtSite` has no health filter, so the corpse stays a census member; his instance was served already, so nothing changes (`MemberEvaluationBehavior.cs:206-211`). ObjectiveHost has no "subject died" guard.
+5. **The census key is the man's network id** (`Served` Ids16, `:209-211`, `IsServed :300`), and the args carry his `EntityGuid` as `subject` (`:222`). ⇒ A respawned man is a NEW member and would get a NEW member instance, and the flow would open a NEW attempt for it.
+6. **A respawn is a re-request, and the server already accepts it.** `StationHoldsAMan` counts only a live man (`:505-515`); the validated check-in cache survives a death (`:471`, dropped only on a Leave, E-69); `SpawnTrainee` stamps `TraineeOf {key, checkIn, site}` on the NEW man in his creation components (`:498-501`, `:625-628`); a dead man holds no spawn point (`SpawnPoints.cs:56`). The new man is named `<role> <n+1>` (`:618-621`).
+7. **A re-check-in is already a new attempt** (Q3). A check-out closes his instance "left" and the service records the open attempt Aborted (`DespawnTraineeMade :525-536`, §43 part B). A new check-in gets a new id and spawns a new man; the census serves him and the flow (reset to Idle) mints a new attempt. ⇒ `tr-episode-recheckin` should pass with content only (unverified: not run here).
+
+```mermaid
+classDiagram
+  direction LR
+  class MemberEvaluationParamsJsonDto {
+    <<Hrot.Core, CHANGED>>
+    onDeath NEW fail or continue
+  }
+  class MemberEvaluationBehavior {
+    <<CHANGED>>
+    Block.OnDeath NEW
+    Block.Keys Ids16 NEW, check-in hash per served slot
+    Block.DeadSeen ushort NEW
+    Serve() trainee modes keyed by check-in
+  }
+  class ObjectiveCensus {
+    <<unchanged>>
+    TraineesAtSite()
+    Trainees()
+  }
+  class TraineeEvaluation {
+    <<CHANGED>>
+    CloseFor(world, man, reason) skips a closing instance
+    Died = "died" NEW
+    Respawned = "respawned" NEW
+  }
+  class RuleAfterPhase {
+    <<existing>>
+    Run(world, self, action) serial follow-up
+  }
+  class InstanceClose {
+    <<existing, sec 28>>
+    Close()
+    Settle()
+  }
+  class DeployProcessorSystem {
+    <<existing, unchanged>>
+    Progress() Playing to Dead to Choosing
+    HandleTrainee() re-request accepted
+    SpawnTrainee() stamps TraineeOf
+  }
+  class DeployFlowSystem {
+    <<existing>>
+    Dead then Choosing
+    RequestTraining()
+  }
+  class TrainingFlow {
+    <<Episodes partial, CHANGED>>
+    TickOnSite() respawn after Dead
+    ScanForEpisodes() next LIFE joins the open attempt
+    JudgeWhenEnded() waits on respawned
+  }
+  class StationDef {
+    <<CHANGED>>
+    Spawns NEW per scenario
+  }
+  class TraineeOf {
+    <<existing>>
+    TraineeKey CheckIn Site RunId
+  }
+  MemberEvaluationParamsJsonDto ..> MemberEvaluationBehavior : Resolve
+  MemberEvaluationBehavior ..> ObjectiveCensus : members
+  MemberEvaluationBehavior ..> TraineeOf : key = CheckIn
+  MemberEvaluationBehavior ..> RuleAfterPhase : close on death or respawn
+  RuleAfterPhase ..> TraineeEvaluation
+  TraineeEvaluation ..> InstanceClose
+  TrainingFlow ..> DeployFlowSystem : re-request on the same check-in
+  DeployFlowSystem ..> DeployProcessorSystem : DeployRequest
+  DeployProcessorSystem ..> TraineeOf : stamps the new man
+  TrainingFlow ..> StationDef : its spawn point
+```
+
+*What the class diagram shows that the prose hid:* the server side needs NO change. A death, a respawn and the new man's `TraineeOf` are all built. What is missing is who REACTS: the course's evaluation (which knows `onDeath` and owns the census) and the station's flow (which owns the attempt and the re-request).
+
+```mermaid
+sequenceDiagram
+  participant K as kill (do-row set Health 0)
+  participant P as deploy server
+  participant St as his station DeployFlow
+  participant F as his TrainingFlow (OnSite)
+  participant M as course MemberEvaluation (site)
+  participant A as RuleAfterPhase (serial)
+  participant L1 as life 1 instance
+  participant L2 as life 2 instance
+  K->>P: Health 0
+  P->>St: slot Dead (respawn at now + delay)
+  F->>F: seat Dead seen, attempt marked died
+  M->>M: served man dead, first sight
+  alt onDeath fail (default)
+    M->>A: CloseFor(man, "died")
+    A->>L1: InstanceClose.Close
+    L1-->>F: Ended, reason died
+    F->>F: judge from life 1 root, RecordAttempt
+  else onDeath continue
+    Note over M,L1: life 1 stays open, attempt stays open
+  end
+  P->>St: slot Choosing (after the delay)
+  F->>St: RequestTraining(same check-in)
+  St->>P: DeployRequest
+  P->>P: StationHoldsAMan false, cache hit, SpawnTrainee stamps TraineeOf
+  alt onDeath fail
+    M->>M: new man, served check-in: skip in this course
+  else onDeath continue
+    M->>A: CloseFor(old man, "respawned")
+    M->>L2: MacroInsertion of life 2 (salt = new net id)
+    F->>F: life 2 of HIS man, same EpisodeId: rebind the open attempt
+    L1-->>F: Ended, reason respawned: ignored
+    L2-->>F: Ended at the course stop: judge from life 2 root
+  end
+```
+
+*What the sequence shows that prose hid:* `onDeath` decides only two things — whether life 1 closes at the death, and whether the census serves his next man in THIS course. The respawn itself, and its `TraineeOf`, are the same path in both modes.
+
+```mermaid
+stateDiagram-v2
+  [*] --> LifeRunning : his member instance appears (StartAttempt)
+  LifeRunning --> Judged : the life Ended, reason not respawned (stop, died, left)
+  LifeRunning --> HisManDead : seat Dead, onDeath continue
+  HisManDead --> LifeRunning : life n+1 served for his new man (rebind, same attempt id)
+  HisManDead --> Judged : the course ends first (reason died)
+  Judged --> Recorded : Preview, RecordAttempt
+  Recorded --> [*]
+```
+
+*What the state diagram shows that prose hid:* one attempt id spans every life in one course; only `HisManDead` is new. Under `fail` there is no way back from a death, because the life closes "died" and the census never serves him again in that course.
+
+| the lean rests on | code: how it IS | design: how it was MEANT |
+|---|---|---|
+| a death is the slot's Playing → Dead, i.e. Health ≤ 0 | ✅ `DeployProcessorSystem.cs:811-818`, `Possession.cs:429` | ✅ Player Join D-14 / §10 |
+| the station returns to Choosing after the delay, for a trainee too | ✅ `:824-829`, `DeployFlowSystem.cs:369-384` (the slot path is shared) | ✅ D-14. ⚠ railed for a game player only |
+| neither the episode flow nor the evaluation reacts to a death | ✅ `TrainingFlow.Episodes.cs:84-92`; `ObjectiveCensus.cs:163-175`; `MemberEvaluationBehavior.cs:206-211` | ⛔ searched §42–§44, none |
+| a respawned man is a new census member (key = net id) | ✅ `:209-211`, `:300` | ⛔ searched, nothing on a trainee's identity across bodies |
+| the server accepts a re-request after a death and stamps TraineeOf on the new man | ✅ `:505-515`, `:471`, `:498-501`, `:625-628`; `SpawnPoints.cs:56` | ✅ TDR-11 "the server stamps the new man"; TST-4; stations E-4 "a death in a group scenario repeats it" |
+| a re-check-in already yields a new attempt | ✅ §43 part B (`DespawnTraineeMade` "left", the service's Aborted, a new check-in id) | ✅ TDR-11 |
+| closing another entity's instance from the brain phase is a serial follow-up | ✅ `ObjectiveHost.cs:155-175` (`RuleAfterPhase.Run`) | ✅ CLAUDE.md parallel table; TDR-13 |
+| Health, TraineeOf and EntityGuid are declared reads | ✅ `BrainReads.cs:18`; `AiBrainReads.cs:38-39` | ✅ TDR-13 |
+| `onDeath` belongs to the course author's file | ✅ the course macro is one `MemberEvaluation` (`macros/test/tr-episode-late-course`) | ✅ TDR-11 "as the course says" |
+| SR-72's "a casualty's instance stays and keeps its result" binds roster / side | ✅ `MemberEvaluationBehavior.cs:25-31` | ✅ Scenario Rules E-1 (:558), SR-72 (:1656) — trainee modes are newer (CE-4743) |
+| a life's subject is bound when it is expanded | ✅ `subject` arg = his `EntityGuid` (`:222`), read into each rule's `ObjectiveCommon.Subject` | ✅ SR-45 |
+| a kill needs no new do-row | ✅ `set {who, component, patch}` (`ScenarioChecks.cs:494-500`); precedent `ua-revive` (`Health.Current`) | ✅ Scenario Regression §3 |
+| two trainees cannot stand on one site today | ✅ `TryFindSpawn` reads only the header `start`; `ToStationDef` drops `Spawns` (`Equipment.cs:126`); a second man on the same point is `SpawnTaken` | ✅ stations §8 (per-scenario station spawns); `tr-run-ids` row 3 "not built" |
+| the proven solution: one ATTEMPT holds many LIVES (an LMS attempt spans suspend/resume; a game keeps the player across respawns) | — | ⭐ ADOPTED for `continue`: one attempt per check-in per course. ⛔ The cross-life merge is NOT adopted: a life's rules are bound to one body (row above), so merging = rebinding every rule of an instance |
+
+**Decision:**
+- ⭐⭐⭐ **`onDeath` is a `MemberEvaluation` param** (`"fail"` default · `"continue"`), valid only with `members: "trainees" | "site"` (L-4). Roster / side keep SR-72 unchanged.
+- ⭐⭐⭐ **The course's evaluation reacts, keyed by the CHECK-IN** (L-5). For trainee modes the served key becomes `hash(TraineeOf.CheckIn)`; an empty check-in falls back to the net id. Per tick, each served trainee is:
+  - **alive, same man** → nothing (as today);
+  - **dead, first sight** → `fail`: a follow-up `CloseFor(man, "died")`; `continue`: nothing, his life stays open;
+  - **a new man for a served check-in** → `fail`: not served in this course; `continue`: follow-up `CloseFor(old man, "respawned")`, then a NEW life instance for the new man;
+  - **dead and never served** → skipped (a corpse is never a new member, "③ the dead man no longer counts").
+- ⭐⭐⭐ **The station's flow respawns and keeps one attempt per course.** OnSite: after the seat's Dead → Choosing, the flow re-requests his man on the SAME check-in (the server stamps the new `TraineeOf`). A new member instance of HIS man whose `EpisodeId` has an open attempt joins that attempt as its next life (same attempt id). A life Ended with reason "respawned" is ignored. An attempt judged while his man is dead says "died".
+- ⭐⭐ **L-1 (user):** `fail` CLOSES his life at the death and his verdict stays his member root (TDR-3): a step not yet achieved fails by its close rule. It is not a forced NO-GO. A course that wants death itself to be NO-GO after the steps adds a required `Protect` of `^subject` (`TargetObjectives.cs:92`).
+- ⭐⭐ **L-2 (user):** under `continue` the verdict is the LAST life's root. The dead life's achievements do not carry. A step whose course-time deadline passed while he was dead reads `NotObserved` (§44 composes: "no data for when he was not there").
+- ⭐⭐ **L-3 (user):** the course's own root (the MemberEvaluation aggregate) counts every LIFE; a dead life is a failed member of the COURSE. "The dead man no longer counts" is read as: not a member of any census, and not part of HIS verdict.
+- ⭐ **L-6:** the scenario path keeps FL-4 (any death ends the attempt; the reason becomes the shared "died"). `continue` on the scenario path is a follow-up.
+- ⭐ **Two trainees on one site** (the fail row ②): the station's per-scenario spawn (`stations.json` `spawns`, stations §8) overrides the header `start`. It also unblocks `tr-run-ids` row 3.
+
+**Rejected:**
+- The deploy server closes his life at the slot's Dead, as it does for "left": it would read the course's `onDeath` from another module's blackboard, and the census that decides who is served lives in the evaluation.
+- `onDeath` in `EpisodeSpec` or the StartEpisode args: one course would judge death differently per start, and TDR-11 says "the course".
+- `onDeath` in the plan step: management data must not change how the world judges.
+- `onDeath` in the course macro header's `training` block: the brain phase cannot read the host-side header catalogue.
+- One instance rebound to the new man: every rule's subject is bound at expansion, and the evidence of two bodies would mix.
+- Census keyed by `TraineeKey`: a re-check-in would not be served, which breaks TDR-11's "a re-check-in is a NEW attempt".
+- A new attempt per life: breaks `continue`'s "the same attempt id stays open".
+- A forced NO-GO on death: a second owner of the verdict (TDR-3).
+- Despawning the corpse at a respawn: the body is world state (kill feed, wreck rules), and the census skip already makes it not count.
+- Excluding a superseded life from the course root (the L-3 alternative): it needs a new close outcome in `ObjectiveHost.CloseComposite`, an engine-wide change for a course statistic nobody stores as a verdict.
+
+**Design docs checked:**
+- TDR-11 / TDR-13 (§18) — *applies*: the ruling; the follow-up close and the server's creation path are the "commands".
+- §42 — *applies*: a life ends by `InstanceClose`; the flow judges at Ended.
+- §43 OS-2 / OS-3 / part B — *applies*: the site census, the flow's episode path, the check-out close "left".
+- §44 L-1 / L-3 — *applies*: a respawned life is a late joiner for course-timed steps.
+- §33 FL-4 — *applies, unchanged*: the scenario path; its diagram's "(onDeath fail)" label is folded as "any death" (L-6).
+- Stations E-4 — *applies*: a death repeats the outfitting. E-69 — *does not apply*: it is about episodes adopting the man between courses, not about deaths. §8 `spawns` — *applies*: the per-station spawn point. TST-4 — *applies*: the server stamps `TraineeOf`.
+- Player Join D-14 / §10 — *applies*: death → Choosing after the scenario's respawn delay.
+- Scenario Rules E-1 / SR-72 — *applies to roster / side only*: unchanged; the trainee modes gain `onDeath` (a line to fold there, B-9).
+- Feature Scenarios §4.4 rows — *applies*: acceptance, below.
+- Scenario Regression §3 (`set`), §13 (the training cue), `fighting` — *applies*: no grammar gap.
+
+**The build** (one Sonnet worker; every rail under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`; L-1…L-3 wait for the user, the rows below assume the leans):
+
+| # | seam | change | rail (in the feature's own suite) · 🔴 red-proof |
+|---|---|---|---|
+| B-1 | `ObjectiveParamsJsonDtos.cs:320-335`; `MemberEvaluationBehavior.cs:41-58` (Block), `:67-80` (Resolve), `:91-110` (ValidateParams) | `onDeath` string; `Block.OnDeath` byte (0 fail, 1 continue); refused unless `members` is trainees / site, or not `fail` / `continue` | `ScenarioRulesTests`: `OnDeath_RefusedWithRoster`, `OnDeath_UnknownValueRefused` · 🔴 drop the members check |
+| B-2 | `MemberEvaluationBehavior.Serve :163-233`, `MakeRoom :314-322` | trainee modes: `Block.Keys` (Ids16, FNV of `TraineeOf.CheckIn` bytes, no `ToString`) beside `Served` (the man's net id), `Block.DeadSeen` (ushort, one bit per slot); `MakeRoom` compacts all three together; the four cases of the Decision; the closes through `RuleAfterPhase.Run(world, self, w => TraineeEvaluation.CloseFor(w, man, reason))` (the man resolved inside the follow-up); the new life's insertion salt = its net id | `ScenarioRulesTests` (the `SiteMembers_*` suite): `SiteMembers_Death_Fail_ClosesOnlyHisInstance` (two trainees, one killed: his instance Closing "died", the other Running) 🔴 no close · `SiteMembers_Death_Fail_RespawnNotServedAgain` 🔴 key by net id · `SiteMembers_Death_Continue_NewLife_OldClosedRespawned` 🔴 skip the old close · `SiteMembers_Corpse_NeverServed` 🔴 drop the alive check · `SiteMembers_EmptyCheckIn_KeysByMan` · `SiteMembers_DeadServed_SteadyTick_ZeroAlloc` (`GC.GetAllocatedBytesForCurrentThread` == 0 over 100 ticks) · the existing roster casualty rail stays green |
+| B-3 | `TraineeEvaluation.cs:22-38` | `public const string Died = "died", Respawned = "respawned"`; `CloseFor` leaves an instance already Closing / Ended untouched | `CloseFor_AlreadyClosing_KeepsReasonAndTime` 🔴 close again |
+| B-4 | `TrainingFlow.Episodes.cs:84-92` (TickOnSite); `TrainingFlow.cs:380-421` (TickSpawning), `:128` | OnSite: the seat's Dead sets `_sawDead` and marks every Running attempt `Died`; then Choosing ⇒ a respawn: `_manSubject = ""`, `_requested = false`, `State = Spawning` with `_respawning`, which on Playing returns to OnSite and never calls `ResetEpisodes`; a refusal sets `LastRefusal`, stays OnSite and asks again after 2 s wall | `TheTrainingFlowTests.Flow_Death_RespawnsOnTheSameCheckIn` (a new man, his `TraineeOf` key and check-in, the episodes list kept) 🔴 no re-request |
+| B-5 | `TrainingFlow.Episodes.cs:102-114` (ScanForEpisodes), `:227-245` (JudgeWhenEnded), `:248-273` (BuildEpisodeDraft) | a new instance of HIS man with an open (Running) attempt of the same `EpisodeId` ⇒ rebind (`InstanceNet`, `Lives++`, `Died = false`, `Provisional = null`), no `EpisodesSeen++`; reason `Respawned` ⇒ keep waiting; a draft built while `Died` says `Died` | `Flow_Death_Fail_RecordsDied_NoSecondAttempt` 🔴 nid key (B-2) · `Flow_Death_Continue_OneAttemptTwoLives_VerdictFromTheLast` 🔴 judge the respawned life · `Flow_Death_Continue_CourseEndsWhileDead_ReasonDied` |
+| B-6 | `TrainingFlow.cs:530` | the scenario path's reason is `TraineeEvaluation.Died` (L-6; behaviour unchanged) | — (no rail existed; `Flow_Scenario_DeathEndsTheAttempt` added) |
+| B-7 | `StationDefs.cs:13`; `Equipment.cs:126`; `TrainingFlow.TryFindSpawn`; `training/stations.json` | `StationDef.Spawns` (trailing, optional), copied from the row; the station's spawn for the loaded scenario wins over the header `start`; seed station `desk-02` (node `desk-02`) with `spawns` naming `@Start2` in the death host scenarios | `Flow_StationSpawn_OverridesTheHeaderStart` 🔴 ignore the station |
+| B-8 | content | `macros/test/tr-life-steps/Default` (root `Course` WeightedMean; `Step1` ReachArea r 15 at self, required; `Step2` ReachArea 5 km, required, `deadlineSeconds` 4; header indicators `step-1`, `step-2`) · `macros/test/tr-episode-death-course` (`members: site` over it) · `macros/test/tr-episode-continue-course` (the same + `onDeath: continue`) · host scenarios with `@Lane1`, `@Start`, `@Start2` and World `respawnDelay: 2` · plan `training/plans/ep-life.json` (one episode step per course) | the three scenarios |
+| B-9 | design fold-back | Scenario Rules E-1: one line (trainee modes follow `onDeath`; SR-72 for roster / side); §33's diagram label; the feature catalogue's as-built; this section's AS BUILT | — |
+
+⭐ Each scenario's course starts at 6 s (course time 0); `Step2`'s deadline passes at ≈ 10 s; the kill is at 13 s; with `respawnDelay` 2 the new man stands at ≈ 16 s; the stop is at 24 s; `runFor` 30, `live: true`. The man of station 1 is `Trainee 1` (the server's `<role> <n>`; ⚠ to confirm on the first run — `set` on a server-spawned man has no precedent in a `tr-` scenario).
+
+**`tr-episode-death-fail`** — do: `history` (both trainees on `ep-life`), stations `desk-01` and `desk-02`, `ci` (DEV-001) and `ci2` (DEV-002), `c1 begin` (`test/tr-episode-death-course` at `@Lane1`), `kill` at 13 (`set {who: "Trainee 1", component: "Health", patch: {Current: 0}}`), `c1 halt` at 24. Expect:
+1. ⭐ `trainee(dev-trainee-1).attempts == 1` after `kill+2`, before `c1 halt`. It is decisive: today his attempt is recorded only at the stop.
+2. `trainee(dev-trainee-1).attempt(1).outcome == "noGo"` and `.endReason contains "died"` (①).
+3. ⭐ `trainee(dev-trainee-1).attempts == 1` atEnd: his respawned man got no second attempt in this course (decisive against the net-id key).
+4. `field` who `"*"`, `fighting: true`, path `TraineeOf.TraineeKey` == `"dev-trainee-1"`, after `kill+4`: a LIVING man carries his `TraineeOf` (the respawn).
+5. `flow(2).episode(1).phase == "running"` after `kill`, before `c1 halt` (②).
+6. `trainee(dev-trainee-2).attempt(1).endReason contains "stopped"` atEnd (②).
+
+**`tr-episode-death-continue`** — do: as above with one trainee, the course `test/tr-episode-continue-course`. Expect:
+1. ⭐ `flow(1).episode(1).phase == "running"` after `kill+4`, before `c1 halt`, and `trainee(dev-trainee-1).attempts == 0` in the same window (① the attempt stays open).
+2. `flow(1).episodes == 1` atEnd (① one attempt id across two lives).
+3. `field` who `"*"`, `fighting: true`, `TraineeOf.TraineeKey` == `"dev-trainee-1"` after `kill+4` (②).
+4. ⭐ `trainee(dev-trainee-1).attempt(1).outcome == "go"` atEnd (③). It is decisive: life 1 failed `Step2` at its deadline, so a verdict that counted the dead man reads `noGo`.
+5. `trainee(dev-trainee-1).attempt(1).indicator(step-2).state == "notObserved"` atEnd (L-2 with §44).
+
+**`tr-episode-recheckin`** — do: `tr-episode-checkout-mid`'s rows, plus `ci2` (desk-01, DEV-001) at 14. Expect:
+1. `refusal(ci2).code == null`.
+2. ⭐ `trainee(dev-trainee-1).attempts == 2` atEnd (① a NEW attempt: the store keys an attempt by its id and `StartAttempt` is idempotent, so two records are two ids).
+3. `attempt(1).outcome == "aborted"` and `attempt(1).endReason contains "left"` (②).
+4. `attempt(2).runId contains "epi-"` and `flow(1).state == "onSite"` after `ci2+4`, before `c1 halt`.
+5. `attempt(2).joinedAt > 14` (he rejoins a running course: §44).
+
+⚠ **No grammar gap.** The kill is the existing `set` row; a living trainee is the existing `fighting` filter on a `field` cue. There is no `attempt(n).id` cue, and row 2 makes it unnecessary.
+⚠ **Could any scenario pass today?** `tr-episode-recheckin` should pass with content alone (B-8's host scenario; unverified). The two death scenarios cannot: no close at death, no respawn on the episode path, and no second spawn point.

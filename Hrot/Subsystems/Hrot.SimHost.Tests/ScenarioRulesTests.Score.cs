@@ -231,11 +231,11 @@ namespace Hrot.SimHost.Tests
             w.Run(3);
             Assert.Equal(3, w.Created.Count);                                            // + only `a`
 
-            // aggregate points: the instances' Values sum; the verdict is never Failed
+            // aggregate points: the instances' Values sum; the verdict is never Failed. ⭐ CE-4744 L-3: the deadline is set just AHEAD of the objective's first tick (a deadline already past at its start reads NotObserved, not Failed)
             var m1 = w.Objective("Count", $"{{{Cm("a", w.Net(squad), $",\"parent\":{w.Net(evalSide)}")},\"what\":\"shots\"}}");
             var squad2 = w.Squad(ForceId.Friend, respawned);
             var m2 = w.Objective("Count", $"{{{Cm("b", w.Net(squad2), $",\"parent\":{w.Net(evalSide)}")},\"what\":\"shots\"}}");
-            var failing = w.Objective("ReachArea", $"{{{Cm("r", w.Net(squad2), $",\"parent\":{w.Net(evalSide)},\"deadlineSeconds\":1")},\"area\":{{\"circle\":{{\"center\":[500,500,0],\"radius\":1}}}}}}");
+            var failing = w.Objective("ReachArea", $"{{{Cm("r", w.Net(squad2), $",\"parent\":{w.Net(evalSide)},\"deadlineSeconds\":{(Hrot.AI.Behaviors.Brains.Objectives.ObjectiveHost.Now(w.Repo) + 1.25).ToString(System.Globalization.CultureInfo.InvariantCulture)}")},\"area\":{{\"circle\":{{\"center\":[500,500,0],\"radius\":1}}}}}}");
             w.Run(1);
             Shoot(w, a, 3); Shoot(w, respawned, 2); w.Tick(); w.Tick();
             Assert.Equal(ObjectiveState.Failed, w.S(failing).State);
