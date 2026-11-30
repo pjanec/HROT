@@ -1558,7 +1558,12 @@ namespace Hrot.Editor.Director
                 string? why;
                 try
                 {
-                    if (tr.Kind == "bind") { seats.Bind(tr.FlowStation, tr.BindId!); why = null; }
+                    if (tr.Kind == "bind")
+                    {
+                        seats.Bind(tr.FlowStation, tr.BindId!);
+                        seats.FlowOf(tr.FlowStation);   // ⭐ backend (CE-4732 scenarios) — the bound station's flow exists from the bind, so it WAITS for a check-in (instructor-led); before, only a later flow row made it and a scripted check-in spawned nobody
+                        why = null;
+                    }
                     else
                     {
                         var flow = seats.FlowOf(tr.FlowStation);
