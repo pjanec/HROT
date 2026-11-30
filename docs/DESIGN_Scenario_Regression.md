@@ -2,7 +2,7 @@
 state: LIVE
 build-state: BUILT (slice 1, 2026-10-22, §8) — the ENGINE verifier (§2, §8): a Verify mode of the film director's runner, /director/verify routes, and --verify on the command line. ⛔ The Python proof of concept is SUPERSEDED (user, 2026-10-22: "not as a Python … supported by the engine")
 updated: 2026-11-29 (§13 the training grammar part 1 — check-in, clock, the training cue; CE-4723) · 2026-11-29 (§12 stations 2…N in the editor tier — FS-G5, CE-4724) · 2026-10-27 (§10-3a / §10-4 re-run after backend's fixes — H5 and H1b green on ua-civ-melee) · 2026-10-27 (§7 the run after the 10-25/26 merges — a layout change at t = 0 hides later drift) · 2026-10-26 (§10-3a H5 built and measured live — the review shows the live run; CE-4056, CE-4057 found) · 2026-10-26 (§4 a per-run request id by meaning — CE-3334, R-4090) · 2026-10-26 (§10-2 the harness after DAR — RH-3 superseded, H1b on the sim axis after P1, H5 the review phase, H2 the wire — R-4086) · 2026-10-26 (§10-1 H1 split: H1a the recording's data now, H1b the control after CE-4051…4053 — R-4085) · 2026-10-26 (§10-0 step 0 measured: RH-3's premise false — CE-4051…CE-4054; H1 stopped pending the user) · 2026-10-26 (§10 approved, R-4084) · 2026-10-26 (§10 — the replay harness H1–H4, CE-4045: the product's replay through the master, a stepped LIVE run as the reference, leans RH-1…RH-10) · 2026-10-25 (§9 approved, R-4077: the gaps land in the shared predicate model) · 2026-10-22 (second pass — the engine owns it: Verify mode, HTTP, command line; R-4066) · 2026-10-22 (first version, coordinator, CE-4042, R-4065)
-current-answer: ⭐ §13 the training grammar part 1 (CE-4723, BUILT — see its AS BUILT) · ⭐ §12 stations 2…N (FS-G5, CE-4724, BUILT — see its AS BUILT) · ⭐ §11 the two-tier suite (BUILT §11.5; RT-7 partial → CE-3466) · §0 the user's rulings · §1 the picture · §2 classes · §2a one run · §3 the checks grammar · §4 the golden · §5 which scenarios get what · §6 inventory · §7 measured · §8 the build · §9 the grammar's gaps (approved) · §10 the replay harness H1–H4 (APPROVED R-4084, building) · ⭐ §10-2 the re-cut after DAR (R-4086) — read it before §10's RH rows
+current-answer: ⭐ §14 the fake-replica do-row (FS-G6, READY-TO-BUILD) · ⭐ §13 the training grammar part 1 (CE-4723, BUILT — see its AS BUILT) · ⭐ §12 stations 2…N (FS-G5, CE-4724, BUILT — see its AS BUILT) · ⭐ §11 the two-tier suite (BUILT §11.5; RT-7 partial → CE-3466) · §0 the user's rulings · §1 the picture · §2 classes · §2a one run · §3 the checks grammar · §4 the golden · §5 which scenarios get what · §6 inventory · §7 measured · §8 the build · §9 the grammar's gaps (approved) · §10 the replay harness H1–H4 (APPROVED R-4084, building) · ⭐ §10-2 the re-cut after DAR (R-4086) — read it before §10's RH rows
 stale-below: none
 known-rot: §10 RH-3 (replay seconds = sim seconds) — SUPERSEDED by R-3056 / R-4086 (the replay clock stays wall; a sim seek is atSimSeconds) · §10-1 "H1b after CE-4051…4053" — those are fixed / ruled; H1b now waits for DAR P1 (§10-2) · §10 RH-1's "EnterReplay through Idle" is no longer the only product path — a REVIEW replays the run in place (H5, §10-2)
 known-conflict: blueprints/DESIGN_Smoke_Suite.md says "do not build a DSL" — written for a different shape (one entity, one behaviour, panel checks; the JSON TestScript kept for cluster/DDS/replay). checks.json EXTENDS the film takes' anchor grammar, which is already built and read by the engine (AnchorBook); it is not a new language. Not reconciled with the Smoke Suite's author — named here so a reader sees both.
@@ -1128,6 +1128,27 @@ ignored · the run reusing the editor's host. ⚠ **Deviations:** ① the run's 
 clock never equals an exact instant; the debug-route clock stays live ② ⛔ **`TrainingHost.UseDevCatalogue()` — a TEMPORARY hard-coded step catalogue
 (`nav-basic`'s four steps)** so offers work before CE-4725's header catalogue; ⭐ CE-4725 REMOVES it ③ a fifth smoke row ("every run starts on the fixed clock")
 ④ a `checkIn` row must carry a `name`.
+
+
+## 14. The FAKE REPLICA do-row — FS-G6 *(coordinator, `2026-11-30`; promised to backend in `NOTE_Coordinator_To_Backend_Training_H3_Reply.md`; build-state: READY-TO-BUILD)*
+
+⭐ A scenario feeds a replica-served device as if the trainee's physical replica sent the events — through the SAME encoder a real replica adapter fills, with
+`DeviceInputSource.Replica` (never `Virtual`), so the binding (`DeviceInputBinding`, backend CE-4737) and its source priority are what is tested.
+
+**INVENTORY (§14):** backend's `NOTE_Backend_To_Coordinator_Training_Replica_Binding.md` (the engine side ready: `DeviceInputEncoder(DeviceInputSource.Replica)`;
+`drop` = stop flushing; `SignalSeconds` 2 s; the `NoSignalHudGizmo`) · `ReplicaOf` (the device ⇄ replica id) · `ScriptedStation`'s encoder use (SD-S5v — the
+`control` row's buttons / axes by element NAME) · `DESIGN_Training_Feature_Scenarios.md` §3 FS-G6 + §4.3 (`tr-device-replica-input`, `tr-device-replica-drop`) ·
+Coverage could not be checked.
+
+| # | decision | why |
+|---|---|---|
+| FR-1 | ⭐⭐⭐ **`{"replica": {"id": "R-0417", "press": "Trigger"}}`** · **`{"replica": {"id", "axis": {"Throttle": 0.6}, "for": 3}}`** · **`{"replica": {"id", "drop": true}}`** (and `"drop": false` resumes): the executor finds the device whose `ReplicaOf.ReplicaId == id` and drives ONE `DeviceInputEncoder(DeviceInputSource.Replica)` for it, per replica, flushed every run frame like the scripted station's; element names resolve through the device type as `control` does | FS-G6; the binding sees a Replica source |
+| FR-2 | ⭐⭐ **`drop: true` stops flushing** (the feed goes silent — no "zero" frame), so `DeviceInputBinding.Signal` falls to `NoSignal` after `SignalSeconds` (2 s, backend's as-built) | the real failure mode is silence |
+| FR-3 | ⭐ **the catalogue's 0.5 s "hold expiry" is corrected to 2 s** (backend's measured heal) in `DESIGN_Training_Feature_Scenarios.md` §4.3 | backend's NOTE |
+| FR-4 | ⭐⭐ **`ITrainingService.ReportReplicaAsync(string checkIn, string replicaId, bool lost)`** (accepted in the H-3 reply): the service records the replica lost / back on the check-in (`CheckInInfo` replicas carry `Lost`); the fake, the embedded service, the spool (forward), the HTTP client + route `POST /api/v1/checkins/{id}/replicas/{replicaId}` {lost}; the cue `replica(<id>).lost` | backend wires the station-side watcher |
+
+**The rails:** `ReplicaRow_Parses` · `ReplicaRow_DrivesTheDeviceAsReplica` (the device's `DeviceInputBinding.Source` reads Replica) · `ReplicaRow_Drop_GoesNoSignal` ·
+`ReportReplica_RoundTrips` (embedded + HTTP, the contract suite).
 
 ## ⛔ HISTORY
 
