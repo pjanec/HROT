@@ -2,7 +2,7 @@
 state: LIVE
 build-state: §19 the store BUILT (CE-4716); §20 the rules engine BUILT (CE-4718, CE-4717); the rest DESIGN — a pre-implementation DRAFT of every file format, rule and API shape, written to expose gaps (user, `2026-11-29`); not built
 updated: 2026-11-29 (§20 the RULES ENGINE ready to build — pure functions, CE-4718 before CE-4717) · 2026-11-29 (§19 the STORE ready to build — ITrainingStore, JsonFolderTrainingStore, the records, ST-1–ST-8 and its rails; CE-4716) · 2026-11-29 (§18 the second review folded in: one id table (runId per run, the station mints the attempt id, the role in runKey), MacroInsertion copies EpisodeTag, every verdict is his member root, a per-instance close, the episode payload grows and Stop is two steps, late joiners evaluated over their own window, death / respawn, the replication table; ids prefixed TDR-) · 2026-11-29 (§17 the stored attempt distinguishes scenario and episode runs: the run union, runKey, runId, verdictSource, the sim window, the recording union, attempt schemaVersion 2) · 2026-11-29 (§16 the episode's final evaluation: the exercise's closing machinery scoped by ONE PhaseOf(world, self), EpisodeResult, EndEpisode sharing EndExercise's code, ending ≠ removing) · 2026-11-29 (§15 a plan step runs a SCENARIO or an EPISODE (run: {scenario} | {episode, host, args}); the training block in the run's own file; host scenarios; the flow's two load paths; EpisodeResult; slice 1 builds the scenario path only) · 2026-11-29 (§14 a worked example: the nav-basic plan, one trainee through 8 attempts with exact numbers, the variants guided / in-order / release / no re-training; the TR-S2a rails) · 2026-11-29 (§13 unlocking / recommending / imposing in one picture — criteria are data, evaluation only in the service, the recommender's policy chosen per plan) · 2026-11-29 (§12 the async ITrainingService, simplified: Task + Result<T> with refusals as values, the flow polls in its tick) · 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
-current-answer: ⭐ §42 episodes ③ — the two-step stop (CE-4766, READY-TO-BUILD) · ⭐ §41 the cluster half — the deploy server's node hosts the service (CE-4761 part 2, READY-TO-BUILD) · ⭐ §40 episodes ①+② — one handler on both hosts, a course at a lane, EpisodeSpec (CE-4764/4765, READY-TO-BUILD) · ⭐ §39 navigation level 2 — AvoidArea + ordered checkpoints by triggers (CE-4763, READY-TO-BUILD) · ⭐ §38 who hosts the HTTP host + web app (CE-4761, editor half READY-TO-BUILD) · ⭐ §36 the instructor service (CE-4753 A, READY-TO-BUILD) · ⭐ §37 the web app (CE-4753 B, READY-TO-BUILD) · ⭐ §35 the management rules end to end (CE-4727, BUILT — see its AS BUILT) · ⭐ §34 the station flow part C + the navigation scenarios (CE-4726c + CE-4725 part 2, BUILT — see its AS BUILT) · ⭐ §33 the station flow part B — the state machine (CE-4726b, BUILT — see its AS BUILT) · ⭐ §32 the station flow part A — a training seat (CE-4726a, BUILT — see its AS BUILT) · ⭐ §31 per-trainee evaluation (CE-4743 part 1, BUILT — see its AS BUILT) · ⭐ §30 the HTTP host + remote client (CE-4752, BUILT — see its AS BUILT; the WaitCheckIn cursor fix) · ⭐ §29 CE-4741 measured, parked (D-2) · ⭐ §28 the per-instance close (CE-4742, BUILT — see its AS BUILT) · ⭐ §27 the header Training block + header step catalogue (CE-4725 part 1, BUILT — see its AS BUILT) · ⭐ §26 macro insertion carries the episode (CE-4740, BUILT — see its AS BUILT) · ⭐ §25 the spool (CE-4721, BUILT — see its AS BUILT) · ⭐ §24 the editor's service + debug routes + test clock (CE-4722, BUILT — see its AS BUILT) · ⭐ §23 the embedded service (CE-4720, BUILT — see its AS BUILT) · ⭐ §22 the seed (CE-4719, BUILT — see its AS BUILT) · ⭐ §21 the service contract + fake (H-1, BUILT — see its AS BUILT) · ⭐ §20 the rules engine (CE-4718 + CE-4717, BUILT — see its AS BUILT) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
+current-answer: ⭐ §43 one check-in, many episodes — site members, the flow's episode path, run ids, the recording window (CE-4776/4743p2/4739/4768, READY-TO-BUILD) · ⭐ §42 episodes ③ — the two-step stop (CE-4766, READY-TO-BUILD) · ⭐ §41 the cluster half — the deploy server's node hosts the service (CE-4761 part 2, READY-TO-BUILD) · ⭐ §40 episodes ①+② — one handler on both hosts, a course at a lane, EpisodeSpec (CE-4764/4765, READY-TO-BUILD) · ⭐ §39 navigation level 2 — AvoidArea + ordered checkpoints by triggers (CE-4763, READY-TO-BUILD) · ⭐ §38 who hosts the HTTP host + web app (CE-4761, editor half READY-TO-BUILD) · ⭐ §36 the instructor service (CE-4753 A, READY-TO-BUILD) · ⭐ §37 the web app (CE-4753 B, READY-TO-BUILD) · ⭐ §35 the management rules end to end (CE-4727, BUILT — see its AS BUILT) · ⭐ §34 the station flow part C + the navigation scenarios (CE-4726c + CE-4725 part 2, BUILT — see its AS BUILT) · ⭐ §33 the station flow part B — the state machine (CE-4726b, BUILT — see its AS BUILT) · ⭐ §32 the station flow part A — a training seat (CE-4726a, BUILT — see its AS BUILT) · ⭐ §31 per-trainee evaluation (CE-4743 part 1, BUILT — see its AS BUILT) · ⭐ §30 the HTTP host + remote client (CE-4752, BUILT — see its AS BUILT; the WaitCheckIn cursor fix) · ⭐ §29 CE-4741 measured, parked (D-2) · ⭐ §28 the per-instance close (CE-4742, BUILT — see its AS BUILT) · ⭐ §27 the header Training block + header step catalogue (CE-4725 part 1, BUILT — see its AS BUILT) · ⭐ §26 macro insertion carries the episode (CE-4740, BUILT — see its AS BUILT) · ⭐ §25 the spool (CE-4721, BUILT — see its AS BUILT) · ⭐ §24 the editor's service + debug routes + test clock (CE-4722, BUILT — see its AS BUILT) · ⭐ §23 the embedded service (CE-4720, BUILT — see its AS BUILT) · ⭐ §22 the seed (CE-4719, BUILT — see its AS BUILT) · ⭐ §21 the service contract + fake (H-1, BUILT — see its AS BUILT) · ⭐ §20 the rules engine (CE-4718 + CE-4717, BUILT — see its AS BUILT) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §22 — §8's `data/shared/training/` (the seed's source is `<repo>/training/`, SD-1) · ⛔ SUPERSEDED by §21 — §12's `AttemptId(Guid)`, its server-issued id, `ScenarioStamp` in StartAttempt and the DTO names StepState / Recommendation (SC-2, SC-3) · ⛔ SUPERSEDED by §18 — S-3 and §17.1's id rows (one id table, TDR-1) · V-3's episode Outcome as the verdict (TDR-3) · G-4b's station-side TraineeOf stamp (stations §19 TST-4) · P-3 / P-6 where they mint ids (TDR-1) · ⛔ SUPERSEDED by §17 — §4.5's attempt `scenario` field and §12's ScenarioStamp / AttemptDraft shape (now the run union, schemaVersion 2) · ⛔ SUPERSEDED by §15 — §4.2's step field "scenario" (now "run", read compatibly) · §12's ScenarioStamp (now RunStamp) · ⛔ SUPERSEDED by §10 — §3's `trainee` / `root` / in-scenario `indicators` (G-5c) · §6 StartAttempt at the Start button (G-4b) · §9 G-14 erase (deleted instead) · the §7 sequence's StartAttempt position
 known-conflict: none
@@ -2603,3 +2603,86 @@ An idle tick returns on `Count == 0`: 0 B, measured. ⚠ `ClosePhaseIndex` sees 
 entities at the deadline. Rails (`EpisodeStopRails`, a hand-built world: a tagged course instance, its open root objective, one tagged child; each tick is `BrainPhase.Prepare`): `Stop_ClosesThenRemoves` (Closing with reason "stopped"; nothing removed while the root is open; after it closes the instance is Ended and only THEN 100 / 101 / 102 are destroyed, the root's `Closed` still readable),
 `Stop_Keep_ClosesOnly`, `Stop_AlreadyEnded_RemovesAtOnce` (not closed again, reason and time kept), `Stop_NeverClosing_RemovesAtTheDeadline`, `Removal_IdleTick_ZeroAlloc`; `EpisodeSpec_JsonRoundTrip_OldMessageReads` extended with `Keep`. 🔴 Red-proof: the removal not waiting for Ended ⇒ `Stop_ClosesThenRemoves` red. `CgfEpisodeLoadHandlerTests` keep their scenario-episode expectations (a comment names the course path). No ids allocated.
 
+
+
+## 43. ONE check-in, MANY episodes on a site — the `site` members, the flow's episode attempts, the run ids, the recording window, READY-TO-BUILD *(CE-4776 + CE-4743 part 2 + CE-4739 + CE-4768; stations E-68 / E-69, R-4304; §15, §17, §31, §40, §42)*
+
+**INVENTORY (§43):**
+- `MemberEvaluationBehavior.Serve` (`:165`) has the modes roster (0), side (1) and trainees (2: every man with `TraineeOf`, via `ObjectiveCensus.Trainees`). ⛔ There is no `site` mode yet (TDR-7, `:1068`).
+- `TraineeOf {TraineeKey, CheckIn, Site, RunId}` (`TraineeOf.cs:14`). The deploy server stamps `Site` from the spawn point's `SpawnArea.Site` (`DeployProcessorSystem.cs:627`, E-23).
+- `EpisodeTag {EpisodeId}` (id 84, `Fdp.Core/EpisodeTag.cs`) is copied by the expander onto every child of a tagged instance (CE-4740).
+- §40's course path resolves `At` as a `RefKey` entity, which is the SITE.
+- `TrainingFlowState { Idle, Choosing, Briefing, Loading, WaitingLive, Spawning, Running, Debriefing, Saving, Unloading }` is the scenario path only. The run id is `"scn-" + ExerciseId` (`TrainingFlow.cs:348`).
+- The contract ALREADY carries `EpisodeRunStamp(RunId, Course, Args, ArgsHash, Host, Lane, EpisodeId)` and ⭐ **`EpisodeRecordingRef(File, HostRun, WindowStart, WindowEnd)`** (`Records.cs:16-31`): an episode attempt's recording is a WINDOW of the host run's recording.
+- `EpisodeRecorderModule` (a tag-FILTERED recording) has no production caller (§29).
+- Coverage could not be checked.
+
+**Decision:**
+- **① `members: "site"`** (mode 3). The members are the trainees whose `TraineeOf.Site` is the episode's site.
+  - The site travels on the tag itself: **`EpisodeTag` gains `SiteNetworkId`** (the `At` entity's network id, set by the §40 course path). Every child of the course has it, so the evaluation reads its OWN tag.
+  - No new component, no args plumbing.
+- **② The flow gains the EPISODE path** (E-68 / E-69): `OnSite → EpisodeRunning → EpisodeDebrief → OnSite`.
+  - A check-in to a site with no episode spawns his man ONCE and stays **OnSite**.
+  - When a member instance for HIS man appears carrying an episode tag (the course's `site` evaluation inserted it), the flow mints the attempt and calls `StartAttempt(EpisodeRunStamp)`. The attempt id is minted by the station (`att-<station>-…`) and the run id is `"epi-" + EpisodeId`.
+  - When that instance is Ended (§42 / §28), the flow previews, records and debriefs, then goes back to **OnSite**. ⛔ It never unloads or despawns between episodes.
+  - Check-out, or a check-in elsewhere, ends it (backend's server already re-validates, see the retracted cache note).
+- **③ Run ids (CE-4739):** `scn-<ExerciseId>` and `epi-<EpisodeId>`. The attempt's `runKey` ends `@<role>`, the station's role from `NodeRoles`. One id table is written into this design.
+- **④ Recording (CE-4768): the attempt's `RecordingRef` is `EpisodeRecordingRef(the host run's recording file, HostRun, WindowStart = the attempt's start, WindowEnd = its end)`.** ⛔ The tag-filtered `EpisodeRecorderModule` is NOT wired for training: it would leave out the trainee, whom E-69 never tags. The contract already chose the window. ⇒ §29's item ⑤ is SUPERSEDED.
+
+**Rejected:**
+- A new `EpisodeSite` component: the tag already reaches every child.
+- Re-spawning per episode: E-69.
+- A per-episode filtered recording: it misses the trainee, and the contract already says "window".
+
+**Design docs checked:**
+- Stations E-14 / E-17 / E-23 / E-24 / E-68 / E-69 *applies*: the participation model.
+- §15 P-3 / P-6 *applies*: two load paths, the run stamp.
+- §17 *applies*: scenario vs episode attempts.
+- §31 *applies*: member evaluation's modes.
+- §40 / §42 *applies*: the handler and the stop.
+- TDR-7 *applies*: the `site` mode, built here. Its `trainees`-minus-site-placed variant waits until a scenario hosts episodes AND free trainees at once.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Idle
+  Idle --> Spawning : check-in at a SITE (no episode needed)
+  Spawning --> OnSite : his man stands at the site's spawn point (spawned ONCE)
+  OnSite --> EpisodeRunning : a member instance for HIS man appears, episode-tagged ⇒ mint attempt · StartAttempt(EpisodeRunStamp epi-id)
+  EpisodeRunning --> EpisodeDebrief : that instance Ended (§42) ⇒ Preview · RecordAttempt(EpisodeRecordingRef window)
+  EpisodeDebrief --> OnSite : saved — the man stays (E-69)
+  OnSite --> Idle : check-out / a check-in elsewhere
+  EpisodeRunning --> Idle : check-out mid-episode ⇒ his member closed "left" (CE-4733's path), attempt recorded
+```
+
+*What the state diagram shows that prose hid:* the episode path loops through **OnSite** without ever unloading or respawning. The attempt boundary is HIS member instance's life, not the check-in's.
+
+```mermaid
+sequenceDiagram
+  participant D as instructor / do-row (CE-4767)
+  participant H as episode handler (§40)
+  participant E as course's MemberEvaluation (members "site")
+  participant F as his station's TrainingFlow (OnSite)
+  participant S as ITrainingService
+  D->>H: StartEpisode(course, At = site)
+  H->>H: course instance tagged {EpisodeId, SiteNetworkId}
+  E->>E: census: TraineeOf.Site == own tag's SiteNetworkId ⇒ insert his member instance (tagged)
+  F->>F: sees his member instance, episode-tagged ⇒ EpisodeRunning
+  F->>S: StartAttempt(EpisodeRunStamp "epi-…", att-<station>-…)
+  Note over E,F: the course runs, a stop closes it (§42)
+  F->>S: RecordAttempt(draft, EpisodeRecordingRef(host recording, window))
+  F->>F: OnSite — waiting for the next episode
+```
+
+| # | decision | why |
+|---|---|---|
+| OS-1 | ⭐⭐⭐ `EpisodeTag.SiteNetworkId` (int; 0 = no site), set by §40's course path from `At` and copied with the tag | the evaluation reads its own tag; zero plumbing |
+| OS-2 | ⭐⭐⭐ `members: "site"` = mode 3 in `MemberEvaluationBehavior`: a census of `TraineeOf` men whose `Site.NetworkId` == own tag's `SiteNetworkId`; the rest of `Serve` unchanged (ONE path, R-4277) | TDR-7 |
+| OS-3 | ⭐⭐⭐ the flow's episode path (the diagram); the scenario path is untouched; which path a check-in takes = whether his spawn point has a site whose host runs episodes (the station's bound site) | E-68 / E-69 |
+| OS-4 | ⭐⭐ run ids: `scn-<ExerciseId>` / `epi-<EpisodeId>`; `runKey = "<runId>@<role>"` | CE-4739 |
+| OS-5 | ⭐⭐ `EpisodeRecordingRef(file of the host run's recording, HostRun, WindowStart, WindowEnd)` on an episode attempt; `EpisodeRecorderModule` stays unwired for training (§29 ⑤ superseded) | the contract's own shape; E-69 |
+| OS-6 | ⚠ a man in TWO overlapping episodes on one site: the second course's evaluation serves him too ⇒ two attempts at once. ⭐ lean: allowed (each its own attempt); the flow tracks a SET of running member instances, not one | it is what "one check-in spans every episode" implies |
+
+**The rails:**
+- `SiteMembers_OnlyTheSitesTrainees`, `EpisodeTag_CarriesTheSite`.
+- `Flow_OneCheckIn_TwoEpisodes_TwoAttempts` (the man spawned once, two attempts, both recorded with windows), `Flow_CheckInElsewhere_EndsTheSite`, `RunIds_ScnAndEpi`.
+- Scenarios: **`tr-episode-site-two-courses`** (check in at a site, two courses one after the other ⇒ two attempts, one man) · **`tr-run-ids`** (now writable) · **`tr-episode-checkout-mid`** (check out mid-course ⇒ his attempt recorded as left, the course goes on).
