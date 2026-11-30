@@ -170,6 +170,29 @@ public abstract class TrainingServiceContract
         Assert.Equal(RefusalCode.CheckedOut, (await svc.ReportReplicaAsync(ci.Value.CheckIn, "R-1", true)).Refusal!.Code);
     }
 
+    /// <summary>
+    /// ⭐ CE-4735 (backend's keyed device params, stations §16 E-43) ACROSS THE WIRE — the check-in's <c>Params</c> keyed by replica id reach that replica's
+    /// <see cref="ReplicaInfo.Params"/>; the old FLAT form is refused <c>InvalidInput</c>. Run by the embedded service AND through HTTP (the route deserialises
+    /// the request whole, so the keyed object must survive the round trip). 🔴 Red-proof: the shape check skipped ⇒ the flat form is accepted ⇒ red.
+    /// </summary>
+    [Fact]
+    public async Task CheckIn_KeyedParams_CrossTheWire()
+    {
+        using var env = new ServiceEnv();
+        var svc = Create(env);
+        var keyed = System.Text.Json.JsonDocument.Parse("{\"R-1\": {\"zoom\": 5}}").RootElement.Clone();
+        var ci = await svc.CheckInAsync(new CheckInRequest("req-kp", "lane-5", "DEV-002", null, new[] { "R-1" }, keyed, CheckInMode.SelfTraining));
+        Assert.True(ci.Ok, ci.Refusal?.Message);
+        var p = ci.Value!.Replicas.Single().Params;
+        Assert.True(p.HasValue, "the replica carries the check-in's params for it");
+        Assert.Equal(5, p!.Value.GetProperty("zoom").GetInt32());
+        Assert.True((await svc.CheckOutAsync(ci.Value.CheckIn, "done")).Ok);
+
+        var flat = System.Text.Json.JsonDocument.Parse("{\"zoom\": 5}").RootElement.Clone();
+        var refused = await svc.CheckInAsync(new CheckInRequest("req-kp2", "lane-5", "DEV-002", null, new[] { "R-1" }, flat, CheckInMode.SelfTraining));
+        Assert.Equal(RefusalCode.InvalidInput, refused.Refusal!.Code);
+    }
+
     // ═══════════ ⭐ CE-4753 part A (§36) — the INSTRUCTOR half, run by the embedded service AND through HTTP ═══════════
 
     private static async Task<(IInstructorService Svc, InstructorSession S)> Instructor(ITrainingService svc, string login = "dev-instructor")
