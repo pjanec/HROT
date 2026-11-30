@@ -1287,6 +1287,26 @@ public sealed class ScenarioChecksTests
         finally { try { System.IO.Directory.Delete(nas, true); } catch (System.IO.IOException) { } }
     }
 
+    /// <summary>
+    /// ⭐ CE-4778 (TI-1, DESIGN_Simulated_User_Input §8.4; DCP-5) — the verify run's FIXED paused step goes on the device clock of EVERY world it touches: the input world (A on a composed node) AND the sim world (S),
+    /// whose device tick feeds the merge that times the hold and the signal window. 🔴 Red-proof: the <c>SimWorld</c> line in <c>Observe</c> removed ⇒ S's clock keeps the wall step ⇒ red.
+    /// </summary>
+    [Fact]
+    public void TI1_TheFixedPausedStep_ReachesTheSimWorldsClock_WhenTheInputWorldIsA()
+    {
+        var a = new EntityRepository(); var s = new EntityRepository();
+        var w = new FakeWorld { World = a, InputWorld = a, SimWorld = s };
+        var v = new ScenarioVerification(Parse("""{"runFor":10,"do":[]}""", out _), null, false, w, 0);
+        v.Observe(0);
+        double step = Fdp.Toolkit.Behavior.Devices.DeviceClock.Of(a).FixedPauseStep ?? -1;
+        Assert.True(step > 0);
+        Assert.Equal(step, Fdp.Toolkit.Behavior.Devices.DeviceClock.Of(s).FixedPauseStep);
+        // one world (a single-world host): the same clock, set once, no second write needed
+        var one = new EntityRepository();
+        new ScenarioVerification(Parse("""{"runFor":10,"do":[]}""", out _), null, false, new FakeWorld { World = one }, 0).Observe(0);
+        Assert.Equal(step, Fdp.Toolkit.Behavior.Devices.DeviceClock.Of(one).FixedPauseStep);
+    }
+
     private sealed class FakeWorld : IVerifyWorld
     {
         public readonly Units U = new();
@@ -1294,6 +1314,9 @@ public sealed class ScenarioChecksTests
         public readonly JsonArray ShotRows = new();
         public readonly JsonArray BlastRows = new();
         public EntityRepository? World { get; set; }
+        public EntityRepository? InputWorld { get => _input ?? World; set => _input = value; }   // ⭐ CE-4778 — default: the world
+        private EntityRepository? _input, _sim;
+        public EntityRepository? SimWorld { get => _sim ?? InputWorld; set => _sim = value; }
         public IShotWorld Units => U;
         public string? BehaviourName(int hash) => null;
         public JsonObject? Components(int id) => Comps.TryGetValue(id, out var c) ? c : null;

@@ -19,9 +19,13 @@ namespace Hrot.Editor.Director
     {
         EntityRepository? World { get; }
 
-        /// <summary>⭐ backend (FS-G6, threaded node) — the world a STATION's input enters: the node's own (S) when <see cref="World"/> is the presentation's mirror
-        /// (A), whose bus no device tick reads. The scripted stations write here through the debug service; a fake replica feed must too.</summary>
+        /// <summary>⭐ CE-4778 (TI-1, docs/DESIGN_Simulated_User_Input.md §8; R-4305) — the world TEST input enters: where a person's does. On a composed / threaded node that is the PRESENTATION world A (the scripted
+        /// stations and the fake replicas publish on its bus; the A→S hop carries the events to S, as for a user's station — ⛔ never straight into S, which is how CE-1993 hid); on a single-world host the one world.</summary>
         EntityRepository? InputWorld => World;
+
+        /// <summary>⭐ CE-4778 — the SIM world S, whether or not it is <see cref="InputWorld"/>: where the device tick (and so the device clock the input merge reads) runs. The verify run's fixed paused step (DCP-5)
+        /// goes on the clock of every world it touches, this one included.</summary>
+        EntityRepository? SimWorld => InputWorld;
 
         /// <summary>The units by name (the director's <see cref="WorldUnits"/>) — ⚠ ONE id per name.</summary>
         IShotWorld Units { get; }
@@ -1583,7 +1587,12 @@ namespace Hrot.Editor.Director
             if (_w.InputWorld is { } iw)
             {
                 var clock = Fdp.Toolkit.Behavior.Devices.DeviceClock.Of(iw);
-                if (!_clockFixed) { clock.FixedPauseStep = VerifyPausedStep; _clockFixed = true; }
+                if (!_clockFixed)
+                {
+                    clock.FixedPauseStep = VerifyPausedStep; _clockFixed = true;
+                    // ⭐ CE-4778 — S's clock too when the input world is A: the merge's hold and signal window run on S's device clock, whose paused step must be the same fixed one
+                    if (_w.SimWorld is { } sw && !ReferenceEquals(sw, iw)) Fdp.Toolkit.Behavior.Devices.DeviceClock.Of(sw).FixedPauseStep = VerifyPausedStep;
+                }
                 clock.Advance(iw, this);   // ⭐ a no-op where the world's device tick advances it; the advancer where the devices tick on another node (a cluster run)
             }
             bool paused = _pauseLeft > 0;
