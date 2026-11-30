@@ -274,6 +274,8 @@ scenarios.
 | ✅ **Scenarios are tests** | each scenario states what must happen as machine-checked conditions and a recorded golden; a nightly run verifies them all |
 | ✅ **Recordings as evidence** | a misbehaving run is a recording anyone can open, replay and inspect — no cluster needed |
 | ✅ **See the wire** | a network capture shows exactly what crossed between nodes |
+| ✅ **Automated UI testing** | a test or an AI agent drives the real user interface — keys, mouse, device buttons and menus by name — even with the window hidden; a UI bug becomes a regression scenario |
+| ✅ **Bug replication** | an always-on input flight recorder: the last minutes of a user's input saved to a file the bug report carries, and replayed into the same application |
 
 ---
 
