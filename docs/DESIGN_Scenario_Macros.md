@@ -2,7 +2,7 @@
 state: LIVE
 build-state: ⭐ S3a DISPATCHED to backend 2026-11-02 (user: "ok lets delegate the scenario macros feature to the backend" — the hold is lifted; HANDOFF_Coordinator_To_Backend_Scenario_Macros_S3a.md) · §14 (SR-167…SR-176) ✅ accepted 2026-11-02 — READY-TO-BUILD after S0 + CE-4153 S9′ (accepted 2026-11-01: no reverse remap — authored refs are EntityLink, a rail, the migration writes GUIDs; DESIGN_Scenario_Entity_Keys.md S9′) — SR-146…SR-157 ✅ accepted 2026-11-01 (§9.y: the expander is the creation path's child branch) — slice S3 (§1); CE-4153 S9 (GUID file form) still a prerequisite
 updated: 2026-11-01 (split out of docs/DESIGN_Scenario_Rules.md §8 / §9.1–§9.7 — a MOVE: every decision id, its wording, its approval and every user quote kept verbatim; no id renumbered)
-current-answer: ⭐ §17.1 the VariantForms holder (DESIGN 2026-11-07, CE-3374) · §15.4 the S3a debt as built (A1–A7) · §14 is fully ACCEPTED (2026-11-02): §14.4 preview SR-189, existing entities SR-190, transient look SR-191, member lines SR-192 · §14.3 placement as a solver query + many instances SR-184…SR-188 · §14.2 the user's answers (SR-177 withdrawn, SR-178 ✅, SR-179 superseded) + PLACEMENT (SR-180…SR-183 ✅) · §14.1 the four preconditions measured · §14 the critical review (SR-167…SR-176, ✅ accepted 2026-11-02) · §5.1 where a binding lives (SR-159…SR-166, ✅ accepted 2026-11-02 — §5.1.1 the example, §5.1.2 the generic binder + recording) · §10 relocation (SR-127, SR-131, SR-152…SR-157) · §9.y the gaps closed (SR-146…SR-151) · §0 what a macro is + SR-144 (the founding decision) · §1 the slice (S3) · §2 INVENTORY · §3 the model (class diagram) · §4 params,
+current-answer: ⭐ §18 a macro's step args remap per instance (DESIGN 2026-11-30, CE-4769 — leans K-1…K-3 await the user) · ⭐ §17.1 the VariantForms holder (DESIGN 2026-11-07, CE-3374) · §15.4 the S3a debt as built (A1–A7) · §14 is fully ACCEPTED (2026-11-02): §14.4 preview SR-189, existing entities SR-190, transient look SR-191, member lines SR-192 · §14.3 placement as a solver query + many instances SR-184…SR-188 · §14.2 the user's answers (SR-177 withdrawn, SR-178 ✅, SR-179 superseded) + PLACEMENT (SR-180…SR-183 ✅) · §14.1 the four preconditions measured · §14 the critical review (SR-167…SR-176, ✅ accepted 2026-11-02) · §5.1 where a binding lives (SR-159…SR-166, ✅ accepted 2026-11-02 — §5.1.1 the example, §5.1.2 the generic binder + recording) · §10 relocation (SR-127, SR-131, SR-152…SR-157) · §9.y the gaps closed (SR-146…SR-151) · §0 what a macro is + SR-144 (the founding decision) · §1 the slice (S3) · §2 INVENTORY · §3 the model (class diagram) · §4 params,
   presets and their overrides (SR-27, SR-28, SR-32) · §5 the macro file, the instance, its bindings (SR-38…SR-43, SR-57, SR-69, SR-70) · §6 macro
   entities are full TRANSIENT entities (SR-42′, SR-44, SR-44a, SR-45) · §7 a macro is CLOSED (SR-58, SR-60) · §8 the three reference forms and
   RefKey (SR-63…SR-66, SR-68) · §9 expansion at load — the sequence, SR-80, GAP-1…GAP-5 · §10 relocation + the reference types (still in the
@@ -27,6 +27,7 @@ related-designs:
   - docs/DESIGN_Entity_Hierarchy_Views.md — OWNS the tree views: the ORBAT stays the command tree (HV-1); a macro's entities are shown in its Scenario view (§14.2)
   - docs/DESIGN_Add_Entity_Picker.md — D6b OWNS SpawnHeight, the placement intent the creating node resolves; SR-180's PlacementResolver extends it to x, y
   - docs/DESIGN_Node_Roles_And_Policies.md — §7.3 OWNS IsTransient → ScenarioIgnoreTag (R-140) that macro entities reuse
+  - docs/designs/training/DESIGN_Training_Data_And_Rules.md — §39 / §40 OWN the course macro navigation-level2 and episodes (several instances of one macro in one world); §18 here makes its triggers act on their OWN instance (CE-4769)
 -->
 
 # DESIGN — **scenario MACROS** *(a general mechanism: scenario-like files inserted as an entity and expanded on the creation path — forces, units, props, objectives, directors)*
@@ -1227,3 +1228,163 @@ entity's `SimTransform.Position`; heading / weight kept); ⭐ **M1 answered:** `
 list (`VariantForms.MacroListWith(current)`) when the holder exists. `ScenarioSaveGate.CanSave` reads `Variant`. Rails `VariantFormsTests` (4: the copy, the
 save + a move, the macro list + a Change…, the gate at variants 0 / 3). ⚠ M2 (the SR-168 end-to-end binding rail) and M3 (a macro FILE through `Apply`) not
 measured here — `Apply`'s one call site is `ScenarioParams.Prepare` (grep), so a macro file prepared there is covered by construction.
+
+## 18. A macro's step args remap per instance (CE-4769) *(DESIGN `2026-11-30`, coordinator — build-state: DESIGN)*
+
+🔗 The defect: [`Blueprint_Issues_Tracker.md` CE-4769](blueprints/Blueprint_Issues_Tracker.md) (found building CE-4763, [`DESIGN_Training_Data_And_Rules.md` §39](designs/training/DESIGN_Training_Data_And_Rules.md) NV-2/NV-3).
+⭐ The rule this realises is ALREADY ruled: **SR-58** (*"inside a macro, references use its own local ids (remapped per instance)"*) and **SR-65** (*"lookup is LEXICAL:
+inside the enclosing macro instance first, then outward"*). A trigger's `do` step is the one place inside a macro where neither holds today.
+
+**INVENTORY** *(`2026-11-30`; graph = `scripts/cbm.sh`, ⚠ coverage unchecked — `check_index_coverage` is not in the CLI)*
+
+| query | total | what it found |
+|---|---|---|
+| `search_graph name_pattern=".*(Trigger\|DoEntry\|ActionStep\|StepDto\|ActionList).*" label=Class` | 35 | `ActionStep` (48 in-edges) · `ActionList` · `TriggerParamsJsonDto` — the step's type is `ActionStep {Act, Args: JsonObject, Bind}` |
+| `search_graph name_pattern=".*(Remap\|Rebase\|RefScope\|Relocat\|ArgsContract\|SliceExpander).*" label=Class` | 19 | `EntityRefRemap`, `RefRemap`, `Relocation`, `ScenarioRefScope`, `LiveRefScope`, `SliceExpander`, `ScenarioBehaviorRemapper` — ⛔ **no rebase applier, no "args typed by a sibling key" walker entry** |
+| `search_graph name_pattern=".*(RefScope\|ArgsContract\|LeafApplier\|Remap).*" label=Interface` | 1 | `IRefScope` |
+| `search_code ": LeafApplier" limit=100` + grep | 8 C# (grep 8) | `RefRemap` · `RefResolve` · `Relocation` · `ParamBind` · `ParamUsage.Scan` / `.CountAllScan` · `SelectionMacro.Collector` · `ScenarioSaveCore.RebindApplier` — ⭐ none enters a step's args |
+| `search_graph ".*Training(Header\|Indicator\|Root\|Binder).*"` → 0; grep `ind.Objective.TrimStart('@')` | 1 | ⭐ precedent: `TrainingFlow.ReadIndicators` already resolves a macro's `@Key` PER INSTANCE (key → local GUID → `MacroOrigin.Local` inside the member's subtree, `TrainingFlow.cs:592-604`) |
+| content survey (python over `git ls-files macros`, every Trigger's `do[].args` string leaf) | 22 macro files · 4 with triggers · **5 refs** | 4 × **KEY-local** (`navigation-level2`: `SetObjectiveActive.target` `@Checkpoint2…5`) · 1 × **KEY-outside** (`control/counter-attack`: `InsertMacro.at` `@CounterAttackFrom`) · 0 GUID · 0 `bind` |
+
+```mermaid
+classDiagram
+    direction LR
+    class EntityRefRemap { <<existing, the ONE walker>> plan per type · WalkJson · WalkObject · NEW entry kind ArgsTyped }
+    class ArgsTypedByAttribute { <<NEW>> on a JsonObject member — names its IArgsType }
+    class IArgsType { <<NEW>> Type? Of(JsonObject owner) }
+    class ActionStepArgsType { <<NEW, ScenarioRules.Actions>> act → ActionCatalogue.TryGet → ParamsType }
+    class ActionStep { <<existing>> Act · Args (JsonObject, now ArgsTypedBy) · Bind }
+    class ActionCatalogue { <<existing>> ActionEntry.ParamsType }
+    class LeafApplier { <<existing>> NEW virtual EntersRunTimeArgs = false }
+    class SliceRefRebase { <<NEW, Hrot.Common.Macros>> local GUID or local key → ByExact(child GUID) · EntersRunTimeArgs = true }
+    class RefResolve { <<existing, strict>> never enters step args }
+    class SliceExpander { <<existing, macro + paste>> NEW Options.LocalKeys · one rebase pass per slice }
+    class ScenarioEntityWalk { <<existing>> Apply(comps, remapper, pass) }
+    class StepRunner { <<existing, unchanged>> resolves the step's links at step start, LiveRefScope }
+    EntityRefRemap ..> ArgsTypedByAttribute : reads when planning
+    ArgsTypedByAttribute --> IArgsType
+    IArgsType <|.. ActionStepArgsType
+    ActionStepArgsType ..> ActionCatalogue
+    ActionStep ..> ArgsTypedByAttribute : Args
+    LeafApplier <|-- SliceRefRebase
+    LeafApplier <|-- RefResolve
+    SliceExpander --> ScenarioEntityWalk : the rebase pass
+    ScenarioEntityWalk --> EntityRefRemap
+    SliceExpander ..> SliceRefRebase : builds per slice
+    StepRunner ..> RefResolve : at run time
+```
+
+*What the picture shows that prose hid:* the fix adds no second walker and no second resolver — ONE new entry kind in the one walker (the dynamic twin of
+the `$type` discriminator it already follows), ONE applier that opts into it, and the runtime half (`StepRunner`) is untouched: it simply finds the
+instance's own GUID where it used to find a file GUID that exists nowhere.
+
+```mermaid
+sequenceDiagram
+    participant M as MacroExpander.Flatten (creating node, serial)
+    participant S as SliceExpander.Expand
+    participant X as extractor (bind · remap · resolve · relocate)
+    participant W as ScenarioEntityWalk + EntityRefRemap
+    participant R as StepRunner (trigger fires, run time)
+    participant L as LiveRefScope
+    M->>S: slice JSON, Options(GuidRoot = instance GUID, "macro:", LocalKeys = true)
+    S->>X: Extract — step args NOT entered (RefResolve is strict)
+    X-->>S: requests (Spec of a link inside a step still "@Checkpoint2")
+    S->>S: map: local GUIDs + first local GUID per RefKey, from the requests
+    S->>W: Apply(comps, remapper, SliceRefRebase) per request
+    W->>W: Trigger params → do[i] → act "SetObjectiveActive" → SetObjectiveActiveParams plan → Target
+    W-->>S: target = this instance's child GUID (Derive(root, "macro:" + local))
+    S-->>M: requests with child GUIDs (as today)
+    R->>L: resolve Target (Exact GUID)
+    L-->>R: THIS instance's Checkpoint 2
+```
+
+*What the picture shows that prose hid:* the per-instance answer is fixed at EXPANSION, where the instance GUID is known, while resolution still
+happens at RUN time — so a step naming something an earlier step creates (`Order @RedQRF` after `InsertMacro`) keeps working, and a key the macro
+does not hold (`@CounterAttackFrom`) is left for the world.
+
+**Claim table**
+
+| the decision rests on | code — how it IS | design — how it was MEANT |
+|---|---|---|
+| step args are free JSON the walker cannot type | ✅ `ActionList.cs:22-26` (`Args : JsonObject`); `EntityRefRemap.cs:221-226` (`IsWalkable` skips `System.*`) | ✅ an OMISSION, not a decision: [`DESIGN_Macro_Authoring_Editor.md`](DESIGN_Macro_Authoring_Editor.md) §9 W-M6 records *"a trigger's `do`-list is NOT walked"* and expected it to close when the step was typed — the step WAS typed (SR-160, `ActionStep : BindableNode`) but its `Args` stayed JSON, so it did not close |
+| the args' type is knowable at expansion | ✅ `ActionCatalogue.cs:18` (`ActionEntry.ParamsType`), `:155` (`TryGet`, lazy scan of loaded assemblies) | ✅ the catalogue is THE one runtime catalogue (rules S2-d, `DESIGN_Scenario_Rules.md` §00.9) |
+| ⭐ walking + remapping alone would NOT fix it | ✅ `StepRunner.cs:103,128-132` re-resolves every link at step start; `EntityRefRemap.cs:635-636` `RefResolve.Link` always re-resolves the AUTHORED spec ⇒ a filled id under a file GUID is thrown away | ✅ §16.1 / CE-4162: resolution at step start is intended (a step may name what an earlier step made) |
+| a child's GUID is derived per instance, never the file's | ✅ `SliceExpander.cs:95` (`ChildGuid(root, prefix, local)`), `MacroExpander.cs:130` (`"macro:"`) | ✅ SR-167 / CE-4153 (`DESIGN_Scenario_Entity_Keys.md`) |
+| a key inside a macro is meant to resolve inside the instance | ⛔ run time: `LiveRefScope` is world-global (`LiveRefScope.cs:16`) — the defect | ✅ SR-65 (lexical) · SR-58 (closed) · precedent `TrainingFlow.cs:592-604` |
+| scenario LOAD must not enter step args | ✅ `scenarios/tests/test-macro-insert-order`: `Order @RedQRF` after `InsertMacro` — a strict load resolve would refuse the load; `StepRunner.cs:28-33` (the grace exists for exactly this) | ✅ §39's finding: *"applier-aware so scenario LOAD still leaves them for runtime"* |
+| expansion must not RESOLVE step args strictly | ✅ `control/counter-attack` names `@CounterAttackFrom` (outside the macro); a macro slice has no outside scope (`MacroExpander.cs:128`, `SliceExpander.cs:19-21`) ⇒ a strict resolve would refuse `test-director-early/late` | ⚠ SR-58 says a macro never reaches out — the content breaks it; left as is (it works through the world), not this item |
+| expansion is serial and deterministic | ✅ `MacroExpansionSystem.cs:25-27` (`Input`, `EveryFrame`, an ordinary system — not a per-entity parallel phase); `MacroExpander` is pure; the derivation is uuidv5 | ✅ §15 E-1; the parallel rule (CLAUDE.md) covers per-entity phases only |
+| production expands WITH the behaviour remapper (else blobs are skipped) | ✅ measured indirectly: `tr-nav-order` passes and its `when` names checkpoints by FILE GUID, resolved through the same `_behaviorRemapper` (`SliceExpander.cs:85`) | ✅ §15.1 (CGF and the editor pass `Macros`) |
+| the proven solution | prefab / template instantiation (Unity `Instantiate`, Unreal actor duplication) rebases a template's INTERNAL references to the clone at instantiation; external ones are left | ✅ adopt: it is SR-45's id remap extended to the authored form — zero run-time cost, deterministic, one mechanism |
+
+**Decision.** ⭐ The walker gains ONE entry kind — a `JsonObject` member typed by its owner (`[ArgsTypedBy(typeof(ActionStepArgsType))]` on
+`ActionStep.Args`; the type = the `act`'s `ActionEntry.ParamsType`) — entered ONLY by an applier with `EntersRunTimeArgs` (default `false`, so
+`RefResolve`, `RefRemap`, `ParamBind`, `Relocation` and every scan are byte-for-byte unchanged, at load and at expansion). ⭐ `SliceExpander` runs ONE
+new pass, `SliceRefRebase`, over every request of the slice: a link whose spec is a slice-local **GUID** becomes `ByExact(child GUID)`; with
+`Options.LocalKeys` (macro: `true`) a slice-local unqualified **`@Key`** does too (SR-65; the first entity carrying it, SR-188). Anything else (an
+outside key, `^param`, a qualified key) is left for the run time. ⇒ `navigation-level2` is fixed **with no content change**.
+
+**Rejected — one line each:**
+- *The row's literal fix — walk args with remap/resolve at expansion, content to GUIDs* — the run time re-resolves the authored file GUID (`StepRunner.cs:131`) and fails exactly as measured; a strict resolve also refuses `counter-attack`.
+- *An instance-scoped key namespace at run time (resolve inside `self`'s `MacroOrigin.Instance` first)* — a second mechanism for "macro-local reference" beside the expansion remap (ruling 9), a lookup per step start inside the parallel phase, and paste is not reached.
+- *Stamp the instance onto step args* — a new arg form every action must learn, still a run-time lookup.
+- *Enter step args at scenario LOAD too* — the load would refuse `Order @RedQRF` (`test-macro-insert-order`).
+- *Type `ActionStep.Args` per action at deserialisation* — `ActionStep` is read without the act → type map, and `ExtractParams` / `CheckArgs` work on the JSON; a larger change for the same walk.
+
+**Leans the user decides** *(each with its consequence)*
+
+| # | lean | consequence |
+|---|---|---|
+| **K-1** | ⭐ rebase slice-local **keys** too (SR-65), not only GUIDs (the row) | navigation-level2 stays as authored (`@Checkpoint2`, readable, the same keys its `Training` header uses); a transient child's step shows a GUID in the read-only view |
+| **K-2** | ⭐ a PASTE (`EntityClipboard.cs:98`) gets the GUID rebase by construction (the copy's step names the copy, as its network ids already do), ⛔ NOT the key rebase (`LocalKeys: false`) | a saved paste keeps the author's `@Key` text; keys in a paste are [`DESIGN_Entity_Copy_Paste.md`](UX/DESIGN_Entity_Copy_Paste.md)'s call |
+| **K-3** | ⏭ `Relocation` into step args is a SEPARATE follow-up, not this item | 📐 measured: with it, `counter-attack`'s `InsertMacro.heading` 270 turns to 0 in `test-director-early/late` (their instance's identity rotation faces EAST, §15.1, authored anchor 0) — a visible change that deserves its own nod. Without it a macro trigger's literal `at: [x, y]` stays absolute (a latent defect, no shipped macro has one) |
+
+**Design docs checked:**
+- §7 SR-58 / §8 SR-65 here — APPLY: the rule realised (closed macro, lexical keys).
+- §9.y SR-146 / §15 E-1 here — APPLY: the fix lives in the ONE slice expansion, nothing spawns differently.
+- §16.1 / §16.2 here — APPLY: run-time resolution at step start stays (B1); §16.2's "B1b" typed the step's `Bind`, not its args' leaves.
+- §16.3 here (three live scopes) — does NOT apply: no scope changes.
+- [`DESIGN_Scenario_Rules.md`](DESIGN_Scenario_Rules.md) §9.8 (one walker, three appliers) — APPLIES: a fourth applier and one entry kind join it; §00.9 (steps) — unchanged.
+- [`DESIGN_Macro_Authoring_Editor.md`](DESIGN_Macro_Authoring_Editor.md) §9 W-M6 — APPLIES: its "known gap" (a `do` step's reference is neither listed nor rebound) becomes closable by opting `SelectionMacro.Collector` / `ScenarioSaveCore.RebindApplier` into `EntersRunTimeArgs` — ui's, not built here.
+- [`DESIGN_Training_Data_And_Rules.md`](designs/training/DESIGN_Training_Data_And_Rules.md) §39 — APPLIES (the finding, "applier-aware"); §40 episodes — the CONSUMER (two instances on one host), decides nothing here.
+- [`DESIGN_Entity_Copy_Paste.md`](UX/DESIGN_Entity_Copy_Paste.md) §2.1 — APPLIES: shares `SliceExpander` (K-2).
+- [`DESIGN_Scenario_Entity_Keys.md`](DESIGN_Scenario_Entity_Keys.md) — APPLIES: the derivation the rebase targets.
+
+**Build rows** *(a Sonnet worker; one build at a time; T-1 suites first: `S0WalkerTests`, `StepRunnerTests`, `MacroExpanderTests`, `ScenarioRulesTests` InsertMacro)*
+
+| # | change | seam | rail (red-proof) |
+|---|---|---|---|
+| **B-1** | `LeafApplier.EntersRunTimeArgs` (virtual, `false`); `IArgsType { Type? Of(JsonObject owner) }` + `[ArgsTypedBy(Type)]` (both `Fdp.Toolkit.Replication`); in `Add` detect the attribute FIRST (a `JsonObject` is otherwise unwalkable), `Kind.ArgsTyped`, `ids = false` (so `HoldsRefs` / `CompileJson` do not change); in the JSON `WalkObject` loop: `applier.EntersRunTimeArgs && node is JsonObject args && type.Of(obj) is {} t && PlanOf(t) is {} p` ⇒ `WalkObject(args, p, applier)`; the in-memory `Apply` path the same (the member value is a `JsonObject`) | `EntityRefRemap.cs:127-154`, `:304-349`, `:477-524`, `:569-593` | `S0WalkerTests`: ① an opt-in applier reaches a leaf in a step's args, typed by a test action's params · ② `RefResolve` / `RefRemap` / `ParamBind` / `Relocation` return the SAME string for a trigger whose step names `@Nobody` (load and expansion untouched) · ③ an unknown `act` ⇒ unchanged, no throw. 🔴 drop the attribute ⇒ ① red |
+| **B-2** | `ActionStepArgsType : IArgsType` — `act` → `ActionCatalogue.TryGet` → `ParamsType`; an ambiguous short name (throws) or a miss ⇒ `null` (assignment's `Validate` names it); `[ArgsTypedBy(typeof(ActionStepArgsType))]` on `ActionStep.Args` | `ActionList.cs:25`; `ActionCatalogue.cs:155` | covered by B-1 ① with a real action |
+| **B-3** | `SliceRefRebase : LeafApplier` (`Hrot.Common/Macros`, beside `SliceExpander`): `Link` / `PointLink` / `Area` — `Exact` in the local set ⇒ `ByExact(ChildGuid(root, prefix, g))`; `Key` (no `/`) in the key map and `LocalKeys` ⇒ the same; `Ref` / `Point` untouched; `EntersRunTimeArgs = true`. `SliceExpander.Options` gains `bool LocalKeys = false`; `Expand` builds the maps from the extracted requests' `EntityGuid` + `RefKey` BEFORE its loop removes the GUID, then per request `ScenarioEntityWalk.Apply(comps, _behaviorRemapper, rebase)`; `MacroExpander.cs:130` passes `LocalKeys: true`; `EntityClipboard.cs:98` unchanged | `SliceExpander.cs:79-112` | `MacroExpanderTests` (the `:899` real-file pattern, `CgfBehaviorSetup` registry + remapper): ① `CE4769_TwoInstancesOfNavigationLevel2_EachStepNamesItsOwnCheckpoint` — expand twice (two GUIDs); for each, `Checkpoint 2 opens`'s `do[0].args.target` == that instance's `Checkpoint 2` child GUID; the two differ · ② `CE4769_AnOutsideKey_StaysAKey` (`counter-attack`'s `at` stays `@CounterAttackFrom`) · ③ a paste slice rebases a GUID and keeps a key. 🔴 `EntersRunTimeArgs = false` on the rebase ⇒ ① red |
+| **B-4** | the feature-test scenario `scenarios/tests/test-macro-two-courses` (below) | — | 🔴 the same mutation ⇒ row ① below red (≤ 1 `Checkpoint 2` Achieved) |
+| **B-5** | fold the as-built into this section; the W-M6 known gap gets a pointer here (ui's doc — a cross-lane line, said in the commit); re-run `tr-nav-order`, `tr-nav-level2-go`, `tr-nav-forbidden-area`, `test-director-early`, `test-director-late`, `test-macro-insert-order`, `test-macro-two-teams` — report each golden's diff SHAPE (only a macro child's link spec text may move) | — | — |
+
+**The two-instance scenario** — `scenarios/tests/test-macro-two-courses` (terrain `test-town`; the shipped two-trainee shape of
+`nav-n4-five-checkpoints` with two pre-placed men instead of deployed trainees). *What:* two Friend riflemen `Walker A` (≈ (200, 300)) and `Walker B`
+(≥ 70 m away, walkable — measure), both FACING NORTH (heading 0 — ⚠ not the identity rotation, which faces east); a `MemberEvaluation`
+`{common.subject: "@WalkerA", library: "macros/evaluation/navigation-level2", members: "side", at: "self"}` ⇒ one course per man in his own frame
+(⏭ fallback if `side` picks up more than the two men: two explicit `MacroInstance` entities with `Args {subject: "@WalkerA"}` / `"@WalkerB"`).
+`do`: `order` `MoveToLocation` each man to his CP1 (own position + (0, 25)), then ~20 s later to his CP2 (own position + (−30, 25)) — the route keeps
+clear of the forbidden circle at (−18, 8) r 6. *Judge:* each man's own checkpoint 2 opens and is reached, and each instance's checkpoint 3 opens.
+⛔ With the defect both triggers open the SAME checkpoint 2 (the first `@Checkpoint2` in the world), so at most one is ever reached — whichever
+instance the world lists first, so the rows are red either way.
+
+```json
+{ "runFor": 100, "later": ["evaluation/navigation-level2", "Checkpoint 2", "Checkpoint 3", "Checkpoint 4"],
+  "expect": [
+    { "name": "two courses expand", "on": "field", "who": "evaluation/navigation-level2", "path": "MacroExpansionStatus.State", "op": "==", "value": "Done", "quantifier": "atLeast:2", "before": 10 },
+    { "name": "① each man reaches HIS checkpoint 2", "on": "field", "who": "Checkpoint 2", "path": "ObjectiveStatus.State", "op": "==", "value": "Achieved", "quantifier": "atLeast:2", "before": 90 },
+    { "name": "② each instance's own checkpoint 3 opens", "on": "field", "who": "Checkpoint 3", "path": "ObjectiveStatus.State", "op": "==", "value": "Active", "quantifier": "atLeast:2", "before": 90 },
+    { "name": "③ nobody opens a checkpoint 4", "on": "field", "who": "Checkpoint 4", "path": "ObjectiveStatus.State", "op": "==", "value": "Inactive", "quantifier": "atLeast:2", "before": 90 }
+  ] }
+```
+
+⚠ The worker checks the cue spellings against `docs/DESIGN_Scenario_Regression.md` §3 (the `field` cue, `later`, `quantifier`) and the instance's
+`EntityInfo.Name` (`MacroInstanceRequest.cs:24` — the macro path, cut at 60) before the first run; a golden is NOT kept (the walk timing jitters, as
+`tr-nav-*`). **Done** = `scripts/scenario-regression.sh test-macro-two-courses` passes, the B-3 rail is green, both red-proofs reported.
+⛔ Not here: a two-STATION training run (two trainees checked in at once) waits for group sessions / episodes on a shared host (CE-4764…).
+
+**Residuals found, not this item** *(file as rows)*: ① `InsertMacro`'s nested `"params"` (the inserted macro's args) is untyped here — a macro step
+passing `{"subject": "@LocalKey"}` would still resolve world-wide (no shipped macro does) · ② a key qualified into a nested instance (`@Platoon/SL`,
+SR-65) is not rebased · ③ K-3's relocation of step-arg literals.

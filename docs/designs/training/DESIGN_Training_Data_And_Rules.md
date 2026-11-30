@@ -16,6 +16,7 @@ related-designs:
   - ../../DESIGN_Scenario_Regression.md — OWNS checks.json; §7 here asks it for a training do-action and a training expect row
   - ../../DESIGN_Player_Join.md — OWNS role spawning at spawn areas (S2, D-10 / D-11) the trainee start reuses (§10 G-4)
   - ../../DESIGN_Node_Features.md — OWNS the scenario's feature preset (header.features, P-7 / F-27) the HUD indicators use
+  - ../../DESIGN_Scenario_Macros.md — OWNS macro expansion; §18 (CE-4769) makes a macro trigger's `do` target (`@Checkpoint2`) resolve to its OWN instance — what §39's finding and §40's episodes need
 -->
 
 # DESIGN — training DATA and RULES: every file, formula and call, drafted before building *(first type: checkpoint navigation)*
