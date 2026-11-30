@@ -11,7 +11,7 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
-⏳ CE-4726 the station flow — investigating (the worker, read-only); it is on BOTH lanes' critical path (the editor tier spawns a trainee only through it). ✅ CE-4743 part 1 `56f6d4ddbd`. ✅ M-1 `backend` merged (`2662cbb787`; Training 94 / 0, Editor + SimHost tests build). ⚠ Decisions open: D-1 (component ids), D-2 (CE-4741 parked — a cross-node programme, §29).
+⏳ CE-4726a a training seat in the editor (§32), with the worker; then B (the flow's state machine) and C (the flow routes + do-rows). Investigation found: the editor has NO deploy client; no `ScenarioSession` load counter (run id ⇒ `scn-<ExerciseId>`); the debrief is headless-ready. ✅ CE-4743 part 1 `56f6d4ddbd`. ✅ M-1 `backend` merged (`2662cbb787`; Training 94 / 0, Editor + SimHost tests build). ⚠ Decisions open: D-1 (component ids), D-2 (CE-4741 parked — a cross-node programme, §29).
 
 ## 2. The queue (in order)
 | row | state | sha | rail | scenario |
@@ -28,6 +28,8 @@ Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKI
 ## 3. Taken from new handoffs
 - `2026-11-30 00:05` (self-wake-up) — on `origin/backend`: ⭐ `NOTE_Backend_To_Coordinator_Training_TraineeOf` (**H-3 delivered**: `TraineeOf` id 294, stamped at creation; check-out + station loss), `…_Equipment_Records` (the stations / replicas records + `EquipmentCatalog` in `Hrot.Training.Contracts/Equipment.cs` as `StationRow` / `ReplicaRow` — asks `IStationCatalog` to return THEM: ruling 9, retire my `StationDef` / `ReplicaDef` / `PositionDef`), `…_Replica_Binding` (FS-G6 fake-replica do-row + a `ReportReplicaAsync(checkIn, replicaId, lost)` shape wait on me).
 - ⇒ queued after CE-4752: **M-1 merge `backend`** · ~~U-1 one station record~~ (backend's as-built projects the file rows into `StationDef` through `FileStationCatalog` — a file shape and a resolved view, accepted; no change) · **N-1 NOTE to backend** (RunId source = CE-4726's station-minted `scn-<load id>`; no replication needed in slice 1 — the evaluation runs on the deploy server's node; the station-loss close call comes with CE-4743; accept `ReportReplicaAsync`) · then the H-3-unblocked rows: CE-4743, CE-4725 scenarios (+ remove `UseDevCatalogue`), CE-4726, CE-4727, CE-4723 parts 2/3, FS-G6.
+
+- `2026-11-30`: fixed the backend-merge red `BinocularsParamsJsonDto.Zoom` (property → field, CE-3184) — `4d0b2fb472`.
 
 ## 4. Notes sent / received
 - sent: `NOTE_Coordinator_To_Backend_Training_Service.md` (H-1), `NOTE_Coordinator_To_Backend_Training_Station_Catalog.md`, `NOTE_Coordinator_To_Backend_Training_Grammar.md` (H-2)
