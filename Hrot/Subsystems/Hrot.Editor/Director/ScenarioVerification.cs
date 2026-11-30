@@ -1580,10 +1580,11 @@ namespace Hrot.Editor.Director
         public void Observe(double rel)
         {
             // ⭐ R-3120 DCP-5 — a verify run's paused frames move the device clock a FIXED step (1/60 s), so `atPausedFrame: N` is a reproducible input time
+            // ⭐ R-3120 DCP-5 — the run's paused step for EVERY device clock of the process (the input world's and the node's), cleared at Finish
+            if (!_clockFixed) { Fdp.Toolkit.Behavior.Devices.DeviceClock.RunPausedStep = VerifyPausedStep; _clockFixed = true; }
             if (_w.InputWorld is { } iw)
             {
                 var clock = Fdp.Toolkit.Behavior.Devices.DeviceClock.Of(iw);
-                if (!_clockFixed) { clock.FixedPauseStep = VerifyPausedStep; _clockFixed = true; }
                 clock.Advance(iw, this);   // ⭐ a no-op where the world's device tick advances it; the advancer where the devices tick on another node (a cluster run)
             }
             bool paused = _pauseLeft > 0;
@@ -1819,6 +1820,7 @@ namespace Hrot.Editor.Director
 
         public VerifyResult Finish(double rel, long steps)
         {
+            if (_clockFixed) { Fdp.Toolkit.Behavior.Devices.DeviceClock.RunPausedStep = null; _clockFixed = false; }   // ⭐ DCP-5 — a live session after the run steps on the wall again
             _book.Finish(rel);
             var r = new VerifyResult();
             r.Verdicts.AddRange(_book.Verdicts());

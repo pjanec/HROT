@@ -145,6 +145,30 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(4.0, DeviceClock.Of(r.W).Rate);
         }
 
+        /// <summary>
+        /// ⭐ DCP-5 — a verify run's paused step reaches EVERY world's clock (<see cref="DeviceClock.RunPausedStep"/>), so the input world and the node's merge
+        /// agree. 🔴 Red-proof: the step set on ONE clock only ⇒ the second world's clock follows the wall. 📌 coordinator `e1dede9f5`.
+        /// </summary>
+        [Fact]
+        public void DCP5_TheVerifyRunsPausedStep_ReachesEveryWorldsClock()
+        {
+            using var a = new EntityRepository();
+            using var s = new EntityRepository();
+            var ca = DeviceClock.Of(a); var cs = DeviceClock.Of(s);
+            ca.Wall = () => 0; cs.Wall = () => 0;   // a wall that never moves: only the run's step can move them
+            Time(a, 3.0, 0f); Time(s, 3.0, 0f);
+            try
+            {
+                DeviceClock.RunPausedStep = 0.5;
+                for (int i = 0; i < 4; i++) { ca.Advance(a); cs.Advance(s); }
+                Assert.Equal(5.0, ca.Now, 9);
+                Assert.Equal(5.0, cs.Now, 9);
+            }
+            finally { DeviceClock.RunPausedStep = null; }
+            cs.Advance(s);
+            Assert.Equal(5.0, cs.Now, 9);   // cleared: the (still) wall again
+        }
+
         /// <summary>⭐ DCP-4 — the clock: running it is sim time (+ what the pauses added); paused it moves by the wall delta (capped) or the fixed step;
         /// monotone over pause / resume; a load to an earlier time reports BACKWARDS.</summary>
         [Fact]
