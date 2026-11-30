@@ -1883,13 +1883,13 @@ write("dv-rifle-crosshair", scenario(
     "dv-rifle-crosshair",
     "Simulated devices SD-S7 R-1 (CE-4783; §3.13g D-185, D-186, D-190, D-193, D-196). The Observer carries a RIFLE DEVICE (TKB 649) in his kit; an archery target stands "
     "100 m in front of him. A scripted trainee possesses him, binds his view to the rifle and aims at the target's face. He presses the TRIGGER with the MODE lever on SAFE, "
-    "steps the lever to SINGLE and HOLDS the trigger for a second, then steps it to AUTO and holds it again. Then (R-2) he aims at the CENTRE of a second face 300 m out, steps the lever
-round to SINGLE and fires once: the rifle is zeroed at 100 m, so the round, flying true ballistics (gravity and G7 drag), strikes the face LOW. Every shot goes the whole chain: the device's own logic, his own "
+    "steps the lever to SINGLE and HOLDS the trigger for a second, then steps it to AUTO and holds it again. Then (R-2) he aims at the CENTRE of a second face 300 m out, steps the lever "
+    "round to SINGLE and fires once: the rifle is zeroed at 100 m, so the round, flying true ballistics (gravity and G7 drag), strikes LOW — below the scoring face. Every shot goes the whole chain: the device's own logic, his own "
     "brain's one weapon order (a HUMAN shot along the device's bore line), the muscle's round.",
     "(1) a fresh rifle is SAFE and its trigger press fires nothing (refused); (2) on SINGLE a held trigger fires exactly ONE round; (3) that round is a human shot (no spread, "
     "sigma 0) and strikes the target face in the gold (ring 8 or better); (4) the shot's steadiness is the scripted hold's: still (under 0.5 mil); (5) on AUTO a held trigger "
-    "fires several rounds; (6) the 300 m round, aimed at the centre, strikes the face BELOW the gold (rings 1 to 6: about half a metre of drop). Fail: a round on SAFE, two rounds from one
-SINGLE press, a spread (sigma > 0), a miss of the 100 m face, no burst on AUTO, or a 300 m round in the gold (no drop — the round flew straight).",
+    "fires several rounds; (6) the 300 m round, aimed at the centre, drops about 0.66 m (800 m/s, zeroed at 100 m) and strikes the target BELOW its scoring face (ring 0). Fail: a round on SAFE, two rounds from one "
+    "SINGLE press, a spread (sigma > 0), a miss of the 100 m face, no burst on AUTO, or a 300 m round in the gold (no drop — the round flew straight).",
     ents), {
     "runFor": 19, "golden": {"every": 2},
     "do": [
@@ -1920,8 +1920,10 @@ SINGLE press, a spread (sigma > 0), a miss of the 100 m face, no burst on AUTO, 
         mem("the lever on AUTO", "Rifle", RD, "Mode", "==", 2, after="auto+0.3"),
         {"name": "AUTO, the trigger held 1 s: a burst (4 rounds in all, or more)", "on": "shot", "by": "Observer", "n": 4, "after": "auto held", "before": "auto held+2.0"},
         mem("the lever back on SINGLE for the far shot", "Rifle", RD, "Mode", "==", 1, after="far single+0.3"),
-        {"name": "R-2: the 300 m round, aimed at the centre, strikes the face LOW (rings 1-6: the drop)", "on": "shot", "by": "Observer", "hit": "Target 300",
-         "where": {"sigmaRad": 0, "ring": [">=", 1]}, "after": "far shot", "before": "far shot+2.0"},
+        # ⭐ R-2 — the soldier's rifle: 800 m/s, 5.56 ball G7 0.151, zeroed at 100 m ⇒ 0.66 m low at 300 m (PointMass; 0.48 m at 930 m/s) — past the face's 0.60 m
+        #   rim: the round strikes the target's boss BELOW the scoring face (ring 0). A straight round, aimed at the centre, would score the gold.
+        {"name": "R-2: the 300 m round, aimed at the centre, drops 0.66 m: it strikes the target BELOW the face (ring 0)", "on": "shot", "by": "Observer",
+         "hit": "Target 300", "where": {"sigmaRad": 0, "ring": 0}, "after": "far shot", "before": "far shot+2.0"},
         {"name": "… never in the gold (a straight round would be)", "never": {"on": "shot", "by": "Observer", "hit": "Target 300", "where": {"ring": [">=", 7]}},
          "after": "far shot"},
     ],
