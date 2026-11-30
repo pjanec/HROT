@@ -30,6 +30,11 @@ public sealed class TrainingGate
     /// the problems (empty = fine). Null ⇒ a device that carries params is refused (they cannot be checked here).</summary>
     public Func<string, string, IReadOnlyList<string>>? ValidateParams { get; init; }
 
+    /// <summary>⭐ CE-4733 (training stations §19 TST-15, data-and-rules §28) — closes the evaluation instance(s) of a trainee's man with a reason (the host passes
+    /// <c>TraineeEvaluation.CloseFor</c>, which lives in the behaviours assembly this one does not reference). Called by the deploy server on a station's LOSS,
+    /// serially, while the man still lives. Null = the host evaluates no trainee (nothing is closed).</summary>
+    public Func<Fdp.Core.EntityRepository, Fdp.Core.Entity, string, bool>? CloseEvaluation { get; init; }
+
     /// <summary>The service now, or null (not built yet / not hosted).</summary>
     public ITrainingService? Service => _service();
 
