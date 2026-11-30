@@ -139,6 +139,10 @@ public sealed record HrotNodeContext : IDisposable
     /// <summary>The local node ID used for DDS identity and ID allocation.</summary>
     public NodeId NodeId { get; init; }
 
+    /// <summary>⭐ CE-4771 (DESIGN_Scenario_Regression.md §16) — this node's OWN station: <c>StationId.Of(NodeId)</c> (index 0) — the id its own deploy flow plays as
+    /// (<c>GameplayClientPack</c>: station = the node id) and its map's interactive station operates a cabin seat as. The ONE place a host reads it.</summary>
+    public StationId OwnStation => StationId.Of(NodeId);
+
     /// <summary>
     /// The TKB (toolkit database) shared by <c>EntityLifecycleModule</c> and spawning systems.
     /// Use this when constructing systems that require the same tkbDb as the lifecycle module.

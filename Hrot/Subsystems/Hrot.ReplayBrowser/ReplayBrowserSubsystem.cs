@@ -252,7 +252,7 @@ public sealed partial class ReplayBrowserSubsystem : ISubsystem, IWindowRegistra
             // ⭐ CE-1033 — the shared attach (gizmo layer + draw buffer + the 3-D mode), the same on every host.
             _gizmoLayer = Hrot.ScenarioEditor.Map.MapInteractionPack.AttachMapLayers(
                 _canvas, _gizmoBuffer!, _interactionBus!, () => _activeRepo,
-                featureGate: () => Features).GizmoLayer;   // ⭐ CE-4148 — the hud.* features   // set by BuildMapInteraction above
+                featureGate: () => Features).GizmoLayer;   // ⭐ CE-4771 — NO ownStation: a replay has no live station (nothing is operated from it), so its map station stays body-only   // ⭐ CE-4148 — the hud.* features   // set by BuildMapInteraction above
 
             _diffService = new ComponentDiffService();
             _exportService = new RecordingExportService(_scenarioSerializer, _diffService);

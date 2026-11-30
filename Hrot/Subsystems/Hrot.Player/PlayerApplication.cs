@@ -869,7 +869,8 @@ public class PlayerApplication : IDisposable
             var mapLayers = Hrot.ScenarioEditor.Map.MapInteractionPack.AttachMapLayers(
                 _canvas, _gizmoBuffer!, _interactionBus, () => _world, map3DBuildPolicy: Hrot.Common.Infrastructure.Map3dInLoadFeature.OnAtBoot(NodeRole.Map2D, onByDefault: true)   // ⭐ R-1046 / F-17 — Eager when map3d.in-load is on
                     ? Fdp.Toolkit.Vis3D.Map3DBuildPolicy.Eager : Fdp.Toolkit.Vis3D.Map3DBuildPolicy.OnFirst3DRequest,
-                featureGate: () => _context?.Features);   // ⭐ CE-4148 — the hud.* features
+                featureGate: () => _context?.Features,   // ⭐ CE-4148 — the hud.* features
+                ownStation: () => _context?.OwnStation);   // ⭐ CE-4771 — the station its deploy flow plays as (GameplayClientPack: the node id): a cabin seat is operated here
             var gizmoLayer = mapLayers.GizmoLayer;
             _map3D = mapLayers.Map3D;
             _gizmoLayer = gizmoLayer;

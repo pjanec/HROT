@@ -244,4 +244,91 @@ public sealed class DevicesViewFrameRail
         }
         finally { GizmoMap.Presentation.DebugPrimitiveRenderer2D.TextFont = fontBefore; }
     }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-4771</c> (§16 part ②, option A; TST-10) — the REAL frame at a training CABIN seat: NO body is possessed, the man's seat (<c>CabinPosition</c>) names this station, and its own id
+    /// (<c>OwnStation</c>, as <c>MapInteractionPack.AttachMapLayers</c> wires it) puts the view THROUGH his seat's device at once — the device's field, its HUD drawn by the screen pass, dark
+    /// outside the eyepieces — the same picture the body path draws (<c>devices-view-cabin.png</c>). 🔴 Red-proof: no <c>OwnStation</c> ⇒ nothing operated ⇒ the plain map, no HUD ⇒ red.
+    /// </summary>
+    [SkippableFact]
+    public void CE4771_TheRealFrame_AtACabinSeat_WithNoBody_IsThroughItsSeatsDevice()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        string shots = Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } d ? d : Path.Combine(Path.GetTempPath(), "hrot-map3d");
+        Directory.CreateDirectory(shots);
+        var terrain = Map3DTests.TestTown();
+        var world = Map3DTests.WorldWith(terrain);
+        void Reg<T>() where T : unmanaged { if (!world.IsComponentTypeRegistered<T>()) world.RegisterComponent<T>(); }
+        Reg<SimTransform>(); Reg<PossessedBy>(); Reg<BehaviorState>(); Reg<DeviceInfo>(); Reg<NetworkIdentity>(); Reg<DevicePose>(); Reg<Hrot.Common.CabinPosition>();
+        BlueprintTierTable.RegisterAll(world);
+        if (!world.HasSingleton<GlobalTime>()) world.SetSingleton(new GlobalTime());
+        var query = WorldQuery.Of(world)!;
+        var spot = Map3DFrameRail.FindOpenGround(terrain, query);
+        var map = new Fdp.Toolkit.Replication.Services.NetworkEntityMap();
+        world.SetSingletonManaged(map);
+        var own = StationId.Of((NodeId)1, 0);
+        var at = new Vector3(spot.X, spot.Y, query.GroundHeightAt(spot.X, spot.Y));
+        var man = world.CreateEntity();   // seated in the cabin, NOT possessed
+        world.AddComponent(man, new SimTransform { Position = at, Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 1.05f) });
+        world.AddComponent(man, new Hrot.Common.CabinPosition { Station = own });
+        map.Register(1001, man);
+        world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(Hrot.Map.Common.HrotEnvironment.CreateTkb());
+        var seatDevice = world.CreateEntity();
+        world.AddComponent(seatDevice, new SimTransform { Position = at + new Vector3(0f, 0f, 1.5f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 1.05f) });
+        world.AddComponent(seatDevice, new BehaviorState());
+        world.SetAuthority<BehaviorState>(seatDevice, true);
+        world.AddComponent(seatDevice, new DeviceInfo { DeviceType = Hrot.Map.Common.TkbEntityTypes.Device_Binoculars, Behavior = new FixedString64(BehaviorNames.DeviceBinoculars) });
+        world.AddComponent(seatDevice, new NetworkIdentity { Value = 7001 });
+        world.AddComponent(seatDevice, new PossessedBy { StationNodeId = own, Mode = PossessionMode.Operated, Epoch = 1 });
+        world.AddComponent(seatDevice, new DevicePose { Orientation = Quaternion.Identity, FovDegrees = BinocularsZoom.FovDegrees(1) });
+        map.Register(7001, seatDevice);
+        UnitMemory.Ref<BinocularsState>(world, seatDevice) = new BinocularsState { Zoom = 1, Ready = 1 };
+
+        using var frame = UiFrameHarness.Begin(W, H);
+        LitShader.Reset();
+        var fontBefore = GizmoMap.Presentation.DebugPrimitiveRenderer2D.TextFont;
+        Fdp.Presentation.Fonts.GizmoFont.Load();
+        try
+        {
+            var canvas = new MapCanvas(input: null);
+            var two = new MapCamera();
+            canvas.Camera = two;
+            var terrainLayer = new TerrainLayer3D(() => WorldQuery.RenderGeometryOf(world));
+            canvas.AddLayer(terrainLayer);
+            var buffer = new DebugPrimitiveBuffer(8192);
+            var gizmos = new Fdp.Toolkit.Vis2D.Layers.DebugGizmoLayer(31, buffer, new FdpEventBus()) { CurrentCamera = () => canvas.Camera };
+            canvas.AddLayer(gizmos);
+            var sw = new MapViewSwitch(canvas, two, new MapCamera3D { ViewportOverride = new Vector2(W, H) });
+            sw.Camera3D.GroundHeight = (x, y) => query.GroundHeightAt(x, y);
+            var station = new PossessionStation(sw, () => world) { OverShoulder = false, ViewLayer = gizmos, OwnStation = () => own };   // as MapInteractionPack wires it
+            canvas.AddLayer(station);
+            var registry = new StatelessGizmoRegistry();
+            registry.Register(new BinocularsHudGizmo(), typeof(BinocularsHudGizmo).GetCustomAttribute<GizmoProjectorAttribute>()!.RequiredComponents);
+            var system = new StatelessGizmoSystem(registry, buffer);
+
+            station.Update(1f / 30f);
+            Assert.True(station.Operating, "a cabin seat with no body: operate-only");
+            Assert.Equal(seatDevice, station.BoundDevice);   // bound at once to his seat's device
+            frame.Step(canvas.Draw);
+            Map3DFrameRail.StepUntil(frame, canvas, () => terrainLayer.TriangleCount > 1000);
+            station.Update(PossessionStation.SwitchStripSeconds + 0.1f);
+            buffer.EndFrame(0f);
+            system.Execute(world, 0f);
+            sw.Camera3D.Update(1f / 30f);
+            frame.Step(canvas.Draw);
+            frame.Step(canvas.Draw);
+            string png = Path.Combine(shots, "devices-view-cabin.png");
+            frame.Screenshot(png);
+            var img = Raylib.LoadImage(png);
+            try
+            {
+                Assert.Equal(BinocularsZoom.FovDegrees(1), sw.Camera3D.FovyDegrees, 3);          // the seat device's field
+                Assert.True(gizmos.ScreenPass.Drawn > 200, $"its HUD is drawn ({gizmos.ScreenPass.Drawn})");
+                Assert.True(Dark(Raylib.GetImageColor(img, 30, 400)), "dark outside the eyepieces");
+                Assert.Equal(0, station.FramesSent);                                              // ⛔ no body frame
+            }
+            finally { Raylib.UnloadImage(img); }
+        }
+        finally { GizmoMap.Presentation.DebugPrimitiveRenderer2D.TextFont = fontBefore; }
+    }
 }

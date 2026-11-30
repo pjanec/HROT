@@ -1130,7 +1130,8 @@ public sealed class CgfSubsystem : ISubsystem, Fdp.Toolkit.Runner.IMapCameraProv
             // ⭐ CE-1033 — the shared attach (gizmo layer + draw buffer + the 3-D mode), the same on every host.
             var cgfMapLayers = Hrot.ScenarioEditor.Map.MapInteractionPack.AttachMapLayers(
                 _canvas, _cgfGizmoBuffer!, _cgfInteractionBus!, () => _context.World,
-                featureGate: () => _context?.Features);   // ⭐ CE-4148 — the hud.* features
+                featureGate: () => _context?.Features,   // ⭐ CE-4148 — the hud.* features
+                ownStation: () => _context?.OwnStation);   // ⭐ CE-4771
             _cgfGizmoLayer = cgfMapLayers.GizmoLayer;
             _cgfMap3D = cgfMapLayers.Map3D;   // ⭐ CE-3354 ③ — the node's load chain polls this map when the master's map-in-load set names the node
 
