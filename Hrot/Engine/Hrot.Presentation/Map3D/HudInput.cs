@@ -23,7 +23,7 @@ namespace Hrot.UI.Common.Map3D
     {
         public sealed record Button(string Name, string Kind, int Index, string? Hotkey, string State, float X, float Y, float W, float H, bool Drawn);
 
-        public sealed record Hud(long Device, string? Type, Button[] Buttons, bool Looking, long Clicks, long HotkeyPresses);
+        public sealed record Hud(long Device, string? Type, Button[] Buttons, bool Looking, long Clicks, long HotkeyPresses, long EventsPublished, long DroppedUnregistered);
 
         /// <summary>A refusal: the HTTP status and the reason.</summary>
         public sealed record Refusal(int Status, string Reason);
@@ -48,7 +48,7 @@ namespace Hrot.UI.Common.Map3D
                 buttons.Add(new Button(e.Name, e.Kind.ToString(), index, hotkey, p.PanelState.ToString(), tl.X, tl.Y, (c.X - tl.X) * 2f, (c.Y - tl.Y) * 2f, true));
             }
             long net = OperatedDevices.NetIdOf(w!, device);
-            return (new Hud(net, DeviceTypes.TemplateOf(w!, device)?.Name, buttons.ToArray(), panel.Looking, panel.Clicks, panel.HotkeyPresses), null);
+            return (new Hud(net, DeviceTypes.TemplateOf(w!, device)?.Name, buttons.ToArray(), panel.Looking, panel.Clicks, panel.HotkeyPresses, panel.Encoder.EventsPublished, panel.Encoder.DroppedUnregistered), null);
         }
 
         /// <summary>Clicks the element's chip at its CENTRE through <paramref name="input"/> (with the button the keymap binds to Fire). The click lands one frame

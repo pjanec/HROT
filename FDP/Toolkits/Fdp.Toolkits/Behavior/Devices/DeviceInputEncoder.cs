@@ -62,6 +62,11 @@ namespace Fdp.Toolkit.Behavior.Devices
         public DeviceInputSource Source { get; }
 
         /// <summary>The wall clock (s) of the heal — a rail sets its own; <see cref="double.PositiveInfinity"/> never heals by time.</summary>
+        /// <summary>⭐ CE-1994 — diagnostics (GET /ui/hud): events published, and flushes that dropped a staged press because the world's bus does not know the event (CE-1993's shape).</summary>
+        public long EventsPublished { get; private set; }
+        /// <inheritdoc cref="EventsPublished"/>
+        public long DroppedUnregistered { get; private set; }
+
         public Func<double> Clock { get; set; } = () => System.Diagnostics.Stopwatch.GetTimestamp() * TicksToSeconds;
 
         /// <summary>Events sent (rails).</summary>
@@ -173,7 +178,7 @@ namespace Fdp.Toolkit.Behavior.Devices
                 ref var s = ref _slots[si];
                 if (s.Device.IsNull) continue;
                 if (devices.IndexOf(s.Device) < 0) { s = default; continue; }
-                if (!registered) { s.Downs = default; continue; }
+                if (!registered) { for (int b = 0; b < DevicePresses.Count; b++) if (s.Downs[b] != 0) { DroppedUnregistered++; break; } s.Downs = default; continue; }
                 uint epoch = EpochOf(w, s.Device);
                 if (!s.Known || epoch != s.Epoch) { ResetSent(ref s); s.Known = true; s.Epoch = epoch; s.HealNow = true; }
                 bool heal = s.HealNow || now - s.LastHeal >= HealSeconds || now < s.LastHeal;   // ⭐ R-3120 — a clock that went back (a load, a seek) heals at once
@@ -223,6 +228,7 @@ namespace Fdp.Toolkit.Behavior.Devices
                         e.Count = (byte)take;
                         at += take;
                         w.Bus.Publish(e);
+                        EventsPublished++;
                         Sent++;
                     } while (at < n);
                 }

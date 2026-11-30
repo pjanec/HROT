@@ -133,6 +133,15 @@ namespace Hrot.Editor.DebugApi
             {
                 ["device"] = hud.Device, ["type"] = hud.Type, ["looking"] = hud.Looking, ["clicks"] = hud.Clicks, ["hotkeyPresses"] = hud.HotkeyPresses,
                 ["buttons"] = buttons,
+                // ⭐ diagnostics — where the station's device input goes (the path a press takes after the panel)
+                ["encoder"] = new JsonObject { ["eventsPublished"] = hud.EventsPublished, ["droppedUnregistered"] = hud.DroppedUnregistered },
+                ["worlds"] = new JsonObject
+                {
+                    ["shownIsInput"] = ReferenceEquals(ShownWorld, InputWorld),
+                    ["shownKnowsDeviceInput"] = ShownWorld.Bus.IsRegistered<Fdp.Toolkit.Behavior.Devices.DeviceInputEvent>(),
+                    ["inputKnowsDeviceInput"] = InputWorld?.Bus.IsRegistered<Fdp.Toolkit.Behavior.Devices.DeviceInputEvent>(),
+                    ["staged"] = PresentationWorld is not null,
+                },
             });
         }
 
