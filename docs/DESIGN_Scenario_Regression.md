@@ -2,7 +2,7 @@
 state: LIVE
 build-state: BUILT (slice 1, 2026-10-22, §8) — the ENGINE verifier (§2, §8): a Verify mode of the film director's runner, /director/verify routes, and --verify on the command line. ⛔ The Python proof of concept is SUPERSEDED (user, 2026-10-22: "not as a Python … supported by the engine")
 updated: 2026-11-29 (§13 the training grammar part 1 — check-in, clock, the training cue; CE-4723) · 2026-11-29 (§12 stations 2…N in the editor tier — FS-G5, CE-4724) · 2026-10-27 (§10-3a / §10-4 re-run after backend's fixes — H5 and H1b green on ua-civ-melee) · 2026-10-27 (§7 the run after the 10-25/26 merges — a layout change at t = 0 hides later drift) · 2026-10-26 (§10-3a H5 built and measured live — the review shows the live run; CE-4056, CE-4057 found) · 2026-10-26 (§4 a per-run request id by meaning — CE-3334, R-4090) · 2026-10-26 (§10-2 the harness after DAR — RH-3 superseded, H1b on the sim axis after P1, H5 the review phase, H2 the wire — R-4086) · 2026-10-26 (§10-1 H1 split: H1a the recording's data now, H1b the control after CE-4051…4053 — R-4085) · 2026-10-26 (§10-0 step 0 measured: RH-3's premise false — CE-4051…CE-4054; H1 stopped pending the user) · 2026-10-26 (§10 approved, R-4084) · 2026-10-26 (§10 — the replay harness H1–H4, CE-4045: the product's replay through the master, a stepped LIVE run as the reference, leans RH-1…RH-10) · 2026-10-25 (§9 approved, R-4077: the gaps land in the shared predicate model) · 2026-10-22 (second pass — the engine owns it: Verify mode, HTTP, command line; R-4066) · 2026-10-22 (first version, coordinator, CE-4042, R-4065)
-current-answer: ⭐ §18 the episode do-row and cue (CE-4767, READY-TO-BUILD) · ⭐ §17 the heading cue + the after-the-end refusal (CE-4774/4775, READY-TO-BUILD) · ⭐ §16 a body-less station operates its own station's devices (cabins, READY-TO-BUILD) · ⭐ §15 `"live": true` (CE-4759, READY-TO-BUILD) · ⭐ §14 the fake-replica do-row (FS-G6, BUILT — see its AS BUILT) · ⭐ §13 the training grammar part 1 (CE-4723, BUILT — see its AS BUILT) · ⭐ §12 stations 2…N (FS-G5, CE-4724, BUILT — see its AS BUILT) · ⭐ §11 the two-tier suite (BUILT §11.5; RT-7 partial → CE-3466) · §0 the user's rulings · §1 the picture · §2 classes · §2a one run · §3 the checks grammar · §4 the golden · §5 which scenarios get what · §6 inventory · §7 measured · §8 the build · §9 the grammar's gaps (approved) · §10 the replay harness H1–H4 (APPROVED R-4084, building) · ⭐ §10-2 the re-cut after DAR (R-4086) — read it before §10's RH rows
+current-answer: ⭐ §19 the gunner's handles in a scripted station (CE-4777, READY-TO-BUILD) · ⭐ §18 the episode do-row and cue (CE-4767, READY-TO-BUILD) · ⭐ §17 the heading cue + the after-the-end refusal (CE-4774/4775, READY-TO-BUILD) · ⭐ §16 a body-less station operates its own station's devices (cabins, READY-TO-BUILD) · ⭐ §15 `"live": true` (CE-4759, READY-TO-BUILD) · ⭐ §14 the fake-replica do-row (FS-G6, BUILT — see its AS BUILT) · ⭐ §13 the training grammar part 1 (CE-4723, BUILT — see its AS BUILT) · ⭐ §12 stations 2…N (FS-G5, CE-4724, BUILT — see its AS BUILT) · ⭐ §11 the two-tier suite (BUILT §11.5; RT-7 partial → CE-3466) · §0 the user's rulings · §1 the picture · §2 classes · §2a one run · §3 the checks grammar · §4 the golden · §5 which scenarios get what · §6 inventory · §7 measured · §8 the build · §9 the grammar's gaps (approved) · §10 the replay harness H1–H4 (APPROVED R-4084, building) · ⭐ §10-2 the re-cut after DAR (R-4086) — read it before §10's RH rows
 stale-below: none
 known-rot: §10 RH-3 (replay seconds = sim seconds) — SUPERSEDED by R-3056 / R-4086 (the replay clock stays wall; a sim seek is atSimSeconds) · §10-1 "H1b after CE-4051…4053" — those are fixed / ruled; H1b now waits for DAR P1 (§10-2) · §10 RH-1's "EnterReplay through Idle" is no longer the only product path — a REVIEW replays the run in place (H5, §10-2)
 known-conflict: blueprints/DESIGN_Smoke_Suite.md says "do not build a DSL" — written for a different shape (one entity, one behaviour, panel checks; the JSON TestScript kept for cluster/DDS/replay). checks.json EXTENDS the film takes' anchor grammar, which is already built and read by the engine (AnchorBook); it is not a new language. Not reconciled with the Smoke Suite's author — named here so a reader sees both.
@@ -1188,7 +1188,7 @@ without a golden needs nothing there. `tr-checkin-spawn` now has `"live": true` 
 `"live": true` and no golden — its result is reported, ⛔ not chased here if the remaining red is backend's spawn.
 
 
-## 16. A station WITHOUT A BODY operates the devices of ITS OWN STATION — cabins *(coordinator, `2026-11-30`; user-approved; answers backend's `NOTE_Backend_To_Coordinator_Training_Cabin_Input.md`; build-state: READY-TO-BUILD)*
+## 16. A station WITHOUT A BODY operates the devices of ITS OWN STATION — cabins *(coordinator, `2026-11-30`; user-approved; answers backend's `NOTE_Backend_To_Coordinator_Training_Cabin_Input.md`; build-state: BUILT — part ① backend `3a20140543`, part ② ui `1619dc4f4b` (option A))*
 
 **INVENTORY (§16):**
 - `rg "OperatedDevices.Of("` → TWO callers, both body-keyed:
@@ -1294,6 +1294,36 @@ without a golden needs nothing there. `tr-checkin-spawn` now has `"live": true` 
 - ⚠ **Found by the first real run: `EpisodeTag` was registered by NO host** (only by tests that register it by hand), so the very first episode spawn on the editor node threw "Component EpisodeTag is not registered" and killed the process (exit 134). It is now registered in `HrotSharedComponentRegistry` beside `MacroOrigin`. CE-4764 / CE-4766's rails never saw it because they build their own repository.
 - Scenarios (`live: true`: an episode op needs an OperatingLive cluster): `tr-episode-course` (the entities appear at 1.15 s, the root is Active, the stop reads Ended at 6.1167 s with the entities STILL standing, removed at 6.1667 s: the order is proven because the 'still stand' row is judged from the Ended sample on) and `tr-episode-keep` (Ended, the root readable, the entities stand to the end). The course is `macros/test/tr-episode-course` (root `Course` over one unreachable `ReachArea` `Hold`). **`tr-run-ids` is NOT writable yet**: it needs CE-4739 (OPEN: `RunStamp.runId` `scn-` / `epi-` for both kinds, the station minting the attempt id, `@<role>` in `runKey`), and no `epi-` id exists in the code; its rows ① ② ③ cannot be judged until it is built.
 - Rails: `Episode_Parses`, `ManageEpisode_PublishesTheIntent` (also ED-4 and the no-master problem; red-proved by making the row not publish), `EpisodeId_IsStableForAName`.
+
+
+## 19. The cabin gunner's HANDLES in a scripted station — `control: {handles}` *(coordinator, `2026-11-30`; user: "i want it solved now"; CE-4777; build-state: READY-TO-BUILD)*
+
+**INVENTORY (§19):**
+- `HandlesLookAdapter` (`Fdp.Toolkits/Behavior/Devices/HandlesLookAdapter.cs`, CE-4749) integrates two rate handles (TRAVERSE, ELEVATION, −1…1, 30°/s full) into the device's look RELATIVE TO ITS MOUNT. It is an `IDevicePanelIo` with `Source = Replica` and `OwnsLook = true`.
+- ⚠ `rg HandlesLookAdapter` → NO production caller: it is built and dormant (no host feeds a gunner's handles yet).
+- The scripted station sends a WORLD look (`ScriptedStation.Frame`: `LookFrom` then `SetWorldLook`), so a device it drives always points at a world direction. ⇒ `tr-cabin-ltd-slew` ③ (*"handles still ⇒ the designator turns WITH the hull"*) cannot be judged (backend, `STATUS_Backend_Training` 11:08).
+- The `control` row (`StationAction`, `ScenarioChecks.cs:150`, parsed :922) carries `press` / `axes` / `aim` / `hold` / `for`.
+- Coverage could not be checked.
+
+**Decision:** the `control` row gains **`handles: {"traverse": t, "elevation": e}`** (each −1…1) with the existing `for`.
+- For the BOUND device, the scripted station drives ONE `HandlesLookAdapter` (per device, created on first use).
+- From that row on, the adapter OWNS that device's look: the station stops sending its world look for it (the adapter's `OwnsLook`, D-126) and calls `Handles(device, t, e, dt)` every run frame. That is 0 / 0 once `for` ends, so the look rests relative to the mount.
+- `handles: null` (or `aim`) gives the look back to the station.
+
+**Rejected:**
+- A scenario-only rate integrator: a second copy of the adapter's integration (ruling 9).
+- Judging ③ with a unit rail only: the scenario is the acceptance (R-4277). ⭐ This also gives the dormant adapter its first caller, so it is exercised end to end.
+
+**Design docs checked:**
+- Training stations §20 E-59 / §21 (CE-4749, the handles) *applies*.
+- Devices D-126 / D-130 (the panel-IO seam; a source that owns the look) *applies*.
+- §17 HC-1 *applies*: the `heading` cue judges it.
+
+**The rails:**
+- `Control_Handles_Parses`.
+- `Handles_Still_DeviceTurnsWithTheCarrier`: mount heading ≈ 0 while the carrier turns, world heading ≈ the carrier's.
+- `Handles_Traverse_TurnsRelativeToTheMount`.
+- ⭐ **`tr-cabin-ltd-slew` ③ written and passing** (traverse right 2 s, then still while the driver turns about 90°: mount change < 3°, world change > 60°).
 
 ## ⛔ HISTORY
 
