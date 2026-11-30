@@ -933,6 +933,32 @@ public sealed class ScenarioChecksTests
         finally { try { System.IO.Directory.Delete(nas, true); } catch (System.IO.IOException) { } }
     }
 
+    /// <summary>⭐ CE-4759 LV-1 — <c>"live": true</c> parses into <see cref="ScenarioChecks.Live"/> (default false); a non-boolean is named.</summary>
+    [Fact]
+    public void Checks_Live_Parses()
+    {
+        Assert.True(Parse("""{ "runFor": 3, "live": true, "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1}] }""", out var ok).Live);
+        Assert.Empty(ok);
+        Assert.False(Parse("""{ "runFor": 3, "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1}] }""", out var ok2).Live);
+        Assert.Empty(ok2);
+        Assert.False(Parse("""{ "runFor": 3, "live": false, "golden": {"every": 1}, "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1}] }""", out var ok3).Live);   // not live: a golden is fine
+        Assert.Empty(ok3);
+        Parse("""{ "runFor": 3, "live": "yes", "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1}] }""", out var bad);
+        Assert.Contains(bad, p => p.Contains("live is true or false", StringComparison.Ordinal));
+    }
+
+    /// <summary>⭐ CE-4759 LV-2 — <c>live</c> with <c>golden</c> is refused when the checks load, with the §15 sentence. 🔴 Red-proof (compiles): dropping the refusal ⇒ red.</summary>
+    [Fact]
+    public void Checks_LiveWithGolden_IsRefused()
+    {
+        Parse("""{ "runFor": 3, "live": true, "golden": {"every": 1}, "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1}] }""", out var bad);
+        Assert.Contains(bad, p => p.Contains("a live run records no golden (§15 LV-2)", StringComparison.Ordinal));
+        Parse("""{ "runFor": 3, "live": true, "golden": true, "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1}] }""", out var bad2);
+        Assert.Contains(bad2, p => p.Contains("a live run records no golden (§15 LV-2)", StringComparison.Ordinal));
+        Parse("""{ "runFor": 3, "live": true, "golden": false, "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1}] }""", out var ok);   // golden: false is no golden
+        Assert.Empty(ok);
+    }
+
     /// <summary>⭐ FS-G6 FR-1 / FR-4 — the <c>replica</c> do-row (press · axis + for · drop), the <c>reportReplica</c> training row and the <c>replica(id).lost</c> cue parse; a malformed row is named.</summary>
     [Fact]
     public void ReplicaRow_Parses()

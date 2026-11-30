@@ -138,6 +138,9 @@ namespace Hrot.Editor.Director
             foreach (var it in request.Reel.Items)
                 foreach (var p in LoadChecks(it.Scenario).Problems) problems.Add($"{it.Scenario}: {p}");
             if (_verifyWorld == null) problems.Add("this host cannot verify (no entity dump / component edit wired)");
+            if (o.Capture)
+                foreach (var it in request.Reel.Items)
+                    if (LoadChecks(it.Scenario).Value is { Live: true }) problems.Add($"{it.Scenario}: a live run records no golden (§15 LV-2) — drop capture");
             if (o.Replay && (o.Capture || o.R1 != null))
                 problems.Add("a replay check runs LIVE: it records no golden and writes no checkpoint (drop capture / R1)");
             if (o.Review != null && (o.Capture || o.R1 != null || o.Replay))
@@ -148,7 +151,17 @@ namespace Hrot.Editor.Director
         }
 
         /// <summary>⭐ CE-4045 — this item runs LIVE (it records): a replay check (H1a) or either half of a review check (H5).</summary>
-        public bool LoadsLive(PlayRequest request) => request.Plan is VerifyOptions o && (o.Replay || o.Review != null);
+        public bool LoadsLive(PlayRequest request) => request.Plan is VerifyOptions o && (o.Replay || o.Review != null || ScenarioAsksLive());
+
+        // ⭐ CE-4759 (§15 LV-1) — the CURRENT item's checks say `"live": true`. LoadsLive is asked every frame, so the answer is read once per scenario (a cheap file read, before the load).
+        private readonly Dictionary<string, bool> _asksLive = new(StringComparer.Ordinal);
+        private bool ScenarioAsksLive()
+        {
+            string? scenario = _ctx?.Item?.Scenario;
+            if (string.IsNullOrEmpty(scenario)) return false;
+            if (!_asksLive.TryGetValue(scenario, out bool live)) _asksLive[scenario] = live = LoadChecks(scenario).Value is { Live: true };
+            return live;
+        }
 
         // ⭐ a first load in a fresh process: nothing loaded by a runner yet and no scenario open (the editor's own load leaves it
         //   OperatingEdit) — the only run a golden may be recorded from (Regression_Net §6 ④, CE-3294)

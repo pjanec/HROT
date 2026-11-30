@@ -1,9 +1,7 @@
 {
-  "$doc": "docs/designs/training/DESIGN_Training_Feature_Scenarios.md \u00a74.2 tr-checkin-spawn (CE-4732 TST-4 / TST-8, CE-4734 TST-3) \u2014 a check-in at a bound station spawns his man at the role's point, stamped, with his replica's device.",
+  "$doc": "docs/designs/training/DESIGN_Training_Feature_Scenarios.md §4.2 tr-checkin-spawn (CE-4732 TST-4 / TST-8, CE-4734 TST-3) — a check-in at a bound station spawns his man at the role's point, stamped, with his replica's device. Runs LIVE (checks.live, CE-4759): a scripted check-in spawns its man only on an OperatingLive world; a live run records no golden.",
   "runFor": 10,
-  "golden": {
-    "every": 2
-  },
+  "live": true,
   "do": [
     {
       "name": "bound",

@@ -282,6 +282,9 @@ namespace Hrot.Editor.Director
         public double RunFor { get; init; } = 60d;
         /// <summary>Seconds between golden snapshots; null = no golden (a demo, §5).</summary>
         public double? GoldenEvery { get; init; }
+        /// <summary>⭐ CE-4759 (DESIGN_Scenario_Regression §15 LV-1) — the scenario asks to be loaded LIVE in a verify run (<c>"live": true</c>), as a replay / review item is: a scripted check-in
+        /// spawns its man only on an <c>OperatingLive</c> world. ⛔ A live run records no golden (LV-2): <c>live</c> with <c>golden</c> is refused when the checks load.</summary>
+        public bool Live { get; init; }
         /// <summary>The golden keeps every component IN FULL instead of its hash — to run a difference down (large; not for git).</summary>
         public bool GoldenFull { get; init; }
         /// <summary>How often the world is read for the cues (sim seconds; actions still land on their exact step).</summary>
@@ -314,7 +317,7 @@ namespace Hrot.Editor.Director
         public static ScenarioChecks Parse(JsonObject json, string scenario, List<string> problems)
         {
             foreach (var (k, _) in json)
-                if (k is not ("$doc" or "runFor" or "golden" or "sampleEvery" or "anchors" or "do" or "expect" or "later"))
+                if (k is not ("$doc" or "runFor" or "live" or "golden" or "sampleEvery" or "anchors" or "do" or "expect" or "later"))
                     problems.Add($"unknown key '{k}'");
 
             double? every = null;
@@ -331,6 +334,13 @@ namespace Hrot.Editor.Director
                     break;
                 default: problems.Add("golden is {\"every\": seconds} or false"); break;
             }
+
+            bool live = false;
+            if (json["live"] is { } lv)
+            {
+                if (lv is JsonValue lvv && lvv.TryGetValue<bool>(out var lb)) live = lb; else problems.Add("live is true or false");
+            }
+            if (live && every is not null) problems.Add("a live run records no golden (§15 LV-2) — drop `golden`");
 
             var anchors = new Dictionary<string, CheckCue>(StringComparer.Ordinal);
             if (json["anchors"] is JsonObject ao)
@@ -478,7 +488,7 @@ namespace Hrot.Editor.Director
 
             return new ScenarioChecks
             {
-                Scenario = scenario, RunFor = runFor, GoldenEvery = every, GoldenFull = full, SampleEvery = sample,
+                Scenario = scenario, RunFor = runFor, Live = live, GoldenEvery = every, GoldenFull = full, SampleEvery = sample,
                 Anchors = anchors, Do = actions, Expect = expect, Later = later,
             };
         }

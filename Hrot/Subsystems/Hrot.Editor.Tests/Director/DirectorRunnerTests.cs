@@ -1506,6 +1506,41 @@ public sealed class DirectorRunnerTests : IDisposable
     }
 
     /// <summary>
+    /// ⭐ <c>CE-4759</c> (docs/DESIGN_Scenario_Regression.md §15 LV-1 / LV-2) — a scenario whose checks say <c>"live": true</c> is LOADED LIVE by a plain verify run (no preview entered), as a replay /
+    /// review item is; one that does not stays in the preview. A capture plan on a live scenario is refused. 🔴 Red-proof (compiles): <c>LoadsLive</c> without the <c>ScenarioAsksLive()</c> term ⇒ the live
+    /// scenario enters the preview ⇒ red.
+    /// </summary>
+    [Fact]
+    public void LoadsLive_ForALiveScenario()
+    {
+        var store = Store();
+        const string checks = """{ "runFor": 2, "expect": [{"name": "ends east", "on": "field", "who": "Runner", "path": "SimTransform.Position.X", "op": ">", "value": 1.5, "atEnd": true}] }""";
+        System.IO.File.WriteAllText(System.IO.Path.Combine(_root, "s-a", ChecksJson.FileName), checks.Replace("{ \"runFor\": 2,", "{ \"runFor\": 2, \"live\": true,"));
+        var rec = Path.Combine(_root, "rec-live");
+        Directory.CreateDirectory(rec);
+        (DirectorRunner Runner, FakeEditor Host) Fresh()
+        {
+            var h = new FakeEditor(store) { RecordDir = rec };
+            return (new DirectorRunner(h, new Cinema(), new Layers(), extension: new ScenarioVerifyRun(h, u => h.Verifier = new FakeVerifyWorld(h, u))), h);
+        }
+
+        var (runner, host) = Fresh();
+        Assert.Empty(runner.Play(new PlayRequest(Reel.Of("s-a", "_verify"), Plan: new VerifyOptions())));
+        Run(runner, host);
+        Assert.Equal(("pass", 1, 0), (runner.Reports.Single().Status, host.LiveLoads, host.Enters));   // ⭐ loaded live, never a preview
+
+        System.IO.File.WriteAllText(System.IO.Path.Combine(_root, "s-a", ChecksJson.FileName), checks);   // the same checks, not asking
+        var (plain, plainHost) = Fresh();
+        Assert.Empty(plain.Play(new PlayRequest(Reel.Of("s-a", "_verify"), Plan: new VerifyOptions())));
+        Run(plain, plainHost);
+        Assert.Equal((0, 1), (plainHost.LiveLoads, plainHost.Enters));                                 // the preview, as before
+
+        System.IO.File.WriteAllText(System.IO.Path.Combine(_root, "s-a", ChecksJson.FileName), checks.Replace("{ \"runFor\": 2,", "{ \"runFor\": 2, \"live\": true,"));
+        Assert.Contains(Fresh().Runner.Play(new PlayRequest(Reel.Of("s-a", "_verify"), Plan: new VerifyOptions(Capture: true))),
+                        p => p.Contains("a live run records no golden (§15 LV-2)"));
+    }
+
+    /// <summary>
     /// ⭐⭐ <c>CE-3299</c> B5 — R1's two halves (restore design §1k): A runs straight and writes the checkpoint at T1 (after that moment's
     /// snapshot, before its actions); B puts it back at the start and runs on from T1 — its snapshots on A's grid, an action A applied
     /// before T1 NOT applied again, one after T1 applied on its exact step — and the two runs compare SAME from T1. A checkpoint that does

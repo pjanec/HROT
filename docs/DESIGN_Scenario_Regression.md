@@ -1159,7 +1159,7 @@ seconds — the verifier cannot reach the device tick's `Merge.Clock` (an instan
 `ReportReplica_RoundTrips` (embedded + HTTP, the contract suite).
 
 
-## 15. A LIVE verify run on the scenario's own request — `"live": true` *(coordinator, `2026-11-30`; CE-4759; answers backend's `NOTE_Backend_To_Coordinator_Training_Verify_Is_Preview.md`; build-state: READY-TO-BUILD)*
+## 15. A LIVE verify run on the scenario's own request — `"live": true` *(coordinator, `2026-11-30`; CE-4759; answers backend's `NOTE_Backend_To_Coordinator_Training_Verify_Is_Preview.md`; build-state: BUILT, 2026-11-30 - see the AS BUILT below)*
 
 ⭐ A scripted check-in cannot spawn its man in a verify run: the run loads a PREVIEW (`ScenarioVerifyRun.LoadsLive` is true only for a replay / review plan),
 and both the station flow (`WaitingLive`) and the seat's `DeployFlowSystem` (CE-4156) wait for `OperatingLive` — the game's join rule.
@@ -1175,6 +1175,12 @@ the need is a property of the scenario, not of the caller, and `scenario-regress
 | LV-1 | ⭐⭐⭐ `ScenarioChecks.Live` (bool, default false), parsed from `"live"`; `LoadsLive(request)` ⇒ `… \|\| checks.Live` for a verify plan | the existing live path, one more trigger |
 | LV-2 | ⭐⭐ **`live` + `golden` is REFUSED when the checks load** (*"a live run records no golden (§15 LV-2) — drop `golden`"*), and a capture plan on a live scenario is refused like a replay's | ⛔ never a silently-ignored golden. ⚠ The expect rows are the whole verdict (R-4277's machine half); a live golden is CE-4759's follow-up measurement, not slice 1 |
 | LV-3 | ⭐ the device of a trainee — `trainee:<row>/device:<n>` — is BACKEND's to build in `ScenarioVerification` (offered in the NOTE; accepted) | it resolves through `DeployFlowSystem.DeviceNetIds`, backend's |
+
+**AS BUILT (2026-11-30):** `ScenarioChecks.Live` (`"live"`, default false; a non-boolean is a named problem). `ScenarioVerifyRun.LoadsLive` = `Replay || Review || ScenarioAsksLive()`: the checks are parsed by the run's own
+`LoadChecks` (the same `Takes.LoadScenarioJson` read `Validate` and `BeginVerify` already use) for the CURRENT item BEFORE its load — `LoadsLive` is asked every frame, so the answer is read ONCE per scenario and cached
+(`_asksLive`); nothing moved or duplicated beyond that cache. LV-2: `live` + `golden` (an object or `true`; `golden: false` is none) is refused when the checks load, *"a live run records no golden (§15 LV-2) - drop `golden`"*;
+`Validate` refuses a capture plan naming a live scenario with the same sentence. `scripts/scenario-regression.sh` never passes `--capture`, and a checks file with no `golden` key reports `GOLDEN none`, so a live scenario
+without a golden needs nothing there. `tr-checkin-spawn` now has `"live": true` and no golden: it loads LIVE (`loadState=LoadingLive`) and its check-in is accepted; its man still does not spawn (below, not chased).
 
 **The rails:** `Checks_Live_Parses` · `Checks_LiveWithGolden_IsRefused` · `LoadsLive_ForALiveScenario` · ⭐ `tr-checkin-spawn` (backend's, committed red) runs with
 `"live": true` and no golden — its result is reported, ⛔ not chased here if the remaining red is backend's spawn.
