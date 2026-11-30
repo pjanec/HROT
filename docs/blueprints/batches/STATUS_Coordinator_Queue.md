@@ -11,7 +11,7 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
-✅ CE-4726a `fa229ddd99` (§32). ✅ CE-4726b `0f0df129f0` (§33; NOTE to backend). ⏳ CE-4726c the flow routes + do-rows (+ the station-bind do-row, the replicas → devices mapping) — designing; then (the flow's state machine) and C (the flow routes + do-rows). Investigation found: the editor has NO deploy client; no `ScenarioSession` load counter (run id ⇒ `scn-<ExerciseId>`); the debrief is headless-ready. ✅ CE-4743 part 1 `56f6d4ddbd`. ✅ M-1 `backend` merged (`2662cbb787`; Training 94 / 0, Editor + SimHost tests build). ⚠ Decisions open: D-1 (component ids), D-2 (CE-4741 parked — a cross-node programme, §29).
+✅ CE-4726a `fa229ddd99` (§32). ✅ CE-4726b `0f0df129f0` (§33; NOTE to backend). ⏳ CE-4726c + CE-4725 part 2 (§34) with the worker — routes, do-rows, devices, the four navigation scenarios, UseDevCatalogue removed, tr-nav-go / tr-nav-give-up; then CE-4727 (the management rules end to end on navigation), then (the flow's state machine) and C (the flow routes + do-rows). Investigation found: the editor has NO deploy client; no `ScenarioSession` load counter (run id ⇒ `scn-<ExerciseId>`); the debrief is headless-ready. ✅ CE-4743 part 1 `56f6d4ddbd`. ✅ M-1 `backend` merged (`2662cbb787`; Training 94 / 0, Editor + SimHost tests build). ⚠ Decisions open: D-1 (component ids), D-2 (CE-4741 parked — a cross-node programme, §29).
 
 ## 2. The queue (in order)
 | row | state | sha | rail | scenario |
