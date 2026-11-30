@@ -1609,6 +1609,8 @@ namespace Hrot.Editor
                 // ⭐ CE-4735 (TST-14) — a device's params checked STRICTLY against its behaviour (the registry is built later: read per request)
                 ValidateParams = (behavior, json) => _behaviorRegistry is { } registry
                     ? Fdp.Toolkit.Behavior.BehaviorParamsValidation.Validate(registry, behavior, json) : new[] { "the behaviour registry is not ready" },
+                // ⭐ CE-4733 (TST-15) — a lost station closes his evaluation instance (coordinator's CE-4743 TraineeEvaluation, data-and-rules §28)
+                CloseEvaluation = Hrot.AI.Behaviors.Brains.Objectives.TraineeEvaluation.CloseFor,
             };
             _bootstrapper.TrainingGate = _trainingGate;
             _bootstrapper.ClockRunsFree = () => _timeController?.GetMode() != Fdp.ModuleHost.Time.TimeMode.Deterministic;   // ⭐ CE-4679 — the master steps ⇒ a seat's hold is the stepper's

@@ -519,6 +519,8 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         if (!_traineeMade.Remove(station, out var made)) return;
         foreach (var (netId, checkIn) in made)
         {
+            // ⭐ CE-4733 (TST-15, data-and-rules §28) — a LOST station: his evaluation closes Aborted "station lost" while his man still lives (devices have none: false)
+            if (reportToService && _training?.CloseEvaluation is { } close && _map.TryGetEntity(netId, out var live) && repo.IsAlive(live)) close(repo, live, "station lost");
             if (_map.TryGetEntity(netId, out var e) && repo.IsAlive(e)
                 && !Fdp.Toolkit.NetworkSpawning.NetworkEntityDestroy.Request(repo, e, "trainee " + reason)) repo.DestroyEntity(e);
             if (reportToService && _training?.Service is { } service) _ = service.ReportDepartureAsync(checkIn, reason);

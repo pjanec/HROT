@@ -53,6 +53,7 @@ namespace Hrot.SimHost.Tests
         private readonly List<(bool valid, PlayerSlotTopic slot)> _slotLog = new();
         private readonly Dictionary<int, DeployOfferTopic> _offersSeen = new();
         private readonly List<(long Tkb, SimTransform At, object[] Components, int NetId)> _spawnCalls = new();
+        private readonly List<(Entity Man, bool Alive, string Reason)> _closed = new();   // ⭐ CE-4733 — the gate's evaluation closes
         // ⭐ CE-4732 — the training service the server asks (H-1's fake): station A is "lane-1", station B "lane-2"; one trainee
         protected readonly Hrot.Training.Testing.FakeTrainingService _training = new(new Hrot.Training.Hosting.AdjustableTrainingClock(),
             new Hrot.Training.Testing.FakeSeed(
@@ -95,6 +96,7 @@ namespace Hrot.SimHost.Tests
                 training: new TrainingGate(_training, station => station == StationA ? "lane-1" : station == StationB ? "lane-2" : null)
                 {
                     ValidateParams = (behavior, json) => Fdp.Toolkit.Behavior.BehaviorParamsValidation.Validate(Registry.Value, behavior, json),   // ⭐ CE-4735 — the production registry's strict check
+                    CloseEvaluation = (w, man, reason) => { _closed.Add((man, w.IsAlive(man), reason)); return true; },                                 // ⭐ CE-4733 (TST-15) — recorded
                 });
             _slots = new ServerPlayerSlotReaderSystem(_wire);
             _ = _station.RequestWriter; _ = _station.StatusReader; _ = _station.SlotReader; _ = _station.OfferReader;   // the station's ends exist from the start (DDS: created, and matched below)
@@ -968,6 +970,7 @@ namespace Hrot.SimHost.Tests
             _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = "out-1", StationNodeId = StationA, Leave = true, Trainee = "7f3c", CheckIn = ci });
             _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = "out-2", StationNodeId = StationB, Leave = true });
             PumpUntil(() => !_w.IsAlive(man), "the trainee's man is despawned at his check-out");
+            Assert.Empty(_closed);   // ⭐ a check-out closes no evaluation here: the service closes his attempt (E-29)
             for (int i = 0; i < 5; i++) Tick();
             Assert.True(_w.IsAlive(game), "a game player's leave releases his man, never despawns him");
         }
@@ -993,6 +996,8 @@ namespace Hrot.SimHost.Tests
             _proc.Execute(_w, 0.016f);
             Assert.False(_w.IsAlive(man));
             Assert.Contains($"ReportDeparture {ci} {DeployProcessorSystem.StationLost}", _training.Calls);
+            // ⭐ TST-15 (data-and-rules §28) — his evaluation instance was closed "station lost" while he still lived (🔴 Mutation: the close dropped ⇒ red)
+            Assert.Contains(_closed, c => c.Man == man && c.Alive && c.Reason == "station lost");
         }
 
         /// <summary>
