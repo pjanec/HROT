@@ -134,10 +134,19 @@ namespace Hrot.AI.Behaviors.Devices.Rifle
             return NodeStatus.Running;
         }
 
-        /// <summary>⭐ D-190 — the exponential spread of the world bore line (mils) on sim time: a paused frame (dt 0) changes nothing.</summary>
+        /// <summary>⭐ D-190 — the exponential spread of the world bore line (mils) on sim time: a paused frame (dt 0) changes nothing.
+        /// <para>⭐ The parallel rule: the bore's world ROTATION from the device's OWN components only — its placed <see cref="SimTransform"/> (the engine places a carried item at its
+        /// carrier's station, his heading) ∘ its <see cref="DevicePose"/> — never <see cref="DevicePoses.TryWorld"/>, whose eye position reads the CARRIER's stance and health.
+        /// 📌 Measured: TryWorld here threw <c>ParallelReadCheck</c> (Health on the man) under <c>HROT_READ_CHECK=1</c> in dv-rifle-crosshair.</para></summary>
         private static void Steady(ref RifleState st, EntityRepository world, Entity self)
         {
-            if (!DevicePoses.TryWorld(world, self, out _, out var rot)) return;
+            if (!world.HasComponent<SimTransform>(self)) return;
+            var rot = world.GetComponentRO<SimTransform>(self).Rotation;
+            if (world.IsComponentTypeRegistered<DevicePose>() && world.HasComponent<DevicePose>(self))
+            {
+                var o = world.GetComponentRO<DevicePose>(self).Orientation;
+                rot = rot * (o == default ? Quaternion.Identity : o);
+            }
             var dir = Vector3.Transform(Vector3.UnitX, rot);
             if (dir.LengthSquared() < 1e-6f) return;
             dir = Vector3.Normalize(dir);

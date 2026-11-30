@@ -61,6 +61,8 @@ public static class HudText
     public const string Video = "\uf03d";
     /// <summary>FontAwesome solid: the rocket (SD-S4b - the missile chase view's VIEW label, mockup panel 10).</summary>
     public const string Rocket = "\uf135";
+    /// <summary>FontAwesome solid: the arrow pointer (⭐ SD-S7 R-1 — the POINT mode banner over a weapon device's view).</summary>
+    public const string Pointer = "\uf245";
 
     private static Font? s_icons;
     private static bool s_iconsTried;
@@ -73,7 +75,7 @@ public static class HudText
         try
         {
             var bytes = EmbeddedFontResources.GetFontAwesomeSolidTtfBytes();
-            int[] cps = { 0xf06e, 0xf1e5, 0xf05b, 0xf03d, 0xf135 };
+            int[] cps = { 0xf06e, 0xf1e5, 0xf05b, 0xf03d, 0xf135, 0xf245 };
             var font = Raylib.LoadFontFromMemory(".ttf", bytes, BakeSize, cps, cps.Length);
             if (font.Texture.Id == 0) return null;
             Raylib.SetTextureFilter(font.Texture, TextureFilter.Bilinear);

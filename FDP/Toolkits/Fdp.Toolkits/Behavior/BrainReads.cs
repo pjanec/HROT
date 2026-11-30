@@ -65,6 +65,9 @@ namespace Fdp.Toolkit.Behavior
             //   written by the device tick: DeviceLooks.Follow) - tick-start reads
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Devices.WeaponDeviceAim>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Devices.DevicePose>();
+            // ⭐ SD-S7 R-1 — RifleDevices.Of finds the man's OPERATED rifle device by its PossessedBy (another entity; nobody writes it in the brain phase). 📌 Measured: undeclared ⇒
+            // ParallelReadCheck threw in dv-rifle-crosshair under HROT_READ_CHECK=1.
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Possession.PossessedBy>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.WeaponSystemState>();
             // devices SD-S4c (sec 3.13f / 3.13g D-175 / D-181) - the control unit copies what the weapon MUSCLE reports of its turret (on target, the measured range, the aim in use) into its own FireControl: a tick-start read
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.Components.WeaponTaskStatus>();

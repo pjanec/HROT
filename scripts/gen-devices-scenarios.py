@@ -1911,4 +1911,43 @@ write("dv-rifle-crosshair", scenario(
     ],
 }, "SD-S7 R-1")
 
+# ⭐⭐ SD-S7 R-1 (CE-4783; §3.13g D-197, mockup devices-hud-rifle.svg panels 33–36) — dv-rifle-window: the SAME rifle through the REAL UI in a WINDOWED run (the
+#   twin of dv-rifle-crosshair, whose station is scripted): the man possessed through his own map menu, B binds the view to the rifle — a WEAPON device's view opens in
+#   the station's WEAPON mode, where LMB is the TRIGGER (ui "button": a click where the pointer is) — the MODE lever by its HUD hotkey (Y), and P to POINT, where LMB
+#   is a pointer again and fires nothing. ⚠ No hit row: the window's look is the man's own heading (the scripted twin aims and reads the ring).
+RIFLE_WIN_BLOCK = 71
+ents = observer_with(RIFLE_WIN_BLOCK, [("Rifle", RIFLE, 4)], at=(RX, RY + 60))
+write("dv-rifle-window", scenario(
+    "dv-rifle-window",
+    "Simulated devices SD-S7 R-1 (CE-4783; §3.13g D-197): the rifle device through the REAL UI. The Observer carries a RIFLE DEVICE (TKB 649). The run is WINDOWED (a "
+    "hidden window under xvfb): he is possessed through his own map menu ('Possess (FPS)'), B binds the view to the rifle and the station opens it in WEAPON mode, where "
+    "the left mouse button is the trigger. A left click on SAFE, the MODE lever stepped by its HUD key (Y), a left click on SINGLE, then P switches to POINT mode and a "
+    "left click there is only a pointer.",
+    "(1) the left click on SAFE fires nothing (the device refuses the press); (2) Y steps the lever to SINGLE; (3) the left click on SINGLE fires exactly ONE round, a "
+    "HUMAN shot (sigma 0); (4) after P (POINT) a left click fires nothing. Fail: a ui row refused (it names why), a round on SAFE, no round from the SINGLE click, a "
+    "spread, or a round from the POINT click.",
+    ents), {
+    "runFor": 11, "windowed": True, "golden": {"every": 2},
+    "do": [
+        {"name": "possessed", "at": 0.5, "ui": {"menu": {"who": "Observer", "item": "Possess (FPS)"}}},
+        {"name": "viewed", "at": 2.5, "ui": {"key": "B"}},
+        {"name": "safe click", "at": 4.0, "ui": {"button": "left"}},
+        {"name": "single", "at": 5.0, "ui": {"hudKey": "MODE"}},
+        {"name": "fired", "at": 6.0, "ui": {"button": "left"}},
+        {"name": "point", "at": 8.0, "ui": {"key": "P"}},
+        {"name": "point click", "at": 9.0, "ui": {"button": "left"}},
+    ],
+    "expect": [
+        mem("a fresh rifle is SAFE", "Rifle", RD, "Mode", "==", 0, after="viewed", before="single"),
+        mem("SAFE: the left click (the trigger) is refused", "Rifle", RD, "Refused", ">=", 1, after="safe click+0.5", before="single"),
+        {"name": "… and fires nothing", "never": {"on": "shot", "by": "Observer"}, "after": "safe click", "before": "fired"},
+        mem("Y (the MODE key): SINGLE", "Rifle", RD, "Mode", "==", 1, after="single+0.5"),
+        {"name": "the left click on SINGLE: a HUMAN round (no spread)", "on": "shot", "by": "Observer", "where": {"sigmaRad": 0},
+         "after": "fired", "before": "fired+1.5"},
+        mem("… exactly one, counted by the device", "Rifle", RD, "Shots", "==", 1, after="fired+0.5", before="point"),
+        {"name": "POINT: the left click fires nothing", "never": {"on": "shot", "by": "Observer", "n": 2}, "after": "fired"},
+        mem("… the device still counts one", "Rifle", RD, "Shots", "==", 1, after="point click+1.0"),
+    ],
+}, "SD-S7 R-1")
+
 print("wrote", sorted(os.listdir(ROOT)))

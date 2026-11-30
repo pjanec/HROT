@@ -588,6 +588,7 @@ namespace Hrot.UI.Common.Map3D
             }
             DrawViewSource(w, ctx.TargetSize, font);   // ⭐ S1d-3 (mockup devices-hud.svg panel 6) — VIEW ▸ <device> and, while switching, the cycle strip
             DrawPanelHover(ctx.TargetSize);   // ⭐ SD-S5v (D-123) — the virtual panel's hover frame over the HUD chip under the free cursor
+            DrawWeaponBanner(ctx.TargetSize, font);   // ⭐ SD-S7 R-1 (D-197) — WEAPON / POINT, over a weapon device's view
             // ⭐ CE-4647 (AC-15 step 7; mockup air-combat-hud.svg) — a possessed FIGHTER's cues: the gun pipper, the missile cue, the radar warning, the g (the manual mouse-aim pilot; mode 8 is AI only)
             if (_driver.Scheme == ControlScheme.FixedWing)
                 FighterHud.Draw(FighterHudNow = _fighterHud.Build(w, _driver.Unit, camera.Forward, _driver.Mount, w.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>() ? w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() : null, Fdp.Toolkit.Time.SimClock.Of(w).TotalTime), camera, font);
@@ -741,6 +742,40 @@ namespace Hrot.UI.Common.Map3D
 
         /// <summary>⭐ SD-S5v — the hover frame drawn last (rails; zero size when none).</summary>
         public Rectangle LastHover { get; private set; }
+
+        /// <summary>⭐ SD-S7 R-1 (D-197, mockup <c>devices-hud-rifle.svg</c> panels 33–36) — the mode banner's texts.</summary>
+        public const string WeaponBannerText = "WEAPON — LMB fires", PointBannerText = "POINT — LMB clicks the HUD";
+
+        /// <summary>⭐⭐ SD-S7 R-1 (D-197) — the station adapter's MODE BANNER over a WEAPON device's view, top right (the mockup's 24-px box, its right edge 30 px in, y 34):
+        /// the crosshairs icon and "WEAPON — LMB fires" in gold with a gold rim, or the pointer and "POINT — LMB clicks the HUD" in white with a grey rim; the key P in its box.
+        /// Laid out through the HUD canvas's fit. Station-local (the device and its HUD never know).</summary>
+        private void DrawWeaponBanner(Vector2 viewSize, Font? font)
+        {
+            LastBanner = default;
+            if (BoundDevice.IsNull || _driver?.Panel is not { IsWeaponDevice: true } panel) return;
+            Fdp.Toolkit.Diagnostics.Gizmos.ViewCanvas.Fit(viewSize, out var origin, out float scale);
+            float k = Fdp.Toolkit.Diagnostics.Gizmos.ViewCanvas.Width / 640f * scale;   // mockup px → screen px
+            bool weapon = panel.WeaponMode;
+            string text = weapon ? WeaponBannerText : PointBannerText;
+            float w = HudText.Measure(font, text, 11.5f * k) / k + 62f;   // the mockup: the text's width (at 11.5 mockup px) + 62
+            var at = origin + new Vector2((640f - 30f - w) * k, 34f * k);
+            var rect = new Rectangle(at.X, at.Y, w * k, 24f * k);
+            var gold = new Color(255, 215, 0, 255);
+            Raylib.DrawRectangleRounded(rect, 0.25f, 4, new Color(0, 0, 0, 158));
+            Raylib.DrawRectangleRoundedLinesEx(rect, 0.25f, 4, 1.2f * k, weapon ? gold : new Color(138, 138, 150, 255));
+            HudText.DrawIcon(weapon ? HudText.Crosshairs : HudText.Pointer, at.X + 8f * k, at.Y + 5f * k, 13f * k, weapon ? gold : new Color(200, 200, 208, 255));
+            LabelText(font, text, new Vector2(at.X + 28f * k, at.Y + 16.5f * k), 11.5f * k, weapon ? gold : Color.White, bold: true);
+            var key = new Rectangle(at.X + (w - 22f) * k, at.Y + 5f * k, 14f * k, 14f * k);
+            Raylib.DrawRectangleRoundedLinesEx(key, 0.2f, 3, 1f * k, new Color(200, 200, 208, 255));
+            LabelText(font, "P", new Vector2(key.X + 4f * k, at.Y + 15.5f * k), 9.5f * k, new Color(200, 200, 208, 255), bold: true);
+            LastBanner = rect;
+            LastBannerWeapon = weapon;
+        }
+
+        /// <summary>⭐ SD-S7 R-1 — the mode banner drawn last (rails; zero size when none) and whether it said WEAPON.</summary>
+        public Rectangle LastBanner { get; private set; }
+        /// <inheritdoc cref="LastBanner"/>
+        public bool LastBannerWeapon { get; private set; }
 
         /// <summary>A label with its BASELINE at <paramref name="baseline"/> (the mockup's SVG text y) and the HUD's dark halo; bold = drawn twice.</summary>
         private static void LabelText(Font? font, string text, Vector2 baseline, float size, Color colour, bool bold = false)

@@ -87,10 +87,10 @@ sequenceDiagram
   X->>Sv: CheckIn {station S, trainee CZ-104-88213, replicas [R-0417], source "armoury"}
   Sv->>Sv: trainee known and active · replica known and free · the source allowed → a SESSION for him at S
   F->>Sv: WaitCheckInAsync(S) — the flow's pending call (long poll)
-  Sv-->>F: CheckedIn {session, trainee, replicas resolved: R-0417 = rifle, DeviceType 650, Kit "AR", Tracker T-12, calibration}
+  Sv-->>F: CheckedIn {session, trainee, replicas resolved: R-0417 = rifle, DeviceType 649, Kit "AR", Tracker T-12, calibration}
   Note over F: the station shows "Pvt. Adam Král · rifle R-0417 · Lane 3 — ready"
   F->>W: (when a run needs him) spawn the Trainee role at the lane with Kit "AR", possess
-  F->>W: DeviceEquip.Equip(him, 650) — the rifle device in his hand station
+  F->>W: DeviceEquip.Equip(him, 649) — the rifle device in his hand station
   F->>IO: Attach(device, ReplicaRifleAdapter(tracker T-12, calibration, lane calibration))
   F->>W: TraineeOf {attemptId, trainee} on his man · (an episode: StartEpisode with him as its trainee)
 ```
@@ -110,7 +110,7 @@ physical replica feeding that device.*
 
 // training/equipment/replicas.json — every physical replica, by the tag on it
 { "schemaVersion": 1, "replicas": [
-  { "id": "R-0417", "kind": "rifle",           "deviceType": 650, "kit": "AR",  "tracker": "T-12",
+  { "id": "R-0417", "kind": "rifle",           "deviceType": 649, "kit": "AR",  "tracker": "T-12",
     "calibration": { "trackerToMuzzle": [0.42, 0.0, -0.03], "sightHeightM": 0.065 }, "driver": "replica-usb-hid", "active": true },
   { "id": "P-0021", "kind": "pistol",          "deviceType": 651, "kit": "PST", "tracker": "T-31", "calibration": { … }, "driver": "replica-usb-hid", "active": true },
   { "id": "G-0003", "kind": "grenadeLauncher", "deviceType": 652, "kit": "GL",  "tracker": "T-40", "calibration": { … }, "driver": "replica-usb-hid", "active": true },
@@ -139,7 +139,7 @@ physical replica feeding that device.*
 |---|---|---|
 | E-1 | ⭐⭐⭐ **CHECK-IN is ONE command** `CheckIn {station, trainee, replicas[], mode, source}`, received by the TRAINING SERVICE (it knows trainees, replicas and stations, and verifies them in one place) and delivered to the station's flow, which holds it as its ROSTER. Its sources are adapters (`ICheckInSource`): an external system over HTTP, the station's own T1 screen (PIN + the replica picked from the station's rack), and a scripted source for tests and the AI agent | 🔒 user (*"it should come from outside … here is the trainee with this ID and having this kind of weapon, and he came to this trainee station"*); the device-input pattern again (one event, many adapters) |
 | E-2 | ⭐⭐ **replicas and stations are REGISTERED DATA** (`training/equipment/replicas.json`, `training/stations.json`, seeded for dev, read by the service): a replica's id → kind, device type, kit, tracker, calibration, driver; a station → its node, host, lane, tracker hub and lane calibration | 🔒 user (*"each replica is identified … different types of weapon replicas … their own rifle device configuration"*) |
-| E-3 | ⭐⭐ **one rifle-device TKB type per weapon KIND** (rifle 650, pistol 651, grenade launcher 652, RPG 653 — ids to be allocated): the same `Rifle` behaviour (devices SD-S7) with its own descriptor (elements, MODE positions, the mount it fires); a new replica kind = a new device type + a registry row | data, not code (D-142) |
+| E-3 | ⭐⭐ **one rifle-device TKB type per weapon KIND** (⭐ AS BUILT `2026-11-30`, SD-S7 R-1: **rifle 649** — `TkbEntityTypes.Device_Rifle`; ⛔ 650 is the DRIVER device (CE-4748), so the earlier "rifle 650" placeholder is SUPERSEDED; pistol, grenade launcher and RPG get free ids from the 640–659 device block when built — 651–659 free today): the same `Rifle` behaviour (devices SD-S7) with its own descriptor (elements, MODE positions, the mount it fires); a new replica kind = a new device type + a registry row | data, not code (D-142) |
 | E-4 | ⭐⭐⭐ **the outfitting is ONE step of the station flow** (`TraineeOutfitter`), done when a run spawns him: the role at the start or lane, with the replica's KIT → `DeviceEquip.Equip` of the replica's device type → `DevicePanelIoBinding.Attach` of the replica's adapter → `TraineeOf`. A re-spawn (an episode reset, a death in a group scenario) repeats it, so the binding always follows the CURRENT body | the body, the device and the hardware bound together, or not at all |
 | E-5 | ⭐⭐ **the trainee is bound at SPAWN, never at LOAD** (a scenario); **an episode names its trainees when it starts** | §4 rows 2 and 3 |
 | E-6 | ⭐ **a replica is held by ONE trainee at a time** (the service refuses a second check-in of R-0417 until the first checks out); a check-OUT (the trainee leaves, or the instructor ends his session) detaches the adapter and frees the replica | a physical object is in one pair of hands |
@@ -362,7 +362,7 @@ one site has one spawn point standing at its firing line.*
       "id": "R-0417",                              // the tag on the replica (a label, a barcode or an RFID read by the armoury)
       "name": "Rifle replica 17",
       "kind": "rifle",                             // rifle · pistol · grenadeLauncher · rpg · binoculars · rangefinder · designator …
-      "deviceType": 650,                           // the device TKB type created for it (one per weapon kind; devices SD-S7, stations E-3)
+      "deviceType": 649,                           // the device TKB type created for it (one per weapon kind; devices SD-S7, stations E-3)
       "kit": "AR",                                 // the avatar's kit variant: the weapon he holds (Player Join S3)
       "active": true,
       "tracker": { "id": "T-12", "hub": "vive-lighthouse" },
@@ -458,7 +458,7 @@ Content-Type: application/json
   "station":   "lane-3-pc",
   "trainee":   { "key": "7f3c1e2a-…", "militaryId": "CZ-104-88213", "displayName": "Pvt. Adam Král", "unit": "2coy" },
   "replicas":  [
-    { "id": "R-0417", "kind": "rifle", "deviceType": 650, "kit": "AR", "tracker": "T-12", "seen": true }   // "seen": the station's tracker sees it
+    { "id": "R-0417", "kind": "rifle", "deviceType": 649, "kit": "AR", "tracker": "T-12", "seen": true }   // "seen": the station's tracker sees it
   ],
   "spawn":     { "key": null, "resolvedAtLoad": true },     // the default is per scenario (§8): resolved when a world is loaded
   "state":     "ready",                                     // "ready" — the station shows him; "queued" — the station is busy (maxTrainees reached)
@@ -506,13 +506,13 @@ Content-Type: application/json
 ```jsonc
 { "checkIn": "ci-1f9a07", "session": "s-7e21c4",
   "trainee": { "key": "7f3c1e2a-…", "displayName": "Pvt. Adam Král", "unit": "2coy" },
-  "replicas": [ { "id": "R-0417", "kind": "rifle", "deviceType": 650, "kit": "AR",
+  "replicas": [ { "id": "R-0417", "kind": "rifle", "deviceType": 649, "kit": "AR",
                   "tracker": { "id": "T-12", "hub": "vive-lighthouse" },
                   "calibration": { "trackerToMuzzleM": [0.42, 0.0, -0.03], "trackerToBoreDeg": [0.0, 0.3, 0.0], "sightHeightM": 0.065 },
                   "driver": { "type": "replica-usb-hid", "usb": { … }, "inputs": { … }, "outputs": { … } } } ],
   "spawn": null, "role": null, "mode": "selfTraining" }
 // ⇒ the station shows "Pvt. Adam Král · rifle R-0417 · Lane 3 — ready"; when a run needs him the flow sends the DeployRequest (§6 E-10):
-//    role · kit "AR" · AreaNetId = the spawn point · Trainee = 7f3c1e2a-… · Devices = [{tkbType 650, replica "R-0417"}]
+//    role · kit "AR" · AreaNetId = the spawn point · Trainee = 7f3c1e2a-… · Devices = [{tkbType 649, replica "R-0417"}]
 ```
 
 ### 10.5 Check-out
@@ -566,7 +566,7 @@ public partial struct DeployRequestTopic
 [InlineArray(4)] public struct DeployDevices { private DeployDevice _e; }
 public struct DeployDevice
 {
-    public long TkbType;                      // the device type to equip (650 = the rifle device of an AR kit; 641 = binoculars)
+    public long TkbType;                      // the device type to equip (649 = the rifle device of an AR kit; 641 = binoculars)
     public FixedString32 Replica;             // the replica it serves ("R-0417", "B-V01") — the station attaches that replica's adapter
     public sbyte Seat;                        // the carry station to equip into: −1 = the first free that accepts it (the hand for a weapon device)
 }
@@ -581,7 +581,7 @@ public struct DeployDevice
   "leave": false,
   "trainee": "7f3c1e2a-5b0d-4c51-9e3e-1f2a4b6c8d90",
   "deviceCount": 1,
-  "devices": [ { "tkbType": 650, "replica": "R-0417", "seat": -1 } ] }
+  "devices": [ { "tkbType": 649, "replica": "R-0417", "seat": -1 } ] }
 
 { "requestId": "dr-5b90", "stationNodeId": 7, "side": "Friend", "unitNetId": -70011, "observe": false, "kit": 0,
   "areaNetId": 0,                            // 0 = the scenario's trainee spawn area (navigation's start)
@@ -617,10 +617,10 @@ sequenceDiagram
   participant D as deploy server (DeployProcessorSystem)
   participant W as the world
   participant IO as DevicePanelIoBinding (station 3)
-  F->>D: DeployRequestTopic {role Trainee, kit AR, area @Lane3FP, trainee 7f3c…, devices [{650, R-0417}]}
+  F->>D: DeployRequestTopic {role Trainee, kit AR, area @Lane3FP, trainee 7f3c…, devices [{649, R-0417}]}
   D->>D: validate: side, role, kit, the spawn point free and accepting the role, each device type equippable
   D->>W: spawn the role's man at @Lane3FP (the one creation path), facing down-range, with kit AR
-  D->>W: DeviceEquip.Equip(him, 650) → the rifle device in his hand
+  D->>W: DeviceEquip.Equip(him, 649) → the rifle device in his hand
   W-->>D: the man 80112 and the device 80113 EXIST
   D-->>F: DeployStatusTopic {accepted, unit 80112, devices [80113]}
   F->>W: possess 80112 (EntityOrders.Possess — the deploy path's own step)
@@ -666,12 +666,12 @@ no training site (so each trainee is evaluated by the scenario's `MemberEvaluati
 ```jsonc
 { "requestId": "dr-a1", "stationNodeId": 11,               "side": "Friend", "unitNetId": 61001 /* TeamLeader */, "kit": 0 /* AR */,
   "areaNetId": 61101 /* @Alpha1 */, "trainee": "c2d4…" /* Šimek */, "deviceCount": 2,
-  "devices": [ { "tkbType": 650, "replica": "R-0410", "seat": -1 },          // the rifle device in his hand
+  "devices": [ { "tkbType": 649, "replica": "R-0410", "seat": -1 },          // the rifle device in his hand
                { "tkbType": 641, "replica": "B-0002", "seat": -1 } ] }       // binoculars in a free kit seat
 
 { "requestId": "dr-a2", "stationNodeId": 12,               "side": "Friend", "unitNetId": 61002 /* Rifleman */,  "kit": 0 /* AR */,
   "areaNetId": 61102 /* @Alpha2 */, "trainee": "7f3c…" /* Král */,  "deviceCount": 1,
-  "devices": [ { "tkbType": 650, "replica": "R-0417", "seat": -1 } ] }
+  "devices": [ { "tkbType": 649, "replica": "R-0417", "seat": -1 } ] }
 
 { "requestId": "dr-a3", "stationNodeId": 65556 /* node 20 | 1 << 16 */, "side": "Friend", "unitNetId": 61003 /* Grenadier */, "kit": 1 /* GL */,
   "areaNetId": 61103 /* @Alpha3 */, "trainee": "9e07…" /* Dvořák */, "deviceCount": 1,
@@ -743,11 +743,11 @@ replica fired, E-31), and ② the STATION, getting the device's network id back 
 
 ### 13.3 `kit` vs `deviceType` — two different things, and the `kit` field was the wrong coupling
 
-| | `deviceType` (e.g. 650) | the avatar's KIT |
+| | `deviceType` (e.g. 649) | the avatar's KIT |
 |---|---|---|
 | what it is | the TKB type of the DEVICE entity created for the replica: its controls (trigger, MODE positions), its outputs, its `Rifle` behaviour, which weapon mount it fires (devices SD-S7, D-185) | a VARIANT of the trainee's ROLE: another **person TKB type** (Player Join S3, *"a kit is only another person TKB type on the SAME role"*), up to 3 extras per role, carrying its own WEAPON SUITE |
 | it decides | HOW he aims and fires: the input side | WHAT fires: the weapon he holds, its ammunition and ballistics |
-| example | 650 = the rifle device · 652 = the grenade-launcher device | the role *Rifleman* with its own type (an AR) and an extra kit carrying a grenade launcher |
+| example | 649 = the rifle device · 652 = the grenade-launcher device (placeholder) | the role *Rifleman* with its own type (an AR) and an extra kit carrying a grenade launcher |
 
 ⇒ **both are needed and they must AGREE**: a grenade-launcher replica drives a grenade-launcher device, which must fire a grenade launcher the avatar actually
 carries.
@@ -881,7 +881,7 @@ mirrors the weapon both ways: it shows the state, and it carries the trainee's c
   "issueOverride": [ { "weapon": "AssaultRifle", "magazines": 4 } ] }                 // optional: one extra magazine for this trainee
 
 // replicas.json — the capabilities on the replica's row
-{ "id": "R-0417", "kind": "rifle", "deviceType": 650, "senses": ["magazine"], "driver": { "inputs": { "button0": "Trigger",
+{ "id": "R-0417", "kind": "rifle", "deviceType": 649, "senses": ["magazine"], "driver": { "inputs": { "button0": "Trigger",
   "switch0": { "element": "Mode", "positions": { "0": "Safe", "1": "Single", "2": "Auto" } },
   "switch1": { "element": "Magazine", "positions": { "0": "Out", "1": "In" } } } } }
 { "id": "A-0001", "kind": "rpg", "deviceType": 653, "senses": [], "driver": { "inputs": { "button0": "Trigger", "button1": "Arm" } } }   // no selector: the HUD's AmmoSelect
@@ -940,7 +940,7 @@ spawned.*
 
 ```jsonc
 // replicas.json — layer ②: what belongs to this physical replica
-{ "id": "R-0417", "kind": "rifle", "deviceType": 650, "senses": ["magazine"],
+{ "id": "R-0417", "kind": "rifle", "deviceType": 649, "senses": ["magazine"],
   "params": { "zeroRangeM": 300, "recoilOutput": true, "triggerDebounceMs": 8 },
   "driver": { … }, "version": 5 }
 
@@ -953,7 +953,7 @@ spawned.*
 { "zeroRangeM": 100, "reticle": "dot", "recoilOutput": true, "triggerDebounceMs": 8 }        // + the DTO's defaults for everything else
 
 // the deploy request carries it per device (appended):
-"devices": [ { "tkbType": 650, "replica": "R-0417", "seat": -1,
+"devices": [ { "tkbType": 649, "replica": "R-0417", "seat": -1,
                "paramsJson": "{\"zeroRangeM\":100,\"reticle\":\"dot\",\"recoilOutput\":true,\"triggerDebounceMs\":8}" } ]
 
 // a refused check-in (E-44)
@@ -1232,7 +1232,7 @@ changes.*
 | TST-14 | I7 the wrong validator | ⭐ **`BehaviorParamsValidation.Validate`** (CE-2377, unknown members disallowed): in the service (against the exported schema, E-47) and on the SERVER at spawn (the authority); the station needs no behaviour registry. ⛔ SUPERSEDES E-44's `StepRunner.CheckArgs` |
 | TST-15 | I8 crash / partition | ⭐⭐ on a station's DEPARTURE (`NodeDeparted`) **the server** closes his evaluation instance (Aborted "station lost"), despawns his man and devices, and reports to the service; the service frees replicas only after the server's report or a heartbeat timeout — ⛔ never while the station's heartbeat is alive. ⛔ REVISES E-41 |
 | TST-16 | I10 testability | ⭐ the device records **`DeviceInputBinding {replicaId, sourceKind}`** itself, from the source of the input events it merges (`DeviceInputSource` travels in every event) — recorded, readable by `checks.json`; **an episode recording includes its participants** (the filter: `EpisodeTag == e` OR `TraineeOf.site == e`'s site). Tracker hot-plug: a replica's events stopping make the device show *"no signal"* (the merge's hold expiry) and the station reports `ReplicaLost` to the service |
-| TST-17 | minor | §12 / §17 / §18 station ids corrected (`node | seat << 16`: seat 1 = 65556 on node 20); cabin-2 is node 21. Device types 650–654 are PLACEHOLDERS, allocated from the coordinator block when built. `B-0002` / `M-0005` join the replicas example. Devices D-189's "calibrated once per lane" moves to this document's §8 (station + spawn point) |
+| TST-17 | minor | §12 / §17 / §18 station ids corrected (`node | seat << 16`: seat 1 = 65556 on node 20); cabin-2 is node 21. Device types 650–654 are PLACEHOLDERS, allocated from the coordinator block when built (⭐ as built: the rifle is 649 and 650 is the driver device — E-3). `B-0002` / `M-0005` join the replicas example. Devices D-189's "calibrated once per lane" moves to this document's §8 (station + spawn point) |
 
 ### 19.3 AS BUILT *(stage 5 / 8 wave 1, `exp/agg-backend` for the backend handoff, `2026-11-29`)*
 

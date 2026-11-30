@@ -1339,10 +1339,11 @@ public sealed class ScenarioChecksTests
     [Fact]
     public void CE1996_AUiRow_ParsesEveryKind_NeedsWindowed_LandsThroughTheHost_AndHeadlessRefusesIt()
     {
-        var c = Parse("""{"runFor":6,"windowed":true,"do":[{"name":"possessed","at":0.5,"ui":{"menu":{"who":"Observer","item":"Possess (FPS)"}}},{"name":"viewed","at":1.5,"ui":{"key":"B"}},{"name":"powered","at":2.5,"ui":{"hudKey":"POWER"}},{"at":3,"ui":{"hud":"CODE"}},{"at":3,"ui":{"click":{"x":10,"y":20}}},{"at":3,"ui":{"imgui":"Props/Apply"}}],"expect":[{"name":"alive","on":"health","who":"Observer","atEnd":true}]}""", out var problems);
+        var c = Parse("""{"runFor":6,"windowed":true,"do":[{"name":"possessed","at":0.5,"ui":{"menu":{"who":"Observer","item":"Possess (FPS)"}}},{"name":"viewed","at":1.5,"ui":{"key":"B"}},{"name":"powered","at":2.5,"ui":{"hudKey":"POWER"}},{"at":3,"ui":{"hud":"CODE"}},{"at":3,"ui":{"click":{"x":10,"y":20}}},{"at":3,"ui":{"imgui":"Props/Apply"}},{"at":3,"ui":{"button":"left"}}],"expect":[{"name":"alive","on":"health","who":"Observer","atEnd":true}]}""", out var problems);
         Assert.Empty(problems);
         Assert.True(c.Windowed);
-        Assert.Equal(new[] { "menu", "key", "hudKey", "hud", "click", "imgui" }, c.Do.Select(a => a.Ui!.Kind).ToArray());
+        Assert.Equal(new[] { "menu", "key", "hudKey", "hud", "click", "imgui", "button" }, c.Do.Select(a => a.Ui!.Kind).ToArray());
+        Assert.Equal("left", c.Do[6].Ui!.Value);   // ⭐ SD-S7 R-1 — LMB where the pointer is
         Assert.Equal(("Observer", "Possess (FPS)"), (c.Do[0].Ui!.Who, c.Do[0].Ui!.Value));
         Assert.Equal((10f, 20f), (c.Do[4].Ui!.X, c.Do[4].Ui!.Y));
         Assert.Equal(new[] { "Observer" }, c.Names().ToArray());   // ⭐ only a menu row names a unit (found live: a ui row's empty Who was asked of the cast)
@@ -1353,7 +1354,7 @@ public sealed class ScenarioChecksTests
         v.ApplyDue(1);
         Assert.Equal("ui menu Possess (FPS) 1000", Assert.Single(w.Calls));   // ⭐ the unit by name → its network id
         v.ApplyDue(1.5); v.ApplyDue(2.5); v.ApplyDue(3);
-        Assert.Equal(6, w.Calls.Count);
+        Assert.Equal(7, w.Calls.Count);
         Assert.Empty(v.ActionProblems);
         Assert.Equal(2.5, v.Book.TimeOf(new AtExpr(0, "powered")));
 
@@ -1362,12 +1363,13 @@ public sealed class ScenarioChecksTests
         hv.ApplyDue(3);
         Assert.Empty(headless.Calls);
         Assert.All(hv.ActionProblems, p => Assert.Contains("draws no UI (headless)", p));
-        Assert.Equal(6, hv.ActionProblems.Count);                              // ⭐ every row refused, named — never skipped
+        Assert.Equal(7, hv.ActionProblems.Count);                              // ⭐ every row refused, named — never skipped
 
         Parse("""{"runFor":1,"do":[{"at":1,"ui":{"key":"B"}}]}""", out var noWindow);
         Assert.Contains(noWindow, p => p.Contains("\"windowed\": true", StringComparison.Ordinal));
-        Parse("""{"runFor":1,"windowed":true,"do":[{"at":1,"ui":{"key":"B","hud":"X"}},{"at":1,"ui":{"tap":"B"}},{"at":1,"ui":{"menu":{"who":"A"}}},{"at":1,"ui":{"click":{"x":1}}}]}""", out var bad);
-        Assert.Contains(bad, p => p.Contains("exactly one of hud, hudKey, key, click, menu, imgui", StringComparison.Ordinal));
+        Parse("""{"runFor":1,"windowed":true,"do":[{"at":1,"ui":{"key":"B","hud":"X"}},{"at":1,"ui":{"tap":"B"}},{"at":1,"ui":{"menu":{"who":"A"}}},{"at":1,"ui":{"click":{"x":1}}},{"at":1,"ui":{"button":"thumb"}}]}""", out var bad);
+        Assert.Contains(bad, p => p.Contains("exactly one of hud, hudKey, key, click, button, menu, imgui", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("button is left, right or middle", StringComparison.Ordinal));
         Assert.Contains(bad, p => p.Contains("ui: unknown key 'tap'", StringComparison.Ordinal));
         Assert.Contains(bad, p => p.Contains("menu is {who, item}", StringComparison.Ordinal));
         Assert.Contains(bad, p => p.Contains("click is {x, y}", StringComparison.Ordinal));

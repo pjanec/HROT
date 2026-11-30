@@ -77,7 +77,7 @@ public sealed partial class PossessionStationTests
         public static Vector2 Power => new(1100f, 425f);
     }
 
-    private static PanelRig BoundToADevice()
+    private static PanelRig BoundToADevice(bool rifle = false)
     {
         var r = new PanelRig();
         var (w, unit, map) = World();
@@ -95,11 +95,21 @@ public sealed partial class PossessionStationTests
             Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceRangefinder,
             Elements = { DeviceElementDto.Button("RANGE", "R"), DeviceElementDto.Switch("POWER", 2, "K"), DeviceElementDto.Button("ZOOM", "", DeviceWheelRole.Up) },
         });
+        if (rifle)   // ⭐ SD-S7 R-1 — a WEAPON device: TRIGGER (button 0, no key) and the MODE lever (switch 0, key Y), its WeaponDeviceAim from creation
+        {
+            var rifleType = new Fdp.Interfaces.TkbTemplate("Test rifle", PanelType + 1);
+            rifleType.AddDescriptor(new DeviceDefDto { Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceRifle, WeaponDevice = true,
+                Elements = { DeviceElementDto.Button("TRIGGER"), DeviceElementDto.Switch("MODE", RifleModes.Positions, "Y") } });
+            db.Register(rifleType);
+            w.RegisterComponent<WeaponDeviceAim>();
+        }
         db.Register(type);
         w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
         var d = w.CreateEntity();
         w.AddComponent(d, new SimTransform { Position = new Vector3(100f, 50f, 1.5f), Rotation = Quaternion.Identity });
-        w.AddComponent(d, new DeviceInfo { DeviceType = PanelType, Behavior = new FixedString64(Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceRangefinder) });
+        w.AddComponent(d, new DeviceInfo { DeviceType = rifle ? PanelType + 1 : PanelType,
+            Behavior = new FixedString64(rifle ? Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceRifle : Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceRangefinder) });
+        if (rifle) w.AddComponent(d, new WeaponDeviceAim());
         w.AddComponent(d, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = PanelNetId });
         w.AddComponent(d, new PossessedBy { StationNodeId = (StationId)0, Mode = PossessionMode.Operated, Epoch = 1 });
         w.AddComponent(d, new DevicePose { Orientation = Quaternion.Identity, FovDegrees = 7f });
@@ -188,6 +198,47 @@ public sealed partial class PossessionStationTests
     /// ⭐ D-123 — LOOK while RMB is held: the cursor captured and the drag turning the look; released, the cursor comes back where it was and the mouse no longer
     /// looks (POINT). The arrows turn it finely. 🔴 Red-proof (compiles): no <c>SetMousePosition</c> on release ⇒ red.
     /// </summary>
+    /// <summary>
+    /// ⭐⭐ SD-S7 R-1 (devices §3.13g D-197, mockup <c>devices-hud-rifle.svg</c> panels 33–36) — a WEAPON device's view opens in WEAPON mode: the cursor captured, the mouse turns the
+    /// look with no RMB, LMB held is the device's TRIGGER (a press, then the held level) and fires nothing of the body's, no chip is hovered; the type's hotkey still presses (Y steps
+    /// the MODE lever); P toggles POINT, where the trigger is let go and the cursor is free again. 🔴 Red-proofs (compile): the Hold call dropped ⇒ no TRIGGER press ⇒ red; the
+    /// view opening in POINT ⇒ red.
+    /// </summary>
+    [Fact]
+    public void SDS7_ARifleView_OpensInWeaponMode_LmbIsItsTrigger_PTogglesPoint()
+    {
+        using var r = BoundToADevice(rifle: true);
+        Assert.True(r.Driver.Panel.IsWeaponDevice);
+        Assert.True(r.Driver.Panel.WeaponMode);
+
+        float yaw0 = r.Driver.Yaw;
+        var aim = new Input { MousePosition = PanelRig.Range, MouseDelta = new Vector2(80f, 0f) };
+        r.Frame(aim);
+        Assert.True(aim.Locked);                                               // WEAPON: the cursor captured …
+        Assert.True(r.Driver.Yaw < yaw0);                                      // … and the mouse aims, no RMB
+        Assert.Null(r.Driver.Panel.Hovered);                                   // nothing on the HUD is hovered
+
+        var fire = r.Frame(new Input { MousePosition = PanelRig.Range, LeftPressed = true, LeftDown = true });
+        Assert.Equal((byte)1, r.Input.Presses[0]);                             // LMB: the TRIGGER pressed …
+        Assert.Equal(1, r.Input.Held & 1);                                     // … and held
+        Assert.Equal((byte)0, fire.ShotSeq);                                   // the body fires nothing of its own
+        Assert.Equal(0, fire.Trigger);
+        Assert.Equal(0L, r.Driver.Panel.Clicks);                               // no chip clicked
+
+        var lever = new Input { LeftDown = true }; lever.Pressed.Add((int)Raylib_cs.KeyboardKey.Y);
+        r.Frame(lever);
+        Assert.Equal((byte)1, r.Input.Switches[0]);                            // Y: the MODE lever steps (SAFE → SINGLE)
+
+        var toggle = new Input { LeftDown = true }; toggle.Pressed.Add((int)Raylib_cs.KeyboardKey.P);
+        r.Frame(toggle);
+        Assert.False(r.Driver.Panel.WeaponMode);                               // P: POINT
+        Assert.Equal(0, r.Input.Held & 1);                                     // the held trigger let go
+        var point = new Input { MousePosition = PanelRig.Range };
+        r.Frame(point);
+        Assert.False(point.Locked);                                            // the cursor free again
+        Assert.Equal((byte)1, r.Input.Presses[0]);                             // no new trigger press in POINT
+    }
+
     [Fact]
     public void SDS5v_RmbLook_CapturesTheCursor_TurnsTheLook_AndGivesTheCursorBack()
     {

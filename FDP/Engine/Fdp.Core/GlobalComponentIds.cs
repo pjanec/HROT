@@ -1009,9 +1009,10 @@ namespace Fdp.Core
         public const int FireControl = 289;
 
         /// <summary><c>WeaponDeviceAim</c> — ⭐ SD-S7 R-1 (CE-4783; DESIGN_Simulated_Devices §3.13g D-186 / D-196): a RIFLE DEVICE's trigger state on ITSELF (the press count,
-        /// the held trigger, the MODE lever, its steadiness), read by the man's brain (<c>OperatorControlBehavior</c>) which fires HIS weapon. ⭐ 280 — listed FREE by
-        /// <c>ComponentIdCatalogueTests</c> (2026-11-30).</summary>
-        public const int WeaponDeviceAim = 280;
+        /// the held trigger, the MODE lever, its steadiness), read by the man's brain (<c>OperatorControlBehavior</c>) which fires HIS weapon. ⭐ 108 — listed FREE by
+        /// <c>ComponentIdCatalogueTests</c> AND used by no <c>[ComponentId]</c> fixture anywhere (2026-11-30). ⚠ Not 280 (first taken): 280 is a SimHost test fixture's
+        /// (<c>EditLoadClusterOpHandlerTests</c>) and the rifle rails register both ⇒ "Component ID collision" by test order.</summary>
+        public const int WeaponDeviceAim = 108;
 
         /// <summary><c>GuidedFlight</c> - SD-S4 (sec 3.13b D-88): the flight of the round a fire-control device launched, written ON THE DEVICE by the MUSCLE (the launch echo, the round,
         /// whether it flies). NOTE: 459 - listed FREE AND used by no test fixture (2026-11-28; 457 / 458 are fixtures').</summary>

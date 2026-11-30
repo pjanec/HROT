@@ -102,7 +102,7 @@ namespace Fdp.Toolkit.Combat.Tests
             // ⭐ CE-2180 + RaisedAt (double, Pack = 1) = 58, ⭐ CE-3235 + FuzeSeconds (float) = 62, ⭐ CE-3236 + BurnSeconds (float) = 66,
             // ⭐ Q94 A-1 (R-3018) + RequestId (uint) = 70, ⭐ CE-2326 (R-3030) + BodyStance (byte) = 71.
             // A LOCAL event — the wire (WeaponFireRequest) is mapped field by field.
-            Assert.Equal(98, Marshal.SizeOf<WeaponFireIntent>());   // SD-S4c (D-175) + AimMode (byte, 1) = 86; SD-S4b (D-95) + Device (Entity, 8) + DeviceSeq (uint, 4) = 98;  ⭐ CE-4155 — + OriginalShooter (Entity, 8) · ⭐ CE-11033 (R-11013) + BurstId (uint) + BurstRounds, BurstIndex (bytes) = 6
+            Assert.Equal(99, Marshal.SizeOf<WeaponFireIntent>());   // ⭐ SD-S7 R-1 (D-193) + Human (byte, appended) = 99;   // SD-S4c (D-175) + AimMode (byte, 1) = 86; SD-S4b (D-95) + Device (Entity, 8) + DeviceSeq (uint, 4) = 98;  ⭐ CE-4155 — + OriginalShooter (Entity, 8) · ⭐ CE-11033 (R-11013) + BurstId (uint) + BurstRounds, BurstIndex (bytes) = 6
         }
 
         /// <summary>

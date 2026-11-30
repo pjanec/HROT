@@ -2510,6 +2510,52 @@ no table. The zero is one angle, solved by the same integrator, and the trainee'
 | the replica adapter (D-187 / D-189: tracked position, stance bands) is NOT in these slices | the marksmanship design's "later" row; the crosshair mode is the test path the user asked for (*"no shortcuts … the whole chain even in the test mode"*) |
 | SD-S8 (the weapon sight and the cockpit as view sources — formerly also called SD-S7) is a SEPARATE slice | CE-4786, not dispatched; it is what blocks the cabin's shared view (CE-4751) |
 
+##### 3.13g-B1 — R-1 AS BUILT *(backend, `2026-11-30`; CE-4783)*
+
+```mermaid
+classDiagram
+  direction LR
+  class VirtualPanelAdapter { <<EXISTS, + WEAPON mode>> IsWeaponDevice · WeaponMode (P) · LMB ⇒ Encoder.Hold(TRIGGER) · cursor locked }
+  class PossessionStation { <<EXISTS>> DrawWeaponBanner: WEAPON / POINT }
+  class RifleBehavior { <<new, device tick>> presses · MODE switch · DeviceLooks.Follow · Steady · Write }
+  class RifleState { <<new UnitMemory>> Mode · Shots · Refused · TriggerHeld · Steadiness · ShotSteadiness }
+  class WeaponDeviceAim { <<new component 108, on the device>> Seq · Held · Mode · Steadiness · ShotSteadiness }
+  class RifleDevices { <<new>> Of(man) · BorePoint(device) }
+  class OperatorControlBehavior { <<EXISTS>> the rifle branch: Operator Human, Point = BorePoint }
+  class WeaponFireIntent { <<EXISTS>> + Human (appended, on the wire) }
+  class FireProcessingSystem { <<EXISTS>> Human ⇒ σ = 0 }
+  class RifleHudGizmo { <<new>> crosshair · MODE · SHOTS · STEADY · chips TRIGGER (LMB) · MODE (Y) }
+  VirtualPanelAdapter --> RifleBehavior : the device frame
+  RifleBehavior --> RifleState
+  RifleBehavior --> WeaponDeviceAim : writes on ITSELF
+  OperatorControlBehavior ..> RifleDevices
+  RifleDevices ..> WeaponDeviceAim : declared read
+  OperatorControlBehavior --> WeaponFireIntent : FireAtPointExecutor.ShootAtPoint(human 1)
+  WeaponFireIntent --> FireProcessingSystem
+  RifleHudGizmo ..> RifleState : reads
+```
+
+*What the picture shows that prose hid: the station change is one adapter mode, the device writes only itself, and the man's brain is the only writer of a fire
+intent — the test path and the replica path will differ in the adapter box alone.*
+
+| as built — ⛔ = deviates from the text above, and why | file |
+|---|---|
+| TKB **649** "Rifle device": `Look = Box`, `WeaponDevice = true`, elements `Button("TRIGGER")` · `Switch("MODE", 3, "Y")`, hidden from the palette. ⛔ No `Safety` switch and no `MagRelease`: D-196's one MODE lever (SAFE · SINGLE · AUTO) holds the safety; `MagRelease` is R-3's | `NedTkbCatalog`, `TkbEntityTypes.Device_Rifle` |
+| `WeaponDeviceAim` = component **108** (⚠ first taken as 280 — a SimHost fixture's id; the rails' "Component ID collision" by test order found it). Created with the device (`DeviceDefDto.WeaponDevice`, D-198), ⛔ NOT replicated: the man's brain and the device run on one node (the device's brain node) | `GlobalComponentIds`, `DeviceTkbTranslator` |
+| `RifleBehavior.Tick`: presses → the MODE lever (`Switches[0] % 3`) → `DeviceLooks.Follow` → STEADY → a press on SAFE or in a PAUSE is `Refused` (DCP-3, never fired at resume), else `Shots` += presses → `WeaponDeviceAim` on change (`Held` only on AUTO on a live frame) | `Devices/Rifle/RifleBehavior.cs` |
+| ⭐ STEADY (D-190): an exponential estimate on sim time, time constant = the 1 s window ÷ 3, rounded to 0.01 mil; ⛔ its rotation is the device's OWN `SimTransform` ∘ `DevicePose` — never `DevicePoses.TryWorld`, whose eye position reads the CARRIER (📌 `ParallelReadCheck` threw on Health under `HROT_READ_CHECK=1`) | same |
+| the man's brain: `RifleDevices.Of` (his operated device carrying `WeaponDeviceAim`) ⇒ `Operator = 5` (Human), the point = the bore line 1000 m out (`RifleDevices.BorePoint`), SINGLE = one round per `Seq` step, AUTO = held. ⭐ Declared reads: `WeaponDeviceAim`, `DevicePose` and ⭐ `PossessedBy` (📌 also found by the read check) | `OperatorControlBehavior`, `BrainReads` |
+| `WeaponFireIntent.Human` + `WeaponFireRequest.Human` APPENDED (egress / ingress) ⇒ `FireProcessingSystem` σ = 0 | `WeaponFireEvents.cs`, `FireInteractionMessages.cs` |
+| ⭐ D-197: `VirtualPanelAdapter` WEAPON mode — a weapon device's view OPENS in it; the mouse always aims, the cursor is captured, LMB held = `Encoder.Hold(TRIGGER)`, nothing hovered or clicked, the type's hotkeys still press; **`P`** (`EmbodiedKeys.WeaponMode`) toggles POINT, where the trigger is let go. The banner *"WEAPON — LMB fires"* / *"POINT — LMB clicks the HUD"* is the STATION's (`DrawWeaponBanner`) | `VirtualPanelAdapter.cs:67-142`, `PossessionStation.cs:591, 752` |
+| the HUD (mockup 33–35): ⛔ the title is "RIFLE" (no weapon name — the device does not know the mount's type name in slice 1); the chips use the one device-chip measure (`RangefinderHudGizmo.TextWidth + 34`), not the mockup's hand widths | `Devices/Rifle/RifleHudGizmo.cs` |
+| the shot row's zone: `CombatReport` adds `ring` (`ArcheryScoring.RingAt` on a strike) ⇒ a `where: {ring: [">=", 8]}` row | `CombatReport.cs` |
+| ⭐ the scenario grammar gains `{"ui": {"button": "left"}}` — a click where the pointer is (cross-lane, the ui lane's `ScenarioChecks` / `DebugApiService.RunUiAction`, said in the commit) | `ScenarioChecks.cs`, `DebugApiService.UiInput.cs` |
+
+**Scenarios:** `dv-rifle-crosshair` (the scripted station: SAFE refused · SINGLE one round, human, ring ≥ 8 · STEADY < 0.5 mil · AUTO a burst) ·
+`dv-rifle-window` (the windowed twin: menu possess · B · LMB on SAFE · Y · LMB · P · LMB in POINT fires nothing).
+**Rails:** `RifleDeviceTests` (SimHost) · `FireProcessingSystemTests.SDS7_*` · the wire rails · `PossessionStationTests.SDS7_*` · `RifleHudGizmoTests` (Player) ·
+`RifleHudFrameRail` (xvfb, panels 33–35) · `ScenarioChecksTests.CE1996_*` (the `button` row).
+
 ### 3.14 What the capability cleanup already built *(`2026-11-27`, docs/DESIGN_Capability_Components.md C0–C4)*
 
 🔒 User: *"once we feel that it's right and that it's easy to extend, then it's time to start implementing the whole device stuff"*. The cleanup
