@@ -239,6 +239,8 @@ public sealed class EquipmentRails
             // ⭐ CE-4735 (E-43 layer ②) — a replica with its OWN params, so tr-device-params-layers can see the replica layer and the check-in over it
             new ReplicaRow("B-V02", "Binoculars 2 (virtual, preset 10x)", "binoculars", 641, true, null, null, Samples.Json("{\"type\": \"virtual\"}"), null, 1, Samples.Json("{\"zoom\": 10}")),
             new ReplicaRow("B-V03", "Binoculars 3 (virtual, preset 10x)", "binoculars", 641, true, null, null, Samples.Json("{\"type\": \"virtual\"}"), null, 1, Samples.Json("{\"zoom\": 10}")),
+            // ⭐ tr-checkin-replica-inactive — a replica marked out of service (E-27): a check-in naming it is refused ReplicaInactive
+            new ReplicaRow("B-X01", "Binoculars (virtual, OUT OF SERVICE)", "binoculars", 641, false, null, null, Samples.Json("{\"type\": \"virtual\"}"), null, 1),
         });
         Directory.CreateDirectory(Path.Combine(root, "equipment"));
         File.WriteAllBytes(Path.Combine(root, EquipmentCatalog.StationsPath), TrainingJson.ToBytes(stations));

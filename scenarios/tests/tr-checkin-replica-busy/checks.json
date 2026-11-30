@@ -1,0 +1,85 @@
+{
+  "$doc": "tr-checkin-replica-busy: live; no golden.",
+  "runFor": 10,
+  "live": true,
+  "do": [
+    {
+      "name": "bound",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "A",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            "B-V01"
+          ]
+        }
+      }
+    },
+    {
+      "name": "B",
+      "at": 3,
+      "training": {
+        "checkIn": {
+          "station": "cabin-1",
+          "trainee": {
+            "militaryId": "DEV-002"
+          },
+          "replicas": [
+            "B-V01"
+          ]
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "A is accepted",
+      "on": "training",
+      "path": "refusal(A).code",
+      "op": "==",
+      "value": null,
+      "after": "A",
+      "atEnd": true
+    },
+    {
+      "name": "A's man spawns",
+      "on": "field",
+      "who": "trainee:A",
+      "path": "TraineeOf.TraineeKey",
+      "op": "==",
+      "value": "dev-trainee-1",
+      "after": "A"
+    },
+    {
+      "name": "B is refused ReplicaBusy",
+      "on": "training",
+      "path": "refusal(B).code",
+      "op": "==",
+      "value": "replicaBusy",
+      "after": "B",
+      "atEnd": true
+    },
+    {
+      "name": "B-V01 stays held",
+      "on": "training",
+      "path": "replica(B-V01).heldBy",
+      "op": "!=",
+      "value": null,
+      "after": "B",
+      "atEnd": true
+    }
+  ]
+}

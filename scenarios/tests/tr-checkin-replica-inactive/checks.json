@@ -1,0 +1,53 @@
+{
+  "$doc": "tr-checkin-replica-inactive: live; no golden.",
+  "runFor": 10,
+  "live": true,
+  "do": [
+    {
+      "name": "bound",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            "B-X01"
+          ]
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "refused ReplicaInactive",
+      "on": "training",
+      "path": "refusal(ci).code",
+      "op": "==",
+      "value": "replicaInactive",
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "no man is spawned for him",
+      "never": {
+        "on": "field",
+        "who": "trainee:ci",
+        "path": "TraineeOf.TraineeKey",
+        "op": "==",
+        "value": "dev-trainee-1"
+      }
+    }
+  ]
+}
