@@ -10,6 +10,11 @@ related-designs:
   - ../../designs/training/DESIGN_Training_Feature_Scenarios.md — §4.2 / §4.3 / §4.5, the scenarios that decide DONE
 -->
 
+> ⭐⭐ **CURRENT WORK (user, `2026-11-30`): [`HANDOFF_Coordinator_To_Backend_Rifle_Device.md`](HANDOFF_Coordinator_To_Backend_Rifle_Device.md)** — the RIFLE DEVICE, R-1 → R-2 → R-3 (CE-4783…CE-4785). The training
+> handoff below is DONE but for its blocked rows (CE-4751 / SD-S8). A wake-up continues the RIFLE queue:
+> - ✅ R-1 step 0 — the weapon-mode mockup `mockups/devices-hud-rifle.svg` (panels 33–36), `df75f7755`.
+> - ⏳ R-1 build — the findings re-measured against today's code (in progress), then the device type, `WeaponDeviceAim`, the weapon mode, `Human` on the fire intent, `dv-rifle-crosshair`.
+
 # STATUS — training stages 5, 6, 8 *(lane `backend`)*
 
 ⭐ Built first on `exp/agg-backend` (`7739de191`, `08dee07cc`, coordinator merged at `ce2b17606`); 🔒 user `2026-11-29`: *"i need you to work on the backend
