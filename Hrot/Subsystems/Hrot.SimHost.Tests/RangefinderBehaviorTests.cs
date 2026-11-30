@@ -482,7 +482,9 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>The DEVICE TICK starts a device's behaviour WITH its <see cref="DeviceParams"/> (instead of <c>{}</c>): binoculars made with <c>{"zoom":10}</c>
-        /// start at the 10× step; with none, at the type's default step (`tr-device-params-layers` ①). 🔴 Mutation: the tick passing "{}" ⇒ the default step ⇒ red.</summary>
+        /// start at the 10× step; with none, at the type's default step (`tr-device-params-layers` ①). ⭐ A scenario-PLACED device's own params (<see cref="DeviceParamsTranslator"/>,
+        /// user 2026-11-30) start it at 5× and save back as the same object; a typo there is refused at the start (it runs nothing). 🔴 Mutations: the tick passing "{}" ⇒
+        /// the default step ⇒ red; the strict check removed ⇒ the typo device runs ⇒ red.</summary>
         [Fact]
         public void CE4735_TheDeviceTick_StartsTheBehaviourWithItsParams()
         {
@@ -507,9 +509,26 @@ namespace Hrot.SimHost.Tests
                 }
                 var ten = Binoculars("{\"zoom\": 10}");
                 var plain = Binoculars(null);
+                // ⭐ CE-4735 (user 2026-11-30) — a scenario-PLACED device's own params arrive through the translator ("DeviceParams": {"zoom": 5})…
+                var placed = w.CreateEntity();
+                w.AddComponent(placed, new BehaviorState());
+                w.SetAuthority<BehaviorState>(placed, true);
+                w.AddComponent(placed, new DeviceInfo { DeviceType = 641, Behavior = new FixedString64(BehaviorNames.DeviceBinoculars) });
+                var translator = new DeviceParamsTranslator();
+                translator.Inject(w, placed, new Dictionary<string, object> { [DeviceParamsTranslator.Key] = System.Text.Json.Nodes.JsonNode.Parse("{\"zoom\": 5}")! }, null!);
+                // …and a TYPO there is refused STRICTLY at the device's start: it runs nothing (never a silent default)
+                var typo = Binoculars("{\"zooom\": 5}");
                 for (int i = 0; i < 3; i++) { w.Tick(); w.Bus.SwapBuffers(); devices.Execute(w, 1f / 60f); }
                 Assert.Equal(2, UnitMemory.Get<Hrot.AI.Behaviors.Devices.Binoculars.BinocularsState>(w, ten).Zoom);   // 10× = step 2
                 Assert.Equal(Hrot.AI.Behaviors.Devices.Binoculars.BinocularsZoom.DefaultStep, UnitMemory.Get<Hrot.AI.Behaviors.Devices.Binoculars.BinocularsState>(w, plain).Zoom);
+                Assert.Equal(0, UnitMemory.Get<Hrot.AI.Behaviors.Devices.Binoculars.BinocularsState>(w, placed).Zoom);   // 5× = step 0, from its entity's params
+                Assert.Equal(1, UnitMemory.Get<Hrot.AI.Behaviors.Devices.Binoculars.BinocularsState>(w, placed).Ready);
+                Assert.Equal(BehaviorIds.None, w.GetComponentRO<BehaviorState>(typo).ActiveBehaviorHash);
+                Assert.Equal(1, devices.Refused);
+                // the placed device's params SAVE back as the same object (a load + a save keep them); a device with none saves no key
+                var saved = translator.Extract(w, placed, null!);
+                Assert.Equal("{\"zoom\":5}", ((System.Text.Json.Nodes.JsonObject)saved[DeviceParamsTranslator.Key]).ToJsonString());
+                Assert.False(translator.CanTranslate(w, plain));
             }
             finally { w.Dispose(); }
         }

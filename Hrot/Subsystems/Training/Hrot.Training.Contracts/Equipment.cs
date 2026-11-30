@@ -47,7 +47,9 @@ public sealed record ReplicasFile(int SchemaVersion, ReplicaRow[] Replicas);
 /// is HELD is the service's runtime state (E-6), never written here.</summary>
 public sealed record ReplicaRow(
     string Id, string Name, string Kind, long DeviceType, bool Active,
-    ReplicaTrackerRow? Tracker, JsonElement? Calibration, JsonElement? Driver, JsonElement? Maintenance, int Version)
+    ReplicaTrackerRow? Tracker, JsonElement? Calibration, JsonElement? Driver, JsonElement? Maintenance, int Version,
+    // ⭐ CE-4735 (E-43 layer ②) — the device params that belong to THIS physical replica (an object of its device behaviour's params); the check-in's for it override
+    JsonElement? Params = null)
 {
     /// <summary>The driver's <c>type</c> (<c>virtual</c> = no hardware, E-19); null when the row has none.</summary>
     [System.Text.Json.Serialization.JsonIgnore] public string? DriverType => Driver is { ValueKind: JsonValueKind.Object } d && d.TryGetProperty("type", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
@@ -126,7 +128,7 @@ public sealed class EquipmentCatalog
 
     /// <summary>⭐ The service's view of replica <paramref name="id"/>; null when unknown.</summary>
     public ReplicaDef? ToReplicaDef(string id)
-        => Replica(id) is { } r ? new ReplicaDef(r.Id, r.Kind, r.DeviceType, r.Active, r.Driver, r.Calibration) : null;
+        => Replica(id) is { } r ? new ReplicaDef(r.Id, r.Kind, r.DeviceType, r.Active, r.Driver, r.Calibration, r.Params) : null;
 
     /// <summary>The two files' bytes (either may be null: absent) parsed and validated as a pair. ⛔ No file IO here (<c>Store_OnlyTheStoreTouchesFiles</c>): the
     /// caller reads <see cref="StationsPath"/> / <see cref="ReplicasPath"/> under its training root (the store, or the deploy server's host). A file that does
@@ -207,6 +209,7 @@ public sealed class EquipmentCatalog
             if (string.IsNullOrWhiteSpace(r.Kind)) e.Add($"{at}: has no kind.");
             if (r.DeviceType <= 0) e.Add($"{at}: has no deviceType (the device TKB type created for it).");
             if (r.Version < 1) e.Add($"{at}: version must be at least 1.");
+            if (r.Params is { } rp && rp.ValueKind is not (JsonValueKind.Object or JsonValueKind.Null)) e.Add($"{at}: params must be an object (the device behaviour's params).");
             if (r.DriverType is null) e.Add($"{at}: has no driver.type (\"virtual\" for one with no hardware).");
             else if (r.IsVirtual && r.Tracker is not null) e.Add($"{at}: a virtual replica has no tracker.");
             else if (!r.IsVirtual && r.Tracker is null) e.Add($"{at}: a hardware replica needs its tracker (id and hub).");

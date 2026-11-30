@@ -14,7 +14,9 @@
       "trackerHub": null,
       "trackerCalibration": null,
       "rack": [
-        "B-V01"
+        "B-V01",
+        "B-V02",
+        "B-V03"
       ],
       "checkIn": {
         "screen": true,

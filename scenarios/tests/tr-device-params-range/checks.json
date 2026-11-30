@@ -23,11 +23,13 @@
             "militaryId": "DEV-001"
           },
           "replicas": [
-            "B-V01"
-          ],
-          "params": {
-            "zoom": 99
-          }
+            {
+              "id": "B-V01",
+              "params": {
+                "zoom": 99
+              }
+            }
+          ]
         }
       }
     }

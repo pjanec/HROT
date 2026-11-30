@@ -121,6 +121,9 @@ public sealed partial class TrainingService
         else if (r.Position is not null)
             return No<CheckInInfo>(RefusalCode.UnknownPosition, $"{r.Station} has no position '{r.Position}'.");
 
+        // ⭐ CE-4735 (E-43 layer ③, user 2026-11-30 "per concrete device") — the check-in's params are keyed by REPLICA id (a cabin's by POSITION, E-56): never one blob for every device
+        if (DeviceParamsLayers.ShapeProblem(r.Params, r.Replicas, position?.Name) is { } paramsWhy) return No<CheckInInfo>(RefusalCode.InvalidInput, paramsWhy);
+
         // replicas: all checked before one is held (a refusal holds nothing)
         var infos = new List<ReplicaInfo>();
         foreach (string id in r.Replicas ?? Array.Empty<string>())
@@ -131,7 +134,7 @@ public sealed partial class TrainingService
             var holder = _checkIns.FirstOrDefault(c => Live(c) && c.Info.Replicas.Any(x => x.Id == id));
             if (holder is not null)
                 return No<CheckInInfo>(RefusalCode.ReplicaBusy, $"{rep.Kind} replica {id} is held by {holder.TraineeName} at {holder.Info.Station} since {holder.Info.CheckedInUtc.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)}.");
-            infos.Add(new ReplicaInfo(id, rep.Kind, rep.DeviceType, rep.Driver, rep.Calibration, r.Params, true));
+            infos.Add(new ReplicaInfo(id, rep.Kind, rep.DeviceType, rep.Driver, rep.Calibration, DeviceParamsLayers.ForReplica(rep.Params, r.Params, id), true));   // ⭐ CE-4735 — the replica's own ← the check-in's for it
         }
 
         // his session: the one he already has at this station, or a new one (no PIN at the station: E-7)

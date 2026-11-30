@@ -13,7 +13,8 @@
         "type": "virtual"
       },
       "maintenance": null,
-      "version": 1
+      "version": 1,
+      "params": null
     },
     {
       "id": "RF-V01",
@@ -27,7 +28,42 @@
         "type": "virtual"
       },
       "maintenance": null,
-      "version": 1
+      "version": 1,
+      "params": null
+    },
+    {
+      "id": "B-V02",
+      "name": "Binoculars 2 (virtual, preset 10x)",
+      "kind": "binoculars",
+      "deviceType": 641,
+      "active": true,
+      "tracker": null,
+      "calibration": null,
+      "driver": {
+        "type": "virtual"
+      },
+      "maintenance": null,
+      "version": 1,
+      "params": {
+        "zoom": 10
+      }
+    },
+    {
+      "id": "B-V03",
+      "name": "Binoculars 3 (virtual, preset 10x)",
+      "kind": "binoculars",
+      "deviceType": 641,
+      "active": true,
+      "tracker": null,
+      "calibration": null,
+      "driver": {
+        "type": "virtual"
+      },
+      "maintenance": null,
+      "version": 1,
+      "params": {
+        "zoom": 10
+      }
     }
   ]
 }
