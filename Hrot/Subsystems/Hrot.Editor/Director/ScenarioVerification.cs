@@ -1579,6 +1579,13 @@ namespace Hrot.Editor.Director
         /// </summary>
         public void Observe(double rel)
         {
+            // ⭐ R-3120 DCP-5 — a verify run's paused frames move the device clock a FIXED step (1/60 s), so `atPausedFrame: N` is a reproducible input time
+            if (_w.InputWorld is { } iw)
+            {
+                var clock = Fdp.Toolkit.Behavior.Devices.DeviceClock.Of(iw);
+                if (!_clockFixed) { clock.FixedPauseStep = VerifyPausedStep; _clockFixed = true; }
+                clock.Advance(iw, this);   // ⭐ a no-op where the world's device tick advances it; the advancer where the devices tick on another node (a cluster run)
+            }
             bool paused = _pauseLeft > 0;
             if (paused)
             {
@@ -1597,6 +1604,9 @@ namespace Hrot.Editor.Director
 
         // ⭐ S1e-2 — the pause in progress: frames still to hold, the paused frame we are on, the pause's name (recorded on its first paused frame)
         private int _pauseLeft, _pausedFrame;
+        /// <summary>⭐ R-3120 DCP-5 — the device clock's step per paused frame in a verify run (s).</summary>
+        public const double VerifyPausedStep = 1.0 / 60.0;
+        private bool _clockFixed;
         // ⭐ SD-S5v — a do: click reads the HUD too (its PanelButtons): the gizmo feed must be drawing when the click lands
         private bool _readsHud => _hudChecks ??= _checks.Expect.Any(e => e.Cue.On == "hud") || _checks.Anchors.Values.Any(c => c.On == "hud")
                                               || _checks.Do.Any(a => a.Station?.Kind == "click");

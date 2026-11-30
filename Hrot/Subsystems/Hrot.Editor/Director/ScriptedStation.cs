@@ -99,6 +99,9 @@ namespace Hrot.Editor.Director
             _possess = possess ?? throw new ArgumentNullException(nameof(possess));
             _hudFrame = hudFrame;
             _control = control;
+            // ⭐ R-3120 DCP-7 — the station's encoder on its world's DEVICE clock (sim time running, the wall — or the verify run's fixed step — paused): its heals
+            //   and the device's merge then share one clock, so a run's input timing does not depend on how fast it steps. A rail sets its own after this.
+            _encoder.Clock = () => _world() is { } w ? DeviceClock.Of(w).Now : 0d;
         }
 
         /// <summary>
@@ -297,6 +300,7 @@ namespace Hrot.Editor.Director
         public void Frame(double rel)
         {
             if (_world() is not { } w) return;
+            DeviceClock.Of(w).Advance(w, this);   // ⭐ R-3120 — a no-op unless nothing else advances this world's device clock (HTTP scripting, devices on another node)
             if (_body != 0 && _drivesBody) SendBody(w);   // ⭐ SD-S5e — the walk's frames (only on change; only with a body)
             int n = Sources(w, out var station);
             if (n == 0) return;

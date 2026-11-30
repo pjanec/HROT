@@ -13,8 +13,8 @@ namespace Hrot.Editor.Director
     /// <see cref="DeviceInputSource.Replica"/> — so the device's <see cref="DeviceInputBinding"/> and its source priority are what is tested. ONE encoder per
     /// replica id, flushed every run frame like the scripted station's; <c>drop: true</c> stops flushing (the feed goes silent — no zero frame), so the binding
     /// falls to NoSignal after <see cref="DeviceInputMerge.SignalSeconds"/>.
-    /// <para>⚠ <c>SignalSeconds</c> and the encoder's heal are WALL seconds (the device tick's <c>Merge.Clock</c>, not reachable from here), so the TIME at which
-    /// <i>no signal</i> shows varies with how fast the run steps; the OUTCOME does not. Main thread.</para>
+    /// <para>⭐ R-3120 DCP-7 — the feed's encoder and the device's merge run on ONE clock, the world's <see cref="DeviceClock"/> (sim time running; a verify
+    /// run's fixed step per paused frame), so <i>no signal</i> shows at a reproducible time, paused or not. Main thread.</para>
     /// </summary>
     public sealed class ReplicaFeeds
     {
@@ -54,6 +54,7 @@ namespace Hrot.Editor.Director
                 var device = DeviceOf(w, a.Id);
                 if (device.IsNull) return $"no device serves replica '{a.Id}' (a check-in with that replica makes one)";
                 _feeds[a.Id] = feed = new Feed { Device = device };
+                feed.Encoder.Clock = () => _world() is { } cw ? DeviceClock.Of(cw).Now : 0d;   // ⭐ R-3120 DCP-7 — the device clock, as the merge's
             }
             else if (!w.IsAlive(feed.Device)) { var again = DeviceOf(w, a.Id); if (again.IsNull) return $"the device of replica '{a.Id}' is gone"; feed.Device = again; }
 

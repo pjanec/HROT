@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
-updated: 2026-11-30 (DCP-S1 built)
-build-state: BUILDING — DCP-S1 built; DCP-S2 next (user, `2026-11-30`: "approved … yes write as a design" — R-3120)
+updated: 2026-11-30 (DCP-S1, DCP-S2 built)
+build-state: BUILT — DCP-S1 and DCP-S2 (user, `2026-11-30`: "approved … yes write as a design" — R-3120)
 current-answer: §2 (the diagrams) · §3 (the decisions DCP-1 … DCP-7) · §5 (the slices and their scenarios)
 stale-below: nothing yet
 known-rot: none
@@ -147,7 +147,7 @@ wall clock; DCP-6 makes the merge's window wall-equivalent so it stays heard at 
 | **DCP-4** | ⭐ **the device clock:** `Now = TotalTime + PausedSum`; on a paused frame `PausedSum += step`. Running ⇒ it moves with SIM time at the sim rate; paused ⇒ with the wall. Monotone across pause / resume | 🔒 user: *"in non-pause they use simulation time (might be at different rate than realtime)"* |
 | **DCP-5** | ⭐ **the paused step:** live = the wall delta since the last frame (`Stopwatch`, capped 0.25 s); a VERIFY run = `FixedPauseStep` = 1/60 s per paused frame, set by `ScenarioVerification` | ⚠ measured: `GlobalTime.UnscaledDeltaTime` is **0 in pause** (`SteppingTimeController.cs:107`) — no wall delta exists in the world. A fixed step makes `atPausedFrame: N` = N/60 device seconds, reproducible |
 | **DCP-6** | ⭐ **the signal window is wall-equivalent:** `SignalSeconds × Rate`, `Rate = TimeScale` while advancing (≥ 1), 1 in pause | a REMOTE encoder heals every 1 s of WALL; at 4× sim, 2 sim seconds = 0.5 wall s ⇒ a healthy replica would flicker "no signal" |
-| **DCP-7** | ⭐ **ONE owner:** `DeviceTickSystem.Clock`; an in-process encoder (`ScriptedStation`, `VirtualPanelAdapter`, `HandlesLookAdapter`) is handed `() => clock.Now` by its host; a backwards jump (load / seek) re-bases the merge's stamps (`Merge.Forget` all) | *"one owner per piece of state"*; the threaded presentation reads a `volatile` double published once per frame — 0 B (R-2084) |
+| **DCP-7** | ⭐ **ONE owner, ONE advancer:** `DeviceClock.Of(world)`; the world's device tick advances it (`Advance(w, this, deviceTick: true)` — always takes it over); a world with NO device tick (the editor of a `--mode all` run: the devices tick on another node) is advanced by the first station host that asks (the verifier, else a scripted station), once per frame — any other caller is a no-op. In-process encoders (`ScriptedStation`, `ReplicaFeeds`) read it by default; the merge is bound to it by the device tick unless a rail set its own clock. A backwards jump (load / seek) ⇒ `Merge.ForgetAll`, and an encoder whose clock went back heals at once | *"one owner per piece of state"*. ⚠ AS BUILT: the advancer rule was added after 📌 the live `tr-device-replica-drop` failed — the editor's clock stood at 0 in a cluster run, so the fake replica's encoder never healed |
 
 **Rejected:** sim time for the input timers — a held field never lets go in pause, a dropped replica never reads no signal · wall everywhere — a
 verify run is not reproducible and the timers ignore the sim rate · keeping LASE queued — the user ruled the beam lights · a general pause queue for
@@ -169,6 +169,7 @@ device requests — R-3116.
 | `Fdp.Toolkits/Behavior/Devices/DeviceClock.cs` *(new)* | DCP-4 / DCP-5 / DCP-6 |
 | `DeviceTickSystem.cs` | owns `Clock`; `BeforeDeviceTick` advances it first; `Merge.Clock = () => Clock.Now` |
 | `DeviceInput.cs` (`DeviceInputMerge`) | the window × `Rate`; `ForgetAll` on a backwards `Now` |
+| `DeviceInputEncoder.cs` | ✅ AS BUILT, added: a due HEAL always sends — an empty heartbeat when the source owns nothing to repeat. 📌 Measured: a press-only fake replica read no signal 2 s after its last press once the window ran on the device clock; it had passed only while the window was wall time and the run stepped faster than the wall. "Heard" is liveness (TST-16: a quiet live replica stays heard) |
 | `DesignatorBehavior.cs` ⑥ | ✅ `StartLase` on any frame; `DesignatorState.Queued` removed, and the HUD's `queued` tag; mockup panel 19 is now *paused, lasing* (`scripts/gen-devices-designator-mockup.py`), rails `DCP2_*` (`DesignatorBehaviorTests`, `DesignatorHudGizmoTests`), frame rail panel `19-paused-lasing` |
 | `ScriptedStation.cs` · `VirtualPanelAdapter` host | the encoder's clock from the device tick |
 | `ScenarioVerification.cs` | `FixedPauseStep = 1/60` for the run |
@@ -179,9 +180,9 @@ device requests — R-3116.
 |---|---|---|
 | **DCP-S1** LASE in pause ✅ BUILT `2026-11-30` | `dv-ltd-procedure` (amended, generator `scripts/gen-devices-scenarios.py`) | paused frame 60: `Phase = Lasing`, `RangePreview = 1` (its spot a Preview), `Designating = 0`; never designated on a paused frame; first sample after the pause: still `Lasing` (the timer stood), `RangePreview = 0`, designating; the HUD says LASING at paused frame 60 |
 | | ⛔ ~~`dv-ltd-lase-in-pause`~~ — **folded into `dv-ltd-procedure` as built** | the procedure already presses LASE in a 120-frame pause and judges the frames after it; a second scenario would repeat it |
-| **DCP-S2** the device clock | `tr-device-replica-drop` (amended: the drop inside a pause) | replica heard → pause → feed stops → `DeviceInputBinding.Heard = 0` by paused frame 150 (2.5 device s), never before frame 120 |
-| | `dv-held-look-in-pause` *(new)* | a scripted look held then dropped in pause: the field lets go by paused frame 40 (0.5 s + slack) |
-| rails | `DeviceClockTests` | running: `Now − TotalTime` constant; paused: + 1/60 per frame; monotone over pause / resume; 0 B per frame |
+| **DCP-S2** the device clock ✅ BUILT `2026-11-30` | `tr-device-replica-drop` (amended: dropped at 5.9 s, a 180-frame pause at 6 s) | still heard on paused frame 1; no signal by paused frame 150; back and reported after the pause (a LIVE run — its device clock in the pause is the node's wall) |
+| | ⛔ ~~`dv-held-look-in-pause`~~ — **not built** | the field hold runs on the same clock the drop scenario proves; the hold's own timing stays with the merge's rails (`DeviceOperatorTests`) |
+| rails | `DeviceInputBindingTests` `DCP4_*` · `DCP5_*` · `DCP6_*` | DCP4: sim time running, wall (capped) / fixed step paused, monotone, reports going back · DCP5: a drop in a pause ⇒ no signal at paused frame 120–122 (🔴 paused step 0 ⇒ red) · DCP6: at 4× a replica healing every wall second stays heard (🔴 the window without the rate ⇒ red) |
 
 ⚠ **Goldens:** DCP-S1 moves `dv-ltd-procedure`'s golden (the queued rows go); DCP-S2 moves the paused frames of `dv-*` goldens that hold input
 across a pause — the build reports the diff shape per golden before regenerating.

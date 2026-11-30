@@ -1,0 +1,82 @@
+using System;
+using System.Runtime.CompilerServices;
+using System.Threading;
+using Fdp.Core;
+
+namespace Fdp.Toolkit.Behavior.Devices
+{
+    /// <summary>
+    /// ⭐⭐ R-3120 DCP-4 / DCP-5 / DCP-6 (docs/designs/devices/DESIGN_Device_Clock_And_Pause.md) — THE DEVICE CLOCK: the clock of a device's INPUT timers (the
+    /// merge's field hold, the signal window, the encoders' heal). <c>Now = TotalTime + PausedSum</c>: while time runs it moves with SIM time, at the sim rate;
+    /// on a paused frame (<see cref="GlobalTime.DeltaTime"/> = 0) it moves by the paused step — the WALL delta since the last frame live (capped), or
+    /// <see cref="FixedPauseStep"/> per paused frame in a verify run (⚠ measured: <see cref="GlobalTime.UnscaledDeltaTime"/> is 0 in a pause too — no wall
+    /// delta exists in the world). Monotone over pause / resume. ⛔ Not for anything that SIMULATES (a battery, a duty cycle): that stays on sim time (R-4300).
+    /// <para>⭐ ONE per world (<see cref="Of"/>, the <c>CommanderSeats</c> way), advanced ONLY by the device tick's pre-pass, first; read from any thread
+    /// (<see cref="Now"/> is published once per frame). 0 B per frame.</para>
+    /// </summary>
+    public sealed class DeviceClock
+    {
+        /// <summary>The largest live paused step (s): a frame that stalled (a breakpoint, a load) does not jump the input timers.</summary>
+        public const double MaxPausedStep = 0.25;
+
+        private static readonly ConditionalWeakTable<EntityRepository, DeviceClock> s_of = new();
+        private static readonly double TicksToSeconds = 1.0 / System.Diagnostics.Stopwatch.Frequency;
+
+        /// <summary>The clock of <paramref name="world"/>, made on first use.</summary>
+        public static DeviceClock Of(EntityRepository world) => s_of.GetValue(world, _ => new DeviceClock());
+
+        private double _now, _pausedSum, _lastWall = double.NaN, _rate = 1.0;
+
+        /// <summary>The device clock (s), as of the last <see cref="Advance"/>; any thread.</summary>
+        public double Now => Volatile.Read(ref _now);
+
+        /// <summary>⭐ DCP-6 — how many SIM seconds pass per wall second now: the sim rate while time runs (never below 1), 1 in a pause. A window meant in
+        /// wall seconds (a remote source's heal) is <c>seconds × Rate</c> on this clock.</summary>
+        public double Rate => Volatile.Read(ref _rate);
+
+        /// <summary>⭐ DCP-5 — a verify run's paused step (s per paused frame), so <c>atPausedFrame: N</c> is a reproducible time; null ⇒ the wall (live).</summary>
+        public double? FixedPauseStep { get; set; }
+
+        /// <summary>The wall clock (s) — a rail sets its own.</summary>
+        public Func<double> Wall { get; set; } = () => System.Diagnostics.Stopwatch.GetTimestamp() * TicksToSeconds;
+
+        private object? _owner;
+        private bool _ownerIsTick;
+
+        /// <summary>
+        /// One frame, by the clock's ONE advancer. True when the clock went BACKWARDS (a load, a seek to an earlier time): the caller re-bases what it stamped.
+        /// ⭐ The advancer is the world's DEVICE TICK (<paramref name="deviceTick"/>: it always takes the clock over); a world with no device tick — the editor of a
+        /// cluster run, whose devices tick on another node — is advanced by the first STATION host that asks (the verifier, a scripted station), once per frame.
+        /// Any other caller is a no-op, so a frame never advances it twice. 📌 Measured: without this the editor's clock stood at 0 in a <c>--mode all</c> run
+        /// and the fake replica's encoder never healed.
+        /// </summary>
+        public bool Advance(EntityRepository world, object owner, bool deviceTick = false)
+        {
+            if (deviceTick && !_ownerIsTick) { _owner = owner; _ownerIsTick = true; }
+            else if (_owner == null) _owner = owner;
+            if (!ReferenceEquals(_owner, owner)) return false;
+            return Step(world);
+        }
+
+        /// <summary>⭐ A rail's one frame (no ownership).</summary>
+        public bool Advance(EntityRepository world) => Step(world);
+
+        private bool Step(EntityRepository world)
+        {
+            var t = world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>() : default;
+            double wall = Wall();
+            if (t.DeltaTime > 0f) _rate = Math.Max(1.0, t.TimeScale);
+            else
+            {
+                double step = FixedPauseStep ?? (double.IsNaN(_lastWall) ? 0.0 : Math.Clamp(wall - _lastWall, 0.0, MaxPausedStep));
+                _pausedSum += step;
+                _rate = 1.0;
+            }
+            _lastWall = wall;
+            double now = t.TotalTime + _pausedSum;
+            bool back = now < _now - 1e-9;
+            Volatile.Write(ref _now, now);
+            return back;
+        }
+    }
+}
