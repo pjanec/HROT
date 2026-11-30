@@ -21,10 +21,13 @@ namespace Hrot.Editor.Director
         private readonly Func<TrainingGate?> _gate;
         private readonly Dictionary<int, LocalSeat> _seats = new();
         private readonly Dictionary<int, string> _bound = new();
+        private readonly Func<TrainingFlowEnv?>? _flowEnv;
+        private readonly Dictionary<int, TrainingFlow> _flows = new();
 
         public TrainingSeats(Func<EntityRepository?> world, Func<Fdp.Toolkit.Replication.Services.NetworkEntityMap?> map, Func<Fdp.Modules.Geographic.IGeographicTransform?> geo,
-                             Func<NodeId> node, Func<TrainingGate?> gate)
+                             Func<NodeId> node, Func<TrainingGate?> gate, Func<TrainingFlowEnv?>? flowEnv = null)
         {
+            _flowEnv = flowEnv;
             _world = world ?? throw new ArgumentNullException(nameof(world)); _map = map ?? throw new ArgumentNullException(nameof(map));
             _geo = geo ?? throw new ArgumentNullException(nameof(geo)); _node = node ?? throw new ArgumentNullException(nameof(node)); _gate = gate ?? throw new ArgumentNullException(nameof(gate));
         }
@@ -55,6 +58,20 @@ namespace Hrot.Editor.Director
             return seat;
         }
 
+        /// <summary>⭐ CE-4726b (§33 FL-1) — the training FLOW of station <paramref name="n"/>, made on first use over its seat; the station must be <see cref="Bind"/>-ed (the flow talks to the service by its <c>stations.json</c> id).</summary>
+        public TrainingFlow FlowOf(int n)
+        {
+            if (_flows.TryGetValue(n, out var flow)) return flow;
+            if (!_bound.TryGetValue(n, out var id)) throw new InvalidOperationException($"station {n} has no stations.json id: Bind it first");
+            var env = _flowEnv?.Invoke() ?? throw new InvalidOperationException("this host composed no training flow environment");
+            flow = new TrainingFlow(id, SeatOf(n), env);
+            _flows[n] = flow;
+            return flow;
+        }
+
+        /// <summary>The flow of station <paramref name="n"/> if it exists.</summary>
+        public TrainingFlow? ExistingFlow(int n) => _flows.TryGetValue(n, out var f) ? f : null;
+
         /// <summary>The seat of station <paramref name="n"/> if it exists.</summary>
         public LocalSeat? Existing(int n) => _seats.TryGetValue(n, out var s) ? s : null;
 
@@ -62,11 +79,14 @@ namespace Hrot.Editor.Director
         public void Tick(float deltaTime = 0.016f)
         {
             foreach (var s in _seats.Values) s.Tick(deltaTime);
+            foreach (var f in _flows.Values) f.Tick();   // after its seat: the flow reads what the seat just saw
         }
 
         /// <summary>Disposes every seat (each leaves its man) and forgets the gate bindings: the next use makes fresh ones (SE-4).</summary>
         public void Reset()
         {
+            foreach (var f in _flows.Values) f.Dispose();
+            _flows.Clear();
             foreach (var s in _seats.Values) s.Dispose();
             _seats.Clear();
             var gate = _gate();

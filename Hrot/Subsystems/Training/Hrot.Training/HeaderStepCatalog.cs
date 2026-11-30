@@ -121,7 +121,14 @@ public sealed class HeaderStepCatalog : IStepCatalog
         using var doc = ParseJson(file, bytes, out var fail);
         if (doc is null) return Result<MacroTraining>.Fail(fail!);
         var header = TrainingBlocks.Prop(doc.RootElement, "header");
-        return TrainingBlocks.ParseMacro(header is { } h ? TrainingBlocks.Prop(h, "training") : null, file);
+        var parsed = TrainingBlocks.ParseMacro(header is { } h ? TrainingBlocks.Prop(h, "training") : null, file);
+        if (!parsed.Ok) return parsed;
+        var keys = new Dictionary<string, Guid>(StringComparer.Ordinal);   // CE-4726b — RefKey → the entity's id in the macro file
+        if (TrainingBlocks.Prop(doc.RootElement, "entities") is { ValueKind: JsonValueKind.Object } entities)
+            foreach (var e in entities.EnumerateObject())
+                if (Guid.TryParse(e.Name, out var id) && TrainingBlocks.Prop(e.Value, "RefKey") is { } rk && TrainingBlocks.Prop(rk, "Value") is { ValueKind: JsonValueKind.String } kv && kv.GetString() is { Length: > 0 } key)
+                    keys[key] = id;
+        return Result<MacroTraining>.Success(parsed.Value! with { Keys = keys });
     }
 
     private static JsonDocument? ParseJson(string file, byte[] bytes, out Refusal? fail)

@@ -470,7 +470,34 @@ namespace Hrot.Editor
         public Hrot.Training.Hosting.TrainingHost? TrainingHost => _trainingSlot?.Current;
         /// <summary>⭐ CE-4726a (§32 SE-2) — the editor's training seats: a deploy client per training station (the editor composes the server only). Disposed at the start and the end of every verify run (SE-4).</summary>
         public Hrot.Editor.Director.TrainingSeats TrainingSeats => _trainingSeats ??= new Hrot.Editor.Director.TrainingSeats(
-            () => _node?.World, () => _node?.EntityMap, () => _node?.GeoTransform, () => _node?.NodeId ?? default, () => _trainingGate);
+            () => _node?.World, () => _node?.EntityMap, () => _node?.GeoTransform, () => _node?.NodeId ?? default, () => _trainingGate, TrainingFlowEnvironment);
+        private Hrot.Training.SpoolingTrainingService? _spooledService; private Hrot.Training.Hosting.TrainingHost? _spooledFor;
+
+        /// <summary>⭐ CE-4726b — the service every training flow calls: the editor's training host's, behind the SPOOL (§25: an attempt is written to disk before it is sent). The spool lives in this node's staging root, <c>…/nodes/node-N/training-spool/own</c> (a verify run's fresh host gets its own folder, so runs never share a spool).</summary>
+        private Hrot.Training.Contracts.ITrainingService? SpooledTrainingService()
+        {
+            var host = _trainingSlot?.Current;
+            if (host is null) return null;
+            if (!ReferenceEquals(host, _spooledFor))
+            {
+                string folder = System.IO.Path.Combine(Fdp.Toolkit.Orchestration.OrchestrationConstants.GetNodeStagingRoot(EditorNodeId), "training-spool", _trainingSlot!.InRun ? "run-" + Guid.NewGuid().ToString("N") : "own");
+                _spooledService = new Hrot.Training.SpoolingTrainingService(host.Service, folder, host.Clock);
+                _spooledFor = host;
+            }
+            return _spooledService;
+        }
+
+        private Hrot.Editor.Director.TrainingFlowEnv? TrainingFlowEnvironment()
+        {
+            if (_node is not { } node) return null;
+            var view = node.ClusterSlave.View;
+            var master = new Hrot.Presentation.DebugApi.OrchestrationBusMasterControl(() => _orchestrationBus);
+            return new Hrot.Editor.Director.TrainingFlowEnv(
+                World: () => _node?.World, State: () => view.State, ExerciseId: () => (Guid)view.ExerciseId, LoadedScenario: () => view.LastLoadScenario,
+                Send: master.Transition,
+                LoadFailed: id => view.OutcomeOf(id) is { } o && o.Status is not (Fdp.Toolkit.Orchestration.OrchestrationStatusCode.Success or Fdp.Toolkit.Orchestration.OrchestrationStatusCode.InProgress or Fdp.Toolkit.Orchestration.OrchestrationStatusCode.Pending) ? (o.Reason ?? o.Status.ToString()) : null,
+                Host: () => _trainingSlot?.Current, Service: SpooledTrainingService);
+        }
         private Hrot.Editor.Director.TrainingSeats? _trainingSeats;
         private Action? _tickTrainingSeats;
         internal Hrot.Editor.DebugApi.DebugApiService? DebugApiServiceForTest => _debugApiService;

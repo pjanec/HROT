@@ -10,7 +10,11 @@ public sealed record MacroIndicator(string Id, string Name, string Objective, st
 public sealed record ScenarioTraining(int Version, string Area, int Level, string Kind, string? Debrief, string? Role, JsonElement? Start, string Evaluation, double? TimeLimitSeconds);
 
 /// <summary>§27 HB-2 — an evaluation macro header's <c>Training</c> block: the composite objective and the indicators.</summary>
-public sealed record MacroTraining(string? Root, MacroIndicator[] Indicators);
+public sealed record MacroTraining(string? Root, MacroIndicator[] Indicators)
+{
+    /// <summary>⭐ CE-4726b — the macro file's entity keys (<c>RefKey</c>) → the entity's id INSIDE the macro file: what an expanded child's <c>MacroOrigin.Local</c> is, so the station flow finds an indicator's objective in HIS instance. Empty when the macro names none.</summary>
+    public IReadOnlyDictionary<string, Guid> Keys { get; init; } = new Dictionary<string, Guid>();
+}
 
 /// <summary>
 /// ⭐ §27 HB-2 — the ONE interpreter of the scenario / macro <c>Training</c> blocks (FDP only carries them, HB-1). A missing or malformed required field is a

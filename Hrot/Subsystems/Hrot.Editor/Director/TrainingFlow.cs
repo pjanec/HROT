@@ -1,0 +1,496 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Fdp.Core;
+using Fdp.Toolkit.Orchestration;
+using Fdp.Toolkit.Replication.Components;
+using Fdp.Toolkit.Scenario;
+using Fdp.Toolkit.ScenarioRules;
+using Hrot.Common;
+using Hrot.Gameplay;
+using Hrot.Training;
+using Hrot.Training.Contracts;
+using Hrot.Training.Hosting;
+using Hrot.UI.Common.Rules;
+
+namespace Hrot.Editor.Director
+{
+    /// <summary>⭐ CE-4726b (📄 docs/designs/training/DESIGN_Training_Data_And_Rules.md §33 FL-1) — where a station's training flow stands.</summary>
+    public enum TrainingFlowState { Idle, Choosing, Briefing, Loading, WaitingLive, Spawning, Running, Debriefing, Saving, Unloading }
+
+    /// <summary>How the trainee ARRIVED: logged in at the station (<see cref="Self"/>) or checked in from outside while the instructor's scenario runs (<see cref="InstructorLed"/>).</summary>
+    public enum TrainingFlowMode { None, Self, InstructorLed }
+
+    /// <summary>The verdict the flow built for the attempt, and whether the service (or the spool) has it.</summary>
+    public sealed record TrainingVerdict(Outcome Outcome, double Score, string EndReason, bool Recorded, string? SaveNote);
+
+    /// <summary>⭐ A read-only picture of one station's flow — what part C's <c>/training/state</c> and the <c>on: training</c> cue read.</summary>
+    public sealed record TrainingFlowSnapshot(TrainingFlowState State, TrainingFlowMode Mode, string Station, string? CheckIn, string? Session, string? Trainee, string? Scenario,
+                                              string? RunId, string? AttemptId, string LastRefusal, TrainingVerdict? Verdict);
+
+    /// <summary>What a flow asks of its editor: the node's world and cluster view, the load path, the training host and its (spooled) service. Each a delegate, so a rail supplies its own.</summary>
+    /// <param name="World">The node world (the objectives, the result and the men live there).</param>
+    /// <param name="State">The cluster state the node last heard.</param>
+    /// <param name="ExerciseId">The exercise of the Live load the node last heard (empty when none).</param>
+    /// <param name="LoadedScenario">The scenario the last load named.</param>
+    /// <param name="Send">Sends a transition to the editor's master (the load path: <see cref="ScenarioLoadSequence"/>).</param>
+    /// <param name="LoadFailed">Why load <c>requestId</c> failed, or null while it is pending / succeeded.</param>
+    /// <param name="Host">The editor's training host (its catalogue, its store, its clock — a verify run's fresh one while a run lasts).</param>
+    /// <param name="Service">The service the flow calls: the host's, behind the spool (§25).</param>
+    public sealed record TrainingFlowEnv(Func<EntityRepository?> World, Func<ClusterState> State, Func<Guid> ExerciseId, Func<string?> LoadedScenario, Action<TransitionStateIntent> Send,
+                                         Func<Guid, string?> LoadFailed, Func<TrainingHost?> Host, Func<ITrainingService?> Service, Func<long>? NowMs = null);
+
+    /// <summary>
+    /// ⭐⭐⭐ CE-4726b (§33 FL-1…FL-6; trainee design §23.2; stations §10 / §19) — ONE station's training flow: LoggedOut/Idle → (Choosing → Briefing → Loading) | (WaitingLive) → Spawning → Running → Debriefing → Saving →
+    /// (Unloading → Choosing) | Idle. It drives the service (every call a task POLLED in <see cref="Tick"/>, never awaited — one pending call at a time; the check-in long poll is its own task), the station's
+    /// <see cref="LocalSeat"/> (the deploy client that spawns and possesses him), the editor's load, and the verdict from HIS member root. The two modes differ only in how he ARRIVES and who UNLOADS (FL-5).
+    /// Owned and ticked by <see cref="TrainingSeats"/>. ⛔ Allocation-free while it waits (the hot-path rule): an idle tick touches fields and one completed-check.
+    /// </summary>
+    public sealed class TrainingFlow : IDisposable
+    {
+        public const long LoadTimeoutMs = 180_000;
+        private const long RetryMs = 2_000, CheckInMs = 1_000;
+
+        private readonly TrainingFlowEnv _env;
+        private readonly LocalSeat _seat;
+        private readonly Func<long> _now;
+        private readonly ScenarioLoadSequence _sequence;
+
+        public string Station { get; }
+        public TrainingFlowState State { get; private set; } = TrainingFlowState.Idle;
+        public TrainingFlowMode Mode { get; private set; } = TrainingFlowMode.None;
+        /// <summary>While Idle and not holding a check-in, the flow long-polls its station for the next check-in (instructor-led). Switch off for a station that only self-trains.</summary>
+        public bool ListenForCheckIns { get; set; } = true;
+        /// <summary>The last refusal / failure, in words (empty = none).</summary>
+        public string LastRefusal { get; private set; } = "";
+        public TrainingVerdict? Verdict { get; private set; }
+        public SessionToken Session => _session;
+        public string? RunId => _runId.Length == 0 ? null : _runId;
+        public string? AttemptId => _attemptId.Length == 0 ? null : _attemptId;
+        public StepRef? Step => _step;
+        public Briefing? Briefing => _briefing;
+        /// <summary>The man he plays (network id), 0 before he is spawned.</summary>
+        public int ManNetId => _manNet;
+        /// <summary>The service accepted this run's attempt (StartAttempt answered): a verdict will be recorded.</summary>
+        public bool AttemptStarted => _attemptStarted;
+
+        // the one pending service call, and the check-in long poll
+        private Task? _call; private Action? _onCall;
+        private Task<Result<CheckInInfo>>? _wait; private CancellationTokenSource? _waitCts; private long _waitRetryAt;
+        private string? _cursor;
+        private CheckInInfo? _checkIn; private long _nextCheck;
+
+        private SessionToken _session; private string _trainee = "";
+        private StepRef? _step; private Briefing? _briefing; private string _scenarioPath = ""; private ContentRef? _content;
+        private string _runId = "", _attemptId = ""; private int _attemptSeq;
+        private bool _attemptStarted, _requested, _sawRequesting, _giveUp, _wasPlaying;
+        private Guid _loadExercise, _loadRequest; private long _loadDeadline;
+        private int _manNet; private double _simStart; private DateTime _startedUtc;
+        private AttemptDraft? _draft;
+
+        public TrainingFlow(string stationId, LocalSeat seat, TrainingFlowEnv env)
+        {
+            if (string.IsNullOrWhiteSpace(stationId)) throw new ArgumentException("the stations.json id of the station is required", nameof(stationId));
+            Station = stationId; _seat = seat ?? throw new ArgumentNullException(nameof(seat)); _env = env ?? throw new ArgumentNullException(nameof(env));
+            _now = env.NowMs ?? (() => Environment.TickCount64);
+            _sequence = new ScenarioLoadSequence(env.Send, env.State);
+        }
+
+        public TrainingFlowSnapshot Snapshot() => new(State, Mode, Station, _checkIn?.CheckIn, _session.Value is { Length: > 0 } s ? s : null, _trainee.Length == 0 ? null : _trainee,
+                                                      _scenarioPath.Length == 0 ? null : _scenarioPath, RunId, AttemptId, LastRefusal, Verdict);
+
+        // ═══════════════════════════════════════════ the frame ═══════════════════════════════════════════
+
+        public void Tick()
+        {
+            PollCall();
+            if (_sequence.IsWaitingForIdle) _sequence.Pump();
+            switch (State)
+            {
+                case TrainingFlowState.Idle: TickIdle(); break;
+                case TrainingFlowState.Loading: TickLoading(); break;
+                case TrainingFlowState.WaitingLive: TickWaitingLive(); break;
+                case TrainingFlowState.Spawning: TickSpawning(); break;
+                case TrainingFlowState.Running: TickRunning(); break;
+                case TrainingFlowState.Unloading: if (_env.State() == ClusterState.Idle) State = TrainingFlowState.Choosing; break;
+            }
+            if (_checkIn is not null && Mode == TrainingFlowMode.InstructorLed) CheckStillOpen();
+        }
+
+        private void PollCall()
+        {
+            if (_call is not { IsCompleted: true }) return;
+            var then = _onCall; _call = null; _onCall = null;
+            then?.Invoke();
+        }
+
+        private bool Call<T>(Task<Result<T>> task, Action<Result<T>> then)
+        {
+            if (_call is not null) return false;
+            _call = task;
+            _onCall = () => then(task.IsCompletedSuccessfully ? task.Result : Result<T>.Fail(RefusalCode.Unavailable, "The training server cannot be reached."));
+            return true;
+        }
+
+        // ═══════════════════════════════════════════ arriving ═══════════════════════════════════════════
+
+        private void TickIdle()
+        {
+            if (_wait is not null)
+            {
+                if (_wait.IsCompleted) OnWait();
+                return;
+            }
+            if (!ListenForCheckIns || _checkIn is not null || _call is not null || _now() < _waitRetryAt) return;
+            if (_env.Service() is not { } service) return;
+            _waitCts = new CancellationTokenSource();
+            _wait = service.WaitCheckInAsync(Station, _cursor, _waitCts.Token);
+        }
+
+        private void OnWait()
+        {
+            var task = _wait!; _wait = null; _waitCts?.Dispose(); _waitCts = null;
+            if (!task.IsCompletedSuccessfully) { _waitRetryAt = _now() + RetryMs; return; }
+            var r = task.Result;
+            if (!r.Ok) { if (r.Refusal!.Code != RefusalCode.Unavailable) LastRefusal = r.Refusal.Message; _waitRetryAt = _now() + RetryMs; return; }
+            var info = r.Value!;
+            _cursor = info.CheckIn;                              // the cursor: the last check-in this flow HANDLED (a lost answer is delivered again, never skipped)
+            _checkIn = info; Mode = TrainingFlowMode.InstructorLed;
+            _session = new SessionToken(info.SessionId); _trainee = info.Trainee.Key;
+            ResetRun();
+            LastRefusal = "";
+            State = TrainingFlowState.WaitingLive;
+        }
+
+        private void CancelWait()
+        {
+            if (_wait is null) return;
+            try { _waitCts?.Cancel(); } catch (ObjectDisposedException) { }
+            _wait = null; _waitCts = null;
+        }
+
+        /// <summary>Self-training (FL-1): the trainee logs in at this station. Null when asked, else why not.</summary>
+        public string? LogIn(string militaryId, string pin)
+        {
+            if (State != TrainingFlowState.Idle || _checkIn is not null) return $"the station is {State}" + (_checkIn is not null ? " with a check-in" : "");
+            if (_call is not null || _env.Service() is not { } service) return "the training service is not ready";
+            CancelWait();
+            _militaryId = militaryId;
+            ListenForCheckIns = false;   // a self-training session is the station's one session (FL-6): the poll resumes at log-out
+            return Call(service.LogInAsync(militaryId, pin, Station), r =>
+            {
+                if (!r.Ok) { LastRefusal = r.Refusal!.Message; ListenForCheckIns = true; return; }
+                _session = r.Value!.Token; _trainee = r.Value.Trainee.Key; Mode = TrainingFlowMode.Self; LastRefusal = ""; State = TrainingFlowState.Choosing;
+            }) ? null : "a call is pending";
+        }
+
+        /// <summary>Back to Idle and the check-in poll.</summary>
+        public string? LogOut()
+        {
+            if (State != TrainingFlowState.Choosing) return $"the station is {State}";
+            if (_call is not null || _env.Service() is not { } service) return "a call is pending";
+            var token = _session;
+            void Done() { _session = default; _trainee = ""; _selfCheckIn = null; _selfCheckInAsked = false; Mode = TrainingFlowMode.None; State = TrainingFlowState.Idle; ListenForCheckIns = true; ResetRun(); }
+            // his check-in (made for the run) is closed first — that also ends his session; otherwise the log-out does
+            return (_selfCheckIn is { } ci ? Call(service.CheckOutAsync(ci, "logged out"), _ => Done()) : Call(service.LogOutAsync(token), _ => Done())) ? null : "a call is pending";
+        }
+
+        /// <summary>Choosing → Briefing: the briefing of <paramref name="step"/> (a scenario step only).</summary>
+        public string? Choose(StepRef step)
+        {
+            if (State != TrainingFlowState.Choosing) return $"the station is {State}";
+            if (_call is not null || _env.Service() is not { } service) return "a call is pending";
+            return Call(service.GetBriefingAsync(_session, step), r =>
+            {
+                if (!r.Ok) { LastRefusal = r.Refusal!.Message; return; }
+                if (r.Value!.Run is not ScenarioRunStamp stamp) { LastRefusal = "only scenario steps run at a station in this build"; return; }
+                _step = step; _briefing = r.Value; _scenarioPath = stamp.Scenario.Path; _content = stamp.Scenario; LastRefusal = "";
+                State = TrainingFlowState.Briefing;
+            }) ? null : "a call is pending";
+        }
+
+        public string? Back()
+        {
+            if (State != TrainingFlowState.Briefing) return $"the station is {State}";
+            State = TrainingFlowState.Choosing;
+            return null;
+        }
+
+        /// <summary>Briefing → Loading: the step's scenario is loaded LIVE through the editor's master (a fresh <c>ExerciseId</c> — the run id).</summary>
+        public string? Start()
+        {
+            if (State != TrainingFlowState.Briefing || _briefing is null) return $"the station is {State}";
+            if (_briefing.GateReason is { } gate) return gate;
+            var intent = ScenarioLoadSequence.LiveLoadIntent(_scenarioPath, startPaused: false);
+            _loadExercise = (Guid)intent.ExerciseId; _loadRequest = intent.TransactionId; _loadDeadline = _now() + LoadTimeoutMs;
+            ResetRun(keepStep: true);   // the briefing's step and scenario are what we are about to load
+            _sequence.Request(intent);
+            LastRefusal = "";
+            State = TrainingFlowState.Loading;
+            return null;
+        }
+
+        private void TickLoading()
+        {
+            if (_env.State() == ClusterState.OperatingLive && _env.ExerciseId() == _loadExercise) { BeginSpawn(); return; }
+            if (_env.LoadFailed(_loadRequest) is { } why) { FailSpawn("the scenario did not load: " + why); return; }
+            if (_now() > _loadDeadline) FailSpawn("the scenario did not load in time");
+        }
+
+        private void TickWaitingLive()
+        {
+            if (_env.State() == ClusterState.OperatingLive && _env.LoadedScenario() is { Length: > 0 } name) { _scenarioPath = name; BeginSpawn(); }
+        }
+
+        // ═══════════════════════════════════════════ spawning (FL-2) and running (FL-3) ═══════════════════════════════════════════
+
+        private void BeginSpawn()
+        {
+            _runId = "scn-" + _env.ExerciseId().ToString("D");   // ⛔ no ScenarioSession counter exists: the load's ExerciseId is the run (FL-3)
+            if (_env.Host() is not { } host) { FailSpawn("no training host"); return; }
+            if (Mode == TrainingFlowMode.InstructorLed)
+            {
+                _step = FindStep(host, _scenarioPath, _trainee);   // none ⇒ a free exercise: no attempt is kept
+                _content = host.Catalogue.Scenario(_scenarioPath) is { } sc ? new ContentRef(_scenarioPath, sc.TrainingVersion, sc.ContentHash) : new ContentRef(_scenarioPath, 0, "");
+            }
+            _requested = false; _sawRequesting = false;
+            State = TrainingFlowState.Spawning;
+        }
+
+        /// <summary>The plan step of the trainee whose scenario is <paramref name="path"/> (null = none).</summary>
+        private static StepRef? FindStep(TrainingHost host, string path, string traineeKey)
+        {
+            var t = host.Store.Trainee(traineeKey);
+            if (!t.Ok) return null;
+            foreach (string planId in t.Value!.Plans)
+            {
+                var p = host.Store.Plan(planId);
+                if (!p.Ok) continue;
+                foreach (var part in p.Value!.Parts)
+                    foreach (var st in part.Steps)
+                        if ((st.Run?.Scenario ?? st.Scenario) == path) return new StepRef(p.Value.Id, p.Value.Version, st.Id);
+            }
+            return null;
+        }
+
+        private void TickSpawning()
+        {
+            var sf = _seat.Flow;
+            if (!_requested)
+            {
+                if (Mode == TrainingFlowMode.Self && _selfCheckIn is null)   // TST-8: the deploy server spawns only a man whose check-in the service confirms open here: the self-trainee's own, made now (it reuses his login session)
+                {
+                    if (!_selfCheckInAsked && _call is null && _env.Service() is { } svc)
+                    {
+                        _selfCheckInAsked = true;
+                        Call(svc.CheckInAsync(new CheckInRequest($"flow-{Station}-{++_selfRequests}", Station, _militaryId, null, Array.Empty<string>(), null, CheckInMode.SelfTraining)), r =>
+                        {
+                            if (r.Ok) _selfCheckIn = r.Value!.CheckIn; else FailSpawn("check-in refused: " + r.Refusal!.Message);
+                        });
+                    }
+                    return;
+                }
+                if (sf.State != DeployFlowState.Choosing) return;   // the seat reads the server's offers first
+                if (!TryFindSpawn(out var side, out int roleNet, out int pointNet, out string why)) { FailSpawn(why); return; }
+                if (!sf.RequestTraining(side, roleNet, pointNet, _trainee, _checkIn?.CheckIn ?? CheckInOfSelf())) { FailSpawn("the deploy flow refused the request"); return; }
+                _requested = true; return;
+            }
+            if (sf.State is DeployFlowState.Requesting or DeployFlowState.TakingControl) _sawRequesting = true;
+            if (sf.State == DeployFlowState.Playing)
+            {
+                _manNet = sf.UnitNetId; _wasPlaying = true;
+                BeginAttempt();
+                State = TrainingFlowState.Running;
+                return;
+            }
+            if (_sawRequesting && sf.State == DeployFlowState.Choosing) FailSpawn(sf.LastRefusal.Length > 0 ? sf.LastRefusal : "the server refused the trainee");
+        }
+
+        /// <summary>A self-training session has no outside check-in; the deploy server needs ONE confirmed open at this station (TST-8) — the flow's own, made through the service.</summary>
+        private string CheckInOfSelf() => _selfCheckIn ?? "";
+        private string? _selfCheckIn; private bool _selfCheckInAsked; private string _militaryId = ""; private int _selfRequests;
+
+        private bool TryFindSpawn(out ForceId side, out int roleNet, out int pointNet, out string why)
+        {
+            side = ForceId.Neutral; roleNet = pointNet = 0; why = "";
+            var world = _env.World();
+            var host = _env.Host();
+            if (world is null || host is null) { why = "no world"; return false; }
+            var block = host.Headers.Resolve(_scenarioPath);
+            if (!block.Ok) { why = block.Refusal!.Message; return false; }
+            string role = block.Value!.Block.Role ?? "";
+            string start = block.Value.Block.Start is { ValueKind: System.Text.Json.JsonValueKind.String } st ? st.GetString()!.TrimStart('@') : "";
+            if (role.Length == 0) { why = "the scenario's training block names no role"; return false; }
+            if (!world.IsComponentTypeRegistered<DeployRole>() || !world.IsComponentTypeRegistered<NetworkIdentity>()) { why = "this node has no deploy roles"; return false; }
+            foreach (var e in world.Query().With<DeployRole>().With<NetworkIdentity>().Build())
+            {
+                ref readonly var r = ref world.GetComponentRO<DeployRole>(e);
+                if (!string.Equals(r.Name.ToString(), role, StringComparison.Ordinal)) continue;
+                side = r.Side; roleNet = world.GetComponentRO<NetworkIdentity>(e).Value; break;
+            }
+            if (roleNet == 0) { why = $"the scenario has no deploy role '{role}'"; return false; }
+            if (start.Length > 0)
+            {
+                if (!world.IsComponentTypeRegistered<RefKey>() || !world.IsComponentTypeRegistered<SpawnArea>()) { why = "this node has no spawn points"; return false; }
+                foreach (var e in world.Query().With<SpawnArea>().With<RefKey>().With<NetworkIdentity>().Build())
+                    if (world.GetComponentRO<RefKey>(e).Value.ToString() == start) { pointNet = world.GetComponentRO<NetworkIdentity>(e).Value; break; }
+                if (pointNet == 0) { why = $"the scenario has no spawn point '@{start}'"; return false; }
+            }
+            return true;
+        }
+
+        private void BeginAttempt()
+        {
+            _attemptSeq++;
+            var world = _env.World(); var host = _env.Host();
+            // the flow's counter restarts with the editor, the service's store does not: the training clock's minute makes the id unique across editor lifetimes (a verify run's clock is frozen, its store fresh)
+            _attemptId = $"att-{Station}-{(host?.Clock.UtcNow ?? DateTime.UtcNow):yyMMddHHmmss}-{_attemptSeq:0000}";
+            _simStart = world is null ? 0 : SimClockTime(world);
+            _startedUtc = host?.Clock.UtcNow ?? DateTime.UtcNow;
+            _attemptStarted = false;
+            if (_step is not { } step || _env.Service() is not { } service || _content is null) return;   // a free exercise: the run is judged and shown, nothing is kept
+            var stamp = new ScenarioRunStamp(_runId, _content);
+            Call(service.StartAttemptAsync(_session, step, stamp, new AttemptId(_attemptId)), r =>
+            {
+                if (r.Ok) _attemptStarted = true; else LastRefusal = "the attempt was not started: " + r.Refusal!.Message;
+            });
+        }
+
+        private static double SimClockTime(EntityRepository world) => Fdp.Toolkit.Time.SimClock.Of(world).TotalTime;
+
+        private void FailSpawn(string why)
+        {
+            LastRefusal = why;
+            _requested = false; _selfCheckInAsked = false;
+            if (Mode == TrainingFlowMode.Self)
+            {
+                if (_env.State() != ClusterState.Idle) _env.Send(ScenarioLoadSequence.UnloadIntent());   // nothing started: the run's world goes
+                State = _briefing is not null ? TrainingFlowState.Briefing : TrainingFlowState.Choosing;
+            }
+            else State = TrainingFlowState.Idle;   // instructor-led: the check-in stays held (the cursor has passed it); it is released when it closes
+        }
+
+        // ═══════════════════════════════════════════ running → the verdict (FL-4) → saving ═══════════════════════════════════════════
+
+        /// <summary>The trainee gives up: the attempt is recorded Aborted "gave up".</summary>
+        public string? GiveUp()
+        {
+            if (State != TrainingFlowState.Running) return $"the station is {State}";
+            _giveUp = true;
+            return null;
+        }
+
+        private void TickRunning()
+        {
+            var world = _env.World();
+            if (world is null) return;
+            if (_giveUp) { _draft = BuildDraft(world, aborted: true, "gave up"); State = TrainingFlowState.Debriefing; return; }
+            if (ExerciseResult.PhaseOf(world) == ExercisePhase.Ended) { _draft = BuildDraft(world, aborted: false, "the exercise ended"); State = TrainingFlowState.Debriefing; return; }
+            var sf = _seat.Flow;
+            if (_wasPlaying && sf.State is DeployFlowState.Dead or DeployFlowState.Choosing) { _draft = BuildDraft(world, aborted: false, "his man died"); State = TrainingFlowState.Debriefing; }
+        }
+
+        private AttemptDraft BuildDraft(EntityRepository world, bool aborted, string reason)
+        {
+            var host = _env.Host();
+            var entries = RulesReader.Read(world, includeAuthored: false);
+            RulesReader.Entry? root = null;
+            foreach (var e in TraineeDebrief.Roots(entries)) if (e.SubjectNetworkId == _manNet) { root = e; break; }   // HIS member root: the child of an evaluation whose subject is his man (§31)
+            Outcome outcome; double score = 0;
+            var indicators = new List<IndicatorValue>();
+            if (root is not null)
+            {
+                score = root.Status.Score;
+                outcome = aborted ? Outcome.Aborted : root.Status.State == ObjectiveState.Achieved ? Outcome.Go : Outcome.NoGo;
+                var macro = host?.Headers.Resolve(_scenarioPath) is { Ok: true } resolved ? resolved.Value!.Macro : null;
+                if (macro is not null)
+                {
+                    var subtree = RulesModel.SubtreeIds(entries, root.NetworkId);
+                    foreach (var ind in macro.Indicators)
+                    {
+                        RulesReader.Entry? hit = null;
+                        if (macro.Keys.TryGetValue(ind.Objective.TrimStart('@'), out var local))
+                            foreach (var e in entries)
+                                if (subtree.Contains(e.NetworkId) && world.IsComponentTypeRegistered<MacroOrigin>() && world.HasComponent<MacroOrigin>(e.Entity) && world.GetComponentRO<MacroOrigin>(e.Entity).Local == local) { hit = e; break; }
+                        indicators.Add(hit is null
+                            ? new IndicatorValue { Id = ind.Id, Skill = ind.Skill, Unit = ind.Unit, State = "Missing" }
+                            : new IndicatorValue { Id = ind.Id, Skill = ind.Skill, Value = hit.Status.Value, Unit = ind.Unit, Score = hit.Status.Score, State = hit.Status.State.ToString() });
+                    }
+                }
+            }
+            else
+            {
+                outcome = Outcome.Aborted; reason = aborted ? reason : "no evaluation of his was found";
+            }
+            var stamp = new ScenarioRunStamp(_runId, _content ?? new ContentRef(_scenarioPath, 0, ""));
+            var endedUtc = host?.Clock.UtcNow ?? DateTime.UtcNow;
+            if (endedUtc < _startedUtc) endedUtc = _startedUtc;
+            Verdict = new TrainingVerdict(outcome, score, reason, false, null);
+            return new AttemptDraft(new AttemptId(_attemptId), stamp, VerdictSource.MemberRoot, outcome, reason, _startedUtc, endedUtc, _simStart, SimClockTime(world), indicators.ToArray(), null, null);
+        }
+
+        /// <summary>Debriefing → Saving: the draft is recorded through the spool (sent or kept); self-training then unloads, instructor-led goes back to waiting.</summary>
+        public string? CloseDebrief()
+        {
+            if (State != TrainingFlowState.Debriefing) return $"the station is {State}";
+            if (_draft is null || !_attemptStarted || _env.Service() is not { } service) { AfterSaved(null); return null; }
+            if (_call is not null) return "a call is pending";
+            State = TrainingFlowState.Saving;
+            var draft = _draft;
+            Call(service.RecordAttemptAsync(_session, draft), r => AfterSaved(r.Ok ? null : r.Refusal!.Code == RefusalCode.Unavailable ? "saved, will be sent" : r.Refusal.Message, r.Ok || r.Refusal!.Code == RefusalCode.Unavailable));
+            return null;
+        }
+
+        private void AfterSaved(string? note, bool recorded = false)
+        {
+            if (Verdict is { } v) Verdict = v with { Recorded = recorded, SaveNote = note };
+            if (note is not null && !recorded) LastRefusal = note;
+            _draft = null; _attemptStarted = false; _giveUp = false; _wasPlaying = false; _requested = false;
+            if (Mode == TrainingFlowMode.Self)
+            {
+                if (_seat.Flow.State is DeployFlowState.Playing or DeployFlowState.TakingControl) _seat.Flow.Leave();   // the seat's env is always "live": it would stay Playing on a world that is gone
+                _env.Send(ScenarioLoadSequence.UnloadIntent());   // FL-5: the trainee's own world goes
+                State = TrainingFlowState.Unloading;
+            }
+            else State = TrainingFlowState.Idle;   // the instructor owns the world; the check-in stays held until it closes (CheckStillOpen)
+        }
+
+        // ═══════════════════════════════════════════ the check-in's life (FL-5, FL-6) ═══════════════════════════════════════════
+
+        private void CheckStillOpen()
+        {
+            if (_call is not null || _now() < _nextCheck || _env.Service() is not { } service || _checkIn is null) return;
+            _nextCheck = _now() + CheckInMs;
+            string ci = _checkIn.CheckIn;
+            Call(service.ValidateCheckInAsync(ci, Station), r =>
+            {
+                if (r.Ok || r.Refusal!.Code is RefusalCode.Unavailable or RefusalCode.CheckInElsewhere) return;
+                OnCheckInClosed();   // CheckedOut / NotCheckedIn: he left — his man is despawned through the seat (TST-6)
+            });
+        }
+
+        private void OnCheckInClosed()
+        {
+            if (_seat.Flow.State is DeployFlowState.Playing or DeployFlowState.TakingControl) _seat.Flow.Leave();
+            _checkIn = null; Mode = TrainingFlowMode.None; _session = default; _trainee = "";
+            ResetRun();
+            State = TrainingFlowState.Idle;
+            _draft = null; _attemptStarted = false;
+        }
+
+        private void ResetRun(bool keepStep = false)
+        {
+            _runId = ""; _attemptId = ""; _manNet = 0; _giveUp = false; _wasPlaying = false; _requested = false; _sawRequesting = false; _attemptStarted = false;
+            if (!keepStep && Mode != TrainingFlowMode.InstructorLed) { _step = null; _briefing = null; _scenarioPath = ""; _content = null; }
+            Verdict = null; _draft = null;
+        }
+
+        public void Dispose()
+        {
+            CancelWait();
+            _sequence.Cancel();
+        }
+    }
+}
