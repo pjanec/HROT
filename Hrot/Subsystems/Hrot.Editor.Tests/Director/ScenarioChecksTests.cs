@@ -1287,6 +1287,36 @@ public sealed class ScenarioChecksTests
         finally { try { System.IO.Directory.Delete(nas, true); } catch (System.IO.IOException) { } }
     }
 
+    /// <summary>
+    /// ⭐ CE-4778 (TI-1, DESIGN_Simulated_User_Input §8.4; DCP-5) — the verify run's FIXED paused step goes on the device clock of EVERY world it touches: the input world (A on a composed node) AND the sim world (S),
+    /// whose device tick feeds the merge that times the hold and the signal window. 🔴 Red-proof: the <c>SimWorld</c> line in <c>Observe</c> removed ⇒ S's clock keeps the wall step ⇒ red.
+    /// </summary>
+    [Fact]
+    public void TI1_TheFixedPausedStep_ReachesTheSimWorldsClock_WhenTheInputWorldIsA()
+    {
+        var a = new EntityRepository(); var s = new EntityRepository();
+        var w = new FakeWorld { World = a, InputWorld = a, SimWorld = s };
+        var v = new ScenarioVerification(Parse("""{"runFor":10,"do":[]}""", out _), null, false, w, 0);
+        // ⭐ backend R-3120 DCP-5 (as merged) — ONE process-wide step (DeviceClock.RunPausedStep) replaces the per-world setter: assert the BEHAVIOUR — on a paused
+        //   frame BOTH worlds' clocks (A, the input world; S, the node's) move the run's fixed step, with a wall that never moves
+        try
+        {
+            v.Observe(0);
+            Assert.Equal(ScenarioVerification.VerifyPausedStep, Fdp.Toolkit.Behavior.Devices.DeviceClock.RunPausedStep);
+            foreach (var world in new[] { a, s })
+            {
+                var c = Fdp.Toolkit.Behavior.Devices.DeviceClock.Of(world);
+                c.Wall = () => 0;
+                world.SetSingleton(new Fdp.Core.GlobalTime { TotalTime = 2.0, DeltaTime = 0f });
+                c.Advance(world);                       // on the paused clock (sim time 2.0)
+                double before = c.Now;
+                c.Advance(world); c.Advance(world);     // two paused frames
+                Assert.Equal(2 * ScenarioVerification.VerifyPausedStep, c.Now - before, 9);
+            }
+        }
+        finally { Fdp.Toolkit.Behavior.Devices.DeviceClock.RunPausedStep = null; }
+    }
+
     private sealed class FakeWorld : IVerifyWorld
     {
         public readonly Units U = new();
@@ -1294,6 +1324,9 @@ public sealed class ScenarioChecksTests
         public readonly JsonArray ShotRows = new();
         public readonly JsonArray BlastRows = new();
         public EntityRepository? World { get; set; }
+        public EntityRepository? InputWorld { get => _input ?? World; set => _input = value; }   // ⭐ CE-4778 — default: the world
+        private EntityRepository? _input, _sim;
+        public EntityRepository? SimWorld { get => _sim ?? InputWorld; set => _sim = value; }
         public IShotWorld Units => U;
         public string? BehaviourName(int hash) => null;
         public JsonObject? Components(int id) => Comps.TryGetValue(id, out var c) ? c : null;

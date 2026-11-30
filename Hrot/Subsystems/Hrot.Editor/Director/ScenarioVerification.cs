@@ -19,9 +19,13 @@ namespace Hrot.Editor.Director
     {
         EntityRepository? World { get; }
 
-        /// <summary>⭐ backend (FS-G6, threaded node) — the world a STATION's input enters: the node's own (S) when <see cref="World"/> is the presentation's mirror
-        /// (A), whose bus no device tick reads. The scripted stations write here through the debug service; a fake replica feed must too.</summary>
+        /// <summary>⭐ CE-4778 (TI-1, docs/DESIGN_Simulated_User_Input.md §8; R-4305) — the world TEST input enters: where a person's does. On a composed / threaded node that is the PRESENTATION world A (the scripted
+        /// stations and the fake replicas publish on its bus; the A→S hop carries the events to S, as for a user's station — ⛔ never straight into S, which is how CE-1993 hid); on a single-world host the one world.</summary>
         EntityRepository? InputWorld => World;
+
+        /// <summary>⭐ CE-4778 — the SIM world S, whether or not it is <see cref="InputWorld"/>: where the device tick (and so the device clock the input merge reads) runs. The verify run's fixed paused step (DCP-5)
+        /// goes on the clock of every world it touches, this one included.</summary>
+        EntityRepository? SimWorld => InputWorld;
 
         /// <summary>The units by name (the director's <see cref="WorldUnits"/>) — ⚠ ONE id per name.</summary>
         IShotWorld Units { get; }
@@ -1579,8 +1583,8 @@ namespace Hrot.Editor.Director
         /// </summary>
         public void Observe(double rel)
         {
-            // ⭐ R-3120 DCP-5 — a verify run's paused frames move the device clock a FIXED step (1/60 s), so `atPausedFrame: N` is a reproducible input time
-            // ⭐ R-3120 DCP-5 — the run's paused step for EVERY device clock of the process (the input world's and the node's), cleared at Finish
+            // ⭐ R-3120 DCP-5 — a verify run's paused frames move EVERY device clock of the process (the input world A's and the node's S) a FIXED step (1/60 s), cleared at Finish — so `atPausedFrame: N` is a reproducible input time
+            // (CE-4778's per-world setter folded into this one value)
             if (!_clockFixed) { Fdp.Toolkit.Behavior.Devices.DeviceClock.RunPausedStep = VerifyPausedStep; _clockFixed = true; }
             if (_w.InputWorld is { } iw)
             {

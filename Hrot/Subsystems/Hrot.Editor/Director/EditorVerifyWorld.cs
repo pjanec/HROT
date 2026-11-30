@@ -37,8 +37,10 @@ namespace Hrot.Editor.Director
         public EntityRepository? World => _world();
         /// <summary>⭐ CE-4767 — the editor's own cluster master (its core, on its bus): the one issuer path of an <c>episode</c> do-row.</summary>
         public Hrot.Presentation.DebugApi.IClusterMasterControl? Master => _master?.Invoke();
-        /// <summary>⭐ backend — the debug service's world (the one its scripted stations write input into); the shown world when there is no service.</summary>
+        /// <summary>⭐ CE-4778 (TI-1; R-4305) — where TEST input enters, as a person's does: the presentation world A on a composed / threaded node, else the node's world; the shown world when there is no service.</summary>
         public EntityRepository? InputWorld => _service()?.InputWorld ?? _world();
+        /// <summary>⭐ CE-4778 — the sim world S (the debug service's own); the shown world when there is no service.</summary>
+        public EntityRepository? SimWorld => _service()?.SimWorld ?? _world();
         public IShotWorld Units { get; }
         public string? BehaviourName(int hash) => _behaviourName(hash);
 

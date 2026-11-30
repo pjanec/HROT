@@ -1174,12 +1174,16 @@ namespace Hrot.Editor.DebugApi
         internal EntityRepository? PresentationWorld { get; set; }
         internal Fdp.Toolkit.Replication.Services.NetworkEntityMap? PresentationMap { get; set; }
         private EntityRepository ShownWorld => PresentationWorld ?? _world;
-        /// <summary>⭐ backend (FS-G6) — the world station input enters (the scripted stations' <c>() =&gt; _world</c>): the node's, never the presentation mirror. Null when none.</summary>
-        internal EntityRepository? InputWorld => TestInputViaA && PresentationWorld is { } a ? a : _editorWorld ?? _dispatcher?.World;
+        /// <summary>⭐ CE-4778 (TI-1, docs/DESIGN_Simulated_User_Input.md §8; R-4305) — the world TEST input (the scripted stations, the fake replicas) enters: the PRESENTATION world A when one exists (the composed /
+        /// threaded editor), exactly where a person's station publishes; the A→S hop then carries it to the sim's bus. Otherwise the node's own world (single-world hosts). ⛔ Not S on a threaded node: that skipped the
+        /// A bus and the hop, which is where CE-1993 (a HUD click dropped because A's bus did not know <c>DeviceInputEvent</c>) hid from every scenario. Null when none.</summary>
+        internal EntityRepository? InputWorld => PresentationWorld ?? _editorWorld ?? _dispatcher?.World;
 
-        /// <summary>⭐ MEASUREMENT (env <c>HROT_TEST_INPUT_VIA_A=1</c>) — scripted stations and fake replicas publish device input into the PRESENTATION world A (as a user's station does; the A→S hop carries it), not into S. Off by default.</summary>
-        internal static readonly bool TestInputViaA = Environment.GetEnvironmentVariable("HROT_TEST_INPUT_VIA_A") == "1";
-        private EntityRepository? ScriptedWorld() => TestInputViaA && PresentationWorld is { } a ? a : _world;
+        /// <summary>⭐ CE-4778 — the SIM world S (the node's own), whatever <see cref="InputWorld"/> is: where the device tick runs, so where the device clock the merge reads is advanced.</summary>
+        internal EntityRepository? SimWorld => _editorWorld ?? _dispatcher?.World;
+
+        private EntityRepository? ScriptedWorld() => PresentationWorld ?? _world;
+        internal EntityRepository? ScriptedWorldForTest => ScriptedWorld();
         private Fdp.Toolkit.Replication.Services.NetworkEntityMap ShownMap => PresentationMap ?? _entityMap;
 
         /// <summary>
