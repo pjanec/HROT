@@ -286,7 +286,7 @@ public sealed class ClusterOpEgressTranslator : IDisposable
     private static string SerializeManageEpisodePayload(ManageEpisodeIntent intent)
     {
         return JsonSerializer.Serialize(
-            new ManageEpisodePayloadDto(IsStart: intent.IsStart, EpisodeId: intent.EpisodeId, ScenarioId: intent.ScenarioId),
+            ManageEpisodePayloadDto.From(intent.Spec),
             OrchestrationJsonOptions.Default);
     }
 }

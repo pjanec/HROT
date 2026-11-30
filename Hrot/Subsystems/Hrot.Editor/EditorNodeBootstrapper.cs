@@ -341,6 +341,11 @@ internal sealed class EditorNodeBootstrapper : SharedApplicationBootstrapper
                 LogDirectory = System.IO.Path.Combine(System.AppContext.BaseDirectory, "logs"),
             });
 
+        // ⭐ CE-4764 (§40 EP-10) — the editor registers the SAME episode handler as the CGF node, from the one factory; it holds everything the factory takes (the silent-default rule).
+        var episodeHandlers = Hrot.CGF.Orchestration.Handlers.EpisodeHandlers.For(serializer,
+            new Hrot.Common.Scenario.HrotScenarioLoader(new LocalDiskStorageProvider(_isolatedTempRoot), serializer.SubsystemType),
+            extractor, context.IdAllocator!, context.World, behaviorRemapper);
+
         // ⭐ CE-4270 B11 — the ONE orchestration step (HostOrchestration). Offline (decision B): no participant, no network half — none is faked.
         return Hrot.EcsNode.Hosting.HostOrchestration.Build(_nodeBootstrapper, BootRole, context,
             new Hrot.EcsNode.Hosting.OrchestrationSpec
@@ -353,7 +358,7 @@ internal sealed class EditorNodeBootstrapper : SharedApplicationBootstrapper
                 InputGroup              = InputGroup,
                 PostSimGroup            = postSimGroup,
                 DiagnosticsDump         = diagnosticsDump,
-                ScenarioHandlers        = Array.Empty<IClusterStateHandler>(),   // the editor registers no episode handler
+                ScenarioHandlers        = episodeHandlers,   // ⭐ CE-4764 — the SAME handler the CGF node registers (one factory); was an empty list
                 BehaviorRemapper        = behaviorRemapper,
                 Offline                 = true,
                 DryRunIncludesTransient = true,   // the editor's dry run copied Transient components (HN-016)

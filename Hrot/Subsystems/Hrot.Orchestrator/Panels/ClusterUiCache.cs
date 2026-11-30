@@ -230,14 +230,14 @@ public sealed class ClusterUiCache : IDisposable
         {
             // Sniff ManageEpisode Start/Stop/Forget to maintain active episodes set
             if (intent.Operation == FdpNodeOpType.StartEpisode
-                && intent.DomainPayload is EpisodeHandlerPayload startEp
+                && intent.DomainPayload is EpisodeSpec startEp
                 && startEp.EpisodeId != Guid.Empty)
             {
                 _activeEpisodes.Add(startEp.EpisodeId);
             }
             else if ((intent.Operation == FdpNodeOpType.StopEpisode
                       || intent.Operation == FdpNodeOpType.ForgetEpisode)
-                     && intent.DomainPayload is EpisodeHandlerPayload stopEp)
+                     && intent.DomainPayload is EpisodeSpec stopEp)
             {
                 _activeEpisodes.Remove(stopEp.EpisodeId);
             }

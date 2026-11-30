@@ -44,9 +44,8 @@ namespace Fdp.Toolkit.Orchestration
     public struct ManageEpisodeIntent
     {
         public Guid TransactionId;
-        public bool IsStart;
-        public EpisodeId EpisodeId;
-        public string? ScenarioId;
+        /// <summary>⭐ CE-4764 — the episode op, ONE shape (<see cref="Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec"/>): was <c>IsStart</c> / <c>EpisodeId</c> / <c>ScenarioId</c> as loose fields.</summary>
+        public Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec Spec;
     }
 
     /// <summary>

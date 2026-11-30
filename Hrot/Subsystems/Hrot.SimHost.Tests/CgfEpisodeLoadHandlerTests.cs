@@ -72,7 +72,7 @@ namespace Hrot.SimHost.Tests
                 TransactionId = txId,
                 TargetNodeId  = (Fdp.Core.NodeId)(0),
                 Operation     = NodeOpType.StartEpisode,
-                DomainPayload = new EpisodeHandlerPayload((Fdp.Core.EpisodeId)(episodeId), scenarioId, IsStart: true),
+                DomainPayload = new EpisodeSpec((Fdp.Core.EpisodeId)(episodeId), scenarioId, IsStart: true),
             };
 
         private static ExecuteNodeOpIntent MakeStopIntent(Guid txId, Guid episodeId)
@@ -81,7 +81,7 @@ namespace Hrot.SimHost.Tests
                 TransactionId = txId,
                 TargetNodeId  = (Fdp.Core.NodeId)(0),
                 Operation     = NodeOpType.StopEpisode,
-                DomainPayload = new EpisodeHandlerPayload((Fdp.Core.EpisodeId)(episodeId), null, IsStart: false),
+                DomainPayload = new EpisodeSpec((Fdp.Core.EpisodeId)(episodeId), null, IsStart: false),
             };
 
         private string SerializeGold()

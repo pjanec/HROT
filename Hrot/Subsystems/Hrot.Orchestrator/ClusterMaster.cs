@@ -1951,17 +1951,17 @@ public sealed partial class ClusterMaster : IDisposable
             }
             else if (step is OperationStep { Operation: ClusterOpType.ManageEpisode })
             {
-                var nodeOp  = intent.IsStart ? NodeOpType.StartEpisode : NodeOpType.StopEpisode;
+                var nodeOp  = intent.Spec.IsStart ? NodeOpType.StartEpisode : NodeOpType.StopEpisode;
                 var txId    = Guid.NewGuid();
                 var nodeIds = Participants();   // ⭐ C3 — operator rounds: in-sync nodes only
 
-                var episodePayload = new EpisodeHandlerPayload(intent.EpisodeId, intent.ScenarioId, intent.IsStart);
+                var episodePayload = intent.Spec;
                 FanOutNodeOp(nodeOp, txId, episodePayload, nodeIds);
 
                 if (nodeIds.Count > 0)
                 {
                     var syntheticJson = System.Text.Json.JsonSerializer.Serialize(
-                        new EpisodeConsensusPayload { EpisodeId = intent.EpisodeId, IsStart = intent.IsStart }, FdpJsonOptionsRegistry.DefaultRelaxed);
+                        new EpisodeConsensusPayload { EpisodeId = intent.Spec.EpisodeId, IsStart = intent.Spec.IsStart }, FdpJsonOptionsRegistry.DefaultRelaxed);
                     _pendingTransactions[txId] = new GenericTransactionTracker
                     {
                         RequestId             = requestId,
@@ -1974,12 +1974,12 @@ public sealed partial class ClusterMaster : IDisposable
                 {
                     // Zero-node roster: publish event directly so EpisodeProcessManager still fires.
                     PublishOpStatus(requestId, OrchestrationStatusCode.Success,
-                        new EpisodeConsensusPayload { EpisodeId = intent.EpisodeId, IsStart = intent.IsStart });
+                        new EpisodeConsensusPayload { EpisodeId = intent.Spec.EpisodeId, IsStart = intent.Spec.IsStart });
                 }
 
                 FdpLog<ClusterMaster>.Info(
                     "[Orchestrator] ManageEpisode {0}: episode {1} → {2} to {3} node(s).",
-                    intent.IsStart ? "Start" : "Stop", intent.EpisodeId, nodeOp, nodeIds.Count);
+                    intent.Spec.IsStart ? "Start" : "Stop", intent.Spec.EpisodeId, nodeOp, nodeIds.Count);
             }
         }
     }

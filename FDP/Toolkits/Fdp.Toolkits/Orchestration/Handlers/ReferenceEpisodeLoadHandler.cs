@@ -1,12 +1,6 @@
 namespace Fdp.Toolkit.Orchestration.Handlers
 {
     /// <summary>
-    /// Payload for <see cref="ReferenceEpisodeLoadHandler"/> episode operations.
-    /// Used for both <c>StartEpisode</c> and <c>StopEpisode</c> intents.
-    /// </summary>
-    public record struct EpisodeHandlerPayload(Fdp.Core.EpisodeId EpisodeId, string? ScenarioId, bool IsStart);
-
-    /// <summary>
     /// Reference implementation of the episode-load Cluster handler.
     /// Handles <c>StartEpisode</c> and <c>StopEpisode</c> operations.
     /// </summary>
@@ -84,7 +78,7 @@ namespace Fdp.Toolkit.Orchestration.Handlers
 
         private System.Threading.Tasks.Task<object?> PrepareStartEpisode(ExecuteNodeOpIntent intent)
         {
-            var payload = intent.DomainPayload is EpisodeHandlerPayload p ? p : default;
+            var payload = intent.DomainPayload is EpisodeSpec p ? p : default;
             var episodeId = payload.EpisodeId;
             var scenarioId = payload.ScenarioId;
 
@@ -140,7 +134,7 @@ namespace Fdp.Toolkit.Orchestration.Handlers
 
         private System.Threading.Tasks.Task<object?> PrepareStopEpisode(ExecuteNodeOpIntent intent)
         {
-            var payload = intent.DomainPayload is EpisodeHandlerPayload p ? p : default;
+            var payload = intent.DomainPayload is EpisodeSpec p ? p : default;
             var episodeId = payload.EpisodeId;
 
             if (episodeId == System.Guid.Empty)

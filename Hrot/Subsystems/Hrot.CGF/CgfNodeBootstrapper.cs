@@ -237,7 +237,7 @@ internal sealed class CgfNodeBootstrapper : SharedApplicationBootstrapper
 
         // CGF's own episode handler (the default ReferenceEpisodeLoadHandler would be a second one) — HN-037: authored ids come from the ONE allocator,
         // the node's `context.IdAllocator`.
-        var episodeHandler = new Hrot.CGF.Orchestration.Handlers.CgfEpisodeLoadHandler(
+        var episodeHandlers = Hrot.CGF.Orchestration.Handlers.EpisodeHandlers.For(   // ⭐ CE-4764 — the ONE factory, the editor calls it too
             serializer, scenarioLoader, extractor, context.IdAllocator!, context.World, behaviorRemapper);
 
         var archService   = new Fdp.ModuleHost.Diagnostics.ArchitectureDiagnosticsService(context.Kernel);
@@ -260,7 +260,7 @@ internal sealed class CgfNodeBootstrapper : SharedApplicationBootstrapper
                 InputGroup        = InputGroup,
                 PostSimGroup      = null,   // decision D: none
                 DiagnosticsDump   = diagnosticsDump,
-                ScenarioHandlers  = new IClusterStateHandler[] { episodeHandler },
+                ScenarioHandlers  = episodeHandlers,
                 BehaviorRemapper  = behaviorRemapper,
                 MapBuildStatus    = MapBuildStatus,   // ⭐ CE-3354 ③ — this host HAS a map (CgfSubsystem attaches it)
             });

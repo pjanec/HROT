@@ -10,6 +10,7 @@ using Fdp.Toolkit.Orchestration;
 using Fdp.Toolkit.Orchestration.Handlers;
 using Fdp.Toolkit.Replication.Components;
 using Fdp.Toolkit.Scenario;
+using Hrot.AI.Behaviors.Brains.Objectives.Verbs;
 using Hrot.Core.Network;
 
 namespace Hrot.CGF.Orchestration.Handlers
@@ -24,6 +25,11 @@ namespace Hrot.CGF.Orchestration.Handlers
     /// the episode and publishes a <see cref="DestroyEntityCommand"/> per entity at Commit time.
     /// Uses the event bus so proper ELM lifecycle teardown is triggered rather than
     /// calling <c>DestroyEntity</c> directly.
+    /// </para>
+    /// <para>
+    /// ⭐ CE-4764 / CE-4765 (DESIGN_Training_Data_And_Rules §40) — built by the ONE factory <see cref="EpisodeHandlers.For"/> on BOTH hosts (the CGF node and the editor). Serves a SCENARIO
+    /// episode (as above) and a COURSE episode (<see cref="EpisodeSpec.Course"/> at the place whose <c>RefKey</c> is <see cref="EpisodeSpec.At"/>: ONE macro-instance creation request, built by
+    /// <see cref="MacroInstanceRequest"/> — the brain's own builder — and tagged <c>EpisodeTag(EpisodeId)</c>).
     /// </para>
     /// </summary>
     public sealed class CgfEpisodeLoadHandler : IClusterStateHandler
@@ -102,29 +108,66 @@ namespace Hrot.CGF.Orchestration.Handlers
 
         private Task<object?> PrepareStartEpisode(ExecuteNodeOpIntent intent)
         {
-            var payload    = intent.DomainPayload is EpisodeHandlerPayload p ? p : default;
-            var episodeId  = payload.EpisodeId;
-            var scenarioId = payload.ScenarioId;
+            var spec      = intent.DomainPayload is EpisodeSpec p ? p : default;
+            var episodeId = spec.EpisodeId;
 
-            if (episodeId == Guid.Empty || string.IsNullOrWhiteSpace(scenarioId))
+            _pendingTransactionId = intent.TransactionId;
+            if (episodeId == Guid.Empty || spec.Validate() is not null)
             {
-                _pendingTransactionId   = intent.TransactionId;
                 _pendingIsParticipating = false;
                 return Task.FromResult<object?>(null);
             }
 
+            if (spec.IsCourse) return PrepareCourseEpisode(spec);
+
+            var scenarioId = spec.ScenarioId!;
             var json = _scenarioLoader.TryLoadScenarioJson(scenarioId);
             if (json == null)
             {
-                _pendingTransactionId   = intent.TransactionId;
                 _pendingIsParticipating = false;
                 return Task.FromResult<object?>(null);
             }
 
             _pendingRequests        = _extractor.Extract(_serializer, json, _idAllocator, episodeId: episodeId, behaviorRemapper: _remapper);
-            _pendingTransactionId   = intent.TransactionId;
             _pendingIsParticipating = true;
             return Task.FromResult<object?>(null);
+        }
+
+        /// <summary>⭐ EP-12 — the course path: resolve <c>At</c> as the entity whose <c>RefKey</c> equals it (the lookup the station flow uses for <c>@Start</c>), take its position and heading, and
+        /// build ONE request. No such place on this node ⇒ NOT participating, the reason in the log (a node that does not hold the place is not an error: another node does).</summary>
+        private Task<object?> PrepareCourseEpisode(EpisodeSpec spec)
+        {
+            string at = spec.At!.TrimStart('@');
+            if (!TryFindPlace(_world, at, out var position, out var headingDeg))
+            {
+                Fdp.Core.Logging.FdpLog<CgfEpisodeLoadHandler>.Warn(
+                    $"[Episode] course '{spec.Course}' of episode {spec.EpisodeId}: no place '{at}' on this node — not participating.");
+                _pendingIsParticipating = false;
+                return Task.FromResult<object?>(null);
+            }
+
+            var guid = EntityGuidDerivation.Derive((Guid)spec.EpisodeId, "episode-course:" + spec.Course);
+            _pendingRequests = new[]
+            {
+                MacroInstanceRequest.Build(spec.Course!, position, new Bearing(headingDeg), spec.ArgsJson ?? "{}", guid, new EpisodeTag { EpisodeId = spec.EpisodeId }),
+            };
+            _pendingIsParticipating = true;
+            return Task.FromResult<object?>(null);
+        }
+
+        private static bool TryFindPlace(EntityRepository world, string key, out WorldPoint position, out float headingDeg)
+        {
+            position = default; headingDeg = 0f;
+            if (!world.IsComponentTypeRegistered<RefKey>() || !world.IsComponentTypeRegistered<SimTransform>()) return false;
+            foreach (var e in world.Query().With<RefKey>().With<SimTransform>().Build())
+            {
+                if (world.GetComponentRO<RefKey>(e).Value.ToString() != key) continue;
+                ref readonly var t = ref world.GetComponentRO<SimTransform>(e);
+                position = t.Position;
+                headingDeg = Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(t.Rotation);
+                return true;
+            }
+            return false;
         }
 
         private void CommitStartEpisode()
@@ -152,7 +195,7 @@ namespace Hrot.CGF.Orchestration.Handlers
 
         private Task<object?> PrepareStopEpisode(ExecuteNodeOpIntent intent)
         {
-            var payload   = intent.DomainPayload is EpisodeHandlerPayload p ? p : default;
+            var payload   = intent.DomainPayload is EpisodeSpec p ? p : default;
             var episodeId = payload.EpisodeId;
 
             if (episodeId == Guid.Empty)

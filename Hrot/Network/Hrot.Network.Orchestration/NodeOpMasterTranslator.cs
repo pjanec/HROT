@@ -148,12 +148,7 @@ public sealed class NodeOpMasterTranslator
                     ScenarioArgs: p.ScenarioArgsJson),   // macros S3a ⑦
                 _jsonOptions),
 
-            EpisodeHandlerPayload p => JsonSerializer.Serialize(
-                new NodeEpisodePayloadDto(
-                    IsStart:    p.IsStart,
-                    EpisodeId:  p.EpisodeId == Guid.Empty ? null : p.EpisodeId,
-                    ScenarioId: p.ScenarioId),
-                _jsonOptions),
+            EpisodeSpec p => JsonSerializer.Serialize(NodeEpisodePayloadDto.From(p), _jsonOptions),
 
             PrefetchHandlerPayload p => JsonSerializer.Serialize(
                 new NodePrefetchPayloadDto(p.ScenarioId), _jsonOptions),
