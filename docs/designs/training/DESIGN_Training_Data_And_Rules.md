@@ -2238,7 +2238,7 @@ is the recorded outcome). Rails: 25 bUnit (login · layout · W1 ×6 · W2 ×6 �
 
 
 
-## 38. Who HOSTS the training HTTP host and the web app — the EDITOR half, READY-TO-BUILD *(CE-4761; §30, §37)*
+## 38. Who HOSTS the training HTTP host and the web app — the EDITOR half, BUILT (editor half) *(CE-4761; §30, §37)*
 
 **INVENTORY (§38):**
 - `rg "new TrainingHttpHost"` → the rails only. ⇒ in the product, neither the REST API (CE-4752) nor the web app (CE-4753) is reachable.
@@ -2270,3 +2270,16 @@ is the recorded outcome). Rails: 25 bUnit (login · layout · W1 ×6 · W2 ×6 �
 - `Editor_TrainingHttp_OffByDefault`.
 - `Editor_TrainingHttp_ServesTheSlotsCurrentService`: swap the slot during a verify run, and the route answers from the new host.
 - `Editor_TrainingHttp_WebRootConvention`.
+
+⭐ **§38 AS BUILT (`2026-11-30`, CE-4761 editor half)** — `EnvVars.HrotTrainingHttpPort` / `HrotTrainingWebRoot` (`EnvVars.Declarations.cs`, beside `HrotDebugApiPort`; the registry rail
+`EveryEnvReadIsRegisteredTests` lists neither of my two names as undeclared — its 2 reds are pre-existing (nine other test-only names such as `HROT_C8_OUT`, and two raw reads in `BehaviorIngressSystem` / `SimRng`).
+**Placement:** the forwarder is editor code — `Hrot.Editor/Director/TrainingHttp.cs`, beside `TrainingHostSlot` (it needs `TrainingHost` + the slot and `Hrot.Training.Http`, so an `ITrainingHostSource` in
+`Hrot.Training` would only add a seam nothing else uses). `TrainingSlotForwarder` implements both interfaces (27 methods, each `slot.Current.Service.X(...)`, nothing captured);
+`TrainingHttpComposition.Start(slot, portEnv, webRootEnv, repoRoot)` is the ONE composition — null when the port is unset or not a number, else a started `TrainingHttpHost` on
+`http://localhost:<port>/` returned as `TrainingHttpEndpoint` (host, forwarder, port, web root). `EditorSubsystem` calls it right after building `_trainingSlot` (`TryFindSourceTree()` is the repo
+root, ContentLayout's one walk-up) and disposes the endpoint with the debug API host in `Shutdown`; `Hrot.Editor.csproj` references `Hrot.Training.Http`. `ResolveWebRoot`: the env var as given, else
+`<repo>/artifacts/training-web/wwwroot` if it exists, else null. `scripts/publish-training-web.sh` publishes there. Rails (`TheTrainingHttpHostingTests`, a real headless editor each): `Editor_TrainingHttp_OffByDefault`
+(no endpoint constructed, nothing listens), `…_ServesTheSlotsCurrentService` (a trainee created over HTTP in the editor's own store: known, then unknown after `BeginRun`, known again after `EndRun`),
+`…_WebRootConvention` (the three cases + the constructed host serves the index with the SPA fallback). 🔴 Red-proof: capturing `slot.Current` once in `Start` reddens the forwarding rail. Deviation: none from §38.
+⏳ The cluster half stays D-4. No ids allocated.
+

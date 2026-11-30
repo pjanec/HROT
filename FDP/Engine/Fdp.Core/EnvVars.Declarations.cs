@@ -41,6 +41,8 @@ namespace Fdp.Core
 
         // ── Product behaviour: ports, paths, hosts, features ──
         public static readonly EnvVar HrotDebugApiPort = new("HROT_DEBUG_API_PORT", EnvCategory.Switch, "port", "", "start the HTTP debug API on this port", "DESIGN_Stride_Node_Modes.md");
+        public static readonly EnvVar HrotTrainingHttpPort = new("HROT_TRAINING_HTTP_PORT", EnvCategory.Switch, "port", "", "the editor serves the training REST API and the instructor web app on this port; unset = off", "DESIGN_Training_Data_And_Rules.md");
+        public static readonly EnvVar HrotTrainingWebRoot = new("HROT_TRAINING_WEBROOT", EnvCategory.Switch, "path", "", "the published instructor web app's wwwroot (default: <repo>/artifacts/training-web/wwwroot if it exists)", "DESIGN_Training_Data_And_Rules.md");
         public static readonly EnvVar HrotPanelCapture = new("HROT_PANEL_CAPTURE", EnvCategory.Switch, "0|1", "1", "panel snapshot capture for the debug API; 0 turns it off", "DESIGN_Replay_Playback_Performance.md");
         public static readonly EnvVar HrotViewFilter = new("HROT_VIEW_FILTER", EnvCategory.Switch, "0|1", "1", "the map view filter; 0 turns it off", "DESIGN_Map_View_Filter.md");
         public static readonly EnvVar HrotAssetAuthoring = new("HROT_ASSET_AUTHORING", EnvCategory.Switch, "string", "", "asset-authoring mode of the cluster load", "DESIGN_Asset_Management.md");
