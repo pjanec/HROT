@@ -53,7 +53,7 @@ namespace Hrot.UI.Common.Map3D
 
         /// <summary>Clicks the element's chip at its CENTRE through <paramref name="input"/> (with the button the keymap binds to Fire). The click lands one frame
         /// after the move (so ImGui's capture has seen the pointer there) and is released the frame after.</summary>
-        public static (Vector2 At, Refusal? Refusal) Click(PossessionStation station, EntityRepository? w, InputFrame input, string element)
+        public static (Vector2 At, Refusal? Refusal) Click(PossessionStation station, EntityRepository? w, InputFrame input, string element, Func<Vector2, string?>? panelOver = null)
         {
             if (Bound(station, w, out var device, out var type, out var refusal) is not { } panel) return (default, refusal);
             if (panel.Looking) return (default, new Refusal(409, "The panel is in LOOK (RMB held): the cursor is captured — release it first."));
@@ -67,6 +67,8 @@ namespace Hrot.UI.Common.Map3D
             int button = MouseButtonOf(station.Keymap, EmbodiedKeys.Fire);
             if (button < 0) return (default, new Refusal(409, "Fire is not bound to a mouse button in this keymap — a click cannot press a chip."));
             var centre = PanelButtons.CentreOnView(view[at], panel.LastViewSize);
+            // ⭐ R-2 (measured live, §9.1) — a docked panel over the chip takes the mouse: the map would skip the press SILENTLY. Say so instead.
+            if (panelOver?.Invoke(centre) is { } cover) return (centre, new Refusal(409, $"'{element}' is covered by the panel '{cover}' at ({centre.X:0}, {centre.Y:0}) — the map does not get a click there. Move or close the panel, or use POST /ui/hud/key."));
             input.Click(centre, button);
             return (centre, null);
         }

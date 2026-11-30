@@ -1388,6 +1388,9 @@ namespace Hrot.Editor.DebugApi
             _routes.Add(new("GET", "/ui/hud", _ => RunMainResult(s => Ui(s.GetUiHud()))));
             _routes.Add(new("POST", "/ui/hud/click", ctx => RunMainResult(s => Ui(s.ClickUiHud(ctx.Body)))));
             _routes.Add(new("POST", "/ui/hud/key", ctx => RunMainResult(s => Ui(s.KeyUiHud(ctx.Body)))));
+            _routes.Add(new("POST", "/ui/map/menu", ctx => RunMainResult(s => Ui(s.OpenMapMenu(ctx.Body)))));
+            _routes.Add(new("GET", "/ui/map/menu", _ => RunMainResult(s => Ui(s.GetMapMenu()))));
+            _routes.Add(new("POST", "/ui/map/menu/choose", ctx => RunMainResult(s => Ui(s.ChooseMapMenu(ctx.Body)))));
             _routes.Add(new("POST", "/ui/imgui/activate", ctx => RunMainResult(s => Ui(s.ActivateImGui(ctx.Body)))));
             _routes.Add(new("POST", "/ui/imgui/type", ctx => RunMainResult(s => Ui(s.TypeImGui(ctx.Body)))));
             _routes.Add(new("POST", "/ui/imgui/focus", ctx => RunMainResult(s => Ui(s.FocusImGui(ctx.Body)))));

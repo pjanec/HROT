@@ -24,6 +24,30 @@ public static unsafe class ImGuiElements
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] private static extern IntPtr igFindWindowByName(byte* name);
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] private static extern void igActivateItemByID(uint id);
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] private static extern void igFocusWindow(IntPtr window, int flags);
+    [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] private static extern void igFindHoveredWindowEx(System.Numerics.Vector2 pos, [MarshalAs(UnmanagedType.U1)] bool findFirstAndInAnyViewport, IntPtr* outHovered, IntPtr* outHoveredUnderMoving);
+
+    /// <summary>The dock-space host every shell draws its panels into (<c>Program.cs</c>, <c>"##DockSpace"</c>): its central node is the MAP — the pointer
+    /// over it is over the map, not over a panel.</summary>
+    public const string DockSpaceHost = "##DockSpace";
+
+    /// <summary>
+    /// ⭐ CE-1994 (§6 R-2, §10) — the name of the ImGui window ImGui would hover at <paramref name="pos"/> (window pixels), or null over none: ImGui's own hover
+    /// lookup (<c>FindHoveredWindowEx</c>, the rule <c>WantCaptureMouse</c> follows). A machine answer to "is the map covered here?". Reads the window's
+    /// <c>Name</c> (imgui 1.91 <c>ImGuiWindow</c>: <c>Ctx</c>, then <c>Name</c> — measured by the rail). UI thread, inside a context.
+    /// </summary>
+    public static string? WindowAt(System.Numerics.Vector2 pos)
+    {
+        if (ImGui.GetCurrentContext() == IntPtr.Zero) return null;
+        IntPtr hovered = IntPtr.Zero, under = IntPtr.Zero;
+        igFindHoveredWindowEx(pos, false, &hovered, &under);
+        if (hovered == IntPtr.Zero) return null;
+        var name = *(byte**)((byte*)hovered + IntPtr.Size);
+        return name == null ? null : Marshal.PtrToStringUTF8((IntPtr)name);
+    }
+
+    /// <summary>The panel covering the map at <paramref name="pos"/>: the hovered window when it is not the dock-space host (whose central node is the map), else null.</summary>
+    public static string? PanelOver(System.Numerics.Vector2 pos)
+        => WindowAt(pos) is { } name && !name.StartsWith(DockSpaceHost, StringComparison.Ordinal) ? name : null;
 
     /// <summary>A resolved path: the window it lives in and the item id.</summary>
     public readonly record struct Resolved(string Window, uint Id);

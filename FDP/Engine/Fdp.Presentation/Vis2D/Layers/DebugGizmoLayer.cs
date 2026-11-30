@@ -72,6 +72,9 @@ namespace Fdp.Toolkit.Vis2D.Layers
         private readonly FdpEventBus? _eventBus;
         private readonly Fdp.Toolkit.Vis2D.Gizmos.DebugPrimitiveRenderer2D _renderer;
         private readonly GizmoMap.Presentation.DebugGizmoLayer _innerTerminal;
+
+        /// <summary>⭐ CE-1994 — the map's right-click menu (its open items, for <c>/ui/map/menu</c>).</summary>
+        public GizmoMap.Presentation.ContextMenuAdapter ContextMenu => _innerTerminal.ContextMenu;
         private readonly MapCamera? _mapCamera;
         private Camera2D _camera;
 

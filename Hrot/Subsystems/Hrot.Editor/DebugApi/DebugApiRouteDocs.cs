@@ -3127,6 +3127,39 @@ namespace Hrot.Editor.DebugApi
             ExampleArgsJson: "{\"element\":\"POWER\"}",
             ExampleGist: "power the designator up by its hotkey"),
 
+        [("POST", "/ui/map/menu")] = new RouteDoc(
+            Tool:    "open_map_menu",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "Right-clicks a unit where the map draws it (CE-1994 §10) — the map's own right-click menu opens, as for a person. The point is the unit's screen point (GET /view lists the units in view).",
+            Returns: "{ unit, at:{x,y}, frame, note }; 409 the unit is not in view, or a panel covers it (named); 501 headless.",
+            Hint:    "Example: open_map_menu({unit:1000})",
+            Params: new RouteParam[] { new("unit", "integer", true, "the unit's networkId (body)") },
+            Notes: new[] { "Drives the REAL UI path exactly as a person; the window may be hidden. The answer means QUEUED — poll the state you expect. 501 headless.", "Then GET /ui/map/menu lists the items and POST /ui/map/menu/choose clicks one — e.g. 'Possess (FPS)' possesses as a person does (⚠ POST /entities/{id}/possess marks the unit HTTP-controlled, and the station then sends no device input — CE-1464)." },
+            ExampleArgsJson: "{\"unit\":1000}",
+            ExampleGist: "open the map menu on a unit"),
+
+        [("GET", "/ui/map/menu")] = new RouteDoc(
+            Tool:    "get_map_menu",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "The open map menu's items as the menu drew them (CE-1994 §10): label, action id, enabled, rectangle in window pixels.",
+            Returns: "{ open:true, items:[{label, action, enabled, x, y, w, h}] }; 409 when no menu is open.",
+            Hint:    "Example: get_map_menu({})",
+            Params: Array.Empty<RouteParam>(),
+            Notes: new[] { "Drives the REAL UI path exactly as a person; the window may be hidden. The answer means QUEUED — poll the state you expect. 501 headless." },
+            ExampleArgsJson: "{}",
+            ExampleGist: "list the open menu's items"),
+
+        [("POST", "/ui/map/menu/choose")] = new RouteDoc(
+            Tool:    "choose_map_menu",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "Clicks an item of the open map menu by its label (CE-1994 §10), at the item's centre — the menu's own click, as a person's.",
+            Returns: "{ item, action, at:{x,y}, frame }; 404 no such item (the answer lists them); 409 disabled, or no menu open.",
+            Hint:    "Example: choose_map_menu({item:'Possess (FPS)'})",
+            Params: new RouteParam[] { new("item", "string", true, "the item's label as GET /ui/map/menu lists it, case-insensitive (body)") },
+            Notes: new[] { "Drives the REAL UI path exactly as a person; the window may be hidden. The answer means QUEUED — poll the state you expect. 501 headless." },
+            ExampleArgsJson: "{\"item\":\"Possess (FPS)\"}",
+            ExampleGist: "possess a unit as a person does"),
+
         [("POST", "/ui/imgui/activate")] = new RouteDoc(
             Tool:    "activate_imgui",
             Group:   "U — Simulated user input (the real UI path, CE-1994)",

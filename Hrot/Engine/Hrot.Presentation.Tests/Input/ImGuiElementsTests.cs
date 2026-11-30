@@ -81,4 +81,78 @@ public sealed class ImGuiElementsTests
         }
         finally { ImGui.DestroyContext(ctx); }
     }
+
+    private static IntPtr Context(Vector2 size)
+    {
+        var ctx = ImGui.CreateContext();
+        ImGui.SetCurrentContext(ctx);
+        var io = ImGui.GetIO();
+        io.DisplaySize = size;
+        io.DeltaTime = 1f / 60f;
+        io.Fonts.AddFontDefault();
+        io.Fonts.Build();
+        return ctx;
+    }
+
+    /// <summary>⭐ §10 / R-2 — the window ImGui hovers at a point, by NAME (ImGui's own <c>FindHoveredWindowEx</c>; the <c>Name</c> offset measured here), and
+    /// "a panel covers the map here" = a hovered window that is not the dock-space host. 🔴 Red-proof (compiles): the name read at offset 0 ⇒ garbage ⇒ red.</summary>
+    [Fact]
+    public void TheWindowAtAPoint_IsNamed_AndTheDockSpaceHostIsNotAPanel()
+    {
+        var ctx = Context(new Vector2(1000, 800));
+        try
+        {
+            void Frame()
+            {
+                ImGui.NewFrame();
+                ImGui.SetNextWindowPos(Vector2.Zero); ImGui.SetNextWindowSize(new Vector2(1000, 800));
+                ImGui.Begin(ImGuiElements.DockSpaceHost, ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoBringToFrontOnFocus);
+                ImGui.End();
+                ImGui.SetNextWindowPos(new Vector2(600, 500)); ImGui.SetNextWindowSize(new Vector2(300, 200));
+                ImGui.Begin("Timeline");
+                ImGui.Text("x");
+                ImGui.End();
+                ImGui.Render();
+            }
+            Frame(); Frame();
+            Assert.Equal("Timeline", ImGuiElements.WindowAt(new Vector2(700, 600)));
+            Assert.Equal("Timeline", ImGuiElements.PanelOver(new Vector2(700, 600)));
+            Assert.Equal(ImGuiElements.DockSpaceHost, ImGuiElements.WindowAt(new Vector2(100, 100)));
+            Assert.Null(ImGuiElements.PanelOver(new Vector2(100, 100)));   // ⭐ the map's area: no panel
+        }
+        finally { ImGui.DestroyContext(ctx); }
+    }
+
+    /// <summary>⭐ §10 — the map's right-click menu is MACHINE-READABLE: its open items with labels, action ids, enabled and rectangles, as it drew them; a click
+    /// at an item's centre fires that item's action — the menu's own click. 🔴 Red-proof (compiles): the item recorded before <c>MenuItem</c> ⇒ the rectangle is
+    /// the previous item's ⇒ the click fires the wrong action ⇒ red.</summary>
+    [Fact]
+    public void TheMapMenu_ListsItsDrawnItems_AndAClickAtAnItemsCentreFiresIt()
+    {
+        var ctx = Context(new Vector2(1000, 800));
+        try
+        {
+            var menu = new GizmoMap.Presentation.ContextMenuAdapter();
+            int fired = -1;
+            var io = ImGui.GetIO();
+            void Frame() { ImGui.NewFrame(); menu.DrawScheduled((_, a) => fired = a); ImGui.Render(); }
+            Frame();
+            io.AddMousePosEvent(300, 300);
+            menu.Schedule(7, "[{\"id\":11,\"label\":\"Select\"},{\"separator\":true},{\"id\":12,\"label\":\"Possess (FPS)\",\"shortcut\":\"P\"},{\"id\":13,\"label\":\"Delete\",\"enabled\":false}]");
+            Frame(); Frame();
+            Assert.True(menu.IsOpen);
+            Assert.Equal(new[] { "Select", "Possess (FPS)", "Delete" }, System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(menu.OpenItems, i => i.Label)));
+            var possess = menu.OpenItems[1];
+            Assert.Equal(12, possess.ActionId);
+            Assert.False(menu.OpenItems[2].Enabled);
+            var c = (possess.Min + possess.Max) * 0.5f;
+            io.AddMousePosEvent(c.X, c.Y); Frame();
+            io.AddMouseButtonEvent(0, true); Frame();
+            io.AddMouseButtonEvent(0, false); Frame();
+            Assert.Equal(12, fired);
+            Frame();
+            Assert.False(menu.IsOpen);
+        }
+        finally { ImGui.DestroyContext(ctx); }
+    }
 }

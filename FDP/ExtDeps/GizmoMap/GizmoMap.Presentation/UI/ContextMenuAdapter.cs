@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Numerics;
 using System.Text.Json;
@@ -28,6 +29,16 @@ namespace GizmoMap.Presentation
         private bool   _requestOpen;
         private long   _pendingAnchorId;
         private string? _pendingMenuJson;
+        private readonly List<MenuItemInfo> _drawing = new(), _shown = new();
+
+        /// <summary>⭐ CE-1994 — one item the open menu drew this frame: its label (unpadded), action id, enabled, and its rectangle in window pixels.</summary>
+        public readonly record struct MenuItemInfo(string Label, int ActionId, bool Enabled, System.Numerics.Vector2 Min, System.Numerics.Vector2 Max);
+
+        /// <summary>⭐ CE-1994 (docs/DESIGN_Simulated_User_Input.md §10) — whether the menu is open, and the leaf items it drew on its last frame (the <c>/ui/map/menu</c>
+        /// routes list and click them — a machine-readable menu, never a picture).</summary>
+        public bool IsOpen { get; private set; }
+        /// <inheritdoc cref="IsOpen"/>
+        public IReadOnlyList<MenuItemInfo> OpenItems => _shown;
 
         /// <summary>
         /// Optional resolver that maps a menu item's <c>"icon"</c> key to a colored atlas sprite,
@@ -79,13 +90,19 @@ namespace GizmoMap.Presentation
                 if (ImGui.IsKeyPressed(ImGuiKey.Escape))
                     ImGui.CloseCurrentPopup();
 
+                _drawing.Clear();
                 DrawMenuItems(_pendingMenuJson, _pendingAnchorId, onAction);
                 ImGui.EndPopup();
+                _shown.Clear();
+                _shown.AddRange(_drawing);
+                IsOpen = true;
             }
             else
             {
                 // Popup was closed (click-outside or item selected).
                 _pendingMenuJson = null;
+                _shown.Clear();
+                IsOpen = false;
             }
         }
 
@@ -158,6 +175,8 @@ namespace GizmoMap.Presentation
             // ⭐ CE-1347 — a checked item (a pinned gizmo family, the trace switch) draws its check mark; the menu READ "checked" and dropped it
             bool isChecked = item.TryGetProperty("checked", out var ck) && ck.ValueKind == JsonValueKind.True;
             bool clicked = ImGui.MenuItem(label, shortcut, isChecked);
+            if (item.TryGetProperty("id", out var drawnId) && drawnId.ValueKind == JsonValueKind.Number)
+                _drawing.Add(new MenuItemInfo(rawLabel, drawnId.GetInt32(), enabled, ImGui.GetItemRectMin(), ImGui.GetItemRectMax()));   // ⭐ CE-1994
             MenuIconRenderer.DrawIcon(IconResolver, iconKey, p0, gutter);
 
             if (!enabled) ImGui.EndDisabled();

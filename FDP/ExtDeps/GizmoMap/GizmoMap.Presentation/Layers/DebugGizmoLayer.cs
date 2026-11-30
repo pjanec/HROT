@@ -30,6 +30,9 @@ namespace GizmoMap.Presentation
         // Context menu presenter (ImGui popup).
         private readonly ContextMenuAdapter _contextMenuAdapter = new();
 
+        /// <summary>⭐ CE-1994 — the map's right-click menu (its open items, for <c>/ui/map/menu</c>).</summary>
+        public ContextMenuAdapter ContextMenu => _contextMenuAdapter;
+
         /// <summary>
         /// ⭐ CE-2387 (T6; docs/DESIGN_Evaluation_Cost_And_Cadence.md §5 C3, R-2083) — the ENTITY menu, built when the user right-clicks: the host turns
         /// the picked network id into the menu JSON (null = no menu). 🔒 User, <c>2026-08-10</c>: <i>"Serialise on right-click, not per <c>Draw</c>"</i>

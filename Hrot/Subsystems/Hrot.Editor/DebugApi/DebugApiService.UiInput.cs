@@ -41,6 +41,14 @@ namespace Hrot.Editor.DebugApi
                 ["frame"] = f.Frame, ["pending"] = f.Pending, ["applied"] = f.Applied, ["lastAppliedFrame"] = f.LastAppliedFrame,
                 ["pointer"] = new JsonObject { ["x"] = pos.X, ["y"] = pos.Y, ["injected"] = f.PositionInjected },
                 ["cursorLocked"] = f.CursorLocked, ["last"] = applied,
+                // ⭐ §10 — what ImGui makes of the pointer: a panel under it takes the mouse from the map
+                ["imgui"] = ImGuiNET.ImGui.GetCurrentContext() == IntPtr.Zero ? null : new JsonObject
+                {
+                    ["wantCaptureMouse"] = ImGuiNET.ImGui.GetIO().WantCaptureMouse,
+                    ["wantCaptureKeyboard"] = ImGuiNET.ImGui.GetIO().WantCaptureKeyboard,
+                    ["windowAtPointer"] = ImGuiElements.WindowAt(pos),
+                    ["panelOverPointer"] = ImGuiElements.PanelOver(pos),
+                },
             });
         }
 
@@ -150,7 +158,7 @@ namespace Hrot.Editor.DebugApi
         {
             if ((NoWindow() ?? NoStation()) is { } no) return no;
             if (body?["element"]?.GetValue<string>() is not { Length: > 0 } element) return UiFail(400, "A body {element:'POWER'} — the element's name (GET /ui/hud lists them).");
-            var (at, refusal) = HudInput.Click(ShownStation!, ShownWorld, WindowInput.Current, element);
+            var (at, refusal) = HudInput.Click(ShownStation!, ShownWorld, WindowInput.Current, element, ImGuiElements.PanelOver);
             if (refusal is not null) return UiFail(refusal.Status, refusal.Reason);
             return UiOk(new JsonObject
             {
@@ -172,6 +180,57 @@ namespace Hrot.Editor.DebugApi
                 ["element"] = element, ["chord"] = chord, ["frame"] = WindowInput.Current.Frame,
                 ["hotkeyPressesBefore"] = ShownStation!.PanelAdapter?.HotkeyPresses ?? 0,
             });
+        }
+
+        // ── ⭐ CE-1994 §10 — the MAP'S right-click menu, machine-readable: open it on a unit, list its items, choose one — every step through injected input ──
+
+        private GizmoMap.Presentation.ContextMenuAdapter? ShownMenu => ShownStation?.ViewLayer?.ContextMenu;
+
+        /// <summary><c>POST /ui/map/menu {unit}</c> — right-clicks the unit where the map draws it (its screen point, as <c>GET /view</c> lists it).</summary>
+        public UiAnswer OpenMapMenu(JsonNode? body)
+        {
+            if ((NoWindow() ?? NoStation()) is { } no) return no;
+            if (body?["unit"] is not JsonValue uv || !uv.TryGetValue<int>(out int unit)) return UiFail(400, "A body {unit: networkId}.");
+            if (ViewTelemetry.Of(ShownWorld) is not { } view) return UiFail(501, "No map canvas draws the shown world.");
+            Vector2? at = null;
+            foreach (var u in ViewReader.InView(ShownWorld, view, 500)) if (u.NetworkId == unit) { at = u.Screen; break; }
+            if (at is not { } p) return UiFail(409, $"Unit {unit} is not in the map's view (GET /view lists what is) — frame it first (POST /view/follow, or pan).");
+            if (ImGuiElements.PanelOver(p) is { } cover) return UiFail(409, $"Unit {unit} is under the panel '{cover}' at ({p.X:0}, {p.Y:0}) — the map would not get the click.");
+            WindowInput.Current.Click(p, button: 1);
+            return UiOk(new JsonObject { ["unit"] = unit, ["at"] = new JsonObject { ["x"] = p.X, ["y"] = p.Y }, ["frame"] = WindowInput.Current.Frame,
+                ["note"] = "right-clicked; GET /ui/map/menu lists the items once the menu is drawn (a frame or two)" });
+        }
+
+        /// <summary><c>GET /ui/map/menu</c> — the open map menu's items (label, action id, enabled, rectangle).</summary>
+        public UiAnswer GetMapMenu()
+        {
+            if ((NoWindow() ?? NoStation()) is { } no) return no;
+            if (ShownMenu is not { IsOpen: true } menu) return UiFail(409, "No map menu is open — POST /ui/map/menu {unit} opens one.");
+            var items = new JsonArray();
+            foreach (var i in menu.OpenItems)
+                items.Add(new JsonObject { ["label"] = i.Label, ["action"] = i.ActionId, ["enabled"] = i.Enabled,
+                    ["x"] = i.Min.X, ["y"] = i.Min.Y, ["w"] = i.Max.X - i.Min.X, ["h"] = i.Max.Y - i.Min.Y });
+            return UiOk(new JsonObject { ["open"] = true, ["items"] = items });
+        }
+
+        /// <summary><c>POST /ui/map/menu/choose {item}</c> — clicks the open menu's item (by its label) at its centre.</summary>
+        public UiAnswer ChooseMapMenu(JsonNode? body)
+        {
+            if ((NoWindow() ?? NoStation()) is { } no) return no;
+            if (body?["item"]?.GetValue<string>() is not { Length: > 0 } item) return UiFail(400, "A body {item: 'Possess (FPS)'} — the label as GET /ui/map/menu lists it.");
+            if (ShownMenu is not { IsOpen: true } menu) return UiFail(409, "No map menu is open — POST /ui/map/menu {unit} opens one.");
+            GizmoMap.Presentation.ContextMenuAdapter.MenuItemInfo? found = null;
+            var labels = new System.Collections.Generic.List<string>();
+            foreach (var i in menu.OpenItems)
+            {
+                labels.Add(i.Label);
+                if (string.Equals(i.Label.Trim(), item.Trim(), StringComparison.OrdinalIgnoreCase)) found = i;
+            }
+            if (found is not { } f) return UiFail(404, $"The open menu has no item '{item}'. Its items: {string.Join(" · ", labels)}.");
+            if (!f.Enabled) return UiFail(409, $"'{f.Label}' is disabled in this menu.");
+            var c = (f.Min + f.Max) * 0.5f;
+            WindowInput.Current.Click(c);
+            return UiOk(new JsonObject { ["item"] = f.Label, ["action"] = f.ActionId, ["at"] = new JsonObject { ["x"] = c.X, ["y"] = c.Y }, ["frame"] = WindowInput.Current.Frame });
         }
 
         /// <summary><c>POST /ui/imgui/activate {path}</c> — an ImGui widget by its ID path, activated by ImGui on the next frame (§7.2).</summary>

@@ -330,3 +330,25 @@ key RANGE → the press, every refusal) · `DebugApiRouteSidesTests` · the exis
 | possess through the context menu | ⏳ not reached: the follow camera reports FPS (no menu on right-click), and option A cannot find the menu item without its popup's ID path | ⇒ two gaps for the next slice: **a frame capture route** (an agent drives the UI blind otherwise) and **the map menu's popup path in `/help`** |
 
 ⭐ Diagnostics added for this: `GET /ui/hud` → `encoder.eventsPublished` / `droppedUnregistered`, `worlds.shownIsInput` / `shownKnowsDeviceInput` / `inputKnowsDeviceInput` / `staged` — they located the stop in one run.
+
+## 10. The machine-readable menu and the covered-by-panel answer (user `2026-11-30`: *"approved, go ahead without the frame capture"*)
+
+🔒 **User, verbatim:** *"image recognition is ok for bug fix but can not run without AI agent so it can not be used for regression test"* ⇒ ⭐ every UI fact an agent or a
+regression row needs is STRUCTURED state, never a picture.
+
+| built | what | rail |
+|---|---|---|
+| ✅ `ImGuiElements.WindowAt(point)` / `PanelOver(point)` | the ImGui window ImGui itself hovers at a point (`FindHoveredWindowEx`), by name; the dock-space host (`##DockSpace`, the map's central node) is not a panel | `TheWindowAtAPoint_IsNamed_…` (the `Name` offset measured) |
+| ✅ `/ui/hud/click` refuses a covered chip | 409 *"'POWER' is covered by the panel '…'"* — measured live as the silent failure of §9.1 | — |
+| ✅ `GET /ui/input` → `imgui: {wantCaptureMouse, wantCaptureKeyboard, windowAtPointer, panelOverPointer}` | what ImGui makes of the pointer | — |
+| ✅ `ContextMenuAdapter.IsOpen` / `OpenItems` | the map menu's leaf items as DRAWN (label, action id, enabled, rectangle) | `TheMapMenu_ListsItsDrawnItems_AndAClickAtAnItemsCentreFiresIt` |
+| ✅ `POST /ui/map/menu {unit}` · `GET /ui/map/menu` · `POST /ui/map/menu/choose {item}` | right-click the unit at its screen point (refused when off view or under a panel), list, click the item's centre | — |
+
+### 10.1 Live, `2026-11-30` — measured
+
+| step | result |
+|---|---|
+| `POST /ui/map/menu {unit:1000}` in 2-D | ✅ 409 *"Unit 1000 is under the panel 'Message Log###fdp_message_log/…'"* — the cover answer, live |
+| a wheel zoom-out about the map centre (injected), then the menu | ✅ a menu OPENED and was listed — ⛔ the GROUND menu ("Measurement Tool"): the right-click did not land on the unit |
+| ⚠ the cause, partly measured | `ViewReader.InView`'s 2-D screen point FLIPS Y (`(hi.Y − p.Y)`), while the rectangle it uses comes from raylib's 2-D camera, which does not flip (`MapStatsOverlay`: `(screen − Offset) / Zoom + Target`). ⛔ But a right-click at the UNFLIPPED point opened nothing and a left-click there selected nothing — so the unit's pick point is not proven either way |
+| ⏳ next | project the unit through the map's OWN camera (the view switch's 2-D / 3-D camera — what the map draws with) and confirm by a SELECTION (`GET /view` selection), never by a picture; then the faithful check: menu → "Possess (FPS)" → B → POWER |
