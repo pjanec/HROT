@@ -159,6 +159,16 @@ internal sealed class CgfNodeBootstrapper : SharedApplicationBootstrapper
 
     // ── phase 3c / 4a: the capability plan (registration order is EXECUTION order — see CgfCapabilities) ──
 
+    private Hrot.CGF.CgfTraining? _training;
+
+    /// <summary>⭐ CE-4761 part 2 — this node's ONE training composition (host + gate + opt-in HTTP), built on first use and freed by <see cref="DisposeTraining"/>.</summary>
+    public Hrot.CGF.CgfTraining Training(HrotNodeContext context) => _training ??= Hrot.CGF.CgfTraining.Compose(
+        Fdp.Toolkit.Orchestration.ContentLayout.NasRoot, (int)context.NodeId, () => BootConfig?.NodeName, () => _behaviorRegistry,
+        Fdp.Core.EnvVars.Read(Fdp.Core.EnvVars.HrotTrainingHttpPort), Fdp.Core.EnvVars.Read(Fdp.Core.EnvVars.HrotTrainingWebRoot), Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree());
+
+    /// <summary>⭐ CE-4761 part 2 (§41 CL-3) — frees the training HTTP host, if one was started.</summary>
+    public void DisposeTraining() { _training?.Dispose(); _training = null; }
+
     protected override IReadOnlyList<INodeCapability> ResolveCapabilities(HrotNodeContext context, NodeRole role)
     {
         // ⭐ CE-454 (W3): the one mapper list both Brain hosts share.
@@ -184,9 +194,10 @@ internal sealed class CgfNodeBootstrapper : SharedApplicationBootstrapper
             Traffic        = Muscle != null ? Hrot.Traffic.TrafficPack.Serving() : Hrot.Traffic.TrafficPack.Mirroring(),
             // ⭐ Player Join D-2 / §7c (R-4115): the gameplay deploy SERVER, composed by default. Its feature `gameplay.deploy-server` (ON by default) gates it. One server
             //   per cluster: the lowest node id with the feature on (the cluster cache this node's replication module reads).
-            GameplayServer = new Hrot.Gameplay.GameplayServerPack(ctx =>
+            //   ⭐ CE-4761 part 2 (§41 CL-1): and it carries THIS node's training gate — a trainee check-in spawns on the elected server exactly as on the editor.
+            GameplayServer = Training(context).ServerPack(ctx =>
                 (ctx.NedReplication as Hrot.Network.Replication.NedReplicationModule)?.ClusterCache is { } cache
-                    ? new Hrot.Gameplay.DeployServerElection(cache.AllNodeIds, cache.Supports, cache.FeatureOn) : null, creation: () => EntityCreation),   // ⭐ S2: the node's creation pack, resolved lazily (built after the plan resolves)
+                    ? new Hrot.Gameplay.DeployServerElection(cache.AllNodeIds, cache.Supports, cache.FeatureOn) : null, () => EntityCreation),   // ⭐ S2: the node's creation pack, resolved lazily (built after the plan resolves)
         });
         ResolvedCapabilities = plan
             .Resolve(role);

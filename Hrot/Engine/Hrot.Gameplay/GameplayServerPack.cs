@@ -17,6 +17,8 @@ public sealed class GameplayServerPack : INodeCapability
     private readonly Func<Hrot.Common.EntityCreation.EntityCreation?>? _creation;
     private readonly bool _local;
     private readonly TrainingGate? _training;
+    /// <summary>⭐ CE-4761 part 2 — the training gate this pack was built with (null = none: trainee requests are refused); a host rail asserts on it.</summary>
+    public TrainingGate? Training => _training;
 
     /// <param name="creation">⭐ S2 — the node's entity-creation pack (the bootstrapper's <c>EntityCreation</c>, resolved LAZILY: it is built after the capabilities resolve), through which a role's man is spawned; null ⇒ role requests are refused.</param>
     /// <param name="election">Reads the cluster cache of the node being composed (null ⇒ no election: this node always serves). The host passes it because this assembly does not reference the NED network layer.</param>

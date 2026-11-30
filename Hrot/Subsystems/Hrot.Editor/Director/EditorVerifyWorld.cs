@@ -99,6 +99,17 @@ namespace Hrot.Editor.Director
             return null;
         }
 
+        /// <summary>⭐ CE-4750 — the device in passenger slot <paramref name="station"/> of cabin <paramref name="cabin"/>'s vehicle; null = none.</summary>
+        public int? CabinStationDevice(string cabin, int station)
+        {
+            if (_world() is not { } w || CabinVehicle(cabin) is not { } vehicleId || (uint)station >= (uint)Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity) return null;
+            var vehicle = new Fdp.Toolkit.Replication.EntityRef(vehicleId).Resolve(w);
+            if (vehicle.IsNull || !w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PassengerBuffer>() || !w.HasComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(vehicle)) return null;
+            var device = w.GetComponentRO<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(vehicle).Passengers[station];
+            return !device.IsNull && w.IsAlive(device) && w.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(device)
+                ? w.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(device).Value : null;
+        }
+
         /// <summary>⭐ CE-4726c (§34 FC-2) — the editor's training seats, the ones <c>/training/login …</c> drive.</summary>
         public TrainingSeats? TrainingSeats => _service()?.TrainingSeatsInUse;
 

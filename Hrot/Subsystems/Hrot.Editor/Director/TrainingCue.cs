@@ -43,6 +43,8 @@ namespace Hrot.Editor.Director
     public static class CabinRef
     {
         public const string Prefix = "cabin:";
+        /// <summary><c>cabin:&lt;id&gt;/station:&lt;n&gt;</c> — the device in the vehicle's passenger slot n (a device station: the HMMWV cabin's driver controls 6, designator 7).</summary>
+        public const string StationInfix = "/station:";
         public static bool Is(string? who) => who is not null && who.StartsWith(Prefix, StringComparison.Ordinal);
     }
 
@@ -231,7 +233,7 @@ namespace Hrot.Editor.Director
             _temp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hrot-training-run-" + Guid.NewGuid().ToString("N"));
             System.IO.Directory.CreateDirectory(System.IO.Path.Combine(_temp, "training"));
             ContentSeed.SeedTrainingTree(System.IO.Path.Combine(_own.NasRoot, "training"), System.IO.Path.Combine(_temp, "training"));
-            _run = TrainingHost.ForNas(_temp, stations: TrainingEquipment.Read(System.IO.Path.Combine(_temp, "training")), contentRoot: _own.NasRoot);   // ⭐ CE-4730 — the run's copy of the stations / replicas
+            _run = TrainingHost.ForNas(_temp, stations: Hrot.Training.Http.TrainingEquipment.Read(System.IO.Path.Combine(_temp, "training")), contentRoot: _own.NasRoot);   // ⭐ CE-4730 — the run's copy of the stations / replicas
             _run.Clock.Freeze(RunStartUtc);
             return _run;
         }

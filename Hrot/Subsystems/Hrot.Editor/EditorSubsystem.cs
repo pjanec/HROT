@@ -745,8 +745,8 @@ namespace Hrot.Editor
         private BehaviorRegistry? _behaviorRegistry;
         /// <summary>The AI-debug service, kept so late-built collaborators can be handed to it.</summary>
         private Hrot.Editor.DebugApi.DebugApiService? _debugApiService;
-        private Hrot.Editor.Director.TrainingHttpEndpoint? _trainingHttp;   // ⭐ CE-4761 — null unless HROT_TRAINING_HTTP_PORT is set
-        internal Hrot.Editor.Director.TrainingHttpEndpoint? TrainingHttpForTest => _trainingHttp;
+        private Hrot.Training.Http.TrainingHttpEndpoint? _trainingHttp;   // ⭐ CE-4761 — null unless HROT_TRAINING_HTTP_PORT is set
+        internal Hrot.Training.Http.TrainingHttpEndpoint? TrainingHttpForTest => _trainingHttp;
         internal Hrot.Editor.Director.TrainingHostSlot? TrainingSlotForTest => _trainingSlot;
         private Hrot.Editor.Director.TrainingHostSlot? _trainingSlot;   // ⭐ CE-4722 — the ONE embedded training service this editor owns (⭐ CE-4723 TG-5: a verify run's fresh one stands in for it for the run's life)
         private Hrot.Gameplay.TrainingGate? _trainingGate;   // ⭐ CE-4732 — the deploy server's door to the training host
@@ -1900,9 +1900,9 @@ namespace Hrot.Editor
                 //   (SubsystemOrchestrator.Initialize / EditorStrideSubsystem seed the NAS before this Initialize), over the NAS the seed filled. The debug API below
                 //   and the coming station flow (CE-4726) share it. ⛔ Not in StrideNodeShell: a player node has no owner (it reaches the service remotely, CE-4752).
                 _trainingSlot = new Hrot.Editor.Director.TrainingHostSlot(Hrot.Training.Hosting.TrainingHost.ForNas(Fdp.Toolkit.Orchestration.ContentLayout.NasRoot,
-                    stations: TrainingEquipment.Read(System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.NasRoot, "training"))));   // ⭐ CE-4730 — the installer's stations / replicas
+                    stations: Hrot.Training.Http.TrainingEquipment.Read(System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.NasRoot, "training"))));   // ⭐ CE-4730 — the installer's stations / replicas
                 // ⭐ CE-4761 (§38) — HROT_TRAINING_HTTP_PORT starts ONE training HTTP host (REST + the web app) over a forwarder that follows the slot's CURRENT host; unset = nothing listens.
-                _trainingHttp = Hrot.Editor.Director.TrainingHttpComposition.Start(_trainingSlot, EnvVars.Read(EnvVars.HrotTrainingHttpPort), EnvVars.Read(EnvVars.HrotTrainingWebRoot),
+                _trainingHttp = Hrot.Training.Http.TrainingHttpComposition.Start(() => _trainingSlot?.Current, EnvVars.Read(EnvVars.HrotTrainingHttpPort), EnvVars.Read(EnvVars.HrotTrainingWebRoot),
                     Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree());
                 var portEnv = EnvVars.Read(EnvVars.HrotDebugApiPort);
                 if (!string.IsNullOrWhiteSpace(portEnv) && int.TryParse(portEnv, out var debugApiPort) && debugApiPort > 0)

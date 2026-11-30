@@ -2801,6 +2801,7 @@ public sealed class CgfSubsystem : ISubsystem, Fdp.Toolkit.Runner.IMapCameraProv
         _bpPreTickSnapshot = null;
         _physicsModule?.Dispose();
         _physicsModule = null;
+        _bootstrapper?.DisposeTraining();   // ⭐ CE-4761 part 2 — the training HTTP host, if the port was set
         _bootstrapper?.DisposeResources();   // ⭐ CE-4270 B7b — the node's one-per-world resources (the fused server's trajectory pool); none on a Brain-only node
 
         // Guard the participant disposal.
