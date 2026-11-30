@@ -1179,8 +1179,6 @@ namespace Hrot.Editor.DebugApi
         /// A bus and the hop, which is where CE-1993 (a HUD click dropped because A's bus did not know <c>DeviceInputEvent</c>) hid from every scenario. Null when none.</summary>
         internal EntityRepository? InputWorld => PresentationWorld ?? _editorWorld ?? _dispatcher?.World;
 
-        /// <summary>⭐ CE-4778 — the SIM world S (the node's own), whatever <see cref="InputWorld"/> is: where the device tick runs, so where the device clock the merge reads is advanced.</summary>
-        internal EntityRepository? SimWorld => _editorWorld ?? _dispatcher?.World;
 
         private EntityRepository? ScriptedWorld() => PresentationWorld ?? _world;
         internal EntityRepository? ScriptedWorldForTest => ScriptedWorld();

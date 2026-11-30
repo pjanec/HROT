@@ -23,10 +23,6 @@ namespace Hrot.Editor.Director
         /// stations and the fake replicas publish on its bus; the A→S hop carries the events to S, as for a user's station — ⛔ never straight into S, which is how CE-1993 hid); on a single-world host the one world.</summary>
         EntityRepository? InputWorld => World;
 
-        /// <summary>⭐ CE-4778 — the SIM world S, whether or not it is <see cref="InputWorld"/>: where the device tick (and so the device clock the input merge reads) runs. The verify run's fixed paused step (DCP-5)
-        /// goes on the clock of every world it touches, this one included.</summary>
-        EntityRepository? SimWorld => InputWorld;
-
         /// <summary>The units by name (the director's <see cref="WorldUnits"/>) — ⚠ ONE id per name.</summary>
         IShotWorld Units { get; }
 
