@@ -11,6 +11,7 @@ using Fdp.Toolkit.Diagnostics.Gizmos.Systems;
 using Fdp.Toolkit.Replication;
 using Fdp.Toolkit.Replication.Components;
 using Fdp.Toolkit.Vis2D;
+using Fdp.Toolkit.Vis2D.Components;
 using Fdp.Toolkit.Vis3D;
 using Fdp.Toolkit.World;
 using Hrot.AI.Behaviors.Devices.Rifle;
@@ -151,7 +152,7 @@ public sealed class RifleHudFrameRail
             {
                 Assert.True(Count(img, mode, 30, 9, Green).n > 60, "SINGLE in green");
                 Assert.True(Count(img, armRight, 22, 3, Red).n > 30, "the crosshair red");
-                var bar = Count(img, steadyBar, 76, 5, Green);
+                var bar = Count(img, steadyBar, 152, 5, Green);
                 Assert.True(bar.n > 30, $"the STEADY bar, green ({bar.n})");
                 Assert.True(bar.centre.X < At(93 + 30, 0).X, "filled 0.4 of 3 mil");
             }
@@ -162,7 +163,7 @@ public sealed class RifleHudFrameRail
             try
             {
                 Assert.True(Count(img, mode, 24, 9, Red).n > 50, "AUTO in red");
-                Assert.True(Count(img, steadyBar, 76, 5, Red).n > 400, "the STEADY bar red, nearly full");
+                Assert.True(Count(img, steadyBar, 152, 5, Red).n > 400, "the STEADY bar red, nearly full");
                 Assert.True(Count(img, chipRow, 90, 12, Blue).n > 200, "TRIGGER lit");
             }
             finally { Raylib.UnloadImage(img); }

@@ -102,7 +102,12 @@ namespace Fdp.Toolkit.Behavior.Devices
         {
             if ((uint)button >= DevicePresses.Count) return;
             ref var s = ref SlotOf(device);
-            if (down) { s.HeldWant |= (ushort)(1 << button); s.HeldOwned |= (ushort)(1 << button); } else s.HeldWant &= (ushort)~(1 << button);
+            ushort bit = (ushort)(1 << button);
+            // ⭐ SD-S7 R-1 — the level GOING DOWN is the press, counted HERE, at the edge: a tap whose down and up both fall between two flushes (a one-frame
+            //   injected click, or an adapter frame run twice per flush) is never lost. 📌 Measured: dv-rifle-window lost its SINGLE click in about half the windowed
+            //   runs while the flush derived the press from the sent level alone. The flush adds no second press for it (it counts a level only with no downs).
+            if (down && (s.HeldWant & bit) == 0 && s.Downs[button] < ushort.MaxValue) s.Downs[button]++;
+            if (down) { s.HeldWant |= bit; s.HeldOwned |= bit; } else s.HeldWant &= (ushort)~bit;
         }
 
         /// <summary>Switch <paramref name="index"/> at <paramref name="position"/>.</summary>
