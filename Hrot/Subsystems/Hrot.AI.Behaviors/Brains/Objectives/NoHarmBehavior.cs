@@ -63,7 +63,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 int harmed = b.Counted + b.Overflow;
                 bool dirty = harmed != before || s.ProgressNeed != b.MaxCount;
                 s.ProgressCur = harmed; s.ProgressNeed = b.MaxCount;
-                var next = harmed > b.MaxCount ? ObjectiveState.Failed : ObjectiveRules.DeadlinePassed(in b.Common, f.Now) ? ObjectiveState.Achieved : ObjectiveState.Active;
+                var next = harmed > b.MaxCount ? ObjectiveState.Failed : ObjectiveRules.DeadlinePassed(in b.Common, f.CourseNow) ? ObjectiveState.Achieved : ObjectiveState.Active;
                 if (next != ObjectiveState.Active || dirty || s.Reason.Length == 0)
                     ObjectiveHost.Settle(ref s, Kind, next, $"{harmed} harmed of {b.MaxCount} allowed", f.Now);
             }

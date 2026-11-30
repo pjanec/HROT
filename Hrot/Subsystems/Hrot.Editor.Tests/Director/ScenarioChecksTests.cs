@@ -1107,7 +1107,7 @@ public sealed class ScenarioChecksTests
         Assert.Equal(TimeSpan.FromHours(36), c.Do[4].Clock!.Advance);
         Assert.DoesNotContain("trainee:ci-a", c.Names());   // a man resolved at run time, not a unit of the scenario
         Assert.DoesNotContain("", c.Names());
-        Assert.All(new[] { "clock.utc", "checkIn(ci-a).state", "refusal(x).code", "replica(R-1).heldBy", "trainee(k).attempts", "trainee(k).lastAttempt.outcome", "trainee(k).step(N-1).state" },
+        Assert.All(new[] { "clock.utc", "checkIn(ci-a).state", "refusal(x).code", "replica(R-1).heldBy", "trainee(k).attempts", "trainee(k).lastAttempt.outcome", "trainee(k).step(N-1).state", "trainee(k).attempt(1).joinedAt", "trainee(k).attempt(1).indicator(Step1).state" },
             path => Assert.True(Hrot.Editor.Director.TrainingPath.Parse(path).Ok, path));
 
         Parse("""

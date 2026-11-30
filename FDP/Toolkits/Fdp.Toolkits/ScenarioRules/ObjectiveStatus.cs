@@ -7,7 +7,9 @@ namespace Fdp.Toolkit.ScenarioRules
     public enum ObjectiveRole : byte { Objective = 0, Measure = 1, Trigger = 2 }
 
     /// <summary>⭐ rules S1 (SR-113 / SR-117) — the lifecycle of an objective.</summary>
-    public enum ObjectiveState : byte { Pending = 0, Active = 1, Achieved = 2, Failed = 3, Inactive = 4, Skipped = 5 }
+    public enum ObjectiveState : byte { Pending = 0, Active = 1, Achieved = 2, Failed = 3, Inactive = 4, Skipped = 5,
+        /// <summary>⭐ CE-4744 (§44 L-1, TDR-10) — a step that ENDED BEFORE the trainee joined: began after its own deadline (read in COURSE time, L-2/L-3). Final, scored NaN, never a fail: excluded from every aggregate and shown, not counted.</summary>
+        NotObserved = 6 }
 
     /// <summary>
     /// ⭐ rules S2-c (§10.11 T8) — where a TRIGGER is in its state machine. Only a <see cref="ObjectiveRole.Trigger"/> carries a meaningful one (0 = Disarmed
@@ -94,7 +96,7 @@ namespace Fdp.Toolkit.ScenarioRules
         /// <summary>⭐ CE-4238 follow-up (ui's ask) — 1 = this trigger's <c>do</c> list holds an <c>EndExercise</c> step, so a HUD on ANY node (the authored params live only on the Brain) can count down to the round's end. Static, set at assignment with <see cref="ActsOn"/>; on the wire.</summary>
         public byte EndsExercise;
 
-        /// <summary>Achieved, Failed or Skipped — it will not change by itself.</summary>
-        public readonly bool IsFinal => State == ObjectiveState.Achieved || State == ObjectiveState.Failed || State == ObjectiveState.Skipped;
+        /// <summary>Achieved, Failed, Skipped or NotObserved — it will not change by itself.</summary>
+        public readonly bool IsFinal => State == ObjectiveState.Achieved || State == ObjectiveState.Failed || State == ObjectiveState.Skipped || State == ObjectiveState.NotObserved;
     }
 }

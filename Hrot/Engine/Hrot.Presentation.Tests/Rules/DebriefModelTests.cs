@@ -109,6 +109,21 @@ public sealed class DebriefModelTests : IDisposable
         Assert.DoesNotContain(cards.Keys, k => k.Contains("(mean)"));                       // the means are not the man's own standards
     }
 
+    /// <summary>⭐ CE-4744 B-5 (L-1) — a step that ENDED BEFORE he joined is a card that says "not observed" with go = null: neither a pass nor a fail, and it counts in neither <c>Met</c> nor <c>Total</c>. 🔴 Red-proof: the card built as a plain state ⇒
+    /// "NotObserved" text and go = false (score 0 &lt; pass) ⇒ red.</summary>
+    [Fact]
+    public void NotObserved_ShownNeitherGoNorNoGo()
+    {
+        Training();
+        Rule(20, "Late step", "ReachArea", ObjectiveRole.Objective, 7, 902, state: ObjectiveState.NotObserved, score: 0f, pass: 1f, group: "route", required: true);
+        var d = TraineeDebrief.Build(Entries(), Ended(), false, 0, 902, Array.Empty<int>(), Name, null);
+        var card = d.Groups.SelectMany(g => g.Cards).Single(c => c.Title == "Late step");
+        Assert.Equal("not observed", card.ValueText);
+        Assert.Null(card.Go);
+        Assert.Equal((2, 4), (d.Met, d.Total));   // unchanged by the new card
+        Assert.DoesNotContain("Late step", d.WorkOn.Concat(d.WentWell).Select(x => x.Split(':')[0]));
+    }
+
     [Fact]
     public void TheDebrief_PutsHisScoreAgainstTheLevelsAboveHim()
     {

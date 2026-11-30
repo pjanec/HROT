@@ -393,15 +393,117 @@ public sealed class TheTrainingFlowTests
     /// <summary>The site host is Live and DEV-001 is checked in: the flow stands his man at the site's spawn point and waits there.</summary>
     private static (TrainingFlow Flow, CheckInInfo CheckIn) OnTheSite(EditorSubsystem editor)
     {
+        var flow = SiteFlow(editor, SiteHost);
+        return (flow, CheckInToTheSite(editor, flow));
+    }
+
+    /// <summary>The site host is Live, the flow Idle — nobody checked in yet.</summary>
+    private static TrainingFlow SiteFlow(EditorSubsystem editor, string host)
+    {
         EnsureEpisodePlan(editor);
         var seats = editor.TrainingSeats; seats.Bind(1, Station);
         var flow = seats.FlowOf(1);
-        editor.OrchestrationBusForTest!.PublishManaged(ScenarioLoadSequence.LiveLoadIntent(SiteHost, startPaused: false));
+        editor.OrchestrationBusForTest!.PublishManaged(ScenarioLoadSequence.LiveLoadIntent(host, startPaused: false));
         WaitLive(editor);
         Frames(editor, () => flow.State == TrainingFlowState.Idle, "idle");
+        return flow;
+    }
+
+    private static CheckInInfo CheckInToTheSite(EditorSubsystem editor, TrainingFlow flow)
+    {
         var ci = CheckIn(editor, "req-site-" + Guid.NewGuid().ToString("N"), CheckInMode.InstructorLed);
         Frames(editor, () => flow.State == TrainingFlowState.OnSite, "on the site", () => Where(flow));
-        return (flow, ci);
+        return ci;
+    }
+
+    private const string LateHost = "tests/tr-episode-late-join", LateCourse = "test/tr-episode-late-course", EndedCourse = "test/tr-episode-ended-course";
+
+    /// <summary>A plan whose steps run the two late-join courses as episodes (an episode with no plan step is "free": nothing is kept).</summary>
+    private static void EnsureLatePlan(EditorSubsystem editor)
+    {
+        var store = editor.TrainingHost!.Store;
+        const string id = "ep-late-flow";
+        if (!store.Plan(id).Ok)
+        {
+            var always = JsonDocument.Parse("""{"always":true}""").RootElement.Clone();
+            PlanStep St(string sid, string course) => new() { Id = sid, Run = new PlanRun { Episode = course, Host = LateHost }, Unlock = always };
+            Assert.True(store.PutPlan(new PlanRecord { Id = id, Version = 1, Name = "Late joiner", Parts = new[] { new PlanPart { Id = "p1", Name = "Level 1", Unlock = always, Steps = new[] { St("L-1", LateCourse), St("L-2", EndedCourse) } } } }, 0).Ok);
+        }
+        var t = store.Trainee("dev-trainee-1").Value!;
+        if (!t.Plans.Contains(id)) Assert.True(store.PutTrainee(t with { Plans = t.Plans.Append(id).ToArray() }, t.Version).Ok);
+    }
+
+    private static string Dbg(TrainingFlow f)
+    {
+        var l = (System.Collections.IEnumerable)f.GetType().GetField("_episodes", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(f)!;
+        var sb = new System.Text.StringBuilder();
+        foreach (var e in l) { var t = e.GetType(); foreach (var n in new[] { "Step", "StartAsked", "Started", "Draft", "JoinedAt", "SimStart" }) sb.Append(n + "=" + (t.GetField(n)?.GetValue(e) ?? t.GetProperty(n)?.GetValue(e)) + " "); }
+        return sb.ToString();
+    }
+
+    private static Guid StartCourseOf(EditorSubsystem editor, string course)
+    {
+        var id = Guid.NewGuid();
+        var master = new Hrot.Presentation.DebugApi.OrchestrationBusMasterControl(() => editor.OrchestrationBusForTest);
+        master.ManageEpisode(new ManageEpisodeIntent { TransactionId = Guid.NewGuid(), Spec = new Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec(new EpisodeId(id), null, course, "@Lane1", null, true) });
+        return id;
+    }
+
+    private static double SimNow(EditorSubsystem editor) => Hrot.AI.Behaviors.Brains.Objectives.ObjectiveHost.Now(editor.NodeForTest!.World);
+
+    /// <summary>The course runs with NOBODY on the site; he checks in once <paramref name="afterCourseSeconds"/> of course time have passed; the course is stopped at the end.</summary>
+    private static (AttemptRecord Attempt, Guid Episode) JoinCourseLate(EditorSubsystem editor, string course, double afterCourseSeconds)
+    {
+        EnsureLatePlan(editor);
+        var flow = SiteFlow(editor, LateHost);
+        var id = StartCourseOf(editor, course);
+        double t0 = SimNow(editor);
+        Frames(editor, () => SimNow(editor) - t0 >= afterCourseSeconds, "the course runs without him", () => Where(flow), timeoutMs: 120_000);
+        var ci = CheckInToTheSite(editor, flow);
+        Frames(editor, () => flow.Episodes.Count > 0 && flow.Episodes[^1].AttemptId.Length > 0 && flow.Episodes[^1].Phase == "Running", "his late attempt", () => Where(flow));
+        Frames(editor, () => editor.TrainingHost!.Core.PhaseOf(ci.CheckIn) == Hrot.Training.CheckInPhase.Playing, "started at the service", () => Where(flow) + " " + string.Join(",", flow.Episodes.Select(e => e.Course + "/" + e.Phase)) + " " + flow.LastRefusalCode + " phase " + editor.TrainingHost!.Core.PhaseOf(ci.CheckIn));
+        double joined = SimNow(editor);   // his steps begin on their own ticks: the course runs a little with him before it is stopped (a stop within a tick of the join closes a composite that has not yet seen its children)
+        Frames(editor, () => SimNow(editor) - joined >= 2d, "his steps have begun", () => Where(flow));
+        StopCourse(editor, id);
+        Frames(editor, () => flow.Episodes.Count > 0 && flow.Episodes[^1].Phase == "Done" && Attempts(editor, id).Length == 1, "judged and recorded", () => Where(flow) + " " + string.Join(",", flow.Episodes.Select(e => e.Phase)) + $" want {RunIds.Episode(id)} have [" + string.Join(";", editor.TrainingHost!.Store.Attempts("dev-trainee-1").Value!.Select(a => a.Run.RunId)) + "] " + flow.LastRefusal, timeoutMs: 60_000);
+        return (Attempts(editor, id).Single(), id);
+    }
+
+    /// <summary>
+    /// ⭐ CE-4744 B-7 (L-2/L-3) — he joins course time ~8 s in, after step 1's 4 s deadline: his attempt carries JoinedAtSimTime, step 1 is NotObserved (never failed), steps 2 and 3 are judged ⇒ the attempt is not a NO-GO.
+    /// 🔴 Red-proof: the flow not stamping JoinedAt ⇒ null ⇒ red; BeginsAfterItsDeadline off ⇒ step 1 Failed ⇒ red.
+    /// </summary>
+    [Fact(Timeout = 400_000)]
+    public void Flow_LateJoin_RecordsJoinedAt_AndNotObserved()
+    {
+        var editor = NewEditor();
+        try
+        {
+            var (a, _) = JoinCourseLate(editor, LateCourse, 8d);
+            Assert.NotNull(a.JoinedAtSimTime);
+            Assert.True(a.JoinedAtSimTime > 0d);
+            Assert.NotEqual(Outcome.Aborted, a.Outcome);
+            Assert.True(a.Indicators.Count(i => i.State == "NotObserved") == 1, $"{a.Outcome} '{a.EndReason}' joined {a.JoinedAtSimTime}: " + string.Join(";", a.Indicators.Select(i => i.Id + "=" + i.State)));   // step 1: it ended before he joined
+        }
+        finally { editor.Shutdown(); }
+    }
+
+    /// <summary>
+    /// ⭐ CE-4744 B-7 (L-4) — he joins after the LAST step ended (every step's deadline passed): every step is NotObserved ⇒ his attempt is Aborted "joined after the last step", never a NO-GO.
+    /// 🔴 Red-proof: the L-4 branch of BuildEpisodeDraft removed ⇒ the root's verdict is read as a plain outcome ⇒ red.
+    /// </summary>
+    [Fact(Timeout = 400_000)]
+    public void Flow_JoinAfterLastStep_Aborted()
+    {
+        var editor = NewEditor();
+        try
+        {
+            var (a, _) = JoinCourseLate(editor, EndedCourse, 9d);
+            Assert.True(a.Outcome == Outcome.Aborted, $"{a.Outcome} '{a.EndReason}' joined {a.JoinedAtSimTime}: " + string.Join(";", a.Indicators.Select(i => i.Id + "=" + i.State)));
+            Assert.Contains("joined after the last step", a.EndReason ?? "");
+            Assert.NotNull(a.JoinedAtSimTime);
+        }
+        finally { editor.Shutdown(); }
     }
 
     private static Guid StartCourse(EditorSubsystem editor)

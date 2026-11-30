@@ -1,0 +1,139 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Training_Data_And_Rules.md \\u00a744 (CE-4744): the late joiner. Runs LIVE; a live run records no golden.",
+  "runFor": 32,
+  "live": true,
+  "sampleEvery": 0.01,
+  "do": [
+    {
+      "name": "history",
+      "at": 0.2,
+      "training": {
+        "history": {
+          "trainee": "dev-trainee-1",
+          "plan": {
+            "id": "ep-late-run",
+            "from": "ep-late"
+          }
+        }
+      }
+    },
+    {
+      "name": "bound",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "c1 begin",
+      "at": 6,
+      "episode": {
+        "start": {
+          "name": "c1",
+          "course": "test/tr-episode-late-course",
+          "at": "@Lane1"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 12,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": []
+        }
+      }
+    },
+    {
+      "name": "c1 halt",
+      "at": 24,
+      "episode": {
+        "stop": {
+          "name": "c1"
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the late check-in is accepted",
+      "on": "training",
+      "path": "refusal(ci).code",
+      "op": "==",
+      "value": null,
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "one attempt after the stop",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempts",
+      "op": "==",
+      "value": 1,
+      "after": "c1 halt"
+    },
+    {
+      "name": "an episode run",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).runId",
+      "op": "contains",
+      "value": "epi-",
+      "after": "c1 halt"
+    },
+    {
+      "name": "step 1 ended before he joined",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).indicator(step-1).state",
+      "op": "==",
+      "value": "notObserved",
+      "after": "c1 halt"
+    },
+    {
+      "name": "step 2 achieved",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).indicator(step-2).state",
+      "op": "==",
+      "value": "achieved",
+      "after": "c1 halt"
+    },
+    {
+      "name": "step 3 achieved",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).indicator(step-3).state",
+      "op": "==",
+      "value": "achieved",
+      "after": "c1 halt"
+    },
+    {
+      "name": "the verdict is GO",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).outcome",
+      "op": "==",
+      "value": "go",
+      "after": "c1 halt"
+    },
+    {
+      "name": "he joined after 10 s",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).joinedAt",
+      "op": ">",
+      "value": 10,
+      "after": "c1 halt"
+    },
+    {
+      "name": "and before 18 s",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).joinedAt",
+      "op": "<",
+      "value": 18,
+      "after": "c1 halt"
+    }
+  ]
+}

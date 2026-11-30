@@ -33,5 +33,11 @@ namespace Fdp.Core
         /// the expander copies the whole struct onto every child of a tagged instance (CE-4740), so a <c>MemberEvaluation</c> with <c>members: "site"</c> reads its OWN tag.
         /// </summary>
         public int SiteNetworkId;
+
+        /// <summary>
+        /// ⭐ CE-4744 (DESIGN_Training_Data_And_Rules §44 L-2) — the sim time (s) the course STARTED: stamped with the tag by the episode load, copied whole with it onto every child (so a member instance made later still carries
+        /// the course's own start). An objective reads its deadline in COURSE time, <c>now − StartedAt</c> (0 here = a scenario, where it is world time). Recorded, no migration, no wire descriptor.
+        /// </summary>
+        public double StartedAt;
     }
 }

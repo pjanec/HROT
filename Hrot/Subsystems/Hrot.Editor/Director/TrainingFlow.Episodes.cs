@@ -28,6 +28,9 @@ namespace Hrot.Editor.Director
     /// </summary>
     public sealed partial class TrainingFlow
     {
+        /// <summary>⭐ CE-4744 — how long after a course starts a trainee still counts as there from its start (the census tick + the expansion).</summary>
+        public const double LateJoinSeconds = 1.0;
+
         private enum EpPhase { Running, Judged, Recording, Done }
 
         private sealed class EpisodeAttempt
@@ -35,7 +38,8 @@ namespace Hrot.Editor.Director
             public int InstanceNet; public Guid EpisodeId; public string Course = "", MemberMacro = "", RunId = "", AttemptId = "";
             public RunStamp Stamp = null!; public StepRef? Step; public bool StartAsked, Started, Recorded, PreviewAsked, PreviewDone;
             public double SimStart; public DateTime StartedUtc; public EpPhase Phase;
-            public AttemptDraft? Draft, Provisional; public string Outcome = ""; public double Score;
+            public AttemptDraft? Draft, Provisional; public double? JoinedAt;   // ⭐ CE-4744: set when he joined a course that was already running
+            public string Outcome = ""; public double Score;
         }
 
         private readonly List<EpisodeAttempt> _episodes = new();
@@ -139,6 +143,8 @@ namespace Hrot.Editor.Director
             int siteNet = _siteNet != 0 ? _siteNet : tag.SiteNetworkId;
             ep.Stamp = new EpisodeRunStamp(ep.RunId, host?.Headers.Course(course) ?? new ContentRef(course, 0, ""), argsElement, hash,
                                            _content ?? new ContentRef(_scenarioPath, 0, ""), RefKeyOfNet(world, siteNet), episodeId);
+            // ⭐ CE-4744 (§44 Q4, TDR-10) — he joined a course that was ALREADY running: more than LateJoinSeconds after its start (the census tick and the expansion are not "late")
+            if (tag.StartedAt > 0d && ep.SimStart - tag.StartedAt > LateJoinSeconds) ep.JoinedAt = ep.SimStart;
             _episodes.Add(ep);
             EpisodeDebrief = null;   // a new attempt starts: the last one's debrief is gone
         }
@@ -209,6 +215,15 @@ namespace Hrot.Editor.Director
             return false;
         }
 
+        /// <summary>⭐ CE-4744 — the close has reached HIS member root (its verdict is settled, a roll-up to NotObserved included): a draft built before that reads the root as it stood when the close only began. Runs only while the close is open (not steady state).</summary>
+        private bool MemberRootClosed(EntityRepository world, EpisodeAttempt ep)
+        {
+            foreach (var e in TraineeDebrief.Roots(RulesReader.Read(world, includeAuthored: false)))
+                if (e.SubjectNetworkId == _manNet && world.IsComponentTypeRegistered<MacroOrigin>() && world.HasComponent<MacroOrigin>(e.Entity) && world.GetComponentRO<MacroOrigin>(e.Entity).Instance.NetworkId == ep.InstanceNet)
+                    return e.Status.Closed != 0;
+            return false;
+        }
+
         private void JudgeWhenEnded(EntityRepository world, EpisodeAttempt ep)
         {
             var inst = new EntityRef(ep.InstanceNet).Resolve(world);
@@ -220,7 +235,7 @@ namespace Hrot.Editor.Director
                 phase = c.Phase; why = c.Reason.ToString();
             }
             bool exerciseEnded = ExerciseResult.PhaseOf(world) == ExercisePhase.Ended;
-            if (!gone && phase == ExercisePhase.Closing && ep.Provisional is null && ep.Draft is null) ep.Provisional = BuildEpisodeDraft(world, ep, why, aborted: false);   // what stood when the close began: kept in case the course is removed first
+            if (!gone && phase == ExercisePhase.Closing && ep.Provisional is null && ep.Draft is null && MemberRootClosed(world, ep)) ep.Provisional = BuildEpisodeDraft(world, ep, why, aborted: false);   // what stood when the close began: kept in case the course is removed first
             if (gone) ep.Draft = ep.Provisional ?? BuildEpisodeDraft(world, ep, "the course was removed", aborted: true);
             else if (phase == ExercisePhase.Ended) ep.Draft = BuildEpisodeDraft(world, ep, why.Length > 0 ? why : "the course ended", aborted: why == "left");
             else if (exerciseEnded) ep.Draft = BuildEpisodeDraft(world, ep, "the exercise ended", aborted: true);
@@ -242,7 +257,9 @@ namespace Hrot.Editor.Director
             if (root is not null)
             {
                 score = root.Status.Score;
-                outcome = aborted ? Outcome.Aborted : root.Status.State == ObjectiveState.Achieved ? Outcome.Go : Outcome.NoGo;
+                // ⭐ CE-4744 L-4 — every step ended before he joined (his root rolled up NotObserved): no verdict is possible, so Aborted, never NoGo
+                if (root.Status.State == ObjectiveState.NotObserved) { outcome = Outcome.Aborted; reason = "joined after the last step"; }
+                else outcome = aborted ? Outcome.Aborted : root.Status.State == ObjectiveState.Achieved ? Outcome.Go : Outcome.NoGo;
                 if (host?.Headers.Macro(ep.MemberMacro) is { Ok: true } macro) indicators.AddRange(ReadIndicators(world, entries, macro.Value!, root));
             }
             else { outcome = Outcome.Aborted; reason = aborted ? reason : "no evaluation of his was found"; }
@@ -252,7 +269,7 @@ namespace Hrot.Editor.Director
             double simEnd = SimClockTime(world);
             // ⭐ OS-5 — the recording is the HOST run's file and this attempt's window in it (the scenario path fills none today: the flow asks the node for the file now; EpisodeRecorderModule is NOT wired)
             RecordingRef? recording = _env.RecordingFile?.Invoke() is { Length: > 0 } file ? new EpisodeRecordingRef(file, _runId, ep.SimStart, simEnd) : null;
-            return new AttemptDraft(new AttemptId(ep.AttemptId), ep.Stamp, VerdictSource.MemberRoot, outcome, reason, ep.StartedUtc, endedUtc, ep.SimStart, simEnd, indicators.ToArray(), null, recording);
+            return new AttemptDraft(new AttemptId(ep.AttemptId), ep.Stamp, VerdictSource.MemberRoot, outcome, reason, ep.StartedUtc, endedUtc, ep.SimStart, simEnd, indicators.ToArray(), null, recording, ep.JoinedAt);
         }
 
         private void Finish(EpisodeAttempt ep, bool recorded, string? note)

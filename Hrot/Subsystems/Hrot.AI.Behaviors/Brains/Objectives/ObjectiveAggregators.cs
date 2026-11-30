@@ -21,6 +21,8 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             public int Count, Started, Achieved, Final, FailedRequired, FailedAny, Closed;
             /// <summary>Skipped children that are not required (SR-117: excluded from aggregation).</summary>
             public int SkippedIgnored;
+            /// <summary>⭐ CE-4744 (L-1) — children that ENDED BEFORE the trainee joined: counted in Count and Final, never in Started, Weight or Failed (even when required).</summary>
+            public int NotObserved;
             /// <summary>Σ w·score and Σ w over the scored children (a Skipped one only when required, as 0).</summary>
             public double WeightedScore, Weight;
             public string FirstFailed;
@@ -42,6 +44,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 if (member is not null && !member(e)) continue;
                 ref readonly var c = ref world.GetComponentRO<ObjectiveStatus>(e);
                 t.Count++;
+                if (c.State == ObjectiveState.NotObserved) { t.NotObserved++; t.Final++; if (c.Closed != 0) t.Closed++; continue; }   // ⭐ CE-4744 L-1: excluded from everything else, required or not
                 if (c.State != ObjectiveState.Pending && c.State != ObjectiveState.Inactive) t.Started++;
                 if (c.State == ObjectiveState.Achieved) t.Achieved++;
                 if (c.State == ObjectiveState.Skipped && c.Required == 0) t.SkippedIgnored++;

@@ -94,7 +94,7 @@ public static class InstructorStats
             double score = a.RootScore ?? (a.Indicators.Length == 0 ? 0 : a.Indicators.Average(i => i.Score));
             hist[Math.Clamp((int)(score * HistogramBuckets), 0, HistogramBuckets - 1)]++;
         }
-        var failed = mine.SelectMany(a => a.Indicators).GroupBy(i => i.Id)
+        var failed = mine.SelectMany(a => a.Indicators).Where(i => i.State != Counted.NotObserved).GroupBy(i => i.Id)
                          .Select(g => new IndicatorFailures(g.Key, g.Count(i => i.State == "Failed"), g.Count()))
                          .Where(f => f.Failed > 0).OrderByDescending(f => f.Failed).ThenBy(f => f.Indicator, StringComparer.Ordinal).Take(MostFailedShown).ToArray();
         var weekly = mine.GroupBy(a => WeekStart(a.EndedUtc)).OrderBy(g => g.Key)

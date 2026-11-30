@@ -277,6 +277,9 @@ public class ServiceContractRails
             var d2 = TrainingJson.Deserialize<AttemptDraft>(TrainingJson.Serialize(draft))!;
             Assert.IsType<EpisodeRunStamp>(d2.Run); Assert.IsType<EpisodeRecordingRef>(d2.Recording);
             Assert.Equal(448.6, (d2.EndedUtc - d2.StartedUtc).TotalSeconds, 6);
+            // ⭐ CE-4744 B-6 — the optional JoinedAtSimTime round-trips, and a draft written WITHOUT it (an older client) reads it as null
+            Assert.Null(d2.JoinedAtSimTime);
+            Assert.Equal(14.25, TrainingJson.Deserialize<AttemptDraft>(TrainingJson.Serialize(draft with { JoinedAtSimTime = 14.25 }))!.JoinedAtSimTime);
             string req = TrainingJson.Serialize(new CheckInRequest("r", "s", "CZ-1", null, Array.Empty<string>(), null, CheckInMode.SelfTraining));
             Assert.Contains("\"mode\": \"selfTraining\"", req);
         }

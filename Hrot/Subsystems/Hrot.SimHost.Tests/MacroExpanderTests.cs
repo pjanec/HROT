@@ -472,6 +472,29 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(0, One<EpisodeTag>(Assert.Single(((ISimulationView)repo2).ReadManagedEvents<EntityCreationRequest>().ToArray())).SiteNetworkId);
         }
 
+        /// <summary>
+        /// ⭐ CE-4744 (§44 L-2) — the COURSE START travels on the tag: the course path stamps <c>EpisodeTag.StartedAt</c> with the node's sim time, and the expansion copies the whole struct onto every child (a member instance made later still
+        /// reads the course's own start). 🔴 Red-proof: the handler leaves <c>StartedAt</c> out ⇒ 0 ⇒ red.
+        /// </summary>
+        [Fact]
+        public async System.Threading.Tasks.Task EpisodeTag_CarriesTheCourseStart()
+        {
+            var (repo, map, sys) = CourseWorld();
+            PlaceAt(repo, "Lane3", 120f, 80f, 90f);
+            repo.SetSingleton(new GlobalTime { TotalTime = 7.5 });
+            var episode = EpisodeId.NewId();
+            var (handler, intent) = CourseHandler(repo, new Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec(episode, null, FireTeam, "@Lane3", "{}", IsStart: true));
+            await handler.PrepareAsync(intent, default);
+            handler.Commit(intent, repo);
+            repo.Bus.SwapBuffers();
+            var request = Assert.Single(((ISimulationView)repo).ReadManagedEvents<EntityCreationRequest>().ToArray());
+            Assert.Equal(7.5, One<EpisodeTag>(request).StartedAt, 3);
+            var (inst, children) = ExpandRequest(repo, map, sys, request);
+            Assert.Equal(7.5, repo.GetComponentRO<EpisodeTag>(inst).StartedAt, 3);
+            Assert.NotEmpty(children);
+            foreach (var child in children) Assert.Equal(7.5, Assert.Single(child.InitialComponents!.OfType<EpisodeTag>()).StartedAt, 3);
+        }
+
         /// <summary>⭐ EP-12 — a place this node does not hold ⇒ NOT participating: nothing is published (and the reason is in the log).</summary>
         [Fact]
         public async System.Threading.Tasks.Task CourseEpisode_UnknownPlace_NotParticipating()

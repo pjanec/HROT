@@ -199,6 +199,7 @@ public static class PlayerHudLayer
                 Raylib.DrawLineEx(new Vector2(cx - 4, cy - 4), new Vector2(cx + 4, cy + 4), 2.2f, Rgb(0xE5645A));
                 Raylib.DrawLineEx(new Vector2(cx - 4, cy + 4), new Vector2(cx + 4, cy - 4), 2.2f, Rgb(0xE5645A));
                 break;
+            case HudMark.NotObserved: Raylib.DrawLineEx(new Vector2(cx - 5, cy), new Vector2(cx + 5, cy), 2.0f, new Color(140, 146, 155, 255)); break;   // ⭐ CE-4744: a grey dash
             default: Raylib.DrawCircleLines((int)cx, (int)cy, 5f, new Color(170, 176, 185, 255)); break;
         }
     }

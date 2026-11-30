@@ -84,7 +84,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 int cur = (int)b.QuietFor, need = (int)b.ForSeconds;
                 bool dirty = cur != s.ProgressCur || need != s.ProgressNeed || noise > 0;
                 s.ProgressCur = cur; s.ProgressNeed = need;
-                var next = b.QuietFor >= b.ForSeconds ? ObjectiveState.Achieved : ObjectiveRules.DeadlinePassed(in b.Common, f.Now) ? ObjectiveState.Failed : ObjectiveState.Active;
+                var next = b.QuietFor >= b.ForSeconds ? ObjectiveState.Achieved : ObjectiveRules.DeadlinePassed(in b.Common, f.CourseNow) ? ObjectiveState.Failed : ObjectiveState.Active;
                 if (next != ObjectiveState.Active || dirty || s.Reason.Length == 0)
                     ObjectiveHost.Settle(ref s, Kind, next, noise > 0 ? $"fighting inside ({noise}), quiet 0 of {need} s" : $"quiet {cur} of {need} s", f.Now);
             }

@@ -269,6 +269,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives.Verbs
                 if (!links.Parent.IsNone) continue;
                 int side = Math.Min((int)ObjectiveCensus.SideOf(world, links.Subject.Resolve(world)), 2);
                 ref var a = ref acc[side];
+                if (st.State == ObjectiveState.NotObserved) continue;   // ⭐ CE-4744 L-1: ended before he joined — excluded, required or not
                 bool skipped = st.State == ObjectiveState.Skipped;
                 if (skipped && st.Required == 0) continue;
                 a.Roots++;
