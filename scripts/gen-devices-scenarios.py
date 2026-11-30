@@ -1887,7 +1887,7 @@ write("dv-sensor-switch", scenario(
         press("night", 5.5, "SENSOR"),
     ],
     "expect": [
-        {"name": "the binoculars start in DAY - nothing recorded", "never": sensor_field("binoculars switched before a press", "Binoculars", "!=", "Eye"), "after": "possessed", "before": "thermal"},
+        {"name": "the binoculars start in DAY - nothing recorded", "never": {"on": "field", "who": "Binoculars", "path": "DeviceSensor.Mode", "op": "!=", "value": "Eye"}, "after": "possessed", "before": "thermal"},
         sensor_field("SENSOR puts the binoculars in THERMAL", "Binoculars", "==", "Thermal", after="thermal+0.25", before="day"),
         sensor_field("the next SENSOR puts them back in DAY", "Binoculars", "==", "Eye", after="day+0.25"),
         sensor_field("the designator's SENSOR puts it in NIGHT VISION", "Designator", "==", "NightVision", after="night+0.25"),

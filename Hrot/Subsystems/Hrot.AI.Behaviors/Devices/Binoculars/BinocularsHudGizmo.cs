@@ -116,7 +116,7 @@ namespace Hrot.AI.Behaviors.Devices.Binoculars
                 _chipLabel = new HudText(name); _chipBadge = HudPanel.Badge(el?.Hotkey); _chipKey = HudPanel.HotkeyCode(el?.Hotkey);
                 _chipWidth = FireControlUnit.FireControlUnitHudGizmo.ChipWidth(name);
             }
-            if (_chipIndex < 0) return;
+            if (_chipIndex < 0 || !DeviceSensors.TryViewOf(w, entity, out _)) return;   // ⭐ no modes for THIS device (its params' Day): no chip
             HudPanel.Button(draw, Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button, _chipIndex, P(ChipRight - _chipWidth, ChipY), new Vector2(_chipWidth, ChipH) * K,
                             _chipLabel, _chipBadge, DeviceSensors.ChipState(w, entity), _chipKey, L);
         }

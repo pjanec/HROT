@@ -104,6 +104,40 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
         }
 
+        /// <summary>
+        /// ⭐ user `2026-11-30` (*"the parameters of the binocular could define whether the binocular supports different … sensor modes"*) — the binoculars' params name
+        /// THEIR modes: <c>"sensors": "DayNightVisionThermal"</c> (parsed by the params' one JSON read, accepted by the validator) steps DAY → NV → THERMAL on the same type
+        /// that defaults to DAY ⇄ THERMAL; <c>"Day"</c> takes the switch away (no view mode, no chip — <see cref="DeviceSensors.TryViewOf"/> false — and a press does
+        /// nothing). 🔴 Red-proof: <c>Follow</c> ignoring the params' set ⇒ the type's DAY → THERMAL ⇒ red.
+        /// </summary>
+        [Fact]
+        public void Sensor_TheBinocularsParams_NameTheirModes_OverTheTypes()
+        {
+            var dto = System.Text.Json.JsonSerializer.Deserialize<BinocularsParamsJsonDto>("""{"zoom":7,"sensors":"DayNightVisionThermal"}""", BehaviorParams.JsonOptions);
+            Assert.Equal(SensorSet.DayNightVisionThermal, dto.Sensors);
+            Assert.Empty(BinocularsBehavior.Validate("""{"sensors":"Day"}"""));
+
+            using var n = new Node();
+            n.W.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(Hrot.Map.Common.HrotEnvironment.CreateTkb());
+            var info = n.W.GetComponentRO<DeviceInfo>(n.D);
+            n.W.SetComponent(n.D, new DeviceInfo { DeviceType = Hrot.Map.Common.TkbEntityTypes.Device_Binoculars, Behavior = info.Behavior });
+            n.P.Sensors = dto.Sensors;
+            n.Operated(1);
+            n.Input(sensor: 0); n.Tick();
+            Assert.Equal(ViewSensor.Eye, DeviceSensors.Of(n.W, n.D));
+            n.Input(sensor: 1); n.Tick();
+            Assert.Equal(ViewSensor.NightVision, DeviceSensors.Of(n.W, n.D));        // the params' second mode — not the type's THERMAL
+            n.Input(sensor: 2); n.Tick();
+            Assert.Equal(ViewSensor.Thermal, DeviceSensors.Of(n.W, n.D));
+
+            n.P.Sensors = SensorSet.Day;                                               // the same binoculars, re-authored DAY only
+            n.Input(sensor: 3); n.Tick();
+            Assert.Equal(ViewSensor.Eye, DeviceSensors.Of(n.W, n.D));
+            Assert.False(DeviceSensors.TryViewOf(n.W, n.D, out _));                   // no view mode, no chip
+            n.Input(sensor: 4); n.Tick();
+            Assert.Equal(ViewSensor.Eye, DeviceSensors.Of(n.W, n.D));                 // a press does nothing
+        }
+
         [Fact]
         public void S1d3_ZoomPresses_StepTheZoom_Clamped_AndThePoseTakesTheStepsFieldOfView()
         {

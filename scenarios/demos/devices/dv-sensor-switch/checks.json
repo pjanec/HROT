@@ -58,7 +58,6 @@
     {
       "name": "the binoculars start in DAY - nothing recorded",
       "never": {
-        "name": "binoculars switched before a press",
         "on": "field",
         "who": "Binoculars",
         "path": "DeviceSensor.Mode",

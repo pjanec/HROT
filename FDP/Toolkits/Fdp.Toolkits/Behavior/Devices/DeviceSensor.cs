@@ -22,6 +22,24 @@ namespace Fdp.Toolkit.Behavior.Devices
     {
         /// <summary>The optic's sensor now.</summary>
         public ViewSensor Mode;
+        /// <summary>⭐ user `2026-11-30` (*"the parameters of the binocular could define whether the binocular supports different … sensor modes"*) — THIS device's modes
+        /// when its params name them (<see cref="SensorSet"/>), else <see cref="SensorSet.FromType"/> (its type's list).</summary>
+        public SensorSet Set;
+    }
+
+    /// <summary>
+    /// ⭐ user `2026-11-30` — the sensor modes a device's PARAMS may give it (its behaviour's params, e.g. the binoculars' <c>sensors</c>), overriding its type's
+    /// (<see cref="DeviceDefDto.Sensors"/>) — the zoom's pattern (the type's steps, the params' <c>zoom</c>). A named set, so the params editors offer a drop-down.
+    /// </summary>
+    public enum SensorSet : byte
+    {
+        /// <summary>The device type's list (the default).</summary>
+        FromType = 0,
+        /// <summary>Day only — no mode to switch (its SENSOR does nothing, no chip).</summary>
+        Day = 1,
+        DayNightVision = 2,
+        DayThermal = 3,
+        DayNightVisionThermal = 4,
     }
 
     /// <summary>⭐⭐ CE-11081 — THE device sensor-mode rule: what modes a device type's optic has (TKB data, <see cref="DeviceDefDto.Sensors"/>, parsed once per type), what a
@@ -81,24 +99,45 @@ namespace Fdp.Toolkit.Behavior.Devices
         private static long TypeIdOf(EntityRepository w, Entity device)
             => !device.IsNull && w.IsAlive(device) && w.IsComponentTypeRegistered<DeviceInfo>() && w.HasComponent<DeviceInfo>(device) ? w.GetComponentRO<DeviceInfo>(device).DeviceType : long.MinValue;
 
-        /// <summary>The sensor <paramref name="device"/>'s optic shows now: its <see cref="DeviceSensor"/>, else its type's FIRST mode (a fresh device), else the eye.</summary>
+        private static readonly ViewSensor[] DayNv = { ViewSensor.Eye, ViewSensor.NightVision }, DayTh = { ViewSensor.Eye, ViewSensor.Thermal },
+                                              DayNvTh = { ViewSensor.Eye, ViewSensor.NightVision, ViewSensor.Thermal };
+
+        /// <summary>The modes a params <see cref="SensorSet"/> names (empty for <see cref="SensorSet.Day"/> — nothing to switch); null for <see cref="SensorSet.FromType"/>.</summary>
+        public static ViewSensor[]? ModesOf(SensorSet set) => set switch
+        {
+            SensorSet.Day => Array.Empty<ViewSensor>(),
+            SensorSet.DayNightVision => DayNv,
+            SensorSet.DayThermal => DayTh,
+            SensorSet.DayNightVisionThermal => DayNvTh,
+            _ => null,
+        };
+
+        private static bool HasRow(EntityRepository w, Entity device)
+            => !device.IsNull && w.IsAlive(device) && w.IsComponentTypeRegistered<DeviceSensor>() && w.HasComponent<DeviceSensor>(device);
+
+        /// <summary>THIS device's modes: its params' set (recorded on its <see cref="DeviceSensor"/>) when it names one, else its type's. 0 B.</summary>
+        public static ViewSensor[] ModesOfDevice(EntityRepository w, Entity device)
+        {
+            if (HasRow(w, device) && ModesOf(w.GetComponentRO<DeviceSensor>(device).Set) is { } own) return own;
+            long type = TypeIdOf(w, device);
+            return type == long.MinValue ? Array.Empty<ViewSensor>() : ModesOf(w, type);
+        }
+
+        /// <summary>The sensor <paramref name="device"/>'s optic shows now: its <see cref="DeviceSensor"/>, else its FIRST mode (a fresh device), else the eye.</summary>
         public static ViewSensor Of(EntityRepository w, Entity device)
         {
-            if (!device.IsNull && w.IsAlive(device) && w.IsComponentTypeRegistered<DeviceSensor>() && w.HasComponent<DeviceSensor>(device))
-                return w.GetComponentRO<DeviceSensor>(device).Mode;
-            long type = TypeIdOf(w, device);
-            if (type == long.MinValue) return ViewSensor.Eye;
-            var modes = ModesOf(w, type);
+            if (HasRow(w, device)) return w.GetComponentRO<DeviceSensor>(device).Mode;
+            var modes = ModesOfDevice(w, device);
             return modes.Length > 0 ? modes[0] : ViewSensor.Eye;
         }
 
-        /// <summary>⭐ D-71 (the view half) — true when <paramref name="device"/>'s optic HAS sensor modes, with the one it shows now: a view looking through it shows THAT
-        /// (the device decides); false for the plain eye or a device with no modes (the map-wide setting stays). 0 B.</summary>
+        /// <summary>⭐ D-71 (the view half) — true when <paramref name="device"/>'s optic HAS sensor modes (its params', else its type's), with the one it shows now: a view
+        /// looking through it shows THAT (the device decides); false for the plain eye or a device with no modes (the map-wide setting stays). Also whether its HUD
+        /// draws a SENSOR chip. 0 B.</summary>
         public static bool TryViewOf(EntityRepository w, Entity device, out ViewSensor mode)
         {
             mode = ViewSensor.Eye;
-            long type = TypeIdOf(w, device);
-            if (type == long.MinValue || ModesOf(w, type).Length == 0) return false;
+            if (ModesOfDevice(w, device).Length == 0) return false;
             mode = Of(w, device);
             return true;
         }
@@ -120,19 +159,35 @@ namespace Fdp.Toolkit.Behavior.Devices
         /// carries no component (absent reads as that mode — <see cref="Of"/>), so a device nobody switches records nothing new (📐 the device scenarios' goldens stay).
         /// A device with no modes is untouched. 0 B.
         /// </summary>
-        public static void Follow(EntityRepository w, Entity self, ReadOnlySpan<int> moved)
+        public static void Follow(EntityRepository w, Entity self, ReadOnlySpan<int> moved) => Follow(w, self, moved, SensorSet.FromType);
+
+        /// <summary>
+        /// The same tick for a device whose PARAMS may name its modes (<paramref name="set"/>; <see cref="SensorSet.FromType"/> = its type's): a params set is recorded on its
+        /// <see cref="DeviceSensor"/> at its first tick (so every reader — its HUD, the view, the station — sees THIS device's modes), and its SENSOR steps through those.
+        /// </summary>
+        public static void Follow(EntityRepository w, Entity self, ReadOnlySpan<int> moved, SensorSet set)
         {
             if (!w.IsComponentTypeRegistered<DeviceSensor>()) return;
             long type = TypeIdOf(w, self);
             if (type == long.MinValue) return;
             var t = TypeOf(w, type);
-            if (t.Modes.Length == 0) return;
-            int presses = t.Button >= 0 && t.Button < moved.Length ? moved[t.Button] : 0;
+            var modes = ModesOf(set) ?? t.Modes;
             bool has = w.HasComponent<DeviceSensor>(self);
-            var now = has ? w.GetComponentRO<DeviceSensor>(self).Mode : t.Modes[0];
-            var next = Step(t.Modes, now, presses);
-            if (!has) { if (next != t.Modes[0]) w.AddComponent(self, new DeviceSensor { Mode = next }); }
-            else if (next != now) w.SetComponent(self, new DeviceSensor { Mode = next });
+            var row = has ? w.GetComponentRO<DeviceSensor>(self) : default;
+            if (modes.Length == 0)
+            {
+                if (set != SensorSet.FromType && (!has || row.Set != set || row.Mode != ViewSensor.Eye))
+                {
+                    var off = new DeviceSensor { Mode = ViewSensor.Eye, Set = set };   // the params take the modes away: recorded, so no reader offers them
+                    if (has) w.SetComponent(self, off); else w.AddComponent(self, off);
+                }
+                return;
+            }
+            int presses = t.Button >= 0 && t.Button < moved.Length ? moved[t.Button] : 0;
+            var now = has && row.Set == set ? row.Mode : modes[0];
+            var next = Step(modes, now, presses);
+            if (!has) { if (next != modes[0] || set != SensorSet.FromType) w.AddComponent(self, new DeviceSensor { Mode = next, Set = set }); }
+            else if (next != row.Mode || set != row.Set) w.SetComponent(self, new DeviceSensor { Mode = next, Set = set });
         }
 
         /// <summary>⭐ The SENSOR chip's look on every device HUD (mockup <c>devices-hud-sensor.svg</c> ①): LIT while the optic is not in DAY, pressable otherwise —
