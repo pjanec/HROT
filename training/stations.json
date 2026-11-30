@@ -50,7 +50,9 @@
       "kind": "cabin",
       "vehicle": {
         "type": 122,
-        "spawn": {},
+        "spawn": {
+          "tests/tr-cabin-checkin": "@Start"
+        },
         "placed": null
       },
       "positions": [

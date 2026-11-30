@@ -175,12 +175,18 @@ namespace Hrot.Editor.Director
             if (!r.Ok) { if (r.Refusal!.Code != RefusalCode.Unavailable) { LastRefusal = r.Refusal.Message; LastRefusalCode = r.Refusal.Code.ToString(); } _waitRetryAt = _now() + RetryMs; return; }
             var info = r.Value!;
             _cursor = info.CheckIn;                              // the cursor: the last check-in this flow HANDLED (a lost answer is delivered again, never skipped)
+            // ⭐ CE-4750 (backend, cross-lane) — a CABIN has one seat per POSITION, each bound to the same cabin id: a seat takes only the check-in for ITS
+            //   position (the position's seat number = this seat's station index; a catalogue with node ids gives node | seat << 16, one without the bare seat)
+            if (info.Position is { } pos && SeatOf(pos.SeatStation) != _seat.Station.Index) { _waitRetryAt = _now(); return; }
             _checkIn = info; Mode = TrainingFlowMode.InstructorLed;
             _session = new SessionToken(info.SessionId); _trainee = info.Trainee.Key;
             ResetRun();
             LastRefusal = "";
             State = TrainingFlowState.WaitingLive;
         }
+
+        /// <summary>The seat number of a cabin position's seat station (the high 16 bits when it carries the node, else the bare number).</summary>
+        private static int SeatOf(long seatStation) => seatStation > 0xFFFF ? (int)((ulong)seatStation >> 16) : (int)seatStation;
 
         private void CancelWait()
         {
@@ -371,6 +377,16 @@ namespace Hrot.Editor.Director
                 }
                 if (sf.State != DeployFlowState.Choosing) return;   // the seat reads the server's offers first
                 if (!TryFindSpawn(out var side, out int roleNet, out int pointNet, out string why)) { FailSpawn(why); return; }
+                // ⭐ CE-4750 (backend, cross-lane) — a CABIN check-in (it names a position): the man is seated in the cabin's vehicle and OPERATES his position's
+                //   seat device; never possessed (TST-10). The vehicle: the station's type, at its spawn point for this scenario (made by the first in)
+                if (_checkIn?.Position is { } position)
+                {
+                    var cabinDef = _env.Host()?.Stations.Station(_checkIn.Station);
+                    int vehicleSpawn = cabinDef?.Vehicle?.Spawn is { } spawns && spawns.TryGetValue(_scenarioPath, out var key) ? NetOfRefKey(key) : 0;
+                    if (!sf.RequestCabin(side, roleNet, _trainee, _checkIn.CheckIn, _checkIn.Station, position.VehicleSeat, cabinDef?.Vehicle?.Type ?? 0, vehicleSpawn, DevicesOf(_checkIn)))
+                    { FailSpawn("the deploy flow refused the cabin request"); return; }
+                    _requested = true; return;
+                }
                 if (!sf.RequestTraining(side, roleNet, pointNet, _trainee, _checkIn?.CheckIn ?? CheckInOfSelf(), DevicesOf(_checkIn))) { FailSpawn("the deploy flow refused the request"); return; }
                 _requested = true; return;
             }
@@ -426,6 +442,17 @@ namespace Hrot.Editor.Director
                 if (pointNet == 0) { why = $"the scenario has no spawn point '@{start}'"; return false; }
             }
             return true;
+        }
+
+        /// <summary>The network id of the entity whose <c>RefKey</c> is <paramref name="key"/> (a leading <c>@</c> allowed); 0 when none.</summary>
+        private int NetOfRefKey(string key)
+        {
+            var world = _env.World();
+            string k = key.TrimStart('@');
+            if (world is null || k.Length == 0 || !world.IsComponentTypeRegistered<RefKey>() || !world.IsComponentTypeRegistered<NetworkIdentity>()) return 0;
+            foreach (var e in world.Query().With<RefKey>().With<NetworkIdentity>().Build())
+                if (world.GetComponentRO<RefKey>(e).Value.ToString() == k) return world.GetComponentRO<NetworkIdentity>(e).Value;
+            return 0;
         }
 
         private void BeginAttempt()

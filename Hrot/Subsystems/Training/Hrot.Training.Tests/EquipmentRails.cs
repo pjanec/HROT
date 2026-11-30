@@ -229,7 +229,8 @@ public sealed class EquipmentRails
                 new Dictionary<string, string>(), null, null, new[] { "B-V01", "B-V02", "B-V03" }, new StationCheckInRow(true, Array.Empty<string>(), 1), 1),
             new StationRow("cabin-1", "Vehicle cabin 1", "cabin-1", true, new[] { CheckInMode.SelfTraining, CheckInMode.InstructorLed },
                 null, null, null, null, new StationCheckInRow(true, Array.Empty<string>(), 2), 1, "cabin",
-                new CabinVehicleRow(122, new Dictionary<string, string>(), null),
+                // ⭐ CE-4750 — the cabin's vehicle spawn point per cabin scenario (a point area is never drawn at random, CE-4728)
+                new CabinVehicleRow(122, new Dictionary<string, string> { ["tests/tr-cabin-checkin"] = "@Start" }, null),
                 new[] { new CabinPositionRow(1, "Driver", Samples.Json("{\"type\": \"virtual\"}")), new CabinPositionRow(2, "Gunner", Samples.Json("{\"type\": \"virtual\"}")) }),
         });
         var replicas = new ReplicasFile(1, new[]
