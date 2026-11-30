@@ -5,7 +5,7 @@ namespace Hrot.Training;
 /// <summary>
 /// §23 SV-1 — forwards each call to the ONE <see cref="TrainingService"/> it owns, on the thread pool: the station's frame never runs store IO (§12 A-2).
 /// </summary>
-public sealed class EmbeddedTrainingService : ITrainingService
+public sealed class EmbeddedTrainingService : ITrainingService, IInstructorService
 {
     private readonly TrainingService _core;
 
@@ -36,4 +36,18 @@ public sealed class EmbeddedTrainingService : ITrainingService
         Task.Run(() => _core.ReportDeparture(checkIn, reason), ct);
     public Task<Result<bool>> ReportReplicaAsync(string checkIn, string replicaId, bool lost, CancellationToken ct = default) =>
         Task.Run(() => _core.ReportReplica(checkIn, replicaId, lost), ct);
+
+    // ⭐ CE-4753 part A (§36) — the instructor face: each call on the thread pool, as the station's
+    public Task<Result<InstructorSession>> LogInInstructorAsync(string login, string password, CancellationToken ct = default) => Task.Run(() => _core.LogInInstructor(login, password), ct);
+    public Task<Result<bool>> LogOutInstructorAsync(InstructorSession s, CancellationToken ct = default) => Task.Run(() => _core.LogOutInstructor(s), ct);
+    public Task<Result<UnitOverview>> GetUnitAsync(InstructorSession s, string unit, string area, CancellationToken ct = default) => Task.Run(() => _core.GetUnit(s, unit, area), ct);
+    public Task<Result<TraineePage>> GetTraineeAsync(InstructorSession s, string key, CancellationToken ct = default) => Task.Run(() => _core.GetTrainee(s, key), ct);
+    public Task<Result<ProgressHistory>> GetTraineeHistoryAsync(InstructorSession s, string key, string area, DateTime fromUtc, DateTime toUtc, HistoryGrain grain, CancellationToken ct = default) =>
+        Task.Run(() => _core.GetTraineeHistory(s, key, area, fromUtc, toUtc, grain), ct);
+    public Task<Result<TraineeInfo>> CreateTraineeAsync(InstructorSession s, NewTrainee trainee, CancellationToken ct = default) => Task.Run(() => _core.CreateTrainee(s, trainee), ct);
+    public Task<Result<string>> ResetPinAsync(InstructorSession s, string key, CancellationToken ct = default) => Task.Run(() => _core.ResetPin(s, key), ct);
+    public Task<Result<bool>> ReleaseLevelAsync(InstructorSession s, string key, string area, int level, string reason, CancellationToken ct = default) => Task.Run(() => _core.ReleaseLevel(s, key, area, level, reason), ct);
+    public Task<Result<bool>> AssignPlanAsync(InstructorSession s, string key, string plan, bool on, CancellationToken ct = default) => Task.Run(() => _core.AssignPlan(s, key, plan, on), ct);
+    public Task<Result<ScenarioStats>> GetScenarioStatsAsync(InstructorSession s, string plan, string step, DateTime fromUtc, DateTime toUtc, CancellationToken ct = default) => Task.Run(() => _core.GetScenarioStats(s, plan, step, fromUtc, toUtc), ct);
+    public Task<Result<ProgressEventRecord[]>> GetEventsAsync(InstructorSession s, string key, CancellationToken ct = default) => Task.Run(() => _core.GetEvents(s, key), ct);
 }

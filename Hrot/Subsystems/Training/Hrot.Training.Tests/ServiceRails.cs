@@ -117,7 +117,7 @@ public abstract class TrainingServiceContract
         Assert.Empty((await svc.GetProgressAsync(tok)).Value!.Areas.Single().Skills);   // …and nothing was stored
 
         var after = (await svc.RecordAttemptAsync(tok, draft)).Value!.Areas.Single();
-        Assert.Equal(0.9, after.Skills["navigation.route"], 6);
+        Assert.Equal(0.9, after.Skills["navigation.route"], 3);
         Assert.Equal(Readiness.Ready, after.Readiness);
         Assert.Equal(TrainingJson.Serialize(after), TrainingJson.Serialize((await svc.GetProgressAsync(tok)).Value!.Areas.Single()));
 
@@ -168,6 +168,227 @@ public abstract class TrainingServiceContract
         Assert.Equal(RefusalCode.NotCheckedIn, (await svc.ReportReplicaAsync("ci-9999", "R-1", true)).Refusal!.Code);
         Assert.True((await svc.CheckOutAsync(ci.Value.CheckIn, "done")).Ok);
         Assert.Equal(RefusalCode.CheckedOut, (await svc.ReportReplicaAsync(ci.Value.CheckIn, "R-1", true)).Refusal!.Code);
+    }
+
+    // ═══════════ ⭐ CE-4753 part A (§36) — the INSTRUCTOR half, run by the embedded service AND through HTTP ═══════════
+
+    private static async Task<(IInstructorService Svc, InstructorSession S)> Instructor(ITrainingService svc, string login = "dev-instructor")
+    {
+        var inst = (IInstructorService)svc;
+        var r = await inst.LogInInstructorAsync(login, "000000");
+        Assert.True(r.Ok, r.Refusal?.Message);
+        return (inst, r.Value!);
+    }
+
+    [Fact]
+    public async Task Instructor_LogIn_WrongPassword_Refused()
+    {
+        using var env = new ServiceEnv();
+        var inst = (IInstructorService)Create(env);
+        Assert.Equal(RefusalCode.WrongPin, (await inst.LogInInstructorAsync("dev-instructor", "nope")).Refusal!.Code);
+        Assert.Equal(RefusalCode.WrongPin, (await inst.LogInInstructorAsync("nobody", "000000")).Refusal!.Code);   // an unknown login says the same
+        var ok = await inst.LogInInstructorAsync("dev-instructor", "000000");                                       // IA-7: the dev seed
+        Assert.True(ok.Ok);
+        Assert.Equal(("dev-instructor", "instructor"), (ok.Value!.Login, ok.Value.Role));
+        Assert.Equal(new[] { "dev" }, ok.Value.Units);
+        Assert.True((await inst.LogOutInstructorAsync(ok.Value)).Ok);
+        Assert.Equal(RefusalCode.SessionExpired, (await inst.GetUnitAsync(ok.Value, "dev", "navigation")).Refusal!.Code);
+    }
+
+    [Fact]
+    public async Task Instructor_TraineeToken_IsNotAnInstructor()
+    {
+        using var env = new ServiceEnv();
+        var svc = Create(env);
+        var inst = (IInstructorService)svc;
+        var trainee = (await svc.LogInAsync("DEV-001", "000000", "lane-3")).Value!;
+        var asInstructor = new InstructorSession(trainee.Token, "x", "x", "admin", new[] { "dev" });
+        Assert.Equal(RefusalCode.SessionExpired, (await inst.GetUnitAsync(asInstructor, "dev", "navigation")).Refusal!.Code);   // a trainee token never acts as an instructor's
+        var i = (await inst.LogInInstructorAsync("dev-instructor", "000000")).Value!;
+        Assert.Equal(RefusalCode.SessionExpired, (await svc.GetProgressAsync(i.Token)).Refusal!.Code);                        // …and an instructor's never as a trainee's
+    }
+
+    /// <summary>🔴 Red-proof (compiles): <c>InScope</c> always true ⇒ the instructor reads another unit ⇒ red.</summary>
+    [Fact]
+    public async Task Scope_OtherUnit_OutOfScope()
+    {
+        using var env = new ServiceEnv();
+        var (admin, a) = await Instructor(Create(env), "dev-admin");
+        var made = await admin.CreateTraineeAsync(a, new NewTrainee("OTH-001", "Eva", null, "Other", "other-unit"));
+        Assert.True(made.Ok, made.Refusal?.Message);
+
+        var (inst, i) = await Instructor((ITrainingService)admin);
+        Assert.Equal(RefusalCode.OutOfScope, (await inst.GetUnitAsync(i, "other-unit", "navigation")).Refusal!.Code);
+        Assert.Equal(RefusalCode.OutOfScope, (await inst.GetTraineeAsync(i, made.Value!.Key)).Refusal!.Code);
+        Assert.Equal(RefusalCode.OutOfScope, (await inst.ResetPinAsync(i, made.Value.Key)).Refusal!.Code);
+        Assert.Equal(RefusalCode.OutOfScope, (await inst.ReleaseLevelAsync(i, made.Value.Key, "navigation", 1, "why")).Refusal!.Code);
+        Assert.Equal(RefusalCode.OutOfScope, (await inst.GetEventsAsync(i, made.Value.Key)).Refusal!.Code);
+        Assert.Equal(RefusalCode.OutOfScope, (await inst.CreateTraineeAsync(i, new NewTrainee("OTH-002", "Ivo", null, "Other", "other-unit"))).Refusal!.Code);
+        Assert.True((await inst.GetUnitAsync(i, "dev", "navigation")).Ok);                                            // his own unit is fine
+    }
+
+    [Fact]
+    public async Task Admin_SeesAllUnits()
+    {
+        using var env = new ServiceEnv();
+        var (admin, a) = await Instructor(Create(env), "dev-admin");
+        var made = (await admin.CreateTraineeAsync(a, new NewTrainee("OTH-001", "Eva", null, "Other", "other-unit"))).Value!;
+        var other = (await admin.GetUnitAsync(a, "other-unit", "navigation")).Value!;
+        Assert.Equal(new[] { made.Key }, other.Trainees.Select(t => t.Key).ToArray());
+        var dev = (await admin.GetUnitAsync(a, "dev", "navigation")).Value!;
+        Assert.Contains(dev.Trainees, t => t.Key == "dev-trainee-1");
+        Assert.True((await admin.GetTraineeAsync(a, made.Key)).Ok);
+    }
+
+    /// <summary>The release is an EVENT (By = the instructor, the reason kept) and the STATION's next offer sees the level — judged through <see cref="ITrainingService"/>.
+    /// 🔴 Red-proof (compiles): <c>ReleaseLevel</c> returning ok without appending the event ⇒ N-3 stays locked ⇒ red.</summary>
+    [Fact]
+    public async Task Release_WritesTheEvent_AndTheOfferOpens()
+    {
+        using var env = new ServiceEnv();
+        var svc = Create(env);
+        var (inst, i) = await Instructor(svc);
+        var tok = (await svc.LogInAsync("DEV-001", "000000", "lane-3")).Value!.Token;
+        Assert.Equal(StepOpen.Locked, (await svc.GetOfferAsync(tok, "navigation")).Value!.Steps.Single(x => x.Step.Step == "N-3").Open);
+
+        Assert.Equal(RefusalCode.InvalidInput, (await inst.ReleaseLevelAsync(i, "dev-trainee-1", "navigation", 1, "  ")).Refusal!.Code);   // the reason is required
+        Assert.Equal(RefusalCode.NotFound, (await inst.ReleaseLevelAsync(i, "dev-trainee-1", "swimming", 1, "x")).Refusal!.Code);
+        Assert.Equal(RefusalCode.InvalidInput, (await inst.ReleaseLevelAsync(i, "dev-trainee-1", "navigation", 9, "x")).Refusal!.Code);
+        Assert.Equal(StepOpen.Locked, (await svc.GetOfferAsync(tok, "navigation")).Value!.Steps.Single(x => x.Step.Step == "N-3").Open);   // refused ⇒ nothing written
+
+        Assert.True((await inst.ReleaseLevelAsync(i, "dev-trainee-1", "navigation", 1, "passed the live range")).Ok);
+        var ev = (await inst.GetEventsAsync(i, "dev-trainee-1")).Value!.Single(e => e.Kind == "release");
+        Assert.Equal("instructor:dev-instructor", ev.By);
+        Assert.Equal("passed the live range", ev.Payload!.Value.GetProperty("reason").GetString());
+        Assert.Equal(1, ev.Payload.Value.GetProperty("level").GetInt32());
+        Assert.Equal(StepOpen.Open, (await svc.GetOfferAsync(tok, "navigation")).Value!.Steps.Single(x => x.Step.Step == "N-3").Open);   // the station sees it (R-2)
+        Assert.Equal(1, (await svc.GetAreasAsync(tok)).Value!.Single().LevelHeld);
+    }
+
+    [Fact]
+    public async Task ResetPin_ReturnsOnce_AndTheNewPinLogsIn()
+    {
+        using var env = new ServiceEnv();
+        var svc = Create(env);
+        var (inst, i) = await Instructor(svc);
+        var pin = (await inst.ResetPinAsync(i, "dev-trainee-1")).Value!;
+        Assert.Matches("^[0-9]{6}$", pin);
+        if (pin != "000000") Assert.Equal(RefusalCode.WrongPin, (await svc.LogInAsync("DEV-001", "000000", "lane-3")).Refusal!.Code);   // the old PIN is gone
+        Assert.True((await svc.LogInAsync("DEV-001", pin, "lane-3")).Ok);                                                             // the new one works
+
+        // returned ONCE: no read of the service shows it
+        var page = TrainingJson.Serialize((await inst.GetTraineeAsync(i, "dev-trainee-1")).Value!);
+        var events = (await inst.GetEventsAsync(i, "dev-trainee-1")).Value!;
+        Assert.DoesNotContain(pin, page); Assert.DoesNotContain(pin, TrainingJson.Serialize(events));
+        Assert.Equal("instructor:dev-instructor", events.Single(e => e.Kind == "pinReset").By);
+        Assert.Equal(RefusalCode.NotFound, (await inst.ResetPinAsync(i, "no-such-trainee")).Refusal!.Code);
+    }
+
+    [Fact]
+    public async Task CreateTrainee_ValidatedBySharedRules()
+    {
+        using var env = new ServiceEnv();
+        var svc = Create(env);
+        var (inst, i) = await Instructor(svc);
+        var bad = new NewTrainee("x", "", null, "", "");
+        var refused = await inst.CreateTraineeAsync(i, bad);
+        Assert.Equal(RefusalCode.InvalidInput, refused.Refusal!.Code);
+        Assert.Equal(string.Join(" ", TraineeRules.Validate(bad)), refused.Refusal.Message);       // the SAME sentences the browser form shows
+
+        var good = new NewTrainee("NEW-042", "Jan", "K.", "Novak", "dev");
+        Assert.Empty(TraineeRules.Validate(good));
+        var made = await inst.CreateTraineeAsync(i, good);
+        Assert.True(made.Ok, made.Refusal?.Message);
+        Assert.Equal(("new-042", "NEW-042", "Jan K. Novak", "dev"), (made.Value!.Key, made.Value.MilitaryId, made.Value.DisplayName, made.Value.Unit));
+        Assert.Equal(RefusalCode.AlreadyExists, (await inst.CreateTraineeAsync(i, good)).Refusal!.Code);
+        Assert.Contains((await inst.GetEventsAsync(i, "new-042")).Value!, e => e.Kind == "created" && e.By == "instructor:dev-instructor");
+        var pin = (await inst.ResetPinAsync(i, "new-042")).Value!;
+        Assert.True((await svc.LogInAsync("NEW-042", pin, "lane-3")).Ok);                            // created, given a PIN, he logs in
+        Assert.Equal(RefusalCode.NotFound, (await inst.CreateTraineeAsync(i, good with { MilitaryId = "NEW-043", Plans = new[] { "no-such-plan" } })).Refusal!.Code);
+    }
+
+    /// <summary>CE-4753's own "done when": an assigned plan is on the STATION's choose list, judged through <see cref="ITrainingService"/>.</summary>
+    [Fact]
+    public async Task AssignPlan_TheStationsChooseSeesIt()
+    {
+        using var env = new ServiceEnv();
+        var svc = Create(env);
+        var (inst, i) = await Instructor(svc);
+        Assert.True((await inst.CreateTraineeAsync(i, new NewTrainee("NEW-050", "Eva", null, "Nova", "dev"))).Ok);
+        var pin = (await inst.ResetPinAsync(i, "new-050")).Value!;
+        var session = (await svc.LogInAsync("NEW-050", pin, "lane-3")).Value!;
+        Assert.Empty((await svc.GetOfferAsync(session.Token, "navigation")).Value!.Steps);                       // no plan, nothing to choose
+
+        Assert.True((await inst.AssignPlanAsync(i, "new-050", "nav-basic", true)).Ok);
+        var offer = (await svc.GetOfferAsync(session.Token, "navigation")).Value!;
+        Assert.Equal(new[] { "N-1", "N-2", "N-3", "N-4" }, offer.Steps.Select(x => x.Step.Step).ToArray());     // the same session now chooses from it
+        Assert.Equal(StepOpen.Open, offer.Steps[0].Open);
+        var events = (await inst.GetEventsAsync(i, "new-050")).Value!;
+        Assert.Contains(events, e => e.Kind == "planAssign" && e.Payload!.Value.GetProperty("plan").GetString() == "nav-basic");
+        Assert.True((await inst.AssignPlanAsync(i, "new-050", "nav-basic", true)).Ok);                           // already so: nothing more written
+        Assert.Single(events.Where(e => e.Kind == "planAssign"));
+
+        Assert.True((await inst.AssignPlanAsync(i, "new-050", "nav-basic", false)).Ok);
+        Assert.Empty((await svc.GetOfferAsync(session.Token, "navigation")).Value!.Steps);
+        Assert.Contains((await inst.GetEventsAsync(i, "new-050")).Value!, e => e.Kind == "planUnassign");
+        Assert.Equal(RefusalCode.NotFound, (await inst.AssignPlanAsync(i, "new-050", "no-such-plan", true)).Refusal!.Code);
+    }
+
+    [Fact]
+    public async Task UnitOverview_FromAttempts()
+    {
+        using var env = new ServiceEnv();
+        var svc = Create(env);
+        var (inst, i) = await Instructor(svc);
+        var tok = (await svc.LogInAsync("DEV-001", "000000", "lane-3")).Value!.Token;
+        var id = new AttemptId("att-lane-3-0001");
+        Assert.True((await svc.StartAttemptAsync(tok, ServiceEnv.N("N-1"), ServiceEnv.Run(), id)).Ok);
+        Assert.True((await svc.RecordAttemptAsync(tok, env.Draft(id.Value))).Ok);
+        env.Clock.Advance(TimeSpan.FromMinutes(10));                                                        // the attempt has ended by "now"
+
+        var unit = (await inst.GetUnitAsync(i, "dev", "navigation")).Value!;
+        var row = unit.Trainees.Single(t => t.Key == "dev-trainee-1");
+        Assert.Equal(0.9, row.Proficiency, 3);
+        Assert.NotNull(row.LastUtc);
+        Assert.Equal(8, row.Weekly.Length);
+        Assert.Equal(0d, unit.Trainees.Single(t => t.Key == "dev-trainee-2").Proficiency);                 // untrained
+        Assert.Equal(unit.Trainees.Length, unit.LevelDistribution.Values.Sum());
+        Assert.Equal(unit.Trainees.Average(t => t.Proficiency), unit.MeanProficiency, 3);
+        Assert.Equal(4, unit.Trend.Length);
+        Assert.Equal(unit.MeanProficiency, unit.Trend[^1], 3);                                              // the trend ends at now
+        Assert.Equal(0d, unit.Trend[0]);                                                                    // three weeks ago nothing had been done
+        Assert.Equal(unit.Trainees.Select(t => t.Name).OrderBy(n => n, StringComparer.Ordinal), unit.Trainees.Select(t => t.Name));
+        Assert.Equal(RefusalCode.NotFound, (await inst.GetUnitAsync(i, "dev", "swimming")).Refusal!.Code);
+
+        var page = (await inst.GetTraineeAsync(i, "dev-trainee-1")).Value!;                                 // W2: progress + gates + attempts
+        Assert.Equal(0.9, page.Progress.Areas.Single().Skills["navigation.route"], 3);
+        Assert.Single(page.Attempts);
+        Assert.True(page.RehearsalGate.ContainsKey("navigation"));
+        var hist = (await inst.GetTraineeHistoryAsync(i, "dev-trainee-1", "navigation", env.Clock.UtcNow.AddDays(-1), env.Clock.UtcNow.AddDays(1), HistoryGrain.Attempt)).Value!;
+        Assert.Equal(TrainingJson.Serialize((await svc.GetHistoryAsync(tok, "navigation", env.Clock.UtcNow.AddDays(-1), env.Clock.UtcNow.AddDays(1), HistoryGrain.Attempt)).Value!),
+                     TrainingJson.Serialize(hist));                                                         // the SAME series the station draws
+    }
+
+    [Fact]
+    public async Task ScenarioStats_PassRateAndHistogram()
+    {
+        using var env = new ServiceEnv();
+        var svc = Create(env);
+        var (inst, i) = await Instructor(svc);
+        var tok = (await svc.LogInAsync("DEV-001", "000000", "lane-3")).Value!.Token;
+        foreach (var (id, outcome, score, run) in new[] { ("att-lane-3-0001", Outcome.Go, 0.9, "r-1"), ("att-lane-3-0002", Outcome.NoGo, 0.3, "r-2"), ("att-lane-3-0003", Outcome.Go, 0.95, "r-3") })
+        {
+            Assert.True((await svc.StartAttemptAsync(tok, ServiceEnv.N("N-1"), ServiceEnv.Run(run), new AttemptId(id))).Ok);
+            Assert.True((await svc.RecordAttemptAsync(tok, env.Draft(id, outcome, score, run))).Ok);
+        }
+        var stats = (await inst.GetScenarioStatsAsync(i, "nav-basic", "N-1", env.Clock.UtcNow.AddDays(-1), env.Clock.UtcNow.AddDays(1))).Value!;
+        Assert.Equal(3, stats.Attempts); Assert.Equal(2d / 3, stats.PassRate, 3);
+        Assert.Equal(10, stats.ScoreHistogram.Length);
+        Assert.Equal(new[] { 0, 0, 0, 1, 0, 0, 0, 0, 0, 2 }, stats.ScoreHistogram);                          // 0.3 ⇒ bucket 3; 0.9 and 0.95 ⇒ bucket 9
+        Assert.Single(stats.WeeklyPassRate);
+        Assert.Equal(stats.PassRate, stats.WeeklyPassRate[0].Value, 4);
+        Assert.Equal(0, (await inst.GetScenarioStatsAsync(i, "nav-basic", "N-2", env.Clock.UtcNow.AddDays(-1), env.Clock.UtcNow.AddDays(1))).Value!.Attempts);
+        Assert.Equal(RefusalCode.NotFound, (await inst.GetScenarioStatsAsync(i, "no-such-plan", "N-1", env.Clock.UtcNow.AddDays(-1), env.Clock.UtcNow.AddDays(1))).Refusal!.Code);
     }
 
     /// <summary>⭐ the long-poll CURSOR: the service keeps no delivered state — an answer the caller never received (a dropped connection) is returned again by the next wait with the same

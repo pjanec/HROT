@@ -26,4 +26,9 @@ internal static class Wire
     public sealed record CheckInBody(CheckInRequest Request);
     public sealed record ReasonBody(string Reason);
     public sealed record LostBody(bool Lost);
+    // ⭐ CE-4753 part A (§36 IA-6) — the instructor routes' bodies
+    public sealed record InstructorLogInBody(string Login, string Password);
+    public sealed record ReleaseBody(string Area, int Level, string Reason);
+    public sealed record PlanBody(string Plan, bool On);
+    public sealed record NewTraineeBody(NewTrainee Trainee);
 }

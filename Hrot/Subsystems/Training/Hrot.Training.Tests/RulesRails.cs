@@ -128,4 +128,40 @@ public class RulesRails
         // hours are shown as hours
         Assert.Equal("rehearsal opens in 6 h · 2 more training runs", gate(ended.AddHours(18), Array.Empty<AttemptRecord>(), null).Sentence);
     }
+
+    /// <summary>
+    /// ⭐ CE-4753 (§36 IA-5) — the W1 chips, pure: <i>stalled</i> = the last <see cref="InstructorStats.StalledAttempts"/> counted attempts raised the proficiency by < <see cref="InstructorStats.StalledMinGain"/>;
+    /// <i>falling</i> = proficiency now vs <see cref="InstructorStats.FallingWeeks"/> weeks ago dropped by more than 0.05 (a trainee who simply stopped training fades). Falling wins.
+    /// 🔴 Red-proof (compiles): the stalled test inverted (<c>after - before > MinGain</c>) ⇒ red.
+    /// </summary>
+    [Fact]
+    public void Flags_StalledAndFalling()
+    {
+        var area = Area("navigation", "navigation.route");
+        var now = Day0.AddDays(60);
+
+        // four attempts of the same score: the last three changed nothing ⇒ stalled
+        var flat = Enumerable.Range(0, 4).Select(i => Score(now.AddDays(-4 + i), 0.8)).ToArray();
+        Assert.Equal(TraineeFlag.Stalled, InstructorStats.Flag(area, flat, now));
+
+        // an improving run is neither
+        var rising = new[] { Score(now.AddDays(-4), 0.3), Score(now.AddDays(-3), 0.5), Score(now.AddDays(-2), 0.7), Score(now.AddDays(-1), 0.9) };
+        Assert.Equal(TraineeFlag.None, InstructorStats.Flag(area, rising, now));
+
+        // one good attempt five weeks ago and nothing since: proficiency faded by more than 0.05 over four weeks ⇒ falling (and falling wins over stalled)
+        var lapsed = new[] { Score(now.AddDays(-35), 0.9) };
+        Assert.Equal(TraineeFlag.Falling, InstructorStats.Flag(area, lapsed, now));
+        var lapsedFlat = Enumerable.Range(0, 4).Select(i => Score(now.AddDays(-60 + i), 0.9)).ToArray();
+        Assert.Equal(TraineeFlag.Falling, InstructorStats.Flag(area, lapsedFlat, now));
+
+        // nothing trained yet, or only an attempt inside the window: no chip
+        Assert.Equal(TraineeFlag.None, InstructorStats.Flag(area, Array.Empty<AttemptRecord>(), now));
+        Assert.Equal(TraineeFlag.None, InstructorStats.Flag(area, new[] { Score(now.AddDays(-2), 0.9) }, now));
+
+        // the roll-ups come from the same Proficiency.Area
+        var row = InstructorStats.Row("t1", "T One", area, rising, Array.Empty<ProgressEventRecord>(), now);
+        Assert.Equal(Math.Round(Proficiency.Area(area, rising, now).Value, 4), row.Proficiency);
+        Assert.Equal(InstructorStats.SparklineWeeks, row.Weekly.Length);
+        Assert.Equal(row.Proficiency, row.Weekly[^1]);
+    }
 }

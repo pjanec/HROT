@@ -2157,6 +2157,16 @@ sequenceDiagram
 - `AssignPlan_TheStationsChooseSeesIt`: CE-4753's own "done when";
 - `UnitOverview_FromAttempts`, `ScenarioStats_PassRateAndHistogram`, and `Flags_StalledAndFalling` (pure, in the rules tests).
 
+⭐ **§36 AS BUILT (`2026-11-30`, CE-4753 A)** — contracts `IInstructorService` · `InstructorShapes` · `TraineeRules.Validate` + `RefusalCode.OutOfScope` (`Hrot.Training.Contracts`);
+`Rules/InstructorStats.cs` (pure; named IA-5 constants; `Row`/`Overview`/`Stats`/`Flag` share `Proficiency.Area`, `Levels.Held`, `RehearsalGate`, and the one `HistoryOf`
+that `GetHistory` now also uses — no second formula); `TrainingService.Instructor.cs` (the sync core's instructor half); faces: embedded, fake (in-memory half, no attempts ⇒
+empty figures), HTTP host routes + `HttpTrainingServiceClient`. ⛔ **Deviations:** ① the sync core does NOT implement `IInstructorService` (CS0535 — it is async); the
+`EmbeddedTrainingService` face does, as it does for `ITrainingService`. ② `OfflineSwitch` and `SpoolingTrainingService` are UNCHANGED (station-only wrappers of
+`ITrainingService`; the instructor surface is never spooled). ③ the dev seed's instructor/admin password is the seed `Pin` `000000`, not `dev` (SeedRails pins it) — the
+rails log in with that. ④ history/stats routes take `from`/`to` query names. Rails: the §36 list in the abstract `TrainingServiceContract` (embedded + HTTP), `Flags_StalledAndFalling`
+(pure) and `Fake_Instructor_LoginScopeCreateReleaseAssign`; red-proofs: `InScope`⇒`true` reddens `Scope_OtherUnit_OutOfScope`, `ReleaseLevel` without the event reddens
+`Release_WritesTheEvent_AndTheOfferOpens` (both ×2 faces). No ids allocated.
+
 ## 37. The WEB APP — `Hrot.Training.Web` (Blazor WebAssembly + MudBlazor), READY-TO-BUILD *(CE-4753 part B; trainee design §24 / §25)*
 
 **Decision:** one Blazor WebAssembly standalone project, `Hrot/Subsystems/Training/Hrot.Training.Web`.

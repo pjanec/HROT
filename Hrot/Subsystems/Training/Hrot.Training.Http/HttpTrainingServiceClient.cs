@@ -12,7 +12,7 @@ namespace Hrot.Training.Http;
 /// A connection failure, a timeout or a 5xx is <c>Refusal(Unavailable, "The training server cannot be reached.")</c> (A-3: the spool keys on it); a 4xx is a bug of the caller and
 /// is <c>InvalidInput</c>. Hrot.Training.Http references the contracts only.
 /// </summary>
-public sealed class HttpTrainingServiceClient : ITrainingService
+public sealed class HttpTrainingServiceClient : ITrainingService, IInstructorService
 {
     public const string UnreachableMessage = "The training server cannot be reached.";
 
@@ -69,6 +69,25 @@ public sealed class HttpTrainingServiceClient : ITrainingService
             if (!noContent) return r;   // a check-in, a refusal, or Unavailable; a 204 (nothing came in the hold) polls again
         }
     }
+
+    // ⭐ CE-4753 part A (§36 IA-6) — the instructor face: the same wire, the instructor's token as the Bearer
+    public Task<Result<InstructorSession>> LogInInstructorAsync(string login, string password, CancellationToken ct = default) =>
+        Send<InstructorSession>(HttpMethod.Post, "/api/v1/instructor/sessions", new Wire.InstructorLogInBody(login, password), null, ct);
+    public Task<Result<bool>> LogOutInstructorAsync(InstructorSession s, CancellationToken ct = default) => Send<bool>(HttpMethod.Delete, "/api/v1/instructor/sessions/current", null, s.Token, ct);
+    public Task<Result<UnitOverview>> GetUnitAsync(InstructorSession s, string unit, string area, CancellationToken ct = default) =>
+        Send<UnitOverview>(HttpMethod.Get, $"/api/v1/units/{Uri.EscapeDataString(unit)}?area={Uri.EscapeDataString(area ?? "")}", null, s.Token, ct);
+    public Task<Result<TraineePage>> GetTraineeAsync(InstructorSession s, string key, CancellationToken ct = default) => Send<TraineePage>(HttpMethod.Get, $"/api/v1/trainees/{Uri.EscapeDataString(key)}", null, s.Token, ct);
+    public Task<Result<ProgressHistory>> GetTraineeHistoryAsync(InstructorSession s, string key, string area, DateTime fromUtc, DateTime toUtc, HistoryGrain grain, CancellationToken ct = default) =>
+        Send<ProgressHistory>(HttpMethod.Get, $"/api/v1/trainees/{Uri.EscapeDataString(key)}/history?area={Uri.EscapeDataString(area)}&from={Uri.EscapeDataString(Iso(fromUtc))}&to={Uri.EscapeDataString(Iso(toUtc))}&grain={grain.ToString().ToLowerInvariant()}", null, s.Token, ct);
+    public Task<Result<TraineeInfo>> CreateTraineeAsync(InstructorSession s, NewTrainee trainee, CancellationToken ct = default) => Send<TraineeInfo>(HttpMethod.Post, "/api/v1/trainees", new Wire.NewTraineeBody(trainee), s.Token, ct);
+    public Task<Result<string>> ResetPinAsync(InstructorSession s, string key, CancellationToken ct = default) => Send<string>(HttpMethod.Post, $"/api/v1/trainees/{Uri.EscapeDataString(key)}/pin", new { }, s.Token, ct);
+    public Task<Result<bool>> ReleaseLevelAsync(InstructorSession s, string key, string area, int level, string reason, CancellationToken ct = default) =>
+        Send<bool>(HttpMethod.Post, $"/api/v1/trainees/{Uri.EscapeDataString(key)}/release", new Wire.ReleaseBody(area, level, reason), s.Token, ct);
+    public Task<Result<bool>> AssignPlanAsync(InstructorSession s, string key, string plan, bool on, CancellationToken ct = default) =>
+        Send<bool>(HttpMethod.Post, $"/api/v1/trainees/{Uri.EscapeDataString(key)}/plans", new Wire.PlanBody(plan, on), s.Token, ct);
+    public Task<Result<ScenarioStats>> GetScenarioStatsAsync(InstructorSession s, string plan, string step, DateTime fromUtc, DateTime toUtc, CancellationToken ct = default) =>
+        Send<ScenarioStats>(HttpMethod.Get, $"/api/v1/stats/steps/{Uri.EscapeDataString(plan)}/{Uri.EscapeDataString(step)}?from={Uri.EscapeDataString(Iso(fromUtc))}&to={Uri.EscapeDataString(Iso(toUtc))}", null, s.Token, ct);
+    public Task<Result<ProgressEventRecord[]>> GetEventsAsync(InstructorSession s, string key, CancellationToken ct = default) => Send<ProgressEventRecord[]>(HttpMethod.Get, $"/api/v1/trainees/{Uri.EscapeDataString(key)}/events", null, s.Token, ct);
 
     private static string Iso(DateTime utc) => utc.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'", CultureInfo.InvariantCulture);
 

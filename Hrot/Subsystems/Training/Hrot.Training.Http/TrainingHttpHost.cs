@@ -15,13 +15,16 @@ namespace Hrot.Training.Http;
 public sealed class TrainingHttpHost : IDisposable
 {
     private readonly ITrainingService _service;
+    private readonly IInstructorService? _instructor;
     private readonly HttpListener _listener = new();
     private readonly CancellationTokenSource _stopping = new();
     private Task? _loop;
 
-    public TrainingHttpHost(ITrainingService service, string prefix)
+    /// <param name="instructor">⭐ CE-4753 (§36 IA-6) — the instructor face (default: <paramref name="service"/> itself when it implements it); null ⇒ the instructor routes answer 404.</param>
+    public TrainingHttpHost(ITrainingService service, string prefix, IInstructorService? instructor = null)
     {
         _service = service ?? throw new ArgumentNullException(nameof(service));
+        _instructor = instructor ?? service as IInstructorService;
         if (string.IsNullOrWhiteSpace(prefix)) throw new ArgumentException("A prefix such as http://localhost:8080/ is required.", nameof(prefix));
         _listener.Prefixes.Add(prefix.EndsWith('/') ? prefix : prefix + "/");
     }
@@ -165,11 +168,74 @@ public sealed class TrainingHttpHost : IDisposable
                 }
                 break;
 
+            case "instructor" or "units" or "trainees" or "stats" when _instructor is not null:
+                if (await InstructorRoute(ctx, req, method, r, token, ct).ConfigureAwait(false)) return;
+                break;
+
             case "stations" when r.Length == 3 && r[2] == "checkin" && method == "GET":
                 await LongPoll(ctx, r[1], Query(req, "waitSeconds"), Query(req, "after")).ConfigureAwait(false);
                 return;
         }
         await Text(ctx, 404, $"no such route: {method} {req.Url.AbsolutePath}").ConfigureAwait(false);
+    }
+
+    /// <summary>⭐ CE-4753 (§36 IA-6) — the instructor routes; the token is the instructor's session token. False = no such route.</summary>
+    private async Task<bool> InstructorRoute(HttpListenerContext ctx, HttpListenerRequest req, string method, string[] r, SessionToken token, CancellationToken ct)
+    {
+        var svc = _instructor!;
+        var s = new InstructorSession(token, "", "", "", Array.Empty<string>());   // the service reads the token only
+        switch (r[0])
+        {
+            case "instructor" when r.Length >= 2 && r[1] == "sessions":
+                if (r.Length == 2 && method == "POST")
+                {
+                    var b = await Body<Wire.InstructorLogInBody>(req).ConfigureAwait(false);
+                    await Reply(ctx, await svc.LogInInstructorAsync(b.Login, b.Password, ct).ConfigureAwait(false)).ConfigureAwait(false);
+                    return true;
+                }
+                if (r.Length == 3 && r[2] == "current" && method == "DELETE") { await Reply(ctx, await svc.LogOutInstructorAsync(s, ct).ConfigureAwait(false)).ConfigureAwait(false); return true; }
+                return false;
+
+            case "units" when r.Length == 2 && method == "GET":
+                await Reply(ctx, await svc.GetUnitAsync(s, r[1], Query(req, "area") ?? "", ct).ConfigureAwait(false)).ConfigureAwait(false);
+                return true;
+
+            case "trainees":
+                if (r.Length == 1 && method == "POST")
+                {
+                    await Reply(ctx, await svc.CreateTraineeAsync(s, (await Body<Wire.NewTraineeBody>(req).ConfigureAwait(false)).Trainee, ct).ConfigureAwait(false)).ConfigureAwait(false);
+                    return true;
+                }
+                if (r.Length == 2 && method == "GET") { await Reply(ctx, await svc.GetTraineeAsync(s, r[1], ct).ConfigureAwait(false)).ConfigureAwait(false); return true; }
+                if (r.Length == 3 && method == "GET" && r[2] == "events") { await Reply(ctx, await svc.GetEventsAsync(s, r[1], ct).ConfigureAwait(false)).ConfigureAwait(false); return true; }
+                if (r.Length == 3 && method == "GET" && r[2] == "history")
+                {
+                    string area = Query(req, "area") ?? throw new BadRequest("area is required");
+                    var from = Utc(Query(req, "from"), "from"); var to = Utc(Query(req, "to"), "to");
+                    if (!Enum.TryParse<HistoryGrain>(Query(req, "grain"), ignoreCase: true, out var grain)) throw new BadRequest("grain must be week or attempt");
+                    await Reply(ctx, await svc.GetTraineeHistoryAsync(s, r[1], area, from, to, grain, ct).ConfigureAwait(false)).ConfigureAwait(false);
+                    return true;
+                }
+                if (r.Length == 3 && method == "POST" && r[2] == "pin") { await Reply(ctx, await svc.ResetPinAsync(s, r[1], ct).ConfigureAwait(false)).ConfigureAwait(false); return true; }
+                if (r.Length == 3 && method == "POST" && r[2] == "release")
+                {
+                    var b = await Body<Wire.ReleaseBody>(req).ConfigureAwait(false);
+                    await Reply(ctx, await svc.ReleaseLevelAsync(s, r[1], b.Area, b.Level, b.Reason, ct).ConfigureAwait(false)).ConfigureAwait(false);
+                    return true;
+                }
+                if (r.Length == 3 && method == "POST" && r[2] == "plans")
+                {
+                    var b = await Body<Wire.PlanBody>(req).ConfigureAwait(false);
+                    await Reply(ctx, await svc.AssignPlanAsync(s, r[1], b.Plan, b.On, ct).ConfigureAwait(false)).ConfigureAwait(false);
+                    return true;
+                }
+                return false;
+
+            case "stats" when r.Length == 4 && r[1] == "steps" && method == "GET":
+                await Reply(ctx, await svc.GetScenarioStatsAsync(s, r[2], r[3], Utc(Query(req, "from"), "from"), Utc(Query(req, "to"), "to"), ct).ConfigureAwait(false)).ConfigureAwait(false);
+                return true;
+        }
+        return false;
     }
 
     /// <summary>§30 HT-4 — holds the request up to <c>waitSeconds</c> (default 25, at most 60); 204 when nothing came. <c>after</c> is the cursor (the last check-in id the caller saw).</summary>

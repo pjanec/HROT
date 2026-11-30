@@ -6,14 +6,15 @@ namespace Hrot.Training.Testing;
 public sealed record FakeTrainee(string MilitaryId, string Key, string DisplayName, string Unit, string Pin);
 public sealed record FakeStation(string Id, bool Active = true);
 public sealed record FakeReplica(string Id, string Kind, long DeviceType, bool Active = true);
-public sealed record FakeSeed(FakeTrainee[] Trainees, FakeStation[] Stations, FakeReplica[] Replicas);
+public sealed record FakeInstructor(string Login, string Password, string Name, string Role, string[] Units);
+public sealed record FakeSeed(FakeTrainee[] Trainees, FakeStation[] Stations, FakeReplica[] Replicas, FakeInstructor[]? Instructors = null);
 
 /// <summary>
 /// §21 SC-5 — an in-memory <see cref="ITrainingService"/> that BEHAVES like the real one (backend's rails need a service, not a mock per test): seeded,
 /// lock-protected, deterministic (ids from counters <c>ci-0001</c> / <c>s-0001</c>, time from the injected clock), every call but
 /// <see cref="WaitCheckInAsync"/> already completed. <see cref="Calls"/> records what the server asked.
 /// </summary>
-public sealed class FakeTrainingService : ITrainingService
+public sealed class FakeTrainingService : ITrainingService, IInstructorService
 {
     private sealed class OpenCheckIn
     {
@@ -43,6 +44,7 @@ public sealed class FakeTrainingService : ITrainingService
         _trainees = seed.Trainees.ToDictionary(t => t.MilitaryId);
         _stations = seed.Stations.ToDictionary(s => s.Id);
         _replicas = seed.Replicas.ToDictionary(r => r.Id);
+        _instructors = (seed.Instructors ?? Array.Empty<FakeInstructor>()).ToDictionary(i => i.Login);
     }
 
     /// <summary>One line per call, in order (<c>ValidateCheckIn ci-0001 @lane-3</c>) — a snapshot.</summary>
@@ -286,5 +288,155 @@ public sealed class FakeTrainingService : ITrainingService
             closed ??= new ClosedAttempt(key, Outcome.Aborted, "left the lane");
         }
         return closed;
+    }
+
+    // ═══════════ ⭐ CE-4753 part A (§36) — the instructor face: scope, events and PINs like the real one; no attempts, so every figure is the empty one ═══════════
+
+    private readonly Dictionary<string, FakeInstructor> _instructors;
+    private readonly Dictionary<string, FakeInstructor> _instructorSessions = new();
+    private readonly Dictionary<string, List<ProgressEventRecord>> _events = new();
+    private readonly Dictionary<string, List<string>> _plans = new();
+    private int _i, _ev;
+
+    private Result<FakeInstructor> Inst(InstructorSession s) =>
+        _instructorSessions.TryGetValue(s.Token.Value ?? "", out var i) ? Result<FakeInstructor>.Success(i) : Result<FakeInstructor>.Fail(RefusalCode.SessionExpired, "Your session is not open.");
+
+    private static bool InScope(FakeInstructor i, string unit) => string.Equals(i.Role, "admin", StringComparison.OrdinalIgnoreCase) || i.Units.Contains(unit);
+
+    private Result<FakeTrainee> Scoped(FakeInstructor i, string key)
+    {
+        var t = _trainees.Values.FirstOrDefault(x => x.Key == key);
+        if (t is null) return Result<FakeTrainee>.Fail(RefusalCode.NotFound, $"There is no trainee '{key}'.");
+        return InScope(i, t.Unit) ? Result<FakeTrainee>.Success(t) : Result<FakeTrainee>.Fail(RefusalCode.OutOfScope, $"Trainee '{key}' is outside your units.");
+    }
+
+    private void AddEvent(FakeInstructor i, string key, string kind, object payload)
+    {
+        if (!_events.TryGetValue(key, out var list)) _events[key] = list = new List<ProgressEventRecord>();
+        list.Add(new ProgressEventRecord { Id = N(++_ev, "ev-"), Trainee = key, Utc = _clock.UtcNow, By = "instructor:" + i.Login, Kind = kind, Payload = System.Text.Json.JsonSerializer.SerializeToElement(payload) });
+    }
+
+    public Task<Result<InstructorSession>> LogInInstructorAsync(string login, string password, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            Log($"LogInInstructor {login}");
+            if (!_instructors.TryGetValue(login ?? "", out var i) || i.Password != password) return Fail<InstructorSession>(RefusalCode.WrongPin, "Wrong login or password.");
+            string token = N(++_i, "i-");
+            _instructorSessions[token] = i;
+            return Done(Result<InstructorSession>.Success(new InstructorSession(new SessionToken(token), i.Login, i.Name, i.Role, i.Units)));
+        }
+    }
+
+    public Task<Result<bool>> LogOutInstructorAsync(InstructorSession s, CancellationToken ct = default)
+    {
+        lock (_gate) return _instructorSessions.Remove(s.Token.Value ?? "") ? Done(Result<bool>.Success(true)) : Fail<bool>(RefusalCode.SessionExpired, "Your session is not open.");
+    }
+
+    public Task<Result<UnitOverview>> GetUnitAsync(InstructorSession s, string unit, string area, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            var i = Inst(s); if (!i.Ok) return Fail<UnitOverview>(i.Refusal!.Code, i.Refusal.Message);
+            if (!InScope(i.Value!, unit)) return Fail<UnitOverview>(RefusalCode.OutOfScope, $"Unit '{unit}' is outside your units.");
+            var rows = _trainees.Values.Where(t => t.Unit == unit).OrderBy(t => t.DisplayName, StringComparer.Ordinal)
+                .Select(t => new TraineeRow(t.Key, t.DisplayName, 0, 0, new double[8], null, TraineeFlag.None)).ToArray();
+            return Done(Result<UnitOverview>.Success(new UnitOverview(unit, area ?? "", rows.Length == 0 ? new Dictionary<int, int>() : new Dictionary<int, int> { [0] = rows.Length }, 0, new double[4], rows)));
+        }
+    }
+
+    public Task<Result<TraineePage>> GetTraineeAsync(InstructorSession s, string key, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            var i = Inst(s); if (!i.Ok) return Fail<TraineePage>(i.Refusal!.Code, i.Refusal.Message);
+            var t = Scoped(i.Value!, key); if (!t.Ok) return Fail<TraineePage>(t.Refusal!.Code, t.Refusal.Message);
+            return Done(Result<TraineePage>.Success(new TraineePage(Info(t.Value!), new ProgressSnapshot(Array.Empty<AreaProgress>()), new Dictionary<string, string?>(), Array.Empty<AttemptRecord>())));
+        }
+    }
+
+    public Task<Result<ProgressHistory>> GetTraineeHistoryAsync(InstructorSession s, string key, string area, DateTime fromUtc, DateTime toUtc, HistoryGrain grain, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            var i = Inst(s); if (!i.Ok) return Fail<ProgressHistory>(i.Refusal!.Code, i.Refusal.Message);
+            var t = Scoped(i.Value!, key); if (!t.Ok) return Fail<ProgressHistory>(t.Refusal!.Code, t.Refusal.Message);
+            return Done(Result<ProgressHistory>.Success(new ProgressHistory(new Dictionary<string, SeriesPoint[]>(), new Dictionary<string, AttemptPoint[]>(), Array.Empty<LevelPoint>())));
+        }
+    }
+
+    public Task<Result<TraineeInfo>> CreateTraineeAsync(InstructorSession s, NewTrainee n, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            var i = Inst(s); if (!i.Ok) return Fail<TraineeInfo>(i.Refusal!.Code, i.Refusal.Message);
+            var problems = TraineeRules.Validate(n);
+            if (problems.Length > 0) return Fail<TraineeInfo>(RefusalCode.InvalidInput, string.Join(" ", problems));
+            if (!InScope(i.Value!, n.Unit)) return Fail<TraineeInfo>(RefusalCode.OutOfScope, $"Unit '{n.Unit}' is outside your units.");
+            if (_trainees.ContainsKey(n.MilitaryId)) return Fail<TraineeInfo>(RefusalCode.AlreadyExists, $"A trainee with military id '{n.MilitaryId}' exists.");
+            var t = new FakeTrainee(n.MilitaryId, n.MilitaryId.ToLowerInvariant(), string.Join(" ", new[] { n.FirstName, n.MiddleName, n.LastName }.Where(x => !string.IsNullOrWhiteSpace(x))), n.Unit, "");
+            _trainees[t.MilitaryId] = t;
+            _plans[t.Key] = (n.Plans ?? Array.Empty<string>()).ToList();
+            AddEvent(i.Value!, t.Key, "created", new { militaryId = n.MilitaryId, unit = n.Unit });
+            return Done(Result<TraineeInfo>.Success(Info(t)));
+        }
+    }
+
+    public Task<Result<string>> ResetPinAsync(InstructorSession s, string key, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            var i = Inst(s); if (!i.Ok) return Fail<string>(i.Refusal!.Code, i.Refusal.Message);
+            var t = Scoped(i.Value!, key); if (!t.Ok) return Fail<string>(t.Refusal!.Code, t.Refusal.Message);
+            string pin = System.Security.Cryptography.RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6", CultureInfo.InvariantCulture);
+            _trainees[t.Value!.MilitaryId] = t.Value with { Pin = pin };
+            AddEvent(i.Value!, key, "pinReset", new { });
+            return Done(Result<string>.Success(pin));
+        }
+    }
+
+    public Task<Result<bool>> ReleaseLevelAsync(InstructorSession s, string key, string area, int level, string reason, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            var i = Inst(s); if (!i.Ok) return Fail<bool>(i.Refusal!.Code, i.Refusal.Message);
+            var t = Scoped(i.Value!, key); if (!t.Ok) return Fail<bool>(t.Refusal!.Code, t.Refusal.Message);
+            if (string.IsNullOrWhiteSpace(reason)) return Fail<bool>(RefusalCode.InvalidInput, "A reason is required to release a level.");
+            AddEvent(i.Value!, key, "release", new { area, level, reason = reason.Trim() });
+            return Done(Result<bool>.Success(true));
+        }
+    }
+
+    public Task<Result<bool>> AssignPlanAsync(InstructorSession s, string key, string plan, bool on, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            var i = Inst(s); if (!i.Ok) return Fail<bool>(i.Refusal!.Code, i.Refusal.Message);
+            var t = Scoped(i.Value!, key); if (!t.Ok) return Fail<bool>(t.Refusal!.Code, t.Refusal.Message);
+            if (!_plans.TryGetValue(key, out var list)) _plans[key] = list = new List<string>();
+            if (list.Contains(plan) == on) return Done(Result<bool>.Success(true));
+            if (on) list.Add(plan); else list.Remove(plan);
+            AddEvent(i.Value!, key, on ? "planAssign" : "planUnassign", new { plan });
+            return Done(Result<bool>.Success(true));
+        }
+    }
+
+    public Task<Result<ScenarioStats>> GetScenarioStatsAsync(InstructorSession s, string plan, string step, DateTime fromUtc, DateTime toUtc, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            var i = Inst(s); if (!i.Ok) return Fail<ScenarioStats>(i.Refusal!.Code, i.Refusal.Message);
+            return Done(Result<ScenarioStats>.Success(new ScenarioStats(plan, step, 0, 0, new int[10], Array.Empty<IndicatorFailures>(), Array.Empty<SeriesPoint>())));
+        }
+    }
+
+    public Task<Result<ProgressEventRecord[]>> GetEventsAsync(InstructorSession s, string key, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            var i = Inst(s); if (!i.Ok) return Fail<ProgressEventRecord[]>(i.Refusal!.Code, i.Refusal.Message);
+            var t = Scoped(i.Value!, key); if (!t.Ok) return Fail<ProgressEventRecord[]>(t.Refusal!.Code, t.Refusal.Message);
+            return Done(Result<ProgressEventRecord[]>.Success(_events.TryGetValue(key, out var l) ? l.ToArray() : Array.Empty<ProgressEventRecord>()));
+        }
     }
 }

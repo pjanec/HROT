@@ -27,4 +27,6 @@ public enum RefusalCode
     UnknownTrainee, UnknownReplica, TraineeInactive,
     /// <summary>⭐ CE-4727 MR-3 — the plan is GUIDED: the station offers only its first recommendation (R-4); the sentence names it.</summary>
     Guided,
+    /// <summary>⭐ CE-4753 IA-2 — the trainee or unit is outside the instructor's units (an Admin has none outside).</summary>
+    OutOfScope,
 }

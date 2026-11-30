@@ -110,12 +110,14 @@ public sealed partial class TrainingService
     }
 
     /// <summary>The PIN, the lockout and the count of tries — shared by log-in and a check-in that carries a PIN.</summary>
-    private Refusal? CheckPin(TraineeRecord t, string pin)
+    private Refusal? CheckPin(TraineeRecord t, string pin) => SecretProblem("trainee:" + t.Key, pin, null);
+
+    /// <summary>⭐ CE-4753 — THE secret check, for a trainee's PIN and an instructor's password alike: the lockout, the count of tries, the lock. <paramref name="wrongMessage"/> null = the PIN sentence with the tries left.</summary>
+    private Refusal? SecretProblem(string subject, string pin, string? wrongMessage)
     {
-        string subject = "trainee:" + t.Key;
         DateTime now = _clock.UtcNow;
         var lo = _store.Lockout(subject);
-        if (!lo.Ok) return new Refusal(RefusalCode.WrongPin, "No PIN is set for this trainee.");
+        if (!lo.Ok) return new Refusal(RefusalCode.WrongPin, wrongMessage ?? "No PIN is set for this trainee.");
         var state = lo.Value!;
         if (state.LockedUntil is { } until && until > now)
             return new Refusal(RefusalCode.LockedOut, $"Locked until {When(until)}.");
@@ -131,11 +133,11 @@ public sealed partial class TrainingService
         {
             DateTime lockedUntil = now.AddMinutes(_o.LockoutMinutes);
             PutLockoutRetry(subject, failed, lockedUntil, state);
-            return new Refusal(RefusalCode.LockedOut, $"Too many wrong PINs. Locked until {When(lockedUntil)}.");
+            return new Refusal(RefusalCode.LockedOut, $"Too many wrong {(wrongMessage is null ? "PINs" : "passwords")}. Locked until {When(lockedUntil)}.");
         }
         PutLockoutRetry(subject, failed, null, state);
         int left = _o.MaxFailedLogins - failed;
-        return new Refusal(RefusalCode.WrongPin, $"Wrong PIN — {I(left)} {(left == 1 ? "try" : "tries")} left.");
+        return new Refusal(RefusalCode.WrongPin, wrongMessage is null ? $"Wrong PIN — {I(left)} {(left == 1 ? "try" : "tries")} left." : $"{wrongMessage} {I(left)} {(left == 1 ? "try" : "tries")} left.");
     }
 
     private static TraineeInfo InfoOf(TraineeRecord t) =>
@@ -475,9 +477,17 @@ public sealed partial class TrainingService
         {
             Sweep();
             var who = Auth(s); if (!who.Ok) return No<ProgressHistory>(who.Refusal!);
+            return HistoryOf(who.Value.T.Key, area, fromUtc, toUtc, grain);
+        }
+    }
+
+    /// <summary>⭐ CE-4753 — the series the charts draw, for ANY trainee: the station's <see cref="GetHistory"/> and the instructor's W2 call this ONE computation. Caller holds the lock.</summary>
+    private Result<ProgressHistory> HistoryOf(string traineeKey, string area, DateTime fromUtc, DateTime toUtc, HistoryGrain grain)
+    {
+        {
             var def = Areas().Areas.FirstOrDefault(a => a.Id == area);
             if (def is null) return No<ProgressHistory>(RefusalCode.NotFound, $"There is no area '{area}'.");
-            var (all, events) = History(who.Value.T.Key);
+            var (all, events) = History(traineeKey);
             var mine = all.Where(a => a.Area == area && Counted.IsCounted(a)).OrderBy(a => a.EndedUtc).ThenBy(a => a.Id, StringComparer.Ordinal).ToArray();
             bool In(DateTime t) => t >= fromUtc && t <= toUtc;
 

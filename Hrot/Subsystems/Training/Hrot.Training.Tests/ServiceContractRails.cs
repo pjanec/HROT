@@ -282,4 +282,29 @@ public class ServiceContractRails
         }
         finally { CultureInfo.CurrentCulture = culture; CultureInfo.CurrentUICulture = ui; }
     }
+
+    /// <summary>CE-4753 A — the fake's instructor half: login, scope, create, PIN, release and plan events (no attempts, so empty figures).</summary>
+    [Fact]
+    public async Task Fake_Instructor_LoginScopeCreateReleaseAssign()
+    {
+        var clock = new FakeClock();
+        var seed = new FakeSeed(new[] { new FakeTrainee("CZ-1", "k1", "Pvt. Adam Král", "2coy", "111111") },
+            new[] { new FakeStation("lane-3") }, Array.Empty<FakeReplica>(),
+            new[] { new FakeInstructor("ins", "pw", "Ins", "instructor", new[] { "2coy" }), new FakeInstructor("adm", "pw", "Adm", "admin", Array.Empty<string>()) });
+        var svc = new FakeTrainingService(clock, seed);
+        Assert.Equal(RefusalCode.WrongPin, (await svc.LogInInstructorAsync("ins", "bad")).Refusal!.Code);
+        var i = (await svc.LogInInstructorAsync("ins", "pw")).Value!;
+        var a = (await svc.LogInInstructorAsync("adm", "pw")).Value!;
+        Assert.True((await svc.GetUnitAsync(i, "2coy", "navigation")).Ok);
+        Assert.Equal(RefusalCode.OutOfScope, (await svc.GetUnitAsync(i, "other", "navigation")).Refusal!.Code);
+        Assert.True((await svc.GetUnitAsync(a, "other", "navigation")).Ok);                                    // an admin sees all
+        Assert.Equal(RefusalCode.InvalidInput, (await svc.CreateTraineeAsync(i, new NewTrainee("x", "", null, "", ""))).Refusal!.Code);
+        Assert.True((await svc.CreateTraineeAsync(i, new NewTrainee("NEW-1", "Jan", null, "Novak", "2coy"))).Ok);
+        Assert.Matches("^[0-9]{6}$", (await svc.ResetPinAsync(i, "new-1")).Value!);
+        Assert.Equal(RefusalCode.InvalidInput, (await svc.ReleaseLevelAsync(i, "new-1", "navigation", 1, " ")).Refusal!.Code);
+        Assert.True((await svc.ReleaseLevelAsync(i, "new-1", "navigation", 1, "ok")).Ok);
+        Assert.True((await svc.AssignPlanAsync(i, "new-1", "nav-basic", true)).Ok);
+        var kinds = (await svc.GetEventsAsync(i, "new-1")).Value!.Select(e => e.Kind).ToArray();
+        Assert.Contains("release", kinds); Assert.Contains("planAssign", kinds); Assert.Contains("created", kinds);
+    }
 }
