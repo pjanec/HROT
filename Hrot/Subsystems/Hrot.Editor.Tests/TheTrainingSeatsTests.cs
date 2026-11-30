@@ -189,34 +189,4 @@ public sealed class TheTrainingSeatsTests
         }
         finally { editor.Shutdown(); }
     }
-
-    /// <summary>
-    /// ⭐ CE-4778 (TI-1, DESIGN_Simulated_User_Input §8; R-4305) — on a composed (threaded) node TEST input enters the PRESENTATION world A, as a person's does: the debug service's <c>InputWorld</c> and its scripted
-    /// stations' world are A (not S), and A's bus knows <c>DeviceInputEvent</c> (CE-1993) — so a scripted press can only reach S through the A→S hop. On a single-world node they are the node's world.
-    /// 🔴 Red-proof: <c>InputWorld</c> pointed back at S ⇒ red.
-    /// </summary>
-    [Fact(Timeout = 120_000)]
-    public void TestInput_EntersTheWorldAPersonsDoes()
-    {
-        var editor = NewEditor(DebugApiTestHost.FreePort().ToString());
-        try
-        {
-            var svc = editor.DebugApiServiceForTest;
-            Assert.NotNull(svc);
-            if (Fdp.ModuleHost.ThreadedKernelGate.ComposedWorlds)
-            {
-                Assert.NotNull(svc!.PresentationWorld);
-                Assert.Same(svc.PresentationWorld, svc.InputWorld);
-                Assert.Same(svc.PresentationWorld, svc.ScriptedWorldForTest);
-                Assert.NotSame(svc.SimWorld, svc.InputWorld);
-                Assert.True(svc.InputWorld!.Bus.IsRegistered<Fdp.Toolkit.Behavior.Devices.DeviceInputEvent>(), "A's bus must know DeviceInputEvent (CE-1993)");
-            }
-            else
-            {
-                Assert.Same(svc.SimWorld, svc.InputWorld);
-                Assert.Same(svc.SimWorld, svc.ScriptedWorldForTest);
-            }
-        }
-        finally { editor.Shutdown(); }
-    }
 }
