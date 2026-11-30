@@ -2,7 +2,7 @@
 state: LIVE
 build-state: §19 the store BUILT (CE-4716); §20 the rules engine BUILT (CE-4718, CE-4717); the rest DESIGN — a pre-implementation DRAFT of every file format, rule and API shape, written to expose gaps (user, `2026-11-29`); not built
 updated: 2026-11-29 (§20 the RULES ENGINE ready to build — pure functions, CE-4718 before CE-4717) · 2026-11-29 (§19 the STORE ready to build — ITrainingStore, JsonFolderTrainingStore, the records, ST-1–ST-8 and its rails; CE-4716) · 2026-11-29 (§18 the second review folded in: one id table (runId per run, the station mints the attempt id, the role in runKey), MacroInsertion copies EpisodeTag, every verdict is his member root, a per-instance close, the episode payload grows and Stop is two steps, late joiners evaluated over their own window, death / respawn, the replication table; ids prefixed TDR-) · 2026-11-29 (§17 the stored attempt distinguishes scenario and episode runs: the run union, runKey, runId, verdictSource, the sim window, the recording union, attempt schemaVersion 2) · 2026-11-29 (§16 the episode's final evaluation: the exercise's closing machinery scoped by ONE PhaseOf(world, self), EpisodeResult, EndEpisode sharing EndExercise's code, ending ≠ removing) · 2026-11-29 (§15 a plan step runs a SCENARIO or an EPISODE (run: {scenario} | {episode, host, args}); the training block in the run's own file; host scenarios; the flow's two load paths; EpisodeResult; slice 1 builds the scenario path only) · 2026-11-29 (§14 a worked example: the nav-basic plan, one trainee through 8 attempts with exact numbers, the variants guided / in-order / release / no re-training; the TR-S2a rails) · 2026-11-29 (§13 unlocking / recommending / imposing in one picture — criteria are data, evaluation only in the service, the recommender's policy chosen per plan) · 2026-11-29 (§12 the async ITrainingService, simplified: Task + Result<T> with refusals as values, the flow polls in its tick) · 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
-current-answer: ⭐ §41 the cluster half — the deploy server's node hosts the service (CE-4761 part 2, READY-TO-BUILD) · ⭐ §40 episodes ①+② — one handler on both hosts, a course at a lane, EpisodeSpec (CE-4764/4765, READY-TO-BUILD) · ⭐ §39 navigation level 2 — AvoidArea + ordered checkpoints by triggers (CE-4763, READY-TO-BUILD) · ⭐ §38 who hosts the HTTP host + web app (CE-4761, editor half READY-TO-BUILD) · ⭐ §36 the instructor service (CE-4753 A, READY-TO-BUILD) · ⭐ §37 the web app (CE-4753 B, READY-TO-BUILD) · ⭐ §35 the management rules end to end (CE-4727, BUILT — see its AS BUILT) · ⭐ §34 the station flow part C + the navigation scenarios (CE-4726c + CE-4725 part 2, BUILT — see its AS BUILT) · ⭐ §33 the station flow part B — the state machine (CE-4726b, BUILT — see its AS BUILT) · ⭐ §32 the station flow part A — a training seat (CE-4726a, BUILT — see its AS BUILT) · ⭐ §31 per-trainee evaluation (CE-4743 part 1, BUILT — see its AS BUILT) · ⭐ §30 the HTTP host + remote client (CE-4752, BUILT — see its AS BUILT; the WaitCheckIn cursor fix) · ⭐ §29 CE-4741 measured, parked (D-2) · ⭐ §28 the per-instance close (CE-4742, BUILT — see its AS BUILT) · ⭐ §27 the header Training block + header step catalogue (CE-4725 part 1, BUILT — see its AS BUILT) · ⭐ §26 macro insertion carries the episode (CE-4740, BUILT — see its AS BUILT) · ⭐ §25 the spool (CE-4721, BUILT — see its AS BUILT) · ⭐ §24 the editor's service + debug routes + test clock (CE-4722, BUILT — see its AS BUILT) · ⭐ §23 the embedded service (CE-4720, BUILT — see its AS BUILT) · ⭐ §22 the seed (CE-4719, BUILT — see its AS BUILT) · ⭐ §21 the service contract + fake (H-1, BUILT — see its AS BUILT) · ⭐ §20 the rules engine (CE-4718 + CE-4717, BUILT — see its AS BUILT) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
+current-answer: ⭐ §42 episodes ③ — the two-step stop (CE-4766, READY-TO-BUILD) · ⭐ §41 the cluster half — the deploy server's node hosts the service (CE-4761 part 2, READY-TO-BUILD) · ⭐ §40 episodes ①+② — one handler on both hosts, a course at a lane, EpisodeSpec (CE-4764/4765, READY-TO-BUILD) · ⭐ §39 navigation level 2 — AvoidArea + ordered checkpoints by triggers (CE-4763, READY-TO-BUILD) · ⭐ §38 who hosts the HTTP host + web app (CE-4761, editor half READY-TO-BUILD) · ⭐ §36 the instructor service (CE-4753 A, READY-TO-BUILD) · ⭐ §37 the web app (CE-4753 B, READY-TO-BUILD) · ⭐ §35 the management rules end to end (CE-4727, BUILT — see its AS BUILT) · ⭐ §34 the station flow part C + the navigation scenarios (CE-4726c + CE-4725 part 2, BUILT — see its AS BUILT) · ⭐ §33 the station flow part B — the state machine (CE-4726b, BUILT — see its AS BUILT) · ⭐ §32 the station flow part A — a training seat (CE-4726a, BUILT — see its AS BUILT) · ⭐ §31 per-trainee evaluation (CE-4743 part 1, BUILT — see its AS BUILT) · ⭐ §30 the HTTP host + remote client (CE-4752, BUILT — see its AS BUILT; the WaitCheckIn cursor fix) · ⭐ §29 CE-4741 measured, parked (D-2) · ⭐ §28 the per-instance close (CE-4742, BUILT — see its AS BUILT) · ⭐ §27 the header Training block + header step catalogue (CE-4725 part 1, BUILT — see its AS BUILT) · ⭐ §26 macro insertion carries the episode (CE-4740, BUILT — see its AS BUILT) · ⭐ §25 the spool (CE-4721, BUILT — see its AS BUILT) · ⭐ §24 the editor's service + debug routes + test clock (CE-4722, BUILT — see its AS BUILT) · ⭐ §23 the embedded service (CE-4720, BUILT — see its AS BUILT) · ⭐ §22 the seed (CE-4719, BUILT — see its AS BUILT) · ⭐ §21 the service contract + fake (H-1, BUILT — see its AS BUILT) · ⭐ §20 the rules engine (CE-4718 + CE-4717, BUILT — see its AS BUILT) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §22 — §8's `data/shared/training/` (the seed's source is `<repo>/training/`, SD-1) · ⛔ SUPERSEDED by §21 — §12's `AttemptId(Guid)`, its server-issued id, `ScenarioStamp` in StartAttempt and the DTO names StepState / Recommendation (SC-2, SC-3) · ⛔ SUPERSEDED by §18 — S-3 and §17.1's id rows (one id table, TDR-1) · V-3's episode Outcome as the verdict (TDR-3) · G-4b's station-side TraineeOf stamp (stations §19 TST-4) · P-3 / P-6 where they mint ids (TDR-1) · ⛔ SUPERSEDED by §17 — §4.5's attempt `scenario` field and §12's ScenarioStamp / AttemptDraft shape (now the run union, schemaVersion 2) · ⛔ SUPERSEDED by §15 — §4.2's step field "scenario" (now "run", read compatibly) · §12's ScenarioStamp (now RunStamp) · ⛔ SUPERSEDED by §10 — §3's `trainee` / `root` / in-scenario `indicators` (G-5c) · §6 StartAttempt at the Start button (G-4b) · §9 G-14 erase (deleted instead) · the §7 sequence's StartAttempt position
 known-conflict: none
@@ -2515,3 +2515,81 @@ calls `DisposeTraining()`. The endpoint starts on EVERY CGF node whose environme
 `Hrot.Training` and `Hrot.Training.Contracts`, so the file IO sits in the hosting assembly, beside the composition, with no allow-list change; the editor's `TrainingHostSlot` run copy calls the same reader. Rails: `Cgf_DeployServer_HasTheTrainingGate` (`CgfTrainingRails`, on the constructed pack: `pack.Training` is the node's gate, whose service is the host's, with both hooks wired; plus a source check that the
 bootstrapper builds the pack through it), `Cgf_TrainingHttp_OffByDefault`, `Cgf_TrainingHttp_StartsOnThePort` (answers over HTTP, serves the app, stops on Dispose) in `Hrot.SimHost.Tests`; `TrainingHostForwarder_ResolvesEveryCall` in `Hrot.Training.Tests`. 🔴 Red-proofs: the pack built without `training:` ⇒ the gate rail red; the forwarder capturing the host once ⇒ the forwarder rail red.
 ⚠ The CGF node cannot stand up headless, so the rails build `CgfTraining.Compose` (what the bootstrapper calls), not the node. No ids allocated.
+
+
+## 42. Episodes ③ — the TWO-STEP STOP on `EvaluationClose`: close and judge, THEN remove, READY-TO-BUILD *(CE-4766; §16 V-2 / V-5, §18 TDR-4, §28)*
+
+**INVENTORY (§42):**
+- `CgfEpisodeLoadHandler.PrepareStopEpisode` / `CommitStopEpisode` (`Hrot.CGF/Orchestration/Handlers`): today ONE step, destroying every entity tagged with the episode.
+- `EvaluationClose {Phase, AtSimTime, Reason}` (id 492, `EvaluationClose.cs:18`).
+- `InstanceClose.Close(world, instance, at, reason)` closes an instance AND its nested instances, serially.
+- `InstanceClose.Settle` (run in the serial pre-pass while a close is open) makes it `Ended` once every non-trigger objective of the instance has `Closed` (`EvaluationClose.cs:~92`).
+- `RuleRequest.Close` (`ObjectiveHost.cs:125`) is the course-authored "end me" verb, already built.
+- `TraineeEvaluation.CloseFor` is the station-loss close (`CgfTraining.cs:33`, `EditorSubsystem.cs:1649`).
+- `EpisodeSpec` (§40).
+- Coverage could not be checked.
+
+**Decision:**
+- **V-2's `EpisodeResult` is NOT a new component.** The episode's result is the course instance's `EvaluationClose` (Running / Closing / Ended, with reason and time) PLUS its root objective's own `ObjectiveStatus` (the outcome, the score). Both already exist and are recorded. ⛔ A copied `Outcome` field would be a second owner of the root's state (ruling 9), so the flow reads the root.
+- **Stop becomes two steps (V-5):**
+  - ① **CLOSE.** The handler finds the episode's course instance (the `MacroInstance` carrying the episode's `EpisodeTag`) and calls `InstanceClose.Close(…, reason "stopped")` unless it is already Closing or Ended. Its objectives close by their own rules, and `Settle` makes it Ended.
+  - ② **REMOVE**, only once the instance is Ended, or after a bounded wait. The existing destroy-by-tag (`DestroyEntityCommand` per tagged network id).
+  - `EpisodeSpec` gains **`Keep`** (bool). A stop with `Keep` closes and judges but removes nothing: the debrief reads the frozen statuses, and a second stop without `Keep` removes them.
+- The wait lives in ONE small serial system, `EpisodeRemovalSystem`, registered beside the handler by `EpisodeHandlers.For`. It holds a reused list of pending removals and costs 0 B when the list is empty.
+
+**Rejected:**
+- A new `EpisodeResult` component: it would duplicate the root's state.
+- Waiting inside the op's prepare: an op is a 2PC round, and the close takes several ticks.
+- Removing at once: it loses the verdict (V-5's own reason).
+
+**Design docs checked:**
+- §16 V-2 / V-3 / V-5 *applies*, V-2 revised here to "no new component".
+- §18 TDR-4 *applies*: the close is per instance.
+- §28 *applies*: the machinery reused as is.
+- §40 *applies*: `EpisodeSpec`, the one handler.
+
+```mermaid
+sequenceDiagram
+  participant F as flow / do-row (CE-4767)
+  participant H as CgfEpisodeLoadHandler
+  participant R as EpisodeRemovalSystem (serial, NEW)
+  participant W as world (InstanceClose.Settle in the pre-pass)
+  F->>H: StopEpisode(EpisodeSpec{EpisodeId, Keep?})
+  H->>W: InstanceClose.Close(course instance, "stopped") — unless already Closing / Ended
+  H->>R: pending(EpisodeId, instance, deadline = now + MaxCloseSeconds) — unless Keep
+  loop each tick while pending
+    W->>W: Settle — the instance Ended once its objectives closed
+    R->>R: Ended (or the deadline passed, logged) ⇒ DestroyEntityCommand per tagged network id
+  end
+```
+
+```mermaid
+classDiagram
+  class EpisodeSpec { <<§40, + Keep>> }
+  class CgfEpisodeLoadHandler { <<existing>> Stop: close, then hand the removal to the system }
+  class EpisodeRemovalSystem { <<NEW, serial, 0 B idle>> Pending(EpisodeId, Instance, Deadline) · Tick() }
+  class InstanceClose { <<existing §28>> Close() · Settle() }
+  class EvaluationClose { <<existing, id 492>> Phase · AtSimTime · Reason }
+  EpisodeHandlers ..> CgfEpisodeLoadHandler
+  EpisodeHandlers ..> EpisodeRemovalSystem : registered together
+  CgfEpisodeLoadHandler ..> InstanceClose
+  CgfEpisodeLoadHandler ..> EpisodeRemovalSystem
+  EpisodeRemovalSystem ..> EvaluationClose : reads Phase
+```
+
+*What the diagrams show that prose hid:* nothing new holds the result. The stop only ORDERS two existing mechanisms, the close and the destroy-by-tag, and the one new system waits between them.
+
+| # | decision | why |
+|---|---|---|
+| EP-20 | ⭐⭐⭐ no `EpisodeResult` component: the result = the instance's `EvaluationClose` + its root's `ObjectiveStatus`. The §15 P-4 / §16 V-2 text is SUPERSEDED here | ruling 9 |
+| EP-21 | ⭐⭐⭐ stop = close (unless already closing / ended) then remove when Ended; `Keep` = close only | V-5 |
+| EP-22 | ⭐⭐ `EpisodeRemovalSystem`: serial, pending entries in a reused list, a deadline of `MaxCloseSeconds` (sim; 10 s), then remove anyway with the reason logged; 0 B per idle tick | an objective that never closes must not leak a course |
+| EP-23 | ⭐ only the node that OWNS the instance closes it (authority, V-6); every participating node removes its own tagged entities when it sees `Ended` replicated, or at the deadline | V-6 |
+
+**The rails:**
+- `Stop_ClosesThenRemoves`: the root reads Closed and the instance Ended before any tagged entity is gone.
+- `Stop_Keep_ClosesOnly`.
+- `Stop_AlreadyEnded_RemovesAtOnce`.
+- `Stop_NeverClosing_RemovesAtTheDeadline`.
+- `Removal_IdleTick_ZeroAlloc`.
+- The existing `CgfEpisodeLoadHandlerTests`, with their expectations updated to the two steps.
