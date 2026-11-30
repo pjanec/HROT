@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- CE-4752 / DESIGN_Training_Data_And_Rules §30 HT-1: the HTTP host and the remote client of ITrainingService. References the contracts ONLY —
+       a player node carries the client without the store or the rules. -->
+  <PropertyGroup>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Hrot.Training.Http</RootNamespace>
+    <AssemblyName>Hrot.Training.Http</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Hrot.Training.Contracts\Hrot.Training.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>
