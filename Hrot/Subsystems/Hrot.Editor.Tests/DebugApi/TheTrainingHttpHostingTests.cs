@@ -75,8 +75,8 @@ public sealed class TheTrainingHttpHostingTests
         Assert.True(Knows());                                                                             // and after EndRun the editor's own answers again
     }
 
-    private static object ForwardedService(Hrot.Editor.Director.TrainingHttpEndpoint http) =>
-        typeof(Hrot.Editor.Director.TrainingSlotForwarder).GetField("_current", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(http.Service) is Func<Hrot.Training.Hosting.TrainingHost> f ? f().Service : throw new InvalidOperationException();
+    private static object ForwardedService(Hrot.Training.Http.TrainingHttpEndpoint http) =>
+        typeof(Hrot.Training.Http.TrainingHostForwarder).GetField("_current", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(http.Service) is Func<Hrot.Training.Hosting.TrainingHost?> f ? f()!.Service : throw new InvalidOperationException();
 
     [Fact(Timeout = 180_000)]
     public void Editor_TrainingHttp_WebRootConvention()
@@ -87,11 +87,11 @@ public sealed class TheTrainingHttpHostingTests
         {
             Directory.CreateDirectory(root); File.WriteAllText(Path.Combine(root, "index.html"), "<html>APP</html>");
             // the pure convention
-            Assert.Equal(root, Hrot.Editor.Director.TrainingHttpComposition.ResolveWebRoot(root, repo));                       // the env var wins
-            Assert.Null(Hrot.Editor.Director.TrainingHttpComposition.ResolveWebRoot(null, repo));                              // no env, no folder ⇒ no app
-            Assert.Null(Hrot.Editor.Director.TrainingHttpComposition.ResolveWebRoot("", null));
+            Assert.Equal(root, Hrot.Training.Http.TrainingHttpComposition.ResolveWebRoot(root, repo));                       // the env var wins
+            Assert.Null(Hrot.Training.Http.TrainingHttpComposition.ResolveWebRoot(null, repo));                              // no env, no folder ⇒ no app
+            Assert.Null(Hrot.Training.Http.TrainingHttpComposition.ResolveWebRoot("", null));
             string conv = Path.Combine(repo, "artifacts", "training-web", "wwwroot"); Directory.CreateDirectory(conv);
-            Assert.Equal(conv, Hrot.Editor.Director.TrainingHttpComposition.ResolveWebRoot(null, repo));                       // the convention, once published
+            Assert.Equal(conv, Hrot.Training.Http.TrainingHttpComposition.ResolveWebRoot(null, repo));                       // the convention, once published
             // the constructed host serves it
             using var e = new TrainingHttpEditor(on: true, webRoot: root);
             Assert.Equal(root, e.Editor.TrainingHttpForTest!.WebRoot);

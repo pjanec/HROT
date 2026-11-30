@@ -143,3 +143,30 @@ public class HttpRails
         finally { System.Globalization.CultureInfo.CurrentCulture = culture; System.Globalization.CultureInfo.CurrentUICulture = ui; }
     }
 }
+
+/// <summary>⭐ CE-4761 part 2 (§41 CL-2) — the forwarder resolves the host on EVERY call, never a captured one; no host ⇒ <c>Unavailable</c>.
+/// 🔴 Red-proof (compiles): the forwarder capturing <c>current()</c> once in its constructor ⇒ red.</summary>
+public sealed class TrainingHostForwarderRails
+{
+    [Fact]
+    public async Task TrainingHostForwarder_ResolvesEveryCall()
+    {
+        using var a = new TempStore(); using var b = new TempStore();
+        var hostA = Hrot.Training.Hosting.TrainingHost.ForNas(System.IO.Path.GetDirectoryName(a.Root)!); var hostB = Hrot.Training.Hosting.TrainingHost.ForNas(System.IO.Path.GetDirectoryName(b.Root)!);
+        var put = hostA.Store.PutInstructor(Samples.Instructor("only-in-a") with { Active = true }, 0); Assert.True(put.Ok, put.Refusal?.Message);                       // an instructor only A knows
+        var sec = hostA.Store.SetSecret("instructor:only-in-a", "000000", 0); Assert.True(sec.Ok, sec.Refusal?.Message);
+
+        Hrot.Training.Hosting.TrainingHost? current = hostA;
+        var fwd = new TrainingHostForwarder(() => current);
+        var inst = (IInstructorService)fwd;
+
+        var first = await inst.LogInInstructorAsync("only-in-a", "000000"); Assert.True(first.Ok, first.Refusal?.Message);   // A answers
+        current = hostB;
+        Assert.Equal(RefusalCode.WrongPin, (await inst.LogInInstructorAsync("only-in-a", "000000")).Refusal!.Code);   // the swap is seen at the NEXT call: B has never heard of him
+        current = null;
+        Assert.Equal(RefusalCode.Unavailable, (await inst.LogInInstructorAsync("only-in-a", "000000")).Refusal!.Code);
+        Assert.Equal(RefusalCode.Unavailable, (await ((ITrainingService)fwd).GetProgressAsync(new SessionToken("x"))).Refusal!.Code);
+        current = hostA;
+        Assert.True((await inst.LogInInstructorAsync("only-in-a", "000000")).Ok);                               // and back
+    }
+}
