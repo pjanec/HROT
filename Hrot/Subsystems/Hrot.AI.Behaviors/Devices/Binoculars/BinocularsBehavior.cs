@@ -101,6 +101,7 @@ namespace Hrot.AI.Behaviors.Devices.Binoculars
             while (DeviceMessages.TryTake(world, self, Contracts.TargetLocation.Kind, ref st.Messages, out Contracts.TargetLocation target, out var from))
             { st.Target = target; st.TargetFrom = from; st.HasTarget = 1; }
             DeviceLooks.Follow(world, self, BinocularsZoom.FovDegrees(st.Zoom));
+            DeviceSensors.Follow(world, self, moved[BinocularsChannels.Sensor]);   // ⭐ CE-11081 — its optic's sensor mode (a type with modes only)
             return NodeStatus.Running;
         }
     }

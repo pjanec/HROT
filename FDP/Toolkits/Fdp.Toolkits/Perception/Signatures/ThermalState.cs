@@ -5,7 +5,7 @@ namespace Fdp.Toolkit.Perception.Signatures
 {
     /// <summary>
     /// ⭐ <c>CE-3061</c> — an entity's heat (docs/DESIGN_Thermal_And_Acoustic_Sensing.md §5.2, R-205). Stamped from the TKB
-    /// <c>ThermalSignatureDto</c>; <see cref="Heat"/> is written by <see cref="ThermalHeatSystem"/> on the node that moves and
+    /// <c>ThermalSignatureDto</c>; <see cref="Heat"/> is written by the retired <c>ThermalHeatSystem</c> on the node that moves and
     /// fires the entity and read by the thermal sensor's signature filter. Not saved: heat is derived, a loaded entity starts cold.
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
@@ -27,7 +27,7 @@ namespace Fdp.Toolkit.Perception.Signatures
         [MarshalAs(UnmanagedType.I1)] public bool HasLast;
 
         /// <summary>⭐ <c>CE-1358</c> (DESIGN_Weapon_Layers §5k) — the hottest BARREL of this unit, 0..1 (<c>WeaponState.Heat</c> of its own
-        /// mounts and the station weapons it carries), written by <see cref="ThermalHeatSystem"/>. Appended.</summary>
+        /// mounts and the station weapons it carries). ⛔ CE-11083: no longer written (the retired <c>ThermalHeatSystem</c>) — a station weapon's barrel is <c>ThermalDriversOps.StationBarrelHeat</c>, in closed form; the field stays (the recorded layout). Appended.</summary>
         public float BarrelHeat;
         /// <summary>⭐ <c>CE-4657</c> (TD-3, the type data of <c>ThermalSignatureDto</c>) — the warmed-through heat IDLING / standing, and RUNNING at
         /// <see cref="ReferenceSpeed"/>; read by <see cref="ThermalDriversOps.Signature"/>. Appended.</summary>

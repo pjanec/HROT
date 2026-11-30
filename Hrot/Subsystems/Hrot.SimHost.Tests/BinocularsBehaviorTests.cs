@@ -42,10 +42,10 @@ namespace Hrot.SimHost.Tests
             public BinocularsState State => UnitMemory.Get<BinocularsState>(W, D);
             public DevicePose Pose => W.HasComponent<DevicePose>(D) ? W.GetComponentRO<DevicePose>(D) : default;
 
-            public void Input(byte zoomIn = 0, byte zoomOut = 0, Quaternion? look = null)
+            public void Input(byte zoomIn = 0, byte zoomOut = 0, Quaternion? look = null, byte sensor = 0)
             {
                 var c = new DeviceControl();
-                c.Presses[BinocularsChannels.ZoomIn] = zoomIn; c.Presses[BinocularsChannels.ZoomOut] = zoomOut;
+                c.Presses[BinocularsChannels.ZoomIn] = zoomIn; c.Presses[BinocularsChannels.ZoomOut] = zoomOut; c.Presses[BinocularsChannels.Sensor] = sensor;
                 if (look is { } q) { c.Orientation = q; c.Trackers = DeviceControl.OrientationPresent; }
                 var input = new DeviceInput { Control = c };
                 if (W.HasComponent<DeviceInput>(D)) W.SetComponent(D, input); else W.AddComponent(D, input);
@@ -59,6 +59,48 @@ namespace Hrot.SimHost.Tests
 
             public void Tick() => Assert.Equal(Fbt.NodeStatus.Running, BinocularsBehavior.Tick(ref P, ref Ws, D, W));
             public void Dispose() => W.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-11081 (DESIGN_Simulated_Devices D-71's data half; handoff HANDOFF_UiIntegration_To_Ui_Device_And_Thermal_Data_For_Gateway.md) — a device type with a
+        /// THERMAL mode (the thermal binoculars, 651: <c>Sensors = Day, Thermal</c>) starts in DAY, writes THERMAL into its <see cref="DeviceSensor"/> after its SENSOR press
+        /// and DAY after the next; a re-read frame does not step it; the plain binoculars (no modes) never get the component; 0 B steady. The IG gateway sends this field.
+        /// 🔴 Red-proof: <c>DeviceSensors.Step</c> ignoring the presses ⇒ stays Eye ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE11081_AThermalDevice_WritesThermalAfterItsSensorPress_AndDayAfterTheNext_0B()
+        {
+            using var n = new Node();
+            n.W.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(Hrot.Map.Common.HrotEnvironment.CreateTkb());
+            var plain = n.W.GetComponentRO<DeviceInfo>(n.D);
+            n.W.SetComponent(n.D, new DeviceInfo { DeviceType = Hrot.Map.Common.TkbEntityTypes.Device_Binoculars, Behavior = plain.Behavior });
+            n.Operated(1);
+            n.Input(sensor: 0);
+            n.Tick();
+            n.Input(sensor: 1);
+            n.Tick();
+            Assert.False(n.W.HasComponent<DeviceSensor>(n.D));                           // the plain binoculars: no mode to switch
+            Assert.Equal(LaserSensor.Eye, DeviceSensors.Of(n.W, n.D));
+
+            n.W.SetComponent(n.D, new DeviceInfo { DeviceType = Hrot.Map.Common.TkbEntityTypes.Device_ThermalBinoculars, Behavior = plain.Behavior });
+            n.Input(sensor: 1);
+            n.Tick();                                                                   // first tick of a type with modes: DAY (no press since the last frame)
+            Assert.Equal(LaserSensor.Eye, n.W.GetComponentRO<DeviceSensor>(n.D).Mode);
+            n.Input(sensor: 2);
+            n.Tick();
+            Assert.Equal(LaserSensor.Thermal, DeviceSensors.Of(n.W, n.D));             // its SENSOR press ⇒ THERMAL
+            n.Tick();                                                                   // the same frame re-read: no press
+            Assert.Equal(LaserSensor.Thermal, DeviceSensors.Of(n.W, n.D));
+            n.Input(sensor: 3);
+            n.Tick();
+            Assert.Equal(LaserSensor.Eye, DeviceSensors.Of(n.W, n.D));                 // the next ⇒ DAY
+            for (int i = 0; i < 3; i++) n.Tick();
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 50; i++) DeviceSensors.Follow(n.W, n.D, 0);
+            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);        // the rule itself
+            before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 50; i++) BinocularsBehavior.Tick(ref n.P, ref n.Ws, n.D, n.W);   // the behaviour's own tick (⛔ not the harness's Tick: its Assert.Equal allocates)
+            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
         }
 
         [Fact]

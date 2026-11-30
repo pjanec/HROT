@@ -42,6 +42,10 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// <summary>The step a fresh device starts at (index into <see cref="Magnifications"/>).</summary>
         public int DefaultStep { get; init; }
 
+        /// <summary>⭐ CE-11081 (DESIGN_Simulated_Devices D-71, SD-7) — the optic's SENSOR modes, in the order its <c>SENSOR</c> button steps them (<c>Day</c> / <c>Eye</c>,
+        /// <c>NightVision</c>, <c>Thermal</c>); the first is the mode a fresh device starts in. Empty (or only the eye) = no mode to switch.</summary>
+        public List<string> Sensors { get; init; } = new();
+
         // ⭐ SD-S5b (D-120 / D-61) — ⛔ StackOffsetX/Y/Z RETIRED (R-4301; no reader): where a device STACKED on this one sits is the place of the type's STACKING
         //   STATION — a Gen.Carrier seat (Role Station, Accepts Device, X/Y/Z), the kit stations' one mechanism (boarding, the carry, the operator walk), read by
         //   DevicePoses through StationSeat.Place. Two fields for one place would drift (ruling 9).

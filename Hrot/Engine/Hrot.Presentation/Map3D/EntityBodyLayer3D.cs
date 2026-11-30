@@ -268,7 +268,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
         OpeningsDrawn = CrewOutDrawn = 0; _lightsNow.Clear();   // ⭐ CE-4670
         // ⭐ CE-1985 (DESIGN_Sensor_View §5c) — the thermal pass: every body instance carries its °C as its colour (Submit), the batch reads it so
         _thermal = ctx.Sensor == SceneSensor.Thermal && UnitHeat != null;
-        _airHeat = Fdp.Toolkit.Vis3D.LitShader.EncodeC(ctx.AirC + 6f);   // a draw no unit owns (a far SUMO body, a rope, a load): about body-warm
+        _airHeat = Fdp.Toolkit.Vis3D.LitShader.EncodeC(ctx.AirC + Fdp.Toolkit.Perception.Signatures.ThermalScene.UnownedBodyRiseK);   // a draw no unit owns (a far SUMO body, a rope, a load): about body-warm
         _submitHeat = _unitBody = _unitHot = _airHeat; _hotSign = 0;
         if (_thermal && LitShader.IsCreated) LitShader.Shared.SetThermalSource(1, ThermalDefaultClass);
         _figureFrames.Clear();

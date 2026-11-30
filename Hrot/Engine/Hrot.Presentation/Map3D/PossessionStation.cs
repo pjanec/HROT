@@ -635,29 +635,23 @@ namespace Hrot.UI.Common.Map3D
             }
         }
 
-        /// <summary>⭐ S1d-3 — what the label and the strip call a device, and its icon and colour (Colour Icons: the binoculars teal, the rangefinder's
-        /// crosshairs red). ⚠ Keyed on the device's behaviour until its TKB type names it (D-26 — <c>DeviceDefDto</c>), like its channels.</summary>
+        /// <summary>⭐ S1d-3 — what the label and the strip call a device, and its icon and colour. ⭐ CE-11080 — the rule is <see cref="Hrot.Look.Devices.DeviceSources.Of"/>
+        /// (the shared look library, so the IG gateway sends the same label); this maps its glyph and colour onto the station's.</summary>
         public static (string Label, string Short, string Icon, Color Colour) SourceLook(EntityRepository w, Entity device)
         {
-            if (device.IsNull) return ("PLAIN EYE", "eye", HudText.Eye, EyeBlue);
-            var behaviour = w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Devices.DeviceInfo>() && w.HasComponent<Fdp.Toolkit.Behavior.Devices.DeviceInfo>(device)
-                ? w.GetComponentRO<Fdp.Toolkit.Behavior.Devices.DeviceInfo>(device).Behavior : default;
-            if (behaviour.Equals(BinocularsName)) return ("BINOCULARS", "binoculars", HudText.Binoculars, DeviceTeal);
-            if (behaviour.Equals(RangefinderName)) return ("LASER RANGEFINDER", "rangefinder", HudText.Crosshairs, DeviceRed);
-            if (behaviour.Equals(DroneStationName)) return ("DRONE STATION", "drone station", HudText.Video, EyeBlue);   // ⭐ SD-S2d (mockup devices-hud-drone.svg) — the camera, blue
-            if (behaviour.Equals(DesignatorName)) return ("LASER DESIGNATOR", "designator", HudText.Crosshairs, DeviceRed);   // ⭐ SD-S5c — a laser device, red as the rangefinder
-            if (behaviour.Equals(FireControlUnitName))
-            {
-                if (Fdp.Toolkit.Behavior.Devices.DeviceViews.TryTarget(w, device, out _, out var vmode, out _) && vmode == Fdp.Toolkit.Behavior.Devices.DeviceViewMode.Chase)
-                    return ("MISSILE", "missile", HudText.Rocket, DeviceRed);   // SD-S4b (mockup panel 10): VIEW -> MISSILE
-                if (Fdp.Toolkit.Behavior.Devices.DeviceTypes.Of(w, device)?.ControlUnit == true)
-                    return ("RWS CONSOLE", "console", HudText.Crosshairs, EyeBlue);
-                if (w.GetComponentRO<Fdp.Toolkit.Behavior.Devices.DeviceInfo>(device).DeviceType == Hrot.Map.Common.TkbEntityTypes.Device_MalyutkaBox)
-                    return ("9S415", "9s415", HudText.Crosshairs, DeviceRed);   // SD-S4b (mockup panel 11)
-                return ("ATGM SIGHT", "sight", HudText.Crosshairs, DeviceRed);
-            }
-            return ("DEVICE", "device", HudText.Crosshairs, new Color(160, 160, 170, 255));
+            var look = Hrot.Look.Devices.DeviceSources.Of(w, device);
+            return (look.Label, look.Short, GlyphOf(look.Glyph), new Color(look.Colour.R, look.Colour.G, look.Colour.B, look.Colour.A));
         }
+
+        /// <summary>⭐ CE-11080 — the station's FontAwesome glyph for a source glyph.</summary>
+        public static string GlyphOf(Hrot.Look.Devices.SourceGlyph glyph) => glyph switch
+        {
+            Hrot.Look.Devices.SourceGlyph.Eye => HudText.Eye,
+            Hrot.Look.Devices.SourceGlyph.Binoculars => HudText.Binoculars,
+            Hrot.Look.Devices.SourceGlyph.Video => HudText.Video,
+            Hrot.Look.Devices.SourceGlyph.Rocket => HudText.Rocket,
+            _ => HudText.Crosshairs,
+        };
 
         /// <summary>⭐ SD-S2d — the VIEW label's top (in the 460-px device frame): under the device's top-right status. The rangefinder's lamp (panel 6) puts it at
         /// 94; the drone OSD's battery and link row (devices-hud-drone.svg, its 640-px frame's y 48 = 34.5 here) puts it just under that row — the drone OSD has no
@@ -666,13 +660,11 @@ namespace Hrot.UI.Common.Map3D
             => !device.IsNull && w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Devices.DeviceInfo>() && w.HasComponent<Fdp.Toolkit.Behavior.Devices.DeviceInfo>(device)
                && w.GetComponentRO<Fdp.Toolkit.Behavior.Devices.DeviceInfo>(device).Behavior.Equals(DroneStationName) ? 48f * MockupWidth / 640f : 94f;
 
-        private static readonly FixedString64 BinocularsName = new(Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceBinoculars);
-        private static readonly FixedString64 RangefinderName = new(Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceRangefinder);
         private static readonly FixedString64 DroneStationName = new(Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceDroneStation);
-        private static readonly FixedString64 DesignatorName = new(Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceDesignator);
-        private static readonly FixedString64 FireControlUnitName = new(Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceFireControlUnit);
         /// <summary>The mockup kit's colours (C.BLUE, C.TEAL, C.RED).</summary>
-        public static readonly Color EyeBlue = new(90, 169, 255, 255), DeviceTeal = new(62, 198, 176, 255), DeviceRed = new(230, 85, 85, 255);
+        public static readonly Color EyeBlue = ColourOf(Hrot.Look.Devices.DeviceSources.EyeBlue), DeviceTeal = ColourOf(Hrot.Look.Devices.DeviceSources.DeviceTeal),
+                                     DeviceRed = ColourOf(Hrot.Look.Devices.DeviceSources.DeviceRed);   // ⭐ CE-11080 — the shared colours
+        private static Color ColourOf(Hrot.Look.Rgba c) => new(c.R, c.G, c.B, c.A);
 
         /// <summary>The mockup frame's width (px) — the label and the strip are laid out in its numbers and fitted as the device HUD's canvas.</summary>
         private const float MockupWidth = 460f;

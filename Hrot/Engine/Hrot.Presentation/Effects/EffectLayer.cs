@@ -701,7 +701,7 @@ public sealed class EffectLayer : ISceneLayer   // ⭐ CE-3289 — the world: fi
 
     /// <summary>⭐ CE-1984 (DESIGN_Sensor_View D-4) — a fire's puff under a sensor view: the hot part (yellow → orange) is self-luminous
     /// (<see cref="SceneSensors.Emissive"/>), the soot that ends the ramp is not.</summary>
-    private static Color Glow(in RenderContext ctx, Color c) => c.R >= 200 ? ctx.Emissive(c) : ctx.Heat(c, ctx.AirC + 80f);   // ⭐ CE-1985 — the soot is hot gas
+    private static Color Glow(in RenderContext ctx, Color c) => c.R >= 200 ? ctx.Emissive(c) : ctx.Heat(c, ctx.AirC + Fdp.Toolkit.Perception.Signatures.ThermalScene.SootRiseK);   // ⭐ CE-1985 — the soot is hot gas
 
     public void Draw3D(RenderContext ctx)
     {
@@ -711,7 +711,7 @@ public sealed class EffectLayer : ISceneLayer   // ⭐ CE-3289 — the world: fi
         {
             CloudPuffsInto(cl, _puffs);
             foreach (var puff in _puffs)
-                Raylib.DrawSphereEx(HrotToRaylib.Position(puff.At), MathF.Max(0.1f, puff.Radius), 6, 10, ctx.Heat(puff.Colour, ctx.AirC + 1f));   // ⭐ CE-1985
+                Raylib.DrawSphereEx(HrotToRaylib.Position(puff.At), MathF.Max(0.1f, puff.Radius), 6, 10, ctx.Heat(puff.Colour, ctx.AirC + Fdp.Toolkit.Perception.Signatures.ThermalScene.CloudRiseK));   // ⭐ CE-1985
         }
         CloudsDrawn = clouds.Count;
         var effects = _effects; ResolveInto(effects); ResolveStateInto(effects); SortForDraw(effects);
@@ -719,7 +719,7 @@ public sealed class EffectLayer : ISceneLayer   // ⭐ CE-3289 — the world: fi
         {
             var c = Fade(r.Colour, r.Opacity);
             float size = SizeOf(r);
-            var cool = ctx.Heat(c, ctx.AirC + 3f);   // ⭐ CE-1985 — a mark, a smoke: about the air's °C in the heat picture
+            var cool = ctx.Heat(c, ctx.AirC + Fdp.Toolkit.Perception.Signatures.ThermalScene.DecalRiseK);   // ⭐ CE-1985 — a mark, a smoke: about the air's °C in the heat picture
             switch (r.Look.Kind)
             {
                 case EffectKind.Decal:
@@ -733,7 +733,7 @@ public sealed class EffectLayer : ISceneLayer   // ⭐ CE-3289 — the world: fi
                     {
                         var (dustRadius, dustAlpha) = Dust(size, r.Phase);
                         Raylib.DrawSphereEx(HrotToRaylib.Position(r.At + new Vector3(0, 0, dustRadius * 0.6f)), dustRadius, 8, 12,
-                                            ctx.Heat(Fade(DustColour, dustAlpha * r.Opacity), ctx.AirC + 20f));
+                                            ctx.Heat(Fade(DustColour, dustAlpha * r.Opacity), ctx.AirC + Fdp.Toolkit.Perception.Signatures.ThermalScene.DustRiseK));
                         size *= CoreShare;
                     }
                     Raylib.BeginBlendMode(BlendMode.Additive);
@@ -761,13 +761,13 @@ public sealed class EffectLayer : ISceneLayer   // ⭐ CE-3289 — the world: fi
                 case EffectKind.Smoke:
                 case EffectKind.Chaff:
                     PuffsInto(r, _puffs); foreach (var puff in _puffs)
-                        Raylib.DrawSphereEx(HrotToRaylib.Position(puff.At), MathF.Max(0.05f, puff.Radius), 6, 10, ctx.Heat(puff.Colour, ctx.AirC + 5f));   // ⭐ CE-1985
+                        Raylib.DrawSphereEx(HrotToRaylib.Position(puff.At), MathF.Max(0.05f, puff.Radius), 6, 10, ctx.Heat(puff.Colour, ctx.AirC + Fdp.Toolkit.Perception.Signatures.ThermalScene.SmokeRiseK));   // ⭐ CE-1985
                     break;
                 case EffectKind.Flare:
                 {
                     // ⭐ CE-1115 (§9 DV-4) — the trail first, then the burning star (additive, flickering), a hot core inside it
                     PuffsInto(r, _puffs); foreach (var puff in _puffs)
-                        Raylib.DrawSphereEx(HrotToRaylib.Position(puff.At), MathF.Max(0.05f, puff.Radius), 5, 8, ctx.Heat(puff.Colour, ctx.AirC + 40f));   // ⭐ CE-1985
+                        Raylib.DrawSphereEx(HrotToRaylib.Position(puff.At), MathF.Max(0.05f, puff.Radius), 5, 8, ctx.Heat(puff.Colour, ctx.AirC + Fdp.Toolkit.Perception.Signatures.ThermalScene.FlareTrailRiseK));   // ⭐ CE-1985
                     float flicker = 0.85f + 0.15f * MathF.Sin(r.Age * 37f + r.Seed);
                     Raylib.BeginBlendMode(BlendMode.Additive);
                     Raylib.DrawSphereEx(HrotToRaylib.Position(r.At), MathF.Max(0.05f, size / 2f * flicker), 6, 10, ctx.Emissive(c));   // ⭐ CE-1984
@@ -781,11 +781,7 @@ public sealed class EffectLayer : ISceneLayer   // ⭐ CE-3289 — the world: fi
         if (ctx.Sensor == SceneSensor.Thermal) DrawHeatMarks3D();
     }
 
-    /// <summary>⭐ CE-1985 (DESIGN_Sensor_View §5b, TH-5) — K above the ground a fully warm mark reads: a vehicle's stand, a burned area, a body's imprint.</summary>
-    public const float StandMarkK = 15f, BurnedMarkK = 30f, ImprintMarkK = 6f;
-
-    /// <summary>The share of a stand's rise its cool part carries; its hot third (the engine's end) carries all of it.</summary>
-    public const float StandCoolShare = 0.6f;
+    // ⭐ CE-11082 ③ — the marks' K and the stand's cool share are ThermalScene's (StandMarkK · BurnedMarkK · ImprintMarkK · StandCoolShare · MarkRiseK), out of the raylib layer
 
     /// <summary>Marks drawn in the last thermal frame (rails).</summary>
     public int HeatMarksDrawn { get; private set; }
@@ -794,7 +790,7 @@ public sealed class EffectLayer : ISceneLayer   // ⭐ CE-3289 — the world: fi
     /// ⭐⭐ <c>CE-1985</c> (DESIGN_Sensor_View §5b, TH-5 — TD-14's instructor layer) — every warm ground heat mark in the thermal pass: its rise
     /// (<see cref="Fdp.Toolkit.Perception.Signatures.ThermalDriversOps.MarkWarmth"/> × the kind's K) blended ADDITIVELY in the pass' linear code
     /// (<see cref="LitShader.EncodeDeltaK"/>), so it reads as the surface under it + the rise — on grass, soil or asphalt alike, with no class lookup. A stand's
-    /// hot third (its <c>HotEnd</c>) carries the whole rise, the rest <see cref="StandCoolShare"/> of it. ⛔ Never drawn in the normal views (the mark entity
+    /// hot third (its <c>HotEnd</c>) carries the whole rise, the rest <see cref="Fdp.Toolkit.Perception.Signatures.ThermalScene.StandCoolShare"/> of it. ⛔ Never drawn in the normal views (the mark entity
     /// is a driver). 0 B: the query is the state resolve's, the weather a struct copy.
     /// </summary>
     private void DrawHeatMarks3D()
@@ -814,13 +810,7 @@ public sealed class EffectLayer : ISceneLayer   // ⭐ CE-3289 — the world: fi
                 var m = marks.Get(i);
                 if (m.Length <= 0f || m.Width <= 0f) continue;
                 float warmth = Fdp.Toolkit.Perception.Signatures.ThermalDriversOps.MarkWarmth(in m, now, in weather);
-                float k = m.Kind switch
-                {
-                    Fdp.Toolkit.Terrain.HeatMarkKind.VehicleStand => StandMarkK,
-                    Fdp.Toolkit.Terrain.HeatMarkKind.BurnedArea => BurnedMarkK,
-                    Fdp.Toolkit.Terrain.HeatMarkKind.BodyImprint => ImprintMarkK,
-                    _ => 0f,
-                };
+                float k = Fdp.Toolkit.Perception.Signatures.ThermalScene.MarkRiseK(m.Kind);   // ⭐ CE-11082 ③
                 float rise = warmth * k;
                 if (rise < 0.3f) continue;
                 // additive, and no depth WRITES: the hot third lies exactly on its stand, so a written depth would reject it (📐 measured: front = rear)
@@ -828,7 +818,7 @@ public sealed class EffectLayer : ISceneLayer   // ⭐ CE-3289 — the world: fi
                 var centre = new Vector3(m.At.X, m.At.Y, 0f);
                 var rect = new Vector2(m.Length, m.Width);
                 bool hotEnd = m.Kind == Fdp.Toolkit.Terrain.HeatMarkKind.VehicleStand && m.HotEnd != Fdp.Toolkit.Terrain.HeatMarkEnd.NoHotEnd;
-                DrawDrapedRect(centre, rect, m.Heading, LitShader.EncodeDeltaK(hotEnd ? rise * StandCoolShare : rise));
+                DrawDrapedRect(centre, rect, m.Heading, LitShader.EncodeDeltaK(hotEnd ? rise * Fdp.Toolkit.Perception.Signatures.ThermalScene.StandCoolShare : rise));
                 if (hotEnd)
                 {
                     // the engine's third: the rest of the rise on top (additive) ⇒ the whole rise there
@@ -836,7 +826,7 @@ public sealed class EffectLayer : ISceneLayer   // ⭐ CE-3289 — the world: fi
                     var f = new Vector2(MathF.Cos(m.Heading), MathF.Sin(m.Heading));
                     var third = m.At + f * (side * m.Length / 3f);
                     DrawDrapedRect(new Vector3(third.X, third.Y, 0f), new Vector2(m.Length / 3f, m.Width), m.Heading,
-                                   LitShader.EncodeDeltaK(rise * (1f - StandCoolShare)));
+                                   LitShader.EncodeDeltaK(rise * (1f - Fdp.Toolkit.Perception.Signatures.ThermalScene.StandCoolShare)));
                 }
                 HeatMarksDrawn++;
             }

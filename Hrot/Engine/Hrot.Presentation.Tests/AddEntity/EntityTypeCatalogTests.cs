@@ -728,6 +728,7 @@ public sealed class EntityTypeCatalogTests
         647 Lock-on missile unit | dis - | family Device | folder Devices | icon -
         648 Lock-on missile unit (auto-view) | dis - | family Device | folder Devices | icon -
         650 Driver controls | dis - | family Device | folder Devices | icon -
+        651 Thermal binoculars | dis - | family Device | folder Devices | icon -
         1002 CivilianCar | dis 1.1.0.81.10.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         1050 Hatchback | dis 1.1.0.81.52.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         1051 DeliveryVan | dis 1.1.0.83.74.0.0 | family WheeledCar | folder Platform/Land/Cargo Truck | icon _wheeled

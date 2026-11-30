@@ -953,6 +953,8 @@ namespace Fdp.Core
 
         /// <summary><c>DevicePose</c> — ⭐ Simulated devices S1b-3: a device's orientation and offset relative to where it is carried / mounted. ⚠ 229, a toolkit hole listed FREE (2026-11-27).</summary>
         public const int DevicePose = 229;
+        /// <summary><c>DeviceSensor</c> — ⭐ CE-11081: a device optic's sensor mode (eye · night vision · thermal), only on a device whose type has modes. ⚠ 107: production-free by ComponentIdCatalogueTests (2026-11-30) and unused as a production id on every lane; its only other use is a test struct in Fdp.ModuleHost.Tests (never registers toolkit or Hrot types).</summary>
+        public const int DeviceSensor = 107;
 
         /// <summary><c>LaserPointing</c> — ⭐ Simulated devices S1c (§3.8 LS-14): whether a device's laser is on, its band, power, direction (device frame) and request seq. ⚠ 231, a toolkit hole listed FREE (2026-11-27).</summary>
         public const int LaserPointing = 231;

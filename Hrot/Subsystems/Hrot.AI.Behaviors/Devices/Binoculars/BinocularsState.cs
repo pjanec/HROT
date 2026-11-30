@@ -37,11 +37,13 @@ namespace Hrot.AI.Behaviors.Devices.Binoculars
     /// </summary>
     public static class BinocularsChannels
     {
-        public const int Count = 2;
+        public const int Count = 3;
         /// <summary>ZOOM IN — one step up (clamped at the top).</summary>
         public const int ZoomIn = 0;
         /// <summary>ZOOM OUT — one step down (clamped at the bottom).</summary>
         public const int ZoomOut = 1;
+        /// <summary>⭐ CE-11081 — SENSOR: the optic's next sensor mode (<c>DeviceSensors</c>), on a type that declares modes (the thermal binoculars); none on the plain ones.</summary>
+        public const int Sensor = 2;
     }
 
     /// <summary>

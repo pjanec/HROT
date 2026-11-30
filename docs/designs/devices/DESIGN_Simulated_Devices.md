@@ -929,6 +929,33 @@ through the same one-pending-pick broker the entity list uses; the form never ta
 | 5 | **fidelity, fixed from the rendered frames** (`DeviceEquipUiTests.D173_TheKitListAndTheDeviceForm_DrawInAFrame_…`, `kit-list.png` / `device-form.png`): a choice row reads as TEXT (it was read as a number ⇒ never drawn); nothing chosen shows its none word; the form strings are ASCII (the forms font has no em dash — it drew `?`); a list with no add shows no Add chip (`ListOptions.NoAdd`); the Unit form's *Carries* leaves out the devices in his kit stations (they are the Kit list's) | ⚠ panel 28's per-row device icon is still not drawn (`FormListItem` carries no icon) |
 | ⏳ | **`dv-equip-roundtrip`** ([CE-6505](../../blueprints/Blueprint_Issues_Tracker.md)) — the scenario grammar has no verb to Equip, link, Save or reload, and a reload inside one run is the CE-3294 leak the regression suite avoids with a fresh process ⇒ it needs a grammar extension (lean: `do: {"equip": …}`, `{"link": …}` and a `save-reload` step that restarts the run on the saved file); · frame rails for panels 27, 29, 31 (27 and 31 are covered by `DeviceEquipUiTests` / `DeviceLooksFrameRail` without a picture; 29 is the gallery's own frame) | — |
 
+##### ⭐ CE-11080 / CE-11081 AS BUILT — the device data the IG gateway sends *(ui, `2026-11-30`; handoff [`HANDOFF_UiIntegration_To_Ui_Device_And_Thermal_Data_For_Gateway.md`](../../blueprints/batches/HANDOFF_UiIntegration_To_Ui_Device_And_Thermal_Data_For_Gateway.md))*
+
+```mermaid
+classDiagram
+  class DeviceSensor { <<NEW component, id 107>> LaserSensor Mode }
+  class DeviceSensors { <<NEW, Fdp.Toolkits>> ModesOf(DeviceDefDto) · Of(w, device) · Step(modes, now, presses) · Follow(w, self, presses) }
+  class DeviceDefDto { <<existing>> + List~string~ Sensors }
+  class BinocularsBehavior { <<existing>> + SENSOR press → DeviceSensors.Follow }
+  class DeviceSources { <<NEW, Hrot.Look>> Of(w, device) → SourceLook }
+  class SourceLook { <<NEW>> Label · Short · SourceGlyph Glyph · Rgba Colour }
+  class PossessionStation { <<existing>> SourceLook(w, d) maps DeviceSources onto HudText / Color }
+  BinocularsBehavior --> DeviceSensors
+  DeviceSensors --> DeviceDefDto : the type's modes
+  DeviceSensors --> DeviceSensor : writes (self only, on change)
+  PossessionStation --> DeviceSources
+  DeviceSources --> SourceLook
+```
+*What the picture shows that the prose hid:* both rules now live below the raylib layer — the station only MAPS them — so the gateway (no `Hrot.Presentation`) sends the
+same label and the same sensor mode the 3-D station shows.
+
+| # | as built | note / deviation |
+|---|---|---|
+| CE-11080 | the view source's label / short name / glyph / colour is `Hrot.Look.Devices.DeviceSources.Of` (`SourceLook`, `SourceGlyph`, the kit's `Rgba` colours); `PossessionStation.SourceLook` maps it onto its FontAwesome glyphs and raylib colours | ⭐ `Hrot.Look` (the shared look library, no renderer reference — its rail), not Fdp.Toolkits: the rule reads `BehaviorNames` and `TkbEntityTypes` (Hrot) |
+| CE-11081 (D-71's DATA half) | `DeviceSensor { LaserSensor Mode }` (component 107), written by the device's own logic through ONE rule `DeviceSensors.Follow` from its type's `DeviceDefDto.Sensors` (TKB data, in step order; the first is the start); a `SENSOR` button steps it, wrapping; absent = the eye. The new type **Thermal binoculars (651)**: the binoculars' behaviour + `SENSOR` (key O), `Sensors = Day, Thermal` | ⚠ **a component of its own, not the handoff's `DevicePose.Sensor`**: 📐 ≈ 40 device goldens hash `DevicePose`'s bytes, and a device with no modes must not move them — the component exists only on a type with modes. ⚠ the mode reuses the toolkit's viewer-sensor enum `LaserSensor` (D-158: "the viewer's sensor") — no fourth enum. ⏳ HROT's own view following it (D-71's VIEW half) is not built; ⚠ 649 was taken by backend's `Device_Rifle`, hence 651 |
+
+Rails: `DeviceSourcesTests.CE11080_*` (Hrot.Look.Tests — no UI) · `PossessionStationTests.DeviceView` (the strip unchanged) · `BinocularsBehaviorTests.CE11081_AThermalDevice_*` (Thermal after the press, Day after the next, the plain binoculars untouched, 0 B).
+
 ##### Slice
 
 **SD-S5e** (ui + one backend piece) — `DeviceEquip`, `FormList.AddType`, devices in the Add Entity palette (D-179), the Kit list, *Mount device…*, the Device form with Sends to / Receives from / Stacked on / Carries / Controls (D-175, D-182, D-183), the map's *Equip ▸*; ⭐ backend: TAKE for any portable Mountable (D-180); ⚠ the lying form (D-181) goes to the ui lane's next handoff (D-172–D-178).

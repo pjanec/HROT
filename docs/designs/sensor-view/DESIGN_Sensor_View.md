@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-11-19
+updated: 2026-11-30 (§5f — CE-11082 / CE-11083: one rule per thermal fact in ThermalScene / ThermalDriversOps, for the IG gateway; ThermalHeatSystem retired)
 build-state: READY-TO-BUILD
-current-answer: §3 the decisions · §4 night vision · §5 thermal (as built §5d + §5e) · §6 UML · §8 slices · §9 light sources (seen + cheap lighting) · §10 the F4 cycle
+current-answer: §3 the decisions · §4 night vision · §5 thermal (as built §5d + §5e + §5f) · §6 UML · §8 slices · §9 light sources (seen + cheap lighting) · §10 the F4 cycle
 stale-below: nothing yet
 known-rot: D-4's "they light nothing" is SUPERSEDED by R-1057 (§9): sources may light their surroundings, cheaply, except in thermal
 known-conflict: none
@@ -213,6 +213,35 @@ palette, the sensor resolution and the noise; its bright pass uses "T above the 
 | no `SensorLegendLayer`: the legend, the spot meter and the outlines are `SensorView.DrawOverlay` | one layer already owns the mode and the post; a second layer would only read it back. §6's class diagram is updated |
 | over the ground the hover readout is the SCENE's °C at the pixel (a GPU read of one texel), not a CPU model of what is under the pointer | it answers what the picture shows, including marks, smoke and every draw nobody adapted; D-8's "no read-back" is about the GAIN, which still reads none. Over a unit it is the mockup's tooltip, computed (the drivers cannot be read from pixels) |
 | the readout's text says "C", not "°C"; separators are " - " | the map's overlays draw with raylib's default font, which has neither "°" nor "·" (the legend strip already does the same, SV-1) |
+
+### 5f. As built — one rule per thermal fact, for the IG gateway *(CE-11082, CE-11083; ui, `2026-11-30`; handoff [`HANDOFF_UiIntegration_To_Ui_Device_And_Thermal_Data_For_Gateway.md`](../../blueprints/batches/HANDOFF_UiIntegration_To_Ui_Device_And_Thermal_Data_For_Gateway.md))*
+
+```mermaid
+graph TD
+  TS["ThermalScene (Fdp.Toolkits) — AirC · SurfaceClass · MarkRiseK · the effect rises"]
+  TD["ThermalDriversOps.StationBarrelHeat (Fdp.Toolkits) — BarrelHeat.At over the station weapon's WeaponAmmo"]
+  SV["SensorView (3-D view)"] --> TS
+  TL["TerrainLayer3D.ThermalClassTable (shader codes)"] --> TS
+  EL["EffectLayer / EntityBodyLayer3D"] --> TS
+  BG["ThermalBackground (AI)"] --> TS
+  TP["ThermalPerception (AI + the view's unit heat)"] --> TD
+  GW["the IG gateway (no raylib)"] -.-> TS
+  GW -.-> TD
+  THS["ThermalHeatSystem — RETIRED"]:::dead
+  classDef dead fill:#fdd,stroke:#c33,color:#900
+```
+*What the picture shows that the prose hid:* every caller — the raylib view, the AI and the gateway — reaches the SAME toolkit rule; nothing thermal is decided in the
+raylib layer any more, and the per-frame barrel copy has no reader left.
+
+| fact | ⭐ the one rule | was | why |
+|---|---|---|---|
+| ① the air °C | `ThermalScene.AirC(sample)` = the air at the GROUND below the sample | the view took `GroundTemperatureC`, the AI `TemperatureC` (the lapse to the sample's height) | the scene's things are on the ground; the view samples at the CAMERA (hundreds of metres up ⇒ K colder), the AI at 1.7 m (≈ 0.01 K) — §2's inventory names `GroundTemperatureC` the air temperature |
+| ② ground → class | `ThermalScene.SurfaceClass(materials, surface)` — the terrain's `surfaceThermalClasses`, else its default; the shader's codes map through it (250 plain ground = `ground`, 249 = `forest`, 255 = `water`) | `TerrainLayer3D` hard-coded 250 = Grass; the data file and the AI said bare ground = soil-dry | ⚠ the 3-D mesh tags no field (`open`) surfaces — its plain ground is the AI grid's bare ground; `SensorView.Materials` is the world terrain's library (`WeatherSkyLayer`), as `ThermalBackground` reads |
+| ③ marks / effects | `ThermalScene.StandMarkK` 15 · `BurnedMarkK` 30 · `ImprintMarkK` 6 · `StandCoolShare` 0.6 · `MarkRiseK(kind)`; `CloudRiseK` 1 · `DecalRiseK` 3 · `SmokeRiseK` 5 · `DustRiseK` 20 · `FlareTrailRiseK` 40 · `SootRiseK` 80 · `UnownedBodyRiseK` 6 | constants in `EffectLayer` / `EntityBodyLayer3D` | values unchanged — only their home |
+| CE-11083 a station weapon's barrel | `ThermalDriversOps.StationBarrelHeat(view, carrier, now)` — the hottest of the carrier's passengers' `WeaponAmmo.HottestBarrelAt(now)` (`BarrelHeat.At`, the unit mounts' rule) | `ThermalHeatSystem` copied `WeaponState.Heat` into `ThermalState.BarrelHeat` every frame | ⭐ a station weapon is a brain-driven weapon system, so `WeaponAmmoMirrorSystem` already writes its burst record (📐 `dv-rws-mg`'s golden: the RWS gun carries `WeaponAmmo`); `ThermalState.BarrelHeat` stays in the layout (118 goldens hash it) and is no longer written |
+
+Rails: `SensorViewTests.CE11082_TheViewReadsTheOneAirRule_AndClassesTheGroundByTheOneSurfaceTable` · `ThermalHeatSystemTests.CE11083_AHotStationWeapon_WarmsItsVehicle_InClosedForm`
+(0 B) · the thermal frame rails `SensorViewFrameRail` (TH-4 / TH-5) under Xvfb.
 
 ## 6. UML
 

@@ -195,6 +195,10 @@ public sealed class SensorView : IMapLayer
 
     private readonly float[] _flat = new float[LitShader.ThermalClasses], _gain = new float[LitShader.ThermalClasses], _eps = new float[LitShader.ThermalClasses];
     private readonly int[] _codeClass = new int[32];
+    private Fdp.Toolkit.Terrain.TerrainMaterialLibrary? _codesFrom;
+    /// <summary>⭐ CE-11082 ② — the terrain's material library the ground codes are classed by (set each frame by <c>WeatherSkyLayer</c> from the world's terrain; null ⇒ the
+    /// shipped defaults) — the same library the AI's background reads.</summary>
+    public Fdp.Toolkit.Terrain.TerrainMaterialLibrary? Materials { get; set; }
     private bool _codesFilled, _shaderThermal;
     private Fdp.Toolkit.Perception.Signatures.ThermalScene.DayForcing _forcing;
     private DateTime _forcingDay = DateTime.MinValue;
@@ -215,7 +219,7 @@ public sealed class SensorView : IMapLayer
 
     private SceneAtmosphere ApplyThermal(in WeatherSample s, bool hasSample, SceneAtmosphere normal, double lat, double lon, SensorPostSettings settings)
     {
-        if (!_codesFilled) { TerrainLayer3D.ThermalClassTable(_codeClass); _codesFilled = true; }
+        if (!_codesFilled || !ReferenceEquals(_codesFrom, Materials)) { TerrainLayer3D.ThermalClassTable(_codeClass, Materials); _codesFilled = true; _codesFrom = Materials; }   // ⭐ CE-11082 ② — the terrain's own table
         var sample = hasSample ? s : new WeatherSample { Utc = new DateTime(2026, 6, 21, 12, 0, 0, DateTimeKind.Utc), GroundTemperatureC = 15f, TemperatureC = 15f, CloudOctas = 4f };
         float cut = Fdp.Toolkit.Perception.Signatures.ThermalScene.CloudCut(sample.CloudOctasAbove);
         // the sun's daily path, once per sim day and place (and when the cloud above changes) — never per frame
@@ -225,7 +229,7 @@ public sealed class SensorView : IMapLayer
             _forcingDay = sample.Utc.Date; _forcingLat = lat; _forcingLon = lon; _forcingCut = cut;
         }
         Fdp.Toolkit.Perception.Signatures.ThermalScene.ClassTemperatures(sample, _forcing, _flat, _gain, _eps);
-        AirC = sample.GroundTemperatureC;
+        AirC = Fdp.Toolkit.Perception.Signatures.ThermalScene.AirC(in sample);   // ⭐ CE-11082 ① — the one air rule (the AI background's too)
         SkyC = Fdp.Toolkit.Perception.Signatures.ThermalScene.SkyC(sample);
         HullC = ApparentOf(Fdp.Toolkit.Perception.Signatures.ThermalClassId.PaintedMetal);
         float sunSin = (float)Math.Max(0.0, Math.Sin(sample.SunElevationDeg * Math.PI / 180.0));

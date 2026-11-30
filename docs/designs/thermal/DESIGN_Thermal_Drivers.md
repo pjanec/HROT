@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-11-18
+updated: 2026-11-30 (CE-11083 — ThermalHeatSystem retired; a station weapon's barrel is ThermalDriversOps.StationBarrelHeat) · 2026-11-18
 build-state: READY-TO-BUILD — ✅ APPROVED by the user `2026-11-18` ("approved", R-4293): TD-1…TD-16 as revised by §3a–§3e; `HeatSource` trimmed to what cannot be derived (§3e, user: "yes, trim it and fold it in"); ids fixed at dispatch
 current-answer: §1 inventory · §2 the proven solution · §3 decisions · §3a the 2026-11-18 review · §3b fire and damage · §3c fire spots and bursts · §3d the burst in WeaponAmmo · §3e HeatSource trimmed · §4 the components · §4b ground heat marks · §4c the environment half + ground heat marks as built (CE-4662, CE-4664) · §4d the components, wire and calculator as built (CE-4657) · §4e the writer, defaults and sensor as built (CE-4658) · §4f the weapons' last burst as built (CE-4659) · §4g fire as built (CE-4660) · §4h the time of the last injury-state change as built (CE-4661) · §5 UML · §6 a late joiner · §7 slices
 stale-below: nothing
@@ -300,7 +300,7 @@ by construction; and the speed the sensor's load reads is the same rule cover us
 | ⛔ retired | `WeaponAmmo.Heat0..3` (the sampled percent, re-sent for every percent a barrel cooled) — never written; on the wire `EntityWeaponAmmo.Heat0..3` go as 0 (kept for the layout). `HeatPercentOf` removed; the station HUD reads `HeatPercentAt(m, now)` (ui's file — NOTE_Backend_To_Ui_Barrel_Heat_Computed.md) |
 | ONE barrel rule | `Combat.BarrelHeat.At(heatAtLastShot, lastShotAt, cool, now)` — `Tick`'s linear cooling in closed form; `ThermalDriversOps.BarrelHeat` forwards to it |
 | the sensor | `HeatOf` = max(`WeaponAmmo.HottestBarrelAt(now)`, a station weapon's `ThermalState.BarrelHeat`, the source, a fire) — the unit's own barrels now right on EVERY node (`WeaponAmmo` replicates; `ThermalState.BarrelHeat` never did) |
-| `ThermalHeatSystem` | TRIMMED to a STATION weapon carried in a vehicle (a door gun: `IsEmbarkedTag`), which has no `WeaponAmmo` of its own. ⏳ It retires when a station weapon carries its own burst record |
+| `ThermalHeatSystem` | ⛔ **RETIRED `2026-11-30` (CE-11083, ui)** — a station weapon IS a brain-driven weapon system, so `WeaponAmmoMirrorSystem` already writes its burst record (📐 `dv-rws-mg`'s golden); its barrel is `ThermalDriversOps.StationBarrelHeat` (closed form, `BarrelHeat.At`). `ThermalState.BarrelHeat` stays in the layout, unwritten. Was: TRIMMED to a STATION weapon carried in a vehicle (a door gun: `IsEmbarkedTag`), "which has no `WeaponAmmo` of its own" — ⚠ that premise was wrong |
 | rails | `WeaponAmmoMirrorSystemTests.CE4659_*` (one burst of 4, no sample while cooling, computed = the barrel, a new burst after a pause) · `BodyPartReplicationTests.CE4659_*` (field for field across the wire, the same heat at any time) · `ThermalHeatSystemTests.CE1358_AHotStationWeapon_*` |
 
 | ⛔ deviation from the handoff — and why | |

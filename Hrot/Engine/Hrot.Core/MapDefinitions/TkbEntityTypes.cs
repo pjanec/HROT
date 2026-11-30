@@ -152,6 +152,8 @@ namespace Hrot.Map.Common
         /// <summary>⭐ CE-4748 (training stations §21 E-63) — the DRIVER DEVICE: steering, throttle, brake, clutch, the GEAR switch, ENGINE · LIGHTS · HORN; it drives the cabin
         /// vehicle it is mounted in. 650 measured free 2026-11-29 (stations TST-17 named 650–654 as placeholders for the training devices).</summary>
         public const long Device_DriverControls = 650;
+        /// <summary>⭐ CE-11081 (DESIGN_Simulated_Devices D-71) — THERMAL BINOCULARS: the binoculars' optic with a SENSOR button stepping DAY ⇄ THERMAL (<c>DeviceSensor</c>). 651 measured free on every lane 2026-11-30 (649 is backend's <c>Device_Rifle</c>).</summary>
+        public const long Device_ThermalBinoculars = 651;
 
         // Lifeforms
         public const long Infantry_Rifleman = 200;

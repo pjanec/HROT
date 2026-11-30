@@ -262,7 +262,6 @@ namespace Fdp.Toolkit.Tests.Combat
             _world.Bus.Publish(shot);
             _world.Bus.SwapBuffers();
             new Fdp.Toolkit.Perception.Signatures.SoundEmissionSystem().Execute(_world, 0.1f);
-            new Fdp.Toolkit.Perception.Signatures.ThermalHeatSystem().Execute(_world, 0.1f);
 
             Assert.Equal(0f, _world.GetComponentRO<Fdp.Toolkit.Perception.Signatures.AcousticEmitter>(thrower).ShotTimeLeft);
             Assert.True(_world.GetComponentRO<Fdp.Toolkit.Perception.Signatures.AcousticEmitter>(shooter).ShotTimeLeft > 0f);
