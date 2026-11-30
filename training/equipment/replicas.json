@@ -79,6 +79,21 @@
       "maintenance": null,
       "version": 1,
       "params": null
+    },
+    {
+      "id": "R-V01",
+      "name": "Rifle (virtual)",
+      "kind": "rifle",
+      "deviceType": 649,
+      "active": true,
+      "tracker": null,
+      "calibration": null,
+      "driver": {
+        "type": "virtual"
+      },
+      "maintenance": null,
+      "version": 1,
+      "params": null
     }
   ]
 }

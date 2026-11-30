@@ -2630,6 +2630,44 @@ the 300 m impact sideways toward the cant; ⑤ the result is the same for dt = 1
 | ⚠ the published check is a TIME OF FLIGHT (RWS: 115 / 567 ms at 100 / 400 m); no published DROP table for this exact zero was found, so the drops are the validated model's | `PointMassBallisticsTests` |
 | ⚠ found on the way: test fixture `NoSaveVelocity` (Toolkits) held 293 = `DriveControl` (CE-4748) ⇒ "Component ID collision" by test order ⇒ moved to 8 | `TestComponents.cs` |
 
+##### 3.13g-B3 — R-3: the MAGAZINE element *(backend, `2026-11-30`; CE-4785 / CE-4738; D-200, training TST-13)*
+
+*build-state: BUILT `2026-11-30` (rail red-proved; `tr-device-magazine` authored — its live run is the last gate). ⚠ Written with the build, not before it: the
+shape follows R-1's `WeaponDeviceAim` read exactly (the seam law — the same declared tick-start read, one more field).*
+
+**INVENTORY:** `search_graph` `.*(Magazine|Reload).*` (Class) → `Magazine` (the ONE rule: `Load`, `Ready`, `Spend`, `StartIfEmpty`, `Tick`), `WeaponState`
+(`MagazineSize`, `MagazineRounds`, `ReloadSeconds`, `ReloadSecondsRemaining`); grep `Magazine.Tick` → `WeaponDispatcherSystem` (a BRAIN system) and `Magazine.Spend` →
+`ShotLedger.Answer` (the brain, on the muscle's answer) ⇒ ⭐ the magazine state is the BRAIN's, on the man's own entity. No manual reload existed (grep
+`ReloadRequest|ManualReload`: none). Coverage could not be checked.
+
+```mermaid
+sequenceDiagram
+  participant R as replica (or the crosshair's R key)
+  participant D as rifle device (its tick)
+  participant M as man's brain (OperateWeapon)
+  participant W as his WeaponState (the brain's)
+  R->>D: MAG switch 0 → 1 (out) … 1 → 0 (in)
+  Note over D: out ⇒ a trigger press is REFUSED (no magazine) · out → in ⇒ Reloads++
+  D->>D: WeaponDeviceAim.ReloadSeq = Reloads (on ITSELF)
+  M->>D: read ReloadSeq (the declared tick-start read)
+  M->>W: a step ⇒ Magazine.Reload — his OWN entity
+  Note over W: WeaponDispatcherSystem: Magazine.Tick fills it after ReloadSeconds
+```
+
+*What the picture shows that prose hid: the reload is ONE step of a number on the device, read by the one brain that owns the weapon — the device and the
+weapon never meet, so the parallel rule holds by construction, and a replica that senses its magazine and the crosshair's R key make the same bytes.*
+
+| # | as built — decision and reason | rejected (one line each) |
+|---|---|---|
+| B3-1 | ⭐ the element: `Switch("MAG", 2, "R")` on TKB 649 — **0 = IN** (a fresh switch is 0, so a fresh device is loaded), 1 = OUT; `R` from the crosshair (a device key shadows the embodied `R` while bound, as the designator's RANGE) | a button "reload" — a replica senses a magazine's PRESENCE (🔒 user, W-5), not a press · 1 = in — every fresh device would start empty |
+| B3-2 | ⭐ the device: out → in steps `RifleState.Reloads` ⇒ `WeaponDeviceAim.ReloadSeq` (APPENDED); with the magazine OUT a trigger press is refused and AUTO holds nothing | the device writing `WeaponState` — the ⛔ of D-200 and the parallel rule |
+| B3-3 | ⭐ the brain: a step of `ReloadSeq` past `ManualControlState.DeviceReloadSeq` ⇒ `Magazine.Reload(ref his WeaponState)` — the new manual entry of the ONE rule (starts only with a magazine model, a magazine not full, rounds left, no reload running); a new device's standing count is not a reload | a second reload path beside `Magazine` — two owners of one rule |
+| B3-4 | ⚠ NOT in R-3: W-5's *"the automatic reload is OFF for a human-aimed weapon with magazine sensing"* — an emptied magazine still reloads by itself (`Magazine.StartIfEmpty`). The HUD shows no MAG chip yet (a UI change needs its mockup first, R-4143) | — |
+
+**Proof:** `RifleDeviceTests.SDS7_R3_AMagazineOutThenIn_ReloadsHisWeapon_TheDeviceNeverWritesIt` (TKB element, refused press with the magazine out, the device's tick alone
+leaves the weapon untouched, one insertion ⇒ one reload; red-proved: the `Magazine.Reload` call removed ⇒ red) · `tr-device-magazine` (the dev rifle replica `R-V01`,
+`training/equipment/replicas.json`, racked at `desk-01`).
+
 **Scenarios:** `dv-rifle-crosshair` (the scripted station: SAFE refused · SINGLE one round, human, ring ≥ 8 · STEADY < 0.5 mil · AUTO a burst) ·
 `dv-rifle-window` (the windowed twin: menu possess · B · LMB on SAFE · Y · LMB · P · LMB in POINT fires nothing).
 **Rails:** `RifleDeviceTests` (SimHost) · `FireProcessingSystemTests.SDS7_*` · the wire rails · `PossessionStationTests.SDS7_*` · `RifleHudGizmoTests` (Player) ·

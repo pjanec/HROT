@@ -18,6 +18,8 @@ namespace Hrot.AI.Behaviors.Devices.Rifle
         public const int Trigger = 0;
         public const int Count = 1;
         public const int SwitchMode = 0;
+        /// <summary>⭐ R-3 (D-200) — the MAG switch: position 0 = a magazine IN (a fresh device is loaded), 1 = OUT; out → in is a magazine inserted.</summary>
+        public const int SwitchMag = 1;
     }
 
     /// <summary>
@@ -35,7 +37,8 @@ namespace Hrot.AI.Behaviors.Devices.Rifle
         public byte HasMean;
         /// <summary>1 while the trigger is held (any mode) — the HUD's lit chip.</summary>
         public byte TriggerHeld;
-        public byte Reserved;
+        /// <summary>⭐ R-3 — 1 while the magazine is OUT (the MAG switch at 1): a trigger press is refused (no magazine).</summary>
+        public byte MagOut;
         /// <summary>The presses the lever let through (SINGLE / AUTO on a live frame) — the HUD's SHOTS and <see cref="WeaponDeviceAim.Seq"/>.</summary>
         public uint Shots;
         /// <summary>Trigger presses REFUSED: on SAFE, or in a pause (DCP-3: a world effect is refused there).</summary>
@@ -46,6 +49,8 @@ namespace Hrot.AI.Behaviors.Devices.Rifle
         public float SpreadSq;
         public Vector3 MeanDir;
         public DevicePressTracker Presses;
+        /// <summary>⭐ R-3 — the magazines inserted (out → in): <see cref="WeaponDeviceAim.ReloadSeq"/>.</summary>
+        public uint Reloads;
     }
 
     /// <summary>
@@ -110,6 +115,10 @@ namespace Hrot.AI.Behaviors.Devices.Rifle
                 ref readonly var c = ref world.GetComponentRO<DeviceInput>(self).Control;
                 st.Mode = (byte)(c.Switches[RifleChannels.SwitchMode] % RifleModes.Positions);
                 held = (c.Held & (1 << RifleChannels.Trigger)) != 0;
+                // ⭐ R-3 (D-200) — the MAG switch: out → in is a magazine inserted (device-local: it steps in a pause too; the reload itself runs on sim time)
+                byte magOut = (byte)(c.Switches[RifleChannels.SwitchMag] % 2);
+                if (st.MagOut == 1 && magOut == 0) st.Reloads++;
+                st.MagOut = magOut;
             }
             st.TriggerHeld = held ? (byte)1 : (byte)0;
 
@@ -121,15 +130,15 @@ namespace Hrot.AI.Behaviors.Devices.Rifle
             int presses = moved[RifleChannels.Trigger];
             if (presses > 0)
             {
-                if (st.Mode == RifleModes.Safe || !live) st.Refused += (uint)presses;
+                if (st.Mode == RifleModes.Safe || !live || st.MagOut != 0) st.Refused += (uint)presses;   // ⭐ R-3 — no magazine, no round
                 else { st.Shots += (uint)presses; st.ShotSteadiness = st.Steadiness; }
             }
 
             // ⑥ what it asks of the weapon, on ITSELF, on change
             Write(world, self, new WeaponDeviceAim
             {
-                Seq = st.Shots, Mode = st.Mode, Held = held && live && st.Mode == RifleModes.Auto ? (byte)1 : (byte)0,
-                Steadiness = st.Steadiness, ShotSteadiness = st.ShotSteadiness,
+                Seq = st.Shots, Mode = st.Mode, Held = held && live && st.Mode == RifleModes.Auto && st.MagOut == 0 ? (byte)1 : (byte)0,
+                Steadiness = st.Steadiness, ShotSteadiness = st.ShotSteadiness, ReloadSeq = st.Reloads,
             });
             return NodeStatus.Running;
         }
@@ -168,7 +177,7 @@ namespace Hrot.AI.Behaviors.Devices.Rifle
             {
                 ref readonly var now = ref world.GetComponentRO<WeaponDeviceAim>(self);
                 if (now.Seq == next.Seq && now.Held == next.Held && now.Mode == next.Mode && now.Mount == next.Mount
-                    && now.Steadiness == next.Steadiness && now.ShotSteadiness == next.ShotSteadiness) return;
+                    && now.Steadiness == next.Steadiness && now.ShotSteadiness == next.ShotSteadiness && now.ReloadSeq == next.ReloadSeq) return;
                 world.SetComponent(self, next);
             }
             else world.AddComponent(self, next);   // added WITH its value (the parallel rule); normally it exists from creation

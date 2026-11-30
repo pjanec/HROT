@@ -16,7 +16,8 @@
       "rack": [
         "B-V01",
         "B-V02",
-        "B-V03"
+        "B-V03",
+        "R-V01"
       ],
       "checkIn": {
         "screen": true,

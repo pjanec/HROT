@@ -435,6 +435,8 @@ namespace Hrot.Map.Definitions.Tkb
                     {
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("TRIGGER"),
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Switch("MODE", Fdp.Toolkit.Behavior.Devices.RifleModes.Positions, "Y"),
+                        // ⭐ SD-S7 R-3 (CE-4785; D-200) — the MAGAZINE: 0 = in, 1 = out (a replica senses it; R steps it from the crosshair, as the designator's R is its RANGE)
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Switch("MAG", 2, "R"),
                     },
                 })
                 .HiddenFromPalette(TkbEntityTypes.Device_Rifle);   // issued at a check-in (a replica) or by DeviceEquip, never placed alone

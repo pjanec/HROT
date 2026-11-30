@@ -1,0 +1,192 @@
+{
+  "$doc": "tr-device-magazine (CE-4785 / CE-4738, §4.3; D-200 / TST-13): the rifle replica's MAG out → in reloads the trainee's OWN weapon through his brain. Live (the flow needs Live).",
+  "runFor": 20,
+  "live": true,
+  "do": [
+    {
+      "name": "bound",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            "R-V01"
+          ]
+        }
+      }
+    },
+    {
+      "name": "single",
+      "at": 5,
+      "replica": {
+        "id": "R-V01",
+        "press": "MODE"
+      }
+    },
+    {
+      "name": "shot 1",
+      "at": 6,
+      "replica": {
+        "id": "R-V01",
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "shot 2",
+      "at": 6.5,
+      "replica": {
+        "id": "R-V01",
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "shot 3",
+      "at": 7,
+      "replica": {
+        "id": "R-V01",
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "mag out",
+      "at": 9,
+      "replica": {
+        "id": "R-V01",
+        "press": "MAG"
+      }
+    },
+    {
+      "name": "dry press",
+      "at": 10,
+      "replica": {
+        "id": "R-V01",
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "mag in",
+      "at": 11,
+      "replica": {
+        "id": "R-V01",
+        "press": "MAG"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the check-in is accepted",
+      "on": "training",
+      "path": "refusal(ci).code",
+      "op": "==",
+      "value": null,
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "the lever on SINGLE",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "memory": "RifleState",
+      "field": "Mode",
+      "op": "==",
+      "value": 1,
+      "after": "single+0.5",
+      "before": "mag out"
+    },
+    {
+      "name": "three rounds fired, counted by the device",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "memory": "RifleState",
+      "field": "Shots",
+      "op": "==",
+      "value": 3,
+      "after": "shot 3+0.5",
+      "before": "mag out"
+    },
+    {
+      "name": "… they are HIS rounds (human shots, no spread)",
+      "on": "shot",
+      "by": "trainee:ci",
+      "n": 3,
+      "where": {
+        "sigmaRad": 0
+      },
+      "after": "shot 1",
+      "before": "mag out"
+    },
+    {
+      "name": "the magazine OUT",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "memory": "RifleState",
+      "field": "MagOut",
+      "op": "==",
+      "value": 1,
+      "after": "mag out+0.5",
+      "before": "mag in"
+    },
+    {
+      "name": "with no magazine the trigger press is refused",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "memory": "RifleState",
+      "field": "Refused",
+      "op": ">=",
+      "value": 1,
+      "after": "dry press+0.5",
+      "before": "mag in"
+    },
+    {
+      "name": "… and fires nothing",
+      "never": {
+        "on": "shot",
+        "by": "trainee:ci",
+        "n": 4
+      },
+      "after": "mag out"
+    },
+    {
+      "name": "the magazine IN: one inserted",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "memory": "RifleState",
+      "field": "Reloads",
+      "op": "==",
+      "value": 1,
+      "after": "mag in+0.5"
+    },
+    {
+      "name": "his weapon RELOADS (his brain, the Magazine rule)",
+      "on": "field",
+      "who": "trainee:ci",
+      "path": "WeaponState.ReloadSecondsRemaining",
+      "op": ">",
+      "value": 0,
+      "after": "mag in",
+      "before": "mag in+1.0"
+    },
+    {
+      "name": "… and the reload ends",
+      "on": "field",
+      "who": "trainee:ci",
+      "path": "WeaponState.ReloadSecondsRemaining",
+      "op": "==",
+      "value": 0,
+      "atEnd": true
+    }
+  ]
+}

@@ -75,6 +75,7 @@ namespace Hrot.SimHost.Tests
             public void Press(int button) { _presses[button]++; Input(); }
             public void Hold(bool down) { _held = down ? (ushort)1 : (ushort)0; Input(); }
             public void Mode(byte mode) { _switches[RifleChannels.SwitchMode] = mode; Input(); }
+            public void Mag(bool outOfTheRifle) { _switches[RifleChannels.SwitchMag] = outOfTheRifle ? (byte)1 : (byte)0; Input(); }
             public void Look(float yawDeg, float pitchDeg) { _look = Quaternion.CreateFromYawPitchRoll(0f, 0f, 0f) * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yawDeg * MathF.PI / 180f) * Quaternion.CreateFromAxisAngle(Vector3.UnitY, -pitchDeg * MathF.PI / 180f); Input(); }
 
             private void Input()
@@ -117,6 +118,49 @@ namespace Hrot.SimHost.Tests
             var mode = Assert.Single(dto.Elements, e => e.Name == "MODE");
             Assert.Equal(RifleModes.Positions, mode.Positions);
             Assert.Equal("Y", mode.Hotkey);
+        }
+
+        /// <summary>
+        /// ⭐⭐ SD-S7 R-3 (CE-4785; §3.13g-B3, D-200 / TST-13) — the MAGAZINE: TKB 649 carries the MAG switch (0 in, 1 out, key R); with the magazine OUT a trigger press is
+        /// refused; out → in is a magazine INSERTED: the device steps <see cref="WeaponDeviceAim.ReloadSeq"/> and the man's brain reloads HIS weapon (the existing reload time,
+        /// then the magazine full) — ⛔ the device's own tick never touches the weapon. A fresh device (in) asks nothing. 🔴 Red-proof (compile): the brain's
+        /// <c>Magazine.Reload</c> call removed ⇒ no reload ⇒ red.
+        /// </summary>
+        [Fact]
+        public void SDS7_R3_AMagazineOutThenIn_ReloadsHisWeapon_TheDeviceNeverWritesIt()
+        {
+            var dto = HrotEnvironment.CreateTkb().TryGetByType(TkbEntityTypes.Device_Rifle, out var t) ? t!.GetDescriptor<DeviceDefDto>()! : null;
+            Assert.True(DeviceInputEncoder.Encode(dto!, "MAG", out var kind, out int index));
+            Assert.Equal((DeviceElementKind.Switch, RifleChannels.SwitchMag), (kind, index));
+            Assert.Equal("R", Assert.Single(dto!.Elements, e => e.Name == "MAG").Hotkey);
+
+            using var r = new Rig(ammo: 90);
+            r.Run(0.1f);
+            ref var weapon = ref r.W.GetComponentRW<WeaponState>(r.Man);
+            weapon.MagazineRounds = 7;                        // he has fired 23 rounds of the magazine
+            weapon.ReloadSeconds = 2f;
+            r.Run(0.2f);
+            Assert.Equal(0f, r.W.GetComponentRO<WeaponState>(r.Man).ReloadSecondsRemaining);   // a loaded device asks nothing
+
+            r.Mode(RifleModes.Single); r.Frame();
+            r.Mag(true); r.Frame();
+            Assert.Equal(1, r.St.MagOut);
+            uint shots = r.St.Shots;
+            r.Press(RifleChannels.Trigger); r.Frame();
+            Assert.Equal(shots, r.St.Shots);                  // no magazine, no round
+            Assert.True(r.St.Refused >= 1);
+
+            var before = r.W.GetComponentRO<WeaponState>(r.Man);
+            RifleBehavior.Tick(ref r.P, ref r.Ws, r.Device, r.W);   // the device's tick alone: the weapon untouched
+            Assert.Equal(before.ReloadSecondsRemaining, r.W.GetComponentRO<WeaponState>(r.Man).ReloadSecondsRemaining);
+
+            r.Mag(false); r.Frame();                          // the magazine back IN
+            Assert.Equal(1u, r.Aim.ReloadSeq);
+            Assert.True(r.W.GetComponentRO<WeaponState>(r.Man).ReloadSecondsRemaining > 0f, "his brain started the reload");
+            r.W.GetComponentRW<WeaponState>(r.Man).ReloadSecondsRemaining = 0f;   // the dispatcher's Magazine.Tick fills it; here by hand
+            r.W.GetComponentRW<WeaponState>(r.Man).MagazineRounds = 30;
+            r.Run(0.2f);
+            Assert.Equal(0f, r.W.GetComponentRO<WeaponState>(r.Man).ReloadSecondsRemaining);   // one insertion, one reload
         }
 
         /// <summary>

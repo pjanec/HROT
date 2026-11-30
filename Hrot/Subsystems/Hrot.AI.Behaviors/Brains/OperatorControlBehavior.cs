@@ -59,6 +59,8 @@ namespace Hrot.AI.Behaviors.Brains
             public uint DeviceSeq;
             /// <inheritdoc cref="DeviceSeq"/>
             public Entity DeviceSeen;
+            /// <summary>⭐ SD-S7 R-3 (CE-4785; D-200) — the rifle device's <c>WeaponDeviceAim.ReloadSeq</c> last seen: a step is a magazine inserted ⇒ HIS weapon reloads.</summary>
+            public uint DeviceReloadSeq;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -331,12 +333,19 @@ namespace Hrot.AI.Behaviors.Brains
             if (rifleFires)
             {
                 ref readonly var aim = ref world.GetComponentRO<WeaponDeviceAim>(rifle);
-                if (ws.DeviceSeen != rifle) { ws.DeviceSeen = rifle; ws.DeviceSeq = aim.Seq; }   // a new device: the standing count is not a press
+                if (ws.DeviceSeen != rifle) { ws.DeviceSeen = rifle; ws.DeviceSeq = aim.Seq; ws.DeviceReloadSeq = aim.ReloadSeq; }   // a new device: the standing count is not a press
                 else if (aim.Seq != ws.DeviceSeq)
                 {
                     bool shot = (int)(aim.Seq - ws.DeviceSeq) > 0 && hasBore && CanFireNow(world, platform, platformMount);   // CE-4344's rule: a press while it cannot fire is dropped
                     ws.DeviceSeq = aim.Seq;
                     if (shot) { ws.Pending = 3; ws.PendingTarget = Entity.Null; ws.PendingPoint = borePoint; ws.Cap = fired + 1; }
+                }
+                // ⭐⭐ SD-S7 R-3 (§3.13g-B3, D-200 / TST-13) — a MAGAZINE INSERTED on the device: HIS brain reloads HIS weapon through the one Magazine rule (his own entity —
+                //   the parallel rule); the device never writes the weapon
+                if (ws.DeviceSeen == rifle && aim.ReloadSeq != ws.DeviceReloadSeq)
+                {
+                    ws.DeviceReloadSeq = aim.ReloadSeq;
+                    if (world.HasComponent<Fdp.Toolkit.Combat.Components.WeaponState>(self)) Fdp.Toolkit.Combat.Magazine.Reload(ref world.GetComponentRW<Fdp.Toolkit.Combat.Components.WeaponState>(self));
                 }
             }
             if (input.ShotSeq != ws.ShotSeq && (deviceFires || rifleFires)) ws.ShotSeq = input.ShotSeq;   // his trigger is not the weapon's
