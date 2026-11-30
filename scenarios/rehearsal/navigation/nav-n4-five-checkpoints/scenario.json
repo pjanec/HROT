@@ -1,0 +1,125 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "test-town",
+  "description": "What: navigation N-4 (rehearsal, level 2) on test-town: the same five ordered checkpoints and forbidden area as N-3 under a tight limit (300 s). Judge: Go iff all five checkpoints are reached in order, before the limit, without entering the forbidden area; a miss is No-Go and the rehearsal cool-down applies.",
+  "training": {
+   "schemaVersion": 1,
+   "version": 1,
+   "area": "navigation",
+   "level": 2,
+   "kind": "rehearsal",
+   "debrief": null,
+   "role": "Trainee",
+   "start": "@Start",
+   "evaluation": "@TraineeEvaluation",
+   "timeLimitSeconds": 300
+  }
+ },
+ "entities": {
+  "f24a0000-0000-4000-8000-000000000001": {
+   "TkbIdentity": {
+    "TkbType": 8815
+   },
+   "EntityInfo": {
+    "Name": "Role Trainee",
+    "ForceId": "Friend"
+   },
+   "DeployRole": {
+    "Side": "Friend",
+    "PersonTkbType": 2002,
+    "Name": "Trainee",
+    "MaxCount": 4
+   }
+  },
+  "f24a0000-0000-4000-8000-000000000002": {
+   "TkbIdentity": {
+    "TkbType": 8814
+   },
+   "EntityInfo": {
+    "Name": "Start",
+    "ForceId": "Friend"
+   },
+   "RefKey": {
+    "Value": "Start"
+   },
+   "SimTransform": {
+    "Position": [
+     200,
+     300,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "SpawnArea": {
+    "Side": "Friend",
+    "FacingDeg": 0,
+    "Mode": "Point"
+   }
+  },
+  "f24a0000-0000-4000-8000-000000000003": {
+   "TkbIdentity": {
+    "TkbType": 8860
+   },
+   "EntityInfo": {
+    "Name": "Trainee evaluation",
+    "ForceId": "Friend"
+   },
+   "RefKey": {
+    "Value": "TraineeEvaluation"
+   },
+   "Behavior": {
+    "Name": "MemberEvaluation",
+    "Params": {
+     "common": {
+      "title": "Trainee evaluation"
+     },
+     "library": "macros/evaluation/navigation-level2",
+     "members": "trainees",
+     "at": "self"
+    },
+    "Origin": "Superior"
+   }
+  },
+  "f24a0000-0000-4000-8000-000000000004": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Time limit",
+    "ForceId": "Friend"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Params": {
+     "common": {
+      "title": "Time limit"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 300
+     },
+     "do": [
+      {
+       "act": "EndExercise",
+       "args": {
+        "reason": "time"
+       }
+      }
+     ]
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

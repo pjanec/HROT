@@ -1,0 +1,168 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Training_Data_And_Rules.md §39 (CE-4763): the station flow driven through its do-rows on navigation level 2, a trainee walked by the scripted station. The verdict is the machine's. No golden: the step's scenario is loaded Live (wall-paced, Continuous), so snapshot and verdict TIMES jitter between runs and a golden is never 'same' — the machine verdict is the expect rows.",
+  "runFor": 345,
+  "do": [
+    {
+      "name": "history",
+      "at": 0.2,
+      "training": {
+        "history": {
+          "trainee": "dev-trainee-1",
+          "events": [
+            {
+              "kind": "release",
+              "area": "navigation",
+              "level": 1,
+              "ago": "P3D"
+            },
+            {
+              "kind": "release",
+              "step": "N-4",
+              "ago": "P3D"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "bind",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "log in",
+      "at": 1.0,
+      "training": {
+        "login": {
+          "militaryId": "DEV-001",
+          "pin": "000000"
+        }
+      }
+    },
+    {
+      "name": "choose",
+      "at": 5.0,
+      "training": {
+        "choose": "N-4"
+      }
+    },
+    {
+      "name": "start",
+      "at": 9.0,
+      "training": {
+        "start": true
+      }
+    },
+    {
+      "name": "to checkpoint 3 first",
+      "at": 25,
+      "body": {
+        "station": 1,
+        "walk": [
+          190,
+          330
+        ]
+      }
+    },
+    {
+      "name": "to checkpoint 1",
+      "at": 62,
+      "body": {
+        "station": 1,
+        "walk": [
+          225,
+          300
+        ]
+      }
+    },
+    {
+      "name": "to checkpoint 2",
+      "at": 90,
+      "body": {
+        "station": 1,
+        "walk": [
+          225,
+          330
+        ]
+      }
+    },
+    {
+      "name": "to checkpoint 4",
+      "at": 117,
+      "body": {
+        "station": 1,
+        "walk": [
+          190,
+          300
+        ]
+      }
+    },
+    {
+      "name": "to checkpoint 5",
+      "at": 145,
+      "body": {
+        "station": 1,
+        "walk": [
+          190,
+          270
+        ]
+      }
+    },
+    {
+      "name": "close",
+      "at": 325,
+      "training": {
+        "closeDebrief": true
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the flow runs the step",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "running",
+      "after": "start",
+      "before": "to checkpoint 3 first"
+    },
+    {
+      "name": "the course time ran out: the attempt is No-Go",
+      "on": "training",
+      "path": "lastAttempt.outcome",
+      "op": "==",
+      "value": "noGo",
+      "atEnd": true
+    },
+    {
+      "name": "the attempt is of step N4",
+      "on": "training",
+      "path": "lastAttempt.step",
+      "op": "==",
+      "value": "N-4",
+      "atEnd": true
+    },
+    {
+      "name": "he stood in checkpoint 3 first and again after 2, but 3 only opens once 2 is reached: the share stays below half",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).lastAttempt.indicator(cp-reached).score",
+      "op": "<",
+      "value": 0.5,
+      "atEnd": true
+    },
+    {
+      "name": "the flow is back at the step list",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "choosing",
+      "after": "close",
+      "atEnd": true
+    }
+  ]
+}

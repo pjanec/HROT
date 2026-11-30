@@ -1,0 +1,13 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "test-town",
+  "description": "What: navigation N-3 (CE-4763 NV-4). The do-rows log dev-trainee-1 in (level 1 seeded as held), choose N-3 and press Start; the scripted station then walks him to checkpoint 1 and 2, DETOURS through the middle of the forbidden area (a 6 m circle between checkpoints 2 and 3), and on through checkpoints 3, 4 and 5. Judge: the AvoidArea objective is Failed the moment he is inside and stays Failed; the attempt is NO-GO although every checkpoint was reached, with the forbidden indicator failed."
+ },
+ "entities": {}
+}

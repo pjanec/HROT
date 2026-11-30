@@ -118,6 +118,7 @@ namespace Fdp.Toolkits.Tests.ScenarioRules
         {
             Assert.Equal(CloseRule.JudgedAtEnd, ObjectiveRules.CloseRuleOf("Protect"));
             Assert.Equal(CloseRule.JudgedAtEnd, ObjectiveRules.CloseRuleOf("NoHarm"));
+            Assert.Equal(CloseRule.JudgedAtEnd, ObjectiveRules.CloseRuleOf("AvoidArea"));   // ⭐ CE-4763
             Assert.Equal(CloseRule.Ordinary, ObjectiveRules.CloseRuleOf("ReachArea"));
             Assert.Equal(CloseRule.Capture, ObjectiveRules.CloseRuleOf("HoldArea", capture: true));
         }

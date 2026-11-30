@@ -1,0 +1,13 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "test-town",
+  "description": "What: navigation N-4 (CE-4763 NV-4). dev-trainee-1 (level 1 and N-4 released, seeded) is walked to checkpoint 3's circle FIRST, then to checkpoint 1, then to checkpoint 2, and then straight on to checkpoints 4 and 5 without ever going back to 3; the exercise ends at the 300 s limit. Judge: checkpoint 3 stayed INACTIVE while he stood in it, so it never counted and checkpoint 4 and 5 never opened — the attempt is NO-GO and the checkpoint share is below one half (had the order not held it would be complete)."
+ },
+ "entities": {}
+}

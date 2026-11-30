@@ -2285,7 +2285,7 @@ root, ContentLayout's one walk-up) and disposes the endpoint with the debug API 
 
 
 
-## 39. Navigation level 2 — N-3 / N-4: the checkpoints IN ORDER and the FORBIDDEN AREA, READY-TO-BUILD *(CE-4763; R-4303 D-3; trainee design T-108, T-109, Q-41)*
+## 39. Navigation level 2 — N-3 / N-4: the checkpoints IN ORDER and the FORBIDDEN AREA, BUILT *(CE-4763; R-4303 D-3; trainee design T-108, T-109, Q-41)*
 
 **INVENTORY (§39):**
 - `search_graph` `.*(ReachArea|HoldArea|QuietArea|ClearArea).*` Class → 16 results, all presence or enemy kinds. ⛔ None says "never enter".
@@ -2474,3 +2474,20 @@ graph TD
 - `Cgf_TrainingHttp_OffByDefault` and `Cgf_TrainingHttp_StartsOnThePort`.
 - The editor's three §38 rails, unchanged, over the moved composition.
 - `TrainingHostForwarder_ResolvesEveryCall`.
+
+⭐ **§39 AS BUILT (`2026-11-30`, CE-4763)** — **NV-1** `AvoidAreaBehavior` (`Brains/Objectives/`, a mirror of `ReachAreaBehavior`): `ObjectiveCensus.MenInside` ≥ 1 ⇒ `Settle(Failed, "<n> men inside")`, else Active with the reason
+"never entered" written only on a change; `ObjectiveHost.Frame.Evaluate` is `Closed == 0 && State == Active`, so Failed is final (verified by `AvoidArea_FailedIsFinal`, also through the close). Registered in `BehaviorNames.AvoidArea`,
+`AvoidAreaParamsJsonDto {common, area}`, `ObjectiveStateKeepers.KeepAvoidArea`, `RuleGallery` ("Avoid an area", after "Reach an area") and `ObjectiveRules.CloseRuleOf` (→ `JudgedAtEnd`); `search_graph`/`search_code` for
+`"Protect"` found no other list of kinds (the HUD's `ConductKinds` is deliberately left: a forbidden area stays a visible objective). Rails in `ScenarioRulesTests.AvoidArea.cs` (the existing objective rail class): the 4 named ones, each green plain AND under
+`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`; 🔴 red-proof: inverting the inside test reddens all four. `SteadyFrame_ZeroAlloc` compares against the SAME world without the objective — the rail's own `Tick` allocates 128 B/tick
+(measured equal for none / ReachArea / AvoidArea), so the objective adds exactly 0 B. Also `CloseRuleOf` (+1 assert), `RuleEditorR5cTests` (gallery list) and the offered-behaviours golden (+`AvoidArea` on the Objective type; ⚠ that golden is
+ALSO stale from another lane — `BackOut` etc. are missing, the test was already red before this change and stays red). **NV-2/NV-3** N-3 / N-4 are copies of N-1 / N-2 pointing at a SIBLING macro library `macros/evaluation/navigation-level2/Default` (the
+Default macro's three checkpoints are fixed in the file, so its args cannot name a forbidden area; same file shape): five required `ReachArea` circles (CP2…CP5 `startActive: false`), a required `AvoidArea` (centre local (-18, 8), 12 m off the CP2→CP3 line), `TimeTo` (target 240 s)
+and indicators `cp-reached`, `course-time`, `forbidden` (skill `navigation.discipline`). N-3's limit is 1200 s, N-4's 300 s. ⚠ **FINDING — the order triggers name their targets by KEY (`"target": "@Checkpoint2"`), not by GUID:** a macro's `do` step args are not walked by the
+expander's reference remap (only typed `when` leaves are), so a local GUID there never resolves (`no entity with GUID … here ()`, measured). The key resolves through the live scope, which is world-global — so with TWO trainees deployed at once the second instance's triggers
+would target the first's checkpoints. A fix is an engine change (walk step args by the action's params type in `EntityRefRemap`, applier-aware so scenario LOAD still leaves them for runtime) — not done; asked of the coordinator. **NV-4** `tr-nav-forbidden-area` (N-3: detour through the area ⇒ NO-GO although `cp-reached` is complete, `forbidden` < 0.5),
+`tr-nav-order` (N-4: stands in CP3 first, then 1, 2, 4, 5 ⇒ CP3 never counted, share < 0.5, NO-GO at the limit) and `tr-nav-level2-go` (level 1 + N-4 seeded by the history do-row ⇒ GO, `forbidden` > 0.9, level 2 held), all on `test-town`, no golden (as `tr-nav-go`). ⚠ Not as §39 drew them: the checks cannot
+name the run-time objective entities (`field` cues are validated against the HOST scenario's units at load), so "AvoidArea Failed at once" and "CP3 Inactive" are judged through their consequence (the indicators / outcome at the end); the at-once and Inactive facts themselves are the unit rails'.
+Runs (`scripts/scenario-regression.sh`, one at a time): tr-nav-go PASS · tr-nav-level-unlock PASS · tr-nav-forbidden-area PASS · tr-nav-order PASS · tr-nav-level2-go PASS. `stepped-hash.py --threads 1,4,8` on `training/navigation/nav-n3-five-checkpoints`: STATE EQUAL (the script runs the scenario as a
+plain preview with `--dll` pointed at the Debug runner — no Release runner was built here — and no trainee deploys, so only 6 entities and no objective instances are hashed: it proves the scenario loads and steps equally, not the objectives). Hrot.Training.Tests 129 pass; EntityTypeCatalogTests 46 pass. No ids allocated.
+
