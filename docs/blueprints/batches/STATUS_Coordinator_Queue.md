@@ -31,6 +31,8 @@ Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKI
 
 - `2026-11-30`: fixed the backend-merge red `BinocularsParamsJsonDto.Zoom` (property → field, CE-3184) — `4d0b2fb472`.
 
+- `2026-11-30 02:05` (self-wake-up) — `NOTE_Backend_To_Coordinator_Training_Station_Record` (on `backend`): `FileStationCatalog` + `TrainingEquipment.Read` already ARE the one station record — matches the decision taken at the merge (U-1 dropped). Backend's `0a942ac02c` CE-4733: a lost station closes his evaluation through `TraineeEvaluation.CloseFor` (§31). No action.
+
 ## 4. Notes sent / received
 - sent: `NOTE_Coordinator_To_Backend_Training_Service.md` (H-1), `NOTE_Coordinator_To_Backend_Training_Station_Catalog.md`, `NOTE_Coordinator_To_Backend_Training_Grammar.md` (H-2)
 
