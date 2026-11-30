@@ -77,7 +77,7 @@ namespace Fdp.Toolkit.Combat
             float speed = v.Length();
             if (speed <= 0f) return a;
             float drag = k * G7Cd(speed / SpeedOfSound) * speed;
-            return a;
+            return a - v * drag;
         }
 
         /// <summary>⭐ The flight over <paramref name="dt"/>: RK4 in equal substeps of at most <see cref="MaxSubstep"/>. Returns the displacement; <paramref name="v"/>

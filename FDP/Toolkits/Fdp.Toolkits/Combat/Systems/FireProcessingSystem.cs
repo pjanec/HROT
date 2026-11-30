@@ -412,6 +412,16 @@ namespace Fdp.Toolkit.Combat.Systems
                     RangeLimitM      = pellets > 1 && firedMount != null && firedMount.Category != Fdp.Toolkit.Tkb.Domain.WeaponCategory.SmokeDischarger
                                        ? firedMount.Range : 0f,   // ⭐ CE-2436 AU-7 — a pellet is spent past its range; ⭐ CE-4670 — a discharger's Range is where it BURSTS (its fuze), never a limit
                 };
+                // ⭐⭐ SD-S7 R-2 (CE-4784; §3.13g-B2 B2-6, D-194 / D-199) — a HUMAN-aimed single round whose ammo × weapon states a G7 coefficient flies the POINT-MASS
+                //   trajectory (gravity + drag); every other round — every AI round — is untouched (Flight 0)
+                if (evt.Human != 0 && pellets <= 1 && missile == null && (warheadBits & WarheadRound.Arc) == 0 && firedMount != null
+                    && repo.HasSingletonManaged<ITkbDatabase>()
+                    && Fdp.Toolkit.Combat.PointMass.G7BcOf(repo.GetSingletonManaged<ITkbDatabase>(), firedMount, roundType == ammo ? ammo : mountAmmo) is > 0f and var bc)
+                {
+                    projectile.Flight = 1;
+                    projectile.DragK = Fdp.Toolkit.Combat.PointMass.DragK(bc);
+                    projectile.TrueVelocity = velocity;
+                }
                 repo.AddComponent(bullet, projectile);
 
                 // ⭐⭐ LR-2 (§8.5, R-271) — a VISIBLE round (its munition has a look: a shell, a bomb, a grenade, a rocket, a missile, a
