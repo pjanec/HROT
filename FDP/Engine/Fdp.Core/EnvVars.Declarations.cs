@@ -171,6 +171,7 @@ namespace Fdp.Core
         public static readonly EnvVar HrotScaleRig = new("HROT_SCALE_RIG", EnvCategory.Test, "0|1", "0", "run the scale rig rail", "DESIGN_Scale_Rig.md");
         public static readonly EnvVar HrotScaleRigArgs = new("HROT_SCALE_RIG_ARGS", EnvCategory.Test, "string", "--terrain scale-1 --men 1000 --vehicles 50 --aircraft 10", "scale rig rail: node arguments", "");
         public static readonly EnvVar FdpRunPerfTests = new("FDP_RUN_PERF_TESTS", EnvCategory.Test, "0|1", "0", "run the perf tests", "");
+        public static readonly EnvVar HrotWriteTrainingEquipment = new("HROT_WRITE_TRAINING_EQUIPMENT", EnvCategory.Test, "0|1", "0", "EquipmentRails rewrites the dev training equipment files (training/stations.json, training/equipment/replicas.json) through the one serializer", "DESIGN_Training_Stations_And_Equipment.md");
 
         // ── Tools and non-variables ──
         public static readonly EnvVar HrotReachPerSystem = new("HROT_REACH_PER_SYSTEM", EnvCategory.Tool, "string", "", "reach analysis tool: per-system report specification", "N3_Shared_State_Per_System.md");
