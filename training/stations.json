@@ -53,7 +53,8 @@
         "spawn": {
           "tests/tr-cabin-checkin": "@Start",
           "tests/tr-cabin-checkout-one": "@Start",
-          "tests/tr-cabin-last-out": "@Start"
+          "tests/tr-cabin-last-out": "@Start",
+          "tests/tr-cabin-second-finds-vehicle": "@Start"
         },
         "placed": null
       },
