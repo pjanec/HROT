@@ -990,7 +990,9 @@ public sealed class ScenarioChecksTests
             // the cue forms read it through the service core
             object? Read(string path, Hrot.Editor.Director.TrainingAnswers? a = null) => Hrot.Editor.Director.TrainingPath.Read(host, a ?? new Hrot.Editor.Director.TrainingAnswers(), Hrot.Editor.Director.TrainingPath.Parse(path));
             Assert.Equal(1, ((JsonNode)Read("trainee(dev-trainee-1).level(navigation)")!).GetValue<int>());
-            Assert.Equal("N-1", ((JsonNode)Read("trainee(dev-trainee-1).recommended")!).GetValue<string>());
+            // ⭐ weakest-skill (nav-basic): the levelSet holds level 1 ⇒ part 2 opens; N-3 (CE-4763's scenario, in the catalogue since then) trains a skill he
+            //   never practised (need 1.0) and outranks N-1 (its skills at ~0.78, need ~0.22). Before CE-4763 N-3 had no header, so N-1 was the answer.
+            Assert.Equal("N-3", ((JsonNode)Read("trainee(dev-trainee-1).recommended")!).GetValue<string>());
             double prof = ((JsonNode)Read("trainee(dev-trainee-1).step(N-1).proficiency")!).GetValue<double>();
             Assert.InRange(prof, 0.77, 0.79);                                                           // the MIN of its skills: pace 1.0 → 0.3 (the N-2 no-go's default score) by α 0.3, faded 25 h
             Assert.Equal(0.6, ((JsonNode)Read("trainee(dev-trainee-1).lastAttempt.indicator(cp-reached).score")!).GetValue<double>());
