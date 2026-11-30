@@ -80,20 +80,20 @@ namespace Hrot.SimHost.Tests
             n.Input(sensor: 1);
             n.Tick();
             Assert.False(n.W.HasComponent<DeviceSensor>(n.D));                           // the plain binoculars: no mode to switch
-            Assert.Equal(LaserSensor.Eye, DeviceSensors.Of(n.W, n.D));
+            Assert.Equal(ViewSensor.Eye, DeviceSensors.Of(n.W, n.D));
 
             n.W.SetComponent(n.D, new DeviceInfo { DeviceType = Hrot.Map.Common.TkbEntityTypes.Device_ThermalBinoculars, Behavior = plain.Behavior });
             n.Input(sensor: 1);
             n.Tick();                                                                   // first tick of a type with modes: DAY (no press since the last frame)
-            Assert.Equal(LaserSensor.Eye, n.W.GetComponentRO<DeviceSensor>(n.D).Mode);
+            Assert.Equal(ViewSensor.Eye, n.W.GetComponentRO<DeviceSensor>(n.D).Mode);
             n.Input(sensor: 2);
             n.Tick();
-            Assert.Equal(LaserSensor.Thermal, DeviceSensors.Of(n.W, n.D));             // its SENSOR press ⇒ THERMAL
+            Assert.Equal(ViewSensor.Thermal, DeviceSensors.Of(n.W, n.D));             // its SENSOR press ⇒ THERMAL
             n.Tick();                                                                   // the same frame re-read: no press
-            Assert.Equal(LaserSensor.Thermal, DeviceSensors.Of(n.W, n.D));
+            Assert.Equal(ViewSensor.Thermal, DeviceSensors.Of(n.W, n.D));
             n.Input(sensor: 3);
             n.Tick();
-            Assert.Equal(LaserSensor.Eye, DeviceSensors.Of(n.W, n.D));                 // the next ⇒ DAY
+            Assert.Equal(ViewSensor.Eye, DeviceSensors.Of(n.W, n.D));                 // the next ⇒ DAY
             for (int i = 0; i < 3; i++) n.Tick();
             long before = GC.GetAllocatedBytesForCurrentThread();
             for (int i = 0; i < 50; i++) DeviceSensors.Follow(n.W, n.D, 0);

@@ -4,7 +4,7 @@ namespace Fdp.Toolkit.Behavior.Devices
 {
     /// <summary>⭐ SD-S6a (docs/designs/devices/DESIGN_Simulated_Devices.md §3.8a D-158) — what looks at a laser: the naked eye, an image-intensifier
     /// night-vision tube, a thermal (8–12 µm) imager. A map maps its <c>SceneSensor</c> onto this; AI perception and the IG will too.</summary>
-    public enum LaserSensor : byte { Eye = 0, NightVision = 1, Thermal = 2 }
+    public enum ViewSensor : byte { Eye = 0, NightVision = 1, Thermal = 2 }
 
     /// <summary>⭐ SD-S6a (§3.8a D-159) — the values of <see cref="LaserPointing.Band"/>.</summary>
     public static class LaserBands
@@ -41,10 +41,10 @@ namespace Fdp.Toolkit.Behavior.Devices
         /// D-159 — how well <paramref name="sensor"/> sees <paramref name="band"/>, 0…1: band 0 (visible) eye 1 · NV 1; band 1 (eye-safe rangefinder)
         /// nothing; band 2 (designator) NV 0.25 only; band 3 (near-IR pointer) NV 1 only; thermal nothing. An unknown band: nothing.
         /// </summary>
-        public static float Table(byte band, LaserSensor sensor)
+        public static float Table(byte band, ViewSensor sensor)
         {
-            if (sensor == LaserSensor.Thermal) return 0f;
-            bool nv = sensor == LaserSensor.NightVision;
+            if (sensor == ViewSensor.Thermal) return 0f;
+            bool nv = sensor == ViewSensor.NightVision;
             return band switch
             {
                 LaserBands.Visible => 1f,
@@ -68,7 +68,7 @@ namespace Fdp.Toolkit.Behavior.Devices
         }
 
         /// <summary>D-160 — the beam's scatter at its origin, 0…1: <c>table × power × aerosol</c>.</summary>
-        public static float Beam(byte band, float power, LaserSensor sensor, float aerosol)
+        public static float Beam(byte band, float power, ViewSensor sensor, float aerosol)
             => Table(band, sensor) * Math.Clamp(power, 0f, 1f) * Math.Clamp(aerosol, 0f, 1f);
 
         /// <summary>D-160 — how much of the beam's scatter is left <paramref name="distanceM"/> along it: <c>exp(−d / visibility)</c> (1 with no weather).</summary>
@@ -76,7 +76,7 @@ namespace Fdp.Toolkit.Behavior.Devices
             => visibilityM > 0f && !float.IsInfinity(visibilityM) ? MathF.Exp(-MathF.Max(0f, distanceM) / visibilityM) : 1f;
 
         /// <summary>D-160 — the spot's brightness, 0…1: <c>table × strength</c> (<see cref="LaserSpotPoint.Strength"/>) — a surface return, no aerosol.</summary>
-        public static float Spot(byte band, float strength, LaserSensor sensor)
+        public static float Spot(byte band, float strength, ViewSensor sensor)
             => Table(band, sensor) * Math.Clamp(strength, 0f, 1f);
     }
 }

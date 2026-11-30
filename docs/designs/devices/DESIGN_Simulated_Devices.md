@@ -597,7 +597,7 @@ cycle, `BoundSource`, the FOV, the frames' `Viewed` and look, LMB as the device'
 ```mermaid
 classDiagram
   class LaserVisibility { <<NEW static, Fdp.Toolkits, pure, 0 B>> Beam(band, power, sensor, aerosol) · Spot(band, strength, sensor) · Aerosol(weather) }
-  class LaserSensor { <<NEW enum>> Eye · NightVision · Thermal }
+  class ViewSensor { <<NEW enum>> Eye · NightVision · Thermal }
   class LaserPointing { <<existing S1c>> On · Band · Power · Direction · Seq }
   class LaserSpot { <<existing S1c>> Points ≤ 4 (point, range, strength) · Preview }
   class DevicePoses { <<existing>> TryWorld — the beam's origin and frame }
@@ -610,7 +610,7 @@ classDiagram
   LaserLayer3D ..> DevicePoses
   LaserLayer3D ..> LaserVisibility
   LaserLayer3D ..> SceneSensors
-  LaserVisibility ..> LaserSensor
+  LaserVisibility ..> ViewSensor
   LaserVisibility ..> WeatherSample : aerosol
   MapInteractionPack --> LaserLayer3D : attaches, every host
 ```
@@ -619,7 +619,7 @@ classDiagram
 reads only replicated, recorded components, so pause and replay are right for free.*
 
 **SD-S6a AS BUILT** *(ui, `2026-11-28`; mockup [`mockups/laser-beam-visual.svg`](mockups/laser-beam-visual.svg))* — matches the class diagram above: `LaserVisibility` +
-`LaserSensor` + `LaserBands` (`FDP/Toolkits/Fdp.Toolkits/Behavior/Devices/LaserVisibility.cs`), `LaserLayer3D` (`Hrot/Engine/Hrot.Presentation/Effects/LaserLayer3D.cs`),
+`ViewSensor` + `LaserBands` (`FDP/Toolkits/Fdp.Toolkits/Behavior/Devices/LaserVisibility.cs`), `LaserLayer3D` (`Hrot/Engine/Hrot.Presentation/Effects/LaserLayer3D.cs`),
 added by `MapInteractionPack.AttachMapLayers` right after `ProjectileLayer` (and on `MapLayers.Lasers`). Where the build had to choose:
 
 | # | as built | why |
@@ -933,7 +933,7 @@ through the same one-pending-pick broker the entity list uses; the form never ta
 
 ```mermaid
 classDiagram
-  class DeviceSensor { <<NEW component, id 107>> LaserSensor Mode }
+  class DeviceSensor { <<NEW component, id 107>> ViewSensor Mode }
   class DeviceSensors { <<NEW, Fdp.Toolkits>> ModesOf(DeviceDefDto) · Of(w, device) · Step(modes, now, presses) · Follow(w, self, presses) }
   class DeviceDefDto { <<existing>> + List~string~ Sensors }
   class BinocularsBehavior { <<existing>> + SENSOR press → DeviceSensors.Follow }
@@ -952,7 +952,7 @@ same label and the same sensor mode the 3-D station shows.
 | # | as built | note / deviation |
 |---|---|---|
 | CE-11080 | the view source's label / short name / glyph / colour is `Hrot.Look.Devices.DeviceSources.Of` (`SourceLook`, `SourceGlyph`, the kit's `Rgba` colours); `PossessionStation.SourceLook` maps it onto its FontAwesome glyphs and raylib colours | ⭐ `Hrot.Look` (the shared look library, no renderer reference — its rail), not Fdp.Toolkits: the rule reads `BehaviorNames` and `TkbEntityTypes` (Hrot) |
-| CE-11081 (D-71's DATA half) | `DeviceSensor { LaserSensor Mode }` (component 107), written by the device's own logic through ONE rule `DeviceSensors.Follow` from its type's `DeviceDefDto.Sensors` (TKB data, in step order; the first is the start); a `SENSOR` button steps it, wrapping; absent = the eye. The new type **Thermal binoculars (651)**: the binoculars' behaviour + `SENSOR` (key O), `Sensors = Day, Thermal` | ⚠ **a component of its own, not the handoff's `DevicePose.Sensor`**: 📐 ≈ 40 device goldens hash `DevicePose`'s bytes, and a device with no modes must not move them — the component exists only on a type with modes. ⚠ the mode reuses the toolkit's viewer-sensor enum `LaserSensor` (D-158: "the viewer's sensor") — no fourth enum. ⏳ HROT's own view following it (D-71's VIEW half) is not built; ⚠ 649 was taken by backend's `Device_Rifle`, hence 651 |
+| CE-11081 (D-71's DATA half) | `DeviceSensor { ViewSensor Mode }` (component 107), written by the device's own logic through ONE rule `DeviceSensors.Follow` from its type's `DeviceDefDto.Sensors` (TKB data, in step order; the first is the start); a `SENSOR` button steps it, wrapping; absent = the eye. The new type **Thermal binoculars (651)**: the binoculars' behaviour + `SENSOR` (key O), `Sensors = Day, Thermal` | ⚠ **a component of its own, not the handoff's `DevicePose.Sensor`**: 📐 ≈ 40 device goldens hash `DevicePose`'s bytes, and a device with no modes must not move them — the component exists only on a type with modes. ⚠ the mode reuses the toolkit's viewer-sensor enum (D-158: "the viewer's sensor") — no fourth enum; ⭐ renamed `LaserSensor` → **`ViewSensor`** by Roslyn (71 references, 6 files), since it is now the device's sensor mode as well as the laser rule's input. ⏳ HROT's own view following it (D-71's VIEW half) is not built; ⚠ 649 was taken by backend's `Device_Rifle`, hence 651 |
 
 Rails: `DeviceSourcesTests.CE11080_*` (Hrot.Look.Tests — no UI) · `PossessionStationTests.DeviceView` (the strip unchanged) · `BinocularsBehaviorTests.CE11081_AThermalDevice_*` (Thermal after the press, Day after the next, the plain binoculars untouched, 0 B).
 

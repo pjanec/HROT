@@ -19,11 +19,11 @@ namespace Fdp.Toolkit.Behavior.Tests
         [InlineData((byte)9, 0f, 0f, 0f)]
         public void D159_TheBandBySensorTable(byte band, float eye, float nv, float thermal)
         {
-            Assert.Equal(eye, LaserVisibility.Table(band, LaserSensor.Eye));
-            Assert.Equal(nv, LaserVisibility.Table(band, LaserSensor.NightVision));
-            Assert.Equal(thermal, LaserVisibility.Table(band, LaserSensor.Thermal));
+            Assert.Equal(eye, LaserVisibility.Table(band, ViewSensor.Eye));
+            Assert.Equal(nv, LaserVisibility.Table(band, ViewSensor.NightVision));
+            Assert.Equal(thermal, LaserVisibility.Table(band, ViewSensor.Thermal));
             // the beam and the spot follow the table: zero where it is zero, whatever the power, haze or strength
-            foreach (var s in new[] { LaserSensor.Eye, LaserSensor.NightVision, LaserSensor.Thermal })
+            foreach (var s in new[] { ViewSensor.Eye, ViewSensor.NightVision, ViewSensor.Thermal })
             {
                 float t = LaserVisibility.Table(band, s);
                 Assert.Equal(t, LaserVisibility.Beam(band, 1f, s, 1f), 5);
@@ -62,9 +62,9 @@ namespace Fdp.Toolkit.Behavior.Tests
         [Fact]
         public void D160_TheBeam_ScalesWithPowerAndHaze_AndFadesAlongIt()
         {
-            Assert.Equal(0.5f * 0.4f, LaserVisibility.Beam(LaserBands.Visible, 0.5f, LaserSensor.Eye, 0.4f), 5);
-            Assert.Equal(0.25f * 0.4f, LaserVisibility.Beam(LaserBands.Designator, 1f, LaserSensor.NightVision, 0.4f), 5);
-            Assert.Equal(1f, LaserVisibility.Beam(LaserBands.Visible, 3f, LaserSensor.Eye, 2f), 5);   // clamped
+            Assert.Equal(0.5f * 0.4f, LaserVisibility.Beam(LaserBands.Visible, 0.5f, ViewSensor.Eye, 0.4f), 5);
+            Assert.Equal(0.25f * 0.4f, LaserVisibility.Beam(LaserBands.Designator, 1f, ViewSensor.NightVision, 0.4f), 5);
+            Assert.Equal(1f, LaserVisibility.Beam(LaserBands.Visible, 3f, ViewSensor.Eye, 2f), 5);   // clamped
             Assert.Equal(1f, LaserVisibility.FadeAlong(0f, 1_000f), 5);
             Assert.Equal(MathF.Exp(-1f), LaserVisibility.FadeAlong(1_000f, 1_000f), 5);
             Assert.True(LaserVisibility.FadeAlong(500f, 1_000f) > LaserVisibility.FadeAlong(900f, 1_000f));
@@ -76,9 +76,9 @@ namespace Fdp.Toolkit.Behavior.Tests
         public void D160_TheSpot_IsTableTimesStrength()
         {
             float strength = LaserSpots.StrengthAt(1f, 1_000f);   // ½
-            Assert.Equal(strength, LaserVisibility.Spot(LaserBands.Visible, strength, LaserSensor.Eye), 5);
-            Assert.Equal(0.25f * strength, LaserVisibility.Spot(LaserBands.Designator, strength, LaserSensor.NightVision), 5);
-            Assert.Equal(0f, LaserVisibility.Spot(LaserBands.Designator, strength, LaserSensor.Eye));
+            Assert.Equal(strength, LaserVisibility.Spot(LaserBands.Visible, strength, ViewSensor.Eye), 5);
+            Assert.Equal(0.25f * strength, LaserVisibility.Spot(LaserBands.Designator, strength, ViewSensor.NightVision), 5);
+            Assert.Equal(0f, LaserVisibility.Spot(LaserBands.Designator, strength, ViewSensor.Eye));
         }
 
         /// <summary>0 B: the rule allocates nothing.</summary>
@@ -86,11 +86,11 @@ namespace Fdp.Toolkit.Behavior.Tests
         public void TheRule_AllocatesNothing()
         {
             float sink = 0f;
-            for (int i = 0; i < 100; i++) sink += LaserVisibility.Beam((byte)(i & 3), 1f, (LaserSensor)(i % 3), LaserVisibility.Aerosol(1_000f + i, 0.9f)) + LaserVisibility.FadeAlong(i, 2_000f);
+            for (int i = 0; i < 100; i++) sink += LaserVisibility.Beam((byte)(i & 3), 1f, (ViewSensor)(i % 3), LaserVisibility.Aerosol(1_000f + i, 0.9f)) + LaserVisibility.FadeAlong(i, 2_000f);
             long before = GC.GetAllocatedBytesForCurrentThread();
             for (int i = 0; i < 10_000; i++)
-                sink += LaserVisibility.Beam((byte)(i & 3), 1f, (LaserSensor)(i % 3), LaserVisibility.Aerosol(1_000f + i, 0.9f))
-                        + LaserVisibility.Spot((byte)(i & 3), 0.5f, (LaserSensor)(i % 3)) + LaserVisibility.FadeAlong(i, 2_000f);
+                sink += LaserVisibility.Beam((byte)(i & 3), 1f, (ViewSensor)(i % 3), LaserVisibility.Aerosol(1_000f + i, 0.9f))
+                        + LaserVisibility.Spot((byte)(i & 3), 0.5f, (ViewSensor)(i % 3)) + LaserVisibility.FadeAlong(i, 2_000f);
             Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
             Assert.True(sink > 0f);
         }

@@ -65,17 +65,17 @@ public sealed class LaserLayer3DTests
     }
 
     [Theory]
-    [InlineData(LaserBands.Visible, LaserSensor.Eye, true)]
-    [InlineData(LaserBands.Visible, LaserSensor.NightVision, true)]
-    [InlineData(LaserBands.Visible, LaserSensor.Thermal, false)]
-    [InlineData(LaserBands.EyeSafeRangefinder, LaserSensor.Eye, false)]
-    [InlineData(LaserBands.EyeSafeRangefinder, LaserSensor.NightVision, false)]
-    [InlineData(LaserBands.Designator, LaserSensor.Eye, false)]
-    [InlineData(LaserBands.Designator, LaserSensor.NightVision, true)]
-    [InlineData(LaserBands.NearInfrared, LaserSensor.Eye, false)]
-    [InlineData(LaserBands.NearInfrared, LaserSensor.NightVision, true)]
-    [InlineData(LaserBands.NearInfrared, LaserSensor.Thermal, false)]
-    public void D161_WhatIsDrawn_IsWhatTheRuleSees(byte band, LaserSensor sensor, bool seen)
+    [InlineData(LaserBands.Visible, ViewSensor.Eye, true)]
+    [InlineData(LaserBands.Visible, ViewSensor.NightVision, true)]
+    [InlineData(LaserBands.Visible, ViewSensor.Thermal, false)]
+    [InlineData(LaserBands.EyeSafeRangefinder, ViewSensor.Eye, false)]
+    [InlineData(LaserBands.EyeSafeRangefinder, ViewSensor.NightVision, false)]
+    [InlineData(LaserBands.Designator, ViewSensor.Eye, false)]
+    [InlineData(LaserBands.Designator, ViewSensor.NightVision, true)]
+    [InlineData(LaserBands.NearInfrared, ViewSensor.Eye, false)]
+    [InlineData(LaserBands.NearInfrared, ViewSensor.NightVision, true)]
+    [InlineData(LaserBands.NearInfrared, ViewSensor.Thermal, false)]
+    public void D161_WhatIsDrawn_IsWhatTheRuleSees(byte band, ViewSensor sensor, bool seen)
     {
         var f = new Fixture();
         f.Weather(2_000f);
@@ -98,11 +98,11 @@ public sealed class LaserLayer3DTests
     {
         var f = new Fixture(); f.Weather(2_000f);
         f.Emitter(new Vector3(0, 0, 1), LaserBands.Designator);
-        f.Layer.Resolve(LaserSensor.NightVision);
+        f.Layer.Resolve(ViewSensor.NightVision);
         float designatorBeam = f.Layer.Pieces[0].Intensity, designatorSpot = f.Layer.Spots[0].Intensity;
         var g = new Fixture(); g.Weather(2_000f);
         g.Emitter(new Vector3(0, 0, 1), LaserBands.NearInfrared);
-        g.Layer.Resolve(LaserSensor.NightVision);
+        g.Layer.Resolve(ViewSensor.NightVision);
         Assert.Equal(0.25f * g.Layer.Pieces[0].Intensity, designatorBeam, 4);
         Assert.Equal(0.25f * g.Layer.Spots[0].Intensity, designatorSpot, 4);
     }
@@ -113,10 +113,10 @@ public sealed class LaserLayer3DTests
     {
         var f = new Fixture(); f.Weather(20_000f);
         f.Emitter(new Vector3(0, 0, 1), LaserBands.Visible, spotRange: 600f);
-        f.Layer.Resolve(LaserSensor.Eye);
+        f.Layer.Resolve(ViewSensor.Eye);
         float clear = f.Layer.Pieces[0].Intensity, clearSpot = f.Layer.Spots[0].Intensity;
         f.Weather(1_500f, 0.9f);
-        f.Layer.Resolve(LaserSensor.Eye);
+        f.Layer.Resolve(ViewSensor.Eye);
         float hazy = f.Layer.Pieces[0].Intensity;
         Assert.True(hazy > 5f * clear, $"hazy {hazy} vs clear {clear}");
         Assert.Equal(clearSpot, f.Layer.Spots[0].Intensity, 5);
@@ -132,7 +132,7 @@ public sealed class LaserLayer3DTests
         var e = f.Emitter(new Vector3(0, 0, 2), LaserBands.Visible, spotRange: 0f);
         var yaw90 = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI / 2f);
         f.World.AddComponent(e, new DevicePose { Orientation = yaw90 });            // the device turned left: the beam goes +y
-        f.Layer.Resolve(LaserSensor.Eye);
+        f.Layer.Resolve(ViewSensor.Eye);
         Assert.Empty(f.Layer.Spots);
         Assert.NotEmpty(f.Layer.Pieces);
         var dir = Vector3.Normalize(f.Layer.Pieces[0].To - f.Layer.Pieces[0].From);
@@ -140,7 +140,7 @@ public sealed class LaserLayer3DTests
         var p = f.World.GetComponentRO<LaserPointing>(e);
         p.Direction = new Vector3(0, -1, 0);                                      // the pointing turned right, in the device's frame
         f.World.SetComponent(e, p);
-        f.Layer.Resolve(LaserSensor.Eye);
+        f.Layer.Resolve(ViewSensor.Eye);
         dir = Vector3.Normalize(f.Layer.Pieces[0].To - f.Layer.Pieces[0].From);
         Assert.True(dir.X > 0.999f, $"device left × pointing right = forward: {dir}");
     }
@@ -151,11 +151,11 @@ public sealed class LaserLayer3DTests
     {
         var f = new Fixture(); f.Weather(2_000f);
         f.Emitter(new Vector3(0, 0, 1), LaserBands.Visible, preview: true);
-        f.Layer.Resolve(LaserSensor.Eye);
+        f.Layer.Resolve(ViewSensor.Eye);
         Assert.Single(f.Layer.Spots);
         var g = new Fixture(); g.Weather(2_000f);
         g.Emitter(new Vector3(0, 0, 1), LaserBands.Visible, on: false);
-        g.Layer.Resolve(LaserSensor.Eye);
+        g.Layer.Resolve(ViewSensor.Eye);
         Assert.Empty(g.Layer.Pieces); Assert.Empty(g.Layer.Spots);
         Assert.Equal(0, g.Layer.EmittersDrawn);
     }
@@ -167,9 +167,9 @@ public sealed class LaserLayer3DTests
         var f = new Fixture(); f.Weather(2_000f, 0.9f);
         f.Emitter(new Vector3(0, 0, 1), LaserBands.Visible);
         f.Emitter(new Vector3(0, 10, 1), LaserBands.NearInfrared, spotRange: 0f);
-        for (int i = 0; i < 30; i++) { f.Layer.Resolve(LaserSensor.Eye); f.Layer.Resolve(LaserSensor.NightVision); }
+        for (int i = 0; i < 30; i++) { f.Layer.Resolve(ViewSensor.Eye); f.Layer.Resolve(ViewSensor.NightVision); }
         long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 300; i++) { f.Layer.Resolve(LaserSensor.Eye); f.Layer.Resolve(LaserSensor.NightVision); }
+        for (int i = 0; i < 300; i++) { f.Layer.Resolve(ViewSensor.Eye); f.Layer.Resolve(ViewSensor.NightVision); }
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
         Assert.Equal(2, f.Layer.EmittersDrawn);
     }

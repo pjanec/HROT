@@ -9,7 +9,7 @@ namespace Fdp.Toolkit.Behavior.Devices
     /// <summary>
     /// ⭐⭐ CE-11081 (handoff <c>HANDOFF_UiIntegration_To_Ui_Device_And_Thermal_Data_For_Gateway.md</c>; DESIGN_Simulated_Devices D-71 — its DATA half, SD-7 / SD-14 "the
     /// device owns … the sensor mode") — the sensor a device's optic shows now: the eye (day), image-intensifier night vision, or thermal — the viewer's sensor of the
-    /// ONE visibility rule (<see cref="LaserSensor"/>, D-158). Written ONLY by the device's own logic (<see cref="DeviceSensors.Follow"/>, from its <c>SENSOR</c> press);
+    /// ONE visibility rule (<see cref="ViewSensor"/>, D-158). Written ONLY by the device's own logic (<see cref="DeviceSensors.Follow"/>, from its <c>SENSOR</c> press);
     /// present only on a device whose TYPE has more than the eye (<see cref="DeviceDefDto.Sensors"/>) — absent reads as the eye. Unmanaged, recorded, replicated as the
     /// device's other state is. The IG gateway sends it; HROT's own view following it is D-71's view half.
     /// <para>⚠ A component of its own, not a field appended to <see cref="DevicePose"/>: 📐 the device scenarios' goldens hash <c>DevicePose</c>'s bytes (≈ 40 of them),
@@ -21,60 +21,60 @@ namespace Fdp.Toolkit.Behavior.Devices
     public struct DeviceSensor
     {
         /// <summary>The optic's sensor now.</summary>
-        public LaserSensor Mode;
+        public ViewSensor Mode;
     }
 
     /// <summary>⭐⭐ CE-11081 — THE device sensor-mode rule: what modes a device type's optic has (TKB data, <see cref="DeviceDefDto.Sensors"/>, parsed once per type), what a
     /// device shows now, and the step a <c>SENSOR</c> press makes (the modes in order, wrapping). 0 B per steady tick: the parse is cached per thread, a write only on a change.</summary>
     public static class DeviceSensors
     {
-        [ThreadStatic] private static Dictionary<DeviceDefDto, LaserSensor[]>? t_modes;
+        [ThreadStatic] private static Dictionary<DeviceDefDto, ViewSensor[]>? t_modes;
 
         /// <summary>The modes of a device type, in its order (<c>Eye</c> / <c>Day</c>, <c>NightVision</c>, <c>Thermal</c>; case-insensitive; an unknown name is skipped); empty for
         /// a type with none or only the eye (no mode to switch).</summary>
-        public static LaserSensor[] ModesOf(DeviceDefDto? def)
+        public static ViewSensor[] ModesOf(DeviceDefDto? def)
         {
-            if (def == null || def.Sensors.Count == 0) return Array.Empty<LaserSensor>();
-            var cache = t_modes ??= new Dictionary<DeviceDefDto, LaserSensor[]>(ReferenceEqualityComparer.Instance);
+            if (def == null || def.Sensors.Count == 0) return Array.Empty<ViewSensor>();
+            var cache = t_modes ??= new Dictionary<DeviceDefDto, ViewSensor[]>(ReferenceEqualityComparer.Instance);
             if (cache.TryGetValue(def, out var modes)) return modes;
-            var list = new List<LaserSensor>(def.Sensors.Count);
+            var list = new List<ViewSensor>(def.Sensors.Count);
             foreach (var name in def.Sensors)
             {
                 string n = (name ?? "").Trim();
-                LaserSensor m;
-                if (string.Equals(n, "Day", StringComparison.OrdinalIgnoreCase)) m = LaserSensor.Eye;
+                ViewSensor m;
+                if (string.Equals(n, "Day", StringComparison.OrdinalIgnoreCase)) m = ViewSensor.Eye;
                 else if (!Enum.TryParse(n, ignoreCase: true, out m) || !Enum.IsDefined(m)) continue;
                 if (!list.Contains(m)) list.Add(m);
             }
-            modes = list.Count > 1 || (list.Count == 1 && list[0] != LaserSensor.Eye) ? list.ToArray() : Array.Empty<LaserSensor>();
+            modes = list.Count > 1 || (list.Count == 1 && list[0] != ViewSensor.Eye) ? list.ToArray() : Array.Empty<ViewSensor>();
             cache[def] = modes;
             return modes;
         }
 
-        [ThreadStatic] private static Dictionary<long, LaserSensor[]>? t_byType;
+        [ThreadStatic] private static Dictionary<long, ViewSensor[]>? t_byType;
         [ThreadStatic] private static Fdp.Interfaces.ITkbDatabase? t_byTypeOf;
 
         /// <summary>The modes of device type <paramref name="type"/> in the world's TKB, resolved once per type (0 B after — the steady tick does no TKB lookup).</summary>
-        public static LaserSensor[] ModesOf(EntityRepository w, long type)
+        public static ViewSensor[] ModesOf(EntityRepository w, long type)
         {
             var db = w.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>() ? w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() : null;
-            if (db == null) return Array.Empty<LaserSensor>();
-            if (!ReferenceEquals(db, t_byTypeOf) || t_byType == null) { t_byType = new Dictionary<long, LaserSensor[]>(); t_byTypeOf = db; }
+            if (db == null) return Array.Empty<ViewSensor>();
+            if (!ReferenceEquals(db, t_byTypeOf) || t_byType == null) { t_byType = new Dictionary<long, ViewSensor[]>(); t_byTypeOf = db; }
             if (t_byType.TryGetValue(type, out var modes)) return modes;
-            modes = db.TryGetByType(type, out var t) ? ModesOf(t.GetDescriptor<DeviceDefDto>()) : Array.Empty<LaserSensor>();
+            modes = db.TryGetByType(type, out var t) ? ModesOf(t.GetDescriptor<DeviceDefDto>()) : Array.Empty<ViewSensor>();
             t_byType[type] = modes;
             return modes;
         }
 
-        /// <summary>The sensor <paramref name="device"/>'s optic shows now (<see cref="LaserSensor.Eye"/> when it has none).</summary>
-        public static LaserSensor Of(EntityRepository w, Entity device)
+        /// <summary>The sensor <paramref name="device"/>'s optic shows now (<see cref="ViewSensor.Eye"/> when it has none).</summary>
+        public static ViewSensor Of(EntityRepository w, Entity device)
             => !device.IsNull && w.IsAlive(device) && w.IsComponentTypeRegistered<DeviceSensor>() && w.HasComponent<DeviceSensor>(device)
-                ? w.GetComponentRO<DeviceSensor>(device).Mode : LaserSensor.Eye;
+                ? w.GetComponentRO<DeviceSensor>(device).Mode : ViewSensor.Eye;
 
         /// <summary>The mode after <paramref name="presses"/> steps from <paramref name="current"/> through <paramref name="modes"/> (wrapping); a mode not in the list starts at the first.</summary>
-        public static LaserSensor Step(ReadOnlySpan<LaserSensor> modes, LaserSensor current, int presses)
+        public static ViewSensor Step(ReadOnlySpan<ViewSensor> modes, ViewSensor current, int presses)
         {
-            if (modes.Length == 0) return LaserSensor.Eye;
+            if (modes.Length == 0) return ViewSensor.Eye;
             int i = -1;
             for (int k = 0; k < modes.Length; k++) if (modes[k] == current) { i = k; break; }
             if (i < 0) return modes[0];
