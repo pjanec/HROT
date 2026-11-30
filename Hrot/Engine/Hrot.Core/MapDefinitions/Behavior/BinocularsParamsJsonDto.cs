@@ -13,6 +13,6 @@ namespace Hrot.Map.Definitions.Behavior
         public const string BehaviorId = BehaviorNames.DeviceBinoculars;
 
         /// <summary>The starting magnification (×); 0 = the default step.</summary>
-        public float Zoom { get; set; }
+        public float Zoom;
     }
 }
