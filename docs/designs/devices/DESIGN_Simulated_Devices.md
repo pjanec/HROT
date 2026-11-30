@@ -2554,7 +2554,8 @@ intent — the test path and the replica path will differ in the adapter box alo
 
 ##### 3.13g-B2 — R-2 DESIGN: the point-mass flight of a human-aimed round *(backend, `2026-11-30`; CE-4784; D-194 / D-199)*
 
-*build-state: READY-TO-BUILD (the handoff decided D-194 / D-199; this names the classes and the order).*
+*build-state: BUILT `2026-11-30` (`1aa5f4a3a`, `79f125ccb`, `87c7e5f9d`) — the AI-rounds sweep is the last gate. The diagrams below ARE the as-built; the
+deviations are in the table after the proof.*
 
 **INVENTORY:** `search_graph` `.*(Ballistic|Trajectory|Drag|Exterior|FireSolution|Zero).*` (Class) → `BallisticsSystem`, `BallisticProjectile`,
 `FireSolution` (the vacuum arc solver of indirect fire: `TryArc`), `LeadAim`, `AmmoWeaponBallisticsDto`; nothing integrates drag. Grep `Gravity \*`: the ONE
@@ -2619,6 +2620,15 @@ drop below the sight line 0 / 0.478 / 1.965 m and time of flight 0.114 / 0.391 /
 ⛔ the first guessed bands (0.20–0.40 m at 300 m) were too tight, and replaced by the validated model's values; ④ an uphill 30° shot hits HIGH of a horizontal-zeroed hold (the rifleman's rule), a canted rifle (30°) moves
 the 300 m impact sideways toward the cant; ⑤ the result is the same for dt = 1/30, 1/60, 1/144 within 1 cm (the substeps); ⑥ an AI round is unchanged;
 0 B per tick. `dv-rifle-crosshair` gains a 300 m face.
+
+| as built — ⛔ = differs from the text above | file |
+|---|---|
+| `PointMass` (`G7Cd`, `DragK`, `Acceleration`, `Step`, `Fly`, `ZeroAngle`, `G7BcOf` — the ammo × weapon lookup, the `FireSolution.ChargesOf` rule); gravity IS `CombatConstants.Gravity` (one value) | `Fdp.Toolkits/Combat/PointMass.cs` |
+| the zero on the brain: `RifleDevices.ZeroAngle(w, man, device)` — the man's mount 0 (`MuzzleVelocity`, `AmmoGuid`) + the device type's `ZeroRangeM` (default 100) — and `RifleDevices.BorePoint(w, device, out p, zeroAngle)` turns `(cos θ, 0, sin θ)` by the device's world rotation | `WeaponDeviceAim.cs`, `OperatorControlBehavior.cs` |
+| the muscle: a `Human` single round (no pellets, no missile, no arc) with a G7 profile ⇒ `Flight 1`, `DragK`, `TrueVelocity`; the flight step replaces the arc's gravity line for it, and it lives `ArcRoundLifetimeTicks` | `FireProcessingSystem.cs`, `BallisticsSystem.cs` |
+| ⭐ 📐 the soldier's rifle (`UrbanCombatTkbCatalog.RifleMuzzleVelocity`) is **800 m/s**, not the 930 of the reference ammo: zero 0.84 mrad, **0.66 m low at 300 m** (0.48 m at 930). ⇒ the scenario's 300 m row judges a strike BELOW the face (ring 0) — the measured physics, not a guessed band | `scripts/gen-devices-scenarios.py` |
+| ⚠ the published check is a TIME OF FLIGHT (RWS: 115 / 567 ms at 100 / 400 m); no published DROP table for this exact zero was found, so the drops are the validated model's | `PointMassBallisticsTests` |
+| ⚠ found on the way: test fixture `NoSaveVelocity` (Toolkits) held 293 = `DriveControl` (CE-4748) ⇒ "Component ID collision" by test order ⇒ moved to 8 | `TestComponents.cs` |
 
 **Scenarios:** `dv-rifle-crosshair` (the scripted station: SAFE refused · SINGLE one round, human, ring ≥ 8 · STEADY < 0.5 mil · AUTO a burst) ·
 `dv-rifle-window` (the windowed twin: menu possess · B · LMB on SAFE · Y · LMB · P · LMB in POINT fires nothing).

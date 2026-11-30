@@ -620,6 +620,15 @@ press **B** (Shift+B back) to bind your view to each device he operates, then cl
   `dv-ltd-linked` (into the designator)
 - **Stacked devices:** a device mounted on another turns with it — one look drives both. ▶ ✅ `dv-stacked-devices`
 
+**The rifle device** *(SD-S7, backend — CE-4783 / CE-4784)*
+- **A trainee's rifle, through the whole chain:** the device has a TRIGGER and a MODE lever (SAFE · SINGLE · AUTO); its view opens in WEAPON mode
+  (the mouse aims, LMB is the trigger, P switches to POINT); the man's own brain fires HIS rifle along the device's bore line as a HUMAN shot — no
+  simulated spread: his hold is the only error, and STEADY on the HUD measures it. A press on SAFE or in a pause fires nothing.
+  ▶ ✅ `dv-rifle-crosshair` (also under the parallel checks; the same golden at 1 / 4 / 8 threads) · ✅ `dv-rifle-window` (the real UI, windowed)
+- **True ballistics for a human-aimed round:** gravity and G7 drag integrated every tick, the zero solved by the same integrator (validated against a
+  published SS109 / M855 sheet within 1.1 %); an uphill shot hits high, a canted rifle moves the impact; AI rounds stay straight.
+  ▶ ✅ `dv-rifle-crosshair`'s 300 m face (aimed at the centre, the round drops 0.66 m and strikes below the scoring face) · ⏳ the AI-rounds sweep
+
 **Seen by others** *(SD-S6a, ui)*
 - **The laser beam and its spots on every 3-D map**, as each viewer's sensor would see them: a visible laser to the eye, the designator faint and a
   near-infrared pointer bright under night vision, nothing in thermal, the eye-safe rangefinder by nobody; brighter in haze.
