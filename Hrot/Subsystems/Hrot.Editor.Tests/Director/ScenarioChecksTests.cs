@@ -1132,6 +1132,19 @@ public sealed class ScenarioChecksTests
         Assert.Null(world.TraineeManById("ci-none"));
     }
 
+    /// <summary>⭐ LV-3 (backend) — <c>trainee:&lt;row&gt;/device:&lt;n&gt;</c>: the row is the check-in's, n its 1-based device; the man himself is device 0; a bad
+    /// number is -1 (resolves to nothing). The end-to-end resolution is judged by <c>tr-checkin-spawn</c> ④.</summary>
+    [Fact]
+    public void LV3_ATraineeDeviceRef_SplitsIntoTheRowAndTheDevice()
+    {
+        Assert.Equal("ci", Hrot.Editor.Director.TraineeRef.CheckInOf("trainee:ci/device:2"));
+        Assert.Equal(2, Hrot.Editor.Director.TraineeRef.DeviceOf("trainee:ci/device:2"));
+        Assert.Equal("flow(1)", Hrot.Editor.Director.TraineeRef.CheckInOf("trainee:flow(1)"));
+        Assert.Equal(0, Hrot.Editor.Director.TraineeRef.DeviceOf("trainee:flow(1)"));
+        Assert.Equal(-1, Hrot.Editor.Director.TraineeRef.DeviceOf("trainee:ci/device:0"));
+        Assert.Equal(-1, Hrot.Editor.Director.TraineeRef.DeviceOf("trainee:ci/device:x"));
+    }
+
     /// <summary>
     /// ⭐ TG-5 — every verify run gets a FRESH training host: a temp copy of the NAS training tree (definitions and the DEV roster — never an attempt, an event or a
     /// real trainee), a fresh service, the clock FROZEN at 2026-01-01T00:00:00Z; a second run sees no check-in of the first and the clock reads the fixed start; the

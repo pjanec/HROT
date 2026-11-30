@@ -86,7 +86,7 @@ Everything else is the product's own path, so a test that passes has exercised t
 | FS-G5 | ⭐⭐ **stations 2…N** | `ScriptedStation` per station id; `possess` / `control` / `view` / `body` take `station: n`. ⭐ Editor tier only, as station 1 is today | §4.4, §4.5 |
 | FS-G6 | ⭐⭐ **fake replica** | `{"replica": {"id": "R-0417", "press": "Trigger"}}` · `{"axis": {"Throttle": 0.6}, "for": 3}` · `{"drop": true}` (the feed stops) — events enter as `DeviceInputSource.Replica`, never as Virtual, so the binding and its priority are tested | §4.3, §4.5 |
 | FS-G7 | ⭐ `on: "view"` expect cue | `{"on": "view", "station": 2, "display": "shared", "source": "vehicleSeat:Commander/hatch"}` and `yawDeg` against an entity's heading | §4.5 |
-| FS-G8 | ⭐ `who` by role | `"who": "trainee:<checkIn name>"` (his man), `"device:<checkIn name>/<seat>"`, `"cabin:<cabin id>"` (the vehicle) — the trainee's man has no authored name | all |
+| FS-G8 | ⭐ `who` by role | `"who": "trainee:<checkIn name>"` (his man), ~~`"device:<checkIn name>/<seat>"`~~ ⛔ SUPERSEDED by LV-3 (`DESIGN_Scenario_Regression.md`): ✅ BUILT as `"trainee:<checkIn name>/device:<n>"` (the n-th device of the check-in, 1-based, from the deploy answer), `"cabin:<cabin id>"` (the vehicle) — the trainee's man has no authored name | all |
 
 ⛔ **Never a tolerant check:** FS-G2 reads the service through `ITrainingService`, the same call the station uses, and never the files on disk (user: *"all
 data access needs to go via API"*).

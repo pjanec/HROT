@@ -345,7 +345,9 @@ namespace Hrot.Editor.Director
                 {
                     // a task cue may name several behaviours: any of them
                     var specs = a.Is is JsonArray many ? many.Select(x => a with { Is = x?.DeepClone() }) : new[] { a };
-                    if (_w.World is { } world) return Lasted(c, -1, specs.Any(s => AnchorBook.HoldsFor(s, world, _w.Units, _w.BehaviourName))) ? _rel : null;
+                    // ⭐ CE-4732 (backend, cross-lane) — "trainee:<row>" is no NAME the world's unit table knows (the man exists only after the check-in):
+                    //   it is resolved by UnitsNamed and read per unit below, as the field cue reads it. ⛔ Before, a live near / task cue on it read false.
+                    if (_w.World is { } world && !TraineeRef.Is(a.Who ?? "")) return Lasted(c, -1, specs.Any(s => AnchorBook.HoldsFor(s, world, _w.Units, _w.BehaviourName))) ? _rel : null;
                     // ⭐ RT-5 (R-3094) — a world with no repository (the cluster tier reads a node over HTTP): the SAME value comparisons
                     //   (AnchorBook's TaskHolds / SideHolds / HealthHolds / EmbarkHolds / GestureHolds, CE-4117 N6) on the unit's dumped components.
                     //   ⛔ Before, every near / task / side / health / embark / gesture cue silently read false there.
@@ -816,6 +818,16 @@ namespace Hrot.Editor.Director
         internal int? ManOfCheckIn(string row)
             => FlowManOf(row) ?? _w.TraineeMan(row) ?? (TrainingAnswers.CheckIns.TryGetValue(row, out var ci) && ci.Ok ? _w.TraineeManById(ci.Value!.CheckIn) : null);
 
+        /// <summary>⭐ backend (LV-3, DESIGN_Scenario_Regression.md) — the <paramref name="n"/>-th device (1-based) made with <paramref name="man"/>: the one
+        /// deploy client's answer (<c>DeployFlowSystem.DeviceNetIds</c>), held by the station flow that ran him; null when no flow ran him or he has fewer.</summary>
+        private int? DeviceOfMan(int man, int n)
+        {
+            if (n < 1 || _w.TrainingSeats is not { } seats) return null;
+            for (int s = 1; s <= Math.Max(seats.Count, 8); s++)   // the seats are numbered 1…8 (ST2-3)
+                if (seats.ExistingFlow(s) is { } f && f.ManNetId == man) return n <= f.DeviceNetIds.Count ? f.DeviceNetIds[n - 1] : null;
+            return null;
+        }
+
         /// <summary>⭐ CE-4726c — <c>trainee:flow(n)</c>: the man station n's training flow spawned (the flow's own check-in has no row name); null when there is none yet.</summary>
         private int? FlowManOf(string row)
         {
@@ -827,7 +839,10 @@ namespace Hrot.Editor.Director
         {
             if (TraineeRef.Is(who))   // ⭐ CE-4723 (TG-4) — the man a check-in brought, through the world's seam (none yet ⇒ no unit)
             {
-                if (ManOfCheckIn(TraineeRef.CheckInOf(who)) is { } man) yield return man;
+                if (ManOfCheckIn(TraineeRef.CheckInOf(who)) is not { } man) yield break;
+                int device = TraineeRef.DeviceOf(who);
+                if (device == 0) { yield return man; yield break; }
+                if (DeviceOfMan(man, device) is { } d) yield return d;   // ⭐ backend (LV-3) — trainee:<row>/device:<n>
                 yield break;
             }
             // ⭐ R-8335 (agg-behaviors, cross-lane) — a NETWORK ID names the unit too, as the near / task cues already read it (WorldUnits.Resolve): an

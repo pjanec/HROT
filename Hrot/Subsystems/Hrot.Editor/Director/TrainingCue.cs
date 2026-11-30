@@ -16,7 +16,18 @@ namespace Hrot.Editor.Director
     {
         public const string Prefix = "trainee:";
         public static bool Is(string? who) => who is not null && who.StartsWith(Prefix, StringComparison.Ordinal);
-        public static string CheckInOf(string who) => who.Substring(Prefix.Length);
+        public static string CheckInOf(string who) { int slash = who.IndexOf(DeviceInfix, StringComparison.Ordinal); return slash < 0 ? who.Substring(Prefix.Length) : who.Substring(Prefix.Length, slash - Prefix.Length); }
+
+        /// <summary>⭐ backend (LV-3) — <c>trainee:&lt;row&gt;/device:&lt;n&gt;</c>: the n-th device (1-based, the check-in's order) made with his man.</summary>
+        public const string DeviceInfix = "/device:";
+
+        /// <summary>The device's 1-based number, 0 when <paramref name="who"/> names the man himself; -1 when the number does not parse.</summary>
+        public static int DeviceOf(string who)
+        {
+            int slash = who.IndexOf(DeviceInfix, StringComparison.Ordinal);
+            if (slash < 0) return 0;
+            return int.TryParse(who.AsSpan(slash + DeviceInfix.Length), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int n) && n > 0 ? n : -1;
+        }
     }
 
     /// <summary>The answers a run's training do-rows got, by the row's name — what the training cue and a check-out read.</summary>

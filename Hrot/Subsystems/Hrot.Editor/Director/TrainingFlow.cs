@@ -75,6 +75,9 @@ namespace Hrot.Editor.Director
         public Briefing? Briefing => _briefing;
         /// <summary>The man he plays (network id), 0 before he is spawned.</summary>
         public int ManNetId => _manNet;
+        /// <summary>⭐ backend (LV-3, DESIGN_Scenario_Regression.md) — the devices the deploy server made with his man, in the request's order
+        /// (<see cref="Hrot.Gameplay.DeployFlowSystem.DeviceNetIds"/>); empty before he plays.</summary>
+        public IReadOnlyList<int> DeviceNetIds => _devices;
         /// <summary>The service accepted this run's attempt (StartAttempt answered): a verdict will be recorded.</summary>
         public bool AttemptStarted => _attemptStarted;
 
@@ -89,7 +92,7 @@ namespace Hrot.Editor.Director
         private string _runId = "", _attemptId = ""; private int _attemptSeq;
         private bool _attemptStarted, _requested, _sawRequesting, _giveUp, _wasPlaying;
         private Guid _loadExercise, _loadRequest; private long _loadDeadline;
-        private int _manNet; private double _simStart; private DateTime _startedUtc;
+        private int _manNet; private IReadOnlyList<int> _devices = Array.Empty<int>(); private double _simStart; private DateTime _startedUtc;
         private AttemptDraft? _draft;
 
         public TrainingFlow(string stationId, LocalSeat seat, TrainingFlowEnv env)
@@ -301,9 +304,21 @@ namespace Hrot.Editor.Director
             if (_now() > _loadDeadline) FailSpawn("the scenario did not load in time");
         }
 
+        /// <summary>⭐ backend (CE-4732 scenarios) — the loaded scenario's PATH under the NAS <c>scenarios/</c> (what the header catalogue reads), from the load's
+        /// NAME: a scenario is loaded by its LEAF name at any depth (CE-4360, <see cref="Fdp.Toolkit.Orchestration.ScenarioFolderIndex"/> — the one resolver), so
+        /// <c>tr-checkin-spawn</c> is <c>tests/tr-checkin-spawn</c>. A name that is already a path, or that the index does not know, stays as it is.</summary>
+        private string ScenarioPathOf(string name)
+        {
+            if (name.Contains('/') || _env.Host() is not { } host) return name;
+            string root = System.IO.Path.Combine(host.ContentRoot, "scenarios");
+            return Fdp.Toolkit.Orchestration.ScenarioFolderIndex.Find(root, name) is { } dir
+                ? System.IO.Path.GetRelativePath(root, dir).Replace(System.IO.Path.DirectorySeparatorChar, '/')
+                : name;
+        }
+
         private void TickWaitingLive()
         {
-            if (_env.State() == ClusterState.OperatingLive && _env.LoadedScenario() is { Length: > 0 } name) { _scenarioPath = name; BeginSpawn(); }
+            if (_env.State() == ClusterState.OperatingLive && _env.LoadedScenario() is { Length: > 0 } name) { _scenarioPath = ScenarioPathOf(name); BeginSpawn(); }
         }
 
         // ═══════════════════════════════════════════ spawning (FL-2) and running (FL-3) ═══════════════════════════════════════════
@@ -362,7 +377,7 @@ namespace Hrot.Editor.Director
             if (sf.State is DeployFlowState.Requesting or DeployFlowState.TakingControl) _sawRequesting = true;
             if (sf.State == DeployFlowState.Playing)
             {
-                _manNet = sf.UnitNetId; _wasPlaying = true;
+                _manNet = sf.UnitNetId; _devices = sf.DeviceNetIds; _wasPlaying = true;
                 BeginAttempt();
                 State = TrainingFlowState.Running;
                 return;
@@ -554,7 +569,7 @@ namespace Hrot.Editor.Director
 
         private void ResetRun(bool keepStep = false)
         {
-            _runId = ""; _attemptId = ""; _manNet = 0; _giveUp = false; _wasPlaying = false; _requested = false; _sawRequesting = false; _attemptStarted = false;
+            _runId = ""; _attemptId = ""; _manNet = 0; _devices = Array.Empty<int>(); _giveUp = false; _wasPlaying = false; _requested = false; _sawRequesting = false; _attemptStarted = false;
             if (!keepStep && Mode != TrainingFlowMode.InstructorLed) { _step = null; _briefing = null; _scenarioPath = ""; _content = null; }
             Verdict = null; _draft = null;
         }
