@@ -599,6 +599,8 @@ press **B** (Shift+B back) to bind your view to each device he operates, then cl
 - **The gamepad** *(SD-S2a)*: sticks and buttons are keymap rows like the keys — the left stick walks him, and through a device the sticks are its axes.
 - **Views bound to a device:** the view shows ONE device's HUD; switching re-binds it; a viewed hand-held device is raised (the held item).
   ▶ ✅ `dv-switch-devices`
+- **Operated through the REAL UI** *(CE-1994 … CE-1997)*: a person's input injected into the window (hidden under xvfb) — possessed from the unit's map menu, B binds the
+  designator, the HUD's POWER and CODE keys operate it through the station, the encoder and the hop to the simulation (CE-1993's path). ▶ ✅ `dv-hud-click` (windowed run)
 - **Operating in pause:** the world stands still while he works the menu and takes a range (a PREVIEW, never acted on). ▶ ✅ `dv-paused-operation`
 - **Reviewed as it was:** the paused run's review shows the device's recorded state as live. ▶ ⚠ `dv-replay-hud` (the review SAME; the HUD text read
   in the review is ⏳ CE-4713)

@@ -1333,6 +1333,16 @@ without a golden needs nothing there. `tr-checkin-spawn` now has `"live": true` 
 - **Rails (`ScenarioChecksTests`):** `Control_Handles_Parses`; `Handles_Traverse_TurnsRelativeToTheMount` (1 s of full traverse = 30° of mount-relative heading, resting after `for`); `Handles_Still_DeviceTurnsWithTheCarrier` (the carrier turns 90° while the handles rest: mount heading unchanged, world heading follows, and NO Script-source orientation event after the row; the test clock advances with the run so a heal falls due). 🔴 Red-proved two ways: the world look sent anyway ⇒ red; the world look skipped but not released (the stale heal) ⇒ red.
 - **The scenario (cross-lane edit of backend's `tr-cabin-ltd-slew`, `checks.json` + its `description`):** ③ as rows — `handles` at 6 s (traverse right for 2 s), `still` at 8.5 s (handles 0 / 0), `turn` at 9 s (the driver steers for 4 s ≈ 85-90° of hull heading, measured). Judged by `heading` (§17) `since` those rows: the handles slew the designator > 30° in the mount frame; while still, its mount-relative heading changes < 3° and its WORLD heading > 60°. Row ② ("the hull does not turn") became a `never` row ended by `before: "turn"`, since the hull now turns later in the run; `runFor` 8 → 20.
 
+
+## 20. The `ui` do-row and `"windowed": true` *(ui, `2026-11-30`; CE-1996 / CE-1997; the coordinator's handoff TI-4 / TI-5; build-state: BUILT — owned by `DESIGN_Simulated_User_Input.md` §11)*
+
+⭐ A `ui` row drives the REAL UI (the `/ui` service: the window's input, the station's HUD, the map menu, ImGui), so a found UI bug is kept as a regression:
+`{"ui": {"hud": "POWER"}}` · `{"ui": {"hudKey": "POWER"}}` · `{"ui": {"key": "B"}}` · `{"ui": {"click": {"x": 10, "y": 20}}}` · `{"ui": {"menu": {"who": "Observer", "item": "Possess (FPS)"}}}` ·
+`{"ui": {"imgui": "Window/Label"}}`. ⭐ A scenario with one says `"windowed": true` (refused otherwise); `scripts/scenario-regression.sh` runs those in a windowed
+editor (a hidden window under xvfb), the rest headless as before. ⛔ A headless host REFUSES a `ui` row (a problem in the verdict, never a skip).
+⚠ The scripted station stays the semantic, layout-free input of every other scenario (§8 of the owning design, R-4305). First scenario: `dv-hud-click`.
+⚠ Found building it: station 1 was framed in EVERY verify run and repaired CE-1993 by itself — now framed only once a row creates it.
+
 ## ⛔ HISTORY
 
 - **First version (2026-10-22, R-4065):** a Python runner over HTTP (`scripts/scenario-check.py`) as phase 1, the engine as phase 2. ⛔

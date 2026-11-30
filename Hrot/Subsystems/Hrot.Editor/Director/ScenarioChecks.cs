@@ -280,6 +280,27 @@ namespace Hrot.Editor.Director
         public ReplicaAction? Replica { get; init; }
         /// <summary>⭐ CE-4767 (§18 ED-2) — an episode start / stop through the cluster master.</summary>
         public EpisodeAction? Episode { get; init; }
+        /// <summary>⭐ CE-1996 / TI-4 — a person's input on the REAL UI (DESIGN_Simulated_User_Input §11): through the <c>/ui</c> service, in a windowed run.</summary>
+        public UiAction? Ui { get; init; }
+    }
+
+    /// <summary>
+    /// ⭐ CE-1996 / TI-4 (DESIGN_Simulated_User_Input §8 / §11) — a <c>ui</c> do-row: exactly one of
+    /// <c>{"hud":"POWER"}</c> (click the bound device's HUD button by name) · <c>{"hudKey":"POWER"}</c> (its hotkey) · <c>{"key":"B"}</c> (a key press on the window) ·
+    /// <c>{"click":{"x":…,"y":…}}</c> (a click on the map, window pixels) · <c>{"menu":{"who":"Observer","item":"Possess (FPS)"}}</c> (the unit's own map menu) ·
+    /// <c>{"imgui":"Window/Label"}</c> (an ImGui widget by its ID path).
+    /// </summary>
+    public sealed record UiAction
+    {
+        /// <summary><c>hud</c> · <c>hudKey</c> · <c>key</c> · <c>click</c> · <c>menu</c> · <c>imgui</c>.</summary>
+        public string Kind { get; init; } = "";
+        /// <summary>The element, key, ImGui path or menu item.</summary>
+        public string Value { get; init; } = "";
+        /// <summary><c>menu</c>: the unit by name.</summary>
+        public string? Who { get; init; }
+        /// <summary><c>click</c>: window pixels.</summary>
+        public float X { get; init; }
+        public float Y { get; init; }
     }
 
     /// <summary>⭐ CE-4767 (DESIGN_Scenario_Regression §18 ED-2) — an <c>episode</c> do-row: <c>start</c> (a <c>course</c> macro at the <c>RefKey</c> place <c>at</c>, or a <c>scenario</c>) or <c>stop</c>
@@ -315,6 +336,8 @@ namespace Hrot.Editor.Director
         /// <summary>⭐ CE-4759 (DESIGN_Scenario_Regression §15 LV-1) — the scenario asks to be loaded LIVE in a verify run (<c>"live": true</c>), as a replay / review item is: a scripted check-in
         /// spawns its man only on an <c>OperatingLive</c> world. ⛔ A live run records no golden (LV-2): <c>live</c> with <c>golden</c> is refused when the checks load.</summary>
         public bool Live { get; init; }
+        /// <summary>⭐ CE-1996 / TI-4 — the run needs a window (<c>"windowed": true</c>): its <c>ui</c> rows drive the real UI. A headless run refuses those rows, never skips them.</summary>
+        public bool Windowed { get; init; }
         /// <summary>The golden keeps every component IN FULL instead of its hash — to run a difference down (large; not for git).</summary>
         public bool GoldenFull { get; init; }
         /// <summary>How often the world is read for the cues (sim seconds; actions still land on their exact step).</summary>
@@ -333,7 +356,8 @@ namespace Hrot.Editor.Director
         public IEnumerable<string> Names() =>
             Anchors.Values.SelectMany(a => a.Names())
                 .Concat(Expect.SelectMany(e => e.Cue.Names()))
-                .Concat(Do.Where(a => a.Station == null && a.Training == null && a.Clock == null && a.Replica == null && a.Episode == null).Select(a => a.Who))   // ⭐ backend (FS-G6) — a replica row names a replica id, no unit
+                .Concat(Do.Where(a => a.Station == null && a.Training == null && a.Clock == null && a.Replica == null && a.Episode == null && a.Ui == null).Select(a => a.Who))
+                .Concat(Do.Where(a => a.Ui?.Who != null).Select(a => a.Ui!.Who!))   // ⭐ CE-1996 — a ui menu row names its unit; the other ui rows name none   // ⭐ backend (FS-G6) — a replica row names a replica id, no unit
                 .Concat(Do.Where(a => a.Station != null).SelectMany(a => new[] { a.Station!.Who, a.Station.AimAt }).Where(n => n != null).Select(n => n!))   // ⭐ S1e-2
                 .Where(n => !TraineeRef.Is(n) && !CabinRef.Is(n))   // ⭐ CE-4723 (TG-4) — "trainee:<check-in>" is a man the trainee brings, resolved at run time, not a unit of the scenario
                 .Distinct(StringComparer.Ordinal);
@@ -347,7 +371,7 @@ namespace Hrot.Editor.Director
         public static ScenarioChecks Parse(JsonObject json, string scenario, List<string> problems)
         {
             foreach (var (k, _) in json)
-                if (k is not ("$doc" or "runFor" or "live" or "golden" or "sampleEvery" or "anchors" or "do" or "expect" or "later"))
+                if (k is not ("$doc" or "runFor" or "live" or "windowed" or "golden" or "sampleEvery" or "anchors" or "do" or "expect" or "later"))
                     problems.Add($"unknown key '{k}'");
 
             double? every = null;
@@ -366,6 +390,12 @@ namespace Hrot.Editor.Director
             }
 
             bool live = false;
+            // ⭐ CE-1996 / TI-4 (DESIGN_Simulated_User_Input §8 / §11) — the run needs a WINDOW: its ui rows drive the real UI (xvfb, hidden window); headless they refuse
+            bool windowed = false;
+            if (json["windowed"] is { } wn)
+            {
+                if (wn is JsonValue wnv && wnv.TryGetValue<bool>(out var wb)) windowed = wb; else problems.Add("windowed is true or false");
+            }
             if (json["live"] is { } lv)
             {
                 if (lv is JsonValue lvv && lvv.TryGetValue<bool>(out var lb)) live = lb; else problems.Add("live is true or false");
@@ -385,11 +415,11 @@ namespace Hrot.Editor.Director
                     var where = $"do[{i}]";
                     if (da[i] is not JsonObject a) { problems.Add($"{where} is not an object"); continue; }
                     foreach (var (k, _) in a)
-                        if (k is not ("name" or "at" or "atPausedFrame" or "set" or "order" or "resume" or "revive" or "possess" or "control" or "view" or "pause" or "click" or "body" or "training" or "clock" or "replica" or "episode")) problems.Add($"{where}: unknown key '{k}'");
+                        if (k is not ("name" or "at" or "atPausedFrame" or "set" or "order" or "resume" or "revive" or "possess" or "control" or "view" or "pause" or "click" or "body" or "training" or "clock" or "replica" or "episode" or "ui")) problems.Add($"{where}: unknown key '{k}'");
                     int kinds = (a["set"] is null ? 0 : 1) + (a["order"] is null ? 0 : 1) + (a["resume"] is null ? 0 : 1) + (a["revive"] is null ? 0 : 1)
                               + (a["possess"] is null ? 0 : 1) + (a["control"] is null ? 0 : 1) + (a["view"] is null ? 0 : 1) + (a["pause"] is null ? 0 : 1)
-                              + (a["click"] is null ? 0 : 1) + (a["body"] is null ? 0 : 1) + (a["training"] is null ? 0 : 1) + (a["clock"] is null ? 0 : 1) + (a["replica"] is null ? 0 : 1) + (a["episode"] is null ? 0 : 1);
-                    if (kinds != 1) { problems.Add($"{where}: exactly one of set, order, resume, revive, possess, control, view, pause, click, body, training, clock, replica, episode"); continue; }
+                              + (a["click"] is null ? 0 : 1) + (a["body"] is null ? 0 : 1) + (a["training"] is null ? 0 : 1) + (a["clock"] is null ? 0 : 1) + (a["replica"] is null ? 0 : 1) + (a["episode"] is null ? 0 : 1) + (a["ui"] is null ? 0 : 1);
+                    if (kinds != 1) { problems.Add($"{where}: exactly one of set, order, resume, revive, possess, control, view, pause, click, body, training, clock, replica, episode, ui"); continue; }
                     // ⭐ S1e-2 — on the n-th paused frame of a pause, instead of at a time (a pause itself starts at a time)
                     int? atPaused = null;
                     if (a["atPausedFrame"] is { } apf)
@@ -401,6 +431,13 @@ namespace Hrot.Editor.Director
                     }
                     var at = atPaused is null ? Time(a["at"], where + " at", problems) : new AtExpr(0d);
                     if (at is null) { problems.Add($"{where}: at is required"); continue; }
+                    if (a["ui"] is not null)   // ⭐ CE-1996 / TI-4 — the REAL UI, through the /ui service (a windowed run only)
+                    {
+                        if (atPaused != null) { problems.Add($"{where}: atPausedFrame belongs to a station action"); continue; }
+                        if (UiActionOf(a["ui"]!, where, problems) is { } ui)
+                            actions.Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Ui = ui });
+                        continue;
+                    }
                     if (a["episode"] is not null)   // ⭐ CE-4767 (§18 ED-2) — an episode started / stopped through the master
                     {
                         if (atPaused != null) { problems.Add($"{where}: atPausedFrame belongs to a station action"); continue; }
@@ -525,11 +562,39 @@ namespace Hrot.Editor.Director
                 else problems.Add("later must be a list of unit names (the units a trigger inserts during the run)");
             }
 
+            if (!windowed && actions.Any(x => x.Ui != null)) problems.Add("a ui row drives the real UI — the checks must say \"windowed\": true (the run then needs a window: xvfb, HROT_HIDDEN_WINDOW=1)");
             return new ScenarioChecks
             {
+                Windowed = windowed,
                 Scenario = scenario, RunFor = runFor, Live = live, GoldenEvery = every, GoldenFull = full, SampleEvery = sample,
                 Anchors = anchors, Do = actions, Expect = expect, Later = later,
             };
+        }
+
+        private static UiAction? UiActionOf(JsonNode n, string where, List<string> problems)
+        {
+            if (n is not JsonObject o) { problems.Add($"{where}: ui is an object"); return null; }
+            foreach (var (k, _) in o) if (k is not ("hud" or "hudKey" or "key" or "click" or "menu" or "imgui")) problems.Add($"{where}: ui: unknown key '{k}'");
+            if (o.Count != 1) { problems.Add($"{where}: ui: exactly one of hud, hudKey, key, click, menu, imgui"); return null; }
+            var (kind, v) = o.First();
+            string? Text(JsonNode? x) => x is JsonValue jv && jv.TryGetValue<string>(out var t) && !string.IsNullOrWhiteSpace(t) ? t : null;
+            switch (kind)
+            {
+                case "hud" or "hudKey" or "key" or "imgui":
+                    if (Text(v) is { } t) return new UiAction { Kind = kind, Value = t };
+                    problems.Add($"{where}: ui: {kind} is a name"); return null;
+                case "click":
+                    if (v is JsonObject c && c["x"] is JsonValue xv && xv.TryGetValue<float>(out var x) && c["y"] is JsonValue yv && yv.TryGetValue<float>(out var y))
+                        return new UiAction { Kind = kind, X = x, Y = y };
+                    problems.Add($"{where}: ui: click is {{x, y}} (window pixels)"); return null;
+                default:   // menu
+                    if (v is JsonObject m && Text(m["who"]) is { } who && Text(m["item"]) is { } item)
+                    {
+                        foreach (var (mk, _) in m) if (mk is not ("who" or "item")) problems.Add($"{where}: ui: menu: unknown key '{mk}'");
+                        return new UiAction { Kind = kind, Who = who, Value = item };
+                    }
+                    problems.Add($"{where}: ui: menu is {{who, item}}"); return null;
+            }
         }
 
         private static AtExpr? Time(JsonNode? n, string where, List<string> problems)

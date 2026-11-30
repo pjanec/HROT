@@ -1828,4 +1828,34 @@ write("dv-device-pickup", scenario(
     ],
 }, "SD-S5e")
 
+
+# ⭐ CE-1997 / TI-5 (docs/DESIGN_Simulated_User_Input.md §8 TI-5, §11) — dv-hud-click: the SAME designator, operated through the REAL UI (the /ui service: the map
+#   menu, the window's keys, the HUD's hotkeys) in a WINDOWED run — the path CE-1993 broke and every scripted-station scenario skipped. ⚠ The HUD's CLICK is
+#   not used: in the verify window the docked Message Log covers the bottom row of chips (measured, §10.2), and a covered chip is refused, never clicked.
+HUD_BLOCK = 60
+ents = observer_with(HUD_BLOCK, [("Designator", DESIGNATOR, 4)], at=(OX, OY))
+write("dv-hud-click", scenario(
+    "dv-hud-click",
+    "Simulated user input TI-5 (CE-1997; CE-1993 - the HUD's presses were lost on the threaded editor, and no scripted scenario could see it). The Observer "
+    "carries the laser designator (TKB 643, code 1688). The run is WINDOWED (a hidden window under xvfb): a person's input is injected into the real UI - "
+    "he is possessed through his own map menu ('Possess (FPS)'), B binds the view to the designator, and POWER and then CODE are pressed by the keys the "
+    "HUD shows for them. Every press goes through the station's own key routing, the device panel, the encoder and the hop to the simulation.",
+    "(1) before POWER the designator is OFF; (2) after the HUD's POWER it is STANDBY with code 1688; (3) after the HUD's CODE the code is 1711. Fail: a ui "
+    "row refused (it names why), the designator still OFF after POWER (the press was lost on its way - CE-1993's shape), or the code unchanged.",
+    ents), {
+    "runFor": 7, "windowed": True, "golden": {"every": 2},
+    "do": [
+        {"name": "possessed", "at": 0.5, "ui": {"menu": {"who": "Observer", "item": "Possess (FPS)"}}},
+        {"name": "viewed", "at": 2.5, "ui": {"key": "B"}},
+        {"name": "powered", "at": 4.0, "ui": {"hudKey": "POWER"}},
+        {"name": "coded", "at": 5.0, "ui": {"hudKey": "CODE"}},
+    ],
+    "expect": [
+        mem("before the HUD's POWER the designator is OFF", "Designator", DG, "Phase", "==", "Off", after="viewed", before="powered"),
+        mem("the HUD's POWER (its key, through the real UI): STANDBY, code 1688", "Designator", DG, "Phase", "==", "Standby", after="powered+0.5", before="coded",
+            also=[{"path": "Code", "op": "==", "value": 1688}]),
+        mem("the HUD's CODE: 1711", "Designator", DG, "Code", "==", 1711, after="coded+0.5"),
+    ],
+}, "TI-5")
+
 print("wrote", sorted(os.listdir(ROOT)))

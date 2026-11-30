@@ -1,0 +1,158 @@
+using System;
+using System.Numerics;
+using Fdp.Presentation.Raylib;
+using ImGuiNET;
+using Xunit;
+
+namespace Hrot.Presentation.Tests.Input;
+
+/// <summary>
+/// ⭐⭐ CE-1994 / TI-2 §7.2 option A (docs/DESIGN_Simulated_User_Input.md) — an ImGui widget by its ID PATH, activated by ImGui itself (<c>igActivateItemByID</c>),
+/// in a real (headless) ImGui context. ⭐ Settles the three "measure before building" rows: activation WITHOUT <c>NavEnableKeyboard</c>; a CHILD window's seed;
+/// <c>##</c> / <c>###</c> labels — and an integer <c>PushID</c> scope. 🔴 Red-proof (compiles): <c>Resolve</c> seeding the label with 0 instead of the window's id ⇒ red.
+/// </summary>
+public sealed class ImGuiElementsTests
+{
+    private static int Frame(Func<string, bool> button)
+    {
+        int hits = 0;
+        ImGui.NewFrame();
+        ImGui.Begin("Props###props");
+        if (button("Apply")) hits |= 1;
+        if (button("Delete##row")) hits |= 2;
+        ImGui.PushID(3);
+        if (button("Edit")) hits |= 4;
+        ImGui.PopID();
+        ImGui.BeginChild("inner", new Vector2(200, 100));
+        if (button("Go")) hits |= 8;
+        ImGui.EndChild();
+        bool open = true;
+        if (ImGui.Checkbox("Snap", ref open)) hits |= 16;
+        ImGui.End();
+        ImGui.Render();
+        return hits;
+    }
+
+    [Theory]
+    [InlineData("Props###props/Apply", 1)]
+    [InlineData("Props###props/Delete##row", 2)]
+    [InlineData("Props###props/#3/Edit", 4)]
+    [InlineData("Props###props/inner/Go", 8)]
+    [InlineData("Props###props/Snap", 16)]
+    public void APath_IsActivatedByImGuiOnTheNextFrame_WithoutKeyboardNavigation(string path, int expected)
+    {
+        var ctx = ImGui.CreateContext();
+        ImGui.SetCurrentContext(ctx);
+        try
+        {
+            var io = ImGui.GetIO();
+            io.DisplaySize = new Vector2(1024, 768);
+            io.DeltaTime = 1f / 60f;
+            io.Fonts.AddFontDefault();
+            io.Fonts.Build();
+            Assert.Equal(ImGuiConfigFlags.None, io.ConfigFlags & ImGuiConfigFlags.NavEnableKeyboard);   // ⭐ nav OFF, as in the product
+            Func<string, bool> button = l => ImGui.Button(l);
+            Assert.Equal(0, Frame(button));
+            Assert.Equal(0, Frame(button));                       // the windows exist now
+            var (r, error) = ImGuiElements.Activate(path);
+            Assert.True(r.HasValue, error);
+            int hits = 0;
+            for (int i = 0; i < 3 && hits == 0; i++) hits = Frame(button);
+            Assert.Equal(expected, hits);
+            Assert.Equal(0, Frame(button));                       // once, not held
+        }
+        finally { ImGui.DestroyContext(ctx); }
+    }
+
+    [Fact]
+    public void AnUnknownWindow_IsRefused_WithAReason()
+    {
+        var ctx = ImGui.CreateContext();
+        ImGui.SetCurrentContext(ctx);
+        try
+        {
+            var io = ImGui.GetIO();
+            io.DisplaySize = new Vector2(800, 600);
+            io.Fonts.AddFontDefault(); io.Fonts.Build();
+            ImGui.NewFrame(); ImGui.Render();
+            var (r, error) = ImGuiElements.Activate("Nope/Apply");
+            Assert.Null(r);
+            Assert.Contains("No ImGui window named 'Nope'", error);
+        }
+        finally { ImGui.DestroyContext(ctx); }
+    }
+
+    private static IntPtr Context(Vector2 size)
+    {
+        var ctx = ImGui.CreateContext();
+        ImGui.SetCurrentContext(ctx);
+        var io = ImGui.GetIO();
+        io.DisplaySize = size;
+        io.DeltaTime = 1f / 60f;
+        io.Fonts.AddFontDefault();
+        io.Fonts.Build();
+        return ctx;
+    }
+
+    /// <summary>⭐ §10 / R-2 — the window ImGui hovers at a point, by NAME (ImGui's own <c>FindHoveredWindowEx</c>; the <c>Name</c> offset measured here), and
+    /// "a panel covers the map here" = a hovered window that is not the dock-space host. 🔴 Red-proof (compiles): the name read at offset 0 ⇒ garbage ⇒ red.</summary>
+    [Fact]
+    public void TheWindowAtAPoint_IsNamed_AndTheDockSpaceHostIsNotAPanel()
+    {
+        var ctx = Context(new Vector2(1000, 800));
+        try
+        {
+            void Frame()
+            {
+                ImGui.NewFrame();
+                ImGui.SetNextWindowPos(Vector2.Zero); ImGui.SetNextWindowSize(new Vector2(1000, 800));
+                ImGui.Begin(ImGuiElements.DockSpaceHost, ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoBringToFrontOnFocus);
+                ImGui.End();
+                ImGui.SetNextWindowPos(new Vector2(600, 500)); ImGui.SetNextWindowSize(new Vector2(300, 200));
+                ImGui.Begin("Timeline");
+                ImGui.Text("x");
+                ImGui.End();
+                ImGui.Render();
+            }
+            Frame(); Frame();
+            Assert.Equal("Timeline", ImGuiElements.WindowAt(new Vector2(700, 600)));
+            Assert.Equal("Timeline", ImGuiElements.PanelOver(new Vector2(700, 600)));
+            Assert.Equal(ImGuiElements.DockSpaceHost, ImGuiElements.WindowAt(new Vector2(100, 100)));
+            Assert.Null(ImGuiElements.PanelOver(new Vector2(100, 100)));   // ⭐ the map's area: no panel
+        }
+        finally { ImGui.DestroyContext(ctx); }
+    }
+
+    /// <summary>⭐ §10 — the map's right-click menu is MACHINE-READABLE: its open items with labels, action ids, enabled and rectangles, as it drew them; a click
+    /// at an item's centre fires that item's action — the menu's own click. 🔴 Red-proof (compiles): the item recorded before <c>MenuItem</c> ⇒ the rectangle is
+    /// the previous item's ⇒ the click fires the wrong action ⇒ red.</summary>
+    [Fact]
+    public void TheMapMenu_ListsItsDrawnItems_AndAClickAtAnItemsCentreFiresIt()
+    {
+        var ctx = Context(new Vector2(1000, 800));
+        try
+        {
+            var menu = new GizmoMap.Presentation.ContextMenuAdapter();
+            int fired = -1;
+            var io = ImGui.GetIO();
+            void Frame() { ImGui.NewFrame(); menu.DrawScheduled((_, a) => fired = a); ImGui.Render(); }
+            Frame();
+            io.AddMousePosEvent(300, 300);
+            menu.Schedule(7, "[{\"id\":11,\"label\":\"Select\"},{\"separator\":true},{\"id\":12,\"label\":\"Possess (FPS)\",\"shortcut\":\"P\"},{\"id\":13,\"label\":\"Delete\",\"enabled\":false}]");
+            Frame(); Frame();
+            Assert.True(menu.IsOpen);
+            Assert.Equal(new[] { "Select", "Possess (FPS)", "Delete" }, System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(menu.OpenItems, i => i.Label)));
+            var possess = menu.OpenItems[1];
+            Assert.Equal(12, possess.ActionId);
+            Assert.False(menu.OpenItems[2].Enabled);
+            var c = (possess.Min + possess.Max) * 0.5f;
+            io.AddMousePosEvent(c.X, c.Y); Frame();
+            io.AddMouseButtonEvent(0, true); Frame();
+            io.AddMouseButtonEvent(0, false); Frame();
+            Assert.Equal(12, fired);
+            Frame();
+            Assert.False(menu.IsOpen);
+        }
+        finally { ImGui.DestroyContext(ctx); }
+    }
+}

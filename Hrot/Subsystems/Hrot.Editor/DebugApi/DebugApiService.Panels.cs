@@ -180,7 +180,10 @@ namespace Hrot.Editor.DebugApi
         /// <summary>⭐ CE-4724 — station 1 and every further station created so far (what the verifier ticks each frame).</summary>
         public System.Collections.Generic.IEnumerable<Hrot.Editor.Director.ScriptedStation> ScriptedStationsCreated()
         {
-            yield return ScriptedStation;
+            // ⭐ CE-1997 — station 1 only once a row CREATED it (as stations 2…8 always were). 📌 Measured (dv-hud-click's red-proof): yielding it unconditionally
+            //   created it in EVERY verify run, and its frame flushed device input for the devices of station 1 — the MAP's own station's id — onto S; the pulled
+            //   packets then gave the presentation world A the DeviceInputEvent stream, so the harness itself repaired CE-1993 and no windowed run could see it.
+            if (_scriptedStation is not null) yield return _scriptedStation;
             foreach (var s in _furtherStations) if (s is not null) yield return s;
         }
 

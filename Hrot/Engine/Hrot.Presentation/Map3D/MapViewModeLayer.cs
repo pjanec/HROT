@@ -36,6 +36,9 @@ public sealed class MapViewModeLayer : IMapLayer
     /// <summary>⭐ CE-1984 (DESIGN_Sensor_View D-10) — the map's sensor view, so <c>GET/POST /view/sensor</c> reaches it through <see cref="ViewControl"/>.</summary>
     public SensorView? Sensor { get; set; }
 
+    /// <summary>⭐ CE-1994 — this map's first-person station, for the <c>/ui/hud</c> routes (found through <see cref="ViewControl"/>, like <see cref="Sensor"/>).</summary>
+    public PossessionStation? Possession { get; set; }
+
     /// <summary>⭐ CE-1293 — the drawn bodies, so the follow camera's eyes are the drawn head's.</summary>
     public EntityBodyLayer3D? Bodies { get; set; }
 
@@ -145,7 +148,7 @@ public sealed class MapViewModeLayer : IMapLayer
 
     private static bool KeyboardCtrlHeld()
     {
-        try { return Raylib_cs.Raylib.IsKeyDown(Raylib_cs.KeyboardKey.LeftControl) || Raylib_cs.Raylib.IsKeyDown(Raylib_cs.KeyboardKey.RightControl); }
+        try { return global::Fdp.Presentation.Raylib.WindowInput.IsKeyDown(Raylib_cs.KeyboardKey.LeftControl) || global::Fdp.Presentation.Raylib.WindowInput.IsKeyDown(Raylib_cs.KeyboardKey.RightControl); }
         catch (DllNotFoundException) { return false; }
         catch (EntryPointNotFoundException) { return false; }
     }

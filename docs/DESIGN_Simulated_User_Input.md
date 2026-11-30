@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-build-state: DESIGN (revised after the independent review, §6 — the §3 rows it overturns are marked)
+build-state: BUILT — TI-2 (§9, §10), TI-4 / TI-5 (§11), TI-3 (§12, §12.1)
 updated: 2026-11-30
-current-answer: §1 the decision; §6 the review and the REVISED decisions (R-1 … R-13) — where §6 and §2/§3 disagree, §6 wins; §8 (coordinator) — where test input enters and the rows TI-1…TI-5
+current-answer: §9 AS BUILT (TI-2) — where §9 and §2/§6/§7 disagree, §9 wins; §1 the decision; §6 the review and the REVISED decisions (R-1 … R-13) — where §6 and §2/§3 disagree, §6 wins; §8 (coordinator) — where test input enters and the rows TI-1…TI-5
 stale-below: nothing
 known-rot: §3 U-1 (BeginFrame by the canvas — superseded by R-8), U-3 (position rule — R-7 + §7.1), U-6 (ImGui order — R-3), U-7 (/ui prefix — R-1), U-9 (answered — R-5); §6 R-12 (withdrawn — §7.1). §2 is redrawn to the revision
 known-conflict: none
@@ -262,9 +262,234 @@ The one red (`tr-device-replica-drop`) fails on S too. The map (file:line): S is
 | row | what | lane | state |
 |---|---|---|---|
 | **TI-1** (CE-4778) | the scripted stations and the fake replicas publish into A whenever A exists (the threaded editor); the measurement switch is removed; the 17 goldens re-recorded once, their diff shape reported | coordinator | ✅ step 0 MEASURED (on DCP-S2): A's clock IS advanced — the verifier owns it (`ScenarioVerification.cs:1585-1589`, `Advance` on the input world); the encoders read A's (`ScriptedStation.cs:104`, `ReplicaFeeds.cs:57`), the merge reads S's (`DeviceTickSystem.cs:64-68`). ⛔ The defect: DCP-5's fixed paused step is set on the INPUT world only (`:1587`) ⇒ on A, S's merge falls back to the wall delta in pause and `tr-device-replica-drop`'s paused-frame-150 row fails, deterministically. ⇒ TI-1 sets the fixed step on EVERY device clock of the verify run (A and S) |
-| **TI-2** | layers ①②, §7.1, §7.2 as designed above (R-1…R-13) | ui | READY-TO-BUILD after this section |
+| **TI-2** | layers ①②, §7.1, §7.2 as designed above (R-1…R-13) | ui | ✅ BUILT (CE-1994) — §9, §10 |
 | **TI-3** | **input record / replay**: `InjectedInput` records every applied event per frame (hardware and injected — it is the one place that sees both) to a file on request (`POST /ui/input/record {start|stop}`); `POST /ui/input/replay {file}` queues it back frame by frame. A bug report attaches the file. ⚠ Best effort: the sim is real time in a person's run, so a replay reproduces the INPUT, not the outcome — when the outcome matters, the bug becomes a TI-4 scenario | ui | after TI-2; ui designs the file format (UML here) |
 | **TI-4** | **`ui:` do-row** in `checks.json`: `{"do":"ui","hud":"POWER"}` · `{"do":"ui","key":"B"}` · `{"do":"ui","imgui":"Properties/Apply"}` — calls layer ①②'s service; a scenario carrying one is marked `"windowed": true` and runs in the windowed (xvfb) verify run; headless ⇒ the row REFUSES (never a silent skip) | ui (cross-lane edit of `DESIGN_Scenario_Regression.md` §3 grammar, said) | after TI-2 |
 | **TI-5** | `dv-hud-click`: a windowed scenario — possess Observer, `ui: hud POWER`, expect the designator ON — the regression that would have caught CE-1993 through the WHOLE path (hit test included); red-proved by reverting the CE-1993 registration | ui | with TI-4 |
 
 **AS BUILT (TI-1, CE-4778, `1e8cd04edc`, coordinator `2026-12-01`).** The measurement switch is gone. `DebugApiService.InputWorld` = `PresentationWorld ?? _editorWorld ?? _dispatcher?.World` (`DebugApiService.cs:~1178`) and the scripted stations' world is `ScriptedWorld()` = `PresentationWorld ?? _world` (`DebugApiService.Panels.cs:160,174`): A on a composed run (`PresentationWorld` is set only when `Staged`, `EditorSubsystem.cs:2024`), else today's world. `IVerifyWorld` gains `SimWorld` (S; default `InputWorld`; `EditorVerifyWorld.cs`), nothing else exposed S. ⭐ DCP-5's fixed paused step is set on the input world's clock AND, when it differs, the sim world's (`ScenarioVerification.cs:~1590`): without it S's merge clock kept the wall step and `tr-device-replica-drop` failed deterministically. **Rails:** `ScenarioChecksTests.TI1_TheFixedPausedStep_ReachesTheSimWorldsClock_WhenTheInputWorldIsA` (red-proved: the `SimWorld` line removed) · `TheTrainingSeatsTests.TestInput_EntersTheWorldAPersonsDoes` (composed ⇒ `InputWorld` and the scripted world are A, not S, and A's bus knows `DeviceInputEvent`; red-proved with `HROT_THREADED_KERNEL=3`: `InputWorld` pointed back at S). **Sweep** (82 dv-/tr- scenarios with checks, `JOBS=3`): all pass as at the base except `dv-lock-lost` (fails at the base too, no golden). **17 goldens re-recorded**, each the one-tick (1/60 s) shift or its knock-on — `firedAt` / verdict times +1 tick, drone and posture positions one tick later, `dv-rws-remote` truck health 140→170 (a tick fewer rounds in); in-place edits (25–81 lines each, equal +/−, except drone-jammed +6, rws-mg +5, rws-modes +5, view-cycle −1: an extra component hash line): dv-drone-battery-out, -fly, -jammed, -paused, dv-lock-fire, dv-nolink-fixed, dv-retarget-in-flight, dv-rws-lock, -mg, -modes, -point, -remote, -two-guns, -unlocked, dv-steer-paused, dv-steer-unsteered, dv-view-cycle. **Not re-recorded, differ at the base too** (`blasts: 1 difference` row, same at `e1dede9f50` with the old path): dv-ltd-guided-bomb, dv-sight-procedure, dv-steer-in-flight, dv-steer-manual, dv-steer-view-toggle. **CE-1993 through the scenario path:** registration at `HrotSharedComponentRegistry.cs:240` reverted ⇒ 7 of 8 device scenarios FAIL (all but `tr-checkin-spawn`, which presses nothing); restored.
+
+## 9. AS BUILT — TI-2 (ui, `2026-11-30`) *(supersedes §2's class picture and §6 R-5 / R-6 / R-8 where they differ)*
+
+```mermaid
+classDiagram
+  direction LR
+  class IWindowHardware { <<NEW, GizmoMap.Presentation>> levels · edges · the key and char QUEUES · mouse · wheel }
+  class RaylibHardware { <<NEW>> THE one reader of raylib's keyboard / mouse }
+  class InputFrame { <<NEW>> BeginFrame() · Enqueue / PressKey / HoldKey / Click / Type · IsKeyDown… · GetKeyPressed (one cursor) · KeysPressedThisFrame · LastApplied }
+  class WindowInput { <<NEW, static>> Current : InputFrame — one per process · BeginFrame() · raylib-named reads }
+  class ImGuiInput { <<NEW>> Begin() — rlImGui's NewFrame + FrameEvents, reading WindowInput }
+  class ImGuiElements { <<NEW>> Resolve(path) · Activate(path) · Focus(window) — cimgui internals }
+  class RaylibInputProvider { <<existing>> now reads WindowInput }
+  class HudInput { <<NEW, Hrot.Presentation>> List · Click · Key — by element name }
+  class MapViewModeLayer { <<existing>> + Possession (found via ViewControl) }
+  class DebugApiService { <<existing, partial UiInput>> /ui/input · /ui/hud · /ui/imgui }
+  RaylibHardware ..|> IWindowHardware
+  InputFrame o-- IWindowHardware
+  WindowInput --> InputFrame
+  RaylibInputProvider --> WindowInput
+  ImGuiInput --> WindowInput
+  HudInput --> InputFrame : Click / Key inject
+  DebugApiService --> HudInput
+  DebugApiService --> ImGuiElements
+  DebugApiService --> MapViewModeLayer : the station
+```
+*What the picture shows that §2 did not:* the injection is NOT a decorator over the provider — it sits BELOW every reader, in the lowest raylib + ImGui assembly
+(`GizmoMap.Presentation`, beside `ImGuiRenderer`), because ImGui's feed and the gizmo layer live there or below `Fdp.Presentation`, where a provider decorator
+could not reach. ⇒ every provider instance (the editor's, the Player's, the `MapCanvas` fallback, the Replay Browser's per-frame one) reads the SAME frame BY
+CONSTRUCTION — no factory needed, R-5 answered more strongly than planned.
+
+| design | as built | why |
+|---|---|---|
+| §2 / U-1: an `InjectedInput` decorator, one factory | ⭐ `InputFrame` under `WindowInput` (static, one per process); `RaylibInputProvider` reads it | the decorator could not reach ImGui (R-3) or `DebugGizmoLayer` (22 direct reads) — both below `Fdp.Presentation` |
+| R-4: route every direct reader | ✅ 41 reads in 8 files retargeted to `WindowInput` (raylib's names, same signatures); the rail `NoProductSource_ReadsRaylibsKeyboardOrMouse_ExceptThroughTheOneInputFrame` scans `Hrot/`, `FDP/Engine`, `FDP/Toolkits`, `GizmoMap.Presentation`; ⚠ allowed: the Windows click latch's 3 button reads (it compensates the HARDWARE before the frame); demos / examples / Stride are not the product | user: *"nothing should read keyboard and mouse directly"* |
+| R-3: ImGui reads the wrapped input | ✅ `ImGuiInput.Begin` replaces `rlImGui.Begin` in all 5 loops (ClusterRunner, `FdpApplication`, the Player, the GizmoMap viewer, the frame-rail session); keys sent as LEVEL changes (a sub-frame tap goes down then up — rlImGui's press-queue / released pair left it stuck) | one input for the map and every panel; WantCaptureMouse judged where an injected click aims (R-2) |
+| R-6: every provider member | ✅ by construction: the provider's members all read the frame; `MouseDelta` = hardware + the injected move; `GetKeyPressed` pops ONE shared cursor over the frame's snapshot (raylib's semantics — two consumers still share the queue, as before); ImGui reads the snapshot without popping | — |
+| R-8: one `BeginFrame` per process frame | ✅ at each loop's top, beside the click latch | — |
+| U-2: a click = move, down, up | ✅ move at frame n, button down n+1, up n+2 — ImGui's capture (a frame behind) has seen the pointer there before the press | measured in `AClick_MovesFirst_…` |
+| R-1 `/ui` UI-side | ✅ `DebugApiRouteSides.UiPrefixes` + the rail `DebugApiRouteSidesTests` (it did not exist, though the class doc named it) | — |
+| R-2: 409 "occluded by a panel" BEFORE the click | ⚠ NOT a pre-check — ImGui's window rectangles are not reachable through the public API. ⭐ Post hoc: `/ui/hud/click` answers `clicksBefore`; `GET /ui/hud`'s `clicks` rises only when the press hit a chip (a press ImGui captured does not) | said in `/help` |
+| R-9: a job timeout ⇒ 503 | ⚠ NOT built — headless answers 501 (`WindowInput.Running`); a MINIMISED window may still stall a UI-queue job | open, filed with the next rows |
+| R-10: the keymap's chord | ✅ `HudInput.Key` presses the chord bound to the element's action (modifiers held around it); a mouse / pad binding ⇒ 409; the click uses the button bound to Fire | — |
+| R-11: the station's own view size | ✅ `VirtualPanelAdapter.LastViewSize` (the viewport the last bound frame hit-tested at); the route refuses until one bound frame drew the HUD | — |
+| §7.1 the injected-click marker | ⚠ NOT built | follow-up |
+| §7.2 option A — measured | ✅ in a real (headless) ImGui context: activation WITHOUT `NavEnableKeyboard`, a child window's seed (`"%s/%s_%08X"`), `##` / `###` labels, an integer `PushID` (`#3`), a checkbox — 6 rails green | the design's three "measure before building" rows are settled |
+
+**Rails (all green):** `WindowInputTests` (9: press / click / merge / position rule / queues / held-key timeout / delays / 0 B / the direct-read scan) ·
+`ImGuiElementsTests` (6) · `PossessionStationTests.CE1994_AHudButtonByName_…` (U-R2: list, click POWER → the switch ON through the station's own hit test,
+key RANGE → the press, every refusal) · `DebugApiRouteSidesTests` · the existing `PossessionStationTests` (110 in the class run, unchanged).
+
+### 9.1 The live check (U-R4), `2026-11-30` — what a real hidden-window editor taught *(dv-ltd-procedure, Preview, the threaded default; serial re-run agrees)*
+
+| step | result | the finding |
+|---|---|---|
+| `GET /ui/input` in a hidden window | ✅ frames advance, events apply (`HiddenWindow … hidden=True`) | layer ① works with no OS window |
+| `POST /entities/1000/possess`, then `/ui/hud` | ✅ 409 *"No device is bound — press B"* | refusals name the next step |
+| `/ui/input {key:B}` | ⛔ no effect — then ✅ after an injected click on the map | ⚠ an HTTP possess does not give the map the KEYBOARD (a person's click does, `KeyboardFocus.MapHasKeyboard`) — an agent clicks the map first |
+| `/ui/hud` | ✅ the designator's POWER · LASE · CODE · RANGE, by name, with hotkeys and states | layer ② lists from the real kept frame |
+| `/ui/hud/click {POWER}` | ⛔ `clicks` stays 0 | ⭐ the chip sits at y ≈ 1023 of a 2200 × 1200 window, UNDER a docked ImGui panel ⇒ the map skips input while the pointer is there (R-2 measured live) — the HOTKEY failed too while the injected pointer stayed parked on the chip |
+| `/ui/input {move: map centre, key:P}` | ✅ `hotkeyPresses` 1 — ⛔ the device never got it (`eventsPublished` 0) | ⭐⭐ NOT a product bug: an HTTP possess MARKS the unit HTTP-controlled (`HttpControlledUnits`, CE-1464) and the station then sends NO device frames by design. ⇒ the live check must possess through the UI, as a person (the map's context menu "Possess (FPS)") |
+| possess through the context menu | ⏳ not reached: the follow camera reports FPS (no menu on right-click), and option A cannot find the menu item without its popup's ID path | ⇒ two gaps for the next slice: **a frame capture route** (an agent drives the UI blind otherwise) and **the map menu's popup path in `/help`** |
+
+⭐ Diagnostics added for this: `GET /ui/hud` → `encoder.eventsPublished` / `droppedUnregistered`, `worlds.shownIsInput` / `shownKnowsDeviceInput` / `inputKnowsDeviceInput` / `staged` — they located the stop in one run.
+
+## 10. The machine-readable menu and the covered-by-panel answer (user `2026-11-30`: *"approved, go ahead without the frame capture"*)
+
+🔒 **User, verbatim:** *"image recognition is ok for bug fix but can not run without AI agent so it can not be used for regression test"* ⇒ ⭐ every UI fact an agent or a
+regression row needs is STRUCTURED state, never a picture.
+
+| built | what | rail |
+|---|---|---|
+| ✅ `ImGuiElements.WindowAt(point)` / `PanelOver(point)` | the ImGui window ImGui itself hovers at a point (`FindHoveredWindowEx`), by name; the dock-space host (`##DockSpace`, the map's central node) is not a panel | `TheWindowAtAPoint_IsNamed_…` (the `Name` offset measured) |
+| ✅ `/ui/hud/click` refuses a covered chip | 409 *"'POWER' is covered by the panel '…'"* — measured live as the silent failure of §9.1 | — |
+| ✅ `GET /ui/input` → `imgui: {wantCaptureMouse, wantCaptureKeyboard, windowAtPointer, panelOverPointer}` | what ImGui makes of the pointer | — |
+| ✅ `ContextMenuAdapter.IsOpen` / `OpenItems` | the map menu's leaf items as DRAWN (label, action id, enabled, rectangle) | `TheMapMenu_ListsItsDrawnItems_AndAClickAtAnItemsCentreFiresIt` |
+| ✅ `POST /ui/map/menu {unit}` · `GET /ui/map/menu` · `POST /ui/map/menu/choose {item}` | right-click the unit at its screen point (refused when off view or under a panel), list, click the item's centre | — |
+
+### 10.1 Live, `2026-11-30` — measured
+
+| step | result |
+|---|---|
+| `POST /ui/map/menu {unit:1000}` in 2-D | ✅ 409 *"Unit 1000 is under the panel 'Message Log###fdp_message_log/…'"* — the cover answer, live |
+| a wheel zoom-out about the map centre (injected), then the menu | ✅ a menu OPENED and was listed — ⛔ the GROUND menu ("Measurement Tool"): the right-click did not land on the unit |
+| ⚠ the cause, partly measured | `ViewReader.InView`'s 2-D screen point FLIPS Y (`(hi.Y − p.Y)`), while the rectangle it uses comes from raylib's 2-D camera, which does not flip (`MapStatsOverlay`: `(screen − Offset) / Zoom + Target`). ⛔ But a right-click at the UNFLIPPED point opened nothing and a left-click there selected nothing — so the unit's pick point is not proven either way |
+| ⏳ next | project the unit through the map's OWN camera (the view switch's 2-D / 3-D camera — what the map draws with) and confirm by a SELECTION (`GET /view` selection), never by a picture; then the faithful check: menu → "Possess (FPS)" → B → POWER |
+
+### 10.2 The faithful live check — ✅ the HUD powers the device (`2026-11-30`)
+
+| step | result |
+|---|---|
+| `POST /ui/map/menu/choose {unit:1000, item:"Possess (FPS)"}` — Observer's own menu, its action fired as the popup's click fires it (`DebugGizmoLayer.InvokeMenuAction`, the ONE path both use) | ✅ possessed, mode FPS — ⭐ NOT HTTP-marked (the menu's `Orders().Possess`) |
+| an injected click on the map, then `{key:B}` | ✅ the designator bound; `/ui/hud` lists POWER Normal, LASE / CODE / RANGE Disabled |
+| `/ui/hud/click {POWER}` | ✅ refused, named: *"covered by the panel 'Message Log###fdp_message_log/…'"* — the chip is at (1204, 1023), under the docked log in this layout |
+| `/ui/hud/key {POWER}` (pointer over the map) | ✅ `hotkeyPresses` 1, `encoder.eventsPublished` 13 → the device's `DeviceInput` exists → LASE / CODE / RANGE **Normal**: ⭐⭐ **the designator POWERED UP from the HUD on the threaded editor — CE-1993's fix holds live** |
+| closing the Message Log by `/ui/imgui/activate {path:".../#CLOSE"}` | ⛔ no effect — a DOCKED window's close button is its dock TAB's, another id (option A's stated limit) ⇒ the HUD CLICK path was not exercised live in this layout; its hit test is the U-R2 rail |
+
+⚠ `CE-1998` — an injected click on a unit in the 2-D map picks nothing (filed; the menu route's `{unit, item}` form fires the unit's own action instead).
+
+
+## 11. AS BUILT — TI-4 (the `ui` do-row, `CE-1996`) and TI-5 (`dv-hud-click`, `CE-1997`) *(ui, `2026-11-30`)*
+
+```mermaid
+sequenceDiagram
+  participant R as scenario-regression.sh
+  participant E as windowed editor (xvfb, HROT_HIDDEN_WINDOW=1)
+  participant V as ScenarioVerification (the UI frame — DirectorPack.Tick)
+  participant W as EditorVerifyWorld.Ui
+  participant D as DebugApiService.RunUiAction
+  participant F as InputFrame → the map → the station → the encoder → A→S
+  R->>R: split the list: checks "windowed": true ⇒ the windowed run, the rest headless
+  R->>E: --mode editor --verify <windowed set> --verify-out $OUT/windowed
+  E->>V: ApplyDue(rel): a ui row is due
+  V->>W: Ui(row, unit by name)
+  W->>D: the SAME handlers the /ui routes call (hud · hudKey · key · click · menu · imgui)
+  D->>F: injected input / the unit menu's action (pointer put on the map, the map given the keyboard)
+  D-->>V: null, or the refusal ⇒ a PROBLEM in the verdict (never a skip)
+```
+*What the picture shows that prose hid:* a `ui` row is the agent's route, run by the verifier on the UI frame — one implementation for the agent, the
+scenario and (later) the replay; a headless host REFUSES the row through `IVerifyWorld.Ui`'s default.
+
+| built | file |
+|---|---|
+| grammar: `{"ui": {"hud" \| "hudKey" \| "key" \| "imgui": name}}` · `{"ui": {"click": {x, y}}}` · `{"ui": {"menu": {who, item}}}`; top-level `"windowed": true`, REQUIRED with a ui row | `ScenarioChecks.cs` (`UiAction`, `UiActionOf`, `Windowed`) |
+| the verifier applies it on the UI frame; a menu row's unit resolved by name; a refusal is a problem | `ScenarioVerification.ApplyUi`, `IVerifyWorld.Ui` (default: *"this host draws no UI (headless)"*) |
+| the editor runs it through the `/ui` handlers | `EditorVerifyWorld.Ui` → `DebugApiService.RunUiAction` |
+| the regression script routes `windowed` scenarios to a windowed editor under xvfb (`$OUT/windowed`) | `scripts/scenario-regression.sh` |
+| `dv-hud-click` — the designator through the real UI: menu possess, B, the HUD's POWER and CODE hotkeys; 3 expect rows + golden | `scripts/gen-devices-scenarios.py` → `scenarios/demos/devices/dv-hud-click/` |
+
+| measured, on the way | the fix |
+|---|---|
+| a ui row's empty `Who` was asked of the cast (*"no unit named ''"*) | only a `menu` row names a unit (`ScenarioChecks.Names`) — asserted by the rail |
+| B never bound the device in the verify run: the pointer sat at (0, 0) over the menu bar, ImGui owned the mouse, the map skipped its WHOLE input pipeline — keys included | the `{unit, item}` menu choice puts the pointer where the person's right-click would be (the unit's screen point, else the map's centre) and gives the map the keyboard |
+| ⭐⭐ **the red-proof did not go red**: with CE-1993's registrations removed `dv-hud-click` still passed | `ScriptedStationsCreated()` yielded station 1 UNCONDITIONALLY ⇒ every verify run framed a scripted station 1 — the map station's own id — whose flush put device input on S, and the pulled packets gave A the stream: **the harness repaired CE-1993 by itself**. ⇒ station 1 is framed only once a row created it (`DebugApiService.Panels.cs`, cross-lane) |
+| a windowed threaded verify run crashed once (`QueryCandidateIndex.Build`, `IndexOutOfRange`) | ⚠ `ScriptedStation.Frame` reads S from the UI thread while the sim worker writes it — pre-existing; filed `CE-6507`; TI-1 (the scripted stations onto A) removes it |
+| the HUD's CLICK is not used | the docked Message Log covers the chips' bottom row in the verify window (§10.2) — a covered chip is refused, never clicked |
+
+**Rails:** `ScenarioChecksTests.CE1996_AUiRow_…` (every kind parses, `windowed` required, the host call by name, headless refuses every row, every mistake named) ·
+`dv-hud-click` in the windowed run: PASS ×4, `GOLDEN same` ×2 (deterministic).
+
+## 12. TI-3 — input record and replay *(✅ BUILT `2026-11-30` — the four leans APPROVED (user: "approved, build TI-3 with your leans"); as built §12.1; `CE-1995`)*
+
+🔒 **User, `2026-11-30`:** *"recording and replay of input likely needs small design, please present it"* · the handoff: *"bug hunting: a person's session reproduced
+… best effort: it reproduces the INPUT, not a real-time run's outcome"*.
+
+⭐ **The proven solution for the problem class:** an input journal (*"record the inputs, re-feed them"* — game engines' demo / replay files, test-automation
+macro recorders). It is deterministic only when the program is (lock-step games); a real-time simulation is NOT ⇒ ⭐ we adopt the journal and its file, and
+⛔ reject the promise of an identical outcome (*why*: the sim runs on its own clock in a person's run; frames and ticks do not line up from run to run).
+
+```mermaid
+classDiagram
+  direction LR
+  class InputFrame { <<existing, TI-2>> BeginFrame() · Enqueue() · the one place that sees hardware AND injected }
+  class InputJournal { <<NEW>> a preallocated ring of JournalEvent · Begin(header) · Note(frame, event) · Snapshot() }
+  class JournalEvent { <<NEW record struct>> Frame · Seconds · Kind (keyDown/Up, buttonDown/Up, move, wheel, char) · Code · X · Y · Source (person / injected) }
+  class JournalFile { <<NEW>> Write(path, header, events) · Read(path) — JSON Lines }
+  class JournalReplay { <<NEW>> Feed(InputFrame, frame) — each due frame's events as injected events }
+  class UiInputService { <<existing>> POST /ui/input/record · POST /ui/input/replay · GET /ui/input }
+  InputFrame --> InputJournal : notes every APPLIED event (hardware edges and injected)
+  InputFrame --> JournalReplay : at BeginFrame, before the hardware read
+  JournalReplay --> InputFrame : Enqueue (the TI-2 path)
+  UiInputService --> InputJournal
+  UiInputService --> JournalFile
+  UiInputService --> JournalReplay
+```
+*What the picture shows:* the journal hangs off the ONE input frame — nothing else is recorded and nothing else replays; a replay is injected input (§7.1:
+in parallel with a person).
+
+```mermaid
+sequenceDiagram
+  participant P as a person / an agent
+  participant F as InputFrame
+  participant J as InputJournal (ring)
+  participant S as UiInputService
+  P->>F: hardware edges · /ui events
+  F->>J: Note(frame, event) — only while recording (or always, lean ④)
+  P->>S: POST /ui/input/record {stop} (or {dump})
+  S->>J: Snapshot()
+  S-->>P: {path, frames, events, seconds} — a .jsonl file a bug report attaches
+  P->>S: POST /ui/input/replay {path}
+  S->>F: JournalReplay armed (refused if the window size differs, lean ③)
+  loop each UI frame
+    F->>F: BeginFrame: the replay's due events → Enqueue → applied as injected
+  end
+```
+
+**The file** — JSON Lines, readable and diffable:
+```
+{"journal":1,"startedUtc":"…","scenario":"demos/devices/dv-ltd-procedure","viewport":[2200,1200],"simTime":4.52,"threaded":true}
+{"f":12,"t":0.200,"e":[["move",1100,600],["down",0]]}
+{"f":13,"t":0.217,"e":[["up",0],["key",66]]}
+```
+
+| # | decision | ⭐ lean | rejected — one line |
+|---|---|---|---|
+| ① | **the timing basis of a replay** | ⭐ **UI frames** (frame offsets from the start; the seconds kept for reading) — the same unit TI-2's injection uses, so a click's move / press / release stay a frame apart | wall-clock: two frames' events can collapse into one when the replay runs faster · sim time: the UI has no sim clock while paused, and a person's input is not paced by it |
+| ② | **the person's hardware during a replay** | ⭐ **merged, as every injection (§7.1)**; an option `exclusive: true` mutes the hardware for the replay | always muted: a person cannot stop a runaway replay with the mouse |
+| ③ | **a different window size** | ⭐ **refused** (409, both sizes named) unless `force: true` | scaling the coordinates: the docked panels do not scale, so a scaled click lands on a different widget |
+| ④ | **a "flight recorder"** — the journal ALWAYS on, the last N minutes in a preallocated ring, dumped on request (`POST /ui/input/record {dump: true}`, later a *Help ▸ Save input for a bug report* item) | ⭐ **yes, 2 minutes** — a bug is noticed AFTER it happens; 0 B per frame (a preallocated ring of structs) | record only on demand: the input that caused the bug is already gone when the person thinks to press record |
+
+| ⚠ what it is not | |
+|---|---|
+| ⛔ an outcome replay | the sim's own recording (`.fdp`, the Replay Browser) reproduces the WORLD; this reproduces the HANDS. A bug whose outcome matters becomes a TI-4 scenario (`ui` rows) |
+| ⛔ a scenario generator | turning a journal into `ui` rows (by name: the HUD element, the menu item) is a later step — the journal holds pixels and keys |
+
+**Rails (when built):** record N frames of fake hardware + injected events → the file round-trips; replay it → the applied log is IDENTICAL frame for frame
+(the handoff's acceptance); a window-size mismatch refused; the ring's steady frame allocates 0 B; recording off ⇒ no journal work.
+
+### 12.1 AS BUILT — TI-3 (`2026-11-30`)
+
+🔒 **User:** *"approved, build TI-3 with your leans; i assume Always-on 'flight recorder' is the player input json recorder, not the one for recording HROT ecs repo"* —
+⭐ yes: the journal holds the PLAYER'S INPUT only; the world stays the `.fdp` recorder's.
+
+| piece | file | note |
+|---|---|---|
+| `InputJournal` — the always-on ring (32 768 events, the last 120 s on dump) + a session list | `GizmoMap.Presentation/Input/InputJournal.cs` | built by `WindowInput.Current` for every window process |
+| the person's edges journaled in `InputFrame.BeginFrame` (`NoteHardware`): keys from raylib's queue and their releases (only keys seen down are asked), buttons 0–2, the pointer's moves, the wheel, characters; every injected event in `Apply` | `InputFrame.cs` | 0 B per frame (rail) |
+| `JournalFile` — JSON Lines (header + one line per frame with input), invariant numbers; `ViewportRefusal` | `InputJournal.cs` | as §12's sample |
+| `JournalReplay` — paced by frames, fed at the frame start BEFORE the pending events; `Exclusive` mutes the hardware (`!_muted && …` on every read; the queues drained, not heard) | `InputJournal.cs`, `InputFrame.cs` | one delegate made once — no per-frame allocation |
+| `POST /ui/input/record {action: start \| stop \| dump, path?, seconds?}` · `POST /ui/input/replay {path, exclusive?, force?}` / `{stop: true}` · `GET /ui/input`'s `journal` | `DebugApiService.UiInput.cs`, `/help` | default path `<temp>/hrot-input/input-<UTC>.jsonl`; the header names the scenario and the window size |
+
+**Rails:** `InputJournalTests` (5, red-proved: the person's edges, the session → file → replay applies the same events FROM THE FRAME IT WAS ARMED — a
+uniformly late replay is red, found by red-proving a weaker first form —, the window size, exclusive, 0 B). **Live** (hidden-window editor): dump,
+a session of B + a click + text written and replayed at the same frame offsets (0, 1, 3, 4, 5, 6, 6), a smaller window's journal refused.
+⚠ Person events cannot be exercised live in a hidden window (no hardware) — the rail's fake hardware covers them.

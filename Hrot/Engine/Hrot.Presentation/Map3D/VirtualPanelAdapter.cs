@@ -69,6 +69,10 @@ namespace Hrot.UI.Common.Map3D
         /// <summary>The hovered chip would be refused (a latching control another source owns, D-135).</summary>
         public bool HoverRefused { get; private set; }
 
+        /// <summary>⭐ CE-1994 (R-11) — the view size the last frame hit-tested at (the station's camera viewport, film targets included): where layer ② puts a
+        /// named chip's centre. Zero until the first bound frame.</summary>
+        public Vector2 LastViewSize { get; private set; }
+
         /// <summary>Clicks that hit a button / presses by hotkey / by the wheel (rails).</summary>
         public long Clicks { get; private set; }
         /// <inheritdoc cref="Clicks"/>
@@ -93,6 +97,7 @@ namespace Hrot.UI.Common.Map3D
                 return Vector2.Zero;
             }
             _wasBound = true;
+            LastViewSize = viewSize;
             var type = DeviceTypes.Of(w, bound);
             _type = TypeKeysOf(w, bound, type);
             _deviceKeys.Inner = _type?.Reader;

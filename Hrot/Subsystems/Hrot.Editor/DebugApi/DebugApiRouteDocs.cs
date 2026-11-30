@@ -3062,6 +3062,175 @@ namespace Hrot.Editor.DebugApi
             ExampleArgsJson: "{}",
             ExampleGist: "check what the night-vision view is lit by"),
 
+        [("GET", "/ui/input")] = new RouteDoc(
+            Tool:    "get_ui_input",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "The window's input frame (CE-1994): the frame number, events still pending, the last applied injected events, the pointer (and whether an injected position holds it), the cursor lock.",
+            Returns: "{ frame, pending, applied, lastAppliedFrame, pointer:{x,y,injected}, cursorLocked, last:[{frame, kind, code, x, y, wheel}] }",
+            Hint:    "Example: get_ui_input({})",
+            Params: Array.Empty<RouteParam>(),
+            Notes: new[] { "Drives the REAL UI path (the hit test, ImGui's capture, the key routing, the device encoder, the A→S hop) — exactly as a person; the window may be hidden (HROT_HIDDEN_WINDOW=1 or xvfb-run) and a person may use it at the same time.", "The answer means QUEUED: the effect lands on the next frame(s) — poll the state you expect (GET /ui/hud, the entity, the panel). 501 on a headless host (no window frame loop)." },
+            ExampleArgsJson: "{}",
+            ExampleGist: "check that an injected key landed"),
+
+        [("POST", "/ui/input")] = new RouteDoc(
+            Tool:    "send_ui_input",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "Injects simulated keyboard / mouse input into the window (CE-1994): a key press, a held key, a click at window pixels, a move, the wheel, text — or a list of them, each landing after the previous one.",
+            Returns: "{ queued, frame, note }; 400 for an unknown key or a malformed event; 501 headless.",
+            Hint:    "Example: send_ui_input({key:'B'}) · send_ui_input({click:{x:640,y:360}}) · send_ui_input({events:[{keyDown:'Shift'},{key:'B'},{keyUp:'Shift'}]})",
+            Params: new RouteParam[]
+            {
+                new("key", "string", false, "press: down one frame, up the next — a raylib KeyboardKey name (P, F3, Escape, Enter, Space, LeftShift, Up …), a letter or digit, or Shift / Ctrl / Alt / Esc (body)"),
+                new("keyDown", "string", false, "hold a key (released by keyUp, or after 5 s) (body)"),
+                new("keyUp", "string", false, "release a held key (body)"),
+                new("click", "object", false, "{x, y, button?} window pixels; the pointer moves there, the button goes down the next frame and up the one after (button 0 left, 1 right, 2 middle) (body)"),
+                new("move", "object", false, "{x, y} — the pointer; it stays until the real mouse moves (body)"),
+                new("wheel", "number", false, "wheel notches, + up (body)"),
+                new("text", "string", false, "characters typed into the focused text field (body)"),
+                new("events", "array", false, "a list of the above, in order, each one 3 frames after the previous (body)"),
+            },
+            Notes: new[] { "Drives the REAL UI path (the hit test, ImGui's capture, the key routing, the device encoder, the A→S hop) — exactly as a person; the window may be hidden (HROT_HIDDEN_WINDOW=1 or xvfb-run) and a person may use it at the same time.", "The answer means QUEUED: the effect lands on the next frame(s) — poll the state you expect (GET /ui/hud, the entity, the panel). 501 on a headless host (no window frame loop).", "Keys reach the map only while it has the keyboard (a click on the map takes it) — as for a person." },
+            ExampleArgsJson: "{\"key\":\"B\"}",
+            ExampleGist: "press B (cycle the view to the next device)"),
+
+        [("GET", "/ui/hud")] = new RouteDoc(
+            Tool:    "get_ui_hud",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "The device HUD bound to the first-person view (CE-1994): every element of the device's type by name — its kind, index, hotkey chord, state (Normal / Lit / Disabled / Hidden), and its chip's rectangle in window pixels when drawn — plus the panel's click / hotkey counters.",
+            Returns: "{ device, type, looking, clicks, hotkeyPresses, buttons:[{name, kind, index, hotkey, state, drawn, x, y, w, h}] }; 409 when nothing is possessed or no device is bound (press B).",
+            Hint:    "Example: get_ui_hud({})",
+            Params: Array.Empty<RouteParam>(),
+            Notes: new[] { "Drives the REAL UI path (the hit test, ImGui's capture, the key routing, the device encoder, the A→S hop) — exactly as a person; the window may be hidden (HROT_HIDDEN_WINDOW=1 or xvfb-run) and a person may use it at the same time.", "The answer means QUEUED: the effect lands on the next frame(s) — poll the state you expect (GET /ui/hud, the entity, the panel). 501 on a headless host (no window frame loop)." },
+            ExampleArgsJson: "{}",
+            ExampleGist: "list the designator's HUD buttons"),
+
+        [("POST", "/ui/hud/click")] = new RouteDoc(
+            Tool:    "click_ui_hud",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "Clicks a device HUD button BY NAME (CE-1994): the chip's centre from the frame the panel hit-tests, then an injected click — never coordinates from the caller, never a direct device press.",
+            Returns: "{ element, at:{x,y}, frame, clicksBefore, note }; 404 an element the type lacks (the answer lists them); 409 not drawn / disabled / LOOK held / a latching switch another source owns / nothing bound.",
+            Hint:    "Example: click_ui_hud({element:'POWER'})",
+            Params: new RouteParam[] { new("element", "string", true, "the element's name, as GET /ui/hud lists it (body)") },
+            Notes: new[] { "Drives the REAL UI path (the hit test, ImGui's capture, the key routing, the device encoder, the A→S hop) — exactly as a person; the window may be hidden (HROT_HIDDEN_WINDOW=1 or xvfb-run) and a person may use it at the same time.", "The answer means QUEUED: the effect lands on the next frame(s) — poll the state you expect (GET /ui/hud, the entity, the panel). 501 on a headless host (no window frame loop).", "GET /ui/hud's clicks rises when the press hit a chip; a press that ImGui captured (a panel over the HUD) does not raise it." },
+            ExampleArgsJson: "{\"element\":\"POWER\"}",
+            ExampleGist: "power the designator up through its HUD"),
+
+        [("POST", "/ui/hud/key")] = new RouteDoc(
+            Tool:    "key_ui_hud",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "Presses a device HUD button's HOTKEY by the element's name (CE-1994): the chord the keymap binds to it (modifiers held around the key), injected.",
+            Returns: "{ element, chord, frame, hotkeyPressesBefore }; 404 / 409 as click_ui_hud, and 409 when the element has no keyboard chord.",
+            Hint:    "Example: key_ui_hud({element:'POWER'})",
+            Params: new RouteParam[] { new("element", "string", true, "the element's name (body)") },
+            Notes: new[] { "Drives the REAL UI path (the hit test, ImGui's capture, the key routing, the device encoder, the A→S hop) — exactly as a person; the window may be hidden (HROT_HIDDEN_WINDOW=1 or xvfb-run) and a person may use it at the same time.", "The answer means QUEUED: the effect lands on the next frame(s) — poll the state you expect (GET /ui/hud, the entity, the panel). 501 on a headless host (no window frame loop)." },
+            ExampleArgsJson: "{\"element\":\"POWER\"}",
+            ExampleGist: "power the designator up by its hotkey"),
+
+        [("POST", "/ui/input/record")] = new RouteDoc(
+            Tool:    "record_ui_input",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "Records the PLAYER'S INPUT (CE-1995, §12) — keys, buttons, pointer moves, wheel, text; a person's and injected — to a JSON Lines journal a bug report can attach. start / stop records a session; dump writes the always-on flight recorder's last seconds (default 120). ⚠ The input only — the world is the .fdp recording's.",
+            Returns: "{ path, events, personEvents, frames, seconds, what } (stop / dump); { recording:true, frame } (start); 409 stop with no session.",
+            Hint:    "Example: record_ui_input({action:'dump'}) · record_ui_input({action:'start'}) … record_ui_input({action:'stop', path:'/tmp/bug.jsonl'})",
+            Params: new RouteParam[]
+            {
+                new("action", "string", true, "start · stop · dump (body)", EnumJson: "[\"start\",\"stop\",\"dump\"]"),
+                new("path", "string", false, "where to write (default: <temp>/hrot-input/input-<UTC>.jsonl) (body)"),
+                new("seconds", "number", false, "dump: how many of the last seconds (≤ 120) (body)"),
+            },
+            Notes: new[] { "The flight recorder is always on (a preallocated ring, 0 B per frame): a bug noticed after it happened can still be dumped.", "501 headless." },
+            ExampleArgsJson: "{\"action\":\"dump\"}",
+            ExampleGist: "save the last two minutes of input for a bug report"),
+
+        [("POST", "/ui/input/replay")] = new RouteDoc(
+            Tool:    "replay_ui_input",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "Plays an input journal back as injected input (CE-1995, §12), paced by UI frames; with a person's input merged, or muted (exclusive). Best effort: it reproduces the INPUT, not a real-time run's outcome.",
+            Returns: "{ path, events, frames, exclusive, scenario, note }; { stopped } for {stop:true}; 404 no file; 400 not a journal; 409 recorded in another window size (force:true replays anyway).",
+            Hint:    "Example: replay_ui_input({path:'/tmp/bug.jsonl'})",
+            Params: new RouteParam[]
+            {
+                new("path", "string", false, "the journal (body; not with stop)"),
+                new("exclusive", "boolean", false, "mute the person's hardware while it plays (body)"),
+                new("force", "boolean", false, "replay a journal recorded in another window size (body)"),
+                new("stop", "boolean", false, "stop the replay playing (body)"),
+            },
+            Notes: new[] { "A replay's events are injected events: GET /ui/input shows its progress (journal.replay).", "When the outcome matters, the bug belongs in a scenario's ui rows (TI-4)." },
+            ExampleArgsJson: "{\"path\":\"/tmp/bug.jsonl\"}",
+            ExampleGist: "reproduce a person's input from a bug report"),
+
+        [("POST", "/ui/map/menu")] = new RouteDoc(
+            Tool:    "open_map_menu",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "Right-clicks a unit where the map draws it (CE-1994 §10) — the map's own right-click menu opens, as for a person. The point is the unit's screen point (GET /view lists the units in view).",
+            Returns: "{ unit, at:{x,y}, frame, note }; 409 the unit is not in view, or a panel covers it (named); 501 headless.",
+            Hint:    "Example: open_map_menu({unit:1000})",
+            Params: new RouteParam[] { new("unit", "integer", true, "the unit's networkId (body)") },
+            Notes: new[] { "Drives the REAL UI path exactly as a person; the window may be hidden. The answer means QUEUED — poll the state you expect. 501 headless.", "Then GET /ui/map/menu lists the items and POST /ui/map/menu/choose clicks one — e.g. 'Possess (FPS)' possesses as a person does (⚠ POST /entities/{id}/possess marks the unit HTTP-controlled, and the station then sends no device input — CE-1464)." },
+            ExampleArgsJson: "{\"unit\":1000}",
+            ExampleGist: "open the map menu on a unit"),
+
+        [("GET", "/ui/map/menu")] = new RouteDoc(
+            Tool:    "get_map_menu",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "The open map menu's items as the menu drew them (CE-1994 §10): label, action id, enabled, rectangle in window pixels.",
+            Returns: "{ open:true, items:[{label, action, enabled, x, y, w, h}] }; 409 when no menu is open.",
+            Hint:    "Example: get_map_menu({})",
+            Params: Array.Empty<RouteParam>(),
+            Notes: new[] { "Drives the REAL UI path exactly as a person; the window may be hidden. The answer means QUEUED — poll the state you expect. 501 headless." },
+            ExampleArgsJson: "{}",
+            ExampleGist: "list the open menu's items"),
+
+        [("POST", "/ui/map/menu/choose")] = new RouteDoc(
+            Tool:    "choose_map_menu",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "Clicks an item of the open map menu by its label (CE-1994 §10), at the item's centre — the menu's own click, as a person's.",
+            Returns: "{ item, action, at:{x,y}, frame }; 404 no such item (the answer lists them); 409 disabled, or no menu open.",
+            Hint:    "Example: choose_map_menu({item:'Possess (FPS)'})",
+            Params: new RouteParam[] { new("item", "string", true, "the item's label as GET /ui/map/menu lists it, case-insensitive (body)"), new("unit", "integer", false, "⭐ without an open menu: the unit whose OWN map menu to choose from — its action fired as the popup's click fires it (the pick and the popup skipped) (body)") },
+            Notes: new[] { "Drives the REAL UI path exactly as a person; the window may be hidden. The answer means QUEUED — poll the state you expect. 501 headless." },
+            ExampleArgsJson: "{\"item\":\"Possess (FPS)\"}",
+            ExampleGist: "possess a unit as a person does"),
+
+        [("POST", "/ui/imgui/activate")] = new RouteDoc(
+            Tool:    "activate_imgui",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "Activates an ImGui widget by its ID PATH (CE-1994 §7.2): the window's title, then PushID scopes (#3 for an integer) and child windows, then the label — ImGui activates it on the next frame (a button pressed, a checkbox toggled, a tree node opened, a text field put into editing).",
+            Returns: "{ path, window, id, frame, note }; 404 no such window.",
+            Hint:    "Example: activate_imgui({path:'Properties/Apply'})",
+            Params: new RouteParam[] { new("path", "string", true, "'Window/…/Label' — labels with ## / ### as written in the code (body)") },
+            Notes: new[] { "Drives the REAL UI path (the hit test, ImGui's capture, the key routing, the device encoder, the A→S hop) — exactly as a person; the window may be hidden (HROT_HIDDEN_WINDOW=1 or xvfb-run) and a person may use it at the same time.", "The answer means QUEUED: the effect lands on the next frame(s) — poll the state you expect (GET /ui/hud, the entity, the panel). 501 on a headless host (no window frame loop).", "Unverified: a widget not drawn on the next frame (a clipped list row, a closed header) is not activated, and an unknown LABEL cannot be detected — only an unknown window. GET /panels names the panels." },
+            ExampleArgsJson: "{\"path\":\"Properties/Apply\"}",
+            ExampleGist: "press a panel button by its label"),
+
+        [("POST", "/ui/imgui/type")] = new RouteDoc(
+            Tool:    "type_imgui",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "Activates an ImGui text field by its ID path and types into it (CE-1994 §7.2), optionally pressing Enter.",
+            Returns: "{ path, window, id, typed, frame }; 404 no such window.",
+            Hint:    "Example: type_imgui({path:'Find/##query', text:'tank', enter:true})",
+            Params: new RouteParam[]
+            {
+                new("path", "string", true, "the field's ID path (body)"),
+                new("text", "string", false, "the characters (body)"),
+                new("enter", "boolean", false, "press Enter after (body)"),
+            },
+            Notes: new[] { "Drives the REAL UI path (the hit test, ImGui's capture, the key routing, the device encoder, the A→S hop) — exactly as a person; the window may be hidden (HROT_HIDDEN_WINDOW=1 or xvfb-run) and a person may use it at the same time.", "The answer means QUEUED: the effect lands on the next frame(s) — poll the state you expect (GET /ui/hud, the entity, the panel). 501 on a headless host (no window frame loop)." },
+            ExampleArgsJson: "{\"path\":\"Find/##query\",\"text\":\"tank\"}",
+            ExampleGist: "type into a search field"),
+
+        [("POST", "/ui/imgui/focus")] = new RouteDoc(
+            Tool:    "focus_imgui",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "Focuses an ImGui window by its title (CE-1994 §7.2) — then /ui/input keys go to it.",
+            Returns: "{ window, frame }; 404 no such window.",
+            Hint:    "Example: focus_imgui({window:'Properties'})",
+            Params: new RouteParam[] { new("window", "string", true, "the window's title, ### id included (body)") },
+            Notes: new[] { "Drives the REAL UI path (the hit test, ImGui's capture, the key routing, the device encoder, the A→S hop) — exactly as a person; the window may be hidden (HROT_HIDDEN_WINDOW=1 or xvfb-run) and a person may use it at the same time.", "The answer means QUEUED: the effect lands on the next frame(s) — poll the state you expect (GET /ui/hud, the entity, the panel). 501 on a headless host (no window frame loop)." },
+            ExampleArgsJson: "{\"window\":\"Properties\"}",
+            ExampleGist: "give a panel the keyboard"),
+
         [("POST", "/view/sensor")] = new RouteDoc(
             Tool:    "set_sensor_view",
             Group:   "O — Manual-assist (focus / annotations)",

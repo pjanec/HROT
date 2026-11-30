@@ -60,7 +60,7 @@ public sealed class SensorView : IMapLayer
         public NodeEditor.Primitives.KeyModifiers Modifiers => NodeEditor.Primitives.KeyModifiers.None;
         public bool IsDown(NodeEditor.Primitives.EditorKey source) => false;
         public bool IsPressed(NodeEditor.Primitives.EditorKey source, bool allowRepeat = false)
-            => Raylib.IsWindowReady() && Fdp.Presentation.Input.RaylibKeyCodes.Of(source) is var code && code != 0 && Raylib.IsKeyPressed((KeyboardKey)code);
+            => Raylib.IsWindowReady() && Fdp.Presentation.Input.RaylibKeyCodes.Of(source) is var code && code != 0 && global::Fdp.Presentation.Raylib.WindowInput.IsKeyPressed((KeyboardKey)code);
         public float Value(NodeEditor.Primitives.EditorKey source) => 0f;
     }
 

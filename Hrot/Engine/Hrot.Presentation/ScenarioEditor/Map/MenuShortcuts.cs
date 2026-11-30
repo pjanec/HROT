@@ -161,8 +161,8 @@ namespace Hrot.ScenarioEditor.Map
         {
             try
             {
-                return Raylib_cs.Raylib.IsKeyDown(Raylib_cs.KeyboardKey.LeftControl) || Raylib_cs.Raylib.IsKeyDown(Raylib_cs.KeyboardKey.RightControl)
-                    || Raylib_cs.Raylib.IsKeyDown(Raylib_cs.KeyboardKey.LeftAlt) || Raylib_cs.Raylib.IsKeyDown(Raylib_cs.KeyboardKey.RightAlt);
+                return global::Fdp.Presentation.Raylib.WindowInput.IsKeyDown(Raylib_cs.KeyboardKey.LeftControl) || global::Fdp.Presentation.Raylib.WindowInput.IsKeyDown(Raylib_cs.KeyboardKey.RightControl)
+                    || global::Fdp.Presentation.Raylib.WindowInput.IsKeyDown(Raylib_cs.KeyboardKey.LeftAlt) || global::Fdp.Presentation.Raylib.WindowInput.IsKeyDown(Raylib_cs.KeyboardKey.RightAlt);
             }
             catch (DllNotFoundException) { return false; }
             catch (EntryPointNotFoundException) { return false; }

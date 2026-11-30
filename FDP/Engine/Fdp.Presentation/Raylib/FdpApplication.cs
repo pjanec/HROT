@@ -61,6 +61,7 @@ public abstract class FdpApplication : IDisposable
                 Raylib_cs.Raylib.IsMouseButtonDown(Raylib_cs.MouseButton.Left),
                 Raylib_cs.Raylib.IsMouseButtonDown(Raylib_cs.MouseButton.Right),
                 Raylib_cs.Raylib.IsMouseButtonDown(Raylib_cs.MouseButton.Middle));
+            WindowInput.BeginFrame();   // ⭐ CE-1994 — THE input frame: hardware + injected, read once, before anything reads input
 
             float dt = Raylib_cs.Raylib.GetFrameTime();
 
@@ -76,7 +77,7 @@ public abstract class FdpApplication : IDisposable
             OnDrawWorld();
 
             // B2. UI Rendering (ImGui)
-            rlImGui.Begin();
+            ImGuiInput.Begin();   // ⭐ CE-1994 R-3
             OnDrawUI();
             ImGuiRenderer.End();
 

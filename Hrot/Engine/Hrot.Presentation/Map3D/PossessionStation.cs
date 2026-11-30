@@ -180,6 +180,9 @@ namespace Hrot.UI.Common.Map3D
         /// frames through the SAME code), ⛔ never a body frame, a possess or the Riding path.</summary>
         public bool Operating => _driver is { OperateOnly: true };
 
+        /// <summary>⭐ CE-1994 — the first-person driver's virtual panel (layer ② reads its view size, LOOK state and click counts), null outside first person.</summary>
+        public VirtualPanelAdapter? PanelAdapter => _driver?.Panel;
+
         /// <summary>⭐ <c>CE-4771</c> — the cabin man Esc stepped out of: not re-entered until his seat stops naming this station (Esc is the operator's way back to the map).</summary>
         private Entity _operateDismissed = Entity.Null;
 

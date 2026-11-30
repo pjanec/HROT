@@ -69,7 +69,30 @@ if [[ "${TIER:-editor}" == "cluster" ]]; then
   # ⭐ RT-5 (R-4279) — one fresh --mode all cluster per scenario, judged over HTTP in sim time (it starts xvfb-run itself when there is no display)
   dotnet "$RUNNER" --mode all --verify "$WHAT" --verify-out "$OUT"
 else
-  dotnet "$RUNNER" --mode editor --headless --verify "$WHAT" --verify-out "$OUT"
+  # ⭐ CE-1996 / TI-4 (DESIGN_Simulated_User_Input §11) — a scenario whose checks say "windowed": true drives the REAL UI (its ui rows): it runs in a WINDOWED
+  #   editor (a hidden window under xvfb), every other one headless as before. Two runner processes; the windowed set reports into $OUT/windowed.
+  read -r HEADLESS WINDOWED < <(python3 - "$WHAT" <<'PY'
+import json, os, sys
+what = sys.argv[1]
+found = {}
+for d, _, files in os.walk("scenarios"):
+    if "checks.json" in files: found.setdefault(os.path.basename(d), os.path.join(d, "checks.json"))
+names = sorted(found) if what == "all" else [n for n in what.split(",") if n]
+def windowed(n):
+    try: return json.load(open(found[n])).get("windowed") is True
+    except Exception: return False
+h = [n for n in names if not windowed(n)]; w = [n for n in names if windowed(n)]
+print(",".join(h) or "-", ",".join(w) or "-")
+PY
+)
+  code=0
+  if [[ "$HEADLESS" != "-" ]]; then dotnet "$RUNNER" --mode editor --headless --verify "$HEADLESS" --verify-out "$OUT" || code=1; fi
+  if [[ "$WINDOWED" != "-" ]]; then
+    echo "windowed (hidden window, xvfb): $WINDOWED"
+    HROT_HIDDEN_WINDOW=1 xvfb-run -a --server-args="-screen 0 1600x1000x24" \
+      dotnet "$RUNNER" --mode editor --verify "$WINDOWED" --verify-out "$OUT/windowed" || code=1
+  fi
+  (exit $code)
 fi
 code=$?
 set -e

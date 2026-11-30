@@ -116,7 +116,7 @@ public sealed class MapStatsOverlay : IMapLayer
         }
         if (rts.ForceAttack)
         {
-            var m = Raylib.GetMousePosition();
+            var m = global::Fdp.Presentation.Raylib.WindowInput.GetMousePosition();
             var red = new Color(255, 60, 50, 255);
             Raylib.DrawCircleLines((int)m.X, (int)m.Y, 14f, red);
             Raylib.DrawLine((int)m.X - 20, (int)m.Y, (int)m.X - 6, (int)m.Y, red);

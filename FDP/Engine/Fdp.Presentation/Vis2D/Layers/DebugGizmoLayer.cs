@@ -72,6 +72,9 @@ namespace Fdp.Toolkit.Vis2D.Layers
         private readonly FdpEventBus? _eventBus;
         private readonly Fdp.Toolkit.Vis2D.Gizmos.DebugPrimitiveRenderer2D _renderer;
         private readonly GizmoMap.Presentation.DebugGizmoLayer _innerTerminal;
+
+        /// <summary>⭐ CE-1994 — the map's right-click menu (its open items, for <c>/ui/map/menu</c>).</summary>
+        public GizmoMap.Presentation.ContextMenuAdapter ContextMenu => _innerTerminal.ContextMenu;
         private readonly MapCamera? _mapCamera;
         private Camera2D _camera;
 
@@ -534,15 +537,15 @@ namespace Fdp.Toolkit.Vis2D.Layers
 
         public void DrawContextMenu()
         {
-            _innerTerminal.DrawContextMenu((token, actionId) =>
-            {
-                _eventBus?.Publish(new GizmoMenuActionEvent
-                {
-                    AnchorId = token.AnchorId,
-                    ActionId = actionId,
-                });
-            });
+            _innerTerminal.DrawContextMenu((token, actionId) => InvokeMenuAction(token.AnchorId, actionId));
         }
+
+        /// <summary>⭐ CE-1994 §10 — THE one way a map-menu choice leaves the menu: the popup's click and <c>POST /ui/map/menu/choose {unit, item}</c> both land here.</summary>
+        public void InvokeMenuAction(long anchorId, int actionId)
+            => _eventBus?.Publish(new GizmoMenuActionEvent { AnchorId = anchorId, ActionId = actionId });
+
+        /// <summary>⭐ CE-1994 §10 — the menu the map would open on <paramref name="anchorId"/> (its JSON, built by the host's resolver), or null.</summary>
+        public string? MenuJsonFor(long anchorId) => MenuResolver?.Invoke(anchorId);
 
         /// <summary>⭐ CE-1234 — where the gizmos' UI states arrive in this process (the map pack's local transport): drained into the panel each
         /// frame before it draws, so a panel shows what its gizmo holds (the layer control's view set, its remembered rows) — not only what

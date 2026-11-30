@@ -720,6 +720,7 @@ class Program
                         Raylib_cs.Raylib.IsMouseButtonDown(Raylib_cs.MouseButton.Left),
                         Raylib_cs.Raylib.IsMouseButtonDown(Raylib_cs.MouseButton.Right),
                         Raylib_cs.Raylib.IsMouseButtonDown(Raylib_cs.MouseButton.Middle));
+                    Fdp.Presentation.Raylib.WindowInput.BeginFrame();   // ⭐ CE-1994 — THE input frame: hardware + injected, read once, before anything reads input
 
                     orchestrator.DrainConsoleActions();
 
@@ -765,7 +766,7 @@ class Program
 
                     frameStats?.Begin();
                     if (haveWorld) {   // ⭐ X-4 — the panels read the world: only on a frame that holds it (map-only frames draw no ImGui)
-                    rlImGui_cs.rlImGui.Begin();
+                    Fdp.Presentation.Raylib.ImGuiInput.Begin();   // ⭐ CE-1994 R-3 — ImGui reads the one input frame
 
                     // --- DOCKSPACE SETUP (§4.1.2: inset bottom by status bar) ---
                     // BATCH-25: Toolbar now lives inside the main menu bar (which ImGui already

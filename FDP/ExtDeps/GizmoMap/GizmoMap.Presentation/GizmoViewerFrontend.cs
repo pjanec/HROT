@@ -39,6 +39,7 @@ namespace GizmoMap.Presentation
 
             while (!Raylib.WindowShouldClose())
             {
+                Fdp.Presentation.Raylib.WindowInput.BeginFrame();   // ⭐ CE-1994 — THE input frame: hardware + injected, read once, before anything reads input
                 float dt = Raylib.GetFrameTime();
 
                 onUpdateTick(dt);
@@ -61,7 +62,7 @@ namespace GizmoMap.Presentation
                 // Evaluate meta-primitives before drawing menus
                 layer.ExtractMetaPrimitives(renderBuffer.GetFrame(), renderBuffer.InternMap);
 
-                rlImGui.Begin();
+                Fdp.Presentation.Raylib.ImGuiInput.Begin();   // ⭐ CE-1994 R-3
                 layer.DrawMainMenu(actionId =>
                     onMenuAction?.Invoke(new GizmoPickToken { AnchorId = 0 }, actionId));
                 layer.DrawContextMenu(onMenuAction);

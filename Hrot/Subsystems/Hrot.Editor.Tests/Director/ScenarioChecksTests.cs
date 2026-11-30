@@ -1307,6 +1307,64 @@ public sealed class ScenarioChecksTests
         Assert.Equal(step, Fdp.Toolkit.Behavior.Devices.DeviceClock.Of(one).FixedPauseStep);
     }
 
+    /// <summary>A host with no UI — every member but the ones the interface must have, so its DEFAULT <c>Ui</c> answers.</summary>
+    private sealed class NoWindowWorld : IVerifyWorld
+    {
+        public EntityRepository? World => null;
+        public IShotWorld Units => null!;
+        public string? BehaviourName(int hash) => null;
+        public JsonObject? Components(int id) => null;
+        public IReadOnlyList<(int Id, string Name)> Named() => Array.Empty<(int, string)>();
+        public string? NameOfEntityIndex(int index) => null;
+        public JsonArray Shots() => new();
+        public JsonArray Blasts() => new();
+        public string? SetComponent(int networkId, string component, JsonObject patch) => null;
+    }
+
+    /// <summary>
+    /// ⭐⭐ CE-1996 / TI-4 (DESIGN_Simulated_User_Input §8 TI-4, §11) — the <c>ui</c> do-row: every kind parses (hud · hudKey · key · click · menu · imgui); a scenario with
+    /// one must say <c>"windowed": true</c>; a mistake is named; the row lands at its time through the HOST'S <c>Ui</c> (a menu row's unit resolved by name); a host
+    /// with no window REFUSES it — a problem in the verdict, never a silent skip. 🔴 Red-proof (compiles): the ui branch dropped from <c>Apply</c> ⇒ no call ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE1996_AUiRow_ParsesEveryKind_NeedsWindowed_LandsThroughTheHost_AndHeadlessRefusesIt()
+    {
+        var c = Parse("""{"runFor":6,"windowed":true,"do":[{"name":"possessed","at":0.5,"ui":{"menu":{"who":"Observer","item":"Possess (FPS)"}}},{"name":"viewed","at":1.5,"ui":{"key":"B"}},{"name":"powered","at":2.5,"ui":{"hudKey":"POWER"}},{"at":3,"ui":{"hud":"CODE"}},{"at":3,"ui":{"click":{"x":10,"y":20}}},{"at":3,"ui":{"imgui":"Props/Apply"}}],"expect":[{"name":"alive","on":"health","who":"Observer","atEnd":true}]}""", out var problems);
+        Assert.Empty(problems);
+        Assert.True(c.Windowed);
+        Assert.Equal(new[] { "menu", "key", "hudKey", "hud", "click", "imgui" }, c.Do.Select(a => a.Ui!.Kind).ToArray());
+        Assert.Equal(("Observer", "Possess (FPS)"), (c.Do[0].Ui!.Who, c.Do[0].Ui!.Value));
+        Assert.Equal((10f, 20f), (c.Do[4].Ui!.X, c.Do[4].Ui!.Y));
+        Assert.Equal(new[] { "Observer" }, c.Names().ToArray());   // ⭐ only a menu row names a unit (found live: a ui row's empty Who was asked of the cast)
+
+        var w = new FakeWorld().Unit("Observer", 1000, 100, 0);
+        w.HasWindow = true;
+        var v = new ScenarioVerification(c, null, false, w, 0);
+        v.ApplyDue(1);
+        Assert.Equal("ui menu Possess (FPS) 1000", Assert.Single(w.Calls));   // ⭐ the unit by name → its network id
+        v.ApplyDue(1.5); v.ApplyDue(2.5); v.ApplyDue(3);
+        Assert.Equal(6, w.Calls.Count);
+        Assert.Empty(v.ActionProblems);
+        Assert.Equal(2.5, v.Book.TimeOf(new AtExpr(0, "powered")));
+
+        var headless = new FakeWorld().Unit("Observer", 1000, 100, 0);
+        var hv = new ScenarioVerification(c, null, false, headless, 0);
+        hv.ApplyDue(3);
+        Assert.Empty(headless.Calls);
+        Assert.All(hv.ActionProblems, p => Assert.Contains("draws no UI (headless)", p));
+        Assert.Equal(6, hv.ActionProblems.Count);                              // ⭐ every row refused, named — never skipped
+
+        Parse("""{"runFor":1,"do":[{"at":1,"ui":{"key":"B"}}]}""", out var noWindow);
+        Assert.Contains(noWindow, p => p.Contains("\"windowed\": true", StringComparison.Ordinal));
+        Parse("""{"runFor":1,"windowed":true,"do":[{"at":1,"ui":{"key":"B","hud":"X"}},{"at":1,"ui":{"tap":"B"}},{"at":1,"ui":{"menu":{"who":"A"}}},{"at":1,"ui":{"click":{"x":1}}}]}""", out var bad);
+        Assert.Contains(bad, p => p.Contains("exactly one of hud, hudKey, key, click, menu, imgui", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("ui: unknown key 'tap'", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("menu is {who, item}", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("click is {x, y}", StringComparison.Ordinal));
+        Parse("""{"runFor":1,"windowed":"yes"}""", out var badFlag);
+        Assert.Contains(badFlag, p => p.Contains("windowed is true or false", StringComparison.Ordinal));
+    }
+
     private sealed class FakeWorld : IVerifyWorld
     {
         public readonly Units U = new();
@@ -1332,6 +1390,14 @@ public sealed class ScenarioChecksTests
         public readonly List<string> Calls = new();
         public string? Order(int networkId, JsonObject order) { Calls.Add($"order {networkId} {order.ToJsonString()}"); return null; }
         public string? ResumePlan(int networkId) { Calls.Add($"resume {networkId}"); return null; }
+        // ⭐ CE-1996 / TI-4 — a host with a window takes ui rows (recorded); without one, the interface's default refuses them
+        public bool HasWindow;
+        public string? Ui(UiAction ui, int? unit)
+        {
+            if (!HasWindow) return ((IVerifyWorld)new NoWindowWorld()).Ui(ui, unit);
+            Calls.Add($"ui {ui.Kind} {ui.Value} {unit}");
+            return null;
+        }
         // ⭐ S1e-2 — a station the checks drive, a unit's memory structs, and the published HUD runs (texts per source network id)
         public FakeStation? St;
         public IVerifyStation? Station => St;
