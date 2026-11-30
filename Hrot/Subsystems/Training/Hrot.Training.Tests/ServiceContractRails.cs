@@ -110,6 +110,21 @@ public class ServiceContractRails
         Assert.Equal("ValidateCheckIn ci-0001 @lane-3", s.Calls[1]);
     }
 
+    /// <summary>⭐ FS-G6 FR-4 — the fake records ReportReplica on the check-in like the embedded service (the contract suite runs the same story over embedded and HTTP).</summary>
+    [Fact]
+    public void Fake_ReportReplica_RecordsLostOnTheCheckIn()
+    {
+        var (s, _) = Make();
+        var ci = CheckIn(s, Req("a", "lane-3", "CZ-1", "R-1")).Value!;
+        Assert.True(s.ReportReplicaAsync(ci.CheckIn, "R-1", true).R().Ok);
+        Assert.True(s.ValidateCheckInAsync(ci.CheckIn, "lane-3").R().Value!.Replicas.Single().Lost);
+        Assert.True(s.ReportReplicaAsync(ci.CheckIn, "R-1", false).R().Ok);
+        Assert.False(s.ValidateCheckInAsync(ci.CheckIn, "lane-3").R().Value!.Replicas.Single().Lost);
+        Assert.Equal(RefusalCode.UnknownReplica, s.ReportReplicaAsync(ci.CheckIn, "R-2", true).R().Refusal!.Code);
+        Assert.Equal(RefusalCode.NotCheckedIn, s.ReportReplicaAsync("ci-9999", "R-1", true).R().Refusal!.Code);
+        Assert.Contains("ReportReplica ci-0001 R-1 lost", s.Calls.ToArray());
+    }
+
     [Fact]
     public void Fake_ReportDeparture_FreesReplicas()
     {

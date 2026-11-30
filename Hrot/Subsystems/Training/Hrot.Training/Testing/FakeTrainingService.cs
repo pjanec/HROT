@@ -249,6 +249,20 @@ public sealed class FakeTrainingService : ITrainingService
         }
     }
 
+    public Task<Result<bool>> ReportReplicaAsync(string checkIn, string replicaId, bool lost, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            Log($"ReportReplica {checkIn} {replicaId} {(lost ? "lost" : "back")}");
+            var c = _checkIns.FirstOrDefault(x => x.Info.CheckIn == checkIn);
+            if (c is null) return Fail<bool>(RefusalCode.NotCheckedIn, $"There is no check-in '{checkIn}'.");
+            if (c.Closed) return Fail<bool>(RefusalCode.CheckedOut, $"{checkIn} has been checked out.");
+            if (c.Info.Replicas.All(r => r.Id != replicaId)) return Fail<bool>(RefusalCode.UnknownReplica, $"{checkIn} does not hold replica '{replicaId}'.");
+            c.Info = c.Info with { Replicas = c.Info.Replicas.Select(r => r.Id == replicaId ? r with { Lost = lost } : r).ToArray() };
+            return Done(Result<bool>.Success(true));
+        }
+    }
+
     public Task<Result<bool>> ReportDepartureAsync(string checkIn, string reason, CancellationToken ct = default)
     {
         lock (_gate)

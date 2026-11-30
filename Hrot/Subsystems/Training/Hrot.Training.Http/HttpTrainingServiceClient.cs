@@ -53,6 +53,8 @@ public sealed class HttpTrainingServiceClient : ITrainingService
         Send<CheckOutResult>(HttpMethod.Post, $"{Wire.CheckIns}/{Uri.EscapeDataString(checkIn)}/checkout", new Wire.ReasonBody(reason), null, ct);
     public Task<Result<CheckInInfo>> ValidateCheckInAsync(string checkIn, string station, CancellationToken ct = default) =>
         Send<CheckInInfo>(HttpMethod.Get, $"{Wire.CheckIns}/{Uri.EscapeDataString(checkIn)}?station={Uri.EscapeDataString(station)}", null, null, ct);
+    public Task<Result<bool>> ReportReplicaAsync(string checkIn, string replicaId, bool lost, CancellationToken ct = default) =>
+        Send<bool>(HttpMethod.Post, $"{Wire.CheckIns}/{Uri.EscapeDataString(checkIn)}/replicas/{Uri.EscapeDataString(replicaId)}", new Wire.LostBody(lost), null, ct);
     public Task<Result<bool>> ReportDepartureAsync(string checkIn, string reason, CancellationToken ct = default) =>
         Send<bool>(HttpMethod.Post, $"{Wire.CheckIns}/{Uri.EscapeDataString(checkIn)}/departure", new Wire.ReasonBody(reason), null, ct);
 

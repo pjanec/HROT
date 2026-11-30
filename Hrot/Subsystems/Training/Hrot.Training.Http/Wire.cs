@@ -25,4 +25,5 @@ internal static class Wire
     public sealed record DraftBody(AttemptDraft Draft);
     public sealed record CheckInBody(CheckInRequest Request);
     public sealed record ReasonBody(string Reason);
+    public sealed record LostBody(bool Lost);
 }

@@ -933,6 +933,48 @@ public sealed class ScenarioChecksTests
         finally { try { System.IO.Directory.Delete(nas, true); } catch (System.IO.IOException) { } }
     }
 
+    /// <summary>⭐ FS-G6 FR-1 / FR-4 — the <c>replica</c> do-row (press · axis + for · drop), the <c>reportReplica</c> training row and the <c>replica(id).lost</c> cue parse; a malformed row is named.</summary>
+    [Fact]
+    public void ReplicaRow_Parses()
+    {
+        var c = Parse("""
+            { "runFor": 10,
+              "do": [{"at": 1, "replica": {"id": "R-0417", "press": "Trigger"}},
+                     {"at": 2, "replica": {"id": "R-0417", "axis": {"Throttle": 0.6}, "for": 3}},
+                     {"at": 3, "replica": {"id": "R-0417", "drop": true}},
+                     {"at": 4, "replica": {"id": "R-0417", "drop": false, "press": ["Trigger", "Mode"]}},
+                     {"name": "ci", "at": 0, "training": {"checkIn": {"station": "s", "trainee": {"militaryId": "D"}, "replicas": ["R-1"]}}},
+                     {"at": 5, "training": {"reportReplica": {"checkIn": "ci", "replica": "R-1", "lost": true}}}],
+              "expect": [{"name": "l", "on": "training", "path": "replica(R-1).lost", "value": true}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        Assert.Equal(new[] { "Trigger" }, c.Do[0].Replica!.Press); Assert.Null(c.Do[0].Replica!.Drop);
+        Assert.Equal(("Throttle", 0.6f), c.Do[1].Replica!.Axes[0]); Assert.Equal(3d, c.Do[1].Replica!.For);
+        Assert.True(c.Do[2].Replica!.Drop); Assert.False(c.Do[3].Replica!.Drop); Assert.Equal(2, c.Do[3].Replica!.Press.Count);
+        Assert.Equal(("reportReplica", "ci", "R-1", true), (c.Do[5].Training!.Kind, c.Do[5].Training!.ReportOf, c.Do[5].Training!.ReplicaId, c.Do[5].Training!.Lost));
+        Assert.True(Hrot.Editor.Director.TrainingPath.Parse("replica(R-1).lost").Ok);
+
+        Parse("""
+            { "runFor": 3,
+              "do": [{"at": 1, "replica": {}},
+                     {"at": 1, "replica": {"id": "R"}},
+                     {"at": 1, "replica": {"id": "R", "axis": {"Throttle": 3}}},
+                     {"at": 1, "replica": {"id": "R", "for": 2, "press": "T"}},
+                     {"at": 1, "replica": {"id": "R", "drop": "yes"}},
+                     {"at": 1, "replica": {"id": "R", "oops": 1, "drop": true}},
+                     {"at": 1, "replica": {"id": "R", "drop": true}, "control": {"press": "T"}},
+                     {"at": 1, "training": {"reportReplica": {"checkIn": "ci"}}}] }
+            """, out var bad);
+        Assert.Contains(bad, p => p.Contains("replica.id is the replica's id", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("replica needs press, axis or drop", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("replica.axis 'Throttle': the value is -1…1", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("replica.for is seconds (> 0) and goes with axis", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("replica.drop is true or false", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("replica: unknown key 'oops'", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("exactly one of", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("reportReplica.replica is a replica id", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void TrainingGrammar_Parses()
     {

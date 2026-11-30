@@ -41,4 +41,7 @@ public interface ITrainingService
     Task<Result<CheckInInfo>> ValidateCheckInAsync(string checkIn, string station, CancellationToken ct = default);
     /// <summary>After <c>NodeDeparted</c>: closes the check-in and frees its replicas. Idempotent.</summary>
     Task<Result<bool>> ReportDepartureAsync(string checkIn, string reason, CancellationToken ct = default);
+    /// <summary>⭐ FS-G6 FR-4 — the station's watcher reports replica <paramref name="replicaId"/> of check-in <paramref name="checkIn"/> LOST (its feed went silent) or back: the service records it on the check-in
+    /// (<see cref="ReplicaInfo.Lost"/>). A replica the check-in does not hold ⇒ UnknownReplica; a closed check-in ⇒ CheckedOut; unknown ⇒ NotCheckedIn.</summary>
+    Task<Result<bool>> ReportReplicaAsync(string checkIn, string replicaId, bool lost, CancellationToken ct = default);
 }

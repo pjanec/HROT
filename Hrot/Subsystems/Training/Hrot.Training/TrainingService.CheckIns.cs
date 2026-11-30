@@ -224,6 +224,31 @@ public sealed partial class TrainingService
         }
     }
 
+    /// <summary>⭐ FS-G6 FR-4 — records replica <paramref name="replicaId"/> of the live check-in LOST or back (<see cref="ReplicaInfo.Lost"/>); idempotent.</summary>
+    public Result<bool> ReportReplica(string checkIn, string replicaId, bool lost)
+    {
+        lock (_gate)
+        {
+            Sweep();
+            var c = _checkIns.FirstOrDefault(x => x.Info.CheckIn == checkIn);
+            if (c is null) return No<bool>(RefusalCode.NotCheckedIn, $"There is no check-in '{checkIn}'.");
+            if (!Live(c)) return No<bool>(RefusalCode.CheckedOut, $"{checkIn} has been closed.");
+            if (c.Info.Replicas.All(r => r.Id != replicaId)) return No<bool>(RefusalCode.UnknownReplica, $"{checkIn} does not hold replica '{replicaId}'.");
+            c.Info = c.Info with { Replicas = c.Info.Replicas.Select(r => r.Id == replicaId ? r with { Lost = lost } : r).ToArray() };
+            return Result<bool>.Success(true);
+        }
+    }
+
+    /// <summary>Whether the live check-in holding the replica has it reported lost (CE-4727's cue <c>replica(id).lost</c>); null when nobody holds it.</summary>
+    public bool? ReplicaLost(string replicaId)
+    {
+        lock (_gate)
+        {
+            Sweep();
+            return _checkIns.FirstOrDefault(c => Live(c) && c.Info.Replicas.Any(x => x.Id == replicaId))?.Info.Replicas.First(x => x.Id == replicaId).Lost;
+        }
+    }
+
     public Result<bool> ReportDeparture(string checkIn, string reason)
     {
         lock (_gate)

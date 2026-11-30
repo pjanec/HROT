@@ -139,7 +139,7 @@ for the lanes, and the existing vehicle test area for the cabin.
 | **tr-device-params-typo** | checkIn `params: {"zooom": 10}` | ① refused `InvalidParams`, the reason names `zooom` ② no man spawned (strict validation, TST-14) |
 | **tr-device-params-range** | checkIn `params: {"zoom": 99}` (outside the type's values) | ① refused `InvalidParams`, the reason names the allowed values |
 | **tr-device-replica-input** | checkIn · FakeReplica R-0417 presses RANGE while aimed at a marker 450 m | ① the device's `LastRange` ≈ 450 m (±3 m) ② `DeviceInputBinding.ReplicaId == "R-0417"`, source `Replica` (TST-16) ③ a Virtual press on the same element in the same tick loses to the replica (priority) |
-| **tr-device-replica-drop** | the replica feed drops for 5 s | ① the device HUD shows *no signal* within the hold expiry ② the service records `ReplicaLost` for R-0417 ③ the feed returns ⇒ *no signal* clears |
+| **tr-device-replica-drop** | the replica feed drops for 5 s | ① the device HUD shows *no signal* within 2 s (`DeviceInputMerge.SignalSeconds`) ② the service records `ReplicaLost` for R-0417 ③ the feed returns ⇒ *no signal* clears |
 | **tr-device-linked-pair** | checkIn the rangefinder and binoculars as a linked pair · RANGE · SEND | ① the binoculars hold the marker's point (±2 m) one tick after SEND (as `dv-linked-target`, now through a check-in rather than an authored kit) |
 | **tr-device-magazine** *(the D-200 read)* | the replica reports magazine 0 | ① HIS man's weapon reloads (the `Magazine` rule) ② `never` a write to the weapon by the device (the weapon's version unchanged by the device's tick) |
 

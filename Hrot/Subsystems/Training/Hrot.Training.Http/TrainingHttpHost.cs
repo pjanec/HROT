@@ -147,6 +147,11 @@ public sealed class TrainingHttpHost : IDisposable
                     await Reply(ctx, await _service.CheckOutAsync(r[1], (await Body<Wire.ReasonBody>(req).ConfigureAwait(false)).Reason, ct).ConfigureAwait(false)).ConfigureAwait(false);
                     return;
                 }
+                if (r.Length == 4 && r[2] == "replicas" && method == "POST")
+                {
+                    await Reply(ctx, await _service.ReportReplicaAsync(r[1], r[3], (await Body<Wire.LostBody>(req).ConfigureAwait(false)).Lost, ct).ConfigureAwait(false)).ConfigureAwait(false);
+                    return;
+                }
                 if (r.Length == 3 && r[2] == "departure" && method == "POST")
                 {
                     await Reply(ctx, await _service.ReportDepartureAsync(r[1], (await Body<Wire.ReasonBody>(req).ConfigureAwait(false)).Reason, ct).ConfigureAwait(false)).ConfigureAwait(false);

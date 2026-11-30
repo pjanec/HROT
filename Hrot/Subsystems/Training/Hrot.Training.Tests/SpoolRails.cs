@@ -35,6 +35,7 @@ public class SpoolRails
         public Task<Result<CheckInInfo>> WaitCheckInAsync(string station, string? after = null, CancellationToken ct = default) => Log($"WaitCheckIn {station}", Info(station));
         public Task<Result<CheckOutResult>> CheckOutAsync(string ci, string reason, CancellationToken ct = default) => Log($"CheckOut {ci} {reason}", new CheckOutResult(ci, DateTime.UnixEpoch, Array.Empty<string>(), null));
         public Task<Result<CheckInInfo>> ValidateCheckInAsync(string ci, string station, CancellationToken ct = default) => Log($"ValidateCheckIn {ci} {station}", Info(station));
+        public Task<Result<bool>> ReportReplicaAsync(string ci, string replica, bool lost, CancellationToken ct = default) => Log($"ReportReplica {ci} {replica} {lost}", true);
         public Task<Result<bool>> ReportDepartureAsync(string ci, string reason, CancellationToken ct = default) => Log($"ReportDeparture {ci} {reason}", true);
 
         private static CheckInInfo Info(string station) => new("r", "ci-1", "s-1", station, new TraineeInfo("k", "m", "n", "u"), Array.Empty<ReplicaInfo>(), null, CheckInMode.SelfTraining, "ready", DateTime.UnixEpoch);
@@ -92,6 +93,7 @@ public class SpoolRails
         public Task<Result<CheckOutResult>> CheckOutAsync(string c, string r, CancellationToken ct = default) => _real.CheckOutAsync(c, r, ct);
         public Task<Result<CheckInInfo>> ValidateCheckInAsync(string c, string st, CancellationToken ct = default) => _real.ValidateCheckInAsync(c, st, ct);
         public Task<Result<bool>> ReportDepartureAsync(string c, string r, CancellationToken ct = default) => _real.ReportDepartureAsync(c, r, ct);
+        public Task<Result<bool>> ReportReplicaAsync(string c, string rep, bool lost, CancellationToken ct = default) => _real.ReportReplicaAsync(c, rep, lost, ct);
     }
 
     [Fact]

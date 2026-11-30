@@ -35,4 +35,5 @@ public sealed class OfflineSwitch : ITrainingService
     public Task<Result<CheckOutResult>> CheckOutAsync(string checkIn, string reason, CancellationToken ct = default) => _offline ? Down<CheckOutResult>() : _inner.CheckOutAsync(checkIn, reason, ct);
     public Task<Result<CheckInInfo>> ValidateCheckInAsync(string checkIn, string station, CancellationToken ct = default) => _offline ? Down<CheckInInfo>() : _inner.ValidateCheckInAsync(checkIn, station, ct);
     public Task<Result<bool>> ReportDepartureAsync(string checkIn, string reason, CancellationToken ct = default) => _offline ? Down<bool>() : _inner.ReportDepartureAsync(checkIn, reason, ct);
+    public Task<Result<bool>> ReportReplicaAsync(string checkIn, string replicaId, bool lost, CancellationToken ct = default) => _offline ? Down<bool>() : _inner.ReportReplicaAsync(checkIn, replicaId, lost, ct);
 }

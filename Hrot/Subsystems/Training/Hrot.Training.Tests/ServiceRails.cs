@@ -144,6 +144,32 @@ public abstract class TrainingServiceContract
         Assert.True((await svc.LogOutAsync(tok)).Ok);
         Assert.Equal(RefusalCode.SessionExpired, (await svc.GetProgressAsync(tok)).Refusal!.Code);
     }
+    /// <summary>
+    /// ⭐ FS-G6 FR-4 — <c>ReportReplicaAsync</c> records the replica lost / back ON the check-in (<see cref="ReplicaInfo.Lost"/>), visible to the next read; a replica the check-in does not hold, an unknown
+    /// check-in and a closed one are refused. Run by the embedded service AND through HTTP (the route <c>POST /api/v1/checkins/{id}/replicas/{replicaId}</c>).
+    /// 🔴 Red-proof (compiles): <c>ReportReplica</c> not writing the flag ⇒ the read-back stays false ⇒ red.
+    /// </summary>
+    [Fact]
+    public async Task ReportReplica_RoundTrips()
+    {
+        using var env = new ServiceEnv();
+        var svc = Create(env);
+        var ci = await svc.CheckInAsync(new CheckInRequest("req-rr", "lane-5", "DEV-002", null, new[] { "R-1" }, null, CheckInMode.SelfTraining));
+        Assert.True(ci.Ok, ci.Refusal?.Message);
+        Assert.False(ci.Value!.Replicas.Single().Lost);
+
+        Assert.True((await svc.ReportReplicaAsync(ci.Value.CheckIn, "R-1", true)).Ok);
+        Assert.True((await svc.ValidateCheckInAsync(ci.Value.CheckIn, "lane-5")).Value!.Replicas.Single().Lost);     // recorded on the check-in
+        Assert.True((await svc.ReportReplicaAsync(ci.Value.CheckIn, "R-1", true)).Ok);                                // idempotent
+        Assert.True((await svc.ReportReplicaAsync(ci.Value.CheckIn, "R-1", false)).Ok);
+        Assert.False((await svc.ValidateCheckInAsync(ci.Value.CheckIn, "lane-5")).Value!.Replicas.Single().Lost);    // back
+
+        Assert.Equal(RefusalCode.UnknownReplica, (await svc.ReportReplicaAsync(ci.Value.CheckIn, "R-2", true)).Refusal!.Code);
+        Assert.Equal(RefusalCode.NotCheckedIn, (await svc.ReportReplicaAsync("ci-9999", "R-1", true)).Refusal!.Code);
+        Assert.True((await svc.CheckOutAsync(ci.Value.CheckIn, "done")).Ok);
+        Assert.Equal(RefusalCode.CheckedOut, (await svc.ReportReplicaAsync(ci.Value.CheckIn, "R-1", true)).Refusal!.Code);
+    }
+
     /// <summary>⭐ the long-poll CURSOR: the service keeps no delivered state — an answer the caller never received (a dropped connection) is returned again by the next wait with the same
     /// <c>after</c>. 🔴 Red-proof (compiles): marking a check-in Delivered when a waiter takes it ⇒ the second wait pends ⇒ red.</summary>
     [Fact]

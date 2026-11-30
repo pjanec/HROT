@@ -34,4 +34,6 @@ public sealed class EmbeddedTrainingService : ITrainingService
         Task.Run(() => _core.ValidateCheckIn(checkIn, station), ct);
     public Task<Result<bool>> ReportDepartureAsync(string checkIn, string reason, CancellationToken ct = default) =>
         Task.Run(() => _core.ReportDeparture(checkIn, reason), ct);
+    public Task<Result<bool>> ReportReplicaAsync(string checkIn, string replicaId, bool lost, CancellationToken ct = default) =>
+        Task.Run(() => _core.ReportReplica(checkIn, replicaId, lost), ct);
 }

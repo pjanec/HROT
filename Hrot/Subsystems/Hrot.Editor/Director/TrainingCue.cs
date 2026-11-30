@@ -37,7 +37,7 @@ namespace Hrot.Editor.Director
     {
         public static readonly IReadOnlyList<string> Forms = new[]
         {
-            "clock.utc", "checkIn(<n>).state", "refusal(<n>).code", "replica(<id>).heldBy", "trainee(<key>).attempts", "trainee(<key>).lastAttempt.outcome", "trainee(<key>).step(<id>).state",
+            "clock.utc", "checkIn(<n>).state", "refusal(<n>).code", "replica(<id>).heldBy", "replica(<id>).lost", "trainee(<key>).attempts", "trainee(<key>).lastAttempt.outcome", "trainee(<key>).step(<id>).state",
             "flow(<n>).state", "flow(<n>).verdict", "flow(<n>).attempt", "flow(<n>).refusal.code", "lastAttempt.outcome", "lastAttempt.step", "lastAttempt.endReason",
             "trainee(<key>).recommended", "trainee(<key>).step(<id>).proficiency", "trainee(<key>).level(<area>)", "flow(<n>).refusal.reason", "trainee(<key>).lastAttempt.indicator(<id>).score",
         };
@@ -48,6 +48,7 @@ namespace Hrot.Editor.Director
             ("checkIn", new Regex(@"^checkIn\((?<a>[^()]+)\)\.state$", RegexOptions.Compiled)),
             ("refusal", new Regex(@"^refusal\((?<a>[^()]+)\)\.code$", RegexOptions.Compiled)),
             ("replica", new Regex(@"^replica\((?<a>[^()]+)\)\.heldBy$", RegexOptions.Compiled)),
+            ("replicaLost", new Regex(@"^replica\((?<a>[^()]+)\)\.lost$", RegexOptions.Compiled)),
             ("attempts", new Regex(@"^trainee\((?<a>[^()]+)\)\.attempts$", RegexOptions.Compiled)),
             ("lastOutcome", new Regex(@"^trainee\((?<a>[^()]+)\)\.lastAttempt\.outcome$", RegexOptions.Compiled)),
             ("flowState", new Regex(@"^flow\((?<a>\d+)\)\.state$", RegexOptions.Compiled)),
@@ -156,6 +157,8 @@ namespace Hrot.Editor.Director
                          : answers.CheckOuts.TryGetValue(p.Arg1, out var ro) && !ro.Ok ? JsonValue.Create(Camel(ro.Refusal!.Code)) : null;
                 case "replica":
                     return host.Core.ReplicaHolder(p.Arg1) is { } holder ? JsonValue.Create(holder) : null;
+                case "replicaLost":
+                    return host.Core.ReplicaLost(p.Arg1) is { } lost ? JsonValue.Create(lost) : null;   // ⭐ FS-G6 FR-4 — null while nobody holds it
                 case "attempts":
                     return JsonValue.Create(host.Core.AttemptsOf(p.Arg1).Length);
                 case "lastOutcome":

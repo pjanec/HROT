@@ -63,7 +63,7 @@ public sealed record CheckInRequest(string RequestId, string Station, string Tra
                                     CheckInMode Mode, string? Pin = null, string? Spawn = null, string? Role = null);
 
 /// <summary>"seen": the station's tracker sees the replica; a virtual one is always seen (E-28).</summary>
-public sealed record ReplicaInfo(string Id, string Kind, long DeviceType, JsonElement? Driver, JsonElement? Calibration, JsonElement? Params, bool Seen);
+public sealed record ReplicaInfo(string Id, string Kind, long DeviceType, JsonElement? Driver, JsonElement? Calibration, JsonElement? Params, bool Seen, bool Lost = false);
 
 /// <summary>A cabin position (§18): its name, the seat station id, the vehicle seat it operates, its hardware and whether that hardware is seen.</summary>
 public sealed record PositionInfo(string Name, long SeatStation, string VehicleSeat, string Hardware, bool Seen);

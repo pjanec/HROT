@@ -1492,6 +1492,7 @@ namespace Hrot.Editor.Director
                     if (a.AtPausedFrame == _pausedFrame && !_done.Contains(a)) { _done.Add(a); Apply(a, rel); }
             }
             foreach (var station in _w.Stations) station.Frame(rel);   // ⭐ CE-4724 — every CREATED station each frame
+            _replicas?.Frame(rel);   // ⭐ FS-G6 — every fake replica's input frame
             if (_readsHud) _w.KeepHudFeed();   // ⭐ S1e-2 — every frame: the HUD must be drawing when a hud row is judged
             if (paused) _book.Observe(rel, _pausedFrame);
             else if (rel + 1e-9 >= _nextSample) { _book.Observe(rel); _nextSample += _checks.SampleEvery; }
@@ -1535,6 +1536,13 @@ namespace Hrot.Editor.Director
                 if (a.Station is { } st) { ApplyStation(a, st, rel); return; }
                 if (a.Training is { } tr) { ApplyTraining(a, tr, rel); return; }
                 if (a.Clock is { } ck) { ApplyClock(a, ck, rel); return; }
+                if (a.Replica is { } rp)   // ⭐ FS-G6 — a fake replica's input, through a Replica-source encoder
+                {
+                    _replicas ??= new ReplicaFeeds(() => _w.World);
+                    if (_replicas.Apply(rp, rel) is { } why) ActionProblems.Add($"do at {rel:0.###} s: replica {rp.Id}: {why}");
+                    if (a.Name != null) _book.Record(a.Name, rel);
+                    return;
+                }
                 var ids = TraineeRef.Is(a.Who) ? (ManOfCheckIn(TraineeRef.CheckInOf(a.Who)) is { } man ? new List<int> { man } : new List<int>())   // ⭐ CE-4723 (TG-4)
                     : _w.Named().Where(x => a.Who.StartsWith('*') ? x.Name.Contains(a.Who[1..], StringComparison.Ordinal)
                                                                        : string.Equals(x.Name, a.Who, StringComparison.Ordinal))
@@ -1562,6 +1570,15 @@ namespace Hrot.Editor.Director
         {
             if (_w.Training is not { } host) { ActionProblems.Add($"do at {rel:0.###} s: training: this host has no training service"); return; }
             var answers = _book.TrainingAnswers;
+            if (tr.Kind == "reportReplica")
+            {
+                if (!answers.CheckIns.TryGetValue(tr.ReportOf!, out var rci) || !rci.Ok)
+                { ActionProblems.Add($"do at {rel:0.###} s: training.reportReplica: no accepted check-in named '{tr.ReportOf}'"); return; }
+                var rres = host.Service.ReportReplicaAsync(rci.Value!.CheckIn, tr.ReplicaId!, tr.Lost).GetAwaiter().GetResult();
+                if (!rres.Ok) ActionProblems.Add($"do at {rel:0.###} s: training.reportReplica: {rres.Refusal!.Message}");
+                if (a.Name != null) _book.Record(a.Name, rel);
+                return;
+            }
             if (tr.Kind == "offline")
             {
                 host.Link.Offline = tr.Offline;   // ⭐ CE-4727 MR-2 — the run's service link (beneath the spool)
@@ -1659,6 +1676,8 @@ namespace Hrot.Editor.Director
             if (why != null) ActionProblems.Add($"do at {when}: {st.Kind}: {why}");
             if (a.Name != null && st.Kind != "pause") _book.Record(a.Name, rel);
         }
+
+        private ReplicaFeeds? _replicas;
 
         private int? ManOfCheckIn(string row) => _book.ManOfCheckIn(row);
 

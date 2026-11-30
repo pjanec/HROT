@@ -205,6 +205,10 @@ namespace Hrot.Editor.Director
         public HistoryAction? History { get; init; }
         /// <summary>⭐ CE-4727 MR-2 — <c>offline</c>: the run's service link is down (true) or back (false).</summary>
         public bool Offline { get; init; }
+        /// <summary>⭐ FS-G6 FR-4 — <c>reportReplica</c>: the check-in ROW whose replica <see cref="ReplicaId"/> is reported lost / back (<see cref="Lost"/>) through <c>ReportReplicaAsync</c>.</summary>
+        public string? ReportOf { get; init; }
+        public string? ReplicaId { get; init; }
+        public bool Lost { get; init; }
     }
 
     /// <summary>⭐ CE-4727 MR-1 — one attempt of a <c>history</c> row: <c>ago</c> is relative to the run's (frozen) training clock; <c>scores</c> are indicator id ⇒ score (default: 1 for a go, 0.3 otherwise).</summary>
@@ -226,6 +230,18 @@ namespace Hrot.Editor.Director
         public TimeSpan? Advance { get; init; }
         /// <summary><c>set</c>: an absolute UTC time.</summary>
         public DateTime? SetUtc { get; init; }
+    }
+
+    /// <summary>⭐ FS-G6 (DESIGN_Scenario_Regression §14 FR-1) — a <c>replica</c> do-row: feeds the device replica <see cref="Id"/> serves, as its physical replica would (source Replica).</summary>
+    public sealed record ReplicaAction
+    {
+        public string Id { get; init; } = "";
+        public IReadOnlyList<string> Press { get; init; } = Array.Empty<string>();
+        /// <summary>Axis element NAME ⇒ value (−1…1), held for <see cref="For"/> s (0 = until changed).</summary>
+        public IReadOnlyList<(string Axis, float Value)> Axes { get; init; } = Array.Empty<(string, float)>();
+        public double For { get; init; }
+        /// <summary>true: the feed goes silent (no frame at all); false: it resumes; null: unchanged.</summary>
+        public bool? Drop { get; init; }
     }
 
     /// <summary>⭐ A change the check makes to the world at <see cref="At"/> (the old live checks' hand edits — wound a man, set an attribute).</summary>
@@ -252,6 +268,8 @@ namespace Hrot.Editor.Director
         public TrainingAction? Training { get; init; }
         /// <summary>⭐ CE-4723 part 1 (TG-2) — the training service's clock moved.</summary>
         public ClockAction? Clock { get; init; }
+        /// <summary>⭐ FS-G6 — a fake replica's input (or its drop).</summary>
+        public ReplicaAction? Replica { get; init; }
     }
 
     /// <summary>⭐ <c>CE-4042</c> — <c>scenarios/&lt;s&gt;/checks.json</c>: what a scenario must do, as data (§3).</summary>
@@ -327,11 +345,11 @@ namespace Hrot.Editor.Director
                     var where = $"do[{i}]";
                     if (da[i] is not JsonObject a) { problems.Add($"{where} is not an object"); continue; }
                     foreach (var (k, _) in a)
-                        if (k is not ("name" or "at" or "atPausedFrame" or "set" or "order" or "resume" or "revive" or "possess" or "control" or "view" or "pause" or "click" or "body" or "training" or "clock")) problems.Add($"{where}: unknown key '{k}'");
+                        if (k is not ("name" or "at" or "atPausedFrame" or "set" or "order" or "resume" or "revive" or "possess" or "control" or "view" or "pause" or "click" or "body" or "training" or "clock" or "replica")) problems.Add($"{where}: unknown key '{k}'");
                     int kinds = (a["set"] is null ? 0 : 1) + (a["order"] is null ? 0 : 1) + (a["resume"] is null ? 0 : 1) + (a["revive"] is null ? 0 : 1)
                               + (a["possess"] is null ? 0 : 1) + (a["control"] is null ? 0 : 1) + (a["view"] is null ? 0 : 1) + (a["pause"] is null ? 0 : 1)
-                              + (a["click"] is null ? 0 : 1) + (a["body"] is null ? 0 : 1) + (a["training"] is null ? 0 : 1) + (a["clock"] is null ? 0 : 1);
-                    if (kinds != 1) { problems.Add($"{where}: exactly one of set, order, resume, revive, possess, control, view, pause, click, body, training, clock"); continue; }
+                              + (a["click"] is null ? 0 : 1) + (a["body"] is null ? 0 : 1) + (a["training"] is null ? 0 : 1) + (a["clock"] is null ? 0 : 1) + (a["replica"] is null ? 0 : 1);
+                    if (kinds != 1) { problems.Add($"{where}: exactly one of set, order, resume, revive, possess, control, view, pause, click, body, training, clock, replica"); continue; }
                     // ⭐ S1e-2 — on the n-th paused frame of a pause, instead of at a time (a pause itself starts at a time)
                     int? atPaused = null;
                     if (a["atPausedFrame"] is { } apf)
@@ -343,6 +361,13 @@ namespace Hrot.Editor.Director
                     }
                     var at = atPaused is null ? Time(a["at"], where + " at", problems) : new AtExpr(0d);
                     if (at is null) { problems.Add($"{where}: at is required"); continue; }
+                    if (a["replica"] is not null)
+                    {
+                        if (atPaused != null) { problems.Add($"{where}: atPausedFrame belongs to a station action"); continue; }
+                        if (ReplicaActionOf(a["replica"]!, where, problems) is { } replica)
+                            actions.Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Replica = replica });
+                        continue;
+                    }
                     if (a["training"] is not null || a["clock"] is not null)
                     {
                         if (atPaused != null) { problems.Add($"{where}: atPausedFrame belongs to a station action"); continue; }
@@ -465,6 +490,42 @@ namespace Hrot.Editor.Director
             catch (FormatException ex) { problems.Add($"{where}: {ex.Message}"); return null; }
         }
 
+        /// <summary>⭐ FS-G6 FR-1 — <c>replica: {id, press?, axis?: {"Throttle": 0.6}, for?, drop?}</c>.</summary>
+        private static ReplicaAction? ReplicaActionOf(JsonNode node, string where, List<string> problems)
+        {
+            if (node is not JsonObject ro) { problems.Add($"{where}: replica is {{id, press | axis | drop, for}}"); return null; }
+            foreach (var (k, _) in ro) if (k is not ("id" or "press" or "axis" or "for" or "drop")) problems.Add($"{where}: replica: unknown key '{k}'");
+            string? id = ro["id"] is JsonValue iv && iv.TryGetValue<string>(out var ids) && ids.Length > 0 ? ids : null;
+            if (id is null) problems.Add($"{where}: replica.id is the replica's id (R-0417)");
+            var press = new List<string>();
+            switch (ro["press"])
+            {
+                case null: break;
+                case JsonValue one when one.TryGetValue<string>(out var b) && b.Length > 0: press.Add(b); break;
+                case JsonArray many when many.All(x => x is JsonValue v && v.TryGetValue<string>(out var t) && t.Length > 0): press.AddRange(many.Select(x => x!.GetValue<string>())); break;
+                default: problems.Add($"{where}: replica.press is an element name or a list of them"); break;
+            }
+            var axes = new List<(string, float)>();
+            if (ro["axis"] is { } an)
+            {
+                if (an is not JsonObject ao) problems.Add($"{where}: replica.axis is {{\"Throttle\": v, …}} (an axis element name, v in -1…1)");
+                else
+                    foreach (var (k, v) in ao)
+                        if (v is JsonValue av && av.TryGetValue<double>(out double val) && val is >= -1d and <= 1d) axes.Add((k, (float)val));
+                        else problems.Add($"{where}: replica.axis '{k}': the value is -1…1");
+            }
+            double forS = ro["for"] is JsonValue fv && fv.TryGetValue<double>(out double fs) ? fs : 0d;
+            if (ro["for"] is not null && (!(forS > 0d) || axes.Count == 0)) problems.Add($"{where}: replica.for is seconds (> 0) and goes with axis");
+            bool? drop = null;
+            if (ro["drop"] is { } dn)
+            {
+                if (dn is JsonValue dv && dv.TryGetValue<bool>(out var d)) drop = d; else problems.Add($"{where}: replica.drop is true or false");
+            }
+            if (press.Count == 0 && axes.Count == 0 && drop is null) problems.Add($"{where}: replica needs press, axis or drop");
+            if (id is null) return null;
+            return new ReplicaAction { Id = id, Press = press, Axes = axes, For = forS, Drop = drop };
+        }
+
         private static readonly string[] FlowVerbs = { "start", "back", "giveUp", "closeDebrief", "logOut" };
 
         /// <summary>⭐ CE-4723 part 1 (TG-1) — <c>training: {checkIn: {...}}</c> · <c>{checkOut: "&lt;row name&gt;", reason?}</c>; the station-flow rows are a named problem.</summary>
@@ -472,6 +533,19 @@ namespace Hrot.Editor.Director
         {
             if (a["training"] is not JsonObject t) { problems.Add($"{where}: training is {{checkIn: {{…}}}} or {{checkOut: \"<row name>\"}}"); return null; }
             if (t["history"] is not null) return HistoryActionOf(t, where, problems);
+            if (t["reportReplica"] is not null)
+            {
+                foreach (var (k, _) in t) if (k != "reportReplica") problems.Add($"{where}: training: unknown key '{k}' beside reportReplica");
+                if (t["reportReplica"] is not JsonObject rr) { problems.Add($"{where}: reportReplica is {{checkIn: \"<row name>\", replica, lost}}"); return null; }
+                foreach (var (k, _) in rr) if (k is not ("checkIn" or "replica" or "lost")) problems.Add($"{where}: reportReplica: unknown key '{k}'");
+                string? rci = rr["checkIn"] is JsonValue cv && cv.TryGetValue<string>(out var cs) && cs.Length > 0 ? cs : null;
+                string? rid = rr["replica"] is JsonValue rv && rv.TryGetValue<string>(out var rs) && rs.Length > 0 ? rs : null;
+                bool? lost = rr["lost"] is JsonValue lv && lv.TryGetValue<bool>(out var lb) ? lb : null;
+                if (rci is null) problems.Add($"{where}: reportReplica.checkIn is the name of a checkIn row");
+                if (rid is null) problems.Add($"{where}: reportReplica.replica is a replica id");
+                if (lost is null) problems.Add($"{where}: reportReplica.lost is true or false");
+                return rci is null || rid is null || lost is null ? null : new TrainingAction { Kind = "reportReplica", ReportOf = rci, ReplicaId = rid, Lost = lost.Value };
+            }
             if (t["offline"] is not null)
             {
                 foreach (var (k, _) in t) if (k != "offline") problems.Add($"{where}: training: unknown key '{k}' beside offline");
