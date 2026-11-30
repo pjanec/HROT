@@ -1,0 +1,13 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "test-town",
+  "description": "What: a guided plan offers only its first recommendation (CE-4727, R-4). The history row copies the seeded nav-basic plan as 'nav-guided' with guided on, and the trainee follows only that copy. He chooses N-2 (not the recommended step) and then N-1. Judge: N-2 is refused with code guided and a sentence naming N-1; N-1 is accepted and its briefing opens."
+ },
+ "entities": {}
+}
