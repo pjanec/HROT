@@ -62,5 +62,4 @@ Ids: the tracker rows are the handoff's own (CE-4728…4751); new component ids 
 
 ## 3. Decisions for the user (skipped, R-4156)
 
-- ⛔ **CE-4735 — the SCENARIO layer of device params** (`tr-device-params-layers` ②, "the scenario's preset 7×") has no designed shape. Lean: a scenario-header
-  `deviceParams: { "<device TKB type>": { … } }` block that the deploy server overlays UNDER the request's JSON (type defaults ← scenario ← replica + check-in).
+- ✅ **DECIDED (user, 2026-11-30) — CE-4735 device-params LAYERS.** 🔒 *"It has to be per concrete device. It cannot be by general for any device of that type in scenario."* · *"Params can be per replica, but this is just another layer. the top priority one that should override everything are the params that are passed in the check-in message."* ⇒ a device's params = TKB type default ← (a scenario-PLACED device: its entity's parameter intent `"Behavior": {"Params": …}` · a trainee's device: its replica's `params` in `replicas.json`) ← **the check-in message's params, keyed by replica id (top)**; merged key by key, validated strictly once on the result, a refusal names the layer. ⛔ The earlier lean (a per-TYPE scenario header block) is REJECTED. ⏳ **IN PROGRESS** — build + rewrite `tr-device-params-layers`.
