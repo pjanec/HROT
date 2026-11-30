@@ -51,7 +51,9 @@
       "vehicle": {
         "type": 122,
         "spawn": {
-          "tests/tr-cabin-checkin": "@Start"
+          "tests/tr-cabin-checkin": "@Start",
+          "tests/tr-cabin-checkout-one": "@Start",
+          "tests/tr-cabin-last-out": "@Start"
         },
         "placed": null
       },

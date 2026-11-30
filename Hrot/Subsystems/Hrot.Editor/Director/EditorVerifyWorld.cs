@@ -89,6 +89,16 @@ namespace Hrot.Editor.Director
             return null;
         }
 
+        /// <summary>⭐ CE-4750 (FS-G8) — the vehicle of cabin <paramref name="cabin"/> (<c>CabinOf.Cabin</c>); null = none.</summary>
+        public int? CabinVehicle(string cabin)
+        {
+            if (_world() is not { } w || string.IsNullOrEmpty(cabin) || !w.IsComponentTypeRegistered<Hrot.Common.CabinOf>()) return null;
+            foreach (var e in w.Query().With<Hrot.Common.CabinOf>().With<Fdp.Toolkit.Replication.Components.NetworkIdentity>().Build())
+                if (w.GetComponentRO<Hrot.Common.CabinOf>(e).Cabin.ToString() == cabin)
+                    return w.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(e).Value;
+            return null;
+        }
+
         /// <summary>⭐ CE-4726c (§34 FC-2) — the editor's training seats, the ones <c>/training/login …</c> drive.</summary>
         public TrainingSeats? TrainingSeats => _service()?.TrainingSeatsInUse;
 

@@ -30,6 +30,13 @@ namespace Hrot.Editor.Director
         }
     }
 
+    /// <summary>⭐ CE-4750 (FS-G8) — <c>who: "cabin:&lt;cabin id&gt;"</c>: the vehicle of a training cabin (<c>CabinOf</c>), resolved at run time — it exists only once a position checks in.</summary>
+    public static class CabinRef
+    {
+        public const string Prefix = "cabin:";
+        public static bool Is(string? who) => who is not null && who.StartsWith(Prefix, StringComparison.Ordinal);
+    }
+
     /// <summary>The answers a run's training do-rows got, by the row's name — what the training cue and a check-out read.</summary>
     public sealed class TrainingAnswers
     {

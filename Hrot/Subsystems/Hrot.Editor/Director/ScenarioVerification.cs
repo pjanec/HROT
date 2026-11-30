@@ -89,6 +89,9 @@ namespace Hrot.Editor.Director
         /// The verifier maps a row name to that id (its accepted check-in) and asks here when <see cref="TraineeMan"/> knows none.</summary>
         int? TraineeManById(string checkInId) => null;
 
+        /// <summary>⭐ CE-4750 (FS-G8, backend) — <c>who: "cabin:&lt;cabin id&gt;"</c>: the network id of the vehicle carrying <c>CabinOf.Cabin == cabin</c>; null = none (yet, or gone).</summary>
+        int? CabinVehicle(string cabin) => null;
+
         /// <summary>⭐ CE-4723 (TG-5) — a verify run begins: the host builds its fresh training host. No-op where there is none.</summary>
         void BeginTrainingRun() { }
 
@@ -351,7 +354,7 @@ namespace Hrot.Editor.Director
                     var specs = a.Is is JsonArray many ? many.Select(x => a with { Is = x?.DeepClone() }) : new[] { a };
                     // ⭐ CE-4732 (backend, cross-lane) — "trainee:<row>" is no NAME the world's unit table knows (the man exists only after the check-in):
                     //   it is resolved by UnitsNamed and read per unit below, as the field cue reads it. ⛔ Before, a live near / task cue on it read false.
-                    if (_w.World is { } world && !TraineeRef.Is(a.Who ?? "")) return Lasted(c, -1, specs.Any(s => AnchorBook.HoldsFor(s, world, _w.Units, _w.BehaviourName))) ? _rel : null;
+                    if (_w.World is { } world && !TraineeRef.Is(a.Who ?? "") && !CabinRef.Is(a.Who)) return Lasted(c, -1, specs.Any(s => AnchorBook.HoldsFor(s, world, _w.Units, _w.BehaviourName))) ? _rel : null;
                     // ⭐ RT-5 (R-3094) — a world with no repository (the cluster tier reads a node over HTTP): the SAME value comparisons
                     //   (AnchorBook's TaskHolds / SideHolds / HealthHolds / EmbarkHolds / GestureHolds, CE-4117 N6) on the unit's dumped components.
                     //   ⛔ Before, every near / task / side / health / embark / gesture cue silently read false there.
@@ -841,6 +844,11 @@ namespace Hrot.Editor.Director
 
         private IEnumerable<int> UnitsNamed(string who)
         {
+            if (who.StartsWith(CabinRef.Prefix, StringComparison.Ordinal))   // ⭐ CE-4750 (FS-G8) — the cabin's vehicle, found by CabinOf (none ⇒ no unit)
+            {
+                if (_w.CabinVehicle(who.Substring(CabinRef.Prefix.Length)) is { } vehicle) yield return vehicle;
+                yield break;
+            }
             if (TraineeRef.Is(who))   // ⭐ CE-4723 (TG-4) — the man a check-in brought, through the world's seam (none yet ⇒ no unit)
             {
                 if (ManOfCheckIn(TraineeRef.CheckInOf(who)) is not { } man) yield break;
