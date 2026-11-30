@@ -1877,7 +1877,8 @@ namespace Hrot.Editor
                             hash => _behaviorRegistry != null && _behaviorRegistry.TryGetName(hash, out var n) ? n : null,
                             () => _debugApiService,
                             () => _trainingSlot,   // ⭐ CE-4723 (TG-5) — a verify run begins on a fresh training host through the editor's slot
-                            () => _trainingSeats?.Reset())),   // ⭐ CE-4726a (SE-4) — …and with no training seat: each is disposed at the run's start and end
+                            () => _trainingSeats?.Reset(),
+                            () => ClusterMasterControl)),   // ⭐ CE-4767 (§18 ED-1) — the episode do-row's issuer: this editor's own cluster master   // ⭐ CE-4726a (SE-4) — …and with no training seat: each is disposed at the run's start and end
                     WindowTabs: new Hrot.UI.Common.Map3D.Director.IDirectorWindowTab[] { new Hrot.Editor.Director.VerifyTab() },
                     EventAt:   EventAnchorAt,
                     TitleBarColor: Hrot.Editor.Windows.EditorWindowColor.TitleBar,

@@ -274,6 +274,28 @@ namespace Hrot.Editor.Director
         public ClockAction? Clock { get; init; }
         /// <summary>⭐ FS-G6 — a fake replica's input (or its drop).</summary>
         public ReplicaAction? Replica { get; init; }
+        /// <summary>⭐ CE-4767 (§18 ED-2) — an episode start / stop through the cluster master.</summary>
+        public EpisodeAction? Episode { get; init; }
+    }
+
+    /// <summary>⭐ CE-4767 (DESIGN_Scenario_Regression §18 ED-2) — an <c>episode</c> do-row: <c>start</c> (a <c>course</c> macro at the <c>RefKey</c> place <c>at</c>, or a <c>scenario</c>) or <c>stop</c>
+    /// (<c>keep</c>: close and judge, remove nothing). The scenario NAMES the episode; its <see cref="EpisodeIdOf"/> is derived, so a re-run gets the same id.</summary>
+    public sealed record EpisodeAction
+    {
+        /// <summary><c>start</c> | <c>stop</c>.</summary>
+        public string Kind { get; init; } = "start";
+        /// <summary>The episode's name in this scenario (what the <c>episode(&lt;name&gt;)</c> cue and a later stop name).</summary>
+        public string EpisodeName { get; init; } = "";
+        public string? Course { get; init; }
+        public string? ScenarioId { get; init; }
+        public string? At { get; init; }
+        /// <summary>The macro's args as JSON (<c>{}</c> when none).</summary>
+        public string ArgsJson { get; init; } = "{}";
+        public bool Keep { get; init; }
+
+        /// <summary>⭐ ED-2 — the episode's id: <c>uuidv5(uuidv5(nil, "episode-run:" + scenario), name)</c> (<see cref="Fdp.Toolkit.Scenario.EntityGuidDerivation"/>, the ONE rule): the same scenario and name give the same id in every run.</summary>
+        public static Guid EpisodeIdOf(string scenario, string name)
+            => Fdp.Toolkit.Scenario.EntityGuidDerivation.Derive(Fdp.Toolkit.Scenario.EntityGuidDerivation.Derive(Guid.Empty, "episode-run:" + scenario), name);
     }
 
     /// <summary>⭐ <c>CE-4042</c> — <c>scenarios/&lt;s&gt;/checks.json</c>: what a scenario must do, as data (§3).</summary>
@@ -307,7 +329,7 @@ namespace Hrot.Editor.Director
         public IEnumerable<string> Names() =>
             Anchors.Values.SelectMany(a => a.Names())
                 .Concat(Expect.SelectMany(e => e.Cue.Names()))
-                .Concat(Do.Where(a => a.Station == null && a.Training == null && a.Clock == null && a.Replica == null).Select(a => a.Who))   // ⭐ backend (FS-G6) — a replica row names a replica id, no unit
+                .Concat(Do.Where(a => a.Station == null && a.Training == null && a.Clock == null && a.Replica == null && a.Episode == null).Select(a => a.Who))   // ⭐ backend (FS-G6) — a replica row names a replica id, no unit
                 .Concat(Do.Where(a => a.Station != null).SelectMany(a => new[] { a.Station!.Who, a.Station.AimAt }).Where(n => n != null).Select(n => n!))   // ⭐ S1e-2
                 .Where(n => !TraineeRef.Is(n) && !CabinRef.Is(n))   // ⭐ CE-4723 (TG-4) — "trainee:<check-in>" is a man the trainee brings, resolved at run time, not a unit of the scenario
                 .Distinct(StringComparer.Ordinal);
@@ -359,11 +381,11 @@ namespace Hrot.Editor.Director
                     var where = $"do[{i}]";
                     if (da[i] is not JsonObject a) { problems.Add($"{where} is not an object"); continue; }
                     foreach (var (k, _) in a)
-                        if (k is not ("name" or "at" or "atPausedFrame" or "set" or "order" or "resume" or "revive" or "possess" or "control" or "view" or "pause" or "click" or "body" or "training" or "clock" or "replica")) problems.Add($"{where}: unknown key '{k}'");
+                        if (k is not ("name" or "at" or "atPausedFrame" or "set" or "order" or "resume" or "revive" or "possess" or "control" or "view" or "pause" or "click" or "body" or "training" or "clock" or "replica" or "episode")) problems.Add($"{where}: unknown key '{k}'");
                     int kinds = (a["set"] is null ? 0 : 1) + (a["order"] is null ? 0 : 1) + (a["resume"] is null ? 0 : 1) + (a["revive"] is null ? 0 : 1)
                               + (a["possess"] is null ? 0 : 1) + (a["control"] is null ? 0 : 1) + (a["view"] is null ? 0 : 1) + (a["pause"] is null ? 0 : 1)
-                              + (a["click"] is null ? 0 : 1) + (a["body"] is null ? 0 : 1) + (a["training"] is null ? 0 : 1) + (a["clock"] is null ? 0 : 1) + (a["replica"] is null ? 0 : 1);
-                    if (kinds != 1) { problems.Add($"{where}: exactly one of set, order, resume, revive, possess, control, view, pause, click, body, training, clock, replica"); continue; }
+                              + (a["click"] is null ? 0 : 1) + (a["body"] is null ? 0 : 1) + (a["training"] is null ? 0 : 1) + (a["clock"] is null ? 0 : 1) + (a["replica"] is null ? 0 : 1) + (a["episode"] is null ? 0 : 1);
+                    if (kinds != 1) { problems.Add($"{where}: exactly one of set, order, resume, revive, possess, control, view, pause, click, body, training, clock, replica, episode"); continue; }
                     // ⭐ S1e-2 — on the n-th paused frame of a pause, instead of at a time (a pause itself starts at a time)
                     int? atPaused = null;
                     if (a["atPausedFrame"] is { } apf)
@@ -375,6 +397,13 @@ namespace Hrot.Editor.Director
                     }
                     var at = atPaused is null ? Time(a["at"], where + " at", problems) : new AtExpr(0d);
                     if (at is null) { problems.Add($"{where}: at is required"); continue; }
+                    if (a["episode"] is not null)   // ⭐ CE-4767 (§18 ED-2) — an episode started / stopped through the master
+                    {
+                        if (atPaused != null) { problems.Add($"{where}: atPausedFrame belongs to a station action"); continue; }
+                        if (EpisodeActionOf(a["episode"]!, where, problems) is { } episode)
+                            actions.Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Episode = episode });
+                        continue;
+                    }
                     if (a["replica"] is not null)
                     {
                         if (atPaused != null) { problems.Add($"{where}: atPausedFrame belongs to a station action"); continue; }
@@ -753,6 +782,30 @@ namespace Hrot.Editor.Director
                 if (t[kind] is not JsonValue bv || !bv.TryGetValue<bool>(out var on) || !on) { problems.Add($"{where}: {kind} is true"); return null; }
             }
             return new TrainingAction { Kind = kind, FlowStation = station, MilitaryId = mid ?? "", Pin = pin, StepId = step };
+        }
+
+        /// <summary>⭐ CE-4767 (§18 ED-2) — <c>episode: {start: {name, course | scenario, at, args}}</c> or <c>{stop: {name, keep}}</c>; null (with the problems named) when malformed.</summary>
+        private static EpisodeAction? EpisodeActionOf(JsonNode node, string where, List<string> problems)
+        {
+            if (node is not JsonObject e || e.Count != 1 || (e["start"] is null) == (e["stop"] is null))
+            { problems.Add($"{where}: episode is {{start: {{name, course | scenario, at, args}}}} or {{stop: {{name, keep}}}}"); return null; }
+            bool start = e["start"] is not null;
+            if ((start ? e["start"] : e["stop"]) is not JsonObject o) { problems.Add($"{where}: episode.{(start ? "start" : "stop")} is an object"); return null; }
+            foreach (var (k, _) in o)
+                if (start ? k is not ("name" or "course" or "scenario" or "at" or "args") : k is not ("name" or "keep")) problems.Add($"{where}: episode.{(start ? "start" : "stop")}: unknown key '{k}'");
+            string? name = o["name"] is JsonValue nv && nv.TryGetValue<string>(out var ns) && ns.Length > 0 ? ns : null;
+            if (name is null) { problems.Add($"{where}: an episode row needs a name"); return null; }
+            if (!start)
+            {
+                if (o["keep"] is { } kn && !(kn is JsonValue kv && kv.TryGetValue<bool>(out _))) { problems.Add($"{where}: episode.stop: keep is true or false"); return null; }
+                return new EpisodeAction { Kind = "stop", EpisodeName = name, Keep = o["keep"]?.GetValue<bool>() ?? false };
+            }
+            string? course = o["course"]?.ToString(), scenario = o["scenario"]?.ToString(), at = o["at"]?.ToString();
+            if (string.IsNullOrWhiteSpace(course) == string.IsNullOrWhiteSpace(scenario)) { problems.Add($"{where}: an episode start is a course OR a scenario"); return null; }
+            if (course is { Length: > 0 } && string.IsNullOrWhiteSpace(at)) { problems.Add($"{where}: a course episode needs at (the RefKey of the place)"); return null; }
+            if (scenario is { Length: > 0 } && (at != null || o["args"] != null)) { problems.Add($"{where}: at and args belong to a course episode"); return null; }
+            if (o["args"] is { } args && args is not JsonObject) { problems.Add($"{where}: episode.start: args is an object"); return null; }
+            return new EpisodeAction { Kind = "start", EpisodeName = name, Course = course, ScenarioId = scenario, At = at, ArgsJson = o["args"]?.ToJsonString() ?? "{}" };
         }
 
         /// <summary>⭐ CE-4723 part 1 (TG-2) — <c>clock: {advance: "P1D"}</c> (an ISO-8601 duration) or <c>{set: "…Z"}</c>.</summary>

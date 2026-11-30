@@ -1,0 +1,74 @@
+{
+  "runFor": 12,
+  "live": true,
+  "sampleEvery": 0.01,
+  "do": [
+    {
+      "name": "begin",
+      "at": 1,
+      "episode": {
+        "start": {
+          "name": "c1",
+          "course": "test/tr-episode-course",
+          "at": "@Start"
+        }
+      }
+    },
+    {
+      "name": "halt",
+      "at": 6,
+      "episode": {
+        "stop": {
+          "name": "c1",
+          "keep": true
+        }
+      }
+    }
+  ],
+  "$doc": "docs/DESIGN_Scenario_Regression.md §18 (CE-4767, stop with keep, §42 EP-21). Runs LIVE.",
+  "expect": [
+    {
+      "name": "the course makes its entities",
+      "on": "training",
+      "path": "episode(c1).entities",
+      "op": ">=",
+      "value": 2,
+      "after": "begin"
+    },
+    {
+      "name": "the stop ends the instance",
+      "on": "training",
+      "path": "episode(c1).phase",
+      "op": "==",
+      "value": "Ended",
+      "after": "halt"
+    },
+    {
+      "name": "its root is closed and readable",
+      "on": "training",
+      "path": "episode(c1).root.score",
+      "op": ">=",
+      "value": 0,
+      "after": "halt"
+    },
+    {
+      "name": "the entities stand to the end",
+      "on": "training",
+      "path": "episode(c1).entities",
+      "op": ">=",
+      "value": 2,
+      "after": "halt",
+      "atEnd": true
+    },
+    {
+      "name": "no entity is ever removed once they stood",
+      "never": {
+        "on": "training",
+        "path": "episode(c1).entities",
+        "op": "==",
+        "value": 0
+      },
+      "after": "the course makes its entities"
+    }
+  ]
+}

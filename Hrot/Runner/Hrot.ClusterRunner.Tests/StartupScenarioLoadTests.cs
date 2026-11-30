@@ -26,6 +26,7 @@ public sealed class StartupScenarioLoadTests
         public void CheckUnsaved(CheckUnsavedIntent intent) => Sent.Add(intent);
         public void Cancel(CancelOperationIntent intent) => Sent.Add(intent);
         public void Dump(ExecuteDiagnosticDumpIntent intent) => Sent.Add(intent);
+        public void ManageEpisode(ManageEpisodeIntent intent) => Sent.Add(intent);
     }
 
     private readonly FakeMaster _master = new();

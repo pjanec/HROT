@@ -27,6 +27,7 @@ public sealed class TheDirectorsStopIsTheOneIdleIntentTests
         public void CheckUnsaved(CheckUnsavedIntent intent) { }
         public void Cancel(CancelOperationIntent intent) { }
         public void Dump(ExecuteDiagnosticDumpIntent intent) { }
+        public void ManageEpisode(ManageEpisodeIntent intent) { }
     }
 
     [Fact]

@@ -50,6 +50,9 @@ public interface IClusterMasterControl
 
     /// <summary>A cluster-wide diagnostic dump (<c>MD-006</c>).</summary>
     void Dump(ExecuteDiagnosticDumpIntent intent);
+
+    /// <summary>⭐ <c>CE-4767</c> (DESIGN_Scenario_Regression §18 ED-1) — start or stop an EPISODE (a scenario or a course at a place; <c>EpisodeSpec</c>): the one issuer path beside the cluster panel (§29).</summary>
+    void ManageEpisode(ManageEpisodeIntent intent);
 }
 
 /// <summary>⭐ The one implementation: every intent goes onto the host's orchestration bus.</summary>
@@ -71,6 +74,7 @@ public sealed class OrchestrationBusMasterControl : IClusterMasterControl
     public void CheckUnsaved(CheckUnsavedIntent intent) => Bus.PublishManaged(intent);   // CE-4093 D20
     public void Cancel(CancelOperationIntent intent) => Bus.PublishManaged(intent);
     public void Dump(ExecuteDiagnosticDumpIntent intent) => Bus.PublishManaged(intent);
+    public void ManageEpisode(ManageEpisodeIntent intent) => Bus.PublishManaged(intent);   // CE-4767 ED-1
 
     private FdpEventBus Bus => _bus() ?? throw new InvalidOperationException("The host's orchestration bus is gone (shut down).");
 

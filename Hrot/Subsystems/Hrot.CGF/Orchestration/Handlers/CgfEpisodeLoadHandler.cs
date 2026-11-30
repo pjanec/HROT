@@ -267,7 +267,7 @@ namespace Hrot.CGF.Orchestration.Handlers
         }
 
         /// <summary>The course instance of an episode: the tagged <c>MacroInstance</c> entity that is not nested in another (no <c>MacroOrigin</c>); <see cref="Entity.Null"/> for a scenario episode.</summary>
-        private static Entity FindCourseInstance(EntityRepository world, Guid episodeId)
+        public static Entity FindCourseInstance(EntityRepository world, Guid episodeId)
         {
             if (!world.IsComponentTypeRegistered<EpisodeTag>()) return Entity.Null;
             bool origins = world.IsComponentTypeRegistered<MacroOrigin>();
@@ -285,7 +285,7 @@ namespace Hrot.CGF.Orchestration.Handlers
         /// Uses <c>WithLifecycle(EntityLifecycle.All)</c> to also catch entities in the
         /// <c>Constructing</c> state.
         /// </summary>
-        internal static List<int> CollectEpisodeNetworkIds(EntityRepository repo, Guid episodeId)
+        public static List<int> CollectEpisodeNetworkIds(EntityRepository repo, Guid episodeId)
         {
             var result = new List<int>();
             if (!repo.IsComponentTypeRegistered<EpisodeTag>()) return result;

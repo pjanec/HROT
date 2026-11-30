@@ -146,6 +146,7 @@ public static class HrotSharedComponentRegistry
         world.RegisterManagedComponent<Fdp.Toolkit.Scenario.VariantForms>();        // ⭐ CE-3374 (macros §17.1) — the authored variant forms of an instance (NoReplay); a variant scenario's spawn writes it (it threw: never registered)
         world.RegisterComponent<Fdp.Toolkit.Scenario.MacroExpansionStatus>();       // ⭐ macros S3a ③ (SR-175) — the expansion verdict (dtMacroExpansionStatus); NoScenario
         world.RegisterComponent<Fdp.Toolkit.Scenario.MacroOrigin>();                // ⭐ macros S3a ③ (SR-178) — an expanded entity's origin (dtMacroOrigin); NoScenario
+        world.RegisterComponent<Fdp.Core.EpisodeTag>();                             // ⭐ CE-4767 — the episode an entity belongs to (84): the first REAL episode run (an episode do-row on the editor node) crashed the spawn — the component was registered only by the tests
         world.RegisterComponent<Fdp.Toolkit.Motion.EjectionDone>();             // ⭐ R-3039 S1 — this aircraft's crew has ejected (EjectionSystem)
 
         // ── Terrain / zone loading ────────────────────────────────────────────

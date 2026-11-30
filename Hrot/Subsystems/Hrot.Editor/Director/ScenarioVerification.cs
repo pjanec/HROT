@@ -70,6 +70,9 @@ namespace Hrot.Editor.Director
         /// null where the host has none (a do row then says so).</summary>
         IVerifyStation? Station => null;
 
+        /// <summary>⭐ CE-4767 (§18 ED-1) — the cluster master's control, the one issuer path for an <c>episode</c> do-row; null where the host holds none (a row then says so).</summary>
+        Hrot.Presentation.DebugApi.IClusterMasterControl? Master => null;
+
         /// <summary>⭐ CE-4724 (DESIGN_Scenario_Regression §12 ST2-2) — scripted station <paramref name="n"/> (1…<see cref="ScenarioChecks.MaxScriptedStations"/>): 1 is
         /// <see cref="Station"/>, the node's own; a host with more answers 2…n too. Null where the host has no such station (a do row then says so).</summary>
         IVerifyStation? StationAt(int n) => n == 1 ? Station : null;
@@ -862,8 +865,11 @@ namespace Hrot.Editor.Director
         /// <summary>⭐ CE-4723 (TG-3) — the cue's path, read through the run's training service (never the files), compared by <c>op</c> / <c>value</c>.</summary>
         private bool TrainingHolds(CheckCue c)
         {
-            if (_w.Training is not { } host || c.Path is null) return false;
+            if (c.Path is null) return false;
             var parsed = TrainingPath.Parse(c.Path);
+            if (parsed.Ok && parsed.Kind.StartsWith("episode", StringComparison.Ordinal))   // ⭐ CE-4767 (§18 ED-3) — read from the WORLD, not the training service
+                return _w.World is { } ew && Compare(EpisodeCue.Read(ew, EpisodeAction.EpisodeIdOf(_checks.Scenario, parsed.Arg1), parsed.Kind), c.Op, c.Value);
+            if (_w.Training is not { } host) return false;
             return parsed.Ok && Compare(TrainingPath.Read(host, TrainingAnswers, parsed, _w.TrainingSeats), c.Op, c.Value);
         }
 
@@ -1626,6 +1632,7 @@ namespace Hrot.Editor.Director
                 if (a.Station is { } st) { ApplyStation(a, st, rel); return; }
                 if (a.Training is { } tr) { ApplyTraining(a, tr, rel); return; }
                 if (a.Clock is { } ck) { ApplyClock(a, ck, rel); return; }
+                if (a.Episode is { } ep) { ApplyEpisode(a, ep, rel); return; }
                 if (a.Replica is { } rp)   // ⭐ FS-G6 — a fake replica's input, through a Replica-source encoder
                 {
                     _replicas ??= new ReplicaFeeds(() => _w.InputWorld);   // ⭐ backend — the node's world, as the scripted stations' (⛔ the mirror: its bus has no device tick ⇒ never heard)
@@ -1649,6 +1656,28 @@ namespace Hrot.Editor.Director
                 }
                 if (a.Name != null) _book.Record(a.Name, rel);
             }
+        }
+
+        // ⭐ CE-4767 (§18 ED-4) — the episodes this run started and has not stopped (by name)
+        private readonly HashSet<string> _runningEpisodes = new(StringComparer.Ordinal);
+
+        /// <summary>⭐ CE-4767 (§18 ED-2 / ED-4) — an <c>episode</c> row: an <c>EpisodeSpec</c> (the id derived from the scenario and the name) handed to the cluster master through <see cref="IVerifyWorld.Master"/>.
+        /// A stop of an unknown name and a second start of a running name are named problems.</summary>
+        private void ApplyEpisode(CheckAction a, EpisodeAction ep, double rel)
+        {
+            string row = $"do at {rel:0.###} s: episode {ep.Kind} '{ep.EpisodeName}'";
+            if (_w.Master is not { } master) { ActionProblems.Add($"{row}: this host has no cluster master"); return; }
+            bool start = ep.Kind == "start";
+            if (start && _runningEpisodes.Contains(ep.EpisodeName)) { ActionProblems.Add($"{row}: an episode of that name is already running"); return; }
+            if (!start && !_runningEpisodes.Contains(ep.EpisodeName)) { ActionProblems.Add($"{row}: no running episode of that name"); return; }
+            var id = new Fdp.Core.EpisodeId(EpisodeAction.EpisodeIdOf(_checks.Scenario, ep.EpisodeName));
+            var spec = start ? new Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec(id, ep.ScenarioId, ep.Course, ep.At, ep.ArgsJson, true)
+                             : new Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec(id, null, null, null, null, false, ep.Keep);
+            if (spec.Validate() is { } bad) { ActionProblems.Add($"{row}: {bad}"); return; }
+            try { master.ManageEpisode(new Fdp.Toolkit.Orchestration.ManageEpisodeIntent { TransactionId = Fdp.Toolkit.Scenario.EntityGuidDerivation.Derive((Guid)id, "txn:" + ep.Kind), Spec = spec }); }
+            catch (Exception e) { ActionProblems.Add($"{row}: {e.Message}"); return; }
+            if (start) _runningEpisodes.Add(ep.EpisodeName); else _runningEpisodes.Remove(ep.EpisodeName);
+            if (a.Name != null) _book.Record(a.Name, rel);
         }
 
         /// <summary>

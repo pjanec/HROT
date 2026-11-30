@@ -69,6 +69,7 @@ namespace Hrot.Editor.Director
             "clock.utc", "checkIn(<n>).state", "refusal(<n>).code", "replica(<id>).heldBy", "replica(<id>).lost", "trainee(<key>).attempts", "trainee(<key>).lastAttempt.outcome", "trainee(<key>).step(<id>).state",
             "flow(<n>).state", "flow(<n>).verdict", "flow(<n>).attempt", "flow(<n>).refusal.code", "lastAttempt.outcome", "lastAttempt.step", "lastAttempt.endReason",
             "trainee(<key>).recommended", "trainee(<key>).step(<id>).proficiency", "trainee(<key>).level(<area>)", "flow(<n>).refusal.reason", "trainee(<key>).lastAttempt.indicator(<id>).score",
+            "episode(<name>).phase", "episode(<name>).root.state", "episode(<name>).root.score", "episode(<name>).entities",   // ⭐ CE-4767 (§18 ED-3) — read by EpisodeCue, from the world
         };
 
         private static readonly (string Kind, Regex Pattern)[] Patterns =
@@ -92,6 +93,10 @@ namespace Hrot.Editor.Director
             ("level", new Regex(@"^trainee\((?<a>[^()]+)\)\.level\((?<b>[^()]+)\)$", RegexOptions.Compiled)),
             ("flowReason", new Regex(@"^flow\((?<a>\d+)\)\.refusal\.reason$", RegexOptions.Compiled)),
             ("indicatorScore", new Regex(@"^trainee\((?<a>[^()]+)\)\.lastAttempt\.indicator\((?<b>[^()]+)\)\.score$", RegexOptions.Compiled)),
+            ("episodePhase", new Regex(@"^episode\((?<a>[^()]+)\)\.phase$", RegexOptions.Compiled)),
+            ("episodeRootState", new Regex(@"^episode\((?<a>[^()]+)\)\.root\.state$", RegexOptions.Compiled)),
+            ("episodeRootScore", new Regex(@"^episode\((?<a>[^()]+)\)\.root\.score$", RegexOptions.Compiled)),
+            ("episodeEntities", new Regex(@"^episode\((?<a>[^()]+)\)\.entities$", RegexOptions.Compiled)),
             ("step", new Regex(@"^trainee\((?<a>[^()]+)\)\.step\((?<b>[^()]+)\)\.state$", RegexOptions.Compiled)),
         };
 

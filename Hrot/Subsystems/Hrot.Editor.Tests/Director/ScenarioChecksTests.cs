@@ -1312,6 +1312,8 @@ public sealed class ScenarioChecksTests
         // ⭐ S1e-2 — a station the checks drive, a unit's memory structs, and the published HUD runs (texts per source network id)
         public FakeStation? St;
         public IVerifyStation? Station => St;
+        public Hrot.Presentation.DebugApi.IClusterMasterControl? MasterControl;   // ⭐ CE-4767 — the cluster master an episode row goes through
+        public Hrot.Presentation.DebugApi.IClusterMasterControl? Master => MasterControl;
         public Hrot.Training.Hosting.TrainingHost? TrainingHost;   // ⭐ CE-4723 — the run's training host (null: this host has none)
         public Hrot.Training.Hosting.TrainingHost? Training => TrainingHost;
         public readonly Dictionary<string, int> Men = new();
@@ -1647,6 +1649,69 @@ public sealed class ScenarioChecksTests
     /// <c>for</c> on <c>cover</c> counts a man only after HE has been in the open that long — a one-sample break starts his time again.
     /// 🔴 Red-proofs: <c>Lasted</c> ignoring <c>For</c> ⇒ the walker's "still" and the broken "open 10 s" hold ⇒ red; <c>InTheFight</c> always true ⇒ the downed man counts ⇒ red.
     /// </summary>
+    private const string CourseRow = "\"episode\": {\"start\": {\"name\": \"c1\", \"course\": \"test/tr-episode-course\", \"at\": \"@Start\", \"args\": {\"n\": 2}}}";
+
+    /// <summary>⭐ CE-4767 (§18 ED-2 / ED-3) — the episode do-row's grammar and the episode(&lt;name&gt;) cue's paths.</summary>
+    [Fact]
+    public void Episode_Parses()
+    {
+        var ok = Parse("{ \"runFor\": 10, \"do\": [{\"name\": \"go\", \"at\": 1, " + CourseRow + "}, {\"name\": \"scn\", \"at\": 2, \"episode\": {\"start\": {\"name\": \"s1\", \"scenario\": \"tests/x\"}}}, "
+            + "{\"name\": \"end\", \"at\": 3, \"episode\": {\"stop\": {\"name\": \"c1\", \"keep\": true}}}], \"expect\": ["
+            + "{\"name\": \"p\", \"on\": \"training\", \"path\": \"episode(c1).phase\", \"op\": \"==\", \"value\": \"Ended\", \"after\": \"end\"}, {\"name\": \"s\", \"on\": \"training\", \"path\": \"episode(c1).root.state\", \"value\": \"Achieved\"}, "
+            + "{\"name\": \"sc\", \"on\": \"training\", \"path\": \"episode(c1).root.score\", \"op\": \">=\", \"value\": 0.5}, {\"name\": \"n\", \"on\": \"training\", \"path\": \"episode(c1).entities\", \"value\": 0}] }", out var problems);
+        Assert.Empty(problems);
+        Assert.Equal(3, ok.Do.Count);
+        Assert.Equal(("start", "c1", "test/tr-episode-course", "@Start", "{\"n\":2}"), (ok.Do[0].Episode!.Kind, ok.Do[0].Episode!.EpisodeName, ok.Do[0].Episode!.Course, ok.Do[0].Episode!.At, ok.Do[0].Episode!.ArgsJson));
+        Assert.Equal("tests/x", ok.Do[1].Episode!.ScenarioId);
+        Assert.True(ok.Do[2].Episode!.Keep);
+        Parse("{ \"runFor\": 10, \"do\": [{\"at\": 1, \"episode\": {\"start\": {\"name\": \"a\", \"course\": \"m\"}}}, {\"at\": 1, \"episode\": {\"start\": {\"name\": \"b\", \"course\": \"m\", \"scenario\": \"s\", \"at\": \"@P\"}}}, "
+              + "{\"at\": 1, \"episode\": {\"stop\": {\"keep\": true}}}, {\"at\": 1, \"episode\": {\"start\": {\"name\": \"c\"}}}, {\"at\": 1, \"episode\": {\"pause\": {}}}], \"expect\": [{\"name\": \"x\", \"on\": \"training\", \"path\": \"episode(c1).nope\", \"value\": 1}] }", out var bad);
+        Assert.Contains(bad, p => p.Contains("needs at (the RefKey"));
+        Assert.Contains(bad, p => p.Contains("a course OR a scenario"));
+        Assert.Contains(bad, p => p.Contains("an episode row needs a name"));
+        Assert.Contains(bad, p => p.Contains("episode is {start:"));
+        Assert.Contains(bad, p => p.Contains("training cue's path"));
+    }
+
+    /// <summary>⭐ CE-4767 (§18 ED-1 / ED-2 / ED-4) — a start / stop row publishes ONE ManageEpisodeIntent through the master (the spec: course, place, args / keep; the id derived from the scenario and the name); a stop of an unknown name and a second start are named problems.</summary>
+    [Fact]
+    public void ManageEpisode_PublishesTheIntent()
+    {
+        var checks = Parse("{ \"runFor\": 10, \"do\": [{\"name\": \"go\", \"at\": 1, " + CourseRow + "}, {\"at\": 2, \"episode\": {\"start\": {\"name\": \"c1\", \"course\": \"m\", \"at\": \"@P\"}}}, "
+            + "{\"at\": 3, \"episode\": {\"stop\": {\"name\": \"nope\"}}}, {\"name\": \"end\", \"at\": 4, \"episode\": {\"stop\": {\"name\": \"c1\", \"keep\": true}}}], \"expect\": [{\"name\": \"a\", \"on\": \"training\", \"path\": \"episode(c1).entities\", \"value\": 0}] }", out var problems);
+        Assert.Empty(problems);
+        var master = new Hrot.Editor.Tests.DebugApi.RecordingMasterControl();
+        var w = new FakeWorld { MasterControl = master };
+        var v = new ScenarioVerification(checks, null, false, w, 0);
+        for (int t = 0; t <= 4; t++) { v.ApplyDue(t); v.Observe(t); }
+        Assert.Equal(2, master.Sent.Count);
+        var start = (Fdp.Toolkit.Orchestration.ManageEpisodeIntent)master.Sent[0];
+        var stop = (Fdp.Toolkit.Orchestration.ManageEpisodeIntent)master.Sent[1];
+        Assert.True(start.Spec.IsStart);
+        Assert.Equal(("test/tr-episode-course", "@Start", "{\"n\":2}"), (start.Spec.Course, start.Spec.At, start.Spec.ArgsJson));
+        Assert.Equal(EpisodeAction.EpisodeIdOf(checks.Scenario, "c1"), (Guid)start.Spec.EpisodeId);
+        Assert.False(stop.Spec.IsStart);
+        Assert.True(stop.Spec.Keep);
+        Assert.Equal(start.Spec.EpisodeId, stop.Spec.EpisodeId);
+        Assert.Contains(v.ActionProblems, p => p.Contains("already running"));
+        Assert.Contains(v.ActionProblems, p => p.Contains("no running episode of that name"));
+        // no master (a cluster-tier host) ⇒ the row says so
+        var none = new ScenarioVerification(checks, null, false, new FakeWorld(), 0);
+        none.ApplyDue(1);
+        Assert.Contains(none.ActionProblems, p => p.Contains("no cluster master"));
+    }
+
+    /// <summary>⭐ CE-4767 (§18 ED-2) — the id is a pure function of the scenario and the name: the same in a re-run, different for another name or scenario, never empty.</summary>
+    [Fact]
+    public void EpisodeId_IsStableForAName()
+    {
+        var a = EpisodeAction.EpisodeIdOf("tests/s", "c1");
+        Assert.Equal(a, EpisodeAction.EpisodeIdOf("tests/s", "c1"));
+        Assert.NotEqual(a, EpisodeAction.EpisodeIdOf("tests/s", "c2"));
+        Assert.NotEqual(a, EpisodeAction.EpisodeIdOf("tests/t", "c1"));
+        Assert.NotEqual(Guid.Empty, a);
+    }
+
     private const string HeadingDo = "\"do\": [{\"name\": \"go\", \"at\": 2, \"set\": {\"who\": \"Tank\", \"component\": \"Health\", \"patch\": {\"Current\": 99}}}]";
 
     /// <summary>⭐ CE-4774 (HC-1) — the heading cue's grammar: who, since (a known name), frame, a 0..180 value.</summary>

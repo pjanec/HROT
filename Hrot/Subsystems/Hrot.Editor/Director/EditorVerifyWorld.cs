@@ -20,10 +20,12 @@ namespace Hrot.Editor.Director
         private readonly Func<DebugApiService?> _service;
         private readonly Func<TrainingHostSlot?>? _trainingSlot;
         private readonly Action? _resetSeats;
+        private readonly Func<Hrot.Presentation.DebugApi.IClusterMasterControl?>? _master;
 
         public EditorVerifyWorld(Func<EntityRepository?> world, IShotWorld units, Func<int, string?> behaviourName, Func<DebugApiService?> service,
-                                 Func<TrainingHostSlot?>? trainingSlot = null, Action? resetSeats = null)
+                                 Func<TrainingHostSlot?>? trainingSlot = null, Action? resetSeats = null, Func<Hrot.Presentation.DebugApi.IClusterMasterControl?>? master = null)
         {
+            _master = master;
             _trainingSlot = trainingSlot;
             _resetSeats = resetSeats;
             _world = world ?? throw new ArgumentNullException(nameof(world));
@@ -33,6 +35,8 @@ namespace Hrot.Editor.Director
         }
 
         public EntityRepository? World => _world();
+        /// <summary>⭐ CE-4767 — the editor's own cluster master (its core, on its bus): the one issuer path of an <c>episode</c> do-row.</summary>
+        public Hrot.Presentation.DebugApi.IClusterMasterControl? Master => _master?.Invoke();
         /// <summary>⭐ backend — the debug service's world (the one its scripted stations write input into); the shown world when there is no service.</summary>
         public EntityRepository? InputWorld => _service()?.InputWorld ?? _world();
         public IShotWorld Units { get; }
