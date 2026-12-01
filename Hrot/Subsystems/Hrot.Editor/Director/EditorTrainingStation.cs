@@ -24,6 +24,7 @@ namespace Hrot.Editor.Director
 
         private TrainingFlowState _prev = TrainingFlowState.Idle;
         private int _generation; private Task? _read;
+        private volatile string? _queuedChoice;   // Repeat / Next: chosen once the flow is back at Choosing
         private int _offerGen; private volatile string? _offerArea;
         private volatile AreaOverview[]? _areas; private volatile Offer? _offer; private volatile ProgressSnapshot? _progress;
 
@@ -68,15 +69,20 @@ namespace Hrot.Editor.Director
         public Offer? Offer { get { _ = Snapshot; return _offer; } }
         public string? OfferArea { get { _ = Snapshot; return _offerArea; } }
         public ProgressSnapshot? Progress { get { _ = Snapshot; return _progress; } }
-        public Briefing? Briefing => Flow is { State: TrainingFlowState.Briefing } f ? f.Briefing : null;
+        public Briefing? Briefing => Flow?.Briefing;   // the step he chose (kept through the run, so the debrief can name it)
+        public AttemptPreview? Preview => Flow is { } f ? f.Preview ?? f.EpisodePreview : null;
 
         /// <summary>Entering Choosing starts ONE read; back at Idle the data is dropped (the next trainee must not see it).</summary>
         private void Observe(TrainingFlow f, TrainingFlowState state)
         {
             if (state == _prev) return;
             _prev = state;
-            if (state == TrainingFlowState.Choosing) StartRead(f.Session);
-            else if (state == TrainingFlowState.Idle) ResetReads();
+            if (state == TrainingFlowState.Choosing)
+            {
+                StartRead(f.Session);
+                if (_queuedChoice is { } step) { _queuedChoice = null; Choose(step); }
+            }
+            else if (state == TrainingFlowState.Idle) { ResetReads(); _queuedChoice = null; }
         }
 
         private void ResetReads() { _generation++; _offerGen++; _areas = null; _offer = null; _offerArea = null; _progress = null; _read = null; }
@@ -138,12 +144,20 @@ namespace Hrot.Editor.Director
         public string? GiveUp() => Verb("training station: give up", f => f.GiveUp());
         public string? CloseDebrief() => Verb("training station: close debrief", f => f.CloseDebrief());
 
+        public string? CloseAndChoose(string stepId)
+        {
+            _queuedChoice = stepId;
+            var why = CloseDebrief();
+            if (why is not null) _queuedChoice = null;
+            return why;
+        }
+
         private string? Verb(string label, Func<TrainingFlow, string?> verb)
         {
             if (Flow is not { } flow) return "the station is not ready";
             _deferred = null;
             if (_post is null) return verb(flow);
-            _post(label, () => { if (verb(flow) is { } why) _deferred = why; });
+            _post(label, () => { if (verb(flow) is { } why) { _deferred = why; _queuedChoice = null; } });
             return null;   // accepted for the sim thread; a refusal comes back as the view's LastRefusal
         }
     }

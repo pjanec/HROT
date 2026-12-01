@@ -43,4 +43,8 @@ public interface ITrainingStation
     string? Start();
     string? GiveUp();
     string? CloseDebrief();
+    /// <summary>What the attempt changes in his progress (T6); null until the service answers, or when none was asked.</summary>
+    AttemptPreview? Preview { get; }
+    /// <summary>Repeat / Next: close the debrief, and once the flow is back at Choosing, choose <paramref name="stepId"/> (one queued choice; the flow has no such verb). Null when the close was accepted.</summary>
+    string? CloseAndChoose(string stepId);
 }

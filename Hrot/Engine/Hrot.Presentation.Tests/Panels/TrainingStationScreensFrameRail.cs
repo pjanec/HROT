@@ -23,14 +23,15 @@ public sealed class TrainingStationScreensFrameRail
 {
     private sealed class FakeStation : ITrainingStation
     {
-        public StationScreenState State = StationScreenState.Idle; public TrainingStationMode Mode = TrainingStationMode.None; public string Refusal = ""; public string? Answer, Trainee, ShownArea, Chosen, OfferAreaValue;
+        public StationScreenState State = StationScreenState.Idle; public TrainingStationMode Mode = TrainingStationMode.None; public string Refusal = ""; public string? Answer, Trainee, ShownArea, Chosen, OfferAreaValue, ClosedAndChose; public int Backs, Starts, Closes;
+        public Briefing? BriefingValue; public AttemptPreview? PreviewValue; public StationVerdictView? VerdictValue;
         public AreaOverview[]? AreasValue; public Offer? OfferValue;
         public string? LastId, LastPin; public int LogIns;
         private TrainingFlowView? _view;
-        public TrainingFlowView? Snapshot { get { if (_view is null || _view.State != State || _view.Mode != Mode || !ReferenceEquals(_view.LastRefusal, Refusal)) _view = new TrainingFlowView(State, Mode, Trainee, Refusal, null); return _view; } }
-        public AreaOverview[]? Areas => AreasValue; public Offer? Offer => OfferValue; public string? OfferArea => OfferAreaValue; public void ShowArea(string area) => ShownArea = area; public Briefing? Briefing => null; public ProgressSnapshot? Progress => null;
+        public TrainingFlowView? Snapshot { get { if (_view is null || _view.State != State || _view.Mode != Mode || !ReferenceEquals(_view.LastRefusal, Refusal) || !ReferenceEquals(_view.Verdict, VerdictValue)) _view = new TrainingFlowView(State, Mode, Trainee, Refusal, VerdictValue); return _view; } }
+        public AreaOverview[]? Areas => AreasValue; public Offer? Offer => OfferValue; public string? OfferArea => OfferAreaValue; public void ShowArea(string area) => ShownArea = area; public Briefing? Briefing => BriefingValue; public AttemptPreview? Preview => PreviewValue; public string? CloseAndChoose(string stepId) { ClosedAndChose = stepId; return null; } public ProgressSnapshot? Progress => null;
         public string? LogIn(string militaryId, string pin) { LastId = militaryId; LastPin = pin; LogIns++; return Answer; }
-        public string? LogOut() => null; public string? Choose(string stepId) { Chosen = stepId; return null; } public string? Back() => null; public string? Start() => null; public string? GiveUp() => null; public string? CloseDebrief() => null;
+        public string? LogOut() => null; public string? Choose(string stepId) { Chosen = stepId; return null; } public string? Back() { Backs++; return null; } public string? Start() { Starts++; return null; } public string? GiveUp() => null; public string? CloseDebrief() { Closes++; return null; }
     }
 
     private static string ShotPath(string name)
@@ -187,5 +188,106 @@ public sealed class TrainingStationScreensFrameRail
             Assert.Equal("T2", p.Screen);
         }
         finally { CultureInfo.CurrentCulture = culture; }
+    }
+
+    private static IndicatorInfo Ind(string id, string name, string icon, string pass, bool hud) => new(id, name, icon, "", 1, 0, pass, hud);
+
+    private static Briefing TheBriefing(string stepId = "M-4", string? gate = null) => new(Ref(stepId), new ScenarioRunStamp("r1", new ContentRef("tests/field-fire", 1, "")), "Field fire 50–300 m",
+        "Single silhouettes pop up at 50 to 300 m for 5–10 s each, in a random order. Fire one aimed round at each. You lie prone.",
+        new[] { Ind("hits", "Hits", "circle-dot", "14 of 20", false), Ind("react", "Reaction time", "stopwatch", "under 4.0 s", false), Ind("steady", "Steadiness", "hand", "", true) },
+        "20 rounds · no time limit · safety on until the range is clear", gate);
+
+    /// <summary>
+    /// ⭐ T4 (the briefing) in a real frame: the kind line, title, What, one judged row per indicator with ITS icon and its pass text (or "shown on your HUD"), the rules; a rehearsal says it is a check; a gated step shows its amber
+    /// reason and Start is DISABLED; Back / Start reach the port; 0 B steady.
+    /// </summary>
+    [SkippableFact]
+    public void T4_Briefing_DrawsTheJudgedRows_AndTheGate()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var st = new FakeStation { State = StationScreenState.Briefing, Mode = TrainingStationMode.Self, Trainee = "Pvt. Adam Král", BriefingValue = TheBriefing(), OfferValue = TheOffer(), OfferAreaValue = "marksmanship" };
+        using var screens = new TrainingStationScreens(() => st);
+        using var frame = UiFrameHarness.Begin(1280, 760);
+        void Draw(int n = 4) { for (int i = 0; i < n; i++) frame.Step(screens.Render); }
+        Draw();
+        var p = screens.Probe;
+        Assert.Equal("T4", p.Screen);
+        Assert.Contains("Training · Level 2 · M-4", p.Texts); Assert.Contains("Field fire 50–300 m", p.Texts); Assert.Contains(st.BriefingValue!.What, p.Texts); Assert.Contains("How you are judged", p.Texts);
+        Assert.Contains("Rules", p.Texts); Assert.Contains(st.BriefingValue.Rules, p.Texts);
+        Assert.Equal(3, p.JudgedCount);
+        Assert.Equal(new[] { "Hits", "Reaction time", "Steadiness" }, new[] { p.Judged[0].Name, p.Judged[1].Name, p.Judged[2].Name });
+        Assert.Equal(new[] { "pass 14 of 20", "pass under 4.0 s", "shown on your HUD" }, new[] { p.Judged[0].Pass, p.Judged[1].Pass, p.Judged[2].Pass });
+        Assert.Equal(IndicatorIcons.Glyph("stopwatch"), p.Judged[1].Glyph); Assert.Equal(IndicatorIcons.Rgb("hand"), p.Judged[2].IconRgb);
+        Assert.NotEqual(p.Judged[0].IconRgb, p.Judged[1].IconRgb);
+        Assert.DoesNotContain("this is a check — no HUD indicators", p.Texts);
+        Assert.False(p.GateShown); Assert.False(p.StartDisabled);
+        frame.Screenshot(ShotPath("training-t4-briefing.png"));
+        long d = -1; frame.Step(() => { long a = GC.GetAllocatedBytesForCurrentThread(); screens.Render(); d = GC.GetAllocatedBytesForCurrentThread() - a; });
+        Assert.Equal(0L, d);
+        screens.GoBack(); screens.StartRun(); Assert.Equal((1, 1), (st.Backs, st.Starts));
+
+        // gated: the amber reason, Start disabled and not sent
+        st.BriefingValue = TheBriefing(gate: "locked — finish M-3 first"); Draw();
+        Assert.True(p.GateShown); Assert.True(p.StartDisabled); Assert.Contains("locked — finish M-3 first", p.Texts);
+        Assert.Equal("locked — finish M-3 first", screens.StartRun()); Assert.Equal(1, st.Starts);
+
+        // a rehearsal: the check line
+        st.BriefingValue = TheBriefing("M-3"); Draw();
+        Assert.Contains("this is a check — no HUD indicators", p.Texts);
+    }
+
+    private static AttemptPreview ThePreview(bool next = true) => new(
+        new ProgressSnapshot(new[] { new AreaProgress("marksmanship", 1, new(), 0.55, Readiness.Nearly, null, 0) }),
+        new ProgressSnapshot(new[] { new AreaProgress("marksmanship", 1, new(), 0.62, Readiness.Nearly, null, 0) }),
+        2, new[] { Ref("M-5") }, next ? new[] { new OfferRecommendation(Ref("M-5"), "steadier holds") } : System.Array.Empty<OfferRecommendation>());
+
+    /// <summary>
+    /// ⭐ T6 (the debrief) in a real frame: GO / NO-GO / Aborted as the result, the proficiency change by the bar rule, the level gained and what it unlocked (none for an Aborted run, T-24), the save line,
+    /// Repeat → <c>CloseAndChoose(same step)</c>, Next → <c>CloseAndChoose(first recommendation)</c> (disabled with none), Watch replay disabled, Saving ⇒ every button disabled. The debrief body is the existing trainee
+    /// debrief (null here: it allocates — existing code), so the 0 B measure is of the page itself.
+    /// 🔴 Red-proof (compile): an Aborted run still showing the proficiency change ⇒ the Aborted step fails.
+    /// </summary>
+    [SkippableFact]
+    public void T6_Debrief_DrawsTheVerdict_TheChange_AndTheButtons()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var st = new FakeStation { State = StationScreenState.Debriefing, Mode = TrainingStationMode.Self, Trainee = "Pvt. Adam Král", BriefingValue = TheBriefing(), PreviewValue = ThePreview(),
+            VerdictValue = new StationVerdictView(Outcome.Go, 0.71, false, null) };
+        using var screens = new TrainingStationScreens(() => st);
+        using var frame = UiFrameHarness.Begin(1280, 760);
+        void Draw(int n = 4) { for (int i = 0; i < n; i++) frame.Step(screens.Render); }
+        Draw();
+        var p = screens.Probe;
+        Assert.Equal("T6", p.Screen); Assert.Equal("GO", p.ResultWord);
+        Assert.Contains("score 0.71", p.Texts); Assert.Contains("Field fire 50–300 m", p.Texts);
+        Assert.True(p.ProficiencyShown); Assert.Equal("Proficiency 0.55 → 0.62 · nearly ready for the next level", p.ProficiencyLine);
+        Assert.Equal("Level gained: Level 2", p.LevelLine); Assert.Equal("Unlocked: M-5", p.UnlockedLine); Assert.Equal("M-5 — steadier holds", p.NextLine);
+        Assert.Contains("no targets in this course", p.Texts);
+        Assert.False(p.RepeatDisabled); Assert.False(p.NextDisabled); Assert.True(p.ReplayDisabled); Assert.False(p.DoneDisabled);
+        frame.Screenshot(ShotPath("training-t6-debrief-go.png"));
+        long d = -1; frame.Step(() => { long a = GC.GetAllocatedBytesForCurrentThread(); screens.Render(); d = GC.GetAllocatedBytesForCurrentThread() - a; });
+        Assert.Equal(0L, d);
+        screens.Repeat(); Assert.Equal("M-4", st.ClosedAndChose);
+        screens.Next(); Assert.Equal("M-5", st.ClosedAndChose);
+        screens.Done(); Assert.Equal(1, st.Closes);
+
+        // NO-GO: the same page in red
+        st.VerdictValue = new StationVerdictView(Outcome.NoGo, 0.31, false, null); Draw();
+        Assert.Equal("NO-GO", p.ResultWord); Assert.True(p.ProficiencyShown);
+        frame.Screenshot(ShotPath("training-t6-debrief-nogo.png"));
+
+        // Aborted: NO proficiency change (T-24), no level, no unlock; the next recommendation is still offered
+        st.VerdictValue = new StationVerdictView(Outcome.Aborted, 0, false, null); Draw();
+        Assert.Equal("Aborted", p.ResultWord); Assert.False(p.ProficiencyShown); Assert.Equal("", p.LevelLine); Assert.Equal("", p.UnlockedLine);
+        Assert.DoesNotContain(p.Texts, t => t.StartsWith("Proficiency"));
+
+        // no recommendation ⇒ Next disabled
+        st.VerdictValue = new StationVerdictView(Outcome.Go, 0.71, true, "saved, will be sent"); st.PreviewValue = ThePreview(next: false); Draw();
+        Assert.True(p.NextDisabled); Assert.False(p.RepeatDisabled); Assert.Equal("saved, will be sent", p.SaveLine);
+        Assert.Equal("no recommendation", screens.Next());
+
+        // Saving: "saving…" and every button disabled
+        st.State = StationScreenState.Saving; st.PreviewValue = ThePreview(); Draw();
+        Assert.Equal("saving…", p.SaveLine); Assert.True(p.RepeatDisabled); Assert.True(p.NextDisabled); Assert.True(p.DoneDisabled);
     }
 }

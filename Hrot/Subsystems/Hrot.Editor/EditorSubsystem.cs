@@ -6259,7 +6259,7 @@ namespace Hrot.Editor
 
             // ⭐ docs/designs/training/DESIGN_Trainee_Training_And_Assessment.md §19a — the trainee station's pages, drawn through the port over seat 1's flow.
             //   ⛔ never creates a seat to draw: with no seat-1 flow the section draws nothing and allocates nothing.
-            Hrot.UI.Common.Panels.TrainingStationScreens.Register(windowManager.StatusBar, TrainingStationOfSeat1);
+            Hrot.UI.Common.Panels.TrainingStationScreens.Register(windowManager.StatusBar, TrainingStationOfSeat1, () => _rulesBundle?.TraineeDebrief);   // SS-5: the debrief body is the existing trainee debrief
         }
 
         /// <inheritdoc/>

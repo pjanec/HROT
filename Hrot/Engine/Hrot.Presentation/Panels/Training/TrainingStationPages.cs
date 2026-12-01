@@ -111,12 +111,12 @@ public sealed partial class TrainingStationScreens
         return click;
     }
 
-    private void ChipAt(ImDrawListPtr dl, float x, float y, string text, Vector4 border)
+    /// <summary>The level chip (mockup <c>chip(x, y, label, "#0F0F0F", GREEN)</c>): a FILLED pill, near-black text.</summary>
+    private void ChipAt(ImDrawListPtr dl, float x, float y, string text, Vector4 fill)
     {
         float tw = ImGui.CalcTextSize(text).X * (11.5f / ImGui.GetFontSize());
-        dl.AddRectFilled(new Vector2(x, y), new Vector2(x + tw + 14f, y + 18f), U32(Chip), 9f);
-        dl.AddRect(new Vector2(x, y), new Vector2(x + tw + 14f, y + 18f), U32(border), 9f);
-        Txt_(dl, 11.5f, x + 7f, y + 3f, Txt, text);
+        dl.AddRectFilled(new Vector2(x, y), new Vector2(x + tw + 14f, y + 18f), U32(fill), 9f);
+        Txt_(dl, 11.5f, x + 7f, y + 3f, Chip, text);
     }
 
     // ── T2 ───────────────────────────────────────────────────────────────────────────────────
@@ -255,6 +255,15 @@ public sealed partial class TrainingStationScreens
             return;
         }
         RefreshRows(offer, _area, overview);
+        // the step list scrolls between the header and the Open-briefing row: a long plan never runs off the page
+        var vp = ImGui.GetMainViewport();
+        float listH = MathF.Max(90f, vp.Pos.Y + vp.Size.Y - ry - 120f);
+        ImGui.SetCursorScreenPos(new Vector2(x0, ry));
+        ImGui.PushStyleColor(ImGuiCol.ChildBg, Vector4.Zero);
+        ImGui.BeginChild("##ts_steps", new Vector2(w, listH), ImGuiChildFlags.None, ImGuiWindowFlags.NoBackground);
+        ImGui.PopStyleColor();
+        dl = ImGui.GetWindowDrawList();
+        float listTop = ry;
         int n = 0;
         for (int i = 0; i < _rows.Length; i++)
         {
@@ -283,6 +292,11 @@ public sealed partial class TrainingStationScreens
             ry += 25f;
         }
         Probe.RowCount = n;
+        ImGui.SetCursorScreenPos(new Vector2(x0, ry)); ImGui.Dummy(new Vector2(1f, 1f));   // the content's end: what the child scrolls over
+        ImGui.EndChild();
+        dl = ImGui.GetWindowDrawList();
+        ry = listTop + listH;
+        Probe.ListRect = (new Vector2(x0, listTop), new Vector2(x0 + w, listTop + listH));
         Txt_(dl, 11f, x0 + 16f, ry + 8f, Note, _note); Say(_note);
         string? why = _openRefusal ?? (view.LastRefusal.Length > 0 ? view.LastRefusal : null);
         if (why is not null) { dl.AddText(new Vector2(x0 + 16f, ry + 26f), U32(Err), Fa.TriangleExclamation); Txt_(dl, 12f, x0 + 36f, ry + 26f, Txt, why); Say(why); }

@@ -19,11 +19,19 @@ public sealed class TrainingStationProbe
     public string? Screen;
     public readonly List<AreaCardProbe> Cards = new(8); public int CardCount;
     public readonly List<StepRowProbe> Rows = new(48); public int RowCount;
-    public (Vector2 Min, Vector2 Max) OpenBriefingButton, BackButton, ProgressLink;
+    public (Vector2 Min, Vector2 Max) OpenBriefingButton, BackButton, ProgressLink, ListRect;
+    // T4
+    public readonly List<JudgedRowProbe> Judged = new(8); public int JudgedCount; public bool StartDisabled, GateShown; public (Vector2 Min, Vector2 Max) StartButton;
+    // T6
+    public string ResultWord = "", ProficiencyLine = "", LevelLine = "", UnlockedLine = "", NextLine = "", SaveLine = ""; public bool ProficiencyShown;
+    public (Vector2 Min, Vector2 Max) RepeatButton, ReplayButton, NextButton, DoneButton; public bool RepeatDisabled, ReplayDisabled, NextDisabled, DoneDisabled;
 }
 
 /// <summary>One skill-area card of T2 as drawn.</summary>
 public sealed class AreaCardProbe { public string Area = "", Name = "", Level = "", Next = "", Readiness = ""; public float Fill; public uint BarRgb; public (Vector2 Min, Vector2 Max) Train; }
+
+/// <summary>One judged-indicator row of T4: its icon (glyph + colour), name and pass text.</summary>
+public sealed class JudgedRowProbe { public string Glyph = "", Name = "", Pass = ""; public uint IconRgb; }
 
 /// <summary>One row of T3 as drawn (a level header has an empty <see cref="StepId"/>).</summary>
 public sealed class StepRowProbe { public string StepId = "", Kind = "", Title = "", Result = ""; public bool Header, Recommended, Selectable, Selected; public (Vector2 Min, Vector2 Max) Rect; }
@@ -53,22 +61,23 @@ public sealed partial class TrainingStationScreens : IDisposable
     private const float ColW = 280f, TitleH = 26f;
 
     private readonly Func<ITrainingStation?> _station;
+    private readonly Func<Hrot.Presentation.Windows.TraineeDebriefWindow?>? _debriefBody;   // SS-5: the existing trainee debrief, wrapped
     private readonly IntPtr _idBuf = Marshal.AllocHGlobal(BufLen), _pinBuf = Marshal.AllocHGlobal(BufLen);
     private bool _tried;            // a log-in was tried on this page: only then does the error box show
     private string? _verbRefusal;   // the station's own answer to the last try (null = it accepted)
     private bool _focusId = true;
     private string? _area;          // T3: the area whose plan is open (null = T2, the areas)
 
-    public TrainingStationScreens(Func<ITrainingStation?> station)
+    public TrainingStationScreens(Func<ITrainingStation?> station, Func<Hrot.Presentation.Windows.TraineeDebriefWindow?>? debriefBody = null)
     {
-        _station = station ?? throw new ArgumentNullException(nameof(station));
+        _station = station ?? throw new ArgumentNullException(nameof(station)); _debriefBody = debriefBody;
         Clear(_idBuf); Clear(_pinBuf);
     }
 
     /// <summary>Registers it on <paramref name="bar"/> (drawn every frame — which is what drives it).</summary>
-    public static TrainingStationScreens Register(StatusBarManager bar, Func<ITrainingStation?> station)
+    public static TrainingStationScreens Register(StatusBarManager bar, Func<ITrainingStation?> station, Func<Hrot.Presentation.Windows.TraineeDebriefWindow?>? debriefBody = null)
     {
-        var screens = new TrainingStationScreens(station);
+        var screens = new TrainingStationScreens(station, debriefBody);
         bar.RegisterSection(SectionId, 3, screens.Render);
         return screens;
     }
@@ -77,7 +86,7 @@ public sealed partial class TrainingStationScreens : IDisposable
     public TrainingStationProbe Probe { get; } = new();
 
     /// <summary>Whether the log-in page draws this frame — the rule: a station whose flow is Idle and not instructor-led.</summary>
-    public bool Visible => _station()?.Snapshot is { State: StationScreenState.Idle, Mode: not TrainingStationMode.InstructorLed } or { State: StationScreenState.Choosing };
+    public bool Visible => _station()?.Snapshot is { State: StationScreenState.Idle, Mode: not TrainingStationMode.InstructorLed } or { State: StationScreenState.Choosing or StationScreenState.Briefing or StationScreenState.Debriefing or StationScreenState.Saving };
 
     /// <summary>The text the error box shows now (the station's answer to the try, else the flow's refusal); empty before a failed try.</summary>
     public string ErrorText(TrainingFlowView view) => !_tried ? "" : _verbRefusal ?? view.LastRefusal;
@@ -99,7 +108,7 @@ public sealed partial class TrainingStationScreens : IDisposable
     /// <summary>Called each frame inside an active ImGui frame.</summary>
     public void Render()
     {
-        Probe.Texts.Clear(); Probe.Page = null; Probe.Screen = null; Probe.ErrorShown = false; Probe.CardCount = 0; Probe.RowCount = 0;
+        Probe.Texts.Clear(); Probe.Page = null; Probe.Screen = null; Probe.ErrorShown = false; Probe.CardCount = 0; Probe.RowCount = 0; Probe.JudgedCount = 0;
         var st = _station();
         var view = st?.Snapshot;
         if (view is null) return;
@@ -107,6 +116,8 @@ public sealed partial class TrainingStationScreens : IDisposable
         else _area = null;   // logged out: the next trainee starts at the areas
         if (view.State == StationScreenState.Idle && view.Mode != TrainingStationMode.InstructorLed) DrawLogIn(view);
         else if (view.State == StationScreenState.Choosing) DrawChoosing(st!, view);
+        else if (view.State == StationScreenState.Briefing) DrawBriefing(st!, view);
+        else if (view.State is StationScreenState.Debriefing or StationScreenState.Saving) DrawDebrief(st!, view);
     }
 
     private void DrawLogIn(TrainingFlowView view)

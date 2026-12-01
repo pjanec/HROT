@@ -118,6 +118,7 @@ namespace Hrot.Editor.Director
         public void Tick()
         {
             PollCall();
+            PollPreview();
             if (_now() >= _nextFlush) FlushSpool();
             if (_sequence.IsWaitingForIdle) _sequence.Pump();
             // ⭐⭐⭐ CE-4746 B-1 (DESIGN_Training_Data_And_Rules.md §46) — DEAF while the world shows a recording (a review, an AAR, a listening replay): the flow is ticked from the editor's update, NOT from the
@@ -132,6 +133,7 @@ namespace Hrot.Editor.Director
                 case TrainingFlowState.Spawning: TickSpawning(); break;
                 case TrainingFlowState.Running: TickRunning(); break;
                 case TrainingFlowState.OnSite: TickOnSite(); break;
+                case TrainingFlowState.Debriefing: AskPreview(); break;
                 case TrainingFlowState.Unloading: if (_env.State() == ClusterState.Idle) State = TrainingFlowState.Choosing; break;
             }
             if (_checkIn is not null && Mode == TrainingFlowMode.InstructorLed) CheckStillOpen();
@@ -154,6 +156,26 @@ namespace Hrot.Editor.Director
             if (_call is not { IsCompleted: true }) return;
             var then = _onCall; _call = null; _onCall = null;
             then?.Invoke();
+        }
+
+        // ⭐ cross-lane (ui lane, the debrief preview): the scenario path's proficiency change, asked ONCE when the attempt is judged — the episode path already does (EpisodePreview).
+        // ⛔ Its own polled task, not the one call slot: CloseDebrief must never answer "a call is pending" because a read is still out.
+        /// <summary>What the attempt will change in his progress (the debrief's proficiency line); null until the service answers, cleared when a new attempt starts.</summary>
+        public AttemptPreview? Preview { get; private set; }
+        private Task<Result<AttemptPreview>>? _previewTask; private bool _previewAsked;
+
+        private void AskPreview()
+        {
+            if (_previewAsked || _draft is null || !_attemptStarted || _env.Service() is not { } service) return;
+            _previewAsked = true;
+            _previewTask = service.PreviewAsync(_session, _draft);
+        }
+
+        private void PollPreview()
+        {
+            if (_previewTask is not { IsCompleted: true } t) return;
+            _previewTask = null;
+            if (t.IsCompletedSuccessfully && t.Result.Ok) Preview = t.Result.Value;
         }
 
         private bool Call<T>(Task<Result<T>> task, Action<Result<T>> then)
@@ -673,6 +695,7 @@ namespace Hrot.Editor.Director
             _runId = ""; _attemptId = ""; _manNet = 0; _devices = Array.Empty<int>(); _seatDevice = 0; _replicaSaid = Array.Empty<byte>(); _giveUp = false; _wasPlaying = false; _requested = false; _sawRequesting = false; _attemptStarted = false;
             if (!keepStep && Mode != TrainingFlowMode.InstructorLed) { _step = null; _briefing = null; _scenarioPath = ""; _content = null; }
             Verdict = null; _draft = null; _siteNet = 0; _sawDead = false; _respawning = false;
+            Preview = null; _previewTask = null; _previewAsked = false;
         }
 
         public void Dispose()
