@@ -13,14 +13,16 @@ IN PROGRESS (user `2026-12-01`: *"Ok go autonomously overnight"*): CE-4754 the t
 (`75848f6afa`). Order: ① `IndicatorBars` (the T8 ramp, pure, 0 B) + the HUD's T5 bars on `hud.own-evaluation` + `tr-nav-hud` · ② `ITrainingStation` +
 the editor adapter · ③ pages T1 → T4, T6, T7 with frame rails per mockup · ④ the windowed `ui`-row scenario · then CE-4755.
 
+⭐ **Sonnet worker** (CLAUDE.md SONNET DELEGATION): ONE warm worker, agent id `afbef756cab1826e0`, main checkout; tasks by SendMessage. One build at a time: Opus builds nothing while it builds.
+
 ### Queue 3 — 2026-12-01 overnight (HANDOFF_Coordinator_To_UI_Training_Station_Screens.md + the unreal-ig thermal handoff)
 
 | row | state | sha | rail | scenario |
 |---|---|---|---|---|
 | CE-11086 thermal running gear + exposed skin | DONE | `b9e34732b3` | `ThermalSceneTests.CE11086_*` (red-proved), SensorViewFrameRail 16/0 xvfb | n/a (no sim change) |
 | CE-4754 step 1 — the design (trainee §19a) | DONE | `75848f6afa` · `4d8996d7e9` | n/a | n/a |
-| CE-4754 ① IndicatorBars + HUD T5 bars | IN PROGRESS | | | `tr-nav-hud` |
-| CE-4754 ② ITrainingStation + editor adapter | TODO | | | |
+| CE-4754 ① IndicatorBars + HUD T5 bars | DONE (scenario run pending — waits for the worker's builds) | `a098d70814` | `PlayerHudTests.CE4754_*` (cs-CZ, 0 B); HudFeaturesAreWired ×2 red PRE-EXISTING (`a7a0cb4fe1`, unreal-ig) | `tr-nav-hud` (new) — TODO run |
+| CE-4754 ② ITrainingStation + editor adapter + T1 | IN PROGRESS — Sonnet worker task 1 | | | |
 | CE-4754 ③ pages T1–T4, T6, T7 | TODO | | frame rails per mockup | |
 | CE-4754 ④ windowed ui-row scenario | TODO | | | |
 | CE-4755 the ended phase | TODO | | | |
