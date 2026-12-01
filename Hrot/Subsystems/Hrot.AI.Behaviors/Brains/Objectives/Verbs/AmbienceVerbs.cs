@@ -160,7 +160,8 @@ namespace Hrot.AI.Behaviors.Brains.Objectives.Verbs
             if (!world.Bus.IsRegisteredManaged<EntityCreationRequest>()) return "this node cannot create entities";
             Guid asker = world.IsComponentTypeRegistered<EntityGuid>() && world.HasComponent<EntityGuid>(self) ? world.GetComponentRO<EntityGuid>(self).Value : Guid.Empty;
             string where = positioned ? FormattableString.Invariant($"{at.X:0.##},{at.Y:0.##}") : "everywhere";
-            guid = EntityGuidDerivation.Derive(asker, FormattableString.Invariant($"ambience:{self.Index}:{kind}:{where}:{world.SimulationTick}:{salt}"));
+            // ⭐ CE-4794 ③ — keyed on the sim STEP (PerceptionClock.Now = GlobalTime.FrameNumber), not SimulationTick (paused frames included): the same id on every load
+            guid = EntityGuidDerivation.Derive(asker, FormattableString.Invariant($"ambience:{self.Index}:{kind}:{where}:{Fdp.Toolkit.Perception.PerceptionClock.Now(world)}:{salt}"));
             var components = new List<object> { layer, new EntityGuid(guid), new EntityInfo { Name = "Ambience " + kind } };   // the name is what a check, the editor and the map's list call it
             if (positioned) components.Add(new SimTransform { Position = at, Rotation = Quaternion.Identity });
             world.Bus.PublishManaged(new EntityCreationRequest

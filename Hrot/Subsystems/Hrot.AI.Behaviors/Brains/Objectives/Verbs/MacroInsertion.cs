@@ -28,7 +28,8 @@ namespace Hrot.AI.Behaviors.Brains.Objectives.Verbs
 
             Guid inserter = world.IsComponentTypeRegistered<EntityGuid>() && world.HasComponent<EntityGuid>(self)
                 ? world.GetComponentRO<EntityGuid>(self).Value : Guid.Empty;
-            string key = $"insert:{self.Index}:{world.SimulationTick}";
+            // ⭐ CE-4794 ③ (DESIGN_Time_Architecture.md §17.y; Scenario Entity Keys G2: the identity is the same on every node and every load) — keyed on the sim STEP (GlobalTime.FrameNumber, R-3035), never on SimulationTick, which counts the PAUSED frames before step 1
+            string key = $"insert:{self.Index}:{Fdp.Toolkit.Perception.PerceptionClock.Now(world)}";
             instanceGuid = EntityGuidDerivation.Derive(inserter, salt.Length == 0 ? key : key + ":" + salt);
             // ⭐ CE-4740 (§26 EP-1, TDR-2) — the inserter's EPISODE travels to the instance, in its CREATION components. An inserter with no tag ⇒ the request is exactly as before (EP-3).
             //   Reads SELF's own component only (the per-entity parallel rule): a brain behaviour may read its own entity. ⭐ CE-4765 — the request itself is MacroInstanceRequest.Build.

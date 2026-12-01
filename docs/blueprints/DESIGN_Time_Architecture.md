@@ -1858,6 +1858,13 @@ graph TD
 | ⛔ rejected: a new `Fdp.Time.Network` assembly | one more project for five files; Cyclone is already the FDP DDS assembly every caller references |
 | gates | `SimTimeSyncIntegrationTests`, `TimeControlIntegrationTests` (filtered, base `8769f1c4b`), `Fdp.Toolkits.Tests` Time, `Fdp.Network.Cyclone.Tests` |
 
+
+**⭐ AS BUILT, part ③ (coordinator build worker, `2026-12-01`) — BUILT; ① and ② untouched (they wait for the user).**
+- `MacroInsertion.Request` (`MacroInsertion.cs:31`) and `AmbienceVerbs.Request` (`AmbienceVerbs.cs:163`) key the derived GUID on `PerceptionClock.Now(world)` = `GlobalTime.FrameNumber` (the existing "sim step" accessor, CE-3292; the verbs' neighbours already use it), not `SimulationTick`. `MacroExpansionSystem` (`:142`, `:202`): the child-wait timeout `ChildWaitLimitTicks` (3000) now counts sim STEPS, by the same accessor (it counted kernel frames, paused ones included; the constant keeps its name; `PublishedAtTick` now stores a step).
+- ⚠ `self.Index` is the inserter's ENTITY SLOT, not a stable identity in principle (a recycled slot differs); it is the same across two loads of one scenario because the load order is, and `inserter`'s own GUID is also in the key. Not redesigned.
+- **Other `SimulationTick` uses** (grep + graph; coverage not checkable): `ScenarioLoadStep.cs:320/364` (load readiness waits kernel frames BY DESIGN: it needs paused frames); `NetworkEntityMap` / `DisposalMonitoringSystem` / `LightweightRoundIdentitySystem` (graveyard stamps, frames by design); `HostedSubtree.cs:350`, `HsmRunner.cs:172/271`, `BTreeRunner.cs:87/120` (`_frameCount` for `IAIContext.FrameCount`; no consumer found; `HsmRunner :172` is a trace stamp); `PublishProbe` and the breakpoint manager (diagnostics). None is an identity or a brain timeout; none changed.
+- **Rails:** `MacroExpanderTests.CE4794_AnInsertedMacrosGuid_IsTheSame_WhateverTheNumberOfPausedFramesBeforeStep1`, `ScenarioRulesTests.SetAmbience_TheLayersGuid_IsTheSame_WhateverTheNumberOfPausedFramesBeforeStep1`; both red with the key back on `SimulationTick`.
+- **Measured:** `stepped-hash.py --verify test-macro-insert --threads 1,1` EQUAL, and `1,4,8` EQUAL (sim 10.000001 s, 45 entities). Goldens: no golden file changed (none was re-captured); the runs' goldens of `test-macro-insert`, `test-macro-two-teams`, `test-director-early/late` read "different" (positions off by up to ~4 m, `NavigationStatus.Phase` Following/Idle, one shot; the same four are already listed as differing at base in CE-4782 (b)); `ambience-air-raid` golden "same".
 ### ⭐ 19.1 AS-BUILT `2026-11-02` — deviations from the picture above
 
 | deviation | why |
