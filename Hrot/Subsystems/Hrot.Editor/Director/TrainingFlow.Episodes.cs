@@ -16,8 +16,8 @@ using Hrot.UI.Common.Rules;
 
 namespace Hrot.Editor.Director
 {
-    /// <summary>⭐ CE-4776 (§43 OS-3 / OS-6) — one episode attempt of the man on the site, as the flow shows it: the episode, its run, its attempt, where it stands, how it ended.</summary>
-    public sealed record TrainingEpisodeInfo(Guid EpisodeId, string Course, string RunId, string AttemptId, string Phase, bool Recorded, string Outcome, double Score);
+    /// <summary>⭐ CE-4776 (§43 OS-3 / OS-6) — one episode attempt of the man on the site, as the flow shows it: the episode, its run, its attempt, where it stands, how it ended, and (CE-4746) the member instance it is bound to.</summary>
+    public sealed record TrainingEpisodeInfo(Guid EpisodeId, string Course, string RunId, string AttemptId, string Phase, bool Recorded, string Outcome, double Score, int InstanceNet = 0);
 
     /// <summary>
     /// ⭐⭐⭐ CE-4776 (📄 docs/designs/training/DESIGN_Training_Data_And_Rules.md §43 OS-3, OS-5, OS-6) — the flow's EPISODE path. A check-in whose spawn point has a site spawns his man ONCE and the flow stays
@@ -40,12 +40,16 @@ namespace Hrot.Editor.Director
             public double SimStart; public DateTime StartedUtc; public EpPhase Phase;
             public AttemptDraft? Draft, Provisional; public double? JoinedAt;   // ⭐ CE-4744: set when he joined a course that was already running
             public string Outcome = ""; public double Score;
+            /// <summary>⭐ CE-4746 B-2 — the world moved (a restore / a review's return) while this attempt ran: its member instance may be gone until the census serves him again.</summary>
+            public bool WorldMoved; public double DetachedAtSim = -1d;
         }
 
         private readonly List<EpisodeAttempt> _episodes = new();
         private readonly HashSet<int> _instancesSeen = new();   // every episode-tagged instance looked at (mine or not): parsed once
         private EntityQuery? _epQuery; private bool _epHave; private EntityRepository? _epWorld; private string _manSubject = "";
         private int _siteNet;
+        private int _worldEpoch;                  // ⭐ CE-4746 B-2 — WorldEpoch.Moved's memory (the CE-4772 shape)
+        private Guid _seenExercise;               // the exercise the instances above were seen in: a restore within it is a re-attach (a NEW exercise is L-1 — not built)
 
         /// <summary>The site the man was spawned at (the spawn point's <c>SpawnArea.Site</c> network id); 0 = the scenario path.</summary>
         public int SiteNetId => _siteNet;
@@ -71,11 +75,11 @@ namespace Hrot.Editor.Director
         public int EpisodesSeen { get; private set; }
 
         private static TrainingEpisodeInfo InfoOf(EpisodeAttempt e) =>
-            new(e.EpisodeId, e.Course, e.RunId, e.AttemptId, e.Phase.ToString(), e.Recorded, e.Outcome, e.Score);
+            new(e.EpisodeId, e.Course, e.RunId, e.AttemptId, e.Phase.ToString(), e.Recorded, e.Outcome, e.Score, e.InstanceNet);
 
         private void ResetEpisodes()
         {
-            _episodes.Clear(); _instancesSeen.Clear(); _epHave = false; _epWorld = null; _manSubject = "";
+            _episodes.Clear(); _instancesSeen.Clear(); _epHave = false; _epWorld = null; _manSubject = ""; _seenExercise = Guid.Empty;
             EpisodeDebrief = null; EpisodePreview = null; EpisodesSeen = 0; _siteNet = 0;
         }
 
@@ -86,9 +90,40 @@ namespace Hrot.Editor.Director
             var world = _env.World();
             if (world is null || !world.IsComponentTypeRegistered<EpisodeTag>()) return;   // OnSite waits, episode or none (the refusal after the end reads ExerciseResult only)
             if (_manSubject.Length == 0) _manSubject = ManSubject(world);
+            if (_seenExercise == Guid.Empty) _seenExercise = _env.ExerciseId();
+            bool moved = Fdp.Toolkit.Replication.Services.WorldEpoch.Moved(world, ref _worldEpoch) && OnWorldMoved();
             if (_manSubject.Length > 0) ScanForEpisodes(world);
+            if (moved) for (int i = 0; i < _episodes.Count; i++) if (_episodes[i].Phase != EpPhase.Running) _episodes[i].WorldMoved = false;   // a finished attempt needed the flag for ONE scan
             for (int i = 0; i < _episodes.Count; i++)
                 if (Advance(world, _episodes[i])) break;   // one service call at a time
+        }
+
+        /// <summary>
+        /// ⭐⭐⭐ CE-4746 B-2 (§46) — the world was REPLACED in place (a review's return, a checkpoint restore): the network ids seen so far describe entities that were just replaced (ids can repeat, <c>SequentialIdAllocator</c> is
+        /// restorable), so the scan starts over and an instance of HIS man whose episode already has a Running attempt is a REBIND, never a second attempt. ⚠ Only WITHIN the exercise they were seen in: a restore into
+        /// a NEW exercise (lean L-1: a new attempt) is not built here — it behaves as before (nothing is cleared).
+        /// </summary>
+        private bool OnWorldMoved()
+        {
+            var exercise = _env.ExerciseId();
+            bool same = _seenExercise == Guid.Empty || exercise == _seenExercise;
+            _seenExercise = exercise;
+            if (!same) return false;
+            _instancesSeen.Clear();
+            for (int i = 0; i < _episodes.Count; i++) { _episodes[i].WorldMoved = true; _episodes[i].DetachedAtSim = -1d; }
+            return true;
+        }
+
+        /// <summary>⭐ CE-4746 B-2 — the ONE re-attach of a Running attempt to the member instance the world now holds (§45 B-5 reuses it): the attempt id, the stamp and the service's StartAttempt stay.</summary>
+        private static void Rebind(EpisodeAttempt ep, int instanceNet)
+        {
+            ep.InstanceNet = instanceNet; ep.WorldMoved = false; ep.DetachedAtSim = -1d;
+        }
+
+        private EpisodeAttempt? AttemptOf(Guid episodeId)
+        {
+            for (int i = 0; i < _episodes.Count; i++) if (_episodes[i].EpisodeId == episodeId) return _episodes[i];
+            return null;
         }
 
         private string ManSubject(EntityRepository world)
@@ -109,6 +144,12 @@ namespace Hrot.Editor.Director
                 if (net == 0 || !_instancesSeen.Add(net)) continue;
                 var mi = ((Fdp.ModuleHost.Abstractions.ISimulationView)world).GetManagedComponentRO<MacroInstance>(e);
                 if (TraineeEvaluation.ArgOf(mi.ArgsJson, "subject") != _manSubject) continue;
+                if (_episodes.Count > 0 && AttemptOf((Guid)world.GetComponentRO<EpisodeTag>(e).EpisodeId) is { WorldMoved: true } known)
+                {
+                    // ⭐ CE-4746 B-2 — an instance of this episode that a RESTORE put back (re-found, or new under a new network id): the attempt stands — a Running one is REBOUND, a finished one is left
+                    if (known.Phase == EpPhase.Running) Rebind(known, net);
+                    continue;
+                }
                 StartEpisode(world, net, mi, world.GetComponentRO<EpisodeTag>(e));
             }
         }
@@ -224,10 +265,23 @@ namespace Hrot.Editor.Director
             return false;
         }
 
+        /// <summary>
+        /// ⭐ CE-4746 B-2 — his member instance is absent after a world move: wait <see cref="LateJoinSeconds"/> of sim time for the census to serve him again (the scan then rebinds); after that, if the episode's COURSE instance is gone
+        /// too the world was restored to before this course — Aborted; if the course stands, keep waiting. True = the course is gone too: the caller's <c>gone</c> branch Aborts the attempt with the restore's reason; false = keep waiting.
+        /// </summary>
+        private bool RestoredBeforeThisCourse(EntityRepository world, EpisodeAttempt ep)
+        {
+            double now = SimClockTime(world);
+            if (ep.DetachedAtSim < 0d) ep.DetachedAtSim = now;
+            if (now - ep.DetachedAtSim < LateJoinSeconds) return false;
+            return Hrot.CGF.Orchestration.Handlers.CgfEpisodeLoadHandler.FindCourseInstance(world, ep.EpisodeId).IsNull;
+        }
+
         private void JudgeWhenEnded(EntityRepository world, EpisodeAttempt ep)
         {
             var inst = new EntityRef(ep.InstanceNet).Resolve(world);
             bool gone = inst.IsNull || !world.IsAlive(inst);
+            if (gone && ep.WorldMoved && ep.Provisional is null && !RestoredBeforeThisCourse(world, ep)) return;
             var phase = ExercisePhase.Running; string why = "";
             if (!gone && world.IsComponentTypeRegistered<EvaluationClose>() && world.HasComponent<EvaluationClose>(inst))
             {
@@ -236,7 +290,7 @@ namespace Hrot.Editor.Director
             }
             bool exerciseEnded = ExerciseResult.PhaseOf(world) == ExercisePhase.Ended;
             if (!gone && phase == ExercisePhase.Closing && ep.Provisional is null && ep.Draft is null && MemberRootClosed(world, ep)) ep.Provisional = BuildEpisodeDraft(world, ep, why, aborted: false);   // what stood when the close began: kept in case the course is removed first
-            if (gone) ep.Draft = ep.Provisional ?? BuildEpisodeDraft(world, ep, "the course was removed", aborted: true);
+            if (gone) ep.Draft = ep.Provisional ?? BuildEpisodeDraft(world, ep, ep.WorldMoved ? "the world was restored to before this course" : "the course was removed", aborted: true);
             else if (phase == ExercisePhase.Ended) ep.Draft = BuildEpisodeDraft(world, ep, why.Length > 0 ? why : "the course ended", aborted: why == "left");
             else if (exerciseEnded) ep.Draft = BuildEpisodeDraft(world, ep, "the exercise ended", aborted: true);
             else return;

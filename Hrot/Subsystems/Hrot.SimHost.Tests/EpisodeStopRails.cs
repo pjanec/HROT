@@ -136,6 +136,69 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(new[] { 100, 101, 102 }, Tick(5 + EpisodeRemovalSystem.MaxCloseSeconds + 0.1));   // … until the deadline: removed anyway (logged)
         }
 
+        // ═══════════ ⭐ CE-4746 B-3 (§46, L-5) — the pending removal is a COMPONENT of the course instance: a restore carries it ═══════════
+
+        private static void ForgetTheSystem(EntityRepository world)
+        {
+            // a FRESH system over the same world (System State Inventory §7f.1): the system holds only a cache, so dropping it loses nothing
+            var table = typeof(EpisodeRemovalSystem).GetField("s_of", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+            table.GetType().GetMethod("Remove")!.Invoke(table, new object[] { world });
+        }
+
+        /// <summary>The stop puts the removal ON the course instance (deadline = now + MaxCloseSeconds, not sent); the members and the other tagged entities carry none.
+        /// 🔴 Red-proof (compiles): the handler adding no component ⇒ none on the instance ⇒ red.</summary>
+        [Fact]
+        public async Task Stop_PutsTheRemovalOnTheInstance()
+        {
+            _repo.SetSimulationTime(5f);
+            await Stop();
+            Assert.True(_repo.HasComponent<EpisodeRemoval>(_instance));
+            var rem = _repo.GetComponentRO<EpisodeRemoval>(_instance);
+            Assert.Equal(5d + EpisodeRemovalSystem.MaxCloseSeconds, (double)rem.Deadline, 3);
+            Assert.Equal(0, rem.Sent);
+            Assert.False(_repo.HasComponent<EpisodeRemoval>(_root));
+            Assert.False(_repo.HasComponent<EpisodeRemoval>(_child));
+        }
+
+        /// <summary><c>keep</c> is in the world too: a kept stop puts NONE (so a restore cannot lose the choice, and a removal cannot appear from nowhere).</summary>
+        [Fact]
+        public async Task Keep_PutsNone()
+        {
+            await Stop(keep: true);
+            Assert.False(_repo.HasComponent<EpisodeRemoval>(_instance));
+        }
+
+        /// <summary>A restore after the stop but before the removal: the world holds the removal, a FRESH system (nothing remembered) finishes it. The sent flag is in the world too.
+        /// 🔴 Red-proof: the system's own list back (the handler not adding the component) ⇒ the fresh system removes nothing ⇒ red.</summary>
+        [Fact]
+        public async Task ARestoredWorld_BetweenStopAndRemoval_StillRemoves()
+        {
+            await Stop();
+            Assert.Empty(Tick(1));
+            var keyframe = Fdp.Toolkit.Replay.WorldKeyframes.Capture(_repo);
+            Fdp.Toolkit.Replay.WorldKeyframes.Apply(_repo, keyframe);   // a restore in place …
+            ForgetTheSystem(_repo);                                     // … on a node that holds nothing of the stop
+            CloseTheRoot();
+            Assert.Equal(new[] { 100, 101, 102 }, Tick(3));
+            Assert.Equal(1, _repo.GetComponentRO<EpisodeRemoval>(_instance).Sent);
+            Assert.Empty(Tick(4));                                      // sent once: the destroys are not published again while they take effect
+        }
+
+        /// <summary>A restore to BEFORE the stop: the world holds no removal, so nothing is destroyed — not at the deadline either (a running course is never destroyed by a stop that, in this world, has not happened).
+        /// 🔴 Red-proof: the removal kept outside the world (the system's own list, which the restore cannot touch) ⇒ the course is destroyed at the deadline ⇒ red.</summary>
+        [Fact]
+        public async Task ARestoredWorld_BeforeTheStop_RemovesNothing()
+        {
+            var before = Fdp.Toolkit.Replay.WorldKeyframes.Capture(_repo);
+            await Stop();
+            Assert.True(_repo.HasComponent<EpisodeRemoval>(_instance));
+            Fdp.Toolkit.Replay.WorldKeyframes.Apply(_repo, before);
+            Assert.False(_repo.HasComponent<EpisodeRemoval>(_instance));
+            Assert.False(_repo.HasComponent<EvaluationClose>(_instance));
+            Assert.Empty(Tick(1));
+            Assert.Empty(Tick(1 + EpisodeRemovalSystem.MaxCloseSeconds + 5));
+        }
+
         /// <summary>⭐ HOT PATH (R-2084) — an idle tick of the removal (nothing pending) allocates 0 B.</summary>
         [Fact]
         public void Removal_IdleTick_ZeroAlloc()

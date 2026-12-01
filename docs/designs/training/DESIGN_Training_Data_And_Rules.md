@@ -3155,3 +3155,260 @@ stateDiagram-v2
 
 ⚠ **No grammar gap.** The kill is the existing `set` row; a living trainee is the existing `fighting` filter on a `field` cue. There is no `attempt(n).id` cue, and row 2 makes it unnecessary.
 ⚠ **Could any scenario pass today?** `tr-episode-recheckin` should pass with content alone (B-8's host scenario; unverified). The two death scenarios cannot: no close at death, no respawn on the episode path, and no second spawn point.
+
+## 46. Restore and parallel safety (CE-4746)
+
+*build-state: DESIGN (coordinator, `2026-11-30`; TDR-12, TDR-13, feature scenarios `tr-episode-seek`, `tr-episode-parallel`, `tr-episode-verdict-per-trainee`; §42, §43, §44, §45). ⚠ Leans **L-1 and L-2 need the user**. L-3…L-6 are coordinator calls.*
+
+**INVENTORY (§46)** — graph via `scripts/cbm.sh`, then grep (the index lags HEAD: it has no `TrainingFlow`, `EpisodeRemovalSystem`, `ClosePhaseIndex` or `TraineeEvaluation`, so those were read by grep):
+- `search_graph name_pattern ".*(Episode|Trainee|TrainingFlow|MemberEvaluation|ClosePhase|RuleWake).*" label Class` → 37. Production: `CgfEpisodeLoadHandler`, `MemberEvaluationBehavior`, `RuleWakeSystem`, `EpisodeTag`, `EpisodeRecorderModule`, `TraineeDebrief`. ⛔ No class owns a "trainee index".
+- `search_graph name_pattern ".*(WorldEpoch|ForgetLastWorld|Restored|ReplayState|AfterRestore).*"` → 60 (first page). The seams: `WorldEpoch` (`Moved` / `Restored`), `AfterRestore.Run` (`WorldKeyframes.cs:180-205`), `ReplayState`, `RuleRequestIds.ForgetIfRestored` (a CWT-held cache keyed on the epoch — the shape for a non-system owner), `EqsSensorConfigIngressTranslator.ForgetLastWorld`.
+- Grep `WorldEpoch.Moved` in production → ~50 sites, one shape: `if (WorldEpoch.Moved(view, ref _worldEpoch)) X.Clear();`. This session's two (CE-4772, `b54c651785`): `LightweightRoundIdentitySystem`, `WaterFallSystem`; backend's `CommanderSeats.ForgetLastWorld` (`312ce887f4`).
+- Grep `ReplayState|IsReplayActive|OperatingReview` in `Director/TrainingFlow*.cs` and `TrainingSeats.cs` → **0**.
+- Grep `Declare(Unmanaged|Managed)<…(EvaluationClose|EpisodeTag|MacroInstance|MacroOrigin)>` → **0** (why none is needed: the claim table).
+- Grep `"att-"` → the two mint sites (`TrainingFlow.cs:487`, `TrainingFlow.Episodes.cs:137`); no rail pins the format.
+- Grep `"review"|"seek"|"restore"` in `ScenarioChecks.cs` → 0: no do-row or checks key seeks today. `VerifyCommand.RunReviewChecks` (`:252`) and `RunRestoreChecks` (`:178`) are CLI phases.
+- ⭐ **The survey, run:** `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=2 HROT_WORLD_GUARD=1` over `Hrot.SimHost.Tests` `SiteMembers_|Trainees_|MemberEvaluation` (10 passed) and `Hrot.Editor.Tests` `TheTrainingFlowTests` (15 passed), `--no-build` on binaries built after `f802d1e236`: **0 findings** (the survey file is written only on a finding; none was written).
+- Coverage could not be checked (no `check_index_coverage` in the CLI).
+
+**The non-ECS state a seek or restore can leave stale (measured):**
+
+| owner · state | where | walked by the state rail? | after a DAR review + return | after a restore to an EARLIER point | verdict |
+|---|---|---|---|---|---|
+| `TrainingFlow` `_episodes`, `_instancesSeen`, `_manSubject` | `TrainingFlow.Episodes.cs:45-47` | ⛔ no — not a system: `TrainingSeats.Tick` from `EditorSubsystem.cs:3373` | ⛔ **ticks DURING the review on the replayed world**: a reviewed moment before his member instance ⇒ `gone` ⇒ Aborted "the course was removed" (`:239`), recorded | ⛔ `_instancesSeen` is stale (ids can repeat: `SequentialIdAllocator : IRestorableIdAllocator`, `:12`); a re-inserted member instance ⇒ a SECOND attempt id (`:104-110`, `:137`) | **fix (B-1, B-2)** |
+| `TrainingFlow` scenario path `_attemptId`, `_draft` | `TrainingFlow.cs:97-101`, `TickRunning :523` | ⛔ no | ⚠ the same review hazard (a replayed Ended / seat) | — | fixed by B-1's one guard |
+| `EpisodeRemovalSystem._pending` (episode, instance HANDLE, deadline) | `EpisodeRemovalSystem.cs:23`, `:37` | ⛔ no — a CWT-held pre-pass owner | ✅ the return is exact | ⛔ a restore to before the stop keeps the removal ⇒ a running course is destroyed at the deadline; the `keep` choice is not in the world (`CgfEpisodeLoadHandler.cs:272`) | **class C outside the ECS ⇒ move in (B-3)** |
+| `ClosePhaseIndex` | `EvaluationClose.cs:100-170` | ⛔ no | ✅ rebuilt every pre-pass | ✅ | A — nothing to do |
+| `RuleWakeSystem._instancePhase` | `RuleCadence.cs:120-150` | ✅ `[WorldDerived]` | ✅ | ✅ an absent id is forgotten; a Closing instance wakes every frame | A — nothing to do |
+| `MemberEvaluation` `Block.Served` | `MemberEvaluationBehavior.cs:41-48` | — (ECS) | ✅ recorded blackboard | ✅ restored with the world | nothing to do |
+| ⭐ **"the trainee index"** = `ObjectiveCensus.Trainees` / `TraineesAtSite` | `ObjectiveCensus.cs:163-175` | — | ✅ | ✅ **derived from `TraineeOf` every tick** | **TDR-12's first half is already true** |
+| `TrainingService._started` + the store | `TrainingService.cs:325-329`, `:388` | — (external) | ✅ | ✅ `StartAttempt` with a known id answers it; `RecordAttempt` appends once | **TDR-12's second half is BUILT** |
+| deploy join (`DeployFlowSystem`, `DeployProcessorSystem`) | System State Inventory §9 | ✅ S | ✅ | ⚠ a man spawned after the restore point is gone; the join is S by design | follow-up (not this row) |
+
+```mermaid
+classDiagram
+  direction LR
+  class TrainingFlow {
+    <<Hrot.Editor, CHANGED>>
+    -int _worldEpoch NEW
+    Tick() deaf while ReplayState.IsActive NEW
+    TickOnSite() Moved then Reattach NEW
+    ScanForEpisodes() rebind by EpisodeId
+  }
+  class EpisodeAttempt {
+    <<private, CHANGED>>
+    InstanceNet
+    EpisodeId
+    ExerciseId NEW
+    DetachedAtSim NEW
+  }
+  class ReplayState {
+    <<existing, the one replay flag>>
+    IsActive(view)
+  }
+  class WorldEpoch {
+    <<existing>>
+    Moved(view, ref seen)
+    Restored(world)
+  }
+  class EpisodeRemoval {
+    <<NEW unmanaged, recorded, NoScenario>>
+    SimInstant Deadline
+    byte Sent
+  }
+  class EpisodeRemovalSystem {
+    <<CHANGED, stateless>>
+    PrepareFrame(world) query EpisodeRemoval
+  }
+  class CgfEpisodeLoadHandler {
+    <<CHANGED>>
+    stop adds EpisodeRemoval unless keep
+  }
+  class ObjectiveCensus {
+    <<unchanged>>
+    TraineesAtSite() from TraineeOf each tick
+  }
+  class MemberEvaluationBehavior {
+    <<unchanged>>
+    Block.Served in the blackboard
+  }
+  class TrainingService {
+    <<unchanged>>
+    StartAttempt() known id answers itself
+  }
+  class ScenarioChecks {
+    <<CHANGED>>
+    Review NEW at seconds
+  }
+  class VerifyCommand {
+    <<CHANGED>>
+    routes a Review scenario to RunReviewChecks
+  }
+  class VerifyResult {
+    <<CHANGED>>
+    WorldHash NEW at runFor
+  }
+  class WorldHashReport {
+    <<NEW, extracted from DebugApiService.GetWorldHash>>
+    Of(world, byType, rows, bytes)
+  }
+  TrainingFlow --> EpisodeAttempt : many
+  TrainingFlow ..> ReplayState : deaf
+  TrainingFlow ..> WorldEpoch : reattach
+  TrainingFlow ..> TrainingService : StartAttempt once per attempt
+  CgfEpisodeLoadHandler ..> EpisodeRemoval : adds at stop
+  EpisodeRemovalSystem ..> EpisodeRemoval : reads
+  MemberEvaluationBehavior ..> ObjectiveCensus
+  VerifyCommand ..> ScenarioChecks
+  VerifyResult ..> WorldHashReport
+```
+
+*What the class diagram shows that the prose hid:* the world side needs nothing new except moving ONE list into a component. Every other change sits in the two owners the state rail cannot see — the editor's flow and a CWT-held pre-pass owner.
+
+```mermaid
+sequenceDiagram
+  participant V as verifier (H5) / instructor
+  participant M as master
+  participant W as node world
+  participant F as his TrainingFlow (OnSite)
+  participant S as ITrainingService
+  Note over F: attempt att-1 Running, instance 1042
+  V->>M: EnterReview(atSim 0)
+  M->>W: ReplayState.Enter, the world shows t = 0 (no course yet)
+  F->>F: Tick: ReplayState.IsActive, deaf (no judge, no record)
+  V->>M: Seek 1 … 20 s
+  V->>M: ExitReview
+  M->>W: AfterRestore.Run, WorldEpoch.Restored, ReplayState.Leave
+  F->>F: WorldEpoch.Moved: clear seen, rescan
+  F->>F: instance 1042 of his man, EpisodeId has att-1 Running: rebind, same id
+  Note over V,S: a restore to an EARLIER point (Restart from a checkpoint)
+  F->>F: Moved: his instance absent, course instance present: Detached, wait 1 s sim
+  W->>W: census re-serves him, a new member instance 1077
+  F->>F: rescan: same EpisodeId, att-1 Running: rebind to 1077
+  F->>S: nothing (no second StartAttempt)
+  F->>F: course instance absent too: Aborted, the world was restored to before this course
+```
+
+*What the sequence shows that prose hid:* the flow never needs to know WHICH seek happened. Deaf while the flag is up, then one re-attach on the epoch, keyed by the EPISODE, not by the instance's network id.
+
+```mermaid
+graph TD
+  ED[EditorSubsystem.Update] -->|every frame, NOT gated by cluster state| TS[TrainingSeats.Tick]
+  TS --> TF[TrainingFlow.Tick]
+  TF -.->|reads the world even in a review: the hazard| W[(node world)]
+  K[ModuleHostKernel] --> TG[TogglableSimulationGroup - OFF in a replay or review]
+  TG --> BT[BrainTickSystem]
+  BT --> PP[BrainPhase serial pre-pass]
+  PP --> CPI[ClosePhaseIndex.PrepareFrame]
+  PP --> RT[RuleTree.PrepareFrame]
+  PP --> ER[EpisodeRemovalSystem.PrepareFrame]
+  BT --> PH[per-entity parallel phase]
+  PH --> ME[MemberEvaluation, objectives]
+  RC[review return / checkpoint restore] --> AR[AfterRestore.Run] --> WE[WorldEpoch.Restored]
+  WE -.->|Moved| TF
+  classDef hazard stroke:#c0392b,stroke-width:3px
+  class TF hazard
+```
+
+*What the module diagram shows:* everything that runs in the brains' group is switched off in a replay or a review by the toggle groups (`ReferenceReplayLoadHandler.EnterReplayGates`, `SystemScheduler.cs:159`), and it restores with the world. The ONE per-frame owner outside that gate is the editor's training flow (red): it is ticked from the editor's update, it reads the world, and it writes the store.
+
+| the lean rests on | code: how it IS | design: how it was MEANT |
+|---|---|---|
+| the flow ticks during a review and reads the replayed world | ✅ `EditorSubsystem.cs:3373` (not gated); `TrainingFlow.cs:116`; grep `ReplayState` in the flow = 0 | ✅ Replay §12l "every world WRITER reads the flag". ⛔ searched Replay §3 / R7 and §42–§45: the flow is not named |
+| in a review before the insertion, the flow RECORDS an Aborted attempt | ✅ `TrainingFlow.Episodes.cs:229-239` (`gone`) → `Advance :180-215` (Preview, RecordAttempt) | ⛔ none: a defect, railed by B-1's red-proof |
+| brains, the pre-pass and the rules are off during a review | ✅ `ReferenceReplayLoadHandler.cs` `EnterReplayGates` → `SetSystemsEnabled(false)`; `SystemScheduler.cs:159` (the editor's brains are in `TogglableSimulationGroup`) | ✅ Replay R7 / §12l |
+| the trainee index is derived every tick | ✅ `ObjectiveCensus.cs:163-175`; served set in the recorded blackboard `MemberEvaluationBehavior.cs:41-48` | ✅ TDR-12 |
+| `StartAttempt` / `RecordAttempt` are idempotent at the service | ✅ `TrainingService.cs:325-329`, `:388` | ✅ TDR-12, SC-2, SV-3 |
+| the flow mints a FRESH id per instance it has not seen | ✅ `TrainingFlow.Episodes.cs:104-110`, `:137` | ✅ TDR-1 / §18.1 (the station mints) |
+| network ids can repeat after a restore | ✅ `SequentialIdAllocator.cs:12` (`IRestorableIdAllocator`) | ✅ Checkpoint D4. ⚠ not measured for a B4 checkpoint restore — B-2 handles both cases |
+| a restore in Live · ended is a NEW exercise | ✅ `ClusterMaster.LiveCheckpoints.cs:16-18` (the recording "inherits" the marks up to X) | ✅ AQ108 R2″ / D30: *"restart from a checkpoint to train again"* |
+| a pending removal survives a restore, and `keep` is not in the world | ✅ `EpisodeRemovalSystem.cs:23,37`; `CgfEpisodeLoadHandler.cs:272` | ✅ §42 EP-22; ⛔ no design says what a restore does to it |
+| the state rail cannot see the flow or the CWT pre-pass owners | ✅ `EpisodeRemovalSystem` implements no system interface (`:17`); `TrainingFlow` neither | ✅ System State Inventory §1 (walks `IEcsModuleSystem`, `IEcsModule`, `INetworkTranslator`; "static state outside systems … not walked") |
+| no cross-entity read needs a new declaration | ✅ `AiBrainReads.cs:38-41` (TraineeOf, EntityGuid, RefKey); `BrainReads.cs:18,22,29` (Health, SimTransform, NetworkIdentity); `EpisodeTag` is read on SELF only (`MemberEvaluationBehavior.cs:179`, `ObjectiveHost.cs:42`, `MacroInsertion.cs:35`); `EvaluationClose` through the serial `ClosePhaseIndex` (`EvaluationClose.cs:131-140`) | ✅ TDR-13 (met by a serial index, which is stronger than a declaration); Parallel §18.5 (a publish goes to the batch buffer) |
+| the survey is clean | ✅ `HROT_READ_CHECK=2`, 25 rails, 0 findings | ⚠ a survey sees only the code the rails reach |
+| "resets by command" already holds | ✅ the only cross writes are `TraineeEvaluation.CloseFor` (serial-only, `:16-38`) and §45's `RuleAfterPhase` follow-up; a respawn is the server's `DeployRequest` | ✅ TDR-13; §45 |
+| a live verify run is stepped, one step per frame | — | ✅ Regression §15, §10 RH-2 |
+| ⛔ a live verify run is REPEATABLE (any hash compare needs it) | ⛔ **assumed**: the flow paces on wall time (`TrainingFlow.cs:107`; `NowMs` is not passed at `EditorSubsystem.cs:495`) and service tasks complete off the frame | ⛔ not searched beyond §15 ⇒ **measured FIRST** (`--threads 1,1`, B-5) |
+| H5 reviews every second ≤ T from 0, returns exactly, and compares with a straight run | ✅ `VerifyCommand.cs:247-300` | ✅ Regression §10-3 / §10-3a |
+| the proven solution: a client of a rewindable simulation keeps its external effects as append-only history and re-attaches its session to stable world identity after a rewind (rollback netcode keys effects by stable ids; an LMS never re-opens a recorded attempt) | — | ⭐ ADOPTED: records are never rewritten; an attempt re-attaches by (episode, his man). ⛔ Rolling back the store is not adopted: it is the trainee's history (T-72, append-only) |
+
+**Decision:**
+- ⭐⭐⭐ **The flow is DEAF while the world shows a recording.** At the top of `TrainingFlow.Tick`, after `PollCall` / `FlushSpool` / the load pump, `if (ReplayState.IsActive(world)) return;`. It is the one gate every world writer already reads, so a review, an AAR or a listening replay are all covered.
+- ⭐⭐⭐ **The flow RE-ATTACHES at a world move** (`WorldEpoch.Moved(world, ref _worldEpoch)` in `TickOnSite`, the CE-4772 shape):
+  - `_instancesSeen` is cleared and rescanned.
+  - A found instance of HIS man whose `EpisodeId` has a Running attempt is a REBIND: `InstanceNet` changes, the attempt id does not. This is §45 B-5's rule, written once (L-4).
+  - A Done attempt from the SAME exercise: nothing.
+  - A Done attempt from ANOTHER exercise: **L-1**.
+  - A Running attempt with no instance waits `LateJoinSeconds` (1 s sim) for the census to re-serve him. Then, if the episode's course instance is gone too, it is Aborted "the world was restored to before this course" (L-3).
+- ⭐⭐⭐ **The pending removal moves INTO the ECS** (L-5). The stop adds `EpisodeRemoval {Deadline, Sent}` to the course instance with its final value, unless `keep`. `EpisodeRemovalSystem` becomes a cached query over it. A keyframe then restores the stop's intent, `keep` included, by construction.
+- ⭐⭐ **Parallel: no code change.** TDR-13's reads are met (claim table) and the survey is clean. CE-4746 adds the parallel scenario lane and the hash check.
+- ⭐⭐ **`stepped-hash.py --verify <scenario>`** (L-6). It runs the scenario through the verifier (live, the stations, the do-rows), once per thread count. It compares a `worldHash` that the verify result records at `runFor`, before the stop. It is the SAME function as `/world/hash`, extracted. It measures `1,1` first (repeatability).
+- ⭐⭐ **`tr-episode-seek` opts into H5** with `checks.json` `"review": {"at": 20}`, as `"live": true` did (Regression §15 LV-1). The run is reviewed from 0 through the master and returns; the expect rows judge it, and H5's return diff judges the census. ⚠ The EARLIER-point restore has no in-process verifier path (R1's `--verify-restore-at` restores in a fresh process, whose flow holds nothing), so it is railed (B-2), not scenario-tested.
+- **L-1 (user):** a world restored to a NEW exercise ("Restart from a checkpoint", Live · ended) puts a course back to running whose attempt is already RECORDED. ⭐ Lean: a NEW attempt (a new id, `JoinedAt` = the restore point, §44), because D30 says a restart is *"to train again"*. Within the SAME exercise (a review's return) nothing is opened. ⛔ The alternative: nothing is recorded for the re-run, so one participation is one attempt.
+- **L-2 (user):** `tr-episode-parallel` is a RUN CONFIGURATION, not a scenario folder: `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1 scripts/scenario-regression.sh tr-episode-verdict-per-trainee`. ① same verdicts = the same expect rows; ② an undeclared read throws. The read check is a process-wide `static readonly` (`ParallelReadCheck.cs:24-29`), so a checks key could not switch it. A copied scenario would be a duplicate.
+
+**Rejected:**
+- Forget the flow's whole `_episodes` at a world move: a still-running attempt would be minted a second time (the duplicate).
+- Derive the attempt id from (station, check-in, episode): it revises TDR-1's mint, and the rebind already prevents a second mint within one flow's life.
+- Gate the flow on `ClusterState.OperatingReview`: the flag is the one gate (R-3064, P2), and the cluster state lags the world by a frame.
+- `EpisodeRemovalSystem` forgets at `WorldEpoch.Moved` (class A): a restore between a stop and its removal would leak the course.
+- Re-derive the removal from `EvaluationClose.Reason == "stopped"`: it cannot tell `keep` from remove.
+- A `seek` do-row: a second review driver beside H5's (ruling 9).
+- `stepped-hash` on the preview with HTTP orders, as today: an episode needs `OperatingLive` and the scripted stations, which only the verifier drives.
+- Declare `EvaluationClose` / `EpisodeTag` as brain reads: no brain reads them across entities, so a declaration would widen the tick-start copy for nothing.
+
+**Design docs checked:**
+- TDR-12 / TDR-13 (§18) — *applies*: the ruling. Measured: the index half and the service half are built; the gap is the client.
+- §43 part B — *applies*: the flow's episode path, which is what changes.
+- §44 — *applies to L-1*: a re-opened attempt is a late joiner.
+- §45 B-4 / B-5 / B-7 — *applies*: the rebind rule is shared (L-4); B-7's station spawns are a dependency of `tr-episode-verdict-per-trainee`.
+- §42 EP-22 — *applies*: the removal's wait, moved into the ECS.
+- System State Inventory §1, §9 — *applies*: the classes; the probe's blind spot is folded in (B-8).
+- Replay Time Axis §12l (the flag), R5 / R7 (review states, gates) — *applies*. AQ108 R2″ / D30 — *applies to L-1*.
+- Checkpoint and Dry-Run Restore D4 (`AfterRestore`) — *applies*: the epoch bump the re-attach keys on.
+- Scenario Regression §10-3 (H5), §15 LV-1, §10 RH-2 — *applies*: the review path, the opt-in precedent, stepped live runs.
+- Parallel Simulation §18.5 — *applies*: the declarations and the batch buffer. §18.6–§18.8 — *do not apply*: no squad, weapon or staff phase is touched.
+- Edit-Mode Undo U3 (`RuleRequestIds.ForgetIfRestored`) — *applies as shape* for a CWT-held owner.
+- Feature Scenarios §4.4 — *applies*: acceptance. Its row ② of `tr-episode-verdict-per-trainee` (`EpisodeResult`) does not apply yet: `EpisodeResult` is CE-4741's (parked, D-2).
+
+**The build** (one Sonnet worker. Every rail runs under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`. Build the TEST project, never the production one. L-1 and L-2 wait for the user; the rows assume the leans):
+
+| # | seam | change | rail (in the feature's own suite) · 🔴 red-proof |
+|---|---|---|---|
+| B-1 | `TrainingFlow.cs:116-131` (`Tick`) | after `PollCall` / `FlushSpool` / `_sequence.Pump`: `if (_env.World() is { } w && Fdp.Toolkit.Replay.ReplayState.IsActive(w)) return;` (the check-in long poll keeps going — it is not world) | `TheTrainingFlowTests.Flow_InAReview_IsDeaf` (OnSite, attempt Running; `ReplayState.Enter`; destroy his member instance; 30 ticks ⇒ phase Running, no `RecordAttempt`; `Leave` + restore the instance ⇒ still Running) · 🔴 drop the guard ⇒ recorded Aborted "the course was removed" |
+| B-2 | `TrainingFlow.Episodes.cs:38-47` (`EpisodeAttempt` + `ExerciseId`, `DetachedAtSim`; `int _worldEpoch`), `:84-92` (`TickOnSite`), `:102-112` (`ScanForEpisodes`), `:227-242` (`JudgeWhenEnded`) | `Moved` ⇒ `_instancesSeen.Clear()`; in the scan, an instance of his man whose `EpisodeId` has a Running attempt ⇒ `Rebind(ep, net)` (no `EpisodesSeen++`, no service call); Done + same `_env.ExerciseId()` ⇒ skip; Done + other exercise ⇒ a new attempt (L-1); `JudgeWhenEnded` on `gone` after a move: within `LateJoinSeconds` sim ⇒ wait; then `CgfEpisodeLoadHandler.FindCourseInstance` null ⇒ Aborted "the world was restored to before this course", else keep waiting. ⚠ The worker writes `Rebind` ONCE, for §45 B-5 to reuse | `Flow_Restore_RunningAttempt_KeepsItsId` (`WorldEpoch.Restored`, the instance re-created with a new net id ⇒ one attempt, same id, the service saw ONE `StartAttempt`) 🔴 no rebind ⇒ 2 attempts · `Flow_Restore_ReusedNetId_IsSeen` (a NEW member instance takes a net id seen before the move ⇒ an attempt) 🔴 no clear · `Flow_Restore_BeforeTheCourse_Aborted` 🔴 no course check ⇒ waits for ever · `Flow_Restore_NewExercise_NewAttempt` (L-1) · `Flow_Steady_ZeroAlloc` (100 OnSite ticks, `GC.GetAllocatedBytesForCurrentThread` == 0) |
+| B-3 | NEW `Hrot.CGF/Orchestration/Handlers/EpisodeRemoval.cs` (unmanaged, `[ComponentId]` a new `GlobalComponentIds` id, `[DataPolicy(NoScenario)]`, no wire descriptor); `EpisodeRemovalSystem.cs:17-75`; `CgfEpisodeLoadHandler.cs:272`; `EpisodeRemovalSystem.Register` passes `registerTypes` (the serial pre-pass) | the stop: `AddComponent(instance, new EpisodeRemoval { Deadline = now + MaxCloseSeconds })` unless `keep`; the system: a cached query, the same Ended / deadline test, `Sent = 1` after publishing; `_pending` and `Add` deleted. 0 B idle | `CgfEpisodeLoadHandlerTests`: `Stop_PutsTheRemovalOnTheInstance` · `Keep_PutsNone` · `ARestoredWorld_BetweenStopAndRemoval_StillRemoves` (a FRESH system over the same world — the System State Inventory §7f.1 template) 🔴 the list-based system ⇒ the fresh one removes nothing · `ARestoredWorld_BeforeTheStop_RemovesNothing` (the component absent ⇒ no destroy past the deadline). The §42 EP-22 rails stay green |
+| B-4 | `DebugApiService.cs:110` (`GetWorldHash` body → NEW `WorldHashReport.Of(world, byType, rows, bytes)`, where both the debug API and `ScenarioVerification` reach it); `ScenarioVerification.cs:1400` (`VerifyResult.WorldHash`), `:1840` (`Finish`) | `/world/hash` calls the extracted function (byte-identical JSON); `Finish` records `worldHash {simTime, total, types}` BEFORE the live stop; the item JSON carries it | `DirectorRunnerTests.Verify_RecordsTheWorldHash_AtRunFor` (equal to `WorldHashReport.Of` on the same world) 🔴 taken after the stop ⇒ empty `types` · the existing `/world/hash` rails stay green |
+| B-5 | `scripts/stepped-hash.py` | `--verify <scenario>`: per entry of `--threads`, `dotnet <dll> --verify <s> --verify-report <out>` with `HROT_SIM_THREADS`, `HROT_PARALLEL_SIM=1`, `HROT_THREADED_KERNEL`; read `worldHash`; the existing compare unchanged (EntityGuid excluded, equal `simTime` required). ⭐ Run `--threads 1,1` FIRST. ⚠ If 1,1 differs, the first suspect is the flow's wall pacing ⇒ pass `NowMs` from the sim clock in `TrainingFlowEnvironment` (`EditorSubsystem.cs:495`), a seam that already exists; any other cause ⇒ a new row | the gate run itself: `1,1` equal, then `1,4,8` equal on `tr-episode-verdict-per-trainee` |
+| B-6 | `ScenarioChecks.cs:336` (beside `Live`); `VerifyCommand.cs:61` (`RunChildren`) and `:252` | `"review": {"at": s}` ⇒ `ScenarioChecks.Review`; refused without `"live": true`; `--verify` routes such a scenario through `RunReviewChecks(…, at)`, so `scenario-regression.sh` needs no change | `ScenarioChecksTests.Checks_Review_Parses`, `Checks_ReviewWithoutLive_IsRefused`; `VerifyCommandScenariosTests.AScenarioAskingForAReview_RunsTheReviewCheck` 🔴 the route removed ⇒ a plain verify |
+| B-7 | content | `macros/test/tr-pair-steps/Default` (root `Course` WeightedMean; `Step1` a ReachArea whose area holds `@Start` and NOT `@Start2`, 30 m apart, required, `deadlineSeconds` 6; header indicator `step-1`) + `macros/test/tr-episode-pair-course` (`members: site`); host `tests/tr-episode-pair` (`@Lane1`, `@Start`, `@Start2`); plan `training/plans/ep-pair.json`; the two scenarios below. ⚠ Needs §45 B-7 (`desk-02` spawns `@Start2`) | the scenarios |
+| B-8 | design fold-back | System State Inventory §1 "what it does not see": the editor's training flows and the CWT-held pre-pass owners (`EpisodeRemovalSystem`, `ClosePhaseIndex`, `RuleTree`); Scenario Regression §15: the `review` key; Feature Scenarios §4.4: the as-built rows (L-2); this section's AS BUILT | — |
+
+**`tr-episode-verdict-per-trainee`** (`live: true`, `runFor` 26). Do: `history` ×2 (dev-trainee-1, dev-trainee-2 on `ep-pair`), `station` 1 `desk-01`, `station` 2 `desk-02`, `ci` (DEV-001 at desk-01) and `ci2` (DEV-002 at desk-02) at 1, `c1 begin` at 6 (`test/tr-episode-pair-course` at `@Lane1`), `c1 halt` at 20. Expect:
+1. `refusal(ci).code == null` and `refusal(ci2).code == null`.
+2. ⭐ `trainee(dev-trainee-1).attempt(1).outcome == "go"` after `c1 halt` (A stands in the area).
+3. ⭐ `trainee(dev-trainee-2).attempt(1).outcome == "noGo"` after `c1 halt` (B never reaches it). It is decisive: one verdict for both would make rows 2 and 3 equal.
+4. `trainee(dev-trainee-1).attempt(1).runId contains "epi-"` and the same for dev-trainee-2 (one run).
+5. `trainee(dev-trainee-1).attempts == 1` and `trainee(dev-trainee-2).attempts == 1` atEnd.
+⚠ Feature row ② (`EpisodeResult.Outcome == "Completed"`) waits for CE-4741. There is no cue for it yet.
+
+**`tr-episode-seek`** (`live: true`, `runFor` 34, `"review": {"at": 20}`). Do: `tr-episode-site-two-courses`'s `history`, `bound` and `ci`; `c1 begin` at 6 (`test/tr-episode-site-course` at `@Lane1`); `c1 halt` at 26. The review enters at 0, before the course exists, seeks every second to 20, and returns. Expect:
+1. ⭐ `trainee(dev-trainee-1).attempts == 0` after `c1 begin`, before `c1 halt`. It is decisive: without B-1 the review records Aborted "the course was removed".
+2. ⭐ `trainee(dev-trainee-1).attempts == 1` atEnd (no duplicate).
+3. `trainee(dev-trainee-1).attempt(1).endReason contains "stopped"` after `c1 halt` (§42's stop, not "the course was removed").
+4. `flow(1).episodes == 1` atEnd.
+5. H5's own verdicts: the review is the same as live; the RETURN is exact, every component, the blackboard's `Served` included (feature row ②: "the index matches `TraineeOf`"); after the return it is the same as the straight run.
+⚠ Row 5's third comparison needs a REPEATABLE live run (the claim table's ⛔ row). If B-5's `1,1` differs, it is reported, not hidden.
+
+**`tr-episode-parallel`** (L-2): the run line above over `tr-episode-verdict-per-trainee`, plus `stepped-hash.py --verify tr-episode-verdict-per-trainee --threads 1,4,8`. Both are their own gate rows, never part of a scenario's verdict (the parallel rule, user `2026-11-16`).
+
+⚠ **Could any of it pass today?** `tr-episode-verdict-per-trainee` cannot: no second spawn point (§45 B-7). `tr-episode-seek` cannot: there is no `review` key, and its row 1 is red by the flow's review hazard.
+
+**AS BUILT (coordinator build worker, `2026-12-01`, CE-4746 rows B-1, B-2 (Moved part), B-3, B-4, B-5, B-6, B-8).** Not built: B-7 (needs §45's second spawn point), `tr-episode-seek`, `tr-episode-verdict-per-trainee`, `tr-episode-parallel`, L-1 (the new-exercise branch). The design above stands; these are the deviations and the facts it did not know:
+- **B-1.** `TrainingFlow.Tick` returns after `PollCall` / `FlushSpool` / `Pump` while `ReplayState.IsActive(world)`. The state switch is skipped as a whole (so the Idle check-in poll is also read only when live). Rail `Flow_InAReview_IsDeaf`, red-proved (guard dropped ⇒ Judged on the first tick).
+- **B-2.** `WorldEpoch.Moved` in `TickOnSite` ⇒ `OnWorldMoved`: clears `_instancesSeen` and flags every attempt `WorldMoved`, **only when `_env.ExerciseId()` equals the exercise the flow last saw** (`_seenExercise`). A different exercise changes nothing (today's behaviour; L-1 waits). `Rebind(ep, net)` is written once (§45 B-5 reuses it). A flagged Running attempt whose instance is gone waits `LateJoinSeconds` of sim, then `FindCourseInstance` null ⇒ Aborted "the world was restored to before this course", else it keeps waiting. A finished attempt is flagged for one scan only, so a re-found instance does not open a second attempt. `TrainingEpisodeInfo` gained `InstanceNet`. Rails `Flow_Restore_RunningAttempt_KeepsItsId`, `Flow_Restore_ReusedNetId_IsSeen`, `Flow_Restore_BeforeTheCourse_Aborted`, `Flow_Steady_ZeroAlloc` (100 ticks, 0 B); the first three red-proved by mutation (rebind dropped, clear dropped, course check dropped). `Flow_Restore_NewExercise_NewAttempt` is L-1: not written. The rails put the instance back by hand and call `AfterRestore.Run` (no sim ticks between).
+- **B-3.** `EpisodeRemoval { SimInstant Deadline; byte Sent }` in `Hrot.CGF/Orchestration/Handlers`, unmanaged, recorded, `NoScenario`. ⚠ **Id 197**, not a "coordinator id": 476-495 is full and 500-511 is R-44's test-only range; 197 is on the catalogue's FREE list and its only other holder is a Fdp.Core.Tests fixture (the 320/321 precedent; 322 is avoided, it collided). Registered in `CgfComponentRegistry`. The stop adds it to the course instance unless `keep`; `EpisodeRemovalSystem` is stateless (a cached query; `Count` counts unsent components). Rails in `EpisodeStopRails` (the stop suite, not `CgfEpisodeLoadHandlerTests`): `Stop_PutsTheRemovalOnTheInstance`, `Keep_PutsNone`, `ARestoredWorld_BetweenStopAndRemoval_StillRemoves` and `ARestoredWorld_BeforeTheStop_RemovesNothing` (both use a real `WorldKeyframes` capture/apply; the first also a fresh system). Red-proof: the handler adding nothing ⇒ 6 of 9 red. The state rail needed no row: neither class is a system.
+- **B-4.** `Hrot.Editor.DebugApi.WorldHashReport.Of(world, byType, rowsOf, rowBytes)`; `/world/hash` delegates (same JSON). `VerifyResult.WorldHash` is taken in `ScenarioVerification.Finish`, from the new `IVerifyWorld.SimWorld` (S on a threaded node; the verifier's `World` is the presentation world A, which is NOT what `/world/hash` hashes). Rail `Verify_RecordsTheWorldHash_AtRunFor`. There was no existing `/world/hash` rail to keep green.
+- **B-5.** `stepped-hash.py --verify <scenario>`. **Measured on `tr-episode-late-join`, `--threads 1,1`: NOT repeatable.** Same `simTime` 32 (ticks 2000 / 1993), one type differs: `TraineeOf` (its `CheckIn` is `ci-` + `Guid.NewGuid()`, `TrainingService.Id`). It is NOT the flow's wall pacing; the `NowMs` seam was not needed. 1,4,8 not run (the instruction was to stop). Fix options are a row (CE-4791).
+- **B-6.** `ScenarioChecks.Review`, `"review": {"at": s}` (needs `live`); `VerifyCommand.RunChildren` routes through `ReviewOne` (the H5 loop body, shared) and also judges run B's expect rows; a lone review scenario goes through `RunChildren` (`Program.cs`). Tried on `tr-episode-late-join` at 16 s: the review itself is `same`, but the RETURN differs (`RuleEdit` absent after the return) and the run after differs (random `EntityGuid`s of inserted instances): filed CE-4792; the key is NOT left on that scenario.
+

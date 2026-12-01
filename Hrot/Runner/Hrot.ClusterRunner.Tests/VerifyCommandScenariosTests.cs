@@ -30,4 +30,30 @@ public sealed class VerifyCommandScenariosTests
         }
         finally { try { Directory.Delete(root, recursive: true); } catch (IOException) { } }
     }
+
+    /// <summary>
+    /// ⭐ CE-4746 B-6 (§46) — a scenario whose <c>checks.json</c> says <c>"review": {"at": s}</c> is routed to the review check (H5) by <c>--verify</c>: the runner reads the opt-in from the scenario's own data, so
+    /// <c>scenario-regression.sh</c> needs no change; one without the key is a plain verify. 🔴 Red-proof: <c>ReviewAtIn</c> returning null ⇒ a plain verify of a scenario that asked for a review ⇒ red.
+    /// </summary>
+    [Fact]
+    public void AScenarioAskingForAReview_RunsTheReviewCheck()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "ce4746-review-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            string Make(string name, string checks)
+            {
+                var dir = Path.Combine(root, "tests", name);
+                Directory.CreateDirectory(dir);
+                File.WriteAllText(Path.Combine(dir, "scenario.json"), "{}");
+                File.WriteAllText(Path.Combine(dir, "checks.json"), checks);
+                return name;
+            }
+            const string Expect = "\"expect\": [{\"name\": \"e\", \"on\": \"field\", \"who\": \"R\", \"path\": \"Health.Current\", \"value\": 1}]";
+            Assert.Equal(20d, VerifyCommand.ReviewAtIn(root, Make("asks", "{ \"runFor\": 34, \"live\": true, \"review\": {\"at\": 20}, " + Expect + "}")));
+            Assert.Null(VerifyCommand.ReviewAtIn(root, Make("plain", "{ \"runFor\": 34, \"live\": true, " + Expect + "}")));
+            Assert.Null(VerifyCommand.ReviewAtIn(root, "no-such-scenario"));
+        }
+        finally { try { Directory.Delete(root, recursive: true); } catch (IOException) { } }
+    }
 }
