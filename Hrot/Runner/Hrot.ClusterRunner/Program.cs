@@ -168,7 +168,10 @@ class Program
                 return Hrot.ClusterRunner.VerifyCommand.RunReviewChecks(args, verify, config.VerifyReviewAt, config.VerifyReport, config.VerifyOut, config.VerifyTimeout);
             if (config.VerifyRestoreAt > 0 && Hrot.Editor.Director.CommandLineVerify.RestoreCheckFromEnvironment() == null)
                 return Hrot.ClusterRunner.VerifyCommand.RunRestoreChecks(args, verify, config.VerifyRestoreAt, config.VerifyReport, config.VerifyOut, config.VerifyRestoreEvery, config.VerifyTimeout);
-            if (verify.Count > 1 || !string.IsNullOrWhiteSpace(config.VerifyOut))
+            // ⭐ CE-4746 B-6 — a scenario that asks for a review ("review": {"at": s}) is judged by the review check, which runs its halves as children: so it goes through RunChildren even alone (a child carries its half in the environment and is never re-routed)
+            bool asksForReview = Hrot.Editor.Director.CommandLineVerify.ReviewCheckFromEnvironment() == null && Hrot.Editor.Director.CommandLineVerify.RestoreCheckFromEnvironment() == null
+                                 && verify.Any(sc => Hrot.ClusterRunner.VerifyCommand.ReviewAtOf(sc) is not null);
+            if (verify.Count > 1 || !string.IsNullOrWhiteSpace(config.VerifyOut) || asksForReview)
                 return Hrot.ClusterRunner.VerifyCommand.RunChildren(args, verify, config.VerifyCapture, config.VerifyReport, config.VerifyOut, config.VerifyTimeout);
             Hrot.ClusterRunner.VerifyCommand.PrepareThisProcess(verify[0], config.VerifyCapture, config.VerifyReport, config.VerifyReplay, config.VerifyBranchAt);
         }

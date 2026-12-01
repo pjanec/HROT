@@ -633,4 +633,149 @@ public sealed class TheTrainingFlowTests
         }
         finally { editor.Shutdown(); }
     }
+
+    // ═══════════════ ⭐ CE-4746 B-1 / B-2 (DESIGN_Training_Data_And_Rules.md §46) — the flow and a world that is SHOWN or PUT BACK ═══════════════
+
+    /// <summary>The attempt of the site course is Running at the service (a running attempt with a started StartAttempt): the state every restore rail starts from.</summary>
+    private static (TrainingFlow Flow, CheckInInfo CheckIn, Guid Episode) RunningAttempt(EditorSubsystem editor)
+    {
+        var (flow, ci) = OnTheSite(editor);
+        var id = StartCourse(editor);
+        Frames(editor, () => flow.Episodes.Count == 1 && flow.Episodes[0].Phase == "Running" && flow.Episodes[0].AttemptId.Length > 0, "his attempt runs", () => Where(flow));
+        Frames(editor, () => editor.TrainingHost!.Core.PhaseOf(ci.CheckIn) == Hrot.Training.CheckInPhase.Playing, "started at the service", () => Where(flow));
+        return (flow, ci, id);
+    }
+
+    /// <summary>His MEMBER instance of the course: the episode-tagged <c>MacroInstance</c> that is a member's.</summary>
+    private static Entity MemberInstanceOf(EntityRepository world, Guid episode)
+    {
+        foreach (var e in world.Query().With<EpisodeTag>().WithLifecycle(EntityLifecycle.All).Build())
+            if (world.GetComponentRO<EpisodeTag>(e).EpisodeId == episode && Hrot.CGF.Orchestration.Handlers.CgfEpisodeLoadHandler.IsMemberInstance(world, e)) return e;
+        return Entity.Null;
+    }
+
+    /// <summary>
+    /// ⭐ B-1 — while the world SHOWS a recording (<c>ReplayState</c>: a review, an AAR) the flow is DEAF: it judges nothing and records nothing. The editor ticks the flow from its own update, NOT from the brains' toggle group, so
+    /// before the fix a reviewed moment before his member instance existed read as "the course was removed" and RECORDED an Aborted attempt. Here his member instance goes away under the flag (the review showing a moment before it).
+    /// 🔴 Red-proof (compiles): the <c>ReplayState.IsActive</c> guard dropped from <c>TrainingFlow.Tick</c> ⇒ the attempt is Judged on the first tick ⇒ red.
+    /// </summary>
+    [Fact(Timeout = 300_000)]
+    public void Flow_InAReview_IsDeaf()
+    {
+        var editor = NewEditor();
+        try
+        {
+            var (flow, _, id) = RunningAttempt(editor);
+            var world = editor.NodeForTest!.World;
+            var member = MemberInstanceOf(world, id);
+            Assert.False(member.IsNull);
+            Fdp.Toolkit.Replay.ReplayState.Enter(world);
+            world.DestroyEntity(member);                                   // the world shows a moment before his member instance existed
+            for (int i = 0; i < 30; i++) { editor.Update(0.016f); System.Threading.Thread.Sleep(2); }
+            Assert.Equal("Running", flow.Episodes[0].Phase);               // not judged, so nothing was recorded
+            Assert.Empty(Attempts(editor, id));
+            Assert.Null(flow.EpisodeDebrief);
+            Fdp.Toolkit.Replay.ReplayState.Leave(world);
+        }
+        finally { editor.Shutdown(); }
+    }
+
+    /// <summary>The "restore": his member instance re-created under a NEW network id (what a keyframe restore + the census give), the entity map rebuilt and the epoch moved — <c>AfterRestore.Run</c>, the one step after every restore.</summary>
+    private static int PutBackUnder(EntityRepository world, Entity member, int newNet, Guid? otherEpisode = null)
+    {
+        var tag = world.GetComponentRO<EpisodeTag>(member);
+        var inst = ((Fdp.ModuleHost.Abstractions.ISimulationView)world).GetManagedComponentRO<Fdp.Toolkit.Scenario.MacroInstance>(member);
+        int old = Fdp.Toolkit.Replication.EntityRef.Of(world, member).NetworkId;
+        world.DestroyEntity(member);
+        var e = world.CreateEntity();
+        world.AddComponent(e, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = newNet });
+        world.AddComponent(e, otherEpisode is { } o ? tag with { EpisodeId = new EpisodeId(o) } : tag);
+        world.SetManagedComponent(e, inst);
+        Fdp.Toolkit.Replay.AfterRestore.Run(world);
+        return old;
+    }
+
+    /// <summary>
+    /// ⭐ B-2 — a restore puts his member instance back under ANOTHER network id: the Running attempt is REBOUND to it — one attempt, the same id, the service told once. 🔴 Red-proof: the rebind dropped (the scan treats it as new) ⇒ a SECOND attempt ⇒ red.
+    /// </summary>
+    [Fact(Timeout = 300_000)]
+    public void Flow_Restore_RunningAttempt_KeepsItsId()
+    {
+        var editor = NewEditor();
+        try
+        {
+            var (flow, _, id) = RunningAttempt(editor);
+            var world = editor.NodeForTest!.World;
+            string attempt = flow.Episodes[0].AttemptId;
+            PutBackUnder(world, MemberInstanceOf(world, id), 987_001);
+            for (int i = 0; i < 10; i++) flow.Tick();
+            Assert.Equal(1, flow.EpisodesSeen);
+            var one = Assert.Single(flow.Episodes);
+            Assert.Equal(attempt, one.AttemptId);
+            Assert.Equal("Running", one.Phase);
+            Assert.Equal(987_001, one.InstanceNet);                        // bound to the instance the world now holds
+        }
+        finally { editor.Shutdown(); }
+    }
+
+    /// <summary>
+    /// ⭐ B-2 — network ids REPEAT after a restore (<c>SequentialIdAllocator</c> is restorable): a NEW member instance (another episode) takes the id an earlier one had. The scan that remembered the ids would skip it — after the epoch moves
+    /// the set is cleared and it is an attempt. 🔴 Red-proof: the <c>_instancesSeen.Clear()</c> dropped ⇒ no second attempt ⇒ red.
+    /// </summary>
+    [Fact(Timeout = 300_000)]
+    public void Flow_Restore_ReusedNetId_IsSeen()
+    {
+        var editor = NewEditor();
+        try
+        {
+            var (flow, _, id) = RunningAttempt(editor);
+            var world = editor.NodeForTest!.World;
+            var member = MemberInstanceOf(world, id);
+            int net = Fdp.Toolkit.Replication.EntityRef.Of(world, member).NetworkId;
+            PutBackUnder(world, member, net, otherEpisode: Guid.NewGuid());   // the same id, a different course
+            for (int i = 0; i < 10; i++) flow.Tick();
+            Assert.Equal(2, flow.EpisodesSeen);
+        }
+        finally { editor.Shutdown(); }
+    }
+
+    /// <summary>
+    /// ⭐ B-2 — a restore to BEFORE the course: his member instance and the course are gone for good. The attempt waits <see cref="TrainingFlow.LateJoinSeconds"/> of sim time for the census, finds no course instance either, and is
+    /// Aborted "the world was restored to before this course". 🔴 Red-proof: the course check dropped (wait for ever) ⇒ never Done ⇒ red.
+    /// </summary>
+    [Fact(Timeout = 300_000)]
+    public void Flow_Restore_BeforeTheCourse_Aborted()
+    {
+        var editor = NewEditor();
+        try
+        {
+            var (flow, _, id) = RunningAttempt(editor);
+            var world = editor.NodeForTest!.World;
+            foreach (var e in Hrot.CGF.Orchestration.Handlers.CgfEpisodeLoadHandler.CollectEpisodeNetworkIds(world, id))
+                if (editor.NodeForTest!.EntityMap.TryGetEntity(e, out var ent)) world.DestroyEntity(ent);
+            Fdp.Toolkit.Replay.AfterRestore.Run(world);
+            Frames(editor, () => flow.Episodes[0].Phase == "Done", "the attempt is judged", () => Where(flow) + " " + string.Join(",", flow.Episodes.Select(e => e.Phase)), timeoutMs: 40_000);
+            var rec = Assert.Single(Attempts(editor, id));
+            Assert.Equal(Outcome.Aborted, rec.Outcome);
+            Assert.Contains("the world was restored to before this course", rec.EndReason ?? "");
+        }
+        finally { editor.Shutdown(); }
+    }
+
+    /// <summary>⭐ HOT PATH (R-2084) — the flow on the site, nothing happening (the epoch check, the replay flag, the scan of no new instance) allocates 0 B per tick.</summary>
+    [Fact(Timeout = 300_000)]
+    public void Flow_Steady_ZeroAlloc()
+    {
+        var editor = NewEditor();
+        try
+        {
+            var (flow, _) = OnTheSite(editor);
+            for (int i = 0; i < 60; i++) { editor.Update(0.016f); System.Threading.Thread.Sleep(2); }
+            for (int i = 0; i < 50; i++) flow.Tick();
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 100; i++) flow.Tick();
+            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+        finally { editor.Shutdown(); }
+    }
 }

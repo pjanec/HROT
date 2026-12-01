@@ -1019,6 +1019,52 @@ public sealed class ScenarioChecksTests
         Assert.Contains(bad, p => p.Contains("live is true or false", StringComparison.Ordinal));
     }
 
+    /// <summary>⭐ CE-4746 B-6 (§46) — <c>"review": {"at": s}</c> parses into <see cref="ScenarioChecks.Review"/> (default null) beside <c>"live": true</c>; a malformed one is named.</summary>
+    [Fact]
+    public void Checks_Review_Parses()
+    {
+        Assert.Equal(20d, Parse("""{ "runFor": 34, "live": true, "review": {"at": 20}, "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1}] }""", out var ok).Review);
+        Assert.Empty(ok);
+        Assert.Null(Parse("""{ "runFor": 3, "live": true, "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1}] }""", out var ok2).Review);
+        Assert.Empty(ok2);
+        Parse("""{ "runFor": 3, "live": true, "review": 20, "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1}] }""", out var bad);
+        Assert.Contains(bad, p => p.Contains("review is {\"at\": seconds}", StringComparison.Ordinal));
+        Parse("""{ "runFor": 3, "live": true, "review": {"at": 5, "to": 1}, "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1}] }""", out var bad2);
+        Assert.Contains(bad2, p => p.Contains("review: unknown key 'to'", StringComparison.Ordinal));
+    }
+
+    /// <summary>⭐ CE-4746 B-6 — a review is of a LIVE run: <c>review</c> without <c>live</c> is refused. 🔴 Red-proof (compiles): dropping the refusal ⇒ red.</summary>
+    [Fact]
+    public void Checks_ReviewWithoutLive_IsRefused()
+    {
+        Parse("""{ "runFor": 3, "review": {"at": 2}, "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1}] }""", out var bad);
+        Assert.Contains(bad, p => p.Contains("a review is of a LIVE run", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// ⭐ CE-4746 B-4 (§46, L-6) — the verify result carries the world hash at <c>runFor</c>: the SAME report <c>GET /world/hash?byType=1</c> answers (<see cref="Hrot.Editor.DebugApi.WorldHashReport"/>, one function), with its per-type folds.
+    /// 🔴 Red-proof (compiles): the line in <c>ScenarioVerification.Finish</c> removed ⇒ null ⇒ red.
+    /// </summary>
+    [Fact]
+    public void Verify_RecordsTheWorldHash_AtRunFor()
+    {
+        using var repo = new EntityRepository();
+        repo.RegisterComponent<Hrot.Common.TraineeOf>();
+        var e = repo.CreateEntity();
+        repo.AddComponent(e, new Hrot.Common.TraineeOf { TraineeKey = new Fdp.Core.FixedString64("k"), CheckIn = new Fdp.Core.FixedString32("ci") });
+        var c = Parse("""{ "runFor": 2, "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1, "atEnd": true}] }""", out var problems);
+        Assert.Empty(problems);
+        var v = new ScenarioVerification(c, null, false, new FakeWorld { World = repo }, 0);
+        var result = v.Finish(2, 4);
+        var expected = Hrot.Editor.DebugApi.WorldHashReport.Of(repo, byType: true);
+        Assert.NotNull(result.WorldHash);
+        Assert.Equal((string?)expected["hash"], (string?)result.WorldHash!["hash"]);
+        Assert.Equal(expected["types"]!.ToJsonString(), result.WorldHash["types"]!.ToJsonString());
+        Assert.Contains("TraineeOf", result.WorldHash["types"]!.AsObject().Select(kv => kv.Key));
+        Assert.Equal((string?)expected["hash"], (string?)result.ToJson()["worldHash"]?["hash"]);
+        Assert.Null(new ScenarioVerification(c, null, false, new FakeWorld(), 0).Finish(2, 4).WorldHash);   // a host with no world of its own records none
+    }
+
     /// <summary>⭐ CE-4759 LV-2 — <c>live</c> with <c>golden</c> is refused when the checks load, with the §15 sentence. 🔴 Red-proof (compiles): dropping the refusal ⇒ red.</summary>
     [Fact]
     public void Checks_LiveWithGolden_IsRefused()

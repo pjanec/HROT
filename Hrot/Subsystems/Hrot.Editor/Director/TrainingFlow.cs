@@ -118,6 +118,10 @@ namespace Hrot.Editor.Director
             PollCall();
             if (_now() >= _nextFlush) FlushSpool();
             if (_sequence.IsWaitingForIdle) _sequence.Pump();
+            // ⭐⭐⭐ CE-4746 B-1 (DESIGN_Training_Data_And_Rules.md §46) — DEAF while the world shows a recording (a review, an AAR, a listening replay): the flow is ticked from the editor's update, NOT from the
+            // brains' toggle group, so it would judge the REPLAYED world (a reviewed moment before his member instance ⇒ "gone" ⇒ an Aborted attempt, recorded). The one flag every world writer reads (§12l).
+            // The check-in long poll's task is not world: it runs on, and is read again when the world is live.
+            if (_env.World() is { } shown && Fdp.Toolkit.Replay.ReplayState.IsActive(shown)) return;
             switch (State)
             {
                 case TrainingFlowState.Idle: TickIdle(); break;

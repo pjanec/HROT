@@ -23,6 +23,9 @@ namespace Hrot.Editor.Director
         /// stations and the fake replicas publish on its bus; the A→S hop carries the events to S, as for a user's station — ⛔ never straight into S, which is how CE-1993 hid); on a single-world host the one world.</summary>
         EntityRepository? InputWorld => World;
 
+        /// <summary>⭐ CE-4746 B-4 — the SIMULATION's world (S on a composed / threaded node, where <see cref="World"/> is the presentation's A): what <c>GET /world/hash</c> hashes, so the verify result's <c>worldHash</c> is the same number.</summary>
+        EntityRepository? SimWorld => World;
+
         /// <summary>The units by name (the director's <see cref="WorldUnits"/>) — ⚠ ONE id per name.</summary>
         IShotWorld Units { get; }
 
@@ -1407,6 +1410,10 @@ namespace Hrot.Editor.Director
         public List<string> Written { get; } = new();
         public JsonObject? GoldenJson { get; set; }
 
+        /// <summary>⭐ CE-4746 B-4 (DESIGN_Training_Data_And_Rules.md §46, L-6) — <c>Hrot.Editor.DebugApi.WorldHashReport</c> of the run's world at <c>runFor</c>, taken BEFORE the live stop (a stopped live world is torn down): the very report <c>GET /world/hash?byType=1</c>
+        /// answers — <c>{hash, simTime, tick, entities, types}</c>. What <c>stepped-hash.py --verify</c> compares across thread counts. Null on a host with no world of its own (a cluster node read over HTTP).</summary>
+        public JsonObject? WorldHash { get; set; }
+
         /// <summary>The run was a RELOAD in a process that had loaded a scenario before (CE-3294: state that outlives a load).</summary>
         public bool Reload { get; private set; }
 
@@ -1484,6 +1491,7 @@ namespace Hrot.Editor.Director
             ["branch"] = Branch?.ToJson(),
             ["branchAt"] = BranchAt,
             ["branchClock"] = BranchClock is { } c ? Math.Round(c, 4) : null,
+            ["worldHash"] = WorldHash?.DeepClone(),
         };
     }
 
@@ -1842,6 +1850,7 @@ namespace Hrot.Editor.Director
             if (_clockFixed) { Fdp.Toolkit.Behavior.Devices.DeviceClock.RunPausedStep = null; _clockFixed = false; }   // ⭐ DCP-5 — a live session after the run steps on the wall again
             _book.Finish(rel);
             var r = new VerifyResult();
+            if (_w.SimWorld is { } hashed) r.WorldHash = Hrot.Editor.DebugApi.WorldHashReport.Of(hashed, byType: true);   // ⭐ CE-4746 B-4 — at runFor, before the live stop, by the ONE function /world/hash uses
             r.Verdicts.AddRange(_book.Verdicts());
             r.Problems.AddRange(ActionProblems);
             foreach (var a in _checks.Do.Where(a => !_done.Contains(a))) r.Problems.Add($"an action never ran (its time '{a.At}' was not reached)");
