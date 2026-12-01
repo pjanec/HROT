@@ -23,10 +23,11 @@ the editor adapter · ③ pages T1 → T4, T6, T7 with frame rails per mockup ·
 | CE-4754 step 1 — the design (trainee §19a) | DONE | `75848f6afa` · `4d8996d7e9` | n/a | n/a |
 | CE-4754 ① IndicatorBars + HUD T5 bars | DONE (scenario run pending — waits for the worker's builds) | `a098d70814` | `PlayerHudTests.CE4754_*` (cs-CZ, 0 B); HudFeaturesAreWired ×2 red PRE-EXISTING (`a7a0cb4fe1`, unreal-ig) | `tr-nav-hud` (new) — TODO run |
 | CE-4754 ② ITrainingStation + editor adapter + T1 | DONE (worker task 1, reviewed) | `d654aaddc8` | `TrainingStationScreensFrameRail.T1_*` (red-proved, xvfb, 0 B) · `TheTrainingFlowTests.Station_Port_*` | |
-| CE-4754 ③a pages T2 + T3 | IN PROGRESS — worker task 2 | | | |
+| CE-4754 ③a pages T2 + T3 | DONE (worker task 2, reviewed; T3 matches the mockup) | `d4854db9ad` | `TrainingStationScreensFrameRail.T2_*` (red-proved, cs-CZ, 0 B) | |
+| CE-4754 ③b pages T4 + T6 (+ the flow's debrief preview, cross-lane) | IN PROGRESS — worker task 3 | | | |
 | CE-4754 ③ pages T1–T4, T6, T7 | TODO | | frame rails per mockup | |
 | CE-4754 ④ windowed ui-row scenario | TODO | | | |
-| CE-4755 the ended phase | TODO | | | |
+| CE-4755 the ended phase | TODO — designed (§19a.2, `8e070aff86`) | | | |
 
 ## 2. The queue (in order)
 
