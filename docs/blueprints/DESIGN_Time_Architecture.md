@@ -1647,7 +1647,7 @@ in 49 runs (both kernels). ⏳ Windows V-4 measured it with the switch off, alwa
 proven: `POST /sim/step` decides "from edit" with the time facade's mode and "in preview" with the preview adapter, two readers that may
 disagree for a frame (status D-X4a).
 
-### 17.y ⛔ CE-4794 — why a verify run is not bit-repeatable (measured) *(coordinator, `2026-12-01`; diagnostic only — no product change; build-state: DESIGN, lean below awaits the user)*
+### 17.y ⛔ CE-4794 — why a verify run is not bit-repeatable (measured) *(coordinator, `2026-12-01`; build-state: READY-TO-BUILD — the lean (b) APPROVED, R-4308, 🔒 user `2026-12-01`: *"Otherwise approved"*; ③ BUILT `cf600bb02c`)*
 
 **Why here:** this section owns R-3035's rule *"a background job is waited for and applied at the next step"*. CE-4794 is three places
 where a result reaches the simulation **outside** that rule. `DESIGN_Scenario_Regression.md` §15 and training data-and-rules §46 point here.
