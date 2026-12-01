@@ -62,22 +62,22 @@ public sealed class LaserLayer3D : ISceneLayer   // the world: filmed
     public int EmittersDrawn { get; private set; }
 
     /// <summary>The map's sensor view as the laser table names it.</summary>
-    public static LaserSensor SensorOf(SceneSensor s) => s switch
+    public static ViewSensor SensorOf(SceneSensor s) => s switch
     {
-        SceneSensor.NightVision => LaserSensor.NightVision,
-        SceneSensor.Thermal => LaserSensor.Thermal,
-        _ => LaserSensor.Eye,
+        SceneSensor.NightVision => ViewSensor.NightVision,
+        SceneSensor.Thermal => ViewSensor.Thermal,
+        _ => ViewSensor.Eye,
     };
 
     private EntityRepository? _queryWorld;
     private EntityQuery? _query;
 
     /// <summary>Fills <see cref="Pieces"/> and <see cref="Spots"/> for <paramref name="sensor"/> from the world's emitters. Nothing seen ⇒ both empty.</summary>
-    public void Resolve(LaserSensor sensor)
+    public void Resolve(ViewSensor sensor)
     {
         _pieces.Clear(); _spots.Clear(); EmittersDrawn = 0;
         var w = _world();
-        if (w == null || sensor == LaserSensor.Thermal || !w.IsComponentTypeRegistered<LaserPointing>()) return;
+        if (w == null || sensor == ViewSensor.Thermal || !w.IsComponentTypeRegistered<LaserPointing>()) return;
         if (!ReferenceEquals(w, _queryWorld)) { _queryWorld = w; _query = w.Query().With<LaserPointing>().Build(); }
         bool spots = w.IsComponentTypeRegistered<LaserSpot>();
         foreach (var e in _query!)

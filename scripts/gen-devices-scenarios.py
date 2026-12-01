@@ -1976,4 +1976,42 @@ write("dv-rifle-window", scenario(
     ],
 }, "SD-S7 R-1")
 
+# ── dv-sensor-switch (user 2026-11-30: one binoculars with a thermal channel; a night-vision channel on the designator — D-71's data and view halves,
+#    mockup devices-hud-sensor.svg 33 / 34) — SENSOR steps the optic's mode on the device the view is bound to; a device nobody switches records nothing ──────
+SENSOR_BLOCK = 71
+ents = observer_with(SENSOR_BLOCK, [("Binoculars", BINOCULARS, 4), ("Designator", DESIGNATOR, 5)], at=(OX, OY))
+
+
+def sensor_field(name, who, op, value, **kw):
+    return {"name": name, "on": "field", "who": who, "path": "DeviceSensor.Mode", "op": op, "value": value, **kw}
+
+
+write("dv-sensor-switch", scenario(
+    "dv-sensor-switch",
+    "Simulated devices D-71 (user 2026-11-30). The Observer carries binoculars (kit 1 - one device with a thermal channel, the thermal binoculars merged "
+    "in) and a laser designator (kit 2 - with a night-vision channel). A scripted trainee possesses him, binds his view to the binoculars and presses "
+    "SENSOR twice, then binds it to the designator and presses SENSOR once.",
+    "(1) the binoculars start in DAY - no sensor mode recorded; (2) their first SENSOR press puts them in THERMAL, the second back to DAY; (3) the "
+    "designator's SENSOR puts it in night vision (NV), the binoculars staying in DAY; (4) each HUD draws its SENSOR chip. Fail: a press that does not "
+    "switch, a mode on the wrong device, or a HUD without its SENSOR chip.",
+    ents), {
+    "runFor": 7, "golden": {"every": 2},
+    "do": [
+        {"name": "possessed", "at": 0.5, "possess": {"who": "Observer", "station": 1}},
+        {"name": "viewed", "at": 1.0, "view": {"station": 1, "source": "Binoculars"}},
+        press("thermal", 2.0, "SENSOR"),
+        press("day", 3.5, "SENSOR"),
+        {"name": "designator viewed", "at": 4.5, "view": {"station": 1, "source": "Designator"}},
+        press("night", 5.5, "SENSOR"),
+    ],
+    "expect": [
+        {"name": "the binoculars start in DAY - nothing recorded", "never": {"on": "field", "who": "Binoculars", "path": "DeviceSensor.Mode", "op": "!=", "value": "Eye"}, "after": "possessed", "before": "thermal"},
+        sensor_field("SENSOR puts the binoculars in THERMAL", "Binoculars", "==", "Thermal", after="thermal+0.25", before="day"),
+        sensor_field("the next SENSOR puts them back in DAY", "Binoculars", "==", "Eye", after="day+0.25"),
+        sensor_field("the designator's SENSOR puts it in NIGHT VISION", "Designator", "==", "NightVision", after="night+0.25"),
+        {"name": "the binoculars' HUD draws its SENSOR chip", "on": "hud", "source": "station:1", "text": ["==", "SENSOR"], "after": "viewed+0.25", "before": "designator viewed"},
+        {"name": "the designator's HUD draws its SENSOR chip", "on": "hud", "source": "station:1", "text": ["==", "SENSOR"], "after": "designator viewed+0.25"},
+    ],
+}, "D-71")
+
 print("wrote", sorted(os.listdir(ROOT)))

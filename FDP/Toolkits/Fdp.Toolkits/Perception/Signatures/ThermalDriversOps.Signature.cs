@@ -84,6 +84,29 @@ namespace Fdp.Toolkit.Perception.Signatures
         public static float BarrelHeat(float heatAtLastShot, double lastShotAt, float coolPerSecond, double now)
             => Fdp.Toolkit.Combat.BarrelHeat.At(heatAtLastShot, lastShotAt, coolPerSecond, now);   // ⭐ CE-4659 — the ONE barrel rule
 
+        /// <summary>
+        /// ⭐⭐ CE-11083 (handoff <c>HANDOFF_UiIntegration_To_Ui_Device_And_Thermal_Data_For_Gateway.md</c>; DESIGN_Thermal_Drivers TD-5) — the hottest barrel of the STATION weapons
+        /// <paramref name="carrier"/> carries (a door gun on its helicopter, an RWS gun on its vehicle) at <paramref name="now"/>, in CLOSED FORM: each station weapon's own
+        /// <c>WeaponAmmo</c> burst record (its mount's last shot, the heat just after it, its cooling — written on a shot by <c>WeaponAmmoMirrorSystem</c>, replicated) through
+        /// <see cref="Fdp.Toolkit.Combat.BarrelHeat.At"/> — the SAME rule a unit's own mounts use, so every node and the IG gateway compute it. ⛔ SUPERSEDES the per-frame
+        /// copy into <c>ThermalState.BarrelHeat</c> (<c>ThermalHeatSystem</c>, retired). 0 B: a walk of the carrier's fixed passenger list.
+        /// </summary>
+        public static float StationBarrelHeat(Fdp.ModuleHost.Abstractions.ISimulationView view, Fdp.Core.Entity carrier, double now)
+        {
+            if (view is Fdp.Core.EntityRepository r && (!r.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PassengerBuffer>()
+                || !r.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.WeaponAmmo>())) return 0f;
+            if (!view.HasComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(carrier)) return 0f;
+            ref readonly var list = ref view.GetComponentRO<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(carrier);
+            float best = 0f;
+            for (int i = 0; i < Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity; i++)
+            {
+                var item = list.Passengers[i];
+                if (item.IsNull || item == carrier || !view.IsAlive(item) || !view.HasComponent<Fdp.Toolkit.Combat.Components.WeaponAmmo>(item)) continue;
+                best = MathF.Max(best, view.GetComponentRO<Fdp.Toolkit.Combat.Components.WeaponAmmo>(item).HottestBarrelAt(now));
+            }
+            return best;
+        }
+
         /// <summary>1 − e^(−t·rate): 0 at t ≤ 0 (or a time of "never").</summary>
         private static float Warm(double t, double rate) => t <= 0.0 || double.IsNaN(t) ? 0f : (float)(1.0 - Math.Exp(-t * rate));
 

@@ -111,7 +111,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             if (c.HasStick && st.Phase == FireControlPhase.Guiding && st.Flying != 0) DrawStick(draw, st.Stick0, st.Stick1);
             if (missileView && w != null) DrawAim(draw, w, entity, in st, now);
             else DrawMessage(draw, w, in st, c, now, live);
-            DrawChips(draw, c, in st);
+            DrawChips(draw, c, in st, w != null ? DeviceSensors.ChipState(w, entity) : PanelButtonState.Normal);
         }
 
         // -- the status: name, phase chip, missiles (top-left) -----------------------------------------------------------------------------
@@ -229,10 +229,12 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             public float MilPx = FireControlUnitHudGizmo.MilPx;
             public float TestSeconds = FireControlUnitBehavior.TestSeconds;
             public bool HasStick;
-            public readonly HudText[] Labels = new HudText[FireControlUnitChannels.Count];
-            public readonly HudText[] Badges = new HudText[FireControlUnitChannels.Count];
-            public readonly ushort[] Keys = new ushort[FireControlUnitChannels.Count];
-            public readonly float[] Widths = new float[FireControlUnitChannels.Count];
+            /// <summary>⭐ The chips drawn: the four channels, + SENSOR when the type has it (appended last, mockup devices-hud-sensor.svg panel 36).</summary>
+            public int Count = FireControlUnitChannels.Count;
+            public readonly HudText[] Labels = new HudText[FireControlUnitChannels.Count + 1];
+            public readonly HudText[] Badges = new HudText[FireControlUnitChannels.Count + 1];
+            public readonly ushort[] Keys = new ushort[FireControlUnitChannels.Count + 1];
+            public readonly float[] Widths = new float[FireControlUnitChannels.Count + 1];
         }
 
         private Chips _chips = new();
@@ -262,10 +264,11 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
                     if (fov > 0f) c.MilPx = MockupHeight / (fov * 17.4533f);
                 }
             }
-            for (int i = 0; i < FireControlUnitChannels.Count; i++)
+            if (dto?.ButtonOf(DeviceSensors.ButtonName) == FireControlUnitChannels.Count) c.Count = FireControlUnitChannels.Count + 1;   // ⭐ the type's SENSOR (user 2026-11-30)
+            for (int i = 0; i < c.Count; i++)
             {
                 var el = dto?.ElementAt(Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button, i);
-                string name = el?.Name ?? DefaultNames[i];
+                string name = el?.Name ?? (i < DefaultNames.Length ? DefaultNames[i] : DeviceSensors.ButtonName);
                 c.Labels[i] = new HudText(name);
                 c.Badges[i] = HudPanel.Badge(el?.Hotkey);
                 c.Keys[i] = HudPanel.HotkeyCode(el?.Hotkey);
@@ -302,14 +305,15 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             return xx;
         }
 
-        private static void DrawChips(IDebugDrawBuilder draw, Chips c, in FireControlUnitState st)
+        private static void DrawChips(IDebugDrawBuilder draw, Chips c, in FireControlUnitState st, PanelButtonState sensor)
         {
             float xx = ChipRight;
-            for (int i = FireControlUnitChannels.Count - 1; i >= 0; i--)
+            for (int i = c.Count - 1; i >= 0; i--)
             {
                 float wi = c.Widths[i];
                 xx -= wi;
-                HudPanel.Button(draw, Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button, i, P(xx, ChipY), new Vector2(wi, ChipH) * K, c.Labels[i], c.Badges[i], StateOf(in st, i), c.Keys[i], L);
+                var state = i == FireControlUnitChannels.Count ? sensor : StateOf(in st, i);   // ⭐ SENSOR: lit while the optic is not in DAY
+                HudPanel.Button(draw, Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button, i, P(xx, ChipY), new Vector2(wi, ChipH) * K, c.Labels[i], c.Badges[i], state, c.Keys[i], L);
                 xx -= ChipGap;
             }
         }

@@ -598,7 +598,7 @@ cycle, `BoundSource`, the FOV, the frames' `Viewed` and look, LMB as the device'
 ```mermaid
 classDiagram
   class LaserVisibility { <<NEW static, Fdp.Toolkits, pure, 0 B>> Beam(band, power, sensor, aerosol) · Spot(band, strength, sensor) · Aerosol(weather) }
-  class LaserSensor { <<NEW enum>> Eye · NightVision · Thermal }
+  class ViewSensor { <<NEW enum>> Eye · NightVision · Thermal }
   class LaserPointing { <<existing S1c>> On · Band · Power · Direction · Seq }
   class LaserSpot { <<existing S1c>> Points ≤ 4 (point, range, strength) · Preview }
   class DevicePoses { <<existing>> TryWorld — the beam's origin and frame }
@@ -611,7 +611,7 @@ classDiagram
   LaserLayer3D ..> DevicePoses
   LaserLayer3D ..> LaserVisibility
   LaserLayer3D ..> SceneSensors
-  LaserVisibility ..> LaserSensor
+  LaserVisibility ..> ViewSensor
   LaserVisibility ..> WeatherSample : aerosol
   MapInteractionPack --> LaserLayer3D : attaches, every host
 ```
@@ -620,7 +620,7 @@ classDiagram
 reads only replicated, recorded components, so pause and replay are right for free.*
 
 **SD-S6a AS BUILT** *(ui, `2026-11-28`; mockup [`mockups/laser-beam-visual.svg`](mockups/laser-beam-visual.svg))* — matches the class diagram above: `LaserVisibility` +
-`LaserSensor` + `LaserBands` (`FDP/Toolkits/Fdp.Toolkits/Behavior/Devices/LaserVisibility.cs`), `LaserLayer3D` (`Hrot/Engine/Hrot.Presentation/Effects/LaserLayer3D.cs`),
+`ViewSensor` + `LaserBands` (`FDP/Toolkits/Fdp.Toolkits/Behavior/Devices/LaserVisibility.cs`), `LaserLayer3D` (`Hrot/Engine/Hrot.Presentation/Effects/LaserLayer3D.cs`),
 added by `MapInteractionPack.AttachMapLayers` right after `ProjectileLayer` (and on `MapLayers.Lasers`). Where the build had to choose:
 
 | # | as built | why |
@@ -929,6 +929,79 @@ through the same one-pending-pick broker the entity list uses; the form never ta
 | 4 | ⚠ **found and fixed**: `HrotForms.Unit`'s list row words (`CarryWords`, `StationWords`, `KitWords`) were declared BELOW `Unit` ⇒ null when its lists were built (static initialisers run in file order) ⇒ *Carried by* / *Carries* / *Second man* / *Kit* never reached the label column | rail `D173_TheUnitFormsLabelColumn_HoldsEveryListsRowWords` |
 | 5 | **fidelity, fixed from the rendered frames** (`DeviceEquipUiTests.D173_TheKitListAndTheDeviceForm_DrawInAFrame_…`, `kit-list.png` / `device-form.png`): a choice row reads as TEXT (it was read as a number ⇒ never drawn); nothing chosen shows its none word; the form strings are ASCII (the forms font has no em dash — it drew `?`); a list with no add shows no Add chip (`ListOptions.NoAdd`); the Unit form's *Carries* leaves out the devices in his kit stations (they are the Kit list's) | ⚠ panel 28's per-row device icon is still not drawn (`FormListItem` carries no icon) |
 | ⏳ | **`dv-equip-roundtrip`** ([CE-6505](../../blueprints/Blueprint_Issues_Tracker.md)) — the scenario grammar has no verb to Equip, link, Save or reload, and a reload inside one run is the CE-3294 leak the regression suite avoids with a fresh process ⇒ it needs a grammar extension (lean: `do: {"equip": …}`, `{"link": …}` and a `save-reload` step that restarts the run on the saved file); · frame rails for panels 27, 29, 31 (27 and 31 are covered by `DeviceEquipUiTests` / `DeviceLooksFrameRail` without a picture; 29 is the gallery's own frame) | — |
+
+##### ⭐ CE-11080 / CE-11081 AS BUILT — the device data the IG gateway sends *(ui, `2026-11-30`; handoff [`HANDOFF_UiIntegration_To_Ui_Device_And_Thermal_Data_For_Gateway.md`](../../blueprints/batches/HANDOFF_UiIntegration_To_Ui_Device_And_Thermal_Data_For_Gateway.md))*
+
+```mermaid
+classDiagram
+  class DeviceSensor { <<NEW component, id 107>> ViewSensor Mode }
+  class DeviceSensors { <<NEW, Fdp.Toolkits>> ModesOf(DeviceDefDto) · Of(w, device) · Step(modes, now, presses) · Follow(w, self, presses) }
+  class DeviceDefDto { <<existing>> + List~string~ Sensors }
+  class BinocularsBehavior { <<existing>> + SENSOR press → DeviceSensors.Follow }
+  class DeviceSources { <<NEW, Hrot.Look>> Of(w, device) → SourceLook }
+  class SourceLook { <<NEW>> Label · Short · SourceGlyph Glyph · Rgba Colour }
+  class PossessionStation { <<existing>> SourceLook(w, d) maps DeviceSources onto HudText / Color }
+  BinocularsBehavior --> DeviceSensors
+  DeviceSensors --> DeviceDefDto : the type's modes
+  DeviceSensors --> DeviceSensor : writes (self only, on change)
+  PossessionStation --> DeviceSources
+  DeviceSources --> SourceLook
+```
+*What the picture shows that the prose hid:* both rules now live below the raylib layer — the station only MAPS them — so the gateway (no `Hrot.Presentation`) sends the
+same label and the same sensor mode the 3-D station shows.
+
+| # | as built | note / deviation |
+|---|---|---|
+| CE-11080 | the view source's label / short name / glyph / colour is `Hrot.Look.Devices.DeviceSources.Of` (`SourceLook`, `SourceGlyph`, the kit's `Rgba` colours); `PossessionStation.SourceLook` maps it onto its FontAwesome glyphs and raylib colours | ⭐ `Hrot.Look` (the shared look library, no renderer reference — its rail), not Fdp.Toolkits: the rule reads `BehaviorNames` and `TkbEntityTypes` (Hrot) |
+| CE-11081 (D-71's DATA half) — ⚠ the Thermal binoculars (651) row is SUPERSEDED by the SENSOR SWITCH section below (merged into 641) | `DeviceSensor { ViewSensor Mode }` (component 107), written by the device's own logic through ONE rule `DeviceSensors.Follow` from its type's `DeviceDefDto.Sensors` (TKB data, in step order; the first is the start); a `SENSOR` button steps it, wrapping; absent = the eye. The new type **Thermal binoculars (651)**: the binoculars' behaviour + `SENSOR` (key O), `Sensors = Day, Thermal` | ⚠ **a component of its own, not the handoff's `DevicePose.Sensor`**: 📐 ≈ 40 device goldens hash `DevicePose`'s bytes, and a device with no modes must not move them — the component exists only on a type with modes. ⚠ the mode reuses the toolkit's viewer-sensor enum (D-158: "the viewer's sensor") — no fourth enum; ⭐ renamed `LaserSensor` → **`ViewSensor`** by Roslyn (71 references, 6 files), since it is now the device's sensor mode as well as the laser rule's input. ⏳ HROT's own view following it (D-71's VIEW half) is not built; ⚠ 649 was taken by backend's `Device_Rifle`, hence 651 |
+
+Rails: `DeviceSourcesTests.CE11080_*` (Hrot.Look.Tests — no UI) · `PossessionStationTests.DeviceView` (the strip unchanged) · `BinocularsBehaviorTests.CE11081_AThermalDevice_*` (Thermal after the press, Day after the next, the plain binoculars untouched, 0 B).
+
+##### ⭐ THE SENSOR SWITCH AS BUILT — one binoculars, night / thermal on the designator, the RWS and the missile sights *(ui, `2026-11-30`)*
+
+> 🔒 **User, verbatim:** *"Please merge the binoculars and thermal binoculars into one single device. We really do not need two. And please add the option (switching
+> button) of the night vision to the laser target designator. And please add the option of night vision and thermal view to the remote weapon station and to fire
+> control unit head up displays."*
+
+🖼 **[`mockups/devices-hud-sensor.svg`](mockups/devices-hud-sensor.svg)** *(panels 33–36, `scripts/gen-devices-sensor-mockup.py`)* — ① the SENSOR chip appended at the end of each HUD's
+row (the binoculars: alone, bottom-right), lit while not in DAY · ② the mode word in the station's shared VIEW label · ③ the view in that mode.
+
+```mermaid
+sequenceDiagram
+  participant B as a device behaviour (binoculars · designator · fire-control unit)
+  participant DS as DeviceSensors (Fdp.Toolkits)
+  participant C as DeviceSensor (component)
+  participant H as the device HUD
+  participant ST as PossessionStation (VIEW label)
+  participant SV as SensorView (MapInteractionPack)
+  B->>DS: Follow(w, self, moved) — after its press read
+  DS->>DS: the type's modes + its SENSOR index (TKB, once per type)
+  DS->>C: written only on a change, and only once off the first mode
+  H->>DS: ChipState(w, device) — lit out of DAY
+  ST->>DS: TryViewOf(w, bound) — the mode word
+  SV->>DS: Source = TryViewOf(w, bound) — the view's mode while looking through it
+```
+*What the picture shows that the prose hid:* ONE rule answers the behaviour, every HUD, the station's label and the view — no reader decides a device's mode itself, and the
+view follows the device without the device knowing there is a view.
+
+| device | `Sensors` | its SENSOR (key O) | note |
+|---|---|---|---|
+| **binoculars 641** | Day, Thermal | the 3rd button | ⭐ **the thermal binoculars (651) are MERGED in and gone** — 651 lived one day, on `ui` only; nothing references it |
+| laser designator 643 | Day, NightVision | the 5th (after RANGE) | its own 1 064 nm spot shows faintly under NV (D-159) — the laser rule unchanged |
+| ATGM sight 644 | Day, NightVision, Thermal | the 5th (after VIEW) | the fire-control unit's sight profile (`FireControlUnitHudGizmo`) |
+| RWS console 645 · lock-on missile units 647 / 648 | Day, NightVision, Thermal | the 8th (after TRACK) | the control-unit profile (`ControlUnitHudGizmo`): SENSOR closes the command row |
+| 9S415 box 646 | — | — | ⚠ left out: a 1960s manual-guidance box has no night channel |
+
+| ⭐ decision | why |
+|---|---|
+| a fresh device in its type's FIRST mode carries NO `DeviceSensor` (absent reads as that mode); written only once it leaves it | 📐 every device scenario's golden hashes its entities' components — a device nobody switches must record nothing new (`dv-sensor-switch` proves the switching, the rest stay byte-identical) |
+| the SENSOR button is found BY NAME (`DeviceSensors.ButtonName`), appended last on every type | the channels keep their indices (no behaviour, keymap or rail moved); the sight's is the 5th and the console's the 8th — one rule finds both |
+| ⭐ **D-71's VIEW half is BUILT**: `SensorView.Mode` is the device's mode while the view looks through a device that HAS modes, the user's own setting otherwise; F4 / the menu always set the USER's | a SENSOR button that changed nothing on screen would be a dead control; the user's setting returns when the view looks away (`SensorViewTests.D71_*`) |
+| the mode word sits in the station's shared VIEW label, not in each HUD | ⭐ one place every device passes through (by construction); each HUD only gains its chip |
+| ⭐ **a device's PARAMS may name its modes** (user: *"the parameters of the binocular could define whether the binocular supports different … sensor modes"*) — the binoculars' params gain `sensors` (`SensorSet`: `FromType` default · `Day` · `DayNightVision` · `DayThermal` · `DayNightVisionThermal`), recorded on `DeviceSensor.Set` at its first tick | the zoom's pattern (the type's steps, the params' `zoom`): the TYPE gives the default, the params override per device. ⭐ Recorded on the device, so every reader (the HUD chip, the view, the label) gets THIS device's modes from the one rule (`ModesOfDevice`); `Day` takes the switch away (no chip, no view mode). A named set, not a free list: the params editors show a drop-down and the strict read refuses a typo. Rail `BinocularsBehaviorTests.Sensor_TheBinocularsParams_*` |
+
+Rails: `BinocularsBehaviorTests.CE11081_TheBinoculars_*` · `DesignatorBehaviorTests.Sensor_*` · `FireControlUnitTests.Sensor_*` (sight + RWS) · the four HUD suites' `Sensor_TheSensorChip_IsDrawn_AndLitOutOfDay` ·
+`SensorViewTests.D71_*` · scenario **`dv-sensor-switch`** (binoculars DAY → THERMAL → DAY, the designator → NV, both HUDs' SENSOR chips).
 
 ##### Slice
 

@@ -131,6 +131,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "HROT|DPS") double PlacedAt() const { return Placed; }
 	UFUNCTION(BlueprintCallable, Category = "HROT|DPS") TArray<int32> EntityIds() const;
 	UFUNCTION(BlueprintCallable, Category = "HROT|DPS") AActor* ActorOf(int32 EntityId) const;
+	/** CE-11084: what the thermal view needs of an entity - its TKB type, its velocity (ENU m/s, the last EntityState), burning (PersonState) */
+	bool ThermalFacts(int32 EntityId, int64& OutType, FVector3d& OutVelocity, bool& bOutBurning) const;
 	/** U-19g: where an entity IS for a screen pick / mark (Unreal cm): a man's body centre (~1 m up), a vehicle's bounds centre, a body-less unit's anchor; false = not drawn / hidden */
 	bool CentreOf(int32 EntityId, FVector& OutUnreal) const;
 	/** U-19g: the entity's OWN body as a world box (Unreal cm): a man's skeletal meshes (feet -> head), a vehicle's mesh components (not attached actors, effects, a held rifle),

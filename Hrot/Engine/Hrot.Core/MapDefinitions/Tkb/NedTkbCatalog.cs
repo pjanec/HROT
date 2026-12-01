@@ -360,7 +360,9 @@ namespace Hrot.Map.Definitions.Tkb
                     {
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("ZOOM IN", "Equals", Fdp.Toolkit.Tkb.Domain.DeviceWheelRole.Up),
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("ZOOM OUT", "Minus", Fdp.Toolkit.Tkb.Domain.DeviceWheelRole.Down),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("SENSOR", "O"),   // ⭐ user 2026-11-30: one binoculars, with a thermal channel (the thermal binoculars merged in) — SENSOR steps DAY ⇄ THERMAL
                     },
+                    Sensors = { "Day", "Thermal" },
                     Magnifications = { 5f, 7f, 10f },
                     DefaultStep = 1,
                     Messages = { "TargetLocation" },
@@ -397,7 +399,9 @@ namespace Hrot.Map.Definitions.Tkb
                     {
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("POWER", "P"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("LASE", "L"),
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("CODE", "C"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("RANGE", "R"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("SENSOR", "O"),   // ⭐ user 2026-11-30: a night-vision channel — SENSOR steps DAY ⇄ NV
                     },
+                    Sensors = { "Day", "NightVision" },
                     Magnifications = { 10f },
                     Messages = { "TargetLocation" },
                 })
@@ -454,7 +458,9 @@ namespace Hrot.Map.Definitions.Tkb
                     {
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("POWER", "P"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("ARM", "A"),
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("FIRE", "F"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("VIEW", "V"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("SENSOR", "O"),   // ⭐ user 2026-11-30: the sight's night and thermal channels — SENSOR steps DAY → NV → THERMAL
                     },
+                    Sensors = { "Day", "NightVision", "Thermal" },
                     Magnifications = { 10f },
                 })
                 .HiddenFromPalette(TkbEntityTypes.Device_AtgmSight);
@@ -477,7 +483,9 @@ namespace Hrot.Map.Definitions.Tkb
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("TRACK", "T"),   // SD-S4d (D-174): lock the target under the cross
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Switch("MODE", 3, "G"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Switch("RNG", 2, "R"),
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("YAW"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("PITCH"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("SENSOR", "O"),   // ⭐ user 2026-11-30: the RWS's night and thermal cameras — SENSOR steps DAY → NV → THERMAL
                     },
+                    Sensors = { "Day", "NightVision", "Thermal" },
                     Magnifications = { 4f, 8f, 16f },
                     LockLossSeconds = 3f,
                 })
@@ -526,7 +534,9 @@ namespace Hrot.Map.Definitions.Tkb
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("TRACK", "T"),
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Switch("GUIDE", 2, "G"),
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("YAW"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("PITCH"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("SENSOR", "O"),   // ⭐ user 2026-11-30: the CLU's day / night / thermal channels (it shares the control-unit HUD) — SENSOR steps DAY → NV → THERMAL
                     },
+                    Sensors = { "Day", "NightVision", "Thermal" },
                     Magnifications = { 4f, 8f },
                 })
                 .HiddenFromPalette(type);

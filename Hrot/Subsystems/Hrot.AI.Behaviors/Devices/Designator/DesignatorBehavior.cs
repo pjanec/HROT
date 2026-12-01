@@ -98,8 +98,9 @@ namespace Hrot.AI.Behaviors.Devices.Designator
                 st.CoolSeconds = p.CoolSeconds > 0f ? p.CoolSeconds : DefaultCoolSeconds;
                 st.Ready = 1;
             }
-            Span<int> moved = stackalloc int[DesignatorChannels.Count];
+            Span<int> moved = stackalloc int[DevicePresses.Count];   // ⭐ the whole press table: the type's SENSOR button sits after the four channels
             DevicePressReader.Read(world, self, ref st.Presses, moved);   // ① (re-based on a new operator epoch, R7-11)
+            DeviceSensors.Follow(world, self, moved);   // ⭐ user 2026-11-30 — its night-vision channel: SENSOR steps DAY ⇄ NV (device state: acts in pause)
             bool live = Fdp.Toolkit.Replication.Attributes.FormAttributes.TimeAdvances(world);
             double now = Fdp.Toolkit.Combat.HitModel.Now(world);
 

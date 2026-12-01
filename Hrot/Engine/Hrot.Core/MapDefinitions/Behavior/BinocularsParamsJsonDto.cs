@@ -14,5 +14,9 @@ namespace Hrot.Map.Definitions.Behavior
 
         /// <summary>The starting magnification (×); 0 = the default step.</summary>
         public float Zoom;
+
+        /// <summary>⭐ user `2026-11-30` — the sensor modes THESE binoculars have (<c>sensors</c>: <c>Day</c> · <c>DayNightVision</c> · <c>DayThermal</c> ·
+        /// <c>DayNightVisionThermal</c>); absent / <c>FromType</c> = the type's (DAY ⇄ THERMAL). The SENSOR button steps them; <c>Day</c> takes the switch away.</summary>
+        public Fdp.Toolkit.Behavior.Devices.SensorSet Sensors;
     }
 }

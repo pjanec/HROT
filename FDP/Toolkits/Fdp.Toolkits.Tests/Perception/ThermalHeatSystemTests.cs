@@ -29,12 +29,6 @@ namespace Fdp.Toolkit.Perception.Tests
             return (w, e);
         }
 
-        private static void Step(EntityRepository w, ThermalHeatSystem sys, float dt = 0.1f)
-        {
-            sys.Execute(w, dt);
-            w.Bus.SwapBuffers();
-        }
-
         // ── ⭐ CE-4658 (thermal drivers TD-S2; DESIGN_Thermal_Drivers.md §4e) — HeatSourceSystem: the replicated DECISION and its times, written on a change.
         //    (The CE-3061 integration rails — heat built by running / by each shot — retired with the integration: the heat is now computed by every reader.)
 
@@ -191,32 +185,42 @@ namespace Fdp.Toolkit.Perception.Tests
         }
 
         /// <summary>
-        /// ⭐ <c>CE-1358</c> (DESIGN_Weapon_Layers §5k) — a hot STATION weapon carried in a vehicle (a door gun on its helicopter) warms the vehicle for the thermal
-        /// sensor; the hottest one counts and it goes once the gun cools. ⭐ CE-4659: a unit's OWN mounts are computed from WeaponAmmo's last burst
-        /// (<c>WeaponAmmoMirrorSystemTests.CE4659_*</c>), not here. 🔴 Red-proof: drop the station pass ⇒ the door gun's heat is never seen.
+        /// ⭐ <c>CE-1358</c> (DESIGN_Weapon_Layers §5k) + ⭐⭐ <c>CE-11083</c> — a hot STATION weapon carried in a vehicle (a door gun on its helicopter) warms the vehicle
+        /// for the thermal sensor, in CLOSED FORM from the station weapon's own <c>WeaponAmmo</c> burst record (<see cref="Fdp.Toolkit.Combat.BarrelHeat.At"/>, the rule a
+        /// unit's own mounts use): the hottest counts, it cools by the rule, and nothing is written per frame (⛔ <c>ThermalHeatSystem</c>'s copy retired). 0 B.
+        /// 🔴 Red-proof: <c>StationBarrelHeat</c> taking the FIRST passenger, not the hottest ⇒ 0.5 ⇒ red.
         /// </summary>
         [Fact]
-        public void CE1358_AHotStationWeapon_WarmsItsVehicle()
+        public void CE11083_AHotStationWeapon_WarmsItsVehicle_InClosedForm()
         {
             var (w, e) = World();
-            w.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponState>();
-            w.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
-            var sys = new ThermalHeatSystem();
+            w.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponAmmo>();
+            w.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            Entity Gun(float heat, double lastShot)
+            {
+                var g = w.CreateEntity();
+                var ammo = Fdp.Toolkit.Combat.Components.WeaponAmmo.Empty();
+                ammo.Count = 1;
+                ammo.SetBurst(0, 10, lastShot - 1.0, lastShot, heat, 0.1f);   // cools 0.1 a second
+                w.AddComponent(g, ammo);
+                return g;
+            }
+            var other = Gun(0.5f, 10.0);
+            var doorGun = Gun(0.9f, 10.0);
+            var buf = new Fdp.Toolkit.Behavior.Components.PassengerBuffer { Count = 2 };
+            buf.Passengers[0] = other; buf.Passengers[1] = doorGun;
+            w.AddComponent(e, buf);
 
-            var doorGun = w.CreateEntity();
-            w.AddComponent(doorGun, new Fdp.Toolkit.Combat.Components.WeaponState { Heat = 0.9f });
-            w.AddComponent(doorGun, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = e });
-            var other = w.CreateEntity();
-            w.AddComponent(other, new Fdp.Toolkit.Combat.Components.WeaponState { Heat = 0.5f });
-            w.AddComponent(other, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = e });
-            Step(w, sys, 0f);
+            Assert.Equal(0.9f, ThermalDriversOps.StationBarrelHeat(w, e, 10.0), 3);            // the hottest
+            Assert.Equal(0.6f, ThermalDriversOps.StationBarrelHeat(w, e, 13.0), 3);            // cooled by the rule (0.9 − 3 × 0.1)
+            Assert.Equal(0f, ThermalDriversOps.StationBarrelHeat(w, e, 30.0), 3);              // cold
+            Assert.Equal(0f, ThermalDriversOps.StationBarrelHeat(w, other, 10.0), 3);           // a gun carries none
             var t = w.GetComponentRO<ThermalState>(e);
-            Assert.Equal(0.9f, t.BarrelHeat, 3);
-            Assert.Equal(0.3f + 0.9f * 0.7f, ThermalDriversOps.Signature(in t, default, 0f, 0.0, t.BarrelHeat), 3);   // the barrel is hotter than the cold body
-
-            w.GetComponentRW<Fdp.Toolkit.Combat.Components.WeaponState>(doorGun).Heat = 0f;   // it cooled
-            Step(w, sys, 0f);
-            Assert.Equal(0.5f, w.GetComponentRO<ThermalState>(e).BarrelHeat, 3);
+            float barrel = ThermalDriversOps.StationBarrelHeat(w, e, 10.0);
+            Assert.Equal(0.3f + 0.9f * 0.7f, ThermalDriversOps.Signature(in t, default, 0f, 0.0, barrel), 3);   // the barrel is hotter than the cold body
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 100; i++) barrel = ThermalDriversOps.StationBarrelHeat(w, e, 10.0 + i * 0.01);
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
         }
     }
 }

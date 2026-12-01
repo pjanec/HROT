@@ -7,6 +7,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "HrotDpsDevices.h"
 #include "HrotDpsStation.generated.h"
 
 /** one weapon line of OwnUnit.Ammo */
@@ -61,7 +62,6 @@ struct FHrotDpsControl
 	UPROPERTY(BlueprintReadWrite, Category = "HROT|Player") int32 UseTarget = 0;
 	UPROPERTY(BlueprintReadWrite, Category = "HROT|Player") uint8 Verb = 0;      // the contract's UseVerb this press names (0 = None = the primary)
 	UPROPERTY(BlueprintReadWrite, Category = "HROT|Player") uint8 Lean = 0;      // 0 none, 1 left, 2 right
-	UPROPERTY(BlueprintReadWrite, Category = "HROT|Player") bool bBinoculars = false;
 	UPROPERTY(BlueprintReadWrite, Category = "HROT|Player") FVector AimPoint = FVector::ZeroVector;   // m, ENU
 	UPROPERTY(BlueprintReadWrite, Category = "HROT|Player") FVector LookFrom = FVector::ZeroVector;   // m, ENU
 	UPROPERTY(BlueprintReadWrite, Category = "HROT|Player") FVector LookDir = FVector::ForwardVector;
@@ -78,7 +78,7 @@ public:
 	/** subscribes the player topics (after UHrotDpsWorld::Start joined the station); idempotent */
 	UFUNCTION(BlueprintCallable, Category = "HROT|Player") void Connect();
 	/** the DPS client was restarted (UHrotDpsWorld::Start): subscribe again on the fresh one, the same ClientId */
-	void Reconnect() { Subs.Reset(); Connect(); }
+	void Reconnect() { Subs.Reset(); Devs.ResetSession(); Connect(); }
 	/** asks to play unit UnitId (an offer's Id) — JoinRequest, Kind Unit */
 	UFUNCTION(BlueprintCallable, Category = "HROT|Player") void Join(int32 UnitId);
 	/** lets the unit go (Esc) — Leave; the unit returns to its AI */
@@ -102,6 +102,21 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "HROT|Player") FString OfferName(int32 Id) const
 	{ for (const FOffer& O : Offers) if (O.Id == Id) return O.Name + (O.bFree ? TEXT(" (free)") : TEXT(" (taken)")); return FString(); }
 	UFUNCTION(BlueprintCallable, Category = "HROT|Player", meta = (WorldContext = "WorldContext")) static UHrotDpsStation* ForWorld(UObject* WorldContext) { return Get(WorldContext); }
+
+	/** CE-11079: the seat's devices, the view through one, its HUD and the lasers (DD-037) — read by the camera pawn and the HUD */
+	const FHrotDpsDevices& Devices() const { return Devs; }
+	FHrotDpsDevices& Devices() { return Devs; }
+	// the same for scripts (scripts/unreal/hrot_device_check.py)
+	UFUNCTION(BlueprintCallable, Category = "HROT|Player") TArray<int32> DeviceIds() const { TArray<int32> R; for (const FHrotDpsDevices::FDevice& D : Devs.Devices) R.Add(D.Id); return R; }
+	UFUNCTION(BlueprintCallable, Category = "HROT|Player") int32 ViewedDevice() const { return Devs.Viewed; }
+	UFUNCTION(BlueprintCallable, Category = "HROT|Player") bool HasDeviceView() const { return Devs.BoundView() != nullptr; }
+	UFUNCTION(BlueprintCallable, Category = "HROT|Player") int32 DeviceHudPrimitives() const { return Devs.HasHud() ? Devs.Hud.Num() : 0; }
+	UFUNCTION(BlueprintCallable, Category = "HROT|Player") int32 DeviceHudZones() const { return Devs.HasHud() ? Devs.Buttons.Num() : 0; }
+	UFUNCTION(BlueprintCallable, Category = "HROT|Player") int32 DeviceSensor() const { return Devs.Sensor(); }
+	UFUNCTION(BlueprintCallable, Category = "HROT|Player") int32 LaserCount() const { return Devs.Lasers.Num(); }
+	/** the device's element table as "kind:index:name" */
+	UFUNCTION(BlueprintCallable, Category = "HROT|Player") TArray<FString> DeviceElements(int32 DeviceId) const
+	{ TArray<FString> R; if (const TArray<FHrotDpsDevices::FElement>* E = Devs.ElementsOf(DeviceId)) for (const FHrotDpsDevices::FElement& X : *E) R.Add(FString::Printf(TEXT("%d:%d:%s"), X.Kind, X.Index, *X.Name)); return R; }
 
 	// OwnUnit — what the HUD shows
 	UFUNCTION(BlueprintCallable, Category = "HROT|Player") float Health() const { return OwnHealth; }
@@ -155,4 +170,11 @@ private:
 	void OnDetonation(const struct FHrotDpsSample& S);
 	void OnManDowned(const struct FHrotDpsSample& S);
 	FString LastUseLine;
+	FHrotDpsDevices Devs;
+	int32 LoggedDevices = -1, LoggedViewed = 0;
+	// CE-11079: the lasers, camera-facing ribbons of M_HrotGizmoLine (the gizmos' material: vertex colour, alpha = HROT's brightness)
+	TWeakObjectPtr<class UProceduralMeshComponent> LaserMesh;
+	TArray<FVector> LzVerts; TArray<FVector> LzNormals; TArray<int32> LzTris; TArray<FVector2D> LzUv; TArray<FColor> LzCols;
+	int32 LzSectionVerts = -1, LoggedLasers = -1;
+	void DrawLasers();
 };

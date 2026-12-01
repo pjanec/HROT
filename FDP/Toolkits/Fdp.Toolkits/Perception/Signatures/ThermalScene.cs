@@ -65,6 +65,46 @@ namespace Fdp.Toolkit.Perception.Signatures
             }
         }
 
+        // ---- ⭐ CE-11082 (handoff HANDOFF_UiIntegration_To_Ui_Device_And_Thermal_Data_For_Gateway.md; DESIGN_Sensor_View §5) — ONE rule per fact, out of the raylib layer ----------
+
+        /// <summary>⭐ CE-11082 ① — THE air °C of the thermal scene: the air at the GROUND below the sample (<see cref="Weather.WeatherSample.GroundTemperatureC"/>), where the
+        /// scene's things are — never the sample's own height (a camera 300 m up would read 2 K colder). The 3-D view, the AI's background and the IG gateway call this.</summary>
+        public static float AirC(in Weather.WeatherSample s) => s.GroundTemperatureC;
+
+        /// <summary>⭐ CE-11082 ② — the default class of a ground SURFACE (a <c>surfaceThermalClasses</c> key: <c>ground</c> bare ground with no surface · <c>open</c> a field ·
+        /// <c>scrub</c> · <c>forest</c> · <c>water</c>) when the terrain's library names none.</summary>
+        public static string DefaultSurfaceClass(string surface) => surface switch
+        {
+            "open" or "scrub" => "grass",
+            "forest" => "dense-vegetation",
+            "water" => "water",
+            _ => "soil-dry",   // "ground": bare ground
+        };
+
+        /// <summary>⭐ CE-11082 ② — THE class of a ground surface: the terrain's own <c>materials.json</c> <c>surfaceThermalClasses</c> (R-5065), else
+        /// <see cref="DefaultSurfaceClass"/>. ONE table for the AI's background grid and the 3-D map's terrain codes (the shader's codes are mapped through it).</summary>
+        public static ThermalClassId SurfaceClass(Terrain.TerrainMaterialLibrary? materials, string surface)
+            => FromName(materials?.SurfaceThermalClass(surface) ?? DefaultSurfaceClass(surface));
+
+        /// <summary>⭐ CE-11082 ③ (DESIGN_Sensor_View §5b, TH-5) — K above the ground a fully warm heat mark reads: a vehicle's stand, a burned area, a body's imprint.</summary>
+        public const float StandMarkK = 15f, BurnedMarkK = 30f, ImprintMarkK = 6f;
+
+        /// <summary>⭐ CE-11082 ③ — the share of a stand's rise its cool part carries; its hot third (the engine's end) carries all of it.</summary>
+        public const float StandCoolShare = 0.6f;
+
+        /// <summary>⭐ CE-11082 ③ — the K of a heat mark of <paramref name="kind"/> when fully warm (× <see cref="ThermalDriversOps.MarkWarmth"/> = its rise).</summary>
+        public static float MarkRiseK(Terrain.HeatMarkKind kind) => kind switch
+        {
+            Terrain.HeatMarkKind.VehicleStand => StandMarkK,
+            Terrain.HeatMarkKind.BurnedArea => BurnedMarkK,
+            Terrain.HeatMarkKind.BodyImprint => ImprintMarkK,
+            _ => 0f,
+        };
+
+        /// <summary>⭐ CE-11082 ③ (DESIGN_Sensor_View §5b) — what an effect reads above the air in the heat picture (K): a cloud's puff, a decal or a mark, smoke,
+        /// an explosion's dust, a flare's trail, a fire's soot (hot gas), and a body no unit owns (a far crowd body, a rope, a load — about body-warm).</summary>
+        public const float CloudRiseK = 1f, DecalRiseK = 3f, SmokeRiseK = 5f, DustRiseK = 20f, FlareTrailRiseK = 40f, SootRiseK = 80f, UnownedBodyRiseK = 6f;
+
         // ---- the day's forcing ---------------------------------------------------------------------------------------------------------------------------------------------------
 
         /// <summary>

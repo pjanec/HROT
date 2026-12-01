@@ -8,6 +8,13 @@
 #include "Engine/World.h"
 #include "HAL/PlatformTime.h"
 #include "Math/RandomStream.h"
+#include "HrotCards.h"
+#include "ProceduralMeshComponent.h"
+#include "Materials/MaterialInterface.h"
+#include "UObject/SoftObjectPath.h"
+#include "GameFramework/PlayerController.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Engine/GameViewportClient.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogHrotDpsStation, Log, All);
 
@@ -48,6 +55,23 @@ void UHrotDpsStation::Connect()
 	Sub(TEXT("DPS_OwnUnit"), &UHrotDpsStation::OnOwnUnit);
 	Sub(TEXT("DPS_Detonation"), &UHrotDpsStation::OnDetonation);
 	Sub(TEXT("DPS_ManDowned"), &UHrotDpsStation::OnManDowned);
+	// CE-11079 (DD-037): the seat's devices; Laser is the world's
+	Subs.Add({ TEXT("DPS_DeviceList"), C.Subscribe(TEXT("DPS_DeviceList"), [this](const FHrotDpsSample& S)
+	{
+		Devs.OnList(S.Data, S.bValid);
+		if (S.bValid && Devs.Devices.Num() != LoggedDevices)
+		{
+			LoggedDevices = Devs.Devices.Num();
+			FString L; for (const FHrotDpsDevices::FDevice& D : Devs.Devices) L += FString::Printf(TEXT(" %d '%s' (type %lld, sensors %d, mode %d)"), D.Id, *D.Label, D.Type, D.SensorMask, D.Mode);
+			UE_LOG(LogHrotDpsStation, Display, TEXT("devices: %d:%s; %d element tables"), LoggedDevices, *L, Devs.Types.Num());
+		}
+	}) });
+	Subs.Add({ TEXT("DPS_DeviceView"), C.Subscribe(TEXT("DPS_DeviceView"), [this](const FHrotDpsSample& S) { Devs.OnView(S.Data, S.bValid, S.bAlive); }) });
+	Subs.Add({ TEXT("DPS_DeviceHud"), C.Subscribe(TEXT("DPS_DeviceHud"), [this](const FHrotDpsSample& S) { Devs.OnHud(S.Data, S.bValid); }) });
+	Subs.Add({ TEXT("DPS_Laser"), C.Subscribe(TEXT("DPS_Laser"), [this](const FHrotDpsSample& S)
+	{
+		Devs.OnLaser(S.Data, S.bValid, S.bAlive, S.Data ? static_cast<const SimNetGateway_Protocol_DdsPlayer_Laser*>(S.Data)->EmitterId : 0);
+	}) });
 	UE_LOG(LogHrotDpsStation, Display, TEXT("player station: client %llx"), ClientId);
 }
 
@@ -79,6 +103,7 @@ void UHrotDpsStation::Leave()
 	L.Seq = ++LeaveSeq;
 	L.ClientId = ClientId;
 	Requested = 0;
+	Devs.ResetSession();   // the gateway forgets the press counters when the player leaves (DD-037)
 	if (UHrotDpsSubsystem* Dps = GEngine->GetEngineSubsystem<UHrotDpsSubsystem>()) Dps->Client().Write(TEXT("DPS_Leave"), &L);
 	UE_LOG(LogHrotDpsStation, Display, TEXT("leave"));
 }
@@ -100,7 +125,18 @@ void UHrotDpsStation::Send(const FHrotDpsControl& F)
 	C.AimPoint = { F.AimPoint.X, F.AimPoint.Y, F.AimPoint.Z };
 	C.ShotSeq = F.ShotSeq; C.ShotTarget = F.ShotTarget; C.CancelSeq = F.CancelSeq; C.AmmoSeq = F.AmmoSeq;
 	C.UseSeq = F.UseSeq; C.UseVerb = 0; C.UseTarget = F.UseTarget; C.Verb = SimNetGateway_Protocol_DdsPlayer_UseVerb(F.Verb);
-	C.Lean = F.Lean; C.Binoculars = F.bBinoculars ? 1 : 0; C.FirePref = F.FirePref;
+	C.Lean = F.Lean; C.Binoculars = 0; C.FirePref = F.FirePref;   // CE-11079: HROT removed the binoculars level - binoculars are a device (ViewedDevice)
+	// CE-11079 (DD-037): the device looked through and the element press counters (the 8 most recently pressed)
+	C.ViewedDevice = Devs.Viewed;
+	SimNetGateway_Protocol_DdsPlayer_DevicePress Presses[8] = {};
+	TArray<HrotDpsDevice::FPress> Latest; Devs.Presses.Latest(Latest, 8);
+	for (int32 I = 0; I < Latest.Num(); ++I)
+	{
+		Presses[I].DeviceId = Latest[I].Device; Presses[I].Kind = SimNetGateway_Protocol_DdsPlayer_DeviceElementKind(Latest[I].Kind);
+		Presses[I].Element = Latest[I].Element; Presses[I].PressCount = Latest[I].Count;
+	}
+	C.DevicePresses._maximum = 8; C.DevicePresses._length = uint32(Latest.Num()); C.DevicePresses._buffer = Latest.Num() ? Presses : nullptr; C.DevicePresses._release = false;
+	if (Devs.Viewed != LoggedViewed) { LoggedViewed = Devs.Viewed; UE_LOG(LogHrotDpsStation, Display, TEXT("view through device %d"), Devs.Viewed); }
 	C.LookFrom = { F.LookFrom.X, F.LookFrom.Y, F.LookFrom.Z };
 	C.LookDir = { float(F.LookDir.X), float(F.LookDir.Y), float(F.LookDir.Z) };
 	C.ClientId = ClientId;
@@ -124,6 +160,7 @@ void UHrotDpsStation::OnSlot(const FHrotDpsSample& S)
 	if (!S.bValid) { if (!S.bAlive) bSlot = false; return; }
 	const FSlotS& D = *static_cast<const FSlotS*>(S.Data);
 	const uint8 Was = State;
+	if (D.UnitId != SlotUnit) Devs.Viewed = 0;   // CE-11079: another unit (a seat switch, a death): back to the eye
 	bSlot = true; State = uint8(D.State); SlotUnit = D.UnitId; Reason = UTF8_TO_TCHAR(D.Reason);
 	Offers.Reset();
 	for (uint32 I = 0; I < D.Offers._length; ++I)
@@ -212,4 +249,124 @@ void UHrotDpsStation::Tick(float)
 	CSV_SCOPED_TIMING_STAT(HrotDps, Station);
 	const double T = Now();
 	Hits.RemoveAll([T](const FHit& H) { return T - H.At > 2.0; });   // HitFeedback.ArcSeconds
+	DrawLasers();
 }
+
+// ───────────────────────── CE-11079: the lasers (DD-037; HROT's LaserVisibility, its map draws them the same way) ─────────────────────────
+// A beam runs Origin -> Points[0] -> Points[1] ... (or MaxRangeM along Direction with no point), each leg fading exp(-d / FadeLengthM) along the
+// distance travelled, BeamX at the origin = the alpha of a 1.6 px beam (6 pieces a leg, as HROT draws it); a spot is a small glow of SpotX. X is
+// the VIEWER's sensor: the bound device's, else the eye - so a 1 064 nm designator is invisible to the eye and faint in night vision.
+void UHrotDpsStation::DrawLasers()
+{
+	UWorld* W = GetWorld();
+	UHrotDpsWorld* Dw = UHrotDpsWorld::Get(this);
+	if (!W || !Dw) return;
+	UProceduralMeshComponent* Mesh = LaserMesh.Get();
+	if (Devs.Lasers.Num() == 0 && !Mesh) return;
+	if (Devs.Lasers.Num() != LoggedLasers)
+	{
+		LoggedLasers = Devs.Lasers.Num();
+		FString L; for (const TPair<int32, FHrotDpsDevices::FLaser>& It : Devs.Lasers) L += FString::Printf(TEXT(" %d (band %d, %d spots, beam eye/night/thermal %.2f/%.2f/%.2f%s)"), It.Key, It.Value.Band, It.Value.Spots.Num(),
+			It.Value.BeamEye, It.Value.BeamNight, It.Value.BeamThermal, It.Value.bPreview ? TEXT(", preview") : TEXT(""));
+		UE_LOG(LogHrotDpsStation, Display, TEXT("lasers on: %d%s"), LoggedLasers, *L);
+	}
+	if (!Mesh)
+	{
+		FActorSpawnParameters P; P.ObjectFlags |= RF_Transient; P.Name = MakeUniqueObjectName(W, AActor::StaticClass(), TEXT("HrotLasers"));
+		AActor* Holder = W->SpawnActor<AActor>(AActor::StaticClass(), FTransform::Identity, P);
+		if (!Holder) return;
+		Mesh = NewObject<UProceduralMeshComponent>(Holder, TEXT("Beams"));
+		Holder->SetRootComponent(Mesh);
+		Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision); Mesh->SetGenerateOverlapEvents(false); Mesh->SetCanEverAffectNavigation(false);
+		Mesh->SetCastShadow(false); Mesh->bVisibleInRayTracing = false; Mesh->bVisibleInReflectionCaptures = false; Mesh->bVisibleInRealTimeSkyCaptures = false; Mesh->bReceivesDecals = false;
+		Mesh->RegisterComponent();
+		Mesh->SetMaterial(0, Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Hrot/Fx/Labels/M_HrotGizmoLine.M_HrotGizmoLine")).TryLoad()));
+		LaserMesh = Mesh;
+	}
+	FVector Cam = FVector::ZeroVector; float TanHalf = 1.f, ViewW = 1280.f;
+	if (APlayerController* PC = W->GetFirstPlayerController(); PC && PC->PlayerCameraManager)
+	{
+		Cam = PC->PlayerCameraManager->GetCameraLocation();
+		TanHalf = FMath::Tan(FMath::DegreesToRadians(PC->PlayerCameraManager->GetFOVAngle()) * 0.5f);
+		FVector2D S; if (UGameViewportClient* G = W->GetGameViewport()) { G->GetViewportSize(S); if (S.X > 0) ViewW = float(S.X); }
+	}
+	LzVerts.Reset(); LzNormals.Reset(); LzTris.Reset(); LzUv.Reset(); LzCols.Reset();
+	auto Ribbon = [&](const FVector& A, const FVector& B, const FColor& Col, float Px)
+	{
+		const FVector Across = FVector::CrossProduct(B - A, (A + B) * 0.5 - Cam).GetSafeNormal();
+		if (Across.IsNearlyZero()) return;
+		const float Ha = HrotCards::PxToCm(Px * 0.5f + 1.f, float(FVector::Dist(A, Cam)), TanHalf, ViewW), Hb = HrotCards::PxToCm(Px * 0.5f + 1.f, float(FVector::Dist(B, Cam)), TanHalf, ViewW);
+		const int32 V0 = LzVerts.Num();
+		LzVerts.Add(A + Across * Ha); LzVerts.Add(A - Across * Ha); LzVerts.Add(B + Across * Hb); LzVerts.Add(B - Across * Hb);
+		for (int32 K = 0; K < 4; K++) { LzNormals.Add(FVector::UpVector); LzCols.Add(Col); LzUv.Add(FVector2D(Px, (K & 1) ? -1.0 : 1.0)); }
+		LzTris.Append({ V0, V0 + 1, V0 + 2, V0 + 2, V0 + 1, V0 + 3 });
+	};
+	auto Alpha = [](float B) { return uint8(FMath::Clamp(FMath::RoundToInt(B * 255.f), 0, 255)); };
+	const uint8 Sensor = Devs.Sensor();
+	constexpr int32 Pieces = 6;
+	for (const TPair<int32, FHrotDpsDevices::FLaser>& It : Devs.Lasers)
+	{
+		const FHrotDpsDevices::FLaser& L = It.Value;
+		const FColor Hue = L.Band == 0 ? FColor(40, 255, 60) : FColor(255, 255, 255);   // band 0 (visible) green, any other white
+		const float Beam = HrotDpsDevice::ForSensor(Sensor, L.BeamEye, L.BeamNight, L.BeamThermal);
+		TArray<FVector3d, TInlineAllocator<5>> Path; Path.Add(L.Origin);
+		for (const FHrotDpsDevices::FSpot& S : L.Spots) Path.Add(S.At);
+		if (Path.Num() == 1) Path.Add(L.Origin + FVector3d(L.Direction).GetSafeNormal() * double(FMath::Max(1.f, L.MaxRangeM)));
+		double Travel = 0;
+		if (Beam > 0.f)
+			for (int32 I = 0; I + 1 < Path.Num(); ++I)
+			{
+				const double Leg = FVector3d::Dist(Path[I], Path[I + 1]);
+				for (int32 K = 0; K < Pieces; ++K)
+				{
+					const double T0 = double(K) / Pieces, T1 = double(K + 1) / Pieces;
+					const float A = Beam * HrotDpsDevice::Fade(float(Travel + Leg * (T0 + T1) * 0.5), L.FadeLengthM);
+					if (A < 1.f / 255.f) continue;
+					FColor C = Hue; C.A = Alpha(A);
+					Ribbon(Dw->EnuMToUnreal(FVector(FMath::Lerp(Path[I], Path[I + 1], T0))), Dw->EnuMToUnreal(FVector(FMath::Lerp(Path[I], Path[I + 1], T1))), C, 1.6f);
+				}
+				Travel += Leg;
+			}
+		for (const FHrotDpsDevices::FSpot& S : L.Spots)   // the spot's glow: a short fat ribbon across the view at the spot (8 px)
+		{
+			const float A = HrotDpsDevice::ForSensor(Sensor, S.Eye, S.Night, S.Thermal);
+			if (A < 1.f / 255.f) continue;
+			const FVector At = Dw->EnuMToUnreal(FVector(S.At));
+			const FVector SpotAcross = FVector::CrossProduct(At - Cam, FVector::UpVector).GetSafeNormal();
+			const float R = HrotCards::PxToCm(4.f, float(FVector::Dist(At, Cam)), TanHalf, ViewW);
+			FColor C = Hue; C.A = Alpha(A);
+			Ribbon(At - SpotAcross * R, At + SpotAcross * R, C, 8.f);
+		}
+	}
+	if (LzVerts.Num() == 0) { Mesh->ClearMeshSection(0); LzSectionVerts = -1; }
+	else if (LzVerts.Num() == LzSectionVerts) Mesh->UpdateMeshSection(0, LzVerts, LzNormals, LzUv, LzCols, TArray<FProcMeshTangent>());
+	else { Mesh->CreateMeshSection(0, LzVerts, LzTris, LzNormals, LzUv, LzCols, TArray<FProcMeshTangent>(), false); LzSectionVerts = LzVerts.Num(); }
+}
+
+// ── CE-11079: console - the devices for a live check without a keyboard (hrot.dev.state / next / press / click) ──
+static UHrotDpsStation* DevStation(UWorld* W) { return W ? W->GetSubsystem<UHrotDpsStation>() : nullptr; }
+static FAutoConsoleCommandWithWorldAndArgs GDevState(TEXT("hrot.dev.state"), TEXT("CE-11079: log the seat's devices, the view, the HUD and the lasers"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>&, UWorld* W)
+	{
+		const UHrotDpsStation* St = DevStation(W);
+		if (!St) return;
+		const FHrotDpsDevices& D = St->Devices();
+		FString L; for (const FHrotDpsDevices::FDevice& X : D.Devices) L += FString::Printf(TEXT(" %d '%s'/'%s' type %lld mask %d mode %d;"), X.Id, *X.Label, *X.Short, X.Type, X.SensorMask, X.Mode);
+		UE_LOG(LogHrotDpsStation, Display, TEXT("[HROT-DEV] devices%s viewed %d"), *L, D.Viewed);
+		for (const TPair<int64, TArray<FHrotDpsDevices::FElement>>& T : D.Types)
+		{
+			FString E; for (const FHrotDpsDevices::FElement& X : T.Value) E += FString::Printf(TEXT(" [%s k%d i%d key '%s' wheel %d]"), *X.Name, X.Kind, X.Index, *X.Hotkey, X.Wheel);
+			UE_LOG(LogHrotDpsStation, Display, TEXT("[HROT-DEV] type %lld:%s"), T.Key, *E);
+		}
+		const FHrotDpsDevices::FView& V = D.View;
+		UE_LOG(LogHrotDpsStation, Display, TEXT("[HROT-DEV] view valid %d device %d at (%.2f, %.2f, %.2f) fov %.2f sensor %d mag %.1f"), V.bValid ? 1 : 0, V.DeviceId, V.Position.X, V.Position.Y, V.Position.Z, V.FovDeg, V.Sensor, V.Magnification);
+		FString B; for (const HrotDpsDevice::FButton& X : D.Buttons) B += FString::Printf(TEXT(" [k%d e%d (%.0f,%.0f %.0fx%.0f) s%d]"), X.Kind, X.Element, X.X, X.Y, X.W, X.H, X.State);
+		int32 Texts = 0; FString T; for (const FHrotDpsDevices::FHudPrim& P : D.Hud) if (P.Shape == 5 && Texts++ < 12) T += TEXT(" '") + P.Text + TEXT("'");
+		UE_LOG(LogHrotDpsStation, Display, TEXT("[HROT-DEV] hud device %d: %d primitives (rev %u), texts%s; %d zones%s"), D.HudDevice, D.Hud.Num(), D.HudRevision, *T, D.Buttons.Num(), *B);
+		for (const TPair<int32, FHrotDpsDevices::FLaser>& It : D.Lasers)
+		{
+			const FHrotDpsDevices::FLaser& X = It.Value;
+			FString S; for (const FHrotDpsDevices::FSpot& P : X.Spots) S += FString::Printf(TEXT(" (%.1f, %.1f, %.1f) r %.0f spot %.2f/%.2f/%.2f"), P.At.X, P.At.Y, P.At.Z, P.RangeM, P.Eye, P.Night, P.Thermal);
+			UE_LOG(LogHrotDpsStation, Display, TEXT("[HROT-DEV] laser %d band %d preview %d beam %.2f/%.2f/%.2f fade %.0f max %.0f:%s"), X.Id, X.Band, X.bPreview ? 1 : 0, X.BeamEye, X.BeamNight, X.BeamThermal, X.FadeLengthM, X.MaxRangeM, *S);
+		}
+	}));

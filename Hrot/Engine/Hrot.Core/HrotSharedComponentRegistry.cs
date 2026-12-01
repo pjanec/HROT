@@ -277,6 +277,7 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceInfo>();   // ⭐ Simulated devices S1a — the device marker
         world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceInput>();  // ⭐ S1b-2 — the newest frame a device took
         world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DevicePose>();   // ⭐ S1b-3 — where a device points, relative to its mount
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceSensor>();   // ⭐ CE-11081 — a device optic's sensor mode (only on a type with modes)
         world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.LaserPointing>();   // ⭐ S1c — a device's laser as its logic points it
         world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.LaserSpot>();       // ⭐ S1c — where it lands (the muscle's LaserSpotSystem writes it)
         world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DevicePanel>();     // ⭐ S1c — a device's generic panel outputs, on change

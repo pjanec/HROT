@@ -77,7 +77,7 @@ public static class EqsSolverStartup
     {
         if (simulation is null) throw new ArgumentNullException(nameof(simulation));
         simulation.Add(new Fdp.Toolkit.Perception.Signatures.HeatSourceSystem());    // ⭐ CE-4658 — the engine / body decision (dtHeatSource), on the node that moves it
-        simulation.Add(new Fdp.Toolkit.Perception.Signatures.ThermalHeatSystem());   // the barrel only, until CE-4659
+        // ⭐ CE-11083 — ThermalHeatSystem retired: a station weapon's barrel is computed by every reader in closed form (ThermalDriversOps.StationBarrelHeat)
         simulation.Add(new Fdp.Toolkit.Perception.Signatures.SoundEmissionSystem());   // CE-3062
     }
 

@@ -113,7 +113,8 @@ namespace Hrot.SimHost.Tests
             Assert.True(d.FireControl);
             Assert.Equal(FireControlUnitBehavior.TestSeconds, d.TestSeconds);
             Assert.Equal(FireControlUnitBehavior.Magnification, d.Magnifications[0]);
-            Assert.Equal(FireControlUnitChannels.Count, d.CountOf(DeviceElementKind.Button));
+            Assert.Equal(FireControlUnitChannels.Count + 1, d.CountOf(DeviceElementKind.Button));   // ⭐ user 2026-11-30 — + SENSOR, appended last
+            Assert.Equal(FireControlUnitChannels.Count, d.ButtonOf(Fdp.Toolkit.Behavior.Devices.DeviceSensors.ButtonName));
             Assert.Equal(FireControlUnitChannels.Power, d.ButtonOf("POWER"));
             Assert.Equal(FireControlUnitChannels.Arm, d.ButtonOf("ARM"));
             Assert.Equal(FireControlUnitChannels.Fire, d.ButtonOf("FIRE"));
@@ -463,7 +464,8 @@ namespace Hrot.SimHost.Tests
             Assert.False(tkb.GetByType(TkbEntityTypes.Device_AtgmSight)!.GetDescriptor<DeviceDefDto>()!.ControlUnit);
             Assert.Equal(FireControlUnitConsole.TestSeconds, d.TestSeconds);
             Assert.Equal(FireControlUnitConsole.ZoomSteps, d.Magnifications.ToArray());
-            Assert.Equal(ControlUnitChannels.Count, d.CountOf(DeviceElementKind.Button));
+            Assert.Equal(ControlUnitChannels.Count + 1, d.CountOf(DeviceElementKind.Button));   // ⭐ user 2026-11-30 — + SENSOR, appended last
+            Assert.Equal(ControlUnitChannels.Count, d.ButtonOf(Fdp.Toolkit.Behavior.Devices.DeviceSensors.ButtonName));
             Assert.Equal(ControlUnitChannels.Power, d.ButtonOf("POWER"));
             Assert.Equal(ControlUnitChannels.Arm, d.ButtonOf("ARM"));
             Assert.Equal(ControlUnitChannels.Fire, d.ButtonOf("FIRE"));
@@ -1017,5 +1019,36 @@ namespace Hrot.SimHost.Tests
             for (int i = 0; i < 60; i++) Step();
             Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
         }
-    }
+    
+        /// <summary>⭐ user `2026-11-30` (*"add the option of night vision and thermal view to the remote weapon station and to fire control unit head up displays"*) — the ATGM sight
+        /// (644, its SENSOR the 5th button) and the RWS console (645, the 8th) step DAY → NV → THERMAL → DAY, powered or not (the device's own state), and a view through either
+        /// shows it (<see cref="DeviceSensors.TryViewOf"/>). 🔴 Red-proof: the <c>DeviceSensors.Follow</c> call removed from <c>FireControlUnitBehavior.Tick</c> ⇒ stays DAY ⇒ red.</summary>
+        [Fact]
+        public void Sensor_TheSightAndTheRwsConsole_StepDayNightVisionThermal()
+        {
+            using (var r = new Rig())
+            {
+                int sensor = DeviceSensors.ButtonOf(r.W, TkbEntityTypes.Device_AtgmSight);
+                Assert.Equal(FireControlUnitChannels.Count, sensor);
+                r.Frame();
+                Assert.True(DeviceSensors.TryViewOf(r.W, r.Device, out var v0)); Assert.Equal(ViewSensor.Eye, v0);
+                r.Press(sensor); r.Frame();
+                Assert.Equal(ViewSensor.NightVision, DeviceSensors.Of(r.W, r.Device));
+                r.Press(sensor); r.Frame();
+                Assert.Equal(ViewSensor.Thermal, DeviceSensors.Of(r.W, r.Device));
+                r.Press(sensor); r.Frame();
+                Assert.Equal(ViewSensor.Eye, DeviceSensors.Of(r.W, r.Device));
+            }
+            using (var c = new ConsoleRig())
+            {
+                int sensor = DeviceSensors.ButtonOf(c.W, TkbEntityTypes.Device_RwsConsole);
+                Assert.Equal(ControlUnitChannels.Count, sensor);
+                c.Frame();
+                c.Press(sensor); c.Frame();
+                Assert.Equal(ViewSensor.NightVision, DeviceSensors.Of(c.W, c.Device));
+                c.Press(sensor); c.Frame();
+                Assert.Equal(ViewSensor.Thermal, DeviceSensors.Of(c.W, c.Device));
+            }
+        }
+}
 }

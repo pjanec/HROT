@@ -39,6 +39,8 @@ namespace Hrot.AI.Behaviors.Devices.Binoculars
         {
             /// <summary>⭐ CE-4735 — the magnification it starts at (its params' <c>zoom</c>); 0 = the default step.</summary>
             public float StartZoom;
+            /// <summary>⭐ user `2026-11-30` — its params' <c>sensors</c>: the modes THESE binoculars have (<see cref="SensorSet.FromType"/> = the type's).</summary>
+            public SensorSet Sensors;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -61,6 +63,7 @@ namespace Hrot.AI.Behaviors.Devices.Binoculars
         {
             block = default;
             block.Params.StartZoom = authored.Zoom;   // ⭐ CE-4735 — its params (DeviceParams), validated before it was made
+            block.Params.Sensors = authored.Sensors;   // ⭐ user 2026-11-30 — the sensor modes THESE binoculars have
         }
 
         /// <summary>⭐ CE-4735 (training §19 TST-14) — the binoculars' params check: <c>zoom</c> absent / 0 or one of its steps, else the sentence naming the steps.</summary>
@@ -101,6 +104,7 @@ namespace Hrot.AI.Behaviors.Devices.Binoculars
             while (DeviceMessages.TryTake(world, self, Contracts.TargetLocation.Kind, ref st.Messages, out Contracts.TargetLocation target, out var from))
             { st.Target = target; st.TargetFrom = from; st.HasTarget = 1; }
             DeviceLooks.Follow(world, self, BinocularsZoom.FovDegrees(st.Zoom));
+            DeviceSensors.Follow(world, self, moved, p.Sensors);   // ⭐ CE-11081 — its optic's sensor mode: SENSOR steps DAY ⇄ THERMAL (the type's modes; a type with none is untouched)
             return NodeStatus.Running;
         }
     }

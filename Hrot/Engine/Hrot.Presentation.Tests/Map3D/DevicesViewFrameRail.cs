@@ -331,4 +331,117 @@ public sealed class DevicesViewFrameRail
         }
         finally { GizmoMap.Presentation.DebugPrimitiveRenderer2D.TextFont = fontBefore; }
     }
+
+    /// <summary>
+    /// ⭐⭐ D-71 (user `2026-11-30`; mockup <c>devices-hud-sensor.svg</c> panel 33) — the REAL frame through the binoculars in THERMAL, the sensor view wired as
+    /// <c>MapInteractionPack</c> wires it (<see cref="SensorView.Source"/> from the station's bound device, the canvas' post-process, the weather sky): the view IS thermal
+    /// (inside the eyepieces the picture is grey — R ≈ G ≈ B — where the day view is green and blue), the SENSOR chip is drawn LIT, and the map's own setting (off)
+    /// is what the view returns to once nothing is bound. Renders <c>devices-view-sensor-thermal.png</c> for the side-by-side with the mockup.
+    /// 🔴 Red-proof: <c>SensorView.Update</c> not reading <c>Source</c> ⇒ a day picture ⇒ red.
+    /// </summary>
+    [SkippableFact]
+    public void D71_TheRealFrame_ThroughTheBinocularsInThermal_IsAThermalPicture_WithItsSensorChipLit()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        string shots = Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } d ? d : Path.Combine(Path.GetTempPath(), "hrot-map3d");
+        Directory.CreateDirectory(shots);
+        var terrain = Map3DTests.TestTown();
+        var world = Map3DTests.WorldWith(terrain);
+        void Reg<T>() where T : unmanaged { if (!world.IsComponentTypeRegistered<T>()) world.RegisterComponent<T>(); }
+        Reg<SimTransform>(); Reg<PossessedBy>(); Reg<BehaviorState>(); Reg<DeviceInfo>(); Reg<NetworkIdentity>(); Reg<DevicePose>(); Reg<DeviceSensor>();
+        Reg<Fdp.Toolkit.Combat.Components.Health>(); Reg<Fdp.Toolkit.Combat.Components.WeaponAmmo>();
+        BlueprintTierTable.RegisterAll(world);
+        if (!world.HasSingleton<GlobalTime>()) world.SetSingleton(new GlobalTime());
+        var query = WorldQuery.Of(world)!;
+        var spot = Map3DFrameRail.FindOpenGround(terrain, query);
+        var map = new Fdp.Toolkit.Replication.Services.NetworkEntityMap();
+        world.SetSingletonManaged(map);
+        var me = world.CreateEntity();
+        var at = new Vector3(spot.X, spot.Y, query.GroundHeightAt(spot.X, spot.Y));
+        world.AddComponent(me, new SimTransform { Position = at, Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 1.05f) });
+        world.AddComponent(me, new Fdp.Toolkit.Combat.Components.Health { Current = 90f, Max = 100f });
+        world.AddComponent(me, new PossessedBy { StationNodeId = (StationId)0, Mode = PossessionMode.Fps, Epoch = 1 });
+        map.Register(1001, me);
+        world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(Hrot.Map.Common.HrotEnvironment.CreateTkb());
+        var bino = world.CreateEntity();
+        world.AddComponent(bino, new SimTransform { Position = at + new Vector3(0f, 0f, 1.5f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 1.05f) });
+        world.AddComponent(bino, new BehaviorState());
+        world.SetAuthority<BehaviorState>(bino, true);
+        world.AddComponent(bino, new DeviceInfo { DeviceType = Hrot.Map.Common.TkbEntityTypes.Device_Binoculars, Behavior = new FixedString64(BehaviorNames.DeviceBinoculars) });
+        world.AddComponent(bino, new NetworkIdentity { Value = 7001 });
+        world.AddComponent(bino, new PossessedBy { StationNodeId = (StationId)0, Mode = PossessionMode.Operated, Epoch = 1 });
+        world.AddComponent(bino, new DevicePose { Orientation = Quaternion.Identity, FovDegrees = BinocularsZoom.FovDegrees(1) });
+        world.AddComponent(bino, new DeviceSensor { Mode = ViewSensor.Thermal });   // its SENSOR pressed once
+        map.Register(7001, bino);
+        UnitMemory.Ref<BinocularsState>(world, bino) = new BinocularsState { Zoom = 1, Ready = 1 };
+
+        using var frame = UiFrameHarness.Begin(W, H);
+        LitShader.Reset();
+        var fontBefore = GizmoMap.Presentation.DebugPrimitiveRenderer2D.TextFont;
+        Fdp.Presentation.Fonts.GizmoFont.Load();
+        try
+        {
+            var canvas = new MapCanvas(input: null);
+            var two = new MapCamera();
+            canvas.Camera = two;
+            var terrainLayer = new TerrainLayer3D(() => WorldQuery.RenderGeometryOf(world));
+            canvas.AddLayer(terrainLayer);
+            var buffer = new DebugPrimitiveBuffer(8192);
+            var gizmos = new Fdp.Toolkit.Vis2D.Layers.DebugGizmoLayer(31, buffer, new FdpEventBus()) { CurrentCamera = () => canvas.Camera };
+            canvas.AddLayer(gizmos);
+            var sw = new MapViewSwitch(canvas, two, new MapCamera3D { ViewportOverride = new Vector2(W, H) });
+            sw.Camera3D.GroundHeight = (x, y) => query.GroundHeightAt(x, y);
+            var sensor = new SensorView(sw, bus: null, keys: new Fdp.Toolkit.Input.ManualChordInput(), keymap: new Fdp.Toolkit.Input.Keymap());   // as MapInteractionPack wires it
+            canvas.PostProcess = sensor.Post;
+            canvas.AddLayer(sensor);
+            var sky = new WeatherSkyLayer(sw, () => world) { Sensor = sensor };
+            canvas.AddLayer(sky);
+            var station = new PossessionStation(sw, () => world) { OverShoulder = false, ViewLayer = gizmos };
+            sensor.Source = () => !station.BoundDevice.IsNull && DeviceSensors.TryViewOf(world, station.BoundDevice, out var m) ? m : null;   // the MapInteractionPack line
+            canvas.AddLayer(station);
+            var registry = new StatelessGizmoRegistry();
+            registry.Register(new BinocularsHudGizmo(), typeof(BinocularsHudGizmo).GetCustomAttribute<GizmoProjectorAttribute>()!.RequiredComponents);
+            var system = new StatelessGizmoSystem(registry, buffer);
+
+            station.Update(1f / 30f);
+            Assert.True(station.InFps);
+            frame.Step(canvas.Draw);
+            Map3DFrameRail.StepUntil(frame, canvas, () => terrainLayer.TriangleCount > 1000);
+            station.CycleView(+1);
+            Assert.Equal(bino, station.BoundDevice);
+            station.Update(PossessionStation.SwitchStripSeconds + 0.1f);
+            buffer.EndFrame(0f);
+            system.Execute(world, 0f);
+            Assert.Contains(buffer.GetFrame().ToArray(), p => PanelButtons.Is(p) && p.PanelElement == DeviceSensors.ButtonOf(world, Hrot.Map.Common.TkbEntityTypes.Device_Binoculars)
+                                                             && p.PanelState == PanelButtonState.Lit);   // ① the SENSOR chip, lit
+            sw.Camera3D.Update(1f / 30f);
+            sensor.Update(1f / 30f);   // the canvas' layer updates (this rail drives them by hand, as the station's above):
+            sky.Update(1f / 30f);      // the sensor reads its device, then the sky applies the sensor's look (SensorView.Apply)
+            for (int i = 0; i < 3; i++) frame.Step(canvas.Draw);
+            Assert.Equal(Fdp.Toolkit.Vis2D.Abstractions.SceneSensor.Thermal, sensor.Mode);   // ③ the view follows the device
+            Assert.True(sensor.FollowsDevice);
+            string png = Path.Combine(shots, "devices-view-sensor-thermal.png");
+            frame.Screenshot(png);
+            var img = Raylib.LoadImage(png);
+            try
+            {
+                // the GRASS in the left eyepiece (green in daylight): a grey wall would pass a grey test by daylight alone
+                int grey = 0, n = 0;
+                for (int y = 600; y <= 640; y += 4) for (int x = 260; x <= 340; x += 8)
+                {
+                    var px = Raylib.GetImageColor(img, x * W / 1280, y * H / 800); n++;
+                    if (Math.Abs(px.R - px.G) < 14 && Math.Abs(px.G - px.B) < 14) grey++;
+                }
+                Assert.True(grey > n * 3 / 4, $"the view inside the eyepieces is a thermal (grey) picture ({grey} of {n} grey)");
+            }
+            finally { Raylib.UnloadImage(img); }
+
+            station.CycleView(+1);   // back to his own eyes: the map's own setting (off) returns
+            station.Update(PossessionStation.SwitchStripSeconds + 0.1f);
+            sensor.Update(0f);
+            Assert.False(sensor.FollowsDevice);
+            Assert.Equal(Fdp.Toolkit.Vis2D.Abstractions.SceneSensor.None, sensor.Mode);
+        }
+        finally { GizmoMap.Presentation.DebugPrimitiveRenderer2D.TextFont = fontBefore; LitShader.Reset(); }
+    }
 }

@@ -112,10 +112,12 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
         private sealed class Labels
         {
             public long Type = long.MinValue;
-            public readonly HudText[] Chip = new HudText[ControlUnitChannels.Count];
-            public readonly HudText[] Badge = new HudText[ControlUnitChannels.Count];
-            public readonly ushort[] Key = new ushort[ControlUnitChannels.Count];
-            public readonly float[] Width = new float[ControlUnitChannels.Count];
+            public readonly HudText[] Chip = new HudText[ControlUnitChannels.Count + 1];   // ⭐ + SENSOR (user 2026-11-30), at index Count
+            public readonly HudText[] Badge = new HudText[ControlUnitChannels.Count + 1];
+            public readonly ushort[] Key = new ushort[ControlUnitChannels.Count + 1];
+            public readonly float[] Width = new float[ControlUnitChannels.Count + 1];
+            /// <summary>⭐ The type has a SENSOR button (appended after its seven, mockup devices-hud-sensor.svg panel 35): the command row ends with it.</summary>
+            public bool HasSensor;
             public HudText ModeBadge, RngBadge;
             public ushort ModeKey, RngKey;
             public HudText Name;
@@ -123,6 +125,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
         }
 
         private Labels _labels = new();
+        private PanelButtonState _sensor;
 
         private Labels LabelsOf(ISimulationView view, Entity entity)
         {
@@ -138,8 +141,9 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
                 dto = t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DeviceDefDto>();
                 if (!string.IsNullOrEmpty(t.Name)) name = t.Name.ToUpperInvariant();
             }
-            string[] defaults = { "POWER", "ARM", "FIRE", "VIEW", "SELECT", "ZOOM", "TRACK" };
-            for (int i = 0; i < ControlUnitChannels.Count; i++)
+            string[] defaults = { "POWER", "ARM", "FIRE", "VIEW", "SELECT", "ZOOM", "TRACK", DeviceSensors.ButtonName };
+            c.HasSensor = dto?.ButtonOf(DeviceSensors.ButtonName) == ControlUnitChannels.Count;
+            for (int i = 0; i < ControlUnitChannels.Count + (c.HasSensor ? 1 : 0); i++)
             {
                 var el = dto?.ElementAt(Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button, i);
                 string label = el?.Name ?? defaults[i];
@@ -205,6 +209,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
         {
             var st = UnitMemory.GetInView<FireControlUnitState>(view, entity);
             var w = view as EntityRepository;
+            _sensor = w != null ? DeviceSensors.ChipState(w, entity) : PanelButtonState.Normal;   // ⭐ the SENSOR chip's look, once a draw
             bool live = w == null || Fdp.Toolkit.Replication.Attributes.FormAttributes.TimeAdvances(w);
             var labels = LabelsOf(view, entity);
             if (st.IsMissileUnit != 0) { DrawMissileUnit(draw, w, labels, in st, live); return; }
@@ -367,7 +372,7 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
         }
 
         // -- the chips through HudPanel (D-122 / D-128), right-aligned -----------------------------------------------------------------
-        private static void DrawChips(IDebugDrawBuilder draw, Labels labels, in FireControlUnitState st, bool live)
+        private void DrawChips(IDebugDrawBuilder draw, Labels labels, in FireControlUnitState st, bool live)
         {
             // SD-S4d (mockup 27): the aim chips sit in a row above the commands, so the six commands keep their place; a type with a lock tracker has TRACK
             if (st.LockLossSeconds > 0f)
@@ -377,6 +382,14 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
                 HudPanel.Button(draw, Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button, t, P(ChipRight - wi, AimRowY), new Vector2(wi, ChipH) * K, labels.Chip[t], labels.Badge[t], StateOf(in st, t, live), labels.Key[t], L);
             }
             float xx = ChipRight;
+            if (labels.HasSensor)   // ⭐ SENSOR closes the command row (lit while the camera is not in DAY — DeviceSensors.ChipState)
+            {
+                int e = ControlUnitChannels.Count;
+                float wi = labels.Width[e];
+                xx -= wi;
+                HudPanel.Button(draw, Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button, e, P(xx, ChipY), new Vector2(wi, ChipH) * K, labels.Chip[e], labels.Badge[e], _sensor, labels.Key[e], L);
+                xx -= ChipGap;
+            }
             for (int k = ChipOrder.Length - 1; k >= 0; k--)
             {
                 int e = ChipOrder[k];

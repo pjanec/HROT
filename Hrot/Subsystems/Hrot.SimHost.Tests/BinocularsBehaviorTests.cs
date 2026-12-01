@@ -42,10 +42,10 @@ namespace Hrot.SimHost.Tests
             public BinocularsState State => UnitMemory.Get<BinocularsState>(W, D);
             public DevicePose Pose => W.HasComponent<DevicePose>(D) ? W.GetComponentRO<DevicePose>(D) : default;
 
-            public void Input(byte zoomIn = 0, byte zoomOut = 0, Quaternion? look = null)
+            public void Input(byte zoomIn = 0, byte zoomOut = 0, Quaternion? look = null, byte sensor = 0)
             {
                 var c = new DeviceControl();
-                c.Presses[BinocularsChannels.ZoomIn] = zoomIn; c.Presses[BinocularsChannels.ZoomOut] = zoomOut;
+                c.Presses[BinocularsChannels.ZoomIn] = zoomIn; c.Presses[BinocularsChannels.ZoomOut] = zoomOut; c.Presses[BinocularsChannels.Sensor] = sensor;
                 if (look is { } q) { c.Orientation = q; c.Trackers = DeviceControl.OrientationPresent; }
                 var input = new DeviceInput { Control = c };
                 if (W.HasComponent<DeviceInput>(D)) W.SetComponent(D, input); else W.AddComponent(D, input);
@@ -59,6 +59,83 @@ namespace Hrot.SimHost.Tests
 
             public void Tick() => Assert.Equal(Fbt.NodeStatus.Running, BinocularsBehavior.Tick(ref P, ref Ws, D, W));
             public void Dispose() => W.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-11081 + user `2026-11-30` (*"merge the binoculars and thermal binoculars into one single device"*) — THE binoculars (641: <c>Sensors = Day, Thermal</c>,
+        /// a SENSOR button) start in DAY with no <see cref="DeviceSensor"/> (absent reads as the type's first mode — a device nobody switches records nothing new), write
+        /// THERMAL after a SENSOR press and DAY after the next; a re-read frame does not step it; a device whose type has no modes is untouched; <see cref="DeviceSensors.TryViewOf"/>
+        /// answers what a view through it shows; 0 B steady. 🔴 Red-proof: <c>DeviceSensors.Step</c> ignoring the presses ⇒ stays Eye ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE11081_TheBinoculars_WriteThermalAfterTheirSensorPress_AndDayAfterTheNext_0B()
+        {
+            using var n = new Node();
+            n.W.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(Hrot.Map.Common.HrotEnvironment.CreateTkb());
+            n.Operated(1);
+            n.Input(sensor: 0);
+            n.Tick();                                                                   // a type with no TKB entry (78): no modes
+            n.Input(sensor: 1);
+            n.Tick();
+            Assert.False(n.W.HasComponent<DeviceSensor>(n.D));
+            Assert.False(DeviceSensors.TryViewOf(n.W, n.D, out _));                    // the view keeps its own setting
+
+            var info = n.W.GetComponentRO<DeviceInfo>(n.D);
+            n.W.SetComponent(n.D, new DeviceInfo { DeviceType = Hrot.Map.Common.TkbEntityTypes.Device_Binoculars, Behavior = info.Behavior });
+            n.Tick();                                                                   // no press since the last frame: DAY, nothing written
+            Assert.False(n.W.HasComponent<DeviceSensor>(n.D));
+            Assert.True(DeviceSensors.TryViewOf(n.W, n.D, out var view));
+            Assert.Equal(ViewSensor.Eye, view);
+            n.Input(sensor: 2);
+            n.Tick();
+            Assert.Equal(ViewSensor.Thermal, DeviceSensors.Of(n.W, n.D));             // its SENSOR press ⇒ THERMAL
+            n.Tick();                                                                   // the same frame re-read: no press
+            Assert.Equal(ViewSensor.Thermal, DeviceSensors.Of(n.W, n.D));
+            n.Input(sensor: 3);
+            n.Tick();
+            Assert.Equal(ViewSensor.Eye, DeviceSensors.Of(n.W, n.D));                 // the next ⇒ DAY
+            for (int i = 0; i < 3; i++) n.Tick();
+            Span<int> moved = stackalloc int[DevicePresses.Count];
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 50; i++) DeviceSensors.Follow(n.W, n.D, moved);
+            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);        // the rule itself
+            before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 50; i++) BinocularsBehavior.Tick(ref n.P, ref n.Ws, n.D, n.W);   // the behaviour's own tick (⛔ not the harness's Tick: its Assert.Equal allocates)
+            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+
+        /// <summary>
+        /// ⭐ user `2026-11-30` (*"the parameters of the binocular could define whether the binocular supports different … sensor modes"*) — the binoculars' params name
+        /// THEIR modes: <c>"sensors": "DayNightVisionThermal"</c> (parsed by the params' one JSON read, accepted by the validator) steps DAY → NV → THERMAL on the same type
+        /// that defaults to DAY ⇄ THERMAL; <c>"Day"</c> takes the switch away (no view mode, no chip — <see cref="DeviceSensors.TryViewOf"/> false — and a press does
+        /// nothing). 🔴 Red-proof: <c>Follow</c> ignoring the params' set ⇒ the type's DAY → THERMAL ⇒ red.
+        /// </summary>
+        [Fact]
+        public void Sensor_TheBinocularsParams_NameTheirModes_OverTheTypes()
+        {
+            var dto = System.Text.Json.JsonSerializer.Deserialize<BinocularsParamsJsonDto>("""{"zoom":7,"sensors":"DayNightVisionThermal"}""", BehaviorParams.JsonOptions);
+            Assert.Equal(SensorSet.DayNightVisionThermal, dto.Sensors);
+            Assert.Empty(BinocularsBehavior.Validate("""{"sensors":"Day"}"""));
+
+            using var n = new Node();
+            n.W.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(Hrot.Map.Common.HrotEnvironment.CreateTkb());
+            var info = n.W.GetComponentRO<DeviceInfo>(n.D);
+            n.W.SetComponent(n.D, new DeviceInfo { DeviceType = Hrot.Map.Common.TkbEntityTypes.Device_Binoculars, Behavior = info.Behavior });
+            n.P.Sensors = dto.Sensors;
+            n.Operated(1);
+            n.Input(sensor: 0); n.Tick();
+            Assert.Equal(ViewSensor.Eye, DeviceSensors.Of(n.W, n.D));
+            n.Input(sensor: 1); n.Tick();
+            Assert.Equal(ViewSensor.NightVision, DeviceSensors.Of(n.W, n.D));        // the params' second mode — not the type's THERMAL
+            n.Input(sensor: 2); n.Tick();
+            Assert.Equal(ViewSensor.Thermal, DeviceSensors.Of(n.W, n.D));
+
+            n.P.Sensors = SensorSet.Day;                                               // the same binoculars, re-authored DAY only
+            n.Input(sensor: 3); n.Tick();
+            Assert.Equal(ViewSensor.Eye, DeviceSensors.Of(n.W, n.D));
+            Assert.False(DeviceSensors.TryViewOf(n.W, n.D, out _));                   // no view mode, no chip
+            n.Input(sensor: 4); n.Tick();
+            Assert.Equal(ViewSensor.Eye, DeviceSensors.Of(n.W, n.D));                 // a press does nothing
         }
 
         [Fact]

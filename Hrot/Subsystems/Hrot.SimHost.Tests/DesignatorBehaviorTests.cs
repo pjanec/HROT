@@ -103,12 +103,13 @@ namespace Hrot.SimHost.Tests
             var t = tkb.GetByType(Hrot.Map.Common.TkbEntityTypes.Device_LaserDesignator)!;
             var dev = t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DeviceDefDto>()!;
             Assert.Equal(BehaviorNames.DeviceDesignator, dev.Behavior);
-            Assert.Equal(DesignatorChannels.Count, dev.Elements.Count);
+            Assert.Equal(DesignatorChannels.Count + 1, dev.Elements.Count);   // ⭐ user 2026-11-30 — + SENSOR, appended last (the channels keep their indices)
+            Assert.Equal(DesignatorChannels.Count, dev.ButtonOf(Fdp.Toolkit.Behavior.Devices.DeviceSensors.ButtonName));
             Assert.Equal(DesignatorChannels.Power, dev.ButtonOf("POWER"));
             Assert.Equal(DesignatorChannels.Lase, dev.ButtonOf("LASE"));
             Assert.Equal(DesignatorChannels.Code, dev.ButtonOf("CODE"));
             Assert.Equal(DesignatorChannels.Range, dev.ButtonOf("RANGE"));
-            Assert.Equal(new[] { "P", "L", "C", "R" }, dev.Elements.ConvertAll(e => e.Hotkey).ToArray());   // the mockup's key boxes (D-124)
+            Assert.Equal(new[] { "P", "L", "C", "R", "O" }, dev.Elements.ConvertAll(e => e.Hotkey).ToArray());   // the mockup's key boxes (D-124); O = SENSOR (devices-hud-sensor.svg)   // the mockup's key boxes (D-124)
             Assert.Equal(new[] { DesignatorBehavior.Magnification }, dev.Magnifications);
             Assert.Contains("TargetLocation", dev.Messages);
             var duty = t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.LaserDesignatorDto>()!;
@@ -417,5 +418,33 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
             Assert.Equal(1, r.State.HasRange);
         }
-    }
+    
+        /// <summary>⭐ user `2026-11-30` (*"add the option (switching button) of the night vision to the laser target designator"*) — the designator (643: <c>Sensors = Day, NightVision</c>)
+        /// starts in DAY, its SENSOR button (the 5th, after POWER · LASE · CODE · RANGE) steps it to NV and back, also while OFF (the device's own state). 🔴 Red-proof: the
+        /// <c>DeviceSensors.Follow</c> call removed from <c>DesignatorBehavior.Tick</c> ⇒ stays DAY ⇒ red.</summary>
+        [Fact]
+        public void Sensor_TheDesignatorsSensorButton_StepsDayAndNightVision()
+        {
+            using var n = new Node();
+            n.W.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(Hrot.Map.Common.HrotEnvironment.CreateTkb());
+            var info = n.W.GetComponentRO<DeviceInfo>(n.D);
+            n.W.SetComponent(n.D, new DeviceInfo { DeviceType = Hrot.Map.Common.TkbEntityTypes.Device_LaserDesignator, Behavior = info.Behavior });
+            int sensor = DeviceSensors.ButtonOf(n.W, Hrot.Map.Common.TkbEntityTypes.Device_LaserDesignator);
+            Assert.Equal(DesignatorChannels.Count, sensor);                            // appended after the four channels
+            void Press(byte k)
+            {
+                var c = new DeviceControl();
+                c.Presses[sensor] = k;
+                var input = new DeviceInput { Control = c };
+                if (n.W.HasComponent<DeviceInput>(n.D)) n.W.SetComponent(n.D, input); else n.W.AddComponent(n.D, input);
+                n.Tick();
+            }
+            Press(0);
+            Assert.Equal(ViewSensor.Eye, DeviceSensors.Of(n.W, n.D));
+            Press(1);
+            Assert.Equal(ViewSensor.NightVision, DeviceSensors.Of(n.W, n.D));
+            Press(2);
+            Assert.Equal(ViewSensor.Eye, DeviceSensors.Of(n.W, n.D));
+        }
+}
 }

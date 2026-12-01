@@ -174,12 +174,12 @@ namespace Hrot.Player.Tests.Gizmos
             Assert.True(TextOf(run, "TARGET").TextX < 160 * K, "the cue sits at the window's LEFT edge (the target is to the left)");
             // the chips: one PanelButton per element, right-aligned at 606, in the mockup's row, none lit or greyed
             var buttons = Buttons(run);
-            Assert.Equal(new byte[] { 3, 2, 1, 0 }, buttons.Select(b => b.PanelElement).ToArray());
+            Assert.Equal(new byte[] { 4, 3, 2, 1, 0 }, buttons.Select(b => b.PanelElement).ToArray());   // ⭐ + SENSOR (4), appended last (devices-hud-sensor.svg panel 34)
             Assert.Equal((640 - 34) * K, buttons.Max(b => b.PanelX + b.PanelW), 1);
             Assert.All(buttons, b => Assert.Equal((360 - 64) * K, b.PanelY, 1));
             Assert.All(buttons, b => Assert.Equal(PanelButtonState.Normal, b.PanelState));
-            var widths = new[] { "POWER", "LASE", "CODE", "RANGE" }.Select(DesignatorHudGizmo.ChipWidth).ToArray();
-            for (int i = 0; i < 4; i++)
+            var widths = new[] { "POWER", "LASE", "CODE", "RANGE", "SENSOR" }.Select(DesignatorHudGizmo.ChipWidth).ToArray();
+            for (int i = 0; i < 5; i++)
                 Assert.Equal(DesignatorHudGizmo.ChipLeft(i, widths) * K, buttons.Single(b => b.PanelElement == i).PanelX, 1);
             Assert.Equal((ushort)Fdp.Toolkit.Diagnostics.Gizmos.HudPanel.HotkeyCode("L"), buttons.Single(b => b.PanelElement == DesignatorChannels.Lase).PanelHotkey);
         }
@@ -291,5 +291,22 @@ namespace Hrot.Player.Tests.Gizmos
             Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
             Assert.Equal(1, _sys.HudRunsDrawn);
         }
-    }
+    
+        /// <summary>⭐ user `2026-11-30` (mockup <c>devices-hud-sensor.svg</c> panel 34) — the type's SENSOR chip is drawn (the fifth chip, after RANGE) at the type's sensor index, pressable in DAY
+        /// and LIT once the optic is in NightVision (<c>DeviceSensors.ChipState</c>, the one rule). 🔴 Red-proof: the HUD not drawing the type's SENSOR ⇒ no such button ⇒ red.</summary>
+        [Fact]
+        public void Sensor_TheSensorChip_IsDrawn_AndLitOutOfDay()
+        {
+            if (!_w.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>()) _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(Hrot.Map.Common.HrotEnvironment.CreateTkb());
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Devices.DeviceSensor>()) _w.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceSensor>();
+            _w.SetComponent(_d, new DeviceInfo { DeviceType = Hrot.Map.Common.TkbEntityTypes.Device_LaserDesignator, Behavior = new FixedString64(BehaviorNames.DeviceDesignator) });
+            int sensor = Fdp.Toolkit.Behavior.Devices.DeviceSensors.ButtonOf(_w, Hrot.Map.Common.TkbEntityTypes.Device_LaserDesignator);
+            Assert.True(sensor >= 0);
+            var chip = Frame().Where(p => PanelButtons.Is(p) && p.PanelElement == sensor).ToArray();
+            Assert.Single(chip);
+            Assert.Equal(PanelButtonState.Normal, chip[0].PanelState);                                  // DAY: pressable
+            _w.AddComponent(_d, new Fdp.Toolkit.Behavior.Devices.DeviceSensor { Mode = Fdp.Toolkit.Behavior.Devices.ViewSensor.NightVision });
+            Assert.Equal(PanelButtonState.Lit, Frame().Single(p => PanelButtons.Is(p) && p.PanelElement == sensor).PanelState);
+        }
+}
 }
