@@ -1,5 +1,5 @@
 {
-  "$doc": "docs/designs/training/DESIGN_Trainee_Training_And_Assessment.md §19 / §19a (the station screens): T2 → T3 → T4 clicked through the REAL screens (ui imgui rows, by the item ids TrainingStationScreens draws); the log-in is a training row because the ui grammar has no typing row (the InputText needs character events). Windowed (ui rows). No golden: the step is loaded Live (wall-paced).",
+  "$doc": "docs/designs/training/DESIGN_Trainee_Training_And_Assessment.md §19 / §19a (the station screens): T2 → T3 → T4 clicked through the REAL screens (ui imgui rows, by the item ids TrainingStationScreens draws); the log-in is TYPED into the T1 fields (ui imgui rows with type / enter). Windowed (ui rows). No golden: the step is loaded Live (wall-paced).",
   "windowed": true,
   "runFor": 60,
   "do": [
@@ -14,13 +14,20 @@
       }
     },
     {
-      "name": "log in",
+      "name": "type the id",
       "at": 1.0,
-      "training": {
-        "login": {
-          "militaryId": "DEV-001",
-          "pin": "000000"
-        }
+      "ui": {
+        "imgui": "##mt_training_station/##ts_id",
+        "type": "DEV-001"
+      }
+    },
+    {
+      "name": "log in",
+      "at": 1.6,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_pin",
+        "type": "000000",
+        "enter": true
       }
     },
     {

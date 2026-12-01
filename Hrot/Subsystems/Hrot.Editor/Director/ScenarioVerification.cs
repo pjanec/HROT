@@ -1847,7 +1847,7 @@ namespace Hrot.Editor.Director
                 unit = _w.Named().Where(x => string.Equals(x.Name, who, StringComparison.Ordinal)).Select(x => (int?)x.Id).FirstOrDefault();
                 if (unit is null) { ActionProblems.Add($"do at {rel:0.###} s: ui {ui.Kind}: no unit '{who}'"); return; }
             }
-            if (_w.Ui(ui, unit) is { } why) ActionProblems.Add($"do at {rel:0.###} s: ui {ui.Kind} '{ui.Value}': {why}");
+            if (_w.Ui(ui, unit) is { } why) ActionProblems.Add($"do at {rel:0.###} s: ui {ui.Kind} '{ui.Value}'{(ui.Type != null ? " (typing)" : "")}: {why}");
             if (a.Name != null) _book.Record(a.Name, rel);
         }
 

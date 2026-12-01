@@ -293,7 +293,7 @@ namespace Hrot.Editor.Director
     /// ⭐ CE-1996 / TI-4 (DESIGN_Simulated_User_Input §8 / §11) — a <c>ui</c> do-row: exactly one of
     /// <c>{"hud":"POWER"}</c> (click the bound device's HUD button by name) · <c>{"hudKey":"POWER"}</c> (its hotkey) · <c>{"key":"B"}</c> (a key press on the window) ·
     /// <c>{"click":{"x":…,"y":…}}</c> (a click on the map, window pixels) · <c>{"menu":{"who":"Observer","item":"Possess (FPS)"}}</c> (the unit's own map menu) ·
-    /// <c>{"imgui":"Window/Label"}</c> (an ImGui widget by its ID path) · ⭐ SD-S7 R-1: <c>{"button":"left"}</c> (a click of that mouse button where the pointer IS — a
+    /// <c>{"imgui":"Window/Label"}</c> (an ImGui widget by its ID path; ⭐ with <c>"type":"text"</c> and optionally <c>"enter":true</c> the text is TYPED into that field — the <c>/ui/imgui/type</c> route's code) · ⭐ SD-S7 R-1: <c>{"button":"left"}</c> (a click of that mouse button where the pointer IS — a
     /// person's LMB without guessing window pixels; the weapon device's trigger in the station's WEAPON mode).
     /// </summary>
     public sealed record UiAction
@@ -304,6 +304,10 @@ namespace Hrot.Editor.Director
         public string Value { get; init; } = "";
         /// <summary><c>menu</c>: the unit by name.</summary>
         public string? Who { get; init; }
+        /// <summary>⭐ <c>imgui</c> only: the text TYPED into the field the path names (it is activated first) — null = a plain activation (a click).</summary>
+        public string? Type { get; init; }
+        /// <summary>⭐ <c>imgui</c> with <see cref="Type"/>: press Enter after the text.</summary>
+        public bool Enter { get; init; }
         /// <summary><c>click</c>: window pixels.</summary>
         public float X { get; init; }
         public float Y { get; init; }
@@ -591,9 +595,20 @@ namespace Hrot.Editor.Director
         private static UiAction? UiActionOf(JsonNode n, string where, List<string> problems)
         {
             if (n is not JsonObject o) { problems.Add($"{where}: ui is an object"); return null; }
-            foreach (var (k, _) in o) if (k is not ("hud" or "hudKey" or "key" or "click" or "button" or "menu" or "imgui")) problems.Add($"{where}: ui: unknown key '{k}'");
-            if (o.Count != 1) { problems.Add($"{where}: ui: exactly one of hud, hudKey, key, click, button, menu, imgui"); return null; }
-            var (kind, v) = o.First();
+            foreach (var (k, _) in o) if (k is not ("hud" or "hudKey" or "key" or "click" or "button" or "menu" or "imgui" or "type" or "enter")) problems.Add($"{where}: ui: unknown key '{k}'");
+            // ⭐ type / enter are not a kind: they go WITH an imgui row (text into the widget it names)
+            var kinds = o.Where(kv => kv.Key is not ("type" or "enter")).ToList();
+            if (kinds.Count != 1) { problems.Add($"{where}: ui: exactly one of hud, hudKey, key, click, button, menu, imgui"); return null; }
+            var (kind, v) = kinds[0];
+            if ((o.ContainsKey("type") || o.ContainsKey("enter")) && kind != "imgui") { problems.Add($"{where}: ui: type and enter go with imgui only"); return null; }
+            if (kind == "imgui" && (o.ContainsKey("type") || o.ContainsKey("enter")))
+            {
+                if (o["type"] is not JsonValue tv || !tv.TryGetValue<string>(out var typed) || typed.Length == 0) { problems.Add($"{where}: ui: imgui type is the text to type (enter needs a type)"); return null; }
+                bool enter = false;
+                if (o["enter"] is { } en && !(en is JsonValue ev && ev.TryGetValue<bool>(out enter))) { problems.Add($"{where}: ui: enter is true or false"); return null; }
+                if (v is JsonValue pv && pv.TryGetValue<string>(out var path) && !string.IsNullOrWhiteSpace(path)) return new UiAction { Kind = kind, Value = path, Type = typed, Enter = enter };
+                problems.Add($"{where}: ui: imgui is a name"); return null;
+            }
             string? Text(JsonNode? x) => x is JsonValue jv && jv.TryGetValue<string>(out var t) && !string.IsNullOrWhiteSpace(t) ? t : null;
             switch (kind)
             {

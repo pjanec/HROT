@@ -288,6 +288,8 @@ namespace Hrot.Editor.DebugApi
                 "button" => NoWindow() ?? PostUiInput(new JsonObject { ["click"] = new JsonObject { ["x"] = WindowInput.Current.MousePosition.X,
                     ["y"] = WindowInput.Current.MousePosition.Y, ["button"] = ui.Value switch { "right" => 1, "middle" => 2, _ => 0 } } }),
                 "menu" => ChooseMapMenu(new JsonObject { ["unit"] = unit, ["item"] = ui.Value }),
+                // ⭐ with a text: the SAME method the /ui/imgui/type route runs (never a second typing)
+                "imgui" when ui.Type != null => TypeImGui(new JsonObject { ["path"] = ui.Value, ["text"] = ui.Type, ["enter"] = ui.Enter }),
                 "imgui" => ActivateImGui(new JsonObject { ["path"] = ui.Value }),
                 _ => UiFail(400, $"unknown ui row '{ui.Kind}'"),
             };

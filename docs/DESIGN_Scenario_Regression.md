@@ -1349,7 +1349,7 @@ The verify run's stepping itself is sound: no paused frame falls between steps, 
 
 ⭐ A `ui` row drives the REAL UI (the `/ui` service: the window's input, the station's HUD, the map menu, ImGui), so a found UI bug is kept as a regression:
 `{"ui": {"hud": "POWER"}}` · `{"ui": {"hudKey": "POWER"}}` · `{"ui": {"key": "B"}}` · `{"ui": {"click": {"x": 10, "y": 20}}}` · `{"ui": {"menu": {"who": "Observer", "item": "Possess (FPS)"}}}` ·
-`{"ui": {"imgui": "Window/Label"}}`. ⭐ A scenario with one says `"windowed": true` (refused otherwise); `scripts/scenario-regression.sh` runs those in a windowed
+`{"ui": {"imgui": "Window/Label"}}` (⭐ add `"type": "text"` and optionally `"enter": true` to TYPE into that field — the `/ui/imgui/type` route's code, so a log-in goes through the real T1 fields; `type` / `enter` are allowed only with `imgui`). ⭐ A scenario with one says `"windowed": true` (refused otherwise); `scripts/scenario-regression.sh` runs those in a windowed
 editor (a hidden window under xvfb), the rest headless as before. ⛔ A headless host REFUSES a `ui` row (a problem in the verdict, never a skip).
 ⚠ The scripted station stays the semantic, layout-free input of every other scenario (§8 of the owning design, R-4305). First scenario: `dv-hud-click`.
 ⚠ Found building it: station 1 was framed in EVERY verify run and repaired CE-1993 by itself — now framed only once a row creates it.

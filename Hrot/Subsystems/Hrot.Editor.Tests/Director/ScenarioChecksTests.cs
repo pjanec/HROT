@@ -1423,6 +1423,23 @@ public sealed class ScenarioChecksTests
         Assert.Contains(badFlag, p => p.Contains("windowed is true or false", StringComparison.Ordinal));
     }
 
+    /// <summary>⭐ The ui row TYPES (§20): <c>{"imgui": path, "type": text, "enter": bool}</c> parses with its text and enter; type / enter without imgui, enter without type, or a non-boolean enter are problems.
+    /// 🔴 Red-proof (compiles): the kind check dropped (type allowed beside any kind) ⇒ the "imgui only" row goes red.</summary>
+    [Fact]
+    public void CE1996_AnImguiUiRow_CanType_ButOnlyAnImguiRow()
+    {
+        var c = Parse("""{"runFor":10,"windowed":true,"do":[{"at":1,"ui":{"imgui":"W/##f","type":"DEV-001","enter":true}},{"at":2,"ui":{"imgui":"W/##g","type":"x"}},{"at":3,"ui":{"imgui":"W/b"}}],"expect":[{"name":"alive","on":"health","who":"Observer","atEnd":true}]}""", out var ok);
+        Assert.True(ok.Count == 0, string.Join(" | ", ok));
+        Assert.Equal(("imgui", "W/##f", "DEV-001", true), (c.Do[0].Ui!.Kind, c.Do[0].Ui!.Value, c.Do[0].Ui!.Type, c.Do[0].Ui!.Enter));
+        Assert.Equal(("x", false), (c.Do[1].Ui!.Type, c.Do[1].Ui!.Enter));
+        Assert.Null(c.Do[2].Ui!.Type);                                       // a plain imgui row still ACTIVATES
+        Parse("""{"runFor":1,"windowed":true,"do":[{"at":1,"ui":{"key":"B","type":"x"}}]}""", out var withKey);
+        Assert.Contains(withKey, p => p.Contains("type and enter go with imgui only", StringComparison.Ordinal));
+        Parse("""{"runFor":1,"windowed":true,"do":[{"at":1,"ui":{"imgui":"W/f","enter":true}},{"at":2,"ui":{"imgui":"W/f","type":"x","enter":"yes"}}]}""", out var bad);
+        Assert.Contains(bad, p => p.Contains("imgui type is the text to type", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("enter is true or false", StringComparison.Ordinal));
+    }
+
     private sealed class FakeWorld : IVerifyWorld
     {
         public readonly Units U = new();
