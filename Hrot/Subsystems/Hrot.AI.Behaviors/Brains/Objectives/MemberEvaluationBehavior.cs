@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -53,6 +54,10 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             public byte Members, Aggregate;
             /// <summary>⭐ CE-4743 MT-3 — <c>at: "self"</c>: the macro goes in at the member's position AND heading.</summary>
             public byte AtSelf;
+            /// <summary>⭐ CE-4745 (§45) — <c>onDeath</c> (trainee modes): 0 fail (a dead man's instance closes "died"; his next man is not served in this course) · 1 continue (his life stays open; his next man gets a new life).</summary>
+            public byte OnDeath;
+            /// <summary>⭐ CE-4745 (§45) — trainee modes: the CHECK-IN each <see cref="Served"/> slot belongs to (FNV-1a of its bytes; the man's net id when it is empty), and one bit per slot: that slot's man was seen dead. A respawned man is a NEW man of the SAME check-in.</summary>
+            public Ids16 Keys; public ushort DeadSeen;
         }
 
         /// <summary>The cap of role means, and of standard means, one evaluation keeps.</summary>
@@ -72,7 +77,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             {
                 Common = ObjectiveCommonBlock.From(in authored.Common), Library = new FixedString64(Folder(authored.Library)),
                 Members = (byte)(Is(authored.Members, "side") ? 1 : Is(authored.Members, "trainees") ? 2 : Is(authored.Members, "site") ? 3 : 0), Aggregate = (byte)(Is(authored.Aggregate, "points") ? 1 : 0),
-                AtSelf = (byte)(Is(authored.At, "self") ? 1 : 0),
+                AtSelf = (byte)(Is(authored.At, "self") ? 1 : 0), OnDeath = (byte)(Is(authored.OnDeath, "continue") ? 1 : 0),
             };
             string overrides = authored.Overrides is { Count: > 0 } ? JsonSerializer.Serialize(authored.Overrides, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed) : "{}";
             string args = authored.Args is { Count: > 0 } ? authored.Args.ToJsonString() : "{}";
@@ -95,6 +100,11 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             if (lib.Length == 0) problems.Add("'library' is required (a folder under macros/, e.g. macros/evaluation/infantry).");
             else if (lib.Length > 63) problems.Add($"'library' is {lib.Length} characters; at most 63.");
             if (!string.IsNullOrWhiteSpace(a.Members) && !Is(a.Members, "roster") && !Is(a.Members, "side") && !Is(a.Members, "trainees") && !Is(a.Members, "site")) problems.Add($"members '{a.Members}': must be 'roster', 'side', 'trainees' or 'site'.");
+            if (!string.IsNullOrWhiteSpace(a.OnDeath))
+            {
+                if (!Is(a.OnDeath, "fail") && !Is(a.OnDeath, "continue")) problems.Add($"onDeath '{a.OnDeath}': must be 'fail' or 'continue'.");
+                else if (!Is(a.Members, "trainees") && !Is(a.Members, "site")) problems.Add($"onDeath: only with members 'trainees' or 'site' (a roster / side keeps its casualties' instances, SR-72).");
+            }
             if (!string.IsNullOrWhiteSpace(a.At) && !Is(a.At, "self")) problems.Add($"at '{a.At}': must be 'self' (or absent).");
             if (a.Args != null)
                 foreach (var kv in a.Args)
@@ -121,7 +131,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         {
             var f = ObjectiveHost.Enter(world, self, Kind, ObjectiveRole.Objective, in b.Common, ref b.Run, ObjectiveHost.CloseMode.Composite);
             if (!f.Ready) return NodeStatus.Running;   // ⭐ CE-4568 — its components land at the merge; it begins next tick
-            if (f.Reset) { b.Served = default; b.ServedCount = 0; b.Unmatched = 0; b.RoleMeans = default; b.StandardMeans = default; b.RoleMeanCount = 0; b.StandardMeanCount = 0; }   // SR-114: a reset clears the working state
+            if (f.Reset) { b.Served = default; b.ServedCount = 0; b.Unmatched = 0; b.RoleMeans = default; b.StandardMeans = default; b.RoleMeanCount = 0; b.StandardMeanCount = 0; b.Keys = default; b.DeadSeen = 0; }   // SR-114: a reset clears the working state
             ref var s = ref world.GetComponentRW<ObjectiveStatus>(self);
             if (ObjectiveChildren.Evaluates(in s))
             {
@@ -129,7 +139,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 string meansNote = b.Aggregate == 0 ? ServeMeans(ref b, self, world) : "";   // ⭐ S7 P-5: a game score (aggregate points) has no role / standard MEANS — those are the training debrief's (S4 ①)
                 if (note.Length == 0) note = meansNote;
                 if (note.Length == 0 && b.Unmatched > 0) note = $"{b.Unmatched} member(s) without a macro";
-                if (b.Aggregate == 0) WeightedMeanBehavior.Aggregate(world, self, ref s, s.Pass, f.Now, Kind, note);
+                if (b.Aggregate == 0) WeightedMeanBehavior.Aggregate(world, self, ref s, s.Pass, f.Now, Kind, note, holdOpen: b.Members == 3 && ExerciseResult.PhaseOf(world, self) == ExercisePhase.Running);   // ⭐ CE-4745: a site course keeps serving (a death's next man, a re-check-in, a late joiner) until it is stopped
                 else AggregatePoints(world, self, ref s, f.Now, note);
             }
             ObjectiveHost.CloseComposite(world, self, ref s, f.Now);
@@ -207,16 +217,40 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 var member = bySide ? s_side[i] : roster.SubordinateEntities[i];
                 if (member.IsNull || !world.IsAlive(member)) continue;
                 int nid = EntityRef.Of(world, member).NetworkId;
-                if (nid == 0 || IsServed(in b, nid)) continue;
-                if (!MakeRoom(ref b)) { refused = "more than 16 members to remember at once"; break; }   // never serve a man we could not remember (he would be served every tick)
+                if (nid == 0) continue;
+                // ⭐ CE-4745 (§45) — trainee modes are keyed by the CHECK-IN, not the man: a respawned man is a new man of a served check-in
+                long key = 0; int slot = -1;
+                if (trainees)
+                {
+                    key = KeyOf(world, member, nid);
+                    slot = SlotOf(in b, key);
+                    bool alive = Fdp.Toolkit.Behavior.Possession.PossessionSystem.Alive(world, member);
+                    if (slot >= 0 && b.Served[slot] == nid)
+                    {
+                        if (!alive && (b.DeadSeen & (1 << slot)) == 0)
+                        {
+                            b.DeadSeen |= (ushort)(1 << slot);
+                            if (b.OnDeath == 0) CloseLife(world, self, nid, TraineeEvaluation.Died);   // fail: his life ends now; continue: it stays open
+                        }
+                        continue;
+                    }
+                    if (!alive) continue;                                  // a corpse is never a new member (and a corpse of a served check-in is not a new life)
+                    if (slot >= 0)
+                    {
+                        if (b.OnDeath == 0) continue;                      // fail: his next man is not served in this course
+                        CloseLife(world, self, (int)b.Served[slot], TraineeEvaluation.Respawned);   // continue: the old life ends, the new man gets his own
+                    }
+                }
+                else if (IsServed(in b, nid)) continue;
+                if (slot < 0 && !MakeRoom(ref b)) { refused = "more than 16 members to remember at once"; break; }   // never serve a man we could not remember (he would be served every tick)
                 if (macros is null) { refused = "this node has no macro library"; break; }
                 overrides ??= ReadOverrides(world, self);
                 var role = world.HasComponent<UnitSubordinate>(member) && world.GetComponentRO<UnitSubordinate>(member).Designation != TacticalDesignation.Undefined
                     ? world.GetComponentRO<UnitSubordinate>(member).Designation : bySide ? TacticalDesignation.Undefined : (TacticalDesignation)roster.TacticalDesignations[i];
                 string? macro = Pick(world, macros, library, overrides, member, role);
-                if (macro is null) { Mark(ref b, nid); b.Unmatched++; continue; }   // asked once: a missing macro is a Reason, not an error
+                if (macro is null) { Remember(ref b, nid, key, slot); b.Unmatched++; continue; }   // asked once: a missing macro is a Reason, not an error
                 if (!world.IsComponentTypeRegistered<EntityGuid>() || !world.HasComponent<EntityGuid>(member) || !world.HasComponent<EntityGuid>(self))
-                { Mark(ref b, nid); b.Unmatched++; continue; }   // SR-45: a macro takes its subject / parent by their stable ids
+                { Remember(ref b, nid, key, slot); b.Unmatched++; continue; }   // SR-45: a macro takes its subject / parent by their stable ids
                 authoredArgs ??= ReadArgs(world, self);
                 var args = (JsonObject)authoredArgs.DeepClone();   // ⭐ CE-4743 MT-2 — the authored args, then the member's and the evaluation's (reserved keys were refused at parse)
                 args["subject"] = world.GetComponentRO<EntityGuid>(member).Value.ToString("D");
@@ -226,7 +260,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 if (b.AtSelf != 0 && world.HasComponent<SimTransform>(member)) heading = new Bearing(SimTransformHeading(world.GetComponentRO<SimTransform>(member).Rotation));
                 string? why = MacroInsertion.Request(world, self, macro, at, heading, args.ToJsonString(), out _, salt: nid.ToString());
                 if (why != null) { refused = why; break; }   // asked again next tick
-                Mark(ref b, nid);
+                Remember(ref b, nid, key, slot);
             }
             s_side.Clear(); s_current.Clear();
             return refused ?? "";
@@ -304,6 +338,34 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             return ClassOf(world, member) ?? "";
         }
 
+        /// <summary>⭐ CE-4745 — the key of a trainee's CHECK-IN: FNV-1a over its bytes (no string); the man's net id when the check-in is empty.</summary>
+        private static long KeyOf(EntityRepository world, Entity member, int nid)
+        {
+            if (!world.IsComponentTypeRegistered<Hrot.Common.TraineeOf>() || !world.HasComponent<Hrot.Common.TraineeOf>(member)) return nid;
+            ref readonly var ci = ref world.GetComponentRO<Hrot.Common.TraineeOf>(member).CheckIn;
+            ReadOnlySpan<byte> bytes = MemoryMarshal.CreateReadOnlySpan(ref Unsafe.As<FixedString32, byte>(ref Unsafe.AsRef(in ci)), FixedString32.MaxLength);
+            ulong h = 14695981039346656037UL; int n = 0;
+            for (; n < bytes.Length && bytes[n] != 0; n++) { h ^= bytes[n]; h *= 1099511628211UL; }
+            return n == 0 ? nid : (long)h;
+        }
+
+        private static int SlotOf(in Block b, long key)
+        {
+            for (int i = 0; i < b.ServedCount; i++) if (b.Keys[i] == key) return i;
+            return -1;
+        }
+
+        /// <summary>⭐ CE-4745 — ends one life: his instance is closed (a serial follow-up: it is another entity's component). <c>CloseFor</c> leaves an instance already closing as it is.</summary>
+        private static void CloseLife(EntityRepository world, Entity self, int manNet, string reason)
+            => RuleAfterPhase.Run(world, self, w => TraineeEvaluation.CloseFor(w, new EntityRef(manNet).Resolve(w), reason));
+
+        /// <summary>Remembers a served man: in his check-in's slot (a new life), else in a new one.</summary>
+        private static void Remember(ref Block b, int nid, long key, int slot)
+        {
+            if (slot >= 0) { b.Served[slot] = nid; b.DeadSeen &= (ushort)~(1 << slot); return; }
+            b.Served[b.ServedCount] = nid; b.Keys[b.ServedCount] = key; b.DeadSeen &= (ushort)~(1 << b.ServedCount); b.ServedCount++;   // MakeRoom ran before this member was handled
+        }
+
         private static bool IsServed(in Block b, int nid)
         {
             for (int i = 0; i < b.ServedCount; i++) if (b.Served[i] == nid) return true;
@@ -314,14 +376,16 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         private static bool MakeRoom(ref Block b)
         {
             if (b.ServedCount < Ids16Length) return true;
-            int kept = 0;
+            int kept = 0; ushort dead = 0;
             for (int i = 0; i < b.ServedCount; i++)
-                if (s_current.Contains(b.Served[i])) b.Served[kept++] = b.Served[i];
-            b.ServedCount = kept;
+                if (s_current.Contains(b.Served[i]))
+                {
+                    if ((b.DeadSeen & (1 << i)) != 0) dead |= (ushort)(1 << kept);
+                    b.Keys[kept] = b.Keys[i]; b.Served[kept++] = b.Served[i];
+                }
+            b.ServedCount = kept; b.DeadSeen = dead;
             return b.ServedCount < Ids16Length;
         }
-
-        private static void Mark(ref Block b, int nid) => b.Served[b.ServedCount++] = nid;   // MakeRoom ran before this member was handled
 
         private const int Ids16Length = 16;
 

@@ -169,11 +169,11 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
 
         /// <summary>⭐ rules S4 E-1 — the ONE weighted-mean verdict over a composite's children (<c>MemberEvaluation</c> calls it too): the tally, the score, the
         /// state and the line. <paramref name="note"/> is appended to the reason (what the caller itself has to say).</summary>
-        public static void Aggregate(EntityRepository world, Entity self, ref ObjectiveStatus s, float passScore, double now, string kind = Kind, string note = "", Func<Entity, bool>? member = null)
+        public static void Aggregate(EntityRepository world, Entity self, ref ObjectiveStatus s, float passScore, double now, string kind = Kind, string note = "", Func<Entity, bool>? member = null, bool holdOpen = false)
         {
             var t = ObjectiveChildren.Of(world, self, member);
             float score = t.Weight > 0 ? (float)(t.WeightedScore / t.Weight) : 0f;
-            bool allFinal = t.Count > 0 && t.Final == t.Count;
+            bool allFinal = !holdOpen && t.Count > 0 && t.Final == t.Count;   // ⭐ CE-4745 (§45): holdOpen — a composite whose members may still ARRIVE (a site course) never settles on the ones it has
             bool pass = t.Weight <= 0 || score >= passScore;
             ObjectiveState next; string reason;
             if (t.Started == 0) { next = ObjectiveState.Pending; reason = "no child active yet"; }

@@ -778,4 +778,173 @@ public sealed class TheTrainingFlowTests
         }
         finally { editor.Shutdown(); }
     }
+
+    // ═══════════════ ⭐ CE-4745 B-4 / B-5 / B-6 / B-7 (DESIGN_Training_Data_And_Rules.md §45) — his man DIES in a course, and comes back ═══════════════
+
+    private const string DeathHost = "tests/tr-episode-death-continue", DeathCourse = "test/tr-episode-death-course", ContinueCourse = "test/tr-episode-continue-course";
+
+    /// <summary>A plan whose two steps run the death courses as episodes (an episode with no plan step is "free": nothing is kept).</summary>
+    private static void EnsureLifePlan(EditorSubsystem editor)
+    {
+        var store = editor.TrainingHost!.Store;
+        const string id = "ep-life-flow";
+        if (!store.Plan(id).Ok)
+        {
+            var always = JsonDocument.Parse("""{"always":true}""").RootElement.Clone();
+            PlanStep St(string sid, string course) => new() { Id = sid, Run = new PlanRun { Episode = course, Host = DeathHost }, Unlock = always };
+            Assert.True(store.PutPlan(new PlanRecord { Id = id, Version = 1, Name = "Death in a course", Parts = new[] { new PlanPart { Id = "p1", Name = "Level 1", Unlock = always, Steps = new[] { St("D-1", DeathCourse), St("D-2", ContinueCourse) } } } }, 0).Ok);
+        }
+        var t = store.Trainee("dev-trainee-1").Value!;
+        if (!t.Plans.Contains(id)) Assert.True(store.PutTrainee(t with { Plans = t.Plans.Append(id).ToArray() }, t.Version).Ok);
+    }
+
+    /// <summary>The death host is Live (respawn delay 2 s), he is checked in on the site, <paramref name="course"/> runs there and his attempt is Running at the service.</summary>
+    private static (TrainingFlow Flow, CheckInInfo CheckIn, Guid Episode) RunningLife(EditorSubsystem editor, string course)
+    {
+        EnsureLifePlan(editor);
+        var flow = SiteFlow(editor, DeathHost);
+        var ci = CheckInToTheSite(editor, flow);
+        var id = StartCourseOf(editor, course);
+        Frames(editor, () => flow.Episodes.Count == 1 && flow.Episodes[0].Phase == "Running" && flow.Episodes[0].AttemptId.Length > 0, "his attempt runs", () => Where(flow));
+        Frames(editor, () => editor.TrainingHost!.Core.PhaseOf(ci.CheckIn) == Hrot.Training.CheckInPhase.Playing, "started at the service", () => Where(flow));
+        return (flow, ci, id);
+    }
+
+    private static void KillHisMan(EditorSubsystem editor, TrainingFlow flow)
+    {
+        var world = editor.NodeForTest!.World;
+        Assert.True(editor.NodeForTest!.EntityMap.TryGetEntity(flow.ManNetId, out var man));
+        world.GetComponentRW<Fdp.Toolkit.Combat.Components.Health>(man).Current = 0f;
+    }
+
+    /// <summary>⭐ B-4 — his man dies on the site: after the respawn delay the flow asks for a NEW man on the SAME check-in; the server stamps his <c>TraineeOf</c> (key and check-in) and the flow is on the site again with its attempts kept. 🔴 Red-proof: the re-request dropped ⇒ the flow never leaves its man's corpse ⇒ red.</summary>
+    [Fact(Timeout = 400_000)]
+    public void Flow_Death_RespawnsOnTheSameCheckIn()
+    {
+        var editor = NewEditor();
+        try
+        {
+            var (flow, ci, _) = RunningLife(editor, ContinueCourse);
+            var world = editor.NodeForTest!.World;
+            int first = flow.ManNetId;
+            KillHisMan(editor, flow);
+            Frames(editor, () => flow.ManNetId != first && flow.ManNetId != 0 && flow.State == TrainingFlowState.OnSite, "a new man on the site", () => Where(flow));
+            Assert.True(editor.NodeForTest!.EntityMap.TryGetEntity(flow.ManNetId, out var man));
+            Assert.Equal(ci.CheckIn, world.GetComponentRO<TraineeOf>(man).CheckIn.ToString());
+            Assert.Equal("dev-trainee-1", world.GetComponentRO<TraineeOf>(man).TraineeKey.ToString());
+            Assert.Single(flow.Episodes);                                  // the episodes list is kept, never reset
+        }
+        finally { editor.Shutdown(); }
+    }
+
+    /// <summary>⭐ B-5 — onDeath fail: his instance closes "died" at the death ⇒ his attempt is recorded then (NO-GO, "died") and his respawned man gets NO second attempt in this course. 🔴 Red-proof: the census keyed by net id ⇒ a second attempt ⇒ red.</summary>
+    [Fact(Timeout = 400_000)]
+    public void Flow_Death_Fail_RecordsDied_NoSecondAttempt()
+    {
+        var editor = NewEditor();
+        try
+        {
+            var (flow, _, id) = RunningLife(editor, DeathCourse);
+            int first = flow.ManNetId;
+            double tk = SimNow(editor);
+            Frames(editor, () => SimNow(editor) - tk >= 6d, "step 2's deadline passes with him there");   // as the scenario: his instance has already failed a step when he dies
+            KillHisMan(editor, flow);
+            Frames(editor, () => Attempts(editor, id).Length == 1, "recorded at his death", () => Where(flow) + " " + string.Join(",", flow.Episodes.Select(e => e.Phase)), timeoutMs: 40_000);
+            var rec = Attempts(editor, id).Single();
+            Assert.Equal(Outcome.NoGo, rec.Outcome);
+            Assert.Contains("died", rec.EndReason ?? "");
+            Frames(editor, () => flow.ManNetId != first && flow.State == TrainingFlowState.OnSite, "his next man", () => Where(flow));
+            double t0 = SimNow(editor);
+            Frames(editor, () => SimNow(editor) - t0 >= 3d, "the new man stands there a while");
+            Assert.Equal(1, flow.EpisodesSeen);
+            Assert.Single(Attempts(editor, id));
+            StopCourse(editor, id);
+        }
+        finally { editor.Shutdown(); }
+    }
+
+    /// <summary>⭐ B-5 — onDeath continue: ONE attempt over two lives. Step 2 (4 s) fails for the man who was there; he dies late, his next man joins after the deadline (step 2 NotObserved) ⇒ the verdict is the LAST life's: GO. 🔴 Red-proof: the judge reads the respawned life's root only when it is the one rebound — here the rebind dropped ⇒ the dead life's NO-GO is recorded ⇒ red.</summary>
+    [Fact(Timeout = 400_000)]
+    public void Flow_Death_Continue_OneAttemptTwoLives_VerdictFromTheLast()
+    {
+        var editor = NewEditor();
+        try
+        {
+            var (flow, _, id) = RunningLife(editor, ContinueCourse);
+            double t0 = SimNow(editor);
+            Frames(editor, () => SimNow(editor) - t0 >= 6d, "step 2's deadline passes with him there");
+            string attempt = flow.Episodes[0].AttemptId;
+            KillHisMan(editor, flow);
+            Frames(editor, () => flow.Episodes[0].Lives == 2, "his next life", () => Where(flow) + " " + string.Join(",", flow.Episodes.Select(e => e.Phase + "/" + e.Lives + "/" + e.Died)) + " recorded: " + string.Join(";", Attempts(editor, id).Select(a => a.Outcome + " '" + a.EndReason + "'")), timeoutMs: 40_000);
+            Assert.Equal("Running", flow.Episodes[0].Phase);
+            Assert.Equal(attempt, flow.Episodes[0].AttemptId);
+            Assert.False(flow.Episodes[0].Died);
+            Assert.Empty(Attempts(editor, id));                            // nothing recorded at the death
+            double t1 = SimNow(editor);
+            Frames(editor, () => SimNow(editor) - t1 >= 5d, "his steps run (step 1 holds 2 s)");
+            StopCourse(editor, id);
+            Frames(editor, () => Attempts(editor, id).Length == 1, "judged and recorded", () => Where(flow) + " " + string.Join(",", flow.Episodes.Select(e => e.Phase)), timeoutMs: 60_000);
+            var rec = Attempts(editor, id).Single();
+            Assert.Equal(1, flow.EpisodesSeen);
+            Assert.True(rec.Outcome == Outcome.Go, $"{rec.Outcome} '{rec.EndReason}': " + string.Join(";", rec.Indicators.Select(i => i.Id + "=" + i.State)));
+            Assert.Equal("NotObserved", rec.Indicators.Single(i => i.Id == "step-2").State);
+        }
+        finally { editor.Shutdown(); }
+    }
+
+    /// <summary>⭐ B-5 — onDeath continue, the course ends while his man is dead (before the respawn): the attempt says "died", not the course's "stopped". 🔴 Red-proof: the Died mark dropped from the draft ⇒ "stopped" ⇒ red.</summary>
+    [Fact(Timeout = 400_000)]
+    public void Flow_Death_Continue_CourseEndsWhileDead_ReasonDied()
+    {
+        var editor = NewEditor();
+        try
+        {
+            var (flow, _, id) = RunningLife(editor, ContinueCourse);
+            KillHisMan(editor, flow);
+            Frames(editor, () => flow.Episodes[0].Died, "the flow saw him dead", () => Where(flow));
+            StopCourse(editor, id);
+            Frames(editor, () => Attempts(editor, id).Length == 1, "judged and recorded", () => Where(flow) + " " + string.Join(",", flow.Episodes.Select(e => e.Phase + "/" + e.Died)), timeoutMs: 60_000);
+            Assert.Contains("died", Attempts(editor, id).Single().EndReason ?? "");
+        }
+        finally { editor.Shutdown(); }
+    }
+
+    /// <summary>⭐ B-6 — the SCENARIO path (a self-training run): any death ends the attempt and the reason is the shared "died". 🔴 Red-proof: the reason reverted to the old sentence ⇒ red.</summary>
+    [Fact(Timeout = 300_000)]
+    public void Flow_Scenario_DeathEndsTheAttempt()
+    {
+        var editor = NewEditor();
+        try
+        {
+            var flow = SelfRun(editor);
+            double t0 = SimNow(editor);
+            Frames(editor, () => SimNow(editor) - t0 >= 3d, "his member evaluation exists");
+            KillHisMan(editor, flow);
+            Frames(editor, () => flow.State == TrainingFlowState.Debriefing, "the attempt ends at his death", () => Where(flow));
+            Assert.Equal("died", flow.Verdict!.EndReason);
+        }
+        finally { editor.Shutdown(); }
+    }
+
+    /// <summary>⭐ B-7 — the station's own spawn point for the loaded scenario wins over the header's <c>start</c>: desk-02 stands his man at <c>@Start2</c> (y 120), not <c>@Start</c> (y 100). 🔴 Red-proof: the station's spawns ignored ⇒ he stands at <c>@Start</c> ⇒ red.</summary>
+    [Fact(Timeout = 300_000)]
+    public void Flow_StationSpawn_OverridesTheHeaderStart()
+    {
+        var editor = NewEditor();
+        try
+        {
+            EnsureLifePlan(editor);
+            var seats = editor.TrainingSeats; seats.Bind(1, "desk-02");
+            var flow = seats.FlowOf(1);
+            editor.OrchestrationBusForTest!.PublishManaged(ScenarioLoadSequence.LiveLoadIntent("tests/tr-episode-death-fail", startPaused: false));
+            WaitLive(editor);
+            Frames(editor, () => flow.State == TrainingFlowState.Idle, "idle");
+            var r = editor.TrainingHost!.Service.CheckInAsync(new CheckInRequest("req-spawn-" + Guid.NewGuid().ToString("N"), "desk-02", "DEV-001", null, Array.Empty<string>(), null, CheckInMode.InstructorLed)).GetAwaiter().GetResult();
+            Assert.True(r.Ok, r.Refusal?.Message);
+            Frames(editor, () => flow.State == TrainingFlowState.OnSite, "on the site", () => Where(flow));
+            Assert.True(editor.NodeForTest!.EntityMap.TryGetEntity(flow.ManNetId, out var man));
+            Assert.InRange((double)editor.NodeForTest.World.GetComponentRO<SimTransform>(man).Position.Y, 115.0, 125.0);
+        }
+        finally { editor.Shutdown(); }
+    }
 }

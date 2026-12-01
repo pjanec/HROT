@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "ep-life",
+  "version": 1,
+  "name": "Death in a course (episode steps)",
+  "recommend": {
+    "policy": "in-order",
+    "rehearsalWhen": "ready",
+    "maxSuggestions": 3,
+    "staleDays": 21
+  },
+  "guided": false,
+  "parts": [
+    {
+      "id": "p1",
+      "name": "Level 1",
+      "unlock": {
+        "always": true
+      },
+      "steps": [
+        {
+          "id": "E-1",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "test/tr-episode-death-course",
+            "host": "tests/tr-episode-death-fail",
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
+        },
+        {
+          "id": "E-2",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "test/tr-episode-continue-course",
+            "host": "tests/tr-episode-death-continue",
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
+        }
+      ]
+    }
+  ]
+}
