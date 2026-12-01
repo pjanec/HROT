@@ -25,10 +25,11 @@ the editor adapter · ③ pages T1 → T4, T6, T7 with frame rails per mockup ·
 | CE-4754 ② ITrainingStation + editor adapter + T1 | DONE (worker task 1, reviewed) | `d654aaddc8` | `TrainingStationScreensFrameRail.T1_*` (red-proved, xvfb, 0 B) · `TheTrainingFlowTests.Station_Port_*` | |
 | CE-4754 ③a pages T2 + T3 | DONE (worker task 2, reviewed; T3 matches the mockup) | `d4854db9ad` | `TrainingStationScreensFrameRail.T2_*` (red-proved, cs-CZ, 0 B) | |
 | CE-4754 ③b pages T4 + T6 (+ the flow's debrief preview, cross-lane) | DONE (worker task 3, reviewed) | `01947189f9` | `T4_*` · `T6_*` (red-proved, 0 B) · `Station_Debrief_HasAPreview_*` | |
-| CE-4754 ③c page T7 + CE-4755 | IN PROGRESS — worker task 4 | | | |
+| CE-4754 ③c page T7 | DONE (worker task 4, reviewed) | `bed375e11e` | `T7_Progress_*` (red-proved, cs-CZ, 0 B) | |
+| CE-4755 the ended phase (IStationFlow, EndOfRunSummaries) | DONE (worker task 4, reviewed: behaviour unchanged) | `bed375e11e` | `ThePlayersSummaryOpensAtTheEndTests` 17/0 unchanged + `CE4755_TheStationFlow_OwnsTheEnd_*` (red-proved) | |
+| CE-4754 ④ scenarios: run `tr-nav-hud` + the windowed log-in scenario | IN PROGRESS — worker task 5 | | | |
 | CE-4754 ③ pages T1–T4, T6, T7 | TODO | | frame rails per mockup | |
 | CE-4754 ④ windowed ui-row scenario | TODO | | | |
-| CE-4755 the ended phase | TODO — designed (§19a.2, `8e070aff86`) | | | |
 
 ## 2. The queue (in order)
 
