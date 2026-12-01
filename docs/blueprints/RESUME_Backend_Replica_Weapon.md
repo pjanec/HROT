@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-01 (M-5 / M-6 measured, second session)
+updated: 2026-12-01 (third session: RW-S1 · S2 · S4 BUILT, S3 with the build worker)
 current-answer: §1 (where it stands) → §2 (the next steps, in order). §3–§5 are the reference you build with.
 stale-below: nothing
 related-designs:
@@ -15,36 +15,23 @@ related-designs:
 > **RELEARN** first (CLAUDE.md RULE ZERO): `RULINGS.md`, `python3 scripts/design-digest.py`, `python3 scripts/rulings-check.py`.
 > Lane `backend`, branch **`backend`**. Never push to `coordinator`.
 
-## 1. Where it stands *(`2026-12-01 12:10`, `backend@aaa4c2fb9` + this file)*
+## 1. Where it stands *(`2026-12-01`, third session — user: "ok go to the RW-*", then "use the warm sonnet agent where suitable")*
 
 | | |
 |---|---|
-| ✅ **Rifle-device handoff DONE** | R-1/R-2/R-3 (CE-4783/4784/4785): one fire path, G7 point-mass flight, the MAG element. Report: [REPORT_Backend_Rifle_Device.md](batches/REPORT_Backend_Rifle_Device.md) |
-| ✅ **Replica-weapon DESIGN approved** | [training §22](../designs/training/DESIGN_Training_Stations_And_Equipment.md) — R-3121 (direction), **R-3122 (RW-1…RW-11 approved)**. Checks M-1…M-4 done (§22.5); independent review folded (§22.6) |
-| ✅ M-5 / M-6 measured (user `2026-12-01`, second session: "do M-5 and M-6") — checks only | |
-| ⛔ **RW-S1…S4 NOT STARTED** | 🔒 user `2026-12-01`: *"Approved. Do the checks but do not start implementation. Run independent review."* ⇒ **wait for the user's explicit GO before writing code** |
-| coordinator | merged at `62fabecec` (CE-4745); nothing addressed to backend |
+| ✅ **RW-S1** [CE-3510](Blueprint_Issues_Tracker.md) | the M4A1 (625) made in the unarmed trainee body's (2017) hands; `fdee1f035` |
+| ✅ **RW-S2** [CE-3511](Blueprint_Issues_Tracker.md) | the device fires his primary; zero + sight height; reload / F as orders (`OperatorWeaponOrders`, id 176) applied by his weapon task; dv-rifle-* + tr-device-magazine re-pointed; `986b5be07`…`ba1ac81e0` |
+| ✅ **RW-S4** [CE-3513](Blueprint_Issues_Tracker.md) | the kit is the body (`NoMatchingKit`); built by the Sonnet worker, reviewed; `39495e4dc` |
+| 🔨 **RW-S3** [CE-3512](Blueprint_Issues_Tracker.md) | the pistol (626) + `FireModes` — with the Sonnet build worker, brief in the session scratchpad (`brief_rw_s3.md`); ⚠ its first build hit an IDL enum-name collision (`None`), told to it |
+| as built | [training §22.7](../designs/training/DESIGN_Training_Stations_And_Equipment.md) — every slice's row, its deviations, its rails |
 | status file | [STATUS_Backend_Training.md](batches/STATUS_Backend_Training.md) — rewrite it at every push |
-| ⚠ hourly self-wake-up | scheduled task `trig_01PNxFsnKdXyieT4k69w8KMv` fires into the OLD session. ⛔ never delete it (R-4292); it is the old session's, not yours |
+| ⚠ hourly self-wake-up | scheduled task `trig_01PNxFsnKdXyieT4k69w8KMv` fires into the OLD session. ⛔ never delete it (R-4292) |
 
-**The idea in one paragraph** (user's words in §22): the trainee's kit is an UNARMED body; the replica's real weapon is a separate
-weapon-system entity (its own TKB type: ballistics, ammo, magazine, fire modes) created with him and carried in his HANDS (seat 1);
-ONE weapon device (649) serves every replica kind — TRIGGER (+force), MODE (safety/selector), CANT, MAG (magazine in / round in
-launcher = the reload's only source) — and fires **whatever weapon is in his hands** (no device→weapon link, §22.6 R-1).
-Fun-gameplay spawns keep device-less armed kits (RW-11).
+## 2. Next steps, in order
 
-## 2. Next steps, in order *(only after the user's GO)*
-
-1. ✅ **M-5 DONE** (training §22.5; rail `RoleGroupOwnershipStrategyTests…_M5` PASS) — *was:* the deploy-made weapon's OWNER (so its weapon-phase job) = the man's brain node, on the split cluster too. Read the spawner path (`DeployProcessorSystem._spawner`, the creation path) and the ownership of a SeatPreset-made weapon.
-2. ✅ **M-6 DONE** (training §22.5: yes, `IsEmbarkedTag` seat 1 + `PassengerBuffer`; ⚠ the host must become RW-S1's unarmed trainee body, not 2002 — edit `scripts/gen-devices-scenarios.py`) — *was:* an authored scenario can place a weapon embarked in a man's hands at load (needed to re-point `dv-rifle-crosshair` / `dv-rifle-window`, which are AUTHORED: Observer 2002 + device 649).
-3. ~~Fold M-5/M-6 into §22.5~~ ✅ done; next, **only after the user's GO**: allocate tracker ids (backend `CE-` block — read the tracker header "ID blocks") and build **RW-S1 → RW-S4** (§22.4 + §22.6 amendments). Each slice: its scenarios + expect rows, as-built folded into §22, report.
-
-| slice | the concrete work *(seams in §3)* |
-|---|---|
-| **RW-S1** | an M4A1 weapon-system type (616's numbers + `G7Bc` 0.151 via its 5.56 ammo) · an unarmed trainee person type (rifleman body/senses/brain tier, `PersonCarrier`, NO own mount) · `ReplicaDef.Weapon` + `replicas.json` `"weapon"` · `DeployDeviceWire.WeaponTkbType` (appended; DDS struct ⇒ all nodes ship together) · `EquipAtSpawn` generalised to item-at-spawn (device OR carried weapon) · the weapon's id joins the request's item ids (created, awaited **until boarded in hands**, answered, despawned with the man on check-out AND death) · rail: drawn in hands (M-2 frame rail) |
-| **RW-S2** | the three brain changes (§22.6 R-2): ① `OperatedMount` resolves mount 0 via `WeaponSystems.PrimaryMount`; ② the rifle branch fires when the platform is his primary (drop `platform == self`); ③ `RifleDevices.ZeroAngle` takes the weapon's mount + the replica's `sightHeightM` (today sight = 0, M-4). Reload AND F ammo switch: monotonic `ReloadSeq`/`AmmoSeq` in the order, applied by `AimAndFireExecutor` against its own stored count (R-3; also fixes the latent gunner-path cross-write) |
-| **RW-S3** | a pistol type (617's numbers) · `WeaponMountDto.FireModes` (appended: Safe/Semi/Burst/Auto) · the server writes the weapon's modes into the device's `DeviceParams` at creation; the device refuses a missing position, the brain clamps again (R-7) |
-| **RW-S4** | `KitByWeapon` → the first kit with NO weapon of its own and free hands; else `NoMatchingKit: the role <name> has no unarmed kit to carry <weapon>`; retire `DeviceDefDto.WeaponMountType`; re-point `GameplayDeployServerTests.cs:1106-1133` |
+1. **RW-S3**: when the worker reports — review its diff (as for RW-S4), fold its AS-BUILT into §22.7, close CE-3512, flip CAPABILITIES' ⏳ `tr-replica-pistol`.
+2. The open ends §22.7 names: `calibration.sightHeightM` read by nothing (the device's params carry it) · a shot cue's `by` naming the MAN misses his carried weapon's shots (ui grammar) · `dv-rifle-window`'s unjudged shot `Expired → StoppedByTerrain` (cause not established).
+3. Later (§22.4): RW-9's CANT / TRIGGER_FORCE elements; malfunctions (their own design).
 
 ## 3. The seams *(measured `2026-12-01`)*
 

@@ -632,6 +632,11 @@ press **B** (Shift+B back) to bind your view to each device he operates, then cl
 - **The rifle's magazine:** a MAG switch (in / out — a replica senses it, R from the crosshair); with the magazine out the trigger fires nothing,
   and putting it in makes the man's own brain reload HIS weapon (the device never touches it). ▶ ✅ `tr-device-magazine` (a trainee checked in with
   the rifle replica R-V01)
+- **The replica's REAL weapon, carried in his hands** *(training §22, R-3122)*: the replica row names its weapon (R-V01 → an M4A1); check-in makes the
+  trainee an UNARMED body with that weapon in his HANDS beside the device in his kit, and the device fires whatever weapon he holds — its ballistics,
+  its magazine, its rate (the reload and the round switch are his weapon task's, ordered by his brain). A role must offer an unarmed kit with free
+  hands, else the check-in is refused naming the role and the weapon. ▶ ✅ `tr-replica-weapon-spawn` · ✅ `tr-checkin-no-kit` · ✅ `tr-device-magazine`,
+  `dv-rifle-crosshair`, `dv-rifle-window` on a carried M4A1 (all under the parallel checks; the crosshair golden the same at 1 / 4 / 8 threads) · ⏳ `tr-replica-pistol` (RW-S3)
 
 **Seen by others** *(SD-S6a, ui)*
 - **The laser beam and its spots on every 3-D map**, as each viewer's sensor would see them: a visible laser to the eye, the designator faint and a

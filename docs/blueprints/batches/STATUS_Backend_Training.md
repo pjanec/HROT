@@ -10,7 +10,12 @@ related-designs:
   - ../../designs/training/DESIGN_Training_Feature_Scenarios.md — §4.2 / §4.3 / §4.5, the scenarios that decide DONE
 -->
 
-> ⭐⭐ **CURRENT WORK (user, `2026-11-30`): [`HANDOFF_Coordinator_To_Backend_Rifle_Device.md`](HANDOFF_Coordinator_To_Backend_Rifle_Device.md)** — the RIFLE DEVICE, R-1 → R-2 → R-3 (CE-4783…CE-4785). The training
+> ⭐⭐⭐ **CURRENT WORK (user, `2026-12-01`: "ok go to the RW-*"): the REPLICA WEAPON, training §22** — ✅ RW-S1 (CE-3510) · ✅ RW-S2 (CE-3511) · ✅ RW-S4
+> (CE-3513, the Sonnet build worker, reviewed) · 🔨 RW-S3 (CE-3512, the worker). Resume: [RESUME_Backend_Replica_Weapon.md](../RESUME_Backend_Replica_Weapon.md) §1; as built:
+> training §22.7. Gates: deploy suite 87/87 + rifle 8/8 + Toolkits combat 281/281; scenarios `tr-replica-weapon-spawn`, `tr-checkin-no-kit`, `tr-device-magazine`,
+> `tr-device-equip-at-spawn`, `dv-rifle-crosshair`, `dv-rifle-window` PASS under the parallel checks; the crosshair golden SAME at 1 / 4 / 8 threads.
+>
+> ⭐⭐ **EARLIER WORK (user, `2026-11-30`): [`HANDOFF_Coordinator_To_Backend_Rifle_Device.md`](HANDOFF_Coordinator_To_Backend_Rifle_Device.md)** — the RIFLE DEVICE, R-1 → R-2 → R-3 (CE-4783…CE-4785). The training
 > handoff below is DONE but for its blocked rows (CE-4751 / SD-S8). A wake-up continues the RIFLE queue:
 > - ✅ R-1 step 0 — the weapon-mode mockup `mockups/devices-hud-rifle.svg` (panels 33–36), `df75f7755`.
 > - ✅ **R-1 DONE** (CE-4783) — `ab3b44daf`, `650fb222b`, `0b3060499` + this push. Gates: `dv-rifle-crosshair` PASS serial and under `HROT_PARALLEL_SIM=1
