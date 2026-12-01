@@ -27,7 +27,7 @@ related-designs:
 >   parallel shards and the CE-4794 run-to-run noise separated out; `cc-battalion-collapse` byte-identical with goldens on). [Report](REPORT_Backend_Rifle_Device.md) G-12.
 > - ✅ **R-3** (CE-4785 + CE-4738) DONE — `tr-device-magazine` PASS 10/10, also under the parallel checks. ⚠ Grammar gap filed in the report: a shot cue's `by` takes names only.
 > - ✅ **The rifle-device handoff is COMPLETE** (R-1 · R-2 · R-3). Next: the training handoff's blocked rows (CE-4751 / SD-S8) wait; nothing else is queued for backend.
-> - ℹ **For the coordinator (`2026-12-01 09:10`, coordinator merged at `4cf27ed3c`, nothing addressed to backend):** [CE-4790](../Blueprint_Issues_Tracker.md) (the 497 test-id collision) is ALREADY FIXED on `backend` at `650fb222b` — `EpisodeTagForTest` 497 → 508; it reaches coordinator with the next backend merge.
+> - ℹ **`2026-12-01 11:10` — coordinator merged at `62fabecec`** (CE-4745 death / respawn / re-check-in: TrainingFlow, evaluation, `StationDef.Spawns`; no new dependency, `ReplicaDef` unchanged ⇒ §22 unaffected; nothing addressed to backend). **For the coordinator:** [CE-4790](../Blueprint_Issues_Tracker.md) (the 497 test-id collision) is ALREADY FIXED on `backend` at `650fb222b` — `EpisodeTagForTest` 497 → 508; it reaches coordinator with the next backend merge.
 > - ⏸ **NEXT, waits for the user's GO to build — THE REPLICA'S WEAPON** ([training §22](../../designs/training/DESIGN_Training_Stations_And_Equipment.md)): RW-1…RW-11 approved (R-3122), checks M-1…M-4 done, the independent review folded (§22.6). ⛔ User: *"do not start implementation"*. On a go: M-5 / M-6, then RW-S1.
 
 # STATUS — training stages 5, 6, 8 *(lane `backend`)*
