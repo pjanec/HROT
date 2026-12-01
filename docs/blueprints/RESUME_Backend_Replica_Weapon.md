@@ -78,6 +78,7 @@ Fun-gameplay spawns keep device-less armed kits (RW-11).
 ## 5. Traps already paid for *(don't pay again)*
 
 - ⛔ A red-proof mutation was once COMMITTED (`1aa5f4a3a`): exclude mutation targets from `git add` while a red-proof runs; after a mutation batch `touch` the changed files and rebuild the TEST project (stale-binary trap 4).
+- ⛔⛔ **A FREE component id comes from `ComponentIdCatalogueTests` (`--logger "console;verbosity=detailed"`, the `FREE:` line), never a grep** — `2026-12-01` a scan of `= N;` missed `Minefield = 318, MinefieldStrikes = 319, …` (several constants on one line) ⇒ 23 reds by collision. Then exclude ids a `[ComponentId(N)]` fixture holds in a test project that loads the same code.
 - ⛔ Component-id collisions by test order: production took 497 (RadarEmission), 293 (DriveControl), 280; test fixtures live in 500–511 / free low ids. `WeaponDeviceAim` = **108**. Any new component: check `GlobalComponentIds` first.
 - ⛔ Parallel scenario shards crash on `assets/terrain/.Stechovice.import.lock` — run reruns SERIALLY; `stechovice-battle` and `cc-battalion-collapse` vary run to run on the base (CE-4794 class), not your change.
 - ⛔ A shot cue's `by` resolves unit NAMES only (`trainee:<row>` matches nothing ⇒ a `never` row passes vacuously) — grammar gap, ui lane.
