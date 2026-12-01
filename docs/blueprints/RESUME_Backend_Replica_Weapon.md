@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-01
+updated: 2026-12-01 (M-5 / M-6 measured, second session)
 current-answer: §1 (where it stands) → §2 (the next steps, in order). §3–§5 are the reference you build with.
 stale-below: nothing
 related-designs:
@@ -21,7 +21,8 @@ related-designs:
 |---|---|
 | ✅ **Rifle-device handoff DONE** | R-1/R-2/R-3 (CE-4783/4784/4785): one fire path, G7 point-mass flight, the MAG element. Report: [REPORT_Backend_Rifle_Device.md](batches/REPORT_Backend_Rifle_Device.md) |
 | ✅ **Replica-weapon DESIGN approved** | [training §22](../designs/training/DESIGN_Training_Stations_And_Equipment.md) — R-3121 (direction), **R-3122 (RW-1…RW-11 approved)**. Checks M-1…M-4 done (§22.5); independent review folded (§22.6) |
-| ⛔ **NOT STARTED** | 🔒 user `2026-12-01`: *"Approved. Do the checks but do not start implementation. Run independent review."* ⇒ **wait for the user's explicit GO before writing code** |
+| ✅ M-5 / M-6 measured (user `2026-12-01`, second session: "do M-5 and M-6") — checks only | |
+| ⛔ **RW-S1…S4 NOT STARTED** | 🔒 user `2026-12-01`: *"Approved. Do the checks but do not start implementation. Run independent review."* ⇒ **wait for the user's explicit GO before writing code** |
 | coordinator | merged at `62fabecec` (CE-4745); nothing addressed to backend |
 | status file | [STATUS_Backend_Training.md](batches/STATUS_Backend_Training.md) — rewrite it at every push |
 | ⚠ hourly self-wake-up | scheduled task `trig_01PNxFsnKdXyieT4k69w8KMv` fires into the OLD session. ⛔ never delete it (R-4292); it is the old session's, not yours |
@@ -34,9 +35,9 @@ Fun-gameplay spawns keep device-less armed kits (RW-11).
 
 ## 2. Next steps, in order *(only after the user's GO)*
 
-1. **M-5** — the deploy-made weapon's OWNER (so its weapon-phase job) = the man's brain node, on the split cluster too. Read the spawner path (`DeployProcessorSystem._spawner`, the creation path) and the ownership of a SeatPreset-made weapon.
-2. **M-6** — an authored scenario can place a weapon embarked in a man's hands at load (needed to re-point `dv-rifle-crosshair` / `dv-rifle-window`, which are AUTHORED: Observer 2002 + device 649).
-3. Fold M-5/M-6 into §22.5, then allocate tracker ids (backend `CE-` block — read the tracker header "ID blocks") and build **RW-S1 → RW-S4** (§22.4 + §22.6 amendments). Each slice: its scenarios + expect rows, as-built folded into §22, report.
+1. ✅ **M-5 DONE** (training §22.5; rail `RoleGroupOwnershipStrategyTests…_M5` PASS) — *was:* the deploy-made weapon's OWNER (so its weapon-phase job) = the man's brain node, on the split cluster too. Read the spawner path (`DeployProcessorSystem._spawner`, the creation path) and the ownership of a SeatPreset-made weapon.
+2. ✅ **M-6 DONE** (training §22.5: yes, `IsEmbarkedTag` seat 1 + `PassengerBuffer`; ⚠ the host must become RW-S1's unarmed trainee body, not 2002 — edit `scripts/gen-devices-scenarios.py`) — *was:* an authored scenario can place a weapon embarked in a man's hands at load (needed to re-point `dv-rifle-crosshair` / `dv-rifle-window`, which are AUTHORED: Observer 2002 + device 649).
+3. ~~Fold M-5/M-6 into §22.5~~ ✅ done; next, **only after the user's GO**: allocate tracker ids (backend `CE-` block — read the tracker header "ID blocks") and build **RW-S1 → RW-S4** (§22.4 + §22.6 amendments). Each slice: its scenarios + expect rows, as-built folded into §22, report.
 
 | slice | the concrete work *(seams in §3)* |
 |---|---|
