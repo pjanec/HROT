@@ -27,11 +27,10 @@ related-designs:
 >   parallel shards and the CE-4794 run-to-run noise separated out; `cc-battalion-collapse` byte-identical with goldens on). [Report](REPORT_Backend_Rifle_Device.md) G-12.
 > - ✅ **R-3** (CE-4785 + CE-4738) DONE — `tr-device-magazine` PASS 10/10, also under the parallel checks. ⚠ Grammar gap filed in the report: a shot cue's `by` takes names only.
 > - ✅ **The rifle-device handoff is COMPLETE** (R-1 · R-2 · R-3). Next: the training handoff's blocked rows (CE-4751 / SD-S8) wait; nothing else is queued for backend.
-> - ⏸ **NEXT, waits for a nod — `tr-checkin-no-kit` (CE-4736) is UNBLOCKED by the rifle device but needs a NAMING decision:** neither the rifle device (649,
->   `DeviceDefDto.WeaponMountType` empty) nor the soldier's catalogue rifle (`UrbanCombatTkbCatalog.Rifle()`, `WeaponType` empty) names its weapon, so the kit match
->   compares nothing. ⭐ Lean: ONE name `"M4_Carbine"` (already the NED catalogue's M4 mount, `NedTkbCatalog.cs:66`) on both, so a rifle replica keeps the rifleman's
->   kit; the scenario then checks in a replica whose weapon kind no kit carries (a second weapon device type, training E-3's pistol / RPG). Blast radius: every rifle
->   check-in's kit pick + the catalogue rails. ⛔ Not built unattended (training E-3 owns the per-kind naming).
+> - ⏸ **NEXT, waits for the user's nod on §22's rows — THE REPLICA'S WEAPON (R-3121, user `2026-12-01`)**: the trainee's kit is an unarmed body, the replica's real
+>   weapon is a separate weapon he carries in his hands (its own ballistics), ONE weapon device serves every replica and commands it. Design written:
+>   [training §22](../../designs/training/DESIGN_Training_Stations_And_Equipment.md) (RW-1…RW-10, slices RW-S1…RW-S4, step-0 measurements M-1…M-4).
+>   `tr-checkin-no-kit` becomes RW-S4 (the earlier mount-NAME question is superseded).
 
 # STATUS — training stages 5, 6, 8 *(lane `backend`)*
 

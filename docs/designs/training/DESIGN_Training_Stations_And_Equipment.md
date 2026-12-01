@@ -1,10 +1,10 @@
 <!--STATUS
 state: LIVE
 build-state: BUILDING — §19.3 as built: TST-5, TST-1, TST-10 (brake + gear) (`2026-11-29`)
-updated: 2026-11-29 (§19.3 AS BUILT — the deploy wire fields, point spawn points, brake + gear) · 2026-11-29 (§20 the cabin's second position OPERATES the built laser target designator, not the gun control unit — R-4302) · 2026-11-29 (§19 the second independent review folded in: point spawn points, authored DeployRoles, server-side outfitting (EquipAtSpawn, pre-allocated ids), the server stamps TraineeOf, the house wire pattern, training Leave despawns, dedup + the one deploy client, check-in authenticated, CabinOf in the world, cabins OPERATE seat devices (not Riding) with a shared vehicle-eyepoint view, the server picks the kit by weapon mount, reload read by the man's brain, BehaviorParamsValidation, departure handled by the server, DeviceInputBinding; station ids corrected) · 2026-11-29 (§18 cabin check-in examples: driver and gunner for one cabin, position-keyed params, the PositionTaken refusal, the deploy requests and answers with vehicleNetId / vehicleCreated / seatDeviceNetId) · 2026-11-29 (§17 CABINS: a cabin station with positions bound to vehicle seats and fixed hardware; the crew devices belong to the vehicle (StartWith); DriverControls; ONE vehicle per cabin per run, keyed by the cabin in the one deploy server; a placed vehicle alternative; each trainee evaluated by his role) · 2026-11-29 (§16 free-form device parameters: the device behaviour's own ParamsDto, three JSON layers (type ← replica row ← check-in), strict validation before spawn, DeviceParams on the device, the JSON on the deploy request) · 2026-11-29 (§14 the check-out flow in order (evaluation, detach, deploy Leave, release); §15 weapon and ammunition: TKB = what the weapon is and can take, the RUN's issue = rounds per magazine and magazines, the check-in = the replica's capabilities + an instructor override; manual reload on magazine sensing, AmmoChoice.Select, the device shows the loaded round) · 2026-11-29 (§13 the three ids (requestId · checkIn · session), DeployDevice.Replica = the replica id, kit vs deviceType — the replica's kit field dropped for a WEAPON match via the device type) · 2026-11-29 (§12 a group scenario's deploy requests: one per trainee from his own (seat) station, role-specific spawn points, the shared runId, refusals per trainee, late joiners) · 2026-11-29 (§11 the deploy request with devices: DeployRequestTopic + Trainee + a fixed 4-device array, DeployStatusTopic + the devices' network ids; the server answers when man and devices exist; the station possesses and attaches) · 2026-11-29 (§10 the check-in request and response: the outside source, refusals with codes, the T1-screen variant, what the station flow receives, check-out; idempotent by requestId) · 2026-11-29 (§9 the full replicas.json example: device type, kit, tracker, calibration, the driver's channel → element map, outputs, maintenance; held state is runtime only) · 2026-11-29 (§8 the full stations.json example: per-scenario default spawn points, tracker hub + calibration, rack, check-in sources) · 2026-11-29 (§7 round 3: spawn POINTS and episode SITES are separate, linked entities; a lane is a preset (one site + one spawn point); the check-in names a spawn point or a role; association by assignment through the spawn point's site) · 2026-11-29 (§6 round 2: ONE spawn path through the deploy server (DeployRequest + Trainee + Devices), a ShootingLane IS a spawn area, episodes independent of players, association by place, an attempt = one participation, leaving closes his instance, binoculars prove the device path in slice 1) · 2026-11-29 (first draft — CHECK-IN: an outside system says "trainee X with replicas R… is at station S"; stations and replicas as registered data; spawning the trainee with his weapon and his rifle device bound to the physical replica; how evaluation learns who the trainee is, for scenarios and episodes, one or many)
-current-answer: ⭐ §20 the cabin's designator position (R-4302, WINS over §17–§19 on the second position) · ⭐ §19 the review folded in (TST-1–TST-17, WINS over earlier sections) · ⭐ §18 cabin check-in (E-55–E-58) · ⭐ §17 cabins (E-48–E-54) · ⭐ §16 device params (E-42–E-47) · ⭐ §15 weapon and ammunition (W-1–W-8) · ⭐ §14 check-out (E-40–E-41) · ⭐ §13 ids and the weapon match (E-37–E-39) · ⭐ §12 group deploy (E-33–E-36) · ⭐ §11 deploy with devices (E-30–E-32) · ⭐ §10 check-in (E-27–E-29) · ⭐ §9 replicas.json · ⭐ §8 stations.json · ⭐ §7 (E-20–E-26: spawn points vs sites) · ⭐ §6 (E-10–E-19, WINS over E-4 / E-5 and §4 rows 2–3 where they differ) · the whole document
+updated: 2026-12-01 (§22 the replica's weapon is a separate CARRIED weapon, one weapon device for every replica — R-3121; DESIGN) · 2026-11-29 (§19.3 AS BUILT — the deploy wire fields, point spawn points, brake + gear) · 2026-11-29 (§20 the cabin's second position OPERATES the built laser target designator, not the gun control unit — R-4302) · 2026-11-29 (§19 the second independent review folded in: point spawn points, authored DeployRoles, server-side outfitting (EquipAtSpawn, pre-allocated ids), the server stamps TraineeOf, the house wire pattern, training Leave despawns, dedup + the one deploy client, check-in authenticated, CabinOf in the world, cabins OPERATE seat devices (not Riding) with a shared vehicle-eyepoint view, the server picks the kit by weapon mount, reload read by the man's brain, BehaviorParamsValidation, departure handled by the server, DeviceInputBinding; station ids corrected) · 2026-11-29 (§18 cabin check-in examples: driver and gunner for one cabin, position-keyed params, the PositionTaken refusal, the deploy requests and answers with vehicleNetId / vehicleCreated / seatDeviceNetId) · 2026-11-29 (§17 CABINS: a cabin station with positions bound to vehicle seats and fixed hardware; the crew devices belong to the vehicle (StartWith); DriverControls; ONE vehicle per cabin per run, keyed by the cabin in the one deploy server; a placed vehicle alternative; each trainee evaluated by his role) · 2026-11-29 (§16 free-form device parameters: the device behaviour's own ParamsDto, three JSON layers (type ← replica row ← check-in), strict validation before spawn, DeviceParams on the device, the JSON on the deploy request) · 2026-11-29 (§14 the check-out flow in order (evaluation, detach, deploy Leave, release); §15 weapon and ammunition: TKB = what the weapon is and can take, the RUN's issue = rounds per magazine and magazines, the check-in = the replica's capabilities + an instructor override; manual reload on magazine sensing, AmmoChoice.Select, the device shows the loaded round) · 2026-11-29 (§13 the three ids (requestId · checkIn · session), DeployDevice.Replica = the replica id, kit vs deviceType — the replica's kit field dropped for a WEAPON match via the device type) · 2026-11-29 (§12 a group scenario's deploy requests: one per trainee from his own (seat) station, role-specific spawn points, the shared runId, refusals per trainee, late joiners) · 2026-11-29 (§11 the deploy request with devices: DeployRequestTopic + Trainee + a fixed 4-device array, DeployStatusTopic + the devices' network ids; the server answers when man and devices exist; the station possesses and attaches) · 2026-11-29 (§10 the check-in request and response: the outside source, refusals with codes, the T1-screen variant, what the station flow receives, check-out; idempotent by requestId) · 2026-11-29 (§9 the full replicas.json example: device type, kit, tracker, calibration, the driver's channel → element map, outputs, maintenance; held state is runtime only) · 2026-11-29 (§8 the full stations.json example: per-scenario default spawn points, tracker hub + calibration, rack, check-in sources) · 2026-11-29 (§7 round 3: spawn POINTS and episode SITES are separate, linked entities; a lane is a preset (one site + one spawn point); the check-in names a spawn point or a role; association by assignment through the spawn point's site) · 2026-11-29 (§6 round 2: ONE spawn path through the deploy server (DeployRequest + Trainee + Devices), a ShootingLane IS a spawn area, episodes independent of players, association by place, an attempt = one participation, leaving closes his instance, binoculars prove the device path in slice 1) · 2026-11-29 (first draft — CHECK-IN: an outside system says "trainee X with replicas R… is at station S"; stations and replicas as registered data; spawning the trainee with his weapon and his rifle device bound to the physical replica; how evaluation learns who the trainee is, for scenarios and episodes, one or many)
+current-answer: ⭐ §22 the replica's weapon (R-3121, WINS over E-3 / W-1 / TST-12 on the trainee's weapon) · ⭐ §20 the cabin's designator position (R-4302, WINS over §17–§19 on the second position) · ⭐ §19 the review folded in (TST-1–TST-17, WINS over earlier sections) · ⭐ §18 cabin check-in (E-55–E-58) · ⭐ §17 cabins (E-48–E-54) · ⭐ §16 device params (E-42–E-47) · ⭐ §15 weapon and ammunition (W-1–W-8) · ⭐ §14 check-out (E-40–E-41) · ⭐ §13 ids and the weapon match (E-37–E-39) · ⭐ §12 group deploy (E-33–E-36) · ⭐ §11 deploy with devices (E-30–E-32) · ⭐ §10 check-in (E-27–E-29) · ⭐ §9 replicas.json · ⭐ §8 stations.json · ⭐ §7 (E-20–E-26: spawn points vs sites) · ⭐ §6 (E-10–E-19, WINS over E-4 / E-5 and §4 rows 2–3 where they differ) · the whole document
 stale-below: nothing
-known-rot: ⛔ SUPERSEDED by §20 — §17–§19's gunner device (the RWS control unit, `Trigger`, "its weapons") ⇒ the laser designator, E-59 · ⛔ SUPERSEDED by §19 — §2's diagrams (the station's TraineeOutfitter, the flow doing DeviceEquip) and §4 rows 1/4/5 (the station stamps TraineeOf) ⇒ TST-3 / TST-4 · §6 graph "ShootingLane = a SPAWN AREA" and its clearance lean ⇒ TST-1 · §7's roles list ⇒ TST-1 · §11's FixedString / InlineArray structs ⇒ TST-5 · E-37's weapon category and station-side kit match ⇒ TST-12 · E-41 ⇒ TST-15 · E-44 CheckArgs ⇒ TST-14 · E-50's frame fallback for cabins ⇒ TST-10 · W-5 WeaponReload ⇒ TST-13 · ⛔ SUPERSEDED by §13 — the replicas' `kit` field (§3, §9) and E-32 (kit by name) ⇒ the weapon match, E-37 · ⛔ SUPERSEDED by §8 / §9 — §3's stations.json and replicas.json examples · ⛔ SUPERSEDED by §7 — §6 E-11 (a lane IS a spawn area ⇒ a site + a spawn point, E-20 / E-21), E-15 (association by place ⇒ by assignment, E-23), E-16 (members: lane ⇒ members: site, E-24) · ⛔ SUPERSEDED by §6 — E-4 (the flow spawns and outfits ⇒ the deploy server spawns and equips, E-10) · E-5 + §4 row 3 (an episode names its trainees ⇒ independent of players, E-14) · E-9 (devices later ⇒ binoculars in slice 1, E-19)
+known-rot: ⛔ SUPERSEDED by §22 (when built) — E-3 one device type per weapon kind ⇒ RW-2 · W-1 the trainee's weapon on the kit's mount ⇒ RW-1 · TST-12 / §19.3's KitByWeapon name match ⇒ RW-5 · ⛔ SUPERSEDED by §20 — §17–§19's gunner device (the RWS control unit, `Trigger`, "its weapons") ⇒ the laser designator, E-59 · ⛔ SUPERSEDED by §19 — §2's diagrams (the station's TraineeOutfitter, the flow doing DeviceEquip) and §4 rows 1/4/5 (the station stamps TraineeOf) ⇒ TST-3 / TST-4 · §6 graph "ShootingLane = a SPAWN AREA" and its clearance lean ⇒ TST-1 · §7's roles list ⇒ TST-1 · §11's FixedString / InlineArray structs ⇒ TST-5 · E-37's weapon category and station-side kit match ⇒ TST-12 · E-41 ⇒ TST-15 · E-44 CheckArgs ⇒ TST-14 · E-50's frame fallback for cabins ⇒ TST-10 · W-5 WeaponReload ⇒ TST-13 · ⛔ SUPERSEDED by §13 — the replicas' `kit` field (§3, §9) and E-32 (kit by name) ⇒ the weapon match, E-37 · ⛔ SUPERSEDED by §8 / §9 — §3's stations.json and replicas.json examples · ⛔ SUPERSEDED by §7 — §6 E-11 (a lane IS a spawn area ⇒ a site + a spawn point, E-20 / E-21), E-15 (association by place ⇒ by assignment, E-23), E-16 (members: lane ⇒ members: site, E-24) · ⛔ SUPERSEDED by §6 — E-4 (the flow spawns and outfits ⇒ the deploy server spawns and equips, E-10) · E-5 + §4 row 3 (an episode names its trainees ⇒ independent of players, E-14) · E-9 (devices later ⇒ binoculars in slice 1, E-19)
 known-conflict: none
 related-designs:
   - DESIGN_Training_Feature_Scenarios.md — the FEATURE-TEST catalogue: the scenarios and expect rows that prove this design's features work (R-4277)
@@ -12,6 +12,8 @@ related-designs:
   - DESIGN_Training_Data_And_Rules.md — OWNS the files and the ITrainingService; §4 gains stations.json and replicas.json, §12 gains the check-in calls, §10 / §15 / §16 say how the trainee is bound to a scenario or an episode
   - DESIGN_Marksmanship_Training.md — OWNS lanes and courses (§8, §13); a station is assigned to a lane here
   - ../devices/DESIGN_Simulated_Devices.md — OWNS the laser target designator (§3.13d S5c, BUILT) the cabin's second position operates (§20), the rifle device (§3.13g SD-S7), DeviceEquip (§3.10b), the per-station IO binding (§3.13e): the replica's adapter attaches to the trainee's device through it
+  - ../../DESIGN_Civilians_And_Crowd_Control.md — OWNS the carry stations Hands / Back / Hidden and the carried pick-up rifle / pistol (§7.13) §22 builds the replica's weapon on
+  - ../weapons/DESIGN_Weapon_Systems.md — OWNS weapon systems: a separate weapon entity, carried and fired by its controller (W-I, WS-6) — §22's weapon is one
   - ../../DESIGN_Player_Join.md — OWNS role spawning, spawn areas and KITS (S2, S3) the trainee's spawn reuses
 -->
 
@@ -1355,3 +1357,135 @@ drive can never both write `ManualDrive` — "the FPS contrast" is the possessio
 | ✅ `DriverControlsBehavior` (device logic) and `CabinVehicleBehavior` (the vehicle's brain), each writing only itself; 0 B steady; green under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1` | `CabinDriverControlsTests` (5) |
 | ✅ **the driver HUD** (`2026-11-29`) — mockup FIRST: [`devices-hud-driver.svg`](../devices/mockups/devices-hud-driver.svg) panels 22–24 (generator `scripts/gen-devices-driver-mockup.py`; the layout is that sheet's PROPOSAL — this section had named the HUD only): status (ENGINE / LIGHTS), SPEED (the host vehicle's ground speed, `SimVelocity`), THROTTLE and BRAKE bars, the GEAR strip D R N 1 2 3 (`DriveGears.PositionOf`, the inverse of `GearOf`), the STEER marker, chips ENGINE · LIGHTS · HORN through `HudPanel` (lit = on / held); engine off greys the throttle and the gear strip. `DriverControlsHudGizmo`, one projector on the brain. ⚠ As built: the steer marker is a small square (the view canvas has no triangle) — the mockup updated to it. Rails `DriverControlsHudGizmoTests` ×5 (0 B, cs-CZ; red-proved), the real frame `DriverControlsHudFrameRail` 22–24 under `xvfb-run -a` | — |
 | ✅ E-67's operated-without-a-body row — CE-4750 (`DeviceOperators.CabinStationOf`) · ⏳ the scenarios (`tr-cabin-*` need CE-4726's caller) · the handles adapter's wiring into a station's binding from `stations.json` | — |
+
+## 22. The replica's WEAPON is a separate weapon the trainee CARRIES — one weapon device for every replica *(🔒 user, `2026-12-01`, R-3121; backend; build-state: DESIGN)*
+
+> 🔒 **User, `2026-12-01`:** *"I would like the weapon in the simulation be the correct one, the one matching the replica. So the system stays without
+> exceptions. What weapon the soldier has on its mount or in his hand, that defines the ballistics of it … The parameters doesn't come from the device. The
+> device is just something that defines what kind of weapon the trainee is actually holding in his hand, and provides the aiming direction and trigger impulses
+> and various limitations like magazine capacity, number of rounds, and maybe some malfunctions of the weapons."* · *"that idea of an unarmed soldier kit with the weapon as a separate entity,
+> just linked and used by the trainee, is good. I would definitely like to reuse the same rifle device for many various kinds of
+> weapons, because the interface is pretty similar. The weapon can aim, fire, and can have malfunction, and can provide some extra sensor inputs like weapon cant
+> or trigger press force. The aiming tracking system for the weapons is usually also unified … so one single rifle device can simply connect to the aiming
+> tracking system for basically any kind of weapon."*
+
+⛔ **SUPERSEDES** (when built): E-3's *"one rifle-device TKB type per weapon KIND"* (RW-2) · W-1's *"the WEAPON TYPE … on the KIT's weapon mount"* for a trainee
+(RW-1) · TST-12's weapon match by the mount's NAME and its as-built `KitByWeapon` (RW-5).
+
+### 22.1 INVENTORY *(at `backend@fb160fa75`; codebase-memory CLI + grep; ⚠ `check_index_coverage` is not available through the CLI)*
+
+| query | result |
+|---|---|
+| `scripts/cbm.sh search_graph '{"name_pattern":".*(Kit\|WeaponCategory\|ItemLook\|WeaponMount).*","label":"Class"}'` | 27, `has_more:false` — `WeaponMountDto`, `WeaponMountInfo`, `WeaponMountQuery`, `WeaponKits`, `KitFromTkb`, `ShapeKit*` (drawing). ⛔ nothing builds a person's weapons per spawn |
+| `scripts/cbm.sh search_graph '{"name_pattern":".*(WeaponSystem\|Carried\|Carry\|InHands\|HandWeapon\|DeviceEquip\|Equip).*"}'` | 69 — the load-bearing hit: [civilians §7.13](../../DESIGN_Civilians_And_Crowd_Control.md) B-11 (carry stations Hands / Back / Hidden; the pick-up rifle 616 and pistol 617) |
+| grep `WeaponMountType` · `KitTkb` · `EquipAtSpawn` · `ControlledMountBase` · `OperatorHuman` · `new WeaponChannel()` | the rows below |
+
+| the lean rests on | code — how it IS | design basis — how it was MEANT to be |
+|---|---|---|
+| a KIT is a whole person type, his weapons included; 4 = three fixed fields beside the role's own | ✅ `GameplayComponents.cs:11-34` (`DeployRole`, "an unmanaged component cannot hold" a list) | ✅ [Player Join](../../DESIGN_Player_Join.md) S3-a D-10 |
+| today a replica's shot flies with the MAN's own mount 0 | ✅ `OperatorControlBehavior.cs:243-244, :329`; `WeaponDeviceAim.cs:81` (`ZeroAngle` reads `MountOf(man, 0)`) | ✅ devices §3.13g-B1 D-186 |
+| a weapon can be its OWN entity in the man's HANDS (seat 1), fired by him | ✅ `CarrierDefDto.cs:49-62`; `WeaponSystems.Controlled` (`WeaponSystems.cs:172-199`); 616 / 617 (`NedTkbCatalog.cs:871-884`) | ✅ civilians §7.13 ST-7 · [weapon systems](../weapons/DESIGN_Weapon_Systems.md) W-I |
+| devices sit in KIT stations 4–7, so the hands stay free for the weapon | ✅ `CarrierDefDto.cs:57-62` | ✅ devices S1b-3 D-63 |
+| the operator path ALREADY fires a CONTROLLED weapon: index 32 + k ⇒ that weapon's mount 0, its type, its `WeaponState` | ✅ `OperatorControlBehavior.cs:276-280`; `WeaponSystems.cs:23` | ✅ weapon systems §6 WS-6 · CE-1155 |
+| the HUMAN flag reaches the shot of whichever platform fires ⇒ R-2's point-mass flight follows | ✅ `AimAndFireExecutor.cs:418-419` | ✅ devices §3.13g-B2 |
+| a device can COMMAND an entity (4 slots: "a drone, a weapon") | ✅ `DeviceEquip.SetControlled` (`DeviceEquip.cs:227-237`) | ✅ devices D-175 / D-147 |
+| the server makes devices IN THE MAN'S BATCH, pre-allocated, boarded by `PresetSeatIntent` | ✅ `DeployProcessorSystem.cs:635-682` | ✅ E-30, TST-3 |
+| `EquipAtSpawn` takes only a DEVICE type | ✅ `DeviceEquip.cs:95-118` | ⛔ searched, none |
+| a man's weapon channel comes from his BRAIN tier, not from his weapons ⇒ an unarmed body can still fire a carried weapon | ✅ `BehaviorTkbTranslator.cs:171-180` | ⛔ searched, none |
+| a replica row has no weapon | ✅ `StationDefs.cs:17` (`ReplicaDef`) | ✅ §9's `kit` dropped by TST-12 |
+| a weapon type has no fire-SELECTOR list (safe / semi / auto) | ✅ grep `WeaponSuiteDto.cs`: none | ⛔ searched, none |
+| ⭐ **the proven solution for this problem class**: the trainee's avatar holds a separate WEAPON object chosen per trainee, and the instrumented replica is a generic INPUT device (tracker + trigger + sensors) | — | ⭐ ADOPTED: the engine already carries, draws and fires a separate weapon (civilians §7.13), and a device already commands a weapon (D-175); ⛔ the alternatives need a special case (ballistics from the device) or a kit per weapon |
+
+### 22.2 The picture
+
+```mermaid
+classDiagram
+  direction LR
+  class ReplicaDef { <<existing, + 1 field>> Id · Kind · DeviceType 649 · + Weapon : weapon TKB type · Calibration · Driver }
+  class DeployDeviceWire { <<existing, + 1 field appended>> TkbType · Replica · ParamsJson · Seat · + WeaponTkbType }
+  class WeaponDevice { <<existing 649, renamed from "Rifle device">> TRIGGER · MODE · MAG · later CANT · TRIGGER_FORCE · clearing inputs }
+  class WeaponType { <<NEW TKB types, the 616 pattern>> M4A1 · AK-74 · Glock 17 · RPG-7 … WeaponSystemDto OneMan Carried FireWhileCarried · WeaponMountDto ballistics, ammo, magazine, + FireModes }
+  class TraineeBody { <<NEW person type>> the rifleman's body, senses, brain tier · PersonCarrier · NO own mount }
+  class ItemAtSpawn { <<DeviceEquip.EquipAtSpawn generalised>> a device OR a carried weapon · the ONE creation body }
+  class DeployProcessorSystem { <<existing>> + the weapon in the man's batch · + the device commands it · KitByWeapon ⇒ HandsFree }
+  class OperatorControlBehavior { <<existing>> the device fires the weapon it COMMANDS (32 + k) }
+  class AimAndFireExecutor { <<existing>> fires the platform's mount 0 · + applies a marked reload }
+  ReplicaDef --> WeaponType : names
+  ReplicaDef --> WeaponDevice : DeviceType
+  DeployDeviceWire ..> ReplicaDef : the station fills it from the row
+  DeployProcessorSystem ..> ItemAtSpawn : device + weapon
+  TraineeBody "1" o-- "1" WeaponType : seat 1 HANDS
+  TraineeBody "1" o-- "1" WeaponDevice : kit station 4–7
+  WeaponDevice --> WeaponType : ControlledEntities slot 0
+  OperatorControlBehavior ..> WeaponDevice : reads aim, presses, MAG
+  OperatorControlBehavior ..> AimAndFireExecutor : order on mount 32 + k
+```
+
+*What the picture shows that prose hid:* **the ballistics live in exactly one place — the weapon in his hands — and the device only POINTS at it.** Nothing new
+fires: the weapon is the 616 pattern, the shot is the controlled-weapon path (CE-1155), the link is a device's controlled slot (D-175).
+
+```mermaid
+sequenceDiagram
+  participant S as station (check-in)
+  participant D as deploy server
+  participant C as creation path
+  participant B as his brain (OperatorControl)
+  participant X as AimAndFire executor
+  S->>D: DeployRequest · device {649, R-0417, WeaponTkbType = M4A1}
+  D->>D: role kit = the first with FREE HANDS (else NoMatchingKit)
+  D->>C: ONE batch: the man (TraineeBody) · the weapon (seat 1, controller = man) · the device (kit seat, ControlledEntities[0] = the weapon)
+  C-->>D: all three exist ⇒ Accepted
+  Note over B: a TRIGGER press on the replica ⇒ WeaponDeviceAim.Seq
+  B->>B: zero angle from the WEAPON's mount 0 (velocity, ammo, G7)
+  B->>X: AimAndFire {Operator Human, Mount 32 + k, the bore point}
+  X->>X: the weapon fires itself (its WeaponState, its magazine)
+  Note over B: MAG out → in ⇒ WeaponDeviceAim.ReloadSeq
+  B->>X: mark the reload (in the order)
+  X->>X: Magazine.Reload on the weapon (the writer it already is)
+```
+
+```mermaid
+graph TD
+  ST[station — the check-in, fills the wire from replicas.json] --> DP[DeployProcessorSystem — the server node, on a request]
+  DP --> CR[creation path — every node gets man + weapon + device]
+  EMB[EmbarkedStateSystem — every node, every frame] --> HANDS[the weapon stands in his hands]
+  BR[OperatorControlBehavior — the man's brain phase, his owner node] --> AF[AimAndFireExecutor — the weapon muscle]
+  AF --> FP[FireProcessingSystem → BallisticsSystem: the point-mass flight]
+  DRAW[3-D view — every viewing node] --> LOOK[the carried weapon drawn in his hands, its Look]
+```
+
+*Caption:* every box runs today; the new edges are the weapon in the deploy batch and the brain's order naming 32 + k instead of 0.
+
+### 22.3 Decisions *(backend's leans — R-3121 approved the direction; each row below is open for a nod before RW-S1)*
+
+| id | decision | rejected — one line each |
+|---|---|---|
+| **RW-1** | ⭐⭐⭐ **the replica's weapon is a WEAPON-SYSTEM TKB type carried in HANDS (seat 1)** — one type per real weapon, with its ballistics, ammunition and magazine, built like 616 / 617 | ballistics read from the device: a special case (user); one kit per replica: 4 kits, person types copied for a rifle's numbers |
+| **RW-2** | ⭐⭐ **ONE weapon device type (649) for every replica kind**; what a replica lacks (an RPG's MODE) stays idle — `driver.inputs` already lists what it has. E-3's pistol / RPG device types (651, 653) are NOT built | a device type per kind: the interface is the same (user) |
+| **RW-3** | ⭐⭐ **the replica row names its weapon** (`"weapon": <TKB type>`); the station puts it in the deploy entry (`DeployDeviceWire.WeaponTkbType`, appended; 0 = a device with no weapon) | the server reading replicas.json: it has no catalogue (`DeployProcessorSystem` holds none); the station already resolves `deviceType` the same way |
+| **RW-4** | ⭐⭐⭐ **the server makes the weapon in the man's batch** — pre-allocated, boarded into HANDS by `PresetSeatIntent`, controller the man — **and the device COMMANDS it** (`ControlledEntities[0]`, final value at creation); `EquipAtSpawn` becomes the ONE item-at-spawn body (a device or a carried weapon) | a second spawn helper for weapons: two creation bodies (ruling 9) |
+| **RW-5** | ⭐⭐ **the kit is the BODY**: a training role's kits are unarmed trainee bodies; the server takes the role's first kit whose HANDS are free and accept the weapon, else `NoMatchingKit: the role <name> has no kit with free hands for <weapon>`. `KitByWeapon`'s name match and `DeviceDefDto.WeaponMountType` retire | keeping the name match: it compares a field nothing needs once the weapon is carried |
+| **RW-6** | ⭐⭐⭐ **the device fires the weapon it COMMANDS**: the order names `32 + k` of that weapon; the zero, the cooldown, `CanFireNow`, the human flag and R-2's flight all read the WEAPON's mount 0 — the existing controlled-weapon path. A device commanding nothing keeps today's own-mount-0 shot (the dev desk) | a rifle-only branch beside the controlled path: two fire paths |
+| **RW-7** | ⭐⭐ **the reload of the carried weapon is MARKED by the brain and APPLIED by the executor** — the one writer of that weapon's `WeaponState` already — never written from the brain (the parallel rule: another entity) | the brain writing the weapon: an undeclared cross-entity write; a command to the weapon: a tick late for no reason |
+| **RW-8** | ⭐ **fire MODES are the weapon type's** (`WeaponMountDto.FireModes`, appended: Safe · Semi · Burst · Auto); the device's MODE positions map onto them; a position the weapon lacks reads SAFE, and the HUD says so | the device deciding the modes: a pistol replica could fire AUTO |
+| **RW-9** | ⭐ **extra replica sensors (cant, trigger force) are device ELEMENTS** for the HUD, scoring and debrief — never the ballistics (a cant already reaches the shot through the bore pose, B2-5). **Malfunctions are a WEAPON state** (a stoppage from the weapon type's reliability or the instructor), cleared through the device's inputs — its own later design | malfunction on the device: the next replica of that weapon would not have it |
+| **RW-10** | ⭐ **the avatar shows the weapon he carries** — its `Look` in his hands (built, civilians §7.13 ①) | a kit per weapon look: the same 4-kit limit |
+
+### 22.4 Slices, each with its scenarios *(R-4277 — tracker ids allocated at dispatch)*
+
+| slice | builds | ⭐ its scenario(s) and expect rows |
+|---|---|---|
+| **RW-S1** | the M4A1 weapon type (from 616's numbers + G7 0.151) · the trainee body · `ReplicaDef.Weapon`, the wire field · item-at-spawn · the link | `tr-replica-weapon-spawn`: ① accepted · ② the man holds an M4A1 (`carried(trainee, hands) == M4A1`) · ③ the device commands it |
+| **RW-S2** | RW-6 + RW-7 | `dv-rifle-crosshair` re-pointed at a trainee body + carried M4A1: its 14 rows unchanged (the 300 m face) · `tr-device-magazine` 10 rows on the carried weapon · under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1` |
+| **RW-S3** | a pistol weapon type (617's numbers) + RW-8 | `tr-replica-pistol`: the same device, a pistol in his hands, AUTO refused (`shots == presses` on a held trigger), its 360 m/s round lands lower at 50 m than the rifle's |
+| **RW-S4** | RW-5 | `tr-checkin-no-kit`: a role whose only kit's hands are taken ⇒ ① refused `NoMatchingKit` · ② the reason names the role and the weapon |
+| later | RW-9 cant / force elements; malfunctions (own design) | — |
+
+### 22.5 Measured before RW-S1 *(step 0 — each could change a row above)*
+
+| # | question | why it matters |
+|---|---|---|
+| M-1 | in which phase does `AimAndFireExecutor` write a CONTROLLED weapon's `WeaponState`, and is the gunner path (CE-1155) clean under `HROT_READ_CHECK=1`? | RW-7's route; if the executor runs in the brain phase, the reload needs the batch's follow-up instead |
+| M-2 | does the 3-D view draw a carried weapon in a POSSESSED man's hands in the station's own view? | RW-10 (ui lane if not) |
+| M-3 | who else reads `DeviceDefDto.WeaponMountType` / `KitByWeapon` | RW-5's retirement (`GameplayDeployServerTests` rail known) |
+| M-4 | does the replica calibration (tracker → muzzle, sight height) need the WEAPON's numbers (sight height differs per weapon)? | RW-1 vs §9's calibration fields |
