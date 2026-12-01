@@ -1,0 +1,151 @@
+{
+  "$doc": "tr-replica-pistol (CE-3512, training §22.4 RW-S3): live (the station flow needs Live); no golden. The replica grammar presses a button once (no held trigger): ONE press on SINGLE = ONE round. The shot cue's 'by' resolves unit NAMES only, so the shot rows take the scenario's only shooter. The 360 m/s round's drop vs the rifle's is NOT judged: the 9 mm ball (6042) states no G7 coefficient, so the zero/drop model does not apply to it.",
+  "runFor": 14,
+  "live": true,
+  "do": [
+    {
+      "name": "bound",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            "R-V02"
+          ]
+        }
+      }
+    },
+    {
+      "name": "single",
+      "at": 5,
+      "replica": {
+        "id": "R-V02",
+        "press": "MODE"
+      }
+    },
+    {
+      "name": "shot",
+      "at": 6,
+      "replica": {
+        "id": "R-V02",
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "auto 1",
+      "at": 8,
+      "replica": {
+        "id": "R-V02",
+        "press": "MODE"
+      }
+    },
+    {
+      "name": "auto press",
+      "at": 9,
+      "replica": {
+        "id": "R-V02",
+        "press": "TRIGGER"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the check-in is accepted",
+      "on": "training",
+      "path": "refusal(ci).code",
+      "op": "==",
+      "value": null,
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "his primary weapon is the Glock 17",
+      "on": "field",
+      "who": "trainee:ci/weapon",
+      "path": "TkbIdentity.TkbType",
+      "op": "==",
+      "value": 626,
+      "after": "ci"
+    },
+    {
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "memory": "RifleState",
+      "name": "the lever on SINGLE",
+      "field": "Mode",
+      "op": "==",
+      "value": 1,
+      "after": "single+0.5",
+      "before": "auto 1"
+    },
+    {
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "memory": "RifleState",
+      "name": "the press on SINGLE was let through (one)",
+      "field": "Shots",
+      "op": "==",
+      "value": 1,
+      "after": "shot+0.5",
+      "before": "auto 1"
+    },
+    {
+      "name": "… exactly ONE round fired",
+      "on": "shot",
+      "n": 1,
+      "after": "shot",
+      "before": "auto 1"
+    },
+    {
+      "name": "… never a second",
+      "never": {
+        "on": "shot",
+        "n": 2
+      },
+      "after": "shot"
+    },
+    {
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "memory": "RifleState",
+      "name": "the lever on AUTO (a position the pistol lacks)",
+      "field": "Mode",
+      "op": "==",
+      "value": 2,
+      "after": "auto 1+0.5"
+    },
+    {
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "memory": "RifleState",
+      "name": "the press on AUTO is REFUSED",
+      "field": "Refused",
+      "op": ">=",
+      "value": 1,
+      "after": "auto press+0.5"
+    },
+    {
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "memory": "RifleState",
+      "name": "… and let nothing through (Shots stays 1)",
+      "field": "Shots",
+      "op": "==",
+      "value": 1,
+      "after": "auto press+0.5"
+    }
+  ]
+}

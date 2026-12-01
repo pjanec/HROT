@@ -80,6 +80,9 @@ namespace Hrot.Core.Tkb
         /// <summary>⭐ <c>CE-2260</c> BC-4 (CB-71) — an ASSAULT RIFLEMAN: the InfantrySoldier plus stun grenades (mount 1) and M67 (mount 2) — what
         /// the clearing demos field, so the room drill can bang a room out. 📄 docs/designs/group-maneuvers/DESIGN_Building_Clearing.md §7.3.</summary>
         public const int TkbAssaultRifleman    = 2009;
+        /// <summary>⭐ CE-3510 (training §22 RW-1 / RW-5, R-3122) — a TRAINEE BODY: the InfantrySoldier's body, senses, injury and brain tier with NO weapon of his
+        /// own — the replica's weapon is a separate weapon entity carried in his HANDS (seat 1), made in his deploy batch. 2017 measured free on every lane 2026-12-01.</summary>
+        public const int TkbTraineeBody        = 2017;
         /// <summary>⭐ <c>CE-4648</c> (OF-10, docs/designs/person-looks/DESIGN_Person_Outfits.md) — a Middle-East FIGHTER with a rifle: the Insurgent's body,
         /// senses, temperament and brain in the local dress of <see cref="OutfitCatalog.MiddleEastFighter"/>.</summary>
         public const int TkbMiddleEastFighter  = 2010;
@@ -285,6 +288,24 @@ namespace Hrot.Core.Tkb
                 t.AddDescriptor(new SensorCapabilitiesDto { VisionRange = SoldierVisionRange, HearingRange = SoldierHearingRange, FieldOfViewDegrees = 360f });
                 t.AddDescriptor(Sounds(FootstepsRange, SoundSourceClass.Footsteps, RifleShotRange, SoundSourceClass.SmallArms));
                 t.AddDescriptor(BuildMannequinAnimationDef());  // ST-011
+                tkb.Register(t);
+            }
+
+            // ⭐ CE-3510 (training §22 RW-1 / RW-5) — TraineeBody (2017): the InfantrySoldier with NO WeaponSuiteDto. His weapon channel comes from his brain
+            //   tier (BehaviorTkbTranslator), so he fires the weapon in his hands (WeaponSystems.PrimaryMount: no own mount 0 ⇒ his first controlled,
+            //   un-stowed weapon). ⛔ never armed here: an armed body would hold TWO rifles and PrimaryMount prefers his own (§22.6 R-4).
+            {
+                var t = new TkbTemplate("TraineeBody", TkbTraineeBody);
+                Master(t, "TraineeBody", new DISEntityType { Kind = 3, Domain = 1, Category = 1 });
+                t.AddDescriptor(new StrideRenderModelDefDto { ModelAssetRef = "Models/mannequinModel", SkeletonAssetRef = "Models/mannequinModel Skeleton", ShapeKind = CollisionShapeKind.Capsule, ShapeRadius = 0.3f, ShapeHeight = 1.8f });
+                t.AddDescriptor(new VehicleParametersDto { VehicleClass = VehicleClass.Pedestrian, AvoidanceRadius = VehicleParametersDto.CloseOrderAvoidanceRadius, Length = 0.6f, Width = 0.4f, MaxSpeedFwd = 6.0f, MaxAccel = 2.5f });
+                t.AddDescriptor(new BehaviorProfileDto { DefaultSop = SoldierSop, SimTier = BehaviorConstants.SimTierTactical, BrainTier = BehaviorConstants.BrainTierBTree, CanMove = true, CanShoot = true, CanInteract = true });
+                t.AddDescriptor(new CombatPlatformDefDto { MaxHealth = SoldierMaxHealth });
+                t.AddDescriptor(new InjuryDefDto());
+                t.AddDescriptor(CarrierDefDto.PersonCarrier());   // seat 1 the HANDS (his weapon), 4–7 the device kit (his replica's device)
+                t.AddDescriptor(new SensorCapabilitiesDto { VisionRange = SoldierVisionRange, HearingRange = SoldierHearingRange, FieldOfViewDegrees = 360f });
+                t.AddDescriptor(Sounds(FootstepsRange, SoundSourceClass.Footsteps));   // his shots sound from the weapon (its own report)
+                t.AddDescriptor(BuildMannequinAnimationDef());
                 tkb.Register(t);
             }
 

@@ -224,8 +224,17 @@ namespace Fdp.Toolkit.Combat.Systems
                 // ⭐ CE-1032 (W-8) — an arc round falls: gravity on its velocity (LinearKinematicsSystem integrates it).
                 if ((proj.Warhead & WarheadRound.Arc) != 0 && repo.HasComponent<SimVelocity>(entity))
                     repo.GetComponentRW<SimVelocity>(entity).Linear.Z -= CombatConstants.Gravity * deltaTime;
+                // ⭐⭐ SD-S7 R-2 (CE-4784; §3.13g-B2 B2-2 / B2-3) — a human-aimed round's POINT-MASS flight: RK4 substeps over this tick from its true velocity;
+                //   the position stays LinearKinematicsSystem's (it runs after this one): it is handed the tick's MEAN velocity, so it moves the round exactly Δpos
+                else if (proj.Flight == 1 && deltaTime > 0f && repo.HasComponent<SimVelocity>(entity))
+                {
+                    var v = proj.TrueVelocity;
+                    var d = Fdp.Toolkit.Combat.PointMass.Step(ref v, deltaTime, proj.DragK);
+                    repo.GetComponentRW<SimVelocity>(entity).Linear = d / deltaTime;
+                    proj.TrueVelocity = v;
+                }
 
-                uint lifetime = (proj.Warhead & (WarheadRound.Arc | WarheadRound.TimeFuze)) != 0
+                uint lifetime = (proj.Warhead & (WarheadRound.Arc | WarheadRound.TimeFuze)) != 0 || proj.Flight == 1   // R-2 — a 1 000 m shot outlives a bullet's 2 s
                     ? CombatConstants.ArcRoundLifetimeTicks : CombatConstants.BulletLifetimeTicks;
                 // ⭐ Indirect fire IF-1 (I5) — an arc round lives its own flight + 10 s (a 90 s howitzer round still lands)
                 if ((proj.Warhead & WarheadRound.Arc) != 0 && proj.ArcLifetimeTicks > lifetime) lifetime = proj.ArcLifetimeTicks;

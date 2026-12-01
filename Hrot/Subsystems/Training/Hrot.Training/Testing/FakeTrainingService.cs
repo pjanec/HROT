@@ -5,7 +5,7 @@ namespace Hrot.Training.Testing;
 
 public sealed record FakeTrainee(string MilitaryId, string Key, string DisplayName, string Unit, string Pin);
 public sealed record FakeStation(string Id, bool Active = true);
-public sealed record FakeReplica(string Id, string Kind, long DeviceType, bool Active = true);
+public sealed record FakeReplica(string Id, string Kind, long DeviceType, bool Active = true, long Weapon = 0);   // ⭐ CE-3510 — the carried weapon it stands for (0 = none)
 public sealed record FakeInstructor(string Login, string Password, string Name, string Role, string[] Units);
 public sealed record FakeSeed(FakeTrainee[] Trainees, FakeStation[] Stations, FakeReplica[] Replicas, FakeInstructor[]? Instructors = null);
 
@@ -196,7 +196,7 @@ public sealed class FakeTrainingService : ITrainingService, IInstructorService
             var holder = _checkIns.FirstOrDefault(c => !c.Closed && c.Info.Replicas.Any(x => x.Id == id));
             if (holder is not null)
                 return No(RefusalCode.ReplicaBusy, $"{rep.Kind} replica {id} is held by {holder.TraineeName} at {holder.Info.Station} since {holder.Info.CheckedInUtc.ToString("HH:mm", CultureInfo.InvariantCulture)}.");
-            infos.Add(new ReplicaInfo(id, rep.Kind, rep.DeviceType, null, null, null, true));
+            infos.Add(new ReplicaInfo(id, rep.Kind, rep.DeviceType, null, null, null, true, Weapon: rep.Weapon > 0 ? rep.Weapon : null));
         }
 
         string ci = N(++_ci, "ci-"), session = N(++_s, "s-");

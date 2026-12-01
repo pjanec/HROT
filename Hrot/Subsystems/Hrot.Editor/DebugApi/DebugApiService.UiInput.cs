@@ -284,6 +284,9 @@ namespace Hrot.Editor.DebugApi
                 "hudKey" => KeyUiHud(new JsonObject { ["element"] = ui.Value }),
                 "key" => PostUiInput(new JsonObject { ["key"] = ui.Value }),
                 "click" => PostUiInput(new JsonObject { ["click"] = new JsonObject { ["x"] = ui.X, ["y"] = ui.Y } }),
+                // ⭐ SD-S7 R-1 — a click of that button WHERE THE POINTER IS (a person's LMB; the weapon device's trigger in the station's WEAPON mode)
+                "button" => NoWindow() ?? PostUiInput(new JsonObject { ["click"] = new JsonObject { ["x"] = WindowInput.Current.MousePosition.X,
+                    ["y"] = WindowInput.Current.MousePosition.Y, ["button"] = ui.Value switch { "right" => 1, "middle" => 2, _ => 0 } } }),
                 "menu" => ChooseMapMenu(new JsonObject { ["unit"] = unit, ["item"] = ui.Value }),
                 "imgui" => ActivateImGui(new JsonObject { ["path"] = ui.Value }),
                 _ => UiFail(400, $"unknown ui row '{ui.Kind}'"),

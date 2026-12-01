@@ -421,6 +421,8 @@ namespace Hrot.Map.Definitions.Behavior
         public const string RemoteOperated = "RemoteOperated";
         /// <summary>⭐ CE-4748 (training stations §21) — the DRIVER DEVICE's logic (TKB 650): its axes, GEAR switch and dashboard → <c>DriveControl</c> on itself.</summary>
         public const string DeviceDriverControls = "DeviceDriverControls";
+        /// <summary>⭐ SD-S7 R-1 (devices §3.13g D-185) — the RIFLE device's logic.</summary>
+        public const string DeviceRifle = "DeviceRifle";
         /// <summary>⭐ CE-4748 (training stations §21) — a CABIN vehicle's brain: it drives from its driver-station device's <c>DriveControl</c> while that device is operated (never possessed).</summary>
         public const string CabinVehicle = "CabinVehicle";
     }

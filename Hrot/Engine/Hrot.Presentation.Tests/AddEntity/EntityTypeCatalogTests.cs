@@ -727,6 +727,7 @@ public sealed class EntityTypeCatalogTests
         646 9S415 control box | dis - | family Device | folder Devices | icon -
         647 Lock-on missile unit | dis - | family Device | folder Devices | icon -
         648 Lock-on missile unit (auto-view) | dis - | family Device | folder Devices | icon -
+        649 Rifle device | dis - | family Device | folder Devices | icon -
         650 Driver controls | dis - | family Device | folder Devices | icon -
         1002 CivilianCar | dis 1.1.0.81.10.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         1050 Hatchback | dis 1.1.0.81.52.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled

@@ -4,9 +4,10 @@ updated: 2026-11-29 (sec 3.13d SD-S6b AS BUILT - Designations muscle index, Guid
 build-state: READY-TO-BUILD (user, `2026-11-27`: "yes, go ahead autonomously" — after the capability cleanup, §3.14; SD-S1 is built as S1a … S1e, §5)
 current-answer: ⭐ §3.13g (SD-S4d the aim methods, the lock, the guidance mode in flight, the view cycle — REFINES D-92 / D-101 / D-149 / D-154 / D-87) · ⭐ §3.13g (SD-S7 the rifle device — DESIGN) · ⭐ §3.10b (SD-S5e Equip — the editor gives a unit a device, links and pairs it) · ⭐ §3.10a (SD-S5d a device drawn in its forms — ui lane) · ⭐ §3.8a (SD-S6a the beam on the 3-D map — the band × sensor table, ui lane) · ⭐ §3.13f (SD-S4c a control unit commanding weapons it is not mounted on — the RWS console and the 9K11 box) · ⭐ §3.13e (SD-S5v the virtual panel — clickable HUD buttons, the mouse/keyboard adapter) · ⭐ §3.13d (SD-S5b link + SD-S5c designator + SD-S6b laser-guided bomb READY-TO-BUILD) · ⭐ §3.13c (SD-S2 READY-TO-BUILD — the gamepad, the drone ground station) · ⭐ §3.13b (SD-S4 + SD-S4b READY-TO-BUILD — the launcher sight unit, the guided flight) · ⭐ §3.14 (what the capability cleanup already built) · ⭐ §3.13 (fire control, D-76–D-79) · ⭐ §2 (the diagrams) · ⭐ §3 (the design by area, §3.1–§3.12) · §4 (rejected) · §5 / §5a (slices, scenarios) · §6 (rules) · §9 (open questions, incl. the unresolved items)
 stale-below: `## ⛔ HISTORY — the decision record` (every amendment round — §3's SD-1…SD-12, §3a … §3bb — the rev 13 diagrams, slices and scenarios) and `## ⛔ HISTORY — rev 1's diagrams and slices`: superseded by §1–§9, never quoted as current
-known-rot: `ValueBinding` (D-17 / D-23, §3.6) is kept as an option and is in no slice (no device needs it yet) · `BeginScope` / `EndScope` (§3.6) may change shape after R7-13's measurement (before SD-S1's ui half)
+known-rot: ⛔ SUPERSEDED by training §22 (when built, R-3121) — §3.13g-B1's "a RIFLE DEVICE fires his OWN weapon (mount 0)" ⇒ the weapon in his hands (RW-6, §22.6); one rifle device type for EVERY replica kind (RW-2) · `ValueBinding` (D-17 / D-23, §3.6) is kept as an option and is in no slice (no device needs it yet) · `BeginScope` / `EndScope` (§3.6) may change shape after R7-13's measurement (before SD-S1's ui half)
 known-conflict: ⭐ `2026-12-01` (coordinator, R-4307): the slice "the weapon sight and the cockpit as view sources" (D-66 / D-68 / D-69, §3v) was ALSO called SD-S7 — RENAMED **SD-S8**; SD-S7 is the rifle device only · two sections are numbered 3.13g after the lane merge (2026-11-29) - SD-S4d (this lane: aim methods, lock, guidance mode) and SD-S7 (coordinator: the rifle device); cite them by SLICE NAME, not by number (code comments say 3.13g for S4d, the training designs say 3.13g for SD-S7); D-172..D-181 is likewise used twice (S5e EQUIP in 3.10b, S4d in 3.13g) - cite with the section. ALSO: ../../DESIGN_Player_HUD_And_Debrief.md §1 (every HUD element a `hud.*` feature in ONE overlay) — reconciled by R3-7 (§3.6: the station's view filter applies the `hud.*` features to non-device sources; a device's own HUD is not feature-gated); open until SD-S7 moves the overlay's parts into projectors
 related-designs:
+  - ../training/DESIGN_Training_Stations_And_Equipment.md — §22 OWNS the replica's WEAPON (a carried weapon in his hands the rifle device fires); §3.13g-B4 here points at it
   - DESIGN_Device_Clock_And_Pause.md — OWNS the device clock (input timers: sim time running, wall in pause) and how a device behaves in pause; AMENDS D-115 (LASE in pause lights a Preview at once) — R-3120
   - ../../DESIGN_Simulated_User_Input.md — OWNS driving the device HUD over HTTP through the real UI path (layer ② addresses this design's PanelButtons by name)
   - ../training/DESIGN_Training_Stations_And_Equipment.md — a REPLICA registry (id → rifle-device type per weapon kind, kit, tracker, calibration) and the outfitting that equips the device and attaches the replica adapter at spawn
@@ -2477,6 +2478,27 @@ no table. The zero is one angle, solved by the same integrator, and the trainee'
 
 *build-state: READY-TO-BUILD. Step 0 of R-1 is the weapon-mode MOCKUP (R-4143: no UI built without one) — drawn by the builder over `scripts/mockup_kit.py`, beside the other device mockups, before any code.*
 
+⭐ **Findings RE-MEASURED at `fe49e787c` (`2026-11-30`, backend — the review's dated findings against today's code; ⛔ = contradicts the text above):**
+
+| finding | today |
+|---|---|
+| `WeaponFireIntent` has no operator flag | ✅ still none (`WeaponFireEvents.cs:27-99`; `AimMode` / `Device` / `DeviceSeq` appended since, never on the wire). Wire: `WeaponFireRequest` (`FireInteractionMessages.cs:30-84`, last `BurstIndex` :83), egress `WeaponFireIntentEgressTranslator.cs:108-126`, ingress `WeaponFireRequestIngressTranslator.cs:93-112` ⇒ `Human` is APPENDED there (the man's shot is raised on the brain node) |
+| ⛔ the intent carries origin + direction | it carries a POINT only (`AtPoint` / `TargetPoint`); the muscle aims from the EYE (`FireProcessingSystem.cs:145, 191, 199-202`, `ShotOrigin.cs:16-30` — a rifleman has no `Muzzle`). ⇒ **R-1 (the crosshair) needs no origin field**: a hand-held device sits at the eye too (`DevicePose.cs:113-114`), so a point far along the device's bore line IS the bore line. A muzzle ORIGIN only matters for the replica's tracked muzzle (D-195) — not in these slices |
+| σ in `FireProcessingSystem` / `HitModel.Sigma`; `Rotate` about the vertical only | ✅ (`FireProcessingSystem.cs:216-225`, `HitModel.cs:46-63, 110-116`); a 2-D `Pitch` exists for air targets (:148-157). Lock and `SightPoint` are BRAIN-side (`OperatorControlBehavior.cs:288, 334-340`) — the rifle branch simply does not use them |
+| `AimAndFireParams.Operator` | 0 AI · 1 operator · 2 along-barrel · 3 led · 4 line ⇒ **5 = Human** (the 32-byte struct is full; the byte has room). A rifle has no turret ⇒ `OperatorFire` → `FireAtPointExecutor.ShootAtPoint` (`FireAtPointExecutor.cs:336-347`) |
+| ⛔ `ZeroRangeM` / `SightHeight` / `PrecisionMils` exist | none exists; the only zero is `SightZeroMetres = 300` (`WeaponBrainProfiles.cs:121`) ⇒ R-2 adds the zero; R-1's rounds fly straight with σ = 0 |
+| no drag / G7 data | ✅ none in `AmmoWeaponBallisticsDto` or the reference `ammo.json` (calibre, mass, velocity only); 5.56 / 7.62 balls (6003 / 6020) have NO ballistics descriptor ⇒ R-2 adds the G7 coefficient |
+| `FiresPerPress` excludes small arms | ✅ (`WeaponBrainProfiles.cs:71-74`) ⇒ the MODE lever decides it for the rifle (D-196) |
+| `SendDeviceFrames` gives every device the look | ⚠ it sets `Viewed` on every operated device but writes the LOOK only where the virtual panel is the primary input (`PossessionStation.cs:2319-2334`); LMB fire and the trigger are SUPPRESSED while any device is bound (`:2235-2236, :2264`); `VirtualPanelAdapter` has POINT and LOOK only ⇒ WEAPON mode is new station code (the windowed twin's path) |
+| ⛔ `CarrierStations` undeclared | it IS declared (`AiBrainReads.cs:52`); `DevicePose` is NOT ⇒ declare `DevicePose` and `WeaponDeviceAim` |
+| `DevicePoses.TryWorld` | `(w, device, out position, out rotation)` (`DevicePose.cs:87-125`) |
+| the precedent: a device fires the man's weapon | `FireControls.Of` + `LaunchSeq` (`OperatorControlBehavior.cs:291-323`); created with the device by `DeviceTkbTranslator.cs:55-58` (`DeviceDefDto.FireControl`), registered `HrotSharedComponentRegistry.cs:290`, replicated `dtFireControl` ⇒ `WeaponDeviceAim` follows it |
+| device ids | 640–648, 650 taken ⇒ **the rifle device is 649** (E-3's 650 is stale — CE-4748's driver device) |
+| ⛔ archery scores a bullet | `ArcheryScoreBehavior.cs:63-75` counts only rounds whose look `Sticks` (arrows) ⇒ a bullet's zone needs `ArcheryScoring.RingAt` (`ArcheryScoring.cs:36-44`) applied to a bullet strike — measured when the scenario is built |
+| `Magazine` | automatic reload only, no magazines carried (`Combat/Magazine.cs:52, 59`) ⇒ R-3's counted magazines are new |
+
+⭐ **Step 0 DONE (`2026-11-30`, backend):** [`mockups/devices-hud-rifle.svg`](mockups/devices-hud-rifle.svg) (`scripts/gen-devices-rifle-mockup.py`), panels **33–36**: WEAPON mode SAFE (a press fires nothing) · SINGLE (one press, one shot; the strike on the face is the world) · AUTO held (STEADY worsens) · POINT mode (`P`; the chips clickable again, the lever steps in a pause, a trigger press in a pause refused — DCP-3). Keys `P` (weapon / point) and `Y` (the MODE lever) are PROPOSALS — free in the Embodied keymap (`V` is the station's next view). The bore-line crosshair is white while SAFE, red when it would fire, dimmed in POINT.
+
 | slice | decisions | proof | unblocks |
 |---|---|---|---|
 | **R-1** (CE-4783) — the device, the crosshair weapon mode, ONE fire path | D-185 (minus `MagRelease`, D-196) · D-186 · D-190 · D-193 · D-195 · D-196 · D-197 · D-198 — the 3.13g-R rows WIN over D-185–D-192 | `dv-rifle-crosshair` (D-192: the hit, its zone, `Steadiness` in expect rows; safety on ⇒ nothing fires; Single = one shot per press); rails per decision, red-proved; the parallel checks + `stepped-hash.py --threads 1,4,8` | the marksmanship scoring (TR-S1b, coordinator) · CE-4736's `tr-checkin-no-kit` (kit picked by the rifle's mount) |
@@ -2488,6 +2510,177 @@ no table. The zero is one angle, solved by the same integrator, and the trainee'
 | the TKB ids in stations E-3 (rifle 650, pistol 651 …) are STALE — 650 is now the driver device (`DriveControl`, CE-4748) | allocate free ids from the lane's block; fix E-3 to the as-built |
 | the replica adapter (D-187 / D-189: tracked position, stance bands) is NOT in these slices | the marksmanship design's "later" row; the crosshair mode is the test path the user asked for (*"no shortcuts … the whole chain even in the test mode"*) |
 | SD-S8 (the weapon sight and the cockpit as view sources — formerly also called SD-S7) is a SEPARATE slice | CE-4786, not dispatched; it is what blocks the cabin's shared view (CE-4751) |
+
+##### 3.13g-B1 — R-1 AS BUILT *(backend, `2026-11-30`; CE-4783)*
+
+```mermaid
+classDiagram
+  direction LR
+  class VirtualPanelAdapter { <<EXISTS, + WEAPON mode>> IsWeaponDevice · WeaponMode (P) · LMB ⇒ Encoder.Hold(TRIGGER) · cursor locked }
+  class PossessionStation { <<EXISTS>> DrawWeaponBanner: WEAPON / POINT }
+  class RifleBehavior { <<new, device tick>> presses · MODE switch · DeviceLooks.Follow · Steady · Write }
+  class RifleState { <<new UnitMemory>> Mode · Shots · Refused · TriggerHeld · Steadiness · ShotSteadiness }
+  class WeaponDeviceAim { <<new component 108, on the device>> Seq · Held · Mode · Steadiness · ShotSteadiness }
+  class RifleDevices { <<new>> Of(man) · BorePoint(device) }
+  class OperatorControlBehavior { <<EXISTS>> the rifle branch: Operator Human, Point = BorePoint }
+  class WeaponFireIntent { <<EXISTS>> + Human (appended, on the wire) }
+  class FireProcessingSystem { <<EXISTS>> Human ⇒ σ = 0 }
+  class RifleHudGizmo { <<new>> crosshair · MODE · SHOTS · STEADY · chips TRIGGER (LMB) · MODE (Y) }
+  VirtualPanelAdapter --> RifleBehavior : the device frame
+  RifleBehavior --> RifleState
+  RifleBehavior --> WeaponDeviceAim : writes on ITSELF
+  OperatorControlBehavior ..> RifleDevices
+  RifleDevices ..> WeaponDeviceAim : declared read
+  OperatorControlBehavior --> WeaponFireIntent : FireAtPointExecutor.ShootAtPoint(human 1)
+  WeaponFireIntent --> FireProcessingSystem
+  RifleHudGizmo ..> RifleState : reads
+```
+
+*What the picture shows that prose hid: the station change is one adapter mode, the device writes only itself, and the man's brain is the only writer of a fire
+intent — the test path and the replica path will differ in the adapter box alone.*
+
+| as built — ⛔ = deviates from the text above, and why | file |
+|---|---|
+| TKB **649** "Rifle device": `Look = Box`, `WeaponDevice = true`, elements `Button("TRIGGER")` · `Switch("MODE", 3, "Y")`, hidden from the palette. ⛔ No `Safety` switch and no `MagRelease`: D-196's one MODE lever (SAFE · SINGLE · AUTO) holds the safety; `MagRelease` is R-3's | `NedTkbCatalog`, `TkbEntityTypes.Device_Rifle` |
+| `WeaponDeviceAim` = component **108** (⚠ first taken as 280 — a SimHost fixture's id; the rails' "Component ID collision" by test order found it). Created with the device (`DeviceDefDto.WeaponDevice`, D-198), ⛔ NOT replicated: the man's brain and the device run on one node (the device's brain node) | `GlobalComponentIds`, `DeviceTkbTranslator` |
+| `RifleBehavior.Tick`: presses → the MODE lever (`Switches[0] % 3`) → `DeviceLooks.Follow` → STEADY → a press on SAFE or in a PAUSE is `Refused` (DCP-3, never fired at resume), else `Shots` += presses → `WeaponDeviceAim` on change (`Held` only on AUTO on a live frame) | `Devices/Rifle/RifleBehavior.cs` |
+| ⭐ STEADY (D-190): an exponential estimate on sim time, time constant = the 1 s window ÷ 3, rounded to 0.01 mil; ⛔ its rotation is the device's OWN `SimTransform` ∘ `DevicePose` — never `DevicePoses.TryWorld`, whose eye position reads the CARRIER (📌 `ParallelReadCheck` threw on Health under `HROT_READ_CHECK=1`) | same |
+| the man's brain: `RifleDevices.Of` (his operated device carrying `WeaponDeviceAim`) ⇒ `Operator = 5` (Human), the point = the bore line 1000 m out (`RifleDevices.BorePoint`), SINGLE = one round per `Seq` step, AUTO = held. ⭐ Declared reads: `WeaponDeviceAim`, `DevicePose` and ⭐ `PossessedBy` (📌 also found by the read check) | `OperatorControlBehavior`, `BrainReads` |
+| `WeaponFireIntent.Human` + `WeaponFireRequest.Human` APPENDED (egress / ingress) ⇒ `FireProcessingSystem` σ = 0 | `WeaponFireEvents.cs`, `FireInteractionMessages.cs` |
+| ⭐ D-197: `VirtualPanelAdapter` WEAPON mode — a weapon device's view OPENS in it; the mouse always aims, the cursor is captured, LMB held = `Encoder.Hold(TRIGGER)`, nothing hovered or clicked, the type's hotkeys still press; **`P`** (`EmbodiedKeys.WeaponMode`) toggles POINT, where the trigger is let go. The banner *"WEAPON — LMB fires"* / *"POINT — LMB clicks the HUD"* is the STATION's (`DrawWeaponBanner`) | `VirtualPanelAdapter.cs:67-142`, `PossessionStation.cs:591, 752` |
+| the HUD (mockup 33–35): ⛔ the title is "RIFLE" (no weapon name — the device does not know the mount's type name in slice 1); the chips use the one device-chip measure (`RangefinderHudGizmo.TextWidth + 34`), not the mockup's hand widths | `Devices/Rifle/RifleHudGizmo.cs` |
+| the shot row's zone: `CombatReport` adds `ring` (`ArcheryScoring.RingAt` on a strike) ⇒ a `where: {ring: [">=", 8]}` row | `CombatReport.cs` |
+| ⭐⭐ the ONE encoder (`DeviceInputEncoder.Hold`) now counts a held level's DOWN EDGE as the press when it happens — ⛔ it used to derive the press at the flush from the sent level alone, so a tap whose down and up both fell between two flushes was LOST. 📌 Measured: `dv-rifle-window`'s SINGLE click lost in 3 of 4 windowed runs. Every adapter that holds a level (the virtual panel, a replica) gains it | `DeviceInputEncoder.cs`, rail `DeviceOperatorTests.SDS7_ATapBetweenTwoFlushes_…` |
+| ⭐ the scenario grammar gains `{"ui": {"button": "left"}}` — a click where the pointer is (cross-lane, the ui lane's `ScenarioChecks` / `DebugApiService.RunUiAction`, said in the commit) | `ScenarioChecks.cs`, `DebugApiService.UiInput.cs` |
+
+##### 3.13g-B2 — R-2 DESIGN: the point-mass flight of a human-aimed round *(backend, `2026-11-30`; CE-4784; D-194 / D-199)*
+
+*build-state: BUILT `2026-11-30` (`1aa5f4a3a`, `79f125ccb`, `87c7e5f9d`); ✅ the AI-rounds sweep passed `2026-12-01` (AI rounds unmoved). The diagrams below ARE the as-built; the
+deviations are in the table after the proof.*
+
+**INVENTORY:** `search_graph` `.*(Ballistic|Trajectory|Drag|Exterior|FireSolution|Zero).*` (Class) → `BallisticsSystem`, `BallisticProjectile`,
+`FireSolution` (the vacuum arc solver of indirect fire: `TryArc`), `LeadAim`, `AmmoWeaponBallisticsDto`; nothing integrates drag. Grep `Gravity \*`: the ONE
+gravity step, `BallisticsSystem.cs:225` (an `Arc` round), position by `LinearKinematicsSystem` AFTER it (the documented order, `BallisticsSystem.cs:31`).
+The reference ammo (`Tkb/Reference/Data/ammo.json`) carries calibre, mass, velocity; no drag. Coverage could not be checked.
+
+```mermaid
+classDiagram
+  direction LR
+  class AmmoWeaponBallisticsDto { <<EXISTS>> MuzzleSpeed · + G7Bc (lb/in², APPENDED) }
+  class PointMass { <<new, static, pure>> G7Cd(mach) · DragK(bc) · Step(pos, v, dt, k) · Fly(...) · ZeroAngle(v0, k, zero, sightHeight) }
+  class BallisticProjectile { <<EXISTS>> + Flight (0 as before · 1 point mass) · + DragK · + TrueVelocity (APPENDED) }
+  class FireProcessingSystem { <<EXISTS>> Human + a G7 profile ⇒ Flight 1, DragK, TrueVelocity }
+  class BallisticsSystem { <<EXISTS>> Flight 1 ⇒ PointMass.Step over dt; SimVelocity = Δpos / dt }
+  class LinearKinematicsSystem { <<EXISTS>> pos += v·dt (moves it exactly Δpos) }
+  class RifleDevices { <<EXISTS R-1>> BorePoint(device, zeroAngle) }
+  class DeviceDefDto { <<EXISTS>> + ZeroRangeM (APPENDED, default 100) }
+  class OperatorControlBehavior { <<EXISTS>> the rifle branch: the zero angle raised in the DEVICE frame }
+  FireProcessingSystem ..> AmmoWeaponBallisticsDto
+  FireProcessingSystem --> BallisticProjectile
+  BallisticsSystem ..> PointMass
+  BallisticsSystem --> LinearKinematicsSystem : before
+  OperatorControlBehavior ..> PointMass : ZeroAngle
+  OperatorControlBehavior ..> DeviceDefDto
+  OperatorControlBehavior ..> RifleDevices
+```
+
+*What the picture shows that prose hid: ONE integrator (`PointMass`) serves both the flight and the zero, so the zero is exact by construction; the
+existing position owner (`LinearKinematicsSystem`) is kept — the ballistics step only hands it the tick's exact mean velocity; an AI round never meets
+any new box (`Flight` 0).*
+
+```mermaid
+sequenceDiagram
+  participant M as man's brain (rifle branch)
+  participant F as FireProcessingSystem
+  participant B as BallisticsSystem (every tick)
+  participant K as LinearKinematicsSystem
+  M->>M: θ = PointMass.ZeroAngle(v0, k, ZeroRangeM, 0)  (per press, 0 B)
+  M->>F: WeaponFireIntent Human, AtPoint = BorePoint(device, θ) — θ about the DEVICE's own pitch axis, so a cant moves the impact
+  F->>F: a G7 profile (ammo × weapon) ⇒ Flight 1 · DragK = ρ·π / (8·BC·703.07) · TrueVelocity = v0·dir
+  loop every tick (dt > 0)
+    B->>B: RK4 substeps (h ≤ 1/240 s) of a = g − k·Cd_G7(|v|/c)·|v|·v from (pos, TrueVelocity) ⇒ Δpos, v_end
+    B->>K: SimVelocity = Δpos / dt, TrueVelocity = v_end
+    K->>K: pos += SimVelocity·dt (= Δpos), then the segment ray-test as today
+  end
+```
+
+| # | decision — lean, with the reason | rejected (one line each) |
+|---|---|---|
+| B2-1 | ⭐ the drag: the standard **G7** reference curve (Cd vs Mach, the published table, ~80 points, linear interpolation), ICAO sea-level air (ρ 1.225 kg/m³, c 340.3 m/s); a round's `DragK = ρ·π / (8·BC_SI)`, `BC_SI = G7Bc × 703.07` kg/m² | a drop table — wrong off horizontal (🔒 user) · G1 — a worse fit for boat-tail rifle bullets · air from the weather — later, same `DragK` |
+| B2-2 | ⭐ the integrator: **RK4 in fixed substeps** (≤ 1/240 s) over each tick's dt, in `float`, no fused multiply-add | semi-implicit Euler per tick — ~6 cm off at 500 m at 60 Hz and dependent on the DYNAMIC step · double — no gain at this size, and a second code path |
+| B2-3 | ⭐ position stays `LinearKinematicsSystem`'s: the ballistics step sets the tick's MEAN velocity (Δpos / dt) and keeps the true velocity in `BallisticProjectile.TrueVelocity` | the ballistics system writing the position — a second position owner for one entity (the "one owner" rule) |
+| B2-4 | ⭐ the zero: `PointMass.ZeroAngle` — **bisection** on the launch angle until the round crosses the sight line at `ZeroRangeM` (default 100 m, the device type's) with the sight `SightHeightM` (0 for the crosshair: the round leaves from the eye); solved per PRESS on the brain (0 B, ~3 k steps), never cached in a static (the parallel rule) | a cache — static mutable state in a parallel phase · the muscle solving it — the muscle does not know the device's frame |
+| B2-5 | ⭐ the zero angle turns the bore line about the DEVICE's own pitch axis (`RifleDevices.BorePoint(w, device, θ)`), so a canted rifle's zero leans with it and the impact moves sideways — as in life (D-194) | in the world vertical — a cant would change nothing |
+| B2-6 | ⭐ D-199: only `Human` rounds whose ammo × weapon profile has `G7Bc > 0` fly `Flight 1`; every other round is untouched (its fields default 0; the AI rails and goldens are the proof) | every small-arms round — thousands of AI shooters (🔒 user) |
+| B2-7 | ⭐ data: `G7Bc` on the generic profile of 5.56×45 ball (0.151) and 7.62×51 ball (0.200), the reference values of M855 / M80-class rounds; a `Flight 1` round lives `ArcRoundLifetimeTicks` (a 1 000 m shot outlives the bullet's 2 s) | — |
+
+**Proof:** `PointMassBallisticsTests` — ① vacuum (k = 0) equals the parabola to < 1 mm at 500 m; ② a constant-Cd round equals the closed form
+`v(x) = v0·e^(−k·Cd·x)` (horizontal, no gravity) to < 0.1 %; ③a ⭐ the PUBLISHED reference — RWS's SS109 / M855-class sheet (914 m/s, G7 0.151):
+time of flight 115 ms at 100 m and 567 ms at 400 m; the model gives 116.3 / 571.7 ms (within 1.1 %; tolerance ±3 %); ③ the 5.56 ball (930 m/s, zero 100 m):
+drop below the sight line 0 / 0.478 / 1.965 m and time of flight 0.114 / 0.391 / 0.757 s at 100 / 300 / 500 m, held to ±10 % (drop) and ±4 % (time) —
+⛔ the first guessed bands (0.20–0.40 m at 300 m) were too tight, and replaced by the validated model's values; ④ an uphill 30° shot hits HIGH of a horizontal-zeroed hold (the rifleman's rule), a canted rifle (30°) moves
+the 300 m impact sideways toward the cant; ⑤ the result is the same for dt = 1/30, 1/60, 1/144 within 1 cm (the substeps); ⑥ an AI round is unchanged;
+0 B per tick. `dv-rifle-crosshair` gains a 300 m face.
+
+| as built — ⛔ = differs from the text above | file |
+|---|---|
+| `PointMass` (`G7Cd`, `DragK`, `Acceleration`, `Step`, `Fly`, `ZeroAngle`, `G7BcOf` — the ammo × weapon lookup, the `FireSolution.ChargesOf` rule); gravity IS `CombatConstants.Gravity` (one value) | `Fdp.Toolkits/Combat/PointMass.cs` |
+| the zero on the brain: `RifleDevices.ZeroAngle(w, man, device)` — the man's mount 0 (`MuzzleVelocity`, `AmmoGuid`) + the device type's `ZeroRangeM` (default 100) — and `RifleDevices.BorePoint(w, device, out p, zeroAngle)` turns `(cos θ, 0, sin θ)` by the device's world rotation | `WeaponDeviceAim.cs`, `OperatorControlBehavior.cs` |
+| the muscle: a `Human` single round (no pellets, no missile, no arc) with a G7 profile ⇒ `Flight 1`, `DragK`, `TrueVelocity`; the flight step replaces the arc's gravity line for it, and it lives `ArcRoundLifetimeTicks` | `FireProcessingSystem.cs`, `BallisticsSystem.cs` |
+| ⭐ 📐 the soldier's rifle (`UrbanCombatTkbCatalog.RifleMuzzleVelocity`) is **800 m/s**, not the 930 of the reference ammo: zero 0.84 mrad, **0.66 m low at 300 m** (0.48 m at 930). ⇒ the scenario's 300 m row judges a strike BELOW the face (ring 0) — the measured physics, not a guessed band | `scripts/gen-devices-scenarios.py` |
+| ⚠ the published check is a TIME OF FLIGHT (RWS: 115 / 567 ms at 100 / 400 m); no published DROP table for this exact zero was found, so the drops are the validated model's | `PointMassBallisticsTests` |
+| ⚠ found on the way: test fixture `NoSaveVelocity` (Toolkits) held 293 = `DriveControl` (CE-4748) ⇒ "Component ID collision" by test order ⇒ moved to 8 | `TestComponents.cs` |
+
+##### 3.13g-B3 — R-3: the MAGAZINE element *(backend, `2026-11-30`; CE-4785 / CE-4738; D-200, training TST-13)*
+
+*build-state: BUILT; ✅ `tr-device-magazine` PASS `2026-12-01` (10/10, also under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`). ⚠ Found: a `shot` cue's `by` resolves unit NAMES only, never `trainee:<row>` — the scenario's shot rows take its only shooter. ⚠ Written with the build, not before it: the
+shape follows R-1's `WeaponDeviceAim` read exactly (the seam law — the same declared tick-start read, one more field).*
+
+**INVENTORY:** `search_graph` `.*(Magazine|Reload).*` (Class) → `Magazine` (the ONE rule: `Load`, `Ready`, `Spend`, `StartIfEmpty`, `Tick`), `WeaponState`
+(`MagazineSize`, `MagazineRounds`, `ReloadSeconds`, `ReloadSecondsRemaining`); grep `Magazine.Tick` → `WeaponDispatcherSystem` (a BRAIN system) and `Magazine.Spend` →
+`ShotLedger.Answer` (the brain, on the muscle's answer) ⇒ ⭐ the magazine state is the BRAIN's, on the man's own entity. No manual reload existed (grep
+`ReloadRequest|ManualReload`: none). Coverage could not be checked.
+
+```mermaid
+sequenceDiagram
+  participant R as replica (or the crosshair's R key)
+  participant D as rifle device (its tick)
+  participant M as man's brain (OperateWeapon)
+  participant W as his WeaponState (the brain's)
+  R->>D: MAG switch 0 → 1 (out) … 1 → 0 (in)
+  Note over D: out ⇒ a trigger press is REFUSED (no magazine) · out → in ⇒ Reloads++
+  D->>D: WeaponDeviceAim.ReloadSeq = Reloads (on ITSELF)
+  M->>D: read ReloadSeq (the declared tick-start read)
+  M->>W: a step ⇒ Magazine.Reload — his OWN entity
+  Note over W: WeaponDispatcherSystem: Magazine.Tick fills it after ReloadSeconds
+```
+
+*What the picture shows that prose hid: the reload is ONE step of a number on the device, read by the one brain that owns the weapon — the device and the
+weapon never meet, so the parallel rule holds by construction, and a replica that senses its magazine and the crosshair's R key make the same bytes.*
+
+| # | as built — decision and reason | rejected (one line each) |
+|---|---|---|
+| B3-1 | ⭐ the element: `Switch("MAG", 2, "R")` on TKB 649 — **0 = IN** (a fresh switch is 0, so a fresh device is loaded), 1 = OUT; `R` from the crosshair (a device key shadows the embodied `R` while bound, as the designator's RANGE) | a button "reload" — a replica senses a magazine's PRESENCE (🔒 user, W-5), not a press · 1 = in — every fresh device would start empty |
+| B3-2 | ⭐ the device: out → in steps `RifleState.Reloads` ⇒ `WeaponDeviceAim.ReloadSeq` (APPENDED); with the magazine OUT a trigger press is refused and AUTO holds nothing | the device writing `WeaponState` — the ⛔ of D-200 and the parallel rule |
+| B3-3 | ⭐ the brain: a step of `ReloadSeq` past `ManualControlState.DeviceReloadSeq` ⇒ `Magazine.Reload(ref his WeaponState)` — the new manual entry of the ONE rule (starts only with a magazine model, a magazine not full, rounds left, no reload running); a new device's standing count is not a reload | a second reload path beside `Magazine` — two owners of one rule |
+| B3-4 | ⚠ NOT in R-3: W-5's *"the automatic reload is OFF for a human-aimed weapon with magazine sensing"* — an emptied magazine still reloads by itself (`Magazine.StartIfEmpty`). The HUD shows no MAG chip yet (a UI change needs its mockup first, R-4143) | — |
+
+**Proof:** `RifleDeviceTests.SDS7_R3_AMagazineOutThenIn_ReloadsHisWeapon_TheDeviceNeverWritesIt` (TKB element, refused press with the magazine out, the device's tick alone
+leaves the weapon untouched, one insertion ⇒ one reload; red-proved: the `Magazine.Reload` call removed ⇒ red) · `tr-device-magazine` (the dev rifle replica `R-V01`,
+`training/equipment/replicas.json`, racked at `desk-01`).
+
+**Scenarios:** `dv-rifle-crosshair` (the scripted station: SAFE refused · SINGLE one round, human, ring ≥ 8 · STEADY < 0.5 mil · AUTO a burst) ·
+`dv-rifle-window` (the windowed twin: menu possess · B · LMB on SAFE · Y · LMB · P · LMB in POINT fires nothing).
+**Rails:** `RifleDeviceTests` (SimHost) · `FireProcessingSystemTests.SDS7_*` · the wire rails · `PossessionStationTests.SDS7_*` · `RifleHudGizmoTests` (Player) ·
+`RifleHudFrameRail` (xvfb, panels 33–35) · `ScenarioChecksTests.CE1996_*` (the `button` row).
+
+##### 3.13g-B4 — the rifle device fires the carried weapon in his hands; one device for every replica *(backend, `2026-12-01`; R-3121; build-state: DESIGN)*
+
+⭐ **Owned by [training §22](../training/DESIGN_Training_Stations_And_Equipment.md)** — the diagrams and decisions RW-1 … RW-10 live there. What it changes HERE:
+the rifle device (649) becomes the ONE weapon device for every replica kind (RW-2); the press fires the weapon the trainee carries in his HANDS — his primary by
+`WeaponSystems.PrimaryMount`, no device → weapon link (training §22.6 R-1) — the zero, the cooldown,
+the human flag and B2's point-mass flight read the weapon's mount 0, never the man's (RW-6). The magazine reload (B3) is marked by the brain and applied by the
+executor on the weapon (RW-7). ⛔ A man holding no weapon keeps B1's own-mount-0 shot.
 
 ### 3.14 What the capability cleanup already built *(`2026-11-27`, docs/DESIGN_Capability_Components.md C0–C4)*
 

@@ -421,6 +421,25 @@ namespace Hrot.Map.Definitions.Tkb
                     },
                 })
                 .HiddenFromPalette(TkbEntityTypes.Device_DriverControls);   // a vehicle's part (the cabin HMMWV's driver station), never placed alone
+            // ⭐⭐ SD-S7 R-1 (CE-4783; devices §3.13g D-185 / D-196) — the RIFLE DEVICE: a trainee's personal weapon fired by his own hands. TRIGGER (a button: LMB in the station's WEAPON
+            //   mode — no hotkey) and the MODE lever (a switch: SAFE · SINGLE · AUTO, position 0 = SAFE so a fresh device fires nothing; hotkey Y — a proposal, free in the Embodied keymap,
+            //   mockup panels 33–36). No optic of its own (the eye's view along the bore). Its WeaponDeviceAim exists from creation (the man's brain reads it). ⚠ Look Box until a rifle
+            //   look kind exists (the man's own weapon is what is drawn — a ui follow-up)
+            builder.DefineVehicle(TkbEntityTypes.Device_Rifle, "Rifle device", DevicesFolder)
+                .WithDevice(TkbEntityTypes.Device_Rifle, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
+                {
+                    Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceRifle,
+                    Look = "Box",
+                    WeaponDevice = true,
+                    Elements =
+                    {
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("TRIGGER"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Switch("MODE", Fdp.Toolkit.Behavior.Devices.RifleModes.Positions, "Y"),
+                        // ⭐ SD-S7 R-3 (CE-4785; D-200) — the MAGAZINE: 0 = in, 1 = out (a replica senses it; R steps it from the crosshair, as the designator's R is its RANGE)
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Switch("MAG", 2, "R"),
+                    },
+                })
+                .HiddenFromPalette(TkbEntityTypes.Device_Rifle);   // issued at a check-in (a replica) or by DeviceEquip, never placed alone
             // SD-S4 (sec 3.13b D-92 / D-93 / D-172) - the launcher SIGHT UNIT (the TOW's TAS): the ONE fire-control unit in its mounted one-weapon profile. Four buttons (the sight
             //   sheet's chips, mockup panels 7-10; the hotkeys are proposals): POWER, ARM, FIRE, VIEW (FireControlUnitChannels); a 10x optic; a 3 s power-up self-test. Its FireControl
             //   and GuidedFlight exist from creation (the weapon's controller and the muscle read / write them across entities)
@@ -858,6 +877,24 @@ namespace Hrot.Map.Definitions.Tkb
                     MagazineSize = 30, ReloadSeconds = 3f, MuzzleVelocity = 800f, FireOnMove = true, Category = WeaponCategory.SmallArms,
                     AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Ball), TracerAmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Tracer), TracerEvery = 5 },
                 turret: null, new(0.1f, 0f, 10f), report: RifleReport);
+            // ⭐ CE-3510 (training §22 RW-1, R-3122) — the replica's REAL weapon: the M4A1 a trainee carries in his hands. One weapon type per real
+            //   weapon; the replica row names it ("weapon": 625) and the deploy server makes it in his batch. The 616 pattern and numbers (a 30-round
+            //   magazine, 5.56 ball / tracer every 5th, 800 m/s near the M4's 14.5" barrel's ~880 — kept at 616's until a range rail asks otherwise).
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_M4A1, "M4A1", 8 /* a rifle, as 616 */, pickUp,
+                new WeaponMount { WeaponType = "M4A1_5.56mm", Ammunition = 150, Range = 300, Penetration = 5, DamagePerHit = 25, DispersionMils = 6f,
+                    RateOfFire = 700,   // ⭐ CE-3511 — the M4 class's cyclic rate (the soldier's Rifle(), CE-11033); 616 states none ⇒ an AUTO replica fired 3 rounds/s (dv-rifle-crosshair, measured)
+                    MagazineSize = 30, ReloadSeconds = 3f, MuzzleVelocity = 800f, FireOnMove = true, Category = WeaponCategory.SmallArms,
+                    FireModes = Fdp.Toolkit.Tkb.Domain.FireModes.FireSafe | Fdp.Toolkit.Tkb.Domain.FireModes.FireSemi | Fdp.Toolkit.Tkb.Domain.FireModes.FireAuto,   // ⭐ CE-3512 (RW-8) — safe / semi / auto
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Ball), TracerAmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Tracer), TracerEvery = 5 },
+                turret: null, new(0.1f, 0f, 10f), report: RifleReport);
+            // ⭐ CE-3512 (training §22 RW-8, R-7) — the PISTOL replica's real weapon: 617's mount (9 mm ball, 360 m/s) as a Glock 17: 17 rounds, semi only (no manual safety).
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Glock17, "Glock 17", 9, pickUp,
+                new WeaponMount { WeaponType = "Glock17_9mm", Ammunition = 51, Range = 50, Penetration = Hrot.Core.Tkb.MunitionTkbCatalog.Pistol9mmPenetrationMm,
+                    DamagePerHit = Hrot.Core.Tkb.MunitionTkbCatalog.Pistol9mmDamage, DispersionMils = 12f, MagazineSize = 17, ReloadSeconds = 2f,
+                    MuzzleVelocity = 360f, FireOnMove = true, Category = WeaponCategory.SmallArms, Look = ItemLook.Pistol,
+                    FireModes = Fdp.Toolkit.Tkb.Domain.FireModes.FireSemi,   // ⭐ CE-3512 (RW-8) — no manual safety, no auto
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbPistol9mm) },
+                turret: null, new(0.02f, 0f, 5f), report: PistolReport);
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_PickUpPistol, "Pistol (pick-up)", 9, pickUp,
                 new WeaponMount { WeaponType = "9mm_pistol", Ammunition = 45, Range = 50, Penetration = Hrot.Core.Tkb.MunitionTkbCatalog.Pistol9mmPenetrationMm,
                     DamagePerHit = Hrot.Core.Tkb.MunitionTkbCatalog.Pistol9mmDamage, DispersionMils = 12f, MagazineSize = 15, ReloadSeconds = 2f,

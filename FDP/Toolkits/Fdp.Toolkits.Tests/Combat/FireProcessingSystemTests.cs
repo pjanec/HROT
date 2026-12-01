@@ -870,6 +870,101 @@ namespace Fdp.Toolkit.Combat.Tests
             for (int i = 1; i < bearings.Count; i++) Assert.InRange(bearings[i] - bearings[i - 1], 19f, 25f);         // evenly: 22° apart
         }
 
+        /// <summary>
+        /// ⭐⭐ SD-S7 R-1 (DESIGN_Simulated_Devices §3.13g-R D-193) — a HUMAN-aimed shot (a rifle device, <c>WeaponFireIntent.Human</c>) adds NO spread: every round leaves exactly along
+        /// the aim, while the same rifle's AI / operator shots are deflected by its <c>DispersionMils</c>. 🔴 Red-proof: σ not zeroed for Human ⇒ the human rounds spread ⇒ red.
+        /// </summary>
+        [Fact]
+        public void SDS7_AHumanShot_AddsNoSpread_TheSameRiflesOtherShotsDo()
+        {
+            _world.RegisterComponent<TkbIdentity>();
+            _world.RegisterComponent<ShotOrdinal>();
+            const long Rifle = 9711;
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var rifle = new Fdp.Interfaces.TkbTemplate("rifleman", Rifle);
+            rifle.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto { Mounts = { new Fdp.Toolkit.Tkb.Domain.WeaponMountDto
+                { Category = Fdp.Toolkit.Tkb.Domain.WeaponCategory.SmallArms, InitialAmmunition = 40, DamagePerHit = 25, Penetration = 5, MuzzleVelocity = 900f,
+                  Range = 600f, DispersionMils = 6f } } });
+            db.Register(rifle);
+            _world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            var man = SpawnShooter(Vector3.Zero, muzzleVelocity: 900f);
+            _world.AddComponent(man, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)Rifle });
+            _world.GetComponentRW<WeaponState>(man).Ammo = 40;
+            var aim = new Vector3(300f, 40f, 1.5f);
+
+            System.Collections.Generic.List<Vector3> Fire(byte human)
+            {
+                var dirs = new System.Collections.Generic.List<Vector3>();
+                for (int i = 0; i < 8; i++)
+                {
+                    _world.Bus.Publish(new WeaponFireIntent { Shooter = man, AtPoint = true, TargetPoint = aim, Human = human });
+                    _world.Bus.SwapBuffers();
+                    _sys.Execute(_world, 0.016f);
+                    foreach (var r in Rounds())
+                    {
+                        var from = (Vector3)_world.GetComponent<SimTransform>(r).Position;
+                        dirs.Add(Vector3.Normalize(_world.GetComponent<SimVelocity>(r).Linear));
+                        Assert.True(Vector3.Dot(Vector3.Normalize(aim - from), dirs[^1]) > 0.99f, "along the aim, roughly");
+                        if (human != 0)
+                            Assert.True(Vector3.Distance(Vector3.Normalize(aim - from), dirs[^1]) < 1e-4f, $"a human round leaves exactly along the aim: {dirs[^1]} vs {Vector3.Normalize(aim - from)}");
+                        _world.DestroyEntity(r);
+                    }
+                }
+                return dirs;
+            }
+            var ai = Fire(0);
+            Assert.Equal(8, ai.Count);
+            Assert.True(new System.Collections.Generic.HashSet<Vector3>(ai).Count > 1, "an AI / operator shot is deflected by the mount's dispersion");
+            var human = Fire(1);
+            Assert.Equal(8, human.Count);
+        }
+
+        /// <summary>
+        /// ⭐⭐ SD-S7 R-2 (CE-4784; §3.13g-B2 B2-6, D-199) — a HUMAN round whose ammo states a G7 coefficient is made a POINT-MASS round (<c>Flight</c> 1, its drag factor,
+        /// its true velocity = the launch velocity); the SAME rifle's AI round stays <c>Flight</c> 0 with every new field 0 — AI rounds are untouched. 🔴 Red-proof
+        /// (compile): the Flight assignment removed ⇒ red.
+        /// </summary>
+        [Fact]
+        public void R2_AHumanRound_WithAG7Profile_IsAPointMassRound_AnAiRoundIsUntouched()
+        {
+            _world.RegisterComponent<TkbIdentity>();
+            _world.RegisterComponent<ShotOrdinal>();
+            const long Rifle = 9712, Ball = 9713;
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var ball = new Fdp.Interfaces.TkbTemplate("ball", Ball);
+            ball.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.AmmoWeaponBallisticsDto { WeaponGuid = 0, G7Bc = 0.151f });
+            db.Register(ball);
+            var rifle = new Fdp.Interfaces.TkbTemplate("rifleman", Rifle);
+            rifle.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto { Mounts = { new Fdp.Toolkit.Tkb.Domain.WeaponMountDto
+                { Category = Fdp.Toolkit.Tkb.Domain.WeaponCategory.SmallArms, AmmoGuid = Ball, InitialAmmunition = 40, DamagePerHit = 25, Penetration = 5,
+                  MuzzleVelocity = 930f, Range = 600f, DispersionMils = 6f } } });
+            db.Register(rifle);
+            _world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            var man = SpawnShooter(Vector3.Zero, muzzleVelocity: 930f);
+            _world.AddComponent(man, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)Rifle });
+            _world.GetComponentRW<WeaponState>(man).Ammo = 40;
+            var aim = new Vector3(300f, 0f, 1.5f);
+
+            BallisticProjectile Fire(byte human)
+            {
+                _world.Bus.Publish(new WeaponFireIntent { Shooter = man, AtPoint = true, TargetPoint = aim, Human = human });
+                _world.Bus.SwapBuffers();
+                _sys.Execute(_world, 0.016f);
+                var r = Assert.Single(Rounds());
+                var p = _world.GetComponent<BallisticProjectile>(r);
+                if (human != 0) Assert.Equal(_world.GetComponent<SimVelocity>(r).Linear, p.TrueVelocity);
+                _world.DestroyEntity(r);
+                return p;
+            }
+            var ai = Fire(0);
+            Assert.Equal((byte)0, ai.Flight);
+            Assert.Equal(0f, ai.DragK);
+            Assert.Equal(Vector3.Zero, ai.TrueVelocity);
+            var human = Fire(1);
+            Assert.Equal((byte)1, human.Flight);
+            Assert.Equal(Fdp.Toolkit.Combat.PointMass.DragK(0.151f), human.DragK, 6);
+        }
+
         private System.Collections.Generic.List<Entity> Rounds()
         {
             var rounds = new System.Collections.Generic.List<Entity>();

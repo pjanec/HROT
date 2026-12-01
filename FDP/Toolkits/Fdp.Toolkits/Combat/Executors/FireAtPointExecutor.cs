@@ -280,7 +280,7 @@ namespace Fdp.Toolkit.Combat.Executors
         public static Fdp.Toolkit.Behavior.Diagnostics.ActionReason ShootAtPoint(EntityRepository world, Entity unit, int mountIndex,
             ref WeaponState weapon, Vector3 point, float cooldownSeconds, float dt, bool obeyRoe, bool obeyArc, long ammo = 0L,
             Entity weaponEntity = default, byte charge = 0, byte highArc = 0, double raisedAt = 0d, float fuzeSeconds = 0f, float burnSeconds = 0f,
-            byte bodyStance = 0, Entity originalShooter = default)
+            byte bodyStance = 0, Entity originalShooter = default, byte human = 0)
         {
             // ⭐ IF-1 (I6) — a controlled weapon system fires as itself (its mount 0); the unit keeps the ROE and the line-of-fire check
             var firing = weaponEntity.IsNull ? unit : weaponEntity;
@@ -344,6 +344,7 @@ namespace Fdp.Toolkit.Combat.Executors
                 OriginalShooter = originalShooter,   // ⭐ CE-4155 (SR-82) — a thrown-back round's first thrower (Null = a first throw)
                 RequestId = ShotLedger.Ask(ref weapon),   // ⭐⭐ Q94 A-3 (R-3018) — asked; the muscle's answer spends it (CE-3136 P-5's magazine too)
                 BodyStance = bodyStance,   // ⭐ CE-2326 — the point is a remembered body's feet (0 = a plain point)
+                Human = human,   // ⭐ SD-S7 R-1 (D-193) — a rifle device's shot: no spread
             });
             weapon.CooldownSecondsRemaining = cooldownSeconds;
             return Fdp.Toolkit.Behavior.Diagnostics.ActionReason.Firing;

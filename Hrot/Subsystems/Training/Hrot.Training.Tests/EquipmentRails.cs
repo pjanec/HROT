@@ -215,6 +215,26 @@ public sealed class EquipmentRails
         Assert.Empty(errors);
         Assert.NotEmpty(c.Stations.Stations);
         Assert.NotEmpty(c.Replicas.Replicas);
+        // ⭐ CE-3510 (training §22 RW-3) — the virtual rifle replica stands for an M4A1 (625) carried in his hands; a replica with no weapon has none
+        Assert.Equal(625L, c.Replica("R-V01")!.Weapon);
+        Assert.Equal(625L, c.ToReplicaDef("R-V01")!.Weapon);
+        Assert.Equal(626L, c.Replica("R-V02")!.Weapon);   // ⭐ CE-3512 (RW-8) — the pistol replica stands for a Glock 17
+        Assert.Equal(626L, c.ToReplicaDef("R-V02")!.Weapon);
+        Assert.Null(c.Replica("B-V01")!.Weapon);
+        Assert.Equal(0L, c.ToReplicaDef("B-V01")!.Weapon);
+    }
+
+    /// <summary>⭐ CE-3510 (RW-3) — a replica row's <c>weapon</c> is a TKB type: 0 or less is refused at load with a sentence naming the row and the field;
+    /// a row without one writes no <c>weapon</c> key (the file round-trips). 🔴 Mutation: the rule dropped ⇒ red.</summary>
+    [Fact]
+    public void AReplicasWeapon_IsATkbType_AndARowWithoutOneWritesNoKey()
+    {
+        var stations = new StationsFile(1, Array.Empty<StationRow>());
+        var replicas = new ReplicasFile(1, new[] { new ReplicaRow("R-9", "Rifle", "rifle", 649, true, null, null, Samples.Json("{\"type\": \"virtual\"}"), null, 1, null, 0) });
+        var errors = new EquipmentCatalog(stations, replicas).Validate(null);
+        Assert.Contains(errors, e => e.Contains("replica 'R-9'", StringComparison.Ordinal) && e.Contains("weapon", StringComparison.Ordinal));
+        string none = TrainingJson.Serialize(new ReplicaRow("B-9", "Binoculars", "binoculars", 641, true, null, null, Samples.Json("{\"type\": \"virtual\"}"), null, 1));
+        Assert.DoesNotContain("weapon", none, StringComparison.Ordinal);
     }
 
     /// <summary>Writes the dev equipment files through the ONE serializer (run once with <c>HROT_WRITE_TRAINING_EQUIPMENT=1</c>), so they round-trip byte-identical.</summary>
@@ -226,7 +246,7 @@ public sealed class EquipmentRails
         var stations = new StationsFile(1, new[]
         {
             new StationRow("desk-01", "Training room — desk 1", "desk-01", true, new[] { CheckInMode.SelfTraining, CheckInMode.InstructorLed },
-                new Dictionary<string, string>(), null, null, new[] { "B-V01", "B-V02", "B-V03" }, new StationCheckInRow(true, Array.Empty<string>(), 1), 1),
+                new Dictionary<string, string>(), null, null, new[] { "B-V01", "B-V02", "B-V03", "R-V01", "R-V02" }, new StationCheckInRow(true, Array.Empty<string>(), 1), 1),
             new StationRow("cabin-1", "Vehicle cabin 1", "cabin-1", true, new[] { CheckInMode.SelfTraining, CheckInMode.InstructorLed },
                 null, null, null, null, new StationCheckInRow(true, Array.Empty<string>(), 2), 1, "cabin",
                 // ⭐ CE-4750 — the cabin's vehicle spawn point per cabin scenario (a point area is never drawn at random, CE-4728)
@@ -242,6 +262,10 @@ public sealed class EquipmentRails
             new ReplicaRow("B-V03", "Binoculars 3 (virtual, preset 10x)", "binoculars", 641, true, null, null, Samples.Json("{\"type\": \"virtual\"}"), null, 1, Samples.Json("{\"zoom\": 10}")),
             // ⭐ tr-checkin-replica-inactive — a replica marked out of service (E-27): a check-in naming it is refused ReplicaInactive
             new ReplicaRow("B-X01", "Binoculars (virtual, OUT OF SERVICE)", "binoculars", 641, false, null, null, Samples.Json("{\"type\": \"virtual\"}"), null, 1),
+            // ⭐ CE-4785 — the virtual RIFLE replica (the weapon device 649) · ⭐ CE-3510 (training §22 RW-3) — standing for an M4A1 carried in his hands (625)
+            new ReplicaRow("R-V01", "Rifle (virtual)", "rifle", 649, true, null, null, Samples.Json("{\"type\": \"virtual\"}"), null, 1, null, 625),
+            // ⭐ CE-3512 (training §22 RW-8) — the virtual PISTOL replica: the same device 649, standing for a Glock 17 (626: semi only)
+            new ReplicaRow("R-V02", "Pistol (virtual)", "pistol", 649, true, null, null, Samples.Json("{\"type\": \"virtual\"}"), null, 1, null, 626),
         });
         Directory.CreateDirectory(Path.Combine(root, "equipment"));
         File.WriteAllBytes(Path.Combine(root, EquipmentCatalog.StationsPath), TrainingJson.ToBytes(stations));

@@ -233,5 +233,18 @@ namespace Hrot.SimHost.Tests
             var msg = Assert.Single(writer.Written);
             Assert.Equal((0xABCD_0102u, (byte)3, (byte)2), (msg.BurstId, msg.BurstRounds, msg.BurstIndex));
         }
+
+        /// <summary>⭐ SD-S7 R-1 (devices §3.13g-R D-193) — a HUMAN shot's flag crosses the brain → muscle wire (the man's brain raises it; the muscle adds no spread). ✅ Red-proof: the mapped
+        /// line removed ⇒ 0 ⇒ red.</summary>
+        [Fact]
+        public void SDS7_TheHumanFlag_CrossesTheRequestWire()
+        {
+            var (translator, writer) = BuildTranslator();
+            var shooter = SpawnShooter(netId: 1, authoritative: true);
+            _world.Bus.Publish(new WeaponFireIntent { Shooter = shooter, AtPoint = true, TargetPoint = new System.Numerics.Vector3(100f, 0f, 1f), Human = 1 });
+            _world.Bus.SwapBuffers();
+            translator.ScanAndPublish(_world);
+            Assert.Equal(1, Assert.Single(writer.Written).Human);
+        }
     }
 }

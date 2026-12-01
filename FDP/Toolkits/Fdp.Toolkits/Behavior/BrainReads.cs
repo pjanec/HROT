@@ -61,6 +61,13 @@ namespace Fdp.Toolkit.Behavior
             // devices SD-S4 (sec 3.13b D-94) - the weapon's controller (OperatorControlBehavior) reads its fire-control device's FireControl (written by the device tick, its own
             //   system - a tick-start read; the device holds it from CREATION, DeviceTkbTranslator) and the device reads its weapon's deploy state (WeaponDeploySystem writes it, serially)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Devices.FireControl>();
+            // ⭐ SD-S7 R-1 (sec 3.13g D-198) - the man's brain reads his RIFLE device's trigger state (written by the device tick on itself, from creation) and its pose (the bore line,
+            //   written by the device tick: DeviceLooks.Follow) - tick-start reads
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Devices.WeaponDeviceAim>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Devices.DevicePose>();
+            // ⭐ SD-S7 R-1 — RifleDevices.Of finds the man's OPERATED rifle device by its PossessedBy (another entity; nobody writes it in the brain phase). 📌 Measured: undeclared ⇒
+            // ParallelReadCheck threw in dv-rifle-crosshair under HROT_READ_CHECK=1.
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Possession.PossessedBy>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.WeaponSystemState>();
             // devices SD-S4c (sec 3.13f / 3.13g D-175 / D-181) - the control unit copies what the weapon MUSCLE reports of its turret (on target, the measured range, the aim in use) into its own FireControl: a tick-start read
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.Components.WeaponTaskStatus>();

@@ -67,6 +67,9 @@ namespace Hrot.UI.Common.Map3D
         public static readonly ActionRef ViewNext = Id("fps.view.next");
         /// <summary>The previous view source.</summary>
         public static readonly ActionRef ViewPrevious = Id("fps.view.previous");
+        /// <summary>⭐ SD-S7 R-1 (devices §3.13g D-197, mockup <c>devices-hud-rifle.svg</c> panels 33–36) — while a view shows a WEAPON device (a rifle): WEAPON mode (LMB is its
+        /// trigger, the mouse aims) ⇄ POINT mode (LMB clicks the HUD). Station-local; a rifle view opens in WEAPON.</summary>
+        public static readonly ActionRef WeaponMode = Id("fps.device.weaponmode");
         /// <summary>While a view shows a device: designate for his men at the crosshair (CE-1219's LMB designate, rehomed — LMB is the device's).</summary>
         public static readonly ActionRef Designate = Id("fps.designate");
         // ⛔ SD-S5v (§3.13e D-125) — S1d-3's BY-INDEX mouse mapping (LMB = channel 0, RMB = 1, the wheel 2 / 3) is RETIRED: through a device LMB CLICKS the HUD
@@ -191,6 +194,7 @@ namespace Hrot.UI.Common.Map3D
             for (int i = 0; i < 4; i++) Press(EditorKey.D1 + i, Weapon(i), "Weapon " + (i + 1));
             Press(EditorKey.B, ViewNext, "View: next source (eye, each device)");                       // ⭐ S1d-3
             Press(EditorKey.B, ViewPrevious, "View: previous source", KeyModifiers.Shift);
+            Press(EditorKey.P, WeaponMode, "A weapon device (a rifle): WEAPON mode (LMB fires) / POINT mode (LMB clicks the HUD)");   // ⭐ SD-S7 R-1 (D-197)
             Press(EditorKey.MouseMiddle, Designate, "Designate for his men (through a device)");
 
             Hold(EditorKey.Unknown, Sprint, "Run", KeyModifiers.Shift);

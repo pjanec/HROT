@@ -107,6 +107,7 @@ namespace Hrot.Network.NED.SimHost
                 BurnSeconds = request.BurnSeconds,   // ⭐ CE-3236
                 RequestId   = request.RequestId,     // ⭐ Q94 A-1 (R-3018)
                 BurstId = request.BurstId, BurstRounds = request.BurstRounds, BurstIndex = request.BurstIndex,   // ⭐ CE-11033
+                Human = request.Human,   // ⭐ SD-S7 R-1 (D-193)
                 // ⭐ CE-4155 (SR-82) — a thrown-back round's first thrower; 0 / unknown here ⇒ Null (a first throw)
                 OriginalShooter = request.OriginalShooterEntityId != 0 && _entityMap.TryGetEntity(request.OriginalShooterEntityId, out var original) ? original : Entity.Null,
             });

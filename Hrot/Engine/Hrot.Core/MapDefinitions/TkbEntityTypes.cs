@@ -124,6 +124,12 @@ namespace Hrot.Map.Common
         public const long WeaponSystem_NoLinkLauncher = 623;
         /// <summary>SD-S4d (devices sec 3.13g D-178 rule 3) - the AutoView variant of <see cref="WeaponSystem_LockLauncher"/> starting with <see cref="Device_LockMissileUnitAutoView"/>.</summary>
         public const long WeaponSystem_LockLauncherAuto = 624;
+        /// <summary>⭐ CE-3510 (training §22 RW-1, R-3122) - the M4A1 a trainee's RIFLE replica stands for: a carried weapon in his HANDS (seat 1), the pick-up rifle's
+        /// pattern (616) with the M4A1's numbers; its 5.56 ball flies G7 0.151 (SD-S7 R-2). 625 measured free on every lane 2026-12-01.</summary>
+        public const long WeaponSystem_M4A1 = 625;
+        /// <summary>⭐ CE-3512 (training §22 RW-8, R-7) - the Glock 17 a trainee's PISTOL replica stands for: a carried weapon in his hands, 617's mount (9 mm, 360 m/s) with
+        /// a 17-round magazine and ONE fire mode (semi). 626 measured free on every lane 2026-12-01.</summary>
+        public const long WeaponSystem_Glock17 = 626;
 
         // ⭐⭐ Simulated devices S1e-1 (docs/designs/devices/DESIGN_Simulated_Devices.md §3.1 R7-4) — DEVICES (640–659, measured free on every lane
         //   2026-11-28): items a trainee operates whose logic is a behaviour on their own brain (Gen.Device). ⛔ PERMANENT WIRE VALUES.
@@ -152,6 +158,9 @@ namespace Hrot.Map.Common
         /// <summary>⭐ CE-4748 (training stations §21 E-63) — the DRIVER DEVICE: steering, throttle, brake, clutch, the GEAR switch, ENGINE · LIGHTS · HORN; it drives the cabin
         /// vehicle it is mounted in. 650 measured free 2026-11-29 (stations TST-17 named 650–654 as placeholders for the training devices).</summary>
         public const long Device_DriverControls = 650;
+        /// <summary>⭐ SD-S7 R-1 (CE-4783; devices §3.13g D-185) — the RIFLE device: a trainee's personal weapon aimed and fired by his own hands (the crosshair weapon mode, or a
+        /// replica later). ⭐ 649 — free in the 640–659 device block (training E-3's "rifle 650" was stale: 650 is the driver device).</summary>
+        public const long Device_Rifle = 649;
 
         // Lifeforms
         public const long Infantry_Rifleman = 200;

@@ -213,7 +213,8 @@ namespace Fdp.Toolkit.Combat.Systems
                 //   that bearing (DischargerPoint), so the arc solve below aims there and never refuses a far threat as out of reach
                 if (firedMount?.Category == Fdp.Toolkit.Tkb.Domain.WeaponCategory.SmokeDischarger)
                     targetPos = DischargerPoint(repo.GetComponent<SimTransform>(shooter).Position, targetPos, firedMount, 1, 0);
-                float sigma = HitModel.Sigma(repo, shooter, firedMount, HitModel.Now(repo));
+                // ⭐ SD-S7 R-1 (devices §3.13g-R D-193) — a HUMAN-aimed shot (a rifle device) adds NO spread: the trainee's hold is the only error
+                float sigma = evt.Human != 0 ? 0f : HitModel.Sigma(repo, shooter, firedMount, HitModel.Now(repo));
                 // ⭐⭐ CE-2436 AU-7 (A-10, R-2110) — at a target in the AIR the aim error is 2-D (the elevation too, on the second stream) and
                 //   widens with the target's speed (HitModel.AirFactor): a small fast drone is hard to track. A ground target is unchanged.
                 bool atAir = !evt.AtPoint && Fdp.Toolkit.Motion.Locomotions.InAir(repo, target);
@@ -411,6 +412,16 @@ namespace Fdp.Toolkit.Combat.Systems
                     RangeLimitM      = pellets > 1 && firedMount != null && firedMount.Category != Fdp.Toolkit.Tkb.Domain.WeaponCategory.SmokeDischarger
                                        ? firedMount.Range : 0f,   // ⭐ CE-2436 AU-7 — a pellet is spent past its range; ⭐ CE-4670 — a discharger's Range is where it BURSTS (its fuze), never a limit
                 };
+                // ⭐⭐ SD-S7 R-2 (CE-4784; §3.13g-B2 B2-6, D-194 / D-199) — a HUMAN-aimed single round whose ammo × weapon states a G7 coefficient flies the POINT-MASS
+                //   trajectory (gravity + drag); every other round — every AI round — is untouched (Flight 0)
+                if (evt.Human != 0 && pellets <= 1 && missile == null && (warheadBits & WarheadRound.Arc) == 0 && firedMount != null
+                    && repo.HasSingletonManaged<ITkbDatabase>()
+                    && Fdp.Toolkit.Combat.PointMass.G7BcOf(repo.GetSingletonManaged<ITkbDatabase>(), firedMount, roundType == ammo ? ammo : mountAmmo) is > 0f and var bc)
+                {
+                    projectile.Flight = 1;
+                    projectile.DragK = Fdp.Toolkit.Combat.PointMass.DragK(bc);
+                    projectile.TrueVelocity = velocity;
+                }
                 repo.AddComponent(bullet, projectile);
 
                 // ⭐⭐ LR-2 (§8.5, R-271) — a VISIBLE round (its munition has a look: a shell, a bomb, a grenade, a rocket, a missile, a

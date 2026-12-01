@@ -289,6 +289,26 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.Equal((byte)1, r.Input.Presses[2]);          // a heal presses nothing
         }
 
+        /// <summary>⭐ SD-S7 R-1 — a held level that goes DOWN AND UP BETWEEN TWO FLUSHES (a one-frame tap: an injected click, an adapter frame run twice per flush) is
+        /// still ONE press; a level held across many flushes is one press too, and a second tap is a second. 📌 Measured: <c>dv-rifle-window</c> lost its SINGLE
+        /// click in about half the windowed runs. 🔴 Red-proof (compiles): the edge count in <c>Hold</c> removed ⇒ the tap's press is 0.</summary>
+        [Fact]
+        public void SDS7_ATapBetweenTwoFlushes_IsStillOnePress_AHoldIsOne()
+        {
+            using var r = new MergeRig();
+            var pad = r.Encoder(DeviceInputSource.Virtual);
+            pad.Hold(r.D, 0, true); pad.Hold(r.D, 0, false);           // down and up, no flush between
+            r.Flush(pad); r.Frame();
+            Assert.Equal((byte)1, r.Input.Presses[0]);
+            Assert.Equal(0, r.Input.Held & 1);
+            for (int i = 0; i < 5; i++) { pad.Hold(r.D, 0, true); r.Now += 0.05; r.Flush(pad); r.Frame(); }   // held across five flushes
+            Assert.Equal((byte)2, r.Input.Presses[0]);
+            Assert.Equal(1, r.Input.Held & 1);
+            pad.Hold(r.D, 0, false); r.Now += 0.05; r.Flush(pad); r.Frame();
+            Assert.Equal((byte)2, r.Input.Presses[0]);
+            Assert.Equal(0, r.Input.Held & 1);
+        }
+
         /// <summary>⭐ D-145 — a duplicate (a <c>SourceSeq</c> not above that source's last) is dropped; another source's lower number is its own series.</summary>
         [Fact]
         public void SDS5v_ADuplicate_IsDroppedBySourceSeq()

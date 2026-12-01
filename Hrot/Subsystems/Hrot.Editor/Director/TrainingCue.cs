@@ -20,12 +20,18 @@ namespace Hrot.Editor.Director
         {
             int slash = who.IndexOf(DeviceInfix, StringComparison.Ordinal);
             if (slash < 0 && who.EndsWith(SeatSuffix, StringComparison.Ordinal)) slash = who.Length - SeatSuffix.Length;
+            if (slash < 0 && who.EndsWith(WeaponSuffix, StringComparison.Ordinal)) slash = who.Length - WeaponSuffix.Length;   // ⭐ CE-3510
             return slash < 0 ? who.Substring(Prefix.Length) : who.Substring(Prefix.Length, slash - Prefix.Length);
         }
 
         /// <summary>⭐ CE-4750 (backend) — <c>trainee:&lt;row&gt;/seat</c>: the device his CABIN position's seat operates (the vehicle's driver controls, designator …).</summary>
         public const string SeatSuffix = "/seat";
         public static bool IsSeat(string who) => who.EndsWith(SeatSuffix, StringComparison.Ordinal);
+
+        /// <summary>⭐ CE-3510 (training §22.6 R-5; cross-lane: ui's check grammar) — <c>trainee:&lt;row&gt;/weapon</c>: his PRIMARY weapon — the weapon in his hands
+        /// (<c>WeaponSystems.PrimaryMount</c>, the rule the executor fires by), or the man himself when he carries a weapon of his own (an armed kit).</summary>
+        public const string WeaponSuffix = "/weapon";
+        public static bool IsWeapon(string who) => who.EndsWith(WeaponSuffix, StringComparison.Ordinal);
 
         /// <summary>⭐ backend (LV-3) — <c>trainee:&lt;row&gt;/device:&lt;n&gt;</c>: the n-th device (1-based, the check-in's order) made with his man.</summary>
         public const string DeviceInfix = "/device:";

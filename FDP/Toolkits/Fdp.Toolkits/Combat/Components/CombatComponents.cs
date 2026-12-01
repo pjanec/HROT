@@ -5,6 +5,29 @@ using Fdp.Core;
 namespace Fdp.Toolkit.Combat.Components
 {
     /// <summary>
+    /// ⭐⭐ CE-3511 (training §22 RW-7, §22.6 R-3; docs/designs/training/DESIGN_Training_Stations_And_Equipment.md) — the operator's ORDERS to the weapon he fires:
+    /// a RELOAD (a replica's magazine inserted) and an AMMO SWITCH (his F presses), as MONOTONIC counts on the OPERATOR himself. The brain (brain phase) raises
+    /// <see cref="ReloadSeq"/> / <see cref="AmmoSteps"/>; the weapon task (<c>AimAndFireExecutor</c>, weapon phase — the job that claims the weapons he controls,
+    /// M-1) applies the difference to the weapon it fires and raises <see cref="AppliedReloadSeq"/> / <see cref="AppliedAmmoSteps"/>. ⛔ The brain never writes the
+    /// weapon (another entity, the parallel rule); a count, never a one-frame flag (an order made while the action is not running is still applied once).
+    /// Each field has ONE writer: the brain the first two, the weapon task the last two — both on the operator's own entity, in different phases.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    [ComponentId(GlobalComponentIds.OperatorWeaponOrders)]
+    [DataPolicy(DataPolicy.NoScenario)]
+    public struct OperatorWeaponOrders
+    {
+        /// <summary>Reloads ordered (brain).</summary>
+        public uint ReloadSeq;
+        /// <summary>Ammo-switch steps ordered (brain).</summary>
+        public uint AmmoSteps;
+        /// <summary>Reloads applied to the weapon (weapon task).</summary>
+        public uint AppliedReloadSeq;
+        /// <summary>Ammo-switch steps applied to the weapon (weapon task).</summary>
+        public uint AppliedAmmoSteps;
+    }
+
+    /// <summary>
     /// State of a weapon attachment (gun, launcher, etc.).
     /// Unmanaged; fits in one cache line.
     /// </summary>
@@ -180,6 +203,15 @@ namespace Fdp.Toolkit.Combat.Components
         /// <summary>⭐ <c>CE-2436</c> AU-7 (A-10a; APPENDED) — the round is SPENT this far from its <see cref="Muzzle"/> (m): a shotgun's pellet
         /// past its mount's range does nothing (<c>BallisticsSystem</c> ends it, <c>ShotOutcome.Expired</c>). 0 = no limit (every other round).</summary>
         public float RangeLimitM;
+
+        /// <summary>⭐ SD-S7 R-2 (CE-4784; §3.13g-B2; APPENDED) — how it flies: 0 = as before (straight, or the <see cref="WarheadRound.Arc"/> gravity arc) · 1 = the
+        /// POINT-MASS flight of a human-aimed round (gravity + G7 drag, <c>PointMass.Step</c> in <c>BallisticsSystem</c>). AI rounds stay 0 (D-199).</summary>
+        public byte Flight;
+        /// <summary>R-2 — the point-mass drag factor k (1/m, <c>PointMass.DragK</c>); 0 unless <see cref="Flight"/> is 1.</summary>
+        public float DragK;
+        /// <summary>R-2 — the point-mass state velocity (m/s): <c>SimVelocity</c> carries the tick's MEAN velocity (Δpos / dt) so the one position owner moves it
+        /// exactly; this keeps the true one.</summary>
+        public Vector3 TrueVelocity;
     }
 
     /// <summary>⭐ Stage 6 (<c>CE-1032</c>) — the warhead bits of <see cref="BallisticProjectile.Warhead"/>.</summary>

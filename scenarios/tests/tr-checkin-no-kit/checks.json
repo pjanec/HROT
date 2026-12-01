@@ -1,0 +1,71 @@
+{
+  "$doc": "tr-checkin-no-kit (CE-3513, training \u00a722.4 RW-S4): live (the station flow needs Live); no golden.",
+  "runFor": 10,
+  "live": true,
+  "do": [
+    {
+      "name": "bound",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            "R-V01"
+          ]
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "refused NoMatchingKit",
+      "on": "training",
+      "path": "flow(1).refusal.reason",
+      "op": "contains",
+      "value": "NoMatchingKit",
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "the reason names the role",
+      "on": "training",
+      "path": "flow(1).refusal.reason",
+      "op": "contains",
+      "value": "Trainee",
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "the reason names the weapon",
+      "on": "training",
+      "path": "flow(1).refusal.reason",
+      "op": "contains",
+      "value": "M4A1",
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "no man is spawned for him",
+      "never": {
+        "on": "field",
+        "who": "trainee:ci",
+        "path": "TraineeOf.TraineeKey",
+        "op": "==",
+        "value": "dev-trainee-1"
+      }
+    }
+  ]
+}

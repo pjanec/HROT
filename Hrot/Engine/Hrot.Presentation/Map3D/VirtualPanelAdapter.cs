@@ -63,6 +63,18 @@ namespace Hrot.UI.Common.Map3D
         /// <summary>LOOK: RMB held — the cursor captured, the drag turns the look.</summary>
         public bool Looking { get; private set; }
 
+        /// <summary>⭐ SD-S7 R-1 (D-197) — the bound device is a WEAPON device (a rifle: it carries <see cref="WeaponDeviceAim"/>).</summary>
+        public bool IsWeaponDevice { get; private set; }
+
+        /// <summary>⭐⭐ SD-S7 R-1 (D-197, mockup panels 33–36) — WEAPON mode: the cursor captured, the mouse turns the look (the bore line), LMB holds the device's TRIGGER and
+        /// nothing on the HUD is hovered or clicked; the type's hotkeys still press (the MODE lever). A weapon device's view opens in it; <see cref="EmbodiedKeys.WeaponMode"/>
+        /// toggles it with POINT. Station-local — the device never knows.</summary>
+        public bool WeaponMode { get; private set; }
+        private Entity _weaponFor;
+
+        /// <summary>Trigger levels sent in WEAPON mode (rails).</summary>
+        public long TriggerFrames { get; private set; }
+
         /// <summary>The hovered PanelButton (a copy) while one is under the free cursor, else null.</summary>
         public DebugPrimitive? Hovered { get; private set; }
 
@@ -93,6 +105,7 @@ namespace Hrot.UI.Common.Map3D
             {
                 if (Looking || _wasBound) { Looking = false; input?.SetCursorLocked(true); }   // the plain eye: the first-person lock again
                 _wasBound = false;
+                IsWeaponDevice = false; WeaponMode = false; _weaponFor = Entity.Null;   // a rifle view opens in WEAPON again
                 _deviceKeys.Inner = null;
                 return Vector2.Zero;
             }
@@ -104,9 +117,31 @@ namespace Hrot.UI.Common.Map3D
             // ⭐ SD-S5b (D-120 / D-126) — a STACKED device's look is its ROOT's: a tracker on the root owns it, whichever device the view is bound to
             bool lookOwned = binding.LookOwnedElsewhere(DeviceStacks.Root(w, bound)), primary = binding.VirtualIsPrimary(bound), latchLocked = binding.LatchingOwnedElsewhere(bound);
 
-            // LOOK while RMB is held (⛔ not when a tracker owns the look), else POINT with the cursor free
+            // ⭐ SD-S7 R-1 (D-197) — a WEAPON device: its view opens in WEAPON mode, P toggles POINT
+            IsWeaponDevice = w.IsComponentTypeRegistered<WeaponDeviceAim>() && w.HasComponent<WeaponDeviceAim>(bound);
+            if (!IsWeaponDevice) { WeaponMode = false; _weaponFor = Entity.Null; }
+            else
+            {
+                if (_weaponFor != bound) { _weaponFor = bound; WeaponMode = true; }
+                if (_keys.Pressed(EmbodiedKeys.WeaponMode)) WeaponMode = !WeaponMode;
+            }
+
+            // LOOK while RMB is held (⛔ not when a tracker owns the look), else POINT with the cursor free; ⭐ WEAPON mode: always the look, the cursor captured
             var look = Vector2.Zero;
-            if (_keys.Held(EmbodiedKeys.Zoom) && !lookOwned)
+            if (WeaponMode)
+            {
+                Looking = false;
+                if (!lookOwned) look = new Vector2(_keys.Axis(EmbodiedKeys.LookX), _keys.Axis(EmbodiedKeys.LookY));
+                // LMB is the device's TRIGGER, a held LEVEL (the encoder makes its going down a press) — the same press a replica's trigger makes (D-197)
+                if (DeviceInputEncoder.Encode(type, "TRIGGER", out var trigKind, out int trigIndex) && trigKind == DeviceElementKind.Button)
+                {
+                    Encoder.Hold(bound, trigIndex, _keys.Held(EmbodiedKeys.Trigger));
+                    TriggerFrames++;
+                }
+            }
+            else if (IsWeaponDevice && DeviceInputEncoder.Encode(type, "TRIGGER", out var upKind, out int upIndex) && upKind == DeviceElementKind.Button)
+                Encoder.Hold(bound, upIndex, false);   // POINT: the trigger is let go (a level held into the switch never sticks)
+            if (!WeaponMode && _keys.Held(EmbodiedKeys.Zoom) && !lookOwned)
             {
                 if (!Looking && input != null) { _savedCursor = input.MousePosition; Looking = true; }
                 look = new Vector2(_keys.Axis(EmbodiedKeys.LookX), _keys.Axis(EmbodiedKeys.LookY));
@@ -117,11 +152,11 @@ namespace Hrot.UI.Common.Map3D
                 input?.SetCursorLocked(false);
                 input?.SetMousePosition(_savedCursor);   // back where it was
             }
-            input?.SetCursorLocked(Looking);
+            input?.SetCursorLocked(Looking || WeaponMode);
             if (!lookOwned) look += new Vector2(_deviceKeys.Axis(EmbodiedKeys.DeviceLookX), _deviceKeys.Axis(EmbodiedKeys.DeviceLookY));
 
-            // POINT: the hover and the click
-            if (!Looking && input != null)
+            // POINT: the hover and the click (⛔ never in WEAPON mode: LMB is the trigger there)
+            if (!Looking && !WeaponMode && input != null)
             {
                 var canvas = PanelButtons.ToCanvas(input.MousePosition, viewSize);
                 int hover = PanelButtons.Hit(view, canvas);

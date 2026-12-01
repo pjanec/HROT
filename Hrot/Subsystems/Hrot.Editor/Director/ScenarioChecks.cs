@@ -288,11 +288,12 @@ namespace Hrot.Editor.Director
     /// ⭐ CE-1996 / TI-4 (DESIGN_Simulated_User_Input §8 / §11) — a <c>ui</c> do-row: exactly one of
     /// <c>{"hud":"POWER"}</c> (click the bound device's HUD button by name) · <c>{"hudKey":"POWER"}</c> (its hotkey) · <c>{"key":"B"}</c> (a key press on the window) ·
     /// <c>{"click":{"x":…,"y":…}}</c> (a click on the map, window pixels) · <c>{"menu":{"who":"Observer","item":"Possess (FPS)"}}</c> (the unit's own map menu) ·
-    /// <c>{"imgui":"Window/Label"}</c> (an ImGui widget by its ID path).
+    /// <c>{"imgui":"Window/Label"}</c> (an ImGui widget by its ID path) · ⭐ SD-S7 R-1: <c>{"button":"left"}</c> (a click of that mouse button where the pointer IS — a
+    /// person's LMB without guessing window pixels; the weapon device's trigger in the station's WEAPON mode).
     /// </summary>
     public sealed record UiAction
     {
-        /// <summary><c>hud</c> · <c>hudKey</c> · <c>key</c> · <c>click</c> · <c>menu</c> · <c>imgui</c>.</summary>
+        /// <summary><c>hud</c> · <c>hudKey</c> · <c>key</c> · <c>click</c> · <c>button</c> · <c>menu</c> · <c>imgui</c>.</summary>
         public string Kind { get; init; } = "";
         /// <summary>The element, key, ImGui path or menu item.</summary>
         public string Value { get; init; } = "";
@@ -585,8 +586,8 @@ namespace Hrot.Editor.Director
         private static UiAction? UiActionOf(JsonNode n, string where, List<string> problems)
         {
             if (n is not JsonObject o) { problems.Add($"{where}: ui is an object"); return null; }
-            foreach (var (k, _) in o) if (k is not ("hud" or "hudKey" or "key" or "click" or "menu" or "imgui")) problems.Add($"{where}: ui: unknown key '{k}'");
-            if (o.Count != 1) { problems.Add($"{where}: ui: exactly one of hud, hudKey, key, click, menu, imgui"); return null; }
+            foreach (var (k, _) in o) if (k is not ("hud" or "hudKey" or "key" or "click" or "button" or "menu" or "imgui")) problems.Add($"{where}: ui: unknown key '{k}'");
+            if (o.Count != 1) { problems.Add($"{where}: ui: exactly one of hud, hudKey, key, click, button, menu, imgui"); return null; }
             var (kind, v) = o.First();
             string? Text(JsonNode? x) => x is JsonValue jv && jv.TryGetValue<string>(out var t) && !string.IsNullOrWhiteSpace(t) ? t : null;
             switch (kind)
@@ -594,6 +595,9 @@ namespace Hrot.Editor.Director
                 case "hud" or "hudKey" or "key" or "imgui":
                     if (Text(v) is { } t) return new UiAction { Kind = kind, Value = t };
                     problems.Add($"{where}: ui: {kind} is a name"); return null;
+                case "button":
+                    if (Text(v) is "left" or "right" or "middle") return new UiAction { Kind = kind, Value = Text(v)! };
+                    problems.Add($"{where}: ui: button is left, right or middle"); return null;
                 case "click":
                     if (v is JsonObject c && c["x"] is JsonValue xv && xv.TryGetValue<float>(out var x) && c["y"] is JsonValue yv && yv.TryGetValue<float>(out var y))
                         return new UiAction { Kind = kind, X = x, Y = y };
