@@ -89,7 +89,7 @@ def collect_shot():
 
 def look_at(eid):
     """turn the look toward an entity (a few degrees per tick: the view answers a tick late)"""
-    w = S["w"]; a = w.actor_of(eid); c = cam()
+    w = unreal.HrotDpsWorld.for_world(gw()); a = w.actor_of(eid) if w else None; c = cam()
     if not a or not c: return 999.0
     d = a.get_actor_location() + unreal.Vector(0, 0, 120) - c.get_actor_location()
     rot = c.view_rotation()
@@ -112,8 +112,10 @@ def run():
     collect_shot()
     if ph == "wait_go":
         if not os.path.exists(JOB["go"]): return
-        try: JOB.update(json.load(open(JOB["go"], encoding="utf-8-sig")))   # the orchestrator names the ids once HROT has them
-        except Exception: pass
+        try: go = json.load(open(JOB["go"], encoding="utf-8-sig"))   # the orchestrator names the ids once HROT has them
+        except Exception: return   # still being written: the next tick
+        JOB.update({k: v for k, v in go.items() if v})
+        if not JOB.get("soldier"): return
         log(f"go; soldier {JOB.get('soldier')} target {JOB.get('target')}; offers {list(st.offer_ids())}")
         cam().possess(int(JOB["soldier"]))
         S.update(phase="possess", until=now + 30)

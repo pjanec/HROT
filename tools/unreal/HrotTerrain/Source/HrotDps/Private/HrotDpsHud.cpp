@@ -239,8 +239,8 @@ namespace
 			}
 		}
 		else
-		// the use prompt under the crosshair
-		if (!St->UsePrompt().IsEmpty())
+		// the use prompt under the crosshair (none under a device's HUD: it sits on the device's reticle)
+		if (!bDeviceHud && !St->UsePrompt().IsEmpty())
 		{
 			const FString U = TEXT("F  ") + St->UsePrompt();
 			P.Text(U, Cx - P.Width(U) * 0.5f, Cy + 28, Yellow);

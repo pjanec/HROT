@@ -724,8 +724,8 @@ void AHrotDpsCamera::TickPlayer(float Dt, APlayerController* PC)
 	if (bPerson)
 	{
 		const uint8 Now = Stance == 0 ? 1 : Stance;
-		if (Pressed(EKeys::C)) Stance = Now == 2 ? 1 : 2;
-		if (Pressed(EKeys::Z)) Stance = Now == 3 ? 1 : 3;
+		if (KeyFree(EKeys::C) && Pressed(EKeys::C)) Stance = Now == 2 ? 1 : 2;   // CE-11079: C is the designator's CODE while looking through it
+		if (KeyFree(EKeys::Z) && Pressed(EKeys::Z)) Stance = Now == 3 ? 1 : 3;
 		bCrouchHeld = Down(EKeys::LeftControl) || Down(EKeys::RightControl);
 	}
 
@@ -898,8 +898,8 @@ void AHrotDpsCamera::ApplySensor(uint8 Sensor)
 	if (Sensor == 1)   // night vision: a green monochrome image intensifier - brighter, grainy, bloom round the lights, a dark tube edge
 	{
 		P.bOverride_ColorSaturation = true; P.ColorSaturation = FVector4(0, 0, 0, 1);
-		P.bOverride_ColorGain = true; P.ColorGain = FVector4(0.32, 1.0, 0.38, 1);
-		P.bOverride_AutoExposureBias = true; P.AutoExposureBias = SavedPost.AutoExposureBias + 3.f;
+		P.bOverride_ColorGain = true; P.ColorGain = FVector4(0.25, 0.85, 0.3, 1);
+		P.bOverride_AutoExposureBias = true; P.AutoExposureBias = SavedPost.AutoExposureBias + 0.5f;   // live 2026-12-01: +3 washed the day sky out to white-green
 		P.bOverride_FilmGrainIntensity = true; P.FilmGrainIntensity = 0.45f;
 		P.bOverride_BloomIntensity = true; P.BloomIntensity = 2.f;
 		P.bOverride_VignetteIntensity = true; P.VignetteIntensity = 0.9f;
