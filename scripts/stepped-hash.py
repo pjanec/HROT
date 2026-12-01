@@ -114,6 +114,8 @@ def verify_run(a, threads, k):
     if os.path.exists(report):
         os.remove(report)
     env = dict(os.environ, HROT_SIM_THREADS=str(threads), HROT_PARALLEL_SIM="1", HROT_THREADED_KERNEL=a.kernel)
+    if a.rows_explicit:   # which entities / bytes differ in one type (CE-4794)
+        env["HROT_VERIFY_HASH_ROWS"] = a.rows + (":bytes" if a.bytes else "")
     cmd = ["dotnet", a.dll, "--mode", "editor", "--headless", "--verify", a.verify, "--verify-report", report]
     with open(os.path.join(out, "run.log"), "w") as log:
         try:
@@ -147,6 +149,7 @@ def main():
     ap.add_argument("--timeout", type=int, default=30, help="with --verify: a run's wall-clock limit in minutes")
     ap.add_argument("--dll", default=None, help="the runner (default: the Release build; with --verify the Debug build first — what scenario-regression.sh builds)")
     a = ap.parse_args()
+    a.rows_explicit = "--rows" in sys.argv
     if a.dll is None:
         rel = os.path.join(REPO, "Hrot/Runner/Hrot.ClusterRunner/bin/Release/net8.0/Hrot.ClusterRunner.dll")
         dbg = os.path.join(REPO, "Hrot/Runner/Hrot.ClusterRunner/bin/Debug/net8.0/Hrot.ClusterRunner.dll")
