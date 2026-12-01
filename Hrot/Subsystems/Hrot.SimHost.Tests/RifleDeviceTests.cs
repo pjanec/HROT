@@ -342,6 +342,21 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(AimAndFireParams.OperatorHuman, r.Order.Operator);
         }
 
+        /// <summary>
+        /// ⭐ CE-3511 (training §22 RW-6; measured on dv-rifle-window: its one round went StoppedByTerrain once the carried M4A1 fired it) — a round fired by a weapon a
+        /// man CARRIES leaves from HIS EYE (where he shoulders it), never from the weapon entity's own position (his feet: a carried item stands where its bearer stands).
+        /// 🔴 Red-proof: run against the code before the fix ⇒ the origin is at his feet ⇒ red.
+        /// </summary>
+        [Fact]
+        public void RWS2_ARoundFromTheWeaponInHisHands_LeavesFromHisEye_NotFromHisFeet()
+        {
+            using var r = new Rig(carried: true);
+            var eye = ShotOrigin.Eye(r.W, r.Weapon, out var body);
+            Assert.Equal(r.Man, body);   // the carried weapon's body is its bearer
+            var origin = ShotOrigin.From(r.W, r.Weapon, 0, eye, eye + new Vector3(300f, 0f, 0f), out _);
+            Assert.True(origin.Z > 1.0f, $"the round leaves from his eye ({eye}), not from {origin}");
+        }
+
         /// <summary>R-2084 — a steady tick of the device (a still look, and the wandering look) allocates nothing.</summary>
         [Fact]
         public void SDS7_ASteadyTick_AllocatesNothing()

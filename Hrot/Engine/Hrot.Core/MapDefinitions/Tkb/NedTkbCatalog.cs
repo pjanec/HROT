@@ -882,6 +882,7 @@ namespace Hrot.Map.Definitions.Tkb
             //   magazine, 5.56 ball / tracer every 5th, 800 m/s near the M4's 14.5" barrel's ~880 — kept at 616's until a range rail asks otherwise).
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_M4A1, "M4A1", 8 /* a rifle, as 616 */, pickUp,
                 new WeaponMount { WeaponType = "M4A1_5.56mm", Ammunition = 150, Range = 300, Penetration = 5, DamagePerHit = 25, DispersionMils = 6f,
+                    RateOfFire = 700,   // ⭐ CE-3511 — the M4 class's cyclic rate (the soldier's Rifle(), CE-11033); 616 states none ⇒ an AUTO replica fired 3 rounds/s (dv-rifle-crosshair, measured)
                     MagazineSize = 30, ReloadSeconds = 3f, MuzzleVelocity = 800f, FireOnMove = true, Category = WeaponCategory.SmallArms,
                     AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Ball), TracerAmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Tracer), TracerEvery = 5 },
                 turret: null, new(0.1f, 0f, 10f), report: RifleReport);
