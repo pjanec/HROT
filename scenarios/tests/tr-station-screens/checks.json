@@ -1,0 +1,115 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Trainee_Training_And_Assessment.md §19 / §19a (the station screens): T2 → T3 → T4 clicked through the REAL screens (ui imgui rows, by the item ids TrainingStationScreens draws); the log-in is a training row because the ui grammar has no typing row (the InputText needs character events). Windowed (ui rows). No golden: the step is loaded Live (wall-paced).",
+  "windowed": true,
+  "runFor": 60,
+  "do": [
+    {
+      "name": "bind",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "log in",
+      "at": 1.0,
+      "training": {
+        "login": {
+          "militaryId": "DEV-001",
+          "pin": "000000"
+        }
+      }
+    },
+    {
+      "name": "train",
+      "at": 4.0,
+      "ui": {
+        "imgui": "##mt_training_station/  Train##ts_train0"
+      }
+    },
+    {
+      "name": "select N-1",
+      "at": 7.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_step1"
+      }
+    },
+    {
+      "name": "open briefing",
+      "at": 10.0,
+      "ui": {
+        "imgui": "##mt_training_station/  Open briefing##ts_brief"
+      }
+    },
+    {
+      "name": "start",
+      "at": 14.0,
+      "ui": {
+        "imgui": "##mt_training_station/  Start##ts_start"
+      }
+    },
+    {
+      "name": "give up",
+      "at": 40.0,
+      "training": {
+        "giveUp": true
+      }
+    },
+    {
+      "name": "close",
+      "at": 50.0,
+      "training": {
+        "closeDebrief": true
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "he is logged in and choosing",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "choosing",
+      "after": "log in",
+      "before": "open briefing"
+    },
+    {
+      "name": "Open briefing moves the flow to the briefing",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "briefing",
+      "after": "open briefing",
+      "before": "start"
+    },
+    {
+      "name": "Start through the T4 button runs the step",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "running",
+      "after": "start",
+      "before": "give up"
+    },
+    {
+      "name": "the attempt is of step N1",
+      "on": "training",
+      "path": "lastAttempt.step",
+      "op": "==",
+      "value": "N-1",
+      "atEnd": true
+    },
+    {
+      "name": "the flow is back at the step list",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "choosing",
+      "after": "close",
+      "atEnd": true
+    }
+  ]
+}
