@@ -4,10 +4,10 @@ updated: 2026-11-29 (sec 3.13d SD-S6b AS BUILT - Designations muscle index, Guid
 build-state: READY-TO-BUILD (user, `2026-11-27`: "yes, go ahead autonomously" — after the capability cleanup, §3.14; SD-S1 is built as S1a … S1e, §5)
 current-answer: ⭐ §3.13g (SD-S4d the aim methods, the lock, the guidance mode in flight, the view cycle — REFINES D-92 / D-101 / D-149 / D-154 / D-87) · ⭐ §3.13g (SD-S7 the rifle device — DESIGN) · ⭐ §3.10b (SD-S5e Equip — the editor gives a unit a device, links and pairs it) · ⭐ §3.10a (SD-S5d a device drawn in its forms — ui lane) · ⭐ §3.8a (SD-S6a the beam on the 3-D map — the band × sensor table, ui lane) · ⭐ §3.13f (SD-S4c a control unit commanding weapons it is not mounted on — the RWS console and the 9K11 box) · ⭐ §3.13e (SD-S5v the virtual panel — clickable HUD buttons, the mouse/keyboard adapter) · ⭐ §3.13d (SD-S5b link + SD-S5c designator + SD-S6b laser-guided bomb READY-TO-BUILD) · ⭐ §3.13c (SD-S2 READY-TO-BUILD — the gamepad, the drone ground station) · ⭐ §3.13b (SD-S4 + SD-S4b READY-TO-BUILD — the launcher sight unit, the guided flight) · ⭐ §3.14 (what the capability cleanup already built) · ⭐ §3.13 (fire control, D-76–D-79) · ⭐ §2 (the diagrams) · ⭐ §3 (the design by area, §3.1–§3.12) · §4 (rejected) · §5 / §5a (slices, scenarios) · §6 (rules) · §9 (open questions, incl. the unresolved items)
 stale-below: `## ⛔ HISTORY — the decision record` (every amendment round — §3's SD-1…SD-12, §3a … §3bb — the rev 13 diagrams, slices and scenarios) and `## ⛔ HISTORY — rev 1's diagrams and slices`: superseded by §1–§9, never quoted as current
-known-rot: ⛔ SUPERSEDED by training §22 (when built, R-3121) — §3.13g-B1's "a RIFLE DEVICE fires his OWN weapon (mount 0)" ⇒ the weapon the device COMMANDS (RW-6); one rifle device type for EVERY replica kind (RW-2) · `ValueBinding` (D-17 / D-23, §3.6) is kept as an option and is in no slice (no device needs it yet) · `BeginScope` / `EndScope` (§3.6) may change shape after R7-13's measurement (before SD-S1's ui half)
+known-rot: ⛔ SUPERSEDED by training §22 (when built, R-3121) — §3.13g-B1's "a RIFLE DEVICE fires his OWN weapon (mount 0)" ⇒ the weapon in his hands (RW-6, §22.6); one rifle device type for EVERY replica kind (RW-2) · `ValueBinding` (D-17 / D-23, §3.6) is kept as an option and is in no slice (no device needs it yet) · `BeginScope` / `EndScope` (§3.6) may change shape after R7-13's measurement (before SD-S1's ui half)
 known-conflict: ⭐ `2026-12-01` (coordinator, R-4307): the slice "the weapon sight and the cockpit as view sources" (D-66 / D-68 / D-69, §3v) was ALSO called SD-S7 — RENAMED **SD-S8**; SD-S7 is the rifle device only · two sections are numbered 3.13g after the lane merge (2026-11-29) - SD-S4d (this lane: aim methods, lock, guidance mode) and SD-S7 (coordinator: the rifle device); cite them by SLICE NAME, not by number (code comments say 3.13g for S4d, the training designs say 3.13g for SD-S7); D-172..D-181 is likewise used twice (S5e EQUIP in 3.10b, S4d in 3.13g) - cite with the section. ALSO: ../../DESIGN_Player_HUD_And_Debrief.md §1 (every HUD element a `hud.*` feature in ONE overlay) — reconciled by R3-7 (§3.6: the station's view filter applies the `hud.*` features to non-device sources; a device's own HUD is not feature-gated); open until SD-S7 moves the overlay's parts into projectors
 related-designs:
-  - ../training/DESIGN_Training_Stations_And_Equipment.md — §22 OWNS the replica's WEAPON (a carried weapon the rifle device COMMANDS); §3.13g-B4 here points at it
+  - ../training/DESIGN_Training_Stations_And_Equipment.md — §22 OWNS the replica's WEAPON (a carried weapon in his hands the rifle device fires); §3.13g-B4 here points at it
   - DESIGN_Device_Clock_And_Pause.md — OWNS the device clock (input timers: sim time running, wall in pause) and how a device behaves in pause; AMENDS D-115 (LASE in pause lights a Preview at once) — R-3120
   - ../../DESIGN_Simulated_User_Input.md — OWNS driving the device HUD over HTTP through the real UI path (layer ② addresses this design's PanelButtons by name)
   - ../training/DESIGN_Training_Stations_And_Equipment.md — a REPLICA registry (id → rifle-device type per weapon kind, kit, tracker, calibration) and the outfitting that equips the device and attaches the replica adapter at spawn
@@ -2674,13 +2674,13 @@ leaves the weapon untouched, one insertion ⇒ one reload; red-proved: the `Maga
 **Rails:** `RifleDeviceTests` (SimHost) · `FireProcessingSystemTests.SDS7_*` · the wire rails · `PossessionStationTests.SDS7_*` · `RifleHudGizmoTests` (Player) ·
 `RifleHudFrameRail` (xvfb, panels 33–35) · `ScenarioChecksTests.CE1996_*` (the `button` row).
 
-##### 3.13g-B4 — the rifle device COMMANDS a carried weapon; one device for every replica *(backend, `2026-12-01`; R-3121; build-state: DESIGN)*
+##### 3.13g-B4 — the rifle device fires the carried weapon in his hands; one device for every replica *(backend, `2026-12-01`; R-3121; build-state: DESIGN)*
 
 ⭐ **Owned by [training §22](../training/DESIGN_Training_Stations_And_Equipment.md)** — the diagrams and decisions RW-1 … RW-10 live there. What it changes HERE:
-the rifle device (649) becomes the ONE weapon device for every replica kind (RW-2); at deploy it COMMANDS the weapon the trainee carries in his hands
-(`ControlledEntities[0]`, D-175, RW-4); and the press fires THAT weapon through the controlled-weapon path (`32 + k`, CE-1155) — the zero, the cooldown,
+the rifle device (649) becomes the ONE weapon device for every replica kind (RW-2); the press fires the weapon the trainee carries in his HANDS — his primary by
+`WeaponSystems.PrimaryMount`, no device → weapon link (training §22.6 R-1) — the zero, the cooldown,
 the human flag and B2's point-mass flight read the weapon's mount 0, never the man's (RW-6). The magazine reload (B3) is marked by the brain and applied by the
-executor on the weapon (RW-7). ⛔ A device commanding nothing keeps B1's own-mount-0 shot.
+executor on the weapon (RW-7). ⛔ A man holding no weapon keeps B1's own-mount-0 shot.
 
 ### 3.14 What the capability cleanup already built *(`2026-11-27`, docs/DESIGN_Capability_Components.md C0–C4)*
 

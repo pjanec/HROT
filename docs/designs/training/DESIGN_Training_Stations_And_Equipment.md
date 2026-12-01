@@ -1358,7 +1358,7 @@ drive can never both write `ManualDrive` — "the FPS contrast" is the possessio
 | ✅ **the driver HUD** (`2026-11-29`) — mockup FIRST: [`devices-hud-driver.svg`](../devices/mockups/devices-hud-driver.svg) panels 22–24 (generator `scripts/gen-devices-driver-mockup.py`; the layout is that sheet's PROPOSAL — this section had named the HUD only): status (ENGINE / LIGHTS), SPEED (the host vehicle's ground speed, `SimVelocity`), THROTTLE and BRAKE bars, the GEAR strip D R N 1 2 3 (`DriveGears.PositionOf`, the inverse of `GearOf`), the STEER marker, chips ENGINE · LIGHTS · HORN through `HudPanel` (lit = on / held); engine off greys the throttle and the gear strip. `DriverControlsHudGizmo`, one projector on the brain. ⚠ As built: the steer marker is a small square (the view canvas has no triangle) — the mockup updated to it. Rails `DriverControlsHudGizmoTests` ×5 (0 B, cs-CZ; red-proved), the real frame `DriverControlsHudFrameRail` 22–24 under `xvfb-run -a` | — |
 | ✅ E-67's operated-without-a-body row — CE-4750 (`DeviceOperators.CabinStationOf`) · ⏳ the scenarios (`tr-cabin-*` need CE-4726's caller) · the handles adapter's wiring into a station's binding from `stations.json` | — |
 
-## 22. The replica's WEAPON is a separate weapon the trainee CARRIES — one weapon device for every replica *(🔒 user, `2026-12-01`, R-3121 / R-3122; backend; build-state: READY-TO-BUILD after the independent review — not started, user: "do not start implementation")*
+## 22. The replica's WEAPON is a separate weapon the trainee CARRIES — one weapon device for every replica *(🔒 user, `2026-12-01`, R-3121 / R-3122; backend; build-state: READY-TO-BUILD (review folded §22.6; M-5 / M-6 first) — not started, user: "do not start implementation")*
 
 > 🔒 **User, `2026-12-01`:** *"I would like the weapon in the simulation be the correct one, the one matching the replica. So the system stays without
 > exceptions. What weapon the soldier has on its mount or in his hand, that defines the ballistics of it … The parameters doesn't come from the device. The
@@ -1416,13 +1416,13 @@ classDiagram
   DeployProcessorSystem ..> ItemAtSpawn : device + weapon
   TraineeBody "1" o-- "1" WeaponType : seat 1 HANDS
   TraineeBody "1" o-- "1" WeaponDevice : kit station 4–7
-  WeaponDevice --> WeaponType : ControlledEntities slot 0
+  OperatorControlBehavior ..> WeaponType : his PRIMARY = the weapon in his hands (WeaponSystems.PrimaryMount)
   OperatorControlBehavior ..> WeaponDevice : reads aim, presses, MAG
   OperatorControlBehavior ..> AimAndFireExecutor : order on mount 32 + k
 ```
 
-*What the picture shows that prose hid:* **the ballistics live in exactly one place — the weapon in his hands — and the device only POINTS at it.** Nothing new
-fires: the weapon is the 616 pattern, the shot is the controlled-weapon path (CE-1155), the link is a device's controlled slot (D-175).
+*What the picture shows that prose hid:* **the ballistics live in exactly one place — the weapon in his hands — and the device holds NO reference to it** (§22.6 R-1):
+the man's PRIMARY is whatever he holds, by the rule the executor already uses (`WeaponSystems.PrimaryMount`). Nothing new fires: the weapon is the 616 pattern.
 
 ```mermaid
 sequenceDiagram
@@ -1433,15 +1433,15 @@ sequenceDiagram
   participant X as AimAndFire executor
   S->>D: DeployRequest · device {649, R-0417, WeaponTkbType = M4A1}
   D->>D: role kit = the first with FREE HANDS (else NoMatchingKit)
-  D->>C: ONE batch: the man (TraineeBody) · the weapon (seat 1, controller = man) · the device (kit seat, ControlledEntities[0] = the weapon)
-  C-->>D: all three exist ⇒ Accepted
+  D->>C: ONE batch: the man (TraineeBody) · the weapon (seat 1, controller = man) · the device (a kit seat)
+  C-->>D: all three exist AND the weapon is boarded in his hands ⇒ Accepted
   Note over B: a TRIGGER press on the replica ⇒ WeaponDeviceAim.Seq
-  B->>B: zero angle from the WEAPON's mount 0 (velocity, ammo, G7)
-  B->>X: AimAndFire {Operator Human, Mount 32 + k, the bore point}
+  B->>B: his primary = the weapon in his hands, zero angle from ITS mount 0 + the replica's sight height
+  B->>X: AimAndFire {Operator Human, Mount 0 = primary, the bore point}
   X->>X: the weapon fires itself (its WeaponState, its magazine)
   Note over B: MAG out → in ⇒ WeaponDeviceAim.ReloadSeq
-  B->>X: mark the reload (in the order)
-  X->>X: Magazine.Reload on the weapon (the writer it already is)
+  B->>X: ReloadSeq + 1 in the order (a monotonic count)
+  X->>X: count passed its own ⇒ Magazine.Reload on the weapon (the writer it already is)
 ```
 
 ```mermaid
@@ -1454,7 +1454,7 @@ graph TD
   DRAW[3-D view — every viewing node] --> LOOK[the carried weapon drawn in his hands, its Look]
 ```
 
-*Caption:* every box runs today; the new edges are the weapon in the deploy batch and the brain's order naming 32 + k instead of 0.
+*Caption:* every box runs today; the new edges are the weapon in the deploy batch and the brain resolving mount 0 the way the executor does. ⚠ The man's brain (his node) and the weapon's job in the weapon phase must run on the SAME node — M-5.
 
 ### 22.3 Decisions *(✅ APPROVED by the user `2026-12-01`, R-3122: RW-1 … RW-11)*
 
@@ -1465,11 +1465,11 @@ graph TD
 | **RW-1** | ⭐⭐⭐ **the replica's weapon is a WEAPON-SYSTEM TKB type carried in HANDS (seat 1)** — one type per real weapon, with its ballistics, ammunition and magazine, built like 616 / 617 | ballistics read from the device: a special case (user); one kit per replica: 4 kits, person types copied for a rifle's numbers |
 | **RW-2** | ⭐⭐ **ONE weapon device type (649) for every replica kind** — its inputs are RW-9's list; what a replica lacks (an RPG's selector) stays idle — `driver.inputs` already lists what it has. E-3's pistol / RPG device types (651, 653) are NOT built | a device type per kind: the interface is the same (user) |
 | **RW-3** | ⭐⭐ **the replica row names its weapon** (`"weapon": <TKB type>`); the station puts it in the deploy entry (`DeployDeviceWire.WeaponTkbType`, appended; 0 = a device with no weapon) | the server reading replicas.json: it has no catalogue (`DeployProcessorSystem` holds none); the station already resolves `deviceType` the same way |
-| **RW-4** | ⭐⭐⭐ **the server makes the weapon in the man's batch** — pre-allocated, boarded into HANDS by `PresetSeatIntent`, controller the man — **and the device COMMANDS it** (`ControlledEntities[0]`, final value at creation); `EquipAtSpawn` becomes the ONE item-at-spawn body (a device or a carried weapon) | a second spawn helper for weapons: two creation bodies (ruling 9) |
-| **RW-5** | ⭐⭐ **the kit is the BODY**: a training role's kits are unarmed trainee bodies; the server takes the role's first kit whose HANDS are free and accept the weapon, else `NoMatchingKit: the role <name> has no kit with free hands for <weapon>`. `KitByWeapon`'s name match and `DeviceDefDto.WeaponMountType` retire | keeping the name match: it compares a field nothing needs once the weapon is carried |
-| **RW-6** | ⭐⭐⭐ **the device fires the weapon it COMMANDS**: the order names `32 + k` of that weapon; the zero, the cooldown, `CanFireNow`, the human flag and R-2's flight all read the WEAPON's mount 0 — the existing controlled-weapon path. A device commanding nothing keeps today's own-mount-0 shot (the dev desk) | a rifle-only branch beside the controlled path: two fire paths |
-| **RW-7** | ⭐⭐ **the reload of the carried weapon is MARKED by the brain and APPLIED by the executor** — the one writer of that weapon's `WeaponState` already — never written from the brain (the parallel rule: another entity) | the brain writing the weapon: an undeclared cross-entity write; a command to the weapon: a tick late for no reason |
-| **RW-8** | ⭐ **fire MODES are the weapon type's** (`WeaponMountDto.FireModes`, appended: Safe · Semi · Burst · Auto); the device's MODE positions map onto them; a position the weapon lacks reads SAFE, and the HUD says so | the device deciding the modes: a pistol replica could fire AUTO |
+| **RW-4** | ⭐⭐⭐ **the server makes the weapon in the man's batch** — pre-allocated, boarded into HANDS by `PresetSeatIntent`, controller the man — — ⚠ amended §22.6 R-1: **no device → weapon link**; `EquipAtSpawn` becomes the ONE item-at-spawn body (a device or a carried weapon) | a second spawn helper for weapons: two creation bodies (ruling 9) |
+| **RW-5** | ⭐⭐ **the kit is the BODY**: a training role's kits are unarmed trainee bodies; the server takes the role's first kit with NO weapon of its own (⚠ §22.6 R-4) whose HANDS are free and accept the weapon, else `NoMatchingKit: the role <name> has no kit with free hands for <weapon>`. `KitByWeapon`'s name match and `DeviceDefDto.WeaponMountType` retire | keeping the name match: it compares a field nothing needs once the weapon is carried |
+| **RW-6** | ⭐⭐⭐ **the device fires the weapon IN HIS HANDS** (⚠ amended §22.6 R-1 / R-2: his PRIMARY by `WeaponSystems.PrimaryMount`, the brain's `OperatedMount` resolving mount 0 by the same rule); the zero, the cooldown, `CanFireNow`, the human flag and R-2's flight all read the WEAPON's mount 0 — the existing controlled-weapon path. A man holding no weapon keeps today's own-mount-0 shot (the dev desk) | a rifle-only branch beside the controlled path: two fire paths |
+| **RW-7** | ⭐⭐ **the reload (and the F ammo switch, §22.6 R-3) of the carried weapon is MARKED by the brain as a monotonic count and APPLIED by the executor** — the one writer of that weapon's `WeaponState` already — never written from the brain (the parallel rule: another entity) | the brain writing the weapon: an undeclared cross-entity write; a command to the weapon: a tick late for no reason |
+| **RW-8** | ⭐ **fire MODES are the weapon type's** (`WeaponMountDto.FireModes`, appended: Safe · Semi · Burst · Auto); the device's MODE positions map onto them; a position the weapon lacks reads SAFE, and the HUD says so (⚠ who maps it: §22.6 R-7) | the device deciding the modes: a pistol replica could fire AUTO |
 | **RW-9** | ⭐⭐ **every replica sensor is an input / output of the ONE weapon device** — 🔒 user `2026-12-01`: *"Cant angle and trigger force and the state of safety lever or bust selector etc are not different devices, theae are the inputs/outputs of the unified rifle device"*. Its elements: TRIGGER (+ TRIGGER_FORCE axis) · MODE = the safety / selector positions · CANT axis · MAG = magazine inserted / a round in the launcher (the reload's ONLY source for a replica, RW-7) · later the malfunction-clearing inputs. Cant and force feed the HUD, scoring and debrief, never the ballistics (a cant reaches the shot through the bore pose, B2-5). **Malfunctions are a WEAPON state** (a stoppage from the weapon type's reliability or the instructor), cleared through the device's inputs — their own later design | a device per sensor: one replica would be several devices; malfunction on the device: the next replica of that weapon would not have it |
 | **RW-11** | ⭐⭐ **FUN-GAMEPLAY spawns stay device-less, with their predefined ARMED kits** (Player Join S3) — 🔒 user `2026-12-01`: *"If fun gameplay player spawn still benefits from devuce-less predefined kits for armed soldier, we can keep it."* Both paths already meet where it matters — the WEAPON and the one `AimAndFireExecutor` (same ammunition, magazine, flight) — and differ only in the INPUT: a keyboard / mouse body frame aims by the camera ray (crosshair, lock, along-barrel, F ammo cycle), a replica by its tracked bore. Routing a mouse through a device would add a hop: the device writes `WeaponDeviceAim` and the brain reads it at the NEXT tick's start (D-200's tick-start read) ⇒ +1 tick (17 ms at 60 Hz) on every press, and the camera-ray semantics would have to move into the device | the rifle device for every player: +1 tick per shot and the FPS aiming re-built inside a device, for no player-visible gain |
 | **RW-10** | ⭐ **the avatar shows the weapon he carries** — its `Look` in his hands (built, civilians §7.13 ①) | a kit per weapon look: the same 4-kit limit |
@@ -1492,3 +1492,25 @@ graph TD
 | M-2 | is a carried weapon drawn in a POSSESSED man's hands in his own view? | yes: a carried weapon in the HANDS station (not stowed, not concealed) is drawn `InHands` on its bearer's figure, and the first-person man's figure IS drawn (only his head is hidden); an unarmed body draws no weapon of its own ⇒ no double rifle. ⚠ proven by reading only — RW-S1 adds the frame rail | `EntityBodyLayer3D.cs:1737-1748` (`DrawCarried`), `:359`, `:762` | ✅ civilians §7.13 ①; People Display U8 (CE-1169) |
 | M-3 | who reads the name match that RW-5 retires? | `DeployProcessorSystem.KitByWeapon` (`:262-291`, called at `:583`), `DeviceDefDto.WeaponMountType` (`:97`), a doc comment in `WeaponSuiteDto.cs:36`, and ONE rail (`GameplayDeployServerTests.cs:1106-1133`, the PKM refusal) — nothing else (`scripts/find.sh WeaponMountType`: graph + grep agree). ⇒ RW-S4 re-points that rail at "no kit with free hands" | as listed | ✅ TST-12 (§19.2), CE-4736 |
 | M-4 | does the replica calibration need the WEAPON's numbers? | no: `trackerToMuzzle` and `sightHeightM` are measured on the PHYSICAL replica (where its tracker sits), so they stay on the replica row; the weapon type keeps its ballistics. ⚠ **found:** the zero ignores the sight height today — `RifleDevices.ZeroAngle` calls `PointMass.ZeroAngle` with sight 0, though `Fly` / `ZeroAngle` take one ⇒ RW-S2 passes the replica's `sightHeightM` (6.5 cm moves a 100 m zero by ~0.65 mrad). ⚠ §3 / §9's replica examples (device types 651–653, `kit`) are superseded by RW-2 / RW-3 | `WeaponDeviceAim.cs:79-86`; `PointMass.cs:110, :142`; `EquipmentRails.cs:33` | ✅ §9 `calibration`; devices §3.13g-B2 B2-4 |
+
+### 22.6 The INDEPENDENT REVIEW, folded *(a separate reviewer, `2026-12-01`, read-only; user: "Run independent review.")*
+
+Each finding was re-checked against the code before it changed a row. ⛔ Nothing was built.
+
+| # | finding | verified | ⭐ the change |
+|---|---|---|---|
+| R-1 | ⭐⭐⭐ the device → weapon link (`ControlledEntities[0]`) is a SECOND source of truth: put the weapon down, swap or sling it (`CarryStations.Move`) and the link points at a weapon he no longer holds; it also forces the weapon to be spawned before the device | ✅ the executor already fires an unarmed man's mount 0 from his first controlled, un-stowed weapon (`AimAndFireExecutor.cs:362`, `WeaponSystems.PrimaryMount` `WeaponSystems.cs:243-258`) | **RW-4 / RW-6: no link.** The device fires his PRIMARY — the weapon in his hands — found from his seats at run time, exactly as `RifleDevices.Of` finds the device |
+| R-2 | ⭐⭐⭐ RW-6 is NOT "the existing path" as it stands: the rifle branch is gated `platform == self` (`OperatorControlBehavior.cs:328`); the frame-less fallback names mount 0 (`:244`); `OperatedMount(self, 0)` returns the MAN (`:449-454`) while the executor's `PrimaryMount` picks the WEAPON ⇒ `CanFireNow` passes vacuously and the cooldown falls back to 0.25 s; the zero reads the man's mount 0 (`WeaponDeviceAim.cs:81`) | ✅ all four read | **RW-S2 names the three brain changes:** ① `OperatedMount` resolves mount 0 through `PrimaryMount` (one rule, brain and executor); ② the rifle branch fires when the platform is his primary; ③ `ZeroAngle` takes the weapon's mount (+ the replica's sight height, M-4) |
+| R-3 | ⭐⭐ a second cross-entity write: the F ammo switch, `AmmoChoice.Cycle(world, mountEntity, …)` from the brain (`OperatorControlBehavior.cs:382`) writes the controlled weapon's `AmmoLoadout` (`AmmoChoice.cs:258`) — already latent on the gunner path (CE-1155) | ✅ read | **RW-7 covers both**: the brain carries a monotonic `ReloadSeq` / `AmmoSeq` in the order; the executor (weapon phase, the weapon claimed by him — M-1) compares with its own stored count and applies. ⛔ not a one-frame flag (lost while the action is not running). Filed as a defect of the gunner path too |
+| R-4 | ⭐⭐ an ARMED kit passes "free hands" (his rifle is his OWN mount 0, seat 1 stays empty) ⇒ two rifles, and `PrimaryMount` picks his own | ✅ `PrimaryMount` prefers own mount 0 | **RW-5: a kit qualifies only with NO weapon of its own and free hands**; else `NoMatchingKit: the role <name> has no unarmed kit to carry <weapon>` |
+| R-5 | ⭐⭐ the scenario plan is incomplete: `tr-device-magazine` reads `WeaponState` on `trainee:ci` (the man); RW-S1's `carried(…)` and a "his weapon" target are NEW check grammar; `dv-rifle-crosshair` / `dv-rifle-window` are AUTHORED (Observer 2002 + device 649), not deploys | ✅ | **§22.4 amended:** the ui lane's `ScenarioChecks` gains a target `<unit>/weapon` (his primary) and a `carried(unit, seat)` cue (cross-lane, said); the two `dv-rifle-*` scenarios author the weapon as an embarked passenger in hands — ⚠ M-6 measures that the scenario format can |
+| R-6 | ⭐⭐ check-out, death and ownership: `DespawnTraineeMade` removes only the man and `DeviceNetIds` (`DeployProcessorSystem.cs:525-534, :700`); a dead man's weapon falls (`DiesWithCarrier = false`) and may be picked up; nothing says the weapon's job runs on the man's node | ✅ | **RW-4 amended:** the weapon's id joins the request's item ids (created, awaited, answered, despawned with the man). ⭐ Lean: a trainee's weapon is despawned with his man on check-out AND on death (a training replica's weapon is no battlefield pick-up). **M-5** added: the deploy-made weapon's owner = the man's owner |
+| R-7 | ⭐ RW-8's mapping has no owner: the device decides SAFE / AUTO from its own `Mode` (`RifleBehavior.cs:133, :140`); the HUD reads only the device | ✅ | **RW-8: the server writes the weapon's modes into the device's `DeviceParams` at creation** (its own entity, final value) ⇒ the device refuses a missing position itself and the HUD shows it; the brain clamps again on fire (authority). ⛔ no cross-entity read |
+| R-8 | ⭐ an alternative not weighed: a trainee person TYPE per weapon with the weapon preset in hands (`StartWith`, as `ManpadsGunner`) | ✅ the mechanism exists | **rejected, one line:** role × weapon person types multiply, and the weapon choice goes back into the four kits — the limit §22 removes |
+| R-9 | `DeployDeviceWire` is a DDS struct — appending a field changes the topic for every node; the weapon boards a phase later, so the first frames cannot fire; §15's issued ammunition must now target the weapon | ✅ / ✅ / ⚠ no code yet | all nodes ship together (as CE-4731); **Accepted waits for the weapon boarded in hands** (sequence above); §15 W-2 targets the man's primary |
+
+| added measurement | |
+|---|---|
+| **M-5** | the deploy-made weapon's OWNER (and so its weapon-phase job) is the man's brain node, on the split cluster too |
+| **M-6** | an authored scenario can place a weapon embarked in a man's hands at load |
+| ⚠ not measured | RW-11's "+1 tick" is D-200's tick-start read, from the design — not a timing measurement |
