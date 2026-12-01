@@ -86,7 +86,7 @@
       "name": "… and fires nothing",
       "never": {
         "on": "shot",
-        "by": "Observer"
+        "by": "M4A1"
       },
       "after": "safe click",
       "before": "fired"
@@ -104,7 +104,7 @@
     {
       "name": "the left click on SINGLE: a HUMAN round (no spread)",
       "on": "shot",
-      "by": "Observer",
+      "by": "M4A1",
       "where": {
         "sigmaRad": 0
       },
@@ -126,7 +126,7 @@
       "name": "POINT: the left click fires nothing",
       "never": {
         "on": "shot",
-        "by": "Observer",
+        "by": "M4A1",
         "n": 2
       },
       "after": "fired"

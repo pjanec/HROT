@@ -118,7 +118,7 @@
       "name": "SAFE: the trigger press fires nothing",
       "never": {
         "on": "shot",
-        "by": "Observer"
+        "by": "M4A1"
       },
       "after": "safe press",
       "before": "single"
@@ -148,7 +148,7 @@
     {
       "name": "SINGLE, the trigger held 1 s: one round",
       "on": "shot",
-      "by": "Observer",
+      "by": "M4A1",
       "after": "single held",
       "before": "single held+1.0"
     },
@@ -156,7 +156,7 @@
       "name": "… and only one",
       "never": {
         "on": "shot",
-        "by": "Observer",
+        "by": "M4A1",
         "n": 2
       },
       "after": "single held",
@@ -165,7 +165,7 @@
     {
       "name": "the round is a HUMAN shot (no spread) and strikes the face in the gold",
       "on": "shot",
-      "by": "Observer",
+      "by": "M4A1",
       "hit": "Target 100",
       "where": {
         "sigmaRad": 0,
@@ -208,7 +208,7 @@
     {
       "name": "AUTO, the trigger held 1 s: a burst (4 rounds in all, or more)",
       "on": "shot",
-      "by": "Observer",
+      "by": "M4A1",
       "n": 4,
       "after": "auto held",
       "before": "auto held+2.0"
@@ -226,7 +226,7 @@
     {
       "name": "R-2: the 300 m round, aimed at the centre, drops 0.66 m: it strikes the target BELOW the face (ring 0)",
       "on": "shot",
-      "by": "Observer",
+      "by": "M4A1",
       "hit": "Target 300",
       "where": {
         "sigmaRad": 0,
@@ -239,7 +239,7 @@
       "name": "… never in the gold (a straight round would be)",
       "never": {
         "on": "shot",
-        "by": "Observer",
+        "by": "M4A1",
         "hit": "Target 300",
         "where": {
           "ring": [

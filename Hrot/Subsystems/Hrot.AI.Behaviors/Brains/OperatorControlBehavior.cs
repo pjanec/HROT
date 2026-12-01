@@ -325,9 +325,11 @@ namespace Hrot.AI.Behaviors.Brains
             }
             // ⭐⭐ SD-S7 R-1 (devices sec 3.13g D-186 / D-193 / D-196) - a RIFLE DEVICE fires his OWN weapon: its press count passing the last he saw is the shot, along the device's
             //   BORE LINE (its world pose), as a HUMAN shot (no spread, no lock, no SightPoint); held on AUTO it fires at the weapon's rate. His station's own trigger does nothing on it
-            //   ⭐ CE-3511 (training §22.6 R-2 ②) — or the weapon in his HANDS when it is his PRIMARY (an unarmed trainee body: OperatedMount resolved mount 0 to it, the
-            //   executor's own rule) — the replica's real weapon (§22 RW-6); a controlled index he picked on purpose (a gunner's station weapon) is not the rifle's
-            bool firesPrimary = platform == self || (platformMount == 0 && !WeaponSystems.IsControlledIndex(input.Mount));
+            //   ⭐ CE-3511 (training §22.6 R-2 ②) — or the weapon that IS his PRIMARY (an unarmed trainee body: the weapon in his hands — WeaponSystems.PrimaryMount, the
+            //   executor's own rule), whichever index named it: mount 0 (the scripted station) or its controlled index 32 + k (a real FPS station's selected mount —
+            //   📌 dv-rifle-window: excluding controlled indices fired nothing there)
+            bool firesPrimary = platform == self
+                || (platformMount == 0 && WeaponSystems.IsControlledIndex(WeaponSystems.PrimaryMount(world, self, out var primaryWeapon)) && platform == primaryWeapon);
             var rifle = firesPrimary && !deviceFires ? RifleDevices.Of(world, self) : Entity.Null;
             bool rifleFires = !rifle.IsNull && world.HasComponent<WeaponDeviceAim>(rifle);
             System.Numerics.Vector3 borePoint = default;

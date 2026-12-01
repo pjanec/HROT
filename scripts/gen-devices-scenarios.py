@@ -1868,6 +1868,9 @@ RD = "RifleState"
 #   HANDS (seat 1); the rifle device fires his PRIMARY — that M4A1 (an armed 2002 would prefer his own rifle, §22.6 R-4)
 TRAINEE_BODY, M4A1 = 2017, 625
 RIFLE_KIT = [("Rifle", RIFLE, 4), ("M4A1", M4A1, 1)]
+# ⭐ CE-3511 — the shot log names the platform that FIRES: the M4A1 in his hands (as every controlled weapon is named), so the shot rows judge it by its name
+#   (⚠ a `by` naming the MAN does not reach his carried weapon's shots — a grammar gap, ui lane)
+SHOOTER = "M4A1"
 RIFLE_BLOCK = 70
 RX, RY = OX, OY + 220
 ents = observer_with(RIFLE_BLOCK, RIFLE_KIT, at=(RX, RY), body=TRAINEE_BODY)
@@ -1913,23 +1916,23 @@ write("dv-rifle-crosshair", scenario(
     ],
     "expect": [
         mem("a fresh rifle is SAFE", "Rifle", RD, "Mode", "==", 0, after="viewed", before="single"),
-        {"name": "SAFE: the trigger press fires nothing", "never": {"on": "shot", "by": "Observer"}, "after": "safe press", "before": "single"},
+        {"name": "SAFE: the trigger press fires nothing", "never": {"on": "shot", "by": SHOOTER}, "after": "safe press", "before": "single"},
         mem("… the press is refused", "Rifle", RD, "Refused", ">=", 1, after="safe press+0.3", before="single"),
         mem("the lever on SINGLE", "Rifle", RD, "Mode", "==", 1, after="single+0.3", before="auto"),
-        {"name": "SINGLE, the trigger held 1 s: one round", "on": "shot", "by": "Observer", "after": "single held", "before": "single held+1.0"},
-        {"name": "… and only one", "never": {"on": "shot", "by": "Observer", "n": 2}, "after": "single held", "before": "auto"},
-        {"name": "the round is a HUMAN shot (no spread) and strikes the face in the gold", "on": "shot", "by": "Observer", "hit": "Target 100",
+        {"name": "SINGLE, the trigger held 1 s: one round", "on": "shot", "by": SHOOTER, "after": "single held", "before": "single held+1.0"},
+        {"name": "… and only one", "never": {"on": "shot", "by": SHOOTER, "n": 2}, "after": "single held", "before": "auto"},
+        {"name": "the round is a HUMAN shot (no spread) and strikes the face in the gold", "on": "shot", "by": SHOOTER, "hit": "Target 100",
          "where": {"sigmaRad": 0, "ring": [">=", 8]}, "after": "single held", "before": "auto"},
         mem("the device counted one shot, held still (STEADY under 0.5 mil)", "Rifle", RD, "Shots", "==", 1, after="single held+0.5", before="auto",
             also=[{"path": "ShotSteadiness", "op": "<", "value": 0.5}]),
         mem("the lever on AUTO", "Rifle", RD, "Mode", "==", 2, after="auto+0.3"),
-        {"name": "AUTO, the trigger held 1 s: a burst (4 rounds in all, or more)", "on": "shot", "by": "Observer", "n": 4, "after": "auto held", "before": "auto held+2.0"},
+        {"name": "AUTO, the trigger held 1 s: a burst (4 rounds in all, or more)", "on": "shot", "by": SHOOTER, "n": 4, "after": "auto held", "before": "auto held+2.0"},
         mem("the lever back on SINGLE for the far shot", "Rifle", RD, "Mode", "==", 1, after="far single+0.3"),
         # ⭐ R-2 — the soldier's rifle: 800 m/s, 5.56 ball G7 0.151, zeroed at 100 m ⇒ 0.66 m low at 300 m (PointMass; 0.48 m at 930 m/s) — past the face's 0.60 m
         #   rim: the round strikes the target's boss BELOW the scoring face (ring 0). A straight round, aimed at the centre, would score the gold.
-        {"name": "R-2: the 300 m round, aimed at the centre, drops 0.66 m: it strikes the target BELOW the face (ring 0)", "on": "shot", "by": "Observer",
+        {"name": "R-2: the 300 m round, aimed at the centre, drops 0.66 m: it strikes the target BELOW the face (ring 0)", "on": "shot", "by": SHOOTER,
          "hit": "Target 300", "where": {"sigmaRad": 0, "ring": 0}, "after": "far shot", "before": "far shot+2.0"},
-        {"name": "… never in the gold (a straight round would be)", "never": {"on": "shot", "by": "Observer", "hit": "Target 300", "where": {"ring": [">=", 7]}},
+        {"name": "… never in the gold (a straight round would be)", "never": {"on": "shot", "by": SHOOTER, "hit": "Target 300", "where": {"ring": [">=", 7]}},
          "after": "far shot"},
     ],
 }, "SD-S7 R-1 / R-2")
@@ -1963,12 +1966,12 @@ write("dv-rifle-window", scenario(
     "expect": [
         mem("a fresh rifle is SAFE", "Rifle", RD, "Mode", "==", 0, after="viewed", before="single"),
         mem("SAFE: the left click (the trigger) is refused", "Rifle", RD, "Refused", ">=", 1, after="safe click+0.5", before="single"),
-        {"name": "… and fires nothing", "never": {"on": "shot", "by": "Observer"}, "after": "safe click", "before": "fired"},
+        {"name": "… and fires nothing", "never": {"on": "shot", "by": SHOOTER}, "after": "safe click", "before": "fired"},
         mem("Y (the MODE key): SINGLE", "Rifle", RD, "Mode", "==", 1, after="single+0.5"),
-        {"name": "the left click on SINGLE: a HUMAN round (no spread)", "on": "shot", "by": "Observer", "where": {"sigmaRad": 0},
+        {"name": "the left click on SINGLE: a HUMAN round (no spread)", "on": "shot", "by": SHOOTER, "where": {"sigmaRad": 0},
          "after": "fired", "before": "fired+1.5"},
         mem("… exactly one, counted by the device", "Rifle", RD, "Shots", "==", 1, after="fired+0.5", before="point"),
-        {"name": "POINT: the left click fires nothing", "never": {"on": "shot", "by": "Observer", "n": 2}, "after": "fired"},
+        {"name": "POINT: the left click fires nothing", "never": {"on": "shot", "by": SHOOTER, "n": 2}, "after": "fired"},
         mem("… the device still counts one", "Rifle", RD, "Shots", "==", 1, after="point click+1.0"),
     ],
 }, "SD-S7 R-1")
