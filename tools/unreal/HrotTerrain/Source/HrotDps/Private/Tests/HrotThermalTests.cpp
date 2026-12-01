@@ -12,7 +12,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-namespace
+namespace HrotThermalRail
 {
 	using namespace HrotThermal;
 	using FObj = TSharedPtr<FJsonObject>;
@@ -48,7 +48,7 @@ namespace
 	{
 		FModel M;
 		M.ModelVersion = J->GetStringField(TEXT("ModelVersion"));
-		M.bValid = M.ModelVersion == Version;
+		M.bValid = M.ModelVersion == ModelVersionId;
 #define HROT_THERMAL_READ(N) M.N = Num(J, TEXT(#N));
 		HROT_THERMAL_CONSTANTS(HROT_THERMAL_READ)
 #undef HROT_THERMAL_READ
@@ -83,6 +83,8 @@ namespace
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHrotThermalTest, "Hrot.Dps.Thermal", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FHrotThermalTest::RunTest(const FString&)
 {
+	using namespace HrotThermal;
+	using namespace HrotThermalRail;
 	const TSharedPtr<IPlugin> Plugin = IPluginManager::Get().FindPlugin(TEXT("HrotTerrain"));
 	const FString Path = FPaths::Combine(Plugin.IsValid() ? Plugin->GetBaseDir() : FString(), TEXT("Source/HrotDps/Private/Tests/Data/thermal-vectors-v1.json"));
 	FString Text;

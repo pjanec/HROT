@@ -4,6 +4,8 @@
 #include "HrotDpsWorld.h"
 #include "HrotDpsNative.h"   // U-18p: the View enums
 #include "HrotDpsStation.h"
+#include "HrotDpsThermal.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "HrotDpsHud.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -891,8 +893,20 @@ bool AHrotDpsCamera::TickDevice(APlayerController* PC, UHrotDpsStation* St, floa
 
 void AHrotDpsCamera::ApplySensor(uint8 Sensor)
 {
+	// CE-11084: thermal = HROT's model on the client (UHrotDpsThermal: one post-process material); asked every frame - it appears once HROT's model,
+	// forcing, weather and UTC anchor are all there, and never shows a picture the model cannot back (then the normal one)
+	UHrotDpsThermal* Th = UHrotDpsThermal::Get(this);
+	UMaterialInstanceDynamic* Mid = Th ? Th->Want(Sensor == 2 || (Mode == EHrotCameraMode::Player && UHrotDpsThermal::Forced())) : nullptr;
+	if (Mid != AppliedThermal.Get())
+	{
+		if (UMaterialInstanceDynamic* Old = AppliedThermal.Get()) Cam->PostProcessSettings.RemoveBlendable(Old);
+		if (Mid) Cam->PostProcessSettings.AddBlendable(Mid, 1.f);
+		AppliedThermal = Mid;
+		Cam->PostProcessBlendWeight = 1.f;
+		UE_LOG(LogTemp, Display, TEXT("HROT camera: HROT's thermal picture %s"), Mid ? TEXT("on") : TEXT("off"));
+	}
 	if (Sensor == AppliedSensor) return;
-	if (AppliedSensor == 0) SavedPost = Cam->PostProcessSettings;   // our own look, before a device's sensor replaced it
+	if (AppliedSensor == 0) { SavedPost = Cam->PostProcessSettings; if (UMaterialInstanceDynamic* M = AppliedThermal.Get()) SavedPost.RemoveBlendable(M); }   // our own look, before a device's sensor replaced it
 	AppliedSensor = Sensor;
 	FPostProcessSettings P = SavedPost;
 	if (Sensor == 1)   // night vision: a green monochrome image intensifier - brighter, grainy, bloom round the lights, a dark tube edge
@@ -904,14 +918,12 @@ void AHrotDpsCamera::ApplySensor(uint8 Sensor)
 		P.bOverride_BloomIntensity = true; P.BloomIntensity = 2.f;
 		P.bOverride_VignetteIntensity = true; P.VignetteIntensity = 0.9f;
 	}
-	else if (Sensor == 2)   // thermal: white-hot greyscale, hard contrast - OUR placeholder until HROT's thermal model is on DPS (DD-038)
+	else if (Sensor == 2)   // thermal: the picture is HROT's model through M_HrotThermal (above); our grain on top
 	{
-		P.bOverride_ColorSaturation = true; P.ColorSaturation = FVector4(0, 0, 0, 1);
-		P.bOverride_ColorContrast = true; P.ColorContrast = FVector4(1.8, 1.8, 1.8, 1);
-		P.bOverride_AutoExposureBias = true; P.AutoExposureBias = SavedPost.AutoExposureBias + 1.f;
 		P.bOverride_FilmGrainIntensity = true; P.FilmGrainIntensity = 0.15f;
 	}
+	if (UMaterialInstanceDynamic* M = AppliedThermal.Get()) P.AddBlendable(M, 1.f);
 	Cam->PostProcessSettings = P;
 	Cam->PostProcessBlendWeight = 1.f;
-	UE_LOG(LogTemp, Display, TEXT("HROT camera: sensor %s"), Sensor == 1 ? TEXT("night vision") : Sensor == 2 ? TEXT("thermal (placeholder look)") : TEXT("the eye"));
+	UE_LOG(LogTemp, Display, TEXT("HROT camera: sensor %s"), Sensor == 1 ? TEXT("night vision") : Sensor == 2 ? TEXT("thermal") : TEXT("the eye"));
 }

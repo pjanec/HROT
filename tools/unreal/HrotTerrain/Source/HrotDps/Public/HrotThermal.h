@@ -9,7 +9,7 @@
 
 namespace HrotThermal
 {
-	inline const TCHAR* Version = TEXT("hrot-thermal/1");
+	inline const TCHAR* ModelVersionId = TEXT("hrot-thermal/1");
 	constexpr int32 ClassCount = 14, PaintedMetal = 13, Snow = 12;
 	constexpr int64 TicksPerSecond = 10000000, TicksPerDay = 864000000000LL;
 
@@ -45,7 +45,7 @@ namespace HrotThermal
 		float SunAzimuthDeg = 0;
 	};
 	struct FForcing { int32 DayNumber = 0; float MeanWm2 = 0, AmpWm2 = 0, PeakSolarHour = 12, SolarOffsetHours = 0, DniWm2 = 0; };
-	enum ESource : uint8 { None = 0, Off = 1, Idle = 2, Running = 3, Dead = 4, Standing = 5, Moving = 6 };
+	enum ESource : uint8 { SrcNone = 0, SrcOff = 1, SrcIdle = 2, SrcRunning = 3, SrcDead = 4, SrcStanding = 5, SrcMoving = 6 };
 	struct FType { bool bHasPowerPlant = false; float IdleHeat = 0, RunningHeat = 0, WarmRatePerSecond = 0, CoolRatePerSecond = 0, ReferenceSpeed = 0; uint8 HotEnd = 0, PowerClass = 0; };
 	struct FMount { float HeatAtLastShot = 0; double LastShotAt = -INFINITY; float CoolPerSecond = 0; };
 	struct FDrivers { uint8 SourceState = 0; double Since = 0, MotionSince = -INFINITY, DiedAt = NAN; FMount Mount[4]; };

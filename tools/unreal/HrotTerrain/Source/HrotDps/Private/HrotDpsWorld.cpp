@@ -2,6 +2,7 @@
 #include "HrotDpsWorld.h"
 #include "ProfilingDebugging/CsvProfiler.h"
 #include "HrotDpsStation.h"
+#include "HrotDpsThermal.h"
 #include "HrotDpsTrafficKit.h"
 #include "HrotDpsNative.h"
 #include "HrotDpsSubsystem.h"
@@ -363,6 +364,7 @@ bool UHrotDpsWorld::Start(int32 Domain, const FString& Partition)
 	StartClock(C, Dps->GetClientId());
 	// U-18m — the player station's readers on this fresh client (the old client's went with it)
 	if (UHrotDpsStation* St = UHrotDpsStation::Get(this)) St->Reconnect();
+	if (UHrotDpsThermal* Th = UHrotDpsThermal::Get(this)) Th->Reconnect();   // CE-11084
 	UE_LOG(LogHrotDpsWorld, Display, TEXT("DPS world: joined domain %d partition '%s'"), Domain, *Partition);
 	return true;
 }
@@ -1945,6 +1947,14 @@ void UHrotDpsWorld::Tick(float)
 double UHrotDpsWorld::SimNow() const { return Clock.Now(RealNow()); }
 
 TArray<int32> UHrotDpsWorld::EntityIds() const { TArray<int32> Ids; Ents.GetKeys(Ids); Ids.Sort(); return Ids; }
+
+bool UHrotDpsWorld::ThermalFacts(int32 EntityId, int64& OutType, FVector3d& OutVelocity, bool& bOutBurning) const
+{
+	const FEnt* E = Ents.Find(EntityId);
+	if (!E || !E->bHasEntity) return false;
+	OutType = E->TypeId; OutVelocity = E->bHasState ? FVector3d(E->Track.V) : FVector3d::ZeroVector; bOutBurning = E->bBurning;
+	return true;
+}
 
 bool UHrotDpsWorld::BodyBox(int32 EntityId, FBox& Out, bool& bOutMan) const
 {

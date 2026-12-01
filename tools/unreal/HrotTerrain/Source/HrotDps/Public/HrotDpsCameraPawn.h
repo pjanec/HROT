@@ -234,6 +234,7 @@ private:
 	void ApplySensor(uint8 Sensor);
 	uint8 AppliedSensor = 0;
 	FPostProcessSettings SavedPost;
+	TWeakObjectPtr<class UMaterialInstanceDynamic> AppliedThermal;   // CE-11084: HROT's thermal picture blended on the camera
 	/** B / Shift+B, the HUD's hover and clicks, the device's hotkeys and wheel - true when the mouse belongs to the device (no fire, no wheel distance) */
 	bool TickDevice(class APlayerController* PC, class UHrotDpsStation* St, float WheelIn, TSet<FKey>& DeviceKeys);
 	uint8 TestUseVerb = 0, UseVerb = 0;

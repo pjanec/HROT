@@ -76,11 +76,11 @@ namespace HrotThermal
 
 	static float WarmF(double T, double Rate) { return T <= 0.0 || FMath::IsNaN(T) ? 0.f : float(1.0 - FMath::Exp(-T * Rate)); }
 	static float CoolF(double T, double Rate) { return FMath::IsNaN(T) ? 0.f : T <= 0.0 ? 1.f : float(FMath::Exp(-T * Rate)); }
-	static bool IsEngine(uint8 S) { return S == Off || S == Idle || S == Running || S == Dead; }
+	static bool IsEngine(uint8 S) { return S == SrcOff || S == SrcIdle || S == SrcRunning || S == SrcDead; }
 
 	float LoadSpeed(const FModel& M, const FType& T, const FDrivers& D, float Speed)
 	{
-		if (Speed < float(M.MoveOffSpeed) && (D.SourceState == Running || D.SourceState == Moving))
+		if (Speed < float(M.MoveOffSpeed) && (D.SourceState == SrcRunning || D.SourceState == SrcMoving))
 			return T.ReferenceSpeed > 0.f ? T.ReferenceSpeed : float(M.FallbackReferenceSpeed);
 		return Speed;
 	}
@@ -96,11 +96,11 @@ namespace HrotThermal
 		float Heat = 0.f;
 		switch (D.SourceState)
 		{
-		case Off: case Dead: Heat = IdleH * CoolF(Since, CoolRate); break;
-		case Idle: Heat = FMath::Max(IdleH * WarmF(Since, WarmRate), RunH * CoolF(Motion, CoolRate)); break;
-		case Running: Heat = (IdleH + (RunH - IdleH) * Load) * WarmF(Since, WarmRate); break;
-		case Standing: Heat = FMath::Max(IdleH, RunH * CoolF(Motion, CoolRate)); break;
-		case Moving: Heat = IdleH + (RunH - IdleH) * Load * WarmF(Motion, WarmRate); break;
+		case SrcOff: case SrcDead: Heat = IdleH * CoolF(Since, CoolRate); break;
+		case SrcIdle: Heat = FMath::Max(IdleH * WarmF(Since, WarmRate), RunH * CoolF(Motion, CoolRate)); break;
+		case SrcRunning: Heat = (IdleH + (RunH - IdleH) * Load) * WarmF(Since, WarmRate); break;
+		case SrcStanding: Heat = FMath::Max(IdleH, RunH * CoolF(Motion, CoolRate)); break;
+		case SrcMoving: Heat = IdleH + (RunH - IdleH) * Load * WarmF(Motion, WarmRate); break;
 		default: Heat = 0.f; break;
 		}
 		if (!IsEngine(D.SourceState) && !FMath::IsNaN(D.DiedAt)) Heat *= CoolF(Now - D.DiedAt, M.CorpseCoolPerSecond);
