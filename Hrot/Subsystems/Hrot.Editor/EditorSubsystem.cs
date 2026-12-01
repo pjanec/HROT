@@ -500,6 +500,13 @@ namespace Hrot.Editor
                 RecordingFile: () => _clusterHandlers?.RecordReplayController?.ActiveRecordingModule?.FilePath);   // ⭐ CE-4776 (§43 OS-5) — the host run's recording an episode attempt's window points into
         }
         private Hrot.Editor.Director.TrainingSeats? _trainingSeats;
+        private Hrot.Editor.Director.EditorTrainingStation? _trainingStation1;
+        /// <summary>⭐ §19a — the port over seat 1's training flow; null until that flow exists (a non-training editor has none).</summary>
+        private Hrot.UI.Common.Panels.ITrainingStation? TrainingStationOfSeat1()
+        {
+            if (_trainingSeats?.ExistingFlow(1) is null) return null;
+            return _trainingStation1 ??= new Hrot.Editor.Director.EditorTrainingStation(_trainingSeats, 1, SpooledTrainingService, Staged ? PostToSim : null);
+        }
         private Action? _tickTrainingSeats;
         internal Hrot.Editor.DebugApi.DebugApiService? DebugApiServiceForTest => _debugApiService;
         // ⭐ L-2 / CE-4320 — CE-4240's "open Mission summary when the exercise ends" moved INTO the RulesBundle (RulesBundle.WatchTheRun): every host that composes it now does it, and on Live start too
@@ -6249,6 +6256,10 @@ namespace Hrot.Editor
                 windowManager.StatusBar.RegisterSection(
                     "msg_log_notify", sortOrder: 90, msgLogSection.Render);
             }
+
+            // ⭐ docs/designs/training/DESIGN_Trainee_Training_And_Assessment.md §19a — the trainee station's pages, drawn through the port over seat 1's flow.
+            //   ⛔ never creates a seat to draw: with no seat-1 flow the section draws nothing and allocates nothing.
+            Hrot.UI.Common.Panels.TrainingStationScreens.Register(windowManager.StatusBar, TrainingStationOfSeat1);
         }
 
         /// <inheritdoc/>

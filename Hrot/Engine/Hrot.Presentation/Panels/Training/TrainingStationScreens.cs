@@ -1,0 +1,185 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using System.Runtime.InteropServices;
+using Fdp.Presentation.WindowManager;
+using ImGuiNET;
+
+namespace Hrot.UI.Common.Panels;
+
+/// <summary>What the station page drew on the last frame — the texts and the rects the rails measure (⭐ R-4138: layout is MEASURED). Reused every frame.</summary>
+public sealed class TrainingStationProbe
+{
+    public readonly List<string> Texts = new(24);
+    public StationScreenState? Page;
+    public (Vector2 Min, Vector2 Max) IdField, PinField, LogInButton, ErrorBox;
+    public bool ErrorShown;
+}
+
+/// <summary>
+/// ⭐ 📄 docs/designs/training/DESIGN_Trainee_Training_And_Assessment.md §19 / §19a — the trainee station's pages: a full-viewport page chosen by the flow's state, drawn through <see cref="ITrainingStation"/>.
+/// A status-bar section registered ONCE per process (the deploy screen's recipe). ⛔ No training logic here: every value is the station's snapshot / a read of the service; a click is a verb.
+/// This build: <b>T1 · log in</b> only (mockup: <c>docs/designs/training/mockups/training-self-training.svg</c>); other states draw nothing yet.
+/// Hot path: allocation-free in the steady state (cached strings, native text buffers, the probe's lists reused).
+/// </summary>
+public sealed class TrainingStationScreens : IDisposable
+{
+    public const string SectionId = "training_station";
+
+    // the mockup's words (scripts/gen-training-mockups.py, T1)
+    public const string StationTitle = "HROT · Trainee station", Heading = "Self-training", SubHeading = "Log in with your military id and PIN", IdLabel = "Military id", PinLabel = "PIN", LogInLabel = "Log in";
+    // FontAwesome glyphs (the UI font merges the whole PUA): person-rifle, id-card, key, arrow-right, triangle-exclamation
+    private const string GRifle = "", GIdCard = "", GKey = "", GArrow = "", GWarn = "";
+    private const string LogInButtonId = "  Log in##ts_login";
+    private const int BufLen = 64;
+
+    // colours of meaning (mockup_kit C.*): the page, the title bar, the primary button, the error row; blue = who/what, amber = the secret, red = the warning
+    private static readonly Vector4 PageBg = new(0.059f, 0.059f, 0.059f, 1f), TitleBg = new(0.161f, 0.290f, 0.478f, 1f), Txt = new(1f, 1f, 1f, 1f), Sub = new(0.784f, 0.784f, 0.816f, 1f),
+        Blue = new(0.353f, 0.663f, 1f, 1f), Amber = new(0.949f, 0.753f, 0.200f, 1f), Err = new(0.902f, 0.333f, 0.333f, 1f), ErrRow = new(0.227f, 0.102f, 0.102f, 1f),
+        BtnPrimary = new(0.200f, 0.412f, 0.678f, 1f), BtnPrimaryHot = new(0.26f, 0.48f, 0.76f, 1f), BtnPrimaryDown = new(0.16f, 0.34f, 0.60f, 1f);
+
+    private const float ColW = 280f, TitleH = 26f;
+
+    private readonly Func<ITrainingStation?> _station;
+    private readonly IntPtr _idBuf = Marshal.AllocHGlobal(BufLen), _pinBuf = Marshal.AllocHGlobal(BufLen);
+    private bool _tried;            // a log-in was tried on this page: only then does the error box show
+    private string? _verbRefusal;   // the station's own answer to the last try (null = it accepted)
+    private bool _focusId = true;
+
+    public TrainingStationScreens(Func<ITrainingStation?> station)
+    {
+        _station = station ?? throw new ArgumentNullException(nameof(station));
+        Clear(_idBuf); Clear(_pinBuf);
+    }
+
+    /// <summary>Registers it on <paramref name="bar"/> (drawn every frame — which is what drives it).</summary>
+    public static TrainingStationScreens Register(StatusBarManager bar, Func<ITrainingStation?> station)
+    {
+        var screens = new TrainingStationScreens(station);
+        bar.RegisterSection(SectionId, 3, screens.Render);
+        return screens;
+    }
+
+    /// <summary>What the last <see cref="Render"/> drew (rails read it).</summary>
+    public TrainingStationProbe Probe { get; } = new();
+
+    /// <summary>Whether the log-in page draws this frame — the rule: a station whose flow is Idle and not instructor-led.</summary>
+    public bool Visible => _station()?.Snapshot is { State: StationScreenState.Idle, Mode: not TrainingStationMode.InstructorLed };
+
+    /// <summary>The text the error box shows now (the station's answer to the try, else the flow's refusal); empty before a failed try.</summary>
+    public string ErrorText(TrainingFlowView view) => !_tried ? "" : _verbRefusal ?? view.LastRefusal;
+
+    /// <summary>Types into the fields as a person would (rails; ImGui input is not simulated).</summary>
+    public void SetFields(string militaryId, string pin) { Write(_idBuf, militaryId); Write(_pinBuf, pin); }
+
+    /// <summary>Submits what the fields hold: the one path the button and Enter share. Null when the station accepted, else why not.</summary>
+    public string? Submit()
+    {
+        if (_station() is not { } st) return "no station";
+        string id = Marshal.PtrToStringUTF8(_idBuf) ?? "", pin = Marshal.PtrToStringUTF8(_pinBuf) ?? "";
+        _tried = true;
+        _verbRefusal = id.Trim().Length == 0 ? "Enter your military id." : st.LogIn(id.Trim(), pin);
+        Clear(_pinBuf);   // the PIN is never kept on screen after a try
+        return _verbRefusal;
+    }
+
+    /// <summary>Called each frame inside an active ImGui frame.</summary>
+    public void Render()
+    {
+        Probe.Texts.Clear(); Probe.Page = null; Probe.ErrorShown = false;
+        var view = _station()?.Snapshot;
+        if (view is null) return;
+        if (view.State != StationScreenState.Idle) { _tried = false; _verbRefusal = null; _focusId = true; }
+        if (view.State != StationScreenState.Idle || view.Mode == TrainingStationMode.InstructorLed) return;
+        DrawLogIn(view);
+    }
+
+    private void DrawLogIn(TrainingFlowView view)
+    {
+        var vp = ImGui.GetMainViewport();
+        ImGui.SetNextWindowPos(vp.Pos);
+        ImGui.SetNextWindowSize(vp.Size);
+        ImGui.PushStyleColor(ImGuiCol.WindowBg, PageBg);
+        ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, Vector2.Zero);
+        ImGui.PushStyleVar(ImGuiStyleVar.WindowBorderSize, 0f);
+        bool open = ImGui.Begin("##mt_training_station", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoScrollWithMouse | ImGuiWindowFlags.NoNavFocus);
+        ImGui.PopStyleVar(2);
+        if (!open) { ImGui.End(); ImGui.PopStyleColor(); return; }
+        Probe.Page = StationScreenState.Idle;
+        var dl = ImGui.GetWindowDrawList();
+        float cx = vp.Pos.X + vp.Size.X / 2f;
+
+        // the station title bar
+        dl.AddRectFilled(vp.Pos, new Vector2(vp.Pos.X + vp.Size.X, vp.Pos.Y + TitleH), ImGui.ColorConvertFloat4ToU32(TitleBg));
+        dl.AddText(new Vector2(vp.Pos.X + 8f, vp.Pos.Y + 6f), U32(Txt), GRifle);
+        dl.AddText(new Vector2(vp.Pos.X + 28f, vp.Pos.Y + 5f), U32(Txt), StationTitle); Say(StationTitle);
+
+        // the page, centred: 300 px of content (icon … button) + the error box when there is one
+        float top = vp.Pos.Y + TitleH + MathF.Max(24f, (vp.Size.Y - TitleH - 330f) / 2f);
+        var font = ImGui.GetFont();
+        DrawCentred(dl, font, 44f, cx, top, Blue, GRifle);
+        DrawCentred(dl, font, 20f, cx, top + 66f, Txt, Heading); Say(Heading);
+        DrawCentred(dl, font, 12f, cx, top + 96f, Sub, SubHeading); Say(SubHeading);
+
+        float fx = cx - ColW / 2f;
+        dl.AddText(new Vector2(fx, top + 126f), U32(Blue), GIdCard);
+        dl.AddText(new Vector2(fx + 20f, top + 126f), U32(Txt), IdLabel); Say(IdLabel);
+        ImGui.SetCursorScreenPos(new Vector2(fx, top + 146f));
+        ImGui.SetNextItemWidth(ColW);
+        if (_focusId) { ImGui.SetKeyboardFocusHere(); _focusId = false; }
+        bool enterId = ImGui.InputText("##ts_id", _idBuf, BufLen, ImGuiInputTextFlags.EnterReturnsTrue);
+        Probe.IdField = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+        dl.AddText(new Vector2(fx, top + 180f), U32(Amber), GKey);
+        dl.AddText(new Vector2(fx + 20f, top + 180f), U32(Txt), PinLabel); Say(PinLabel);
+        ImGui.SetCursorScreenPos(new Vector2(fx, top + 200f));
+        ImGui.SetNextItemWidth(ColW);
+        bool enterPin = ImGui.InputText("##ts_pin", _pinBuf, BufLen, ImGuiInputTextFlags.Password | ImGuiInputTextFlags.EnterReturnsTrue);   // masked: the PIN is never drawn
+        Probe.PinField = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+        ImGui.SetCursorScreenPos(new Vector2(fx, top + 238f));
+        ImGui.PushStyleColor(ImGuiCol.Button, BtnPrimary); ImGui.PushStyleColor(ImGuiCol.ButtonHovered, BtnPrimaryHot); ImGui.PushStyleColor(ImGuiCol.ButtonActive, BtnPrimaryDown);
+        bool click = ImGui.Button(LogInButtonId, new Vector2(ColW, 30f));
+        ImGui.PopStyleColor(3);
+        Probe.LogInButton = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax()); Say(LogInLabel);
+        if (click || enterId || enterPin) { Submit(); _focusId = false; }
+
+        // the error box — ONLY after a failed try: the flow's refusal text (tries left / locked until)
+        string err = ErrorText(view);
+        if (err.Length > 0)
+        {
+            float tw = ColW - 36f, th = ImGui.CalcTextSize(err, false, tw).Y;
+            var min = new Vector2(fx, top + 280f); var max = new Vector2(fx + ColW, top + 280f + MathF.Max(40f, th + 20f));
+            dl.AddRectFilled(min, max, U32(ErrRow), 3f);
+            dl.AddText(new Vector2(min.X + 8f, min.Y + 8f), U32(Err), GWarn);
+            ImGui.SetCursorScreenPos(new Vector2(min.X + 28f, min.Y + 8f));
+            ImGui.PushTextWrapPos(min.X + 28f + tw);
+            ImGui.TextUnformatted(err);
+            ImGui.PopTextWrapPos();
+            Probe.ErrorBox = (min, max); Probe.ErrorShown = true; Say(err);
+        }
+        ImGui.End();
+        ImGui.PopStyleColor();
+    }
+
+    private void Say(string text) => Probe.Texts.Add(text);
+
+    private static uint U32(Vector4 c) => ImGui.ColorConvertFloat4ToU32(c);
+
+    private static void DrawCentred(ImDrawListPtr dl, ImFontPtr font, float size, float cx, float y, Vector4 col, string text)
+    {
+        float w = ImGui.CalcTextSize(text).X * (size / ImGui.GetFontSize());
+        dl.AddText(font, size, new Vector2(cx - w / 2f, y), U32(col), text);
+    }
+
+    private static unsafe void Clear(IntPtr buf) { new Span<byte>((void*)buf, BufLen).Clear(); }
+
+    private static unsafe void Write(IntPtr buf, string text)
+    {
+        Clear(buf);
+        if (text.Length > 20) text = text.Substring(0, 20);   // ≤ 60 bytes: the buffer's own limit
+        System.Text.Encoding.UTF8.GetBytes(text, new Span<byte>((void*)buf, BufLen - 1));
+    }
+
+    public void Dispose() { Marshal.FreeHGlobal(_idBuf); Marshal.FreeHGlobal(_pinBuf); }
+}

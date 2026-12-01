@@ -1,0 +1,129 @@
+using System;
+using System.Threading.Tasks;
+using Hrot.Training.Contracts;
+using Hrot.UI.Common.Panels;
+
+namespace Hrot.Editor.Director
+{
+    /// <summary>
+    /// ⭐ 📄 docs/designs/training/DESIGN_Trainee_Training_And_Assessment.md §19a (SS-1…SS-6) — the editor's adapter of <see cref="ITrainingStation"/> over the <see cref="TrainingFlow"/> of seat <c>n</c> of
+    /// <see cref="TrainingSeats"/>: the snapshot is the flow's (mapped by name, rebuilt only when something in it changed), the verbs are the flow's — POSTED to the sim thread when the editor is staged (the seats are ticked
+    /// there; a posted verb's refusal is kept and shown like the flow's own), and the reads (areas · the first area's offer · progress) are ONE task per entry into Choosing through the service the flow uses,
+    /// polled, never awaited, never per frame. ⛔ Read-only: it never writes to the service; ⛔ it never creates a seat or a flow.
+    /// </summary>
+    public sealed class EditorTrainingStation : ITrainingStation
+    {
+        private readonly TrainingSeats _seats;
+        private readonly int _n;
+        private readonly Func<ITrainingService?> _service;
+        private readonly Action<string, Action>? _post;
+
+        private TrainingFlowView? _view;
+        private TrainingFlowState _vState; private TrainingFlowMode _vMode; private string _vRefusal = ""; private TrainingVerdict? _vVerdict; private string? _vDeferred;
+        private volatile string? _deferred;   // the refusal of a verb that ran on the sim thread
+
+        private TrainingFlowState _prev = TrainingFlowState.Idle;
+        private int _generation; private Task? _read;
+        private volatile AreaOverview[]? _areas; private volatile Offer? _offer; private volatile ProgressSnapshot? _progress;
+
+        /// <param name="seats">The editor's seats (the flow of seat <paramref name="n"/> is looked up, never made).</param>
+        /// <param name="service">The service the flow calls (the editor's spooled one).</param>
+        /// <param name="post">Posts a verb to the thread the seats are ticked on (staged editor); null = call directly.</param>
+        public EditorTrainingStation(TrainingSeats seats, int n, Func<ITrainingService?> service, Action<string, Action>? post = null)
+        {
+            _seats = seats ?? throw new ArgumentNullException(nameof(seats)); _n = n; _service = service ?? throw new ArgumentNullException(nameof(service)); _post = post;
+        }
+
+        /// <summary>The flow of the seat, if it exists.</summary>
+        private TrainingFlow? Flow => _seats.ExistingFlow(_n);
+
+        public TrainingFlowView? Snapshot
+        {
+            get
+            {
+                if (Flow is not { } f) { ResetReads(); _view = null; return null; }
+                var state = f.State; var mode = f.Mode; var refusal = f.LastRefusal; var verdict = f.Verdict; var deferred = _deferred;
+                Observe(f, state);
+                if (_view is null || state != _vState || mode != _vMode || !ReferenceEquals(refusal, _vRefusal) || !ReferenceEquals(verdict, _vVerdict) || !ReferenceEquals(deferred, _vDeferred))
+                {
+                    _vState = state; _vMode = mode; _vRefusal = refusal; _vVerdict = verdict; _vDeferred = deferred;
+                    _view = new TrainingFlowView(Map(state), mode switch { TrainingFlowMode.Self => TrainingStationMode.Self, TrainingFlowMode.InstructorLed => TrainingStationMode.InstructorLed, _ => TrainingStationMode.None },
+                        f.Snapshot().Trainee, refusal.Length > 0 ? refusal : deferred ?? "",
+                        verdict is null ? null : new StationVerdictView(verdict.Outcome, verdict.Score, verdict.Recorded, verdict.SaveNote));
+                }
+                return _view;
+            }
+        }
+
+        private static StationScreenState Map(TrainingFlowState s) => s switch
+        {
+            TrainingFlowState.Idle => StationScreenState.Idle, TrainingFlowState.Choosing => StationScreenState.Choosing, TrainingFlowState.Briefing => StationScreenState.Briefing,
+            TrainingFlowState.Loading => StationScreenState.Loading, TrainingFlowState.WaitingLive => StationScreenState.WaitingLive, TrainingFlowState.Spawning => StationScreenState.Spawning,
+            TrainingFlowState.Running => StationScreenState.Running, TrainingFlowState.Debriefing => StationScreenState.Debriefing, TrainingFlowState.Saving => StationScreenState.Saving,
+            TrainingFlowState.Unloading => StationScreenState.Unloading, _ => StationScreenState.OnSite,
+        };
+
+        public AreaOverview[]? Areas { get { _ = Snapshot; return _areas; } }
+        public Offer? Offer { get { _ = Snapshot; return _offer; } }
+        public ProgressSnapshot? Progress { get { _ = Snapshot; return _progress; } }
+        public Briefing? Briefing => Flow is { State: TrainingFlowState.Briefing } f ? f.Briefing : null;
+
+        /// <summary>Entering Choosing starts ONE read; back at Idle the data is dropped (the next trainee must not see it).</summary>
+        private void Observe(TrainingFlow f, TrainingFlowState state)
+        {
+            if (state == _prev) return;
+            _prev = state;
+            if (state == TrainingFlowState.Choosing) StartRead(f.Session);
+            else if (state == TrainingFlowState.Idle) ResetReads();
+        }
+
+        private void ResetReads() { _generation++; _areas = null; _offer = null; _progress = null; _read = null; }
+
+        private void StartRead(SessionToken session)
+        {
+            if (_service() is not { } svc) return;
+            int gen = ++_generation;
+            _areas = null; _offer = null; _progress = null;
+            _read = ReadAsync(svc, session, gen);
+        }
+
+        private async Task ReadAsync(ITrainingService svc, SessionToken session, int gen)
+        {
+            try
+            {
+                var areas = await svc.GetAreasAsync(session).ConfigureAwait(false);
+                if (gen != _generation) return;
+                if (areas.Ok) _areas = areas.Value;
+                if (areas.Ok && areas.Value is { Length: > 0 } a)
+                {
+                    var offer = await svc.GetOfferAsync(session, a[0].Area).ConfigureAwait(false);
+                    if (gen != _generation) return;
+                    if (offer.Ok) _offer = offer.Value;
+                }
+                var progress = await svc.GetProgressAsync(session).ConfigureAwait(false);
+                if (gen != _generation) return;
+                if (progress.Ok) _progress = progress.Value;
+            }
+            catch (Exception) { /* the service cannot be reached: the pages show their own "pending" — the flow reports the refusal */ }
+        }
+
+        // ── the verbs: the flow's, on the thread that ticks it ──────────────────────────────
+
+        public string? LogIn(string militaryId, string pin) => Verb("training station: log in", f => f.LogIn(militaryId, pin));
+        public string? LogOut() => Verb("training station: log out", f => f.LogOut());
+        public string? Choose(string stepId) => Verb("training station: choose", f => f.Choose(stepId));
+        public string? Back() => Verb("training station: back", f => f.Back());
+        public string? Start() => Verb("training station: start", f => f.Start());
+        public string? GiveUp() => Verb("training station: give up", f => f.GiveUp());
+        public string? CloseDebrief() => Verb("training station: close debrief", f => f.CloseDebrief());
+
+        private string? Verb(string label, Func<TrainingFlow, string?> verb)
+        {
+            if (Flow is not { } flow) return "the station is not ready";
+            _deferred = null;
+            if (_post is null) return verb(flow);
+            _post(label, () => { if (verb(flow) is { } why) _deferred = why; });
+            return null;   // accepted for the sim thread; a refusal comes back as the view's LastRefusal
+        }
+    }
+}

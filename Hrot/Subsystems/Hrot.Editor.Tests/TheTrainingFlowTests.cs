@@ -10,6 +10,7 @@ using Hrot.Common;
 using Hrot.Editor.Director;
 using Hrot.Gameplay;
 using Hrot.Training.Contracts;
+using Hrot.UI.Common.Panels;
 using Xunit;
 
 namespace Hrot.Editor.Tests;
@@ -88,6 +89,35 @@ public sealed class TheTrainingFlowTests
     {
         Assert.True(editor.NodeForTest!.EntityMap.TryGetEntity(flow.ManNetId, out var man));
         return man;
+    }
+
+    /// <summary>⭐ §19a (SS-1…SS-6) — the station screens' PORT over seat 1's flow: <c>EditorTrainingStation</c> maps Idle, its <c>LogIn</c> reaches the flow (the flow leaves Idle for Choosing), and entering Choosing starts the one read of the service (areas arrive). It never makes a seat.</summary>
+    [Fact(Timeout = 300_000)]
+    public void Station_Port_MapsIdle_And_LogInReachesTheFlow()
+    {
+        var editor = NewEditor();
+        try
+        {
+            var seats = editor.TrainingSeats;
+            var station = new EditorTrainingStation(seats, 1, () => editor.TrainingHost!.Service);
+            Assert.Null(station.Snapshot);   // no flow yet ⇒ nothing (and no seat made by asking)
+            Assert.Equal(0, seats.Count);
+            seats.Bind(1, Station);
+            var flow = seats.FlowOf(1);
+            Assert.Equal(StationScreenState.Idle, station.Snapshot!.State);
+            Assert.Equal(TrainingStationMode.None, station.Snapshot!.Mode);
+            Assert.Null(station.Areas);
+            Assert.Null(station.LogIn("DEV-001", "000000"));
+            Frames(editor, () => flow.State == TrainingFlowState.Choosing, "logged in", () => Where(flow));
+            Assert.Equal(StationScreenState.Choosing, station.Snapshot!.State);
+            Assert.Equal(TrainingStationMode.Self, station.Snapshot!.Mode);
+            Frames(editor, () => station.Areas is not null, "the areas read", () => Where(flow));
+            Assert.Null(station.LogOut());
+            Frames(editor, () => flow.State == TrainingFlowState.Idle, "logged out", () => Where(flow));
+            Assert.Equal(StationScreenState.Idle, station.Snapshot!.State);
+            Assert.Null(station.Areas);   // the next trainee never sees his data
+        }
+        finally { editor.Shutdown(); }
     }
 
     /// <summary>FL-2 / FL-3 (instructor-led) — the scenario is Live, a check-in for station 1 arrives ⇒ the flow spawns him: <c>TraineeOf</c>, possessed by station 1's seat, an attempt started under the load's run.</summary>

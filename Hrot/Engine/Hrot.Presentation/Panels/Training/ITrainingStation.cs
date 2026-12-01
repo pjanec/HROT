@@ -1,0 +1,42 @@
+using Hrot.Training.Contracts;
+
+namespace Hrot.UI.Common.Panels;
+
+/// <summary>Where a station's training flow stands, in the screens' own words (the editor adapter maps its <c>TrainingFlowState</c> onto it by name).</summary>
+public enum StationScreenState { Idle, Choosing, Briefing, Loading, WaitingLive, Spawning, Running, Debriefing, Saving, Unloading, OnSite }
+
+/// <summary>How the trainee arrived: logged in at the station (<see cref="Self"/>) or checked in by the instructor's scenario (<see cref="InstructorLed"/>).</summary>
+public enum TrainingStationMode { None, Self, InstructorLed }
+
+/// <summary>The verdict the flow built, as the debrief page shows it.</summary>
+public sealed record StationVerdictView(Outcome Outcome, double Score, bool Recorded, string? SaveNote);
+
+/// <summary>What the station screens need of the flow's snapshot — immutable; a new instance only when something in it changed.</summary>
+public sealed record TrainingFlowView(StationScreenState State, TrainingStationMode Mode, string? Trainee, string LastRefusal, StationVerdictView? Verdict);
+
+/// <summary>
+/// ⭐ 📄 docs/designs/training/DESIGN_Trainee_Training_And_Assessment.md §19a (SS-1…SS-6) — the PORT the trainee-station screens draw through, as <c>IDeployFlow</c> is the deploy screen's.
+/// The screens hold NO training logic: every value is the flow's snapshot or a read of the service; a verb answers null when accepted, else why not. Read-only data members are null
+/// while a read is pending (or no session). Editor adapter: <c>Hrot.Editor.Director.EditorTrainingStation</c>.
+/// </summary>
+public interface ITrainingStation
+{
+    /// <summary>The flow's picture (cheap: cached until something changes).</summary>
+    TrainingFlowView? Snapshot { get; }
+    /// <summary>The skill areas of the trainee's plan (null while the read is pending).</summary>
+    AreaOverview[]? Areas { get; }
+    /// <summary>What to do next in the first area (null while pending).</summary>
+    Offer? Offer { get; }
+    /// <summary>The briefing of the step he chose (null before one is chosen).</summary>
+    Briefing? Briefing { get; }
+    /// <summary>His progress (null while pending).</summary>
+    ProgressSnapshot? Progress { get; }
+
+    string? LogIn(string militaryId, string pin);
+    string? LogOut();
+    string? Choose(string stepId);
+    string? Back();
+    string? Start();
+    string? GiveUp();
+    string? CloseDebrief();
+}
