@@ -9,7 +9,7 @@ related-designs:
 -->
 # HANDOFF coordinator → ui: the TRAINEE STATION SCREENS (CE-4754) and the ended phase (CE-4755)
 
-Dispatched at `<sha>` on `coordinator`. ⭐ Your scope is FROZEN at that sha; documents that change after it are FYI only — a later change that INVALIDATES an item ⇒ stop that item and report it.
+Dispatched at `74846a9938` on `coordinator`. ⭐ Your scope is FROZEN at that sha; documents that change after it are FYI only — a later change that INVALIDATES an item ⇒ stop that item and report it.
 
 🔒 **User, `2026-12-01`** (R-4308): *"Otherwise approved"* — the station screens go to ui now.
 
