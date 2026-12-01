@@ -714,6 +714,16 @@ HUD bars (they read the world), but it has no screens until its gateway seat exi
 | SS-5 | T6 | ⭐ the debrief page wraps the EXISTING `TraineeDebriefWindow` body (GO / NO-GO / Aborted, *not observed* rows) with the mockup's header (proficiency change from `AttemptPreview`) and buttons Repeat · Watch replay · Next. The marksmanship target faces stay out (*"no targets in this course"*) | T-50 the generic controller; CE-4755 keeps the end-of-run summaries |
 | SS-6 | the regression | ⭐ frame rails per mockup state (layout measured, icons and colours asserted, a 0 B steady frame, `cs-CZ`); `tr-nav-hud`; a windowed `ui`-row scenario that logs in and picks N-1 through the screens | R-4146, R-4277 |
 
+### 19a.1 As built — row ① the bars *(CE-4754, `a098d70814`, `2026-12-01`)*
+
+| | as built | deviation from the leans above |
+|---|---|---|
+| the rule | `Hrot.Presentation/Rules/IndicatorBars.cs`: `Fill(value, good, bad)` (BAD → GOOD, 0..1), `Ramp(fill)` (green 5BD06A → orange F29B38 → red E65555, the mockup's `ramp`), `ValueText` (`ratio` ⇒ `33 %`, `s` ⇒ `2:05`, else the number and unit, culture-invariant) · `IndicatorIcons` (name → FontAwesome glyph + the colour of its meaning; the glyphs added to `IconsFontAwesome6`) | — |
+| the marks | `IndicatorMarks.Of(world).For(w, measure)`: `MacroOrigin` → the instance's `MacroInstance.Macro` → the world's `IMacroLibrary` → `TrainingBlocks.ParseMacroDocument` (⭐ the ONE macro-file reader, moved out of `HeaderStepCatalog`) → the indicator whose objective key maps to `MacroOrigin.Local`. Cached per world, by entity | SS-2 as leaned |
+| the rows | `TrainingHud.Build(…, markOf)`: HIS indicators with `hud: true` are BARS, first, in tree order — **whatever their role**; a `hud: false` indicator is off the HUD; his other scored measures stay text rows (`StandardLine.Bar` null) | ⚠ **SS-3 widened, measured:** the navigation macro's `@Checkpoints` is a `WeightedMean` composite and `@CourseTime` a `TimeTo` with `scored: false` ⇒ the old "my standards" filter (scored MEASURES only) would have shown NEITHER |
+| the draw | `PlayerHudLayer.DrawIndicatorBars`: top-left from `Top`, rows 300 × 26 px (`BarsLeft` / `BarRowW` / `BarRowH` / `BarStart` / `BarValueW`, constants a frame rail measures), index loops; the right-hand box keeps only the text rows | SS-3 as leaned |
+| the proof | ⭐ the `hud` cue's new key **`element: "hud.own-evaluation"`** (`ScenarioChecks.cs`, `ScenarioVerification.HudElementHolds`): reads `PlayerHudLayer.Compose` for the man `station:n` drives — the model the HUD draws; `count` = rows, `text` = `"<name> <value>"`; a station driving no man reads 0 rows. 📌 **Measured:** the old `hud` cue reads only a DEVICE HUD's published gizmo run, so it could not see `hud.own-evaluation` at all. Scenario `tr-nav-hud` | the grammar extended (R-4277: a cue the grammar cannot say ⇒ extend it) |
+
 ## 20. Round 5 — starting self-training, the debrief per training type, the per-shot record, replay gizmos *(🔒 user, `2026-11-28`)*
 
 > *"how to initiate self training mode from editor's UI … i guess it is some sequence of idle cluster-state-machine mode screens which has its own
