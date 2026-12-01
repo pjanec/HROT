@@ -342,6 +342,26 @@ namespace Hrot.SimHost.Tests
             return (repo, map, sys);
         }
 
+        /// <summary>
+        /// ⭐ CE-4794 ③ (DESIGN_Time_Architecture.md §17.y; Scenario Entity Keys G2) — an inserted macro's instance GUID is keyed on the sim STEP, so it is the same when the run had 0 or 9 PAUSED frames before step 1
+        /// (<c>SimulationTick</c> counts them; a verify run's count was wall-chosen). 🔴 Red-proof (compiles): the key back on <c>world.SimulationTick</c> ⇒ the two GUIDs differ ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE4794_AnInsertedMacrosGuid_IsTheSame_WhateverTheNumberOfPausedFramesBeforeStep1()
+        {
+            Guid Insert(int pausedFrames)
+            {
+                var (repo, _, _) = CourseWorld();
+                for (int i = 0; i < pausedFrames; i++) repo.Tick();                                       // paused kernel frames: SimulationTick moves, the sim step does not
+                repo.SetSingleton(new Fdp.Core.GlobalTime { TotalTime = 3.0, DeltaTime = 1f / 60f, TimeScale = 1f, FrameNumber = 180 });
+                var inserter = repo.CreateEntity();
+                repo.AddComponent(inserter, new EntityGuid(new Guid("11111111-2222-3333-4444-555555555555")));
+                Assert.Null(Hrot.AI.Behaviors.Brains.Objectives.Verbs.MacroInsertion.Request(repo, inserter, FireTeam, new WorldPoint(100, 100, 0), new Bearing(0f), "{}", out var guid));
+                return guid;
+            }
+            Assert.Equal(Insert(0), Insert(9));
+        }
+
         private static (EntityRepository Repo, Entity Instance, EntityCreationRequest Request, EntityCreationRequest[] Children) InsertAndExpand(EpisodeTag? episode)
         {
             var (repo, map, sys) = CourseWorld();
