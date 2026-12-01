@@ -70,4 +70,20 @@ public class HostingRails
         }
         finally { try { Directory.Delete(nas, true); } catch (IOException) { } }
     }
+
+    /// <summary>⭐ CE-4791 — the service's ids come from an injectable source: random by default (two hosts differ); after <c>Ids.Sequence()</c> (what a verify run's host does beside the frozen clock) two hosts mint the SAME ids in the same order.
+    /// 🔴 Red-proof (compiles): <c>Sequence()</c> doing nothing ⇒ the hosts mint random ids ⇒ red.</summary>
+    [Fact]
+    public void TheIdSource_IsRandomByDefault_AndTwoSequencedHostsMintTheSameIds()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "hrot-ids-" + Guid.NewGuid().ToString("N"));
+        var a = TrainingHost.ForNas(Path.Combine(root, "a")); var b = TrainingHost.ForNas(Path.Combine(root, "b"));
+        Assert.NotEqual(a.Ids.Next("ci-"), b.Ids.Next("ci-"));
+        Assert.False(a.Ids.IsSequential);
+        a.Ids.Sequence(); b.Ids.Sequence();
+        var fromA = new[] { a.Ids.Next("ci-"), a.Ids.Next("s-"), a.Ids.Next("ci-") };
+        var fromB = new[] { b.Ids.Next("ci-"), b.Ids.Next("s-"), b.Ids.Next("ci-") };
+        Assert.Equal(fromA, fromB);
+        Assert.Equal(new[] { "ci-00000001", "s-00000002", "ci-00000003" }, fromA);
+    }
 }

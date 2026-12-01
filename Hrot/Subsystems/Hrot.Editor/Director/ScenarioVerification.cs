@@ -1845,12 +1845,21 @@ namespace Hrot.Editor.Director
 
         private static string NoMan(string? who, string what) => TraineeRef.Is(who) ? $"no man for check-in {TraineeRef.CheckInOf(who!)} yet" : $"no {what} '{who}'";
 
+        /// <summary>The world hash of the result; <c>HROT_VERIFY_HASH_ROWS=Type[:bytes]</c> adds that type's rows (which ENTITIES differ between two runs, and which bytes) — what <c>stepped-hash.py --verify --rows</c> asks.</summary>
+        private static JsonObject HashOf(EntityRepository world)
+        {
+            var spec = Fdp.Core.EnvVars.Read(Fdp.Core.EnvVars.HrotVerifyHashRows) ?? "";
+            if (spec.Length == 0) return Hrot.Editor.DebugApi.WorldHashReport.Of(world, byType: true);
+            bool bytes = spec.EndsWith(":bytes", StringComparison.Ordinal);
+            return Hrot.Editor.DebugApi.WorldHashReport.Of(world, byType: true, rowsOf: bytes ? spec[..^6] : spec, rowBytes: bytes);
+        }
+
         public VerifyResult Finish(double rel, long steps)
         {
             if (_clockFixed) { Fdp.Toolkit.Behavior.Devices.DeviceClock.RunPausedStep = null; _clockFixed = false; }   // ⭐ DCP-5 — a live session after the run steps on the wall again
             _book.Finish(rel);
             var r = new VerifyResult();
-            if (_w.SimWorld is { } hashed) r.WorldHash = Hrot.Editor.DebugApi.WorldHashReport.Of(hashed, byType: true);   // ⭐ CE-4746 B-4 — at runFor, before the live stop, by the ONE function /world/hash uses
+            if (_w.SimWorld is { } hashed) r.WorldHash = HashOf(hashed);   // ⭐ CE-4746 B-4 — at runFor, before the live stop, by the ONE function /world/hash uses
             r.Verdicts.AddRange(_book.Verdicts());
             r.Problems.AddRange(ActionProblems);
             foreach (var a in _checks.Do.Where(a => !_done.Contains(a))) r.Problems.Add($"an action never ran (its time '{a.At}' was not reached)");

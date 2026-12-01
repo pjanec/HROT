@@ -275,6 +275,7 @@ namespace Hrot.Editor.Director
             ContentSeed.SeedTrainingTree(System.IO.Path.Combine(_own.NasRoot, "training"), System.IO.Path.Combine(_temp, "training"));
             _run = TrainingHost.ForNas(_temp, stations: Hrot.Training.Http.TrainingEquipment.Read(System.IO.Path.Combine(_temp, "training")), contentRoot: _own.NasRoot);   // ⭐ CE-4730 — the run's copy of the stations / replicas
             _run.Clock.Freeze(RunStartUtc);
+            _run.Ids.Sequence();   // ⭐ CE-4791 — and its ids in order: a check-in id is in the recorded TraineeOf, so two identical runs must mint the same
             return _run;
         }
 

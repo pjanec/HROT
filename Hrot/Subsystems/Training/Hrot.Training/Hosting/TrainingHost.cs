@@ -11,6 +11,8 @@ public sealed class TrainingHost
     public string ContentRoot { get; }
     public JsonFolderTrainingStore Store { get; }
     public AdjustableTrainingClock Clock { get; }
+    /// <summary>⭐ CE-4791 — the service's id source: random, or a sequence for a deterministic (verify) run.</summary>
+    public AdjustableTrainingIds Ids { get; }
     /// <summary>The in-memory fallback of the composite (rails add steps here); empty on a real host — the navigation scenarios' headers answer (§27 HB-4, CE-4725 part 2).</summary>
     public InMemoryStepCatalog Steps { get; }
     /// <summary>⭐ §27 HB-3 — the step catalogue read from the NAS scenarios and macros headers.</summary>
@@ -30,6 +32,7 @@ public sealed class TrainingHost
     {
         NasRoot = nasRoot;
         Clock = new AdjustableTrainingClock();
+        Ids = new AdjustableTrainingIds();
         Store = new JsonFolderTrainingStore(Path.Combine(nasRoot, "training"), Clock);
         Steps = new InMemoryStepCatalog();
         ContentRoot = contentRoot ?? nasRoot;
@@ -37,7 +40,7 @@ public sealed class TrainingHost
         Catalogue = new CompositeStepCatalog(Headers, Steps);
         Equipment = stations;
         Stations = new InMemoryStationCatalog(stations);
-        Core = new TrainingService(Store, Catalogue, Stations, Clock, options);
+        Core = new TrainingService(Store, Catalogue, Stations, Clock, options, Ids);
         Service = new EmbeddedTrainingService(Core);
         Link = new OfflineSwitch(Service);
     }

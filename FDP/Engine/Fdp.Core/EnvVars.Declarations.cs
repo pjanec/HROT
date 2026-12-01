@@ -64,6 +64,7 @@ namespace Fdp.Core
         public static readonly EnvVar HrotVerifyBranchAt = new("HROT_VERIFY_BRANCH_AT", EnvCategory.Switch, "float", "0", "verify: branch the run live at this time", "");
         public static readonly EnvVar HrotVerifyCapture = new("HROT_VERIFY_CAPTURE", EnvCategory.Switch, "0|1", "0", "verify: capture the golden", "");
         public static readonly EnvVar HrotVerifyR1 = new("HROT_VERIFY_R1", EnvCategory.Switch, "json", "", "verify: the restore-check specification", "DESIGN_Checkpoint_And_Dry_Run_Restore.md");
+        public static readonly EnvVar HrotVerifyHashRows = new("HROT_VERIFY_HASH_ROWS", EnvCategory.Switch, "type[:bytes]", "", "verify: add this component type's per-entity row hashes (and with :bytes their bytes) to the result's worldHash", "DESIGN_Training_Data_And_Rules.md");
         public static readonly EnvVar HrotVerifyReplay = new("HROT_VERIFY_REPLAY", EnvCategory.Switch, "0|1", "0", "verify: run live against its own recording", "");
         public static readonly EnvVar HrotVerifyReport = new("HROT_VERIFY_REPORT", EnvCategory.Switch, "path", "", "verify: where to write the report", "");
         public static readonly EnvVar HrotVerifyReview = new("HROT_VERIFY_REVIEW", EnvCategory.Switch, "json", "", "verify: the review-check specification", "DESIGN_Scenario_Regression.md");
