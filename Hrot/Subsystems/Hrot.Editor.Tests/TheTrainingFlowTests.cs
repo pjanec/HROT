@@ -112,6 +112,14 @@ public sealed class TheTrainingFlowTests
             Assert.Equal(StationScreenState.Choosing, station.Snapshot!.State);
             Assert.Equal(TrainingStationMode.Self, station.Snapshot!.Mode);
             Frames(editor, () => station.Areas is not null, "the areas read", () => Where(flow));
+            // T3: ShowArea reads THAT area's offer (replacing the first area's)
+            var areas = station.Areas!;
+            if (areas.Length > 0)
+            {
+                string area = areas[^1].Area;
+                station.ShowArea(area);
+                Frames(editor, () => station.OfferArea == area && station.Offer is not null, "the offer of " + area, () => Where(flow));
+            }
             Assert.Null(station.LogOut());
             Frames(editor, () => flow.State == TrainingFlowState.Idle, "logged out", () => Where(flow));
             Assert.Equal(StationScreenState.Idle, station.Snapshot!.State);

@@ -89,6 +89,11 @@ public static class IndicatorIcons
         ["compass"] = (Fa.Compass, 0xB07CF0),          // miss bias — violet
         ["heart-pulse"] = (Fa.HeartPulse, 0xE8A0C8),   // heart rate — pink
         ["location-dot"] = (Fa.LocationDot, 0x5AA9FF), // a place reached — blue
+        // ⭐ the skill-area icons of the trainee station (training/areas.json `icon`) — ONE table with the indicators
+        ["person-rifle"] = (Fa.PersonRifle, 0xE65555), // marksmanship — red
+        ["binoculars"] = (Fa.Binoculars, 0x3EC6B0),    // observation — teal
+        ["video"] = (Fa.Video, 0x5AA9FF),              // drone operation — blue
+        ["route"] = (Fa.Route, 0xF29B38),              // navigation — orange
     };
 
     /// <summary>The glyphs the HUD's icon font must bake.</summary>

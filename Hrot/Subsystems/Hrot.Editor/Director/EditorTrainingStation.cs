@@ -24,6 +24,7 @@ namespace Hrot.Editor.Director
 
         private TrainingFlowState _prev = TrainingFlowState.Idle;
         private int _generation; private Task? _read;
+        private int _offerGen; private volatile string? _offerArea;
         private volatile AreaOverview[]? _areas; private volatile Offer? _offer; private volatile ProgressSnapshot? _progress;
 
         /// <param name="seats">The editor's seats (the flow of seat <paramref name="n"/> is looked up, never made).</param>
@@ -65,6 +66,7 @@ namespace Hrot.Editor.Director
 
         public AreaOverview[]? Areas { get { _ = Snapshot; return _areas; } }
         public Offer? Offer { get { _ = Snapshot; return _offer; } }
+        public string? OfferArea { get { _ = Snapshot; return _offerArea; } }
         public ProgressSnapshot? Progress { get { _ = Snapshot; return _progress; } }
         public Briefing? Briefing => Flow is { State: TrainingFlowState.Briefing } f ? f.Briefing : null;
 
@@ -77,17 +79,17 @@ namespace Hrot.Editor.Director
             else if (state == TrainingFlowState.Idle) ResetReads();
         }
 
-        private void ResetReads() { _generation++; _areas = null; _offer = null; _progress = null; _read = null; }
+        private void ResetReads() { _generation++; _offerGen++; _areas = null; _offer = null; _offerArea = null; _progress = null; _read = null; }
 
         private void StartRead(SessionToken session)
         {
             if (_service() is not { } svc) return;
             int gen = ++_generation;
-            _areas = null; _offer = null; _progress = null;
-            _read = ReadAsync(svc, session, gen);
+            _areas = null; _offer = null; _offerArea = null; _progress = null;
+            _read = ReadAsync(svc, session, gen, ++_offerGen);
         }
 
-        private async Task ReadAsync(ITrainingService svc, SessionToken session, int gen)
+        private async Task ReadAsync(ITrainingService svc, SessionToken session, int gen, int offerGen)
         {
             try
             {
@@ -98,13 +100,32 @@ namespace Hrot.Editor.Director
                 {
                     var offer = await svc.GetOfferAsync(session, a[0].Area).ConfigureAwait(false);
                     if (gen != _generation) return;
-                    if (offer.Ok) _offer = offer.Value;
+                    if (offer.Ok && offerGen == _offerGen) { _offer = offer.Value; _offerArea = a[0].Area; }
                 }
                 var progress = await svc.GetProgressAsync(session).ConfigureAwait(false);
                 if (gen != _generation) return;
                 if (progress.Ok) _progress = progress.Value;
             }
             catch (Exception) { /* the service cannot be reached: the pages show their own "pending" — the flow reports the refusal */ }
+        }
+
+        /// <summary>T3: ONE read of <paramref name="area"/>'s offer, replacing the one shown (a read for another area that is still running is dropped).</summary>
+        public void ShowArea(string area)
+        {
+            if (Flow is not { } f || _service() is not { } svc || string.IsNullOrEmpty(area)) return;
+            int gen = _generation, og = ++_offerGen; var session = f.Session;
+            _offer = null; _offerArea = null;
+            _ = ReadOfferAsync(svc, session, area, gen, og);
+        }
+
+        private async Task ReadOfferAsync(ITrainingService svc, SessionToken session, string area, int gen, int og)
+        {
+            try
+            {
+                var offer = await svc.GetOfferAsync(session, area).ConfigureAwait(false);
+                if (gen == _generation && og == _offerGen && offer.Ok) { _offer = offer.Value; _offerArea = area; }
+            }
+            catch (Exception) { /* the page keeps saying it is loading */ }
         }
 
         // ── the verbs: the flow's, on the thread that ticks it ──────────────────────────────

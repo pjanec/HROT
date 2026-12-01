@@ -4,6 +4,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using Fdp.Presentation.WindowManager;
 using ImGuiNET;
+using Fa = Fdp.Presentation.Fonts.IconsFontAwesome6;
 
 namespace Hrot.UI.Common.Panels;
 
@@ -14,7 +15,18 @@ public sealed class TrainingStationProbe
     public StationScreenState? Page;
     public (Vector2 Min, Vector2 Max) IdField, PinField, LogInButton, ErrorBox;
     public bool ErrorShown;
+    /// <summary>Which page drew: "T1" (log in), "T2" (skill areas), "T3" (one area's plan); null = none.</summary>
+    public string? Screen;
+    public readonly List<AreaCardProbe> Cards = new(8); public int CardCount;
+    public readonly List<StepRowProbe> Rows = new(48); public int RowCount;
+    public (Vector2 Min, Vector2 Max) OpenBriefingButton, BackButton, ProgressLink;
 }
+
+/// <summary>One skill-area card of T2 as drawn.</summary>
+public sealed class AreaCardProbe { public string Area = "", Name = "", Level = "", Next = "", Readiness = ""; public float Fill; public uint BarRgb; public (Vector2 Min, Vector2 Max) Train; }
+
+/// <summary>One row of T3 as drawn (a level header has an empty <see cref="StepId"/>).</summary>
+public sealed class StepRowProbe { public string StepId = "", Kind = "", Title = "", Result = ""; public bool Header, Recommended, Selectable, Selected; public (Vector2 Min, Vector2 Max) Rect; }
 
 /// <summary>
 /// ⭐ 📄 docs/designs/training/DESIGN_Trainee_Training_And_Assessment.md §19 / §19a — the trainee station's pages: a full-viewport page chosen by the flow's state, drawn through <see cref="ITrainingStation"/>.
@@ -22,7 +34,7 @@ public sealed class TrainingStationProbe
 /// This build: <b>T1 · log in</b> only (mockup: <c>docs/designs/training/mockups/training-self-training.svg</c>); other states draw nothing yet.
 /// Hot path: allocation-free in the steady state (cached strings, native text buffers, the probe's lists reused).
 /// </summary>
-public sealed class TrainingStationScreens : IDisposable
+public sealed partial class TrainingStationScreens : IDisposable
 {
     public const string SectionId = "training_station";
 
@@ -45,6 +57,7 @@ public sealed class TrainingStationScreens : IDisposable
     private bool _tried;            // a log-in was tried on this page: only then does the error box show
     private string? _verbRefusal;   // the station's own answer to the last try (null = it accepted)
     private bool _focusId = true;
+    private string? _area;          // T3: the area whose plan is open (null = T2, the areas)
 
     public TrainingStationScreens(Func<ITrainingStation?> station)
     {
@@ -64,7 +77,7 @@ public sealed class TrainingStationScreens : IDisposable
     public TrainingStationProbe Probe { get; } = new();
 
     /// <summary>Whether the log-in page draws this frame — the rule: a station whose flow is Idle and not instructor-led.</summary>
-    public bool Visible => _station()?.Snapshot is { State: StationScreenState.Idle, Mode: not TrainingStationMode.InstructorLed };
+    public bool Visible => _station()?.Snapshot is { State: StationScreenState.Idle, Mode: not TrainingStationMode.InstructorLed } or { State: StationScreenState.Choosing };
 
     /// <summary>The text the error box shows now (the station's answer to the try, else the flow's refusal); empty before a failed try.</summary>
     public string ErrorText(TrainingFlowView view) => !_tried ? "" : _verbRefusal ?? view.LastRefusal;
@@ -86,26 +99,22 @@ public sealed class TrainingStationScreens : IDisposable
     /// <summary>Called each frame inside an active ImGui frame.</summary>
     public void Render()
     {
-        Probe.Texts.Clear(); Probe.Page = null; Probe.ErrorShown = false;
-        var view = _station()?.Snapshot;
+        Probe.Texts.Clear(); Probe.Page = null; Probe.Screen = null; Probe.ErrorShown = false; Probe.CardCount = 0; Probe.RowCount = 0;
+        var st = _station();
+        var view = st?.Snapshot;
         if (view is null) return;
         if (view.State != StationScreenState.Idle) { _tried = false; _verbRefusal = null; _focusId = true; }
-        if (view.State != StationScreenState.Idle || view.Mode == TrainingStationMode.InstructorLed) return;
-        DrawLogIn(view);
+        else _area = null;   // logged out: the next trainee starts at the areas
+        if (view.State == StationScreenState.Idle && view.Mode != TrainingStationMode.InstructorLed) DrawLogIn(view);
+        else if (view.State == StationScreenState.Choosing) DrawChoosing(st!, view);
     }
 
     private void DrawLogIn(TrainingFlowView view)
     {
         var vp = ImGui.GetMainViewport();
-        ImGui.SetNextWindowPos(vp.Pos);
-        ImGui.SetNextWindowSize(vp.Size);
-        ImGui.PushStyleColor(ImGuiCol.WindowBg, PageBg);
-        ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, Vector2.Zero);
-        ImGui.PushStyleVar(ImGuiStyleVar.WindowBorderSize, 0f);
-        bool open = ImGui.Begin("##mt_training_station", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoScrollWithMouse | ImGuiWindowFlags.NoNavFocus);
-        ImGui.PopStyleVar(2);
-        if (!open) { ImGui.End(); ImGui.PopStyleColor(); return; }
-        Probe.Page = StationScreenState.Idle;
+        bool open = BeginPage();
+        if (!open) return;
+        Probe.Page = StationScreenState.Idle; Probe.Screen = "T1";
         var dl = ImGui.GetWindowDrawList();
         float cx = vp.Pos.X + vp.Size.X / 2f;
 
@@ -158,9 +167,25 @@ public sealed class TrainingStationScreens : IDisposable
             ImGui.PopTextWrapPos();
             Probe.ErrorBox = (min, max); Probe.ErrorShown = true; Say(err);
         }
-        ImGui.End();
-        ImGui.PopStyleColor();
+        EndPage();
     }
+
+    /// <summary>The full-viewport page window (one per frame); false = collapsed (already ended). Pair with <see cref="EndPage"/>.</summary>
+    private static bool BeginPage()
+    {
+        var vp = ImGui.GetMainViewport();
+        ImGui.SetNextWindowPos(vp.Pos);
+        ImGui.SetNextWindowSize(vp.Size);
+        ImGui.PushStyleColor(ImGuiCol.WindowBg, PageBg);
+        ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, Vector2.Zero);
+        ImGui.PushStyleVar(ImGuiStyleVar.WindowBorderSize, 0f);
+        bool open = ImGui.Begin("##mt_training_station", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoScrollWithMouse | ImGuiWindowFlags.NoNavFocus);
+        ImGui.PopStyleVar(2);
+        if (!open) EndPage();
+        return open;
+    }
+
+    private static void EndPage() { ImGui.End(); ImGui.PopStyleColor(); }
 
     private void Say(string text) => Probe.Texts.Add(text);
 

@@ -139,6 +139,17 @@ public static class IconsFontAwesome6
     public const string BoxOpen             = "\uf49e"; // unpack
     public const string Star                = "\uf005"; // recent and favourites
     public const string PersonRifle         = "\ue54e"; // soldiers
+    // ⭐ trainee station pages (docs/designs/training/DESIGN_Trainee_Training_And_Assessment.md §19): the ONE glyph table
+    public const string IdCard              = "\uf2c2"; // a military id
+    public const string Key                 = "\uf084"; // a PIN
+    public const string ArrowRight          = "\uf061"; // go on
+    public const string Binoculars          = "\uf1e5"; // observation
+    public const string GraduationCap       = "\uf19d"; // a training step
+    public const string ClipboardCheck      = "\uf46c"; // a rehearsal step
+    public const string LockOpen            = "\uf3c1"; // an unlocked level
+    public const string BookOpen            = "\uf518"; // a briefing
+    public const string ChartLine           = "\uf201"; // my progress
+    public const string Video               = "\uf03d"; // drone operation
     public const string GroundVehicle       = "\uf5e4"; // ground vehicles
     public const string Plane               = "\uf072"; // aircraft
     public const string PenToSquare         = "\uf044"; // edit terrain

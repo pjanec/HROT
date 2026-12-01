@@ -27,6 +27,10 @@ public interface ITrainingStation
     AreaOverview[]? Areas { get; }
     /// <summary>What to do next in the first area (null while pending).</summary>
     Offer? Offer { get; }
+    /// <summary>The area whose offer <see cref="Offer"/> holds (null while a read is pending).</summary>
+    string? OfferArea { get; }
+    /// <summary>Asks for the offer of <paramref name="area"/> (T3): ONE read replaces <see cref="Offer"/>; <see cref="OfferArea"/> says which area it is for once it arrives.</summary>
+    void ShowArea(string area);
     /// <summary>The briefing of the step he chose (null before one is chosen).</summary>
     Briefing? Briefing { get; }
     /// <summary>His progress (null while pending).</summary>
