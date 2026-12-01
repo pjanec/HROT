@@ -1358,7 +1358,7 @@ drive can never both write `ManualDrive` — "the FPS contrast" is the possessio
 | ✅ **the driver HUD** (`2026-11-29`) — mockup FIRST: [`devices-hud-driver.svg`](../devices/mockups/devices-hud-driver.svg) panels 22–24 (generator `scripts/gen-devices-driver-mockup.py`; the layout is that sheet's PROPOSAL — this section had named the HUD only): status (ENGINE / LIGHTS), SPEED (the host vehicle's ground speed, `SimVelocity`), THROTTLE and BRAKE bars, the GEAR strip D R N 1 2 3 (`DriveGears.PositionOf`, the inverse of `GearOf`), the STEER marker, chips ENGINE · LIGHTS · HORN through `HudPanel` (lit = on / held); engine off greys the throttle and the gear strip. `DriverControlsHudGizmo`, one projector on the brain. ⚠ As built: the steer marker is a small square (the view canvas has no triangle) — the mockup updated to it. Rails `DriverControlsHudGizmoTests` ×5 (0 B, cs-CZ; red-proved), the real frame `DriverControlsHudFrameRail` 22–24 under `xvfb-run -a` | — |
 | ✅ E-67's operated-without-a-body row — CE-4750 (`DeviceOperators.CabinStationOf`) · ⏳ the scenarios (`tr-cabin-*` need CE-4726's caller) · the handles adapter's wiring into a station's binding from `stations.json` | — |
 
-## 22. The replica's WEAPON is a separate weapon the trainee CARRIES — one weapon device for every replica *(🔒 user, `2026-12-01`, R-3121; backend; build-state: DESIGN)*
+## 22. The replica's WEAPON is a separate weapon the trainee CARRIES — one weapon device for every replica *(🔒 user, `2026-12-01`, R-3121 / R-3122; backend; build-state: READY-TO-BUILD after the independent review — not started, user: "do not start implementation")*
 
 > 🔒 **User, `2026-12-01`:** *"I would like the weapon in the simulation be the correct one, the one matching the replica. So the system stays without
 > exceptions. What weapon the soldier has on its mount or in his hand, that defines the ballistics of it … The parameters doesn't come from the device. The
@@ -1456,7 +1456,9 @@ graph TD
 
 *Caption:* every box runs today; the new edges are the weapon in the deploy batch and the brain's order naming 32 + k instead of 0.
 
-### 22.3 Decisions *(backend's leans — R-3121 approved the direction; each row below is open for a nod before RW-S1)*
+### 22.3 Decisions *(✅ APPROVED by the user `2026-12-01`, R-3122: RW-1 … RW-11)*
+
+> 🔒 **User, `2026-12-01`:** *"Approved. Do the checks but do not start implementation. Run independent review."*
 
 | id | decision | rejected — one line each |
 |---|---|---|
@@ -1482,11 +1484,11 @@ graph TD
 | **RW-S4** | RW-5 | `tr-checkin-no-kit`: a role whose only kit's hands are taken ⇒ ① refused `NoMatchingKit` · ② the reason names the role and the weapon |
 | later | RW-9 cant / force elements; malfunctions (own design) | — |
 
-### 22.5 Measured before RW-S1 *(step 0 — each could change a row above)*
+### 22.5 Measured before RW-S1 *(step 0, `2026-12-01` — all four DONE; none changes a row above)*
 
-| # | question | why it matters |
-|---|---|---|
-| M-1 | in which phase does `AimAndFireExecutor` write a CONTROLLED weapon's `WeaponState`, and is the gunner path (CE-1155) clean under `HROT_READ_CHECK=1`? | RW-7's route; if the executor runs in the brain phase, the reload needs the batch's follow-up instead |
-| M-2 | does the 3-D view draw a carried weapon in a POSSESSED man's hands in the station's own view? | RW-10 (ui lane if not) |
-| M-3 | who else reads `DeviceDefDto.WeaponMountType` / `KitByWeapon` | RW-5's retirement (`GameplayDeployServerTests` rail known) |
-| M-4 | does the replica calibration (tracker → muzzle, sight height) need the WEAPON's numbers (sight height differs per weapon)? | RW-1 vs §9's calibration fields |
+| # | question | ✅ the answer | code | design |
+|---|---|---|---|---|
+| M-1 | in which phase does the executor write a CONTROLLED weapon's `WeaponState`? | the WEAPON phase (`WeaponDispatcherSystem`, a per-entity parallel phase) — and its job CLAIMS the weapon systems its unit controls (disjoint by `ControllerOf`), so the executor writing the carried weapon is the owning job's own write. ⇒ **RW-7 holds**: the reload is marked by the brain (brain phase, his own entity) and applied by the executor (weapon phase, the weapon claimed by him); ⛔ the brain writing it would cross the phase | `AimAndFireExecutor.cs:358-370` (`GetComponentRW<WeaponState>(mountEntity)`, `platform = mountEntity` for 32 + k); `WeaponDispatcherSystem.cs:18` | ✅ [Parallel Simulation §18.7](../../DESIGN_Parallel_Simulation.md) — "a job claims the weapon systems its unit controls" |
+| M-2 | is a carried weapon drawn in a POSSESSED man's hands in his own view? | yes: a carried weapon in the HANDS station (not stowed, not concealed) is drawn `InHands` on its bearer's figure, and the first-person man's figure IS drawn (only his head is hidden); an unarmed body draws no weapon of its own ⇒ no double rifle. ⚠ proven by reading only — RW-S1 adds the frame rail | `EntityBodyLayer3D.cs:1737-1748` (`DrawCarried`), `:359`, `:762` | ✅ civilians §7.13 ①; People Display U8 (CE-1169) |
+| M-3 | who reads the name match that RW-5 retires? | `DeployProcessorSystem.KitByWeapon` (`:262-291`, called at `:583`), `DeviceDefDto.WeaponMountType` (`:97`), a doc comment in `WeaponSuiteDto.cs:36`, and ONE rail (`GameplayDeployServerTests.cs:1106-1133`, the PKM refusal) — nothing else (`scripts/find.sh WeaponMountType`: graph + grep agree). ⇒ RW-S4 re-points that rail at "no kit with free hands" | as listed | ✅ TST-12 (§19.2), CE-4736 |
+| M-4 | does the replica calibration need the WEAPON's numbers? | no: `trackerToMuzzle` and `sightHeightM` are measured on the PHYSICAL replica (where its tracker sits), so they stay on the replica row; the weapon type keeps its ballistics. ⚠ **found:** the zero ignores the sight height today — `RifleDevices.ZeroAngle` calls `PointMass.ZeroAngle` with sight 0, though `Fly` / `ZeroAngle` take one ⇒ RW-S2 passes the replica's `sightHeightM` (6.5 cm moves a 100 m zero by ~0.65 mrad). ⚠ §3 / §9's replica examples (device types 651–653, `kit`) are superseded by RW-2 / RW-3 | `WeaponDeviceAim.cs:79-86`; `PointMass.cs:110, :142`; `EquipmentRails.cs:33` | ✅ §9 `calibration`; devices §3.13g-B2 B2-4 |
