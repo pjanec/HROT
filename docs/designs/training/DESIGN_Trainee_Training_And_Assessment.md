@@ -621,7 +621,8 @@ screens add NO training logic** — every value is the flow's snapshot or a read
   - `.*Debrief.*(Window|Panel|View|Model)` → 14, the `TraineeDebrief*` family.
   - `.*(DeployScreen|DeployFlowView|IDeployFlow).*` → 21, the deploy port.
   - `.*(StationPage|TrainingPage|SelfTraining).*` → 0.
-  - ⚠ `.*TrainingFlow.*` → 0 on an index older than the merge: grep only for the flow, unconfirmed by the graph.
+  - `.*(TrainingStation|StationScreen|IndicatorBar).*` → 0 (nothing to reuse under those names).
+  - ⚠ `.*TrainingFlow.*` and `.*TrainingSeat.*` → 0 EVEN AFTER a fresh `index_repository` (`2026-12-01`), while grep finds both files. ⇒ the graph does not cover `Hrot.Editor/Director`; there, a graph zero is not an absence.
 - Coverage could not be checked.
 
 ```mermaid
