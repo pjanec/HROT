@@ -579,6 +579,8 @@ void AHrotDpsCamera::LetGo()
 void AHrotDpsCamera::LeavePlayerView()
 {
 	PossessWanted = 0;
+	bDeviceCursor = bDeviceLooking = bDeviceMouse = false; DeviceHoverIndex = INDEX_NONE;
+	ApplySensor(0);
 	if (AActor* H = HiddenBody.Get()) HideBody(H, false);
 	if (Mode == EHrotCameraMode::Player)
 	{
@@ -632,14 +634,45 @@ void AHrotDpsCamera::TickPlayer(float Dt, APlayerController* PC)
 	TArray<HrotDpsUseList::FRow> UseRows;
 	for (const FHrotDpsUseAction& A : St->Actions()) UseRows.Add({ A.Verb, A.bAvailable });
 	const bool bListWasOpen = UseList.bOpen;
-	if (!bListWasOpen && Pressed(EKeys::Escape)) { LetGo(); return; }   // Esc: let him go, fly free
+	if (!bListWasOpen && Pressed(EKeys::Escape) && St->Devices().Viewed != 0) St->Devices().Viewed = 0;   // CE-11079: Esc through a device: back to the eye first
+	else if (!bListWasOpen && Pressed(EKeys::Escape)) { LetGo(); return; }   // Esc: let him go, fly free
+
+	// ── CE-11079: B / Shift+B - the eye, each device of DeviceList, the eye (HROT's PossessionStation.CycleView) ──
+	FHrotDpsDevices& Dev = St->Devices();
+	if (!bListWasOpen && (Pressed(EKeys::B) || TestDeviceCycle != 0) && Dev.Devices.Num())
+		Dev.CycleView(TestDeviceCycle != 0 ? TestDeviceCycle : (Down(EKeys::LeftShift) || Down(EKeys::RightShift)) ? -1 : 1);
+	TestDeviceCycle = 0;
+	const bool bThroughDevice = Dev.Viewed != 0;
+	SetDeviceCursor(PC, bThroughDevice);
+	const FHrotDpsDevices::FView* DView = Dev.BoundView();
+	TSet<FKey> DeviceKeys;   // the bound device's hotkeys: the body's own use of those keys waits while looking through it
+	if (const TArray<FHrotDpsDevices::FElement>* Els = bThroughDevice ? Dev.ElementsOf(Dev.Viewed) : nullptr)
+		for (const FHrotDpsDevices::FElement& E : *Els) { const FKey K = HrotDpsDevice::KeyOf(E.Hotkey); if (K.IsValid()) DeviceKeys.Add(K); }
+	auto KeyFree = [&DeviceKeys](const FKey& K) { return !DeviceKeys.Contains(K); };
 
 	// ── the look: the mouse turns the view (pixels × the zoomed sensitivity, FpsZoom.SensitivityFor) ──
-	bZooming = Down(EKeys::RightMouseButton) || TestZoom;
-	const float Sens = SensitivityFor(VerticalFov());
-	float Mx = 0, My = 0; if (PC) PC->GetInputMouseDelta(Mx, My);
-	const double DYaw = -Mx * MouseScale * Sens + FMath::DegreesToRadians(TestLookYaw);
-	const double DPitch = My * MouseScale * Sens + FMath::DegreesToRadians(TestLookPitch);
+	bZooming = !bThroughDevice && (Down(EKeys::RightMouseButton) || TestZoom);   // through a device RMB is the LOOK (the device has its own zoom)
+	const float Sens = SensitivityFor(DView && DView->FovDeg > 0.f ? DView->FovDeg : VerticalFov());
+	double DYaw = FMath::DegreesToRadians(TestLookYaw), DPitch = FMath::DegreesToRadians(TestLookPitch);
+	if (bThroughDevice)
+	{
+		// HROT's virtual panel (VirtualPanelAdapter, D-123): the cursor POINTS at the HUD; RMB held turns the look by its travel; the arrows turn it finely
+		float X = 0, Y = 0;
+		const bool bHas = PC && PC->GetMousePosition(X, Y);
+		bDeviceLooking = Down(EKeys::RightMouseButton);
+		if (bHas && bDeviceMouse && bDeviceLooking) { DYaw -= (X - DeviceMouse.X) * Sens; DPitch -= (Y - DeviceMouse.Y) * Sens; }
+		bDeviceMouse = bHas; if (bHas) DeviceMouse = FVector2D(X, Y);
+		const double Fine = Sens * 120.0 * Dt;   // 120 px a second
+		if (KeyFree(EKeys::Left) && Down(EKeys::Left)) DYaw += Fine;
+		if (KeyFree(EKeys::Right) && Down(EKeys::Right)) DYaw -= Fine;
+		if (KeyFree(EKeys::Up) && Down(EKeys::Up)) DPitch += Fine;
+		if (KeyFree(EKeys::Down) && Down(EKeys::Down)) DPitch -= Fine;
+	}
+	else
+	{
+		float Mx = 0, My = 0; if (PC) PC->GetInputMouseDelta(Mx, My);
+		DYaw -= Mx * MouseScale * Sens; DPitch += My * MouseScale * Sens;
+	}
 	TestLookYaw = TestLookPitch = 0;
 	PlayerYaw = Wrap(PlayerYaw + DYaw);
 	PlayerPitch = FMath::Clamp(PlayerPitch + DPitch, -1.4, 1.4);
@@ -673,20 +706,20 @@ void AHrotDpsCamera::TickPlayer(float Dt, APlayerController* PC)
 
 	// the wheel: the distance continuum (ahead / eyes / shoulder); O: the eyes <-> over the shoulder
 	const float WheelIn = Pressed(EKeys::MouseScrollUp) ? 1.f : Pressed(EKeys::MouseScrollDown) ? -1.f : 0.f;
-	if (WheelIn != 0.f && !bListWasOpen) PlayerDistance = WheelDistance(PlayerDistance, WheelIn, PScheme);
-	if (Pressed(EKeys::O)) PlayerDistance = PlayerDistance > 0.f ? 0.f : HrotCamera::DefaultDistance(PScheme);
+	const bool bDeviceMouseOwned = TickDevice(PC, St, bListWasOpen ? 0.f : WheelIn, DeviceKeys);   // CE-11079: the HUD's clicks, hotkeys, wheel
+	if (WheelIn != 0.f && !bListWasOpen && !bDeviceMouseOwned) PlayerDistance = WheelDistance(PlayerDistance, WheelIn, PScheme);
+	if (KeyFree(EKeys::O) && Pressed(EKeys::O)) PlayerDistance = PlayerDistance > 0.f ? 0.f : HrotCamera::DefaultDistance(PScheme);
 	// 1-4 a weapon from the unit's slots (OwnUnit.Ammo), R its next round, L sight / lock, X drops a locked shot
 	const TArray<FHrotDpsAmmoLine> Slots = St->Ammo();
 	const FKey Num[4] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four };
-	for (int32 K = 0; K < 4; ++K) if (!bListWasOpen && Pressed(Num[K]) && K < Slots.Num()) Mount = uint8(Slots[K].Slot);
-	if (Pressed(EKeys::R)) ++AmmoSeq;
-	if (Pressed(EKeys::L)) FirePref = St->FireMode() == TEXT("LOCK") ? 1 : 2;
-	if (Pressed(EKeys::X)) ++CancelSeq;
+	for (int32 K = 0; K < 4; ++K) if (!bListWasOpen && KeyFree(Num[K]) && Pressed(Num[K]) && K < Slots.Num()) Mount = uint8(Slots[K].Slot);
+	if (KeyFree(EKeys::R) && Pressed(EKeys::R)) ++AmmoSeq;
+	if (KeyFree(EKeys::L) && Pressed(EKeys::L)) FirePref = St->FireMode() == TEXT("LOCK") ? 1 : 2;
+	if (KeyFree(EKeys::X) && Pressed(EKeys::X)) ++CancelSeq;
 	// lean (Q / E held; a person) — it also puts the camera over that shoulder (and it stays there)
 	const bool bL = Down(EKeys::Q), bR = Down(EKeys::E);
 	const uint8 Lean = !bPerson || bL == bR ? 0 : bL ? 1 : 2;
 	if (Lean == 1) ShoulderSide = -1; else if (Lean == 2) ShoulderSide = 1;
-	const bool bBinoculars = bPerson && Down(EKeys::B);
 	// stance: C toggles crouched, Z prone, Ctrl held crouches (a person only; on a flyer C / Z descend)
 	if (bPerson)
 	{
@@ -713,7 +746,7 @@ void AHrotDpsCamera::TickPlayer(float Dt, APlayerController* PC)
 	AimPoint = FVector3d(W->UnrealToEnuM(AimUe));
 	const bool bFirePress = Pressed(EKeys::LeftMouseButton) || TestFirePress;
 	TestFirePress = false;
-	if (bFirePress && !bBinoculars) { ++ShotSeq; ShotTarget = AimTarget; }
+	if (bFirePress && !bDeviceMouseOwned) { ++ShotSeq; ShotTarget = AimTarget; }   // through a device the left button clicks its HUD
 	{
 		static const FKey Keys8[HrotDpsUseList::MaxRows] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight };
 		int32 Pick = -1; for (int32 K = 0; K < HrotDpsUseList::MaxRows; ++K) if (Pressed(Keys8[K])) Pick = K;
@@ -733,14 +766,15 @@ void AHrotDpsCamera::TickPlayer(float Dt, APlayerController* PC)
 	C.Vertical = bFlyer ? Climb : 0.f;
 	C.bRun = bRunning;
 	C.Stance = bPerson ? (bCrouchHeld ? 2 : Stance) : 0;
-	C.bTrigger = !bBinoculars && (Down(EKeys::LeftMouseButton) || TestTrigger);
+	C.bTrigger = !bDeviceMouseOwned && (Down(EKeys::LeftMouseButton) || TestTrigger);
 	C.Mount = Mount;
 	C.ShotSeq = ShotSeq; C.ShotTarget = ShotTarget; C.CancelSeq = CancelSeq; C.AmmoSeq = AmmoSeq; C.FirePref = FirePref;
 	C.UseSeq = UseSeq; C.UseTarget = AimTarget; C.Verb = UseVerb;
-	C.Lean = Lean; C.bBinoculars = bBinoculars;
+	C.Lean = Lean;
 	C.AimPoint = FVector(AimPoint);
 	C.LookFrom = W->UnrealToEnuM(From);
-	C.LookDir = FVector(EnuDir(Dir));
+	// the look WANTED: the device follows it every tick (DD-037: no look field of its own); through a device the camera shows where it points NOW
+	C.LookDir = bThroughDevice ? FVector(HrotCamera::Forward(PlayerYaw, PlayerPitch)) : FVector(EnuDir(Dir));
 	St->Send(C);
 }
 
@@ -758,8 +792,24 @@ void AHrotDpsCamera::PlacePlayer(float Dt, const FVector3d& P)
 			if ((M->IsVisible() || HiddenParts.Contains(M)) && M->DoesSocketExist(TEXT("head"))) { Eye = FVector3d(W->UnrealToEnuM(M->GetSocketLocation(TEXT("head")))); break; }
 	}
 	const FVector3d Fwd = HrotCamera::Forward(PlayerYaw, PlayerPitch);
-	const bool bEyes = PlayerDistance <= 0.f;
+	// CE-11079: through a device - the camera at the device's world pose with its vertical FOV, no crosshair of ours (DD-037 DeviceView)
+	const UHrotDpsStation* St = UHrotDpsStation::Get(this);
+	const FHrotDpsDevices::FView* DView = St ? St->Devices().BoundView() : nullptr;
+	const bool bEyes = PlayerDistance <= 0.f || DView;
 	if (bEyes != HiddenBody.IsValid()) HideBody(Body, bEyes);
+	if (DView)
+	{
+		FVector2D Vp(16, 9); if (GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Vp);
+		const double Aspect = Vp.Y > 0 ? Vp.X / Vp.Y : 16.0 / 9.0;
+		const double VFov = DView->FovDeg > 0.f ? DView->FovDeg : VerticalFov();   // 0 = no optic: keep our own
+		Cam->SetFieldOfView(float(FMath::RadiansToDegrees(2.0 * FMath::Atan(FMath::Tan(FMath::DegreesToRadians(VFov) * 0.5) * Aspect))));
+		const FVector3d DevFwd = DView->Orientation.RotateVector(FVector3d(1, 0, 0));
+		Cam->SetWorldLocationAndRotation(W->EnuMToUnreal(FVector(DView->Position)), RotOf(DevFwd));
+		ApplySensor(DView->Sensor);
+		PlayerArm = 0;
+		return;
+	}
+	ApplySensor(0);   // the eye: our own picture
 	// the zoom: HROT's VERTICAL field of view -> Unreal's horizontal one
 	FVector2D Vp(16, 9); if (GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Vp);
 	const double Aspect = Vp.Y > 0 ? Vp.X / Vp.Y : 16.0 / 9.0;
@@ -786,4 +836,82 @@ void AHrotDpsCamera::PlacePlayer(float Dt, const FVector3d& P)
 	const float H = HeightAboveGround(Ue + FVector(0, 0, 200));
 	if (H - 2.f < CameraAboveGround) Ue.Z += (CameraAboveGround - (H - 2.f)) * 100.0;
 	Cam->SetWorldLocationAndRotation(Ue, RotOf(Fwd));
+}
+
+// ───────────────────────── CE-11079: the device view's input (DD-037; HROT's VirtualPanelAdapter / PossessionStation) ─────────────────────────
+
+void AHrotDpsCamera::SetDeviceCursor(APlayerController* PC, bool bOn)
+{
+	if (bOn == bDeviceCursor) return;
+	bDeviceCursor = bOn; bDeviceLooking = false; bDeviceMouse = false; DeviceHoverIndex = INDEX_NONE;
+	if (!PC) return;
+	PC->SetShowMouseCursor(bOn);   // POINT: the cursor free over the HUD; the eye: the first-person lock again
+	if (bOn) { FInputModeGameAndUI In; In.SetHideCursorDuringCapture(false); In.SetLockMouseToViewportBehavior(EMouseLockMode::LockAlways); PC->SetInputMode(In); }
+	else PC->SetInputMode(FInputModeGameOnly());
+}
+
+bool AHrotDpsCamera::TickDevice(APlayerController* PC, UHrotDpsStation* St, float WheelIn, TSet<FKey>& DeviceKeys)
+{
+	FHrotDpsDevices& Dev = St->Devices();
+	DeviceHoverIndex = INDEX_NONE;
+	if (Dev.Viewed == 0) { TestDevicePress = bTestHudClick = false; return false; }
+	auto Press = [&Dev](uint8 Kind, uint8 Element, const FString& Why)
+	{
+		Dev.Presses.Press(Dev.Viewed, Kind, Element);
+		UE_LOG(LogTemp, Display, TEXT("HROT device %d: %s presses kind %d element %d (count %d)"), Dev.Viewed, *Why, Kind, Element, Dev.Presses.CountOf(Dev.Viewed, Kind, Element));
+	};
+	// the HUD: hit-test the TOPMOST zone under the cursor (the canvas fitted into the view); a left click presses it - a Disabled chip too (the device refuses)
+	if (Dev.HasHud())
+	{
+		FVector2D Vp(1280, 720); if (GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Vp);
+		const HrotDpsDevice::FFit Fit = HrotDpsDevice::Fit(Vp);
+		if (!bDeviceLooking && bDeviceMouse) DeviceHoverIndex = HrotDpsDevice::HitTest(Dev.Buttons, Fit.ToCanvas(DeviceMouse));
+		if (DeviceHoverIndex != INDEX_NONE && PC && PC->WasInputKeyJustPressed(EKeys::LeftMouseButton))
+			Press(Dev.Buttons[DeviceHoverIndex].Kind, Dev.Buttons[DeviceHoverIndex].Element, TEXT("a click"));
+		if (bTestHudClick)
+		{
+			const int32 Hit = HrotDpsDevice::HitTest(Dev.Buttons, TestHudClick);
+			if (Hit != INDEX_NONE) Press(Dev.Buttons[Hit].Kind, Dev.Buttons[Hit].Element, TEXT("a scripted click"));
+			else UE_LOG(LogTemp, Display, TEXT("HROT device %d: a scripted click at (%.0f, %.0f) hits none of %d zones"), Dev.Viewed, TestHudClick.X, TestHudClick.Y, Dev.Buttons.Num());
+		}
+	}
+	bTestHudClick = false;
+	if (TestDevicePress) { Press(TestDeviceKind, TestDeviceElement, TEXT("a script")); TestDevicePress = false; }
+	// the hotkeys and the wheel: an element of the bound device's type (an axis is not pressable)
+	if (const TArray<FHrotDpsDevices::FElement>* Els = Dev.ElementsOf(Dev.Viewed))
+		for (const FHrotDpsDevices::FElement& E : *Els)
+		{
+			if (E.Kind == HrotDpsDevice::Axis) continue;
+			const FKey K = HrotDpsDevice::KeyOf(E.Hotkey);
+			if (K.IsValid() && K != EKeys::B && DeviceKeys.Contains(K) && PC && PC->WasInputKeyJustPressed(K)) Press(E.Kind, E.Index, TEXT("its key ") + E.Hotkey);
+			if ((E.Wheel == HrotDpsDevice::WheelUp && WheelIn > 0.f) || (E.Wheel == HrotDpsDevice::WheelDown && WheelIn < 0.f)) Press(E.Kind, E.Index, TEXT("the wheel"));
+		}
+	return true;
+}
+
+void AHrotDpsCamera::ApplySensor(uint8 Sensor)
+{
+	if (Sensor == AppliedSensor) return;
+	if (AppliedSensor == 0) SavedPost = Cam->PostProcessSettings;   // our own look, before a device's sensor replaced it
+	AppliedSensor = Sensor;
+	FPostProcessSettings P = SavedPost;
+	if (Sensor == 1)   // night vision: a green monochrome image intensifier - brighter, grainy, bloom round the lights, a dark tube edge
+	{
+		P.bOverride_ColorSaturation = true; P.ColorSaturation = FVector4(0, 0, 0, 1);
+		P.bOverride_ColorGain = true; P.ColorGain = FVector4(0.32, 1.0, 0.38, 1);
+		P.bOverride_AutoExposureBias = true; P.AutoExposureBias = SavedPost.AutoExposureBias + 3.f;
+		P.bOverride_FilmGrainIntensity = true; P.FilmGrainIntensity = 0.45f;
+		P.bOverride_BloomIntensity = true; P.BloomIntensity = 2.f;
+		P.bOverride_VignetteIntensity = true; P.VignetteIntensity = 0.9f;
+	}
+	else if (Sensor == 2)   // thermal: white-hot greyscale, hard contrast - OUR placeholder until HROT's thermal model is on DPS (DD-038)
+	{
+		P.bOverride_ColorSaturation = true; P.ColorSaturation = FVector4(0, 0, 0, 1);
+		P.bOverride_ColorContrast = true; P.ColorContrast = FVector4(1.8, 1.8, 1.8, 1);
+		P.bOverride_AutoExposureBias = true; P.AutoExposureBias = SavedPost.AutoExposureBias + 1.f;
+		P.bOverride_FilmGrainIntensity = true; P.FilmGrainIntensity = 0.15f;
+	}
+	Cam->PostProcessSettings = P;
+	Cam->PostProcessBlendWeight = 1.f;
+	UE_LOG(LogTemp, Display, TEXT("HROT camera: sensor %s"), Sensor == 1 ? TEXT("night vision") : Sensor == 2 ? TEXT("thermal (placeholder look)") : TEXT("the eye"));
 }

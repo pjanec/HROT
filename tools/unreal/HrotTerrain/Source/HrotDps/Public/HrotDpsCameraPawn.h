@@ -155,6 +155,14 @@ public:
 	int32 SelectedMount() const { return Mount; }
 	/** the hold-F list (U-19h): open, and which row is highlighted (index into the station's Actions) */
 	bool UseListOpen() const { return UseList.bOpen; }
+	/** CE-11079: through a device, the HUD hit zone under the cursor (index into the station's Devices().Buttons; INDEX_NONE = none) */
+	int32 DeviceHover() const { return DeviceHoverIndex; }
+	/** CE-11079: the cursor points at the device's HUD (looking through a device, RMB not held) */
+	bool DevicePointing() const { return bDeviceCursor && !bDeviceLooking; }
+	/** CE-11079 — for scripts: B / Shift+B, a press of one element of the bound device, a left click at a HUD canvas point */
+	UFUNCTION(BlueprintCallable, Category = "HROT|Camera") void PlayerNextDevice(int32 Dir) { TestDeviceCycle = Dir; }
+	UFUNCTION(BlueprintCallable, Category = "HROT|Camera") void PlayerPressDevice(uint8 Kind, uint8 Element) { TestDevicePress = true; TestDeviceKind = Kind; TestDeviceElement = Element; }
+	UFUNCTION(BlueprintCallable, Category = "HROT|Camera") void PlayerClickHud(float CanvasX, float CanvasY) { TestHudClick = FVector2D(CanvasX, CanvasY); bTestHudClick = true; }
 	int32 UseListHighlight() const { return UseList.Highlight; }
 
 	UPROPERTY(VisibleAnywhere, Category = "HROT|Camera") TObjectPtr<USceneComponent> Root;
@@ -213,6 +221,19 @@ private:
 	// test input (no player controller)
 	float TestLookYaw = 0, TestLookPitch = 0, TestForward = 0, TestSide = 0;
 	bool TestFirePress = false, TestTrigger = false, TestZoom = false, TestUsePress = false, TestRun = false;
+	// CE-11079: the device view's mouse (POINT / LOOK) and its script hooks
+	bool bDeviceCursor = false, bDeviceLooking = false, bDeviceMouse = false;
+	FVector2D DeviceMouse = FVector2D::ZeroVector;
+	int32 DeviceHoverIndex = INDEX_NONE;
+	int32 TestDeviceCycle = 0; bool TestDevicePress = false, bTestHudClick = false; uint8 TestDeviceKind = 0, TestDeviceElement = 0; FVector2D TestHudClick = FVector2D::ZeroVector;
+	void SetDeviceCursor(class APlayerController* PC, bool bOn);
+	/** CE-11079: the picture of the viewer's sensor (DeviceView.Sensor: Eye / NightVision / Thermal) - OUR rendering, HROT only switches it (DD-037;
+	 *  the thermal data of DD-038 is not on DPS yet, so thermal is our own placeholder look) */
+	void ApplySensor(uint8 Sensor);
+	uint8 AppliedSensor = 0;
+	FPostProcessSettings SavedPost;
+	/** B / Shift+B, the HUD's hover and clicks, the device's hotkeys and wheel - true when the mouse belongs to the device (no fire, no wheel distance) */
+	bool TickDevice(class APlayerController* PC, class UHrotDpsStation* St, float WheelIn, TSet<FKey>& DeviceKeys);
 	uint8 TestUseVerb = 0, UseVerb = 0;
 	HrotDpsUseList::FState UseList;
 	void PlaceFollow(float Dt);

@@ -12,6 +12,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformTime.h"
 #include "HrotSoundLog.h"
+#include "HrotDpsDevices.h"
 
 namespace
 {
@@ -67,16 +68,142 @@ namespace
 		}
 	};
 
+	// ───── CE-11079: the bound device's HUD (DD-037): HROT's own run of canvas primitives, fitted into the view (ViewCanvas.Fit) ─────
+
+	void Tri(UCanvas* C, const FVector2D& A, const FVector2D& B, const FVector2D& D, const FLinearColor& Col)
+	{
+		FCanvasTriangleItem T(A, B, D, GWhiteTexture);
+		T.SetColor(Col); T.BlendMode = SE_BLEND_Translucent;
+		C->DrawItem(T);
+	}
+
+	/** a HUD text: X per its alignment, Y its BASELINE, Size the font height in view px; Halo = a dark ring of copies, bold = drawn twice */
+	void HudText(FPainter& P, const FString& S, float X, float Baseline, float Size, uint8 Align, uint8 Style, const FLinearColor& Col)
+	{
+		UFont* F = GEngine->GetLargeFont();
+		const float Native = FMath::Max(1.f, float(F->GetMaxCharHeight()));
+		const float K = Size / Native;
+		float Tw = 0, Th = 0; P.C->TextSize(F, S, Tw, Th, K, K);
+		const float Left = Align == 1 ? X - Tw * 0.5f : Align == 2 ? X - Tw : X;
+		const float Top = Baseline - Size * 0.79f;   // HROT's ViewCanvasDrawer.BaselineFraction
+		auto Draw = [&](float Dx, float Dy, const FLinearColor& C)
+		{
+			FCanvasTextItem T(FVector2D(Left + Dx, Top + Dy), FText::FromString(S), F, C);
+			T.Scale = FVector2D(K, K); T.BlendMode = SE_BLEND_Translucent;
+			P.C->DrawItem(T);
+		};
+		if (Style != 0)
+			for (int32 Dx = -1; Dx <= 1; ++Dx) for (int32 Dy = -1; Dy <= 1; ++Dy) if (Dx || Dy) Draw(float(Dx), float(Dy), FLinearColor(0, 0, 0, 0.6f * Col.A));
+		Draw(0, 0, Col);
+		if (Style == 2) Draw(0.6f, 0, Col);
+	}
+
+	void DrawDeviceHud(FPainter& P, AHrotDpsCamera* Cam, const FHrotDpsDevices& Dev)
+	{
+		const HrotDpsDevice::FFit F = HrotDpsDevice::Fit(FVector2D(P.C->ClipX, P.C->ClipY));
+		auto V = [&F](const FVector2f& Pt) { return F.ToView(FVector2D(Pt)); };
+		auto Lin = [](const FColor& C) { return FLinearColor(C); };
+		for (const FHrotDpsDevices::FHudPrim& G : Dev.Hud)
+		{
+			if (G.Points.Num() == 0) continue;
+			const FLinearColor Col = Lin(G.Colour), Fill = Lin(G.Fill);
+			switch (G.Shape)
+			{
+			case 0:   // LineStrip, Width canvas px
+				for (int32 I = 0; I + 1 < G.Points.Num(); ++I)
+				{
+					const FVector2D A = V(G.Points[I]), B = V(G.Points[I + 1]);
+					P.Line(float(A.X), float(A.Y), float(B.X), float(B.Y), Col, FMath::Max(1.f, G.Width * F.Scale));
+				}
+				break;
+			case 3:   // Polygon: a filled triangle
+				if (G.Points.Num() >= 3) Tri(P.C, V(G.Points[0]), V(G.Points[1]), V(G.Points[2]), Col);
+				break;
+			case 4:   // Box: centre, half extents, angle (deg); filled, outlined
+			{
+				const FVector2D C = V(G.Points[0]);
+				const double Ex = G.Extra.X * F.Scale, Ey = G.Extra.Y * F.Scale, A = FMath::DegreesToRadians(double(G.Extra.Z)), Cs = FMath::Cos(A), Sn = FMath::Sin(A);
+				FVector2D K[4];
+				const double Cx[4] = { -Ex, Ex, Ex, -Ex }, Cy[4] = { -Ey, -Ey, Ey, Ey };
+				for (int32 I = 0; I < 4; ++I) K[I] = C + FVector2D(Cx[I] * Cs - Cy[I] * Sn, Cx[I] * Sn + Cy[I] * Cs);
+				if (G.Fill.A > 0) { Tri(P.C, K[0], K[1], K[2], Fill); Tri(P.C, K[0], K[2], K[3], Fill); }
+				if (G.Colour.A > 0 && G.Stroke > 0.f)
+					for (int32 I = 0; I < 4; ++I) P.Line(float(K[I].X), float(K[I].Y), float(K[(I + 1) % 4].X), float(K[(I + 1) % 4].Y), Col, FMath::Max(1.f, G.Stroke * F.Scale));
+				break;
+			}
+			case 2:   // Circle: centre, Width = radius; a disc of FillRgba, a ring of ColourRgba StrokeWidth wide (neither: a solid dot of the colour)
+			{
+				const FVector2D C = V(G.Points[0]);
+				const float R = FMath::Max(0.5f, G.Width * F.Scale);
+				const int32 N = FMath::Clamp(FMath::CeilToInt(R * 0.8f), 12, 48);
+				auto At = [&](int32 I) { const double T = 2.0 * UE_DOUBLE_PI * I / N; return C + FVector2D(FMath::Cos(T), FMath::Sin(T)) * R; };
+				const bool bDot = G.Fill.A == 0 && G.Stroke <= 0.f;
+				if (G.Fill.A > 0 || bDot) for (int32 I = 0; I < N; ++I) Tri(P.C, C, At(I), At(I + 1), bDot ? Col : Fill);
+				if (!bDot && G.Colour.A > 0 && G.Stroke > 0.f)
+					for (int32 I = 0; I < N; ++I) { const FVector2D A = At(I), B = At(I + 1); P.Line(float(A.X), float(A.Y), float(B.X), float(B.Y), Col, FMath::Max(1.f, G.Stroke * F.Scale)); }
+				break;
+			}
+			case 5:   // Text: Points[0] = (x per the alignment, the baseline); Width = the font size in canvas px
+				if (!G.Text.IsEmpty())
+				{
+					const FVector2D At = V(G.Points[0]);
+					HudText(P, G.Text, float(At.X), float(At.Y), FMath::Max(6.f, (G.Width > 0.f ? G.Width : 14.f) * F.Scale), G.Align, G.Style, Col);
+				}
+				break;
+			default: break;
+			}
+		}
+		// HROT's hover frame (PossessionStation.DrawPanelHover): gold round the chip under the free cursor, grey for a refused one
+		const int32 Hover = Cam->DeviceHover();
+		if (Cam->DevicePointing() && Dev.Buttons.IsValidIndex(Hover))
+		{
+			const HrotDpsDevice::FButton& B = Dev.Buttons[Hover];
+			const FBox2D R = HrotDpsDevice::HoverFrame(B);
+			const FVector2D A = F.ToView(R.Min), D = F.ToView(R.Max);
+			const FLinearColor Gold = B.State == HrotDpsDevice::Disabled ? FLinearColor(FColor(138, 138, 150)) : FLinearColor(FColor(255, 215, 0));
+			const float T = FMath::Max(1.f, B.H * 0.1f * F.Scale);
+			P.Line(float(A.X), float(A.Y), float(D.X), float(A.Y), Gold, T); P.Line(float(D.X), float(A.Y), float(D.X), float(D.Y), Gold, T);
+			P.Line(float(D.X), float(D.Y), float(A.X), float(D.Y), Gold, T); P.Line(float(A.X), float(D.Y), float(A.X), float(A.Y), Gold, T);
+		}
+	}
+
+	/** the view selector (HROT's strip): the eye and each device, the one looked through lit; B / Shift+B steps it */
+	void DrawDeviceStrip(FPainter& P, const FHrotDpsDevices& Dev)
+	{
+		if (Dev.Devices.Num() == 0) return;
+		TArray<TPair<FString, FLinearColor>> Items;
+		Items.Add({ TEXT("EYE"), Dev.Viewed == 0 ? Yellow : Grey });
+		for (const FHrotDpsDevices::FDevice& D : Dev.Devices)
+			Items.Add({ (D.Short.IsEmpty() ? D.Label : D.Short).ToUpper(), D.Id == Dev.Viewed ? Yellow : Grey });
+		const FString Gap = TEXT("   ");
+		float Total = P.Width(TEXT("B  "));
+		for (const auto& I : Items) Total += P.Width(I.Key) + P.Width(Gap);
+		float X = (P.C->ClipX - Total) * 0.5f;
+		const float Y = 10.f;
+		P.Rect(X - 8.f, Y - 3.f, Total + 16.f, 22.f, FLinearColor(0.f, 0.f, 0.f, 0.45f));
+		P.Text(TEXT("B  "), X, Y, Grey); X += P.Width(TEXT("B  "));
+		for (const auto& I : Items) { P.Text(I.Key, X, Y, I.Value); X += P.Width(I.Key) + P.Width(Gap); }
+	}
+
+	const TCHAR* SensorWord(uint8 S) { return S == HrotDpsDevice::NightVision ? TEXT("NIGHT VISION") : S == HrotDpsDevice::Thermal ? TEXT("THERMAL") : TEXT("DAY"); }
+
 	void DrawPlayer(FPainter& P, AHrotDpsCamera* Cam, UHrotDpsStation* St)
 	{
 		using namespace HrotPlayer;
 		const float W = P.C->ClipX, H = P.C->ClipY, Cx = W * 0.5f, Cy = H * 0.5f;
 		const double Now = FPlatformTime::Seconds();
+		const FHrotDpsDevices& Dev = St->Devices();
+		const bool bDeviceHud = Dev.HasHud();
+		if (bDeviceHud) DrawDeviceHud(P, Cam, Dev);   // the device has its own reticle: none of ours
+		DrawDeviceStrip(P, Dev);
 		// the crosshair: four white ticks 3-10 px off the centre
-		P.Line(Cx - 10, Cy, Cx - 3, Cy, White, 1.5f); P.Line(Cx + 3, Cy, Cx + 10, Cy, White, 1.5f);
-		P.Line(Cx, Cy - 10, Cx, Cy - 3, White, 1.5f); P.Line(Cx, Cy + 3, Cx, Cy + 10, White, 1.5f);
+		if (!bDeviceHud)
+		{
+			P.Line(Cx - 10, Cy, Cx - 3, Cy, White, 1.5f); P.Line(Cx + 3, Cy, Cx + 10, Cy, White, 1.5f);
+			P.Line(Cx, Cy - 10, Cx, Cy - 3, White, 1.5f); P.Line(Cx, Cy + 3, Cx, Cy + 10, White, 1.5f);
+		}
 		// the weapon's spread (OwnUnit.SpreadRad) as a circle through the zoomed view
-		if (St->SpreadRad() > 0.f)
+		if (!bDeviceHud && St->SpreadRad() > 0.f)
 		{
 			const float R = SpreadRadiusPx(St->SpreadRad(), Cam->VerticalFov(), H);
 			if (R > 12.f && R < H * 0.45f) P.Arc(Cx, Cy, R, 0.f, 180.f, 1.f, FLinearColor(1, 1, 1, 0.35f));
@@ -136,6 +263,13 @@ namespace
 		}
 		if (Cam->PlayerScheme() == HrotCamera::EScheme::Person)
 			L.Add({ FString::Printf(TEXT("STANCE %s%s"), StanceName(Cam->StanceWanted()), Cam->IsRunning() ? TEXT("  RUN") : TEXT("")), White });
+		if (Dev.Viewed != 0)   // CE-11079: through a device
+		{
+			const FHrotDpsDevices::FDevice* D = Dev.Find(Dev.Viewed);
+			const FHrotDpsDevices::FView* V = Dev.BoundView();
+			L.Add({ FString::Printf(TEXT("THROUGH %s%s   click its buttons, hold RMB to look   B next   Esc: the eye"), D ? *D->Label.ToUpper() : TEXT("?"),
+				V ? *FString::Printf(TEXT("  %s  x%.0f"), SensorWord(V->Sensor), V->Magnification) : TEXT("  (waiting for its view)")), Yellow });
+		}
 		L.Add({ FString::Printf(TEXT("AIM %s%s   unit %d   Esc: let go"), *St->FireMode(), Cam->IsZooming() ? TEXT("  ZOOM") : TEXT(""), Cam->PlayedId()), Grey });
 		P.Lines(L, 16.f, H - 16.f);
 	}
