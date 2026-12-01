@@ -714,6 +714,63 @@ HUD bars (they read the world), but it has no screens until its gateway seat exi
 | SS-5 | T6 | ⭐ the debrief page wraps the EXISTING `TraineeDebriefWindow` body (GO / NO-GO / Aborted, *not observed* rows) with the mockup's header (proficiency change from `AttemptPreview`) and buttons Repeat · Watch replay · Next. The marksmanship target faces stay out (*"no targets in this course"*) | T-50 the generic controller; CE-4755 keeps the end-of-run summaries |
 | SS-6 | the regression | ⭐ frame rails per mockup state (layout measured, icons and colours asserted, a 0 B steady frame, `cs-CZ`); `tr-nav-hud`; a windowed `ui`-row scenario that logs in and picks N-1 through the screens | R-4146, R-4277 |
 
+### 19a.1 As built — row ① the bars *(CE-4754, `a098d70814`, `2026-12-01`)*
+
+| | as built | deviation from the leans above |
+|---|---|---|
+| the rule | `Hrot.Presentation/Rules/IndicatorBars.cs`: `Fill(value, good, bad)` (BAD → GOOD, 0..1), `Ramp(fill)` (green 5BD06A → orange F29B38 → red E65555, the mockup's `ramp`), `ValueText` (`ratio` ⇒ `33 %`, `s` ⇒ `2:05`, else the number and unit, culture-invariant) · `IndicatorIcons` (name → FontAwesome glyph + the colour of its meaning; the glyphs added to `IconsFontAwesome6`) | — |
+| the marks | `IndicatorMarks.Of(world).For(w, measure)`: `MacroOrigin` → the instance's `MacroInstance.Macro` → the world's `IMacroLibrary` → `TrainingBlocks.ParseMacroDocument` (⭐ the ONE macro-file reader, moved out of `HeaderStepCatalog`) → the indicator whose objective key maps to `MacroOrigin.Local`. Cached per world, by entity | SS-2 as leaned |
+| the rows | `TrainingHud.Build(…, markOf)`: HIS indicators with `hud: true` are BARS, first, in tree order — **whatever their role**; a `hud: false` indicator is off the HUD; his other scored measures stay text rows (`StandardLine.Bar` null) | ⚠ **SS-3 widened, measured:** the navigation macro's `@Checkpoints` is a `WeightedMean` composite and `@CourseTime` a `TimeTo` with `scored: false` ⇒ the old "my standards" filter (scored MEASURES only) would have shown NEITHER |
+| the draw | `PlayerHudLayer.DrawIndicatorBars`: top-left from `Top`, rows 300 × 26 px (`BarsLeft` / `BarRowW` / `BarRowH` / `BarStart` / `BarValueW`, constants a frame rail measures), index loops; the right-hand box keeps only the text rows | SS-3 as leaned |
+| the proof | ⭐ the `hud` cue's new key **`element: "hud.own-evaluation"`** (`ScenarioChecks.cs`, `ScenarioVerification.HudElementHolds`): reads `PlayerHudLayer.Compose` for the man `station:n` drives — the model the HUD draws; `count` = rows, `text` = `"<name> <value>"`; a station driving no man reads 0 rows. 📌 **Measured:** the old `hud` cue reads only a DEVICE HUD's published gizmo run, so it could not see `hud.own-evaluation` at all. Scenario `tr-nav-hud` | the grammar extended (R-4277: a cue the grammar cannot say ⇒ extend it) |
+
+### 19a.1b As built — the pages *(CE-4754, the Sonnet worker, reviewed; `d654aaddc8` · `d4854db9ad` · `01947189f9` · `bed375e11e` · `e5bcf665b3`)*
+
+| | as built | ⚠ deviation (why) |
+|---|---|---|
+| the port | `Hrot.Presentation/Panels/Training/ITrainingStation.cs`: the view `TrainingFlowView` (its own state enum `StationScreenState`, `TrainingStationMode`; `StationMode` was taken) · data `Areas` · `Offer` (+ `ShowArea`, `OfferArea`) · `Briefing` · `Progress` · `Preview` · `History` (+ `ShowHistory`, `HistoryArea`) · verbs `LogIn` `LogOut` `Choose` `Back` `Start` `GiveUp` `CloseDebrief` `CloseAndChoose` | `ShowArea` / `ShowHistory`: T3 / T7 of a chosen area need their own read |
+| the adapter | `Hrot.Editor/Director/EditorTrainingStation.cs`: one read per entry (a generation counter), verbs posted to the SIM thread on a staged editor (a posted verb's refusal comes back through the view); `CloseAndChoose` queues the choice until the flow is back at Choosing (Repeat · Next) | — |
+| the flow | ⭐ cross-lane, `TrainingFlow.Preview`: the scenario path asks `PreviewAsync` ONCE in Debriefing (its own polled task, so `CloseDebrief` is never "a call is pending"), cleared at Start | the episode path already had `EpisodePreview` |
+| the pages | `TrainingStationScreens` (+ `TrainingStationPages`): T1 · T2 · T3 (a scrolling list) · T4 · T6 (wraps `TraineeDebriefWindow.DrawContent`) · T7 (draw-list chart); glyphs added to `IconsFontAwesome6`, area icons to `IndicatorIcons` | T2: no LOCKED area card — `AreaOverview` carries no lock / unlock rule · the next level's NAME is not in the data ("the next level") · T4: the scenario picture is a framed placeholder (no reusable `preview.jpg` drawer in `Hrot.Presentation`) · T6: Watch replay DISABLED (DAR from the station comes later); a Done button added (a plain close) |
+| the proof | frame rails `TrainingStationScreensFrameRail` (T1, T2+T3, T4, T6, T7 — layout from the probe, icons and colours asserted, 0 B steady, cs-CZ, each red-proved) · `TheTrainingFlowTests.Station_*` · scenarios `tr-station-screens` (windowed: TYPED log-in → Train → N-1 → Open briefing → Start), `tr-station-screens-bad-pin` (stays idle, `WrongPin`) | ⭐ the `ui` do-row learned to TYPE (`{imgui, type, enter}`, the same `TypeImGui` as the HTTP route) — it could only click |
+
+### 19a.2 CE-4755 — the ENDED phase under the station flow, READY-TO-BUILD *(T-47, T-52, Q-35 ✅)*
+
+**INVENTORY (§19a.2):**
+- grep:
+  - The end of a run is opened today by ONE watcher, `RulesBundle.WatchTheRun` (`Hrot.Editor.AiShared/Rules/RulesBundle.cs:117`), on every host that composes the bundle (editor `EditorSubsystem.cs:5845`, Player `PlayerSubsystem.cs:242`, CGF `CgfSubsystem.cs:1341`, Replay Browser `ReplayBrowserSubsystem.cs:1087`).
+  - A trainee-only host (the Player) gets `OpenPlayersSummary` (`:141`, the trainee debrief / game summary by profile, once per end). Every other host focuses Mission summary when Live starts and when it ends.
+  - `IStationFlow` / `IDebriefController` / `OnEnded` → 0 hits in code (T-27 / T-47 / T-50 name them; nothing built).
+- Graph: does not cover `Hrot.Editor*` (§19a); grep only.
+- Coverage could not be checked.
+
+```mermaid
+classDiagram
+  class IStationFlow { <<NEW, Hrot.Presentation/Panels/Training>> +OnEnded() }
+  class EndOfRunSummaries { <<NEW, Hrot.Editor.AiShared/Rules — today's code MOVED, unchanged>> +OnEnded() opens the trainee debrief / game summary (trainee-only) or Mission summary }
+  class EditorTrainingStation { <<existing, Hrot.Editor>> +OnEnded() nothing: the flow's Debriefing draws T6 }
+  class RulesBundle { <<existing>> WatchTheRun: on the rising end ⇒ (host.StationFlow() ?? summaries).OnEnded() }
+  class RulesHostServices { <<existing>> +StationFlow Func~IStationFlow?~ (new, optional) }
+  IStationFlow <|.. EndOfRunSummaries
+  IStationFlow <|.. EditorTrainingStation
+  RulesBundle --> EndOfRunSummaries : the default flow
+  RulesBundle ..> RulesHostServices : StationFlow
+```
+*What the picture shows that the prose hid:* the end of a run gets ONE owner per station by construction. With no station flow composed, the default IS
+today's summaries, so every host behaves as now. The editor passes its self-training station only while seat 1 runs a SELF attempt, and then the
+summaries stay shut and T6 is the end.
+
+| # | decision | why |
+|---|---|---|
+| EP-1 | ⭐ the seam is only `OnEnded()` now; `OwnsIdleScreen` / `DrawIdle` (T-27) come when the deploy flow is put behind it | demand-driven; T-27's idle half has no second consumer yet |
+| EP-2 | ⭐ `EndOfRunSummaries` is the CURRENT code moved verbatim (the Mission-summary focus on start / end, the Player's profile rule) | behaviour unchanged = Q-35's acceptance |
+| EP-3 | ⭐ the editor's `StationFlow` is its `EditorTrainingStation` only while seat 1's flow is in SELF mode and past Idle; otherwise null | an instructor-led editor keeps its Mission summary |
+
+**As built** *(ui lane, 2026-12-01)*: `IStationFlow` (`Hrot.Presentation/Panels/Training/IStationFlow.cs`), `EndOfRunSummaries` (`Hrot.Editor.AiShared/Rules/`; the OPENING code moved, the rising-end DETECTION stays in `RulesBundle` because it reads the host's run choice — `RisingPlayersEnd`), `RulesHostServices.StationFlow`, `EditorTrainingStation : IStationFlow` (`OnEnded` empty), and the editor's `SelfTrainingStationFlow()` (seat 1, SELF mode, past Idle). Deviation: `RulesBundle.SummaryOpenings` is now the Live-start openings plus `EndOfRunSummaries.Openings` (same counts as before); Live STARTING stays in the bundle, as it is not an end. Rails: the 17 existing `ThePlayersSummaryOpensAtTheEndTests` / `TheRulesBundleTests` unchanged and green; NEW `CE4755_TheStationFlow_OwnsTheEnd_TheSummariesStayShut` (red-proved: the summaries also called ⇒ red). Commit: `git log -- Hrot/Engine/Hrot.Presentation/Panels/Training/IStationFlow.cs`.
+
+**Rails:** the existing `ThePlayersSummaryOpensAtTheEndTests` stay green unchanged. NEW: a host whose `StationFlow` returns a flow ⇒ at the end its
+`OnEnded` is called once and no summary window is focused. The editor adapter's `OnEnded` opens nothing.
+
 ## 20. Round 5 — starting self-training, the debrief per training type, the per-shot record, replay gizmos *(🔒 user, `2026-11-28`)*
 
 > *"how to initiate self training mode from editor's UI … i guess it is some sequence of idle cluster-state-machine mode screens which has its own

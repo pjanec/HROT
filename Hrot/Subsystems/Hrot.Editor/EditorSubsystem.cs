@@ -500,6 +500,16 @@ namespace Hrot.Editor
                 RecordingFile: () => _clusterHandlers?.RecordReplayController?.ActiveRecordingModule?.FilePath);   // ⭐ CE-4776 (§43 OS-5) — the host run's recording an episode attempt's window points into
         }
         private Hrot.Editor.Director.TrainingSeats? _trainingSeats;
+        private Hrot.Editor.Director.EditorTrainingStation? _trainingStation1;
+        /// <summary>⭐ CE-4755 (§19a.2 EP-3) — the station that owns the END of a run: seat 1's adapter, ONLY while its flow is in SELF mode and past Idle (an instructor-led editor keeps its Mission summary); else null.</summary>
+        private Hrot.UI.Common.Panels.IStationFlow? SelfTrainingStationFlow()
+            => _trainingSeats?.ExistingFlow(1) is { Mode: Hrot.Editor.Director.TrainingFlowMode.Self, State: not Hrot.Editor.Director.TrainingFlowState.Idle } ? TrainingStationOfSeat1() as Hrot.UI.Common.Panels.IStationFlow : null;
+        /// <summary>⭐ §19a — the port over seat 1's training flow; null until that flow exists (a non-training editor has none).</summary>
+        private Hrot.UI.Common.Panels.ITrainingStation? TrainingStationOfSeat1()
+        {
+            if (_trainingSeats?.ExistingFlow(1) is null) return null;
+            return _trainingStation1 ??= new Hrot.Editor.Director.EditorTrainingStation(_trainingSeats, 1, SpooledTrainingService, Staged ? PostToSim : null);
+        }
         private Action? _tickTrainingSeats;
         internal Hrot.Editor.DebugApi.DebugApiService? DebugApiServiceForTest => _debugApiService;
         // ⭐ L-2 / CE-4320 — CE-4240's "open Mission summary when the exercise ends" moved INTO the RulesBundle (RulesBundle.WatchTheRun): every host that composes it now does it, and on Live start too
@@ -5857,7 +5867,8 @@ namespace Hrot.Editor
                     return (w.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(sel).Value, w.HasComponent<EntityInfo>(sel) ? w.GetComponentRO<EntityInfo>(sel).ForceId : ForceId.Neutral);
                 },
                 GamePaletteEnabled: () => Hrot.Common.Infrastructure.HudFeatures.IsOn(_node?.Features, Hrot.Common.Infrastructure.HudFeatures.GamePalette),
-                Actions: () => HostActions));   // ⭐ CE-4308 — the map menu's rule entries (silent-default rule: the editor holds them)
+                Actions: () => HostActions,   // ⭐ CE-4308 — the map menu's rule entries (silent-default rule: the editor holds them)
+                StationFlow: SelfTrainingStationFlow));   // ⭐ CE-4755 (§19a.2 EP-3) — the end of a run is the station flow's own T6 while seat 1 self-trains
             _rulesWindow = rules.Rules; _rulesBundle = rules;
             Fdp.Toolkit.Runner.UiBundleHost.Compose(new Fdp.Toolkit.Runner.IUiBundle[] { rules }, new Fdp.Toolkit.Runner.UiBundleContext(windowManager));
 
@@ -6249,6 +6260,10 @@ namespace Hrot.Editor
                 windowManager.StatusBar.RegisterSection(
                     "msg_log_notify", sortOrder: 90, msgLogSection.Render);
             }
+
+            // ⭐ docs/designs/training/DESIGN_Trainee_Training_And_Assessment.md §19a — the trainee station's pages, drawn through the port over seat 1's flow.
+            //   ⛔ never creates a seat to draw: with no seat-1 flow the section draws nothing and allocates nothing.
+            Hrot.UI.Common.Panels.TrainingStationScreens.Register(windowManager.StatusBar, TrainingStationOfSeat1, () => _rulesBundle?.TraineeDebrief);   // SS-5: the debrief body is the existing trainee debrief
         }
 
         /// <inheritdoc/>

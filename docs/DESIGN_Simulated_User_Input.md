@@ -391,7 +391,7 @@ scenario and (later) the replay; a headless host REFUSES the row through `IVerif
 
 | built | file |
 |---|---|
-| grammar: `{"ui": {"hud" \| "hudKey" \| "key" \| "imgui": name}}` · `{"ui": {"click": {x, y}}}` · `{"ui": {"menu": {who, item}}}`; top-level `"windowed": true`, REQUIRED with a ui row | `ScenarioChecks.cs` (`UiAction`, `UiActionOf`, `Windowed`) |
+| grammar: `{"ui": {"hud" \| "hudKey" \| "key" \| "imgui": name}}` (⭐ `imgui` also takes `"type": text, "enter": bool` — typing into the field, via `TypeImGui`) · `{"ui": {"click": {x, y}}}` · `{"ui": {"menu": {who, item}}}`; top-level `"windowed": true`, REQUIRED with a ui row | `ScenarioChecks.cs` (`UiAction`, `UiActionOf`, `Windowed`) |
 | the verifier applies it on the UI frame; a menu row's unit resolved by name; a refusal is a problem | `ScenarioVerification.ApplyUi`, `IVerifyWorld.Ui` (default: *"this host draws no UI (headless)"*) |
 | the editor runs it through the `/ui` handlers | `EditorVerifyWorld.Ui` → `DebugApiService.RunUiAction` |
 | the regression script routes `windowed` scenarios to a windowed editor under xvfb (`$OUT/windowed`) | `scripts/scenario-regression.sh` |

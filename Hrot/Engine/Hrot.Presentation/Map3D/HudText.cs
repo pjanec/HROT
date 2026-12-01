@@ -75,7 +75,9 @@ public static class HudText
         try
         {
             var bytes = EmbeddedFontResources.GetFontAwesomeSolidTtfBytes();
-            int[] cps = { 0xf06e, 0xf1e5, 0xf05b, 0xf03d, 0xf135, 0xf245 };
+            var list = new System.Collections.Generic.List<int> { 0xf06e, 0xf1e5, 0xf05b, 0xf03d, 0xf135, 0xf245 };
+            foreach (var g in Hrot.UI.Common.Rules.IndicatorIcons.Glyphs) if (!list.Contains(char.ConvertToUtf32(g, 0))) list.Add(char.ConvertToUtf32(g, 0));   // ⭐ CE-4754 — the indicator icons
+            int[] cps = list.ToArray();
             var font = Raylib.LoadFontFromMemory(".ttf", bytes, BakeSize, cps, cps.Length);
             if (font.Texture.Id == 0) return null;
             Raylib.SetTextureFilter(font.Texture, TextureFilter.Bilinear);

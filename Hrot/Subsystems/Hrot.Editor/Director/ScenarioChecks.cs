@@ -80,6 +80,11 @@ namespace Hrot.Editor.Director
         public string Frame { get; init; } = "world";
         /// <summary>⭐ <c>CE-4774</c> <c>heading</c> — the do-row / anchor / expectation whose time the turn is measured FROM.</summary>
         public string? Since { get; init; }
+        /// <summary>⭐⭐ CE-4754 <c>hud</c>: <c>"element": "hud.own-evaluation"</c> — read the PLAYER HUD's element (the rows <c>PlayerHudLayer.Compose</c> builds for the man the
+        /// source station drives — the same model the HUD draws) instead of a device's HUD run: <c>count</c> = its rows, <c>text</c> = a row's <c>"&lt;name&gt; &lt;value&gt;"</c>.</summary>
+        public string? Element { get; init; }
+        /// <summary>⭐ CE-4754 — the Player-HUD elements a <c>hud</c> cue may read.</summary>
+        public static readonly IReadOnlyList<string> HudElements = new[] { Hrot.Common.Infrastructure.HudFeatures.OwnEvaluation };
         /// <summary>⭐ S1e-2 <c>hud</c>: <c>"text": [op, value]</c> — some text of the run compares (<c>contains</c> …).</summary>
         public (string Op, JsonNode? Value)? Text { get; init; }
         /// <summary>⭐ S1e-2 <c>hud</c>: <c>"count": [op, n]</c> — the run's primitive count compares (<c>[">", 0]</c>: the view shows the source's HUD).</summary>
@@ -288,7 +293,7 @@ namespace Hrot.Editor.Director
     /// ⭐ CE-1996 / TI-4 (DESIGN_Simulated_User_Input §8 / §11) — a <c>ui</c> do-row: exactly one of
     /// <c>{"hud":"POWER"}</c> (click the bound device's HUD button by name) · <c>{"hudKey":"POWER"}</c> (its hotkey) · <c>{"key":"B"}</c> (a key press on the window) ·
     /// <c>{"click":{"x":…,"y":…}}</c> (a click on the map, window pixels) · <c>{"menu":{"who":"Observer","item":"Possess (FPS)"}}</c> (the unit's own map menu) ·
-    /// <c>{"imgui":"Window/Label"}</c> (an ImGui widget by its ID path) · ⭐ SD-S7 R-1: <c>{"button":"left"}</c> (a click of that mouse button where the pointer IS — a
+    /// <c>{"imgui":"Window/Label"}</c> (an ImGui widget by its ID path; ⭐ with <c>"type":"text"</c> and optionally <c>"enter":true</c> the text is TYPED into that field — the <c>/ui/imgui/type</c> route's code) · ⭐ SD-S7 R-1: <c>{"button":"left"}</c> (a click of that mouse button where the pointer IS — a
     /// person's LMB without guessing window pixels; the weapon device's trigger in the station's WEAPON mode).
     /// </summary>
     public sealed record UiAction
@@ -299,6 +304,10 @@ namespace Hrot.Editor.Director
         public string Value { get; init; } = "";
         /// <summary><c>menu</c>: the unit by name.</summary>
         public string? Who { get; init; }
+        /// <summary>⭐ <c>imgui</c> only: the text TYPED into the field the path names (it is activated first) — null = a plain activation (a click).</summary>
+        public string? Type { get; init; }
+        /// <summary>⭐ <c>imgui</c> with <see cref="Type"/>: press Enter after the text.</summary>
+        public bool Enter { get; init; }
         /// <summary><c>click</c>: window pixels.</summary>
         public float X { get; init; }
         public float Y { get; init; }
@@ -586,9 +595,20 @@ namespace Hrot.Editor.Director
         private static UiAction? UiActionOf(JsonNode n, string where, List<string> problems)
         {
             if (n is not JsonObject o) { problems.Add($"{where}: ui is an object"); return null; }
-            foreach (var (k, _) in o) if (k is not ("hud" or "hudKey" or "key" or "click" or "button" or "menu" or "imgui")) problems.Add($"{where}: ui: unknown key '{k}'");
-            if (o.Count != 1) { problems.Add($"{where}: ui: exactly one of hud, hudKey, key, click, button, menu, imgui"); return null; }
-            var (kind, v) = o.First();
+            foreach (var (k, _) in o) if (k is not ("hud" or "hudKey" or "key" or "click" or "button" or "menu" or "imgui" or "type" or "enter")) problems.Add($"{where}: ui: unknown key '{k}'");
+            // ⭐ type / enter are not a kind: they go WITH an imgui row (text into the widget it names)
+            var kinds = o.Where(kv => kv.Key is not ("type" or "enter")).ToList();
+            if (kinds.Count != 1) { problems.Add($"{where}: ui: exactly one of hud, hudKey, key, click, button, menu, imgui"); return null; }
+            var (kind, v) = kinds[0];
+            if ((o.ContainsKey("type") || o.ContainsKey("enter")) && kind != "imgui") { problems.Add($"{where}: ui: type and enter go with imgui only"); return null; }
+            if (kind == "imgui" && (o.ContainsKey("type") || o.ContainsKey("enter")))
+            {
+                if (o["type"] is not JsonValue tv || !tv.TryGetValue<string>(out var typed) || typed.Length == 0) { problems.Add($"{where}: ui: imgui type is the text to type (enter needs a type)"); return null; }
+                bool enter = false;
+                if (o["enter"] is { } en && !(en is JsonValue ev && ev.TryGetValue<bool>(out enter))) { problems.Add($"{where}: ui: enter is true or false"); return null; }
+                if (v is JsonValue pv && pv.TryGetValue<string>(out var path) && !string.IsNullOrWhiteSpace(path)) return new UiAction { Kind = kind, Value = path, Type = typed, Enter = enter };
+                problems.Add($"{where}: ui: imgui is a name"); return null;
+            }
             string? Text(JsonNode? x) => x is JsonValue jv && jv.TryGetValue<string>(out var t) && !string.IsNullOrWhiteSpace(t) ? t : null;
             switch (kind)
             {
@@ -1039,7 +1059,7 @@ namespace Hrot.Editor.Director
             bool dead = false, upright = false, fighting = false; int men = 2;
             string? truth = null, metric = null; bool squad = false, through = true;   // ⭐ CE-2476
             string? frame = null, since = null;   // ⭐ CE-4774 — heading
-            string? memory = null, source = null; (string, JsonNode?)? text = null, count = null;   // ⭐ S1e-2
+            string? memory = null, source = null, element = null; (string, JsonNode?)? text = null, count = null;   // ⭐ S1e-2 · CE-4754 element
             double forSeconds = 0d;
             var also = new List<(string, string, JsonNode?)>();
             int elements = 1;
@@ -1059,6 +1079,10 @@ namespace Hrot.Editor.Director
                     case "memory": memory = v?.ToString(); break;                 // ⭐ S1e-2 — a [UnitMemory] struct by name
                     case "field": path = v?.ToString(); break;                    // ⭐ S1e-2 — its field (the memory row's wording)
                     case "source": source = v?.ToString(); break;                 // ⭐ S1e-2 — hud
+                    case "element":                                                // ⭐ CE-4754 — hud: a Player-HUD element by its feature id
+                        element = v?.ToString();
+                        if (element is not { } el || !CheckCue.HudElements.Contains(el)) problems.Add($"{where}: element is one of {string.Join(" ", CheckCue.HudElements)}");
+                        break;
                     case "frame": frame = v?.ToString(); break;                   // ⭐ CE-4774 — heading: mount | world
                     case "since": since = v?.ToString(); break;                   // ⭐ CE-4774 — heading: the named time the turn counts from
                     case "text" or "count":                                       // ⭐ S1e-2 — hud: [op, value]
@@ -1228,7 +1252,7 @@ namespace Hrot.Editor.Director
             if (where_.Count > 0 && on == "field" && !(path ?? "").Contains(".*.", StringComparison.Ordinal)) problems.Add($"{where}: where on a field cue filters the elements of a path with a * part");
             if (hit != null && on != "shot") problems.Add($"{where}: hit belongs to a shot cue");
             return new CheckCue { Spec = parsed, Where = where_, Hit = hit, Path = path, Op = op, Value = value, Quantifier = quantifier, Elements = elements, Side = side, From = from, To = to, Margin = margin, M = m, Building = building, Dead = dead, Upright = upright, Also = also, For = forSeconds, Fighting = fighting, Men = men,
-                                 Truth = truth, Metric = metric, Squad = squad, Through = through, Memory = memory, Source = source, Text = text, Count = count, Frame = frame ?? "world", Since = since };
+                                 Truth = truth, Metric = metric, Squad = squad, Through = through, Memory = memory, Source = source, Element = element, Text = text, Count = count, Frame = frame ?? "world", Since = since };
         }
     }
 }

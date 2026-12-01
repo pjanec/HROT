@@ -1,15 +1,38 @@
 <!--STATUS
-state: LIVE — running HANDOFF_Coordinator_To_Ui_Bug_Queue.md under PROTOCOL_Autonomous_Lanes.md
-updated: 2026-11-19
+state: LIVE — idle, waiting for a handoff (queue 3 done)
+updated: 2026-12-02
 current-answer: §1
 -->
 
 # STATUS — ui, the queue
 
-self-wake-up: `ui self-wake-up` (trig_0141R92G1qK6SHY6mh3nnMms, hourly) — KEPT (R-4292); its message is §1a's text verbatim (set 2026-11-18 12:04).
+self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, into session_01LUo7ZUvjqJtXwv1B39x11y) — created 2026-12-01 21:15 (the 2026-11-18 one no longer exists); KEPT (R-4292).
 
 ## 1. Now
-working — ⭐ the DRAGON (CE-4634 D-4, user `2026-11-19`: *"the 3D map visualization for the dragon and his dragon breath. And the passengers riding it"*): the 3-D look, the wingbeat bob and the sounds BUILT `2026-11-19` (DESIGN_Dragon §8, `DragonModelRail`, `AudioTests.Dragon`); next its 2-D symbol. · ⭐ the ui lane owns ALL of thermal (user, `2026-11-19`: *"You are the only one doing thermal"*). CE-1985 DONE `2026-11-19` (+ scenarios `sv-night-and-heat`, `th-vehicle-left-warm-spot`); CE-1987 DONE `2026-11-19` (R-1058, the AI sensor on °C contrast). Then CE-1990 scene lights and CE-1991 the cigarette ember (R-1057, user-approved `2026-11-19`); last: CE-1984 night vision + CE-1989 F4 DONE `2026-11-19`.
+idle — waiting for a handoff (`2026-12-02`). Queue 3 is DONE: CE-11086, CE-4754, CE-4755 — report
+[NOTE_Ui_To_Coordinator_Training_Station_Screens_Done.md](NOTE_Ui_To_Coordinator_Training_Station_Screens_Done.md). Checked every lane for new
+`To_Ui` work: only `NOTE_IgClient_To_Ui_Breach_Cause.md` (2026-11-25), ALREADY answered (CE-11054,
+`NOTE_Ui_To_IgClient_Breach_Cause_And_World_Place.md`). The self-wake-up stays (R-4292).
+
+⭐ **Sonnet worker** (CLAUDE.md SONNET DELEGATION): agent id `afbef756cab1826e0`, warm, idle — reuse it by SendMessage for the next build task.
+
+### Queue 3 — 2026-12-01 overnight (HANDOFF_Coordinator_To_UI_Training_Station_Screens.md + the unreal-ig thermal handoff)
+
+| row | state | sha | rail | scenario |
+|---|---|---|---|---|
+| CE-11086 thermal running gear + exposed skin | DONE | `b9e34732b3` | `ThermalSceneTests.CE11086_*` (red-proved), SensorViewFrameRail 16/0 xvfb | n/a (no sim change) |
+| CE-4754 step 1 — the design (trainee §19a) | DONE | `75848f6afa` · `4d8996d7e9` | n/a | n/a |
+| CE-4754 ① IndicatorBars + HUD T5 bars | DONE (scenario run pending — waits for the worker's builds) | `a098d70814` | `PlayerHudTests.CE4754_*` (cs-CZ, 0 B); HudFeaturesAreWired ×2 red PRE-EXISTING (`a7a0cb4fe1`, unreal-ig) | `tr-nav-hud` (new) — TODO run |
+| CE-4754 ② ITrainingStation + editor adapter + T1 | DONE (worker task 1, reviewed) | `d654aaddc8` | `TrainingStationScreensFrameRail.T1_*` (red-proved, xvfb, 0 B) · `TheTrainingFlowTests.Station_Port_*` | |
+| CE-4754 ③a pages T2 + T3 | DONE (worker task 2, reviewed; T3 matches the mockup) | `d4854db9ad` | `TrainingStationScreensFrameRail.T2_*` (red-proved, cs-CZ, 0 B) | |
+| CE-4754 ③b pages T4 + T6 (+ the flow's debrief preview, cross-lane) | DONE (worker task 3, reviewed) | `01947189f9` | `T4_*` · `T6_*` (red-proved, 0 B) · `Station_Debrief_HasAPreview_*` | |
+| CE-4754 ③c page T7 | DONE (worker task 4, reviewed) | `bed375e11e` | `T7_Progress_*` (red-proved, cs-CZ, 0 B) | |
+| CE-4755 the ended phase (IStationFlow, EndOfRunSummaries) | DONE (worker task 4, reviewed: behaviour unchanged) | `bed375e11e` | `ThePlayersSummaryOpensAtTheEndTests` 17/0 unchanged + `CE4755_TheStationFlow_OwnsTheEnd_*` (red-proved) | |
+| CE-4754 ④a scenarios | DONE (worker task 5) | `e11b0eb50e` | n/a | `tr-nav-hud` 6/6 PASS (first run, no fix needed) · `tr-nav-go` 6/6 · `tr-nav-give-up` 6/6 · `tr-station-screens` (windowed: T2 Train → T3 N-1 → Open briefing → T4 Start through the real screens) 5/5 PASS |
+| CE-4754 ④b the ui row TYPES (grammar) + log-in through the T1 fields + a bad-PIN scenario | DONE (worker task 6) | `e5bcf665b3` | `ScenarioChecksTests.CE1996_AnImguiUiRow_CanType_*` (red-proved) 68/0 | `tr-station-screens` 5/5 (typed log-in) · `tr-station-screens-bad-pin` 3/3 · `tr-nav-hud` 6/6 |
+| CE-4754 / CE-4755 close-out | DONE | `f72f1f12fa` | n/a | n/a |
+| CE-4754 ③ pages T1–T4, T6, T7 | TODO | | frame rails per mockup | |
+| CE-4754 ④ windowed ui-row scenario | TODO | | | |
 
 ## 2. The queue (in order)
 

@@ -620,6 +620,17 @@ press **B** (Shift+B back) to bind your view to each device he operates, then cl
   `dv-ltd-linked` (into the designator)
 - **Stacked devices:** a device mounted on another turns with it — one look drives both. ▶ ✅ `dv-stacked-devices`
 
+**The trainee station screens** *(trainee design §19 / §19a, ui — CE-4754 / CE-4755)*
+- **Self-training through the real screens:** log in with military id + PIN (T1, a wrong PIN refused with the service's reason), the skill areas
+  (T2, the proficiency bar), the plan with its ★ recommendation and locked steps (T3), the briefing with how he is judged (T4), the debrief after
+  every run with the proficiency change, Repeat · Next (T6), and his weekly progress with indicator trends (T7) — one set of screens over a port
+  (`ITrainingStation`), drawn by the editor's station today. ▶ ✅ `tr-station-screens` (windowed: typed log-in → Train → N-1 → Open briefing →
+  Start) · ✅ `tr-station-screens-bad-pin`
+- **The HUD indicator bars** (T5): his evaluation macro's `hud: true` indicators as ICON · name · bar · value, top-left, coloured green → orange → red
+  between their GOOD and BAD marks — the same bar rule on the screens. ▶ ✅ `tr-nav-hud`
+- **The end of a run has ONE owner per station** (`IStationFlow.OnEnded`): a self-training station's own debrief, else the end-of-run summaries as
+  before. ▶ ✅ `ThePlayersSummaryOpensAtTheEndTests` unchanged
+
 **The rifle device** *(SD-S7, backend — CE-4783 / CE-4784)*
 - **A trainee's rifle, through the whole chain:** the device has a TRIGGER and a MODE lever (SAFE · SINGLE · AUTO); its view opens in WEAPON mode
   (the mouse aims, LMB is the trigger, P switches to POINT); the man's own brain fires HIS rifle along the device's bore line as a HUMAN shot — no

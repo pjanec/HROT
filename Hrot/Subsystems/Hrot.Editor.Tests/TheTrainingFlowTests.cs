@@ -10,6 +10,7 @@ using Hrot.Common;
 using Hrot.Editor.Director;
 using Hrot.Gameplay;
 using Hrot.Training.Contracts;
+using Hrot.UI.Common.Panels;
 using Xunit;
 
 namespace Hrot.Editor.Tests;
@@ -88,6 +89,70 @@ public sealed class TheTrainingFlowTests
     {
         Assert.True(editor.NodeForTest!.EntityMap.TryGetEntity(flow.ManNetId, out var man));
         return man;
+    }
+
+    /// <summary>⭐ §19 T6 / §19a — the scenario path's debrief PREVIEW and the queued choice: once an attempt is judged (here: given up) the flow's <c>Preview</c> fills from the service (asked once, its own polled task), and the port's
+    /// <c>CloseAndChoose(step)</c> closes the debrief and — back at Choosing — chooses that step once: the flow ends in Briefing of it (Repeat). A new attempt clears the preview.</summary>
+    [Fact(Timeout = 300_000)]
+    public void Station_Debrief_HasAPreview_And_CloseAndChoose_Repeats()
+    {
+        var editor = NewEditor();
+        try
+        {
+            var flow = SelfRun(editor);
+            var station = new EditorTrainingStation(editor.TrainingSeats, 1, () => editor.TrainingHost!.Service);
+            Frames(editor, () => flow.AttemptStarted, "the attempt started", () => Where(flow));
+            Assert.Null(flow.Preview);
+            Assert.Null(flow.GiveUp());
+            Frames(editor, () => flow.State == TrainingFlowState.Debriefing, "debriefing", () => Where(flow));
+            Frames(editor, () => flow.Preview is not null, "the preview", () => Where(flow));
+            Assert.Same(flow.Preview, station.Preview);
+            Assert.NotNull(station.Briefing);   // the step he chose stays for the debrief to name
+            Assert.Null(station.CloseAndChoose(StepId));
+            Frames(editor, () => { _ = station.Snapshot; return flow.State == TrainingFlowState.Briefing; }, "back in the briefing of the same step", () => Where(flow));
+            Assert.Equal(StepId, station.Briefing!.Step.Step);
+            Assert.Equal(StationScreenState.Briefing, station.Snapshot!.State);
+            Assert.Null(flow.Start());
+            Assert.Null(flow.Preview);   // cleared when the next attempt starts
+        }
+        finally { editor.Shutdown(); }
+    }
+
+    /// <summary>⭐ §19a (SS-1…SS-6) — the station screens' PORT over seat 1's flow: <c>EditorTrainingStation</c> maps Idle, its <c>LogIn</c> reaches the flow (the flow leaves Idle for Choosing), and entering Choosing starts the one read of the service (areas arrive). It never makes a seat.</summary>
+    [Fact(Timeout = 300_000)]
+    public void Station_Port_MapsIdle_And_LogInReachesTheFlow()
+    {
+        var editor = NewEditor();
+        try
+        {
+            var seats = editor.TrainingSeats;
+            var station = new EditorTrainingStation(seats, 1, () => editor.TrainingHost!.Service);
+            Assert.Null(station.Snapshot);   // no flow yet ⇒ nothing (and no seat made by asking)
+            Assert.Equal(0, seats.Count);
+            seats.Bind(1, Station);
+            var flow = seats.FlowOf(1);
+            Assert.Equal(StationScreenState.Idle, station.Snapshot!.State);
+            Assert.Equal(TrainingStationMode.None, station.Snapshot!.Mode);
+            Assert.Null(station.Areas);
+            Assert.Null(station.LogIn("DEV-001", "000000"));
+            Frames(editor, () => flow.State == TrainingFlowState.Choosing, "logged in", () => Where(flow));
+            Assert.Equal(StationScreenState.Choosing, station.Snapshot!.State);
+            Assert.Equal(TrainingStationMode.Self, station.Snapshot!.Mode);
+            Frames(editor, () => station.Areas is not null, "the areas read", () => Where(flow));
+            // T3: ShowArea reads THAT area's offer (replacing the first area's)
+            var areas = station.Areas!;
+            if (areas.Length > 0)
+            {
+                string area = areas[^1].Area;
+                station.ShowArea(area);
+                Frames(editor, () => station.OfferArea == area && station.Offer is not null, "the offer of " + area, () => Where(flow));
+            }
+            Assert.Null(station.LogOut());
+            Frames(editor, () => flow.State == TrainingFlowState.Idle, "logged out", () => Where(flow));
+            Assert.Equal(StationScreenState.Idle, station.Snapshot!.State);
+            Assert.Null(station.Areas);   // the next trainee never sees his data
+        }
+        finally { editor.Shutdown(); }
     }
 
     /// <summary>FL-2 / FL-3 (instructor-led) — the scenario is Live, a check-in for station 1 arrives ⇒ the flow spawns him: <c>TraineeOf</c>, possessed by station 1's seat, an attempt started under the load's run.</summary>

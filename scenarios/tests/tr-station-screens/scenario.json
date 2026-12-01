@@ -1,0 +1,13 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "test-town",
+    "description": "What: the trainee station's SCREENS driven by a person's own input (ui rows, the real UI): station 1 is bound, then the military id and the PIN are TYPED into the T1 fields, the T2 page's Train button on the navigation area, the N-1 row of T3, Open briefing and the T4 Start are clicked by their ImGui ids, and the flow runs the step; the run is then given up and the debrief closed. Judge: the flow is choosing after the typed log-in, briefing after Open briefing, running after Start, and back at the step list after the debrief closes."
+  },
+  "entities": {}
+}

@@ -1,0 +1,56 @@
+using Hrot.Training.Contracts;
+
+namespace Hrot.UI.Common.Panels;
+
+/// <summary>Where a station's training flow stands, in the screens' own words (the editor adapter maps its <c>TrainingFlowState</c> onto it by name).</summary>
+public enum StationScreenState { Idle, Choosing, Briefing, Loading, WaitingLive, Spawning, Running, Debriefing, Saving, Unloading, OnSite }
+
+/// <summary>How the trainee arrived: logged in at the station (<see cref="Self"/>) or checked in by the instructor's scenario (<see cref="InstructorLed"/>).</summary>
+public enum TrainingStationMode { None, Self, InstructorLed }
+
+/// <summary>The verdict the flow built, as the debrief page shows it.</summary>
+public sealed record StationVerdictView(Outcome Outcome, double Score, bool Recorded, string? SaveNote);
+
+/// <summary>What the station screens need of the flow's snapshot — immutable; a new instance only when something in it changed.</summary>
+public sealed record TrainingFlowView(StationScreenState State, TrainingStationMode Mode, string? Trainee, string LastRefusal, StationVerdictView? Verdict);
+
+/// <summary>
+/// ⭐ 📄 docs/designs/training/DESIGN_Trainee_Training_And_Assessment.md §19a (SS-1…SS-6) — the PORT the trainee-station screens draw through, as <c>IDeployFlow</c> is the deploy screen's.
+/// The screens hold NO training logic: every value is the flow's snapshot or a read of the service; a verb answers null when accepted, else why not. Read-only data members are null
+/// while a read is pending (or no session). Editor adapter: <c>Hrot.Editor.Director.EditorTrainingStation</c>.
+/// </summary>
+public interface ITrainingStation
+{
+    /// <summary>The flow's picture (cheap: cached until something changes).</summary>
+    TrainingFlowView? Snapshot { get; }
+    /// <summary>The skill areas of the trainee's plan (null while the read is pending).</summary>
+    AreaOverview[]? Areas { get; }
+    /// <summary>What to do next in the first area (null while pending).</summary>
+    Offer? Offer { get; }
+    /// <summary>The area whose offer <see cref="Offer"/> holds (null while a read is pending).</summary>
+    string? OfferArea { get; }
+    /// <summary>The weekly history of <see cref="HistoryArea"/> (T7); null while the read is pending.</summary>
+    ProgressHistory? History { get; }
+    /// <summary>The area <see cref="History"/> is for (null while pending).</summary>
+    string? HistoryArea { get; }
+    /// <summary>Asks for the last 12 weeks of <paramref name="area"/> by week (T7): ONE read replaces <see cref="History"/>.</summary>
+    void ShowHistory(string area);
+    /// <summary>Asks for the offer of <paramref name="area"/> (T3): ONE read replaces <see cref="Offer"/>; <see cref="OfferArea"/> says which area it is for once it arrives.</summary>
+    void ShowArea(string area);
+    /// <summary>The briefing of the step he chose (null before one is chosen).</summary>
+    Briefing? Briefing { get; }
+    /// <summary>His progress (null while pending).</summary>
+    ProgressSnapshot? Progress { get; }
+
+    string? LogIn(string militaryId, string pin);
+    string? LogOut();
+    string? Choose(string stepId);
+    string? Back();
+    string? Start();
+    string? GiveUp();
+    string? CloseDebrief();
+    /// <summary>What the attempt changes in his progress (T6); null until the service answers, or when none was asked.</summary>
+    AttemptPreview? Preview { get; }
+    /// <summary>Repeat / Next: close the debrief, and once the flow is back at Choosing, choose <paramref name="stepId"/> (one queued choice; the flow has no such verb). Null when the close was accepted.</summary>
+    string? CloseAndChoose(string stepId);
+}
