@@ -183,7 +183,7 @@ public sealed partial class TrainingStationScreens
         Probe.CardCount = _cards.Length;
         // "My progress" (T7) — the link is drawn; the page comes later
         ImGui.SetCursorScreenPos(new Vector2(x0 + 16f, cy + 4f));
-        ImGui.InvisibleButton("##ts_progress", new Vector2(120f, 20f));
+        if (ImGui.InvisibleButton("##ts_progress", new Vector2(120f, 20f))) OpenProgress();
         Probe.ProgressLink = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
         dl.AddText(new Vector2(x0 + 16f, cy + 6f), U32(Blue), Fa.ChartLine);
         Txt_(dl, 12.5f, x0 + 36f, cy + 6f, Info, "My progress"); Say("My progress");
@@ -244,6 +244,9 @@ public sealed partial class TrainingStationScreens
         Txt_(dl, 16f, x0 + 40f, top + 8f, Txt, name); Say(name);
         float nw = ImGui.CalcTextSize(name).X * (16f / ImGui.GetFontSize());
         if (card is not null) { ChipAt(dl, x0 + 52f + nw, top + 8f, card.Level, Green); Say(card.Level); }
+        ImGui.SetCursorScreenPos(new Vector2(x0 + w - 16f - 130f - 106f, top + 6f));
+        if (ImGui.Button(Fa.ChartLine + "  My progress##ts_prog3", new Vector2(100f, 24f))) OpenProgress();
+        Probe.ProgressLink = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
         ImGui.SetCursorScreenPos(new Vector2(x0 + w - 16f - 130f, top + 6f));
         if (ImGui.Button(BackButtonId, new Vector2(130f, 24f))) BackToAreas();
         Probe.BackButton = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax()); Say("Back to areas");

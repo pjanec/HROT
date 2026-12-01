@@ -19,6 +19,8 @@ public sealed class TrainingStationProbe
     public string? Screen;
     public readonly List<AreaCardProbe> Cards = new(8); public int CardCount;
     public readonly List<StepRowProbe> Rows = new(48); public int RowCount;
+    // T7
+    public readonly List<TrendRowProbe> Trends = new(8); public int TrendCount, ChartPoints, MedalCount; public readonly List<int> MedalWeeks = new(4); public bool ReadyLine, EmptyShown; public float ReadyY;
     public (Vector2 Min, Vector2 Max) OpenBriefingButton, BackButton, ProgressLink, ListRect;
     // T4
     public readonly List<JudgedRowProbe> Judged = new(8); public int JudgedCount; public bool StartDisabled, GateShown; public (Vector2 Min, Vector2 Max) StartButton;
@@ -113,9 +115,9 @@ public sealed partial class TrainingStationScreens : IDisposable
         var view = st?.Snapshot;
         if (view is null) return;
         if (view.State != StationScreenState.Idle) { _tried = false; _verbRefusal = null; _focusId = true; }
-        else _area = null;   // logged out: the next trainee starts at the areas
+        else { _area = null; _progress = false; }   // logged out: the next trainee starts at the areas
         if (view.State == StationScreenState.Idle && view.Mode != TrainingStationMode.InstructorLed) DrawLogIn(view);
-        else if (view.State == StationScreenState.Choosing) DrawChoosing(st!, view);
+        else if (view.State == StationScreenState.Choosing) { if (_progress) DrawProgress(st!, view); else DrawChoosing(st!, view); }
         else if (view.State == StationScreenState.Briefing) DrawBriefing(st!, view);
         else if (view.State is StationScreenState.Debriefing or StationScreenState.Saving) DrawDebrief(st!, view);
     }

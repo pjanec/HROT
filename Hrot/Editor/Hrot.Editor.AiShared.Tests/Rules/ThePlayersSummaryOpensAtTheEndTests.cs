@@ -33,7 +33,7 @@ public sealed class ThePlayersSummaryOpensAtTheEndTests
         public readonly Fdp.Presentation.WindowManager.WindowManager Windows = new(new Fdp.Presentation.Icons.IconAtlas(nint.Zero, 1, 1, 16f));
         private Entity _result; private int _next = 100;
 
-        public Rig(ClusterState state, Func<string, bool>? featureOn, bool game)
+        public Rig(ClusterState state, Func<string, bool>? featureOn, bool game, Hrot.UI.Common.Panels.IStationFlow? stationFlow = null)
         {
             World.RegisterComponent<ExerciseResult>(); World.RegisterComponent<NetworkIdentity>(); World.RegisterComponent<EntityInfo>(); World.RegisterComponent<ObjectiveStatus>(); World.RegisterComponent<ObjectiveLinks>();
             _result = World.CreateEntity(); World.AddComponent(_result, new ExerciseResult { Phase = ExercisePhase.Running });
@@ -43,7 +43,7 @@ public sealed class ThePlayersSummaryOpensAtTheEndTests
             Facade.AttachRunChoice(null);
             Hear(state);
             Bundle = new RulesBundle(new RulesHostServices(World: () => World, TimelineSource: () => null, Cursor: () => null, IdPrefix: "p_", Perspective: "Player", Colour: System.Numerics.Vector4.One,
-                SelectEntity: _ => { }, ShowOnMap: _ => { }, Seat: () => Seat.Player, TimeTransport: () => Facade, TraineeOnly: true, FeatureOn: featureOn));
+                SelectEntity: _ => { }, ShowOnMap: _ => { }, Seat: () => Seat.Player, TimeTransport: () => Facade, TraineeOnly: true, FeatureOn: featureOn, StationFlow: stationFlow is null ? null : () => stationFlow));
             Bundle.RegisterInto(new Fdp.Toolkit.Runner.UiBundleContext(Windows));
         }
 
@@ -144,5 +144,25 @@ public sealed class ThePlayersSummaryOpensAtTheEndTests
         for (int i = 0; i < 5; i++) r.Frame();
         Assert.False(r.Facade.RunChoice!.LiveEnded);
         Assert.False(r.Bundle.GameSummary.IsOpen); Assert.False(r.Bundle.TraineeDebrief.IsOpen); Assert.Equal(0, r.Bundle.SummaryOpenings);
+    }
+
+    private sealed class FakeFlow : Hrot.UI.Common.Panels.IStationFlow { public int Ended; public void OnEnded() => Ended++; }
+
+    /// <summary>⭐ CE-4755 (§19a.2 EP-1 / EP-3) — a host that composes a STATION FLOW gives it the end: its <c>OnEnded</c> is called ONCE at the exercise end and no summary opens (<c>SummaryOpenings</c> does not grow, no window is
+    /// focused); closing nothing, frames after the end call it no more. Without a flow the same rig opens the game summary (the test above).
+    /// 🔴 Red-proof: the summaries called even when a flow is given ⇒ <c>SummaryOpenings</c> is 1 and the game summary opens.</summary>
+    [Fact]
+    public void CE4755_TheStationFlow_OwnsTheEnd_TheSummariesStayShut()
+    {
+        var flow = new FakeFlow();
+        var r = new Rig(ClusterState.OperatingLive, AllOn, game: true, stationFlow: flow);
+        for (int i = 0; i < 3; i++) r.Frame();
+        Assert.Equal(0, flow.Ended);
+        r.SetPhase(ExercisePhase.Ended);
+        for (int i = 0; i < 5; i++) r.Frame();
+        Assert.True(r.Facade.RunChoice!.LiveEnded);
+        Assert.Equal(1, flow.Ended);                                         // once per end
+        Assert.Equal(0, r.Bundle.SummaryOpenings);
+        Assert.False(r.Bundle.GameSummary.IsOpen); Assert.False(r.Bundle.TraineeDebrief.IsOpen);
     }
 }

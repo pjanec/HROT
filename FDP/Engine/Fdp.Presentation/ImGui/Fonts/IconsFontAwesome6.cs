@@ -151,6 +151,7 @@ public static class IconsFontAwesome6
     public const string ChartLine           = "\uf201"; // my progress
     public const string Video               = "\uf03d"; // drone operation
     public const string CircleMinus         = "\uf056"; // an aborted run
+    public const string Medal               = "\uf5a2"; // a level proven
     public const string GroundVehicle       = "\uf5e4"; // ground vehicles
     public const string Plane               = "\uf072"; // aircraft
     public const string PenToSquare         = "\uf044"; // edit terrain

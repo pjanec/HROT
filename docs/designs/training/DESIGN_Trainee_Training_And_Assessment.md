@@ -756,6 +756,8 @@ summaries stay shut and T6 is the end.
 | EP-2 | ⭐ `EndOfRunSummaries` is the CURRENT code moved verbatim (the Mission-summary focus on start / end, the Player's profile rule) | behaviour unchanged = Q-35's acceptance |
 | EP-3 | ⭐ the editor's `StationFlow` is its `EditorTrainingStation` only while seat 1's flow is in SELF mode and past Idle; otherwise null | an instructor-led editor keeps its Mission summary |
 
+**As built** *(ui lane, 2026-12-01)*: `IStationFlow` (`Hrot.Presentation/Panels/Training/IStationFlow.cs`), `EndOfRunSummaries` (`Hrot.Editor.AiShared/Rules/`; the OPENING code moved, the rising-end DETECTION stays in `RulesBundle` because it reads the host's run choice — `RisingPlayersEnd`), `RulesHostServices.StationFlow`, `EditorTrainingStation : IStationFlow` (`OnEnded` empty), and the editor's `SelfTrainingStationFlow()` (seat 1, SELF mode, past Idle). Deviation: `RulesBundle.SummaryOpenings` is now the Live-start openings plus `EndOfRunSummaries.Openings` (same counts as before); Live STARTING stays in the bundle, as it is not an end. Rails: the 17 existing `ThePlayersSummaryOpensAtTheEndTests` / `TheRulesBundleTests` unchanged and green; NEW `CE4755_TheStationFlow_OwnsTheEnd_TheSummariesStayShut` (red-proved: the summaries also called ⇒ red). Commit: `git log -- Hrot/Engine/Hrot.Presentation/Panels/Training/IStationFlow.cs`.
+
 **Rails:** the existing `ThePlayersSummaryOpensAtTheEndTests` stay green unchanged. NEW: a host whose `StationFlow` returns a flow ⇒ at the end its
 `OnEnded` is called once and no summary window is focused. The editor adapter's `OnEnded` opens nothing.
 

@@ -24,12 +24,12 @@ public sealed class TrainingStationScreensFrameRail
     private sealed class FakeStation : ITrainingStation
     {
         public StationScreenState State = StationScreenState.Idle; public TrainingStationMode Mode = TrainingStationMode.None; public string Refusal = ""; public string? Answer, Trainee, ShownArea, Chosen, OfferAreaValue, ClosedAndChose; public int Backs, Starts, Closes;
-        public Briefing? BriefingValue; public AttemptPreview? PreviewValue; public StationVerdictView? VerdictValue;
+        public ProgressHistory? HistoryValue; public string? HistoryAreaValue, ShownHistory; public Briefing? BriefingValue; public AttemptPreview? PreviewValue; public StationVerdictView? VerdictValue;
         public AreaOverview[]? AreasValue; public Offer? OfferValue;
         public string? LastId, LastPin; public int LogIns;
         private TrainingFlowView? _view;
         public TrainingFlowView? Snapshot { get { if (_view is null || _view.State != State || _view.Mode != Mode || !ReferenceEquals(_view.LastRefusal, Refusal) || !ReferenceEquals(_view.Verdict, VerdictValue)) _view = new TrainingFlowView(State, Mode, Trainee, Refusal, VerdictValue); return _view; } }
-        public AreaOverview[]? Areas => AreasValue; public Offer? Offer => OfferValue; public string? OfferArea => OfferAreaValue; public void ShowArea(string area) => ShownArea = area; public Briefing? Briefing => BriefingValue; public AttemptPreview? Preview => PreviewValue; public string? CloseAndChoose(string stepId) { ClosedAndChose = stepId; return null; } public ProgressSnapshot? Progress => null;
+        public AreaOverview[]? Areas => AreasValue; public Offer? Offer => OfferValue; public string? OfferArea => OfferAreaValue; public void ShowArea(string area) => ShownArea = area; public Briefing? Briefing => BriefingValue; public ProgressHistory? History => HistoryValue; public string? HistoryArea => HistoryAreaValue; public void ShowHistory(string area) => ShownHistory = area; public AttemptPreview? Preview => PreviewValue; public string? CloseAndChoose(string stepId) { ClosedAndChose = stepId; return null; } public ProgressSnapshot? Progress => null;
         public string? LogIn(string militaryId, string pin) { LastId = militaryId; LastPin = pin; LogIns++; return Answer; }
         public string? LogOut() => null; public string? Choose(string stepId) { Chosen = stepId; return null; } public string? Back() { Backs++; return null; } public string? Start() { Starts++; return null; } public string? GiveUp() => null; public string? CloseDebrief() { Closes++; return null; }
     }
@@ -289,5 +289,70 @@ public sealed class TrainingStationScreensFrameRail
         // Saving: "saving…" and every button disabled
         st.State = StationScreenState.Saving; st.PreviewValue = ThePreview(); Draw();
         Assert.Equal("saving…", p.SaveLine); Assert.True(p.RepeatDisabled); Assert.True(p.NextDisabled); Assert.True(p.DoneDisabled);
+    }
+
+    private static AttemptPoint[] Pts(params double[] scores)
+    {
+        var pts = new AttemptPoint[scores.Length];
+        for (int i = 0; i < pts.Length; i++) pts[i] = new AttemptPoint(new DateTime(2025, 10, 6, 10, 0, 0, DateTimeKind.Utc).AddDays(i * 3), scores[i] * 10, scores[i], Outcome.Go);
+        return pts;
+    }
+
+    private static ProgressHistory TheHistory()
+    {
+        var start = new DateTime(2025, 10, 6, 12, 0, 0, DateTimeKind.Utc);   // a Monday
+        var a = new SeriesPoint[9]; var b = new SeriesPoint[9];
+        double[] va = { 0.10, 0.20, 0.30, 0.30, 0.40, 0.50, 0.50, 0.60, 0.70 }, vb = { 0.20, 0.24, 0.40, 0.36, 0.48, 0.54, 0.60, 0.64, 0.66 };
+        for (int i = 0; i < 9; i++) { a[i] = new SeriesPoint(start.AddDays(7 * i + 2), va[i]); b[i] = new SeriesPoint(start.AddDays(7 * i + 3), vb[i]); }
+        return new ProgressHistory(new() { ["navigation.route"] = a, ["navigation.pace"] = b },
+            new() { ["hits"] = Pts(0.3, 0.35, 0.4, 0.6, 0.7, 0.8), ["react"] = Pts(0.5, 0.52, 0.48, 0.55, 0.55), ["bias"] = Pts(0.4, 0.42, 0.4) },
+            new[] { new LevelPoint(start.AddDays(7 * 6 + 2), 2) });
+    }
+
+    /// <summary>
+    /// ⭐ T7 (my progress) in a real frame, under cs-CZ: opened from T2's link for the first area (ShowHistory asked), the weekly curve's point count (mean of the skills per week), the dashed READY line at 0.8, a medal at the week
+    /// the level was proven, the first and last week labels, one row per indicator with its trend word (improving / steady / too few runs); an empty history says so; Back returns to T2; 0 B steady.
+    /// 🔴 Red-proof (compile): the trend's ±5 % band removed (any rise is "improving") ⇒ the steady row fails.
+    /// </summary>
+    [SkippableFact]
+    public void T7_Progress_DrawsTheCurve_TheMedal_AndTheTrends()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var culture = CultureInfo.CurrentCulture; CultureInfo.CurrentCulture = new CultureInfo("cs-CZ");
+        try
+        {
+            var st = new FakeStation { State = StationScreenState.Choosing, Mode = TrainingStationMode.Self, Trainee = "Pvt. Adam Král",
+                AreasValue = new[] { new AreaOverview("marksmanship", "Marksmanship — rifle", "person-rifle", 1, "Basic", 0.62, Readiness.Nearly, null) } };
+            using var screens = new TrainingStationScreens(() => st);
+            using var frame = UiFrameHarness.Begin(1280, 760);
+            void Draw(int n = 4) { for (int i = 0; i < n; i++) frame.Step(screens.Render); }
+            Draw(); var p = screens.Probe;
+            Assert.Equal("T2", p.Screen);
+            screens.OpenProgress();
+            Assert.Equal("marksmanship", st.ShownHistory); Assert.True(screens.ProgressOpen);
+            Draw(); Assert.Equal("T7", p.Screen); Assert.Contains("Loading…", p.Texts);
+            st.HistoryValue = TheHistory(); st.HistoryAreaValue = "marksmanship";
+            Draw();
+            Assert.Equal("T7", p.Screen); Assert.Contains("Marksmanship — rifle · progress", p.Texts);
+            Assert.Equal(9, p.ChartPoints); Assert.True(p.ReadyLine); Assert.Equal(1, p.MedalCount); Assert.Equal(6, p.MedalWeeks[0]);
+            Assert.Contains("Oct 6", p.Texts); Assert.Contains("Dec 1", p.Texts); Assert.Contains("ready for the next level", p.Texts);
+            Assert.Equal(3, p.TrendCount);
+            Assert.Equal(new[] { "bias", "hits", "react" }, new[] { p.Trends[0].Id, p.Trends[1].Id, p.Trends[2].Id });
+            Assert.Equal(new[] { "too few runs", "improving", "steady" }, new[] { p.Trends[0].Trend, p.Trends[1].Trend, p.Trends[2].Trend });
+            Assert.Equal("8", p.Trends[1].Latest); Assert.Equal(6, p.Trends[1].SparkPoints);
+            Assert.DoesNotContain(p.Texts, t => t.Contains(','));
+            frame.Screenshot(ShotPath("training-t7-progress.png"));
+            long d = -1; frame.Step(() => { long a = GC.GetAllocatedBytesForCurrentThread(); screens.Render(); d = GC.GetAllocatedBytesForCurrentThread() - a; });
+            Assert.Equal(0L, d);
+
+            st.HistoryValue = new ProgressHistory(new(), new(), Array.Empty<LevelPoint>()); Draw();
+            Assert.True(p.EmptyShown); Assert.Contains("No runs yet in this area.", p.Texts);
+
+            screens.CloseProgress(); Draw(); Assert.Equal("T2", p.Screen);
+            // from T3 the link opens the CURRENT area's page and Back returns to T3
+            screens.TrainArea("marksmanship"); st.OfferValue = TheOffer(); st.OfferAreaValue = "marksmanship"; Draw(); Assert.Equal("T3", p.Screen);
+            screens.OpenProgress(); Draw(); Assert.Equal("T7", p.Screen); screens.CloseProgress(); Draw(); Assert.Equal("T3", p.Screen);
+        }
+        finally { CultureInfo.CurrentCulture = culture; }
     }
 }

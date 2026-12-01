@@ -11,7 +11,7 @@ namespace Hrot.Editor.Director
     /// there; a posted verb's refusal is kept and shown like the flow's own), and the reads (areas · the first area's offer · progress) are ONE task per entry into Choosing through the service the flow uses,
     /// polled, never awaited, never per frame. ⛔ Read-only: it never writes to the service; ⛔ it never creates a seat or a flow.
     /// </summary>
-    public sealed class EditorTrainingStation : ITrainingStation
+    public sealed class EditorTrainingStation : ITrainingStation, IStationFlow
     {
         private readonly TrainingSeats _seats;
         private readonly int _n;
@@ -25,6 +25,7 @@ namespace Hrot.Editor.Director
         private TrainingFlowState _prev = TrainingFlowState.Idle;
         private int _generation; private Task? _read;
         private volatile string? _queuedChoice;   // Repeat / Next: chosen once the flow is back at Choosing
+        private int _historyGen; private volatile string? _historyArea; private volatile ProgressHistory? _history;
         private int _offerGen; private volatile string? _offerArea;
         private volatile AreaOverview[]? _areas; private volatile Offer? _offer; private volatile ProgressSnapshot? _progress;
 
@@ -65,8 +66,13 @@ namespace Hrot.Editor.Director
             TrainingFlowState.Unloading => StationScreenState.Unloading, _ => StationScreenState.OnSite,
         };
 
+        /// <summary>⭐ CE-4755 (§19a.2 EP-1 / EP-3) — the end of a self-training run: nothing to open — the flow's own Debriefing draws T6.</summary>
+        public void OnEnded() { }
+
         public AreaOverview[]? Areas { get { _ = Snapshot; return _areas; } }
         public Offer? Offer { get { _ = Snapshot; return _offer; } }
+        public ProgressHistory? History { get { _ = Snapshot; return _history; } }
+        public string? HistoryArea { get { _ = Snapshot; return _historyArea; } }
         public string? OfferArea { get { _ = Snapshot; return _offerArea; } }
         public ProgressSnapshot? Progress { get { _ = Snapshot; return _progress; } }
         public Briefing? Briefing => Flow?.Briefing;   // the step he chose (kept through the run, so the debrief can name it)
@@ -85,7 +91,7 @@ namespace Hrot.Editor.Director
             else if (state == TrainingFlowState.Idle) { ResetReads(); _queuedChoice = null; }
         }
 
-        private void ResetReads() { _generation++; _offerGen++; _areas = null; _offer = null; _offerArea = null; _progress = null; _read = null; }
+        private void ResetReads() { _generation++; _offerGen++; _historyGen++; _history = null; _historyArea = null; _areas = null; _offer = null; _offerArea = null; _progress = null; _read = null; }
 
         private void StartRead(SessionToken session)
         {
@@ -130,6 +136,26 @@ namespace Hrot.Editor.Director
             {
                 var offer = await svc.GetOfferAsync(session, area).ConfigureAwait(false);
                 if (gen == _generation && og == _offerGen && offer.Ok) { _offer = offer.Value; _offerArea = area; }
+            }
+            catch (Exception) { /* the page keeps saying it is loading */ }
+        }
+
+        /// <summary>T7: ONE read of <paramref name="area"/>'s last 12 weeks by week (the UI's own calendar: the wall clock, not sim time).</summary>
+        public void ShowHistory(string area)
+        {
+            if (Flow is not { } f || _service() is not { } svc || string.IsNullOrEmpty(area)) return;
+            int gen = _generation, hg = ++_historyGen; var session = f.Session;
+            _history = null; _historyArea = null;
+            _ = ReadHistoryAsync(svc, session, area, gen, hg);
+        }
+
+        private async Task ReadHistoryAsync(ITrainingService svc, SessionToken session, string area, int gen, int hg)
+        {
+            try
+            {
+                var now = DateTime.UtcNow;
+                var h = await svc.GetHistoryAsync(session, area, now.AddDays(-84), now, HistoryGrain.Week).ConfigureAwait(false);
+                if (gen == _generation && hg == _historyGen && h.Ok) { _history = h.Value; _historyArea = area; }
             }
             catch (Exception) { /* the page keeps saying it is loading */ }
         }

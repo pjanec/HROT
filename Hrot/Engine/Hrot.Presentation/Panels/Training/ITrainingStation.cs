@@ -29,6 +29,12 @@ public interface ITrainingStation
     Offer? Offer { get; }
     /// <summary>The area whose offer <see cref="Offer"/> holds (null while a read is pending).</summary>
     string? OfferArea { get; }
+    /// <summary>The weekly history of <see cref="HistoryArea"/> (T7); null while the read is pending.</summary>
+    ProgressHistory? History { get; }
+    /// <summary>The area <see cref="History"/> is for (null while pending).</summary>
+    string? HistoryArea { get; }
+    /// <summary>Asks for the last 12 weeks of <paramref name="area"/> by week (T7): ONE read replaces <see cref="History"/>.</summary>
+    void ShowHistory(string area);
     /// <summary>Asks for the offer of <paramref name="area"/> (T3): ONE read replaces <see cref="Offer"/>; <see cref="OfferArea"/> says which area it is for once it arrives.</summary>
     void ShowArea(string area);
     /// <summary>The briefing of the step he chose (null before one is chosen).</summary>

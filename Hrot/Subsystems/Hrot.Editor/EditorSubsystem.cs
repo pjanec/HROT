@@ -501,6 +501,9 @@ namespace Hrot.Editor
         }
         private Hrot.Editor.Director.TrainingSeats? _trainingSeats;
         private Hrot.Editor.Director.EditorTrainingStation? _trainingStation1;
+        /// <summary>⭐ CE-4755 (§19a.2 EP-3) — the station that owns the END of a run: seat 1's adapter, ONLY while its flow is in SELF mode and past Idle (an instructor-led editor keeps its Mission summary); else null.</summary>
+        private Hrot.UI.Common.Panels.IStationFlow? SelfTrainingStationFlow()
+            => _trainingSeats?.ExistingFlow(1) is { Mode: Hrot.Editor.Director.TrainingFlowMode.Self, State: not Hrot.Editor.Director.TrainingFlowState.Idle } ? TrainingStationOfSeat1() as Hrot.UI.Common.Panels.IStationFlow : null;
         /// <summary>⭐ §19a — the port over seat 1's training flow; null until that flow exists (a non-training editor has none).</summary>
         private Hrot.UI.Common.Panels.ITrainingStation? TrainingStationOfSeat1()
         {
@@ -5864,7 +5867,8 @@ namespace Hrot.Editor
                     return (w.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(sel).Value, w.HasComponent<EntityInfo>(sel) ? w.GetComponentRO<EntityInfo>(sel).ForceId : ForceId.Neutral);
                 },
                 GamePaletteEnabled: () => Hrot.Common.Infrastructure.HudFeatures.IsOn(_node?.Features, Hrot.Common.Infrastructure.HudFeatures.GamePalette),
-                Actions: () => HostActions));   // ⭐ CE-4308 — the map menu's rule entries (silent-default rule: the editor holds them)
+                Actions: () => HostActions,   // ⭐ CE-4308 — the map menu's rule entries (silent-default rule: the editor holds them)
+                StationFlow: SelfTrainingStationFlow));   // ⭐ CE-4755 (§19a.2 EP-3) — the end of a run is the station flow's own T6 while seat 1 self-trains
             _rulesWindow = rules.Rules; _rulesBundle = rules;
             Fdp.Toolkit.Runner.UiBundleHost.Compose(new Fdp.Toolkit.Runner.IUiBundle[] { rules }, new Fdp.Toolkit.Runner.UiBundleContext(windowManager));
 
