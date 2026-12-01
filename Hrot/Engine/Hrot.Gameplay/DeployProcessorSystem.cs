@@ -263,39 +263,52 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     public const string InvalidParams = "InvalidParams";
     public const string NoMatchingKit = "NoMatchingKit";
 
-    /// <summary>⭐ CE-4736 (training stations §19 TST-12, E-38) — when a requested device FIRES a weapon (<c>DeviceDefDto.WeaponMountType</c>), the SERVER picks the
-    /// role's kit: the lowest kit (0…3; an implicit role has only its type) whose man carries a mount of EVERY such device's name; the request's kit byte is then
-    /// ignored. No such kit ⇒ <c>NoMatchingKit</c>, naming the role and the mounts. No weapon device ⇒ the request's kit stands (null, nothing changed).</summary>
-    private string? KitByWeapon(EntityRepository repo, in DeployRequestTopic r, string roleName, ref long personType)
+    /// <summary>⭐⭐ CE-3513 (training §22 RW-5 / R-4, RW-S4) — THE KIT IS THE BODY. When a requested device carries a replica WEAPON (<c>WeaponTkbType != 0</c>), the weapon is
+    /// made in his hands, so the man must be one that has none of his own (an armed body would hold two rifles and <c>WeaponSystems.PrimaryMount</c> prefers his own) and has
+    /// free hands for EVERY requested weapon. The server takes the role's first such kit (0…3, kit 0 = the role's own type; an implicit role has only its type) and the
+    /// request's kit byte is then ignored. None ⇒ <c>NoMatchingKit</c>, naming the role and the weapon(s). No weapon device ⇒ the request's kit stands (null).
+    /// Runs once per request, never per frame: the string on a refusal is fine.</summary>
+    private string? KitByWeapon(EntityRepository repo, in DeployRequestTopic r, ForceId side, string roleName, ref long personType)
     {
         int n = r.Devices?.Count ?? 0;
-        if (n == 0 || !repo.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>() || repo.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() is not { } db) return null;
-        _scratchMounts.Clear();
-        for (int d = 0; d < n; d++)
-            if (db.TryGetByType(r.Devices![d].TkbType, out var t) && t?.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DeviceDefDto>()?.WeaponMountType is { Length: > 0 } m
-                && !_scratchMounts.Contains(m)) _scratchMounts.Add(m);
-        if (_scratchMounts.Count == 0) return null;
+        bool any = false;
+        for (int d = 0; d < n && !any; d++) any = r.Devices![d].WeaponTkbType != 0;
+        if (!any) return null;
+        bool haveDb = repo.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>();
+        var db = haveDb ? repo.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() : null;
         DeployRole role = default;
         bool authored = r.UnitNetId > 0 && _map.TryGetEntity(r.UnitNetId, out var re) && repo.HasComponent<DeployRole>(re);
         if (authored && _map.TryGetEntity(r.UnitNetId, out var roleEntity)) role = repo.GetComponentRO<DeployRole>(roleEntity);
         for (int k = 0; k < (authored ? 4 : 1); k++)
         {
             long type = authored ? role.KitTkb(k) : personType;
-            if (type == 0 || !db.TryGetByType(type, out var pt) || pt?.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto>() is not { } suite) continue;
-            bool all = true;
-            for (int m = 0; m < _scratchMounts.Count && all; m++)
+            if (type == 0 || db is null || !db.TryGetByType(type, out var pt)) continue;
+            bool armed = false;   // (a) a weapon of his own — ⚠ every person type ends with the HANDS mount (PersonHands.EnsureOnPersons), which is no weapon
+            if (pt?.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto>() is { } suite)
+                for (int m = 0; m < suite.Mounts.Count && !armed; m++) armed = !Fdp.Toolkit.Combat.PersonHands.IsHands(suite.Mounts[m]);
+            if (armed) continue;
+            ushort used = 0;
+            bool fits = true;
+            for (int d = 0; d < n && fits; d++)
             {
-                bool has = false;
-                for (int i = 0; i < suite.Mounts.Count && !has; i++) has = string.Equals(suite.Mounts[i].WeaponType, _scratchMounts[m], StringComparison.Ordinal);
-                all = has;
+                long w = r.Devices![d].WeaponTkbType;
+                if (w == 0) continue;
+                var why = Hrot.Common.EntityCreation.DeviceEquip.EquipAtSpawn(repo, 0, type, side, w, -1, null, null, ref used, out _, out _);   // (b) free hands
+                if (why is { } && why.StartsWith("DeviceTypeUnknown", StringComparison.Ordinal)) return why;   // not a carried weapon at all: no kit could carry it — say THAT
+                fits = why is null;
             }
-            if (all) { personType = type; return null; }
+            if (fits) { personType = type; return null; }
         }
-        return $"{NoMatchingKit}: the role {roleName} has no kit carrying {string.Join(" + ", _scratchMounts)}";
+        var names = new System.Text.StringBuilder();
+        for (int d = 0; d < n; d++)
+        {
+            long w = r.Devices![d].WeaponTkbType;
+            if (w == 0) continue;
+            if (names.Length > 0) names.Append(" + ");
+            names.Append(db is not null && db.TryGetByType(w, out var wt) && wt is not null ? wt.Name : "type " + w);
+        }
+        return $"{NoMatchingKit}: the role {roleName} has no unarmed kit to carry {names}";
     }
-
-    [Fdp.Core.FrameScratch("the weapon mounts a request's devices fire: cleared before each use")]
-    private readonly List<string> _scratchMounts = new();
 
     /// <summary>⭐ CE-4735 (training stations §19 TST-14) — a device's params, checked STRICTLY against its behaviour's params DTO (and its validator) by the
     /// host's check on the gate: null when it has none or they are fine, else <c>InvalidParams: &lt;device&gt;: &lt;the problems&gt;</c>.</summary>
@@ -605,7 +618,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
             if (personType == 0) { Answer(r, false, "the role has no person type", 0, r.UnitNetId); return; }
         }
         if (roleSide != side) { Answer(r, false, "WrongSide", 0, r.UnitNetId); return; }
-        if (KitByWeapon(repo, r, roleName, ref personType) is { } kitWhy) { Answer(r, false, kitWhy, 0, r.UnitNetId); return; }   // ⭐ CE-4736 (TST-12) — the server picks the kit
+        if (KitByWeapon(repo, r, side, roleName, ref personType) is { } kitWhy) { Answer(r, false, kitWhy, 0, r.UnitNetId); return; }   // ⭐ CE-4736 (TST-12) — the server picks the kit
         if (max > 0 && AliveOf(repo, r.UnitNetId) + PendingOf(r.UnitNetId, r.StationNodeId) >= max) { Answer(r, false, "RoleFull", 0, r.UnitNetId); return; }
         if (_spawner is null) { Answer(r, false, "spawning unavailable", 0, r.UnitNetId); return; }
         Vector3 pos; float yaw; string why;

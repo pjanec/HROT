@@ -1166,42 +1166,51 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
-        /// ⭐ CE-4736 (training stations §19 TST-12, E-38) — a device that FIRES a weapon makes the SERVER pick the kit: of a role whose kit 0 is a rifleman (M4) and
-        /// kit 1 an automatic rifleman (M249), a request carrying an M249 replica's device spawns the automatic rifleman (the request's kit byte 0 ignored), and one
-        /// carrying a PKM replica's device is refused <c>NoMatchingKit</c>, naming the role and the mount — before anything is made.
-        /// 🔴 Mutation: the kit pick dropped ⇒ the rifleman (kit 0) spawns with an M249 replica ⇒ red.
+        /// ⭐ CE-3513 (training §22 RW-5 / R-4, RW-S4) — THE KIT IS THE BODY: a replica's weapon is carried, so the SERVER picks the role's first kit with NO weapon of its
+        /// own and free hands. A role whose kit 0 is an armed rifleman and kit 1 the unarmed trainee body spawns kit 1 (the request's kit byte 0 ignored); a role whose
+        /// kits are all armed is refused <c>NoMatchingKit</c>, naming the role and the weapon, before anything is made.
+        /// 🔴 Mutation: the qualify check ignoring "no weapon of its own" ⇒ the armed rifleman (kit 0) spawns with a second rifle ⇒ red.
         /// </summary>
         [Fact]
-        public void AWeaponDevice_PicksTheRolesKitCarryingItsMount_OrIsRefused()
+        public void AReplicasWeapon_PicksTheRolesUnarmedKitWithFreeHands_OrIsRefused()
         {
-            var tkb = HrotEnvironment.CreateTkb();
-            const long M249Replica = 990_001, PkmReplica = 990_002;
-            foreach (var (id, mount) in new[] { (M249Replica, "M249_LMG"), (PkmReplica, "PKM_LMG") })
-            {
-                var t = new Fdp.Interfaces.TkbTemplate("Replica " + mount, id);
-                t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DeviceDefDto { WeaponMountType = mount });
-                tkb.Register(t);
-            }
-            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(tkb);
-            RoleEntity(300, ForceId.Friend, TkbEntityTypes.Infantry_Rifleman, "Trainee", 0, kit1: TkbEntityTypes.Infantry_AutomaticRifleman, kit1Name: "AR");
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(HrotEnvironment.CreateTkb());
+            RoleEntity(300, ForceId.Friend, TkbEntityTypes.Infantry_Rifleman, "Trainee", 0, kit1: Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbTraineeBody, kit1Name: "Body");
+            RoleEntity(301, ForceId.Friend, TkbEntityTypes.Infantry_Rifleman, "Armed", 0, kit1: TkbEntityTypes.Infantry_AutomaticRifleman, kit1Name: "AR");
             Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
             string ci = CheckIn("CZ-1", "lane-1");
-            DeployStatusTopic Ask(long device)
+            DeployStatusTopic Ask(int role, long weapon)
             {
                 string id = Guid.NewGuid().ToString("N");
-                _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = id, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Kit = 0, Trainee = "7f3c", CheckIn = ci,
-                    Devices = new List<DeployDeviceWire> { new() { TkbType = device, Replica = "R-1", Seat = -1 } } });
+                _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = id, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = role, Kit = 0, Trainee = "7f3c", CheckIn = ci,
+                    Devices = new List<DeployDeviceWire> { new() { TkbType = TkbEntityTypes.Device_Rifle, Replica = "R-1", Seat = -1, WeaponTkbType = weapon } } });
                 return Answer(id);
             }
-            var pkm = Ask(PkmReplica);
-            Assert.False(pkm.Accepted);
-            Assert.StartsWith(DeployProcessorSystem.NoMatchingKit, pkm.Reason); Assert.Contains("Trainee", pkm.Reason); Assert.Contains("PKM_LMG", pkm.Reason);
+            var refused = Ask(301, TkbEntityTypes.WeaponSystem_M4A1);   // every kit of "Armed" carries a rifle of its own
+            Assert.False(refused.Accepted);
+            Assert.StartsWith(DeployProcessorSystem.NoMatchingKit, refused.Reason); Assert.Contains("Armed", refused.Reason); Assert.Contains("M4A1", refused.Reason);
             Assert.Empty(_spawnCalls);
 
+            // the unarmed body: kit 1 is chosen though the request said kit 0
             _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = Guid.NewGuid().ToString("N"), StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Kit = 0,
-                Trainee = "7f3c", CheckIn = ci, Devices = new List<DeployDeviceWire> { new() { TkbType = M249Replica, Replica = "R-1", Seat = -1 } } });
-            PumpUntil(() => _spawnCalls.Count == 2, "the man and his M249 replica's device");
-            Assert.Equal(TkbEntityTypes.Infantry_AutomaticRifleman, _spawnCalls[0].Tkb);   // kit 1, though the request said kit 0
+                Trainee = "7f3c", CheckIn = ci, Devices = new List<DeployDeviceWire> { new() { TkbType = TkbEntityTypes.Device_Rifle, Replica = "R-1", Seat = -1, WeaponTkbType = TkbEntityTypes.WeaponSystem_M4A1 } } });
+            PumpUntil(() => _spawnCalls.Count == 3, "the trainee body, his device and his M4A1");
+            Assert.Equal(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbTraineeBody, _spawnCalls[0].Tkb);   // kit 1, though the request said kit 0
+        }
+
+        /// <summary>⭐ CE-3513 (RW-5) — a device entry WITHOUT a weapon on an armed role: the kit logic does not touch it, the request's kit stands (today's behaviour).
+        /// 🔴 Mutation: KitByWeapon applied without a weapon ⇒ an armed-only role refused NoMatchingKit ⇒ red.</summary>
+        [Fact]
+        public void ADeviceWithoutAWeapon_LeavesTheRequestsKitAlone()
+        {
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(HrotEnvironment.CreateTkb());
+            RoleEntity(301, ForceId.Friend, TkbEntityTypes.Infantry_Rifleman, "Armed", 0);
+            Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
+            string ci = CheckIn("CZ-1", "lane-1");
+            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = Guid.NewGuid().ToString("N"), StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 301, Kit = 0,
+                Trainee = "7f3c", CheckIn = ci, Devices = new List<DeployDeviceWire> { new() { TkbType = TkbEntityTypes.Device_Rifle, Replica = "R-1", Seat = -1 } } });
+            PumpUntil(() => _spawnCalls.Count == 2, "the armed man and his device");
+            Assert.Equal(TkbEntityTypes.Infantry_Rifleman, _spawnCalls[0].Tkb);
         }
 
         /// <summary>
