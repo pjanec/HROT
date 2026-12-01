@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Fbt;
@@ -72,7 +73,11 @@ namespace Hrot.AI.Behaviors.Devices.Rifle
         public const float MilsPerRadian = 6400f / (2f * MathF.PI);
 
         [StructLayout(LayoutKind.Sequential)]
-        public struct RifleParams { public uint Reserved; }
+        public struct RifleParams
+        {
+            /// <summary>⭐ CE-3511 (RW-S2, M-4) — the replica's sight height above its bore (m), from its params; published on <see cref="WeaponDeviceAim.SightHeightM"/>.</summary>
+            public float SightHeightM;
+        }
 
         [StructLayout(LayoutKind.Sequential)]
         public struct RifleWork
@@ -89,10 +94,25 @@ namespace Hrot.AI.Behaviors.Devices.Rifle
         }
 
         [BehaviorResolver(BehaviorNames.DeviceRifle)]
-        public static void Resolve(in NoParams authored, ref RifleBlackboard block, EntityRepository world, Entity self) => block = default;
+        public static void Resolve(in RifleParamsJsonDto authored, ref RifleBlackboard block, EntityRepository world, Entity self)
+        {
+            block = default;
+            block.Params.SightHeightM = authored.SightHeightM;   // ⭐ CE-3511 — its params (DeviceParams), validated before it was made
+        }
+
+        /// <summary>⭐ CE-3511 (training §22 RW-S2) — the weapon device's params check: <c>sightHeightM</c> within 0…<see cref="RifleParamsJsonDto.MaxSightHeightM"/> m.</summary>
+        [BehaviorValidator(BehaviorNames.DeviceRifle)]
+        public static IEnumerable<string> Validate(string json)
+        {
+            RifleParamsJsonDto dto;
+            try { dto = System.Text.Json.JsonSerializer.Deserialize<RifleParamsJsonDto>(json, BehaviorParams.JsonOptions); }
+            catch (System.Text.Json.JsonException ex) { return new[] { $"params are not valid JSON — {ex.Message}" }; }
+            if (dto.SightHeightM is >= 0f and <= RifleParamsJsonDto.MaxSightHeightM) return Array.Empty<string>();
+            return new[] { string.Create(System.Globalization.CultureInfo.InvariantCulture, $"sightHeightM {dto.SightHeightM} is outside 0…{RifleParamsJsonDto.MaxSightHeightM} m") };
+        }
 
         // ⛔ Offered to nothing but a device: Requires DeviceInfo (BehaviorFit's AND), so no unit's task picker lists it.
-        [Behavior(BehaviorNames.DeviceRifle, Params = typeof(NoParams), Requires = new[] { typeof(DeviceInfo) },
+        [Behavior(BehaviorNames.DeviceRifle, Params = typeof(RifleParamsJsonDto), Requires = new[] { typeof(DeviceInfo) },
                   Description = "A device's logic: a trainee's rifle — its trigger and MODE lever, fired by the man's brain (run by the device tick, never assigned).")]
         [BTreeDefinition(BehaviorNames.DeviceRifle, Curated = true, Group = "Library/Devices", ParamsType = typeof(RifleBlackboard))]
         public static BTreeBuilder<RifleBlackboard, BTreeContext> BuildTree()
@@ -138,7 +158,7 @@ namespace Hrot.AI.Behaviors.Devices.Rifle
             Write(world, self, new WeaponDeviceAim
             {
                 Seq = st.Shots, Mode = st.Mode, Held = held && live && st.Mode == RifleModes.Auto && st.MagOut == 0 ? (byte)1 : (byte)0,
-                Steadiness = st.Steadiness, ShotSteadiness = st.ShotSteadiness, ReloadSeq = st.Reloads,
+                Steadiness = st.Steadiness, ShotSteadiness = st.ShotSteadiness, ReloadSeq = st.Reloads, SightHeightM = p.SightHeightM,
             });
             return NodeStatus.Running;
         }
@@ -177,7 +197,8 @@ namespace Hrot.AI.Behaviors.Devices.Rifle
             {
                 ref readonly var now = ref world.GetComponentRO<WeaponDeviceAim>(self);
                 if (now.Seq == next.Seq && now.Held == next.Held && now.Mode == next.Mode && now.Mount == next.Mount
-                    && now.Steadiness == next.Steadiness && now.ShotSteadiness == next.ShotSteadiness && now.ReloadSeq == next.ReloadSeq) return;
+                    && now.Steadiness == next.Steadiness && now.ShotSteadiness == next.ShotSteadiness && now.ReloadSeq == next.ReloadSeq
+                    && now.SightHeightM == next.SightHeightM) return;
                 world.SetComponent(self, next);
             }
             else world.AddComponent(self, next);   // added WITH its value (the parallel rule); normally it exists from creation

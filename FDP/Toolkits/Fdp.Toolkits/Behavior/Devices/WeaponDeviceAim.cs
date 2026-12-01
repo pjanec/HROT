@@ -37,6 +37,9 @@ namespace Fdp.Toolkit.Behavior.Devices
         /// <summary>⭐ SD-S7 R-3 (CE-4785; §3.13g-B3, D-200; APPENDED) — the magazines INSERTED (the MAG element going out → in): the man's brain, seeing it step,
         /// reloads HIS weapon (<c>Magazine.Reload</c>). ⛔ The device never writes the weapon.</summary>
         public uint ReloadSeq;
+        /// <summary>⭐ CE-3511 (training §22 RW-S2, M-4; APPENDED) — the replica's SIGHT HEIGHT above its bore (m), from the device's params (<c>sightHeightM</c>): the brain's
+        /// zero solves with it. 0 = the bore is the sight line.</summary>
+        public float SightHeightM;
     }
 
     /// <summary>⭐ SD-S7 R-1 (D-196) — the rifle device's MODE lever, the switch's positions in order (a fresh device: SAFE).</summary>
