@@ -433,7 +433,8 @@ namespace Hrot.Editor.Director
             if (checkIn?.Replicas is not { Length: > 0 } replicas) return null;
             var list = new List<DeployDeviceWire>(replicas.Length);
             foreach (var r in replicas)
-                list.Add(new DeployDeviceWire { TkbType = r.DeviceType, Replica = r.Id, ParamsJson = r.Params is { } p && p.ValueKind == System.Text.Json.JsonValueKind.Object ? p.GetRawText() : "", Seat = -1 });
+                list.Add(new DeployDeviceWire { TkbType = r.DeviceType, Replica = r.Id, ParamsJson = r.Params is { } p && p.ValueKind == System.Text.Json.JsonValueKind.Object ? p.GetRawText() : "", Seat = -1,
+                                                WeaponTkbType = r.Weapon ?? 0 });   // ⭐ CE-3510 (RW-3) — the weapon the replica stands for, made in his hands
             return list;
         }
 

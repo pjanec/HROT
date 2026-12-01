@@ -280,7 +280,7 @@ namespace Hrot.SimHost.Tests
                 Trainee = "7f3c1e2a-5b0d-4c51-9e3e-1f2a4b6c8d90", CheckIn = "ci-0042",
                 Devices = new List<DeployDeviceWire>
                 {
-                    new() { TkbType = 650, Replica = "R-0417", ParamsJson = "{\"zeroM\":100}", Seat = -1 },
+                    new() { TkbType = 650, Replica = "R-0417", ParamsJson = "{\"zeroM\":100}", Seat = -1, WeaponTkbType = 625 },   // ⭐ CE-3510 — the replica's weapon, appended
                     new() { TkbType = 641, Replica = "", ParamsJson = "", Seat = 2 },
                 },
                 Cabin = "cabin-1", VehicleType = 512, VehicleSpawnNetId = 20500, VehicleSeat = "Gunner",
@@ -296,6 +296,7 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(2, got.Devices.Count);
             Assert.Equal((650L, "R-0417", "{\"zeroM\":100}", (sbyte)-1), (got.Devices[0].TkbType, got.Devices[0].Replica, got.Devices[0].ParamsJson, got.Devices[0].Seat));
             Assert.Equal((641L, (sbyte)2), (got.Devices[1].TkbType, got.Devices[1].Seat));
+            Assert.Equal((625L, 0L), (got.Devices[0].WeaponTkbType, got.Devices[1].WeaponTkbType));   // ⭐ CE-3510 (RW-3) — the appended weapon field crosses the wire
             Assert.True(string.IsNullOrEmpty(got.Devices[1].Replica));
             Assert.Equal(("cabin-1", 512L, 20500, "Gunner"), (got.Cabin, got.VehicleType, got.VehicleSpawnNetId, got.VehicleSeat));
 
@@ -971,7 +972,7 @@ namespace Hrot.SimHost.Tests
             _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = "out-1", StationNodeId = StationA, Leave = true, Trainee = "7f3c", CheckIn = ci });
             _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = "out-2", StationNodeId = StationB, Leave = true });
             PumpUntil(() => !_w.IsAlive(man), "the trainee's man is despawned at his check-out");
-            Assert.Empty(_closed);   // ⭐ a check-out closes no evaluation here: the service closes his attempt (E-29)
+            Assert.Contains(_closed, c => c.Man == man && c.Alive && c.Reason == "left");   // ⭐ CE-4776 (§43) — a check-out closes his evaluation "left" while he lives (was: none, before the episode path — red at base since fa82b9640, fixed with CE-3510)
             for (int i = 0; i < 5; i++) Tick();
             Assert.True(_w.IsAlive(game), "a game player's leave releases his man, never despawns him");
 
@@ -1041,6 +1042,70 @@ namespace Hrot.SimHost.Tests
             var answer = Answer(id);
             Assert.True(answer.Accepted, answer.Reason);
             Assert.Equal(new[] { _spawnCalls[1].NetId, _spawnCalls[2].NetId }, answer.DeviceNetIds);
+        }
+
+        /// <summary>
+        /// ⭐ CE-3510 (training §22 RW-4 / §22.6 R-6 / R-9, `tr-replica-weapon-spawn`) — a replica's device entry naming a WEAPON (<c>WeaponTkbType</c> = the M4A1) makes
+        /// the man (an unarmed trainee body), his device (a kit seat) AND the weapon in the same batch: the weapon pre-allocated and boarded into his HANDS (seat 1,
+        /// <c>PresetSeatIntent</c>). The answer waits until the weapon STANDS in his hands (boarded), and carries the device ids only (the weapon is his primary, no
+        /// link). When he DIES his weapon is despawned (a training replica's weapon is no pick-up); his device stays until his check-out.
+        /// 🔴 Mutations: the answer not waiting for the weapon boarded ⇒ accepted early ⇒ red; the death despawn dropped ⇒ the weapon lives ⇒ red.
+        /// </summary>
+        [Fact]
+        public void AReplicasWeapon_IsMadeInHisHands_TheAnswerWaitsForItBoarded_AndItGoesWhenHeDies()
+        {
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(HrotEnvironment.CreateTkb());
+            _w.RegisterComponent<IsEmbarkedTag>();
+            RoleEntity(300, ForceId.Friend, Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbTraineeBody, "Trainee", 0);
+            Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
+            string ci = CheckIn("CZ-1", "lane-1");
+            string id = Guid.NewGuid().ToString("N");
+            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = id, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
+                Devices = new List<DeployDeviceWire> { new() { TkbType = TkbEntityTypes.Device_Rifle, Replica = "R-V01", Seat = -1, WeaponTkbType = TkbEntityTypes.WeaponSystem_M4A1 } } });
+            PumpUntil(() => _spawnCalls.Count == 3, "the man, his device and his weapon");
+            Assert.Equal(((long)Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbTraineeBody, TkbEntityTypes.Device_Rifle, TkbEntityTypes.WeaponSystem_M4A1),
+                         (_spawnCalls[0].Tkb, _spawnCalls[1].Tkb, _spawnCalls[2].Tkb));
+            int manNet = _spawnCalls[0].NetId;
+            var deviceSeat = (PresetSeatIntent)_spawnCalls[1].Components.First(c => c is PresetSeatIntent);
+            var weaponSeat = (PresetSeatIntent)_spawnCalls[2].Components.First(c => c is PresetSeatIntent);
+            Assert.Equal((manNet, (byte)4, manNet, (byte)1), (deviceSeat.HostNetworkId, deviceSeat.Seat, weaponSeat.HostNetworkId, weaponSeat.Seat));   // kit 1 · the HANDS
+            Assert.DoesNotContain(_spawnCalls[2].Components, c => c is Fdp.Toolkit.Behavior.Devices.ReplicaOf);   // the replica is the DEVICE's
+
+            var man = Materialise(0); Materialise(1); var weapon = Materialise(2);
+            for (int i = 0; i < 5; i++) Tick();
+            Assert.DoesNotContain(_statuses, s => s.RequestId == id);   // made, not yet in his hands: not the answer (§22.6 R-9)
+            _w.AddComponent(weapon, new IsEmbarkedTag { VehicleEntity = man, Seat = 1 });   // SeatPresetSystem boards it
+            var answer = Answer(id);
+            Assert.True(answer.Accepted, answer.Reason);
+            Assert.Equal(new[] { _spawnCalls[1].NetId }, answer.DeviceNetIds);   // the device only — the weapon is his primary
+
+            Hold(man, StationA);
+            PumpUntil(() => _proc.TryGetSlot(StationA, out var st, out _) && st == PlayerSlotState.Playing, "Playing");
+            _w.GetComponentRW<Health>(man).Current = 0f;
+            Tick();
+            Assert.False(_w.IsAlive(weapon), "his weapon goes when he dies (§22.6 R-6)");
+            Assert.True(_w.IsAlive(_map.TryGetEntity(_spawnCalls[1].NetId, out var device) ? device : Entity.Null), "his device stays until his check-out");
+        }
+
+        /// <summary>⭐ CE-3510 (RW-4): a weapon that is not a carried weapon, or a body whose hands cannot take it, refuses the WHOLE request before anything is made.
+        /// 🔴 Mutation: the weapon's pre-check dropped ⇒ the man is spawned ⇒ red.</summary>
+        [Fact]
+        public void AReplicasWeapon_ThatCannotBeCarried_RefusesTheWholeRequest_BeforeTheManIsMade()
+        {
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(HrotEnvironment.CreateTkb());
+            RoleEntity(300, ForceId.Friend, Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbTraineeBody, "Trainee", 0);
+            Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
+            string ci = CheckIn("CZ-1", "lane-1");
+            DeployStatusTopic Ask(long weapon)
+            {
+                string id = Guid.NewGuid().ToString("N");
+                _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = id, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
+                    Devices = new List<DeployDeviceWire> { new() { TkbType = TkbEntityTypes.Device_Rifle, Replica = "R-V01", Seat = -1, WeaponTkbType = weapon } } });
+                return Answer(id);
+            }
+            var tripod = Ask(TkbEntityTypes.WeaponSystem_M2Hmg);   // a crewed gun: never carried in the hands
+            Assert.False(tripod.Accepted); Assert.StartsWith("DeviceTypeUnknown", tripod.Reason); Assert.Contains("carried weapon", tripod.Reason);
+            Assert.Empty(_spawnCalls);
         }
 
         /// <summary>⭐ CE-4734 (E-30): a device type that is not a device, or more devices than his kit holds, refuses the WHOLE request before anything is made.

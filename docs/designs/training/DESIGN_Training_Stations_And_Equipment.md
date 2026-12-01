@@ -1358,7 +1358,7 @@ drive can never both write `ManualDrive` — "the FPS contrast" is the possessio
 | ✅ **the driver HUD** (`2026-11-29`) — mockup FIRST: [`devices-hud-driver.svg`](../devices/mockups/devices-hud-driver.svg) panels 22–24 (generator `scripts/gen-devices-driver-mockup.py`; the layout is that sheet's PROPOSAL — this section had named the HUD only): status (ENGINE / LIGHTS), SPEED (the host vehicle's ground speed, `SimVelocity`), THROTTLE and BRAKE bars, the GEAR strip D R N 1 2 3 (`DriveGears.PositionOf`, the inverse of `GearOf`), the STEER marker, chips ENGINE · LIGHTS · HORN through `HudPanel` (lit = on / held); engine off greys the throttle and the gear strip. `DriverControlsHudGizmo`, one projector on the brain. ⚠ As built: the steer marker is a small square (the view canvas has no triangle) — the mockup updated to it. Rails `DriverControlsHudGizmoTests` ×5 (0 B, cs-CZ; red-proved), the real frame `DriverControlsHudFrameRail` 22–24 under `xvfb-run -a` | — |
 | ✅ E-67's operated-without-a-body row — CE-4750 (`DeviceOperators.CabinStationOf`) · ⏳ the scenarios (`tr-cabin-*` need CE-4726's caller) · the handles adapter's wiring into a station's binding from `stations.json` | — |
 
-## 22. The replica's WEAPON is a separate weapon the trainee CARRIES — one weapon device for every replica *(🔒 user, `2026-12-01`, R-3121 / R-3122; backend; build-state: READY-TO-BUILD (review folded §22.6; M-1…M-6 measured §22.5) — not started, user: "do not start implementation")*
+## 22. The replica's WEAPON is a separate weapon the trainee CARRIES — one weapon device for every replica *(🔒 user, `2026-12-01`, R-3121 / R-3122; backend; build-state: BUILDING — user `2026-12-01` *"ok go to the RW-*"*; RW-S1 as built §22.7)*
 
 > 🔒 **User, `2026-12-01`:** *"I would like the weapon in the simulation be the correct one, the one matching the replica. So the system stays without
 > exceptions. What weapon the soldier has on its mount or in his hand, that defines the ballistics of it … The parameters doesn't come from the device. The
@@ -1516,3 +1516,32 @@ Each finding was re-checked against the code before it changed a row. ⛔ Nothin
 | **M-5** | ✅ measured, §22.5 — the deploy-made weapon's owner groups are the man's (same Brain node, same Muscle node) |
 | **M-6** | ✅ measured, §22.5 — an authored scenario places a weapon in hands today; the `dv-rifle-*` host must become the unarmed trainee body |
 | ⚠ not measured | RW-11's "+1 tick" is D-200's tick-start read, from the design — not a timing measurement |
+
+### 22.7 AS BUILT *(backend, `2026-12-01`; user: "ok go to the RW-*")*
+
+| slice | tracker | as built | deviation from §22.3–§22.6 |
+|---|---|---|---|
+| **RW-S1** | [CE-3510](../../blueprints/Blueprint_Issues_Tracker.md) | M4A1 **625** (`NedTkbCatalog`, 616's mount + numbers, DIS sub 8) · **TraineeBody 2017** (`UrbanCombatTkbCatalog`: 2002 without `WeaponSuiteDto`) · `ReplicaRow` / `ReplicaDef` / `ReplicaInfo` `.Weapon` (row + info: `long?`, never written when null — every file and record round-trips) · R-V01 → `"weapon": 625` · `DeployDeviceWire.WeaponTkbType` (appended) filled by `TrainingFlow.DevicesOf` · `DeviceEquip.EquipAtSpawn` takes a device OR a carried (`FireWhileCarried` + `MountKinds.Carried`) weapon; seat −1 ⇒ the first free UN-STOWED carry station (the hands) · `DeployProcessorSystem`: checked before the man, made after his devices in the same batch, `PendingSpawn.WeaponNetIds`, answered once each stands in his carry station (`WeaponsInHands`), despawned at check-out (in `_traineeMade`) and on death (`_traineeWeapons`, the Playing → Dead step) · check target `trainee:<row>/weapon` = `WeaponSystems.PrimaryMount` (the man himself when armed) | ① the answer carries NO weapon id (no `DeployStatusTopic` field): the station never needs it — his weapon is his primary (R-1). ② the weapon's controller is NOT set: boarding it in his hands makes him its controller (`WeaponSystems.ControllerOf`: carried + `FireWhileCarried`) — so RW-4's *"controller = the man"* needs no code. ③ a death BEFORE the slot reaches Playing (TakingControl) despawns nothing until his check-out — the station claims him within frames, and the check-out despawns it. ④ the `carried(unit, seat)` cue (§22.6 R-5) was NOT added: `trainee:<row>/weapon` + `IsEmbarkedTag.Seat` judges the same thing with one new target |
+
+```mermaid
+sequenceDiagram
+  participant F as TrainingFlow (station)
+  participant D as DeployProcessorSystem
+  participant E as DeviceEquip.EquipAtSpawn
+  participant C as creation path
+  F->>D: DeployDeviceWire {649, R-V01, WeaponTkbType 625}
+  D->>E: check device (kit seat) then weapon (hands) — refuse the WHOLE request on either
+  D->>C: man (2017) · device (seat 4) · weapon (seat 1) — one batch, pre-allocated ids
+  C-->>D: all exist; the weapon's IsEmbarkedTag names the man
+  D->>F: Accepted (DeviceNetIds = the device only)
+  Note over D: man dies (Playing → Dead) ⇒ his weapons despawned · check-out ⇒ everything
+```
+*What the picture shows that prose hid:* the weapon is checked AFTER its device in the same per-entry pass, so one shared seat mask holds both kinds — a second
+replica that also names a weapon finds no free hands and refuses the request (one weapon in the hands; RW-5's kit rule stays RW-S4's).
+
+| rails | |
+|---|---|
+| `GameplayDeployServerTests.AReplicasWeapon_IsMadeInHisHands_TheAnswerWaitsForItBoarded_AndItGoesWhenHeDies` (both transports) | 🔴 red-proved: the answer not waiting for the boarded weapon · the death despawn dropped |
+| `…AReplicasWeapon_ThatCannotBeCarried_RefusesTheWholeRequest_BeforeTheManIsMade` · the wire round-trip (`WeaponTkbType`) · `EquipmentRails.AReplicasWeapon_IsATkbType_AndARowWithoutOneWritesNoKey` · `TheRepoDevEquipment_IsValid` (R-V01 → 625) · `TheTrainingFlowTests.Flow_PassesTheReplicasAsDevices` | |
+| scenario `tr-replica-weapon-spawn` (5 rows) | the trainee body · his primary is an M4A1 · in seat 1 · the device in his kit |
+

@@ -894,6 +894,18 @@ namespace Hrot.Editor.Director
             return null;
         }
 
+        /// <summary>⭐ CE-3510 (training §22.6 R-5) — <paramref name="man"/>'s PRIMARY weapon by the executor's own rule (<c>WeaponSystems.PrimaryMount</c>): the weapon in his
+        /// hands, or he himself when he carries a mount of his own; null when he is not in the world or has nothing to fire.</summary>
+        private int? PrimaryOfMan(int man)
+        {
+            if (_w.World is not { } world) return null;
+            var e = Fdp.Toolkit.Replication.Services.NetworkIdResolver.FindEntityByNetworkId(world, man);
+            if (e.IsNull || !world.IsAlive(e)) return null;
+            if (Fdp.Toolkit.Combat.WeaponSystems.PrimaryMount(world, e, out var mount) == 0 && !world.HasComponent<Fdp.Toolkit.Combat.Components.WeaponState>(e)) return null;
+            int id = Fdp.Toolkit.Replication.Services.NetworkIdResolver.RuntimeNetworkIdOf(world, mount);
+            return id > 0 ? id : null;
+        }
+
         /// <summary>⭐ CE-4750 — the device <paramref name="man"/>'s cabin seat operates, from the flow that ran him; null when none.</summary>
         private int? SeatDeviceOfMan(int man)
         {
@@ -928,6 +940,7 @@ namespace Hrot.Editor.Director
             {
                 if (ManOfCheckIn(TraineeRef.CheckInOf(who)) is not { } man) yield break;
                 if (TraineeRef.IsSeat(who)) { if (SeatDeviceOfMan(man) is { } seatDevice) yield return seatDevice; yield break; }   // ⭐ CE-4750 — his cabin seat's device
+                if (TraineeRef.IsWeapon(who)) { if (PrimaryOfMan(man) is { } weapon) yield return weapon; yield break; }   // ⭐ CE-3510 — his primary (the weapon in his hands)
                 int device = TraineeRef.DeviceOf(who);
                 if (device == 0) { yield return man; yield break; }
                 if (DeviceOfMan(man, device) is { } d) yield return d;   // ⭐ backend (LV-3) — trainee:<row>/device:<n>

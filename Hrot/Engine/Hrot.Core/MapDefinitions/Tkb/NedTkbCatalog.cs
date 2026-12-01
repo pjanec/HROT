@@ -877,6 +877,14 @@ namespace Hrot.Map.Definitions.Tkb
                     MagazineSize = 30, ReloadSeconds = 3f, MuzzleVelocity = 800f, FireOnMove = true, Category = WeaponCategory.SmallArms,
                     AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Ball), TracerAmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Tracer), TracerEvery = 5 },
                 turret: null, new(0.1f, 0f, 10f), report: RifleReport);
+            // ⭐ CE-3510 (training §22 RW-1, R-3122) — the replica's REAL weapon: the M4A1 a trainee carries in his hands. One weapon type per real
+            //   weapon; the replica row names it ("weapon": 625) and the deploy server makes it in his batch. The 616 pattern and numbers (a 30-round
+            //   magazine, 5.56 ball / tracer every 5th, 800 m/s near the M4's 14.5" barrel's ~880 — kept at 616's until a range rail asks otherwise).
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_M4A1, "M4A1", 8 /* a rifle, as 616 */, pickUp,
+                new WeaponMount { WeaponType = "M4A1_5.56mm", Ammunition = 150, Range = 300, Penetration = 5, DamagePerHit = 25, DispersionMils = 6f,
+                    MagazineSize = 30, ReloadSeconds = 3f, MuzzleVelocity = 800f, FireOnMove = true, Category = WeaponCategory.SmallArms,
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Ball), TracerAmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Tracer), TracerEvery = 5 },
+                turret: null, new(0.1f, 0f, 10f), report: RifleReport);
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_PickUpPistol, "Pistol (pick-up)", 9, pickUp,
                 new WeaponMount { WeaponType = "9mm_pistol", Ammunition = 45, Range = 50, Penetration = Hrot.Core.Tkb.MunitionTkbCatalog.Pistol9mmPenetrationMm,
                     DamagePerHit = Hrot.Core.Tkb.MunitionTkbCatalog.Pistol9mmDamage, DispersionMils = 12f, MagazineSize = 15, ReloadSeconds = 2f,

@@ -124,6 +124,9 @@ namespace Hrot.Map.Common
         public const long WeaponSystem_NoLinkLauncher = 623;
         /// <summary>SD-S4d (devices sec 3.13g D-178 rule 3) - the AutoView variant of <see cref="WeaponSystem_LockLauncher"/> starting with <see cref="Device_LockMissileUnitAutoView"/>.</summary>
         public const long WeaponSystem_LockLauncherAuto = 624;
+        /// <summary>⭐ CE-3510 (training §22 RW-1, R-3122) - the M4A1 a trainee's RIFLE replica stands for: a carried weapon in his HANDS (seat 1), the pick-up rifle's
+        /// pattern (616) with the M4A1's numbers; its 5.56 ball flies G7 0.151 (SD-S7 R-2). 625 measured free on every lane 2026-12-01.</summary>
+        public const long WeaponSystem_M4A1 = 625;
 
         // ⭐⭐ Simulated devices S1e-1 (docs/designs/devices/DESIGN_Simulated_Devices.md §3.1 R7-4) — DEVICES (640–659, measured free on every lane
         //   2026-11-28): items a trainee operates whose logic is a behaviour on their own brain (Gen.Device). ⛔ PERMANENT WIRE VALUES.

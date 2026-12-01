@@ -93,7 +93,8 @@
       },
       "maintenance": null,
       "version": 1,
-      "params": null
+      "params": null,
+      "weapon": 625
     }
   ]
 }

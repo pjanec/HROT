@@ -159,9 +159,11 @@ public sealed class TheTrainingFlowTests
         {
             new ReplicaInfo("B-V01", "binoculars", 641, null, null, JsonDocument.Parse("""{"zoom":8}""").RootElement.Clone(), true),
             new ReplicaInfo("RF-V01", "rangefinder", 640, null, null, null, true),
+            new ReplicaInfo("R-V01", "rifle", 649, null, null, null, true, Weapon: 625),   // ⭐ CE-3510 (RW-3) — a replica standing for a weapon
         }, null, CheckInMode.InstructorLed, "ready", DateTime.UtcNow);
         var devices = TrainingFlow.DevicesOf(info)!;
-        Assert.Equal(2, devices.Count);
+        Assert.Equal(3, devices.Count);
+        Assert.Equal((649L, 625L, 0L), (devices[2].TkbType, devices[2].WeaponTkbType, devices[0].WeaponTkbType));   // ⭐ CE-3510 — the weapon rides the device's entry
         Assert.Equal((641L, "B-V01", """{"zoom":8}""", (sbyte)-1), (devices[0].TkbType, devices[0].Replica, devices[0].ParamsJson, devices[0].Seat));
         Assert.Equal((640L, "RF-V01", "", (sbyte)-1), (devices[1].TkbType, devices[1].Replica, devices[1].ParamsJson, devices[1].Seat));
         Assert.Null(TrainingFlow.DevicesOf(null));

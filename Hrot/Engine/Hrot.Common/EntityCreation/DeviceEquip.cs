@@ -97,9 +97,15 @@ namespace Hrot.Common.EntityCreation
         {
             ArgumentNullException.ThrowIfNull(world);
             components = null!; chosenSeat = -1;
-            if (TemplateOf(world, type) is not { } template || template.GetDescriptor<DeviceDefDto>() is not { } dto) return $"DeviceTypeUnknown: type {type} is not a device";
+            // ⭐⭐ CE-3510 (training §22 RW-4, R-3122) — the ONE item-at-spawn body: a DEVICE (a kit / device station) or a CARRIED WEAPON (a weapon system that
+            //   fires carried — the replica's real weapon, into the HANDS). ⛔ No second spawn helper for weapons (ruling 9).
+            if (TemplateOf(world, type) is not { } template) return $"DeviceTypeUnknown: type {type} is not a device or a carried weapon";
+            bool weapon = false;
+            byte kinds;
+            if (template.GetDescriptor<DeviceDefDto>() is { } dto) kinds = (byte)dto.MountKinds;
+            else if (template.GetDescriptor<WeaponSystemDto>() is { FireWhileCarried: true } ws && (ws.MountKinds & MountKinds.Carried) != 0) { kinds = (byte)MountKinds.Carried; weapon = true; }
+            else return $"DeviceTypeUnknown: type {type} is not a device or a carried weapon";
             if (TemplateOf(world, hostType)?.GetDescriptor<CarrierDefDto>() is not { } carrier) return $"DeviceNotEquippable: type {hostType} carries nothing";
-            byte kinds = (byte)dto.MountKinds;
             int n = Math.Min(carrier.Seats.Count, PassengerBuffer.Capacity);
             if (seat >= 0)
             {
@@ -109,9 +115,11 @@ namespace Hrot.Common.EntityCreation
             }
             else
                 for (int i = 0; i < n && chosenSeat < 0; i++)
-                    if (carrier.Seats[i].Role == SeatRole.Station && ((byte)carrier.Seats[i].Accepts & kinds) != 0 && (usedSeats & (1 << i)) == 0 && carrier.Seats[i].StartWith == 0)
+                    if (carrier.Seats[i].Role == SeatRole.Station && ((byte)carrier.Seats[i].Accepts & kinds) != 0 && (usedSeats & (1 << i)) == 0 && carrier.Seats[i].StartWith == 0
+                        && (!weapon || !carrier.Seats[i].Stowed))   // ⭐ a carried weapon goes into the HANDS (an un-stowed carry station), never the back or the hidden one
                         chosenSeat = i;
-            if (chosenSeat < 0) return $"DeviceNotEquippable: no free station takes a {NameOf(template).ToLowerInvariant()}";
+            if (chosenSeat < 0) return weapon ? $"DeviceNotEquippable: no free hands take a {NameOf(template).ToLowerInvariant()}"
+                                              : $"DeviceNotEquippable: no free station takes a {NameOf(template).ToLowerInvariant()}";
             usedSeats |= (ushort)(1 << chosenSeat);
             components = ComponentsOf(NameOf(template), side, hostNetworkId, chosenSeat, at, extra);
             return null;
