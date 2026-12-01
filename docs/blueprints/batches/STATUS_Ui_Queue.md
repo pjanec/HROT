@@ -27,7 +27,8 @@ the editor adapter · ③ pages T1 → T4, T6, T7 with frame rails per mockup ·
 | CE-4754 ③b pages T4 + T6 (+ the flow's debrief preview, cross-lane) | DONE (worker task 3, reviewed) | `01947189f9` | `T4_*` · `T6_*` (red-proved, 0 B) · `Station_Debrief_HasAPreview_*` | |
 | CE-4754 ③c page T7 | DONE (worker task 4, reviewed) | `bed375e11e` | `T7_Progress_*` (red-proved, cs-CZ, 0 B) | |
 | CE-4755 the ended phase (IStationFlow, EndOfRunSummaries) | DONE (worker task 4, reviewed: behaviour unchanged) | `bed375e11e` | `ThePlayersSummaryOpensAtTheEndTests` 17/0 unchanged + `CE4755_TheStationFlow_OwnsTheEnd_*` (red-proved) | |
-| CE-4754 ④ scenarios: run `tr-nav-hud` + the windowed log-in scenario | IN PROGRESS — worker task 5 | | | |
+| CE-4754 ④a scenarios | DONE (worker task 5) | `e11b0eb50e` | n/a | `tr-nav-hud` 6/6 PASS (first run, no fix needed) · `tr-nav-go` 6/6 · `tr-nav-give-up` 6/6 · `tr-station-screens` (windowed: T2 Train → T3 N-1 → Open briefing → T4 Start through the real screens) 5/5 PASS |
+| CE-4754 ④b the ui row TYPES (grammar) + log-in through the T1 fields + a bad-PIN scenario | IN PROGRESS — worker task 6 | | | |
 | CE-4754 ③ pages T1–T4, T6, T7 | TODO | | frame rails per mockup | |
 | CE-4754 ④ windowed ui-row scenario | TODO | | | |
 
