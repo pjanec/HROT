@@ -1,5 +1,5 @@
 {
-  "$doc": "tr-device-magazine (CE-4785 / CE-4738, §4.3; D-200 / TST-13): the rifle replica's MAG out → in reloads the trainee's OWN weapon through his brain. Live (the flow needs Live). ⚠ The shot cue's 'by' resolves unit NAMES only (not trainee:<row>), so the shot rows take the scenario's only shooter.",
+  "$doc": "tr-device-magazine (CE-4785 / CE-4738, §4.3; D-200 / TST-13): the rifle replica's MAG out → in reloads the trainee's OWN weapon through his brain. Live (the flow needs Live). ⚠ The shot cue's 'by' resolves unit NAMES only (not trainee:<row>), so the shot rows take the scenario's only shooter. ⭐ CE-3511: HIS weapon is the carried M4A1 (trainee:ci/weapon, his primary).",
   "runFor": 20,
   "live": true,
   "do": [
@@ -170,7 +170,7 @@
     {
       "name": "his weapon RELOADS (his brain, the Magazine rule)",
       "on": "field",
-      "who": "trainee:ci",
+      "who": "trainee:ci/weapon",
       "path": "WeaponState.ReloadSecondsRemaining",
       "op": ">",
       "value": 0,
@@ -180,7 +180,7 @@
     {
       "name": "… and the reload ends",
       "on": "field",
-      "who": "trainee:ci",
+      "who": "trainee:ci/weapon",
       "path": "WeaponState.ReloadSecondsRemaining",
       "op": "==",
       "value": 0,

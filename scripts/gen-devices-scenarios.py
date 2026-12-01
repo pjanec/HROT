@@ -18,11 +18,11 @@ def guid(block, n):
     return f"d5e1{block:04x}-0000-4000-8000-{n:012d}"
 
 
-def man(name, x, y, yaw_quat=(0, 0, 0, 1), side="Friend"):
+def man(name, x, y, yaw_quat=(0, 0, 0, 1), side="Friend", body=SOLDIER):
     return {
         "SimTransform": {"Position": [x, y, 0], "Rotation": list(yaw_quat)},
         "Health": {"Current": 100, "Max": 100},
-        "TkbIdentity": {"TkbType": SOLDIER},
+        "TkbIdentity": {"TkbType": body},
         "EntityInfo": {"Name": name, "ForceId": side},
         "TargetMemory": {"Entries": []},
         "Sop": {"Name": "InertSop", "Params": {}, "Origin": "Superior"},
@@ -38,11 +38,12 @@ def device(name, tkb, host, seat, x=0, y=0):
     }
 
 
-def observer_with(block, kit, at=(0, 0)):
-    """The observer at `at` facing +x, his kit stations holding `kit` = [(name, tkb, seat)]."""
+def observer_with(block, kit, at=(0, 0), body=SOLDIER):
+    """The observer at `at` facing +x, his kit stations holding `kit` = [(name, tkb, seat)] — a device in a kit seat 4-7, or (CE-3511) a carried weapon
+    in his hands (seat 1). `body`: his TKB type (the armed soldier; the replica scenarios: the unarmed trainee body)."""
     ents = {}
     obs = guid(block, 1)
-    o = man("Observer", at[0], at[1])
+    o = man("Observer", at[0], at[1], body=body)
     o["PassengerBuffer"] = {"Count": len(kit), "Passengers": [guid(block, 10 + i) for i in range(len(kit))], "Seats": [s for (_, _, s) in kit]}
     ents[obs] = o
     for i, (name, tkb, seat) in enumerate(kit):
@@ -1863,9 +1864,13 @@ write("dv-hud-click", scenario(
 #   brain fires HIS rifle along the device's bore line as a HUMAN shot (no spread); the round strikes an archery face 100 m out and the shot row reads its ring.
 RIFLE = 649
 RD = "RifleState"
+# ⭐ CE-3511 (training §22 RW-6, M-6) — the replica's weapon is a separate weapon he CARRIES: the Observer is the unarmed TRAINEE BODY (2017) with an M4A1 (625) in his
+#   HANDS (seat 1); the rifle device fires his PRIMARY — that M4A1 (an armed 2002 would prefer his own rifle, §22.6 R-4)
+TRAINEE_BODY, M4A1 = 2017, 625
+RIFLE_KIT = [("Rifle", RIFLE, 4), ("M4A1", M4A1, 1)]
 RIFLE_BLOCK = 70
 RX, RY = OX, OY + 220
-ents = observer_with(RIFLE_BLOCK, [("Rifle", RIFLE, 4)], at=(RX, RY))
+ents = observer_with(RIFLE_BLOCK, RIFLE_KIT, at=(RX, RY), body=TRAINEE_BODY)
 target = {
     "SimTransform": {"Position": [RX + 100, RY, 0], "Rotation": [0, 0, 1, 0]},
     "Health": {"Current": 100000, "Max": 100000},
@@ -1881,7 +1886,7 @@ far["EntityInfo"]["Name"] = "Target 300"
 ents[guid(RIFLE_BLOCK, 3)] = far
 write("dv-rifle-crosshair", scenario(
     "dv-rifle-crosshair",
-    "Simulated devices SD-S7 R-1 (CE-4783; §3.13g D-185, D-186, D-190, D-193, D-196). The Observer carries a RIFLE DEVICE (TKB 649) in his kit; an archery target stands "
+    "Simulated devices SD-S7 R-1 (CE-4783; §3.13g D-185, D-186, D-190, D-193, D-196). The Observer (an unarmed trainee body, TKB 2017) carries a RIFLE DEVICE (TKB 649) in his kit and an M4A1 (625) in his HANDS — the weapon the device fires (training §22 RW-6, CE-3511); an archery target stands "
     "100 m in front of him. A scripted trainee possesses him, binds his view to the rifle and aims at the target's face. He presses the TRIGGER with the MODE lever on SAFE, "
     "steps the lever to SINGLE and HOLDS the trigger for a second, then steps it to AUTO and holds it again. Then (R-2) he aims at the CENTRE of a second face 300 m out, steps the lever "
     "round to SINGLE and fires once: the rifle is zeroed at 100 m, so the round, flying true ballistics (gravity and G7 drag), strikes LOW — below the scoring face. Every shot goes the whole chain: the device's own logic, his own "
@@ -1934,10 +1939,10 @@ write("dv-rifle-crosshair", scenario(
 #   the station's WEAPON mode, where LMB is the TRIGGER (ui "button": a click where the pointer is) — the MODE lever by its HUD hotkey (Y), and P to POINT, where LMB
 #   is a pointer again and fires nothing. ⚠ No hit row: the window's look is the man's own heading (the scripted twin aims and reads the ring).
 RIFLE_WIN_BLOCK = 71
-ents = observer_with(RIFLE_WIN_BLOCK, [("Rifle", RIFLE, 4)], at=(RX, RY + 60))
+ents = observer_with(RIFLE_WIN_BLOCK, RIFLE_KIT, at=(RX, RY + 60), body=TRAINEE_BODY)
 write("dv-rifle-window", scenario(
     "dv-rifle-window",
-    "Simulated devices SD-S7 R-1 (CE-4783; §3.13g D-197): the rifle device through the REAL UI. The Observer carries a RIFLE DEVICE (TKB 649). The run is WINDOWED (a "
+    "Simulated devices SD-S7 R-1 (CE-4783; §3.13g D-197): the rifle device through the REAL UI. The Observer (an unarmed trainee body, 2017) carries a RIFLE DEVICE (TKB 649) and an M4A1 (625) in his HANDS, the weapon it fires (CE-3511). The run is WINDOWED (a "
     "hidden window under xvfb): he is possessed through his own map menu ('Possess (FPS)'), B binds the view to the rifle and the station opens it in WEAPON mode, where "
     "the left mouse button is the trigger. A left click on SAFE, the MODE lever stepped by its HUD key (Y), a left click on SINGLE, then P switches to POINT mode and a "
     "left click there is only a pointer.",

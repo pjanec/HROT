@@ -5,6 +5,29 @@ using Fdp.Core;
 namespace Fdp.Toolkit.Combat.Components
 {
     /// <summary>
+    /// ⭐⭐ CE-3511 (training §22 RW-7, §22.6 R-3; docs/designs/training/DESIGN_Training_Stations_And_Equipment.md) — the operator's ORDERS to the weapon he fires:
+    /// a RELOAD (a replica's magazine inserted) and an AMMO SWITCH (his F presses), as MONOTONIC counts on the OPERATOR himself. The brain (brain phase) raises
+    /// <see cref="ReloadSeq"/> / <see cref="AmmoSteps"/>; the weapon task (<c>AimAndFireExecutor</c>, weapon phase — the job that claims the weapons he controls,
+    /// M-1) applies the difference to the weapon it fires and raises <see cref="AppliedReloadSeq"/> / <see cref="AppliedAmmoSteps"/>. ⛔ The brain never writes the
+    /// weapon (another entity, the parallel rule); a count, never a one-frame flag (an order made while the action is not running is still applied once).
+    /// Each field has ONE writer: the brain the first two, the weapon task the last two — both on the operator's own entity, in different phases.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    [ComponentId(GlobalComponentIds.OperatorWeaponOrders)]
+    [DataPolicy(DataPolicy.NoScenario)]
+    public struct OperatorWeaponOrders
+    {
+        /// <summary>Reloads ordered (brain).</summary>
+        public uint ReloadSeq;
+        /// <summary>Ammo-switch steps ordered (brain).</summary>
+        public uint AmmoSteps;
+        /// <summary>Reloads applied to the weapon (weapon task).</summary>
+        public uint AppliedReloadSeq;
+        /// <summary>Ammo-switch steps applied to the weapon (weapon task).</summary>
+        public uint AppliedAmmoSteps;
+    }
+
+    /// <summary>
     /// State of a weapon attachment (gun, launcher, etc.).
     /// Unmanaged; fits in one cache line.
     /// </summary>

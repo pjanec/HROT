@@ -32,6 +32,9 @@ namespace Hrot.SimHost.Tests
         {
             public readonly EntityRepository W = new();
             public readonly Entity Man, Device;
+            /// <summary>⭐ CE-3511 — the M4A1 in his HANDS (seat 1) when the rig is an unarmed trainee body (<c>carried: true</c>); else Null (his own weapon).</summary>
+            public readonly Entity Weapon;
+            private readonly AimAndFireExecutor _task = new();
             public RifleBehavior.RifleParams P;
             public RifleBehavior.RifleWork Ws;
             public OperatorControlBehavior.ManualControlState Brain;
@@ -42,29 +45,49 @@ namespace Hrot.SimHost.Tests
             private Quaternion _look = Quaternion.Identity;
             private long _frame;
 
-            public Rig(int ammo = 30)
+            public Rig(int ammo = 30, bool carried = false)
             {
                 SimHostComponentRegistry.RegisterAll(W);
                 CognitiveComponentRegistry.RegisterAll(W);
-                W.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(HrotEnvironment.CreateTkb());
+                var tkb = HrotEnvironment.CreateTkb();
+                W.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(tkb);
                 BrainPhase.Prepare(W);
 
                 Man = W.CreateEntity();
                 W.AddComponent(Man, new SimTransform { Position = new Vector3(0f, 0f, 0f), Rotation = Quaternion.Identity });
                 W.AddComponent(Man, new PersonCarrier());
-                W.AddComponent(Man, new WeaponState { Ammo = ammo, MaxAmmo = ammo, MagazineSize = 30, MagazineRounds = Math.Min(30, ammo), MuzzleVelocity = 900f });
+                var ws = new WeaponState { Ammo = ammo, MaxAmmo = ammo, MagazineSize = 30, MagazineRounds = Math.Min(30, ammo), MuzzleVelocity = 900f };
+                if (!carried) W.AddComponent(Man, ws);
                 W.AddComponent(Man, new WeaponChannel());
+                int deviceSeat = 3;
+                if (carried)
+                {
+                    // ⭐ CE-3511 (training §22 RW-1 / RW-6) — the unarmed TRAINEE BODY (2017: his seats and stations, as the sim stamps them) with the M4A1 (625) in his HANDS
+                    if (!W.IsComponentTypeRegistered<CarrierStations>()) W.RegisterComponent<CarrierStations>();
+                    if (!W.IsComponentTypeRegistered<CarrierSeats>()) W.RegisterComponent<CarrierSeats>();
+                    W.AddComponent(Man, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbTraineeBody });
+                    new Fdp.Toolkit.Behavior.Translators.CarrierTkbTranslator().Inject(W, Man, tkb.GetByType(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbTraineeBody)!);
+                    Weapon = W.CreateEntity();
+                    W.AddComponent(Weapon, new SimTransform { Position = new Vector3(0f, 0f, 0f), Rotation = Quaternion.Identity });
+                    W.AddComponent(Weapon, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)TkbEntityTypes.WeaponSystem_M4A1 });
+                    W.AddComponent(Weapon, new Fdp.Toolkit.Combat.WeaponSystemParams { FireWhileCarried = 1 });
+                    W.AddComponent(Weapon, new Fdp.Toolkit.Combat.Mountable { Portable = 1 });
+                    W.AddComponent(Weapon, ws with { MuzzleVelocity = 800f });
+                    W.AddComponent(Weapon, new IsEmbarkedTag { VehicleEntity = Man, Seat = 1 });
+                    deviceSeat = 4;   // a kit seat (the hands hold the weapon)
+                }
 
                 Device = W.CreateEntity();
                 W.AddComponent(Device, new SimTransform { Position = new Vector3(0f, 0f, 0f), Rotation = Quaternion.Identity });
                 W.AddComponent(Device, new DeviceInfo { DeviceType = TkbEntityTypes.Device_Rifle, Behavior = new FixedString64(BehaviorNames.DeviceRifle) });
                 W.AddComponent(Device, new WeaponDeviceAim());   // as DeviceTkbTranslator creates a rifle device
                 W.AddComponent(Device, new PossessedBy { StationNodeId = (StationId)5, Mode = PossessionMode.Operated, Epoch = 1 });
-                W.AddComponent(Device, new IsEmbarkedTag { VehicleEntity = Man, Seat = 3 });
-                var seats = new PassengerBuffer();
-                seats.Passengers[3] = Device;
+                W.AddComponent(Device, new IsEmbarkedTag { VehicleEntity = Man, Seat = (byte)deviceSeat });
+                var seats = W.HasComponent<PassengerBuffer>(Man) ? W.GetComponentRO<PassengerBuffer>(Man) : new PassengerBuffer();
+                seats.Passengers[deviceSeat] = Device;
                 seats.Count = 1;
-                W.AddComponent(Man, seats);
+                if (carried) { seats.Passengers[1] = Weapon; seats.Count = 2; }
+                if (W.HasComponent<PassengerBuffer>(Man)) W.SetComponent(Man, seats); else W.AddComponent(Man, seats);
                 Input();
             }
 
@@ -95,6 +118,9 @@ namespace Hrot.SimHost.Tests
                 if (RifleBehavior.Tick(ref P, ref Ws, Device, W) != Fbt.NodeStatus.Running) throw new InvalidOperationException("the device ended");
                 if (brain) OperatorControlBehavior.OperateWeaponWith(W, Man, ref Brain, 0u, new OperatorInput { Mount = 0 });
             }
+
+            /// <summary>⭐ CE-3511 — his WEAPON TASK once (the weapon phase): the executor that applies his brain's orders to the weapon it fires.</summary>
+            public void WeaponTask() => _task.Execute(Man, ref W.GetComponentRW<WeaponChannel>(Man), W, Dt);
 
             public void Run(float seconds, float dt = Dt, bool brain = true) { for (int i = 0, n = (int)MathF.Round(seconds / (dt > 0f ? dt : Dt)); i < n; i++) Frame(dt, brain); }
 
@@ -156,11 +182,66 @@ namespace Hrot.SimHost.Tests
 
             r.Mag(false); r.Frame();                          // the magazine back IN
             Assert.Equal(1u, r.Aim.ReloadSeq);
-            Assert.True(r.W.GetComponentRO<WeaponState>(r.Man).ReloadSecondsRemaining > 0f, "his brain started the reload");
+            Assert.Equal(before.ReloadSecondsRemaining, r.W.GetComponentRO<WeaponState>(r.Man).ReloadSecondsRemaining);   // ⭐ CE-3511 (RW-7) — the brain only ORDERS it …
+            Assert.Equal(1u, r.W.GetComponentRO<OperatorWeaponOrders>(r.Man).ReloadSeq);
+            r.WeaponTask();                                                                                           // … his weapon task applies it
+            Assert.True(r.W.GetComponentRO<WeaponState>(r.Man).ReloadSecondsRemaining > 0f, "his weapon task started the reload");
             r.W.GetComponentRW<WeaponState>(r.Man).ReloadSecondsRemaining = 0f;   // the dispatcher's Magazine.Tick fills it; here by hand
             r.W.GetComponentRW<WeaponState>(r.Man).MagazineRounds = 30;
-            r.Run(0.2f);
+            r.Run(0.2f); r.WeaponTask();
             Assert.Equal(0f, r.W.GetComponentRO<WeaponState>(r.Man).ReloadSecondsRemaining);   // one insertion, one reload
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-3511 (training §22 RW-6 / RW-7, §22.6 R-2 / R-3) — an UNARMED trainee body with an M4A1 in his HANDS: ① his PRIMARY is that weapon (the brain resolves mount 0 by
+        /// the executor's rule), so a trigger press is fired — a human shot along the bore line; ② the zero is the M4A1's (5.56 ball G7 0.151 at 800 m/s — the man has no mount)
+        /// and lifts with the replica's SIGHT HEIGHT (6.5 cm ⇒ ≈ 0.65 mrad more at a 100 m zero); ③ MAG out → in RELOADS THE CARRIED WEAPON through his weapon task — ⛔ the
+        /// brain writes only its order on himself; ④ an F press is ordered and applied the same way.
+        /// 🔴 Mutations: ① the rifle branch gated on <c>platform == self</c> again ⇒ no shot ⇒ red; ③ the executor's ApplyOrders dropped ⇒ no reload ⇒ red.
+        /// </summary>
+        [Fact]
+        public void RWS2_AnUnarmedMan_TheDeviceFiresTheWeaponInHisHands_ZeroedWithTheSightHeight_AndHisWeaponTaskReloadsIt()
+        {
+            using var r = new Rig(ammo: 90, carried: true);
+            Assert.False(r.W.HasComponent<WeaponState>(r.Man));   // no weapon of his own
+            Assert.Equal(WeaponSystems.ControlledMountBase, WeaponSystems.PrimaryMount(r.W, r.Man, out var primary));
+            Assert.Equal(r.Weapon, primary);
+
+            // ② the zero: the WEAPON's mount, lifted by the sight height
+            float flat = RifleDevices.ZeroAngle(r.W, r.Weapon, 0, r.Device);
+            Assert.True(flat > 0f, "the M4A1's round states G7 ⇒ a zero");
+            Assert.Equal(0f, RifleDevices.ZeroAngle(r.W, r.Man, 0, r.Device));   // the man himself has no mount
+            r.P.SightHeightM = 0.065f;
+            r.Run(0.1f);
+            Assert.Equal(0.065f, r.Aim.SightHeightM);
+            float sighted = RifleDevices.ZeroAngle(r.W, r.Weapon, 0, r.Device);
+            Assert.InRange((sighted - flat) * 1000f, 0.55f, 0.75f);   // ≈ 0.65 mrad (h / zero range)
+
+            // ① a press on SINGLE is fired: a human shot, raised by the zero along the bore
+            r.Mode(RifleModes.Single); r.Frame();
+            r.Press(RifleChannels.Trigger); r.Frame();
+            var order = r.Order;
+            Assert.Equal((AimAndFireParams.OperatorHuman, (byte)1, 1), (order.Operator, order.Trigger, order.Rounds));
+            Assert.True(DevicePoses.TryWorld(r.W, r.Device, out var eye, out _));
+            var to = Vector3.Normalize(order.Point - eye);
+            Assert.InRange(MathF.Asin(to.Z) * 1000f, sighted * 1000f - 0.05f, sighted * 1000f + 0.05f);   // pitched up by the zero (the look is level)
+
+            // ③ the magazine out → in: the CARRIED weapon reloads, through his weapon task
+            r.W.GetComponentRW<WeaponState>(r.Weapon).MagazineRounds = 7;
+            r.W.GetComponentRW<WeaponState>(r.Weapon).ReloadSeconds = 2f;
+            r.Mag(true); r.Frame();
+            r.Mag(false); r.Frame();
+            Assert.Equal(0f, r.W.GetComponentRO<WeaponState>(r.Weapon).ReloadSecondsRemaining);   // the brain wrote no weapon
+            r.WeaponTask();
+            Assert.True(r.W.GetComponentRO<WeaponState>(r.Weapon).ReloadSecondsRemaining > 0f, "the weapon in his hands reloads");
+            var orders = r.W.GetComponentRO<OperatorWeaponOrders>(r.Man);
+            Assert.Equal((1u, 1u), (orders.ReloadSeq, orders.AppliedReloadSeq));
+
+            // ④ an F press: ordered by the brain, applied by the weapon task (one step)
+            OperatorControlBehavior.OperateWeaponWith(r.W, r.Man, ref r.Brain, 0u, new OperatorInput { Mount = 0, AmmoSeq = 1 });
+            Assert.Equal((1u, 0u), (r.W.GetComponentRO<OperatorWeaponOrders>(r.Man).AmmoSteps, r.W.GetComponentRO<OperatorWeaponOrders>(r.Man).AppliedAmmoSteps));
+            r.WeaponTask();
+            Assert.Equal(1u, r.W.GetComponentRO<OperatorWeaponOrders>(r.Man).AppliedAmmoSteps);
         }
 
         /// <summary>

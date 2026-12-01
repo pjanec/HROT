@@ -1014,6 +1014,12 @@ namespace Fdp.Core
         /// (<c>EditLoadClusterOpHandlerTests</c>) and the rifle rails register both ⇒ "Component ID collision" by test order.</summary>
         public const int WeaponDeviceAim = 108;
 
+        /// <summary><c>OperatorWeaponOrders</c> — ⭐ CE-3511 (training §22 RW-7, §22.6 R-3): the reload and ammo-switch ORDERS an operator's brain gives the weapon he fires
+        /// (monotonic counts on HIMSELF), and the counts his weapon task has APPLIED. ⭐ 176 — FREE by <c>ComponentIdCatalogueTests</c> (2026-12-01); its one
+        /// fixture (<c>EntityLifecycleTests.NetIdentity</c>) is in <c>Fdp.Core.Tests</c>, which never loads the combat code. ⚠ Not 319: <c>MinefieldStrikes</c> holds it
+        /// (declared in a multi-constant line a text scan missed — ask the catalogue test, never a grep).</summary>
+        public const int OperatorWeaponOrders = 176;
+
         /// <summary><c>GuidedFlight</c> - SD-S4 (sec 3.13b D-88): the flight of the round a fire-control device launched, written ON THE DEVICE by the MUSCLE (the launch echo, the round,
         /// whether it flies). NOTE: 459 - listed FREE AND used by no test fixture (2026-11-28; 457 / 458 are fixtures').</summary>
         public const int GuidedFlight = 459;
