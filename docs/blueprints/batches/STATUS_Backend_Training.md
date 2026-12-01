@@ -11,7 +11,7 @@ related-designs:
 -->
 
 > ⭐⭐⭐ **CURRENT WORK (user, `2026-12-01`: "ok go to the RW-*"): the REPLICA WEAPON, training §22** — ✅ RW-S1 (CE-3510) · ✅ RW-S2 (CE-3511) · ✅ RW-S4
-> (CE-3513, the Sonnet build worker, reviewed) · 🔨 RW-S3 (CE-3512, the worker). Resume: [RESUME_Backend_Replica_Weapon.md](../RESUME_Backend_Replica_Weapon.md) §1; as built:
+> (CE-3513, the Sonnet build worker, reviewed) · ✅ RW-S3 (CE-3512, the worker, reviewed; `tr-replica-pistol` PASS plain + parallel). Resume: [RESUME_Backend_Replica_Weapon.md](../RESUME_Backend_Replica_Weapon.md) §1; as built:
 > training §22.7. Gates: deploy suite 87/87 + rifle 8/8 + Toolkits combat 281/281; scenarios `tr-replica-weapon-spawn`, `tr-checkin-no-kit`, `tr-device-magazine`,
 > `tr-device-equip-at-spawn`, `dv-rifle-crosshair`, `dv-rifle-window` PASS under the parallel checks; the crosshair golden SAME at 1 / 4 / 8 threads.
 >

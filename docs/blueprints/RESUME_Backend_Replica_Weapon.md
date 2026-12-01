@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-01 (third session: RW-S1 · S2 · S4 BUILT, S3 with the build worker)
+updated: 2026-12-01 (third session: RW-S1 … S4 BUILT)
 current-answer: §1 (where it stands) → §2 (the next steps, in order). §3–§5 are the reference you build with.
 stale-below: nothing
 related-designs:
@@ -22,15 +22,15 @@ related-designs:
 | ✅ **RW-S1** [CE-3510](Blueprint_Issues_Tracker.md) | the M4A1 (625) made in the unarmed trainee body's (2017) hands; `fdee1f035` |
 | ✅ **RW-S2** [CE-3511](Blueprint_Issues_Tracker.md) | the device fires his primary; zero + sight height; reload / F as orders (`OperatorWeaponOrders`, id 176) applied by his weapon task; dv-rifle-* + tr-device-magazine re-pointed; `986b5be07`…`ba1ac81e0` |
 | ✅ **RW-S4** [CE-3513](Blueprint_Issues_Tracker.md) | the kit is the body (`NoMatchingKit`); built by the Sonnet worker, reviewed; `39495e4dc` |
-| 🔨 **RW-S3** [CE-3512](Blueprint_Issues_Tracker.md) | the pistol (626) + `FireModes` — with the Sonnet build worker, brief in the session scratchpad (`brief_rw_s3.md`); ⚠ its first build hit an IDL enum-name collision (`None`), told to it |
+| ✅ **RW-S3** [CE-3512](Blueprint_Issues_Tracker.md) | the Glock 17 (626) + the weapon's `FireModes` (a position it lacks reads SAFE; the brain clamps again); built by the Sonnet worker, reviewed; `88580fa3e` |
 | as built | [training §22.7](../designs/training/DESIGN_Training_Stations_And_Equipment.md) — every slice's row, its deviations, its rails |
 | status file | [STATUS_Backend_Training.md](batches/STATUS_Backend_Training.md) — rewrite it at every push |
 | ⚠ hourly self-wake-up | scheduled task `trig_01PNxFsnKdXyieT4k69w8KMv` fires into the OLD session. ⛔ never delete it (R-4292) |
 
 ## 2. Next steps, in order
 
-1. **RW-S3**: when the worker reports — review its diff (as for RW-S4), fold its AS-BUILT into §22.7, close CE-3512, flip CAPABILITIES' ⏳ `tr-replica-pistol`.
-2. The open ends §22.7 names: `calibration.sightHeightM` read by nothing (the device's params carry it) · a shot cue's `by` naming the MAN misses his carried weapon's shots (ui grammar) · `dv-rifle-window`'s unjudged shot `Expired → StoppedByTerrain` (cause not established).
+1. ✅ All four slices built. §22 is BUILT; what remains is the open ends below and the later items.
+2. The open ends §22.7 names: the 9 mm round has no G7 (§22.4's pistol-drop row unjudged) · the dev-equipment writer is stale for stations.json · `calibration.sightHeightM` read by nothing (the device's params carry it) · a shot cue's `by` naming the MAN misses his carried weapon's shots (ui grammar) · `dv-rifle-window`'s unjudged shot `Expired → StoppedByTerrain` (cause not established).
 3. Later (§22.4): RW-9's CANT / TRIGGER_FORCE elements; malfunctions (their own design).
 
 ## 3. The seams *(measured `2026-12-01`)*

@@ -636,7 +636,7 @@ press **B** (Shift+B back) to bind your view to each device he operates, then cl
   trainee an UNARMED body with that weapon in his HANDS beside the device in his kit, and the device fires whatever weapon he holds — its ballistics,
   its magazine, its rate (the reload and the round switch are his weapon task's, ordered by his brain). A role must offer an unarmed kit with free
   hands, else the check-in is refused naming the role and the weapon. ▶ ✅ `tr-replica-weapon-spawn` · ✅ `tr-checkin-no-kit` · ✅ `tr-device-magazine`,
-  `dv-rifle-crosshair`, `dv-rifle-window` on a carried M4A1 (all under the parallel checks; the crosshair golden the same at 1 / 4 / 8 threads) · ⏳ `tr-replica-pistol` (RW-S3)
+  `dv-rifle-crosshair`, `dv-rifle-window` on a carried M4A1 (all under the parallel checks; the crosshair golden the same at 1 / 4 / 8 threads) · ✅ `tr-replica-pistol` (a Glock 17 replica: the weapon's own fire modes — its AUTO position reads SAFE; also under the parallel checks)
 
 **Seen by others** *(SD-S6a, ui)*
 - **The laser beam and its spots on every 3-D map**, as each viewer's sensor would see them: a visible laser to the eye, the designator faint and a
