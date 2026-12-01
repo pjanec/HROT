@@ -154,7 +154,7 @@ namespace Hrot.CGF.Orchestration.Handlers
             var guid = EntityGuidDerivation.Derive((Guid)spec.EpisodeId, "episode-course:" + spec.Course);
             _pendingRequests = new[]
             {
-                MacroInstanceRequest.Build(spec.Course!, position, new Bearing(headingDeg), spec.ArgsJson ?? "{}", guid, new EpisodeTag { EpisodeId = spec.EpisodeId, SiteNetworkId = siteNetworkId }),   // ⭐ CE-4776 (§43 OS-1) — the site travels on the tag
+                MacroInstanceRequest.Build(spec.Course!, position, new Bearing(headingDeg), spec.ArgsJson ?? "{}", guid, new EpisodeTag { EpisodeId = spec.EpisodeId, SiteNetworkId = siteNetworkId, StartedAt = Hrot.AI.Behaviors.Brains.Objectives.ObjectiveHost.Now(_world) }),   // ⭐ CE-4776 (§43 OS-1) — the site travels on the tag
             };
             _pendingIsParticipating = true;
             return Task.FromResult<object?>(null);
@@ -269,7 +269,9 @@ namespace Hrot.CGF.Orchestration.Handlers
                 foreach (var member in members)
                     if (!(_world.HasComponent<EvaluationClose>(member) && _world.GetComponentRO<EvaluationClose>(member).Phase != ExercisePhase.Running)) InstanceClose.Close(_world, member, (SimInstant)now, "stopped");
             }
-            if (!spec.Keep) EpisodeRemovalSystem.Of(_world).Add(spec.EpisodeId, instance, now);
+            // ⭐ CE-4746 B-3 (§46 L-5) — the pending removal is a COMPONENT of the course instance (added with its final value), so a restore carries the stop's intent; a kept stop adds none
+            if (!spec.Keep && !instance.IsNull && _world.IsAlive(instance) && !_world.HasComponent<EpisodeRemoval>(instance))
+                _world.AddComponent(instance, new EpisodeRemoval { Deadline = (SimInstant)(now + EpisodeRemovalSystem.MaxCloseSeconds), Sent = 0 });
         }
 
         /// <summary>The course instance of an episode: the tagged <c>MacroInstance</c> entity that is not nested in another (no <c>MacroOrigin</c>); <see cref="Entity.Null"/> for a scenario episode.</summary>

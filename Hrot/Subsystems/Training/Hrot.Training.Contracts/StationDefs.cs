@@ -10,8 +10,10 @@ public sealed record PositionDef(string Name, long SeatStation, string VehicleSe
 /// <summary>⭐ CE-4750 (backend) — a cabin's vehicle: its TKB type (made at the first check-in when none stands) and its spawn point per SCENARIO path (a RefKey such as <c>@Motorpool</c>).</summary>
 public sealed record CabinVehicleDef(long Type, IReadOnlyDictionary<string, string>? Spawn);
 
-public sealed record StationDef(string Id, bool Active, string Kind, PositionDef[] Positions, CabinVehicleDef? Vehicle = null);
+/// <summary>⭐ CE-4745 B-7 (§45, stations §8) — <see cref="Spawns"/>: the station's spawn point per SCENARIO path (a key such as <c>@Start2</c>); it wins over the scenario header's <c>start</c> for a trainee checked in here.</summary>
+public sealed record StationDef(string Id, bool Active, string Kind, PositionDef[] Positions, CabinVehicleDef? Vehicle = null, IReadOnlyDictionary<string, string>? Spawns = null);
 
 /// <summary>What the service must know about a replica (stations §9): the weapon replica a trainee carries.</summary>
 /// <summary>⭐ CE-4735 — <see cref="Params"/>: the replica's own device params (E-43 layer ②); a check-in's params for it override them key by key.</summary>
-public sealed record ReplicaDef(string Id, string Kind, long DeviceType, bool Active, JsonElement? Driver = null, JsonElement? Calibration = null, JsonElement? Params = null);
+/// <summary>⭐ CE-3510 (training §22 RW-3) — <see cref="Weapon"/>: the carried weapon TKB type this replica stands for (0 = none); the station puts it in the deploy entry.</summary>
+public sealed record ReplicaDef(string Id, string Kind, long DeviceType, bool Active, JsonElement? Driver = null, JsonElement? Calibration = null, JsonElement? Params = null, long Weapon = 0);

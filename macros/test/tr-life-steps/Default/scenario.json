@@ -1,0 +1,109 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: the DEATH test evaluation (CE-4745, DESIGN_Training_Data_And_Rules \u00a745): a WeightedMean root 'Course' over TWO required steps - Step1 a HoldArea (2 s) AT the trainee (at: self) - not instant, so the root never settles before Step2 has begun, Step2 a 15 m ReachArea 5 km away that ends at course time 4 s (so it fails at its deadline for a man who was there). Judge: a man who stands there from the start has Step1 Achieved and Step2 Failed (NO-GO); a man who joins after 4 s of course time (a respawned one) has Step1 Achieved and Step2 NotObserved (GO).",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "subject",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      }
+    ],
+    "Training": {
+      "schemaVersion": 1,
+      "root": "@Course",
+      "indicators": [
+        {
+          "id": "step-1",
+          "objective": "@Step1",
+          "skill": "navigation.route",
+          "icon": "flag",
+          "unit": "count",
+          "good": 1,
+          "bad": 0,
+          "hud": true
+        },
+        {
+          "id": "step-2",
+          "objective": "@Step2",
+          "skill": "navigation.route",
+          "icon": "flag",
+          "unit": "count",
+          "good": 1,
+          "bad": 0,
+          "hud": true
+        }
+      ]
+    }
+  },
+  "entities": {
+    "f1100000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Life course",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Course"
+      },
+      "Behavior": {
+        "Name": "WeightedMean",
+        "Params": "{\"common\": {\"title\": \"Course\", \"subject\": \"^subject\", \"parent\": \"^parent\"}}",
+        "Origin": "Superior"
+      }
+    },
+    "f1100000-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Life step 1",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Step1"
+      },
+      "Behavior": {
+        "Name": "HoldArea",
+        "Params": "{\"common\": {\"title\": \"Step 1\", \"subject\": \"^subject\", \"parent\": \"f1100000-0000-4000-8000-000000000001\", \"required\": true}, \"area\": {\"circle\": {\"center\": [0, 0, 0], \"radius\": 15}}, \"minMen\": 1, \"holdSeconds\": 2}",
+        "Origin": "Superior"
+      }
+    },
+    "f1100000-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Life step 2",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Step2"
+      },
+      "Behavior": {
+        "Name": "ReachArea",
+        "Params": "{\"common\": {\"title\": \"Step 2\", \"subject\": \"^subject\", \"parent\": \"f1100000-0000-4000-8000-000000000001\", \"required\": true, \"deadlineSeconds\": 4}, \"area\": {\"circle\": {\"center\": [5000, 0, 0], \"radius\": 15}}}",
+        "Origin": "Superior"
+      }
+    }
+  }
+}

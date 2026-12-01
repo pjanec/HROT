@@ -71,7 +71,13 @@ public sealed class HeaderStepCatalog : IStepCatalog
     }
 
     /// <summary>⭐ CE-4776 (§43 OS-3) — the training block of the macro at <paramref name="library"/> (a path under <c>macros/</c>): an episode's per-trainee evaluation macro, whose indicators the flow reads.</summary>
-    public Result<MacroTraining> Macro(string library) => ReadMacro(library, "(an episode's evaluation macro)");
+    public Result<MacroTraining> Macro(string library)
+    {
+        // an INSTANCE names its macro with the variant segment (<c>test/tr-late-steps/Default</c>, what MemberEvaluation inserts); the header read takes the library folder
+        string lib = library.Replace('\\', '/').TrimEnd('/');
+        if (lib.EndsWith("/Default", StringComparison.OrdinalIgnoreCase)) lib = lib.Substring(0, lib.Length - "/Default".Length);
+        return ReadMacro(lib, "(an episode's evaluation macro)");
+    }
 
     /// <summary>⭐ CE-4776 (§43 OS-3) — an EPISODE step's info from the course macro's header <c>training</c> block (<c>scope: "episode"</c>, <c>area</c>, <c>level</c>, <c>kind</c>; design §10): null when the macro has none (the step is then "not in the catalogue").
     /// ⚠ Skills stay empty: a course's own indicators are not read yet (the member evaluation's are, at the attempt).</summary>

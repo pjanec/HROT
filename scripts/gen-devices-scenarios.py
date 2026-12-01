@@ -18,11 +18,11 @@ def guid(block, n):
     return f"d5e1{block:04x}-0000-4000-8000-{n:012d}"
 
 
-def man(name, x, y, yaw_quat=(0, 0, 0, 1), side="Friend"):
+def man(name, x, y, yaw_quat=(0, 0, 0, 1), side="Friend", body=SOLDIER):
     return {
         "SimTransform": {"Position": [x, y, 0], "Rotation": list(yaw_quat)},
         "Health": {"Current": 100, "Max": 100},
-        "TkbIdentity": {"TkbType": SOLDIER},
+        "TkbIdentity": {"TkbType": body},
         "EntityInfo": {"Name": name, "ForceId": side},
         "TargetMemory": {"Entries": []},
         "Sop": {"Name": "InertSop", "Params": {}, "Origin": "Superior"},
@@ -38,11 +38,12 @@ def device(name, tkb, host, seat, x=0, y=0):
     }
 
 
-def observer_with(block, kit, at=(0, 0)):
-    """The observer at `at` facing +x, his kit stations holding `kit` = [(name, tkb, seat)]."""
+def observer_with(block, kit, at=(0, 0), body=SOLDIER):
+    """The observer at `at` facing +x, his kit stations holding `kit` = [(name, tkb, seat)] — a device in a kit seat 4-7, or (CE-3511) a carried weapon
+    in his hands (seat 1). `body`: his TKB type (the armed soldier; the replica scenarios: the unarmed trainee body)."""
     ents = {}
     obs = guid(block, 1)
-    o = man("Observer", at[0], at[1])
+    o = man("Observer", at[0], at[1], body=body)
     o["PassengerBuffer"] = {"Count": len(kit), "Passengers": [guid(block, 10 + i) for i in range(len(kit))], "Seats": [s for (_, _, s) in kit]}
     ents[obs] = o
     for i, (name, tkb, seat) in enumerate(kit):
@@ -1857,6 +1858,123 @@ write("dv-hud-click", scenario(
         mem("the HUD's CODE: 1711", "Designator", DG, "Code", "==", 1711, after="coded+0.5"),
     ],
 }, "TI-5")
+
+# ⭐⭐ SD-S7 R-1 (CE-4783; §3.13g D-185 / D-186 / D-190 / D-193 / D-196) — dv-rifle-crosshair: the RIFLE DEVICE through the whole chain in its test mode — the scripted
+#   station (the crosshair adapter of a scenario) presses the device's TRIGGER and steps its MODE lever; the device writes WeaponDeviceAim on itself; the Observer's own
+#   brain fires HIS rifle along the device's bore line as a HUMAN shot (no spread); the round strikes an archery face 100 m out and the shot row reads its ring.
+RIFLE = 649
+RD = "RifleState"
+# ⭐ CE-3511 (training §22 RW-6, M-6) — the replica's weapon is a separate weapon he CARRIES: the Observer is the unarmed TRAINEE BODY (2017) with an M4A1 (625) in his
+#   HANDS (seat 1); the rifle device fires his PRIMARY — that M4A1 (an armed 2002 would prefer his own rifle, §22.6 R-4)
+TRAINEE_BODY, M4A1 = 2017, 625
+RIFLE_KIT = [("Rifle", RIFLE, 4), ("M4A1", M4A1, 1)]
+# ⭐ CE-3511 — the shot log names the platform that FIRES: the M4A1 in his hands (as every controlled weapon is named), so the shot rows judge it by its name
+#   (⚠ a `by` naming the MAN does not reach his carried weapon's shots — a grammar gap, ui lane)
+SHOOTER = "M4A1"
+RIFLE_BLOCK = 70
+RX, RY = OX, OY + 220
+ents = observer_with(RIFLE_BLOCK, RIFLE_KIT, at=(RX, RY), body=TRAINEE_BODY)
+target = {
+    "SimTransform": {"Position": [RX + 100, RY, 0], "Rotation": [0, 0, 1, 0]},
+    "Health": {"Current": 100000, "Max": 100000},
+    "TkbIdentity": {"TkbType": 2015},
+    "EntityInfo": {"Name": "Target 100", "ForceId": "Hostile"},
+    "TargetMemory": {"Entries": []},
+}
+ents[guid(RIFLE_BLOCK, 2)] = target
+# ⭐ SD-S7 R-2 (CE-4784; §3.13g-B2) — a face PAST FLAT FIRE: 300 m out, 30 m to the side (its own line of fire)
+far = json.loads(json.dumps(target))
+far["SimTransform"]["Position"] = [RX + 300, RY + 30, 0]
+far["EntityInfo"]["Name"] = "Target 300"
+ents[guid(RIFLE_BLOCK, 3)] = far
+write("dv-rifle-crosshair", scenario(
+    "dv-rifle-crosshair",
+    "Simulated devices SD-S7 R-1 (CE-4783; §3.13g D-185, D-186, D-190, D-193, D-196). The Observer (an unarmed trainee body, TKB 2017) carries a RIFLE DEVICE (TKB 649) in his kit and an M4A1 (625) in his HANDS — the weapon the device fires (training §22 RW-6, CE-3511); an archery target stands "
+    "100 m in front of him. A scripted trainee possesses him, binds his view to the rifle and aims at the target's face. He presses the TRIGGER with the MODE lever on SAFE, "
+    "steps the lever to SINGLE and HOLDS the trigger for a second, then steps it to AUTO and holds it again. Then (R-2) he aims at the CENTRE of a second face 300 m out, steps the lever "
+    "round to SINGLE and fires once: the rifle is zeroed at 100 m, so the round, flying true ballistics (gravity and G7 drag), strikes LOW — below the scoring face. Every shot goes the whole chain: the device's own logic, his own "
+    "brain's one weapon order (a HUMAN shot along the device's bore line), the muscle's round.",
+    "(1) a fresh rifle is SAFE and its trigger press fires nothing (refused); (2) on SINGLE a held trigger fires exactly ONE round; (3) that round is a human shot (no spread, "
+    "sigma 0) and strikes the target face in the gold (ring 8 or better); (4) the shot's steadiness is the scripted hold's: still (under 0.5 mil); (5) on AUTO a held trigger "
+    "fires several rounds; (6) the 300 m round, aimed at the centre, drops about 0.66 m (800 m/s, zeroed at 100 m) and strikes the target BELOW its scoring face (ring 0). Fail: a round on SAFE, two rounds from one "
+    "SINGLE press, a spread (sigma > 0), a miss of the 100 m face, no burst on AUTO, or a 300 m round in the gold (no drop — the round flew straight).",
+    ents), {
+    "runFor": 19, "golden": {"every": 2},
+    "do": [
+        {"name": "possessed", "at": 0.5, "possess": {"who": "Observer", "station": 1}},
+        {"name": "viewed", "at": 1.0, "view": {"station": 1, "source": "Rifle"}},
+        {"name": "aimed", "at": 1.5, "control": {"aim": "Target 100"}},
+        press("safe press", 3.0, "TRIGGER"),
+        press("single", 4.0, "MODE"),
+        hold("single held", 5.0, "TRIGGER", seconds=1.0),
+        press("auto", 8.0, "MODE"),
+        hold("auto held", 9.0, "TRIGGER", seconds=1.0),
+        {"name": "aimed far", "at": 12.0, "control": {"aim": "Target 300"}},
+        press("far safe", 13.0, "MODE"),
+        press("far single", 13.5, "MODE"),
+        press("far shot", 15.0, "TRIGGER"),
+    ],
+    "expect": [
+        mem("a fresh rifle is SAFE", "Rifle", RD, "Mode", "==", 0, after="viewed", before="single"),
+        {"name": "SAFE: the trigger press fires nothing", "never": {"on": "shot", "by": SHOOTER}, "after": "safe press", "before": "single"},
+        mem("… the press is refused", "Rifle", RD, "Refused", ">=", 1, after="safe press+0.3", before="single"),
+        mem("the lever on SINGLE", "Rifle", RD, "Mode", "==", 1, after="single+0.3", before="auto"),
+        {"name": "SINGLE, the trigger held 1 s: one round", "on": "shot", "by": SHOOTER, "after": "single held", "before": "single held+1.0"},
+        {"name": "… and only one", "never": {"on": "shot", "by": SHOOTER, "n": 2}, "after": "single held", "before": "auto"},
+        {"name": "the round is a HUMAN shot (no spread) and strikes the face in the gold", "on": "shot", "by": SHOOTER, "hit": "Target 100",
+         "where": {"sigmaRad": 0, "ring": [">=", 8]}, "after": "single held", "before": "auto"},
+        mem("the device counted one shot, held still (STEADY under 0.5 mil)", "Rifle", RD, "Shots", "==", 1, after="single held+0.5", before="auto",
+            also=[{"path": "ShotSteadiness", "op": "<", "value": 0.5}]),
+        mem("the lever on AUTO", "Rifle", RD, "Mode", "==", 2, after="auto+0.3"),
+        {"name": "AUTO, the trigger held 1 s: a burst (4 rounds in all, or more)", "on": "shot", "by": SHOOTER, "n": 4, "after": "auto held", "before": "auto held+2.0"},
+        mem("the lever back on SINGLE for the far shot", "Rifle", RD, "Mode", "==", 1, after="far single+0.3"),
+        # ⭐ R-2 — the soldier's rifle: 800 m/s, 5.56 ball G7 0.151, zeroed at 100 m ⇒ 0.66 m low at 300 m (PointMass; 0.48 m at 930 m/s) — past the face's 0.60 m
+        #   rim: the round strikes the target's boss BELOW the scoring face (ring 0). A straight round, aimed at the centre, would score the gold.
+        {"name": "R-2: the 300 m round, aimed at the centre, drops 0.66 m: it strikes the target BELOW the face (ring 0)", "on": "shot", "by": SHOOTER,
+         "hit": "Target 300", "where": {"sigmaRad": 0, "ring": 0}, "after": "far shot", "before": "far shot+2.0"},
+        {"name": "… never in the gold (a straight round would be)", "never": {"on": "shot", "by": SHOOTER, "hit": "Target 300", "where": {"ring": [">=", 7]}},
+         "after": "far shot"},
+    ],
+}, "SD-S7 R-1 / R-2")
+
+# ⭐⭐ SD-S7 R-1 (CE-4783; §3.13g D-197, mockup devices-hud-rifle.svg panels 33–36) — dv-rifle-window: the SAME rifle through the REAL UI in a WINDOWED run (the
+#   twin of dv-rifle-crosshair, whose station is scripted): the man possessed through his own map menu, B binds the view to the rifle — a WEAPON device's view opens in
+#   the station's WEAPON mode, where LMB is the TRIGGER (ui "button": a click where the pointer is) — the MODE lever by its HUD hotkey (Y), and P to POINT, where LMB
+#   is a pointer again and fires nothing. ⚠ No hit row: the window's look is the man's own heading (the scripted twin aims and reads the ring).
+RIFLE_WIN_BLOCK = 71
+ents = observer_with(RIFLE_WIN_BLOCK, RIFLE_KIT, at=(RX, RY + 60), body=TRAINEE_BODY)
+write("dv-rifle-window", scenario(
+    "dv-rifle-window",
+    "Simulated devices SD-S7 R-1 (CE-4783; §3.13g D-197): the rifle device through the REAL UI. The Observer (an unarmed trainee body, 2017) carries a RIFLE DEVICE (TKB 649) and an M4A1 (625) in his HANDS, the weapon it fires (CE-3511). The run is WINDOWED (a "
+    "hidden window under xvfb): he is possessed through his own map menu ('Possess (FPS)'), B binds the view to the rifle and the station opens it in WEAPON mode, where "
+    "the left mouse button is the trigger. A left click on SAFE, the MODE lever stepped by its HUD key (Y), a left click on SINGLE, then P switches to POINT mode and a "
+    "left click there is only a pointer.",
+    "(1) the left click on SAFE fires nothing (the device refuses the press); (2) Y steps the lever to SINGLE; (3) the left click on SINGLE fires exactly ONE round, a "
+    "HUMAN shot (sigma 0); (4) after P (POINT) a left click fires nothing. Fail: a ui row refused (it names why), a round on SAFE, no round from the SINGLE click, a "
+    "spread, or a round from the POINT click.",
+    ents), {
+    "runFor": 11, "windowed": True, "golden": {"every": 2},
+    "do": [
+        {"name": "possessed", "at": 0.5, "ui": {"menu": {"who": "Observer", "item": "Possess (FPS)"}}},
+        {"name": "viewed", "at": 2.5, "ui": {"key": "B"}},
+        {"name": "safe click", "at": 4.0, "ui": {"button": "left"}},
+        {"name": "single", "at": 5.0, "ui": {"hudKey": "MODE"}},
+        {"name": "fired", "at": 6.0, "ui": {"button": "left"}},
+        {"name": "point", "at": 8.0, "ui": {"key": "P"}},
+        {"name": "point click", "at": 9.0, "ui": {"button": "left"}},
+    ],
+    "expect": [
+        mem("a fresh rifle is SAFE", "Rifle", RD, "Mode", "==", 0, after="viewed", before="single"),
+        mem("SAFE: the left click (the trigger) is refused", "Rifle", RD, "Refused", ">=", 1, after="safe click+0.5", before="single"),
+        {"name": "… and fires nothing", "never": {"on": "shot", "by": SHOOTER}, "after": "safe click", "before": "fired"},
+        mem("Y (the MODE key): SINGLE", "Rifle", RD, "Mode", "==", 1, after="single+0.5"),
+        {"name": "the left click on SINGLE: a HUMAN round (no spread)", "on": "shot", "by": SHOOTER, "where": {"sigmaRad": 0},
+         "after": "fired", "before": "fired+1.5"},
+        mem("… exactly one, counted by the device", "Rifle", RD, "Shots", "==", 1, after="fired+0.5", before="point"),
+        {"name": "POINT: the left click fires nothing", "never": {"on": "shot", "by": SHOOTER, "n": 2}, "after": "fired"},
+        mem("… the device still counts one", "Rifle", RD, "Shots", "==", 1, after="point click+1.0"),
+    ],
+}, "SD-S7 R-1")
 
 # ── dv-sensor-switch (user 2026-11-30: one binoculars with a thermal channel; a night-vision channel on the designator — D-71's data and view halves,
 #    mockup devices-hud-sensor.svg 33 / 34) — SENSOR steps the optic's mode on the device the view is bound to; a device nobody switches records nothing ──────

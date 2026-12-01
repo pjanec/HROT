@@ -289,6 +289,8 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceInputBinding>();   // ⭐ CE-4737 (training TST-16) — which replica feeds the device, and whether it is heard
         world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceView>();           // ⭐ SD-S2c (D-109) — the entity a view bound to the device films through
         world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.FireControl>();          // SD-S4 (D-76) - what a fire-control device asks of its weapon (the device writes it on itself)
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.WeaponDeviceAim>();      // ⭐ SD-S7 R-1 (D-186) - a rifle device's trigger state (the device writes it on itself)
+        world.RegisterComponent<Fdp.Toolkit.Combat.Components.OperatorWeaponOrders>(); // ⭐ CE-3511 (training §22 RW-7) - an operator's reload / ammo-switch orders, applied by his weapon task
         world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.GuidedFlight>();         // SD-S4 (D-88) - the flight of the device's round (the muscle writes it on the device)
 
         world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceLinks>();     // ⭐ SD-S5b — the devices a device sends to (scenario-authored)

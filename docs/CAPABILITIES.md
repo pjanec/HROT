@@ -620,6 +620,24 @@ press **B** (Shift+B back) to bind your view to each device he operates, then cl
   `dv-ltd-linked` (into the designator)
 - **Stacked devices:** a device mounted on another turns with it — one look drives both. ▶ ✅ `dv-stacked-devices`
 
+**The rifle device** *(SD-S7, backend — CE-4783 / CE-4784)*
+- **A trainee's rifle, through the whole chain:** the device has a TRIGGER and a MODE lever (SAFE · SINGLE · AUTO); its view opens in WEAPON mode
+  (the mouse aims, LMB is the trigger, P switches to POINT); the man's own brain fires HIS rifle along the device's bore line as a HUMAN shot — no
+  simulated spread: his hold is the only error, and STEADY on the HUD measures it. A press on SAFE or in a pause fires nothing.
+  ▶ ✅ `dv-rifle-crosshair` (also under the parallel checks; the same golden at 1 / 4 / 8 threads) · ✅ `dv-rifle-window` (the real UI, windowed)
+- **True ballistics for a human-aimed round:** gravity and G7 drag integrated every tick, the zero solved by the same integrator (validated against a
+  published SS109 / M855 sheet within 1.1 %); an uphill shot hits high, a canted rifle moves the impact; AI rounds stay straight.
+  ▶ ✅ `dv-rifle-crosshair`'s 300 m face (aimed at the centre, the round drops 0.66 m and strikes below the scoring face) · ✅ AI rounds unmoved (the 165 shot scenarios compared with the commit before)
+
+- **The rifle's magazine:** a MAG switch (in / out — a replica senses it, R from the crosshair); with the magazine out the trigger fires nothing,
+  and putting it in makes the man's own brain reload HIS weapon (the device never touches it). ▶ ✅ `tr-device-magazine` (a trainee checked in with
+  the rifle replica R-V01)
+- **The replica's REAL weapon, carried in his hands** *(training §22, R-3122)*: the replica row names its weapon (R-V01 → an M4A1); check-in makes the
+  trainee an UNARMED body with that weapon in his HANDS beside the device in his kit, and the device fires whatever weapon he holds — its ballistics,
+  its magazine, its rate (the reload and the round switch are his weapon task's, ordered by his brain). A role must offer an unarmed kit with free
+  hands, else the check-in is refused naming the role and the weapon. ▶ ✅ `tr-replica-weapon-spawn` · ✅ `tr-checkin-no-kit` · ✅ `tr-device-magazine`,
+  `dv-rifle-crosshair`, `dv-rifle-window` on a carried M4A1 (all under the parallel checks; the crosshair golden the same at 1 / 4 / 8 threads) · ✅ `tr-replica-pistol` (a Glock 17 replica: the weapon's own fire modes — its AUTO position reads SAFE; also under the parallel checks)
+
 **Seen by others** *(SD-S6a, ui)*
 - **The laser beam and its spots on every 3-D map**, as each viewer's sensor would see them: a visible laser to the eye, the designator faint and a
   near-infrared pointer bright under night vision, nothing in thermal, the eye-safe rangefinder by nobody; brighter in haze.

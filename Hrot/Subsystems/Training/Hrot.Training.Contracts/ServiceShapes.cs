@@ -37,7 +37,8 @@ public sealed record Briefing(StepRef Step, RunStamp Run, string Title, string W
 
 public sealed record AttemptDraft(AttemptId Id, RunStamp Run, VerdictSource VerdictSource, Outcome Outcome, string EndReason,
                                   DateTime StartedUtc, DateTime EndedUtc, double SimStart, double SimEnd,
-                                  IndicatorValue[] Indicators, JsonElement? Summary, RecordingRef? Recording);
+                                  IndicatorValue[] Indicators, JsonElement? Summary, RecordingRef? Recording,
+                                  double? JoinedAtSimTime = null);   // ⭐ CE-4744 (§44 Q4, TDR-10): the sim time he joined a RUNNING course (null = from its start); the service copies it into the record
 
 public sealed record AreaProgress(string Area, int Level, Dictionary<string, double> Skills, double Proficiency, Readiness Readiness,
                                   DateTime? RehearsalOpensUtc, int RetrainingOwed);
@@ -63,7 +64,9 @@ public sealed record CheckInRequest(string RequestId, string Station, string Tra
                                     CheckInMode Mode, string? Pin = null, string? Spawn = null, string? Role = null);
 
 /// <summary>"seen": the station's tracker sees the replica; a virtual one is always seen (E-28).</summary>
-public sealed record ReplicaInfo(string Id, string Kind, long DeviceType, JsonElement? Driver, JsonElement? Calibration, JsonElement? Params, bool Seen, bool Lost = false);
+/// <summary>⭐ CE-3510 (training §22 RW-3) — <see cref="Weapon"/>: the carried weapon TKB type the replica stands for (null = none) — the station's deploy entry carries it.</summary>
+public sealed record ReplicaInfo(string Id, string Kind, long DeviceType, JsonElement? Driver, JsonElement? Calibration, JsonElement? Params, bool Seen, bool Lost = false,
+                                 [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] long? Weapon = null);
 
 /// <summary>A cabin position (§18): its name, the seat station id, the vehicle seat it operates, its hardware and whether that hardware is seen.</summary>
 public sealed record PositionInfo(string Name, long SeatStation, string VehicleSeat, string Hardware, bool Seen);

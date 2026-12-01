@@ -43,7 +43,9 @@ public readonly record struct PlayerView(Entity Unit, int UnitNetId, ForceId Sid
 }
 
 /// <summary>A mark on an objective line: the draw turns it into a shape (the HUD font has no ✓ ● ○ glyphs).</summary>
-public enum HudMark { Done, Active, Waiting, Failed }
+public enum HudMark { Done, Active, Waiting, Failed,
+    /// <summary>⭐ CE-4744 (L-1) — the step ended before he joined: a grey dash, never a fail.</summary>
+    NotObserved }
 
 /// <summary>One objective on the training HUD. <see cref="Fraction"/> −1 = no bar; <see cref="Detail"/> the words beside the bar.</summary>
 public sealed record ObjectiveLine(int NetworkId, string Title, HudMark Mark, ObjectiveState State, bool Required, int Depth, float Fraction, string Detail);
@@ -148,7 +150,7 @@ public static class TrainingHud
     private static ObjectiveLine LineOf(RulesReader.Entry e, int depth, double now)
     {
         var s = e.Status;
-        var mark = s.State switch { ObjectiveState.Achieved => HudMark.Done, ObjectiveState.Failed => HudMark.Failed, ObjectiveState.Active => HudMark.Active, _ => HudMark.Waiting };
+        var mark = s.State switch { ObjectiveState.Achieved => HudMark.Done, ObjectiveState.Failed => HudMark.Failed, ObjectiveState.Active => HudMark.Active, ObjectiveState.NotObserved => HudMark.NotObserved, _ => HudMark.Waiting };
         float fraction = -1f; string detail = "";
         if (s.State == ObjectiveState.Active)
         {

@@ -1939,7 +1939,7 @@ stateDiagram-v2
   Loading --> Spawning : OperatingLive
   Spawning --> Running : the seat is Playing — StartAttempt(run scn-ExerciseId, att-station-seq)
   Spawning --> Briefing : refused / load failed — nothing started
-  Running --> Debriefing : ExerciseResult Ended · giveUp (Aborted) · his man dead (onDeath fail)
+  Running --> Debriefing : ExerciseResult Ended · giveUp (Aborted) · any death of his man (§45 L-6: the scenario path ends at any death)
   Debriefing --> Saving : closeDebrief — the draft from HIS member root
   Saving --> Unloading : self — spooled (sent or kept)
   Saving --> Idle : instructor-led — spooled · the station waits for the next check-in
@@ -2899,3 +2899,528 @@ sequenceDiagram
 7. `attempt(1).joinedAt > 10` and `< 18`.
 
 ⚠ The grammar has no cue for one WORLD objective of a member instance by title, so ④'s on-screen card is railed by B-5, not by the scenario. A second trainee on time (the contrast) needs a second spawn point, as `tr-run-ids` row 3 does; it is not built, so the contrast is the rail B-3.
+
+⭐ **§44 AS BUILT (CE-4744; coordinator lane, `2026-11-30`; user-approved leans L-1…L-4 = R-4306):** rows B-1…B-9 built as written, with these deviations (the table above is the design; this is what the code does):
+- **Inventory re-run** (`scripts/cbm.sh search_code` + `git grep` at the base `9dc158fdc4`; `check_index_coverage` is not in the CLI, so completeness is unchecked): `ObjectiveState` is named in **45 production files / 142 references** (89 files / 458 with tests) — not the design's 38 / 115, which counted a narrower pattern. Every reader the design lists was handled (the six `Skipped` sites, `PlayerHud`, `TraineeDebrief`).
+- **B-4 correction:** the all-NotObserved roll-up is in ONE place, `ObjectiveHost.CloseComposite` (a composite still Pending/Inactive when its children have all closed NotObserved settles NotObserved before `OnClose` would make it Skipped). It is NOT in `Aggregate`. `IndicatorValue.State` is the string `NotObserved` (PascalCase); the cue grammar reports it camelCase (`notObserved`).
+- **B-9 content:** `tr-late-steps` Step 1 is a ReachArea 5 km from the trainee, so the scenario fails (NO-GO) with NotObserved disabled — a step he could not reach is Failed, not Achieved. Red-proved: `BeginsAfterItsDeadline` disabled ⇒ `step 1 ended before he joined` and `the verdict is GO` both FAIL. `tr-episode-late-join` passes (9 rows); at the base it fails.
+- **B-7 rails:** `Flow_LateJoin_RecordsJoinedAt_AndNotObserved`, `Flow_JoinAfterLastStep_Aborted` (plan `ep-late-flow` created by the rail; an episode with no plan step is "free" and records nothing). `Provisional` is now built only once the member root is closed (`MemberRootClosed`), so the draft reads the root after its close verdict, not the moment the close begins.
+- **Parallel checks:** every rail above ran under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`. `scripts/stepped-hash.py --threads 1,4,8 --scenario tr-episode-late-join` runs but is NOT comparable: it drives no scripted station, so the world is at 2 s with 6 entities (before the course starts at 6 s and the check-in at 12 s) and the three runs take different step counts. The new per-frame code is one `HasComponent` + `GetComponentRO` read of the objective's own entity (`CourseStartOf`), no allocation.
+- **B-3 deviation:** `ObjectiveRules.Begin` is UNCHANGED; the late check is a separate `ObjectiveRules.BeginsAfterItsDeadline(ref s, in c, role, courseNow, now)` called by `ObjectiveHost.Enter` right after the `then != 0` guard, so a reset or a `then`-chained objective never reads NotObserved. `Timing(…, courseStart)` makes `ExpectedAt = courseStart + deadline`. `Frame.CourseNow` = `now - EpisodeTag.StartedAt` (0 outside an episode, so every non-episode scenario is unchanged); the kinds read the deadline against `f.CourseNow`.
+- **B-4 deviation:** the all-NotObserved roll-up fires only while the close is open (`ExercisePhase != Running`). Children begin on staggered ticks, so rolling up earlier made the Course root read NotObserved while only step 1 had begun.
+- **B-6/B-9:** `HeaderStepCatalog.Macro(library)` strips a trailing `/Default` (the member macro path carries it; indicators were empty without). `HudMark.NotObserved` was APPENDED to the enum (no value shifts).
+- **L-4 content:** `macros/test/tr-ended-steps` + `tr-episode-ended-course` (every step has a deadline ≤ 6 s) feed `Flow_JoinAfterLastStep_Aborted`; `Flow_LateJoin_RecordsJoinedAt_AndNotObserved` uses `tr-episode-late-course` on host `tests/tr-episode-late-join`.
+- **Not built:** follow-ups ①–③ above.
+- ⭐ **L-3 is a behaviour change for EVERY deadline objective, in or out of an episode (deliberate, measured):** an objective whose first tick finds its `deadlineSeconds` already past now reads `NotObserved` where it read `Failed` at the base `9dc158fdc4`. Outside an episode the deadline is read in world time (`StartedAt` = 0), so a scenario objective that is CREATED late with an absolute deadline already behind the clock changes verdict. Measured: `ScenarioRulesTests.P5_MembersBySide_ServesARespawnedMan_AggregatePointsSums` built a `ReachArea` with `deadlineSeconds: 1` at world time ≈ 4.5 s and expected `Failed`; it now reads `NotObserved`. The test's premise (a deadline already past at creation) is exactly what L-3 reclassifies, so the test now sets the deadline just AHEAD of the objective's first tick (`Now + 1.25`). The 1.25 s margin is NOT absorbing a new tick: the objective's components land at the merge and it begins one or more ticks after creation (the `if (!f.Ready) return` of CE-4568, present at the base). The dv-/tr- sweep in the report lists any scenario whose verdict moved for the same reason.
+- ⚠ **Known edge, filed as CE-4788 (not built):** a member root that closes before it has seen its children. A child's `ObjectiveLinks.Parent` is written by its OWN first tick, so a composite that takes `CloseComposite` in the tick the instance is stopped sees zero linked children (`Closed 0 ≥ Count 0`) and `OnClose` settles it `Skipped` "never became active" — read as NO-GO — even though its steps then settle `NotObserved`. Measured: an episode stopped within a tick of a late check-in. `Flow_JoinAfterLastStep_Aborted` therefore lets the course run 2 s sim with him before the stop; the rail does not cover the edge. Likely fix: at the close, a composite with zero linked children reads `NotObserved`, not `Skipped` — it touches every zero-child composite, so it needs a measured dv-/tr- sweep first.
+
+## 45. Death, respawn and re-check-in (CE-4745)
+
+*build-state: BUILT `2026-12-01` (CE-4745; AS BUILT at the end of this section, deviations marked) — was READY-TO-BUILD (R-4308 — leans L-1…L-3 APPROVED, 🔒 user `2026-12-01`: *"Otherwise approved"*); coordinator, `2026-11-30`; TDR-11, TDR-13, feature scenarios `tr-episode-death-fail`, `tr-episode-death-continue`, `tr-episode-recheckin`; §42, §43, §44; stations E-4, §8, TST-4; Player Join D-14). ⚠ Leans **L-1, L-2 and L-3 need the user** (each reads a word of TDR-11 or a scenario row that the ruling does not settle). L-4…L-6 are coordinator calls.*
+
+**INVENTORY (§45)** — graph via `scripts/cbm.sh`, then grep:
+- `search_graph name_pattern ".*(Death|Dead|Died|Kill|Respawn|Incapacit).*" label Class` → 24. The death machinery is combat-side: `DeathCrossings` (`Combat/DeathCrossings.cs:16`, the alive→dead crossing rule), `KillFeed`, `KillerVictimTable`, `MobilityKill`. ⛔ Nothing in training.
+- `search_graph name_pattern ".*(Respawn|Revive|Died|OnDeath).*" label Method` → 29. `DeployProcessorSystem.RespawnDelay`, `CombatLife.Revive` / the `revive` do-row, and the railed GAME-player death (`GameplayDeployServerTests.ADeadUnit_MakesTheSlotDead_ThenChoosingAtTheRespawnTime`, `GameplayDeployFlowTests.WithARespawnDelayOfZero_TheFlowStaysDead…`). ⛔ No trainee death rail.
+- `search_graph name_pattern ".*(Trainee|CheckIn|Census|MemberEvaluation|TrainingFlow).*" label Class` → 15. ⚠ The index lags HEAD (it has no `TrainingFlow`, no `TraineeEvaluation`), so those two were read by grep.
+- `search_code "onDeath" limit 100` → 13 results: only this document, the feature scenarios, the tracker and the plan. ⛔ No code.
+- Grep: `Dead|Health|died|death` in `TrainingFlow*.cs` → ONE production hit, the scenario path (`TrainingFlow.cs:530`). `Health|Alive` in `ObjectiveCensus.Trainees` / `TraineesAtSite` (`ObjectiveCensus.cs:163-175`) → none. `CloseEvaluation` → 3 sites (`TrainingGate.cs:36`, `CgfTraining.cs:33`, `EditorSubsystem.cs:1650`; called only from `DespawnTraineeMade`, `DeployProcessorSystem.cs:532`). `PlayerSlotState.Dead` writer → `DeployProcessorSystem.cs:815` only.
+- Coverage could not be checked (no `check_index_coverage` in the CLI).
+
+**What happens today, measured (Q1–Q3):**
+1. **His man dies** (`Health.Current ≤ 0`, `PossessionSystem.Alive`, `Possession.cs:429`). The deploy server's slot goes Playing → Dead (`DeployProcessorSystem.cs:811-818`) and, after the World Environment's `respawnDelay` (default 10 s, 0 = observe for good; `:836`), Dead → Choosing (`:824-829`). His station's `DeployFlowSystem` follows (`DeployFlowSystem.cs:369-384`).
+2. **The scenario path** ends his attempt at the seat's Dead: `TickRunning` builds the draft at once with reason "his man died" (`TrainingFlow.cs:530`; no rail). `onDeath` is not read; the §33 diagram's label "(onDeath fail)" does not hold as built.
+3. **The episode path does nothing.** `TickOnSite` (`TrainingFlow.Episodes.cs:84-92`) never looks at the seat. His member instance keeps evaluating a corpse until the course stops; the attempt is then judged with the course's reason ("stopped"). Nobody re-requests a man.
+4. **The evaluation does nothing either.** `TraineesAtSite` has no health filter, so the corpse stays a census member; his instance was served already, so nothing changes (`MemberEvaluationBehavior.cs:206-211`). ObjectiveHost has no "subject died" guard.
+5. **The census key is the man's network id** (`Served` Ids16, `:209-211`, `IsServed :300`), and the args carry his `EntityGuid` as `subject` (`:222`). ⇒ A respawned man is a NEW member and would get a NEW member instance, and the flow would open a NEW attempt for it.
+6. **A respawn is a re-request, and the server already accepts it.** `StationHoldsAMan` counts only a live man (`:505-515`); the validated check-in cache survives a death (`:471`, dropped only on a Leave, E-69); `SpawnTrainee` stamps `TraineeOf {key, checkIn, site}` on the NEW man in his creation components (`:498-501`, `:625-628`); a dead man holds no spawn point (`SpawnPoints.cs:56`). The new man is named `<role> <n+1>` (`:618-621`).
+7. **A re-check-in is already a new attempt** (Q3). A check-out closes his instance "left" and the service records the open attempt Aborted (`DespawnTraineeMade :525-536`, §43 part B). A new check-in gets a new id and spawns a new man; the census serves him and the flow (reset to Idle) mints a new attempt. ⇒ ~~`tr-episode-recheckin` should pass with content only~~ ⛔ SUPERSEDED (as built): it needed the site course to keep serving (AS BUILT, "holdOpen").
+
+```mermaid
+classDiagram
+  direction LR
+  class MemberEvaluationParamsJsonDto {
+    <<Hrot.Core, CHANGED>>
+    onDeath NEW fail or continue
+  }
+  class MemberEvaluationBehavior {
+    <<CHANGED>>
+    Block.OnDeath NEW
+    Block.Keys Ids16 NEW, check-in hash per served slot
+    Block.DeadSeen ushort NEW
+    Serve() trainee modes keyed by check-in
+  }
+  class ObjectiveCensus {
+    <<unchanged>>
+    TraineesAtSite()
+    Trainees()
+  }
+  class TraineeEvaluation {
+    <<CHANGED>>
+    CloseFor(world, man, reason) skips a closing instance
+    Died = "died" NEW
+    Respawned = "respawned" NEW
+  }
+  class RuleAfterPhase {
+    <<existing>>
+    Run(world, self, action) serial follow-up
+  }
+  class InstanceClose {
+    <<existing, sec 28>>
+    Close()
+    Settle()
+  }
+  class DeployProcessorSystem {
+    <<existing, unchanged>>
+    Progress() Playing to Dead to Choosing
+    HandleTrainee() re-request accepted
+    SpawnTrainee() stamps TraineeOf
+  }
+  class DeployFlowSystem {
+    <<existing>>
+    Dead then Choosing
+    RequestTraining()
+  }
+  class TrainingFlow {
+    <<Episodes partial, CHANGED>>
+    TickOnSite() respawn after Dead
+    ScanForEpisodes() next LIFE joins the open attempt
+    JudgeWhenEnded() waits on respawned
+  }
+  class StationDef {
+    <<CHANGED>>
+    Spawns NEW per scenario
+  }
+  class TraineeOf {
+    <<existing>>
+    TraineeKey CheckIn Site RunId
+  }
+  MemberEvaluationParamsJsonDto ..> MemberEvaluationBehavior : Resolve
+  MemberEvaluationBehavior ..> ObjectiveCensus : members
+  MemberEvaluationBehavior ..> TraineeOf : key = CheckIn
+  MemberEvaluationBehavior ..> RuleAfterPhase : close on death or respawn
+  RuleAfterPhase ..> TraineeEvaluation
+  TraineeEvaluation ..> InstanceClose
+  TrainingFlow ..> DeployFlowSystem : re-request on the same check-in
+  DeployFlowSystem ..> DeployProcessorSystem : DeployRequest
+  DeployProcessorSystem ..> TraineeOf : stamps the new man
+  TrainingFlow ..> StationDef : its spawn point
+```
+
+*What the class diagram shows that the prose hid:* the server side needs NO change. A death, a respawn and the new man's `TraineeOf` are all built. What is missing is who REACTS: the course's evaluation (which knows `onDeath` and owns the census) and the station's flow (which owns the attempt and the re-request).
+
+```mermaid
+sequenceDiagram
+  participant K as kill (do-row set Health 0)
+  participant P as deploy server
+  participant St as his station DeployFlow
+  participant F as his TrainingFlow (OnSite)
+  participant M as course MemberEvaluation (site)
+  participant A as RuleAfterPhase (serial)
+  participant L1 as life 1 instance
+  participant L2 as life 2 instance
+  K->>P: Health 0
+  P->>St: slot Dead (respawn at now + delay)
+  F->>F: seat Dead seen, attempt marked died
+  M->>M: served man dead, first sight
+  alt onDeath fail (default)
+    M->>A: CloseFor(man, "died")
+    A->>L1: InstanceClose.Close
+    L1-->>F: Ended, reason died
+    F->>F: judge from life 1 root, RecordAttempt
+  else onDeath continue
+    Note over M,L1: life 1 stays open, attempt stays open
+  end
+  P->>St: slot Choosing (after the delay)
+  F->>St: RequestTraining(same check-in)
+  St->>P: DeployRequest
+  P->>P: StationHoldsAMan false, cache hit, SpawnTrainee stamps TraineeOf
+  alt onDeath fail
+    M->>M: new man, served check-in: skip in this course
+  else onDeath continue
+    M->>A: CloseFor(old man, "respawned")
+    M->>L2: MacroInsertion of life 2 (salt = new net id)
+    F->>F: life 2 of HIS man, same EpisodeId: rebind the open attempt
+    L1-->>F: Ended, reason respawned: ignored
+    L2-->>F: Ended at the course stop: judge from life 2 root
+  end
+```
+
+*What the sequence shows that prose hid:* `onDeath` decides only two things — whether life 1 closes at the death, and whether the census serves his next man in THIS course. The respawn itself, and its `TraineeOf`, are the same path in both modes.
+
+```mermaid
+stateDiagram-v2
+  [*] --> LifeRunning : his member instance appears (StartAttempt)
+  LifeRunning --> Judged : the life Ended, reason not respawned (stop, died, left)
+  LifeRunning --> HisManDead : seat Dead, onDeath continue
+  HisManDead --> LifeRunning : life n+1 served for his new man (rebind, same attempt id)
+  HisManDead --> Judged : the course ends first (reason died)
+  Judged --> Recorded : Preview, RecordAttempt
+  Recorded --> [*]
+```
+
+*What the state diagram shows that prose hid:* one attempt id spans every life in one course; only `HisManDead` is new. Under `fail` there is no way back from a death, because the life closes "died" and the census never serves him again in that course.
+
+| the lean rests on | code: how it IS | design: how it was MEANT |
+|---|---|---|
+| a death is the slot's Playing → Dead, i.e. Health ≤ 0 | ✅ `DeployProcessorSystem.cs:811-818`, `Possession.cs:429` | ✅ Player Join D-14 / §10 |
+| the station returns to Choosing after the delay, for a trainee too | ✅ `:824-829`, `DeployFlowSystem.cs:369-384` (the slot path is shared) | ✅ D-14. ⚠ railed for a game player only |
+| neither the episode flow nor the evaluation reacts to a death | ✅ `TrainingFlow.Episodes.cs:84-92`; `ObjectiveCensus.cs:163-175`; `MemberEvaluationBehavior.cs:206-211` | ⛔ searched §42–§44, none |
+| a respawned man is a new census member (key = net id) | ✅ `:209-211`, `:300` | ⛔ searched, nothing on a trainee's identity across bodies |
+| the server accepts a re-request after a death and stamps TraineeOf on the new man | ✅ `:505-515`, `:471`, `:498-501`, `:625-628`; `SpawnPoints.cs:56` | ✅ TDR-11 "the server stamps the new man"; TST-4; stations E-4 "a death in a group scenario repeats it" |
+| a re-check-in already yields a new attempt | ✅ §43 part B (`DespawnTraineeMade` "left", the service's Aborted, a new check-in id) | ✅ TDR-11 |
+| closing another entity's instance from the brain phase is a serial follow-up | ✅ `ObjectiveHost.cs:155-175` (`RuleAfterPhase.Run`) | ✅ CLAUDE.md parallel table; TDR-13 |
+| Health, TraineeOf and EntityGuid are declared reads | ✅ `BrainReads.cs:18`; `AiBrainReads.cs:38-39` | ✅ TDR-13 |
+| `onDeath` belongs to the course author's file | ✅ the course macro is one `MemberEvaluation` (`macros/test/tr-episode-late-course`) | ✅ TDR-11 "as the course says" |
+| SR-72's "a casualty's instance stays and keeps its result" binds roster / side | ✅ `MemberEvaluationBehavior.cs:25-31` | ✅ Scenario Rules E-1 (:558), SR-72 (:1656) — trainee modes are newer (CE-4743) |
+| a life's subject is bound when it is expanded | ✅ `subject` arg = his `EntityGuid` (`:222`), read into each rule's `ObjectiveCommon.Subject` | ✅ SR-45 |
+| a kill needs no new do-row | ✅ `set {who, component, patch}` (`ScenarioChecks.cs:494-500`); precedent `ua-revive` (`Health.Current`) | ✅ Scenario Regression §3 |
+| two trainees cannot stand on one site today | ✅ `TryFindSpawn` reads only the header `start`; `ToStationDef` drops `Spawns` (`Equipment.cs:126`); a second man on the same point is `SpawnTaken` | ✅ stations §8 (per-scenario station spawns); `tr-run-ids` row 3 "not built" |
+| the proven solution: one ATTEMPT holds many LIVES (an LMS attempt spans suspend/resume; a game keeps the player across respawns) | — | ⭐ ADOPTED for `continue`: one attempt per check-in per course. ⛔ The cross-life merge is NOT adopted: a life's rules are bound to one body (row above), so merging = rebinding every rule of an instance |
+
+**Decision:**
+- ⭐⭐⭐ **`onDeath` is a `MemberEvaluation` param** (`"fail"` default · `"continue"`), valid only with `members: "trainees" | "site"` (L-4). Roster / side keep SR-72 unchanged.
+- ⭐⭐⭐ **The course's evaluation reacts, keyed by the CHECK-IN** (L-5). For trainee modes the served key becomes `hash(TraineeOf.CheckIn)`; an empty check-in falls back to the net id. Per tick, each served trainee is:
+  - **alive, same man** → nothing (as today);
+  - **dead, first sight** → `fail`: a follow-up `CloseFor(man, "died")`; `continue`: nothing, his life stays open;
+  - **a new man for a served check-in** → `fail`: not served in this course; `continue`: follow-up `CloseFor(old man, "respawned")`, then a NEW life instance for the new man;
+  - **dead and never served** → skipped (a corpse is never a new member, "③ the dead man no longer counts").
+- ⭐⭐⭐ **The station's flow respawns and keeps one attempt per course.** OnSite: after the seat's Dead → Choosing, the flow re-requests his man on the SAME check-in (the server stamps the new `TraineeOf`). A new member instance of HIS man whose `EpisodeId` has an open attempt joins that attempt as its next life (same attempt id). A life Ended with reason "respawned" is ignored. An attempt judged while his man is dead says "died".
+- ⭐⭐ **L-1 (user):** `fail` CLOSES his life at the death and his verdict stays his member root (TDR-3): a step not yet achieved fails by its close rule. It is not a forced NO-GO. A course that wants death itself to be NO-GO after the steps adds a required `Protect` of `^subject` (`TargetObjectives.cs:92`).
+- ⭐⭐ **L-2 (user):** under `continue` the verdict is the LAST life's root. The dead life's achievements do not carry. A step whose course-time deadline passed while he was dead reads `NotObserved` (§44 composes: "no data for when he was not there").
+- ⭐⭐ **L-3 (user):** the course's own root (the MemberEvaluation aggregate) counts every LIFE; a dead life is a failed member of the COURSE. "The dead man no longer counts" is read as: not a member of any census, and not part of HIS verdict.
+- ⭐ **L-6:** the scenario path keeps FL-4 (any death ends the attempt; the reason becomes the shared "died"). `continue` on the scenario path is a follow-up.
+- ⭐ **Two trainees on one site** (the fail row ②): the station's per-scenario spawn (`stations.json` `spawns`, stations §8) overrides the header `start`. It also unblocks `tr-run-ids` row 3.
+
+**Rejected:**
+- The deploy server closes his life at the slot's Dead, as it does for "left": it would read the course's `onDeath` from another module's blackboard, and the census that decides who is served lives in the evaluation.
+- `onDeath` in `EpisodeSpec` or the StartEpisode args: one course would judge death differently per start, and TDR-11 says "the course".
+- `onDeath` in the plan step: management data must not change how the world judges.
+- `onDeath` in the course macro header's `training` block: the brain phase cannot read the host-side header catalogue.
+- One instance rebound to the new man: every rule's subject is bound at expansion, and the evidence of two bodies would mix.
+- Census keyed by `TraineeKey`: a re-check-in would not be served, which breaks TDR-11's "a re-check-in is a NEW attempt".
+- A new attempt per life: breaks `continue`'s "the same attempt id stays open".
+- A forced NO-GO on death: a second owner of the verdict (TDR-3).
+- Despawning the corpse at a respawn: the body is world state (kill feed, wreck rules), and the census skip already makes it not count.
+- Excluding a superseded life from the course root (the L-3 alternative): it needs a new close outcome in `ObjectiveHost.CloseComposite`, an engine-wide change for a course statistic nobody stores as a verdict.
+
+**Design docs checked:**
+- TDR-11 / TDR-13 (§18) — *applies*: the ruling; the follow-up close and the server's creation path are the "commands".
+- §42 — *applies*: a life ends by `InstanceClose`; the flow judges at Ended.
+- §43 OS-2 / OS-3 / part B — *applies*: the site census, the flow's episode path, the check-out close "left".
+- §44 L-1 / L-3 — *applies*: a respawned life is a late joiner for course-timed steps.
+- §33 FL-4 — *applies, unchanged*: the scenario path; its diagram's "(onDeath fail)" label is folded as "any death" (L-6).
+- Stations E-4 — *applies*: a death repeats the outfitting. E-69 — *does not apply*: it is about episodes adopting the man between courses, not about deaths. §8 `spawns` — *applies*: the per-station spawn point. TST-4 — *applies*: the server stamps `TraineeOf`.
+- Player Join D-14 / §10 — *applies*: death → Choosing after the scenario's respawn delay.
+- Scenario Rules E-1 / SR-72 — *applies to roster / side only*: unchanged; the trainee modes gain `onDeath` (a line to fold there, B-9).
+- Feature Scenarios §4.4 rows — *applies*: acceptance, below.
+- Scenario Regression §3 (`set`), §13 (the training cue), `fighting` — *applies*: no grammar gap.
+
+**The build** (one Sonnet worker; every rail under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`; L-1…L-3 wait for the user, the rows below assume the leans):
+
+| # | seam | change | rail (in the feature's own suite) · 🔴 red-proof |
+|---|---|---|---|
+| B-1 | `ObjectiveParamsJsonDtos.cs:320-335`; `MemberEvaluationBehavior.cs:41-58` (Block), `:67-80` (Resolve), `:91-110` (ValidateParams) | `onDeath` string; `Block.OnDeath` byte (0 fail, 1 continue); refused unless `members` is trainees / site, or not `fail` / `continue` | `ScenarioRulesTests`: `OnDeath_RefusedWithRoster`, `OnDeath_UnknownValueRefused` · 🔴 drop the members check |
+| B-2 | `MemberEvaluationBehavior.Serve :163-233`, `MakeRoom :314-322` | trainee modes: `Block.Keys` (Ids16, FNV of `TraineeOf.CheckIn` bytes, no `ToString`) beside `Served` (the man's net id), `Block.DeadSeen` (ushort, one bit per slot); `MakeRoom` compacts all three together; the four cases of the Decision; the closes through `RuleAfterPhase.Run(world, self, w => TraineeEvaluation.CloseFor(w, man, reason))` (the man resolved inside the follow-up); the new life's insertion salt = its net id | `ScenarioRulesTests` (the `SiteMembers_*` suite): `SiteMembers_Death_Fail_ClosesOnlyHisInstance` (two trainees, one killed: his instance Closing "died", the other Running) 🔴 no close · `SiteMembers_Death_Fail_RespawnNotServedAgain` 🔴 key by net id · `SiteMembers_Death_Continue_NewLife_OldClosedRespawned` 🔴 skip the old close · `SiteMembers_Corpse_NeverServed` 🔴 drop the alive check · `SiteMembers_EmptyCheckIn_KeysByMan` · `SiteMembers_DeadServed_SteadyTick_ZeroAlloc` (`GC.GetAllocatedBytesForCurrentThread` == 0 over 100 ticks) · the existing roster casualty rail stays green |
+| B-3 | `TraineeEvaluation.cs:22-38` | `public const string Died = "died", Respawned = "respawned"`; `CloseFor` leaves an instance already Closing / Ended untouched | `CloseFor_AlreadyClosing_KeepsReasonAndTime` 🔴 close again |
+| B-4 | `TrainingFlow.Episodes.cs:84-92` (TickOnSite); `TrainingFlow.cs:380-421` (TickSpawning), `:128` | OnSite: the seat's Dead sets `_sawDead` and marks every Running attempt `Died`; then Choosing ⇒ a respawn: `_manSubject = ""`, `_requested = false`, `State = Spawning` with `_respawning`, which on Playing returns to OnSite and never calls `ResetEpisodes`; a refusal sets `LastRefusal`, stays OnSite and asks again after 2 s wall | `TheTrainingFlowTests.Flow_Death_RespawnsOnTheSameCheckIn` (a new man, his `TraineeOf` key and check-in, the episodes list kept) 🔴 no re-request |
+| B-5 | `TrainingFlow.Episodes.cs:102-114` (ScanForEpisodes), `:227-245` (JudgeWhenEnded), `:248-273` (BuildEpisodeDraft) | a new instance of HIS man with an open (Running) attempt of the same `EpisodeId` ⇒ rebind (`InstanceNet`, `Lives++`, `Died = false`, `Provisional = null`), no `EpisodesSeen++`; reason `Respawned` ⇒ keep waiting; a draft built while `Died` says `Died` | `Flow_Death_Fail_RecordsDied_NoSecondAttempt` 🔴 nid key (B-2) · `Flow_Death_Continue_OneAttemptTwoLives_VerdictFromTheLast` 🔴 judge the respawned life · `Flow_Death_Continue_CourseEndsWhileDead_ReasonDied` |
+| B-6 | `TrainingFlow.cs:530` | the scenario path's reason is `TraineeEvaluation.Died` (L-6; behaviour unchanged) | — (no rail existed; `Flow_Scenario_DeathEndsTheAttempt` added) |
+| B-7 | `StationDefs.cs:13`; `Equipment.cs:126`; `TrainingFlow.TryFindSpawn`; `training/stations.json` | `StationDef.Spawns` (trailing, optional), copied from the row; the station's spawn for the loaded scenario wins over the header `start`; seed station `desk-02` (node `desk-02`) with `spawns` naming `@Start2` in the death host scenarios | `Flow_StationSpawn_OverridesTheHeaderStart` 🔴 ignore the station |
+| B-8 | content | `macros/test/tr-life-steps/Default` (root `Course` WeightedMean; `Step1` ReachArea r 15 at self, required; `Step2` ReachArea 5 km, required, `deadlineSeconds` 4; header indicators `step-1`, `step-2`) · `macros/test/tr-episode-death-course` (`members: site` over it) · `macros/test/tr-episode-continue-course` (the same + `onDeath: continue`) · host scenarios with `@Lane1`, `@Start`, `@Start2` and World `respawnDelay: 2` · plan `training/plans/ep-life.json` (one episode step per course) | the three scenarios |
+| B-9 | design fold-back | Scenario Rules E-1: one line (trainee modes follow `onDeath`; SR-72 for roster / side); §33's diagram label; the feature catalogue's as-built; this section's AS BUILT | — |
+
+⭐ Each scenario's course starts at 6 s (course time 0); `Step2`'s deadline passes at ≈ 10 s; the kill is at 13 s; with `respawnDelay` 2 the new man stands at ≈ 16 s; the stop is at 24 s; `runFor` 30, `live: true`. The man of station 1 is `Trainee 1` (the server's `<role> <n>`; ⚠ to confirm on the first run — `set` on a server-spawned man has no precedent in a `tr-` scenario).
+
+**`tr-episode-death-fail`** — do: `history` (both trainees on `ep-life`), stations `desk-01` and `desk-02`, `ci` (DEV-001) and `ci2` (DEV-002), `c1 begin` (`test/tr-episode-death-course` at `@Lane1`), `kill` at 13 (`set {who: "Trainee 1", component: "Health", patch: {Current: 0}}`), `c1 halt` at 24. Expect:
+1. ⭐ `trainee(dev-trainee-1).attempts == 1` after `kill+2`, before `c1 halt`. It is decisive: today his attempt is recorded only at the stop.
+2. `trainee(dev-trainee-1).attempt(1).outcome == "noGo"` and `.endReason contains "died"` (①).
+3. ⭐ `trainee(dev-trainee-1).attempts == 1` atEnd: his respawned man got no second attempt in this course (decisive against the net-id key).
+4. `field` who `"*"`, `fighting: true`, path `TraineeOf.TraineeKey` == `"dev-trainee-1"`, after `kill+4`: a LIVING man carries his `TraineeOf` (the respawn).
+5. `flow(2).episode(1).phase == "running"` after `kill`, before `c1 halt` (②).
+6. `trainee(dev-trainee-2).attempt(1).endReason contains "stopped"` atEnd (②).
+
+**`tr-episode-death-continue`** — do: as above with one trainee, the course `test/tr-episode-continue-course`. Expect:
+1. ⭐ `flow(1).episode(1).phase == "running"` after `kill+4`, before `c1 halt`, and `trainee(dev-trainee-1).attempts == 0` in the same window (① the attempt stays open).
+2. `flow(1).episodes == 1` atEnd (① one attempt id across two lives).
+3. `field` who `"*"`, `fighting: true`, `TraineeOf.TraineeKey` == `"dev-trainee-1"` after `kill+4` (②).
+4. ⭐ `trainee(dev-trainee-1).attempt(1).outcome == "go"` atEnd (③). It is decisive: life 1 failed `Step2` at its deadline, so a verdict that counted the dead man reads `noGo`.
+5. `trainee(dev-trainee-1).attempt(1).indicator(step-2).state == "notObserved"` atEnd (L-2 with §44).
+
+**`tr-episode-recheckin`** — do: `tr-episode-checkout-mid`'s rows, plus `ci2` (desk-01, DEV-001) at 14. Expect:
+1. `refusal(ci2).code == null`.
+2. ⭐ `trainee(dev-trainee-1).attempts == 2` atEnd (① a NEW attempt: the store keys an attempt by its id and `StartAttempt` is idempotent, so two records are two ids).
+3. `attempt(1).outcome == "aborted"` and `attempt(1).endReason contains "left"` (②).
+4. `attempt(2).runId contains "epi-"` and `flow(1).state == "onSite"` after `ci2+4`, before `c1 halt`.
+5. `attempt(2).joinedAt > 14` (he rejoins a running course: §44).
+
+⚠ **No grammar gap.** The kill is the existing `set` row; a living trainee is the existing `fighting` filter on a `field` cue. There is no `attempt(n).id` cue, and row 2 makes it unnecessary.
+⚠ **Could any scenario pass today?** ⛔ SUPERSEDED: measured at base, `tr-episode-recheckin` FAILS (the course had settled on its one member and served nobody new) — see AS BUILT. The two death scenarios cannot: no close at death, no respawn on the episode path, and no second spawn point.
+
+**AS BUILT (coordinator build worker, `2026-12-01`, CE-4745 rows B-1…B-9).** The design above stands except for the deviations below (each found by a run, not by reading).
+- **B-1.** `onDeath` on `MemberEvaluationParamsJsonDto` / `Block.OnDeath`; refused unless `members` is `trainees` / `site` (any value, `fail` included, with roster / side / absent) or the value is not `fail` / `continue`. Rails `OnDeath_RefusedWithRoster`, `OnDeath_UnknownValueRefused`.
+- **B-2.** `Block.Keys` (Ids16, FNV-1a of the `TraineeOf.CheckIn` bytes, the man's net id when it is empty) + `Block.DeadSeen` (ushort), compacted with `Served` in `MakeRoom`; the four cases as written; closes through `RuleAfterPhase.Run` (`CloseLife`); a new life's insertion salt is its net id (as before). Rails in `ScenarioRulesTests.MemberEvaluation.cs`: `SiteMembers_Death_Fail_ClosesOnlyHisInstance`, `…_Fail_RespawnNotServedAgain`, `…_Continue_NewLife_OldClosedRespawned`, `SiteMembers_Corpse_NeverServed`, `…_EmptyCheckIn_KeysByMan`, `…_DeadServed_SteadyTick_ZeroAlloc` (compares a world with a dead served man to one without: the harness itself allocates), all red-proved. Plain and under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`.
+- ⛔ **DEVIATION (new, load-bearing): a SITE course keeps its verdict OPEN while it runs (`holdOpen`).** `WeightedMeanBehavior.Aggregate(…, holdOpen)`; `MemberEvaluation` passes `members == site && phase Running`. Why: measured at base, `tr-episode-recheckin` and a late `kill` both failed because the course-level composite settles (Achieved / Failed) the moment every member root it HAS is final, and a settled composite serves nobody — no death's next man, no re-check-in. `members: trainees` (the scenario path) keeps settling early (CE-4795). Rail `SiteMembers_CourseStaysOpen_WhileItsOnlyMemberIsFinal`, red-proved.
+- **B-3.** `TraineeEvaluation.Died` / `Respawned`; `CloseFor` skips an instance already closing / ended (the first reason and time stand). Rail `CloseFor_AlreadyClosing_KeepsReasonAndTime` (red-proved by dropping the guard here and in `InstanceClose.Mark`).
+- **B-4 / B-5.** `TrainingFlow.Episodes.cs` `WatchHisLife`: a seat that went through Dead and is Choosing again ⇒ `State = Spawning` with `_respawning`, `_manSubject` cleared; `TickSpawning` returns to OnSite without `ResetEpisodes`; a refusal (`FailSpawn` while `_respawning`) stays on the site and asks again after 2 s wall. `EpisodeAttempt` gained `ManNet` (the man whose root the draft reads; before, `_manNet` was read at judge time), `Lives`, `Died`; `Rebind(ep, net, newMan)` is the §46 one (a new man ⇒ a new life); `JudgeWhenEnded` skips a life ended "respawned" and says "died" for an attempt judged while he is dead. ⚠ Two bugs found by the rails: `_manSubject` was recomputed from the CORPSE in the same tick the respawn began (the new man's instance was then marked seen and skipped), and the transition now returns from `TickOnSite`. Rails (`TheTrainingFlowTests`): `Flow_Death_RespawnsOnTheSameCheckIn`, `Flow_Death_Fail_RecordsDied_NoSecondAttempt`, `Flow_Death_Continue_OneAttemptTwoLives_VerdictFromTheLast`, `Flow_Death_Continue_CourseEndsWhileDead_ReasonDied`, all red-proved.
+- **B-6.** The scenario path's reason is `TraineeEvaluation.Died`. Rail `Flow_Scenario_DeathEndsTheAttempt` (waits for his member evaluation first: a corpse is never served, so a death before the instance exists reads "no evaluation of his was found").
+- **B-7.** `StationDef.Spawns` copied by `EquipmentCatalog.ToStationDef`; `TryFindSpawn` prefers the station's spawn for the loaded scenario. Seed `desk-02` (`@Start2`). Rail `Flow_StationSpawn_OverridesTheHeaderStart`. ⚠ The editor rails read the staging copy `data/shared/training` (git-ignored, seeded once): a stale `stations.json` there says "Station 'desk-02' is unknown" (CE-4797).
+- **B-8.** Content as designed with these changes: `Step1` is a `HoldArea` (2 s) at self, not a `ReachArea` — a first step that achieves at once let the member root settle before `Step2` had begun (CE-4796); the respawn delay is `header.world.GameplaySettings.RespawnDelaySeconds: 2` (a separate entity with the component is NOT read); the kill is `set {who: "Trainee 1", component: "Health", patch: {Current: 0}}` with `"later": ["Trainee 1"]` (the unit does not exist at load) — the open risk is closed: a `set` on a server-spawned man works; `flow(n).episode(i).phase` reads `running` in lower case. Plan `training/plans/ep-life.json` (steps `E-1` death course, `E-2` continue course). Scenarios `tr-episode-death-fail`, `tr-episode-death-continue`, `tr-episode-recheckin` pass (expect rows as listed, with the lower-case phase).
+- **B-9.** Scenario Rules E-1 carries a line for `onDeath`; §33's diagram label is "any death"; the Feature Scenarios catalogue rows are built.
+
+## 46. Restore and parallel safety (CE-4746)
+
+*build-state: READY-TO-BUILD except L-2 (R-4308 — L-1 APPROVED, 🔒 user `2026-12-01`: *"Otherwise approved"*; L-2 asked back); coordinator, `2026-11-30`; TDR-12, TDR-13, feature scenarios `tr-episode-seek`, `tr-episode-parallel`, `tr-episode-verdict-per-trainee`; §42, §43, §44, §45). ⚠ Leans **L-1 and L-2 need the user**. L-3…L-6 are coordinator calls.*
+
+**INVENTORY (§46)** — graph via `scripts/cbm.sh`, then grep (the index lags HEAD: it has no `TrainingFlow`, `EpisodeRemovalSystem`, `ClosePhaseIndex` or `TraineeEvaluation`, so those were read by grep):
+- `search_graph name_pattern ".*(Episode|Trainee|TrainingFlow|MemberEvaluation|ClosePhase|RuleWake).*" label Class` → 37. Production: `CgfEpisodeLoadHandler`, `MemberEvaluationBehavior`, `RuleWakeSystem`, `EpisodeTag`, `EpisodeRecorderModule`, `TraineeDebrief`. ⛔ No class owns a "trainee index".
+- `search_graph name_pattern ".*(WorldEpoch|ForgetLastWorld|Restored|ReplayState|AfterRestore).*"` → 60 (first page). The seams: `WorldEpoch` (`Moved` / `Restored`), `AfterRestore.Run` (`WorldKeyframes.cs:180-205`), `ReplayState`, `RuleRequestIds.ForgetIfRestored` (a CWT-held cache keyed on the epoch — the shape for a non-system owner), `EqsSensorConfigIngressTranslator.ForgetLastWorld`.
+- Grep `WorldEpoch.Moved` in production → ~50 sites, one shape: `if (WorldEpoch.Moved(view, ref _worldEpoch)) X.Clear();`. This session's two (CE-4772, `b54c651785`): `LightweightRoundIdentitySystem`, `WaterFallSystem`; backend's `CommanderSeats.ForgetLastWorld` (`312ce887f4`).
+- Grep `ReplayState|IsReplayActive|OperatingReview` in `Director/TrainingFlow*.cs` and `TrainingSeats.cs` → **0**.
+- Grep `Declare(Unmanaged|Managed)<…(EvaluationClose|EpisodeTag|MacroInstance|MacroOrigin)>` → **0** (why none is needed: the claim table).
+- Grep `"att-"` → the two mint sites (`TrainingFlow.cs:487`, `TrainingFlow.Episodes.cs:137`); no rail pins the format.
+- Grep `"review"|"seek"|"restore"` in `ScenarioChecks.cs` → 0: no do-row or checks key seeks today. `VerifyCommand.RunReviewChecks` (`:252`) and `RunRestoreChecks` (`:178`) are CLI phases.
+- ⭐ **The survey, run:** `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=2 HROT_WORLD_GUARD=1` over `Hrot.SimHost.Tests` `SiteMembers_|Trainees_|MemberEvaluation` (10 passed) and `Hrot.Editor.Tests` `TheTrainingFlowTests` (15 passed), `--no-build` on binaries built after `f802d1e236`: **0 findings** (the survey file is written only on a finding; none was written).
+- Coverage could not be checked (no `check_index_coverage` in the CLI).
+
+**The non-ECS state a seek or restore can leave stale (measured):**
+
+| owner · state | where | walked by the state rail? | after a DAR review + return | after a restore to an EARLIER point | verdict |
+|---|---|---|---|---|---|
+| `TrainingFlow` `_episodes`, `_instancesSeen`, `_manSubject` | `TrainingFlow.Episodes.cs:45-47` | ⛔ no — not a system: `TrainingSeats.Tick` from `EditorSubsystem.cs:3373` | ⛔ **ticks DURING the review on the replayed world**: a reviewed moment before his member instance ⇒ `gone` ⇒ Aborted "the course was removed" (`:239`), recorded | ⛔ `_instancesSeen` is stale (ids can repeat: `SequentialIdAllocator : IRestorableIdAllocator`, `:12`); a re-inserted member instance ⇒ a SECOND attempt id (`:104-110`, `:137`) | **fix (B-1, B-2)** |
+| `TrainingFlow` scenario path `_attemptId`, `_draft` | `TrainingFlow.cs:97-101`, `TickRunning :523` | ⛔ no | ⚠ the same review hazard (a replayed Ended / seat) | — | fixed by B-1's one guard |
+| `EpisodeRemovalSystem._pending` (episode, instance HANDLE, deadline) | `EpisodeRemovalSystem.cs:23`, `:37` | ⛔ no — a CWT-held pre-pass owner | ✅ the return is exact | ⛔ a restore to before the stop keeps the removal ⇒ a running course is destroyed at the deadline; the `keep` choice is not in the world (`CgfEpisodeLoadHandler.cs:272`) | **class C outside the ECS ⇒ move in (B-3)** |
+| `ClosePhaseIndex` | `EvaluationClose.cs:100-170` | ⛔ no | ✅ rebuilt every pre-pass | ✅ | A — nothing to do |
+| `RuleWakeSystem._instancePhase` | `RuleCadence.cs:120-150` | ✅ `[WorldDerived]` | ✅ | ✅ an absent id is forgotten; a Closing instance wakes every frame | A — nothing to do |
+| `MemberEvaluation` `Block.Served` | `MemberEvaluationBehavior.cs:41-48` | — (ECS) | ✅ recorded blackboard | ✅ restored with the world | nothing to do |
+| ⭐ **"the trainee index"** = `ObjectiveCensus.Trainees` / `TraineesAtSite` | `ObjectiveCensus.cs:163-175` | — | ✅ | ✅ **derived from `TraineeOf` every tick** | **TDR-12's first half is already true** |
+| `TrainingService._started` + the store | `TrainingService.cs:325-329`, `:388` | — (external) | ✅ | ✅ `StartAttempt` with a known id answers it; `RecordAttempt` appends once | **TDR-12's second half is BUILT** |
+| deploy join (`DeployFlowSystem`, `DeployProcessorSystem`) | System State Inventory §9 | ✅ S | ✅ | ⚠ a man spawned after the restore point is gone; the join is S by design | follow-up (not this row) |
+
+```mermaid
+classDiagram
+  direction LR
+  class TrainingFlow {
+    <<Hrot.Editor, CHANGED>>
+    -int _worldEpoch NEW
+    Tick() deaf while ReplayState.IsActive NEW
+    TickOnSite() Moved then Reattach NEW
+    ScanForEpisodes() rebind by EpisodeId
+  }
+  class EpisodeAttempt {
+    <<private, CHANGED>>
+    InstanceNet
+    EpisodeId
+    ExerciseId NEW
+    DetachedAtSim NEW
+  }
+  class ReplayState {
+    <<existing, the one replay flag>>
+    IsActive(view)
+  }
+  class WorldEpoch {
+    <<existing>>
+    Moved(view, ref seen)
+    Restored(world)
+  }
+  class EpisodeRemoval {
+    <<NEW unmanaged, recorded, NoScenario>>
+    SimInstant Deadline
+    byte Sent
+  }
+  class EpisodeRemovalSystem {
+    <<CHANGED, stateless>>
+    PrepareFrame(world) query EpisodeRemoval
+  }
+  class CgfEpisodeLoadHandler {
+    <<CHANGED>>
+    stop adds EpisodeRemoval unless keep
+  }
+  class ObjectiveCensus {
+    <<unchanged>>
+    TraineesAtSite() from TraineeOf each tick
+  }
+  class MemberEvaluationBehavior {
+    <<unchanged>>
+    Block.Served in the blackboard
+  }
+  class TrainingService {
+    <<unchanged>>
+    StartAttempt() known id answers itself
+  }
+  class ScenarioChecks {
+    <<CHANGED>>
+    Review NEW at seconds
+  }
+  class VerifyCommand {
+    <<CHANGED>>
+    routes a Review scenario to RunReviewChecks
+  }
+  class VerifyResult {
+    <<CHANGED>>
+    WorldHash NEW at runFor
+  }
+  class WorldHashReport {
+    <<NEW, extracted from DebugApiService.GetWorldHash>>
+    Of(world, byType, rows, bytes)
+  }
+  TrainingFlow --> EpisodeAttempt : many
+  TrainingFlow ..> ReplayState : deaf
+  TrainingFlow ..> WorldEpoch : reattach
+  TrainingFlow ..> TrainingService : StartAttempt once per attempt
+  CgfEpisodeLoadHandler ..> EpisodeRemoval : adds at stop
+  EpisodeRemovalSystem ..> EpisodeRemoval : reads
+  MemberEvaluationBehavior ..> ObjectiveCensus
+  VerifyCommand ..> ScenarioChecks
+  VerifyResult ..> WorldHashReport
+```
+
+*What the class diagram shows that the prose hid:* the world side needs nothing new except moving ONE list into a component. Every other change sits in the two owners the state rail cannot see — the editor's flow and a CWT-held pre-pass owner.
+
+```mermaid
+sequenceDiagram
+  participant V as verifier (H5) / instructor
+  participant M as master
+  participant W as node world
+  participant F as his TrainingFlow (OnSite)
+  participant S as ITrainingService
+  Note over F: attempt att-1 Running, instance 1042
+  V->>M: EnterReview(atSim 0)
+  M->>W: ReplayState.Enter, the world shows t = 0 (no course yet)
+  F->>F: Tick: ReplayState.IsActive, deaf (no judge, no record)
+  V->>M: Seek 1 … 20 s
+  V->>M: ExitReview
+  M->>W: AfterRestore.Run, WorldEpoch.Restored, ReplayState.Leave
+  F->>F: WorldEpoch.Moved: clear seen, rescan
+  F->>F: instance 1042 of his man, EpisodeId has att-1 Running: rebind, same id
+  Note over V,S: a restore to an EARLIER point (Restart from a checkpoint)
+  F->>F: Moved: his instance absent, course instance present: Detached, wait 1 s sim
+  W->>W: census re-serves him, a new member instance 1077
+  F->>F: rescan: same EpisodeId, att-1 Running: rebind to 1077
+  F->>S: nothing (no second StartAttempt)
+  F->>F: course instance absent too: Aborted, the world was restored to before this course
+```
+
+*What the sequence shows that prose hid:* the flow never needs to know WHICH seek happened. Deaf while the flag is up, then one re-attach on the epoch, keyed by the EPISODE, not by the instance's network id.
+
+```mermaid
+graph TD
+  ED[EditorSubsystem.Update] -->|every frame, NOT gated by cluster state| TS[TrainingSeats.Tick]
+  TS --> TF[TrainingFlow.Tick]
+  TF -.->|reads the world even in a review: the hazard| W[(node world)]
+  K[ModuleHostKernel] --> TG[TogglableSimulationGroup - OFF in a replay or review]
+  TG --> BT[BrainTickSystem]
+  BT --> PP[BrainPhase serial pre-pass]
+  PP --> CPI[ClosePhaseIndex.PrepareFrame]
+  PP --> RT[RuleTree.PrepareFrame]
+  PP --> ER[EpisodeRemovalSystem.PrepareFrame]
+  BT --> PH[per-entity parallel phase]
+  PH --> ME[MemberEvaluation, objectives]
+  RC[review return / checkpoint restore] --> AR[AfterRestore.Run] --> WE[WorldEpoch.Restored]
+  WE -.->|Moved| TF
+  classDef hazard stroke:#c0392b,stroke-width:3px
+  class TF hazard
+```
+
+*What the module diagram shows:* everything that runs in the brains' group is switched off in a replay or a review by the toggle groups (`ReferenceReplayLoadHandler.EnterReplayGates`, `SystemScheduler.cs:159`), and it restores with the world. The ONE per-frame owner outside that gate is the editor's training flow (red): it is ticked from the editor's update, it reads the world, and it writes the store.
+
+| the lean rests on | code: how it IS | design: how it was MEANT |
+|---|---|---|
+| the flow ticks during a review and reads the replayed world | ✅ `EditorSubsystem.cs:3373` (not gated); `TrainingFlow.cs:116`; grep `ReplayState` in the flow = 0 | ✅ Replay §12l "every world WRITER reads the flag". ⛔ searched Replay §3 / R7 and §42–§45: the flow is not named |
+| in a review before the insertion, the flow RECORDS an Aborted attempt | ✅ `TrainingFlow.Episodes.cs:229-239` (`gone`) → `Advance :180-215` (Preview, RecordAttempt) | ⛔ none: a defect, railed by B-1's red-proof |
+| brains, the pre-pass and the rules are off during a review | ✅ `ReferenceReplayLoadHandler.cs` `EnterReplayGates` → `SetSystemsEnabled(false)`; `SystemScheduler.cs:159` (the editor's brains are in `TogglableSimulationGroup`) | ✅ Replay R7 / §12l |
+| the trainee index is derived every tick | ✅ `ObjectiveCensus.cs:163-175`; served set in the recorded blackboard `MemberEvaluationBehavior.cs:41-48` | ✅ TDR-12 |
+| `StartAttempt` / `RecordAttempt` are idempotent at the service | ✅ `TrainingService.cs:325-329`, `:388` | ✅ TDR-12, SC-2, SV-3 |
+| the flow mints a FRESH id per instance it has not seen | ✅ `TrainingFlow.Episodes.cs:104-110`, `:137` | ✅ TDR-1 / §18.1 (the station mints) |
+| network ids can repeat after a restore | ✅ `SequentialIdAllocator.cs:12` (`IRestorableIdAllocator`) | ✅ Checkpoint D4. ⚠ not measured for a B4 checkpoint restore — B-2 handles both cases |
+| a restore in Live · ended is a NEW exercise | ✅ `ClusterMaster.LiveCheckpoints.cs:16-18` (the recording "inherits" the marks up to X) | ✅ AQ108 R2″ / D30: *"restart from a checkpoint to train again"* |
+| a pending removal survives a restore, and `keep` is not in the world | ✅ `EpisodeRemovalSystem.cs:23,37`; `CgfEpisodeLoadHandler.cs:272` | ✅ §42 EP-22; ⛔ no design says what a restore does to it |
+| the state rail cannot see the flow or the CWT pre-pass owners | ✅ `EpisodeRemovalSystem` implements no system interface (`:17`); `TrainingFlow` neither | ✅ System State Inventory §1 (walks `IEcsModuleSystem`, `IEcsModule`, `INetworkTranslator`; "static state outside systems … not walked") |
+| no cross-entity read needs a new declaration | ✅ `AiBrainReads.cs:38-41` (TraineeOf, EntityGuid, RefKey); `BrainReads.cs:18,22,29` (Health, SimTransform, NetworkIdentity); `EpisodeTag` is read on SELF only (`MemberEvaluationBehavior.cs:179`, `ObjectiveHost.cs:42`, `MacroInsertion.cs:35`); `EvaluationClose` through the serial `ClosePhaseIndex` (`EvaluationClose.cs:131-140`) | ✅ TDR-13 (met by a serial index, which is stronger than a declaration); Parallel §18.5 (a publish goes to the batch buffer) |
+| the survey is clean | ✅ `HROT_READ_CHECK=2`, 25 rails, 0 findings | ⚠ a survey sees only the code the rails reach |
+| "resets by command" already holds | ✅ the only cross writes are `TraineeEvaluation.CloseFor` (serial-only, `:16-38`) and §45's `RuleAfterPhase` follow-up; a respawn is the server's `DeployRequest` | ✅ TDR-13; §45 |
+| a live verify run is stepped, one step per frame | — | ✅ Regression §15, §10 RH-2 |
+| ⛔ a live verify run is REPEATABLE (any hash compare needs it) | ⛔ **assumed**: the flow paces on wall time (`TrainingFlow.cs:107`; `NowMs` is not passed at `EditorSubsystem.cs:495`) and service tasks complete off the frame | ⛔ not searched beyond §15 ⇒ **measured FIRST** (`--threads 1,1`, B-5) |
+| H5 reviews every second ≤ T from 0, returns exactly, and compares with a straight run | ✅ `VerifyCommand.cs:247-300` | ✅ Regression §10-3 / §10-3a |
+| the proven solution: a client of a rewindable simulation keeps its external effects as append-only history and re-attaches its session to stable world identity after a rewind (rollback netcode keys effects by stable ids; an LMS never re-opens a recorded attempt) | — | ⭐ ADOPTED: records are never rewritten; an attempt re-attaches by (episode, his man). ⛔ Rolling back the store is not adopted: it is the trainee's history (T-72, append-only) |
+
+**Decision:**
+- ⭐⭐⭐ **The flow is DEAF while the world shows a recording.** At the top of `TrainingFlow.Tick`, after `PollCall` / `FlushSpool` / the load pump, `if (ReplayState.IsActive(world)) return;`. It is the one gate every world writer already reads, so a review, an AAR or a listening replay are all covered.
+- ⭐⭐⭐ **The flow RE-ATTACHES at a world move** (`WorldEpoch.Moved(world, ref _worldEpoch)` in `TickOnSite`, the CE-4772 shape):
+  - `_instancesSeen` is cleared and rescanned.
+  - A found instance of HIS man whose `EpisodeId` has a Running attempt is a REBIND: `InstanceNet` changes, the attempt id does not. This is §45 B-5's rule, written once (L-4).
+  - A Done attempt from the SAME exercise: nothing.
+  - A Done attempt from ANOTHER exercise: **L-1**.
+  - A Running attempt with no instance waits `LateJoinSeconds` (1 s sim) for the census to re-serve him. Then, if the episode's course instance is gone too, it is Aborted "the world was restored to before this course" (L-3).
+- ⭐⭐⭐ **The pending removal moves INTO the ECS** (L-5). The stop adds `EpisodeRemoval {Deadline, Sent}` to the course instance with its final value, unless `keep`. `EpisodeRemovalSystem` becomes a cached query over it. A keyframe then restores the stop's intent, `keep` included, by construction.
+- ⭐⭐ **Parallel: no code change.** TDR-13's reads are met (claim table) and the survey is clean. CE-4746 adds the parallel scenario lane and the hash check.
+- ⭐⭐ **`stepped-hash.py --verify <scenario>`** (L-6). It runs the scenario through the verifier (live, the stations, the do-rows), once per thread count. It compares a `worldHash` that the verify result records at `runFor`, before the stop. It is the SAME function as `/world/hash`, extracted. It measures `1,1` first (repeatability).
+- ⭐⭐ **`tr-episode-seek` opts into H5** with `checks.json` `"review": {"at": 20}`, as `"live": true` did (Regression §15 LV-1). The run is reviewed from 0 through the master and returns; the expect rows judge it, and H5's return diff judges the census. ⚠ The EARLIER-point restore has no in-process verifier path (R1's `--verify-restore-at` restores in a fresh process, whose flow holds nothing), so it is railed (B-2), not scenario-tested.
+- **L-1 (user):** a world restored to a NEW exercise ("Restart from a checkpoint", Live · ended) puts a course back to running whose attempt is already RECORDED. ⭐ Lean: a NEW attempt (a new id, `JoinedAt` = the restore point, §44), because D30 says a restart is *"to train again"*. Within the SAME exercise (a review's return) nothing is opened. ⛔ The alternative: nothing is recorded for the re-run, so one participation is one attempt.
+- **L-2 (user):** `tr-episode-parallel` is a RUN CONFIGURATION, not a scenario folder: `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1 scripts/scenario-regression.sh tr-episode-verdict-per-trainee`. ① same verdicts = the same expect rows; ② an undeclared read throws. The read check is a process-wide `static readonly` (`ParallelReadCheck.cs:24-29`), so a checks key could not switch it. A copied scenario would be a duplicate.
+
+**Rejected:**
+- Forget the flow's whole `_episodes` at a world move: a still-running attempt would be minted a second time (the duplicate).
+- Derive the attempt id from (station, check-in, episode): it revises TDR-1's mint, and the rebind already prevents a second mint within one flow's life.
+- Gate the flow on `ClusterState.OperatingReview`: the flag is the one gate (R-3064, P2), and the cluster state lags the world by a frame.
+- `EpisodeRemovalSystem` forgets at `WorldEpoch.Moved` (class A): a restore between a stop and its removal would leak the course.
+- Re-derive the removal from `EvaluationClose.Reason == "stopped"`: it cannot tell `keep` from remove.
+- A `seek` do-row: a second review driver beside H5's (ruling 9).
+- `stepped-hash` on the preview with HTTP orders, as today: an episode needs `OperatingLive` and the scripted stations, which only the verifier drives.
+- Declare `EvaluationClose` / `EpisodeTag` as brain reads: no brain reads them across entities, so a declaration would widen the tick-start copy for nothing.
+
+**Design docs checked:**
+- TDR-12 / TDR-13 (§18) — *applies*: the ruling. Measured: the index half and the service half are built; the gap is the client.
+- §43 part B — *applies*: the flow's episode path, which is what changes.
+- §44 — *applies to L-1*: a re-opened attempt is a late joiner.
+- §45 B-4 / B-5 / B-7 — *applies*: the rebind rule is shared (L-4); B-7's station spawns are a dependency of `tr-episode-verdict-per-trainee`.
+- §42 EP-22 — *applies*: the removal's wait, moved into the ECS.
+- System State Inventory §1, §9 — *applies*: the classes; the probe's blind spot is folded in (B-8).
+- Replay Time Axis §12l (the flag), R5 / R7 (review states, gates) — *applies*. AQ108 R2″ / D30 — *applies to L-1*.
+- Checkpoint and Dry-Run Restore D4 (`AfterRestore`) — *applies*: the epoch bump the re-attach keys on.
+- Scenario Regression §10-3 (H5), §15 LV-1, §10 RH-2 — *applies*: the review path, the opt-in precedent, stepped live runs.
+- Parallel Simulation §18.5 — *applies*: the declarations and the batch buffer. §18.6–§18.8 — *do not apply*: no squad, weapon or staff phase is touched.
+- Edit-Mode Undo U3 (`RuleRequestIds.ForgetIfRestored`) — *applies as shape* for a CWT-held owner.
+- Feature Scenarios §4.4 — *applies*: acceptance. Its row ② of `tr-episode-verdict-per-trainee` (`EpisodeResult`) does not apply yet: `EpisodeResult` is CE-4741's (parked, D-2).
+
+**The build** (one Sonnet worker. Every rail runs under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`. Build the TEST project, never the production one. L-1 and L-2 wait for the user; the rows assume the leans):
+
+| # | seam | change | rail (in the feature's own suite) · 🔴 red-proof |
+|---|---|---|---|
+| B-1 | `TrainingFlow.cs:116-131` (`Tick`) | after `PollCall` / `FlushSpool` / `_sequence.Pump`: `if (_env.World() is { } w && Fdp.Toolkit.Replay.ReplayState.IsActive(w)) return;` (the check-in long poll keeps going — it is not world) | `TheTrainingFlowTests.Flow_InAReview_IsDeaf` (OnSite, attempt Running; `ReplayState.Enter`; destroy his member instance; 30 ticks ⇒ phase Running, no `RecordAttempt`; `Leave` + restore the instance ⇒ still Running) · 🔴 drop the guard ⇒ recorded Aborted "the course was removed" |
+| B-2 | `TrainingFlow.Episodes.cs:38-47` (`EpisodeAttempt` + `ExerciseId`, `DetachedAtSim`; `int _worldEpoch`), `:84-92` (`TickOnSite`), `:102-112` (`ScanForEpisodes`), `:227-242` (`JudgeWhenEnded`) | `Moved` ⇒ `_instancesSeen.Clear()`; in the scan, an instance of his man whose `EpisodeId` has a Running attempt ⇒ `Rebind(ep, net)` (no `EpisodesSeen++`, no service call); Done + same `_env.ExerciseId()` ⇒ skip; Done + other exercise ⇒ a new attempt (L-1); `JudgeWhenEnded` on `gone` after a move: within `LateJoinSeconds` sim ⇒ wait; then `CgfEpisodeLoadHandler.FindCourseInstance` null ⇒ Aborted "the world was restored to before this course", else keep waiting. ⚠ The worker writes `Rebind` ONCE, for §45 B-5 to reuse | `Flow_Restore_RunningAttempt_KeepsItsId` (`WorldEpoch.Restored`, the instance re-created with a new net id ⇒ one attempt, same id, the service saw ONE `StartAttempt`) 🔴 no rebind ⇒ 2 attempts · `Flow_Restore_ReusedNetId_IsSeen` (a NEW member instance takes a net id seen before the move ⇒ an attempt) 🔴 no clear · `Flow_Restore_BeforeTheCourse_Aborted` 🔴 no course check ⇒ waits for ever · `Flow_Restore_NewExercise_NewAttempt` (L-1) · `Flow_Steady_ZeroAlloc` (100 OnSite ticks, `GC.GetAllocatedBytesForCurrentThread` == 0) |
+| B-3 | NEW `Hrot.CGF/Orchestration/Handlers/EpisodeRemoval.cs` (unmanaged, `[ComponentId]` a new `GlobalComponentIds` id, `[DataPolicy(NoScenario)]`, no wire descriptor); `EpisodeRemovalSystem.cs:17-75`; `CgfEpisodeLoadHandler.cs:272`; `EpisodeRemovalSystem.Register` passes `registerTypes` (the serial pre-pass) | the stop: `AddComponent(instance, new EpisodeRemoval { Deadline = now + MaxCloseSeconds })` unless `keep`; the system: a cached query, the same Ended / deadline test, `Sent = 1` after publishing; `_pending` and `Add` deleted. 0 B idle | `CgfEpisodeLoadHandlerTests`: `Stop_PutsTheRemovalOnTheInstance` · `Keep_PutsNone` · `ARestoredWorld_BetweenStopAndRemoval_StillRemoves` (a FRESH system over the same world — the System State Inventory §7f.1 template) 🔴 the list-based system ⇒ the fresh one removes nothing · `ARestoredWorld_BeforeTheStop_RemovesNothing` (the component absent ⇒ no destroy past the deadline). The §42 EP-22 rails stay green |
+| B-4 | `DebugApiService.cs:110` (`GetWorldHash` body → NEW `WorldHashReport.Of(world, byType, rows, bytes)`, where both the debug API and `ScenarioVerification` reach it); `ScenarioVerification.cs:1400` (`VerifyResult.WorldHash`), `:1840` (`Finish`) | `/world/hash` calls the extracted function (byte-identical JSON); `Finish` records `worldHash {simTime, total, types}` BEFORE the live stop; the item JSON carries it | `DirectorRunnerTests.Verify_RecordsTheWorldHash_AtRunFor` (equal to `WorldHashReport.Of` on the same world) 🔴 taken after the stop ⇒ empty `types` · the existing `/world/hash` rails stay green |
+| B-5 | `scripts/stepped-hash.py` | `--verify <scenario>`: per entry of `--threads`, `dotnet <dll> --verify <s> --verify-report <out>` with `HROT_SIM_THREADS`, `HROT_PARALLEL_SIM=1`, `HROT_THREADED_KERNEL`; read `worldHash`; the existing compare unchanged (EntityGuid excluded, equal `simTime` required). ⭐ Run `--threads 1,1` FIRST. ⚠ If 1,1 differs, the first suspect is the flow's wall pacing ⇒ pass `NowMs` from the sim clock in `TrainingFlowEnvironment` (`EditorSubsystem.cs:495`), a seam that already exists; any other cause ⇒ a new row | the gate run itself: `1,1` equal, then `1,4,8` equal on `tr-episode-verdict-per-trainee` |
+| B-6 | `ScenarioChecks.cs:336` (beside `Live`); `VerifyCommand.cs:61` (`RunChildren`) and `:252` | `"review": {"at": s}` ⇒ `ScenarioChecks.Review`; refused without `"live": true`; `--verify` routes such a scenario through `RunReviewChecks(…, at)`, so `scenario-regression.sh` needs no change | `ScenarioChecksTests.Checks_Review_Parses`, `Checks_ReviewWithoutLive_IsRefused`; `VerifyCommandScenariosTests.AScenarioAskingForAReview_RunsTheReviewCheck` 🔴 the route removed ⇒ a plain verify |
+| B-7 | content | `macros/test/tr-pair-steps/Default` (root `Course` WeightedMean; `Step1` a ReachArea whose area holds `@Start` and NOT `@Start2`, 30 m apart, required, `deadlineSeconds` 6; header indicator `step-1`) + `macros/test/tr-episode-pair-course` (`members: site`); host `tests/tr-episode-pair` (`@Lane1`, `@Start`, `@Start2`); plan `training/plans/ep-pair.json`; the two scenarios below. ⚠ Needs §45 B-7 (`desk-02` spawns `@Start2`) | the scenarios |
+| B-8 | design fold-back | System State Inventory §1 "what it does not see": the editor's training flows and the CWT-held pre-pass owners (`EpisodeRemovalSystem`, `ClosePhaseIndex`, `RuleTree`); Scenario Regression §15: the `review` key; Feature Scenarios §4.4: the as-built rows (L-2); this section's AS BUILT | — |
+
+**`tr-episode-verdict-per-trainee`** (`live: true`, `runFor` 26). Do: `history` ×2 (dev-trainee-1, dev-trainee-2 on `ep-pair`), `station` 1 `desk-01`, `station` 2 `desk-02`, `ci` (DEV-001 at desk-01) and `ci2` (DEV-002 at desk-02) at 1, `c1 begin` at 6 (`test/tr-episode-pair-course` at `@Lane1`), `c1 halt` at 20. Expect:
+1. `refusal(ci).code == null` and `refusal(ci2).code == null`.
+2. ⭐ `trainee(dev-trainee-1).attempt(1).outcome == "go"` after `c1 halt` (A stands in the area).
+3. ⭐ `trainee(dev-trainee-2).attempt(1).outcome == "noGo"` after `c1 halt` (B never reaches it). It is decisive: one verdict for both would make rows 2 and 3 equal.
+4. `trainee(dev-trainee-1).attempt(1).runId contains "epi-"` and the same for dev-trainee-2 (one run).
+5. `trainee(dev-trainee-1).attempts == 1` and `trainee(dev-trainee-2).attempts == 1` atEnd.
+⚠ Feature row ② (`EpisodeResult.Outcome == "Completed"`) waits for CE-4741. There is no cue for it yet.
+
+**`tr-episode-seek`** (`live: true`, `runFor` 34, `"review": {"at": 20}`). Do: `tr-episode-site-two-courses`'s `history`, `bound` and `ci`; `c1 begin` at 6 (`test/tr-episode-site-course` at `@Lane1`); `c1 halt` at 26. The review enters at 0, before the course exists, seeks every second to 20, and returns. Expect:
+1. ⭐ `trainee(dev-trainee-1).attempts == 0` after `c1 begin`, before `c1 halt`. It is decisive: without B-1 the review records Aborted "the course was removed".
+2. ⭐ `trainee(dev-trainee-1).attempts == 1` atEnd (no duplicate).
+3. `trainee(dev-trainee-1).attempt(1).endReason contains "stopped"` after `c1 halt` (§42's stop, not "the course was removed").
+4. `flow(1).episodes == 1` atEnd.
+5. H5's own verdicts: the review is the same as live; the RETURN is exact, every component, the blackboard's `Served` included (feature row ②: "the index matches `TraineeOf`"); after the return it is the same as the straight run.
+⚠ Row 5's third comparison needs a REPEATABLE live run (the claim table's ⛔ row). If B-5's `1,1` differs, it is reported, not hidden.
+
+**`tr-episode-parallel`** (L-2): the run line above over `tr-episode-verdict-per-trainee`, plus `stepped-hash.py --verify tr-episode-verdict-per-trainee --threads 1,4,8`. Both are their own gate rows, never part of a scenario's verdict (the parallel rule, user `2026-11-16`).
+
+⚠ **Could any of it pass today?** `tr-episode-verdict-per-trainee` cannot: no second spawn point (§45 B-7). `tr-episode-seek` cannot: there is no `review` key, and its row 1 is red by the flow's review hazard.
+
+**AS BUILT (coordinator build worker, `2026-12-01`, CE-4746 rows B-1, B-2 (Moved part), B-3, B-4, B-5, B-6, B-8).** Not built: B-7 (needs §45's second spawn point), `tr-episode-seek`, `tr-episode-verdict-per-trainee`, `tr-episode-parallel`, L-1 (the new-exercise branch). The design above stands; these are the deviations and the facts it did not know:
+- **B-1.** `TrainingFlow.Tick` returns after `PollCall` / `FlushSpool` / `Pump` while `ReplayState.IsActive(world)`. The state switch is skipped as a whole (so the Idle check-in poll is also read only when live). Rail `Flow_InAReview_IsDeaf`, red-proved (guard dropped ⇒ Judged on the first tick).
+- **B-2.** `WorldEpoch.Moved` in `TickOnSite` ⇒ `OnWorldMoved`: clears `_instancesSeen` and flags every attempt `WorldMoved`, **only when `_env.ExerciseId()` equals the exercise the flow last saw** (`_seenExercise`). A different exercise changes nothing (today's behaviour; L-1 waits). `Rebind(ep, net)` is written once (§45 B-5 reuses it). A flagged Running attempt whose instance is gone waits `LateJoinSeconds` of sim, then `FindCourseInstance` null ⇒ Aborted "the world was restored to before this course", else it keeps waiting. A finished attempt is flagged for one scan only, so a re-found instance does not open a second attempt. `TrainingEpisodeInfo` gained `InstanceNet`. Rails `Flow_Restore_RunningAttempt_KeepsItsId`, `Flow_Restore_ReusedNetId_IsSeen`, `Flow_Restore_BeforeTheCourse_Aborted`, `Flow_Steady_ZeroAlloc` (100 ticks, 0 B); the first three red-proved by mutation (rebind dropped, clear dropped, course check dropped). `Flow_Restore_NewExercise_NewAttempt` is L-1: not written. The rails put the instance back by hand and call `AfterRestore.Run` (no sim ticks between).
+- **B-3.** `EpisodeRemoval { SimInstant Deadline; byte Sent }` in `Hrot.CGF/Orchestration/Handlers`, unmanaged, recorded, `NoScenario`. ⚠ **Id 197**, not a "coordinator id": 476-495 is full and 500-511 is R-44's test-only range; 197 is on the catalogue's FREE list and its only other holder is a Fdp.Core.Tests fixture (the 320/321 precedent; 322 is avoided, it collided). Registered in `CgfComponentRegistry`. The stop adds it to the course instance unless `keep`; `EpisodeRemovalSystem` is stateless (a cached query; `Count` counts unsent components). Rails in `EpisodeStopRails` (the stop suite, not `CgfEpisodeLoadHandlerTests`): `Stop_PutsTheRemovalOnTheInstance`, `Keep_PutsNone`, `ARestoredWorld_BetweenStopAndRemoval_StillRemoves` and `ARestoredWorld_BeforeTheStop_RemovesNothing` (both use a real `WorldKeyframes` capture/apply; the first also a fresh system). Red-proof: the handler adding nothing ⇒ 6 of 9 red. The state rail needed no row: neither class is a system.
+- **B-4.** `Hrot.Editor.DebugApi.WorldHashReport.Of(world, byType, rowsOf, rowBytes)`; `/world/hash` delegates (same JSON). `VerifyResult.WorldHash` is taken in `ScenarioVerification.Finish`, from the new `IVerifyWorld.SimWorld` (S on a threaded node; the verifier's `World` is the presentation world A, which is NOT what `/world/hash` hashes). Rail `Verify_RecordsTheWorldHash_AtRunFor`. There was no existing `/world/hash` rail to keep green.
+- **B-5.** `stepped-hash.py --verify <scenario>`. **Measured on `tr-episode-late-join`, `--threads 1,1`: NOT repeatable.** Same `simTime` 32 (ticks 2000 / 1993), one type differs: `TraineeOf` (its `CheckIn` is `ci-` + `Guid.NewGuid()`, `TrainingService.Id`). It is NOT the flow's wall pacing; the `NowMs` seam was not needed. 1,4,8 not run (the instruction was to stop). Fix options are a row (CE-4791).
+- **B-6.** `ScenarioChecks.Review`, `"review": {"at": s}` (needs `live`); `VerifyCommand.RunChildren` routes through `ReviewOne` (the H5 loop body, shared) and also judges run B's expect rows; a lone review scenario goes through `RunChildren` (`Program.cs`). Tried on `tr-episode-late-join` at 16 s: the review itself is `same`, but the RETURN differs (`RuleEdit` absent after the return) and the run after differs (random `EntityGuid`s of inserted instances): filed CE-4792; the key is NOT left on that scenario.
+- **CE-4791 (`2026-12-01`): the check-in id is deterministic in a verify run.** `ITrainingIds` (`RandomTrainingIds` default, `SequentialTrainingIds` = prefix + a per-source counter in 8 hex digits) is injected into `TrainingService` beside the clock; `TrainingHost.Ids` (`AdjustableTrainingIds`) is switched to a sequence by `TrainingHostSlot.BeginRun`, right where the clock is frozen: ONE place. The other minted ids: session `s-` and instructor `i-` tokens and the event id `ev-` use the same source; `JsonFolderTrainingStore` mints one `Guid` event id; none of these reaches the world (only `TraineeOf.CheckIn` does). The flow's attempt id is clock + a counter, and the verify clock is frozen, so it is already deterministic. Rail `HostingRails.TheIdSource_IsRandomByDefault_AndTwoSequencedHostsMintTheSameIds`, red-proved (`Sequence()` a no-op). **Re-measured `stepped-hash.py --verify tr-episode-late-join --threads 1,1`: `TraineeOf` is now equal, but NOT repeatable yet: `BehaviorState`, `BrainJournal`, `Restless`, `SensorContactList` differ (same simTime 32, ticks 1995 / 1989)**: brain-side state, filed CE-4794. 1,4,8 not run.
+- **CE-4794 measured (`2026-12-01`): the live step's dt is FIXED, and the non-repeatability is NOT a live-run property.** ① The step: `DirectorRunner.StepOnce` (`DirectorRunner.cs:1048`, `_host.StepBy(_clock.StepSeconds)`, one per frame) is the same for every mode; it becomes `StepTimeIntent{DeltaSeconds}` (`ClusterTimeTransportAdapter.StepBy`, `:178`) and `MasterSyncController.Step(delta)` (`:194`) applies the delta as sent. There is no divergence between the Preview and the Live load (`ScenarioVerifyRun.LoadsLive` only chooses the load). A verify run took 1921 steps for 32 s (60 Hz + 1), equal in both runs. ② The tick counter is the FRAME count and includes frames that take no step (holds, the master behind): 1995 vs 1989 is frames, not steps. ③ **A PREVIEW verify run is also not repeatable at `1,1`:** `ua-tank-ammo` differs in `EqsCognitiveBuffer`, `RecentSenses`, `SensorContactList`, `TargetMemory` (ticks 5155 vs 3792, sim 60.0000038 in both); `test-macro-insert` in `BlueprintBlackboard1024` (ticks 739 vs 760). ④ On `tr-episode-late-join` the differing types vary BETWEEN invocations (`BrainJournal` equal in one pair, different in another) and each time only ONE entity's row differs (BehaviorState #8, 4 bytes mid-double at offset 18-21, i.e. a sim-time field off by a tiny amount; Restless #8 `StillSince`/`NextAt`; SensorContactList #11): timing-dependent brain state (suspects: off-frame completion of async work, e.g. navigation / sensing solved on a worker, read on a frame that depends on the wall; or a frame-keyed rather than sim-keyed schedule). ⭐ **ROOT-CAUSED `2026-12-01` (Time Architecture §17.y):** on `tr-episode-late-join` the first differing step (726) is the trainee's spawn. It landed one step apart in the two runs (t 12.0833 / 12.0667) because `TrainingFlow` and `DeployProcessorSystem.PollValidations` poll their service tasks by `IsCompleted` (§12 A-2 / FL-1). A-2 is right for the hot path, but no rule pins the landing STEP in a Deterministic run. The lean is in §17.y. Earlier: not found yet; no fix made. New tool: `HROT_VERIFY_HASH_ROWS=Type[:bytes]` adds one type's rows to the result's `worldHash`; `stepped-hash.py --verify --rows Type [--bytes]` uses it (§46 B-5).

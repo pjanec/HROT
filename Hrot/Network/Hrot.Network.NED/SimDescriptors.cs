@@ -637,7 +637,7 @@ namespace Hrot.NED.Descriptors
 
         /// <summary><c>ObjectiveRole</c>: 0 Objective · 1 Measure · 2 Trigger.</summary>
         public byte Role;
-        /// <summary><c>ObjectiveState</c>: 0 Pending · 1 Active · 2 Achieved · 3 Failed · 4 Inactive · 5 Skipped.</summary>
+        /// <summary><c>ObjectiveState</c>: 0 Pending · 1 Active · 2 Achieved · 3 Failed · 4 Inactive · 5 Skipped · 6 NotObserved (CE-4744).</summary>
         public byte State;
         /// <summary>1 = final: the exercise closed it.</summary>
         public byte Closed;

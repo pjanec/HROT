@@ -294,7 +294,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 TriggerState.Waiting => b.WaitUntil,
                 TriggerState.Holding => b.EdgeAt + b.HoldFor,
                 TriggerState.Cooldown => b.CooldownUntil,
-                TriggerState.Armed when b.Common.DeadlineSeconds > 0f => new SimInstant(b.Common.DeadlineSeconds.Seconds),
+                TriggerState.Armed when b.Common.DeadlineSeconds > 0f => new SimInstant(ObjectiveHost.CourseStartOf(world, self) + b.Common.DeadlineSeconds.Seconds),   // ⭐ CE-4744 L-2: course time
                 TriggerState.Armed => (SimInstant)(TriggerWhenTime.ExpectedAt(((ISimulationView)world).GetManagedComponentRO<ActionArgs>(self).Items[WhenItem], now)),
                 _ => (SimInstant)0d,
             };
@@ -306,7 +306,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             if (b.Phase == TriggerState.Disarmed) { Go(ref b, ref s, TriggerState.Armed, "armed", now); b.PrevKnown = 0; }
             if (b.Phase == TriggerState.Fired) { AfterFired(ref b, ref s, now); return; }
             if (b.Phase == TriggerState.Done) return;
-            if (ObjectiveRules.DeadlinePassed(in b.Common, now))
+            if (ObjectiveRules.DeadlinePassed(in b.Common, now - ObjectiveHost.CourseStartOf(world, self)))   // ⭐ CE-4744 L-2: a deadline is COURSE time
             {
                 ObjectiveHost.Settle(ref s, Kind, ObjectiveState.Inactive, "deadline passed", now);   // T4: its deadline disarms it
                 Disarm(ref b, ref s, "deadline passed", now);

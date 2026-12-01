@@ -20,12 +20,18 @@ namespace Hrot.Editor.Director
         {
             int slash = who.IndexOf(DeviceInfix, StringComparison.Ordinal);
             if (slash < 0 && who.EndsWith(SeatSuffix, StringComparison.Ordinal)) slash = who.Length - SeatSuffix.Length;
+            if (slash < 0 && who.EndsWith(WeaponSuffix, StringComparison.Ordinal)) slash = who.Length - WeaponSuffix.Length;   // ⭐ CE-3510
             return slash < 0 ? who.Substring(Prefix.Length) : who.Substring(Prefix.Length, slash - Prefix.Length);
         }
 
         /// <summary>⭐ CE-4750 (backend) — <c>trainee:&lt;row&gt;/seat</c>: the device his CABIN position's seat operates (the vehicle's driver controls, designator …).</summary>
         public const string SeatSuffix = "/seat";
         public static bool IsSeat(string who) => who.EndsWith(SeatSuffix, StringComparison.Ordinal);
+
+        /// <summary>⭐ CE-3510 (training §22.6 R-5; cross-lane: ui's check grammar) — <c>trainee:&lt;row&gt;/weapon</c>: his PRIMARY weapon — the weapon in his hands
+        /// (<c>WeaponSystems.PrimaryMount</c>, the rule the executor fires by), or the man himself when he carries a weapon of his own (an armed kit).</summary>
+        public const string WeaponSuffix = "/weapon";
+        public static bool IsWeapon(string who) => who.EndsWith(WeaponSuffix, StringComparison.Ordinal);
 
         /// <summary>⭐ backend (LV-3) — <c>trainee:&lt;row&gt;/device:&lt;n&gt;</c>: the n-th device (1-based, the check-in's order) made with his man.</summary>
         public const string DeviceInfix = "/device:";
@@ -72,7 +78,7 @@ namespace Hrot.Editor.Director
             "episode(<name>).phase", "episode(<name>).root.state", "episode(<name>).root.score", "episode(<name>).entities",   // ⭐ CE-4767 (§18 ED-3) — read by EpisodeCue, from the world
             // ⭐ CE-4776 (§43 OS-3 / OS-5, the episode path): the n-th attempt of a trainee (oldest first, 1-based) and how the flow stands on the site
             "trainee(<key>).attempt(<n>).runId", "trainee(<key>).attempt(<n>).runKey", "trainee(<key>).attempt(<n>).outcome", "trainee(<key>).attempt(<n>).endReason",
-            "trainee(<key>).attempt(<n>).recording", "trainee(<key>).attempt(<n>).recording.windowStart", "trainee(<key>).attempt(<n>).recording.windowEnd", "flow(<n>).episodes", "flow(<n>).episode(<i>).phase",
+            "trainee(<key>).attempt(<n>).recording", "trainee(<key>).attempt(<n>).recording.windowStart", "trainee(<key>).attempt(<n>).recording.windowEnd", "trainee(<key>).attempt(<n>).joinedAt", "trainee(<key>).attempt(<n>).indicator(<id>).state", "flow(<n>).episodes", "flow(<n>).episode(<i>).phase",
         };
 
         private static readonly (string Kind, Regex Pattern)[] Patterns =
@@ -101,7 +107,7 @@ namespace Hrot.Editor.Director
             ("episodeRootScore", new Regex(@"^episode\((?<a>[^()]+)\)\.root\.score$", RegexOptions.Compiled)),
             ("episodeEntities", new Regex(@"^episode\((?<a>[^()]+)\)\.entities$", RegexOptions.Compiled)),
             ("step", new Regex(@"^trainee\((?<a>[^()]+)\)\.step\((?<b>[^()]+)\)\.state$", RegexOptions.Compiled)),
-            ("attemptField", new Regex(@"^trainee\((?<a>[^()]+)\)\.attempt\((?<b>\d+)\)\.(?<c>runId|runKey|outcome|endReason|recording|recording\.windowStart|recording\.windowEnd)$", RegexOptions.Compiled)),
+            ("attemptField", new Regex(@"^trainee\((?<a>[^()]+)\)\.attempt\((?<b>\d+)\)\.(?<c>runId|runKey|outcome|endReason|recording|recording\.windowStart|recording\.windowEnd|joinedAt|indicator\([^()]+\)\.state)$", RegexOptions.Compiled)),
             ("flowEpisodePhase", new Regex(@"^flow\((?<a>\d+)\)\.episode\((?<b>\d+)\)\.phase$", RegexOptions.Compiled)),
             ("flowEpisodes", new Regex(@"^flow\((?<a>\d+)\)\.episodes$", RegexOptions.Compiled)),
         };
@@ -162,8 +168,14 @@ namespace Hrot.Editor.Director
                     var all = host.Core.AttemptsOf(p.Arg1).OrderBy(a => a.StartedUtc).ThenBy(a => a.Id, StringComparer.Ordinal).ToList();
                     if (!int.TryParse(p.Arg2, out int nth) || nth < 1 || nth > all.Count) return null;
                     var at = all[nth - 1];
+                    if (p.Arg3.StartsWith("indicator(", StringComparison.Ordinal))   // ⭐ CE-4744 B-8 — one indicator's state, camelCase ("notObserved")
+                    {
+                        string id = p.Arg3.Substring(10, p.Arg3.IndexOf(')') - 10);
+                        return at.Indicators.FirstOrDefault(i => i.Id == id) is { } iv ? JsonValue.Create(JsonNamingPolicy.CamelCase.ConvertName(iv.State)) : null;
+                    }
                     return p.Arg3 switch
                     {
+                        "joinedAt" => at.JoinedAtSimTime is { } ja ? JsonValue.Create(Math.Round(ja, 4)) : null,
                         "runId" => JsonValue.Create(at.Run.RunId),
                         "runKey" => JsonValue.Create(at.RunKey),
                         "outcome" => JsonValue.Create(Camel(at.Outcome)),
@@ -269,6 +281,7 @@ namespace Hrot.Editor.Director
             ContentSeed.SeedTrainingTree(System.IO.Path.Combine(_own.NasRoot, "training"), System.IO.Path.Combine(_temp, "training"));
             _run = TrainingHost.ForNas(_temp, stations: Hrot.Training.Http.TrainingEquipment.Read(System.IO.Path.Combine(_temp, "training")), contentRoot: _own.NasRoot);   // ⭐ CE-4730 — the run's copy of the stations / replicas
             _run.Clock.Freeze(RunStartUtc);
+            _run.Ids.Sequence();   // ⭐ CE-4791 — and its ids in order: a check-in id is in the recorded TraineeOf, so two identical runs must mint the same
             return _run;
         }
 

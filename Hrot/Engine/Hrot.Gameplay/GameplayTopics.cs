@@ -72,6 +72,9 @@ public partial struct DeployDeviceWire
     [DdsManaged] public string ParamsJson;
     /// <summary>The carry station to equip into; −1 = the first free one that accepts it.</summary>
     public sbyte Seat;
+    /// <summary>⭐ CE-3510 (training §22 RW-3 / RW-4, R-3122) — the WEAPON the replica stands for: a carried weapon-system TKB type the server makes in the man's
+    /// HANDS (seat 1) in the same batch; 0 = a device with no weapon. ⚠ APPENDED to a DDS struct: every node ships together (§22.6 R-9).</summary>
+    public long WeaponTkbType;
 }
 
 /// <summary>The server's answer to the station's last request. Readers filter by <see cref="RequestId"/>.</summary>

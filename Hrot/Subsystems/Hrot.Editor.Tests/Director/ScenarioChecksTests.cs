@@ -1019,6 +1019,52 @@ public sealed class ScenarioChecksTests
         Assert.Contains(bad, p => p.Contains("live is true or false", StringComparison.Ordinal));
     }
 
+    /// <summary>⭐ CE-4746 B-6 (§46) — <c>"review": {"at": s}</c> parses into <see cref="ScenarioChecks.Review"/> (default null) beside <c>"live": true</c>; a malformed one is named.</summary>
+    [Fact]
+    public void Checks_Review_Parses()
+    {
+        Assert.Equal(20d, Parse("""{ "runFor": 34, "live": true, "review": {"at": 20}, "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1}] }""", out var ok).Review);
+        Assert.Empty(ok);
+        Assert.Null(Parse("""{ "runFor": 3, "live": true, "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1}] }""", out var ok2).Review);
+        Assert.Empty(ok2);
+        Parse("""{ "runFor": 3, "live": true, "review": 20, "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1}] }""", out var bad);
+        Assert.Contains(bad, p => p.Contains("review is {\"at\": seconds}", StringComparison.Ordinal));
+        Parse("""{ "runFor": 3, "live": true, "review": {"at": 5, "to": 1}, "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1}] }""", out var bad2);
+        Assert.Contains(bad2, p => p.Contains("review: unknown key 'to'", StringComparison.Ordinal));
+    }
+
+    /// <summary>⭐ CE-4746 B-6 — a review is of a LIVE run: <c>review</c> without <c>live</c> is refused. 🔴 Red-proof (compiles): dropping the refusal ⇒ red.</summary>
+    [Fact]
+    public void Checks_ReviewWithoutLive_IsRefused()
+    {
+        Parse("""{ "runFor": 3, "review": {"at": 2}, "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1}] }""", out var bad);
+        Assert.Contains(bad, p => p.Contains("a review is of a LIVE run", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// ⭐ CE-4746 B-4 (§46, L-6) — the verify result carries the world hash at <c>runFor</c>: the SAME report <c>GET /world/hash?byType=1</c> answers (<see cref="Hrot.Editor.DebugApi.WorldHashReport"/>, one function), with its per-type folds.
+    /// 🔴 Red-proof (compiles): the line in <c>ScenarioVerification.Finish</c> removed ⇒ null ⇒ red.
+    /// </summary>
+    [Fact]
+    public void Verify_RecordsTheWorldHash_AtRunFor()
+    {
+        using var repo = new EntityRepository();
+        repo.RegisterComponent<Hrot.Common.TraineeOf>();
+        var e = repo.CreateEntity();
+        repo.AddComponent(e, new Hrot.Common.TraineeOf { TraineeKey = new Fdp.Core.FixedString64("k"), CheckIn = new Fdp.Core.FixedString32("ci") });
+        var c = Parse("""{ "runFor": 2, "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1, "atEnd": true}] }""", out var problems);
+        Assert.Empty(problems);
+        var v = new ScenarioVerification(c, null, false, new FakeWorld { World = repo }, 0);
+        var result = v.Finish(2, 4);
+        var expected = Hrot.Editor.DebugApi.WorldHashReport.Of(repo, byType: true);
+        Assert.NotNull(result.WorldHash);
+        Assert.Equal((string?)expected["hash"], (string?)result.WorldHash!["hash"]);
+        Assert.Equal(expected["types"]!.ToJsonString(), result.WorldHash["types"]!.ToJsonString());
+        Assert.Contains("TraineeOf", result.WorldHash["types"]!.AsObject().Select(kv => kv.Key));
+        Assert.Equal((string?)expected["hash"], (string?)result.ToJson()["worldHash"]?["hash"]);
+        Assert.Null(new ScenarioVerification(c, null, false, new FakeWorld(), 0).Finish(2, 4).WorldHash);   // a host with no world of its own records none
+    }
+
     /// <summary>⭐ CE-4759 LV-2 — <c>live</c> with <c>golden</c> is refused when the checks load, with the §15 sentence. 🔴 Red-proof (compiles): dropping the refusal ⇒ red.</summary>
     [Fact]
     public void Checks_LiveWithGolden_IsRefused()
@@ -1107,7 +1153,7 @@ public sealed class ScenarioChecksTests
         Assert.Equal(TimeSpan.FromHours(36), c.Do[4].Clock!.Advance);
         Assert.DoesNotContain("trainee:ci-a", c.Names());   // a man resolved at run time, not a unit of the scenario
         Assert.DoesNotContain("", c.Names());
-        Assert.All(new[] { "clock.utc", "checkIn(ci-a).state", "refusal(x).code", "replica(R-1).heldBy", "trainee(k).attempts", "trainee(k).lastAttempt.outcome", "trainee(k).step(N-1).state" },
+        Assert.All(new[] { "clock.utc", "checkIn(ci-a).state", "refusal(x).code", "replica(R-1).heldBy", "trainee(k).attempts", "trainee(k).lastAttempt.outcome", "trainee(k).step(N-1).state", "trainee(k).attempt(1).joinedAt", "trainee(k).attempt(1).indicator(Step1).state" },
             path => Assert.True(Hrot.Editor.Director.TrainingPath.Parse(path).Ok, path));
 
         Parse("""
@@ -1288,14 +1334,14 @@ public sealed class ScenarioChecksTests
     }
 
     /// <summary>
-    /// ⭐ CE-4778 (TI-1, DESIGN_Simulated_User_Input §8.4; DCP-5) — the verify run's FIXED paused step goes on the device clock of EVERY world it touches: the input world (A on a composed node) AND the sim world (S),
-    /// whose device tick feeds the merge that times the hold and the signal window. 🔴 Red-proof: the <c>SimWorld</c> line in <c>Observe</c> removed ⇒ S's clock keeps the wall step ⇒ red.
+    /// ⭐ CE-4778 (TI-1, DESIGN_Simulated_User_Input §8.4; DCP-5) — the verify run's process-wide paused step (<c>DeviceClock.RunPausedStep</c>) reaches the device clock of BOTH worlds when the input world is A and the node's is S:
+    /// on a paused frame each clock moves the run's fixed step, whatever the wall does (S's merge times the hold and the signal window). 🔴 Red-proof: the <c>RunPausedStep</c> assignment in <c>Observe</c> removed ⇒ the step stays unset ⇒ red.
     /// </summary>
     [Fact]
-    public void TI1_TheFixedPausedStep_ReachesTheSimWorldsClock_WhenTheInputWorldIsA()
+    public void TI1_TheRunsPausedStep_ReachesBothWorldsClocks()
     {
         var a = new EntityRepository(); var s = new EntityRepository();
-        var w = new FakeWorld { World = a, InputWorld = a, SimWorld = s };
+        var w = new FakeWorld { World = a, InputWorld = a };
         var v = new ScenarioVerification(Parse("""{"runFor":10,"do":[]}""", out _), null, false, w, 0);
         // ⭐ backend R-3120 DCP-5 (as merged) — ONE process-wide step (DeviceClock.RunPausedStep) replaces the per-world setter: assert the BEHAVIOUR — on a paused
         //   frame BOTH worlds' clocks (A, the input world; S, the node's) move the run's fixed step, with a wall that never moves
@@ -1339,10 +1385,11 @@ public sealed class ScenarioChecksTests
     [Fact]
     public void CE1996_AUiRow_ParsesEveryKind_NeedsWindowed_LandsThroughTheHost_AndHeadlessRefusesIt()
     {
-        var c = Parse("""{"runFor":6,"windowed":true,"do":[{"name":"possessed","at":0.5,"ui":{"menu":{"who":"Observer","item":"Possess (FPS)"}}},{"name":"viewed","at":1.5,"ui":{"key":"B"}},{"name":"powered","at":2.5,"ui":{"hudKey":"POWER"}},{"at":3,"ui":{"hud":"CODE"}},{"at":3,"ui":{"click":{"x":10,"y":20}}},{"at":3,"ui":{"imgui":"Props/Apply"}}],"expect":[{"name":"alive","on":"health","who":"Observer","atEnd":true}]}""", out var problems);
+        var c = Parse("""{"runFor":6,"windowed":true,"do":[{"name":"possessed","at":0.5,"ui":{"menu":{"who":"Observer","item":"Possess (FPS)"}}},{"name":"viewed","at":1.5,"ui":{"key":"B"}},{"name":"powered","at":2.5,"ui":{"hudKey":"POWER"}},{"at":3,"ui":{"hud":"CODE"}},{"at":3,"ui":{"click":{"x":10,"y":20}}},{"at":3,"ui":{"imgui":"Props/Apply"}},{"at":3,"ui":{"button":"left"}}],"expect":[{"name":"alive","on":"health","who":"Observer","atEnd":true}]}""", out var problems);
         Assert.Empty(problems);
         Assert.True(c.Windowed);
-        Assert.Equal(new[] { "menu", "key", "hudKey", "hud", "click", "imgui" }, c.Do.Select(a => a.Ui!.Kind).ToArray());
+        Assert.Equal(new[] { "menu", "key", "hudKey", "hud", "click", "imgui", "button" }, c.Do.Select(a => a.Ui!.Kind).ToArray());
+        Assert.Equal("left", c.Do[6].Ui!.Value);   // ⭐ SD-S7 R-1 — LMB where the pointer is
         Assert.Equal(("Observer", "Possess (FPS)"), (c.Do[0].Ui!.Who, c.Do[0].Ui!.Value));
         Assert.Equal((10f, 20f), (c.Do[4].Ui!.X, c.Do[4].Ui!.Y));
         Assert.Equal(new[] { "Observer" }, c.Names().ToArray());   // ⭐ only a menu row names a unit (found live: a ui row's empty Who was asked of the cast)
@@ -1353,7 +1400,7 @@ public sealed class ScenarioChecksTests
         v.ApplyDue(1);
         Assert.Equal("ui menu Possess (FPS) 1000", Assert.Single(w.Calls));   // ⭐ the unit by name → its network id
         v.ApplyDue(1.5); v.ApplyDue(2.5); v.ApplyDue(3);
-        Assert.Equal(6, w.Calls.Count);
+        Assert.Equal(7, w.Calls.Count);
         Assert.Empty(v.ActionProblems);
         Assert.Equal(2.5, v.Book.TimeOf(new AtExpr(0, "powered")));
 
@@ -1362,12 +1409,13 @@ public sealed class ScenarioChecksTests
         hv.ApplyDue(3);
         Assert.Empty(headless.Calls);
         Assert.All(hv.ActionProblems, p => Assert.Contains("draws no UI (headless)", p));
-        Assert.Equal(6, hv.ActionProblems.Count);                              // ⭐ every row refused, named — never skipped
+        Assert.Equal(7, hv.ActionProblems.Count);                              // ⭐ every row refused, named — never skipped
 
         Parse("""{"runFor":1,"do":[{"at":1,"ui":{"key":"B"}}]}""", out var noWindow);
         Assert.Contains(noWindow, p => p.Contains("\"windowed\": true", StringComparison.Ordinal));
-        Parse("""{"runFor":1,"windowed":true,"do":[{"at":1,"ui":{"key":"B","hud":"X"}},{"at":1,"ui":{"tap":"B"}},{"at":1,"ui":{"menu":{"who":"A"}}},{"at":1,"ui":{"click":{"x":1}}}]}""", out var bad);
-        Assert.Contains(bad, p => p.Contains("exactly one of hud, hudKey, key, click, menu, imgui", StringComparison.Ordinal));
+        Parse("""{"runFor":1,"windowed":true,"do":[{"at":1,"ui":{"key":"B","hud":"X"}},{"at":1,"ui":{"tap":"B"}},{"at":1,"ui":{"menu":{"who":"A"}}},{"at":1,"ui":{"click":{"x":1}}},{"at":1,"ui":{"button":"thumb"}}]}""", out var bad);
+        Assert.Contains(bad, p => p.Contains("exactly one of hud, hudKey, key, click, button, menu, imgui", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("button is left, right or middle", StringComparison.Ordinal));
         Assert.Contains(bad, p => p.Contains("ui: unknown key 'tap'", StringComparison.Ordinal));
         Assert.Contains(bad, p => p.Contains("menu is {who, item}", StringComparison.Ordinal));
         Assert.Contains(bad, p => p.Contains("click is {x, y}", StringComparison.Ordinal));
@@ -1383,8 +1431,7 @@ public sealed class ScenarioChecksTests
         public readonly JsonArray BlastRows = new();
         public EntityRepository? World { get; set; }
         public EntityRepository? InputWorld { get => _input ?? World; set => _input = value; }   // ⭐ CE-4778 — default: the world
-        private EntityRepository? _input, _sim;
-        public EntityRepository? SimWorld { get => _sim ?? InputWorld; set => _sim = value; }
+        private EntityRepository? _input;
         public IShotWorld Units => U;
         public string? BehaviourName(int hash) => null;
         public JsonObject? Components(int id) => Comps.TryGetValue(id, out var c) ? c : null;

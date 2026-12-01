@@ -34,6 +34,18 @@ namespace Fdp.Toolkit.Combat
                 && !BarrelHeat.IsOverheated(w);   // ⭐ CE-1358 (§5k) — a too-hot barrel holds every round until it cools
         }
 
+        /// <summary>
+        /// ⭐ SD-S7 R-3 (CE-4785; devices §3.13g-B3, D-200 / TST-13) — a MANUAL reload asked (a trainee put a magazine in): it starts when the weapon has a magazine
+        /// model, the magazine is not full, rounds are left beyond it and no reload runs; the existing reload time, the existing fill (<see cref="Tick"/>). True when it
+        /// started. ⭐ The ONE rule — the man's brain calls it on his OWN weapon; a device never writes the weapon.
+        /// </summary>
+        public static bool Reload(ref WeaponState w)
+        {
+            if (w.MagazineSize <= 0 || w.ReloadSecondsRemaining > 0f || w.MagazineRounds >= w.MagazineSize || w.Ammo <= w.MagazineRounds) return false;
+            w.ReloadSecondsRemaining = MathF.Max(w.ReloadSeconds, float.Epsilon);
+            return true;
+        }
+
         /// <summary>True while a reload is running.</summary>
         public static bool Reloading(in WeaponState w) => w.ReloadSecondsRemaining > 0f;
 

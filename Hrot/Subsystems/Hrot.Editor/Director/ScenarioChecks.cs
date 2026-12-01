@@ -288,11 +288,12 @@ namespace Hrot.Editor.Director
     /// ⭐ CE-1996 / TI-4 (DESIGN_Simulated_User_Input §8 / §11) — a <c>ui</c> do-row: exactly one of
     /// <c>{"hud":"POWER"}</c> (click the bound device's HUD button by name) · <c>{"hudKey":"POWER"}</c> (its hotkey) · <c>{"key":"B"}</c> (a key press on the window) ·
     /// <c>{"click":{"x":…,"y":…}}</c> (a click on the map, window pixels) · <c>{"menu":{"who":"Observer","item":"Possess (FPS)"}}</c> (the unit's own map menu) ·
-    /// <c>{"imgui":"Window/Label"}</c> (an ImGui widget by its ID path).
+    /// <c>{"imgui":"Window/Label"}</c> (an ImGui widget by its ID path) · ⭐ SD-S7 R-1: <c>{"button":"left"}</c> (a click of that mouse button where the pointer IS — a
+    /// person's LMB without guessing window pixels; the weapon device's trigger in the station's WEAPON mode).
     /// </summary>
     public sealed record UiAction
     {
-        /// <summary><c>hud</c> · <c>hudKey</c> · <c>key</c> · <c>click</c> · <c>menu</c> · <c>imgui</c>.</summary>
+        /// <summary><c>hud</c> · <c>hudKey</c> · <c>key</c> · <c>click</c> · <c>button</c> · <c>menu</c> · <c>imgui</c>.</summary>
         public string Kind { get; init; } = "";
         /// <summary>The element, key, ImGui path or menu item.</summary>
         public string Value { get; init; } = "";
@@ -336,6 +337,9 @@ namespace Hrot.Editor.Director
         /// <summary>⭐ CE-4759 (DESIGN_Scenario_Regression §15 LV-1) — the scenario asks to be loaded LIVE in a verify run (<c>"live": true</c>), as a replay / review item is: a scripted check-in
         /// spawns its man only on an <c>OperatingLive</c> world. ⛔ A live run records no golden (LV-2): <c>live</c> with <c>golden</c> is refused when the checks load.</summary>
         public bool Live { get; init; }
+        /// <summary>⭐ CE-4746 B-6 (DESIGN_Training_Data_And_Rules.md §46; Scenario Regression §10-3 H5, §15 LV-1) — <c>"review": {"at": s}</c>: the scenario opts into the REVIEW check as <c>live</c> opts into a live load: the runner reviews the live run from
+        /// 0 to <c>at</c> through the master, returns to live, runs on, and judges the review, the return (every component) and the run after it against a straight run. Needs <c>"live": true</c> (a review is of a live run). Null = none.</summary>
+        public double? Review { get; init; }
         /// <summary>⭐ CE-1996 / TI-4 — the run needs a window (<c>"windowed": true</c>): its <c>ui</c> rows drive the real UI. A headless run refuses those rows, never skips them.</summary>
         public bool Windowed { get; init; }
         /// <summary>The golden keeps every component IN FULL instead of its hash — to run a difference down (large; not for git).</summary>
@@ -371,7 +375,7 @@ namespace Hrot.Editor.Director
         public static ScenarioChecks Parse(JsonObject json, string scenario, List<string> problems)
         {
             foreach (var (k, _) in json)
-                if (k is not ("$doc" or "runFor" or "live" or "windowed" or "golden" or "sampleEvery" or "anchors" or "do" or "expect" or "later"))
+                if (k is not ("$doc" or "runFor" or "live" or "review" or "windowed" or "golden" or "sampleEvery" or "anchors" or "do" or "expect" or "later"))
                     problems.Add($"unknown key '{k}'");
 
             double? every = null;
@@ -401,6 +405,14 @@ namespace Hrot.Editor.Director
                 if (lv is JsonValue lvv && lvv.TryGetValue<bool>(out var lb)) live = lb; else problems.Add("live is true or false");
             }
             if (live && every is not null) problems.Add("a live run records no golden (§15 LV-2) — drop `golden`");
+            double? review = null;   // ⭐ CE-4746 B-6 — "review": {"at": seconds}
+            if (json["review"] is { } reviewNode)
+            {
+                if (reviewNode is JsonObject ro && ro["at"] is { } rat && TakeJson.Double(rat) is { } rsec && rsec > 0) review = rsec;
+                else problems.Add("review is {\"at\": seconds}, seconds > 0");
+                if (reviewNode is JsonObject ro2) foreach (var (k, _) in ro2) if (k != "at") problems.Add($"review: unknown key '{k}'");
+                if (!live) problems.Add("a review is of a LIVE run (§10-3) — add \"live\": true beside `review`");
+            }
 
             var anchors = new Dictionary<string, CheckCue>(StringComparer.Ordinal);
             if (json["anchors"] is JsonObject ao)
@@ -566,7 +578,7 @@ namespace Hrot.Editor.Director
             return new ScenarioChecks
             {
                 Windowed = windowed,
-                Scenario = scenario, RunFor = runFor, Live = live, GoldenEvery = every, GoldenFull = full, SampleEvery = sample,
+                Scenario = scenario, RunFor = runFor, Live = live, Review = review, GoldenEvery = every, GoldenFull = full, SampleEvery = sample,
                 Anchors = anchors, Do = actions, Expect = expect, Later = later,
             };
         }
@@ -574,8 +586,8 @@ namespace Hrot.Editor.Director
         private static UiAction? UiActionOf(JsonNode n, string where, List<string> problems)
         {
             if (n is not JsonObject o) { problems.Add($"{where}: ui is an object"); return null; }
-            foreach (var (k, _) in o) if (k is not ("hud" or "hudKey" or "key" or "click" or "menu" or "imgui")) problems.Add($"{where}: ui: unknown key '{k}'");
-            if (o.Count != 1) { problems.Add($"{where}: ui: exactly one of hud, hudKey, key, click, menu, imgui"); return null; }
+            foreach (var (k, _) in o) if (k is not ("hud" or "hudKey" or "key" or "click" or "button" or "menu" or "imgui")) problems.Add($"{where}: ui: unknown key '{k}'");
+            if (o.Count != 1) { problems.Add($"{where}: ui: exactly one of hud, hudKey, key, click, button, menu, imgui"); return null; }
             var (kind, v) = o.First();
             string? Text(JsonNode? x) => x is JsonValue jv && jv.TryGetValue<string>(out var t) && !string.IsNullOrWhiteSpace(t) ? t : null;
             switch (kind)
@@ -583,6 +595,9 @@ namespace Hrot.Editor.Director
                 case "hud" or "hudKey" or "key" or "imgui":
                     if (Text(v) is { } t) return new UiAction { Kind = kind, Value = t };
                     problems.Add($"{where}: ui: {kind} is a name"); return null;
+                case "button":
+                    if (Text(v) is "left" or "right" or "middle") return new UiAction { Kind = kind, Value = Text(v)! };
+                    problems.Add($"{where}: ui: button is left, right or middle"); return null;
                 case "click":
                     if (v is JsonObject c && c["x"] is JsonValue xv && xv.TryGetValue<float>(out var x) && c["y"] is JsonValue yv && yv.TryGetValue<float>(out var y))
                         return new UiAction { Kind = kind, X = x, Y = y };

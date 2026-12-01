@@ -71,6 +71,23 @@ namespace Hrot.SimHost.Tests
             Assert.Single(w.Created);                                                            // asked ONCE
         }
 
+        /// <summary>⭐ CE-4794 ③ — a layer's GUID is keyed on the sim STEP: the same when the run had 0 or 9 PAUSED frames before step 1 (<c>SimulationTick</c> counts them).
+        /// 🔴 Red-proof (compiles): the key back on <c>world.SimulationTick</c> ⇒ the two GUIDs differ ⇒ red.</summary>
+        [Fact]
+        public void SetAmbience_TheLayersGuid_IsTheSame_WhateverTheNumberOfPausedFramesBeforeStep1()
+        {
+            Guid Ask(int pausedFrames)
+            {
+                var w = new ObjWorld(); WithAmbience(w);
+                for (int i = 0; i < pausedFrames; i++) w.Repo.Tick();
+                var src = Cond(w);
+                Fire(w, src, Do(Raise("alarm.airraid", ",\"intensity\":0.9,\"place\":[100,200,0],\"radius\":800,\"duration\":60")));
+                Flip(w, src, true); w.Run(1);
+                return Assert.Single(Assert.Single(w.Created).InitialComponents!.OfType<EntityGuid>()).Value;
+            }
+            Assert.Equal(Ask(0), Ask(9));
+        }
+
         /// <summary>A POSITIONLESS layer (no place) is heard everywhere: no <c>SimTransform</c> in the request, no radius, an unlimited life with no duration (Until 0), intensity defaulting to 1. 🔴 Mutation: always adding a SimTransform ⇒ red.</summary>
         [Fact]
         public void SetAmbience_WithNoPlace_IsPositionless_AndWithNoDuration_NeverEnds()

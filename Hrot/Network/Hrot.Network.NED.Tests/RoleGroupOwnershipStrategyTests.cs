@@ -166,4 +166,49 @@ public sealed class RoleGroupOwnershipStrategyTests
     [Fact]
     public void NoTemplate_GrantsNothing()
         => Assert.Empty(Strategy().GetInitialGrants(new GrantRequest(default, null, Player)));
+
+    /// <summary>
+    /// ⭐ training stations §22.5 <b>M-5</b> (the replica weapon, RW-4 / §22.6 R-6) — the weapon the deploy server makes in a man's batch is owned,
+    /// group by group, by the SAME nodes as the man: <c>DeployProcessorSystem</c>'s spawner publishes every item of the batch with the server's own node
+    /// as owner (<c>GameplayServerPack.SpawnerOf</c>), each entity is then granted by THIS strategy from ITS template, and the pick of a role's node is
+    /// the lowest node id carrying it (CE-4075) — a function of the cluster alone. So the man's brain (his weapon channel, his
+    /// <c>WeaponDispatcherSystem</c> job, which claims the weapons he controls) runs on the node that owns his weapon's <c>WeaponState</c> (a Brain-group
+    /// linked component), and the muscle that aims the weapon is the man's muscle. Two Brain nodes are present so the creator can be a Brain that is
+    /// NOT the pick. Real catalogue templates stand in for the trainee body and the M4A1 (the infantry soldier 2002 and the pick-up rifle 616): the
+    /// groups apply by DESCRIPTOR (a brain tier, kinematics, a combat platform), which the new types keep.
+    /// </summary>
+    [Fact]
+    public void AManAndTheWeaponMadeInHisBatch_ShareTheirBrainNodeAndTheirMuscleNode_WhicheverNodeCreatesThem_M5()
+    {
+        const int Cgf2 = 410;   // a second Brain node whose id is not the lowest
+        var cache = new SimpleClusterStateCache();
+        cache.UpdateNode(new NodeCapability { NodeId = (Fdp.Core.NodeId)(SimHost), Role = NodeRole.MuscleGround | NodeRole.Perception | NodeRole.NavigationSolver });
+        cache.UpdateNode(new NodeCapability { NodeId = (Fdp.Core.NodeId)(Cgf), Role = NodeRole.Brain });
+        cache.UpdateNode(new NodeCapability { NodeId = (Fdp.Core.NodeId)(Cgf2), Role = NodeRole.Brain });
+        var strategy = new RoleGroupOwnershipStrategy(cache, HrotOwnershipGroups.Table, NedOwnershipGroupBinding.GroupDescriptors);
+
+        var tkb = HrotEnvironment.CreateTkb();
+        var man = tkb.GetByType(2002)!;     // the infantry soldier
+        var weapon = tkb.GetByType(616)!;   // the pick-up rifle (a weapon-system type carried in the HANDS station)
+        long brainDescriptor = NedOwnershipGroupBinding.GroupDescriptors[NodeRole.Brain][0];
+        long worldPos = D(EDescriptorType.dtWorldPos);
+
+        static int NodeOf(System.Collections.Generic.IReadOnlyList<Fdp.Toolkit.NetworkSpawning.Events.DescriptorGrant> grants, long descriptor, int creator)
+        {
+            foreach (var g in grants) if (g.DescriptorTypeId == descriptor) return (int)g.NodeId;
+            return creator;   // G-5: not granted ⇒ the creator keeps it
+        }
+
+        foreach (int creator in new[] { Cgf, Cgf2, SimHost })
+        {
+            var manGrants = strategy.GetInitialGrants(new GrantRequest(default, man, creator));
+            var weaponGrants = strategy.GetInitialGrants(new GrantRequest(default, weapon, creator));
+            // the whole Brain group, descriptor by descriptor: one node, and the same one for the man and his weapon
+            foreach (long d in NedOwnershipGroupBinding.GroupDescriptors[NodeRole.Brain])
+                Assert.Equal(NodeOf(manGrants, d, creator), NodeOf(weaponGrants, d, creator));
+            Assert.Equal(Cgf, NodeOf(weaponGrants, brainDescriptor, creator));   // not vacuous: the weapon IS in the group, on the lowest Brain id
+            Assert.Equal(SimHost, NodeOf(weaponGrants, worldPos, creator));      // and its Muscle group (kinematics: WeaponSystemDto, WS-4) is the man's
+            Assert.Equal(SimHost, NodeOf(manGrants, worldPos, creator));
+        }
+    }
 }

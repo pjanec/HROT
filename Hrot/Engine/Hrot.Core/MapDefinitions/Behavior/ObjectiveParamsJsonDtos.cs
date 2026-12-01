@@ -332,6 +332,8 @@ namespace Hrot.Map.Definitions.Behavior
         [JsonPropertyName("args")] public System.Text.Json.Nodes.JsonObject? Args;
         /// <summary>⭐ CE-4743 MT-3 — <c>"self"</c>: the macro is inserted at the MEMBER's position AND heading; absent = at his position, heading 0 (as before).</summary>
         [JsonPropertyName("at")] public string? At;
+        /// <summary>⭐ CE-4745 (§45, TDR-11) — what a trainee's DEATH does to his life of the course (trainee modes only): <c>fail</c> (default: his instance closes "died", his respawned man is not served again in this course) or <c>continue</c> (his life stays open; his next man gets a new life).</summary>
+        [JsonPropertyName("onDeath")] public string? OnDeath;
     }
 
     /// <summary>⭐ rules S4 ① (§00.11) — <c>SelectionMean</c>: the weighted mean (the ONE <c>WeightedMeanBehavior.Aggregate</c>) of a SELECTION of the statuses under the

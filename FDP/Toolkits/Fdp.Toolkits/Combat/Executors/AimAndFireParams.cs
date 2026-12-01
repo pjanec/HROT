@@ -57,6 +57,10 @@ namespace Fdp.Toolkit.Combat.Executors
         /// <summary>SD-S4c (D-181) - the <see cref="Operator"/> value of a shot along a SIGHT LINE: <see cref="Point"/> is not a point but the line (<see cref="LineOrder"/>), no target.</summary>
         public const byte OperatorLine = 4;
 
+        /// <summary>⭐ SD-S7 R-1 (DESIGN_Simulated_Devices §3.13g-R D-193) - the <see cref="Operator"/> value of a HUMAN-aimed shot: a rifle device's bore line (<see cref="Point"/> far along it),
+        /// fired by the man's brain; the muscle adds no spread (<c>WeaponFireIntent.Human</c>). Same rule as the others: it rides the operator byte.</summary>
+        public const byte OperatorHuman = 5;
+
         /// <summary>SD-S4c - how the muscle aims this order (<see cref="Components.AimModes"/>), read from the operator byte; a computed property, so it is no pin of the node's schema.</summary>
         public readonly byte AimMode => Operator == OperatorLed ? Components.AimModes.Led : Operator == OperatorLine ? Components.AimModes.Line : Components.AimModes.Middle;
 

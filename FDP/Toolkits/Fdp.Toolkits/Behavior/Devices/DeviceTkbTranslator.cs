@@ -27,6 +27,8 @@ namespace Fdp.Toolkit.Behavior.Devices
             yield return typeof(DeviceInfo);
             yield return typeof(RemoteControl);   // ⭐ SD-S2c — a ground station only
             yield return typeof(FireControl);     // SD-S4 - a fire-control device only
+            yield return typeof(WeaponDeviceAim); // ⭐ SD-S7 R-1 - a rifle device only
+            yield return typeof(DriveControl);    // CE-4748 - a driver device only (was missing from this list)
         }
 
         public void Inject(EntityRepository repo, Entity entity, TkbTemplate template)
@@ -52,6 +54,9 @@ namespace Fdp.Toolkit.Behavior.Devices
                 repo.AddComponent(entity, new DriveControl { Engine = 1 });
             // SD-S4 (sec 3.13b D-76 / D-88) - a FIRE-CONTROL device's FireControl exists from creation too: the weapon's controller and the muscle read it across entities
             //   (a cross-entity read cannot see a component another phase added this frame). SD-S4b: the flight of its round is written on the WEAPON, not on the device
+            // ⭐ SD-S7 R-1 (sec 3.13g D-198) - a RIFLE device's trigger state exists from creation (SAFE, nothing pressed): the man's brain reads it across entities
+            if (dto.WeaponDevice && repo.IsComponentTypeRegistered<WeaponDeviceAim>() && !repo.HasComponent<WeaponDeviceAim>(entity))
+                repo.AddComponent(entity, new WeaponDeviceAim());
             if (dto.FireControl)
             {
                 if (repo.IsComponentTypeRegistered<FireControl>() && !repo.HasComponent<FireControl>(entity)) repo.AddComponent(entity, new FireControl());

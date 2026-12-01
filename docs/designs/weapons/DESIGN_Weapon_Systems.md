@@ -7,6 +7,7 @@ stale-below: nothing.
 known-rot: none. (2026-10-14: StationPresets → SeatPresets and StartWith on ANY seat — W-I; the earlier "StartWith : weapon type id" / "fills its StartWith stations" wording is superseded in place.)
 known-conflict: DESIGN_Vehicle_Exposure_Cycle.md §6 builds the technicals (104 HMG, 105 ATGM) as a pickup TYPE whose pintle is its own turret mount — ⭐ WS-4 LANDED (§9): they are now presets (a pickup host + a weapon system in its station + a gunner), same numbers; that §6 is history for the weapon, still true for the pickup.
 related-designs:
+  - ../training/DESIGN_Training_Stations_And_Equipment.md — §22 OWNS the trainee's replica weapon: a one-man carried weapon system, made in his deploy batch, fired through WS-6's controlled path by his weapon device
   - ../../DESIGN_Capability_Components.md — splits `Mountable { MountKinds, Portable, CarrySpeedFactor }` out of `WeaponSystemParams` and gives "item" its own predicate (CC-1 … CC-4); §3 / §9 here carry the C1 as-built (2026-11-27)
   - ../devices/DESIGN_Simulated_Devices.md — simulated devices: a device mounted in a Station seat beside the weapons (MountKinds.Device), operated from a crew seat; §3.13f: a CONTROL UNIT commands weapons it is not mounted on — an uncrewed weapon's own brain (`RemoteOperated`, §4c's own-controller rule) lays and fires from the console's `FireControl` (the RWS console, the 9K11 box)
   - DESIGN_Flame_Weapons.md — the flamethrower (WeaponCategory.Flamethrower, a FlameJet instead of a round) and the napalm bomb

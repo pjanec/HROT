@@ -342,6 +342,26 @@ namespace Hrot.SimHost.Tests
             return (repo, map, sys);
         }
 
+        /// <summary>
+        /// ⭐ CE-4794 ③ (DESIGN_Time_Architecture.md §17.y; Scenario Entity Keys G2) — an inserted macro's instance GUID is keyed on the sim STEP, so it is the same when the run had 0 or 9 PAUSED frames before step 1
+        /// (<c>SimulationTick</c> counts them; a verify run's count was wall-chosen). 🔴 Red-proof (compiles): the key back on <c>world.SimulationTick</c> ⇒ the two GUIDs differ ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE4794_AnInsertedMacrosGuid_IsTheSame_WhateverTheNumberOfPausedFramesBeforeStep1()
+        {
+            Guid Insert(int pausedFrames)
+            {
+                var (repo, _, _) = CourseWorld();
+                for (int i = 0; i < pausedFrames; i++) repo.Tick();                                       // paused kernel frames: SimulationTick moves, the sim step does not
+                repo.SetSingleton(new Fdp.Core.GlobalTime { TotalTime = 3.0, DeltaTime = 1f / 60f, TimeScale = 1f, FrameNumber = 180 });
+                var inserter = repo.CreateEntity();
+                repo.AddComponent(inserter, new EntityGuid(new Guid("11111111-2222-3333-4444-555555555555")));
+                Assert.Null(Hrot.AI.Behaviors.Brains.Objectives.Verbs.MacroInsertion.Request(repo, inserter, FireTeam, new WorldPoint(100, 100, 0), new Bearing(0f), "{}", out var guid));
+                return guid;
+            }
+            Assert.Equal(Insert(0), Insert(9));
+        }
+
         private static (EntityRepository Repo, Entity Instance, EntityCreationRequest Request, EntityCreationRequest[] Children) InsertAndExpand(EpisodeTag? episode)
         {
             var (repo, map, sys) = CourseWorld();
@@ -470,6 +490,29 @@ namespace Hrot.SimHost.Tests
             h2.Commit(i2, repo2);
             repo2.Bus.SwapBuffers();
             Assert.Equal(0, One<EpisodeTag>(Assert.Single(((ISimulationView)repo2).ReadManagedEvents<EntityCreationRequest>().ToArray())).SiteNetworkId);
+        }
+
+        /// <summary>
+        /// ⭐ CE-4744 (§44 L-2) — the COURSE START travels on the tag: the course path stamps <c>EpisodeTag.StartedAt</c> with the node's sim time, and the expansion copies the whole struct onto every child (a member instance made later still
+        /// reads the course's own start). 🔴 Red-proof: the handler leaves <c>StartedAt</c> out ⇒ 0 ⇒ red.
+        /// </summary>
+        [Fact]
+        public async System.Threading.Tasks.Task EpisodeTag_CarriesTheCourseStart()
+        {
+            var (repo, map, sys) = CourseWorld();
+            PlaceAt(repo, "Lane3", 120f, 80f, 90f);
+            repo.SetSingleton(new GlobalTime { TotalTime = 7.5 });
+            var episode = EpisodeId.NewId();
+            var (handler, intent) = CourseHandler(repo, new Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec(episode, null, FireTeam, "@Lane3", "{}", IsStart: true));
+            await handler.PrepareAsync(intent, default);
+            handler.Commit(intent, repo);
+            repo.Bus.SwapBuffers();
+            var request = Assert.Single(((ISimulationView)repo).ReadManagedEvents<EntityCreationRequest>().ToArray());
+            Assert.Equal(7.5, One<EpisodeTag>(request).StartedAt, 3);
+            var (inst, children) = ExpandRequest(repo, map, sys, request);
+            Assert.Equal(7.5, repo.GetComponentRO<EpisodeTag>(inst).StartedAt, 3);
+            Assert.NotEmpty(children);
+            foreach (var child in children) Assert.Equal(7.5, Assert.Single(child.InitialComponents!.OfType<EpisodeTag>()).StartedAt, 3);
         }
 
         /// <summary>⭐ EP-12 — a place this node does not hold ⇒ NOT participating: nothing is published (and the reason is in the log).</summary>

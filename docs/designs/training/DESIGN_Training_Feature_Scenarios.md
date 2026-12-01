@@ -145,6 +145,8 @@ for the lanes, and the existing vehicle test area for the cabin.
 
 ### 4.4 Episodes, training sites and episode evaluation *(data-and-rules §15–§18 TDR-1 – TDR-15; mgmt-1 §10)*
 
+> ⭐ **As built (CE-4746, `2026-12-01`; data-and-rules §46):** `tr-episode-parallel` is a RUN CONFIGURATION, not a folder (`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1 scripts/scenario-regression.sh <scenario>`, plus `stepped-hash.py --verify <scenario> --threads 1,1` then `1,4,8`). `tr-episode-seek` opts into the review with `"review": {"at": s}` once its content exists (B-7, not built). The stepped-hash `1,1` is not repeatable today (`TraineeOf.CheckIn` is a random id), so `1,4,8` waits for CE-4791.
+
 | scenario | do | expect — all must hold |
 |---|---|---|
 | **tr-episode-scoped** | two lanes · A checked in at lane-1, B at lane-2 · start an episode at lane-1's site | ① A's attempt opens with `run.kind == "episode"`, `runId == "epi-<id>"` ② B has NO attempt for it ③ the episode's entities carry `EpisodeTag`; B's man does not |
@@ -155,9 +157,9 @@ for the lanes, and the existing vehicle test area for the cabin.
 | **tr-episode-keep** | stop with `keep: true` | ① closed as above ② the entities remain |
 | **tr-episode-per-instance-close** | two episode instances at two sites · close one | ① only that instance's `EvaluationClose` set ② the other's attempts still open (TDR-4) |
 | **tr-exercise-end** | two open instances · EndExercise | ① both instances closed ② every open attempt `Aborted`, reason `exerciseEnded` (TDR-9) |
-| **tr-episode-death-fail** | course `onDeath: fail` · his man is killed | ① his attempt `NoGo`, reason `died` ② the other trainee's attempt continues |
-| **tr-episode-death-continue** | course `onDeath: continue` · killed · respawn on the same check-in | ① the same attempt id stays open ② the new man carries `TraineeOf` for him (stamped by the server) ③ the dead man no longer counts (TDR-11) |
-| **tr-episode-recheckin** | checkOut · checkIn again during the episode | ① a NEW attempt id ② the first closed `Aborted` |
+| **tr-episode-death-fail** ✅ built `2026-12-01` (CE-4745) | course `onDeath: fail` · his man is killed | ① his attempt `NoGo`, reason `died` ② the other trainee's attempt continues |
+| **tr-episode-death-continue** ✅ built `2026-12-01` (CE-4745) | course `onDeath: continue` · killed · respawn on the same check-in | ① the same attempt id stays open ② the new man carries `TraineeOf` for him (stamped by the server) ③ the dead man no longer counts (TDR-11) |
+| **tr-episode-recheckin** ✅ built `2026-12-01` (CE-4745) | checkOut · checkIn again during the episode | ① a NEW attempt id ② the first closed `Aborted` |
 | **tr-episode-seek** | run 20 s · seek back to 10 s · resume | ① no duplicate attempt (`StartAttempt` idempotent) ② the trainee index matches `TraineeOf` after the seek (TDR-12) |
 | **tr-run-ids** | a scenario run and an episode run on the same host | ① `scn-<load>` and `epi-<id>` run ids ② each `runKey` ends `@<role>` ③ two trainees in one run share the `runId` and have distinct attempt ids minted by their stations (TDR-1) |
 | **tr-episode-parallel** | tr-episode-verdict-per-trainee under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1` | ① same verdicts ② no undeclared read (TDR-13, the parallel rule) |

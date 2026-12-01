@@ -49,7 +49,10 @@ public sealed record ReplicaRow(
     string Id, string Name, string Kind, long DeviceType, bool Active,
     ReplicaTrackerRow? Tracker, JsonElement? Calibration, JsonElement? Driver, JsonElement? Maintenance, int Version,
     // ⭐ CE-4735 (E-43 layer ②) — the device params that belong to THIS physical replica (an object of its device behaviour's params); the check-in's for it override
-    JsonElement? Params = null)
+    JsonElement? Params = null,
+    // ⭐ CE-3510 (training §22 RW-3, R-3122) — the WEAPON this replica stands for: a carried weapon-system TKB type (625 the M4A1 …) the deploy server makes in the
+    //   trainee's HANDS beside the replica's device; null = a device with no weapon (binoculars, a rangefinder). Never written when null (the file round-trips).
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] long? Weapon = null)
 {
     /// <summary>The driver's <c>type</c> (<c>virtual</c> = no hardware, E-19); null when the row has none.</summary>
     [System.Text.Json.Serialization.JsonIgnore] public string? DriverType => Driver is { ValueKind: JsonValueKind.Object } d && d.TryGetProperty("type", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
@@ -123,12 +126,12 @@ public sealed class EquipmentCatalog
             string hardware = p.Hardware is { ValueKind: JsonValueKind.Object } h && h.TryGetProperty("type", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() ?? "" : "";
             positions.Add(new PositionDef(p.VehicleSeat, node is { } n ? (long)(uint)n | ((long)p.Seat << 16) : p.Seat, p.VehicleSeat, hardware));
         }
-        return new StationDef(s.Id, s.Active, s.Kind ?? "station", positions.ToArray(), s.Vehicle is { } v ? new CabinVehicleDef(v.Type, v.Spawn) : null);   // ⭐ CE-4750 — the cabin's vehicle
+        return new StationDef(s.Id, s.Active, s.Kind ?? "station", positions.ToArray(), s.Vehicle is { } v ? new CabinVehicleDef(v.Type, v.Spawn) : null, s.Spawns is { Count: > 0 } sp ? sp : null);   // ⭐ CE-4750 — the cabin's vehicle
     }
 
     /// <summary>⭐ The service's view of replica <paramref name="id"/>; null when unknown.</summary>
     public ReplicaDef? ToReplicaDef(string id)
-        => Replica(id) is { } r ? new ReplicaDef(r.Id, r.Kind, r.DeviceType, r.Active, r.Driver, r.Calibration, r.Params) : null;
+        => Replica(id) is { } r ? new ReplicaDef(r.Id, r.Kind, r.DeviceType, r.Active, r.Driver, r.Calibration, r.Params, r.Weapon ?? 0) : null;
 
     /// <summary>The two files' bytes (either may be null: absent) parsed and validated as a pair. ⛔ No file IO here (<c>Store_OnlyTheStoreTouchesFiles</c>): the
     /// caller reads <see cref="StationsPath"/> / <see cref="ReplicasPath"/> under its training root (the store, or the deploy server's host). A file that does
@@ -209,6 +212,7 @@ public sealed class EquipmentCatalog
             if (string.IsNullOrWhiteSpace(r.Kind)) e.Add($"{at}: has no kind.");
             if (r.DeviceType <= 0) e.Add($"{at}: has no deviceType (the device TKB type created for it).");
             if (r.Version < 1) e.Add($"{at}: version must be at least 1.");
+            if (r.Weapon is { } w && w <= 0) e.Add($"{at}: weapon must be a weapon TKB type (or left out for a replica with no weapon).");   // ⭐ CE-3510 (RW-3)
             if (r.Params is { } rp && rp.ValueKind is not (JsonValueKind.Object or JsonValueKind.Null)) e.Add($"{at}: params must be an object (the device behaviour's params).");
             if (r.DriverType is null) e.Add($"{at}: has no driver.type (\"virtual\" for one with no hardware).");
             else if (r.IsVirtual && r.Tracker is not null) e.Add($"{at}: a virtual replica has no tracker.");

@@ -69,7 +69,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                     int cur = (int)b.HeldFor, need = (int)b.HoldSeconds;
                     bool dirty = cur != s.ProgressCur || need != s.ProgressNeed || men != b.LastMen || enemy != b.LastEnemy;
                     s.ProgressCur = cur; s.ProgressNeed = need; b.LastMen = men; b.LastEnemy = enemy;
-                    var next = b.HeldFor >= b.HoldSeconds ? ObjectiveState.Achieved : ObjectiveRules.DeadlinePassed(in b.Common, f.Now) ? ObjectiveState.Failed : ObjectiveState.Active;
+                    var next = b.HeldFor >= b.HoldSeconds ? ObjectiveState.Achieved : ObjectiveRules.DeadlinePassed(in b.Common, f.CourseNow) ? ObjectiveState.Failed : ObjectiveState.Active;
                     if (next != ObjectiveState.Active || dirty || s.Reason.Length == 0)
                         ObjectiveHost.Settle(ref s, Kind, next, $"{men}/{b.MinMen} men, {enemy} enemy, held {cur} of {need} s", f.Now);
                 }

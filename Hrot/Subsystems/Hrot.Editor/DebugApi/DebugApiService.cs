@@ -95,56 +95,8 @@ namespace Hrot.Editor.DebugApi
 
         /// <summary>⭐ N-15 ② (CE-4477) — <c>GET /world/hash</c>: <see cref="EntityRepository.ContentHash()"/> of this service's world (the
         /// simulation's, S, in a threaded node — the route runs on the sim thread), with the clock and the entity count it was taken at.</summary>
-        /// <summary>⭐ M-7 (CE-4486) — one row's raw bytes in hex (its managed size, padding included): two runs' rows compared byte by byte say
-        /// whether a FIELD differs or only padding (history, not state).</summary>
-        private static unsafe string RowHex(EntityRepository world, Entity e, int typeId)
-        {
-            var type = ComponentTypeRegistry.GetType(typeId);
-            if (type == null || !type.IsValueType) return "";
-            int size = (int)typeof(System.Runtime.CompilerServices.Unsafe).GetMethod(nameof(System.Runtime.CompilerServices.Unsafe.SizeOf))!
-                .MakeGenericMethod(type).Invoke(null, null)!;
-            byte* p = (byte*)world.GetComponentPointer(e, typeId);
-            return Convert.ToHexString(new ReadOnlySpan<byte>(p, size));
-        }
-
         public JsonObject GetWorldHash(bool byType = false, string? rowsOf = null, bool rowBytes = false)
-        {
-            var o = new JsonObject
-            {
-                ["hash"] = _world.ContentHash().ToString("X16"),
-                ["simTime"] = (double)((Fdp.ModuleHost.Abstractions.ISimulationView)_world).Time,
-                ["tick"] = (long)((Fdp.ModuleHost.Abstractions.ISimulationView)_world).Tick,
-                ["entities"] = _world.EntityCount,
-            };
-            if (rowsOf != null)
-            {
-                // ⭐ N-15 ② — WHICH entities differ in one type: entity index → row hash (+ its network id, to look it up)
-                var rows = new JsonObject();
-                var world = _world;
-                _world.ContentHash((entity, typeId, h) =>
-                {
-                    if (typeId < 0 || ComponentTypeRegistry.GetType(typeId)?.Name != rowsOf) return;
-                    var e = new Entity(entity, world.GetMetadata(entity).Generation);
-                    int net = world.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(e) ? (int)world.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(e).Value : 0;
-                    string row = h.ToString("X16") + "@" + net.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                    if (rowBytes) row += "@" + RowHex(world, e, typeId);   // ⭐ M-7 — which bytes differ between two runs: a field, or padding
-                    rows[entity.ToString(System.Globalization.CultureInfo.InvariantCulture)] = row;
-                });
-                o["rows"] = rows;
-            }
-            if (!byType) return o;
-            // ⭐ N-15 ② — which TYPE differs between two runs: every row's hash folded per component type (order-free), plus the entity rows
-            var perType = new System.Collections.Generic.SortedDictionary<string, ulong>(StringComparer.Ordinal);
-            _world.ContentHash((entity, typeId, h) =>
-            {
-                string name = typeId < 0 ? "(entity)" : ComponentTypeRegistry.GetType(typeId)?.Name ?? typeId.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                perType[name] = unchecked((perType.TryGetValue(name, out var acc) ? acc : 0UL) + h * 0x9E3779B97F4A7C15UL);
-            });
-            var types = new JsonObject();
-            foreach (var kv in perType) types[kv.Key] = kv.Value.ToString("X16");
-            o["types"] = types;
-            return o;
-        }
+            => WorldHashReport.Of(_world, byType, rowsOf, rowBytes);   // ⭐ CE-4746 B-4 — the ONE function (the verifier records the same report)
 
         private EntityRepository _world
             => _editorWorld ?? _dispatcher?.World
@@ -1178,9 +1130,9 @@ namespace Hrot.Editor.DebugApi
         /// threaded editor), exactly where a person's station publishes; the A→S hop then carries it to the sim's bus. Otherwise the node's own world (single-world hosts). ⛔ Not S on a threaded node: that skipped the
         /// A bus and the hop, which is where CE-1993 (a HUD click dropped because A's bus did not know <c>DeviceInputEvent</c>) hid from every scenario. Null when none.</summary>
         internal EntityRepository? InputWorld => PresentationWorld ?? _editorWorld ?? _dispatcher?.World;
-
-        /// <summary>⭐ CE-4778 — the SIM world S (the node's own), whatever <see cref="InputWorld"/> is: where the device tick runs, so where the device clock the merge reads is advanced.</summary>
+        /// <summary>⭐ CE-4746 B-4 — the world the sim-side routes read (S on a threaded node): the one <c>GET /world/hash</c> hashes.</summary>
         internal EntityRepository? SimWorld => _editorWorld ?? _dispatcher?.World;
+
 
         private EntityRepository? ScriptedWorld() => PresentationWorld ?? _world;
         internal EntityRepository? ScriptedWorldForTest => ScriptedWorld();

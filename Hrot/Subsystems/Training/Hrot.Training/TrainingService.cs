@@ -28,18 +28,19 @@ public sealed partial class TrainingService
     private readonly IStepCatalog _steps;
     private readonly IStationCatalog _stations;
     private readonly ITrainingClock _clock;
+    private readonly ITrainingIds _ids;   // ⭐ CE-4791 — injectable, as the clock is
     private readonly TrainingServiceOptions _o;
     private readonly Dictionary<string, SessionState> _sessions = new();
     private readonly Dictionary<string, StartedAttempt> _started = new();
 
-    public TrainingService(ITrainingStore store, IStepCatalog steps, IStationCatalog stations, ITrainingClock clock, TrainingServiceOptions? options = null)
+    public TrainingService(ITrainingStore store, IStepCatalog steps, IStationCatalog stations, ITrainingClock clock, TrainingServiceOptions? options = null, ITrainingIds? ids = null)
     {
-        _store = store; _steps = steps; _stations = stations; _clock = clock; _o = options ?? new TrainingServiceOptions();
+        _ids = ids ?? new RandomTrainingIds(); _store = store; _steps = steps; _stations = stations; _clock = clock; _o = options ?? new TrainingServiceOptions();
     }
 
     private static string I(int v) => v.ToString(CultureInfo.InvariantCulture);
     private static string When(DateTime utc) => utc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC";
-    private static string Id(string prefix) => prefix + Guid.NewGuid().ToString("N").Substring(0, 8);
+    private string Id(string prefix) => _ids.Next(prefix);
     private static Result<T> No<T>(RefusalCode c, string m) => Result<T>.Fail(c, m);
     private static Result<T> No<T>(Refusal r) => Result<T>.Fail(r);
 
@@ -362,6 +363,7 @@ public sealed partial class TrainingService
             Area = started.Info?.Area ?? "", Level = started.Info?.Level ?? 0, Kind = started.Info?.Kind ?? "training",
             StartedUtc = Utc(d.StartedUtc), EndedUtc = Utc(d.EndedUtc), Sim = new SimWindow(d.SimStart, d.SimEnd),
             VerdictSource = d.VerdictSource, Outcome = d.Outcome, EndReason = d.EndReason, Indicators = d.Indicators, Summary = d.Summary, Recording = d.Recording,
+            JoinedAtSimTime = d.JoinedAtSimTime,   // ⭐ CE-4744 (TDR-10)
         };
         return Result<AttemptRecord>.Success(rec);
     }

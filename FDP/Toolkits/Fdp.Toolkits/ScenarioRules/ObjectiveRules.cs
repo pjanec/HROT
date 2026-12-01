@@ -137,10 +137,24 @@ namespace Fdp.Toolkit.ScenarioRules
         }
 
         /// <summary>⭐ V-2 — every kind's deadline and the next expected moment (the deadline while Active; 0 once final / closed / inactive). ONE place; a trigger overrides ExpectedAt.</summary>
-        public static void Timing(ref ObjectiveStatus s, in ObjectiveCommonBlock c)
+        public static void Timing(ref ObjectiveStatus s, in ObjectiveCommonBlock c, double courseStart = 0d)
         {
             s.Deadline = c.DeadlineSeconds;
-            s.ExpectedAt = (SimInstant)(s.Closed == 0 && s.State == ObjectiveState.Active && c.DeadlineSeconds > 0f ? c.DeadlineSeconds : 0d);
+            // ⭐ CE-4744 L-2 — a deadline is COURSE time inside an episode: the world moment it falls on is the course's start plus it (0 outside an episode)
+            s.ExpectedAt = (SimInstant)(s.Closed == 0 && s.State == ObjectiveState.Active && c.DeadlineSeconds > 0f ? courseStart + c.DeadlineSeconds : 0d);
+        }
+
+        /// <summary>
+        /// ⭐ CE-4744 (§44 L-3, TDR-10) — called ONCE, at an objective's very first tick (not a reset): one that BEGINS after its own deadline (<paramref name="courseNow"/>, course time — world time outside an episode)
+        /// ended before there was anyone to observe it: <see cref="ObjectiveState.NotObserved"/>, final. A trigger is exempt (its deadline disarms it, T4). <c>true</c> when it did.
+        /// </summary>
+        public static bool BeginsAfterItsDeadline(ref ObjectiveStatus s, in ObjectiveCommonBlock c, ObjectiveRole role, double courseNow, double now)
+        {
+            if (role == ObjectiveRole.Trigger || !DeadlinePassed(in c, courseNow)) return false;
+            s.State = ObjectiveState.NotObserved; s.ChangedAt = (SimInstant)now;
+            s.Reason = new FixedString64("ended before he joined");
+            s.ExpectedAt = (SimInstant)0d;
+            return true;
         }
 
         /// <summary>S1-c — the links are the params' copy, rewritten every tick (ONE owner: the params).</summary>
@@ -183,13 +197,13 @@ namespace Fdp.Toolkit.ScenarioRules
         public static bool DeadlinePassed(in ObjectiveCommonBlock c, double now) => c.DeadlineSeconds > 0f && now >= c.DeadlineSeconds;
 
         /// <summary>
-        /// The normalised score (0..1) of a status, <see cref="float.NaN"/> when it is EXCLUDED (Skipped — SR-117). Achieved 1, Failed 0;
+        /// The normalised score (0..1) of a status, <see cref="float.NaN"/> when it is EXCLUDED (Skipped — SR-117; NotObserved — CE-4744). Achieved 1, Failed 0;
         /// Active / Pending / Inactive 0 for an ordinary objective; a <paramref name="judgedAtEnd"/> constraint scores 1 while Active (within
         /// limits); a Measure is its value against its target.
         /// </summary>
         public static float Score(in ObjectiveStatus s, bool judgedAtEnd = false, bool lowerIsBetter = false)
         {
-            if (s.State == ObjectiveState.Skipped) return float.NaN;
+            if (s.State is ObjectiveState.Skipped or ObjectiveState.NotObserved) return float.NaN;
             if (s.Role == ObjectiveRole.Measure)
             {
                 // ⭐ rules S4 E-2 — a "lower is better" measure (fratricide, report latency, time to): 1 when the value is within its target, else target / value. The ONE

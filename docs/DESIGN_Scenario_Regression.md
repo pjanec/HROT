@@ -1189,6 +1189,17 @@ without a golden needs nothing there. `tr-checkin-spawn` now has `"live": true` 
 `"live": true` and no golden — its result is reported, ⛔ not chased here if the remaining red is backend's spawn.
 
 
+**⭐ AS BUILT (coordinator, `2026-12-01`, CE-4746 B-6; DESIGN_Training_Data_And_Rules.md §46) — `"review": {"at": s}`, the review check on the scenario's own request.** The same opt-in as `"live": true`, for H5 (§10-3): `ScenarioChecks.Review` (seconds, default null; `review` without `live` is refused with *"a review is of a LIVE run"*; any other key inside it is named). `--verify` routes such a scenario through the H5 check by itself: `VerifyCommand.RunChildren` asks `ReviewAtOf(scenario)` (the source tree's `checks.json`, the parent boots no editor) and runs it through `ReviewOne` — the body of `RunReviewChecks`' loop, extracted so there is ONE review driver — and `Program.cs` sends a lone review scenario through `RunChildren` too (a child carries its half in the environment and is never re-routed). ⇒ `scripts/scenario-regression.sh` needs no change. The scenario's item in `summary.json` is the H5 item (`review`, `returnDiff`, `after`), its expect rows are judged in run B. Rails: `Checks_Review_Parses` · `Checks_ReviewWithoutLive_IsRefused` · `VerifyCommandScenariosTests.AScenarioAskingForAReview_RunsTheReviewCheck`.
+
+**⭐ Measured (coordinator, `2026-12-01`, CE-4794) — a live verify run steps with the SAME fixed dt as a preview run** (RH-2 holds): one `StepOnce` per frame (`DirectorRunner.cs:1048`) for every mode. The loaded state (`LoadsLive`) changes nothing about the step. Two identical verify runs do NOT yet hash alike at one thread, live or preview (`ua-tank-ammo`, `test-macro-insert`, `tr-episode-late-join`): see data-and-rules §46 and CE-4794 — so a `stepped-hash.py --verify` comparison is not yet a gate.
+
+**⭐ CE-4794 — why a verify run is not bit-repeatable (measured, coordinator, `2026-12-01`).** The full write-up is in [`blueprints/DESIGN_Time_Architecture.md`](blueprints/DESIGN_Time_Architecture.md) §17.y. It lives there because the rule that is broken, R-3035's *"a background job is applied at the next step"*, is that section's. In short, a per-frame hash probe found that in every scenario the first differing step is a result that landed at a step the wall clock chose:
+- the obstacle bake's commit (`ua-tank-ammo`, step 1884);
+- the training check-in poll (`tr-episode-late-join`, step 726);
+- a runtime macro GUID keyed on the frame counter (`test-macro-insert`, step 180).
+
+The verify run's stepping itself is sound: no paused frame falls between steps, and the kernel's async modules (EQS, the navigation solver) are already pinned. The lean is to extend that step-pinned landing to the three sites (Deterministic mode only). Until then, the `--verify` comparison cannot gate a scenario that has damage, a late joiner or a runtime insert.
+
 ## 16. A station WITHOUT A BODY operates the devices of ITS OWN STATION — cabins *(coordinator, `2026-11-30`; user-approved; answers backend's `NOTE_Backend_To_Coordinator_Training_Cabin_Input.md`; build-state: BUILT — part ① backend `3a20140543`, part ② ui `1619dc4f4b` (option A))*
 
 **INVENTORY (§16):**

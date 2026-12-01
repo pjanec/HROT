@@ -263,9 +263,9 @@ public static class MissionSummaryModel
             case SummaryEventKind.Objective:
             {
                 var st = (ObjectiveState)(int)h.Value;
-                if (st is not (ObjectiveState.Achieved or ObjectiveState.Failed or ObjectiveState.Skipped)) return null;   // an objective starting is not news; its verdict is
+                if (st is not (ObjectiveState.Achieved or ObjectiveState.Failed or ObjectiveState.Skipped or ObjectiveState.NotObserved)) return null;   // ⭐ CE-4744 L-1: "not observed" is news too   // an objective starting is not news; its verdict is
                 if (!byNet.TryGetValue(h.Subject, out var e)) return null;
-                return new KeyEvent(h.Time, $"{TitleOf(e)} {st.ToString().ToLowerInvariant()}", h.Kind, h.Ticks, SideOfRule(world, e));
+                return new KeyEvent(h.Time, $"{TitleOf(e)} {(st == ObjectiveState.NotObserved ? "not observed" : st.ToString().ToLowerInvariant())}", h.Kind, h.Ticks, SideOfRule(world, e));
             }
             case SummaryEventKind.Trigger:
             {

@@ -23,9 +23,8 @@ namespace Hrot.Editor.Director
         /// stations and the fake replicas publish on its bus; the A→S hop carries the events to S, as for a user's station — ⛔ never straight into S, which is how CE-1993 hid); on a single-world host the one world.</summary>
         EntityRepository? InputWorld => World;
 
-        /// <summary>⭐ CE-4778 — the SIM world S, whether or not it is <see cref="InputWorld"/>: where the device tick (and so the device clock the input merge reads) runs. The verify run's fixed paused step (DCP-5)
-        /// goes on the clock of every world it touches, this one included.</summary>
-        EntityRepository? SimWorld => InputWorld;
+        /// <summary>⭐ CE-4746 B-4 — the SIMULATION's world (S on a composed / threaded node, where <see cref="World"/> is the presentation's A): what <c>GET /world/hash</c> hashes, so the verify result's <c>worldHash</c> is the same number.</summary>
+        EntityRepository? SimWorld => World;
 
         /// <summary>The units by name (the director's <see cref="WorldUnits"/>) — ⚠ ONE id per name.</summary>
         IShotWorld Units { get; }
@@ -895,6 +894,18 @@ namespace Hrot.Editor.Director
             return null;
         }
 
+        /// <summary>⭐ CE-3510 (training §22.6 R-5) — <paramref name="man"/>'s PRIMARY weapon by the executor's own rule (<c>WeaponSystems.PrimaryMount</c>): the weapon in his
+        /// hands, or he himself when he carries a mount of his own; null when he is not in the world or has nothing to fire.</summary>
+        private int? PrimaryOfMan(int man)
+        {
+            if (_w.World is not { } world) return null;
+            var e = Fdp.Toolkit.Replication.Services.NetworkIdResolver.FindEntityByNetworkId(world, man);
+            if (e.IsNull || !world.IsAlive(e)) return null;
+            if (Fdp.Toolkit.Combat.WeaponSystems.PrimaryMount(world, e, out var mount) == 0 && !world.HasComponent<Fdp.Toolkit.Combat.Components.WeaponState>(e)) return null;
+            int id = Fdp.Toolkit.Replication.Services.NetworkIdResolver.RuntimeNetworkIdOf(world, mount);
+            return id > 0 ? id : null;
+        }
+
         /// <summary>⭐ CE-4750 — the device <paramref name="man"/>'s cabin seat operates, from the flow that ran him; null when none.</summary>
         private int? SeatDeviceOfMan(int man)
         {
@@ -929,6 +940,7 @@ namespace Hrot.Editor.Director
             {
                 if (ManOfCheckIn(TraineeRef.CheckInOf(who)) is not { } man) yield break;
                 if (TraineeRef.IsSeat(who)) { if (SeatDeviceOfMan(man) is { } seatDevice) yield return seatDevice; yield break; }   // ⭐ CE-4750 — his cabin seat's device
+                if (TraineeRef.IsWeapon(who)) { if (PrimaryOfMan(man) is { } weapon) yield return weapon; yield break; }   // ⭐ CE-3510 — his primary (the weapon in his hands)
                 int device = TraineeRef.DeviceOf(who);
                 if (device == 0) { yield return man; yield break; }
                 if (DeviceOfMan(man, device) is { } d) yield return d;   // ⭐ backend (LV-3) — trainee:<row>/device:<n>
@@ -1411,6 +1423,10 @@ namespace Hrot.Editor.Director
         public List<string> Written { get; } = new();
         public JsonObject? GoldenJson { get; set; }
 
+        /// <summary>⭐ CE-4746 B-4 (DESIGN_Training_Data_And_Rules.md §46, L-6) — <c>Hrot.Editor.DebugApi.WorldHashReport</c> of the run's world at <c>runFor</c>, taken BEFORE the live stop (a stopped live world is torn down): the very report <c>GET /world/hash?byType=1</c>
+        /// answers — <c>{hash, simTime, tick, entities, types}</c>. What <c>stepped-hash.py --verify</c> compares across thread counts. Null on a host with no world of its own (a cluster node read over HTTP).</summary>
+        public JsonObject? WorldHash { get; set; }
+
         /// <summary>The run was a RELOAD in a process that had loaded a scenario before (CE-3294: state that outlives a load).</summary>
         public bool Reload { get; private set; }
 
@@ -1488,6 +1504,7 @@ namespace Hrot.Editor.Director
             ["branch"] = Branch?.ToJson(),
             ["branchAt"] = BranchAt,
             ["branchClock"] = BranchClock is { } c ? Math.Round(c, 4) : null,
+            ["worldHash"] = WorldHash?.DeepClone(),
         };
     }
 
@@ -1841,11 +1858,21 @@ namespace Hrot.Editor.Director
 
         private static string NoMan(string? who, string what) => TraineeRef.Is(who) ? $"no man for check-in {TraineeRef.CheckInOf(who!)} yet" : $"no {what} '{who}'";
 
+        /// <summary>The world hash of the result; <c>HROT_VERIFY_HASH_ROWS=Type[:bytes]</c> adds that type's rows (which ENTITIES differ between two runs, and which bytes) — what <c>stepped-hash.py --verify --rows</c> asks.</summary>
+        private static JsonObject HashOf(EntityRepository world)
+        {
+            var spec = Fdp.Core.EnvVars.Read(Fdp.Core.EnvVars.HrotVerifyHashRows) ?? "";
+            if (spec.Length == 0) return Hrot.Editor.DebugApi.WorldHashReport.Of(world, byType: true);
+            bool bytes = spec.EndsWith(":bytes", StringComparison.Ordinal);
+            return Hrot.Editor.DebugApi.WorldHashReport.Of(world, byType: true, rowsOf: bytes ? spec[..^6] : spec, rowBytes: bytes);
+        }
+
         public VerifyResult Finish(double rel, long steps)
         {
             if (_clockFixed) { Fdp.Toolkit.Behavior.Devices.DeviceClock.RunPausedStep = null; _clockFixed = false; }   // ⭐ DCP-5 — a live session after the run steps on the wall again
             _book.Finish(rel);
             var r = new VerifyResult();
+            if (_w.SimWorld is { } hashed) r.WorldHash = HashOf(hashed);   // ⭐ CE-4746 B-4 — at runFor, before the live stop, by the ONE function /world/hash uses
             r.Verdicts.AddRange(_book.Verdicts());
             r.Problems.AddRange(ActionProblems);
             foreach (var a in _checks.Do.Where(a => !_done.Contains(a))) r.Problems.Add($"an action never ran (its time '{a.At}' was not reached)");

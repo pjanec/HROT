@@ -1010,6 +1010,18 @@ namespace Fdp.Core
         /// muscle. NOTE: 289 - listed FREE AND used by no test fixture (2026-11-28; 322 collided with <c>ParallelSyncTests</c>).</summary>
         public const int FireControl = 289;
 
+        /// <summary><c>WeaponDeviceAim</c> — ⭐ SD-S7 R-1 (CE-4783; DESIGN_Simulated_Devices §3.13g D-186 / D-196): a RIFLE DEVICE's trigger state on ITSELF (the press count,
+        /// the held trigger, the MODE lever, its steadiness), read by the man's brain (<c>OperatorControlBehavior</c>) which fires HIS weapon. ⭐ 108 — listed FREE by
+        /// <c>ComponentIdCatalogueTests</c> AND used by no <c>[ComponentId]</c> fixture anywhere (2026-11-30). ⚠ Not 280 (first taken): 280 is a SimHost test fixture's
+        /// (<c>EditLoadClusterOpHandlerTests</c>) and the rifle rails register both ⇒ "Component ID collision" by test order.</summary>
+        public const int WeaponDeviceAim = 108;
+
+        /// <summary><c>OperatorWeaponOrders</c> — ⭐ CE-3511 (training §22 RW-7, §22.6 R-3): the reload and ammo-switch ORDERS an operator's brain gives the weapon he fires
+        /// (monotonic counts on HIMSELF), and the counts his weapon task has APPLIED. ⭐ 176 — FREE by <c>ComponentIdCatalogueTests</c> (2026-12-01); its one
+        /// fixture (<c>EntityLifecycleTests.NetIdentity</c>) is in <c>Fdp.Core.Tests</c>, which never loads the combat code. ⚠ Not 319: <c>MinefieldStrikes</c> holds it
+        /// (declared in a multi-constant line a text scan missed — ask the catalogue test, never a grep).</summary>
+        public const int OperatorWeaponOrders = 176;
+
         /// <summary><c>GuidedFlight</c> - SD-S4 (sec 3.13b D-88): the flight of the round a fire-control device launched, written ON THE DEVICE by the MUSCLE (the launch echo, the round,
         /// whether it flies). NOTE: 459 - listed FREE AND used by no test fixture (2026-11-28; 457 / 458 are fixtures').</summary>
         public const int GuidedFlight = 459;
@@ -1466,6 +1478,12 @@ namespace Fdp.Core
         /// when, why — beside the exercise's <c>ExerciseResult</c>; absent = Running. Unmanaged, recorded, NoScenario, brain-local. ⚠ 492: the coordinator block 476–495 has no other id
         /// free; 492 is only a test-local struct's (<c>VariantFormsTests.PresetSpeed</c>, left free in production — the 487–491 / 493 precedent; that suite never registers this type).</summary>
         public const int EvaluationClose = 492;
+
+        /// <summary><c>EpisodeRemoval</c> — ⭐ CE-4746 B-3 (docs/designs/training/DESIGN_Training_Data_And_Rules.md §46, L-5): a stopped course episode's PENDING REMOVAL (deadline, sent), on the course instance — was
+        /// <c>EpisodeRemovalSystem</c>'s own list, which a restore could not see. Unmanaged, recorded, NoScenario, node-local. ⚠ 197: the coordinator block 476–495 is full and 500–511 is R-44's TEST-ONLY range;
+        /// 197 is on the catalogue rail's FREE list (measured by a text scan of every production <c>[ComponentId]</c> 2026-11-30) and its only other user is a Fdp.Core.Tests fixture (<c>ComponentMaskSynchronizationTests</c>),
+        /// whose world never loads Hrot.CGF — the 320 / 321 precedent. (Not 322: it collided with <c>ParallelSyncTests</c>.)</summary>
+        public const int EpisodeRemoval = 197;
 
         /// <summary><c>LiveTerrainBakeInfo</c> — ⭐ terrain authoring U-3 / U-6 (docs/DESIGN_Terrain_Authoring.md §15a): the editor's live bake published to its views (the block outlines, the dirty rectangles). A node-local managed
         /// singleton, never saved, recorded or sent. ⚠ 496 measured free in backend, ui, behaviors and coordinator 2026-11-11 (the highest in use was 495).</summary>

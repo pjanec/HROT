@@ -364,6 +364,7 @@ namespace Fdp.Toolkit.Combat.Executors
             WeaponPostureOf.SetActiveMount(world, entity, mountIndex);   // ⭐ CE-1222 — the weapon the OPERATOR picked, on the wire (as the AI path, :102)
             if (!world.HasComponent<WeaponState>(mountEntity)) return;
             ref var weapon = ref world.GetComponentRW<WeaponState>(mountEntity);
+            ApplyOrders(world, entity, mountEntity, ref weapon);   // ⭐ CE-3511 (training §22 RW-7) — his reload / ammo-switch orders, on the weapon he fires
             // ⭐ WS-3 — an operator firing a controlled weapon system fires it as itself (its mount 0, turret, muzzle), when it may fire
             Entity platform = entity;
             if (WeaponSystems.IsControlledIndex(mountIndex)) { platform = mountEntity; mountIndex = 0; }
@@ -416,12 +417,29 @@ namespace Fdp.Toolkit.Combat.Executors
             // ⭐ CE-1358 (§5k) — the operator asks 0 = the mount's own cyclic rate (CooldownFor); the barrel heat blocks the bursts
             float gap = FirePacing.Gap(CooldownFor(p.CooldownSeconds, mountDto), platform, RoundsFired(ref channel), channel.ActionInstanceId);
             var reason = FireAtPointExecutor.ShootAtPoint(world, platform, mountIndex, ref weapon, point, gap, dt, obeyRoe: false, obeyArc: false,
-                                                          ammo: loadedAmmo);
+                                                          ammo: loadedAmmo, human: p.Operator == AimAndFireParams.OperatorHuman ? (byte)1 : (byte)0);   // ⭐ SD-S7 R-1 (D-193)
             if (reason == ActionReason.Firing)
             {
                 RoundsFired(ref channel)++;   // ⭐ CE-1079 / Q94 A-3 — the loaded type's count is spent by the muscle's answer (ShotLedger)
             }
             SayAt(world, entity, reason, point);
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-3511 (training §22 RW-7, §22.6 R-3) — the operator's ORDERS (<see cref="OperatorWeaponOrders"/>, raised by his brain on himself) applied to the weapon this task
+        /// fires (<paramref name="mountEntity"/>: his own mount, or the weapon in his hands / at his station): each ordered reload ⇒ <see cref="Magazine.Reload"/> once; the
+        /// ammo-switch steps ⇒ <see cref="AmmoChoice.Cycle"/> once for their sum. This task claims the weapons he controls (Parallel Simulation §18.7), so it is the one
+        /// writer of that weapon's state — the brain never is. 0 B.
+        /// </summary>
+        private static void ApplyOrders(EntityRepository world, Entity operatorUnit, Entity mountEntity, ref WeaponState weapon)
+        {
+            if (!world.IsComponentTypeRegistered<OperatorWeaponOrders>() || !world.HasComponent<OperatorWeaponOrders>(operatorUnit)) return;
+            ref readonly var seen = ref world.GetComponentRO<OperatorWeaponOrders>(operatorUnit);
+            if (seen.ReloadSeq == seen.AppliedReloadSeq && seen.AmmoSteps == seen.AppliedAmmoSteps) return;
+            ref var o = ref world.GetComponentRW<OperatorWeaponOrders>(operatorUnit);
+            if (o.ReloadSeq != o.AppliedReloadSeq) { o.AppliedReloadSeq = o.ReloadSeq; Magazine.Reload(ref weapon); }
+            int steps = unchecked((int)(o.AmmoSteps - o.AppliedAmmoSteps));
+            if (steps != 0) { o.AppliedAmmoSteps = o.AmmoSteps; if (steps > 0) AmmoChoice.Cycle(world, mountEntity, steps, weapon.ReloadSeconds); }
         }
 
         private static void SayAt(EntityRepository world, Entity unit, ActionReason reason, Vector3 point)

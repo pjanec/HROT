@@ -63,6 +63,8 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         public string? CheckIn;
         /// <summary>⭐ CE-4734 — the devices made with him, in the request's order (null: none); the answer waits for all of them (E-30).</summary>
         public List<int>? DeviceNetIds;
+        /// <summary>⭐ CE-3510 (training §22 RW-4) — the carried WEAPONS made with him (a replica's real weapon, null: none); the answer waits until each is boarded in his hands.</summary>
+        public List<int>? WeaponNetIds;
         /// <summary>⭐ CE-4750 — a cabin position: the cabin, its vehicle, whether this request made it, the man's seat (null cabin: none).</summary>
         public string? Cabin; public int VehicleNetId; public bool VehicleCreated; public int Seat = -1;
     }
@@ -109,6 +111,8 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     private readonly Dictionary<string, (int Station, string Trainee)> _checkIns = new(StringComparer.Ordinal);
     [Fdp.Core.SessionState("the deploy server's training ledger: the men (and later devices) made for each station's trainee, despawned at his check-out or the station's loss (TST-6, TST-15)")]
     private readonly Dictionary<int, List<(int NetId, string CheckIn)>> _traineeMade = new();
+    [Fdp.Core.SessionState("the deploy server's training ledger: the carried weapons made for each station's trainee, despawned when he dies (§22.6 R-6); checked live before use")]
+    private readonly Dictionary<int, List<int>> _traineeWeapons = new();
     [Fdp.Core.NotState("Random injected, or seeded from the run seed at the first spawn after a world load (SeededFromRun); picks a spawn point")]
     private Random _rng;
     [Fdp.Core.NotState("true when a test or host injected the Random: it is never re-seeded")]
@@ -259,39 +263,69 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     public const string InvalidParams = "InvalidParams";
     public const string NoMatchingKit = "NoMatchingKit";
 
-    /// <summary>⭐ CE-4736 (training stations §19 TST-12, E-38) — when a requested device FIRES a weapon (<c>DeviceDefDto.WeaponMountType</c>), the SERVER picks the
-    /// role's kit: the lowest kit (0…3; an implicit role has only its type) whose man carries a mount of EVERY such device's name; the request's kit byte is then
-    /// ignored. No such kit ⇒ <c>NoMatchingKit</c>, naming the role and the mounts. No weapon device ⇒ the request's kit stands (null, nothing changed).</summary>
-    private string? KitByWeapon(EntityRepository repo, in DeployRequestTopic r, string roleName, ref long personType)
+    /// <summary>⭐⭐ CE-3513 (training §22 RW-5 / R-4, RW-S4) — THE KIT IS THE BODY. When a requested device carries a replica WEAPON (<c>WeaponTkbType != 0</c>), the weapon is
+    /// made in his hands, so the man must be one that has none of his own (an armed body would hold two rifles and <c>WeaponSystems.PrimaryMount</c> prefers his own) and has
+    /// free hands for EVERY requested weapon. The server takes the role's first such kit (0…3, kit 0 = the role's own type; an implicit role has only its type) and the
+    /// request's kit byte is then ignored. None ⇒ <c>NoMatchingKit</c>, naming the role and the weapon(s). No weapon device ⇒ the request's kit stands (null).
+    /// Runs once per request, never per frame: the string on a refusal is fine.</summary>
+    private string? KitByWeapon(EntityRepository repo, in DeployRequestTopic r, ForceId side, string roleName, ref long personType)
     {
         int n = r.Devices?.Count ?? 0;
-        if (n == 0 || !repo.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>() || repo.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() is not { } db) return null;
-        _scratchMounts.Clear();
-        for (int d = 0; d < n; d++)
-            if (db.TryGetByType(r.Devices![d].TkbType, out var t) && t?.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DeviceDefDto>()?.WeaponMountType is { Length: > 0 } m
-                && !_scratchMounts.Contains(m)) _scratchMounts.Add(m);
-        if (_scratchMounts.Count == 0) return null;
+        bool any = false;
+        for (int d = 0; d < n && !any; d++) any = r.Devices![d].WeaponTkbType != 0;
+        if (!any) return null;
+        bool haveDb = repo.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>();
+        var db = haveDb ? repo.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() : null;
         DeployRole role = default;
         bool authored = r.UnitNetId > 0 && _map.TryGetEntity(r.UnitNetId, out var re) && repo.HasComponent<DeployRole>(re);
         if (authored && _map.TryGetEntity(r.UnitNetId, out var roleEntity)) role = repo.GetComponentRO<DeployRole>(roleEntity);
         for (int k = 0; k < (authored ? 4 : 1); k++)
         {
             long type = authored ? role.KitTkb(k) : personType;
-            if (type == 0 || !db.TryGetByType(type, out var pt) || pt?.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto>() is not { } suite) continue;
-            bool all = true;
-            for (int m = 0; m < _scratchMounts.Count && all; m++)
+            if (type == 0 || db is null || !db.TryGetByType(type, out var pt)) continue;
+            bool armed = false;   // (a) a weapon of his own — ⚠ every person type ends with the HANDS mount (PersonHands.EnsureOnPersons), which is no weapon
+            if (pt?.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto>() is { } suite)
+                for (int m = 0; m < suite.Mounts.Count && !armed; m++) armed = !Fdp.Toolkit.Combat.PersonHands.IsHands(suite.Mounts[m]);
+            if (armed) continue;
+            ushort used = 0;
+            bool fits = true;
+            for (int d = 0; d < n && fits; d++)
             {
-                bool has = false;
-                for (int i = 0; i < suite.Mounts.Count && !has; i++) has = string.Equals(suite.Mounts[i].WeaponType, _scratchMounts[m], StringComparison.Ordinal);
-                all = has;
+                long w = r.Devices![d].WeaponTkbType;
+                if (w == 0) continue;
+                var why = Hrot.Common.EntityCreation.DeviceEquip.EquipAtSpawn(repo, 0, type, side, w, -1, null, null, ref used, out _, out _);   // (b) free hands
+                if (why is { } && why.StartsWith("DeviceTypeUnknown", StringComparison.Ordinal)) return why;   // not a carried weapon at all: no kit could carry it — say THAT
+                fits = why is null;
             }
-            if (all) { personType = type; return null; }
+            if (fits) { personType = type; return null; }
         }
-        return $"{NoMatchingKit}: the role {roleName} has no kit carrying {string.Join(" + ", _scratchMounts)}";
+        var names = new System.Text.StringBuilder();
+        for (int d = 0; d < n; d++)
+        {
+            long w = r.Devices![d].WeaponTkbType;
+            if (w == 0) continue;
+            if (names.Length > 0) names.Append(" + ");
+            names.Append(db is not null && db.TryGetByType(w, out var wt) && wt is not null ? wt.Name : "type " + w);
+        }
+        return $"{NoMatchingKit}: the role {roleName} has no unarmed kit to carry {names}";
     }
 
-    [Fdp.Core.FrameScratch("the weapon mounts a request's devices fire: cleared before each use")]
-    private readonly List<string> _scratchMounts = new();
+    /// <summary>⭐ CE-3512 (training §22 RW-8, §22.6 R-7) — the device's params JSON with <c>"fireModes": n</c> merged in when its weapon (<c>WeaponTkbType</c>) declares fire modes on
+    /// mount 0 (<c>WeaponMountDto.FireModes</c> declared): the device then refuses a lever position the weapon lacks. No weapon / undeclared ⇒ the params as authored. Once per request.</summary>
+    private static string? WithFireModes(EntityRepository repo, in DeployDeviceWire dev)
+    {
+        if (dev.WeaponTkbType == 0 || !repo.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>()) return dev.ParamsJson;
+        if (repo.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() is not { } db
+            || !db.TryGetByType(dev.WeaponTkbType, out var weapon) || weapon is null) return dev.ParamsJson;
+        var suite = weapon.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto>();
+        if (suite is null || suite.Mounts.Count == 0) return dev.ParamsJson;
+        var modes = suite.Mounts[0].FireModes;
+        if (modes == Fdp.Toolkit.Tkb.Domain.FireModes.Unstated) return dev.ParamsJson;
+        var obj = string.IsNullOrWhiteSpace(dev.ParamsJson) ? new System.Text.Json.Nodes.JsonObject()
+                : System.Text.Json.Nodes.JsonNode.Parse(dev.ParamsJson) as System.Text.Json.Nodes.JsonObject ?? new System.Text.Json.Nodes.JsonObject();
+        obj["fireModes"] = (int)modes;
+        return obj.ToJsonString();
+    }
 
     /// <summary>⭐ CE-4735 (training stations §19 TST-14) — a device's params, checked STRICTLY against its behaviour's params DTO (and its validator) by the
     /// host's check on the gate: null when it has none or they are fine, else <c>InvalidParams: &lt;device&gt;: &lt;the problems&gt;</c>.</summary>
@@ -312,6 +346,26 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         if (ids is null) return true;
         foreach (int id in ids) if (!_map.TryGetEntity(id, out var d) || !repo.IsAlive(d)) return false;
         return true;
+    }
+
+    /// <summary>⭐ CE-3510 (training §22 RW-4 / §22.6 R-9) — every weapon made with <paramref name="man"/> exists AND stands in one of his carry stations (boarded by its
+    /// <c>PresetSeatIntent</c>): the answer waits for it, so his first frame can fire. Null: none asked.</summary>
+    private bool WeaponsInHands(EntityRepository repo, Entity man, List<int>? ids)
+    {
+        if (ids is null) return true;
+        foreach (int id in ids)
+            if (!_map.TryGetEntity(id, out var w) || !repo.IsAlive(w) || !repo.HasComponent<IsEmbarkedTag>(w) || repo.GetComponentRO<IsEmbarkedTag>(w).VehicleEntity != man) return false;
+        return true;
+    }
+
+    /// <summary>⭐ CE-3510 (§22.6 R-6) — the weapons made for <paramref name="station"/>'s trainee go when he dies (through the ONE network teardown); his devices and
+    /// his evaluation stay until his check-out. A no-op for a game player (no weapons recorded).</summary>
+    private void DespawnTraineeWeapons(EntityRepository repo, int station, string reason)
+    {
+        if (!_traineeWeapons.Remove(station, out var weapons)) return;
+        foreach (int id in weapons)
+            if (_map.TryGetEntity(id, out var w) && repo.IsAlive(w)
+                && !Fdp.Toolkit.NetworkSpawning.NetworkEntityDestroy.Request(repo, w, "trainee weapon: " + reason)) repo.DestroyEntity(w);
     }
 
     private void Answer(in DeployRequestTopic r, bool accepted, string reason, int holder, int unitNetId, List<int>? devices = null, int vehicle = 0, bool vehicleCreated = false, int seatDevice = 0)
@@ -525,6 +579,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     private void DespawnTraineeMade(EntityRepository repo, int station, string reason, bool reportToService = false, string? closeReason = null)
     {
         ReleaseCabin(repo, station, reason);
+        _traineeWeapons.Remove(station);   // ⭐ CE-3510 — despawned below with everything else he was given
         if (!_traineeMade.Remove(station, out var made)) return;
         foreach (var (netId, checkIn) in made)
         {
@@ -539,7 +594,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
 
     private void ForgetTraining(int? station)
     {
-        if (station is not { } st) { _validating.Clear(); _trainingAnswers.Clear(); _checkIns.Clear(); _traineeMade.Clear(); _cabins.Clear(); _cabinOfStation.Clear(); return; }
+        if (station is not { } st) { _validating.Clear(); _trainingAnswers.Clear(); _checkIns.Clear(); _traineeMade.Clear(); _traineeWeapons.Clear(); _cabins.Clear(); _cabinOfStation.Clear(); return; }
         for (int i = _validating.Count - 1; i >= 0; i--) if (_validating[i].Request.StationNodeId == st) _validating.RemoveAt(i);
         _scratchKeys.Clear();
         foreach (var k in _trainingAnswers.Keys) if (k.Station == st) _scratchKeys.Add(k);
@@ -580,7 +635,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
             if (personType == 0) { Answer(r, false, "the role has no person type", 0, r.UnitNetId); return; }
         }
         if (roleSide != side) { Answer(r, false, "WrongSide", 0, r.UnitNetId); return; }
-        if (KitByWeapon(repo, r, roleName, ref personType) is { } kitWhy) { Answer(r, false, kitWhy, 0, r.UnitNetId); return; }   // ⭐ CE-4736 (TST-12) — the server picks the kit
+        if (KitByWeapon(repo, r, side, roleName, ref personType) is { } kitWhy) { Answer(r, false, kitWhy, 0, r.UnitNetId); return; }   // ⭐ CE-4736 (TST-12) — the server picks the kit
         if (max > 0 && AliveOf(repo, r.UnitNetId) + PendingOf(r.UnitNetId, r.StationNodeId) >= max) { Answer(r, false, "RoleFull", 0, r.UnitNetId); return; }
         if (_spawner is null) { Answer(r, false, "spawning unavailable", 0, r.UnitNetId); return; }
         Vector3 pos; float yaw; string why;
@@ -639,6 +694,10 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
             if (Hrot.Common.EntityCreation.DeviceEquip.EquipAtSpawn(repo, 0, personType, side, devices![d].TkbType, devices[d].Seat, null, null, ref used, out _, out _) is { } deviceWhy)
             { Answer(r, false, deviceWhy, 0, r.UnitNetId); return; }
             if (ParamsProblem(repo, devices[d]) is { } paramsWhy) { Answer(r, false, paramsWhy, 0, r.UnitNetId); return; }   // ⭐ CE-4735 (TST-14) — strict, before anything is made
+            // ⭐ CE-3510 (training §22 RW-4) — the replica's WEAPON, checked by the same body: a carried weapon type, and free HANDS on his type
+            if (devices[d].WeaponTkbType != 0
+                && Hrot.Common.EntityCreation.DeviceEquip.EquipAtSpawn(repo, 0, personType, side, devices[d].WeaponTkbType, -1, null, null, ref used, out _, out _) is { } weaponWhy)
+            { Answer(r, false, weaponWhy, 0, r.UnitNetId); return; }
         }
         bool vehicleCreated = false;
         if (makeVehicle != 0)
@@ -657,7 +716,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         }
         int unitNetId = _spawner(personType, at, comps);   // ⭐ CE-4266 — the man's network id, fixed by the request (pre-allocated)
         if (unitNetId == 0) { Answer(r, false, "spawning unavailable", 0, r.UnitNetId); return; }
-        List<int>? deviceIds = null;
+        List<int>? deviceIds = null, weaponIds = null;
         if (deviceCount > 0)
         {
             // ⭐ CE-4734 — the devices in the SAME batch, each pre-allocated by the spawner, boarded into his kit (PresetSeatIntent), ReplicaOf with its final value
@@ -668,14 +727,23 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
                 var dev = devices![d];
                 var extra = new List<object>(2);
                 if (!string.IsNullOrEmpty(dev.Replica)) extra.Add(new Fdp.Toolkit.Behavior.Devices.ReplicaOf { ReplicaId = new FixedString32(dev.Replica) });
-                if (!string.IsNullOrWhiteSpace(dev.ParamsJson)) extra.Add(new Fdp.Toolkit.Behavior.Devices.DeviceParams { Json = dev.ParamsJson });   // ⭐ CE-4735 — its behaviour starts with them
+                string? deviceParams = WithFireModes(repo, dev);   // ⭐ CE-3512 (RW-8, R-7) — the weapon's selector positions ride the device's params
+                if (!string.IsNullOrWhiteSpace(deviceParams)) extra.Add(new Fdp.Toolkit.Behavior.Devices.DeviceParams { Json = deviceParams });   // ⭐ CE-4735 — its behaviour starts with them
                 Hrot.Common.EntityCreation.DeviceEquip.EquipAtSpawn(repo, unitNetId, personType, side, dev.TkbType, dev.Seat, extra, at, ref used, out var deviceComps, out _);
                 deviceIds.Add(_spawner(dev.TkbType, at, deviceComps));
+                if (dev.WeaponTkbType != 0)
+                {
+                    // ⭐ CE-3510 (training §22 RW-4, R-3122) — the replica's real WEAPON in the SAME batch: pre-allocated, boarded into his HANDS (PresetSeatIntent),
+                    //   so he CONTROLS it (a carried FireWhileCarried weapon — WeaponSystems.ControllerOf). ⛔ No device → weapon link (§22.6 R-1): the device
+                    //   fires whatever weapon is in his hands (his primary, WeaponSystems.PrimaryMount)
+                    Hrot.Common.EntityCreation.DeviceEquip.EquipAtSpawn(repo, unitNetId, personType, side, dev.WeaponTkbType, -1, null, at, ref used, out var weaponComps, out _);
+                    (weaponIds ??= new List<int>(1)).Add(_spawner(dev.WeaponTkbType, at, weaponComps));
+                }
             }
         }
         for (int i = _pending.Count - 1; i >= 0; i--) if (_pending[i].Station == r.StationNodeId) _pending.RemoveAt(i);   // a new request replaces the station's old one
         _pending.Add(new PendingSpawn { Station = r.StationNodeId, RequestId = r.RequestId ?? "", UnitNetId = unitNetId, RoleNetId = r.UnitNetId, Side = side, RoleName = roleName, DeadlineMs = _nowMs() + SpawnTimeoutMs, PointNetId = pointNetId,
-                                     CheckIn = trainee is { } tr ? tr.CheckIn.ToString() : null, DeviceNetIds = deviceIds,
+                                     CheckIn = trainee is { } tr ? tr.CheckIn.ToString() : null, DeviceNetIds = deviceIds, WeaponNetIds = weaponIds,
                                      Cabin = cabin, VehicleNetId = vehicleNetId, VehicleCreated = vehicleCreated, Seat = seat });
     }
 
@@ -687,7 +755,8 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         for (int i = _pending.Count - 1; i >= 0; i--)
         {
             var p = _pending[i];
-            int unitNet = _map.TryGetEntity(p.UnitNetId, out var man) && repo.IsAlive(man) && DevicesExist(repo, p.DeviceNetIds) ? p.UnitNetId : 0;   // ⭐ CE-4734 — and every device (E-30)
+            int unitNet = _map.TryGetEntity(p.UnitNetId, out var man) && repo.IsAlive(man) && DevicesExist(repo, p.DeviceNetIds)
+                          && WeaponsInHands(repo, man, p.WeaponNetIds) ? p.UnitNetId : 0;   // ⭐ CE-4734 — and every device (E-30) · ⭐ CE-3510 — and every weapon boarded in his hands (§22.6 R-9)
             int seatDevice = 0;
             if (unitNet != 0 && p.Cabin is not null && !Seated(repo, man, p.VehicleNetId, p.Seat, out seatDevice)) unitNet = 0;   // ⭐ CE-4750 — boarded, and his seat's device found
             var request = new DeployRequestTopic { RequestId = p.RequestId, StationNodeId = p.Station, UnitNetId = p.RoleNetId };
@@ -700,6 +769,11 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
                     if (!_traineeMade.TryGetValue(p.Station, out var made)) _traineeMade[p.Station] = made = new List<(int, string)>();
                     made.Add((unitNet, ci));
                     if (p.DeviceNetIds is { } ids) foreach (int id in ids) made.Add((id, ci));   // his devices go with him
+                    if (p.WeaponNetIds is { } wids)   // ⭐ CE-3510 (§22.6 R-6) — and his weapons: at his check-out, and when he dies
+                    {
+                        if (!_traineeWeapons.TryGetValue(p.Station, out var held)) _traineeWeapons[p.Station] = held = new List<int>(wids.Count);
+                        foreach (int id in wids) { made.Add((id, ci)); held.Add(id); }
+                    }
                 }
                 if (p.Cabin is { } cab) _cabinOfStation[p.Station] = cab;   // ⭐ CE-4750 (E-53) — who sits in which cabin
                 SetSlot(repo, p.Station, p.RoleName, p.Side, PlayerSlotState.TakingControl, unitNet, simNow + ReservationSeconds);
@@ -811,6 +885,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
                 case PlayerSlotState.Playing:
                     if (!_map.TryGetEntity(s.UnitNetId, out var man) || !repo.IsAlive(man) || !PossessionSystem.Alive(repo, man))
                     {
+                        DespawnTraineeWeapons(repo, s.Station, "died");   // ⭐ CE-3510 (§22.6 R-6) — a training replica's weapon is no battlefield pick-up
                         float delay = RespawnDelay(repo);
                         SetSlot(repo, s.Station, s.Name, s.Side, PlayerSlotState.Dead, s.UnitNetId, 0, respawnAt: delay > 0f ? simNow + delay : 0.0);
                         _offersDirty = true;

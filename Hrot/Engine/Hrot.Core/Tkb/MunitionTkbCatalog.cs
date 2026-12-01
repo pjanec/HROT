@@ -281,7 +281,7 @@ namespace Hrot.Core.Tkb
             Register(tkb, Mortar81mmHeName, Tkb81mmMortarHe, Dis(9, Usa, 2, 8),                   // "81 mm" (battlefield support)
                      charges: ChargesFor(Mortar81RangesKm));   // ⭐ IF-1 (I7) — charges only (no pen/damage: the MortarTeam 2005 reads nothing new)
             // ⭐ LR-1 — DIS kind 2 (munition), domain 9 anti-armour / 8 anti-personnel, category 2 ballistic / 1 guided
-            Register(tkb, Ball556Name, Tkb556Ball, Dis(8, Usa, 2, 1, 4));                         // "5.56 mm / 5.56 x 45"
+            Register(tkb, Ball556Name, Tkb556Ball, Dis(8, Usa, 2, 1, 4), g7Bc: 0.151f);   // ⭐ SD-S7 R-2 — G7 0.151: the BRL value for SS109 / M855                         // "5.56 mm / 5.56 x 45"
             Register(tkb, Tracer556Name, Tkb556Tracer, Dis(8, Usa, 2, 1));                        // "5.56 mm"
             // ⭐ CE-3231 (B-9, §7.12 PI-3) — the pistol round: anti-personnel, ballistic; its calibre fields stay 0 (R-3011: never invented)
             Register(tkb, Pistol9mmName, TkbPistol9mm, Dis(8, Usa, 2), penetrationMm: Pistol9mmPenetrationMm, damage: Pistol9mmDamage);
@@ -324,7 +324,7 @@ namespace Hrot.Core.Tkb
             Register(tkb, TankHeatMpName, TkbTankHeatMp, Dis(2, Usa, 2, 13, 6), ShapedChargeOf(TankHeatLibraryName), 600f, 1200f);   // "120 mm / M830A1 HEAT-MP-T"
             Register(tkb, TankHeFragName, TkbTankHeFrag, Dis(9, 0, 2), LibraryWarhead(TankHeLibraryName), 50f, 600f);   // no calibre named: battlefield support, ballistic
             Register(tkb, HmgApName, TkbHmgAp, Dis(8, Usa, 2, 5), null, 25f, 60f);               // "12.7 mm"
-            Register(tkb, Ball762Name, Tkb762Ball, Dis(8, Usa, 2, 2));                            // "7.62 mm"
+            Register(tkb, Ball762Name, Tkb762Ball, Dis(8, Usa, 2, 2), g7Bc: 0.200f);      // ⭐ SD-S7 R-2 — G7 0.200: an M80-class 147 gr ball                            // "7.62 mm"
             Register(tkb, Tracer762Name, Tkb762Tracer, Dis(8, Usa, 2, 2));                        // "7.62 mm"
             // ⭐ Air Ops slice 4 — a free-fall bomb: indirect + area from the library (falls under gravity, bursts where it lands)
             Register(tkb, Mk82Name, TkbMk82Bomb, Dis(9, Usa, 2, 73),                                // "Mk-82" (ballistic)
@@ -540,7 +540,7 @@ namespace Hrot.Core.Tkb
 
         private static void Register(ITkbDatabase tkb, string name, int type, DISEntityType dis, WarheadDto? warhead = null,
                                      float penetrationMm = 0f, float damage = 0f, MissileDto? missile = null,
-                                     System.Collections.Generic.List<float>? charges = null, ExpendableDto? expendable = null)
+                                     System.Collections.Generic.List<float>? charges = null, ExpendableDto? expendable = null, float g7Bc = 0f)
         {
             var t = new TkbTemplate(name, type) { DisType = dis };
             t.AddDescriptor(new TkbMasterDto { CustomName = name, DisType = dis.ToString(), HideFromPalette = true });
@@ -548,9 +548,10 @@ namespace Hrot.Core.Tkb
             if (HandItems.TryGetValue(type, out var hand)) t.AddDescriptor(hand);       // ⭐ CE-3235 — a hand may pick a lying one up
             if (warhead != null) t.AddDescriptor(warhead);
             // ⭐ M5 — the round's own numbers (generic: from any weapon), what CombatTkb.RoundOf reads for a loadout's other rounds
-            if (penetrationMm > 0f || damage > 0f || charges != null)
+            if (penetrationMm > 0f || damage > 0f || charges != null || g7Bc > 0f)
                 t.AddDescriptor(new AmmoWeaponBallisticsDto { WeaponGuid = 0, PenetrationMm = penetrationMm, Damage = damage,
-                                                              ChargeSpeedsMps = charges ?? new() });   // ⭐ IF-1 (I7) — the charges
+                                                              ChargeSpeedsMps = charges ?? new(),   // ⭐ IF-1 (I7) — the charges
+                                                              G7Bc = g7Bc });                      // ⭐ SD-S7 R-2 — a human-aimed round's drag
             if (missile != null) t.AddDescriptor(missile);
             if (expendable != null) t.AddDescriptor(expendable);   // ⭐ CE-2188 (§5.4c) — a flare / chaff: its decoy's life and sink
             // ⭐ CE-2186 (W2, R-2020) — what one round costs, relative: the weapon brain picks the CHEAPEST round that is enough

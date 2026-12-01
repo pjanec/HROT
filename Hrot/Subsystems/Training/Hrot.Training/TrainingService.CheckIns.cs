@@ -134,7 +134,7 @@ public sealed partial class TrainingService
             var holder = _checkIns.FirstOrDefault(c => Live(c) && c.Info.Replicas.Any(x => x.Id == id));
             if (holder is not null)
                 return No<CheckInInfo>(RefusalCode.ReplicaBusy, $"{rep.Kind} replica {id} is held by {holder.TraineeName} at {holder.Info.Station} since {holder.Info.CheckedInUtc.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)}.");
-            infos.Add(new ReplicaInfo(id, rep.Kind, rep.DeviceType, rep.Driver, rep.Calibration, DeviceParamsLayers.ForReplica(rep.Params, r.Params, id), true));   // ⭐ CE-4735 — the replica's own ← the check-in's for it
+            infos.Add(new ReplicaInfo(id, rep.Kind, rep.DeviceType, rep.Driver, rep.Calibration, DeviceParamsLayers.ForReplica(rep.Params, r.Params, id), true, Weapon: rep.Weapon > 0 ? rep.Weapon : null));   // ⭐ CE-3510 — and the weapon it stands for   // ⭐ CE-4735 — the replica's own ← the check-in's for it
         }
 
         // his session: the one he already has at this station, or a new one (no PIN at the station: E-7)

@@ -38,7 +38,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 int inside = ObjectiveCensus.MenInside(world, b.Common.Subject, in b.Area), need = b.MinMen;
                 bool dirty = inside != s.ProgressCur || need != s.ProgressNeed;
                 s.ProgressCur = inside; s.ProgressNeed = need;
-                var next = inside >= need ? ObjectiveState.Achieved : ObjectiveRules.DeadlinePassed(in b.Common, f.Now) ? ObjectiveState.Failed : ObjectiveState.Active;
+                var next = inside >= need ? ObjectiveState.Achieved : ObjectiveRules.DeadlinePassed(in b.Common, f.CourseNow) ? ObjectiveState.Failed : ObjectiveState.Active;
                 if (next != ObjectiveState.Active || dirty || s.Reason.Length == 0)
                     ObjectiveHost.Settle(ref s, Kind, next, $"{inside}/{need} men inside", f.Now);
             }

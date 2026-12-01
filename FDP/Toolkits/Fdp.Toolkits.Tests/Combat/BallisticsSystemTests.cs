@@ -54,6 +54,32 @@ namespace Fdp.Toolkit.Combat.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ SD-S7 R-2 (CE-4784; §3.13g-B2 B2-2 / B2-3) — a POINT-MASS round (<c>Flight</c> 1): each tick the system hands the position owner the tick's MEAN velocity
+        /// (<c>PointMass.Step</c>'s Δpos / dt) and keeps the true end velocity on the round; a <c>Flight</c> 0 round's velocity is never touched; 0 B per tick.
+        /// 🔴 Red-proof (compile): the point-mass branch removed ⇒ the velocity unchanged ⇒ red.
+        /// </summary>
+        [Fact]
+        public void R2_APointMassRound_GetsTheTicksMeanVelocity_AStraightRoundIsUntouched()
+        {
+            const float dt = 1f / 60f;
+            float k = Fdp.Toolkit.Combat.PointMass.DragK(0.151f);
+            var v0 = new Vector3(930f, 0f, 0f);
+            var pm = SpawnBullet(Vector3.Zero, 0);
+            ref var proj = ref _world.GetComponentRW<BallisticProjectile>(pm);
+            proj.Flight = 1; proj.DragK = k; proj.TrueVelocity = v0;
+            _world.GetComponentRW<SimVelocity>(pm).Linear = v0;
+            var straight = SpawnBullet(new Vector3(0f, 50f, 0f), 0);
+            _sys.Execute(_world, dt);
+            var vEnd = v0;
+            var d = Fdp.Toolkit.Combat.PointMass.Step(ref vEnd, dt, k);
+            Assert.Equal(d / dt, _world.GetComponent<SimVelocity>(pm).Linear);
+            Assert.Equal(vEnd, _world.GetComponent<BallisticProjectile>(pm).TrueVelocity);
+            Assert.True(_world.GetComponent<SimVelocity>(pm).Linear.Z < 0f, "it falls");
+            Assert.True(_world.GetComponent<SimVelocity>(pm).Linear.X < 930f, "drag slows it");
+            Assert.Equal(new Vector3(100f, 0f, 0f), _world.GetComponent<SimVelocity>(straight).Linear);
+        }
+
+        /// <summary>
         /// Spawns a bullet entity at the given position with the specified spawn tick and shooter.
         /// </summary>
         private Entity SpawnBullet(Vector3 position, uint spawnTick, Entity shooter = default,

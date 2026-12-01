@@ -16,6 +16,37 @@
       "rack": [
         "B-V01",
         "B-V02",
+        "B-V03",
+        "R-V01",
+        "R-V02"
+      ],
+      "checkIn": {
+        "screen": true,
+        "external": [],
+        "maxTrainees": 1
+      },
+      "version": 1,
+      "kind": null,
+      "vehicle": null,
+      "positions": null
+    },
+    {
+      "id": "desk-02",
+      "name": "Training room — desk 2",
+      "node": "desk-02",
+      "active": true,
+      "modes": [
+        "selfTraining",
+        "instructorLed"
+      ],
+      "spawns": {
+        "tests/tr-episode-death-fail": "@Start2"
+      },
+      "trackerHub": null,
+      "trackerCalibration": null,
+      "rack": [
+        "B-V01",
+        "B-V02",
         "B-V03"
       ],
       "checkIn": {

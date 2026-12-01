@@ -71,6 +71,14 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// device, so the weapon's controller and the muscle find them in the tick-start view from the first tick.</summary>
         public bool FireControl { get; init; }
 
+        /// <summary>⭐ SD-S7 R-1 (sec 3.13g D-185 / D-198) - a RIFLE DEVICE: its <c>WeaponDeviceAim</c> is created WITH the device, so the man's brain (a declared tick-start read) finds it
+        /// from its first tick (the SD-S2c trap: a component another phase added this frame is not in the tick-start view).</summary>
+        public bool WeaponDevice { get; init; }
+
+        /// <summary>⭐ SD-S7 R-2 (CE-4784; §3.13g-B2 B2-4; APPENDED) — a weapon device's ZERO RANGE (m): the round crosses its sight line here (<c>PointMass.ZeroAngle</c>,
+        /// solved on a level range). 0 = the default, 100 m.</summary>
+        public float ZeroRangeM { get; init; }
+
         /// <summary>SD-S4c (sec 3.13f D-147 / D-154 / D-172) - a CONTROL UNIT profile of the fire-control unit: it commands the weapons its <c>ControlledEntities</c> name (it is not mounted on them) -
         /// SELECT steps the weapon, the stick slews the lay, the view is the weapon's sight. Unset = the MOUNTED one-weapon profile (the launcher sight unit).</summary>
         public bool ControlUnit { get; init; }
@@ -86,11 +94,6 @@ namespace Fdp.Toolkit.Tkb.Domain
 
         /// <summary>SD-S4 (sec 3.13b D-93) - seconds of SIM time the power-up self-test takes before STANDBY (0 = none: a box with a joystick).</summary>
         public float TestSeconds { get; init; }
-
-        /// <summary>⭐ CE-4736 (training stations §19 TST-12) — the weapon this device FIRES, by the mount's name (<see cref="WeaponMountDto.WeaponType"/>, e.g.
-        /// <c>"M4_Carbine"</c>): a rifle replica's device names its rifle. The deploy server picks the role's kit whose man carries a mount of that name (E-38: every
-        /// weapon device's, together); empty = no weapon (binoculars keep the role's own kit).</summary>
-        public string WeaponMountType { get; init; } = "";
 
         /// <summary>Where it can be mounted — a kit station by default (<see cref="MountKinds.Device"/>).</summary>
         public MountKinds MountKinds { get; init; } = MountKinds.Device;

@@ -44,5 +44,14 @@ namespace Fdp.Toolkit.Tkb.Domain
         [EditUnit("m/s")]
         [Description("Launch speed per charge, ascending, vacuum-equivalent (v = sqrt(g * max range)). Empty = the mount's single muzzle velocity.")]
         public System.Collections.Generic.List<float> ChargeSpeedsMps { get; init; } = new();
+
+        /// <summary>
+        /// ⭐ SD-S7 R-2 (CE-4784; docs/designs/devices/DESIGN_Simulated_Devices.md §3.13g-B2, D-194; APPENDED) — the round's <b>G7 ballistic coefficient</b>
+        /// (lb/in², as published). A HUMAN-aimed round of this ammo × weapon flies the point-mass trajectory (gravity + G7 drag, <c>PointMass</c>);
+        /// 0 = not stated ⇒ it flies as every other round (D-199: AI rounds never use it).
+        /// </summary>
+        [EditUnit("lb/in²")]
+        [Description("G7 ballistic coefficient (lb/in²). A human-aimed round flies gravity + G7 drag. 0 = not stated.")]
+        public float G7Bc { get; init; }
     }
 }

@@ -8,6 +8,7 @@ using Fdp.Toolkit.Orchestration;
 using Fdp.Toolkit.Replication.Components;
 using Fdp.Toolkit.Scenario;
 using Fdp.Toolkit.ScenarioRules;
+using Hrot.AI.Behaviors.Brains.Objectives;
 using Hrot.Common;
 using Hrot.Gameplay;
 using Hrot.Training;
@@ -96,6 +97,7 @@ namespace Hrot.Editor.Director
         private StepRef? _step; private Briefing? _briefing; private string _scenarioPath = ""; private ContentRef? _content;
         private string _runId = "", _attemptId = ""; private int _attemptSeq;
         private bool _attemptStarted, _requested, _sawRequesting, _giveUp, _wasPlaying;
+        private bool _sawDead, _respawning; private long _respawnRetryAt;   // ⭐ CE-4745 B-4 — his man died / the flow is getting him a new one on the same check-in
         private Guid _loadExercise, _loadRequest; private long _loadDeadline;
         private int _manNet; private IReadOnlyList<int> _devices = Array.Empty<int>(); private int _seatDevice; private double _simStart; private DateTime _startedUtc;
         private AttemptDraft? _draft;
@@ -118,6 +120,10 @@ namespace Hrot.Editor.Director
             PollCall();
             if (_now() >= _nextFlush) FlushSpool();
             if (_sequence.IsWaitingForIdle) _sequence.Pump();
+            // ⭐⭐⭐ CE-4746 B-1 (DESIGN_Training_Data_And_Rules.md §46) — DEAF while the world shows a recording (a review, an AAR, a listening replay): the flow is ticked from the editor's update, NOT from the
+            // brains' toggle group, so it would judge the REPLAYED world (a reviewed moment before his member instance ⇒ "gone" ⇒ an Aborted attempt, recorded). The one flag every world writer reads (§12l).
+            // The check-in long poll's task is not world: it runs on, and is read again when the world is live.
+            if (_env.World() is { } shown && Fdp.Toolkit.Replay.ReplayState.IsActive(shown)) return;
             switch (State)
             {
                 case TrainingFlowState.Idle: TickIdle(); break;
@@ -412,7 +418,7 @@ namespace Hrot.Editor.Director
             if (sf.State == DeployFlowState.Playing)
             {
                 _manNet = sf.UnitNetId; _devices = sf.DeviceNetIds; _seatDevice = sf.SeatDeviceNetId; _wasPlaying = true;
-                if (_siteNet != 0 && Mode == TrainingFlowMode.InstructorLed) { State = TrainingFlowState.OnSite; return; }   // ⭐ CE-4776 — spawned ONCE; no attempt now: each member instance of his is one (TickOnSite)
+                if (_siteNet != 0 && Mode == TrainingFlowMode.InstructorLed) { _sawDead = false; _respawning = false; _manSubject = ""; State = TrainingFlowState.OnSite; return; }   // ⭐ CE-4745: also the way back from a respawn — the attempts are kept   // ⭐ CE-4776 — spawned ONCE; no attempt now: each member instance of his is one (TickOnSite)
                 BeginAttempt();
                 State = TrainingFlowState.Running;
                 return;
@@ -427,7 +433,8 @@ namespace Hrot.Editor.Director
             if (checkIn?.Replicas is not { Length: > 0 } replicas) return null;
             var list = new List<DeployDeviceWire>(replicas.Length);
             foreach (var r in replicas)
-                list.Add(new DeployDeviceWire { TkbType = r.DeviceType, Replica = r.Id, ParamsJson = r.Params is { } p && p.ValueKind == System.Text.Json.JsonValueKind.Object ? p.GetRawText() : "", Seat = -1 });
+                list.Add(new DeployDeviceWire { TkbType = r.DeviceType, Replica = r.Id, ParamsJson = r.Params is { } p && p.ValueKind == System.Text.Json.JsonValueKind.Object ? p.GetRawText() : "", Seat = -1,
+                                                WeaponTkbType = r.Weapon ?? 0 });   // ⭐ CE-3510 (RW-3) — the weapon the replica stands for, made in his hands
             return list;
         }
 
@@ -444,6 +451,8 @@ namespace Hrot.Editor.Director
             if (!block.Ok) { why = block.Refusal!.Message; return false; }
             string role = block.Value!.Block.Role ?? "";
             string start = block.Value.Block.Start is { ValueKind: System.Text.Json.JsonValueKind.String } st ? st.GetString()!.TrimStart('@') : "";
+            // ⭐ CE-4745 B-7 (§45, stations §8) — the STATION's own spawn point for this scenario wins over the header's: two stations, two points
+            if (host.Stations.Station(_checkIn?.Station ?? Station) is { Spawns: { } stationSpawns } && stationSpawns.TryGetValue(_scenarioPath, out var stationStart) && stationStart.TrimStart('@') is { Length: > 0 } own) start = own;
             if (role.Length == 0) { why = "the scenario's training block names no role"; return false; }
             if (!world.IsComponentTypeRegistered<DeployRole>() || !world.IsComponentTypeRegistered<NetworkIdentity>()) { why = "this node has no deploy roles"; return false; }
             foreach (var e in world.Query().With<DeployRole>().With<NetworkIdentity>().Build())
@@ -502,6 +511,7 @@ namespace Hrot.Editor.Director
         {
             LastRefusal = why;
             _requested = false; _selfCheckInAsked = false;
+            if (_respawning) { _sawRequesting = false; _respawnRetryAt = _now() + RetryMs; State = TrainingFlowState.OnSite; return; }   // ⭐ CE-4745 B-4: a refused respawn stays on the site and asks again after 2 s
             if (Mode == TrainingFlowMode.Self)
             {
                 if (_env.State() != ClusterState.Idle) _env.Send(ScenarioLoadSequence.UnloadIntent());   // nothing started: the run's world goes
@@ -527,7 +537,7 @@ namespace Hrot.Editor.Director
             if (_giveUp) { _draft = BuildDraft(world, aborted: true, "gave up"); State = TrainingFlowState.Debriefing; return; }
             if (ExerciseResult.PhaseOf(world) == ExercisePhase.Ended) { _draft = BuildDraft(world, aborted: false, "the exercise ended"); State = TrainingFlowState.Debriefing; return; }
             var sf = _seat.Flow;
-            if (_wasPlaying && sf.State is DeployFlowState.Dead or DeployFlowState.Choosing) { _draft = BuildDraft(world, aborted: false, "his man died"); State = TrainingFlowState.Debriefing; return; }
+            if (_wasPlaying && sf.State is DeployFlowState.Dead or DeployFlowState.Choosing) { _draft = BuildDraft(world, aborted: false, TraineeEvaluation.Died); State = TrainingFlowState.Debriefing; return; }
             WatchReplicas(world);
         }
 
@@ -662,7 +672,7 @@ namespace Hrot.Editor.Director
         {
             _runId = ""; _attemptId = ""; _manNet = 0; _devices = Array.Empty<int>(); _seatDevice = 0; _replicaSaid = Array.Empty<byte>(); _giveUp = false; _wasPlaying = false; _requested = false; _sawRequesting = false; _attemptStarted = false;
             if (!keepStep && Mode != TrainingFlowMode.InstructorLed) { _step = null; _briefing = null; _scenarioPath = ""; _content = null; }
-            Verdict = null; _draft = null; _siteNet = 0;
+            Verdict = null; _draft = null; _siteNet = 0; _sawDead = false; _respawning = false;
         }
 
         public void Dispose()

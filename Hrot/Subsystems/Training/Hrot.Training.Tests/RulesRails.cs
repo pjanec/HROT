@@ -7,6 +7,34 @@ namespace Hrot.Training.Tests;
 /// <summary>CE-4718 — proficiency, levels and the rehearsal gate (DESIGN_Training_Data_And_Rules §20). Inputs are tables; <c>now</c> is an argument.</summary>
 public class RulesRails
 {
+    /// <summary>⭐ CE-4744 B-6 (L-1) — the instructor's "most failed" counts an indicator's attempts WITHOUT the ones that ended before the trainee joined: 1 Failed of 2 observed = 1/2, not 1/3. 🔴 Red-proof: the filter removed ⇒ total 3 ⇒ red.</summary>
+    [Fact]
+    public void MostFailed_Denominator_SkipsNotObserved()
+    {
+        IndicatorValue I(string state) => new() { Id = "cp", Skill = "navigation.route", Score = state == "Achieved" ? 1 : 0, State = state };
+        AttemptRecord A(int n, string state) => Att(Day0.AddMinutes(n), Outcome.Go) with { Plan = new PlanStamp { Id = "p", Version = 1, Step = "S" }, Indicators = new[] { I(state) }, EndedUtc = Day0.AddMinutes(n + 5) };
+        var st = InstructorStats.Stats("p", "S", new[] { A(0, "Failed"), A(10, "Achieved"), A(20, "NotObserved") }, Day0.AddDays(-1), Day0.AddDays(1));
+        var cp = Assert.Single(st.MostFailed);
+        Assert.Equal((1, 2), (cp.Failed, cp.Of));
+    }
+
+    /// <summary>⭐ CE-4744 B-6 (L-1) — a step that ENDED BEFORE he joined (<c>State = "NotObserved"</c>) is left out of a skill's score, not averaged in as a 0. 🔴 Red-proof: the skip removed ⇒ 0.5 not 1.0 ⇒ red.</summary>
+    [Fact]
+    public void SkillScore_SkipsNotObserved()
+    {
+        var a = Score(Day0, 1.0) with
+        {
+            Indicators = new[]
+            {
+                new IndicatorValue { Id = "step-1", Skill = "navigation.route", Score = 0, State = "NotObserved" },
+                new IndicatorValue { Id = "step-2", Skill = "navigation.route", Score = 1, State = "Achieved" },
+            },
+        };
+        Assert.Equal(1.0, Counted.SkillScore(a, "navigation.route")!.Value, 9);
+        var onlyMissed = a with { Indicators = new[] { new IndicatorValue { Id = "step-1", Skill = "navigation.route", Score = 0, State = "NotObserved" } } };
+        Assert.Null(Counted.SkillScore(onlyMissed, "navigation.route"));
+    }
+
     [Fact]
     public void Proficiency_Ewma()
     {

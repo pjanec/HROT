@@ -139,7 +139,7 @@ namespace Hrot.Common.Macros
                     repo.SetManagedComponent(e, new MacroExpandedWith { Instance = done, Anchor = AnchorOf(repo, e) });
                 return;
             }
-            if (unchecked(repo.SimulationTick - intent.PublishedAtTick) > ChildWaitLimitTicks)
+            if (unchecked(Fdp.Toolkit.Perception.PerceptionClock.Now(repo) - intent.PublishedAtTick) > ChildWaitLimitTicks)   // ⭐ CE-4794 ③ — sim STEPS (GlobalTime.FrameNumber), not kernel frames: paused frames never count against a verify run
                 Finish(repo, e, MacroExpansionState.Failed, $"{left} of {intent.Awaited.Count} macro entities never appeared");
         }
 
@@ -199,7 +199,7 @@ namespace Hrot.Common.Macros
                 repo.Bus.PublishManaged(child);
                 if (child.PreAllocatedNetworkId != 0) awaited.Add(child.PreAllocatedNetworkId);
             }
-            repo.SetManagedComponent(e, new MacroExpansionIntent { Published = true, Awaited = awaited, PublishedAtTick = repo.SimulationTick });
+            repo.SetManagedComponent(e, new MacroExpansionIntent { Published = true, Awaited = awaited, PublishedAtTick = Fdp.Toolkit.Perception.PerceptionClock.Now(repo) });
             FdpLog<MacroExpansionSystem>.Info($"[Macros] {who}: {children.Count} entities requested");
         }
 

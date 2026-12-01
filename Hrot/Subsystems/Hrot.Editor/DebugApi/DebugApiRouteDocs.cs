@@ -3582,7 +3582,7 @@ namespace Hrot.Editor.DebugApi
             {
                 new("tree", "number", false, "1 = nest each objective's children as objects"),
             },
-            Notes: new[] { "A state is one of Pending, Active, Achieved, Failed, Inactive, Skipped; Score is 0..1 (a Skipped one is excluded from its parent's mean)." },
+            Notes: new[] { "A state is one of Pending, Active, Achieved, Failed, Inactive, Skipped, NotObserved (a step that ended before the trainee joined); Score is 0..1 (a Skipped one is excluded from its parent's mean)." },
             ExampleArgsJson: "{}",
             ExampleGist: "how is the squad doing against its objectives"),
 
