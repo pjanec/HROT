@@ -11,6 +11,7 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⏸ **`2026-12-01 02:05` — waiting for the user** on four decisions (nothing else buildable): CE-4745 leans L-1…L-3 (§45) · CE-4746 L-1/L-2 (§46) · CE-4754 dispatch to ui · CE-4794 ①② the step-pinned landing (Time Architecture §17.y). Done since: CE-4746 B-1…B-6 `951481d9c2`, CE-4791 `d4f28aa340`, CE-4794 measured `bce930d63e` / root-caused `5ba434c7d3` / ③ `cf600bb02c` (`test-macro-insert` bit-equal at 1/4/8 threads).
 ✅ **`2026-12-01`** — CE-4744 the late joiner `f802d1e236` + `e9101738c6` (R-4306, data-and-rules §44; NotObserved engine-wide; CE-4788 filed). CE-4769 `f972366ca2`. ui merged (TI-2…TI-5), backend merged. 📤 rifle device → backend (R-4307, CE-4783…4785). ⏳ next: CE-4745 (death / respawn / re-check-in) → CE-4746 (restore + parallel safety) → a weakest-skill scenario. ❓ asked the user: dispatch CE-4754 (trainee station screens) to ui now.
 ⏳ **after CE-4769 lands:** merge `backend` (`NOTE_Backend_To_Coordinator_DCP5_Run_Step.md`: `DeviceClock.RunPausedStep`, one process-wide paused step) and REMOVE TI-1's per-world setter (`SimWorld` + `TI1_TheFixedPausedStep_*`) — ruling 9, one mechanism.
 📐 **`2026-11-30 17:xx`** — CE-4744 designed (data-and-rules §44, `500e94b93a`): ⏸ leans L-1…L-4 with the USER (L-1 a new `ObjectiveState.NotObserved` — engine-wide). CE-4769 designed (macros §18, `221cf1c5ed`; K-1 per SR-65) ⇒ ⏳ BUILDING (worker).
