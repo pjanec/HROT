@@ -27,10 +27,7 @@ related-designs:
 >   parallel shards and the CE-4794 run-to-run noise separated out; `cc-battalion-collapse` byte-identical with goldens on). [Report](REPORT_Backend_Rifle_Device.md) G-12.
 > - ✅ **R-3** (CE-4785 + CE-4738) DONE — `tr-device-magazine` PASS 10/10, also under the parallel checks. ⚠ Grammar gap filed in the report: a shot cue's `by` takes names only.
 > - ✅ **The rifle-device handoff is COMPLETE** (R-1 · R-2 · R-3). Next: the training handoff's blocked rows (CE-4751 / SD-S8) wait; nothing else is queued for backend.
-> - ⏸ **NEXT, waits for the user's nod on §22's rows — THE REPLICA'S WEAPON (R-3121, user `2026-12-01`)**: the trainee's kit is an unarmed body, the replica's real
->   weapon is a separate weapon he carries in his hands (its own ballistics), ONE weapon device serves every replica and commands it. Design written:
->   [training §22](../../designs/training/DESIGN_Training_Stations_And_Equipment.md) (RW-1…RW-10, slices RW-S1…RW-S4, step-0 measurements M-1…M-4).
->   `tr-checkin-no-kit` becomes RW-S4 (the earlier mount-NAME question is superseded).
+> - ⏸ **NEXT, waits for the user's GO to build — THE REPLICA'S WEAPON** ([training §22](../../designs/training/DESIGN_Training_Stations_And_Equipment.md)): RW-1…RW-11 approved (R-3122), checks M-1…M-4 done, the independent review folded (§22.6). ⛔ User: *"do not start implementation"*. On a go: M-5 / M-6, then RW-S1.
 
 # STATUS — training stages 5, 6, 8 *(lane `backend`)*
 
