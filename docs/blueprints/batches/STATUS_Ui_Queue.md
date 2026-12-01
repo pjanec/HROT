@@ -1,6 +1,6 @@
 <!--STATUS
-state: LIVE — running HANDOFF_Coordinator_To_UI_Training_Station_Screens.md (CE-4754 / CE-4755) under PROTOCOL_Autonomous_Lanes.md
-updated: 2026-12-01
+state: LIVE — idle, waiting for a handoff (queue 3 done)
+updated: 2026-12-02
 current-answer: §1
 -->
 
@@ -9,11 +9,12 @@ current-answer: §1
 self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, into session_01LUo7ZUvjqJtXwv1B39x11y) — created 2026-12-01 21:15 (the 2026-11-18 one no longer exists); KEPT (R-4292).
 
 ## 1. Now
-IN PROGRESS (user `2026-12-01`: *"Ok go autonomously overnight"*): CE-4754 the trainee station screens, built against trainee design §19a
-(`75848f6afa`). Order: ① `IndicatorBars` (the T8 ramp, pure, 0 B) + the HUD's T5 bars on `hud.own-evaluation` + `tr-nav-hud` · ② `ITrainingStation` +
-the editor adapter · ③ pages T1 → T4, T6, T7 with frame rails per mockup · ④ the windowed `ui`-row scenario · then CE-4755.
+idle — waiting for a handoff (`2026-12-02`). Queue 3 is DONE: CE-11086, CE-4754, CE-4755 — report
+[NOTE_Ui_To_Coordinator_Training_Station_Screens_Done.md](NOTE_Ui_To_Coordinator_Training_Station_Screens_Done.md). Checked every lane for new
+`To_Ui` work: only `NOTE_IgClient_To_Ui_Breach_Cause.md` (2026-11-25), ALREADY answered (CE-11054,
+`NOTE_Ui_To_IgClient_Breach_Cause_And_World_Place.md`). The self-wake-up stays (R-4292).
 
-⭐ **Sonnet worker** (CLAUDE.md SONNET DELEGATION): ONE warm worker, agent id `afbef756cab1826e0`, main checkout; tasks by SendMessage. One build at a time: Opus builds nothing while it builds.
+⭐ **Sonnet worker** (CLAUDE.md SONNET DELEGATION): agent id `afbef756cab1826e0`, warm, idle — reuse it by SendMessage for the next build task.
 
 ### Queue 3 — 2026-12-01 overnight (HANDOFF_Coordinator_To_UI_Training_Station_Screens.md + the unreal-ig thermal handoff)
 
@@ -28,7 +29,8 @@ the editor adapter · ③ pages T1 → T4, T6, T7 with frame rails per mockup ·
 | CE-4754 ③c page T7 | DONE (worker task 4, reviewed) | `bed375e11e` | `T7_Progress_*` (red-proved, cs-CZ, 0 B) | |
 | CE-4755 the ended phase (IStationFlow, EndOfRunSummaries) | DONE (worker task 4, reviewed: behaviour unchanged) | `bed375e11e` | `ThePlayersSummaryOpensAtTheEndTests` 17/0 unchanged + `CE4755_TheStationFlow_OwnsTheEnd_*` (red-proved) | |
 | CE-4754 ④a scenarios | DONE (worker task 5) | `e11b0eb50e` | n/a | `tr-nav-hud` 6/6 PASS (first run, no fix needed) · `tr-nav-go` 6/6 · `tr-nav-give-up` 6/6 · `tr-station-screens` (windowed: T2 Train → T3 N-1 → Open briefing → T4 Start through the real screens) 5/5 PASS |
-| CE-4754 ④b the ui row TYPES (grammar) + log-in through the T1 fields + a bad-PIN scenario | IN PROGRESS — worker task 6 | | | |
+| CE-4754 ④b the ui row TYPES (grammar) + log-in through the T1 fields + a bad-PIN scenario | DONE (worker task 6) | `e5bcf665b3` | `ScenarioChecksTests.CE1996_AnImguiUiRow_CanType_*` (red-proved) 68/0 | `tr-station-screens` 5/5 (typed log-in) · `tr-station-screens-bad-pin` 3/3 · `tr-nav-hud` 6/6 |
+| CE-4754 / CE-4755 close-out | DONE | `f72f1f12fa` | n/a | n/a |
 | CE-4754 ③ pages T1–T4, T6, T7 | TODO | | frame rails per mockup | |
 | CE-4754 ④ windowed ui-row scenario | TODO | | | |
 
