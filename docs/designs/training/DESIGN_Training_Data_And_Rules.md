@@ -2916,7 +2916,7 @@ sequenceDiagram
 
 ## 45. Death, respawn and re-check-in (CE-4745)
 
-*build-state: DESIGN (coordinator, `2026-11-30`; TDR-11, TDR-13, feature scenarios `tr-episode-death-fail`, `tr-episode-death-continue`, `tr-episode-recheckin`; §42, §43, §44; stations E-4, §8, TST-4; Player Join D-14). ⚠ Leans **L-1, L-2 and L-3 need the user** (each reads a word of TDR-11 or a scenario row that the ruling does not settle). L-4…L-6 are coordinator calls.*
+*build-state: READY-TO-BUILD (R-4308 — leans L-1…L-3 APPROVED, 🔒 user `2026-12-01`: *"Otherwise approved"*); coordinator, `2026-11-30`; TDR-11, TDR-13, feature scenarios `tr-episode-death-fail`, `tr-episode-death-continue`, `tr-episode-recheckin`; §42, §43, §44; stations E-4, §8, TST-4; Player Join D-14). ⚠ Leans **L-1, L-2 and L-3 need the user** (each reads a word of TDR-11 or a scenario row that the ruling does not settle). L-4…L-6 are coordinator calls.*
 
 **INVENTORY (§45)** — graph via `scripts/cbm.sh`, then grep:
 - `search_graph name_pattern ".*(Death|Dead|Died|Kill|Respawn|Incapacit).*" label Class` → 24. The death machinery is combat-side: `DeathCrossings` (`Combat/DeathCrossings.cs:16`, the alive→dead crossing rule), `KillFeed`, `KillerVictimTable`, `MobilityKill`. ⛔ Nothing in training.
@@ -3158,7 +3158,7 @@ stateDiagram-v2
 
 ## 46. Restore and parallel safety (CE-4746)
 
-*build-state: DESIGN (coordinator, `2026-11-30`; TDR-12, TDR-13, feature scenarios `tr-episode-seek`, `tr-episode-parallel`, `tr-episode-verdict-per-trainee`; §42, §43, §44, §45). ⚠ Leans **L-1 and L-2 need the user**. L-3…L-6 are coordinator calls.*
+*build-state: READY-TO-BUILD except L-2 (R-4308 — L-1 APPROVED, 🔒 user `2026-12-01`: *"Otherwise approved"*; L-2 asked back); coordinator, `2026-11-30`; TDR-12, TDR-13, feature scenarios `tr-episode-seek`, `tr-episode-parallel`, `tr-episode-verdict-per-trainee`; §42, §43, §44, §45). ⚠ Leans **L-1 and L-2 need the user**. L-3…L-6 are coordinator calls.*
 
 **INVENTORY (§46)** — graph via `scripts/cbm.sh`, then grep (the index lags HEAD: it has no `TrainingFlow`, `EpisodeRemovalSystem`, `ClosePhaseIndex` or `TraineeEvaluation`, so those were read by grep):
 - `search_graph name_pattern ".*(Episode|Trainee|TrainingFlow|MemberEvaluation|ClosePhase|RuleWake).*" label Class` → 37. Production: `CgfEpisodeLoadHandler`, `MemberEvaluationBehavior`, `RuleWakeSystem`, `EpisodeTag`, `EpisodeRecorderModule`, `TraineeDebrief`. ⛔ No class owns a "trainee index".
