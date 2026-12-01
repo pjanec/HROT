@@ -21,7 +21,7 @@ LES = lambda: unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 UES = lambda: unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
 T0 = time.time()
 # the elements pressed, in this order, when the bound device's type has them (HROT's names; the rest are left alone)
-PRESS_ORDER = ["POWER", "SENSOR", "CODE", "RANGE", "LASE", "SENSOR"]
+PRESS_ORDER = ["POWER", "SENSOR", "LASE", "SENSOR"]
 
 
 def log(m):
@@ -88,7 +88,10 @@ def collect_shot():
 
 
 def look_at(eid):
-    """turn the look toward an entity (a few degrees per tick: the view answers a tick late)"""
+    """turn the look toward an entity (a few degrees per tick: the view answers a tick late); a job's "look" [yaw, pitch] (HROT's frame,
+    degrees CCW from east / up) sets it directly instead"""
+    if JOB.get("look"):
+        cam().player_set_look(float(JOB["look"][0]), float(JOB["look"][1])); return 0.0
     w = unreal.HrotDpsWorld.for_world(gw()); a = w.actor_of(eid) if w else None; c = cam()
     if not a or not c: return 999.0
     d = a.get_actor_location() + unreal.Vector(0, 0, 120) - c.get_actor_location()
@@ -156,7 +159,7 @@ def run():
         k, i, n = S["todo"].pop(0)
         cam().player_press_device(k, i)
         log(f"device {S['dev']}: press {n} (kind {k}, element {i})")
-        S.update(phase="after_press", name=n, t=now + 2.5)
+        S.update(phase="after_press", name=n, t=now + (4.0 if n.upper() == "LASE" else 2.5))
     elif ph == "after_press":
         sample(f"after {S['name']}"); cmd("hrot.dev.state"); shot(f"dev{S['dev']}-{S['name'].lower()}")
         S.update(phase="press", t=now + 1.5)

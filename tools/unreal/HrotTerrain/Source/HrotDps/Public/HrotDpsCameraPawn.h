@@ -162,6 +162,8 @@ public:
 	/** CE-11079 — for scripts: B / Shift+B, a press of one element of the bound device, a left click at a HUD canvas point */
 	UFUNCTION(BlueprintCallable, Category = "HROT|Camera") void PlayerNextDevice(int32 Dir) { TestDeviceCycle = Dir; }
 	UFUNCTION(BlueprintCallable, Category = "HROT|Camera") void PlayerPressDevice(uint8 Kind, uint8 Element) { TestDevicePress = true; TestDeviceKind = Kind; TestDeviceElement = Element; }
+	/** for scripts: the look in HROT's frame - yaw degrees counter-clockwise from east, pitch degrees up */
+	UFUNCTION(BlueprintCallable, Category = "HROT|Camera") void PlayerSetLook(float YawDeg, float PitchDeg) { PlayerYaw = FMath::DegreesToRadians(double(YawDeg)); PlayerPitch = FMath::DegreesToRadians(double(PitchDeg)); }
 	UFUNCTION(BlueprintCallable, Category = "HROT|Camera") void PlayerClickHud(float CanvasX, float CanvasY) { TestHudClick = FVector2D(CanvasX, CanvasY); bTestHudClick = true; }
 	int32 UseListHighlight() const { return UseList.Highlight; }
 
