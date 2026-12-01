@@ -724,6 +724,16 @@ HUD bars (they read the world), but it has no screens until its gateway seat exi
 | the draw | `PlayerHudLayer.DrawIndicatorBars`: top-left from `Top`, rows 300 × 26 px (`BarsLeft` / `BarRowW` / `BarRowH` / `BarStart` / `BarValueW`, constants a frame rail measures), index loops; the right-hand box keeps only the text rows | SS-3 as leaned |
 | the proof | ⭐ the `hud` cue's new key **`element: "hud.own-evaluation"`** (`ScenarioChecks.cs`, `ScenarioVerification.HudElementHolds`): reads `PlayerHudLayer.Compose` for the man `station:n` drives — the model the HUD draws; `count` = rows, `text` = `"<name> <value>"`; a station driving no man reads 0 rows. 📌 **Measured:** the old `hud` cue reads only a DEVICE HUD's published gizmo run, so it could not see `hud.own-evaluation` at all. Scenario `tr-nav-hud` | the grammar extended (R-4277: a cue the grammar cannot say ⇒ extend it) |
 
+### 19a.1b As built — the pages *(CE-4754, the Sonnet worker, reviewed; `d654aaddc8` · `d4854db9ad` · `01947189f9` · `bed375e11e` · `e5bcf665b3`)*
+
+| | as built | ⚠ deviation (why) |
+|---|---|---|
+| the port | `Hrot.Presentation/Panels/Training/ITrainingStation.cs`: the view `TrainingFlowView` (its own state enum `StationScreenState`, `TrainingStationMode`; `StationMode` was taken) · data `Areas` · `Offer` (+ `ShowArea`, `OfferArea`) · `Briefing` · `Progress` · `Preview` · `History` (+ `ShowHistory`, `HistoryArea`) · verbs `LogIn` `LogOut` `Choose` `Back` `Start` `GiveUp` `CloseDebrief` `CloseAndChoose` | `ShowArea` / `ShowHistory`: T3 / T7 of a chosen area need their own read |
+| the adapter | `Hrot.Editor/Director/EditorTrainingStation.cs`: one read per entry (a generation counter), verbs posted to the SIM thread on a staged editor (a posted verb's refusal comes back through the view); `CloseAndChoose` queues the choice until the flow is back at Choosing (Repeat · Next) | — |
+| the flow | ⭐ cross-lane, `TrainingFlow.Preview`: the scenario path asks `PreviewAsync` ONCE in Debriefing (its own polled task, so `CloseDebrief` is never "a call is pending"), cleared at Start | the episode path already had `EpisodePreview` |
+| the pages | `TrainingStationScreens` (+ `TrainingStationPages`): T1 · T2 · T3 (a scrolling list) · T4 · T6 (wraps `TraineeDebriefWindow.DrawContent`) · T7 (draw-list chart); glyphs added to `IconsFontAwesome6`, area icons to `IndicatorIcons` | T2: no LOCKED area card — `AreaOverview` carries no lock / unlock rule · the next level's NAME is not in the data ("the next level") · T4: the scenario picture is a framed placeholder (no reusable `preview.jpg` drawer in `Hrot.Presentation`) · T6: Watch replay DISABLED (DAR from the station comes later); a Done button added (a plain close) |
+| the proof | frame rails `TrainingStationScreensFrameRail` (T1, T2+T3, T4, T6, T7 — layout from the probe, icons and colours asserted, 0 B steady, cs-CZ, each red-proved) · `TheTrainingFlowTests.Station_*` · scenarios `tr-station-screens` (windowed: TYPED log-in → Train → N-1 → Open briefing → Start), `tr-station-screens-bad-pin` (stays idle, `WrongPin`) | ⭐ the `ui` do-row learned to TYPE (`{imgui, type, enter}`, the same `TypeImGui` as the HTTP route) — it could only click |
+
 ### 19a.2 CE-4755 — the ENDED phase under the station flow, READY-TO-BUILD *(T-47, T-52, Q-35 ✅)*
 
 **INVENTORY (§19a.2):**
