@@ -3,7 +3,7 @@
   "stations": [
     {
       "id": "desk-01",
-      "name": "Training room \u2014 desk 1",
+      "name": "Training room — desk 1",
       "node": "desk-01",
       "active": true,
       "modes": [
@@ -30,7 +30,7 @@
     },
     {
       "id": "desk-02",
-      "name": "Training room \u2014 desk 2",
+      "name": "Training room — desk 2",
       "node": "desk-02",
       "active": true,
       "modes": [
