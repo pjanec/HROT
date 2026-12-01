@@ -2,7 +2,7 @@
 state: LIVE
 build-state: DESIGN — initial ideas recorded, OPEN for discussion (user, `2026-11-28`: "lets pls start writing a design document by recording the initial ideas and then we will be thinking about the whole concept and discussing improvements")
 updated: 2026-11-29 (the files / formulas / API / drivability drafted in DESIGN_Training_Data_And_Rules.md) · 2026-11-29 (§26 the FIRST training type for management is CHECKPOINT NAVIGATION — existing objectives, the generic debrief, scripted trainees; marksmanship its own effort) · 2026-11-29 (§25 mockups W1–W4: the instructor web app) · 2026-11-29 (round 10 — the web app on Blazor WebAssembly standalone, served by the one HttpListener host, MudBlazor, shared Contracts; §24) · 2026-11-28 (round 9 — the independent review folded in: §23 WINS over every earlier section (one attempt writer, rehearsal cool-down + re-training, ProgressEvents, instructors in the web app, the training seed, credentials apart, versioning, formulas, the spool, UTC, groups, DAR, the HUD on hud.own-evaluation, one HTTP stack, personal data, slices with proofs)) · 2026-11-28 (round 8 — a debrief CONTROLLER per training type (T-50–T-52), Q-34 / Q-35 approved; §22) · 2026-11-28 (round 7 — the debrief lives in Live · ended and its replay is DAR, the station flow owns the ended phase, the frame is built on TraineeDebrief; MARKSMANSHIP moved to DESIGN_Marksmanship_Training.md (§17, §20.3–§20.4, T9–T10); §21) · 2026-11-28 (round 6 — a 15-point trace in int16 mm face-relative, the recording link optional and no rebuild from it, lanes as own clusters first and a shared world later, several trainees per station, no idle log-out, mockups T9–T10; §20.6–§20.7) · 2026-11-28 (round 5 — the station flow (TrainingFlowSystem, one flow per station, Run ▸ Self-training in the editor, a lane in a cluster), the debrief body per training type, AimedShot entities with the aim trace, aggregates-only to the service, the replay gizmo; §20) · 2026-11-28 (round 4 — the self-training mockups T1–T8, an icon on every indicator, the debrief after every run, one flat range scene; §19) · 2026-11-28 (round 3 — slice 1 is MARKSMANSHIP: the rifle device (devices §3.13g), scoring faces generalising the archery target, target types and mechanisms, the level ladder and the courses M-1–M-11, the HUD bars, validity infinite; §17–§18) · 2026-11-28 (round 2 — the user's answers: invented skill indicators, devices as the measurement channels (sensors, fake devices), training and rehearsal as separate scenarios, the training service as a standalone C# module with an HTTP API and a web app, reached by nodes through one in-process interface that hides embedded vs remote; §12–§16) · 2026-11-28 (round 1 — the user's answers: the run's end, a hashed PIN, indicators and weighted aggregation in the scenario, plan unlock rules, repetition without accumulation, HUD indicators, decay, skills by what he operates, stats and trends; §8–§11) · 2026-11-28 (first draft — the user's ideas, the inventory, the proven approach, a first model, the questions)
-current-answer: ⭐ §26 the first training type (T-108–T-112) · ⭐ §24 the web app (T-92–T-95) · ⭐ §23 the review folded in (T-55–T-73 — WINS where earlier text disagrees; §23.1 the model, §23.2 THE state machine, §23.4 slices) · §22 round 8 (T-50–T-52: a debrief controller per type) · §21 round 7 (T-46–T-49: the debrief in Live · ended, DAR, the ended phase's owner, the split) · §20 round 5 + round 6 (§20.6 lanes / stations / trainees, §20.7 mockups T9–T10) (T-26–T-38: the station flow, the debrief per type, the per-shot record, the replay gizmo) · §19 the self-training sequence + mockups (T-23–T-25) · §17 slice 1 marksmanship (T-18–T-22, the ladder, the courses, the HUD bars, the slices) · §18 round-4 questions · §12 round 2 (decisions T-10–T-17) · §13 more indicators · §14 devices as measurement channels (diagrams) · §15 the training service (diagrams) · §16 round-3 questions · §8 round 1 (decisions T-1–T-9) · §9 the indicator catalogue · §10 stats and trends · §11 round-2 questions · §0 the user's ideas · §1 what exists · §2 the proven approach · §3 the model (diagrams) · §4 the storage API · §5 the trainee station flow · §6 skill and recommendation rules (first cut) · §7 the questions with leans
+current-answer: ⭐ §19a the station screens AS TO BE BUILT (CE-4754) · ⭐ §26 the first training type (T-108–T-112) · ⭐ §24 the web app (T-92–T-95) · ⭐ §23 the review folded in (T-55–T-73 — WINS where earlier text disagrees; §23.1 the model, §23.2 THE state machine, §23.4 slices) · §22 round 8 (T-50–T-52: a debrief controller per type) · §21 round 7 (T-46–T-49: the debrief in Live · ended, DAR, the ended phase's owner, the split) · §20 round 5 + round 6 (§20.6 lanes / stations / trainees, §20.7 mockups T9–T10) (T-26–T-38: the station flow, the debrief per type, the per-shot record, the replay gizmo) · §19 the self-training sequence + mockups (T-23–T-25) · §17 slice 1 marksmanship (T-18–T-22, the ladder, the courses, the HUD bars, the slices) · §18 round-4 questions · §12 round 2 (decisions T-10–T-17) · §13 more indicators · §14 devices as measurement channels (diagrams) · §15 the training service (diagrams) · §16 round-3 questions · §8 round 1 (decisions T-1–T-9) · §9 the indicator catalogue · §10 stats and trends · §11 round-2 questions · §0 the user's ideas · §1 what exists · §2 the proven approach · §3 the model (diagrams) · §4 the storage API · §5 the trainee station flow · §6 skill and recommendation rules (first cut) · §7 the questions with leans
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §24 — §15's server-rendered HTML web app (T-92: Blazor WebAssembly) · ⛔ SUPERSEDED by §23 — T-14 + the §5 and §15 sequences (one writer: the station flow, T-55) · §6 "retakes not restricted" for rehearsals + Q-6 (T-56) · "the attempt is the one fact" (T-57) · Q-23's in-memory outbox (T-64) · T-7's event and §17.4's hud.indicators (T-68, extend hud.own-evaluation) · the state diagrams of §5, §19, §20.1, §21 (T-69: §23.2) · Q-21's Kestrel lean (T-71) · PlanStep.Area / Level and Indicator.Skill area as sources (T-61) · Q-15/Q-16/Q-17 (T-73) · T-30's "body in a shared frame" and T-48's "frame on TraineeDebrief" are SUPERSEDED by T-50 (a controller per type, shared widgets) · §3's first cut put Training / Rehearsal on the PlanStep — round 2 (T-11) moved it to the scenario (§3 is updated); §4's last rule ("one service") is detailed by §15; §11 Q-18 / Q-19 are answered by T-11 / T-13
 known-conflict: none
@@ -599,6 +599,119 @@ pass through the briefing again, so he always sees how the next run is judged be
 | T-23 | ⭐⭐ **every indicator carries an ICON**: the HUD bar, the briefing's judged list, the debrief table and the progress list all lead with it, in its colour. An `Indicator` names its icon; each measure kind gives a default (Steadiness = hand, Group size = arrows to a dot, Score = bullseye, Hits = dot in a circle, Reaction time = stopwatch, Miss bias = compass, Heart rate = heart pulse). | 🔒 user; ⭐ one icon per meaning everywhere (R-4139) |
 | T-24 | ⭐ **the debrief follows every run**: it is the station's own page, built from the attempt just recorded. A NO-GO puts the failed rows first, and an Aborted run shows the indicators without a proficiency change. | 🔒 user (*"including the debriefing at the end of each scenario"*); T-1 |
 | T-25 | ⭐ **the range is ONE generated flat scene**: a firing line with lanes and target lines at 25 / 50 / 100 … 300 m, reused by every marksmanship scenario | 🔒 user (Q-27) |
+
+## 19a. The station screens AS TO BE BUILT — CE-4754 / CE-4755 *(ui, `2026-12-01`; handoff [`HANDOFF_Coordinator_To_UI_Training_Station_Screens.md`](../../blueprints/batches/HANDOFF_Coordinator_To_UI_Training_Station_Screens.md), R-4308)*
+
+⭐ The mockups T1–T8 above are the acceptance spec (R-4138); this section names the classes that draw them, what they read, and who calls them. ⭐ **The
+screens add NO training logic** — every value is the flow's snapshot or a read of the service with the flow's session (ruling 9). §23.2 stays THE state machine.
+
+**INVENTORY (§19a):**
+- grep:
+  - `class TrainingFlow` → `Hrot.Editor/Director/TrainingFlow.cs` (684 lines), `.Episodes.cs`; `TrainingFlowSnapshot` `:33`; verbs `LogIn` `:223` · `LogOut` `:238` · `Choose` `:252/:282` · `Back` `:294` · `Start` `:302` · `GiveUp` `:526` · `CloseDebrief` `:620`.
+  - The flow reads the service only for `GetOfferAsync` (resolving a step id) `:257` and `GetBriefingAsync` `:273`. ⛔ No STATION calls `GetAreas` / `GetProgress` / `GetHistory`: a repo-wide `grep -E` finds only the implementations, their decorators (spool, offline switch, HTTP client) and the HTTP host's routes for the web app (`TrainingHttpHost.cs:151-161`).
+  - Owned by `TrainingSeats` (`EditorSubsystem.cs:472`), ticked on the SIM thread on a staged editor (`:3373` `PostToSim`).
+  - `ITrainingService` (`Hrot.Training.Contracts`, no project references).
+  - `IndicatorInfo(Id, Name, Icon, Unit, Good, Bad, Pass, Hud)` (`ServiceShapes.cs:33`) is built from the macro's `MacroIndicator` (`HeaderStepCatalog.cs:53`). The flow maps each indicator to the objective in HIS instance through `MacroTraining.Keys` → `MacroOrigin.Local` (`TrainingFlow.ReadIndicators` `:602`).
+  - ⛔ The replicated `ObjectiveStatus` carries `Value` · `Target` · `Score` · `Pass`, and NO `Good` / `Bad` / icon (`ObjectiveStatus.cs:31-97`).
+  - `hud.own-evaluation` is drawn by `PlayerHudLayer.DrawStandards` `:207` (a right-hand text box, "MY STANDARDS", LINQ per frame) from `TrainingHud.Build` (`Rules/PlayerHud.cs:83`).
+  - The precedent screen-over-flow port: `IDeployFlow` (`Hrot.Gameplay/DeployFlowView.cs:13`) drawn by `DeployScreen` (`Hrot.Presentation/Panels/DeployScreen.cs:18`).
+  - The trainee debrief: `TraineeDebriefWindow` / `TraineeDebriefViewModel` (`Windows/DebriefWindows.cs`), `TraineeDebrief.Build` (headless).
+  - `Hrot.Presentation` references `Hrot.Gameplay`, not `Hrot.Training.Contracts`; `Hrot.Editor` references both.
+- graph (`search_graph`):
+  - `.*Debrief.*(Window|Panel|View|Model)` → 14, the `TraineeDebrief*` family.
+  - `.*(DeployScreen|DeployFlowView|IDeployFlow).*` → 21, the deploy port.
+  - `.*(StationPage|TrainingPage|SelfTraining).*` → 0.
+  - ⚠ `.*TrainingFlow.*` → 0 on an index older than the merge: grep only for the flow, unconfirmed by the graph.
+- Coverage could not be checked.
+
+```mermaid
+classDiagram
+  direction LR
+  class ITrainingStation {
+    <<NEW, Hrot.Presentation — the screens' port, as IDeployFlow is the deploy screen's>>
+    +Snapshot TrainingFlowView
+    +Areas AreaOverview[]
+    +Offer Offer
+    +Briefing Briefing
+    +Progress ProgressSnapshot
+    +Debrief TraineeDebriefViewModel
+    +LogIn(id, pin) +Choose(step) +Back() +Start() +GiveUp() +CloseDebrief() +LogOut()
+  }
+  class TrainingStationScreens {
+    <<NEW, Hrot.Presentation/Panels/Training>>
+    T1 LogIn · T2 Areas · T3 Plan · T4 Briefing · T6 Debrief · T7 Progress
+    +Draw(ITrainingStation) full-viewport page, ImGui
+  }
+  class EditorTrainingStation {
+    <<NEW, Hrot.Editor/Director>>
+    adapts TrainingFlow (seat 1) + reads the service with its session
+    verbs posted to the SIM thread
+  }
+  class TrainingFlow { <<existing, Hrot.Editor>> Snapshot() · LogIn · Choose · Start · GiveUp · CloseDebrief }
+  class ITrainingService { <<existing, Contracts>> GetAreas · GetOffer · GetProgress · GetHistory }
+  class IndicatorBars {
+    <<NEW, Hrot.Presentation/Rules — pure>>
+    +Ramp(value, good, bad) colour + fill
+    +Rows(statuses, marks) IndicatorBar[] (reused buffer)
+  }
+  class PlayerHudLayer { <<existing>> hud.own-evaluation: DrawStandards → DrawBars }
+  class TraineeDebriefWindow { <<existing>> the GENERIC debrief body (T6) }
+  class PlayerGatewayStation { <<LATER — the Player's gateway seat>> }
+  ITrainingStation <|.. EditorTrainingStation
+  ITrainingStation <|.. PlayerGatewayStation
+  EditorTrainingStation --> TrainingFlow
+  EditorTrainingStation ..> ITrainingService : reads only
+  TrainingStationScreens ..> ITrainingStation
+  TrainingStationScreens ..> IndicatorBars : T2 / T6 / T7 / T8 rows
+  TrainingStationScreens ..> TraineeDebriefWindow : T6 body
+  PlayerHudLayer ..> IndicatorBars : T5
+```
+*What the picture shows that the prose hid:* the screens and the HUD share ONE bar rule (`IndicatorBars`, the T8 ramp), and the screens never touch
+`TrainingFlow` or the service directly. They depend only on the port, so the Player's gateway seat (later) draws the same screens by implementing it once.
+⭐ The adapter is the ONLY new reader of the service, and it only reads.
+
+```mermaid
+sequenceDiagram
+  participant UI as TrainingStationScreens (main thread)
+  participant St as EditorTrainingStation
+  participant F as TrainingFlow (SIM thread)
+  participant Svc as ITrainingService
+  UI->>St: LogIn(id, pin)
+  St->>F: PostToSim → LogIn
+  F->>Svc: LogInAsync (polled in Tick)
+  F-->>St: Snapshot: Choosing, Session
+  St->>Svc: GetAreasAsync / GetOfferAsync / GetProgressAsync (on entering Choosing, once per state change)
+  UI->>St: Choose(step) · Start()
+  St->>F: PostToSim → Choose / Start
+  F-->>St: Snapshot: Briefing → Loading → Running
+  Note over UI: Running ⇒ no page, the T5 bars on the HUD
+  F-->>St: Snapshot: Debriefing (Verdict, EpisodeDebrief / TraineeDebrief)
+  UI->>St: CloseDebrief() → Repeat · Next · Back
+```
+*What the picture shows that the prose hid:* the service reads happen ONCE per state change on the adapter (a task, polled), never per frame from the
+screens, and every verb crosses to the SIM thread the way the seats are ticked. ⇒ the steady-state frame allocates nothing (the hot-path rule).
+
+```mermaid
+graph TD
+  ES["EditorSubsystem.Update (main)"] -->|"PostToSim"| TS["TrainingSeats.Tick → TrainingFlow.Tick (SIM)"]
+  ES -->|"each frame, while a self-training seat 1 exists and is not Running"| SCR["TrainingStationScreens.Draw"]
+  HUD["PlayerHudLayer.Draw (every host with the HUD)"] -->|"hud.own-evaluation on"| BARS["IndicatorBars.Rows"]
+  SCR --> PORT["EditorTrainingStation : ITrainingStation"]
+  PORT --> TS
+  PL["Player host — no training flow yet"]:::later -.-> SCR
+  classDef later fill:#eee,stroke:#999,color:#666,stroke-dasharray: 4 3
+```
+*What the picture shows that the prose hid:* today ONLY the editor has a training flow (seat 1 = the editor's own station, §32 ruling). The Player draws the
+HUD bars (they read the world), but it has no screens until its gateway seat exists. That edge is dashed: it is not reached, by design, in CE-4754.
+
+| # | decision | ⭐ lean | why |
+|---|---|---|---|
+| SS-1 | where the screens live and what they read | ⭐ `Hrot.Presentation/Panels/Training`, through `ITrainingStation` (`Hrot.Presentation` gains a reference to the dependency-free `Hrot.Training.Contracts`); the editor's adapter implements it | the `IDeployFlow` / `DeployScreen` precedent; one set of screens for every host |
+| SS-2 | how the HUD bars get `Good` / `Bad` / icon | ⭐ from the scenario's evaluation MACRO (`MacroIndicator`, `hud: true`), matched to the measure in his instance by the SAME key → `MacroOrigin.Local` map the flow uses. A measure with no mark keeps today's text row | ⛔ no wire change (the replicated status has no marks); the macro file is on the NAS every node reads |
+| SS-3 | where the bars draw | ⭐ the mockup's place: top-left, one column, `ICON · name · bar · value`; `hud.own-evaluation` stays ONE element (T-68): bar rows where marks exist, text rows otherwise | 🔒 user (§19 T5); ruling 9 |
+| SS-4 | a page or a window | ⭐ a full-viewport page in every state except `Running` / `OnSite` (the 3-D view then has the station) and `Idle` of a non-self seat | the mockups are pages; the deploy screen is one |
+| SS-5 | T6 | ⭐ the debrief page wraps the EXISTING `TraineeDebriefWindow` body (GO / NO-GO / Aborted, *not observed* rows) with the mockup's header (proficiency change from `AttemptPreview`) and buttons Repeat · Watch replay · Next. The marksmanship target faces stay out (*"no targets in this course"*) | T-50 the generic controller; CE-4755 keeps the end-of-run summaries |
+| SS-6 | the regression | ⭐ frame rails per mockup state (layout measured, icons and colours asserted, a 0 B steady frame, `cs-CZ`); `tr-nav-hud`; a windowed `ui`-row scenario that logs in and picks N-1 through the screens | R-4146, R-4277 |
 
 ## 20. Round 5 — starting self-training, the debrief per training type, the per-shot record, replay gizmos *(🔒 user, `2026-11-28`)*
 
