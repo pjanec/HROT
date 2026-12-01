@@ -7,7 +7,9 @@
 #   custom stencil 1..14  (1 + class id)          -> that class; 0 (untagged, the landscape) -> the class Sky.w ("open")
 #   a class pixel: T = flat + gain * (max(0, N . sun) - sinEl), what a camera reads = eps * T + (1 - eps) * skyC   (HROT's per-pixel sun term)
 # Parameters (UHrotDpsThermal::Update): Flat0..3 / Gain0..3 / Eps0..3 (the 14 classes, 4 per vector), Sun (Unreal direction xyz, w = sin elevation),
-# Sky (x skyC, y the gain's cold end, z its hot end, w the landscape's class), Enc (x TempBase, y TempStep, z the first unit stencil).
+# Sky (x skyC, y the gain's cold end, z its hot end, w the landscape's class), Enc (x TempBase, y TempStep, z the first unit stencil),
+# Hb0..63: 16 hot-end boxes (HROT: an engine's hot end is a slab over the hull's front / rear third) - per box the centre (camera-relative cm) + its
+# deg C in w (w <= -1000 ends the list), then its three axes divided by their half extents. A tag is used only where custom depth = scene depth.
 import json, os, stat, traceback
 import unreal
 
@@ -40,10 +42,24 @@ CODE = r"""
 float flat[14] = { Flat0.x, Flat0.y, Flat0.z, Flat0.w, Flat1.x, Flat1.y, Flat1.z, Flat1.w, Flat2.x, Flat2.y, Flat2.z, Flat2.w, Flat3.x, Flat3.y };
 float gain[14] = { Gain0.x, Gain0.y, Gain0.z, Gain0.w, Gain1.x, Gain1.y, Gain1.z, Gain1.w, Gain2.x, Gain2.y, Gain2.z, Gain2.w, Gain3.x, Gain3.y };
 float eps[14]  = { Eps0.x,  Eps0.y,  Eps0.z,  Eps0.w,  Eps1.x,  Eps1.y,  Eps1.z,  Eps1.w,  Eps2.x,  Eps2.y,  Eps2.z,  Eps2.w,  Eps3.x,  Eps3.y };
+float4 hb[64] = { Hb0, Hb1, Hb2, Hb3, Hb4, Hb5, Hb6, Hb7, Hb8, Hb9, Hb10, Hb11, Hb12, Hb13, Hb14, Hb15, Hb16, Hb17, Hb18, Hb19, Hb20, Hb21, Hb22, Hb23, Hb24, Hb25, Hb26, Hb27, Hb28, Hb29, Hb30, Hb31, Hb32, Hb33, Hb34, Hb35, Hb36, Hb37, Hb38, Hb39, Hb40, Hb41, Hb42, Hb43, Hb44, Hb45, Hb46, Hb47, Hb48, Hb49, Hb50, Hb51, Hb52, Hb53, Hb54, Hb55, Hb56, Hb57, Hb58, Hb59, Hb60, Hb61, Hb62, Hb63 };
 float s = round(Stencil);
+// a tag counts only where its own surface is what the camera sees (custom depth is drawn regardless of what stands in front)
+if (CustomDepth > Depth * 1.002 + 5.0) s = 0.0;
 float T;
 if (Depth > 5000000.0) { T = Sky.x; }
-else if (s >= Enc.z) { T = Enc.x + (s - Enc.z) * Enc.y; }
+else if (s >= Enc.z)
+{
+    T = Enc.x + (s - Enc.z) * Enc.y;
+    // HROT's hot end: an engine's front / rear third of the hull (oriented boxes, camera-relative cm: centre + T, then the 3 axes / half extent)
+    for (int b = 0; b < 16; b++)
+    {
+        float4 C = hb[4 * b];
+        if (C.w <= -1000.0) break;
+        float3 d = P - C.xyz;
+        if (abs(dot(d, hb[4 * b + 1].xyz)) <= 1.0 && abs(dot(d, hb[4 * b + 2].xyz)) <= 1.0 && abs(dot(d, hb[4 * b + 3].xyz)) <= 1.0) { T = C.w; break; }
+    }
+}
 else
 {
     int c = s >= 1.0 ? (int)s - 1 : (int)Sky.w;
@@ -55,7 +71,7 @@ float g = saturate((T - Sky.y) / max(0.001, Sky.z - Sky.y));
 return float3(g, g, g);
 """
 
-VECTORS = [f"Flat{k}" for k in range(4)] + [f"Gain{k}" for k in range(4)] + [f"Eps{k}" for k in range(4)] + ["Sun", "Sky", "Enc"]
+VECTORS = [f"Flat{k}" for k in range(4)] + [f"Gain{k}" for k in range(4)] + [f"Eps{k}" for k in range(4)] + ["Sun", "Sky", "Enc"] + [f"Hb{i}" for i in range(64)]
 
 
 def make():
@@ -75,6 +91,11 @@ def make():
     normal = tex(("PPI_WORLD_NORMAL",), -400)
     depth = tex(("PPI_SCENE_DEPTH",), -250)
     stencil = tex(("PPI_CUSTOM_STENCIL",), -100)
+    cdepth = tex(("PPI_CUSTOM_DEPTH",), 50)
+    cmask = E(unreal.MaterialExpressionComponentMask, -1000, 50); prop(cmask, "r", True); prop(cmask, "g", False); prop(cmask, "b", False); prop(cmask, "a", False)
+    R["customDepth"] = MEL.connect_material_expressions(cdepth, "Color", cmask, "")
+    wpos = E(unreal.MaterialExpressionWorldPosition, -1200, 200)
+    prop(wpos, "world_position_shader_offset", enum(unreal.WorldPositionIncludedOffsets, "WPT_CAMERA_RELATIVE", "WPT_CAMERA_RELATIVE_WORLD_POSITION"))
     nmask = E(unreal.MaterialExpressionComponentMask, -1000, -400); prop(nmask, "r", True); prop(nmask, "g", True); prop(nmask, "b", True); prop(nmask, "a", False)
     dmask = E(unreal.MaterialExpressionComponentMask, -1000, -250); prop(dmask, "r", True); prop(dmask, "g", False); prop(dmask, "b", False); prop(dmask, "a", False)
     smask = E(unreal.MaterialExpressionComponentMask, -1000, -100); prop(smask, "r", True); prop(smask, "g", False); prop(smask, "b", False); prop(smask, "a", False)
@@ -86,15 +107,17 @@ def make():
     prop(c, "code", CODE)
     prop(c, "output_type", enum(unreal.CustomMaterialOutputType, "CMOT_FLOAT3"))
     prop(c, "description", "HrotThermal")
-    names = ["N", "Depth", "Stencil"] + VECTORS
+    names = ["N", "Depth", "Stencil", "CustomDepth", "P"] + VECTORS
     ins = []
     for n in names:
         ci = unreal.CustomInput(); ci.set_editor_property("input_name", n); ins.append(ci)
     prop(c, "inputs", ins)
-    ok = [MEL.connect_material_expressions(nmask, "", c, "N"), MEL.connect_material_expressions(dmask, "", c, "Depth"), MEL.connect_material_expressions(smask, "", c, "Stencil")]
+    ok = [MEL.connect_material_expressions(nmask, "", c, "N"), MEL.connect_material_expressions(dmask, "", c, "Depth"), MEL.connect_material_expressions(smask, "", c, "Stencil"),
+          MEL.connect_material_expressions(cmask, "", c, "CustomDepth"), MEL.connect_material_expressions(wpos, "", c, "P")]
     for i, n in enumerate(VECTORS):
-        p = E(unreal.MaterialExpressionVectorParameter, -900, 50 + 60 * i)
+        p = E(unreal.MaterialExpressionVectorParameter, -900, 300 + 60 * i)
         prop(p, "parameter_name", n)
+        if n.startswith("Hb") and int(n[2:]) % 4 == 0: prop(p, "default_value", unreal.LinearColor(0.0, 0.0, 0.0, -2000.0))   # no box
         ok.append(MEL.connect_material_expressions(p, "RGBA", c, n))   # RGBA: all four (the default output is RGB)
     R["inputsConnected"] = ok
     R["emissive"] = MEL.connect_material_property(c, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)

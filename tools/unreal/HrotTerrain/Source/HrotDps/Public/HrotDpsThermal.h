@@ -62,6 +62,10 @@ private:
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Mid;
 	TMap<TWeakObjectPtr<class UPrimitiveComponent>, uint8> Tagged;   // what we turned on (turned off again when thermal ends)
 	double LastLog = -100;
+	/** HROT's hot end: per engine unit an oriented box over the hull's front / rear third (Unreal world) at its hot-end deg C; the nearest 16 go to the shader */
+	struct FHotBox { FVector Centre = FVector::ZeroVector; FVector Axis[3]; double Half[3] = { 1, 1, 1 }; float C = 0; double Dist = 0; };
+	TArray<FHotBox> HotBoxes;
+	int32 BarrelParts = 0;
 	void TagStatic();
 	void Untag();
 	void TagUnits();

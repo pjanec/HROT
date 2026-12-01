@@ -15,6 +15,10 @@
 #include "UObject/SoftObjectPath.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformTime.h"
+#include "HrotVehicle.h"
+#include "HrotPersonAnimInstance.h"
+#include "GameFramework/PlayerController.h"
+#include "Camera/PlayerCameraManager.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogHrotThermal, Log, All);
 
@@ -216,7 +220,7 @@ void UHrotDpsThermal::TagUnits()
 	UHrotDpsWorld* W = UHrotDpsWorld::Get(this);
 	if (!W) return;
 	const double Now = W->SimNow();
-	UnitC.Reset();
+	UnitC.Reset(); HotBoxes.Reset(); BarrelParts = 0;
 	static const TArray<HrotThermal::FFireSpot> NoFire;
 	for (int32 Id : W->EntityIds())
 	{
@@ -225,6 +229,7 @@ void UHrotDpsThermal::TagUnits()
 		int64 Type = 0; FVector3d V = FVector3d::ZeroVector; bool bBurning = false;
 		if (!W->ThermalFacts(Id, Type, V, bBurning)) continue;
 		float C = Scene.AirC;   // a unit with no ThermalType: the air
+		float BarrelC = C, HotC = C;
 		const HrotThermal::FType* T = Types.Find(Type);
 		const HrotThermal::FDrivers* D = Drivers.Find(Id);
 		if (T)
@@ -233,21 +238,52 @@ void UHrotDpsThermal::TagUnits()
 			const TArray<HrotThermal::FFireSpot>* F = Fires.Find(Id);
 			const HrotThermal::FUnitC U = HrotThermal::Unit(Model, *T, D ? *D : NoDrivers, float(FVector2d(V.X, V.Y).Size()), Now, F ? *F : NoFire, Scene);
 			UnitC.Add(Id, U);
-			C = U.Body;
+			C = U.Body; BarrelC = U.Barrel; HotC = U.HotEnd;
 		}
-		if (bBurning) C = float(Model.FireC);
-		const uint8 St = StencilOfTemp(C);
+		if (bBurning) C = BarrelC = HotC = float(Model.FireC);
+		const uint8 St = StencilOfTemp(C), StBarrel = StencilOfTemp(BarrelC);
+		// the barrel (HROT: BarrelHeat x 120 K above the body): a vehicle kit's gun parts (under its Gun), a man's weapon in the hand
+		const AHrotVehicle* Veh = Cast<AHrotVehicle>(A);
+		const USceneComponent* GunRoot = Veh ? Veh->Gun.Get() : nullptr;
+		const UHrotPersonState* Person = A->FindComponentByClass<UHrotPersonState>();
+		const UMeshComponent* Weapon = Person ? Person->GetWeaponComponent() : nullptr;
 		TArray<UPrimitiveComponent*> Prims; A->GetComponents(Prims, true);
 		TArray<AActor*> Att; A->GetAttachedActors(Att, true, true);
 		for (AActor* X : Att) { TArray<UPrimitiveComponent*> More; X->GetComponents(More, true); Prims.Append(More); }
 		for (UPrimitiveComponent* P : Prims)
 		{
 			if (!P || !P->IsVisible()) continue;
+			const bool bBarrel = (Weapon && P == Weapon) || (GunRoot && P->IsAttachedTo(GunRoot));
+			const uint8 S = bBarrel ? StBarrel : St;
+			if (bBarrel) ++BarrelParts;
 			uint8* Was = Tagged.Find(P);
-			if (Was && *Was == St) continue;
+			if (Was && *Was == S) continue;
 			if (!Was) P->SetRenderCustomDepth(true);
-			P->SetCustomDepthStencilValue(St);
-			Tagged.Add(P, St);
+			P->SetCustomDepthStencilValue(S);
+			Tagged.Add(P, S);
+		}
+		// the hot end (HROT: a slab over the hull's front / rear third, SourceHeat x 60 K above the hull): the hull's parts only (not the turret, not the gun)
+		if (Veh && T && T->bHasPowerPlant && (T->HotEnd == 1 || T->HotEnd == 2) && HotC > C + 0.25f)
+		{
+			const USceneComponent* TurretRoot = Veh->Turret.Get();
+			const FTransform ActorT = A->GetActorTransform();
+			FBox Local(ForceInit);
+			for (UPrimitiveComponent* P : Prims)
+				if (P && P->IsVisible() && P->GetOwner() == A && !(GunRoot && P->IsAttachedTo(GunRoot)) && !(TurretRoot && P->IsAttachedTo(TurretRoot)))
+					Local += P->CalcBounds(P->GetComponentTransform().GetRelativeTransform(ActorT)).GetBox();
+			if (Local.IsValid)
+			{
+				const double L = Local.Max.X - Local.Min.X;
+				const double X0 = T->HotEnd == 1 ? Local.Max.X - L / 3.0 : Local.Min.X, X1 = T->HotEnd == 1 ? Local.Max.X : Local.Min.X + L / 3.0;   // HotEnd: 1 front, 2 rear
+				FHotBox B;
+				B.Centre = ActorT.TransformPosition(FVector((X0 + X1) * 0.5, Local.GetCenter().Y, Local.GetCenter().Z));
+				const FQuat Q = ActorT.GetRotation();
+				B.Axis[0] = Q.GetAxisX(); B.Axis[1] = Q.GetAxisY(); B.Axis[2] = Q.GetAxisZ();
+				const FVector Sc = ActorT.GetScale3D().GetAbs();
+				B.Half[0] = (X1 - X0) * 0.5 * Sc.X * 1.03; B.Half[1] = Local.GetExtent().Y * Sc.Y * 1.03; B.Half[2] = Local.GetExtent().Z * Sc.Z * 1.03;
+				B.C = HotC;
+				HotBoxes.Add(B);
+			}
 		}
 	}
 }
@@ -277,6 +313,23 @@ void UHrotDpsThermal::Update()
 	// our gain (R-146): the window from the sky-ish cold to well above the air; the landscape's class is HROT's "open" surface
 	const float Lo = Scene.AirC - 15.f, Hi = Scene.AirC + 25.f;
 	Mid->SetVectorParameterValue(TEXT("Sky"), FLinearColor(Scene.SkyC, Lo, Hi, float(Model.ClassOfSurface(TEXT("open")))));
+	// the hot ends: the 16 nearest the camera, camera-relative (the shader's world position is camera-relative)
+	FVector Cam = FVector::ZeroVector;
+	if (APlayerController* PC = GetWorld()->GetFirstPlayerController(); PC && PC->PlayerCameraManager) Cam = PC->PlayerCameraManager->GetCameraLocation();
+	for (FHotBox& B : HotBoxes) B.Dist = FVector::DistSquared(B.Centre, Cam);
+	HotBoxes.Sort([](const FHotBox& X, const FHotBox& Y) { return X.Dist < Y.Dist; });
+	for (int32 I = 0; I < 16; ++I)
+	{
+		const bool bHas = HotBoxes.IsValidIndex(I);
+		const FHotBox* B = bHas ? &HotBoxes[I] : nullptr;
+		const FVector C = bHas ? B->Centre - Cam : FVector::ZeroVector;
+		Mid->SetVectorParameterValue(FName(*FString::Printf(TEXT("Hb%d"), 4 * I)), FLinearColor(float(C.X), float(C.Y), float(C.Z), bHas ? B->C : -2000.f));
+		for (int32 K = 0; K < 3; ++K)
+		{
+			const FVector Ax = bHas ? B->Axis[K] / FMath::Max(1.0, B->Half[K]) : FVector::ZeroVector;
+			Mid->SetVectorParameterValue(FName(*FString::Printf(TEXT("Hb%d"), 4 * I + 1 + K)), FLinearColor(float(Ax.X), float(Ax.Y), float(Ax.Z), 0.f));
+		}
+	}
 	Mid->SetVectorParameterValue(TEXT("Enc"), FLinearColor(HrotThermalEnc::TempBase, HrotThermalEnc::TempStep, float(HrotThermalEnc::UnitStencil0), 0.f));
 	if (FPlatformTime::Seconds() - LastLog > 10.0) { LastLog = FPlatformTime::Seconds(); UE_LOG(LogHrotThermal, Display, TEXT("%s"), *Describe()); }
 }
@@ -286,8 +339,8 @@ FString UHrotDpsThermal::Describe() const
 	FString U;
 	int32 K = 0;
 	for (const TPair<int32, HrotThermal::FUnitC>& It : UnitC) if (K++ < 8) U += FString::Printf(TEXT(" %d %.1f/%.1f/%.1f"), It.Key, It.Value.Body, It.Value.HotEnd, It.Value.Barrel);
-	return FString::Printf(TEXT("thermal %s: air %.1f sky %.1f open %.1f road %.1f water %.1f hull %.1f; %d units (%d with a type):%s"), bOn ? TEXT("on") : TEXT("off"),
-		Scene.AirC, Scene.SkyC, Scene.ApparentC[9], Scene.ApparentC[0], Scene.ApparentC[11], Scene.HullC(), UnitC.Num(), Types.Num(), *U);
+	return FString::Printf(TEXT("thermal %s: air %.1f sky %.1f open %.1f road %.1f water %.1f hull %.1f; %d units (%d with a type), %d hot ends, %d barrel parts:%s"), bOn ? TEXT("on") : TEXT("off"),
+		Scene.AirC, Scene.SkyC, Scene.ApparentC[9], Scene.ApparentC[0], Scene.ApparentC[11], Scene.HullC(), UnitC.Num(), Types.Num(), HotBoxes.Num(), BarrelParts, *U);
 }
 
 void UHrotDpsThermal::Tick(float)
