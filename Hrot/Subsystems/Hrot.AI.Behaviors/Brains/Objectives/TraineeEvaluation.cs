@@ -13,9 +13,12 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
     /// </summary>
     public static class TraineeEvaluation
     {
+        /// <summary>⭐ CE-4745 (§45) — the reasons a life's instance closes with besides the caller's own ("left", "station lost"): his man died; his next man took over (<c>onDeath: continue</c>).</summary>
+        public const string Died = "died", Respawned = "respawned";
+
         /// <summary>
         /// Closes the evaluation instance(s) <c>MemberEvaluation</c> inserted for <paramref name="traineeMan"/> — through §28's <see cref="InstanceClose.Close"/> (nested instances close with it).
-        /// <b>Serial callers only</b> (it writes another entity): never from inside a per-entity phase. Returns false when he has no instance (or no stable id).
+        /// An instance already closing or ended is left as it is (the first reason stands). <b>Serial callers only</b> (it writes another entity): never from inside a per-entity phase. Returns false when he has no instance (or no stable id).
         /// <para>⚠ The instance is found by its ARGS, not by re-deriving its GUID: the derived id includes the tick of the insertion (<see cref="Verbs.MacroInsertion.Request"/>), which this
         /// call cannot know. An instance of this man is a <see cref="MacroInstance"/> whose <c>subject</c> arg is his <see cref="EntityGuid"/> — exactly what MemberEvaluation passes.</para>
         /// </summary>
@@ -31,6 +34,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             foreach (var e in instances)
             {
                 if (!ArgSubjectIs(((Fdp.ModuleHost.Abstractions.ISimulationView)world).GetManagedComponentRO<MacroInstance>(e).ArgsJson, subject)) continue;
+                if (world.IsComponentTypeRegistered<EvaluationClose>() && world.HasComponent<EvaluationClose>(e) && world.GetComponentRO<EvaluationClose>(e).Phase != ExercisePhase.Running) continue;   // ⭐ CE-4745: already closing / ended — its reason and time stand
                 InstanceClose.Close(world, e, (SimInstant)now, reason);
                 closed = true;
             }

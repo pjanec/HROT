@@ -632,5 +632,199 @@ namespace Hrot.SimHost.Tests
             Assert.False(Hrot.AI.Behaviors.Brains.Objectives.TraineeEvaluation.CloseFor(w.Repo, bot, "x"));   // no instance of his
             Assert.False(w.Repo.HasComponent<EvaluationClose>(i2));
         }
+
+        // ───────────── ⭐ CE-4745 (📄 data-and-rules §45, TDR-11) — a trainee's DEATH: onDeath fail | continue, members keyed by the CHECK-IN ─────────────
+
+        private static string DeathParams(string members, string onDeath) => $"{{\"library\":\"{EvalLibrary}\",\"members\":\"{members}\",\"onDeath\":\"{onDeath}\"}}";
+
+        /// <summary>B-1 — <c>onDeath</c> belongs to the trainee modes: a roster / side / absent <c>members</c> refuses it (SR-72 keeps a casualty's instance). 🔴 Red-proof: the members check dropped ⇒ no problem ⇒ red.</summary>
+        [Fact]
+        public void OnDeath_RefusedWithRoster()
+        {
+            foreach (var members in new[] { "roster", "side", "" })
+                Assert.Contains(Hrot.AI.Behaviors.Brains.Objectives.MemberEvaluationBehavior.Validate(DeathParams(members, "fail")), p => p.Contains("onDeath"));
+            Assert.Empty(Hrot.AI.Behaviors.Brains.Objectives.MemberEvaluationBehavior.Validate(DeathParams("trainees", "fail")));
+            Assert.Empty(Hrot.AI.Behaviors.Brains.Objectives.MemberEvaluationBehavior.Validate(DeathParams("site", "continue")));
+        }
+
+        /// <summary>B-1 — an unknown <c>onDeath</c> value is a parse problem naming both values.</summary>
+        [Fact]
+        public void OnDeath_UnknownValueRefused()
+        {
+            Assert.Contains(Hrot.AI.Behaviors.Brains.Objectives.MemberEvaluationBehavior.Validate(DeathParams("site", "ignore")), p => p.Contains("'fail' or 'continue'"));
+        }
+
+        private static Entity LifeMan(ObjWorld w, Vector3 at, string key, Entity site, string checkIn = "")
+        {
+            var e = TraineeMan(w, at, key);
+            w.Repo.SetComponent(e, new Hrot.Common.TraineeOf { TraineeKey = new FixedString64(key), CheckIn = new FixedString32(checkIn), Site = new EntityRef(w.Net(site)) });
+            w.Repo.AddComponent(e, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 100f });
+            return e;
+        }
+
+        private static void Kill(ObjWorld w, Entity man) => w.Repo.GetComponentRW<Fdp.Toolkit.Combat.Components.Health>(man).Current = 0f;
+
+        /// <summary>The creating node's part: builds the instance entity for the request that was made for <paramref name="man"/> (its args hold his guid).</summary>
+        private static Entity InstanceOfMan(ObjWorld w, Entity man)
+        {
+            var req = w.Created.Single(r => ArgsOf(r)["subject"]!.GetValue<string>() == GuidOf(w, man).ToString("D"));
+            var e = w.Repo.CreateEntity();
+            w.Repo.AddComponent(e, new NetworkIdentity { Value = 700 + e.Index });
+            foreach (var c in req.InitialComponents!)
+                if (c is MacroInstance mi) w.Repo.SetManagedComponent(e, mi); else if (c is EntityGuid g) w.Repo.AddComponent(e, g);
+            return e;
+        }
+
+        private static Entity DeathEvaluation(ObjWorld w, int siteNet, string onDeath)
+        {
+            var e = w.Objective("MemberEvaluation", $"{{\"common\":{{\"title\":\"E\"}},\"library\":\"{EvalLibrary}\",\"members\":\"site\",\"onDeath\":\"{onDeath}\"}}");
+            w.Repo.AddComponent(e, new EntityGuid(Guid.NewGuid()));
+            if (!w.Repo.IsComponentTypeRegistered<EpisodeTag>()) w.Repo.RegisterComponent<EpisodeTag>();
+            w.Repo.AddComponent(e, new EpisodeTag { EpisodeId = EpisodeId.NewId(), SiteNetworkId = siteNet });
+            return e;
+        }
+
+        /// <summary>B-2 — onDeath fail: ONE trainee killed ⇒ HIS instance closes "died", the other trainee's stays Running. 🔴 Red-proof: the death close dropped ⇒ his instance has no close ⇒ red.</summary>
+        [Fact]
+        public void SiteMembers_Death_Fail_ClosesOnlyHisInstance()
+        {
+            var w = EvalWorld(Lib("Default"));
+            var site = Soldier(w, new Vector3(100, 0, 0));
+            var a = LifeMan(w, new Vector3(101, 0, 0), "a", site, "ci-a"); var b = LifeMan(w, new Vector3(102, 0, 0), "b", site, "ci-b");
+            DeathEvaluation(w, w.Net(site), "fail");
+            w.Run(3);
+            Assert.Equal(2, w.Created.Count);
+            var ia = InstanceOfMan(w, a); var ib = InstanceOfMan(w, b);
+            w.Run(2);
+            Assert.False(w.Repo.HasComponent<EvaluationClose>(ia));      // alive: nothing
+            Kill(w, a);
+            w.Run(3);
+            Assert.Equal(ExercisePhase.Closing, w.Repo.GetComponentRO<EvaluationClose>(ia).Phase);
+            Assert.Equal(Hrot.AI.Behaviors.Brains.Objectives.TraineeEvaluation.Died, w.Repo.GetComponentRO<EvaluationClose>(ia).Reason.ToString());
+            Assert.False(w.Repo.HasComponent<EvaluationClose>(ib));
+        }
+
+        /// <summary>B-2 — onDeath fail: his respawned man (a NEW man, the SAME check-in) is not served again in this course. 🔴 Red-proof: keyed by the man's net id ⇒ the new man is served ⇒ red.</summary>
+        [Fact]
+        public void SiteMembers_Death_Fail_RespawnNotServedAgain()
+        {
+            var w = EvalWorld(Lib("Default"));
+            var site = Soldier(w, new Vector3(100, 0, 0));
+            var a = LifeMan(w, new Vector3(101, 0, 0), "a", site, "ci-a");
+            DeathEvaluation(w, w.Net(site), "fail");
+            w.Run(3);
+            Assert.Single(w.Created);
+            InstanceOfMan(w, a);
+            Kill(w, a); w.Run(3);
+            LifeMan(w, new Vector3(101, 0, 0), "a", site, "ci-a");     // the server's respawn: a new man of his check-in
+            w.Run(4);
+            Assert.Single(w.Created);
+        }
+
+        /// <summary>B-2 — onDeath continue: his life stays open at the death; when his next man stands there the old instance closes "respawned" and the new man gets his OWN. 🔴 Red-proof: the old close skipped ⇒ it stays Running ⇒ red.</summary>
+        [Fact]
+        public void SiteMembers_Death_Continue_NewLife_OldClosedRespawned()
+        {
+            var w = EvalWorld(Lib("Default"));
+            var site = Soldier(w, new Vector3(100, 0, 0));
+            var a = LifeMan(w, new Vector3(101, 0, 0), "a", site, "ci-a");
+            DeathEvaluation(w, w.Net(site), "continue");
+            w.Run(3);
+            var ia = InstanceOfMan(w, a);
+            Kill(w, a); w.Run(3);
+            Assert.False(w.Repo.HasComponent<EvaluationClose>(ia));      // continue: his life stays open
+            Assert.Single(w.Created);
+            var a2 = LifeMan(w, new Vector3(101, 0, 0), "a", site, "ci-a");
+            w.Run(3);
+            Assert.Equal(Hrot.AI.Behaviors.Brains.Objectives.TraineeEvaluation.Respawned, w.Repo.GetComponentRO<EvaluationClose>(ia).Reason.ToString());
+            Assert.Equal(2, w.Created.Count);
+            Assert.Equal(GuidOf(w, a2).ToString("D"), ArgsOf(w.Created[1])["subject"]!.GetValue<string>());
+            w.Run(4);
+            Assert.Equal(2, w.Created.Count);                           // and he is served once
+        }
+
+        /// <summary>B-2 — a corpse is never a member: a dead trainee nobody served is skipped (the living one is served). 🔴 Red-proof: the alive check dropped ⇒ the corpse is served ⇒ red.</summary>
+        [Fact]
+        public void SiteMembers_Corpse_NeverServed()
+        {
+            var w = EvalWorld(Lib("Default"));
+            var site = Soldier(w, new Vector3(100, 0, 0));
+            var corpse = LifeMan(w, new Vector3(101, 0, 0), "dead", site, "ci-dead"); Kill(w, corpse);
+            var live = LifeMan(w, new Vector3(102, 0, 0), "live", site, "ci-live");
+            DeathEvaluation(w, w.Net(site), "continue");
+            w.Run(4);
+            Assert.Equal(GuidOf(w, live).ToString("D"), ArgsOf(Assert.Single(w.Created))["subject"]!.GetValue<string>());
+        }
+
+        /// <summary>B-2 — a man with NO check-in is keyed by his net id: two of them are two members, a third arriving is a third (never "the same check-in"). 🔴 Red-proof: every empty check-in one key ⇒ one member ⇒ red.</summary>
+        [Fact]
+        public void SiteMembers_EmptyCheckIn_KeysByMan()
+        {
+            var w = EvalWorld(Lib("Default"));
+            var site = Soldier(w, new Vector3(100, 0, 0));
+            LifeMan(w, new Vector3(101, 0, 0), "a", site); LifeMan(w, new Vector3(102, 0, 0), "b", site);
+            DeathEvaluation(w, w.Net(site), "fail");
+            w.Run(3);
+            Assert.Equal(2, w.Created.Count);
+            LifeMan(w, new Vector3(103, 0, 0), "c", site);
+            w.Run(3);
+            Assert.Equal(3, w.Created.Count);
+        }
+
+        /// <summary>⭐ HOT PATH — a course with a dead (served, onDeath continue) trainee beside a living one costs no more per steady tick than the same course with both living: the death bookkeeping allocates 0 B.</summary>
+        [Fact]
+        public void SiteMembers_DeadServed_SteadyTick_ZeroAlloc()
+        {
+            long Measure(bool kill)
+            {
+                var w = EvalWorld(Lib("Default"));
+                var site = Soldier(w, new Vector3(100, 0, 0));
+                var a = LifeMan(w, new Vector3(101, 0, 0), "a", site, "ci-a"); LifeMan(w, new Vector3(102, 0, 0), "b", site, "ci-b");
+                DeathEvaluation(w, w.Net(site), "continue");
+                w.Run(3);
+                if (kill) Kill(w, a);
+                w.Run(25);                                            // warm: the buffers grow here, never later
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                w.Run(50);
+                return GC.GetAllocatedBytesForCurrentThread() - before;
+            }
+            Assert.True(Measure(kill: true) <= Measure(kill: false), "a dead served man must add no allocation to a steady tick");
+        }
+
+        /// <summary>B-3 — closing a life twice keeps the FIRST reason and time ("died", then the course's stop must not rewrite it). 🔴 Red-proof: the already-closing guard dropped (CloseFor and the instance close) ⇒ the reason is the second ⇒ red.</summary>
+        [Fact]
+        public void CloseFor_AlreadyClosing_KeepsReasonAndTime()
+        {
+            var w = EvalWorld(Lib("Default"));
+            var site = Soldier(w, new Vector3(100, 0, 0));
+            var a = LifeMan(w, new Vector3(101, 0, 0), "a", site, "ci-a");
+            DeathEvaluation(w, w.Net(site), "fail");
+            w.Run(3);
+            var ia = InstanceOfMan(w, a);
+            Assert.True(Hrot.AI.Behaviors.Brains.Objectives.TraineeEvaluation.CloseFor(w.Repo, a, "died"));
+            var first = w.Repo.GetComponentRO<EvaluationClose>(ia);
+            w.Run(2);
+            Hrot.AI.Behaviors.Brains.Objectives.TraineeEvaluation.CloseFor(w.Repo, a, "stopped");
+            var after = w.Repo.GetComponentRO<EvaluationClose>(ia);
+            Assert.Equal("died", after.Reason.ToString());
+            Assert.Equal(first.AtSimTime, after.AtSimTime);
+        }
+
+        /// <summary>
+        /// B-2 (§45) — a SITE course keeps its verdict OPEN while it runs: its members may still ARRIVE (a death's next man, a re-check-in, a late joiner), so the one member it has finishing does not settle the course. Here its only member root
+        /// is Achieved at once; the course stays Active (a plain evaluation settles Achieved). 🔴 Red-proof: <c>holdOpen</c> dropped from the member evaluation's aggregate ⇒ the course settles Achieved ⇒ red.
+        /// </summary>
+        [Fact]
+        public void SiteMembers_CourseStaysOpen_WhileItsOnlyMemberIsFinal()
+        {
+            var w = EvalWorld(Lib("Default"));
+            var site = Soldier(w, new Vector3(100, 0, 0));
+            var a = LifeMan(w, new Vector3(1, 1, 0), "a", site, "ci-a");
+            var eval = DeathEvaluation(w, w.Net(site), "fail");
+            var member = w.Objective("ReachArea", $"{{\"common\":{{\"title\":\"S\",\"subject\":{w.Net(a)},\"parent\":{w.Net(eval)}}},\"area\":{{\"circle\":{{\"center\":[0,0,0],\"radius\":15}}}}}}");
+            w.Run(6);
+            Assert.Equal(ObjectiveState.Achieved, w.S(member).State);
+            Assert.Equal(ObjectiveState.Active, w.S(eval).State);
+        }
     }
 }

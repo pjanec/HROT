@@ -9,6 +9,7 @@ using Fdp.Toolkit.Replication.Components;
 using Fdp.Toolkit.Scenario;
 using Fdp.Toolkit.ScenarioRules;
 using Hrot.AI.Behaviors.Brains.Objectives;
+using Hrot.Gameplay;
 using Hrot.Training;
 using Hrot.Training.Contracts;
 using Hrot.Training.Hosting;
@@ -17,7 +18,7 @@ using Hrot.UI.Common.Rules;
 namespace Hrot.Editor.Director
 {
     /// <summary>⭐ CE-4776 (§43 OS-3 / OS-6) — one episode attempt of the man on the site, as the flow shows it: the episode, its run, its attempt, where it stands, how it ended, and (CE-4746) the member instance it is bound to.</summary>
-    public sealed record TrainingEpisodeInfo(Guid EpisodeId, string Course, string RunId, string AttemptId, string Phase, bool Recorded, string Outcome, double Score, int InstanceNet = 0);
+    public sealed record TrainingEpisodeInfo(Guid EpisodeId, string Course, string RunId, string AttemptId, string Phase, bool Recorded, string Outcome, double Score, int InstanceNet = 0, int Lives = 1, bool Died = false);
 
     /// <summary>
     /// ⭐⭐⭐ CE-4776 (📄 docs/designs/training/DESIGN_Training_Data_And_Rules.md §43 OS-3, OS-5, OS-6) — the flow's EPISODE path. A check-in whose spawn point has a site spawns his man ONCE and the flow stays
@@ -35,7 +36,7 @@ namespace Hrot.Editor.Director
 
         private sealed class EpisodeAttempt
         {
-            public int InstanceNet; public Guid EpisodeId; public string Course = "", MemberMacro = "", RunId = "", AttemptId = "";
+            public int InstanceNet, ManNet, Lives = 1; public bool Died; public Guid EpisodeId; public string Course = "", MemberMacro = "", RunId = "", AttemptId = "";
             public RunStamp Stamp = null!; public StepRef? Step; public bool StartAsked, Started, Recorded, PreviewAsked, PreviewDone;
             public double SimStart; public DateTime StartedUtc; public EpPhase Phase;
             public AttemptDraft? Draft, Provisional; public double? JoinedAt;   // ⭐ CE-4744: set when he joined a course that was already running
@@ -75,7 +76,7 @@ namespace Hrot.Editor.Director
         public int EpisodesSeen { get; private set; }
 
         private static TrainingEpisodeInfo InfoOf(EpisodeAttempt e) =>
-            new(e.EpisodeId, e.Course, e.RunId, e.AttemptId, e.Phase.ToString(), e.Recorded, e.Outcome, e.Score, e.InstanceNet);
+            new(e.EpisodeId, e.Course, e.RunId, e.AttemptId, e.Phase.ToString(), e.Recorded, e.Outcome, e.Score, e.InstanceNet, e.Lives, e.Died);
 
         private void ResetEpisodes()
         {
@@ -87,6 +88,7 @@ namespace Hrot.Editor.Director
 
         private void TickOnSite()
         {
+            if (WatchHisLife()) return;   // the flow left the site to get him a new man
             var world = _env.World();
             if (world is null || !world.IsComponentTypeRegistered<EpisodeTag>()) return;   // OnSite waits, episode or none (the refusal after the end reads ExerciseResult only)
             if (_manSubject.Length == 0) _manSubject = ManSubject(world);
@@ -114,10 +116,36 @@ namespace Hrot.Editor.Director
             return true;
         }
 
-        /// <summary>⭐ CE-4746 B-2 — the ONE re-attach of a Running attempt to the member instance the world now holds (§45 B-5 reuses it): the attempt id, the stamp and the service's StartAttempt stay.</summary>
-        private static void Rebind(EpisodeAttempt ep, int instanceNet)
+        /// <summary>
+        /// ⭐ CE-4746 B-2 / CE-4745 B-5 — the ONE re-attach of a Running attempt to the member instance the world now holds: the attempt id, the stamp and the service's StartAttempt stay. <paramref name="newMan"/> ≠ his man
+        /// of this attempt ⇒ a NEW LIFE (§45, <c>onDeath: continue</c>): the attempt follows his next man, the dead one no longer counts against it.
+        /// </summary>
+        private static void Rebind(EpisodeAttempt ep, int instanceNet, int newMan = 0)
         {
             ep.InstanceNet = instanceNet; ep.WorldMoved = false; ep.DetachedAtSim = -1d;
+            if (newMan != 0 && newMan != ep.ManNet) { ep.ManNet = newMan; ep.Lives++; ep.Died = false; ep.Provisional = null; }
+        }
+
+        /// <summary>
+        /// ⭐ CE-4745 B-4 (§45) — his man's life: the seat reads Dead ⇒ every Running attempt is marked <c>Died</c>; then Choosing again (the server's respawn delay passed) ⇒ the flow asks for a NEW man on the SAME check-in
+        /// (the server stamps his <c>TraineeOf</c>) and goes back to the site without touching the attempts. A check-out is not a death: only a seat that went through Dead respawns.
+        /// </summary>
+        private bool WatchHisLife()
+        {
+            var sf = _seat.Flow;
+            if (sf.State == DeployFlowState.Dead)
+            {
+                if (_sawDead) return false;
+                _sawDead = true;
+                for (int i = 0; i < _episodes.Count; i++) if (_episodes[i].Phase == EpPhase.Running) _episodes[i].Died = true;
+            }
+            else if (_sawDead && sf.State == DeployFlowState.Choosing && _now() >= _respawnRetryAt)
+            {
+                _manSubject = ""; _requested = false; _sawRequesting = false; _respawning = true;
+                State = TrainingFlowState.Spawning;
+                return true;
+            }
+            return false;
         }
 
         private EpisodeAttempt? AttemptOf(Guid episodeId)
@@ -144,10 +172,11 @@ namespace Hrot.Editor.Director
                 if (net == 0 || !_instancesSeen.Add(net)) continue;
                 var mi = ((Fdp.ModuleHost.Abstractions.ISimulationView)world).GetManagedComponentRO<MacroInstance>(e);
                 if (TraineeEvaluation.ArgOf(mi.ArgsJson, "subject") != _manSubject) continue;
-                if (_episodes.Count > 0 && AttemptOf((Guid)world.GetComponentRO<EpisodeTag>(e).EpisodeId) is { WorldMoved: true } known)
+                if (_episodes.Count > 0 && AttemptOf((Guid)world.GetComponentRO<EpisodeTag>(e).EpisodeId) is { } known && (known.WorldMoved || known.Phase == EpPhase.Running))
                 {
-                    // ⭐ CE-4746 B-2 — an instance of this episode that a RESTORE put back (re-found, or new under a new network id): the attempt stands — a Running one is REBOUND, a finished one is left
-                    if (known.Phase == EpPhase.Running) Rebind(known, net);
+                    // ⭐ CE-4746 B-2 — an instance of this episode that a RESTORE put back (re-found, or new under a new network id): the attempt stands — a Running one is REBOUND, a finished one is left.
+                    // ⭐ CE-4745 B-5 — and a Running attempt of HIS episode meeting a new member instance of his is his NEXT LIFE (his respawned man under onDeath: continue): the same attempt, rebound
+                    if (known.Phase == EpPhase.Running) Rebind(known, net, _manNet);
                     continue;
                 }
                 StartEpisode(world, net, mi, world.GetComponentRO<EpisodeTag>(e));
@@ -174,7 +203,7 @@ namespace Hrot.Editor.Director
             var now = host?.Clock.UtcNow ?? DateTime.UtcNow;
             var ep = new EpisodeAttempt
             {
-                InstanceNet = instanceNet, EpisodeId = episodeId, Course = course, MemberMacro = member.Macro, RunId = RunIds.Episode(episodeId),
+                InstanceNet = instanceNet, ManNet = _manNet, EpisodeId = episodeId, Course = course, MemberMacro = member.Macro, RunId = RunIds.Episode(episodeId),
                 AttemptId = $"att-{Station}-{now:yyMMddHHmmss}-{_attemptSeq:0000}", SimStart = SimClockTime(world), StartedUtc = now, Phase = EpPhase.Running,
                 Step = host is null ? null : FindEpisodeStep(host, _trainee, course),
             };
@@ -260,7 +289,7 @@ namespace Hrot.Editor.Director
         private bool MemberRootClosed(EntityRepository world, EpisodeAttempt ep)
         {
             foreach (var e in TraineeDebrief.Roots(RulesReader.Read(world, includeAuthored: false)))
-                if (e.SubjectNetworkId == _manNet && world.IsComponentTypeRegistered<MacroOrigin>() && world.HasComponent<MacroOrigin>(e.Entity) && world.GetComponentRO<MacroOrigin>(e.Entity).Instance.NetworkId == ep.InstanceNet)
+                if (e.SubjectNetworkId == ep.ManNet && world.IsComponentTypeRegistered<MacroOrigin>() && world.HasComponent<MacroOrigin>(e.Entity) && world.GetComponentRO<MacroOrigin>(e.Entity).Instance.NetworkId == ep.InstanceNet)
                     return e.Status.Closed != 0;
             return false;
         }
@@ -289,10 +318,11 @@ namespace Hrot.Editor.Director
                 phase = c.Phase; why = c.Reason.ToString();
             }
             bool exerciseEnded = ExerciseResult.PhaseOf(world) == ExercisePhase.Ended;
-            if (!gone && phase == ExercisePhase.Closing && ep.Provisional is null && ep.Draft is null && MemberRootClosed(world, ep)) ep.Provisional = BuildEpisodeDraft(world, ep, why, aborted: false);   // what stood when the close began: kept in case the course is removed first
+            if (!gone && phase == ExercisePhase.Closing && why != TraineeEvaluation.Respawned && ep.Provisional is null && ep.Draft is null && MemberRootClosed(world, ep)) ep.Provisional = BuildEpisodeDraft(world, ep, why, aborted: false);   // what stood when the close began: kept in case the course is removed first
             if (gone) ep.Draft = ep.Provisional ?? BuildEpisodeDraft(world, ep, ep.WorldMoved ? "the world was restored to before this course" : "the course was removed", aborted: true);
-            else if (phase == ExercisePhase.Ended) ep.Draft = BuildEpisodeDraft(world, ep, why.Length > 0 ? why : "the course ended", aborted: why == "left");
-            else if (exerciseEnded) ep.Draft = BuildEpisodeDraft(world, ep, "the exercise ended", aborted: true);
+            else if (phase == ExercisePhase.Ended && why != TraineeEvaluation.Respawned)   // ⭐ CE-4745: a life that ended "respawned" is not the attempt's end — his next life is bound by the scan
+                ep.Draft = BuildEpisodeDraft(world, ep, ep.Died ? TraineeEvaluation.Died : why.Length > 0 ? why : "the course ended", aborted: why == "left");
+            else if (exerciseEnded) ep.Draft = BuildEpisodeDraft(world, ep, ep.Died ? TraineeEvaluation.Died : "the exercise ended", aborted: true);
             else return;
             ep.Provisional = null;
             ep.Phase = EpPhase.Judged;
@@ -305,7 +335,7 @@ namespace Hrot.Editor.Director
             var entries = RulesReader.Read(world, includeAuthored: false);
             RulesReader.Entry? root = null;
             foreach (var e in TraineeDebrief.Roots(entries))
-                if (e.SubjectNetworkId == _manNet && world.IsComponentTypeRegistered<MacroOrigin>() && world.HasComponent<MacroOrigin>(e.Entity) && world.GetComponentRO<MacroOrigin>(e.Entity).Instance.NetworkId == ep.InstanceNet) { root = e; break; }
+                if (e.SubjectNetworkId == ep.ManNet && world.IsComponentTypeRegistered<MacroOrigin>() && world.HasComponent<MacroOrigin>(e.Entity) && world.GetComponentRO<MacroOrigin>(e.Entity).Instance.NetworkId == ep.InstanceNet) { root = e; break; }
             Outcome outcome; double score = 0;
             var indicators = new List<IndicatorValue>();
             if (root is not null)

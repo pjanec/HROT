@@ -123,7 +123,7 @@ public sealed class EquipmentCatalog
             string hardware = p.Hardware is { ValueKind: JsonValueKind.Object } h && h.TryGetProperty("type", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() ?? "" : "";
             positions.Add(new PositionDef(p.VehicleSeat, node is { } n ? (long)(uint)n | ((long)p.Seat << 16) : p.Seat, p.VehicleSeat, hardware));
         }
-        return new StationDef(s.Id, s.Active, s.Kind ?? "station", positions.ToArray(), s.Vehicle is { } v ? new CabinVehicleDef(v.Type, v.Spawn) : null);   // ⭐ CE-4750 — the cabin's vehicle
+        return new StationDef(s.Id, s.Active, s.Kind ?? "station", positions.ToArray(), s.Vehicle is { } v ? new CabinVehicleDef(v.Type, v.Spawn) : null, s.Spawns is { Count: > 0 } sp ? sp : null);   // ⭐ CE-4750 — the cabin's vehicle
     }
 
     /// <summary>⭐ The service's view of replica <paramref name="id"/>; null when unknown.</summary>
