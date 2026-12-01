@@ -1,5 +1,5 @@
 {
-  "$doc": "tr-device-magazine (CE-4785 / CE-4738, §4.3; D-200 / TST-13): the rifle replica's MAG out → in reloads the trainee's OWN weapon through his brain. Live (the flow needs Live).",
+  "$doc": "tr-device-magazine (CE-4785 / CE-4738, §4.3; D-200 / TST-13): the rifle replica's MAG out → in reloads the trainee's OWN weapon through his brain. Live (the flow needs Live). ⚠ The shot cue's 'by' resolves unit NAMES only (not trainee:<row>), so the shot rows take the scenario's only shooter.",
   "runFor": 20,
   "live": true,
   "do": [
@@ -118,9 +118,8 @@
       "before": "mag out"
     },
     {
-      "name": "… they are HIS rounds (human shots, no spread)",
+      "name": "… HIS three rounds — the scenario's only shooter (human shots, no spread)",
       "on": "shot",
-      "by": "trainee:ci",
       "n": 3,
       "where": {
         "sigmaRad": 0
@@ -154,7 +153,6 @@
       "name": "… and fires nothing",
       "never": {
         "on": "shot",
-        "by": "trainee:ci",
         "n": 4
       },
       "after": "mag out"

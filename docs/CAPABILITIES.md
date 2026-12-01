@@ -627,7 +627,11 @@ press **B** (Shift+B back) to bind your view to each device he operates, then cl
   ▶ ✅ `dv-rifle-crosshair` (also under the parallel checks; the same golden at 1 / 4 / 8 threads) · ✅ `dv-rifle-window` (the real UI, windowed)
 - **True ballistics for a human-aimed round:** gravity and G7 drag integrated every tick, the zero solved by the same integrator (validated against a
   published SS109 / M855 sheet within 1.1 %); an uphill shot hits high, a canted rifle moves the impact; AI rounds stay straight.
-  ▶ ✅ `dv-rifle-crosshair`'s 300 m face (aimed at the centre, the round drops 0.66 m and strikes below the scoring face) · ⏳ the AI-rounds sweep
+  ▶ ✅ `dv-rifle-crosshair`'s 300 m face (aimed at the centre, the round drops 0.66 m and strikes below the scoring face) · ✅ AI rounds unmoved (the 165 shot scenarios compared with the commit before)
+
+- **The rifle's magazine:** a MAG switch (in / out — a replica senses it, R from the crosshair); with the magazine out the trigger fires nothing,
+  and putting it in makes the man's own brain reload HIS weapon (the device never touches it). ▶ ✅ `tr-device-magazine` (a trainee checked in with
+  the rifle replica R-V01)
 
 **Seen by others** *(SD-S6a, ui)*
 - **The laser beam and its spots on every 3-D map**, as each viewer's sensor would see them: a visible laser to the eye, the designator faint and a

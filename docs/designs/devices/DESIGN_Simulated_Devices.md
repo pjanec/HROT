@@ -2554,7 +2554,7 @@ intent — the test path and the replica path will differ in the adapter box alo
 
 ##### 3.13g-B2 — R-2 DESIGN: the point-mass flight of a human-aimed round *(backend, `2026-11-30`; CE-4784; D-194 / D-199)*
 
-*build-state: BUILT `2026-11-30` (`1aa5f4a3a`, `79f125ccb`, `87c7e5f9d`) — the AI-rounds sweep is the last gate. The diagrams below ARE the as-built; the
+*build-state: BUILT `2026-11-30` (`1aa5f4a3a`, `79f125ccb`, `87c7e5f9d`); ✅ the AI-rounds sweep passed `2026-12-01` (AI rounds unmoved). The diagrams below ARE the as-built; the
 deviations are in the table after the proof.*
 
 **INVENTORY:** `search_graph` `.*(Ballistic|Trajectory|Drag|Exterior|FireSolution|Zero).*` (Class) → `BallisticsSystem`, `BallisticProjectile`,
@@ -2632,7 +2632,7 @@ the 300 m impact sideways toward the cant; ⑤ the result is the same for dt = 1
 
 ##### 3.13g-B3 — R-3: the MAGAZINE element *(backend, `2026-11-30`; CE-4785 / CE-4738; D-200, training TST-13)*
 
-*build-state: BUILT `2026-11-30` (rail red-proved; `tr-device-magazine` authored — its live run is the last gate). ⚠ Written with the build, not before it: the
+*build-state: BUILT; ✅ `tr-device-magazine` PASS `2026-12-01` (10/10, also under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`). ⚠ Found: a `shot` cue's `by` resolves unit NAMES only, never `trainee:<row>` — the scenario's shot rows take its only shooter. ⚠ Written with the build, not before it: the
 shape follows R-1's `WeaponDeviceAim` read exactly (the seam law — the same declared tick-start read, one more field).*
 
 **INVENTORY:** `search_graph` `.*(Magazine|Reload).*` (Class) → `Magazine` (the ONE rule: `Load`, `Ready`, `Spend`, `StartIfEmpty`, `Tick`), `WeaponState`

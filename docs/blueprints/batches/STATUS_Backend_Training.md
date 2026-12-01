@@ -23,11 +23,10 @@ related-designs:
 >   `PersonHandsTests.CE3248`, `UrbanCombatCatalogRails` (17 vs 27), the 8 editor reds named in R-1's report, the ClusterRunner classify cap.
 > - ✅ coordinator's [NOTE](NOTE_Coordinator_To_Backend_TI1_Four_Goldens.md): `dv-sight-procedure`, `dv-steer-in-flight`, `dv-steer-manual`, `dv-steer-view-toggle` re-captured here,
 >   4/4 PASS; diff shape = `firedAt` +1/60 s (TI-1) + 1-ulp positions and their hashes, nothing else. CE-4787's cause: not known here.
-> - 🟡 **R-2** (CE-4784) — BUILT (`1aa5f4a3a`, `79f125ccb`, `87c7e5f9d`): `PointMass` validated against the published RWS SS109/M855 sheet within 1.1 %; muscle flag + flight
->   step + the brain's zero; `dv-rifle-crosshair`'s 300 m face PASS (800 m/s ⇒ 0.66 m low ⇒ below the face, ring 0); rails red-proved ×3. ⚠ `1aa5f4a3a` briefly held a red-proof
->   MUTANT of `PointMass` (committed mid-run) — repaired in `79f125ccb`. ⏳ the JOBS=3 sweep of the 165 shot scenarios, at `fb5aeeaa9` (baseline) and here: AI rounds unmoved.
-> - 🟡 **R-3** (CE-4785 / CE-4738) — BUILT `c091a4745`: MAG switch (0 in / 1 out, key R), `WeaponDeviceAim.ReloadSeq`, `Magazine.Reload` from the man's brain; rail red-proved;
->   `tr-device-magazine` authored (rifle replica `R-V01`). ⏳ its live run (after the sweep frees the runner), the parallel checks.
+> - ✅ **R-2** (CE-4784) DONE `2026-12-01` — AI rounds unmoved: the 165 shot scenarios at `fb5aeeaa9` vs R-2, every outcome equal (a terrain-lock crash between
+>   parallel shards and the CE-4794 run-to-run noise separated out; `cc-battalion-collapse` byte-identical with goldens on). [Report](REPORT_Backend_Rifle_Device.md) G-12.
+> - ✅ **R-3** (CE-4785 + CE-4738) DONE — `tr-device-magazine` PASS 10/10, also under the parallel checks. ⚠ Grammar gap filed in the report: a shot cue's `by` takes names only.
+> - ✅ **The rifle-device handoff is COMPLETE** (R-1 · R-2 · R-3). Next: the training handoff's blocked rows (CE-4751 / SD-S8) wait; nothing else is queued for backend.
 
 # STATUS — training stages 5, 6, 8 *(lane `backend`)*
 
