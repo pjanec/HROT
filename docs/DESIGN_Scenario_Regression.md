@@ -1193,6 +1193,13 @@ without a golden needs nothing there. `tr-checkin-spawn` now has `"live": true` 
 
 **⭐ Measured (coordinator, `2026-12-01`, CE-4794) — a live verify run steps with the SAME fixed dt as a preview run** (RH-2 holds): one `StepOnce` per frame (`DirectorRunner.cs:1048`) for every mode. The loaded state (`LoadsLive`) changes nothing about the step. Two identical verify runs do NOT yet hash alike at one thread, live or preview (`ua-tank-ammo`, `test-macro-insert`, `tr-episode-late-join`): see data-and-rules §46 and CE-4794 — so a `stepped-hash.py --verify` comparison is not yet a gate.
 
+**⭐ CE-4794 — why a verify run is not bit-repeatable (measured, coordinator, `2026-12-01`).** The full write-up is in [`blueprints/DESIGN_Time_Architecture.md`](blueprints/DESIGN_Time_Architecture.md) §17.y. It lives there because the rule that is broken, R-3035's *"a background job is applied at the next step"*, is that section's. In short, a per-frame hash probe found that in every scenario the first differing step is a result that landed at a step the wall clock chose:
+- the obstacle bake's commit (`ua-tank-ammo`, step 1884);
+- the training check-in poll (`tr-episode-late-join`, step 726);
+- a runtime macro GUID keyed on the frame counter (`test-macro-insert`, step 180).
+
+The verify run's stepping itself is sound: no paused frame falls between steps, and the kernel's async modules (EQS, the navigation solver) are already pinned. The lean is to extend that step-pinned landing to the three sites (Deterministic mode only). Until then, the `--verify` comparison cannot gate a scenario that has damage, a late joiner or a runtime insert.
+
 ## 16. A station WITHOUT A BODY operates the devices of ITS OWN STATION — cabins *(coordinator, `2026-11-30`; user-approved; answers backend's `NOTE_Backend_To_Coordinator_Training_Cabin_Input.md`; build-state: BUILT — part ① backend `3a20140543`, part ② ui `1619dc4f4b` (option A))*
 
 **INVENTORY (§16):**
