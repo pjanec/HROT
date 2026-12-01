@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-11-30 (§5f — CE-11082 / CE-11083: one rule per thermal fact in ThermalScene / ThermalDriversOps, for the IG gateway; ThermalHeatSystem retired)
+updated: 2026-12-01 (§5g — CE-11086: running gear and exposed skin in ThermalScene.Unit) · 2026-11-30 (§5f — CE-11082 / CE-11083: one rule per thermal fact in ThermalScene / ThermalDriversOps, for the IG gateway; ThermalHeatSystem retired)
 build-state: READY-TO-BUILD
-current-answer: §3 the decisions · §4 night vision · §5 thermal (as built §5d + §5e + §5f) · §6 UML · §8 slices · §9 light sources (seen + cheap lighting) · §10 the F4 cycle
+current-answer: §3 the decisions · §4 night vision · §5 thermal (as built §5d + §5e + §5f + §5g) · §6 UML · §8 slices · §9 light sources (seen + cheap lighting) · §10 the F4 cycle
 stale-below: nothing yet
 known-rot: D-4's "they light nothing" is SUPERSEDED by R-1057 (§9): sources may light their surroundings, cheaply, except in thermal
 known-conflict: none
@@ -158,6 +158,8 @@ adds the sun-facing term; the expensive part (the sun's daily path) runs once pe
 | ground, walls, roofs | `T_flat[class] + sunGain[class] × (facing − flat)`, facing = N·sun (sunlit slopes, east walls in the morning) |
 | a vehicle hull | `metal` surface + the engine heat at its hot end: `SourceHeat × 60 K` (front / rear by `HotEnd`); a dead one cools by `Dead`'s rate |
 | a person | clothing ≈ 28 °C + `SourceHeat × 6 K` (a man who ran); dead: toward air at `CorpseCoolPerSecond` |
+| ⭐ a person's exposed skin *(§5g)* | 33 °C + `SourceHeat × 6 K`; dead: as the corpse |
+| ⭐ a vehicle's running gear *(§5g)* | the hull + `GearHeat × 20 K` (warmed by driving, cooling after the stop) |
 | a barrel | `BarrelHeat × 120 K` above the hull |
 | fire, jets, burning men | 600 °C (saturates) |
 | ground heat mark | the ground + `MarkWarmth × 15 K` (VehicleStand, hot end brighter); BurnedArea + `MarkWarmth × 30 K` ⇒ ⭐ TD-14's instructor layer, built here |
@@ -242,6 +244,47 @@ raylib layer any more, and the per-frame barrel copy has no reader left.
 
 Rails: `SensorViewTests.CE11082_TheViewReadsTheOneAirRule_AndClassesTheGroundByTheOneSurfaceTable` · `ThermalHeatSystemTests.CE11083_AHotStationWeapon_WarmsItsVehicle_InClosedForm`
 (0 B) · the thermal frame rails `SensorViewFrameRail` (TH-4 / TH-5) under Xvfb.
+
+### 5g. As built — running gear and exposed skin *(CE-11086, R-11023; ui, `2026-12-01`; handoff [`HANDOFF_UiIntegration_To_Ui_Thermal_Running_Gear_And_Skin.md`](../../blueprints/batches/HANDOFF_UiIntegration_To_Ui_Thermal_Running_Gear_And_Skin.md))*
+
+```mermaid
+classDiagram
+  class ThermalScene {
+    +GearRiseK = 20 K
+    +ExposedSkinC = 33 °C
+    +Unit(type, src, speed, now, barrel01, fire01, diedAt, surfaceC) UnitHeat
+  }
+  class UnitHeat {
+    +BodyC +HotEndC +BarrelC
+    +GearC (new)
+    +SkinC (new)
+  }
+  class ThermalDriversOps {
+    +SourceHeat(type, src, speed, now, diedAt) float
+    +GearHeat(type, src, speed, now) float (new)
+  }
+  class SensorView { +UnitHeat(world, e) (BodyC, HotC, HotSign, GearC, SkinC) }
+  class EntityBodyLayer3D { -DrawParts: BareSkin parts at SkinC
+    -DrawGear: at GearC
+    +BareSkin(outfit, index, part)$ bool }
+  ThermalScene ..> ThermalDriversOps : GearHeat
+  ThermalScene --> UnitHeat
+  SensorView ..> ThermalScene : via ThermalPerception.UnitC
+  EntityBodyLayer3D ..> SensorView : UnitHeat delegate
+```
+*What the picture shows that the prose hid:* both new temperatures are outputs of the ONE `Unit` (D-7), with no new component and no per-frame state, so the AI,
+the view and the gateway get them by the same call. ⚠ The AI's detection measure (`ThermalPerception.ContrastOf`: the hottest of body, hot end and barrel) does
+NOT read them yet. Adding skin would raise every man's contrast by about 5 K and move behaviour goldens, so that stays a separate decision.
+
+| | the closed form, verbatim | where |
+|---|---|---|
+| ① gear01 | `Running`: `load · (1 − e^(−(t − MotionSince)·warmRate))`; `Idle / Off / Dead`: `e^(−(t − MotionSince)·coolRate)`; a body: 0. `load = clamp(speed / ReferenceSpeed)`, the type's `RunningHeatPerSecond` / `CooldownPerSecond` (defaults 0.05 / 0.02); a vehicle that never moved (MotionSince −∞) is cold | `ThermalDriversOps.GearHeat` |
+| ① GearC | engine: `hullC + gear01 · GearRiseK` (20 K); a body: `BodyC`; a fire raises it like the rest | `ThermalScene.Unit` |
+| ② SkinC | a living body: `ExposedSkinC + SourceHeat · BodyRiseK` (33 °C + · 6 K); a dead one: `BodyC` (the corpse's cooling); an engine: `BodyC`; a fire raises it | `ThermalScene.Unit` |
+| view | `DrawGear` submits at `GearC`. 📌 **Measured:** before this it drew at the AIR's °C, because the unit's heat was reset to the air after the parts and before `DrawGear`. A man's parts that `BareSkin` names are drawn at `SkinC`: the head, plus what the outfit colours as skin (bare forearms, the thighs under a skirt). ⛔ The figure has no hand boxes; the forearm ends are sleeve-coloured | `EntityBodyLayer3D` |
+
+Rails: `ThermalSceneTests.CE11086_TheRunningGear_WarmsWhileDriving_AndCoolsAfterTheStop` · `…CE11086_ExposedSkin_IsWarmerThanTheClothing_AndADeadFaceCools` ·
+`SV2_TheModel_AllocatesNothing` (0 B, now through `GearHeat`) · `SensorViewFrameRail.CE11086_TheBareSkinParts_AreTheHead_AndWhatTheOutfitLeavesBare` + the TH frame rails under Xvfb.
 
 ## 6. UML
 

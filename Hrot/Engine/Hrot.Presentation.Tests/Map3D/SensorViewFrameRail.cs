@@ -280,6 +280,23 @@ public sealed class SensorViewFrameRail
         Assert.True(n.View.SkyC < n.View.AirC - 15f, "a clear night sky is cold");
     }
 
+    /// <summary>⭐ CE-11086 (DESIGN_Sensor_View §5b) — which figure parts the thermal pass draws at the exposed skin's °C: the head always, bare forearms and the
+    /// thighs under a skirt by the outfit, never a clothed torso; without an outfit, the part painted as skin.</summary>
+    [Fact]
+    public void CE11086_TheBareSkinParts_AreTheHead_AndWhatTheOutfitLeavesBare()
+    {
+        var clothed = new KitPart(PartShape.Box, Vector3.Zero, Vector3.One, ColourRole.Body);
+        var skin = new Hrot.Look.Rgba(200, 160, 130, 255);
+        var o = default(Outfit) with { Top = new Hrot.Look.Rgba(60, 80, 50, 255), Sleeve = new Hrot.Look.Rgba(60, 80, 50, 255), Bottom = new Hrot.Look.Rgba(40, 40, 40, 255), Skin = skin };
+        Assert.True(EntityBodyLayer3D.BareSkin(o, BlockFigure.HeadIndex, in clothed));
+        Assert.False(EntityBodyLayer3D.BareSkin(o, BlockFigure.TorsoIndex, in clothed));
+        Assert.False(EntityBodyLayer3D.BareSkin(o, 7, in clothed));
+        Assert.True(EntityBodyLayer3D.BareSkin(o with { Sleeve = skin }, 7, in clothed), "bare forearms");
+        Assert.True(EntityBodyLayer3D.BareSkin(o with { Legwear = Legwear.Skirt }, 0, in clothed), "the thighs under a skirt");
+        Assert.False(EntityBodyLayer3D.BareSkin(null, 4, in clothed));
+        Assert.True(EntityBodyLayer3D.BareSkin(null, 4, clothed with { Colour = ColourRole.Skin }));
+    }
+
     /// <summary>⭐ TH-4 — a fire saturates in thermal (white-hot ≥ 0.9) and its halo blooms; the ground far away keeps its value.</summary>
     [SkippableFact]
     public void TH4_AFire_SaturatesInThermal()

@@ -151,6 +151,49 @@ namespace Fdp.Toolkit.Perception.Tests
             Assert.True(dead.BodyC < m.BodyC && dead.BodyC > grass, "a corpse cools toward the air, slowly");
         }
 
+        /// <summary>⭐ CE-11086 (R-11023) — a tank's running gear: at the hull before it drives, well above it after 5 min driving, cooling back toward it after the
+        /// stop; a body's gear is its body.</summary>
+        [Fact]
+        public void CE11086_TheRunningGear_WarmsWhileDriving_AndCoolsAfterTheStop()
+        {
+            var tank = Tank(); var man = Man();
+            const float hull = 10f;
+            var neverMoved = HeatSource.Of(HeatSourceState.Idle, (SimInstant)0.0, (SimInstant)double.NegativeInfinity);
+            var driving = HeatSource.Of(HeatSourceState.Running, (SimInstant)0.0, (SimInstant)0.0);
+            var stopped = HeatSource.Of(HeatSourceState.Idle, (SimInstant)300.0, (SimInstant)300.0);   // drove 0 … 300 s, stopped at 300 s
+            var parked = ThermalScene.Unit(in tank, in neverMoved, 0f, 300.0, 0f, 0f, double.NaN, hull);
+            var after5 = ThermalScene.Unit(in tank, in driving, 5f, 300.0, 0f, 0f, double.NaN, hull);
+            var stop1 = ThermalScene.Unit(in tank, in stopped, 0f, 360.0, 0f, 0f, double.NaN, hull);
+            var stop10 = ThermalScene.Unit(in tank, in stopped, 0f, 600.0, 0f, 0f, double.NaN, hull);
+            var walker = ThermalScene.Unit(in man, in driving, 0f, 300.0, 0f, 0f, double.NaN, hull);
+            _out.WriteLine($"gear: parked {parked.GearC:F1} · 5 min driving {after5.GearC:F1} · 1 min after the stop {stop1.GearC:F1} · 5 min after {stop10.GearC:F1} (hull {hull})");
+            Assert.Equal(hull, parked.GearC, 3);
+            Assert.True(after5.GearC > hull + 0.9f * ThermalScene.GearRiseK, "five minutes at full load warm the gear near its full rise");
+            Assert.True(stop1.GearC > hull && stop1.GearC < after5.GearC, "it cools after the stop");
+            Assert.True(stop10.GearC < stop1.GearC && stop10.GearC > hull, "toward the hull, not below it");
+            Assert.Equal(after5.BodyC, hull);
+            Assert.Equal(walker.BodyC, walker.GearC);
+        }
+
+        /// <summary>⭐ CE-11086 (R-11023) — a living man's exposed skin is warmer than his clothing; a dead man's falls with the corpse toward the air; an engine's is its hull.</summary>
+        [Fact]
+        public void CE11086_ExposedSkin_IsWarmerThanTheClothing_AndADeadFaceCools()
+        {
+            var man = Man(); var tank = Tank();
+            const float air = 5f;
+            var standing = HeatSource.Of(HeatSourceState.Standing, (SimInstant)0.0, (SimInstant)0.0);
+            var idling = HeatSource.Of(HeatSourceState.Idle, (SimInstant)0.0, (SimInstant)double.NegativeInfinity);
+            var alive = ThermalScene.Unit(in man, in standing, 0f, 600.0, 0f, 0f, double.NaN, air);
+            var dead1h = ThermalScene.Unit(in man, in standing, 0f, 600.0 + 3600.0, 0f, 0f, 600.0, air);
+            var dead6h = ThermalScene.Unit(in man, in standing, 0f, 600.0 + 6 * 3600.0, 0f, 0f, 600.0, air);
+            var engine = ThermalScene.Unit(in tank, in idling, 0f, 600.0, 0f, 0f, double.NaN, 12f);
+            _out.WriteLine($"skin: alive {alive.SkinC:F1} (clothing {alive.BodyC:F1}) · dead 1 h {dead1h.SkinC:F1} · dead 6 h {dead6h.SkinC:F1} (air {air})");
+            Assert.True(alive.SkinC >= ThermalScene.ExposedSkinC && alive.SkinC > alive.BodyC + 4f);
+            Assert.Equal(dead1h.BodyC, dead1h.SkinC);
+            Assert.True(dead6h.SkinC < dead1h.SkinC && dead6h.SkinC > air);
+            Assert.Equal(engine.BodyC, engine.SkinC);
+        }
+
         /// <summary>ALLOC — ClassTemperatures, Unit and DayForcing.Of allocate nothing once warm.</summary>
         [Fact]
         public void SV2_TheModel_AllocatesNothing()

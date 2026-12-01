@@ -78,6 +78,24 @@ namespace Fdp.Toolkit.Perception.Signatures
         }
 
         /// <summary>
+        /// ⭐ CE-11086 (R-11023; DESIGN_Sensor_View §5b) — an ENGINE's running gear (wheels, tracks, road wheels), 0..1, in closed form from the drivers every node
+        /// already has — the motion part of <see cref="SourceHeat"/>: driving (<see cref="HeatSourceState.Running"/>) warms it by the load since it started moving
+        /// (<c>load · Warm(t − MotionSince)</c>); stopped (Idle / Off / Dead) it cools from a full drive since it stopped (<c>Cool(t − MotionSince)</c>); a vehicle that
+        /// never moved (MotionSince at −∞) is cold. The type's own warm / cool rates. ⛔ No state of its own. A body ⇒ 0. 0 B.
+        /// </summary>
+        public static float GearHeat(in ThermalState type, in HeatSource source, float speed, double now)
+        {
+            if (!source.IsEngine) return 0f;
+            float reference = type.ReferenceSpeed > 0f ? type.ReferenceSpeed : 5f;
+            float load = Math.Clamp(speed / reference, 0f, 1f);
+            double warmRate = type.RunningHeatPerSecond > 0f ? type.RunningHeatPerSecond : 0.05;
+            double coolRate = type.CooldownPerSecond > 0f ? type.CooldownPerSecond : 0.02;
+            double motion = now - source.MotionSince.Seconds;
+            float gear = source.State == HeatSourceState.Running ? load * Warm(motion, warmRate) : Cool(motion, coolRate);
+            return Math.Clamp(gear, 0f, 1f);
+        }
+
+        /// <summary>
         /// ⭐ A barrel's heat at <paramref name="now"/>, 0..1, from its LAST shot (TD-5, §3d: the record a burst's end leaves) — the existing barrel rule
         /// (<c>Combat.BarrelHeat.Tick</c>: linear cooling at <paramref name="coolPerSecond"/>) in closed form. 0 before the shot or once cooled.
         /// </summary>

@@ -290,17 +290,18 @@ public sealed class SensorView : IMapLayer
     /// ⭐ CE-1985 (§5b) — a unit's °C for the body layer: its drivers gathered ONCE (<see cref="Fdp.Toolkit.Perception.Sensors.UnitThermalDrivers"/>, the AI sensor's own
     /// gathering) through <see cref="Fdp.Toolkit.Perception.Signatures.ThermalScene.Unit"/>; an engine's hull at the painted-metal surface °C, its hot end and side from
     /// its type (<see cref="Fdp.Toolkit.Perception.Signatures.ThermalState.HotEnd"/>); a body (a person, an animal) at its clothing / fur; a type with no thermal data
-    /// at the air's. 0 B.
+    /// at the air's. ⭐ CE-11086 — and its running gear's and exposed skin's °C (<see cref="Fdp.Toolkit.Perception.Signatures.ThermalScene.UnitHeat.GearC"/>,
+    /// <see cref="Fdp.Toolkit.Perception.Signatures.ThermalScene.UnitHeat.SkinC"/>). 0 B.
     /// </summary>
-    public (float BodyC, float HotC, int HotSign) UnitHeat(EntityRepository world, Entity e)
+    public (float BodyC, float HotC, int HotSign, float GearC, float SkinC) UnitHeat(EntityRepository world, Entity e)
     {
         if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Signatures.ThermalState>() || !world.HasComponent<Fdp.Toolkit.Perception.Signatures.ThermalState>(e))
-            return (AirC, AirC, 0);
+            return (AirC, AirC, 0, AirC, AirC);
         ref readonly var ts = ref world.GetComponentRO<Fdp.Toolkit.Perception.Signatures.ThermalState>(e);
         double now = Fdp.Toolkit.Time.SimClock.TotalTimeOf(world);   // ⛔ SimClock.Of allocates a clock per call (measured 24 B per unit per frame)
         var heat = Fdp.Toolkit.Perception.Sensors.ThermalPerception.UnitC(world, e, in ts, now, HullC, AirC);   // ⭐ CE-1987 — the sensor's own function
         int sign = !ts.HasPowerPlant ? 0 : ts.HotEnd == (byte)Fdp.Toolkit.Terrain.HeatMarkEnd.Front ? 1 : ts.HotEnd == (byte)Fdp.Toolkit.Terrain.HeatMarkEnd.Rear ? -1 : 0;
-        return (heat.BodyC, MathF.Max(heat.HotEndC, heat.BarrelC), sign);
+        return (heat.BodyC, MathF.Max(heat.HotEndC, heat.BarrelC), sign, heat.GearC, heat.SkinC);
     }
 
     public void Draw(RenderContext ctx) { }
@@ -391,7 +392,7 @@ public sealed class SensorView : IMapLayer
         HoveredUnit = e;
         ref readonly var ts = ref world.GetComponentRO<Fdp.Toolkit.Perception.Signatures.ThermalState>(e);
         double now = Fdp.Toolkit.Time.SimClock.TotalTimeOf(world);
-        var (bodyC, hotC, hotSign) = UnitHeat(world, e);
+        var (bodyC, hotC, hotSign, _, _) = UnitHeat(world, e);
         var d = Fdp.Toolkit.Perception.Sensors.UnitThermalDrivers.Of(world, e, in ts, now,
             world.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Signatures.HeatSource>(), world.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Signatures.FireState>());
         bool observed = !_eyeObserver.IsNull && _eyeObserver == Observer;

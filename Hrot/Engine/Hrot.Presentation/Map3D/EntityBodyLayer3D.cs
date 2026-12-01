@@ -269,7 +269,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
         // ⭐ CE-1985 (DESIGN_Sensor_View §5c) — the thermal pass: every body instance carries its °C as its colour (Submit), the batch reads it so
         _thermal = ctx.Sensor == SceneSensor.Thermal && UnitHeat != null;
         _airHeat = Fdp.Toolkit.Vis3D.LitShader.EncodeC(ctx.AirC + Fdp.Toolkit.Perception.Signatures.ThermalScene.UnownedBodyRiseK);   // a draw no unit owns (a far SUMO body, a rope, a load): about body-warm
-        _submitHeat = _unitBody = _unitHot = _airHeat; _hotSign = 0;
+        _submitHeat = _unitBody = _unitHot = _unitGear = _unitSkin = _airHeat; _hotSign = 0;
         if (_thermal && LitShader.IsCreated) LitShader.Shared.SetThermalSource(1, ThermalDefaultClass);
         _figureFrames.Clear();
         var world = _world();
@@ -591,13 +591,14 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
             DrawParts(e, parts, look, size, pivots, pose, motion, kitToBody, body, outfit, headFace, camoSeed, colour, wreck, stains, details,
                       geometry, carriage, shader, rounds);
             _damageMask = 0; _turretThrown = false;
-            _unitBody = _unitHot = _airHeat; _hotSign = 0;
+            _unitBody = _unitHot = _unitSkin = _airHeat; _hotSign = 0;   // ⭐ CE-11086 — the gear's °C stays for DrawGear below
             // ⭐ CE-4670 (§7d) — its hatches, doors and ramps as the replicated state has them, a head out of a hatch, its lit lights (a wreck: none)
             if (vehicleBody && !wreck && look.Family != VisualFamily.WeaponSystem)
                 DrawFittings(world, e, tkb != null && tkb.TryGetByType(type, out var fittingType) ? fittingType : null, parts, size, pivots, pose, motion,
                              kitToBody, body, colour, shader, simTime);
             _expression = Vector3.Zero;
             if (geometry != null && look.Family != VisualFamily.Dragon) DrawGear(world, geometry, tf.Position, body, shader, wreck);   // ⭐ CE-4634 — a dragon's "wheels" are its feet (the kit's)
+            _unitGear = _airHeat;
             if (mortarFired) DrawMortar(e, body, colour, shader);   // ⭐ CE-1236 — after the figure: its muzzle is the shot's
             if (chargeBlink)   // ⭐ CE-1179 — the detonator's light, over the bundle
             {
@@ -770,7 +771,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
             var tint = outfit is { } dress && Outfits.ColourOfPart(dress, pi) is { } worn ? worn.ToColor() : PartColour(part.Colour, colour, partWrecked);   // ⭐ CE-1099
             if (_thermal)   // ⭐ CE-1985 — every part at the unit's °C; the hot end is a slab on the hull (below), not whole parts (a hull is one long box)
             {
-                _submitHeat = _unitBody;
+                _submitHeat = look.Family == VisualFamily.Person && BareSkin(outfit, pi, part) ? _unitSkin : _unitBody;   // ⭐ CE-11086 — his face and bare skin
                 if (_hotSign != 0 && part.Shape == PartShape.Box)
                 {
                     var ext = part.Extent * size;
@@ -1915,8 +1916,15 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
 
     /// <summary>Gear legs and wheels / skids drawn at the TKB's contact points. ⚠ Retractable gear is hidden when the body is
     /// clearly airborne — a PRESENTATION guess until a gear-state component exists (docs/DESIGN_Body_Geometry_And_Ground_Contact.md §5).</summary>
+    /// <summary>⭐ CE-11086 (DESIGN_Sensor_View §5b) — whether figure part <paramref name="index"/> is bare skin: the head, and any part the outfit colours as his skin
+    /// (bare forearms, the thighs under a skirt); without an outfit, a part painted as skin. ⛔ The figure has no hand boxes — the forearm ends are sleeve.</summary>
+    internal static bool BareSkin(Outfit? outfit, int index, in KitPart part)
+        => index == BlockFigure.HeadIndex
+           || (outfit is { } o ? Outfits.ColourOfPart(o, index) is { } c && c.Equals(o.Skin) : part.Colour == ColourRole.Skin);
+
     private void DrawGear(EntityRepository world, BodyGeometryDto geometry, Vector3 position, Matrix4x4 body, LitShader shader, bool wreck = false)
     {
+        if (_thermal) _submitHeat = _unitGear;   // ⭐ CE-11086 — wheels, struts and skids at the running gear's °C (was the air's: the unit's heat was reset before)
         var metal = PartColour(ColourRole.Metal, Metal, wreck);
         var dark = PartColour(ColourRole.Dark, Dark, wreck);
         bool airborne = IsAirborne(world, position, geometry);
@@ -1943,6 +1951,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
         }
         if (skidLeftMax > skidLeftMin) DrawSkid(skidLeftMin, skidLeftMax, skidLeftY, skidZ, body, shader, dark);
         if (skidRightMax > skidRightMin) DrawSkid(skidRightMin, skidRightMax, skidRightY, skidZ, body, shader, dark);
+        _submitHeat = _airHeat;
     }
 
     private void DrawSkid(float x0, float x1, float y, float z, Matrix4x4 body, LitShader shader, Color colour)
@@ -2003,18 +2012,20 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
     public const int ThermalDefaultClass = (int)Fdp.Toolkit.Perception.Signatures.ThermalClassId.Concrete;
 
     /// <summary>A unit's temperatures for the thermal pass (wired to the map's sensor view by <c>AttachMapLayers</c>): its body °C, its hot end's °C
-    /// and which end is hot (+1 front, −1 rear, 0 none). Null ⇒ no thermal picture of bodies.</summary>
-    public Func<EntityRepository, Entity, (float BodyC, float HotC, int HotSign)>? UnitHeat { get; set; }
+    /// and which end is hot (+1 front, −1 rear, 0 none); ⭐ CE-11086 its running gear's and exposed skin's °C. Null ⇒ no thermal picture of bodies.</summary>
+    public Func<EntityRepository, Entity, (float BodyC, float HotC, int HotSign, float GearC, float SkinC)>? UnitHeat { get; set; }
 
     private bool _thermal;
-    private Color _airHeat, _submitHeat, _unitBody, _unitHot;
+    private Color _airHeat, _submitHeat, _unitBody, _unitHot, _unitGear, _unitSkin;
     private int _hotSign;
 
     private void SetUnitHeat(EntityRepository world, Entity e, Vector3 size)
     {
-        var (bodyC, hotC, sign) = UnitHeat!(world, e);
+        var (bodyC, hotC, sign, gearC, skinC) = UnitHeat!(world, e);
         _unitBody = Fdp.Toolkit.Vis3D.LitShader.EncodeC(bodyC);
         _unitHot = Fdp.Toolkit.Vis3D.LitShader.EncodeC(hotC);
+        _unitGear = Fdp.Toolkit.Vis3D.LitShader.EncodeC(gearC);   // ⭐ CE-11086 — kept past the parts for DrawGear
+        _unitSkin = Fdp.Toolkit.Vis3D.LitShader.EncodeC(skinC);
         _hotSign = sign;
         _submitHeat = _unitBody;
     }
