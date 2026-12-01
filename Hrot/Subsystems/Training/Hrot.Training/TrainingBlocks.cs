@@ -39,6 +39,29 @@ public static class TrainingBlocks
         return Result<ScenarioTraining>.Success(new ScenarioTraining(version ?? 1, area!, level!.Value, kind!.ToLowerInvariant(), debrief, role, start, evaluation!, limit));
     }
 
+    /// <summary>
+    /// ⭐ CE-4726b / CE-4754 — a whole evaluation-macro FILE: its header's <c>Training</c> block (<see cref="ParseMacro"/>) plus <see cref="MacroTraining.Keys"/> (each entity's
+    /// <c>RefKey</c> → its id in the file — what an expanded child's <c>MacroOrigin.Local</c> is). The ONE reader: the step catalogue and the HUD's indicator marks share it.
+    /// </summary>
+    public static Result<MacroTraining> ParseMacroDocument(string file, byte[] bytes)
+    {
+        JsonDocument doc;
+        try { doc = JsonDocument.Parse(bytes, new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip }); }
+        catch (JsonException ex) { return Result<MacroTraining>.Fail(RefusalCode.InvalidInput, $"{file}: not valid JSON ({ex.Message})."); }
+        using (doc)
+        {
+            var header = Prop(doc.RootElement, "header");
+            var parsed = ParseMacro(header is { } h ? Prop(h, "training") : null, file);
+            if (!parsed.Ok) return parsed;
+            var keys = new Dictionary<string, Guid>(StringComparer.Ordinal);   // CE-4726b — RefKey → the entity's id in the macro file
+            if (Prop(doc.RootElement, "entities") is { ValueKind: JsonValueKind.Object } entities)
+                foreach (var e in entities.EnumerateObject())
+                    if (Guid.TryParse(e.Name, out var id) && Prop(e.Value, "RefKey") is { } rk && Prop(rk, "Value") is { ValueKind: JsonValueKind.String } kv && kv.GetString() is { Length: > 0 } key)
+                        keys[key] = id;
+            return Result<MacroTraining>.Success(parsed.Value! with { Keys = keys });
+        }
+    }
+
     public static Result<MacroTraining> ParseMacro(JsonElement? block, string file)
     {
         if (block is not { ValueKind: JsonValueKind.Object } b) return Bad<MacroTraining>(file, "training", "the macro header has no training block");

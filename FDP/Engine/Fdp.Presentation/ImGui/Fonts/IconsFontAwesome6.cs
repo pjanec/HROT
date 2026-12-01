@@ -164,4 +164,11 @@ public static class IconsFontAwesome6
     public const string ChevronLeft         = "\uf053"; // back
     public const string ChevronRight        = "\uf054"; // next
     public const string HeartPulse          = "\uf21e"; // revive (CE-11061)
+    // ⭐ CE-4754 (trainee design §19 T-23) — the training indicators' default icons, one per measure kind
+    public const string Bullseye            = "\uf140"; // Score
+    public const string CircleDot           = "\uf192"; // Hits
+    public const string Stopwatch           = "\uf2f2"; // Reaction time, course time
+    public const string Compass             = "\uf14e"; // Miss bias
+    public const string Hand                = "\uf256"; // Steadiness
+    public const string ArrowsToDot         = "\ue4be"; // Group size
 }

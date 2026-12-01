@@ -732,6 +732,7 @@ namespace Hrot.Editor.Director
         private bool HudHolds(CheckCue c)
         {
             if (c.Source is not { } name) return false;
+            if (c.Element is { } element) return HudElementHolds(c, name, element);   // ⭐ CE-4754
             // ⭐ "station:1" — what the station's VIEW shows: the run of the source it is bound to now (the eye ⇒ no run)
             //   — read as a view bound to source 0, whose run is empty and whose texts are the unscoped ones (so "count == 0" holds on the eye)
             IEnumerable<int> sources = CheckCue.StationViewOf(name) is { } stationN ? (_w.StationAt(stationN) is { } st ? new[] { (int)st.BoundSource } : Array.Empty<int>()) : UnitsNamed(name);
@@ -745,6 +746,35 @@ namespace Hrot.Editor.Director
                 {
                     bool any = false;
                     foreach (var text in _hudTexts) if (Compare(JsonValue.Create(text), t.Op, t.Value)) { any = true; break; }
+                    if (!any) continue;
+                }
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-4754 (trainee design §19a SS-6) — <c>hud</c> with <c>element</c>: the Player HUD's element as it is COMPOSED for the man the source drives
+        /// (<c>station:n</c> ⇒ the station's body; else the named units) — <see cref="Hrot.UI.Common.Map3D.PlayerHudLayer.Compose"/>, the model the HUD draws. Each own-evaluation
+        /// row reads as <c>"&lt;name&gt; &lt;value&gt;"</c> (a bar's value text, else the row's text); <c>count</c> = the rows.
+        /// </summary>
+        private bool HudElementHolds(CheckCue c, string name, string element)
+        {
+            if (_w.World is not { } world) return false;
+            // a station driving no man shows NO rows (so "the bars are gone at the end" can be said: count == 0); a named unit that is gone shows none either
+            var units = CheckCue.StationViewOf(name) is { } stationN ? (_w.StationAt(stationN) is { BodyId: > 0 } st ? new List<int> { st.BodyId } : new List<int> { 0 }) : UnitsNamed(name).ToList();
+            double now = Fdp.Toolkit.Time.SimClock.TotalTimeOf(world);
+            foreach (var id in units)
+            {
+                var unit = id == 0 ? Entity.Null : Fdp.Toolkit.Replication.Services.NetworkIdResolver.ResolveNetworkId(world, id);
+                _hudTexts.Clear();
+                if (!unit.IsNull && Hrot.UI.Common.Map3D.PlayerHudLayer.Compose(world, unit, now, f => f == element).Training is { } t)
+                    foreach (var row in t.Standards) _hudTexts.Add(row.Title + " " + (row.Bar is { } b ? b.ValueText : row.Text));
+                if (c.Count is { } cnt && !Compare(JsonValue.Create(_hudTexts.Count), cnt.Op, cnt.Value)) continue;
+                if (c.Text is { } tx)
+                {
+                    bool any = false;
+                    foreach (var text in _hudTexts) if (Compare(JsonValue.Create(text), tx.Op, tx.Value)) { any = true; break; }
                     if (!any) continue;
                 }
                 return true;

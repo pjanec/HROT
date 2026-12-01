@@ -80,6 +80,11 @@ namespace Hrot.Editor.Director
         public string Frame { get; init; } = "world";
         /// <summary>⭐ <c>CE-4774</c> <c>heading</c> — the do-row / anchor / expectation whose time the turn is measured FROM.</summary>
         public string? Since { get; init; }
+        /// <summary>⭐⭐ CE-4754 <c>hud</c>: <c>"element": "hud.own-evaluation"</c> — read the PLAYER HUD's element (the rows <c>PlayerHudLayer.Compose</c> builds for the man the
+        /// source station drives — the same model the HUD draws) instead of a device's HUD run: <c>count</c> = its rows, <c>text</c> = a row's <c>"&lt;name&gt; &lt;value&gt;"</c>.</summary>
+        public string? Element { get; init; }
+        /// <summary>⭐ CE-4754 — the Player-HUD elements a <c>hud</c> cue may read.</summary>
+        public static readonly IReadOnlyList<string> HudElements = new[] { Hrot.Common.Infrastructure.HudFeatures.OwnEvaluation };
         /// <summary>⭐ S1e-2 <c>hud</c>: <c>"text": [op, value]</c> — some text of the run compares (<c>contains</c> …).</summary>
         public (string Op, JsonNode? Value)? Text { get; init; }
         /// <summary>⭐ S1e-2 <c>hud</c>: <c>"count": [op, n]</c> — the run's primitive count compares (<c>[">", 0]</c>: the view shows the source's HUD).</summary>
@@ -1039,7 +1044,7 @@ namespace Hrot.Editor.Director
             bool dead = false, upright = false, fighting = false; int men = 2;
             string? truth = null, metric = null; bool squad = false, through = true;   // ⭐ CE-2476
             string? frame = null, since = null;   // ⭐ CE-4774 — heading
-            string? memory = null, source = null; (string, JsonNode?)? text = null, count = null;   // ⭐ S1e-2
+            string? memory = null, source = null, element = null; (string, JsonNode?)? text = null, count = null;   // ⭐ S1e-2 · CE-4754 element
             double forSeconds = 0d;
             var also = new List<(string, string, JsonNode?)>();
             int elements = 1;
@@ -1059,6 +1064,10 @@ namespace Hrot.Editor.Director
                     case "memory": memory = v?.ToString(); break;                 // ⭐ S1e-2 — a [UnitMemory] struct by name
                     case "field": path = v?.ToString(); break;                    // ⭐ S1e-2 — its field (the memory row's wording)
                     case "source": source = v?.ToString(); break;                 // ⭐ S1e-2 — hud
+                    case "element":                                                // ⭐ CE-4754 — hud: a Player-HUD element by its feature id
+                        element = v?.ToString();
+                        if (element is not { } el || !CheckCue.HudElements.Contains(el)) problems.Add($"{where}: element is one of {string.Join(" ", CheckCue.HudElements)}");
+                        break;
                     case "frame": frame = v?.ToString(); break;                   // ⭐ CE-4774 — heading: mount | world
                     case "since": since = v?.ToString(); break;                   // ⭐ CE-4774 — heading: the named time the turn counts from
                     case "text" or "count":                                       // ⭐ S1e-2 — hud: [op, value]
@@ -1228,7 +1237,7 @@ namespace Hrot.Editor.Director
             if (where_.Count > 0 && on == "field" && !(path ?? "").Contains(".*.", StringComparison.Ordinal)) problems.Add($"{where}: where on a field cue filters the elements of a path with a * part");
             if (hit != null && on != "shot") problems.Add($"{where}: hit belongs to a shot cue");
             return new CheckCue { Spec = parsed, Where = where_, Hit = hit, Path = path, Op = op, Value = value, Quantifier = quantifier, Elements = elements, Side = side, From = from, To = to, Margin = margin, M = m, Building = building, Dead = dead, Upright = upright, Also = also, For = forSeconds, Fighting = fighting, Men = men,
-                                 Truth = truth, Metric = metric, Squad = squad, Through = through, Memory = memory, Source = source, Text = text, Count = count, Frame = frame ?? "world", Since = since };
+                                 Truth = truth, Metric = metric, Squad = squad, Through = through, Memory = memory, Source = source, Element = element, Text = text, Count = count, Frame = frame ?? "world", Since = since };
         }
     }
 }

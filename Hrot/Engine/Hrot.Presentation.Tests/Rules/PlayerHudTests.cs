@@ -132,6 +132,58 @@ public sealed class PlayerHudTests : IDisposable
         Assert.Equal(new[] { "Reach phase line RED" }, TrainingHud.Build(Entries(), Me(1, ForceId.Friend), 0).Objectives.Select(o => o.Title));
     }
 
+    // ── ⭐ CE-4754 (trainee design §19 T5 / T8, §19a SS-2 / SS-3) — the indicator bars
+
+    /// <summary>His indicators marked <c>hud: true</c> are BARS first, whatever their role (a checkpoint composite, an unscored time); a <c>hud: false</c> one stays off the
+    /// HUD; his other measures stay text rows; someone else's indicator is not his.</summary>
+    [Fact]
+    public void CE4754_HisHudIndicators_AreBars_WhateverTheirRole_AndTheOtherMeasuresStayText()
+    {
+        Man(1, "me", ForceId.Friend); Man(2, "other", ForceId.Friend);
+        Add(50, "Checkpoints", kind: "WeightedMean", subject: 1, edit: (ref ObjectiveStatus s) => { s.Value = 1f / 3f; s.Scored = 0; });
+        Add(51, "Course time", kind: "TimeTo", subject: 1, edit: (ref ObjectiveStatus s) => { s.Value = 125f; s.Scored = 0; });
+        Add(52, "Hidden one", kind: "TimeTo", subject: 1, role: ObjectiveRole.Measure);
+        Add(53, "Shots fired", kind: "Count", subject: 1, role: ObjectiveRole.Measure, edit: (ref ObjectiveStatus s) => { s.Value = 4f; });
+        Add(54, "His checkpoints", kind: "WeightedMean", subject: 2);
+        var marks = new Dictionary<int, IndicatorMark>
+        {
+            [50] = new("cp-reached", "cp-reached", "location-dot", "ratio", 1f, 0f, true),
+            [51] = new("course-time", "Time", "stopwatch", "s", 420f, 900f, true),
+            [52] = new("hidden", "hidden", "hand", "", 1f, 0f, false),
+            [54] = new("cp-reached", "cp-reached", "location-dot", "ratio", 1f, 0f, true),
+        };
+        var rows = TrainingHud.Build(Entries(), Me(1, ForceId.Friend), 0, markOf: e => marks.TryGetValue(e.NetworkId, out var m) ? m : null).Standards;
+        Assert.Equal(new[] { "Checkpoints", "Time", "Shots fired" }, rows.Select(r => r.Title).ToArray());   // the mark's own name when it has one, else the status title
+        Assert.Equal("33 %", rows[0].Bar!.Value.ValueText);
+        Assert.Equal(Fdp.Presentation.Fonts.IconsFontAwesome6.LocationDot, rows[0].Bar!.Value.Glyph);
+        Assert.Equal("2:05", rows[1].Bar!.Value.ValueText);
+        Assert.Equal(1f, rows[1].Bar!.Value.Fill);      // 125 s is better than the GOOD mark (420 s): a full green bar
+        Assert.Equal(IndicatorBars.Green, rows[1].Bar!.Value.BarRgb);
+        Assert.Null(rows[2].Bar);                        // a measure with no mark: today's text row
+    }
+
+    /// <summary>T8 — the fill runs BAD (0) → GOOD (1) whichever way round; the ramp is green at good, orange at the midpoint, red at bad; values are culture-invariant
+    /// (run under cs-CZ, R-4221); the fill and the ramp allocate nothing.</summary>
+    [Fact]
+    public void CE4754_TheBarRule_FillsTowardGood_RampsGreenOrangeRed_AndIsCultureInvariant()
+    {
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("cs-CZ");
+        try
+        {
+            Assert.Equal(1f, IndicatorBars.Fill(420f, 420f, 900f)); Assert.Equal(0f, IndicatorBars.Fill(900f, 420f, 900f)); Assert.Equal(0.5f, IndicatorBars.Fill(660f, 420f, 900f), 3);
+            Assert.Equal(0.25f, IndicatorBars.Fill(0.25f, 1f, 0f), 3);
+            Assert.Equal(IndicatorBars.Green, IndicatorBars.Ramp(1f)); Assert.Equal(IndicatorBars.Orange, IndicatorBars.Ramp(0.5f)); Assert.Equal(IndicatorBars.Red, IndicatorBars.Ramp(0f));
+            Assert.Equal("2.5 mm", IndicatorBars.ValueText(2.5f, "mm"));   // never "2,5"
+            float sink = 0f; uint rgb = 0;
+            for (int i = 0; i < 4; i++) { sink += IndicatorBars.Fill(i, 4f, 0f); rgb ^= IndicatorBars.Ramp(i / 4f); }
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 200; i++) { sink += IndicatorBars.Fill(i, 400f, 0f); rgb ^= IndicatorBars.Ramp(i / 200f); }
+            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before + (sink < 0 ? 1 : 0) + (rgb == 12345 ? 1 : 0));
+        }
+        finally { System.Globalization.CultureInfo.CurrentCulture = culture; }
+    }
+
     [Fact]
     public void TheMark_FollowsTheState_AndOnlyTheActiveOneHasProgress()
     {
