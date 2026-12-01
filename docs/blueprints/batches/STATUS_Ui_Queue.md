@@ -1,15 +1,29 @@
 <!--STATUS
-state: LIVE — running HANDOFF_Coordinator_To_Ui_Bug_Queue.md under PROTOCOL_Autonomous_Lanes.md
-updated: 2026-11-19
+state: LIVE — running HANDOFF_Coordinator_To_UI_Training_Station_Screens.md (CE-4754 / CE-4755) under PROTOCOL_Autonomous_Lanes.md
+updated: 2026-12-01
 current-answer: §1
 -->
 
 # STATUS — ui, the queue
 
-self-wake-up: `ui self-wake-up` (trig_0141R92G1qK6SHY6mh3nnMms, hourly) — KEPT (R-4292); its message is §1a's text verbatim (set 2026-11-18 12:04).
+self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, into session_01LUo7ZUvjqJtXwv1B39x11y) — created 2026-12-01 21:15 (the 2026-11-18 one no longer exists); KEPT (R-4292).
 
 ## 1. Now
-working — ⭐ the DRAGON (CE-4634 D-4, user `2026-11-19`: *"the 3D map visualization for the dragon and his dragon breath. And the passengers riding it"*): the 3-D look, the wingbeat bob and the sounds BUILT `2026-11-19` (DESIGN_Dragon §8, `DragonModelRail`, `AudioTests.Dragon`); next its 2-D symbol. · ⭐ the ui lane owns ALL of thermal (user, `2026-11-19`: *"You are the only one doing thermal"*). CE-1985 DONE `2026-11-19` (+ scenarios `sv-night-and-heat`, `th-vehicle-left-warm-spot`); CE-1987 DONE `2026-11-19` (R-1058, the AI sensor on °C contrast). Then CE-1990 scene lights and CE-1991 the cigarette ember (R-1057, user-approved `2026-11-19`); last: CE-1984 night vision + CE-1989 F4 DONE `2026-11-19`.
+IN PROGRESS (user `2026-12-01`: *"Ok go autonomously overnight"*): CE-4754 the trainee station screens, built against trainee design §19a
+(`75848f6afa`). Order: ① `IndicatorBars` (the T8 ramp, pure, 0 B) + the HUD's T5 bars on `hud.own-evaluation` + `tr-nav-hud` · ② `ITrainingStation` +
+the editor adapter · ③ pages T1 → T4, T6, T7 with frame rails per mockup · ④ the windowed `ui`-row scenario · then CE-4755.
+
+### Queue 3 — 2026-12-01 overnight (HANDOFF_Coordinator_To_UI_Training_Station_Screens.md + the unreal-ig thermal handoff)
+
+| row | state | sha | rail | scenario |
+|---|---|---|---|---|
+| CE-11086 thermal running gear + exposed skin | DONE | `b9e34732b3` | `ThermalSceneTests.CE11086_*` (red-proved), SensorViewFrameRail 16/0 xvfb | n/a (no sim change) |
+| CE-4754 step 1 — the design (trainee §19a) | DONE | `75848f6afa` · `4d8996d7e9` | n/a | n/a |
+| CE-4754 ① IndicatorBars + HUD T5 bars | IN PROGRESS | | | `tr-nav-hud` |
+| CE-4754 ② ITrainingStation + editor adapter | TODO | | | |
+| CE-4754 ③ pages T1–T4, T6, T7 | TODO | | frame rails per mockup | |
+| CE-4754 ④ windowed ui-row scenario | TODO | | | |
+| CE-4755 the ended phase | TODO | | | |
 
 ## 2. The queue (in order)
 
