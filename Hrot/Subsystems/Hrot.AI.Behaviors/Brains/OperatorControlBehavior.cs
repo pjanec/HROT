@@ -341,7 +341,9 @@ namespace Hrot.AI.Behaviors.Brains
                 if (ws.DeviceSeen != rifle) { ws.DeviceSeen = rifle; ws.DeviceSeq = aim.Seq; ws.DeviceReloadSeq = aim.ReloadSeq; }   // a new device: the standing count is not a press
                 else if (aim.Seq != ws.DeviceSeq)
                 {
-                    bool shot = (int)(aim.Seq - ws.DeviceSeq) > 0 && hasBore && CanFireNow(world, platform, platformMount);   // CE-4344's rule: a press while it cannot fire is dropped
+                    // ⭐ CE-3512 (RW-8, R-7) — the weapon's own action clamps AGAIN (authority): a weapon with no SEMI fires nothing on a press (the device already refuses it)
+                    bool semiOk = mountDto is null || mountDto.FireModes == Fdp.Toolkit.Tkb.Domain.FireModes.Unstated || (mountDto.FireModes & Fdp.Toolkit.Tkb.Domain.FireModes.FireSemi) != 0;
+                    bool shot = (int)(aim.Seq - ws.DeviceSeq) > 0 && hasBore && semiOk && CanFireNow(world, platform, platformMount);   // CE-4344's rule: a press while it cannot fire is dropped
                     ws.DeviceSeq = aim.Seq;
                     if (shot) { ws.Pending = 3; ws.PendingTarget = Entity.Null; ws.PendingPoint = borePoint; ws.Cap = fired + 1; }
                 }
@@ -393,7 +395,8 @@ namespace Hrot.AI.Behaviors.Brains
 
             var category = mountDto?.Category ?? Fdp.Toolkit.Tkb.Domain.WeaponCategory.Unknown;
             bool held = input.Trigger != 0 && !WeaponBrainProfiles.FiresPerPress(category) && !deviceFires && !rifleFires;
-            if (rifleFires) held = hasBore && world.GetComponentRO<WeaponDeviceAim>(rifle).Held != 0;   // ⭐ SD-S7 R-1 (D-196) - AUTO: the device's held trigger
+            if (rifleFires) held = hasBore && world.GetComponentRO<WeaponDeviceAim>(rifle).Held != 0   // ⭐ SD-S7 R-1 (D-196) - AUTO: the device's held trigger
+                && (mountDto is null || mountDto.FireModes == Fdp.Toolkit.Tkb.Domain.FireModes.Unstated || (mountDto.FireModes & Fdp.Toolkit.Tkb.Domain.FireModes.FireAuto) != 0);   // ⭐ CE-3512 (R-7) — no AUTO in the weapon ⇒ never held
             if (consoleAim) held = world.GetComponentRO<FireControl>(fireControl) is { Trigger: not 0, Ready: not 0 } && !WeaponBrainProfiles.FiresPerPress(category);   // SD-S4c (D-157) - AUTO: the console's held trigger
             // SD-S4 (D-94) - a device-fired mount's turret follows the device's sight line (the weapon bears where the operator looks), else the crosshair as ever
             var restPoint = hasBore ? borePoint   // ⭐ SD-S7 R-1 - the rifle: its bore line

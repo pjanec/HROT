@@ -45,7 +45,7 @@ namespace Hrot.SimHost.Tests
             private Quaternion _look = Quaternion.Identity;
             private long _frame;
 
-            public Rig(int ammo = 30, bool carried = false)
+            public Rig(int ammo = 30, bool carried = false, long weaponType = TkbEntityTypes.WeaponSystem_M4A1)
             {
                 SimHostComponentRegistry.RegisterAll(W);
                 CognitiveComponentRegistry.RegisterAll(W);
@@ -69,7 +69,7 @@ namespace Hrot.SimHost.Tests
                     new Fdp.Toolkit.Behavior.Translators.CarrierTkbTranslator().Inject(W, Man, tkb.GetByType(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbTraineeBody)!);
                     Weapon = W.CreateEntity();
                     W.AddComponent(Weapon, new SimTransform { Position = new Vector3(0f, 0f, 0f), Rotation = Quaternion.Identity });
-                    W.AddComponent(Weapon, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)TkbEntityTypes.WeaponSystem_M4A1 });
+                    W.AddComponent(Weapon, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)weaponType });
                     W.AddComponent(Weapon, new Fdp.Toolkit.Combat.WeaponSystemParams { FireWhileCarried = 1 });
                     W.AddComponent(Weapon, new Fdp.Toolkit.Combat.Mountable { Portable = 1 });
                     W.AddComponent(Weapon, ws with { MuzzleVelocity = 800f });
@@ -242,6 +242,37 @@ namespace Hrot.SimHost.Tests
             Assert.Equal((1u, 0u), (r.W.GetComponentRO<OperatorWeaponOrders>(r.Man).AmmoSteps, r.W.GetComponentRO<OperatorWeaponOrders>(r.Man).AppliedAmmoSteps));
             r.WeaponTask();
             Assert.Equal(1u, r.W.GetComponentRO<OperatorWeaponOrders>(r.Man).AppliedAmmoSteps);
+        }
+
+        /// <summary>
+        /// ⭐ CE-3512 (training §22 RW-8, R-7) — the device refuses a lever position its weapon lacks: with <c>FireModes = Safe | Semi</c> (a weapon with no auto), AUTO reads SAFE — a press is
+        /// REFUSED (<c>Refused</c> counts it, <c>Seq</c> stays), the held trigger marks nothing, and <see cref="WeaponDeviceAim.Mode"/> publishes SAFE while <c>RifleState.Mode</c> keeps the lever (AUTO);
+        /// SINGLE lets a press through. And the BRAIN clamps again: the Glock 17 (626, Semi only) is never HELD on an AUTO the device (params: every mode) reported.
+        /// 🔴 Mutations: ① the effective mode not applied (Mode = st.Mode, Held on the lever) ⇒ red; ② the brain's AUTO check dropped from `held` ⇒ the Glock's order holds the trigger ⇒ red.
+        /// </summary>
+        [Fact]
+        public void RW8_AModeTheWeaponLacks_ReadsSafe_OnTheDevice_AndTheBrainClampsAgain()
+        {
+            using (var r = new Rig(ammo: 90, carried: true))
+            {
+                r.P.FireModes = 1 | 2;   // Safe | Semi: no auto
+                r.Mode(RifleModes.Auto); r.Hold(true); r.Frame();
+                r.Press(RifleChannels.Trigger); r.Frame();
+                Assert.Equal((0u, 1u), (r.St.Shots, r.St.Refused));
+                Assert.Equal((RifleModes.Auto, RifleModes.Safe, (byte)0), (r.St.Mode, r.Aim.Mode, r.Aim.Held));   // the lever stays; the device reads SAFE
+                r.Mode(RifleModes.Single); r.Frame();
+                r.Press(RifleChannels.Trigger); r.Frame();
+                Assert.Equal((1u, RifleModes.Single), (r.St.Shots, r.Aim.Mode));
+                Assert.Equal((byte)0, RifleBehavior.EffectiveMode(RifleModes.Auto, 1 | 2));
+                Assert.Equal(RifleModes.Auto, RifleBehavior.EffectiveMode(RifleModes.Auto, 0));   // 0 = every mode
+            }
+            using (var g = new Rig(ammo: 90, carried: true, weaponType: TkbEntityTypes.WeaponSystem_Glock17))
+            {
+                Assert.Equal(Fdp.Toolkit.Tkb.Domain.FireModes.FireSemi, Fdp.Toolkit.Combat.CombatTkb.MountOf(g.W, g.Weapon, 0)!.FireModes);
+                g.Mode(RifleModes.Auto); g.Hold(true); g.Frame(); g.Frame();   // the device's params say every mode (0): the weapon's own mount clamps
+                Assert.Equal((RifleModes.Auto, (byte)1), (g.Aim.Mode, g.Aim.Held));   // the device holds the trigger on AUTO ...
+                Assert.Equal((byte)0, g.Order.Trigger);                               // ... the brain: a Semi-only weapon is never HELD
+            }
         }
 
         /// <summary>

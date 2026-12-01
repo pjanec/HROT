@@ -1087,6 +1087,27 @@ namespace Hrot.SimHost.Tests
             Assert.True(_w.IsAlive(_map.TryGetEntity(_spawnCalls[1].NetId, out var device) ? device : Entity.Null), "his device stays until his check-out");
         }
 
+        /// <summary>⭐ CE-3512 (training §22 RW-8, §22.6 R-7) — the SERVER writes the weapon's fire modes into its device's params at creation: an M4A1 entry (Safe | Semi | Auto = 11) merges
+        /// <c>"fireModes": 11</c> into the replica's own params (<c>sightHeightM</c> kept); a Glock 17 entry with NO params gets <c>{"fireModes":2}</c> (semi only).
+        /// 🔴 Mutation: the merge dropped (the device gets the authored params) ⇒ red.</summary>
+        [Theory]
+        [InlineData(TkbEntityTypes.WeaponSystem_M4A1, "{\"sightHeightM\":0.065}", 11, true)]
+        [InlineData(TkbEntityTypes.WeaponSystem_Glock17, "", 2, false)]
+        public void AReplicasWeaponsFireModes_AreWrittenIntoTheDevicesParams(long weapon, string authored, int modes, bool keepsSight)
+        {
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(HrotEnvironment.CreateTkb());
+            RoleEntity(300, ForceId.Friend, Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbTraineeBody, "Trainee", 0);
+            Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
+            string ci = CheckIn("CZ-1", "lane-1");
+            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = Guid.NewGuid().ToString("N"), StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
+                Devices = new List<DeployDeviceWire> { new() { TkbType = TkbEntityTypes.Device_Rifle, Replica = "R-1", ParamsJson = authored, Seat = -1, WeaponTkbType = weapon } } });
+            PumpUntil(() => _spawnCalls.Count == 3, "the man, his device and his weapon");
+            var p = (Fdp.Toolkit.Behavior.Devices.DeviceParams)_spawnCalls[1].Components.First(c => c is Fdp.Toolkit.Behavior.Devices.DeviceParams);
+            var json = System.Text.Json.Nodes.JsonNode.Parse(p.Json)!.AsObject();
+            Assert.Equal(modes, (int)json["fireModes"]!);
+            Assert.Equal(keepsSight, json.ContainsKey("sightHeightM"));
+        }
+
         /// <summary>⭐ CE-3510 (RW-4): a weapon that is not a carried weapon, or a body whose hands cannot take it, refuses the WHOLE request before anything is made.
         /// 🔴 Mutation: the weapon's pre-check dropped ⇒ the man is spawned ⇒ red.</summary>
         [Fact]

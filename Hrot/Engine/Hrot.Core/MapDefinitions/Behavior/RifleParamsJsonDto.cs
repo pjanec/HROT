@@ -16,6 +16,13 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>The replica's sight height above its bore (m); 0 = none.</summary>
         public float SightHeightM;
 
+        /// <summary>⭐ CE-3512 (RW-8, R-7) — the weapon's fire modes as <c>Fdp.Toolkit.Tkb.Domain.FireModes</c> flags (Safe 1 · Semi 2 · Burst 4 · Auto 8), written by the DEPLOY SERVER
+        /// into the device's params at creation from the weapon it carries; 0 = every mode. A lever position the weapon lacks reads SAFE.</summary>
+        public int FireModes;
+
+        /// <summary>The largest <see cref="FireModes"/> value (all four flags).</summary>
+        public const int MaxFireModes = 15;
+
         /// <summary>The largest sight height the validator accepts (m) — an optic on a high mount is ~7 cm; 30 cm is no rifle.</summary>
         public const float MaxSightHeightM = 0.3f;
     }

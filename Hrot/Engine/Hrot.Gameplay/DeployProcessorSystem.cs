@@ -310,6 +310,23 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         return $"{NoMatchingKit}: the role {roleName} has no unarmed kit to carry {names}";
     }
 
+    /// <summary>⭐ CE-3512 (training §22 RW-8, §22.6 R-7) — the device's params JSON with <c>"fireModes": n</c> merged in when its weapon (<c>WeaponTkbType</c>) declares fire modes on
+    /// mount 0 (<c>WeaponMountDto.FireModes</c> declared): the device then refuses a lever position the weapon lacks. No weapon / undeclared ⇒ the params as authored. Once per request.</summary>
+    private static string? WithFireModes(EntityRepository repo, in DeployDeviceWire dev)
+    {
+        if (dev.WeaponTkbType == 0 || !repo.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>()) return dev.ParamsJson;
+        if (repo.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() is not { } db
+            || !db.TryGetByType(dev.WeaponTkbType, out var weapon) || weapon is null) return dev.ParamsJson;
+        var suite = weapon.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto>();
+        if (suite is null || suite.Mounts.Count == 0) return dev.ParamsJson;
+        var modes = suite.Mounts[0].FireModes;
+        if (modes == Fdp.Toolkit.Tkb.Domain.FireModes.Unstated) return dev.ParamsJson;
+        var obj = string.IsNullOrWhiteSpace(dev.ParamsJson) ? new System.Text.Json.Nodes.JsonObject()
+                : System.Text.Json.Nodes.JsonNode.Parse(dev.ParamsJson) as System.Text.Json.Nodes.JsonObject ?? new System.Text.Json.Nodes.JsonObject();
+        obj["fireModes"] = (int)modes;
+        return obj.ToJsonString();
+    }
+
     /// <summary>⭐ CE-4735 (training stations §19 TST-14) — a device's params, checked STRICTLY against its behaviour's params DTO (and its validator) by the
     /// host's check on the gate: null when it has none or they are fine, else <c>InvalidParams: &lt;device&gt;: &lt;the problems&gt;</c>.</summary>
     private string? ParamsProblem(EntityRepository repo, in DeployDeviceWire device)
@@ -710,7 +727,8 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
                 var dev = devices![d];
                 var extra = new List<object>(2);
                 if (!string.IsNullOrEmpty(dev.Replica)) extra.Add(new Fdp.Toolkit.Behavior.Devices.ReplicaOf { ReplicaId = new FixedString32(dev.Replica) });
-                if (!string.IsNullOrWhiteSpace(dev.ParamsJson)) extra.Add(new Fdp.Toolkit.Behavior.Devices.DeviceParams { Json = dev.ParamsJson });   // ⭐ CE-4735 — its behaviour starts with them
+                string? deviceParams = WithFireModes(repo, dev);   // ⭐ CE-3512 (RW-8, R-7) — the weapon's selector positions ride the device's params
+                if (!string.IsNullOrWhiteSpace(deviceParams)) extra.Add(new Fdp.Toolkit.Behavior.Devices.DeviceParams { Json = deviceParams });   // ⭐ CE-4735 — its behaviour starts with them
                 Hrot.Common.EntityCreation.DeviceEquip.EquipAtSpawn(repo, unitNetId, personType, side, dev.TkbType, dev.Seat, extra, at, ref used, out var deviceComps, out _);
                 deviceIds.Add(_spawner(dev.TkbType, at, deviceComps));
                 if (dev.WeaponTkbType != 0)

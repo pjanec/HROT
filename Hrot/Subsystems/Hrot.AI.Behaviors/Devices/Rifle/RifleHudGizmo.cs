@@ -61,6 +61,8 @@ namespace Hrot.AI.Behaviors.Devices.Rifle
         {
             var st = UnitMemory.GetInView<RifleState>(view, entity);
             byte mode = st.Mode < RifleModes.Positions ? st.Mode : RifleModes.Safe;
+            // ⭐ CE-3512 (RW-8) — the lever position the weapon lacks reads SAFE: show what the device PUBLISHES (WeaponDeviceAim.Mode, the effective mode), not the lever
+            if (view.HasComponent<WeaponDeviceAim>(entity) && view.GetComponentRO<WeaponDeviceAim>(entity).Mode is var eff && eff < RifleModes.Positions) mode = eff;
             DrawCrosshair(draw, mode == RifleModes.Safe ? White : Red);
 
             draw.EmitRaw(ViewCanvas.Text(40 * K, 46 * K, Name, Title, 12 * K, L, style: GizmoTextStyle.HaloBold));

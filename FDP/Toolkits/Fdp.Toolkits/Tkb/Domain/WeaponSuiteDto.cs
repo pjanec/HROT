@@ -162,6 +162,10 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// <c>PersonHands.EnsureOnPersons</c>, empty at start, its loadout what he picked up. Appended.</summary>
         public bool Hands { get; init; }
 
+        /// <summary>⭐ <c>CE-3512</c> (training §22 RW-8, R-7) — the fire modes this weapon's action HAS (a flags set); <see cref="FireModes.Unstated"/> = not declared:
+        /// every mode (every mount declared before RW-8). A replica's device refuses a lever position the weapon lacks (it reads SAFE), and the brain clamps again on fire. Appended.</summary>
+        public FireModes FireModes { get; init; }
+
         /// <summary>⭐ <c>CE-3254</c> (BR-9, DA-13; docs/designs/group-maneuvers/DESIGN_Defend_And_Attack_Position.md §12b) — a SCOPE on this
         /// mount: while its man AIMS it, his visual sensor reaches this many times further through <see cref="ScopeFovDegrees"/> and he
         /// identifies this many times further — the binocular rule on a weapon (<c>HeldItems.ScopeUp</c>). 0 or 1 = none. Appended.</summary>
@@ -226,6 +230,23 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// <summary>A REACH weapon (a knife, a machete, AW-19): lethal only within this many metres; 0 = a ranged weapon.</summary>
         [EditUnit("m")]
         public float ReachM { get; init; }
+    }
+
+    /// <summary>⭐ <c>CE-3512</c> (RW-8) — the positions of a weapon's selector, as flags. <c>Unstated</c> = undeclared (every mode); a pistol with no manual safety is
+    /// <c>FireSemi</c>, an M4A1 <c>FireSafe | FireSemi | FireAuto</c>. SAFE itself is always allowed on a lever (a device on SAFE fires nothing).</summary>
+    [System.Flags]
+    public enum FireModes : byte
+    {
+        /// <summary>Not declared: every mode. ⚠ Not "None" (nor Safe / Semi / Auto bare): the IDL generator scopes a descriptor file's enum members together.</summary>
+        Unstated = 0,
+        /// <summary>The weapon has a manual safety.</summary>
+        FireSafe = 1,
+        /// <summary>One round per press.</summary>
+        FireSemi = 2,
+        /// <summary>A burst.</summary>
+        FireBurst = 4,
+        /// <summary>Fully automatic while held.</summary>
+        FireAuto = 8,
     }
 
     /// <summary>⭐ Indirect fire IF-1 (I2, IF-C) — the arcs a mount's indirect round may fly.</summary>

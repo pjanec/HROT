@@ -884,8 +884,17 @@ namespace Hrot.Map.Definitions.Tkb
                 new WeaponMount { WeaponType = "M4A1_5.56mm", Ammunition = 150, Range = 300, Penetration = 5, DamagePerHit = 25, DispersionMils = 6f,
                     RateOfFire = 700,   // ⭐ CE-3511 — the M4 class's cyclic rate (the soldier's Rifle(), CE-11033); 616 states none ⇒ an AUTO replica fired 3 rounds/s (dv-rifle-crosshair, measured)
                     MagazineSize = 30, ReloadSeconds = 3f, MuzzleVelocity = 800f, FireOnMove = true, Category = WeaponCategory.SmallArms,
+                    FireModes = Fdp.Toolkit.Tkb.Domain.FireModes.FireSafe | Fdp.Toolkit.Tkb.Domain.FireModes.FireSemi | Fdp.Toolkit.Tkb.Domain.FireModes.FireAuto,   // ⭐ CE-3512 (RW-8) — safe / semi / auto
                     AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Ball), TracerAmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Tracer), TracerEvery = 5 },
                 turret: null, new(0.1f, 0f, 10f), report: RifleReport);
+            // ⭐ CE-3512 (training §22 RW-8, R-7) — the PISTOL replica's real weapon: 617's mount (9 mm ball, 360 m/s) as a Glock 17: 17 rounds, semi only (no manual safety).
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Glock17, "Glock 17", 9, pickUp,
+                new WeaponMount { WeaponType = "Glock17_9mm", Ammunition = 51, Range = 50, Penetration = Hrot.Core.Tkb.MunitionTkbCatalog.Pistol9mmPenetrationMm,
+                    DamagePerHit = Hrot.Core.Tkb.MunitionTkbCatalog.Pistol9mmDamage, DispersionMils = 12f, MagazineSize = 17, ReloadSeconds = 2f,
+                    MuzzleVelocity = 360f, FireOnMove = true, Category = WeaponCategory.SmallArms, Look = ItemLook.Pistol,
+                    FireModes = Fdp.Toolkit.Tkb.Domain.FireModes.FireSemi,   // ⭐ CE-3512 (RW-8) — no manual safety, no auto
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbPistol9mm) },
+                turret: null, new(0.02f, 0f, 5f), report: PistolReport);
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_PickUpPistol, "Pistol (pick-up)", 9, pickUp,
                 new WeaponMount { WeaponType = "9mm_pistol", Ammunition = 45, Range = 50, Penetration = Hrot.Core.Tkb.MunitionTkbCatalog.Pistol9mmPenetrationMm,
                     DamagePerHit = Hrot.Core.Tkb.MunitionTkbCatalog.Pistol9mmDamage, DispersionMils = 12f, MagazineSize = 15, ReloadSeconds = 2f,

@@ -77,6 +77,8 @@ namespace Hrot.AI.Behaviors.Devices.Rifle
         {
             /// <summary>⭐ CE-3511 (RW-S2, M-4) — the replica's sight height above its bore (m), from its params; published on <see cref="WeaponDeviceAim.SightHeightM"/>.</summary>
             public float SightHeightM;
+            /// <summary>⭐ CE-3512 (RW-8, R-7) — the weapon's <c>FireModes</c> flags (0 = every mode), from its params: a lever position the weapon lacks reads SAFE.</summary>
+            public int FireModes;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -98,6 +100,7 @@ namespace Hrot.AI.Behaviors.Devices.Rifle
         {
             block = default;
             block.Params.SightHeightM = authored.SightHeightM;   // ⭐ CE-3511 — its params (DeviceParams), validated before it was made
+            block.Params.FireModes = authored.FireModes;         // ⭐ CE-3512 — the weapon's modes, written by the deploy server
         }
 
         /// <summary>⭐ CE-3511 (training §22 RW-S2) — the weapon device's params check: <c>sightHeightM</c> within 0…<see cref="RifleParamsJsonDto.MaxSightHeightM"/> m.</summary>
@@ -107,8 +110,11 @@ namespace Hrot.AI.Behaviors.Devices.Rifle
             RifleParamsJsonDto dto;
             try { dto = System.Text.Json.JsonSerializer.Deserialize<RifleParamsJsonDto>(json, BehaviorParams.JsonOptions); }
             catch (System.Text.Json.JsonException ex) { return new[] { $"params are not valid JSON — {ex.Message}" }; }
-            if (dto.SightHeightM is >= 0f and <= RifleParamsJsonDto.MaxSightHeightM) return Array.Empty<string>();
-            return new[] { string.Create(System.Globalization.CultureInfo.InvariantCulture, $"sightHeightM {dto.SightHeightM} is outside 0…{RifleParamsJsonDto.MaxSightHeightM} m") };
+            var problems = new List<string>();
+            if (dto.SightHeightM is not (>= 0f and <= RifleParamsJsonDto.MaxSightHeightM))
+                problems.Add(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"sightHeightM {dto.SightHeightM} is outside 0…{RifleParamsJsonDto.MaxSightHeightM} m"));
+            if (dto.FireModes is < 0 or > RifleParamsJsonDto.MaxFireModes) problems.Add($"fireModes {dto.FireModes} is outside 0…{RifleParamsJsonDto.MaxFireModes}");
+            return problems;
         }
 
         // ⛔ Offered to nothing but a device: Requires DeviceInfo (BehaviorFit's AND), so no unit's task picker lists it.
@@ -142,6 +148,9 @@ namespace Hrot.AI.Behaviors.Devices.Rifle
             }
             st.TriggerHeld = held ? (byte)1 : (byte)0;
 
+            // ⭐ CE-3512 (RW-8, R-7) — the EFFECTIVE mode: a lever position whose flag the weapon's FireModes lacks reads SAFE (SAFE itself is always allowed); RifleState.Mode keeps the lever
+            byte effective = EffectiveMode(st.Mode, p.FireModes);
+
             // ④ the look → the pose (the bore line); ⑤ steadiness from the WORLD bore line, on sim time
             DeviceLooks.Follow(world, self, 0f);
             Steady(ref st, world, self);
@@ -150,17 +159,30 @@ namespace Hrot.AI.Behaviors.Devices.Rifle
             int presses = moved[RifleChannels.Trigger];
             if (presses > 0)
             {
-                if (st.Mode == RifleModes.Safe || !live || st.MagOut != 0) st.Refused += (uint)presses;   // ⭐ R-3 — no magazine, no round
+                if (effective == RifleModes.Safe || !live || st.MagOut != 0) st.Refused += (uint)presses;   // ⭐ R-3 — no magazine, no round; ⭐ CE-3512 — a position the weapon lacks reads SAFE
                 else { st.Shots += (uint)presses; st.ShotSteadiness = st.Steadiness; }
             }
 
             // ⑥ what it asks of the weapon, on ITSELF, on change
             Write(world, self, new WeaponDeviceAim
             {
-                Seq = st.Shots, Mode = st.Mode, Held = held && live && st.Mode == RifleModes.Auto && st.MagOut == 0 ? (byte)1 : (byte)0,
+                Seq = st.Shots, Mode = effective, Held = held && live && effective == RifleModes.Auto && st.MagOut == 0 ? (byte)1 : (byte)0,
                 Steadiness = st.Steadiness, ShotSteadiness = st.ShotSteadiness, ReloadSeq = st.Reloads, SightHeightM = p.SightHeightM,
             });
             return NodeStatus.Running;
+        }
+
+        /// <summary>⭐ CE-3512 (RW-8) — the lever position as the WEAPON takes it: SINGLE needs <c>Semi</c>, AUTO needs <c>Auto</c> (<paramref name="fireModes"/> 0 = every mode); else SAFE.</summary>
+        public static byte EffectiveMode(byte lever, int fireModes)
+        {
+            if (fireModes == 0) return lever;
+            var m = (Fdp.Toolkit.Tkb.Domain.FireModes)fireModes;
+            return lever switch
+            {
+                RifleModes.Single => (m & Fdp.Toolkit.Tkb.Domain.FireModes.FireSemi) != 0 ? lever : RifleModes.Safe,
+                RifleModes.Auto => (m & Fdp.Toolkit.Tkb.Domain.FireModes.FireAuto) != 0 ? lever : RifleModes.Safe,
+                _ => lever,
+            };
         }
 
         /// <summary>⭐ D-190 — the exponential spread of the world bore line (mils) on sim time: a paused frame (dt 0) changes nothing.
