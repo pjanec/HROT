@@ -724,6 +724,41 @@ HUD bars (they read the world), but it has no screens until its gateway seat exi
 | the draw | `PlayerHudLayer.DrawIndicatorBars`: top-left from `Top`, rows 300 × 26 px (`BarsLeft` / `BarRowW` / `BarRowH` / `BarStart` / `BarValueW`, constants a frame rail measures), index loops; the right-hand box keeps only the text rows | SS-3 as leaned |
 | the proof | ⭐ the `hud` cue's new key **`element: "hud.own-evaluation"`** (`ScenarioChecks.cs`, `ScenarioVerification.HudElementHolds`): reads `PlayerHudLayer.Compose` for the man `station:n` drives — the model the HUD draws; `count` = rows, `text` = `"<name> <value>"`; a station driving no man reads 0 rows. 📌 **Measured:** the old `hud` cue reads only a DEVICE HUD's published gizmo run, so it could not see `hud.own-evaluation` at all. Scenario `tr-nav-hud` | the grammar extended (R-4277: a cue the grammar cannot say ⇒ extend it) |
 
+### 19a.2 CE-4755 — the ENDED phase under the station flow, READY-TO-BUILD *(T-47, T-52, Q-35 ✅)*
+
+**INVENTORY (§19a.2):**
+- grep:
+  - The end of a run is opened today by ONE watcher, `RulesBundle.WatchTheRun` (`Hrot.Editor.AiShared/Rules/RulesBundle.cs:117`), on every host that composes the bundle (editor `EditorSubsystem.cs:5845`, Player `PlayerSubsystem.cs:242`, CGF `CgfSubsystem.cs:1341`, Replay Browser `ReplayBrowserSubsystem.cs:1087`).
+  - A trainee-only host (the Player) gets `OpenPlayersSummary` (`:141`, the trainee debrief / game summary by profile, once per end). Every other host focuses Mission summary when Live starts and when it ends.
+  - `IStationFlow` / `IDebriefController` / `OnEnded` → 0 hits in code (T-27 / T-47 / T-50 name them; nothing built).
+- Graph: does not cover `Hrot.Editor*` (§19a); grep only.
+- Coverage could not be checked.
+
+```mermaid
+classDiagram
+  class IStationFlow { <<NEW, Hrot.Presentation/Panels/Training>> +OnEnded() }
+  class EndOfRunSummaries { <<NEW, Hrot.Editor.AiShared/Rules — today's code MOVED, unchanged>> +OnEnded() opens the trainee debrief / game summary (trainee-only) or Mission summary }
+  class EditorTrainingStation { <<existing, Hrot.Editor>> +OnEnded() nothing: the flow's Debriefing draws T6 }
+  class RulesBundle { <<existing>> WatchTheRun: on the rising end ⇒ (host.StationFlow() ?? summaries).OnEnded() }
+  class RulesHostServices { <<existing>> +StationFlow Func~IStationFlow?~ (new, optional) }
+  IStationFlow <|.. EndOfRunSummaries
+  IStationFlow <|.. EditorTrainingStation
+  RulesBundle --> EndOfRunSummaries : the default flow
+  RulesBundle ..> RulesHostServices : StationFlow
+```
+*What the picture shows that the prose hid:* the end of a run gets ONE owner per station by construction. With no station flow composed, the default IS
+today's summaries, so every host behaves as now. The editor passes its self-training station only while seat 1 runs a SELF attempt, and then the
+summaries stay shut and T6 is the end.
+
+| # | decision | why |
+|---|---|---|
+| EP-1 | ⭐ the seam is only `OnEnded()` now; `OwnsIdleScreen` / `DrawIdle` (T-27) come when the deploy flow is put behind it | demand-driven; T-27's idle half has no second consumer yet |
+| EP-2 | ⭐ `EndOfRunSummaries` is the CURRENT code moved verbatim (the Mission-summary focus on start / end, the Player's profile rule) | behaviour unchanged = Q-35's acceptance |
+| EP-3 | ⭐ the editor's `StationFlow` is its `EditorTrainingStation` only while seat 1's flow is in SELF mode and past Idle; otherwise null | an instructor-led editor keeps its Mission summary |
+
+**Rails:** the existing `ThePlayersSummaryOpensAtTheEndTests` stay green unchanged. NEW: a host whose `StationFlow` returns a flow ⇒ at the end its
+`OnEnded` is called once and no summary window is focused. The editor adapter's `OnEnded` opens nothing.
+
 ## 20. Round 5 — starting self-training, the debrief per training type, the per-shot record, replay gizmos *(🔒 user, `2026-11-28`)*
 
 > *"how to initiate self training mode from editor's UI … i guess it is some sequence of idle cluster-state-machine mode screens which has its own
