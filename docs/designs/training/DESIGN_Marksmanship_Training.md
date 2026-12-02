@@ -746,3 +746,40 @@ sequenceDiagram
 re-reads the same 6 · under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1` · rails: the ring's 0 B steady frame, `AimedShotSystem` 0 B when no round flies, the int16 /
 OffFace clamp, the 3° rule. ⚠ `stepped-hash.py --threads 1,4,8` cannot exercise a scripted rifle (≥ 6 networked entities, no press rows — the rifle report's G-3):
 the golden at 1 / 4 / 8 threads stands in, as there.
+
+## 17. B-4 — POP-UP targets built: `TargetMechanism` and one system *(backend, `2026-12-02`, CE-4802; T-20, T-80, T-81; build-state: READY-TO-BUILD)*
+
+**INVENTORY** *(at `backend@382926fa4`; grep + reads)*: ⛔ nothing raises or lowers a prop today · ⭐ the ONE "can it be found, targeted or hit?" rule is
+`PhysicalPresence.IsHidden` (`Perception/PhysicalPresence.cs:8-30`), called by every door that gathers candidates — the collider hash (bullets), the perception grid,
+EQS, the blast, the line-of-sight lists · the strike reaches a serial system as `DetonationNotification` (§16) · ⛔ no lane schedule exists yet (CE-4803 is the
+coordinator's, H-2) ⇒ the schedule is AUTHORED on the target now and WRITTEN by the course later — the same fields.
+
+```mermaid
+classDiagram
+  direction LR
+  class TargetMechanism { <<NEW component, unmanaged, RECORDED>> Kind Static / PopUp · Up · UpSince · Exposure (seq) · FallsWhenHit · Count · Rise[8] · Hold[8] (s) · DownReason Hit / Timeout }
+  class TargetMechanismSystem { <<NEW, serial, CombatModule PostSimulation>> at Rise[i] ⇒ Up, UpSince, Exposure++ · a strike by a round ⇒ down (FallsWhenHit) · Hold over ⇒ down }
+  class PhysicalPresence { <<existing, + 1 case>> IsHidden: a PopUp that is down }
+  class AimedShot { <<§16, + 2 fields>> + Exposure · + ReactionTime = FiredAt − UpSince }
+  class CourseSchedule { <<coordinator CE-4803, LATER>> writes Rise / Hold }
+  TargetMechanismSystem --> TargetMechanism
+  PhysicalPresence ..> TargetMechanism : down ⇒ hidden
+  AimedShot ..> TargetMechanism : at the shot
+  CourseSchedule ..> TargetMechanism
+```
+
+*What the picture shows that prose hid:* "a lowered target is not hittable" is one new case in the rule every hit already asks — no second filter in the ballistics;
+and the course (later) only WRITES the schedule fields a scenario can author today.
+
+| # | decision | rejected — one line |
+|---|---|---|
+| B4-1 | **`TargetMechanism` is authored on the target** (scenario component data): `Kind PopUp`, up to 8 exposures `Rise[i]` (sim s from the run's start) and `Hold[i]` (s up), `FallsWhenHit`; recorded, so a review restores the pose state | rule verbs per pop-up: the schedule is data (T-80) |
+| B4-2 | **`TargetMechanismSystem`, serial, in the combat module's PostSimulation after `AimedShotSystem`**: raises at `Rise[i]` (instant — the raise animation is ui's), lowers on a strike by any round (`DetonationNotification.Target`) or when `Hold[i]` is over; `UpSince` and `Exposure` record the exposure | a behaviour on the prop: props have no brain |
+| B4-3 | **a PopUp that is down is HIDDEN** (`PhysicalPresence.IsHidden` + one case) ⇒ no round can hit it and no AI sees it | a collision flag: a second half of the rule (the file's own warning) |
+| B4-4 | **`ReactionTime` = the shot's `FiredAt` − the target's `UpSince`**, on the `AimedShot` (§16 + `Exposure`, `ReactionTime`) | from the strike: the flight time is not the shooter's |
+| B4-5 | ⛔ movers (T-20 `Mover`) are NOT in this slice (M-7, later) — the `Kind` leaves room | — |
+
+**Proof — `mk-popup`** (the test aim, one full silhouette 50 m out, `Rise [3, 10]`, `Hold 5`): never `Up` before 3 s · a press 1.2 s after the rise ⇒ the target
+down within 0.2 s of the strike and the record's `reaction` 1.2 ± 0.05 s · the second exposure not shot ⇒ down at 15 s (`DownReason Timeout`) · a round fired while
+it is down passes through (no hit on it) · `review: {at}` restores `Up` · under the parallel env. **`mk-field-fire` (M-4)** is authored here on the coordinator's
+course and passes once H-2 lands.
