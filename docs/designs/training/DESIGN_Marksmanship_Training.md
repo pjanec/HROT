@@ -633,3 +633,46 @@ sequenceDiagram
 ±2.5 mm per axis (group < 5 mm) · ② offsets [+100, 0], [0, +100], [−100, −100] ⇒ each `end` within 2 mm of the sway-0 impact moved by its offset · ③ sway
 A = 2 mrad, 1 Hz, 5 rounds ⇒ every `end` within offset ± 50 mm + 2 mm, and NOT all inside ① 's box (the sway is real) · the golden unmoved at 1 / 4 / 8 threads.
 Expect rows use the existing `shot` cue with `where` on `end.*` — ⛔ no new cue.
+
+## 15. B-2 — the SCORING FACE built: one face model, five target types, the archery target routed *(backend, `2026-12-02`, CE-4798; T-18, T-19, T-76; build-state: READY-TO-BUILD)*
+
+**INVENTORY** *(at `backend@cd8c199a3`)*: `scripts/cbm.sh search_graph '.*(Archery|ScoringFace|TargetScor|Silhouette|Bullseye).*' label Class` → 0 (the DTO is a
+`record`; grep is the inventory here — ⚠ coverage not checkable). grep `ArcheryTargetDto` / `ArcheryScoring`: the DTO (`ArcheryTargetDto.cs`, centre Z, ring width,
+rings) · the ONE rule `ArcheryScoring.RingAt` (offset across the travel from a centre POINT — no plane) · its readers: `ArcheryScoreBehavior.Add` (the measure, arrows
+only), `CombatReport.cs:53` (the shot row's `ring`), `HitResolutionSystemDetonationTests.cs:219` · the one type `UrbanCombatTkbCatalog.ArcheryTarget` (2015: a 0.3 × 1.2
+× 1.4 m oriented box, front along its local +X) · `bw-archery-contest` and the `dv-rifle-*` scenarios read `ring`.
+
+```mermaid
+classDiagram
+  direction LR
+  class ScoringFaceDto { <<NEW TKB Body.ScoringFace>> FaceCentreZ · Width · Height · Depth (behind the front) · NoShoot · Zones (inner first) }
+  class ScoringZone { Name · Shape Circle / Ellipse / Rect / Polygon · CentreX · CentreY · SizeX · SizeY · Points[] (polygon) · Score · Required }
+  class TargetScoring { <<NEW static, the ONE rule>> FaceOf(world, target) · StrikeOnFace(target, hit, travel) → face x,y · ZoneAt(face, x, y, radius) → zone, score · ScoreAt(world, target, hit, travel, radius) }
+  class ArcheryTargetDto { <<existing, kept as authoring SHORTHAND>> ⇒ ScoringFace.FromArchery: 10 circles }
+  class ArcheryScoring { <<existing>> RingAt ⇒ routes to TargetScoring }
+  class CombatReport { <<existing shot row>> ring (kept) · + zone · + score · + faceX · + faceY (mm) }
+  class TargetCatalog { <<UrbanCombatTkbCatalog>> 2015 archery (ScoringFaceDto) · + round 10-ring · full / half silhouette · head · no-shoot }
+  ScoringFaceDto *-- ScoringZone
+  TargetScoring ..> ScoringFaceDto
+  TargetScoring ..> ArcheryTargetDto : FromArchery, cached per type
+  ArcheryScoring ..> TargetScoring
+  CombatReport ..> TargetScoring
+  TargetCatalog ..> ScoringFaceDto
+```
+
+*What the picture shows that prose hid:* ONE scoring routine; the archery DTO survives only as a shorthand that BECOMES ten circular zones, so a saved archery
+target still loads and scores by the same code as a silhouette.
+
+| # | decision | rejected — one line |
+|---|---|---|
+| B2-1 | **the face plane**: the prop's front is its local +X at `BodyGeometry.Length/2`; the face lies `Depth` behind it; its centre `FaceCentreZ` up; **face x = right as the SHOOTER facing it sees (= world `cross(up, n)`), y = up** | measuring from a centre point (today): a silhouette's head is not round about it |
+| B2-2 | **the strike on the face** = the round's line (strike point − travel) ∩ the face plane; no travel ⇒ the strike projected onto the plane | the strike point on the box: it sits on the front, `Depth` away |
+| B2-3 | **the line-cutter rule**: a zone is hit when the bullet's EDGE touches it — each shape tested grown by the round's radius (half its calibre, from the ammo TKB; 0 when unknown); the first zone in order (inner first) wins; outside every zone but on the face ⇒ zone "" score 0; off the face ⇒ none | the centre only: ranges score by the edge |
+| B2-4 | `ArcheryTargetDto` stays as the authored SHORTHAND, turned into a `ScoringFaceDto` (10 circles, score 10…1) once per type; `ArcheryScoring.RingAt` returns `TargetScoring`'s score for it. ⚠ **`bw-archery-contest`'s golden must not move**: if the edge rule changes an arrow's ring there, that is a FINDING to report, not a reason to keep two rules | two rules side by side: ruling 9 |
+| B2-5 | **the five types (T-19)** as TKB props in the backend's free ids beside 2015, each the archery prop's shape with its own face (starter numbers, tuning is data): **round 10-ring** (1.0 m face, rings every 5 cm) · **full silhouette** (0.5 × 1.5 m: head ellipse, centre-chest circle, torso rect, outer rect) · **half silhouette** (0.5 × 0.65 m: head + chest) · **head target** (0.25 × 0.30 m) · **no-shoot silhouette** (`NoShoot`: every zone scores −1 and is `Required` = 0 hits). Hidden from the palette until ui's looks (as 2015) | waiting for ui's looks: the scoring does not need them |
+| B2-6 | the shot row gains **`zone`, `score`, `faceX`, `faceY`** (mm, invariant) beside `ring` — the scenarios judge by them until B-3 moves `where` onto the `AimedShot` record | a new cue: `where` already filters a shot row |
+
+**Proof — `mk-face-zones`** (the test aim of §14, a face of each type 25 m out): per type one round at the centre · just inside and just outside one zone line
+(± the radius + 3 mm) · the rim · off the face ⇒ each row's `zone` / `score` the authored one, the off-face round `zone` null · **`bw-archery-contest` passes with
+its golden unmoved** · rails: `ZoneAt` per shape with the edge rule, `StrikeOnFace` on a turned target, `FromArchery` equals the old `RingOf` on a sweep of
+distances, 0 B per call.
