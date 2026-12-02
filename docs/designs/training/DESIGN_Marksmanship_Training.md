@@ -392,6 +392,101 @@ a recorded `AimedShot` on a 2023 face ⇒ the hole at its face x / y on screen.
 | the proof: `mk-gizmo-visibility` — three holes drawn before the trainee (positive control), the layer's bit OFF in the mask while he runs the step, ON again in the Watch replay; the review's holes + numbers + traces are proved by the primitive rail `AimedShotGizmoRail` | ⚠ **the review's holes could not be shown in the scenario**: starting the step loads the step's own scenario (the Observer, the face and the records are gone), and the only content the station flow offers (nav N-1) has no face and no shooter — a marksmanship step (M-2) closes it. A scripted check-in has no debrief (`WaitingLive`) |
 | a `gizmo` cue (`TrainingAim.Sphere`, `.active`, `inReview`) reads the published gizmo frame | `DESIGN_Scenario_Regression.md` cue table |
 
+### 5e. U-2 — the marksmanship DEBRIEF, AS TO BE BUILT *(ui, CE-4805, `2026-12-02`; T-42–T-45, T-50, T-53, T-54; the frame is CE-4754's T6)*
+
+**INVENTORY (§5e):**
+- Graph queries:
+  - `search_graph name_pattern ".*Debrief.*"` for `Class`, total 9: `TraineeDebrief`, `TraineeDebriefData`, `DebriefMan`, `DebriefInputs`, `TraineeDebriefProbe`, `TraineeDebriefViewModel`, `TraineeDebriefWindow`, plus two test classes.
+  - The same query for `Interface`, total 0.
+- grep:
+  - `IDebriefController` and `DebriefParts` have 0 hits in code (trainee §19a.0 measured the same).
+  - `ScenarioTraining.Debrief` exists (`Hrot.Training/TrainingBlocks.cs:10`); every navigation scenario writes it as `null`.
+  - T6's body slot is `TrainingStationRun.cs:244-247`, wired by `EditorSubsystem.cs:6268` (`_rulesBundle?.TraineeDebrief`). The "Your hits" line comes right after it (`:249`).
+  - An ImGui draw of a raylib texture has a precedent: `dl.AddImage((IntPtr)tex.Id, …)` (`TerrainOsm/OsmMapView.cs:261`). The face picture is `TargetFacePictures.TextureOf(type, face)` (U-1, `Map3D/TargetFacePictures.cs:49`).
+- Coverage could not be checked.
+
+| the decision rests on | code — how it IS | design — how it was MEANT to be |
+|---|---|---|
+| the T6 frame (verdict, proficiency, What next, Repeat · Watch replay · Done · Next) is built and gated by `TrainingStationScreensFrameRail` | ✅ `TrainingStationRun.cs:207-281` | ✅ trainee §19a SS-5 |
+| a debrief controller is chosen per training type, generic by default | ⛔ not built | ✅ trainee T-50 (`training.debrief`, else the area) |
+| every replay is a DAR entry and returns to the same place | ✅ the port's `WatchReplay(at)` / `BackToDebrief()` (§5c) | ✅ T-45 |
+| the indicator values come from the measures | ⛔ CE-4800 not merged (H-3) | ✅ T-44 |
+
+```mermaid
+classDiagram
+  direction LR
+  class ITrainingStation { <<existing port>> + Debrief : IDebriefController? (NEW, null outside Debriefing / Saving) }
+  class IDebriefController { <<NEW>> Kind · Begin(DebriefRun) · Draw(size) · TakeReplay() double? · Summary() DebriefSummary · ShowsHits }
+  class DebriefRun { <<NEW record>> World · Man (Entity, may be None) · RunStartSim · Area }
+  class DebriefControllers { <<NEW registry>> Register(kind, factory) · For(debrief ?? area) → generic when unknown }
+  class GenericDebriefController { <<NEW>> draws the existing TraineeDebriefWindow.DrawContent — today's body, moved }
+  class MarksmanshipDebriefController { <<NEW>> states Overview · TargetView · ShotCard (§5a) over one MarksmanshipDebrief }
+  class MarksmanshipDebrief { <<NEW, pure>> Build(world, man, since) — per target: face, shots in firing order, hits, points, group mm, centre, miss bias · totals }
+  class TrainingStationScreens { <<existing T6 frame>> the body child draws station.Debrief · a TakeReplay() → WatchReplay(at) }
+  class EditorTrainingStation { <<existing adapter>> picks + Begins the controller on entering Debriefing, keeps it through the review }
+  class TargetFacePictures { <<existing U-1>> TextureOf(type, face) }
+  class AimedShot { <<backend §16, recorded>> }
+  ITrainingStation --> IDebriefController
+  EditorTrainingStation ..|> ITrainingStation
+  EditorTrainingStation ..> DebriefControllers
+  GenericDebriefController ..|> IDebriefController
+  MarksmanshipDebriefController ..|> IDebriefController
+  MarksmanshipDebriefController --> MarksmanshipDebrief
+  MarksmanshipDebrief ..> AimedShot
+  MarksmanshipDebriefController ..> TargetFacePictures
+  TrainingStationScreens ..> ITrainingStation
+```
+
+*The diagram shows what prose hid: the controller is owned by the ADAPTER, not the screen. So one instance survives the review: the screen yields to the review bar, and `BackToDebrief` finds the same controller in the same state (T-45's "back where he was").*
+
+```mermaid
+sequenceDiagram
+  participant F as TrainingFlow
+  participant A as EditorTrainingStation
+  participant R as DebriefControllers
+  participant C as MarksmanshipDebriefController
+  participant S as T6 frame
+  F->>A: State = Debriefing (seen by Observe)
+  A->>R: For(training.debrief ?? training.area)
+  R-->>A: a new controller
+  A->>C: Begin(world, man, RunStartSim, area) → MarksmanshipDebrief.Build, once
+  loop every frame
+    S->>A: Debrief
+    S->>C: Draw(body size)
+    S->>C: TakeReplay()
+    C-->>S: FiredAt − 2 s (a shot) / the string's first shot − 2 s / null
+    S->>A: WatchReplay(at) when one was asked
+  end
+  Note over S,C: in review the frame draws its review bar, and BackToDebrief returns to the same controller state
+  F->>A: State leaves Debriefing / Saving
+  A->>A: drops the controller
+```
+
+```mermaid
+graph TD
+  ES[EditorSubsystem — wires the adapter with the world and the registry] --> A[EditorTrainingStation]
+  ES --> REG[DebriefControllers: generic + marksmanship registered once]
+  A -->|each frame via the port| S[TrainingStationScreens T6]
+  S -->|draws| C[the controller]
+  NODE[cluster nodes without a station]:::dead -.->|never| C
+  classDef dead stroke:#c33,stroke-dasharray:4
+```
+
+*Only a node with a station screen ever builds a debrief (the editor today). A cluster node never ticks one, which is right: the controller reads the replicated `AimedShot`s and writes nothing.*
+
+| # | decision | why |
+|---|---|---|
+| U2-1 | ⭐⭐ The T6 frame built in CE-4754 IS the shared `DebriefParts`. The controller owns only the BODY and its states. `IsDone` is dropped: Done / Repeat / Next stay the frame's verbs. | ⚠ a deviation from T-50's member list. The frame already holds every shared widget and its rail, so a second set would be a duplicate (ruling 9) |
+| U2-2 | ⭐ The controller is chosen by `training.debrief`, else `training.area`, else generic. It is held by the adapter from entering Debriefing until the flow leaves Saving. | T-50. The review must not lose the state (T-45) |
+| U2-3 | ⭐⭐ `MarksmanshipDebrief.Build` reads the run's `AimedShot`s once: `FiredAt ≥ RunStartSim`, filtered to `Man` when known, else every record of the run (a lane has one shooter). It groups them by `Target`, in firing order. | §3 T-35: one record, many readers. Built once on a user action, so allocation is fine; `Draw` allocates nothing (the hot-path rule) |
+| U2-4 | ⭐ Per target: hits = the records with `Outcome == Hit`, points = Σ `Score`. Group = the largest distance between two hits, in mm. Centre = the mean of the hits. Miss bias = the centre's direction and distance from the face centre. | T-44, T-54 |
+| U2-5 | ⭐⭐ The target view draws `TargetFacePictures.TextureOf` over the face's `Width × Height`, scaled to fit. The holes are numbered in firing order and lie at `FaceX/FaceY` (± 2 px, `tr-mk-debrief-holes`); the group circle and its centre are drawn over them. **Show aim** draws each record's trace. | T-42. U-1 built the picture (§5b) |
+| U2-6 | ⭐ Replays: **Watch replay** in the frame runs the whole run (§5c, unchanged). **Watch this string** in the target view starts at the target's first shot − 2 s. **Seek** on a shot card starts at its `FiredAt` − 2 s. Each goes through `TakeReplay()` and then the port's `WatchReplay(at)`. | T-45, §5c's U-4b |
+| U2-7 | ⏳ The INDICATOR table waits for CE-4800 (the measures, H-3). Until then the overview shows the per-target table and the totals. | the handoff: build what does not wait |
+| U2-8 | ⭐ The controller exposes a probe (per target: points, holes, group mm, each hole's pixel). A `debrief` training cue reads it, so `tr-mk-debrief` / `-holes` are judged by machine. | R-4277: a cue the grammar cannot say ⇒ extend the grammar |
+
+📄 Mockups: T6's right half (`mockups/training-self-training.svg`) and **T9** (`mockups/marksmanship-debrief.svg`) are the acceptance spec (R-4138). Only the BODY is in scope; the T6 frame is unchanged (R-4151).
+
 ## 6. Questions
 
 | # | question | lean |
