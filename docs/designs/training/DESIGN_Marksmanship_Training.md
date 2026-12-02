@@ -1213,3 +1213,56 @@ each attempt counts only its own shots) · `stepped-hash.py --verify mk-qualific
 | proof | `mk-field-fire` (6 rounds, 4 hits, each silhouette exposed once) · `mk-qualification` (8 / 7, GO) · `mk-two-lanes` (A 8 / 7 GO; B 8 / 5 NO-GO — his stray round at A's face counts in neither) · `mk-course-swap` (course 2: 8 rounds, not 11) — each `episode(c).phase == Ended`; PASS plain and under the parallel checks | ⛔ R-4309 1/4/8 on `mk-qualification` NOT equal — pre-existing for live episodes (`tr-episode-late-join` at 4,4), filed CE-3516 |
 | ⚠ authoring traps | a macro is authored heading 0 = north (lane entities at identity are heading 90) · the placement solver pushes two silhouettes at one spot apart · `basic-desert` has a wall at x 380–440, y 100–160 · aim at chest (z 1.10) | — |
 
+
+## 20. CH-3b — the M-3…M-6 scenarios and the MARKSMANSHIP PLAN *(backend, `2026-12-02`, CE-4804; §2.3; build-state: READY-TO-BUILD)*
+
+**INVENTORY** *(at `backend@931bc58ff`; reads + grep)*: the plan shape is `training/plans/nav-basic.json` (parts = levels, `unlock: levelHeld`, a rehearsal step
+unlocked by `proficiency {skillsOf, atLeast: ready}` or `released`) · a course step is `run: {episode: "courses/<name>", host: "<scenario>"}` (`mk-courses.json`,
+CH-2) · a plain step is `run: {scenario}` (`mk-test.json`, CH-3a) · rehearsals live in `scenarios/rehearsal/<area>/` (`nav-n2`, `nav-n4`) · the dev trainees list
+their plans in `training/trainees/dev-trainee-*.json` (`nav-basic`) and `ContentSeed` copies `training/plans/**` · the retraining gate's proof shape is
+`tr-nav-retraining-gate` / `tr-nav-nogo-cooldown` / `tr-nav-level-unlock` (injected history, then the flow) · the measures `Dispersion` (with `face`),
+`RoundsFired`, `Hits`, `TargetScore`, `MissBias`, `ReactionTime` (§18, §19) · ⚠ the carrier has a STANCE the device reads (`RifleBehavior.cs:191`); whether a
+scripted station can set it on cue is NOT measured — the M-5 build measures it first.
+
+```mermaid
+classDiagram
+  direction LR
+  class MkBasicPlan { <<plan mk-basic>> area marksmanship }
+  class Level1 { <<part p1 always open>> M-1 mk-grouping-25 training · M-2 mk-kd-100 training after M-1 · M-3 mk-basic-check rehearsal }
+  class Level2 { <<part p2 levelHeld 1>> M-4 mk-field-fire course · M-5 mk-positions course · M-6 mk-qualification rehearsal course }
+  class TrainingScenario { <<scenarios training marksmanship>> }
+  class RehearsalScenario { <<scenarios rehearsal marksmanship>> a GO and a NO-GO run }
+  class CourseMacro { <<macros courses>> the CH-2 machinery }
+  MkBasicPlan *-- Level1
+  MkBasicPlan *-- Level2
+  Level1 ..> TrainingScenario : M-1 M-2
+  Level1 ..> RehearsalScenario : M-3
+  Level2 ..> CourseMacro : M-4 M-5 M-6 as episodes
+```
+
+*What the picture shows that prose hid:* nothing new is built — the plan is DATA over machinery that exists (the nav plan's unlocks, CH-2's course episodes,
+CH-1's measures); the only open mechanism is M-5's stance cue.
+
+```mermaid
+sequenceDiagram
+  participant T as trainee (station flow)
+  participant S as training service
+  T->>S: M-1 GO
+  S-->>T: M-2 offered (unlocked)
+  T->>S: M-3 GO (rehearsal)
+  S-->>T: level 1 held ⇒ level 2 (M-4…M-6) open
+  T->>S: M-3 NO-GO (second trainee)
+  S-->>T: M-3 refused: cool-down, then the owed training runs (tr-nav-retraining-gate's rule)
+```
+
+| # | decision | rejected — one line |
+|---|---|---|
+| CH3-1 | **the plan `mk-basic`** in `training/plans/`, two parts (levels 1–2) as `nav-basic`; M-2 unlocks on M-1's GO (`proficiency {skillsOf M-1}` or a `completed`-style rule the schema has — measure which says "after a GO"); listed in the dev trainees' plans; `mk-test` / `mk-courses` stay as test plans | a separate plan per level: the nav precedent is one plan with parts |
+| CH3-2 | **M-3 `mk-basic-check`** (rehearsal, 25 m): the two strings at TWO faces, one string each, so each string's group is `Dispersion {face}` (required, `target` = the authored size); GO = both within; a GO run and a NO-GO run | one face with "the first N": no measure takes the first N, and two faces is how a range does it |
+| CH3-3 | **M-5 `mk-positions`** (training course, 50–150 m): three blocks (prone, kneeling, standing), each block's faces its own group, a cue `Message` at each block's start; hits per block = `Hits {face…}` per block. ⭐ The STANCE is set on cue IF the scripted station can set it (measure first); if not, the blocks still run, the stance is noted as not set, and per-position `Steadiness` waits — reported, not invented | per-position measures from a new stance record: no such record exists; a measure over the records' faces needs none |
+| CH3-4 | **M-6 `mk-qualification`** becomes a REHEARSAL (kind `rehearsal`, host in `scenarios/rehearsal/marksmanship/`); a GO run and a NO-GO run; CH-2's `scenarios/training/marksmanship/mk-qualification` moves there (its references follow) | keeping it training: §2.3 says R |
+| CH3-5 | **`tr-mk-plan`** through the station flow, the nav plan tests' shape: M-1 GO ⇒ M-2 offered · M-3 GO ⇒ level 2 open · M-3 NO-GO ⇒ refused until the cool-down and the owed training runs (as `tr-nav-retraining-gate`) | — |
+
+**Proof**: `mk-basic-check` GO + NO-GO · `mk-positions` · `mk-qualification` GO + NO-GO · `mk-grouping-25`, `mk-kd-100`, `mk-field-fire` still pass · `tr-mk-plan` ·
+every `tr-nav-*` and `tr-episode-*` still pass · plain and under the parallel checks.
+
