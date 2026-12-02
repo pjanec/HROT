@@ -514,6 +514,10 @@ namespace Hrot.Editor
             return _trainingStation1 ??= new Hrot.Editor.Director.EditorTrainingStation(_trainingSeats, 1, SpooledTrainingService, Staged ? PostToSim : null, () => _timeTransport,   // ⭐ U-4: the editor's ONE time facade, for Watch replay
                 () => _world, _debriefControllers);   // ⭐ U-2: the world the run's AimedShots are read from (the UI's, as the gizmos) and the debrief controllers
         }
+        /// <summary>⭐ CE-4814 S-1 (ST-2) — the desk Self-training… starts at (<see cref="Hrot.Editor.Director.StationPick.Desk"/>), from the training host's stations.json; null when there is no host or no such desk.</summary>
+        private Hrot.Training.Contracts.StationRow? SelfTrainingDesk()
+            => (_trainingSlot?.Current?.Equipment as Hrot.Training.FileStationCatalog)?.Files.Stations.Stations is { } rows
+                ? Hrot.Editor.Director.StationPick.Desk(rows, NodeName) : null;
         private Action? _tickTrainingSeats;
         internal Hrot.Editor.DebugApi.DebugApiService? DebugApiServiceForTest => _debugApiService;
         /// <summary>⭐ U-2 — seat 1's station port as the editor wires it (the world and the debrief controllers it was given): a rail asserts the forwarding.</summary>
@@ -5128,6 +5132,10 @@ namespace Hrot.Editor
                         ? "[Git] Nothing saved (not a source checkout, or the repository is already current)."
                         : $"[Git] Saved {written.Count} file(s): " + string.Join(", ", written.Take(8)) + (written.Count > 8 ? ", …" : "");
                 },
+                // ⭐ CE-4814 S-1 (§19a.5 ST-1) — the idle Start surface's Self-training…: bind this editor's desk to seat 1 and make its flow (the debug route's two calls) — seat 1's flow existing is what draws T1 full-screen
+                startSelfTraining: () => { if (SelfTrainingDesk() is { } desk) { TrainingSeats.Bind(1, desk.Id); TrainingSeats.FlowOf(1); } },
+                selfTrainingDisabledReason: () => _trainingSlot?.Current is null ? "no training host (no NAS training store)" : SelfTrainingDesk() is null ? "no self-training desk in training/stations.json" : null,
+                selfTrainingDeskLabel: () => SelfTrainingDesk() is { } d ? $"{d.Id}\n{d.Name} (training/stations.json)" : null,
                 openRecordingPicker: recordingPickerLauncher is null ? null : recordingPickerLauncher.Open,   // ⭐ CE-4098 (File › Load Scenario / Open Recording end in the session's guarded door — CE-4101)
                 // ⭐ CE-1443 — Save Checkpoint is the run choice's (the session's checkpoint + the toast, and ITS reason when it cannot); the host HAS the choice, so it passes it
                 takeCheckpoint:      () => _timeTransport?.RunChoice?.TakeCheckpoint(),

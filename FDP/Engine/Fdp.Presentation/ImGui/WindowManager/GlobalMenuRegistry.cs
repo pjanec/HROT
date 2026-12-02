@@ -93,6 +93,8 @@ public class MenuItemNode
     /// for a leaf registered with a bare closure. ⭐ The start surface keys the look of an action (its icon and short words) on THIS, never on the label (the label moves: dynamic text, the disabled reason, a rename).
     /// </summary>
     public string? CommandId { get; set; }
+    /// <summary>⭐ CE-4814 S-1 — the tooltip the start surface shows on this ENABLED leaf's button (null: none; a disabled one shows its reason).</summary>
+    public Func<string?>? Tooltip { get; set; }
 
     /// <summary>
     /// Optional keyboard shortcut text displayed next to the item (e.g. "Ctrl+S").
@@ -270,7 +272,7 @@ public class GlobalMenuRegistry
     /// <param name="Name">⭐ U-1 — the item's own name (the menu segment / the contributed label): the PLAIN words, without a dynamic label's "(unavailable — why)" tail.</param>
     /// <param name="CommandId">⭐ U-1 — the command the leaf runs (see <see cref="MenuItemNode.CommandId"/>); null for a contributed item or a closure-only leaf.</param>
     /// <param name="IconKey">⭐ U-1 — a contributed item's own icon key (<see cref="ContextMenuItemDto.Icon"/>); null otherwise.</param>
-    public sealed record IdleAction(string Path, Func<string> Label, Func<bool> Enabled, Action Invoke, string Name = "", string? CommandId = null, string? IconKey = null);
+    public sealed record IdleAction(string Path, Func<string> Label, Func<bool> Enabled, Action Invoke, string Name = "", string? CommandId = null, string? IconKey = null, Func<string?>? Tooltip = null);
 
     /// <summary>
     /// ⭐⭐ <c>CE-4096</c> — every item marked allowed-in-Idle, in bar order: tree leaves (their global binding) and contributed items
@@ -296,7 +298,7 @@ public class GlobalMenuRegistry
                 return;
             }
             if (!IsAllowedInIdle(node.AllowedInIdle) || !(node.GetVisible?.Invoke() ?? true) || node.ResolveBinding(perspective)?.OnClick is not { } click) return;
-            into.Add(new IdleAction(path, node.ResolveLabel, () => node.GetEnabled?.Invoke() ?? true, click, node.Name, node.CommandId));
+            into.Add(new IdleAction(path, node.ResolveLabel, () => node.GetEnabled?.Invoke() ?? true, click, node.Name, node.CommandId, null, node.Tooltip));
         }
 
         static void WalkIdleDto(ContextMenuItemDto dto, string path, MenuContributor contributor, List<IdleAction> into)

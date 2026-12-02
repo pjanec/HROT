@@ -907,7 +907,7 @@ graph TD
 ```mermaid
 classDiagram
   direction LR
-  class SelfTrainingCommand { <<NEW, registered by EditorSubsystem beside the scenario commands>> id training.self · "Self-training…" · menu Run/Self-training… · allowedInIdle · greyed "no training host" when there is none }
+  class SelfTrainingCommand { <<NEW, registered by EditorSubsystem beside the scenario commands>> id training.self · "Self-training…" · menu File/Self-training… (as built) · allowedInIdle · greyed "no training host" when there is none }
   class StationPick { <<NEW, pure>> Desk(stations, editorNode) → the selfTraining, non-cabin row whose node is this editor's, else the first }
   class TrainingSeats { <<existing>> Bind(n, id) · FlowOf(n) — THE bind path }
   class DebugApiService { <<existing>> POST /training/station → the same Bind + FlowOf }
@@ -940,7 +940,7 @@ sequenceDiagram
 
 ```mermaid
 graph TD
-  ES[EditorSubsystem — registers the command with the scenario commands] --> GM[GlobalMenu: Run/Self-training…, allowedInIdle]
+  ES[EditorSubsystem — registers the command with the scenario commands] --> GM[GlobalMenu: File/Self-training… (as built; was Run/…), allowedInIdle]
   GM --> SS[StartSurfaceWindow — idle]
   GM --> MB[the main menu bar Run menu — also reachable while a scenario is loaded]
   SS -->|click| CMD[SelfTrainingCommand]
@@ -955,7 +955,13 @@ graph TD
 | ST-4 | ⭐ **the look:** the person-rifle icon in blue (as T1), placed after *Open recording…*. Mockup `mockups/training-start-self-training.svg` (generator `scripts/gen-training-start-mockup.py`). Only the button and its tooltip are specified; the rest is context (R-4151) | R-4138 / R-4143 |
 | ST-5 | ⚠ **to verify, not assume:** (a) Start from a truly IDLE editor (nothing loaded) loads the step's scenario by itself (`TrainingFlow.cs` ~:354); (b) log-out after a run returns the editor to the Start surface; (c) the verify run can REACH Idle: close its loaded scenario through the Start surface's own *Close* or a ui row, and keep observing. ⛔ If any of these fails, it is a FINDING (report it; extend the runner / the grammar as its own item), never papered over | the handoff's own instruction |
 
-**Scenario (R-4277):**
+**AS-BUILT (CE-4814 S-1, `2026-12-02`) — three deviations, prior text SUPERSEDED:**
+- ⛔ **SUPERSEDED (ST-1 / ST-4 path): `Run/Self-training…`.** 📐 Measured: the Start surface draws its buttons in MENU-BAR order and *Run* comes after *File*, so a `Run/…` item drew AFTER *Exit* / *About*, not after *Open recording…* as the mockup specifies. ⭐ **As built: `File/Self-training…`** (`FileMenuLayout.SelfTraining`, ranked right after *Open Exercise Recording…*, drawn **only while the cluster is Idle** — a loaded scenario's File menu is unchanged). Registered by the shared `ScenarioMenuCommands.Register` (`startSelfTraining`, `selfTrainingDisabledReason`, `selfTrainingDeskLabel`); the editor passes `TrainingSeats.Bind(1, desk.Id)` + `FlowOf(1)` (`EditorSubsystem.SelfTrainingDesk`, the desk by the pure `StationPick.Desk`).
+- ⭐ **The tooltip on an ENABLED Start button is new machinery** (the surface showed a tooltip only for a disabled one): `MenuItemNode.Tooltip` → `IdleAction.Tooltip` → `StartButton.Tip`, set through `MenuCommandAdapter.Register(…, tooltip:)`; read when drawn (the host may not exist at registration). Text: *Start a self-training at desk-01* + *Training room — desk 1 (training/stations.json)*.
+- ⭐ **The glyph colour:** `StartSurfaceWindow.GlyphColour` — blue for `training.self`, grey for every other action.
+- ⛔ **ST-5 (c) FAILED — a FINDING, and the scenario below is NOT built.** A windowed scenario is loaded Edit at start; the grammar has no way back to Idle: `ui imgui "##MainMenuBar/File"` runs, then `##Menu_00/Close` is *"No ImGui window named '##Menu_00'"* (the activated menu's popup is not a window the path resolver can name). So the Start surface is never drawn in a scenario run and its button cannot be clicked (a click on the hidden item does nothing silently). ⭐ Needs its own item: a `ui` row that runs a shell command by id (`{"command":"scenario.close"}`) — or a resolvable menu path. (a) and (b) are therefore **unmeasured**, not passed.
+
+**Scenario (R-4277) — NOT YET BUILT, blocked by ST-5 (c) above:**
 - `tr-start-self-training` (windowed ui rows): reach Idle; from the Start surface click **Self-training…** ⇒ T1 shows; log in `DEV-001` / `000000` (tick R-V01 only if a step needs it; N-1 does not); choose N-1 (`##ts_step_N-1`); Start; give up; close the debrief ⇒ the step list; log out ⇒ the Start surface again.
 - Expect rows: `flow(1).state` along the way; the Start surface's button present and enabled.
 
@@ -1196,7 +1202,7 @@ when the debrief closes, and the cluster unloads after that.*
 |---|---|---|
 | T-26 | ⭐⭐ **`TrainingFlowSystem`, one class holding the whole state machine** (the diagram above); the screens T1–T7 only draw it, through `ITrainingFlow`, as `DeployScreen` draws `IDeployFlow`. | ⭐ the deploy flow's proven shape (claim row 1); ⛔ no logic in the screens |
 | T-27 | ⭐⭐ **a station composes AT MOST ONE station flow**: the editor's UI, the deploy flow, or the training flow. A `TrainingClientPack` composes the training flow, switched on by a node feature (`training.self-station`, `DESIGN_Node_Features.md`). The waiting screen draws the composed flow. ⭐ A small shared seam `IStationFlow` (`OwnsIdleScreen`, `DrawIdle`) is implemented by both the deploy and the training flows, so the host has ONE question to ask. | 🔒 user (*"swappable in dependency of what mode we are in"*); R-4102 packs; ruling 9 (one host, not two screens racing) |
-| T-28 | ⭐⭐ **from the editor: `Run ▸ Self-training…`** switches the editor's station to the Player seat with the training flow (embedded service). The editor's authoring UI hides and the station screens fill the window; **Exit self-training** (from the T2 top bar, behind a confirmation) returns to the editor in Edit. The flow drives the run through the editor's own run transport, the path ▶ Live takes. | 🔒 user (*"how to initiate self training mode from editor's UI"*); the all-in-one needs no second process (T-13) |
+| T-28 | ⭐⭐ **from the editor: `Self-training…` on the idle Start surface (as built `File ▸ Self-training…`, Idle only — §19a.5 AS-BUILT; ⛔ SUPERSEDED: `Run ▸ Self-training…`)** switches the editor's station to the Player seat with the training flow (embedded service). The editor's authoring UI hides and the station screens fill the window; **Exit self-training** (from the T2 top bar, behind a confirmation) returns to the editor in Edit. The flow drives the run through the editor's own run transport, the path ▶ Live takes. | 🔒 user (*"how to initiate self training mode from editor's UI"*); the all-in-one needs no second process (T-13) |
 | T-29 | ⭐⭐ **slice 1: each lane is its OWN cluster** — usually ONE all-in-one node (the station, its sim and the training flow in one process), so the station IS its cluster's master and drives the run like the editor's ▶ Live: no orchestrator permission is needed. The shared-world mode is §20.6 (later). | 🔒 user (*"i would start with the each lane individual cluster as it is way more flexible and closer to what we have now"*) |
 
 ### 20.2 The training type selects the debrief — and the debrief has one frame
