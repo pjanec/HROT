@@ -1257,7 +1257,9 @@ write("dv-rws-paused", scenario(
 #   In a pause the look is swung onto a point 90 degrees to the right: the lay must not move, and after the pause it must not jump (the look is re-based in the pause).
 RWS_LOOK_DO = rws_start() + [
     press("mode burst", 4.6, "MODE"), press("mode auto", 4.9, "MODE"),
-    {"name": "looked", "at": 6.5, "control": {"station": 1, "aim": "Truck"}},
+    # the look onto the truck's BASE: the operator's look leaves from his seat (~1.1 m) while the line leaves from the roof ring (2.3 m) - aiming at the base drops the
+    #   line ~1.2 degrees, onto the truck's body (dv-rws-mg's "nose down"); in the editor the trainee does this by eye, the camera being on the sight head
+    {"name": "looked", "at": 6.5, "control": {"station": 1, "aim": [56.4, 20.5, -0.2]}},
     {"name": "paused", "at": 9.0, "pause": {"frames": 60}},
     {"name": "look swung in the pause", "atPausedFrame": 10, "control": {"station": 1, "aim": [0, -60, 1]}},
     hold("hold fire", 11.0, "FIRE", 2.0),
@@ -1271,13 +1273,13 @@ RWS_LOOK_EXPECT = rws_ready_rows() + [
     mem("no jump after the pause: the lay is still on the truck", RWS, RWSC, "LayAz", ">=", 0.33, after="paused+0.3", before="hold fire", also=[{"path": "LayAz", "op": "<=", "value": 0.37}]),
     mem("the trigger is held on AUTO", RWS, RWSC, "Trigger", "==", 1, after="hold fire+0.8", before="hold fire+1.6"),
     {"name": "the RWS fired more than 10 rounds", "on": "shot", "by": GUN, "n": 11, "after": "hold fire"},
-    mem("the lay's elevation is on the truck's body (DIAGNOSTIC)", RWS, RWSC, "LayEl", ">=", -0.05, after="looked+0.3", before="paused", also=[{"path": "LayEl", "op": "<=", "value": 0.0}]),
+    mem("the look also drops the line ~1.2 degrees onto the truck's body", RWS, RWSC, "LayEl", ">=", -0.035, after="looked+0.3", before="paused", also=[{"path": "LayEl", "op": "<=", "value": -0.01}]),
     {"name": "AUTO on the looked line hits the truck", "on": "field", "who": "Truck", "path": "Health.Current", "op": "<", "value": 350, "after": "hold fire"},
 ]
 write("dv-rws-look-lay", scenario(
     "dv-rws-look-lay",
     "Simulated devices SD-S4c / CE-4811 (DESIGN_Simulated_Devices 3.13f D-151: for a console the LOOK means the LAY; D-123 the RMB look). The RWS console armed on AUTO; the trainee never "
-    "touches the stick - he turns his LOOK onto a hostile truck 60 m away, 20 degrees to the left (what the RMB drag does in the editor). The sim is then paused and his look swung 90 degrees "
+    "touches the stick - he turns his LOOK onto a hostile truck 60 m away, 20 degrees to the left and onto its base (what the RMB drag does in the editor; the base because his look leaves from his seat and the line from the roof ring). The sim is then paused and his look swung 90 degrees "
     "to the right; after the pause he holds FIRE.",
     "(1) the look alone lays the line onto the truck (LayAz ~20 degrees) and the gun follows within 2 degrees, on target; (2) in the pause the lay is HELD however the look swings, and after "
     "the pause it does not jump; (3) AUTO on the looked line hits the truck. Fail: the look does not move the lay (the user's report), a lay that moves in the pause or jumps after it, or no hit.",

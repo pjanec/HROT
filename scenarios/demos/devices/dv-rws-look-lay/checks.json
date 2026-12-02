@@ -74,7 +74,11 @@
       "at": 6.5,
       "control": {
         "station": 1,
-        "aim": "Truck"
+        "aim": [
+          56.4,
+          20.5,
+          -0.2
+        ]
       }
     },
     {
@@ -285,20 +289,20 @@
       "after": "hold fire"
     },
     {
-      "name": "the lay's elevation is on the truck's body (DIAGNOSTIC)",
+      "name": "the look also drops the line ~1.2 degrees onto the truck's body",
       "on": "field",
       "who": "RWS console",
       "memory": "FireControlUnitState",
       "field": "LayEl",
       "op": ">=",
-      "value": -0.05,
+      "value": -0.035,
       "after": "looked+0.3",
       "before": "paused",
       "also": [
         {
           "path": "LayEl",
           "op": "<=",
-          "value": 0.0
+          "value": -0.01
         }
       ]
     },
