@@ -9,6 +9,7 @@ current-answer: §1
 self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, into session_01LUo7ZUvjqJtXwv1B39x11y) — created 2026-12-01 21:15 (the 2026-11-18 one no longer exists); KEPT (R-4292).
 
 ## 1. Now
+⚠ TODO after U-1b: the WIDE scenario set in the background — task 10's sampling rule (standing / regressing frames are now sampled) touches every scenario (§6a: once per several rows).
 IN PROGRESS: [HANDOFF_Coordinator_To_UI_Marksmanship_Views.md](HANDOFF_Coordinator_To_UI_Marksmanship_Views.md) (dispatched `85ba2f638e`, taken
 `2026-12-02 08:20`, scope FROZEN at that sha) — U-1 CE-4806 (targets in 3-D) → U-3 CE-4807 + U-2 CE-4805 (need backend H-1, coordinator H-3) → U-4 CE-4808.
 
@@ -20,11 +21,11 @@ IN PROGRESS: [HANDOFF_Coordinator_To_UI_Marksmanship_Views.md](HANDOFF_Coordinat
 |---|---|---|---|---|
 | U-1 CE-4806 the targets in 3-D — design | DONE (marksmanship §5b) | `faaf7c3429` | n/a | n/a |
 | U-1a the Target family, the stand kit, the face-quad drawer (face-independent) | DONE (worker task 7, reviewed) | `d453381815` | `TargetKitsTests` · `TargetFaceQuadFrameRail` (red-proved, xvfb); Presentation 232/0 | n/a |
-| U-1b the face-reading half (VisualFamilies.Of, the ONE face picture, the plane, Add Entity ▸ Targets, thumbnails) | UNBLOCKED — backend B-2 BUILT (`6edf766f13`, reviewed `0b4b01dd15`: `ScoringFaceDto`, types 2023–2027); merge `backend` after worker task 10, then build | | | `mk-targets-placed` |
+| U-1b the face-reading half (VisualFamilies.Of, the ONE face picture, the plane, Add Entity ▸ Targets, thumbnails) | IN PROGRESS — worker task 11 (backend merged `acdeca58f4`) | | | `mk-targets-placed` |
 | U-3 CE-4807 AimedShotGizmo (hidden live, shown in review) | TODO — needs H-1 (backend B-3) | | | `mk-gizmo-visibility` |
 | U-2 CE-4805 the marksmanship debrief (controller + body in T6) | TODO — needs H-1 + H-3 | | | `tr-mk-debrief`, `tr-mk-debrief-holes` |
 | U-4 CE-4808 — design (marksmanship §5c) | DONE | `d74e3a9ba7` | n/a | n/a |
-| U-4a the run-level Watch replay (DAR via ITimeTransportFacade) | CODE DONE (`7241ede654`) — the scenario hang: ⛔ my first cause (stepped barrier) MEASURED FALSE by the worker (the master was Continuous); now read as the review FREEZING the sim time, so a sim-time do-row (Back at 46 s) never lands ⇒ worker task 10: frame-relative do-rows (`after` + `frames`), standing frames sampled, the cue `flow(n).review` | `7241ede654` | `U4_WatchReplay_*` (red-proved) · `Station_WatchReplay_*` | `tr-watch-replay` — pending task 10 |
+| U-4a the run-level Watch replay (DAR via ITimeTransportFacade) | DONE (worker tasks 8–10, reviewed). The hang: a review makes the verify run's rel stand / regress, so sim-time rows never land and expects were not sampled ⇒ do-rows `after` + `frames`, standing / regressing frames sampled (general rule), cue `flow(n).review` / `.review.state` | `7241ede654` · `3248e92c93` | `U4_WatchReplay_*` · `Station_WatchReplay_*` · `ScenarioChecksTests.CE1996_AfterAndFrames_*` (red-proved) 69/0 | `tr-watch-replay` 6/6 · `tr-station-screens` 5/5 · `dv-drone-paused` 9/9 · `dv-steer-view-toggle` 14/14 |
 | U-4b the shot-level entry (shot n ⇒ FiredAt − 2 s) | TODO — with U-2 (needs H-1) | | | `tr-mk-watch-replay` |
 
 ### Queue 3 — 2026-12-01 overnight (HANDOFF_Coordinator_To_UI_Training_Station_Screens.md + the unreal-ig thermal handoff)
