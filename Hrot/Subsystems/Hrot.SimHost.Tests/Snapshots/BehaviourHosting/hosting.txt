@@ -157,6 +157,7 @@ ReconMinefield | hostedInput=Hrot.Map.Definitions.Behavior.ReconMinefieldParamsJ
 RemoteOperated | hostedInput=Hrot.Map.Definitions.Behavior.NoParams | inputBytes=0
 RemotePilot | hostedInput=Hrot.Map.Definitions.Behavior.NoParams | inputBytes=0
 ReportLatency | hostedInput=- | inputBytes=168
+RoundsFired | hostedInput=- | inputBytes=184
 Sample | hostedInput=- | inputBytes=264
 SampleGuard | hostedInput=- | inputBytes=0
 SampleScout | hostedInput=- | inputBytes=0

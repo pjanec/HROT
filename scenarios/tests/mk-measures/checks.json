@@ -270,7 +270,7 @@
       "on": "training",
       "path": "lastAttempt.step",
       "op": "==",
-      "value": "MK-1",
+      "value": "MK-0",
       "atEnd": true
     },
     {

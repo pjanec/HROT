@@ -395,6 +395,8 @@ namespace Hrot.Map.Definitions.Behavior
         public const string Dispersion = "Dispersion";
         public const string MissBias = "MissBias";
         public const string ReactionTime = "ReactionTime";
+        /// <summary>⭐ CH-3a (CE-4804) — a MEASURE: how many rounds the subject's men fired at a scoring face (their shot records, hit or miss).</summary>
+        public const string RoundsFired = "RoundsFired";
         public const string ReportLatency = "ReportLatency";
         public const string TimeTo = "TimeTo";
         public const string Sample = "Sample";

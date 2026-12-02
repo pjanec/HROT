@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "mk-test",
   "version": 1,
-  "name": "Marksmanship measures — test course (CH-1)",
+  "name": "Marksmanship — test course (CH-1 / CH-3a)",
   "recommend": {
     "policy": "weakest-skill",
     "rehearsalWhen": "ready",
@@ -19,10 +19,36 @@
       },
       "steps": [
         {
-          "id": "MK-1",
+          "id": "MK-0",
           "scenario": null,
           "run": {
             "scenario": "tests/mk-measures",
+            "episode": null,
+            "host": null,
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
+        },
+        {
+          "id": "MK-1",
+          "scenario": null,
+          "run": {
+            "scenario": "training/marksmanship/mk-grouping-25",
+            "episode": null,
+            "host": null,
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
+        },
+        {
+          "id": "MK-2",
+          "scenario": null,
+          "run": {
+            "scenario": "training/marksmanship/mk-kd-100",
             "episode": null,
             "host": null,
             "args": null

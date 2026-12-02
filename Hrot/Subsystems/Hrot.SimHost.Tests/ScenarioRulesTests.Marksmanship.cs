@@ -136,6 +136,25 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(20f, w.S(scoreLast).Value);                       // and its points: the newest two hits
         }
 
+        /// <summary>⭐ CH-3a — RoundsFired: the NUMBER of his men's shot records, hit or miss (a pending one too), since the measure began; another man's and an earlier one are no part of it; Score = Value / Target (clamped) — the value a step's end trigger reads.</summary>
+        [Fact]
+        public void CH3a_RoundsFired_CountsHisRecords_HitOrMiss()
+        {
+            var w = new ObjWorld(); EnsureShotRegistered(w);
+            var me = w.Man(Vector3.Zero, ForceId.Friend); var other = w.Man(new Vector3(5, 0, 0), ForceId.Friend); var face = Face(w, 25f);
+            ShotRecordOf(w, me, face, 0, 0, 10, 0.1);                         // before the measure began
+            var rounds = w.Objective("RoundsFired", MeasureJson(w, me, ",\"target\":4"));
+            w.Run(1);
+            Assert.Equal((0f, 0f, 4f), (w.S(rounds).Value, w.S(rounds).Score, w.S(rounds).Target));
+            ShotRecordOf(w, me, face, 0, 0, 10, w.Time); ShotRecordOf(w, me, face, 500, 0, 0, w.Time, hit: false); ShotRecordOf(w, other, face, 0, 0, 10, w.Time);
+            w.Tick(); w.Run(1);
+            Assert.Equal(2f, w.S(rounds).Value); Assert.Equal(0.5f, w.S(rounds).Score, 3);
+            ShotRecordOf(w, me, face, 3, 0, 10, w.Time); ShotRecordOf(w, me, face, 4, 0, 10, w.Time);
+            w.Tick(); w.Run(1);
+            Assert.Equal(4f, w.S(rounds).Value); Assert.Equal(1f, w.S(rounds).Score);
+            Assert.Contains("4 round", w.S(rounds).Reason.ToString());
+        }
+
         /// <summary>Every number a measure writes is invariant: under cs-CZ the reason carries a decimal POINT, never a comma (R-4221).</summary>
         [Fact]
         public void CH1_TheMeasures_AreLanguageNeutral_UnderCsCz()

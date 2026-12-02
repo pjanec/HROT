@@ -260,4 +260,55 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         public static BTreeBuilder<ReactionTimeBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<ReactionTimeBlackboard, BTreeContext>().Action(bb => bb.Block, Tick);
     }
+
+    // ═══ RoundsFired ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// <c>RoundsFired</c> — how many rounds the subject's men fired at (or that struck) a scoring face since the measure began: the NUMBER of their shot records, hit or miss (CH-3a; the "rounds" indicator of M-1 / M-2).
+    /// ⚠ Counted from the records, not <c>WeaponFireIntent</c>: a trainee's rifle is a weapon he CARRIES (training §22), so the shooter of an intent is that weapon, not his man. Higher is better against <c>target</c> (default 1): a step ends when it has
+    /// fired its rounds (a <c>Trigger</c> on this score). Nothing fired yet ⇒ Value 0, Score 0.
+    /// </summary>
+    public static class RoundsFiredBehavior
+    {
+        public const string Kind = BehaviorNames.RoundsFired;
+        public const float DefaultTarget = 1f;
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct Block
+        {
+            public ObjectiveCommonBlock Common; public ObjectiveRun Run;
+            public EntityRef Face; public int Last; public float Target; public double Since; public byte SinceSet; public float ShownValue; public int ShownN;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct RoundsFiredBlackboard { public Block Block; }
+
+        [BehaviorResolver(BehaviorNames.RoundsFired)]
+        public static void Resolve(in RoundsFiredParamsJsonDto authored, ref RoundsFiredBlackboard bb, EntityRepository world, Entity self)
+            => bb.Block = new Block { Common = ObjectiveCommonBlock.From(in authored.Common), Face = authored.Face.Ref, Last = authored.Last ?? 0, Target = authored.Target ?? DefaultTarget, ShownValue = float.NaN };
+
+        [SharedAiAction]
+        public static NodeStatus Tick(ref Block b, Entity self, EntityRepository world)
+        {
+            var f = ObjectiveHost.Enter(world, self, Kind, ObjectiveRole.Measure, in b.Common, ref b.Run);
+            if (!f.Ready) return NodeStatus.Running;   // ⭐ CE-4568
+            if (f.Reset) b.ShownValue = float.NaN;
+            ref var s = ref world.GetComponentRW<ObjectiveStatus>(self);
+            if (f.Evaluate)
+            {
+                MarksmanshipHost.Since(ref b.Since, ref b.SinceSet, f.Now, f.Reset);
+                var shots = MarksmanshipEvidence.Collect(world, b.Common.Subject.Resolve(world), b.Since, b.Last, b.Face.Resolve(world));
+                s.Target = b.Target; s.Value = shots.Length;
+                if (MeasureHost.Changed(ref b.ShownValue, ref b.ShownN, s.Value, shots.Length, in s))
+                    ObjectiveHost.Settle(ref s, Kind, ObjectiveState.Active, $"{shots.Length} round(s) of {MarksmanshipHost.Num(b.Target, "0")}", f.Now);
+            }
+            ObjectiveRules.WriteScore(ref s);
+            return NodeStatus.Running;
+        }
+
+        [Behavior(BehaviorNames.RoundsFired, Params = typeof(RoundsFiredParamsJsonDto), Categories = BehaviorCategory.Objective)]
+        [BTreeDefinition(BehaviorNames.RoundsFired, Curated = true, Group = "Library/Objectives", ParamsType = typeof(RoundsFiredBlackboard))]
+        public static BTreeBuilder<RoundsFiredBlackboard, BTreeContext> BuildTree()
+            => new BTreeBuilder<RoundsFiredBlackboard, BTreeContext>().Action(bb => bb.Block, Tick);
+    }
 }
