@@ -11,7 +11,7 @@ related-designs:
 -->
 # HANDOFF coordinator → backend: MARKSMANSHIP, part 2 — the measures, courses as episodes, and the M-1…M-6 scenarios
 
-**Dispatched at:** the `coordinator` commit that adds this file. ⭐ Your scope is FROZEN at that sha; documents that change after it are FYI only. A later change that INVALIDATES an item ⇒ stop that item and report it (R-106: never the batch).
+**Dispatched at:** `628a518b50` on `coordinator`. ⭐ Your scope is FROZEN at that sha; documents that change after it are FYI only. A later change that INVALIDATES an item ⇒ stop that item and report it (R-106: never the batch).
 
 🔒 **User, `2026-12-02`:** *"merge the lanes, give them next handoff if they are done"*. ⭐ Why you: your core batch (CE-4798, 4799, 4801, 4802, 4786) is done and you know the shot record best; these three items were the coordinator's and they are what BOTH your `mk-field-fire` (H-2) and ui's debrief scenarios (H-3) wait for. The coordinator stays on CE-4794 / CE-4792 (the verify-run determinism).
 
