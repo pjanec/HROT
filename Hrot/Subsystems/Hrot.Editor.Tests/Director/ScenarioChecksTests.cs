@@ -1440,6 +1440,37 @@ public sealed class ScenarioChecksTests
         Assert.Contains(bad, p => p.Contains("enter is true or false", StringComparison.Ordinal));
     }
 
+    private sealed class SummaryController : Hrot.UI.Common.Panels.IDebriefController
+    {
+        public string Kind => "fake"; public bool ShowsHits => true;
+        public void Begin(Hrot.UI.Common.Panels.DebriefRun run) { }
+        public void Draw(System.Numerics.Vector2 size) { }
+        public double? TakeReplay() => null;
+        public Hrot.UI.Common.Panels.DebriefSummary Summary() => new("targetView",
+            new[] { new Hrot.UI.Common.Panels.DebriefTargetSummary("A", 2023, 3, 2, 18, 42.43f, default, 0f, -1f, -1f, -1f, 0f), new Hrot.UI.Common.Panels.DebriefTargetSummary("B", 2024, 1, 1, 10, 0f, default, 0f, -1f, -1f, -1f, 0f) }, 4, 3, 28);
+    }
+
+    /// <summary>⭐ U-2 (U2-8) — the <c>flow(n).debrief</c> paths of the <c>training</c> cue parse, and read the debrief controller's summary (the station adapter's, the ONE the screen draws from): the state, the targets, the totals, and per target (1-based) its
+    /// points, holes (rounds), hits and group (mm); null with no controller or an index out of range.
+    /// 🔴 Red-proof (compiles): <c>holes</c> read from <c>Hits</c> instead of <c>Rounds</c> ⇒ the holes row goes red.</summary>
+    [Fact]
+    public void U2_TheDebriefCue_ParsesItsPaths_AndReadsTheControllersSummary()
+    {
+        Assert.All(new[] { "flow(1).debrief.state", "flow(1).debrief.targets", "flow(1).debrief.rounds", "flow(2).debrief.hits", "flow(1).debrief.points", "flow(1).debrief.target(1).points", "flow(1).debrief.target(2).holes", "flow(1).debrief.target(1).hits", "flow(1).debrief.target(1).group" },
+            path => Assert.True(Hrot.Editor.Director.TrainingPath.Parse(path).Ok, path));
+        Assert.All(new[] { "flow(x).debrief.state", "flow(1).debrief.target.points", "flow(1).debrief.target(1).state", "flow(1).debrief.nothing", "flow(1).debrief.target(a).group" },
+            path => Assert.False(Hrot.Editor.Director.TrainingPath.Parse(path).Ok, path));
+        var c = new SummaryController();
+        object? Read(string path, bool has = true) => Hrot.Editor.Director.TrainingPath.Read(null!, new Hrot.Editor.Director.TrainingAnswers(), Hrot.Editor.Director.TrainingPath.Parse(path), null, false, n => has && n == 1 ? c : null)?.GetValue<object>();
+        Assert.Equal("targetView", Read("flow(1).debrief.state")); Assert.Equal(2, Read("flow(1).debrief.targets")); Assert.Equal(4, Read("flow(1).debrief.rounds"));
+        Assert.Equal(3, Read("flow(1).debrief.hits")); Assert.Equal(28, Read("flow(1).debrief.points"));
+        Assert.Equal(18, Read("flow(1).debrief.target(1).points")); Assert.Equal(3, Read("flow(1).debrief.target(1).holes")); Assert.Equal(2, Read("flow(1).debrief.target(1).hits"));
+        Assert.Equal(42.4, Read("flow(1).debrief.target(1).group")); Assert.Equal(10, Read("flow(1).debrief.target(2).points"));
+        Assert.Null(Read("flow(1).debrief.target(3).points"));                       // no third target
+        Assert.Null(Read("flow(1).debrief.target(0).points"));                       // 1-based
+        Assert.Null(Read("flow(2).debrief.state")); Assert.Null(Read("flow(1).debrief.state", has: false));   // another station / no controller
+    }
+
     /// <summary>⭐ U-3 — the <c>gizmo</c> cue: <c>path</c> is a debug layer (a <c>DebugTraceLayers</c> name or number) with an optional primitive shape, <c>count</c> is [op, n], <c>inReview</c> a bool; every malformed form is a named problem.
     /// 🔴 Red-proof (compiles): <c>GizmoCue.TryParse</c> accepting any layer name ⇒ the "no such layer" row goes red.</summary>
     [Fact]

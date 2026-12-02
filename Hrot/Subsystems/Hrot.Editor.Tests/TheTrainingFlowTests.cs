@@ -163,6 +163,76 @@ public sealed class TheTrainingFlowTests
 
     private static double? StepRunStart(TrainingFlow f) => f.RunStartSim;
 
+    private sealed class FakeController : Hrot.UI.Common.Panels.IDebriefController
+    {
+        public int Begins; public Hrot.UI.Common.Panels.DebriefRun? Run;
+        public string Kind => "fake"; public bool ShowsHits => true;
+        public void Begin(Hrot.UI.Common.Panels.DebriefRun run) { Begins++; Run = run; }
+        public void Draw(System.Numerics.Vector2 size) { }
+        public double? TakeReplay() => null;
+        public Hrot.UI.Common.Panels.DebriefSummary Summary() => Hrot.UI.Common.Panels.DebriefSummary.None;
+    }
+
+    /// <summary>⭐ U-2 (§5e) — the adapter OWNS the debrief controller: made and begun ONCE when the flow enters Debriefing (with the run's start, the world and his man as the flow knows him), the SAME instance through a review
+    /// (WatchReplay / BackToDebrief), and dropped once the debrief closes. Null before the debrief. 🔴 Red-proof (compiles): the controller dropped when a review starts (the state leaving Debriefing in <c>Observe</c>) ⇒ the "same instance" row goes red.</summary>
+    [Fact(Timeout = 300_000)]
+    public void Station_DebriefController_IsBegunOnce_KeptThroughTheReview_AndDroppedOnClose()
+    {
+        var editor = NewEditor();
+        try
+        {
+            var transport = new Moq.Mock<Hrot.UI.Common.Facades.ITimeTransportFacade>();
+            var mode = Hrot.UI.Common.Facades.TransportMode.Live;
+            transport.SetupGet(t => t.Mode).Returns(() => mode);
+            var fake = new FakeController();
+            var flow = SelfRun(editor);
+            var station = new EditorTrainingStation(editor.TrainingSeats, 1, () => editor.TrainingHost!.Service, null, () => transport.Object,
+                () => editor.NodeForTest!.World, new Hrot.UI.Common.Panels.DebriefControllers(() => fake));
+            Frames(editor, () => flow.AttemptStarted, "the attempt started", () => Where(flow));
+            Assert.Null(station.Debrief);                                       // running: no debrief yet
+            Assert.Null(flow.GiveUp());
+            Frames(editor, () => flow.State == TrainingFlowState.Debriefing, "debriefing", () => Where(flow));
+            var c = station.Debrief;
+            Assert.Same(fake, c);                                               // begun on entering Debriefing
+            Assert.Equal(1, fake.Begins);
+            Assert.Equal(flow.RunStartSim, fake.Run!.RunStartSim);              // the run's start
+            Assert.NotNull(fake.Run.World);
+            if (flow.RecordingFile is not null)
+            {
+                Assert.Null(station.WatchReplay(10));
+                mode = Hrot.UI.Common.Facades.TransportMode.Review;
+                for (int i = 0; i < 20; i++) editor.Update(0.016f);
+                Assert.Same(c, station.Debrief);                                // the review does not lose it
+                Assert.Null(station.BackToDebrief());
+                mode = Hrot.UI.Common.Facades.TransportMode.Live;
+                for (int i = 0; i < 5; i++) editor.Update(0.016f);
+            }
+            Assert.Same(c, station.Debrief); Assert.Equal(1, fake.Begins);      // back at the debrief: the same controller, not begun again
+            Assert.Null(station.CloseDebrief());
+            Frames(editor, () => { _ = station.Snapshot; return flow.State is TrainingFlowState.Choosing or TrainingFlowState.Idle; }, "the debrief closed", () => Where(flow));
+            Assert.Null(station.Debrief);                                       // dropped
+        }
+        finally { editor.Shutdown(); }
+    }
+
+    /// <summary>⭐ U-2 — the silent-default rule: the port the EDITOR builds for seat 1 is handed the world and the debrief controllers (a station built without them draws the old body for ever): at the debrief of a run its <c>Debrief</c> is a controller
+    /// of the registry (the generic one: a navigation scenario names no marksmanship kind).</summary>
+    [Fact(Timeout = 300_000)]
+    public void Station_TheEditorsPort_IsGivenTheWorldAndTheDebriefControllers()
+    {
+        var editor = NewEditor();
+        try
+        {
+            var flow = SelfRun(editor);
+            var station = editor.TrainingStationForTest!;
+            Frames(editor, () => flow.AttemptStarted, "the attempt started", () => Where(flow));
+            Assert.Null(flow.GiveUp());
+            Frames(editor, () => flow.State == TrainingFlowState.Debriefing, "debriefing", () => Where(flow));
+            Assert.Equal("generic", station.Debrief?.Kind);
+        }
+        finally { editor.Shutdown(); }
+    }
+
     /// <summary>⭐ §19a (SS-1…SS-6) — the station screens' PORT over seat 1's flow: <c>EditorTrainingStation</c> maps Idle, its <c>LogIn</c> reaches the flow (the flow leaves Idle for Choosing), and entering Choosing starts the one read of the service (areas arrive). It never makes a seat.</summary>
     [Fact(Timeout = 300_000)]
     public void Station_Port_MapsIdle_And_LogInReachesTheFlow()

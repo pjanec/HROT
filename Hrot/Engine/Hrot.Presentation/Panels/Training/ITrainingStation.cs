@@ -65,4 +65,6 @@ public interface ITrainingStation
     string? BackToDebrief();
     /// <summary>The run's start on the sim axis (null when there is no run).</summary>
     double? RunStartSim { get; }
+    /// <summary>⭐ U-2 (§5e) — the debrief controller of the attempt: begun when the flow enters Debriefing, kept through the review, null outside Debriefing / Saving. Null here ⇒ the screen draws the old generic body.</summary>
+    IDebriefController? Debrief => null;
 }

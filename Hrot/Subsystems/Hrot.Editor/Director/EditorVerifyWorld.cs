@@ -21,12 +21,14 @@ namespace Hrot.Editor.Director
         private readonly Func<TrainingHostSlot?>? _trainingSlot;
         private readonly Action? _resetSeats;
         private readonly Func<Hrot.Presentation.DebugApi.IClusterMasterControl?>? _master;
+        private readonly Func<int, Hrot.UI.Common.Panels.IDebriefController?>? _debriefOf;   // ⭐ U-2 — the station adapter's debrief controller of station n (passed by the editor)
+        public Hrot.UI.Common.Panels.IDebriefController? DebriefOf(int n) => _debriefOf?.Invoke(n);
         private readonly Func<bool>? _inReview;   // ⭐ U-4 — the editor's time facade's Mode == Review (the station's own source)
 
         public EditorVerifyWorld(Func<EntityRepository?> world, IShotWorld units, Func<int, string?> behaviourName, Func<DebugApiService?> service,
-                                 Func<TrainingHostSlot?>? trainingSlot = null, Action? resetSeats = null, Func<Hrot.Presentation.DebugApi.IClusterMasterControl?>? master = null, Func<bool>? inReview = null)
+                                 Func<TrainingHostSlot?>? trainingSlot = null, Action? resetSeats = null, Func<Hrot.Presentation.DebugApi.IClusterMasterControl?>? master = null, Func<bool>? inReview = null, Func<int, Hrot.UI.Common.Panels.IDebriefController?>? debriefOf = null)
         {
-            _master = master; _inReview = inReview;
+            _master = master; _inReview = inReview; _debriefOf = debriefOf;
             _trainingSlot = trainingSlot;
             _resetSeats = resetSeats;
             _world = world ?? throw new ArgumentNullException(nameof(world));

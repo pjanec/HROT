@@ -29,6 +29,10 @@ public sealed partial class TrainingStationScreens
     /// <summary>T6 Next: close, then choose the recommender's first pick.</summary>
     public string? Next() => _db is { NextStep.Length: > 0 } d ? _station()?.CloseAndChoose(d.NextStep) : "no recommendation";
     /// <summary>T6 Watch replay: the cluster's review of the run from its start (the station never builds a replay of its own, T-45). Null when asked, else why not.</summary>
+    /// <summary>⭐ U-2 — the port's answer to the last replay a debrief controller asked for (null = accepted); rails read it.</summary>
+    private string? _replayAsk;
+    public string? LastControllerReplayRefusal => _replayAsk;
+
     public string? WatchReplay() => _station() is { } st ? st.WatchReplay(st.RunStartSim ?? 0d) : "no station";
     /// <summary>The review bar's Back to the debrief.</summary>
     public string? BackToDebrief() => _station()?.BackToDebrief();
@@ -239,14 +243,22 @@ public sealed partial class TrainingStationScreens
 
         // the bottom block (fixed from the page's end): targets note · what next · buttons
         float by = bottom - 30f, nextY = by - 46f, targY = nextY - 54f;
-        float bodyTop = top + 118f, bodyH = MathF.Max(60f, targY - bodyTop - 8f);
+        var controller = st.Debrief;   // ⭐ U-2 — the adapter's debrief controller (null ⇒ the old body)
+        bool controllerShowsHits = controller?.ShowsHits == true;
+        float bodyTop = top + 118f, bodyH = MathF.Max(60f, (controllerShowsHits ? nextY : targY) - bodyTop - 8f);   // a controller that draws the hits takes the "Your hits" block's room too
         // the body: the existing trainee debrief, wrapped (SS-5)
         ImGui.SetCursorScreenPos(new Vector2(x0 + 16f, bodyTop));
         ImGui.BeginChild("##ts_debrief_body", new Vector2(w - 32f, bodyH), ImGuiChildFlags.Borders, ImGuiWindowFlags.None);
-        _debriefBody?.Invoke()?.DrawContent();
+        // ⭐ U-2 (§5e) — the body is the adapter's debrief CONTROLLER when it has one (kept through a review); a replay it asked for goes through the port's WatchReplay. No controller ⇒ the old generic body, unchanged.
+        if (controller is not null)
+        {
+            controller.Draw(new Vector2(w - 48f, bodyH - 16f));
+            if (controller.TakeReplay() is { } at) _replayAsk = st.WatchReplay(at);
+        }
+        else _debriefBody?.Invoke()?.DrawContent();
         ImGui.EndChild();
         dl = ImGui.GetWindowDrawList();
-        SepText(dl, x0 + 16f, targY, x0 + w - 16f, "Your hits"); Txt_(dl, 11.5f, x0 + 24f, targY + 20f, Note, NoTargets); Say(NoTargets);
+        if (!controllerShowsHits) { SepText(dl, x0 + 16f, targY, x0 + w - 16f, "Your hits"); Txt_(dl, 11.5f, x0 + 24f, targY + 20f, Note, NoTargets); Say(NoTargets); }
         SepText(dl, x0 + 16f, nextY, x0 + w - 16f, "What next");
         Probe.NextLine = m.Next;
         if (m.Next.Length > 0) { dl.AddText(new Vector2(x0 + 24f, nextY + 18f), U32(Amber), Fa.Star); Txt_(dl, 12f, x0 + 42f, nextY + 18f, Txt, m.Next); Say(m.Next); }

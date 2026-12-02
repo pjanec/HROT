@@ -73,7 +73,7 @@ namespace Hrot.Editor.Director
         public static readonly IReadOnlyList<string> Forms = new[]
         {
             "clock.utc", "checkIn(<n>).state", "refusal(<n>).code", "replica(<id>).heldBy", "replica(<id>).lost", "trainee(<key>).attempts", "trainee(<key>).lastAttempt.outcome", "trainee(<key>).step(<id>).state",
-            "flow(<n>).state", "flow(<n>).review", "flow(<n>).review.state", "flow(<n>).verdict", "flow(<n>).attempt", "flow(<n>).refusal.code", "lastAttempt.outcome", "lastAttempt.step", "lastAttempt.endReason",
+            "flow(<n>).state", "flow(<n>).review", "flow(<n>).review.state", "flow(<n>).debrief.state", "flow(<n>).debrief.targets", "flow(<n>).debrief.rounds", "flow(<n>).debrief.hits", "flow(<n>).debrief.points", "flow(<n>).debrief.target(<i>).points", "flow(<n>).debrief.target(<i>).holes", "flow(<n>).debrief.target(<i>).hits", "flow(<n>).debrief.target(<i>).group", "flow(<n>).verdict", "flow(<n>).attempt", "flow(<n>).refusal.code", "lastAttempt.outcome", "lastAttempt.step", "lastAttempt.endReason",
             "trainee(<key>).recommended", "trainee(<key>).step(<id>).proficiency", "trainee(<key>).level(<area>)", "flow(<n>).refusal.reason", "trainee(<key>).lastAttempt.indicator(<id>).score",
             "episode(<name>).phase", "episode(<name>).root.state", "episode(<name>).root.score", "episode(<name>).entities",   // ⭐ CE-4767 (§18 ED-3) — read by EpisodeCue, from the world
             // ⭐ CE-4776 (§43 OS-3 / OS-5, the episode path): the n-th attempt of a trainee (oldest first, 1-based) and how the flow stands on the site
@@ -94,6 +94,8 @@ namespace Hrot.Editor.Director
             ("flowVerdict", new Regex(@"^flow\((?<a>\d+)\)\.verdict$", RegexOptions.Compiled)),
             ("flowReview", new Regex(@"^flow\((?<a>\d+)\)\.review$", RegexOptions.Compiled)),   // ⭐ U-4: the cluster shows a review (the editor's time facade — the ONE source the station reads)
             ("flowReviewState", new Regex(@"^flow\((?<a>\d+)\)\.review\.state$", RegexOptions.Compiled)),   // ⭐ U-4: the flow's state WHILE the cluster shows a review (null otherwise) — a time-free proof the flow waits in the review
+            ("flowDebrief", new Regex(@"^flow\((?<a>\d+)\)\.debrief\.(?<c>state|targets|rounds|hits|points)$", RegexOptions.Compiled)),   // ⭐ U-2: the debrief controller's summary (the station adapter holds it)
+            ("flowDebriefTarget", new Regex(@"^flow\((?<a>\d+)\)\.debrief\.target\((?<b>\d+)\)\.(?<c>points|holes|hits|group)$", RegexOptions.Compiled)),   // ⭐ U-2 / U2-8: one target's points, holes (rounds), hits, group (mm) — 1-based
             ("flowAttempt", new Regex(@"^flow\((?<a>\d+)\)\.attempt$", RegexOptions.Compiled)),
             ("flowRefusal", new Regex(@"^flow\((?<a>\d+)\)\.refusal\.code$", RegexOptions.Compiled)),
             ("lastAttemptOutcome", new Regex(@"^lastAttempt\.outcome$", RegexOptions.Compiled)),
@@ -138,10 +140,21 @@ namespace Hrot.Editor.Director
         private static string Camel(object value) => JsonNamingPolicy.CamelCase.ConvertName(value.ToString()!);
 
         /// <summary>The value the path names, read through <paramref name="host"/>'s service core; null when it names nothing (yet).</summary>
-        public static JsonNode? Read(TrainingHost host, TrainingAnswers answers, TrainingPathParse p, TrainingSeats? seats = null, bool inReview = false)
+        public static JsonNode? Read(TrainingHost host, TrainingAnswers answers, TrainingPathParse p, TrainingSeats? seats = null, bool inReview = false, Func<int, Hrot.UI.Common.Panels.IDebriefController?>? debriefs = null)
         {
             switch (p.Kind)
             {
+                case "flowDebrief": case "flowDebriefTarget":
+                {
+                    // ⭐ U-2 (U2-8) — read from the debrief controller the station adapter holds (the ONE source the screen draws from); null while there is none (outside Debriefing / Saving)
+                    if (debriefs?.Invoke(int.TryParse(p.Arg1, out int dn) ? dn : -1) is not { } dc) return null;
+                    var sum = dc.Summary();
+                    if (p.Kind == "flowDebrief")
+                        return p.Arg3 switch { "state" => JsonValue.Create(sum.State), "targets" => JsonValue.Create(sum.Targets.Length), "rounds" => JsonValue.Create(sum.Rounds), "hits" => JsonValue.Create(sum.Hits), _ => JsonValue.Create(sum.Points) };
+                    if (!int.TryParse(p.Arg2, out int ti) || ti < 1 || ti > sum.Targets.Length) return null;
+                    var tr = sum.Targets[ti - 1];
+                    return p.Arg3 switch { "points" => JsonValue.Create(tr.Points), "holes" => JsonValue.Create(tr.Rounds), "hits" => JsonValue.Create(tr.Hits), _ => JsonValue.Create(Math.Round(tr.GroupMm, 1)) };
+                }
                 case "recommended":
                 {
                     var offer = host.Core.OfferOf(p.Arg1);

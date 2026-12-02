@@ -94,6 +94,9 @@ namespace Hrot.Editor.Director
         /// <summary>⭐ U-4 — the cluster shows a REVIEW (a During Action Review the product started): the editor's time facade's mode, the one source the trainee station reads; false where the host has none.</summary>
         bool InReview => false;
 
+        /// <summary>⭐ U-2 — the debrief controller the station adapter of station <paramref name="n"/> holds (the <c>flow(n).debrief</c> cue's source); null where there is none.</summary>
+        Hrot.UI.Common.Panels.IDebriefController? DebriefOf(int n) => null;
+
         /// <summary>⭐ CE-4723 (TG-4) — the network id of the man the check-in named <paramref name="checkIn"/> (a scenario's row name) brought; null = none yet.
         /// Backend's CE-4732 implements it from <c>TraineeOf.checkIn</c>.</summary>
         int? TraineeMan(string checkIn) => null;
@@ -918,7 +921,7 @@ namespace Hrot.Editor.Director
             if (parsed.Ok && parsed.Kind.StartsWith("episode", StringComparison.Ordinal))   // ⭐ CE-4767 (§18 ED-3) — read from the WORLD, not the training service
                 return _w.World is { } ew && Compare(EpisodeCue.Read(ew, EpisodeAction.EpisodeIdOf(_checks.Scenario, parsed.Arg1), parsed.Kind), c.Op, c.Value);
             if (_w.Training is not { } host) return false;
-            return parsed.Ok && Compare(TrainingPath.Read(host, TrainingAnswers, parsed, _w.TrainingSeats, _w.InReview), c.Op, c.Value);
+            return parsed.Ok && Compare(TrainingPath.Read(host, TrainingAnswers, parsed, _w.TrainingSeats, _w.InReview, _w.DebriefOf), c.Op, c.Value);
         }
 
         /// <summary>⭐ CE-4732 (TG-4) — the man a check-in ROW brought: the world's own answer by name, else the man stamped with that row's accepted check-in id.</summary>

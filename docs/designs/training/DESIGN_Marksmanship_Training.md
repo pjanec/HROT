@@ -485,6 +485,16 @@ graph TD
 | U2-7 | ⏳ The INDICATOR table waits for CE-4800 (the measures, H-3). Until then the overview shows the per-target table and the totals. | the handoff: build what does not wait |
 | U2-8 | ⭐ The controller exposes a probe (per target: points, holes, group mm, each hole's pixel). A `debrief` training cue reads it, so `tr-mk-debrief` / `-holes` are judged by machine. | R-4277: a cue the grammar cannot say ⇒ extend the grammar |
 
+**✅ AS BUILT `2026-12-02` (ui, CE-4805; `Panels/Training/Debrief/*`, rails `MarksmanshipDebriefTests`, `MarksmanshipDebriefFrameRail`, `TheTrainingFlowTests.Station_*`, the `flow(n).debrief.*` cue):**
+
+| as built | deviation from §5e, and why |
+|---|---|
+| `IDebriefController` (Kind · Begin · Draw · TakeReplay · Summary · ShowsHits), `DebriefRun`, `DebriefSummary`, `DebriefControllers` (`For(debrief, area)`, generic fallback), `GenericDebriefController` (today's body, moved), `MarksmanshipDebrief` (pure), `MarksmanshipDebriefController` (Overview · TargetView · ShotCard) | — |
+| the port gets `ITrainingStation.Debrief` (a default `null` member); `EditorTrainingStation` makes and `Begin`s the controller on entering Debriefing (not again after Saving), keeps it through the review (the state stays Debriefing) and drops it when the flow leaves Debriefing / Saving; the screen's body child draws it, hands its `TakeReplay()` to `WatchReplay(at)`, and leaves out the "no targets" note (and its separator) when `ShowsHits` — the body then takes that block's room | `EditorSubsystem` passes the adapter the world (`_world`, the UI's — the one the gizmos draw) and the registry (rail `Station_TheEditorsPort_IsGivenTheWorldAndTheDebriefControllers`) |
+| **the man**: `TrainingFlow.ManNetId` resolved through `NetworkIdResolver` at `Begin`; when the man is already gone (`Entity.Null`) the model takes every record of the run (U2-3) | the kind comes from `TrainingFlow.ScenarioTrainingBlock` (new, read-only: the loaded step's `scenario.json` header `training.debrief` ?? `training.area`, read once per path; null ⇒ generic) |
+| `Show aim` draws each round's trace in the gizmo's colours (blue before, yellow at the shot, orange after) with a legend; `Group circle` is drawn UNDER the holes (two of them lie ON it); the shot card has ◀ ▶ through the target's shots, `Seek to this shot` (FiredAt − 2 s, never before the run's start) and the zone's name and points; amber number on the selected hole | the mockup's **zoom to the group (scroll / drag)** is NOT built — the face is drawn to fit; the card's "pulled right after the press" prose is not generated (the numbers are shown); text uses ASCII separators (the rail font lacks `·` `—`) |
+| the probe: `DebriefProbe` (per target points, holes, hits, group, each hole's pixel centre and the face rectangle) and the cue paths `flow(n).debrief.state\|targets\|rounds\|hits\|points` and `.target(<i>).points\|holes\|hits\|group` (`DESIGN_Scenario_Regression.md` cue table) | `tr-mk-debrief` / `-holes` wait for H-3 (the measures), as agreed |
+
 📄 Mockups: T6's right half (`mockups/training-self-training.svg`) and **T9** (`mockups/marksmanship-debrief.svg`) are the acceptance spec (R-4138). Only the BODY is in scope; the T6 frame is unchanged (R-4151).
 
 ## 6. Questions

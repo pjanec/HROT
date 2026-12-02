@@ -91,6 +91,29 @@ namespace Hrot.Editor.Director
         /// <summary>⭐ cross-lane one-liner (ui lane, U-4) — the run's start on the sim axis (the sim clock when its attempt began): where "from the start" reviews.</summary>
         public double RunStartSim => _simStart;
 
+        private string? _blockFor; private Hrot.Training.ScenarioTraining? _block;
+        /// <summary>⭐ U-2 (§5e) — the <c>Training</c> block of the loaded step's scenario header (its <c>debrief</c> kind and <c>area</c>), read from the scenario file once per path; null when the file or the block cannot be read (the generic debrief then).</summary>
+        public Hrot.Training.ScenarioTraining? ScenarioTrainingBlock
+        {
+            get
+            {
+                if (_scenarioPath.Length == 0 || _env.Host() is not { } host) return null;
+                if (_blockFor == _scenarioPath) return _block;
+                _blockFor = _scenarioPath; _block = null;
+                try
+                {
+                    string file = System.IO.Path.Combine(host.ContentRoot, "scenarios", _scenarioPath, "scenario.json");
+                    if (!System.IO.File.Exists(file)) return null;
+                    using var doc = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllBytes(file));
+                    var header = Hrot.Training.TrainingBlocks.Prop(doc.RootElement, "header");
+                    var r = Hrot.Training.TrainingBlocks.ParseScenario(header is { } h ? Hrot.Training.TrainingBlocks.Prop(h, "training") : null, file);
+                    if (r.Ok) _block = r.Value;
+                }
+                catch (Exception) { /* an unreadable scenario file: no block, the generic debrief */ }
+                return _block;
+            }
+        }
+
         // the one pending service call, and the check-in long poll
         private Task? _call; private Action? _onCall;
         private Task<Result<CheckInInfo>>? _wait; private CancellationTokenSource? _waitCts; private long _waitRetryAt;

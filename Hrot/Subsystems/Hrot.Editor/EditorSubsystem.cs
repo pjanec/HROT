@@ -501,6 +501,9 @@ namespace Hrot.Editor
         }
         private Hrot.Editor.Director.TrainingSeats? _trainingSeats;
         private Hrot.Editor.Director.EditorTrainingStation? _trainingStation1;
+        /// <summary>⭐ U-2 (§5e) — the debrief controllers by kind (the generic body over the existing trainee debrief; marksmanship), built once: the adapter takes them, the rail asserts it does.</summary>
+        private Hrot.UI.Common.Panels.DebriefControllers? _debriefControllersField;
+        private Hrot.UI.Common.Panels.DebriefControllers _debriefControllers => _debriefControllersField ??= Hrot.UI.Common.Panels.DebriefControllers.Standard(() => _rulesBundle?.TraineeDebrief);
         /// <summary>⭐ CE-4755 (§19a.2 EP-3) — the station that owns the END of a run: seat 1's adapter, ONLY while its flow is in SELF mode and past Idle (an instructor-led editor keeps its Mission summary); else null.</summary>
         private Hrot.UI.Common.Panels.IStationFlow? SelfTrainingStationFlow()
             => _trainingSeats?.ExistingFlow(1) is { Mode: Hrot.Editor.Director.TrainingFlowMode.Self, State: not Hrot.Editor.Director.TrainingFlowState.Idle } ? TrainingStationOfSeat1() as Hrot.UI.Common.Panels.IStationFlow : null;
@@ -508,10 +511,13 @@ namespace Hrot.Editor
         private Hrot.UI.Common.Panels.ITrainingStation? TrainingStationOfSeat1()
         {
             if (_trainingSeats?.ExistingFlow(1) is null) return null;
-            return _trainingStation1 ??= new Hrot.Editor.Director.EditorTrainingStation(_trainingSeats, 1, SpooledTrainingService, Staged ? PostToSim : null, () => _timeTransport);   // ⭐ U-4: the editor's ONE time facade, for Watch replay
+            return _trainingStation1 ??= new Hrot.Editor.Director.EditorTrainingStation(_trainingSeats, 1, SpooledTrainingService, Staged ? PostToSim : null, () => _timeTransport,   // ⭐ U-4: the editor's ONE time facade, for Watch replay
+                () => _world, _debriefControllers);   // ⭐ U-2: the world the run's AimedShots are read from (the UI's, as the gizmos) and the debrief controllers
         }
         private Action? _tickTrainingSeats;
         internal Hrot.Editor.DebugApi.DebugApiService? DebugApiServiceForTest => _debugApiService;
+        /// <summary>⭐ U-2 — seat 1's station port as the editor wires it (the world and the debrief controllers it was given): a rail asserts the forwarding.</summary>
+        internal Hrot.UI.Common.Panels.ITrainingStation? TrainingStationForTest => TrainingStationOfSeat1();
         // ⭐ L-2 / CE-4320 — CE-4240's "open Mission summary when the exercise ends" moved INTO the RulesBundle (RulesBundle.WatchTheRun): every host that composes it now does it, and on Live start too
         private Fdp.Presentation.WindowManager.WindowManager? _rulesWindowManager;
         internal Hrot.Presentation.Windows.RulesWindow? RulesWindow => _rulesWindow;
@@ -1890,7 +1896,8 @@ namespace Hrot.Editor
                             () => _trainingSlot,   // ⭐ CE-4723 (TG-5) — a verify run begins on a fresh training host through the editor's slot
                             () => _trainingSeats?.Reset(),
                             () => ClusterMasterControl,
-                            () => _timeTransport is { Mode: Hrot.UI.Common.Facades.TransportMode.Review })),   // ⭐ U-4: flow(n).review — the SAME facade mode the station reads
+                            () => _timeTransport is { Mode: Hrot.UI.Common.Facades.TransportMode.Review },   // ⭐ U-4: flow(n).review — the SAME facade mode the station reads
+                            n => n == 1 ? TrainingStationOfSeat1()?.Debrief : null)),   // ⭐ U-2: flow(n).debrief — the controller seat 1's adapter holds (the one the screen draws)
                             //   ⭐ CE-4767 (§18 ED-1) — the episode do-row's issuer: this editor's own cluster master   // ⭐ CE-4726a (SE-4) — …and with no training seat: each is disposed at the run's start and end
                     WindowTabs: new Hrot.UI.Common.Map3D.Director.IDirectorWindowTab[] { new Hrot.Editor.Director.VerifyTab() },
                     EventAt:   EventAnchorAt,

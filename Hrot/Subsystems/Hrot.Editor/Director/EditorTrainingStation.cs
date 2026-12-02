@@ -19,6 +19,10 @@ namespace Hrot.Editor.Director
         private readonly Action<string, Action>? _post;
         private readonly Func<Hrot.UI.Common.Facades.ITimeTransportFacade?>? _transport;   // the editor's ONE time facade — passed, never looked up (the silent-default rule)
 
+        private readonly Func<Fdp.Core.EntityRepository?>? _world;        // ⭐ U-2 — the world the debrief reads the run's records from (the UI's: the one the gizmos draw) — passed, never looked up
+        private readonly DebriefControllers? _controllers;                  // ⭐ U-2 — the registry (generic + marksmanship), passed by the editor
+        private IDebriefController? _debrief;
+
         private TrainingFlowView? _view;
         private TrainingFlowState _vState; private TrainingFlowMode _vMode; private string _vRefusal = ""; private TrainingVerdict? _vVerdict; private string? _vDeferred;
         private volatile string? _deferred;   // the refusal of a verb that ran on the sim thread
@@ -33,9 +37,26 @@ namespace Hrot.Editor.Director
         /// <param name="seats">The editor's seats (the flow of seat <paramref name="n"/> is looked up, never made).</param>
         /// <param name="service">The service the flow calls (the editor's spooled one).</param>
         /// <param name="post">Posts a verb to the thread the seats are ticked on (staged editor); null = call directly.</param>
-        public EditorTrainingStation(TrainingSeats seats, int n, Func<ITrainingService?> service, Action<string, Action>? post = null, Func<Hrot.UI.Common.Facades.ITimeTransportFacade?>? transport = null)
+        /// <param name="world">⭐ U-2 — the world the run's records are read from; null = no debrief controller is made (the screen draws the old body).</param>
+        /// <param name="controllers">⭐ U-2 — the debrief controllers by kind; null = none (as above).</param>
+        public EditorTrainingStation(TrainingSeats seats, int n, Func<ITrainingService?> service, Action<string, Action>? post = null, Func<Hrot.UI.Common.Facades.ITimeTransportFacade?>? transport = null,
+                                     Func<Fdp.Core.EntityRepository?>? world = null, DebriefControllers? controllers = null)
         {
             _seats = seats ?? throw new ArgumentNullException(nameof(seats)); _n = n; _service = service ?? throw new ArgumentNullException(nameof(service)); _post = post; _transport = transport;
+            _world = world; _controllers = controllers;
+        }
+
+        /// <summary>⭐ U-2 (§5e) — the debrief controller of the attempt: begun on entering Debriefing, KEPT through the review (the state stays Debriefing), dropped once the flow leaves Debriefing / Saving.</summary>
+        public IDebriefController? Debrief { get { _ = Snapshot; return _debrief; } }
+
+        private void BeginDebrief(TrainingFlow f)
+        {
+            if (_controllers is null || _world is null) return;
+            var world = _world();
+            var block = f.ScenarioTrainingBlock;
+            var man = world is not null && f.ManNetId != 0 ? Fdp.Toolkit.Replication.Services.NetworkIdResolver.ResolveNetworkId(world, f.ManNetId) : Fdp.Core.Entity.Null;
+            _debrief = _controllers.For(block?.Debrief, block?.Area);
+            _debrief.Begin(new DebriefRun(world, man, f.RunStartSim, block?.Area));
         }
 
         /// <summary>The flow of the seat, if it exists.</summary>
@@ -116,7 +137,10 @@ namespace Hrot.Editor.Director
         private void Observe(TrainingFlow f, TrainingFlowState state)
         {
             if (state == _prev) return;
+            var was = _prev;
             _prev = state;
+            if (state == TrainingFlowState.Debriefing && was != TrainingFlowState.Saving) BeginDebrief(f);
+            else if (state is not (TrainingFlowState.Debriefing or TrainingFlowState.Saving)) _debrief = null;
             if (state == TrainingFlowState.Choosing)
             {
                 StartRead(f.Session);
