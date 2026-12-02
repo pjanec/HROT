@@ -949,7 +949,7 @@ graph TD
 
 | # | decision | why |
 |---|---|---|
-| ST-1 | ⭐⭐ **ONE command, `Self-training…`** (id `training.self`, menu `Run/Self-training…`, **`allowedInIdle: true`**) registered beside the scenario commands. It calls `TrainingSeats.Bind(1, desk)` then `FlowOf(1)`, the debug route's two calls. ⛔ No second bind path | the handoff; ruling 9 |
+| ST-1 | ⭐⭐ **ONE command, `Self-training…`** (id `training.self`, menu `Run/Self-training…`, **`allowedInIdle: true`**), registered INSIDE the shared `ScenarioMenuCommands.Register` as an optional `startSelfTraining` delegate (§19a.6 RV-7): the editor passes it (→ `TrainingSeats.Bind(1, desk)` then `FlowOf(1)`, the debug route's two calls); a host passing none shows it greyed with its reason. ⛔ No second bind path, no second registration | the handoff; ruling 9; every Start surface by construction |
 | ST-2 | ⭐ **the desk:** the `selfTraining` station (not a cabin) whose `node` is this editor's node name, else the FIRST such desk (desk-01). The tooltip names it. ⛔ No chooser | a demonstrator (R-1059); one desk is all the demo needs |
 | ST-3 | ⭐ **greyed with its reason** when there is no training host: the `Unavailable` pattern of Load / New scenario… | the Start surface's existing look |
 | ST-4 | ⭐ **the look:** the person-rifle icon in blue (as T1), placed after *Open recording…*. Mockup `mockups/training-start-self-training.svg` (generator `scripts/gen-training-start-mockup.py`). Only the button and its tooltip are specified; the rest is context (R-4151) | R-4138 / R-4143 |
