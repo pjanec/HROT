@@ -154,6 +154,7 @@ namespace Hrot.AI.Behaviors.Devices.Rifle
             // ④ the look → the pose (the bore line); ⑤ steadiness from the WORLD bore line, on sim time
             DeviceLooks.Follow(world, self, 0f);
             Steady(ref st, world, self);
+            if (live) SampleAim(world, self);   // ⭐ B-3 (CE-4799) — the device's own ring of aim samples, 7 a second of SIM time
 
             // ③ the TRIGGER — SAFE fires nothing; a press in a pause is refused (DCP-3), never fired at resume
             int presses = moved[RifleChannels.Trigger];
@@ -210,6 +211,29 @@ namespace Hrot.AI.Behaviors.Devices.Rifle
             var mean = st.MeanDir + a * (dir - st.MeanDir);
             st.MeanDir = mean.LengthSquared() > 1e-9f ? Vector3.Normalize(mean) : dir;
             st.Steadiness = MathF.Round(MathF.Sqrt(MathF.Max(0f, st.SpreadSq)) * 100f) / 100f;   // 0.01 mil: no rewrite for a sub-visible change
+        }
+
+        /// <summary>
+        /// ⭐ B-3 (CE-4799; marksmanship §16 B3-4) — one <see cref="AimHistory"/> sample (the bore line's world direction and its placed origin) when 1/7 s of SIM time has passed since the last: the ring is the device's OWN
+        /// component (the parallel rule: own-entity write, own-entity reads — the same placed <see cref="SimTransform"/> ∘ <see cref="DevicePose"/> as <see cref="Steady"/>). 0 B.
+        /// </summary>
+        private static void SampleAim(EntityRepository world, Entity self)
+        {
+            if (!world.IsComponentTypeRegistered<AimHistory>() || !world.HasComponent<AimHistory>(self) || !world.HasComponent<SimTransform>(self) || !world.HasSingleton<GlobalTime>()) return;
+            double t = world.GetSingleton<GlobalTime>().TotalTime;
+            ref readonly var seen = ref world.GetComponentRO<AimHistory>(self);
+            if (!seen.Due(t)) return;
+            var tr = world.GetComponentRO<SimTransform>(self);
+            Quaternion rot = (Quaternion)tr.Rotation;
+            if (world.IsComponentTypeRegistered<DevicePose>() && world.HasComponent<DevicePose>(self))
+            {
+                var o = world.GetComponentRO<DevicePose>(self).Orientation;
+                rot = rot * (o == default ? Quaternion.Identity : o);
+            }
+            var dir = Vector3.Transform(Vector3.UnitX, rot);
+            if (dir.LengthSquared() < 1e-6f) return;
+            ref var h = ref world.GetComponentRW<AimHistory>(self);
+            h.Push(t, tr.Position, Vector3.Normalize(dir));
         }
 
         private static void Write(EntityRepository world, Entity self, in WeaponDeviceAim next)

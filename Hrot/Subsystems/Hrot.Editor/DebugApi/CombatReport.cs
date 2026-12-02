@@ -22,12 +22,27 @@ namespace Hrot.Editor.DebugApi
                 return new JsonObject { ["count"] = 0, ["shots"] = new JsonArray(), ["note"] = "no round has been fired on this node (the fire chain runs where combat is composed — SimHost / Editor)" };
             long? Id(Entity e) => map != null && map.TryGetNetworkId(e, out var id) ? id : null;
             var arr = new JsonArray();
+            var records = AimedShots(world);   // ⭐ B-3 (CE-4799) — the per-shot records by round (null = none on this node)
             foreach (var s in log.Recent(ShotLog.Capacity))
             {
                 if (arr.Count >= last) break;
                 if (shooter.HasValue && Id(s.Shooter) != shooter) continue;
                 if (target.HasValue && Id(s.Target) != target) continue;
                 var face = s.Outcome == ShotOutcome.Hit && s.EndPoint is { } hitAt ? TargetScoring.ScoreAt(world, s.HitEntity, hitAt, s.Aim - s.Muzzle, TargetScoring.BulletRadiusM(world, s.Ammo)) : TargetScoring.Result.NoFace;
+                // ⭐ B-3 (§16 B3-8) — when the round has an AimedShot record, zone / score / faceX / faceY come FROM it (ONE source); the B-2 computation above is the fallback for a node without the system
+                string? zone = face.OnFace ? face.ZoneName : null; int? score = face.OnFace ? face.Score : null;
+                double? faceX = face.HasFace ? System.Math.Round(face.X * 1000d, 1) : null, faceY = face.HasFace ? System.Math.Round(face.Y * 1000d, 1) : null;
+                int? trace = null; long? closest = null;
+                if (records != null && records.TryGetValue(s.Bullet, out var rec))
+                {
+                    trace = rec.Points;
+                    faceX = rec.FaceX; faceY = rec.FaceY;
+                    var rf = TargetScoring.FaceOf(world, rec.Target, out _);
+                    bool hitFace = rec.Outcome == AimedShotOutcome.Hit && rec.Zone >= -1;
+                    zone = hitFace ? (rec.Zone >= 0 && rf != null && rec.Zone < rf.Zones.Count ? rf.Zones[rec.Zone].Name : "") : null;
+                    score = hitFace ? rec.Score : null;
+                    if (rec.Outcome == AimedShotOutcome.Miss) closest = Id(rec.Target);   // a miss: the face its line passed closest to
+                }
                 var crossings = new JsonArray();
                 foreach (var c in s.Crossings)
                     crossings.Add(new JsonObject
@@ -53,8 +68,8 @@ namespace Hrot.Editor.DebugApi
                     //   flight); null for any other hit. The rifle device's scenarios judge the zone by it (a bullet does not stick, so ArcheryScore's measure skips it)
                     ["ring"] = s.Outcome == ShotOutcome.Hit && s.EndPoint is { } strike && ArcheryScoring.RingAt(world, s.HitEntity, strike, s.Aim - s.Muzzle, TargetScoring.BulletRadiusM(world, s.Ammo)) is var ring && ring >= 0 ? ring : null,
                     // ⭐ B-2 (CE-4798, B2-6) — a hit on a SCORING FACE: the zone (null = no scoring face, or off the face; "" = on the face, in no zone), its score, and the strike on the face in mm (x the shooter's right, y up)
-                    ["zone"] = face.OnFace ? face.ZoneName : null, ["score"] = face.OnFace ? face.Score : null,
-                    ["faceX"] = face.HasFace ? System.Math.Round(face.X * 1000d, 1) : null, ["faceY"] = face.HasFace ? System.Math.Round(face.Y * 1000d, 1) : null,
+                    ["zone"] = zone, ["score"] = score, ["faceX"] = faceX, ["faceY"] = faceY,
+                    ["trace"] = trace, ["closest"] = closest,   // ⭐ B-3 — the record's trace points filled (0–15) and, for a MISS, the face the bore line passed closest to (a unit id)
                     // ⭐ CE-2180 — the trip from the brain: raised (brain's synced sim time, null when unknown) → fired here
                     ["raisedAt"] = s.RaisedAt > 0d ? (double)s.RaisedAt : null, ["firedAt"] = (double)s.FiredAt,
                     ["tripSeconds"] = s.RaisedAt > 0d ? (float)(s.FiredAt - s.RaisedAt) : null, ["caughtUpSeconds"] = (float)s.CaughtUpSeconds, ["owedFrames"] = s.OwedFrames, ["caughtUpFrames"] = s.CaughtUpFrames, ["frameDt"] = s.FrameDt,
@@ -192,6 +207,20 @@ namespace Hrot.Editor.DebugApi
                 ["listener"] = listener, ["seconds"] = seconds, ["count"] = list.Count, ["heard"] = heard, ["sounds"] = sounds,
                 ["note"] = "A dry run of the hearing sensor (AQ106 L): verdict Heard | BeyondItsCarry | BeyondHisEar | WallsOrCorners | HisOwnSide | Silent. via Straight = through the walls (a halving each); Openings = through doors / windows / stairs; AroundBuildings = round the street corners. heardFrom is where it seems to come from (the last opening or corner).",
             };
+        }
+
+        /// <summary>⭐ B-3 — the world's <see cref="AimedShot"/> records by their round; null when none exist (the row builder is not a hot path).</summary>
+        private static Dictionary<Entity, AimedShot>? AimedShots(EntityRepository world)
+        {
+            if (!world.IsComponentTypeRegistered<AimedShot>()) return null;
+            Dictionary<Entity, AimedShot>? all = null;
+            foreach (var e in world.Query().With<AimedShot>().Build())
+            {
+                all ??= new Dictionary<Entity, AimedShot>();
+                var r = world.GetComponentRO<AimedShot>(e);
+                all[r.Round] = r;
+            }
+            return all;
         }
 
         private static JsonArray V(Vector3 v) => new(v.X, v.Y, v.Z);

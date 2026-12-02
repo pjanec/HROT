@@ -247,6 +247,29 @@ namespace Fdp.Toolkit.Physics.Tests
             Assert.Equal(-1, Fdp.Toolkit.Combat.ArcheryScoring.RingAt(_world, Make(Crate), centre));
         }
 
+        /// <summary>
+        /// ⭐ B-3 (CE-4799, B3-3) — a bullet's strike names its ROUND: <c>DetonationNotification.Round</c> is the projectile entity that hit (the exact join to the shot's AimedShot record, even in a burst).
+        /// 🔴 Red-proof: <c>Round</c> not set ⇒ Null ⇒ red.
+        /// </summary>
+        [Fact]
+        public void B3_ABulletStrike_NamesItsRound()
+        {
+            _world.RegisterComponent<Fdp.Toolkit.Combat.Components.BallisticProjectile>();
+            var bullet = _world.CreateEntity();
+            _world.AddComponent(bullet, new Fdp.Toolkit.Combat.Components.BallisticProjectile { Damage = 5f, Penetration = 5f });
+            var target = _world.CreateEntity();
+            _world.Bus.Publish(new RaycastResultEvent { Hit = new RaycastHit
+            {
+                HasHit = 1, RayId = PhysicsConstants.PackBulletRayId(bullet.Index), HitEntity = target, Start = new Vector3(0, 0, 1f), End = new Vector3(10, 0, 1f), T = 0.5f,
+            } });
+            _world.Bus.SwapBuffers();
+            _sys.Execute(_world, 0.016f);
+            _world.Bus.SwapBuffers();
+            var det = Assert.Single(_world.Bus.Read<DetonationNotification>().ToArray());
+            Assert.Equal(bullet, det.Round);
+            Assert.False(det.Round.IsNull);
+        }
+
         // ── ⭐ B-2 (CE-4798; DESIGN_Marksmanship_Training §15) — the SCORING FACE: one rule for the archery rings and the silhouettes ───────────────────────────────────
 
         private static Fdp.Toolkit.Tkb.Domain.ScoringFaceDto Face(params Fdp.Toolkit.Tkb.Domain.ScoringZoneDto[] zones)

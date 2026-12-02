@@ -1,0 +1,208 @@
+using System;
+using System.Numerics;
+using Fdp.Core;
+using Fdp.Toolkit.Behavior.Devices;
+using Fdp.Toolkit.Combat;
+using Fdp.Toolkit.Combat.Contracts;
+using Fdp.Toolkit.Combat.Events;
+using Fdp.Toolkit.Combat.Systems;
+using Fdp.Toolkit.Replication.Components;
+using Fdp.Toolkit.Tkb.Domain;
+using Xunit;
+
+namespace Fdp.Toolkits.Tests.Combat
+{
+    /// <summary>
+    /// ⭐ B-3 (CE-4799; docs/designs/training/DESIGN_Marksmanship_Training.md §16) — the per-shot record: <see cref="AimedShotSystem"/> opens an <see cref="AimedShot"/> for a round fired within 3° of a scoring face, places a strike on the
+    /// face by <see cref="TargetScoring"/>, fills the trace from the device's <see cref="AimHistory"/>, closes it (a pending one is a MISS) and does nothing while a replay is shown; <see cref="AimHistory"/> samples 7 a second of sim time.
+    /// </summary>
+    public sealed class AimedShotSystemTests : IDisposable
+    {
+        private const long FaceType = 9800;
+        private readonly EntityRepository _w = new();
+        private readonly Entity _face, _weapon, _device;
+        private readonly AimedShotSystem _sys;
+        private double _now;
+
+        public AimedShotSystemTests()
+        {
+            _w.RegisterComponent<SimTransform>(); _w.RegisterComponent<TkbIdentity>(); _w.RegisterComponent<ScoringTarget>(); _w.RegisterComponent<AimedShot>(); _w.RegisterComponent<AimHistory>();
+            _w.RegisterComponent<WeaponDeviceAim>();
+            _w.Bus.Register<WeaponFireNotification>(); _w.Bus.Register<DetonationNotification>();
+            _w.SetSingleton(new GlobalTime { TotalTime = 0d, DeltaTime = 1f / 60f });
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var t = new Fdp.Interfaces.TkbTemplate("face", FaceType);
+            t.AddDescriptor(new BodyGeometryDto { Length = 0.3f, Width = 1.2f, Height = 1.6f });
+            t.AddDescriptor(new ScoringFaceDto
+            {
+                FaceCentreZ = 1.0f, Width = 1.0f, Height = 1.0f,
+                Zones = { new ScoringZoneDto { Name = "ten", Shape = ZoneShape.Circle, SizeX = 0.1f, Score = 10 }, new ScoringZoneDto { Name = "five", Shape = ZoneShape.Circle, SizeX = 0.3f, Score = 5 } },
+            });
+            db.Register(t);
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            _face = _w.CreateEntity();   // 25 m out along +x, turned to face a shooter at the origin (n = -x): its plane (front) at x = 25
+            _w.AddComponent(_face, new SimTransform { Position = new Vector3(25.15f, 0f, 0f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI) });
+            _w.AddComponent(_face, new TkbIdentity { TkbType = (TkbTypeId)FaceType });
+            _w.AddComponent(_face, new ScoringTarget());
+            _weapon = _w.CreateEntity();
+            _device = _w.CreateEntity();
+            _w.AddComponent(_device, new AimHistory());
+            _w.AddComponent(_device, new WeaponDeviceAim { ShotSteadiness = 0.4f });
+            _sys = new AimedShotSystem((_, shooter) => shooter == _weapon ? _device : Entity.Null);
+        }
+
+        public void Dispose() => _w.Dispose();
+
+        private void Step(double dt = 1d / 60d)
+        {
+            _now += dt;
+            _w.SetSingleton(new GlobalTime { TotalTime = _now, DeltaTime = (float)dt });
+            _w.Bus.SwapBuffers();
+            _sys.Execute(_w, (float)dt);
+        }
+
+        private Entity Fire(Vector3 dir, Vector3? origin = null)
+        {
+            var round = _w.CreateEntity();
+            _w.Bus.Publish(new WeaponFireNotification { Shooter = _weapon, Round = round, Quantity = 1, Origin = origin ?? new Vector3(0f, 0f, 1f), Velocity = Vector3.Normalize(dir) * 800f, FiredAt = (SimInstant)_now });
+            return round;
+        }
+
+        private AimedShot Only()
+        {
+            AimedShot found = default; int n = 0;
+            foreach (var e in _w.Query().With<AimedShot>().Build()) { found = _w.GetComponentRO<AimedShot>(e); n++; }
+            Assert.Equal(1, n);
+            return found;
+        }
+
+        private int Count() { int n = 0; foreach (var _ in _w.Query().With<AimedShot>().Build()) n++; return n; }
+
+        private void Sample(double t, Vector3 dir) { ref var h = ref _w.GetComponentRW<AimHistory>(_device); h.Push(t, new Vector3(0f, 0f, 1f), Vector3.Normalize(dir)); }
+
+        /// <summary>No round flies ⇒ nothing is read and nothing is allocated (the military simulation's rounds cost one event read).</summary>
+        [Fact]
+        public void NoRoundFlies_AllocatesNothing_AndCreatesNothing()
+        {
+            for (int i = 0; i < 30; i++) Step();
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 1000; i++) Step();
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+            Assert.Equal(0, Count());
+        }
+
+        /// <summary>A round fired at the face opens a record; its strike places it by <c>TargetScoring</c> (zone, score, mm on the face — x the shooter's right); it closes after the trace window as a HIT.</summary>
+        [Fact]
+        public void ARoundAtAFace_OpensARecord_AStrikePlacesIt_ItCloses()
+        {
+            var round = Fire(new Vector3(25f, 0f, 0f));   // along +x at the face centre height? origin z 1 ⇒ level at z = 1 = the face centre
+            Step();
+            var open = Only();
+            Assert.Equal(round, open.Round); Assert.Equal(_face, open.Target); Assert.Equal(1, open.Open); Assert.Equal(AimedShotOutcome.Pending, open.Outcome);
+            Assert.Equal(0.4f, open.Steadiness);
+            Assert.Equal(1, open.Points);   // the round's own start line (no samples yet)
+            // the round strikes 40 mm to the shooter's right (world -y when he shoots along +x), 30 mm up
+            _w.Bus.Publish(new DetonationNotification { Round = round, Target = _face, HitX = 25f, HitY = -0.04f, HitZ = 1.03f, TravelX = 1f });
+            Step();
+            var hit = Only();
+            Assert.Equal(AimedShotOutcome.Hit, hit.Outcome); Assert.Equal(40, hit.FaceX); Assert.Equal(30, hit.FaceY); Assert.Equal(0, hit.Zone); Assert.Equal(10, hit.Score);
+            for (int i = 0; i < 100; i++) Step();   // 1.7 s: the window is over
+            Assert.Equal(0, Only().Open);
+            Assert.Equal(AimedShotOutcome.Hit, Only().Outcome);
+        }
+
+        /// <summary>B3-2: within 3° of a face's centre is "fired at it" (a miss is recorded); beyond 3° — or fired from behind — no record. A pending record closes as a MISS: the face it passed closest to, the start line's place on its plane.</summary>
+        [Fact]
+        public void TheThreeDegreeRule_AMissIsRecorded_FarOrBehindIsNot_PendingClosesAsAMiss()
+        {
+            // 2.5° to the left of the face centre: a record
+            float tan = MathF.Tan(2.5f * MathF.PI / 180f);
+            var r = Fire(new Vector3(25f, 25f * tan, 0f));
+            Step();
+            Assert.Equal(1, Count());
+            // 3.5° off, and one fired from behind the face: none
+            Fire(new Vector3(25f, 25f * MathF.Tan(3.5f * MathF.PI / 180f), 0f));
+            Fire(new Vector3(-25f, 0f, 0f), new Vector3(50f, 0f, 1f));
+            Step();
+            Assert.Equal(1, Count());
+            for (int i = 0; i < 100; i++) Step();
+            var miss = Only();
+            Assert.Equal(AimedShotOutcome.Miss, miss.Outcome); Assert.Equal(0, miss.Open); Assert.Equal(_face, miss.Target);
+            Assert.Equal(r, miss.Round);
+            Assert.Equal(-(short)MathF.Round(25f * tan * 1000f), miss.FaceX);   // the start line met the plane 25·tan(2.5°) to the LEFT (+y world): x = −that
+            Assert.Equal(0, miss.FaceY);
+            Assert.Equal(-1, miss.Zone);
+        }
+
+        /// <summary>A strike on a face with no open record (a round not aimed within the cone) makes a record; a strike on something else leaves a pending record pending ⇒ a miss at the close.</summary>
+        [Fact]
+        public void AStrikeOnAFaceMakesARecord_AStrikeElsewhereIsAMiss()
+        {
+            var stray = _w.CreateEntity();
+            _w.Bus.Publish(new DetonationNotification { Round = stray, Target = _face, HitX = 25f, HitY = 0.7f, HitZ = 1f, TravelX = 1f });
+            Step();
+            var made = Only();
+            Assert.Equal(AimedShotOutcome.Hit, made.Outcome); Assert.Equal(-2, made.Zone);   // 0.7 m to the left of the centre: off the 1 m face
+            Assert.Equal(0, made.Score);
+        }
+
+        /// <summary>The trace: the device's last 7 samples before the shot (oldest first), the round's start line, then each new sample after — 15 points; the int16 mm clamp and the OffFace bit.</summary>
+        [Fact]
+        public void TheTrace_Is7Before_TheStartLine_7After_AndOffFaceIsClamped()
+        {
+            for (int k = 0; k < 8; k++) Sample(k * AimHistory.IntervalSeconds, new Vector3(25f, 0.01f * k, 0f));   // the ring holds 8; the shot takes the last 7
+            _now = 8 * AimHistory.IntervalSeconds;
+            Fire(new Vector3(25f, 0f, 0f));
+            Step();
+            var s = Only();
+            Assert.Equal(8, s.Points);
+            Assert.Equal(-(short)MathF.Round(0.01f * 7f * 1000f), s.PointAt(6).X);   // the newest sample before the shot is point 7 (y +70 mm world = x −70 mm on the face)
+            Assert.Equal(0, s.PointAt(7).X);                                         // point 8: the round's start line
+            for (int k = 0; k < 7; k++) { Sample(_now + (k + 1) * AimHistory.IntervalSeconds * 0.999, new Vector3(25f, 0.002f * k, 0f)); }
+            for (int i = 0; i < 70; i++) Step();
+            s = Only();
+            Assert.Equal(15, s.Points);
+            Assert.Equal(0, s.OffFace);
+            // a line far off the face clamps to int16 and sets the bit
+            var far = new AimedShot();
+            Assert.True(far.AddPoint(100f, -100f, true));
+            Assert.Equal(short.MaxValue, far.PointAt(0).X); Assert.Equal(short.MinValue, far.PointAt(0).Y); Assert.Equal(1, far.OffFace);
+            Assert.True(far.AddPoint(float.NaN, 0.1f, false)); Assert.Equal(0, far.PointAt(1).X); Assert.Equal(100, far.PointAt(1).Y); Assert.Equal(1, far.OffFace);
+            for (int i = far.Points; i < AimedShot.TraceCapacity; i++) Assert.True(far.AddPoint(0f, 0f, false));
+            Assert.False(far.AddPoint(0f, 0f, false));   // full
+        }
+
+        /// <summary>The run's end closes every open record (a pending one a miss); and the system does nothing while a replay is shown (the recording owns the world).</summary>
+        [Fact]
+        public void CloseAll_ClosesTheOpen_AndAReplayIsLeftAlone()
+        {
+            Fire(new Vector3(25f, 0f, 0f));
+            Step();
+            Assert.Equal(1, Only().Open);
+            _sys.CloseAll(_w);
+            Assert.Equal(0, Only().Open); Assert.Equal(AimedShotOutcome.Miss, Only().Outcome);
+            Fdp.Toolkit.Replay.ReplayState.Enter(_w);
+            Fire(new Vector3(25f, 0f, 0f));
+            Step();
+            Assert.Equal(1, Count());   // the second round made no record
+            Fdp.Toolkit.Replay.ReplayState.Leave(_w);
+            Step();
+        }
+
+        /// <summary><see cref="AimHistory"/>: a sample when 1/7 s of SIM time has passed (the first at once), 8 held, the oldest overwritten; 0 B.</summary>
+        [Fact]
+        public void AimHistory_SamplesSevenAtSecondOfSimTime_KeepsEight_AndPushesWithoutAllocating()
+        {
+            var h = new AimHistory();
+            Assert.True(h.Due(0d)); h.Push(0d, Vector3.Zero, Vector3.UnitX);
+            Assert.False(h.Due(0.1d)); Assert.True(h.Due(1d / 7d));
+            int taken = 0; double t = 0;
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 600; i++, t += 1d / 60d) if (h.Due(t)) { h.Push(t, Vector3.Zero, Vector3.UnitY); taken++; }
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+            Assert.InRange(taken, 64, 70);   // 10 s at 7 Hz: a 60 Hz frame cannot land on 1/7 s, so every 9th frame ≈ 6.67 Hz
+            Assert.Equal(AimHistory.Capacity, (int)h.Count);
+            Assert.True(h.Back(0).T > h.Back(1).T);
+        }
+    }
+}

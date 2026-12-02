@@ -1,0 +1,589 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Marksmanship_Training.md section 16 - mk-shot-record-review (B-3, CE-4799).",
+  "runFor": 13.8,
+  "do": [
+    {
+      "name": "possessed",
+      "at": 0.5,
+      "possess": {
+        "who": "Observer",
+        "station": 1
+      }
+    },
+    {
+      "name": "viewed",
+      "at": 1.0,
+      "view": {
+        "station": 1,
+        "source": "Rifle"
+      }
+    },
+    {
+      "name": "aim 1",
+      "at": 3.0,
+      "control": {
+        "station": 1,
+        "aim": [
+          -425.0,
+          -80.0,
+          0.9841
+        ]
+      }
+    },
+    {
+      "name": "single",
+      "at": 3.2,
+      "control": {
+        "station": 1,
+        "press": "MODE"
+      }
+    },
+    {
+      "name": "press 1",
+      "at": 4.05,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 2",
+      "at": 4.8,
+      "control": {
+        "station": 1,
+        "aim": [
+          -425.0,
+          -80.1,
+          0.9841
+        ]
+      }
+    },
+    {
+      "name": "press 2",
+      "at": 5.25,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 3",
+      "at": 6.0,
+      "control": {
+        "station": 1,
+        "aim": [
+          -425.0,
+          -79.9,
+          1.0341
+        ]
+      }
+    },
+    {
+      "name": "press 3",
+      "at": 6.45,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 4",
+      "at": 7.2,
+      "control": {
+        "station": 1,
+        "aim": [
+          -425.0,
+          -80.03,
+          0.8641
+        ]
+      }
+    },
+    {
+      "name": "press 4",
+      "at": 7.65,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 5",
+      "at": 8.4,
+      "control": {
+        "station": 1,
+        "aim": [
+          -425.0,
+          -79.94,
+          0.9241
+        ]
+      }
+    },
+    {
+      "name": "press 5",
+      "at": 8.85,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 6",
+      "at": 9.6,
+      "control": {
+        "station": 1,
+        "aim": [
+          -425.0,
+          -81.0,
+          0.9841
+        ]
+      }
+    },
+    {
+      "name": "press 6",
+      "at": 10.05,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "exactly six rounds",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 6,
+      "after": "possessed"
+    },
+    {
+      "name": "and no seventh",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "n": 7
+      },
+      "after": "possessed"
+    },
+    {
+      "name": "every round has a full trace of 15 points",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 6,
+      "where": {
+        "trace": 15
+      },
+      "after": "possessed"
+    },
+    {
+      "name": "centre: one hit with a record",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "trace": 15,
+        "zone": [
+          "!=",
+          null
+        ]
+      },
+      "after": "press 1",
+      "before": "press 1+0.45"
+    },
+    {
+      "name": "centre: never x more than 5 mm below its offset",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "faceX": [
+            "<",
+            -5
+          ]
+        }
+      },
+      "after": "press 1",
+      "before": "press 1+0.45"
+    },
+    {
+      "name": "centre: never x more than 5 mm above its offset",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "faceX": [
+            ">",
+            5
+          ]
+        }
+      },
+      "after": "press 1",
+      "before": "press 1+0.45"
+    },
+    {
+      "name": "centre: never y more than 5 mm below its offset",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "faceY": [
+            "<",
+            -5
+          ]
+        }
+      },
+      "after": "press 1",
+      "before": "press 1+0.45"
+    },
+    {
+      "name": "centre: never y more than 5 mm above its offset",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "faceY": [
+            ">",
+            5
+          ]
+        }
+      },
+      "after": "press 1",
+      "before": "press 1+0.45"
+    },
+    {
+      "name": "right 100: one hit with a record",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "trace": 15,
+        "zone": [
+          "!=",
+          null
+        ]
+      },
+      "after": "press 2",
+      "before": "press 2+0.45"
+    },
+    {
+      "name": "right 100: never x more than 5 mm below its offset",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "faceX": [
+            "<",
+            95
+          ]
+        }
+      },
+      "after": "press 2",
+      "before": "press 2+0.45"
+    },
+    {
+      "name": "right 100: never x more than 5 mm above its offset",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "faceX": [
+            ">",
+            105
+          ]
+        }
+      },
+      "after": "press 2",
+      "before": "press 2+0.45"
+    },
+    {
+      "name": "right 100: never y more than 5 mm below its offset",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "faceY": [
+            "<",
+            -5
+          ]
+        }
+      },
+      "after": "press 2",
+      "before": "press 2+0.45"
+    },
+    {
+      "name": "right 100: never y more than 5 mm above its offset",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "faceY": [
+            ">",
+            5
+          ]
+        }
+      },
+      "after": "press 2",
+      "before": "press 2+0.45"
+    },
+    {
+      "name": "left 100 up 50: one hit with a record",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "trace": 15,
+        "zone": [
+          "!=",
+          null
+        ]
+      },
+      "after": "press 3",
+      "before": "press 3+0.45"
+    },
+    {
+      "name": "left 100 up 50: never x more than 5 mm below its offset",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "faceX": [
+            "<",
+            -105
+          ]
+        }
+      },
+      "after": "press 3",
+      "before": "press 3+0.45"
+    },
+    {
+      "name": "left 100 up 50: never x more than 5 mm above its offset",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "faceX": [
+            ">",
+            -95
+          ]
+        }
+      },
+      "after": "press 3",
+      "before": "press 3+0.45"
+    },
+    {
+      "name": "left 100 up 50: never y more than 5 mm below its offset",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "faceY": [
+            "<",
+            45
+          ]
+        }
+      },
+      "after": "press 3",
+      "before": "press 3+0.45"
+    },
+    {
+      "name": "left 100 up 50: never y more than 5 mm above its offset",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "faceY": [
+            ">",
+            55
+          ]
+        }
+      },
+      "after": "press 3",
+      "before": "press 3+0.45"
+    },
+    {
+      "name": "right 30 down 120: one hit with a record",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "trace": 15,
+        "zone": [
+          "!=",
+          null
+        ]
+      },
+      "after": "press 4",
+      "before": "press 4+0.45"
+    },
+    {
+      "name": "right 30 down 120: never x more than 5 mm below its offset",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "faceX": [
+            "<",
+            25
+          ]
+        }
+      },
+      "after": "press 4",
+      "before": "press 4+0.45"
+    },
+    {
+      "name": "right 30 down 120: never x more than 5 mm above its offset",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "faceX": [
+            ">",
+            35
+          ]
+        }
+      },
+      "after": "press 4",
+      "before": "press 4+0.45"
+    },
+    {
+      "name": "right 30 down 120: never y more than 5 mm below its offset",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "faceY": [
+            "<",
+            -125
+          ]
+        }
+      },
+      "after": "press 4",
+      "before": "press 4+0.45"
+    },
+    {
+      "name": "right 30 down 120: never y more than 5 mm above its offset",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "faceY": [
+            ">",
+            -115
+          ]
+        }
+      },
+      "after": "press 4",
+      "before": "press 4+0.45"
+    },
+    {
+      "name": "left 60 down 60: one hit with a record",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "trace": 15,
+        "zone": [
+          "!=",
+          null
+        ]
+      },
+      "after": "press 5",
+      "before": "press 5+0.45"
+    },
+    {
+      "name": "left 60 down 60: never x more than 5 mm below its offset",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "faceX": [
+            "<",
+            -65
+          ]
+        }
+      },
+      "after": "press 5",
+      "before": "press 5+0.45"
+    },
+    {
+      "name": "left 60 down 60: never x more than 5 mm above its offset",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "faceX": [
+            ">",
+            -55
+          ]
+        }
+      },
+      "after": "press 5",
+      "before": "press 5+0.45"
+    },
+    {
+      "name": "left 60 down 60: never y more than 5 mm below its offset",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "faceY": [
+            "<",
+            -65
+          ]
+        }
+      },
+      "after": "press 5",
+      "before": "press 5+0.45"
+    },
+    {
+      "name": "left 60 down 60: never y more than 5 mm above its offset",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "faceY": [
+            ">",
+            -55
+          ]
+        }
+      },
+      "after": "press 5",
+      "before": "press 5+0.45"
+    },
+    {
+      "name": "the miss: a record whose closest face is the round face (the only one), no zone, no score",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "closest": [
+          "!=",
+          null
+        ],
+        "zone": null,
+        "score": null,
+        "trace": 15
+      },
+      "after": "press 6",
+      "before": "press 6+0.45"
+    },
+    {
+      "name": "the five hits name no closest face",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "closest": [
+            "!=",
+            null
+          ]
+        }
+      },
+      "after": "press 1",
+      "before": "press 5+0.45"
+    }
+  ],
+  "live": true,
+  "review": {
+    "at": 12.3
+  }
+}

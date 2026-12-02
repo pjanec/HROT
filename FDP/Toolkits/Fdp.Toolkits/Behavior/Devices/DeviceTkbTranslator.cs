@@ -28,6 +28,7 @@ namespace Fdp.Toolkit.Behavior.Devices
             yield return typeof(RemoteControl);   // ⭐ SD-S2c — a ground station only
             yield return typeof(FireControl);     // SD-S4 - a fire-control device only
             yield return typeof(WeaponDeviceAim); // ⭐ SD-S7 R-1 - a rifle device only
+            yield return typeof(AimHistory);      // ⭐ B-3 (CE-4799) - a rifle device only: its own ring of aim samples
             yield return typeof(DriveControl);    // CE-4748 - a driver device only (was missing from this list)
         }
 
@@ -57,6 +58,9 @@ namespace Fdp.Toolkit.Behavior.Devices
             // ⭐ SD-S7 R-1 (sec 3.13g D-198) - a RIFLE device's trigger state exists from creation (SAFE, nothing pressed): the man's brain reads it across entities
             if (dto.WeaponDevice && repo.IsComponentTypeRegistered<WeaponDeviceAim>() && !repo.HasComponent<WeaponDeviceAim>(entity))
                 repo.AddComponent(entity, new WeaponDeviceAim());
+            // ⭐ B-3 (CE-4799, §16 B3-4) — the rifle device's OWN ring of aim samples exists from creation too (its tick writes it on itself: the parallel rule)
+            if (dto.WeaponDevice  && repo.IsComponentTypeRegistered<AimHistory>() && !repo.HasComponent<AimHistory>(entity))
+                repo.AddComponent(entity, new AimHistory());
             if (dto.FireControl)
             {
                 if (repo.IsComponentTypeRegistered<FireControl>() && !repo.HasComponent<FireControl>(entity)) repo.AddComponent(entity, new FireControl());
