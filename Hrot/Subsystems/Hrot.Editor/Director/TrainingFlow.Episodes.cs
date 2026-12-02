@@ -43,6 +43,8 @@ namespace Hrot.Editor.Director
             public string Outcome = ""; public double Score;
             /// <summary>⭐ CE-4746 B-2 — the world moved (a restore / a review's return) while this attempt ran: its member instance may be gone until the census serves him again.</summary>
             public bool WorldMoved; public double DetachedAtSim = -1d;
+            /// <summary>⭐ CE-4746 B-2 / L-1 — the exercise this attempt ran in (a Done attempt of ANOTHER exercise is not re-bound: a world restored into a new exercise opens a new attempt).</summary>
+            public Guid ExerciseId;
         }
 
         private readonly List<EpisodeAttempt> _episodes = new();
@@ -50,7 +52,7 @@ namespace Hrot.Editor.Director
         private EntityQuery? _epQuery; private bool _epHave; private EntityRepository? _epWorld; private string _manSubject = "";
         private int _siteNet;
         private int _worldEpoch;                  // ⭐ CE-4746 B-2 — WorldEpoch.Moved's memory (the CE-4772 shape)
-        private Guid _seenExercise;               // the exercise the instances above were seen in: a restore within it is a re-attach (a NEW exercise is L-1 — not built)
+        private Guid _seenExercise;               // the exercise the instances above were seen in (a restore into a NEW exercise is L-1: a Done attempt is re-opened as a new attempt)
 
         /// <summary>The site the man was spawned at (the spawn point's <c>SpawnArea.Site</c> network id); 0 = the scenario path.</summary>
         public int SiteNetId => _siteNet;
@@ -102,15 +104,13 @@ namespace Hrot.Editor.Director
 
         /// <summary>
         /// ⭐⭐⭐ CE-4746 B-2 (§46) — the world was REPLACED in place (a review's return, a checkpoint restore): the network ids seen so far describe entities that were just replaced (ids can repeat, <c>SequentialIdAllocator</c> is
-        /// restorable), so the scan starts over and an instance of HIS man whose episode already has a Running attempt is a REBIND, never a second attempt. ⚠ Only WITHIN the exercise they were seen in: a restore into
-        /// a NEW exercise (lean L-1: a new attempt) is not built here — it behaves as before (nothing is cleared).
+        /// restorable), so the scan starts over and an instance of HIS man whose episode already has a Running attempt is a REBIND, never a second attempt. ⚠ A restore into a NEW exercise (L-1, user-approved
+        /// <c>2026-12-01</c>) re-attaches a Running attempt the same way, but a Done attempt of the other exercise whose course is put back opens a NEW attempt (a late joiner, §44).
         /// </summary>
         private bool OnWorldMoved()
         {
             var exercise = _env.ExerciseId();
-            bool same = _seenExercise == Guid.Empty || exercise == _seenExercise;
-            _seenExercise = exercise;
-            if (!same) return false;
+            _seenExercise = exercise;   // ⭐ L-1: a NEW exercise re-attaches the same way — the scan tells a Running attempt (rebind) from a Done one of another exercise (a new attempt)
             _instancesSeen.Clear();
             for (int i = 0; i < _episodes.Count; i++) { _episodes[i].WorldMoved = true; _episodes[i].DetachedAtSim = -1d; }
             return true;
@@ -150,7 +150,7 @@ namespace Hrot.Editor.Director
 
         private EpisodeAttempt? AttemptOf(Guid episodeId)
         {
-            for (int i = 0; i < _episodes.Count; i++) if (_episodes[i].EpisodeId == episodeId) return _episodes[i];
+            for (int i = _episodes.Count - 1; i >= 0; i--) if (_episodes[i].EpisodeId == episodeId) return _episodes[i];   // the LATEST: a re-opened attempt (L-1) shares its episode with the Done one before it
             return null;
         }
 
@@ -172,11 +172,11 @@ namespace Hrot.Editor.Director
                 if (net == 0 || !_instancesSeen.Add(net)) continue;
                 var mi = ((Fdp.ModuleHost.Abstractions.ISimulationView)world).GetManagedComponentRO<MacroInstance>(e);
                 if (TraineeEvaluation.ArgOf(mi.ArgsJson, "subject") != _manSubject) continue;
-                if (_episodes.Count > 0 && AttemptOf((Guid)world.GetComponentRO<EpisodeTag>(e).EpisodeId) is { } known && (known.WorldMoved || known.Phase == EpPhase.Running))
+                if (_episodes.Count > 0 && AttemptOf((Guid)world.GetComponentRO<EpisodeTag>(e).EpisodeId) is { } known && (known.Phase == EpPhase.Running || (known.WorldMoved && known.ExerciseId == _seenExercise)))
                 {
                     // ⭐ CE-4746 B-2 — an instance of this episode that a RESTORE put back (re-found, or new under a new network id): the attempt stands — a Running one is REBOUND, a finished one is left.
                     // ⭐ CE-4745 B-5 — and a Running attempt of HIS episode meeting a new member instance of his is his NEXT LIFE (his respawned man under onDeath: continue): the same attempt, rebound
-                    if (known.Phase == EpPhase.Running) Rebind(known, net, _manNet);
+                    if (known.Phase == EpPhase.Running) { Rebind(known, net, _manNet); known.ExerciseId = _seenExercise; }
                     continue;
                 }
                 StartEpisode(world, net, mi, world.GetComponentRO<EpisodeTag>(e));
@@ -204,7 +204,7 @@ namespace Hrot.Editor.Director
             var ep = new EpisodeAttempt
             {
                 InstanceNet = instanceNet, ManNet = _manNet, EpisodeId = episodeId, Course = course, MemberMacro = member.Macro, RunId = RunIds.Episode(episodeId),
-                AttemptId = $"att-{Station}-{now:yyMMddHHmmss}-{_attemptSeq:0000}", SimStart = SimClockTime(world), StartedUtc = now, Phase = EpPhase.Running,
+                AttemptId = $"att-{Station}-{now:yyMMddHHmmss}-{_attemptSeq:0000}", ExerciseId = _seenExercise, SimStart = SimClockTime(world), StartedUtc = now, Phase = EpPhase.Running,
                 Step = host is null ? null : FindEpisodeStep(host, _trainee, course),
             };
             JsonElement? argsElement = null;

@@ -785,6 +785,82 @@ public sealed class TheTrainingFlowTests
         finally { editor.Shutdown(); }
     }
 
+    /// <summary>The slave's view is what the editor reads as "the exercise": a restore into a NEW exercise is the view hearing another id (its setter is private — the cluster's own event sets it).</summary>
+    private static void HearExercise(EditorSubsystem editor, Guid exercise) =>
+        typeof(Fdp.Toolkit.Orchestration.ClusterView).GetProperty("ExerciseId")!.SetValue(editor.NodeForTest!.ClusterSlave.View, new Fdp.Core.ExerciseId(exercise));
+
+    /// <summary>A finished attempt (stopped, judged, recorded) whose member instance is no longer in the world: the tag and the instance as they were, to be put back.</summary>
+    private static (FlowAfterDone Done, Guid Episode) DoneAttempt(EditorSubsystem editor)
+    {
+        var (flow, _, id) = RunningAttempt(editor);
+        var world = editor.NodeForTest!.World;
+        var member = MemberInstanceOf(world, id);
+        var tag = world.GetComponentRO<EpisodeTag>(member);
+        var inst = ((Fdp.ModuleHost.Abstractions.ISimulationView)world).GetManagedComponentRO<Fdp.Toolkit.Scenario.MacroInstance>(member);
+        StopCourse(editor, id);
+        Frames(editor, () => flow.Episodes[0].Phase == "Done", "the attempt is recorded", () => Where(flow), timeoutMs: 90_000);
+        Assert.Single(Attempts(editor, id));
+        return (new FlowAfterDone(flow, tag, inst, flow.Episodes[0].AttemptId), id);
+    }
+
+    private sealed record FlowAfterDone(TrainingFlow Flow, EpisodeTag Tag, Fdp.Toolkit.Scenario.MacroInstance Inst, string AttemptId);
+
+    /// <summary>The restore: a member instance of the episode (as it was) is in the world under <paramref name="net"/>, and <c>AfterRestore.Run</c> moves the epoch.</summary>
+    private static void Restore(EntityRepository world, FlowAfterDone d, int net)
+    {
+        var e = world.CreateEntity();
+        world.AddComponent(e, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = net });
+        world.AddComponent(e, d.Tag);
+        world.SetManagedComponent(e, d.Inst);
+        Fdp.Toolkit.Replay.AfterRestore.Run(world);
+    }
+
+    /// <summary>
+    /// ⭐ L-1 (user-approved <c>2026-12-01</c>) — a world restored into a NEW exercise ("Restart from a checkpoint") puts back a course whose attempt is already RECORDED: his man's instance opens a NEW attempt (a new id; the service told once more).
+    /// 🔴 Red-proof (compiles): the Done attempt of another exercise treated as "known" (the L-1 branch removed) ⇒ no second attempt ⇒ red.
+    /// </summary>
+    [Fact(Timeout = 300_000)]
+    public void Flow_Restore_NewExercise_NewAttempt()
+    {
+        var editor = NewEditor();
+        try
+        {
+            var (done, _) = DoneAttempt(editor);
+            var world = editor.NodeForTest!.World;
+            HearExercise(editor, Guid.NewGuid());
+            Restore(world, done, 987_101);
+            for (int i = 0; i < 10; i++) done.Flow.Tick();
+            Assert.Equal(2, done.Flow.EpisodesSeen);
+            Assert.Equal(2, done.Flow.Episodes.Count);
+            Assert.Equal("Done", done.Flow.Episodes[0].Phase);
+            Assert.Equal("Running", done.Flow.Episodes[1].Phase);
+            Assert.NotEqual(done.AttemptId, done.Flow.Episodes[1].AttemptId);
+            Assert.Equal(987_101, done.Flow.Episodes[1].InstanceNet);
+            for (int i = 0; i < 10; i++) done.Flow.Tick();               // a second scan finds nothing new: still ONE new attempt
+            Assert.Equal(2, done.Flow.EpisodesSeen);
+        }
+        finally { editor.Shutdown(); }
+    }
+
+    /// <summary>
+    /// ⭐ L-1 — within the SAME exercise (a review's return) a recorded attempt's course put back opens NOTHING: one participation is one attempt. 🔴 Red-proof (compiles): the Done attempt always re-opened ⇒ a second attempt ⇒ red.
+    /// </summary>
+    [Fact(Timeout = 300_000)]
+    public void Flow_Restore_SameExercise_DoneAttempt_NothingOpened()
+    {
+        var editor = NewEditor();
+        try
+        {
+            var (done, _) = DoneAttempt(editor);
+            var world = editor.NodeForTest!.World;
+            Restore(world, done, 987_102);
+            for (int i = 0; i < 20; i++) done.Flow.Tick();
+            Assert.Equal(1, done.Flow.EpisodesSeen);
+            Assert.Equal("Done", Assert.Single(done.Flow.Episodes).Phase);
+        }
+        finally { editor.Shutdown(); }
+    }
+
     /// <summary>
     /// ⭐ B-2 — network ids REPEAT after a restore (<c>SequentialIdAllocator</c> is restorable): a NEW member instance (another episode) takes the id an earlier one had. The scan that remembered the ids would skip it — after the epoch moves
     /// the set is cleared and it is an attempt. 🔴 Red-proof: the <c>_instancesSeen.Clear()</c> dropped ⇒ no second attempt ⇒ red.

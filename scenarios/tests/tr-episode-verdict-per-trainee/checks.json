@@ -1,0 +1,192 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Training_Data_And_Rules.md \u00a746 (CE-4746): one verdict per trainee. Runs LIVE; a live run records no golden. The parallel lane (L-2) is the same scenario under HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1, not a copy.",
+  "runFor": 26,
+  "live": true,
+  "sampleEvery": 0.01,
+  "do": [
+    {
+      "name": "history",
+      "at": 0.2,
+      "training": {
+        "history": {
+          "trainee": "dev-trainee-1",
+          "plan": {
+            "id": "ep-pair-run-1",
+            "from": "ep-pair"
+          }
+        }
+      }
+    },
+    {
+      "name": "history 2",
+      "at": 0.2,
+      "training": {
+        "history": {
+          "trainee": "dev-trainee-2",
+          "plan": {
+            "id": "ep-pair-run-2",
+            "from": "ep-pair"
+          }
+        }
+      }
+    },
+    {
+      "name": "bound",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "bound 2",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 2,
+          "id": "desk-02"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": []
+        }
+      }
+    },
+    {
+      "name": "ci2",
+      "at": 1.5,
+      "training": {
+        "checkIn": {
+          "station": "desk-02",
+          "trainee": {
+            "militaryId": "DEV-002"
+          },
+          "replicas": []
+        }
+      }
+    },
+    {
+      "name": "c1 begin",
+      "at": 6,
+      "episode": {
+        "start": {
+          "name": "c1",
+          "course": "test/tr-episode-pair-course",
+          "at": "@Lane1"
+        }
+      }
+    },
+    {
+      "name": "A walks into his area",
+      "at": 7,
+      "body": {
+        "station": 1,
+        "walk": [
+          100,
+          106
+        ]
+      }
+    },
+    {
+      "name": "c1 halt",
+      "at": 20,
+      "episode": {
+        "stop": {
+          "name": "c1"
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "DEV-001 is accepted",
+      "on": "training",
+      "path": "refusal(ci).code",
+      "op": "==",
+      "value": null,
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "DEV-002 is accepted",
+      "on": "training",
+      "path": "refusal(ci2).code",
+      "op": "==",
+      "value": null,
+      "after": "ci2",
+      "atEnd": true
+    },
+    {
+      "name": "DEV-001 reached his area: GO",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).outcome",
+      "op": "==",
+      "value": "go",
+      "after": "c1 halt"
+    },
+    {
+      "name": "DEV-002 never did: NO-GO",
+      "on": "training",
+      "path": "trainee(dev-trainee-2).attempt(1).outcome",
+      "op": "==",
+      "value": "noGo",
+      "after": "c1 halt"
+    },
+    {
+      "name": "DEV-001's attempt is an episode run",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).runId",
+      "op": "contains",
+      "value": "epi-",
+      "after": "c1 halt"
+    },
+    {
+      "name": "DEV-002's attempt is an episode run",
+      "on": "training",
+      "path": "trainee(dev-trainee-2).attempt(1).runId",
+      "op": "contains",
+      "value": "epi-",
+      "after": "c1 halt"
+    },
+    {
+      "name": "DEV-001 has one attempt",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempts",
+      "op": "==",
+      "value": 1,
+      "after": "c1 halt",
+      "atEnd": true
+    },
+    {
+      "name": "DEV-002 has one attempt",
+      "on": "training",
+      "path": "trainee(dev-trainee-2).attempts",
+      "op": "==",
+      "value": 1,
+      "after": "c1 halt",
+      "atEnd": true
+    },
+    {
+      "name": "DEV-001's man walked into his area (the decisive input)",
+      "on": "near",
+      "who": "trainee:ci",
+      "point": [
+        100,
+        106
+      ],
+      "within": 3,
+      "after": "A walks into his area"
+    }
+  ]
+}
