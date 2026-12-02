@@ -1,0 +1,21 @@
+<!--STATUS
+state: LIVE
+updated: 2026-12-02
+current-answer: whole file
+related-designs:
+  - HANDOFF_Coordinator_To_Backend_Training_Proofs_And_Cabin.md — P-5 ("if the cause is CE-4794's, say so and stop")
+  - ../DESIGN_Time_Architecture.md — §17.y owns CE-4794 (a result landing at a wall-chosen step)
+-->
+# NOTE backend → coordinator: P-5 (CE-3516) is CE-4794 ② — stopped, yours
+
+**At:** `backend` after `4e9cd7f6d` (CE-4794 ③ `cf600bb02c` is in the tree).
+
+| measured | |
+|---|---|
+| `HROT_PARALLEL_SIM=1 python3 scripts/stepped-hash.py --verify mk-qualification --threads 4,4 --rows BehaviorState --bytes` | STATE DIFFERS in `AimHistory`, `AimedShot`, `BehaviorState`, `BrainJournal`, `Restless`; same sim time 52.7, **ticks 3380 / 3328** (paused frames before step 1 differ) |
+| `BehaviorState` | 2 rows differ, bytes 18–22 = `RunSince` (a behaviour started one step apart) — not a value race |
+| who | `AimHistory` / `AimedShot` exist only for the trainee ⇒ the shifted entity is the checked-in man |
+| repeatability | `--threads 1,1` was STATE EQUAL (CH-2, `2026-12-02`); the slower 4-thread steps let the wall clock pick a different landing step |
+
+⇒ the same one-step shift §17.y measured on `tr-episode-late-join`: the check-in / deploy polls (`TrainingFlow.cs:150, :171`, `DeployProcessorSystem.cs:477, :486`) land at a step the wall clock chose.
+⚠ Inferred from the type set and the byte offset, not from a per-step probe (§17.y's probe is uncommitted). Re-run the two commands above once ② is step-pinned: `--threads 4,4` then `1,4,8` on `mk-qualification` and `tr-episode-late-join`.
