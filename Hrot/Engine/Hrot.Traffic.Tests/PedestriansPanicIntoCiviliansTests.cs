@@ -184,9 +184,22 @@ public sealed class PedestriansPanicIntoCiviliansTests
         var driver = Assert.Single(requests, r => r.PreAllocatedNetworkId == 0);
         Assert.InRange((long)driver.TkbType, CivilianTkbCatalog.TkbCivilianAdultMale, CivilianTkbCatalog.TkbCivilianElderly);
         Assert.Contains("\"Fear\":1", driver.InitialAttributesJson);
+        // ⭐ the user, 2026-12-02 (Player Join D-9): the given-up car and its driver are PLAYABLE, Neutral, through the creation attributes
+        //   (never InitialComponents: a forwarded request drops it). Both JSONs must parse; the Playable.* attribute path itself is TheFourRoutingTablesAgreeTests'.
+        AssertPlayable(ours.InitialAttributesJson, "Car " + car.NetworkId);
+        AssertPlayable(driver.InitialAttributesJson, "Driver " + car.NetworkId);
         Assert.DoesNotContain(h.Mirror.Cars, c => c.NetworkId == car.NetworkId);   // gone from SUMO's wire (H15)
         Assert.Contains(car.NetworkId, h.Panic.HeldHits);                          // its hit waits for our car
         Assert.False(h.World.IsAlive(replica));
+    }
+
+    private static void AssertPlayable(string? json, string slot)
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse(json!);
+        var p = doc.RootElement.GetProperty("Playable");
+        Assert.Equal("FORCE_NEUTRAL", p.GetProperty("Side").GetString());
+        Assert.Equal(slot, p.GetProperty("SlotName").GetString());
+        Assert.True(System.Text.Encoding.UTF8.GetByteCount(slot) <= 31, "a slot name fits FixedString32");
     }
 
     /// <summary>
