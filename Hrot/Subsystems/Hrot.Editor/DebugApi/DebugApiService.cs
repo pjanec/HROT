@@ -99,8 +99,30 @@ namespace Hrot.Editor.DebugApi
             => WorldHashReport.Of(_world, byType, rowsOf, rowBytes);   // ⭐ CE-4746 B-4 — the ONE function (the verifier records the same report)
 
         private EntityRepository _world
-            => _editorWorld ?? _dispatcher?.World
+            => (ReadsShown ? PresentationWorld : null) ?? _editorWorld ?? _dispatcher?.World
                ?? throw NotSupportedHere(Hrot.Presentation.DebugApi.DebugCapabilities.WorldRead);
+
+        /// <summary>⭐ CE-3517 (user, `2026-12-02`: approved) — true inside <see cref="ReadShown{T}"/> on THIS thread, while the threaded node is
+        /// engaged (the sim ticks S on its worker): <see cref="_world"/> and <see cref="_entityMap"/> then resolve to the shown world A.
+        /// ⛔ [ThreadStatic]: a sim-side route on the worker never sees a UI read's scope.</summary>
+        [ThreadStatic] private static int t_readShown;
+        private bool ReadsShown => t_readShown > 0 && PresentationWorld != null && PresentationExtraction != null && Fdp.ModuleHost.ThreadedKernelGate.Engaged;
+
+        /// <summary>⭐ CE-3517 — the extraction service over the shown world A (serializer-backed, as the S one): what a <see cref="ReadShown{T}"/> entity dump reads.
+        /// Null ⇒ the scope does not engage (a world and its extractor never mismatch).</summary>
+        internal IEntityStateExtractionService? PresentationExtraction { get; set; }
+
+        /// <summary>⭐ CE-3517 — a READ made on the UI thread (the verify run's): it reads A, the published copy, not S, which the sim worker writes
+        /// (📌 a UI-thread query rebuilt S's shared candidate index mid-tick — <c>QueryCandidateIndex.Build</c> overflowed, and the sim's own queries
+        /// could get the half-built index). ⛔ Reads only — a write inside it would land on A. Single-threaded hosts read their one world, unchanged.</summary>
+        private NetworkEntityMap? MapOrNull => (ReadsShown ? PresentationMap : null) ?? _editorEntityMap ?? _dispatcher?.EntityMap;
+
+        internal T ReadShown<T>(Func<T> read)
+        {
+            t_readShown++;
+            try { return read(); }
+            finally { t_readShown--; }
+        }
 
         private Hrot.UI.Common.Map3D.Director.WorldUnits? _filmUnits;
 
@@ -113,7 +135,7 @@ namespace Hrot.Editor.DebugApi
             => Hrot.UI.Common.Map3D.Director.ShotEvaluator.Evaluate(spec, t, _filmUnits ??= new Hrot.UI.Common.Map3D.Director.WorldUnits(() => _world));
 
         private NetworkEntityMap _entityMap
-            => _editorEntityMap ?? _dispatcher?.EntityMap
+            => (ReadsShown ? PresentationMap : null) ?? _editorEntityMap ?? _dispatcher?.EntityMap
                ?? throw NotSupportedHere(Hrot.Presentation.DebugApi.DebugCapabilities.EntityMap);
 
         private ITimeTransportFacade _time
@@ -312,6 +334,7 @@ namespace Hrot.Editor.DebugApi
         {
             get
             {
+                if (ReadsShown) return PresentationExtraction!;   // ⭐ CE-3517
                 if (_editorExtraction is not null) return _editorExtraction;
 
                 // ⭐⭐⭐ CE-171 — the ACTIVE subsystem's OWN service first. ⛔⛔ The fallback below builds one
@@ -2581,19 +2604,19 @@ namespace Hrot.Editor.DebugApi
 
         /// <summary>GET /combat/shots — ⭐ tuning T-4: the last rounds fired on this node, as the combat systems recorded them.</summary>
         public JsonNode GetShots(int last, int? shooter, int? target)
-            => CombatReport.Shots(_world, _editorEntityMap ?? _dispatcher?.EntityMap, last, shooter, target);
+            => CombatReport.Shots(_world, MapOrNull, last, shooter, target);
 
         /// <summary>GET /combat/detonations — ⭐ CE-1032 (W-10): the last warhead bursts on this node, as the area effect decided them.</summary>
         public JsonNode GetDetonations(int last)
-            => CombatReport.Detonations(_world, _editorEntityMap ?? _dispatcher?.EntityMap, last);
+            => CombatReport.Detonations(_world, MapOrNull, last);
 
         /// <summary>GET /perception/los — ⭐ tuning T-4: why one unit does (not) see another, as this node's perception decides it.</summary>
         public JsonNode ExplainLos(int observer, int target)
-            => CombatReport.Los(_world, _editorEntityMap ?? _dispatcher?.EntityMap, observer, target);
+            => CombatReport.Los(_world, MapOrNull, observer, target);
 
         /// <summary>GET /perception/hearing — ⭐ AQ106 L: what a unit could hear in the last seconds and why not, as this node's hearing decides it.</summary>
         public JsonNode ExplainHearing(int listener, double seconds)
-            => CombatReport.Hearing(_world, _editorEntityMap ?? _dispatcher?.EntityMap, listener, seconds);
+            => CombatReport.Hearing(_world, MapOrNull, listener, seconds);
 
         /// <summary>GET /doors — ⭐ buildings Stage 1: the doors the terrain defines.</summary>
         public JsonNode GetDoors() => TerrainReport.Doors(_world);

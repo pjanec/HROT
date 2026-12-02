@@ -2040,7 +2040,8 @@ namespace Hrot.Editor
                     //   already uses — the kernel is replaced across a hot reload, so a captured service
                     //   would answer for a dead one.
                     debugService.RunToControl = _runTo;   // ⭐ CE-4316 — a held dependency is passed (the silent-default rule)
-                    if (Staged) { debugService.PresentationWorld = _world; debugService.PresentationMap = _twPresMap; }   // ⭐ N-8 / R-4211 — the UI-side routes act on the shown world
+                    if (Staged) { debugService.PresentationWorld = _world; debugService.PresentationMap = _twPresMap;
+                                  if (_twPresMap != null) debugService.PresentationExtraction = new Fdp.Toolkit.Diagnostics.EntityStateExtractionService(_world!, _twPresMap, scenarioSerializer); }   // ⭐ CE-3517 — the verify run's reads on A   // ⭐ N-8 / R-4211 — the UI-side routes act on the shown world
                     debugService.AttachArchitectureDiagnostics(
                         () => _kernel is null
                               ? null

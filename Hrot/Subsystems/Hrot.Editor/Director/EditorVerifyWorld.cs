@@ -56,16 +56,16 @@ namespace Hrot.Editor.Director
         /// <summary>⭐ CE-1996 / TI-4 — through the debug service's <c>/ui</c> handlers (the routes an agent calls), on this frame's UI thread.</summary>
         public string? Ui(UiAction ui, int? unit) => Service.RunUiAction(ui, unit);
 
-        public JsonObject? Components(int networkId) => Service.DumpEntity(networkId)?["Components"] as JsonObject;
+        public JsonObject? Components(int networkId) => Service.ReadShown(() => Service.DumpEntity(networkId))?["Components"] as JsonObject;   // ⭐ CE-3517 — A on a threaded node
 
-        public JsonArray Shots() => Service.GetShots(int.MaxValue, null, null)["shots"] as JsonArray ?? new JsonArray();
+        public JsonArray Shots() => Service.ReadShown(() => Service.GetShots(int.MaxValue, null, null))["shots"] as JsonArray ?? new JsonArray();
 
-        public JsonArray Blasts() => Service.GetDetonations(int.MaxValue)["detonations"] as JsonArray ?? new JsonArray();
+        public JsonArray Blasts() => Service.ReadShown(() => Service.GetDetonations(int.MaxValue))["detonations"] as JsonArray ?? new JsonArray();
 
         /// <summary>⭐ CE-4676 — the brain node's report log, as <c>GET /squad/reports</c> serves it.</summary>
-        public bool CommanderHoldsClock() => Service.AnyCommanderHoldsClock();
+        public bool CommanderHoldsClock() => Service.ReadShown(Service.AnyCommanderHoldsClock);
 
-        public JsonArray Reports() => Service.GetSquadReports(Fdp.Toolkit.Squad.Command.SquadReportLog.Capacity, null)["reports"] as JsonArray ?? new JsonArray();
+        public JsonArray Reports() => Service.ReadShown(() => Service.GetSquadReports(Fdp.Toolkit.Squad.Command.SquadReportLog.Capacity, null))["reports"] as JsonArray ?? new JsonArray();
 
         public string? SetComponent(int networkId, string component, JsonObject patch)
             => Service.EditEntityComponent(networkId, component, patch.DeepClone()).error;
@@ -140,7 +140,7 @@ namespace Hrot.Editor.Director
         public System.Collections.Generic.IEnumerable<IVerifyStation> Stations => _service() is { } s ? s.ScriptedStationsCreated() : System.Array.Empty<IVerifyStation>();
 
         /// <summary>⭐ S1e-2 — a unit's [UnitMemory] struct by name, read on the brain world (⛔ not <see cref="World"/> — the threaded editor's UI mirror).</summary>
-        public JsonObject? Memory(int networkId, string type) => Service.UnitMemoryOf(networkId, type);
+        public JsonObject? Memory(int networkId, string type) => Service.ReadShown(() => Service.UnitMemoryOf(networkId, type));
 
         /// <summary>⭐ S1e-2 — the HUD run a view bound to the source draws in the published gizmo frame.</summary>
         public int HudRun(long source, System.Collections.Generic.List<string> texts) => Service.HudRun(source, texts);

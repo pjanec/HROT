@@ -153,6 +153,43 @@ public sealed class TheBrainAndViewRoutesAnswerTests : IDisposable
         Assert.Contains("No map canvas", error);                                      // no map draws A here: the refusal names the camera, not "not found"
     }
 
+    /// <summary>⭐ CE-3517 — the verify run's reads (<see cref="DebugApiService.ReadShown{T}"/>) go to the SHOWN world A while the threaded node is
+    /// engaged — never to S, which the sim worker writes — and only on the thread that opened the scope; everywhere else, and on a host that is
+    /// not engaged, the service reads its own world as before.
+    /// 🔴 Red-proof: make <c>ReadsShown</c> return false ⇒ the first assert is red (the A-only unit is not found).</summary>
+    [Fact]
+    public void CE3517_TheVerifyReads_GoToTheShownWorld_OnlyWhileEngaged_AndOnlyOnTheirThread()
+    {
+        using var shown = new EntityRepository();
+        shown.RegisterComponent<SimTransform>();
+        shown.RegisterComponent<NetworkIdentity>();
+        var shownMap = new NetworkEntityMap();
+        var a = shown.CreateEntity();
+        shownMap.Register(4000, a);
+        shown.AddComponent(a, new NetworkIdentity(4000));
+        shown.AddComponent(a, new SimTransform { Position = new Vector3(1, 2, 0), Rotation = Quaternion.Identity });
+        Unit(4001, new Vector3(9, 9, 0), brain: false);   // S only
+        _svc.PresentationWorld = shown;
+        _svc.PresentationMap = shownMap;
+        _svc.PresentationExtraction = new Fdp.Toolkit.Diagnostics.EntityStateExtractionService(shown, shownMap);
+
+        bool was = Fdp.ModuleHost.ThreadedKernelGate.Engaged;
+        try
+        {
+            Fdp.ModuleHost.ThreadedKernelGate.Engaged = true;
+            Assert.NotNull(_svc.ReadShown(() => _svc.DumpEntity(4000)));      // A's unit, through A's map
+            Assert.Null(_svc.ReadShown(() => _svc.DumpEntity(4001)));         // S's unit is not read
+            Assert.NotNull(_svc.DumpEntity(4001));                            // outside the scope: S, as before
+            JsonNode? other = null;
+            _svc.ReadShown(() => { var t = new System.Threading.Thread(() => other = _svc.DumpEntity(4001)); t.Start(); t.Join(); return 0; });
+            Assert.NotNull(other);                                            // another thread (the sim's) never sees the UI's scope
+
+            Fdp.ModuleHost.ThreadedKernelGate.Engaged = false;
+            Assert.NotNull(_svc.ReadShown(() => _svc.DumpEntity(4001)));      // not engaged (headless, single-threaded): its one world
+        }
+        finally { Fdp.ModuleHost.ThreadedKernelGate.Engaged = was; }
+    }
+
     /// <summary>⭐ CE-1451 — <c>GET /view</c> says a 3-D request is waiting on the map's background build and what that build is doing (what the 2-D map's "Building 3-D map…" shows).
     /// 🔴 Red-proof: drop <c>["pending3D"]</c> from <c>GetView</c> ⇒ red.</summary>
     [Fact]
