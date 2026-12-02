@@ -1440,6 +1440,39 @@ public sealed class ScenarioChecksTests
         Assert.Contains(bad, p => p.Contains("enter is true or false", StringComparison.Ordinal));
     }
 
+    /// <summary>⭐ A do-row lands N RENDERED frames after another row (<c>"after": "<row>", "frames": N</c>), on any action kind — a product review freezes the sim time, so no <c>at</c> can follow it. Parses with its two fields; every
+    /// mistake is named; and the executor applies it on its frame whatever the sim time does (here the time never moves).
+    /// 🔴 Red-proof (compiles): the frame count off by one (lands a frame early) ⇒ the "not yet" row goes red.</summary>
+    [Fact]
+    public void CE1996_AfterAndFrames_LandAFrameRelativeRow_OnAnyKind_AndNameEveryMistake()
+    {
+        var c = Parse("""{"runFor":10,"windowed":true,"do":[{"name":"a","at":1,"ui":{"imgui":"W/a"}},{"name":"b","after":"a","frames":3,"ui":{"imgui":"W/b"}},{"after":"b","frames":1,"training":{"giveUp":true}}],"expect":[{"name":"alive","on":"health","who":"Observer","atEnd":true}]}""", out var ok);
+        Assert.True(ok.Count == 0, string.Join(" | ", ok));
+        Assert.Equal((null, 0), (c.Do[0].AfterAction, c.Do[0].AfterFrames));
+        Assert.Equal(("a", 3), (c.Do[1].AfterAction, c.Do[1].AfterFrames)); Assert.Equal(("b", 1), (c.Do[2].AfterAction, c.Do[2].AfterFrames));
+
+        Parse("""{"runFor":10,"windowed":true,"do":[{"name":"a","at":1,"ui":{"imgui":"W/a"}},{"after":"a","ui":{"imgui":"W/b"}},{"frames":2,"ui":{"imgui":"W/b"}},{"at":3,"after":"a","frames":2,"ui":{"imgui":"W/b"}},{"after":"zzz","frames":2,"ui":{"imgui":"W/b"}},{"after":"a","frames":0,"ui":{"imgui":"W/b"}},{"atPausedFrame":2,"after":"a","frames":2,"control":{"press":"X"}}]}""", out var bad);
+        Assert.Contains(bad, p => p.Contains("after without frames", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("frames without after", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("instead of at or atPausedFrame, not together", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("no earlier do-row", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("frames is a whole number of frames >= 1", StringComparison.Ordinal));
+        Parse("""{"runFor":10,"windowed":true,"do":[{"after":"later","frames":1,"ui":{"imgui":"W/b"}},{"name":"later","at":1,"ui":{"imgui":"W/a"}}]}""", out var order);
+        Assert.Contains(order, p => p.Contains("no earlier do-row", StringComparison.Ordinal));   // a row counts from an EARLIER one
+
+        var w = new FakeWorld { HasWindow = true };
+        var v = new ScenarioVerification(c, null, false, w, 0);
+        v.ApplyDue(1);
+        Assert.Single(w.Calls);
+        v.Observe(1); v.Observe(1);                                              // the sim time stands still: two frames
+        Assert.Single(w.Calls);                                                   // not yet
+        v.Observe(1);
+        Assert.Equal(2, w.Calls.Count); Assert.Equal("ui imgui W/b ", w.Calls[1].TrimEnd() + " ");   // the third frame after a
+        Assert.Empty(v.ActionProblems);
+        v.Observe(1);                                                             // and one frame after b: the training row lands (this host has no seats ⇒ it says so — proof it was applied)
+        Assert.Contains(v.ActionProblems, p => p.Contains("training", StringComparison.Ordinal));
+    }
+
     private sealed class FakeWorld : IVerifyWorld
     {
         public readonly Units U = new();

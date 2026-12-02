@@ -1889,7 +1889,9 @@ namespace Hrot.Editor
                             () => _debugApiService,
                             () => _trainingSlot,   // ⭐ CE-4723 (TG-5) — a verify run begins on a fresh training host through the editor's slot
                             () => _trainingSeats?.Reset(),
-                            () => ClusterMasterControl)),   // ⭐ CE-4767 (§18 ED-1) — the episode do-row's issuer: this editor's own cluster master   // ⭐ CE-4726a (SE-4) — …and with no training seat: each is disposed at the run's start and end
+                            () => ClusterMasterControl,
+                            () => _timeTransport is { Mode: Hrot.UI.Common.Facades.TransportMode.Review })),   // ⭐ U-4: flow(n).review — the SAME facade mode the station reads
+                            //   ⭐ CE-4767 (§18 ED-1) — the episode do-row's issuer: this editor's own cluster master   // ⭐ CE-4726a (SE-4) — …and with no training seat: each is disposed at the run's start and end
                     WindowTabs: new Hrot.UI.Common.Map3D.Director.IDirectorWindowTab[] { new Hrot.Editor.Director.VerifyTab() },
                     EventAt:   EventAnchorAt,
                     TitleBarColor: Hrot.Editor.Windows.EditorWindowColor.TitleBar,

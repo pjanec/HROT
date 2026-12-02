@@ -277,6 +277,9 @@ namespace Hrot.Editor.Director
         public StationAction? Station { get; init; }
         /// <summary>⭐ S1e-2 — applied on the n-th paused frame of a <c>do: pause</c> instead of at <see cref="At"/> (the sim time stands still there).</summary>
         public int? AtPausedFrame { get; init; }
+        /// <summary>⭐ <c>after</c> + <c>frames</c> — applied on the <see cref="AfterFrames"/>-th rendered frame after the do-row named <see cref="AfterAction"/> landed, instead of at a time (a product review freezes the sim time).</summary>
+        public string? AfterAction { get; init; }
+        public int AfterFrames { get; init; }
         /// <summary>⭐ CE-4723 part 1 (TG-1) — a check-in / check-out through the editor's training service.</summary>
         public TrainingAction? Training { get; init; }
         /// <summary>⭐ CE-4723 part 1 (TG-2) — the training service's clock moved.</summary>
@@ -430,13 +433,15 @@ namespace Hrot.Editor.Director
                     else problems.Add($"anchor '{k}' is not an object");
 
             var actions = new List<CheckAction>();
+            var seenNames = new HashSet<string>(StringComparer.Ordinal); (string After, int Frames)? pendingRel = null;
+            void Add(CheckAction x) => actions.Add(pendingRel is { } r ? x with { AfterAction = r.After, AfterFrames = r.Frames } : x);
             if (json["do"] is JsonArray da)
                 for (int i = 0; i < da.Count; i++)
                 {
                     var where = $"do[{i}]";
                     if (da[i] is not JsonObject a) { problems.Add($"{where} is not an object"); continue; }
                     foreach (var (k, _) in a)
-                        if (k is not ("name" or "at" or "atPausedFrame" or "set" or "order" or "resume" or "revive" or "possess" or "control" or "view" or "pause" or "click" or "body" or "training" or "clock" or "replica" or "episode" or "ui")) problems.Add($"{where}: unknown key '{k}'");
+                        if (k is not ("name" or "at" or "atPausedFrame" or "after" or "frames" or "set" or "order" or "resume" or "revive" or "possess" or "control" or "view" or "pause" or "click" or "body" or "training" or "clock" or "replica" or "episode" or "ui")) problems.Add($"{where}: unknown key '{k}'");
                     int kinds = (a["set"] is null ? 0 : 1) + (a["order"] is null ? 0 : 1) + (a["resume"] is null ? 0 : 1) + (a["revive"] is null ? 0 : 1)
                               + (a["possess"] is null ? 0 : 1) + (a["control"] is null ? 0 : 1) + (a["view"] is null ? 0 : 1) + (a["pause"] is null ? 0 : 1)
                               + (a["click"] is null ? 0 : 1) + (a["body"] is null ? 0 : 1) + (a["training"] is null ? 0 : 1) + (a["clock"] is null ? 0 : 1) + (a["replica"] is null ? 0 : 1) + (a["episode"] is null ? 0 : 1) + (a["ui"] is null ? 0 : 1);
@@ -450,27 +455,41 @@ namespace Hrot.Editor.Director
                         if (a["pause"] is not null) { problems.Add($"{where}: a pause starts at a time, not at a paused frame"); continue; }
                         if (a["at"] is not null) { problems.Add($"{where}: at and atPausedFrame together"); continue; }
                     }
-                    var at = atPaused is null ? Time(a["at"], where + " at", problems) : new AtExpr(0d);
+                    // ⭐ `after` + `frames` — on the N-th rendered frame after an earlier do-row landed (any action kind)
+                    pendingRel = null;
+                    if (a["after"] is not null || a["frames"] is not null)
+                    {
+                        if (a["after"] is null) { problems.Add($"{where}: frames without after (the do-row it counts from)"); continue; }
+                        if (a["frames"] is null) { problems.Add($"{where}: after without frames (how many rendered frames later)"); continue; }
+                        if (a["at"] is not null || a["atPausedFrame"] is not null) { problems.Add($"{where}: after + frames instead of at or atPausedFrame, not together"); continue; }
+                        string? afterName = a["after"] is JsonValue av && av.TryGetValue<string>(out var an) ? an : null;
+                        if (a["frames"] is not JsonValue fv || !fv.TryGetValue<int>(out int fn) || fn < 1) { problems.Add($"{where}: frames is a whole number of frames >= 1"); continue; }
+                        if (afterName is null || !seenNames.Contains(afterName)) { problems.Add($"{where}: after names '{afterName}', which is no earlier do-row"); continue; }
+                        pendingRel = (afterName, fn);
+                        atPaused = null;
+                    }
+                    if (a["name"]?.ToString() is { Length: > 0 } thisName) seenNames.Add(thisName);
+                    var at = pendingRel is not null ? new AtExpr(0d) : atPaused is null ? Time(a["at"], where + " at", problems) : new AtExpr(0d);
                     if (at is null) { problems.Add($"{where}: at is required"); continue; }
                     if (a["ui"] is not null)   // ⭐ CE-1996 / TI-4 — the REAL UI, through the /ui service (a windowed run only)
                     {
                         if (atPaused != null) { problems.Add($"{where}: atPausedFrame belongs to a station action"); continue; }
                         if (UiActionOf(a["ui"]!, where, problems) is { } ui)
-                            actions.Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Ui = ui });
+                            Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Ui = ui });
                         continue;
                     }
                     if (a["episode"] is not null)   // ⭐ CE-4767 (§18 ED-2) — an episode started / stopped through the master
                     {
                         if (atPaused != null) { problems.Add($"{where}: atPausedFrame belongs to a station action"); continue; }
                         if (EpisodeActionOf(a["episode"]!, where, problems) is { } episode)
-                            actions.Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Episode = episode });
+                            Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Episode = episode });
                         continue;
                     }
                     if (a["replica"] is not null)
                     {
                         if (atPaused != null) { problems.Add($"{where}: atPausedFrame belongs to a station action"); continue; }
                         if (ReplicaActionOf(a["replica"]!, where, problems) is { } replica)
-                            actions.Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Replica = replica });
+                            Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Replica = replica });
                         continue;
                     }
                     if (a["training"] is not null || a["clock"] is not null)
@@ -479,13 +498,13 @@ namespace Hrot.Editor.Director
                         var training = a["training"] is not null ? TrainingActionOf(a, where, problems) : null;
                         var clock = a["clock"] is not null ? ClockActionOf(a["clock"]!, where, problems) : null;
                         if (training is not null || clock is not null)
-                            actions.Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Training = training, Clock = clock });
+                            Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Training = training, Clock = clock });
                         continue;
                     }
                     if (a["possess"] is not null || a["control"] is not null || a["view"] is not null || a["pause"] is not null || a["click"] is not null || a["body"] is not null)
                     {
                         if (StationActionOf(a, where, problems) is { } station)
-                            actions.Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, AtPausedFrame = atPaused, Who = station.Who ?? "", Station = station });
+                            Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, AtPausedFrame = atPaused, Who = station.Who ?? "", Station = station });
                         continue;
                     }
                     if (atPaused != null) { problems.Add($"{where}: atPausedFrame belongs to a station action (possess, control, view)"); continue; }
@@ -495,26 +514,26 @@ namespace Hrot.Editor.Director
                         { problems.Add($"{where}: order is {{who, kind, …}} — a POST /orders item"); continue; }
                         var item = (JsonObject)ord.DeepClone();
                         item.Remove("who");
-                        actions.Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Who = ord["who"]!.ToString(), Order = item });
+                        Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Who = ord["who"]!.ToString(), Order = item });
                         continue;
                     }
                     if (a["resume"] is not null)
                     {
                         if (a["resume"] is not JsonValue rv || !rv.TryGetValue<string>(out var rwho) || rwho.Length == 0)
                         { problems.Add($"{where}: resume is the unit's name"); continue; }
-                        actions.Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Who = rwho, Resume = true });
+                        Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Who = rwho, Resume = true });
                         continue;
                     }
                     if (a["revive"] is not null)   // ⭐ CE-11061 — "revive": "<unit name>"
                     {
                         if (a["revive"] is not JsonValue vv || !vv.TryGetValue<string>(out var vwho) || vwho.Length == 0)
                         { problems.Add($"{where}: revive is the unit's name"); continue; }
-                        actions.Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Who = vwho, Revive = true });
+                        Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Who = vwho, Revive = true });
                         continue;
                     }
                     if (a["set"] is not JsonObject set || set["who"] is null || set["component"] is null || set["patch"] is not JsonObject patch)
                     { problems.Add($"{where}: set is {{who, component, patch}}"); continue; }
-                    actions.Add(new CheckAction
+                    Add(new CheckAction
                     {
                         Name = a["name"]?.ToString(), At = at.Value, Who = set["who"]!.ToString(), Component = set["component"]!.ToString(),
                         Patch = (JsonObject)patch.DeepClone(),

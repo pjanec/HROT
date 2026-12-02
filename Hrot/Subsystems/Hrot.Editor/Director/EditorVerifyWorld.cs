@@ -21,11 +21,12 @@ namespace Hrot.Editor.Director
         private readonly Func<TrainingHostSlot?>? _trainingSlot;
         private readonly Action? _resetSeats;
         private readonly Func<Hrot.Presentation.DebugApi.IClusterMasterControl?>? _master;
+        private readonly Func<bool>? _inReview;   // ⭐ U-4 — the editor's time facade's Mode == Review (the station's own source)
 
         public EditorVerifyWorld(Func<EntityRepository?> world, IShotWorld units, Func<int, string?> behaviourName, Func<DebugApiService?> service,
-                                 Func<TrainingHostSlot?>? trainingSlot = null, Action? resetSeats = null, Func<Hrot.Presentation.DebugApi.IClusterMasterControl?>? master = null)
+                                 Func<TrainingHostSlot?>? trainingSlot = null, Action? resetSeats = null, Func<Hrot.Presentation.DebugApi.IClusterMasterControl?>? master = null, Func<bool>? inReview = null)
         {
-            _master = master;
+            _master = master; _inReview = inReview;
             _trainingSlot = trainingSlot;
             _resetSeats = resetSeats;
             _world = world ?? throw new ArgumentNullException(nameof(world));
@@ -120,6 +121,7 @@ namespace Hrot.Editor.Director
         }
 
         /// <summary>⭐ CE-4726c (§34 FC-2) — the editor's training seats, the ones <c>/training/login …</c> drive.</summary>
+        public bool InReview => _inReview?.Invoke() == true;
         public TrainingSeats? TrainingSeats => _service()?.TrainingSeatsInUse;
 
         public Hrot.Training.Hosting.TrainingHost? Training => _trainingSlot?.Invoke()?.Current;

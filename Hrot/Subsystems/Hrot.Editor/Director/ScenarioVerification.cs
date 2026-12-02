@@ -91,6 +91,9 @@ namespace Hrot.Editor.Director
         /// <summary>⭐ CE-4726c (§34 FC-2) — the editor's training seats (the station flows the <c>training</c> flow rows drive); null where the host has none.</summary>
         TrainingSeats? TrainingSeats => null;
 
+        /// <summary>⭐ U-4 — the cluster shows a REVIEW (a During Action Review the product started): the editor's time facade's mode, the one source the trainee station reads; false where the host has none.</summary>
+        bool InReview => false;
+
         /// <summary>⭐ CE-4723 (TG-4) — the network id of the man the check-in named <paramref name="checkIn"/> (a scenario's row name) brought; null = none yet.
         /// Backend's CE-4732 implements it from <c>TraineeOf.checkIn</c>.</summary>
         int? TraineeMan(string checkIn) => null;
@@ -907,7 +910,7 @@ namespace Hrot.Editor.Director
             if (parsed.Ok && parsed.Kind.StartsWith("episode", StringComparison.Ordinal))   // ⭐ CE-4767 (§18 ED-3) — read from the WORLD, not the training service
                 return _w.World is { } ew && Compare(EpisodeCue.Read(ew, EpisodeAction.EpisodeIdOf(_checks.Scenario, parsed.Arg1), parsed.Kind), c.Op, c.Value);
             if (_w.Training is not { } host) return false;
-            return parsed.Ok && Compare(TrainingPath.Read(host, TrainingAnswers, parsed, _w.TrainingSeats), c.Op, c.Value);
+            return parsed.Ok && Compare(TrainingPath.Read(host, TrainingAnswers, parsed, _w.TrainingSeats, _w.InReview), c.Op, c.Value);
         }
 
         /// <summary>⭐ CE-4732 (TG-4) — the man a check-in ROW brought: the world's own answer by name, else the man stamped with that row's accepted check-in id.</summary>
@@ -1642,6 +1645,8 @@ namespace Hrot.Editor.Director
                 var clock = Fdp.Toolkit.Behavior.Devices.DeviceClock.Of(iw);
                 clock.Advance(iw, this);   // ⭐ a no-op where the world's device tick advances it; the advancer where the devices tick on another node (a cluster run)
             }
+            _frame++;
+            LandFrameRelativeActions(rel);
             bool paused = _pauseLeft > 0;
             if (paused)
             {
@@ -1655,11 +1660,28 @@ namespace Hrot.Editor.Director
             if (_readsHud) _w.KeepHudFeed();   // ⭐ S1e-2 — every frame: the HUD must be drawing when a hud row is judged
             if (paused) _book.Observe(rel, _pausedFrame);
             else if (rel + 1e-9 >= _nextSample) { _book.Observe(rel); _nextSample += _checks.SampleEvery; }
+            else if (rel > 0d && rel <= _lastRel + 1e-9) _book.Observe(rel);   // ⭐ one rule: a frame whose sim time STANDS is sampled (a product review freezes the sim time; a do: pause already samples every frame)
+            _lastRel = rel;
             if (_run != null && rel + 1e-9 >= _nextSnapshot) { _run.Snapshot(rel); _nextSnapshot += _every!.Value; }
         }
 
         // ⭐ S1e-2 — the pause in progress: frames still to hold, the paused frame we are on, the pause's name (recorded on its first paused frame)
         private int _pauseLeft, _pausedFrame;
+        // ⭐ `after` + `frames` — the run's frame counter, the frame each NAMED action landed on, and the last sampled sim time (a standing frame)
+        private long _frame; private double _lastRel = double.NegativeInfinity;
+        private readonly Dictionary<string, long> _landedFrame = new(StringComparer.Ordinal);
+
+        /// <summary>⭐ <c>{"after": "<row>", "frames": N}</c> — an action lands on the N-th rendered frame after the named action landed, whatever the sim time does.</summary>
+        private void LandFrameRelativeActions(double rel)
+        {
+            foreach (var a in _checks.Do)
+            {
+                if (a.AfterAction is not { } after || _done.Contains(a) || !_landedFrame.TryGetValue(after, out long landed) || _frame - landed < a.AfterFrames) continue;
+                _done.Add(a);
+                Apply(a, rel);
+                if (a.Name != null) _landedFrame[a.Name] = _frame;
+            }
+        }
         /// <summary>⭐ R-3120 DCP-5 — the device clock's step per paused frame in a verify run (s).</summary>
         public const double VerifyPausedStep = 1.0 / 60.0;
         private bool _clockFixed;
@@ -1685,10 +1707,11 @@ namespace Hrot.Editor.Director
         {
             foreach (var a in _checks.Do)
             {
-                if (a.AtPausedFrame != null) continue;   // ⭐ S1e-2 — lands on its paused frame (Observe)
+                if (a.AtPausedFrame != null || a.AfterAction != null) continue;   // ⭐ S1e-2 — lands on its paused frame (Observe); ⭐ after + frames — on its frame (Observe)
                 if (_done.Contains(a) || _book.TimeOf(a.At) is not { } at || rel + 1e-9 < at) continue;
                 _done.Add(a);
                 Apply(a, rel);
+                if (a.Name != null) _landedFrame[a.Name] = _frame;
             }
         }
 

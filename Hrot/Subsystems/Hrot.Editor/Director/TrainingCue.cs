@@ -73,7 +73,7 @@ namespace Hrot.Editor.Director
         public static readonly IReadOnlyList<string> Forms = new[]
         {
             "clock.utc", "checkIn(<n>).state", "refusal(<n>).code", "replica(<id>).heldBy", "replica(<id>).lost", "trainee(<key>).attempts", "trainee(<key>).lastAttempt.outcome", "trainee(<key>).step(<id>).state",
-            "flow(<n>).state", "flow(<n>).verdict", "flow(<n>).attempt", "flow(<n>).refusal.code", "lastAttempt.outcome", "lastAttempt.step", "lastAttempt.endReason",
+            "flow(<n>).state", "flow(<n>).review", "flow(<n>).review.state", "flow(<n>).verdict", "flow(<n>).attempt", "flow(<n>).refusal.code", "lastAttempt.outcome", "lastAttempt.step", "lastAttempt.endReason",
             "trainee(<key>).recommended", "trainee(<key>).step(<id>).proficiency", "trainee(<key>).level(<area>)", "flow(<n>).refusal.reason", "trainee(<key>).lastAttempt.indicator(<id>).score",
             "episode(<name>).phase", "episode(<name>).root.state", "episode(<name>).root.score", "episode(<name>).entities",   // ⭐ CE-4767 (§18 ED-3) — read by EpisodeCue, from the world
             // ⭐ CE-4776 (§43 OS-3 / OS-5, the episode path): the n-th attempt of a trainee (oldest first, 1-based) and how the flow stands on the site
@@ -92,6 +92,8 @@ namespace Hrot.Editor.Director
             ("lastOutcome", new Regex(@"^trainee\((?<a>[^()]+)\)\.lastAttempt\.outcome$", RegexOptions.Compiled)),
             ("flowState", new Regex(@"^flow\((?<a>\d+)\)\.state$", RegexOptions.Compiled)),
             ("flowVerdict", new Regex(@"^flow\((?<a>\d+)\)\.verdict$", RegexOptions.Compiled)),
+            ("flowReview", new Regex(@"^flow\((?<a>\d+)\)\.review$", RegexOptions.Compiled)),   // ⭐ U-4: the cluster shows a review (the editor's time facade — the ONE source the station reads)
+            ("flowReviewState", new Regex(@"^flow\((?<a>\d+)\)\.review\.state$", RegexOptions.Compiled)),   // ⭐ U-4: the flow's state WHILE the cluster shows a review (null otherwise) — a time-free proof the flow waits in the review
             ("flowAttempt", new Regex(@"^flow\((?<a>\d+)\)\.attempt$", RegexOptions.Compiled)),
             ("flowRefusal", new Regex(@"^flow\((?<a>\d+)\)\.refusal\.code$", RegexOptions.Compiled)),
             ("lastAttemptOutcome", new Regex(@"^lastAttempt\.outcome$", RegexOptions.Compiled)),
@@ -136,7 +138,7 @@ namespace Hrot.Editor.Director
         private static string Camel(object value) => JsonNamingPolicy.CamelCase.ConvertName(value.ToString()!);
 
         /// <summary>The value the path names, read through <paramref name="host"/>'s service core; null when it names nothing (yet).</summary>
-        public static JsonNode? Read(TrainingHost host, TrainingAnswers answers, TrainingPathParse p, TrainingSeats? seats = null)
+        public static JsonNode? Read(TrainingHost host, TrainingAnswers answers, TrainingPathParse p, TrainingSeats? seats = null, bool inReview = false)
         {
             switch (p.Kind)
             {
@@ -192,6 +194,10 @@ namespace Hrot.Editor.Director
                 }
                 case "flowEpisodes":
                     return seats?.ExistingFlow(int.TryParse(p.Arg1, out int en) ? en : -1) is { } ef ? JsonValue.Create(ef.EpisodesSeen) : null;
+                case "flowReview":
+                    return seats?.ExistingFlow(int.TryParse(p.Arg1, out int vn) ? vn : -1) is not null ? JsonValue.Create(inReview) : null;   // false / true while that station's flow exists
+                case "flowReviewState":
+                    return inReview && seats?.ExistingFlow(int.TryParse(p.Arg1, out int vs) ? vs : -1) is { } rf2 ? JsonValue.Create(Camel(rf2.State)) : null;
                 case "flowReason":
                     return seats?.ExistingFlow(int.TryParse(p.Arg1, out int rn) ? rn : -1) is { LastRefusal.Length: > 0 } rf ? JsonValue.Create(rf.LastRefusal) : null;
                 case "indicatorScore":
