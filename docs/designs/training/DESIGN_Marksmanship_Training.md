@@ -1214,7 +1214,7 @@ each attempt counts only its own shots) · `stepped-hash.py --verify mk-qualific
 | ⚠ authoring traps | a macro is authored heading 0 = north (lane entities at identity are heading 90) · the placement solver pushes two silhouettes at one spot apart · `basic-desert` has a wall at x 380–440, y 100–160 · aim at chest (z 1.10) | — |
 
 
-## 20. CH-3b — the M-3…M-6 scenarios and the MARKSMANSHIP PLAN *(backend, `2026-12-02`, CE-4804; §2.3; build-state: READY-TO-BUILD)*
+## 20. CH-3b — the M-3…M-6 scenarios and the MARKSMANSHIP PLAN *(backend, `2026-12-02`, CE-4804; §2.3; build-state: BUILT — as built §20.1)*
 
 **INVENTORY** *(at `backend@931bc58ff`; reads + grep)*: the plan shape is `training/plans/nav-basic.json` (parts = levels, `unlock: levelHeld`, a rehearsal step
 unlocked by `proficiency {skillsOf, atLeast: ready}` or `released`) · a course step is `run: {episode: "courses/<name>", host: "<scenario>"}` (`mk-courses.json`,
@@ -1265,4 +1265,17 @@ sequenceDiagram
 
 **Proof**: `mk-basic-check` GO + NO-GO · `mk-positions` · `mk-qualification` GO + NO-GO · `mk-grouping-25`, `mk-kd-100`, `mk-field-fire` still pass · `tr-mk-plan` ·
 every `tr-nav-*` and `tr-episode-*` still pass · plain and under the parallel checks.
+
+### 20.1 CH-3b as built *(backend `c87467ad9`, `2026-12-02`; built by the Sonnet worker, reviewed)*
+
+| decision | as built | deviation and why |
+|---|---|---|
+| CH3-1 the plan | `training/plans/mk-basic.json`: p1 (always) M-1, M-2, M-3 · p2 (`levelHeld` marksmanship 1) M-4, M-5, M-6 as episodes; listed for dev-trainee-1/2/3 | M-2 unlocks by `stepPassed: M-1` (`UnlockEvaluator.cs:21`, `ctx.Passed`) — M-1 is a scored step that reaches GO, so "passed" means its GO; M-3 / M-6 by `anyOf [proficiency of M-2 / M-5 ready, released]` (nav's N-2 form) |
+| CH3-2 M-3 | `rehearsal/marksmanship/mk-basic-check`, 25 m, faces A and B, one string of 5 each, `Dispersion {face}` per string (target 40 mm); evaluation macro `macros/evaluation/marksmanship-m3` | ① scored measures under root `passScore` 0.95, not `required` (a measure never reaches Achieved, so `required` blocks the verdict) · ② the host faces enter the macro as params `^faceA` / `^faceB` (a macro's `@Key` resolves only in its own scenario) · ③ the GO run injects an instructor release at 0.2 s (the plan locks the rehearsal until M-2 is ready) · ④ the NO-GO twin `mk-basic-check-nogo` is step `MK-3` of the `mk-test` fixture (a rehearsal host records an attempt only as a plan step) |
+| CH3-3 M-5 | `courses/mk-positions` + host `training/marksmanship/mk-positions`: prone 150 m, kneeling 100 m, standing 50 m, a cue `Message` at each block's start, `Hits {face}` per block | ⭐ **stance, measured:** the scripted station sets the carrier's stance with a `set` row on `StanceIntent {TargetStance, Version}`; `StanceStatus.CurrentStance` follows within ~0.5 s. `StanceId` has Standing / Crouched / Prone only ⇒ kneeling = Crouched. No new mechanism. ⛔ per-position Steadiness left out (no stance record feeds it) · `Hits` takes one face ⇒ one silhouette per block · the run injects a plan copy with an M-3 GO so level 2 is open |
+| CH3-4 M-6 | kind `rehearsal`; host moved to `scenarios/rehearsal/marksmanship/mk-qualification` (plans and generator follow; `mk-two-lanes`, `mk-course-swap` still pass); NO-GO twin `mk-qualification-nogo` (4 hits of 8) | — |
+| CH3-5 | `tests/tr-mk-plan-unlock` (M-1 GO ⇒ M-2 open; M-2 locked with no GO; the station briefs M-2; M-3 GO ⇒ level 1, M-4 / M-5 open) · `tr-mk-plan-retraining` (M-3 NO-GO 25 h ago: refused `rehearsalGated` with 1 run owed, accepted after it) · `tr-mk-plan-nogo-cooldown` (2 h ago: "rehearsal opens in 22 h · 2 more training runs") | ⚠ authoring trap: a cue name ending in "-N" (`choose M-2`) breaks the checks parser ⇒ prose names |
+
+⚠ **Seeding:** `ContentSeed` does not overwrite an existing `data/shared/training/trainees/` (gitignored) — a dev machine that has one copies the three trainee files by hand (CE-4797).
+⚠ **R-4309 (1 / 4 / 8 threads):** not claimed for the live-episode scenarios — CE-3516 (pre-existing, §19.1).
 
