@@ -1,0 +1,266 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Marksmanship_Training.md section 17 - mk-popup-review (B-4, CE-4802).",
+  "runFor": 17.5,
+  "do": [
+    {
+      "name": "possessed",
+      "at": 0.5,
+      "possess": {
+        "who": "Observer",
+        "station": 1
+      }
+    },
+    {
+      "name": "viewed",
+      "at": 1.0,
+      "view": {
+        "station": 1,
+        "source": "Rifle"
+      }
+    },
+    {
+      "name": "aim",
+      "at": 1.5,
+      "control": {
+        "station": 1,
+        "aim": [
+          -400.0,
+          -80.0,
+          0.945
+        ]
+      }
+    },
+    {
+      "name": "single",
+      "at": 2.0,
+      "control": {
+        "station": 1,
+        "press": "MODE"
+      }
+    },
+    {
+      "name": "p1",
+      "at": 4.1,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "p2",
+      "at": 7.0,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "never up before 3 s",
+      "never": {
+        "on": "field",
+        "who": "Popup",
+        "path": "TargetMechanism.Up",
+        "op": "==",
+        "value": 1
+      },
+      "before": 2.95
+    },
+    {
+      "name": "up at 3 s",
+      "on": "field",
+      "who": "Popup",
+      "path": "TargetMechanism.Up",
+      "op": "==",
+      "value": 1,
+      "after": 2.95,
+      "before": 3.4
+    },
+    {
+      "name": "exposure 1",
+      "on": "field",
+      "who": "Popup",
+      "path": "TargetMechanism.Exposure",
+      "op": "==",
+      "value": 1,
+      "after": 2.95,
+      "before": 3.4
+    },
+    {
+      "name": "the first round: a hit on the face, reaction 1.2 s (+-0.05), exposure 1",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": [
+          "!=",
+          null
+        ],
+        "exposure": 1,
+        "reaction": [
+          ">=",
+          1.15
+        ]
+      },
+      "after": "p1",
+      "before": "p1+0.5"
+    },
+    {
+      "name": "… and not later than 1.25 s",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "reaction": [
+            ">",
+            1.25
+          ]
+        }
+      },
+      "after": "p1",
+      "before": "p1+0.5"
+    },
+    {
+      "name": "struck: down within 0.6 s of the press (the round flies ~0.2 s; the field cue samples each 0.25 s)",
+      "on": "field",
+      "who": "Popup",
+      "path": "TargetMechanism.Up",
+      "op": "==",
+      "value": 0,
+      "after": "p1",
+      "before": "p1+0.6"
+    },
+    {
+      "name": "… DownReason Hit",
+      "on": "field",
+      "who": "Popup",
+      "path": "TargetMechanism.DownReason",
+      "op": "==",
+      "value": 1,
+      "after": "p1",
+      "before": "p1+0.5"
+    },
+    {
+      "name": "the round fired while it is down passes through: a row with no zone and no record",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": null,
+        "trace": null
+      },
+      "after": "p2",
+      "before": "p2+0.5"
+    },
+    {
+      "name": "… it hits nothing",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "zone": [
+            "!=",
+            null
+          ]
+        }
+      },
+      "after": "p2",
+      "before": "p2+0.5"
+    },
+    {
+      "name": "stays down until the second exposure",
+      "never": {
+        "on": "field",
+        "who": "Popup",
+        "path": "TargetMechanism.Up",
+        "op": "==",
+        "value": 1
+      },
+      "after": "p1+0.5",
+      "before": 9.9
+    },
+    {
+      "name": "second exposure rises at 10 s",
+      "on": "field",
+      "who": "Popup",
+      "path": "TargetMechanism.Exposure",
+      "op": "==",
+      "value": 2,
+      "after": 9.95,
+      "before": 10.4
+    },
+    {
+      "name": "… up",
+      "on": "field",
+      "who": "Popup",
+      "path": "TargetMechanism.Up",
+      "op": "==",
+      "value": 1,
+      "after": 9.95,
+      "before": 10.4
+    },
+    {
+      "name": "not shot: still up just before its hold ends",
+      "on": "field",
+      "who": "Popup",
+      "path": "TargetMechanism.Up",
+      "op": "==",
+      "value": 1,
+      "after": 14.7,
+      "before": 14.95
+    },
+    {
+      "name": "never down before 14.9",
+      "never": {
+        "on": "field",
+        "who": "Popup",
+        "path": "TargetMechanism.Up",
+        "op": "==",
+        "value": 0
+      },
+      "after": 10.5,
+      "before": 14.9
+    },
+    {
+      "name": "down at 15 s",
+      "on": "field",
+      "who": "Popup",
+      "path": "TargetMechanism.Up",
+      "op": "==",
+      "value": 0,
+      "after": 14.9,
+      "before": 15.5
+    },
+    {
+      "name": "… DownReason Timeout",
+      "on": "field",
+      "who": "Popup",
+      "path": "TargetMechanism.DownReason",
+      "op": "==",
+      "value": 2,
+      "after": 14.9,
+      "before": 15.6
+    },
+    {
+      "name": "exactly two rounds",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 2,
+      "after": "possessed"
+    },
+    {
+      "name": "and no third",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "n": 3
+      },
+      "after": "possessed"
+    }
+  ],
+  "live": true,
+  "review": {
+    "at": 16.5
+  }
+}

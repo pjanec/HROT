@@ -64,7 +64,8 @@ namespace Fdp.Toolkit.Combat.Systems
             if (!ClosestFace(repo, f.Origin, dir, out var face, out var centre, out var normal, out var right, out var faceDto)) return;
             var man = WeaponSystems.ControllerOf(repo, f.Shooter);
             var device = _deviceOf != null ? _deviceOf(repo, f.Shooter) : man.IsNull ? Entity.Null : RifleDevices.Of(repo, man);
-            var rec = new AimedShot { Round = f.Round, Shooter = f.Shooter, Man = man, Device = device, Target = face, FiredAt = f.FiredAt, Start = f.Origin, Open = 1, Zone = -1 };
+            var rec = new AimedShot { Round = f.Round, Shooter = f.Shooter, Man = man, Device = device, Target = face, FiredAt = f.FiredAt, Start = f.Origin, Open = 1, Zone = -1, ReactionTime = -1f };
+            ExposureOf(repo, face, ref rec);
             if (!device.IsNull && repo.HasComponent<WeaponDeviceAim>(device)) rec.Steadiness = repo.GetComponentRO<WeaponDeviceAim>(device).ShotSteadiness;
             // the trace: the ring's last samples (oldest first) seen from the round's own start, then the round's start line itself
             if (!device.IsNull && repo.IsComponentTypeRegistered<AimHistory>() && repo.HasComponent<AimHistory>(device))
@@ -82,6 +83,16 @@ namespace Fdp.Toolkit.Combat.Systems
             _open.Add(e);
         }
 
+        /// <summary>⭐ B-4 (§17 B4-4) — the shot at a POP-UP that is up: its exposure and the reaction time = the shot's time − the exposure's <c>UpSince</c>.</summary>
+        private static void ExposureOf(EntityRepository repo, Entity face, ref AimedShot rec)
+        {
+            if (face.IsNull || !repo.IsAlive(face) || !repo.IsComponentTypeRegistered<TargetMechanism>() || !repo.HasComponent<TargetMechanism>(face)) return;
+            ref readonly var m = ref repo.GetComponentRO<TargetMechanism>(face);
+            if (m.Kind != TargetMechanism.PopUp || m.Up == 0) return;
+            rec.Exposure = m.Exposure;
+            rec.ReactionTime = (float)((double)rec.FiredAt - m.UpSince);
+        }
+
         /// <summary>The face (a <see cref="ScoringTarget"/>) whose centre the line from <paramref name="origin"/> along <paramref name="dir"/> passes closest to (angle), within <see cref="MissConeDegrees"/>° and in front of it.</summary>
         private static bool ClosestFace(EntityRepository repo, Vector3 origin, Vector3 dir, out Entity face, out Vector3 centre, out Vector3 normal, out Vector3 right, out ScoringFaceDto faceDto)
         {
@@ -90,6 +101,7 @@ namespace Fdp.Toolkit.Combat.Systems
             var q = repo.Query().With<ScoringTarget>().With<SimTransform>().Build();
             foreach (var t in q)
             {
+                if (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(repo, t)) continue;   // ⭐ B-4 — a LOWERED pop-up is no face to fire at (the round passes through)
                 if (!TargetScoring.PlaneOf(repo, t, out var c, out var n, out var r, out var fd)) continue;
                 var to = c - origin;
                 float len = to.Length();
@@ -118,7 +130,8 @@ namespace Fdp.Toolkit.Combat.Systems
             if (rec.IsNull)
             {
                 if (!onFace) return;   // not fired at a face and not striking one: no record
-                var born = new AimedShot { Round = d.Round, Shooter = d.Shooter, Man = Entity.Null, Device = Entity.Null, FiredAt = (SimInstant)now, Open = 1, Zone = -1 };
+                var born = new AimedShot { Round = d.Round, Shooter = d.Shooter, Man = Entity.Null, Device = Entity.Null, FiredAt = (SimInstant)now, Open = 1, Zone = -1, ReactionTime = -1f };
+                ExposureOf(repo, d.Target, ref born);
                 rec = repo.CreateEntity();
                 repo.AddComponent(rec, born);
                 _open.Add(rec);

@@ -1,0 +1,165 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: POP-UP targets (B-4, CE-4802; marksmanship design section 17). The Observer (an unarmed trainee body, TKB 2017) carries a RIFLE DEVICE (649) and an M4A1 (625) in his hands; a full silhouette (TKB 2024) stands 50 m out, turned to face him, with a TargetMechanism: a pop-up with two exposures, rising at 3 s and 10 s (from the mechanism's first tick) and staying up 5 s each, falling when struck. It starts DOWN (hidden: nothing can hit it or see it). A scripted trainee binds the view to the rifle, steps it to SINGLE and fires one round 1.2 s after the first rise (it is up: a hit), another while it is down (the round passes through), and none at the second exposure. Judge: (1) never up before 3 s, up at 3 s; (2) the hit's shot row carries reaction 1.2 s (+-0.05) and exposure 1, the target is down within 0.6 s of the press (the round's flight ~0.2 s, the cue's sampling 0.25 s; the unit rail pins the same frame) with DownReason Hit (1); (3) the round fired while it is down passes through: its row has no zone and no AimedShot record; (4) the second exposure rises at 10 s (Exposure 2), stays up until 15 s and falls then with DownReason Timeout (2), never earlier. Fail: up before its time, a hit while down, a wrong reaction time, a target that stays up after a hit or past its hold. Check: scripts/scenario-regression.sh mk-popup"
+  },
+  "entities": {
+    "d5e10046-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          -450,
+          -80,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2017
+      },
+      "EntityInfo": {
+        "Name": "Observer",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "PassengerBuffer": {
+        "Count": 2,
+        "Passengers": [
+          "d5e10046-0000-4000-8000-000000000010",
+          "d5e10046-0000-4000-8000-000000000011"
+        ],
+        "Seats": [
+          4,
+          1
+        ]
+      }
+    },
+    "d5e10046-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          -450,
+          -80,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 649
+      },
+      "EntityInfo": {
+        "Name": "Rifle",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "d5e10046-0000-4000-8000-000000000001",
+        "Seat": 4
+      }
+    },
+    "d5e10046-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          -450,
+          -80,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 625
+      },
+      "EntityInfo": {
+        "Name": "M4A1",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "d5e10046-0000-4000-8000-000000000001",
+        "Seat": 1
+      }
+    },
+    "d5e10046-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          -399.85,
+          -80.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          1,
+          0
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 2024
+      },
+      "EntityInfo": {
+        "Name": "Popup",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "TargetMechanism": {
+        "Kind": 1,
+        "FallsWhenHit": 1,
+        "Count": 2,
+        "Rise": [
+          3,
+          10,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "Hold": [
+          5,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  }
+}

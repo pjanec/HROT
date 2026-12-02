@@ -27,7 +27,7 @@ namespace Fdp.Toolkits.Tests.Combat
         public AimedShotSystemTests()
         {
             _w.RegisterComponent<SimTransform>(); _w.RegisterComponent<TkbIdentity>(); _w.RegisterComponent<ScoringTarget>(); _w.RegisterComponent<AimedShot>(); _w.RegisterComponent<AimHistory>();
-            _w.RegisterComponent<WeaponDeviceAim>();
+            _w.RegisterComponent<WeaponDeviceAim>(); _w.RegisterComponent<TargetMechanism>();
             _w.Bus.Register<WeaponFireNotification>(); _w.Bus.Register<DetonationNotification>();
             _w.SetSingleton(new GlobalTime { TotalTime = 0d, DeltaTime = 1f / 60f });
             var db = new Fdp.Toolkit.Tkb.TkbDatabase();
@@ -170,6 +170,33 @@ namespace Fdp.Toolkits.Tests.Combat
             Assert.True(far.AddPoint(float.NaN, 0.1f, false)); Assert.Equal(0, far.PointAt(1).X); Assert.Equal(100, far.PointAt(1).Y); Assert.Equal(1, far.OffFace);
             for (int i = far.Points; i < AimedShot.TraceCapacity; i++) Assert.True(far.AddPoint(0f, 0f, false));
             Assert.False(far.AddPoint(0f, 0f, false));   // full
+        }
+
+        /// <summary>
+        /// ⭐ B-4 (CE-4802, §17 B4-4) — a shot at a POP-UP that is up carries its exposure and the REACTION TIME (FiredAt − the exposure's UpSince); a round fired at a pop-up that is DOWN makes no record (it passes through);
+        /// a static face has none (−1).
+        /// </summary>
+        [Fact]
+        public void B4_AShotAtAPopUp_CarriesItsExposureAndReactionTime_ADownOneMakesNoRecord()
+        {
+            _w.AddComponent(_face, new TargetMechanism { Kind = TargetMechanism.PopUp, Up = 1, Exposure = 2, UpSince = 3.0 });
+            _now = 4.2;
+            Fire(new Vector3(25f, 0f, 0f));
+            Step(0d);
+            var rec = Only();
+            Assert.Equal(2u, rec.Exposure);
+            Assert.Equal(1.2f, rec.ReactionTime, 3);
+            ref var m = ref _w.GetComponentRW<TargetMechanism>(_face);
+            m.Up = 0;
+            Fire(new Vector3(25f, 0f, 0f));
+            Step(0d);
+            Assert.Equal(1, Count());   // the second round, fired at the lowered target, made no record
+            m.Kind = TargetMechanism.Static; m.Up = 0;
+            Fire(new Vector3(25f, 0f, 0f));
+            Step(0d);
+            Assert.Equal(2, Count());
+            foreach (var e in _w.Query().With<AimedShot>().Build())
+                if (_w.GetComponentRO<AimedShot>(e).Round != rec.Round) Assert.Equal(-1f, _w.GetComponentRO<AimedShot>(e).ReactionTime);
         }
 
         /// <summary>The run's end closes every open record (a pending one a miss); and the system does nothing while a replay is shown (the recording owns the world).</summary>

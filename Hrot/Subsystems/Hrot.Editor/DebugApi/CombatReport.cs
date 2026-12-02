@@ -32,10 +32,11 @@ namespace Hrot.Editor.DebugApi
                 // ⭐ B-3 (§16 B3-8) — when the round has an AimedShot record, zone / score / faceX / faceY come FROM it (ONE source); the B-2 computation above is the fallback for a node without the system
                 string? zone = face.OnFace ? face.ZoneName : null; int? score = face.OnFace ? face.Score : null;
                 double? faceX = face.HasFace ? System.Math.Round(face.X * 1000d, 1) : null, faceY = face.HasFace ? System.Math.Round(face.Y * 1000d, 1) : null;
-                int? trace = null; long? closest = null;
+                int? trace = null; long? closest = null; double? reaction = null; uint? exposure = null;
                 if (records != null && records.TryGetValue(s.Bullet, out var rec))
                 {
                     trace = rec.Points;
+                    if (rec.ReactionTime >= 0f) { reaction = System.Math.Round((double)rec.ReactionTime, 3); exposure = rec.Exposure; }   // ⭐ B-4 — a shot at a pop-up that was up: the exposure and the reaction time (s)
                     faceX = rec.FaceX; faceY = rec.FaceY;
                     var rf = TargetScoring.FaceOf(world, rec.Target, out _);
                     bool hitFace = rec.Outcome == AimedShotOutcome.Hit && rec.Zone >= -1;
@@ -69,7 +70,7 @@ namespace Hrot.Editor.DebugApi
                     ["ring"] = s.Outcome == ShotOutcome.Hit && s.EndPoint is { } strike && ArcheryScoring.RingAt(world, s.HitEntity, strike, s.Aim - s.Muzzle, TargetScoring.BulletRadiusM(world, s.Ammo)) is var ring && ring >= 0 ? ring : null,
                     // ⭐ B-2 (CE-4798, B2-6) — a hit on a SCORING FACE: the zone (null = no scoring face, or off the face; "" = on the face, in no zone), its score, and the strike on the face in mm (x the shooter's right, y up)
                     ["zone"] = zone, ["score"] = score, ["faceX"] = faceX, ["faceY"] = faceY,
-                    ["trace"] = trace, ["closest"] = closest,   // ⭐ B-3 — the record's trace points filled (0–15) and, for a MISS, the face the bore line passed closest to (a unit id)
+                    ["trace"] = trace, ["closest"] = closest, ["reaction"] = reaction, ["exposure"] = exposure,   // ⭐ B-3 — the record's trace points filled (0–15) and, for a MISS, the face the bore line passed closest to (a unit id)
                     // ⭐ CE-2180 — the trip from the brain: raised (brain's synced sim time, null when unknown) → fired here
                     ["raisedAt"] = s.RaisedAt > 0d ? (double)s.RaisedAt : null, ["firedAt"] = (double)s.FiredAt,
                     ["tripSeconds"] = s.RaisedAt > 0d ? (float)(s.FiredAt - s.RaisedAt) : null, ["caughtUpSeconds"] = (float)s.CaughtUpSeconds, ["owedFrames"] = s.OwedFrames, ["caughtUpFrames"] = s.CaughtUpFrames, ["frameDt"] = s.FrameDt,

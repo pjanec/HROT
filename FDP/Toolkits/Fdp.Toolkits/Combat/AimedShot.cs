@@ -67,6 +67,9 @@ namespace Fdp.Toolkit.Combat
         public ushort OffFace;
         /// <summary>The device's <c>ShotSteadiness</c> at the shot (mils).</summary>
         public float Steadiness;
+        /// <summary>⭐ B-4 (§17 B4-4) — when the face is a POP-UP that was up at the shot: which exposure (its <c>TargetMechanism.Exposure</c>) and the REACTION TIME = <see cref="FiredAt"/> − its <c>UpSince</c> (s); −1 = not a pop-up exposure.</summary>
+        public uint Exposure;
+        public float ReactionTime;
         public TracePoints Trace;
 
         /// <summary>Metres → millimetres clamped to int16 (±32.767 m).</summary>
