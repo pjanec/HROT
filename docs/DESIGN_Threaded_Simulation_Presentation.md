@@ -565,6 +565,60 @@ case found has a treatment, ⭐ four of which (share, lease, swap the inside, pe
 | `KillFeed`, `RecentShots`, `StrikeTracker` | `EffectSystems.cs:84-141` — kernel systems that consume combat events | 3–9 | move those systems to the UI side, fed by forwarded events (the experiment's §12 open item) |
 | `LiveRefScope` | a per-world cache rebuilt from the world | 18 | per world — the UI side gets its own, rebuilt from what it copies |
 
+### 13.2a ⭐ The log FORWARD, as designed *(backend, `2026-12-02`, CE-3518; build-state: READY-TO-BUILD)*
+
+**INVENTORY** *(at `backend@3f5f08d8f`; grep + reads)*: no staging code touches the logs (grep `ShotLog|DetonationLog|SquadReportLog` over `Fdp.Core/Threading`,
+`Hrot.Core/Infrastructure`: 0) · ⭐ the mechanism exists: `StagedPresentation.AddReadout<T>(readIfChanged, applyOnUi)` — read on the sim thread after the
+node frame, posted with the publish only when changed, applied on A at the pull, a cached closure (`StagedPresentation.cs:135-155, :251`); callers: the
+session, Run to, the review model, the deploy flow · the ONE composition of every staged host: `SharedApplicationBootstrapper.NewStagedPresentation`
+(`:800`) · the logs: `ShotLog` (ring 256, records CHANGE after `Add` — `End` / `EndCarried` set outcome, end, crossings, `ShotLog.cs:126-150`) ·
+`DetonationLog` (ring 64, add-only, `DetonationLog.cs:61-83`) · `SquadReportLog` (ring 256, `Verdict` a mutable field, `ReportInjection.cs:9-34`) ·
+`EditOutcomeLog` / `EditJournal` — not read by the UI over A today (⛔ not in this slice).
+
+```mermaid
+classDiagram
+  direction LR
+  class StagedPresentation { <<existing>> AddReadout~T~(readIfChanged, applyOnUi) }
+  class NewStagedPresentation { <<existing — the one composition>> + ForwardedLogs.Register(p) }
+  class ForwardedLogs { <<NEW static, Hrot.Common>> Register(p) — one readout per log }
+  class ShotLog { <<existing>> + Revision (bumped by Add / End / EndCarried) · + rec.Rev · + DeltaSince(rev) · + Merge(delta) }
+  class DetonationLog { <<existing>> + DeltaSince(seq) · + Merge(delta) }
+  class SquadReportLog { <<existing>> + Revision · + DeltaSince(rev) · + Merge(delta) }
+  class LogDelta~R~ { <<NEW immutable>> UpTo : long · Records : value COPIES }
+  NewStagedPresentation ..> ForwardedLogs
+  ForwardedLogs ..> StagedPresentation
+  ForwardedLogs ..> ShotLog
+  ForwardedLogs ..> DetonationLog
+  ForwardedLogs ..> SquadReportLog
+  ShotLog ..> LogDelta~R~
+```
+
+```mermaid
+sequenceDiagram
+  participant S as sim thread (Step)
+  participant R as the log readout
+  participant St as staging (publish / pull)
+  participant A as UI thread, world A
+  S->>S: node frame — shots added, rounds ended (Revision moves)
+  S->>R: readIfChanged(last)
+  R->>R: Revision == last.UpTo ⇒ null (0 B) · else DeltaSince(last.UpTo) — value copies
+  R->>St: posted with this publish
+  St->>A: pull ⇒ ShotLog.For(A).Merge(delta) — upsert by Seq, in tick order
+```
+
+*What the picture shows that prose hid:* no new mechanism — each log is one more READOUT on the channel every staged host already has, registered where
+every staged host is composed, so the editor and the Player get it by construction; A keeps its OWN log of copies, never a sim-side object.
+
+| # | decision | rejected — one line |
+|---|---|---|
+| LF-1 | ⭐⭐ **one `AddReadout` per log in `NewStagedPresentation`** | a log hook in `StagingWorlds.Publish`: a second channel beside readouts (ruling 9) |
+| LF-2 | ⭐⭐ **value copies** (`ShotRecord` cloned with its `Crossings`), merged by `Seq` into A's own ring | forwarding the references: the sim keeps writing them (§14.1 "nothing shared that can change in place") |
+| LF-3 | ⭐ **a `Revision` per log** (and `Rev` per shot record) — a record ended later is sent again; a quiet frame reads one long and posts nothing (0 B) | "new since Seq": misses a round that ends a tick later |
+| LF-4 | ⭐ the verify run's `Shots` / `Blasts` / `Reports` then read A (`EditorVerifyWorld` via `ReadShown`, CE-3517) | — |
+
+**Proof:** rails per log (a shot added then ended ⇒ A's copy ends too; a quiet step ⇒ no post, 0 B; A's records are not the sim's objects) · `tr-mk-debrief` and
+`tr-mk-watch-replay` (windowed) pass with the verify run's shot reads on A · `FireTraceGizmo` draws in a threaded editor (a frame rail, `xvfb-run -a`).
+
 ### 13.3 What this settles, and what it does not
 
 | | |
