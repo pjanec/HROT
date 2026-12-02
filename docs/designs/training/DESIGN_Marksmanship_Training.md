@@ -812,3 +812,11 @@ and the course (later) only WRITES the schedule fields a scenario can author tod
 down within 0.2 s of the strike and the record's `reaction` 1.2 ± 0.05 s · the second exposure not shot ⇒ down at 15 s (`DownReason Timeout`) · a round fired while
 it is down passes through (no hit on it) · `review: {at}` restores `Up` · under the parallel env. **`mk-field-fire` (M-4)** is authored here on the coordinator's
 course and passes once H-2 lands.
+
+**✅ AS BUILT `2026-12-02` (`5d7233e05`, CE-4802)** — `TargetMechanism` (component **12**, `DataPolicy.Default`: saved with the scenario AND recorded; authored
+`{"Kind":1,"FallsWhenHit":1,"Count":2,"Rise":[…8],"Hold":[…8]}`), `TargetMechanismSystem` after `AimedShotSystem`, `PhysicalPresence.IsLoweredPopUp` (0 B),
+`AimedShot.Exposure` / `ReactionTime`, the shot row's `reaction` / `exposure`; `mk-popup` and `mk-popup-review` pass (1 / 4 / 8 threads, parallel env, review "return
+exact"); a serial AI sweep of 10 scenarios gives the same verdicts and golden statuses at `d0a2aa86a` and after. Deviations: ⚠ **`Rise[i]` counts from the
+mechanism's FIRST TICK** (stored as `Origin`) — the editor's run-start is not in the world; ⇒ **for H-2 the course that writes the schedule writes it relative to
+the moment it writes it** (or sets `Origin`) · the scenario's "down within 0.2 s" is judged in a 0.6 s window (the field cue samples every 0.25 s); the rail pins the
+same-frame lowering · a LOWERED face is skipped by the miss search, so a round fired at it makes no record.
