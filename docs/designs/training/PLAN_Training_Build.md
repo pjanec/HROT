@@ -41,6 +41,8 @@ graph TD
   S5 -.H-3: TraineeOf + the trainee spawn (CE-4731 / CE-4732).-> S4
   S2 --> S9[9 Web app and screens]
   S4 --> S9
+  S6 --> S10[10 Marksmanship]
+  S7 --> S10
 ```
 
 *What the picture shows that prose hid: two tracks run in parallel after stage 3. Navigation (4) proves the management stack with no hardware and no episodes.
@@ -138,6 +140,26 @@ Stage 9 can start as soon as the service exists.*
 | **CE-4753** | coordinator | `RW-H` | the WEB APP W1–W4 (Blazor WebAssembly + MudBlazor) — browse progress, instructor forms (put a trainee on a plan, release a step) | CE-4752, CE-4727 | web-app rails per page; a trainee put on a plan in the app is visible to `ITrainingService` and to the station's choose |
 | **CE-4754** | ui | `RW-M` | the STATION SCREENS T1–T8 and the HUD bars on `hud.own-evaluation` | CE-4726 | frame rails per mockup (R-4146); `tr-nav-hud` passes |
 | **CE-4755** | ui | `RW-S` | the ENDED PHASE under every station flow (Q-35) | CE-4754 | the existing end-of-run summaries open as before (rails) |
+
+### Stage 10 — Marksmanship *(🔒 user, `2026-12-02`: "i am lifting the block, we can implement it now" · "please turn these into tracked items"; design [DESIGN_Marksmanship_Training.md](DESIGN_Marksmanship_Training.md))*
+
+⭐ Already built and NOT repeated here: the rifle device (CE-4783…CE-4785) and the replica weapon in his hands (stations §22, CE-3510…CE-3513). Not needed for slice 1: CE-4786 (the weapon sight as a view source).
+
+| id | lane | size | item | needs | ⭐ success conditions |
+|---|---|---|---|---|---|
+| **CE-4798** | coordinator | `RW-M` | the SCORING FACE — `ScoringFaceDto` as the one model of every paper target (zones, rings, the face's depth behind the prop's front); `ArcheryTargetDto` routed onto it; the five first target types (round 10-ring, silhouette, and the rest of T-19) (T-18, T-19, T-76 (TR-S1b)) | — | rails: every target type resolves a point on its face to the right zone / ring (incl. the rim and a miss); `bw-archery-contest` passes UNCHANGED (its golden unmoved) |
+| **CE-4799** | coordinator | `RW-H` | the per-shot record `AimedShot` — one entity per shot at or striking a scoring face (shooter, target, zone, hit x / y in face mm, `Lane`, `String`, the 15-point int16 aim trace with the OffFace bit); the rifle device's `AimHistory` ring (last 1 s of bore); `AimedShotSystem` (ONE serial system); `DetonationNotification.Round` appended; the target of a miss = the face the bore line passes closest (T-21, T-31–T-34, T-74, T-77–T-79, T-84) | CE-4798 | rails: a hit records its zone and face x / y (±2 mm against the geometry); a miss names the closest face; the trace holds 15 points ending at the shot; 0 B per steady frame; recorded and restored by replay; passes `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1` |
+| **CE-4800** | coordinator | `RW-M` | the MEASURES that read the `AimedShot`s — `TargetScore` (rings / zones), `Dispersion` (group size = extreme spread, mm and MOA), `MissBias` (mean offset), `ReactionTime`; usable as objective measures in an evaluation macro (T-35, T-85) | CE-4799 | rails: each measure on fixed shot sets (a 5-shot group of known spread, a known bias); invariant output under cs-CZ |
+| **CE-4801** | coordinator | `RW-S` | the scripted AIM SWAY — `ScriptedStation`'s `control` grammar gains a sway (amplitude, frequency) so a test can aim imperfectly and get a real group (T-82) | — | a rail: the same scripted string with sway 0 gives a group of ~0 mm, with sway A a group within the expected band; Scenario Regression §3 updated |
+| **CE-4802** | coordinator | `RW-M` | POP-UP TARGETS — `TargetMechanism` (recorded, unmanaged: Static · PopUp), driven by ONE system: it rises for an exposure, falls when hit or when the exposure ends; `ReactionTime` measured from the rise (T-20, T-80 (TR-S1c)) | CE-4798 | rails: rise → hit → fall, rise → timeout → fall, replay restores the pose; `mk-field-fire` (M-4) passes |
+| **CE-4803** | coordinator | `RW-H` | LANES and COURSES as MACROS run as EPISODES — a course macro authored around a firing point; `CourseDefinition` (managed, immutable) + its progress (unmanaged) on a course controller; its own evaluation scoped to the episode; a swap = StopEpisode + StartEpisode on the lane (T-87–T-90, T-101, T-105, T-113–T-118 (TR-S1c, TR-S1e)) | CE-4802, CE-4800, CE-4741 | `mk-qualification` (M-6) passes on one lane; a scenario `mk-course-swap` (one course stopped, another started on the same lane) passes with the second course's shots only in the second attempt |
+| **CE-4804** | coordinator | `RW-M` | the MARKSMANSHIP SCENARIOS M-1…M-6 (training and rehearsal folders) + the marksmanship plan and seed for levels 1–2 (§2.2, §2.3) | CE-4803, CE-4801 | `mk-grouping-25` (M-1), `mk-kd-100` (M-2), `mk-basic-check` (M-3), `mk-field-fire` (M-4), `mk-positions` (M-5), `mk-qualification` (M-6) pass; the seeded plan unlocks level 2 after M-3 GO (a `tr-`-style scenario through the station flow) |
+| **CE-4805** | coordinator | `RW-M` | the MARKSMANSHIP DEBRIEF — its controller (`IDebriefController`, states per §5a) and body (per target hits and points, groups, misses, the indicators) inside the station debrief ui built (CE-4754 T6); `Summary()` for the attempt (T-44, T-50, T-53, T-54) | CE-4800 | frame rails per the debrief mockups (side by side in the report, R-4146); the attempt's summary matches the measures on M-2 |
+| **CE-4806** | ui | `RW-M` | the TARGETS in 3-D — the paper targets' looks with the printed face texture (one picture for the 3-D target and the debrief), the Targets group in Add Entity, thumbnails; the debrief target view with numbered holes drawn from `AimedShot` x / y (T-22, T-42, T-43, T-75 (TR-S1d)) | CE-4798, CE-4799 | frame rails per mockup; a hole drawn on the debrief face lies within 2 px of the 3-D hit; every target type placeable from Add Entity |
+| **CE-4807** | coordinator | `RW-S` | the `AimedShotGizmo` — the aim traces and holes in 3-D, hidden from the trainee during a live run, shown in replay and the debrief (T-37, T-38) | CE-4799 | a frame rail (traces drawn in replay); a rail that it is hidden on a live trainee station |
+| **CE-4808** | ui | `RW-M` | WATCH REPLAY from the debrief — every replay from the debrief opens the cluster's During Action Review at that shot (T-45) | CE-4805 | a scenario clicks Watch replay on the debrief and the review opens at the shot's sim time (±1 frame) |
+| **CE-4809** | coordinator | `RW-H` | the ENGAGEMENT family — shooting at live figures (enemy soldiers, civilians); its debrief: a card per enemy with a standard standing figure and his hits; its indicators (hits per enemy, first-round hit ratio, time to first hit, rounds per hit) (§9, T-96–T-100 (mockups T11–T14)) | CE-4804, CE-4805 | engagement scenarios pass with expect rows per indicator; frame rails per mockups T11–T14 |
+| **CE-4810** | coordinator | `RW-H` | LATER — movers, shoot / no-shoot, the stress course (M-7…M-11, `TrackingError`); wind (§2.3, D-191) | CE-4804 | M-7…M-11 scenarios pass |
 
 ## 3. How an item closes
 
