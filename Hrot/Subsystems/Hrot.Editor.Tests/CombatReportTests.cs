@@ -157,13 +157,13 @@ namespace Hrot.Editor.Tests
                 ShotLog.End(hit, ShotOutcome.Hit, 1, new Vector3(49.85f, 4.99f, 1.01f)); hit.HitEntity = face;   // the B-2 computation would say x = 10 mm, y = 10 mm
                 ShotLog.End(miss, ShotOutcome.StoppedByTerrain, 1, new Vector3(60f, 5f, 0f));
                 var a = world.CreateEntity();   // the record says otherwise: chest, 10, at (37 mm, 21 mm), 15 points
-                world.AddComponent(a, new AimedShot { Round = hitRound, Target = face, Outcome = AimedShotOutcome.Hit, Zone = 0, Score = 10, FaceX = 37, FaceY = 21, Points = 15 });
+                world.AddComponent(a, new AimedShot { Round = hitRound, Target = face, Outcome = AimedShotOutcome.Hit, Zone = 0, Score = 10, FaceX = 37, FaceY = 21, Points = 15, ShotIndex = 4 });
                 var b = world.CreateEntity();
                 world.AddComponent(b, new AimedShot { Round = missRound, Target = face, Outcome = AimedShotOutcome.Miss, Zone = -1, FaceX = 1000, FaceY = -5, Points = 15 });
                 var rows = (JsonArray)CombatReport.Shots(world, map, 20, null, null)["shots"]!;
                 var missRow = rows[0]!; var hitRow = rows[1]!;
                 Assert.Equal("chest", (string?)hitRow["zone"]); Assert.Equal(10, (int?)hitRow["score"]); Assert.Equal(37d, hitRow["faceX"]!.GetValue<double>()); Assert.Equal(21d, hitRow["faceY"]!.GetValue<double>());
-                Assert.Equal(15, (int?)hitRow["trace"]); Assert.Null(hitRow["closest"]);
+                Assert.Equal(15, (int?)hitRow["trace"]); Assert.Null(hitRow["closest"]); Assert.Equal(4, (int?)hitRow["shotIndex"]);   // ⭐ ui NOTE — the row names the start line's trace point
                 Assert.Null(missRow["zone"]); Assert.Null(missRow["score"]); Assert.Equal(2L, (long?)missRow["closest"]); Assert.Equal(15, (int?)missRow["trace"]);
                 Assert.Contains("\"faceX\":37", hitRow.ToJsonString());
             }

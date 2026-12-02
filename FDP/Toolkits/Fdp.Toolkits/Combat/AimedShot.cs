@@ -58,7 +58,8 @@ namespace Fdp.Toolkit.Combat
         public byte Outcome;   // AimedShotOutcome
         public byte Open;      // 1 while the trace is still being filled
         public byte Points;    // trace points filled (0–15)
-        public byte Reserved;
+        /// <summary>⭐ ui NOTE (AimedShot.ShotIndex) — the 0-based index of the trace point that is the ROUND'S START LINE: the history samples before it (up to 7) come first, so it is 7 with a full history and smaller right after the device came up. 0 for a record born of a strike with no fire event (no start line was taken). Was the unused <c>Reserved</c> byte: the struct's size is unchanged.</summary>
+        public byte ShotIndex;
         /// <summary>The strike on the face (a hit) or where the round's start line met it (a miss), mm — int16-clamped.</summary>
         public short FaceX, FaceY;
         /// <summary>The zone index in the face's zones (≥ 0), −1 = on the face in no zone, −2 = off the face; and its score.</summary>
