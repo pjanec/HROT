@@ -1113,3 +1113,66 @@ sequenceDiagram
 **Proof — `mk-measures`** (the station flow: a trainee with the rifle replica, a round 10-ring at 25 m, two strings of 5 by the test aim at offsets whose extreme
 spread is 57 mm and whose mean point is 30 mm right, 0 up) ⇒ `indicator(group).value` 57 ± 2 · `bias-x` +30 ± 2 · `bias-y` 0 ± 2 · `score` = the authored rings ·
 the run also under cs-CZ · rails per measure on fixed record sets, 0 B per tick, the declared read under `HROT_READ_CHECK=1`.
+
+## 19. CH-2 — LANES and COURSES as macros run as EPISODES, built on what exists *(backend, `2026-12-02`, CE-4803; T-87, T-89, T-101, T-113, T-115, T-116; build-state: READY-TO-BUILD)*
+
+**INVENTORY** *(at `backend@50355d37d`; grep + reads)*: ⭐ the episode machinery is BUILT — `StartEpisode {course macro, at: "@Site"}` and its two-step stop
+(data-and-rules §42; `scenarios/tests/tr-episode-course`), the expander copies `EpisodeTag` to every child (CE-4740, `MacroExpansionSystem.cs:146-148`), the tag
+carries `SiteNetworkId`, `members: "site"` evaluates the trainees whose `TraineeOf.Site` is the episode's site, and the flow runs one ATTEMPT per episode on a site
+with no reload (§43; `TraineeOf {TraineeKey, CheckIn, Site, RunId}`); course macros with an episode `training` block exist (`macros/test/tr-episode-*-course`,
+`"scope": "episode"`) · the definition / progress split's precedent is `ActiveMissionPlan` (a managed sealed record) + `MissionPlanQueue` (unmanaged)
+(`DomainMissionPlan.cs:63`) · `TargetMechanism` (§17) already holds 8 exposures and counts `Rise` from its `Origin` (B-4 as built) · ⛔ nothing writes a
+`TargetMechanism` from a schedule · ⛔ `AimedShotSystem`'s miss search and CH-1's evidence know nothing of episodes.
+
+```mermaid
+classDiagram
+  direction LR
+  class CourseMacro { <<macros/courses/name>> anchor = the firing point · targets (2023-2027, TargetMechanism) · a course controller · the site MemberEvaluation (scope episode) }
+  class CourseDefinition { <<NEW managed sealed record, set once, recorded at keyframes>> Rows: target @Key · Start (s after the previous, or at t) · Up (s) · FallsWhenHit · Group · Shuffle · Seed }
+  class CourseProgress { <<NEW unmanaged, recorded>> Origin · Order[64] · ActiveRow · RowState[64] · Done }
+  class CourseSystem { <<NEW serial, CombatModule, before TargetMechanismSystem>> starts each row in order: writes the target's TargetMechanism (Origin = now, one exposure) · marks Done after the last }
+  class TargetMechanism { <<§17>> one exposure written per row }
+  class EpisodeTag { <<EXISTS>> EpisodeId · SiteNetworkId on every course child }
+  class MarksmanshipEvidence { <<§18, + scope>> a measure WITH an EpisodeTag reads only records whose target carries the same EpisodeId }
+  class AimedShotSystem { <<§16, + scope>> the miss's closest face: only faces whose EpisodeTag.SiteNetworkId = the man's TraineeOf.Site (any face when he has none) }
+  CourseMacro *-- CourseDefinition
+  CourseMacro *-- CourseProgress
+  CourseSystem ..> CourseDefinition
+  CourseSystem --> CourseProgress
+  CourseSystem --> TargetMechanism
+  MarksmanshipEvidence ..> EpisodeTag
+  AimedShotSystem ..> EpisodeTag
+```
+
+*What the picture shows that prose hid:* the course adds ONE controller and ONE system; the lane, the episode's lifecycle, the tag on every target and measure,
+the site's members and the attempt per episode are all the existing machinery. Isolation between lanes is two filters on the ONE tag every course child already has.
+
+```mermaid
+sequenceDiagram
+  participant F as flow / scenario (episode start)
+  participant X as MacroExpander
+  participant C as CourseSystem (serial)
+  participant T as TargetMechanismSystem
+  participant E as site MemberEvaluation (episode)
+  F->>X: StartEpisode {course, at: "@Lane1"}
+  X->>X: targets, controller, evaluation — every one tagged EpisodeId + SiteNetworkId
+  loop each row (shuffled by Seed)
+    C->>T: target.TargetMechanism = one exposure from now (Origin = now)
+    T->>T: up · down on a hit or at Up
+  end
+  C->>C: Done after the last row
+  E->>E: the course's objectives close on Done (their "course over" step) → the member instance Ended → the flow records the attempt (§43)
+```
+
+| # | decision | rejected — one line |
+|---|---|---|
+| CH2-1 | **`CourseDefinition` (managed, immutable, authored in the course macro as the controller's component JSON) + `CourseProgress` (unmanaged)** on one controller entity of the course — T-101's split, the mission plan's precedent | the whole schedule unmanaged: rows with options do not fit a fixed block (T-101) |
+| CH2-2 | **`CourseSystem` (serial, combat module, before `TargetMechanismSystem`)** writes ONE exposure into the row's target's `TargetMechanism` when the row starts (`Origin` = now — B-4's as-built rule) and advances on the target going down; the shuffle (groups) by the recorded `Seed`; `Done` after the last | the course writing all exposures at once: a target appearing twice and a "start after the previous falls" rule cannot be precomputed |
+| CH2-3 | **the course ENDS through its own evaluation**: a "course over" step on `CourseProgress.Done` (a field condition) closes the course's root; the episode's member instance then Ends and the flow records the attempt (§42 / §43) — ⚠ the worker confirms which existing condition reads a component field (the precedent: `macros/test/tr-episode-ended-course`) | a new "end episode" verb: the evaluation already ends it |
+| CH2-4 | **isolation = two filters on the existing tag** (T-115): a measure carrying an `EpisodeTag` reads only records whose TARGET carries the same `EpisodeId`; the miss's closest face is searched among faces whose `SiteNetworkId` is the shooter's `TraineeOf.Site` | an `EpisodeId` on `AimedShot`: the target already says which episode it belongs to |
+| CH2-5 | courses live in **`macros/courses/`** (seeded like every macro): `mk-field-fire` (M-4), `mk-qualification` (M-6) now; the rest with CH-3 | — |
+
+**Proof**: `mk-field-fire` (M-4) · `mk-qualification` (M-6) on one lane · **`mk-two-lanes`** (the same course on two sites as two episodes, two trainees; each
+attempt's `score` counts only its own rounds — B's shots at A's faces score nothing in A) · **`mk-course-swap`** (course 1 stopped, course 2 started on the lane;
+each attempt counts only its own shots) · `stepped-hash.py --verify mk-qualification --threads 1,4,8` (R-4309) · rails: `CourseSystem` (order, shuffle by seed,
+"after the previous falls", Done), the two filters, 0 B per tick.
