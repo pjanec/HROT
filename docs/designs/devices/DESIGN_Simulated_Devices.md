@@ -3842,6 +3842,78 @@ operator's `FirePref` (SIGHT / LOCK) · **`Cockpit` whenever the possessed schem
 second free jet made the golden jitter) · the source label reads `SIGHT: <type> IRON` without the mockup's eye glyph and separators (cosmetic) · a seated TOW gunner's
 sight HUD resolves through `ControllerOf` — not rail-tested.
 
+### 3v-C. The CABIN's SHARED VIEW — a vehicle EYEPOINT as a view source *(backend, `2026-12-02`, CE-4751; training stations TST-11, E-60; Feature Scenarios FS-G7, §4.5; build-state: READY-TO-BUILD)*
+
+**INVENTORY** *(at `backend@5e50cf706`; grep + reads; `scripts/cbm.sh search_graph name_pattern=".*(Eyepoint|EyePoint|ViewSource|CabinDisplay|SeatEye|DevicePoses|StationDisplay).*"` → 37, none an eyepoint — ⚠ the index predates `ViewSource`, grep found it; coverage not checkable)*:
+`ViewSource` {Eye · Device · WeaponSight · Cockpit} (`Map3D/ViewSource.cs`, §3v-B) · `DevicePoses.TryWorld` (a device's world pose, `DevicePose.cs:87`) · a seat's PLACE and facing exist only in the TKB (`SeatDto.X/Y/Z/FacingDegrees/Pose`, `CarrierDefDto.cs:97`); the world keeps roles (`CarrierSeats.Roles`) and the places of STATION seats only (`StationSeat`, `CarrierTkbTranslator.cs:100-116`); the drawing reads the TKB (`Carriage.InSeat`, `Hrot.Look/People/Carriage.cs:200`) · the cabin HMMWV (TKB 122) = `HmmwvSeats` + `CabinSeats` — **no Commander seat** (`NedTkbCatalog.cs:227-295`) · `stations.json` cabin `cabin-1` has positions, **no `display`** (`training/stations.json`; record `StationDefs.cs`) · the grammar: a `view` DO-row binds a scripted station to a device (`ScenarioChecks.cs:1109`), the `heading` cue reads a yaw (`ScenarioVerification.cs:625`), the hud cue's `station:n` source (ST2-4) — **no `on: "view"` cue**.
+
+```mermaid
+classDiagram
+  direction LR
+  class VehicleEyepoint { <<NEW static, Fdp.Toolkits — the ONE rule>> TryWorld(world, vehicle, seats : IReadOnlyList~SeatDto~, role, eye, out pos, out rot) · EyeHeight(pose, eye) }
+  class DevicePoses { <<existing>> TryWorld(world, device) }
+  class SeatDto { <<existing TKB>> Role · X Y Z · FacingDegrees · Pose }
+  class CabinDisplay { <<NEW record, Hrot.Training.Contracts>> Source : VehicleSeat + Eye · Channels[] : YawDeg + FovDeg }
+  class StationDef { <<existing>> + Display : CabinDisplay? (kind cabin only) }
+  class ViewSource { <<existing>> + Kind VehicleSeat : Entity = vehicle, Mount = seat index }
+  class CabinViews { <<NEW static, Hrot.Editor.Director>> Shared(world, station) · Own(world, station) → label + pose }
+  class ViewCue { <<NEW cue on "view">> station · display shared or own · source · yawOf + tol }
+  class PossessionStation { <<existing>> a cabin position: Display = Own (default) or Shared · camera from the chosen pose }
+  StationDef --> CabinDisplay
+  CabinViews ..> VehicleEyepoint : shared
+  CabinViews ..> DevicePoses : own (the operated device)
+  VehicleEyepoint ..> SeatDto
+  ViewCue ..> CabinViews
+  PossessionStation ..> CabinViews
+  PossessionStation --> ViewSource
+```
+
+*What the picture shows that prose hid:* the shared view is a FUNCTION of the hull pose and static seat data — nothing stores it. The window's camera and the
+headless `view` cue call the same `CabinViews`, so the verify run judges what a cabin would draw, and a replay gets the same view from the recorded hull pose by
+construction (`tr-cabin-replay` ②).
+
+```mermaid
+sequenceDiagram
+  participant C as caller (station camera each frame · view cue each sample)
+  participant CV as CabinViews
+  participant T as training stations (stations.json)
+  participant W as world (replicated / recorded)
+  C->>CV: Shared(world, station n)
+  CV->>W: station n's man → CabinPosition → his vehicle (CabinOf)
+  CV->>T: the cabin's Display.Source (vehicleSeat, eye)
+  CV->>W: vehicle SimTransform · its TKB type's seats → the seat of that role
+  CV-->>C: label "vehicleSeat:Commander/hatch" · pose = hull ∘ seat place ∘ eye height · channel yaw offsets
+  C->>CV: Own(world, station n)
+  CV->>W: the device station n operates (CabinPosition seat → StationSeat OperatedBy → PassengerBuffer)
+  CV-->>C: label = the device type's name · pose = DevicePoses.TryWorld
+```
+
+```mermaid
+graph TD
+  TKB[TKB carrier def — seats, static] --> VE[VehicleEyepoint — Fdp.Toolkits]
+  SIM[hull SimTransform — replicated + recorded] --> VE
+  ST[stations.json display — the training service files] --> CV[CabinViews — Hrot.Editor.Director]
+  VE --> CV
+  CV --> CAM[PossessionStation camera — the window, a cabin position]
+  CV --> CUE[the view cue — the verify run, headless]
+```
+
+*Caption:* nothing runs in a tick — no system, no component, nothing on the wire; the two readers call the function where they already run.
+
+| # | decision | rejected — one line |
+|---|---|---|
+| SV-1 | ⭐⭐ **`VehicleEyepoint.TryWorld`** — position = hull ∘ (seat X, Y, Z) + up × `EyeHeight(pose, eye)`; rotation = hull ∘ seat facing. `eye`: `seat` (Sit 0.75 m above the place — the place is the hips; Stand 1.65 m — the place is the feet) · `hatch` (1.65 m above the place: stood up through the hatch) | a recorded `ViewPose` component: derived data recorded twice (CLAUDE.md "managed only when derivable") |
+| SV-2 | ⭐⭐ **the cabin HMMWV gains a `Commander` seat** — appended (index 8, the saved indices stay), front right (X 0.35, Y −0.45, Z 0.55, Sit), starts EMPTY; only `CabinSeats` adds it | naming the driver's seat: TST-11's file names the Commander |
+| SV-3 | ⭐⭐ **`StationDef.Display`** (`CabinDisplay {Source {VehicleSeat, Eye}, Channels[{YawDeg, FovDeg}]}`), kind `cabin` only; the catalog validator refuses it elsewhere, an unknown eye, a channel FOV outside (0, 180) | a per-scenario display: the projectors are the cabin's hardware |
+| SV-4 | ⭐⭐ **`CabinViews`** (Shared / Own) is the ONE reader both callers use; `Own` = the device the position's seat OPERATES (its `StationSeat.OperatedBy` == his seat), label = the device type's TKB name (`LASER DESIGNATOR`) | the cue re-deriving it: two copies of one rule (ruling 9) |
+| SV-5 | ⭐ **`ViewSource.Kind = VehicleSeat`** (Entity = the vehicle, Mount = the seat); a cabin position's `PossessionStation` shows `Own` by default and `Shared` on a toggle (channel 0 drawn; the side channels are the IG's projectors, SD-C) — no HUD for `Shared` | drawing three channels in the editor window: the projectors are the IG's |
+| SV-6 | ⭐⭐ **the `view` cue**: `{"on": "view", "station": n, "display": "shared" \| "own", "source": "<label>", "yawOf": "<unit>", "tol": 1}` — holds when the label matches and (with `yawOf`) the display's yaw is within `tol` degrees of that unit's heading; `never` rows judge ③ (the shared yaw leaves the hull's during a slew) | a `heading` cue on the camera: the camera is station state, not judgeable headless (S8-8) |
+
+**Proof:** `tr-cabin-shared-view` (FS-6: both stations' shared source = `vehicleSeat:Commander/hatch`; the hull turns 90° ⇒ shared yaw within 1° of the hull; a
+designator slew ⇒ `never` the shared yaw off the hull) · `tr-cabin-own-monitor` (station 2's own source `LASER DESIGNATOR`; its yaw follows the designator's
+look, `never` the hull's during a slew) · `tr-cabin-replay` (the recording of `tr-cabin-drive` replayed: path within 0.01 m, the shared yaw equal) · rails:
+`VehicleEyepoint` (pose per eye, 0 B), `CabinViews` (shared / own, a station with no cabin ⇒ none), the validator, the cue parser.
+
 ## 3w. ⭐ The third independent review (backend lane, `2026-11-27`) — 2 blocking, 8 important, 5 minor; leans applied (rev 9)
 
 🔒 User: *"pls try to apply the review results to the design"*. The leans below are folded into §2, §3t, §5, §5a, §6 and §9 in this commit;
