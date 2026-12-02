@@ -1281,3 +1281,43 @@ every `tr-nav-*` and `tr-episode-*` still pass · plain and under the parallel c
 ⚠ **Seeding:** `ContentSeed` does not overwrite an existing `data/shared/training/trainees/` (gitignored) — a dev machine that has one copies the three trainee files by hand (CE-4797).
 ⚠ **R-4309 (1 / 4 / 8 threads):** not claimed for the live-episode scenarios — CE-3516 (pre-existing, §19.1).
 
+
+## 21. P-6 — the STANCE on each shot, and STEADINESS per position *(backend, `2026-12-02`, CE-4813; M-5; build-state: READY-TO-BUILD)*
+
+**INVENTORY** *(at `backend@12981af21`; grep + reads)*: `AimedShot.Steadiness` exists (float, mil) — `AimedShotSystem.cs:71` copies the rifle device's
+`WeaponDeviceAim.ShotSteadiness` (`RifleBehavior.cs:164`, the aim spread over the last second) · the debrief already shows it (`MarksmanshipDebrief.cs:95, :158`) ·
+NO measure reads it (`MarksmanshipMeasures.cs`: TargetScore, Dispersion, MissBias, ReactionTime, RoundsFired, Hits) · the man's logical stance:
+`StanceStatus.CurrentStance` (`StanceComponents.cs:58`; Standing / Crouched / Prone) · M-5 sets each block's stance with a `StanceIntent` row (§20.1).
+
+```mermaid
+classDiagram
+  direction LR
+  class AimedShot { <<existing, unmanaged, recorded>> … Steadiness · + Stance : byte (StanceId, appended) }
+  class AimedShotSystem { <<existing>> opens the record: + Stance = the Man's StanceStatus.CurrentStance }
+  class MarksmanshipEvidence { <<existing — the ONE reader>> Collect(world, subject, since, lastN, face) + stance filter }
+  class SteadinessBehavior { <<NEW measure>> mean Steadiness of the subject's closed shots · optional face, stance · lower is better }
+  AimedShotSystem --> AimedShot
+  SteadinessBehavior ..> MarksmanshipEvidence
+  MarksmanshipEvidence ..> AimedShot
+```
+
+```mermaid
+sequenceDiagram
+  participant M as the trainee's man
+  participant A as AimedShotSystem
+  participant R as AimedShot
+  participant S as SteadinessBehavior (evaluation)
+  M->>A: a round leaves his weapon
+  A->>R: open the record · Steadiness = the device's ShotSteadiness · Stance = his CurrentStance
+  S->>R: Collect(subject, face, stance) — closed shots only
+  S-->>S: value = mean Steadiness (mil) · state vs the target (lower is better)
+```
+
+| # | decision | rejected — one line |
+|---|---|---|
+| P6-1 | ⭐ **`AimedShot.Stance` (byte, appended)** — the man's `StanceStatus.CurrentStance` when the record opens; a shot with no man ⇒ Standing (0) | reading the stance at debrief time: the man has moved on |
+| P6-2 | ⭐ **`SteadinessBehavior`** beside the others, through `MarksmanshipEvidence.Collect` (one reader) — mean `Steadiness` over the subject's CLOSED shots, filtered by `face` and `stance` (`prone` / `crouched` / `standing`); lower is better | a stance filter only in the macro: each block's face already separates them, but a course with one face per range needs the stance |
+| P6-3 | `mk-positions` gains a scripted sway per block (`control.sway`, CE-4801) — larger standing than prone — and rows: each block's shots carry that block's stance; `Steadiness {stance: prone}` < `Steadiness {stance: standing}` | — |
+
+**Proof:** `mk-positions` (the rows above, plain + the parallel checks + cs-CZ) · rails: the record's stance (both ways), the measure (face / stance filters, an
+empty set ⇒ no value), 0 B per steady frame.
