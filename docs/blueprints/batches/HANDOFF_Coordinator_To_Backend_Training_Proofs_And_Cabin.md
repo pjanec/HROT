@@ -11,7 +11,7 @@ related-designs:
 -->
 # HANDOFF coordinator → backend: the training PROOFS, the CABIN, and live-episode determinism
 
-**Dispatched at:** the `coordinator` commit that adds this file. ⭐ Your scope is FROZEN at that sha; documents that change after it are FYI only. A later change that INVALIDATES an item ⇒ stop that item and report it (R-106: never the batch).
+**Dispatched at:** `77ac662e16` on `coordinator`. ⭐ Your scope is FROZEN at that sha; documents that change after it are FYI only. A later change that INVALIDATES an item ⇒ stop that item and report it (R-106: never the batch).
 
 🔒 **User, `2026-12-02`:** *"yes write the handoffs"* (after the coordinator listed what is left of the self-training path). ⭐ Why you: these rows are yours from the earlier batch — the code is built, the proof scenarios were waiting for the coordinator's check-in grammar (H-2 of that batch), which has landed (`checkIn` / `checkOut` do-rows, `station: n`, `trainee:` / `device:` / `cabin:` names — Scenario Regression §12 / §13).
 

@@ -10,7 +10,7 @@ related-designs:
 -->
 # HANDOFF coordinator → ui: SELF-TRAINING IN THE PLAYER — the trainee station on the Player's seat (a FRAME: design first)
 
-**Dispatched at:** the `coordinator` commit that adds this file. ⭐ Your scope is FROZEN at that sha; documents that change after it are FYI only. A later change that INVALIDATES an item ⇒ stop that item and report it (R-106: never the batch).
+**Dispatched at:** `77ac662e16` on `coordinator`. ⭐ Your scope is FROZEN at that sha; documents that change after it are FYI only. A later change that INVALIDATES an item ⇒ stop that item and report it (R-106: never the batch).
 
 🔒 **User, `2026-12-02`:** *"yes write the handoffs"* (after the coordinator listed what is left of the self-training path: *"the station screens are drawn in the editor; the Player draws them only once its gateway seat exists"*).
 
