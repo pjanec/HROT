@@ -20,7 +20,7 @@ IN PROGRESS: [HANDOFF_Coordinator_To_UI_Marksmanship_Views.md](HANDOFF_Coordinat
 |---|---|---|---|---|
 | U-1 CE-4806 the targets in 3-D — design | DONE (marksmanship §5b) | `faaf7c3429` | n/a | n/a |
 | U-1a the Target family, the stand kit, the face-quad drawer (face-independent) | DONE (worker task 7, reviewed) | `d453381815` | `TargetKitsTests` · `TargetFaceQuadFrameRail` (red-proved, xvfb); Presentation 232/0 | n/a |
-| U-1b the face-reading half (VisualFamilies.Of, the ONE face picture, the plane, Add Entity ▸ Targets, thumbnails) | TODO — waits for H-1 (backend B-2 `ScoringFaceDto`, CE-4798: DESIGNED on backend §15, not built at `896e68de4e`) | | | `mk-targets-placed` |
+| U-1b the face-reading half (VisualFamilies.Of, the ONE face picture, the plane, Add Entity ▸ Targets, thumbnails) | UNBLOCKED — backend B-2 BUILT (`6edf766f13`, reviewed `0b4b01dd15`: `ScoringFaceDto`, types 2023–2027); merge `backend` after worker task 10, then build | | | `mk-targets-placed` |
 | U-3 CE-4807 AimedShotGizmo (hidden live, shown in review) | TODO — needs H-1 (backend B-3) | | | `mk-gizmo-visibility` |
 | U-2 CE-4805 the marksmanship debrief (controller + body in T6) | TODO — needs H-1 + H-3 | | | `tr-mk-debrief`, `tr-mk-debrief-holes` |
 | U-4 CE-4808 — design (marksmanship §5c) | DONE | `d74e3a9ba7` | n/a | n/a |
