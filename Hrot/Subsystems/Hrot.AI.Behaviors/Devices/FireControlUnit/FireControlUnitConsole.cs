@@ -139,14 +139,25 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
             // TRACK (SD-S4d, D-174): designate what the cross is on, hold it while the sight sees it, lose it after the type's seconds unseen
             bool following = Lock(ref st, moved[ControlUnitChannels.Track], live, dt, world, weapon, status.AimPoint, out var lockAt);
 
+            // ⭐ CE-4811 (D-151 / D-123) - the LOOK is the LAY for a console: the change of the operator's WORLD look since last tick (the station's RMB drag, a scripted aim) slews
+            //   the lay beside the stick. Read every tick so a pause RE-BASES it (the lay held, no jump on resume); the first look is only the base. World, not mount-relative:
+            //   the station holds its look in the world, so a turning hull is no slew. Own pose only (the parallel rule) - as the lock-on profile already lays from it.
+            float lookAz = 0f, lookEl = 0f;
+            if (DevicePoses.TryWorld(world, self, out _, out var lookRot))
+            {
+                Bearing(Vector3.Normalize(Vector3.Transform(Vector3.UnitX, lookRot)), out float az, out float el);
+                if (st.LookKnown != 0) { lookAz = Wrap(az - st.LookAz); lookEl = el - st.LookEl; }
+                st.LookAz = az; st.LookEl = el; st.LookKnown = 1;
+            }
+
             // the stick: a lay RATE, integrated on LIVE frames only (D-151, D-83) - and only while powered; a held lock turns the sight head itself (the stick is ignored while TRACKING)
             if (live && dt > 0f && st.LayInit != 0 && (st.Phase == FireControlPhase.Standby || st.Phase == FireControlPhase.Armed))
             {
                 if (following) LockTracker.Slew(ref st.LayAz, ref st.LayEl, lockAt, dt);
                 else
                 {
-                    st.LayAz = Wrap(st.LayAz - yaw * SlewDegPerSec * Deg * dt);   // stick right = clockwise
-                    st.LayEl = st.LayEl + pitch * SlewDegPerSec * Deg * dt;
+                    st.LayAz = Wrap(st.LayAz - yaw * SlewDegPerSec * Deg * dt + lookAz);   // stick right = clockwise; + the look's change (CE-4811)
+                    st.LayEl = st.LayEl + pitch * SlewDegPerSec * Deg * dt + lookEl;
                 }
                 st.LayEl = Math.Clamp(st.LayEl, MinElevationDeg * Deg, MaxElevationDeg * Deg);
             }

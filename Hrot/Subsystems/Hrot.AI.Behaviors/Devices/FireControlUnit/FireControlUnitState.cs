@@ -69,6 +69,10 @@ namespace Hrot.AI.Behaviors.Devices.FireControlUnit
         public float LayAz, LayEl;
         /// <summary>The weapon's ACTUAL aim (radians, world) - the barrel, which lags the lay (the HUD's GUN marker).</summary>
         public float AimAz, AimEl;
+        /// <summary>⭐ CE-4811 (D-151 / D-123) - the operator's WORLD look last tick (radians, the lay's convention): its CHANGE slews the lay (the RMB look is the LAY for a console).</summary>
+        public float LookAz, LookEl;
+        /// <summary>1 once <see cref="LookAz"/> / <see cref="LookEl"/> hold a look (the first one is the base, never a slew).</summary>
+        public byte LookKnown;
         /// <summary>RNG HOLD: the held range (m), latched from the muscle's measured range; 0 = AUTO (the muscle measures).</summary>
         public float HeldRange;
         /// <summary>The range the muscle measured under the line (m, 0 = none) - the HUD's RANGE.</summary>

@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+✅ **`2026-12-02` — CE-4745 GATES DONE on the committed tree** (user: *"keep that order, continue with CE-4745"*): ① `scripts/scenario-regression.sh` every `tr-episode-*` / `tr-checkin-*` / `tr-checkout-*` — **14 / 14 PASS** (`artifacts/scenario-regression/20261202-093600`); ② `Hrot.Training.Tests` **138 passed / 0 failed / 1 skipped**; ③ `stepped-hash.py --verify tr-episode-death-continue --threads 1,1` — **STATE EQUAL** (0 types differ), raw hashes differ and ticks 1878 vs 1884 = CE-4794's step landing (reported, not chased). ⇒ next in the queue: CE-4746 L-1 + the pair scenario.
+✅ **`2026-12-02` — CE-4811 DONE** (user report: the RWS could not be aimed with the RMB look): the console's lay follows the change of the operator's world look (D-151); `dv-rws-look-lay` PASS 3/3 + golden; 21 console scenarios unchanged, no golden moved; `dv-lock-lost` red at base too (CE-3508, backend).
 ⭐ **`2026-12-02` — MARKSMANSHIP DISPATCHED** (user: *"i am lifting the block"* · *"now please write handoffs to different lanes"*; plan stage 10):
 - → **backend** [HANDOFF_Coordinator_To_Backend_Marksmanship_Core.md](HANDOFF_Coordinator_To_Backend_Marksmanship_Core.md): CE-4801 test aim · CE-4798 scoring face · CE-4799 `AimedShot` · CE-4802 pop-ups · CE-4786 SD-S8 sight / cockpit view sources.
 - → **ui** [HANDOFF_Coordinator_To_UI_Marksmanship_Views.md](HANDOFF_Coordinator_To_UI_Marksmanship_Views.md): CE-4806 3-D targets · CE-4805 debrief · CE-4807 shot gizmo · CE-4808 watch replay.
