@@ -268,6 +268,49 @@ The controller remembers where he was, while DAR restores the live world.*
 | T-53 | ⭐⭐ **`MarksmanshipDebriefController`** implements `IDebriefController` with the states above. It reads only the run's `AimedShot`s and the measures' statuses; it draws T6 / T9 with the shared `DebriefParts`; each replay enters DAR at a time the shot records carry (the string's first shot, or a shot's `FiredAt` − 2 s) with the `AimedShotGizmo` layer on. | training design T-50; §3 T-35 (one record, many readers); T-45 (DAR) |
 | T-54 | ⭐ **its `Summary()`** is the type's aggregates for the attempt: per target hits and points, group size and mean point of impact per string, reaction min / mean / max, hits per range and per position, steadiness mean (T-36) | T-36 |
 
+### 5b. U-1 — the TARGETS in 3-D, AS TO BE BUILT *(ui, CE-4806, `2026-12-02`; handoff [`HANDOFF_Coordinator_To_UI_Marksmanship_Views.md`](../../blueprints/batches/HANDOFF_Coordinator_To_UI_Marksmanship_Views.md))*
+
+**INVENTORY (§5b):**
+- grep:
+  - The one target type today: `UrbanCombatTkbCatalog.ArcheryTarget` (2015): a 0.3 × 1.2 × 1.4 m oriented box, `ArcheryTargetDto`, **`HideFromPalette = true` "until ui gives it a 3-D look"** (`UrbanCombatTkbCatalog.cs:485-497`). The rail that enforces it: `Map3DTests.S1_EveryPlaceableBuiltInType_HasAFamily_UnitsExcepted` (`:433`).
+  - Backend's five types and `ScoringFaceDto` are DESIGNED, not built (§15 on `backend`, B-2 / CE-4798).
+  - The precedent for a family of props with their own kits: `VisualFamily.Device` (`VisualFamily.cs:155` `DeviceLooks.IsDevice`) + `DeviceKits.For(kind)` (`DeviceKits.cs:77`) + the body layer's family switch (`EntityBodyLayer3D.cs:2265`).
+  - ⛔ NO textured prop is drawn anywhere in the 3-D map. The ONE textured-quad precedent in 3-D is `CloudDeckRenderer` (`Fdp.Presentation/Vis3D/CloudDeckRenderer.cs:171-244`: an `Image` → `LoadTextureFromImage` once, `Rlgl.SetTexture` + `Begin(Quads)` per draw).
+  - Thumbnails: `Hrot.Presentation/Thumbnails/ThumbnailAtlas.cs`, packed by `scripts/thumbnails.py` (Add Entity §2j).
+- graph: not covering these (§19a of the trainee design measured `Hrot.Editor*`); grep only.
+- Coverage could not be checked.
+
+```mermaid
+classDiagram
+  direction LR
+  class VisualFamily { <<existing enum>> +Target (APPENDED) }
+  class VisualFamilies { <<existing>> Of(type): a type with a scoring face ⇒ Target }
+  class TargetKits { <<NEW, Hrot.Presentation/Map3D — as DeviceKits>> For(type) ShapeKit: two legs + a frame (stand) sized from the face }
+  class TargetFacePictures { <<NEW, Hrot.Presentation — the ONE face picture, T-42>> PictureOf(type) Image (a committed texture when the type has one, else drawn from its zones), cached · TextureOf(type) for raylib · the same Image for the debrief (ImGui) }
+  class TargetFaceDraw { <<NEW, in EntityBodyLayer3D's 3-D pass>> one textured quad per target on its face plane (B2-1: front +X, Depth behind) · thermal pass: the stand's °C, no texture }
+  class ScoringFaceDto { <<backend B-2, CE-4798>> Width · Height · FaceCentreZ · Depth · Zones }
+  class AddEntityPalette { <<existing>> the Targets group: every type with a scoring face, HideFromPalette lifted }
+  VisualFamilies ..> ScoringFaceDto : has one?
+  TargetKits ..> ScoringFaceDto : the stand's size
+  TargetFacePictures ..> ScoringFaceDto : the zones
+  TargetFaceDraw ..> TargetFacePictures
+  TargetFaceDraw ..> ScoringFaceDto : the plane
+```
+*What the picture shows that the prose hid:* every new box reads the face from backend's `ScoringFaceDto`, and nothing reads `ArcheryTargetDto`. The
+archery type reaches ui through `ScoringFace.FromArchery` (B2-4), so there is no second face reader, and U-1's face-dependent half waits for H-1.
+The picture class is shared by the 3-D quad and the debrief, so the two cannot show different faces (T-42).
+
+| # | decision | why |
+|---|---|---|
+| U1-1 | ⭐ a new `VisualFamily.Target` (appended), its kit from `TargetKits` (a frame and two legs around the face, the paper a thin box) | the `Device` family is the measured precedent |
+| U1-2 | ⭐ the face is ONE picture per type, `TargetFacePictures`: a committed texture when the type names one (Q-34), else DRAWN FROM ITS ZONES (T-42's fallback: white paper, the zones' outlines, the scoring rings' numbers); generated once per type, cached | T-42 already decides the fallback; the art textures can come per type later with no code change |
+| U1-3 | ⭐ the face is a textured quad on the face plane (B2-1), drawn in the body layer's 3-D pass in the `CloudDeckRenderer` way (one texture per type, `Rlgl` quads); in the THERMAL pass the face is the stand's °C, untextured | the only textured-3-D precedent; a hole or trace point later lands on the same plane |
+| U1-4 | ⭐ the Targets group in Add Entity = every type with a scoring face; `HideFromPalette` is lifted on those types (a cross-lane edit of backend's catalogue rows, said); thumbnails through `scripts/thumbnails.py` (R-4117) | T-22 / T-43 |
+| U1-5 | ⭐ ORDER while waiting for H-1: `VisualFamily.Target` + `TargetKits` + the face-quad DRAWER (given a picture), the zone-drawing of a picture over a small zone shape of our own **only inside the rails**, the Targets group, `mk-targets-placed` authored. The face-reading half (`VisualFamilies.Of`, the plane, the picture's zones) waits for B-2's `ScoringFaceDto` | ⛔ no second face reader, and no throw-away `ArcheryTargetDto` path (ruling 9) |
+
+**The proof:** `mk-targets-placed` (windowed `ui` rows: each type placed from Add Entity ▸ Targets ⇒ one entity per type, its face texture loaded) ·
+frame rails per mockup (`marksmanship-debrief.svg` T9 / T10 for the face, the stand) under `xvfb-run -a`.
+
 ## 6. Questions
 
 | # | question | lean |
