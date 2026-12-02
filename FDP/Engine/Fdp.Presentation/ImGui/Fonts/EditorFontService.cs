@@ -94,11 +94,15 @@ public sealed class EditorFontService
     };
     // Canvas ladder Font Awesome — only the NAMED icons of IconsFontAwesome6 (one (c, c) pair each), not the whole PUA: node
     // badges (an attachment pill's glyph) draw with the canvas faces, and six faces × ~1400 icons would swell the atlas.
+    /// <summary>⭐ CE-4814 S-2 — node badge icons that are written as a literal codepoint, not as an <see cref="IconsFontAwesome6"/> constant (the canvas coverage rail found them drawing "?"):
+    /// device/console F26C · resolution/fusion F247 · resolution/merge F387 · orbat/medic F479 · orbat/truck F0D1 · orbat/aircraft F533 · orbat/down F54C · terrain/make-enterable F0D0 · terrain/add-door F52B.</summary>
+    private static readonly ushort[] NodeBadgeIcons = { 0xF26C, 0xF247, 0xF387, 0xF479, 0xF0D1, 0xF533, 0xF54C, 0xF0D0, 0xF52B };
+
     private static readonly ushort[] CanvasFaRanges = NamedIconRanges();
 
     private static ushort[] NamedIconRanges()
     {
-        var codes = new SortedSet<ushort>();
+        var codes = new SortedSet<ushort>(NodeBadgeIcons);   // ⭐ CE-4814 S-2 — the badges node drawers draw by raw codepoint (not a named constant)
         foreach (var f in typeof(IconsFontAwesome6).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
             if (f.IsLiteral && f.FieldType == typeof(string) && f.GetRawConstantValue() is string { Length: 1 } s) codes.Add(s[0]);
         var ranges = new List<ushort>(codes.Count * 2 + 1);
