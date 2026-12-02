@@ -155,6 +155,7 @@ public static class VisualFamilies
         // ⭐ CE-6503 — the two laid-bridge obstacles share the cultural-feature DIS type (5.0.0.0.0) with every other obstacle: they are told apart by their TKB type
         if ((long)t.TkbType == Hrot.Map.Common.TkbEntityTypes.Obstacle_AssaultBridge) return VisualFamily.LaidAssaultBridge;
         if ((long)t.TkbType == Hrot.Map.Common.TkbEntityTypes.Obstacle_FloatingBridge) return VisualFamily.LaidFloatingBridge;
+        if (Fdp.Toolkit.Combat.TargetScoring.FaceOf(t, out _) != null) return VisualFamily.Target;   // ⭐ CE-4806 (U-1b) — a type with a SCORING FACE (a ScoringFaceDto, or the archery shorthand): THE face reader's own rule, never a second one
         if (Hrot.Look.Devices.DeviceLooks.IsDevice(t)) return VisualFamily.Device;   // ⭐ SD-S5d (D-163) — a device type, whatever its DIS class
         var family = Of(t.DisType);
         if (family == VisualFamily.Jet && t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.LocomotionDto>()?.Class == Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft

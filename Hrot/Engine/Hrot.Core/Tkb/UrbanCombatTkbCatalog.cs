@@ -488,11 +488,11 @@ namespace Hrot.Core.Tkb
         private static void ArcheryTarget(ITkbDatabase tkb)
         {
             var t = new TkbTemplate("ArcheryTarget", TkbArcheryTarget);
-            // a culture feature (a prop). ⚠ Hidden from the Add Entity palette until ui gives it a 3-D look (an unknown box otherwise — rail
+            // a culture feature (a prop). ✅ In the palette since CE-4806 (ui gave it its stand and face picture; the rail
             //   S1_EveryPlaceableBuiltInType_HasAFamily): a scenario still places it by its id (2015).
             var dis = new DISEntityType { Kind = 5 };
             t.DisType = dis;
-            t.AddDescriptor(new TkbMasterDto { CustomName = "ArcheryTarget", DisType = dis.ToString(), HideFromPalette = true });
+            t.AddDescriptor(new TkbMasterDto { CustomName = "ArcheryTarget", DisType = dis.ToString() });
             t.AddDescriptor(new StrideRenderModelDefDto { ModelAssetRef = "Models/Box2x1x1", ShapeKind = CollisionShapeKind.OrientedBox, ShapeHeight = 1.4f });
             t.AddDescriptor(new BodyGeometryDto { Length = 0.3f, Width = 1.2f, Height = 1.4f });
             t.AddDescriptor(new VehicleParametersDto { Length = 0.3f, Width = 1.2f, MaxSpeedFwd = 0f, MaxAccel = 0f });
@@ -559,7 +559,7 @@ namespace Hrot.Core.Tkb
             var t = new TkbTemplate(name, id);
             var dis = new DISEntityType { Kind = 5 };
             t.DisType = dis;
-            t.AddDescriptor(new TkbMasterDto { CustomName = name, DisType = dis.ToString(), HideFromPalette = true });
+            t.AddDescriptor(new TkbMasterDto { CustomName = name, DisType = dis.ToString() });
             t.AddDescriptor(new StrideRenderModelDefDto { ModelAssetRef = "Models/Box2x1x1", ShapeKind = CollisionShapeKind.OrientedBox, ShapeHeight = propHeight });
             t.AddDescriptor(new BodyGeometryDto { Length = 0.3f, Width = propWidth, Height = propHeight });
             t.AddDescriptor(new VehicleParametersDto { Length = 0.3f, Width = propWidth, MaxSpeedFwd = 0f, MaxAccel = 0f });
