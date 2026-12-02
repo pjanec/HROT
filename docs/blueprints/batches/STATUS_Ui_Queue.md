@@ -14,6 +14,8 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 ▶ **RESUMED `2026-12-02` — H-3 LANDED** (backend `a84d98bc0`, NOTE_Backend_To_Ui_Marksmanship_H3.md; merged via coordinator at `50a3d25469`; `AimedShot.ShotIndex` `1d01fc6307` too). Worker task 17: gizmo on ShotIndex · U-2 indicator table · the shot cue's `by` for the trainee (backend's grammar-gap note) · `tr-mk-debrief`, `tr-mk-debrief-holes`, `tr-mk-watch-replay`. The hourly self-wake-up stays DISABLED (user).
 
 ✅ **BATCH DONE `2026-12-02`** — every item passes its scenarios (U-1 `mk-targets-placed` · U-2 `tr-mk-debrief`, `tr-mk-debrief-holes` · U-3 `mk-gizmo-visibility` · U-4 `tr-watch-replay`, `tr-mk-watch-replay`); the rack pick built (§19a.3, `ea1e9732f0`). Report: REPORT_Ui_Marksmanship_Views.md. Queue: idle — waiting for a handoff.
+
+▶ **NEW BATCH `2026-12-02` — CE-4812 self-training in the Player** ([handoff](HANDOFF_Coordinator_To_UI_Player_Training_Station.md), dispatched `77ac662e16`). Small items done (`406b1f9ae8`: CE-4806 ticked; CE-6508 filed; CE-6507 joined to backend's CE-3517). 🔒 user APPROVED F-1…F-5; designed trainee §19a.4 (`db365b9f5b`): the flow on the server, moved to `Hrot.Training.Station`; `IStationDeploy`; `StationSession` / `RemoteTrainingStation` over two gameplay topics; the windowed cluster tier. Worker task 19 = step 1 (the move, no behaviour change).
 IN PROGRESS: [HANDOFF_Coordinator_To_UI_Marksmanship_Views.md](HANDOFF_Coordinator_To_UI_Marksmanship_Views.md) (dispatched `85ba2f638e`, taken
 `2026-12-02 08:20`, scope FROZEN at that sha) — U-1 CE-4806 (targets in 3-D) → U-3 CE-4807 + U-2 CE-4805 (need backend H-1, coordinator H-3) → U-4 CE-4808.
 
