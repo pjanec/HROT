@@ -1078,13 +1078,18 @@ Verified before folding:
 
 ### 18.3 Who writes and who replicates (TDR-8)
 
-| component | written by | when | recorded | replicated |
+| component | written by | when | recorded | replicated — ⚠ AS BUILT `2026-12-02` |
 |---|---|---|---|---|
-| `TraineeOf {traineeKey, checkIn, site, runId}` | ⭐ the deploy server (stations TST-4) | at the man's creation | ✓ | ✓ with the man |
-| `EpisodeTag` | the episode start; `MacroInsertion` copies it (TDR-2) | creation | ✓ | ✓ |
-| `EvaluationClose` | the instance's owner (the episode's node) | at close | ✓ | ✓ |
-| `EpisodeResult` | the same | at close | ✓ | ✓ |
-| `CabinOf {cabin}` | the deploy server | at the vehicle's creation | ✓ | ✓ |
+| `TraineeOf {traineeKey, checkIn, site, runId}` | ⭐ the deploy server (stations TST-4) | at the man's creation | ✓ | ⛔ designed ✓, **NOT BUILT** — no translator or descriptor |
+| `EpisodeTag` | the episode start; `MacroInsertion` copies it (TDR-2) | creation | ✓ | ⛔ designed ✓, **NOT BUILT** |
+| `EvaluationClose` | the instance's owner (the episode's node) | at close | ✓ | ⛔ brain-local by design (`EvaluationClose.cs:12-13`) — the ✓ was wrong |
+| `EpisodeResult` | the same | at close | ✓ | ⛔ not built |
+| `CabinOf {cabin}` | the deploy server | at the vehicle's creation | ✓ | ⛔ not built |
+
+⚠ **AS BUILT (ui's sweep, `2026-12-02`; re-checked by grep over `*Translator*` / `*Descriptor*`: none):** nothing in this table is on the wire. It does not matter while the station
+flow, the evaluation and the debrief run on the node that loaded the scenario (slice 1; ui's CE-4812 retargets to T-29's all-in-one trainee node). ⭐ The first
+feature that runs one of them on ANOTHER node must build the translators it needs — with `AimedShot`, tracked as [CE-3519](../../blueprints/Blueprint_Issues_Tracker.md).
+Also read by the station flow and not replicated: `DeployRole`, `SpawnArea` (`AttributeVocabulary.cs:82-86`), `DeviceInputBinding`.
 
 ## 19. The STORE — `ITrainingStore` and its JSON folder, READY-TO-BUILD *(CE-4716; plan stage 1)*
 
