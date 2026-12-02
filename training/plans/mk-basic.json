@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "id": "mk-basic",
+  "version": 1,
+  "name": "Marksmanship - basic course",
+  "recommend": {
+    "policy": "weakest-skill",
+    "rehearsalWhen": "ready",
+    "maxSuggestions": 3,
+    "staleDays": 21
+  },
+  "guided": false,
+  "parts": [
+    {
+      "id": "p1",
+      "name": "Level 1",
+      "unlock": {
+        "always": true
+      },
+      "steps": [
+        {
+          "id": "M-1",
+          "scenario": null,
+          "run": {
+            "scenario": "training/marksmanship/mk-grouping-25",
+            "episode": null,
+            "host": null,
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
+        },
+        {
+          "id": "M-2",
+          "scenario": null,
+          "run": {
+            "scenario": "training/marksmanship/mk-kd-100",
+            "episode": null,
+            "host": null,
+            "args": null
+          },
+          "unlock": {
+            "stepPassed": "M-1"
+          }
+        },
+        {
+          "id": "M-3",
+          "scenario": null,
+          "run": {
+            "scenario": "rehearsal/marksmanship/mk-basic-check",
+            "episode": null,
+            "host": null,
+            "args": null
+          },
+          "unlock": {
+            "anyOf": [
+              {
+                "proficiency": {
+                  "skillsOf": "M-2",
+                  "atLeast": "ready"
+                }
+              },
+              {
+                "released": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "p2",
+      "name": "Level 2",
+      "unlock": {
+        "levelHeld": {
+          "area": "marksmanship",
+          "level": 1
+        }
+      },
+      "steps": [
+        {
+          "id": "M-4",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "courses/mk-field-fire",
+            "host": "training/marksmanship/mk-field-fire",
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
+        },
+        {
+          "id": "M-5",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "courses/mk-positions",
+            "host": "training/marksmanship/mk-positions",
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
+        },
+        {
+          "id": "M-6",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "courses/mk-qualification",
+            "host": "rehearsal/marksmanship/mk-qualification",
+            "args": null
+          },
+          "unlock": {
+            "anyOf": [
+              {
+                "proficiency": {
+                  "skillsOf": "M-5",
+                  "atLeast": "ready"
+                }
+              },
+              {
+                "released": true
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

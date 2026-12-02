@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "Kind": "macro",
-    "description": "What: M-6 Qualification (CH-2, CE-4803; marksmanship design section 19): ONE controller (CourseDefinition, authored order, no shuffle) and eight full silhouettes at 50, 100, 150, 200, 250, 300, 100 and 200 m, each rising once for 6 s, the next 2 s after the previous is down; one round each. A site MemberEvaluation inserts the trainee's evaluation (macros/evaluation/marksmanship-m6): Hits against 8, the root passes at 0.75 - GO at SIX hits - Rounds and Reaction beside it. Judge: GO with six or more hits, NO-GO with fewer.",
+    "description": "What: M-6 Qualification (CH-2, CE-4803; marksmanship design section 19; a REHEARSAL since CH-3b): ONE controller (CourseDefinition, authored order, no shuffle) and eight full silhouettes at 50, 100, 150, 200, 250, 300, 100 and 200 m, each rising once for 6 s, the next 2 s after the previous is down; one round each. A site MemberEvaluation inserts the trainee's evaluation (macros/evaluation/marksmanship-m6): Hits against 8, the root passes at 0.75 - GO at SIX hits - Rounds and Reaction beside it. Judge: GO with six or more hits, NO-GO with fewer.",
     "Anchor": {
       "Position": [
         0,
@@ -32,7 +32,7 @@
       "version": 1,
       "area": "marksmanship",
       "level": 1,
-      "kind": "training"
+      "kind": "rehearsal"
     }
   },
   "entities": {

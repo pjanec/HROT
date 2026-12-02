@@ -1,0 +1,175 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: the evaluation of M-5 Positions (CH-3b): one Hits measure per block, each over its own face (the faces come in as params from the course), scored against two; the root passes at 0.5. Per-position steadiness waits for a stance record (not built).",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "subject",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "faceProne",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "faceKneeling",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "faceStanding",
+        "TypeId": "EntityLink"
+      }
+    ],
+    "Training": {
+      "schemaVersion": 1,
+      "root": "@Course",
+      "indicators": [
+        {
+          "id": "hits-prone",
+          "objective": "@HitsProne",
+          "skill": "marksmanship.accuracy",
+          "icon": "bullseye",
+          "unit": "hits",
+          "good": 2,
+          "bad": 0,
+          "hud": true
+        },
+        {
+          "id": "hits-kneeling",
+          "objective": "@HitsKneeling",
+          "skill": "marksmanship.accuracy",
+          "icon": "bullseye",
+          "unit": "hits",
+          "good": 2,
+          "bad": 0,
+          "hud": true
+        },
+        {
+          "id": "hits-standing",
+          "objective": "@HitsStanding",
+          "skill": "marksmanship.accuracy",
+          "icon": "bullseye",
+          "unit": "hits",
+          "good": 2,
+          "bad": 0,
+          "hud": true
+        },
+        {
+          "id": "rounds",
+          "objective": "@Rounds",
+          "skill": "marksmanship.accuracy",
+          "icon": "bullseye",
+          "unit": "rounds",
+          "good": 6,
+          "bad": 0,
+          "hud": true
+        }
+      ]
+    }
+  },
+  "entities": {
+    "f4c60000-0000-4000-8000-000000000030": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Course",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Course"
+      },
+      "Behavior": {
+        "Name": "WeightedMean",
+        "Params": "{\"common\": {\"title\": \"Course\", \"subject\": \"^subject\", \"parent\": \"^parent\"}, \"passScore\": 0.5}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c60000-0000-4000-8000-000000000031": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Hits prone",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "HitsProne"
+      },
+      "Behavior": {
+        "Name": "Hits",
+        "Params": "{\"common\": {\"title\": \"Hits prone\", \"subject\": \"^subject\", \"parent\": \"f4c60000-0000-4000-8000-000000000030\", \"scored\": true}, \"target\": 2, \"face\": \"^faceProne\"}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c60000-0000-4000-8000-000000000032": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Hits kneeling",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "HitsKneeling"
+      },
+      "Behavior": {
+        "Name": "Hits",
+        "Params": "{\"common\": {\"title\": \"Hits kneeling\", \"subject\": \"^subject\", \"parent\": \"f4c60000-0000-4000-8000-000000000030\", \"scored\": true}, \"target\": 2, \"face\": \"^faceKneeling\"}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c60000-0000-4000-8000-000000000033": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Hits standing",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "HitsStanding"
+      },
+      "Behavior": {
+        "Name": "Hits",
+        "Params": "{\"common\": {\"title\": \"Hits standing\", \"subject\": \"^subject\", \"parent\": \"f4c60000-0000-4000-8000-000000000030\", \"scored\": true}, \"target\": 2, \"face\": \"^faceStanding\"}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c60000-0000-4000-8000-000000000034": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Rounds",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Rounds"
+      },
+      "Behavior": {
+        "Name": "RoundsFired",
+        "Params": "{\"common\": {\"title\": \"Rounds\", \"subject\": \"^subject\", \"parent\": \"f4c60000-0000-4000-8000-000000000030\", \"scored\": false}, \"target\": 6}",
+        "Origin": "Superior"
+      }
+    }
+  }
+}

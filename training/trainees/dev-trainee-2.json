@@ -7,7 +7,8 @@
   "lastName": "Trainee 2",
   "unit": "dev",
   "plans": [
-    "nav-basic"
+    "nav-basic",
+    "mk-basic"
   ],
   "active": true,
   "dev": true,

@@ -104,7 +104,7 @@ M1_SHOTS = [[(r - 50, u + 10) for r, u in string] for string in (STRING_1, STRIN
 M2_SHOTS = [(0, 0), (20, 20), (-30, 10), (70, 0), (0, -80), (-60, 60), (120, 0), (-100, -90), (0, -170), (180, 0)]   # 10 10 10 9 9 9 8 8 7 7 = 87
 
 
-def macro(name, description, indicators, measures, rounds, rounds_title="Rounds"):
+def macro(name, description, indicators, measures, rounds, rounds_title="Rounds", pass_score=None, extra_params=()):
     """A per-step evaluation macro: a WeightedMean root, the measures, a Rounds measure and the trigger that ends the exercise once the rounds are fired (+1.5 s for the last to land)."""
     g = lambda n: f"f4c30000-0000-4000-8000-{n:012d}"
     root = g(1)
@@ -115,7 +115,7 @@ def macro(name, description, indicators, measures, rounds, rounds_title="Rounds"
         e["Behavior"] = {"Name": beh, "Params": json.dumps(params), "Origin": "Superior"}
         ents[g(n)] = e
     c = lambda title, scored=None: {"common": {**{"title": title, "subject": "^subject", "parent": root}, **({"scored": scored} if scored is not None else {})}}
-    add(1, "Course", "Course", "WeightedMean", {"common": {"title": "Course", "subject": "^subject", "parent": "^parent"}})
+    add(1, "Course", "Course", "WeightedMean", {"common": {"title": "Course", "subject": "^subject", "parent": "^parent"}, **({"passScore": pass_score} if pass_score else {})})
     n = 2
     for title, key, beh, extra, scored in measures:
         add(n, title, key, beh, {**c(title, scored), **extra}); n += 1
@@ -127,7 +127,7 @@ def macro(name, description, indicators, measures, rounds, rounds_title="Rounds"
                       "delay": 1.5, "do": [{"act": "EndExercise", "args": {"reason": "all rounds fired"}}]}), "Origin": "Superior"}}
     d = {"$meta": {"docType": "Hrot.Scenario", "schemaVersion": 1},
          "header": {"subsystemType": "Hrot.Scenario", "schemaVersion": "1.0", "Kind": "macro", "description": description, "Anchor": {"Position": [0, 0, 0], "Heading": 0},
-                    "Params": [{"Name": "subject", "TypeId": "EntityLink"}, {"Name": "parent", "TypeId": "EntityLink"}],
+                    "Params": [{"Name": "subject", "TypeId": "EntityLink"}, {"Name": "parent", "TypeId": "EntityLink"}] + [{"Name": n_, "TypeId": "EntityLink"} for n_ in extra_params],
                     "Training": {"schemaVersion": 1, "root": "@Course", "indicators": indicators}},
          "entities": ents}
     out = os.path.join(MACROS, name, "Default")
@@ -237,11 +237,11 @@ def marksmanship_steps():
                       M2_SHOTS, 100.0, 0.9975, ex2, 3.0, 40)   # MEASURED (bias-y over ten rounds aimed at the centre): at 100 m a round strikes 2.5 mm above the aim point (at 25 m 15.9 mm, hence AIM_Z0)
     write_step("mk-kd-100", sc2, ch2)
 
-    plan = {"schemaVersion": 1, "id": "mk-test", "version": 1, "name": "Marksmanship — test course (CH-1 / CH-3a)",
+    plan = {"schemaVersion": 1, "id": "mk-test", "version": 1, "name": "Marksmanship — test course (CH-1 / CH-3a / CH-3b)",
             "recommend": {"policy": "weakest-skill", "rehearsalWhen": "ready", "maxSuggestions": 3, "staleDays": 21}, "guided": False,
             "parts": [{"id": "p1", "name": "Level 1", "unlock": {"always": True}, "steps": [
                 {"id": sid, "scenario": None, "run": {"scenario": path, "episode": None, "host": None, "args": None}, "unlock": {"always": True}}
-                for sid, path in (("MK-0", "tests/mk-measures"), ("MK-1", "training/marksmanship/mk-grouping-25"), ("MK-2", "training/marksmanship/mk-kd-100"))]}]}
+                for sid, path in (("MK-0", "tests/mk-measures"), ("MK-1", "training/marksmanship/mk-grouping-25"), ("MK-2", "training/marksmanship/mk-kd-100"), ("MK-3", "rehearsal/marksmanship/mk-basic-check-nogo"))]}]}
     pp = os.path.join(os.path.dirname(ROOT), "..", "training", "plans", "mk-test.json")
     pp = os.path.normpath(os.path.join(os.path.dirname(os.path.dirname(ROOT)), "training", "plans", "mk-test.json"))
     with open(pp, "w", encoding="utf-8") as f:
@@ -385,16 +385,16 @@ def host_entities(lanes):
     return ents
 
 
-def host_scenario(description, lanes):
+def host_scenario(description, lanes, kind="training"):
     return {"$meta": {"docType": "Hrot.Scenario", "schemaVersion": 1},
             "header": {"subsystemType": "Hrot.Scenario", "schemaVersion": "1.0", "terrainName": "basic-desert", "description": description,
-                       "training": {"schemaVersion": 1, "version": 1, "area": "marksmanship", "level": 1, "kind": "training", "debrief": None, "role": "Trainee", "start": f"@{lanes[0][1]}", "evaluation": "@TraineeEvaluation", "timeLimitSeconds": 1800}},
+                       "training": {"schemaVersion": 1, "version": 1, "area": "marksmanship", "level": 1, "kind": kind, "debrief": None, "role": "Trainee", "start": f"@{lanes[0][1]}", "evaluation": "@TraineeEvaluation", "timeLimitSeconds": 1800}},
             "entities": host_entities(lanes)}
 
 
-def write_host(name, sc, ch):
-    ch["later"] = ["*Course controller"] + [f"*Target {r} m" for r in (50, 100, 150, 200, 250, 300)]   # the course's units are inserted by the episode start, during the run
-    d = os.path.join(SCN_TRAINING, name)
+def write_host(name, sc, ch, base=None, later=None):
+    ch["later"] = later or (["*Course controller"] + [f"*Target {r} m" for r in (50, 100, 150, 200, 250, 300)])   # the course's units are inserted by the episode start, during the run
+    d = os.path.join(base or SCN_TRAINING, name)
     os.makedirs(d, exist_ok=True)
     for fn, obj in (("scenario.json", sc), ("checks.json", ch)):
         with open(os.path.join(d, fn), "w", encoding="utf-8") as f:
@@ -468,7 +468,7 @@ def courses_main():
             "recommend": {"policy": "in-order", "rehearsalWhen": "ready", "maxSuggestions": 3, "staleDays": 21}, "guided": False,
             "parts": [{"id": "p1", "name": "Level 1", "unlock": {"always": True}, "steps": [
                 {"id": sid, "scenario": None, "run": {"scenario": None, "episode": course, "host": host, "args": None}, "unlock": {"always": True}}
-                for sid, course, host in (("M-4", "courses/mk-field-fire", "training/marksmanship/mk-field-fire"), ("M-6", "courses/mk-qualification", "training/marksmanship/mk-qualification"))]}]}
+                for sid, course, host in (("M-4", "courses/mk-field-fire", "training/marksmanship/mk-field-fire"), ("M-6", "courses/mk-qualification", "rehearsal/marksmanship/mk-qualification"))]}]}
     pp = os.path.join(os.path.dirname(os.path.dirname(ROOT)), "training", "plans", "mk-courses.json")
     with open(pp, "w", encoding="utf-8") as f:
         json.dump(plan, f, indent=2, ensure_ascii=False); f.write("\n")
@@ -479,9 +479,9 @@ def courses_main():
     # a range that appears twice stands 3 m to the right the second time: two silhouettes on ONE spot would be pushed apart by the placement solver (it spaces what it places)
     rowsq = [{"range": r, "start": ROW_START, "up": 6.0, "group": 0, "lat": 3.0 if i >= 6 else 0.0} for i, r in enumerate(rq)]
     course_macro("mk-qualification",
-                 "What: M-6 Qualification (CH-2, CE-4803; marksmanship design section 19): ONE controller (CourseDefinition, authored order, no shuffle) and eight full silhouettes at 50, 100, 150, 200, 250, 300, 100 and 200 m, each rising once for 6 s, the next 2 s after the previous is down; "
+                 "What: M-6 Qualification (CH-2, CE-4803; marksmanship design section 19; a REHEARSAL since CH-3b): ONE controller (CourseDefinition, authored order, no shuffle) and eight full silhouettes at 50, 100, 150, 200, 250, 300, 100 and 200 m, each rising once for 6 s, the next 2 s after the previous is down; "
                  "one round each. A site MemberEvaluation inserts the trainee's evaluation (macros/evaluation/marksmanship-m6): Hits against 8, the root passes at 0.75 - GO at SIX hits - Rounds and Reaction beside it. Judge: GO with six or more hits, NO-GO with fewer.",
-                 rowsq, False, 0, "macros/evaluation/marksmanship-m6", kind="training")
+                 rowsq, False, 0, "macros/evaluation/marksmanship-m6", kind="rehearsal")
     eval_macro("marksmanship-m6", "What: the evaluation of M-6 Qualification (CH-2): Hits (target 8, scored), Rounds fired (target 8) and the mean Reaction; the root passes at 0.75, i.e. six hits of eight is GO.", 8, 8, 0.75, True)
     orderq = list(range(len(rowsq)))
     patA = [True] * 7 + [False]                        # seven hits, the last exposure missed (it stays up: another lane's round may land on it)
@@ -503,7 +503,27 @@ def courses_main():
     dq = ("What: M-6 Qualification as an EPISODE (CH-2, CE-4803; marksmanship design section 19), rehearsed on one lane: the dev trainee is checked in at desk-01 with the rifle replica R-V01 on '@Start' (the site '@Lane1'); at 8 s the course courses/mk-qualification starts: eight full silhouettes at "
           "50 to 300 m rise once each for 6 s, the next 2 s after the previous is down; the scripted trainee (the test aim of B-1) fires one round at each and hits seven. After the eighth the course ENDS ITSELF (CloseInstance on Done). "
           "Judge: eight rounds, seven hits, the controller Done, one attempt whose verdict is GO (the root passes at six hits of eight). Check: scripts/scenario-regression.sh mk-qualification")
-    write_host("mk-qualification", host_scenario(dq, [lane1]), chq)
+    write_host("mk-qualification", host_scenario(dq, [lane1], kind="rehearsal"), chq, base=REHEARSAL)
+
+    # ── CH3-4: M-6 is a REHEARSAL; the NO-GO run: four hits of eight (alternating), below the six the root needs ───────────────────────────────────────────────────────────
+    patN = [True, False] * 4
+    tln, t_endn = lane_timeline(rowsq, orderq, patN, T_BEGIN + COURSE_LAG)
+    do = station_rows([(1, "desk-01", "dev-trainee-1", "DEV-001", "R-V01")])
+    do.append({"name": "c1 begin", "at": T_BEGIN, "episode": {"start": {"name": "c1", "course": "courses/mk-qualification", "at": "@Lane1"}}})
+    do += lane_rows(1, O1, tln, "")
+    exn = [{"name": "the check-in is accepted", "on": "training", "path": "refusal(ci).code", "op": "==", "value": None, "after": "ci", "atEnd": True},
+           {"name": "four rounds struck a face (a zone on the record; the four misses have none)", "on": "shot", "n": 4, "where": {"zone": ["!=", None]}, "after": "viewed"},
+           {"name": "the controller reports Done", "on": "field", "who": "*Course controller", "path": "CourseProgress.Done", "op": "==", "value": 1},
+           {"name": "the course ended itself: its episode reads Ended", "on": "training", "path": "episode(c1).phase", "op": "==", "value": "Ended"},
+           {"name": "the course made one attempt", "on": "training", "path": "trainee(dev-trainee-1).attempts", "op": "==", "value": 1, "after": "c1 begin", "atEnd": True},
+           {"name": "the attempt is NO-GO: four hits are below the six needed", "on": "training", "path": "trainee(dev-trainee-1).lastAttempt.outcome", "op": "==", "value": "noGo", "atEnd": True},
+           {"name": "rounds: eight", "on": "training", "path": lane_indicator("dev-trainee-1", "rounds", "value"), "op": "==", "value": 8, "atEnd": True},
+           {"name": "hits: four of eight", "on": "training", "path": lane_indicator("dev-trainee-1", "hits", "value"), "op": "==", "value": 4, "atEnd": True}]
+    chn = {"$doc": "docs/designs/training/DESIGN_Marksmanship_Training.md section 20 CH3-4 - mk-qualification-nogo (CH-3b, CE-4804). Generated by scripts/gen-marksmanship-scenarios.py. Live (an episode op needs a live cluster); no golden.",
+           "runFor": round(t_endn + 9, 1), "live": True, "do": do, "expect": exn}
+    dn = ("What: M-6 Qualification, the NO-GO run (CH-3b, CE-4804; marksmanship design section 20 CH3-4): the same rehearsal course as mk-qualification, but the scripted trainee hits only every second silhouette - four hits of eight. "
+          "Judge: eight rounds, four hits, the controller Done, one attempt whose verdict is NO-GO (the root passes at six hits). Check: scripts/scenario-regression.sh mk-qualification-nogo")
+    write_host("mk-qualification-nogo", host_scenario(dn, [lane1], kind="rehearsal"), chn, base=REHEARSAL)
 
     # ── two lanes: the same course at two sites, two episodes, two trainees ─────────────────────────────────────────────────────────────────────────────────────────────────────
     TB = 14.0   # the second trainee's man is standing by 12 s
@@ -580,6 +600,306 @@ def courses_main():
     return rows4, SEED4, T_BEGIN
 
 
+
+# ═══ CH-3b (CE-4804) — M-3 mk-basic-check (rehearsal), M-5 mk-positions, M-6 as a rehearsal, the PLAN mk-basic and tr-mk-plan ═════════════════════════════════════════════════════
+REHEARSAL = os.path.join(os.path.dirname(ROOT), "rehearsal", "marksmanship")
+PLANS = os.path.join(os.path.dirname(os.path.dirname(ROOT)), "training", "plans")
+TRAINEES = os.path.join(os.path.dirname(os.path.dirname(ROOT)), "training", "trainees")
+H7 = lambda n: f"f4c70000-0000-4000-8000-{n:012d}"      # the M-3 host scenario's entities
+
+
+def spread_mm(string):
+    """The extreme spread (largest centre-to-centre distance, mm) of a string of (right, up) offsets."""
+    best = 0.0
+    for i in range(len(string)):
+        for j in range(i + 1, len(string)):
+            best = max(best, ((string[i][0] - string[j][0]) ** 2 + (string[i][1] - string[j][1]) ** 2) ** 0.5)
+    return best
+
+
+M3_FACE_Y = {"A": EYE[1] + 1.5, "B": EYE[1] - 1.5}   # two round 10-ring faces 25 m ahead, 3 m apart (left and right of the lane): each string has its own
+M3_A = [(0, 0), (22, 8), (-12, 10), (8, -14), (14, 4)]                      # extreme spread ~36 mm
+M3_B_GO = [(5, 0), (-14, 12), (16, -10), (2, 14), (-6, -8)]                  # extreme spread ~32 mm
+M3_B_NOGO = [(0, 0), (40, 30), (-35, 20), (20, -35), (45, -5)]               # extreme spread ~90 mm
+M3_SIZE = 40                                                                 # the authored size (mm): both strings within it = GO
+
+
+def m3_host(description):
+    ents = {H7(1): {"TkbIdentity": {"TkbType": 8815}, "EntityInfo": {"Name": "Role Trainee", "ForceId": "Friend"}, "DeployRole": {"Side": "Friend", "PersonTkbType": 2017, "Name": "Trainee", "MaxCount": 4}},
+            H7(2): {"TkbIdentity": {"TkbType": 8814}, "EntityInfo": {"Name": "Start", "ForceId": "Friend"}, "RefKey": {"Value": "Start"},
+                    "SimTransform": {"Position": [EYE[0], EYE[1], 0], "Rotation": [0, 0, 0, 1]}, "SpawnArea": {"Side": "Friend", "FacingDeg": 0, "Mode": "Point"}},
+            H7(3): {"TkbIdentity": {"TkbType": 8860}, "EntityInfo": {"Name": "Trainee evaluation", "ForceId": "Friend"}, "RefKey": {"Value": "TraineeEvaluation"},
+                    "Behavior": {"Name": "MemberEvaluation", "Params": {"common": {"title": "Trainee evaluation"}, "library": "macros/evaluation/marksmanship-m3", "members": "trainees", "at": "self", "args": {"faceA": "@FaceA", "faceB": "@FaceB"}}, "Origin": "Superior"}}}
+    for n, k in ((5, "A"), (6, "B")):
+        ents[H7(n)] = {"SimTransform": {"Position": [FACE_X, M3_FACE_Y[k], 0], "Rotation": [0, 0, 1, 0]}, "TkbIdentity": {"TkbType": 2023}, "EntityInfo": {"Name": f"Face {k}", "ForceId": "Hostile"}, "RefKey": {"Value": f"Face{k}"}}
+    return {"$meta": {"docType": "Hrot.Scenario", "schemaVersion": 1},
+            "header": {"subsystemType": "Hrot.Scenario", "schemaVersion": "1.0", "terrainName": "basic-desert", "description": description,
+                       "training": {"schemaVersion": 1, "version": 1, "area": "marksmanship", "level": 1, "kind": "rehearsal", "debrief": None, "role": "Trainee", "start": "@Start", "evaluation": "@TraineeEvaluation", "timeLimitSeconds": 1800}},
+            "entities": ents}
+
+
+def m3_rows(strings):
+    """The scripted trainee's rows: string A at face A, string B at face B (the test aim at points ON each face's plane), one round every 1.5 s."""
+    rows = []; t = 7.5; n = 0
+    for face, string in strings:
+        for right, up in string:
+            n += 1
+            rows.append({"name": f"aim {n}", "at": round(t, 2), "control": {"station": 1, "aim": [EYE[0] + 25.0, round(M3_FACE_Y[face] - right / 1000.0, 4), round(AIM_Z0 + up / 1000.0, 4)]}})
+            rows.append({"name": f"press {n}", "at": round(t + 1.05, 2), "control": {"station": 1, "press": "TRIGGER"}})
+            t += 1.5
+        t += 2.0
+    return rows, t
+
+
+def ch3b_m3():
+    macro("marksmanship-m3",
+          "What: the evaluation of M-3 Basic check (CH-3b, CE-4804; a REHEARSAL): the trainee fires one string of five at face A and one of five at face B, 25 m; 'String A' / 'String B' are Dispersion measures over THEIR OWN face (extreme spread, mm, target 40), both scored; "
+          "the root passes at 0.95, so both strings within the size is GO and one wider is NO-GO. A trigger ends the exercise 1.5 s after the tenth round.",
+          [{"id": "group-a", "objective": "@GroupA", "skill": "marksmanship.grouping", "icon": "crosshairs", "unit": "mm", "good": M3_SIZE, "bad": 80, "hud": True},
+           {"id": "group-b", "objective": "@GroupB", "skill": "marksmanship.grouping", "icon": "crosshairs", "unit": "mm", "good": M3_SIZE, "bad": 80, "hud": True},
+           {"id": "rounds", "objective": "@Rounds", "skill": "marksmanship.accuracy", "icon": "bullseye", "unit": "rounds", "good": 10, "bad": 0, "hud": True}],
+          [("String A", "GroupA", "Dispersion", {"unit": "mm", "target": M3_SIZE, "face": "^faceA"}, True), ("String B", "GroupB", "Dispersion", {"unit": "mm", "target": M3_SIZE, "face": "^faceB"}, True)], 10, pass_score=0.95,
+          extra_params=("faceA", "faceB"))   # a macro's "@Key" is its OWN scenario's: the faces of the HOST come in as params, bound by the MemberEvaluation's args
+    for name, b_string, go in (("mk-basic-check", M3_B_GO, True), ("mk-basic-check-nogo", M3_B_NOGO, False)):
+        sa, sb = spread_mm(M3_A), spread_mm(b_string)
+        d = (f"What: M-3 Basic check (CH-3b, CE-4804; marksmanship design section 20 CH3-2), a REHEARSAL at 25 m with TWO faces and one string of five at each. Run by the host rows below as the dev trainee checked in with the rifle replica R-V01 through the test aim of B-1. "
+             f"String A's extreme spread is {sa:.0f} mm and string B's {sb:.0f} mm against the authored size of {M3_SIZE} mm: " + ("both within, so the attempt is GO and level 1 is held." if go else "string B is wider, so the attempt is NO-GO and no level is held.")
+             + f" Check: scripts/scenario-regression.sh {name}")
+        sc = m3_host(d)
+        do = [{"name": "bound", "at": 0, "training": {"station": {"n": 1, "id": "desk-01"}}},
+              {"name": "ci", "at": 1, "training": {"checkIn": {"station": "desk-01", "trainee": {"militaryId": "DEV-001"}, "replicas": ["R-V01"]}}},
+              {"name": "viewed", "at": 5.0, "view": {"station": 1, "source": "trainee:ci/device:1"}},
+              {"name": "single", "at": 6.0, "control": {"station": 1, "press": "MODE"}}]
+        if go:   # M-3 is a rehearsal the plan locks until M-2 is ready: the host releases it (an instructor's release), as the nav rehearsals' tests do
+            do.insert(0, {"name": "history", "at": 0.2, "training": {"history": {"trainee": "dev-trainee-1", "events": [{"kind": "release", "step": "M-3", "ago": "P3D"}]}}})
+        rows, t_end = m3_rows([("A", M3_A), ("B", b_string)])
+        do += rows
+        do.append({"name": "close", "at": round(t_end + 3.0, 1), "training": {"closeDebrief": True}})
+        step = "M-3" if go else "MK-3"
+        ex = [{"name": "ten rounds struck a face (a zone on the record)", "on": "shot", "n": 10, "where": {"zone": ["!=", None]}, "after": "viewed"},
+              row(f"the attempt is {step}'s", "lastAttempt.step", "==", step),
+              row("the attempt is " + ("a GO: both strings are within the size" if go else "a NO-GO: string B is wider than the size"), "lastAttempt.outcome", "==", "go" if go else "noGo")]
+        ex += band(f"group A: the extreme spread is {sa:.0f} mm", "group-a", sa, 2) + band(f"group B: the extreme spread is {sb:.0f} mm", "group-b", sb, 2)
+        ex += [row("level 1 Basic is " + ("held after the GO" if go else "NOT held after the NO-GO"), "trainee(dev-trainee-1).level(marksmanship)", "==", 1 if go else 0)]
+        if go:
+            ex += [row("level 2's M-4 is offered (open)", "trainee(dev-trainee-1).step(M-4).state", "==", "open")]
+        ch = {"$doc": f"docs/designs/training/DESIGN_Marksmanship_Training.md section 20 CH3-2 - {name} (CH-3b, CE-4804). Generated by scripts/gen-marksmanship-scenarios.py. Live (the station flow needs Live); no golden.",
+              "runFor": round(t_end + 14, 1), "live": True, "do": do, "expect": ex}
+        d_out = os.path.join(REHEARSAL, name)
+        os.makedirs(d_out, exist_ok=True)
+        for fn, obj in (("scenario.json", sc), ("checks.json", ch)):
+            with open(os.path.join(d_out, fn), "w", encoding="utf-8") as f:
+                json.dump(obj, f, indent=2, ensure_ascii=False); f.write("\n")
+        print("wrote", d_out)
+
+
+def write_json(path, obj):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(obj, f, indent=2, ensure_ascii=False); f.write("\n")
+    print("wrote", path)
+
+
+def ch3b_plan():
+    """The plan mk-basic: part p1 (always) M-1 / M-2 (after M-1's GO) / M-3 (rehearsal: proficiency of M-2 ready, or released); part p2 (level 1 held) M-4 / M-5 episodes, M-6 a rehearsal episode."""
+    step = lambda sid, run, unlock: {"id": sid, "scenario": None, "run": run, "unlock": unlock}
+    scn = lambda path: {"scenario": path, "episode": None, "host": None, "args": None}
+    epi = lambda course, host: {"scenario": None, "episode": course, "host": host, "args": None}
+    rehearsal_unlock = lambda prev: {"anyOf": [{"proficiency": {"skillsOf": prev, "atLeast": "ready"}}, {"released": True}]}
+    plan = {"schemaVersion": 1, "id": "mk-basic", "version": 1, "name": "Marksmanship - basic course",
+            "recommend": {"policy": "weakest-skill", "rehearsalWhen": "ready", "maxSuggestions": 3, "staleDays": 21}, "guided": False,
+            "parts": [{"id": "p1", "name": "Level 1", "unlock": {"always": True}, "steps": [
+                          step("M-1", scn("training/marksmanship/mk-grouping-25"), {"always": True}),
+                          step("M-2", scn("training/marksmanship/mk-kd-100"), {"stepPassed": "M-1"}),
+                          step("M-3", scn("rehearsal/marksmanship/mk-basic-check"), rehearsal_unlock("M-2"))]},
+                      {"id": "p2", "name": "Level 2", "unlock": {"levelHeld": {"area": "marksmanship", "level": 1}}, "steps": [
+                          step("M-4", epi("courses/mk-field-fire", "training/marksmanship/mk-field-fire"), {"always": True}),
+                          step("M-5", epi("courses/mk-positions", "training/marksmanship/mk-positions"), {"always": True}),
+                          step("M-6", epi("courses/mk-qualification", "rehearsal/marksmanship/mk-qualification"), rehearsal_unlock("M-5"))]}]}
+    write_json(os.path.join(PLANS, "mk-basic.json"), plan)
+    for i in (1, 2, 3):   # the dev trainees hold the plan
+        p = os.path.join(TRAINEES, f"dev-trainee-{i}.json")
+        d = json.load(open(p, encoding="utf-8"))
+        if "mk-basic" not in d["plans"]:
+            d["plans"].append("mk-basic")
+        write_json(p, d)
+
+
+
+# ═══ CH3-3: M-5 mk-positions - three blocks (prone, kneeling, standing), each block's face its own group, a cue Message at each block's start; the STANCE is set on cue by the scripted trainee (set StanceIntent) ═══
+POS_BLOCKS = [("prone", 150, "Prone", "PosProne"), ("kneeling", 100, "Crouched", "PosKneeling"), ("standing", 50, "Standing", "PosStanding")]   # StanceId has Standing / Crouched / Prone: kneeling IS Crouched
+
+
+def positions_macro():
+    """The course: one controller, one silhouette per block (exposed twice), a cue Message trigger at the start of each block, the course-over trigger and the site MemberEvaluation (the faces go to the evaluation as args)."""
+    F8 = lambda n: f"f4c80000-0000-4000-8000-{n:012d}"
+    ents = {}
+    rows = []
+    for k, (name, rng, stance, key) in enumerate(POS_BLOCKS):
+        ents[F8(10 + k)] = {"SimTransform": {"Position": [0, rng + 0.15, 0], "Rotation": [0, 0, -0.70710678, 0.70710678]}, "Health": {"Current": 100000, "Max": 100000}, "TkbIdentity": {"TkbType": 2024},
+                            "EntityInfo": {"Name": f"Face {name} {rng} m", "ForceId": "Hostile"}, "RefKey": {"Value": key}, "TargetMemory": {"Entries": []}, "TargetMechanism": {"Kind": 1, "FallsWhenHit": 1, "Count": 0}}
+        for _ in range(2):
+            rows.append({"Target": F8(10 + k), "Start": ROW_START, "Up": 8.0, "FallsWhenHit": True, "Group": 0})
+    ents[F8(1)] = {"TkbIdentity": {"TkbType": 8803}, "EntityInfo": {"Name": "Course controller", "ForceId": "Friend"}, "RefKey": {"Value": "Controller"},
+                   "CourseDefinition": {"Rows": rows, "Shuffle": False, "Seed": 0}, "CourseProgress": {}}
+    cue = lambda n, title, slot, text: (F8(n), {"TkbIdentity": {"TkbType": 8861}, "EntityInfo": {"Name": title, "ForceId": "Friend"},
+        "Behavior": {"Name": "Trigger", "Params": json.dumps({"common": {"title": title},
+            "when": {"$type": "OnEntity", "ref": F8(1), "predicate": {"$type": "PropertyMatch", "componentType": "CourseProgress", "propertyPath": "ActiveSlot", "operator": "Equals", "predicate": {"$type": "Numeric", "minValue": slot - 0.5, "maxValue": slot + 0.5}}},
+            "do": [{"act": "Message", "args": {"text": text, "seconds": 8}}]}), "Origin": "Superior"}})
+    for k, (name, rng, stance, key) in enumerate(POS_BLOCKS):
+        n, e = cue(2 + k, f"Block {k + 1} begins", 2 * k, f"Block {k + 1} of 3: {name.upper()} at {rng} m - take the position, two exposures")
+        ents[n] = e
+    ents[F8(5)] = {"TkbIdentity": {"TkbType": 8861}, "EntityInfo": {"Name": "Course over", "ForceId": "Friend"},
+                   "Behavior": {"Name": "Trigger", "Params": json.dumps({"common": {"title": "Course over"},
+                       "when": {"$type": "OnEntity", "ref": F8(1), "predicate": {"$type": "PropertyMatch", "componentType": "CourseProgress", "propertyPath": "Done", "operator": "Equals", "predicate": {"$type": "Numeric", "minValue": 0.5, "maxValue": 1.5}}},
+                       "delay": 1.0, "do": [{"act": "CloseInstance", "args": {}}]}), "Origin": "Superior"}}
+    ents[F8(6)] = {"TkbIdentity": {"TkbType": 8860}, "EntityInfo": {"Name": "Members", "ForceId": "Friend"}, "RefKey": {"Value": "Members"},
+                   "Behavior": {"Name": "MemberEvaluation", "Params": {"common": {"title": "Site members", "parent": "^parent"}, "library": "macros/evaluation/marksmanship-m5", "members": "site", "at": "self",
+                                "args": {"faceProne": "@PosProne", "faceKneeling": "@PosKneeling", "faceStanding": "@PosStanding"}}, "Origin": "Superior"}}
+    d = {"$meta": {"docType": "Hrot.Scenario", "schemaVersion": 1},
+         "header": {"subsystemType": "Hrot.Scenario", "schemaVersion": "1.0", "Kind": "macro",
+                    "description": "What: M-5 Positions (CH-3b, CE-4804; marksmanship design section 20 CH3-3): three blocks - PRONE at 150 m, KNEELING at 100 m, STANDING at 50 m - each with its own full silhouette exposed twice (8 s up, 2 s between, in the authored order), a cue Message trigger at the start of each block "
+                                   "('Block n of 3: ...', fired when the controller's active slot reaches the block's first exposure) and the course-over trigger. The site MemberEvaluation inserts the trainee's evaluation (macros/evaluation/marksmanship-m5): Hits per block, each over THAT block's face (passed as args). "
+                                   "Judge: the three block cues fire in order; hits per block are counted separately.",
+                    "Anchor": {"Position": [0, 0, 0], "Heading": 0}, "Params": [{"Name": "subject", "TypeId": "EntityLink"}, {"Name": "parent", "TypeId": "EntityLink"}],
+                    "training": {"scope": "episode", "schemaVersion": 1, "version": 1, "area": "marksmanship", "level": 2, "kind": "training"}},
+         "entities": ents}
+    out = os.path.join(COURSES, "mk-positions")
+    os.makedirs(out, exist_ok=True)
+    with open(os.path.join(out, "scenario.json"), "w", encoding="utf-8") as f:
+        json.dump(d, f, indent=2, ensure_ascii=False); f.write("\n")
+
+
+def positions_eval():
+    root = F6(30)
+    c = lambda title, scored: {"common": {"title": title, "subject": "^subject", "parent": root, "scored": scored}}
+    mk = lambda n, title, key, beh, params: (F6(30 + n), {"TkbIdentity": {"TkbType": 8860}, "EntityInfo": {"Name": title, "ForceId": "Friend"}, "RefKey": {"Value": key}, "Behavior": {"Name": beh, "Params": json.dumps(params), "Origin": "Superior"}})
+    pieces = [(root, {"TkbIdentity": {"TkbType": 8860}, "EntityInfo": {"Name": "Course", "ForceId": "Friend"}, "RefKey": {"Value": "Course"},
+                      "Behavior": {"Name": "WeightedMean", "Params": json.dumps({"common": {"title": "Course", "subject": "^subject", "parent": "^parent"}, "passScore": 0.5}), "Origin": "Superior"}})]
+    ind = []
+    for k, (name, rng, stance, key) in enumerate(POS_BLOCKS):
+        pieces.append(mk(1 + k, f"Hits {name}", f"Hits{name.capitalize()}", "Hits", {**c(f"Hits {name}", True), "target": 2, "face": "^face" + name.capitalize()}))
+        ind.append({"id": f"hits-{name}", "objective": f"@Hits{name.capitalize()}", "skill": "marksmanship.accuracy", "icon": "bullseye", "unit": "hits", "good": 2, "bad": 0, "hud": True})
+    pieces.append(mk(4, "Rounds", "Rounds", "RoundsFired", {**c("Rounds", False), "target": 6}))
+    ind.append({"id": "rounds", "objective": "@Rounds", "skill": "marksmanship.accuracy", "icon": "bullseye", "unit": "rounds", "good": 6, "bad": 0, "hud": True})
+    d = {"$meta": {"docType": "Hrot.Scenario", "schemaVersion": 1},
+         "header": {"subsystemType": "Hrot.Scenario", "schemaVersion": "1.0", "Kind": "macro",
+                    "description": "What: the evaluation of M-5 Positions (CH-3b): one Hits measure per block, each over its own face (the faces come in as params from the course), scored against two; the root passes at 0.5. Per-position steadiness waits for a stance record (not built).",
+                    "Anchor": {"Position": [0, 0, 0], "Heading": 0},
+                    "Params": [{"Name": "subject", "TypeId": "EntityLink"}, {"Name": "parent", "TypeId": "EntityLink"}] + [{"Name": "face" + name.capitalize(), "TypeId": "EntityLink"} for name, _, _, _ in POS_BLOCKS],
+                    "Training": {"schemaVersion": 1, "root": "@Course", "indicators": ind}},
+         "entities": dict(pieces)}
+    out = os.path.join(MACROS, "marksmanship-m5", "Default")
+    os.makedirs(out, exist_ok=True)
+    with open(os.path.join(out, "scenario.json"), "w", encoding="utf-8") as f:
+        json.dump(d, f, indent=2, ensure_ascii=False); f.write("\n")
+
+
+def ch3b_positions():
+    positions_macro(); positions_eval()
+    T_BEGIN = 8.0
+    rows = [{"range": rng, "start": ROW_START, "up": 8.0, "group": 0, "lat": 0.0} for (_, rng, _, _) in POS_BLOCKS for _ in range(2)]
+    pattern = [True, True, True, False, True, True]          # prone 2 of 2, kneeling 1 of 2, standing 2 of 2
+    tl, t_end = lane_timeline(rows, list(range(6)), pattern, T_BEGIN + COURSE_LAG)
+    lane1 = ("Lane1", "Start", (EYE[0], 40.0))
+    O1 = lane1[2]
+    do = station_rows([(1, "desk-01", "dev-trainee-1", "DEV-001", "R-V01")])
+    do = [d for d in do if d["name"] != "history 1"]   # station_rows' history hands him the mk-courses plan (M-4 / M-6 only); M-5 is mk-basic's
+    do.insert(0, {"name": "history", "at": 0.2, "training": {"history": {"trainee": "dev-trainee-1", "plan": {"id": "mk-basic-run-1", "from": "mk-basic"}, "attempts": [{"step": "M-3", "outcome": "go", "ago": "PT10M"}]}}})   # level 1 is held: the plan opens level 2 (M-5) for him
+    do.append({"name": "c1 begin", "at": T_BEGIN, "episode": {"start": {"name": "c1", "course": "courses/mk-positions", "at": "@Lane1"}}})
+    for k, (name, rng, stance, key) in enumerate(POS_BLOCKS):
+        at = round(tl[2 * k]["rise"] - 1.7, 2)               # the stance is taken in the gap before the block's first exposure (a stance change takes 0.35-0.8 s)
+        do.append({"name": f"stance {name}", "at": at, "set": {"who": "trainee:ci", "component": "StanceIntent", "patch": {"TargetStance": stance, "Version": k + 1}}})
+    do += lane_rows(1, O1, tl, "")
+    ex = [{"name": "the check-in is accepted", "on": "training", "path": "refusal(ci).code", "op": "==", "value": None, "after": "ci", "atEnd": True}]
+    for k, (name, rng, stance, key) in enumerate(POS_BLOCKS):
+        nxt = POS_BLOCKS[k + 1][0] if k + 1 < len(POS_BLOCKS) else None
+        win = {"after": f"stance {name}"} | ({"before": f"stance {nxt}"} if nxt else {})
+        ex.append({"name": f"block {k + 1} cue: its Message trigger fired once", "on": "field", "who": f"*Block {k + 1} begins", "path": "ObjectiveStatus.FireCount", "op": "==", "value": 1})
+        ex.append({"name": f"block {k + 1}: the trainee is {stance.upper()} ({name}) while it runs", "on": "field", "who": "trainee:ci", "path": "StanceStatus.CurrentStance", "op": "==", "value": stance, **win})
+    ex += [{"name": "the controller reports Done", "on": "field", "who": "*Course controller", "path": "CourseProgress.Done", "op": "==", "value": 1},
+           {"name": "the course ended itself: its episode reads Ended", "on": "training", "path": "episode(c1).phase", "op": "==", "value": "Ended"},
+           {"name": "the course made M-5's attempt", "on": "training", "path": "lastAttempt.step", "op": "==", "value": "M-5", "atEnd": True},
+           {"name": "rounds: six", "on": "training", "path": lane_indicator("dev-trainee-1", "rounds", "value"), "op": "==", "value": 6, "atEnd": True},
+           {"name": "prone block: two hits", "on": "training", "path": lane_indicator("dev-trainee-1", "hits-prone", "value"), "op": "==", "value": 2, "atEnd": True},
+           {"name": "kneeling block: ONE hit (its second round missed)", "on": "training", "path": lane_indicator("dev-trainee-1", "hits-kneeling", "value"), "op": "==", "value": 1, "atEnd": True},
+           {"name": "standing block: two hits", "on": "training", "path": lane_indicator("dev-trainee-1", "hits-standing", "value"), "op": "==", "value": 2, "atEnd": True}]
+    ch = {"$doc": "docs/designs/training/DESIGN_Marksmanship_Training.md section 20 CH3-3 - mk-positions (CH-3b, CE-4804). Generated by scripts/gen-marksmanship-scenarios.py. Live (an episode op needs a live cluster); no golden.",
+          "runFor": round(t_end + 25, 1), "live": True, "do": do, "expect": ex}
+    d = ("What: M-5 Positions as an EPISODE (CH-3b, CE-4804; marksmanship design section 20 CH3-3): the dev trainee is checked in at desk-01 with the rifle replica R-V01 on '@Start' (the site '@Lane1'); at 8 s the course courses/mk-positions starts: three blocks of two exposures - PRONE at 150 m, KNEELING at 100 m, STANDING at 50 m - "
+         "each block opened by a cue Message. The scripted trainee takes each stance on cue (the host rows set the carrier's StanceIntent: Prone, Crouched = kneeling, Standing) and fires one round per exposure with the test aim of B-1: prone 2 of 2, kneeling 1 of 2, standing 2 of 2. "
+         "Judge: each block's cue fires, the stance reads as set while the block runs, hits are counted PER BLOCK (2, 1, 2), rounds 6, the course ends itself. Check: scripts/scenario-regression.sh mk-positions")
+    write_host("mk-positions", host_scenario(d, [lane1]), ch, later=["*Course controller", "*Block 1 begins", "*Block 2 begins", "*Block 3 begins"])
+
+
+
+# ═══ CH3-5: tr-mk-plan - the plan's rules through the station flow, in the shape of tr-nav-level-unlock / tr-nav-retraining-gate / tr-nav-nogo-cooldown (injected history, then the flow) ═══════════════
+TESTS = os.path.join(os.path.dirname(ROOT), "tests")
+
+
+def plan_host(description):
+    return {"$meta": {"docType": "Hrot.Scenario", "schemaVersion": 1},
+            "header": {"subsystemType": "Hrot.Scenario", "schemaVersion": "1.0", "terrainName": "basic-desert", "description": description},
+            "entities": {}}
+
+
+def write_test(name, description, checks):
+    d = os.path.join(TESTS, name)
+    write_json(os.path.join(d, "scenario.json"), plan_host(description))
+    write_json(os.path.join(d, "checks.json"), checks)
+
+
+def ch3b_plan_tests():
+    A, B = "dev-trainee-1", "dev-trainee-2"
+    tr = lambda name, at, **kw: {"name": name, "at": at, "training": kw}
+    hist = lambda name, at, who, events=None, attempts=None: tr(name, at, history={"trainee": who, **({"events": events} if events else {}), **({"attempts": attempts} if attempts else {})})
+    login = [tr("bind", 0.5, station={"n": 1, "id": "desk-01"}), tr("log in", 1.0, login={"militaryId": "DEV-001", "pin": "000000"})]
+    st = lambda who, step: f"trainee({who}).step({step}).state"
+    ex = lambda name, path, value, **w: {"name": name, "on": "training", "path": path, "op": "==", "value": value, **w}
+    release = {"kind": "release", "step": "M-3", "ago": "P3D"}
+
+    # ① M-1 GO => M-2 offered; M-3 GO => level 1 held => level 2 (M-4, M-5) open
+    do = [hist("history first go", 0.2, A, attempts=[{"step": "M-1", "outcome": "go", "ago": "PT3H"}])] + login + [
+        tr("choose the second step", 5.0, choose="M-2"), tr("back", 8.0, back=True),
+        hist("history third go", 11.0, A, attempts=[{"step": "M-3", "outcome": "go", "ago": "PT10M"}])]
+    rows = [ex("M-2 is open after M-1's GO", st(A, "M-2"), "open", before="history third go"),
+            ex("M-2 is LOCKED for a trainee with no GO", st(B, "M-2"), "locked", atEnd=True),
+            ex("the station offers M-2: its briefing opens", "flow(1).state", "briefing", after="choose the second step", before="back"),
+            ex("no level is held before the M-3 GO", f"trainee({A}).level(marksmanship)", 0, before="history third go"),
+            ex("level 2 (M-4) is locked before the M-3 GO", st(A, "M-4"), "locked", before="history third go"),
+            ex("the M-3 GO holds level 1", f"trainee({A}).level(marksmanship)", 1, after="history third go", atEnd=True),
+            ex("level 2's M-4 is open", st(A, "M-4"), "open", after="history third go", atEnd=True),
+            ex("level 2's M-5 is open", st(A, "M-5"), "open", after="history third go", atEnd=True)]
+    write_test("tr-mk-plan-unlock", "What: the marksmanship plan's unlocks (CH-3b, CE-4804; design section 20 CH3-5; DESIGN_Training_Data_And_Rules 35). History: dev-trainee-1 has a GO on M-1. Judge: M-2 is open for him and its briefing opens at the station, locked for a trainee with no GO; level 2 is locked until a rehearsal GO on M-3 "
+               "is recorded, then level 1 is held and M-4 / M-5 are open. No golden: the flow is live, so the expect rows are the verdict. Check: scripts/scenario-regression.sh tr-mk-plan-unlock",
+               {"$doc": "docs/designs/training/DESIGN_Marksmanship_Training.md section 20 CH3-5 - tr-mk-plan-unlock (CH-3b, CE-4804). Generated by scripts/gen-marksmanship-scenarios.py. Live.", "runFor": 30, "live": True, "do": do, "expect": rows})
+
+    # ② M-3 NO-GO => refused until the owed training runs are done (tr-nav-retraining-gate's rule)
+    do = [hist("history", 0.2, A, events=[release], attempts=[{"step": "M-3", "outcome": "noGo", "ago": "PT25H"}, {"step": "M-1", "outcome": "go", "ago": "PT20H"}]),
+          hist("history two", 0.3, B, events=[release], attempts=[{"step": "M-3", "outcome": "noGo", "ago": "PT25H"}])] + login + [
+        tr("try M-3 (one run owed)", 5.0, choose="M-3"), tr("start M-3 (one run owed)", 9.0, start=True), tr("back", 12.0, back=True),
+        hist("history second run", 13.0, A, attempts=[{"step": "M-2", "outcome": "go", "ago": "PT10H"}]),
+        tr("try M-3 (none owed)", 17.0, choose="M-3"), tr("start M-3 (none owed)", 21.0, start=True)]
+    rows = [ex("two runs owed: M-3 is gated (the other trainee)", st(B, "M-3"), "gated", atEnd=True),
+            ex("one run owed: refused with its sentence", "flow(1).refusal.reason", "1 more training run", after="start M-3 (one run owed)", before="back"),
+            ex("the code is rehearsalGated", "flow(1).refusal.code", "rehearsalGated", after="start M-3 (one run owed)", before="back"),
+            {"name": "accepted after the second run: the flow loads M-3", "on": "training", "path": "flow(1).state", "op": "in", "value": ["loading", "waitingLive", "spawning", "running"], "after": "start M-3 (none owed)"},
+            {"name": "no refusal is left after the acceptance", "on": "training", "path": "flow(1).refusal.code", "op": "==", "value": None, "after": "start M-3 (none owed)", "atEnd": True}]
+    write_test("tr-mk-plan-retraining", "What: the retraining gate on the marksmanship plan (CH-3b, CE-4804; design section 20 CH3-5; the shape of tr-nav-retraining-gate). History: M-3 released, then failed 25 h ago, and (dev-trainee-1) one level-1 training run 20 h ago - one run owed; dev-trainee-2 has only the no-go - two owed. "
+               "Judge: dev-trainee-2's M-3 reads gated; dev-trainee-1's start of M-3 is refused with '1 more training run' and the code rehearsalGated; after a second training run is recorded the same start is accepted and the flow loads the rehearsal. Check: scripts/scenario-regression.sh tr-mk-plan-retraining",
+               {"$doc": "docs/designs/training/DESIGN_Marksmanship_Training.md section 20 CH3-5 - tr-mk-plan-retraining (CH-3b, CE-4804). Generated by scripts/gen-marksmanship-scenarios.py. Live.", "runFor": 70, "live": True, "do": do, "expect": rows})
+
+    # ③ M-3 NO-GO 2 h ago => refused: the cool-down AND the owed runs
+    do = [hist("history", 0.2, A, events=[release], attempts=[{"step": "M-3", "outcome": "noGo", "ago": "PT2H"}])] + login + [
+        tr("choose the check", 5.0, choose="M-3"), tr("start the check", 9.0, start=True)]
+    rows = [ex("the start is refused rehearsalGated", "flow(1).refusal.code", "rehearsalGated", after="start the check", atEnd=True),
+            ex("the reason names the 24 h cool-down and the owed runs", "flow(1).refusal.reason", "rehearsal opens in 22 h · 2 more training runs", after="start the check", atEnd=True),
+            {"name": "no run starts after the refusal", "never": {"on": "training", "path": "flow(1).state", "op": "in", "value": ["loading", "waitingLive", "spawning", "running"]}, "after": "start the check"}]
+    write_test("tr-mk-plan-nogo-cooldown", "What: a fresh M-3 NO-GO closes the rehearsal for 24 h and owes two training runs (CH-3b, CE-4804; design section 20 CH3-5; the shape of tr-nav-nogo-cooldown). History: M-3 released, then failed 2 h ago. "
+               "Judge: the start of M-3 is refused with the code rehearsalGated and the sentence 'rehearsal opens in 22 h · 2 more training runs'; no run starts. Check: scripts/scenario-regression.sh tr-mk-plan-nogo-cooldown",
+               {"$doc": "docs/designs/training/DESIGN_Marksmanship_Training.md section 20 CH3-5 - tr-mk-plan-nogo-cooldown (CH-3b, CE-4804). Generated by scripts/gen-marksmanship-scenarios.py. Live.", "runFor": 20, "live": True, "do": do, "expect": rows})
+
+
 def main():
     d = os.path.join(ROOT, "mk-measures")
     os.makedirs(d, exist_ok=True)
@@ -590,6 +910,10 @@ def main():
     print("wrote", d)
     marksmanship_steps()
     courses_main()
+    ch3b_m3()
+    ch3b_positions()
+    ch3b_plan()
+    ch3b_plan_tests()
 
 
 main()

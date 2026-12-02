@@ -37,7 +37,7 @@
           "run": {
             "scenario": null,
             "episode": "courses/mk-qualification",
-            "host": "training/marksmanship/mk-qualification",
+            "host": "rehearsal/marksmanship/mk-qualification",
             "args": null
           },
           "unlock": {

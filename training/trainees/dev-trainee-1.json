@@ -8,7 +8,8 @@
   "unit": "dev",
   "plans": [
     "nav-basic",
-    "mk-test"
+    "mk-test",
+    "mk-basic"
   ],
   "active": true,
   "dev": true,

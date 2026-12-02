@@ -1,0 +1,149 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "basic-desert",
+    "description": "What: M-3 Basic check (CH-3b, CE-4804; marksmanship design section 20 CH3-2), a REHEARSAL at 25 m with TWO faces and one string of five at each. Run by the host rows below as the dev trainee checked in with the rifle replica R-V01 through the test aim of B-1. String A's extreme spread is 34 mm and string B's 37 mm against the authored size of 40 mm: both within, so the attempt is GO and level 1 is held. Check: scripts/scenario-regression.sh mk-basic-check",
+    "training": {
+      "schemaVersion": 1,
+      "version": 1,
+      "area": "marksmanship",
+      "level": 1,
+      "kind": "rehearsal",
+      "debrief": null,
+      "role": "Trainee",
+      "start": "@Start",
+      "evaluation": "@TraineeEvaluation",
+      "timeLimitSeconds": 1800
+    }
+  },
+  "entities": {
+    "f4c70000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8815
+      },
+      "EntityInfo": {
+        "Name": "Role Trainee",
+        "ForceId": "Friend"
+      },
+      "DeployRole": {
+        "Side": "Friend",
+        "PersonTkbType": 2017,
+        "Name": "Trainee",
+        "MaxCount": 4
+      }
+    },
+    "f4c70000-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8814
+      },
+      "EntityInfo": {
+        "Name": "Start",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Start"
+      },
+      "SimTransform": {
+        "Position": [
+          80.0,
+          100.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "SpawnArea": {
+        "Side": "Friend",
+        "FacingDeg": 0,
+        "Mode": "Point"
+      }
+    },
+    "f4c70000-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Trainee evaluation",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "TraineeEvaluation"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Trainee evaluation"
+          },
+          "library": "macros/evaluation/marksmanship-m3",
+          "members": "trainees",
+          "at": "self",
+          "args": {
+            "faceA": "@FaceA",
+            "faceB": "@FaceB"
+          }
+        },
+        "Origin": "Superior"
+      }
+    },
+    "f4c70000-0000-4000-8000-000000000005": {
+      "SimTransform": {
+        "Position": [
+          105.15,
+          101.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          1,
+          0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2023
+      },
+      "EntityInfo": {
+        "Name": "Face A",
+        "ForceId": "Hostile"
+      },
+      "RefKey": {
+        "Value": "FaceA"
+      }
+    },
+    "f4c70000-0000-4000-8000-000000000006": {
+      "SimTransform": {
+        "Position": [
+          105.15,
+          98.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          1,
+          0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2023
+      },
+      "EntityInfo": {
+        "Name": "Face B",
+        "ForceId": "Hostile"
+      },
+      "RefKey": {
+        "Value": "FaceB"
+      }
+    }
+  }
+}

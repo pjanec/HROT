@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "mk-test",
   "version": 1,
-  "name": "Marksmanship — test course (CH-1 / CH-3a)",
+  "name": "Marksmanship — test course (CH-1 / CH-3a / CH-3b)",
   "recommend": {
     "policy": "weakest-skill",
     "rehearsalWhen": "ready",
@@ -49,6 +49,19 @@
           "scenario": null,
           "run": {
             "scenario": "training/marksmanship/mk-kd-100",
+            "episode": null,
+            "host": null,
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
+        },
+        {
+          "id": "MK-3",
+          "scenario": null,
+          "run": {
+            "scenario": "rehearsal/marksmanship/mk-basic-check-nogo",
             "episode": null,
             "host": null,
             "args": null
