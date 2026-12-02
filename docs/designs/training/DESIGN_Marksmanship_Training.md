@@ -1050,7 +1050,7 @@ mechanism's FIRST TICK** (stored as `Origin`) — the editor's run-start is not 
 the moment it writes it** (or sets `Origin`) · the scenario's "down within 0.2 s" is judged in a 0.6 s window (the field cue samples every 0.25 s); the rail pins the
 same-frame lowering · a LOWERED face is skipped by the miss search, so a round fired at it makes no record.
 
-## 18. CH-1 — the MEASURES over `AimedShot` *(backend, `2026-12-02`, CE-4800; T-35, T-77, T-85; build-state: READY-TO-BUILD)*
+## 18. CH-1 — the MEASURES over `AimedShot` *(backend, `2026-12-02`, CE-4800; T-35, T-77, T-85; build-state: BUILT — §18.1)*
 
 **INVENTORY** *(at `backend@5a11aa6ee`; an `Explore` sweep + reads; ⚠ coverage not checkable)*: a measure is a behaviour on an objective entity
 (`ObjectiveHost.Enter(..., ObjectiveRole.Measure)`, `ObjectiveStatus.Value / Target / Score`; the template `ArcheryScoreBehavior.cs`, the event-based `HitRatio`
@@ -1113,6 +1113,17 @@ sequenceDiagram
 **Proof — `mk-measures`** (the station flow: a trainee with the rifle replica, a round 10-ring at 25 m, two strings of 5 by the test aim at offsets whose extreme
 spread is 57 mm and whose mean point is 30 mm right, 0 up) ⇒ `indicator(group).value` 57 ± 2 · `bias-x` +30 ± 2 · `bias-y` 0 ± 2 · `score` = the authored rings ·
 the run also under cs-CZ · rails per measure on fixed record sets, 0 B per tick, the declared read under `HROT_READ_CHECK=1`.
+
+### 18.1 AS BUILT *(`2026-12-02`, `0b5be3195`)*
+
+| | as built | deviation / note |
+|---|---|---|
+| reader | `Hrot.AI.Behaviors/Brains/Objectives/MarksmanshipEvidence.cs` — `Collect(world, subject, since, lastN, face)` → oldest-first span of copied `Shot`s (per-thread buffers, ≤ `MaxShots` 256); `ExtremeSpreadMm` (all pairs) | ⚠ the span is the thread's scratch: valid until the next `Collect` on that thread |
+| measures | `MarksmanshipMeasures.cs` — `TargetScore` · `Dispersion` (`unit: moa` by the HORIZONTAL range `Start` → the face's `SimTransform`) · `MissBias` · `ReactionTime`; no evidence ⇒ Score 0 | the reason string is rebuilt only when the number changes; the 0 B rail covers the reader + spread, not the whole measure tick |
+| declared read | `AimedShot` a stable brain read (`BrainReads.cs`) | — |
+| macro / area / plan | `macros/evaluation/marksmanship/Default` (no `face` ⇒ any face) · area `marksmanship` · test plan `training/plans/mk-test.json` (step MK-1, in `dev-trainee-1`) | the test plan is a fixture; CH-3 owns the real plan |
+| grammar | `trainee(<key>).lastAttempt.indicator(<id>).value` / `.state` (`TrainingCue`, `TrainingPath.Forms`; `DESIGN_Scenario_Regression.md`) | — |
+| proof | `mk-measures` (`basic-desert` at (80,100); written by `scripts/gen-marksmanship-scenarios.py`; LIVE, no golden, `closeDebrief` at 37 s — the attempt is saved on the close): group 57.0 · bias-x +30.0 · bias-y 0.0 · score 99 (the 59 mm round cuts ring 9 by the bullet's edge) — PASS, also under cs-CZ · rails `ScenarioRulesTests.Marksmanship.cs` 6/6 under the parallel checks, red-proved | ⚠ the shot row cannot name `by` (unit names only — ui grammar gap, as `tr-device-magazine`) |
 
 ## 19. CH-2 — LANES and COURSES as macros run as EPISODES, built on what exists *(backend, `2026-12-02`, CE-4803; T-87, T-89, T-101, T-113, T-115, T-116; build-state: READY-TO-BUILD)*
 
