@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Text.Json;
 using Fdp.Core;
+using Fdp.ModuleHost.Abstractions;
 using Fdp.Toolkit.Replication;
 using Fdp.Toolkit.Scenario;
 using Fdp.Toolkit.ScenarioRules;
@@ -60,5 +62,36 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
 
         /// <summary>⭐ CE-4776 — true for the args of a MEMBER instance (<c>MemberEvaluation</c> writes BOTH reserved keys, <c>subject</c> and <c>parent</c>); a course instance never carries both.</summary>
         public static bool IsMemberArgs(string argsJson) => ArgOf(argsJson, "subject") is not null && ArgOf(argsJson, "parent") is not null;
+
+        /// <summary>⭐ CE-4776 / CH-2 (CE-4803) — <paramref name="e"/> is a per-trainee MEMBER evaluation instance (not a course): the ONE test the course stop, the removal and the close-by-rule share.</summary>
+        public static bool IsMemberInstance(EntityRepository world, Entity e) =>
+            world.HasManagedComponent<MacroInstance>(e) && IsMemberArgs(((ISimulationView)world).GetManagedComponentRO<MacroInstance>(e).ArgsJson);
+
+        /// <summary>⭐ The episode's per-trainee MEMBER instances — the tagged <c>MacroInstance</c>s whose args are a member's (they are inserted by the course's <c>MemberEvaluation</c> and carry the course's tag, NOT nested in it).
+        /// Appended to <paramref name="into"/> (a new list when null) and returned. Not a hot path.</summary>
+        public static List<Entity> EpisodeMembers(EntityRepository world, EpisodeId episode, List<Entity>? into = null)
+        {
+            var list = into ?? new List<Entity>();
+            if (!world.IsComponentTypeRegistered<EpisodeTag>()) return list;
+            foreach (var e in world.Query().With<EpisodeTag>().WithLifecycle(EntityLifecycle.All).Build())
+                if (world.GetComponentRO<EpisodeTag>(e).EpisodeId == episode && IsMemberInstance(world, e)) list.Add(e);
+            return list;
+        }
+
+        /// <summary>
+        /// ⭐ CH-2 (CE-4803 CH2-3; the course stop's step one, CE-4776) — closes every MEMBER instance of <paramref name="episode"/> beside its course, skipping one already Closing or Ended; returns how many it closed.
+        /// The ONE implementation: the course STOP (<c>CgfEpisodeLoadHandler.CloseThenRemove</c>) and the course's own close (<c>RuleRequest.Close</c> asked of a COURSE instance, the <c>CloseInstance</c> verb) both call it.
+        /// </summary>
+        public static int CloseEpisodeMembers(EntityRepository world, EpisodeId episode, SimInstant at, string reason, List<int>? affected = null)
+        {
+            int closed = 0;
+            foreach (var member in EpisodeMembers(world, episode))
+            {
+                if (world.HasComponent<EvaluationClose>(member) && world.GetComponentRO<EvaluationClose>(member).Phase != ExercisePhase.Running) continue;
+                InstanceClose.Close(world, member, at, reason, affected);
+                closed++;
+            }
+            return closed;
+        }
     }
 }

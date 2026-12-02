@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "basic-desert",
-    "description": "What: a COURSE SWAP (CH-2, CE-4803; marksmanship design section 19 CH2-4; data-and-rules section 42): one trainee on one lane. Course 1 (courses/mk-field-fire) starts at 8 s, he fires three rounds (two hits) and it is stopped (the two-step stop: closing, then ended, its targets removed); 9 s later course 2 (courses/mk-qualification) starts on the SAME lane and he fires eight rounds (seven hits). Judge: course 1's attempt counts three rounds and two hits, course 2's eight and seven - neither carries the other's shots; two attempts, the second GO. Check: scripts/scenario-regression.sh mk-course-swap",
+    "description": "What: a COURSE SWAP (CH-2, CE-4803; marksmanship design section 19 CH2-4; data-and-rules section 42): one trainee on one lane. Course 1 (courses/mk-field-fire) starts at 8 s, he fires three rounds (two hits) and it is stopped (the two-step stop: closing, then ended, its targets removed); 9 s later course 2 (courses/mk-qualification) starts on the SAME lane and he fires eight rounds (seven hits) and course 2 ends itself (CloseInstance on Done). Judge: course 1's attempt counts three rounds and two hits, course 2's eight and seven - neither carries the other's shots; two attempts, the second GO. Check: scripts/scenario-regression.sh mk-course-swap",
     "training": {
       "schemaVersion": 1,
       "version": 1,

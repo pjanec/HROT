@@ -162,6 +162,10 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             {
                 var affected = new List<int>();
                 InstanceClose.Close(w, instance, (SimInstant)now, reason, affected);
+                // ⭐ CH-2 (CE-4803 CH2-3, CE-4776) — a COURSE instance (it carries the episode's tag and is NOT itself a member) closes the episode's per-trainee MEMBER instances beside it, exactly as the course stop does: they are inserted with
+                //   the tag only, not nested. ⛔ A MEMBER also carries the tag: closing ONE trainee's evaluation must never close the others' (the guard).
+                if (w.IsComponentTypeRegistered<EpisodeTag>() && w.HasComponent<EpisodeTag>(instance) && !TraineeEvaluation.IsMemberInstance(w, instance))
+                    TraineeEvaluation.CloseEpisodeMembers(w, w.GetComponentRO<EpisodeTag>(instance).EpisodeId, (SimInstant)now, reason, affected);
                 var rules = RuleTree.Of(w).All;   // wake every rule of a closed instance: a sleeping rule would take its close rule only at its next sample
                 for (int i = 0; i < rules.Count; i++)
                 {

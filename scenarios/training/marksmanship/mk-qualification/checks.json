@@ -227,15 +227,6 @@
         "station": 1,
         "press": "TRIGGER"
       }
-    },
-    {
-      "name": "c1 halt",
-      "at": 44.7,
-      "episode": {
-        "stop": {
-          "name": "c1"
-        }
-      }
     }
   ],
   "expect": [
@@ -266,8 +257,14 @@
       "who": "*Course controller",
       "path": "CourseProgress.Done",
       "op": "==",
-      "value": 1,
-      "before": "c1 halt"
+      "value": 1
+    },
+    {
+      "name": "the course ended itself: its episode reads Ended",
+      "on": "training",
+      "path": "episode(c1).phase",
+      "op": "==",
+      "value": "Ended"
     },
     {
       "name": "the course made one attempt",
@@ -275,7 +272,7 @@
       "path": "trainee(dev-trainee-1).attempts",
       "op": "==",
       "value": 1,
-      "after": "c1 halt",
+      "after": "c1 begin",
       "atEnd": true
     },
     {

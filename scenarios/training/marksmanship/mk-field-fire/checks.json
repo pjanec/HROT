@@ -187,15 +187,6 @@
         "station": 1,
         "press": "TRIGGER"
       }
-    },
-    {
-      "name": "c1 halt",
-      "at": 45.8,
-      "episode": {
-        "stop": {
-          "name": "c1"
-        }
-      }
     }
   ],
   "expect": [
@@ -226,8 +217,7 @@
       "who": "*Course controller",
       "path": "CourseProgress.Done",
       "op": "==",
-      "value": 1,
-      "before": "c1 halt"
+      "value": 1
     },
     {
       "name": "the 50 m silhouette rose once and is down again",
@@ -242,8 +232,7 @@
           "op": "==",
           "value": 0
         }
-      ],
-      "before": "c1 halt"
+      ]
     },
     {
       "name": "the 50 m silhouette never rose twice",
@@ -268,8 +257,7 @@
           "op": "==",
           "value": 0
         }
-      ],
-      "before": "c1 halt"
+      ]
     },
     {
       "name": "the 100 m silhouette never rose twice",
@@ -294,8 +282,7 @@
           "op": "==",
           "value": 0
         }
-      ],
-      "before": "c1 halt"
+      ]
     },
     {
       "name": "the 150 m silhouette never rose twice",
@@ -320,8 +307,7 @@
           "op": "==",
           "value": 0
         }
-      ],
-      "before": "c1 halt"
+      ]
     },
     {
       "name": "the 200 m silhouette never rose twice",
@@ -346,8 +332,7 @@
           "op": "==",
           "value": 0
         }
-      ],
-      "before": "c1 halt"
+      ]
     },
     {
       "name": "the 250 m silhouette never rose twice",
@@ -372,8 +357,7 @@
           "op": "==",
           "value": 0
         }
-      ],
-      "before": "c1 halt"
+      ]
     },
     {
       "name": "the 300 m silhouette never rose twice",
@@ -386,12 +370,19 @@
       }
     },
     {
+      "name": "the course ended itself: its episode reads Ended",
+      "on": "training",
+      "path": "episode(c1).phase",
+      "op": "==",
+      "value": "Ended"
+    },
+    {
       "name": "the course made one attempt",
       "on": "training",
       "path": "trainee(dev-trainee-1).attempts",
       "op": "==",
       "value": 1,
-      "after": "c1 halt",
+      "after": "c1 begin",
       "atEnd": true
     },
     {

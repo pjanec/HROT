@@ -788,7 +788,7 @@ public sealed class TheTrainingFlowTests
         foreach (var e in world.Query().With<EpisodeTag>().WithLifecycle(EntityLifecycle.All).Build())
         {
             if (!world.HasManagedComponent<Fdp.Toolkit.Scenario.MacroInstance>(e)) continue;
-            bool isMember = Hrot.CGF.Orchestration.Handlers.CgfEpisodeLoadHandler.IsMemberInstance(world, e);
+            bool isMember = Hrot.AI.Behaviors.Brains.Objectives.TraineeEvaluation.IsMemberInstance(world, e);
             if (isMember != member) continue;
             bool has = world.HasComponent<EvaluationClose>(e);
             if (reason is null ? has : has && world.GetComponentRO<EvaluationClose>(e).Reason.ToString() == reason) n++;
@@ -832,7 +832,7 @@ public sealed class TheTrainingFlowTests
     private static Entity MemberInstanceOf(EntityRepository world, Guid episode)
     {
         foreach (var e in world.Query().With<EpisodeTag>().WithLifecycle(EntityLifecycle.All).Build())
-            if (world.GetComponentRO<EpisodeTag>(e).EpisodeId == episode && Hrot.CGF.Orchestration.Handlers.CgfEpisodeLoadHandler.IsMemberInstance(world, e)) return e;
+            if (world.GetComponentRO<EpisodeTag>(e).EpisodeId == episode && Hrot.AI.Behaviors.Brains.Objectives.TraineeEvaluation.IsMemberInstance(world, e)) return e;
         return Entity.Null;
     }
 

@@ -472,24 +472,6 @@
         "station": 2,
         "press": "TRIGGER"
       }
-    },
-    {
-      "name": "c1 halt",
-      "at": 60.1,
-      "episode": {
-        "stop": {
-          "name": "c1"
-        }
-      }
-    },
-    {
-      "name": "c2 halt",
-      "at": 60.6,
-      "episode": {
-        "stop": {
-          "name": "c2"
-        }
-      }
     }
   ],
   "expect": [
@@ -503,12 +485,26 @@
       "atEnd": true
     },
     {
+      "name": "c1 ended itself: its episode reads Ended",
+      "on": "training",
+      "path": "episode(c1).phase",
+      "op": "==",
+      "value": "Ended"
+    },
+    {
+      "name": "c2 ended itself: its episode reads Ended",
+      "on": "training",
+      "path": "episode(c2).phase",
+      "op": "==",
+      "value": "Ended"
+    },
+    {
       "name": "A: the course made his attempt",
       "on": "training",
       "path": "trainee(dev-trainee-1).attempts",
       "op": "==",
       "value": 1,
-      "after": "c2 halt",
+      "after": "c2 begin",
       "atEnd": true
     },
     {
@@ -517,7 +513,7 @@
       "path": "trainee(dev-trainee-2).attempts",
       "op": "==",
       "value": 1,
-      "after": "c2 halt",
+      "after": "c2 begin",
       "atEnd": true
     },
     {

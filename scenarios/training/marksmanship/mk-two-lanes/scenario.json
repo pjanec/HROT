@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "basic-desert",
-    "description": "What: TWO LANES (CH-2, CE-4803; marksmanship design section 19 CH2-4): the same course (courses/mk-qualification) runs as two episodes on two sites - c1 at '@Lane1' for DEV-001 (desk-01, R-V01), c2 at '@Lane2' for DEV-002 (desk-02, R-V02), 30 m apart. A hits seven of eight (GO); B hits five of eight (NO-GO). While A's last silhouette is still up, B fires one extra round at it from his own lane. Judge: each attempt counts ONLY its own rounds (A 8, B 8 - the round at A's face scores nothing in either episode), the hits differ (7 and 5), A is GO and B is NO-GO. Check: scripts/scenario-regression.sh mk-two-lanes",
+    "description": "What: TWO LANES (CH-2, CE-4803; marksmanship design section 19 CH2-4): the same course (courses/mk-qualification) runs as two episodes on two sites - c1 at '@Lane1' for DEV-001 (desk-01, R-V01), c2 at '@Lane2' for DEV-002 (desk-02, R-V02), 30 m apart. A hits seven of eight (GO); B hits five of eight (NO-GO); each course ends itself (CloseInstance on Done). While A's last silhouette is still up, B fires one extra round at it from his own lane. Judge: each attempt counts ONLY its own rounds (A 8, B 8 - the round at A's face scores nothing in either episode), the hits differ (7 and 5), A is GO and B is NO-GO. Check: scripts/scenario-regression.sh mk-two-lanes",
     "training": {
       "schemaVersion": 1,
       "version": 1,

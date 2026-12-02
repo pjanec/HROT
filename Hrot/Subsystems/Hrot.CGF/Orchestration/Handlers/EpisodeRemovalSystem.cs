@@ -56,7 +56,7 @@ namespace Hrot.CGF.Orchestration.Handlers
         private static bool MembersEnded(EntityRepository world, EpisodeId episode)
         {
             if (!world.IsComponentTypeRegistered<EvaluationClose>()) return true;
-            foreach (var m in CgfEpisodeLoadHandler.MemberInstances(world, (Guid)episode))
+            foreach (var m in Hrot.AI.Behaviors.Brains.Objectives.TraineeEvaluation.EpisodeMembers(world, episode))
                 if (!(world.HasComponent<EvaluationClose>(m) && world.GetComponentRO<EvaluationClose>(m).Phase == ExercisePhase.Ended)) return false;
             return true;
         }

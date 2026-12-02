@@ -167,5 +167,48 @@ namespace Hrot.SimHost.Tests
             Assert.False(w.Repo.HasComponent<EvaluationClose>(b));
             Assert.Equal((0, ObjectiveState.Active), (w.S(ob).Closed, w.S(ob).State));
         }
+
+        /// <summary>An episode's instance: tagged with <paramref name="episode"/>; a MEMBER carries the reserved <c>subject</c> / <c>parent</c> args (<c>MemberEvaluation</c> writes both), the COURSE does not.</summary>
+        private static Entity EpisodeInstance(ObjWorld w, EpisodeId episode, bool member)
+        {
+            var e = w.Repo.CreateEntity();
+            if (!w.Repo.IsComponentTypeRegistered<EpisodeTag>()) w.Repo.RegisterComponent<EpisodeTag>();
+            w.Repo.AddComponent(e, new NetworkIdentity { Value = 900 + e.Index });
+            w.Repo.SetManagedComponent(e, new MacroInstance { Macro = member ? "test/member" : "test/course", ArgsJson = member ? "{\"subject\":\"@s\",\"parent\":\"@p\"}" : "{}" });
+            w.Repo.AddComponent(e, new EpisodeTag { EpisodeId = episode });
+            return e;
+        }
+
+        /// <summary>
+        /// ⭐ CH-2 (CE-4803 CH2-3; CE-4776) — a COURSE instance's close closes the episode's MEMBER instances beside it (they carry the tag but are not nested), exactly as the course stop does: closing the course closes A and B; ⛔ closing ONE member
+        /// closes only that member (a member carries the tag too: without the guard it would close every trainee's evaluation); another episode's members are untouched.
+        /// 🔴 Red-proof (compiles): the <c>!TraineeEvaluation.IsMemberInstance</c> guard dropped in <c>ObjectiveHost.CloseInstanceOf</c> ⇒ closing member A closes B too ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CloseRequest_OnACourse_ClosesEveryMember_OnAMember_ClosesOnlyThatOne()
+        {
+            var ep = new EpisodeId(Guid.NewGuid()); var other = new EpisodeId(Guid.NewGuid());
+            {   // a MEMBER closes: the course, the other member and another episode's member are untouched
+                var w = new ObjWorld(); var squad = OutsideSquad(w);
+                var course = EpisodeInstance(w, ep, false); var ma = EpisodeInstance(w, ep, true); var mb = EpisodeInstance(w, ep, true); var foreign = EpisodeInstance(w, other, true);
+                var oc = InstanceObjective(w, squad, course); var oa = InstanceObjective(w, squad, ma); var ob = InstanceObjective(w, squad, mb); var of = InstanceObjective(w, squad, foreign);
+                w.Run(2);
+                Ctl(w, oa, RuleRequest.Close, 1); w.Run(3);
+                Assert.Equal(ExercisePhase.Ended, w.Repo.GetComponentRO<EvaluationClose>(ma).Phase);
+                Assert.All(new[] { course, mb, foreign }, i => Assert.False(w.Repo.HasComponent<EvaluationClose>(i)));
+                Assert.All(new[] { oc, ob, of }, o => Assert.Equal((0, ObjectiveState.Active), (w.S(o).Closed, w.S(o).State)));
+            }
+            {   // the COURSE closes: itself and every member of ITS episode (not another's)
+                var w = new ObjWorld(); var squad = OutsideSquad(w);
+                var course = EpisodeInstance(w, ep, false); var ma = EpisodeInstance(w, ep, true); var mb = EpisodeInstance(w, ep, true); var foreign = EpisodeInstance(w, other, true);
+                var oc = InstanceObjective(w, squad, course); var oa = InstanceObjective(w, squad, ma); var ob = InstanceObjective(w, squad, mb); var of = InstanceObjective(w, squad, foreign);
+                w.Run(2);
+                Ctl(w, oc, RuleRequest.Close, 1); w.Run(3);
+                Assert.All(new[] { course, ma, mb }, i => Assert.Equal(ExercisePhase.Ended, w.Repo.GetComponentRO<EvaluationClose>(i).Phase));
+                Assert.All(new[] { oc, oa, ob }, o => Assert.NotEqual(0, w.S(o).Closed));
+                Assert.False(w.Repo.HasComponent<EvaluationClose>(foreign));
+                Assert.Equal((0, ObjectiveState.Active), (w.S(of).Closed, w.S(of).State));
+            }
+        }
     }
 }

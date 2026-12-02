@@ -264,10 +264,8 @@ namespace Hrot.CGF.Orchestration.Handlers
                 bool done = _world.HasComponent<EvaluationClose>(instance) && _world.GetComponentRO<EvaluationClose>(instance).Phase != ExercisePhase.Running;
                 if (!done) InstanceClose.Close(_world, instance, (SimInstant)now, "stopped");
                 // ⭐ CE-4776 (§43 OS-3) — the course's MEMBER instances are not nested in it (they are inserted by the evaluation, with the tag only): a stop closes each beside it
-                var members = MemberInstances(_world, (Guid)spec.EpisodeId);
-                Fdp.Core.Logging.FdpLog<CgfEpisodeLoadHandler>.Info($"[Episode] {spec.EpisodeId}: stop closes the course (already closed: {done}) and {members.Count} member instance(s).");
-                foreach (var member in members)
-                    if (!(_world.HasComponent<EvaluationClose>(member) && _world.GetComponentRO<EvaluationClose>(member).Phase != ExercisePhase.Running)) InstanceClose.Close(_world, member, (SimInstant)now, "stopped");
+                int members = Hrot.AI.Behaviors.Brains.Objectives.TraineeEvaluation.CloseEpisodeMembers(_world, spec.EpisodeId, (SimInstant)now, "stopped");   // the ONE shared close (also the course's own close by rule)
+                Fdp.Core.Logging.FdpLog<CgfEpisodeLoadHandler>.Info($"[Episode] {spec.EpisodeId}: stop closes the course (already closed: {done}) and {members} member instance(s).");
             }
             // ⭐ CE-4746 B-3 (§46 L-5) — the pending removal is a COMPONENT of the course instance (added with its final value), so a restore carries the stop's intent; a kept stop adds none
             if (!spec.Keep && !instance.IsNull && _world.IsAlive(instance) && !_world.HasComponent<EpisodeRemoval>(instance))
@@ -283,24 +281,10 @@ namespace Hrot.CGF.Orchestration.Handlers
             {
                 if (world.GetComponentRO<EpisodeTag>(e).EpisodeId != episodeId || !world.HasManagedComponent<MacroInstance>(e)) continue;
                 if (origins && world.HasComponent<MacroOrigin>(e)) continue;
-                if (IsMemberInstance(world, e)) continue;   // ⭐ CE-4776 — a MEMBER's evaluation instance carries the course's tag too (CE-4740) but is not the course
+                if (Hrot.AI.Behaviors.Brains.Objectives.TraineeEvaluation.IsMemberInstance(world, e)) continue;   // ⭐ CE-4776 — a MEMBER's evaluation instance carries the course's tag too (CE-4740) but is not the course
                 return e;
             }
             return Entity.Null;
-        }
-
-        /// <summary>⭐ CE-4776 (§43 OS-3) — a per-trainee evaluation instance <c>MemberEvaluation</c> inserted: its args carry the reserved <c>subject</c> AND <c>parent</c> keys.</summary>
-        public static bool IsMemberInstance(EntityRepository world, Entity e) =>
-            world.HasManagedComponent<MacroInstance>(e) && Hrot.AI.Behaviors.Brains.Objectives.TraineeEvaluation.IsMemberArgs(((Fdp.ModuleHost.Abstractions.ISimulationView)world).GetManagedComponentRO<MacroInstance>(e).ArgsJson);
-
-        /// <summary>⭐ CE-4776 — the episode's member instances (tagged, per-trainee), in a new list: what a course stop closes beside the course.</summary>
-        public static List<Entity> MemberInstances(EntityRepository world, Guid episodeId)
-        {
-            var list = new List<Entity>();
-            if (!world.IsComponentTypeRegistered<EpisodeTag>()) return list;
-            foreach (var e in world.Query().With<EpisodeTag>().WithLifecycle(EntityLifecycle.All).Build())
-                if (world.GetComponentRO<EpisodeTag>(e).EpisodeId == episodeId && IsMemberInstance(world, e)) list.Add(e);
-            return list;
         }
 
         /// <summary>
