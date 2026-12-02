@@ -1291,6 +1291,22 @@ public sealed class ScenarioChecksTests
         Assert.Equal(-1, Hrot.Editor.Director.TraineeRef.DeviceOf("trainee:ci/device:x"));
     }
 
+    /// <summary>⭐ CE-4805 (the by-grammar gap, backend NOTE H-3) — a shot cue's <c>by</c> takes the trainee forms the field cues take (<c>trainee:&lt;row&gt;</c>, <c>/weapon</c>, <c>trainee:flow(n)</c>): they parse, and name no unit of the scenario's cast.</summary>
+    [Fact]
+    public void ShotCue_By_TakesATraineeRef()
+    {
+        var c = Parse("""
+            { "runFor": 10,
+              "do": [{"name": "ci-a", "at": 1, "training": {"checkIn": {"station": "lane-3", "trainee": {"militaryId": "DEV-001"}}}}],
+              "expect": [{"name": "ten", "on": "shot", "by": "trainee:ci-a/weapon", "n": 10, "where": {"zone": ["!=", null]}},
+                         {"name": "flow", "on": "shot", "by": "trainee:flow(1)/weapon", "n": 3}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        Assert.DoesNotContain("trainee:ci-a/weapon", c.Names());
+        Assert.DoesNotContain("trainee:flow(1)/weapon", c.Names());
+        Assert.Equal("trainee:flow(1)/weapon", c.Expect[1].Cue.Spec.By);
+    }
+
     /// <summary>
     /// ⭐ TG-5 — every verify run gets a FRESH training host: a temp copy of the NAS training tree (definitions and the DEV roster — never an attempt, an event or a
     /// real trainee), a fresh service, the clock FROZEN at 2026-01-01T00:00:00Z; a second run sees no check-in of the first and the clock reads the fixed start; the

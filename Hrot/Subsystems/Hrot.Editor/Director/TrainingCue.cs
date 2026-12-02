@@ -73,7 +73,7 @@ namespace Hrot.Editor.Director
         public static readonly IReadOnlyList<string> Forms = new[]
         {
             "clock.utc", "checkIn(<n>).state", "refusal(<n>).code", "replica(<id>).heldBy", "replica(<id>).lost", "trainee(<key>).attempts", "trainee(<key>).lastAttempt.outcome", "trainee(<key>).step(<id>).state",
-            "flow(<n>).state", "flow(<n>).review", "flow(<n>).review.state", "flow(<n>).debrief.state", "flow(<n>).debrief.targets", "flow(<n>).debrief.rounds", "flow(<n>).debrief.hits", "flow(<n>).debrief.points", "flow(<n>).debrief.target(<i>).points", "flow(<n>).debrief.target(<i>).holes", "flow(<n>).debrief.target(<i>).hits", "flow(<n>).debrief.target(<i>).group", "flow(<n>).verdict", "flow(<n>).attempt", "flow(<n>).refusal.code", "lastAttempt.outcome", "lastAttempt.step", "lastAttempt.endReason",
+            "flow(<n>).state", "flow(<n>).review", "flow(<n>).review.state", "flow(<n>).debrief.state", "flow(<n>).debrief.targets", "flow(<n>).debrief.rounds", "flow(<n>).debrief.hits", "flow(<n>).debrief.points", "flow(<n>).debrief.target(<i>).points", "flow(<n>).debrief.target(<i>).holes", "flow(<n>).debrief.target(<i>).hits", "flow(<n>).debrief.target(<i>).group", "flow(<n>).debrief.target(<i>).holeError", "flow(<n>).debrief.target(<i>).zoomed", "flow(<n>).debrief.indicator(<id>).value", "flow(<n>).debrief.indicator(<id>).text", "flow(<n>).verdict", "flow(<n>).attempt", "flow(<n>).refusal.code", "lastAttempt.outcome", "lastAttempt.step", "lastAttempt.endReason",
             "trainee(<key>).recommended", "trainee(<key>).step(<id>).proficiency", "trainee(<key>).level(<area>)", "flow(<n>).refusal.reason", "trainee(<key>).lastAttempt.indicator(<id>).score",
             "trainee(<key>).lastAttempt.indicator(<id>).value", "trainee(<key>).lastAttempt.indicator(<id>).state",   // ⭐ CH-1 (CE-4800, CH1-7): the indicator's measured Value (a group of 57 mm cannot be read from a ratio) and its state
             "episode(<name>).phase", "episode(<name>).root.state", "episode(<name>).root.score", "episode(<name>).entities",   // ⭐ CE-4767 (§18 ED-3) — read by EpisodeCue, from the world
@@ -96,7 +96,8 @@ namespace Hrot.Editor.Director
             ("flowReview", new Regex(@"^flow\((?<a>\d+)\)\.review$", RegexOptions.Compiled)),   // ⭐ U-4: the cluster shows a review (the editor's time facade — the ONE source the station reads)
             ("flowReviewState", new Regex(@"^flow\((?<a>\d+)\)\.review\.state$", RegexOptions.Compiled)),   // ⭐ U-4: the flow's state WHILE the cluster shows a review (null otherwise) — a time-free proof the flow waits in the review
             ("flowDebrief", new Regex(@"^flow\((?<a>\d+)\)\.debrief\.(?<c>state|targets|rounds|hits|points)$", RegexOptions.Compiled)),   // ⭐ U-2: the debrief controller's summary (the station adapter holds it)
-            ("flowDebriefTarget", new Regex(@"^flow\((?<a>\d+)\)\.debrief\.target\((?<b>\d+)\)\.(?<c>points|holes|hits|group)$", RegexOptions.Compiled)),   // ⭐ U-2 / U2-8: one target's points, holes (rounds), hits, group (mm) — 1-based
+            ("flowDebriefTarget", new Regex(@"^flow\((?<a>\d+)\)\.debrief\.target\((?<b>\d+)\)\.(?<c>points|holes|hits|group|holeError|zoomed)$", RegexOptions.Compiled)),
+            ("flowDebriefIndicator", new Regex(@"^flow\((?<a>\d+)\)\.debrief\.indicator\((?<b>[^()]+)\)\.(?<c>value|text)$", RegexOptions.Compiled)),   // ⭐ U2-7: an indicator of the overview's table — its value / its text as shown   // ⭐ U-2 / U2-8: one target's points, holes (rounds), hits, group (mm) — 1-based
             ("flowAttempt", new Regex(@"^flow\((?<a>\d+)\)\.attempt$", RegexOptions.Compiled)),
             ("flowRefusal", new Regex(@"^flow\((?<a>\d+)\)\.refusal\.code$", RegexOptions.Compiled)),
             ("lastAttemptOutcome", new Regex(@"^lastAttempt\.outcome$", RegexOptions.Compiled)),
@@ -146,16 +147,18 @@ namespace Hrot.Editor.Director
         {
             switch (p.Kind)
             {
-                case "flowDebrief": case "flowDebriefTarget":
+                case "flowDebrief": case "flowDebriefTarget": case "flowDebriefIndicator":
                 {
                     // ⭐ U-2 (U2-8) — read from the debrief controller the station adapter holds (the ONE source the screen draws from); null while there is none (outside Debriefing / Saving)
                     if (debriefs?.Invoke(int.TryParse(p.Arg1, out int dn) ? dn : -1) is not { } dc) return null;
                     var sum = dc.Summary();
+                    if (p.Kind == "flowDebriefIndicator")
+                        return sum.Indicators.FirstOrDefault(i => i.Id == p.Arg2) is { } di ? (p.Arg3 == "text" ? JsonValue.Create(di.ValueText) : JsonValue.Create(Math.Round(di.Value, 1))) : null;
                     if (p.Kind == "flowDebrief")
                         return p.Arg3 switch { "state" => JsonValue.Create(sum.State), "targets" => JsonValue.Create(sum.Targets.Length), "rounds" => JsonValue.Create(sum.Rounds), "hits" => JsonValue.Create(sum.Hits), _ => JsonValue.Create(sum.Points) };
                     if (!int.TryParse(p.Arg2, out int ti) || ti < 1 || ti > sum.Targets.Length) return null;
                     var tr = sum.Targets[ti - 1];
-                    return p.Arg3 switch { "points" => JsonValue.Create(tr.Points), "holes" => JsonValue.Create(tr.Rounds), "hits" => JsonValue.Create(tr.Hits), _ => JsonValue.Create(Math.Round(tr.GroupMm, 1)) };
+                    return p.Arg3 switch { "points" => JsonValue.Create(tr.Points), "holes" => JsonValue.Create(tr.Rounds), "hits" => JsonValue.Create(tr.Hits), "holeError" => tr.HoleErrorPx < 0f ? null : JsonValue.Create(Math.Round(tr.HoleErrorPx, 2)), "zoomed" => tr.HoleErrorPx < 0f ? null : JsonValue.Create(tr.Zoomed), _ => JsonValue.Create(Math.Round(tr.GroupMm, 1)) };
                 }
                 case "recommended":
                 {

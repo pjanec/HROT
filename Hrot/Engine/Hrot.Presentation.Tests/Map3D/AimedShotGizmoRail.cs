@@ -34,9 +34,9 @@ public sealed class AimedShotGizmoRail
         return (w, face, w.CreateEntity());
     }
 
-    private static Entity Shot(EntityRepository w, Entity man, Entity face, double firedAt, short xMm, short yMm, int points = AimedShot.TraceCapacity)
+    private static Entity Shot(EntityRepository w, Entity man, Entity face, double firedAt, short xMm, short yMm, int points = AimedShot.TraceCapacity, byte shotIndex = 7)
     {
-        var s = new AimedShot { Man = man, Target = face, FiredAt = (SimInstant)firedAt, Start = new Vector3(10f, 0f, 1.2f), FaceX = xMm, FaceY = yMm, Outcome = AimedShotOutcome.Hit, Zone = 0, Score = 10 };
+        var s = new AimedShot { Man = man, Target = face, FiredAt = (SimInstant)firedAt, Start = new Vector3(10f, 0f, 1.2f), FaceX = xMm, FaceY = yMm, Outcome = AimedShotOutcome.Hit, Zone = 0, Score = 10, ShotIndex = shotIndex };
         for (int i = 0; i < points; i++) s.AddPoint((xMm + (i - 7) * 4) * 0.001f, (yMm + (i - 7) * 2) * 0.001f, false);   // a drift through the shot (point 7)
         var e = w.CreateEntity();
         w.AddComponent(e, s);
@@ -88,6 +88,19 @@ public sealed class AimedShotGizmoRail
         // the bore line: from the shot's Start (the eye) to the hole
         var bore = Assert.Single(f, p => p.Shape == DebugPrimitiveShape.Line && p.LineStart == new Vector3(10f, 0f, 1.2f));
         Assert.InRange(Vector3.Distance(bore.LineEnd, hole.SphereCenter), 0f, 0.0001f);
+    }
+
+    [Fact]
+    public void TheShotPointIsTheRecordsShotIndex_NotAnInference()
+    {
+        var (w, face, man) = World();
+        Shot(w, man, face, 1.0, 100, 50, points: AimedShot.TraceCapacity, shotIndex: 3);   // a full ring of points but the start line is point 3 (the record says so)
+        var b = new DebugPrimitiveBuffer(capacity: 1 << 12);
+        At(w, 1.5);
+        var f = Run(w, b);
+        Assert.Equal(2, Count(f, DebugPrimitiveShape.Line, AimedShotGizmo.Before));   // segments to points 1, 2
+        Assert.Equal(2, Count(f, DebugPrimitiveShape.Line, AimedShotGizmo.AtShot));   // the two touching point 3
+        Assert.Equal(10, Count(f, DebugPrimitiveShape.Line, AimedShotGizmo.After));   // 5..14
     }
 
     [Fact]

@@ -19,15 +19,12 @@ namespace Hrot.ScenarioEditor.Gizmos;
 /// </list>
 /// ⭐ It reads the RECORDED record (as <see cref="FireTraceGizmo"/> reads <c>ShotTraces</c>), so live, a replay seek and the API agree, and there is NO host check here (uniform membership): who may SEE the layer is
 /// <see cref="AimGate"/>, applied where the layer mask is built. ⛔ No LINQ, no steady-state allocation (U3-4): a cached query, a reused entity buffer, index loops. Layer <see cref="DebugTraceLayers.TrainingAim"/>.
-/// ⚠ The record does not say WHICH trace point is the shot: the system takes up to 7 history samples, then the shot's own line, so for a full ring the shot is point 7 (the 8th); a shorter history (a shot right after the device
-/// came up) colours by the same rule — a point is the shot when it is the last point of a trace of at most 8.
+/// The shot's trace point is <c>AimedShot.ShotIndex</c> (the round's start line; 7 with a full history, smaller right after the device came up, 0 for a strike with no fire event) — read from the record, never inferred.
 /// </summary>
 [GizmoProjector]
 public sealed class AimedShotGizmo : IGlobalStatelessGizmo
 {
     public const byte Layer = DebugTraceLayers.TrainingAim;
-    /// <summary>The shot's index in a full trace (7 history samples, then the shot).</summary>
-    public const int ShotIndex = 7;
     /// <summary>The hole mark's radius (m) — a mark to see, not the bullet's 2.8 mm.</summary>
     public const float HoleRadius = 0.015f;
     /// <summary>How far in front of the face plane the marks float (m), so they do not z-fight the face picture.</summary>
@@ -100,7 +97,7 @@ public sealed class AimedShotGizmo : IGlobalStatelessGizmo
     {
         int points = s.Points;
         if (points < 2) return;
-        int shot = points <= ShotIndex + 1 ? points - 1 : ShotIndex;
+        int shot = Math.Min(s.ShotIndex, points - 1);   // ⭐ the record's own start-line index (backend 1d01fc6307) — no inference
         var prev = At(origin, right, s.PointAt(0).X, s.PointAt(0).Y);
         for (int k = 1; k < points; k++)
         {

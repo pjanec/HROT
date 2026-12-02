@@ -1012,6 +1012,8 @@ namespace Hrot.Editor.Director
         private bool Is(JsonNode? unit, string who)
         {
             if (unit is null) return false;
+            // ⭐ CE-4805 — "trainee:<row>[/weapon|/device:n]" is no NAME: it is the unit the check-in brought, resolved at run time as the field cues resolve it (UnitsNamed); the record's unit is its network id
+            if (TraineeRef.Is(who)) return Num(unit) is { } uid && UnitsNamed(who).Contains((int)uid);
             string? name = Num(unit) is { } id ? (_nameOf.TryGetValue((int)id, out var n) ? n : null) : unit.ToString();
             if (name == null) return false;
             return who.StartsWith('*') ? name.Contains(who[1..], StringComparison.Ordinal) : string.Equals(name, who, StringComparison.Ordinal);

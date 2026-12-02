@@ -11,13 +11,15 @@ namespace Hrot.UI.Common.Panels;
 /// </summary>
 public sealed record DebriefRun(EntityRepository? World, Entity Man, double RunStartSim, string? Area);
 
-/// <summary>One target's aggregates of the attempt (T-54): rounds fired at it, hits, points, the group's size (mm), its mean point of impact and its distance from the centre (the miss bias), reaction and steadiness.</summary>
-public sealed record DebriefTargetSummary(string Name, int Type, int Rounds, int Hits, int Points, float GroupMm, Vector2 CentreMm, float BiasMm, float ReactionMin, float ReactionMean, float ReactionMax, float SteadinessMean);
+/// <summary>One target's aggregates of the attempt (T-54; <c>HoleErrorPx</c> = the largest distance, in pixels, between a hole as the target view drew it and where the face's own rectangle puts its FaceX / FaceY — the cue's proof of U2-5, −1 until the view was drawn; <c>Zoomed</c> = the view is the fit on the group): rounds fired at it, hits, points, the group's size (mm), its mean point of impact and its distance from the centre (the miss bias), reaction and steadiness.</summary>
+public sealed record DebriefTargetSummary(string Name, int Type, int Rounds, int Hits, int Points, float GroupMm, Vector2 CentreMm, float BiasMm, float ReactionMin, float ReactionMean, float ReactionMax, float SteadinessMean, float HoleErrorPx = -1f, bool Zoomed = false);
 
 /// <summary>What a controller reports of the attempt (T-54; the <c>flow(n).debrief</c> cue reads it): where it stands (<see cref="State"/>), the per-target rows in the order the targets were first fired at, and the totals.</summary>
 public sealed record DebriefSummary(string State, DebriefTargetSummary[] Targets, int Rounds, int Hits, int Points)
 {
     public static readonly DebriefSummary None = new("", Array.Empty<DebriefTargetSummary>(), 0, 0, 0);
+    /// <summary>⭐ U2-7 — the indicators the overview's table SHOWS (id, name, value text, value): what a cue reads to prove the table matches the attempt's saved indicators.</summary>
+    public DebriefIndicator[] Indicators { get; init; } = Array.Empty<DebriefIndicator>();
 }
 
 /// <summary>

@@ -4,16 +4,25 @@ using System.Numerics;
 using Fdp.Core;
 using Fdp.Toolkit.Combat;
 using Fdp.Toolkit.Replication.Components;
+using Fdp.Toolkit.Replication.Services;
+using Fdp.Toolkit.ScenarioRules;
+using Hrot.UI.Common.Rules;
 using Fdp.Toolkit.Tkb.Domain;
 
 namespace Hrot.UI.Common.Panels;
 
 /// <summary>One round of the attempt at a target, as the debrief shows it: its number among that target's rounds (firing order), the hole (mm on the face: x the shooter's right, y up), zone and score, reaction and steadiness, and the aim trace (mm).</summary>
-public sealed record DebriefShot(int Number, double FiredAt, bool Hit, float XMm, float YMm, short Zone, short Score, float ReactionTime, float Steadiness, float[] TraceMm)
+public sealed record DebriefShot(int Number, double FiredAt, bool Hit, float XMm, float YMm, short Zone, short Score, float ReactionTime, float Steadiness, float[] TraceMm, int ShotPoint)
 {
     /// <summary>The trace's point count.</summary>
     public int TracePoints => TraceMm.Length / 2;
 }
+
+/// <summary>
+/// ⭐ U2-7 — one INDICATOR of the attempt, as the debrief's table shows it: the macro's name and icon (colour from <see cref="IndicatorIcons"/>), the value in its unit (<see cref="IndicatorBars.ValueText"/>) and the bar fill / colour
+/// (<see cref="IndicatorBars.Of"/>). Read from the measure entities the way the HUD reads them (<see cref="RulesReader"/> + <see cref="IndicatorMarks"/>) — no second reader.
+/// </summary>
+public sealed record DebriefIndicator(string Id, string Name, string Glyph, uint IconRgb, string ValueText, float Fill, uint BarRgb, float Value);
 
 /// <summary>One target of the attempt: the face it was fired at, the rounds in firing order and the aggregates (U2-4).</summary>
 public sealed class DebriefTarget
@@ -47,6 +56,8 @@ public sealed class MarksmanshipDebrief
     public int Rounds { get; private init; }
     public int Hits { get; private init; }
     public int Points { get; private init; }
+    /// <summary>The attempt's indicators (U2-7): the marked measures about the trainee's man (every marked measure when he is unknown or none is about him), in the rules view's order.</summary>
+    public IReadOnlyList<DebriefIndicator> Indicators { get; private init; } = Array.Empty<DebriefIndicator>();
 
     public static MarksmanshipDebrief Build(EntityRepository? world, Entity man, double since)
     {
@@ -81,7 +92,7 @@ public sealed class MarksmanshipDebrief
                 var trace = new float[s.Points * 2];
                 for (int i = 0; i < s.Points; i++) { var p = s.PointAt(i); trace[i * 2] = p.X; trace[i * 2 + 1] = p.Y; }
                 bool hit = s.Outcome == AimedShotOutcome.Hit;
-                shots.Add(new DebriefShot(shots.Count + 1, (double)s.FiredAt, hit, s.FaceX, s.FaceY, s.Zone, s.Score, s.ReactionTime, s.Steadiness, trace));
+                shots.Add(new DebriefShot(shots.Count + 1, (double)s.FiredAt, hit, s.FaceX, s.FaceY, s.Zone, s.Score, s.ReactionTime, s.Steadiness, trace, s.ShotIndex));
                 if (hit) { th++; tp += s.Score; }
             }
             Vector2 centre = default; float group = 0f;
@@ -101,7 +112,29 @@ public sealed class MarksmanshipDebrief
             });
             rounds += shots.Count; hits += th; points += tp;
         }
-        return new MarksmanshipDebrief { Targets = targets, Rounds = rounds, Hits = hits, Points = points };
+        return new MarksmanshipDebrief { Targets = targets, Rounds = rounds, Hits = hits, Points = points, Indicators = ReadIndicators(world, man) };
+    }
+
+    /// <summary>The marked measures (<see cref="IndicatorMarks"/>) of the world's rules, as bars: HIS (subject = the man) when any, else every marked one. Once per debrief, so allocation is fine.</summary>
+    private static IReadOnlyList<DebriefIndicator> ReadIndicators(EntityRepository world, Entity man)
+    {
+        if (!world.IsComponentTypeRegistered<ObjectiveStatus>()) return Array.Empty<DebriefIndicator>();
+        var entries = RulesReader.Read(world, includeAuthored: false);
+        var marks = IndicatorMarks.Of(world);
+        int manNet = !man.IsNull && world.IsAlive(man) ? NetworkIdResolver.RuntimeNetworkIdOf(world, man) : 0;
+        var order = TrainingHud.TreeOrder(entries);
+        var all = new List<(RulesReader.Entry E, IndicatorMark M)>();
+        foreach (var e in entries) { if (e.Authored) continue; if (marks.For(world, e.Entity) is { } m) all.Add((e, m)); }
+        var mine = manNet == 0 ? all : all.FindAll(x => x.E.SubjectNetworkId == manNet);
+        if (mine.Count == 0) mine = all;
+        mine.Sort((a, b) => order[a.E.NetworkId].CompareTo(order[b.E.NetworkId]));
+        var rows = new List<DebriefIndicator>(mine.Count);
+        foreach (var (e, m) in mine)
+        {
+            var bar = IndicatorBars.Of(m, e.Status.Value);
+            rows.Add(new DebriefIndicator(m.Id, m.Name.Length > 0 && m.Name != m.Id ? m.Name : e.Status.Title.ToString(), bar.Glyph, bar.IconRgb, bar.ValueText, bar.Fill, bar.BarRgb, e.Status.Value));
+        }
+        return rows;
     }
 
     private static string NameOf(EntityRepository world, Entity t, int n)
@@ -128,6 +161,7 @@ public sealed class MarksmanshipDebrief
             }
             rows[i] = new DebriefTargetSummary(t.Name, t.Type, t.Rounds, t.Hits, t.Points, t.GroupMm, t.CentreMm, t.BiasMm, rN > 0 ? rMin : -1f, rN > 0 ? rSum / rN : -1f, rN > 0 ? rMax : -1f, t.Rounds > 0 ? sSum / t.Rounds : 0f);
         }
-        return new DebriefSummary(state, rows, Rounds, Hits, Points);
+        var inds = new DebriefIndicator[Indicators.Count]; for (int i = 0; i < inds.Length; i++) inds[i] = Indicators[i];
+        return new DebriefSummary(state, rows, Rounds, Hits, Points) { Indicators = inds };
     }
 }
