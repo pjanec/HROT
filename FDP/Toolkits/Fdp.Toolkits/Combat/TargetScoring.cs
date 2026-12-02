@@ -54,6 +54,13 @@ namespace Fdp.Toolkit.Combat
         {
             planeAlongNormalM = 0f;
             if (!CombatTkb.TryGetTemplate(world, target, out var t)) return null;
+            return FaceOf(t, out planeAlongNormalM);
+        }
+
+        /// <summary>⭐ ui lane (U-1b, cross-lane refactor) — the SAME rule for a TYPE (no entity: the thumbnails, Add Entity, the face-picture cache): <see cref="FaceOf(EntityRepository, Entity, out float)"/> is this one on the entity's template.</summary>
+        public static ScoringFaceDto? FaceOf(Fdp.Interfaces.TkbTemplate t, out float planeAlongNormalM)
+        {
+            planeAlongNormalM = 0f;
             float front = (t.GetDescriptor<BodyGeometryDto>()?.Length ?? 0f) * 0.5f;
             if (t.GetDescriptor<ScoringFaceDto>() is { } face) { planeAlongNormalM = front - face.Depth; return face; }
             if (t.GetDescriptor<ArcheryTargetDto>() is not { } a) return null;

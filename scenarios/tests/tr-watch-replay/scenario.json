@@ -1,0 +1,13 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "test-town",
+    "description": "What: Watch replay from the trainee station's debrief (U-4): station 1 is bound, the id and PIN are typed into the T1 fields, N-1 is chosen and started through the screens, the run is given up, and on the debrief page Watch replay is clicked (the cluster's During Action Review of the run) and, a moment later, the review bar's Back to the debrief. Judge: the flow is debriefing after the give-up, STILL debriefing during the review (it is deaf to a recording), and debriefing after Back. The review bar and the Watch replay button are clicked by their ImGui ids, so each row only succeeds if that page was really drawn."
+  },
+  "entities": {}
+}

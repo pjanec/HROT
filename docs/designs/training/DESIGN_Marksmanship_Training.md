@@ -268,6 +268,235 @@ The controller remembers where he was, while DAR restores the live world.*
 | T-53 | ⭐⭐ **`MarksmanshipDebriefController`** implements `IDebriefController` with the states above. It reads only the run's `AimedShot`s and the measures' statuses; it draws T6 / T9 with the shared `DebriefParts`; each replay enters DAR at a time the shot records carry (the string's first shot, or a shot's `FiredAt` − 2 s) with the `AimedShotGizmo` layer on. | training design T-50; §3 T-35 (one record, many readers); T-45 (DAR) |
 | T-54 | ⭐ **its `Summary()`** is the type's aggregates for the attempt: per target hits and points, group size and mean point of impact per string, reaction min / mean / max, hits per range and per position, steadiness mean (T-36) | T-36 |
 
+### 5b. U-1 — the TARGETS in 3-D, AS TO BE BUILT *(ui, CE-4806, `2026-12-02`; handoff [`HANDOFF_Coordinator_To_UI_Marksmanship_Views.md`](../../blueprints/batches/HANDOFF_Coordinator_To_UI_Marksmanship_Views.md))*
+
+**INVENTORY (§5b):**
+- grep:
+  - The one target type today: `UrbanCombatTkbCatalog.ArcheryTarget` (2015): a 0.3 × 1.2 × 1.4 m oriented box, `ArcheryTargetDto`, **`HideFromPalette = true` "until ui gives it a 3-D look"** (`UrbanCombatTkbCatalog.cs:485-497`). The rail that enforces it: `Map3DTests.S1_EveryPlaceableBuiltInType_HasAFamily_UnitsExcepted` (`:433`).
+  - Backend's five types and `ScoringFaceDto` are DESIGNED, not built (§15 on `backend`, B-2 / CE-4798).
+  - The precedent for a family of props with their own kits: `VisualFamily.Device` (`VisualFamily.cs:155` `DeviceLooks.IsDevice`) + `DeviceKits.For(kind)` (`DeviceKits.cs:77`) + the body layer's family switch (`EntityBodyLayer3D.cs:2265`).
+  - ⛔ NO textured prop is drawn anywhere in the 3-D map. The ONE textured-quad precedent in 3-D is `CloudDeckRenderer` (`Fdp.Presentation/Vis3D/CloudDeckRenderer.cs:171-244`: an `Image` → `LoadTextureFromImage` once, `Rlgl.SetTexture` + `Begin(Quads)` per draw).
+  - Thumbnails: `Hrot.Presentation/Thumbnails/ThumbnailAtlas.cs`, packed by `scripts/thumbnails.py` (Add Entity §2j).
+- graph: not covering these (§19a of the trainee design measured `Hrot.Editor*`); grep only.
+- Coverage could not be checked.
+
+```mermaid
+classDiagram
+  direction LR
+  class VisualFamily { <<existing enum>> +Target (APPENDED) }
+  class VisualFamilies { <<existing>> Of(type): a type with a scoring face ⇒ Target }
+  class TargetKits { <<NEW, Hrot.Presentation/Map3D — as DeviceKits>> For(type) ShapeKit: two legs + a frame (stand) sized from the face }
+  class TargetFacePictures { <<NEW, Hrot.Presentation — the ONE face picture, T-42>> PictureOf(type) Image (a committed texture when the type has one, else drawn from its zones), cached · TextureOf(type) for raylib · the same Image for the debrief (ImGui) }
+  class TargetFaceDraw { <<NEW, in EntityBodyLayer3D's 3-D pass>> one textured quad per target on its face plane (B2-1: front +X, Depth behind) · thermal pass: the stand's °C, no texture }
+  class ScoringFaceDto { <<backend B-2, CE-4798>> Width · Height · FaceCentreZ · Depth · Zones }
+  class AddEntityPalette { <<existing>> the Targets group: every type with a scoring face, HideFromPalette lifted }
+  VisualFamilies ..> ScoringFaceDto : has one?
+  TargetKits ..> ScoringFaceDto : the stand's size
+  TargetFacePictures ..> ScoringFaceDto : the zones
+  TargetFaceDraw ..> TargetFacePictures
+  TargetFaceDraw ..> ScoringFaceDto : the plane
+```
+*What the picture shows that the prose hid:* every new box reads the face from backend's `ScoringFaceDto`, and nothing reads `ArcheryTargetDto`. The
+archery type reaches ui through `ScoringFace.FromArchery` (B2-4), so there is no second face reader, and U-1's face-dependent half waits for H-1.
+The picture class is shared by the 3-D quad and the debrief, so the two cannot show different faces (T-42).
+
+| # | decision | why |
+|---|---|---|
+| U1-1 | ⭐ a new `VisualFamily.Target` (appended), its kit from `TargetKits` (a frame and two legs around the face, the paper a thin box) | the `Device` family is the measured precedent |
+| U1-2 | ⭐ the face is ONE picture per type, `TargetFacePictures`: a committed texture when the type names one (Q-34), else DRAWN FROM ITS ZONES (T-42's fallback: white paper, the zones' outlines, the scoring rings' numbers); generated once per type, cached | T-42 already decides the fallback; the art textures can come per type later with no code change |
+| U1-3 | ⭐ the face is a textured quad on the face plane (B2-1), drawn in the body layer's 3-D pass in the `CloudDeckRenderer` way (one texture per type, `Rlgl` quads); in the THERMAL pass the face is the stand's °C, untextured | the only textured-3-D precedent; a hole or trace point later lands on the same plane |
+| U1-4 | ⭐ the Targets group in Add Entity = every type with a scoring face; `HideFromPalette` is lifted on those types (a cross-lane edit of backend's catalogue rows, said); thumbnails through `scripts/thumbnails.py` (R-4117) | T-22 / T-43 |
+| U1-5 | ⭐ ORDER while waiting for H-1: `VisualFamily.Target` + `TargetKits` + the face-quad DRAWER (given a picture), the zone-drawing of a picture over a small zone shape of our own **only inside the rails**, the Targets group, `mk-targets-placed` authored. The face-reading half (`VisualFamilies.Of`, the plane, the picture's zones) waits for B-2's `ScoringFaceDto` | ⛔ no second face reader, and no throw-away `ArcheryTargetDto` path (ruling 9) |
+
+**The proof:** `mk-targets-placed` (windowed `ui` rows: each type placed from Add Entity ▸ Targets ⇒ one entity per type, its face texture loaded) ·
+frame rails per mockup (`marksmanship-debrief.svg` T9 / T10 for the face, the stand) under `xvfb-run -a`.
+
+### 5c. U-4 — WATCH REPLAY from the debrief, AS TO BE BUILT *(ui, CE-4808, `2026-12-02`; T-45; trainee design §19a.1b left it disabled)*
+
+**INVENTORY (§5c):**
+- grep:
+  - The ONE review entry: `ITimeTransportFacade.EnterReview(at)` / `ExitReview()` / `Seek(t)` / `Mode` (`Hrot.Presentation/Facades/ITimeTransportFacade.cs:69-80`; ⭐ a DAR always has an explicit start, CE-4100 ③), implemented by `ClusterTimeTransportAdapter` (`:229`) over `ClusterReplayControls`. The editor holds one, `EditorSubsystem._timeTransport` (`:581`).
+  - The flow is DEAF while the world shows a recording (CE-4746 B-1, `TrainingFlow.Tick`), so it waits in `Debriefing` during a review.
+  - The run's recording file is known to the flow (`TrainingFlowEnv.RecordingFile`, `EditorSubsystem.cs:500`).
+- Coverage could not be checked.
+
+```mermaid
+sequenceDiagram
+  participant P as T6 page (TrainingStationScreens)
+  participant S as ITrainingStation (EditorTrainingStation)
+  participant T as ITimeTransportFacade (the editor's)
+  participant F as TrainingFlow (Debriefing, deaf in the review)
+  P->>S: WatchReplay(at)  — the run's start, or a shot's FiredAt − 2 s (U-2)
+  S->>T: EnterReview(at)
+  Note over F: the world shows the recording ⇒ the flow is deaf, stays Debriefing
+  Note over P: Mode == Review ⇒ the station page yields: the 3-D view + the review's own UI (and the AimedShotGizmo, U-3)
+  P->>S: BackToDebrief()
+  S->>T: ExitReview()
+  Note over P: Mode == Live ⇒ the T6 page returns where it was (the controller remembers, §5a)
+```
+*What the picture shows that the prose hid:* the station never builds a replay of its own (T-45: the cluster's DAR). The flow does not move during the review
+because it is deaf to recordings, so the debrief is still there when the review ends.
+
+| # | decision | why |
+|---|---|---|
+| U4-1 | ⭐ the port gains `bool CanWatchReplay`, `string? WatchReplay(double at)`, `string? BackToDebrief()` and `bool InReview`; the editor adapter is given the editor's `ITimeTransportFacade` (passed where the station is built, never looked up) | the silent-default rule: the caller that HAS the transport passes it |
+| U4-2 | ⭐ `CanWatchReplay` = the run was recorded (the flow's recording file is non-empty) and the transport is not already reviewing; otherwise the button stays disabled with its reason | the T6 tooltip names the reason |
+| U4-3 | ⭐ while `InReview` the T6 page does not draw; a small "Back to the debrief" bar is drawn instead (the review's own transport is unchanged, R-4151) | the mockup draws the review as the normal DAR |
+| U4-4 | ⭐ the run-level "Watch replay" (from the run's start) is built NOW on the navigation step; the shot-level entry (shot n ⇒ `FiredAt − 2 s`) is added by U-2 when `AimedShot` exists | not blocked by H-1 |
+
+**The proof:** `tr-mk-watch-replay` once M-2 exists (H-3); NOW a navigation scenario `tr-watch-replay` (windowed: run N-1, give up, T6 Watch replay ⇒
+the transport is in Review at the run's start ± 1 frame; Back to the debrief ⇒ Live again and T6 shown). Frame rail: T6 in review draws the bar only.
+
+### 5d. U-3 — the `AimedShotGizmo`, AS TO BE BUILT *(ui, CE-4807, `2026-12-02`; T-37, T-38; the record is §16, backend B-3 `d0a2aa86a8`)*
+
+**INVENTORY (§5d):**
+- grep:
+  - The precedent: `FireTraceGizmo` (`Hrot.Presentation/ScenarioEditor/Gizmos/FireTraceGizmo.cs`): a `[GizmoProjector]` `IGlobalStatelessGizmo` drawing the RECORDED `ShotTraces` singleton (so a replay seek shows them), aged by `DebugTraceClock`, on debug layer 3 set by the layer control (`LayerControlGizmo.cs:177`, `LayerControlDto.FireTraces` `:267`).
+  - The record: `FDP/Toolkits/Fdp.Toolkits/Combat/AimedShot.cs` `AimedShot` (one recorded entity per round at a face: `Man`, `Device`, `Target`, `FiredAt`, `Start`, `Outcome`, `FaceX/Y` mm, `Zone`, `Score`, `Steadiness`, `ReactionTime`, `Trace[15]` mm on the face, `OffFace` bits, `Points`). The face plane: `TargetScoring.FaceOf` (§15).
+- Coverage could not be checked.
+
+```mermaid
+classDiagram
+  direction LR
+  class AimedShotGizmo { <<NEW, [GizmoProjector] IGlobalStatelessGizmo, as FireTraceGizmo>> per AimedShot with FiredAt ≤ now: the trace (15 points on the face, coloured before → shot → after), the hole + its number, the bore line Start → hole · layer TrainingAim }
+  class AimedShot { <<backend §16, recorded>> }
+  class TargetScoring { <<§15>> FaceOf — the plane a face x/y lives on }
+  class LayerControlGizmo { <<existing>> the mask: + TrainingAim bit = the user's toggle AND NOT AimGate.HiddenForTrainee(world) }
+  class AimGate { <<NEW, the ONE rule of T-38>> HiddenForTrainee(world): this node's station drives a man with TraineeOf AND the cluster is Live (not reviewing, not replaying) }
+  AimedShotGizmo ..> AimedShot
+  AimedShotGizmo ..> TargetScoring
+  LayerControlGizmo ..> AimGate
+```
+*What the picture shows that the prose hid:* the gizmo itself has NO host check (uniform membership, as `FireTraceGizmo`). "Hidden from a live trainee" is
+ONE rule at the one place the layer mask is built. So the same gizmo shows in DAR, in a replay and to an instructor without a second code path.
+
+| # | decision | why |
+|---|---|---|
+| U3-1 | ⭐ a new layer bit `TrainingAim` beside `FireTraces`, ON by default for an instructor / editor view | T-37 "a layer bit toggles it" |
+| U3-2 | ⭐ the hole number = the shot's order among the same `Man`'s records on that `Target` (by `FiredAt`); the hover card (zone, points, steadiness, reaction) is LATER (it needs picking; the debrief's shot card covers it, U-2) | the card has a home in U-2 |
+| U3-3 | ⭐ the device's CURRENT bore line (T-37's last sentence) is OUT of this slice: the debrief and DAR need the shot's line, which the record carries | demand-driven |
+| U3-4 | ⭐ allocation-free per frame: a reused list of records, index loops | the hot path |
+
+**The proof:** `mk-gizmo-visibility`. A live run with a trainee station fires 3 rounds at a face: the trainee's view draws NO gizmo primitive
+(the `hud`-style count read of the gizmo run on the station view = 0). In a `review` run of it, one trace + one hole per shot (count = 3 holes). Plus frame rails:
+a recorded `AimedShot` on a 2023 face ⇒ the hole at its face x / y on screen.
+
+**✅ AS BUILT `2026-12-02` (ui, CE-4807; `AimedShotGizmo`, `AimGate`, layer bit 34 `TrainingAim`, rails `AimedShotGizmoRail`, `LayerControlGizmoTests.U3_*`, scenario `mk-gizmo-visibility`):**
+
+| as built | deviation from §5d, and why |
+|---|---|
+| `Hrot.Presentation/ScenarioEditor/Gizmos/AimedShotGizmo.cs` — `[GizmoProjector]` `IGlobalStatelessGizmo`, no host check, a cached query + reused entity buffer (0 B); trace blue (before) → yellow (at the shot) → orange (after); hole = a filled sphere (r 15 mm) at (`FaceX`, `FaceY`) on the face plane (`TargetScoring.PlaneOf`), bore line `Start` → hole | the hole NUMBER is drawn as seven-segment digits ON the face plane: the text primitive has x, y only and sits on the ground in 3-D |
+| the trace's shot point: the record does not say which point is the shot — the system takes ≤ 7 history samples, then the shot's own line, so the gizmo takes point 7 (or the last point of a trace of ≤ 8) | ⚠ a shot right after the device came up has a shorter history and is coloured by that rule — **backend: a `ShotIndex` byte in `AimedShot.Reserved` would make it exact** |
+| `AimGate.HiddenForTrainee(world, man)` takes the MAN this node's station drives (`PossessionStation.Unit`: a held body or a cabin seat, following the replicated `PossessedBy`) — the one place a node knows him; true when he carries `TraineeOf` and `ReplayState.IsActive(world)` is false | §5d wrote `HiddenForTrainee(world)`; the man is a parameter so the rule is testable without a host. Wired ONCE in `MapInteractionPack.AttachMapLayers` (`LayerControlGizmo.HideTrainingAim`), so every map host has it |
+| the layer bit: `Fire.TrainingAim` (ON by default, "Training aim" in the layer panel), `DebugTraceLayers.TrainingAim` = 34, `FirstUntoggledLayer` 34 → 35; the mask handed to the buffer and the renderers = the user's set with the bit cleared while the gate is true (the user's own set is untouched) | — |
+| the proof: `mk-gizmo-visibility` — three holes drawn before the trainee (positive control), the layer's bit OFF in the mask while he runs the step, ON again in the Watch replay; the review's holes + numbers + traces are proved by the primitive rail `AimedShotGizmoRail` | ⚠ **the review's holes could not be shown in the scenario**: starting the step loads the step's own scenario (the Observer, the face and the records are gone), and the only content the station flow offers (nav N-1) has no face and no shooter — a marksmanship step (M-2) closes it. A scripted check-in has no debrief (`WaitingLive`) |
+| a `gizmo` cue (`TrainingAim.Sphere`, `.active`, `inReview`) reads the published gizmo frame | `DESIGN_Scenario_Regression.md` cue table |
+
+### 5e. U-2 — the marksmanship DEBRIEF, AS TO BE BUILT *(ui, CE-4805, `2026-12-02`; T-42–T-45, T-50, T-53, T-54; the frame is CE-4754's T6)*
+
+**INVENTORY (§5e):**
+- Graph queries:
+  - `search_graph name_pattern ".*Debrief.*"` for `Class`, total 9: `TraineeDebrief`, `TraineeDebriefData`, `DebriefMan`, `DebriefInputs`, `TraineeDebriefProbe`, `TraineeDebriefViewModel`, `TraineeDebriefWindow`, plus two test classes.
+  - The same query for `Interface`, total 0.
+- grep:
+  - `IDebriefController` and `DebriefParts` have 0 hits in code (trainee §19a.0 measured the same).
+  - `ScenarioTraining.Debrief` exists (`Hrot.Training/TrainingBlocks.cs:10`); every navigation scenario writes it as `null`.
+  - T6's body slot is `TrainingStationRun.cs:244-247`, wired by `EditorSubsystem.cs:6268` (`_rulesBundle?.TraineeDebrief`). The "Your hits" line comes right after it (`:249`).
+  - An ImGui draw of a raylib texture has a precedent: `dl.AddImage((IntPtr)tex.Id, …)` (`TerrainOsm/OsmMapView.cs:261`). The face picture is `TargetFacePictures.TextureOf(type, face)` (U-1, `Map3D/TargetFacePictures.cs:49`).
+- Coverage could not be checked.
+
+| the decision rests on | code — how it IS | design — how it was MEANT to be |
+|---|---|---|
+| the T6 frame (verdict, proficiency, What next, Repeat · Watch replay · Done · Next) is built and gated by `TrainingStationScreensFrameRail` | ✅ `TrainingStationRun.cs:207-281` | ✅ trainee §19a SS-5 |
+| a debrief controller is chosen per training type, generic by default | ⛔ not built | ✅ trainee T-50 (`training.debrief`, else the area) |
+| every replay is a DAR entry and returns to the same place | ✅ the port's `WatchReplay(at)` / `BackToDebrief()` (§5c) | ✅ T-45 |
+| the indicator values come from the measures | ⛔ CE-4800 not merged (H-3) | ✅ T-44 |
+
+```mermaid
+classDiagram
+  direction LR
+  class ITrainingStation { <<existing port>> + Debrief : IDebriefController? (NEW, null outside Debriefing / Saving) }
+  class IDebriefController { <<NEW>> Kind · Begin(DebriefRun) · Draw(size) · TakeReplay() double? · Summary() DebriefSummary · ShowsHits }
+  class DebriefRun { <<NEW record>> World · Man (Entity, may be None) · RunStartSim · Area }
+  class DebriefControllers { <<NEW registry>> Register(kind, factory) · For(debrief ?? area) → generic when unknown }
+  class GenericDebriefController { <<NEW>> draws the existing TraineeDebriefWindow.DrawContent — today's body, moved }
+  class MarksmanshipDebriefController { <<NEW>> states Overview · TargetView · ShotCard (§5a) over one MarksmanshipDebrief }
+  class MarksmanshipDebrief { <<NEW, pure>> Build(world, man, since) — per target: face, shots in firing order, hits, points, group mm, centre, miss bias · totals }
+  class TrainingStationScreens { <<existing T6 frame>> the body child draws station.Debrief · a TakeReplay() → WatchReplay(at) }
+  class EditorTrainingStation { <<existing adapter>> picks + Begins the controller on entering Debriefing, keeps it through the review }
+  class TargetFacePictures { <<existing U-1>> TextureOf(type, face) }
+  class AimedShot { <<backend §16, recorded>> }
+  ITrainingStation --> IDebriefController
+  EditorTrainingStation ..|> ITrainingStation
+  EditorTrainingStation ..> DebriefControllers
+  GenericDebriefController ..|> IDebriefController
+  MarksmanshipDebriefController ..|> IDebriefController
+  MarksmanshipDebriefController --> MarksmanshipDebrief
+  MarksmanshipDebrief ..> AimedShot
+  MarksmanshipDebriefController ..> TargetFacePictures
+  TrainingStationScreens ..> ITrainingStation
+```
+
+*The diagram shows what prose hid: the controller is owned by the ADAPTER, not the screen. So one instance survives the review: the screen yields to the review bar, and `BackToDebrief` finds the same controller in the same state (T-45's "back where he was").*
+
+```mermaid
+sequenceDiagram
+  participant F as TrainingFlow
+  participant A as EditorTrainingStation
+  participant R as DebriefControllers
+  participant C as MarksmanshipDebriefController
+  participant S as T6 frame
+  F->>A: State = Debriefing (seen by Observe)
+  A->>R: For(training.debrief ?? training.area)
+  R-->>A: a new controller
+  A->>C: Begin(world, man, RunStartSim, area) → MarksmanshipDebrief.Build, once
+  loop every frame
+    S->>A: Debrief
+    S->>C: Draw(body size)
+    S->>C: TakeReplay()
+    C-->>S: FiredAt − 2 s (a shot) / the string's first shot − 2 s / null
+    S->>A: WatchReplay(at) when one was asked
+  end
+  Note over S,C: in review the frame draws its review bar, and BackToDebrief returns to the same controller state
+  F->>A: State leaves Debriefing / Saving
+  A->>A: drops the controller
+```
+
+```mermaid
+graph TD
+  ES[EditorSubsystem — wires the adapter with the world and the registry] --> A[EditorTrainingStation]
+  ES --> REG[DebriefControllers: generic + marksmanship registered once]
+  A -->|each frame via the port| S[TrainingStationScreens T6]
+  S -->|draws| C[the controller]
+  NODE[cluster nodes without a station]:::dead -.->|never| C
+  classDef dead stroke:#c33,stroke-dasharray:4
+```
+
+*Only a node with a station screen ever builds a debrief (the editor today). A cluster node never ticks one, which is right: the controller reads the replicated `AimedShot`s and writes nothing.*
+
+| # | decision | why |
+|---|---|---|
+| U2-1 | ⭐⭐ The T6 frame built in CE-4754 IS the shared `DebriefParts`. The controller owns only the BODY and its states. `IsDone` is dropped: Done / Repeat / Next stay the frame's verbs. | ⚠ a deviation from T-50's member list. The frame already holds every shared widget and its rail, so a second set would be a duplicate (ruling 9) |
+| U2-2 | ⭐ The controller is chosen by `training.debrief`, else `training.area`, else generic. It is held by the adapter from entering Debriefing until the flow leaves Saving. | T-50. The review must not lose the state (T-45) |
+| U2-3 | ⭐⭐ `MarksmanshipDebrief.Build` reads the run's `AimedShot`s once: `FiredAt ≥ RunStartSim`, filtered to `Man` when known, else every record of the run (a lane has one shooter). It groups them by `Target`, in firing order. | §3 T-35: one record, many readers. Built once on a user action, so allocation is fine; `Draw` allocates nothing (the hot-path rule) |
+| U2-4 | ⭐ Per target: hits = the records with `Outcome == Hit`, points = Σ `Score`. Group = the largest distance between two hits, in mm. Centre = the mean of the hits. Miss bias = the centre's direction and distance from the face centre. | T-44, T-54 |
+| U2-5 | ⭐⭐ The target view draws `TargetFacePictures.TextureOf` over the face's `Width × Height`, scaled to fit. The holes are numbered in firing order and lie at `FaceX/FaceY` (± 2 px, `tr-mk-debrief-holes`); the group circle and its centre are drawn over them. **Show aim** draws each record's trace. | T-42. U-1 built the picture (§5b) |
+| U2-6 | ⭐ Replays: **Watch replay** in the frame runs the whole run (§5c, unchanged). **Watch this string** in the target view starts at the target's first shot − 2 s. **Seek** on a shot card starts at its `FiredAt` − 2 s. Each goes through `TakeReplay()` and then the port's `WatchReplay(at)`. | T-45, §5c's U-4b |
+| U2-7 | ⏳ The INDICATOR table waits for CE-4800 (the measures, H-3). Until then the overview shows the per-target table and the totals. | the handoff: build what does not wait |
+| U2-8 | ⭐ The controller exposes a probe (per target: points, holes, group mm, each hole's pixel). A `debrief` training cue reads it, so `tr-mk-debrief` / `-holes` are judged by machine. | R-4277: a cue the grammar cannot say ⇒ extend the grammar |
+
+**✅ AS BUILT `2026-12-02` (ui, CE-4805; `Panels/Training/Debrief/*`, rails `MarksmanshipDebriefTests`, `MarksmanshipDebriefFrameRail`, `TheTrainingFlowTests.Station_*`, the `flow(n).debrief.*` cue):**
+
+| as built | deviation from §5e, and why |
+|---|---|
+| `IDebriefController` (Kind · Begin · Draw · TakeReplay · Summary · ShowsHits), `DebriefRun`, `DebriefSummary`, `DebriefControllers` (`For(debrief, area)`, generic fallback), `GenericDebriefController` (today's body, moved), `MarksmanshipDebrief` (pure), `MarksmanshipDebriefController` (Overview · TargetView · ShotCard) | — |
+| the port gets `ITrainingStation.Debrief` (a default `null` member); `EditorTrainingStation` makes and `Begin`s the controller on entering Debriefing (not again after Saving), keeps it through the review (the state stays Debriefing) and drops it when the flow leaves Debriefing / Saving; the screen's body child draws it, hands its `TakeReplay()` to `WatchReplay(at)`, and leaves out the "no targets" note (and its separator) when `ShowsHits` — the body then takes that block's room | `EditorSubsystem` passes the adapter the world (`_world`, the UI's — the one the gizmos draw) and the registry (rail `Station_TheEditorsPort_IsGivenTheWorldAndTheDebriefControllers`) |
+| **the man**: `TrainingFlow.ManNetId` resolved through `NetworkIdResolver` at `Begin`; when the man is already gone (`Entity.Null`) the model takes every record of the run (U2-3) | the kind comes from `TrainingFlow.ScenarioTrainingBlock` (new, read-only: the loaded step's `scenario.json` header `training.debrief` ?? `training.area`, read once per path; null ⇒ generic) |
+| **the view (T9's default): a FIT ON THE GROUP** — the holes' bounding box (plus every trace point while Show aim is on) with a 25 % margin each side, never less than 0.10 m of face (`MinViewM`), the face picture's matching sub-rectangle shown through the UVs of `AddImage`, the window clipped; the **Whole face** toggle returns to the fit-the-face view. `Show aim` draws each round's trace in the gizmo's colours with a legend; `Group circle` is drawn UNDER the holes (two of them lie ON it); the shot card has ◀ ▶ through the target's shots, `Seek to this shot` (FiredAt − 2 s, never before the run's start), the zone's name and points, and opens on the side AWAY from the hole clicked (its buttons wait one frame: the click that opened it is not a click on them); amber number on the selected hole. **Icons in the colour of their meaning (R-4139)** from `IndicatorIcons`, drawn with the page's Fa font: bullseye (red) on the totals' points and the card's title, circle-dot (green) on the hits, stopwatch (amber) on the reaction row, hand (teal) on the steadiness row | scroll to zoom and drag to pan are NOT built (optional); the target view draws a SHARP face picture: `TargetFacePictures.DebriefTextureOf` runs the SAME `Draw(face, ppm)` routine at 1600 px/m (longer side capped at 2048 px) with coverage-anti-aliased zone edges and outlines, cached by type, uploaded on first target view and unloaded by `Reset()`; the 3-D layer and the overview strip keep the 400 px/m `TextureOf` (bytes unchanged); the card's "pulled right after the press" prose is not generated (the numbers are shown); text uses ASCII separators (the rail font lacks `·` `—`) |
+| the probe: `DebriefProbe` (per target points, holes, hits, group, each hole's pixel centre and the face rectangle) and the cue paths `flow(n).debrief.state\|targets\|rounds\|hits\|points` and `.target(<i>).points\|holes\|hits\|group` (`DESIGN_Scenario_Regression.md` cue table) | `tr-mk-debrief` / `-holes` wait for H-3 (the measures), as agreed |
+
+📄 Mockups: T6's right half (`mockups/training-self-training.svg`) and **T9** (`mockups/marksmanship-debrief.svg`) are the acceptance spec (R-4138). Only the BODY is in scope; the T6 frame is unchanged (R-4151).
+
 ## 6. Questions
 
 | # | question | lean |

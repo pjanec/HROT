@@ -1,0 +1,493 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Marksmanship_Training.md section 15 - mk-targets-placed (U-1c). Placed entities are named '<TKB name> <n>', so the cues name 'X 1' (placed once) and 'X 2' (never): both are listed under later.",
+  "windowed": true,
+  "runFor": 35.3,
+  "do": [
+    {
+      "name": "3d",
+      "at": 1.0,
+      "ui": {
+        "mapView": "3d"
+      }
+    },
+    {
+      "name": "pose",
+      "at": 5.5,
+      "ui": {
+        "mapView": {
+          "lookAt": [
+            0,
+            -140
+          ],
+          "distance": 45,
+          "pitchDeg": -50
+        }
+      }
+    },
+    {
+      "name": "1 open",
+      "at": 7.0,
+      "ui": {
+        "imgui": "Scenario tools###scenario_tools/##ts_add_entity"
+      }
+    },
+    {
+      "name": "1 group",
+      "at": 7.7,
+      "ui": {
+        "imgui": "Add Friendly Entity##picker/##picker_split_left/##gallery_groups/##grp_Targets/Targets"
+      }
+    },
+    {
+      "name": "1 tile",
+      "at": 8.4,
+      "ui": {
+        "imgui": "Add Friendly Entity##picker/##picker_split_left/##gallery_right/##gallery_tiles/2015/##tile"
+      }
+    },
+    {
+      "name": "1 place",
+      "at": 9.1,
+      "ui": {
+        "imgui": "Add Friendly Entity##picker/Place on map##act_place"
+      }
+    },
+    {
+      "name": "1 click",
+      "at": 9.8,
+      "ui": {
+        "mapClick": {
+          "at": [
+            -8,
+            -134
+          ]
+        }
+      }
+    },
+    {
+      "name": "2 disarm",
+      "at": 10.8,
+      "ui": {
+        "imgui": "Scenario tools###scenario_tools/##ts_add_entity"
+      }
+    },
+    {
+      "name": "2 open",
+      "at": 11.5,
+      "ui": {
+        "imgui": "Scenario tools###scenario_tools/##ts_add_entity"
+      }
+    },
+    {
+      "name": "2 group",
+      "at": 12.2,
+      "ui": {
+        "imgui": "Add Friendly Entity##picker/##picker_split_left/##gallery_groups/##grp_Targets/Targets"
+      }
+    },
+    {
+      "name": "2 tile",
+      "at": 12.9,
+      "ui": {
+        "imgui": "Add Friendly Entity##picker/##picker_split_left/##gallery_right/##gallery_tiles/2023/##tile"
+      }
+    },
+    {
+      "name": "2 place",
+      "at": 13.6,
+      "ui": {
+        "imgui": "Add Friendly Entity##picker/Place on map##act_place"
+      }
+    },
+    {
+      "name": "2 click",
+      "at": 14.3,
+      "ui": {
+        "mapClick": {
+          "at": [
+            0,
+            -134
+          ]
+        }
+      }
+    },
+    {
+      "name": "3 disarm",
+      "at": 15.3,
+      "ui": {
+        "imgui": "Scenario tools###scenario_tools/##ts_add_entity"
+      }
+    },
+    {
+      "name": "3 open",
+      "at": 16.0,
+      "ui": {
+        "imgui": "Scenario tools###scenario_tools/##ts_add_entity"
+      }
+    },
+    {
+      "name": "3 group",
+      "at": 16.7,
+      "ui": {
+        "imgui": "Add Friendly Entity##picker/##picker_split_left/##gallery_groups/##grp_Targets/Targets"
+      }
+    },
+    {
+      "name": "3 tile",
+      "at": 17.4,
+      "ui": {
+        "imgui": "Add Friendly Entity##picker/##picker_split_left/##gallery_right/##gallery_tiles/2024/##tile"
+      }
+    },
+    {
+      "name": "3 place",
+      "at": 18.1,
+      "ui": {
+        "imgui": "Add Friendly Entity##picker/Place on map##act_place"
+      }
+    },
+    {
+      "name": "3 click",
+      "at": 18.8,
+      "ui": {
+        "mapClick": {
+          "at": [
+            8,
+            -134
+          ]
+        }
+      }
+    },
+    {
+      "name": "4 disarm",
+      "at": 19.8,
+      "ui": {
+        "imgui": "Scenario tools###scenario_tools/##ts_add_entity"
+      }
+    },
+    {
+      "name": "4 open",
+      "at": 20.5,
+      "ui": {
+        "imgui": "Scenario tools###scenario_tools/##ts_add_entity"
+      }
+    },
+    {
+      "name": "4 group",
+      "at": 21.2,
+      "ui": {
+        "imgui": "Add Friendly Entity##picker/##picker_split_left/##gallery_groups/##grp_Targets/Targets"
+      }
+    },
+    {
+      "name": "4 tile",
+      "at": 21.9,
+      "ui": {
+        "imgui": "Add Friendly Entity##picker/##picker_split_left/##gallery_right/##gallery_tiles/2025/##tile"
+      }
+    },
+    {
+      "name": "4 place",
+      "at": 22.6,
+      "ui": {
+        "imgui": "Add Friendly Entity##picker/Place on map##act_place"
+      }
+    },
+    {
+      "name": "4 click",
+      "at": 23.3,
+      "ui": {
+        "mapClick": {
+          "at": [
+            -8,
+            -146
+          ]
+        }
+      }
+    },
+    {
+      "name": "5 disarm",
+      "at": 24.3,
+      "ui": {
+        "imgui": "Scenario tools###scenario_tools/##ts_add_entity"
+      }
+    },
+    {
+      "name": "5 open",
+      "at": 25.0,
+      "ui": {
+        "imgui": "Scenario tools###scenario_tools/##ts_add_entity"
+      }
+    },
+    {
+      "name": "5 group",
+      "at": 25.7,
+      "ui": {
+        "imgui": "Add Friendly Entity##picker/##picker_split_left/##gallery_groups/##grp_Targets/Targets"
+      }
+    },
+    {
+      "name": "5 tile",
+      "at": 26.4,
+      "ui": {
+        "imgui": "Add Friendly Entity##picker/##picker_split_left/##gallery_right/##gallery_tiles/2026/##tile"
+      }
+    },
+    {
+      "name": "5 place",
+      "at": 27.1,
+      "ui": {
+        "imgui": "Add Friendly Entity##picker/Place on map##act_place"
+      }
+    },
+    {
+      "name": "5 click",
+      "at": 27.8,
+      "ui": {
+        "mapClick": {
+          "at": [
+            0,
+            -146
+          ]
+        }
+      }
+    },
+    {
+      "name": "6 disarm",
+      "at": 28.8,
+      "ui": {
+        "imgui": "Scenario tools###scenario_tools/##ts_add_entity"
+      }
+    },
+    {
+      "name": "6 open",
+      "at": 29.5,
+      "ui": {
+        "imgui": "Scenario tools###scenario_tools/##ts_add_entity"
+      }
+    },
+    {
+      "name": "6 group",
+      "at": 30.2,
+      "ui": {
+        "imgui": "Add Friendly Entity##picker/##picker_split_left/##gallery_groups/##grp_Targets/Targets"
+      }
+    },
+    {
+      "name": "6 tile",
+      "at": 30.9,
+      "ui": {
+        "imgui": "Add Friendly Entity##picker/##picker_split_left/##gallery_right/##gallery_tiles/2027/##tile"
+      }
+    },
+    {
+      "name": "6 place",
+      "at": 31.6,
+      "ui": {
+        "imgui": "Add Friendly Entity##picker/Place on map##act_place"
+      }
+    },
+    {
+      "name": "6 click",
+      "at": 32.3,
+      "ui": {
+        "mapClick": {
+          "at": [
+            8,
+            -146
+          ]
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "ArcheryTarget placed once",
+      "on": "field",
+      "who": "ArcheryTarget 1",
+      "path": "TkbIdentity.TkbType",
+      "op": "==",
+      "value": 2015,
+      "quantifier": "atLeast:1",
+      "atEnd": true
+    },
+    {
+      "name": "ArcheryTarget not twice",
+      "never": {
+        "on": "field",
+        "who": "ArcheryTarget 2",
+        "path": "TkbIdentity.TkbType",
+        "op": "==",
+        "value": 2015,
+        "quantifier": "any"
+      }
+    },
+    {
+      "name": "ArcheryTarget face loaded",
+      "on": "face",
+      "path": "loaded(2015)",
+      "op": "==",
+      "value": true,
+      "atEnd": true
+    },
+    {
+      "name": "RoundTenRing placed once",
+      "on": "field",
+      "who": "RoundTenRing 1",
+      "path": "TkbIdentity.TkbType",
+      "op": "==",
+      "value": 2023,
+      "quantifier": "atLeast:1",
+      "atEnd": true
+    },
+    {
+      "name": "RoundTenRing not twice",
+      "never": {
+        "on": "field",
+        "who": "RoundTenRing 2",
+        "path": "TkbIdentity.TkbType",
+        "op": "==",
+        "value": 2023,
+        "quantifier": "any"
+      }
+    },
+    {
+      "name": "RoundTenRing face loaded",
+      "on": "face",
+      "path": "loaded(2023)",
+      "op": "==",
+      "value": true,
+      "atEnd": true
+    },
+    {
+      "name": "FullSilhouette placed once",
+      "on": "field",
+      "who": "FullSilhouette 1",
+      "path": "TkbIdentity.TkbType",
+      "op": "==",
+      "value": 2024,
+      "quantifier": "atLeast:1",
+      "atEnd": true
+    },
+    {
+      "name": "FullSilhouette not twice",
+      "never": {
+        "on": "field",
+        "who": "FullSilhouette 2",
+        "path": "TkbIdentity.TkbType",
+        "op": "==",
+        "value": 2024,
+        "quantifier": "any"
+      }
+    },
+    {
+      "name": "FullSilhouette face loaded",
+      "on": "face",
+      "path": "loaded(2024)",
+      "op": "==",
+      "value": true,
+      "atEnd": true
+    },
+    {
+      "name": "HalfSilhouette placed once",
+      "on": "field",
+      "who": "HalfSilhouette 1",
+      "path": "TkbIdentity.TkbType",
+      "op": "==",
+      "value": 2025,
+      "quantifier": "atLeast:1",
+      "atEnd": true
+    },
+    {
+      "name": "HalfSilhouette not twice",
+      "never": {
+        "on": "field",
+        "who": "HalfSilhouette 2",
+        "path": "TkbIdentity.TkbType",
+        "op": "==",
+        "value": 2025,
+        "quantifier": "any"
+      }
+    },
+    {
+      "name": "HalfSilhouette face loaded",
+      "on": "face",
+      "path": "loaded(2025)",
+      "op": "==",
+      "value": true,
+      "atEnd": true
+    },
+    {
+      "name": "HeadTarget placed once",
+      "on": "field",
+      "who": "HeadTarget 1",
+      "path": "TkbIdentity.TkbType",
+      "op": "==",
+      "value": 2026,
+      "quantifier": "atLeast:1",
+      "atEnd": true
+    },
+    {
+      "name": "HeadTarget not twice",
+      "never": {
+        "on": "field",
+        "who": "HeadTarget 2",
+        "path": "TkbIdentity.TkbType",
+        "op": "==",
+        "value": 2026,
+        "quantifier": "any"
+      }
+    },
+    {
+      "name": "HeadTarget face loaded",
+      "on": "face",
+      "path": "loaded(2026)",
+      "op": "==",
+      "value": true,
+      "atEnd": true
+    },
+    {
+      "name": "NoShootSilhouette placed once",
+      "on": "field",
+      "who": "NoShootSilhouette 1",
+      "path": "TkbIdentity.TkbType",
+      "op": "==",
+      "value": 2027,
+      "quantifier": "atLeast:1",
+      "atEnd": true
+    },
+    {
+      "name": "NoShootSilhouette not twice",
+      "never": {
+        "on": "field",
+        "who": "NoShootSilhouette 2",
+        "path": "TkbIdentity.TkbType",
+        "op": "==",
+        "value": 2027,
+        "quantifier": "any"
+      }
+    },
+    {
+      "name": "NoShootSilhouette face loaded",
+      "on": "face",
+      "path": "loaded(2027)",
+      "op": "==",
+      "value": true,
+      "atEnd": true
+    }
+  ],
+  "later": [
+    "ArcheryTarget 1",
+    "ArcheryTarget 2",
+    "RoundTenRing 1",
+    "RoundTenRing 2",
+    "FullSilhouette 1",
+    "FullSilhouette 2",
+    "HalfSilhouette 1",
+    "HalfSilhouette 2",
+    "HeadTarget 1",
+    "HeadTarget 2",
+    "NoShootSilhouette 1",
+    "NoShootSilhouette 2"
+  ]
+}

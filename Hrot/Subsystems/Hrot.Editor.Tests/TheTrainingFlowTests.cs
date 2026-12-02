@@ -11,6 +11,7 @@ using Hrot.Editor.Director;
 using Hrot.Gameplay;
 using Hrot.Training.Contracts;
 using Hrot.UI.Common.Panels;
+using Moq;
 using Xunit;
 
 namespace Hrot.Editor.Tests;
@@ -114,6 +115,120 @@ public sealed class TheTrainingFlowTests
             Assert.Equal(StationScreenState.Briefing, station.Snapshot!.State);
             Assert.Null(flow.Start());
             Assert.Null(flow.Preview);   // cleared when the next attempt starts
+        }
+        finally { editor.Shutdown(); }
+    }
+
+    /// <summary>⭐ §5c U-4 — Watch replay through the editor's time facade (a Moq here): not at the debrief ⇒ <c>CanWatchReplay</c> false with its reason; at the debrief of a RECORDED run <c>WatchReplay(10)</c> reviews from sim second 10
+    /// (<c>EnterReviewAtSim</c> — a sim target on either axis, so no axis switch) and the flow stays Debriefing (deaf to the recording); <c>BackToDebrief</c> exits the review. A run with no recording file is refused with that reason and
+    /// the facade is never called. (Which branch runs depends on whether this headless editor records — the scenario <c>tr-watch-replay</c> proves the recorded one in a real run.)</summary>
+    [Fact(Timeout = 300_000)]
+    public void Station_WatchReplay_GoesThroughTheTransport_AndTheFlowStaysAtItsDebrief()
+    {
+        var editor = NewEditor();
+        try
+        {
+            var transport = new Moq.Mock<Hrot.UI.Common.Facades.ITimeTransportFacade>();
+            var mode = Hrot.UI.Common.Facades.TransportMode.Live;
+            transport.SetupGet(t => t.Mode).Returns(() => mode);
+            var flow = SelfRun(editor);
+            var station = new EditorTrainingStation(editor.TrainingSeats, 1, () => editor.TrainingHost!.Service, null, () => transport.Object);
+            Assert.False(station.CanWatchReplay); Assert.Equal("the run is not at its debrief", station.WatchReplayReason);   // running, not debriefing
+            Frames(editor, () => flow.AttemptStarted, "the attempt started", () => Where(flow));
+            Assert.Null(flow.GiveUp());
+            Frames(editor, () => flow.State == TrainingFlowState.Debriefing, "debriefing", () => Where(flow));
+            Assert.False(station.InReview);
+            if (flow.RecordingFile is null)
+            {
+                Assert.Equal("this run was not recorded", station.WatchReplayReason);
+                Assert.Equal("this run was not recorded", station.WatchReplay(10));
+                transport.Verify(t => t.EnterReviewAtSim(It.IsAny<double>()), Moq.Times.Never());
+            }
+            else
+            {
+                Assert.True(station.CanWatchReplay);
+                Assert.Null(station.WatchReplay(10));
+                transport.Verify(t => t.EnterReviewAtSim(10), Moq.Times.Once());
+                mode = Hrot.UI.Common.Facades.TransportMode.Review;
+                Assert.True(station.InReview); Assert.False(station.CanWatchReplay); Assert.Equal("already reviewing", station.WatchReplayReason);
+                for (int i = 0; i < 20; i++) editor.Update(0.016f);
+                Assert.Equal(TrainingFlowState.Debriefing, flow.State);
+                Assert.Null(station.BackToDebrief());
+                transport.Verify(t => t.ExitReview(), Moq.Times.Once());
+            }
+            Assert.Equal(StepRunStart(flow), station.RunStartSim);
+        }
+        finally { editor.Shutdown(); }
+    }
+
+    private static double? StepRunStart(TrainingFlow f) => f.RunStartSim;
+
+    private sealed class FakeController : Hrot.UI.Common.Panels.IDebriefController
+    {
+        public int Begins; public Hrot.UI.Common.Panels.DebriefRun? Run;
+        public string Kind => "fake"; public bool ShowsHits => true;
+        public void Begin(Hrot.UI.Common.Panels.DebriefRun run) { Begins++; Run = run; }
+        public void Draw(System.Numerics.Vector2 size) { }
+        public double? TakeReplay() => null;
+        public Hrot.UI.Common.Panels.DebriefSummary Summary() => Hrot.UI.Common.Panels.DebriefSummary.None;
+    }
+
+    /// <summary>⭐ U-2 (§5e) — the adapter OWNS the debrief controller: made and begun ONCE when the flow enters Debriefing (with the run's start, the world and his man as the flow knows him), the SAME instance through a review
+    /// (WatchReplay / BackToDebrief), and dropped once the debrief closes. Null before the debrief. 🔴 Red-proof (compiles): the controller dropped when a review starts (the state leaving Debriefing in <c>Observe</c>) ⇒ the "same instance" row goes red.</summary>
+    [Fact(Timeout = 300_000)]
+    public void Station_DebriefController_IsBegunOnce_KeptThroughTheReview_AndDroppedOnClose()
+    {
+        var editor = NewEditor();
+        try
+        {
+            var transport = new Moq.Mock<Hrot.UI.Common.Facades.ITimeTransportFacade>();
+            var mode = Hrot.UI.Common.Facades.TransportMode.Live;
+            transport.SetupGet(t => t.Mode).Returns(() => mode);
+            var fake = new FakeController();
+            var flow = SelfRun(editor);
+            var station = new EditorTrainingStation(editor.TrainingSeats, 1, () => editor.TrainingHost!.Service, null, () => transport.Object,
+                () => editor.NodeForTest!.World, new Hrot.UI.Common.Panels.DebriefControllers(() => fake));
+            Frames(editor, () => flow.AttemptStarted, "the attempt started", () => Where(flow));
+            Assert.Null(station.Debrief);                                       // running: no debrief yet
+            Assert.Null(flow.GiveUp());
+            Frames(editor, () => flow.State == TrainingFlowState.Debriefing, "debriefing", () => Where(flow));
+            var c = station.Debrief;
+            Assert.Same(fake, c);                                               // begun on entering Debriefing
+            Assert.Equal(1, fake.Begins);
+            Assert.Equal(flow.RunStartSim, fake.Run!.RunStartSim);              // the run's start
+            Assert.NotNull(fake.Run.World);
+            if (flow.RecordingFile is not null)
+            {
+                Assert.Null(station.WatchReplay(10));
+                mode = Hrot.UI.Common.Facades.TransportMode.Review;
+                for (int i = 0; i < 20; i++) editor.Update(0.016f);
+                Assert.Same(c, station.Debrief);                                // the review does not lose it
+                Assert.Null(station.BackToDebrief());
+                mode = Hrot.UI.Common.Facades.TransportMode.Live;
+                for (int i = 0; i < 5; i++) editor.Update(0.016f);
+            }
+            Assert.Same(c, station.Debrief); Assert.Equal(1, fake.Begins);      // back at the debrief: the same controller, not begun again
+            Assert.Null(station.CloseDebrief());
+            Frames(editor, () => { _ = station.Snapshot; return flow.State is TrainingFlowState.Choosing or TrainingFlowState.Idle; }, "the debrief closed", () => Where(flow));
+            Assert.Null(station.Debrief);                                       // dropped
+        }
+        finally { editor.Shutdown(); }
+    }
+
+    /// <summary>⭐ U-2 — the silent-default rule: the port the EDITOR builds for seat 1 is handed the world and the debrief controllers (a station built without them draws the old body for ever): at the debrief of a run its <c>Debrief</c> is a controller
+    /// of the registry (the generic one: a navigation scenario names no marksmanship kind).</summary>
+    [Fact(Timeout = 300_000)]
+    public void Station_TheEditorsPort_IsGivenTheWorldAndTheDebriefControllers()
+    {
+        var editor = NewEditor();
+        try
+        {
+            var flow = SelfRun(editor);
+            var station = editor.TrainingStationForTest!;
+            Frames(editor, () => flow.AttemptStarted, "the attempt started", () => Where(flow));
+            Assert.Null(flow.GiveUp());
+            Frames(editor, () => flow.State == TrainingFlowState.Debriefing, "debriefing", () => Where(flow));
+            Assert.Equal("generic", station.Debrief?.Kind);
         }
         finally { editor.Shutdown(); }
     }

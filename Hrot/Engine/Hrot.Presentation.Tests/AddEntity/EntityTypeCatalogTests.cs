@@ -346,8 +346,8 @@ public sealed class EntityTypeCatalogTests
         // ⭐ CE-4273 (Next_2 A-10) — the seed's 75 + the Car. ⛔ SUPERSEDED: "slot = position in sorted order" — true of the seed only; §2j says a name
         //   KEEPS its slot and an addition takes the next free one (the Car sorts among the C's and sits in slot 75). The invariant now: one cell per
         //   name, on the grid, inside the pages.
-        Assert.Equal(109, idx.Count);   // ⭐ CE-4648 — + the 6 Afghan civilians and 3 Afghan fighters (R-1066); + the 6 Middle-East civilians and 3 fighters (the Insurgent REPLACED, not added); ⭐ CE-4623 AU-2 — + the 11 animal thumbnails (80cc7fdda); ⭐ CE-6007 — + the bulldozer (page 1, slot 4/1); ⭐ CE-4618 — + the radar SAM truck (page 1, slot 5/1); ⭐ CE-4621 — + the motorcycle (page 1, slot 0/2); ⭐ CE-4624 — + the mine clearer (page 1, slot 2/2)
-        Assert.Equal(109, ThumbnailAtlas.Shared.Count);
+        Assert.Equal(115, idx.Count);   // ⭐ U-1b — + the 6 shooting-range targets (page 1, row 7-8); ⭐ CE-4648 — + the 6 Afghan civilians and 3 Afghan fighters (R-1066); + the 6 Middle-East civilians and 3 fighters (the Insurgent REPLACED, not added); ⭐ CE-4623 AU-2 — + the 11 animal thumbnails (80cc7fdda); ⭐ CE-6007 — + the bulldozer (page 1, slot 4/1); ⭐ CE-4618 — + the radar SAM truck (page 1, slot 5/1); ⭐ CE-4621 — + the motorcycle (page 1, slot 0/2); ⭐ CE-4624 — + the mine clearer (page 1, slot 2/2)
+        Assert.Equal(115, ThumbnailAtlas.Shared.Count);
         Assert.True(idx.TryGet("Car", out _, out _, out _, out _, out _));
 
         var names = idx.Names.ToList();
@@ -772,18 +772,18 @@ public sealed class EntityTypeCatalogTests
         2012 MiddleEastMachineGunner | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry (HROT) | icon _person
         2013 Archer | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry (HROT) | icon _person
         2014 Crossbowman | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry (HROT) | icon _person
-        2015 ArcheryTarget | dis 5.0.0.0.0.0.0 | family Unknown | folder Cultural Feature | icon -
+        2015 ArcheryTarget | dis 5.0.0.0.0.0.0 | family Target | folder Cultural Feature | icon -
         2016 Native American warrior | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry (HROT) | icon _person
         2017 TraineeBody | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry (HROT) | icon _person
         2019 AfghanFighter | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry (HROT) | icon _person
         2020 AfghanFighterRpg | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry (HROT) | icon _person
         2021 AfghanMachineGunner | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry (HROT) | icon _person
         2022 FlamethrowerSoldier | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry (HROT) | icon _person
-        2023 RoundTenRing | dis 5.0.0.0.0.0.0 | family Unknown | folder Cultural Feature | icon -
-        2024 FullSilhouette | dis 5.0.0.0.0.0.0 | family Unknown | folder Cultural Feature | icon -
-        2025 HalfSilhouette | dis 5.0.0.0.0.0.0 | family Unknown | folder Cultural Feature | icon -
-        2026 HeadTarget | dis 5.0.0.0.0.0.0 | family Unknown | folder Cultural Feature | icon -
-        2027 NoShootSilhouette | dis 5.0.0.0.0.0.0 | family Unknown | folder Cultural Feature | icon -
+        2023 RoundTenRing | dis 5.0.0.0.0.0.0 | family Target | folder Cultural Feature | icon -
+        2024 FullSilhouette | dis 5.0.0.0.0.0.0 | family Target | folder Cultural Feature | icon -
+        2025 HalfSilhouette | dis 5.0.0.0.0.0.0 | family Target | folder Cultural Feature | icon -
+        2026 HeadTarget | dis 5.0.0.0.0.0.0 | family Target | folder Cultural Feature | icon -
+        2027 NoShootSilhouette | dis 5.0.0.0.0.0.0 | family Target | folder Cultural Feature | icon -
         8801 TacGraphic_FireLine | dis - | family Unknown | folder Other | icon -
         8802 TacGraphic_Route | dis - | family Unknown | folder Other | icon -
         8803 TacGraphic_Area | dis - | family Unknown | folder Other | icon -

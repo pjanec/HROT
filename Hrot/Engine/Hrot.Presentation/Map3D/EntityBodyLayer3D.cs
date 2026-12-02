@@ -64,7 +64,8 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
                                            bool TypeColoured = false, bool Child = false, PersonKit Kit = PersonKit.Civilian,
                                            bool Elderly = false, bool Toy = false, CarBodyStyle? Style = null,
                                            PersonSex Sex = PersonSex.Unspecified, Wardrobe? Wardrobe = null,
-                                           Hrot.Look.Devices.DeviceKind Device = Hrot.Look.Devices.DeviceKind.Box);
+                                           Hrot.Look.Devices.DeviceKind Device = Hrot.Look.Devices.DeviceKind.Box,
+                                           Fdp.Toolkit.Tkb.Domain.ScoringFaceDto? Face = null, float FacePlane = 0f);   // ⭐ U-1b — a Target's face (THE face reader's) and where its plane lies in front of the prop's origin
 
     /// <summary>⭐ CE-1099 (§6q O-3) — a person shorter than this (m) is a child: drawn with a larger head.</summary>
     public const float ChildHeight = Hrot.Look.People.PersonLook.ChildHeight;   // ⭐ CE-4671 LK-S2
@@ -591,6 +592,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
             DrawParts(e, parts, look, size, pivots, pose, motion, kitToBody, body, outfit, headFace, camoSeed, colour, wreck, stains, details,
                       geometry, carriage, shader, rounds);
             _damageMask = 0; _turretThrown = false;
+            if (look.Family == VisualFamily.Target && look.Face is { } targetFace && !_thermal) QueueTargetFace(type, targetFace, TargetKits.Depth / 2f, tf.Position, tf.Rotation);   // ⭐ CE-4806 (U-1b) — its picture, on the PAPER's front (the stand's +X at Length / 2), drawn after the lit batch; the scoring plane (look.FacePlane) is the archery shorthand's INSIDE the prop — U-3's marks will mind the difference. Thermal pass: no quad (the paper part carries the stand's °C)
             _unitBody = _unitHot = _unitSkin = _airHeat; _hotSign = 0;   // ⭐ CE-11086 — the gear's °C stays for DrawGear below
             // ⭐ CE-4670 (§7d) — its hatches, doors and ramps as the replicated state has them, a head out of a hatch, its lit lights (a wreck: none)
             if (vehicleBody && !wreck && look.Family != VisualFamily.WeaponSystem)
@@ -626,7 +628,8 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
         _surface.Plain(shader);   // ⭐ CE-1101 — every later draw (and the next frame's terrain) is plain
         DrawCarried(world, shader);   // ⭐ CE-1085 — pass 2 (⭐ CE-4555 — no per-frame closure: a wreck is read inside)
         DrawRopes(world, shader, simTime);   // ⭐ CE-1119 (§6w AB-V5) — pass 3: the fast ropes, and the cut ones lying where they fell
-        _batch.Flush(shader, _applySurface ??= d => _surface.Apply(LitShader.Shared, d));   // ⭐ CE-4555 (§6ak.2) — everything above, one instanced call per mesh
+        _batch.Flush(shader, _applySurface ??= d => _surface.Apply(LitShader.Shared, d));
+        DrawTargetFaces();   // ⭐ CE-4806 (U-1b) — each target's face picture on its face plane (unlit — see TargetFaceQuad)   // ⭐ CE-4555 (§6ak.2) — everything above, one instanced call per mesh
         if (_thermal && LitShader.IsCreated) LitShader.Shared.SetThermalSource(0, ThermalDefaultClass);   // ⭐ CE-1985 — the next lit draws by class again
         DrawLightPoints(in ctx);   // ⭐ CE-4670 (§7d D-4) — the lit lights, unlit, after the lit batch · ⭐ CE-1984 — self-luminous under a sensor view
         BodyDrawStats.Record(_batch.DrawCalls, _batch.Instances, BodiesDrawn, DoorsDrawn);
@@ -2263,6 +2266,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
     /// <summary>⭐ CE-1457 (§6ad-3 TC1) — the kit a look is drawn with: its body style's when a wheeled car type names one, else its family's.</summary>
     public static ShapeKit KitOf(in TypeLook look)
         => look.Family == VisualFamily.Device ? DeviceKits.For(look.Device)   // ⭐ SD-S5d — the device's kind
+           : look.Family == VisualFamily.Target && look.Face is { } face ? TargetKits.Stand(face.Width, face.Height, face.FaceCentreZ)   // ⭐ CE-4806 (§5b U1-1, U-1b) — the stand from the FACE's own numbers
            : look.Family == VisualFamily.WheeledCar && look.Style is { } style ? CarKits.For(style) : ShapeKits.For(look.Family);
 
     /// <summary>The look of a template (null ⇒ an unknown box). Pure — the rail runs it over the whole built-in catalog.</summary>
@@ -2283,6 +2287,8 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
             return new TypeLook(family, Hrot.Look.Devices.DeviceLooks.SizeOf(kind), typeColourD ?? Hrot.Look.Devices.DeviceLooks.ColourOf(kind).ToColor(), false,
                                 TypeColoured: typeColourD != null, Device: kind);
         }
+        if (family == VisualFamily.Target && Fdp.Toolkit.Combat.TargetScoring.FaceOf(t, out float plane) is { } face)   // ⭐ CE-4806 (U-1b) — a scoring face: its stand's box from the face's own numbers
+            return new TypeLook(family, TargetKits.SizeOf(face.Width, face.Height, face.FaceCentreZ), DefaultColour(family), false, Face: face, FacePlane: plane);
         var weapon = family == VisualFamily.WeaponSystem ? WeaponKits.KindOf(t.DisType) : WeaponKind.Hmg;   // ⭐ CE-1087
         var size = family == VisualFamily.WeaponSystem ? WeaponKits.DefaultSize(weapon) : ShapeKits.DefaultSize(family);
         var geometry = t.GetDescriptor<BodyGeometryDto>();
@@ -2338,6 +2344,37 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
     /// <summary>⭐ CE-1985 — the TKB type name of what this layer draws for <paramref name="e"/> (e.g. a hover readout's fallback when the unit has no name); null when unknown.</summary>
     public string? TypeNameOf(EntityRepository world, Entity e)
         => world.HasComponent<TkbIdentity>(e) && _tkb() is { } tkb && tkb.TryGetByType((long)world.GetComponentRO<TkbIdentity>(e).TkbType, out var t) ? t.Name : null;
+
+    // ── ⭐ CE-4806 (docs/designs/training/DESIGN_Marksmanship_Training.md §5b U1-3) — the targets' FACE pictures: one textured quad each, on the face plane (the prop's yaw only, a vertical face), drawn after the lit batch ──
+    private readonly struct TargetFaceDraw
+    {
+        public readonly int Type; public readonly Fdp.Toolkit.Tkb.Domain.ScoringFaceDto Face; public readonly Matrix4x4 Plane;
+        public TargetFaceDraw(int type, Fdp.Toolkit.Tkb.Domain.ScoringFaceDto face, Matrix4x4 plane) { Type = type; Face = face; Plane = plane; }
+    }
+    private readonly List<TargetFaceDraw> _targetFaces = new();
+    /// <summary>How many face quads the last pass drew (rails).</summary>
+    public int TargetFacesDrawn { get; private set; }
+
+    private void QueueTargetFace(long type, Fdp.Toolkit.Tkb.Domain.ScoringFaceDto face, float planeM, Vector3 position, Quaternion rotation)
+    {
+        var n = Vector3.Transform(Vector3.UnitX, rotation); n.Z = 0f;
+        float nl = n.Length(); n = nl > 1e-6f ? n / nl : Vector3.UnitX;
+        float yaw = MathF.Atan2(n.Y, n.X);
+        var plane = Matrix4x4.CreateRotationZ(yaw) * Matrix4x4.CreateTranslation(position + n * planeM + new Vector3(0f, 0f, face.FaceCentreZ));   // the face's local +X is out toward the shooter, +Y the prop's left = the shooter's right
+        _targetFaces.Add(new TargetFaceDraw((int)type, face, plane));
+    }
+
+    private void DrawTargetFaces()
+    {
+        TargetFacesDrawn = 0;
+        for (int i = 0; i < _targetFaces.Count; i++)
+        {
+            var d = _targetFaces[i];
+            TargetFaceQuad.Draw(TargetFacePictures.TextureOf(d.Type, d.Face), d.Plane, d.Face.Width, d.Face.Height);
+            TargetFacesDrawn++;
+        }
+        _targetFaces.Clear();
+    }
 
     /// <summary>⭐ CE-1985 — <see cref="TryGetBox"/> with the TKB this layer draws from (a screen-space overlay outlining a body, e.g. the thermal view's).</summary>
     public bool TryGetBox(EntityRepository world, Entity e, out Vector3 centre, out Quaternion rotation, out Vector3 half)
@@ -2397,7 +2434,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
             ref readonly var shape = ref world.GetComponentRO<Fdp.Toolkit.Terrain.ObstacleShape>(e);
             if (shape.Length > 0f && shape.Width > 0f && shape.Height > 0f) return new Vector3(shape.Length, shape.Width, shape.Height);
         }
-        if (look.Family == VisualFamily.Device) return look.Size;   // ⭐ SD-S5d — a device is its kind's size, whatever vehicle box its type was defined with
+        if (look.Family is VisualFamily.Device or VisualFamily.Target) return look.Size;   // a target is its stand's box (TargetKits.SizeOf), whatever prop box its type was defined with   // ⭐ SD-S5d — a device is its kind's size, whatever vehicle box its type was defined with
         if (look.Family == VisualFamily.Person || !world.IsComponentTypeRegistered<CarKinem.Core.VehicleParams>()
             || !world.HasComponent<CarKinem.Core.VehicleParams>(e)) return look.Size;
         ref readonly var p = ref world.GetComponentRO<CarKinem.Core.VehicleParams>(e);

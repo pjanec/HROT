@@ -334,7 +334,7 @@ internal static class TreeLayout
         float leafIndent = depth * ImGui.GetStyle().IndentSpacing;
         if (leafIndent > 0f) ImGui.Indent(leafIndent);
 
-        ImGui.PushID(filteredIdx);
+        ImGui.PushID(re.Entry.Id);   // ⭐ U-1c — the entry's stable id, not its filtered index (see GridLayout.DrawTile)
 
         var pos = ImGui.GetCursorScreenPos();
         var availWidth = ImGui.GetContentRegionAvail().X;

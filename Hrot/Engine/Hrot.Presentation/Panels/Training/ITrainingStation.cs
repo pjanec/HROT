@@ -53,4 +53,18 @@ public interface ITrainingStation
     AttemptPreview? Preview { get; }
     /// <summary>Repeat / Next: close the debrief, and once the flow is back at Choosing, choose <paramref name="stepId"/> (one queued choice; the flow has no such verb). Null when the close was accepted.</summary>
     string? CloseAndChoose(string stepId);
+    /// <summary>⭐ §5c (U-4) — Watch replay can start now: the debrief is up, the run was recorded and nothing is being reviewed.</summary>
+    bool CanWatchReplay { get; }
+    /// <summary>Why <see cref="CanWatchReplay"/> is false (the tooltip); null when it is true.</summary>
+    string? WatchReplayReason { get; }
+    /// <summary>The cluster shows a review of the run (the station's page yields to it).</summary>
+    bool InReview { get; }
+    /// <summary>Reviews the run from <paramref name="at"/> sim seconds (the cluster's During Action Review). Null when asked, else why not.</summary>
+    string? WatchReplay(double at);
+    /// <summary>Ends the review: back to the live run and its debrief. Null when asked, else why not.</summary>
+    string? BackToDebrief();
+    /// <summary>The run's start on the sim axis (null when there is no run).</summary>
+    double? RunStartSim { get; }
+    /// <summary>⭐ U-2 (§5e) — the debrief controller of the attempt: begun when the flow enters Debriefing, kept through the review, null outside Debriefing / Saving. Null here ⇒ the screen draws the old generic body.</summary>
+    IDebriefController? Debrief => null;
 }
