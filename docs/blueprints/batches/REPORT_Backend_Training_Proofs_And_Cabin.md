@@ -66,4 +66,4 @@ Built on `backend` (started `4e9cd7f6d`, coordinator `719991585` merged). Sonnet
 
 ## 5. Ids allocated
 
-none new in this handoff (CE-3517 / CE-3518 came from the ui note, the same night).
+none new in this handoff (CE-3517 / CE-3518 came from the ui note, the same night — both DONE: CE-3517 `446b8de27`, CE-3518 `162624d38`, the logs forwarded into A, threaded §13.2a AS BUILT).
