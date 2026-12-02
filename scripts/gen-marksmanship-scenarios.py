@@ -730,6 +730,10 @@ def ch3b_plan():
 POS_BLOCKS = [("prone", 150, "Prone", "PosProne"), ("kneeling", 100, "Crouched", "PosKneeling"), ("standing", 50, "Standing", "PosStanding")]   # StanceId has Standing / Crouched / Prone: kneeling IS Crouched
 
 
+STANCE_BYTE = {"Standing": 0, "Crouched": 1, "Prone": 2}   # StanceId as the shot record stores it
+POS_SWAY_MIL = {"prone": 0.3, "kneeling": 1.0, "standing": 2.5}   # ⭐ P-6 — the scripted sway of each block (mil): a bigger wander the less supported the position
+
+
 def positions_macro():
     """The course: one controller, one silhouette per block (exposed twice), a cue Message trigger at the start of each block, the course-over trigger and the site MemberEvaluation (the faces go to the evaluation as args)."""
     F8 = lambda n: f"f4c80000-0000-4000-8000-{n:012d}"
@@ -780,11 +784,14 @@ def positions_eval():
     for k, (name, rng, stance, key) in enumerate(POS_BLOCKS):
         pieces.append(mk(1 + k, f"Hits {name}", f"Hits{name.capitalize()}", "Hits", {**c(f"Hits {name}", True), "target": 2, "face": "^face" + name.capitalize()}))
         ind.append({"id": f"hits-{name}", "objective": f"@Hits{name.capitalize()}", "skill": "marksmanship.accuracy", "icon": "bullseye", "unit": "hits", "good": 2, "bad": 0, "hud": True})
+    for k, (name, rng, stance, key) in enumerate(POS_BLOCKS):   # ⭐ P-6 (CE-4813, §21): the mean steadiness of each position's shots (face + stance filters), lower is better, never part of the score
+        pieces.append(mk(5 + k, f"Steadiness {name}", f"Steadiness{name.capitalize()}", "Steadiness", {**c(f"Steadiness {name}", False), "face": "^face" + name.capitalize(), "stance": name}))
+        ind.append({"id": f"steadiness-{name}", "objective": f"@Steadiness{name.capitalize()}", "skill": "marksmanship.steadiness", "icon": "hand", "unit": "mil", "good": 1, "bad": 6, "hud": False})
     pieces.append(mk(4, "Rounds", "Rounds", "RoundsFired", {**c("Rounds", False), "target": 6}))
     ind.append({"id": "rounds", "objective": "@Rounds", "skill": "marksmanship.accuracy", "icon": "bullseye", "unit": "rounds", "good": 6, "bad": 0, "hud": True})
     d = {"$meta": {"docType": "Hrot.Scenario", "schemaVersion": 1},
          "header": {"subsystemType": "Hrot.Scenario", "schemaVersion": "1.0", "Kind": "macro",
-                    "description": "What: the evaluation of M-5 Positions (CH-3b): one Hits measure per block, each over its own face (the faces come in as params from the course), scored against two; the root passes at 0.5. Per-position steadiness waits for a stance record (not built).",
+                    "description": "What: the evaluation of M-5 Positions (CH-3b): one Hits measure per block, each over its own face (the faces come in as params from the course), scored against two; the root passes at 0.5. Per-position steadiness (P-6, CE-4813): one Steadiness measure per block (its face + the block's stance), never part of the score.",
                     "Anchor": {"Position": [0, 0, 0], "Heading": 0},
                     "Params": [{"Name": "subject", "TypeId": "EntityLink"}, {"Name": "parent", "TypeId": "EntityLink"}] + [{"Name": "face" + name.capitalize(), "TypeId": "EntityLink"} for name, _, _, _ in POS_BLOCKS],
                     "Training": {"schemaVersion": 1, "root": "@Course", "indicators": ind}},
@@ -793,6 +800,9 @@ def positions_eval():
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "scenario.json"), "w", encoding="utf-8") as f:
         json.dump(d, f, indent=2, ensure_ascii=False); f.write("\n")
+
+
+CALIBRATION_ROWS = []
 
 
 def ch3b_positions():
@@ -810,6 +820,7 @@ def ch3b_positions():
     for k, (name, rng, stance, key) in enumerate(POS_BLOCKS):
         at = round(tl[2 * k]["rise"] - 1.7, 2)               # the stance is taken in the gap before the block's first exposure (a stance change takes 0.35-0.8 s)
         do.append({"name": f"stance {name}", "at": at, "set": {"who": "trainee:ci", "component": "StanceIntent", "patch": {"TargetStance": stance, "Version": k + 1}}})
+        do.append({"name": f"sway {name}", "at": round(at + 0.1, 2), "control": {"station": 1, "sway": {"amplitudeMil": POS_SWAY_MIL[name], "hz": 1.5, "seed": k + 1}}})   # ⭐ P-6 (§21 P6-3): the scripted aim wanders, more standing than prone
     do += lane_rows(1, O1, tl, "")
     ex = [{"name": "the check-in is accepted", "on": "training", "path": "refusal(ci).code", "op": "==", "value": None, "after": "ci", "atEnd": True}]
     for k, (name, rng, stance, key) in enumerate(POS_BLOCKS):
@@ -817,6 +828,16 @@ def ch3b_positions():
         win = {"after": f"stance {name}"} | ({"before": f"stance {nxt}"} if nxt else {})
         ex.append({"name": f"block {k + 1} cue: its Message trigger fired once", "on": "field", "who": f"*Block {k + 1} begins", "path": "ObjectiveStatus.FireCount", "op": "==", "value": 1})
         ex.append({"name": f"block {k + 1}: the trainee is {stance.upper()} ({name}) while it runs", "on": "field", "who": "trainee:ci", "path": "StanceStatus.CurrentStance", "op": "==", "value": stance, **win})
+    for k, (name, rng, stance, key) in enumerate(POS_BLOCKS):   # ⭐ P-6: each block's two shots carry its stance (Standing 0 · Crouched 1 · Prone 2); `n` counts the rounds whose row matches, so n 1 and 2 are THIS block's
+        nxt = POS_BLOCKS[k + 1][0] if k + 1 < len(POS_BLOCKS) else None
+        win = {"after": f"stance {name}"} | ({"before": f"stance {nxt}"} if nxt else {})
+        for n in (1, 2):
+            ex.append({"name": f"block {k + 1}: shot {n}'s record carries the {name} stance ({STANCE_BYTE[stance]})", "on": "shot", "by": "trainee:ci/weapon", "n": n, "where": {"stance": ["==", STANCE_BYTE[stance]]}, **win})
+    # ⭐ P-6: per-position steadiness (mean mil of the block's closed shots), measured on the scripted sway: prone < kneeling < standing (the bands are the measured values with margin: 0.3 / 1.0 / 2.5 mil of sway read ~0.5 / ~1.7 / ~3.5)
+    for name, lo, hi in (("prone", 0.2, 1.0), ("kneeling", 1.0, 2.5), ("standing", 2.5, 6.0)):
+        ex.append({"name": f"steadiness {name}: not steadier than the sway allows (lower bound {lo} mil)", "on": "training", "path": lane_indicator("dev-trainee-1", f"steadiness-{name}", "value"), "op": ">=", "value": lo, "atEnd": True})
+        ex.append({"name": f"steadiness {name}: below {hi} mil", "on": "training", "path": lane_indicator("dev-trainee-1", f"steadiness-{name}", "value"), "op": "<", "value": hi, "atEnd": True})
+    ex += CALIBRATION_ROWS
     ex += [{"name": "the controller reports Done", "on": "field", "who": "*Course controller", "path": "CourseProgress.Done", "op": "==", "value": 1},
            {"name": "the course ended itself: its episode reads Ended", "on": "training", "path": "episode(c1).phase", "op": "==", "value": "Ended"},
            {"name": "the course made M-5's attempt", "on": "training", "path": "lastAttempt.step", "op": "==", "value": "M-5", "atEnd": True},
@@ -828,7 +849,7 @@ def ch3b_positions():
           "runFor": round(t_end + 25, 1), "live": True, "do": do, "expect": ex}
     d = ("What: M-5 Positions as an EPISODE (CH-3b, CE-4804; marksmanship design section 20 CH3-3): the dev trainee is checked in at desk-01 with the rifle replica R-V01 on '@Start' (the site '@Lane1'); at 8 s the course courses/mk-positions starts: three blocks of two exposures - PRONE at 150 m, KNEELING at 100 m, STANDING at 50 m - "
          "each block opened by a cue Message. The scripted trainee takes each stance on cue (the host rows set the carrier's StanceIntent: Prone, Crouched = kneeling, Standing) and fires one round per exposure with the test aim of B-1: prone 2 of 2, kneeling 1 of 2, standing 2 of 2. "
-         "Judge: each block's cue fires, the stance reads as set while the block runs, hits are counted PER BLOCK (2, 1, 2), rounds 6, the course ends itself. Check: scripts/scenario-regression.sh mk-positions")
+         "Judge: each block's cue fires, the stance reads as set while the block runs, hits are counted PER BLOCK (2, 1, 2), rounds 6, the course ends itself; (P-6, CE-4813) each block's two shot records carry the stance of the block (Prone 2 · Crouched 1 · Standing 0) and, under the scripted sway of each block (0.3 / 1.0 / 2.5 mil), the Steadiness measure of each block (its face + stance filters) reads steadier the better supported the position: prone under 1 mil, kneeling 1 to 2.5, standing 2.5 to 6. Check: scripts/scenario-regression.sh mk-positions")
     write_host("mk-positions", host_scenario(d, [lane1]), ch, later=["*Course controller", "*Block 1 begins", "*Block 2 begins", "*Block 3 begins"])
 
 

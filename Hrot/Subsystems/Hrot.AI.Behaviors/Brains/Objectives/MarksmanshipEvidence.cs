@@ -23,6 +23,8 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         {
             public double FiredAt; public Entity Target; public byte Outcome;
             public short FaceX, FaceY, Zone, Score; public float ReactionTime; public Vector3 Start;
+            /// <summary>⭐ P-6 (CE-4813) — the device's steadiness at the shot (mil), the man's stance (<c>StanceId</c> as a byte) and whether the record is still open (its trace not yet closed).</summary>
+            public float Steadiness; public byte Stance, Open;
             /// <summary>The round STRUCK the face's scoring extent (a hit that is on the face: in a zone or between them).</summary>
             public readonly bool OnFace => Outcome == AimedShotOutcome.Hit && Zone >= -1;
         }
@@ -33,7 +35,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         [ThreadStatic] private static EntityQuery? t_query;
 
         /// <summary>The subject's men's records (⭐ CH-2: only at the faces of the <paramref name="measure"/>'s own episode when it carries an <c>EpisodeTag</c>) since <paramref name="since"/>; <paramref name="face"/> non-null ⇒ that face only; <paramref name="lastN"/> &gt; 0 ⇒ only the newest N. Oldest first.</summary>
-        public static ReadOnlySpan<Shot> Collect(EntityRepository world, Entity subject, double since, int lastN, Entity face, Entity measure = default)
+        public static ReadOnlySpan<Shot> Collect(EntityRepository world, Entity subject, double since, int lastN, Entity face, Entity measure = default, int stance = -1)
         {
             var shots = t_shots ??= new Shot[64];
             int n = 0;
@@ -51,12 +53,13 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 ref readonly var r = ref world.GetComponentRO<AimedShot>(e);
                 if ((double)r.FiredAt < since || !men.Contains(r.Man)) continue;
                 if (!face.IsNull && r.Target != face) continue;
+                if (stance >= 0 && r.Stance != stance) continue;   // ⭐ P-6 (CE-4813) — only the shots taken in this stance
                 if (tagged && !(!r.Target.IsNull && world.IsAlive(r.Target) && world.HasComponent<EpisodeTag>(r.Target) && world.GetComponentRO<EpisodeTag>(r.Target).EpisodeId.Equals(episode))) continue;
                 if (n == shots.Length) { Array.Resize(ref shots, n * 2); t_shots = shots; }
                 // insertion keeps the buffer oldest-first (the query order is entity order, which is creation order — nearly sorted, so this is O(n))
                 int at = n++;
                 while (at > 0 && shots[at - 1].FiredAt > (double)r.FiredAt) { shots[at] = shots[at - 1]; at--; }
-                shots[at] = new Shot { FiredAt = (double)r.FiredAt, Target = r.Target, Outcome = r.Outcome, FaceX = r.FaceX, FaceY = r.FaceY, Zone = r.Zone, Score = r.Score, ReactionTime = r.ReactionTime, Start = r.Start };
+                shots[at] = new Shot { FiredAt = (double)r.FiredAt, Target = r.Target, Outcome = r.Outcome, FaceX = r.FaceX, FaceY = r.FaceY, Zone = r.Zone, Score = r.Score, ReactionTime = r.ReactionTime, Start = r.Start, Steadiness = r.Steadiness, Stance = r.Stance, Open = r.Open };
             }
             men.Clear();
             int cap = lastN > 0 ? Math.Min(lastN, MaxShots) : MaxShots;

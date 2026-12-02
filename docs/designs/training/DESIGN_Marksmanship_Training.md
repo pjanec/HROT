@@ -1282,7 +1282,7 @@ every `tr-nav-*` and `tr-episode-*` still pass · plain and under the parallel c
 ⚠ **R-4309 (1 / 4 / 8 threads):** not claimed for the live-episode scenarios — CE-3516 (pre-existing, §19.1).
 
 
-## 21. P-6 — the STANCE on each shot, and STEADINESS per position *(backend, `2026-12-02`, CE-4813; M-5; build-state: READY-TO-BUILD)*
+## 21. P-6 — the STANCE on each shot, and STEADINESS per position *(backend, `2026-12-02`, CE-4813; M-5; build-state: BUILT — §21.1)*
 
 **INVENTORY** *(at `backend@12981af21`; grep + reads)*: `AimedShot.Steadiness` exists (float, mil) — `AimedShotSystem.cs:71` copies the rifle device's
 `WeaponDeviceAim.ShotSteadiness` (`RifleBehavior.cs:164`, the aim spread over the last second) · the debrief already shows it (`MarksmanshipDebrief.cs:95, :158`) ·
@@ -1321,3 +1321,15 @@ sequenceDiagram
 
 **Proof:** `mk-positions` (the rows above, plain + the parallel checks + cs-CZ) · rails: the record's stance (both ways), the measure (face / stance filters, an
 empty set ⇒ no value), 0 B per steady frame.
+
+### 21.1 AS BUILT *(backend, `2026-12-02`, CE-4813)* — build-state: BUILT
+
+⭐ **Measured first (the question asked):** the debrief's per-shot steadiness DOES have a value in a scripted run — `WeaponDeviceAim.ShotSteadiness` is filled by the rifle device the scripted trainee holds. In `mk-positions`, with the scripted sway of `control.sway {hz 1.5}` per block, the Steadiness measure read **prone ≈ 0.4–0.7 mil (sway 0.3) · kneeling ≈ 1.5–2 (sway 1.0) · standing ≈ 3–4 (sway 2.5)** (bisected by threshold rows on the three indicators) — nonzero and ordered by position.
+
+| piece | as built | deviation / note |
+|---|---|---|
+| P6-1 | `AimedShot.Stance` (byte, **appended at the end of the struct**, after `Trace`: every older field keeps its offset); `AimedShotSystem.OnFire` writes the man's `StanceStatus.CurrentStance` (0 Standing · 1 Crouched · 2 Prone) when the record opens; no man / no component ⇒ 0. The shot row of `/combat/shots` gains `stance` and `steadiness` | ⚠ `StanceStatus` lives in the namespace `Hrot.MuscleCharacter.Animation.Components` (its file is under `Fdp.Toolkits/Tkb/Domain`). ⚠ `CurrentStance` is the ACTUAL stance: a round fired mid-transition reads the old one (the spread model, `HitModel`, uses the brain's LOGICAL stance); the course takes the stance 1.7 s before each block, so the scenario never shoots mid-transition |
+| P6-2 | `SteadinessBehavior` + `SteadinessParamsJsonDto` + `BehaviorNames.Steadiness` in `MarksmanshipMeasures.cs`: the mean `Steadiness` of the subject's men's CLOSED records, `face` and `stance` (`standing` / `crouched` · `kneeling` / `prone`) filters through `MarksmanshipEvidence.Collect(…, stance)` (the one reader; `Shot` gains `Steadiness`, `Stance`, `Open`); lower is better, default target 2 mil; no closed shot ⇒ Value 0, Score 0 | **no new `BrainReads` entry**: the measure reads only `AimedShot`, declared by CH-1 (the new byte is in the same record) |
+| P6-3 | `mk-positions` (generator `scripts/gen-marksmanship-scenarios.py`, macro `macros/evaluation/marksmanship-m5` + its `data/shared/` copy, CE-4797): a `control.sway` row per block (0.3 / 1.0 / 2.5 mil), three Steadiness measures + indicators `steadiness-prone / -kneeling / -standing` (never scored), rows: each block's two shots carry the block's stance (`shot` cue `where {stance}`; ⚠ `n` counts the rounds whose row MATCHES the `where`, so `n` 1 and 2 are the block's) and steadiness bands prone [0.2, 1.0) · kneeling [1.0, 2.5) · standing [2.5, 6.0) | "prone < standing" is the bands above: a `training` cue compares a value with a constant, not two values — the bands do not overlap, so the order holds by construction |
+
+*Rails:* `AimedShotSystemTests.TheRecord_CarriesTheMansStance_AtTheShot` (prone / crouched / none; kept after he stands up) · `ScenarioRulesTests.P6_Steadiness_IsTheMeanOfTheClosedShots_FilteredByStance` (stance filter, open / other man's / earlier ignored, empty ⇒ no value, decimal point under cs-CZ) — each red-proved by a compiling mutation. Gates: `mk-positions` plain · parallel checks · and the other marksmanship scenarios (see the report). ⚠ cs-CZ: the cloud VM has no `cs_CZ` locale installed, so the scenario run under `LC_ALL=cs_CZ.UTF-8` ran in the invariant culture; the unit rail sets `CurrentCulture = cs-CZ` itself.
