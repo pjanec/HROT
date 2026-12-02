@@ -10,7 +10,7 @@ related-designs:
 -->
 # HANDOFF coordinator → ui: SELF-TRAINING on the CGF BRAIN NODE with its UI, the muscle nodes separate (CE-4815 — a FRAME: design first)
 
-**Dispatched at:** the `coordinator` commit that adds this file. ⭐ Your scope is FROZEN at that sha; documents that change after it are FYI only. A later change that INVALIDATES an item ⇒ stop that item and report it (R-106).
+**Dispatched at:** `1d62bb65fa` on `coordinator`. ⭐ Your scope is FROZEN at that sha; documents that change after it are FYI only. A later change that INVALIDATES an item ⇒ stop that item and report it (R-106).
 
 🔒 **User, `2026-12-02` (R-4310, refining R-1059):** *"It should work also in the situation when the brain node and muscle node are not all in one, but two separated processes. In such a case, the self-training is controlled from the brain node."* · *"What I meant was the cluster where CGF is not run headless but with full UI, and the brain is a separate node … brain separate from muscle nodes connected over the network."*
 
