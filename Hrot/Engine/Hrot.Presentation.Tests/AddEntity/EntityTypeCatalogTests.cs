@@ -718,6 +718,8 @@ public sealed class EntityTypeCatalogTests
         622 Spike-LR (tripod, lock unit) | dis 1.1.0.50.3.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
         623 Javelin (tripod, lock unit) | dis 1.1.0.50.3.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
         624 Spike-LR (tripod, auto-view) | dis 1.1.0.50.3.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
+        625 M4A1 | dis 1.1.0.50.8.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
+        626 Glock 17 | dis 1.1.0.50.9.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
         640 Laser rangefinder | dis - | family Device | folder Devices | icon -
         641 Binoculars | dis - | family Device | folder Devices | icon -
         642 Drone station | dis - | family Device | folder Devices | icon -
@@ -772,6 +774,7 @@ public sealed class EntityTypeCatalogTests
         2014 Crossbowman | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry (HROT) | icon _person
         2015 ArcheryTarget | dis 5.0.0.0.0.0.0 | family Target | folder Cultural Feature | icon -
         2016 Native American warrior | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry (HROT) | icon _person
+        2017 TraineeBody | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry (HROT) | icon _person
         2019 AfghanFighter | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry (HROT) | icon _person
         2020 AfghanFighterRpg | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry (HROT) | icon _person
         2021 AfghanMachineGunner | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry (HROT) | icon _person

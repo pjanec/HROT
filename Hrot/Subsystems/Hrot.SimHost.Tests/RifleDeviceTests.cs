@@ -81,6 +81,7 @@ namespace Hrot.SimHost.Tests
                 W.AddComponent(Device, new SimTransform { Position = new Vector3(0f, 0f, 0f), Rotation = Quaternion.Identity });
                 W.AddComponent(Device, new DeviceInfo { DeviceType = TkbEntityTypes.Device_Rifle, Behavior = new FixedString64(BehaviorNames.DeviceRifle) });
                 W.AddComponent(Device, new WeaponDeviceAim());   // as DeviceTkbTranslator creates a rifle device
+                W.AddComponent(Device, new AimHistory());        // ⭐ B-3 — and its own ring of aim samples (DeviceTkbTranslator)
                 W.AddComponent(Device, new PossessedBy { StationNodeId = (StationId)5, Mode = PossessionMode.Operated, Epoch = 1 });
                 W.AddComponent(Device, new IsEmbarkedTag { VehicleEntity = Man, Seat = (byte)deviceSeat });
                 var seats = W.HasComponent<PassengerBuffer>(Man) ? W.GetComponentRO<PassengerBuffer>(Man) : new PassengerBuffer();
@@ -125,6 +126,35 @@ namespace Hrot.SimHost.Tests
             public void Run(float seconds, float dt = Dt, bool brain = true) { for (int i = 0, n = (int)MathF.Round(seconds / (dt > 0f ? dt : Dt)); i < n; i++) Frame(dt, brain); }
 
             public void Dispose() => W.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐ B-3 (CE-4799; marksmanship §16 B3-4) — the rifle device's OWN ring of aim samples: 7 a second of SIM time (a paused frame, dt 0, takes none), 8 held, each the bore line's world direction from the device's own pose,
+        /// 0 B per steady frame (R-2084); and the chain <c>AimedShotSystem</c> reads — weapon → controller (the man) → his rifle device — is the real one on the trainee body with the M4A1 in his hands.
+        /// 🔴 Red-proof: the sample interval halved ⇒ the 7 Hz rail goes red.
+        /// </summary>
+        [Fact]
+        public void B3_TheRifleDevice_KeepsItsAimHistory_SevenAtSecondOfSimTime_AndTheShotChainIsTheRealOne()
+        {
+            using var r = new Rig(ammo: 90, carried: true);
+            Assert.Equal(r.Man, WeaponSystems.ControllerOf(r.W, r.Weapon));       // the man who controls the carried weapon …
+            Assert.Equal(r.Device, RifleDevices.Of(r.W, r.Man));                   // … and his rifle device: the owner of the ring
+            r.Look(30f, 0f);
+            r.Run(2f);
+            ref readonly var h = ref r.W.GetComponentRO<AimHistory>(r.Device);
+            Assert.Equal(AimHistory.Capacity, (int)h.Count);
+            var newest = h.Back(0); var older = h.Back(1);
+            Assert.InRange(newest.T - older.T, AimHistory.IntervalSeconds - 1e-6, AimHistory.IntervalSeconds + Dt + 1e-6);   // 7 Hz on sim time (a 60 Hz frame's quantisation)
+            Assert.InRange(MathF.Atan2(newest.Dir.Y, newest.Dir.X) * 180f / MathF.PI, 29.5f, 30.5f);                       // the look, from the device's own pose
+            byte count = h.Count; double lastT = h.LastT;
+            r.Run(0.5f, dt: 0f, brain: false);                                                                              // paused: sim time stands still ⇒ no sample
+            Assert.Equal(lastT, r.W.GetComponentRO<AimHistory>(r.Device).LastT);
+            Assert.Equal(count, r.W.GetComponentRO<AimHistory>(r.Device).Count);
+            r.Run(0.5f, brain: false);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            r.Run(1f, brain: false);
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+            Assert.True(r.W.GetComponentRO<AimHistory>(r.Device).LastT > lastT);
         }
 
         /// <summary>D-185 / D-142 — TKB 649 names its behaviour and its elements in the order the behaviour reads (button TRIGGER, switch MODE: SAFE · SINGLE · AUTO), and is a

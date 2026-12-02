@@ -1025,6 +1025,19 @@ namespace Fdp.Core
         /// <summary><c>GuidedFlight</c> - SD-S4 (sec 3.13b D-88): the flight of the round a fire-control device launched, written ON THE DEVICE by the MUSCLE (the launch echo, the round,
         /// whether it flies). NOTE: 459 - listed FREE AND used by no test fixture (2026-11-28; 457 / 458 are fixtures').</summary>
         public const int GuidedFlight = 459;
+        /// <summary>⭐ B-3 (CE-4799; docs/designs/training/DESIGN_Marksmanship_Training.md §16, backend, <c>2026-12-02</c>) — the marksmanship record's three components. ⚠ <b>9, 10, 11</b>: the backend block 434–449 is FULL and 457 / 458 are test fixtures'
+        /// (the traffic hole); the catalogue test (<c>ComponentIdCatalogueTests</c>) printed 9 10 11 free in 0–495 and their only other users are <c>Fdp.Core.Tests</c> fixtures (<c>FlightRecorderSchemaTests</c>) that never load the combat code.
+        /// <c>AimHistory</c> — a rifle device's last 8 aim samples (its own entity; recorded, never saved).</summary>
+        public const int AimHistory = 9;
+
+        /// <summary><c>ScoringTarget</c> — B-3: the tag a type with a scoring face (<c>ScoringFaceDto</c> or the archery shorthand) gets at creation: the faces <c>AimedShotSystem</c> searches.</summary>
+        public const int ScoringTarget = 10;
+
+        /// <summary><c>AimedShot</c> — B-3: one entity per round fired at or striking a scoring face (recorded, never saved into a scenario).</summary>
+        public const int AimedShot = 11;
+
+        /// <summary><c>TargetMechanism</c> — B-4 (CE-4802; marksmanship §17): a pop-up target's AUTHORED schedule and state (Up, Exposure, UpSince, Rise[8], Hold[8]). ⚠ 12: the catalogue test prints 9 … 19 free; its only other user is a <c>Fdp.Core.Tests</c> fixture (<c>FlightRecorderSchemaTests</c>) that never loads the combat code.</summary>
+        public const int TargetMechanism = 12;
 
         /// <summary><c>DeviceLinks</c> — ⭐ Simulated devices SD-S5b (docs/designs/devices/DESIGN_Simulated_Devices.md §3.13d D-119): the devices a device SENDS to
         /// (its peers — an address, scenario-authored). ⚠ 318 — listed FREE AND used by no test fixture (2026-11-28; 235 collided with a fixture, as the drone station's did).</summary>

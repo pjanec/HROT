@@ -73,19 +73,42 @@ namespace Fdp.Toolkit.Combat
         /// returns the face x (the shooter's right) and y (up) from the centre, metres.</summary>
         public static void StrikeOnFace(Vector3 position, Quaternion rotation, float planeM, float centreZ, Vector3 hit, Vector3 travel, out float x, out float y)
         {
+            FrameOf(position, rotation, planeM, centreZ, out var centre, out var n, out var right);
+            OnFace(centre, n, right, hit, travel, out x, out y);
+        }
+
+        /// <summary>The face frame: its centre, the outward normal (the prop's +X, level) and the shooter's right (world cross(up, n)).</summary>
+        public static void FrameOf(Vector3 position, Quaternion rotation, float planeM, float centreZ, out Vector3 centre, out Vector3 normal, out Vector3 right)
+        {
             var n = Vector3.Transform(Vector3.UnitX, rotation);
             n.Z = 0f;   // a vertical face: the prop's yaw only
             float nl = n.Length();
-            n = nl > 1e-6f ? n / nl : Vector3.UnitX;
-            var centre = position + n * planeM + new Vector3(0f, 0f, centreZ);
-            var p = hit;
-            float tn = Vector3.Dot(travel, n);
-            if (travel.LengthSquared() > 1e-8f && MathF.Abs(tn) > 1e-4f * travel.Length()) p = hit + travel * (Vector3.Dot(centre - hit, n) / tn);
-            else p = hit - n * Vector3.Dot(hit - centre, n);
-            var right = Vector3.Cross(Vector3.UnitZ, n);
+            normal = nl > 1e-6f ? n / nl : Vector3.UnitX;
+            centre = position + normal * planeM + new Vector3(0f, 0f, centreZ);
+            right = Vector3.Cross(Vector3.UnitZ, normal);
+        }
+
+        /// <summary>⭐ B-3 — <paramref name="p"/> carried along <paramref name="travel"/> (zero = projected straight) onto the face plane: x = the shooter's right, y = up, metres from the centre. A line parallel to the plane is projected straight.</summary>
+        public static void OnFace(Vector3 centre, Vector3 normal, Vector3 right, Vector3 p, Vector3 travel, out float x, out float y)
+        {
+            float tn = Vector3.Dot(travel, normal);
+            if (travel.LengthSquared() > 1e-8f && MathF.Abs(tn) > 1e-4f * travel.Length()) p += travel * (Vector3.Dot(centre - p, normal) / tn);
+            else p -= normal * Vector3.Dot(p - centre, normal);
             var d = p - centre;
             x = Vector3.Dot(d, right);
             y = d.Z;
+        }
+
+        /// <summary>⭐ B-3 — <paramref name="target"/>'s face in the world: centre, outward normal, the shooter's right, and the face; false when it has none.</summary>
+        public static bool PlaneOf(EntityRepository world, Entity target, out Vector3 centre, out Vector3 normal, out Vector3 right, out ScoringFaceDto face)
+        {
+            centre = normal = right = default; face = null!;
+            if (target.IsNull || !world.IsAlive(target) || !world.HasComponent<SimTransform>(target)) return false;
+            if (FaceOf(world, target, out float plane) is not { } f) return false;
+            ref readonly var tr = ref world.GetComponentRO<SimTransform>(target);
+            FrameOf(tr.Position, (Quaternion)tr.Rotation, plane, f.FaceCentreZ, out centre, out normal, out right);
+            face = f;
+            return true;
         }
 
         /// <summary>⭐ B2-3 — the zone of <paramref name="face"/> that a bullet of <paramref name="radiusM"/> at (<paramref name="x"/>, <paramref name="y"/>) touches: the first in order (inner first), −1 when none; false when the point is off the face.</summary>

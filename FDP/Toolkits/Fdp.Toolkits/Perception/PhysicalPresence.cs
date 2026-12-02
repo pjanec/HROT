@@ -26,7 +26,12 @@ namespace Fdp.Toolkit.Perception
         public static bool IsHidden(ISimulationView view, Entity entity)
             => view.HasComponent<UnitEntity>(entity) || IsEnclosedPassenger(view, entity)
                || view.HasComponent<Fdp.Toolkit.Combat.Components.BallisticProjectile>(entity)
-               || view.HasComponent<MapGraphic>(entity);   // ⭐ CE-2324 — a route, an area: drawn, not a body (§7.2c)
+               || view.HasComponent<MapGraphic>(entity)   // ⭐ CE-2324 — a route, an area: drawn, not a body (§7.2c)
+               || IsLoweredPopUp(view, entity);            // ⭐ B-4 (CE-4802, §17 B4-3) — a pop-up target that is DOWN
+
+        /// <summary>⭐ B-4 — a <see cref="Fdp.Toolkit.Combat.TargetMechanism"/> of kind PopUp that is down (<c>Up == 0</c>): not sensed, not found, not targeted, not hit — ONE case in the one rule, so no round hits it and no AI sees it. A check after the cheap fast cases; 0 B.</summary>
+        public static bool IsLoweredPopUp(ISimulationView view, Entity entity)
+            => view.HasComponent<Fdp.Toolkit.Combat.TargetMechanism>(entity) && view.GetComponentRO<Fdp.Toolkit.Combat.TargetMechanism>(entity) is { Kind: Fdp.Toolkit.Combat.TargetMechanism.PopUp, Up: 0 };
 
         /// <summary>⭐ <c>CE-1058</c> — the passenger half of <see cref="IsHidden"/>: aboard a vehicle whose cabin is ENCLOSED (its own
         /// <see cref="IsEmbarkedTag"/> with <c>Exposed = 0</c>). An exposed rider (a motorcycle, a bike, a helicopter with its side door

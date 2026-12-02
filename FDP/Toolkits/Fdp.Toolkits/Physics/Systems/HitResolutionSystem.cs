@@ -177,6 +177,7 @@ namespace Fdp.Toolkit.Physics.Systems
                         TravelY     = travel.Y,
                         TravelZ     = travel.Z,
                         Shooter     = hit.IgnoreEntity,
+                        Round       = bulletEntity,   // ⭐ B-3 (CE-4799, B3-3) — the exact join of a strike to its round (the AimedShot record), even in a burst
                         Target      = hit.HitEntity,
                         HitX        = hitPos.X,
                         HitY        = hitPos.Y,

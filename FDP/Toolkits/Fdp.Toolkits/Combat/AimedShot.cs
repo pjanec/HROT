@@ -1,0 +1,96 @@
+using System;
+using System.Numerics;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using Fdp.Core;
+
+namespace Fdp.Toolkit.Combat
+{
+    /// <summary>
+    /// ⭐ B-3 (CE-4799; docs/designs/training/DESIGN_Marksmanship_Training.md §16, B3-1) — the tag a prop type with a scoring face (<c>ScoringFaceDto</c>, or the <c>ArcheryTargetDto</c> shorthand) gets at creation
+    /// (<c>ScoringTargetTkbTranslator</c>): the faces <see cref="Systems.AimedShotSystem"/> searches for a round's start line. Unmanaged, a type fact: never saved into a scenario.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    [ComponentId(GlobalComponentIds.ScoringTarget)]
+    [DataPolicy(DataPolicy.NoScenario)]
+    public struct ScoringTarget
+    {
+        public byte Reserved;
+    }
+
+    /// <summary>One point of an <see cref="AimedShot"/>'s trace: where the bore line met the face, mm from its centre (x the shooter's right, y up), clamped to int16.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct TracePoint
+    {
+        public short X, Y;
+    }
+
+    [InlineArray(AimedShot.TraceCapacity)]
+    public struct TracePoints
+    {
+        private TracePoint _element;
+    }
+
+    /// <summary>How an <see cref="AimedShot"/> ended.</summary>
+    public static class AimedShotOutcome
+    {
+        public const byte Pending = 0, Hit = 1, Miss = 2;
+    }
+
+    /// <summary>
+    /// ⭐⭐ B-3 (CE-4799; §16 B3-1) — the per-shot RECORD: ONE entity per round fired at or striking a scoring face, any shooter, created LOCALLY by <see cref="Systems.AimedShotSystem"/> (as a bullet is) and
+    /// filled from events that already exist. Every reader of a shot (the shot row the scenarios judge, later the measures, the debrief, the gizmo) reads this one record. Unmanaged, ~150 B, RECORDED (a seek
+    /// restores it), never saved into a scenario. The trace is the bore line's path ON THE FACE PLANE: the aim ring's last samples before the shot, the round's own start line, the samples after.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    [ComponentId(GlobalComponentIds.AimedShot)]
+    [DataPolicy(DataPolicy.NoScenario)]
+    public struct AimedShot
+    {
+        public const int TraceCapacity = 15;
+        /// <summary>The round (its bullet entity: the join to the shot row and to <c>DetonationNotification.Round</c>), the weapon that fired it, the man who controlled it, his rifle device and the face
+        /// (the one struck; for a miss, the one the bore line passed closest to).</summary>
+        public Entity Round, Shooter, Man, Device, Target;
+        public SimInstant FiredAt;
+        /// <summary>Where the round left (the man's eye: the origin of every trace line) and the sim time of the newest aim sample the trace took.</summary>
+        public Vector3 Start;
+        public double LastSampleT;
+        public byte Outcome;   // AimedShotOutcome
+        public byte Open;      // 1 while the trace is still being filled
+        public byte Points;    // trace points filled (0–15)
+        public byte Reserved;
+        /// <summary>The strike on the face (a hit) or where the round's start line met it (a miss), mm — int16-clamped.</summary>
+        public short FaceX, FaceY;
+        /// <summary>The zone index in the face's zones (≥ 0), −1 = on the face in no zone, −2 = off the face; and its score.</summary>
+        public short Zone, Score;
+        /// <summary>Bit i = trace point i lies OFF the face (outside its extent); the point's value is clamped to int16.</summary>
+        public ushort OffFace;
+        /// <summary>The device's <c>ShotSteadiness</c> at the shot (mils).</summary>
+        public float Steadiness;
+        /// <summary>⭐ B-4 (§17 B4-4) — when the face is a POP-UP that was up at the shot: which exposure (its <c>TargetMechanism.Exposure</c>) and the REACTION TIME = <see cref="FiredAt"/> − its <c>UpSince</c> (s); −1 = not a pop-up exposure.</summary>
+        public uint Exposure;
+        public float ReactionTime;
+        public TracePoints Trace;
+
+        /// <summary>Metres → millimetres clamped to int16 (±32.767 m).</summary>
+        public static short Mm(float metres)
+        {
+            float mm = metres * 1000f;
+            if (float.IsNaN(mm)) return 0;
+            return (short)Math.Clamp(MathF.Round(mm), short.MinValue, short.MaxValue);
+        }
+
+        public readonly TracePoint PointAt(int i) => Unsafe.Add(ref Unsafe.As<TracePoints, TracePoint>(ref Unsafe.AsRef(in Trace)), i);
+
+        /// <summary>Appends a trace point (metres on the face plane); <paramref name="offFace"/> sets its OffFace bit. Full ⇒ false.</summary>
+        public bool AddPoint(float xM, float yM, bool offFace)
+        {
+            if (Points >= TraceCapacity) return false;
+            ref var p = ref Unsafe.Add(ref Unsafe.As<TracePoints, TracePoint>(ref Trace), Points);
+            p = new TracePoint { X = Mm(xM), Y = Mm(yM) };
+            if (offFace) OffFace |= (ushort)(1 << Points);
+            Points++;
+            return true;
+        }
+    }
+}

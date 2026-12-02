@@ -842,6 +842,19 @@ re-reads the same 6 · under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1` · rails: t
 OffFace clamp, the 3° rule. ⚠ `stepped-hash.py --threads 1,4,8` cannot exercise a scripted rifle (≥ 6 networked entities, no press rows — the rifle report's G-3):
 the golden at 1 / 4 / 8 threads stands in, as there.
 
+**✅ AS BUILT `2026-12-02` (`d0a2aa86a`, CE-4799)** — components **`AimHistory` (id 9) · `ScoringTarget` (10) · `AimedShot` (11)** (`GlobalComponentIds`; the backend
+block 434–449 is full, 9–19 are free); `AimedShotSystem` serial after `CombatTraceSystem`; `ScoringTargetTkbTranslator` tags a faced prop; `HitResolutionSystem` sets
+`DetonationNotification.Round`; the shot row reads `zone / score / faceX / faceY` from the record and gains `trace` / `closest`. `mk-shot-record` and its live twin
+`mk-shot-record-review` (`review` cannot share a run with a golden) pass, golden the same at 1 / 4 / 8 threads and under the parallel env; no other golden moved.
+Step 0: a LOCALLY created entity's unmanaged component IS recorded and restored (the bullets' precedent; `DESIGN_Replay_Census_H0.md:148`). Deviations:
+⚠⚠ **`AimHistory` is RECORDED (`NoScenario` only), against T-32's "not saved to recording"** — with `NoReplay` the review's RETURN drops the ring and the
+review check (H5) reports "return differs, after different" (the first second of traces after a seek differs). Cost: 8 samples × 28 B per rifle device, changed
+~7 × a second. ⏸ **PUT TO THE USER `2026-12-02`** (lean: keep it recorded — exact review / seek for ~1.5 KB/s per device) · the replay guard is
+`ReplayState.IsActive` (what `CombatTraceSystem` uses) · a history sample's ORIGIN is the device's own position, and the trace anchors each sample's line at the round's
+start (the parallel rule: the device's tick may not read the carrier's eye) · the trace's after-window is up to 1.5 s (a 60 Hz frame cannot land on 1/7 s: ~6.67 Hz)
+· `Zone` −1 = on the face in no zone, −2 = off the face · `AimedShotSystem` takes an internal device lookup for its rail; the real chain is proven in
+`RifleDeviceTests` · found: `dv-rifle-window` flaky AT BASE ([CE-3514](../../blueprints/Blueprint_Issues_Tracker.md)).
+
 ## 17. B-4 — POP-UP targets built: `TargetMechanism` and one system *(backend, `2026-12-02`, CE-4802; T-20, T-80, T-81; build-state: READY-TO-BUILD)*
 
 **INVENTORY** *(at `backend@382926fa4`; grep + reads)*: ⛔ nothing raises or lowers a prop today · ⭐ the ONE "can it be found, targeted or hit?" rule is
@@ -878,3 +891,11 @@ and the course (later) only WRITES the schedule fields a scenario can author tod
 down within 0.2 s of the strike and the record's `reaction` 1.2 ± 0.05 s · the second exposure not shot ⇒ down at 15 s (`DownReason Timeout`) · a round fired while
 it is down passes through (no hit on it) · `review: {at}` restores `Up` · under the parallel env. **`mk-field-fire` (M-4)** is authored here on the coordinator's
 course and passes once H-2 lands.
+
+**✅ AS BUILT `2026-12-02` (`5d7233e05`, CE-4802)** — `TargetMechanism` (component **12**, `DataPolicy.Default`: saved with the scenario AND recorded; authored
+`{"Kind":1,"FallsWhenHit":1,"Count":2,"Rise":[…8],"Hold":[…8]}`), `TargetMechanismSystem` after `AimedShotSystem`, `PhysicalPresence.IsLoweredPopUp` (0 B),
+`AimedShot.Exposure` / `ReactionTime`, the shot row's `reaction` / `exposure`; `mk-popup` and `mk-popup-review` pass (1 / 4 / 8 threads, parallel env, review "return
+exact"); a serial AI sweep of 10 scenarios gives the same verdicts and golden statuses at `d0a2aa86a` and after. Deviations: ⚠ **`Rise[i]` counts from the
+mechanism's FIRST TICK** (stored as `Origin`) — the editor's run-start is not in the world; ⇒ **for H-2 the course that writes the schedule writes it relative to
+the moment it writes it** (or sets `Origin`) · the scenario's "down within 0.2 s" is judged in a 0.6 s window (the field cue samples every 0.25 s); the rail pins the
+same-frame lowering · a LOWERED face is skipped by the miss search, so a round fired at it makes no record.

@@ -120,5 +120,54 @@ namespace Hrot.Editor.Tests
             }
             finally { System.Globalization.CultureInfo.CurrentCulture = saved.CurrentCulture; System.Globalization.CultureInfo.CurrentUICulture = saved.CurrentUICulture; }
         }
+
+        /// <summary>
+        /// ⭐ B-3 (CE-4799, B3-8) — when the round has an <c>AimedShot</c> record the row's zone / score / faceX / faceY come FROM it (ONE source) and it gains <c>trace</c> (the points filled) and, for a MISS, <c>closest</c> (the face's unit id);
+        /// a hit has none. Read under cs-CZ the numbers are plain JSON numbers.
+        /// </summary>
+        [Fact]
+        public void Shots_TheRowTakesItsFaceFieldsFromTheAimedShotRecord_AMissNamesItsClosestFace_UnderCsCz()
+        {
+            var saved = (System.Globalization.CultureInfo.CurrentCulture, System.Globalization.CultureInfo.CurrentUICulture);
+            try
+            {
+                var cz = new System.Globalization.CultureInfo("cs-CZ");
+                System.Globalization.CultureInfo.CurrentCulture = cz; System.Globalization.CultureInfo.CurrentUICulture = cz;
+                using var world = new EntityRepository();
+                world.RegisterComponent<SimTransform>(); world.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(); world.RegisterComponent<AimedShot>();
+                var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+                var t = new Fdp.Interfaces.TkbTemplate("sil", 9701);
+                t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto { Length = 0.3f, Width = 0.7f, Height = 1.7f });
+                t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.ScoringFaceDto
+                {
+                    FaceCentreZ = 1.0f, Width = 0.5f, Height = 1.0f,
+                    Zones = { new Fdp.Toolkit.Tkb.Domain.ScoringZoneDto { Name = "chest", Shape = Fdp.Toolkit.Tkb.Domain.ZoneShape.Circle, SizeX = 0.1f, Score = 10 } },
+                });
+                db.Register(t);
+                world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+                var map = new NetworkEntityMap();
+                var shooter = world.CreateEntity(); map.Register(1, shooter);
+                var face = world.CreateEntity(); map.Register(2, face);
+                world.AddComponent(face, new SimTransform { Position = new Vector3(50f, 5f, 0f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, System.MathF.PI) });
+                world.AddComponent(face, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)9701 });
+                var log = ShotLog.For(world);
+                var hitRound = world.CreateEntity(); var missRound = world.CreateEntity();
+                var hit = log.Add(new ShotRecord { Shooter = shooter, Target = face, Bullet = hitRound });
+                var miss = log.Add(new ShotRecord { Shooter = shooter, Target = face, Bullet = missRound });
+                ShotLog.End(hit, ShotOutcome.Hit, 1, new Vector3(49.85f, 4.99f, 1.01f)); hit.HitEntity = face;   // the B-2 computation would say x = 10 mm, y = 10 mm
+                ShotLog.End(miss, ShotOutcome.StoppedByTerrain, 1, new Vector3(60f, 5f, 0f));
+                var a = world.CreateEntity();   // the record says otherwise: chest, 10, at (37 mm, 21 mm), 15 points
+                world.AddComponent(a, new AimedShot { Round = hitRound, Target = face, Outcome = AimedShotOutcome.Hit, Zone = 0, Score = 10, FaceX = 37, FaceY = 21, Points = 15 });
+                var b = world.CreateEntity();
+                world.AddComponent(b, new AimedShot { Round = missRound, Target = face, Outcome = AimedShotOutcome.Miss, Zone = -1, FaceX = 1000, FaceY = -5, Points = 15 });
+                var rows = (JsonArray)CombatReport.Shots(world, map, 20, null, null)["shots"]!;
+                var missRow = rows[0]!; var hitRow = rows[1]!;
+                Assert.Equal("chest", (string?)hitRow["zone"]); Assert.Equal(10, (int?)hitRow["score"]); Assert.Equal(37d, hitRow["faceX"]!.GetValue<double>()); Assert.Equal(21d, hitRow["faceY"]!.GetValue<double>());
+                Assert.Equal(15, (int?)hitRow["trace"]); Assert.Null(hitRow["closest"]);
+                Assert.Null(missRow["zone"]); Assert.Null(missRow["score"]); Assert.Equal(2L, (long?)missRow["closest"]); Assert.Equal(15, (int?)missRow["trace"]);
+                Assert.Contains("\"faceX\":37", hitRow.ToJsonString());
+            }
+            finally { System.Globalization.CultureInfo.CurrentCulture = saved.CurrentCulture; System.Globalization.CultureInfo.CurrentUICulture = saved.CurrentUICulture; }
+        }
     }
 }

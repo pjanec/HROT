@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Fdp.Core;
 using Fdp.Toolkit.Behavior.Components;
@@ -40,6 +41,57 @@ namespace Fdp.Toolkit.Behavior.Devices
         /// <summary>⭐ CE-3511 (training §22 RW-S2, M-4; APPENDED) — the replica's SIGHT HEIGHT above its bore (m), from the device's params (<c>sightHeightM</c>): the brain's
         /// zero solves with it. 0 = the bore is the sight line.</summary>
         public float SightHeightM;
+    }
+
+    /// <summary>One sample of <see cref="AimHistory"/>: the sim time, the bore line's origin (the device's own placed position) and its world direction.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct AimSample
+    {
+        public double T;
+        public Vector3 Origin;
+        public Vector3 Dir;
+    }
+
+    [System.Runtime.CompilerServices.InlineArray(AimHistory.Capacity)]
+    public struct AimSamples
+    {
+        private AimSample _element;
+    }
+
+    /// <summary>
+    /// ⭐ B-3 (CE-4799; docs/designs/training/DESIGN_Marksmanship_Training.md §16 B3-4) — a rifle device's OWN transient ring of its last <see cref="Capacity"/> aim samples, one each <see cref="IntervalSeconds"/> of
+    /// SIM time, written by <c>RifleBehavior</c>'s tick on its own entity (the parallel rule: own-entity write) and COPIED out of by <c>AimedShotSystem</c> (the shot's trace: where the bore pointed in the second
+    /// before). RECORDED like every device state (📐 a NoReplay ring failed the review's return check), never saved into a scenario. 0 B per frame.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    [ComponentId(GlobalComponentIds.AimHistory)]
+    [DataPolicy(DataPolicy.NoScenario)]   // ⭐ RECORDED, not NoReplay: 📐 measured on mk-shot-record-review — a NoReplay ring is dropped by the review's RETURN (the full checkpoint) and the H5 comparison reports it; the ring changes 7×/s (one chunk)
+    public struct AimHistory
+    {
+        public const int Capacity = 8;
+        /// <summary>7 samples a second of sim time.</summary>
+        public const double IntervalSeconds = 1d / 7d;
+        /// <summary>The slot the next sample goes into.</summary>
+        public byte Head;
+        /// <summary>Samples held (≤ <see cref="Capacity"/>).</summary>
+        public byte Count;
+        public double LastT;
+        public AimSamples Samples;
+
+        /// <summary>Is a sample due at sim time <paramref name="t"/>?</summary>
+        public readonly bool Due(double t) => Count == 0 || t - LastT >= IntervalSeconds - 1e-9;
+
+        public void Push(double t, Vector3 origin, Vector3 dir)
+        {
+            Unsafe.Add(ref Unsafe.As<AimSamples, AimSample>(ref Samples), Head) = new AimSample { T = t, Origin = origin, Dir = dir };
+            Head = (byte)((Head + 1) % Capacity);
+            if (Count < Capacity) Count++;
+            LastT = t;
+        }
+
+        /// <summary>The sample <paramref name="back"/> places before the newest (0 = the newest); needs <c>back &lt; Count</c>.</summary>
+        public readonly AimSample Back(int back)
+            => Unsafe.Add(ref Unsafe.As<AimSamples, AimSample>(ref Unsafe.AsRef(in Samples)), (Head - 1 - back + 2 * Capacity) % Capacity);
     }
 
     /// <summary>⭐ SD-S7 R-1 (D-196) — the rifle device's MODE lever, the switch's positions in order (a fresh device: SAFE).</summary>
