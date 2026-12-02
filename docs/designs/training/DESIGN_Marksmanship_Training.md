@@ -347,6 +347,40 @@ because it is deaf to recordings, so the debrief is still there when the review 
 **The proof:** `tr-mk-watch-replay` once M-2 exists (H-3); NOW a navigation scenario `tr-watch-replay` (windowed: run N-1, give up, T6 Watch replay ⇒
 the transport is in Review at the run's start ± 1 frame; Back to the debrief ⇒ Live again and T6 shown). Frame rail: T6 in review draws the bar only.
 
+### 5d. U-3 — the `AimedShotGizmo`, AS TO BE BUILT *(ui, CE-4807, `2026-12-02`; T-37, T-38; the record is §16, backend B-3 `d0a2aa86a8`)*
+
+**INVENTORY (§5d):**
+- grep:
+  - The precedent: `FireTraceGizmo` (`Hrot.Presentation/ScenarioEditor/Gizmos/FireTraceGizmo.cs`): a `[GizmoProjector]` `IGlobalStatelessGizmo` drawing the RECORDED `ShotTraces` singleton (so a replay seek shows them), aged by `DebugTraceClock`, on debug layer 3 set by the layer control (`LayerControlGizmo.cs:177`, `LayerControlDto.FireTraces` `:267`).
+  - The record: `FDP/Toolkits/Fdp.Toolkits/Combat/AimedShot.cs` `AimedShot` (one recorded entity per round at a face: `Man`, `Device`, `Target`, `FiredAt`, `Start`, `Outcome`, `FaceX/Y` mm, `Zone`, `Score`, `Steadiness`, `ReactionTime`, `Trace[15]` mm on the face, `OffFace` bits, `Points`). The face plane: `TargetScoring.FaceOf` (§15).
+- Coverage could not be checked.
+
+```mermaid
+classDiagram
+  direction LR
+  class AimedShotGizmo { <<NEW, [GizmoProjector] IGlobalStatelessGizmo, as FireTraceGizmo>> per AimedShot with FiredAt ≤ now: the trace (15 points on the face, coloured before → shot → after), the hole + its number, the bore line Start → hole · layer TrainingAim }
+  class AimedShot { <<backend §16, recorded>> }
+  class TargetScoring { <<§15>> FaceOf — the plane a face x/y lives on }
+  class LayerControlGizmo { <<existing>> the mask: + TrainingAim bit = the user's toggle AND NOT AimGate.HiddenForTrainee(world) }
+  class AimGate { <<NEW, the ONE rule of T-38>> HiddenForTrainee(world): this node's station drives a man with TraineeOf AND the cluster is Live (not reviewing, not replaying) }
+  AimedShotGizmo ..> AimedShot
+  AimedShotGizmo ..> TargetScoring
+  LayerControlGizmo ..> AimGate
+```
+*What the picture shows that the prose hid:* the gizmo itself has NO host check (uniform membership, as `FireTraceGizmo`). "Hidden from a live trainee" is
+ONE rule at the one place the layer mask is built. So the same gizmo shows in DAR, in a replay and to an instructor without a second code path.
+
+| # | decision | why |
+|---|---|---|
+| U3-1 | ⭐ a new layer bit `TrainingAim` beside `FireTraces`, ON by default for an instructor / editor view | T-37 "a layer bit toggles it" |
+| U3-2 | ⭐ the hole number = the shot's order among the same `Man`'s records on that `Target` (by `FiredAt`); the hover card (zone, points, steadiness, reaction) is LATER (it needs picking; the debrief's shot card covers it, U-2) | the card has a home in U-2 |
+| U3-3 | ⭐ the device's CURRENT bore line (T-37's last sentence) is OUT of this slice: the debrief and DAR need the shot's line, which the record carries | demand-driven |
+| U3-4 | ⭐ allocation-free per frame: a reused list of records, index loops | the hot path |
+
+**The proof:** `mk-gizmo-visibility`. A live run with a trainee station fires 3 rounds at a face: the trainee's view draws NO gizmo primitive
+(the `hud`-style count read of the gizmo run on the station view = 0). In a `review` run of it, one trace + one hole per shot (count = 3 holes). Plus frame rails:
+a recorded `AimedShot` on a 2023 face ⇒ the hole at its face x / y on screen.
+
 ## 6. Questions
 
 | # | question | lean |
