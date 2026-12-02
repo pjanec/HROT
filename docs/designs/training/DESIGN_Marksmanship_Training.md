@@ -1135,7 +1135,7 @@ the run also under cs-CZ · rails per measure on fixed record sets, 0 B per tick
 | proof | M-1: rounds 15 · group 55..59 · bias-x −22..−18 · bias-y 8..12; M-2: rounds 10 · score **87** (rings 10 10 10 9 9 9 8 8 7 7, each ≥ 10 mm off a boundary) · group 291..297 — PASS plain, `cs-CZ`, and under the parallel checks | — |
 | ⚠ found | a 100 m round aimed at the centre strikes ~2.5 mm high (the test aim compensates, z 0.9975) · ⛔ a shot cue's `faceX`/`faceY` holds the START line's place on the face until the strike overwrites it ⇒ a `never faceY > v` row sees both — judge the indicator, not the shot row | — |
 
-## 19. CH-2 — LANES and COURSES as macros run as EPISODES, built on what exists *(backend, `2026-12-02`, CE-4803; T-87, T-89, T-101, T-113, T-115, T-116; build-state: READY-TO-BUILD)*
+## 19. CH-2 — LANES and COURSES as macros run as EPISODES, built on what exists *(backend, `2026-12-02`, CE-4803; T-87, T-89, T-101, T-113, T-115, T-116; build-state: BUILT — §19.1)*
 
 **INVENTORY** *(at `backend@50355d37d`; grep + reads)*: ⭐ the episode machinery is BUILT — `StartEpisode {course macro, at: "@Site"}` and its two-step stop
 (data-and-rules §42; `scenarios/tests/tr-episode-course`), the expander copies `EpisodeTag` to every child (CE-4740, `MacroExpansionSystem.cs:146-148`), the tag
@@ -1197,3 +1197,19 @@ sequenceDiagram
 attempt's `score` counts only its own rounds — B's shots at A's faces score nothing in A) · **`mk-course-swap`** (course 1 stopped, course 2 started on the lane;
 each attempt counts only its own shots) · `stepped-hash.py --verify mk-qualification --threads 1,4,8` (R-4309) · rails: `CourseSystem` (order, shuffle by seed,
 "after the previous falls", Done), the two filters, 0 B per tick.
+
+### 19.1 AS BUILT *(`2026-12-02`, `3f252b2a7` · `24ff34a27` · `2c75a1ab6`)*
+
+| | as built | deviation / note |
+|---|---|---|
+| components | `CourseDefinition` id **174** (managed sealed record: `Rows`, `Shuffle`, `Seed`; authored in the macro through the new `CourseDefinitionTranslator`, registered in `HrotScenarioSerializerFactory`) · `CourseProgress` id **175** (unmanaged, recorded, 64-slot arrays; `NextRise`) | ⚠ the auto-serializer cannot read a managed component ⇒ the translator. The controller needs a TKB type (0 is refused at spawn): 8803 |
+| `CourseSystem` | serial, PostSimulation, before `TargetMechanismSystem`; one exposure per row (`Origin` = now), advances on the target down, groups shuffled by a xorshift32 on the recorded `Seed`; `Done` after the last; 0 B steady | logs once per course built and per skipped row |
+| CH2-3 course end | ⭐ **DEVIATED**: the course macro's trigger "Course over" on `CourseProgress.Done` runs the new verb **`CloseInstance`** (`ScenarioVerbs`; issues the BUILT `RuleRequest.Close`, origin Rule, to the trigger itself — data-and-rules §42 "the course-authored end-me verb"). ⭐ Closing a COURSE instance (tagged, not a member) also closes the episode's MEMBER instances — they are not nested in it (CE-4776); closing ONE member closes only that member | the design said "the evaluation ends it" — true, but no `do` verb reached `RuleRequest.Close` and a course close missed the members. ⭐ One shared lookup: `TraineeEvaluation.IsMemberInstance` / `EpisodeMembers` / `CloseEpisodeMembers`, now used by the stop (`CgfEpisodeLoadHandler.CloseThenRemove`), `EpisodeRemovalSystem`, `FindCourseInstance` — the handler's private copy deleted |
+| CH2-4 isolation | (a) `MarksmanshipEvidence.Collect(…, measure)`: a measure with an `EpisodeTag` reads only records whose target has the same `EpisodeId` · (b) `AimedShotSystem.ClosestFace`: faces whose `SiteNetworkId` = the shooter's `TraineeOf.Site` | proved: both filters off ⇒ `mk-two-lanes` red on all three B rows |
+| declared reads | `EpisodeTag`, `CourseProgress` stable brain reads (`BrainReads`) | `CourseProgress` was found by `HROT_READ_CHECK=1` once the trigger read it (exit 134) |
+| measure | **`Hits`** — on-face hits from the records (beside `RoundsFired`) | M-4's per-range hit ratio is the debrief's (the records carry the range) |
+| courses | `macros/courses/mk-field-fire` (six full silhouettes 50–300 m, shuffled, seed 7, 8 s) · `mk-qualification` (8 exposures, 6 s, GO at 6 hits, root pass 0.75); evaluations `marksmanship-m4` / `-m6`; test plan `mk-courses` | kind `training` for now — M-6 as `rehearsal` is CH-3b's |
+| fixtures | a second rifle replica `R-V03` (desk-02's rack) + desk-02's spawn `@Start2` | one replica serves one trainee |
+| proof | `mk-field-fire` (6 rounds, 4 hits, each silhouette exposed once) · `mk-qualification` (8 / 7, GO) · `mk-two-lanes` (A 8 / 7 GO; B 8 / 5 NO-GO — his stray round at A's face counts in neither) · `mk-course-swap` (course 2: 8 rounds, not 11) — each `episode(c).phase == Ended`; PASS plain and under the parallel checks | ⛔ R-4309 1/4/8 on `mk-qualification` NOT equal — pre-existing for live episodes (`tr-episode-late-join` at 4,4), filed CE-3516 |
+| ⚠ authoring traps | a macro is authored heading 0 = north (lane entities at identity are heading 90) · the placement solver pushes two silhouettes at one spot apart · `basic-desert` has a wall at x 380–440, y 100–160 · aim at chest (z 1.10) | — |
+
