@@ -1,5 +1,5 @@
 <!--STATUS
-state: LIVE
+state: WITHDRAWN — CLOSED by user ruling R-1059 (`2026-12-02`): self-training stays in the editor, a demonstrator; nothing built (NOTE_Ui_To_Coordinator_Player_Training_Station_Closed.md)
 updated: 2026-12-02
 current-answer: whole file
 related-designs:
