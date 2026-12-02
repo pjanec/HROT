@@ -145,5 +145,8 @@ namespace Hrot.Editor.Director
 
         /// <summary>⭐ S1e-2 — the headless editor's gizmo gate held open (a timed reference, CE-11045) while the checks read a HUD.</summary>
         public void KeepHudFeed() => _service()?.KeepGizmoFeedDrawing();
+
+        /// <summary>⭐ U-3 — the published gizmo frame's primitives of a layer (and a shape).</summary>
+        public int GizmoCount(byte layer, int shape) => _service() is { } s ? s.GizmoCount(layer, shape) : -1;
     }
 }

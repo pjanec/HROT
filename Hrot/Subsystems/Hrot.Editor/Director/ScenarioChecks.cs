@@ -89,13 +89,15 @@ namespace Hrot.Editor.Director
         public (string Op, JsonNode? Value)? Text { get; init; }
         /// <summary>⭐ S1e-2 <c>hud</c>: <c>"count": [op, n]</c> — the run's primitive count compares (<c>[">", 0]</c>: the view shows the source's HUD).</summary>
         public (string Op, JsonNode? Value)? Count { get; init; }
+        /// <summary>⭐ U-3 <c>gizmo</c>: <c>"inReview": true | false</c> — the cue holds only while the cluster IS (or is NOT) showing a review (the same read the <c>training</c> cue's <c>flow(n).review</c> makes), so a count is tied to the review frames, whose <c>rel</c> no <c>after</c> row can name.</summary>
+        public bool? InReview { get; init; }
 
         public string On => Spec.On;
 
         /// <summary>The cues a check may use: the take's nine, <c>field</c> and ⭐ <c>knowledge</c> (CE-4624 — what a side knows of a minefield:
         /// <c>"is": "Marked"</c>, or a cell state — <c>Suspected</c> / <c>KnownClear</c> / <c>KnownMined</c> / <c>Unknown</c> — counted and compared by
         /// <c>op</c> / <c>value</c>, default <c>&gt;= 1</c>).</summary>
-        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading", "face" }).ToArray();
+        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading", "face", "gizmo" }).ToArray();
         /// <summary>⭐ <c>CE-4672</c> <c>cover</c>: <c>in</c> — a cover point (the terrain's cover database) within <see cref="M"/> of the unit; <c>open</c> — none.</summary>
         public static readonly IReadOnlyList<string> CoverStates = new[] { "in", "open" };
 
@@ -1155,6 +1157,7 @@ namespace Hrot.Editor.Director
             string? truth = null, metric = null; bool squad = false, through = true;   // ⭐ CE-2476
             string? frame = null, since = null;   // ⭐ CE-4774 — heading
             string? memory = null, source = null, element = null; (string, JsonNode?)? text = null, count = null;   // ⭐ S1e-2 · CE-4754 element
+            bool? inReview = null;   // ⭐ U-3 — gizmo
             double forSeconds = 0d;
             var also = new List<(string, string, JsonNode?)>();
             int elements = 1;
@@ -1177,6 +1180,9 @@ namespace Hrot.Editor.Director
                     case "element":                                                // ⭐ CE-4754 — hud: a Player-HUD element by its feature id
                         element = v?.ToString();
                         if (element is not { } el || !CheckCue.HudElements.Contains(el)) problems.Add($"{where}: element is one of {string.Join(" ", CheckCue.HudElements)}");
+                        break;
+                    case "inReview":                                               // ⭐ U-3 — gizmo: only while a review is (not) shown
+                        if (v is JsonValue irv && irv.TryGetValue<bool>(out var irb)) inReview = irb; else problems.Add($"{where}: inReview is true or false");
                         break;
                     case "frame": frame = v?.ToString(); break;                   // ⭐ CE-4774 — heading: mount | world
                     case "since": since = v?.ToString(); break;                   // ⭐ CE-4774 — heading: the named time the turn counts from
@@ -1228,7 +1234,7 @@ namespace Hrot.Editor.Director
             // a take anchor's parser checks the take keys; "field" is the verifier's own, so it is checked here
             var anchorProblems = new List<string>();
             var parsed = TakeJson.ParseAnchor(spec, where, anchorProblems);
-            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading" or "face") || !p.Contains("is not one of", StringComparison.Ordinal)));
+            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading" or "face" or "gizmo") || !p.Contains("is not one of", StringComparison.Ordinal)));
             if (on == "training")   // ⭐ CE-4723 part 1 (TG-3) — a value read through the training service; the path grammar is checked at load
             {
                 if (string.IsNullOrWhiteSpace(path) || !TrainingPath.Parse(path).Ok)
@@ -1238,12 +1244,18 @@ namespace Hrot.Editor.Director
             {
                 if (string.IsNullOrWhiteSpace(path) || !FaceCue.TryParse(path, out _)) problems.Add($"{where}: a face cue's path is loaded(<TKB type id>) (got '{path}')");
             }
+            if (on == "gizmo")   // ⭐ U-3 — how many primitives a layer (and optionally one shape) has in the PUBLISHED gizmo frame: path "<layer>[.<shape>]", count [op, n]
+            {
+                if (string.IsNullOrWhiteSpace(path) || !GizmoCue.TryParse(path, out _, out _)) problems.Add($"{where}: a gizmo cue's path is {GizmoCue.Form} (got '{path}')");
+                if (count is null) problems.Add($"{where}: a gizmo cue needs count ([op, n])");
+            }
+            else if (inReview != null) problems.Add($"{where}: inReview belongs to a gizmo cue");
             if (on == "hud")   // ⭐ S1e-2 (DESIGN_Simulated_Devices §5a) — the published HUD run a view bound to the source draws
             {
                 if (string.IsNullOrWhiteSpace(source)) problems.Add($"{where}: a hud cue needs source (the device or unit a view is bound to)");
                 if (text is null && count is null) problems.Add($"{where}: a hud cue needs text or count ([op, value])");
             }
-            else if (source != null || text != null || count != null) problems.Add($"{where}: source, text and count belong to a hud cue");
+            else if (source != null || text != null || (count != null && on != "gizmo")) problems.Add($"{where}: source, text and count belong to a hud cue (count also to a gizmo cue)");
             if (on == "heading")   // ⭐ CE-4774 (HC-1) — how far a unit / device turned since a named time, 0..180 degrees the short way round
             {
                 if (parsed.Who == null) problems.Add($"{where}: a heading cue needs who");
@@ -1351,7 +1363,7 @@ namespace Hrot.Editor.Director
             if (where_.Count > 0 && on == "field" && !(path ?? "").Contains(".*.", StringComparison.Ordinal)) problems.Add($"{where}: where on a field cue filters the elements of a path with a * part");
             if (hit != null && on != "shot") problems.Add($"{where}: hit belongs to a shot cue");
             return new CheckCue { Spec = parsed, Where = where_, Hit = hit, Path = path, Op = op, Value = value, Quantifier = quantifier, Elements = elements, Side = side, From = from, To = to, Margin = margin, M = m, Building = building, Dead = dead, Upright = upright, Also = also, For = forSeconds, Fighting = fighting, Men = men,
-                                 Truth = truth, Metric = metric, Squad = squad, Through = through, Memory = memory, Source = source, Element = element, Text = text, Count = count, Frame = frame ?? "world", Since = since };
+                                 Truth = truth, Metric = metric, Squad = squad, Through = through, Memory = memory, Source = source, Element = element, Text = text, Count = count, InReview = inReview, Frame = frame ?? "world", Since = since };
         }
     }
 }

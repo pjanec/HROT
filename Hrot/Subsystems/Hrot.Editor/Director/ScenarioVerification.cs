@@ -129,6 +129,10 @@ namespace Hrot.Editor.Director
         /// frame of a run whose checks read a HUD, so a <c>hud</c> row judged only later (an <c>atPausedFrame</c> row) reads a drawn frame, not one
         /// published while the gate was shut.</summary>
         void KeepHudFeed() { }
+
+        /// <summary>⭐ U-3 — how many primitives of debug layer <paramref name="layer"/> (and of <paramref name="shape"/>, −1 = any) the host's PUBLISHED gizmo frame holds: the frame is already the layer mask's — a layer the mask hides
+        /// has none; −1 where the host reads no gizmo feed.</summary>
+        int GizmoCount(byte layer, int shape) => -1;
     }
 
     /// <summary>
@@ -368,6 +372,8 @@ namespace Hrot.Editor.Director
                     return Lasted(c, -1, BunchedHolds(c)) ? _rel : null;
                 case "hud":
                     return Lasted(c, -1, HudHolds(c)) ? _rel : null;   // ⭐ S1e-2
+                case "gizmo":
+                    return Lasted(c, -1, c.Path is { } gp && GizmoCue.TryParse(gp, out byte gl, out int gs) && c.Count is { } gc && (c.InReview is not { } wantReview || _w.InReview == wantReview) && _w.GizmoCount(gl, gs) is var gn && gn >= 0 && Compare(JsonValue.Create(gn), gc.Op, gc.Value)) ? _rel : null;   // ⭐ U-3
                 case "face":
                     return Lasted(c, -1, c.Path is { } fp && FaceCue.TryParse(fp, out int faceType) && Compare(JsonValue.Create(Hrot.UI.Common.Map3D.TargetFacePictures.Loaded(faceType)), c.Op, c.Value)) ? _rel : null;   // ⭐ U-1c
                 case "training":
@@ -1659,7 +1665,7 @@ namespace Hrot.Editor.Director
             }
             foreach (var station in _w.Stations) station.Frame(rel);   // ⭐ CE-4724 — every CREATED station each frame
             _replicas?.Frame(rel);   // ⭐ FS-G6 — every fake replica's input frame
-            if (_readsHud) _w.KeepHudFeed();   // ⭐ S1e-2 — every frame: the HUD must be drawing when a hud row is judged
+            if (_readsHud || _readsGizmo) _w.KeepHudFeed();   // ⭐ S1e-2 — every frame: the HUD must be drawing when a hud row is judged
             if (paused) _book.Observe(rel, _pausedFrame);
             else if (rel + 1e-9 >= _nextSample) { _book.Observe(rel); _nextSample += _checks.SampleEvery; }
             else if (rel > 0d && rel <= _lastRel + 1e-9) _book.Observe(rel);   // ⭐ one rule: a frame whose sim time STANDS is sampled (a product review freezes the sim time; a do: pause already samples every frame)
@@ -1691,6 +1697,8 @@ namespace Hrot.Editor.Director
         private bool _readsHud => _hudChecks ??= _checks.Expect.Any(e => e.Cue.On == "hud") || _checks.Anchors.Values.Any(c => c.On == "hud")
                                               || _checks.Do.Any(a => a.Station?.Kind == "click");
         private bool? _hudChecks;
+        private bool _readsGizmo => _gizmoChecks ??= _checks.Expect.Any(e => e.Cue.On == "gizmo") || _checks.Anchors.Values.Any(c => c.On == "gizmo");
+        private bool? _gizmoChecks;
         private string? _pauseName;
 
         /// <summary>⭐ S1e-2 — the run's step is HELD this frame (a <c>do: pause</c> holds the sim time for its frames; the frames go on). Called once a frame.</summary>

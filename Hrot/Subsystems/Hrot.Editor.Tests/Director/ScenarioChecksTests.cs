@@ -1440,6 +1440,25 @@ public sealed class ScenarioChecksTests
         Assert.Contains(bad, p => p.Contains("enter is true or false", StringComparison.Ordinal));
     }
 
+    /// <summary>⭐ U-3 — the <c>gizmo</c> cue: <c>path</c> is a debug layer (a <c>DebugTraceLayers</c> name or number) with an optional primitive shape, <c>count</c> is [op, n], <c>inReview</c> a bool; every malformed form is a named problem.
+    /// 🔴 Red-proof (compiles): <c>GizmoCue.TryParse</c> accepting any layer name ⇒ the "no such layer" row goes red.</summary>
+    [Fact]
+    public void U3_TheGizmoCue_ParsesALayerAndAShapeAndACount_AndRefusesEveryMalformedForm()
+    {
+        var c = Parse("""{"runFor":10,"windowed":true,"do":[{"at":1,"ui":{"key":"B"}}],"expect":[{"name":"a","on":"gizmo","path":"TrainingAim.Sphere","count":["==",3],"inReview":true},{"name":"b","on":"gizmo","path":"34","count":[">=",1]}]}""", out var ok);
+        Assert.True(ok.Count == 0, string.Join(" | ", ok));
+        Assert.Equal(("TrainingAim.Sphere", true), (c.Expect[0].Cue.Path, c.Expect[0].Cue.InReview));
+        Assert.True(Hrot.Editor.Director.GizmoCue.TryParse("TrainingAim.Sphere", out byte layer, out int shape) && layer == Fdp.Toolkit.Diagnostics.Gizmos.DebugTraceLayers.TrainingAim && shape == (int)Fdp.Toolkit.Diagnostics.Gizmos.DebugPrimitiveShape.Sphere);
+        Assert.True(Hrot.Editor.Director.GizmoCue.TryParse("34", out layer, out shape) && layer == 34 && shape == -1);
+        Assert.True(Hrot.Editor.Director.GizmoCue.TryParse("TrainingAim.active", out layer, out shape) && layer == 34 && shape == Hrot.Editor.Director.GizmoCue.ActiveShape);
+        Parse("""{"runFor":10,"expect":[{"name":"a","on":"gizmo","path":"NoSuchLayer","count":["==",1]},{"name":"b","on":"gizmo","path":"TrainingAim.Blob","count":["==",1]},{"name":"c","on":"gizmo","path":"TrainingAim"},{"name":"d","on":"gizmo","count":["==",1]},{"name":"e","on":"gizmo","path":"TrainingAim","count":["==",1],"inReview":"yes"},{"name":"f","on":"field","who":"X","path":"A.B","value":1,"inReview":true}]}""", out var bad);
+        Assert.Contains(bad, p => p.Contains("a gizmo cue's path is", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("a gizmo cue needs count", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("inReview is true or false", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("inReview belongs to a gizmo cue", StringComparison.Ordinal));
+        Assert.True(bad.Count(p => p.Contains("a gizmo cue's path is", StringComparison.Ordinal)) >= 3);   // NoSuchLayer, TrainingAim.Blob, and the missing path
+    }
+
     /// <summary>⭐ U-1c — the <c>mapClick</c> ui row: <c>{"at":[x,y(,z)],"button"?}</c> parses to the world point (and optional height) and the button; every malformed form is a named problem.
     /// 🔴 Red-proof (compiles): the point swapped (<c>WorldX</c> taken from <c>at[1]</c>) ⇒ the first row goes red.</summary>
     [Fact]

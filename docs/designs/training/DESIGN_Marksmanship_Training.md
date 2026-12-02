@@ -381,6 +381,17 @@ ONE rule at the one place the layer mask is built. So the same gizmo shows in DA
 (the `hud`-style count read of the gizmo run on the station view = 0). In a `review` run of it, one trace + one hole per shot (count = 3 holes). Plus frame rails:
 a recorded `AimedShot` on a 2023 face ⇒ the hole at its face x / y on screen.
 
+**✅ AS BUILT `2026-12-02` (ui, CE-4807; `AimedShotGizmo`, `AimGate`, layer bit 34 `TrainingAim`, rails `AimedShotGizmoRail`, `LayerControlGizmoTests.U3_*`, scenario `mk-gizmo-visibility`):**
+
+| as built | deviation from §5d, and why |
+|---|---|
+| `Hrot.Presentation/ScenarioEditor/Gizmos/AimedShotGizmo.cs` — `[GizmoProjector]` `IGlobalStatelessGizmo`, no host check, a cached query + reused entity buffer (0 B); trace blue (before) → yellow (at the shot) → orange (after); hole = a filled sphere (r 15 mm) at (`FaceX`, `FaceY`) on the face plane (`TargetScoring.PlaneOf`), bore line `Start` → hole | the hole NUMBER is drawn as seven-segment digits ON the face plane: the text primitive has x, y only and sits on the ground in 3-D |
+| the trace's shot point: the record does not say which point is the shot — the system takes ≤ 7 history samples, then the shot's own line, so the gizmo takes point 7 (or the last point of a trace of ≤ 8) | ⚠ a shot right after the device came up has a shorter history and is coloured by that rule — **backend: a `ShotIndex` byte in `AimedShot.Reserved` would make it exact** |
+| `AimGate.HiddenForTrainee(world, man)` takes the MAN this node's station drives (`PossessionStation.Unit`: a held body or a cabin seat, following the replicated `PossessedBy`) — the one place a node knows him; true when he carries `TraineeOf` and `ReplayState.IsActive(world)` is false | §5d wrote `HiddenForTrainee(world)`; the man is a parameter so the rule is testable without a host. Wired ONCE in `MapInteractionPack.AttachMapLayers` (`LayerControlGizmo.HideTrainingAim`), so every map host has it |
+| the layer bit: `Fire.TrainingAim` (ON by default, "Training aim" in the layer panel), `DebugTraceLayers.TrainingAim` = 34, `FirstUntoggledLayer` 34 → 35; the mask handed to the buffer and the renderers = the user's set with the bit cleared while the gate is true (the user's own set is untouched) | — |
+| the proof: `mk-gizmo-visibility` — three holes drawn before the trainee (positive control), the layer's bit OFF in the mask while he runs the step, ON again in the Watch replay; the review's holes + numbers + traces are proved by the primitive rail `AimedShotGizmoRail` | ⚠ **the review's holes could not be shown in the scenario**: starting the step loads the step's own scenario (the Observer, the face and the records are gone), and the only content the station flow offers (nav N-1) has no face and no shooter — a marksmanship step (M-2) closes it. A scripted check-in has no debrief (`WaitingLive`) |
+| a `gizmo` cue (`TrainingAim.Sphere`, `.active`, `inReview`) reads the published gizmo frame | `DESIGN_Scenario_Regression.md` cue table |
+
 ## 6. Questions
 
 | # | question | lean |

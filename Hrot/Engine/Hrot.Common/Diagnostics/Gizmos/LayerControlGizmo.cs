@@ -117,7 +117,7 @@ namespace Hrot.Common.Diagnostics.Gizmos
         public MapLayerGroup Map { get; set; } = new();
 
         /// <summary>The first layer bit no toggle owns; every bit from here up is always on.</summary>
-        public const int FirstUntoggledLayer = 34;   // ⭐ CE-6504 — 33 → 34: Road nodes took bit 33 · ⭐ CE-1288 — 27 → 28: the Grid row took bit 27 · ⭐ CE-1309 — 28 → 29: the Mind state row took bit 28 · ⭐ CE-4582 — 29 → 30: Hide labels behind terrain took bit 29 · ⭐ CE-8605 — 30 → 31: Unit cards took bit 30 · ⭐ CE-8610 — 31 → 32: NATO unit symbols took bit 31 · ⭐ CE-8613 — 32 → 33: Detection levels took bit 32
+        public const int FirstUntoggledLayer = 35;   // ⭐ U-3 — 34 → 35: Training aim took bit 34 · ⭐ CE-6504 — 33 → 34: Road nodes took bit 33 · ⭐ CE-1288 — 27 → 28: the Grid row took bit 27 · ⭐ CE-1309 — 28 → 29: the Mind state row took bit 28 · ⭐ CE-4582 — 29 → 30: Hide labels behind terrain took bit 29 · ⭐ CE-8605 — 30 → 31: Unit cards took bit 30 · ⭐ CE-8610 — 31 → 32: NATO unit symbols took bit 31 · ⭐ CE-8613 — 32 → 33: Detection levels took bit 32
 
         /// <summary>⭐ <c>CE-3120</c> — reads the families' scopes from <paramref name="settings"/> (and, <c>CE-3133</c>, the navmesh layer choice).</summary>
         public void ReadScopes(GizmoSettingsRegistry settings)
@@ -175,6 +175,7 @@ namespace Hrot.Common.Diagnostics.Gizmos
             if (Ai.AiHelpers) mask.SetBit(2);
             if (Ai.DetectionLevels) mask.SetBit(DebugTraceLayers.DetectionLevels);   // ⭐ CE-8613
             if (Fire.FireTraces) mask.SetBit(3);
+            if (Fire.TrainingAim) mask.SetBit(DebugTraceLayers.TrainingAim);   // ⭐ U-3
             if (Fire.Blast) mask.SetBit(DebugTraceLayers.Blast);
             if (Fire.Hearing) mask.SetBit(DebugTraceLayers.Hearing);
             if (Map.Terrain2D) mask.SetBit(DebugTraceLayers.Terrain2D);
@@ -265,6 +266,9 @@ namespace Hrot.Common.Diagnostics.Gizmos
     {
         [EditDisplayName("Fire traces"), EditDoc("Each shot from muzzle to impact, coloured by its outcome (Tuning T-5).")]
         public bool FireTraces { get; set; }
+        // ⭐ U-3 (DESIGN_Marksmanship_Training §5d) — AimedShotGizmo: where each aimed shot at a target face went (the trace, the hole and its number, the bore line). ON by default; a live trainee never sees it (AimGate, T-38)
+        [EditDisplayName("Training aim"), EditDoc("Each aimed shot at a target face: the aim trace across the face (blue before the shot, yellow at it, orange after), the hole with its number, and the bore line from the shooter's eye. Never shown to a trainee during his live run.")]
+        public bool TrainingAim { get; set; } = true;
         [EditDisplayName("Blast"), EditDoc("Bursts: their radii and fragment rays.")]
         public bool Blast { get; set; }
         [EditDisplayName("Hearing"), EditDoc("Sound rings and where a unit estimates a heard sound came from.")]
@@ -500,6 +504,9 @@ namespace Hrot.Common.Diagnostics.Gizmos
         private LayerMask256 _activeLayers;
         private readonly Action? _saveSettings;   // ⭐ CE-1203 FL-9 — writes the user's file; called on every change
 
+        /// <summary>⭐ U-3 (T-38) — the ONE hook that hides the <see cref="DebugTraceLayers.TrainingAim"/> layer over the user's toggle (<c>AimGate.HiddenForTrainee</c>, wired by <c>MapInteractionPack.AttachMapLayers</c> on every map host). Unset = never hidden.</summary>
+        public Func<ISimulationView, bool>? HideTrainingAim { get; set; }
+
         /// <summary>⭐ CE-1203 FL-8 — the map shows 3-D. Wired by <c>MapInteractionPack.AttachMapLayers</c> (the view switch); unset = 2-D.</summary>
         public Func<bool>? Is3D { get; set; }
 
@@ -622,8 +629,11 @@ namespace Hrot.Common.Diagnostics.Gizmos
             // Emit authoritative layer control mask (consumed by DebugPrimitiveRenderer2D).
             // ⭐ CE-1071 — and hand the same mask to the buffer, which then refuses hidden-layer primitives at emit (one authority,
             //   applied earlier: hidden layers no longer fill the frame and push the mask, menus and tool bindings out of it).
-            draw.SetActiveLayers(in _activeLayers);
-            var maskPrim = DebugPrimitive.MakeLayerControlMask(_activeLayers);
+            // ⭐ U-3 (T-38) — the Training aim bit is the user's toggle AND NOT the trainee gate: the ONE place the rule is applied
+            var mask = _activeLayers;
+            if (HideTrainingAim is { } hide && mask.IsSet(DebugTraceLayers.TrainingAim) && hide(view)) mask.ClearBit(DebugTraceLayers.TrainingAim);
+            draw.SetActiveLayers(in mask);
+            var maskPrim = DebugPrimitive.MakeLayerControlMask(mask);
             draw.EmitRaw(in maskPrim);
 
             // Inject "View > Tactical Map Layers..." into the host main menu bar.

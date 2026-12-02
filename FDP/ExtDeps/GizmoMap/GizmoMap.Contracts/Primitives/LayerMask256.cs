@@ -37,6 +37,20 @@ namespace Fdp.Toolkit.Diagnostics.Gizmos
             }
         }
 
+        /// <summary>⭐ U-3 — sets the bit at <paramref name="bitIndex"/> to 0 (a layer a rule hides over the user's toggle).</summary>
+        public void ClearBit(int bitIndex)
+        {
+            int q = bitIndex >> 6;
+            ulong mask = ~(1UL << (bitIndex & 0x3F));
+            switch (q)
+            {
+                case 0: _q0 &= mask; break;
+                case 1: _q1 &= mask; break;
+                case 2: _q2 &= mask; break;
+                case 3: _q3 &= mask; break;
+            }
+        }
+
         /// <summary>Returns true when the bit at <paramref name="bitIndex"/> is set.</summary>
         public readonly bool IsSet(int bitIndex)
         {

@@ -145,6 +145,25 @@ namespace Hrot.Editor.DebugApi
             return Hrot.Editor.Director.HudRuns.Read(buffer.ReaderFrame(), source, texts, ref _hudBound, ref _hudUnbound);
         }
 
+        /// <summary>⭐ U-3 — the checks' <c>gizmo</c> cue: how many primitives of debug layer <paramref name="layer"/> (and of shape <paramref name="shape"/>; −1 = any) the PUBLISHED frame holds. The frame is the layer mask's
+        /// own (hidden layers are refused at emit), so this is "what this view draws"; −1 with no gizmo feed. Touches the headless gate like <see cref="HudRun"/>.</summary>
+        public int GizmoCount(byte layer, int shape)
+        {
+            if (_gizmoFeed is not { } buffer) return -1;
+            GizmoLease?.Touch();
+            var frame = buffer.ReaderFrame();
+            if (shape == Hrot.Editor.Director.GizmoCue.ActiveShape)   // the layer's bit in the mask the published frame carries (the one the renderers are given)
+            {
+                for (int i = frame.Length - 1; i >= 0; i--)
+                    if (frame[i].Shape == DebugPrimitiveShape.LayerControlMask) return frame[i].ActiveLayers.IsSet(layer) ? 1 : 0;
+                return -1;
+            }
+            int n = 0;
+            for (int i = 0; i < frame.Length; i++)
+                if (frame[i].DebugLayer == layer && (shape < 0 || (int)frame[i].Shape == shape)) n++;
+            return n;
+        }
+
         /// <summary>⭐ S1e-2 — touches the headless editor's gizmo gate (CE-11045) so the projectors keep drawing while a verifier reads a HUD.</summary>
         public void KeepGizmoFeedDrawing() => GizmoLease?.Touch();
 
