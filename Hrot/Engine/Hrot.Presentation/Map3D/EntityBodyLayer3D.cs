@@ -2263,6 +2263,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
     /// <summary>⭐ CE-1457 (§6ad-3 TC1) — the kit a look is drawn with: its body style's when a wheeled car type names one, else its family's.</summary>
     public static ShapeKit KitOf(in TypeLook look)
         => look.Family == VisualFamily.Device ? DeviceKits.For(look.Device)   // ⭐ SD-S5d — the device's kind
+           : look.Family == VisualFamily.Target ? TargetKits.Stand(look.Size.Y, look.Size.Z, look.Size.Z / 2f)   // ⭐ CE-4806 (§5b U1-1) — a stand sized from the body box for now (width = Width, height = Height, centre at Height / 2); U-1b swaps in the face's own numbers
            : look.Family == VisualFamily.WheeledCar && look.Style is { } style ? CarKits.For(style) : ShapeKits.For(look.Family);
 
     /// <summary>The look of a template (null ⇒ an unknown box). Pure — the rail runs it over the whole built-in catalog.</summary>

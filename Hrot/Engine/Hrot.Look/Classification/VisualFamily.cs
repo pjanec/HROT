@@ -93,6 +93,9 @@ public enum VisualFamily : byte
     LaidFloatingBridge,
     /// <summary>⭐ SD-S5d (DESIGN_Simulated_Devices §3.10a D-163) — a DEVICE (a <c>Gen.Device</c> type): its shape is its kind's (<c>Hrot.Look.Devices.DeviceLooks</c>).</summary>
     Device,
+    /// <summary>⭐ CE-4806 (docs/designs/training/DESIGN_Marksmanship_Training.md §5b U1-1) — a TARGET with a scoring face: a stand (two legs, a frame, the paper) from <c>TargetKits</c>; the face is drawn on it as a textured quad.
+    /// ⛔ Appended — a byte others may store. Nothing maps a type to it until the face-reading half (U-1b) lands.</summary>
+    Target,
 }
 
 /// <summary>
