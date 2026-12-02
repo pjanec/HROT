@@ -584,3 +584,52 @@ removes every target, schedule and objective by its tag, so the next course star
 | # | question | lean |
 |---|---|---|
 | Q-42 | **does navigation (training management's first type) move to episodes too?** | ⭐ not now: navigation is a whole-scenario run (`scope: scenario`), which tests management with no episode work at all; episodes arrive with marksmanship, and a later navigation course can use them unchanged |
+
+## 14. B-1 — the TEST AIM: an offset on the face and a seeded sway *(backend, `2026-12-02`, CE-4801; T-82; build-state: READY-TO-BUILD)*
+
+**INVENTORY** *(at `backend@c3ada0c3f`; grep + reads)*: the aim is ONE place — `ScriptedStation.LookFrom` (`ScriptedStation.cs:357-375`): the device's
+world position looks at `_aimPoint` or the `_aimAt` unit's centre + `AimHeight`; the parser `ScenarioChecks.cs:1012-1020` takes `control.aim` as a unit's name
+or a point. A shot row already carries its strike point (`CombatReport.cs:46`, `"end"`) and a `where` filter compares any field path (`ScenarioVerification.cs:1134`).
+⛔ No sway, no offset, no group measure exists (the measures are CE-4800, coordinator). ⭐ The proven practice: a test fixture aims by an offset on the target and a
+bounded, seeded oscillation — a deterministic function of time, so a run is repeatable at every thread count.
+
+```mermaid
+classDiagram
+  direction LR
+  class StationAction { <<existing, + 2 fields>> AimAt · AimPoint · + AimOffsetMm (x right, y up) · + Sway (amplitudeMil, hz, seed) or null }
+  class ScenarioChecks { <<existing parser>> control.aim : name · point · + object (at, offsetMm) · + control.sway : object (amplitudeMil, hz, seed) or null }
+  class ScriptedStation { <<existing>> LookFrom(device): the aim point + the offset on the plane facing the shooter, then the sway's yaw / pitch }
+  class TestSway { <<NEW static, pure>> Angles(rel, amplitudeMil, hz, seed) → (yaw, pitch) mrad · bounded by the amplitude }
+  ScenarioChecks --> StationAction
+  ScriptedStation ..> StationAction
+  ScriptedStation ..> TestSway
+```
+
+*What the picture shows that prose hid:* the whole feature is two numbers added to ONE look the station already computes — nothing reaches the device, the fire
+path or the ballistics; the sway is a pure function of the scenario's time, so the same run gives the same rounds.
+
+```mermaid
+sequenceDiagram
+  participant J as checks.json do-row
+  participant S as ScriptedStation (each frame)
+  participant D as rifle device (DevicePose)
+  participant W as the man's weapon (fire path, B2 flight)
+  J->>S: control {aim: {at: "Face 25", offsetMm: [50, -20]}, sway: {amplitudeMil: 2, hz: 0.7, seed: 3}}
+  S->>S: P = the aim point + right·0.050 + up·(−0.020)  (right / up of the line device → aim point)
+  S->>S: look at P, then + TestSway.Angles(rel) (yaw, pitch)
+  S->>D: the look frame (as today)
+  J->>S: control {press TRIGGER}
+  D->>W: the shot along the bore (unchanged)
+```
+
+| # | decision | rejected — one line |
+|---|---|---|
+| B1-1 | `control.aim` gains an OBJECT form `{at: <name or point>, offsetMm: [x, y]}`; the string / point forms stay. The offset lies on the plane facing the shooter at the aim point: **x = right, y = up as he sees it** (up = the world up made perpendicular to the line) | an offset in world axes: it would depend on where the shooter stands |
+| B1-2 | `control.sway: {amplitudeMil, hz, seed}` (milliradians; `seed` default 1) adds `yaw = A·sin(2π·hz·t + φ₁)`, `pitch = A·sin(2π·hz·1.37·t + φ₂)`, φ from the seed; **t = the scenario's relative SIM time** (`rel`, the time every `at` uses); `sway: null` or amplitude 0 stops it; it persists across later `control` rows like the aim | a random walk: unbounded, so no band could be asserted · wall time: not repeatable |
+| B1-3 | the impact band the sway predicts at range R: **each axis within offset ± A·R mm** (1 mrad = 1 mm per m) | — |
+| B1-4 | ⛔ nothing below the look changes: the device, the brain, the fire path and B2's flight see an ordinary look | a sway inside the device: the replica already brings its own (steadiness) |
+
+**Proof — `mk-sway`** (an Observer + rifle + M4A1 as `dv-rifle-crosshair`, a face 25 m out): ① 5 rounds, sway 0, offset [0, 0] ⇒ every `end` inside a box of
+±2.5 mm per axis (group < 5 mm) · ② offsets [+100, 0], [0, +100], [−100, −100] ⇒ each `end` within 2 mm of the sway-0 impact moved by its offset · ③ sway
+A = 2 mrad, 1 Hz, 5 rounds ⇒ every `end` within offset ± 50 mm + 2 mm, and NOT all inside ① 's box (the sway is real) · the golden unmoved at 1 / 4 / 8 threads.
+Expect rows use the existing `shot` cue with `where` on `end.*` — ⛔ no new cue.
