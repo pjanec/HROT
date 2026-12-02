@@ -115,6 +115,13 @@ public sealed class MarksmanshipDebriefFrameRail
             bytes = 0; Draw(20, measure: true);
             Assert.Equal(0L, bytes);                                                                   // ⭐ the target view (this fit), 0 B
         }
+        // ⭐ the target view draws the SHARP texture (≥ 4× the 3-D one for a 1 m face), uploaded by the view itself; the overview alone never loads it
+        int type = c.Model.Targets[0].Type;
+        Assert.True(TargetFacePictures.DebriefLoaded(type), "the target view uploaded the debrief texture");
+        Assert.True(face.Width <= 1.28f && face.Height <= 1.28f, "the rail's face is the ~1 m one");
+        var sharp = TargetFacePictures.DebriefTextureOf(type, face); var small = TargetFacePictures.TextureOf(type, face);
+        Assert.True(sharp.Width >= 4 * small.Width - 4, $"debrief texture {sharp.Width} px vs 3-D {small.Width} px");
+        Assert.True(sharp.Width <= 2048 && sharp.Height <= 2048);
         c.SetWholeFace(false);
         Draw(3);
         var h2src = tp;

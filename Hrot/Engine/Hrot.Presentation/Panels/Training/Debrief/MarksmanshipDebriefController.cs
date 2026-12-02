@@ -195,14 +195,14 @@ public sealed class MarksmanshipDebriefController : IDebriefController
 
     private static float AspectOf(DebriefTarget t) => t.Face is { Height: > 0f } f ? f.Width / f.Height : 1f;
 
-    private void Picture(ImDrawListPtr dl, DebriefTarget t, Vector2 p0, Vector2 p1) => Picture(dl, t, p0, p1, Vector2.Zero, Vector2.One);
+    private void Picture(ImDrawListPtr dl, DebriefTarget t, Vector2 p0, Vector2 p1) => Picture(dl, t, p0, p1, Vector2.Zero, Vector2.One, false);
 
-    /// <summary>The face picture over <paramref name="p0"/>…<paramref name="p1"/>, showing its sub-rectangle <paramref name="uv0"/>…<paramref name="uv1"/> (the zoom).</summary>
-    private void Picture(ImDrawListPtr dl, DebriefTarget t, Vector2 p0, Vector2 p1, Vector2 uv0, Vector2 uv1)
+    /// <summary>The face picture over <paramref name="p0"/>…<paramref name="p1"/>, showing its sub-rectangle <paramref name="uv0"/>…<paramref name="uv1"/> (the zoom); <paramref name="sharp"/> = the high-resolution debrief texture (the target view), else the 3-D one (the overview strip).</summary>
+    private void Picture(ImDrawListPtr dl, DebriefTarget t, Vector2 p0, Vector2 p1, Vector2 uv0, Vector2 uv1, bool sharp = true)
     {
         if (t.Face is { } face && t.Type != 0)
         {
-            var tex = Hrot.UI.Common.Map3D.TargetFacePictures.TextureOf(t.Type, face);
+            var tex = sharp ? Hrot.UI.Common.Map3D.TargetFacePictures.DebriefTextureOf(t.Type, face) : Hrot.UI.Common.Map3D.TargetFacePictures.TextureOf(t.Type, face);
             if (tex.Id != 0) { dl.AddImage((IntPtr)tex.Id, p0, p1, uv0, uv1); return; }
         }
         dl.AddRectFilled(p0, p1, Abgr(0.85f, 0.85f, 0.8f, 1f));
