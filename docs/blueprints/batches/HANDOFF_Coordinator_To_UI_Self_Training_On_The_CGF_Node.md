@@ -6,11 +6,12 @@ related-designs:
   - docs/designs/training/DESIGN_Trainee_Training_And_Assessment.md — §19a the station screens; §19a.4 R-1059 (self-training stays in the editor) — REFINED by R-4310 here; its HISTORY keeps the first "flow on CGF" design
   - docs/designs/training/DESIGN_Training_Data_And_Rules.md — §32–§35 the station flow; §41 CL-1 / CL-3 the CGF node's training (`CgfTraining`, CE-4761 part 2)
   - docs/DESIGN_Node_Roles_And_Policies.md — the brain / muscle split
+  - ../../DESIGN_Subsystem_Composition_Unification.md — OWNS host composition: the shared node bootstrap (§2), the UI bundles (§2.1, §3.2 the standing constraint, §3.3), the role table (§4.1ag)
   - HANDOFF_Coordinator_To_UI_Self_Training_Start.md — CE-4814, the Start-surface button (in progress on ui); this batch puts the same button on the CGF node
 -->
-# HANDOFF coordinator → ui: SELF-TRAINING on the CGF BRAIN NODE with its UI, the muscle nodes separate (CE-4815 — a FRAME: design first)
+# HANDOFF coordinator → ui: ONE training composition + ONE station bundle for the editor AND the CGF node; self-training on the CGF brain node with its UI (CE-4815)
 
-**Dispatched at:** `1d62bb65fa` on `coordinator`. ⭐ Your scope is FROZEN at that sha; documents that change after it are FYI only. A later change that INVALIDATES an item ⇒ stop that item and report it (R-106).
+**Dispatched at:** (re-stamped below — first dispatch `1d62bb65fa`, unstarted, amended under rule 1a) on `coordinator`. ⭐ Your scope is FROZEN at that sha; documents that change after it are FYI only. A later change that INVALIDATES an item ⇒ stop that item and report it (R-106).
 
 🔒 **User, `2026-12-02` (R-4310, refining R-1059):** *"It should work also in the situation when the brain node and muscle node are not all in one, but two separated processes. In such a case, the self-training is controlled from the brain node."* · *"What I meant was the cluster where CGF is not run headless but with full UI, and the brain is a separate node … brain separate from muscle nodes connected over the network."*
 
@@ -25,14 +26,22 @@ related-designs:
 | the trainee STATION (seats, `TrainingFlow`, the station port, the screens, the end-of-run owner, the training debug routes) is composed ONLY by the editor | `EditorSubsystem` (`TrainingStationOfSeat1` `:510`, `TrainingStationScreens.Register` `:6276`, `SelfTrainingStationFlow` `:508`); `DebugApiService.Training.cs` |
 | the first §19a.4 design ("the flow on CGF, the Player a remote screen") had 3 blockers — all about a REMOTE station (a Player world without `DeployRole` / `SpawnArea` / `EpisodeTag` / `EvaluationClose`; no service client; the HTTP host on `localhost`) | §19a.4 HISTORY. ⭐ Here the screens are IN the brain process: none of the three applies — say so, measured, in the design |
 
-## Goal and leans
+## ⛔ The divergence this batch fixes — measured `2026-12-02` (🔒 user: *"we always keep and try to maintain the direction that the bootstrap process is unified and shared … The CGF and the editor should largely share the bootstrap, including the registration of these two"*)
 
-| # | question | ⭐ lean |
+| claim | code — how it IS | design — how it was MEANT to be |
 |---|---|---|
-| C-1 | where the station lives | ⭐ on the CGF brain node, in its own process: seat 1 = the CGF node's station, its flow driving the node's own deploy flow against the node's own deploy server and service |
-| C-2 | ONE composition, not two | ⭐⭐ extract the editor's station composition (seats + flow + `ITrainingStation` port + `TrainingStationScreens` + `IStationFlow` end owner + the `Self-training…` command + the `/training/*` routes) into ONE composer BOTH hosts call — "make hosts agree by construction" (CLAUDE.md); ⛔ never a CGF copy |
-| C-3 | what is NOT moved | the editor's all-in-one behaviour unchanged (R-1059 stands for it); no Player / remote station (R-1059 stands) |
-| C-4 | the muscle | just network peers: the man's muscle runs on a muscle node as any unit's does — measure that a trainee's man spawned by the CGF deploy server moves, fires and is recorded with his muscle on another process |
+| the NODE half is shared | ✅ both `EditorNodeBootstrapper` and `CgfNodeBootstrapper` derive from `SharedApplicationBootstrapper` and resolve through the ONE `RoleCapabilityTable.Plan`, the deploy-server slot included (the editor's no-election `local: true` is role-justified: networkless) | ✅ `DESIGN_Subsystem_Composition_Unification.md` §2, §4.1ag |
+| ⛔ the training SERVICE composition is written TWICE | `CgfTraining.Compose` (`Hrot.CGF/CgfTraining.cs:26-36`, CE-4761 part 2) builds host + gate + HTTP + server pack; `EditorSubsystem.cs:1659-1668` and `:1923-1926` build the same inline — the gate's construction (the station-id lookup, `ValidateParams`, `CloseEvaluation`) is the same code twice. Only the editor's per-verify-run `TrainingHostSlot` differs | ⛔ ruling 9 / CLAUDE.md "SHARED AND UNIFIED": one place a thing is composed |
+| ⛔ the trainee STATION is wired INLINE in the editor | seats, flow, port, `TrainingStationScreens.Register`, the end owner, the `/training/*` routes — `EditorSubsystem` (`:472`, `:508-515`, `:6276`), `DebugApiService.Training.cs`; the CGF node has none | ⛔ the UI half composes through BUNDLES (§2.1, §3.3: "a host composes a LIST"); the seam `IUiBundle` + `UiBundleHost.Compose` exists and both hosts use it — `RulesBundle` is the precedent (`CgfSubsystem.cs:1364`) |
+
+## The items (user `2026-12-02`: *"yes, amend CE-4815 that way"* — these REPLACE the earlier frame's leans C-1…C-4)
+
+| # | build | ⭐ done when |
+|---|---|---|
+| **C-1** | ⭐⭐ ONE `TrainingComposition` (host + gate + opt-in HTTP + the server pack), in a shared assembly both hosts reference — it REPLACES `CgfTraining` and the editor's inline copy; the editor's per-run `TrainingHostSlot` is an OPTION of it, the CGF its default; `HostRole` a parameter. Both bootstrappers get the gate / server pack from it — ⛔ no second construction left | a rail: `EditorNodeBootstrapper` and `CgfNodeBootstrapper` resolve the gameplay server with a gate from `TrainingComposition` (asserted on the CONSTRUCTED objects — the forwarding-rail pattern); `grep "new TrainingGate("` finds ONE production site; the existing training rails (`CgfTraining` / the editor's gate rails) moved, not lost |
+| **C-2** | ⭐⭐ the trainee STATION as ONE `TrainingStationBundle : IUiBundle`, composed by BOTH the editor and the CGF node through `UiBundleHost.Compose` — it carries the seats, the flow, the station port, the screens (`TrainingStationScreens.Register`), the end owner (`IStationFlow`), the `Self-training…` command (CE-4814's — so it lands on BOTH Start surfaces by construction) and the `/training/*` routes. It registers NO module, global system, translator or participant (§3.2's standing constraint); the flow's needs (the deploy flow, the cluster view, the service) come in through the bundle's deps, each host passing its own — ⛔ no `if (host == …)` (ruling 58) | a rail in the "composed once" shape: both hosts compose the same bundle type (asserted on the constructed host); the editor's `EditorSubsystem` no longer constructs `TrainingSeats` / `EditorTrainingStation` / `TrainingStationScreens` itself |
+| **C-3** | the self-training run on the CGF brain node with UI, the muscle on a separate process (R-4310) | the acceptance below |
+| **C-4** | fold-back: both divergences and the fix into `DESIGN_Subsystem_Composition_Unification.md` (an as-built section beside §4.1ag) and the trainee design §19a | the sections exist and cite this batch |
 
 ## Acceptance — the proof (R-4277)
 
