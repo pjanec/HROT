@@ -284,6 +284,10 @@ namespace Hrot.Editor.DebugApi
                 "hudKey" => KeyUiHud(new JsonObject { ["element"] = ui.Value }),
                 "key" => PostUiInput(new JsonObject { ["key"] = ui.Value }),
                 "click" => PostUiInput(new JsonObject { ["click"] = new JsonObject { ["x"] = ui.X, ["y"] = ui.Y } }),
+                // ⭐ U-1c — a click at a WORLD point: the map camera's own projection gives the pixel, then the SAME click the "click" row queues
+                "mapClick" => MapClickAt(ui),
+                // ⭐ U-1c — View ▸ 2-D / 3-D Map (no /ui route: only the scenario row asks for it)
+                "mapView" => MapViewAt(ui),
                 // ⭐ SD-S7 R-1 — a click of that button WHERE THE POINTER IS (a person's LMB; the weapon device's trigger in the station's WEAPON mode)
                 "button" => NoWindow() ?? PostUiInput(new JsonObject { ["click"] = new JsonObject { ["x"] = WindowInput.Current.MousePosition.X,
                     ["y"] = WindowInput.Current.MousePosition.Y, ["button"] = ui.Value switch { "right" => 1, "middle" => 2, _ => 0 } } }),
@@ -294,6 +298,37 @@ namespace Hrot.Editor.DebugApi
                 _ => UiFail(400, $"unknown ui row '{ui.Kind}'"),
             };
             return r.Error;
+        }
+
+        /// <summary>⭐ U-1c — a <c>mapView</c> row: View ▸ 2-D / 3-D Map as a request on the shown map's view-mode layer (the 3-D map is built first when it is not, then the camera swaps).</summary>
+        private UiAnswer MapViewAt(Hrot.Editor.Director.UiAction ui)
+        {
+            if (NoWindow() is { } no) return no;
+            if (ViewControl.Of(ShownWorld) is not { } layer) return UiFail(501, "No map canvas draws the shown world (a headless host): there is no map to switch.");
+            if (ui.Pose is { } p)
+            {
+                var pose = new Fdp.Toolkit.Vis3D.CameraPose(new Vector3(p.X, p.Y, p.Z), p.Distance, p.YawDeg is { } yaw ? yaw * MathF.PI / 180f : Fdp.Toolkit.Vis3D.MapCamera3D.NorthUpYaw, p.PitchDeg * MathF.PI / 180f);
+                return layer.ShowPose(pose) ? UiOk(new JsonObject { ["pose"] = true, ["frame"] = WindowInput.Current.Frame })
+                    : UiFail(409, "The map is not in 3-D (a mapView pose needs the 3-D map: a mapView \"3d\" row first, and a few seconds for it to build).");
+            }
+            layer.ShowThreeD(ui.Value == "3d");
+            return UiOk(new JsonObject { ["requested"] = ui.Value, ["frame"] = WindowInput.Current.Frame });
+        }
+
+        /// <summary>⭐ U-1c — a <c>mapClick</c> row: the world point to its window pixel through the shown map's camera (<see cref="MapViewModeLayer.TryWorldToScreen"/>), then the click the
+        /// <c>click</c> row queues (<see cref="PostUiInput"/>). Refused with the reason when there is no map, the point is off screen, or a panel covers it (the click would land on the panel, not the map).</summary>
+        private UiAnswer MapClickAt(Hrot.Editor.Director.UiAction ui)
+        {
+            if (NoWindow() is { } no) return no;
+            if (ViewControl.Of(ShownWorld) is not { } layer) return UiFail(501, "No map canvas draws the shown world (a headless host): a world point has no pixel.");
+            if (!layer.TryWorldToScreen(new Vector2(ui.WorldX, ui.WorldY), ui.WorldZ, out var px))
+                return UiFail(409, $"The world point ({ui.WorldX}, {ui.WorldY}) is behind the map camera: it has no pixel.");
+            var vp = ViewTelemetry.Of(ShownWorld)?.Viewport ?? new Vector2(Raylib_cs.Raylib.GetScreenWidth(), Raylib_cs.Raylib.GetScreenHeight());
+            if (px.X < 0 || px.Y < 0 || px.X >= vp.X || px.Y >= vp.Y)
+                return UiFail(409, $"The world point ({ui.WorldX}, {ui.WorldY}) is off the map's view (pixel {px.X:0}, {px.Y:0} of {vp.X:0} x {vp.Y:0}).");
+            if (ImGuiElements.PanelOver(px) is { } panel)
+                return UiFail(409, $"The world point ({ui.WorldX}, {ui.WorldY}) is at pixel {px.X:0}, {px.Y:0}, covered by the panel '{panel}'.");
+            return PostUiInput(new JsonObject { ["click"] = new JsonObject { ["x"] = px.X, ["y"] = px.Y, ["button"] = ui.MapButton == "right" ? 1 : 0 } });
         }
 
         /// <summary>Where a person's right-click on <paramref name="unit"/> would be: his screen point when the map shows him uncovered, else the map's centre.</summary>

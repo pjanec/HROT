@@ -42,6 +42,33 @@ public sealed class MapViewModeLayer : IMapLayer
     /// <summary>⭐ CE-1293 — the drawn bodies, so the follow camera's eyes are the drawn head's.</summary>
     public EntityBodyLayer3D? Bodies { get; set; }
 
+    /// <summary>⭐ U-1c — View ▸ 2-D / 3-D Map as a request: the 3-D map (<paramref name="on"/>) or back to 2-D, the switch's own <c>Set</c> (a 3-D map not built yet is requested and completes in <see cref="Update"/>); the scenario <c>ui</c> row <c>mapView</c>.</summary>
+    public void ShowThreeD(bool on) => _switch.Set(on);
+
+    /// <summary>⭐ U-1c — shows a 3-D camera pose at once (the switch's own <c>ShowPose</c>, ignored while a 2-D / 3-D switch animates): the scenario <c>mapView</c> row's object form. False when the map is not in 3-D.</summary>
+    public bool ShowPose(Fdp.Toolkit.Vis3D.CameraPose pose)
+    {
+        if (!_switch.Is3D) return false;
+        _switch.ShowPose(pose);
+        return true;
+    }
+
+    /// <summary>Whether the canvas draws the 3-D map now (for <c>mapView</c>'s answer).</summary>
+    public bool IsThreeD => _switch.Is3D;
+
+    /// <summary>
+    /// ⭐ U-1c — the window pixel a WORLD point is drawn at, through the camera the canvas draws with (the 3-D camera while 3-D is on, else the 2-D one — their own
+    /// <c>WorldToScreen</c>, never a second projection): the scenario <c>ui</c> row <c>mapClick</c>'s aim. <paramref name="z"/> is the point's height for the 3-D camera
+    /// (null ⇒ the look-at height, the camera's ground point). False when the point is behind the camera or not finite.
+    /// </summary>
+    public bool TryWorldToScreen(Vector2 world, float? z, out Vector2 screen)
+    {
+        screen = _switch.Is3D
+            ? (z is { } h ? _switch.Camera3D.WorldToScreen(new Vector3(world, h)) : _switch.Camera3D.WorldToScreen(world))
+            : _switch.Camera2D.WorldToScreen(world);
+        return float.IsFinite(screen.X) && float.IsFinite(screen.Y) && MathF.Abs(screen.X) < 1e5f && MathF.Abs(screen.Y) < 1e5f;
+    }
+
     /// <summary>⭐ CE-1293 — the follow camera now driving the 3-D camera, or null.</summary>
     public FollowCameraDriver? Following => _switch.Camera3D.Driver as FollowCameraDriver;
 

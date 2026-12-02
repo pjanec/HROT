@@ -89,6 +89,9 @@ namespace Fdp.Toolkit.Diagnostics.Gizmos
         /// <see cref="Roads"/> (the lane bands and centre lines). OFF by default — an imported road has a node every few metres of every bend, so in 3-D they
         /// read as blue beads along every road (user, 2026-11-26). Drawn only while Roads is on too. (<c>LayerControlDto.FirstUntoggledLayer</c> 33 → 34.)</summary>
         public const byte RoadNodes = 33;
+        /// <summary>⭐ <c>U-3</c> (docs/designs/training/DESIGN_Marksmanship_Training.md §5d, U3-1) — Tactical Map Layers ▸ Fire ▸ <i>Training aim</i>: <c>AimedShotGizmo</c>'s trace, hole and bore line on a target's face. ON by default;
+        /// hidden from a live trainee by <c>AimGate</c> over the user's toggle (T-38). (<c>LayerControlDto.FirstUntoggledLayer</c> 34 → 35.)</summary>
+        public const byte TrainingAim = 34;
         /// <summary>⭐ CE-1160 — the SELECTION ring (<c>SelectionHighlightGizmo</c>): above every bit a layer toggle owns
         /// (<c>LayerControlDto.FirstUntoggledLayer</c>), so it is always drawn. ⭐ <c>CE-1225</c> (§8 S-4): moved from 14 to the TOP bit, so the
         /// toggles stay one range from 0 and a new toggle never lands on it. 🔒 User, 2026-10-16: <i>"I need the entity selection and right

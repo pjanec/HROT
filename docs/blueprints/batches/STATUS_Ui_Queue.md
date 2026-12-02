@@ -1,5 +1,5 @@
 <!--STATUS
-state: LIVE — idle, waiting for a handoff (queue 3 done)
+state: LIVE — running HANDOFF_Coordinator_To_UI_Marksmanship_Views.md under PROTOCOL_Autonomous_Lanes.md
 updated: 2026-12-02
 current-answer: §1
 -->
@@ -9,12 +9,27 @@ current-answer: §1
 self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, into session_01LUo7ZUvjqJtXwv1B39x11y) — created 2026-12-01 21:15 (the 2026-11-18 one no longer exists); KEPT (R-4292).
 
 ## 1. Now
-idle — waiting for a handoff (`2026-12-02`). Queue 3 is DONE: CE-11086, CE-4754, CE-4755 — report
-[NOTE_Ui_To_Coordinator_Training_Station_Screens_Done.md](NOTE_Ui_To_Coordinator_Training_Station_Screens_Done.md). Checked every lane for new
-`To_Ui` work: only `NOTE_IgClient_To_Ui_Breach_Cause.md` (2026-11-25), ALREADY answered (CE-11054,
-`NOTE_Ui_To_IgClient_Breach_Cause_And_World_Place.md`). The self-wake-up stays (R-4292).
+⚠ RUNNING `2026-12-02` (after U-3): the WIDE scenario set in the background — task 10's sampling rule (standing / regressing frames are now sampled) touches every scenario (§6a: once per several rows). Partial at 12:16: 27/29 green; reds `ac-attack-evades`, `ac-sam-dodge-route` (green 2026-11-17) — each red will be re-run at the commit before task 10 to tell mine from inherited.
 
-⭐ **Sonnet worker** (CLAUDE.md SONNET DELEGATION): agent id `afbef756cab1826e0`, warm, idle — reuse it by SendMessage for the next build task.
+⏸ **WAITING `2026-12-02 12:16` — the rest of this batch is blocked on H-3** (coordinator: CE-4800 measures + CE-4804 M-1/M-2 through the station flow; coordinator is on CE-4746 / CE-4811, H-3 not started). Blocked: U-2's indicator table, `tr-mk-debrief`, `tr-mk-debrief-holes`, `tr-mk-watch-replay`, U-3's review-holes proof. No new HANDOFF / NOTE / STEER for ui on coordinator, backend, behaviors, unreal-ig; no new DECIDED in DECISIONS_Ui.
+IN PROGRESS: [HANDOFF_Coordinator_To_UI_Marksmanship_Views.md](HANDOFF_Coordinator_To_UI_Marksmanship_Views.md) (dispatched `85ba2f638e`, taken
+`2026-12-02 08:20`, scope FROZEN at that sha) — U-1 CE-4806 (targets in 3-D) → U-3 CE-4807 + U-2 CE-4805 (need backend H-1, coordinator H-3) → U-4 CE-4808.
+
+⭐ **Sonnet worker** (CLAUDE.md SONNET DELEGATION): agent id `afbef756cab1826e0`, warm — reused by SendMessage. One build at a time.
+
+### Queue 4 — HANDOFF_Coordinator_To_UI_Marksmanship_Views.md
+
+| row | state | sha | rail | scenario |
+|---|---|---|---|---|
+| U-1 CE-4806 the targets in 3-D — design | DONE (marksmanship §5b) | `faaf7c3429` | n/a | n/a |
+| U-1a the Target family, the stand kit, the face-quad drawer (face-independent) | DONE (worker task 7, reviewed) | `d453381815` | `TargetKitsTests` · `TargetFaceQuadFrameRail` (red-proved, xvfb); Presentation 232/0 | n/a |
+| U-1b the face-reading half (VisualFamilies.Of, the ONE face picture, the plane, Add Entity ▸ Targets, thumbnails) | DONE (worker task 11, reviewed; six-target frame checked) | `1624df7450` | `TargetFamilyTests` · `TargetsFrameRail` (red-proved, xvfb, 0 B); `EntityTypeCatalogTests.CE2138_*` red PRE-EXISTING (backend `6edf766f13`) | — |
+| U-1c `mk-targets-placed`: stable gallery tile ids + `ui` mapClick at a world point + a texture-loaded read (+ `mapView` 3-D pose, measured necessary) | DONE (worker task 12, reviewed) | `3139bbfc2c` | `PickerTileIdFrameRail` (red-proved) · `ScenarioChecksTests` 76/0 · Presentation picker/AddEntity/ImGui 193/194 (CE2138 backend's, fixed in its merge) | `mk-targets-placed` 18/18 · `tr-station-screens` 5/5 · `-bad-pin` 3/3 · `tr-watch-replay` 6/6 |
+| U-3 CE-4807 AimedShotGizmo (hidden live, shown in review) | DONE (worker task 13, reviewed) — ⚠ the REVIEW's holes drawn inside a scenario wait for an M-2 step (H-3): a step load drops the pre-step records, N-1 has no face; folded into `tr-mk-debrief` · NOTE to backend: `AimedShot.ShotIndex` | `8c6854e2c5` | `AimedShotGizmoRail` 5/5 (red-proved) · `LayerControlGizmoTests.U3_*` · SimHost gizmo 45/45 · `ScenarioChecksTests` 77/77 · Presentation 419/419 · NodeEditor.UI.Tests picker 76/0 (task 12's owed gate) | `mk-gizmo-visibility` 8/8 · `mk-shot-record` 1/1 golden same |
+| U-2 CE-4805 the marksmanship debrief (controller + body in T6) | BUILT except what waits for H-3 — controller, model, T6 wiring, the `flow(n).debrief` cue (task 14), T9 fidelity: zoom to the group + coloured icons (task 15), a sharp debrief face picture (task 16); all reviewed. ⏳ the indicator table + `tr-mk-debrief` / `-holes` wait for H-3. ⚠ known: the ring digits use the 5×7 pixel font (cosmetic). U-4b (shot-level replay) is in it: Seek = FiredAt − 2 s, Watch this string | `478ee2914e` `72ba74d8e8` `6f4da4f9ae` `6fd84bcdd2` | `MarksmanshipDebrief*` (hole px ±2 both views, 0 B, sharp texture; red-proved ×3) · Presentation filtered 98/0 · `TargetFace*`/`TargetsFrameRail`/`TrainingStationScreensFrameRail` 20/0 · Editor filtered 88/0 | `tr-mk-debrief`, `tr-mk-debrief-holes` (wait for H-3) |
+| U-4 CE-4808 — design (marksmanship §5c) | DONE | `d74e3a9ba7` | n/a | n/a |
+| U-4a the run-level Watch replay (DAR via ITimeTransportFacade) | DONE (worker tasks 8–10, reviewed). The hang: a review makes the verify run's rel stand / regress, so sim-time rows never land and expects were not sampled ⇒ do-rows `after` + `frames`, standing / regressing frames sampled (general rule), cue `flow(n).review` / `.review.state` | `7241ede654` · `3248e92c93` | `U4_WatchReplay_*` · `Station_WatchReplay_*` · `ScenarioChecksTests.CE1996_AfterAndFrames_*` (red-proved) 69/0 | `tr-watch-replay` 6/6 · `tr-station-screens` 5/5 · `dv-drone-paused` 9/9 · `dv-steer-view-toggle` 14/14 |
+| U-4b the shot-level entry (shot n ⇒ FiredAt − 2 s) | TODO — with U-2 (needs H-1) | | | `tr-mk-watch-replay` |
 
 ### Queue 3 — 2026-12-01 overnight (HANDOFF_Coordinator_To_UI_Training_Station_Screens.md + the unreal-ig thermal handoff)
 

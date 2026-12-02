@@ -1414,7 +1414,7 @@ public sealed class ScenarioChecksTests
         Parse("""{"runFor":1,"do":[{"at":1,"ui":{"key":"B"}}]}""", out var noWindow);
         Assert.Contains(noWindow, p => p.Contains("\"windowed\": true", StringComparison.Ordinal));
         Parse("""{"runFor":1,"windowed":true,"do":[{"at":1,"ui":{"key":"B","hud":"X"}},{"at":1,"ui":{"tap":"B"}},{"at":1,"ui":{"menu":{"who":"A"}}},{"at":1,"ui":{"click":{"x":1}}},{"at":1,"ui":{"button":"thumb"}}]}""", out var bad);
-        Assert.Contains(bad, p => p.Contains("exactly one of hud, hudKey, key, click, button, menu, imgui", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("exactly one of hud, hudKey, key, click, mapClick, mapView, button, menu, imgui", StringComparison.Ordinal));
         Assert.Contains(bad, p => p.Contains("button is left, right or middle", StringComparison.Ordinal));
         Assert.Contains(bad, p => p.Contains("ui: unknown key 'tap'", StringComparison.Ordinal));
         Assert.Contains(bad, p => p.Contains("menu is {who, item}", StringComparison.Ordinal));
@@ -1438,6 +1438,113 @@ public sealed class ScenarioChecksTests
         Parse("""{"runFor":1,"windowed":true,"do":[{"at":1,"ui":{"imgui":"W/f","enter":true}},{"at":2,"ui":{"imgui":"W/f","type":"x","enter":"yes"}}]}""", out var bad);
         Assert.Contains(bad, p => p.Contains("imgui type is the text to type", StringComparison.Ordinal));
         Assert.Contains(bad, p => p.Contains("enter is true or false", StringComparison.Ordinal));
+    }
+
+    private sealed class SummaryController : Hrot.UI.Common.Panels.IDebriefController
+    {
+        public string Kind => "fake"; public bool ShowsHits => true;
+        public void Begin(Hrot.UI.Common.Panels.DebriefRun run) { }
+        public void Draw(System.Numerics.Vector2 size) { }
+        public double? TakeReplay() => null;
+        public Hrot.UI.Common.Panels.DebriefSummary Summary() => new("targetView",
+            new[] { new Hrot.UI.Common.Panels.DebriefTargetSummary("A", 2023, 3, 2, 18, 42.43f, default, 0f, -1f, -1f, -1f, 0f), new Hrot.UI.Common.Panels.DebriefTargetSummary("B", 2024, 1, 1, 10, 0f, default, 0f, -1f, -1f, -1f, 0f) }, 4, 3, 28);
+    }
+
+    /// <summary>⭐ U-2 (U2-8) — the <c>flow(n).debrief</c> paths of the <c>training</c> cue parse, and read the debrief controller's summary (the station adapter's, the ONE the screen draws from): the state, the targets, the totals, and per target (1-based) its
+    /// points, holes (rounds), hits and group (mm); null with no controller or an index out of range.
+    /// 🔴 Red-proof (compiles): <c>holes</c> read from <c>Hits</c> instead of <c>Rounds</c> ⇒ the holes row goes red.</summary>
+    [Fact]
+    public void U2_TheDebriefCue_ParsesItsPaths_AndReadsTheControllersSummary()
+    {
+        Assert.All(new[] { "flow(1).debrief.state", "flow(1).debrief.targets", "flow(1).debrief.rounds", "flow(2).debrief.hits", "flow(1).debrief.points", "flow(1).debrief.target(1).points", "flow(1).debrief.target(2).holes", "flow(1).debrief.target(1).hits", "flow(1).debrief.target(1).group" },
+            path => Assert.True(Hrot.Editor.Director.TrainingPath.Parse(path).Ok, path));
+        Assert.All(new[] { "flow(x).debrief.state", "flow(1).debrief.target.points", "flow(1).debrief.target(1).state", "flow(1).debrief.nothing", "flow(1).debrief.target(a).group" },
+            path => Assert.False(Hrot.Editor.Director.TrainingPath.Parse(path).Ok, path));
+        var c = new SummaryController();
+        object? Read(string path, bool has = true) => Hrot.Editor.Director.TrainingPath.Read(null!, new Hrot.Editor.Director.TrainingAnswers(), Hrot.Editor.Director.TrainingPath.Parse(path), null, false, n => has && n == 1 ? c : null)?.GetValue<object>();
+        Assert.Equal("targetView", Read("flow(1).debrief.state")); Assert.Equal(2, Read("flow(1).debrief.targets")); Assert.Equal(4, Read("flow(1).debrief.rounds"));
+        Assert.Equal(3, Read("flow(1).debrief.hits")); Assert.Equal(28, Read("flow(1).debrief.points"));
+        Assert.Equal(18, Read("flow(1).debrief.target(1).points")); Assert.Equal(3, Read("flow(1).debrief.target(1).holes")); Assert.Equal(2, Read("flow(1).debrief.target(1).hits"));
+        Assert.Equal(42.4, Read("flow(1).debrief.target(1).group")); Assert.Equal(10, Read("flow(1).debrief.target(2).points"));
+        Assert.Null(Read("flow(1).debrief.target(3).points"));                       // no third target
+        Assert.Null(Read("flow(1).debrief.target(0).points"));                       // 1-based
+        Assert.Null(Read("flow(2).debrief.state")); Assert.Null(Read("flow(1).debrief.state", has: false));   // another station / no controller
+    }
+
+    /// <summary>⭐ U-3 — the <c>gizmo</c> cue: <c>path</c> is a debug layer (a <c>DebugTraceLayers</c> name or number) with an optional primitive shape, <c>count</c> is [op, n], <c>inReview</c> a bool; every malformed form is a named problem.
+    /// 🔴 Red-proof (compiles): <c>GizmoCue.TryParse</c> accepting any layer name ⇒ the "no such layer" row goes red.</summary>
+    [Fact]
+    public void U3_TheGizmoCue_ParsesALayerAndAShapeAndACount_AndRefusesEveryMalformedForm()
+    {
+        var c = Parse("""{"runFor":10,"windowed":true,"do":[{"at":1,"ui":{"key":"B"}}],"expect":[{"name":"a","on":"gizmo","path":"TrainingAim.Sphere","count":["==",3],"inReview":true},{"name":"b","on":"gizmo","path":"34","count":[">=",1]}]}""", out var ok);
+        Assert.True(ok.Count == 0, string.Join(" | ", ok));
+        Assert.Equal(("TrainingAim.Sphere", true), (c.Expect[0].Cue.Path, c.Expect[0].Cue.InReview));
+        Assert.True(Hrot.Editor.Director.GizmoCue.TryParse("TrainingAim.Sphere", out byte layer, out int shape) && layer == Fdp.Toolkit.Diagnostics.Gizmos.DebugTraceLayers.TrainingAim && shape == (int)Fdp.Toolkit.Diagnostics.Gizmos.DebugPrimitiveShape.Sphere);
+        Assert.True(Hrot.Editor.Director.GizmoCue.TryParse("34", out layer, out shape) && layer == 34 && shape == -1);
+        Assert.True(Hrot.Editor.Director.GizmoCue.TryParse("TrainingAim.active", out layer, out shape) && layer == 34 && shape == Hrot.Editor.Director.GizmoCue.ActiveShape);
+        Parse("""{"runFor":10,"expect":[{"name":"a","on":"gizmo","path":"NoSuchLayer","count":["==",1]},{"name":"b","on":"gizmo","path":"TrainingAim.Blob","count":["==",1]},{"name":"c","on":"gizmo","path":"TrainingAim"},{"name":"d","on":"gizmo","count":["==",1]},{"name":"e","on":"gizmo","path":"TrainingAim","count":["==",1],"inReview":"yes"},{"name":"f","on":"field","who":"X","path":"A.B","value":1,"inReview":true}]}""", out var bad);
+        Assert.Contains(bad, p => p.Contains("a gizmo cue's path is", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("a gizmo cue needs count", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("inReview is true or false", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("inReview belongs to a gizmo cue", StringComparison.Ordinal));
+        Assert.True(bad.Count(p => p.Contains("a gizmo cue's path is", StringComparison.Ordinal)) >= 3);   // NoSuchLayer, TrainingAim.Blob, and the missing path
+    }
+
+    /// <summary>⭐ U-1c — the <c>mapClick</c> ui row: <c>{"at":[x,y(,z)],"button"?}</c> parses to the world point (and optional height) and the button; every malformed form is a named problem.
+    /// 🔴 Red-proof (compiles): the point swapped (<c>WorldX</c> taken from <c>at[1]</c>) ⇒ the first row goes red.</summary>
+    [Fact]
+    public void U1c_AMapClickUiRow_ParsesAWorldPoint_AndRefusesEveryMalformedForm()
+    {
+        var c = Parse("""{"runFor":10,"windowed":true,"do":[{"at":1,"ui":{"mapClick":{"at":[-450.5,-80]}}},{"at":2,"ui":{"mapClick":{"at":[1,2,3],"button":"right"}}},{"at":3,"ui":{"mapView":"3d"}},{"at":4,"ui":{"mapView":{"lookAt":[0,-140],"distance":40,"pitchDeg":-50}}}],"expect":[{"name":"alive","on":"health","who":"Observer","atEnd":true}]}""", out var ok);
+        Assert.True(ok.Count == 0, string.Join(" | ", ok));
+        var a = c.Do[0].Ui!;
+        Assert.Equal(("mapClick", -450.5f, -80f, (float?)null, "left"), (a.Kind, a.WorldX, a.WorldY, a.WorldZ, a.MapButton));
+        var b = c.Do[1].Ui!;
+        Assert.Equal((1f, 2f, (float?)3f, "right"), (b.WorldX, b.WorldY, b.WorldZ, b.MapButton));
+        Assert.Equal(("mapView", "3d"), (c.Do[2].Ui!.Kind, c.Do[2].Ui!.Value));
+        Assert.Equal(new MapViewPose(0f, -140f, 0f, 40f, -50f, null), c.Do[3].Ui!.Pose);   // north up (yaw null), the ground height 0
+        Parse("""{"runFor":1,"windowed":true,"do":[{"at":1,"ui":{"mapView":"sideways"}},{"at":2,"ui":{"mapView":{"lookAt":[0],"distance":5}}},{"at":3,"ui":{"mapView":{"lookAt":[0,0],"distance":0}}},{"at":4,"ui":{"mapView":{"lookAt":[0,0],"distance":5,"zoom":2}}}]}""", out var badView);
+        Assert.Equal(4, badView.Count(p => p.Contains("mapView", StringComparison.Ordinal)));   // three bad forms + the unknown key (the pose itself still parses)
+        Assert.Contains(badView, p => p.Contains("mapView is 3d, 2d", StringComparison.Ordinal));
+        Parse("""{"runFor":1,"windowed":true,"do":[{"at":1,"ui":{"mapClick":{"at":[1]}}},{"at":2,"ui":{"mapClick":{"at":[1,2,3,4]}}},{"at":3,"ui":{"mapClick":{"at":["a",2]}}},{"at":4,"ui":{"mapClick":{}}},{"at":5,"ui":{"mapClick":{"at":[1,2],"button":"middle"}}},{"at":6,"ui":{"mapClick":{"at":[1,2],"x":3}}},{"at":7,"ui":{"mapClick":{"at":[1,2]},"key":"B"}}]}""", out var bad);
+        Assert.Equal(7, bad.Count(p => p.Contains("mapClick", StringComparison.Ordinal) || p.Contains("exactly one of", StringComparison.Ordinal)));
+        Assert.Contains(bad, p => p.Contains("mapClick button is left or right", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("mapClick: unknown key 'x'", StringComparison.Ordinal));
+        Parse("""{"runFor":1,"do":[{"at":1,"ui":{"mapClick":{"at":[1,2]}}}]}""", out var noWindow);
+        Assert.Contains(noWindow, p => p.Contains("windowed", StringComparison.Ordinal));   // a mapClick drives the real UI too
+    }
+
+    /// <summary>⭐ A do-row lands N RENDERED frames after another row (<c>"after": "<row>", "frames": N</c>), on any action kind — a product review freezes the sim time, so no <c>at</c> can follow it. Parses with its two fields; every
+    /// mistake is named; and the executor applies it on its frame whatever the sim time does (here the time never moves).
+    /// 🔴 Red-proof (compiles): the frame count off by one (lands a frame early) ⇒ the "not yet" row goes red.</summary>
+    [Fact]
+    public void CE1996_AfterAndFrames_LandAFrameRelativeRow_OnAnyKind_AndNameEveryMistake()
+    {
+        var c = Parse("""{"runFor":10,"windowed":true,"do":[{"name":"a","at":1,"ui":{"imgui":"W/a"}},{"name":"b","after":"a","frames":3,"ui":{"imgui":"W/b"}},{"after":"b","frames":1,"training":{"giveUp":true}}],"expect":[{"name":"alive","on":"health","who":"Observer","atEnd":true}]}""", out var ok);
+        Assert.True(ok.Count == 0, string.Join(" | ", ok));
+        Assert.Equal((null, 0), (c.Do[0].AfterAction, c.Do[0].AfterFrames));
+        Assert.Equal(("a", 3), (c.Do[1].AfterAction, c.Do[1].AfterFrames)); Assert.Equal(("b", 1), (c.Do[2].AfterAction, c.Do[2].AfterFrames));
+
+        Parse("""{"runFor":10,"windowed":true,"do":[{"name":"a","at":1,"ui":{"imgui":"W/a"}},{"after":"a","ui":{"imgui":"W/b"}},{"frames":2,"ui":{"imgui":"W/b"}},{"at":3,"after":"a","frames":2,"ui":{"imgui":"W/b"}},{"after":"zzz","frames":2,"ui":{"imgui":"W/b"}},{"after":"a","frames":0,"ui":{"imgui":"W/b"}},{"atPausedFrame":2,"after":"a","frames":2,"control":{"press":"X"}}]}""", out var bad);
+        Assert.Contains(bad, p => p.Contains("after without frames", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("frames without after", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("instead of at or atPausedFrame, not together", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("no earlier do-row", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("frames is a whole number of frames >= 1", StringComparison.Ordinal));
+        Parse("""{"runFor":10,"windowed":true,"do":[{"after":"later","frames":1,"ui":{"imgui":"W/b"}},{"name":"later","at":1,"ui":{"imgui":"W/a"}}]}""", out var order);
+        Assert.Contains(order, p => p.Contains("no earlier do-row", StringComparison.Ordinal));   // a row counts from an EARLIER one
+
+        var w = new FakeWorld { HasWindow = true };
+        var v = new ScenarioVerification(c, null, false, w, 0);
+        v.ApplyDue(1);
+        Assert.Single(w.Calls);
+        v.Observe(1); v.Observe(1);                                              // the sim time stands still: two frames
+        Assert.Single(w.Calls);                                                   // not yet
+        v.Observe(1);
+        Assert.Equal(2, w.Calls.Count); Assert.Equal("ui imgui W/b ", w.Calls[1].TrimEnd() + " ");   // the third frame after a
+        Assert.Empty(v.ActionProblems);
+        v.Observe(1);                                                             // and one frame after b: the training row lands (this host has no seats ⇒ it says so — proof it was applied)
+        Assert.Contains(v.ActionProblems, p => p.Contains("training", StringComparison.Ordinal));
     }
 
     private sealed class FakeWorld : IVerifyWorld

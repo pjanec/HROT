@@ -21,11 +21,14 @@ namespace Hrot.Editor.Director
         private readonly Func<TrainingHostSlot?>? _trainingSlot;
         private readonly Action? _resetSeats;
         private readonly Func<Hrot.Presentation.DebugApi.IClusterMasterControl?>? _master;
+        private readonly Func<int, Hrot.UI.Common.Panels.IDebriefController?>? _debriefOf;   // ⭐ U-2 — the station adapter's debrief controller of station n (passed by the editor)
+        public Hrot.UI.Common.Panels.IDebriefController? DebriefOf(int n) => _debriefOf?.Invoke(n);
+        private readonly Func<bool>? _inReview;   // ⭐ U-4 — the editor's time facade's Mode == Review (the station's own source)
 
         public EditorVerifyWorld(Func<EntityRepository?> world, IShotWorld units, Func<int, string?> behaviourName, Func<DebugApiService?> service,
-                                 Func<TrainingHostSlot?>? trainingSlot = null, Action? resetSeats = null, Func<Hrot.Presentation.DebugApi.IClusterMasterControl?>? master = null)
+                                 Func<TrainingHostSlot?>? trainingSlot = null, Action? resetSeats = null, Func<Hrot.Presentation.DebugApi.IClusterMasterControl?>? master = null, Func<bool>? inReview = null, Func<int, Hrot.UI.Common.Panels.IDebriefController?>? debriefOf = null)
         {
-            _master = master;
+            _master = master; _inReview = inReview; _debriefOf = debriefOf;
             _trainingSlot = trainingSlot;
             _resetSeats = resetSeats;
             _world = world ?? throw new ArgumentNullException(nameof(world));
@@ -120,6 +123,7 @@ namespace Hrot.Editor.Director
         }
 
         /// <summary>⭐ CE-4726c (§34 FC-2) — the editor's training seats, the ones <c>/training/login …</c> drive.</summary>
+        public bool InReview => _inReview?.Invoke() == true;
         public TrainingSeats? TrainingSeats => _service()?.TrainingSeatsInUse;
 
         public Hrot.Training.Hosting.TrainingHost? Training => _trainingSlot?.Invoke()?.Current;
@@ -143,5 +147,8 @@ namespace Hrot.Editor.Director
 
         /// <summary>⭐ S1e-2 — the headless editor's gizmo gate held open (a timed reference, CE-11045) while the checks read a HUD.</summary>
         public void KeepHudFeed() => _service()?.KeepGizmoFeedDrawing();
+
+        /// <summary>⭐ U-3 — the published gizmo frame's primitives of a layer (and a shape).</summary>
+        public int GizmoCount(byte layer, int shape) => _service() is { } s ? s.GizmoCount(layer, shape) : -1;
     }
 }

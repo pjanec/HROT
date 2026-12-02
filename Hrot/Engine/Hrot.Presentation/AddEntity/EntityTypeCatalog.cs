@@ -86,7 +86,8 @@ public static class EntityTypeCatalog
 
             DISEntityType? type = t.DisType.Value != 0 ? t.DisType : null;
             var (group, chip) = gallery?.Groups.Classify(type, PlacementToolKind.Point, hasSide: true, names,
-                                                          device: t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DeviceDefDto>() != null) ?? ("", null);   // ⭐ SD-S5e — devices have their own group
+                                                          device: t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DeviceDefDto>() != null,
+                                                          target: Hrot.UI.Common.Map3D.VisualFamilies.Of(t) == Hrot.UI.Common.Map3D.VisualFamily.Target) ?? ("", null);   // ⭐ SD-S5e — devices have their own group
             string? thumb = gallery?.Thumbnails.Resolve(t.GetDescriptor<VisualDefinitionDto>()?.ThumbnailName, type, t.Name);   // ⭐ CE-4268 — step ③: generated/<the TKB Name>.png (the Name GET /tkb/types lists — stable; CustomName is a label)
 
             list.Add(new EntityTypeEntry(t.TkbType, name, CategoryOf(t, names), dis, icon,
