@@ -13,6 +13,7 @@
   <!-- InternalsVisibleTo consolidated from all absorbed projects -->
   <ItemGroup>
     <InternalsVisibleTo Include="Fdp.Toolkits.Tests" />
+    <InternalsVisibleTo Include="Hrot.Editor.Tests" />   <!-- B-2 (CE-4798): the shot-row rail ends a round (ShotLog.End) -->
     <InternalsVisibleTo Include="FDP.Toolkit.Behavior.Tests" />
     <InternalsVisibleTo Include="FDP.Toolkit.Orchestration.Tests" />
     <InternalsVisibleTo Include="FDP.Toolkit.Replication.Tests" />

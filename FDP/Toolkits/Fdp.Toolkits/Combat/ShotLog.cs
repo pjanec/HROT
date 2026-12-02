@@ -30,6 +30,8 @@ namespace Fdp.Toolkit.Combat
         public Vector3 Muzzle { get; init; }
         public Vector3 Aim { get; init; }
         public uint Ordinal { get; init; }
+        /// <summary>⭐ B-2 (CE-4798) — the munition type of the round fired (the tracer when it was one): what the scoring face reads the bullet's radius from.</summary>
+        public long Ammo { get; init; }
         /// <summary>⭐ <c>CE-11033</c> (§5l) — the AI's planned burst this round belongs to (0 = none), its rounds and this round's place (1-based).</summary>
         public uint BurstId { get; init; }
         public byte BurstRounds { get; init; }
@@ -92,7 +94,7 @@ namespace Fdp.Toolkit.Combat
             var record = new ShotRecord
             {
                 Seq = _next, Tick = r.Tick, Shooter = r.Shooter, Target = r.Target, Bullet = r.Bullet, WeaponIndex = r.WeaponIndex,
-                Muzzle = r.Muzzle, Aim = r.Aim, Ordinal = r.Ordinal, BurstId = r.BurstId, BurstRounds = r.BurstRounds, BurstIndex = r.BurstIndex,   // ⭐ CE-11033
+                Muzzle = r.Muzzle, Aim = r.Aim, Ordinal = r.Ordinal, Ammo = r.Ammo, BurstId = r.BurstId, BurstRounds = r.BurstRounds, BurstIndex = r.BurstIndex,   // ⭐ CE-11033
                  Sigma = r.Sigma, Deflection = r.Deflection,
                 Penetration = r.Penetration, PenetrationSource = r.PenetrationSource, Damage = r.Damage,
                 RaisedAt = r.RaisedAt, FiredAt = r.FiredAt, CaughtUpSeconds = r.CaughtUpSeconds, OwedFrames = r.OwedFrames, CaughtUpFrames = r.CaughtUpFrames, FrameDt = r.FrameDt,

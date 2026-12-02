@@ -1,0 +1,285 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: the SCORING FACE (B-2, CE-4798; marksmanship design section 15) judged by the shot row's zone / score. The Observer (an unarmed trainee body, TKB 2017) carries a RIFLE DEVICE (649) and an M4A1 (625) in his hands; six targets stand side by side 25 m out, each turned to face him: the archery target (2015, ten rings from the old shorthand) and the five scoring-face types - round 10-ring (2023), full silhouette (2024), half silhouette (2025), head target (2026), no-shoot silhouette (2027). A scripted trainee binds the view to the rifle, steps it to SINGLE and, with the test aim of B-1 aimed at a point ON each face's plane, fires five single rounds at each target: one at the centre, one just inside and one just outside a zone line (the bullet's radius, 2.8 mm, plus 3 mm), one on the face but outside every zone (the rim) and one off the face (still on the prop). Judge: each round's shot row carries the authored zone and score - the centre zone's best score, the inside round in the same zone and the outside round in the next (the line-cutter rule: the bullet's EDGE counts), the rim round zone '' score 0, the off-face round zone null; on the no-shoot silhouette every zone scores -1 and the outside round, off the zone, 0; the archery rows also keep their ring. Exactly 5 rounds per target and 30 in all. Fail: a round in the wrong zone (the edge rule broken, a face turned the wrong way, a mirrored x), a round that scores off the face, a missing or extra round. Check: scripts/scenario-regression.sh mk-face-zones"
+  },
+  "entities": {
+    "d5e10046-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          -450,
+          -80,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2017
+      },
+      "EntityInfo": {
+        "Name": "Observer",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "PassengerBuffer": {
+        "Count": 2,
+        "Passengers": [
+          "d5e10046-0000-4000-8000-000000000010",
+          "d5e10046-0000-4000-8000-000000000011"
+        ],
+        "Seats": [
+          4,
+          1
+        ]
+      }
+    },
+    "d5e10046-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          -450,
+          -80,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 649
+      },
+      "EntityInfo": {
+        "Name": "Rifle",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "d5e10046-0000-4000-8000-000000000001",
+        "Seat": 4
+      }
+    },
+    "d5e10046-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          -450,
+          -80,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 625
+      },
+      "EntityInfo": {
+        "Name": "M4A1",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "d5e10046-0000-4000-8000-000000000001",
+        "Seat": 1
+      }
+    },
+    "d5e10046-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          -425.0,
+          -85.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.995133,
+          0.098538
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 2015
+      },
+      "EntityInfo": {
+        "Name": "Face archery",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      }
+    },
+    "d5e10046-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          -424.8511,
+          -83.0179,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.998218,
+          0.059679
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 2023
+      },
+      "EntityInfo": {
+        "Name": "Face round",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      }
+    },
+    "d5e10046-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          -424.8501,
+          -81.006,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.9998,
+          0.019988
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 2024
+      },
+      "EntityInfo": {
+        "Name": "Face full",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      }
+    },
+    "d5e10046-0000-4000-8000-000000000005": {
+      "SimTransform": {
+        "Position": [
+          -424.8501,
+          -78.994,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.9998,
+          0.019988
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 2025
+      },
+      "EntityInfo": {
+        "Name": "Face half",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      }
+    },
+    "d5e10046-0000-4000-8000-000000000006": {
+      "SimTransform": {
+        "Position": [
+          -424.8511,
+          -76.9821,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.998218,
+          0.059679
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 2026
+      },
+      "EntityInfo": {
+        "Name": "Face head",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      }
+    },
+    "d5e10046-0000-4000-8000-000000000007": {
+      "SimTransform": {
+        "Position": [
+          -424.8529,
+          -74.9706,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.995133,
+          0.098538
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 2027
+      },
+      "EntityInfo": {
+        "Name": "Face noshoot",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      }
+    }
+  }
+}

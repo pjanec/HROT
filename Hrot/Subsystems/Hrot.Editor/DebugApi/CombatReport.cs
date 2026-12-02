@@ -27,6 +27,7 @@ namespace Hrot.Editor.DebugApi
                 if (arr.Count >= last) break;
                 if (shooter.HasValue && Id(s.Shooter) != shooter) continue;
                 if (target.HasValue && Id(s.Target) != target) continue;
+                var face = s.Outcome == ShotOutcome.Hit && s.EndPoint is { } hitAt ? TargetScoring.ScoreAt(world, s.HitEntity, hitAt, s.Aim - s.Muzzle, TargetScoring.BulletRadiusM(world, s.Ammo)) : TargetScoring.Result.NoFace;
                 var crossings = new JsonArray();
                 foreach (var c in s.Crossings)
                     crossings.Add(new JsonObject
@@ -50,7 +51,10 @@ namespace Hrot.Editor.DebugApi
                     ["hitPart"] = s.HitPart, ["hitFace"] = s.HitFace,   // ⭐ CE-3209 — the body part met and the face entered
                     // ⭐ SD-S7 R-1 (devices §3.13g D-192) — a hit on an ARCHERY face: the ring the strike scores (ArcheryScoring.RingAt, the ONE rule — across the round's
                     //   flight); null for any other hit. The rifle device's scenarios judge the zone by it (a bullet does not stick, so ArcheryScore's measure skips it)
-                    ["ring"] = s.Outcome == ShotOutcome.Hit && s.EndPoint is { } strike && ArcheryScoring.RingAt(world, s.HitEntity, strike, s.Aim - s.Muzzle) is var ring && ring >= 0 ? ring : null,
+                    ["ring"] = s.Outcome == ShotOutcome.Hit && s.EndPoint is { } strike && ArcheryScoring.RingAt(world, s.HitEntity, strike, s.Aim - s.Muzzle, TargetScoring.BulletRadiusM(world, s.Ammo)) is var ring && ring >= 0 ? ring : null,
+                    // ⭐ B-2 (CE-4798, B2-6) — a hit on a SCORING FACE: the zone (null = no scoring face, or off the face; "" = on the face, in no zone), its score, and the strike on the face in mm (x the shooter's right, y up)
+                    ["zone"] = face.OnFace ? face.ZoneName : null, ["score"] = face.OnFace ? face.Score : null,
+                    ["faceX"] = face.HasFace ? System.Math.Round(face.X * 1000d, 1) : null, ["faceY"] = face.HasFace ? System.Math.Round(face.Y * 1000d, 1) : null,
                     // ⭐ CE-2180 — the trip from the brain: raised (brain's synced sim time, null when unknown) → fired here
                     ["raisedAt"] = s.RaisedAt > 0d ? (double)s.RaisedAt : null, ["firedAt"] = (double)s.FiredAt,
                     ["tripSeconds"] = s.RaisedAt > 0d ? (float)(s.FiredAt - s.RaisedAt) : null, ["caughtUpSeconds"] = (float)s.CaughtUpSeconds, ["owedFrames"] = s.OwedFrames, ["caughtUpFrames"] = s.CaughtUpFrames, ["frameDt"] = s.FrameDt,

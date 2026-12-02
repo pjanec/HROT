@@ -101,6 +101,8 @@ namespace Hrot.Core.Tkb
         public const int FlameShotsPerMinute = 600, FlameFuelShots = 90;
         /// <summary>⭐ <c>CE-4649</c> (BW-11) — the ARCHERY TARGET prop: a straw boss on a stand (a thin box with an <see cref="ArcheryTargetDto"/> scoring face).</summary>
         public const int TkbArcheryTarget = 2015;
+        /// <summary>⭐ B-2 (CE-4798; marksmanship §15 B2-5) — the SCORING-FACE targets, beside 2015 (2023…2027 measured free on every lane's catalogue, repo-wide, <c>2026-12-02</c>; ⛔ permanent wire values): a round 10-ring face, a full and a half silhouette, a head target, a no-shoot silhouette.</summary>
+        public const int TkbRoundTenRing = 2023, TkbFullSilhouette = 2024, TkbHalfSilhouette = 2025, TkbHeadTarget = 2026, TkbNoShootSilhouette = 2027;
 
         // ── Tuning constants — moved verbatim with the templates; used only here. ────────────────
         internal const float CivilianVisionRange  = 30f;
@@ -432,6 +434,7 @@ namespace Hrot.Core.Tkb
             Insurgent(tkb, "Archer", TkbArcher, OutfitCatalog.Archer, Bow());
             Insurgent(tkb, "Crossbowman", TkbCrossbowman, OutfitCatalog.Archer, Crossbow());
             ArcheryTarget(tkb);
+            ScoringTargets(tkb);   // ⭐ B-2 (CE-4798) — the five scoring-face props
         }
 
         /// <summary>
@@ -495,6 +498,73 @@ namespace Hrot.Core.Tkb
             t.AddDescriptor(new VehicleParametersDto { Length = 0.3f, Width = 1.2f, MaxSpeedFwd = 0f, MaxAccel = 0f });
             t.AddDescriptor(new CombatPlatformDefDto { MaxHealth = 100000f });
             t.AddDescriptor(new ArcheryTargetDto());
+            tkb.Register(t);
+        }
+
+        /// <summary>
+        /// ⭐⭐ B-2 (CE-4798; docs/designs/training/DESIGN_Marksmanship_Training.md §15 B2-5) — the five SCORING-FACE targets: the archery prop's shape (a 0.3 m thin oriented box, a plenty of health) with a
+        /// <see cref="ScoringFaceDto"/> each, hidden from the palette until ui gives them looks. ⚠ Starter numbers (tuning is data): zone positions are metres from the face centre, x to the shooter's right, y up.
+        /// </summary>
+        private static void ScoringTargets(ITkbDatabase tkb)
+        {
+            var rings = new List<ScoringZoneDto>();
+            for (int k = 1; k <= 10; k++) rings.Add(new ScoringZoneDto { Name = (11 - k).ToString(System.Globalization.CultureInfo.InvariantCulture), Shape = ZoneShape.Circle, SizeX = k * 0.05f, Score = 11 - k });
+            ScoringProp(tkb, "RoundTenRing", TkbRoundTenRing, propWidth: 1.2f, propHeight: 1.6f, new ScoringFaceDto { FaceCentreZ = 1.0f, Width = 1.0f, Height = 1.0f, Zones = rings });
+            ScoringProp(tkb, "FullSilhouette", TkbFullSilhouette, propWidth: 0.7f, propHeight: 1.7f, new ScoringFaceDto
+            {
+                FaceCentreZ = 0.85f, Width = 0.5f, Height = 1.5f,
+                Zones =
+                {
+                    new ScoringZoneDto { Name = "centre chest", Shape = ZoneShape.Circle, CentreY = 0.25f, SizeX = 0.08f, Score = 10 },
+                    new ScoringZoneDto { Name = "head", Shape = ZoneShape.Ellipse, CentreY = 0.58f, SizeX = 0.08f, SizeY = 0.11f, Score = 8 },
+                    new ScoringZoneDto { Name = "torso", Shape = ZoneShape.Rect, CentreY = 0.12f, SizeX = 0.17f, SizeY = 0.38f, Score = 6 },
+                    new ScoringZoneDto { Name = "outer", Shape = ZoneShape.Rect, SizeX = 0.22f, SizeY = 0.72f, Score = 3 },
+                },
+            });
+            ScoringProp(tkb, "HalfSilhouette", TkbHalfSilhouette, propWidth: 0.7f, propHeight: 1.45f, new ScoringFaceDto
+            {
+                FaceCentreZ = 1.0f, Width = 0.5f, Height = 0.65f,
+                Zones =
+                {
+                    new ScoringZoneDto { Name = "centre chest", Shape = ZoneShape.Circle, CentreY = -0.02f, SizeX = 0.08f, Score = 10 },
+                    new ScoringZoneDto { Name = "head", Shape = ZoneShape.Ellipse, CentreY = 0.2f, SizeX = 0.08f, SizeY = 0.1f, Score = 8 },
+                    new ScoringZoneDto { Name = "torso", Shape = ZoneShape.Rect, CentreY = -0.05f, SizeX = 0.17f, SizeY = 0.2f, Score = 6 },
+                    new ScoringZoneDto { Name = "outer", Shape = ZoneShape.Rect, SizeX = 0.22f, SizeY = 0.3f, Score = 3 },
+                },
+            });
+            ScoringProp(tkb, "HeadTarget", TkbHeadTarget, propWidth: 0.45f, propHeight: 1.7f, new ScoringFaceDto
+            {
+                FaceCentreZ = 1.5f, Width = 0.25f, Height = 0.30f,
+                Zones =
+                {
+                    new ScoringZoneDto { Name = "centre", Shape = ZoneShape.Circle, SizeX = 0.04f, Score = 10 },
+                    new ScoringZoneDto { Name = "head", Shape = ZoneShape.Ellipse, SizeX = 0.10f, SizeY = 0.13f, Score = 8 },
+                    new ScoringZoneDto { Name = "outer", Shape = ZoneShape.Rect, SizeX = 0.115f, SizeY = 0.14f, Score = 3 },
+                },
+            });
+            ScoringProp(tkb, "NoShootSilhouette", TkbNoShootSilhouette, propWidth: 0.7f, propHeight: 1.7f, new ScoringFaceDto
+            {
+                FaceCentreZ = 0.85f, Width = 0.5f, Height = 1.5f, NoShoot = true,
+                Zones =
+                {
+                    new ScoringZoneDto { Name = "head", Shape = ZoneShape.Ellipse, CentreY = 0.58f, SizeX = 0.08f, SizeY = 0.11f, Score = -1, Required = true },
+                    new ScoringZoneDto { Name = "torso", Shape = ZoneShape.Rect, CentreY = 0.12f, SizeX = 0.17f, SizeY = 0.38f, Score = -1, Required = true },
+                },
+            });
+        }
+
+        /// <summary>A scoring-face prop: <see cref="ArcheryTarget"/>'s shape (0.3 m deep, <paramref name="propWidth"/> × <paramref name="propHeight"/>), hidden from the palette, carrying <paramref name="face"/>.</summary>
+        private static void ScoringProp(ITkbDatabase tkb, string name, int id, float propWidth, float propHeight, ScoringFaceDto face)
+        {
+            var t = new TkbTemplate(name, id);
+            var dis = new DISEntityType { Kind = 5 };
+            t.DisType = dis;
+            t.AddDescriptor(new TkbMasterDto { CustomName = name, DisType = dis.ToString(), HideFromPalette = true });
+            t.AddDescriptor(new StrideRenderModelDefDto { ModelAssetRef = "Models/Box2x1x1", ShapeKind = CollisionShapeKind.OrientedBox, ShapeHeight = propHeight });
+            t.AddDescriptor(new BodyGeometryDto { Length = 0.3f, Width = propWidth, Height = propHeight });
+            t.AddDescriptor(new VehicleParametersDto { Length = 0.3f, Width = propWidth, MaxSpeedFwd = 0f, MaxAccel = 0f });
+            t.AddDescriptor(new CombatPlatformDefDto { MaxHealth = 100000f });
+            t.AddDescriptor(face);
             tkb.Register(t);
         }
 
