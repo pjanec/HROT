@@ -634,6 +634,12 @@ sequenceDiagram
 A = 2 mrad, 1 Hz, 5 rounds ⇒ every `end` within offset ± 50 mm + 2 mm, and NOT all inside ① 's box (the sway is real) · the golden unmoved at 1 / 4 / 8 threads.
 Expect rows use the existing `shot` cue with `where` on `end.*` — ⛔ no new cue.
 
+**✅ AS BUILT `2026-12-02` (`42f4b3602`, CE-4801)** — as designed (`TestSway.cs`, `ScriptedStation.LookFrom`, the parser in `ScenarioChecks`; rails `ScenarioChecksTests.B1_*`;
+`mk-sway` passes, the golden the same at 1 / 4 / 8 threads and under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`; `dv-rifle-crosshair` unmoved). Deviations:
+⚠ **the phase rows aim at a POINT on the face's front**, not at the target unit: the face stands 24.4 m from the shooter, so an offset aimed at the unit's centre
+(25 m) lands ×0.976 on the face — the offset is exact only at the plane it is applied on (B-2's face plane makes this the face itself) · a band "inside ±X" is
+written as `never` rows on each side of each axis (`where` takes one condition per field) · "outside ①'s box" uses a 10 mm margin on one side per axis.
+
 ## 15. B-2 — the SCORING FACE built: one face model, five target types, the archery target routed *(backend, `2026-12-02`, CE-4798; T-18, T-19, T-76; build-state: READY-TO-BUILD)*
 
 **INVENTORY** *(at `backend@cd8c199a3`)*: `scripts/cbm.sh search_graph '.*(Archery|ScoringFace|TargetScor|Silhouette|Bullseye).*' label Class` → 0 (the DTO is a
