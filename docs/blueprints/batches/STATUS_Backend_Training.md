@@ -12,7 +12,7 @@ related-designs:
 
 > ⭐⭐⭐⭐ **CURRENT WORK (user, `2026-12-02`: "merge coordinator, … take HANDOFF_Coordinator_To_Backend_Marksmanship_Courses.md"): [the courses handoff](HANDOFF_Coordinator_To_Backend_Marksmanship_Courses.md)** —
 > ✅ ShotIndex for ui (`1d01fc630`) · ✅ **CH-1** (CE-4800, the measures) `0b5be3195`, as built marksmanship §18.1, `mk-measures` PASS (also cs-CZ) · ⏳ **CH-3a** M-1 `mk-grouping-25` + M-2 `mk-kd-100` — the Sonnet worker is building them; then the H-3 NOTE to ui · then CH-2 (CE-4803, designed §19) · then CH-3b (M-3…M-6, the plan, `tr-mk-plan`).
-> ⚠ Findings: `TheTrainingFlowTests` 16/33 red at base `1d01fc630` (a 2-min timeout, then out-of-memory; 2 pass alone) — not ours, untracked yet · the hosting/offered goldens regenerated absorbing other lanes' drift (DeviceBinoculars 8→12 B, MemberEvaluation 616→752 B, DeviceRifle, AvoidArea, the 2015/2017/2023–2027 sections).
+> ⚠ Findings: `TheTrainingFlowTests` 16/33 red at base `1d01fc630` (a 2-min timeout, then out-of-memory; 2 pass alone) — not ours, filed CE-3515 · the hosting/offered goldens regenerated absorbing other lanes' drift (DeviceBinoculars 8→12 B, MemberEvaluation 616→752 B, DeviceRifle, AvoidArea, the 2015/2017/2023–2027 sections).
 >
 > ⭐⭐⭐ **CURRENT WORK (user, `2026-12-01`: "ok go to the RW-*"): the REPLICA WEAPON, training §22** — ✅ RW-S1 (CE-3510) · ✅ RW-S2 (CE-3511) · ✅ RW-S4
 > (CE-3513, the Sonnet build worker, reviewed) · ✅ RW-S3 (CE-3512, the worker, reviewed; `tr-replica-pistol` PASS plain + parallel). Resume: [RESUME_Backend_Replica_Weapon.md](../RESUME_Backend_Replica_Weapon.md) §1; as built:
