@@ -1125,6 +1125,16 @@ the run also under cs-CZ · rails per measure on fixed record sets, 0 B per tick
 | grammar | `trainee(<key>).lastAttempt.indicator(<id>).value` / `.state` (`TrainingCue`, `TrainingPath.Forms`; `DESIGN_Scenario_Regression.md`) | — |
 | proof | `mk-measures` (`basic-desert` at (80,100); written by `scripts/gen-marksmanship-scenarios.py`; LIVE, no golden, `closeDebrief` at 37 s — the attempt is saved on the close): group 57.0 · bias-x +30.0 · bias-y 0.0 · score 99 (the 59 mm round cuts ring 9 by the bullet's edge) — PASS, also under cs-CZ · rails `ScenarioRulesTests.Marksmanship.cs` 6/6 under the parallel checks, red-proved | ⚠ the shot row cannot name `by` (unit names only — ui grammar gap, as `tr-device-magazine`) |
 
+### 18.2 AS BUILT — CH-3a, M-1 / M-2 *(`2026-12-02`, `a84d98bc0`; part of CE-4804)*
+
+| | as built | note |
+|---|---|---|
+| scenarios | `scenarios/training/marksmanship/mk-grouping-25` (M-1: 3 strings of 5 at a round 10-ring, 25 m) · `…/mk-kd-100` (M-2: 10 rounds, 100 m) — T-11's training folder; each a real plan step (MK-1, MK-2 in `training/plans/mk-test.json`, MK-0 = `mk-measures`), saved through `closeDebrief`; written by `scripts/gen-marksmanship-scenarios.py` | the plan is still the TEST plan; CH-3b writes the marksmanship plan |
+| evaluation | per-step macros `macros/evaluation/marksmanship-m1`, `-m2`; M-1's group / bias over all 15 rounds (the debrief shows each string's own group) | — |
+| new measure | **`RoundsFired`** — the number of his `AimedShot` records (hit or miss) since the run start; the `rounds` indicator, and a `Trigger` on it ends the step 1.5 s after the last round | ⭐ `Count` of shots cannot serve a trainee: the shooter of a fire intent is his CARRIED weapon (§22), not his man ⇒ the records are the one source (T-77) |
+| proof | M-1: rounds 15 · group 55..59 · bias-x −22..−18 · bias-y 8..12; M-2: rounds 10 · score **87** (rings 10 10 10 9 9 9 8 8 7 7, each ≥ 10 mm off a boundary) · group 291..297 — PASS plain, `cs-CZ`, and under the parallel checks | — |
+| ⚠ found | a 100 m round aimed at the centre strikes ~2.5 mm high (the test aim compensates, z 0.9975) · ⛔ a shot cue's `faceX`/`faceY` holds the START line's place on the face until the strike overwrites it ⇒ a `never faceY > v` row sees both — judge the indicator, not the shot row | — |
+
 ## 19. CH-2 — LANES and COURSES as macros run as EPISODES, built on what exists *(backend, `2026-12-02`, CE-4803; T-87, T-89, T-101, T-113, T-115, T-116; build-state: READY-TO-BUILD)*
 
 **INVENTORY** *(at `backend@50355d37d`; grep + reads)*: ⭐ the episode machinery is BUILT — `StartEpisode {course macro, at: "@Site"}` and its two-step stop
