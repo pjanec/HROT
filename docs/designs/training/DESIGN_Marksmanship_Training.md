@@ -676,3 +676,73 @@ target still loads and scores by the same code as a silhouette.
 (± the radius + 3 mm) · the rim · off the face ⇒ each row's `zone` / `score` the authored one, the off-face round `zone` null · **`bw-archery-contest` passes with
 its golden unmoved** · rails: `ZoneAt` per shape with the edge rule, `StrikeOnFace` on a turned target, `FromArchery` equals the old `RingOf` on a sweep of
 distances, 0 B per call.
+
+## 16. B-3 — the per-shot RECORD built: `AimedShot` *(backend, `2026-12-02`, CE-4799; T-31…T-34, T-74, T-77…T-79, T-83, T-84; build-state: READY-TO-BUILD)*
+
+**INVENTORY** *(at `backend@d6dd59730`; grep + reads)*: the PRECEDENT is `CombatTraceSystem` (`CombatModule.cs:47`, PostSimulation, serial) mirroring `ShotLog` into
+the RECORDED unmanaged `ShotTraces` singleton (`CombatTraces.cs:54-75`, `NoScenario`) that `FireTraceGizmo` draws · the post-spawn fire event
+`WeaponFireNotification` already carries `Round`, `FiredAt`, `Shooter` (= the carried weapon, §22) (`WeaponFireEvents.cs:118-155`); the INTENT carries `Device`,
+`DeviceSeq`, `Human` (`:97-101`) · `DetonationNotification.Round` EXISTS (`DetonationNotification.cs:77`) but `HitResolutionSystem`'s bullet strike does not set it
+(`HitResolutionSystem.cs:174-189`) · the device's `WeaponDeviceAim` has `Steadiness`, `ShotSteadiness`, `SightHeightM` (`WeaponDeviceAim.cs:22-42`) · a scenario's
+`review: {at}` re-runs a live run through the master (`ScenarioChecks.cs:359`) · ⛔ there is NO training pack: training's systems are behaviours, so T-33's "the
+training pack" is read as **the combat module, beside `CombatTraceSystem`**, gated so it costs nothing where no scoring face exists.
+
+```mermaid
+classDiagram
+  direction LR
+  class AimHistory { <<NEW on the rifle device, unmanaged, NOT recorded>> 8 samples (t, origin, dir) at 7 Hz · Head · written by RifleBehavior's own tick }
+  class ScoringTarget { <<NEW tag, unmanaged>> set at creation on a type with a ScoringFaceDto (a TKB translator) — the faces to search }
+  class AimedShot { <<NEW entity, unmanaged, RECORDED, NoScenario, ~150 B>> Round · Shooter · Weapon · Device · FiredAt · Target · Outcome · FaceX · FaceY (int16 mm) · Zone · Score · Trace[15] (int16 x,y mm) · OffFace (16 bits) · Steadiness · Points · Open }
+  class AimedShotSystem { <<NEW, serial, CombatModule PostSimulation, after CombatTraceSystem>> fire ⇒ open · strike / end ⇒ place · samples ⇒ trace · close · skips while replaying }
+  class TargetScoring { <<§15>> StrikeOnFace · ZoneAt }
+  class HitResolutionSystem { <<existing>> + DetonationNotification.Round = the bullet }
+  class CombatReport { <<existing shot row>> zone / score / faceX / faceY READ FROM the record when one exists · + trace count }
+  AimedShotSystem --> AimedShot : creates, fills, closes
+  AimedShotSystem ..> AimHistory : copies 7 before + 7 after
+  AimedShotSystem ..> ScoringTarget : the miss's closest face
+  AimedShotSystem ..> TargetScoring
+  AimedShotSystem ..> HitResolutionSystem : the strike by Round
+  CombatReport ..> AimedShot
+```
+
+*What the picture shows that prose hid:* every reader of a shot (the shot row the scenarios judge, later the measures, the debrief and the gizmo) reads ONE record
+filled by ONE serial writer from events that already exist — the fire path is not touched, and the device only keeps its own ring.
+
+```mermaid
+sequenceDiagram
+  participant Dev as RifleBehavior (device tick)
+  participant F as FireProcessingSystem
+  participant H as HitResolutionSystem
+  participant S as AimedShotSystem (serial)
+  loop every device tick
+    Dev->>Dev: AimHistory sample when 1/7 s passed (its own entity)
+  end
+  F-->>S: WeaponFireNotification {Round, Shooter=weapon, FiredAt}
+  S->>S: open AimedShot (Round), the man = the weapon's controller, device = his rifle, trace 1–7 = the ring's last 7, point 8 = the round's start line
+  H-->>S: DetonationNotification {Round, hit, travel} on a ScoringTarget
+  S->>S: FaceX/Y, Zone, Score = TargetScoring (§15), Outcome Hit
+  Note over S: no strike on a face by the round's end ⇒ Miss: the face the bore line passes closest to (angle), the line ∩ its plane
+  loop the next 1 s
+    S->>S: append each new AimHistory sample (8–15), projected on the record's face
+  end
+  S->>S: close (also every open one at the run's end)
+```
+
+| # | decision | rejected — one line |
+|---|---|---|
+| B3-1 | **one `AimedShot` ENTITY per round fired at or striking a scoring face**, any shooter (T-77); created LOCALLY by the serial system, as a bullet is (single node, T-83) | a recorded singleton ring like `ShotTraces`: every shot would re-record the whole ring |
+| B3-2 | **"fired at a face"** = the round strikes a `ScoringTarget`, or its start line passes within **3° of a face centre** (a miss); otherwise no record — so the military simulation's rounds cost one event read and nothing else | records for every round: thousands of AI rounds |
+| B3-3 | `HitResolutionSystem` **sets `DetonationNotification.Round`** (the field exists, unset for a bullet strike) — the exact join, even in AUTO | joining by time / shooter: wrong in a burst |
+| B3-4 | **`AimHistory` is the device's own transient ring** (written in `RifleBehavior.Tick`, the parallel rule's own-entity write; `[DataPolicy(NoRecord)]`-equivalent — check the attribute); 8 samples, one each 1/7 s of sim time; the record COPIES out of it | a shared buffer: a cross-entity write |
+| B3-5 | **trace points are int16 mm on the record's face plane with one OffFace bit each** (T-79); point 8 = the round's start line on that face; a shooter without an `AimHistory` gets point 8 only (T-77) | — |
+| B3-6 | `Steadiness` = the device's `ShotSteadiness` at the shot (T-32) | from the 15 points: too coarse |
+| B3-7 | the system **does nothing while the cluster is replaying** (`ClusterStates.IsReplaying`) and closes every open record when the run ends (T-83) | — |
+| B3-8 | the shot row (`CombatReport`) takes `zone` / `score` / `faceX` / `faceY` FROM the record when one exists (§15 B2-6 computed them; now ONE source) and gains `trace` (points filled) and `closest` (a miss's face) — the scenarios judge by them | a new cue |
+
+**Measured before building (step 0 of the worker):** ① the recorder keeps a locally created entity's unmanaged component and a seek restores it (the bullets' precedent) · ② the free component ids (`GlobalComponentIds`, the backend's block) · ③ which attribute marks a component not recorded.
+
+**Proof — `mk-shot-record`** (the test aim, a round face 25 m out, 5 aimed hits at offsets + 1 round aimed 1 m off the face): 6 shot rows with a record · each hit's
+`faceX/faceY` within 5 mm of its offset from the centre impact · the miss's `closest` = the face · every record's `trace` = 15 · with `review: {at}` the review
+re-reads the same 6 · under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1` · rails: the ring's 0 B steady frame, `AimedShotSystem` 0 B when no round flies, the int16 /
+OffFace clamp, the 3° rule. ⚠ `stepped-hash.py --threads 1,4,8` cannot exercise a scripted rifle (≥ 6 networked entities, no press rows — the rifle report's G-3):
+the golden at 1 / 4 / 8 threads stands in, as there.
