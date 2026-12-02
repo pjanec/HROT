@@ -763,6 +763,19 @@ re-reads the same 6 · under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1` · rails: t
 OffFace clamp, the 3° rule. ⚠ `stepped-hash.py --threads 1,4,8` cannot exercise a scripted rifle (≥ 6 networked entities, no press rows — the rifle report's G-3):
 the golden at 1 / 4 / 8 threads stands in, as there.
 
+**✅ AS BUILT `2026-12-02` (`d0a2aa86a`, CE-4799)** — components **`AimHistory` (id 9) · `ScoringTarget` (10) · `AimedShot` (11)** (`GlobalComponentIds`; the backend
+block 434–449 is full, 9–19 are free); `AimedShotSystem` serial after `CombatTraceSystem`; `ScoringTargetTkbTranslator` tags a faced prop; `HitResolutionSystem` sets
+`DetonationNotification.Round`; the shot row reads `zone / score / faceX / faceY` from the record and gains `trace` / `closest`. `mk-shot-record` and its live twin
+`mk-shot-record-review` (`review` cannot share a run with a golden) pass, golden the same at 1 / 4 / 8 threads and under the parallel env; no other golden moved.
+Step 0: a LOCALLY created entity's unmanaged component IS recorded and restored (the bullets' precedent; `DESIGN_Replay_Census_H0.md:148`). Deviations:
+⚠⚠ **`AimHistory` is RECORDED (`NoScenario` only), against T-32's "not saved to recording"** — with `NoReplay` the review's RETURN drops the ring and the
+review check (H5) reports "return differs, after different" (the first second of traces after a seek differs). Cost: 8 samples × 28 B per rifle device, changed
+~7 × a second. ⏸ **PUT TO THE USER `2026-12-02`** (lean: keep it recorded — exact review / seek for ~1.5 KB/s per device) · the replay guard is
+`ReplayState.IsActive` (what `CombatTraceSystem` uses) · a history sample's ORIGIN is the device's own position, and the trace anchors each sample's line at the round's
+start (the parallel rule: the device's tick may not read the carrier's eye) · the trace's after-window is up to 1.5 s (a 60 Hz frame cannot land on 1/7 s: ~6.67 Hz)
+· `Zone` −1 = on the face in no zone, −2 = off the face · `AimedShotSystem` takes an internal device lookup for its rail; the real chain is proven in
+`RifleDeviceTests` · found: `dv-rifle-window` flaky AT BASE ([CE-3514](../../blueprints/Blueprint_Issues_Tracker.md)).
+
 ## 17. B-4 — POP-UP targets built: `TargetMechanism` and one system *(backend, `2026-12-02`, CE-4802; T-20, T-80, T-81; build-state: READY-TO-BUILD)*
 
 **INVENTORY** *(at `backend@382926fa4`; grep + reads)*: ⛔ nothing raises or lowers a prop today · ⭐ the ONE "can it be found, targeted or hit?" rule is
