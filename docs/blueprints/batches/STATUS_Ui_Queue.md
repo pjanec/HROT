@@ -9,7 +9,9 @@ current-answer: §1
 self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, into session_01LUo7ZUvjqJtXwv1B39x11y) — created 2026-12-01 21:15 (the 2026-11-18 one no longer exists); KEPT (R-4292).
 
 ## 1. Now
-⚠ RUNNING `2026-12-02` (after U-3): the WIDE scenario set in the background — task 10's sampling rule (standing / regressing frames are now sampled) touches every scenario (§6a: once per several rows).
+⚠ RUNNING `2026-12-02` (after U-3): the WIDE scenario set in the background — task 10's sampling rule (standing / regressing frames are now sampled) touches every scenario (§6a: once per several rows). Partial at 12:16: 27/29 green; reds `ac-attack-evades`, `ac-sam-dodge-route` (green 2026-11-17) — each red will be re-run at the commit before task 10 to tell mine from inherited.
+
+⏸ **WAITING `2026-12-02 12:16` — the rest of this batch is blocked on H-3** (coordinator: CE-4800 measures + CE-4804 M-1/M-2 through the station flow; coordinator is on CE-4746 / CE-4811, H-3 not started). Blocked: U-2's indicator table, `tr-mk-debrief`, `tr-mk-debrief-holes`, `tr-mk-watch-replay`, U-3's review-holes proof. No new HANDOFF / NOTE / STEER for ui on coordinator, backend, behaviors, unreal-ig; no new DECIDED in DECISIONS_Ui.
 IN PROGRESS: [HANDOFF_Coordinator_To_UI_Marksmanship_Views.md](HANDOFF_Coordinator_To_UI_Marksmanship_Views.md) (dispatched `85ba2f638e`, taken
 `2026-12-02 08:20`, scope FROZEN at that sha) — U-1 CE-4806 (targets in 3-D) → U-3 CE-4807 + U-2 CE-4805 (need backend H-1, coordinator H-3) → U-4 CE-4808.
 
