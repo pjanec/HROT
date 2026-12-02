@@ -35,6 +35,15 @@ public static class CabinViews
         return Entity.Null;
     }
 
+    /// <summary>The vehicle <paramref name="station"/>'s man sits in; <see cref="Entity.Null"/> when none. 0 B.</summary>
+    public static Entity VehicleOf(EntityRepository w, StationId station)
+    {
+        var man = ManOf(w, station);
+        if (man.IsNull || !w.HasComponent<IsEmbarkedTag>(man)) return Entity.Null;
+        var vehicle = w.GetComponentRO<IsEmbarkedTag>(man).VehicleEntity;
+        return !vehicle.IsNull && w.IsAlive(vehicle) ? vehicle : Entity.Null;
+    }
+
     /// <summary>The cabin id (<c>stations.json</c>) of the vehicle <paramref name="station"/>'s man sits in; null when none.</summary>
     public static string? CabinIdOf(EntityRepository w, StationId station)
     {

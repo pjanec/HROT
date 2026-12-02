@@ -46,7 +46,7 @@ public sealed partial class PossessionStationTests
             var (_, sw, _) = Map();
             var station = new PossessionStation(sw, () => w) { OwnStation = () => own };
             Assert.False(station.ToggleSharedView());                                                  // no CabinDisplaySource: no shared display
-            station.CabinDisplaySource = () => ("Commander", "hatch");
+            station.CabinDisplaySource = (_, _) => ("Commander", "hatch");
             Assert.False(station.ToggleSharedView());                                                  // a source, but no vehicle: nothing to show
             Assert.False(station.CabinSharedOn);
             Assert.False(station.Source.Kind == ViewSourceKind.VehicleSeat);

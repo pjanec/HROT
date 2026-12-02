@@ -181,7 +181,7 @@ namespace Hrot.UI.Common.Map3D
         /// knows the training catalogue; null ⇒ this station has no shared display. With <see cref="CabinSharedOn"/> the view is that eyepoint (<see cref="CabinViews.Shared"/>); off (the default) it is the position's OWN
         /// device view, as before.
         /// </summary>
-        public Func<(string VehicleSeat, string Eye)?>? CabinDisplaySource { get; set; }
+        public Func<EntityRepository, Fdp.Core.StationId, (string VehicleSeat, string Eye)?>? CabinDisplaySource { get; set; }
 
         /// <summary>⭐ CE-4751 — true while the station shows the cabin's SHARED display (channel 0; the side channels are the IG's projectors) instead of its own device. Toggled by <see cref="ToggleSharedView"/>.</summary>
         public bool CabinSharedOn { get; private set; }
@@ -198,7 +198,7 @@ namespace Hrot.UI.Common.Map3D
         public bool SharedCabinPose(out CabinViewPose pose)
         {
             pose = default;
-            return _world() is { } w && OwnStation?.Invoke() is { } own && CabinDisplaySource?.Invoke() is { } src && CabinViews.Shared(w, own, src.VehicleSeat, src.Eye, out pose);
+            return _world() is { } w && OwnStation?.Invoke() is { } own && CabinDisplaySource?.Invoke(w, own) is { } src && CabinViews.Shared(w, own, src.VehicleSeat, src.Eye, out pose);
         }
 
         /// <summary>⭐ <c>CE-4771</c> — true while the driver is OPERATE-ONLY: a training cabin seat (TST-10) — his seat's eye, his seat's devices (B / Shift+B, the panel, the device
