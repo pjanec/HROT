@@ -75,6 +75,7 @@ namespace Hrot.Editor.Director
             "clock.utc", "checkIn(<n>).state", "refusal(<n>).code", "replica(<id>).heldBy", "replica(<id>).lost", "trainee(<key>).attempts", "trainee(<key>).lastAttempt.outcome", "trainee(<key>).step(<id>).state",
             "flow(<n>).state", "flow(<n>).review", "flow(<n>).review.state", "flow(<n>).debrief.state", "flow(<n>).debrief.targets", "flow(<n>).debrief.rounds", "flow(<n>).debrief.hits", "flow(<n>).debrief.points", "flow(<n>).debrief.target(<i>).points", "flow(<n>).debrief.target(<i>).holes", "flow(<n>).debrief.target(<i>).hits", "flow(<n>).debrief.target(<i>).group", "flow(<n>).verdict", "flow(<n>).attempt", "flow(<n>).refusal.code", "lastAttempt.outcome", "lastAttempt.step", "lastAttempt.endReason",
             "trainee(<key>).recommended", "trainee(<key>).step(<id>).proficiency", "trainee(<key>).level(<area>)", "flow(<n>).refusal.reason", "trainee(<key>).lastAttempt.indicator(<id>).score",
+            "trainee(<key>).lastAttempt.indicator(<id>).value", "trainee(<key>).lastAttempt.indicator(<id>).state",   // ⭐ CH-1 (CE-4800, CH1-7): the indicator's measured Value (a group of 57 mm cannot be read from a ratio) and its state
             "episode(<name>).phase", "episode(<name>).root.state", "episode(<name>).root.score", "episode(<name>).entities",   // ⭐ CE-4767 (§18 ED-3) — read by EpisodeCue, from the world
             // ⭐ CE-4776 (§43 OS-3 / OS-5, the episode path): the n-th attempt of a trainee (oldest first, 1-based) and how the flow stands on the site
             "trainee(<key>).attempt(<n>).runId", "trainee(<key>).attempt(<n>).runKey", "trainee(<key>).attempt(<n>).outcome", "trainee(<key>).attempt(<n>).endReason",
@@ -106,6 +107,7 @@ namespace Hrot.Editor.Director
             ("level", new Regex(@"^trainee\((?<a>[^()]+)\)\.level\((?<b>[^()]+)\)$", RegexOptions.Compiled)),
             ("flowReason", new Regex(@"^flow\((?<a>\d+)\)\.refusal\.reason$", RegexOptions.Compiled)),
             ("indicatorScore", new Regex(@"^trainee\((?<a>[^()]+)\)\.lastAttempt\.indicator\((?<b>[^()]+)\)\.score$", RegexOptions.Compiled)),
+            ("indicatorField", new Regex(@"^trainee\((?<a>[^()]+)\)\.lastAttempt\.indicator\((?<b>[^()]+)\)\.(?<c>value|state)$", RegexOptions.Compiled)),   // ⭐ CH-1 CH1-7
             ("episodePhase", new Regex(@"^episode\((?<a>[^()]+)\)\.phase$", RegexOptions.Compiled)),
             ("episodeRootState", new Regex(@"^episode\((?<a>[^()]+)\)\.root\.state$", RegexOptions.Compiled)),
             ("episodeRootScore", new Regex(@"^episode\((?<a>[^()]+)\)\.root\.score$", RegexOptions.Compiled)),
@@ -213,6 +215,12 @@ namespace Hrot.Editor.Director
                     return inReview && seats?.ExistingFlow(int.TryParse(p.Arg1, out int vs) ? vs : -1) is { } rf2 ? JsonValue.Create(Camel(rf2.State)) : null;
                 case "flowReason":
                     return seats?.ExistingFlow(int.TryParse(p.Arg1, out int rn) ? rn : -1) is { LastRefusal.Length: > 0 } rf ? JsonValue.Create(rf.LastRefusal) : null;
+                case "indicatorField":
+                {
+                    var last = LastAttemptOf(host, p.Arg1);
+                    if (last?.Indicators.FirstOrDefault(i => i.Id == p.Arg2) is not { } iv) return null;
+                    return p.Arg3 == "value" ? JsonValue.Create(Math.Round(iv.Value, 4)) : JsonValue.Create(JsonNamingPolicy.CamelCase.ConvertName(iv.State));   // state camelCase, as attempt(n).indicator(id).state
+                }
                 case "indicatorScore":
                 {
                     var last = LastAttemptOf(host, p.Arg1);

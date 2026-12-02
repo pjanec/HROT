@@ -1,0 +1,117 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "basic-desert",
+    "description": "What: M-2 Known distance 100 m (marksmanship design 2.3, CH-3a / CE-4804): ten rounds at a round 10-ring face 100 m in front of the trainee (zeroed at 100 m), through the test aim of B-1 at offsets whose rings are known: 10 10 10 9 9 9 8 8 7 7 = 87 points (every offset is 10 mm or more from a ring boundary, so the bullet's edge rule changes nothing). Judge: score 87, group (extreme spread of the ten) 294 mm (+-3), rounds 10, the attempt is MK-2's. Check: scripts/scenario-regression.sh mk-kd-100",
+    "training": {
+      "schemaVersion": 1,
+      "version": 1,
+      "area": "marksmanship",
+      "level": 1,
+      "kind": "training",
+      "debrief": null,
+      "role": "Trainee",
+      "start": "@Start",
+      "evaluation": "@TraineeEvaluation",
+      "timeLimitSeconds": 1800
+    }
+  },
+  "entities": {
+    "f4c20000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8815
+      },
+      "EntityInfo": {
+        "Name": "Role Trainee",
+        "ForceId": "Friend"
+      },
+      "DeployRole": {
+        "Side": "Friend",
+        "PersonTkbType": 2017,
+        "Name": "Trainee",
+        "MaxCount": 4
+      }
+    },
+    "f4c20000-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8814
+      },
+      "EntityInfo": {
+        "Name": "Start",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Start"
+      },
+      "SimTransform": {
+        "Position": [
+          80.0,
+          100.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "SpawnArea": {
+        "Side": "Friend",
+        "FacingDeg": 0,
+        "Mode": "Point"
+      }
+    },
+    "f4c20000-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Trainee evaluation",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "TraineeEvaluation"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Trainee evaluation"
+          },
+          "library": "macros/evaluation/marksmanship-m2",
+          "members": "trainees",
+          "at": "self"
+        },
+        "Origin": "Superior"
+      }
+    },
+    "f4c20000-0000-4000-8000-000000000005": {
+      "SimTransform": {
+        "Position": [
+          180.15,
+          100.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          1,
+          0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2023
+      },
+      "EntityInfo": {
+        "Name": "Face round",
+        "ForceId": "Hostile"
+      }
+    }
+  }
+}

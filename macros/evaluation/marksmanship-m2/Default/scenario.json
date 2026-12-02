@@ -1,0 +1,150 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: the evaluation of M-2 Known distance 100 m (CH-3a, CE-4804): 'Points' (TargetScore: the zone scores of ten rounds, target 90), 'Group' (Dispersion, mm) and 'Rounds' (RoundsFired, target 10); 'Points' is scored; a trigger ends the exercise 1.5 s after the tenth round was fired.",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "subject",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      }
+    ],
+    "Training": {
+      "schemaVersion": 1,
+      "root": "@Course",
+      "indicators": [
+        {
+          "id": "score",
+          "objective": "@Score",
+          "skill": "marksmanship.accuracy",
+          "icon": "bullseye",
+          "unit": "points",
+          "good": 90,
+          "bad": 0,
+          "hud": true
+        },
+        {
+          "id": "group",
+          "objective": "@Group",
+          "skill": "marksmanship.grouping",
+          "icon": "crosshairs",
+          "unit": "mm",
+          "good": 300,
+          "bad": 600,
+          "hud": true
+        },
+        {
+          "id": "rounds",
+          "objective": "@Rounds",
+          "skill": "marksmanship.accuracy",
+          "icon": "bullseye",
+          "unit": "rounds",
+          "good": 10,
+          "bad": 0,
+          "hud": true
+        }
+      ]
+    }
+  },
+  "entities": {
+    "f4c30000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Course",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Course"
+      },
+      "Behavior": {
+        "Name": "WeightedMean",
+        "Params": "{\"common\": {\"title\": \"Course\", \"subject\": \"^subject\", \"parent\": \"^parent\"}}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c30000-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Points",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Score"
+      },
+      "Behavior": {
+        "Name": "TargetScore",
+        "Params": "{\"common\": {\"title\": \"Points\", \"subject\": \"^subject\", \"parent\": \"f4c30000-0000-4000-8000-000000000001\", \"scored\": true}, \"target\": 90}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c30000-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Group",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Group"
+      },
+      "Behavior": {
+        "Name": "Dispersion",
+        "Params": "{\"common\": {\"title\": \"Group\", \"subject\": \"^subject\", \"parent\": \"f4c30000-0000-4000-8000-000000000001\", \"scored\": false}, \"unit\": \"mm\", \"target\": 300}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c30000-0000-4000-8000-000000000004": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Rounds",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Rounds"
+      },
+      "Behavior": {
+        "Name": "RoundsFired",
+        "Params": "{\"common\": {\"title\": \"Rounds\", \"subject\": \"^subject\", \"parent\": \"f4c30000-0000-4000-8000-000000000001\", \"scored\": false}, \"target\": 10}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c30000-0000-4000-8000-000000000005": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "All rounds fired",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": "{\"common\": {\"title\": \"All rounds fired\", \"subject\": \"^subject\"}, \"when\": {\"$type\": \"OnEntity\", \"ref\": \"f4c30000-0000-4000-8000-000000000004\", \"predicate\": {\"$type\": \"PropertyMatch\", \"componentType\": \"ObjectiveStatus\", \"propertyPath\": \"Score\", \"operator\": \"Equals\", \"predicate\": {\"$type\": \"Numeric\", \"minValue\": 0.99, \"maxValue\": 1}}}, \"delay\": 1.5, \"do\": [{\"act\": \"EndExercise\", \"args\": {\"reason\": \"all rounds fired\"}}]}",
+        "Origin": "Superior"
+      }
+    }
+  }
+}

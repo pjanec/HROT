@@ -1,0 +1,195 @@
+using System;
+using System.Globalization;
+using System.Numerics;
+using Fdp.Core;
+using Fdp.Toolkit.Combat;
+using Fdp.Toolkit.ScenarioRules;
+using Hrot.AI.Behaviors.Brains.Objectives;
+using Xunit;
+
+namespace Hrot.SimHost.Tests
+{
+    /// <summary>
+    /// ⭐⭐ CH-1 (CE-4800; docs/designs/training/DESIGN_Marksmanship_Training.md §18 CH1-1…CH1-5) — the four MARKSMANSHIP measures over the <see cref="AimedShot"/> records, each on a fixed record set: <c>TargetScore</c> (Σ zone score), <c>Dispersion</c>
+    /// (the extreme spread of the hits on one face, mm / MOA, lower is better), <c>MissBias</c> (the signed mean point of impact along an axis) and <c>ReactionTime</c> (the mean pop-up reaction, lower is better); the subject's men's records only,
+    /// since the measure began, the last N; no evidence ⇒ Score 0; every number invariant under cs-CZ. Run under <c>HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1</c>: the read of <see cref="AimedShot"/> is DECLARED (a stable read).
+    /// 🔴 Red-proof (compiles): <c>MarksmanshipEvidence.ExtremeSpreadMm</c> measuring from the first hit instead of every pair ⇒ the group's 57 mm reads smaller ⇒ <see cref="CH1_Dispersion_IsTheExtremeSpreadOfTheHits_OnOneFace"/> goes red.
+    /// </summary>
+    public sealed partial class ScenarioRulesTests
+    {
+        /// <summary>The Proof's ten rounds (mm right, mm up): two strings of five, extreme spread 57 mm, mean point 30 mm right and 0 up.</summary>
+        private static readonly (short Right, short Up)[] ProofShots =
+        {
+            (2, 0), (30, 10), (30, -10), (18, 5), (42, -5),     // string 1
+            (59, 0), (30, 8), (30, -8), (30, 0), (29, 0),       // string 2
+        };
+
+        private static void EnsureShotRegistered(ObjWorld w) { if (!w.Repo.IsComponentTypeRegistered<AimedShot>()) w.Repo.RegisterComponent<AimedShot>(); }
+
+        /// <summary>A closed record of <paramref name="man"/>'s round on <paramref name="face"/>: a hit at (right, up) mm scoring <paramref name="score"/> (a miss when <paramref name="hit"/> is false).</summary>
+        private static Entity ShotRecordOf(ObjWorld w, Entity man, Entity face, short right, short up, short score, double at, bool hit = true, float reaction = -1f)
+        {
+            EnsureShotRegistered(w);
+            var e = w.Repo.CreateEntity();
+            w.Repo.AddComponent(e, new AimedShot
+            {
+                Man = man, Target = face, FiredAt = (SimInstant)at, Start = new Vector3(0f, 0f, 1.7f), Outcome = hit ? AimedShotOutcome.Hit : AimedShotOutcome.Miss,
+                FaceX = right, FaceY = up, Zone = (short)(hit ? 0 : -1), Score = hit ? score : (short)0, ReactionTime = reaction, Points = 15,
+            });
+            return e;
+        }
+
+        private static Entity Face(ObjWorld w, float x = 0f) { var f = w.Man(new Vector3(x, 0f, 0f), ForceId.Hostile); return f; }
+
+        private static void ProofShotsOn(ObjWorld w, Entity man, Entity face, double at)
+        {
+            foreach (var (r, u) in ProofShots) ShotRecordOf(w, man, face, r, u, 9, at);
+        }
+
+        /// <summary>TargetScore: Σ the zone score of his hits (a miss adds 0, another man's record and one fired before the measure began are no part of it); no hit yet ⇒ Value 0, Score 0; default target 50.</summary>
+        [Fact]
+        public void CH1_TargetScore_SumsTheZoneScoresOfHisHits()
+        {
+            var w = new ObjWorld(); EnsureShotRegistered(w);
+            var me = w.Man(Vector3.Zero, ForceId.Friend); var other = w.Man(new Vector3(5, 0, 0), ForceId.Friend); var face = Face(w, 25f);
+            ShotRecordOf(w, me, face, 0, 0, 10, 0.1);                       // fired before the measure began: not part of it
+            var score = w.Objective("TargetScore", MeasureJson(w, me));
+            w.Run(1);
+            Assert.Equal((0f, 0f, 50f), (w.S(score).Value, w.S(score).Score, w.S(score).Target));   // no hit yet is not a pass
+            ShotRecordOf(w, me, face, 0, 0, 10, w.Time); ShotRecordOf(w, me, face, 30, 0, 8, w.Time); ShotRecordOf(w, me, face, 90, 0, 0, w.Time, hit: false);
+            ShotRecordOf(w, other, face, 0, 0, 10, w.Time);                // another man's
+            w.Tick(); w.Run(1);
+            Assert.Equal(18f, w.S(score).Value);
+            Assert.Equal(18f / 50f, w.S(score).Score, 4);
+            Assert.Equal(ObjectiveState.Active, w.S(score).State);
+            Assert.Contains("2 hit", w.S(score).Reason.ToString());
+        }
+
+        /// <summary>Dispersion: the EXTREME SPREAD (the largest centre-to-centre distance) of his hits on one face — the Proof's ten rounds read 57 mm; lower is better (Score = target / value past the target); one hit is no group (Value 0,
+        /// Score 0); a miss and another face are no part of it; <c>unit: "moa"</c> divides by the range.</summary>
+        [Fact]
+        public void CH1_Dispersion_IsTheExtremeSpreadOfTheHits_OnOneFace()
+        {
+            var w = new ObjWorld(); EnsureShotRegistered(w);
+            var me = w.Man(Vector3.Zero, ForceId.Friend); var face = Face(w, 25f); var elsewhere = Face(w, 60f);
+            var mm = w.Objective("Dispersion", MeasureJson(w, me));
+            var moa = w.Objective("Dispersion", MeasureJson(w, me, ",\"unit\":\"moa\""));
+            w.Run(1);
+            ShotRecordOf(w, me, face, 2, 0, 10, w.Time);
+            w.Tick(); w.Run(1);
+            Assert.Equal((0f, 0f), (w.S(mm).Value, w.S(mm).Score));   // one hit: no group yet
+            foreach (var (r, u) in ProofShots[1..]) ShotRecordOf(w, me, face, r, u, 9, w.Time);   // the other nine of the Proof's ten (the first is the one above)
+            ShotRecordOf(w, me, face, 500, 0, 0, w.Time, hit: false);       // a miss: not part of a group
+            ShotRecordOf(w, me, elsewhere, -400, 0, 5, w.Time);            // another face: not this group
+            w.Tick(); w.Run(1);
+            Assert.Equal(57f, w.S(mm).Value, 0.5f);
+            Assert.Equal(50f / 57f, w.S(mm).Score, 3);               // lower is better: target 50 mm over the value
+            Assert.Equal(57f / (DispersionBehavior.MmPerMoaPerMetre * 25f), w.S(moa).Value, 0.05f);   // 7.84 MOA at 25 m
+            Assert.Equal(2f / w.S(moa).Value, w.S(moa).Score, 3);       // 7.84 MOA against the default target of 2 MOA
+        }
+
+        /// <summary>MissBias: the signed mean point of impact along the axis — the Proof's ten rounds read +30 mm right and 0 up; Score 1 while |Value| ≤ the tolerance (25 mm), else tolerance / |Value|; the left bias is negative.</summary>
+        [Fact]
+        public void CH1_MissBias_IsTheSignedMeanPointOfImpact_OnOneAxis()
+        {
+            var w = new ObjWorld(); EnsureShotRegistered(w);
+            var me = w.Man(Vector3.Zero, ForceId.Friend); var face = Face(w, 25f);
+            var right = w.Objective("MissBias", MeasureJson(w, me, ",\"axis\":\"right\""));
+            var up = w.Objective("MissBias", MeasureJson(w, me, ",\"axis\":\"up\""));
+            w.Run(1);
+            Assert.Equal((0f, 0f), (w.S(right).Value, w.S(right).Score));   // no hit yet
+            ProofShotsOn(w, me, face, w.Time);
+            w.Tick(); w.Run(1);
+            Assert.Equal(30f, w.S(right).Value, 0.01f);
+            Assert.Equal(25f / 30f, w.S(right).Score, 3);
+            Assert.Equal(0f, w.S(up).Value, 0.01f);
+            Assert.Equal(1f, w.S(up).Score);                                 // level: inside the tolerance
+            var w2 = new ObjWorld(); EnsureShotRegistered(w2);
+            var m2 = w2.Man(Vector3.Zero, ForceId.Friend); var f2 = Face(w2, 25f);
+            var left = w2.Objective("MissBias", MeasureJson(w2, m2, ",\"axis\":\"right\",\"target\":10"));
+            w2.Run(1);
+            ShotRecordOf(w2, m2, f2, -40, 0, 8, w2.Time); ShotRecordOf(w2, m2, f2, -20, 0, 9, w2.Time);
+            w2.Tick(); w2.Run(1);
+            Assert.Equal(-30f, w2.S(left).Value, 0.01f);                     // signed
+            Assert.Equal(10f / 30f, w2.S(left).Score, 3);
+        }
+
+        /// <summary>ReactionTime: the mean reaction time of the records that carry one (a pop-up that was up); lower is better against its target (2 s); none yet ⇒ Value 0, Score 0. <c>last</c> reads only the newest N records.</summary>
+        [Fact]
+        public void CH1_ReactionTime_IsTheMeanOfThePopUpReactions_AndLastNLimitsTheRecords()
+        {
+            var w = new ObjWorld(); EnsureShotRegistered(w);
+            var me = w.Man(Vector3.Zero, ForceId.Friend); var face = Face(w, 25f);
+            var all = w.Objective("ReactionTime", MeasureJson(w, me));
+            var last = w.Objective("ReactionTime", MeasureJson(w, me, ",\"last\":2"));
+            var scoreLast = w.Objective("TargetScore", MeasureJson(w, me, ",\"last\":2"));
+            w.Run(1);
+            Assert.Equal((0f, 0f), (w.S(all).Value, w.S(all).Score));
+            ShotRecordOf(w, me, face, 0, 0, 10, w.Time, reaction: 1.0f);
+            ShotRecordOf(w, me, face, 0, 0, 10, w.Time + 0.1, reaction: 3.0f);
+            ShotRecordOf(w, me, face, 0, 0, 10, w.Time + 0.2, reaction: 5.0f);
+            ShotRecordOf(w, me, face, 0, 0, 10, w.Time + 0.3);               // no pop-up: no reaction
+            w.Tick(); w.Run(1);
+            Assert.Equal(3f, w.S(all).Value, 0.001f);
+            Assert.Equal(2f / 3f, w.S(all).Score, 3);
+            Assert.Equal(5f, w.S(last).Value, 0.001f);                    // the newest two records: 5.0 and none ⇒ only 5.0 carries one
+            Assert.Equal(20f, w.S(scoreLast).Value);                       // and its points: the newest two hits
+        }
+
+        /// <summary>⭐ CH-3a — RoundsFired: the NUMBER of his men's shot records, hit or miss (a pending one too), since the measure began; another man's and an earlier one are no part of it; Score = Value / Target (clamped) — the value a step's end trigger reads.</summary>
+        [Fact]
+        public void CH3a_RoundsFired_CountsHisRecords_HitOrMiss()
+        {
+            var w = new ObjWorld(); EnsureShotRegistered(w);
+            var me = w.Man(Vector3.Zero, ForceId.Friend); var other = w.Man(new Vector3(5, 0, 0), ForceId.Friend); var face = Face(w, 25f);
+            ShotRecordOf(w, me, face, 0, 0, 10, 0.1);                         // before the measure began
+            var rounds = w.Objective("RoundsFired", MeasureJson(w, me, ",\"target\":4"));
+            w.Run(1);
+            Assert.Equal((0f, 0f, 4f), (w.S(rounds).Value, w.S(rounds).Score, w.S(rounds).Target));
+            ShotRecordOf(w, me, face, 0, 0, 10, w.Time); ShotRecordOf(w, me, face, 500, 0, 0, w.Time, hit: false); ShotRecordOf(w, other, face, 0, 0, 10, w.Time);
+            w.Tick(); w.Run(1);
+            Assert.Equal(2f, w.S(rounds).Value); Assert.Equal(0.5f, w.S(rounds).Score, 3);
+            ShotRecordOf(w, me, face, 3, 0, 10, w.Time); ShotRecordOf(w, me, face, 4, 0, 10, w.Time);
+            w.Tick(); w.Run(1);
+            Assert.Equal(4f, w.S(rounds).Value); Assert.Equal(1f, w.S(rounds).Score);
+            Assert.Contains("4 round", w.S(rounds).Reason.ToString());
+        }
+
+        /// <summary>Every number a measure writes is invariant: under cs-CZ the reason carries a decimal POINT, never a comma (R-4221).</summary>
+        [Fact]
+        public void CH1_TheMeasures_AreLanguageNeutral_UnderCsCz()
+        {
+            var before = CultureInfo.CurrentCulture;
+            CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = new CultureInfo("cs-CZ");
+            try
+            {
+                var w = new ObjWorld(); EnsureShotRegistered(w);
+                var me = w.Man(Vector3.Zero, ForceId.Friend); var face = Face(w, 25f);
+                var mm = w.Objective("Dispersion", MeasureJson(w, me, ",\"unit\":\"moa\""));
+                var bias = w.Objective("MissBias", MeasureJson(w, me));
+                var reaction = w.Objective("ReactionTime", MeasureJson(w, me));
+                w.Run(1);
+                ShotRecordOf(w, me, face, 3, 0, 10, w.Time, reaction: 1.25f); ShotRecordOf(w, me, face, 61, 0, 8, w.Time, reaction: 1.5f);
+                w.Tick(); w.Run(1);
+                foreach (var o in new[] { mm, bias, reaction }) Assert.DoesNotContain(',', w.S(o).Reason.ToString());
+                Assert.Contains('.', w.S(mm).Reason.ToString());
+            }
+            finally { CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = before; }
+        }
+
+        /// <summary>⭐ 0 B per steady read: the ONE reader (<see cref="MarksmanshipEvidence.Collect"/> + the extreme spread) allocates nothing once warm (the query and the buffers are per thread).</summary>
+        [Fact]
+        public void CH1_TheEvidenceReader_AllocatesNothing_InASteadyTick()
+        {
+            var w = new ObjWorld(); EnsureShotRegistered(w);
+            var me = w.Man(Vector3.Zero, ForceId.Friend); var face = Face(w, 25f);
+            ProofShotsOn(w, me, face, 1.0);
+            for (int i = 0; i < 50; i++) { var s = MarksmanshipEvidence.Collect(w.Repo, me, 0.0, 0, Entity.Null); MarksmanshipEvidence.ExtremeSpreadMm(s, Entity.Null, out _, out _); }
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            float spread = 0f;
+            for (int i = 0; i < 1000; i++) { var s = MarksmanshipEvidence.Collect(w.Repo, me, 0.0, 0, Entity.Null); spread = MarksmanshipEvidence.ExtremeSpreadMm(s, Entity.Null, out _, out _); }
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+            Assert.Equal(57f, spread, 0.5f);
+        }
+    }
+}

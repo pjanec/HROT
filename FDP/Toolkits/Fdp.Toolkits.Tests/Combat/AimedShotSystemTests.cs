@@ -146,6 +146,23 @@ namespace Fdp.Toolkits.Tests.Combat
             Assert.Equal(0, made.Score);
         }
 
+        /// <summary>
+        /// ⭐ ui NOTE (AimedShot.ShotIndex) — a shot right after the device came up has FEWER history samples, so the round's start line is an EARLIER point: its index is the number of samples taken before it (3 samples ⇒ 3; none ⇒ 0).
+        /// 🔴 Red-proof (compiles): <c>rec.ShotIndex = 7</c> ⇒ this test goes red.
+        /// </summary>
+        [Fact]
+        public void ShotIndex_IsTheTracePointOfTheStartLine_SmallerWhenTheHistoryIsShort()
+        {
+            for (int k = 0; k < 3; k++) Sample(k * AimHistory.IntervalSeconds, new Vector3(25f, 0.01f * k, 0f));   // the device came up 3 samples ago
+            _now = 3 * AimHistory.IntervalSeconds;
+            Fire(new Vector3(25f, 0f, 0f));
+            Step();
+            var s = Only();
+            Assert.Equal(4, s.Points);
+            Assert.Equal(3, s.ShotIndex);
+            Assert.Equal(0, s.PointAt(3).X);   // point index 3 IS the start line (dead ahead)
+        }
+
         /// <summary>The trace: the device's last 7 samples before the shot (oldest first), the round's start line, then each new sample after — 15 points; the int16 mm clamp and the OffFace bit.</summary>
         [Fact]
         public void TheTrace_Is7Before_TheStartLine_7After_AndOffFaceIsClamped()
@@ -156,6 +173,7 @@ namespace Fdp.Toolkits.Tests.Combat
             Step();
             var s = Only();
             Assert.Equal(8, s.Points);
+            Assert.Equal(7, s.ShotIndex);                                            // ⭐ ui NOTE — a full history: the start line is point index 7
             Assert.Equal(-(short)MathF.Round(0.01f * 7f * 1000f), s.PointAt(6).X);   // the newest sample before the shot is point 7 (y +70 mm world = x −70 mm on the face)
             Assert.Equal(0, s.PointAt(7).X);                                         // point 8: the round's start line
             for (int k = 0; k < 7; k++) { Sample(_now + (k + 1) * AimHistory.IntervalSeconds * 0.999, new Vector3(25f, 0.002f * k, 0f)); }

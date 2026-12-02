@@ -188,6 +188,65 @@ namespace Hrot.Map.Definitions.Behavior
         [JsonPropertyName("target")] public float? Target;
     }
 
+    // ⭐ CH-1 (CE-4800; docs/designs/training/DESIGN_Marksmanship_Training.md §18) — the MEASURES over the shot records. Every one: the subject's men's records fired since the measure began, optionally on ONE <c>face</c> (null = any) and only the newest <c>last</c> (null/0 = all).
+
+    /// <summary><c>TargetScore</c>: Σ zone score of the shots on a scoring face (default target 50).</summary>
+    [ParamsDto]
+    public struct TargetScoreParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.TargetScore;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("face")] public EntityLink Face;
+        [JsonPropertyName("last")] public int? Last;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary><c>Dispersion</c>: the extreme spread of the hits on one face — <c>unit</c> "mm" (default, target 50) or "moa" (target 2). Lower is better.</summary>
+    [ParamsDto]
+    public struct DispersionParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.Dispersion;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("face")] public EntityLink Face;
+        [JsonPropertyName("last")] public int? Last;
+        [JsonPropertyName("unit")] public string? Unit;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary><c>MissBias</c>: the mean point of impact from the face's centre along <c>axis</c> "right" (default) or "up", signed mm; Score 1 while |Value| ≤ target (default 25 mm).</summary>
+    [ParamsDto]
+    public struct MissBiasParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.MissBias;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("face")] public EntityLink Face;
+        [JsonPropertyName("last")] public int? Last;
+        [JsonPropertyName("axis")] public string? Axis;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary><c>ReactionTime</c>: the mean reaction time (s) of the shots at pop-ups that were up; lower is better (default target 2 s).</summary>
+    [ParamsDto]
+    public struct ReactionTimeParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.ReactionTime;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("face")] public EntityLink Face;
+        [JsonPropertyName("last")] public int? Last;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary><c>RoundsFired</c>: the number of the subject's men's shot records (hit or miss) since the measure began; higher is better against <c>target</c> (default 1).</summary>
+    [ParamsDto]
+    public struct RoundsFiredParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.RoundsFired;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("face")] public EntityLink Face;
+        [JsonPropertyName("last")] public int? Last;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
     /// <summary>What a <c>Count</c> counts.</summary>
     public enum CountWhat : byte
     {

@@ -390,6 +390,13 @@ namespace Hrot.Map.Definitions.Behavior
         public const string Count = "Count";
         /// <summary>⭐ <c>CE-4649</c> (bows BW-11, R-3103) — a MEASURE: the rings the subject's arrows scored on archery targets (<c>ArcheryScoring</c>).</summary>
         public const string ArcheryScore = "ArcheryScore";
+        /// <summary>⭐ CH-1 (CE-4800; Marksmanship §18) — MEASURES over the shot records (<c>AimedShot</c>): the points, the group's extreme spread, the mean point of impact on one axis, the mean pop-up reaction time.</summary>
+        public const string TargetScore = "TargetScore";
+        public const string Dispersion = "Dispersion";
+        public const string MissBias = "MissBias";
+        public const string ReactionTime = "ReactionTime";
+        /// <summary>⭐ CH-3a (CE-4804) — a MEASURE: how many rounds the subject's men fired at a scoring face (their shot records, hit or miss).</summary>
+        public const string RoundsFired = "RoundsFired";
         public const string ReportLatency = "ReportLatency";
         public const string TimeTo = "TimeTo";
         public const string Sample = "Sample";

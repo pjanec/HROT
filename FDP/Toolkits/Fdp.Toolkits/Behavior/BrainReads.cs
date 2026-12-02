@@ -39,6 +39,8 @@ namespace Fdp.Toolkit.Behavior
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Animals.HerdState>();               // ⭐ CE-4623 AB-4 — an animal's herd (the HerdSystem writes it serially, before the phase)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Creatures.Group>();                 // ⭐ CE-4628 — the herd's header (count, centre, lead): the HerdSystem writes it serially, before the phase, with the HerdState
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Animals.AnimalState>();             // ⭐ CE-4623 AB-5 — "is that animal attacking?" (ThreatDanger.IsNeutral), and a guard dog's own; tick-start copy
+            // ⭐ CH-1 (CE-4800) — the marksmanship measures (MarksmanshipEvidence) read the per-shot records: written ONLY by the serial AimedShotSystem (PostSimulation), never in the brain phase ⇒ a stable read
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.AimedShot>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.CombatProficiency>(); // CE-2278 — a squad leader asks whether a man is Regular+ (nobody writes it in the phase)
             // ⭐ CE-7035 (X-1) — measured by the drills under HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 (78 of 244 red): a squad play reads its MEMBERS.
             //   ⛔ WeaponState was declared only by the weapon dispatcher (another phase) — the brain phase read it undeclared wherever that phase

@@ -1049,3 +1049,151 @@ exact"); a serial AI sweep of 10 scenarios gives the same verdicts and golden st
 mechanism's FIRST TICK** (stored as `Origin`) — the editor's run-start is not in the world; ⇒ **for H-2 the course that writes the schedule writes it relative to
 the moment it writes it** (or sets `Origin`) · the scenario's "down within 0.2 s" is judged in a 0.6 s window (the field cue samples every 0.25 s); the rail pins the
 same-frame lowering · a LOWERED face is skipped by the miss search, so a round fired at it makes no record.
+
+## 18. CH-1 — the MEASURES over `AimedShot` *(backend, `2026-12-02`, CE-4800; T-35, T-77, T-85; build-state: BUILT — §18.1)*
+
+**INVENTORY** *(at `backend@5a11aa6ee`; an `Explore` sweep + reads; ⚠ coverage not checkable)*: a measure is a behaviour on an objective entity
+(`ObjectiveHost.Enter(..., ObjectiveRole.Measure)`, `ObjectiveStatus.Value / Target / Score`; the template `ArcheryScoreBehavior.cs`, the event-based `HitRatio`
+`Measures.cs:34-78` with `MeasuresEvidence.cs:69-129`) · its Score = `ObjectiveRules.Score` (`Value/Target`, or `Target/Value` when lower is better,
+`ObjectiveRules.cs:204-232`) · an attempt's indicators: `TrainingFlow.BuildDraft` → `ReadIndicators` (`TrainingFlow.cs:603-648`) copies `Value / Score / State`
+of the entity the evaluation MACRO's `header.Training.indicators[]` row names by `@RefKey` (`TrainingBlocks.cs:65-86`) — id, skill, unit, good / bad are the
+macro's (`HeaderStepCatalog.cs:53`; good / bad are display only, `IndicatorBars.cs:32-37`) · the skill must be in `training/areas.json` (`Proficiency.cs:38`) ·
+the scenario's `training.evaluation` names a `MemberEvaluation` whose `library` is the macro (`nav-n1-three-checkpoints/scenario.json:11-21, 78-87`) · the check
+grammar reads `lastAttempt.indicator(<id>).score` only (`TrainingCue.cs:108, 216-219`) — ⛔ no `.value` · cross-entity reads in the brain phase are declared
+(`AiBrainReads.cs:24-65`, `BrainReads.cs`); `AimedShot` is written only by the serial `AimedShotSystem` (PostSimulation) ⇒ a STABLE read in the brain phase.
+
+```mermaid
+classDiagram
+  direction LR
+  class AimedShot { <<§16 entity>> Man · Target · FiredAt · Outcome · FaceX / FaceY · Score · ReactionTime · Start }
+  class MarksmanshipEvidence { <<NEW static, the ONE reader>> ForEach(world, subject, since, last N, face?) over AimedShot — his men only (ObjectiveCensus.MenOf) }
+  class TargetScore { <<NEW measure>> Value = Σ Score of his shots }
+  class Dispersion { <<NEW measure, lower is better>> Value = the extreme spread of his hits on one face — mm (or MOA by the range) }
+  class MissBias { <<NEW measure>> axis right / up · Value = the mean point of impact from the face centre (mm, signed) · Score: |v| within Target ⇒ 1 }
+  class ReactionTime { <<NEW measure, lower is better>> Value = the mean ReactionTime of his pop-up shots (s) }
+  class EvaluationMacro { <<NEW macros/evaluation/marksmanship/Default>> Training.indicators: score · group · bias-x · bias-y · reaction ⇒ the measures by RefKey }
+  class TrainingCue { <<existing, + 2 paths>> lastAttempt.indicator(id).value · .state }
+  MarksmanshipEvidence ..> AimedShot : a declared stable read
+  TargetScore ..> MarksmanshipEvidence
+  Dispersion ..> MarksmanshipEvidence
+  MissBias ..> MarksmanshipEvidence
+  ReactionTime ..> MarksmanshipEvidence
+  EvaluationMacro ..> TargetScore
+  EvaluationMacro ..> Dispersion
+```
+
+*What the picture shows that prose hid:* four measures, ONE reader of the shot records — the measures, the indicators, the debrief and the gizmo all read the same
+`AimedShot` entities (T-35), and nothing reads an event a second time.
+
+```mermaid
+sequenceDiagram
+  participant S as AimedShotSystem (serial)
+  participant M as a measure (brain phase, its objective entity)
+  participant E as MarksmanshipEvidence
+  participant F as TrainingFlow (end of run)
+  S->>S: records closed for his rounds
+  loop each evaluation tick
+    M->>E: ForEach(subject, since = its run start, last N, face)
+    E-->>M: his records (stable read)
+    M->>M: Value → ObjectiveStatus, Score by ObjectiveRules
+  end
+  F->>F: BuildDraft → ReadIndicators: Value / Score / State by the macro's @RefKey
+```
+
+| # | decision | rejected — one line |
+|---|---|---|
+| CH1-1 | **ONE reader `MarksmanshipEvidence`** over `AimedShot` entities: his men's records (`Man` ∈ `ObjectiveCensus.MenOf(subject)`), fired at or after the measure's run start (`since`), optionally the last N (a string) and one face; a query walk, 0 B; `AimedShot` declared a stable brain read | events (`HitRatio`'s way): a second shot source (T-77) |
+| CH1-2 | **`TargetScore`** — Σ `Score` (misses 0); Target authored (default 50) | — |
+| CH1-3 | **`Dispersion`** — the EXTREME SPREAD (largest centre-to-centre distance, T-85) of his HITS on one face (the `face` param, else the face of his first hit), in mm, or MOA with `unit: "moa"` (by the range from `Start` to the face); lower is better | the mean radius: the range's convention is the extreme spread |
+| CH1-4 | **`MissBias`** — `axis: right | up`; the mean `FaceX` (or `FaceY`) of his hits, signed mm; Score 1 while |Value| ≤ Target, else Target / |Value| | one 2-D measure: an indicator holds ONE value |
+| CH1-5 | **`ReactionTime`** — the mean `ReactionTime` of his records that have one (≥ 0); lower is better; default Target 2 s | — |
+| CH1-6 | **the evaluation macro `macros/evaluation/marksmanship/Default`** with `Training.indicators` (score / group / bias-x / bias-y / reaction; skills `marksmanship.accuracy`, `.grouping`, `.speed`) and **the area `marksmanship`** in `training/areas.json` (levels 1–2) — the minimum the station flow needs; the PLAN is CH-3's | — |
+| CH1-7 | the check grammar gains **`trainee(<key>).lastAttempt.indicator(<id>).value`** (and `.state`) — the record already holds `Value` (`Records.cs:41-49`) | judging the score only: a group of 57 mm cannot be read from a ratio |
+
+**Proof — `mk-measures`** (the station flow: a trainee with the rifle replica, a round 10-ring at 25 m, two strings of 5 by the test aim at offsets whose extreme
+spread is 57 mm and whose mean point is 30 mm right, 0 up) ⇒ `indicator(group).value` 57 ± 2 · `bias-x` +30 ± 2 · `bias-y` 0 ± 2 · `score` = the authored rings ·
+the run also under cs-CZ · rails per measure on fixed record sets, 0 B per tick, the declared read under `HROT_READ_CHECK=1`.
+
+### 18.1 AS BUILT *(`2026-12-02`, `0b5be3195`)*
+
+| | as built | deviation / note |
+|---|---|---|
+| reader | `Hrot.AI.Behaviors/Brains/Objectives/MarksmanshipEvidence.cs` — `Collect(world, subject, since, lastN, face)` → oldest-first span of copied `Shot`s (per-thread buffers, ≤ `MaxShots` 256); `ExtremeSpreadMm` (all pairs) | ⚠ the span is the thread's scratch: valid until the next `Collect` on that thread |
+| measures | `MarksmanshipMeasures.cs` — `TargetScore` · `Dispersion` (`unit: moa` by the HORIZONTAL range `Start` → the face's `SimTransform`) · `MissBias` · `ReactionTime`; no evidence ⇒ Score 0 | the reason string is rebuilt only when the number changes; the 0 B rail covers the reader + spread, not the whole measure tick |
+| declared read | `AimedShot` a stable brain read (`BrainReads.cs`) | — |
+| macro / area / plan | `macros/evaluation/marksmanship/Default` (no `face` ⇒ any face) · area `marksmanship` · test plan `training/plans/mk-test.json` (step MK-1, in `dev-trainee-1`) | the test plan is a fixture; CH-3 owns the real plan |
+| grammar | `trainee(<key>).lastAttempt.indicator(<id>).value` / `.state` (`TrainingCue`, `TrainingPath.Forms`; `DESIGN_Scenario_Regression.md`) | — |
+| proof | `mk-measures` (`basic-desert` at (80,100); written by `scripts/gen-marksmanship-scenarios.py`; LIVE, no golden, `closeDebrief` at 37 s — the attempt is saved on the close): group 57.0 · bias-x +30.0 · bias-y 0.0 · score 99 (the 59 mm round cuts ring 9 by the bullet's edge) — PASS, also under cs-CZ · rails `ScenarioRulesTests.Marksmanship.cs` 6/6 under the parallel checks, red-proved | ⚠ the shot row cannot name `by` (unit names only — ui grammar gap, as `tr-device-magazine`) |
+
+### 18.2 AS BUILT — CH-3a, M-1 / M-2 *(`2026-12-02`, `a84d98bc0`; part of CE-4804)*
+
+| | as built | note |
+|---|---|---|
+| scenarios | `scenarios/training/marksmanship/mk-grouping-25` (M-1: 3 strings of 5 at a round 10-ring, 25 m) · `…/mk-kd-100` (M-2: 10 rounds, 100 m) — T-11's training folder; each a real plan step (MK-1, MK-2 in `training/plans/mk-test.json`, MK-0 = `mk-measures`), saved through `closeDebrief`; written by `scripts/gen-marksmanship-scenarios.py` | the plan is still the TEST plan; CH-3b writes the marksmanship plan |
+| evaluation | per-step macros `macros/evaluation/marksmanship-m1`, `-m2`; M-1's group / bias over all 15 rounds (the debrief shows each string's own group) | — |
+| new measure | **`RoundsFired`** — the number of his `AimedShot` records (hit or miss) since the run start; the `rounds` indicator, and a `Trigger` on it ends the step 1.5 s after the last round | ⭐ `Count` of shots cannot serve a trainee: the shooter of a fire intent is his CARRIED weapon (§22), not his man ⇒ the records are the one source (T-77) |
+| proof | M-1: rounds 15 · group 55..59 · bias-x −22..−18 · bias-y 8..12; M-2: rounds 10 · score **87** (rings 10 10 10 9 9 9 8 8 7 7, each ≥ 10 mm off a boundary) · group 291..297 — PASS plain, `cs-CZ`, and under the parallel checks | — |
+| ⚠ found | a 100 m round aimed at the centre strikes ~2.5 mm high (the test aim compensates, z 0.9975) · ⛔ a shot cue's `faceX`/`faceY` holds the START line's place on the face until the strike overwrites it ⇒ a `never faceY > v` row sees both — judge the indicator, not the shot row | — |
+
+## 19. CH-2 — LANES and COURSES as macros run as EPISODES, built on what exists *(backend, `2026-12-02`, CE-4803; T-87, T-89, T-101, T-113, T-115, T-116; build-state: READY-TO-BUILD)*
+
+**INVENTORY** *(at `backend@50355d37d`; grep + reads)*: ⭐ the episode machinery is BUILT — `StartEpisode {course macro, at: "@Site"}` and its two-step stop
+(data-and-rules §42; `scenarios/tests/tr-episode-course`), the expander copies `EpisodeTag` to every child (CE-4740, `MacroExpansionSystem.cs:146-148`), the tag
+carries `SiteNetworkId`, `members: "site"` evaluates the trainees whose `TraineeOf.Site` is the episode's site, and the flow runs one ATTEMPT per episode on a site
+with no reload (§43; `TraineeOf {TraineeKey, CheckIn, Site, RunId}`); course macros with an episode `training` block exist (`macros/test/tr-episode-*-course`,
+`"scope": "episode"`) · the definition / progress split's precedent is `ActiveMissionPlan` (a managed sealed record) + `MissionPlanQueue` (unmanaged)
+(`DomainMissionPlan.cs:63`) · `TargetMechanism` (§17) already holds 8 exposures and counts `Rise` from its `Origin` (B-4 as built) · ⛔ nothing writes a
+`TargetMechanism` from a schedule · ⛔ `AimedShotSystem`'s miss search and CH-1's evidence know nothing of episodes.
+
+```mermaid
+classDiagram
+  direction LR
+  class CourseMacro { <<macros/courses/name>> anchor = the firing point · targets (2023-2027, TargetMechanism) · a course controller · the site MemberEvaluation (scope episode) }
+  class CourseDefinition { <<NEW managed sealed record, set once, recorded at keyframes>> Rows: target @Key · Start (s after the previous, or at t) · Up (s) · FallsWhenHit · Group · Shuffle · Seed }
+  class CourseProgress { <<NEW unmanaged, recorded>> Origin · Order[64] · ActiveRow · RowState[64] · Done }
+  class CourseSystem { <<NEW serial, CombatModule, before TargetMechanismSystem>> starts each row in order: writes the target's TargetMechanism (Origin = now, one exposure) · marks Done after the last }
+  class TargetMechanism { <<§17>> one exposure written per row }
+  class EpisodeTag { <<EXISTS>> EpisodeId · SiteNetworkId on every course child }
+  class MarksmanshipEvidence { <<§18, + scope>> a measure WITH an EpisodeTag reads only records whose target carries the same EpisodeId }
+  class AimedShotSystem { <<§16, + scope>> the miss's closest face: only faces whose EpisodeTag.SiteNetworkId = the man's TraineeOf.Site (any face when he has none) }
+  CourseMacro *-- CourseDefinition
+  CourseMacro *-- CourseProgress
+  CourseSystem ..> CourseDefinition
+  CourseSystem --> CourseProgress
+  CourseSystem --> TargetMechanism
+  MarksmanshipEvidence ..> EpisodeTag
+  AimedShotSystem ..> EpisodeTag
+```
+
+*What the picture shows that prose hid:* the course adds ONE controller and ONE system; the lane, the episode's lifecycle, the tag on every target and measure,
+the site's members and the attempt per episode are all the existing machinery. Isolation between lanes is two filters on the ONE tag every course child already has.
+
+```mermaid
+sequenceDiagram
+  participant F as flow / scenario (episode start)
+  participant X as MacroExpander
+  participant C as CourseSystem (serial)
+  participant T as TargetMechanismSystem
+  participant E as site MemberEvaluation (episode)
+  F->>X: StartEpisode {course, at: "@Lane1"}
+  X->>X: targets, controller, evaluation — every one tagged EpisodeId + SiteNetworkId
+  loop each row (shuffled by Seed)
+    C->>T: target.TargetMechanism = one exposure from now (Origin = now)
+    T->>T: up · down on a hit or at Up
+  end
+  C->>C: Done after the last row
+  E->>E: the course's objectives close on Done (their "course over" step) → the member instance Ended → the flow records the attempt (§43)
+```
+
+| # | decision | rejected — one line |
+|---|---|---|
+| CH2-1 | **`CourseDefinition` (managed, immutable, authored in the course macro as the controller's component JSON) + `CourseProgress` (unmanaged)** on one controller entity of the course — T-101's split, the mission plan's precedent | the whole schedule unmanaged: rows with options do not fit a fixed block (T-101) |
+| CH2-2 | **`CourseSystem` (serial, combat module, before `TargetMechanismSystem`)** writes ONE exposure into the row's target's `TargetMechanism` when the row starts (`Origin` = now — B-4's as-built rule) and advances on the target going down; the shuffle (groups) by the recorded `Seed`; `Done` after the last | the course writing all exposures at once: a target appearing twice and a "start after the previous falls" rule cannot be precomputed |
+| CH2-3 | **the course ENDS through its own evaluation**: a "course over" step on `CourseProgress.Done` (a field condition) closes the course's root; the episode's member instance then Ends and the flow records the attempt (§42 / §43) — ⚠ the worker confirms which existing condition reads a component field (the precedent: `macros/test/tr-episode-ended-course`) | a new "end episode" verb: the evaluation already ends it |
+| CH2-4 | **isolation = two filters on the existing tag** (T-115): a measure carrying an `EpisodeTag` reads only records whose TARGET carries the same `EpisodeId`; the miss's closest face is searched among faces whose `SiteNetworkId` is the shooter's `TraineeOf.Site` | an `EpisodeId` on `AimedShot`: the target already says which episode it belongs to |
+| CH2-5 | courses live in **`macros/courses/`** (seeded like every macro): `mk-field-fire` (M-4), `mk-qualification` (M-6) now; the rest with CH-3 | — |
+
+**Proof**: `mk-field-fire` (M-4) · `mk-qualification` (M-6) on one lane · **`mk-two-lanes`** (the same course on two sites as two episodes, two trainees; each
+attempt's `score` counts only its own rounds — B's shots at A's faces score nothing in A) · **`mk-course-swap`** (course 1 stopped, course 2 started on the lane;
+each attempt counts only its own shots) · `stepped-hash.py --verify mk-qualification --threads 1,4,8` (R-4309) · rails: `CourseSystem` (order, shuffle by seed,
+"after the previous falls", Done), the two filters, 0 B per tick.

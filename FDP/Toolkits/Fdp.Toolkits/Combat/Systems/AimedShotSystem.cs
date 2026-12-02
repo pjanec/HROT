@@ -75,6 +75,7 @@ namespace Fdp.Toolkit.Combat.Systems
                 for (int k = n - 1; k >= 0; k--) AddLine(ref rec, in centre, in normal, in right, faceDto, f.Origin, h.Back(k).Dir);
                 rec.LastSampleT = n > 0 ? h.Back(0).T : (double)f.FiredAt;
             }
+            rec.ShotIndex = rec.Points;   // the start line is the NEXT point: after the history samples taken above (7 at most)
             AddLine(ref rec, in centre, in normal, in right, faceDto, f.Origin, dir);
             TargetScoring.OnFace(centre, normal, right, f.Origin, dir, out float x, out float y);   // a miss is the start line's place on the plane
             rec.FaceX = AimedShot.Mm(x); rec.FaceY = AimedShot.Mm(y);
