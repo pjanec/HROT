@@ -19,3 +19,9 @@ related-designs:
 
 ⇒ the same one-step shift §17.y measured on `tr-episode-late-join`: the check-in / deploy polls (`TrainingFlow.cs:150, :171`, `DeployProcessorSystem.cs:477, :486`) land at a step the wall clock chose.
 ⚠ Inferred from the type set and the byte offset, not from a per-step probe (§17.y's probe is uncommitted). Re-run the two commands above once ② is step-pinned: `--threads 4,4` then `1,4,8` on `mk-qualification` and `tr-episode-late-join`.
+
+## Also waits on you: `tr-cabin-replay` (P-4, CE-4751) = CE-4792
+
+`tr-cabin-replay` (`"review": {"at": 16}`) — the review leg is `same` (17 snapshots) and run B's rows pass (the replayed shared view stays on the replayed hull);
+it fails only on the RETURN (`returnDiff`: `RuleEdit` not restored, run-time guids, a one-frame `RunSince` shift) — CE-4792's defect, the same as `tr-episode-seek`.
+CE-4751 stays open on it; the scenario is committed (red in the nightly until CE-4792 closes).
