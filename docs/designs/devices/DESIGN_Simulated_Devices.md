@@ -3754,6 +3754,81 @@ whether this non-device 'possession' HUD makes sense."* (Scope here: the VIEW an
 |---|---|---|
 | **SD-S8** the weapon sight and the cockpit as sources | the source model of D-66 for non-device sources; the aimed-front-most switch (D-68); weapon-sight HUD projectors (iron sight, optic); `FighterHud` → a cockpit projector (D-69); the station's hand-drawn reticle moved; a launcher's sight unit as a mounted device (D-67) | `dv-weapon-sight` — aiming at the front-most camera shows the sight source's HUD (`hud` cue), releasing returns; `dv-cockpit-hud` — a possessed jet's view shows the cockpit run |
 
+### 3v-B. SD-S8 as designed — the WEAPON SIGHT and the COCKPIT as view sources *(backend, `2026-12-02`, CE-4786; D-66 / D-67 / D-68 / D-69 / D-70; build-state: READY-TO-BUILD)*
+
+**INVENTORY** *(at `backend@2598c6854`; grep + reads; codebase-memory CLI)*: the station's view source is ONE field today — `PossessionStation.BoundDevice` / `BoundSource`
+(`PossessionStation.cs:394-405`), and the 3-D layer keeps the HUD run of `BoundSource` only (`HudScopes.Keep`, `GizmoMap.Contracts/Primitives/HudScopes.cs`) ·
+the AIM gesture exists: RMB `Zooming` (`:2150`), the zoomed FOV per weapon `FpsZoom.FovFor` (iron 30°, a scope's `ScopeFovDegrees`, `FpsZoom.cs:6-37`), the camera
+at the eyes when the shoulder view is off (`ShoulderViewOn`, `:1909`) · the station's HAND-DRAWN crosshair, lock box, barrel ring, blocked-shot X and spread ring
+(`DrawOverlay`, `:488-508`) are drawn whenever no device is bound · the fighter HUD is a model + a hand draw called by the station (`FighterHud.Build` / `Draw`,
+`:593-594`; rail `FighterHudNow`) · a weapon's sight data: `WeaponMountDto.ScopeMagnification` / `ScopeFovDegrees` (`WeaponSuiteDto.cs:170-176`) · the sim's scope
+rule `HeldItems.ScopeUp` reads only the man's OWN mounts (`ActiveMount < 32`, `HeldItems.cs:100-110`) ⇒ a CARRIED scoped weapon (training §22) is never "scoped" — a
+gap · the `hud` cue judges a published run by its source (`ScenarioChecks.cs:1183`, `ScenarioVerification.cs:366`) · a device sight on a weapon is found one level
+into the weapon's stations (R5-12). 📄 Mockup: [`mockups/devices-hud-weapon-sight.svg`](mockups/devices-hud-weapon-sight.svg) (panels 33–37, `scripts/gen-devices-weapon-sight-mockup.py`).
+
+```mermaid
+classDiagram
+  direction LR
+  class ViewSource { <<NEW readonly struct, presentation>> Kind Eye / Device / WeaponSight / Cockpit · Entity · Mount · ScopeKey (net id) }
+  class PossessionStation { <<existing>> BoundDevice (the chosen device, as today) · + Source : the ONE rule each frame · HUD runs kept for Source.ScopeKey }
+  class WeaponSightHudProjector { <<NEW GizmoProjector, station-side>> a possessed man's selected weapon: reticle (iron / scope) · rounds / magazines · mode · inside HudScope(weapon) }
+  class CockpitHudProjector { <<NEW GizmoProjector>> FighterHud.Build → primitives inside HudScope(aircraft) · keeps FighterHudNow }
+  class FighterHud { <<existing model>> Build kept · Draw moves into the projector }
+  class FpsZoom { <<existing>> FovFor / PlatformOf }
+  class HeldItems { <<existing>> ScopeUp + a CARRIED weapon (32 + k) }
+  PossessionStation --> ViewSource
+  PossessionStation ..> FpsZoom : aimed ⇒ the weapon, its FOV
+  WeaponSightHudProjector ..> HeldItems : scoped?
+  CockpitHudProjector ..> FighterHud
+```
+
+*What the picture shows that prose hid:* the station keeps ONE "what is this view showing" value; every HUD — a device's, a weapon sight's, a cockpit's — is a
+projector's scoped run, and the station draws only the run of its current source. The hand-drawn reticle and fighter HUD stop being special cases.
+
+```mermaid
+sequenceDiagram
+  participant P as player (RMB, wheel)
+  participant St as PossessionStation (each frame)
+  participant Pr as projectors (station host)
+  participant L as 3-D layer (HudScopes.Keep)
+  Pr->>Pr: publish every possessed man's weapon-sight run, every possessed aircraft's cockpit run, every device's run
+  P->>St: wheel fully in (camera at the eyes) + hold RMB
+  St->>St: Source = BoundDevice ? Device : aimed at the eyes ? (the weapon's sight DEVICE ? Device : WeaponSight) : first-person aircraft ? Cockpit : Eye
+  St->>L: keep the run of Source.ScopeKey · FOV = FpsZoom.FovFor (sight) or the device's
+  St->>St: Eye ⇒ draw the station crosshair · any other source ⇒ not
+  P->>St: release RMB
+  St->>St: Source back to what it was (Eye, or the bound device)
+```
+
+```mermaid
+graph TD
+  SIM[sim: WeaponState, WeaponPosture, FighterHud inputs — replicated, every node] --> PRJ[projectors — the STATION host, each frame]
+  PRJ --> RUNS[scoped HUD runs in the gizmo frame]
+  ST[PossessionStation — the station that possesses] --> SRC[Source, each frame]
+  SRC --> LAYER[3-D layer keeps ONE run]
+  RUNS --> LAYER
+  RUNS --> CUE[the hud cue — the verify run, headless]
+```
+
+*Caption:* the projectors run where the data is replicated (D-66) — the station host — so a headless verify run judges the same runs a window draws.
+
+| # | decision | rejected — one line |
+|---|---|---|
+| S8-1 | ⭐⭐ **ONE `Source` per frame by ONE rule** (the sequence's): a bound device wins; aimed (RMB) with the camera at the eyes ⇒ the selected weapon's platform (`FpsZoom.PlatformOf`) — its sight DEVICE if it carries one operated by him (D-67), else its `WeaponSight`; a possessed aircraft in first person ⇒ `Cockpit`; else `Eye`. Releasing RMB returns by the same rule | a second "weapon view" flag beside `BoundDevice`: two answers to one question |
+| S8-2 | ⭐⭐ **the 3-D layer keeps the run of `Source.ScopeKey`** — a device's net id (as today), the weapon platform's, the aircraft's | — |
+| S8-3 | ⭐⭐ **`WeaponSightHudProjector`** publishes, for every POSSESSED man, his selected weapon's sight run: the reticle (**iron**: front post in the rear aperture · **scope**: duplex crosshair in the scope circle when `ScopeMagnification > 1`), the rounds in the magazine and the magazines left, the fire mode — the text the station's `FireModeLine` shows today (one source; the worker measures where it reads it) | drawing it in the station: not judgeable headless, and the second HUD mechanism D-66 removes |
+| S8-4 | ⭐ **the station's crosshair / lock box / barrel ring / blocked X / spread ring are drawn only for `Eye`** — any other source draws its own HUD (D-70) | keeping the crosshair over the sight: two reticles |
+| S8-5 | the cameras are UNCHANGED: the sight = today's zoomed eye camera (`FpsZoom.FovFor`), the cockpit = today's first-person camera | a camera at the sight's own position: the eye camera is already there within centimetres |
+| S8-6 | ⭐⭐ **`CockpitHudProjector`**: `FighterHud.Build` unchanged; its drawing moves into screen primitives inside `HudScope(aircraft)`; `FighterHudNow` stays the model the projector built (its rail kept) | leaving `FighterHud.Draw` in the station: the second model D-69 retires |
+| S8-7 | **`HeldItems.ScopeUp` also answers for a CARRIED weapon** (a controlled index → that weapon's mount 0), so the sim's magnified sight and the view agree for a §22 trainee | leaving the gap: a scoped replica weapon would show a scope the sim does not use |
+| S8-8 | ⚠ **the proofs split by where the fact lives**: the published runs are WORLD-side (the projectors) ⇒ judged by **headless scenarios with the `hud` cue**; "the view's SOURCE switched / its FOV / it came back" is STATION state ⇒ judged by **frame rails** on `PossessionStation` (`xvfb-run -a`), with the side-by-side against the mockup (R-4146). ⛔ No windowed scenario as a gate: the windowed rifle twin is flaky at base ([CE-3514](../../blueprints/Blueprint_Issues_Tracker.md)) | a windowed scenario per source: flaky today, and it would judge the same facts slower |
+
+**Proof** *(the handoff's three, as S8-8 splits them)*: **`dv-rifle-sight-view`** (a possessed rifleman, headless): the `hud` cue on his weapon finds the iron-sight run
+(the reticle element, the rounds text) · ⭐ rails: aimed at the eyes ⇒ `Source` WeaponSight, FOV 30°, no station crosshair; RMB released ⇒ `Eye`; over the
+shoulder + RMB ⇒ `Eye` (zoom only) · **`dv-sight-device-view`**: a launcher with its sight device ⇒ the device's run (`hud` cue), rail: `Source` = that device while
+aimed · **`dv-cockpit-view`**: a possessed fighter ⇒ the cockpit run (`hud` cue on the aircraft), `FighterHudNow` rail unchanged · the frame rail against panels 34 /
+35 of the mockup · 0 B per steady frame for both projectors and the `Source` rule.
+
 ## 3w. ⭐ The third independent review (backend lane, `2026-11-27`) — 2 blocking, 8 important, 5 minor; leans applied (rev 9)
 
 🔒 User: *"pls try to apply the review results to the design"*. The leans below are folded into §2, §3t, §5, §5a, §6 and §9 in this commit;
