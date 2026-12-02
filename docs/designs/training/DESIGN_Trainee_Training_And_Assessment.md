@@ -2,9 +2,9 @@
 state: LIVE
 build-state: DESIGN — initial ideas recorded, OPEN for discussion (user, `2026-11-28`: "lets pls start writing a design document by recording the initial ideas and then we will be thinking about the whole concept and discussing improvements")
 updated: 2026-11-29 (the files / formulas / API / drivability drafted in DESIGN_Training_Data_And_Rules.md) · 2026-11-29 (§26 the FIRST training type for management is CHECKPOINT NAVIGATION — existing objectives, the generic debrief, scripted trainees; marksmanship its own effort) · 2026-11-29 (§25 mockups W1–W4: the instructor web app) · 2026-11-29 (round 10 — the web app on Blazor WebAssembly standalone, served by the one HttpListener host, MudBlazor, shared Contracts; §24) · 2026-11-28 (round 9 — the independent review folded in: §23 WINS over every earlier section (one attempt writer, rehearsal cool-down + re-training, ProgressEvents, instructors in the web app, the training seed, credentials apart, versioning, formulas, the spool, UTC, groups, DAR, the HUD on hud.own-evaluation, one HTTP stack, personal data, slices with proofs)) · 2026-11-28 (round 8 — a debrief CONTROLLER per training type (T-50–T-52), Q-34 / Q-35 approved; §22) · 2026-11-28 (round 7 — the debrief lives in Live · ended and its replay is DAR, the station flow owns the ended phase, the frame is built on TraineeDebrief; MARKSMANSHIP moved to DESIGN_Marksmanship_Training.md (§17, §20.3–§20.4, T9–T10); §21) · 2026-11-28 (round 6 — a 15-point trace in int16 mm face-relative, the recording link optional and no rebuild from it, lanes as own clusters first and a shared world later, several trainees per station, no idle log-out, mockups T9–T10; §20.6–§20.7) · 2026-11-28 (round 5 — the station flow (TrainingFlowSystem, one flow per station, Run ▸ Self-training in the editor, a lane in a cluster), the debrief body per training type, AimedShot entities with the aim trace, aggregates-only to the service, the replay gizmo; §20) · 2026-11-28 (round 4 — the self-training mockups T1–T8, an icon on every indicator, the debrief after every run, one flat range scene; §19) · 2026-11-28 (round 3 — slice 1 is MARKSMANSHIP: the rifle device (devices §3.13g), scoring faces generalising the archery target, target types and mechanisms, the level ladder and the courses M-1–M-11, the HUD bars, validity infinite; §17–§18) · 2026-11-28 (round 2 — the user's answers: invented skill indicators, devices as the measurement channels (sensors, fake devices), training and rehearsal as separate scenarios, the training service as a standalone C# module with an HTTP API and a web app, reached by nodes through one in-process interface that hides embedded vs remote; §12–§16) · 2026-11-28 (round 1 — the user's answers: the run's end, a hashed PIN, indicators and weighted aggregation in the scenario, plan unlock rules, repetition without accumulation, HUD indicators, decay, skills by what he operates, stats and trends; §8–§11) · 2026-11-28 (first draft — the user's ideas, the inventory, the proven approach, a first model, the questions)
-current-answer: ⭐ §19a the station screens AS TO BE BUILT (CE-4754) + §19a.3 the RACK PICK at log-in (READY-TO-BUILD) · ⭐ §26 the first training type (T-108–T-112) · ⭐ §24 the web app (T-92–T-95) · ⭐ §23 the review folded in (T-55–T-73 — WINS where earlier text disagrees; §23.1 the model, §23.2 THE state machine, §23.4 slices) · §22 round 8 (T-50–T-52: a debrief controller per type) · §21 round 7 (T-46–T-49: the debrief in Live · ended, DAR, the ended phase's owner, the split) · §20 round 5 + round 6 (§20.6 lanes / stations / trainees, §20.7 mockups T9–T10) (T-26–T-38: the station flow, the debrief per type, the per-shot record, the replay gizmo) · §19 the self-training sequence + mockups (T-23–T-25) · §17 slice 1 marksmanship (T-18–T-22, the ladder, the courses, the HUD bars, the slices) · §18 round-4 questions · §12 round 2 (decisions T-10–T-17) · §13 more indicators · §14 devices as measurement channels (diagrams) · §15 the training service (diagrams) · §16 round-3 questions · §8 round 1 (decisions T-1–T-9) · §9 the indicator catalogue · §10 stats and trends · §11 round-2 questions · §0 the user's ideas · §1 what exists · §2 the proven approach · §3 the model (diagrams) · §4 the storage API · §5 the trainee station flow · §6 skill and recommendation rules (first cut) · §7 the questions with leans
+current-answer: ⭐ §19a the station screens AS TO BE BUILT (CE-4754) + §19a.3 the RACK PICK at log-in + §19a.4 SELF-TRAINING IN THE PLAYER (DESIGN, F-1…F-5 approved) · ⭐ §26 the first training type (T-108–T-112) · ⭐ §24 the web app (T-92–T-95) · ⭐ §23 the review folded in (T-55–T-73 — WINS where earlier text disagrees; §23.1 the model, §23.2 THE state machine, §23.4 slices) · §22 round 8 (T-50–T-52: a debrief controller per type) · §21 round 7 (T-46–T-49: the debrief in Live · ended, DAR, the ended phase's owner, the split) · §20 round 5 + round 6 (§20.6 lanes / stations / trainees, §20.7 mockups T9–T10) (T-26–T-38: the station flow, the debrief per type, the per-shot record, the replay gizmo) · §19 the self-training sequence + mockups (T-23–T-25) · §17 slice 1 marksmanship (T-18–T-22, the ladder, the courses, the HUD bars, the slices) · §18 round-4 questions · §12 round 2 (decisions T-10–T-17) · §13 more indicators · §14 devices as measurement channels (diagrams) · §15 the training service (diagrams) · §16 round-3 questions · §8 round 1 (decisions T-1–T-9) · §9 the indicator catalogue · §10 stats and trends · §11 round-2 questions · §0 the user's ideas · §1 what exists · §2 the proven approach · §3 the model (diagrams) · §4 the storage API · §5 the trainee station flow · §6 skill and recommendation rules (first cut) · §7 the questions with leans
 stale-below: nothing
-known-rot: ⛔ SUPERSEDED by §24 — §15's server-rendered HTML web app (T-92: Blazor WebAssembly) · ⛔ SUPERSEDED by §23 — T-14 + the §5 and §15 sequences (one writer: the station flow, T-55) · §6 "retakes not restricted" for rehearsals + Q-6 (T-56) · "the attempt is the one fact" (T-57) · Q-23's in-memory outbox (T-64) · T-7's event and §17.4's hud.indicators (T-68, extend hud.own-evaluation) · the state diagrams of §5, §19, §20.1, §21 (T-69: §23.2) · Q-21's Kestrel lean (T-71) · PlanStep.Area / Level and Indicator.Skill area as sources (T-61) · Q-15/Q-16/Q-17 (T-73) · T-30's "body in a shared frame" and T-48's "frame on TraineeDebrief" are SUPERSEDED by T-50 (a controller per type, shared widgets) · §3's first cut put Training / Rehearsal on the PlanStep — round 2 (T-11) moved it to the scenario (§3 is updated); §4's last rule ("one service") is detailed by §15; §11 Q-18 / Q-19 are answered by T-11 / T-13
+known-rot: ⛔ SUPERSEDED by §19a.4 PS-3 — §19a's `PlayerGatewayStation <<LATER — the Player's gateway seat>>` (the Player's port is `RemoteTrainingStation`; the gateway is the DPS / Unreal path) · ⛔ SUPERSEDED by §24 — §15's server-rendered HTML web app (T-92: Blazor WebAssembly) · ⛔ SUPERSEDED by §23 — T-14 + the §5 and §15 sequences (one writer: the station flow, T-55) · §6 "retakes not restricted" for rehearsals + Q-6 (T-56) · "the attempt is the one fact" (T-57) · Q-23's in-memory outbox (T-64) · T-7's event and §17.4's hud.indicators (T-68, extend hud.own-evaluation) · the state diagrams of §5, §19, §20.1, §21 (T-69: §23.2) · Q-21's Kestrel lean (T-71) · PlanStep.Area / Level and Indicator.Skill area as sources (T-61) · Q-15/Q-16/Q-17 (T-73) · T-30's "body in a shared frame" and T-48's "frame on TraineeDebrief" are SUPERSEDED by T-50 (a controller per type, shared widgets) · §3's first cut put Training / Rehearsal on the PlanStep — round 2 (T-11) moved it to the scenario (§3 is updated); §4's last rule ("one service") is detailed by §15; §11 Q-18 / Q-19 are answered by T-11 / T-13
 known-conflict: none
 related-designs:
   - PLAN_Training_Build.md — breaks the slices TR-S2a…TR-S5 and the sibling designs into 9 stages and tracked items CE-4716…CE-4755
@@ -873,6 +873,146 @@ graph TD
 | flow: `LogIn(id, pin, replicas)` keeps the ids for the session (`PickedReplicas`), the self check-in sends them, `_selfCheckInInfo` keeps the answer and `DevicesOf(_checkIn ?? _selfCheckInInfo)` serves both modes; log-out clears both | — |
 | T1: under the PIN a header "What you hold — <station>'s rack", the hint, one row per replica (ImGui checkbox `##ts_rack_<id>`, kind icon in its colour, name, id right-aligned; nothing ticked); the Log in button and the "None ticked …" note sit under the last row; T4: the weapon line in its two states; `IndicatorIcons`: `rifle` red · `pistol` orange · `rangefinder` blue (binoculars teal was there); `Fa.Gun` and `Fa.RulerHorizontal` added | the rack column is 380 px wide (the fields stay 280): a name such as "Binoculars 2 (virtual, preset 10x)" and its id must share a row. The rail font draws `—` and `⇒` as `?`; the editor font has them |
 | ⭐ also built (found by the scenarios): a T3 row's ImGui id is `##ts_step_<stepId>` (was `##ts_step<k>`, the row's position — the recommender's order moves rows); a scenario names the row through its child window: `##mt_training_station/##ts_steps/##ts_step_MK-2`; the debrief controller's items sit in `##ts_debrief_body` | the old position ids were silently ignored by every earlier scenario (the default selection hid it) |
+
+### 19a.4 SELF-TRAINING IN THE PLAYER — the flow on the SERVER, the Player a remote screen, DESIGN *(ui, `2026-12-02`; CE-4812, [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_UI_Player_Training_Station.md); 🔒 user "approved" F-1…F-5)*
+
+**INVENTORY (§19a.4):**
+- Graph (`search_graph`, `Class`):
+  - `.*Gateway.*Station.*`: 0.
+  - `.*TrainingFlowEnvironment.*`: 0.
+  - `.*TrainingSeats.*`: 0. The graph misses `Hrot.Editor/Director`, as §19a already notes; grep found it.
+  - `.*RemoteTraining.*`: 0.
+  - `.*Player(Host|Subsystem|Program|App).*`: `PlayerApplication`, `PlayerSubsystem` and their tests.
+- grep and reads (two read-only sweeps plus spot checks):
+  - The flow (`TrainingFlow`, `TrainingFlowEnv`), `TrainingSeats` and `EditorTrainingStation` live in `Hrot.Editor/Director`.
+  - `Hrot.Player.csproj:22-45` references none of them.
+  - The flow's one non-editor, non-shared call is `Hrot.CGF…CgfEpisodeLoadHandler.FindCourseInstance` (`TrainingFlow.Episodes.cs:306`).
+  - `_env.Host()` is a local `TrainingHost` (Headers, Store, Core, Stations, Catalogue, Clock, ContentRoot), used at `TrainingFlow.cs:99/292/321/360/395/444`.
+  - The seat is `LocalSeat` (`TrainingFlow.cs:61`). It is hard-wired to the in-process `LocalGameplayHub` and an always-live server (`LocalSeat.cs:29-32`).
+  - The flow loads each step as cluster master through `ScenarioLoadSequence` (`:348-351`). Any node may publish that intent; it reaches the master over DDS (`IClusterMasterControl.cs:7-14`).
+  - CGF already owns ONE `TrainingHost` + the deploy server's `TrainingGate` (`CgfTraining.cs:11-29`; data-and-rules §41 CL-1, R-4303 D-4).
+  - CGF references `Hrot.Presentation`, `Hrot.AI.Behaviors`, `Hrot.Gameplay` and `Hrot.Training.Http`, but not `Hrot.Editor` (`Hrot.CGF.csproj`).
+  - The Player composes only a DDS `GameplayClientPack`: its own seat 0 (`PlayerNodeBootstrapper.cs:250-254`). It has no station screens. The only `TrainingStationScreens.Register` is `EditorSubsystem.cs:6276`.
+  - The gameplay wire is 4 DDS topics (`GameplayTopics.cs`), mirrored in-process by `LocalGameplayHub` (`:16-22`; status keyed by station node, requests into an inbox).
+  - The cluster tier cannot drive a station: `ClusterVerifyWorld` keeps the interface defaults `Station => null`, `Ui(...) =>` "headless", `Training => null` (`ScenarioVerification.cs:74/78/89`). `scenario-regression.sh:68-70` never runs it windowed.
+  - The "gateway seat" is the remote DPS / Unreal client's seat on a server node (Q114, `DESIGN_Simulated_Devices.md:3374`, Player Join §12.1), not the Player's own ImGui.
+- Coverage could not be checked.
+
+**The proven solution for the problem class:** a THIN CLIENT renders a SERVER-OWNED session. The client draws; the server holds the state machine, the reads and the verbs. Adopted because every dependency of the flow is server-side (the host, the gate, the deploy server, master loads), and the remote client already exists twice: the deploy flow is a DDS client of the deploy server, and the gateway seat is designed this way.
+
+| the design rests on | code — how it IS | design — how it was MEANT to be |
+|---|---|---|
+| the flow's dependencies are all server-side | ✅ the list above | ✅ §32 (seats on the server), data-and-rules §41 (the CGF node hosts the training service and gate) |
+| moving hosting code out of the editor so the editor and CGF host ONE copy is the precedent | ✅ `TrainingHttpComposition` moved to `Hrot.Training.Http` (§41) | ✅ R-4303 D-4, ruling 9 |
+| the spawn must come from the station that possesses: the Player's own deploy flow | ✅ `LocalSeat` possesses locally (`LocalSeat.cs:31-32`); the Player's `DeployFlowSystem` is its seat 0 | ✅ stations E-10 (ONE spawn path, the deploy server) |
+| the screens draw only through the port | ✅ `ITrainingStation` (§19a SS-1) | ✅ §19a |
+| a review of the run is the cluster's DAR, asked through the time facade | ✅ `EditorTrainingStation` over `ITimeTransportFacade` (§5c); the Player shows `ReviewBanner` for a DAR (`PlayerApplication.cs:1168`) | ✅ T-45 / T-46 |
+
+```mermaid
+classDiagram
+  direction LR
+  class TrainingFlow { <<MOVED Hrot.Editor → Hrot.Training.Station, otherwise unchanged>> the station state machine · env.Host() · env.Send · seat : IStationDeploy }
+  class TrainingSeats { <<MOVED>> one seat per station · Bind(gate) · Tick }
+  class IStationDeploy { <<NEW interface — the surface the flow uses>> State · UnitNetId · DeviceNetIds · LastRefusal · RequestTraining · RequestCabin · Leave }
+  class LocalSeat { <<existing Hrot.Gameplay>> implements IStationDeploy over its DeployFlowSystem (the editor's seats) }
+  class RemoteSeatProxy { <<NEW, server side>> implements IStationDeploy: a request becomes the view's SpawnOrder · State / UnitNetId from the deploy server's own status for that station }
+  class StationSession { <<NEW, server side — EditorTrainingStation's logic MOVED>> implements ITrainingStation over one flow (the editor's seat 1 uses it directly) · publishes StationViewTopic · applies StationVerbTopic }
+  class RemoteTrainingStation { <<NEW, Player side>> implements ITrainingStation from StationViewTopic · verbs → StationVerbTopic · executes a SpawnOrder on its own DeployFlowSystem · DAR through its RunControls }
+  class StationViewTopic { <<NEW gameplay topic, key StationNodeId>> flow view · rack · weapon · reads as contract JSON (areas, offer, briefing, progress, preview, history) · SpawnOrder? · RunStartSim · CanWatchReplay }
+  class StationVerbTopic { <<NEW gameplay topic, inbox>> StationNodeId · verb (LogIn, Choose, Start, GiveUp, CloseDebrief, CloseAndChoose, ShowArea, ShowHistory, LogOut, WatchReplay, BackToDebrief) · args }
+  class ITrainingStation { <<existing port, Hrot.Presentation>> unchanged }
+  class TrainingStationScreens { <<existing>> registered on the Player too }
+  class DebriefControllers { <<existing>> run where the screens run (Player) over its replicated world }
+  TrainingFlow --> IStationDeploy
+  LocalSeat ..|> IStationDeploy
+  RemoteSeatProxy ..|> IStationDeploy
+  StationSession ..|> ITrainingStation
+  RemoteTrainingStation ..|> ITrainingStation
+  StationSession --> TrainingFlow
+  StationSession ..> StationViewTopic : publishes
+  StationSession ..> StationVerbTopic : applies
+  RemoteTrainingStation ..> StationViewTopic : reads
+  RemoteTrainingStation ..> StationVerbTopic : sends
+  TrainingStationScreens ..> ITrainingStation
+  TrainingStationScreens ..> DebriefControllers
+```
+
+*What the picture shows that prose hid:*
+- There are TWO implementations of `ITrainingStation`, but ONE flow. The editor's seat 1 talks to `StationSession` in-process; a Player talks to the same `StationSession` through two topics on the gameplay wire it already has.
+- The seat split (`IStationDeploy`) is where possession stays on the right node: the Player's own deploy flow spawns and possesses its man; the server only orders it.
+
+```mermaid
+sequenceDiagram
+  participant P as Player — RemoteTrainingStation + screens
+  participant W as gameplay wire (DDS · in-process hub on the editor)
+  participant S as server (CGF / editor) — StationSession + TrainingFlow
+  participant M as cluster master
+  participant D as deploy server (same node as S)
+  P->>W: StationVerb LogIn(id, pin, rack ticks)
+  W->>S: applied on the server's tick
+  S->>W: StationView (Choosing · areas · offer · rack)
+  P->>W: StationVerb Choose(MK-2) · Start
+  S->>M: LiveLoadIntent(step scenario) as today
+  M-->>S: Live
+  S->>W: StationView SpawnOrder(side, role, point, trainee, check-in, devices)
+  P->>D: its own DeployFlowSystem.RequestTraining(order)
+  D-->>P: the man spawned and possessed at the Player's station
+  D-->>S: (same node) the station's deploy status ⇒ RemoteSeatProxy.State = Playing
+  Note over P,S: the run · the HUD bars on the Player as today
+  S->>W: StationView Debriefing + verdict
+  P->>P: DebriefControllers over its own world (AimedShot replicated)
+  P->>W: StationVerb WatchReplay(at)
+  S->>M: the DAR through the server's time facade
+```
+
+```mermaid
+graph TD
+  subgraph CGF["CGF node (cluster) — the elected deploy server"]
+    CT[CgfTraining: TrainingHost + TrainingGate] --> SS[TrainingSeats + StationSession per station]
+    SS --> GS[GameplayServerPack]
+  end
+  subgraph ED["editor node (all-in-one)"]
+    ESL[TrainingHostSlot] --> ESS[TrainingSeats + StationSession]
+    ESS --> EHUB[LocalGameplayHub]
+    ESS -->|seat 1, in-process| EUI[TrainingStationScreens]
+  end
+  subgraph PL["Player node"]
+    PCP[GameplayClientPack: DeployFlowSystem seat 0] --- RTS[RemoteTrainingStation]
+    RTS --> PUI[TrainingStationScreens]
+  end
+  GS <-->|DDS: deploy topics + StationView / StationVerb| PCP
+  NE[CGF nodes that are NOT the elected server]:::dead -.->|seats never tick| SS
+  classDef dead stroke:#c33,stroke-dasharray:4
+```
+
+*Only the ELECTED deploy server's seats tick (the same rule §41 gives its gate). On the editor nothing changes but the assembly the code lives in: seat 1 stays in-process.*
+
+| # | decision | why |
+|---|---|---|
+| PS-1 (F-1) | ⭐⭐⭐ **the flow runs on the SERVER node**, unchanged, one seat per station. `TrainingFlow`, `TrainingSeats` and `EditorTrainingStation`'s logic (as `StationSession`) MOVE from `Hrot.Editor/Director` to a new **`Hrot.Training.Station`** assembly that the editor and CGF both reference. The CGF call (`Episodes.cs:306`) becomes an injected `Func` in `TrainingFlowEnv` | 🔒 user approved. ⭐ The §41 precedent. ⛔ Rejected: the flow on the Player (every host read would need a remote call, plus a DDS seat and master control from a client: a rewrite); a Player-only second flow (ruling 9) |
+| PS-2 | ⭐⭐ **`IStationDeploy`** is the seat surface the flow uses (measured: `TrainingFlow.cs:61`, 8 uses). `LocalSeat` implements it as today. `RemoteSeatProxy` makes a request into the view's **SpawnOrder**, and the Player executes the order on its own `DeployFlowSystem`. State / UnitNetId come from the deploy server's status for that station | the man must be possessed at the Player's station; E-10 keeps one spawn path |
+| PS-3 (F-2) | ⭐⭐ the Player's port is **`RemoteTrainingStation`** over two NEW gameplay topics, `StationViewTopic` (server → client, keyed by station node; an immutable sample per change) and `StationVerbTopic` (client → server, an inbox), on BOTH the DDS wire and `LocalGameplayHub` like the four existing topics. The service READS (areas, offer, briefing, progress, preview, history, rack) travel IN the view as the contract's JSON, read on the server | 🔒 user approved. ⭐ No HTTP client on the Player, no second reader. ⚠ The §19a placeholder `PlayerGatewayStation` is SUPERSEDED: the gateway is the DPS / Unreal path (R3-8 does not apply to the Player's own ImGui) |
+| PS-4 (F-3) | ⭐ the Player's station is its `stations.json` row BY NODE, bound on the server by `TrainingGate.Bind(StationId.Of(node, 0), row id)` when its first verb arrives | 🔒 user approved. ⭐ The editor's seat-1 rule (§32 SE-2) for a remote node |
+| PS-5 (F-4) | ⭐ the end is `IStationFlow.OnEnded` on the Player (CE-4755 unchanged): the self-training station owns it | 🔒 user approved |
+| PS-6 | ⭐ the DEBRIEF controllers run on the Player over its own replicated world (they read `AimedShot`, which is replicated). Watch replay / Back are VERBS: the server asks the DAR through its time facade, and the Player shows it (`ReviewBanner`) | T-45 one DAR; ⛔ the Player cannot drive time itself (`SuppressTimeControl`, `PlayerSubsystem.cs:123`) |
+| PS-7 (F-5) | ⭐⭐ **proof: a WINDOWED cluster tier on `--mode all`** (the Player is a subsystem in that process). `ClusterVerifyWorld` gains `Station` / `Ui` / `Training` / `TrainingSeats` (the Player's window, the elected server's seats), and `scenario-regression.sh` splits `windowed` for `TIER=cluster` as it does for the editor | 🔒 user approved. ⛔ Rejected: the multi-process cluster (§11.2, designed, no code) |
+| PS-8 | ⭐ allocation: the view is published only on change (a new immutable sample); the Player's adapter caches the parsed reads per sample | hot path 0 B |
+
+**Scenarios (R-4277):**
+- `tr-player-self-training` (cluster, windowed): log in on the Player's T1, choose N-1, run, debrief GO, the attempt recorded once, N-2 unlocked.
+- `tr-player-mk-debrief`: the same on M-2 with the marksmanship body (87 points, 10 holes).
+- Unchanged: the editor's `tr-station-screens`, `tr-station-screens-bad-pin`, `tr-nav-hud`, `tr-mk-debrief`, `tr-mk-watch-replay`.
+- Rails:
+  - `StationSession` ⇄ `RemoteTrainingStation` over an in-process hub (every verb round-trips, the view equals the local port's);
+  - the `RemoteSeatProxy` spawn-order round trip;
+  - `StationViewTopic` published only on change (0 B steady).
+
+**Build order (one batch, three steps, each green before the next):**
+1. The MOVE plus `IStationDeploy`. The editor is unchanged in behaviour, so every existing rail and editor scenario stays green.
+2. The topics, `StationSession` publishing, `RemoteTrainingStation`, and the CGF host of the seats.
+3. The windowed cluster tier plus the two scenarios.
+
+⚠ **Cross-lane:** CGF (`CgfTraining`, the bootstrapper) and `Hrot.Gameplay` (two topics on the hub and DDS); each is named in its commit.
 
 ## 20. Round 5 — starting self-training, the debrief per training type, the per-shot record, replay gizmos *(🔒 user, `2026-11-28`)*
 
