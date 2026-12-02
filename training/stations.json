@@ -40,6 +40,7 @@
         "instructorLed"
       ],
       "spawns": {
+        "tests/tr-checkin-two-sites": "@Start2",
         "tests/tr-episode-death-fail": "@Start2",
         "tests/tr-episode-pair": "@Start2",
         "tests/tr-episode-verdict-per-trainee": "@Start2",

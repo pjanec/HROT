@@ -1,0 +1,153 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Training_Feature_Scenarios.md 4.2 tr-checkin-two-sites (CE-4728 TST-1): two lanes do not refuse each other. Live; no golden.",
+  "runFor": 12,
+  "live": true,
+  "do": [
+    {
+      "name": "bound",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "bound 2",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 2,
+          "id": "desk-02"
+        }
+      }
+    },
+    {
+      "name": "A",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            "B-V01"
+          ]
+        }
+      }
+    },
+    {
+      "name": "B",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-02",
+          "trainee": {
+            "militaryId": "DEV-002"
+          },
+          "replicas": [
+            "B-V02"
+          ]
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "A is accepted",
+      "on": "training",
+      "path": "refusal(A).code",
+      "op": "==",
+      "value": null,
+      "after": "A",
+      "atEnd": true
+    },
+    {
+      "name": "B is accepted",
+      "on": "training",
+      "path": "refusal(B).code",
+      "op": "==",
+      "value": null,
+      "after": "B",
+      "atEnd": true
+    },
+    {
+      "name": "A's man stands on lane 1's point",
+      "on": "near",
+      "who": "trainee:A",
+      "point": [
+        100,
+        100
+      ],
+      "within": 1,
+      "after": "A"
+    },
+    {
+      "name": "B's man stands on lane 2's point",
+      "on": "near",
+      "who": "trainee:B",
+      "point": [
+        100,
+        130
+      ],
+      "within": 1,
+      "after": "B"
+    },
+    {
+      "name": "A's man is DEV-001's",
+      "on": "field",
+      "who": "trainee:A",
+      "path": "TraineeOf.TraineeKey",
+      "op": "==",
+      "value": "dev-trainee-1",
+      "after": "A"
+    },
+    {
+      "name": "B's man is DEV-002's",
+      "on": "field",
+      "who": "trainee:B",
+      "path": "TraineeOf.TraineeKey",
+      "op": "==",
+      "value": "dev-trainee-2",
+      "after": "B"
+    },
+    {
+      "name": "station 1 was never refused a spawn",
+      "on": "training",
+      "path": "flow(1).refusal.code",
+      "op": "==",
+      "value": null,
+      "after": "A",
+      "atEnd": true
+    },
+    {
+      "name": "station 2 was never refused a spawn",
+      "on": "training",
+      "path": "flow(2).refusal.code",
+      "op": "==",
+      "value": null,
+      "after": "B",
+      "atEnd": true
+    },
+    {
+      "name": "flow 1 runs him",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "running",
+      "after": "A",
+      "atEnd": true
+    },
+    {
+      "name": "flow 2 runs him",
+      "on": "training",
+      "path": "flow(2).state",
+      "op": "==",
+      "value": "running",
+      "after": "B",
+      "atEnd": true
+    }
+  ]
+}

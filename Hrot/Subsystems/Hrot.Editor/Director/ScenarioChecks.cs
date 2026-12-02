@@ -234,7 +234,15 @@ namespace Hrot.Editor.Director
         public string? ReportOf { get; init; }
         public string? ReplicaId { get; init; }
         public bool Lost { get; init; }
+        /// <summary>⭐ backend (CE-4728 / CE-4729 / CE-4732 / CE-4733 scenarios) — <c>deploy</c>: a request through station <see cref="FlowStation"/>'s deploy client (the raw wire the flow itself uses).</summary>
+        public DeployAction? Deploy { get; init; }
     }
+
+    /// <summary>
+    /// ⭐ backend — the <c>deploy</c> row: <c>{station, stationId?, role | implicit, point?, kit?, side?, trainee?, checkIn? | checkInId?, twice?}</c> or <c>{station, leave: true}</c>.
+    /// A GAME request when no <c>trainee</c> (the seat joins as a player); a TRAINEE request carries his key and a check-in (a row's, or a literal id the service does not know).
+    /// </summary>
+    public sealed record DeployAction(int Station, string? StationId, string? Role, long Implicit, string? Point, byte Kit, string? Side, string? Trainee, string? CheckInRow, string? CheckInId, bool Twice, bool Leave);
 
     /// <summary>⭐ CE-4727 MR-1 — one attempt of a <c>history</c> row: <c>ago</c> is relative to the run's (frozen) training clock; <c>scores</c> are indicator id ⇒ score (default: 1 for a go, 0.3 otherwise).</summary>
     public sealed record HistoryAttempt(string Step, string? Plan, Hrot.Training.Contracts.Outcome Outcome, TimeSpan Ago, IReadOnlyDictionary<string, double> Scores);
@@ -748,6 +756,14 @@ namespace Hrot.Editor.Director
         {
             if (a["training"] is not JsonObject t) { problems.Add($"{where}: training is {{checkIn: {{…}}}} or {{checkOut: \"<row name>\"}}"); return null; }
             if (t["history"] is not null) return HistoryActionOf(t, where, problems);
+            if (t["deploy"] is not null) return DeployActionOf(t, where, problems);
+            if (t["stationLost"] is not null)
+            {
+                foreach (var (k, _) in t) if (k != "stationLost") problems.Add($"{where}: training: unknown key '{k}' beside stationLost");
+                if (t["stationLost"] is JsonValue sl && sl.TryGetValue<int>(out int lostN) && lostN is >= 1 and <= ScenarioChecks.MaxScriptedStations) return new TrainingAction { Kind = "stationLost", FlowStation = lostN };
+                problems.Add($"{where}: stationLost is the station number 1…{ScenarioChecks.MaxScriptedStations} whose node departs");
+                return null;
+            }
             if (t["reportReplica"] is not null)
             {
                 foreach (var (k, _) in t) if (k != "reportReplica") problems.Add($"{where}: training: unknown key '{k}' beside reportReplica");
@@ -826,8 +842,50 @@ namespace Hrot.Editor.Director
                 if (t["reason"] is { } rsn && !(rsn is JsonValue rv && rv.TryGetValue<string>(out _))) problems.Add($"{where}: checkOut reason is a string");
                 return new TrainingAction { Kind = "checkOut", CheckOutOf = cname, Reason = t["reason"]?.ToString() };
             }
-            problems.Add($"{where}: training is {{checkIn}}, {{checkOut}}, {{history}}, {{offline}} or a station-flow row (login, logOut, choose, start, back, giveUp, closeDebrief, station)");
+            problems.Add($"{where}: training is {{checkIn}}, {{checkOut}}, {{history}}, {{offline}}, {{deploy}}, {{stationLost}} or a station-flow row (login, logOut, choose, start, back, giveUp, closeDebrief, station)");
             return null;
+        }
+
+        /// <summary>⭐ backend — <c>training: {deploy: {station, stationId?, role | implicit, point?, kit?, side?, trainee?, checkIn? | checkInId?, twice?}}</c> or <c>{deploy: {station, leave: true}}</c>.</summary>
+        private static TrainingAction? DeployActionOf(JsonObject t, string where, List<string> problems)
+        {
+            foreach (var (k, _) in t) if (k != "deploy") problems.Add($"{where}: training: unknown key '{k}' beside deploy");
+            if (t["deploy"] is not JsonObject d) { problems.Add($"{where}: deploy is {{station, role | implicit, trainee?, checkIn?, …}} or {{station, leave: true}}"); return null; }
+            foreach (var (k, _) in d)
+                if (k is not ("station" or "stationId" or "role" or "implicit" or "point" or "kit" or "side" or "trainee" or "checkIn" or "checkInId" or "twice" or "leave")) problems.Add($"{where}: deploy: unknown key '{k}'");
+            string? Str(string key) => d[key] is JsonValue v && v.TryGetValue<string>(out var s) && s.Length > 0 ? s : null;
+            bool Flag(string key) => d[key] is JsonValue v && v.TryGetValue<bool>(out var b) && b;
+            int station = 1;
+            if (d["station"] is { } sn)
+            {
+                if (sn is JsonValue sv && sv.TryGetValue<int>(out int n) && n is >= 1 and <= ScenarioChecks.MaxScriptedStations) station = n;
+                else problems.Add($"{where}: deploy.station is 1…{ScenarioChecks.MaxScriptedStations}");
+            }
+            bool leave = Flag("leave");
+            long implicitType = 0;
+            if (d["implicit"] is { } im)
+            {
+                if (im is JsonValue iv && iv.TryGetValue<long>(out long it) && it > 0) implicitType = it; else problems.Add($"{where}: deploy.implicit is the person's TKB type id");
+            }
+            byte kit = 0;
+            if (d["kit"] is { } kn)
+            {
+                if (kn is JsonValue kv && kv.TryGetValue<int>(out int ki) && ki is >= 0 and <= 255) kit = (byte)ki; else problems.Add($"{where}: deploy.kit is 0…255");
+            }
+            string? role = Str("role"), trainee = Str("trainee"), checkInRow = Str("checkIn"), checkInId = Str("checkInId");
+            if (leave)
+            {
+                foreach (var (k, _) in d) if (k is not ("station" or "leave")) problems.Add($"{where}: deploy.leave stands with station only (not '{k}')");
+            }
+            else if (role is null && implicitType == 0 && d.All(kv => kv.Key is "station" or "stationId")) { }   // OPEN: only creates the station's seat (and binds its id) — a seat takes a request one frame after it exists
+            else
+            {
+                if ((role is null) == (implicitType == 0)) problems.Add($"{where}: deploy needs exactly one of role (a Deploy Role's name) and implicit (a person TKB type)");
+                if (trainee is not null && checkInRow is null && checkInId is null) problems.Add($"{where}: a trainee request carries a check-in: checkIn (a checkIn row's name) or checkInId (a literal id)");
+                if (trainee is null && (checkInRow is not null || checkInId is not null)) problems.Add($"{where}: a check-in goes with a trainee");
+                if (checkInRow is not null && checkInId is not null) problems.Add($"{where}: deploy.checkIn and deploy.checkInId together");
+            }
+            return new TrainingAction { Kind = "deploy", FlowStation = station, Deploy = new DeployAction(station, Str("stationId"), role, implicitType, Str("point"), kit, Str("side"), trainee, checkInRow, checkInId, Flag("twice"), leave) };
         }
 
         private static TimeSpan? AgoOf(JsonNode? n, string where, List<string> problems)

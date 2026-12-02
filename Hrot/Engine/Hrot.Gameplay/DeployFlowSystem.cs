@@ -288,9 +288,25 @@ public sealed class DeployFlowSystem : IEcsModuleSystem, IDeployFlow
         _pendingUnit = unit; _pendingObserve = observe; LastRefusal = "";
         _deadline = _now() + TimeoutMs;
         State = DeployFlowState.Requesting;
-        writer?.Write(new DeployRequestTopic { RequestId = _requestId, StationNodeId = _station, Side = (byte)side, UnitNetId = unit, Observe = observe, Kit = kit, AreaNetId = areaNetId,
+        var request = new DeployRequestTopic { RequestId = _requestId, StationNodeId = _station, Side = (byte)side, UnitNetId = unit, Observe = observe, Kit = kit, AreaNetId = areaNetId,
             Trainee = Trainee, CheckIn = CheckIn, Devices = devices!,
-            Cabin = _cabin?.Cabin!, VehicleSeat = _cabin?.Seat!, VehicleType = _cabin?.Type ?? 0, VehicleSpawnNetId = _cabin?.Spawn ?? 0 });   // ⭐ CE-4750
+            Cabin = _cabin?.Cabin!, VehicleSeat = _cabin?.Seat!, VehicleType = _cabin?.Type ?? 0, VehicleSpawnNetId = _cabin?.Spawn ?? 0 };   // ⭐ CE-4750
+        _lastRequest = request;
+        writer?.Write(request);
+        return true;
+    }
+
+    [Fdp.Core.SessionState("this station's join flow: the request last sent, so a retry (a kiosk that lost the answer) repeats it with the SAME RequestId")]
+    private DeployRequestTopic? _lastRequest;
+
+    /// <summary>
+    /// ⭐ backend (CE-4732 TST-7, scenario <c>tr-checkin-retry</c>) — sends the request in flight AGAIN with the same <c>RequestId</c>, as a client retrying after a lost answer does. Only while Requesting
+    /// (the answer has not come); the server repeats its first answer and spawns nothing. False otherwise.
+    /// </summary>
+    public bool Resend()
+    {
+        if (State != DeployFlowState.Requesting || _lastRequest is not { } r) return false;
+        _wire.RequestWriter?.Write(r);
         return true;
     }
 
