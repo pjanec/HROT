@@ -10,7 +10,7 @@ related-designs:
 -->
 # HANDOFF coordinator → ui: MARKSMANSHIP, what the trainee SEES — the debrief, the 3-D targets, the shot gizmo, watch replay
 
-**Dispatched at:** the `coordinator` commit that adds this file. ⭐ Your scope is FROZEN at that sha; documents that change after it are FYI only. A later change that INVALIDATES an item ⇒ stop that item and report it (R-106: never the batch).
+**Dispatched at:** `85ba2f638e` on `coordinator`. ⭐ Your scope is FROZEN at that sha; documents that change after it are FYI only. A later change that INVALIDATES an item ⇒ stop that item and report it (R-106: never the batch).
 
 🔒 **User, `2026-12-02`:** *"i am lifting the block, we can implement it now"* · *"don't forget to specify scenarios that are proving that the stuff in the tracked items is working. It needs to be the success condition"* · *"now please write handoffs to different lanes"*.
 

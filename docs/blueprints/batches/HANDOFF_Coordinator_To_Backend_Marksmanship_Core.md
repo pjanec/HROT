@@ -11,7 +11,7 @@ related-designs:
 -->
 # HANDOFF coordinator → backend: MARKSMANSHIP, the simulation core — the scoring face, the shot record, the test aim, pop-ups, and the sight as a view source
 
-**Dispatched at:** the `coordinator` commit that adds this file. ⭐ Your scope is FROZEN at that sha; documents that change after it are FYI only. A later change that INVALIDATES an item ⇒ stop that item and report it (R-106: never the batch).
+**Dispatched at:** `85ba2f638e` on `coordinator`. ⭐ Your scope is FROZEN at that sha; documents that change after it are FYI only. A later change that INVALIDATES an item ⇒ stop that item and report it (R-106: never the batch).
 
 🔒 **User, `2026-12-02`:** *"i am lifting the block, we can implement it now"* · *"please turn these into tracked items"* · *"don't forget to specify scenarios that are proving that the stuff in the tracked items is working. It needs to be the success condition"* · *"now please write handoffs to different lanes"*.
 
