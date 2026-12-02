@@ -93,7 +93,7 @@ namespace Fdp.Toolkit.Combat
 
         /// <summary>
         /// ⭐ <c>CE-3254</c> (BR-9, DA-13) — is <paramref name="man"/> looking through a SCOPE: AIMED (<see cref="WeaponPostureKind.Aimed"/>) with
-        /// an own mount (<see cref="WeaponPosture.ActiveMount"/> &lt; 32) whose <see cref="WeaponMountDto.ScopeMagnification"/> &gt; 1 — the binocular
+        /// an own mount (<see cref="WeaponPosture.ActiveMount"/> &lt; 32, or ⭐ B-5 a controlled weapon's mount 0) whose <see cref="WeaponMountDto.ScopeMagnification"/> &gt; 1 — the binocular
         /// rule on a weapon: <paramref name="magnification"/> and <paramref name="fovDegrees"/> are what <c>VisualPerception.Optics</c> and the
         /// identification read. Lowered (Ready, Idle) he looks with his naked eye.
         /// </summary>
@@ -103,8 +103,13 @@ namespace Fdp.Toolkit.Combat
             if (view is not EntityRepository world || !world.IsComponentTypeRegistered<WeaponPosture>()
                 || !world.IsAlive(man) || !world.HasComponent<WeaponPosture>(man)) return false;
             ref readonly var posture = ref world.GetComponentRO<WeaponPosture>(man);
-            if (posture.Kind != WeaponPostureKind.Aimed || posture.ActiveMount >= 32) return false;
-            if (CombatTkb.MountOf(world, man, posture.ActiveMount) is not { ScopeMagnification: > 1f } mount) return false;
+            if (posture.Kind != WeaponPostureKind.Aimed) return false;
+            // ⭐ B-5 (CE-4786, SD-S8 S8-7) — a CONTROLLED index (32 + k: a weapon he carries or mans, training §22) is that weapon's mount 0, as FpsZoom.PlatformOf reads it:
+            //   the sim's magnified sight and the view agree for a trainee with a carried scoped weapon
+            Entity platform = man; int mountIndex = posture.ActiveMount;
+            if (WeaponSystems.IsControlledIndex(posture.ActiveMount)) { platform = WeaponSystems.ControlledAt(world, man, posture.ActiveMount); mountIndex = 0; if (platform.IsNull) return false; }
+            else if (posture.ActiveMount >= 32) return false;
+            if (CombatTkb.MountOf(world, platform, mountIndex) is not { ScopeMagnification: > 1f } mount) return false;
             magnification = mount.ScopeMagnification;
             fovDegrees = mount.ScopeFovDegrees > 0f ? mount.ScopeFovDegrees : ScopeFallbackFovDegrees;
             return true;

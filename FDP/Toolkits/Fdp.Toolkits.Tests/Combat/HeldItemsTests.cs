@@ -183,6 +183,41 @@ namespace Fdp.Toolkit.Tests.Combat
         }
 
         /// <summary>
+        /// ⭐ B-5 (CE-4786; DESIGN_Simulated_Devices §3v-B S8-7) — <see cref="HeldItems.ScopeUp"/> also answers for a CARRIED weapon: an Aimed man whose active mount is a controlled index (32 + k) is "scoped" when THAT weapon's mount 0 carries a scope —
+        /// a §22 trainee's scoped replica rifle in his hands, which his own (empty) mount list never showed.
+        /// 🔴 Red-proof (compiles): the controlled-index branch dropped (back to <c>ActiveMount &gt;= 32 ⇒ false</c>) ⇒ the first assertion goes red.
+        /// </summary>
+        [Fact]
+        public void B5_AScopedCarriedWeapon_IsScopedWhenItsControllerAimsIt()
+        {
+            var repo = _world.Repo;
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.CarrierSeats>();
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.CarrierStations>();
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.PersonCarrier>();
+            repo.RegisterComponent<WeaponSystemParams>();
+            var man = Man(PhoneCivType, Vector3.Zero, civilian: false);                    // a man with no mount of his own
+            repo.AddComponent(man, Fdp.Toolkit.Behavior.Translators.CarrierTkbTranslator.Seats(CarrierDefDto.PersonCarrier()));
+            repo.AddComponent(man, new Fdp.Toolkit.Behavior.Components.CarrierStations { StationMask = 1 << 1, FiringMask = 1 << 1 });   // seat 1: the carry station, a firing seat
+            repo.AddComponent(man, new Fdp.Toolkit.Behavior.Components.PersonCarrier());
+            repo.AddComponent(man, new Fdp.Toolkit.Behavior.Components.PassengerBuffer());
+            var rifle = Man(SniperType, Vector3.Zero, civilian: false, weapon: true);      // a scoped x4 mount 0
+            repo.AddComponent(rifle, new WeaponSystemParams { FireWhileCarried = 1 });
+            Fdp.Toolkit.Behavior.Embarkation.Board(repo, rifle, man, seat: 1);             // carried in his hands
+            { ref var buf = ref repo.GetComponentRW<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(man); buf.Passengers[1] = rifle; buf.Count = 2; }
+
+            Assert.Equal(rifle, WeaponSystems.ControlledAt(repo, man, WeaponSystems.ControlledMountBase));
+            repo.GetComponentRW<WeaponPosture>(man).Kind = WeaponPostureKind.Aimed;
+            repo.GetComponentRW<WeaponPosture>(man).ActiveMount = (byte)WeaponSystems.ControlledMountBase;
+            Assert.True(HeldItems.ScopeUp(repo, man, out float magnification, out _));
+            Assert.Equal(4f, magnification);
+
+            repo.GetComponentRW<WeaponPosture>(man).Kind = WeaponPostureKind.Ready;       // not aimed: not scoped
+            Assert.False(HeldItems.ScopeUp(repo, man, out _, out _));
+        }
+
+        /// <summary>
         /// ⭐ HI-5 — a phone in his hand is a small thing an observer SEES: far off (100 m, beyond the 45 m a 15 cm object is identified at) he
         /// reads Unidentified, near (10 m) Nothing — never lethal; in his pocket, Nothing at any range. ✅ Red-proof: <c>Judge</c> without the
         /// held item ⇒ Nothing at 100 m ⇒ red.

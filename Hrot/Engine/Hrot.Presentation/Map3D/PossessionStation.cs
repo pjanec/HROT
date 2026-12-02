@@ -258,6 +258,7 @@ namespace Hrot.UI.Common.Map3D
             }
             else if (_driver == null && (w is null || CabinMan(w).IsNull)) _operateDismissed = Entity.Null;
             RefreshSources(w);   // ⭐ S1d-3 — the devices he operates now (a dropped one leaves the cycle and the view)
+            if (ViewLayer is { } sourceLayer) sourceLayer.BoundSource = Source.ScopeKey;   // ⭐ B-5 (S8-2) — the layer keeps the run of the CURRENT source (a device's, the weapon's, the aircraft's), every frame
             if (Operating && !_operateBound && _sourceCount > 0) { Bind(_sources[0]); _operateBound = true; }   // ⭐ CE-4771 — bound at once to his seat's device
             if (_driver == null && _softLeft && !handing && Fall == null) RestoreView();   // a hand-over that came to nothing
             if (Fall != null && w is not null) Fall.Step(w, dt);
@@ -404,6 +405,44 @@ namespace Hrot.UI.Common.Map3D
         /// it has none (the plain eye — the weapon zoom or the map's own).</summary>
         public float BoundFovDegrees => _world() is { } w && !BoundDevice.IsNull ? Fdp.Toolkit.Behavior.Devices.DeviceOptics.FovOf(w, BoundDevice) : 0f;
 
+        /// <summary>
+        /// ⭐⭐ B-5 (CE-4786; DESIGN_Simulated_Devices §3v-B S8-1) — what the view shows NOW, by ONE rule: a bound device wins; aimed (RMB) with the camera at the eyes (the wheel fully in: not over the shoulder) ⇒ the selected weapon's platform
+        /// (<see cref="FpsZoom.PlatformOf"/>) — the sight DEVICE he operates on it when it has one (D-67), else its <see cref="ViewSourceKind.WeaponSight"/>; a possessed fixed-wing aircraft ⇒ <see cref="ViewSourceKind.Cockpit"/> (⚠ whatever the camera:
+        /// today's fighter HUD was always drawn); else the eye. Releasing RMB returns by the same rule. Computed per frame, no storage: a pure read of the station's own state and the world.
+        /// </summary>
+        public ViewSource Source
+        {
+            get
+            {
+                if (_world() is not { } w) return ViewSource.Eye;
+                if (!BoundDevice.IsNull) return new ViewSource(ViewSourceKind.Device, BoundDevice, 0, BoundSource);
+                if (_driver == null) return ViewSource.Eye;
+                if (_driver.Zooming && !OverShoulder && w.IsAlive(_driver.Unit))
+                {
+                    var (platform, mount) = FpsZoom.PlatformOf(w, _driver.Unit, _driver.Mount);
+                    if (!platform.IsNull && w.IsAlive(platform))
+                    {
+                        for (int i = 0; i < _sourceCount; i++)
+                            if (Fdp.Toolkit.Behavior.Devices.DeviceViews.TryTarget(w, _sources[i], out var target, out var mode, out _)
+                                && mode == Fdp.Toolkit.Behavior.Devices.DeviceViewMode.WeaponSight && target == platform)
+                                return new ViewSource(ViewSourceKind.Device, _sources[i], 0, Fdp.Toolkit.Behavior.Devices.OperatedDevices.NetIdOf(w, _sources[i]));
+                        return new ViewSource(ViewSourceKind.WeaponSight, platform, mount, NetIdOf(w, platform));
+                    }
+                }
+                if (_driver.Scheme == ControlScheme.FixedWing && w.IsAlive(_driver.Unit)) return new ViewSource(ViewSourceKind.Cockpit, _driver.Unit, _driver.Mount, NetIdOf(w, _driver.Unit));
+                return ViewSource.Eye;
+            }
+        }
+
+        /// <summary>⭐ B-5 (S8-4) — the station's own crosshair / lock box / barrel ring / blocked X / spread ring are drawn only while the source is the eye (any other source draws its own HUD, D-70).</summary>
+        public bool DrawsStationReticle => Source.IsEye;
+
+        private static long NetIdOf(EntityRepository w, Entity e)
+            => w.HasSingletonManaged<NetworkEntityMap>() && w.GetSingletonManaged<NetworkEntityMap>()!.TryGetNetworkId(e, out var id) ? id : 0;
+
+        /// <summary>⭐ B-5 — the field of view of a DEVICE source (a bound one, or the sight device he aims through); 0 when the source is no device.</summary>
+        public float SourceFovDegrees => _world() is { } w && Source is { Kind: ViewSourceKind.Device } src ? Fdp.Toolkit.Behavior.Devices.DeviceOptics.FovOf(w, src.Entity) : 0f;
+
         /// <summary>The cycle strip is shown (a switch less than <see cref="SwitchStripSeconds"/> ago).</summary>
         public bool Switching => Clock < _switchUntil;
 
@@ -448,7 +487,7 @@ namespace Hrot.UI.Common.Map3D
         private void Bind(Entity device)
         {
             BoundDevice = device;
-            if (ViewLayer is { } layer) layer.BoundSource = BoundSource;
+            if (ViewLayer is { } layer) layer.BoundSource = Source.ScopeKey;
         }
 
         /// <summary>⭐ <c>CE-1214</c> (§8j T-1) — the operator jumps to <paramref name="next"/>: one possession, which also lets the unit he
@@ -471,7 +510,6 @@ namespace Hrot.UI.Common.Map3D
 
         /// <summary>The HUD: a crosshair, health, the weapons (the selected one marked, its round), the locked shot and the keys.
         /// ⭐ CE-1078 — plus a bracket on the locked target and a ring where the gun points, so the operator sees the turret catch up.</summary>
-        private readonly FighterHud _fighterHud = new();
 
         /// <summary>⭐ CE-4647 — what the fighter HUD said in the last frame (rails).</summary>
         public FighterHudModel FighterHudNow { get; private set; }
@@ -486,7 +524,8 @@ namespace Hrot.UI.Common.Map3D
             var vc = camera.ViewCentre;   // ⭐ CE-4084 — drawn where Aim picks
             int cx = (int)vc.X, cy = (int)vc.Y;
             bool device = !BoundDevice.IsNull;   // ⭐ S1d-3 — a view bound to a device shows ITS HUD (its reticle, the gizmo screen pass): no station crosshair
-            if (!device)
+            var source = Source;
+            if (DrawsStationReticle)   // ⭐ B-5 (S8-4) — the station's crosshair / lock box / barrel ring / blocked X / spread ring: ONLY for the eye; every other source draws its own HUD
             {
                 Raylib.DrawLine(cx - 10, cy, cx - 3, cy, Color.White);
                 Raylib.DrawLine(cx + 3, cy, cx + 10, cy, Color.White);
@@ -590,8 +629,8 @@ namespace Hrot.UI.Common.Map3D
             DrawPanelHover(ctx.TargetSize);   // ⭐ SD-S5v (D-123) — the virtual panel's hover frame over the HUD chip under the free cursor
             DrawWeaponBanner(ctx.TargetSize, font);   // ⭐ SD-S7 R-1 (D-197) — WEAPON / POINT, over a weapon device's view
             // ⭐ CE-4647 (AC-15 step 7; mockup air-combat-hud.svg) — a possessed FIGHTER's cues: the gun pipper, the missile cue, the radar warning, the g (the manual mouse-aim pilot; mode 8 is AI only)
-            if (_driver.Scheme == ControlScheme.FixedWing)
-                FighterHud.Draw(FighterHudNow = _fighterHud.Build(w, _driver.Unit, camera.Forward, _driver.Mount, w.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>() ? w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() : null, Fdp.Toolkit.Time.SimClock.Of(w).TotalTime), camera, font);
+            //   ⭐ B-5 (S8-6, D-69) — the HUD is the COCKPIT projector's scoped run, drawn through the gizmo screen pass (the layer keeps it while the source is Cockpit); the station keeps the model it built (FighterHudNow, the rails)
+            FighterHudNow = _driver.Scheme == ControlScheme.FixedWing ? CockpitHudProjector.ModelOf(w, _driver.Unit) : default;
             long hudT = Fdp.Presentation.WindowManager.WindowTimings.Start();   // ⭐ W-P1
             PlayerHudLayer.Draw(w, _driver.Unit, camera, size, font, HudOn, ScoreboardHeld);
             Fdp.Presentation.WindowManager.WindowTimings.Record("(HUD layer)", hudT);   // ⭐ H1 / H2 (CE-4226..4228) — the training and game HUD, the kill feed, the streak, the bounty
@@ -2072,7 +2111,7 @@ namespace Hrot.UI.Common.Map3D
         /// <para>⭐⭐ S1d-3 — ONE rule, the view's SOURCE first: a view bound to a device shows the device's field of view (its zoom step, its fixed
         /// magnification — <see cref="PossessionStation.BoundFovDegrees"/>); ⛔ CE-1219's binoculars branch (10° while the sim's binoculars were up) is
         /// gone (D-75).</para></summary>
-        public float ZoomFovDegrees => _station.BoundFovDegrees is var bound && bound > 0f ? bound
+        public float ZoomFovDegrees => _station.SourceFovDegrees is var bound && bound > 0f ? bound
             : Zooming && _world() is { } zw ? FpsZoom.FovFor(zw, Unit, Mount) : FpsZoom.NormalFovDegrees;
 
         /// <summary>

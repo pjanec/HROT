@@ -2047,4 +2047,67 @@ write("dv-sensor-switch", scenario(
     ],
 }, "D-71")
 
+
+# ── ⭐⭐ SD-S8 (CE-4786; §3v-B S8-3 / S8-6) — the WEAPON SIGHT and the COCKPIT as view sources: the HUD runs the projectors publish (world-side, judged with the `hud` cue) ──────────────
+#   dv-rifle-sight-view: a possessed rifleman — his M4A1's sight run (iron reticle, RDS / mags / MODE) under the weapon's own net id.
+ents = observer_with(RIFLE_BLOCK + 1, RIFLE_KIT, at=(RX, RY), body=TRAINEE_BODY)
+write("dv-rifle-sight-view", scenario(
+    "dv-rifle-sight-view",
+    "Simulated devices SD-S8 (CE-4786; §3v-B S8-3). A scripted trainee possesses a rifleman (the unarmed trainee body, TKB 2017) who carries an M4A1 (625) in his hands and a rifle device in his kit. "
+    "The weapon-sight projector publishes, for the possessed man, the HUD run of the weapon he aims with: an IRON reticle, the rounds in the magazine (RDS), the magazines left and the fire MODE.",
+    "(1) the M4A1's run exists (several primitives) once he is possessed; (2) it says SIGHT with IRON (no scope on this rifle); (3) it carries the RDS and MODE labels; (4) the run is the WEAPON's, not the station's: "
+    "with no view bound, the station view (station:1) shows no sight text. Fail: no run, a SCOPE label on an iron rifle, or no rounds / mode.",
+    ents), {
+    "runFor": 6, "golden": {"every": 2},
+    "do": [{"name": "possessed", "at": 0.5, "possess": {"who": "Observer", "station": 1}}],
+    "expect": [
+        {"name": "the M4A1 publishes its sight run", "on": "hud", "source": "M4A1", "count": [">=", 8], "after": "possessed+0.5"},
+        {"name": "the run names the weapon's IRON sight", "on": "hud", "source": "M4A1", "text": ["contains", "IRON"], "after": "possessed+0.5"},
+        {"name": "the run carries RDS", "on": "hud", "source": "M4A1", "text": ["==", "RDS"], "after": "possessed+0.5"},
+        {"name": "the run carries MODE", "on": "hud", "source": "M4A1", "text": ["==", "MODE"], "after": "possessed+0.5"},
+        {"name": "never a SCOPE label on an iron rifle", "never": {"on": "hud", "source": "M4A1", "text": ["contains", "SCOPE"]}, "after": "possessed"},
+        {"name": "the station view (no view bound) shows no sight text", "never": {"on": "hud", "source": "station:1", "text": ["contains", "IRON"]}, "after": "possessed"},
+    ]}, "SD-S8")
+
+#   dv-sight-device-view: a launcher with its sight DEVICE — the bound view shows the DEVICE's run, never the weapon's sight run (a bound device wins, S8-1).
+write("dv-sight-device-view", scenario(
+    "dv-sight-device-view",
+    "Simulated devices SD-S8 (CE-4786; §3v-B S8-1 / S8-3). The dv-sight-procedure world (a TOW tripod with a SIGHT UNIT, TKB 619, ONE round); the trainee possesses the Gunner, binds his view to the unit and powers it.",
+    "(1) the view bound to the unit shows the DEVICE's run (SELF-TEST after POWER); (2) while it is bound the view never shows the weapon-sight run (no SIGHT: text) - a bound device wins. "
+    "Fail: the weapon-sight label in the device's view.",
+    sight_world(9, 1)), {
+    "runFor": 6, "golden": {"every": 3},
+    "do": [
+        {"name": "possessed", "at": 0.5, "possess": {"who": "Gunner", "station": 1}},
+        {"name": "viewed", "at": 1.0, "view": {"station": 1, "source": "Launcher sight unit"}},
+        {"name": "aimed", "at": 1.2, "control": {"aim": "Target"}},
+        press("power", 2.0, "POWER"),
+    ],
+    "expect": [
+        {"name": "the device's HUD shows the self-test", "on": "hud", "source": "station:1", "text": ["==", "SELF-TEST"], "after": "power+0.5"},
+        {"name": "the view never shows the weapon-sight run", "never": {"on": "hud", "source": "station:1", "text": ["contains", "SIGHT:"]}, "after": "viewed"},
+    ]}, "SD-S8")
+
+#   dv-cockpit-view: a possessed F-16 — the cockpit run (g read-out, SEARCH cue) under the aircraft's own net id.
+AIR_F16, AIR_MIG = 401, 409
+jv = guid(90, 1)
+def _jet(name, tkb, x, force):
+    return {"SimTransform": {"Position": [x, 0, 2200], "Rotation": [0, 0, 0, 1]}, "SimVelocity": {"Linear": [0, 0, 0]},
+            "TkbIdentity": {"TkbType": tkb}, "EntityInfo": {"Name": name, "ForceId": force}, "Health": {"Current": 400, "Max": 400}}
+cock = scenario(
+    "dv-cockpit-view",
+    "Simulated devices SD-S8 (CE-4786; §3v-B S8-6). A scripted trainee possesses an F-16 ('Viper', TKB 401) flying level. "
+    "The cockpit projector publishes the fighter HUD as the aircraft's HUD run (the g read-out; the missile cue with a missile mount selected).",
+    "(1) the Viper publishes a cockpit run (several primitives); (2) it carries the g read-out (the g tag). The missile cue needs a missile mount selected, which this headless station does not do - it is proven by the FighterHud rails. "
+    "Fail: no run, no g.",
+    {jv: _jet("Viper", AIR_F16, 0, "Friend")})
+cock["header"]["terrainName"] = "air-range"
+write("dv-cockpit-view", cock, {
+    "runFor": 6, "golden": {"every": 3},
+    "do": [{"name": "possessed", "at": 0.5, "possess": {"who": "Viper", "station": 1}}],
+    "expect": [
+        {"name": "the Viper publishes its cockpit run", "on": "hud", "source": "Viper", "count": [">=", 3], "after": "possessed+0.5"},
+        {"name": "the run carries the g read-out", "on": "hud", "source": "Viper", "text": ["contains", "G  "], "after": "possessed+0.5"},
+    ]}, "SD-S8")
+
 print("wrote", sorted(os.listdir(ROOT)))
