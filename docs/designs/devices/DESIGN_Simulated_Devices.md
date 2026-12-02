@@ -3829,6 +3829,19 @@ shoulder + RMB ⇒ `Eye` (zoom only) · **`dv-sight-device-view`**: a launcher w
 aimed · **`dv-cockpit-view`**: a possessed fighter ⇒ the cockpit run (`hud` cue on the aircraft), `FighterHudNow` rail unchanged · the frame rail against panels 34 /
 35 of the mockup · 0 B per steady frame for both projectors and the `Source` rule.
 
+**✅ AS BUILT `2026-12-02` (`c15ad33b7`, CE-4786)** — as designed (`ViewSource`, `PossessionStation.Source` + `DrawsStationReticle`, `WeaponSightHudProjector`,
+`CockpitHudProjector`, `HeldItems.ScopeUp` for 32 + k); rails `PossessionStationTests.B5_*`, `SightHudProjectorTests` (0 B, cs-CZ), `SightHudFrameRail` (xvfb);
+the three scenarios pass, STATE EQUAL at 1 / 4 / 8 threads under the parallel env; 28 of 29 device-HUD scenarios unmoved, `dv-lock-lost` red AT BASE
+`a71aa6c81` (CE-3508). The real frames of panels 34 / 35 match the mockup (reviewed). Deviations: ⚠ **the projectors run on EVERY host** — a `[GizmoProjector]`
+is discovered everywhere, so R4-4's "station only" is not possible; the run is published where the data is replicated, which is what the headless cue needs ·
+**the MODE text** — `FireModeLine` reads station-only state, so the projector shows the rifle device's `WeaponDeviceAim.Mode` (SAFE / SINGLE / AUTO), else the
+operator's `FirePref` (SIGHT / LOCK) · **`Cockpit` whenever the possessed scheme is FixedWing** (today's fighter HUD was always drawn), not only in first person ·
+`FighterHud.Draw` (Raylib) is KEPT for `FighterHudRail`'s real-frame test; the station no longer calls it; `FighterHudNow` = `CockpitHudProjector.ModelOf` ·
+⚠ **`FpsZoom.PlatformOf` slot 0 follows `WeaponSystems.PrimaryMount`** — a hands-only man (a §22 trainee) zooms, sights and gets his HUD from the weapon he carries
+(his `FovFor` changes) · `dv-cockpit-view` judges the g tag only (no missile mount selected headless; the cue is the FighterHud rails'), the Viper flies alone (a
+second free jet made the golden jitter) · the source label reads `SIGHT: <type> IRON` without the mockup's eye glyph and separators (cosmetic) · a seated TOW gunner's
+sight HUD resolves through `ControllerOf` — not rail-tested.
+
 ## 3w. ⭐ The third independent review (backend lane, `2026-11-27`) — 2 blocking, 8 important, 5 minor; leans applied (rev 9)
 
 🔒 User: *"pls try to apply the review results to the design"*. The leans below are folded into §2, §3t, §5, §5a, §6 and §9 in this commit;
