@@ -311,6 +311,42 @@ The picture class is shared by the 3-D quad and the debrief, so the two cannot s
 **The proof:** `mk-targets-placed` (windowed `ui` rows: each type placed from Add Entity ▸ Targets ⇒ one entity per type, its face texture loaded) ·
 frame rails per mockup (`marksmanship-debrief.svg` T9 / T10 for the face, the stand) under `xvfb-run -a`.
 
+### 5c. U-4 — WATCH REPLAY from the debrief, AS TO BE BUILT *(ui, CE-4808, `2026-12-02`; T-45; trainee design §19a.1b left it disabled)*
+
+**INVENTORY (§5c):**
+- grep:
+  - The ONE review entry: `ITimeTransportFacade.EnterReview(at)` / `ExitReview()` / `Seek(t)` / `Mode` (`Hrot.Presentation/Facades/ITimeTransportFacade.cs:69-80`; ⭐ a DAR always has an explicit start, CE-4100 ③), implemented by `ClusterTimeTransportAdapter` (`:229`) over `ClusterReplayControls`. The editor holds one, `EditorSubsystem._timeTransport` (`:581`).
+  - The flow is DEAF while the world shows a recording (CE-4746 B-1, `TrainingFlow.Tick`), so it waits in `Debriefing` during a review.
+  - The run's recording file is known to the flow (`TrainingFlowEnv.RecordingFile`, `EditorSubsystem.cs:500`).
+- Coverage could not be checked.
+
+```mermaid
+sequenceDiagram
+  participant P as T6 page (TrainingStationScreens)
+  participant S as ITrainingStation (EditorTrainingStation)
+  participant T as ITimeTransportFacade (the editor's)
+  participant F as TrainingFlow (Debriefing, deaf in the review)
+  P->>S: WatchReplay(at)  — the run's start, or a shot's FiredAt − 2 s (U-2)
+  S->>T: EnterReview(at)
+  Note over F: the world shows the recording ⇒ the flow is deaf, stays Debriefing
+  Note over P: Mode == Review ⇒ the station page yields: the 3-D view + the review's own UI (and the AimedShotGizmo, U-3)
+  P->>S: BackToDebrief()
+  S->>T: ExitReview()
+  Note over P: Mode == Live ⇒ the T6 page returns where it was (the controller remembers, §5a)
+```
+*What the picture shows that the prose hid:* the station never builds a replay of its own (T-45: the cluster's DAR). The flow does not move during the review
+because it is deaf to recordings, so the debrief is still there when the review ends.
+
+| # | decision | why |
+|---|---|---|
+| U4-1 | ⭐ the port gains `bool CanWatchReplay`, `string? WatchReplay(double at)`, `string? BackToDebrief()` and `bool InReview`; the editor adapter is given the editor's `ITimeTransportFacade` (passed where the station is built, never looked up) | the silent-default rule: the caller that HAS the transport passes it |
+| U4-2 | ⭐ `CanWatchReplay` = the run was recorded (the flow's recording file is non-empty) and the transport is not already reviewing; otherwise the button stays disabled with its reason | the T6 tooltip names the reason |
+| U4-3 | ⭐ while `InReview` the T6 page does not draw; a small "Back to the debrief" bar is drawn instead (the review's own transport is unchanged, R-4151) | the mockup draws the review as the normal DAR |
+| U4-4 | ⭐ the run-level "Watch replay" (from the run's start) is built NOW on the navigation step; the shot-level entry (shot n ⇒ `FiredAt − 2 s`) is added by U-2 when `AimedShot` exists | not blocked by H-1 |
+
+**The proof:** `tr-mk-watch-replay` once M-2 exists (H-3); NOW a navigation scenario `tr-watch-replay` (windowed: run N-1, give up, T6 Watch replay ⇒
+the transport is in Review at the run's start ± 1 frame; Back to the debrief ⇒ Live again and T6 shown). Frame rail: T6 in review draws the bar only.
+
 ## 6. Questions
 
 | # | question | lean |
