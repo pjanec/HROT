@@ -1,0 +1,64 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: the PAIR course (CE-4746 B-7): ONE 'Members' MemberEvaluation (members: site) over macros/test/tr-pair-steps - it inserts the evaluation for every trainee standing at the SITE the course was started at, each inserted at his position, heading 0 (no at: self, so his area is not turned by the way he faces). Judge: see scenario tr-episode-verdict-per-trainee.",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "subject",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      }
+    ],
+    "training": {
+      "scope": "episode",
+      "schemaVersion": 1,
+      "version": 1,
+      "area": "navigation",
+      "level": 1,
+      "kind": "training"
+    }
+  },
+  "entities": {
+    "f10d0000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Members",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Members"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Site members",
+            "parent": "^parent"
+          },
+          "library": "macros/test/tr-pair-steps",
+          "members": "site"
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

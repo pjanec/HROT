@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "ep-pair",
+  "version": 1,
+  "name": "Pair verdict (episode step)",
+  "recommend": {
+    "policy": "in-order",
+    "rehearsalWhen": "ready",
+    "maxSuggestions": 3,
+    "staleDays": 21
+  },
+  "guided": false,
+  "parts": [
+    {
+      "id": "p1",
+      "name": "Level 1",
+      "unlock": {
+        "always": true
+      },
+      "steps": [
+        {
+          "id": "E-1",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "test/tr-episode-pair-course",
+            "host": "tests/tr-episode-pair",
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
+        }
+      ]
+    }
+  ]
+}
