@@ -1,5 +1,5 @@
 <!--STATUS
-state: LIVE — idle, waiting for a handoff (queue 3 done)
+state: LIVE — running HANDOFF_Coordinator_To_UI_Marksmanship_Views.md under PROTOCOL_Autonomous_Lanes.md
 updated: 2026-12-02
 current-answer: §1
 -->
@@ -9,12 +9,19 @@ current-answer: §1
 self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, into session_01LUo7ZUvjqJtXwv1B39x11y) — created 2026-12-01 21:15 (the 2026-11-18 one no longer exists); KEPT (R-4292).
 
 ## 1. Now
-idle — waiting for a handoff (`2026-12-02`). Queue 3 is DONE: CE-11086, CE-4754, CE-4755 — report
-[NOTE_Ui_To_Coordinator_Training_Station_Screens_Done.md](NOTE_Ui_To_Coordinator_Training_Station_Screens_Done.md). Checked every lane for new
-`To_Ui` work: only `NOTE_IgClient_To_Ui_Breach_Cause.md` (2026-11-25), ALREADY answered (CE-11054,
-`NOTE_Ui_To_IgClient_Breach_Cause_And_World_Place.md`). The self-wake-up stays (R-4292).
+IN PROGRESS: [HANDOFF_Coordinator_To_UI_Marksmanship_Views.md](HANDOFF_Coordinator_To_UI_Marksmanship_Views.md) (dispatched `85ba2f638e`, taken
+`2026-12-02 08:20`, scope FROZEN at that sha) — U-1 CE-4806 (targets in 3-D) → U-3 CE-4807 + U-2 CE-4805 (need backend H-1, coordinator H-3) → U-4 CE-4808.
 
-⭐ **Sonnet worker** (CLAUDE.md SONNET DELEGATION): agent id `afbef756cab1826e0`, warm, idle — reuse it by SendMessage for the next build task.
+⭐ **Sonnet worker** (CLAUDE.md SONNET DELEGATION): agent id `afbef756cab1826e0`, warm — reused by SendMessage. One build at a time.
+
+### Queue 4 — HANDOFF_Coordinator_To_UI_Marksmanship_Views.md
+
+| row | state | sha | rail | scenario |
+|---|---|---|---|---|
+| U-1 CE-4806 the targets in 3-D, face texture, Add Entity ▸ Targets, thumbnails | IN PROGRESS | | | `mk-targets-placed` |
+| U-3 CE-4807 AimedShotGizmo (hidden live, shown in review) | TODO — needs H-1 (backend B-3) | | | `mk-gizmo-visibility` |
+| U-2 CE-4805 the marksmanship debrief (controller + body in T6) | TODO — needs H-1 + H-3 | | | `tr-mk-debrief`, `tr-mk-debrief-holes` |
+| U-4 CE-4808 Watch replay from the debrief | TODO | | | `tr-mk-watch-replay` |
 
 ### Queue 3 — 2026-12-01 overnight (HANDOFF_Coordinator_To_UI_Training_Station_Screens.md + the unreal-ig thermal handoff)
 
