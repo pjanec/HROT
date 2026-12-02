@@ -1,5 +1,5 @@
 <!--STATUS
-state: LIVE · updated: 2026-11-29 · current-answer: §1
+state: LIVE · updated: 2026-12-02 · current-answer: §1
 related-designs:
   - ../../designs/training/PLAN_Training_Build.md — the plan this queue follows (coordinator: stages 1–4, 7, the 9 host + web app)
   - ../RESUME_Coordinator_Training_Build.md — the lane's resume doc (what is built, how the worker is used)
@@ -11,6 +11,11 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-02` — MARKSMANSHIP DISPATCHED** (user: *"i am lifting the block"* · *"now please write handoffs to different lanes"*; plan stage 10):
+- → **backend** [HANDOFF_Coordinator_To_Backend_Marksmanship_Core.md](HANDOFF_Coordinator_To_Backend_Marksmanship_Core.md): CE-4801 test aim · CE-4798 scoring face · CE-4799 `AimedShot` · CE-4802 pop-ups · CE-4786 SD-S8 sight / cockpit view sources.
+- → **ui** [HANDOFF_Coordinator_To_UI_Marksmanship_Views.md](HANDOFF_Coordinator_To_UI_Marksmanship_Views.md): CE-4806 3-D targets · CE-4805 debrief · CE-4807 shot gizmo · CE-4808 watch replay.
+- **coordinator's own queue for it, in order:** CE-4741 (the episode payload: macro, site, args; two-step stop) → CE-4800 measures (after backend's H-1) → CE-4803 courses as episodes (⇒ H-2 to backend) → CE-4804 M-1…M-6 + the plan (⇒ H-3 to ui). Not dispatched: CE-4809 engagement, CE-4810 later courses.
+- ⚠ the CE-4745 / CE-4746 / CE-4794 items below stay queued AHEAD of these unless the user reorders.
 ⏸ **PAUSED `2026-12-01 ~10:30` (user: *"pls pause once you are in a safe state"*).** Tree clean, everything pushed.
 - **CE-4745** (death / respawn / re-check-in, R-4308) — BUILT as WIP: `76e912187d` + `2373844700` + `a195e02372`. Three scenarios pass; rails red-proved; SimHost 194/194 and editor groups 1–2 pass plain + parallel env.
   ⏳ **To resume — gates not yet run on the committed tree:** (editor flow groups 1–3 + `TheTrainingSeatsTests` PASS plain + parallel env — 6/10/15) ② `scripts/scenario-regression.sh` on the 3 new + every `tr-episode-*` / `tr-checkin-*` / `tr-checkout-*`; ③ the full Training.Tests; ④ `stepped-hash.py --verify tr-episode-death-continue --threads 1,1` (may differ until CE-4794 ②).
