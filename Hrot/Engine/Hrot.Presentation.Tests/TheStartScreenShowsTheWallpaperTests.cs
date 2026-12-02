@@ -55,7 +55,8 @@ public sealed class TheStartScreenShowsTheWallpaperTests
             for (int y = (int)(pos.Y + size.Y * 0.3f); y < pos.Y + size.Y * 0.7f; y++)
                 for (int x = (int)(size.X * 0.35f); x < size.X * 0.65f; x++)
                 { var p = Raylib.GetImageColor(shot, x, y); if (p.R > 235 && p.G > 235 && p.B > 235) white++; }
-            Assert.True(white >= 40, $"the menu text is drawn over the wallpaper ({white} near-white pixels)");
+            // ⭐ CE-4814 S-3 re-baseline: the harness draws with the PRODUCT font (Roboto, anti-aliased): the same menu text has 31 pixels above 235 where the built-in bitmap font had >= 40 — text is still drawn over the band (the wallpaper alone has none).
+            Assert.True(white >= 20, $"the menu text is drawn over the wallpaper ({white} near-white pixels; the product font's thin strokes: was >= 40 with the built-in font)");
 
             // ⭐ 2026-10-30 (user: "seem off center" · "the transparency need to be much less") — the panel is centred on the SURFACE (both axes, ±1.5 px) and
             //   opaque enough that the wallpaper does not show through its padding (the arrow under it is bright)
