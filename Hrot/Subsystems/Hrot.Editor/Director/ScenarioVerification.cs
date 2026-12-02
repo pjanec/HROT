@@ -368,6 +368,8 @@ namespace Hrot.Editor.Director
                     return Lasted(c, -1, BunchedHolds(c)) ? _rel : null;
                 case "hud":
                     return Lasted(c, -1, HudHolds(c)) ? _rel : null;   // ⭐ S1e-2
+                case "face":
+                    return Lasted(c, -1, c.Path is { } fp && FaceCue.TryParse(fp, out int faceType) && Compare(JsonValue.Create(Hrot.UI.Common.Map3D.TargetFacePictures.Loaded(faceType)), c.Op, c.Value)) ? _rel : null;   // ⭐ U-1c
                 case "training":
                     return Lasted(c, -1, TrainingHolds(c)) ? _rel : null;   // ⭐ CE-4723 part 1 (TG-3) — a value read through the training service
                 default:

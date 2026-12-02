@@ -95,7 +95,7 @@ namespace Hrot.Editor.Director
         /// <summary>The cues a check may use: the take's nine, <c>field</c> and ⭐ <c>knowledge</c> (CE-4624 — what a side knows of a minefield:
         /// <c>"is": "Marked"</c>, or a cell state — <c>Suspected</c> / <c>KnownClear</c> / <c>KnownMined</c> / <c>Unknown</c> — counted and compared by
         /// <c>op</c> / <c>value</c>, default <c>&gt;= 1</c>).</summary>
-        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading" }).ToArray();
+        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading", "face" }).ToArray();
         /// <summary>⭐ <c>CE-4672</c> <c>cover</c>: <c>in</c> — a cover point (the terrain's cover database) within <see cref="M"/> of the unit; <c>open</c> — none.</summary>
         public static readonly IReadOnlyList<string> CoverStates = new[] { "in", "open" };
 
@@ -305,13 +305,14 @@ namespace Hrot.Editor.Director
     /// <summary>
     /// ⭐ CE-1996 / TI-4 (DESIGN_Simulated_User_Input §8 / §11) — a <c>ui</c> do-row: exactly one of
     /// <c>{"hud":"POWER"}</c> (click the bound device's HUD button by name) · <c>{"hudKey":"POWER"}</c> (its hotkey) · <c>{"key":"B"}</c> (a key press on the window) ·
-    /// <c>{"click":{"x":…,"y":…}}</c> (a click on the map, window pixels) · <c>{"menu":{"who":"Observer","item":"Possess (FPS)"}}</c> (the unit's own map menu) ·
+    /// <c>{"click":{"x":…,"y":…}}</c> (a click on the map, window pixels) · ⭐ U-1c <c>{"mapClick":{"at":[x,y(,z)],"button":"left"|"right"}}</c> (a click at a WORLD point: the map camera's own
+    /// <c>WorldToScreen</c> gives the pixel; refused when the point is off screen or a panel covers it) · ⭐ U-1c <c>{"mapView":"3d"|"2d"}</c> (View ▸ 2-D / 3-D Map) · <c>{"menu":{"who":"Observer","item":"Possess (FPS)"}}</c> (the unit's own map menu) ·
     /// <c>{"imgui":"Window/Label"}</c> (an ImGui widget by its ID path; ⭐ with <c>"type":"text"</c> and optionally <c>"enter":true</c> the text is TYPED into that field — the <c>/ui/imgui/type</c> route's code) · ⭐ SD-S7 R-1: <c>{"button":"left"}</c> (a click of that mouse button where the pointer IS — a
     /// person's LMB without guessing window pixels; the weapon device's trigger in the station's WEAPON mode).
     /// </summary>
     public sealed record UiAction
     {
-        /// <summary><c>hud</c> · <c>hudKey</c> · <c>key</c> · <c>click</c> · <c>button</c> · <c>menu</c> · <c>imgui</c>.</summary>
+        /// <summary><c>hud</c> · <c>hudKey</c> · <c>key</c> · <c>click</c> · <c>mapClick</c> · <c>button</c> · <c>menu</c> · <c>imgui</c>.</summary>
         public string Kind { get; init; } = "";
         /// <summary>The element, key, ImGui path or menu item.</summary>
         public string Value { get; init; } = "";
@@ -324,7 +325,17 @@ namespace Hrot.Editor.Director
         /// <summary><c>click</c>: window pixels.</summary>
         public float X { get; init; }
         public float Y { get; init; }
+        /// <summary>⭐ U-1c <c>mapView</c> object form: the 3-D camera pose to show (look-at point, distance in metres, pitch and yaw in degrees — null ⇒ 35° down, north up). Null ⇒ the row is the <c>"3d"</c> / <c>"2d"</c> switch (<see cref="Value"/>).</summary>
+        public MapViewPose? Pose { get; init; }
+        /// <summary>⭐ U-1c <c>mapClick</c>: the WORLD point (x, y) and, optionally, its height; the mouse button (<c>left</c> / <c>right</c>).</summary>
+        public float WorldX { get; init; }
+        public float WorldY { get; init; }
+        public float? WorldZ { get; init; }
+        public string MapButton { get; init; } = "left";
     }
+
+    /// <summary>⭐ U-1c — the 3-D map camera a <c>mapView</c> row shows: <see cref="LookAt"/> (x, y, z — the ground height by default 0), <see cref="Distance"/> m from it, <see cref="PitchDeg"/> (negative = looking down) and <see cref="YawDeg"/> (null ⇒ north up).</summary>
+    public sealed record MapViewPose(float X, float Y, float Z, float Distance, float PitchDeg, float? YawDeg);
 
     /// <summary>⭐ CE-4767 (DESIGN_Scenario_Regression §18 ED-2) — an <c>episode</c> do-row: <c>start</c> (a <c>course</c> macro at the <c>RefKey</c> place <c>at</c>, or a <c>scenario</c>) or <c>stop</c>
     /// (<c>keep</c>: close and judge, remove nothing). The scenario NAMES the episode; its <see cref="EpisodeIdOf"/> is derived, so a re-run gets the same id.</summary>
@@ -624,10 +635,10 @@ namespace Hrot.Editor.Director
         private static UiAction? UiActionOf(JsonNode n, string where, List<string> problems)
         {
             if (n is not JsonObject o) { problems.Add($"{where}: ui is an object"); return null; }
-            foreach (var (k, _) in o) if (k is not ("hud" or "hudKey" or "key" or "click" or "button" or "menu" or "imgui" or "type" or "enter")) problems.Add($"{where}: ui: unknown key '{k}'");
+            foreach (var (k, _) in o) if (k is not ("hud" or "hudKey" or "key" or "click" or "mapClick" or "mapView" or "button" or "menu" or "imgui" or "type" or "enter")) problems.Add($"{where}: ui: unknown key '{k}'");
             // ⭐ type / enter are not a kind: they go WITH an imgui row (text into the widget it names)
             var kinds = o.Where(kv => kv.Key is not ("type" or "enter")).ToList();
-            if (kinds.Count != 1) { problems.Add($"{where}: ui: exactly one of hud, hudKey, key, click, button, menu, imgui"); return null; }
+            if (kinds.Count != 1) { problems.Add($"{where}: ui: exactly one of hud, hudKey, key, click, mapClick, mapView, button, menu, imgui"); return null; }
             var (kind, v) = kinds[0];
             if ((o.ContainsKey("type") || o.ContainsKey("enter")) && kind != "imgui") { problems.Add($"{where}: ui: type and enter go with imgui only"); return null; }
             if (kind == "imgui" && (o.ContainsKey("type") || o.ContainsKey("enter")))
@@ -651,6 +662,30 @@ namespace Hrot.Editor.Director
                     if (v is JsonObject c && c["x"] is JsonValue xv && xv.TryGetValue<float>(out var x) && c["y"] is JsonValue yv && yv.TryGetValue<float>(out var y))
                         return new UiAction { Kind = kind, X = x, Y = y };
                     problems.Add($"{where}: ui: click is {{x, y}} (window pixels)"); return null;
+                case "mapView":   // ⭐ U-1c — "3d" | "2d": View ▸ 2-D / 3-D Map; or {lookAt: [x, y(, z)], distance, pitchDeg?, yawDeg?}: the 3-D camera pose
+                    if (Text(v) is "3d" or "2d") return new UiAction { Kind = kind, Value = Text(v)! };
+                    if (v is JsonObject pv)
+                    {
+                        foreach (var (pk, _) in pv) if (pk is not ("lookAt" or "distance" or "pitchDeg" or "yawDeg")) problems.Add($"{where}: ui: mapView: unknown key '{pk}'");
+                        float? Num(string key) => pv[key] is JsonValue nv && nv.TryGetValue<float>(out var f) && float.IsFinite(f) ? f : null;
+                        if (pv["lookAt"] is JsonArray la && la.Count is 2 or 3 && la.All(c => c is JsonValue cv && cv.TryGetValue<float>(out var f) && float.IsFinite(f)) && Num("distance") is > 0f and var dist)
+                            return new UiAction { Kind = kind, Value = "pose", Pose = new MapViewPose(la[0]!.GetValue<float>(), la[1]!.GetValue<float>(), la.Count == 3 ? la[2]!.GetValue<float>() : 0f, dist, Num("pitchDeg") ?? -35f, Num("yawDeg")) };
+                    }
+                    problems.Add($"{where}: ui: mapView is 3d, 2d, or {{lookAt: [x, y], distance: m > 0, pitchDeg?, yawDeg?}}"); return null;
+                case "mapClick":   // ⭐ U-1c — {"at": [x, y] | [x, y, z], "button"?: "left" | "right"}
+                    if (v is JsonObject mc)
+                    {
+                        foreach (var (mk, _) in mc) if (mk is not ("at" or "button")) problems.Add($"{where}: ui: mapClick: unknown key '{mk}'");
+                        string button = "left";
+                        if (mc["button"] is { } bn)
+                        {
+                            if (Text(bn) is "left" or "right") button = Text(bn)!;
+                            else { problems.Add($"{where}: ui: mapClick button is left or right"); return null; }
+                        }
+                        if (mc["at"] is JsonArray at && at.Count is 2 or 3 && at.All(c => c is JsonValue cv && cv.TryGetValue<float>(out var f) && float.IsFinite(f)))
+                            return new UiAction { Kind = kind, WorldX = at[0]!.GetValue<float>(), WorldY = at[1]!.GetValue<float>(), WorldZ = at.Count == 3 ? at[2]!.GetValue<float>() : null, MapButton = button };
+                    }
+                    problems.Add($"{where}: ui: mapClick is {{at: [x, y] (world metres; a third number is the height), button?: left | right}}"); return null;
                 default:   // menu
                     if (v is JsonObject m && Text(m["who"]) is { } who && Text(m["item"]) is { } item)
                     {
@@ -1193,11 +1228,15 @@ namespace Hrot.Editor.Director
             // a take anchor's parser checks the take keys; "field" is the verifier's own, so it is checked here
             var anchorProblems = new List<string>();
             var parsed = TakeJson.ParseAnchor(spec, where, anchorProblems);
-            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading") || !p.Contains("is not one of", StringComparison.Ordinal)));
+            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading" or "face") || !p.Contains("is not one of", StringComparison.Ordinal)));
             if (on == "training")   // ⭐ CE-4723 part 1 (TG-3) — a value read through the training service; the path grammar is checked at load
             {
                 if (string.IsNullOrWhiteSpace(path) || !TrainingPath.Parse(path).Ok)
                     problems.Add($"{where}: a training cue's path is one of {string.Join(" · ", TrainingPath.Forms)} (got '{path}')");
+            }
+            if (on == "face")   // ⭐ U-1c — a target face's picture is uploaded to the GPU: the path is loaded(<TKB type id>), read from the map's TargetFacePictures
+            {
+                if (string.IsNullOrWhiteSpace(path) || !FaceCue.TryParse(path, out _)) problems.Add($"{where}: a face cue's path is loaded(<TKB type id>) (got '{path}')");
             }
             if (on == "hud")   // ⭐ S1e-2 (DESIGN_Simulated_Devices §5a) — the published HUD run a view bound to the source draws
             {

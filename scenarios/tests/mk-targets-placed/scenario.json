@@ -1,0 +1,13 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: the six shooting-range targets PLACED THROUGH THE REAL UI (U-1c, marksmanship design section 15). An empty Berlin (flat, no terrain) in a windowed editor; the 3-D map is switched on, then, for each of the archery target (2015), round ten-ring (2023), full silhouette (2024), half silhouette (2025), head target (2026) and no-shoot silhouette (2027): Scenario tools > Add Entity opens the gallery, the Targets group is chosen, the type's tile (its id is the TKB type id) is picked, Place on map confirms, and a mapClick (a click at a WORLD point, the map camera's own projection) places it. Judge: exactly one entity of each type exists at the end (a field cue on its TkbIdentity, and a never-two row), and each type's face picture is loaded into the map (the face cue, TargetFacePictures.Loaded). Fail: a tile id that moved with the filter, a placement that landed on a panel instead of the map (the mapClick is refused with the panel's name), a type placed twice or not at all, a face never uploaded. Check: scripts/scenario-regression.sh mk-targets-placed"
+  },
+  "entities": {}
+}

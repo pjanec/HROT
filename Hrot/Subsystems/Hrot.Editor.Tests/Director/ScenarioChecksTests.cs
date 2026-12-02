@@ -1414,7 +1414,7 @@ public sealed class ScenarioChecksTests
         Parse("""{"runFor":1,"do":[{"at":1,"ui":{"key":"B"}}]}""", out var noWindow);
         Assert.Contains(noWindow, p => p.Contains("\"windowed\": true", StringComparison.Ordinal));
         Parse("""{"runFor":1,"windowed":true,"do":[{"at":1,"ui":{"key":"B","hud":"X"}},{"at":1,"ui":{"tap":"B"}},{"at":1,"ui":{"menu":{"who":"A"}}},{"at":1,"ui":{"click":{"x":1}}},{"at":1,"ui":{"button":"thumb"}}]}""", out var bad);
-        Assert.Contains(bad, p => p.Contains("exactly one of hud, hudKey, key, click, button, menu, imgui", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("exactly one of hud, hudKey, key, click, mapClick, mapView, button, menu, imgui", StringComparison.Ordinal));
         Assert.Contains(bad, p => p.Contains("button is left, right or middle", StringComparison.Ordinal));
         Assert.Contains(bad, p => p.Contains("ui: unknown key 'tap'", StringComparison.Ordinal));
         Assert.Contains(bad, p => p.Contains("menu is {who, item}", StringComparison.Ordinal));
@@ -1438,6 +1438,30 @@ public sealed class ScenarioChecksTests
         Parse("""{"runFor":1,"windowed":true,"do":[{"at":1,"ui":{"imgui":"W/f","enter":true}},{"at":2,"ui":{"imgui":"W/f","type":"x","enter":"yes"}}]}""", out var bad);
         Assert.Contains(bad, p => p.Contains("imgui type is the text to type", StringComparison.Ordinal));
         Assert.Contains(bad, p => p.Contains("enter is true or false", StringComparison.Ordinal));
+    }
+
+    /// <summary>⭐ U-1c — the <c>mapClick</c> ui row: <c>{"at":[x,y(,z)],"button"?}</c> parses to the world point (and optional height) and the button; every malformed form is a named problem.
+    /// 🔴 Red-proof (compiles): the point swapped (<c>WorldX</c> taken from <c>at[1]</c>) ⇒ the first row goes red.</summary>
+    [Fact]
+    public void U1c_AMapClickUiRow_ParsesAWorldPoint_AndRefusesEveryMalformedForm()
+    {
+        var c = Parse("""{"runFor":10,"windowed":true,"do":[{"at":1,"ui":{"mapClick":{"at":[-450.5,-80]}}},{"at":2,"ui":{"mapClick":{"at":[1,2,3],"button":"right"}}},{"at":3,"ui":{"mapView":"3d"}},{"at":4,"ui":{"mapView":{"lookAt":[0,-140],"distance":40,"pitchDeg":-50}}}],"expect":[{"name":"alive","on":"health","who":"Observer","atEnd":true}]}""", out var ok);
+        Assert.True(ok.Count == 0, string.Join(" | ", ok));
+        var a = c.Do[0].Ui!;
+        Assert.Equal(("mapClick", -450.5f, -80f, (float?)null, "left"), (a.Kind, a.WorldX, a.WorldY, a.WorldZ, a.MapButton));
+        var b = c.Do[1].Ui!;
+        Assert.Equal((1f, 2f, (float?)3f, "right"), (b.WorldX, b.WorldY, b.WorldZ, b.MapButton));
+        Assert.Equal(("mapView", "3d"), (c.Do[2].Ui!.Kind, c.Do[2].Ui!.Value));
+        Assert.Equal(new MapViewPose(0f, -140f, 0f, 40f, -50f, null), c.Do[3].Ui!.Pose);   // north up (yaw null), the ground height 0
+        Parse("""{"runFor":1,"windowed":true,"do":[{"at":1,"ui":{"mapView":"sideways"}},{"at":2,"ui":{"mapView":{"lookAt":[0],"distance":5}}},{"at":3,"ui":{"mapView":{"lookAt":[0,0],"distance":0}}},{"at":4,"ui":{"mapView":{"lookAt":[0,0],"distance":5,"zoom":2}}}]}""", out var badView);
+        Assert.Equal(4, badView.Count(p => p.Contains("mapView", StringComparison.Ordinal)));   // three bad forms + the unknown key (the pose itself still parses)
+        Assert.Contains(badView, p => p.Contains("mapView is 3d, 2d", StringComparison.Ordinal));
+        Parse("""{"runFor":1,"windowed":true,"do":[{"at":1,"ui":{"mapClick":{"at":[1]}}},{"at":2,"ui":{"mapClick":{"at":[1,2,3,4]}}},{"at":3,"ui":{"mapClick":{"at":["a",2]}}},{"at":4,"ui":{"mapClick":{}}},{"at":5,"ui":{"mapClick":{"at":[1,2],"button":"middle"}}},{"at":6,"ui":{"mapClick":{"at":[1,2],"x":3}}},{"at":7,"ui":{"mapClick":{"at":[1,2]},"key":"B"}}]}""", out var bad);
+        Assert.Equal(7, bad.Count(p => p.Contains("mapClick", StringComparison.Ordinal) || p.Contains("exactly one of", StringComparison.Ordinal)));
+        Assert.Contains(bad, p => p.Contains("mapClick button is left or right", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("mapClick: unknown key 'x'", StringComparison.Ordinal));
+        Parse("""{"runFor":1,"do":[{"at":1,"ui":{"mapClick":{"at":[1,2]}}}]}""", out var noWindow);
+        Assert.Contains(noWindow, p => p.Contains("windowed", StringComparison.Ordinal));   // a mapClick drives the real UI too
     }
 
     /// <summary>⭐ A do-row lands N RENDERED frames after another row (<c>"after": "<row>", "frames": N</c>), on any action kind — a product review freezes the sim time, so no <c>at</c> can follow it. Parses with its two fields; every

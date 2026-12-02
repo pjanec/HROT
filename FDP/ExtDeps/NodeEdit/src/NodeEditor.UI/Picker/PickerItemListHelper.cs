@@ -178,7 +178,7 @@ internal static class PickerItemListHelper
         bool isFocused = state.KeyboardFocusIndex == filteredIdx;
         bool chunkMatched = state.HighlightedIndices.Contains(filteredIdx) || (state.SelectionMode == PickerSelectionMode.Single && isChecked);
 
-        ImGui.PushID(filteredIdx);
+        ImGui.PushID(re.Entry.Id);   // ⭐ U-1c — the entry's stable id, not its filtered index (see GridLayout.DrawTile)
 
         var pos = ImGui.GetCursorScreenPos();
         var availWidth = ImGui.GetContentRegionAvail().X;
