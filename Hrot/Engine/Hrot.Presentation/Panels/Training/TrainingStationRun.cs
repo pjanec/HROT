@@ -28,8 +28,31 @@ public sealed partial class TrainingStationScreens
     public string? Repeat() => _db is { RepeatStep.Length: > 0 } d ? _station()?.CloseAndChoose(d.RepeatStep) : "no step to repeat";
     /// <summary>T6 Next: close, then choose the recommender's first pick.</summary>
     public string? Next() => _db is { NextStep.Length: > 0 } d ? _station()?.CloseAndChoose(d.NextStep) : "no recommendation";
+    /// <summary>T6 Watch replay: the cluster's review of the run from its start (the station never builds a replay of its own, T-45). Null when asked, else why not.</summary>
+    public string? WatchReplay() => _station() is { } st ? st.WatchReplay(st.RunStartSim ?? 0d) : "no station";
+    /// <summary>The review bar's Back to the debrief.</summary>
+    public string? BackToDebrief() => _station()?.BackToDebrief();
     /// <summary>T6 Done: close the debrief (the flow saves, unloads, returns to the plan).</summary>
     public string? Done() => _station()?.CloseDebrief();
+
+    // ── the review bar (U-4): while the cluster shows the review, the T6 page yields — only this small bar is drawn ──
+    private const string ReviewingText = "Reviewing the run", BackToDebriefId = Fa.ArrowRight + "  Back to the debrief##ts_backdebrief";
+
+    private void DrawReviewBar(ITrainingStation st)
+    {
+        var vp = ImGui.GetMainViewport();
+        ImGui.SetNextWindowPos(new Vector2(vp.Pos.X + vp.Size.X / 2f, vp.Pos.Y + 8f), ImGuiCond.Always, new Vector2(0.5f, 0f));
+        ImGui.PushStyleColor(ImGuiCol.WindowBg, TitleBg);
+        bool open = ImGui.Begin("##mt_training_station_review", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoNavFocus);
+        ImGui.PopStyleColor();
+        if (!open) { ImGui.End(); return; }
+        Probe.Screen = "T6-review"; Probe.Page = null;
+        ImGui.TextUnformatted(ReviewingText); Say(ReviewingText);
+        ImGui.SameLine();
+        if (ImGui.Button(BackToDebriefId)) BackToDebrief();
+        Probe.BackToDebriefButton = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax()); Say("Back to the debrief");
+        ImGui.End();
+    }
 
     // ── T4 ───────────────────────────────────────────────────────────────────────────────────
 
@@ -230,15 +253,20 @@ public sealed partial class TrainingStationScreens
 
         // Repeat · Watch replay · Done · Next — the last three-and-one of the mockup; Done is the plain close
         bool noRepeat = saving || m.RepeatStep.Length == 0, noNext = saving || m.NextStep.Length == 0;
-        Probe.RepeatDisabled = noRepeat; Probe.ReplayDisabled = true; Probe.NextDisabled = noNext; Probe.DoneDisabled = saving;
+        Probe.RepeatDisabled = noRepeat; Probe.ReplayDisabled = saving || !st.CanWatchReplay; Probe.NextDisabled = noNext; Probe.DoneDisabled = saving;
         ImGui.SetCursorScreenPos(new Vector2(x0 + 16f, by));
         if (noRepeat) ImGui.BeginDisabled();
         if (ImGui.Button(RepeatId, new Vector2(110f, 28f))) Repeat();
         if (noRepeat) ImGui.EndDisabled();
         Probe.RepeatButton = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax()); Say("Repeat");
         ImGui.SetCursorScreenPos(new Vector2(x0 + 134f, by));
-        ImGui.BeginDisabled(); ImGui.Button(ReplayId, new Vector2(140f, 28f)); ImGui.EndDisabled();
-        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(ReplayTip);
+        bool canReplay = !saving && st.CanWatchReplay;
+        if (!canReplay) ImGui.BeginDisabled();
+        if (ImGui.Button(ReplayId, new Vector2(140f, 28f))) WatchReplay();
+        if (!canReplay) ImGui.EndDisabled();
+        string replayTip = canReplay ? "" : st.WatchReplayReason ?? ReplayTip;
+        Probe.ReplayTip = replayTip;
+        if (!canReplay && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(replayTip);
         Probe.ReplayButton = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax()); Say("Watch replay");
         ImGui.SetCursorScreenPos(new Vector2(x0 + 282f, by));
         if (saving) ImGui.BeginDisabled();

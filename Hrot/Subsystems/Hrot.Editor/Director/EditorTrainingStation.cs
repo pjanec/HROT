@@ -17,6 +17,7 @@ namespace Hrot.Editor.Director
         private readonly int _n;
         private readonly Func<ITrainingService?> _service;
         private readonly Action<string, Action>? _post;
+        private readonly Func<Hrot.UI.Common.Facades.ITimeTransportFacade?>? _transport;   // the editor's ONE time facade — passed, never looked up (the silent-default rule)
 
         private TrainingFlowView? _view;
         private TrainingFlowState _vState; private TrainingFlowMode _vMode; private string _vRefusal = ""; private TrainingVerdict? _vVerdict; private string? _vDeferred;
@@ -32,9 +33,9 @@ namespace Hrot.Editor.Director
         /// <param name="seats">The editor's seats (the flow of seat <paramref name="n"/> is looked up, never made).</param>
         /// <param name="service">The service the flow calls (the editor's spooled one).</param>
         /// <param name="post">Posts a verb to the thread the seats are ticked on (staged editor); null = call directly.</param>
-        public EditorTrainingStation(TrainingSeats seats, int n, Func<ITrainingService?> service, Action<string, Action>? post = null)
+        public EditorTrainingStation(TrainingSeats seats, int n, Func<ITrainingService?> service, Action<string, Action>? post = null, Func<Hrot.UI.Common.Facades.ITimeTransportFacade?>? transport = null)
         {
-            _seats = seats ?? throw new ArgumentNullException(nameof(seats)); _n = n; _service = service ?? throw new ArgumentNullException(nameof(service)); _post = post;
+            _seats = seats ?? throw new ArgumentNullException(nameof(seats)); _n = n; _service = service ?? throw new ArgumentNullException(nameof(service)); _post = post; _transport = transport;
         }
 
         /// <summary>The flow of the seat, if it exists.</summary>
@@ -68,6 +69,39 @@ namespace Hrot.Editor.Director
 
         /// <summary>⭐ CE-4755 (§19a.2 EP-1 / EP-3) — the end of a self-training run: nothing to open — the flow's own Debriefing draws T6.</summary>
         public void OnEnded() { }
+
+        // ── ⭐ §5c U-4 — Watch replay: the cluster's During Action Review of the run, through the editor's time facade ──
+        public bool InReview => _transport?.Invoke() is { Mode: Hrot.UI.Common.Facades.TransportMode.Review };
+
+        public string? WatchReplayReason
+        {
+            get
+            {
+                if (_transport?.Invoke() is not { } t) return "a review is not available here";
+                if (t.Mode == Hrot.UI.Common.Facades.TransportMode.Review) return "already reviewing";
+                if (Flow is not { State: TrainingFlowState.Debriefing } f) return "the run is not at its debrief";
+                return f.RecordingFile is null ? "this run was not recorded" : null;
+            }
+        }
+
+        public bool CanWatchReplay => WatchReplayReason is null;
+
+        public double? RunStartSim => Flow is { } f ? f.RunStartSim : null;
+
+        /// <summary>⭐ <c>EnterReviewAtSim</c>, not <c>EnterReview</c>: from LIVE the host has no session yet, and the master takes a SIM target on either axis (the facade's own words) — so no axis switch is needed.</summary>
+        public string? WatchReplay(double at)
+        {
+            if (WatchReplayReason is { } why) return why;
+            _transport!.Invoke()!.EnterReviewAtSim(at);
+            return null;
+        }
+
+        public string? BackToDebrief()
+        {
+            if (_transport?.Invoke() is not { Mode: Hrot.UI.Common.Facades.TransportMode.Review } t) return "not reviewing";
+            t.ExitReview();
+            return null;
+        }
 
         public AreaOverview[]? Areas { get { _ = Snapshot; return _areas; } }
         public Offer? Offer { get { _ = Snapshot; return _offer; } }

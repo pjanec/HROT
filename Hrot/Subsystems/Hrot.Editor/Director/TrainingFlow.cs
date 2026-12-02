@@ -86,6 +86,10 @@ namespace Hrot.Editor.Director
         public int SeatDeviceNetId => _seatDevice;
         /// <summary>The service accepted this run's attempt (StartAttempt answered): a verdict will be recorded.</summary>
         public bool AttemptStarted => _attemptStarted;
+        /// <summary>⭐ cross-lane one-liner (ui lane, U-4 Watch replay) — the file the node's active recording writes while this run lasts (null = none): the debrief's replay needs it.</summary>
+        public string? RecordingFile => _env.RecordingFile?.Invoke() is { Length: > 0 } f ? f : null;
+        /// <summary>⭐ cross-lane one-liner (ui lane, U-4) — the run's start on the sim axis (the sim clock when its attempt began): where "from the start" reviews.</summary>
+        public double RunStartSim => _simStart;
 
         // the one pending service call, and the check-in long poll
         private Task? _call; private Action? _onCall;

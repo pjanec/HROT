@@ -11,6 +11,7 @@ using Hrot.Editor.Director;
 using Hrot.Gameplay;
 using Hrot.Training.Contracts;
 using Hrot.UI.Common.Panels;
+using Moq;
 using Xunit;
 
 namespace Hrot.Editor.Tests;
@@ -117,6 +118,50 @@ public sealed class TheTrainingFlowTests
         }
         finally { editor.Shutdown(); }
     }
+
+    /// <summary>⭐ §5c U-4 — Watch replay through the editor's time facade (a Moq here): not at the debrief ⇒ <c>CanWatchReplay</c> false with its reason; at the debrief of a RECORDED run <c>WatchReplay(10)</c> reviews from sim second 10
+    /// (<c>EnterReviewAtSim</c> — a sim target on either axis, so no axis switch) and the flow stays Debriefing (deaf to the recording); <c>BackToDebrief</c> exits the review. A run with no recording file is refused with that reason and
+    /// the facade is never called. (Which branch runs depends on whether this headless editor records — the scenario <c>tr-watch-replay</c> proves the recorded one in a real run.)</summary>
+    [Fact(Timeout = 300_000)]
+    public void Station_WatchReplay_GoesThroughTheTransport_AndTheFlowStaysAtItsDebrief()
+    {
+        var editor = NewEditor();
+        try
+        {
+            var transport = new Moq.Mock<Hrot.UI.Common.Facades.ITimeTransportFacade>();
+            var mode = Hrot.UI.Common.Facades.TransportMode.Live;
+            transport.SetupGet(t => t.Mode).Returns(() => mode);
+            var flow = SelfRun(editor);
+            var station = new EditorTrainingStation(editor.TrainingSeats, 1, () => editor.TrainingHost!.Service, null, () => transport.Object);
+            Assert.False(station.CanWatchReplay); Assert.Equal("the run is not at its debrief", station.WatchReplayReason);   // running, not debriefing
+            Frames(editor, () => flow.AttemptStarted, "the attempt started", () => Where(flow));
+            Assert.Null(flow.GiveUp());
+            Frames(editor, () => flow.State == TrainingFlowState.Debriefing, "debriefing", () => Where(flow));
+            Assert.False(station.InReview);
+            if (flow.RecordingFile is null)
+            {
+                Assert.Equal("this run was not recorded", station.WatchReplayReason);
+                Assert.Equal("this run was not recorded", station.WatchReplay(10));
+                transport.Verify(t => t.EnterReviewAtSim(It.IsAny<double>()), Moq.Times.Never());
+            }
+            else
+            {
+                Assert.True(station.CanWatchReplay);
+                Assert.Null(station.WatchReplay(10));
+                transport.Verify(t => t.EnterReviewAtSim(10), Moq.Times.Once());
+                mode = Hrot.UI.Common.Facades.TransportMode.Review;
+                Assert.True(station.InReview); Assert.False(station.CanWatchReplay); Assert.Equal("already reviewing", station.WatchReplayReason);
+                for (int i = 0; i < 20; i++) editor.Update(0.016f);
+                Assert.Equal(TrainingFlowState.Debriefing, flow.State);
+                Assert.Null(station.BackToDebrief());
+                transport.Verify(t => t.ExitReview(), Moq.Times.Once());
+            }
+            Assert.Equal(StepRunStart(flow), station.RunStartSim);
+        }
+        finally { editor.Shutdown(); }
+    }
+
+    private static double? StepRunStart(TrainingFlow f) => f.RunStartSim;
 
     /// <summary>⭐ §19a (SS-1…SS-6) — the station screens' PORT over seat 1's flow: <c>EditorTrainingStation</c> maps Idle, its <c>LogIn</c> reaches the flow (the flow leaves Idle for Choosing), and entering Choosing starts the one read of the service (areas arrive). It never makes a seat.</summary>
     [Fact(Timeout = 300_000)]

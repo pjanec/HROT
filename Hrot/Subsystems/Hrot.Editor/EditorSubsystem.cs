@@ -508,7 +508,7 @@ namespace Hrot.Editor
         private Hrot.UI.Common.Panels.ITrainingStation? TrainingStationOfSeat1()
         {
             if (_trainingSeats?.ExistingFlow(1) is null) return null;
-            return _trainingStation1 ??= new Hrot.Editor.Director.EditorTrainingStation(_trainingSeats, 1, SpooledTrainingService, Staged ? PostToSim : null);
+            return _trainingStation1 ??= new Hrot.Editor.Director.EditorTrainingStation(_trainingSeats, 1, SpooledTrainingService, Staged ? PostToSim : null, () => _timeTransport);   // ⭐ U-4: the editor's ONE time facade, for Watch replay
         }
         private Action? _tickTrainingSeats;
         internal Hrot.Editor.DebugApi.DebugApiService? DebugApiServiceForTest => _debugApiService;

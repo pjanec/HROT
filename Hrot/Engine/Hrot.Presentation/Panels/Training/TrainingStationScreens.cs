@@ -26,7 +26,7 @@ public sealed class TrainingStationProbe
     public readonly List<JudgedRowProbe> Judged = new(8); public int JudgedCount; public bool StartDisabled, GateShown; public (Vector2 Min, Vector2 Max) StartButton;
     // T6
     public string ResultWord = "", ProficiencyLine = "", LevelLine = "", UnlockedLine = "", NextLine = "", SaveLine = ""; public bool ProficiencyShown;
-    public (Vector2 Min, Vector2 Max) RepeatButton, ReplayButton, NextButton, DoneButton; public bool RepeatDisabled, ReplayDisabled, NextDisabled, DoneDisabled;
+    public (Vector2 Min, Vector2 Max) RepeatButton, ReplayButton, NextButton, DoneButton; public string ReplayTip = ""; public (Vector2 Min, Vector2 Max) BackToDebriefButton; public bool RepeatDisabled, ReplayDisabled, NextDisabled, DoneDisabled;
 }
 
 /// <summary>One skill-area card of T2 as drawn.</summary>
@@ -119,7 +119,7 @@ public sealed partial class TrainingStationScreens : IDisposable
         if (view.State == StationScreenState.Idle && view.Mode != TrainingStationMode.InstructorLed) DrawLogIn(view);
         else if (view.State == StationScreenState.Choosing) { if (_progress) DrawProgress(st!, view); else DrawChoosing(st!, view); }
         else if (view.State == StationScreenState.Briefing) DrawBriefing(st!, view);
-        else if (view.State is StationScreenState.Debriefing or StationScreenState.Saving) DrawDebrief(st!, view);
+        else if (view.State is StationScreenState.Debriefing or StationScreenState.Saving) { if (st!.InReview) DrawReviewBar(st); else DrawDebrief(st, view); }
     }
 
     private void DrawLogIn(TrainingFlowView view)

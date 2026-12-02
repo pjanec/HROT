@@ -24,12 +24,14 @@ public sealed class TrainingStationScreensFrameRail
     private sealed class FakeStation : ITrainingStation
     {
         public StationScreenState State = StationScreenState.Idle; public TrainingStationMode Mode = TrainingStationMode.None; public string Refusal = ""; public string? Answer, Trainee, ShownArea, Chosen, OfferAreaValue, ClosedAndChose; public int Backs, Starts, Closes;
-        public ProgressHistory? HistoryValue; public string? HistoryAreaValue, ShownHistory; public Briefing? BriefingValue; public AttemptPreview? PreviewValue; public StationVerdictView? VerdictValue;
+        public bool CanReplayValue, InReviewValue; public string? ReplayReason, ReplayBlocked; public double? WatchedAt, RunStartValue = 12.5; public int BackedCount; public ProgressHistory? HistoryValue; public string? HistoryAreaValue, ShownHistory; public Briefing? BriefingValue; public AttemptPreview? PreviewValue; public StationVerdictView? VerdictValue;
         public AreaOverview[]? AreasValue; public Offer? OfferValue;
         public string? LastId, LastPin; public int LogIns;
         private TrainingFlowView? _view;
         public TrainingFlowView? Snapshot { get { if (_view is null || _view.State != State || _view.Mode != Mode || !ReferenceEquals(_view.LastRefusal, Refusal) || !ReferenceEquals(_view.Verdict, VerdictValue)) _view = new TrainingFlowView(State, Mode, Trainee, Refusal, VerdictValue); return _view; } }
-        public AreaOverview[]? Areas => AreasValue; public Offer? Offer => OfferValue; public string? OfferArea => OfferAreaValue; public void ShowArea(string area) => ShownArea = area; public Briefing? Briefing => BriefingValue; public ProgressHistory? History => HistoryValue; public string? HistoryArea => HistoryAreaValue; public void ShowHistory(string area) => ShownHistory = area; public AttemptPreview? Preview => PreviewValue; public string? CloseAndChoose(string stepId) { ClosedAndChose = stepId; return null; } public ProgressSnapshot? Progress => null;
+        public AreaOverview[]? Areas => AreasValue; public Offer? Offer => OfferValue; public string? OfferArea => OfferAreaValue; public void ShowArea(string area) => ShownArea = area; public Briefing? Briefing => BriefingValue; public ProgressHistory? History => HistoryValue; public string? HistoryArea => HistoryAreaValue; public void ShowHistory(string area) => ShownHistory = area; public bool CanWatchReplay => CanReplayValue; public string? WatchReplayReason => ReplayReason; public bool InReview => InReviewValue; public double? RunStartSim => RunStartValue;
+        public string? WatchReplay(double at) { WatchedAt = at; return ReplayBlocked; } public string? BackToDebrief() { BackedCount++; return null; }
+        public AttemptPreview? Preview => PreviewValue; public string? CloseAndChoose(string stepId) { ClosedAndChose = stepId; return null; } public ProgressSnapshot? Progress => null;
         public string? LogIn(string militaryId, string pin) { LastId = militaryId; LastPin = pin; LogIns++; return Answer; }
         public string? LogOut() => null; public string? Choose(string stepId) { Chosen = stepId; return null; } public string? Back() { Backs++; return null; } public string? Start() { Starts++; return null; } public string? GiveUp() => null; public string? CloseDebrief() { Closes++; return null; }
     }
@@ -354,5 +356,40 @@ public sealed class TrainingStationScreensFrameRail
             screens.OpenProgress(); Draw(); Assert.Equal("T7", p.Screen); screens.CloseProgress(); Draw(); Assert.Equal("T3", p.Screen);
         }
         finally { CultureInfo.CurrentCulture = culture; }
+    }
+
+    /// <summary>
+    /// ⭐ §5c U-4 — Watch replay on T6 in a real frame: enabled when the station says it can and the click asks for the run's START; disabled with the station's reason as the tooltip; while the cluster reviews, the T6 page is
+    /// NOT drawn — only the small "Reviewing the run" bar with Back to the debrief — and the page returns as it was; 0 B steady.
+    /// 🔴 Red-proof (compile): the page still drawn while in review ⇒ the bar-only row goes red.
+    /// </summary>
+    [SkippableFact]
+    public void U4_WatchReplay_IsEnabledWhenItCan_AndTheReviewDrawsOnlyItsBar()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var st = new FakeStation { State = StationScreenState.Debriefing, Mode = TrainingStationMode.Self, Trainee = "Pvt. Adam Král", BriefingValue = TheBriefing(), PreviewValue = ThePreview(),
+            VerdictValue = new StationVerdictView(Outcome.Go, 0.71, false, null), CanReplayValue = true, RunStartValue = 12.5 };
+        using var screens = new TrainingStationScreens(() => st);
+        using var frame = UiFrameHarness.Begin(1280, 760);
+        void Draw(int n = 4) { for (int i = 0; i < n; i++) frame.Step(screens.Render); }
+        Draw(); var p = screens.Probe;
+        Assert.Equal("T6", p.Screen); Assert.False(p.ReplayDisabled); Assert.Equal("", p.ReplayTip);
+        Assert.Null(screens.WatchReplay()); Assert.Equal(12.5, st.WatchedAt);              // the click asks for the run's START
+        long d = -1; frame.Step(() => { long a = GC.GetAllocatedBytesForCurrentThread(); screens.Render(); d = GC.GetAllocatedBytesForCurrentThread() - a; });
+        Assert.Equal(0L, d);
+
+        st.CanReplayValue = false; st.ReplayReason = "this run was not recorded"; Draw();
+        Assert.True(p.ReplayDisabled); Assert.Equal("this run was not recorded", p.ReplayTip);
+
+        st.InReviewValue = true; Draw();
+        Assert.Equal("T6-review", p.Screen); Assert.Contains("Reviewing the run", p.Texts); Assert.Contains("Back to the debrief", p.Texts);
+        Assert.DoesNotContain("GO", p.Texts); Assert.DoesNotContain("Repeat", p.Texts);   // the T6 page is not drawn
+        Assert.True(p.BackToDebriefButton.Max.X > p.BackToDebriefButton.Min.X);
+        frame.Screenshot(ShotPath("training-t6-review-bar.png"));
+        long d2 = -1; frame.Step(() => { long a = GC.GetAllocatedBytesForCurrentThread(); screens.Render(); d2 = GC.GetAllocatedBytesForCurrentThread() - a; });
+        Assert.Equal(0L, d2);
+        screens.BackToDebrief(); Assert.Equal(1, st.BackedCount);
+        st.InReviewValue = false; Draw();
+        Assert.Equal("T6", p.Screen); Assert.Equal("GO", p.ResultWord);                        // the page returns as it was
     }
 }
