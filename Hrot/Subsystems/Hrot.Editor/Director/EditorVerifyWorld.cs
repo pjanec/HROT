@@ -58,16 +58,15 @@ namespace Hrot.Editor.Director
 
         public JsonObject? Components(int networkId) => Service.ReadShown(() => Service.DumpEntity(networkId))?["Components"] as JsonObject;   // ⭐ CE-3517 — A on a threaded node
 
-        // ⚠ CE-3518 — shots / bursts / reports still read S: their logs are side tables keyed by the world (Threaded Presentation §13.2)
-        //   and the "forward" of their new entries into A was never built ⇒ A has none. ui's ConditionBook guard skips them while a review is up.
-        public JsonArray Shots() => Service.GetShots(int.MaxValue, null, null)["shots"] as JsonArray ?? new JsonArray();
+        // ⭐ CE-3518 — shots / bursts / reports read A on a threaded node: their logs are forwarded S → A (ForwardedLogs, Threaded Presentation §13.2a)
+        public JsonArray Shots() => Service.ReadShown(() => Service.GetShots(int.MaxValue, null, null))["shots"] as JsonArray ?? new JsonArray();
 
-        public JsonArray Blasts() => Service.GetDetonations(int.MaxValue)["detonations"] as JsonArray ?? new JsonArray();
+        public JsonArray Blasts() => Service.ReadShown(() => Service.GetDetonations(int.MaxValue))["detonations"] as JsonArray ?? new JsonArray();
 
         /// <summary>⭐ CE-4676 — the brain node's report log, as <c>GET /squad/reports</c> serves it.</summary>
         public bool CommanderHoldsClock() => Service.ReadShown(Service.AnyCommanderHoldsClock);
 
-        public JsonArray Reports() => Service.GetSquadReports(Fdp.Toolkit.Squad.Command.SquadReportLog.Capacity, null)["reports"] as JsonArray ?? new JsonArray();
+        public JsonArray Reports() => Service.ReadShown(() => Service.GetSquadReports(Fdp.Toolkit.Squad.Command.SquadReportLog.Capacity, null))["reports"] as JsonArray ?? new JsonArray();
 
         public string? SetComponent(int networkId, string component, JsonObject patch)
             => Service.EditEntityComponent(networkId, component, patch.DeepClone()).error;

@@ -656,6 +656,60 @@ public sealed class SharedApplicationBootstrapperTests
     }
 
     /// <summary>
+    /// ⭐⭐ CE-3518 (DESIGN_Threaded_Simulation_Presentation §13.2a) — the shot, detonation and squad-report LOGS follow S → A on every staged node (one readout
+    /// each, registered by <c>NewStagedPresentation</c>): what the sim logged shows on A at the pull as A's OWN copies; a quiet step posts nothing and the
+    /// readouts' read allocates 0 B. 🔴 Red-proof: <c>ForwardedLogs.Register</c> dropped from <c>NewStagedPresentation</c> ⇒ A has no log.
+    /// </summary>
+    [Fact]
+    public void CE3518_TheLogsFollowSToA_AsCopies_AQuietStepPostsNothing_AndTheReadsAllocateNothing()
+    {
+        try
+        {
+            using var node = Boot(hasPresentation: true, threadedMode: 3);
+            var p = node.Presentation!;
+            p.NodeFrame = dt => node.Tick();
+            var s = node.World;
+            var shot = Fdp.Toolkit.Combat.ShotLog.For(s).Add(new Fdp.Toolkit.Combat.ShotRecord { Bullet = new Entity(5, 1), Damage = 9f });
+            var burst = new Fdp.Toolkit.Combat.DetonationRecord { Seq = Fdp.Toolkit.Combat.DetonationLog.For(s).NextSeq(), Warhead = "HE" };
+            Fdp.Toolkit.Combat.DetonationLog.For(s).Add(burst);
+            var report = new Fdp.Toolkit.Squad.Command.SquadReportLogEntry { FromUnit = new Entity(1, 1), ToUnit = new Entity(2, 1), Verdict = "folded" };
+            Fdp.Toolkit.Squad.Command.SquadReportLog.For(s).Add(report);
+
+            p.Step(0.016f);
+            Assert.True(p.Pull());
+            var a = p.World;
+            var shotA = Fdp.Toolkit.Combat.ShotLog.Peek(a)!.At(0)!;
+            Assert.NotSame(shot, shotA);                                        // A's own copy, never the sim's object
+            Assert.Equal(9f, shotA.Damage);
+            Assert.NotSame(burst, Fdp.Toolkit.Combat.DetonationLog.Peek(a)!.At(0));
+            Assert.Equal("HE", Fdp.Toolkit.Combat.DetonationLog.Peek(a)!.At(0)!.Warhead);
+            var reportA = Assert.Single(Fdp.Toolkit.Squad.Command.SquadReportLog.Peek(a)!.Recent(10));
+            Assert.NotSame(report, reportA);
+            Assert.Equal("folded", reportA.Verdict);
+
+            long revA = Fdp.Toolkit.Combat.ShotLog.Peek(a)!.Revision;
+            p.Step(0.016f); p.Pull();                                           // quiet: nothing changed on S
+            Assert.Equal(revA, Fdp.Toolkit.Combat.ShotLog.Peek(a)!.Revision);
+
+            // the reads on the sim thread: a log that did not move answers null and allocates nothing
+            var lastShots = Hrot.Common.Infrastructure.ForwardedLogs.ReadShots(s, null);
+            var lastBursts = Hrot.Common.Infrastructure.ForwardedLogs.ReadDetonations(s, null);
+            var lastReports = Hrot.Common.Infrastructure.ForwardedLogs.ReadReports(s, null);
+            Assert.NotNull(lastShots); Assert.NotNull(lastBursts); Assert.NotNull(lastReports);
+            for (int i = 0; i < 3; i++) { Hrot.Common.Infrastructure.ForwardedLogs.ReadShots(s, lastShots); }   // warm
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 100; i++)
+            {
+                Assert.Null(Hrot.Common.Infrastructure.ForwardedLogs.ReadShots(s, lastShots));
+                Assert.Null(Hrot.Common.Infrastructure.ForwardedLogs.ReadDetonations(s, lastBursts));
+                Assert.Null(Hrot.Common.Infrastructure.ForwardedLogs.ReadReports(s, lastReports));
+            }
+            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+        finally { Fdp.ModuleHost.ThreadedKernelGate.Configure(0); }
+    }
+
+    /// <summary>
     /// ⭐⭐ <c>CE-3472</c> (the user, `2026-11-18`: in a DAR the timeline's seek "jumps somewhere else … even 1 minute … not consistent") — on a staged
     /// node the UI's time facade reads the KERNEL's clock the sim side last stepped, never A's <c>GlobalTime</c>: in a replay / review the kernel stops
     /// pushing that (<c>SuspendGlobalTimePush</c>) and A holds the recorded frame's sim time, which the timeline read as wall seconds after the session's

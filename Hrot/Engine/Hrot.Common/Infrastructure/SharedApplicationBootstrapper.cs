@@ -806,6 +806,7 @@ public abstract class SharedApplicationBootstrapper
         p.UiOwnedSingleton<Fdp.Toolkit.Behavior.Diagnostics.UnitDebugSettings>();
         p.UiOwnedSingleton<Hrot.Map.Common.Components.SelectionStore>();
         p.UiOwnedTable<Hrot.Map.Common.Components.SelectionState>();
+        ForwardedLogs.Register(p);   // ⭐ CE-3518 — the shot, detonation and squad-report logs follow S → A (§13.2a)
         return p;
     }
 
