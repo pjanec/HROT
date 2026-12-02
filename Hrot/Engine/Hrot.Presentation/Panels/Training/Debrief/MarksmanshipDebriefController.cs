@@ -16,7 +16,11 @@ public sealed class DebriefProbe
         public Vector2[] HolePx = Array.Empty<Vector2>();
         /// <summary>The face picture's rectangle as last drawn (min, max).</summary>
         public (Vector2 Min, Vector2 Max) FaceRect;
+        /// <summary>The window the picture is shown in (the zoom's clip): holes outside it are not visible.</summary>
+        public (Vector2 Min, Vector2 Max) ViewRect;
         public float PixelsPerMetre;
+        /// <summary>The view is the fit on the group (the default), not the whole face.</summary>
+        public bool Zoomed;
     }
     public string State = "";
     public TargetProbe[] Targets = Array.Empty<TargetProbe>();
@@ -37,11 +41,25 @@ public sealed class MarksmanshipDebriefController : IDebriefController
 
     /// <summary>A replay starts this long before the shot (the aim that led to it).</summary>
     public const double LeadSeconds = 2.0;
+    /// <summary>The group fit never shows less than this much face (m) in either direction.</summary>
+    public const float MinViewM = 0.10f;
 
     private static readonly uint White = Abgr(1f, 1f, 1f, 1f), Sub = Abgr(0.784f, 0.784f, 0.816f, 1f), Blue = Abgr(0.353f, 0.663f, 1f, 1f), HitCol = Abgr(0.35f, 0.9f, 0.45f, 1f), MissCol = Abgr(0.95f, 0.35f, 0.35f, 1f),
         Ink = Abgr(0.08f, 0.08f, 0.08f, 1f), Panel = Abgr(0.13f, 0.14f, 0.17f, 0.97f), Line = Abgr(0.3f, 0.3f, 0.34f, 1f), Group = Abgr(0.3f, 0.65f, 1f, 1f),
         Before = Abgr(80 / 255f, 170 / 255f, 255 / 255f, 0.9f), AtShot = Abgr(1f, 225 / 255f, 60 / 255f, 0.95f), After = Abgr(1f, 135 / 255f, 40 / 255f, 0.9f);
     private static uint Abgr(float r, float g, float b, float a) => ImGui.ColorConvertFloat4ToU32(new Vector4(r, g, b, a));
+    // ⭐ R-4139 — an icon is drawn in the colour of its MEANING, from the ONE table the HUD uses (IndicatorIcons): score = bullseye (red), hits = circle-dot (green), steadiness = hand (teal), a time = stopwatch (amber)
+    private static uint FromRgb(uint rgb) => 0xFF000000u | ((rgb & 0xFFu) << 16) | (rgb & 0xFF00u) | ((rgb >> 16) & 0xFFu);
+    private static readonly string GBullseye = Hrot.UI.Common.Rules.IndicatorIcons.Glyph("bullseye"), GHits = Hrot.UI.Common.Rules.IndicatorIcons.Glyph("circle-dot"), GHand = Hrot.UI.Common.Rules.IndicatorIcons.Glyph("hand"), GWatch = Hrot.UI.Common.Rules.IndicatorIcons.Glyph("stopwatch");
+    private static readonly uint CBullseye = FromRgb(Hrot.UI.Common.Rules.IndicatorIcons.Rgb("bullseye")), CHits = FromRgb(Hrot.UI.Common.Rules.IndicatorIcons.Rgb("circle-dot")), CHand = FromRgb(Hrot.UI.Common.Rules.IndicatorIcons.Rgb("hand")), CWatch = FromRgb(Hrot.UI.Common.Rules.IndicatorIcons.Rgb("stopwatch"));
+    private const float IconW = 22f;
+    /// <summary>Draws <paramref name="text"/> after the icon <paramref name="glyph"/> at <paramref name="at"/>; returns the x after it (the text's width on the same font size).</summary>
+    private static float IconText(ImDrawListPtr dl, ImFontPtr font, float size, Vector2 at, string glyph, uint iconCol, string text, uint textCol)
+    {
+        dl.AddText(font, size, at, iconCol, glyph);
+        dl.AddText(font, size, at + new Vector2(IconW, 0f), textCol, text);
+        return at.X + IconW + font.CalcTextSizeA(size, float.MaxValue, 0f, text).X;
+    }
     private static readonly string[] Numbers = BuildNumbers(100);
     private static string[] BuildNumbers(int n) { var a = new string[n]; for (int i = 0; i < n; i++) a[i] = i.ToString(CultureInfo.InvariantCulture); return a; }
 
@@ -50,12 +68,13 @@ public sealed class MarksmanshipDebriefController : IDebriefController
     private double _runStart;
     private View _view = View.Overview;
     private int _target, _shot;
-    private bool _showAim, _showGroup = true;
+    private bool _showAim, _showGroup = true, _wholeFace;
+    private bool _cardLeft, _justOpened;   // the card opens on the side AWAY from the hole clicked (it must not land under the pointer); its buttons wait one frame
     private double? _replay;
     private bool _begun;
 
     // texts, built once
-    private string _head = "", _none = "No round was recorded at a target in this run.";
+    private string _headPts = "", _headHits = "", _headRounds = "", _none = "No round was recorded at a target in this run.";
     private string[] _rowName = Array.Empty<string>(), _rowHits = Array.Empty<string>(), _rowPts = Array.Empty<string>(), _rowId = Array.Empty<string>(), _stripId = Array.Empty<string>();
     private string[] _tvHead = Array.Empty<string>(), _tvFoot = Array.Empty<string>();
     private string _cardTitle = "", _cardZone = "", _cardScore = "", _cardReaction = "", _cardSteady = "";
@@ -74,7 +93,7 @@ public sealed class MarksmanshipDebriefController : IDebriefController
         _runStart = run.RunStartSim;
         _view = View.Overview; _target = 0; _shot = 0; _replay = null; _begun = true;
         var t = _model.Targets; int n = t.Count;
-        _head = Inv($"{_model.Rounds} rounds, {_model.Hits} hits, {_model.Points} points");
+        _headPts = Inv($"{_model.Points} points"); _headHits = Inv($"{_model.Hits} hits"); _headRounds = Inv($"of {_model.Rounds} rounds");
         _rowName = new string[n]; _rowHits = new string[n]; _rowPts = new string[n]; _rowId = new string[n]; _stripId = new string[n]; _tvHead = new string[n]; _tvFoot = new string[n];
         Probe.Targets = new DebriefProbe.TargetProbe[n];
         for (int i = 0; i < n; i++)
@@ -119,6 +138,8 @@ public sealed class MarksmanshipDebriefController : IDebriefController
     public void NextShot(int d) { if (_view != View.ShotCard) return; int n = _model.Targets[_target].Shots.Count; OpenShot(((_shot + d) % n + n) % n); }
     /// <summary>The <i>Show aim</i> toggle (the checkbox's own state): each round's aim trace over the face.</summary>
     public void SetShowAim(bool on) => _showAim = on;
+    /// <summary>The <i>Whole face</i> toggle: the view fits the whole face instead of the group (the default, T9).</summary>
+    public void SetWholeFace(bool on) => _wholeFace = on;
     public void CloseShot() { if (_view == View.ShotCard) { _view = View.TargetView; Sync(); } }
     /// <summary>"Watch this string": the target's first shot − 2 s.</summary>
     public void WatchString() { if (_target < _model.Targets.Count && _model.Targets[_target].Rounds > 0) _replay = Lead(_model.Targets[_target].FirstFiredAt); }
@@ -139,7 +160,9 @@ public sealed class MarksmanshipDebriefController : IDebriefController
     private void DrawOverview(ImDrawListPtr dl, Vector2 o, Vector2 size)
     {
         var font = ImGui.GetFont();
-        dl.AddText(font, 15f, o + new Vector2(4f, 2f), White, _head);
+        float hx = IconText(dl, font, 15f, o + new Vector2(4f, 2f), GBullseye, CBullseye, _headPts, White) + 22f;
+        hx = IconText(dl, font, 15f, new Vector2(hx, o.Y + 2f), GHits, CHits, _headHits, White) + 8f;
+        dl.AddText(font, 15f, new Vector2(hx, o.Y + 2f), Sub, _headRounds);
         float y = 28f, colHits = size.X * 0.55f, colPts = size.X * 0.80f;
         dl.AddText(font, 11.5f, o + new Vector2(8f, y), Sub, "Target"); dl.AddText(font, 11.5f, o + new Vector2(colHits, y), Sub, "Hits / rounds"); dl.AddText(font, 11.5f, o + new Vector2(colPts, y), Sub, "Points");
         y += 18f;
@@ -172,12 +195,15 @@ public sealed class MarksmanshipDebriefController : IDebriefController
 
     private static float AspectOf(DebriefTarget t) => t.Face is { Height: > 0f } f ? f.Width / f.Height : 1f;
 
-    private void Picture(ImDrawListPtr dl, DebriefTarget t, Vector2 p0, Vector2 p1)
+    private void Picture(ImDrawListPtr dl, DebriefTarget t, Vector2 p0, Vector2 p1) => Picture(dl, t, p0, p1, Vector2.Zero, Vector2.One);
+
+    /// <summary>The face picture over <paramref name="p0"/>…<paramref name="p1"/>, showing its sub-rectangle <paramref name="uv0"/>…<paramref name="uv1"/> (the zoom).</summary>
+    private void Picture(ImDrawListPtr dl, DebriefTarget t, Vector2 p0, Vector2 p1, Vector2 uv0, Vector2 uv1)
     {
         if (t.Face is { } face && t.Type != 0)
         {
             var tex = Hrot.UI.Common.Map3D.TargetFacePictures.TextureOf(t.Type, face);
-            if (tex.Id != 0) { dl.AddImage((IntPtr)tex.Id, p0, p1); return; }
+            if (tex.Id != 0) { dl.AddImage((IntPtr)tex.Id, p0, p1, uv0, uv1); return; }
         }
         dl.AddRectFilled(p0, p1, Abgr(0.85f, 0.85f, 0.8f, 1f));
         dl.AddRect(p0, p1, Line);
@@ -199,24 +225,48 @@ public sealed class MarksmanshipDebriefController : IDebriefController
         ImGui.SameLine(0f, 14f);
         ImGui.Checkbox("Group circle##mk_grp", ref _showGroup);
         ImGui.SameLine(0f, 14f);
+        ImGui.Checkbox("Whole face##mk_whole", ref _wholeFace);
+        ImGui.SameLine(0f, 14f);
         if (ImGui.Button("Watch this string##mk_string", new Vector2(150f, 22f))) WatchString();
         ImGui.SameLine(0f, 6f);
         if (ImGui.Button("Overview##mk_ovw", new Vector2(90f, 22f))) ToOverview();
         _ = bx;
 
-        // the face: the picture over Width × Height metres, scaled to fit; the middle of the face is the origin of every hole
+        // the view: by default a FIT ON THE GROUP (T9) — the holes' bounding box (plus every trace point while Show aim is on) with a margin of 25 % each side, never less than 0.10 m of face — else the whole face
         float top = 54f, foot = 22f;
         var avail = new Vector2(size.X - 8f, MathF.Max(40f, size.Y - top - foot));
         float fw = t.Face?.Width ?? 1f, fh = t.Face?.Height ?? 1f;
-        float s = MathF.Min(avail.X / fw, avail.Y / fh);   // pixels per metre
-        var rectSize = new Vector2(fw * s, fh * s);
-        var p0 = o + new Vector2(4f + (avail.X - rectSize.X) * 0.5f, top);
-        var p1 = p0 + rectSize;
-        Picture(dl, t, p0, p1);
-        var c = (p0 + p1) * 0.5f;
-        var tp = Probe.Targets[_target]; tp.FaceRect = (p0, p1); tp.PixelsPerMetre = s;
+        float vw = fw, vh = fh, vx = 0f, vy = 0f;   // the view's extent (m) and middle (mm from the face's)
+        bool zoomed = !_wholeFace && t.Shots.Count > 0;
+        if (zoomed)
+        {
+            float minX = float.MaxValue, minY = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
+            for (int k = 0; k < t.Shots.Count; k++)
+            {
+                var sh = t.Shots[k];
+                minX = MathF.Min(minX, sh.XMm); maxX = MathF.Max(maxX, sh.XMm); minY = MathF.Min(minY, sh.YMm); maxY = MathF.Max(maxY, sh.YMm);
+                if (!_showAim) continue;
+                for (int q = 0; q < sh.TracePoints; q++)
+                {
+                    float tx = sh.TraceMm[q * 2], ty = sh.TraceMm[q * 2 + 1];
+                    minX = MathF.Min(minX, tx); maxX = MathF.Max(maxX, tx); minY = MathF.Min(minY, ty); maxY = MathF.Max(maxY, ty);
+                }
+            }
+            vw = MathF.Max((maxX - minX) * 1.5f * 0.001f, MinViewM); vh = MathF.Max((maxY - minY) * 1.5f * 0.001f, MinViewM);
+            vx = (minX + maxX) * 0.5f; vy = (minY + maxY) * 0.5f;
+        }
+        float s = MathF.Min(avail.X / vw, avail.Y / vh);   // pixels per metre
+        var aMin = o + new Vector2(4f, top); var aMax = aMin + avail;
+        var aMid = (aMin + aMax) * 0.5f;
+        var c = aMid + new Vector2(-vx * 0.001f * s, vy * 0.001f * s);   // where the face's middle falls
+        var halfFace = new Vector2(fw * s * 0.5f, fh * s * 0.5f);
+        var p0 = c - halfFace; var p1 = c + halfFace;                    // the whole face's pixel rectangle (the part outside the window is clipped)
+        dl.PushClipRect(aMin, aMax, true);
+        var ip0 = Vector2.Max(p0, aMin); var ip1 = Vector2.Min(p1, aMax);
+        if (ip1.X > ip0.X && ip1.Y > ip0.Y) Picture(dl, t, ip0, ip1, (ip0 - p0) / (p1 - p0), (ip1 - p0) / (p1 - p0));
+        var tp = Probe.Targets[_target]; tp.FaceRect = (p0, p1); tp.ViewRect = (aMin, aMax); tp.PixelsPerMetre = s; tp.Zoomed = zoomed;
         float r = MathF.Max(4.5f, 0.0056f * s * 0.5f);
-        var mouse = ImGui.GetMousePos(); bool click = ImGui.IsMouseClicked(ImGuiMouseButton.Left) && ImGui.IsWindowHovered();
+        var mouse = ImGui.GetMousePos(); bool click = ImGui.IsMouseClicked(ImGuiMouseButton.Left) && ImGui.IsWindowHovered() && mouse.X >= aMin.X && mouse.X <= aMax.X && mouse.Y >= aMin.Y && mouse.Y <= aMax.Y;
         int clicked = -1;
         // the aim traces first (under the holes)
         if (_showAim)
@@ -238,6 +288,7 @@ public sealed class MarksmanshipDebriefController : IDebriefController
             dl.AddText(font, 12f, h + new Vector2(r + 2f, -r - 10f), _view == View.ShotCard && k == _shot ? AtShot : White, Numbers[Math.Min(sh.Number, 99)]);   // the shot the card is about is amber
             if (click && Vector2.DistanceSquared(mouse, h) <= (r + 4f) * (r + 4f)) clicked = k;
         }
+        dl.PopClipRect();
         dl.AddText(font, 12f, o + new Vector2(4f, size.Y - 18f), Sub, _tvFoot[_target]);
         if (_showAim)   // the legend of the trace colours (the gizmo's): before blue, the shot yellow, after orange
         {
@@ -246,7 +297,7 @@ public sealed class MarksmanshipDebriefController : IDebriefController
             dl.AddLine(new Vector2(lx + 74f, ly + 7f), new Vector2(lx + 88f, ly + 7f), AtShot, 2f); dl.AddText(font, 11.5f, new Vector2(lx + 92f, ly), Sub, "the shot");
             dl.AddLine(new Vector2(lx + 156f, ly + 7f), new Vector2(lx + 170f, ly + 7f), After, 2f); dl.AddText(font, 11.5f, new Vector2(lx + 174f, ly), Sub, "after");
         }
-        if (clicked >= 0) OpenShot(clicked);
+        if (clicked >= 0) { _cardLeft = tp.HolePx[clicked].X > aMid.X; OpenShot(clicked); _justOpened = true; }
         if (_view == View.ShotCard) DrawCard(dl, o, size);
         _ = n;
     }
@@ -268,13 +319,15 @@ public sealed class MarksmanshipDebriefController : IDebriefController
     private void DrawCard(ImDrawListPtr dl, Vector2 o, Vector2 size)
     {
         var font = ImGui.GetFont();
-        var p0 = o + new Vector2(MathF.Max(8f, size.X - 270f), 54f); var p1 = p0 + new Vector2(260f, 164f);
+        var p0 = o + new Vector2(_cardLeft ? 8f : MathF.Max(8f, size.X - 270f), 54f); var p1 = p0 + new Vector2(260f, 164f);
         dl.AddRectFilled(p0, p1, Panel, 5f); dl.AddRect(p0, p1, Line, 5f);
-        dl.AddText(font, 14f, p0 + new Vector2(10f, 8f), White, _cardTitle);
+        IconText(dl, font, 14f, p0 + new Vector2(10f, 8f), GBullseye, CBullseye, _cardTitle, White);
         dl.AddText(font, 12.5f, p0 + new Vector2(10f, 32f), Sub, _cardZone);
         dl.AddText(font, 12.5f, p0 + new Vector2(10f, 50f), Sub, _cardScore);
-        dl.AddText(font, 12.5f, p0 + new Vector2(10f, 68f), Sub, _cardReaction);
-        dl.AddText(font, 12.5f, p0 + new Vector2(10f, 86f), Sub, _cardSteady);
+        IconText(dl, font, 12.5f, p0 + new Vector2(10f, 68f), GWatch, CWatch, _cardReaction, Sub);
+        IconText(dl, font, 12.5f, p0 + new Vector2(10f, 86f), GHand, CHand, _cardSteady, Sub);
+        bool wait = _justOpened; _justOpened = false;   // the click that opened the card is not a click on its buttons
+        if (wait) ImGui.BeginDisabled();
         ImGui.SetCursorScreenPos(p0 + new Vector2(10f, 108f));
         if (ImGui.Button("<##mk_pshot", new Vector2(24f, 22f))) NextShot(-1);
         ImGui.SameLine(0f, 4f);
@@ -283,5 +336,6 @@ public sealed class MarksmanshipDebriefController : IDebriefController
         if (ImGui.Button("Close##mk_close", new Vector2(58f, 22f))) CloseShot();
         ImGui.SetCursorScreenPos(p0 + new Vector2(10f, 134f));
         if (ImGui.Button("Seek to this shot##mk_seek", new Vector2(150f, 22f))) SeekShot();
+        if (wait) ImGui.EndDisabled();
     }
 }

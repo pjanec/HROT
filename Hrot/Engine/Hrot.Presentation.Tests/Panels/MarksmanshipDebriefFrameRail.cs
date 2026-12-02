@@ -85,34 +85,45 @@ public sealed class MarksmanshipDebriefFrameRail
         bytes = 0; Draw(20, measure: true);
         Assert.Equal(0L, bytes);                                                                   // ⭐ HOT PATH — the Overview, 0 B
 
-        // the target view: three holes at FaceX / FaceY
+        // the target view in BOTH views: the default fit on the group (zoomed) and the whole face — three holes at FaceX / FaceY, ± 2 px
         c.OpenTarget(0);
-        Draw(4);
         var tp = c.Probe.Targets[0];
         var face = c.Model.Targets[0].Face!;
-        var (p0, p1) = tp.FaceRect;
-        Assert.True(p1.X - p0.X > 100f && p1.Y - p0.Y > 100f, "the face picture has a size");
-        Assert.Equal(face.Width / face.Height, (p1.X - p0.X) / (p1.Y - p0.Y), 0.01f);              // the picture keeps the face's proportions
-        var px = AirCombatLooksRail.ScreenOf(frame, () => Draw());
-        for (int k = 0; k < 3; k++)
+        float zoomedScale = 0f;
+        foreach (bool whole in new[] { false, true })
         {
-            var s = c.Model.Targets[0].Shots[k];
-            // the INDEPENDENT mapping: the face's own rectangle, its centre the face's origin, x right, y up
-            float ex = p0.X + (s.XMm * 0.001f / face.Width + 0.5f) * (p1.X - p0.X), ey = p0.Y + (0.5f - s.YMm * 0.001f / face.Height) * (p1.Y - p0.Y);
-            Assert.InRange(MathF.Abs(tp.HolePx[k].X - ex), 0f, 2f);
-            Assert.InRange(MathF.Abs(tp.HolePx[k].Y - ey), 0f, 2f);
-            var col = px.Colours[(int)MathF.Round(ey) * px.W + (int)MathF.Round(ex)];              // the pixel under the hole's mapped centre is its dark fill
-            Assert.True(col.R < 70 && col.G < 70 && col.B < 70, $"hole {k + 1} at ({ex:0},{ey:0}): pixel {col.R},{col.G},{col.B}");
+            c.SetWholeFace(whole);
+            Draw(4);
+            Assert.Equal(!whole, tp.Zoomed);
+            var (p0, p1) = tp.FaceRect; var (v0, v1) = tp.ViewRect;
+            Assert.True(p1.X - p0.X > 100f && p1.Y - p0.Y > 100f, "the face picture has a size");
+            Assert.Equal(face.Width / face.Height, (p1.X - p0.X) / (p1.Y - p0.Y), 0.01f);              // the picture keeps the face's proportions in either view
+            if (!whole) zoomedScale = tp.PixelsPerMetre; else Assert.True(zoomedScale > 2f * tp.PixelsPerMetre, $"the group fit ({zoomedScale:0}) is much closer than the whole face ({tp.PixelsPerMetre:0}) px/m");
+            var px = AirCombatLooksRail.ScreenOf(frame, () => Draw());
+            for (int k = 0; k < 3; k++)
+            {
+                var s = c.Model.Targets[0].Shots[k];
+                // the INDEPENDENT mapping: the face's own rectangle, its centre the face's origin, x right, y up
+                float ex = p0.X + (s.XMm * 0.001f / face.Width + 0.5f) * (p1.X - p0.X), ey = p0.Y + (0.5f - s.YMm * 0.001f / face.Height) * (p1.Y - p0.Y);
+                Assert.InRange(MathF.Abs(tp.HolePx[k].X - ex), 0f, 2f);
+                Assert.InRange(MathF.Abs(tp.HolePx[k].Y - ey), 0f, 2f);
+                Assert.True(ex > v0.X && ex < v1.X && ey > v0.Y && ey < v1.Y, $"hole {k + 1} ({ex:0},{ey:0}) is inside the window in the {(whole ? "whole-face" : "zoomed")} view");
+                var col = px.Colours[(int)MathF.Round(ey) * px.W + (int)MathF.Round(ex)];              // the pixel under the hole's mapped centre is its dark fill
+                Assert.True(col.R < 70 && col.G < 70 && col.B < 70, $"{(whole ? "whole" : "zoomed")}: hole {k + 1} at ({ex:0},{ey:0}): pixel {col.R},{col.G},{col.B}");
+            }
+            frame.Screenshot(Path.Combine(shots, whole ? "debrief-target-whole.png" : "debrief-target.png"));
+            bytes = 0; Draw(20, measure: true);
+            Assert.Equal(0L, bytes);                                                                   // ⭐ the target view (this fit), 0 B
         }
-        frame.Screenshot(Path.Combine(shots, "debrief-target.png"));
-        bytes = 0; Draw(20, measure: true);
-        Assert.Equal(0L, bytes);                                                                   // ⭐ the target view, 0 B
+        c.SetWholeFace(false);
+        Draw(3);
+        var h2src = tp;
 
         // Show aim: the traces under the holes
         c.OpenTarget(0);
         Draw(2);
         // a click on hole 2 opens its shot card
-        var h2 = tp.HolePx[1];
+        var h2 = h2src.HolePx[1];
         frame.Step(() => Window(() => { Pos(ImGui.GetIO(), h2); c.Draw(new Vector2(880f, 600f)); }));
         frame.Step(() => Window(() => { Pos(ImGui.GetIO(), h2); ImGui.GetIO().AddMouseButtonEvent(0, true); c.Draw(new Vector2(880f, 600f)); }));
         frame.Step(() => Window(() => { Pos(ImGui.GetIO(), h2); ImGui.GetIO().AddMouseButtonEvent(0, false); c.Draw(new Vector2(880f, 600f)); }));
