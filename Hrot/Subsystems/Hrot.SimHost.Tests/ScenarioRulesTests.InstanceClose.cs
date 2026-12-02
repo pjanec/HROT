@@ -134,5 +134,38 @@ namespace Hrot.SimHost.Tests
                 return p;
             }
         }
+
+        /// <summary>
+        /// ⭐ CH-2 (CE-4803 CH2-3) — the <c>CloseInstance</c> verb: a trigger of instance A whose <c>do</c> is <c>CloseInstance</c> closes A (and nothing else): A's objective closes on its kind's rule, A becomes Ended with the reason "closed by Rule", the SIBLING instance B stays
+        /// Running with its objective Active. A trigger that belongs to no instance fires and is refused (its journal line says why) — nothing closes.
+        /// 🔴 Red-proof (compiles): the <c>RuleCommands.Control</c> call removed from the verb ⇒ A never closes ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CloseInstanceVerb_ClosesTheTriggersOwnInstance_LeavesASiblingRunning_AndRefusesAnOrphan()
+        {
+            var w = new ObjWorld();
+            var squad = OutsideSquad(w);
+            var a = EvalInstance(w); var b = EvalInstance(w);
+            var oa = InstanceObjective(w, squad, a); var ob = InstanceObjective(w, squad, b);
+            var srcA = Cond(w); var srcOrphan = Cond(w);
+            var inA = Fire(w, srcA, Do(Step("CloseInstance", "{}")));
+            w.Repo.AddComponent(inA, new MacroOrigin { Instance = new EntityRef(w.Net(a)), Local = Guid.NewGuid() });
+            var orphan = Fire(w, srcOrphan, Do(Step("CloseInstance", "{}")));
+            w.Run(2);
+            Assert.Equal((0, 0), (w.S(oa).Closed, w.S(ob).Closed));
+            Assert.False(w.Repo.HasComponent<EvaluationClose>(a));
+
+            Flip(w, srcA, true); w.Run(3);
+            Assert.NotEqual(0, w.S(oa).Closed);                                     // A's objective took its kind's close rule
+            Assert.Equal(ExercisePhase.Ended, w.Repo.GetComponentRO<EvaluationClose>(a).Phase);
+            Assert.Equal("closed by Rule", w.Repo.GetComponentRO<EvaluationClose>(a).Reason.ToString());
+            Assert.False(w.Repo.HasComponent<EvaluationClose>(b));                 // the sibling instance is untouched
+            Assert.Equal((0, ObjectiveState.Active), (w.S(ob).Closed, w.S(ob).State));
+
+            Flip(w, srcOrphan, true); w.Run(3);
+            Assert.Equal(1, w.S(orphan).FireCount);                                  // it fired, asked, and was REFUSED (no instance: its journal line says why) — nothing else closed
+            Assert.False(w.Repo.HasComponent<EvaluationClose>(b));
+            Assert.Equal((0, ObjectiveState.Active), (w.S(ob).Closed, w.S(ob).State));
+        }
     }
 }

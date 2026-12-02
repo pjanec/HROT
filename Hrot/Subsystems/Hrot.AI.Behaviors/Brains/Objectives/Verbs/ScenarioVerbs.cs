@@ -27,6 +27,9 @@ namespace Hrot.AI.Behaviors.Brains.Objectives.Verbs
     /// <summary>⭐ CE-4307 (RX5, mission plan Q4) — <c>BeginPhase</c>'s params: the phase (a trigger whose <c>common.phase</c> &gt; 0, CE-4302).</summary>
     public struct BeginPhaseParams { public EntityLink Target; }
 
+    /// <summary>⭐ CH-2 (CE-4803 CH2-3) — <c>CloseInstance</c>'s params: none (the trigger closes the instance it belongs to).</summary>
+    public struct CloseInstanceParams { }
+
     /// <summary>⭐ S6 G-3 — <c>AddToCounter</c>'s params: the target <c>Counter</c> measure and what to add (negative drains).</summary>
     public struct AddToCounterParams { public EntityLink Target; public float Amount; }
 
@@ -134,6 +137,27 @@ namespace Hrot.AI.Behaviors.Brains.Objectives.Verbs
                 RuleCommands.Control(w, target, RuleRequest.Fire, RuleOrigin.Rule, ref seq, out _);
                 RuleCadence.Wake(w, target);
                 Fdp.Core.Logging.FdpLog<Log>.Info($"phase {phase} '{title}': begun (asked by {self})");
+            });
+            return NodeStatus.Success;
+        }
+
+        // ═══════════════════════════════════════ CloseInstance (CH-2, CE-4803 CH2-3) ═════════════════
+
+        /// <summary>
+        /// ⭐ CH-2 (CE-4803 CH2-3; 📄 docs/designs/training/DESIGN_Training_Data_And_Rules.md §42: <i>"the course-authored 'end me' verb"</i>) — the trigger closes the evaluation INSTANCE it belongs to (its own <c>MacroOrigin</c>), and every instance nested in it, through the ONE
+        /// control path the instructor's close uses: <c>RuleCommands.Control</c> with <see cref="RuleRequest.Close"/>, origin <see cref="RuleOrigin.Rule"/>, written to the trigger ITSELF — its own owner honours it (<c>ObjectiveHost.CloseInstanceOf</c>), journals it and wakes the
+        /// instance's rules. No params. A trigger that belongs to no instance is REFUSED there, with the reason, in its journal and <c>Reason</c> (the verb itself is instant: Success once asked). The sibling of <see cref="BeginPhase"/>.
+        /// </summary>
+        [SharedAiAction]
+        public static NodeStatus CloseInstance(ref CloseInstanceParams p, ref VerbNoState s, Entity self, EntityRepository world)
+        {
+            if (!world.IsAlive(self)) return Fail(world, self, "no trigger");
+            RuleAfterPhase.Run(world, self, w =>   // ⭐ CE-3448 — the control write lands on a rule (this trigger) from inside its own tick: serially, like BeginPhase
+            {
+                if (!w.IsAlive(self)) return;
+                int seq = 0;
+                RuleCommands.Control(w, self, RuleRequest.Close, RuleOrigin.Rule, ref seq, out _);
+                RuleCadence.Wake(w, self);
             });
             return NodeStatus.Success;
         }
