@@ -27,7 +27,7 @@ namespace Hrot.SimHost.Tests
         private static string MeasureJson(ObjWorld w, Entity subject, string extra = "", string common = "")
             => $"{{{Common(w, subject, common)}{extra}}}";
 
-        /// <summary>⭐⭐ <c>CE-4649</c> (BW-11) — ArcheryScore: Σ <c>ArcheryScoring.RingAt</c> over the subject's arrows that struck an archery target: a centre hit (ring 10), a hit 18 cm off (ring 7) and a centre hit struck 0.57 m in front of the target's origin (depth is no miss: ring 10) ⇒ Value 27
+        /// <summary>⭐⭐ <c>CE-4649</c> (BW-11) — ArcheryScore: Σ <c>ArcheryScoring.RingAt</c> over the subject's arrows that struck an archery target: a centre hit (ring 10), a hit 19 cm off (ring 7 - ⭐ B-2: 18 cm is exactly the ring 8 / 7 line, which the arrow's 4 mm RADIUS now touches: the line-cutter rule) and a centre hit struck 0.57 m in front of the target's origin (depth is no miss: ring 10) ⇒ Value 27
         /// over 3 arrows; another archer's arrow, a non-arrow round and a hit on a non-target prop add nothing; no arrow yet ⇒ Value 0, Score 0. ✅ Red-proof: <c>Add</c> counting every shooter's arrows ⇒ 37 ⇒ red.</summary>
         [Fact]
         public void CE4649_ArcheryScore_SumsTheRingsOfTheArrowsThatStruckATarget()
@@ -52,10 +52,12 @@ namespace Hrot.SimHost.Tests
             Strike(archer, target, 0f, Hrot.Core.Tkb.MunitionTkbCatalog.TkbArrow);       // ring 10
             Strike(rival, target, 0f, Hrot.Core.Tkb.MunitionTkbCatalog.TkbArrow);        // another archer's
             w.Tick();
-            Strike(archer, target, 0.18f, Hrot.Core.Tkb.MunitionTkbCatalog.TkbArrow);    // ring 7
+            Strike(archer, target, 0.19f, Hrot.Core.Tkb.MunitionTkbCatalog.TkbArrow);    // ring 7
             Strike(archer, target, 0f, 0);                                                // no munition type: not an arrow
             Strike(archer, wall, 0f, Hrot.Core.Tkb.MunitionTkbCatalog.TkbArrow);         // not an archery target
             // a dead-centre arrow that struck the front of the prop 0.57 m before its origin (travelling +Y): the depth is no miss ⇒ ring 10, not 0
+            // ⭐ B-2: the face plane is the prop's own — turned to face the archer at -y (its front, local +X, points -y), so the arrow's LINE meets the plane through the origin at the centre
+            w.Repo.GetComponentRW<SimTransform>(target).Rotation = System.Numerics.Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -MathF.PI / 2f);
             w.Repo.Bus.Publish(new Fdp.Toolkit.Combat.Contracts.DetonationNotification { Shooter = archer, Target = target, HitX = 30f, HitY = -0.57f, HitZ = 1.0f, TravelY = 1f, Ammo = Hrot.Core.Tkb.MunitionTkbCatalog.TkbArrow });
             w.Tick();
             w.Run(1);
@@ -85,7 +87,7 @@ namespace Hrot.SimHost.Tests
             w.Run(1);
             void Strike(Entity by, float dz)
                 => w.Repo.Bus.Publish(new Fdp.Toolkit.Combat.Contracts.DetonationNotification { Shooter = by, Target = target, HitX = 30f, HitY = 0f, HitZ = 1.0f + dz, Ammo = Hrot.Core.Tkb.MunitionTkbCatalog.TkbArrow });
-            Strike(a1, 0f); Strike(a2, 0.18f);
+            Strike(a1, 0f); Strike(a2, 0.19f);
             w.Tick();
             w.Run(1);
             Assert.Equal(17f, w.S(root).Value);        // 10 + 7
@@ -115,7 +117,7 @@ namespace Hrot.SimHost.Tests
             w.Run(5);
             void Strike(Entity by, float dz)
                 => w.Repo.Bus.Publish(new Fdp.Toolkit.Combat.Contracts.DetonationNotification { Shooter = by, Target = target, HitX = 30f, HitY = 0f, HitZ = 1.0f + dz, Ammo = Hrot.Core.Tkb.MunitionTkbCatalog.TkbArrow });
-            Strike(a1, 0f); Strike(a2, 0.18f);
+            Strike(a1, 0f); Strike(a2, 0.19f);
             w.Tick();
             w.Run(5);
             Strike(a1, 0f);

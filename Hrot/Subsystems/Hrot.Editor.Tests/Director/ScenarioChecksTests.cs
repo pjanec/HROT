@@ -2654,4 +2654,168 @@ public sealed class ScenarioChecksTests
         Assert.Single(result.Warnings);
         Assert.Single(result.ToJson()["warnings"]!.AsArray());
     }
+
+    // ── ⭐ B-1 (CE-4801; DESIGN_Marksmanship_Training §14) — the TEST AIM: an offset on the target face and a seeded sway ─────────────────────────────────────────────
+
+    /// <summary>The grammar: <c>control.aim</c> as <c>{at, offsetMm}</c> and <c>control.sway</c> parse to the row's fields; the old aim forms are untouched; a sway-only row is a control row.</summary>
+    [Fact]
+    public void B1_TheTestAim_Parses_AimObjectAndSway()
+    {
+        var c = Parse("""
+            { "runFor": 10,
+              "do": [{"at": 1, "control": {"aim": {"at": "Face", "offsetMm": [100, -20.5]}, "sway": {"amplitudeMil": 2, "hz": 0.7, "seed": 3}}},
+                     {"at": 2, "control": {"aim": {"at": [10, 20]}}},
+                     {"at": 3, "control": {"sway": null}},
+                     {"at": 4, "control": {"sway": {"amplitudeMil": 0}}},
+                     {"at": 5, "control": {"aim": "Face"}},
+                     {"at": 6, "control": {"aim": [1, 2, 3]}}],
+              "expect": [{"name": "s", "on": "shot", "by": "M"}] }
+            """, out var problems);
+        Assert.Empty(problems);
+        var a = c.Do[0].Station!;
+        Assert.Equal("Face", a.AimAt);
+        Assert.Equal(new Vector2(100f, -20.5f), a.AimOffsetMm);
+        Assert.True(a.SwaySet); Assert.Equal(2f, a.SwayAmplitudeMil); Assert.Equal(0.7f, a.SwayHz); Assert.Equal(3, a.SwaySeed);
+        Assert.Equal(new Vector3(10f, 20f, 0f), c.Do[1].Station!.AimPoint); Assert.Null(c.Do[1].Station!.AimOffsetMm); Assert.False(c.Do[1].Station!.SwaySet);
+        Assert.True(c.Do[2].Station!.SwaySet); Assert.Equal(0f, c.Do[2].Station!.SwayAmplitudeMil);   // null: stop
+        Assert.True(c.Do[3].Station!.SwaySet); Assert.Equal(1, c.Do[3].Station!.SwaySeed);            // the seed defaults to 1
+        Assert.Equal("Face", c.Do[4].Station!.AimAt); Assert.Null(c.Do[4].Station!.AimOffsetMm); Assert.False(c.Do[4].Station!.SwaySet);
+        Assert.Equal(new Vector3(1f, 2f, 3f), c.Do[5].Station!.AimPoint);
+    }
+
+    /// <summary>The grammar names every mistake of the new forms.</summary>
+    [Fact]
+    public void B1_TheTestAim_Rejects_BadForms()
+    {
+        Parse("""
+            { "runFor": 10,
+              "do": [{"at": 1, "control": {"aim": {"offsetMm": [1, 2]}}},
+                     {"at": 1, "control": {"aim": {"at": "F", "offsetMm": [1]}}},
+                     {"at": 1, "control": {"aim": {"at": "F", "offset": [1, 2]}}},
+                     {"at": 1, "control": {"sway": {"amplitudeMil": -1, "hz": 1}}},
+                     {"at": 1, "control": {"sway": {"amplitudeMil": 2, "hz": 0}}},
+                     {"at": 1, "control": {"sway": {"amplitudeMil": 2}}},
+                     {"at": 1, "control": {"sway": {"amplitudeMil": 2, "hz": 1, "seed": 1.5}}},
+                     {"at": 1, "control": {"sway": {"amplitudeMil": 2, "hz": 1, "wobble": 1}}},
+                     {"at": 1, "control": {"sway": 5}}] }
+            """, out var bad);
+        Assert.Contains(bad, p => p.Contains("control.aim needs at", StringComparison.Ordinal));
+        Assert.Equal(1, bad.Count(p => p.Contains("offsetMm is [x, y]", StringComparison.Ordinal)));
+        Assert.Contains(bad, p => p.Contains("control.aim: unknown key 'offset'", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("amplitudeMil is milliradians (>= 0)", StringComparison.Ordinal));
+        Assert.Equal(2, bad.Count(p => p.Contains("control.sway.hz is a frequency (> 0)", StringComparison.Ordinal)));
+        Assert.Contains(bad, p => p.Contains("control.sway.seed is a whole number", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("control.sway: unknown key 'wobble'", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("control.sway is {amplitudeMil, hz, seed} or null", StringComparison.Ordinal));
+    }
+
+    /// <summary>The sway is bounded by its amplitude on each axis (mrad → rad), deterministic per seed, different between seeds, 0 at amplitude 0 — and allocates nothing.</summary>
+    [Fact]
+    public void B1_TestSway_IsBounded_Deterministic_SeedDependent_AndAllocatesNothing()
+    {
+        float maxYaw = 0f, maxPitch = 0f; bool seedsDiffer = false;
+        for (int i = 0; i < 2000; i++)
+        {
+            double t = i * 0.013d;
+            var (y, p) = TestSway.Angles(t, 2f, 1f, 3);
+            Assert.Equal((y, p), TestSway.Angles(t, 2f, 1f, 3));
+            maxYaw = MathF.Max(maxYaw, MathF.Abs(y)); maxPitch = MathF.Max(maxPitch, MathF.Abs(p));
+            if (TestSway.Angles(t, 2f, 1f, 4) != (y, p)) seedsDiffer = true;
+            Assert.Equal((0f, 0f), TestSway.Angles(t, 0f, 1f, 3));
+        }
+        Assert.InRange(maxYaw, 0.0019f, 0.002001f);       // 2 mrad, reached (the sine does swing the whole band)
+        Assert.InRange(maxPitch, 0.0019f, 0.002001f);
+        Assert.True(seedsDiffer);
+        Assert.NotEqual(TestSway.Angles(0.37, 2f, 1f, 1), TestSway.Angles(0.37, 2f, 1f, 2));
+        float sink = 0f;
+        TestSway.Angles(1d, 2f, 1f, 3);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 1000; i++) sink += TestSway.Angles(i * 0.016d, 2f, 1f, 3).Yaw;
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        Assert.NotEqual(float.NaN, sink);
+    }
+
+    private static Vector3 LookDirection(EntityRepository w, ScriptedStation s, Entity device, double rel)
+    {
+        s.Frame(rel);
+        w.Bus.SwapBuffers();
+        foreach (var e in ((Fdp.ModuleHost.Abstractions.ISimulationView)w).ReadEvents<Fdp.Toolkit.Behavior.Devices.DeviceInputEvent>().ToArray())
+            if (e.Device == device && (e.PoseMask & Fdp.Toolkit.Behavior.Devices.DeviceInputEvent.OrientationPresent) != 0) return Vector3.Transform(Vector3.UnitX, e.Orientation);
+        return Vector3.Zero;
+    }
+
+    /// <summary>
+    /// The offset lies on the plane facing the shooter: shooting down +x (Z-up), +x of the offset is his RIGHT (world -y) and +y is UP (+z) — read at the face's plane, 25 m out; an aim row resets
+    /// the offset; the sway moves the look by at most its amplitude. 🔴 Red-proof: the right vector's sign flipped ⇒ the first assertion fails.
+    /// </summary>
+    [Fact]
+    public void B1_TheTestAim_OffsetIsOnTheFace_RightAndUp_AndTheSwayIsBounded()
+    {
+        var (w, _, dev, s) = HandlesCabin();
+        using var _w = w;
+        s_handlesNow = 0d;
+        var face = new Vector3(25f, 0f, 1f);
+        Assert.Null(s.Control(new StationAction { Kind = "control", AimPoint = face, AimOffsetMm = new Vector2(100f, 0f) }, 0d));
+        var d = LookDirection(w, s, dev, 0d);
+        var hit = d * (25f / d.X);                                  // where the look crosses the face's plane
+        Assert.Equal(-0.100f, hit.Y, 0.0005f);                      // +x = to the shooter's right = world -y when he looks down +x
+        Assert.Equal(1.000f, hit.Z, 0.0005f);
+        Assert.Null(s.Control(new StationAction { Kind = "control", AimPoint = face, AimOffsetMm = new Vector2(0f, 100f) }, 1d));
+        hit = LookDirection(w, s, dev, 1d); hit *= 25f / hit.X;
+        Assert.Equal(0f, hit.Y, 0.0005f);
+        Assert.Equal(1.100f, hit.Z, 0.0005f);                       // +y = up
+        Assert.Null(s.Control(new StationAction { Kind = "control", AimPoint = face }, 2d));   // an aim row without an offset resets it
+        hit = LookDirection(w, s, dev, 2d); hit *= 25f / hit.X;
+        Assert.Equal(0f, hit.Y, 0.0005f); Assert.Equal(1f, hit.Z, 0.0005f);
+        // the sway: 2 mrad at 25 m = 50 mm per axis at most; a row without `sway` keeps it, `sway: null` stops it
+        Assert.Null(s.Control(new StationAction { Kind = "control", SwaySet = true, SwayAmplitudeMil = 2f, SwayHz = 1f, SwaySeed = 3 }, 3d));
+        float worst = 0f;
+        for (int i = 0; i < 40; i++)
+        {
+            double t = 3d + i * 0.05d;
+            hit = LookDirection(w, s, dev, t); hit *= 25f / hit.X;
+            Assert.InRange(MathF.Abs(hit.Y), 0f, 0.0502f); Assert.InRange(MathF.Abs(hit.Z - 1f), 0f, 0.0502f);
+            worst = MathF.Max(worst, MathF.Abs(hit.Y));
+        }
+        Assert.True(worst > 0.01f, $"the sway moved the look ({worst} m)");
+        Assert.Null(s.Control(new StationAction { Kind = "control", SwaySet = true }, 5.5d));   // sway: null
+        hit = LookDirection(w, s, dev, 5.55d); hit *= 25f / hit.X;
+        Assert.Equal(0f, hit.Y, 0.0005f); Assert.Equal(1f, hit.Z, 0.0005f);
+    }
+
+    /// <summary>A steady frame under a sway allocates nothing (the look is rebuilt per frame — a struct, no object).</summary>
+    [Fact]
+    public void B1_TheTestAim_AFrameUnderSway_AllocatesNothing()
+    {
+        var (w, _, dev, s) = HandlesCabin();
+        using var _w = w;
+        s_handlesNow = 0d;
+        Assert.Null(s.Control(new StationAction { Kind = "control", AimPoint = new Vector3(25f, 0f, 1f), AimOffsetMm = new Vector2(10f, 10f), SwaySet = true, SwayAmplitudeMil = 2f, SwayHz = 1f, SwaySeed = 3 }, 0d));
+        for (int i = 0; i < 60; i++) { s.Frame(i * 0.016d); w.Bus.SwapBuffers(); }   // warm: first sends, buffers grown
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 60; i < 160; i++) { s.Frame(i * 0.016d); w.Bus.SwapBuffers(); }
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+    }
+
+    /// <summary>The new grammar's problem messages and a sway's numbers are language-neutral: the parse and the look do not depend on the culture (cs-CZ: a decimal comma).</summary>
+    [Fact]
+    public void B1_TheTestAim_IsCultureInvariant()
+    {
+        var saved = (System.Globalization.CultureInfo.CurrentCulture, System.Globalization.CultureInfo.CurrentUICulture);
+        try
+        {
+            var cz = new System.Globalization.CultureInfo("cs-CZ");
+            System.Globalization.CultureInfo.CurrentCulture = cz; System.Globalization.CultureInfo.CurrentUICulture = cz;
+            var c = Parse("""{ "runFor": 10, "do": [{"at": 1, "control": {"aim": {"at": "F", "offsetMm": [1.5, -2.25]}, "sway": {"amplitudeMil": 0.5, "hz": 0.7}}}], "expect": [{"name": "s", "on": "shot", "by": "M"}] }""", out var problems);
+            Assert.Empty(problems);
+            Assert.Equal(new Vector2(1.5f, -2.25f), c.Do[0].Station!.AimOffsetMm);
+            Assert.Equal(0.7f, c.Do[0].Station!.SwayHz);
+            Parse("""{ "runFor": 10, "do": [{"at": 1, "control": {"sway": {"amplitudeMil": -0.5, "hz": 0.7}}}] }""", out var bad);
+            Assert.DoesNotContain(bad, p => p.Contains(',') && p.Contains("0,5"));   // no decimal comma in a message
+            var a = TestSway.Angles(0.37d, 0.5f, 0.7f, 3);
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+            Assert.Equal(a, TestSway.Angles(0.37d, 0.5f, 0.7f, 3));
+        }
+        finally { System.Globalization.CultureInfo.CurrentCulture = saved.CurrentCulture; System.Globalization.CultureInfo.CurrentUICulture = saved.CurrentUICulture; }
+    }
 }

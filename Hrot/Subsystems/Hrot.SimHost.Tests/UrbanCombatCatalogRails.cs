@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using Fdp.Interfaces;
 using Fdp.Toolkit.Tkb;
@@ -179,6 +179,38 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(500f, apc.MaxHealth);
             Assert.True(apc.ArmorFront > 5f && apc.ArmorRear > 5f, "a rifle round (5 mm) must not defeat the APC");
             Assert.True(apc.ArmorFront < 300f, "an RPG (300 mm) must");
+        }
+
+        /// <summary>
+        /// ⭐ B-2 (CE-4798; marksmanship §15 B2-5) — the five scoring-face targets are in every host's catalogue, hidden from the palette, each with a face whose zones lie ON it; the first (inner) zone is the best score;
+        /// the no-shoot silhouette scores every zone −1 and Requires it (0 hits). The ids are the permanent 2023…2027 (a collision with another type would throw at registration).
+        /// </summary>
+        [Theory]
+        [InlineData(UrbanCombatTkbCatalog.TkbRoundTenRing, "RoundTenRing", false)]
+        [InlineData(UrbanCombatTkbCatalog.TkbFullSilhouette, "FullSilhouette", false)]
+        [InlineData(UrbanCombatTkbCatalog.TkbHalfSilhouette, "HalfSilhouette", false)]
+        [InlineData(UrbanCombatTkbCatalog.TkbHeadTarget, "HeadTarget", false)]
+        [InlineData(UrbanCombatTkbCatalog.TkbNoShootSilhouette, "NoShootSilhouette", true)]
+        public void CreateTkb_CarriesTheScoringFaceTargets(int id, string name, bool noShoot)
+        {
+            ITkbDatabase tkb = HrotEnvironment.CreateTkb();
+            Assert.True(tkb.TryGetByType(id, out var t));
+            Assert.Equal(name, t!.Name);
+            Assert.True(t.GetDescriptor<TkbMasterDto>()!.HideFromPalette);
+            var body = t.GetDescriptor<BodyGeometryDto>()!;
+            var face = t.GetDescriptor<ScoringFaceDto>()!;
+            Assert.Equal(noShoot, face.NoShoot);
+            Assert.NotEmpty(face.Zones);
+            Assert.True(face.FaceCentreZ - face.Height / 2 >= 0f && face.FaceCentreZ + face.Height / 2 <= body.Height, "the face lies on the prop");
+            Assert.True(face.Width <= body.Width);
+            foreach (var z in face.Zones)
+            {
+                float hx = z.Shape == ZoneShape.Circle ? z.SizeX : z.SizeX, hy = z.Shape == ZoneShape.Circle ? z.SizeX : z.SizeY;
+                Assert.True(MathF.Abs(z.CentreX) + hx <= face.Width / 2 + 1e-4f && MathF.Abs(z.CentreY) + hy <= face.Height / 2 + 1e-4f, $"zone '{z.Name}' lies on the face");
+                if (noShoot) { Assert.Equal(-1, z.Score); Assert.True(z.Required); }
+            }
+            if (!noShoot) Assert.Equal(10, face.Zones.Max(z => z.Score) );
+            if (!noShoot) Assert.Equal(10, face.Zones[0].Score);
         }
     }
 }

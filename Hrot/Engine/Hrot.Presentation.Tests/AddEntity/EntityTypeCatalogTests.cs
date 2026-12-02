@@ -776,6 +776,11 @@ public sealed class EntityTypeCatalogTests
         2020 AfghanFighterRpg | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry (HROT) | icon _person
         2021 AfghanMachineGunner | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry (HROT) | icon _person
         2022 FlamethrowerSoldier | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry (HROT) | icon _person
+        2023 RoundTenRing | dis 5.0.0.0.0.0.0 | family Unknown | folder Cultural Feature | icon -
+        2024 FullSilhouette | dis 5.0.0.0.0.0.0 | family Unknown | folder Cultural Feature | icon -
+        2025 HalfSilhouette | dis 5.0.0.0.0.0.0 | family Unknown | folder Cultural Feature | icon -
+        2026 HeadTarget | dis 5.0.0.0.0.0.0 | family Unknown | folder Cultural Feature | icon -
+        2027 NoShootSilhouette | dis 5.0.0.0.0.0.0 | family Unknown | folder Cultural Feature | icon -
         8801 TacGraphic_FireLine | dis - | family Unknown | folder Other | icon -
         8802 TacGraphic_Route | dis - | family Unknown | folder Other | icon -
         8803 TacGraphic_Area | dis - | family Unknown | folder Other | icon -

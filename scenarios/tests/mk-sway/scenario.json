@@ -1,0 +1,140 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: the TEST AIM of a scripted trainee (B-1, CE-4801; marksmanship design section 14): an OFFSET on the target face and a seeded SWAY. The Observer (an unarmed trainee body, TKB 2017) carries a RIFLE DEVICE (649) in his kit and an M4A1 (625) in his hands; an archery face stands 25 m in front of him (its front, where the round strikes, is 24.4 m out; the aim point is on that plane, so an offset of 100 mm is 100 mm on the face). The scripted trainee possesses him, binds the view to the rifle, aims at a point on its front and steps the lever to SINGLE. Phase 1: five single rounds with no sway and no offset. Phase 2: three rounds with the aim moved on the face by 100 mm to the shooter's right, 100 mm up, then 100 mm left and down. Phase 3: five rounds with a sway of 2 mrad at 1 Hz (seed 3). Judge: (1) phase 1: exactly 5 rounds, every one inside a box of +-2.5 mm per axis around the same impact (the test aim is steady: a group under 5 mm); (2) phase 2: each round lands within 2 mm of the phase 1 impact moved by its offset (+x of the face is the shooter's right, which is world -y when he shoots along +x; +y is world up); (3) phase 3: exactly 5 rounds, each within 2 mrad x 25 m = 50 mm (+2 mm) of the phase 1 impact on each axis, and at least one OUTSIDE the phase 1 box (the sway is real). Fail: a phase 1 round off the box (the aim is not steady), an offset round on the wrong side or off its mark, a sway round beyond 52 mm, or a sway that leaves every round in the box. Check: scripts/scenario-regression.sh mk-sway"
+  },
+  "entities": {
+    "d5e10046-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          -450,
+          -80,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2017
+      },
+      "EntityInfo": {
+        "Name": "Observer",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "PassengerBuffer": {
+        "Count": 2,
+        "Passengers": [
+          "d5e10046-0000-4000-8000-000000000010",
+          "d5e10046-0000-4000-8000-000000000011"
+        ],
+        "Seats": [
+          4,
+          1
+        ]
+      }
+    },
+    "d5e10046-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          -450,
+          -80,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 649
+      },
+      "EntityInfo": {
+        "Name": "Rifle",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "d5e10046-0000-4000-8000-000000000001",
+        "Seat": 4
+      }
+    },
+    "d5e10046-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          -450,
+          -80,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 625
+      },
+      "EntityInfo": {
+        "Name": "M4A1",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "d5e10046-0000-4000-8000-000000000001",
+        "Seat": 1
+      }
+    },
+    "d5e10046-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          -425,
+          -80,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          1,
+          0
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 2015
+      },
+      "EntityInfo": {
+        "Name": "Face 25",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      }
+    }
+  }
+}

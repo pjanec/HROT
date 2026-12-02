@@ -17,6 +17,7 @@ related-designs:
 >
 > ⭐⭐ **EARLIER WORK (user, `2026-11-30`): [`HANDOFF_Coordinator_To_Backend_Rifle_Device.md`](HANDOFF_Coordinator_To_Backend_Rifle_Device.md)** — the RIFLE DEVICE, R-1 → R-2 → R-3 (CE-4783…CE-4785). The training
 > handoff below is DONE but for its blocked rows (CE-4751 / SD-S8). A wake-up continues the RIFLE queue:
+> - 🔨 **IN PROGRESS `2026-12-02` — [HANDOFF_Coordinator_To_Backend_Marksmanship_Core.md](HANDOFF_Coordinator_To_Backend_Marksmanship_Core.md)** (started at `c3ada0c3f`, coordinator merged at `b6b5d42d4`, test projects restored). B-1 (CE-4801, the test aim) designed in [marksmanship §14](../../designs/training/DESIGN_Marksmanship_Training.md), building with the Sonnet worker; then B-2 → B-3 → B-4, B-5 after B-3.
 > - ✅ R-1 step 0 — the weapon-mode mockup `mockups/devices-hud-rifle.svg` (panels 33–36), `df75f7755`.
 > - ✅ **R-1 DONE** (CE-4783) — `ab3b44daf`, `650fb222b`, `0b3060499` + this push. Gates: `dv-rifle-crosshair` PASS serial and under `HROT_PARALLEL_SIM=1
 >   HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`; golden SAME at 1 / 4 / 8 threads with `HROT_PARALLEL_SIM=1` (⚠ replaces `stepped-hash.py`, which cannot exercise a rifle: it

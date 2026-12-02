@@ -663,3 +663,218 @@ removes every target, schedule and objective by its tag, so the next course star
 | # | question | lean |
 |---|---|---|
 | Q-42 | **does navigation (training management's first type) move to episodes too?** | ⭐ not now: navigation is a whole-scenario run (`scope: scenario`), which tests management with no episode work at all; episodes arrive with marksmanship, and a later navigation course can use them unchanged |
+
+## 14. B-1 — the TEST AIM: an offset on the face and a seeded sway *(backend, `2026-12-02`, CE-4801; T-82; build-state: READY-TO-BUILD)*
+
+**INVENTORY** *(at `backend@c3ada0c3f`; grep + reads)*: the aim is ONE place — `ScriptedStation.LookFrom` (`ScriptedStation.cs:357-375`): the device's
+world position looks at `_aimPoint` or the `_aimAt` unit's centre + `AimHeight`; the parser `ScenarioChecks.cs:1012-1020` takes `control.aim` as a unit's name
+or a point. A shot row already carries its strike point (`CombatReport.cs:46`, `"end"`) and a `where` filter compares any field path (`ScenarioVerification.cs:1134`).
+⛔ No sway, no offset, no group measure exists (the measures are CE-4800, coordinator). ⭐ The proven practice: a test fixture aims by an offset on the target and a
+bounded, seeded oscillation — a deterministic function of time, so a run is repeatable at every thread count.
+
+```mermaid
+classDiagram
+  direction LR
+  class StationAction { <<existing, + 2 fields>> AimAt · AimPoint · + AimOffsetMm (x right, y up) · + Sway (amplitudeMil, hz, seed) or null }
+  class ScenarioChecks { <<existing parser>> control.aim : name · point · + object (at, offsetMm) · + control.sway : object (amplitudeMil, hz, seed) or null }
+  class ScriptedStation { <<existing>> LookFrom(device): the aim point + the offset on the plane facing the shooter, then the sway's yaw / pitch }
+  class TestSway { <<NEW static, pure>> Angles(rel, amplitudeMil, hz, seed) → (yaw, pitch) mrad · bounded by the amplitude }
+  ScenarioChecks --> StationAction
+  ScriptedStation ..> StationAction
+  ScriptedStation ..> TestSway
+```
+
+*What the picture shows that prose hid:* the whole feature is two numbers added to ONE look the station already computes — nothing reaches the device, the fire
+path or the ballistics; the sway is a pure function of the scenario's time, so the same run gives the same rounds.
+
+```mermaid
+sequenceDiagram
+  participant J as checks.json do-row
+  participant S as ScriptedStation (each frame)
+  participant D as rifle device (DevicePose)
+  participant W as the man's weapon (fire path, B2 flight)
+  J->>S: control {aim: {at: "Face 25", offsetMm: [50, -20]}, sway: {amplitudeMil: 2, hz: 0.7, seed: 3}}
+  S->>S: P = the aim point + right·0.050 + up·(−0.020)  (right / up of the line device → aim point)
+  S->>S: look at P, then + TestSway.Angles(rel) (yaw, pitch)
+  S->>D: the look frame (as today)
+  J->>S: control {press TRIGGER}
+  D->>W: the shot along the bore (unchanged)
+```
+
+| # | decision | rejected — one line |
+|---|---|---|
+| B1-1 | `control.aim` gains an OBJECT form `{at: <name or point>, offsetMm: [x, y]}`; the string / point forms stay. The offset lies on the plane facing the shooter at the aim point: **x = right, y = up as he sees it** (up = the world up made perpendicular to the line) | an offset in world axes: it would depend on where the shooter stands |
+| B1-2 | `control.sway: {amplitudeMil, hz, seed}` (milliradians; `seed` default 1) adds `yaw = A·sin(2π·hz·t + φ₁)`, `pitch = A·sin(2π·hz·1.37·t + φ₂)`, φ from the seed; **t = the scenario's relative SIM time** (`rel`, the time every `at` uses); `sway: null` or amplitude 0 stops it; it persists across later `control` rows like the aim | a random walk: unbounded, so no band could be asserted · wall time: not repeatable |
+| B1-3 | the impact band the sway predicts at range R: **each axis within offset ± A·R mm** (1 mrad = 1 mm per m) | — |
+| B1-4 | ⛔ nothing below the look changes: the device, the brain, the fire path and B2's flight see an ordinary look | a sway inside the device: the replica already brings its own (steadiness) |
+
+**Proof — `mk-sway`** (an Observer + rifle + M4A1 as `dv-rifle-crosshair`, a face 25 m out): ① 5 rounds, sway 0, offset [0, 0] ⇒ every `end` inside a box of
+±2.5 mm per axis (group < 5 mm) · ② offsets [+100, 0], [0, +100], [−100, −100] ⇒ each `end` within 2 mm of the sway-0 impact moved by its offset · ③ sway
+A = 2 mrad, 1 Hz, 5 rounds ⇒ every `end` within offset ± 50 mm + 2 mm, and NOT all inside ① 's box (the sway is real) · the golden unmoved at 1 / 4 / 8 threads.
+Expect rows use the existing `shot` cue with `where` on `end.*` — ⛔ no new cue.
+
+**✅ AS BUILT `2026-12-02` (`42f4b3602`, CE-4801)** — as designed (`TestSway.cs`, `ScriptedStation.LookFrom`, the parser in `ScenarioChecks`; rails `ScenarioChecksTests.B1_*`;
+`mk-sway` passes, the golden the same at 1 / 4 / 8 threads and under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`; `dv-rifle-crosshair` unmoved). Deviations:
+⚠ **the phase rows aim at a POINT on the face's front**, not at the target unit: the face stands 24.4 m from the shooter, so an offset aimed at the unit's centre
+(25 m) lands ×0.976 on the face — the offset is exact only at the plane it is applied on (B-2's face plane makes this the face itself) · a band "inside ±X" is
+written as `never` rows on each side of each axis (`where` takes one condition per field) · "outside ①'s box" uses a 10 mm margin on one side per axis.
+
+## 15. B-2 — the SCORING FACE built: one face model, five target types, the archery target routed *(backend, `2026-12-02`, CE-4798; T-18, T-19, T-76; build-state: READY-TO-BUILD)*
+
+**INVENTORY** *(at `backend@cd8c199a3`)*: `scripts/cbm.sh search_graph '.*(Archery|ScoringFace|TargetScor|Silhouette|Bullseye).*' label Class` → 0 (the DTO is a
+`record`; grep is the inventory here — ⚠ coverage not checkable). grep `ArcheryTargetDto` / `ArcheryScoring`: the DTO (`ArcheryTargetDto.cs`, centre Z, ring width,
+rings) · the ONE rule `ArcheryScoring.RingAt` (offset across the travel from a centre POINT — no plane) · its readers: `ArcheryScoreBehavior.Add` (the measure, arrows
+only), `CombatReport.cs:53` (the shot row's `ring`), `HitResolutionSystemDetonationTests.cs:219` · the one type `UrbanCombatTkbCatalog.ArcheryTarget` (2015: a 0.3 × 1.2
+× 1.4 m oriented box, front along its local +X) · `bw-archery-contest` and the `dv-rifle-*` scenarios read `ring`.
+
+```mermaid
+classDiagram
+  direction LR
+  class ScoringFaceDto { <<NEW TKB Body.ScoringFace>> FaceCentreZ · Width · Height · Depth (behind the front) · NoShoot · Zones (inner first) }
+  class ScoringZone { Name · Shape Circle / Ellipse / Rect / Polygon · CentreX · CentreY · SizeX · SizeY · Points[] (polygon) · Score · Required }
+  class TargetScoring { <<NEW static, the ONE rule>> FaceOf(world, target) · StrikeOnFace(target, hit, travel) → face x,y · ZoneAt(face, x, y, radius) → zone, score · ScoreAt(world, target, hit, travel, radius) }
+  class ArcheryTargetDto { <<existing, kept as authoring SHORTHAND>> ⇒ ScoringFace.FromArchery: 10 circles }
+  class ArcheryScoring { <<existing>> RingAt ⇒ routes to TargetScoring }
+  class CombatReport { <<existing shot row>> ring (kept) · + zone · + score · + faceX · + faceY (mm) }
+  class TargetCatalog { <<UrbanCombatTkbCatalog>> 2015 archery (ScoringFaceDto) · + round 10-ring · full / half silhouette · head · no-shoot }
+  ScoringFaceDto *-- ScoringZone
+  TargetScoring ..> ScoringFaceDto
+  TargetScoring ..> ArcheryTargetDto : FromArchery, cached per type
+  ArcheryScoring ..> TargetScoring
+  CombatReport ..> TargetScoring
+  TargetCatalog ..> ScoringFaceDto
+```
+
+*What the picture shows that prose hid:* ONE scoring routine; the archery DTO survives only as a shorthand that BECOMES ten circular zones, so a saved archery
+target still loads and scores by the same code as a silhouette.
+
+| # | decision | rejected — one line |
+|---|---|---|
+| B2-1 | **the face plane**: the prop's front is its local +X at `BodyGeometry.Length/2`; the face lies `Depth` behind it; its centre `FaceCentreZ` up; **face x = right as the SHOOTER facing it sees (= world `cross(up, n)`), y = up** | measuring from a centre point (today): a silhouette's head is not round about it |
+| B2-2 | **the strike on the face** = the round's line (strike point − travel) ∩ the face plane; no travel ⇒ the strike projected onto the plane | the strike point on the box: it sits on the front, `Depth` away |
+| B2-3 | **the line-cutter rule**: a zone is hit when the bullet's EDGE touches it — each shape tested grown by the round's radius (half its calibre, from the ammo TKB; 0 when unknown); the first zone in order (inner first) wins; outside every zone but on the face ⇒ zone "" score 0; off the face ⇒ none | the centre only: ranges score by the edge |
+| B2-4 | `ArcheryTargetDto` stays as the authored SHORTHAND, turned into a `ScoringFaceDto` (10 circles, score 10…1) once per type; `ArcheryScoring.RingAt` returns `TargetScoring`'s score for it. ⚠ **`bw-archery-contest`'s golden must not move**: if the edge rule changes an arrow's ring there, that is a FINDING to report, not a reason to keep two rules | two rules side by side: ruling 9 |
+| B2-5 | **the five types (T-19)** as TKB props in the backend's free ids beside 2015, each the archery prop's shape with its own face (starter numbers, tuning is data): **round 10-ring** (1.0 m face, rings every 5 cm) · **full silhouette** (0.5 × 1.5 m: head ellipse, centre-chest circle, torso rect, outer rect) · **half silhouette** (0.5 × 0.65 m: head + chest) · **head target** (0.25 × 0.30 m) · **no-shoot silhouette** (`NoShoot`: every zone scores −1 and is `Required` = 0 hits). Hidden from the palette until ui's looks (as 2015) | waiting for ui's looks: the scoring does not need them |
+| B2-6 | the shot row gains **`zone`, `score`, `faceX`, `faceY`** (mm, invariant) beside `ring` — the scenarios judge by them until B-3 moves `where` onto the `AimedShot` record | a new cue: `where` already filters a shot row |
+
+**Proof — `mk-face-zones`** (the test aim of §14, a face of each type 25 m out): per type one round at the centre · just inside and just outside one zone line
+(± the radius + 3 mm) · the rim · off the face ⇒ each row's `zone` / `score` the authored one, the off-face round `zone` null · **`bw-archery-contest` passes with
+its golden unmoved** · rails: `ZoneAt` per shape with the edge rule, `StrikeOnFace` on a turned target, `FromArchery` equals the old `RingOf` on a sweep of
+distances, 0 B per call.
+
+**✅ AS BUILT `2026-12-02` (`6edf766f1`, CE-4798)** — as designed: `TargetScoring` (the one rule), `ScoringFaceDto` + `ScoringZone`, `ArcheryScoring` routed, types
+**2023 round 10-ring · 2024 full silhouette · 2025 half silhouette · 2026 head · 2027 no-shoot** (`UrbanCombatTkbCatalog`), the shot row's `zone` / `score` /
+`faceX` / `faceY`; `mk-face-zones` (30 rounds, 6 faces) passes, golden the same at 1 / 4 / 8 threads and under the parallel env; **`bw-archery-contest` GOLDEN
+same** (no arrow's ring moved); 0 B per `ScoreAt`. Deviations: ⚠ **the bullet radius** — the munition TKB has no calibre: half the round's look `Diameter`
+when it has one (arrow, tracer), else the reference library's calibre by template name (5.56 ball 2.78 mm), else 0; cached per ammo · `ShotRecord` gains `Ammo`
+(set in `FireProcessingSystem`) so the row knows the round · **the archery SHORTHAND's plane passes through the prop's ORIGIN** (as the old rule measured), so oblique
+arrows score as before; the 3-argument `RingAt` (no travel) keeps the old straight distance · two ArcheryScore rails moved their INPUTS: an arrow exactly on the
+ring 8/7 line (18 cm) now touches ring 8 by its 4 mm edge (moved to 19 cm), and the depth case's target now faces the arrow (a plane needs a facing) · `zone` is
+`""` on the face outside every zone, null off it.
+
+## 16. B-3 — the per-shot RECORD built: `AimedShot` *(backend, `2026-12-02`, CE-4799; T-31…T-34, T-74, T-77…T-79, T-83, T-84; build-state: READY-TO-BUILD)*
+
+**INVENTORY** *(at `backend@d6dd59730`; grep + reads)*: the PRECEDENT is `CombatTraceSystem` (`CombatModule.cs:47`, PostSimulation, serial) mirroring `ShotLog` into
+the RECORDED unmanaged `ShotTraces` singleton (`CombatTraces.cs:54-75`, `NoScenario`) that `FireTraceGizmo` draws · the post-spawn fire event
+`WeaponFireNotification` already carries `Round`, `FiredAt`, `Shooter` (= the carried weapon, §22) (`WeaponFireEvents.cs:118-155`); the INTENT carries `Device`,
+`DeviceSeq`, `Human` (`:97-101`) · `DetonationNotification.Round` EXISTS (`DetonationNotification.cs:77`) but `HitResolutionSystem`'s bullet strike does not set it
+(`HitResolutionSystem.cs:174-189`) · the device's `WeaponDeviceAim` has `Steadiness`, `ShotSteadiness`, `SightHeightM` (`WeaponDeviceAim.cs:22-42`) · a scenario's
+`review: {at}` re-runs a live run through the master (`ScenarioChecks.cs:359`) · ⛔ there is NO training pack: training's systems are behaviours, so T-33's "the
+training pack" is read as **the combat module, beside `CombatTraceSystem`**, gated so it costs nothing where no scoring face exists.
+
+```mermaid
+classDiagram
+  direction LR
+  class AimHistory { <<NEW on the rifle device, unmanaged, NOT recorded>> 8 samples (t, origin, dir) at 7 Hz · Head · written by RifleBehavior's own tick }
+  class ScoringTarget { <<NEW tag, unmanaged>> set at creation on a type with a ScoringFaceDto (a TKB translator) — the faces to search }
+  class AimedShot { <<NEW entity, unmanaged, RECORDED, NoScenario, ~150 B>> Round · Shooter · Weapon · Device · FiredAt · Target · Outcome · FaceX · FaceY (int16 mm) · Zone · Score · Trace[15] (int16 x,y mm) · OffFace (16 bits) · Steadiness · Points · Open }
+  class AimedShotSystem { <<NEW, serial, CombatModule PostSimulation, after CombatTraceSystem>> fire ⇒ open · strike / end ⇒ place · samples ⇒ trace · close · skips while replaying }
+  class TargetScoring { <<§15>> StrikeOnFace · ZoneAt }
+  class HitResolutionSystem { <<existing>> + DetonationNotification.Round = the bullet }
+  class CombatReport { <<existing shot row>> zone / score / faceX / faceY READ FROM the record when one exists · + trace count }
+  AimedShotSystem --> AimedShot : creates, fills, closes
+  AimedShotSystem ..> AimHistory : copies 7 before + 7 after
+  AimedShotSystem ..> ScoringTarget : the miss's closest face
+  AimedShotSystem ..> TargetScoring
+  AimedShotSystem ..> HitResolutionSystem : the strike by Round
+  CombatReport ..> AimedShot
+```
+
+*What the picture shows that prose hid:* every reader of a shot (the shot row the scenarios judge, later the measures, the debrief and the gizmo) reads ONE record
+filled by ONE serial writer from events that already exist — the fire path is not touched, and the device only keeps its own ring.
+
+```mermaid
+sequenceDiagram
+  participant Dev as RifleBehavior (device tick)
+  participant F as FireProcessingSystem
+  participant H as HitResolutionSystem
+  participant S as AimedShotSystem (serial)
+  loop every device tick
+    Dev->>Dev: AimHistory sample when 1/7 s passed (its own entity)
+  end
+  F-->>S: WeaponFireNotification {Round, Shooter=weapon, FiredAt}
+  S->>S: open AimedShot (Round), the man = the weapon's controller, device = his rifle, trace 1–7 = the ring's last 7, point 8 = the round's start line
+  H-->>S: DetonationNotification {Round, hit, travel} on a ScoringTarget
+  S->>S: FaceX/Y, Zone, Score = TargetScoring (§15), Outcome Hit
+  Note over S: no strike on a face by the round's end ⇒ Miss: the face the bore line passes closest to (angle), the line ∩ its plane
+  loop the next 1 s
+    S->>S: append each new AimHistory sample (8–15), projected on the record's face
+  end
+  S->>S: close (also every open one at the run's end)
+```
+
+| # | decision | rejected — one line |
+|---|---|---|
+| B3-1 | **one `AimedShot` ENTITY per round fired at or striking a scoring face**, any shooter (T-77); created LOCALLY by the serial system, as a bullet is (single node, T-83) | a recorded singleton ring like `ShotTraces`: every shot would re-record the whole ring |
+| B3-2 | **"fired at a face"** = the round strikes a `ScoringTarget`, or its start line passes within **3° of a face centre** (a miss); otherwise no record — so the military simulation's rounds cost one event read and nothing else | records for every round: thousands of AI rounds |
+| B3-3 | `HitResolutionSystem` **sets `DetonationNotification.Round`** (the field exists, unset for a bullet strike) — the exact join, even in AUTO | joining by time / shooter: wrong in a burst |
+| B3-4 | **`AimHistory` is the device's own transient ring** (written in `RifleBehavior.Tick`, the parallel rule's own-entity write; `[DataPolicy(NoRecord)]`-equivalent — check the attribute); 8 samples, one each 1/7 s of sim time; the record COPIES out of it | a shared buffer: a cross-entity write |
+| B3-5 | **trace points are int16 mm on the record's face plane with one OffFace bit each** (T-79); point 8 = the round's start line on that face; a shooter without an `AimHistory` gets point 8 only (T-77) | — |
+| B3-6 | `Steadiness` = the device's `ShotSteadiness` at the shot (T-32) | from the 15 points: too coarse |
+| B3-7 | the system **does nothing while the cluster is replaying** (`ClusterStates.IsReplaying`) and closes every open record when the run ends (T-83) | — |
+| B3-8 | the shot row (`CombatReport`) takes `zone` / `score` / `faceX` / `faceY` FROM the record when one exists (§15 B2-6 computed them; now ONE source) and gains `trace` (points filled) and `closest` (a miss's face) — the scenarios judge by them | a new cue |
+
+**Measured before building (step 0 of the worker):** ① the recorder keeps a locally created entity's unmanaged component and a seek restores it (the bullets' precedent) · ② the free component ids (`GlobalComponentIds`, the backend's block) · ③ which attribute marks a component not recorded.
+
+**Proof — `mk-shot-record`** (the test aim, a round face 25 m out, 5 aimed hits at offsets + 1 round aimed 1 m off the face): 6 shot rows with a record · each hit's
+`faceX/faceY` within 5 mm of its offset from the centre impact · the miss's `closest` = the face · every record's `trace` = 15 · with `review: {at}` the review
+re-reads the same 6 · under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1` · rails: the ring's 0 B steady frame, `AimedShotSystem` 0 B when no round flies, the int16 /
+OffFace clamp, the 3° rule. ⚠ `stepped-hash.py --threads 1,4,8` cannot exercise a scripted rifle (≥ 6 networked entities, no press rows — the rifle report's G-3):
+the golden at 1 / 4 / 8 threads stands in, as there.
+
+## 17. B-4 — POP-UP targets built: `TargetMechanism` and one system *(backend, `2026-12-02`, CE-4802; T-20, T-80, T-81; build-state: READY-TO-BUILD)*
+
+**INVENTORY** *(at `backend@382926fa4`; grep + reads)*: ⛔ nothing raises or lowers a prop today · ⭐ the ONE "can it be found, targeted or hit?" rule is
+`PhysicalPresence.IsHidden` (`Perception/PhysicalPresence.cs:8-30`), called by every door that gathers candidates — the collider hash (bullets), the perception grid,
+EQS, the blast, the line-of-sight lists · the strike reaches a serial system as `DetonationNotification` (§16) · ⛔ no lane schedule exists yet (CE-4803 is the
+coordinator's, H-2) ⇒ the schedule is AUTHORED on the target now and WRITTEN by the course later — the same fields.
+
+```mermaid
+classDiagram
+  direction LR
+  class TargetMechanism { <<NEW component, unmanaged, RECORDED>> Kind Static / PopUp · Up · UpSince · Exposure (seq) · FallsWhenHit · Count · Rise[8] · Hold[8] (s) · DownReason Hit / Timeout }
+  class TargetMechanismSystem { <<NEW, serial, CombatModule PostSimulation>> at Rise[i] ⇒ Up, UpSince, Exposure++ · a strike by a round ⇒ down (FallsWhenHit) · Hold over ⇒ down }
+  class PhysicalPresence { <<existing, + 1 case>> IsHidden: a PopUp that is down }
+  class AimedShot { <<§16, + 2 fields>> + Exposure · + ReactionTime = FiredAt − UpSince }
+  class CourseSchedule { <<coordinator CE-4803, LATER>> writes Rise / Hold }
+  TargetMechanismSystem --> TargetMechanism
+  PhysicalPresence ..> TargetMechanism : down ⇒ hidden
+  AimedShot ..> TargetMechanism : at the shot
+  CourseSchedule ..> TargetMechanism
+```
+
+*What the picture shows that prose hid:* "a lowered target is not hittable" is one new case in the rule every hit already asks — no second filter in the ballistics;
+and the course (later) only WRITES the schedule fields a scenario can author today.
+
+| # | decision | rejected — one line |
+|---|---|---|
+| B4-1 | **`TargetMechanism` is authored on the target** (scenario component data): `Kind PopUp`, up to 8 exposures `Rise[i]` (sim s from the run's start) and `Hold[i]` (s up), `FallsWhenHit`; recorded, so a review restores the pose state | rule verbs per pop-up: the schedule is data (T-80) |
+| B4-2 | **`TargetMechanismSystem`, serial, in the combat module's PostSimulation after `AimedShotSystem`**: raises at `Rise[i]` (instant — the raise animation is ui's), lowers on a strike by any round (`DetonationNotification.Target`) or when `Hold[i]` is over; `UpSince` and `Exposure` record the exposure | a behaviour on the prop: props have no brain |
+| B4-3 | **a PopUp that is down is HIDDEN** (`PhysicalPresence.IsHidden` + one case) ⇒ no round can hit it and no AI sees it | a collision flag: a second half of the rule (the file's own warning) |
+| B4-4 | **`ReactionTime` = the shot's `FiredAt` − the target's `UpSince`**, on the `AimedShot` (§16 + `Exposure`, `ReactionTime`) | from the strike: the flight time is not the shooter's |
+| B4-5 | ⛔ movers (T-20 `Mover`) are NOT in this slice (M-7, later) — the `Kind` leaves room | — |
+
+**Proof — `mk-popup`** (the test aim, one full silhouette 50 m out, `Rise [3, 10]`, `Hold 5`): never `Up` before 3 s · a press 1.2 s after the rise ⇒ the target
+down within 0.2 s of the strike and the record's `reaction` 1.2 ± 0.05 s · the second exposure not shot ⇒ down at 15 s (`DownReason Timeout`) · a round fired while
+it is down passes through (no hit on it) · `review: {at}` restores `Up` · under the parallel env. **`mk-field-fire` (M-4)** is authored here on the coordinator's
+course and passes once H-2 lands.

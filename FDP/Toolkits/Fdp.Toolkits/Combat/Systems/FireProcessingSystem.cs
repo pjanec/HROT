@@ -523,7 +523,7 @@ namespace Fdp.Toolkit.Combat.Systems
                 ShotLog.For(repo).Add(new ShotRecord
                 {
                     Tick = currentTick, Shooter = shooter, Target = target, Bullet = bullet, WeaponIndex = evt.WeaponIndex,
-                    Muzzle = muzzlePos, Aim = targetPos, Ordinal = ordinal, Sigma = sigma, Deflection = theta,
+                    Muzzle = muzzlePos, Aim = targetPos, Ordinal = ordinal, Ammo = roundType, Sigma = sigma, Deflection = theta,
                     BurstId = evt.BurstId, BurstRounds = evt.BurstRounds, BurstIndex = evt.BurstIndex,   // ⭐ CE-11033
                     Penetration = penetration, PenetrationSource = penetrationSource, Damage = damage,
                     RaisedAt = evt.RaisedAt, FiredAt = (SimInstant)now, CaughtUpSeconds = late * BombBallistics.DefaultDt, CaughtUpFrames = late, OwedFrames = owed, FrameDt = deltaTime,   // ⭐ CE-2180

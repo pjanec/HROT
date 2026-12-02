@@ -73,5 +73,52 @@ namespace Hrot.Editor.Tests
 
             Assert.NotNull(CombatReport.Los(world, map, 1, 99)["error"]);
         }
+
+        /// <summary>
+        /// ⭐ B-2 (CE-4798, B2-6) — a hit on a SCORING FACE adds <c>zone</c>, <c>score</c>, <c>faceX</c>, <c>faceY</c> (mm) to the shot row beside the kept <c>ring</c>; a hit off the face has a null zone; the numbers are
+        /// language-neutral (read under cs-CZ the JSON carries no decimal comma).
+        /// </summary>
+        [Fact]
+        public void Shots_AHitOnAScoringFace_CarriesZoneScoreAndTheStrikeInMm_UnderCsCz()
+        {
+            var saved = (System.Globalization.CultureInfo.CurrentCulture, System.Globalization.CultureInfo.CurrentUICulture);
+            try
+            {
+                var cz = new System.Globalization.CultureInfo("cs-CZ");
+                System.Globalization.CultureInfo.CurrentCulture = cz; System.Globalization.CultureInfo.CurrentUICulture = cz;
+                using var world = new EntityRepository();
+                world.RegisterComponent<SimTransform>();
+                world.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+                var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+                var t = new Fdp.Interfaces.TkbTemplate("sil", 9700);
+                t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto { Length = 0.3f, Width = 0.7f, Height = 1.7f });
+                t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.ScoringFaceDto
+                {
+                    FaceCentreZ = 1.0f, Width = 0.5f, Height = 1.0f,
+                    Zones = { new Fdp.Toolkit.Tkb.Domain.ScoringZoneDto { Name = "chest", Shape = Fdp.Toolkit.Tkb.Domain.ZoneShape.Circle, SizeX = 0.1f, Score = 10 } },
+                });
+                db.Register(t);
+                world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+                var map = new NetworkEntityMap();
+                var shooter = world.CreateEntity(); map.Register(1, shooter);
+                var face = world.CreateEntity(); map.Register(2, face);
+                world.AddComponent(face, new SimTransform { Position = new Vector3(50f, 5f, 0f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, System.MathF.PI) });
+                world.AddComponent(face, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)9700 });
+                var log = ShotLog.For(world);
+                var muzzle = new Vector3(10f, 5f, 1f); var aim = new Vector3(49.85f, 5f, 1f);
+                var hit = log.Add(new ShotRecord { Shooter = shooter, Target = face, Bullet = new Entity(50, 1), Muzzle = muzzle, Aim = aim });
+                var off = log.Add(new ShotRecord { Shooter = shooter, Target = face, Bullet = new Entity(51, 1), Muzzle = muzzle, Aim = aim });
+                ShotLog.End(hit, ShotOutcome.Hit, 1, new Vector3(49.85f, 4.9625f, 1.0471f)); hit.HitEntity = face;   // 37.5 mm to the shooter's right (world -y... here +x_face = -y), 47.1 mm up
+                ShotLog.End(off, ShotOutcome.Hit, 1, new Vector3(49.85f, 5.4f, 1.0f)); off.HitEntity = face;          // 40 cm to the left: off the 50 cm face's ... 0.4 > 0.25 ⇒ off
+                var rows = (JsonArray)CombatReport.Shots(world, map, 20, null, null)["shots"]!;
+                var offRow = rows[0]!; var hitRow = rows[1]!;                                                          // newest first
+                Assert.Equal("chest", (string?)hitRow["zone"]); Assert.Equal(10, (int?)hitRow["score"]);
+                Assert.Equal(37.5, hitRow["faceX"]!.GetValue<double>(), 1); Assert.Equal(47.1, hitRow["faceY"]!.GetValue<double>(), 1);
+                Assert.Null(hitRow["ring"]);                                                                           // no archery shorthand: no ring
+                Assert.Null((string?)offRow["zone"]); Assert.Null(offRow["score"]);
+                Assert.Contains("\"faceX\":37.5", hitRow.ToJsonString());   // a dot, never a decimal comma
+            }
+            finally { System.Globalization.CultureInfo.CurrentCulture = saved.CurrentCulture; System.Globalization.CultureInfo.CurrentUICulture = saved.CurrentUICulture; }
+        }
     }
 }

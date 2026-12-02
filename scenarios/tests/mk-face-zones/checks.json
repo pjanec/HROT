@@ -1,0 +1,1076 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Marksmanship_Training.md section 15 - mk-face-zones (B-2, CE-4798).",
+  "runFor": 32.6,
+  "golden": {
+    "every": 5
+  },
+  "do": [
+    {
+      "name": "possessed",
+      "at": 0.5,
+      "possess": {
+        "who": "Observer",
+        "station": 1
+      }
+    },
+    {
+      "name": "viewed",
+      "at": 1.0,
+      "view": {
+        "station": 1,
+        "source": "Rifle"
+      }
+    },
+    {
+      "name": "archery 1 aim",
+      "at": 3.0,
+      "control": {
+        "station": 1,
+        "aim": [
+          -425.0,
+          -85.0,
+          0.9841
+        ]
+      }
+    },
+    {
+      "name": "single",
+      "at": 3.2,
+      "control": {
+        "station": 1,
+        "press": "MODE"
+      }
+    },
+    {
+      "name": "archery 1 press",
+      "at": 4.05,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "archery 2 aim",
+      "at": 4.5,
+      "control": {
+        "station": 1,
+        "aim": [
+          -425.01173,
+          -85.05864,
+          0.9841
+        ]
+      }
+    },
+    {
+      "name": "archery 2 press",
+      "at": 4.95,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "archery 3 aim",
+      "at": 5.4,
+      "control": {
+        "station": 1,
+        "aim": [
+          -425.0129,
+          -85.06452,
+          0.9841
+        ]
+      }
+    },
+    {
+      "name": "archery 3 press",
+      "at": 5.85,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "archery 4 aim",
+      "at": 6.3,
+      "control": {
+        "station": 1,
+        "aim": [
+          -424.91567,
+          -84.57835,
+          0.5541
+        ]
+      }
+    },
+    {
+      "name": "archery 4 press",
+      "at": 6.75,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "archery 5 aim",
+      "at": 7.2,
+      "control": {
+        "station": 1,
+        "aim": [
+          -425.0,
+          -85.0,
+          0.2841
+        ]
+      }
+    },
+    {
+      "name": "archery 5 press",
+      "at": 7.65,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "round 1 aim",
+      "at": 8.1,
+      "control": {
+        "station": 1,
+        "aim": [
+          -425.0,
+          -83.0,
+          0.9841
+        ]
+      }
+    },
+    {
+      "name": "round 1 press",
+      "at": 8.55,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "round 2 aim",
+      "at": 9.0,
+      "control": {
+        "station": 1,
+        "aim": [
+          -425.00593,
+          -83.04945,
+          0.9841
+        ]
+      }
+    },
+    {
+      "name": "round 2 press",
+      "at": 9.45,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "round 3 aim",
+      "at": 9.9,
+      "control": {
+        "station": 1,
+        "aim": [
+          -425.00665,
+          -83.0554,
+          0.9841
+        ]
+      }
+    },
+    {
+      "name": "round 3 press",
+      "at": 10.35,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "round 4 aim",
+      "at": 10.8,
+      "control": {
+        "station": 1,
+        "aim": [
+          -425.05362,
+          -83.44679,
+          1.4341
+        ]
+      }
+    },
+    {
+      "name": "round 4 press",
+      "at": 11.25,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "round 5 aim",
+      "at": 11.7,
+      "control": {
+        "station": 1,
+        "aim": [
+          -425.06553,
+          -83.54608,
+          0.9841
+        ]
+      }
+    },
+    {
+      "name": "round 5 press",
+      "at": 12.15,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "full 1 aim",
+      "at": 12.6,
+      "control": {
+        "station": 1,
+        "aim": [
+          -425.0,
+          -81.0,
+          1.0841
+        ]
+      }
+    },
+    {
+      "name": "full 1 press",
+      "at": 13.05,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "full 2 aim",
+      "at": 13.5,
+      "control": {
+        "station": 1,
+        "aim": [
+          -425.00319,
+          -81.07974,
+          1.0841
+        ]
+      }
+    },
+    {
+      "name": "full 2 press",
+      "at": 13.95,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "full 3 aim",
+      "at": 14.4,
+      "control": {
+        "station": 1,
+        "aim": [
+          -425.00343,
+          -81.08573,
+          1.0841
+        ]
+      }
+    },
+    {
+      "name": "full 3 press",
+      "at": 14.85,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "full 4 aim",
+      "at": 15.3,
+      "control": {
+        "station": 1,
+        "aim": [
+          -425.00939,
+          -81.23481,
+          0.8341
+        ]
+      }
+    },
+    {
+      "name": "full 4 press",
+      "at": 15.75,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "full 5 aim",
+      "at": 16.2,
+      "control": {
+        "station": 1,
+        "aim": [
+          -425.01199,
+          -81.29976,
+          0.8341
+        ]
+      }
+    },
+    {
+      "name": "full 5 press",
+      "at": 16.65,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "half 1 aim",
+      "at": 17.1,
+      "control": {
+        "station": 1,
+        "aim": [
+          -425.0,
+          -79.0,
+          0.9641
+        ]
+      }
+    },
+    {
+      "name": "half 1 press",
+      "at": 17.55,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "half 2 aim",
+      "at": 18.0,
+      "control": {
+        "station": 1,
+        "aim": [
+          -424.99681,
+          -79.07974,
+          0.9641
+        ]
+      }
+    },
+    {
+      "name": "half 2 press",
+      "at": 18.45,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "half 3 aim",
+      "at": 18.9,
+      "control": {
+        "station": 1,
+        "aim": [
+          -424.99657,
+          -79.08573,
+          0.9641
+        ]
+      }
+    },
+    {
+      "name": "half 3 press",
+      "at": 19.35,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "half 4 aim",
+      "at": 19.8,
+      "control": {
+        "station": 1,
+        "aim": [
+          -424.99061,
+          -79.23481,
+          0.9841
+        ]
+      }
+    },
+    {
+      "name": "half 4 press",
+      "at": 20.25,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "half 5 aim",
+      "at": 20.7,
+      "control": {
+        "station": 1,
+        "aim": [
+          -424.98801,
+          -79.29976,
+          0.9841
+        ]
+      }
+    },
+    {
+      "name": "half 5 press",
+      "at": 21.15,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "head 1 aim",
+      "at": 21.6,
+      "control": {
+        "station": 1,
+        "aim": [
+          -425.0,
+          -77.0,
+          1.4841
+        ]
+      }
+    },
+    {
+      "name": "head 1 press",
+      "at": 22.05,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "head 2 aim",
+      "at": 22.5,
+      "control": {
+        "station": 1,
+        "aim": [
+          -424.99526,
+          -77.03952,
+          1.4841
+        ]
+      }
+    },
+    {
+      "name": "head 2 press",
+      "at": 22.95,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "head 3 aim",
+      "at": 23.4,
+      "control": {
+        "station": 1,
+        "aim": [
+          -424.99454,
+          -77.04547,
+          1.4841
+        ]
+      }
+    },
+    {
+      "name": "head 3 press",
+      "at": 23.85,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "head 4 aim",
+      "at": 24.3,
+      "control": {
+        "station": 1,
+        "aim": [
+          -424.9857,
+          -77.11915,
+          1.4841
+        ]
+      }
+    },
+    {
+      "name": "head 4 press",
+      "at": 24.75,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "head 5 aim",
+      "at": 25.2,
+      "control": {
+        "station": 1,
+        "aim": [
+          -424.97855,
+          -77.17872,
+          1.4841
+        ]
+      }
+    },
+    {
+      "name": "head 5 press",
+      "at": 25.65,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "noshoot 1 aim",
+      "at": 26.1,
+      "control": {
+        "station": 1,
+        "aim": [
+          -425.0,
+          -75.0,
+          0.9541
+        ]
+      }
+    },
+    {
+      "name": "noshoot 1 press",
+      "at": 26.55,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "noshoot 2 aim",
+      "at": 27.0,
+      "control": {
+        "station": 1,
+        "aim": [
+          -424.9667,
+          -75.1665,
+          0.9541
+        ]
+      }
+    },
+    {
+      "name": "noshoot 2 press",
+      "at": 27.45,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "noshoot 3 aim",
+      "at": 27.9,
+      "control": {
+        "station": 1,
+        "aim": [
+          -424.96552,
+          -75.17239,
+          0.9541
+        ]
+      }
+    },
+    {
+      "name": "noshoot 3 press",
+      "at": 28.35,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "noshoot 4 aim",
+      "at": 28.8,
+      "control": {
+        "station": 1,
+        "aim": [
+          -424.95391,
+          -75.23044,
+          0.2341
+        ]
+      }
+    },
+    {
+      "name": "noshoot 4 press",
+      "at": 29.25,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "noshoot 5 aim",
+      "at": 29.7,
+      "control": {
+        "station": 1,
+        "aim": [
+          -424.94117,
+          -75.29417,
+          0.8341
+        ]
+      }
+    },
+    {
+      "name": "noshoot 5 press",
+      "at": 30.15,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "done",
+      "at": 31.1,
+      "control": {
+        "station": 1,
+        "aim": [
+          -425.0,
+          -75.0,
+          1.0
+        ]
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "thirty rounds in all",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 30,
+      "after": "possessed"
+    },
+    {
+      "name": "and no thirty-first",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "n": 31
+      },
+      "after": "possessed"
+    },
+    {
+      "name": "archery: centre: zone '10' score 10",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": "10",
+        "score": 10,
+        "ring": 10
+      },
+      "after": "archery 1 press",
+      "before": "archery 1 press+0.45"
+    },
+    {
+      "name": "archery: inside the 10 line: zone '10' score 10",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": "10",
+        "score": 10,
+        "ring": 10
+      },
+      "after": "archery 2 press",
+      "before": "archery 2 press+0.45"
+    },
+    {
+      "name": "archery: outside the 10 line: zone '9' score 9",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": "9",
+        "score": 9,
+        "ring": 9
+      },
+      "after": "archery 3 press",
+      "before": "archery 3 press+0.45"
+    },
+    {
+      "name": "archery: rim: zone '' score 0",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": "",
+        "score": 0,
+        "ring": 0
+      },
+      "after": "archery 4 press",
+      "before": "archery 4 press+0.45"
+    },
+    {
+      "name": "archery: off the face: zone None score None",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": null,
+        "score": null,
+        "ring": null
+      },
+      "after": "archery 5 press",
+      "before": "archery 5 press+0.45"
+    },
+    {
+      "name": "archery: exactly five rounds",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 5,
+      "after": "archery 1 press",
+      "before": "archery 5 press+0.45"
+    },
+    {
+      "name": "round: centre: zone '10' score 10",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": "10",
+        "score": 10
+      },
+      "after": "round 1 press",
+      "before": "round 1 press+0.45"
+    },
+    {
+      "name": "round: inside the 10 line: zone '10' score 10",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": "10",
+        "score": 10
+      },
+      "after": "round 2 press",
+      "before": "round 2 press+0.45"
+    },
+    {
+      "name": "round: outside the 10 line: zone '9' score 9",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": "9",
+        "score": 9
+      },
+      "after": "round 3 press",
+      "before": "round 3 press+0.45"
+    },
+    {
+      "name": "round: rim: zone '' score 0",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": "",
+        "score": 0
+      },
+      "after": "round 4 press",
+      "before": "round 4 press+0.45"
+    },
+    {
+      "name": "round: off the face: zone None score None",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": null,
+        "score": null
+      },
+      "after": "round 5 press",
+      "before": "round 5 press+0.45"
+    },
+    {
+      "name": "round: exactly five rounds",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 5,
+      "after": "round 1 press",
+      "before": "round 5 press+0.45"
+    },
+    {
+      "name": "full: centre chest: zone 'centre chest' score 10",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": "centre chest",
+        "score": 10
+      },
+      "after": "full 1 press",
+      "before": "full 1 press+0.45"
+    },
+    {
+      "name": "full: inside the chest line: zone 'centre chest' score 10",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": "centre chest",
+        "score": 10
+      },
+      "after": "full 2 press",
+      "before": "full 2 press+0.45"
+    },
+    {
+      "name": "full: outside the chest line: zone 'torso' score 6",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": "torso",
+        "score": 6
+      },
+      "after": "full 3 press",
+      "before": "full 3 press+0.45"
+    },
+    {
+      "name": "full: rim: zone '' score 0",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": "",
+        "score": 0
+      },
+      "after": "full 4 press",
+      "before": "full 4 press+0.45"
+    },
+    {
+      "name": "full: off the face: zone None score None",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": null,
+        "score": null
+      },
+      "after": "full 5 press",
+      "before": "full 5 press+0.45"
+    },
+    {
+      "name": "full: exactly five rounds",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 5,
+      "after": "full 1 press",
+      "before": "full 5 press+0.45"
+    },
+    {
+      "name": "half: centre chest: zone 'centre chest' score 10",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": "centre chest",
+        "score": 10
+      },
+      "after": "half 1 press",
+      "before": "half 1 press+0.45"
+    },
+    {
+      "name": "half: inside the chest line: zone 'centre chest' score 10",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": "centre chest",
+        "score": 10
+      },
+      "after": "half 2 press",
+      "before": "half 2 press+0.45"
+    },
+    {
+      "name": "half: outside the chest line: zone 'torso' score 6",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": "torso",
+        "score": 6
+      },
+      "after": "half 3 press",
+      "before": "half 3 press+0.45"
+    },
+    {
+      "name": "half: rim: zone '' score 0",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": "",
+        "score": 0
+      },
+      "after": "half 4 press",
+      "before": "half 4 press+0.45"
+    },
+    {
+      "name": "half: off the face: zone None score None",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": null,
+        "score": null
+      },
+      "after": "half 5 press",
+      "before": "half 5 press+0.45"
+    },
+    {
+      "name": "half: exactly five rounds",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 5,
+      "after": "half 1 press",
+      "before": "half 5 press+0.45"
+    },
+    {
+      "name": "head: centre: zone 'centre' score 10",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": "centre",
+        "score": 10
+      },
+      "after": "head 1 press",
+      "before": "head 1 press+0.45"
+    },
+    {
+      "name": "head: inside the centre line: zone 'centre' score 10",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": "centre",
+        "score": 10
+      },
+      "after": "head 2 press",
+      "before": "head 2 press+0.45"
+    },
+    {
+      "name": "head: outside the centre line: zone 'head' score 8",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": "head",
+        "score": 8
+      },
+      "after": "head 3 press",
+      "before": "head 3 press+0.45"
+    },
+    {
+      "name": "head: rim: zone '' score 0",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": "",
+        "score": 0
+      },
+      "after": "head 4 press",
+      "before": "head 4 press+0.45"
+    },
+    {
+      "name": "head: off the face: zone None score None",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": null,
+        "score": null
+      },
+      "after": "head 5 press",
+      "before": "head 5 press+0.45"
+    },
+    {
+      "name": "head: exactly five rounds",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 5,
+      "after": "head 1 press",
+      "before": "head 5 press+0.45"
+    },
+    {
+      "name": "noshoot: torso centre: zone 'torso' score -1",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": "torso",
+        "score": -1
+      },
+      "after": "noshoot 1 press",
+      "before": "noshoot 1 press+0.45"
+    },
+    {
+      "name": "noshoot: inside the torso line: zone 'torso' score -1",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": "torso",
+        "score": -1
+      },
+      "after": "noshoot 2 press",
+      "before": "noshoot 2 press+0.45"
+    },
+    {
+      "name": "noshoot: outside the torso line: zone '' score 0",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": "",
+        "score": 0
+      },
+      "after": "noshoot 3 press",
+      "before": "noshoot 3 press+0.45"
+    },
+    {
+      "name": "noshoot: rim: zone '' score 0",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": "",
+        "score": 0
+      },
+      "after": "noshoot 4 press",
+      "before": "noshoot 4 press+0.45"
+    },
+    {
+      "name": "noshoot: off the face: zone None score None",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "where": {
+        "zone": null,
+        "score": null
+      },
+      "after": "noshoot 5 press",
+      "before": "noshoot 5 press+0.45"
+    },
+    {
+      "name": "noshoot: exactly five rounds",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 5,
+      "after": "noshoot 1 press",
+      "before": "noshoot 5 press+0.45"
+    }
+  ]
+}

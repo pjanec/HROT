@@ -187,6 +187,16 @@ namespace Hrot.Editor.Director
         /// <see cref="Fdp.Toolkit.Behavior.Devices.HandlesLookAdapter"/>'s, relative to its mount. <see cref="HandlesSet"/> with a null <see cref="Handles"/> is <c>handles: null</c> — the look goes back to the station.</summary>
         public (float Traverse, float Elevation)? Handles { get; init; }
         public bool HandlesSet { get; init; }
+        /// <summary>⭐ B-1 (CE-4801) <c>control.aim</c> object form <c>{at, offsetMm}</c>: the aim point is moved on the plane facing the shooter — x to his right, y up, in millimetres (null = none).</summary>
+        public System.Numerics.Vector2? AimOffsetMm { get; init; }
+        /// <summary>⭐ B-1 <c>control.sway</c> was in the row (an object, or null = stop): a row without it keeps the previous sway.</summary>
+        public bool SwaySet { get; init; }
+        /// <summary>⭐ B-1 the sway's amplitude in milliradians (0 = none) …</summary>
+        public float SwayAmplitudeMil { get; init; }
+        /// <summary>… its frequency in Hz …</summary>
+        public float SwayHz { get; init; }
+        /// <summary>… and its seed (the phases).</summary>
+        public int SwaySeed { get; init; } = 1;
     }
 
     /// <summary>
@@ -1009,7 +1019,7 @@ namespace Hrot.Editor.Director
                 return new StationAction { Kind = "view", Station = StationOf(vo, where, problems), Who = source == "none" ? null : source };
             }
             if (a["control"] is not JsonObject co) { problems.Add($"{where}: control is {{station, press | axis | aim, for}}"); return null; }
-            foreach (var (k, _) in co) if (k is not ("station" or "press" or "axis" or "aim" or "for" or "hold" or "release" or "handles")) problems.Add($"{where}: control: unknown key '{k}'");
+            foreach (var (k, _) in co) if (k is not ("station" or "press" or "axis" or "aim" or "for" or "hold" or "release" or "handles" or "sway")) problems.Add($"{where}: control: unknown key '{k}'");
             var hold = Names(co["hold"], $"{where}: control.hold", problems);
             var release = Names(co["release"], $"{where}: control.release", problems);
             var press = new List<string>();
@@ -1030,14 +1040,45 @@ namespace Hrot.Editor.Director
                             && v is JsonValue av && av.TryGetValue<double>(out double val) && val is >= -1d and <= 1d) axes.Add((ax, (float)val));
                         else problems.Add($"{where}: control.axis '{k}': an axis is 0–3 and its value -1…1");
             }
-            string? aimAt = null; System.Numerics.Vector3? aimPoint = null;
-            switch (co["aim"])
+            string? aimAt = null; System.Numerics.Vector3? aimPoint = null; System.Numerics.Vector2? aimOffset = null;
+            var aimNode = co["aim"];
+            if (aimNode is JsonObject aimObj)   // ⭐ B-1 (CE-4801) — {at: <name or point>, offsetMm: [x, y]}
+            {
+                foreach (var (k, _) in aimObj) if (k is not ("at" or "offsetMm")) problems.Add($"{where}: control.aim: unknown key '{k}' (at, offsetMm)");
+                if (aimObj["at"] is null) problems.Add($"{where}: control.aim needs at (a unit's name or a point [x, y, z])");
+                aimNode = aimObj["at"];
+                if (aimObj["offsetMm"] is { } offNode)
+                {
+                    if (offNode is JsonArray oa && oa.Count == 2 && oa.All(x => x is JsonValue xv && xv.TryGetValue<double>(out _)))
+                        aimOffset = new System.Numerics.Vector2((float)oa[0]!.GetValue<double>(), (float)oa[1]!.GetValue<double>());
+                    else problems.Add($"{where}: control.aim.offsetMm is [x, y] in millimetres (x to the shooter's right, y up)");
+                }
+            }
+            switch (aimNode)
             {
                 case null: break;
                 case JsonValue av when av.TryGetValue<string>(out var unit) && unit.Length > 0: aimAt = unit; break;
                 case JsonArray p when p.Count is 2 or 3 && p.All(x => x is JsonValue xv && xv.TryGetValue<double>(out _)):
                     aimPoint = new System.Numerics.Vector3((float)p[0]!.GetValue<double>(), (float)p[1]!.GetValue<double>(), p.Count > 2 ? (float)p[2]!.GetValue<double>() : 0f); break;
-                default: problems.Add($"{where}: control.aim is a unit's name or a point [x, y, z]"); break;
+                default: problems.Add($"{where}: control.aim is a unit's name, a point [x, y, z] or {{at, offsetMm}}"); break;
+            }
+            bool swaySet = co.ContainsKey("sway"); float swayMil = 0f, swayHz = 0f; int swaySeed = 1;   // ⭐ B-1 — {amplitudeMil, hz, seed} or null (stop)
+            if (co["sway"] is { } swayNode)
+            {
+                if (swayNode is not JsonObject so) problems.Add($"{where}: control.sway is {{amplitudeMil, hz, seed}} or null");
+                else
+                {
+                    foreach (var (k, _) in so) if (k is not ("amplitudeMil" or "hz" or "seed")) problems.Add($"{where}: control.sway: unknown key '{k}' (amplitudeMil, hz, seed)");
+                    if (so["amplitudeMil"] is JsonValue amv && amv.TryGetValue<double>(out double am) && am >= 0d) swayMil = (float)am;
+                    else problems.Add($"{where}: control.sway.amplitudeMil is milliradians (>= 0)");
+                    if (so["hz"] is JsonValue hzv && hzv.TryGetValue<double>(out double hzd) && hzd > 0d) swayHz = (float)hzd;
+                    else if (swayMil > 0f || so["hz"] is not null) problems.Add($"{where}: control.sway.hz is a frequency (> 0)");
+                    if (so["seed"] is { } seedNode)
+                    {
+                        if (seedNode is JsonValue sv && sv.TryGetValue<int>(out int sd)) swaySeed = sd;
+                        else problems.Add($"{where}: control.sway.seed is a whole number");
+                    }
+                }
             }
             (float, float)? handles = null; bool handlesSet = co.ContainsKey("handles");
             if (co["handles"] is { } hn)
@@ -1050,8 +1091,8 @@ namespace Hrot.Editor.Director
             }
             double forS = co["for"] is JsonValue fv2 && fv2.TryGetValue<double>(out double fs) ? fs : 0d;
             if (co["for"] is not null && !(forS > 0d)) problems.Add($"{where}: control.for is seconds (> 0)");
-            if (press.Count == 0 && axes.Count == 0 && hold.Count == 0 && release.Count == 0 && aimAt == null && aimPoint == null && !handlesSet) problems.Add($"{where}: control needs press, axis or aim (or hold, release, handles)");
-            return new StationAction { Kind = "control", Station = StationOf(co, where, problems), Press = press, Axes = axes, AimAt = aimAt, AimPoint = aimPoint, For = forS, Hold = hold, Release = release, Handles = handles, HandlesSet = handlesSet };
+            if (press.Count == 0 && axes.Count == 0 && hold.Count == 0 && release.Count == 0 && aimAt == null && aimPoint == null && !handlesSet && !swaySet) problems.Add($"{where}: control needs press, axis or aim (or hold, release, handles, sway)");
+            return new StationAction { Kind = "control", Station = StationOf(co, where, problems), Press = press, Axes = axes, AimAt = aimAt, AimPoint = aimPoint, For = forS, Hold = hold, Release = release, Handles = handles, HandlesSet = handlesSet, AimOffsetMm = aimOffset, SwaySet = swaySet, SwayAmplitudeMil = swayMil, SwayHz = swayHz, SwaySeed = swaySeed };
         }
 
         /// <summary>SD-S4c - a button name or a list of them (<c>control.hold</c> / <c>release</c>).</summary>

@@ -1,0 +1,640 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Marksmanship_Training.md section 14 - mk-sway (B-1, CE-4801).",
+  "runFor": 17,
+  "golden": {
+    "every": 2
+  },
+  "do": [
+    {
+      "name": "possessed",
+      "at": 0.5,
+      "possess": {
+        "who": "Observer",
+        "station": 1
+      }
+    },
+    {
+      "name": "viewed",
+      "at": 1.0,
+      "view": {
+        "station": 1,
+        "source": "Rifle"
+      }
+    },
+    {
+      "name": "phase 1",
+      "at": 1.5,
+      "control": {
+        "station": 1,
+        "aim": {
+          "at": [
+            -425.6,
+            -80,
+            1.0
+          ],
+          "offsetMm": [
+            0,
+            0
+          ]
+        },
+        "sway": null
+      }
+    },
+    {
+      "name": "single",
+      "at": 3.0,
+      "control": {
+        "station": 1,
+        "press": "MODE"
+      }
+    },
+    {
+      "name": "p1 shot 1",
+      "at": 4.0,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "p1 shot 2",
+      "at": 4.5,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "p1 shot 3",
+      "at": 5.0,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "p1 shot 4",
+      "at": 5.5,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "p1 shot 5",
+      "at": 6.0,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "phase 2",
+      "at": 7.0,
+      "control": {
+        "station": 1,
+        "aim": {
+          "at": [
+            -425.6,
+            -80,
+            1.0
+          ],
+          "offsetMm": [
+            100,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "name": "p2 shot 1",
+      "at": 7.5,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "p2 up",
+      "at": 8.0,
+      "control": {
+        "station": 1,
+        "aim": {
+          "at": [
+            -425.6,
+            -80,
+            1.0
+          ],
+          "offsetMm": [
+            0,
+            100
+          ]
+        }
+      }
+    },
+    {
+      "name": "p2 shot 2",
+      "at": 8.5,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "p2 left down",
+      "at": 9.0,
+      "control": {
+        "station": 1,
+        "aim": {
+          "at": [
+            -425.6,
+            -80,
+            1.0
+          ],
+          "offsetMm": [
+            -100,
+            -100
+          ]
+        }
+      }
+    },
+    {
+      "name": "p2 shot 3",
+      "at": 9.5,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "phase 3",
+      "at": 11.0,
+      "control": {
+        "station": 1,
+        "aim": {
+          "at": [
+            -425.6,
+            -80,
+            1.0
+          ],
+          "offsetMm": [
+            0,
+            0
+          ]
+        },
+        "sway": {
+          "amplitudeMil": 2,
+          "hz": 1,
+          "seed": 3
+        }
+      }
+    },
+    {
+      "name": "p3 shot 1",
+      "at": 12.0,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "p3 shot 2",
+      "at": 12.45,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "p3 shot 3",
+      "at": 12.9,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "p3 shot 4",
+      "at": 13.35,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "p3 shot 5",
+      "at": 13.8,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "done",
+      "at": 15.0,
+      "control": {
+        "station": 1,
+        "aim": {
+          "at": [
+            -425.6,
+            -80,
+            1.0
+          ],
+          "offsetMm": [
+            0,
+            0
+          ]
+        },
+        "sway": null
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "phase 1: five single rounds",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 5,
+      "after": "phase 1",
+      "before": "phase 2"
+    },
+    {
+      "name": "phase 1: and no sixth",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "n": 6
+      },
+      "after": "phase 1",
+      "before": "phase 2"
+    },
+    {
+      "name": "phase 1 (no sway, no offset): every round inside the +-2.5 mm box: never y below 2.5 mm of the mark",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "end.1": [
+            "<",
+            -80.0025
+          ]
+        }
+      },
+      "after": "phase 1",
+      "before": "phase 2"
+    },
+    {
+      "name": "phase 1 (no sway, no offset): every round inside the +-2.5 mm box: never y above 2.5 mm of the mark",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "end.1": [
+            ">",
+            -79.9975
+          ]
+        }
+      },
+      "after": "phase 1",
+      "before": "phase 2"
+    },
+    {
+      "name": "phase 1 (no sway, no offset): every round inside the +-2.5 mm box: never z below 2.5 mm of the mark",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "end.2": [
+            "<",
+            1.0134
+          ]
+        }
+      },
+      "after": "phase 1",
+      "before": "phase 2"
+    },
+    {
+      "name": "phase 1 (no sway, no offset): every round inside the +-2.5 mm box: never z above 2.5 mm of the mark",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "end.2": [
+            ">",
+            1.0184
+          ]
+        }
+      },
+      "after": "phase 1",
+      "before": "phase 2"
+    },
+    {
+      "name": "phase 2 offset [+100, 0] (right): one round",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "after": "p2 shot 1",
+      "before": "p2 up"
+    },
+    {
+      "name": "phase 2 offset [+100, 0] (right): within 2 mm of the phase 1 impact moved by the offset: never y below 2 mm of the mark",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "end.1": [
+            "<",
+            -80.102
+          ]
+        }
+      },
+      "after": "p2 shot 1",
+      "before": "p2 up"
+    },
+    {
+      "name": "phase 2 offset [+100, 0] (right): within 2 mm of the phase 1 impact moved by the offset: never y above 2 mm of the mark",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "end.1": [
+            ">",
+            -80.098
+          ]
+        }
+      },
+      "after": "p2 shot 1",
+      "before": "p2 up"
+    },
+    {
+      "name": "phase 2 offset [+100, 0] (right): within 2 mm of the phase 1 impact moved by the offset: never z below 2 mm of the mark",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "end.2": [
+            "<",
+            1.0139
+          ]
+        }
+      },
+      "after": "p2 shot 1",
+      "before": "p2 up"
+    },
+    {
+      "name": "phase 2 offset [+100, 0] (right): within 2 mm of the phase 1 impact moved by the offset: never z above 2 mm of the mark",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "end.2": [
+            ">",
+            1.0179
+          ]
+        }
+      },
+      "after": "p2 shot 1",
+      "before": "p2 up"
+    },
+    {
+      "name": "phase 2 offset [0, +100] (up): one round",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "after": "p2 shot 2",
+      "before": "p2 left down"
+    },
+    {
+      "name": "phase 2 offset [0, +100] (up): within 2 mm of the phase 1 impact moved by the offset: never y below 2 mm of the mark",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "end.1": [
+            "<",
+            -80.002
+          ]
+        }
+      },
+      "after": "p2 shot 2",
+      "before": "p2 left down"
+    },
+    {
+      "name": "phase 2 offset [0, +100] (up): within 2 mm of the phase 1 impact moved by the offset: never y above 2 mm of the mark",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "end.1": [
+            ">",
+            -79.998
+          ]
+        }
+      },
+      "after": "p2 shot 2",
+      "before": "p2 left down"
+    },
+    {
+      "name": "phase 2 offset [0, +100] (up): within 2 mm of the phase 1 impact moved by the offset: never z below 2 mm of the mark",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "end.2": [
+            "<",
+            1.1139
+          ]
+        }
+      },
+      "after": "p2 shot 2",
+      "before": "p2 left down"
+    },
+    {
+      "name": "phase 2 offset [0, +100] (up): within 2 mm of the phase 1 impact moved by the offset: never z above 2 mm of the mark",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "end.2": [
+            ">",
+            1.1179
+          ]
+        }
+      },
+      "after": "p2 shot 2",
+      "before": "p2 left down"
+    },
+    {
+      "name": "phase 2 offset [-100, -100] (left and down): one round",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 1,
+      "after": "p2 shot 3",
+      "before": "phase 3"
+    },
+    {
+      "name": "phase 2 offset [-100, -100] (left and down): within 2 mm of the phase 1 impact moved by the offset: never y below 2 mm of the mark",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "end.1": [
+            "<",
+            -79.902
+          ]
+        }
+      },
+      "after": "p2 shot 3",
+      "before": "phase 3"
+    },
+    {
+      "name": "phase 2 offset [-100, -100] (left and down): within 2 mm of the phase 1 impact moved by the offset: never y above 2 mm of the mark",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "end.1": [
+            ">",
+            -79.898
+          ]
+        }
+      },
+      "after": "p2 shot 3",
+      "before": "phase 3"
+    },
+    {
+      "name": "phase 2 offset [-100, -100] (left and down): within 2 mm of the phase 1 impact moved by the offset: never z below 2 mm of the mark",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "end.2": [
+            "<",
+            0.9139
+          ]
+        }
+      },
+      "after": "p2 shot 3",
+      "before": "phase 3"
+    },
+    {
+      "name": "phase 2 offset [-100, -100] (left and down): within 2 mm of the phase 1 impact moved by the offset: never z above 2 mm of the mark",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "end.2": [
+            ">",
+            0.9179
+          ]
+        }
+      },
+      "after": "p2 shot 3",
+      "before": "phase 3"
+    },
+    {
+      "name": "phase 3: five rounds under the sway",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 5,
+      "after": "phase 3",
+      "before": "done"
+    },
+    {
+      "name": "phase 3: and no sixth",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "n": 6
+      },
+      "after": "phase 3",
+      "before": "done"
+    },
+    {
+      "name": "phase 3 (sway 2 mrad at 25 m): every round within 52 mm of the phase 1 impact: never y below 52 mm of the mark",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "end.1": [
+            "<",
+            -80.052
+          ]
+        }
+      },
+      "after": "phase 3",
+      "before": "done"
+    },
+    {
+      "name": "phase 3 (sway 2 mrad at 25 m): every round within 52 mm of the phase 1 impact: never y above 52 mm of the mark",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "end.1": [
+            ">",
+            -79.948
+          ]
+        }
+      },
+      "after": "phase 3",
+      "before": "done"
+    },
+    {
+      "name": "phase 3 (sway 2 mrad at 25 m): every round within 52 mm of the phase 1 impact: never z below 52 mm of the mark",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "end.2": [
+            "<",
+            0.9639
+          ]
+        }
+      },
+      "after": "phase 3",
+      "before": "done"
+    },
+    {
+      "name": "phase 3 (sway 2 mrad at 25 m): every round within 52 mm of the phase 1 impact: never z above 52 mm of the mark",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "end.2": [
+            ">",
+            1.0679
+          ]
+        }
+      },
+      "after": "phase 3",
+      "before": "done"
+    },
+    {
+      "name": "phase 3: the sway is real: a round more than 10 mm y below the phase 1 impact",
+      "on": "shot",
+      "by": "M4A1",
+      "where": {
+        "end.1": [
+          "<",
+          -80.01
+        ]
+      },
+      "after": "phase 3",
+      "before": "done"
+    },
+    {
+      "name": "phase 3: the sway is real: a round more than 10 mm z above the phase 1 impact",
+      "on": "shot",
+      "by": "M4A1",
+      "where": {
+        "end.2": [
+          ">",
+          1.0259
+        ]
+      },
+      "after": "phase 3",
+      "before": "done"
+    }
+  ]
+}

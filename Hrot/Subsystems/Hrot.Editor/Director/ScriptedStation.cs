@@ -46,6 +46,9 @@ namespace Hrot.Editor.Director
         private long _bound;          // the view's device (network id, 0 = the eye)
         private int _aimAt;           // aim at this unit (network id) …
         private Vector3? _aimPoint;   // … or at this point
+        private Vector2 _aimOffsetMm;   // ⭐ B-1 (CE-4801) — the offset on the target face, mm: x to the shooter's right, y up (an aim row sets it, default 0)
+        private float _swayMil, _swayHz;   // ⭐ B-1 — the seeded test sway (milliradians, Hz); amplitude 0 = none. A row without `sway` keeps the previous one
+        private int _swaySeed = 1;
 
         public const int MaxDevices = 8;
 
@@ -251,6 +254,8 @@ namespace Hrot.Editor.Director
                 _aimAt = id; _aimPoint = null;
             }
             else if (action.AimPoint is { } p) { _aimPoint = p; _aimAt = 0; }
+            if (action.AimAt != null || action.AimPoint != null) _aimOffsetMm = action.AimOffsetMm ?? Vector2.Zero;   // ⭐ B-1 — an aim row resets the offset to the row's
+            if (action.SwaySet) { _swayMil = action.SwayAmplitudeMil; _swayHz = action.SwayHz; _swaySeed = action.SwaySeed; }   // ⭐ B-1 — `sway: null` / amplitude 0 stops it
             if ((action.AimAt != null || action.AimPoint != null) && _bound != 0 && _handles.TryGetValue(_bound, out var aimed)) aimed.Owns = false;   // ⭐ CE-4777 — an aim gives the look back to the station
             if (action.HandlesSet)
             {
@@ -314,7 +319,7 @@ namespace Hrot.Editor.Director
             if (!_bound.Equals(0L) && bound.IsNull) _bound = 0;   // dropped, taken, handed over: back to the eye (as the station does)
             float dt = double.IsNaN(_lastFrameRel) || rel <= _lastFrameRel ? 0f : (float)(rel - _lastFrameRel);   // the run frame's sim dt (0 on a paused frame)
             _lastFrameRel = rel;
-            var look = LookFrom(w, bound.IsNull ? _sources[0] : bound);
+            var look = LookFrom(w, bound.IsNull ? _sources[0] : bound, rel);
             for (int i = 0; i < n; i++)
             {
                 // ⭐ CE-4777 — a device whose HANDLES adapter owns the look (IDevicePanelIo.OwnsLook, D-126) gets no world look from the station: the adapter's relative look is the device's
@@ -355,7 +360,7 @@ namespace Hrot.Editor.Director
         }
 
         /// <summary>The look from the device's world position at the aim (a unit's centre, or a point); the possessed man's heading when nothing is aimed.</summary>
-        private Quaternion LookFrom(EntityRepository w, Entity device)
+        private Quaternion LookFrom(EntityRepository w, Entity device, double rel)
         {
             DevicePoses.TryWorld(w, device, out var from, out _);
             Vector3? to = _aimPoint;
@@ -365,7 +370,21 @@ namespace Hrot.Editor.Director
             if (to is { } target && (target - from).LengthSquared() > 1e-6f)
             {
                 var d = target - from;
-                return DeviceInputEncoder.Look(MathF.Atan2(d.Y, d.X), MathF.Atan2(d.Z, MathF.Sqrt(d.X * d.X + d.Y * d.Y)));
+                if (_aimOffsetMm != Vector2.Zero)   // ⭐ B-1 (B1-1) — an offset on the plane facing the shooter: x = his right, y = up as he sees it (world Z-up)
+                {
+                    var fwd = Vector3.Normalize(d);
+                    var right = Vector3.Cross(fwd, Vector3.UnitZ);
+                    right = right.LengthSquared() > 1e-12f ? Vector3.Normalize(right) : Vector3.UnitY;   // looking straight up / down: any right will do
+                    var up = Vector3.Cross(right, fwd);
+                    d += right * (_aimOffsetMm.X * 0.001f) + up * (_aimOffsetMm.Y * 0.001f);
+                }
+                float yaw = MathF.Atan2(d.Y, d.X), pitch = MathF.Atan2(d.Z, MathF.Sqrt(d.X * d.X + d.Y * d.Y));
+                if (_swayMil > 0f)   // ⭐ B-1 (B1-2) — a pure function of the scenario's sim time: the same run gives the same rounds at every thread count
+                {
+                    var (sy, sp) = TestSway.Angles(rel, _swayMil, _swayHz, _swaySeed);
+                    yaw += sy; pitch += sp;
+                }
+                return DeviceInputEncoder.Look(yaw, pitch);
             }
             if (w.HasSingletonManaged<NetworkEntityMap>() && w.GetSingletonManaged<NetworkEntityMap>()!.TryGetEntity(_body, out var body) && w.HasComponent<SimTransform>(body))
             {
