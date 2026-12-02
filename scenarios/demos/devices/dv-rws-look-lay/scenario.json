@@ -1,0 +1,62 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Simulated devices SD-S4c / CE-4811 (DESIGN_Simulated_Devices 3.13f D-151: for a console the LOOK means the LAY; D-123 the RMB look). The RWS console armed on AUTO; the trainee never touches the stick - he turns his LOOK onto a hostile truck 60 m away, 20 degrees to the left (what the RMB drag does in the editor). The sim is then paused and his look swung 90 degrees to the right; after the pause he holds FIRE. Judge: (1) the look alone lays the line onto the truck (LayAz ~20 degrees) and the gun follows within 2 degrees, on target; (2) in the pause the lay is HELD however the look swings, and after the pause it does not jump; (3) AUTO on the looked line hits the truck. Fail: the look does not move the lay (the user's report), a lay that moves in the pause or jumps after it, or no hit. Check: scripts/scenario-regression.sh dv-rws-look-lay"
+  },
+  "entities": {
+    "d5e10048-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 121
+      },
+      "EntityInfo": {
+        "Name": "RWS vehicle",
+        "ForceId": "Friend"
+      }
+    },
+    "d5e10048-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          56.4,
+          20.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "Health": {
+        "Current": 350,
+        "Max": 350
+      },
+      "EntityInfo": {
+        "Name": "Truck",
+        "ForceId": "Hostile"
+      }
+    }
+  }
+}

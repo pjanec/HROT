@@ -1252,6 +1252,37 @@ write("dv-rws-paused", scenario(
     "Fail: a round in the pause, a lay that moved, MODE refused, or a launch on resume.",
     rws_world(12, [("Truck", 56.4, 20.5)])), {"runFor": 16, "golden": {"every": 5}, "do": RWS_PAUSED_DO, "expect": RWS_PAUSED_EXPECT}, "SD-S4c")
 
+# ── ⭐ CE-4811 (D-151 / D-123) — dv-rws-look-lay: the RMB LOOK is the LAY — the console aimed by LOOK only (no stick), and the look held in a pause ────────
+# the truck stands 60 m away 20 degrees to the LEFT (as dv-rws-mg); the scripted station's `aim` turns the operator's look onto it (what the RMB drag does in the editor).
+#   In a pause the look is swung onto a point 90 degrees to the right: the lay must not move, and after the pause it must not jump (the look is re-based in the pause).
+RWS_LOOK_DO = rws_start() + [
+    press("mode burst", 4.6, "MODE"), press("mode auto", 4.9, "MODE"),
+    {"name": "looked", "at": 6.5, "control": {"station": 1, "aim": "Truck"}},
+    {"name": "paused", "at": 9.0, "pause": {"frames": 60}},
+    {"name": "look swung in the pause", "atPausedFrame": 10, "control": {"station": 1, "aim": [0, -60, 1]}},
+    hold("hold fire", 11.0, "FIRE", 2.0),
+]
+RWS_LOOK_EXPECT = rws_ready_rows() + [
+    {"name": "no stick is used (the axes stay centred)", "never": {"on": "field", "who": RWS, "memory": RWSC, "field": "Stick0", "op": "!=", "value": 0}, "after": "possessed"},
+    mem("the look lays the line 20 degrees left, onto the truck", RWS, RWSC, "LayAz", ">=", 0.33, after="looked+0.3", before="paused", also=[{"path": "LayAz", "op": "<=", "value": 0.37}]),
+    mem("the gun follows onto the line within 2 degrees", RWS, RWSC, "AimAz", ">=", 0.314, after="looked+1.8", before="paused", also=[{"path": "AimAz", "op": "<=", "value": 0.384}]),
+    mem("the muscle reports the gun on target", RWS, RWSC, "OnTarget", "==", 1, after="looked+1.8", before="paused"),
+    {"atPausedFrame": 50, "on": "field", "who": RWS, "memory": RWSC, "name": "the lay is HELD in the pause (the look swung 90 degrees)", "field": "LayAz", "op": ">=", "value": 0.33, "also": [{"path": "LayAz", "op": "<=", "value": 0.37}]},
+    mem("no jump after the pause: the lay is still on the truck", RWS, RWSC, "LayAz", ">=", 0.33, after="paused+0.3", before="hold fire", also=[{"path": "LayAz", "op": "<=", "value": 0.37}]),
+    mem("the trigger is held on AUTO", RWS, RWSC, "Trigger", "==", 1, after="hold fire+0.8", before="hold fire+1.6"),
+    {"name": "the RWS fired more than 10 rounds", "on": "shot", "by": GUN, "n": 11, "after": "hold fire"},
+    mem("the lay's elevation is on the truck's body (DIAGNOSTIC)", RWS, RWSC, "LayEl", ">=", -0.05, after="looked+0.3", before="paused", also=[{"path": "LayEl", "op": "<=", "value": 0.0}]),
+    {"name": "AUTO on the looked line hits the truck", "on": "field", "who": "Truck", "path": "Health.Current", "op": "<", "value": 350, "after": "hold fire"},
+]
+write("dv-rws-look-lay", scenario(
+    "dv-rws-look-lay",
+    "Simulated devices SD-S4c / CE-4811 (DESIGN_Simulated_Devices 3.13f D-151: for a console the LOOK means the LAY; D-123 the RMB look). The RWS console armed on AUTO; the trainee never "
+    "touches the stick - he turns his LOOK onto a hostile truck 60 m away, 20 degrees to the left (what the RMB drag does in the editor). The sim is then paused and his look swung 90 degrees "
+    "to the right; after the pause he holds FIRE.",
+    "(1) the look alone lays the line onto the truck (LayAz ~20 degrees) and the gun follows within 2 degrees, on target; (2) in the pause the lay is HELD however the look swings, and after "
+    "the pause it does not jump; (3) AUTO on the looked line hits the truck. Fail: the look does not move the lay (the user's report), a lay that moves in the pause or jumps after it, or no hit.",
+    rws_world(72, [("Truck", 56.4, 20.5)])), {"runFor": 15, "golden": {"every": 5}, "do": RWS_LOOK_DO, "expect": RWS_LOOK_EXPECT}, "SD-S4c")
+
 # ── dv-sentry-unchanged: an unpaired sentry gun fights on its own, as before ──────────────────────────────────────────────────────
 SENTRY = 608
 write("dv-sentry-unchanged", scenario(
