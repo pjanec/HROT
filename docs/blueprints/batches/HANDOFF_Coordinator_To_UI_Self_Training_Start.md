@@ -9,7 +9,7 @@ related-designs:
 -->
 # HANDOFF coordinator → ui: START SELF-TRAINING from the editor's idle Start surface (CE-4814)
 
-**Dispatched at:** the `coordinator` commit that adds this file. ⭐ Your scope is FROZEN at that sha; documents that change after it are FYI only. A later change that INVALIDATES an item ⇒ stop that item and report it (R-106).
+**Dispatched at:** `92d61c96f2` on `coordinator`. ⭐ Your scope is FROZEN at that sha; documents that change after it are FYI only. A later change that INVALIDATES an item ⇒ stop that item and report it (R-106).
 
 🔒 **User, `2026-12-02`:** *"yes, give ui the menu entry. It should be on the main menu which is shown in the middle of the screen in idle."*
 
