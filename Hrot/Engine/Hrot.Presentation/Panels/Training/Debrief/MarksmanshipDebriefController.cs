@@ -94,7 +94,7 @@ public sealed class MarksmanshipDebriefController : IDebriefController
     {
         _model = Build(run);
         _runStart = run.RunStartSim;
-        _view = View.Overview; _target = 0; _shot = 0; _replay = null; _begun = true;
+        _view = View.Overview; _target = 0; _shot = 0; _replay = null; _seekShotAt = null; _begun = true;
         var t = _model.Targets; int n = t.Count;
         _headPts = Inv($"{_model.Points} points"); _headHits = Inv($"{_model.Hits} hits"); _headRounds = Inv($"of {_model.Rounds} rounds");
         _rowName = new string[n]; _rowHits = new string[n]; _rowPts = new string[n]; _rowId = new string[n]; _stripId = new string[n]; _tvHead = new string[n]; _tvFoot = new string[n];
@@ -135,7 +135,7 @@ public sealed class MarksmanshipDebriefController : IDebriefController
             }
             sum.Targets[i] = sum.Targets[i] with { HoleErrorPx = worst, Zoomed = tp.Zoomed };
         }
-        return sum;
+        return _seekShotAt is { } ssa ? sum with { SeekShotAt = ssa } : sum;
     }
     private string StateName() => _view switch { View.Overview => "overview", View.TargetView => "targetView", _ => "shotCard" };
 
@@ -169,7 +169,8 @@ public sealed class MarksmanshipDebriefController : IDebriefController
     /// <summary>"Watch this string": the target's first shot − 2 s.</summary>
     public void WatchString() { if (_target < _model.Targets.Count && _model.Targets[_target].Rounds > 0) _replay = Lead(_model.Targets[_target].FirstFiredAt); }
     /// <summary>"Seek to this shot": its FiredAt − 2 s.</summary>
-    public void SeekShot() { if (_view == View.ShotCard) _replay = Lead(_model.Targets[_target].Shots[_shot].FiredAt); }
+    public void SeekShot() { if (_view == View.ShotCard) { _seekShotAt = _model.Targets[_target].Shots[_shot].FiredAt; _replay = Lead(_seekShotAt.Value); } }
+    private double? _seekShotAt;
     private double Lead(double at) => Math.Max(_runStart, at - LeadSeconds);
     private void Sync() { Probe.State = StateName(); Probe.Current = _view == View.Overview ? -1 : _target; }
 

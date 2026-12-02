@@ -84,6 +84,15 @@ public sealed partial class TrainingStationScreens
     }
     private bool _briefRehearsal; private uint _briefKindRgb; private string _briefKindGlyph = Fa.GraduationCap;
 
+    private RackItem? _weaponSrc; private bool _weaponKnown, _wNone; private string _wLine = "", _wNote = "", _wGlyph = ""; private uint _wRgb;
+    private void RefreshWeapon(RackItem? w)
+    {
+        if (_weaponKnown && ReferenceEquals(w, _weaponSrc)) return;
+        _weaponKnown = true; _weaponSrc = w; _wNone = w is null;
+        if (w is null) { _wLine = "Your weapon: none — tick it on the log-in screen"; _wNote = "log out and back in to pick a replica from the rack"; _wGlyph = Fa.TriangleExclamation; _wRgb = 0xF2C033; return; }
+        _wLine = "Your weapon: " + w.Name + " · " + w.Id; _wNote = "not connected yet ⇒ the crosshair aims it until the replica is heard"; _wGlyph = IndicatorIcons.Glyph(w.Kind); _wRgb = IndicatorIcons.Rgb(w.Kind);
+    }
+
     private JudgedRowProbe JudgedProbe(int i) { while (Probe.Judged.Count <= i) Probe.Judged.Add(new JudgedRowProbe()); return Probe.Judged[i]; }
 
     private void SepText(ImDrawListPtr dl, float x, float y, float xEnd, string text)
@@ -140,6 +149,15 @@ public sealed partial class TrainingStationScreens
             dl.AddText(new Vector2(x0 + 24f, jy), U32(Amber), Fa.TriangleExclamation);
             jy += Wrapped(dl, 12f, x0 + 44f, jy, w - 68f, Amber, m.Gate) + 6f; Say(m.Gate);
         }
+        // ⭐ trainee §19a.3 RP-4 — the weapon line: the replica he ticked at log-in (kind icon · name · id, and where the crosshair stands in), else the amber warning
+        RefreshWeapon(st.Weapon);
+        jy += 4f;
+        Probe.WeaponLine = _wLine; Probe.WeaponNote = _wNote; Probe.WeaponNone = _wNone; Probe.WeaponGlyph = _wGlyph; Probe.WeaponIconRgb = _wRgb;
+        if (_wNone) dl.AddText(new Vector2(x0 + 24f, jy), U32(Amber), Fa.TriangleExclamation); else TxtU(dl, 13f, x0 + 24f, jy, _wRgb, _wGlyph);
+        Txt_(dl, 12f, x0 + 44f, jy, _wNone ? Amber : Txt, _wLine); Say(_wLine);
+        Txt_(dl, 10.5f, x0 + 44f, jy + 18f, Note, _wNote); Say(_wNote);
+        Probe.WeaponRect = (new Vector2(x0 + 24f, jy), new Vector2(x0 + w - 24f, jy + 34f));
+        jy += 38f;
         float by = MathF.Max(jy + 20f, top + 330f);
         ImGui.SetCursorScreenPos(new Vector2(x0 + 16f, by));
         if (ImGui.Button(BackId, new Vector2(120f, 28f))) GoBack();

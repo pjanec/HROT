@@ -73,7 +73,7 @@ namespace Hrot.Editor.Director
         public static readonly IReadOnlyList<string> Forms = new[]
         {
             "clock.utc", "checkIn(<n>).state", "refusal(<n>).code", "replica(<id>).heldBy", "replica(<id>).lost", "trainee(<key>).attempts", "trainee(<key>).lastAttempt.outcome", "trainee(<key>).step(<id>).state",
-            "flow(<n>).state", "flow(<n>).review", "flow(<n>).review.state", "flow(<n>).debrief.state", "flow(<n>).debrief.targets", "flow(<n>).debrief.rounds", "flow(<n>).debrief.hits", "flow(<n>).debrief.points", "flow(<n>).debrief.target(<i>).points", "flow(<n>).debrief.target(<i>).holes", "flow(<n>).debrief.target(<i>).hits", "flow(<n>).debrief.target(<i>).group", "flow(<n>).debrief.target(<i>).holeError", "flow(<n>).debrief.target(<i>).zoomed", "flow(<n>).debrief.indicator(<id>).value", "flow(<n>).debrief.indicator(<id>).text", "flow(<n>).verdict", "flow(<n>).attempt", "flow(<n>).refusal.code", "lastAttempt.outcome", "lastAttempt.step", "lastAttempt.endReason",
+            "flow(<n>).state", "flow(<n>).review", "flow(<n>).review.state", "flow(<n>).review.at", "flow(<n>).review.lead", "flow(<n>).debrief.state", "flow(<n>).debrief.targets", "flow(<n>).debrief.rounds", "flow(<n>).debrief.hits", "flow(<n>).debrief.points", "flow(<n>).debrief.target(<i>).points", "flow(<n>).debrief.target(<i>).holes", "flow(<n>).debrief.target(<i>).hits", "flow(<n>).debrief.target(<i>).group", "flow(<n>).debrief.target(<i>).holeError", "flow(<n>).debrief.target(<i>).zoomed", "flow(<n>).debrief.indicator(<id>).value", "flow(<n>).debrief.indicator(<id>).text", "flow(<n>).verdict", "flow(<n>).attempt", "flow(<n>).refusal.code", "lastAttempt.outcome", "lastAttempt.step", "lastAttempt.endReason",
             "trainee(<key>).recommended", "trainee(<key>).step(<id>).proficiency", "trainee(<key>).level(<area>)", "flow(<n>).refusal.reason", "trainee(<key>).lastAttempt.indicator(<id>).score",
             "trainee(<key>).lastAttempt.indicator(<id>).value", "trainee(<key>).lastAttempt.indicator(<id>).state",   // ⭐ CH-1 (CE-4800, CH1-7): the indicator's measured Value (a group of 57 mm cannot be read from a ratio) and its state
             "episode(<name>).phase", "episode(<name>).root.state", "episode(<name>).root.score", "episode(<name>).entities",   // ⭐ CE-4767 (§18 ED-3) — read by EpisodeCue, from the world
@@ -95,6 +95,8 @@ namespace Hrot.Editor.Director
             ("flowVerdict", new Regex(@"^flow\((?<a>\d+)\)\.verdict$", RegexOptions.Compiled)),
             ("flowReview", new Regex(@"^flow\((?<a>\d+)\)\.review$", RegexOptions.Compiled)),   // ⭐ U-4: the cluster shows a review (the editor's time facade — the ONE source the station reads)
             ("flowReviewState", new Regex(@"^flow\((?<a>\d+)\)\.review\.state$", RegexOptions.Compiled)),   // ⭐ U-4: the flow's state WHILE the cluster shows a review (null otherwise) — a time-free proof the flow waits in the review
+            ("flowReviewLead", new Regex(@"^flow\((?<a>\d+)\)\.review\.lead$", RegexOptions.Compiled)),   // ⭐ U-4: the seeked shot's FiredAt − the time the review was asked to open at (2 s for a Seek) — in ONE time axis, so independent of when the run began
+            ("flowReviewAt", new Regex(@"^flow\((?<a>\d+)\)\.review\.at$", RegexOptions.Compiled)),   // ⭐ U-4: the sim time the review was asked to open at (the shot's FiredAt − 2 s for a Seek)
             ("flowDebrief", new Regex(@"^flow\((?<a>\d+)\)\.debrief\.(?<c>state|targets|rounds|hits|points)$", RegexOptions.Compiled)),   // ⭐ U-2: the debrief controller's summary (the station adapter holds it)
             ("flowDebriefTarget", new Regex(@"^flow\((?<a>\d+)\)\.debrief\.target\((?<b>\d+)\)\.(?<c>points|holes|hits|group|holeError|zoomed)$", RegexOptions.Compiled)),
             ("flowDebriefIndicator", new Regex(@"^flow\((?<a>\d+)\)\.debrief\.indicator\((?<b>[^()]+)\)\.(?<c>value|text)$", RegexOptions.Compiled)),   // ⭐ U2-7: an indicator of the overview's table — its value / its text as shown   // ⭐ U-2 / U2-8: one target's points, holes (rounds), hits, group (mm) — 1-based
@@ -214,6 +216,10 @@ namespace Hrot.Editor.Director
                     return seats?.ExistingFlow(int.TryParse(p.Arg1, out int en) ? en : -1) is { } ef ? JsonValue.Create(ef.EpisodesSeen) : null;
                 case "flowReview":
                     return seats?.ExistingFlow(int.TryParse(p.Arg1, out int vn) ? vn : -1) is not null ? JsonValue.Create(inReview) : null;   // false / true while that station's flow exists
+                case "flowReviewLead":
+                    return inReview && seats?.ExistingFlow(int.TryParse(p.Arg1, out int vl) ? vl : -1) is { ReviewAt: { } at1 } && debriefs?.Invoke(vl) is { } dl && dl.Summary().SeekShotAt is { } shotAt ? JsonValue.Create(Math.Round(shotAt - at1, 3)) : null;
+                case "flowReviewAt":
+                    return inReview && seats?.ExistingFlow(int.TryParse(p.Arg1, out int va) ? va : -1) is { ReviewAt: { } at0 } ? JsonValue.Create(Math.Round(at0, 3)) : null;
                 case "flowReviewState":
                     return inReview && seats?.ExistingFlow(int.TryParse(p.Arg1, out int vs) ? vs : -1) is { } rf2 ? JsonValue.Create(Camel(rf2.State)) : null;
                 case "flowReason":

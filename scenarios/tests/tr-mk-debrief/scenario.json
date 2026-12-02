@@ -1,0 +1,13 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "test-town",
+    "description": "What: M-2 (known distance 100 m) through the real self-training screens: the trainee types DEV-001 / 000000, ticks the rifle replica on T1, picks Train marksmanship, the M-2 step, Open briefing, Start. Ten rounds are fired (the test aim), the run ends 1.5 s after the tenth, and T6 shows the marksmanship debrief. Judge: one target, ten rounds, 87 points, the indicator table shows score 87 and the group; the target view, a hole's card, Close and Overview step through the states; Watch replay shows the ten holes in review; Back returns to the same debrief."
+  },
+  "entities": {}
+}

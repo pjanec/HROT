@@ -365,6 +365,71 @@ public sealed class TheTrainingFlowTests
         finally { editor.Shutdown(); }
     }
 
+    /// <summary>
+    /// ⭐ trainee §19a.3 RP-2 / RP-3 — a SELF check-in's answer gives the deploy server its devices through the ONE <c>DevicesOf</c> (R-V01 ⇒ one wire: rifle device 649, weapon 625); the flow's self check-in carries the ids ticked at log-in, a SECOND Start
+    /// in the same session carries them again, and a log-out forgets them. 🔴 Red-proof: the self check-in sent with <c>Array.Empty</c> ⇒ the man has no R-V01 device.
+    /// </summary>
+    [Fact(Timeout = 400_000)]
+    public void Flow_SelfRun_CarriesTheTickedReplicas_ThroughBothStarts_AndLogOutForgetsThem()
+    {
+        var self = new CheckInInfo("r", "ci", "s", Station, new TraineeInfo("k", "DEV-001", "A B", "U"), new[] { new ReplicaInfo("R-V01", "rifle", 649, null, null, null, true, Weapon: 625) }, null, CheckInMode.SelfTraining, "ready", DateTime.UtcNow);
+        var wires = TrainingFlow.DevicesOf(self)!;
+        Assert.Equal((1, 649L, 625L, "R-V01"), (wires.Count, wires[0].TkbType, wires[0].WeaponTkbType, wires[0].Replica));
+
+        var editor = NewEditor();
+        try
+        {
+            // the step: M-2 (an UNARMED trainee role — the rifle replica's weapon needs an unarmed kit to be carried by; tr-flow-nav's role has none)
+            var store = editor.TrainingHost!.Store;
+            if (!store.Plan("flow-test-mk").Ok)
+            {
+                var always = JsonDocument.Parse("{\"always\":true}").RootElement.Clone();
+                Assert.True(store.PutPlan(new PlanRecord { Id = "flow-test-mk", Version = 1, Name = "Flow test M-2", Parts = new[] { new PlanPart { Id = "p1", Name = "Level 1", Unlock = always, Steps = new[] { new PlanStep { Id = "MK-2", Run = new PlanRun { Scenario = "training/marksmanship/mk-kd-100" }, Unlock = always } } } } }, 0).Ok);
+            }
+            var tr = store.Trainee("dev-trainee-1").Value!;
+            if (!tr.Plans.Contains("flow-test-mk")) Assert.True(store.PutTrainee(tr with { Plans = tr.Plans.Append("flow-test-mk").ToArray() }, tr.Version).Ok);
+            var world = editor.NodeForTest!.World;
+            var seats = editor.TrainingSeats; seats.Bind(1, Station);
+            var flow = seats.FlowOf(1);
+            var station = new EditorTrainingStation(seats, 1, () => editor.TrainingHost!.Service);
+            // the adapter's rack: the station's catalogue rows (active ones), named and kinded; the first picked replica is the T4 weapon
+            Assert.Contains(station.Rack!, r => r is { Id: "R-V01", Kind: "rifle", Name: "Rifle (virtual)" });
+            Assert.Equal(station.Rack!.Length, station.Rack!.Select(r => r.Id).Distinct().Count());
+            Assert.Null(station.Weapon);
+            Assert.Null(flow.LogIn("DEV-001", "000000", new[] { "R-V01" }));
+            Assert.Equal(new[] { "R-V01" }, flow.PickedReplicas);
+            Assert.Equal("R-V01", station.Weapon!.Id);
+            Frames(editor, () => flow.State == TrainingFlowState.Choosing, "logged in", () => Where(flow));
+            Assert.Null(flow.Choose(new StepRef("flow-test-mk", 1, "MK-2")));
+            Frames(editor, () => flow.State == TrainingFlowState.Briefing, "the briefing", () => Where(flow));
+            Assert.Null(flow.Start());
+            Frames(editor, () => flow.State == TrainingFlowState.Running, "running", () => Where(flow));
+            Frames(editor, () => HasDevice(world, "R-V01"), "the picked replica's device exists", () => Where(flow));
+            // a second Start in the SAME session carries them again
+            Frames(editor, () => flow.AttemptStarted, "the attempt started", () => Where(flow));
+            Assert.Null(flow.GiveUp());
+            Frames(editor, () => flow.State == TrainingFlowState.Debriefing, "debriefing", () => Where(flow));
+            Assert.Null(flow.CloseDebrief());
+            Frames(editor, () => flow.State == TrainingFlowState.Choosing, "back at the steps", () => Where(flow));
+            Assert.Equal(new[] { "R-V01" }, flow.PickedReplicas);
+            Assert.Null(flow.Choose(new StepRef("flow-test-mk", 1, "MK-2")));
+            Frames(editor, () => flow.State == TrainingFlowState.Briefing, "the second briefing", () => Where(flow));
+            Assert.Null(flow.Start());
+            Frames(editor, () => flow.State == TrainingFlowState.Running, "running again", () => Where(flow));
+            Frames(editor, () => HasDevice(world, "R-V01"), "the replica's device exists again", () => Where(flow));
+            // log-out forgets them
+            Assert.Null(flow.GiveUp());
+            Frames(editor, () => flow.State == TrainingFlowState.Debriefing, "debriefing 2", () => Where(flow));
+            Assert.Null(flow.CloseDebrief());
+            Frames(editor, () => flow.State == TrainingFlowState.Choosing, "back at the steps 2", () => Where(flow));
+            Assert.Null(flow.LogOut());
+            Frames(editor, () => flow.State == TrainingFlowState.Idle, "logged out", () => Where(flow));
+            Assert.Empty(flow.PickedReplicas);
+            Assert.Null(station.Weapon);
+        }
+        finally { editor.Shutdown(); }
+    }
+
     private static void EnsurePlan(EditorSubsystem editor, string id, bool guided, params (string Step, string Unlock)[] steps)
     {
         var store = editor.TrainingHost!.Store;

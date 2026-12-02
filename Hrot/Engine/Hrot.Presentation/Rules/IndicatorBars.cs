@@ -94,6 +94,10 @@ public static class IndicatorIcons
         ["binoculars"] = (Fa.Binoculars, 0x3EC6B0),    // observation — teal
         ["video"] = (Fa.Video, 0x5AA9FF),              // drone operation — blue
         ["route"] = (Fa.Route, 0xF29B38),              // navigation — orange
+        // ⭐ trainee §19a.3 RP-6 — the kinds of a station's rack replicas (binoculars above): the T1 rack list and the T4 weapon line
+        ["rifle"] = (Fa.PersonRifle, 0xE65555),        // a rifle replica — red
+        ["pistol"] = (Fa.Gun, 0xF29B38),               // a pistol replica — orange
+        ["rangefinder"] = (Fa.RulerHorizontal, 0x5AA9FF), // a rangefinder replica — blue
     };
 
     /// <summary>The glyphs the HUD's icon font must bake.</summary>

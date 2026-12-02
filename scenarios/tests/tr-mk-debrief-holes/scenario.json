@@ -1,0 +1,13 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "test-town",
+    "description": "What: M-1 (grouping 25 m, 15 rounds) through the self-training screens, then the debrief's target view. Judge: fifteen holes listed; in the zoomed view (the fit on the group) and after Whole face every hole is within 2 px of the pixel the face rectangle puts its x / y at."
+  },
+  "entities": {}
+}

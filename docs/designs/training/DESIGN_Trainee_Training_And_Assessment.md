@@ -771,7 +771,7 @@ summaries stay shut and T6 is the end.
 **Rails:** the existing `ThePlayersSummaryOpensAtTheEndTests` stay green unchanged. NEW: a host whose `StationFlow` returns a flow ⇒ at the end its
 `OnEnded` is called once and no summary window is focused. The editor adapter's `OnEnded` opens nothing.
 
-### 19a.3 The RACK PICK at log-in — what a self-trainee holds, READY-TO-BUILD *(ui, `2026-12-02`; 🔒 user "approved" same day; stations design :63, §10.3)*
+### 19a.3 The RACK PICK at log-in — what a self-trainee holds, BUILT `2026-12-02` *(ui, `2026-12-02`; 🔒 user "approved" same day; stations design :63, §10.3)*
 
 📌 **Found by** `tr-mk-debrief` (marksmanship U-2). A trainee who logs in at the station and starts M-2 spawns with **no rifle device**, so he cannot fire. The causes:
 - `TrainingFlow.cs:426`: the self check-in sends `Array.Empty<string>()` replicas.
@@ -863,6 +863,16 @@ graph TD
 - `tr-mk-debrief`, `tr-mk-debrief-holes` and `tr-mk-watch-replay` tick R-V01 on T1 (a ui row) and then run the real self path.
 - `tr-station-screens` stays green with nothing ticked. Its T4 expect, if any, reads the none warning.
 - A rail on `DevicesOf` covers the self check-in: a self `CheckInInfo` with R-V01 gives one `DeployDeviceWire` (TkbType 649, Weapon 625).
+
+**✅ AS BUILT `2026-12-02` (ui, task 18; rails `TrainingStationScreensFrameRail.T1b_*` / `T4_WeaponLine_*`, `TheTrainingFlowTests.Flow_SelfRun_*`, `EquipmentRails.TheFileCatalogue_CarriesTheRack_*`; scenarios `tr-mk-debrief`, `-holes`, `tr-mk-watch-replay`):**
+
+| as built | deviation from §19a.3, and why |
+|---|---|
+| contracts (a cross-lane edit of backend's `Hrot.Training.Contracts`): `StationDef.Rack` (`string[]`, never null) and `ReplicaDef.Name` (`string?`), optional trailing parameters, filled by `EquipmentCatalog.ToStationDef` / `ToReplicaDef` from `StationRow.Rack` / `ReplicaRow.Name` | the mapping lives in `Equipment.cs` (where the row → def conversion is), not in `FileStationCatalog` itself |
+| port: `RackItem(Id, Name, Kind)`, `ITrainingStation.Rack` / `Weapon` / `StationId` / `LogIn(id, pin, replicas)` as default interface members; `EditorTrainingStation` builds the rack once per bound station through `TrainingFlow.Catalogue` (= `host.Stations`), skipping inactive or unknown replicas; `Weapon` = the first picked replica | `StationId` is new (the T1 header names the station) |
+| flow: `LogIn(id, pin, replicas)` keeps the ids for the session (`PickedReplicas`), the self check-in sends them, `_selfCheckInInfo` keeps the answer and `DevicesOf(_checkIn ?? _selfCheckInInfo)` serves both modes; log-out clears both | — |
+| T1: under the PIN a header "What you hold — <station>'s rack", the hint, one row per replica (ImGui checkbox `##ts_rack_<id>`, kind icon in its colour, name, id right-aligned; nothing ticked); the Log in button and the "None ticked …" note sit under the last row; T4: the weapon line in its two states; `IndicatorIcons`: `rifle` red · `pistol` orange · `rangefinder` blue (binoculars teal was there); `Fa.Gun` and `Fa.RulerHorizontal` added | the rack column is 380 px wide (the fields stay 280): a name such as "Binoculars 2 (virtual, preset 10x)" and its id must share a row. The rail font draws `—` and `⇒` as `?`; the editor font has them |
+| ⭐ also built (found by the scenarios): a T3 row's ImGui id is `##ts_step_<stepId>` (was `##ts_step<k>`, the row's position — the recommender's order moves rows); a scenario names the row through its child window: `##mt_training_station/##ts_steps/##ts_step_MK-2`; the debrief controller's items sit in `##ts_debrief_body` | the old position ids were silently ignored by every earlier scenario (the default selection hid it) |
 
 ## 20. Round 5 — starting self-training, the debrief per training type, the per-shot record, replay gizmos *(🔒 user, `2026-11-28`)*
 

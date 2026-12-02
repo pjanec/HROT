@@ -1,3 +1,4 @@
+using Hrot.UI.Common.Rules;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -14,6 +15,10 @@ public sealed class TrainingStationProbe
     public readonly List<string> Texts = new(24);
     public StationScreenState? Page;
     public (Vector2 Min, Vector2 Max) IdField, PinField, LogInButton, ErrorBox;
+    /// <summary>⭐ RP-1 — the T1 rack rows as drawn (id, tick box rectangle, kind icon + colour, name, ticked), reused each frame; <see cref="RackCount"/> of them.</summary>
+    public readonly List<RackRowProbe> Rack = new(16); public int RackCount; public string RackHeader = "";
+    /// <summary>⭐ RP-4 — T4's weapon line: its text, whether it is the amber "none" warning, the icon (a picked replica) and where the line sits.</summary>
+    public string WeaponLine = "", WeaponNote = "", WeaponGlyph = ""; public bool WeaponNone; public uint WeaponIconRgb; public (Vector2 Min, Vector2 Max) WeaponRect;
     public bool ErrorShown;
     /// <summary>Which page drew: "T1" (log in), "T2" (skill areas), "T3" (one area's plan); null = none.</summary>
     public string? Screen;
@@ -29,6 +34,9 @@ public sealed class TrainingStationProbe
     public (Vector2 Min, Vector2 Max) RepeatButton, ReplayButton, NextButton, DoneButton; public string ReplayTip = ""; public (Vector2 Min, Vector2 Max) BackToDebriefButton; public bool RepeatDisabled, ReplayDisabled, NextDisabled, DoneDisabled;
 }
 
+/// <summary>One rack row of T1 as drawn: its tick box, kind icon (glyph + colour), name and id.</summary>
+public sealed class RackRowProbe { public string Id = "", Name = "", Glyph = ""; public uint IconRgb; public bool Ticked; public (Vector2 Min, Vector2 Max) Box; public float IconX, NameX, IdRight, Height; }
+
 /// <summary>One skill-area card of T2 as drawn.</summary>
 public sealed class AreaCardProbe { public string Area = "", Name = "", Level = "", Next = "", Readiness = ""; public float Fill; public uint BarRgb; public (Vector2 Min, Vector2 Max) Train; }
 
@@ -36,7 +44,7 @@ public sealed class AreaCardProbe { public string Area = "", Name = "", Level = 
 public sealed class JudgedRowProbe { public string Glyph = "", Name = "", Pass = ""; public uint IconRgb; }
 
 /// <summary>One row of T3 as drawn (a level header has an empty <see cref="StepId"/>).</summary>
-public sealed class StepRowProbe { public string StepId = "", Kind = "", Title = "", Result = ""; public bool Header, Recommended, Selectable, Selected; public (Vector2 Min, Vector2 Max) Rect; }
+public sealed class StepRowProbe { public string ItemId = "", StepId = "", Kind = "", Title = "", Result = ""; public bool Header, Recommended, Selectable, Selected; public (Vector2 Min, Vector2 Max) Rect; }
 
 /// <summary>
 /// ⭐ 📄 docs/designs/training/DESIGN_Trainee_Training_And_Assessment.md §19 / §19a — the trainee station's pages: a full-viewport page chosen by the flow's state, drawn through <see cref="ITrainingStation"/>.
@@ -69,6 +77,10 @@ public sealed partial class TrainingStationScreens : IDisposable
     private string? _verbRefusal;   // the station's own answer to the last try (null = it accepted)
     private bool _focusId = true;
     private string? _area;          // T3: the area whose plan is open (null = T2, the areas)
+    // ⭐ trainee §19a.3 RP-1 — the rack list of T1: the rack it was built for, one tick and one item id per row, the header text; built when the rack changes, never per frame
+    private RackItem[]? _rackSrc; private bool[] _rackTick = Array.Empty<bool>(); private string[] _rackItemId = Array.Empty<string>(); private string _rackHeader = "";
+    private const string RackHint = "tick what is in your hands", RackNone = "None ticked ⇒ you hold no device; the briefing (T4) warns.";
+    private const float RackRowH = 28f, RackW = 380f;   // the rack column is wider than the fields: a long replica name and its id share a row
 
     public TrainingStationScreens(Func<ITrainingStation?> station, Func<Hrot.Presentation.Windows.TraineeDebriefWindow?>? debriefBody = null)
     {
@@ -102,10 +114,35 @@ public sealed partial class TrainingStationScreens : IDisposable
         if (_station() is not { } st) return "no station";
         string id = Marshal.PtrToStringUTF8(_idBuf) ?? "", pin = Marshal.PtrToStringUTF8(_pinBuf) ?? "";
         _tried = true;
-        _verbRefusal = id.Trim().Length == 0 ? "Enter your military id." : st.LogIn(id.Trim(), pin);
+        _verbRefusal = id.Trim().Length == 0 ? "Enter your military id." : st.LogIn(id.Trim(), pin, TickedRack());
         Clear(_pinBuf);   // the PIN is never kept on screen after a try
         return _verbRefusal;
     }
+
+    /// <summary>The rack ids ticked now, in rack order (a user action: allocating is fine).</summary>
+    public string[] TickedRack()
+    {
+        if (_rackSrc is null) return Array.Empty<string>();
+        var list = new List<string>();
+        for (int i = 0; i < _rackSrc.Length && i < _rackTick.Length; i++) if (_rackTick[i]) list.Add(_rackSrc[i].Id);
+        return list.ToArray();
+    }
+
+    /// <summary>Ticks (or unticks) a rack replica as a click on its box would (rails).</summary>
+    public void TickRack(string id, bool on) { if (_rackSrc is null) return; for (int i = 0; i < _rackSrc.Length; i++) if (_rackSrc[i].Id == id) _rackTick[i] = on; }
+
+    private void SyncRack(ITrainingStation? st)
+    {
+        var rack = st?.Rack;
+        if (ReferenceEquals(rack, _rackSrc)) return;
+        _rackSrc = rack; int n = rack?.Length ?? 0;
+        _rackTick = new bool[n]; _rackItemId = new string[n];
+        for (int i = 0; i < n; i++) _rackItemId[i] = "##ts_rack_" + rack![i].Id;
+        _rackHeader = "What you hold — " + (st?.StationId ?? "this station") + "'s rack";
+        while (Probe.Rack.Count < n) Probe.Rack.Add(new RackRowProbe());
+    }
+
+    private static uint Rgb32(uint rgb) => 0xFF000000u | ((rgb & 0xFFu) << 16) | (rgb & 0xFF00u) | ((rgb >> 16) & 0xFFu);
 
     /// <summary>Called each frame inside an active ImGui frame.</summary>
     public void Render()
@@ -114,7 +151,8 @@ public sealed partial class TrainingStationScreens : IDisposable
         var st = _station();
         var view = st?.Snapshot;
         if (view is null) return;
-        if (view.State != StationScreenState.Idle) { _tried = false; _verbRefusal = null; _focusId = true; }
+        SyncRack(st);
+        if (view.State != StationScreenState.Idle) { _tried = false; _verbRefusal = null; _focusId = true; if (_rackTick.Length > 0) Array.Clear(_rackTick); }   // ⭐ RP-2 — the ticks are the SESSION's: a fresh log-in starts with none
         else { _area = null; _progress = false; }   // logged out: the next trainee starts at the areas
         if (view.State == StationScreenState.Idle && view.Mode != TrainingStationMode.InstructorLed) DrawLogIn(view);
         else if (view.State == StationScreenState.Choosing) { if (_progress) DrawProgress(st!, view); else DrawChoosing(st!, view); }
@@ -137,7 +175,9 @@ public sealed partial class TrainingStationScreens : IDisposable
         dl.AddText(new Vector2(vp.Pos.X + 28f, vp.Pos.Y + 5f), U32(Txt), StationTitle); Say(StationTitle);
 
         // the page, centred: 300 px of content (icon … button) + the error box when there is one
-        float top = vp.Pos.Y + TitleH + MathF.Max(24f, (vp.Size.Y - TitleH - 330f) / 2f);
+        int rackN = _rackSrc?.Length ?? 0;
+        float rackH = rackN > 0 ? 46f + rackN * RackRowH : 0f;   // ⭐ RP-1 — the rack list under the PIN (the header, then a row each)
+        float top = vp.Pos.Y + TitleH + MathF.Max(24f, (vp.Size.Y - TitleH - 330f - rackH) / 2f);
         var font = ImGui.GetFont();
         DrawCentred(dl, font, 44f, cx, top, Blue, GRifle);
         DrawCentred(dl, font, 20f, cx, top + 66f, Txt, Heading); Say(Heading);
@@ -159,19 +199,47 @@ public sealed partial class TrainingStationScreens : IDisposable
         bool enterPin = ImGui.InputText("##ts_pin", _pinBuf, BufLen, ImGuiInputTextFlags.Password | ImGuiInputTextFlags.EnterReturnsTrue);   // masked: the PIN is never drawn
         Probe.PinField = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
 
-        ImGui.SetCursorScreenPos(new Vector2(fx, top + 238f));
+        // ⭐ RP-1 — "What you hold — <station>'s rack": a tick, the kind icon in its colour, the name, the id right-aligned; nothing ticked by default
+        float by = top + 238f;
+        Probe.RackCount = rackN;
+        if (rackN > 0)
+        {
+            float rx = cx - RackW / 2f;
+            dl.AddText(new Vector2(rx, top + 244f), U32(Txt), _rackHeader); Say(_rackHeader); Probe.RackHeader = _rackHeader;
+            float hw = ImGui.CalcTextSize(RackHint).X; dl.AddText(new Vector2(rx + RackW - hw, top + 262f), U32(Sub), RackHint);
+            float ry = top + 282f;
+            for (int i = 0; i < rackN; i++)
+            {
+                var item = _rackSrc![i]; var rp = Probe.Rack[i];
+                ImGui.SetCursorScreenPos(new Vector2(rx, ry));
+                ImGui.Checkbox(_rackItemId[i], ref _rackTick[i]);
+                rp.Box = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax()); rp.Id = item.Id; rp.Name = item.Name; rp.Ticked = _rackTick[i];
+                rp.Glyph = IndicatorIcons.Glyph(item.Kind); rp.IconRgb = IndicatorIcons.Rgb(item.Kind);
+                float cy = (rp.Box.Min.Y + rp.Box.Max.Y) * 0.5f, th = ImGui.GetFontSize();
+                rp.IconX = rx + 28f; rp.NameX = rx + 52f; rp.Height = RackRowH;
+                dl.AddText(new Vector2(rp.IconX, cy - th * 0.5f), U32(new Vector4(((rp.IconRgb >> 16) & 0xFF) / 255f, ((rp.IconRgb >> 8) & 0xFF) / 255f, (rp.IconRgb & 0xFF) / 255f, 1f)), rp.Glyph);
+                dl.AddText(new Vector2(rp.NameX, cy - th * 0.5f), U32(Txt), item.Name); Say(item.Name);
+                float iw = ImGui.CalcTextSize(item.Id).X; rp.IdRight = rx + RackW;
+                dl.AddText(new Vector2(rx + RackW - iw, cy - th * 0.5f), U32(Sub), item.Id); Say(item.Id);
+                ry += RackRowH;
+            }
+            by = ry + 8f;
+        }
+        ImGui.SetCursorScreenPos(new Vector2(fx, by));
         ImGui.PushStyleColor(ImGuiCol.Button, BtnPrimary); ImGui.PushStyleColor(ImGuiCol.ButtonHovered, BtnPrimaryHot); ImGui.PushStyleColor(ImGuiCol.ButtonActive, BtnPrimaryDown);
         bool click = ImGui.Button(LogInButtonId, new Vector2(ColW, 30f));
         ImGui.PopStyleColor(3);
         Probe.LogInButton = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax()); Say(LogInLabel);
         if (click || enterId || enterPin) { Submit(); _focusId = false; }
+        if (rackN > 0) { dl.AddText(new Vector2(fx, by + 38f), U32(Sub), RackNone); Say(RackNone); }
 
         // the error box — ONLY after a failed try: the flow's refusal text (tries left / locked until)
         string err = ErrorText(view);
         if (err.Length > 0)
         {
             float tw = ColW - 36f, th = ImGui.CalcTextSize(err, false, tw).Y;
-            var min = new Vector2(fx, top + 280f); var max = new Vector2(fx + ColW, top + 280f + MathF.Max(40f, th + 20f));
+            float ey = by + 42f + (rackN > 0 ? 18f : 0f);
+            var min = new Vector2(fx, ey); var max = new Vector2(fx + ColW, ey + MathF.Max(40f, th + 20f));
             dl.AddRectFilled(min, max, U32(ErrRow), 3f);
             dl.AddText(new Vector2(min.X + 8f, min.Y + 8f), U32(Err), GWarn);
             ImGui.SetCursorScreenPos(new Vector2(min.X + 28f, min.Y + 8f));

@@ -33,6 +33,10 @@ public sealed class TrainingStationScreensFrameRail
         public string? WatchReplay(double at) { WatchedAt = at; return ReplayBlocked; } public string? BackToDebrief() { BackedCount++; return null; }
         public AttemptPreview? Preview => PreviewValue; public string? CloseAndChoose(string stepId) { ClosedAndChose = stepId; return null; } public ProgressSnapshot? Progress => null;
         public string? LogIn(string militaryId, string pin) { LastId = militaryId; LastPin = pin; LogIns++; return Answer; }
+        // ⭐ trainee §19a.3 — the rack, the picked ids of the last log-in and T4's weapon
+        public RackItem[]? RackValue; public RackItem? WeaponValue; public string[]? LastReplicas; public string StationIdValue = "desk-01";
+        public RackItem[]? Rack => RackValue; public RackItem? Weapon => WeaponValue; public string? StationId => StationIdValue;
+        public string? LogIn(string militaryId, string pin, string[] replicas) { LastReplicas = replicas; return LogIn(militaryId, pin); }
         public string? LogOut() => null; public string? Choose(string stepId) { Chosen = stepId; return null; } public string? Back() { Backs++; return null; } public string? Start() { Starts++; return null; } public string? GiveUp() => null; public string? CloseDebrief() { Closes++; return null; }
     }
 
@@ -103,6 +107,103 @@ public sealed class TrainingStationScreensFrameRail
         Assert.Null(p.Page);
     }
 
+    private static RackItem[] TheRack() => new[]
+    {
+        new RackItem("B-V01", "Binoculars (virtual)", "binoculars"), new RackItem("B-V02", "Binoculars 2 (virtual, preset 10x)", "binoculars"), new RackItem("B-V03", "Binoculars 3 (virtual, preset 10x)", "binoculars"),
+        new RackItem("R-V01", "Rifle (virtual)", "rifle"), new RackItem("R-V02", "Pistol (virtual)", "pistol"),
+    };
+
+    /// <summary>
+    /// ⭐ trainee §19a.3 RP-1 (mockup T1b, <c>training-rack-pick.svg</c>) in a real frame: one row per rack replica — the tick box at ONE x, one row height, the kind icon in ITS colour (rifle red · pistol orange · binoculars teal), the name, the id right-aligned
+    /// at one x; nothing ticked by default; Log in sends the ticked ids (in rack order) and only them; the ticks start empty again after a session; the Log in button sits under the last row; 0 B steady.
+    /// 🔴 Red-proof (compile): Submit sending <c>[]</c> instead of the ticks ⇒ the LastReplicas assertion fails.
+    /// </summary>
+    [SkippableFact]
+    public void T1b_RackPick_ListsTheRack_NothingTickedByDefault_AndLogInSendsTheTicks()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var st = new FakeStation { RackValue = TheRack() };
+        using var screens = new TrainingStationScreens(() => st);
+        using var frame = UiFrameHarness.Begin(1280, 760);
+        void Draw(int n = 4) { for (int i = 0; i < n; i++) frame.Step(screens.Render); }
+        Draw();
+        var p = screens.Probe;
+        Assert.Equal("T1", p.Screen);
+        Assert.Equal(5, p.RackCount);
+        Assert.Equal("What you hold — desk-01's rack", p.RackHeader);
+        for (int i = 0; i < 5; i++) Assert.False(p.Rack[i].Ticked);                                       // ⭐ nothing ticked by default
+        // the mockup's alignment: boxes at ONE x with ONE pitch, names at one x, ids right-aligned at one x
+        float x0 = p.Rack[0].Box.Min.X, pitch = p.Rack[1].Box.Min.Y - p.Rack[0].Box.Min.Y;
+        Assert.InRange(pitch, 27f, 29f);
+        for (int i = 0; i < 5; i++)
+        {
+            Assert.InRange(MathF.Abs(p.Rack[i].Box.Min.X - x0), 0f, 0.5f);
+            Assert.InRange(MathF.Abs(p.Rack[i].Box.Min.Y - (p.Rack[0].Box.Min.Y + i * pitch)), 0f, 0.5f);
+            Assert.Equal(p.Rack[0].NameX, p.Rack[i].NameX); Assert.Equal(p.Rack[0].IdRight, p.Rack[i].IdRight);
+        }
+        // the icons are the kind's colour, never monochrome
+        Assert.Equal(IndicatorIcons.Rgb("binoculars"), p.Rack[0].IconRgb); Assert.Equal(IndicatorIcons.Rgb("rifle"), p.Rack[3].IconRgb); Assert.Equal(IndicatorIcons.Rgb("pistol"), p.Rack[4].IconRgb);
+        Assert.Equal(0xE65555u, p.Rack[3].IconRgb); Assert.Equal(0xF29B38u, p.Rack[4].IconRgb); Assert.Equal(0x3EC6B0u, p.Rack[0].IconRgb);
+        Assert.Contains("Rifle (virtual)", p.Texts); Assert.Contains("R-V01", p.Texts);
+        Assert.True(p.Rack[4].Box.Max.Y <= p.LogInButton.Min.Y, "the Log in button sits under the last row");
+        frame.Screenshot(ShotPath("training-t1b-rack.png"));
+
+        // ticking: by the box's own id (what a ui row clicks)
+        screens.TickRack("R-V01", true); screens.TickRack("B-V02", true);
+        screens.SetFields("DEV-001", "000000");
+        Assert.Null(screens.Submit());
+        Assert.Equal(new[] { "B-V02", "R-V01" }, st.LastReplicas);                                          // the ticks, in RACK order
+        Draw();
+        Assert.True(p.Rack[3].Ticked);
+        frame.Screenshot(ShotPath("training-t1b-rack-ticked.png"));
+
+        // the session is over (the station is no longer Idle, then Idle again): a fresh log-in starts with none
+        st.State = StationScreenState.Choosing; st.Mode = TrainingStationMode.Self; Draw();
+        st.State = StationScreenState.Idle; st.Mode = TrainingStationMode.None; Draw();
+        Assert.All(p.Rack.GetRange(0, 5), r => Assert.False(r.Ticked));
+        screens.SetFields("DEV-001", "000000"); Assert.Null(screens.Submit()); Assert.Empty(st.LastReplicas!);
+
+        // no rack (no catalogue / station) ⇒ the T1 of before, with the 2-argument path still working
+        st.RackValue = null; Draw();
+        Assert.Equal(0, p.RackCount);
+
+        // a steady frame allocates nothing
+        st.RackValue = TheRack(); Draw(4);
+        long delta = -1;
+        frame.Step(() => { long a = GC.GetAllocatedBytesForCurrentThread(); screens.Render(); delta = GC.GetAllocatedBytesForCurrentThread() - a; });
+        Assert.Equal(0L, delta);
+    }
+
+    /// <summary>⭐ trainee §19a.3 RP-4 (mockup T4) — the weapon line has two states: the picked replica (kind icon in its colour · name · id, the crosshair note), or the AMBER "none — tick it on the log-in screen" warning with how to fix it.</summary>
+    [SkippableFact]
+    public void T4_WeaponLine_HasTwoStates()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var st = new FakeStation { State = StationScreenState.Briefing, Mode = TrainingStationMode.Self, Trainee = "Pvt. Adam Král", BriefingValue = TheBriefing(), OfferValue = TheOffer(), OfferAreaValue = "marksmanship" };
+        using var screens = new TrainingStationScreens(() => st);
+        using var frame = UiFrameHarness.Begin(1280, 760);
+        void Draw(int n = 4) { for (int i = 0; i < n; i++) frame.Step(screens.Render); }
+        var p = screens.Probe;
+        Draw();
+        Assert.Equal("T4", p.Screen);
+        Assert.True(p.WeaponNone);                                                                          // nothing picked ⇒ the amber warning
+        Assert.Equal("Your weapon: none — tick it on the log-in screen", p.WeaponLine);
+        Assert.Contains("log out and back in to pick a replica from the rack", p.Texts);
+        Assert.Equal(0xF2C033u, p.WeaponIconRgb);
+        frame.Screenshot(ShotPath("training-t4-weapon-none.png"));
+        st.WeaponValue = new RackItem("R-V01", "Rifle (virtual)", "rifle"); Draw();
+        Assert.False(p.WeaponNone);
+        Assert.Equal("Your weapon: Rifle (virtual) · R-V01", p.WeaponLine);
+        Assert.Equal(IndicatorIcons.Glyph("rifle"), p.WeaponGlyph); Assert.Equal(0xE65555u, p.WeaponIconRgb);
+        Assert.Contains("not connected yet ⇒ the crosshair aims it until the replica is heard", p.Texts);
+        Assert.True(p.WeaponRect.Max.Y <= p.StartButton.Min.Y, "the weapon line sits above Start");
+        frame.Screenshot(ShotPath("training-t4-weapon-rifle.png"));
+        Draw(3);
+        long delta = -1;
+        frame.Step(() => { long a = GC.GetAllocatedBytesForCurrentThread(); screens.Render(); delta = GC.GetAllocatedBytesForCurrentThread() - a; });
+        Assert.Equal(0L, delta);
+    }
+
     private static StepRef Ref(string id) => new("nav-basic", 1, id);
 
     private static Offer TheOffer() => new(new[]
@@ -166,6 +267,8 @@ public sealed class TrainingStationScreensFrameRail
             Assert.Equal(new[] { "", "M-1", "M-2", "M-3", "", "M-4", "M-5", "M-6" }, System.Linq.Enumerable.Select(p.Rows, r => r.StepId).Take(8));
             Assert.Equal("Level 1 — Basic", p.Texts.Find(t => t.StartsWith("Level 1 —")));
             Assert.Equal(new[] { "Training", "Training", "Rehearsal", "Training", "Training", "Rehearsal" }, System.Linq.Enumerable.Select(p.Rows, r => r.Kind).Where(k => k.Length > 0).Take(6));
+            // ⭐ a row's ImGui id is built from its STEP id (the recommender's order moves rows; a scenario names the step, never a position); a level header has none
+            foreach (var row in System.Linq.Enumerable.Take(p.Rows, 8)) Assert.Equal(row.Header ? "" : "##ts_step_" + row.StepId, row.ItemId);
             var m1 = p.Rows[1]; var m3 = p.Rows[3]; var m4 = p.Rows[5]; var m6 = p.Rows[7];
             Assert.Equal("4.1 cm · 5 attempts", m1.Result); Assert.Equal("GO · 21 Nov", m3.Result); Assert.Equal("not tried", m4.Result);
             Assert.False(m6.Selectable); Assert.Equal("locked — proficiency in M-4 and M-5 first", m6.Result); Assert.Contains(m6.Result, p.Texts);

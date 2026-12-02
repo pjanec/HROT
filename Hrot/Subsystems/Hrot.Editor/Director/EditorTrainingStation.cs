@@ -114,6 +114,7 @@ namespace Hrot.Editor.Director
         {
             if (WatchReplayReason is { } why) return why;
             _transport!.Invoke()!.EnterReviewAtSim(at);
+            if (Flow is { } rf) rf.ReviewAt = at;
             return null;
         }
 
@@ -221,6 +222,40 @@ namespace Hrot.Editor.Director
         // ── the verbs: the flow's, on the thread that ticks it ──────────────────────────────
 
         public string? LogIn(string militaryId, string pin) => Verb("training station: log in", f => f.LogIn(militaryId, pin));
+        public string? LogIn(string militaryId, string pin, string[] replicas) => Verb("training station: log in", f => f.LogIn(militaryId, pin, replicas));
+
+        // ⭐ trainee §19a.3 RP-1 / RP-4 — the rack through the catalogue the flow already uses (host.Stations), built once per bound station; the weapon is the first picked replica, cached by id
+        private RackItem[]? _rack; private string? _rackStation; private RackItem? _weapon;
+        public RackItem[]? Rack
+        {
+            get
+            {
+                var f = Flow; var cat = f?.Catalogue;
+                if (f is null || cat is null) return null;
+                if (_rack is not null && _rackStation == f.Station) return _rack;
+                if (cat.Station(f.Station) is not { } def) return null;
+                var list = new System.Collections.Generic.List<RackItem>(def.Rack.Length);
+                foreach (var id in def.Rack)
+                    if (cat.Replica(id) is { Active: true } r) list.Add(new RackItem(r.Id, r.Name is { Length: > 0 } n ? n : r.Id, r.Kind));
+                _rackStation = f.Station;
+                return _rack = list.ToArray();
+            }
+        }
+
+        public string? StationId => Flow?.Station;
+
+        public RackItem? Weapon
+        {
+            get
+            {
+                if (Flow?.PickedReplicas is not { Count: > 0 } picked) return null;
+                string id = picked[0];
+                if (_weapon is not null && _weapon.Id == id) return _weapon;
+                RackItem? hit = null;
+                if (Rack is { } rack) foreach (var r in rack) if (r.Id == id) { hit = r; break; }
+                return _weapon = hit ?? new RackItem(id, id, "");
+            }
+        }
         public string? LogOut() => Verb("training station: log out", f => f.LogOut());
         public string? Choose(string stepId) => Verb("training station: choose", f => f.Choose(stepId));
         public string? Back() => Verb("training station: back", f => f.Back());

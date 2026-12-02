@@ -144,6 +144,8 @@ public static class IconsFontAwesome6
     public const string Key                 = "\uf084"; // a PIN
     public const string ArrowRight          = "\uf061"; // go on
     public const string Binoculars          = "\uf1e5"; // observation
+    public const string Gun                 = "\ue19b"; // a pistol replica (trainee §19a.3 RP-6)
+    public const string RulerHorizontal     = "\uf547"; // a rangefinder replica
     public const string GraduationCap       = "\uf19d"; // a training step
     public const string ClipboardCheck      = "\uf46c"; // a rehearsal step
     public const string LockOpen            = "\uf3c1"; // an unlocked level

@@ -1592,6 +1592,8 @@ public sealed class ScenarioChecksTests
         public string? ResumePlan(int networkId) { Calls.Add($"resume {networkId}"); return null; }
         // ⭐ CE-1996 / TI-4 — a host with a window takes ui rows (recorded); without one, the interface's default refuses them
         public bool HasWindow;
+        /// <summary>⭐ a review is up (the book reads no rows then).</summary>
+        public bool InReviewValue; public bool InReview => InReviewValue;
         public string? Ui(UiAction ui, int? unit)
         {
             if (!HasWindow) return ((IVerifyWorld)new NoWindowWorld()).Ui(ui, unit);
@@ -1637,6 +1639,29 @@ public sealed class ScenarioChecksTests
                 ["seq"] = seq, ["firedAt"] = firedAt, ["shooter"] = shooter, ["target"] = target, ["penetration"] = penetration,
                 ["outcome"] = hit is null ? "Miss" : "Hit", ["hit"] = hit,
             });
+    }
+
+    /// <summary>⭐ U-4 — the rows (shots, blasts, reports) ACCUMULATE over the live run and a review restores PAST records: the book reads no rows while a review is up, so a round is never counted twice.
+    /// 🔴 Red-proof: the <c>InReview</c> guard dropped from <c>ReadRows</c> ⇒ the in-review shot is counted ⇒ red.</summary>
+    [Fact]
+    public void Book_ReadsNoRowsWhileAReviewIsUp()
+    {
+        var checks = Parse("""{"runFor":10,"expect":[{"name":"two rounds","on":"shot","n":2}]}""", out var problems);
+        Assert.Empty(problems);
+        bool Holds(bool inReview)
+        {
+            var w = new FakeWorld();
+            var book = new ConditionBook(checks, w, t0: 100.0);
+            book.Observe(0.0);
+            w.Shot(1, 101.0, 1, null, 5);
+            book.Observe(1.5);                                   // live: one round read
+            w.InReviewValue = inReview; w.Shot(2, 101.5, 1, null, 5);
+            book.Observe(2.0);                                   // the second round: read live, NOT read in a review
+            book.Finish(3);
+            return book.Verdicts().Single().Ok;
+        }
+        Assert.True(Holds(false), "control: live, both rounds are read");
+        Assert.False(Holds(true), "a row that appears while a review is up is not counted");
     }
 
     /// <summary>

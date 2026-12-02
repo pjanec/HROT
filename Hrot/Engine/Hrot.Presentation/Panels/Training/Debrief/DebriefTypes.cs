@@ -20,6 +20,8 @@ public sealed record DebriefSummary(string State, DebriefTargetSummary[] Targets
     public static readonly DebriefSummary None = new("", Array.Empty<DebriefTargetSummary>(), 0, 0, 0);
     /// <summary>⭐ U2-7 — the indicators the overview's table SHOWS (id, name, value text, value): what a cue reads to prove the table matches the attempt's saved indicators.</summary>
     public DebriefIndicator[] Indicators { get; init; } = Array.Empty<DebriefIndicator>();
+    /// <summary>⭐ U-4 — the <c>FiredAt</c> (sim s) of the shot whose <i>Seek to this shot</i> last asked for a review; null before one. The cue <c>flow(n).review.lead</c> = this − the sim time the review was asked to open at (2 s for a seek).</summary>
+    public double? SeekShotAt { get; init; }
 }
 
 /// <summary>
