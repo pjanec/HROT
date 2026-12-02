@@ -683,6 +683,16 @@ target still loads and scores by the same code as a silhouette.
 its golden unmoved** · rails: `ZoneAt` per shape with the edge rule, `StrikeOnFace` on a turned target, `FromArchery` equals the old `RingOf` on a sweep of
 distances, 0 B per call.
 
+**✅ AS BUILT `2026-12-02` (`6edf766f1`, CE-4798)** — as designed: `TargetScoring` (the one rule), `ScoringFaceDto` + `ScoringZone`, `ArcheryScoring` routed, types
+**2023 round 10-ring · 2024 full silhouette · 2025 half silhouette · 2026 head · 2027 no-shoot** (`UrbanCombatTkbCatalog`), the shot row's `zone` / `score` /
+`faceX` / `faceY`; `mk-face-zones` (30 rounds, 6 faces) passes, golden the same at 1 / 4 / 8 threads and under the parallel env; **`bw-archery-contest` GOLDEN
+same** (no arrow's ring moved); 0 B per `ScoreAt`. Deviations: ⚠ **the bullet radius** — the munition TKB has no calibre: half the round's look `Diameter`
+when it has one (arrow, tracer), else the reference library's calibre by template name (5.56 ball 2.78 mm), else 0; cached per ammo · `ShotRecord` gains `Ammo`
+(set in `FireProcessingSystem`) so the row knows the round · **the archery SHORTHAND's plane passes through the prop's ORIGIN** (as the old rule measured), so oblique
+arrows score as before; the 3-argument `RingAt` (no travel) keeps the old straight distance · two ArcheryScore rails moved their INPUTS: an arrow exactly on the
+ring 8/7 line (18 cm) now touches ring 8 by its 4 mm edge (moved to 19 cm), and the depth case's target now faces the arrow (a plane needs a facing) · `zone` is
+`""` on the face outside every zone, null off it.
+
 ## 16. B-3 — the per-shot RECORD built: `AimedShot` *(backend, `2026-12-02`, CE-4799; T-31…T-34, T-74, T-77…T-79, T-83, T-84; build-state: READY-TO-BUILD)*
 
 **INVENTORY** *(at `backend@d6dd59730`; grep + reads)*: the PRECEDENT is `CombatTraceSystem` (`CombatModule.cs:47`, PostSimulation, serial) mirroring `ShotLog` into
