@@ -11,7 +11,7 @@ related-designs:
 -->
 # HANDOFF coordinator → ui: ONE training composition + ONE station bundle for the editor AND the CGF node; self-training on the CGF brain node with its UI (CE-4815)
 
-**Dispatched at:** (re-stamped below — first dispatch `1d62bb65fa`, unstarted, amended under rule 1a) on `coordinator`. ⭐ Your scope is FROZEN at that sha; documents that change after it are FYI only. A later change that INVALIDATES an item ⇒ stop that item and report it (R-106).
+**Dispatched at:** `8d4d13c474` on `coordinator` (re-dispatched; the first dispatch `1d62bb65fa` was unstarted — rule 1a). ⭐ Your scope is FROZEN at that sha; documents that change after it are FYI only. A later change that INVALIDATES an item ⇒ stop that item and report it (R-106).
 
 🔒 **User, `2026-12-02` (R-4310, refining R-1059):** *"It should work also in the situation when the brain node and muscle node are not all in one, but two separated processes. In such a case, the self-training is controlled from the brain node."* · *"What I meant was the cluster where CGF is not run headless but with full UI, and the brain is a separate node … brain separate from muscle nodes connected over the network."*
 
