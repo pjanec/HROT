@@ -24,7 +24,7 @@ IN PROGRESS: [HANDOFF_Coordinator_To_UI_Marksmanship_Views.md](HANDOFF_Coordinat
 | U-3 CE-4807 AimedShotGizmo (hidden live, shown in review) | TODO — needs H-1 (backend B-3) | | | `mk-gizmo-visibility` |
 | U-2 CE-4805 the marksmanship debrief (controller + body in T6) | TODO — needs H-1 + H-3 | | | `tr-mk-debrief`, `tr-mk-debrief-holes` |
 | U-4 CE-4808 — design (marksmanship §5c) | DONE | `d74e3a9ba7` | n/a | n/a |
-| U-4a the run-level Watch replay (DAR via ITimeTransportFacade) | IN PROGRESS — worker task 8 | | | `tr-watch-replay` (new, navigation) |
+| U-4a the run-level Watch replay (DAR via ITimeTransportFacade) | CODE DONE (worker task 8, reviewed) — the scenario HUNG: root-caused (a product-asked review in a STEPPED verify run: the pause barrier waits for steps the master queues behind it; H5 holds its steps, a product review did not) ⇒ worker task 9: the verify run holds while the product reviews + the cue `flow(n).review` | `7241ede654` | `U4_WatchReplay_*` (red-proved) · `Station_WatchReplay_*` | `tr-watch-replay` — pending task 9 |
 | U-4b the shot-level entry (shot n ⇒ FiredAt − 2 s) | TODO — with U-2 (needs H-1) | | | `tr-mk-watch-replay` |
 
 ### Queue 3 — 2026-12-01 overnight (HANDOFF_Coordinator_To_UI_Training_Station_Screens.md + the unreal-ig thermal handoff)
