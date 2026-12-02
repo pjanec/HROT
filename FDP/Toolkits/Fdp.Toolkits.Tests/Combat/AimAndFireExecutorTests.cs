@@ -2106,6 +2106,27 @@ namespace Fdp.Toolkit.Combat.Tests
             Assert.Equal(4, _world.GetComponent<WeaponState>(shooter).Ammo);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>R-11024</c> (user, 2026-12-02: "Player's shot should ignore friends in the line") — the SAME round at the SAME point with the same
+        /// friend on the line: the AI's (<c>obeyRoe: true</c>) holds <c>HoldFriendlyOnLine</c>; an OPERATOR's (<c>obeyRoe: false</c>, the possessed soldier's
+        /// press, <c>AimAndFireExecutor.OperatorFire</c>) fires — he decides, as with ROE and neutrals. 🔴 Red-proof: drop <c>obeyRoe &amp;&amp;</c> from the
+        /// friendly gate in <c>ShootAtPoint</c> ⇒ the operator holds too.
+        /// </summary>
+        [Fact]
+        public void R11024_APlayersShot_IgnoresAFriendOnTheLine_TheAisHolds()
+        {
+            var (shooter, friend) = BurstWithAFriendOnTheLine(new Vector3(20f, 0f, 1f));
+            var point = new Vector3(20f, 0f, 1f);
+            ref var weapon = ref _world.GetComponentRW<WeaponState>(shooter);
+            Assert.Equal(Fdp.Toolkit.Behavior.Diagnostics.ActionReason.HoldFriendlyOnLine,
+                FireAtPointExecutor.ShootAtPoint(_world, shooter, 0, ref weapon, point, 0.05f, 0.016f, obeyRoe: true, obeyArc: false));
+            Assert.NotEqual(Fdp.Toolkit.Behavior.Diagnostics.ActionReason.HoldFriendlyOnLine,
+                FireAtPointExecutor.ShootAtPoint(_world, shooter, 0, ref weapon, point, 0.05f, 0.016f, obeyRoe: false, obeyArc: false));
+            _world.Bus.SwapBuffers();
+            Assert.Equal(1, _world.Bus.Read<WeaponFireIntent>().Length);   // the operator's round left; the AI's did not
+            Assert.True(_world.IsAlive(friend));
+        }
+
         /// <summary>⭐ <c>CE-2326</c> (R-3030; Peek and Fire §11.6a) — a burst at a REMEMBERED body hands its stance to the muscle on every
         /// round's intent (the muscle aims as at that body there); a plain point hands 0. 🔴 Red-proof: drop the copy ⇒ 0.</summary>
         [Fact]

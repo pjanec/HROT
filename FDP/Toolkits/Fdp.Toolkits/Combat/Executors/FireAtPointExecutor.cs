@@ -314,7 +314,9 @@ namespace Fdp.Toolkit.Combat.Executors
             //   (Running, no round spent). An INDIRECT warhead (a mortar, a thrown grenade) arcs over them — exempt.
             //   ⭐ CE-3230 (H-5) — the warhead of the round that flies: the loaded one when there is one, else the mount's own
             var roundWarhead = ammo != 0 ? CombatTkb.WarheadOf(world, ammo) : CombatTkb.WarheadOf(world, CombatTkb.MountOf(world, firing, mountIndex));
-            if (roundWarhead is not { Indirect: true }
+            //   ⭐ R-11024 (user, 2026-12-02: "Player's shot should ignore friends in the line") — the AI's round only: an OPERATOR (obeyRoe false)
+            //   fires where he aims, a friend under or before his crosshair included (DESIGN_Entity_Control §13.7; AW-23 handles what follows).
+            if (obeyRoe && roundWarhead is not { Indirect: true }
                 && LineOfFire.BlockedByFriendly(world, unit, point, HitModel.Sigma(world, firing, CombatTkb.MountOf(world, firing, mountIndex), HitModel.Now(world))))   // ⭐ CE-8308 — and its spread
                 return Fdp.Toolkit.Behavior.Diagnostics.ActionReason.HoldFriendlyOnLine;
             // ⭐ AW-20 (R-2026) — the AI's direct round neither, while a NEUTRAL person is on the line or in the spread (an operator — obeyRoe
