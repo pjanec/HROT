@@ -379,6 +379,8 @@ namespace Hrot.Editor.Director
                     return Lasted(c, -1, c.Path is { } gp && GizmoCue.TryParse(gp, out byte gl, out int gs) && c.Count is { } gc && (c.InReview is not { } wantReview || _w.InReview == wantReview) && _w.GizmoCount(gl, gs) is var gn && gn >= 0 && Compare(JsonValue.Create(gn), gc.Op, gc.Value)) ? _rel : null;   // ⭐ U-3
                 case "face":
                     return Lasted(c, -1, c.Path is { } fp && FaceCue.TryParse(fp, out int faceType) && Compare(JsonValue.Create(Hrot.UI.Common.Map3D.TargetFacePictures.Loaded(faceType)), c.Op, c.Value)) ? _rel : null;   // ⭐ U-1c
+                case "view":
+                    return Lasted(c, -1, ViewHolds(c)) ? _rel : null;   // ⭐ CE-4751 (SV-6) — what a cabin position's display shows
                 case "training":
                     return Lasted(c, -1, TrainingHolds(c)) ? _rel : null;   // ⭐ CE-4723 part 1 (TG-3) — a value read through the training service
                 default:
@@ -631,6 +633,39 @@ namespace Hrot.Editor.Director
             if (mount) return device ? Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(world.GetComponentRO<Fdp.Toolkit.Behavior.Devices.DevicePose>(e).Orientation) : null;
             if (device && Fdp.Toolkit.Behavior.Devices.DevicePoses.TryWorld(world, e, out _, out var rot)) return Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(rot);
             return world.HasComponent<SimTransform>(e) ? Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(world.GetComponentRO<SimTransform>(e).Rotation) : null;
+        }
+
+        /// <summary>
+        /// ⭐ CE-4751 (devices §3v-C SV-6) — the <c>view</c> cue: station n's <c>shared</c> display (the cabin's, from the commander eyepoint its <c>stations.json</c> <c>display.source</c> names) or its <c>own</c> monitor (the device
+        /// its seat operates) shows <c>source</c>; with <c>yawOf</c>, the display's yaw differs from that unit's heading by <c>op</c> <c>tol</c> degrees (the short way round; default within). The SAME <c>CabinViews</c> the
+        /// station's camera calls, on the node's world — so a run judges what the window would draw. False when there is no cabin man, no display or no pose.
+        /// </summary>
+        private bool ViewHolds(CheckCue c)
+        {
+            if (_w.SimWorld is not { } world || _w.TrainingSeats is not { } seats) return false;
+            var station = seats.StationOf(c.ViewStation);
+            Hrot.UI.Common.Map3D.CabinViewPose pose;
+            if (c.Display == "shared")
+            {
+                if (Hrot.UI.Common.Map3D.CabinViews.CabinIdOf(world, station) is not { } cabin || _w.Training?.Stations.Station(cabin)?.Display is not { Source: { } src }) return false;
+                if (!Hrot.UI.Common.Map3D.CabinViews.Shared(world, station, src.VehicleSeat, src.Eye, out pose)) return false;
+            }
+            else if (!Hrot.UI.Common.Map3D.CabinViews.Own(world, station, out pose)) return false;
+            if (!string.Equals(pose.Label, c.Source, StringComparison.Ordinal)) return false;
+            if (c.YawOf is not { } of) return true;
+            float shown = Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(pose.Rotation);
+            foreach (var id in UnitsNamed(of))
+            {
+                var e = new Fdp.Toolkit.Replication.EntityRef(id).Resolve(world);
+                if (e.IsNull || !world.IsAlive(e)) continue;
+                float? target = null;
+                if (world.HasComponent<Fdp.Toolkit.Behavior.Devices.DevicePose>(e) && Fdp.Toolkit.Behavior.Devices.DevicePoses.TryWorld(world, e, out _, out var rot)) target = Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(rot);
+                else if (world.HasComponent<SimTransform>(e)) target = Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(world.GetComponentRO<SimTransform>(e).Rotation);
+                if (target is not { } t) continue;
+                double delta = Math.Abs(((shown - t) % 360d + 540d) % 360d - 180d);   // 0..180, the short way round
+                return Compare(JsonValue.Create(delta), c.Op, JsonValue.Create(c.Tol));
+            }
+            return false;
         }
 
         private bool StillHolds(CheckCue c)

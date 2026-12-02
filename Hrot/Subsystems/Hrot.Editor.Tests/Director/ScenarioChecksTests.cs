@@ -1123,6 +1123,38 @@ public sealed class ScenarioChecksTests
         Assert.Contains(bad, p => p.Contains("reportReplica.replica is a replica id", StringComparison.Ordinal));
     }
 
+    /// <summary>⭐ CE-4751 (devices §3v-C SV-6) — the <c>view</c> cue: station, display (shared | own), source label, yawOf + tol (+ op) parse; a malformed row is named.</summary>
+    [Fact]
+    public void ViewCue_Parses()
+    {
+        var c = Parse("""
+            { "runFor": 10,
+              "expect": [{"name": "a", "on": "view", "station": 3, "display": "shared", "source": "vehicleSeat:Commander/hatch", "yawOf": "cabin:cabin-1", "tol": 2.5},
+                         {"name": "b", "never": {"on": "view", "display": "own", "source": "LASER DESIGNATOR", "yawOf": "cabin:cabin-1", "op": ">", "tol": 1}},
+                         {"name": "c", "on": "view", "display": "own", "source": "LASER DESIGNATOR"}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        var a = c.Expect[0].Cue;
+        Assert.Equal((3, "shared", "vehicleSeat:Commander/hatch", "cabin:cabin-1", 2.5, "<="), (a.ViewStation, a.Display, a.Source, a.YawOf, a.Tol, a.Op));   // within by default
+        Assert.Equal(">", c.Expect[1].Cue.Op); Assert.Equal(1, c.Expect[2].Cue.ViewStation); Assert.Null(c.Expect[2].Cue.YawOf);
+
+        Parse("""
+            { "runFor": 3,
+              "expect": [{"name": "a", "on": "view", "display": "both", "source": "x"},
+                         {"name": "b", "on": "view", "display": "own"},
+                         {"name": "c", "on": "view", "display": "own", "source": "x", "station": 9},
+                         {"name": "d", "on": "view", "display": "own", "source": "x", "tol": 400},
+                         {"name": "e", "on": "view", "display": "own", "source": "x", "text": ["==", "x"]},
+                         {"name": "f", "on": "near", "who": "A", "point": [0, 0], "within": 1, "display": "own"}] }
+            """, out var bad);
+        Assert.Contains(bad, p => p.Contains("a view cue's display is shared or own", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("a view cue needs source", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("station is 1", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("tol is degrees", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("text and count belong to a hud cue", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("belong to a view cue", StringComparison.Ordinal));
+    }
+
     /// <summary>⭐ backend (CE-4728 / 4729 / 4732 / 4733 scenarios) — the <c>deploy</c> and <c>stationLost</c> training rows and the <c>deploy(n).state</c> / <c>.refusal</c> cue parse; a malformed row is named.</summary>
     [Fact]
     public void DeployRows_Parse()

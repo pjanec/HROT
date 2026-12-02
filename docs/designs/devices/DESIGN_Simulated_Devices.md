@@ -3912,6 +3912,20 @@ graph TD
 **Proof:** `tr-cabin-shared-view` (FS-6: both stations' shared source = `vehicleSeat:Commander/hatch`; the hull turns 90° ⇒ shared yaw within 1° of the hull; a
 designator slew ⇒ `never` the shared yaw off the hull) · `tr-cabin-own-monitor` (station 2's own source `LASER DESIGNATOR`; its yaw follows the designator's
 look, `never` the hull's during a slew) · `tr-cabin-replay` (the recording of `tr-cabin-drive` replayed: path within 0.01 m, the shared yaw equal) · rails:
+
+⭐ **AS BUILT `2026-12-02` (backend, CE-4751) — SV-1…SV-6 built; deviations named; ⏳ `tr-cabin-replay` is red on the product's H5 RETURN leg (CE-4792), not on the cabin.**
+
+| piece | as built | deviation from the design above |
+|---|---|---|
+| SV-1 | `VehicleEyepoint.TryWorld` + `TryEyeHeight` (`Fdp.Toolkits/Behavior/Devices/VehicleEyepoint.cs`); rail `VehicleEyepointTests` (pose per eye, hull turned 90°, unknown eye / no seat ⇒ false, 0 B) | none |
+| SV-2 | `CabinSeats` appends the Commander seat (index 8, front right, Sit, empty) | none; every tr-cabin-* / dv-ltd-* still passes |
+| SV-3 | `CabinDisplay {Source {VehicleSeat, Eye}, Channels[{YawDeg, FovDeg}]}` (`StationDefs.cs`), `StationRow.Display` + the catalog validator (cabin only · eye seat/hatch · channel FOV in (0, 180)); `cabin-1` in `training/stations.json` (+ `data/shared/`, CE-4797); rails `EquipmentRails` (valid example + 3 refusals) | the cabin's `vehicle.spawn` map also names the three new scenarios (it is per scenario path) |
+| SV-4 | `CabinViews.Shared / Own / ManOf / CabinIdOf` + `CabinViewPose` | ⚠ lives in `Hrot.Presentation/Map3D` (namespace `Hrot.UI.Common.Map3D`), NOT `Hrot.Editor.Director`: the station that draws it is in Presentation, which the Editor references, never the reverse. `Own` = the first device `OperatedDevices.Of` lists for the station; label = `DeviceSources.Of(...).Label` (`LASER DESIGNATOR`) |
+| SV-5 | `ViewSourceKind.VehicleSeat`; `PossessionStation.CabinDisplaySource` (hook: the host that knows the catalogue says which seat and eye), `CabinSharedOn`, `ToggleSharedView()`, `SharedCabinPose`; `Source` = VehicleSeat while on (no HUD of its own); `FpsCameraDriver.SharedCabinView` puts the camera at the eyepoint along the hull's heading (channel 0). Rail `PossessionStationTests.CE4751_…` | ⚠ **not wired in a product host yet**: no host sets `CabinDisplaySource` and no key calls `ToggleSharedView` (the window shows the own device, as before). Wiring = `SimHostApp` reads `display.source` from the station's catalogue entry; a key binding is the UI lane's. The camera pitch is the hull's (level) |
+| SV-6 | the `view` cue `{station, display, source, yawOf, tol, op}` (`ScenarioChecks` / `ScenarioVerification.ViewHolds`, Scenario Regression §3 row, rail `ViewCue_Parses`) | `op` (default `<=`) compares the yaw difference with `tol`, so a `never` row with `op: ">"` says "the view stays on the hull"; a view cue's `source` is a LABEL (not a unit name) |
+
+*Scenarios* `tr-cabin-shared-view` ✅ · `tr-cabin-own-monitor` ✅ (plain). ⛔ `tr-cabin-replay`: the review leg is `same` (17 snapshots, empty diff) and run B's rows hold (the replayed cabin shows the commander hatch, the replayed shared yaw stays on the replayed hull) — the scenario still FAILS on `returnDiff` / `after: different` (RuleEdit not restored after the return, random guids, a one-frame `RunSince` shift): the same H5 return defect as `tr-episode-seek` (CE-4792 / CE-4794), found in every live review run. It closes with CE-4792.
+
 `VehicleEyepoint` (pose per eye, 0 B), `CabinViews` (shared / own, a station with no cabin ⇒ none), the validator, the cue parser.
 
 ## 3w. ⭐ The third independent review (backend lane, `2026-11-27`) — 2 blocking, 8 important, 5 minor; leans applied (rev 9)

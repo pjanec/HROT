@@ -10,11 +10,22 @@ public sealed record PositionDef(string Name, long SeatStation, string VehicleSe
 /// <summary>⭐ CE-4750 (backend) — a cabin's vehicle: its TKB type (made at the first check-in when none stands) and its spawn point per SCENARIO path (a RefKey such as <c>@Motorpool</c>).</summary>
 public sealed record CabinVehicleDef(long Type, IReadOnlyDictionary<string, string>? Spawn);
 
+/// <summary>⭐ CE-4751 (devices §3v-C SV-3) — a cabin's SHARED DISPLAY: where its picture is taken from (<see cref="CabinDisplaySource"/>) and its projector channels. The IG's projectors draw the channels; the editor draws channel 0.</summary>
+public sealed record CabinDisplay(CabinDisplaySource Source, CabinDisplayChannel[] Channels);
+
+/// <summary>The cabin vehicle's seat (<c>vehicleSeat</c>: a <c>SeatRole</c> name — Commander …) and the eye taken from it (<c>seat</c> | <c>hatch</c>, <c>VehicleEyepoint</c>).</summary>
+public sealed record CabinDisplaySource(string VehicleSeat, string Eye);
+
+/// <summary>One projector channel: its yaw offset from the source's facing and its field of view, degrees.</summary>
+public sealed record CabinDisplayChannel(double YawDeg, double FovDeg);
+
 /// <summary>⭐ CE-4745 B-7 (§45, stations §8) — <see cref="Spawns"/>: the station's spawn point per SCENARIO path (a key such as <c>@Start2</c>); it wins over the scenario header's <c>start</c> for a trainee checked in here.</summary>
 public sealed record StationDef(string Id, bool Active, string Kind, PositionDef[] Positions, CabinVehicleDef? Vehicle = null, IReadOnlyDictionary<string, string>? Spawns = null, string[]? Rack = null)
 {
     /// <summary>⭐ ui (trainee §19a.3 RP-5, a cross-lane edit) — the replica ids normally kept at this station: the T1 picker's list (not ownership). Never null.</summary>
     public string[] Rack { get; init; } = Rack ?? System.Array.Empty<string>();
+    /// <summary>⭐ CE-4751 — the cabin's shared display (kind cabin only); null = none.</summary>
+    public CabinDisplay? Display { get; init; }
 }
 
 /// <summary>What the service must know about a replica (stations §9): the weapon replica a trainee carries.</summary>
