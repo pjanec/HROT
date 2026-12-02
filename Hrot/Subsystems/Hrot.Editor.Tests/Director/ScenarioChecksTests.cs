@@ -920,7 +920,8 @@ public sealed class ScenarioChecksTests
         Assert.Equal(TimeSpan.Zero, h.Attempts[1].Ago);
         Assert.Equal(("levelSet", "navigation", 1, TimeSpan.FromDays(1)), (h.Events[0].Kind, h.Events[0].Area, h.Events[0].Level, h.Events[0].Ago));
         Assert.True(c.Do[1].Training!.Offline); Assert.False(c.Do[2].Training!.Offline); Assert.Equal("offline", c.Do[1].Training!.Kind);
-        Assert.All(new[] { "trainee(k).recommended", "trainee(k).step(N-1).proficiency", "trainee(k).level(navigation)", "flow(1).refusal.reason", "trainee(k).lastAttempt.indicator(cp-reached).score" },
+        Assert.All(new[] { "trainee(k).recommended", "trainee(k).step(N-1).proficiency", "trainee(k).level(navigation)", "flow(1).refusal.reason", "trainee(k).lastAttempt.indicator(cp-reached).score",
+                         "trainee(k).lastAttempt.indicator(group).value", "trainee(k).lastAttempt.indicator(group).state" },   // ⭐ CH-1 CH1-7: the indicator's measured value and state
             path => Assert.True(Hrot.Editor.Director.TrainingPath.Parse(path).Ok, path));
 
         Parse("""
@@ -996,6 +997,8 @@ public sealed class ScenarioChecksTests
             double prof = ((JsonNode)Read("trainee(dev-trainee-1).step(N-1).proficiency")!).GetValue<double>();
             Assert.InRange(prof, 0.77, 0.79);                                                           // the MIN of its skills: pace 1.0 → 0.3 (the N-2 no-go's default score) by α 0.3, faded 25 h
             Assert.Equal(0.6, ((JsonNode)Read("trainee(dev-trainee-1).lastAttempt.indicator(cp-reached).score")!).GetValue<double>());
+            Assert.NotNull(Read("trainee(dev-trainee-1).lastAttempt.indicator(cp-reached).value"));   // ⭐ CH-1 CH1-7 — the record's Value (a seeded history attempt carries 0)
+            Assert.Null(Read("trainee(dev-trainee-1).lastAttempt.indicator(nope).value"));            // an indicator the attempt does not have reads null, never a throw
 
             // a bad row is a named problem, never a throw
             Assert.Contains(Hrot.Editor.Director.TrainingHistory.Apply(host, h with { Trainee = "nobody", Plan = null }), p => p.Contains("no trainee 'nobody'", StringComparison.Ordinal));
