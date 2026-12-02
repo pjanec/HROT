@@ -1039,6 +1039,12 @@ namespace Fdp.Core
         /// <summary><c>TargetMechanism</c> — B-4 (CE-4802; marksmanship §17): a pop-up target's AUTHORED schedule and state (Up, Exposure, UpSince, Rise[8], Hold[8]). ⚠ 12: the catalogue test prints 9 … 19 free; its only other user is a <c>Fdp.Core.Tests</c> fixture (<c>FlightRecorderSchemaTests</c>) that never loads the combat code.</summary>
         public const int TargetMechanism = 12;
 
+        /// <summary><c>CourseDefinition</c> — CH-2 (CE-4803; marksmanship §19 CH2-1): a COURSE's schedule, authored once on the course controller (a managed immutable record: the rows with their target, timing and group, the shuffle and its seed). ⚠ 174 — listed FREE AND used only by a Fdp.Core.Tests fixture (which loads no toolkit components), 2026-12-02.</summary>
+        public const int CourseDefinition = 174;
+
+        /// <summary><c>CourseProgress</c> — CH-2 (CE-4803; §19 CH2-1): where a course stands (the shuffled order, the active row, each row's state, Done), unmanaged and recorded. ⚠ 175 — as 174.</summary>
+        public const int CourseProgress = 175;
+
         /// <summary><c>DeviceLinks</c> — ⭐ Simulated devices SD-S5b (docs/designs/devices/DESIGN_Simulated_Devices.md §3.13d D-119): the devices a device SENDS to
         /// (its peers — an address, scenario-authored). ⚠ 318 — listed FREE AND used by no test fixture (2026-11-28; 235 collided with a fixture, as the drone station's did).</summary>
         public const int DeviceLinks = 235;   // NOTE: was 318 = Minefield's (the registry threw "Component ID collision" on every world): 235 as origin/coordinator took it (2026-11-28)

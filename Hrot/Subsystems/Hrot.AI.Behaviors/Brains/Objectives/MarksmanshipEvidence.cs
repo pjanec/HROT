@@ -32,8 +32,8 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         [ThreadStatic] private static EntityRepository? t_world;
         [ThreadStatic] private static EntityQuery? t_query;
 
-        /// <summary>The subject's men's records since <paramref name="since"/>; <paramref name="face"/> non-null ⇒ that face only; <paramref name="lastN"/> &gt; 0 ⇒ only the newest N. Oldest first.</summary>
-        public static ReadOnlySpan<Shot> Collect(EntityRepository world, Entity subject, double since, int lastN, Entity face)
+        /// <summary>The subject's men's records (⭐ CH-2: only at the faces of the <paramref name="measure"/>'s own episode when it carries an <c>EpisodeTag</c>) since <paramref name="since"/>; <paramref name="face"/> non-null ⇒ that face only; <paramref name="lastN"/> &gt; 0 ⇒ only the newest N. Oldest first.</summary>
+        public static ReadOnlySpan<Shot> Collect(EntityRepository world, Entity subject, double since, int lastN, Entity face, Entity measure = default)
         {
             var shots = t_shots ??= new Shot[64];
             int n = 0;
@@ -43,11 +43,15 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             ObjectiveCensus.MenOf(world, subject, men);
             if (men.Count == 0) return ReadOnlySpan<Shot>.Empty;
             if (!ReferenceEquals(world, t_world) || t_query is null) { t_world = world; t_query = world.Query().With<AimedShot>().Build(); }
+            // ⭐ CH-2 (CE-4803 CH2-4a) — a measure that sits in an EPISODE reads only the shots at that episode's own faces (two lanes of one course never count each other's rounds); no tag ⇒ no filter
+            bool tagged = !measure.IsNull && world.IsComponentTypeRegistered<EpisodeTag>() && world.HasComponent<EpisodeTag>(measure);
+            EpisodeId episode = tagged ? world.GetComponentRO<EpisodeTag>(measure).EpisodeId : default;
             foreach (var e in t_query)
             {
                 ref readonly var r = ref world.GetComponentRO<AimedShot>(e);
                 if ((double)r.FiredAt < since || !men.Contains(r.Man)) continue;
                 if (!face.IsNull && r.Target != face) continue;
+                if (tagged && !(!r.Target.IsNull && world.IsAlive(r.Target) && world.HasComponent<EpisodeTag>(r.Target) && world.GetComponentRO<EpisodeTag>(r.Target).EpisodeId.Equals(episode))) continue;
                 if (n == shots.Length) { Array.Resize(ref shots, n * 2); t_shots = shots; }
                 // insertion keeps the buffer oldest-first (the query order is entity order, which is creation order — nearly sorted, so this is O(n))
                 int at = n++;

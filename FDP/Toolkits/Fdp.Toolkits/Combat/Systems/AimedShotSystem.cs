@@ -32,8 +32,10 @@ namespace Fdp.Toolkit.Combat.Systems
         private readonly List<Entity> _open = new();
         private readonly Func<EntityRepository, Entity, Entity>? _deviceOf;   // a rail's stand-in for the weapon → man → rifle device chain
 
+        private readonly Func<EntityRepository, Entity, Entity>? _manOf;      // a rail's stand-in for weapon → controlling man
+
         public AimedShotSystem() { }
-        internal AimedShotSystem(Func<EntityRepository, Entity, Entity> deviceOf) { _deviceOf = deviceOf; }
+        internal AimedShotSystem(Func<EntityRepository, Entity, Entity> deviceOf, Func<EntityRepository, Entity, Entity>? manOf = null) { _deviceOf = deviceOf; _manOf = manOf; }
 
         public void Execute(ISimulationView view, float deltaTime)
         {
@@ -61,8 +63,8 @@ namespace Fdp.Toolkit.Combat.Systems
         {
             if (f.Round.IsNull || f.Quantity <= 0 || f.Refusal != FireRefusal.None || f.Velocity.LengthSquared() < 1e-6f) return;
             var dir = Vector3.Normalize(f.Velocity);
-            if (!ClosestFace(repo, f.Origin, dir, out var face, out var centre, out var normal, out var right, out var faceDto)) return;
-            var man = WeaponSystems.ControllerOf(repo, f.Shooter);
+            var man = _manOf != null ? _manOf(repo, f.Shooter) : WeaponSystems.ControllerOf(repo, f.Shooter);
+            if (!ClosestFace(repo, f.Origin, dir, SiteOf(repo, man), out var face, out var centre, out var normal, out var right, out var faceDto)) return;
             var device = _deviceOf != null ? _deviceOf(repo, f.Shooter) : man.IsNull ? Entity.Null : RifleDevices.Of(repo, man);
             var rec = new AimedShot { Round = f.Round, Shooter = f.Shooter, Man = man, Device = device, Target = face, FiredAt = f.FiredAt, Start = f.Origin, Open = 1, Zone = -1, ReactionTime = -1f };
             ExposureOf(repo, face, ref rec);
@@ -94,14 +96,22 @@ namespace Fdp.Toolkit.Combat.Systems
             rec.ReactionTime = (float)((double)rec.FiredAt - m.UpSince);
         }
 
+        /// <summary>⭐ CH-2 (CH2-4b) — the network id of the training SITE the shooter's man was checked in at (<c>TraineeOf.Site</c>); 0 = no <c>TraineeOf</c> / no site ⇒ every face is searched.</summary>
+        private static int SiteOf(EntityRepository repo, Entity man)
+        {
+            if (man.IsNull || !repo.IsComponentTypeRegistered<Hrot.Common.TraineeOf>() || !repo.IsComponentTypeRegistered<EpisodeTag>() || !repo.IsAlive(man) || !repo.HasComponent<Hrot.Common.TraineeOf>(man)) return 0;
+            return repo.GetComponentRO<Hrot.Common.TraineeOf>(man).Site.NetworkId;
+        }
+
         /// <summary>The face (a <see cref="ScoringTarget"/>) whose centre the line from <paramref name="origin"/> along <paramref name="dir"/> passes closest to (angle), within <see cref="MissConeDegrees"/>° and in front of it.</summary>
-        private static bool ClosestFace(EntityRepository repo, Vector3 origin, Vector3 dir, out Entity face, out Vector3 centre, out Vector3 normal, out Vector3 right, out ScoringFaceDto faceDto)
+        private static bool ClosestFace(EntityRepository repo, Vector3 origin, Vector3 dir, int site, out Entity face, out Vector3 centre, out Vector3 normal, out Vector3 right, out ScoringFaceDto faceDto)
         {
             face = Entity.Null; centre = normal = right = default; faceDto = null!;
             float best = MathF.Cos(MissConeDegrees * MathF.PI / 180f);
             var q = repo.Query().With<ScoringTarget>().With<SimTransform>().Build();
             foreach (var t in q)
             {
+                if (site != 0 && !(repo.HasComponent<EpisodeTag>(t) && repo.GetComponentRO<EpisodeTag>(t).SiteNetworkId == site)) continue;   // ⭐ CH-2 (CH2-4b) — a trainee's rounds see only the faces of his own site
                 if (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(repo, t)) continue;   // ⭐ B-4 — a LOWERED pop-up is no face to fire at (the round passes through)
                 if (!TargetScoring.PlaneOf(repo, t, out var c, out var n, out var r, out var fd)) continue;
                 var to = c - origin;

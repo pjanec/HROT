@@ -249,5 +249,33 @@ namespace Fdp.Toolkits.Tests.Combat
             Assert.Equal(AimHistory.Capacity, (int)h.Count);
             Assert.True(h.Back(0).T > h.Back(1).T);
         }
+
+        /// <summary>⭐⭐ CH-2 (CE-4803 CH2-4b) — ISOLATION: a round of a man checked in at a SITE is aimed only at the faces of THAT site's episode (<c>EpisodeTag.SiteNetworkId</c> = his <c>TraineeOf.Site</c>); the nearer face of another site is no candidate (no record on it);
+        /// a man with no <c>TraineeOf</c> searches every face. 🔴 Red-proof (compiles): the site test dropped in <c>ClosestFace</c> ⇒ the first row reads the other site's face.</summary>
+        [Fact]
+        public void ATraineesRound_SeesOnlyTheFacesOfHisOwnSite_AManWithoutOneSeesEveryFace()
+        {
+            _w.RegisterComponent<Fdp.Core.EpisodeTag>(); _w.RegisterComponent<Hrot.Common.TraineeOf>(); _w.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            var man = _w.CreateEntity();
+            var near = _face;                                                       // the face at 25 m: site 2's
+            _w.AddComponent(near, new Fdp.Core.EpisodeTag { SiteNetworkId = 2 });
+            var far = _w.CreateEntity();                                            // a second face, 20 m on, the same line: site 1's
+            _w.AddComponent(far, new SimTransform { Position = new Vector3(45.15f, 1f, 0f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI) });   // 1 m aside: the dead-ahead near face is the closer line
+            _w.AddComponent(far, new TkbIdentity { TkbType = (TkbTypeId)FaceType }); _w.AddComponent(far, new ScoringTarget()); _w.AddComponent(far, new Fdp.Core.EpisodeTag { SiteNetworkId = 1 });
+            var site = _w.CreateEntity(); _w.AddComponent(site, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 1 });
+            _w.AddComponent(man, new Hrot.Common.TraineeOf { Site = new Fdp.Toolkit.Replication.EntityRef(1) });
+            var sys = new AimedShotSystem((_, s) => s == _weapon ? _device : Entity.Null, (_, s) => s == _weapon ? man : Entity.Null);
+            var sysAny = new AimedShotSystem((_, s) => s == _weapon ? _device : Entity.Null, (_, s) => Entity.Null);
+            _now += 0.1; _w.SetSingleton(new GlobalTime { TotalTime = _now, DeltaTime = 0.1f });
+            Fire(new Vector3(25f, 0f, 0f)); _w.Bus.SwapBuffers(); sys.Execute(_w, 0.1f);
+            Assert.Equal(far, Only().Target);                                       // the trainee at site 1: the NEARER face is site 2's and is skipped
+            sys.CloseAll(_w);
+            var old = new System.Collections.Generic.List<Entity>(); foreach (var e in _w.Query().With<AimedShot>().Build()) old.Add(e);
+            foreach (var e in old) _w.DestroyEntity(e);
+            _now += 0.1; _w.SetSingleton(new GlobalTime { TotalTime = _now, DeltaTime = 0.1f });
+            Fire(new Vector3(25f, 0f, 0f)); _w.Bus.SwapBuffers(); sysAny.Execute(_w, 0.1f);
+            Assert.Equal(near, Only().Target);                                      // nobody's man: every face, the nearest wins
+            sysAny.CloseAll(_w);
+        }
     }
 }

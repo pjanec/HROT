@@ -294,6 +294,8 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.Combat.ScoringTarget>();                  // ⭐ B-3 - the tag a scoring-face prop gets at creation
         world.RegisterComponent<Fdp.Toolkit.Combat.AimedShot>();                      // ⭐ B-3 - the per-shot record (one entity per round fired at or striking a face; recorded)
         world.RegisterComponent<Fdp.Toolkit.Combat.TargetMechanism>();                // ⭐ B-4 (CE-4802) - a pop-up target's schedule and state (authored in a scenario, recorded)
+        world.RegisterManagedComponent<Fdp.Toolkit.Combat.CourseDefinition>();        // ⭐ CH-2 (CE-4803) - a course's schedule (authored in the course macro, set once)
+        world.RegisterComponent<Fdp.Toolkit.Combat.CourseProgress>();                 // ⭐ CH-2 - where the course stands (recorded)
         world.RegisterComponent<Fdp.Toolkit.Combat.Components.OperatorWeaponOrders>(); // ⭐ CE-3511 (training §22 RW-7) - an operator's reload / ammo-switch orders, applied by his weapon task
         world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.GuidedFlight>();         // SD-S4 (D-88) - the flight of the device's round (the muscle writes it on the device)
 

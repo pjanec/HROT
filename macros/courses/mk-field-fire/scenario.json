@@ -1,0 +1,330 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: M-4 Field fire (CH-2, CE-4803; marksmanship design section 19): ONE controller (CourseDefinition, seed 7, shuffled) and six full silhouettes (TKB 2024) at 50, 100, 150, 200, 250 and 300 m ahead of the lane, each rising once for 8 s in the order the seed gives, the next 2 s after the previous is down (hit or time up). A site MemberEvaluation inserts the trainee's evaluation (macros/evaluation/marksmanship-m4: hits, rounds, reaction). Judge: every target rises exactly once (Exposure 1), the controller reports Done after the sixth, the trainee's rounds and hits are those of the test aim. The per-range hit ratio stays with the debrief.",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "subject",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      }
+    ],
+    "training": {
+      "scope": "episode",
+      "schemaVersion": 1,
+      "version": 1,
+      "area": "marksmanship",
+      "level": 1,
+      "kind": "training"
+    }
+  },
+  "entities": {
+    "f4c40000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8803
+      },
+      "EntityInfo": {
+        "Name": "Course controller",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Controller"
+      },
+      "CourseDefinition": {
+        "Rows": [
+          {
+            "Target": "f4c40000-0000-4000-8000-000000000010",
+            "Start": 2.0,
+            "Up": 8.0,
+            "FallsWhenHit": true,
+            "Group": 1
+          },
+          {
+            "Target": "f4c40000-0000-4000-8000-000000000011",
+            "Start": 2.0,
+            "Up": 8.0,
+            "FallsWhenHit": true,
+            "Group": 1
+          },
+          {
+            "Target": "f4c40000-0000-4000-8000-000000000012",
+            "Start": 2.0,
+            "Up": 8.0,
+            "FallsWhenHit": true,
+            "Group": 1
+          },
+          {
+            "Target": "f4c40000-0000-4000-8000-000000000013",
+            "Start": 2.0,
+            "Up": 8.0,
+            "FallsWhenHit": true,
+            "Group": 1
+          },
+          {
+            "Target": "f4c40000-0000-4000-8000-000000000014",
+            "Start": 2.0,
+            "Up": 8.0,
+            "FallsWhenHit": true,
+            "Group": 1
+          },
+          {
+            "Target": "f4c40000-0000-4000-8000-000000000015",
+            "Start": 2.0,
+            "Up": 8.0,
+            "FallsWhenHit": true,
+            "Group": 1
+          }
+        ],
+        "Shuffle": true,
+        "Seed": 7
+      },
+      "CourseProgress": {}
+    },
+    "f4c40000-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          0.0,
+          50.15,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 2024
+      },
+      "EntityInfo": {
+        "Name": "Target 50 m 1",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "TargetMechanism": {
+        "Kind": 1,
+        "FallsWhenHit": 1,
+        "Count": 0
+      }
+    },
+    "f4c40000-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          0.0,
+          100.15,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 2024
+      },
+      "EntityInfo": {
+        "Name": "Target 100 m 2",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "TargetMechanism": {
+        "Kind": 1,
+        "FallsWhenHit": 1,
+        "Count": 0
+      }
+    },
+    "f4c40000-0000-4000-8000-000000000012": {
+      "SimTransform": {
+        "Position": [
+          0.0,
+          150.15,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 2024
+      },
+      "EntityInfo": {
+        "Name": "Target 150 m 3",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "TargetMechanism": {
+        "Kind": 1,
+        "FallsWhenHit": 1,
+        "Count": 0
+      }
+    },
+    "f4c40000-0000-4000-8000-000000000013": {
+      "SimTransform": {
+        "Position": [
+          0.0,
+          200.15,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 2024
+      },
+      "EntityInfo": {
+        "Name": "Target 200 m 4",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "TargetMechanism": {
+        "Kind": 1,
+        "FallsWhenHit": 1,
+        "Count": 0
+      }
+    },
+    "f4c40000-0000-4000-8000-000000000014": {
+      "SimTransform": {
+        "Position": [
+          0.0,
+          250.15,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 2024
+      },
+      "EntityInfo": {
+        "Name": "Target 250 m 5",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "TargetMechanism": {
+        "Kind": 1,
+        "FallsWhenHit": 1,
+        "Count": 0
+      }
+    },
+    "f4c40000-0000-4000-8000-000000000015": {
+      "SimTransform": {
+        "Position": [
+          0.0,
+          300.15,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 2024
+      },
+      "EntityInfo": {
+        "Name": "Target 300 m 6",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "TargetMechanism": {
+        "Kind": 1,
+        "FallsWhenHit": 1,
+        "Count": 0
+      }
+    },
+    "f4c40000-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Members",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Members"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Site members",
+            "parent": "^parent"
+          },
+          "library": "macros/evaluation/marksmanship-m4",
+          "members": "site",
+          "at": "self"
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

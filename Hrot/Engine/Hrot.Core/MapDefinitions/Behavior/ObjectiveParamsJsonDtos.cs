@@ -247,6 +247,17 @@ namespace Hrot.Map.Definitions.Behavior
         [JsonPropertyName("target")] public float? Target;
     }
 
+    /// <summary><c>Hits</c>: the number of the subject's men's shot records that struck a scoring face (on the face, in a zone or between them) since the measure began; higher is better against <c>target</c> (default 1).</summary>
+    [ParamsDto]
+    public struct HitsParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.Hits;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("face")] public EntityLink Face;
+        [JsonPropertyName("last")] public int? Last;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
     /// <summary>What a <c>Count</c> counts.</summary>
     public enum CountWhat : byte
     {

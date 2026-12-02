@@ -94,6 +94,7 @@ FloatingBridgeEngineerRecoverBridge | hostedInput=Hrot.AI.Behaviors.Orders.Recov
 FollowRoute | hostedInput=- | inputBytes=16
 GreyZoneDash | hostedInput=- | inputBytes=120
 HitRatio | hostedInput=- | inputBytes=608
+Hits | hostedInput=- | inputBytes=184
 HoldArea | hostedInput=- | inputBytes=256
 HoldStance | hostedInput=Hrot.Map.Definitions.Behavior.HoldStanceParamsJsonDto | inputBytes=1
 HoldTheLine | hostedInput=Hrot.Map.Definitions.Behavior.HoldTheLineParamsJsonDto | inputBytes=40

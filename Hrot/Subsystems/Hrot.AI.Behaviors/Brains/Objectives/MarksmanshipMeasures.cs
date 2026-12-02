@@ -62,7 +62,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             if (f.Evaluate)
             {
                 MarksmanshipHost.Since(ref b.Since, ref b.SinceSet, f.Now, f.Reset);
-                var shots = MarksmanshipEvidence.Collect(world, b.Common.Subject.Resolve(world), b.Since, b.Last, b.Face.Resolve(world));
+                var shots = MarksmanshipEvidence.Collect(world, b.Common.Subject.Resolve(world), b.Since, b.Last, b.Face.Resolve(world), self);
                 int sum = 0;
                 for (int i = 0; i < shots.Length; i++) if (shots[i].OnFace) { sum += shots[i].Score; hits++; }
                 s.Target = b.Target; s.Value = sum;
@@ -122,7 +122,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             if (f.Evaluate)
             {
                 MarksmanshipHost.Since(ref b.Since, ref b.SinceSet, f.Now, f.Reset);
-                var shots = MarksmanshipEvidence.Collect(world, b.Common.Subject.Resolve(world), b.Since, b.Last, b.Face.Resolve(world));
+                var shots = MarksmanshipEvidence.Collect(world, b.Common.Subject.Resolve(world), b.Since, b.Last, b.Face.Resolve(world), self);
                 float mm = MarksmanshipEvidence.ExtremeSpreadMm(shots, b.Face.Resolve(world), out n, out var face);
                 float v = mm;
                 if (b.Moa != 0 && n >= 2) v = mm / (MmPerMoaPerMetre * Math.Max(RangeOf(world, shots, face), 1f));
@@ -191,7 +191,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             if (f.Evaluate)
             {
                 MarksmanshipHost.Since(ref b.Since, ref b.SinceSet, f.Now, f.Reset);
-                var shots = MarksmanshipEvidence.Collect(world, b.Common.Subject.Resolve(world), b.Since, b.Last, b.Face.Resolve(world));
+                var shots = MarksmanshipEvidence.Collect(world, b.Common.Subject.Resolve(world), b.Since, b.Last, b.Face.Resolve(world), self);
                 int n = 0; float sum = 0f;
                 for (int i = 0; i < shots.Length; i++) if (shots[i].OnFace) { sum += b.Up != 0 ? shots[i].FaceY : shots[i].FaceX; n++; }
                 s.Target = b.Target; s.Value = n > 0 ? sum / n : 0f;
@@ -243,7 +243,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             if (f.Evaluate)
             {
                 MarksmanshipHost.Since(ref b.Since, ref b.SinceSet, f.Now, f.Reset);
-                var shots = MarksmanshipEvidence.Collect(world, b.Common.Subject.Resolve(world), b.Since, b.Last, b.Face.Resolve(world));
+                var shots = MarksmanshipEvidence.Collect(world, b.Common.Subject.Resolve(world), b.Since, b.Last, b.Face.Resolve(world), self);
                 int n = 0; float sum = 0f;
                 for (int i = 0; i < shots.Length; i++) if (shots[i].ReactionTime >= 0f) { sum += shots[i].ReactionTime; n++; }
                 s.Target = b.Target; s.Value = n > 0 ? sum / n : 0f;
@@ -297,7 +297,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             if (f.Evaluate)
             {
                 MarksmanshipHost.Since(ref b.Since, ref b.SinceSet, f.Now, f.Reset);
-                var shots = MarksmanshipEvidence.Collect(world, b.Common.Subject.Resolve(world), b.Since, b.Last, b.Face.Resolve(world));
+                var shots = MarksmanshipEvidence.Collect(world, b.Common.Subject.Resolve(world), b.Since, b.Last, b.Face.Resolve(world), self);
                 s.Target = b.Target; s.Value = shots.Length;
                 if (MeasureHost.Changed(ref b.ShownValue, ref b.ShownN, s.Value, shots.Length, in s))
                     ObjectiveHost.Settle(ref s, Kind, ObjectiveState.Active, $"{shots.Length} round(s) of {MarksmanshipHost.Num(b.Target, "0")}", f.Now);
@@ -310,5 +310,58 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         [BTreeDefinition(BehaviorNames.RoundsFired, Curated = true, Group = "Library/Objectives", ParamsType = typeof(RoundsFiredBlackboard))]
         public static BTreeBuilder<RoundsFiredBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<RoundsFiredBlackboard, BTreeContext>().Action(bb => bb.Block, Tick);
+    }
+
+    // ═══ Hits ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// <c>Hits</c> — how many of the subject's men's rounds STRUCK a scoring face since the measure began: the shot records that are ON the face (CH-2; the "hits" indicator of M-4 / M-6; the records-based twin of <c>RoundsFired</c>).
+    /// ⚠ Counted from the records, not <c>WeaponFireIntent</c>: a trainee's rifle is a weapon he CARRIES (training §22), so the shooter of an intent is that weapon, not his man. Higher is better against <c>target</c> (default 1): a step ends when it has
+    /// fired its rounds (a <c>Trigger</c> on this score). Nothing fired yet ⇒ Value 0, Score 0.
+    /// </summary>
+    public static class HitsBehavior
+    {
+        public const string Kind = BehaviorNames.Hits;
+        public const float DefaultTarget = 1f;
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct Block
+        {
+            public ObjectiveCommonBlock Common; public ObjectiveRun Run;
+            public EntityRef Face; public int Last; public float Target; public double Since; public byte SinceSet; public float ShownValue; public int ShownN;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct HitsBlackboard { public Block Block; }
+
+        [BehaviorResolver(BehaviorNames.Hits)]
+        public static void Resolve(in HitsParamsJsonDto authored, ref HitsBlackboard bb, EntityRepository world, Entity self)
+            => bb.Block = new Block { Common = ObjectiveCommonBlock.From(in authored.Common), Face = authored.Face.Ref, Last = authored.Last ?? 0, Target = authored.Target ?? DefaultTarget, ShownValue = float.NaN };
+
+        [SharedAiAction]
+        public static NodeStatus Tick(ref Block b, Entity self, EntityRepository world)
+        {
+            var f = ObjectiveHost.Enter(world, self, Kind, ObjectiveRole.Measure, in b.Common, ref b.Run);
+            if (!f.Ready) return NodeStatus.Running;   // ⭐ CE-4568
+            if (f.Reset) b.ShownValue = float.NaN;
+            ref var s = ref world.GetComponentRW<ObjectiveStatus>(self);
+            if (f.Evaluate)
+            {
+                MarksmanshipHost.Since(ref b.Since, ref b.SinceSet, f.Now, f.Reset);
+                var shots = MarksmanshipEvidence.Collect(world, b.Common.Subject.Resolve(world), b.Since, b.Last, b.Face.Resolve(world), self);
+                int hits = 0;
+                for (int i = 0; i < shots.Length; i++) if (shots[i].OnFace) hits++;
+                s.Target = b.Target; s.Value = hits;
+                if (MeasureHost.Changed(ref b.ShownValue, ref b.ShownN, s.Value, hits, in s))
+                    ObjectiveHost.Settle(ref s, Kind, ObjectiveState.Active, $"{hits} hit(s) of {MarksmanshipHost.Num(b.Target, "0")}", f.Now);
+            }
+            ObjectiveRules.WriteScore(ref s);
+            return NodeStatus.Running;
+        }
+
+        [Behavior(BehaviorNames.Hits, Params = typeof(HitsParamsJsonDto), Categories = BehaviorCategory.Objective)]
+        [BTreeDefinition(BehaviorNames.Hits, Curated = true, Group = "Library/Objectives", ParamsType = typeof(HitsBlackboard))]
+        public static BTreeBuilder<HitsBlackboard, BTreeContext> BuildTree()
+            => new BTreeBuilder<HitsBlackboard, BTreeContext>().Action(bb => bb.Block, Tick);
     }
 }

@@ -42,14 +42,16 @@
       "spawns": {
         "tests/tr-episode-death-fail": "@Start2",
         "tests/tr-episode-pair": "@Start2",
-        "tests/tr-episode-verdict-per-trainee": "@Start2"
+        "tests/tr-episode-verdict-per-trainee": "@Start2",
+        "training/marksmanship/mk-two-lanes": "@Start2"
       },
       "trackerHub": null,
       "trackerCalibration": null,
       "rack": [
         "B-V01",
         "B-V02",
-        "B-V03"
+        "B-V03",
+        "R-V03"
       ],
       "checkIn": {
         "screen": true,

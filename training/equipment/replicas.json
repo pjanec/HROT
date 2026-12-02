@@ -111,6 +111,22 @@
       "version": 1,
       "params": null,
       "weapon": 626
+    },
+    {
+      "id": "R-V03",
+      "name": "Rifle 2 (virtual)",
+      "kind": "rifle",
+      "deviceType": 649,
+      "active": true,
+      "tracker": null,
+      "calibration": null,
+      "driver": {
+        "type": "virtual"
+      },
+      "maintenance": null,
+      "version": 1,
+      "params": null,
+      "weapon": 625
     }
   ]
 }

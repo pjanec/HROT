@@ -168,10 +168,12 @@ namespace Hrot.SimHost.Tests
                 var mm = w.Objective("Dispersion", MeasureJson(w, me, ",\"unit\":\"moa\""));
                 var bias = w.Objective("MissBias", MeasureJson(w, me));
                 var reaction = w.Objective("ReactionTime", MeasureJson(w, me));
+                var hits = w.Objective("Hits", MeasureJson(w, me, ",\"target\":3"));   // ⭐ CH-2 — the Hits measure under cs-CZ too
                 w.Run(1);
                 ShotRecordOf(w, me, face, 3, 0, 10, w.Time, reaction: 1.25f); ShotRecordOf(w, me, face, 61, 0, 8, w.Time, reaction: 1.5f);
                 w.Tick(); w.Run(1);
-                foreach (var o in new[] { mm, bias, reaction }) Assert.DoesNotContain(',', w.S(o).Reason.ToString());
+                foreach (var o in new[] { mm, bias, reaction, hits }) Assert.DoesNotContain(',', w.S(o).Reason.ToString());
+                Assert.Contains("hit(s) of", w.S(hits).Reason.ToString());
                 Assert.Contains('.', w.S(mm).Reason.ToString());
             }
             finally { CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = before; }
@@ -190,6 +192,60 @@ namespace Hrot.SimHost.Tests
             for (int i = 0; i < 1000; i++) { var s = MarksmanshipEvidence.Collect(w.Repo, me, 0.0, 0, Entity.Null); spread = MarksmanshipEvidence.ExtremeSpreadMm(s, Entity.Null, out _, out _); }
             Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
             Assert.Equal(57f, spread, 0.5f);
+        }
+
+        /// <summary>⭐ CH-2 (CE-4803) — Hits: the NUMBER of his men's shot records ON a face (a miss is none); another man's and an earlier one are no part of it; Score = Value / Target.</summary>
+        [Fact]
+        public void CH2_Hits_CountsTheRecordsThatStruckAFace()
+        {
+            var w = new ObjWorld(); EnsureShotRegistered(w);
+            var me = w.Man(Vector3.Zero, ForceId.Friend); var other = w.Man(new Vector3(5, 0, 0), ForceId.Friend); var face = Face(w, 25f);
+            ShotRecordOf(w, me, face, 0, 0, 10, 0.1);                         // before the measure began
+            var hits = w.Objective("Hits", MeasureJson(w, me, ",\"target\":4"));
+            w.Run(1);
+            Assert.Equal((0f, 0f, 4f), (w.S(hits).Value, w.S(hits).Score, w.S(hits).Target));
+            ShotRecordOf(w, me, face, 0, 0, 10, w.Time); ShotRecordOf(w, me, face, 500, 0, 0, w.Time, hit: false); ShotRecordOf(w, other, face, 0, 0, 10, w.Time); ShotRecordOf(w, me, face, 7, 0, 9, w.Time);
+            w.Tick(); w.Run(1);
+            Assert.Equal(2f, w.S(hits).Value); Assert.Equal(0.5f, w.S(hits).Score, 3);   // two hits, one miss, the other man's not counted
+            Assert.Contains("2 hit", w.S(hits).Reason.ToString());
+        }
+
+        private static void EnsureTagRegistered(ObjWorld w) { if (!w.Repo.IsComponentTypeRegistered<EpisodeTag>()) w.Repo.RegisterComponent<EpisodeTag>(); }
+        private static void Tag(ObjWorld w, Entity e, Guid episode) { EnsureTagRegistered(w); w.Repo.AddComponent(e, new EpisodeTag { EpisodeId = new EpisodeId(episode), SiteNetworkId = 1 }); }
+
+        /// <summary>⭐⭐ CH-2 (CH2-4a) — ISOLATION: a measure that carries an <c>EpisodeTag</c> reads only the records at faces of the SAME episode (the same man fires at two episodes' faces: each episode's measures count only its own); a measure with no tag reads every face.
+        /// 🔴 Red-proof (compiles): the episode comparison dropped in <c>MarksmanshipEvidence.Collect</c> ⇒ both measures count 4.</summary>
+        [Fact]
+        public void CH2_AMeasureInAnEpisode_ReadsOnlyTheRecordsAtThatEpisodesFaces()
+        {
+            var w = new ObjWorld(); EnsureShotRegistered(w);
+            var me = w.Man(Vector3.Zero, ForceId.Friend); var faceA = Face(w, 25f); var faceB = Face(w, 30f); var faceNone = Face(w, 35f);
+            Guid a = Guid.NewGuid(), b = Guid.NewGuid();
+            Tag(w, faceA, a); Tag(w, faceB, b);
+            var inA = w.Objective("RoundsFired", MeasureJson(w, me)); var inB = w.Objective("Hits", MeasureJson(w, me)); var free = w.Objective("RoundsFired", MeasureJson(w, me));
+            Tag(w, inA, a); Tag(w, inB, b);
+            w.Run(1);
+            ShotRecordOf(w, me, faceA, 0, 0, 10, w.Time); ShotRecordOf(w, me, faceA, 5, 0, 10, w.Time, hit: false); ShotRecordOf(w, me, faceB, 0, 0, 10, w.Time); ShotRecordOf(w, me, faceNone, 0, 0, 10, w.Time);
+            w.Tick(); w.Run(1);
+            Assert.Equal(2f, w.S(inA).Value);    // its own episode's two rounds (a hit and a miss)
+            Assert.Equal(1f, w.S(inB).Value);    // B's one hit
+            Assert.Equal(4f, w.S(free).Value);   // no tag, no filter
+        }
+
+        /// <summary>⭐ The isolating reader still allocates nothing in a steady tick.</summary>
+        [Fact]
+        public void CH2_TheTaggedEvidenceReader_AllocatesNothing_InASteadyTick()
+        {
+            var w = new ObjWorld(); EnsureShotRegistered(w);
+            var me = w.Man(Vector3.Zero, ForceId.Friend); var face = Face(w, 25f); var measure = Face(w, 40f); var ep = Guid.NewGuid();
+            Tag(w, face, ep); Tag(w, measure, ep);
+            ProofShotsOn(w, me, face, 1.0);
+            for (int i = 0; i < 50; i++) MarksmanshipEvidence.Collect(w.Repo, me, 0.0, 0, Entity.Null, measure);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            int n = 0;
+            for (int i = 0; i < 1000; i++) n = MarksmanshipEvidence.Collect(w.Repo, me, 0.0, 0, Entity.Null, measure).Length;
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+            Assert.Equal(10, n);
         }
     }
 }

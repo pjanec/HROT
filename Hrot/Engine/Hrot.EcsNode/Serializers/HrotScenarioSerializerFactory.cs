@@ -31,6 +31,7 @@ namespace Hrot.SimHost.Serializers
                 .RegisterTranslator(new PersonalRouteRefTranslator())
                 .RegisterTranslator(new UnitSubordinateTranslator())
                 .RegisterTranslator(new EditablePolylineTranslator())
+                .RegisterTranslator(new Fdp.Toolkit.Combat.CourseDefinitionTranslator())   // ⭐ CH-2 (CE-4803) — a course's schedule, authored in a course macro
                 .RegisterTranslator(new ParamBindingsTranslator())   // ⭐ macros S3a ① (SR-163) — a binding survives a save
                 .RegisterTranslator(new Fdp.Toolkit.Behavior.Devices.DeviceParamsTranslator())   // ⭐ CE-4735 — a placed device's own params (its device parameter intent)
                 .RegisterTranslator(new MacroInstanceTranslator())   // ⭐ macros S3a ③ (SR-170) — a macro instance survives a save

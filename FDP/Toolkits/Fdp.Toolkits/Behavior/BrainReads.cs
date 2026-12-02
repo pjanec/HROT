@@ -41,6 +41,8 @@ namespace Fdp.Toolkit.Behavior
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Animals.AnimalState>();             // ⭐ CE-4623 AB-5 — "is that animal attacking?" (ThreatDanger.IsNeutral), and a guard dog's own; tick-start copy
             // ⭐ CH-1 (CE-4800) — the marksmanship measures (MarksmanshipEvidence) read the per-shot records: written ONLY by the serial AimedShotSystem (PostSimulation), never in the brain phase ⇒ a stable read
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.AimedShot>();
+            // ⭐ CH-2 (CE-4803 CH2-4a) — a measure reads its OWN EpisodeTag and its record targets' (the course's isolation): stamped once at the episode load, never written in the phase
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Core.EpisodeTag>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.CombatProficiency>(); // CE-2278 — a squad leader asks whether a man is Regular+ (nobody writes it in the phase)
             // ⭐ CE-7035 (X-1) — measured by the drills under HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 (78 of 244 red): a squad play reads its MEMBERS.
             //   ⛔ WeaponState was declared only by the weapon dispatcher (another phase) — the brain phase read it undeclared wherever that phase

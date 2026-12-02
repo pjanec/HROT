@@ -397,6 +397,8 @@ namespace Hrot.Map.Definitions.Behavior
         public const string ReactionTime = "ReactionTime";
         /// <summary>⭐ CH-3a (CE-4804) — a MEASURE: how many rounds the subject's men fired at a scoring face (their shot records, hit or miss).</summary>
         public const string RoundsFired = "RoundsFired";
+        /// <summary>⭐ CH-2 (CE-4803) — a MEASURE: how many of the subject's men's rounds STRUCK a scoring face (the shot records that are on the face), the records-based count (not the event-based <c>HitRatio</c>).</summary>
+        public const string Hits = "Hits";
         public const string ReportLatency = "ReportLatency";
         public const string TimeTo = "TimeTo";
         public const string Sample = "Sample";

@@ -570,6 +570,7 @@ namespace Hrot.Common.Macros
 
         private static void Finish(EntityRepository repo, Entity e, MacroExpansionState state, string reason)
         {
+            if (state == MacroExpansionState.Failed) FdpLog<MacroExpansionSystem>.Error($"[Macros] an expansion failed: {reason}");   // ⭐ CH-2 (CE-4803): a placement / wait failure was SILENT (only the entity's status said it)
             var status = new MacroExpansionStatus { State = state };
             if (!string.IsNullOrEmpty(reason)) status.Reason = new FixedString128(reason.Length > 127 ? reason.Substring(0, 127) : reason);
             if (repo.HasComponent<MacroExpansionStatus>(e)) repo.SetComponent(e, status); else repo.AddComponent(e, status);
