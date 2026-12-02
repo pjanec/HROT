@@ -16,6 +16,8 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 ✅ **BATCH DONE `2026-12-02`** — every item passes its scenarios (U-1 `mk-targets-placed` · U-2 `tr-mk-debrief`, `tr-mk-debrief-holes` · U-3 `mk-gizmo-visibility` · U-4 `tr-watch-replay`, `tr-mk-watch-replay`); the rack pick built (§19a.3, `ea1e9732f0`). Report: REPORT_Ui_Marksmanship_Views.md. Queue: idle — waiting for a handoff.
 
 ✅ **CE-4812 CLOSED `2026-12-02` — NOT BUILT, by user ruling R-1059** (self-training is a demonstrator and stays in the editor). The design and the measurements are in trainee §19a.4 (and its HISTORY); the review's findings are filed; NOTE to coordinator. The worker's abandoned move was swept into `364b388e67` by my own commit and is reverted by `b53feaa20b` (the code tree equals `531344f23c`). Queue: idle — waiting for a handoff.
+
+▶ **STARTED `2026-12-02` — CE-4814 start self-training from the idle Start surface** ([handoff](HANDOFF_Coordinator_To_UI_Self_Training_Start.md), dispatched `3a4e66636f`, merged at `52d0d4f89b`). S-1 the menu entry (mockup first, Opus) · S-2 the two font-coverage reds + S-3 the frame rails on the product's fonts (worker task 20).
 IN PROGRESS: [HANDOFF_Coordinator_To_UI_Marksmanship_Views.md](HANDOFF_Coordinator_To_UI_Marksmanship_Views.md) (dispatched `85ba2f638e`, taken
 `2026-12-02 08:20`, scope FROZEN at that sha) — U-1 CE-4806 (targets in 3-D) → U-3 CE-4807 + U-2 CE-4805 (need backend H-1, coordinator H-3) → U-4 CE-4808.
 
