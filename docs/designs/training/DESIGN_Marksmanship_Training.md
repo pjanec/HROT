@@ -1049,3 +1049,67 @@ exact"); a serial AI sweep of 10 scenarios gives the same verdicts and golden st
 mechanism's FIRST TICK** (stored as `Origin`) — the editor's run-start is not in the world; ⇒ **for H-2 the course that writes the schedule writes it relative to
 the moment it writes it** (or sets `Origin`) · the scenario's "down within 0.2 s" is judged in a 0.6 s window (the field cue samples every 0.25 s); the rail pins the
 same-frame lowering · a LOWERED face is skipped by the miss search, so a round fired at it makes no record.
+
+## 18. CH-1 — the MEASURES over `AimedShot` *(backend, `2026-12-02`, CE-4800; T-35, T-77, T-85; build-state: READY-TO-BUILD)*
+
+**INVENTORY** *(at `backend@5a11aa6ee`; an `Explore` sweep + reads; ⚠ coverage not checkable)*: a measure is a behaviour on an objective entity
+(`ObjectiveHost.Enter(..., ObjectiveRole.Measure)`, `ObjectiveStatus.Value / Target / Score`; the template `ArcheryScoreBehavior.cs`, the event-based `HitRatio`
+`Measures.cs:34-78` with `MeasuresEvidence.cs:69-129`) · its Score = `ObjectiveRules.Score` (`Value/Target`, or `Target/Value` when lower is better,
+`ObjectiveRules.cs:204-232`) · an attempt's indicators: `TrainingFlow.BuildDraft` → `ReadIndicators` (`TrainingFlow.cs:603-648`) copies `Value / Score / State`
+of the entity the evaluation MACRO's `header.Training.indicators[]` row names by `@RefKey` (`TrainingBlocks.cs:65-86`) — id, skill, unit, good / bad are the
+macro's (`HeaderStepCatalog.cs:53`; good / bad are display only, `IndicatorBars.cs:32-37`) · the skill must be in `training/areas.json` (`Proficiency.cs:38`) ·
+the scenario's `training.evaluation` names a `MemberEvaluation` whose `library` is the macro (`nav-n1-three-checkpoints/scenario.json:11-21, 78-87`) · the check
+grammar reads `lastAttempt.indicator(<id>).score` only (`TrainingCue.cs:108, 216-219`) — ⛔ no `.value` · cross-entity reads in the brain phase are declared
+(`AiBrainReads.cs:24-65`, `BrainReads.cs`); `AimedShot` is written only by the serial `AimedShotSystem` (PostSimulation) ⇒ a STABLE read in the brain phase.
+
+```mermaid
+classDiagram
+  direction LR
+  class AimedShot { <<§16 entity>> Man · Target · FiredAt · Outcome · FaceX / FaceY · Score · ReactionTime · Start }
+  class MarksmanshipEvidence { <<NEW static, the ONE reader>> ForEach(world, subject, since, last N, face?) over AimedShot — his men only (ObjectiveCensus.MenOf) }
+  class TargetScore { <<NEW measure>> Value = Σ Score of his shots }
+  class Dispersion { <<NEW measure, lower is better>> Value = the extreme spread of his hits on one face — mm (or MOA by the range) }
+  class MissBias { <<NEW measure>> axis right / up · Value = the mean point of impact from the face centre (mm, signed) · Score: |v| within Target ⇒ 1 }
+  class ReactionTime { <<NEW measure, lower is better>> Value = the mean ReactionTime of his pop-up shots (s) }
+  class EvaluationMacro { <<NEW macros/evaluation/marksmanship/Default>> Training.indicators: score · group · bias-x · bias-y · reaction ⇒ the measures by RefKey }
+  class TrainingCue { <<existing, + 2 paths>> lastAttempt.indicator(id).value · .state }
+  MarksmanshipEvidence ..> AimedShot : a declared stable read
+  TargetScore ..> MarksmanshipEvidence
+  Dispersion ..> MarksmanshipEvidence
+  MissBias ..> MarksmanshipEvidence
+  ReactionTime ..> MarksmanshipEvidence
+  EvaluationMacro ..> TargetScore
+  EvaluationMacro ..> Dispersion
+```
+
+*What the picture shows that prose hid:* four measures, ONE reader of the shot records — the measures, the indicators, the debrief and the gizmo all read the same
+`AimedShot` entities (T-35), and nothing reads an event a second time.
+
+```mermaid
+sequenceDiagram
+  participant S as AimedShotSystem (serial)
+  participant M as a measure (brain phase, its objective entity)
+  participant E as MarksmanshipEvidence
+  participant F as TrainingFlow (end of run)
+  S->>S: records closed for his rounds
+  loop each evaluation tick
+    M->>E: ForEach(subject, since = its run start, last N, face)
+    E-->>M: his records (stable read)
+    M->>M: Value → ObjectiveStatus, Score by ObjectiveRules
+  end
+  F->>F: BuildDraft → ReadIndicators: Value / Score / State by the macro's @RefKey
+```
+
+| # | decision | rejected — one line |
+|---|---|---|
+| CH1-1 | **ONE reader `MarksmanshipEvidence`** over `AimedShot` entities: his men's records (`Man` ∈ `ObjectiveCensus.MenOf(subject)`), fired at or after the measure's run start (`since`), optionally the last N (a string) and one face; a query walk, 0 B; `AimedShot` declared a stable brain read | events (`HitRatio`'s way): a second shot source (T-77) |
+| CH1-2 | **`TargetScore`** — Σ `Score` (misses 0); Target authored (default 50) | — |
+| CH1-3 | **`Dispersion`** — the EXTREME SPREAD (largest centre-to-centre distance, T-85) of his HITS on one face (the `face` param, else the face of his first hit), in mm, or MOA with `unit: "moa"` (by the range from `Start` to the face); lower is better | the mean radius: the range's convention is the extreme spread |
+| CH1-4 | **`MissBias`** — `axis: right | up`; the mean `FaceX` (or `FaceY`) of his hits, signed mm; Score 1 while |Value| ≤ Target, else Target / |Value| | one 2-D measure: an indicator holds ONE value |
+| CH1-5 | **`ReactionTime`** — the mean `ReactionTime` of his records that have one (≥ 0); lower is better; default Target 2 s | — |
+| CH1-6 | **the evaluation macro `macros/evaluation/marksmanship/Default`** with `Training.indicators` (score / group / bias-x / bias-y / reaction; skills `marksmanship.accuracy`, `.grouping`, `.speed`) and **the area `marksmanship`** in `training/areas.json` (levels 1–2) — the minimum the station flow needs; the PLAN is CH-3's | — |
+| CH1-7 | the check grammar gains **`trainee(<key>).lastAttempt.indicator(<id>).value`** (and `.state`) — the record already holds `Value` (`Records.cs:41-49`) | judging the score only: a group of 57 mm cannot be read from a ratio |
+
+**Proof — `mk-measures`** (the station flow: a trainee with the rifle replica, a round 10-ring at 25 m, two strings of 5 by the test aim at offsets whose extreme
+spread is 57 mm and whose mean point is 30 mm right, 0 up) ⇒ `indicator(group).value` 57 ± 2 · `bias-x` +30 ± 2 · `bias-y` 0 ± 2 · `score` = the authored rings ·
+the run also under cs-CZ · rails per measure on fixed record sets, 0 B per tick, the declared read under `HROT_READ_CHECK=1`.
