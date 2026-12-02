@@ -126,12 +126,12 @@ public sealed class EquipmentCatalog
             string hardware = p.Hardware is { ValueKind: JsonValueKind.Object } h && h.TryGetProperty("type", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() ?? "" : "";
             positions.Add(new PositionDef(p.VehicleSeat, node is { } n ? (long)(uint)n | ((long)p.Seat << 16) : p.Seat, p.VehicleSeat, hardware));
         }
-        return new StationDef(s.Id, s.Active, s.Kind ?? "station", positions.ToArray(), s.Vehicle is { } v ? new CabinVehicleDef(v.Type, v.Spawn) : null, s.Spawns is { Count: > 0 } sp ? sp : null);   // ⭐ CE-4750 — the cabin's vehicle
+        return new StationDef(s.Id, s.Active, s.Kind ?? "station", positions.ToArray(), s.Vehicle is { } v ? new CabinVehicleDef(v.Type, v.Spawn) : null, s.Spawns is { Count: > 0 } sp ? sp : null, s.Rack);   // ⭐ CE-4750 — the cabin's vehicle; ⭐ ui RP-5 — the rack
     }
 
     /// <summary>⭐ The service's view of replica <paramref name="id"/>; null when unknown.</summary>
     public ReplicaDef? ToReplicaDef(string id)
-        => Replica(id) is { } r ? new ReplicaDef(r.Id, r.Kind, r.DeviceType, r.Active, r.Driver, r.Calibration, r.Params, r.Weapon ?? 0) : null;
+        => Replica(id) is { } r ? new ReplicaDef(r.Id, r.Kind, r.DeviceType, r.Active, r.Driver, r.Calibration, r.Params, r.Weapon ?? 0, r.Name) : null;
 
     /// <summary>The two files' bytes (either may be null: absent) parsed and validated as a pair. ⛔ No file IO here (<c>Store_OnlyTheStoreTouchesFiles</c>): the
     /// caller reads <see cref="StationsPath"/> / <see cref="ReplicasPath"/> under its training root (the store, or the deploy server's host). A file that does

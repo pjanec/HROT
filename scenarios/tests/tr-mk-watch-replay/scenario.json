@@ -1,0 +1,13 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "test-town",
+    "description": "What: M-2 through the self-training screens; in the debrief open the target, shot 3's card and Seek to this shot. Judge: the review opens at shot 3's fire time minus 2 s; Back to the debrief returns to the same card."
+  },
+  "entities": {}
+}

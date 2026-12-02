@@ -2,7 +2,7 @@
 state: LIVE
 build-state: DESIGN — initial ideas recorded, OPEN for discussion (user, `2026-11-28`: "lets pls start writing a design document by recording the initial ideas and then we will be thinking about the whole concept and discussing improvements")
 updated: 2026-11-29 (the files / formulas / API / drivability drafted in DESIGN_Training_Data_And_Rules.md) · 2026-11-29 (§26 the FIRST training type for management is CHECKPOINT NAVIGATION — existing objectives, the generic debrief, scripted trainees; marksmanship its own effort) · 2026-11-29 (§25 mockups W1–W4: the instructor web app) · 2026-11-29 (round 10 — the web app on Blazor WebAssembly standalone, served by the one HttpListener host, MudBlazor, shared Contracts; §24) · 2026-11-28 (round 9 — the independent review folded in: §23 WINS over every earlier section (one attempt writer, rehearsal cool-down + re-training, ProgressEvents, instructors in the web app, the training seed, credentials apart, versioning, formulas, the spool, UTC, groups, DAR, the HUD on hud.own-evaluation, one HTTP stack, personal data, slices with proofs)) · 2026-11-28 (round 8 — a debrief CONTROLLER per training type (T-50–T-52), Q-34 / Q-35 approved; §22) · 2026-11-28 (round 7 — the debrief lives in Live · ended and its replay is DAR, the station flow owns the ended phase, the frame is built on TraineeDebrief; MARKSMANSHIP moved to DESIGN_Marksmanship_Training.md (§17, §20.3–§20.4, T9–T10); §21) · 2026-11-28 (round 6 — a 15-point trace in int16 mm face-relative, the recording link optional and no rebuild from it, lanes as own clusters first and a shared world later, several trainees per station, no idle log-out, mockups T9–T10; §20.6–§20.7) · 2026-11-28 (round 5 — the station flow (TrainingFlowSystem, one flow per station, Run ▸ Self-training in the editor, a lane in a cluster), the debrief body per training type, AimedShot entities with the aim trace, aggregates-only to the service, the replay gizmo; §20) · 2026-11-28 (round 4 — the self-training mockups T1–T8, an icon on every indicator, the debrief after every run, one flat range scene; §19) · 2026-11-28 (round 3 — slice 1 is MARKSMANSHIP: the rifle device (devices §3.13g), scoring faces generalising the archery target, target types and mechanisms, the level ladder and the courses M-1–M-11, the HUD bars, validity infinite; §17–§18) · 2026-11-28 (round 2 — the user's answers: invented skill indicators, devices as the measurement channels (sensors, fake devices), training and rehearsal as separate scenarios, the training service as a standalone C# module with an HTTP API and a web app, reached by nodes through one in-process interface that hides embedded vs remote; §12–§16) · 2026-11-28 (round 1 — the user's answers: the run's end, a hashed PIN, indicators and weighted aggregation in the scenario, plan unlock rules, repetition without accumulation, HUD indicators, decay, skills by what he operates, stats and trends; §8–§11) · 2026-11-28 (first draft — the user's ideas, the inventory, the proven approach, a first model, the questions)
-current-answer: ⭐ §19a the station screens AS TO BE BUILT (CE-4754) · ⭐ §26 the first training type (T-108–T-112) · ⭐ §24 the web app (T-92–T-95) · ⭐ §23 the review folded in (T-55–T-73 — WINS where earlier text disagrees; §23.1 the model, §23.2 THE state machine, §23.4 slices) · §22 round 8 (T-50–T-52: a debrief controller per type) · §21 round 7 (T-46–T-49: the debrief in Live · ended, DAR, the ended phase's owner, the split) · §20 round 5 + round 6 (§20.6 lanes / stations / trainees, §20.7 mockups T9–T10) (T-26–T-38: the station flow, the debrief per type, the per-shot record, the replay gizmo) · §19 the self-training sequence + mockups (T-23–T-25) · §17 slice 1 marksmanship (T-18–T-22, the ladder, the courses, the HUD bars, the slices) · §18 round-4 questions · §12 round 2 (decisions T-10–T-17) · §13 more indicators · §14 devices as measurement channels (diagrams) · §15 the training service (diagrams) · §16 round-3 questions · §8 round 1 (decisions T-1–T-9) · §9 the indicator catalogue · §10 stats and trends · §11 round-2 questions · §0 the user's ideas · §1 what exists · §2 the proven approach · §3 the model (diagrams) · §4 the storage API · §5 the trainee station flow · §6 skill and recommendation rules (first cut) · §7 the questions with leans
+current-answer: ⭐ §19a the station screens AS TO BE BUILT (CE-4754) + §19a.3 the RACK PICK at log-in (READY-TO-BUILD) · ⭐ §26 the first training type (T-108–T-112) · ⭐ §24 the web app (T-92–T-95) · ⭐ §23 the review folded in (T-55–T-73 — WINS where earlier text disagrees; §23.1 the model, §23.2 THE state machine, §23.4 slices) · §22 round 8 (T-50–T-52: a debrief controller per type) · §21 round 7 (T-46–T-49: the debrief in Live · ended, DAR, the ended phase's owner, the split) · §20 round 5 + round 6 (§20.6 lanes / stations / trainees, §20.7 mockups T9–T10) (T-26–T-38: the station flow, the debrief per type, the per-shot record, the replay gizmo) · §19 the self-training sequence + mockups (T-23–T-25) · §17 slice 1 marksmanship (T-18–T-22, the ladder, the courses, the HUD bars, the slices) · §18 round-4 questions · §12 round 2 (decisions T-10–T-17) · §13 more indicators · §14 devices as measurement channels (diagrams) · §15 the training service (diagrams) · §16 round-3 questions · §8 round 1 (decisions T-1–T-9) · §9 the indicator catalogue · §10 stats and trends · §11 round-2 questions · §0 the user's ideas · §1 what exists · §2 the proven approach · §3 the model (diagrams) · §4 the storage API · §5 the trainee station flow · §6 skill and recommendation rules (first cut) · §7 the questions with leans
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §24 — §15's server-rendered HTML web app (T-92: Blazor WebAssembly) · ⛔ SUPERSEDED by §23 — T-14 + the §5 and §15 sequences (one writer: the station flow, T-55) · §6 "retakes not restricted" for rehearsals + Q-6 (T-56) · "the attempt is the one fact" (T-57) · Q-23's in-memory outbox (T-64) · T-7's event and §17.4's hud.indicators (T-68, extend hud.own-evaluation) · the state diagrams of §5, §19, §20.1, §21 (T-69: §23.2) · Q-21's Kestrel lean (T-71) · PlanStep.Area / Level and Indicator.Skill area as sources (T-61) · Q-15/Q-16/Q-17 (T-73) · T-30's "body in a shared frame" and T-48's "frame on TraineeDebrief" are SUPERSEDED by T-50 (a controller per type, shared widgets) · §3's first cut put Training / Rehearsal on the PlanStep — round 2 (T-11) moved it to the scenario (§3 is updated); §4's last rule ("one service") is detailed by §15; §11 Q-18 / Q-19 are answered by T-11 / T-13
 known-conflict: none
@@ -770,6 +770,109 @@ summaries stay shut and T6 is the end.
 
 **Rails:** the existing `ThePlayersSummaryOpensAtTheEndTests` stay green unchanged. NEW: a host whose `StationFlow` returns a flow ⇒ at the end its
 `OnEnded` is called once and no summary window is focused. The editor adapter's `OnEnded` opens nothing.
+
+### 19a.3 The RACK PICK at log-in — what a self-trainee holds, BUILT `2026-12-02` *(ui, `2026-12-02`; 🔒 user "approved" same day; stations design :63, §10.3)*
+
+📌 **Found by** `tr-mk-debrief` (marksmanship U-2). A trainee who logs in at the station and starts M-2 spawns with **no rifle device**, so he cannot fire. The causes:
+- `TrainingFlow.cs:426`: the self check-in sends `Array.Empty<string>()` replicas.
+- `:445` / `:462`: `DevicesOf(_checkIn)` reads only an instructor check-in. In self mode `_checkIn` is null, so a self check-in's replicas could never reach the spawn either.
+
+**INVENTORY (§19a.3):**
+- Graph: `search_graph name_pattern ".*(Replica|Rack|StationCatalog|StationDef).*"` for `Class` returned no rack or picker class. The hits were replication and tracking types.
+- grep:
+  - `StationRow.Rack` carries the comment *"the replicas normally kept here (the T1 picker's list; not ownership)"* (`Hrot.Training.Contracts/Equipment.cs:22-23`).
+  - `ReplicaRow.Name` (`:48-49`).
+  - `IStationCatalog { Station, Replica }` (`Hrot.Training/IStationCatalog.cs`). Its records `StationDef` / `ReplicaDef` (`StationDefs.cs:14, :19`) carry no rack and no name. `FileStationCatalog` wraps the `EquipmentCatalog` rows (`FileStationCatalog.cs:10-21`).
+  - The flow already reaches `host.Stations` (`TrainingFlow.cs:439, :486`).
+  - `CheckInRequest.Replicas` exists (`ServiceShapes.cs:63`).
+  - `CheckInInfo.Replicas` are resolved `ReplicaInfo` (`:75`).
+- Coverage could not be checked.
+
+| the lean rests on | code — how it IS | design — how it was MEANT to be |
+|---|---|---|
+| the trainee picks his replica on T1 from the station's rack | ⛔ T1 has no pick (CE-4754) | ✅ stations design `:63` "the T1 screen: PIN + pick the replica from the station's rack"; §10.3 example `"replicas": ["B-V01"], "mode": "selfTraining"` |
+| a replica gives the device AND the carried weapon | ✅ `DevicesOf` → `DeployDeviceWire{TkbType, Replica, WeaponTkbType}` (`:462-469`) | ✅ E-10 (one spawn path; devices come from the check-in's replicas) |
+| "the crosshair" means the input fallback of a held replica that is not heard, not a device of its own | ✅ TST-16 `DeviceInputBinding.Signal` (the station's virtual panel when no replica / tracker is heard) | ✅ T4 mockup line *"the crosshair (no replica connected)"* |
+| the service validates the replicas against the station | ✅ `CheckInAsync` resolves them into `ReplicaInfo` | ✅ §10.3 |
+
+```mermaid
+classDiagram
+  direction LR
+  class StationDef { <<existing, Hrot.Training.Contracts>> + Rack : string[] (NEW, from StationRow.Rack) }
+  class ReplicaDef { <<existing>> + Name : string? (NEW, from ReplicaRow.Name) }
+  class FileStationCatalog { <<existing>> fills Rack and Name from the rows it already reads }
+  class ITrainingStation { <<existing port>> + Rack : RackItem[]? (NEW) · LogIn(id, pin, replicas) (NEW overload) · + Weapon : RackItem? (NEW, for T4) }
+  class RackItem { <<NEW record, Presentation>> Id · Name · Kind }
+  class EditorTrainingStation { <<existing adapter>> Rack from host.Stations (station + each replica) }
+  class TrainingFlow { <<existing>> keeps the picked ids for the session · the self check-in sends them · keeps the self CheckInInfo ⇒ DevicesOf applies }
+  class TrainingStationPages { <<existing T1 / T4>> T1 the rack list · T4 the weapon line }
+  class IndicatorIcons { <<existing>> + the replica kinds rifle · pistol · binoculars · rangefinder }
+  FileStationCatalog ..> StationDef
+  FileStationCatalog ..> ReplicaDef
+  EditorTrainingStation ..|> ITrainingStation
+  EditorTrainingStation ..> FileStationCatalog
+  EditorTrainingStation ..> TrainingFlow
+  TrainingStationPages ..> ITrainingStation
+  TrainingStationPages ..> IndicatorIcons
+```
+
+*What the picture shows that the prose hid: the rack reaches the screen through the catalogue the flow ALREADY uses (`host.Stations`), not a second file reader. And the fix is TWO edges: the pick on T1, and the flow KEEPING the self check-in's `CheckInInfo` so the one `DevicesOf` serves both modes.*
+
+```mermaid
+sequenceDiagram
+  participant T1 as T1 page
+  participant A as EditorTrainingStation
+  participant F as TrainingFlow
+  participant S as ITrainingService
+  participant D as deploy server
+  T1->>A: Rack (once, after the station is bound)
+  A-->>T1: [B-V01 binoculars, …, R-V01 rifle, …]
+  T1->>A: LogIn(id, pin, ["R-V01"])
+  A->>F: LogIn(id, pin, replicas) and keep the replicas for the session
+  Note over F: Start
+  F->>S: CheckInAsync(…, Replicas: ["R-V01"], SelfTraining)
+  S-->>F: CheckInInfo (R-V01 resolved, DeviceType 649, Weapon 625)
+  F->>F: _selfCheckInInfo = it
+  F->>D: RequestTraining(…, DevicesOf(_checkIn ?? _selfCheckInInfo))
+  D-->>F: the man, with the rifle device and its weapon in his hands
+```
+
+```mermaid
+graph TD
+  ES[EditorSubsystem] --> A[EditorTrainingStation seat 1]
+  A --> F[TrainingFlow]
+  A --> CAT[host.Stations FileStationCatalog]
+  F --> SV[ITrainingService.CheckInAsync]
+  F --> DS[deploy server RequestTraining]
+  IL[instructor-led check-in]:::same --> F
+  classDef same stroke:#5aa9ff
+```
+
+*Instructor-led check-ins are unchanged: they already carry replicas, and `DevicesOf(_checkIn)` keeps reading them. Only the self path gains an input.*
+
+| # | decision | why |
+|---|---|---|
+| RP-1 | ⭐⭐ **T1 lists the station's rack under the PIN**: one row per replica, with a tick, the kind icon in its colour, the name and the id. **Nothing is ticked by default.** Log in sends the ticked ids. Mockup **T1b** (`mockups/training-rack-pick.svg`, generator `scripts/gen-training-rack-mockup.py`). | stations design `:63`. A default tick would guess which replica is in his hands. 🔒 user approved |
+| RP-2 | ⭐⭐ **the ticks are kept for the session**: every Start's self check-in carries them, and log-out forgets them | the replica is physically at the desk for the session. ⛔ No re-pick per step |
+| RP-3 | ⭐⭐ **the flow keeps the self check-in's `CheckInInfo`**, and the spawn uses `DevicesOf(_checkIn ?? self)` | ONE device path for both modes (ruling 9; E-10) |
+| RP-4 | ⭐ **T4's weapon line**: a picked replica shows its kind icon, name and id, plus *"not connected yet ⇒ the crosshair aims it until the replica is heard"*. None picked shows an amber warning, *"Your weapon: none — tick it on the log-in screen"*. Mockup **T4** in the same file | the original T4 line *"the crosshair (no replica connected)"* is the fallback of a HELD replica (TST-16). ⚠ Its unconditional form in `training-self-training.svg` is superseded by this |
+| RP-5 | ⭐ the rack and the names come through **`host.Stations`**: `StationDef` gains `Rack` and `ReplicaDef` gains `Name`, both filled by `FileStationCatalog` from the rows it reads | ⛔ no second file reader. ⚠ A cross-lane edit of backend's contract, named in the commit |
+| RP-6 | ⭐ the replica kinds get icons in the ONE icon table (`IndicatorIcons`): rifle red, pistol orange, binoculars teal, rangefinder blue | R-4139. The table already holds the area icons |
+
+**Scenarios (R-4277):**
+- `tr-mk-debrief`, `tr-mk-debrief-holes` and `tr-mk-watch-replay` tick R-V01 on T1 (a ui row) and then run the real self path.
+- `tr-station-screens` stays green with nothing ticked. Its T4 expect, if any, reads the none warning.
+- A rail on `DevicesOf` covers the self check-in: a self `CheckInInfo` with R-V01 gives one `DeployDeviceWire` (TkbType 649, Weapon 625).
+
+**✅ AS BUILT `2026-12-02` (ui, task 18; rails `TrainingStationScreensFrameRail.T1b_*` / `T4_WeaponLine_*`, `TheTrainingFlowTests.Flow_SelfRun_*`, `EquipmentRails.TheFileCatalogue_CarriesTheRack_*`; scenarios `tr-mk-debrief`, `-holes`, `tr-mk-watch-replay`):**
+
+| as built | deviation from §19a.3, and why |
+|---|---|
+| contracts (a cross-lane edit of backend's `Hrot.Training.Contracts`): `StationDef.Rack` (`string[]`, never null) and `ReplicaDef.Name` (`string?`), optional trailing parameters, filled by `EquipmentCatalog.ToStationDef` / `ToReplicaDef` from `StationRow.Rack` / `ReplicaRow.Name` | the mapping lives in `Equipment.cs` (where the row → def conversion is), not in `FileStationCatalog` itself |
+| port: `RackItem(Id, Name, Kind)`, `ITrainingStation.Rack` / `Weapon` / `StationId` / `LogIn(id, pin, replicas)` as default interface members; `EditorTrainingStation` builds the rack once per bound station through `TrainingFlow.Catalogue` (= `host.Stations`), skipping inactive or unknown replicas; `Weapon` = the first picked replica | `StationId` is new (the T1 header names the station) |
+| flow: `LogIn(id, pin, replicas)` keeps the ids for the session (`PickedReplicas`), the self check-in sends them, `_selfCheckInInfo` keeps the answer and `DevicesOf(_checkIn ?? _selfCheckInInfo)` serves both modes; log-out clears both | — |
+| T1: under the PIN a header "What you hold — <station>'s rack", the hint, one row per replica (ImGui checkbox `##ts_rack_<id>`, kind icon in its colour, name, id right-aligned; nothing ticked); the Log in button and the "None ticked …" note sit under the last row; T4: the weapon line in its two states; `IndicatorIcons`: `rifle` red · `pistol` orange · `rangefinder` blue (binoculars teal was there); `Fa.Gun` and `Fa.RulerHorizontal` added | the rack column is 380 px wide (the fields stay 280): a name such as "Binoculars 2 (virtual, preset 10x)" and its id must share a row. The rail font draws `—` and `⇒` as `?`; the editor font has them |
+| ⭐ also built (found by the scenarios): a T3 row's ImGui id is `##ts_step_<stepId>` (was `##ts_step<k>`, the row's position — the recommender's order moves rows); a scenario names the row through its child window: `##mt_training_station/##ts_steps/##ts_step_MK-2`; the debrief controller's items sit in `##ts_debrief_body` | the old position ids were silently ignored by every earlier scenario (the default selection hid it) |
 
 ## 20. Round 5 — starting self-training, the debrief per training type, the per-shot record, replay gizmos *(🔒 user, `2026-11-28`)*
 

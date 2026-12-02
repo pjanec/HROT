@@ -2,6 +2,9 @@ using Hrot.Training.Contracts;
 
 namespace Hrot.UI.Common.Panels;
 
+/// <summary>⭐ trainee §19a.3 RP-1 — one replica of the station's rack, as the T1 list and the T4 weapon line show it: its id, display name and kind (<c>rifle</c> · <c>pistol</c> · <c>binoculars</c> · <c>rangefinder</c>, the <see cref="Hrot.UI.Common.Rules.IndicatorIcons"/> name).</summary>
+public sealed record RackItem(string Id, string Name, string Kind);
+
 /// <summary>Where a station's training flow stands, in the screens' own words (the editor adapter maps its <c>TrainingFlowState</c> onto it by name).</summary>
 public enum StationScreenState { Idle, Choosing, Briefing, Loading, WaitingLive, Spawning, Running, Debriefing, Saving, Unloading, OnSite }
 
@@ -43,6 +46,14 @@ public interface ITrainingStation
     ProgressSnapshot? Progress { get; }
 
     string? LogIn(string militaryId, string pin);
+    /// <summary>⭐ RP-1 / RP-2 — log in holding <paramref name="replicas"/> (the rack ids he ticked); the flow keeps them for the session. The 2-argument form is <c>replicas = []</c>.</summary>
+    string? LogIn(string militaryId, string pin, string[] replicas) => LogIn(militaryId, pin);
+    /// <summary>⭐ RP-1 — the station's rack (the replicas normally kept there; inactive or unknown entries skipped), built once per bound station; null when there is no station or no catalogue.</summary>
+    RackItem[]? Rack => null;
+    /// <summary>The bound station's id (the T1 rack header); null when unbound.</summary>
+    string? StationId => null;
+    /// <summary>⭐ RP-4 — the first replica he picked at log-in (T4's weapon line); null when none.</summary>
+    RackItem? Weapon => null;
     string? LogOut();
     string? Choose(string stepId);
     string? Back();

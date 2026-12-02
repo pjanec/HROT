@@ -14,8 +14,7 @@ namespace Hrot.UI.Common.Panels;
 /// </summary>
 public sealed partial class TrainingStationScreens
 {
-    private const int MaxIds = 64;
-    private static readonly string[] TrainIds = MakeIds(Fa.ArrowRight + "  Train##ts_train", 16), RowIds = MakeIds("##ts_step", MaxIds);
+    private static readonly string[] TrainIds = MakeIds(Fa.ArrowRight + "  Train##ts_train", 16);   // ⭐ a T3 row's id is built from its STEP id (##ts_step_<id>, once per offer change): the recommender's order moves rows
     private const string BriefingButtonId = Fa.BookOpen + "  Open briefing##ts_brief", BackButtonId = "Back to areas##ts_back", NoteDefault = "★ recommended: the next step whose unlock you meet, weakest skill first";
     private const float PageW = 680f;
     private static readonly Vector4 Section = new(0.110f, 0.204f, 0.310f, 1f), BarBg = new(0.149f, 0.149f, 0.180f, 1f), Info = new(0.416f, 0.690f, 1f, 1f), Green = new(0.357f, 0.816f, 0.416f, 1f), Dis = new(0.5f, 0.5f, 0.5f, 1f),
@@ -28,7 +27,7 @@ public sealed partial class TrainingStationScreens
     private sealed class CardModel { public string Area = "", Name = "", Glyph = "", Level = "", Ready = "", Next = ""; public uint IconRgb; public float Fill; public uint BarRgb; }
     private sealed class RowModel
     {
-        public bool Header, Recommended, Selectable; public string StepId = "", Text = "", Glyph = "", KindGlyph = "", Kind = "", Title = "", Result = "", ResultGlyph = ""; public uint Rgb, KindRgb, ResultRgb;
+        public bool Header, Recommended, Selectable; public string ItemId = "", StepId = "", Text = "", Glyph = "", KindGlyph = "", Kind = "", Title = "", Result = "", ResultGlyph = ""; public uint Rgb, KindRgb, ResultRgb;
         public StepRef Step = default!;
     }
     private CardModel[] _cards = Array.Empty<CardModel>(); private AreaOverview[]? _cardsFor; private string? _cardsOfferArea; private Offer? _cardsOffer;
@@ -214,7 +213,7 @@ public sealed partial class TrainingStationScreens
             foreach (var r in offer.Recommended) if (r.Step.Step == s.Step.Step && r.Step.Plan == s.Step.Plan) rec = true;
             list.Add(new RowModel
             {
-                StepId = s.Step.Step, Step = s.Step, Title = s.Title, Selectable = open, Recommended = rec,
+                StepId = s.Step.Step, ItemId = "##ts_step_" + s.Step.Step, Step = s.Step, Title = s.Title, Selectable = open, Recommended = rec,
                 KindGlyph = rehearsal ? Fa.ClipboardCheck : Fa.GraduationCap, Kind = rehearsal ? "Rehearsal" : "Training", KindRgb = rehearsal ? 0xF2C033u : 0x5AA9FFu,
                 Result = result, ResultRgb = !open ? 0x808080u : go ? 0x5BD06Au : s.Attempts == 0 ? 0x8A8A96u : 0xC8C8D0u, ResultGlyph = !open ? Fa.Lock : go ? Fa.CircleCheck : "",
             });
@@ -271,7 +270,7 @@ public sealed partial class TrainingStationScreens
         for (int i = 0; i < _rows.Length; i++)
         {
             var r = _rows[i]; var p = RowProbe(n++);
-            p.Header = r.Header; p.StepId = r.StepId; p.Title = r.Title; p.Kind = r.Kind; p.Result = r.Result; p.Recommended = r.Recommended; p.Selectable = r.Selectable; p.Selected = false;
+            p.Header = r.Header; p.StepId = r.StepId; p.ItemId = r.Header ? "" : r.ItemId; p.Title = r.Title; p.Kind = r.Kind; p.Result = r.Result; p.Recommended = r.Recommended; p.Selectable = r.Selectable; p.Selected = false;
             if (r.Header)
             {
                 dl.AddRectFilled(new Vector2(x0 + 16f, ry), new Vector2(x0 + w - 16f, ry + 22f), U32(Section), 2f);
@@ -283,7 +282,7 @@ public sealed partial class TrainingStationScreens
             bool sel = r.StepId == _sel; p.Selected = sel;
             if (r.Recommended) dl.AddRectFilled(new Vector2(x0 + 16f, ry - 2f), new Vector2(x0 + w - 16f, ry + 22f), U32(RecRow), 2f);
             ImGui.SetCursorScreenPos(new Vector2(x0 + 16f, ry - 2f));
-            if (ImGui.Selectable(RowIds[Math.Min(i, MaxIds - 1)], sel, r.Selectable ? ImGuiSelectableFlags.None : ImGuiSelectableFlags.Disabled, new Vector2(w - 32f, 24f))) SelectStep(r.StepId);
+            if (ImGui.Selectable(r.ItemId, sel, r.Selectable ? ImGuiSelectableFlags.None : ImGuiSelectableFlags.Disabled, new Vector2(w - 32f, 24f))) SelectStep(r.StepId);
             if (r.Selectable && ImGui.IsItemHovered() && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)) { SelectStep(r.StepId); OpenBriefing(); }
             p.Rect = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
             Txt_(dl, 11.5f, x0 + 34f, ry + 3f, Dis, r.StepId); Say(r.StepId);

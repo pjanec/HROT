@@ -631,6 +631,12 @@ press **B** (Shift+B back) to bind your view to each device he operates, then cl
 - **The end of a run has ONE owner per station** (`IStationFlow.OnEnded`): a self-training station's own debrief, else the end-of-run summaries as
   before. ▶ ✅ `ThePlayersSummaryOpensAtTheEndTests` unchanged
 
+**The marksmanship debrief, the aim gizmo and the shot replay** *(marksmanship design §5c–§5e, ui — CE-4805 / CE-4807 / CE-4808; trainee §19a.3)*
+- **A self-trainee picks what he holds:** the T1 log-in lists the station's rack (tick · kind icon · name · id, nothing ticked by default); the ticked replicas ride every Start's self check-in and the man spawns with the replica's device and weapon; T4 shows "Your weapon: …" or the amber "none". ▶ ✅ `tr-mk-debrief` (ticks R-V01 and fires ten rounds) · frame rails `T1b_*` / `T4_WeaponLine_*`
+- **The marksmanship debrief (T6 body):** per target points, hits, group and the face's real picture (sharp, 1600 px/m) with the holes numbered at their face x / y, the group circle, Show aim; the indicator table (score · group · … from the saved attempt's measures); a hole's card; ◀ ▶ through targets and shots. ▶ ✅ `tr-mk-debrief` (M-2: 87 points, the table's values = the saved indicators, the states) · ✅ `tr-mk-debrief-holes` (M-1, 15 rounds: every hole within 2 px of its face position, zoomed and whole face)
+- **The aim gizmo:** aim traces and numbered holes in 3-D, coloured before / at / after the shot by the record's own `ShotIndex`; hidden from the trainee during a live run, shown in the review. ▶ ✅ `mk-gizmo-visibility` · ✅ `tr-mk-debrief` (the review shows ten holes)
+- **Watch replay from the debrief:** the whole run, a target's string, or Seek on a shot (its `FiredAt` − 2 s); Back to the debrief returns to the same state. ▶ ✅ `tr-mk-watch-replay` · ✅ `tr-watch-replay`
+
 **The rifle device** *(SD-S7, backend — CE-4783 / CE-4784)*
 - **A trainee's rifle, through the whole chain:** the device has a TRIGGER and a MODE lever (SAFE · SINGLE · AUTO); its view opens in WEAPON mode
   (the mouse aims, LMB is the trigger, P switches to POINT); the man's own brain fires HIS rifle along the device's bore line as a HUMAN shot — no

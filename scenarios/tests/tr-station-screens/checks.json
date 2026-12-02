@@ -41,7 +41,7 @@
       "name": "select N-1",
       "at": 7.0,
       "ui": {
-        "imgui": "##mt_training_station/##ts_step1"
+        "imgui": "##mt_training_station/##ts_steps/##ts_step_N-1"
       }
     },
     {

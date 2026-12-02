@@ -128,6 +128,20 @@ public sealed class EquipmentRails
         Assert.Contains(errors, x => x.Contains(expected, StringComparison.Ordinal));
     }
 
+    /// <summary>⭐ ui (trainee §19a.3 RP-5, a cross-lane edit) — the catalogue's defs carry the T1 picker's list: <c>StationDef.Rack</c> is the row's rack, <c>ReplicaDef.Name</c> the row's name; a station with no rack has an EMPTY (never null) one.
+    /// 🔴 Mutation: <c>ToStationDef</c> not passing <c>s.Rack</c> ⇒ the rack row red.</summary>
+    [Fact]
+    public void TheFileCatalogue_CarriesTheRack_AndTheReplicaNames()
+    {
+        var (st, rp) = Files();
+        var catalog = new FileStationCatalog(new EquipmentCatalog(st, rp), _ => null);
+        Assert.Equal(new[] { "B-V01" }, catalog.Station("desk-07")!.Rack);
+        Assert.Equal("Binoculars (virtual)", catalog.Replica("B-V01")!.Name);
+        Assert.NotNull(catalog.Station("lane-3-pc")!.Rack);
+        Assert.Empty(new StationDef("x", true, "lane", Array.Empty<PositionDef>()).Rack);
+        Assert.Null(new ReplicaDef("R", "rifle", 650, true).Name);
+    }
+
     /// <summary>
     /// ⭐ The PRODUCTION catalogue feeds the REAL service (coordinator's NOTE: "your CE-4730 loader fills IStationCatalog"): the files' rows become the service's
     /// defs and it refuses from them — an unknown station, an inactive one, an unknown replica, an inactive replica (the scenarios tr-checkin-replica-* judge the

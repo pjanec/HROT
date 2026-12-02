@@ -1012,6 +1012,14 @@ namespace Hrot.Editor.Director
         private bool Is(JsonNode? unit, string who)
         {
             if (unit is null) return false;
+            // ⭐ CE-4805 — "trainee:<row>[/weapon|/device:n]" is no NAME: it is the unit the check-in brought, resolved at run time as the field cues resolve it (UnitsNamed); the record's unit is its network id
+            if (TraineeRef.Is(who))
+            {
+                // the row holds the unit's network id, or its NAME when the unit's table names it (ReadRows replaces an id by the name it knows): match either
+                foreach (int member in UnitsNamed(who))
+                    if (Num(unit) is { } uid ? (int)uid == member : _nameOf.TryGetValue(member, out var nm) && string.Equals(nm, unit.ToString(), StringComparison.Ordinal)) return true;
+                return false;
+            }
             string? name = Num(unit) is { } id ? (_nameOf.TryGetValue((int)id, out var n) ? n : null) : unit.ToString();
             if (name == null) return false;
             return who.StartsWith('*') ? name.Contains(who[1..], StringComparison.Ordinal) : string.Equals(name, who, StringComparison.Ordinal);
@@ -1049,6 +1057,8 @@ namespace Hrot.Editor.Director
 
         private void ReadRows()
         {
+            // ⭐ the event rows (shots, blasts, reports) ACCUMULATE over the live run, and a REVIEW restores PAST records: reading the rows while one is up would count them twice. (An IndexOutOfRangeException in QueryCandidateIndex.Build during a review's restore is a SEPARATE engine finding — this guard does not fix it.)
+            if (_w.InReview) return;
             ReadReports();
             foreach (var r in _w.Shots().OfType<JsonObject>())
             {

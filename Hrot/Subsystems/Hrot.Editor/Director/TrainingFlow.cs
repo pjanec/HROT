@@ -86,6 +86,8 @@ namespace Hrot.Editor.Director
         public int SeatDeviceNetId => _seatDevice;
         /// <summary>The service accepted this run's attempt (StartAttempt answered): a verdict will be recorded.</summary>
         public bool AttemptStarted => _attemptStarted;
+        /// <summary>⭐ U-4 — the sim time the station last asked the review to open at (a Watch replay / Seek); the <c>flow(n).review.at</c> cue reads it. Set by the station adapter, cleared when the run ends.</summary>
+        public double? ReviewAt { get; set; }
         /// <summary>⭐ cross-lane one-liner (ui lane, U-4 Watch replay) — the file the node's active recording writes while this run lasts (null = none): the debrief's replay needs it.</summary>
         public string? RecordingFile => _env.RecordingFile?.Invoke() is { Length: > 0 } f ? f : null;
         /// <summary>⭐ cross-lane one-liner (ui lane, U-4) — the run's start on the sim axis (the sim clock when its attempt began): where "from the start" reviews.</summary>
@@ -251,12 +253,15 @@ namespace Hrot.Editor.Director
         }
 
         /// <summary>Self-training (FL-1): the trainee logs in at this station. Null when asked, else why not.</summary>
-        public string? LogIn(string militaryId, string pin)
+        public string? LogIn(string militaryId, string pin) => LogIn(militaryId, pin, null);
+
+        /// <summary>⭐ trainee §19a.3 RP-2 — <paramref name="replicas"/>: the rack replicas he ticked on T1; kept for the session (every Start's self check-in carries them), forgotten at log-out.</summary>
+        public string? LogIn(string militaryId, string pin, string[]? replicas)
         {
             if (State != TrainingFlowState.Idle || _checkIn is not null) return $"the station is {State}" + (_checkIn is not null ? " with a check-in" : "");
             if (_call is not null || _env.Service() is not { } service) return "the training service is not ready";
             CancelWait();
-            _militaryId = militaryId;
+            _militaryId = militaryId; _pickedReplicas = replicas is { Length: > 0 } ? (string[])replicas.Clone() : Array.Empty<string>();
             ListenForCheckIns = false;   // a self-training session is the station's one session (FL-6): the poll resumes at log-out
             return Call(service.LogInAsync(militaryId, pin, Station), r =>
             {
@@ -271,7 +276,7 @@ namespace Hrot.Editor.Director
             if (State != TrainingFlowState.Choosing) return $"the station is {State}";
             if (_call is not null || _env.Service() is not { } service) return "a call is pending";
             var token = _session;
-            void Done() { _session = default; _trainee = ""; _selfCheckIn = null; _selfCheckInAsked = false; Mode = TrainingFlowMode.None; State = TrainingFlowState.Idle; ListenForCheckIns = true; ResetRun(); }
+            void Done() { _session = default; _trainee = ""; _selfCheckIn = null; _selfCheckInInfo = null; _pickedReplicas = Array.Empty<string>(); _selfCheckInAsked = false; Mode = TrainingFlowMode.None; State = TrainingFlowState.Idle; ListenForCheckIns = true; ResetRun(); }
             // his check-in (made for the run) is closed first — that also ends his session; otherwise the log-out does
             return (_selfCheckIn is { } ci ? Call(service.CheckOutAsync(ci, "logged out"), _ => Done()) : Call(service.LogOutAsync(token), _ => Done())) ? null : "a call is pending";
         }
@@ -423,9 +428,9 @@ namespace Hrot.Editor.Director
                     if (!_selfCheckInAsked && _call is null && _env.Service() is { } svc)
                     {
                         _selfCheckInAsked = true;
-                        Call(svc.CheckInAsync(new CheckInRequest($"flow-{Station}-{++_selfRequests}", Station, _militaryId, null, Array.Empty<string>(), null, CheckInMode.SelfTraining)), r =>
+                        Call(svc.CheckInAsync(new CheckInRequest($"flow-{Station}-{++_selfRequests}", Station, _militaryId, null, _pickedReplicas, null, CheckInMode.SelfTraining)), r =>
                         {
-                            if (r.Ok) _selfCheckIn = r.Value!.CheckIn; else FailSpawn("check-in refused: " + r.Refusal!.Message);
+                            if (r.Ok) { _selfCheckIn = r.Value!.CheckIn; _selfCheckInInfo = r.Value; } else FailSpawn("check-in refused: " + r.Refusal!.Message);
                         });
                     }
                     return;
@@ -438,11 +443,11 @@ namespace Hrot.Editor.Director
                 {
                     var cabinDef = _env.Host()?.Stations.Station(_checkIn.Station);
                     int vehicleSpawn = cabinDef?.Vehicle?.Spawn is { } spawns && spawns.TryGetValue(_scenarioPath, out var key) ? NetOfRefKey(key) : 0;
-                    if (!sf.RequestCabin(side, roleNet, _trainee, _checkIn.CheckIn, _checkIn.Station, position.VehicleSeat, cabinDef?.Vehicle?.Type ?? 0, vehicleSpawn, DevicesOf(_checkIn)))
+                    if (!sf.RequestCabin(side, roleNet, _trainee, _checkIn.CheckIn, _checkIn.Station, position.VehicleSeat, cabinDef?.Vehicle?.Type ?? 0, vehicleSpawn, DevicesOf(_checkIn ?? _selfCheckInInfo)))
                     { FailSpawn("the deploy flow refused the cabin request"); return; }
                     _requested = true; return;
                 }
-                if (!sf.RequestTraining(side, roleNet, pointNet, _trainee, _checkIn?.CheckIn ?? CheckInOfSelf(), DevicesOf(_checkIn))) { FailSpawn("the deploy flow refused the request"); return; }
+                if (!sf.RequestTraining(side, roleNet, pointNet, _trainee, _checkIn?.CheckIn ?? CheckInOfSelf(), DevicesOf(_checkIn ?? _selfCheckInInfo))) { FailSpawn("the deploy flow refused the request"); return; }
                 _requested = true; return;
             }
             if (sf.State is DeployFlowState.Requesting or DeployFlowState.TakingControl) _sawRequesting = true;
@@ -470,6 +475,12 @@ namespace Hrot.Editor.Director
         }
 
         private string CheckInOfSelf() => _selfCheckIn ?? "";
+        /// <summary>⭐ RP-3 — the self check-in's answer (its replicas RESOLVED): one <see cref="DevicesOf"/> serves both modes.</summary>
+        private CheckInInfo? _selfCheckInInfo; private string[] _pickedReplicas = Array.Empty<string>();
+        /// <summary>The rack replicas picked at log-in (RP-2), for the station's T4 weapon line.</summary>
+        public IReadOnlyList<string> PickedReplicas => _pickedReplicas;
+        /// <summary>The service's station / replica catalogue the flow already uses (the T1 rack list reads it); null before the host is up.</summary>
+        public Hrot.Training.IStationCatalog? Catalogue => _env.Host()?.Stations;
         private string? _selfCheckIn; private bool _selfCheckInAsked; private string _militaryId = ""; private int _selfRequests;
 
         private bool TryFindSpawn(out ForceId side, out int roleNet, out int pointNet, out string why)
@@ -704,7 +715,7 @@ namespace Hrot.Editor.Director
             _runId = ""; _attemptId = ""; _manNet = 0; _devices = Array.Empty<int>(); _seatDevice = 0; _replicaSaid = Array.Empty<byte>(); _giveUp = false; _wasPlaying = false; _requested = false; _sawRequesting = false; _attemptStarted = false;
             if (!keepStep && Mode != TrainingFlowMode.InstructorLed) { _step = null; _briefing = null; _scenarioPath = ""; _content = null; }
             Verdict = null; _draft = null; _siteNet = 0; _sawDead = false; _respawning = false;
-            Preview = null; _previewTask = null; _previewAsked = false;
+            Preview = null; _previewTask = null; _previewAsked = false; ReviewAt = null;
         }
 
         public void Dispose()

@@ -26,6 +26,8 @@ public sealed class DebriefProbe
     public TargetProbe[] Targets = Array.Empty<TargetProbe>();
     /// <summary>The target whose view is up (−1 outside a target view).</summary>
     public int Current = -1;
+    /// <summary>The indicator table's rows as last drawn in the Overview (U2-7): the row's rectangle, for a rail / frame check.</summary>
+    public (Vector2 Min, Vector2 Max)[] IndicatorRows = Array.Empty<(Vector2, Vector2)>();
 }
 
 /// <summary>
@@ -76,6 +78,7 @@ public sealed class MarksmanshipDebriefController : IDebriefController
     // texts, built once
     private string _headPts = "", _headHits = "", _headRounds = "", _none = "No round was recorded at a target in this run.";
     private string[] _rowName = Array.Empty<string>(), _rowHits = Array.Empty<string>(), _rowPts = Array.Empty<string>(), _rowId = Array.Empty<string>(), _stripId = Array.Empty<string>();
+    private string[] _holeId = Array.Empty<string>();
     private string[] _tvHead = Array.Empty<string>(), _tvFoot = Array.Empty<string>();
     private string _cardTitle = "", _cardZone = "", _cardScore = "", _cardReaction = "", _cardSteady = "";
 
@@ -91,11 +94,15 @@ public sealed class MarksmanshipDebriefController : IDebriefController
     {
         _model = Build(run);
         _runStart = run.RunStartSim;
-        _view = View.Overview; _target = 0; _shot = 0; _replay = null; _begun = true;
+        _view = View.Overview; _target = 0; _shot = 0; _replay = null; _seekShotAt = null; _begun = true;
         var t = _model.Targets; int n = t.Count;
         _headPts = Inv($"{_model.Points} points"); _headHits = Inv($"{_model.Hits} hits"); _headRounds = Inv($"of {_model.Rounds} rounds");
         _rowName = new string[n]; _rowHits = new string[n]; _rowPts = new string[n]; _rowId = new string[n]; _stripId = new string[n]; _tvHead = new string[n]; _tvFoot = new string[n];
         Probe.Targets = new DebriefProbe.TargetProbe[n];
+        int maxShots = 0; for (int i = 0; i < n; i++) maxShots = Math.Max(maxShots, t[i].Rounds);
+        _holeId = new string[maxShots]; for (int k = 0; k < maxShots; k++) _holeId[k] = Inv($"##mk_hole{k}");
+        int ni = _model.Indicators.Count;
+        Probe.IndicatorRows = new (Vector2, Vector2)[ni];
         for (int i = 0; i < n; i++)
         {
             var x = t[i];
@@ -111,7 +118,25 @@ public sealed class MarksmanshipDebriefController : IDebriefController
     private static string Inv(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
     private static string Side(float mm, string plus, string minus) => Inv($"{MathF.Abs(mm):0} mm {(mm >= 0f ? plus : minus)}");
 
-    public DebriefSummary Summary() => _begun ? _model.Summarise(StateName()) : DebriefSummary.None;
+    public DebriefSummary Summary()
+    {
+        if (!_begun) return DebriefSummary.None;
+        var sum = _model.Summarise(StateName());
+        for (int i = 0; i < sum.Targets.Length && i < Probe.Targets.Length; i++)
+        {
+            var tp = Probe.Targets[i]; var t = _model.Targets[i];
+            if (tp.PixelsPerMetre <= 0f || t.Face is not { } face) continue;
+            float worst = 0f; var (p0, p1) = tp.FaceRect;
+            for (int k = 0; k < t.Shots.Count; k++)
+            {
+                // the INDEPENDENT mapping: the face's own rectangle, its centre the face's origin, x right, y up
+                float ex = p0.X + (t.Shots[k].XMm * 0.001f / face.Width + 0.5f) * (p1.X - p0.X), ey = p0.Y + (0.5f - t.Shots[k].YMm * 0.001f / face.Height) * (p1.Y - p0.Y);
+                worst = MathF.Max(worst, MathF.Max(MathF.Abs(tp.HolePx[k].X - ex), MathF.Abs(tp.HolePx[k].Y - ey)));
+            }
+            sum.Targets[i] = sum.Targets[i] with { HoleErrorPx = worst, Zoomed = tp.Zoomed };
+        }
+        return _seekShotAt is { } ssa ? sum with { SeekShotAt = ssa } : sum;
+    }
     private string StateName() => _view switch { View.Overview => "overview", View.TargetView => "targetView", _ => "shotCard" };
 
     public double? TakeReplay() { var r = _replay; _replay = null; return r; }
@@ -144,7 +169,8 @@ public sealed class MarksmanshipDebriefController : IDebriefController
     /// <summary>"Watch this string": the target's first shot − 2 s.</summary>
     public void WatchString() { if (_target < _model.Targets.Count && _model.Targets[_target].Rounds > 0) _replay = Lead(_model.Targets[_target].FirstFiredAt); }
     /// <summary>"Seek to this shot": its FiredAt − 2 s.</summary>
-    public void SeekShot() { if (_view == View.ShotCard) _replay = Lead(_model.Targets[_target].Shots[_shot].FiredAt); }
+    public void SeekShot() { if (_view == View.ShotCard) { _seekShotAt = _model.Targets[_target].Shots[_shot].FiredAt; _replay = Lead(_seekShotAt.Value); } }
+    private double? _seekShotAt;
     private double Lead(double at) => Math.Max(_runStart, at - LeadSeconds);
     private void Sync() { Probe.State = StateName(); Probe.Current = _view == View.Overview ? -1 : _target; }
 
@@ -178,8 +204,28 @@ public sealed class MarksmanshipDebriefController : IDebriefController
             dl.AddText(font, 13f, o + new Vector2(colHits, ry + 3f), White, _rowHits[i]);
             dl.AddText(font, 13f, o + new Vector2(colPts, ry + 3f), White, _rowPts[i]);
         }
+        // ⭐ U2-7 — the indicator table: icon (the colour of its meaning) · name · the value in its unit · the bar (T6's right half)
+        float iy = y + n * 22f + 8f;
+        var inds = _model.Indicators;
+        if (inds.Count > 0)
+        {
+            dl.AddText(font, 11.5f, o + new Vector2(8f, iy), Sub, "Indicator"); iy += 18f;
+            float barX = size.X * 0.55f, barW = size.X * 0.30f;
+            for (int i = 0; i < inds.Count; i++)
+            {
+                var d = inds[i]; float ry = iy + i * 20f;
+                dl.AddText(font, 13f, o + new Vector2(8f, ry), FromRgb(d.IconRgb), d.Glyph);
+                dl.AddText(font, 13f, o + new Vector2(8f + IconW, ry), White, d.Name);
+                dl.AddText(font, 13f, o + new Vector2(size.X * 0.40f, ry), White, d.ValueText);
+                var b0 = o + new Vector2(barX, ry + 3f); var b1 = b0 + new Vector2(barW, 10f);
+                dl.AddRectFilled(b0, b1, Line, 3f);
+                if (d.Fill > 0f) dl.AddRectFilled(b0, new Vector2(b0.X + barW * d.Fill, b1.Y), FromRgb(d.BarRgb), 3f);
+                Probe.IndicatorRows[i] = (o + new Vector2(0f, ry), o + new Vector2(size.X, ry + 18f));
+            }
+            iy += inds.Count * 20f;
+        }
         // the target strip: each face as a small picture (a click opens its view)
-        float sy = y + n * 22f + 14f, sx = 8f, h = MathF.Min(64f, MathF.Max(0f, size.Y - sy - 6f));
+        float sy = MathF.Max(y + n * 22f + 14f, iy + 6f), sx = 8f, h = MathF.Min(64f, MathF.Max(0f, size.Y - sy - 6f));
         if (h < 16f) return;
         for (int i = 0; i < n; i++)
         {
@@ -287,6 +333,10 @@ public sealed class MarksmanshipDebriefController : IDebriefController
             dl.AddCircleFilled(h, r, Ink); dl.AddCircle(h, r, ring, 0, 1.5f);
             dl.AddText(font, 12f, h + new Vector2(r + 2f, -r - 10f), _view == View.ShotCard && k == _shot ? AtShot : White, Numbers[Math.Min(sh.Number, 99)]);   // the shot the card is about is amber
             if (click && Vector2.DistanceSquared(mouse, h) <= (r + 4f) * (r + 4f)) clicked = k;
+            if (h.X >= aMin.X && h.X <= aMax.X && h.Y >= aMin.Y && h.Y <= aMax.Y)   // ⭐ also an ITEM, so a scenario's ui row can open the shot's card by its id (##mk_hole<k>)
+            {
+                ImGui.SetCursorScreenPos(h - new Vector2(r + 4f)); if (ImGui.InvisibleButton(_holeId[k], new Vector2(2f * (r + 4f)))) clicked = k;
+            }
         }
         dl.PopClipRect();
         dl.AddText(font, 12f, o + new Vector2(4f, size.Y - 18f), Sub, _tvFoot[_target]);
@@ -306,7 +356,7 @@ public sealed class MarksmanshipDebriefController : IDebriefController
     {
         int pts = sh.TracePoints;
         if (pts < 2) return;
-        int shot = pts <= 8 ? pts - 1 : 7;   // the gizmo's rule: 7 history samples, then the shot
+        int shot = Math.Min(sh.ShotPoint, pts - 1);   // the record's own start-line index, as the gizmo reads it
         var prev = c + new Vector2(sh.TraceMm[0] * 0.001f * s, -sh.TraceMm[1] * 0.001f * s);
         for (int k = 1; k < pts; k++)
         {

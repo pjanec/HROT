@@ -1,0 +1,598 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Marksmanship_Training.md section 5e (U-2) / 5d (U-3) - tr-mk-debrief. Windowed (ui rows), no live: the SELF path (trainee 19a.3) - the id typed, R-V01 ticked on T1, Train marksmanship, the step, Open briefing, Start; the ten rounds are fired by the test aim of mk-kd-100 (same values, shifted to the run); the run ends on its own trigger; T6 shows the marksmanship debrief.",
+  "windowed": true,
+  "runFor": 89.05,
+  "do": [
+    {
+      "name": "bind",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "type the id",
+      "at": 1.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_id",
+        "type": "DEV-001"
+      }
+    },
+    {
+      "name": "tick the rifle",
+      "at": 1.3,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_rack_R-V01"
+      }
+    },
+    {
+      "name": "log in",
+      "at": 1.6,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_pin",
+        "type": "000000",
+        "enter": true
+      }
+    },
+    {
+      "name": "train",
+      "at": 4.0,
+      "ui": {
+        "imgui": "##mt_training_station/  Train##ts_train1"
+      }
+    },
+    {
+      "name": "select the step",
+      "at": 7.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_steps/##ts_step_MK-2"
+      }
+    },
+    {
+      "name": "open briefing",
+      "at": 10.0,
+      "ui": {
+        "imgui": "##mt_training_station/  Open briefing##ts_brief"
+      }
+    },
+    {
+      "name": "start",
+      "at": 14.0,
+      "ui": {
+        "imgui": "##mt_training_station/  Start##ts_start"
+      }
+    },
+    {
+      "name": "viewed",
+      "at": 18.0,
+      "view": {
+        "station": 1,
+        "source": "trainee:flow(1)/device:1"
+      }
+    },
+    {
+      "name": "single",
+      "at": 19.0,
+      "control": {
+        "station": 1,
+        "press": "MODE"
+      }
+    },
+    {
+      "name": "aim 1",
+      "at": 20.5,
+      "control": {
+        "station": 1,
+        "aim": [
+          180.0,
+          100.0,
+          0.9975
+        ]
+      }
+    },
+    {
+      "name": "press 1",
+      "at": 21.55,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 2",
+      "at": 22.0,
+      "control": {
+        "station": 1,
+        "aim": [
+          180.0,
+          99.98,
+          1.0175
+        ]
+      }
+    },
+    {
+      "name": "press 2",
+      "at": 23.05,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 3",
+      "at": 23.5,
+      "control": {
+        "station": 1,
+        "aim": [
+          180.0,
+          100.03,
+          1.0075
+        ]
+      }
+    },
+    {
+      "name": "press 3",
+      "at": 24.55,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 4",
+      "at": 25.0,
+      "control": {
+        "station": 1,
+        "aim": [
+          180.0,
+          99.93,
+          0.9975
+        ]
+      }
+    },
+    {
+      "name": "press 4",
+      "at": 26.05,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 5",
+      "at": 26.5,
+      "control": {
+        "station": 1,
+        "aim": [
+          180.0,
+          100.0,
+          0.9175
+        ]
+      }
+    },
+    {
+      "name": "press 5",
+      "at": 27.55,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 6",
+      "at": 28.0,
+      "control": {
+        "station": 1,
+        "aim": [
+          180.0,
+          100.06,
+          1.0575
+        ]
+      }
+    },
+    {
+      "name": "press 6",
+      "at": 29.05,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 7",
+      "at": 29.5,
+      "control": {
+        "station": 1,
+        "aim": [
+          180.0,
+          99.88,
+          0.9975
+        ]
+      }
+    },
+    {
+      "name": "press 7",
+      "at": 30.55,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 8",
+      "at": 31.0,
+      "control": {
+        "station": 1,
+        "aim": [
+          180.0,
+          100.1,
+          0.9075
+        ]
+      }
+    },
+    {
+      "name": "press 8",
+      "at": 32.05,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 9",
+      "at": 32.5,
+      "control": {
+        "station": 1,
+        "aim": [
+          180.0,
+          100.0,
+          0.8275
+        ]
+      }
+    },
+    {
+      "name": "press 9",
+      "at": 33.55,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 10",
+      "at": 34.0,
+      "control": {
+        "station": 1,
+        "aim": [
+          180.0,
+          99.82,
+          0.9975
+        ]
+      }
+    },
+    {
+      "name": "press 10",
+      "at": 35.05,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "open the target",
+      "at": 40.05,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_debrief_body/##mk_row0"
+      }
+    },
+    {
+      "name": "open shot 3",
+      "at": 42.05,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_debrief_body/##mk_hole2"
+      }
+    },
+    {
+      "name": "next shot",
+      "at": 44.05,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_debrief_body/>##mk_nshot"
+      }
+    },
+    {
+      "name": "previous shot",
+      "at": 46.05,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_debrief_body/<##mk_pshot"
+      }
+    },
+    {
+      "name": "close the card",
+      "at": 48.05,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_debrief_body/Close##mk_close"
+      }
+    },
+    {
+      "name": "back to the overview",
+      "at": 50.05,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_debrief_body/Overview##mk_ovw"
+      }
+    },
+    {
+      "name": "watch replay",
+      "at": 53.05,
+      "ui": {
+        "imgui": "##mt_training_station/  Watch replay##ts_replay"
+      }
+    },
+    {
+      "name": "back to the debrief",
+      "after": "watch replay",
+      "frames": 120,
+      "ui": {
+        "imgui": "##mt_training_station_review/  Back to the debrief##ts_backdebrief"
+      }
+    },
+    {
+      "name": "close",
+      "at": 79.05,
+      "training": {
+        "closeDebrief": true
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "he runs the step",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "running",
+      "after": "start+2",
+      "before": "press 10+1"
+    },
+    {
+      "name": "ten rounds were fired",
+      "on": "shot",
+      "n": 10,
+      "where": {
+        "zone": [
+          "!=",
+          null
+        ]
+      },
+      "after": "start"
+    },
+    {
+      "name": "by his weapon",
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 10,
+      "after": "start"
+    },
+    {
+      "name": "the debrief is up in the overview",
+      "on": "training",
+      "path": "flow(1).debrief.state",
+      "op": "==",
+      "value": "overview",
+      "after": "press 10+3",
+      "before": "open the target"
+    },
+    {
+      "name": "one target",
+      "on": "training",
+      "path": "flow(1).debrief.targets",
+      "op": "==",
+      "value": 1,
+      "after": "press 10+3",
+      "before": "open the target"
+    },
+    {
+      "name": "ten rounds",
+      "on": "training",
+      "path": "flow(1).debrief.rounds",
+      "op": "==",
+      "value": 10,
+      "after": "press 10+3",
+      "before": "open the target"
+    },
+    {
+      "name": "87 points",
+      "on": "training",
+      "path": "flow(1).debrief.points",
+      "op": "==",
+      "value": 87,
+      "after": "press 10+3",
+      "before": "open the target"
+    },
+    {
+      "name": "target 1: points",
+      "on": "training",
+      "path": "flow(1).debrief.target(1).points",
+      "op": "==",
+      "value": 87,
+      "after": "press 10+3",
+      "before": "open the target"
+    },
+    {
+      "name": "target 1: ten holes",
+      "on": "training",
+      "path": "flow(1).debrief.target(1).holes",
+      "op": "==",
+      "value": 10,
+      "after": "press 10+3",
+      "before": "open the target"
+    },
+    {
+      "name": "the table shows the score indicator",
+      "on": "training",
+      "path": "flow(1).debrief.indicator(score).value",
+      "op": "==",
+      "value": 87,
+      "after": "press 10+3",
+      "before": "open the target"
+    },
+    {
+      "name": "the table shows the group indicator (lower)",
+      "on": "training",
+      "path": "flow(1).debrief.indicator(group).value",
+      "op": ">=",
+      "value": 291,
+      "after": "press 10+3",
+      "before": "open the target"
+    },
+    {
+      "name": "the table shows the group indicator (upper)",
+      "on": "training",
+      "path": "flow(1).debrief.indicator(group).value",
+      "op": "<=",
+      "value": 297,
+      "after": "press 10+3",
+      "before": "open the target"
+    },
+    {
+      "name": "the group shown on the target is the same extreme spread (lower)",
+      "on": "training",
+      "path": "flow(1).debrief.target(1).group",
+      "op": ">=",
+      "value": 291,
+      "after": "press 10+3",
+      "before": "open the target"
+    },
+    {
+      "name": "the group shown on the target is the same extreme spread (upper)",
+      "on": "training",
+      "path": "flow(1).debrief.target(1).group",
+      "op": "<=",
+      "value": 297,
+      "after": "press 10+3",
+      "before": "open the target"
+    },
+    {
+      "name": "the attempt is M-2's",
+      "on": "training",
+      "path": "lastAttempt.step",
+      "op": "==",
+      "value": "MK-2",
+      "atEnd": true
+    },
+    {
+      "name": "target 1's points are the saved score",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).lastAttempt.indicator(score).value",
+      "op": "==",
+      "value": 87,
+      "atEnd": true
+    },
+    {
+      "name": "the saved group is the extreme spread",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).lastAttempt.indicator(group).value",
+      "op": ">=",
+      "value": 291,
+      "atEnd": true
+    },
+    {
+      "name": "the saved group is the extreme spread (upper)",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).lastAttempt.indicator(group).value",
+      "op": "<=",
+      "value": 297,
+      "atEnd": true
+    },
+    {
+      "name": "the saved rounds",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).lastAttempt.indicator(rounds).value",
+      "op": "==",
+      "value": 10,
+      "atEnd": true
+    },
+    {
+      "name": "the target view opens",
+      "on": "training",
+      "path": "flow(1).debrief.state",
+      "op": "==",
+      "value": "targetView",
+      "after": "open the target+1",
+      "before": "open shot 3"
+    },
+    {
+      "name": "a hole opens its card",
+      "on": "training",
+      "path": "flow(1).debrief.state",
+      "op": "==",
+      "value": "shotCard",
+      "after": "open shot 3+1",
+      "before": "close the card"
+    },
+    {
+      "name": "close returns to the target view",
+      "on": "training",
+      "path": "flow(1).debrief.state",
+      "op": "==",
+      "value": "targetView",
+      "after": "close the card+1",
+      "before": "back to the overview"
+    },
+    {
+      "name": "Overview returns to the overview",
+      "on": "training",
+      "path": "flow(1).debrief.state",
+      "op": "==",
+      "value": "overview",
+      "after": "back to the overview+1",
+      "before": "watch replay"
+    },
+    {
+      "name": "Watch replay opens the review",
+      "on": "training",
+      "path": "flow(1).review",
+      "op": "==",
+      "value": true
+    },
+    {
+      "name": "the review shows the ten holes",
+      "on": "gizmo",
+      "path": "TrainingAim.Sphere",
+      "count": [
+        "==",
+        10
+      ],
+      "inReview": true
+    },
+    {
+      "name": "the layer is on in the review",
+      "on": "gizmo",
+      "path": "TrainingAim.active",
+      "count": [
+        "==",
+        1
+      ],
+      "inReview": true
+    },
+    {
+      "name": "back from the review: the same debrief state",
+      "on": "training",
+      "path": "flow(1).debrief.state",
+      "op": "==",
+      "value": "overview",
+      "after": "back to the debrief+3",
+      "before": "close"
+    },
+    {
+      "name": "the flow is back at the step list",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "choosing",
+      "atEnd": true
+    }
+  ]
+}

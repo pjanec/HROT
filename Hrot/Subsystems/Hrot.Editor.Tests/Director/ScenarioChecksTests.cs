@@ -1291,6 +1291,22 @@ public sealed class ScenarioChecksTests
         Assert.Equal(-1, Hrot.Editor.Director.TraineeRef.DeviceOf("trainee:ci/device:x"));
     }
 
+    /// <summary>⭐ CE-4805 (the by-grammar gap, backend NOTE H-3) — a shot cue's <c>by</c> takes the trainee forms the field cues take (<c>trainee:&lt;row&gt;</c>, <c>/weapon</c>, <c>trainee:flow(n)</c>): they parse, and name no unit of the scenario's cast.</summary>
+    [Fact]
+    public void ShotCue_By_TakesATraineeRef()
+    {
+        var c = Parse("""
+            { "runFor": 10,
+              "do": [{"name": "ci-a", "at": 1, "training": {"checkIn": {"station": "lane-3", "trainee": {"militaryId": "DEV-001"}}}}],
+              "expect": [{"name": "ten", "on": "shot", "by": "trainee:ci-a/weapon", "n": 10, "where": {"zone": ["!=", null]}},
+                         {"name": "flow", "on": "shot", "by": "trainee:flow(1)/weapon", "n": 3}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        Assert.DoesNotContain("trainee:ci-a/weapon", c.Names());
+        Assert.DoesNotContain("trainee:flow(1)/weapon", c.Names());
+        Assert.Equal("trainee:flow(1)/weapon", c.Expect[1].Cue.Spec.By);
+    }
+
     /// <summary>
     /// ⭐ TG-5 — every verify run gets a FRESH training host: a temp copy of the NAS training tree (definitions and the DEV roster — never an attempt, an event or a
     /// real trainee), a fresh service, the clock FROZEN at 2026-01-01T00:00:00Z; a second run sees no check-in of the first and the clock reads the fixed start; the
@@ -1576,6 +1592,8 @@ public sealed class ScenarioChecksTests
         public string? ResumePlan(int networkId) { Calls.Add($"resume {networkId}"); return null; }
         // ⭐ CE-1996 / TI-4 — a host with a window takes ui rows (recorded); without one, the interface's default refuses them
         public bool HasWindow;
+        /// <summary>⭐ a review is up (the book reads no rows then).</summary>
+        public bool InReviewValue; public bool InReview => InReviewValue;
         public string? Ui(UiAction ui, int? unit)
         {
             if (!HasWindow) return ((IVerifyWorld)new NoWindowWorld()).Ui(ui, unit);
@@ -1621,6 +1639,29 @@ public sealed class ScenarioChecksTests
                 ["seq"] = seq, ["firedAt"] = firedAt, ["shooter"] = shooter, ["target"] = target, ["penetration"] = penetration,
                 ["outcome"] = hit is null ? "Miss" : "Hit", ["hit"] = hit,
             });
+    }
+
+    /// <summary>⭐ U-4 — the rows (shots, blasts, reports) ACCUMULATE over the live run and a review restores PAST records: the book reads no rows while a review is up, so a round is never counted twice.
+    /// 🔴 Red-proof: the <c>InReview</c> guard dropped from <c>ReadRows</c> ⇒ the in-review shot is counted ⇒ red.</summary>
+    [Fact]
+    public void Book_ReadsNoRowsWhileAReviewIsUp()
+    {
+        var checks = Parse("""{"runFor":10,"expect":[{"name":"two rounds","on":"shot","n":2}]}""", out var problems);
+        Assert.Empty(problems);
+        bool Holds(bool inReview)
+        {
+            var w = new FakeWorld();
+            var book = new ConditionBook(checks, w, t0: 100.0);
+            book.Observe(0.0);
+            w.Shot(1, 101.0, 1, null, 5);
+            book.Observe(1.5);                                   // live: one round read
+            w.InReviewValue = inReview; w.Shot(2, 101.5, 1, null, 5);
+            book.Observe(2.0);                                   // the second round: read live, NOT read in a review
+            book.Finish(3);
+            return book.Verdicts().Single().Ok;
+        }
+        Assert.True(Holds(false), "control: live, both rounds are read");
+        Assert.False(Holds(true), "a row that appears while a review is up is not counted");
     }
 
     /// <summary>
