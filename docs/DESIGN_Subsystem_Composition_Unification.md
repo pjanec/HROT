@@ -1,5 +1,7 @@
 <!--STATUS
 state: LIVE
+related-designs:
+  - designs/training/DESIGN_Trainee_Training_And_Assessment.md — §19a.6 (CE-4815, `2026-12-02`): ONE TrainingComposition for the editor and CGF + ONE TrainingStationBundle (IUiBundle) — training joining this doc's node / UI seams; its as-built lands here as §4.1ah
 ⭐ NEW 2026-11-06: §4.1ag (CE-4270) — A HOST IS DATA (HostDescription rows; the fused server its first new row): READY-TO-BUILD, approved (R-3077, D4/D5 amended).
 build-state: phase 0 is BUILT (§5, as-built §5.6–§5.9).
   ✅✅ NEW 2026-09-04: §4.1m — ROLE-COMPOSITION **B1 IS BUILT** ([SingleInstance] + the scheduler guard +
