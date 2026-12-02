@@ -46,7 +46,7 @@ Components **9 `AimHistory` · 10 `ScoringTarget` · 11 `AimedShot` · 12 `Targe
 ## 4. Findings and open points
 | | |
 |---|---|
-| ⏸ **for the user** | `AimHistory` is RECORDED (T-32 said not): without it a review's return differs for a second of traces. Lean: keep (§16) |
+| ✅ ruled R-3123 | `AimHistory` stays RECORDED (amends T-32) — the user: only live trainees' rifle devices carry it |
 | H-2 note | a pop-up's `Rise[i]` counts from the mechanism's FIRST TICK — the course writes its schedule relative to when it writes it (§17) |
 | CE-3514 | `dv-rifle-window` (windowed) fails 4 of 6 at base — the windowed path became wall-clock sensitive again since the rifle report |
 | B-5 | `FpsZoom.PlatformOf` slot 0 now follows the man's PRIMARY weapon (a §22 trainee sights his carried weapon); the projectors run on every host (R4-4 not possible) |

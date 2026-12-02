@@ -16,4 +16,4 @@ Hand-over H-1 of [HANDOFF_Coordinator_To_Backend_Marksmanship_Core.md](HANDOFF_C
 
 - **coordinator — the measures (CE-4800)**: read `AimedShot` entities only (T-77): `TargetScore`, `Dispersion`, `MissBias`, `ReactionTime` (B-4 adds `ReactionTime` / `Exposure` to the record).
 - **ui — the debrief, the holes and the gizmo (CE-4805…CE-4807)**: holes = `AimedShot.FaceX/FaceY` on the face (T-75), the trace = `Trace[]` with `OffFace` (T-79); the face's geometry = `ScoringFaceDto` (`Width`, `Height`, `FaceCentreZ`, `Depth`, zones).
-- ⚠ Open, put to the user: `AimHistory` is recorded (a deviation from T-32), §16 AS BUILT.
+- ✅ `AimHistory` is recorded — ruled R-3123 (amends T-32).

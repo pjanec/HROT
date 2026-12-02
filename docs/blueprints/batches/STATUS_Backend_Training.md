@@ -17,7 +17,7 @@ related-designs:
 >
 > ⭐⭐ **EARLIER WORK (user, `2026-11-30`): [`HANDOFF_Coordinator_To_Backend_Rifle_Device.md`](HANDOFF_Coordinator_To_Backend_Rifle_Device.md)** — the RIFLE DEVICE, R-1 → R-2 → R-3 (CE-4783…CE-4785). The training
 > handoff below is DONE but for its blocked rows (CE-4751 / SD-S8). A wake-up continues the RIFLE queue:
-> - ✅ **DONE `2026-12-02` — [HANDOFF_Coordinator_To_Backend_Marksmanship_Core.md](HANDOFF_Coordinator_To_Backend_Marksmanship_Core.md)**: B-1…B-5 (CE-4801, 4798, 4799, 4802, 4786) built and reviewed — [REPORT](REPORT_Backend_Marksmanship_Core.md). ⏳ `mk-field-fire` waits for H-2 (CE-4803, coordinator). ⏸ **For the user:** `AimHistory` recorded (lean keep). CE-4751 (the cabin's shared view) is now unblocked. Coordinator merged at `f9d84a9d2`. Next: nothing queued — waits for a handoff.
+> - ✅ **DONE `2026-12-02` — [HANDOFF_Coordinator_To_Backend_Marksmanship_Core.md](HANDOFF_Coordinator_To_Backend_Marksmanship_Core.md)**: B-1…B-5 (CE-4801, 4798, 4799, 4802, 4786) built and reviewed — [REPORT](REPORT_Backend_Marksmanship_Core.md). ⏳ `mk-field-fire` waits for H-2 (CE-4803, coordinator). ✅ `AimHistory` recorded — ruled R-3123. CE-4751 (the cabin's shared view) is now unblocked. Coordinator merged at `f9d84a9d2`. Next: nothing queued — waits for a handoff.
 > - ✅ R-1 step 0 — the weapon-mode mockup `mockups/devices-hud-rifle.svg` (panels 33–36), `df75f7755`.
 > - ✅ **R-1 DONE** (CE-4783) — `ab3b44daf`, `650fb222b`, `0b3060499` + this push. Gates: `dv-rifle-crosshair` PASS serial and under `HROT_PARALLEL_SIM=1
 >   HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`; golden SAME at 1 / 4 / 8 threads with `HROT_PARALLEL_SIM=1` (⚠ replaces `stepped-hash.py`, which cannot exercise a rifle: it
