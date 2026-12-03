@@ -257,6 +257,19 @@ namespace Hrot.Editor.Director
             }
         }
         public string? LogOut() => Verb("training station: log out", f => f.LogOut());
+
+        /// <summary>⭐ CE-4814 ST-6 (§19a.5) — closes the station (seat <c>n</c>: its flow and seat disposed, its gate binding dropped) so the Start surface shows. Refused while a run is active; posted to the sim thread when staged, like the verbs.</summary>
+        public string? CloseStation()
+        {
+            if (Flow is not { } f) return null;   // already closed
+            if (f.State is TrainingFlowState.Loading or TrainingFlowState.WaitingLive or TrainingFlowState.Spawning or TrainingFlowState.Running or TrainingFlowState.Saving or TrainingFlowState.Debriefing
+                or TrainingFlowState.Unloading or TrainingFlowState.OnSite)
+                return "a run is active: finish it before closing the station";
+            int n = _n;
+            if (_post is null) _seats.Close(n); else _post("training station: close", () => _seats.Close(n));
+            return null;
+        }
+
         public string? Choose(string stepId) => Verb("training station: choose", f => f.Choose(stepId));
         public string? Back() => Verb("training station: back", f => f.Back());
         public string? Start() => Verb("training station: start", f => f.Start());

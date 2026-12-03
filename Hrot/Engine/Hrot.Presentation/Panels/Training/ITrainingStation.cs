@@ -55,6 +55,8 @@ public interface ITrainingStation
     /// <summary>⭐ RP-4 — the first replica he picked at log-in (T4's weapon line); null when none.</summary>
     RackItem? Weapon => null;
     string? LogOut();
+    /// <summary>⭐ CE-4814 ST-6 (§19a.5) — closes the station: the seat's flow goes, the page stops drawing and the host's Start surface shows. Null when accepted, else why not (e.g. a run is active). Default: not closable here.</summary>
+    string? CloseStation() => "this station cannot be closed here";
     string? Choose(string stepId);
     string? Back();
     string? Start();

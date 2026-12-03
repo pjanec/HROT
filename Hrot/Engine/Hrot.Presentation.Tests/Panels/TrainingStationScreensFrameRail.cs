@@ -37,6 +37,7 @@ public sealed class TrainingStationScreensFrameRail
         public RackItem[]? RackValue; public RackItem? WeaponValue; public string[]? LastReplicas; public string StationIdValue = "desk-01";
         public RackItem[]? Rack => RackValue; public RackItem? Weapon => WeaponValue; public string? StationId => StationIdValue;
         public string? LogIn(string militaryId, string pin, string[] replicas) { LastReplicas = replicas; return LogIn(militaryId, pin); }
+        public int CloseStations; public string? CloseAnswer; public string? CloseStation() { CloseStations++; return CloseAnswer; }
         public string? LogOut() => null; public string? Choose(string stepId) { Chosen = stepId; return null; } public string? Back() { Backs++; return null; } public string? Start() { Starts++; return null; } public string? GiveUp() => null; public string? CloseDebrief() { Closes++; return null; }
     }
 
@@ -105,6 +106,58 @@ public sealed class TrainingStationScreensFrameRail
         st.State = StationScreenState.Idle; st.Mode = TrainingStationMode.InstructorLed;
         Draw();
         Assert.Null(p.Page);
+    }
+
+    /// <summary>
+    /// ⭐ CE-4814 ST-6 (§19a.5, mockup T1b <c>training-rack-pick.svg</c>) — T1 carries <c>Close the station</c>: id <c>##ts_close_station</c>, BOTTOM-LEFT of the page (14 px from the left, 18 px from the bottom, 170 × 28 — the mockup),
+    /// the grey sign-out icon, drawn whenever T1 draws (with and without a rack, before and after a log-in), a click calls <c>CloseStation</c> on the port once, a refusal shows in the error box, and a steady frame allocates 0 B.
+    /// 🔴 Red-proof (compile): the click not calling <c>CloseStation</c> ⇒ the <c>CloseStations</c> assertion fails.
+    /// </summary>
+    [SkippableFact]
+    public void T1_CloseTheStation_SitsBottomLeft_AndAClickClosesThePort()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var st = new FakeStation { RackValue = TheRack() };
+        using var screens = new TrainingStationScreens(() => st);
+        using var frame = UiFrameHarness.Begin(1280, 760);
+        void Draw(int n = 4) { for (int i = 0; i < n; i++) frame.Step(screens.Render); }
+        Draw();
+        var p = screens.Probe; var b = p.CloseStationButton;
+        Assert.Equal("##ts_close_station", TrainingStationScreens.CloseStationButtonId);
+        Assert.Contains("Close the station", p.Texts);
+        Assert.InRange(b.Min.X, 13f, 15f);                                   // the mockup: 14 px from the left …
+        Assert.InRange(760f - b.Max.Y, 17f, 19f);                            // … 18 px from the bottom
+        Assert.InRange(b.Max.X - b.Min.X, 169f, 171f); Assert.InRange(b.Max.Y - b.Min.Y, 27f, 29f);
+        Assert.True(b.Min.X < p.LogInButton.Min.X && b.Min.Y > p.LogInButton.Max.Y, "bottom-left: left of and below the log-in column");
+        frame.Screenshot(ShotPath("training-t1-close-station.png"));
+
+        // a click on the button's centre reaches the port exactly once; the page stays up while the port still has the flow
+        float mx = (b.Min.X + b.Max.X) / 2f, my = (b.Min.Y + b.Max.Y) / 2f;
+        void Pos() { ImGui.GetIO().AddMousePosEvent(mx, my); Raylib_cs.Raylib.SetMousePosition((int)mx, (int)my); }
+        frame.Step(() => { Pos(); screens.Render(); });
+        frame.Step(() => { Pos(); ImGui.GetIO().AddMouseButtonEvent(0, true); screens.Render(); });
+        frame.Step(() => { Pos(); ImGui.GetIO().AddMouseButtonEvent(0, false); screens.Render(); });
+        Draw();
+        Assert.Equal(1, st.CloseStations);
+        // the port refuses (a run is active): its reason shows in the error box
+        st.CloseAnswer = "a run is active: finish it before closing the station";
+        Assert.Equal(st.CloseAnswer, screens.CloseStation()); Draw();
+        Assert.True(p.ErrorShown); Assert.Contains(st.CloseAnswer, p.Texts);
+        st.CloseAnswer = null;
+
+        // no rack: still drawn, still bottom-left
+        st.RackValue = null; Draw();
+        Assert.InRange(p.CloseStationButton.Min.X, 13f, 15f); Assert.InRange(760f - p.CloseStationButton.Max.Y, 17f, 19f);
+
+        // not on a page that is not T1
+        st.State = StationScreenState.Running; Draw();
+        Assert.Empty(p.Texts);
+
+        // a steady frame allocates nothing
+        st.State = StationScreenState.Idle; Draw(4);
+        long delta = -1;
+        frame.Step(() => { long a = GC.GetAllocatedBytesForCurrentThread(); screens.Render(); delta = GC.GetAllocatedBytesForCurrentThread() - a; });
+        Assert.Equal(0L, delta);
     }
 
     private static RackItem[] TheRack() => new[]

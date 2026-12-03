@@ -270,6 +270,50 @@ public sealed class TheTrainingFlowTests
         finally { editor.Shutdown(); }
     }
 
+    /// <summary>⭐ CE-4814 ST-6 (§19a.5) — the port's <c>CloseStation</c>: accepted at Idle (posted to the sim thread when staged, then seat 1's flow and seat are gone and <c>Snapshot</c> is null ⇒ the screens stop drawing); nothing to close ⇒ accepted; closable while logged in (only a run refuses); a port that does not override it refuses.</summary>
+    [Fact(Timeout = 300_000)]
+    public void Station_Port_CloseStation_ClosesSeat1_WhenIdle()
+    {
+        var editor = NewEditor();
+        try
+        {
+            var seats = editor.TrainingSeats;
+            var posted = new System.Collections.Generic.List<(string Label, Action Run)>();
+            var station = new EditorTrainingStation(seats, 1, () => editor.TrainingHost!.Service, (label, run) => posted.Add((label, run)));
+            Assert.Null(station.CloseStation());                 // nothing to close ⇒ accepted, nothing posted
+            Assert.Empty(posted);
+            seats.Bind(1, Station);
+            var flow = seats.FlowOf(1);
+            Assert.Equal(StationScreenState.Idle, station.Snapshot!.State);
+            Assert.Null(station.CloseStation());                 // Idle ⇒ accepted — posted to the sim thread, not yet run
+            Assert.Single(posted); Assert.Equal("training station: close", posted[0].Label);
+            Assert.NotNull(seats.ExistingFlow(1));
+            posted[0].Run();                                     // the sim thread runs it
+            Assert.Null(seats.ExistingFlow(1)); Assert.Null(seats.Existing(1)); Assert.Equal(0, seats.Count);
+            Assert.Null(station.Snapshot);                       // the screens' Visible turns false ⇒ the Start surface shows
+
+            // direct (unstaged) host: closes at once; a logged-in station (Choosing) may be closed too — only a run refuses
+            var direct = new EditorTrainingStation(seats, 1, () => editor.TrainingHost!.Service);
+            seats.Bind(1, Station); flow = seats.FlowOf(1);
+            Assert.Null(direct.LogIn("DEV-001", "000000"));
+            Frames(editor, () => flow.State == TrainingFlowState.Choosing, "logged in", () => Where(flow));
+            Assert.Null(direct.CloseStation());
+            Assert.Null(seats.ExistingFlow(1));
+            // a default port (no override) refuses
+            Assert.NotNull(((ITrainingStation)new DefaultPort()).CloseStation());
+        }
+        finally { editor.Shutdown(); }
+    }
+
+    private sealed class DefaultPort : ITrainingStation
+    {
+        public TrainingFlowView? Snapshot => null; public AreaOverview[]? Areas => null; public Offer? Offer => null; public string? OfferArea => null; public ProgressHistory? History => null; public string? HistoryArea => null;
+        public void ShowHistory(string area) { } public void ShowArea(string area) { } public Briefing? Briefing => null; public ProgressSnapshot? Progress => null;
+        public string? LogIn(string militaryId, string pin) => null; public string? LogOut() => null; public string? Choose(string stepId) => null; public string? Back() => null; public string? Start() => null;
+        public string? GiveUp() => null; public string? CloseDebrief() => null; public AttemptPreview? Preview => null; public string? CloseAndChoose(string stepId) => null;
+        public bool CanWatchReplay => false; public string? WatchReplayReason => null; public bool InReview => false; public string? WatchReplay(double at) => null; public string? BackToDebrief() => null; public double? RunStartSim => null;
+    }
+
     /// <summary>FL-2 / FL-3 (instructor-led) — the scenario is Live, a check-in for station 1 arrives ⇒ the flow spawns him: <c>TraineeOf</c>, possessed by station 1's seat, an attempt started under the load's run.</summary>
     [Fact(Timeout = 300_000)]
     public void Flow_InstructorLed_SpawnsOnCheckIn()

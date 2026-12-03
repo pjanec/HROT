@@ -82,16 +82,22 @@ namespace Hrot.Editor.Director
             foreach (var f in _flows.Values) f.Tick();   // after its seat: the flow reads what the seat just saw
         }
 
-        /// <summary>Disposes every seat (each leaves its man) and forgets the gate bindings: the next use makes fresh ones (SE-4).</summary>
+        /// <summary>⭐ CE-4814 ST-6 (§19a.5) — closes station <paramref name="n"/>: its flow and seat are disposed (the seat leaves its man) and its gate binding dropped; the next use makes fresh ones. A no-op when it does not exist. The one-seat half of <see cref="Reset"/>.</summary>
+        public void Close(int n)
+        {
+            if (_flows.Remove(n, out var f)) f.Dispose();
+            if (_seats.Remove(n, out var s)) s.Dispose();
+            if (_bound.Remove(n)) _gate()?.Unbind(StationOf(n).Value);
+        }
+
+        /// <summary>Disposes every seat (each leaves its man) and forgets the gate bindings: the next use makes fresh ones (SE-4). Every station <see cref="Close"/>d.</summary>
         public void Reset()
         {
-            foreach (var f in _flows.Values) f.Dispose();
-            _flows.Clear();
-            foreach (var s in _seats.Values) s.Dispose();
-            _seats.Clear();
-            var gate = _gate();
-            foreach (var n in _bound.Keys) gate?.Unbind(StationOf(n).Value);
-            _bound.Clear();
+            var all = new List<int>(_flows.Count + _seats.Count + _bound.Count);
+            foreach (var n in _flows.Keys) if (!all.Contains(n)) all.Add(n);
+            foreach (var n in _seats.Keys) if (!all.Contains(n)) all.Add(n);
+            foreach (var n in _bound.Keys) if (!all.Contains(n)) all.Add(n);
+            foreach (var n in all) Close(n);
         }
 
         public void Dispose() => Reset();

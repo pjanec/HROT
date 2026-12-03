@@ -15,6 +15,8 @@ public sealed class TrainingStationProbe
     public readonly List<string> Texts = new(24);
     public StationScreenState? Page;
     public (Vector2 Min, Vector2 Max) IdField, PinField, LogInButton, ErrorBox;
+    /// <summary>⭐ CE-4814 ST-6 — T1's "Close the station" button (bottom-left); drawn whenever T1 draws.</summary>
+    public (Vector2 Min, Vector2 Max) CloseStationButton;
     /// <summary>⭐ RP-1 — the T1 rack rows as drawn (id, tick box rectangle, kind icon + colour, name, ticked), reused each frame; <see cref="RackCount"/> of them.</summary>
     public readonly List<RackRowProbe> Rack = new(16); public int RackCount; public string RackHeader = "";
     /// <summary>⭐ RP-4 — T4's weapon line: its text, whether it is the amber "none" warning, the icon (a picked replica) and where the line sits.</summary>
@@ -61,6 +63,10 @@ public sealed partial class TrainingStationScreens : IDisposable
     // FontAwesome glyphs (the UI font merges the whole PUA): person-rifle, id-card, key, arrow-right, triangle-exclamation
     private const string GRifle = "", GIdCard = "", GKey = "", GArrow = "", GWarn = "";
     private const string LogInButtonId = "  Log in##ts_login";
+    /// <summary>⭐ CE-4814 ST-6 (§19a.5, mockup T1b) — the way back to the editor's Start surface; the ImGui id the scenario rows click.</summary>
+    public const string CloseStationLabel = "Close the station", CloseStationButtonId = "##ts_close_station";
+    private static readonly Vector4 BtnGrey = new(0.137f, 0.255f, 0.373f, 1f), BtnGreyHot = new(0.19f, 0.32f, 0.45f, 1f), BtnGreyDown = new(0.10f, 0.20f, 0.30f, 1f), GlyphGrey = new(0.627f, 0.627f, 0.667f, 1f);
+    private const float CloseW = 170f, CloseH = 28f, CloseLeft = 14f, CloseBottom = 18f;   // the mockup: 14 px from the left, 18 px from the bottom
     private const int BufLen = 64;
 
     // colours of meaning (mockup_kit C.*): the page, the title bar, the primary button, the error row; blue = who/what, amber = the secret, red = the warning
@@ -150,7 +156,7 @@ public sealed partial class TrainingStationScreens : IDisposable
         Probe.Texts.Clear(); Probe.Page = null; Probe.Screen = null; Probe.ErrorShown = false; Probe.CardCount = 0; Probe.RowCount = 0; Probe.JudgedCount = 0;
         var st = _station();
         var view = st?.Snapshot;
-        if (view is null) return;
+        if (view is null) { _tried = false; _verbRefusal = null; _focusId = true; return; }   // ⭐ ST-6 — the station is closed: its next opening starts clean
         SyncRack(st);
         if (view.State != StationScreenState.Idle) { _tried = false; _verbRefusal = null; _focusId = true; if (_rackTick.Length > 0) Array.Clear(_rackTick); }   // ⭐ RP-2 — the ticks are the SESSION's: a fresh log-in starts with none
         else { _area = null; _progress = false; }   // logged out: the next trainee starts at the areas
@@ -232,6 +238,7 @@ public sealed partial class TrainingStationScreens : IDisposable
         Probe.LogInButton = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax()); Say(LogInLabel);
         if (click || enterId || enterPin) { Submit(); _focusId = false; }
         if (rackN > 0) { dl.AddText(new Vector2(fx, by + 38f), U32(Sub), RackNone); Say(RackNone); }
+        DrawCloseStation(dl, vp);
 
         // the error box — ONLY after a failed try: the flow's refusal text (tries left / locked until)
         string err = ErrorText(view);
@@ -249,6 +256,31 @@ public sealed partial class TrainingStationScreens : IDisposable
             Probe.ErrorBox = (min, max); Probe.ErrorShown = true; Say(err);
         }
         EndPage();
+    }
+
+    /// <summary>⭐ CE-4814 ST-6 — "Close the station", bottom-left of T1: grey sign-out icon + label; a click asks the station to close (a refusal shows in the error box). Allocation-free (constant strings).</summary>
+    private void DrawCloseStation(ImDrawListPtr dl, ImGuiViewportPtr vp)
+    {
+        var pos = new Vector2(vp.Pos.X + CloseLeft, vp.Pos.Y + vp.Size.Y - CloseBottom - CloseH);
+        ImGui.SetCursorScreenPos(pos);
+        ImGui.PushStyleColor(ImGuiCol.Button, BtnGrey); ImGui.PushStyleColor(ImGuiCol.ButtonHovered, BtnGreyHot); ImGui.PushStyleColor(ImGuiCol.ButtonActive, BtnGreyDown);
+        bool click = ImGui.Button(CloseStationButtonId, new Vector2(CloseW, CloseH));
+        ImGui.PopStyleColor(3);
+        var min = ImGui.GetItemRectMin(); var max = ImGui.GetItemRectMax();
+        Probe.CloseStationButton = (min, max);
+        float th = ImGui.GetFontSize(), cy = (min.Y + max.Y) * 0.5f - th * 0.5f;
+        dl.AddText(new Vector2(min.X + 12f, cy), U32(GlyphGrey), Fa.RightFromBracket);
+        dl.AddText(new Vector2(min.X + 32f, cy), U32(Txt), CloseStationLabel); Say(CloseStationLabel);
+        if (click) CloseStation();
+    }
+
+    /// <summary>Asks the station to close (the one path the button and rails share). Null when accepted, else why not (kept as the station's answer, shown in the error box).</summary>
+    public string? CloseStation()
+    {
+        if (_station() is not { } st) return "no station";
+        _tried = true;
+        _verbRefusal = st.CloseStation();
+        return _verbRefusal;
     }
 
     /// <summary>The full-viewport page window (one per frame); false = collapsed (already ended). Pair with <see cref="EndPage"/>.</summary>
