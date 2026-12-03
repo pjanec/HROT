@@ -117,6 +117,59 @@ public sealed class EngagementDebrief
         return new EngagementDebrief { Figures = list, Title = title ?? "", Rounds = rounds, Hits = hits, EnemiesDown = down, Enemies = enemies, NoShootHits = nsHits, VerdictReason = reason, SummaryLine = summary, IndicatorLine = ind };
     }
 
+    /// <summary>
+    /// ⭐ CE-4817 (§9a E9-8, STEER S-4; backend §24) — the model from the WORLD, read AFTER the course's stop removed its figures: ONLY the <see cref="EngagementFigure"/> rows (own, untagged, recorded entities) and the decided
+    /// <see cref="AimedShot"/> records (the strike COPIED onto each: part, point in the part's box, face) — ⛔ never <c>HitMarks</c>, a figure entity or <c>IsAlive(figure)</c>. The SAME rule as backend's <c>EngagementEvidence.Compute</c>
+    /// (rounds at a figure = decided records whose <c>Target</c> is the row's figure; hits = Outcome Hit), so a card cannot disagree with the indicators. ⚠ No run scope exists yet: EVERY row is taken (as the measures do). Figures:
+    /// enemies first, then no-shoot, each by name (ordinal). A record of another man is left out when <paramref name="man"/> is known (else every record), and so is one before <paramref name="runStart"/>.
+    /// </summary>
+    public static EngagementDebrief FromWorld(EntityRepository? world, Entity man, double runStart, string title = "")
+    {
+        if (world is null || !world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.EngagementFigure>()) return Build(Array.Empty<EngagementShotRow>(), Array.Empty<EngagementFigureRow>(), runStart, title);
+        var figs = new List<(string Name, bool NoShoot, bool Down, bool Seen, double SeenAt, Entity Figure)>();
+        foreach (var e in world.Query().With<Fdp.Toolkit.Combat.EngagementFigure>().Build())
+        {
+            ref readonly var r = ref world.GetComponentRO<Fdp.Toolkit.Combat.EngagementFigure>(e);
+            figs.Add((r.Name.ToString(), r.NoShoot != 0, r.Down, r.Seen, r.FirstSeenAt.Seconds, r.Figure));
+        }
+        figs.Sort((a, b) => a.NoShoot != b.NoShoot ? (a.NoShoot ? 1 : -1) : string.CompareOrdinal(a.Name, b.Name));
+        var records = new List<(Entity Target, double At, Entity Rec)>();
+        if (world.IsComponentTypeRegistered<AimedShot>())
+            foreach (var e in world.Query().With<AimedShot>().Build())
+            {
+                ref readonly var s = ref world.GetComponentRO<AimedShot>(e);
+                if (s.Outcome == (byte)AimedShotOutcome.Pending || (double)s.FiredAt < runStart) continue;
+                if (!man.IsNull && s.Man != man) continue;
+                records.Add((s.Target, (double)s.FiredAt, e));
+            }
+        records.Sort((a, b) => { int c = a.At.CompareTo(b.At); return c != 0 ? c : a.Rec.Index.CompareTo(b.Rec.Index); });
+        var figureRows = new List<EngagementFigureRow>(figs.Count); var shotRows = new List<EngagementShotRow>(records.Count);
+        for (int i = 0; i < figs.Count; i++)
+        {
+            var f = figs[i]; float range = -1f; bool first = true;
+            foreach (var (target, at, rec) in records)
+            {
+                if (target != f.Figure) continue;
+                ref readonly var s = ref world.GetComponentRO<AimedShot>(rec);
+                if (first) { first = false; range = s.Range > 0f ? s.Range : -1f; }
+                if (s.Outcome == (byte)AimedShotOutcome.Hit)
+                    shotRows.Add(new EngagementShotRow(i, at, true, s.HitPart, new Vector3(HitMarks.Unquantise(s.HitX), HitMarks.Unquantise(s.HitY), HitMarks.Unquantise(s.HitZ)), (Facing)s.HitFace, Steadiness: s.Steadiness));
+                else shotRows.Add(new EngagementShotRow(i, at, false, MissText: MissText(in s), Steadiness: s.Steadiness));
+            }
+            figureRows.Add(new EngagementFigureRow(i, f.Name, f.NoShoot, f.Down, range, f.Seen ? f.SeenAt : runStart, f.Figure));
+        }
+        return Build(shotRows, figureRows, runStart, title);
+    }
+
+    /// <summary>"— passed 0.3 m left" from the round's start line on the figure plane (the trace's point at <c>ShotIndex</c>, mm; x the shooter's right): T-99's approximation of the miss distance, invariant culture.</summary>
+    private static string MissText(in AimedShot s)
+    {
+        if (s.Points == 0) return "— missed";
+        int i = Math.Min(s.ShotIndex, s.Points - 1);
+        float x = s.PointAt(i).X * 0.001f;
+        return Inv($"— passed {MathF.Abs(x):0.0} m {(x < 0f ? "left" : "right")}");
+    }
+
     /// <summary>The summary the controller reports (E9-5); the probe's drawn marks are added by the controller.</summary>
     public DebriefSummary Summarise(string state)
     {

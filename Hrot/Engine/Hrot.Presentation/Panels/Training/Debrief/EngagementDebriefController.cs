@@ -100,7 +100,7 @@ public sealed class EngagementDebriefController : IDebriefController
         // no figure reader yet (backend's E-1, §9a E9-7): the empty model; a hand-made model arrives through Load. ⭐ The INDICATORS are real (E-2): read ONCE here through the shared reader (marksmanship's), and the
         // overview's last line lists them; a world with no marked engagement measure keeps the model's own line.
         _indicators = run?.World is { } w ? DebriefIndicators.Read(w, run.Man) : Array.Empty<DebriefIndicator>();
-        Load(EngagementDebrief.Empty, run?.RunStartSim ?? 0d);
+        Load(run?.World is { } world ? EngagementDebrief.FromWorld(world, run.Man, run.RunStartSim) : EngagementDebrief.Empty, run?.RunStartSim ?? 0d);   // ⭐ §24: the figure rows + the decided records, read AFTER the course's stop
     }
 
     /// <summary>Feeds a model (a rail / the later <c>FromWorld</c>): builds every text once and returns to the Overview.</summary>
@@ -118,13 +118,13 @@ public sealed class EngagementDebriefController : IDebriefController
             var x = f[i];
             _name[i] = x.Name;
             (_chip[i], _chipCol[i]) = ChipOf(x);
-            _range[i] = Inv($"range {x.RangeM:0} m");
+            _range[i] = x.RangeM >= 0f ? Inv($"range {x.RangeM:0} m") : "range —";
             _hits[i] = x.NoShoot ? Inv($"hits {x.Hits}") : Inv($"hits {x.Hits} / {x.Rounds}");
             _first[i] = x.FirstHitAt >= 0d ? Inv($"first hit {x.FirstHitAt - x.ExposedAt:0.0} s") : "first hit —";
             _cardId[i] = Inv($"##eng_card{i}"); _watchId[i] = Inv($"##eng_watch{i}");
             _rowTime[i] = new string[x.Shots.Length]; _rowId[i] = new string[x.Shots.Length];
             for (int k = 0; k < x.Shots.Length; k++) { _rowTime[i][k] = Inv($"{x.Shots[k].FiredAt - x.ExposedAt:0.0} s"); _rowId[i][k] = Inv($"##eng_row{i}_{k}"); }
-            _figTitle[i] = (x.Kind is { Length: > 0 } kind ? Inv($"{x.Name} · {kind} · {x.RangeM:0} m") : Inv($"{x.Name} · {x.RangeM:0} m"));
+            _figTitle[i] = x.RangeM < 0f ? (x.Kind is { Length: > 0 } k0 ? Inv($"{x.Name} · {k0}") : x.Name) : (x.Kind is { Length: > 0 } kind ? Inv($"{x.Name} · {kind} · {x.RangeM:0} m") : Inv($"{x.Name} · {x.RangeM:0} m"));
             string t = Inv($"exposed at {x.ExposedAt - runStart:0.0} s");
             if (x.Shots.Length > 0) t += Inv($" · first shot {x.FirstShotAt - x.ExposedAt:0.0} s");
             if (x.Outcome == EngagementOutcome.Down) t += Inv($" · down at {x.LastHitAt - x.ExposedAt:0.0} s");
