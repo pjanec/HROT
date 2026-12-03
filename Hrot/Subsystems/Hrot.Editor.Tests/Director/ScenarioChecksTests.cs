@@ -1688,6 +1688,8 @@ public sealed class ScenarioChecksTests
         Assert.Equal(4, Read("flow(1).debrief.figure(1).rounds")); Assert.Equal(2, Read("flow(1).debrief.figure(1).hits")); Assert.Equal(2, Read("flow(1).debrief.figure(1).marks"));
         Assert.Equal(0.75, Read("flow(1).debrief.figure(1).markError")); Assert.Null(Read("flow(1).debrief.figure(2).markError"));   // not drawn yet
         Assert.Null(Read("flow(1).debrief.figure(3).name")); Assert.Null(Read("flow(1).debrief.figure(0).name"));
+        Assert.Equal("engagement", Read("flow(1).debrief.kind")); Assert.Equal(2, Read("flow(1).debrief.openFigure"));   // which body, which figure is open
+        Assert.Null(Hrot.Editor.Director.TrainingPath.Read(null!, new Hrot.Editor.Director.TrainingAnswers(), Hrot.Editor.Director.TrainingPath.Parse("flow(1).debrief.kind"), null, false, n => new SummaryController())?.GetValue<object>());   // marksmanship: null
         Assert.Null(Hrot.Editor.Director.TrainingPath.Read(null!, new Hrot.Editor.Director.TrainingAnswers(), Hrot.Editor.Director.TrainingPath.Parse("flow(1).debrief.figure(1).name"), null, false, n => new SummaryController())?.GetValue<object>());   // marksmanship: no figures
     }
 
@@ -1695,7 +1697,7 @@ public sealed class ScenarioChecksTests
     {
         public string Kind => "engagement"; public bool ShowsHits => true; public void Begin(Hrot.UI.Common.Panels.DebriefRun run) { } public void Draw(System.Numerics.Vector2 size) { } public double? TakeReplay() => null;
         public Hrot.UI.Common.Panels.DebriefSummary Summary() => new Hrot.UI.Common.Panels.DebriefSummary("overview", System.Array.Empty<Hrot.UI.Common.Panels.DebriefTargetSummary>(), 6, 2, 0)
-        { Figures = new[] { new Hrot.UI.Common.Panels.DebriefFigureSummary("Enemy 1", false, "down", 4, 2, 2, 0.75f), new Hrot.UI.Common.Panels.DebriefFigureSummary("Civilian", true, "unhurt", 2, 0, 0) } };
+        { Figures = new[] { new Hrot.UI.Common.Panels.DebriefFigureSummary("Enemy 1", false, "down", 4, 2, 2, 0.75f), new Hrot.UI.Common.Panels.DebriefFigureSummary("Civilian", true, "unhurt", 2, 0, 0) }, Kind = "engagement", OpenFigure = 2 };
     }
 
     /// <summary>⭐ U-3 — the <c>gizmo</c> cue: <c>path</c> is a debug layer (a <c>DebugTraceLayers</c> name or number) with an optional primitive shape, <c>count</c> is [op, n], <c>inReview</c> a bool; every malformed form is a named problem.

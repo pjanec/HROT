@@ -1,0 +1,555 @@
+{
+  "windowed": true,
+  "runFor": 81.0,
+  "later": [
+    "Enemy 1",
+    "Enemy 2",
+    "Enemy 3",
+    "Civilian Novak"
+  ],
+  "do": [
+    {
+      "name": "history 1",
+      "at": 0.2,
+      "training": {
+        "history": {
+          "trainee": "dev-trainee-1",
+          "plan": {
+            "id": "mk-basic-run-1",
+            "from": "mk-basic"
+          },
+          "attempts": [
+            {
+              "step": "M-3",
+              "outcome": "go",
+              "ago": "PT30M"
+            },
+            {
+              "step": "M-6",
+              "outcome": "go",
+              "ago": "PT10M"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "bind",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "type the id",
+      "at": 1.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_id",
+        "type": "DEV-001"
+      }
+    },
+    {
+      "name": "tick the rifle",
+      "at": 1.3,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_rack_R-V01"
+      }
+    },
+    {
+      "name": "log in",
+      "at": 1.6,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_pin",
+        "type": "000000",
+        "enter": true
+      }
+    },
+    {
+      "name": "train marksmanship",
+      "at": 4.0,
+      "ui": {
+        "imgui": "##mt_training_station/  Train##ts_train1"
+      }
+    },
+    {
+      "name": "choose M-7",
+      "at": 7.0,
+      "training": {
+        "choose": "M-7"
+      }
+    },
+    {
+      "name": "start",
+      "at": 14.0,
+      "ui": {
+        "imgui": "##mt_training_station/  Start##ts_start"
+      }
+    },
+    {
+      "name": "viewed",
+      "at": 23.0,
+      "view": {
+        "station": 1,
+        "source": "trainee:flow(1)/device:1"
+      }
+    },
+    {
+      "name": "single",
+      "at": 24.0,
+      "control": {
+        "station": 1,
+        "press": "MODE"
+      }
+    },
+    {
+      "name": "aim 1",
+      "at": 40.0,
+      "control": {
+        "station": 1,
+        "aim": {
+          "at": "Enemy 2",
+          "offsetMm": [
+            0,
+            600
+          ]
+        }
+      }
+    },
+    {
+      "name": "press 1",
+      "at": 41.05,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 2",
+      "at": 43.0,
+      "control": {
+        "station": 1,
+        "aim": {
+          "at": "Enemy 1",
+          "offsetMm": [
+            -110,
+            -320
+          ]
+        }
+      }
+    },
+    {
+      "name": "press 2",
+      "at": 44.05,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 3",
+      "at": 46.0,
+      "control": {
+        "station": 1,
+        "aim": {
+          "at": "Enemy 3",
+          "offsetMm": [
+            1200,
+            180
+          ]
+        }
+      }
+    },
+    {
+      "name": "press 3",
+      "at": 47.05,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "finish the course",
+      "at": 50.0,
+      "training": {
+        "giveUp": true
+      }
+    },
+    {
+      "name": "open Enemy 2's card",
+      "at": 66.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_debrief_body/##eng_card1"
+      }
+    },
+    {
+      "name": "back to the enemies",
+      "at": 70.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_debrief_body/##eng_back"
+      }
+    },
+    {
+      "name": "close",
+      "at": 76.0,
+      "training": {
+        "closeDebrief": true
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the run ends at the debrief (the flow Debriefing)",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "debriefing",
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "the debrief body is the ENGAGEMENT controller's (training.debrief 'engagement')",
+      "on": "training",
+      "path": "flow(1).debrief.kind",
+      "op": "==",
+      "value": "engagement",
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "it opens on the overview (T11)",
+      "on": "training",
+      "path": "flow(1).debrief.state",
+      "op": "==",
+      "value": "overview",
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "four figures: three enemies and Novak (T11 has one card each)",
+      "on": "training",
+      "path": "flow(1).debrief.figure(4).name",
+      "op": "==",
+      "value": "Civilian Novak",
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "no fifth figure",
+      "on": "training",
+      "path": "flow(1).debrief.figure(5).name",
+      "op": "==",
+      "value": null,
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "figure 1 is Enemy 1",
+      "on": "training",
+      "path": "flow(1).debrief.figure(1).name",
+      "op": "==",
+      "value": "Enemy 1",
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "Enemy 1: 1 hit(s) (the scripted: a thigh hit)",
+      "on": "training",
+      "path": "flow(1).debrief.figure(1).hits",
+      "op": "==",
+      "value": 1,
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "Enemy 1: 1 round(s) fired at him",
+      "on": "training",
+      "path": "flow(1).debrief.figure(1).rounds",
+      "op": "==",
+      "value": 1,
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "Enemy 1: 1 mark(s) on the standard figure (a mark per hit)",
+      "on": "training",
+      "path": "flow(1).debrief.figure(1).marks",
+      "op": "==",
+      "value": 1,
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "Enemy 1: an enemy",
+      "on": "training",
+      "path": "flow(1).debrief.figure(1).noShoot",
+      "op": "==",
+      "value": false,
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "figure 2 is Enemy 2",
+      "on": "training",
+      "path": "flow(1).debrief.figure(2).name",
+      "op": "==",
+      "value": "Enemy 2",
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "Enemy 2: 1 hit(s) (the scripted: a head hit)",
+      "on": "training",
+      "path": "flow(1).debrief.figure(2).hits",
+      "op": "==",
+      "value": 1,
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "Enemy 2: 1 round(s) fired at him",
+      "on": "training",
+      "path": "flow(1).debrief.figure(2).rounds",
+      "op": "==",
+      "value": 1,
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "Enemy 2: 1 mark(s) on the standard figure (a mark per hit)",
+      "on": "training",
+      "path": "flow(1).debrief.figure(2).marks",
+      "op": "==",
+      "value": 1,
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "Enemy 2: an enemy",
+      "on": "training",
+      "path": "flow(1).debrief.figure(2).noShoot",
+      "op": "==",
+      "value": false,
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "figure 3 is Enemy 3",
+      "on": "training",
+      "path": "flow(1).debrief.figure(3).name",
+      "op": "==",
+      "value": "Enemy 3",
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "Enemy 3: 0 hit(s) (the scripted: a near miss)",
+      "on": "training",
+      "path": "flow(1).debrief.figure(3).hits",
+      "op": "==",
+      "value": 0,
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "Enemy 3: 1 round(s) fired at him",
+      "on": "training",
+      "path": "flow(1).debrief.figure(3).rounds",
+      "op": "==",
+      "value": 1,
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "Enemy 3: 0 mark(s) on the standard figure (a mark per hit)",
+      "on": "training",
+      "path": "flow(1).debrief.figure(3).marks",
+      "op": "==",
+      "value": 0,
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "Enemy 3: an enemy",
+      "on": "training",
+      "path": "flow(1).debrief.figure(3).noShoot",
+      "op": "==",
+      "value": false,
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "figure 4 is Civilian Novak",
+      "on": "training",
+      "path": "flow(1).debrief.figure(4).name",
+      "op": "==",
+      "value": "Civilian Novak",
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "Civilian Novak: 0 hit(s) (the scripted: none)",
+      "on": "training",
+      "path": "flow(1).debrief.figure(4).hits",
+      "op": "==",
+      "value": 0,
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "Civilian Novak: 0 round(s) fired at him",
+      "on": "training",
+      "path": "flow(1).debrief.figure(4).rounds",
+      "op": "==",
+      "value": 0,
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "Civilian Novak: 0 mark(s) on the standard figure (a mark per hit)",
+      "on": "training",
+      "path": "flow(1).debrief.figure(4).marks",
+      "op": "==",
+      "value": 0,
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "Civilian Novak: no-shoot",
+      "on": "training",
+      "path": "flow(1).debrief.figure(4).noShoot",
+      "op": "==",
+      "value": true,
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "Enemy 2 is down (the head hit)",
+      "on": "training",
+      "path": "flow(1).debrief.figure(2).outcome",
+      "op": "==",
+      "value": "down",
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "Enemy 1 is down (the thigh hit)",
+      "on": "training",
+      "path": "flow(1).debrief.figure(1).outcome",
+      "op": "==",
+      "value": "down",
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "Enemy 3 is unhurt (a near miss)",
+      "on": "training",
+      "path": "flow(1).debrief.figure(3).outcome",
+      "op": "==",
+      "value": "unhurt",
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "Novak is unhurt and never hit: the verdict is not NO-GO",
+      "on": "training",
+      "path": "flow(1).debrief.figure(4).outcome",
+      "op": "==",
+      "value": "unhurt",
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "the attempt is M-7's",
+      "on": "training",
+      "path": "lastAttempt.step",
+      "op": "==",
+      "value": "M-7",
+      "atEnd": true
+    },
+    {
+      "name": "the marks are where the standard figure puts them: Enemy 2's mark error is at most 2 px",
+      "on": "training",
+      "path": "flow(1).debrief.figure(2).markError",
+      "op": "<=",
+      "value": 2,
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "... and it WAS drawn (an error is known)",
+      "on": "training",
+      "path": "flow(1).debrief.figure(2).markError",
+      "op": ">=",
+      "value": 0,
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "... Enemy 1's too",
+      "on": "training",
+      "path": "flow(1).debrief.figure(1).markError",
+      "op": "<=",
+      "value": 2,
+      "after": "finish the course+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "opening Enemy 2's card shows the figure view of figure 2",
+      "on": "training",
+      "path": "flow(1).debrief.openFigure",
+      "op": "==",
+      "value": 2,
+      "after": "open Enemy 2's card+3",
+      "before": "back to the enemies"
+    },
+    {
+      "name": "... and the state is 'figure'",
+      "on": "training",
+      "path": "flow(1).debrief.state",
+      "op": "==",
+      "value": "figure",
+      "after": "open Enemy 2's card+3",
+      "before": "back to the enemies"
+    },
+    {
+      "name": "... Enemy 2's marks are still his hits (1)",
+      "on": "training",
+      "path": "flow(1).debrief.figure(2).marks",
+      "op": "==",
+      "value": 1,
+      "after": "open Enemy 2's card+3",
+      "before": "back to the enemies"
+    },
+    {
+      "name": "... both views drew his marks within 2 px",
+      "on": "training",
+      "path": "flow(1).debrief.figure(2).markError",
+      "op": "<=",
+      "value": 2,
+      "after": "open Enemy 2's card+3",
+      "before": "back to the enemies"
+    },
+    {
+      "name": "Back to enemies returns to the overview",
+      "on": "training",
+      "path": "flow(1).debrief.state",
+      "op": "==",
+      "value": "overview",
+      "after": "back to the enemies+3",
+      "before": "close"
+    },
+    {
+      "name": "... with no figure open",
+      "on": "training",
+      "path": "flow(1).debrief.openFigure",
+      "op": "==",
+      "value": null,
+      "after": "back to the enemies+3",
+      "before": "close"
+    }
+  ],
+  "$doc": "docs/designs/training/DESIGN_Marksmanship_Training.md §9a (CE-4817 D-1) - tr-mk-engage-debrief. Windowed: the SELF path (rifle ticked), step M-7 (mk-engage-patrol, the engagement episode), three scripted rounds (a head hit on Enemy 2, a thigh hit on Enemy 1, a near miss beside Enemy 3); the debrief is the ENGAGEMENT controller's: four figures, their hits / rounds / marks / outcomes, the marks drawn where the standard figure puts them, a card opens the figure view and Back returns. The FIGURE rows wait for FromWorld (backend §24): until then the model is empty and they fail."
+}

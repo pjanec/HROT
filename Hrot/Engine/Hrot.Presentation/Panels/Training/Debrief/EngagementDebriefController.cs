@@ -160,6 +160,7 @@ public sealed class EngagementDebriefController : IDebriefController
             }
             figs[i] = figs[i] with { MarkErrorPx = worst };
         }
+        sum = sum with { Kind = KindName, OpenFigure = _view == View.Figure ? _figure + 1 : null };
         return _seekShotAt is { } ssa ? sum with { SeekShotAt = ssa } : sum;
     }
     private string StateName() => _view == View.Overview ? "overview" : "figure";
@@ -168,7 +169,7 @@ public sealed class EngagementDebriefController : IDebriefController
     public void OpenFigure(int i) { if (i < 0 || i >= _model.Figures.Count) return; _figure = i; _view = View.Figure; _selectedRow = -1; Sync(); }
     public void ToOverview() { _view = View.Overview; Sync(); }
     /// <summary>A card's <i>watch</i>: his first round − 2 s (never before the run's start); nothing when he was never fired at.</summary>
-    public void WatchCard(int i) { if (i >= 0 && i < _model.Figures.Count && _model.Figures[i].Shots.Length > 0) _replay = Lead(_model.Figures[i].FirstShotAt); }
+    public void WatchCard(int i) { if (i >= 0 && i < _model.Figures.Count && _model.Figures[i].Shots.Length > 0) { _seekShotAt = _model.Figures[i].FirstShotAt; _replay = Lead(_seekShotAt.Value); } }
     /// <summary>A round's row: that round's FiredAt − 2 s.</summary>
     public void SeekRow(int k)
     {

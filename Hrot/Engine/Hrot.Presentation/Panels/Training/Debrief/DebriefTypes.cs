@@ -27,6 +27,10 @@ public sealed record DebriefSummary(string State, DebriefTargetSummary[] Targets
     public double? SeekShotAt { get; init; }
     /// <summary>⭐ CE-4817 E9-5 — the engagement debrief's figures (APPENDED; null for marksmanship). The cue <c>flow(n).debrief.figure(i).*</c> reads it.</summary>
     public DebriefFigureSummary[]? Figures { get; init; }
+    /// <summary>⭐ CE-4817 — which controller reported (<c>engagement</c>; null for the marksmanship and generic ones): the cue <c>flow(n).debrief.kind</c> proves the RIGHT body was chosen.</summary>
+    public string? Kind { get; init; }
+    /// <summary>⭐ CE-4817 — the engagement debrief's open figure, 1-based (null in its overview): the cue <c>flow(n).debrief.openFigure</c>.</summary>
+    public int? OpenFigure { get; init; }
 }
 
 /// <summary>
