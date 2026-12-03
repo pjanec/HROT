@@ -50,13 +50,14 @@ def run(a):
     st = lambda: t.data_of(t.http(A, "GET", "/verify/live"))
     first = st(); run_for = first.get("runFor") or 60
     # poll; a run whose sim clock stands still for 40 s is stuck — say WHERE (the node's status and the station flow) instead of waiting out the wall limit
-    scanned = False; end = time.time() + (a.run_timeout or 120 + 8 * run_for); last_rel = None; last_move = time.time(); done = False
+    scanned = False; resumed = False; end = time.time() + (a.run_timeout or 120 + 8 * run_for); last_rel = None; last_move = time.time(); done = False
     while time.time() < end:
         cur = st()
         if cur.get("state") == "done": done = True; break
         rel = cur.get("rel")
         if a.scan_at is not None and not scanned and rel is not None and rel >= a.scan_at:
             scanned = True; scan_nodes(a.scan or "EpisodeTag,TraineeOf", A, B, f"sim {rel}")
+            t.measure("A /objectives @mid", json.dumps(t.http(A, "GET", "/objectives"))[:2500])
             t.measure("A /training/state @mid", json.dumps(t.data_of(t.http(A, "GET", "/training/state?station=1")))[:500])
         if rel != last_rel: last_rel, last_move = rel, time.time()
         elif time.time() - last_move > 40:

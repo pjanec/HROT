@@ -2780,6 +2780,8 @@ public sealed class CgfSubsystem : ISubsystem, Hrot.Training.Station.IProvidesTr
     private Hrot.Presentation.DebugApi.IClusterMasterControl? _trainingMaster;
     /// <summary>⭐ CE-3525 — this node's cluster master control (the ONE episode / transition issuer the station core uses), what a live verify run's <c>episode</c> do-row goes through; null before the station core is built.</summary>
     public Hrot.Presentation.DebugApi.IClusterMasterControl? ClusterMasterControl => _trainingMaster;
+    /// <summary>⭐ CE-3525 — this node's Node Features reader (what a live verify run holds <c>exercise.pause-on-end</c> off through); null before the node boots.</summary>
+    public Hrot.Common.Infrastructure.NodeFeatures? NodeFeatures => _context?.Features;
     private Hrot.Training.Station.TrainingStationBundle? _trainingStationBundle;
     internal Hrot.Training.Station.TrainingStationBundle? TrainingStationBundleForTest => _trainingStationBundle;
 

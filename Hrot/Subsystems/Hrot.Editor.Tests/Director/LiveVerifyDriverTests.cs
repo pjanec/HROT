@@ -143,4 +143,24 @@ public sealed class LiveVerifyDriverTests
         Assert.Contains(((JsonArray)s["problems"]!).Select(p => p!.ToString()), p => p.Contains("JsonException") && p.Contains("empty answer"));
         Assert.Equal(1, w.Ended);
     }
+
+    /// <summary>
+    /// ⭐ The editor tier steps every frame itself, past the exercise's end; a live cluster's clock stops at <c>exercise.pause-on-end</c> (ON by default) and a row timed after the end (the debrief close) never gets its
+    /// sim time. The driver holds pause-on-end OFF for the run and puts it back. 🔴 Red-proof (compile): <c>HoldPauseOnEndOff</c> not called ⇒ the feature stays ON during the run ⇒ red.
+    /// </summary>
+    [Fact]
+    public void ARun_HoldsPauseOnEndOff_AndPutsItBack()
+    {
+        var f = new Hrot.Common.Infrastructure.NodeFeatures(new Hrot.Common.Infrastructure.FeatureRegistry(new[] { Hrot.AI.Behaviors.Brains.Objectives.ExercisePauseOnEndSystem.Feature }), Fdp.Core.NodeRole.Brain);
+        const string id = Hrot.AI.Behaviors.Brains.Objectives.ExercisePauseOnEndSystem.FeatureId;
+        Assert.True(f.On(id));   // ON by default
+        var w = new World(); double clock = 0;
+        var d = new LiveVerifyDriver(w, () => clock, Load) { FeaturesOf = () => f };
+        Assert.Null(d.Start("demo"));
+        Assert.False(f.On(id));   // off for the run: time keeps coming after the end
+        clock = 1; d.Tick(); Assert.False(f.On(id));
+        clock = 2; d.Tick();      // runFor reached
+        Assert.Equal("done", d.Status()["state"]!.ToString());
+        Assert.True(f.On(id));    // put back
+    }
 }

@@ -44,10 +44,10 @@ namespace Hrot.Editor.Director
         /// </summary>
         public static LiveVerifyDriver Attach(Hrot.Editor.DebugApi.DebugApiService service, Func<Fdp.Core.EntityRepository?> world, Func<int, string?> behaviourName,
             Func<Hrot.Training.Station.TrainingHostSlot?>? trainingSlot = null, Action? resetSeats = null, Func<Hrot.Presentation.DebugApi.IClusterMasterControl?>? master = null,
-            Func<bool>? inReview = null, Func<int, Hrot.UI.Common.Panels.IDebriefController?>? debriefOf = null, Func<Hrot.Training.Hosting.TrainingHost?>? trainingHost = null, Func<int, IVerifyWorld?>? combatSourceOf = null)
+            Func<bool>? inReview = null, Func<int, Hrot.UI.Common.Panels.IDebriefController?>? debriefOf = null, Func<Hrot.Training.Hosting.TrainingHost?>? trainingHost = null, Func<int, IVerifyWorld?>? combatSourceOf = null, Func<Hrot.Common.Infrastructure.NodeFeatures?>? features = null)
         {
             var verifyWorld = new EditorVerifyWorld(world, new Hrot.UI.Common.Map3D.Director.WorldUnits(world), behaviourName, () => service, trainingSlot, resetSeats, master, inReview, debriefOf, trainingHost);
-            var driver = new LiveVerifyDriver(verifyWorld, () => service.SimTimeNow, LoadChecksFromSource) { CombatSourceOf = combatSourceOf };
+            var driver = new LiveVerifyDriver(verifyWorld, () => service.SimTimeNow, LoadChecksFromSource) { CombatSourceOf = combatSourceOf, FeaturesOf = features };
             service.LiveVerify = driver;
             return driver;
         }
@@ -68,6 +68,26 @@ namespace Hrot.Editor.Director
         /// <summary>Builds the reader of a muscle's combat log from its debug-API port (the runner passes the cluster tier's <c>ClusterVerifyWorld</c> — one router, not two).</summary>
         public Func<int, IVerifyWorld?>? CombatSourceOf { get; set; }
 
+        /// <summary>
+        /// ⭐ The node's feature reader, when the host has a real cluster clock. The editor tier steps EVERY frame itself (<c>StepOnce</c>, preview or live), so the exercise's end — <c>exercise.pause-on-end</c>,
+        /// ON by default — pauses a clock the runner steps past anyway. A live driver cannot step a cluster's clock; the SAME rule is to turn pause-on-end OFF for the run (a node override layer, put back when the run ends), so
+        /// both tiers judge one checks file under one rule: time keeps coming after the end (the debrief close, an <c>atEnd</c> row).
+        /// </summary>
+        public Func<Hrot.Common.Infrastructure.NodeFeatures?>? FeaturesOf { get; set; }
+        private Hrot.Common.Infrastructure.NodeFeatures? _held;
+
+        private void HoldPauseOnEndOff()
+        {
+            if (FeaturesOf?.Invoke() is { } f && f.Registry.Available(Hrot.AI.Behaviors.Brains.Objectives.ExercisePauseOnEndSystem.FeatureId))
+            { f.SetNodeOverride(Hrot.AI.Behaviors.Brains.Objectives.ExercisePauseOnEndSystem.FeatureId, "{\"Enabled\":false}"); _held = f; }
+        }
+
+        private void ReleasePauseOnEnd()
+        {
+            _held?.ClearNodeOverrides(Hrot.AI.Behaviors.Brains.Objectives.ExercisePauseOnEndSystem.FeatureId);
+            _held = null;
+        }
+
         public bool Running => _state == "running";
 
         /// <summary>Begins the run of <paramref name="scenario"/>'s checks at the node's sim time; null when started, else why not.</summary>
@@ -84,6 +104,7 @@ namespace Hrot.Editor.Director
             if (missing.Count > 0) { _world.EndTrainingRun(); return string.Join("; ", missing); }
             _checks = checks; _scenario = scenario; _t0 = _simTime(); _rel = 0; _polls = 0; _result = null; _problems.Clear();
             _run = new ScenarioVerification(checks, golden: null, capture: false, _world, _t0);
+            HoldPauseOnEndOff();
             _wallStart = _now(); _wallLimit = TimeSpan.FromSeconds(120 + 6 * checks.RunFor);
             _state = "running";
             return null;
@@ -125,6 +146,7 @@ namespace Hrot.Editor.Director
                 _result["passed"] = false;
             }
             _world.EndTrainingRun();
+            ReleasePauseOnEnd();
             _run = null; _state = "done";
         }
 

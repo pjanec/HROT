@@ -92,11 +92,39 @@ internal sealed class ClusterVerifyWorld : IVerifyWorld, IShotWorld, IDisposable
         return comps;
     }
 
-    public JsonArray Shots() => CombatRows("/combat/shots?last=100000", "shots");
+    /// <summary>
+    /// ⭐ CE-3525 — a split run's muscle is a standalone node polled on every sample: <c>last=100000</c> each time is heavy and was measured to coincide with the muscle crashing (3 of 3 runs with it, 0 of 3 without; CE-5050).
+    /// <c>Incremental</c> asks the node's log COUNT first (<c>last=1</c>) and then only the rows newer than the last seen, merging them newest-first; <c>PollEvery</c> reads the node at most every N calls (the rows keep their own
+    /// <c>firedAt</c>, so a later read still judges them at their own time). Off by default: the cluster tier's one-process node keeps its perspective-aware full read.
+    /// </summary>
+    public bool Incremental { get; init; }
+    public int PollEvery { get; init; } = 1;
+    private sealed class LogCache { public JsonArray Rows = new(); public long Total; public int Calls; }
+    private readonly LogCache _shotLog = new(), _blastLog = new();
+
+    private JsonArray Incr(LogCache c, string route, string field)
+    {
+        if (++c.Calls % Math.Max(1, PollEvery) != 1 && c.Calls > 1) return c.Rows;
+        long count = (long)(ConditionBook.Num(Get($"{route}?last=1")?["count"]) ?? c.Total);
+        if (count < c.Total) { c.Rows = new JsonArray(); c.Total = 0; }   // the log was reset (a new run)
+        // the NEWEST rows are read again (Overlap): a round read while its record was still open has no zone / score yet, and a cached row never changes by itself
+        const int Overlap = 64;
+        long want = Math.Min(count, count - c.Total + Overlap);
+        if (want <= 0 || Get($"{route}?last={want}")?[field] is not JsonArray fresh) return c.Rows;   // an empty answer is "nothing yet": try again next time
+        var seqs = new HashSet<long>();
+        foreach (var r in fresh) if (ConditionBook.Num(r?["seq"]) is { } sq) seqs.Add((long)sq);
+        var merged = new JsonArray();
+        foreach (var r in fresh) merged.Add(r?.DeepClone());
+        foreach (var r in c.Rows) if (!(ConditionBook.Num(r?["seq"]) is { } os && seqs.Contains((long)os))) merged.Add(r?.DeepClone());
+        c.Rows = merged; c.Total = count;
+        return c.Rows;
+    }
+
+    public JsonArray Shots() => Incremental ? Incr(_shotLog, "/combat/shots", "shots") : CombatRows("/combat/shots?last=100000", "shots");
 
     public JsonArray Figures() => CombatRows("/combat/shots?last=1", "figures");   // ⭐ §24 EO-3 — the engagement rows ride the /combat/shots reply
 
-    public JsonArray Blasts() => CombatRows("/combat/detonations?last=100000", "detonations");
+    public JsonArray Blasts() => Incremental ? Incr(_blastLog, "/combat/detonations", "detonations") : CombatRows("/combat/detonations?last=100000", "detonations");
 
     /// <summary>
     /// ⭐ CE-9016 (found by the convoy lane, cv-ambush / uc-convoy-hit-ifv) — the combat log lives on the node that RESOLVES combat (the Muscle,

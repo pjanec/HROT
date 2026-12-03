@@ -574,7 +574,8 @@ class Program
                     resetSeats: () => trainingStationGetter()?.Seats?.Reset(),
                     master: () => subsystems.OfType<Hrot.CGF.CgfSubsystem>().FirstOrDefault()?.ClusterMasterControl,   // the episode do-row's issuer (the station core's own)
                     trainingHost: () => trainingStationGetter()?.Host,
-                    combatSourceOf: musclePort => new Hrot.ClusterRunner.ClusterVerifyWorld(musclePort));   // the muscle's combat log, read by the cluster tier's own world (one router)   // the brain's one training host (no per-run slot on a CGF)
+                    combatSourceOf: musclePort => new Hrot.ClusterRunner.ClusterVerifyWorld(musclePort) { Incremental = true, PollEvery = 4 },
+                    features: () => subsystems.OfType<Hrot.CGF.CgfSubsystem>().FirstOrDefault()?.NodeFeatures);   // pause-on-end held off for the run, as the editor tier steps past it   // the muscle's combat log, read by the cluster tier's own world (one router)   // the brain's one training host (no per-run slot on a CGF)
                 // ⭐ CE-1303 P3 — /director/* on the host that has a director (the Replay Browser's; the editor attaches its own host)
                 if (ClusterDebugApiComposition.Director(subsystems) is { } directorPack) clusterApiHost.AttachDirector(directorPack);
                 clusterApiHost.Start();
