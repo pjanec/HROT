@@ -1711,6 +1711,9 @@ namespace Hrot.Editor.Director
         /// </summary>
         public void Observe(double rel)
         {
+            // ⭐ CE-6513 (docs/DESIGN_Scenario_Regression.md §22 RV-1) — the run's axis is presentation world A's clock, and a review shows the recording in A: `rel` goes BACK to the reviewed moment. While a review STANDS the run
+            // keeps the LIVE axis (the last rel seen live), so a row windowed `after` the click is sampled inside the review and a frame-counted action still lands
+            if (_w.InReview && _liveRel > double.NegativeInfinity) rel = _liveRel; else _liveRel = rel;
             // ⭐ R-3120 DCP-5 — a verify run's paused frames move EVERY device clock of the process (the input world A's and the node's S) a FIXED step (1/60 s), cleared at Finish — so `atPausedFrame: N` is a reproducible input time
             // (CE-4778's per-world setter folded into this one value)
             if (!_clockFixed) { Fdp.Toolkit.Behavior.Devices.DeviceClock.RunPausedStep = VerifyPausedStep; _clockFixed = true; }
@@ -1743,6 +1746,7 @@ namespace Hrot.Editor.Director
         private int _pauseLeft, _pausedFrame;
         // ⭐ `after` + `frames` — the run's frame counter, the frame each NAMED action landed on, and the last sampled sim time (a standing frame)
         private long _frame; private double _lastRel = double.NegativeInfinity;
+        private double _liveRel = double.NegativeInfinity;   // ⭐ CE-6513 — the last rel seen while NOT in a review
         private readonly Dictionary<string, long> _landedFrame = new(StringComparer.Ordinal);
 
         /// <summary>⭐ <c>{"after": "<row>", "frames": N}</c> — an action lands on the N-th rendered frame after the named action landed, whatever the sim time does.</summary>

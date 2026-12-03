@@ -1776,6 +1776,33 @@ public sealed class ScenarioChecksTests
         Assert.Contains(v.ActionProblems, p => p.Contains("training", StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// ⭐ CE-6513 (DESIGN_Scenario_Regression.md §22 RV-1) — a review shows the recording in world A, so the run's clock goes BACK (here 10.7 s live → 5 s for 3 frames → 11 s). While the review stands the verifier keeps the LIVE axis:
+    /// a row <c>after</c> an anchor (the click at 10.5 s) whose cue is true ONLY inside the review passes (it was sampled there); a timed action <c>at</c> 10.8 s does not land on the review's frames (the clock is back at 5 s) and does
+    /// once live; a frame-counted action (2 frames after the click) lands inside the review. 🔴 Red-proof (compiles): the hold removed ⇒ the review's samples are at 5 s, outside the row's window ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE6513_AReview_KeepsTheLiveAxis_SoRowsAfterTheClickAreSampledInIt()
+    {
+        var c = Parse("""{"runFor":20,"windowed":true,"sampleEvery":0.25,"do":[{"name":"click","at":10.5,"ui":{"imgui":"W/click"}},{"name":"timed","at":10.8,"ui":{"imgui":"W/timed"}},{"name":"framed","after":"click","frames":2,"ui":{"imgui":"W/framed"}}],"expect":[{"name":"seen in the review","on":"field","who":"Villager","path":"Health.Current","op":"==","value":40,"after":"click"}]}""", out var problems);
+        Assert.Empty(problems);
+        var w = new FakeWorld { HasWindow = true }.Unit("Villager", 1, 100, 0);
+        var v = new ScenarioVerification(c, null, false, w, 0);
+        v.ApplyDue(10); v.Observe(10);
+        v.ApplyDue(10.5); v.Observe(10.5);                                    // the click lands (an anchor at 10.5)
+        Assert.Single(w.Calls);
+        v.ApplyDue(10.7); v.Observe(10.7);
+        w.InReviewValue = true; w.Comps[1] = new JsonObject { ["Health"] = new JsonObject { ["Current"] = 40 } };
+        for (int i = 0; i < 3; i++) { v.ApplyDue(5); v.Observe(5); }          // the review: world A's clock is back at 5 s
+        Assert.DoesNotContain(w.Calls, x => x.Contains("W/timed", StringComparison.Ordinal));   // 10.8 does not land while the clock is at 5
+        Assert.Contains(w.Calls, x => x.Contains("W/framed", StringComparison.Ordinal));        // the frame-counted one did
+        w.InReviewValue = false; w.Comps[1] = new JsonObject { ["Health"] = new JsonObject { ["Current"] = 100 } };
+        v.ApplyDue(11); v.Observe(11);
+        Assert.Contains(w.Calls, x => x.Contains("W/timed", StringComparison.Ordinal));          // live again: it lands
+        var result = v.Finish(20, 0);
+        Assert.True(result.Verdicts.Single().Ok, "the row was not sampled inside the review");
+    }
+
     private sealed class FakeWorld : IVerifyWorld
     {
         public readonly Units U = new();
