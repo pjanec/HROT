@@ -105,7 +105,7 @@ namespace Hrot.Editor.Director
         /// <summary>The cues a check may use: the take's nine, <c>field</c> and ⭐ <c>knowledge</c> (CE-4624 — what a side knows of a minefield:
         /// <c>"is": "Marked"</c>, or a cell state — <c>Suspected</c> / <c>KnownClear</c> / <c>KnownMined</c> / <c>Unknown</c> — counted and compared by
         /// <c>op</c> / <c>value</c>, default <c>&gt;= 1</c>).</summary>
-        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading", "face", "gizmo", "view" }).ToArray();
+        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading", "face", "gizmo", "view", "figure" }).ToArray();
         /// <summary>⭐ <c>CE-4672</c> <c>cover</c>: <c>in</c> — a cover point (the terrain's cover database) within <see cref="M"/> of the unit; <c>open</c> — none.</summary>
         public static readonly IReadOnlyList<string> CoverStates = new[] { "in", "open" };
 
@@ -1334,7 +1334,7 @@ namespace Hrot.Editor.Director
             // a take anchor's parser checks the take keys; "field" is the verifier's own, so it is checked here
             var anchorProblems = new List<string>();
             var parsed = TakeJson.ParseAnchor(spec, where, anchorProblems);
-            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading" or "face" or "gizmo" or "view") || !p.Contains("is not one of", StringComparison.Ordinal)));
+            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading" or "face" or "gizmo" or "view" or "figure") || !p.Contains("is not one of", StringComparison.Ordinal)));
             if (on == "training")   // ⭐ CE-4723 part 1 (TG-3) — a value read through the training service; the path grammar is checked at load
             {
                 if (string.IsNullOrWhiteSpace(path) || !TrainingPath.Parse(path).Ok)
@@ -1432,6 +1432,11 @@ namespace Hrot.Editor.Director
             {
                 if (string.IsNullOrWhiteSpace(path)) problems.Add($"{where}: a field cue needs path (Component.Field)");
                 if (parsed.Who == null) problems.Add($"{where}: a field cue needs who");
+            }
+            if (on == "figure")   // ⭐ §24 EO-3 (CE-4809) — an engagement ROW: who = the figure's name, path = name · site · noShoot · seenAt · downAt · alive · count
+            {
+                if (string.IsNullOrWhiteSpace(path)) problems.Add($"{where}: a figure cue needs path (name · site · noShoot · seenAt · downAt · alive · count)");
+                if (parsed.Who == null) problems.Add($"{where}: a figure cue needs who (the figure's name, or *part)");
             }
             if (on == "knowledge")
             {

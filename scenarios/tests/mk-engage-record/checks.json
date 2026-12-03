@@ -118,12 +118,16 @@
       "before": "press head+0.45"
     },
     {
-      "name": "head: it carries a mark",
+      "name": "head: the record COPIES the strike's mark (§24 EO-1): a part and a point, no pointer into the man's ring",
       "on": "shot",
       "by": "M4A1",
       "n": "1",
       "where": {
-        "markSeq": [
+        "hitPart": [
+          "!=",
+          null
+        ],
+        "hitX": [
           "!=",
           null
         ]
@@ -156,7 +160,7 @@
         ],
         "zone": null,
         "score": null,
-        "markSeq": null
+        "hitPart": null
       },
       "after": "press beside",
       "before": "press beside+0.45"

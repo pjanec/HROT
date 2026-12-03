@@ -50,6 +50,9 @@ namespace Hrot.Editor.Director
         /// <summary>The detonation log's rows, newest first (the <c>/combat/detonations</c> rows).</summary>
         JsonArray Blasts();
 
+        /// <summary>⭐ §24 EO-3 (CE-4809) — the engagement rows (<c>EngagementFigure</c>, one per figure of a trainee's lane: name, site, noShoot, seenAt, downAt, alive; the <c>figures</c> array of <c>/combat/shots</c>). They outlive the figures (a course stop removes them); empty where the host serves none.</summary>
+        JsonArray Figures() => new();
+
         /// <summary>⭐ CE-4676 — the reports the brain node's inbox saw, newest first (the <c>GET /squad/reports</c> rows: serial, seenAt, from, to — network
         /// ids — and kind); empty where the host serves none.</summary>
         JsonArray Reports() => new();
@@ -311,6 +314,12 @@ namespace Hrot.Editor.Director
                                                         && (c.Hit == null || Is(r["hit"], c.Hit)) && WhereOk(r, c.Where))
                         .Select(r => Rel(r["firedAt"])).Where(t => from is null || t >= from - 1e-9).ToList();
                     return rows.Count >= a.N ? rows[a.N - 1] : null;
+                }
+                case "figure":   // ⭐ §24 EO-3 (CE-4809) — a state cue on the engagement ROWS (they outlive the figure): a row named <who> whose <path> (name · site · noShoot · seenAt · downAt · alive) compares by op; path "count" = how many rows the name matches
+                {
+                    var frows = _w.Figures().OfType<JsonObject>().Where(r => Is(r["name"], a.Who!)).ToList();
+                    bool fok = c.Path == "count" ? Compare(JsonValue.Create(frows.Count), c.Op, c.Value) : frows.Any(r => Compare(r[c.Path!], c.Op, c.Value));
+                    return Lasted(c, -1, fok) ? _rel : null;
                 }
                 case "report":   // ⭐ CE-4676 — the n-th report BY a unit (its sender) TO a unit (target), of a kind (is: "Spot" or ["Spot", "Contact"])
                 {
