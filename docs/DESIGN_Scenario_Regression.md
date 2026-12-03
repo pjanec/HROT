@@ -1388,7 +1388,7 @@ request with no open check-in, the same request twice), a station that is LOST, 
 ⭐ **AS BUILT `2026-12-02`:** `ScenarioChecks.DeployActionOf` / `DeployAction`, `ScenarioVerification.ApplyDeploy` + the `stationLost` branch of `ApplyTraining`, `TrainingPath` kinds `deployState` / `deployRefusal`, `DeployFlowSystem.Resend` (the one production seam). Rail `ScenarioChecksTests.DeployRows_Parse`.
 Scenarios: `tr-checkin-authored-role` · `tr-checkin-unauthenticated` · `tr-checkin-retry` · `tr-game-leave-unchanged` · `tr-station-lost` (the rest of §4.2 need no new row).
 
-## 22. A product REVIEW opened inside a run — the run's time HOLDS *(ui, `2026-12-03`; CE-6513; build-state: READY-TO-BUILD)*
+## 22. A product REVIEW opened inside a run — the run's time HOLDS *(ui, `2026-12-03`; CE-6513; build-state: BUILT `fa1c20e800`)*
 
 | the rule rests on | code — how it IS | design — how it was MEANT to be |
 |---|---|---|
@@ -1406,6 +1406,8 @@ Scenarios: `tr-checkin-authored-role` · `tr-checkin-unauthenticated` · `tr-che
 **Measured (task 36, CE-6513):** the 2nd review IS reported as Review (the master `OperatingReview` at +0.0 s, the node's view at +1.0 s; one facade object); the failure was the hold latching during that lag.
 
 **The proof:** `tr-mk-engage-watch` green (its three Seek rows); `tr-mk-watch-replay`, `tr-mk-debrief`, `tr-watch-replay`, `mk-gizmo-visibility` unchanged; a rail on `ScenarioVerification` with a fake world whose clock goes back while `InReview`.
+
+**✅ AS BUILT `2026-12-03` (`fa1c20e800`):** `ScenarioVerification.Observe`: `if (rel < _liveRel) rel = _liveRel; else _liveRel = rel;` · rails `ScenarioChecksTests.CE6513_*` (the measured shape: back to 56.5 for 3 frames with the flag still false, then the review) — red against task 35's flag-keyed hold · `tr-mk-engage-watch` every row; `tr-mk-engage-debrief`, `tr-mk-watch-replay`, `tr-mk-debrief`, `tr-watch-replay`, `mk-gizmo-visibility`, `tr-episode-seek` (H5), `mk-shot-record-review` (H5) unchanged. ⚠ NOT exercised: a checkpoint restore INSIDE one verify run (no scenario does one; R1's restored half is its own run starting at `At`) — the rule would hold such a run's axis at the live point; a future in-run restore must re-anchor `_liveRel`.
 
 ## ⛔ HISTORY
 
