@@ -2038,7 +2038,8 @@ namespace Hrot.Editor
                         hash => _behaviorRegistry != null && _behaviorRegistry.TryGetName(hash, out var n) ? n : null,
                         () => _trainingSlot, () => _trainingCore?.Seats.Reset(), () => ClusterMasterControl,
                         () => _timeTransport is { Mode: Hrot.UI.Common.Facades.TransportMode.Review },
-                        n => n == 1 ? TrainingCore.StationOf1()?.Debrief : null);
+                        n => n == 1 ? TrainingCore.StationOf1()?.Debrief : null,
+                        features: () => _node?.Features);   // the host's own feature reader: pause-on-end is held off for a run HERE too (one behaviour by construction)
                     debugService.GizmoLeaseProvider = () => _gizmoLease;   // ⭐ CE-11045 — read lazily: the map pack (and so the lease) is built after the service
                     _debugApiHost.AttachService(debugService);
                     // ⭐ CE-4038 B5/B10 — /director/* and /map/layers reach the same runner and layer control the panel does

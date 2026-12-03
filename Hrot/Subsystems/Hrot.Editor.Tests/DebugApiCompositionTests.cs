@@ -124,6 +124,10 @@ public sealed class DebugApiCompositionTests
         Assert.Contains("LiveVerifyDriver.Attach(clusterApiService", program, StringComparison.Ordinal);
         Assert.Contains("LiveVerifyDriver.Attach(debugService", editor, StringComparison.Ordinal);
         Assert.Contains("_liveVerify?.Tick()", editor, StringComparison.Ordinal);
+        // one behaviour by construction: BOTH hosts hand the driver their own feature reader, so pause-on-end is held off for a run on either (the editor steps past it, a cluster cannot)
+        int ei = editor.IndexOf("LiveVerifyDriver.Attach(debugService", StringComparison.Ordinal), pi = program.IndexOf("LiveVerifyDriver.Attach(clusterApiService", StringComparison.Ordinal);
+        Assert.Contains("features:", editor.Substring(ei, 900), StringComparison.Ordinal);
+        Assert.Contains("features:", program.Substring(pi, 1400), StringComparison.Ordinal);
         // the three places the runner drains the API's jobs: the sim worker, the windowed loop, the headless loop
         int ticks = System.Text.RegularExpressions.Regex.Matches(program, @"liveVerify\?\.Tick\(\)").Count;
         Assert.True(ticks >= 3, $"Program.cs ticks the live verify driver at {ticks} of the 3 places the API's jobs drain (sim worker, windowed loop, headless loop).");
