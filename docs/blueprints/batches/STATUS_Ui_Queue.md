@@ -50,6 +50,8 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 ▶ `2026-12-03` 14:30 — merged backend E-2 (`f8610eca6b`: FigureExposure + the seven engagement measures; still WITHOUT the coordinator's steer). Unblocked for ui: the T11 indicator line from the REAL measures ⇒ worker task 29 (one shared indicator reader lifted out of MarksmanshipDebrief, used by both). Still waiting: S-1 / S-2 (the figure data) and E-3 (`mk-engage-patrol`) for `FromWorld` and the scenarios.
 
 ✅ task 29 DONE `ecd0281475` — one shared `DebriefIndicators.Read` (marksmanship routed through it), the T11 indicator line from the world's marked measures; rails 12/0 + marksmanship 7/0 unchanged (xvfb). §9a as built. ⏸ CE-4817 still waits on backend S-1 / S-2 + E-3.
+
+▶ `2026-12-03` — merged backend (`ab32631c3b`): **E-3 BUILT** (`mk-engage-patrol`, `mk-engage-civilian-hit`, M-7) and **the steer DESIGNED, not built** (§24 at `7cd95940b`; NOTE_Backend_To_Ui_Engagement_Steer_Designed.md: S-1 copied mark, `PlaneOrigin`, an `EngagementFigure` entity per figure written LIVE from first meet (FirstSeenAt, DownAt), hits/rounds = count AimedShot by Target; `MarkSeq` and `FigureExposure` retired). Worker task 30: author `tr-mk-engage-debrief` + `tr-mk-engage-watch` now (figure rows red until `FromWorld`). `FromWorld` after backend's §24 build NOTE.
 IN PROGRESS: [HANDOFF_Coordinator_To_UI_Marksmanship_Views.md](HANDOFF_Coordinator_To_UI_Marksmanship_Views.md) (dispatched `85ba2f638e`, taken
 `2026-12-02 08:20`, scope FROZEN at that sha) — U-1 CE-4806 (targets in 3-D) → U-3 CE-4807 + U-2 CE-4805 (need backend H-1, coordinator H-3) → U-4 CE-4808.
 
