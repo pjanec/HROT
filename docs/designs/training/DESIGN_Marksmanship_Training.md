@@ -679,19 +679,19 @@ classDiagram
   class IDebriefController { <<EXISTS>> Kind · Begin · Draw · TakeReplay · Summary · ShowsHits }
   class DebriefControllers { <<EXISTS>> Register(kind, factory) · For(debrief, area) }
   class EngagementDebriefController { <<NEW>> Kind "engagement" · states Overview (T11) · Figure(i) (T12) }
-  class EngagementDebrief { <<NEW, pure>> Build(rows, figures) · FromWorld(world, man, since) «after H-E1» · Figures[] · Verdict line }
+  class EngagementDebrief { <<NEW, pure>> Build(rows, figures) · FromWorld(world, man, since) «after H-E1: AimedShot + EngagementFigure ROWS only, never a figure entity (STEER S-4)» · Figures[] · Verdict line }
   class EngagementFigure { <<NEW record>> Entity · Name · NoShoot · Outcome (Down · Hit · Unhurt) · RangeM · ExposedAt · Rounds · Hits · Marks[] · Shots[] }
   class StandardFigure { <<NEW, static>> the CivilianStanding boxes projected once (front · back) · Place(part, local, face) → (view, point) · Draw(dl, rect, view) }
   class PersonBody { <<EXISTS>> Boxes(CivilianStanding) }
-  class HitMarks { <<EXISTS, recorded>> TryGet(seq) }
-  class AimedShot { <<EXISTS + E-1>> Target = the man · MarkSeq · Range }
+  class EngagementFigureRecord { <<backend S-2, recorded>> one per figure, written by the course's CLOSE: name · NoShoot · FirstExposedAt · Down · Hits · Rounds }
+  class AimedShot { <<EXISTS + E-1>> Target = the man · HitPart · HitX/Y/Z · HitFace «the mark COPIED, S-1» · Range }
   class DebriefSummary { <<EXISTS>> + Figures : DebriefFigureSummary[] «APPENDED, null for marksmanship» }
   EngagementDebriefController ..|> IDebriefController
   DebriefControllers --> EngagementDebriefController : registered beside marksmanship
   EngagementDebriefController --> EngagementDebrief
   EngagementDebrief --> EngagementFigure
   EngagementDebrief ..> AimedShot
-  EngagementDebrief ..> HitMarks
+  EngagementDebrief ..> EngagementFigureRecord
   EngagementDebriefController ..> StandardFigure
   StandardFigure ..> PersonBody
   EngagementDebriefController ..> DebriefSummary
@@ -719,6 +719,7 @@ stateDiagram-v2
 | E9-4 | ⭐ replays through the existing `TakeReplay()` (§5c): a card's watch = his first round − 2 s; a row = its `FiredAt` − 2 s; "Watch from exposure" = `ExposedAt`; never before the run's start | T-98; the marksmanship rule (U2-6) |
 | E9-5 | ⭐ the probe: `DebriefSummary.Figures` (APPENDED, null for marksmanship): per figure name · noShoot · outcome · rounds · hits · marks · `MarkErrorPx` (the largest distance between a drawn mark and `StandardFigure.Place`) ⇒ the cue `flow(n).debrief.figure(i).*` (Scenario Regression cue table) | R-4277: `tr-mk-engage-debrief` is judged by machine |
 | E9-6 | ⭐ `Draw` allocates nothing: the figure's projection is static, the cards' text is built at `Begin` | the hot-path rule |
+| E9-8 | ⭐⭐ **[STEER](../../blueprints/batches/STEER_Coordinator_To_Backend_And_Ui_Engagement_Records_Outlive_The_Course.md) S-4 (`2026-12-03`)**: the debrief opens AFTER the course's stop has removed its figures (data-and-rules EP-21 / EP-22), so `FromWorld` reads ONLY the `AimedShot` rows (the mark copied onto each, S-1) and backend's per-figure `EngagementFigure` records (S-2, written at the close) — ⛔ never `HitMarks`, a figure entity or `world.IsAlive(figure)`. The card and E-2's indicators read the SAME rows (S-3) ⇒ the card cannot disagree with the verdict. ⛔ SUPERSEDED: the first §9a read the mark through `HitMarks.TryGet(MarkSeq)` and the man's live state | 🔒 coordinator steer; a live read would make every card empty in the real flow |
 | E9-7 | ⭐ ORDER: the skeleton (`StandardFigure`, `EngagementDebrief.Build` over hand-made rows, the controller, the registration, the frame rails per T11 / T12) NOW; `FromWorld`, `tr-mk-engage-debrief` and `tr-mk-engage-watch` after H-E1 | the handoff's order |
 
 **✅ SKELETON AS BUILT `2026-12-03` (ui, CE-4817; `82f59a0501` + review fix `960034beab`; `Panels/Training/Debrief/{StandardFigure,EngagementDebrief,EngagementDebriefController}.cs`; rails `StandardFigureTests`, `EngagementDebriefTests`, `EngagementDebriefFrameRail` (xvfb), `ScenarioChecksTests.E9_TheEngagementFigureCue_*`):**
