@@ -305,7 +305,7 @@ namespace Hrot.Editor.Director
     }
 
     /// <summary>
-    /// ⭐ CE-1996 / TI-4 (DESIGN_Simulated_User_Input §8 / §11) — a <c>ui</c> do-row: exactly one of
+    /// ⭐ CE-1996 / TI-4 (DESIGN_Simulated_User_Input §8 / §11) — a <c>ui</c> do-row: exactly one of <c>{"command":"scenario.close"}</c> (⭐ CE-4814: a registered SHELL command by id — what a menu click runs; the <c>POST /editor/commands/{id}/invoke</c> code) ·
     /// <c>{"hud":"POWER"}</c> (click the bound device's HUD button by name) · <c>{"hudKey":"POWER"}</c> (its hotkey) · <c>{"key":"B"}</c> (a key press on the window) ·
     /// <c>{"click":{"x":…,"y":…}}</c> (a click on the map, window pixels) · ⭐ U-1c <c>{"mapClick":{"at":[x,y(,z)],"button":"left"|"right"}}</c> (a click at a WORLD point: the map camera's own
     /// <c>WorldToScreen</c> gives the pixel; refused when the point is off screen or a panel covers it) · ⭐ U-1c <c>{"mapView":"3d"|"2d"}</c> (View ▸ 2-D / 3-D Map) · <c>{"menu":{"who":"Observer","item":"Possess (FPS)"}}</c> (the unit's own map menu) ·
@@ -637,10 +637,10 @@ namespace Hrot.Editor.Director
         private static UiAction? UiActionOf(JsonNode n, string where, List<string> problems)
         {
             if (n is not JsonObject o) { problems.Add($"{where}: ui is an object"); return null; }
-            foreach (var (k, _) in o) if (k is not ("hud" or "hudKey" or "key" or "click" or "mapClick" or "mapView" or "button" or "menu" or "imgui" or "type" or "enter")) problems.Add($"{where}: ui: unknown key '{k}'");
+            foreach (var (k, _) in o) if (k is not ("hud" or "hudKey" or "key" or "click" or "mapClick" or "mapView" or "button" or "menu" or "imgui" or "command" or "type" or "enter")) problems.Add($"{where}: ui: unknown key '{k}'");
             // ⭐ type / enter are not a kind: they go WITH an imgui row (text into the widget it names)
             var kinds = o.Where(kv => kv.Key is not ("type" or "enter")).ToList();
-            if (kinds.Count != 1) { problems.Add($"{where}: ui: exactly one of hud, hudKey, key, click, mapClick, mapView, button, menu, imgui"); return null; }
+            if (kinds.Count != 1) { problems.Add($"{where}: ui: exactly one of hud, hudKey, key, click, mapClick, mapView, button, menu, imgui, command"); return null; }
             var (kind, v) = kinds[0];
             if ((o.ContainsKey("type") || o.ContainsKey("enter")) && kind != "imgui") { problems.Add($"{where}: ui: type and enter go with imgui only"); return null; }
             if (kind == "imgui" && (o.ContainsKey("type") || o.ContainsKey("enter")))
@@ -654,7 +654,7 @@ namespace Hrot.Editor.Director
             string? Text(JsonNode? x) => x is JsonValue jv && jv.TryGetValue<string>(out var t) && !string.IsNullOrWhiteSpace(t) ? t : null;
             switch (kind)
             {
-                case "hud" or "hudKey" or "key" or "imgui":
+                case "hud" or "hudKey" or "key" or "imgui" or "command":   // ⭐ CE-4814 — command: a shell command id, run through the /editor/commands/{id}/invoke code (a disabled or unknown id is the row's problem)
                     if (Text(v) is { } t) return new UiAction { Kind = kind, Value = t };
                     problems.Add($"{where}: ui: {kind} is a name"); return null;
                 case "button":

@@ -1,0 +1,134 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Trainee_Training_And_Assessment.md §19a.5 (CE-4814 S-1): the editor goes back to Idle (ui command scenario.close), the Start surface's Self-training… button is clicked, then the station screens by a person's own input (ui imgui rows). Windowed; no live (windowed + live stalls, CE-6508). No golden.",
+  "windowed": true,
+  "runFor": 90,
+  "do": [
+    {
+      "name": "close the scenario",
+      "at": 1.0,
+      "ui": {
+        "command": "scenario.close"
+      }
+    },
+    {
+      "name": "click Self-training",
+      "at": 5.0,
+      "ui": {
+        "imgui": "Start###fdp_start_surface/Self-training…/##action"
+      }
+    },
+    {
+      "name": "type the id",
+      "at": 8.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_id",
+        "type": "DEV-001"
+      }
+    },
+    {
+      "name": "log in",
+      "at": 8.6,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_pin",
+        "type": "000000",
+        "enter": true
+      }
+    },
+    {
+      "name": "train",
+      "at": 11.0,
+      "ui": {
+        "imgui": "##mt_training_station/  Train##ts_train0"
+      }
+    },
+    {
+      "name": "select N-1",
+      "at": 14.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_steps/##ts_step_N-1"
+      }
+    },
+    {
+      "name": "open briefing",
+      "at": 17.0,
+      "ui": {
+        "imgui": "##mt_training_station/  Open briefing##ts_brief"
+      }
+    },
+    {
+      "name": "start",
+      "at": 21.0,
+      "ui": {
+        "imgui": "##mt_training_station/  Start##ts_start"
+      }
+    },
+    {
+      "name": "give up",
+      "at": 47.0,
+      "training": {
+        "giveUp": true
+      }
+    },
+    {
+      "name": "close",
+      "at": 57.0,
+      "training": {
+        "closeDebrief": true
+      }
+    },
+    {
+      "name": "log out",
+      "at": 62.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_logout"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the click makes seat 1's flow at the log-in",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "idle",
+      "after": "click Self-training",
+      "before": "log in"
+    },
+    {
+      "name": "the typed log-in reaches choosing",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "choosing",
+      "after": "log in",
+      "before": "open briefing"
+    },
+    {
+      "name": "Start runs the step",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "running",
+      "after": "start",
+      "before": "give up"
+    },
+    {
+      "name": "after the debrief the flow is choosing",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "choosing",
+      "after": "close",
+      "before": "log out"
+    },
+    {
+      "name": "log-out ends the flow",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "idle",
+      "after": "log out",
+      "atEnd": true
+    }
+  ]
+}

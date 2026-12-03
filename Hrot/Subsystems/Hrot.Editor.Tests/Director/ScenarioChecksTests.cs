@@ -1442,6 +1442,20 @@ public sealed class ScenarioChecksTests
         Assert.Contains(badFlag, p => p.Contains("windowed is true or false", StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// ⭐ CE-4814 (task 22) — the <c>ui</c> row <c>{"command": id}</c> parses to Kind <c>command</c> with the id; an empty or non-string id, or a second kind beside it, is a problem. 🔴 Red-proof (compiles): <c>"command"</c> dropped from the
+    /// allowed-keys list ⇒ the parse row reds with "unknown key 'command'".
+    /// </summary>
+    [Fact]
+    public void CE4814_TheCommandUiRow_ParsesWithItsId_AndABadOneIsAProblem()
+    {
+        var c = Parse("""{"runFor":6,"windowed":true,"do":[{"name":"close","at":0.5,"ui":{"command":"scenario.close"}}],"expect":[{"name":"alive","on":"health","op":">","value":0}]}""", out var problems);
+        Assert.Empty(problems);
+        Assert.Equal(("command", "scenario.close"), (c.Do[0].Ui!.Kind, c.Do[0].Ui!.Value));
+        Parse("""{"runFor":6,"windowed":true,"do":[{"at":1,"ui":{"command":""}},{"at":2,"ui":{"command":7}},{"at":3,"ui":{"command":"a","key":"B"}}],"expect":[{"name":"alive","on":"health","op":">","value":0}]}""", out var bad);
+        Assert.Equal(3, bad.Count(p => p.Contains("ui:", StringComparison.Ordinal)));
+    }
+
     /// <summary>⭐ The ui row TYPES (§20): <c>{"imgui": path, "type": text, "enter": bool}</c> parses with its text and enter; type / enter without imgui, enter without type, or a non-boolean enter are problems.
     /// 🔴 Red-proof (compiles): the kind check dropped (type allowed beside any kind) ⇒ the "imgui only" row goes red.</summary>
     [Fact]

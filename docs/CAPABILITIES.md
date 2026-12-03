@@ -626,7 +626,7 @@ press **B** (Shift+B back) to bind your view to each device he operates, then cl
   every run with the proficiency change, Repeat · Next (T6), and his weekly progress with indicator trends (T7) — one set of screens over a port
   (`ITrainingStation`), drawn by the editor's station today. ▶ ✅ `tr-station-screens` (windowed: typed log-in → Train → N-1 → Open briefing →
   Start) · ✅ `tr-station-screens-bad-pin`
-- **Start self-training from the idle Start surface** (CE-4814 S-1): a *Self-training…* button (blue person-rifle, after *Open recording…*; tooltip names the desk) binds the editor's desk to seat 1 and shows the T1 log-in; greyed with its reason where there is no training host. ▶ ⚠ unit rails + Start-surface frame rail ✅; scenario `tr-start-self-training` ⏳ blocked (no `ui` row reaches Idle, §19a.5 ST-5 c)
+- **Start self-training from the idle Start surface** (CE-4814 S-1): a *Self-training…* button (blue person-rifle, after *Open recording…*; tooltip names the desk) binds the editor's desk to seat 1 and shows the T1 log-in; greyed with its reason where there is no training host. ▶ ✅ `tr-start-self-training` (windowed: `ui command scenario.close` → Start-surface click → typed log-in → N-1 → Start → give up → debrief → log out) + the Start-surface frame rail; ⚠ log-out lands on the T1 log-in page, not the Start surface
 - **The HUD indicator bars** (T5): his evaluation macro's `hud: true` indicators as ICON · name · bar · value, top-left, coloured green → orange → red
   between their GOOD and BAD marks — the same bar rule on the screens. ▶ ✅ `tr-nav-hud`
 - **The end of a run has ONE owner per station** (`IStationFlow.OnEnded`): a self-training station's own debrief, else the end-of-run summaries as

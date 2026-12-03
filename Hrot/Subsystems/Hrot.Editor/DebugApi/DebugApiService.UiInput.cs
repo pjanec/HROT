@@ -295,9 +295,18 @@ namespace Hrot.Editor.DebugApi
                 // ⭐ with a text: the SAME method the /ui/imgui/type route runs (never a second typing)
                 "imgui" when ui.Type != null => TypeImGui(new JsonObject { ["path"] = ui.Value, ["text"] = ui.Type, ["enter"] = ui.Enter }),
                 "imgui" => ActivateImGui(new JsonObject { ["path"] = ui.Value }),
+                // ⭐ CE-4814 — a shell command by id: the SAME method POST /editor/commands/{id}/invoke runs (scope shell); an unknown id, a DISABLED command (with its reason) or a throwing handler is the row's problem
+                "command" => CommandUi(ui.Value),
                 _ => UiFail(400, $"unknown ui row '{ui.Kind}'"),
             };
             return r.Error;
+        }
+
+        private UiAnswer CommandUi(string id)
+        {
+            var (result, error, _) = InvokeEditorCommand(id, null, "shell");
+            if (error != null) return UiFail(error.Contains("is DISABLED right now", StringComparison.Ordinal) ? 409 : error.StartsWith("No editor command", StringComparison.Ordinal) ? 404 : 400, error);
+            return result is JsonObject o && o["success"]?.GetValue<bool>() == false ? UiFail(409, $"command '{id}' reported failure: {o["message"]}") : UiOk(result ?? new JsonObject());
         }
 
         /// <summary>⭐ U-1c — a <c>mapView</c> row: View ▸ 2-D / 3-D Map as a request on the shown map's view-mode layer (the 3-D map is built first when it is not, then the camera swaps).</summary>
