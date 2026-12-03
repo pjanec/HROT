@@ -13,24 +13,28 @@ namespace Hrot.SimHost.Tests
     /// ⭐⭐ E-2 (CE-4809; docs/designs/training/DESIGN_Marksmanship_Training.md §23 EE-3 / EE-4) — the seven ENGAGEMENT indicators, each on a SCRIPTED set of shot records at FIGURES: every expected number below is derived in its own comment from the
     /// set (the arithmetic is the test), never read back from a run. HitsPerEnemy · FirstRoundHitRatio · TimeToFirstHit (seen → first hit) · RoundsPerDown (rounds at the men who fell) · TorsoHeadShare · NoShootHits (a civilian: required, target 0,
     /// the verdict names him) · ExposureTime (seen → down by <c>Health.StateSince</c>, or the run's end). An EMPTY set gives no value (Score 0, a "no … yet" reason), never a 0 that reads as a result. Run under
-    /// <c>HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1</c>: the cross-entity reads of <c>FigureExposure</c> are declared. 🔴 Red-proof (compiles): <c>EngagementEvidence</c> counting only HEAD (<c>r.Zone is 0</c>) as a head-or-torso hit ⇒ the share reads 1/3 instead of 2/3 ⇒ red.
+    /// <c>HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1</c>: the cross-entity reads of <c>EngagementFigure</c> are declared. 🔴 Red-proof (compiles): <c>EngagementEvidence</c> counting only HEAD (<c>r.Zone is 0</c>) as a head-or-torso hit ⇒ the share reads 1/3 instead of 2/3 ⇒ red.
     /// </summary>
     public sealed partial class ScenarioRulesTests
     {
-        /// <summary>A pedestrian figure of <paramref name="side"/> at x; <paramref name="down"/> = dead since <paramref name="downAt"/>; <paramref name="seenAt"/> ≥ 0 stamps its <c>FigureExposure</c>.</summary>
+        /// <summary>A pedestrian figure of <paramref name="side"/> at x; <paramref name="down"/> = dead since <paramref name="downAt"/>; its ROW (<c>EngagementFigure</c>, on an entity of its own) is made with <paramref name="seenAt"/> ≥ 0 as <c>FirstSeenAt</c> and <paramref name="downAt"/> as <c>DownAt</c>.</summary>
         private static Entity Figure(ObjWorld w, float x, ForceId side, string name, bool down = false, double downAt = 0d, double seenAt = -1d, bool civilian = false)
         {
             var r = w.Repo;
             if (!r.IsComponentTypeRegistered<global::CarKinem.Core.VehicleParams>()) r.RegisterComponent<global::CarKinem.Core.VehicleParams>();
             if (!r.IsComponentTypeRegistered<Health>()) r.RegisterComponent<Health>();
-            if (!r.IsComponentTypeRegistered<FigureExposure>()) r.RegisterComponent<FigureExposure>();
+            if (!r.IsComponentTypeRegistered<EngagementFigure>()) r.RegisterComponent<EngagementFigure>();
             if (!r.IsComponentTypeRegistered<Fdp.Toolkit.Civilians.CivilianState>()) r.RegisterComponent<Fdp.Toolkit.Civilians.CivilianState>();
             var e = w.Man(new Vector3(x, 30f, 0f), side);
             r.AddComponent(e, new global::CarKinem.Core.VehicleParams { Class = global::CarKinem.Core.VehicleClass.Pedestrian });
             r.SetComponent(e, new EntityInfo { Name = new FixedString64(name), ForceId = side });
             r.AddComponent(e, new Health { Current = down ? 0f : 100f, Max = 100f, StateSince = down ? downAt : 0d });
             if (civilian) r.AddComponent(e, new Fdp.Toolkit.Civilians.CivilianState());
-            if (seenAt >= 0d) r.AddComponent(e, new FigureExposure { FirstSeenAt = (SimInstant)seenAt });
+            if (side != ForceId.Friend)   // §24: the lane's ROW exists for every figure that is somebody's target — not for the trainee's own side (EngagementFigureSystem makes no row for them)
+            {
+                var row = r.CreateEntity();
+                r.AddComponent(row, new EngagementFigure { Figure = e, Name = new FixedString32(name), Site = 0, NoShoot = (byte)(civilian ? 1 : 0), FirstSeenAt = (SimInstant)(seenAt >= 0d ? seenAt : EngagementFigure.None), DownAt = (SimInstant)(down ? downAt : EngagementFigure.None) });
+            }
             return e;
         }
 
@@ -41,7 +45,7 @@ namespace Hrot.SimHost.Tests
             var e = w.Repo.CreateEntity();
             w.Repo.AddComponent(e, new AimedShot
             {
-                Man = man, Target = fig, FiredAt = (SimInstant)at, Start = new Vector3(0f, 0f, 1.7f), MarkSeq = AimedShot.NoMark,
+                Man = man, Target = fig, FiredAt = (SimInstant)at, Start = new Vector3(0f, 0f, 1.7f), HitPart = AimedShot.NoPart,
                 Outcome = pending ? AimedShotOutcome.Pending : hit ? AimedShotOutcome.Hit : AimedShotOutcome.Miss, Zone = (short)(hit ? zone : -1), Score = hit ? (short)4 : (short)0, Open = (byte)(pending ? 1 : 0), ReactionTime = -1f,
             });
         }
@@ -196,6 +200,36 @@ namespace Hrot.SimHost.Tests
             var two = Measures(w, me, new[] { "HitsPerEnemy", "FirstRoundHitRatio" }, () => { Figure(w, 40f, ForceId.Hostile, "A"); Figure(w, 45f, ForceId.Hostile, "B"); });   // enemies, nobody fired at
             Assert.Equal(0f, two[0].Value);                   // 0 hits over 2 enemies IS a value (he fired nothing) …
             Assert.Equal((0f, 0f), (two[1].Value, two[1].Score)); // … but no first round was fired: no ratio
+        }
+
+        /// <summary>
+        /// ⭐⭐ §24 EO-6 / EO-7 — a course STOP removes the figures and the debrief opens after it: every indicator must read the SAME after the men are destroyed. Three enemies, all down (A seen 2.0, hit and down at 4.0 · B seen 3.0, a miss at 5, a hit and down at 8 · C seen 1.0, never fired at, down at 6.0, so no figure is still "up" and the run's end does not move ExposureTime)
+        /// and a civilian (Mrs Novak, one hit) are scripted as rows + records; the seven measures are read, EVERY figure is destroyed (the rows are entities of their own and stay), the measures evaluate again, and each gives the same Value and Score — and
+        /// the no-shoot reason still names her (her row's name; the man is gone). 🔴 Red-proof (compiles): the figure's <c>Injury</c> read live for "down" (the old rule) ⇒ no man is down after the destroy ⇒ rounds per down reads no value ⇒ red.
+        /// </summary>
+        [Fact]
+        public void E2_TheMeasures_GiveTheSameValues_AfterTheFiguresAreDestroyed()
+        {
+            var (w, me) = EngagementWorld();
+            string[] kinds = { "HitsPerEnemy", "FirstRoundHitRatio", "TimeToFirstHit", "RoundsPerDown", "TorsoHeadShare", "NoShootHits", "ExposureTime" };
+            var ms = new Entity[kinds.Length];
+            for (int i = 0; i < kinds.Length; i++) ms[i] = w.Objective(kinds[i], MeasureJson(w, me));
+            w.Run(1);
+            double s0 = w.Time;
+            var a = Figure(w, 40f, ForceId.Hostile, "A", down: true, downAt: s0 + 4.0, seenAt: s0 + 2.0); var b = Figure(w, 45f, ForceId.Hostile, "B", down: true, downAt: s0 + 8.0, seenAt: s0 + 3.0); var c = Figure(w, 50f, ForceId.Hostile, "C", down: true, downAt: s0 + 6.0, seenAt: s0 + 1.0);
+            var k = Figure(w, 42f, ForceId.Neutral, "Mrs Novak", civilian: true);
+            FigShot(w, me, a, s0 + 4.0, hit: true, zone: 0); FigShot(w, me, b, s0 + 5.0, hit: false); FigShot(w, me, b, s0 + 8.0, hit: true, zone: 2); FigShot(w, me, k, s0 + 9.0, hit: true);
+            w.Tick(); w.Run(1);
+            var before = new (float Value, float Score)[kinds.Length];
+            for (int i = 0; i < kinds.Length; i++) before[i] = (w.S(ms[i]).Value, w.S(ms[i]).Score);
+            Assert.Equal(2f / 3f, before[0].Value, 4);                      // 2 hits on 3 enemies (the civilian's is not one)
+            Assert.Equal(1f, before[3].Value, 4);                           // rounds at the men who fell: A 1 + B 2 + C 0 = 3 over 3 men
+            Assert.Equal(1f, before[5].Value, 4);                           // one civilian hit
+            foreach (var f in new[] { a, b, c, k }) w.Repo.DestroyEntity(f);   // the course's removal
+            w.Tick(); w.Run(1);
+            for (int i = 0; i < kinds.Length; i++)
+                Assert.Equal(before[i], (w.S(ms[i]).Value, w.S(ms[i]).Score));   // the same number after the men are gone
+            Assert.Contains("Mrs Novak", w.S(ms[5]).Reason.ToString());
         }
     }
 }

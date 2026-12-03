@@ -30,8 +30,8 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         {
             public int Enemies, EnemiesFiredAt, FirstRoundHits, EnemyHits, HeadTorsoHits, EnemiesHit, EnemiesDown, RoundsAtDownEnemies, EnemiesSeen, CivilianHits;
             public double TimeToFirstHitSum; public int TimeToFirstHitN; public double ExposureSum;
-            /// <summary>The first no-shoot figure a round hit (it names the man in the verdict); null when none.</summary>
-            public Entity FirstCivilianHit;
+            /// <summary>The first no-shoot figure a round hit — his row's NAME (it names the man in the verdict; the man may be gone).</summary>
+            public bool HasCivilianHit; public FixedString32 FirstCivilianName;
 
             public readonly float? HitsPerEnemy => Enemies > 0 ? (float)EnemyHits / Enemies : null;
             public readonly float? FirstRoundHitRatio => EnemiesFiredAt > 0 ? (float)FirstRoundHits / EnemiesFiredAt : null;
@@ -57,34 +57,32 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             }
         }
 
-        [ThreadStatic] private static List<Entity>? t_men;
-        [ThreadStatic] private static List<Entity>? t_figures;
+        [ThreadStatic] private static EntityRepository? t_world;
+        [ThreadStatic] private static EntityQuery? t_rows;
 
-        /// <summary>Computes the indicators for <paramref name="subject"/>'s men from <paramref name="since"/> to <paramref name="now"/>; <paramref name="measure"/> (the measure's own entity) scopes it to its episode's lane.</summary>
+        /// <summary>
+        /// Computes the indicators for <paramref name="subject"/>'s men from <paramref name="since"/> to <paramref name="now"/>; <paramref name="measure"/> (the measure's own entity) scopes it to its episode's lane. ⭐ §24 EO-6 / EO-7: reads ONLY the
+        /// <see cref="EngagementFigure"/> rows of the lane and the <see cref="AimedShot"/> records (counted by <c>Target</c> == the row's figure) — nothing from the live man, so the numbers are the same after the course's stop has removed the figures.
+        /// </summary>
         public static Stats Compute(EntityRepository world, Entity subject, double since, Entity measure, double now)
         {
             var st = new Stats();
-            var men = t_men ??= new List<Entity>(); var figures = t_figures ??= new List<Entity>();
-            men.Clear();
-            ObjectiveCensus.MenOf(world, subject, men);
+            if (!world.IsComponentTypeRegistered<EngagementFigure>()) return st;
             var shots = MarksmanshipEvidence.Collect(world, subject, since, 0, Entity.Null, measure);   // the records (its scratch is valid until the next Collect on this thread)
             int site = !measure.IsNull && world.IsComponentTypeRegistered<EpisodeTag>() && world.HasComponent<EpisodeTag>(measure) ? world.GetComponentRO<EpisodeTag>(measure).SiteNetworkId : 0;
-            Engagement.Figures(world, site, Entity.Null, figures, includeDown: true);
-            bool haveSide = men.Count > 0 && TryForce(world, men[0], out var ownSide);
-            ForceId own = default; if (haveSide) TryForce(world, men[0], out own);
-            for (int k = 0; k < figures.Count; k++)
+            if (!ReferenceEquals(world, t_world) || t_rows is null) { t_world = world; t_rows = world.Query().With<EngagementFigure>().Build(); }
+            foreach (var rowEntity in t_rows)
             {
-                var f = figures[k];
-                if (men.Contains(f) || world.HasComponent<Hrot.Common.TraineeOf>(f)) continue;   // his own side's men are not his targets
-                if (Engagement.IsNoShoot(world, f))
+                ref readonly var row = ref world.GetComponentRO<EngagementFigure>(rowEntity);
+                if (site != 0 && row.Site != site) continue;
+                var f = row.Figure;
+                if (row.NoShoot != 0)
                 {
                     for (int i = 0; i < shots.Length; i++)
-                        if (shots[i].Target == f && shots[i].Outcome == AimedShotOutcome.Hit) { st.CivilianHits++; if (st.FirstCivilianHit.IsNull) st.FirstCivilianHit = f; }
+                        if (shots[i].Target == f && shots[i].Outcome == AimedShotOutcome.Hit) { st.CivilianHits++; if (!st.HasCivilianHit) { st.HasCivilianHit = true; st.FirstCivilianName = row.Name; } }
                     continue;
                 }
-                if (haveSide && TryForce(world, f, out var side) && side == own) continue;
                 st.Enemies++;
-                bool down = !Fdp.Toolkit.Combat.Injury.IsInTheFight(world, f);
                 int rounds = 0, hits = 0; bool first = true; bool firstHit = false; double firstHitAt = double.NaN;
                 for (int i = 0; i < shots.Length; i++)
                 {
@@ -101,25 +99,16 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 if (rounds > 0) { st.EnemiesFiredAt++; if (firstHit) st.FirstRoundHits++; }
                 st.EnemyHits += hits;
                 if (hits > 0) st.EnemiesHit++;
-                if (down) { st.EnemiesDown++; st.RoundsAtDownEnemies += rounds; }
-                if (world.IsComponentTypeRegistered<FigureExposure>() && world.HasComponent<FigureExposure>(f))
+                if (row.Down) { st.EnemiesDown++; st.RoundsAtDownEnemies += rounds; }
+                if (row.Seen)
                 {
-                    double seen = world.GetComponentRO<FigureExposure>(f).FirstSeenAt;
+                    double seen = row.FirstSeenAt;
                     if (hits > 0) { st.TimeToFirstHitSum += Math.Max(0d, firstHitAt - seen); st.TimeToFirstHitN++; }
-                    double end = down ? world.GetComponentRO<Fdp.Toolkit.Combat.Components.Health>(f).StateSince : now;
+                    double end = row.Down ? row.DownAt : now;
                     st.ExposureSum += Math.Max(0d, end - seen); st.EnemiesSeen++;
                 }
             }
-            men.Clear(); figures.Clear();
             return st;
-        }
-
-        private static bool TryForce(EntityRepository world, Entity e, out ForceId side)
-        {
-            side = default;
-            if (!world.IsAlive(e) || !world.HasComponent<EntityInfo>(e)) return false;
-            side = world.GetComponentRO<EntityInfo>(e).ForceId;
-            return true;
         }
     }
 
@@ -168,7 +157,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 case EngagementIndicator.TorsoHeadShare: return v is { } e ? $"{st.HeadTorsoHits} of {n} hit(s) in the head or torso" : "no hit on an enemy yet";
                 case EngagementIndicator.NoShootHits:
                     if (st.CivilianHits == 0) return "no no-shoot figure hit";
-                    string who = !st.FirstCivilianHit.IsNull && world.IsAlive(st.FirstCivilianHit) && world.HasComponent<EntityInfo>(st.FirstCivilianHit) ? world.GetComponentRO<EntityInfo>(st.FirstCivilianHit).Name.ToString() : "a no-shoot figure";
+                    string who = st.HasCivilianHit && st.FirstCivilianName.ToString() is { Length: > 0 } nm ? nm : "a no-shoot figure";
                     return $"{st.CivilianHits} no-shoot hit(s): {who}";
                 default: return v is { } g ? $"{N(g, "0.##")} s exposed (mean over {n}; from first seen to down or the run's end)" : "no enemy seen yet";
             }

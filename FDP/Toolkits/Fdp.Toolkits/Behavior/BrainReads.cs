@@ -43,7 +43,7 @@ namespace Fdp.Toolkit.Behavior
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.AimedShot>();
             // ⭐ E-2 (CE-4809, marksmanship §23) — the engagement indicators read the lane's figures: FigureExposure (stamped once by the serial FigureExposureSystem, PostSimulation), a figure's Health / EntityInfo / VehicleParams (declared above),
             //   ⚠ CivilianState and TraineeOf are asked by PRESENCE only (HasComponent — not a value read), so they are not declared
-            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.FigureExposure>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.EngagementFigure>();
             // ⭐ CH-2 (CE-4803 CH2-4a) — a measure reads its OWN EpisodeTag and its record targets' (the course's isolation): stamped once at the episode load, never written in the phase
             ParallelReadCheck.DeclareUnmanaged<Fdp.Core.EpisodeTag>();
             // ⭐ CH-2 (CE-4803 CH2-3) — a course's "Course over" trigger reads its controller's Done (OnEntity / PropertyMatch): written ONLY by the serial CourseSystem (PostSimulation), never in the brain phase ⇒ a stable read

@@ -362,19 +362,19 @@ namespace Fdp.Toolkits.Tests.Combat
             Assert.Equal(man, open.Target); Assert.Equal(1, open.Open); Assert.Equal(AimedShotOutcome.Pending, open.Outcome);
             FigurePlane.TorsoCentre(_w, man, out var torso);
             Assert.Equal(Vector3.Distance(new Vector3(0f, 0f, 1f), torso), open.Range, 3);
-            Assert.Equal(AimedShot.NoMark, open.MarkSeq);
+            Assert.Equal(AimedShot.NoPart, open.HitPart);
             Assert.Equal((short)0, open.FaceX); Assert.Equal((short)0, open.FaceY);
             Assert.Equal(1, open.Points);
             Assert.True(Math.Abs(open.PointAt(0).X) < 5 && Math.Abs(open.PointAt(0).Y) < 5);   // the start line meets the figure plane at his torso centre
             for (int i = 0; i < 120; i++) Step();   // no strike on him: it closes
             var closed = RecordOf(round);
             Assert.Equal((AimedShotOutcome.Miss, man, (short)-1, (short)0), (closed.Outcome, closed.Target, closed.Zone, closed.Score));
-            Assert.Equal(AimedShot.NoMark, closed.MarkSeq);
+            Assert.Equal(AimedShot.NoPart, closed.HitPart);
         }
 
         /// <summary>
         /// ⭐ EF-3 / EF-5 — a strike on the man closes the record as his HIT: zone = the CLASS of the part met (head 0 · torso 1 · limb 2), the score from <c>FigureScoring</c> (default 5 · 4 · 2, or the scenario's), and
-        /// <c>MarkSeq</c> = the <c>HitMarks</c> entry that strike wrote — it resolves (<c>TryGet</c>) to THAT part. 🔴 Red-proof: <c>MarkSeq</c> not written ⇒ the part lookup fails ⇒ red.
+        /// the record COPIES the <c>HitMarks</c> entry that strike wrote (§24 EO-1): <c>HitPart</c> / <c>HitX/Y/Z</c> / <c>HitFace</c> equal his entry — so it still reads after he is gone. 🔴 Red-proof: the copy skipped ⇒ <c>HitPart</c> stays <c>NoPart</c> ⇒ red.
         /// </summary>
         [Fact]
         public void AStrikeOnAMan_IsHisHit_ZoneByPartClass_ScoreFromFigureScoring_AndTheMarkResolvesToThePart()
@@ -388,9 +388,13 @@ namespace Fdp.Toolkits.Tests.Combat
                 Strike(round, man, c.Part); Step();
                 var r = RecordOf(round);
                 Assert.Equal((AimedShotOutcome.Hit, man, c.Zone, c.Score), (r.Outcome, r.Target, r.Zone, r.Score));
-                Assert.NotEqual(AimedShot.NoMark, r.MarkSeq);
-                Assert.True(_w.GetComponentRO<Fdp.Toolkit.Physics.BodyParts.HitMarks>(man).TryGet(r.MarkSeq, out byte part, out _, out _, out _));
-                Assert.Equal(c.Part, part);
+                Assert.NotEqual(AimedShot.NoPart, r.HitPart);
+                Assert.Equal(c.Part, r.HitPart);
+                ref readonly var ring = ref _w.GetComponentRO<Fdp.Toolkit.Physics.BodyParts.HitMarks>(man);
+                Assert.True(ring.TryGet(ring.NextSeq - 1, out byte newestPart, out var newestLocal, out byte newestFace, out _));   // the newest entry is the one this strike wrote
+                Assert.Equal((newestPart, Fdp.Toolkit.Physics.BodyParts.HitMarks.Quantise(newestLocal.X), Fdp.Toolkit.Physics.BodyParts.HitMarks.Quantise(newestLocal.Y), Fdp.Toolkit.Physics.BodyParts.HitMarks.Quantise(newestLocal.Z), newestFace), (r.HitPart, r.HitX, r.HitY, r.HitZ, r.HitFace));   // §24 EO-1: the copy equals his entry
+                FigurePlane.TorsoCentre(_w, man, out var torso);
+                Assert.Equal(torso, r.PlaneOrigin);   // §24 EO-2: the plane's centre is his torso centre
                 Assert.Equal((short)0, r.FaceX);
             }
             var scoring = _w.CreateEntity(); _w.RegisterComponent<FigureScoring>(); _w.AddComponent(scoring, new FigureScoring { Head = 10, Torso = 7, Limb = 1 });   // the scenario's own table
@@ -409,15 +413,17 @@ namespace Fdp.Toolkits.Tests.Combat
             Strike(b, man, Fdp.Toolkit.Physics.BodyParts.PersonPart.Torso);   // … then the torso, the NEWEST mark
             Step();
             var ra = RecordOf(a); var rb = RecordOf(b);
-            Assert.NotEqual(ra.MarkSeq, rb.MarkSeq);
-            ref readonly var marks = ref _w.GetComponentRO<Fdp.Toolkit.Physics.BodyParts.HitMarks>(man);
-            Assert.True(marks.TryGet(ra.MarkSeq, out byte pa, out _, out _, out _)); Assert.Equal(Fdp.Toolkit.Physics.BodyParts.PersonPart.Head, pa);
-            Assert.True(marks.TryGet(rb.MarkSeq, out byte pb, out _, out _, out _)); Assert.Equal(Fdp.Toolkit.Physics.BodyParts.PersonPart.Torso, pb);
+            Assert.Equal(Fdp.Toolkit.Physics.BodyParts.PersonPart.Head, ra.HitPart);     // each record copied the mark of ITS part
+            Assert.Equal(Fdp.Toolkit.Physics.BodyParts.PersonPart.Torso, rb.HitPart);
             // two head rounds in one tick: still two different marks
             var c = FireAt(man); var d = FireAt(man); Step();
             Strike(c, man, Fdp.Toolkit.Physics.BodyParts.PersonPart.Head); Strike(d, man, Fdp.Toolkit.Physics.BodyParts.PersonPart.Head);
             Step();
-            Assert.NotEqual(RecordOf(c).MarkSeq, RecordOf(d).MarkSeq);
+            var rc = RecordOf(c); var rd = RecordOf(d);
+            Assert.Equal((Fdp.Toolkit.Physics.BodyParts.PersonPart.Head, Fdp.Toolkit.Physics.BodyParts.PersonPart.Head), (rc.HitPart, rd.HitPart));
+            ref readonly var marks = ref _w.GetComponentRO<Fdp.Toolkit.Physics.BodyParts.HitMarks>(man);
+            int n = 0; for (int k = 0; k < Fdp.Toolkit.Physics.BodyParts.HitMarks.Capacity; k++) if (marks.TryGet(marks.NextSeq - 1 - k, out _, out _, out _, out _)) n++;
+            Assert.True(n >= 4);   // four strikes wrote four marks: the two head rounds did not share one
         }
 
         /// <summary>
@@ -479,7 +485,7 @@ namespace Fdp.Toolkits.Tests.Combat
             Strike(round, man, Fdp.Toolkit.Physics.BodyParts.PersonPart.ShinR); Step();
             var r = RecordOf(round);
             Assert.Equal((AimedShotOutcome.Hit, man, (short)2, (short)2), (r.Outcome, r.Target, r.Zone, r.Score));
-            Assert.NotEqual(AimedShot.NoMark, r.MarkSeq);
+            Assert.NotEqual(AimedShot.NoPart, r.HitPart);
         }
 
         /// <summary>⭐ E-1 — a lane full of figures costs a quiet tick NOTHING: no round flies and nothing is open ⇒ the figure scan never runs (0 B per steady frame), and no record is made.</summary>

@@ -189,38 +189,6 @@
       "value": 125
     },
     {
-      "name": "Enemy 2 was first seen at or after the course start 8.2 s (FigureExposure.FirstSeenAt)",
-      "on": "field",
-      "who": "Enemy 2",
-      "path": "FigureExposure.FirstSeenAt",
-      "op": ">=",
-      "value": 8.2
-    },
-    {
-      "name": "Enemy 1 was first seen at or after the course start 8.2 s (FigureExposure.FirstSeenAt)",
-      "on": "field",
-      "who": "Enemy 1",
-      "path": "FigureExposure.FirstSeenAt",
-      "op": ">=",
-      "value": 8.2
-    },
-    {
-      "name": "Enemy 2 was first seen before the round that hit him (press 23.05 s): a man cannot be hit unseen",
-      "on": "field",
-      "who": "Enemy 2",
-      "path": "FigureExposure.FirstSeenAt",
-      "op": "<",
-      "value": 23.05
-    },
-    {
-      "name": "Enemy 1 was first seen before the round that hit him (press 26.05 s): a man cannot be hit unseen",
-      "on": "field",
-      "who": "Enemy 1",
-      "path": "FigureExposure.FirstSeenAt",
-      "op": "<",
-      "value": 26.05
-    },
-    {
       "name": "hits per enemy: 2 hits on 3 men = 0.667 (lower bound)",
       "on": "training",
       "path": "trainee(dev-trainee-1).lastAttempt.indicator(hitsPerEnemy).value",
@@ -269,7 +237,7 @@
       "atEnd": true
     },
     {
-      "name": "rounds per down: each of the two men who fell took the one round that hit him = 1.0 (lower bound)",
+      "name": "rounds per down: the one man who fell (Enemy 2, a head hit: EE-4 down = incapacitated or dead) took the one round that hit him = 1.0 (lower bound)",
       "on": "training",
       "path": "trainee(dev-trainee-1).lastAttempt.indicator(roundsPerDown).value",
       "op": ">=",
@@ -309,11 +277,11 @@
       "atEnd": true
     },
     {
-      "name": "exposure time: at most the mean over the three men of (down time = press + flight, or for Enemy 3 who never fell the close at 31.1 s) - the course start 8.2 s = 18.63 s (flight = range / 850 m/s + 0.1 s, the lane timeline's calibrated bullet delay; +0.05 s = 3 sim ticks of 1/64 s as above): a man is exposed no earlier than the course start",
+      "name": "exposure time: at most the close 31.1 s minus the course start 8.2 s = 22.90 s (+0.05 s = 3 sim ticks of 1/64 s: the press row, the next tick, the record): a man is exposed from no earlier than the course start to no later than the close, so the mean cannot exceed it",
       "on": "training",
       "path": "trainee(dev-trainee-1).lastAttempt.indicator(exposureTime).value",
       "op": "<=",
-      "value": 18.674,
+      "value": 22.947,
       "atEnd": true
     },
     {
@@ -331,6 +299,179 @@
       "op": "==",
       "value": "go",
       "atEnd": true
+    },
+    {
+      "name": "after the stop the men are gone (removed with the course) and their rows are not: 4 rows, the three men and the civilian",
+      "on": "figure",
+      "who": "*",
+      "path": "count",
+      "op": "==",
+      "value": 4,
+      "after": "c1 halt"
+    },
+    {
+      "name": "after the stop Civilian Novak's row says no-shoot (the only one)",
+      "on": "figure",
+      "who": "Civilian Novak",
+      "path": "noShoot",
+      "op": "==",
+      "value": 1,
+      "after": "c1 halt"
+    },
+    {
+      "name": "after the stop no ENEMY row says no-shoot: three rows with noShoot 0",
+      "on": "figure",
+      "who": "*Enemy",
+      "path": "count",
+      "op": "==",
+      "value": 3,
+      "after": "c1 halt"
+    },
+    {
+      "name": "after the stop Enemy 1's figure is gone but his row remains (alive false)",
+      "on": "figure",
+      "who": "Enemy 1",
+      "path": "alive",
+      "op": "==",
+      "value": false,
+      "after": "c1 halt"
+    },
+    {
+      "name": "after the stop Enemy 1's row has noShoot 0",
+      "on": "figure",
+      "who": "Enemy 1",
+      "path": "noShoot",
+      "op": "==",
+      "value": 0,
+      "after": "c1 halt"
+    },
+    {
+      "name": "after the stop Enemy 2's figure is gone but his row remains (alive false)",
+      "on": "figure",
+      "who": "Enemy 2",
+      "path": "alive",
+      "op": "==",
+      "value": false,
+      "after": "c1 halt"
+    },
+    {
+      "name": "after the stop Enemy 2's row has noShoot 0",
+      "on": "figure",
+      "who": "Enemy 2",
+      "path": "noShoot",
+      "op": "==",
+      "value": 0,
+      "after": "c1 halt"
+    },
+    {
+      "name": "after the stop Enemy 3's figure is gone but his row remains (alive false)",
+      "on": "figure",
+      "who": "Enemy 3",
+      "path": "alive",
+      "op": "==",
+      "value": false,
+      "after": "c1 halt"
+    },
+    {
+      "name": "after the stop Enemy 3's row has noShoot 0",
+      "on": "figure",
+      "who": "Enemy 3",
+      "path": "noShoot",
+      "op": "==",
+      "value": 0,
+      "after": "c1 halt"
+    },
+    {
+      "name": "after the stop Enemy 2's row was first seen at or after the course start 8.2 s and before the round that hit him (press 23.05 s)",
+      "on": "figure",
+      "who": "Enemy 2",
+      "path": "seenAt",
+      "op": ">=",
+      "value": 8.2,
+      "after": "c1 halt"
+    },
+    {
+      "name": "Enemy 2: seenAt before the press 23.05 s",
+      "on": "figure",
+      "who": "Enemy 2",
+      "path": "seenAt",
+      "op": "<",
+      "value": 23.05,
+      "after": "c1 halt"
+    },
+    {
+      "name": "after the stop Enemy 2's row has him DOWN (a head round on a 100 HP man: incapacitated or dead, EE-4): downAt at or after the press 23.05 s",
+      "on": "figure",
+      "who": "Enemy 2",
+      "path": "downAt",
+      "op": ">=",
+      "value": 23.05,
+      "after": "c1 halt"
+    },
+    {
+      "name": "Enemy 2: downAt before the close 31.1 s (he fell while the course ran; the measured lag from press to down is in section 24 as built — the health state is seen to change a frame after the damage lands: HealthStateSinceSystem)",
+      "on": "figure",
+      "who": "Enemy 2",
+      "path": "downAt",
+      "op": "<",
+      "value": 31.1,
+      "after": "c1 halt"
+    },
+    {
+      "name": "after the stop Enemy 1's row was first seen at or after the course start 8.2 s and before the round that hit him (press 26.05 s)",
+      "on": "figure",
+      "who": "Enemy 1",
+      "path": "seenAt",
+      "op": ">=",
+      "value": 8.2,
+      "after": "c1 halt"
+    },
+    {
+      "name": "Enemy 1: seenAt before the press 26.05 s",
+      "on": "figure",
+      "who": "Enemy 1",
+      "path": "seenAt",
+      "op": "<",
+      "value": 26.05,
+      "after": "c1 halt"
+    },
+    {
+      "name": "after the stop Enemy 1's row has him NOT down: a leg round leaves a 100 HP man with no injury thresholds in the fight (down = incapacitated or dead only) — he was REMOVED, not downed",
+      "on": "figure",
+      "who": "Enemy 1",
+      "path": "down",
+      "op": "==",
+      "value": false,
+      "after": "c1 halt"
+    },
+    {
+      "name": "after the stop Enemy 3 (never hit) has NO downAt: he was removed, not downed (down false)",
+      "on": "figure",
+      "who": "Enemy 3",
+      "path": "down",
+      "op": "==",
+      "value": false,
+      "after": "c1 halt"
+    },
+    {
+      "name": "the record of round 1 keeps his hit part Head (copied from his mark: head aim, read after the removal)",
+      "on": "shot",
+      "n": "1",
+      "where": {
+        "markPart": "Head"
+      },
+      "after": "press 1",
+      "before": "press 1+0.6"
+    },
+    {
+      "name": "the record of round 2 keeps his hit part ThighR (copied from his mark: leg aim, read after the removal)",
+      "on": "shot",
+      "n": "1",
+      "where": {
+        "markPart": "ThighR"
+      },
+      "after": "press 2",
+      "before": "press 2+0.6"
     }
   ],
   "later": [

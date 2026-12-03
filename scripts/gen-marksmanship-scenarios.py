@@ -1043,27 +1043,51 @@ def engage_host(name, with_civilian_hit):
           {"name": f"{len(shots)} rounds were fired", "on": "shot", "n": len(shots), "after": "viewed"},
           {"name": "the course made M-7's attempt (the plan step that names it)", "on": "training", "path": "lastAttempt.step", "op": "==", "value": "M-7", "atEnd": True},
           {"name": "Enemy 1 advanced: he stands under 125 m (x) at the end (he began at x 140, his stop is 110)", "on": "field", "who": "*Enemy 1", "path": "SimTransform.Position.0", "op": "<", "value": 125},
-          *[{"name": f"{w} was first seen at or after the course start {T_SEEN} s (FigureExposure.FirstSeenAt)", "on": "field", "who": w, "path": "FigureExposure.FirstSeenAt", "op": ">=", "value": T_SEEN} for w in first_press],
-          *[{"name": f"{w} was first seen before the round that hit him (press {t} s): a man cannot be hit unseen", "on": "field", "who": w, "path": "FigureExposure.FirstSeenAt", "op": "<", "value": t} for w, t in first_press.items()],
           {"name": f"hits per enemy: {hits_n} hits on {enemies_n} men = {hpe:.3f} (lower bound)", "on": "training", "path": ind("hitsPerEnemy", "value"), "op": ">=", "value": round(hpe - 0.01, 3), "atEnd": True},
           {"name": f"hits per enemy: {hpe:.3f} (upper bound)", "on": "training", "path": ind("hitsPerEnemy", "value"), "op": "<=", "value": round(hpe + 0.01, 3), "atEnd": True},
           {"name": f"first-round hit ratio: Enemy 2 and Enemy 1 were hit by the first round fired at them, Enemy 3 (a near miss, his only round) was not = {frh:.3f} (lower bound)", "on": "training", "path": ind("firstRoundHitRatio", "value"), "op": ">=", "value": round(frh - 0.01, 3), "atEnd": True},
           {"name": f"first-round hit ratio: {frh:.3f} (upper bound)", "on": "training", "path": ind("firstRoundHitRatio", "value"), "op": "<=", "value": round(frh + 0.01, 3), "atEnd": True},
           {"name": f"time to first hit: above 0 (a hit comes after he was first seen; first seen is NOT the course start for a man outside the scope's narrow field of view, so the value is not fitted to {T_SEEN} s)", "on": "training", "path": ind("timeToFirstHit", "value"), "op": ">", "value": 0, "atEnd": True},
           {"name": f"time to first hit: at most the mean of (hit press - the course start {T_SEEN} s) over the two men hit = {ttfh:.2f} s (+{TICKS:.2f} s = 3 sim ticks of 1/64 s: the press row is applied on the first frame at or after its time, the weapon fires on the next tick, the record closes on the one after): first seen is never earlier than the course start", "on": "training", "path": ind("timeToFirstHit", "value"), "op": "<=", "value": round(ttfh + TICKS, 3), "atEnd": True},
-          {"name": f"rounds per down: each of the two men who fell took the one round that hit him = {rpd:.1f} (lower bound)", "on": "training", "path": ind("roundsPerDown", "value"), "op": ">=", "value": rpd - 0.01, "atEnd": True},
+          {"name": f"rounds per down: the one man who fell (Enemy 2, a head hit: EE-4 down = incapacitated or dead) took the one round that hit him = {rpd:.1f} (lower bound)", "on": "training", "path": ind("roundsPerDown", "value"), "op": ">=", "value": rpd - 0.01, "atEnd": True},
           {"name": f"rounds per down: {rpd:.1f} (upper bound)", "on": "training", "path": ind("roundsPerDown", "value"), "op": "<=", "value": rpd + 0.01, "atEnd": True},
           {"name": f"head and torso share: the head hit counts, the thigh hit (a limb) does not = {share:.2f} (lower bound)", "on": "training", "path": ind("torsoHeadShare", "value"), "op": ">=", "value": round(share - 0.01, 3), "atEnd": True},
           {"name": f"head and torso share: {share:.2f} (upper bound)", "on": "training", "path": ind("torsoHeadShare", "value"), "op": "<=", "value": round(share + 0.01, 3), "atEnd": True},
           {"name": "exposure time: above 0 (every man seen was exposed for some time)", "on": "training", "path": ind("exposureTime", "value"), "op": ">", "value": 0, "atEnd": True},
-          {"name": f"exposure time: at most the mean over the three men of (down time = press + flight, or for Enemy 3 who never fell the close at {t_close} s) - the course start {T_SEEN} s = {expo:.2f} s (flight = range / 850 m/s + 0.1 s, the lane timeline's calibrated bullet delay; +{TICKS:.2f} s = 3 sim ticks of 1/64 s as above): a man is exposed no earlier than the course start", "on": "training", "path": ind("exposureTime", "value"), "op": "<=", "value": round(expo + TICKS, 3), "atEnd": True},
+          {"name": f"exposure time: at most the close {t_close} s minus the course start {T_SEEN} s = {t_close - T_SEEN:.2f} s (+{TICKS:.2f} s = 3 sim ticks of 1/64 s: the press row, the next tick, the record): a man is exposed from no earlier than the course start to no later than the close, so the mean cannot exceed it", "on": "training", "path": ind("exposureTime", "value"), "op": "<=", "value": round(t_close - T_SEEN + TICKS, 3), "atEnd": True},
           {"name": f"no-shoot hits: {'one round at Novak = 1' if civ else 'none fired at Novak = 0'}", "on": "training", "path": ind("noShootHits", "value"), "op": "==", "value": 1 if civ else 0, "atEnd": True},
           {"name": f"the verdict: {'NO-GO (the required no-shoot indicator failed)' if civ else 'GO (no civilian hit; the scored mean of hits per enemy and no-shoot hits reaches 0.5)'}", "on": "training", "path": f"trainee({k}).lastAttempt.outcome", "op": "==", "value": "noGo" if civ else "go", "atEnd": True}]
+    # ── §24 EO-3 / EO-7 (CE-4809): AFTER the stop has removed the figures the ENGAGEMENT ROWS are still there — the `figure` cue reads them ──────────────────────────────────────────────────────────────
+    aft = {"after": "c1 halt"}
+    nrows = enemies_n + 1
+    ex += [{"name": f"after the stop the men are gone (removed with the course) and their rows are not: {nrows} rows, the three men and the civilian", "on": "figure", "who": "*", "path": "count", "op": "==", "value": nrows, **aft},
+           {"name": "after the stop Civilian Novak's row says no-shoot (the only one)", "on": "figure", "who": "Civilian Novak", "path": "noShoot", "op": "==", "value": 1, **aft},
+           {"name": "after the stop no ENEMY row says no-shoot: three rows with noShoot 0", "on": "figure", "who": "*Enemy", "path": "count", "op": "==", "value": enemies_n, **aft}]
+    for nm, _lat, _stop in EN_ENEMIES:
+        ex.append({"name": f"after the stop {nm}'s figure is gone but his row remains (alive false)", "on": "figure", "who": nm, "path": "alive", "op": "==", "value": False, **aft})
+        ex.append({"name": f"after the stop {nm}'s row has noShoot 0", "on": "figure", "who": nm, "path": "noShoot", "op": "==", "value": 0, **aft})
+    what_of = {w: wh for t_, w, wh in presses if wh != "miss"}
+    for w_, t in first_press.items():
+        ex.append({"name": f"after the stop {w_}'s row was first seen at or after the course start {T_SEEN} s and before the round that hit him (press {t} s)", "on": "figure", "who": w_, "path": "seenAt", "op": ">=", "value": T_SEEN, **aft})
+        ex.append({"name": f"{w_}: seenAt before the press {t} s", "on": "figure", "who": w_, "path": "seenAt", "op": "<", "value": t, **aft})
+        if what_of[w_] == "head":
+            ex.append({"name": f"after the stop {w_}'s row has him DOWN (a head round on a 100 HP man: incapacitated or dead, EE-4): downAt at or after the press {t} s", "on": "figure", "who": w_, "path": "downAt", "op": ">=", "value": t, **aft})
+            ex.append({"name": f"{w_}: downAt before the close {t_close} s (he fell while the course ran; the measured lag from press to down is in section 24 as built — the health state is seen to change a frame after the damage lands: HealthStateSinceSystem)", "on": "figure", "who": w_, "path": "downAt", "op": "<", "value": t_close, **aft})
+        else:
+            ex.append({"name": f"after the stop {w_}'s row has him NOT down: a {what_of[w_]} round leaves a 100 HP man with no injury thresholds in the fight (down = incapacitated or dead only) — he was REMOVED, not downed", "on": "figure", "who": w_, "path": "down", "op": "==", "value": False, **aft})
+    for e_ in EN_ENEMIES:
+        if e_[0] not in first_press:
+            ex.append({"name": f"after the stop {e_[0]} (never hit) has NO downAt: he was removed, not downed (down false)", "on": "figure", "who": e_[0], "path": "down", "op": "==", "value": False, **aft})
+    # the records carry the hits' parts after the removal too (EO-1): the shot rows' hitPart / markPart are read from the record, not the dead man's ring
+    for k_, (t, w_, what) in enumerate(presses):
+        part = {"head": "Head", "leg": "ThighR"}.get(what)
+        if part and what != "miss":
+            ex.append({"name": f"the record of round {k_ + 1} keeps his hit part {part} (copied from his mark: {what} aim, read after the removal)", "on": "shot", "n": "1", "where": {"markPart": part}, "after": f"press {k_ + 1}", "before": f"press {k_ + 1}+0.6"})
     ch = {"$doc": "docs/designs/training/DESIGN_Marksmanship_Training.md section 23 - " + name + " (E-3, CE-4809). Generated by scripts/gen-marksmanship-scenarios.py. Live (an episode op needs a live cluster); no golden.",
           "runFor": round(stop_at + 8, 1), "live": True, "do": do, "expect": ex}
     d = (f"What: M-7 Engagement as an EPISODE (E-3, CE-4809; marksmanship design section 23): the dev trainee is checked in at desk-01 with R-V01; at 8 s courses/mk-engage-patrol starts at '@Lane1': three unarmed hostile men advance on foot to 30, 40 and 50 m and a civilian (Novak) stands 35 m ahead. "
          f"The scripted trainee (test aim) fires {'five' if civ else 'four'} rounds from 22 s: Enemy 2 the head (hit), Enemy 1 the thigh (hit), then ONE round 1.2 m beside Enemy 3 (a miss; he stays up)" + (", then ONE round into Novak's torso" if civ else "; Novak is never shot at") + ". "
-         f"Judge: each indicator reads as derived in its row (hits per enemy {hpe:.2f}, first-round {frh:.2f}, time to first hit ~{ttfh:.1f} s, rounds per down {rpd:.1f}, head and torso {share:.2f}, exposure ~{expo:.1f} s), no-shoot hits {1 if civ else 0}, verdict {'NO-GO' if civ else 'GO'}. Check: scripts/scenario-regression.sh {name}")
+         f"Judge: each indicator reads as derived in its row (hits per enemy {hpe:.2f}, first-round {frh:.2f}, time to first hit ~{ttfh:.1f} s, rounds per down {rpd:.1f} (Enemy 2, the head hit, is the one man who falls; the thigh hit leaves Enemy 1 up), head and torso {share:.2f}, exposure above 0 and at most the close minus the course start), no-shoot hits {1 if civ else 0}, verdict {'NO-GO' if civ else 'GO'}. Check: scripts/scenario-regression.sh {name}")
     sc = host_scenario(d, [("Lane1", "Start", O)])
     sc["header"]["training"]["debrief"] = os.environ.get("E3_DEBRIEF", "engagement") or None
     sc["header"]["training"]["level"] = 3
