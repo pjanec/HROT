@@ -12,6 +12,11 @@ namespace Hrot.Training.Station
     /// the man the seat took — without possessing again. <see cref="Bind"/> maps a seat's station id to its <c>stations.json</c> id on the <see cref="TrainingGate"/> (the id comes from the caller: the training
     /// grammar's station name). Ticked from the editor's main <c>Update</c> by its owner; <see cref="Reset"/> disposes every seat (and its bindings) so a verify run starts with none (SE-4).
     /// </summary>
+    // ⭐ CE-4820 — published as the node world's managed singleton (gateway DD-039 P-5, R-165): a SERVICE handle, never world state — a keyframe must
+    //   not carry it and a restore must not replace the live instance (the NetworkEntityMap precedent, R-3043). Without an id every editor run threw at frame 1.
+    [DataPolicy(DataPolicy.NoScenario | DataPolicy.NoReplay | DataPolicy.NodeLocal)]
+    [ComponentId(GlobalComponentIds.TrainingSeats)]
+    [SessionState("the editor's training seats: a service published on the node world for node extensions; a restore leaves it")]
     public sealed class TrainingSeats : IDisposable
     {
         private readonly Func<EntityRepository?> _world;
