@@ -1,0 +1,13 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "test-town",
+    "description": "What: CE-4796 (a composite settles before a later child has begun) as the user saw it (ui's NOTE, CE-4815 C-3): the dev trainee logs in, chooses N-1 and starts; he walks to checkpoint 1 AT ONCE (0.5 s after Start) and never goes to checkpoints 2 or 3. Judge: (1) the flow runs the step; (2) his attempt is NEVER Go while checkpoints 2 and 3 are unreached; (3) the flow's verdict is never Go. Fail: the course closes with Go on checkpoint 1 alone (the false GO). Check: scripts/scenario-regression.sh tr-nav-early-checkpoint"
+  },
+  "entities": {}
+}
