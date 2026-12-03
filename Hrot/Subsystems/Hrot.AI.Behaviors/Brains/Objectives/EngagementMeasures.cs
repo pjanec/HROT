@@ -69,12 +69,15 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             var st = new Stats();
             if (!world.IsComponentTypeRegistered<EngagementFigure>()) return st;
             var shots = MarksmanshipEvidence.Collect(world, subject, since, 0, Entity.Null, measure);   // the records (its scratch is valid until the next Collect on this thread)
-            int site = !measure.IsNull && world.IsComponentTypeRegistered<EpisodeTag>() && world.HasComponent<EpisodeTag>(measure) ? world.GetComponentRO<EpisodeTag>(measure).SiteNetworkId : 0;
+            bool tagged = !measure.IsNull && world.IsComponentTypeRegistered<EpisodeTag>() && world.HasComponent<EpisodeTag>(measure);
+            int site = tagged ? world.GetComponentRO<EpisodeTag>(measure).SiteNetworkId : 0;
+            EpisodeId episode = tagged ? world.GetComponentRO<EpisodeTag>(measure).EpisodeId : EpisodeId.Empty;   // ⭐ §25 BR-7 — the measure's own RUN: a second course on the same site does not count the first one's rows
             if (!ReferenceEquals(world, t_world) || t_rows is null) { t_world = world; t_rows = world.Query().With<EngagementFigure>().Build(); }
             foreach (var rowEntity in t_rows)
             {
                 ref readonly var row = ref world.GetComponentRO<EngagementFigure>(rowEntity);
                 if (site != 0 && row.Site != site) continue;
+                if (tagged && episode != EpisodeId.Empty && row.Episode != episode) continue;   // BR-7: only the rows of this run (a measure with no run — a plain scenario — takes the lane's)
                 var f = row.Figure;
                 if (row.NoShoot != 0)
                 {

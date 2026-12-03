@@ -54,7 +54,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 if ((double)r.FiredAt < since || !men.Contains(r.Man)) continue;
                 if (!face.IsNull && r.Target != face) continue;
                 if (stance >= 0 && r.Stance != stance) continue;   // ⭐ P-6 (CE-4813) — only the shots taken in this stance
-                if (tagged && !(!r.Target.IsNull && world.IsAlive(r.Target) && world.HasComponent<EpisodeTag>(r.Target) && world.GetComponentRO<EpisodeTag>(r.Target).EpisodeId.Equals(episode))) continue;
+                if (tagged && !r.Episode.Equals(episode)) continue;   // ⭐ §25 BR-7 — the RECORD's own run (stamped while it was open), not its live target: a course stop removes the target and the record must still count
                 if (n == shots.Length) { Array.Resize(ref shots, n * 2); t_shots = shots; }
                 // insertion keeps the buffer oldest-first (the query order is entity order, which is creation order — nearly sorted, so this is O(n))
                 int at = n++;

@@ -126,14 +126,41 @@ namespace Fdp.Toolkits.Tests.Combat
         }
 
         [Fact]
+        public void TheRowIsStampedWithTheRunTheFigureWasMetIn_ASecondRunOnTheSameSiteGetsItsOwnRows()   // §25 BR-7
+        {
+            var trainee = Man(Vector3.Zero, site: 7, trainee: true);
+            var runA = new EpisodeId(Guid.NewGuid()); var runB = new EpisodeId(Guid.NewGuid());
+            var a = Man(new Vector3(30f, 0f, 0f), site: 7, name: "A");
+            _w.GetComponentRW<EpisodeTag>(a).EpisodeId = runA;
+            Step(); Step();
+            _w.DestroyEntity(a);                                                   // course A's stop
+            var b = Man(new Vector3(31f, 0f, 0f), site: 7, name: "B");
+            _w.GetComponentRW<EpisodeTag>(b).EpisodeId = runB;                     // course B on the same lane
+            Step(); Step();
+            Assert.Equal(2, Rows());                                               // A's row stayed, B got his own
+            Assert.Equal(runA, RowOf(a)!.Value.Episode);
+            Assert.Equal(runB, RowOf(b)!.Value.Episode);
+        }
+
+        /// <summary>
+        /// A steady tick allocates nothing. ⚠ Measured with TWO back-to-back windows after the warm-up: a one-off (tiering when this runs beside the other rails: the first window read 2776 B once) must leave the later windows at 0 B, while a PERIODIC
+        /// allocation (a list doubling, a cache refresh) would show in them too — so every window after the first is asserted 0 B.
+        /// </summary>
+        [Fact]
         public void AQuietTick_AllocatesNothing()
         {
             var trainee = Man(Vector3.Zero, site: 7, trainee: true);
             for (int i = 0; i < 4; i++) Man(new Vector3(30f + i, 0f, 0f), site: 7);
-            for (int i = 0; i < 30; i++) Step();                 // every row made and stamped
+            for (int i = 0; i < 300; i++) Step();                // every row made and stamped, and the JIT warm
+            long w1 = Window(); long w2 = Window(); long w3 = Window();
+            Assert.True(w2 == 0 && w3 == 0, $"windows of 1000 steady ticks allocated {w1} / {w2} / {w3} B (the first may carry a one-off; the later ones must be 0)");
+        }
+
+        private long Window()
+        {
             long before = GC.GetAllocatedBytesForCurrentThread();
             for (int i = 0; i < 1000; i++) Step();
-            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+            return GC.GetAllocatedBytesForCurrentThread() - before;
         }
     }
 }

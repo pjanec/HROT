@@ -18,7 +18,7 @@ namespace Hrot.SimHost.Tests
     public sealed partial class ScenarioRulesTests
     {
         /// <summary>A pedestrian figure of <paramref name="side"/> at x; <paramref name="down"/> = dead since <paramref name="downAt"/>; its ROW (<c>EngagementFigure</c>, on an entity of its own) is made with <paramref name="seenAt"/> ≥ 0 as <c>FirstSeenAt</c> and <paramref name="downAt"/> as <c>DownAt</c>.</summary>
-        private static Entity Figure(ObjWorld w, float x, ForceId side, string name, bool down = false, double downAt = 0d, double seenAt = -1d, bool civilian = false)
+        private static Entity Figure(ObjWorld w, float x, ForceId side, string name, bool down = false, double downAt = 0d, double seenAt = -1d, bool civilian = false, EpisodeId episode = default, int site = 0)
         {
             var r = w.Repo;
             if (!r.IsComponentTypeRegistered<global::CarKinem.Core.VehicleParams>()) r.RegisterComponent<global::CarKinem.Core.VehicleParams>();
@@ -33,19 +33,19 @@ namespace Hrot.SimHost.Tests
             if (side != ForceId.Friend)   // §24: the lane's ROW exists for every figure that is somebody's target — not for the trainee's own side (EngagementFigureSystem makes no row for them)
             {
                 var row = r.CreateEntity();
-                r.AddComponent(row, new EngagementFigure { Figure = e, Name = new FixedString32(name), Site = 0, NoShoot = (byte)(civilian ? 1 : 0), FirstSeenAt = (SimInstant)(seenAt >= 0d ? seenAt : EngagementFigure.None), DownAt = (SimInstant)(down ? downAt : EngagementFigure.None) });
+                r.AddComponent(row, new EngagementFigure { Figure = e, Name = new FixedString32(name), Site = site, Episode = episode, NoShoot = (byte)(civilian ? 1 : 0), FirstSeenAt = (SimInstant)(seenAt >= 0d ? seenAt : EngagementFigure.None), DownAt = (SimInstant)(down ? downAt : EngagementFigure.None) });
             }
             return e;
         }
 
         /// <summary>A DECIDED record at a figure: a hit in <paramref name="zone"/> (0 head · 1 torso · 2 limb) or a closed miss, fired at <paramref name="at"/>.</summary>
-        private static void FigShot(ObjWorld w, Entity man, Entity fig, double at, bool hit, short zone = 1, bool pending = false)
+        private static void FigShot(ObjWorld w, Entity man, Entity fig, double at, bool hit, short zone = 1, bool pending = false, EpisodeId episode = default)
         {
             EnsureShotRegistered(w);
             var e = w.Repo.CreateEntity();
             w.Repo.AddComponent(e, new AimedShot
             {
-                Man = man, Target = fig, FiredAt = (SimInstant)at, Start = new Vector3(0f, 0f, 1.7f), HitPart = AimedShot.NoPart,
+                Man = man, Target = fig, Episode = episode, FiredAt = (SimInstant)at, Start = new Vector3(0f, 0f, 1.7f), HitPart = AimedShot.NoPart,
                 Outcome = pending ? AimedShotOutcome.Pending : hit ? AimedShotOutcome.Hit : AimedShotOutcome.Miss, Zone = (short)(hit ? zone : -1), Score = hit ? (short)4 : (short)0, Open = (byte)(pending ? 1 : 0), ReactionTime = -1f,
             });
         }
@@ -230,6 +230,30 @@ namespace Hrot.SimHost.Tests
             for (int i = 0; i < kinds.Length; i++)
                 Assert.Equal(before[i], (w.S(ms[i]).Value, w.S(ms[i]).Score));   // the same number after the men are gone
             Assert.Contains("Mrs Novak", w.S(ms[5]).Reason.ToString());
+        }
+
+        /// <summary>
+        /// ⭐⭐ §25 BR-7 (CE-4809; ui's run-scope NOTE) — a site spans every course run on it: a SECOND course on the same lane must not count the FIRST course's rows. Site 7 holds course A's row (Enemy A1, hit once) and course B's two rows (B1 hit once, B2 never fired at); a
+        /// measure that carries B's run reads HitsPerEnemy = 1 hit / 2 enemies = 0.5 — not 2 / 3 (A1 counted) — and Enemies = 2. A measure with NO run (a plain scenario) takes the lane's rows. 🔴 Red-proof (compiles): the episode filter dropped ⇒ 0.667 ⇒ red.
+        /// </summary>
+        [Fact]
+        public void E2_ASecondCourseOnTheSameSite_DoesNotCountTheFirstCoursesRows()
+        {
+            var (w, me) = EngagementWorld();
+            if (!w.Repo.IsComponentTypeRegistered<EpisodeTag>()) w.Repo.RegisterComponent<EpisodeTag>();
+            var runA = new EpisodeId(Guid.NewGuid()); var runB = new EpisodeId(Guid.NewGuid());
+            var m = w.Objective("HitsPerEnemy", MeasureJson(w, me));
+            w.Repo.AddComponent(m, new EpisodeTag { EpisodeId = runB, SiteNetworkId = 7 });
+            w.Run(1);
+            var a1 = Figure(w, 40f, ForceId.Hostile, "A1", episode: runA, site: 7);
+            var b1 = Figure(w, 45f, ForceId.Hostile, "B1", episode: runB, site: 7); Figure(w, 50f, ForceId.Hostile, "B2", episode: runB, site: 7);
+            FigShot(w, me, a1, w.Time + 0.1, hit: true, episode: runA); FigShot(w, me, b1, w.Time + 0.2, hit: true, episode: runB);
+            w.Tick(); w.Run(1);
+            Assert.Equal(0.5f, w.S(m).Value, 4);                                   // 1 hit over B's 2 men
+            var st = EngagementEvidence.Compute(w.Repo, me, 0d, m, w.Time);
+            Assert.Equal((2, 1), (st.Enemies, st.EnemyHits));                      // A's man is not one of B's enemies, nor is his hit one of B's
+            var untagged = EngagementEvidence.Compute(w.Repo, me, 0d, Entity.Null, w.Time);
+            Assert.Equal(3, untagged.Enemies);                                     // no run (a plain scenario): the lane's rows
         }
     }
 }
