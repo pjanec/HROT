@@ -1611,3 +1611,60 @@ sequenceDiagram
 - **Scenario grammar (the one extension):** a row is NOT a unit (no `EntityInfo` + `NetworkIdentity`, so the `field` cue cannot name it) — a new state cue **`figure`** (`who` = the figure's name, `path` ∈ name · site · noShoot · seen · down · seenAt · downAt · alive · figure · count) reads `CombatReport.FigureRows`, the `figures` array of the `/combat/shots` reply (`IVerifyWorld.Figures()`, a default member); documented in `DESIGN_Scenario_Regression.md`.
 - ⚠ **A premise that failed — `mk-engage-record` cannot carry the stop + row proof:** it is a plain scenario with an Observer and no trainee (`TraineeOf`), so no lane exists and no row is ever made; it also has no episode to stop. Its mark rows are re-pointed to `hitPart` (the copy). The after-removal proof is in `mk-engage-patrol` (an episode): after `c1 halt` the three men are gone (`alive` false) and **four rows** remain (the three men + Civilian Novak), `noShoot` is 1 on Novak only, each hit man's `seenAt` is at or after the course start and before his round, Enemy 2's `downAt` is set and Enemy 1 / Enemy 3 are not down, and the shot rows keep the hit parts (Head, ThighR) the aims named.
 - Rails: `EngagementFigureSystemTests` (5: one row per figure with name / site / `NoShoot`, none for the trainee / another lane / the dead / his own side; the row survives `DestroyEntity` of the figure and is not made again; `DownAt` once; sight on / off; 0 B steady), `AimedShotSystemTests` (the copy equals his `HitMarks` entry, `PlaneOrigin` is his torso centre, two same-tick strikes copy their own part), `ScenarioRulesTests.E2_TheMeasures_GiveTheSameValues_AfterTheFiguresAreDestroyed`. 🔴 Red-proof (compiles): the `_known` once-per-figure guard dropped ⇒ two rails red, restored ⇒ green.
+
+## 25. The marksmanship records and the pop-up state on the BRAIN node *(backend, `2026-12-03`; `unreal-ig`'s [HANDOFF](../../blueprints/batches/HANDOFF_UiIntegration_To_Backend_Marksmanship_On_The_Brain.md): CE-3519, CE-11088; ui's [run-scope NOTE](../../blueprints/batches/NOTE_Ui_To_Backend_Engagement_Rows_Need_A_Run_Scope.md); build-state: READY-TO-BUILD)*
+
+🔒 User (gateway R-165): *"It needs to work on the brain node And in the editor … only the muscle would be on different node if we use CGF and SimHost cluster."* · (R-164) *"Holes as state."*
+
+**INVENTORY** *(grep at `backend@39282f7dd`)*: on a CGF + SimHost cluster the Muscle composes `CombatModule` (`SimHostCoreLogicPack.cs:118` via `MuscleRoleInputs.cs:68`) — `AimedShotSystem`, `EngagementFigureSystem`, `CourseSystem`, `TargetMechanismSystem` (`CombatModule.cs:48-51`) — and the sensors (`EqsModule.ForTerrainHost`, `SimHostCapabilities.cs:79`), so `SightNow` has its tracks there. The brain runs the objectives (`MarksmanshipEvidence`, `EngagementMeasures`) and the gateway. ⭐ Precedents: per-entity component replication `EntityHitMarksEgressTranslator` (`EntityBodyPartTranslators.cs:89-104`, `dtHitMarks`, its ownership group `HrotOwnershipGroups.cs:156`); a keyed STATE topic that a late joiner still receives: `[DdsQos(Reliable, TransientLocal, KeepLast 1, AutodisposeUnregisteredInstances = false)]` (`BrainIntentMessages.cs:17`, `MapDescriptors.cs:25`). ⛔ Event topics (`CycloneNativeEventTranslator`, `FireInteractionEventTranslator`) are transient — a late or restarted brain loses them; rejected for "holes as state".
+
+```mermaid
+graph TD
+  subgraph Muscle["SimHost (Muscle) — CombatModule, PostSimulation, every frame"]
+    AS[AimedShotSystem] --> R1[(AimedShot records)]
+    EF[EngagementFigureSystem] --> R2[(EngagementFigure rows)]
+    TM[TargetMechanismSystem] --> C1[(TargetMechanism on the target)]
+    E1[AimedShotRecordEgress]:::new -.reads closed.-> R1
+    E2[EngagementFigureRowEgress]:::new -.reads changed.-> R2
+    E3[TargetMechanismEgress dtTargetMechanism]:::new -.reads changed.-> C1
+  end
+  subgraph Brain["CGF / editor (Brain) — ingress, serial, before the brains"]
+    I1[AimedShotRecordIngress]:::new --> B1[(local COPY records)]
+    I2[EngagementFigureRowIngress]:::new --> B2[(local COPY rows)]
+    I3[TargetMechanismIngress]:::new --> B3[(TargetMechanism on the brain's target)]
+    B1 --> M[MarksmanshipEvidence · EngagementMeasures · gateway TargetHoles]
+    B2 --> M
+    B3 --> P[PhysicalPresence.IsLoweredPopUp · gateway TargetState]
+  end
+  E1 == "keyed state, TransientLocal" ==> I1
+  E2 == "keyed state, TransientLocal" ==> I2
+  E3 == "per-entity descriptor" ==> I3
+  classDef new fill:#fde68a,stroke:#b45309
+```
+
+*What the picture shows that prose hid: on a split cluster nothing the brain's evaluation reads is made on the brain — every arrow into M crosses the wire; on the editor (all-in-one) the same systems write the brain's world directly and the ingress must not make a second copy.*
+
+```mermaid
+classDiagram
+  direction LR
+  class AimedShotRecordWire { <<NEW DDS, keyed, TransientLocal KeepLast 1>> key: OriginNode + RecordSeq · the CLOSED record's fields · Target / Man / Shooter / Device as network ids (0 = none) · Trace · the §24 copied mark + PlaneOrigin · Episode }
+  class EngagementFigureRowWire { <<NEW DDS, keyed, TransientLocal KeepLast 1>> key: OriginNode + RowSeq · Figure (network id) · Name · Site · NoShoot · FirstSeenAt · DownAt · Episode }
+  class EngagementFigure { <<existing — APPENDED>> Episode : EpisodeId (the run scope) }
+  class AimedShot { <<existing — APPENDED>> OriginNode · RecordSeq (0 = made here) }
+  class TargetMechanism { <<existing component 12>> replicated: Up · UpSince · Exposure · DownReason · Origin ; schedule stays scenario data }
+  AimedShotRecordWire ..> AimedShot : ingress makes / updates the COPY by key
+  EngagementFigureRowWire ..> EngagementFigure : ingress makes / updates the COPY by key
+```
+
+| # | decision | rejected — one line |
+|---|---|---|
+| BR-1 | ⭐⭐ **records and rows travel as KEYED STATE** (key = origin node + a per-node sequence), TransientLocal KeepLast 1, AutodisposeUnregisteredInstances off — a late or restarted brain gets every closed record ("holes as state", R-164) | an event topic: lost by a late joiner · making each record a network ENTITY: an entity lifecycle per round |
+| BR-2 | ⭐⭐ **a record is sent ONCE, when it CLOSES** (CE-3519's lean); a row is sent on CHANGE (created, seen, down) | the open record per tick: the trace is a window that is complete only at the close |
+| BR-3 | ⭐⭐ **the brain's copy is a COPY** — the ingress writes it, never a second `AimedShotSystem` / `EngagementFigureSystem` (R-157 / ruling 9); idempotent by key; serial (an ingress pre-pass, never inside a parallel phase) | — |
+| BR-4 | ⭐ **references travel as network ids** and resolve on the brain; ⚠ **premise to measure first: is the scoring FACE (`AimedShot.Target`) a network entity?** If not, the wire carries the target's network id + the face's index on it | — |
+| BR-5 | ⭐ **one node, no copy**: an ingress ignores samples whose `OriginNode` is its own — the editor and `--mode all` keep today's path unchanged | a second record beside the original |
+| BR-6 | ⭐⭐ **`TargetMechanism` replicates as a per-entity descriptor** (`dtTargetMechanism`), the `HitMarks` precedent: its CHANGING fields, from the owner of a new ownership-group entry for the Muscle; the authored schedule stays scenario data | a keyed topic: it IS per-entity state |
+| BR-7 | ⭐⭐ **the run scope (ui's note):** `EngagementFigure` gains `Episode` (the figure's `EpisodeTag` episode, stamped at creation); `EngagementMeasures` takes only rows of its own measure's episode; the record keeps its episode for the same filter. ⛔ A time filter is not enough (an enemy never seen in this run is still one of its enemies) | — |
+| BR-8 | ⚠ **replay**: the copies are recorded like any entity; an ingress does nothing while a replay is shown (the replay restores the copies) | — |
+
+**Proof:** rails — a closed record round-trips the wire unchanged (every field, the trace, the references resolved); a row is created / updated by key, idempotent on a repeated sample, ignored from its own node; `TargetMechanism` replicated within a frame; `EngagementMeasures` ignores a previous episode's rows on the same site; 0 B steady (egress scans only closed / changed); parallel checks. Cluster (R-4277, row 8): `scripts/tr-cgf-self-training.py`-style two-process runs (CGF + SimHost) of `mk-grouping-25` and `mk-popup`: the brain holds the same closed records as the all-in-one run (count, `Target`, `Outcome`, `FaceX`/`FaceY`, `Zone`, `Score`, `Man`, `FiredAt`) and the same indicators; the brain's `TargetMechanism` / `IsLoweredPopUp` follow SimHost's at every exposure; `mk-engage-patrol` on the cluster: the same four rows. Editor regressions: every `mk-*` / `tr-mk-*`.
