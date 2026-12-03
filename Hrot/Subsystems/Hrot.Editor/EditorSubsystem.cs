@@ -471,21 +471,9 @@ namespace Hrot.Editor
         /// <summary>⭐ CE-4726a (§32 SE-2) — the editor's training seats: a deploy client per training station (the editor composes the server only). Disposed at the start and the end of every verify run (SE-4).</summary>
         public Hrot.Editor.Director.TrainingSeats TrainingSeats => _trainingSeats ??= new Hrot.Editor.Director.TrainingSeats(
             () => _node?.World, () => _node?.EntityMap, () => _node?.GeoTransform, () => _node?.NodeId ?? default, () => _trainingGate, TrainingFlowEnvironment);
-        private Hrot.Training.SpoolingTrainingService? _spooledService; private Hrot.Training.Hosting.TrainingHost? _spooledFor;
 
         /// <summary>⭐ CE-4726b — the service every training flow calls: the editor's training host's, behind the SPOOL (§25: an attempt is written to disk before it is sent). The spool lives in this node's staging root, <c>…/nodes/node-N/training-spool/own</c> (a verify run's fresh host gets its own folder, so runs never share a spool).</summary>
-        private Hrot.Training.Contracts.ITrainingService? SpooledTrainingService()
-        {
-            var host = _trainingSlot?.Current;
-            if (host is null) return null;
-            if (!ReferenceEquals(host, _spooledFor))
-            {
-                string folder = System.IO.Path.Combine(Fdp.Toolkit.Orchestration.OrchestrationConstants.GetNodeStagingRoot(EditorNodeId), "training-spool", _trainingSlot!.InRun ? "run-" + Guid.NewGuid().ToString("N") : "own");
-                _spooledService = new Hrot.Training.SpoolingTrainingService(host.Link, folder, host.Clock);
-                _spooledFor = host;
-            }
-            return _spooledService;
-        }
+        private Hrot.Training.Contracts.ITrainingService? SpooledTrainingService() => _trainingComposition?.SpooledService();
 
         private Hrot.Editor.Director.TrainingFlowEnv? TrainingFlowEnvironment()
         {
@@ -768,8 +756,10 @@ namespace Hrot.Editor
         private Hrot.Editor.DebugApi.DebugApiService? _debugApiService;
         private Hrot.Training.Http.TrainingHttpEndpoint? _trainingHttp;   // ⭐ CE-4761 — null unless HROT_TRAINING_HTTP_PORT is set
         internal Hrot.Training.Http.TrainingHttpEndpoint? TrainingHttpForTest => _trainingHttp;
-        internal Hrot.Editor.Director.TrainingHostSlot? TrainingSlotForTest => _trainingSlot;
-        private Hrot.Editor.Director.TrainingHostSlot? _trainingSlot;   // ⭐ CE-4722 — the ONE embedded training service this editor owns (⭐ CE-4723 TG-5: a verify run's fresh one stands in for it for the run's life)
+        internal Hrot.Training.Station.TrainingHostSlot? TrainingSlotForTest => _trainingSlot;
+        internal Hrot.Training.Station.TrainingComposition? TrainingCompositionForTest => _trainingComposition;
+        private Hrot.Training.Station.TrainingComposition? _trainingComposition;   // ⭐ CE-4815 C-1 — the ONE training composition (gate · host · slot · HTTP · spool); the fields below are its parts
+        private Hrot.Training.Station.TrainingHostSlot? _trainingSlot;   // ⭐ CE-4722 — the ONE embedded training service this editor owns (⭐ CE-4723 TG-5: a verify run's fresh one stands in for it for the run's life)
         private Hrot.Gameplay.TrainingGate? _trainingGate;   // ⭐ CE-4732 — the deploy server's door to the training host
         /// <summary>⭐ CE-4732 — the editor's training gate (the training grammar binds its stations here, H-2).</summary>
         public Hrot.Gameplay.TrainingGate? TrainingGate => _trainingGate;
@@ -1660,16 +1650,15 @@ namespace Hrot.Editor
             _bootstrapper.ApplicationSystemsRegistrar = RegisterHostSystems;
             // ⭐ CE-4732 (training stations TST-8) — the deploy server asks THIS editor's training service (built later, so resolved per request); a station node id
             //   maps to a stations.json id by a binding (the training grammar's stations, H-2) or by the files (this editor's node name, a cabin position's seat)
-            _trainingGate = new Hrot.Gameplay.TrainingGate(() => _trainingSlot?.Current.Service,   // ⭐ CE-4723 TG-5 — a verify run's fresh host answers during the run
-                id => (_trainingSlot?.Current.Equipment as Hrot.Training.FileStationCatalog)?.Files.StationIdOf(id, node => node == EditorNodeId ? NodeName : null))
+            //   ⭐ CE-4815 C-1 — built by the ONE TrainingComposition (the gate in this phase; the host, the slot and the HTTP host once the content seed has run — section 8b). The gate resolves the host per request.
+            _trainingComposition = Hrot.Training.Station.TrainingComposition.Create(new Hrot.Training.Station.TrainingCompositionOptions
             {
-                // ⭐ CE-4735 (TST-14) — a device's params checked STRICTLY against its behaviour (the registry is built later: read per request)
-                ValidateParams = (behavior, json) => _behaviorRegistry is { } registry
-                    ? Fdp.Toolkit.Behavior.BehaviorParamsValidation.Validate(registry, behavior, json) : new[] { "the behaviour registry is not ready" },
-                // ⭐ CE-4733 (TST-15) — a lost station closes his evaluation instance (coordinator's CE-4743 TraineeEvaluation, data-and-rules §28)
-                CloseEvaluation = Hrot.AI.Behaviors.Brains.Objectives.TraineeEvaluation.CloseFor,
-            };
-            _bootstrapper.TrainingGate = _trainingGate;
+                NasRoot = Fdp.Toolkit.Orchestration.ContentLayout.NasRoot, NodeId = EditorNodeId, NodeName = () => NodeName, Registry = () => _behaviorRegistry, PerRunSlot = true,
+                HttpPort = EnvVars.Read(EnvVars.HrotTrainingHttpPort), WebRoot = EnvVars.Read(EnvVars.HrotTrainingWebRoot), RepoRoot = Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree(),
+                SpoolFolder = inRun => System.IO.Path.Combine(Fdp.Toolkit.Orchestration.OrchestrationConstants.GetNodeStagingRoot(EditorNodeId), "training-spool", inRun ? "run-" + Guid.NewGuid().ToString("N") : "own"),
+            });
+            _trainingGate = _trainingComposition.Gate;
+            _bootstrapper.Training = _trainingComposition;
             _bootstrapper.ClockRunsFree = () => _timeController?.GetMode() != Fdp.ModuleHost.Time.TimeMode.Deterministic;   // ⭐ CE-4679 — the master steps ⇒ a seat's hold is the stepper's
             _bootstrapper.RecordingPath = () => _clusterHandlers?.RecordReplayController?.ActiveRecordingModule?.FilePath;   // ⭐ CE-4679 — a commander seat's model log sits beside the recording
             _bootstrapper.MapBuildStatus = () => _map3DBuild;   // ⭐ CE-3354 ③ — lazy: the map layers are attached after the bootstrap
@@ -1924,11 +1913,9 @@ namespace Hrot.Editor
                 // ⭐ CE-4722 (DESIGN_Training_Data_And_Rules §24 ED-1) — the editor OWNS one embedded training service. Built HERE, after the host start's content seed
                 //   (SubsystemOrchestrator.Initialize / EditorStrideSubsystem seed the NAS before this Initialize), over the NAS the seed filled. The debug API below
                 //   and the coming station flow (CE-4726) share it. ⛔ Not in StrideNodeShell: a player node has no owner (it reaches the service remotely, CE-4752).
-                _trainingSlot = new Hrot.Editor.Director.TrainingHostSlot(Hrot.Training.Hosting.TrainingHost.ForNas(Fdp.Toolkit.Orchestration.ContentLayout.NasRoot,
-                    stations: Hrot.Training.Http.TrainingEquipment.Read(System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.NasRoot, "training"))));   // ⭐ CE-4730 — the installer's stations / replicas
-                // ⭐ CE-4761 (§38) — HROT_TRAINING_HTTP_PORT starts ONE training HTTP host (REST + the web app) over a forwarder that follows the slot's CURRENT host; unset = nothing listens.
-                _trainingHttp = Hrot.Training.Http.TrainingHttpComposition.Start(() => _trainingSlot?.Current, EnvVars.Read(EnvVars.HrotTrainingHttpPort), EnvVars.Read(EnvVars.HrotTrainingWebRoot),
-                    Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree());
+                _trainingComposition!.Start();   // ⭐ CE-4815 C-1 — the host over the seeded NAS, the per-run slot and (⭐ CE-4761 §38, HROT_TRAINING_HTTP_PORT set) the ONE training HTTP host following the slot's CURRENT host
+                _trainingSlot = _trainingComposition.Slot;
+                _trainingHttp = _trainingComposition.Http;
                 var portEnv = EnvVars.Read(EnvVars.HrotDebugApiPort);
                 if (!string.IsNullOrWhiteSpace(portEnv) && int.TryParse(portEnv, out var debugApiPort) && debugApiPort > 0)
                 {
@@ -6370,7 +6357,8 @@ namespace Hrot.Editor
             _zoneAdapter      = null;
             _debugApiHost?.Dispose();
             _debugApiHost     = null;
-            _trainingHttp?.Dispose();
+            _trainingComposition?.Dispose();
+            _trainingComposition = null;
             _trainingHttp     = null;
             _previewController  = null;
             _mapViewConfig      = null;

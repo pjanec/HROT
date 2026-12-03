@@ -964,7 +964,7 @@ public sealed class ScenarioChecksTests
             }
             System.IO.File.Copy(System.IO.Path.Combine(root, "training", "areas.json"), System.IO.Path.Combine(nas, "training", "areas.json"));
             var host = Hrot.Training.Hosting.TrainingHost.ForNas(nas, contentRoot: root);
-            host.Clock.Freeze(Hrot.Editor.Director.TrainingHostSlot.RunStartUtc);
+            host.Clock.Freeze(Hrot.Training.Station.TrainingHostSlot.RunStartUtc);
             var now = host.Clock.UtcNow;
 
             var h = new HistoryAction("dev-trainee-1", new HistoryPlan("nav-guided", "nav-basic", true), new[]
@@ -1197,7 +1197,7 @@ public sealed class ScenarioChecksTests
         try
         {
             var host = Hrot.Training.Hosting.TrainingHost.ForNas(nas);
-            host.Clock.Freeze(Hrot.Editor.Director.TrainingHostSlot.RunStartUtc);
+            host.Clock.Freeze(Hrot.Training.Station.TrainingHostSlot.RunStartUtc);
             host.Stations.Add(new Hrot.Training.Contracts.StationDef("lane-3", true, "lane", Array.Empty<Hrot.Training.Contracts.PositionDef>()))
                          .Add(new Hrot.Training.Contracts.ReplicaDef("R-1", "rifle", 650, true));
             Assert.True(host.Store.PutTrainee(new Hrot.Training.Contracts.TraineeRecord { Key = "dev-trainee-1", MilitaryId = "DEV-001", FirstName = "Dev", LastName = "One", Unit = "dev" }, 0).Ok);
@@ -1323,13 +1323,13 @@ public sealed class ScenarioChecksTests
             Assert.True(own.Store.PutTrainee(new Hrot.Training.Contracts.TraineeRecord { Key = "dev-trainee-1", MilitaryId = "DEV-001", Dev = true, Unit = "dev" }, 0).Ok);
             Assert.True(own.Store.PutTrainee(new Hrot.Training.Contracts.TraineeRecord { Key = "real-1", MilitaryId = "R-1", Dev = false, Unit = "real" }, 0).Ok);
             Assert.True(own.Store.AppendAttempt(new Hrot.Training.Contracts.AttemptRecord { Id = "a1", Trainee = "dev-trainee-1", StartedUtc = DateTime.UtcNow, EndedUtc = DateTime.UtcNow }).Ok);
-            var slot = new Hrot.Editor.Director.TrainingHostSlot(own);
+            var slot = new Hrot.Training.Station.TrainingHostSlot(own);
             Assert.Same(own, slot.Current);
 
             var run1 = slot.BeginRun();
             Assert.NotSame(own, run1);
             Assert.Same(run1, slot.Current);                                                            // the editor's TrainingHost property points at the run's
-            Assert.Equal(Hrot.Editor.Director.TrainingHostSlot.RunStartUtc, run1.Clock.UtcNow);
+            Assert.Equal(Hrot.Training.Station.TrainingHostSlot.RunStartUtc, run1.Clock.UtcNow);
             Assert.Equal(new[] { "dev-trainee-1" }, run1.Store.Trainees(true).Select(t => t.Key).ToArray());   // the dev roster, not the real trainee
             Assert.Empty(run1.Store.Attempts("dev-trainee-1").Value!);                                  // never an attempt
             run1.Stations.Add(new Hrot.Training.Contracts.StationDef("lane-3", true, "lane", Array.Empty<Hrot.Training.Contracts.PositionDef>()));
@@ -1343,7 +1343,7 @@ public sealed class ScenarioChecksTests
             var run2 = slot.BeginRun();                                                                 // a second run
             Assert.NotSame(run1, run2); Assert.NotSame(own, run2);
             Assert.Null(run2.Core.PhaseOf(ci.Value!.CheckIn));                                          // sees no check-in of the first
-            Assert.Equal(Hrot.Editor.Director.TrainingHostSlot.RunStartUtc, run2.Clock.UtcNow);                    // the clock reads the fixed start, not run 1's moved one
+            Assert.Equal(Hrot.Training.Station.TrainingHostSlot.RunStartUtc, run2.Clock.UtcNow);                    // the clock reads the fixed start, not run 1's moved one
             Assert.True(run2.Clock.IsFrozen);
             Assert.Empty(own.Store.Attempts("real-1").Value!);
             Assert.Equal(new[] { "a1" }, own.Store.Attempts("dev-trainee-1").Value!.Select(a => a.Id).ToArray());   // the editor's own store keeps its attempt

@@ -189,6 +189,8 @@ public sealed class TheTrainingRoutesTests : IClassFixture<TrainingEditorFixture
         var pack = _f.Editor.CapabilitiesForTest.OfType<Hrot.Gameplay.GameplayServerPack>().Single();
         Assert.NotNull(pack.Processor);
         Assert.Same(_f.Editor.TrainingGate, pack.Processor!.Training);
+        Assert.Same(_f.Editor.TrainingCompositionForTest!.Gate, pack.Processor.Training);   // ⭐ CE-4815 C-1 — the gate is the ONE TrainingComposition's (asserted on the constructed pack)
+        Assert.Same(_f.Editor.TrainingSlotForTest, _f.Editor.TrainingCompositionForTest.Slot);   // … and the editor's slot is the composition's
         Assert.Same(_f.Editor.TrainingHost!.Service, pack.Processor.Training!.Service);
     }
 

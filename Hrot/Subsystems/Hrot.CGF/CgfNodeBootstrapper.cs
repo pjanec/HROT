@@ -159,14 +159,15 @@ internal sealed class CgfNodeBootstrapper : SharedApplicationBootstrapper
 
     // ── phase 3c / 4a: the capability plan (registration order is EXECUTION order — see CgfCapabilities) ──
 
-    private Hrot.CGF.CgfTraining? _training;
+    private Hrot.Training.Station.TrainingComposition? _training;
 
-    /// <summary>⭐ CE-4761 part 2 — this node's ONE training composition (host + gate + opt-in HTTP), built on first use and freed by <see cref="DisposeTraining"/>.</summary>
-    public Hrot.CGF.CgfTraining Training(HrotNodeContext context) => _training ??= Hrot.CGF.CgfTraining.Compose(
-        Fdp.Toolkit.Orchestration.ContentLayout.NasRoot, (int)context.NodeId, () => BootConfig?.NodeName, () => _behaviorRegistry,
-        Fdp.Core.EnvVars.Read(Fdp.Core.EnvVars.HrotTrainingHttpPort), Fdp.Core.EnvVars.Read(Fdp.Core.EnvVars.HrotTrainingWebRoot), Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree());
+    /// <summary>⭐ CE-4761 part 2 / CE-4815 C-1 — this node's ONE training composition (host + gate + opt-in HTTP), built on first use and freed by <see cref="DisposeTraining"/>. HostRole <c>"cgf"</c>, one host (no per-run slot), no spool yet (C-2).</summary>
+    public Hrot.Training.Station.TrainingComposition Training(HrotNodeContext context) => _training ??= Hrot.Training.Station.TrainingComposition.Compose(new Hrot.Training.Station.TrainingCompositionOptions
+    {
+        NasRoot = Fdp.Toolkit.Orchestration.ContentLayout.NasRoot, HostRole = "cgf", NodeId = (int)context.NodeId, NodeName = () => BootConfig?.NodeName, Registry = () => _behaviorRegistry,
+        HttpPort = Fdp.Core.EnvVars.Read(Fdp.Core.EnvVars.HrotTrainingHttpPort), WebRoot = Fdp.Core.EnvVars.Read(Fdp.Core.EnvVars.HrotTrainingWebRoot), RepoRoot = Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree(),
+    });
 
-    /// <summary>⭐ CE-4761 part 2 (§41 CL-3) — frees the training HTTP host, if one was started.</summary>
     public void DisposeTraining() { _training?.Dispose(); _training = null; }
 
     protected override IReadOnlyList<INodeCapability> ResolveCapabilities(HrotNodeContext context, NodeRole role)

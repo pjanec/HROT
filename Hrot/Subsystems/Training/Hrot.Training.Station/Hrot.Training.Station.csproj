@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- ⭐ CE-4815 C-1 (docs/designs/training/DESIGN_Trainee_Training_And_Assessment.md §19a.6 CF-1): the ONE training composition (host + gate + opt-in HTTP + the deploy-server pack) the editor and the CGF node both
+       call. ⛔ Never references Hrot.Editor or Hrot.CGF. -->
+  <PropertyGroup>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Hrot.Training.Station</RootNamespace>
+    <AssemblyName>Hrot.Training.Station</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Hrot.Training\Hrot.Training.csproj" />
+    <ProjectReference Include="..\Hrot.Training.Contracts\Hrot.Training.Contracts.csproj" />
+    <ProjectReference Include="..\Hrot.Training.Http\Hrot.Training.Http.csproj" />
+    <ProjectReference Include="..\..\..\Engine\Hrot.Gameplay\Hrot.Gameplay.csproj" />
+    <ProjectReference Include="..\..\Hrot.AI.Behaviors\Hrot.AI.Behaviors.csproj" />
+    <ProjectReference Include="..\..\..\..\FDP\Toolkits\Fdp.Toolkits\Fdp.Toolkits.csproj" />
+  </ItemGroup>
+</Project>
