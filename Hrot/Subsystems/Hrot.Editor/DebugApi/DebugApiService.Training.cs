@@ -126,7 +126,7 @@ namespace Hrot.Editor.DebugApi
             var node = new JsonObject
             {
                 ["station"] = n, ["stationId"] = s.Station, ["state"] = s.State.ToString(), ["mode"] = s.Mode.ToString(), ["checkIn"] = s.CheckIn, ["session"] = s.Session, ["trainee"] = s.Trainee,
-                ["scenario"] = s.Scenario, ["runId"] = s.RunId, ["attemptId"] = s.AttemptId, ["lastRefusal"] = s.LastRefusal, ["step"] = f.Step?.Step,
+                ["scenario"] = s.Scenario, ["runId"] = s.RunId, ["attemptId"] = s.AttemptId, ["lastRefusal"] = s.LastRefusal, ["step"] = f.Step?.Step, ["manNetId"] = f.ManNetId,   // ⭐ CE-4815 C-3 — the deployed man (0 until spawned): what a script reads his ownership by
             };
             if (s.Verdict is { } v) node["verdict"] = new JsonObject { ["outcome"] = v.Outcome.ToString(), ["score"] = v.Score, ["endReason"] = v.EndReason, ["recorded"] = v.Recorded, ["saveNote"] = v.SaveNote };
             return node;
