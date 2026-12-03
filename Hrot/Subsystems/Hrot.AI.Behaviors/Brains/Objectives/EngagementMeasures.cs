@@ -64,6 +64,10 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         /// Computes the indicators for <paramref name="subject"/>'s men from <paramref name="since"/> to <paramref name="now"/>; <paramref name="measure"/> (the measure's own entity) scopes it to its episode's lane. ⭐ §24 EO-6 / EO-7: reads ONLY the
         /// <see cref="EngagementFigure"/> rows of the lane and the <see cref="AimedShot"/> records (counted by <c>Target</c> == the row's figure) — nothing from the live man, so the numbers are the same after the course's stop has removed the figures.
         /// </summary>
+        /// <summary>Is the record at this row's figure: the same entity, or — a COPY whose figure did not resolve on the brain — the same ORIGIN network id (§25 BR-4). Two null entities never match.</summary>
+        private static bool OfFigure(in MarksmanshipEvidence.Shot s, Entity figure, int figureNet)
+            => (!figure.IsNull && s.Target == figure) || (figureNet != 0 && s.TargetNet == figureNet);
+
         public static Stats Compute(EntityRepository world, Entity subject, double since, Entity measure, double now)
         {
             var st = new Stats();
@@ -82,7 +86,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 if (row.NoShoot != 0)
                 {
                     for (int i = 0; i < shots.Length; i++)
-                        if (shots[i].Target == f && shots[i].Outcome == AimedShotOutcome.Hit) { st.CivilianHits++; if (!st.HasCivilianHit) { st.HasCivilianHit = true; st.FirstCivilianName = row.Name; } }
+                        if (OfFigure(in shots[i], f, row.FigureNet) && shots[i].Outcome == AimedShotOutcome.Hit) { st.CivilianHits++; if (!st.HasCivilianHit) { st.HasCivilianHit = true; st.FirstCivilianName = row.Name; } }
                     continue;
                 }
                 st.Enemies++;
@@ -90,7 +94,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 for (int i = 0; i < shots.Length; i++)
                 {
                     ref readonly var r = ref shots[i];
-                    if (r.Target != f || r.Outcome == AimedShotOutcome.Pending) continue;
+                    if (!OfFigure(in r, f, row.FigureNet) || r.Outcome == AimedShotOutcome.Pending) continue;
                     rounds++;
                     bool hit = r.Outcome == AimedShotOutcome.Hit;
                     if (first) { first = false; firstHit = hit; }

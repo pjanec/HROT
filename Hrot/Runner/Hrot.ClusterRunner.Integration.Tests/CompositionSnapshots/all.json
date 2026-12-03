@@ -11,7 +11,7 @@
     "simhost": {
       "modules": 11,
       "systems": 180,
-      "translators": 217,
+      "translators": 221,
       "capabilities": 10,
       "providers": 1,
       "singletons": 15,
@@ -20,7 +20,7 @@
     "player": {
       "modules": 10,
       "systems": 106,
-      "translators": 204,
+      "translators": 208,
       "capabilities": 7,
       "providers": 0,
       "singletons": 7,
@@ -29,7 +29,7 @@
     "cgf": {
       "modules": 9,
       "systems": 185,
-      "translators": 226,
+      "translators": 230,
       "capabilities": 7,
       "providers": 0,
       "singletons": 10,
@@ -38,7 +38,7 @@
     "traffic": {
       "modules": 6,
       "systems": 58,
-      "translators": 196,
+      "translators": 200,
       "capabilities": 2,
       "providers": 0,
       "singletons": 6,

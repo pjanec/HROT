@@ -39,6 +39,12 @@ namespace Fdp.Toolkit.Combat
         /// (a second course on the same lane meets the first course's rows), so the measures and the card take only the rows of THEIR OWN run. ⛔ A time filter is not enough: a figure never seen in this run is still one of its enemies.</summary>
         public EpisodeId Episode;
 
+        /// <summary>⭐ §25 BR-1 / BR-5 (CE-3519) — where the row was MADE: 0 = on this node; otherwise the sending Muscle's node id and the row's key there (<see cref="RowSeq"/>) — a COPY the brain's ingress built. A copy is never sent on again.</summary>
+        public int OriginNode, RowSeq;
+
+        /// <summary>⭐ §25 BR-4 (CE-3519) — on a COPY: the figure's ORIGIN network id, kept even when the figure does not resolve on the brain (<see cref="Figure"/> is then <c>Entity.Null</c>); the records of a copy name the same id (<c>AimedShot.TargetNet</c>). 0 on a row made here.</summary>
+        public int FigureNet;
+
         public readonly bool Seen => FirstSeenAt.Seconds >= 0d;
         public readonly bool Down => DownAt.Seconds >= 0d;
     }

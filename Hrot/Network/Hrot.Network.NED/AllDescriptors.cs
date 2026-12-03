@@ -264,6 +264,9 @@ namespace Hrot.NED.Descriptors
         dtGuidedFlight                = 249,
         // ⭐ CE-11088 (marksmanship §25 BR-6) — a pop-up target's CHANGING state (Up, UpSince, Exposure, DownReason, Origin): the Muscle (TargetMechanismSystem) → every node, so the brain's evaluation and gateway read the same state. 250 measured free.
         dtTargetMechanism             = 250,
+        // ⭐ CE-3519 (marksmanship §25 BR-1) — the CLOSED shot records and the engagement ROWS as keyed state (key = origin node + sequence), the Muscle → the brain; ingress-built local copies. 251 / 252 measured free.
+        dtAimedShotRecord             = 251,
+        dtEngagementFigureRow         = 252,
         // etc., all known descriptor types here
     }
 

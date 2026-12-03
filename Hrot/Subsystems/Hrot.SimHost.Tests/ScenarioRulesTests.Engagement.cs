@@ -255,5 +255,25 @@ namespace Hrot.SimHost.Tests
             var untagged = EngagementEvidence.Compute(w.Repo, me, 0d, Entity.Null, w.Time);
             Assert.Equal(3, untagged.Enemies);                                     // no run (a plain scenario): the lane's rows
         }
+
+        /// <summary>
+        /// ⭐⭐ §25 BR-4 / §24 — a COPY on a late or restarted brain: the figure did not resolve there (its row and its records carry <c>Entity.Null</c>) but both keep the ORIGIN network id (row <c>FigureNet</c> 303, record <c>TargetNet</c> 303), so the indicators still
+        /// count the record at the row: one enemy, hit once in the torso = HitsPerEnemy 1, head-or-torso share 1. Two null entities never match: a second row with another id and no hit stays at zero. 🔴 Red-proof (compiles): matching by network id dropped ⇒ no hit ⇒ red.
+        /// </summary>
+        [Fact]
+        public void E2_ACopyWhoseFigureIsGone_StillCountsByTheOriginNetworkId()
+        {
+            var (w, me) = EngagementWorld();
+            var rs = Measures(w, me, new[] { "HitsPerEnemy", "TorsoHeadShare" }, () =>
+            {
+                var r1 = w.Repo.CreateEntity(); w.Repo.AddComponent(r1, new EngagementFigure { Figure = Entity.Null, FigureNet = 303, Name = new FixedString32("A"), FirstSeenAt = (SimInstant)1.0, DownAt = (SimInstant)EngagementFigure.None, OriginNode = 11, RowSeq = 1 });
+                var r2 = w.Repo.CreateEntity(); w.Repo.AddComponent(r2, new EngagementFigure { Figure = Entity.Null, FigureNet = 304, Name = new FixedString32("B"), FirstSeenAt = (SimInstant)1.0, DownAt = (SimInstant)EngagementFigure.None, OriginNode = 11, RowSeq = 2 });
+                EnsureShotRegistered(w);
+                var e = w.Repo.CreateEntity();
+                w.Repo.AddComponent(e, new AimedShot { Man = me, Target = Entity.Null, TargetNet = 303, FiredAt = (SimInstant)(w.Time + 0.1), Outcome = AimedShotOutcome.Hit, Zone = 1, Score = 4, HitPart = AimedShot.NoPart, OriginNode = 11, RecordSeq = 1 });
+            });
+            Assert.Equal(0.5f, rs[0].Value, 4);   // 1 hit over the two rows (A hit once, B never)
+            Assert.Equal(1f, rs[1].Value, 4);     // the one hit is a torso hit
+        }
     }
 }

@@ -21,7 +21,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         /// <summary>One record's numbers, copied (the record itself may be gone next tick).</summary>
         public struct Shot
         {
-            public double FiredAt; public Entity Target; public byte Outcome;
+            public double FiredAt; public Entity Target; public int TargetNet; public byte Outcome;
             public short FaceX, FaceY, Zone, Score; public float ReactionTime; public Vector3 Start;
             /// <summary>⭐ P-6 (CE-4813) — the device's steadiness at the shot (mil), the man's stance (<c>StanceId</c> as a byte) and whether the record is still open (its trace not yet closed).</summary>
             public float Steadiness; public byte Stance, Open;
@@ -51,7 +51,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             foreach (var e in t_query)
             {
                 ref readonly var r = ref world.GetComponentRO<AimedShot>(e);
-                if ((double)r.FiredAt < since || !men.Contains(r.Man)) continue;
+                if ((double)r.FiredAt < since || !(men.Contains(r.Man) || (r.ManNet != 0 && HasNet(world, men, r.ManNet)))) continue;   // ⭐ §25 BR-4: a copy whose man did not resolve names him by network id
                 if (!face.IsNull && r.Target != face) continue;
                 if (stance >= 0 && r.Stance != stance) continue;   // ⭐ P-6 (CE-4813) — only the shots taken in this stance
                 if (tagged && !r.Episode.Equals(episode)) continue;   // ⭐ §25 BR-7 — the RECORD's own run (stamped while it was open), not its live target: a course stop removes the target and the record must still count
@@ -59,11 +59,18 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 // insertion keeps the buffer oldest-first (the query order is entity order, which is creation order — nearly sorted, so this is O(n))
                 int at = n++;
                 while (at > 0 && shots[at - 1].FiredAt > (double)r.FiredAt) { shots[at] = shots[at - 1]; at--; }
-                shots[at] = new Shot { FiredAt = (double)r.FiredAt, Target = r.Target, Outcome = r.Outcome, FaceX = r.FaceX, FaceY = r.FaceY, Zone = r.Zone, Score = r.Score, ReactionTime = r.ReactionTime, Start = r.Start, Steadiness = r.Steadiness, Stance = r.Stance, Open = r.Open };
+                shots[at] = new Shot { FiredAt = (double)r.FiredAt, Target = r.Target, TargetNet = r.TargetNet, Outcome = r.Outcome, FaceX = r.FaceX, FaceY = r.FaceY, Zone = r.Zone, Score = r.Score, ReactionTime = r.ReactionTime, Start = r.Start, Steadiness = r.Steadiness, Stance = r.Stance, Open = r.Open };
             }
             men.Clear();
             int cap = lastN > 0 ? Math.Min(lastN, MaxShots) : MaxShots;
             return n > cap ? new ReadOnlySpan<Shot>(shots, n - cap, cap) : new ReadOnlySpan<Shot>(shots, 0, n);
+        }
+
+        private static bool HasNet(EntityRepository world, List<Entity> men, int net)
+        {
+            for (int i = 0; i < men.Count; i++)
+                if (world.IsAlive(men[i]) && world.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(men[i]) && world.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(men[i]).Value == net) return true;
+            return false;
         }
 
         /// <summary>The EXTREME SPREAD of the on-face hits among <paramref name="shots"/> that are on <paramref name="face"/> (the face of the first on-face hit when <paramref name="face"/> is null): the largest centre-to-centre distance, mm (T-85); the count in <paramref name="n"/>, the face used in <paramref name="used"/>.</summary>
