@@ -1085,6 +1085,8 @@ Verified before folding:
 | `EvaluationClose` | the instance's owner (the episode's node) | at close | ✓ | ⛔ brain-local by design (`EvaluationClose.cs:12-13`) — the ✓ was wrong |
 | `EpisodeResult` | the same | at close | ✓ | ⛔ not built |
 | `CabinOf {cabin}` | the deploy server | at the vehicle's creation | ✓ | ⛔ not built |
+| `AimedShot` (closed records), `EngagementFigure` (rows) | the Muscle's `AimedShotSystem` / `EngagementFigureSystem` | at close / on change | ✓ | ⭐ built `2026-12-03` (CE-3519): keyed state topics `dtAimedShotRecord` 251, `dtEngagementFigureRow` 252, copies built on the brain by key ([marksmanship §25](DESIGN_Marksmanship_Training.md)) |
+| `TargetMechanism` | the Muscle's `TargetMechanismSystem` | on change | ✓ | ⭐ built `2026-12-03` (CE-11088): per-entity descriptor `dtTargetMechanism` 250 (muscle → brain, the running state) + `dtTargetSchedule` 253 (brain → muscle once, the authored schedule — marksmanship §25 BR-6′) |
 
 ⚠ **AS BUILT (ui's sweep, `2026-12-02`; re-checked by grep over `*Translator*` / `*Descriptor*`: none):** nothing in this table is on the wire. It does not matter while the station
 flow, the evaluation and the debrief run on the node that loaded the scenario (slice 1; ui's CE-4812 retargets to T-29's all-in-one trainee node). ⭐ The first
