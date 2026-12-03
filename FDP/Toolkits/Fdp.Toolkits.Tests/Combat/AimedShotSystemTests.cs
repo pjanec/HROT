@@ -80,6 +80,39 @@ namespace Fdp.Toolkits.Tests.Combat
 
         private void Sample(double t, Vector3 dir) { ref var h = ref _w.GetComponentRW<AimHistory>(_device); h.Push(t, new Vector3(0f, 0f, 1f), Vector3.Normalize(dir)); }
 
+        /// <summary>
+        /// ⭐ P-6 (CE-4813; marksmanship §21 P6-1) — the record carries the shooter's man's stance AT THE SHOT: a man lying prone ⇒ 2, kneeling ⇒ 1 (and it is read when the record OPENS: he stands up again afterwards, the record keeps 2);
+        /// a shot with no man, or a man with no stance component, ⇒ 0 (Standing). 🔴 Red-proof (compiles): the system not writing <c>Stance</c> ⇒ the prone row reads 0 ⇒ red.
+        /// </summary>
+        [Fact]
+        public void TheRecord_CarriesTheMansStance_AtTheShot()
+        {
+            _w.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>();
+            var man = _w.CreateEntity();
+            _w.AddComponent(man, new Hrot.MuscleCharacter.Animation.Components.StanceStatus { CurrentStance = Fdp.Toolkit.Tkb.Domain.StanceId.Prone });
+            var sys = new AimedShotSystem((_, shooter) => shooter == _weapon ? _device : Entity.Null, (_, shooter) => shooter == _weapon ? man : Entity.Null);
+            void Run() { _now += 1d / 60d; _w.SetSingleton(new GlobalTime { TotalTime = _now, DeltaTime = 1f / 60f }); _w.Bus.SwapBuffers(); sys.Execute(_w, 1f / 60f); }
+            Fire(new Vector3(25f, 0f, 0f)); Run();
+            Assert.Equal((byte)2, Only().Stance);                                                                    // prone
+            _w.SetComponent(man, new Hrot.MuscleCharacter.Animation.Components.StanceStatus { CurrentStance = Fdp.Toolkit.Tkb.Domain.StanceId.Standing });
+            Run();
+            Assert.Equal((byte)2, Only().Stance);                                                                    // he stood up: the record kept the stance of the shot
+            for (int i = 0; i < 100; i++) Run();                                                                     // let it close
+            _w.SetComponent(man, new Hrot.MuscleCharacter.Animation.Components.StanceStatus { CurrentStance = Fdp.Toolkit.Tkb.Domain.StanceId.Crouched });
+            Fire(new Vector3(25f, 0f, 0f)); Run();
+            int crouched = 0, prone = 0;
+            foreach (var e in _w.Query().With<AimedShot>().Build()) { var r = _w.GetComponentRO<AimedShot>(e); if (r.Stance == 1) crouched++; if (r.Stance == 2) prone++; }
+            Assert.Equal((1, 1), (crouched, prone));
+            // no man ⇒ Standing: the fixture's own system (no manOf, a weapon with no controller)
+            _w.DestroyEntity(man);
+            var none = new AimedShotSystem((_, shooter) => shooter == _weapon ? _device : Entity.Null);
+            for (int i = 0; i < 100; i++) Run();
+            Fire(new Vector3(25f, 0f, 0f)); _now += 1d / 60d; _w.SetSingleton(new GlobalTime { TotalTime = _now, DeltaTime = 1f / 60f }); _w.Bus.SwapBuffers(); none.Execute(_w, 1f / 60f);
+            int standing = 0;
+            foreach (var e in _w.Query().With<AimedShot>().Build()) if (_w.GetComponentRO<AimedShot>(e).Stance == 0) standing++;
+            Assert.Equal(1, standing);
+        }
+
         /// <summary>No round flies ⇒ nothing is read and nothing is allocated (the military simulation's rounds cost one event read).</summary>
         [Fact]
         public void NoRoundFlies_AllocatesNothing_AndCreatesNothing()

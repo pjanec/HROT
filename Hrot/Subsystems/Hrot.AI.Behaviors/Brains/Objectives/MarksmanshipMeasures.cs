@@ -364,4 +364,66 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         public static BTreeBuilder<HitsBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<HitsBlackboard, BTreeContext>().Action(bb => bb.Block, Tick);
     }
+    // ═══ Steadiness ═══════════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// ⭐ P-6 (CE-4813; marksmanship design §21 P6-2) — <c>Steadiness</c>: the MEAN steadiness (mil — the rifle device's aim spread over the last second, copied into each record at the shot) of the subject's men's CLOSED shots,
+    /// optionally on ONE <c>face</c> and in ONE <c>stance</c> (the record's <c>Stance</c>, written at the shot). LOWER is better: Score 1 while Value ≤ Target, else Target / Value; default target 2 mil. No closed shot yet ⇒ Value 0, Score 0 (nothing measured is never a pass).
+    /// </summary>
+    public static class SteadinessBehavior
+    {
+        public const string Kind = BehaviorNames.Steadiness;
+        public const float DefaultTargetMil = 2f;
+
+        /// <summary><c>standing</c> → 0 · <c>crouched</c> / <c>kneeling</c> → 1 · <c>prone</c> → 2 (<c>StanceId</c>); null / unknown → −1 (every stance).</summary>
+        public static int StanceFilter(string? stance) => stance?.ToLowerInvariant() switch { "standing" => 0, "crouched" or "kneeling" => 1, "prone" => 2, _ => -1 };
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct Block
+        {
+            public ObjectiveCommonBlock Common; public ObjectiveRun Run;
+            public EntityRef Face; public int Last; public float Target; public int Stance; public double Since; public byte SinceSet; public float ShownValue; public int ShownN;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct SteadinessBlackboard { public Block Block; }
+
+        [BehaviorResolver(BehaviorNames.Steadiness)]
+        public static void Resolve(in SteadinessParamsJsonDto authored, ref SteadinessBlackboard bb, EntityRepository world, Entity self)
+            => bb.Block = new Block { Common = ObjectiveCommonBlock.From(in authored.Common), Face = authored.Face.Ref, Last = authored.Last ?? 0, Target = authored.Target ?? DefaultTargetMil, Stance = StanceFilter(authored.Stance), ShownValue = float.NaN };
+
+        /// <summary>The mean steadiness of the CLOSED shots among <paramref name="shots"/> (0 when none); <paramref name="n"/> counts them.</summary>
+        public static float MeanOf(ReadOnlySpan<MarksmanshipEvidence.Shot> shots, out int n)
+        {
+            n = 0; double sum = 0d;
+            for (int i = 0; i < shots.Length; i++) if (shots[i].Open == 0) { sum += shots[i].Steadiness; n++; }
+            return n == 0 ? 0f : (float)(sum / n);
+        }
+
+        [SharedAiAction]
+        public static NodeStatus Tick(ref Block b, Entity self, EntityRepository world)
+        {
+            var f = ObjectiveHost.Enter(world, self, Kind, ObjectiveRole.Measure, in b.Common, ref b.Run);
+            if (!f.Ready) return NodeStatus.Running;   // ⭐ CE-4568
+            if (f.Reset) b.ShownValue = float.NaN;
+            ref var s = ref world.GetComponentRW<ObjectiveStatus>(self);
+            if (f.Evaluate)
+            {
+                MarksmanshipHost.Since(ref b.Since, ref b.SinceSet, f.Now, f.Reset);
+                var shots = MarksmanshipEvidence.Collect(world, b.Common.Subject.Resolve(world), b.Since, b.Last, b.Face.Resolve(world), self, b.Stance);
+                s.Value = MeanOf(shots, out int n);
+                s.Target = b.Target;
+                if (MeasureHost.Changed(ref b.ShownValue, ref b.ShownN, s.Value, n, in s))
+                    ObjectiveHost.Settle(ref s, Kind, ObjectiveState.Active, n > 0 ? $"steadiness {MarksmanshipHost.Num(s.Value, "0.00")} mil over {n} shot(s)" : "no shot yet", f.Now);
+            }
+            ObjectiveRules.WriteScore(ref s, lowerIsBetter: true);
+            if (b.ShownN == 0) s.Score = 0f;   // nothing measured is not a pass
+            return NodeStatus.Running;
+        }
+
+        [Behavior(BehaviorNames.Steadiness, Params = typeof(SteadinessParamsJsonDto), Categories = BehaviorCategory.Objective)]
+        [BTreeDefinition(BehaviorNames.Steadiness, Curated = true, Group = "Library/Objectives", ParamsType = typeof(SteadinessBlackboard))]
+        public static BTreeBuilder<SteadinessBlackboard, BTreeContext> BuildTree()
+            => new BTreeBuilder<SteadinessBlackboard, BTreeContext>().Action(bb => bb.Block, Tick);
+    }
 }

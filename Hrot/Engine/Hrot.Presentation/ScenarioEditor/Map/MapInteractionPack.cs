@@ -685,6 +685,7 @@ namespace Hrot.ScenarioEditor.Map
             //   PossessedBy, so a unit held by this node puts the map into its eyes (camera driver, cursor lock, HUD) and losing it
             //   leaves. Here, so no map host can lack it.
             var possession = new Hrot.UI.Common.Map3D.PossessionStation(viewSwitch, worldProvider, bodies, featureGate);   // ⭐ CE-4148 — the host's gate: the hud.* features   // ⭐ CE-1073 — the drawn heads
+            possession.CabinDisplaySource = new Hrot.UI.Common.Map3D.CabinDisplayReader().Read;   // ⭐ CE-4751 (§3v-C SV-5) — the cabin's shared display source (stations.json display.source): every host, here, so none can lack it
             possession.OwnStation = ownStation;   // ⭐ CE-4771 (§16 ②) — the host's own station: a body-less cabin seat operates its devices. ⛔ Every live host passes it (HrotNodeContext.OwnStation); a replay host has none
             // ⭐ U-3 (T-38) — the Training aim layer is hidden from a live trainee: the ONE rule (AimGate), applied where the layer mask is built; the man is the one THIS station drives (the possession station follows PossessedBy / the cabin seat)
             if (LayerControlOf.TryGetValue(buffer, out var aimGateLayer))

@@ -75,7 +75,7 @@ namespace Hrot.Editor.Director
         {
             "clock.utc", "checkIn(<n>).state", "refusal(<n>).code", "replica(<id>).heldBy", "replica(<id>).lost", "trainee(<key>).attempts", "trainee(<key>).lastAttempt.outcome", "trainee(<key>).step(<id>).state",
             "flow(<n>).state", "flow(<n>).review", "flow(<n>).review.state", "flow(<n>).review.at", "flow(<n>).review.lead", "flow(<n>).debrief.state", "flow(<n>).debrief.targets", "flow(<n>).debrief.rounds", "flow(<n>).debrief.hits", "flow(<n>).debrief.points", "flow(<n>).debrief.target(<i>).points", "flow(<n>).debrief.target(<i>).holes", "flow(<n>).debrief.target(<i>).hits", "flow(<n>).debrief.target(<i>).group", "flow(<n>).debrief.target(<i>).holeError", "flow(<n>).debrief.target(<i>).zoomed", "flow(<n>).debrief.indicator(<id>).value", "flow(<n>).debrief.indicator(<id>).text", "flow(<n>).verdict", "flow(<n>).attempt", "flow(<n>).refusal.code", "lastAttempt.outcome", "lastAttempt.step", "lastAttempt.endReason",
-            "trainee(<key>).recommended", "trainee(<key>).step(<id>).proficiency", "trainee(<key>).level(<area>)", "flow(<n>).refusal.reason", "trainee(<key>).lastAttempt.indicator(<id>).score",
+            "trainee(<key>).recommended", "trainee(<key>).step(<id>).proficiency", "trainee(<key>).level(<area>)", "flow(<n>).refusal.reason", "deploy(<n>).state", "deploy(<n>).refusal", "trainee(<key>).lastAttempt.indicator(<id>).score",
             "trainee(<key>).lastAttempt.indicator(<id>).value", "trainee(<key>).lastAttempt.indicator(<id>).state",   // ⭐ CH-1 (CE-4800, CH1-7): the indicator's measured Value (a group of 57 mm cannot be read from a ratio) and its state
             "episode(<name>).phase", "episode(<name>).root.state", "episode(<name>).root.score", "episode(<name>).entities",   // ⭐ CE-4767 (§18 ED-3) — read by EpisodeCue, from the world
             // ⭐ CE-4776 (§43 OS-3 / OS-5, the episode path): the n-th attempt of a trainee (oldest first, 1-based) and how the flow stands on the site
@@ -120,6 +120,9 @@ namespace Hrot.Editor.Director
             ("attemptField", new Regex(@"^trainee\((?<a>[^()]+)\)\.attempt\((?<b>\d+)\)\.(?<c>runId|runKey|outcome|endReason|recording|recording\.windowStart|recording\.windowEnd|joinedAt|indicator\([^()]+\)\.state)$", RegexOptions.Compiled)),
             ("flowEpisodePhase", new Regex(@"^flow\((?<a>\d+)\)\.episode\((?<b>\d+)\)\.phase$", RegexOptions.Compiled)),
             ("flowEpisodes", new Regex(@"^flow\((?<a>\d+)\)\.episodes$", RegexOptions.Compiled)),
+            // ⭐ backend (CE-4732 / CE-4733 scenarios) — a SCRIPTED `deploy` row's request, read from the station's seat: where its deploy client stands (choosing · requesting · takingControl · playing …) and the server's refusal sentence (its code first, e.g. "NoCheckIn: …"); null while none
+            ("deployState", new Regex(@"^deploy\((?<a>\d+)\)\.state$", RegexOptions.Compiled)),
+            ("deployRefusal", new Regex(@"^deploy\((?<a>\d+)\)\.refusal$", RegexOptions.Compiled)),
         };
 
         public static TrainingPathParse Parse(string? path)
@@ -223,6 +226,11 @@ namespace Hrot.Editor.Director
                     return inReview && seats?.ExistingFlow(int.TryParse(p.Arg1, out int va) ? va : -1) is { ReviewAt: { } at0 } ? JsonValue.Create(Math.Round(at0, 3)) : null;
                 case "flowReviewState":
                     return inReview && seats?.ExistingFlow(int.TryParse(p.Arg1, out int vs) ? vs : -1) is { } rf2 ? JsonValue.Create(Camel(rf2.State)) : null;
+                case "deployState": case "deployRefusal":
+                {
+                    if (seats is null || !int.TryParse(p.Arg1, out int dn) || seats.Existing(dn) is not { } seat) return null;
+                    return p.Kind == "deployState" ? JsonValue.Create(Camel(seat.Flow.State)) : seat.Flow.LastRefusal.Length > 0 ? JsonValue.Create(seat.Flow.LastRefusal) : null;
+                }
                 case "flowReason":
                     return seats?.ExistingFlow(int.TryParse(p.Arg1, out int rn) ? rn : -1) is { LastRefusal.Length: > 0 } rf ? JsonValue.Create(rf.LastRefusal) : null;
                 case "indicatorField":

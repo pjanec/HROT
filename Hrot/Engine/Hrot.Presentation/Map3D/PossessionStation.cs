@@ -176,6 +176,31 @@ namespace Hrot.UI.Common.Map3D
         /// </summary>
         public Func<Fdp.Core.StationId?>? OwnStation { get; set; }
 
+        /// <summary>
+        /// ⭐ CE-4751 (devices §3v-C SV-5) — a cabin position's SHARED display: where the cabin's picture is taken from (<c>stations.json</c> <c>display.source</c>: the vehicle seat and its eye), given by the host that
+        /// knows the training catalogue; null ⇒ this station has no shared display. With <see cref="CabinSharedOn"/> the view is that eyepoint (<see cref="CabinViews.Shared"/>); off (the default) it is the position's OWN
+        /// device view, as before.
+        /// </summary>
+        public Func<EntityRepository, Fdp.Core.StationId, (string VehicleSeat, string Eye)?>? CabinDisplaySource { get; set; }
+
+        /// <summary>⭐ CE-4751 — true while the station shows the cabin's SHARED display (channel 0; the side channels are the IG's projectors) instead of its own device. Toggled by <see cref="ToggleSharedView"/>.</summary>
+        public bool CabinSharedOn { get; private set; }
+
+        /// <summary>⭐ CE-4751 — switches between the cabin's own device view and its shared display; false (and unchanged) when this station has no shared display or no cabin man.</summary>
+        public bool ToggleSharedView()
+        {
+            if (!CabinSharedOn && SharedCabinPose(out _) == false) return false;
+            CabinSharedOn = !CabinSharedOn;
+            return true;
+        }
+
+        /// <summary>⭐ CE-4751 — the shared display's pose NOW (the commander eyepoint of this station's cabin); false when none.</summary>
+        public bool SharedCabinPose(out CabinViewPose pose)
+        {
+            pose = default;
+            return _world() is { } w && OwnStation?.Invoke() is { } own && CabinDisplaySource?.Invoke(w, own) is { } src && CabinViews.Shared(w, own, src.VehicleSeat, src.Eye, out pose);
+        }
+
         /// <summary>⭐ <c>CE-4771</c> — true while the driver is OPERATE-ONLY: a training cabin seat (TST-10) — his seat's eye, his seat's devices (B / Shift+B, the panel, the device
         /// frames through the SAME code), ⛔ never a body frame, a possess or the Riding path.</summary>
         public bool Operating => _driver is { OperateOnly: true };
@@ -415,6 +440,7 @@ namespace Hrot.UI.Common.Map3D
             get
             {
                 if (_world() is not { } w) return ViewSource.Eye;
+                if (CabinSharedOn && SharedCabinPose(out var cabinPose)) return new ViewSource(ViewSourceKind.VehicleSeat, cabinPose.Vehicle, cabinPose.Seat, 0);   // ⭐ CE-4751 — the cabin's shared display: no HUD of its own
                 if (!BoundDevice.IsNull) return new ViewSource(ViewSourceKind.Device, BoundDevice, 0, BoundSource);
                 if (_driver == null) return ViewSource.Eye;
                 if (_driver.Zooming && !OverShoulder && w.IsAlive(_driver.Unit))
@@ -1781,6 +1807,18 @@ namespace Hrot.UI.Common.Map3D
             return true;
         }
 
+        /// <summary>⭐ CE-4751 (SV-5) — the cabin's SHARED display: the camera sits at the commander eyepoint, looking along the hull's heading (channel 0). True when shown.</summary>
+        private bool SharedCabinView(MapCamera3D camera)
+        {
+            if (!_station.CabinSharedOn || !_station.SharedCabinPose(out var pose)) return false;
+            var dir = Vector3.Transform(Vector3.UnitX, pose.Rotation);
+            camera.Yaw = MathF.Atan2(dir.Y, dir.X);
+            camera.Pitch = Math.Clamp(MathF.Asin(Math.Clamp(dir.Z, -1f, 1f)), -1.4f, 1.4f);
+            camera.Distance = camera.MinDistance;
+            camera.LookAt = pose.Position + camera.Forward * camera.Distance;
+            return true;
+        }
+
         private bool WeaponSightView(MapCamera3D camera)
         {
             if (_world() is not { } w || !WeaponSightPose(w, _station.BoundDevice, out var eye, out var dir)) return false;
@@ -1800,6 +1838,7 @@ namespace Hrot.UI.Common.Map3D
 
         public void Update(MapCamera3D camera, float dt)
         {
+            if (SharedCabinView(camera)) return;   // ⭐ CE-4751 — the cabin's shared display
             if (WeaponSightView(camera)) return;   // SD-S4c (D-152 / D-181) - a control unit: the weapon's sight head
             if (DeviceFilm(out var film)) { film.Update(camera, dt); camera.FovyDegrees = ZoomFovDegrees; return; }   // ⭐ SD-S2c (D-109)
             if (_world() is not { } w || !w.IsAlive(Unit) || !w.HasComponent<SimTransform>(Unit)) return;
@@ -1899,6 +1938,7 @@ namespace Hrot.UI.Common.Map3D
         /// </summary>
         public void BeforeDraw(MapCamera3D camera)
         {
+            if (SharedCabinView(camera)) return;   // ⭐ CE-4751 — re-placed on the eyepoint as the hull moved this frame
             if (WeaponSightView(camera)) return;   // SD-S4c - re-placed on the sight as the sim moved it this frame
             if (DeviceFilm(out var film)) { film.BeforeDraw(camera); camera.FovyDegrees = ZoomFovDegrees; return; }   // ⭐ SD-S2c (D-109)
             if (!_eyeKnown || _world() is not { } w || !w.IsAlive(Unit) || !w.HasComponent<SimTransform>(Unit)) return;

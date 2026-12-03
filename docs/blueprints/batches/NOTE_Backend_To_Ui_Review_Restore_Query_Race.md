@@ -18,4 +18,5 @@ related-designs:
 | ⚠ worse than the exception | the same index serves the sim's own queries, so a UI-thread rebuild can hand the sim a half-built index |
 | your two explanations | ① is the right one, but the writer is the sim worker writing **S**. Nothing writes A out of turn |
 | your guard in `ConditionBook.ReadRows` | keep it: it is correct for its own reason (no double count during a review). It does not fix this |
-| the fix | waits on one user decision (lean: the verify run's UI-frame reads go to A, as `InputWorld` already does). Backend builds it once it is ruled |
+| the fix | ✅ BUILT (user approved): the verify run's entity reads go to A on a threaded editor (`446b8de27` + narrowing). ⚠ shots / bursts / reports still read S — A has no copy of those logs yet ([CE-3518](../Blueprint_Issues_Tracker.md)); your guard covers them during a review. `tr-mk-debrief`, `tr-mk-watch-replay`, `tr-mk-debrief-holes` PASS |
+| ⭐ update `2026-12-02` | ✅ **CE-3518 BUILT** (`162624d38`): the shot / detonation / report logs are forwarded into A (threaded §13.2a), so the verify run's shot, burst and report reads go to A too — nothing it reads touches S from the UI thread now. Your `ConditionBook.ReadRows` guard is still right for its own reason (no double count during a review); keep it or not as you judge — it no longer hides a race |

@@ -380,6 +380,8 @@ namespace Hrot.Editor.Director
                     return Lasted(c, -1, c.Path is { } gp && GizmoCue.TryParse(gp, out byte gl, out int gs) && c.Count is { } gc && (c.InReview is not { } wantReview || _w.InReview == wantReview) && _w.GizmoCount(gl, gs) is var gn && gn >= 0 && Compare(JsonValue.Create(gn), gc.Op, gc.Value)) ? _rel : null;   // ⭐ U-3
                 case "face":
                     return Lasted(c, -1, c.Path is { } fp && FaceCue.TryParse(fp, out int faceType) && Compare(JsonValue.Create(Hrot.UI.Common.Map3D.TargetFacePictures.Loaded(faceType)), c.Op, c.Value)) ? _rel : null;   // ⭐ U-1c
+                case "view":
+                    return Lasted(c, -1, ViewHolds(c)) ? _rel : null;   // ⭐ CE-4751 (SV-6) — what a cabin position's display shows
                 case "training":
                     return Lasted(c, -1, TrainingHolds(c)) ? _rel : null;   // ⭐ CE-4723 part 1 (TG-3) — a value read through the training service
                 default:
@@ -632,6 +634,39 @@ namespace Hrot.Editor.Director
             if (mount) return device ? Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(world.GetComponentRO<Fdp.Toolkit.Behavior.Devices.DevicePose>(e).Orientation) : null;
             if (device && Fdp.Toolkit.Behavior.Devices.DevicePoses.TryWorld(world, e, out _, out var rot)) return Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(rot);
             return world.HasComponent<SimTransform>(e) ? Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(world.GetComponentRO<SimTransform>(e).Rotation) : null;
+        }
+
+        /// <summary>
+        /// ⭐ CE-4751 (devices §3v-C SV-6) — the <c>view</c> cue: station n's <c>shared</c> display (the cabin's, from the commander eyepoint its <c>stations.json</c> <c>display.source</c> names) or its <c>own</c> monitor (the device
+        /// its seat operates) shows <c>source</c>; with <c>yawOf</c>, the display's yaw differs from that unit's heading by <c>op</c> <c>tol</c> degrees (the short way round; default within). The SAME <c>CabinViews</c> the
+        /// station's camera calls, on the node's world — so a run judges what the window would draw. False when there is no cabin man, no display or no pose.
+        /// </summary>
+        private bool ViewHolds(CheckCue c)
+        {
+            if (_w.SimWorld is not { } world || _w.TrainingSeats is not { } seats) return false;
+            var station = seats.StationOf(c.ViewStation);
+            Hrot.UI.Common.Map3D.CabinViewPose pose;
+            if (c.Display == "shared")
+            {
+                if (Hrot.UI.Common.Map3D.CabinViews.CabinIdOf(world, station) is not { } cabin || _w.Training?.Stations.Station(cabin)?.Display is not { Source: { } src }) return false;
+                if (!Hrot.UI.Common.Map3D.CabinViews.Shared(world, station, src.VehicleSeat, src.Eye, out pose)) return false;
+            }
+            else if (!Hrot.UI.Common.Map3D.CabinViews.Own(world, station, out pose)) return false;
+            if (!string.Equals(pose.Label, c.Source, StringComparison.Ordinal)) return false;
+            if (c.YawOf is not { } of) return true;
+            float shown = Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(pose.Rotation);
+            foreach (var id in UnitsNamed(of))
+            {
+                var e = new Fdp.Toolkit.Replication.EntityRef(id).Resolve(world);
+                if (e.IsNull || !world.IsAlive(e)) continue;
+                float? target = null;
+                if (world.HasComponent<Fdp.Toolkit.Behavior.Devices.DevicePose>(e) && Fdp.Toolkit.Behavior.Devices.DevicePoses.TryWorld(world, e, out _, out var rot)) target = Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(rot);
+                else if (world.HasComponent<SimTransform>(e)) target = Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(world.GetComponentRO<SimTransform>(e).Rotation);
+                if (target is not { } t) continue;
+                double delta = Math.Abs(((shown - t) % 360d + 540d) % 360d - 180d);   // 0..180, the short way round
+                return Compare(JsonValue.Create(delta), c.Op, JsonValue.Create(c.Tol));
+            }
+            return false;
         }
 
         private bool StillHolds(CheckCue c)
@@ -1818,6 +1853,16 @@ namespace Hrot.Editor.Director
                 if (a.Name != null) _book.Record(a.Name, rel);
                 return;
             }
+            if (tr.Kind == "deploy") { ApplyDeploy(a, tr.Deploy!, rel); return; }
+            if (tr.Kind == "stationLost")
+            {
+                // ⭐ backend (CE-4733 TST-15) — the station's NODE departs, as ClusterCapabilityIngestSystem raises it when a node's heartbeat goes not-alive: the SAME event the deploy server reads
+                if (_w.TrainingSeats is not { } lostSeats || _w.SimWorld is not { } lostWorld) { ActionProblems.Add($"do at {rel:0.###} s: training.stationLost: this host has no training seats / world"); return; }
+                if (!lostWorld.Bus.IsRegistered<Fdp.Toolkit.Replication.Messages.NodeDeparted>()) lostWorld.Bus.Register<Fdp.Toolkit.Replication.Messages.NodeDeparted>();
+                lostWorld.Bus.Publish(new Fdp.Toolkit.Replication.Messages.NodeDeparted { NodeId = lostSeats.StationOf(tr.FlowStation).Node });
+                if (a.Name != null) _book.Record(a.Name, rel);
+                return;
+            }
             if (tr.Kind == "history")
             {
                 foreach (var why in TrainingHistory.Apply(host, tr.History!)) ActionProblems.Add($"do at {rel:0.###} s: training.history: {why}");
@@ -1873,6 +1918,62 @@ namespace Hrot.Editor.Director
                 var result = host.Service.CheckOutAsync(ci.Value!.CheckIn, tr.Reason ?? "scripted check-out").GetAwaiter().GetResult();
                 if (a.Name != null) answers.CheckOuts[a.Name] = result;
             }
+            if (a.Name != null) _book.Record(a.Name, rel);
+        }
+
+        /// <summary>
+        /// ⭐ backend (CE-4728 / CE-4729 / CE-4732 / CE-4733 scenarios) — a <c>deploy</c> row: a request through station n's ONE deploy client, the wire the training flow itself uses (a game player's join, a
+        /// trainee's request with a check-in the scenario made or one the service does not know, a retry, a leave). ⛔ No log read: the answer is the seat's own (<c>deploy(n).state</c> / <c>.refusal</c>) and the world's.
+        /// </summary>
+        private void ApplyDeploy(CheckAction a, DeployAction d, double rel)
+        {
+            string at = $"do at {rel:0.###} s: training.deploy (station {d.Station})";
+            if (_w.TrainingSeats is not { } seats || _w.SimWorld is not { } world) { ActionProblems.Add($"{at}: this host has no training seats / world"); return; }
+            try
+            {
+                if (d.StationId != null) seats.Bind(d.Station, d.StationId);   // the gate maps the seat's requests to this stations.json id — and no training FLOW is made, so nothing else deploys for the check-in
+                var flow = seats.SeatOf(d.Station).Flow;
+                if (!d.Leave && d.Role is null && d.Implicit == 0) { }   // OPEN: the seat now exists and ticks; the next frame it reads the server's offers
+                else if (d.Leave)
+                {
+                    if (!flow.Leave()) ActionProblems.Add($"{at}: nothing to leave (the seat has joined nothing)");
+                }
+                else
+                {
+                    var side = ForceId.Friend;
+                    int roleNet = 0, pointNet = 0;
+                    if (d.Implicit != 0) roleNet = checked((int)-d.Implicit);
+                    else if (world.IsComponentTypeRegistered<Hrot.Common.DeployRole>() && world.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.NetworkIdentity>())
+                        foreach (var e in world.Query().With<Hrot.Common.DeployRole>().With<Fdp.Toolkit.Replication.Components.NetworkIdentity>().Build())
+                        {
+                            ref readonly var r = ref world.GetComponentRO<Hrot.Common.DeployRole>(e);
+                            if (!string.Equals(r.Name.ToString(), d.Role, StringComparison.Ordinal)) continue;
+                            side = r.Side; roleNet = world.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(e).Value; break;
+                        }
+                    if (roleNet == 0) { ActionProblems.Add($"{at}: the scenario has no deploy role '{d.Role}'"); return; }
+                    if (d.Side != null && !Enum.TryParse(d.Side, ignoreCase: true, out side)) { ActionProblems.Add($"{at}: side '{d.Side}' is no force"); return; }
+                    if (d.Point != null)
+                    {
+                        string key = d.Point.TrimStart('@');
+                        if (world.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.RefKey>() && world.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.NetworkIdentity>())
+                            foreach (var e in world.Query().With<Fdp.Toolkit.Scenario.RefKey>().With<Fdp.Toolkit.Replication.Components.NetworkIdentity>().Build())
+                                if (world.GetComponentRO<Fdp.Toolkit.Scenario.RefKey>(e).Value.ToString() == key) { pointNet = world.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(e).Value; break; }
+                        if (pointNet == 0) { ActionProblems.Add($"{at}: the scenario has no point '@{key}'"); return; }
+                    }
+                    string? checkIn = d.CheckInId;
+                    if (d.CheckInRow != null)
+                    {
+                        if (!_book.TrainingAnswers.CheckIns.TryGetValue(d.CheckInRow, out var ci) || !ci.Ok) { ActionProblems.Add($"{at}: no accepted check-in named '{d.CheckInRow}'"); return; }
+                        checkIn = ci.Value!.CheckIn;
+                    }
+                    bool sent = d.Trainee != null
+                        ? flow.RequestTraining(side, roleNet, pointNet, d.Trainee, checkIn!, null, d.Kit)
+                        : flow.Request(side, roleNet, d.Kit, pointNet);
+                    if (!sent) { ActionProblems.Add($"{at}: the deploy client is {flow.State}, not Choosing — it takes a request only once it has read the server's offers"); return; }
+                    if (d.Twice && !flow.Resend()) ActionProblems.Add($"{at}: nothing in flight to send twice");
+                }
+            }
+            catch (InvalidOperationException e) { ActionProblems.Add($"{at}: {e.Message}"); }
             if (a.Name != null) _book.Record(a.Name, rel);
         }
 

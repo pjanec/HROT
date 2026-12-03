@@ -258,6 +258,18 @@ namespace Hrot.Map.Definitions.Behavior
         [JsonPropertyName("target")] public float? Target;
     }
 
+    /// <summary>⭐ P-6 (CE-4813): <c>Steadiness</c>: the mean steadiness (mil) of the subject's men's closed shot records since the measure began, optionally on one <c>face</c> and in one <c>stance</c> (<c>standing</c> / <c>crouched</c> / <c>prone</c>; <c>kneeling</c> reads as crouched); LOWER is better against <c>target</c> (default 2 mil). No shot yet ⇒ Value 0, Score 0.</summary>
+    [ParamsDto]
+    public struct SteadinessParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.Steadiness;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("face")] public EntityLink Face;
+        [JsonPropertyName("last")] public int? Last;
+        [JsonPropertyName("target")] public float? Target;
+        [JsonPropertyName("stance")] public string? Stance;
+    }
+
     /// <summary>What a <c>Count</c> counts.</summary>
     public enum CountWhat : byte
     {

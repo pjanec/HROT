@@ -1,0 +1,60 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Training_Feature_Scenarios.md 4.2 tr-checkin-unauthenticated (CE-4732 TST-8): the server confirms the check-in with the service before it spawns a trainee. Live; no golden.",
+  "runFor": 10,
+  "live": true,
+  "do": [
+    {
+      "name": "open",
+      "at": 0,
+      "training": {
+        "deploy": {
+          "station": 1,
+          "stationId": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "raw",
+      "at": 2,
+      "training": {
+        "deploy": {
+          "station": 1,
+          "role": "Trainee",
+          "point": "@Start",
+          "trainee": "dev-trainee-1",
+          "checkInId": "no-such-check-in"
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "refused NoCheckIn",
+      "on": "training",
+      "path": "deploy(1).refusal",
+      "op": "contains",
+      "value": "NoCheckIn",
+      "after": "raw",
+      "atEnd": true
+    },
+    {
+      "name": "the seat is back to choosing, nothing joined",
+      "on": "training",
+      "path": "deploy(1).state",
+      "op": "==",
+      "value": "choosing",
+      "after": "raw",
+      "atEnd": true
+    },
+    {
+      "name": "no man is made",
+      "never": {
+        "on": "field",
+        "who": "*",
+        "path": "TraineeOf.TraineeKey",
+        "op": "==",
+        "value": "dev-trainee-1"
+      }
+    }
+  ]
+}

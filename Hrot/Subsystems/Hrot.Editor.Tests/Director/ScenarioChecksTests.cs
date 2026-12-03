@@ -1123,6 +1123,93 @@ public sealed class ScenarioChecksTests
         Assert.Contains(bad, p => p.Contains("reportReplica.replica is a replica id", StringComparison.Ordinal));
     }
 
+    /// <summary>⭐ CE-4751 (devices §3v-C SV-6) — the <c>view</c> cue: station, display (shared | own), source label, yawOf + tol (+ op) parse; a malformed row is named.</summary>
+    [Fact]
+    public void ViewCue_Parses()
+    {
+        var c = Parse("""
+            { "runFor": 10,
+              "expect": [{"name": "a", "on": "view", "station": 3, "display": "shared", "source": "vehicleSeat:Commander/hatch", "yawOf": "cabin:cabin-1", "tol": 2.5},
+                         {"name": "b", "never": {"on": "view", "display": "own", "source": "LASER DESIGNATOR", "yawOf": "cabin:cabin-1", "op": ">", "tol": 1}},
+                         {"name": "c", "on": "view", "display": "own", "source": "LASER DESIGNATOR"}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        var a = c.Expect[0].Cue;
+        Assert.Equal((3, "shared", "vehicleSeat:Commander/hatch", "cabin:cabin-1", 2.5, "<="), (a.ViewStation, a.Display, a.Source, a.YawOf, a.Tol, a.Op));   // within by default
+        Assert.Equal(">", c.Expect[1].Cue.Op); Assert.Equal(1, c.Expect[2].Cue.ViewStation); Assert.Null(c.Expect[2].Cue.YawOf);
+
+        Parse("""
+            { "runFor": 3,
+              "expect": [{"name": "a", "on": "view", "display": "both", "source": "x"},
+                         {"name": "b", "on": "view", "display": "own"},
+                         {"name": "c", "on": "view", "display": "own", "source": "x", "station": 9},
+                         {"name": "d", "on": "view", "display": "own", "source": "x", "tol": 400},
+                         {"name": "e", "on": "view", "display": "own", "source": "x", "text": ["==", "x"]},
+                         {"name": "f", "on": "near", "who": "A", "point": [0, 0], "within": 1, "display": "own"}] }
+            """, out var bad);
+        Assert.Contains(bad, p => p.Contains("a view cue's display is shared or own", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("a view cue needs source", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("station is 1", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("tol is degrees", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("text and count belong to a hud cue", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("belong to a view cue", StringComparison.Ordinal));
+    }
+
+    /// <summary>⭐ backend (CE-4728 / 4729 / 4732 / 4733 scenarios) — the <c>deploy</c> and <c>stationLost</c> training rows and the <c>deploy(n).state</c> / <c>.refusal</c> cue parse; a malformed row is named.</summary>
+    [Fact]
+    public void DeployRows_Parse()
+    {
+        var c = Parse("""
+            { "runFor": 10,
+              "do": [{"name": "ci", "at": 0, "training": {"checkIn": {"station": "s", "trainee": {"militaryId": "D"}}}},
+                     {"name": "g", "at": 1, "training": {"deploy": {"station": 2, "role": "Trainee", "point": "@Start"}}},
+                     {"name": "t", "at": 2, "training": {"deploy": {"station": 1, "stationId": "desk-01", "role": "Trainee", "kit": 1, "side": "Foe", "trainee": "dev-trainee-1", "checkIn": "ci", "twice": true}}},
+                     {"name": "u", "at": 3, "training": {"deploy": {"implicit": 2002, "trainee": "k", "checkInId": "no-such"}}},
+                     {"name": "l", "at": 4, "training": {"deploy": {"station": 2, "leave": true}}},
+                     {"name": "lost", "at": 5, "training": {"stationLost": 3}},
+                     {"name": "open", "at": 0, "training": {"deploy": {"station": 2, "stationId": "desk-02"}}}],
+              "expect": [{"name": "s", "on": "training", "path": "deploy(1).state", "value": "playing"},
+                         {"name": "r", "on": "training", "path": "deploy(2).refusal", "op": "contains", "value": "NoCheckIn"}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        var g = c.Do[1].Training!.Deploy!;
+        Assert.Equal(("deploy", 2, "Trainee", "@Start", null, false), (c.Do[1].Training!.Kind, g.Station, g.Role, g.Point, g.Trainee, g.Leave));
+        var t = c.Do[2].Training!.Deploy!;
+        Assert.Equal((1, "desk-01", (byte)1, "Foe", "dev-trainee-1", "ci", true), (t.Station, t.StationId, t.Kit, t.Side, t.Trainee, t.CheckInRow, t.Twice));
+        var u = c.Do[3].Training!.Deploy!;
+        Assert.Equal((1, 2002L, "no-such", (string?)null), (u.Station, u.Implicit, u.CheckInId, u.CheckInRow));
+        Assert.True(c.Do[4].Training!.Deploy!.Leave);
+        Assert.Equal(("desk-02", null, 0L), (c.Do[6].Training!.Deploy!.StationId, c.Do[6].Training!.Deploy!.Role, c.Do[6].Training!.Deploy!.Implicit));   // OPEN: the seat only
+        Assert.Equal(("stationLost", 3), (c.Do[5].Training!.Kind, c.Do[5].Training!.FlowStation));
+        Assert.All(new[] { "deploy(1).state", "deploy(2).refusal" }, path => Assert.True(Hrot.Editor.Director.TrainingPath.Parse(path).Ok, path));
+        Assert.False(Hrot.Editor.Director.TrainingPath.Parse("deploy(x).state").Ok);
+
+        Parse("""
+            { "runFor": 3,
+              "do": [{"at": 1, "training": {"deploy": {"station": 1}}},
+                     {"at": 1, "training": {"deploy": {"station": 9, "role": "R"}}},
+                     {"at": 1, "training": {"deploy": {"role": "R", "implicit": 2002}}},
+                     {"at": 1, "training": {"deploy": {"role": "R", "trainee": "k"}}},
+                     {"at": 1, "training": {"deploy": {"role": "R", "checkIn": "ci"}}},
+                     {"at": 1, "training": {"deploy": {"role": "R", "trainee": "k", "checkIn": "ci", "checkInId": "x"}}},
+                     {"at": 1, "training": {"deploy": {"role": "R", "kit": 300}}},
+                     {"at": 1, "training": {"deploy": {"role": "R", "oops": 1}}},
+                     {"at": 1, "training": {"deploy": {"leave": true, "role": "R"}}},
+                     {"at": 1, "training": {"stationLost": 0}},
+                     {"at": 1, "training": {"stationLost": 1, "oops": 1}}] }
+            """, out var bad);
+        Assert.Contains(bad, p => p.Contains("deploy needs exactly one of role", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("deploy.station is 1", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("a trainee request carries a check-in", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("a check-in goes with a trainee", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("deploy.checkIn and deploy.checkInId together", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("deploy.kit is 0", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("deploy: unknown key 'oops'", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("deploy.leave stands with station only", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("stationLost is the station number", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("unknown key 'oops' beside stationLost", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void TrainingGrammar_Parses()
     {

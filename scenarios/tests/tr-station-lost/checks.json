@@ -1,0 +1,89 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Training_Feature_Scenarios.md 4.2 tr-station-lost (CE-4733 TST-15): a departed station's man is despawned and the service frees its replicas. Live; no golden.",
+  "runFor": 16,
+  "live": true,
+  "do": [
+    {
+      "name": "bound",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            "B-V01"
+          ]
+        }
+      }
+    },
+    {
+      "name": "lost",
+      "at": 6,
+      "training": {
+        "stationLost": 1
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "his man stands before the loss",
+      "on": "field",
+      "who": "trainee:ci",
+      "path": "TraineeOf.TraineeKey",
+      "op": "==",
+      "value": "dev-trainee-1",
+      "after": "ci",
+      "before": "lost"
+    },
+    {
+      "name": "B-V01 is held before the loss",
+      "on": "training",
+      "path": "replica(B-V01).heldBy",
+      "op": "!=",
+      "value": null,
+      "after": "ci",
+      "before": "lost"
+    },
+    {
+      "name": "no man of his check-in from 4 s after the loss",
+      "never": {
+        "on": "field",
+        "who": "trainee:ci",
+        "path": "TraineeOf.TraineeKey",
+        "op": "==",
+        "value": "dev-trainee-1"
+      },
+      "after": "lost+4"
+    },
+    {
+      "name": "the service freed B-V01 on the server's report",
+      "on": "training",
+      "path": "replica(B-V01).heldBy",
+      "op": "==",
+      "value": null,
+      "after": "lost",
+      "atEnd": true
+    },
+    {
+      "name": "his check-in is closed",
+      "on": "training",
+      "path": "checkIn(ci).state",
+      "op": "==",
+      "value": "checkedOut",
+      "after": "lost",
+      "atEnd": true
+    }
+  ]
+}

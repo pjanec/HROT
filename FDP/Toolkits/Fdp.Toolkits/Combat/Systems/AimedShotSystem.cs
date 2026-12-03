@@ -68,6 +68,9 @@ namespace Fdp.Toolkit.Combat.Systems
             var device = _deviceOf != null ? _deviceOf(repo, f.Shooter) : man.IsNull ? Entity.Null : RifleDevices.Of(repo, man);
             var rec = new AimedShot { Round = f.Round, Shooter = f.Shooter, Man = man, Device = device, Target = face, FiredAt = f.FiredAt, Start = f.Origin, Open = 1, Zone = -1, ReactionTime = -1f };
             ExposureOf(repo, face, ref rec);
+            // ⭐ P-6 (CE-4813, §21 P6-1) — his stance NOW: read at the shot, never at debrief time (the man has moved on by then)
+            if (!man.IsNull && repo.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.StanceStatus>() && repo.IsAlive(man) && repo.HasComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(man))
+                rec.Stance = (byte)repo.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(man).CurrentStance;
             if (!device.IsNull && repo.HasComponent<WeaponDeviceAim>(device)) rec.Steadiness = repo.GetComponentRO<WeaponDeviceAim>(device).ShotSteadiness;
             // the trace: the ring's last samples (oldest first) seen from the round's own start, then the round's start line itself
             if (!device.IsNull && repo.IsComponentTypeRegistered<AimHistory>() && repo.HasComponent<AimHistory>(device))

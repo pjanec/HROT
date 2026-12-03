@@ -1,0 +1,177 @@
+{
+  "$doc": "docs/designs/devices/DESIGN_Simulated_Devices.md 3v-C (CE-4751): the cabin's shared view is the commander eyepoint, a function of the hull. Live; no golden.",
+  "runFor": 20,
+  "live": true,
+  "do": [
+    {
+      "name": "bound2",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 2,
+          "id": "cabin-1"
+        }
+      }
+    },
+    {
+      "name": "bound3",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 3,
+          "id": "cabin-1"
+        }
+      }
+    },
+    {
+      "name": "drv",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "cabin-1",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "position": "Driver"
+        }
+      }
+    },
+    {
+      "name": "gun",
+      "at": 2,
+      "training": {
+        "checkIn": {
+          "station": "cabin-1",
+          "trainee": {
+            "militaryId": "DEV-002"
+          },
+          "position": "Gunner"
+        }
+      }
+    },
+    {
+      "name": "gview",
+      "at": 3,
+      "view": {
+        "station": 3,
+        "source": "trainee:gun/seat"
+      }
+    },
+    {
+      "name": "aimed",
+      "at": 4,
+      "control": {
+        "station": 3,
+        "aim": [
+          100,
+          -200,
+          1
+        ]
+      }
+    },
+    {
+      "name": "dview",
+      "at": 3.5,
+      "view": {
+        "station": 2,
+        "source": "trainee:drv/seat"
+      }
+    },
+    {
+      "name": "handles",
+      "at": 6,
+      "control": {
+        "station": 3,
+        "handles": {
+          "traverse": 1
+        },
+        "for": 2
+      }
+    },
+    {
+      "name": "still",
+      "at": 8.5,
+      "control": {
+        "station": 3,
+        "handles": {
+          "traverse": 0,
+          "elevation": 0
+        }
+      }
+    },
+    {
+      "name": "turn",
+      "at": 9,
+      "control": {
+        "station": 2,
+        "axis": {
+          "0": 0.5,
+          "1": 0.3
+        },
+        "for": 4
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the driver's shared display shows the commander hatch",
+      "on": "view",
+      "station": 2,
+      "display": "shared",
+      "source": "vehicleSeat:Commander/hatch",
+      "after": "drv+2"
+    },
+    {
+      "name": "the gunner's shared display shows the commander hatch",
+      "on": "view",
+      "station": 3,
+      "display": "shared",
+      "source": "vehicleSeat:Commander/hatch",
+      "after": "gun+2"
+    },
+    {
+      "name": "the shared yaw is the hull's (within 1 degree)",
+      "on": "view",
+      "station": 3,
+      "display": "shared",
+      "source": "vehicleSeat:Commander/hatch",
+      "yawOf": "cabin:cabin-1",
+      "tol": 1,
+      "after": "gun+2"
+    },
+    {
+      "name": "the shared view never leaves the hull's heading (not through the slew, not through the hull's turn)",
+      "never": {
+        "on": "view",
+        "station": 3,
+        "display": "shared",
+        "source": "vehicleSeat:Commander/hatch",
+        "yawOf": "cabin:cabin-1",
+        "op": ">",
+        "tol": 1
+      },
+      "after": "gun+2"
+    },
+    {
+      "name": "the designator slewed in its mount",
+      "on": "heading",
+      "who": "trainee:gun/seat",
+      "frame": "mount",
+      "since": "handles",
+      "op": ">",
+      "value": 30,
+      "after": "handles"
+    },
+    {
+      "name": "the hull turned",
+      "on": "heading",
+      "who": "cabin:cabin-1",
+      "frame": "world",
+      "since": "gview",
+      "op": ">",
+      "value": 60,
+      "after": "turn",
+      "atEnd": true
+    }
+  ]
+}

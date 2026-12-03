@@ -399,6 +399,8 @@ namespace Hrot.Map.Definitions.Behavior
         public const string RoundsFired = "RoundsFired";
         /// <summary>⭐ CH-2 (CE-4803) — a MEASURE: how many of the subject's men's rounds STRUCK a scoring face (the shot records that are on the face), the records-based count (not the event-based <c>HitRatio</c>).</summary>
         public const string Hits = "Hits";
+        /// <summary>⭐ P-6 (CE-4813, marksmanship §21) — a MEASURE: the mean steadiness (mil, the rifle device's aim spread over the last second at each shot) of the subject's men's CLOSED shot records, optionally on one face and in one stance. LOWER is better.</summary>
+        public const string Steadiness = "Steadiness";
         public const string ReportLatency = "ReportLatency";
         public const string TimeTo = "TimeTo";
         public const string Sample = "Sample";

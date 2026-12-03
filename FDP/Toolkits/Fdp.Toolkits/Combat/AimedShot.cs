@@ -72,6 +72,8 @@ namespace Fdp.Toolkit.Combat
         public uint Exposure;
         public float ReactionTime;
         public TracePoints Trace;
+        /// <summary>⭐ P-6 (CE-4813; marksmanship design §21 P6-1) — the shooter's man's stance when the record opened: <c>StanceId</c> as a byte (0 Standing · 1 Crouched · 2 Prone); 0 for a shot with no man or no stance. APPENDED: the older fields keep their offsets.</summary>
+        public byte Stance;
 
         /// <summary>Metres → millimetres clamped to int16 (±32.767 m).</summary>
         public static short Mm(float metres)

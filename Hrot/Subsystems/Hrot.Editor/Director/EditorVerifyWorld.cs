@@ -59,6 +59,7 @@ namespace Hrot.Editor.Director
 
         public JsonObject? Components(int networkId) => Service.ReadShown(() => Service.DumpEntity(networkId))?["Components"] as JsonObject;   // ⭐ CE-3517 — A on a threaded node
 
+        // ⭐ CE-3518 — shots / bursts / reports read A on a threaded node: their logs are forwarded S → A (ForwardedLogs, Threaded Presentation §13.2a)
         public JsonArray Shots() => Service.ReadShown(() => Service.GetShots(int.MaxValue, null, null))["shots"] as JsonArray ?? new JsonArray();
 
         public JsonArray Blasts() => Service.ReadShown(() => Service.GetDetonations(int.MaxValue))["detonations"] as JsonArray ?? new JsonArray();

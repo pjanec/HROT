@@ -40,6 +40,7 @@
         "instructorLed"
       ],
       "spawns": {
+        "tests/tr-checkin-two-sites": "@Start2",
         "tests/tr-episode-death-fail": "@Start2",
         "tests/tr-episode-pair": "@Start2",
         "tests/tr-episode-verdict-per-trainee": "@Start2",
@@ -96,7 +97,10 @@
           "tests/tr-cabin-only-gunner-lases": "@Start",
           "tests/tr-cabin-driver-alone": "@Start",
           "tests/tr-cabin-ltd-marks": "@Start",
-          "tests/tr-cabin-ltd-slew": "@Start"
+          "tests/tr-cabin-ltd-slew": "@Start",
+          "tests/tr-cabin-shared-view": "@Start",
+          "tests/tr-cabin-own-monitor": "@Start",
+          "tests/tr-cabin-replay": "@Start"
         },
         "placed": null
       },
@@ -115,7 +119,27 @@
             "type": "virtual"
           }
         }
-      ]
+      ],
+      "display": {
+        "source": {
+          "vehicleSeat": "Commander",
+          "eye": "hatch"
+        },
+        "channels": [
+          {
+            "yawDeg": -60,
+            "fovDeg": 60
+          },
+          {
+            "yawDeg": 0,
+            "fovDeg": 60
+          },
+          {
+            "yawDeg": 60,
+            "fovDeg": 60
+          }
+        ]
+      }
     }
   ]
 }

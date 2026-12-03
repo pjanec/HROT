@@ -1,0 +1,151 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Training_Feature_Scenarios.md 4.2 tr-checkin-authored-role (CE-4729 TST-2, DeployProcessorSystem HandleRole). Live; no golden.",
+  "runFor": 14,
+  "live": true,
+  "do": [
+    {
+      "name": "open",
+      "at": 0,
+      "training": {
+        "deploy": {
+          "station": 1,
+          "stationId": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "open 2",
+      "at": 0,
+      "training": {
+        "deploy": {
+          "station": 2,
+          "stationId": "desk-02"
+        }
+      }
+    },
+    {
+      "name": "ciA",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            "B-V01"
+          ]
+        }
+      }
+    },
+    {
+      "name": "ciB",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-02",
+          "trainee": {
+            "militaryId": "DEV-002"
+          },
+          "replicas": [
+            "B-V02"
+          ]
+        }
+      }
+    },
+    {
+      "name": "authored",
+      "at": 3,
+      "training": {
+        "deploy": {
+          "station": 1,
+          "role": "Trainee",
+          "point": "@Start",
+          "kit": 1,
+          "trainee": "dev-trainee-1",
+          "checkIn": "ciA"
+        }
+      }
+    },
+    {
+      "name": "implicit",
+      "at": 3,
+      "training": {
+        "deploy": {
+          "station": 2,
+          "implicit": 2002,
+          "side": "Hostile",
+          "kit": 1,
+          "trainee": "dev-trainee-2",
+          "checkIn": "ciB"
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "both check-ins are accepted (A)",
+      "on": "training",
+      "path": "refusal(ciA).code",
+      "op": "==",
+      "value": null,
+      "after": "ciA",
+      "atEnd": true
+    },
+    {
+      "name": "both check-ins are accepted (B)",
+      "on": "training",
+      "path": "refusal(ciB).code",
+      "op": "==",
+      "value": null,
+      "after": "ciB",
+      "atEnd": true
+    },
+    {
+      "name": "the authored role's man is DEV-001's",
+      "on": "field",
+      "who": "trainee:ciA",
+      "path": "TraineeOf.TraineeKey",
+      "op": "==",
+      "value": "dev-trainee-1",
+      "after": "authored"
+    },
+    {
+      "name": "the authored role's kit 1 is applied: a grenadier, not the role's own 2002",
+      "on": "field",
+      "who": "trainee:ciA",
+      "path": "TkbIdentity.TkbType",
+      "op": "==",
+      "value": 2004,
+      "after": "authored"
+    },
+    {
+      "name": "the authored request is accepted (the seat plays him)",
+      "on": "training",
+      "path": "deploy(1).state",
+      "op": "==",
+      "value": "playing",
+      "after": "authored",
+      "atEnd": true
+    },
+    {
+      "name": "the implicit role's kit is refused NoSuchKit",
+      "on": "training",
+      "path": "deploy(2).refusal",
+      "op": "contains",
+      "value": "NoSuchKit",
+      "after": "implicit",
+      "atEnd": true
+    },
+    {
+      "name": "no man is made for the refused request",
+      "never": {
+        "on": "field",
+        "who": "trainee:ciB",
+        "path": "TraineeOf.TraineeKey",
+        "op": "==",
+        "value": "dev-trainee-2"
+      }
+    }
+  ]
+}
