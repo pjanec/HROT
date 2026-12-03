@@ -1,0 +1,234 @@
+{
+  "$doc": "mk-engage-record: E-1 (CE-4809) the AimedShot record for a figure; no golden.",
+  "runFor": 8.5,
+  "do": [
+    {
+      "name": "possessed",
+      "at": 0.5,
+      "possess": {
+        "who": "Observer",
+        "station": 1
+      }
+    },
+    {
+      "name": "viewed",
+      "at": 1.0,
+      "view": {
+        "station": 1,
+        "source": "Rifle"
+      }
+    },
+    {
+      "name": "aim head",
+      "at": 3.0,
+      "control": {
+        "station": 1,
+        "aim": [
+          -425.0,
+          -80.0,
+          1.68
+        ]
+      }
+    },
+    {
+      "name": "single",
+      "at": 3.2,
+      "control": {
+        "station": 1,
+        "press": "MODE"
+      }
+    },
+    {
+      "name": "press head",
+      "at": 4.05,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim torso",
+      "at": 4.8,
+      "control": {
+        "station": 1,
+        "aim": [
+          -425.0,
+          -80.0,
+          1.2
+        ]
+      }
+    },
+    {
+      "name": "press torso",
+      "at": 5.25,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim beside",
+      "at": 6.0,
+      "control": {
+        "station": 1,
+        "aim": [
+          -425.0,
+          -79.0,
+          1.2
+        ]
+      }
+    },
+    {
+      "name": "press beside",
+      "at": 6.45,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "exactly three rounds",
+      "on": "shot",
+      "by": "M4A1",
+      "n": 3,
+      "after": "possessed"
+    },
+    {
+      "name": "and no fourth",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "n": 4
+      },
+      "after": "possessed"
+    },
+    {
+      "name": "head: a hit in the head zone, 5 points",
+      "on": "shot",
+      "by": "M4A1",
+      "n": "1",
+      "where": {
+        "zone": "head",
+        "score": 5,
+        "markPart": "Head"
+      },
+      "after": "press head",
+      "before": "press head+0.45"
+    },
+    {
+      "name": "head: it carries a mark",
+      "on": "shot",
+      "by": "M4A1",
+      "n": "1",
+      "where": {
+        "markSeq": [
+          "!=",
+          null
+        ]
+      },
+      "after": "press head",
+      "before": "press head+0.45"
+    },
+    {
+      "name": "torso: a hit in the torso zone, 4 points",
+      "on": "shot",
+      "by": "M4A1",
+      "n": "1",
+      "where": {
+        "zone": "torso",
+        "score": 4,
+        "markPart": "Torso"
+      },
+      "after": "press torso",
+      "before": "press torso+0.45"
+    },
+    {
+      "name": "beside: a miss that names the man (closest)",
+      "on": "shot",
+      "by": "M4A1",
+      "n": "1",
+      "where": {
+        "closest": [
+          "!=",
+          null
+        ],
+        "zone": null,
+        "score": null,
+        "markSeq": null
+      },
+      "after": "press beside",
+      "before": "press beside+0.45"
+    },
+    {
+      "name": "every record is at a figure: no face x",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "faceX": [
+            "!=",
+            0
+          ]
+        }
+      },
+      "after": "press head"
+    },
+    {
+      "name": "every record is at a figure: no face y",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "faceY": [
+            "!=",
+            0
+          ]
+        }
+      },
+      "after": "press head"
+    },
+    {
+      "name": "rounds 1-2 (the hits): figureRange is at least 23.9 m — Range = |round Start -> his TORSO CENTRE|, not the 25 m man-to-man distance: Start = the eye (-450,-80,1.7) + 1.0 m along the aim (CombatConstants.MuzzleOffsetMeters; the M4A1 mount states no barrel offset), the torso centre is (-425,-80,1.18) (the pose's torso box, 1.18 m above his feet) => 24.0 m (24.006 m)",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "figureRange": [
+            "<",
+            23.9
+          ]
+        }
+      },
+      "after": "press head",
+      "before": "press torso+0.45"
+    },
+    {
+      "name": "rounds 1-2 (the hits): figureRange is at most 24.1 m  (derived 24.0, not 25.0 and not 24.9)",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "figureRange": [
+            ">",
+            24.1
+          ]
+        }
+      },
+      "after": "press head",
+      "before": "press torso+0.45"
+    },
+    {
+      "name": "all three rounds carry a figureRange (none is null)",
+      "never": {
+        "on": "shot",
+        "by": "M4A1",
+        "where": {
+          "figureRange": null
+        }
+      },
+      "after": "press head"
+    }
+  ]
+}

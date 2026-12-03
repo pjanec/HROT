@@ -74,6 +74,14 @@ namespace Fdp.Toolkit.Combat
         public TracePoints Trace;
         /// <summary>⭐ P-6 (CE-4813; marksmanship design §21 P6-1) — the shooter's man's stance when the record opened: <c>StanceId</c> as a byte (0 Standing · 1 Crouched · 2 Prone); 0 for a shot with no man or no stance. APPENDED: the older fields keep their offsets.</summary>
         public byte Stance;
+        /// <summary>⭐ E-1 (CE-4809; marksmanship §22 EF-3) — a record at a FIGURE (<see cref="Target"/> is a man): the sequence of the <c>HitMarks</c> entry the strike wrote on him (his <c>HitMarks.TryGet(MarkSeq, …)</c> gives the part and the point in its unit
+        /// box, pose-free); <see cref="NoMark"/> for a miss, a face, or a mark the ring no longer holds. APPENDED.</summary>
+        public ushort MarkSeq;
+        /// <summary>⭐ E-1 (EF-4) — a record at a figure: the distance (m) from <see cref="Start"/> to his torso centre at the shot. 0 for a face. APPENDED.</summary>
+        public float Range;
+
+        /// <summary><see cref="MarkSeq"/> when there is none.</summary>
+        public const ushort NoMark = 0xFFFF;
 
         /// <summary>Metres → millimetres clamped to int16 (±32.767 m).</summary>
         public static short Mm(float metres)
