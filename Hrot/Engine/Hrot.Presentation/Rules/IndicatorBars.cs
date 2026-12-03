@@ -119,6 +119,9 @@ public sealed class IndicatorMarks
     private readonly Dictionary<string, Dictionary<Guid, IndicatorMark>?> _byMacro = new(StringComparer.Ordinal);
     private readonly Dictionary<Entity, IndicatorMark?> _byMeasure = new();   // by the entity (index + generation): a later load's reused network ids never read a stale mark
 
+    /// <summary>⭐ CE-4817 — a rail's way to say which measure is which indicator without a macro library on the world (the cache the lookup reads first).</summary>
+    internal void Seed(Entity measure, IndicatorMark mark) => _byMeasure[measure] = mark;
+
     public static IndicatorMarks Of(EntityRepository world) => PerWorld.GetValue(world, _ => new IndicatorMarks());
 
     /// <summary>The mark of the measure <paramref name="measure"/>, or null when it is no indicator of a training macro.</summary>

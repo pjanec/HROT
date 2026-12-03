@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
 using ImGuiNET;
@@ -39,6 +40,17 @@ public sealed class EngagementDebriefController : IDebriefController
     private static string Inv(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
 
     private EngagementDebrief _model = EngagementDebrief.Empty;
+    private IReadOnlyList<DebriefIndicator> _indicators = Array.Empty<DebriefIndicator>();
+    /// <summary>The indicators read from the world at <see cref="Begin"/> (E-2's measures, marked by the macro); empty when it has none.</summary>
+    public IReadOnlyList<DebriefIndicator> Indicators => _indicators;
+    /// <summary>The overview's last line: <c>Indicators: first-round hits 50 % · rounds per enemy down 2.7 · …</c> from <see cref="Indicators"/>, else the model's own.</summary>
+    public string IndicatorLine { get; private set; } = "";
+    private static string LineOf(IReadOnlyList<DebriefIndicator> inds)
+    {
+        var sb = new System.Text.StringBuilder("Indicators: ");
+        for (int i = 0; i < inds.Count; i++) { if (i > 0) sb.Append(" · "); sb.Append(inds[i].Name).Append(' ').Append(inds[i].ValueText); }
+        return sb.ToString();
+    }
     private double _runStart;
     private View _view = View.Overview;
     private int _figure, _selectedRow = -1;
@@ -74,7 +86,7 @@ public sealed class EngagementDebriefController : IDebriefController
     {
         foreach (var t in _name) yield return t; foreach (var t in _chip) yield return t; foreach (var t in _range) yield return t; foreach (var t in _hits) yield return t; foreach (var t in _first) yield return t;
         foreach (var t in _figTitle) yield return t; foreach (var t in _timings) yield return t; foreach (var t in _steady) yield return t; foreach (var row in _rowTime) foreach (var t in row) yield return t;
-        yield return _model.SummaryLine; yield return _model.IndicatorLine; yield return _model.VerdictReason; yield return _model.Title;
+        yield return _model.SummaryLine; yield return IndicatorLine; yield return _model.VerdictReason; yield return _model.Title;
     }
 
     public string Kind => KindName;
@@ -85,14 +97,17 @@ public sealed class EngagementDebriefController : IDebriefController
 
     public void Begin(DebriefRun run)
     {
-        // no world reader yet (backend's E-1, §9a E9-7): the empty model; a hand-made model arrives through Load
+        // no figure reader yet (backend's E-1, §9a E9-7): the empty model; a hand-made model arrives through Load. ⭐ The INDICATORS are real (E-2): read ONCE here through the shared reader (marksmanship's), and the
+        // overview's last line lists them; a world with no marked engagement measure keeps the model's own line.
+        _indicators = run?.World is { } w ? DebriefIndicators.Read(w, run.Man) : Array.Empty<DebriefIndicator>();
         Load(EngagementDebrief.Empty, run?.RunStartSim ?? 0d);
     }
 
     /// <summary>Feeds a model (a rail / the later <c>FromWorld</c>): builds every text once and returns to the Overview.</summary>
     public void Load(EngagementDebrief model, double runStart)
     {
-        _model = model ?? EngagementDebrief.Empty; _runStart = runStart; _view = View.Overview; _figure = 0; _selectedRow = -1; _replay = null; _seekShotAt = null; _scroll = 0f; _begun = true;
+        _model = model ?? EngagementDebrief.Empty; _runStart = runStart;
+        IndicatorLine = _indicators.Count > 0 ? LineOf(_indicators) : _model.IndicatorLine; _view = View.Overview; _figure = 0; _selectedRow = -1; _replay = null; _seekShotAt = null; _scroll = 0f; _begun = true;
         var f = _model.Figures; int n = f.Count;
         _name = new string[n]; _chip = new string[n]; _range = new string[n]; _hits = new string[n]; _first = new string[n]; _cardId = new string[n]; _watchId = new string[n]; _chipCol = new uint[n];
         _rowTime = new string[n][]; _rowId = new string[n][]; _figTitle = new string[n]; _timings = new string[n]; _steady = new string[n];
@@ -223,7 +238,7 @@ public sealed class EngagementDebriefController : IDebriefController
             DrawCard(dl, font, i, new Vector2(x, strip0.Y));
         }
         dl.PopClipRect();
-        dl.AddText(font, 11f, o + new Vector2(CardsLeft, CardsTop + CardH + 12f), Sub, _model.IndicatorLine);
+        dl.AddText(font, 11f, o + new Vector2(CardsLeft, CardsTop + CardH + 12f), Sub, IndicatorLine);
     }
 
     private void DrawCard(ImDrawListPtr dl, ImFontPtr font, int i, Vector2 p)

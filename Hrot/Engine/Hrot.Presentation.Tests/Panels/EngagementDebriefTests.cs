@@ -1,7 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
+using Fdp.Core;
+using Fdp.Core.CommandHierarchy;
 using Fdp.Toolkit.Combat;
+using Fdp.Toolkit.Replication;
+using Fdp.Toolkit.Replication.Components;
+using Fdp.Toolkit.ScenarioRules;
+using Hrot.UI.Common.Rules;
 using Fdp.Toolkit.Physics.BodyParts;
 using Hrot.UI.Common.Panels;
 using Xunit;
@@ -115,6 +122,53 @@ public sealed class EngagementDebriefTests
         Assert.All(f, x => Assert.Equal(-1f, x.MarkErrorPx));   // nothing drawn yet
         // Begin with no world data ⇒ the empty model (E1 is not there yet)
         c.Begin(new DebriefRun(null, default, RunStart, "engagement")); Assert.Empty(c.Summary().Figures!); Assert.Empty(c.Model.Figures);
+    }
+
+    /// <summary>
+    /// ⭐ CE-4817 (task 29) — T11's indicator line is the REAL measures (backend's E-2): <c>Begin</c> reads the world's marked measures ONCE through the shared <see cref="DebriefIndicators"/> reader (the marksmanship debrief's), HIS first
+    /// (subject = the man), in tree order, each as name + <see cref="IndicatorBars.ValueText"/>; an unmarked measure and another man's are not listed; with no world / no marked measure the model's own line stays.
+    /// 🔴 Red-proof (compiles): <c>Begin</c> not reading the world ⇒ the line is the model's ⇒ the first row goes red.
+    /// </summary>
+    [Fact]
+    public void TheIndicatorLine_ListsTheMarkedMeasuresOfTheWorld_AtBegin()
+    {
+        using var w = new EntityRepository();
+        w.RegisterComponent<NetworkIdentity>(); w.RegisterComponent<ObjectiveStatus>(); w.RegisterComponent<ObjectiveLinks>(); w.RegisterComponent<EntityInfo>();
+        Entity Man(int id) { var e = w.CreateEntity(); w.AddComponent(e, new NetworkIdentity(id)); w.AddComponent(e, new EntityInfo { Name = new FixedString64("man" + id), ForceId = ForceId.Friend }); return e; }
+        var man = Man(1); Man(2);
+        var marks = IndicatorMarks.Of(w);
+        Entity Measure(int id, string title, int subject, float value, IndicatorMark? mark)
+        {
+            var e = w.CreateEntity(); w.AddComponent(e, new NetworkIdentity(id));
+            w.AddComponent(e, new ObjectiveStatus { Title = new FixedString64(title), Kind = new FixedString32("Sample"), Role = ObjectiveRole.Measure, State = ObjectiveState.Active, Owner = ForceId.Friend, Scored = 1, Value = value });
+            w.AddComponent(e, new ObjectiveLinks { Parent = new EntityRef(0), Subject = new EntityRef(subject) });
+            if (mark is { } m) marks.Seed(e, m);
+            return e;
+        }
+        Measure(50, "First-round hit ratio", 1, 0.5f, new IndicatorMark("first-round", "First-round hits", "circle-dot", "ratio", 1f, 0f, true));
+        Measure(51, "Rounds per down", 1, 2.7f, new IndicatorMark("per-down", "Rounds per enemy down", "bullseye", "", 2f, 6f, true));
+        Measure(52, "Torso / head share", 1, 0.857f, new IndicatorMark("torso-head", "Torso / head share", "bullseye", "ratio", 1f, 0f, true));
+        Measure(53, "Exposure", 1, 14f, new IndicatorMark("exposure", "Exposure", "stopwatch", "s", 5f, 30f, true));
+        Measure(54, "Unmarked", 1, 9f, null);                                                                        // no mark ⇒ not an indicator
+        Measure(55, "His", 2, 0.1f, new IndicatorMark("other", "Other man's", "hand", "ratio", 1f, 0f, true));         // another man's ⇒ not listed
+        var c = new EngagementDebriefController();
+        c.Begin(new DebriefRun(w, man, RunStart, "engagement"));
+        Assert.Equal(new[] { "First-round hits", "Rounds per enemy down", "Torso / head share", "Exposure" }, c.Indicators.Select(i => i.Name).ToArray());
+        Assert.Equal("Indicators: First-round hits 50 % · Rounds per enemy down 2.7 · Torso / head share 86 % · Exposure 0:14", c.IndicatorLine);
+        // a hand-made model fed afterwards keeps the world's line (the indicators are the attempt's, not the model's)
+        var (rows, figs) = Rows();
+        c.Load(EngagementDebrief.Build(rows, figs, RunStart), RunStart);
+        Assert.StartsWith("Indicators: First-round hits 50 %", c.IndicatorLine);
+        Assert.Equal(4, c.Indicators.Count);
+        // no world ⇒ the model's own line (the rails' hand-made path)
+        var d = new EngagementDebriefController();
+        d.Begin(new DebriefRun(null, default, RunStart, "engagement")); Assert.Empty(d.Indicators);
+        d.Load(EngagementDebrief.Build(rows, figs, RunStart), RunStart);
+        Assert.StartsWith("Indicators: first-round hits 2/3", d.IndicatorLine);
+        // a world with rules but NO marked measure ⇒ the model's line too
+        using var w2 = new EntityRepository(); w2.RegisterComponent<NetworkIdentity>(); w2.RegisterComponent<ObjectiveStatus>(); w2.RegisterComponent<ObjectiveLinks>();
+        var e2 = new EngagementDebriefController(); e2.Begin(new DebriefRun(w2, default, RunStart, "engagement")); e2.Load(EngagementDebrief.Build(rows, figs, RunStart), RunStart);
+        Assert.Empty(e2.Indicators); Assert.StartsWith("Indicators: first-round hits 2/3", e2.IndicatorLine);
     }
 
     [Fact]

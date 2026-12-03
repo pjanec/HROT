@@ -112,29 +112,7 @@ public sealed class MarksmanshipDebrief
             });
             rounds += shots.Count; hits += th; points += tp;
         }
-        return new MarksmanshipDebrief { Targets = targets, Rounds = rounds, Hits = hits, Points = points, Indicators = ReadIndicators(world, man) };
-    }
-
-    /// <summary>The marked measures (<see cref="IndicatorMarks"/>) of the world's rules, as bars: HIS (subject = the man) when any, else every marked one. Once per debrief, so allocation is fine.</summary>
-    private static IReadOnlyList<DebriefIndicator> ReadIndicators(EntityRepository world, Entity man)
-    {
-        if (!world.IsComponentTypeRegistered<ObjectiveStatus>()) return Array.Empty<DebriefIndicator>();
-        var entries = RulesReader.Read(world, includeAuthored: false);
-        var marks = IndicatorMarks.Of(world);
-        int manNet = !man.IsNull && world.IsAlive(man) ? NetworkIdResolver.RuntimeNetworkIdOf(world, man) : 0;
-        var order = TrainingHud.TreeOrder(entries);
-        var all = new List<(RulesReader.Entry E, IndicatorMark M)>();
-        foreach (var e in entries) { if (e.Authored) continue; if (marks.For(world, e.Entity) is { } m) all.Add((e, m)); }
-        var mine = manNet == 0 ? all : all.FindAll(x => x.E.SubjectNetworkId == manNet);
-        if (mine.Count == 0) mine = all;
-        mine.Sort((a, b) => order[a.E.NetworkId].CompareTo(order[b.E.NetworkId]));
-        var rows = new List<DebriefIndicator>(mine.Count);
-        foreach (var (e, m) in mine)
-        {
-            var bar = IndicatorBars.Of(m, e.Status.Value);
-            rows.Add(new DebriefIndicator(m.Id, m.Name.Length > 0 && m.Name != m.Id ? m.Name : e.Status.Title.ToString(), bar.Glyph, bar.IconRgb, bar.ValueText, bar.Fill, bar.BarRgb, e.Status.Value));
-        }
-        return rows;
+        return new MarksmanshipDebrief { Targets = targets, Rounds = rounds, Hits = hits, Points = points, Indicators = DebriefIndicators.Read(world, man) };
     }
 
     private static string NameOf(EntityRepository world, Entity t, int n)
