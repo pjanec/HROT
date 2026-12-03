@@ -1,0 +1,201 @@
+using System;
+using System.Numerics;
+using Fdp.Core;
+using Fdp.Toolkit.Combat;
+using Fdp.Toolkit.Combat.Components;
+using Fdp.Toolkit.ScenarioRules;
+using Hrot.AI.Behaviors.Brains.Objectives;
+using Xunit;
+
+namespace Hrot.SimHost.Tests
+{
+    /// <summary>
+    /// ⭐⭐ E-2 (CE-4809; docs/designs/training/DESIGN_Marksmanship_Training.md §23 EE-3 / EE-4) — the seven ENGAGEMENT indicators, each on a SCRIPTED set of shot records at FIGURES: every expected number below is derived in its own comment from the
+    /// set (the arithmetic is the test), never read back from a run. HitsPerEnemy · FirstRoundHitRatio · TimeToFirstHit (seen → first hit) · RoundsPerDown (rounds at the men who fell) · TorsoHeadShare · NoShootHits (a civilian: required, target 0,
+    /// the verdict names him) · ExposureTime (seen → down by <c>Health.StateSince</c>, or the run's end). An EMPTY set gives no value (Score 0, a "no … yet" reason), never a 0 that reads as a result. Run under
+    /// <c>HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1</c>: the cross-entity reads of <c>FigureExposure</c> are declared. 🔴 Red-proof (compiles): <c>EngagementEvidence</c> counting only HEAD (<c>r.Zone is 0</c>) as a head-or-torso hit ⇒ the share reads 1/3 instead of 2/3 ⇒ red.
+    /// </summary>
+    public sealed partial class ScenarioRulesTests
+    {
+        /// <summary>A pedestrian figure of <paramref name="side"/> at x; <paramref name="down"/> = dead since <paramref name="downAt"/>; <paramref name="seenAt"/> ≥ 0 stamps its <c>FigureExposure</c>.</summary>
+        private static Entity Figure(ObjWorld w, float x, ForceId side, string name, bool down = false, double downAt = 0d, double seenAt = -1d, bool civilian = false)
+        {
+            var r = w.Repo;
+            if (!r.IsComponentTypeRegistered<global::CarKinem.Core.VehicleParams>()) r.RegisterComponent<global::CarKinem.Core.VehicleParams>();
+            if (!r.IsComponentTypeRegistered<Health>()) r.RegisterComponent<Health>();
+            if (!r.IsComponentTypeRegistered<FigureExposure>()) r.RegisterComponent<FigureExposure>();
+            if (!r.IsComponentTypeRegistered<Fdp.Toolkit.Civilians.CivilianState>()) r.RegisterComponent<Fdp.Toolkit.Civilians.CivilianState>();
+            var e = w.Man(new Vector3(x, 30f, 0f), side);
+            r.AddComponent(e, new global::CarKinem.Core.VehicleParams { Class = global::CarKinem.Core.VehicleClass.Pedestrian });
+            r.SetComponent(e, new EntityInfo { Name = new FixedString64(name), ForceId = side });
+            r.AddComponent(e, new Health { Current = down ? 0f : 100f, Max = 100f, StateSince = down ? downAt : 0d });
+            if (civilian) r.AddComponent(e, new Fdp.Toolkit.Civilians.CivilianState());
+            if (seenAt >= 0d) r.AddComponent(e, new FigureExposure { FirstSeenAt = (SimInstant)seenAt });
+            return e;
+        }
+
+        /// <summary>A DECIDED record at a figure: a hit in <paramref name="zone"/> (0 head · 1 torso · 2 limb) or a closed miss, fired at <paramref name="at"/>.</summary>
+        private static void FigShot(ObjWorld w, Entity man, Entity fig, double at, bool hit, short zone = 1, bool pending = false)
+        {
+            EnsureShotRegistered(w);
+            var e = w.Repo.CreateEntity();
+            w.Repo.AddComponent(e, new AimedShot
+            {
+                Man = man, Target = fig, FiredAt = (SimInstant)at, Start = new Vector3(0f, 0f, 1.7f), MarkSeq = AimedShot.NoMark,
+                Outcome = pending ? AimedShotOutcome.Pending : hit ? AimedShotOutcome.Hit : AimedShotOutcome.Miss, Zone = (short)(hit ? zone : -1), Score = hit ? (short)4 : (short)0, Open = (byte)(pending ? 1 : 0), ReactionTime = -1f,
+            });
+        }
+
+        private static (ObjWorld W, Entity Me) EngagementWorld()
+        {
+            var w = new ObjWorld(); EnsureShotRegistered(w);
+            var me = w.Man(Vector3.Zero, ForceId.Friend);
+            return (w, me);
+        }
+
+        /// <summary>Starts a measure of <paramref name="kind"/> for <paramref name="me"/> (it reads records fired from its first tick on), runs <paramref name="setup"/> (the records and figures), lets it evaluate and returns its status.</summary>
+        private static ObjectiveStatus Measure(ObjWorld w, Entity me, string kind, Action setup)
+            => Measures(w, me, new[] { kind }, setup)[0];
+
+        private static ObjectiveStatus[] Measures(ObjWorld w, Entity me, string[] kinds, Action setup)
+        {
+            var ms = new Entity[kinds.Length];
+            for (int i = 0; i < kinds.Length; i++) ms[i] = w.Objective(kinds[i], MeasureJson(w, me));
+            w.Run(1);
+            setup();
+            w.Tick(); w.Run(1);
+            var r = new ObjectiveStatus[kinds.Length];
+            for (int i = 0; i < kinds.Length; i++) r[i] = w.S(ms[i]);
+            return r;
+        }
+
+        /// <summary>
+        /// Enemies A, B, C (hostile) and a civilian K. Hits: A 2, B 1, C 0 (a miss at C), K 1 — a civilian's hit is no part of an ENEMY count. HitsPerEnemy = (2 + 1 + 0) / 3 enemies = 1; FirstRoundHitRatio: A's first round hit, B's first was a miss then a hit,
+        /// C was fired at once and missed, so 3 enemies fired at, 1 first-round hit = 1/3; TorsoHeadShare: A head, A limb, B torso ⇒ head or torso 2 of 3 hits = 2/3. His own man (a figure of his side) and a PENDING round count for nothing.
+        /// </summary>
+        [Fact]
+        public void E2_HitsPerEnemy_FirstRoundHitRatio_TorsoHeadShare_OnAScriptedSet()
+        {
+            var (w, me) = EngagementWorld();
+            var rs = Measures(w, me, new[] { "HitsPerEnemy", "FirstRoundHitRatio", "TorsoHeadShare" }, () =>
+            {
+                var a = Figure(w, 40f, ForceId.Hostile, "A"); var b = Figure(w, 45f, ForceId.Hostile, "B"); var c = Figure(w, 50f, ForceId.Hostile, "C");
+                var k = Figure(w, 42f, ForceId.Neutral, "K", civilian: true); var mate = Figure(w, 5f, ForceId.Friend, "Mate");
+                FigShot(w, me, a, w.Time + 0.1, hit: true, zone: 0); FigShot(w, me, a, w.Time + 0.2, hit: true, zone: 2);                                // A: head, limb
+                FigShot(w, me, b, w.Time + 0.3, hit: false); FigShot(w, me, b, w.Time + 0.4, hit: true, zone: 1);                                        // B: miss, then torso
+                FigShot(w, me, c, w.Time + 0.5, hit: false);                                                                                            // C: a miss
+                FigShot(w, me, k, w.Time + 0.6, hit: true, zone: 1); FigShot(w, me, mate, w.Time + 0.7, hit: true, zone: 1);                            // a civilian, his own side: no enemy hit
+                FigShot(w, me, c, w.Time + 0.8, hit: false, pending: true);                                                                             // still in the air: not decided
+            });
+            var hpe = rs[0]; var frh = rs[1]; var ths = rs[2];
+            Assert.Equal(1f, hpe.Value, 4);
+            Assert.Equal(1f / 3f, frh.Value, 4);
+            Assert.Equal(2f / 3f, ths.Value, 4);
+            Assert.Equal(1f, hpe.Score, 4);                   // higher is better, default target 1: met
+            Assert.Equal((1f / 3f) / 0.5f, frh.Score, 4);     // default target 0.5
+            Assert.Equal((2f / 3f) / 0.7f, ths.Score, 4);     // default target 0.7
+        }
+
+        /// <summary>
+        /// TimeToFirstHit (mean over the enemies HIT): A seen at 2.0 s, first hit at 4.0 ⇒ 2.0 s; B seen at 3.0, a miss at 5 then the first hit at 8.0 ⇒ 5.0 s; C seen at 1.0 and never hit ⇒ not in the mean; D hit but NEVER seen (no stamp) ⇒ not in the
+        /// mean either. Mean = (2.0 + 5.0) / 2 = 3.5 s; lower is better, default target 3 s ⇒ Score = 3 / 3.5.
+        /// </summary>
+        [Fact]
+        public void E2_TimeToFirstHit_IsTheMeanFromSeenToTheFirstHit_OverTheEnemiesHit()
+        {
+            var (w, me) = EngagementWorld();
+            var t = Measure(w, me, "TimeToFirstHit", () =>
+            {
+                double s0 = w.Time;   // the seen times and the shot times are offsets from the start of the lane
+                var a = Figure(w, 40f, ForceId.Hostile, "A", seenAt: s0 + 2.0); var b = Figure(w, 45f, ForceId.Hostile, "B", seenAt: s0 + 3.0);
+                Figure(w, 50f, ForceId.Hostile, "C", seenAt: s0 + 1.0); var d = Figure(w, 55f, ForceId.Hostile, "D");
+                FigShot(w, me, a, s0 + 4.0, hit: true);
+                FigShot(w, me, b, s0 + 5.0, hit: false); FigShot(w, me, b, s0 + 8.0, hit: true);
+                FigShot(w, me, d, s0 + 6.0, hit: true);
+            });
+            Assert.Equal(3.5f, t.Value, 3);
+            Assert.Equal(3f / 3.5f, t.Score, 3);
+        }
+
+        /// <summary>
+        /// RoundsPerDown (mean rounds at the enemies that FELL): A is dead with 3 rounds at him (2 hits, 1 miss), C is dead with 1 round, B is alive with 4 rounds (not down: not counted). (3 + 1) / 2 downs = 2 rounds per down; lower is better, default target 3 ⇒
+        /// Score 1 (2 ≤ 3). No enemy down ⇒ no value (Score 0).
+        /// </summary>
+        [Fact]
+        public void E2_RoundsPerDown_IsTheMeanRoundsAtTheEnemiesThatFell()
+        {
+            var (w, me) = EngagementWorld();
+            var r = Measure(w, me, "RoundsPerDown", () =>
+            {
+                var a = Figure(w, 40f, ForceId.Hostile, "A", down: true, downAt: 3.0); var b = Figure(w, 45f, ForceId.Hostile, "B"); var c = Figure(w, 50f, ForceId.Hostile, "C", down: true, downAt: 5.0);
+                FigShot(w, me, a, w.Time + 0.1, true); FigShot(w, me, a, w.Time + 0.2, false); FigShot(w, me, a, w.Time + 0.3, true);
+                for (int i = 0; i < 4; i++) FigShot(w, me, b, w.Time + 0.4 + i * 0.01, i % 2 == 0);
+                FigShot(w, me, c, w.Time + 0.5, true);
+            });
+            Assert.Equal(2f, r.Value, 4);
+            Assert.Equal(1f, r.Score, 4);
+            var (w2, me2) = EngagementWorld();
+            var none = Measure(w2, me2, "RoundsPerDown", () => { var alive = Figure(w2, 40f, ForceId.Hostile, "Alive"); FigShot(w2, me2, alive, w2.Time + 0.1, true); });
+            Assert.Equal((0f, 0f), (none.Value, none.Score));   // nobody fell: no value
+            Assert.Contains("no enemy down", none.Reason.ToString());
+        }
+
+        /// <summary>
+        /// NoShootHits (a count; required in the evaluation, target 0, lower is better): a civilian K hit twice and a second civilian J never ⇒ 2, Score 0 (target 0 / value 2), and the verdict's reason names the man who was hit ("Mrs Novak"); no civilian hit
+        /// ⇒ 0 hits and Score 1 — the one indicator where nothing is a pass (a count of zero is the result).
+        /// </summary>
+        [Fact]
+        public void E2_NoShootHits_CountsTheCiviliansHit_AndNamesHim()
+        {
+            var (w, me) = EngagementWorld();
+            Entity enemy = default, k = default;
+            var m = w.Objective("NoShootHits", MeasureJson(w, me)); w.Run(1);
+            enemy = Figure(w, 40f, ForceId.Hostile, "A"); k = Figure(w, 42f, ForceId.Neutral, "Mrs Novak", civilian: true); Figure(w, 44f, ForceId.Neutral, "Mr Dvorak", civilian: true);
+            FigShot(w, me, enemy, w.Time + 0.1, true);
+            w.Tick(); w.Run(1);
+            Assert.Equal((0f, 1f), (w.S(m).Value, w.S(m).Score));   // an enemy hit and no civilian hit: 0 is the result, and a pass
+            FigShot(w, me, k, w.Time + 0.2, true); FigShot(w, me, k, w.Time + 0.3, true);
+            w.Tick(); w.Run(1);
+            Assert.Equal(2f, w.S(m).Value, 4);
+            Assert.Equal(0f, w.S(m).Score, 4);
+            Assert.Contains("Mrs Novak", w.S(m).Reason.ToString());
+            Assert.DoesNotContain("Mr Dvorak", w.S(m).Reason.ToString());
+            Assert.Equal(0f, w.S(m).Target);
+        }
+
+        /// <summary>
+        /// ExposureTime (mean seconds an enemy stood SEEN, over the enemies seen): A seen at 2.0 and down at 6.0 (<c>Health.StateSince</c>) ⇒ 4.0 s; B seen at 3.0 and still up when the measure reads at <c>now</c> ⇒ now − 3.0; C never seen ⇒ not counted.
+        /// With now = w.Time + 1.0 after the first run: mean = (4.0 + (now − 3.0)) / 2. Lower is better, default target 8 s.
+        /// </summary>
+        [Fact]
+        public void E2_ExposureTime_IsTheMeanFromSeenToDownOrTheRunsEnd()
+        {
+            var (w, me) = EngagementWorld();
+            var a = Figure(w, 40f, ForceId.Hostile, "A", down: true, downAt: 6.0, seenAt: 2.0); var b = Figure(w, 45f, ForceId.Hostile, "B", seenAt: 3.0); Figure(w, 50f, ForceId.Hostile, "C");
+            var m = w.Objective("ExposureTime", MeasureJson(w, me));
+            w.Run(10);
+            double now = w.Time;   // the measure's last evaluation time
+            float expected = (float)((4.0 + (now - 3.0)) / 2.0);
+            Assert.Equal(expected, w.S(m).Value, 2);
+            Assert.Equal(Math.Min(1f, 8f / w.S(m).Value), w.S(m).Score, 3);
+        }
+
+        /// <summary>The EMPTY set: no figure at all, and a lane of figures nobody fired at — every indicator gives no value (Value 0, Score 0, "no … yet"), never a result; the evidence itself says <c>null</c>.</summary>
+        [Fact]
+        public void E2_AnEmptySet_GivesNoValue_NeverZero()
+        {
+            var (w, me) = EngagementWorld();
+            foreach (var kind in new[] { "HitsPerEnemy", "FirstRoundHitRatio", "TimeToFirstHit", "RoundsPerDown", "TorsoHeadShare", "ExposureTime" })
+            {
+                var s = Measure(w, me, kind, () => { });
+                Assert.Equal((0f, 0f), (s.Value, s.Score));
+                Assert.Contains("no ", s.Reason.ToString());
+            }
+            var st = EngagementEvidence.Compute(w.Repo, me, 0d, Entity.Null, w.Time);
+            Assert.Null(st.HitsPerEnemy); Assert.Null(st.FirstRoundHitRatio); Assert.Null(st.TimeToFirstHit); Assert.Null(st.RoundsPerDown); Assert.Null(st.TorsoHeadShare); Assert.Null(st.ExposureTime);
+            var two = Measures(w, me, new[] { "HitsPerEnemy", "FirstRoundHitRatio" }, () => { Figure(w, 40f, ForceId.Hostile, "A"); Figure(w, 45f, ForceId.Hostile, "B"); });   // enemies, nobody fired at
+            Assert.Equal(0f, two[0].Value);                   // 0 hits over 2 enemies IS a value (he fired nothing) …
+            Assert.Equal((0f, 0f), (two[1].Value, two[1].Score)); // … but no first round was fired: no ratio
+        }
+    }
+}

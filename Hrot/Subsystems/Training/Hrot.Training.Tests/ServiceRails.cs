@@ -88,10 +88,11 @@ public abstract class TrainingServiceContract
         Assert.True(login.Ok);
         var tok = login.Value!.Token;
         Assert.Equal("dev-trainee-1", login.Value.Trainee.Key);
-        Assert.Equal(new[] { "nav-basic" }, login.Value.Plans);
+        Assert.Equal(new[] { "nav-basic", "mk-test", "mk-basic" }, login.Value.Plans);   // the seeded plans of dev-trainee-1 (navigation, then the marksmanship pair — CE-4816)
 
         var areas = (await svc.GetAreasAsync(tok)).Value!;
-        var nav = Assert.Single(areas);
+        Assert.Equal(new[] { "marksmanship", "navigation" }, areas.Select(a => a.Area).OrderBy(x => x, StringComparer.Ordinal).ToArray());   // two seeded areas (CE-4816): this rail tests navigation
+        var nav = areas.Single(a => a.Area == "navigation");
         Assert.Equal("navigation", nav.Area); Assert.Equal(0, nav.LevelHeld); Assert.Equal(Readiness.NotYet, nav.Readiness);
 
         var offer = (await svc.GetOfferAsync(tok, "navigation")).Value!;
@@ -114,12 +115,12 @@ public abstract class TrainingServiceContract
         var draft = env.Draft(id.Value);
         var preview = (await svc.PreviewAsync(tok, draft)).Value!;
         Assert.Contains(preview.Unlocked, x => x.Step == "N-2");                 // the Go would open the rehearsal
-        Assert.Empty((await svc.GetProgressAsync(tok)).Value!.Areas.Single().Skills);   // …and nothing was stored
+        Assert.Empty((await svc.GetProgressAsync(tok)).Value!.Areas.Single(a => a.Area == "navigation").Skills);   // …and nothing was stored
 
-        var after = (await svc.RecordAttemptAsync(tok, draft)).Value!.Areas.Single();
+        var after = (await svc.RecordAttemptAsync(tok, draft)).Value!.Areas.Single(a => a.Area == "navigation");
         Assert.Equal(0.9, after.Skills["navigation.route"], 3);
         Assert.Equal(Readiness.Ready, after.Readiness);
-        Assert.Equal(TrainingJson.Serialize(after), TrainingJson.Serialize((await svc.GetProgressAsync(tok)).Value!.Areas.Single()));
+        Assert.Equal(TrainingJson.Serialize(after), TrainingJson.Serialize((await svc.GetProgressAsync(tok)).Value!.Areas.Single(a => a.Area == "navigation")));
 
         var offer2 = (await svc.GetOfferAsync(tok, "navigation")).Value!;
         Assert.Equal(StepOpen.Open, offer2.Steps[1].Open);                        // N-2: proficiency of N-1's skills is ready
@@ -285,7 +286,7 @@ public abstract class TrainingServiceContract
         Assert.Equal("passed the live range", ev.Payload!.Value.GetProperty("reason").GetString());
         Assert.Equal(1, ev.Payload.Value.GetProperty("level").GetInt32());
         Assert.Equal(StepOpen.Open, (await svc.GetOfferAsync(tok, "navigation")).Value!.Steps.Single(x => x.Step.Step == "N-3").Open);   // the station sees it (R-2)
-        Assert.Equal(1, (await svc.GetAreasAsync(tok)).Value!.Single().LevelHeld);
+        Assert.Equal(1, (await svc.GetAreasAsync(tok)).Value!.Single(a => a.Area == "navigation").LevelHeld);
     }
 
     [Fact]
@@ -403,7 +404,7 @@ public abstract class TrainingServiceContract
         Assert.Equal(RefusalCode.NotFound, (await inst.GetUnitAsync(i, "dev", "swimming")).Refusal!.Code);
 
         var page = (await inst.GetTraineeAsync(i, "dev-trainee-1")).Value!;                                 // W2: progress + gates + attempts
-        Assert.Equal(0.9, page.Progress.Areas.Single().Skills["navigation.route"], 3);
+        Assert.Equal(0.9, page.Progress.Areas.Single(a => a.Area == "navigation").Skills["navigation.route"], 3);
         Assert.Single(page.Attempts);
         Assert.Equal("Checkpoint navigation", page.Labels!["navigation"].Name);
         Assert.True(page.RehearsalGate.ContainsKey("navigation"));
@@ -683,7 +684,7 @@ public class ServiceRails
         // it counts nowhere
         Assert.Equal(RefusalCode.SessionExpired, s.GetProgress(tok).Refusal!.Code);              // the old session idled out long ago
         Assert.Equal(RefusalCode.UnknownStep, s.RecordAttempt(tok2, env.Draft("a1")).Refusal!.Code);   // and a new one never started it
-        Assert.Empty(s.GetProgress(tok2).Value!.Areas.Single().Skills);
+        Assert.Empty(s.GetProgress(tok2).Value!.Areas.Single(a => a.Area == "navigation").Skills);
 
         // swept once, not again
         env.Clock.Advance(TimeSpan.FromHours(5));
@@ -797,7 +798,7 @@ public class ServiceRails
         // a rehearsal Go holds level 1 and opens level 2's training step
         Assert.True(env.Store.AppendAttempt(Att(t0.AddDays(-9), Outcome.Go, "training", step: "N-1", ind: new[] { ("navigation.route", 0.5), ("navigation.pace", 0.5) }) with { Trainee = "dev-trainee-1" }).Ok);
         Assert.True(env.Store.AppendAttempt(Att(t0.AddDays(-2), Outcome.Go, "rehearsal", step: "N-2", ind: new[] { ("navigation.route", 0.9), ("navigation.pace", 0.9) }) with { Trainee = "dev-trainee-1" }).Ok);
-        var area = s.GetAreas(tok).Value!.Single();
+        var area = s.GetAreas(tok).Value!.Single(a => a.Area == "navigation");
         Assert.Equal(1, area.LevelHeld); Assert.Equal("Basic", area.LevelName);
         Assert.Equal(StepOpen.Open, s.GetOffer(tok, "navigation").Value!.Steps.Single(x => x.Step.Step == "N-3").Open);
 

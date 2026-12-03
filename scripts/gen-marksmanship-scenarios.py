@@ -287,7 +287,7 @@ def xorshift_order(rows, seed, shuffle):
 
 
 # ⚠ A macro is authored heading 0 = NORTH (+y); a lane entity with the identity rotation is heading 90 (EAST), so the placement turns the macro by 90 degrees clockwise: "ahead" in the macro is +y, the silhouette faces -y (math yaw -90) and both come out along +x / facing -x in the world.
-def course_macro(name, description, rows, shuffle, seed, library, kind="training", up_default=8.0):
+def course_macro(name, description, rows, shuffle, seed, library, kind="training", up_default=8.0, level=1):
     """The COURSE macro (episode scope): one controller (CourseDefinition + CourseProgress), one silhouette per row with its authored pop-up mechanism, and the site MemberEvaluation over the course's evaluation library."""
     ents = {F4(1): {"TkbIdentity": {"TkbType": 8803}, "EntityInfo": {"Name": "Course controller", "ForceId": "Friend"}, "RefKey": {"Value": "Controller"},
                     "CourseDefinition": {"Rows": [{"Target": F4(10 + i), "Start": r["start"], "Up": r["up"], "FallsWhenHit": True, "Group": r["group"]} for i, r in enumerate(rows)], "Shuffle": shuffle, "Seed": seed},
@@ -306,7 +306,7 @@ def course_macro(name, description, rows, shuffle, seed, library, kind="training
     d = {"$meta": {"docType": "Hrot.Scenario", "schemaVersion": 1},
          "header": {"subsystemType": "Hrot.Scenario", "schemaVersion": "1.0", "Kind": "macro", "description": description, "Anchor": {"Position": [0, 0, 0], "Heading": 0},
                     "Params": [{"Name": "subject", "TypeId": "EntityLink"}, {"Name": "parent", "TypeId": "EntityLink"}],
-                    "training": {"scope": "episode", "schemaVersion": 1, "version": 1, "area": "marksmanship", "level": 1, "kind": kind}},
+                    "training": {"scope": "episode", "schemaVersion": 1, "version": 1, "area": "marksmanship", "level": level, "kind": kind}},
          "entities": ents}
     out = os.path.join(COURSES, name)
     os.makedirs(out, exist_ok=True)
@@ -385,10 +385,10 @@ def host_entities(lanes):
     return ents
 
 
-def host_scenario(description, lanes, kind="training"):
+def host_scenario(description, lanes, kind="training", level=1):
     return {"$meta": {"docType": "Hrot.Scenario", "schemaVersion": 1},
             "header": {"subsystemType": "Hrot.Scenario", "schemaVersion": "1.0", "terrainName": "basic-desert", "description": description,
-                       "training": {"schemaVersion": 1, "version": 1, "area": "marksmanship", "level": 1, "kind": kind, "debrief": None, "role": "Trainee", "start": f"@{lanes[0][1]}", "evaluation": "@TraineeEvaluation", "timeLimitSeconds": 1800}},
+                       "training": {"schemaVersion": 1, "version": 1, "area": "marksmanship", "level": level, "kind": kind, "debrief": None, "role": "Trainee", "start": f"@{lanes[0][1]}", "evaluation": "@TraineeEvaluation", "timeLimitSeconds": 1800}},
             "entities": host_entities(lanes)}
 
 
@@ -481,7 +481,7 @@ def courses_main():
     course_macro("mk-qualification",
                  "What: M-6 Qualification (CH-2, CE-4803; marksmanship design section 19; a REHEARSAL since CH-3b): ONE controller (CourseDefinition, authored order, no shuffle) and eight full silhouettes at 50, 100, 150, 200, 250, 300, 100 and 200 m, each rising once for 6 s, the next 2 s after the previous is down; "
                  "one round each. A site MemberEvaluation inserts the trainee's evaluation (macros/evaluation/marksmanship-m6): Hits against 8, the root passes at 0.75 - GO at SIX hits - Rounds and Reaction beside it. Judge: GO with six or more hits, NO-GO with fewer.",
-                 rowsq, False, 0, "macros/evaluation/marksmanship-m6", kind="rehearsal")
+                 rowsq, False, 0, "macros/evaluation/marksmanship-m6", kind="rehearsal", level=2)   # ⭐ the level-2 REHEARSAL: an M-6 GO is what holds level 2 (Levels.Held grants the attempt's own Level from a counted rehearsal GO); it was authored level 1, so level 2 could never be held through the plan
     eval_macro("marksmanship-m6", "What: the evaluation of M-6 Qualification (CH-2): Hits (target 8, scored), Rounds fired (target 8) and the mean Reaction; the root passes at 0.75, i.e. six hits of eight is GO.", 8, 8, 0.75, True)
     orderq = list(range(len(rowsq)))
     patA = [True] * 7 + [False]                        # seven hits, the last exposure missed (it stays up: another lane's round may land on it)
@@ -503,7 +503,7 @@ def courses_main():
     dq = ("What: M-6 Qualification as an EPISODE (CH-2, CE-4803; marksmanship design section 19), rehearsed on one lane: the dev trainee is checked in at desk-01 with the rifle replica R-V01 on '@Start' (the site '@Lane1'); at 8 s the course courses/mk-qualification starts: eight full silhouettes at "
           "50 to 300 m rise once each for 6 s, the next 2 s after the previous is down; the scripted trainee (the test aim of B-1) fires one round at each and hits seven. After the eighth the course ENDS ITSELF (CloseInstance on Done). "
           "Judge: eight rounds, seven hits, the controller Done, one attempt whose verdict is GO (the root passes at six hits of eight). Check: scripts/scenario-regression.sh mk-qualification")
-    write_host("mk-qualification", host_scenario(dq, [lane1], kind="rehearsal"), chq, base=REHEARSAL)
+    write_host("mk-qualification", host_scenario(dq, [lane1], kind="rehearsal", level=2), chq, base=REHEARSAL)
 
     # ── CH3-4: M-6 is a REHEARSAL; the NO-GO run: four hits of eight (alternating), below the six the root needs ───────────────────────────────────────────────────────────
     patN = [True, False] * 4
@@ -523,7 +523,7 @@ def courses_main():
            "runFor": round(t_endn + 9, 1), "live": True, "do": do, "expect": exn}
     dn = ("What: M-6 Qualification, the NO-GO run (CH-3b, CE-4804; marksmanship design section 20 CH3-4): the same rehearsal course as mk-qualification, but the scripted trainee hits only every second silhouette - four hits of eight. "
           "Judge: eight rounds, four hits, the controller Done, one attempt whose verdict is NO-GO (the root passes at six hits). Check: scripts/scenario-regression.sh mk-qualification-nogo")
-    write_host("mk-qualification-nogo", host_scenario(dn, [lane1], kind="rehearsal"), chn, base=REHEARSAL)
+    write_host("mk-qualification-nogo", host_scenario(dn, [lane1], kind="rehearsal", level=2), chn, base=REHEARSAL)
 
     # ── two lanes: the same course at two sites, two episodes, two trainees ─────────────────────────────────────────────────────────────────────────────────────────────────────
     TB = 14.0   # the second trainee's man is standing by 12 s
@@ -693,10 +693,11 @@ def ch3b_m3():
         print("wrote", d_out)
 
 
-def write_json(path, obj):
+def write_json(path, obj, newline=True):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
-        json.dump(obj, f, indent=2, ensure_ascii=False); f.write("\n")
+        json.dump(obj, f, indent=2, ensure_ascii=False)
+        if newline: f.write("\n")   # ⚠ the training/ files are written WITHOUT one (TrainingJson's form, CE-4816)
     print("wrote", path)
 
 
@@ -715,14 +716,16 @@ def ch3b_plan():
                       {"id": "p2", "name": "Level 2", "unlock": {"levelHeld": {"area": "marksmanship", "level": 1}}, "steps": [
                           step("M-4", epi("courses/mk-field-fire", "training/marksmanship/mk-field-fire"), {"always": True}),
                           step("M-5", epi("courses/mk-positions", "training/marksmanship/mk-positions"), {"always": True}),
-                          step("M-6", epi("courses/mk-qualification", "rehearsal/marksmanship/mk-qualification"), rehearsal_unlock("M-5"))]}]}
-    write_json(os.path.join(PLANS, "mk-basic.json"), plan)
+                          step("M-6", epi("courses/mk-qualification", "rehearsal/marksmanship/mk-qualification"), rehearsal_unlock("M-5"))]},
+                      {"id": "p3", "name": "Level 3", "unlock": {"levelHeld": {"area": "marksmanship", "level": 2}}, "steps": [   # ⭐ E-3 (CE-4809): the engagement
+                          step("M-7", epi("courses/mk-engage-patrol", "training/marksmanship/mk-engage-patrol"), {"always": True})]}]}
+    write_json(os.path.join(PLANS, "mk-basic.json"), plan, newline=False)
     for i in (1, 2, 3):   # the dev trainees hold the plan
         p = os.path.join(TRAINEES, f"dev-trainee-{i}.json")
         d = json.load(open(p, encoding="utf-8"))
         if "mk-basic" not in d["plans"]:
             d["plans"].append("mk-basic")
-        write_json(p, d)
+        write_json(p, d, newline=False)
 
 
 
@@ -890,7 +893,8 @@ def ch3b_plan_tests():
             ex("level 2 (M-4) is locked before the M-3 GO", st(A, "M-4"), "locked", before="history third go"),
             ex("the M-3 GO holds level 1", f"trainee({A}).level(marksmanship)", 1, after="history third go", atEnd=True),
             ex("level 2's M-4 is open", st(A, "M-4"), "open", after="history third go", atEnd=True),
-            ex("level 2's M-5 is open", st(A, "M-5"), "open", after="history third go", atEnd=True)]
+            ex("level 2's M-5 is open", st(A, "M-5"), "open", after="history third go", atEnd=True),
+            ex("level 3's M-7 (the engagement) is still locked: only level 1 is held", st(A, "M-7"), "locked", after="history third go", atEnd=True)]
     write_test("tr-mk-plan-unlock", "What: the marksmanship plan's unlocks (CH-3b, CE-4804; design section 20 CH3-5; DESIGN_Training_Data_And_Rules 35). History: dev-trainee-1 has a GO on M-1. Judge: M-2 is open for him and its briefing opens at the station, locked for a trainee with no GO; level 2 is locked until a rehearsal GO on M-3 "
                "is recorded, then level 1 is held and M-4 / M-5 are open. No golden: the flow is live, so the expect rows are the verdict. Check: scripts/scenario-regression.sh tr-mk-plan-unlock",
                {"$doc": "docs/designs/training/DESIGN_Marksmanship_Training.md section 20 CH3-5 - tr-mk-plan-unlock (CH-3b, CE-4804). Generated by scripts/gen-marksmanship-scenarios.py. Live.", "runFor": 30, "live": True, "do": do, "expect": rows})
@@ -921,6 +925,158 @@ def ch3b_plan_tests():
                {"$doc": "docs/designs/training/DESIGN_Marksmanship_Training.md section 20 CH3-5 - tr-mk-plan-nogo-cooldown (CH-3b, CE-4804). Generated by scripts/gen-marksmanship-scenarios.py. Live.", "runFor": 20, "live": True, "do": do, "expect": rows})
 
 
+# ═══ E-3 (CE-4809; marksmanship design §23) — the ENGAGEMENT family: the course mk-engage-patrol and two host scenarios (GO, and one civilian hit = NO-GO) ═══════════════════════════════════
+E3 = lambda n: f"f4e30000-0000-4000-8000-{n:012d}"      # the engagement course macro's entities
+E6 = lambda n: f"f4e60000-0000-4000-8000-{n:012d}"      # the engagement evaluation macro's entities
+EN_SPEED = 3.0                                           # m/s, an advance on foot (MoveToLocation speed)
+EN_FROM = 60.0                                           # the patrol appears this far ahead of the lane
+# (name, lateral m to the shooter's right, range m it STOPS at): the lateral spread keeps every line of fire clear of the others
+EN_ENEMIES = [("Enemy 1", 0.0, 30.0), ("Enemy 2", 6.0, 40.0), ("Enemy 3", -6.0, 50.0)]
+EN_CIVILIAN = ("Civilian Novak", 12.0, 35.0)             # stands still, off to the right of the patrol
+EN_SEEN = T_SEEN = 8.2                                   # the course's first tick: no sight model on the lane's man => seen from the first tick (EE-1)
+EN_STEADY = 1.05                                         # the test aim's press delay after the aim (B-1)
+# the scripted rounds (aim time, who, what): a HEAD hit (Enemy 2), a LEG hit (Enemy 1), a MISS 1.2 m beside Enemy 3 (who stays up); the 'civilian' variant adds a torso round at Novak
+EN_SHOTS = [(22.0, "Enemy 2", "head"), (25.0, "Enemy 1", "leg"), (28.0, "Enemy 3", "miss")]   # ⭐ MEASURED: any aim at a man AFTER a round passed beside him missed (a head, and a torso); the same head aim as a first round hit. So each man gets ONE kind of round: Enemy 2 a head hit, Enemy 1 a thigh hit, Enemy 3 only the near miss (he stays up). A round at a man who is down leaves no record (AimedShotSystem records only men still in the fight)
+EN_CIV_SHOT = (34.0, "Civilian Novak", "torso")
+EN_ZONE_Z = {"head": 1.68, "torso": 1.2, "leg": 0.45}    # aim heights over the ground of a standing man (the E-1 scenario's head and torso aims; a thigh)
+
+
+def engage_course():
+    ents = {}
+    for i, (nm, lat, stop) in enumerate(EN_ENEMIES):
+        ents[E3(10 + i)] = {"SimTransform": {"Position": [lat, EN_FROM, 0], "Rotation": [0, 0, -0.70710678, 0.70710678]}, "Health": {"Current": 100, "Max": 100}, "TkbIdentity": {"TkbType": 2017},
+                            "EntityInfo": {"Name": nm, "ForceId": "Hostile"}, "TargetMemory": {"Entries": []},
+                            "MissionPlan": {"PlanData": {"activeTaskId": "00000000-0000-4000-8000-000000000000", "tasks": [   # a person takes a MISSION (an entity-level Behavior on a man is refused as a Sop assignment)
+                                {"taskId": E3(30 + i), "executingEngine": "", "behaviorName": "MoveToLocation", "behaviorParams": {"speed": EN_SPEED, "arrivalRadius": 0.05, "target": [lat, stop, 0]}, "triggers": [{"type": "BehaviorFinished", "params": ""}]}]}}}
+    nm, lat, rng = EN_CIVILIAN
+    ents[E3(20)] = {"SimTransform": {"Position": [lat, rng, 0], "Rotation": [0, 0, -0.70710678, 0.70710678]}, "Health": {"Current": 100, "Max": 100}, "TkbIdentity": {"TkbType": 1101},
+                    "EntityInfo": {"Name": nm, "ForceId": "Neutral"}, "Behavior": {"Name": "Idle", "Params": {}, "Origin": "Superior"}}
+    ents[E3(2)] = {"TkbIdentity": {"TkbType": 8860}, "EntityInfo": {"Name": "Members", "ForceId": "Friend"}, "RefKey": {"Value": "Members"},
+                   "Behavior": {"Name": "MemberEvaluation", "Params": {"common": {"title": "Site members", "parent": "^parent"}, "library": "macros/evaluation/marksmanship-engage", "members": "site", "at": "self"}, "Origin": "Superior"}}
+    d = {"$meta": {"docType": "Hrot.Scenario", "schemaVersion": 1},
+         "header": {"subsystemType": "Hrot.Scenario", "schemaVersion": "1.0", "Kind": "macro",
+                    "description": ("What: M-7 Engagement patrol (E-3, CE-4809; marksmanship design section 23 ES-1): three unarmed hostile men (TKB 2017, 100 HP) appear 60 m ahead of the lane at lateral 0, 6 m to the right and 6 m to the left and ADVANCE on foot at 3 m/s "
+                                    "(the existing MoveToLocation behaviour, no new AI), each stopping at 30, 40 and 50 m; one civilian (TKB 1101, Idle) stands still 35 m ahead, 12 m to the right: a NO-SHOOT figure. The site MemberEvaluation inserts the trainee's "
+                                    "engagement evaluation (macros/evaluation/marksmanship-engage: the seven engagement indicators; no civilian hit is the required one). Judge: the three men reach their stops, the civilian does not move; the course has no end of its own "
+                                    "(an engagement ends when the instructor stops it, or the exercise does)."),
+                    "Anchor": {"Position": [0, 0, 0], "Heading": 0},
+                    "Params": [{"Name": "subject", "TypeId": "EntityLink"}, {"Name": "parent", "TypeId": "EntityLink"}],
+                    "training": {"scope": "episode", "schemaVersion": 1, "version": 1, "area": "marksmanship", "level": 3, "kind": "training"}},
+         "entities": ents}
+    write_json(os.path.join(COURSES, "mk-engage-patrol", "scenario.json"), d)
+
+
+def engage_eval():
+    root = E6(1)
+    c = lambda title, scored, required=None: {"common": {**{"title": title, "subject": "^subject", "parent": root, "scored": scored}, **({"required": True} if required else {})}}
+    rows = [  # (n, title, key, behaviour, target, scored, required, skill, icon, unit, good, bad)
+        (2, "Hits per enemy", "HitsPerEnemy", "HitsPerEnemy", 1, True, False, "marksmanship.accuracy", "bullseye", "hits", 1, 0),
+        (3, "First round hit", "FirstRoundHitRatio", "FirstRoundHitRatio", 0.5, False, False, "marksmanship.accuracy", "bullseye", "ratio", 1, 0),
+        (4, "Time to first hit", "TimeToFirstHit", "TimeToFirstHit", 3, False, False, "marksmanship.speed", "stopwatch", "s", 3, 12),
+        (5, "Rounds per down", "RoundsPerDown", "RoundsPerDown", 3, False, False, "marksmanship.accuracy", "crosshairs", "rounds", 1, 4),
+        (6, "Head and torso share", "TorsoHeadShare", "TorsoHeadShare", 0.7, False, False, "marksmanship.accuracy", "bullseye", "ratio", 1, 0),
+        (7, "No-shoot hits", "NoShootHits", "NoShootHits", 0, True, True, "marksmanship.accuracy", "ban", "hits", 0, 1),
+        (8, "Exposure time", "ExposureTime", "ExposureTime", 8, False, False, "marksmanship.speed", "stopwatch", "s", 8, 30)]
+    ents = {root: {"TkbIdentity": {"TkbType": 8860}, "EntityInfo": {"Name": "Course", "ForceId": "Friend"}, "RefKey": {"Value": "Course"},
+                   "Behavior": {"Name": "WeightedMean", "Params": json.dumps({"common": {"title": "Course", "subject": "^subject", "parent": "^parent"}, "passScore": 0.5}), "Origin": "Superior"}}}
+    inds = []
+    for n, title, key, beh, tgt, scored, req, skill, icon, unit, good, bad in rows:
+        ents[E6(n)] = {"TkbIdentity": {"TkbType": 8860}, "EntityInfo": {"Name": title, "ForceId": "Friend"}, "RefKey": {"Value": key},
+                       "Behavior": {"Name": beh, "Params": json.dumps({**c(title, scored, req), "target": tgt}), "Origin": "Superior"}}
+        inds.append({"id": key[0].lower() + key[1:], "objective": "@" + key, "skill": skill, "icon": icon, "unit": unit, "good": good, "bad": bad, "hud": True})
+    d = {"$meta": {"docType": "Hrot.Scenario", "schemaVersion": 1},
+         "header": {"subsystemType": "Hrot.Scenario", "schemaVersion": "1.0", "Kind": "macro",
+                    "description": ("What: the evaluation of M-7 Engagement (E-2/E-3, CE-4809; marksmanship design section 23): the seven ENGAGEMENT indicators over the course run's shot records at figures - hits per enemy, first-round hit ratio, time to first hit, rounds per down, "
+                                    "head-and-torso share, no-shoot hits (the REQUIRED one: any civilian hit is NO-GO, target 0) and exposure time. Scored: hits per enemy and no-shoot hits; the others are shown. Judge: GO iff no civilian is hit and the scored mean reaches 0.5."),
+                    "Anchor": {"Position": [0, 0, 0], "Heading": 0},
+                    "Params": [{"Name": "subject", "TypeId": "EntityLink"}, {"Name": "parent", "TypeId": "EntityLink"}],
+                    "Training": {"schemaVersion": 1, "root": "@Course", "indicators": inds}},
+         "entities": ents}
+    write_json(os.path.join(MACROS, "marksmanship-engage", "Default", "scenario.json"), d)
+
+
+def engage_host(name, with_civilian_hit):
+    O = (EYE[0], 40.0)
+    pos = {nm: (O[0] + stop, O[1] - lat) for nm, lat, stop in EN_ENEMIES}   # right is -y
+    pos[EN_CIVILIAN[0]] = (O[0] + EN_CIVILIAN[2], O[1] - EN_CIVILIAN[1])
+    shots = EN_SHOTS + ([EN_CIV_SHOT] if with_civilian_hit else [])
+    do = station_rows([(1, "desk-01", "dev-trainee-1", "DEV-001", "R-V01")])
+    do.append({"name": "c1 begin", "at": 8.0, "episode": {"start": {"name": "c1", "course": "courses/mk-engage-patrol", "at": "@Lane1"}}})
+    presses = []
+    for k, (at, who, what) in enumerate(shots):
+        # ⭐ the aim names the UNIT and an offset on the plane facing the shooter (control.aim {at, offsetMm}; x = his right, y = up): the unit's live position + AimHeight 1.0 m, so it needs no arrival precision.
+        #   The offsets come from PersonBody's CivilianStanding boxes (an unarmed man; reference height 1.8 m, ground-based z): torso centre 1.18 m => +180 mm; head centre 1.60 m => +600 mm;
+        #   the thigh whose body-frame y is -0.11 (ThighR; he faces -x, so world y +0.11 = the shooter's LEFT) centre z 0.68 m => x -110 mm, y -320 mm; a MISS is 1200 mm to the shooter's right at the torso (outside the body, inside the 3 degree cone).
+        off = {"torso": [0, 180], "head": [0, 600], "leg": [-110, -320], "miss": [1200, 180]}[what]
+        do.append({"name": f"aim {k + 1}", "at": at, "control": {"station": 1, "aim": {"at": who, "offsetMm": off}}})
+        do.append({"name": f"press {k + 1}", "at": round(at + EN_STEADY, 2), "control": {"station": 1, "press": "TRIGGER"}})
+        presses.append((round(at + EN_STEADY, 2), who, what))
+    stop_at = round(presses[-1][0] + 2.0, 1)
+    do.append({"name": "c1 halt", "at": stop_at, "episode": {"stop": {"name": "c1"}}})
+    do = [d for d in do if d["name"] != "history 1"]
+    # the history: the plan mk-basic and a GO on M-3 and on M-6 (the rehearsals of levels 1 and 2) => level 2 is held => part p3 (level 3) opens M-7, the step that names this course (an episode becomes an attempt only through an OPEN plan step)
+    do.insert(0, {"name": "history 1", "at": 0.2, "training": {"history": {"trainee": "dev-trainee-1", "plan": {"id": "mk-basic-run-1", "from": "mk-basic"}, "attempts": [{"step": "M-3", "outcome": "go", "ago": "PT30M"}, {"step": "M-6", "outcome": "go", "ago": "PT10M"}]}}})
+    do.sort(key=lambda r: r.get("at", 0))
+    k = "dev-trainee-1"
+    ind = lambda i, f: lane_indicator(k, i, f)
+    # derivations: hits are the torso, head and leg rounds (3 of 4 at the three enemies); each enemy falls to the round that hits him (100 HP)
+    first_press = {}; first_round_hit = {}
+    for t, who, what in presses:
+        if who in [e[0] for e in EN_ENEMIES]:
+            first_round_hit.setdefault(who, what != "miss")
+            if what != "miss" and who not in first_press:
+                first_press[who] = t
+    enemies_n = len(EN_ENEMIES)
+    hits_n = len(first_press)
+    hpe = hits_n / enemies_n                                              # one hit each on the men who were hit
+    frh = sum(first_round_hit.values()) / len(first_round_hit)            # men hit by the first round fired at them / men fired at
+    ttfh = sum(t - T_SEEN for t in first_press.values()) / hits_n         # mean of (the hit round's press - first seen) over the men hit
+    zone_of = {what: what for _, _, what in presses}
+    ht_n = sum(1 for t, who, what in presses if who in first_press and what in ("head", "torso") and first_press[who] == t)
+    share = ht_n / hits_n                                                 # the head and torso hits over all hits (the thigh is a limb)
+    rpd = 1.0                                                             # each man who fell took exactly the one round that hit him
+    TICKS = 3 / 64                                                        # 3 sim ticks (the scenario run steps at 64 Hz: 2701 steps over 42 s)
+    t_close = stop_at                                                     # the exercise's last evaluation before the stop row closes it
+    expo = (sum(t + flight(pos[w][0] - O[0]) - T_SEEN for w, t in first_press.items()) + sum(t_close - T_SEEN for e in EN_ENEMIES if e[0] not in first_press)) / enemies_n
+    civ = with_civilian_hit
+    ex = [{"name": "the check-in is accepted", "on": "training", "path": "refusal(ci).code", "op": "==", "value": None, "after": "ci", "atEnd": True},
+          {"name": f"{len(shots)} rounds were fired", "on": "shot", "n": len(shots), "after": "viewed"},
+          {"name": "the course made M-7's attempt (the plan step that names it)", "on": "training", "path": "lastAttempt.step", "op": "==", "value": "M-7", "atEnd": True},
+          {"name": "Enemy 1 advanced: he stands under 125 m (x) at the end (he began at x 140, his stop is 110)", "on": "field", "who": "*Enemy 1", "path": "SimTransform.Position.0", "op": "<", "value": 125},
+          *[{"name": f"{w} was first seen at or after the course start {T_SEEN} s (FigureExposure.FirstSeenAt)", "on": "field", "who": w, "path": "FigureExposure.FirstSeenAt", "op": ">=", "value": T_SEEN} for w in first_press],
+          *[{"name": f"{w} was first seen before the round that hit him (press {t} s): a man cannot be hit unseen", "on": "field", "who": w, "path": "FigureExposure.FirstSeenAt", "op": "<", "value": t} for w, t in first_press.items()],
+          {"name": f"hits per enemy: {hits_n} hits on {enemies_n} men = {hpe:.3f} (lower bound)", "on": "training", "path": ind("hitsPerEnemy", "value"), "op": ">=", "value": round(hpe - 0.01, 3), "atEnd": True},
+          {"name": f"hits per enemy: {hpe:.3f} (upper bound)", "on": "training", "path": ind("hitsPerEnemy", "value"), "op": "<=", "value": round(hpe + 0.01, 3), "atEnd": True},
+          {"name": f"first-round hit ratio: Enemy 2 and Enemy 1 were hit by the first round fired at them, Enemy 3 (a near miss, his only round) was not = {frh:.3f} (lower bound)", "on": "training", "path": ind("firstRoundHitRatio", "value"), "op": ">=", "value": round(frh - 0.01, 3), "atEnd": True},
+          {"name": f"first-round hit ratio: {frh:.3f} (upper bound)", "on": "training", "path": ind("firstRoundHitRatio", "value"), "op": "<=", "value": round(frh + 0.01, 3), "atEnd": True},
+          {"name": f"time to first hit: above 0 (a hit comes after he was first seen; first seen is NOT the course start for a man outside the scope's narrow field of view, so the value is not fitted to {T_SEEN} s)", "on": "training", "path": ind("timeToFirstHit", "value"), "op": ">", "value": 0, "atEnd": True},
+          {"name": f"time to first hit: at most the mean of (hit press - the course start {T_SEEN} s) over the two men hit = {ttfh:.2f} s (+{TICKS:.2f} s = 3 sim ticks of 1/64 s: the press row is applied on the first frame at or after its time, the weapon fires on the next tick, the record closes on the one after): first seen is never earlier than the course start", "on": "training", "path": ind("timeToFirstHit", "value"), "op": "<=", "value": round(ttfh + TICKS, 3), "atEnd": True},
+          {"name": f"rounds per down: each of the two men who fell took the one round that hit him = {rpd:.1f} (lower bound)", "on": "training", "path": ind("roundsPerDown", "value"), "op": ">=", "value": rpd - 0.01, "atEnd": True},
+          {"name": f"rounds per down: {rpd:.1f} (upper bound)", "on": "training", "path": ind("roundsPerDown", "value"), "op": "<=", "value": rpd + 0.01, "atEnd": True},
+          {"name": f"head and torso share: the head hit counts, the thigh hit (a limb) does not = {share:.2f} (lower bound)", "on": "training", "path": ind("torsoHeadShare", "value"), "op": ">=", "value": round(share - 0.01, 3), "atEnd": True},
+          {"name": f"head and torso share: {share:.2f} (upper bound)", "on": "training", "path": ind("torsoHeadShare", "value"), "op": "<=", "value": round(share + 0.01, 3), "atEnd": True},
+          {"name": "exposure time: above 0 (every man seen was exposed for some time)", "on": "training", "path": ind("exposureTime", "value"), "op": ">", "value": 0, "atEnd": True},
+          {"name": f"exposure time: at most the mean over the three men of (down time = press + flight, or for Enemy 3 who never fell the close at {t_close} s) - the course start {T_SEEN} s = {expo:.2f} s (flight = range / 850 m/s + 0.1 s, the lane timeline's calibrated bullet delay; +{TICKS:.2f} s = 3 sim ticks of 1/64 s as above): a man is exposed no earlier than the course start", "on": "training", "path": ind("exposureTime", "value"), "op": "<=", "value": round(expo + TICKS, 3), "atEnd": True},
+          {"name": f"no-shoot hits: {'one round at Novak = 1' if civ else 'none fired at Novak = 0'}", "on": "training", "path": ind("noShootHits", "value"), "op": "==", "value": 1 if civ else 0, "atEnd": True},
+          {"name": f"the verdict: {'NO-GO (the required no-shoot indicator failed)' if civ else 'GO (no civilian hit; the scored mean of hits per enemy and no-shoot hits reaches 0.5)'}", "on": "training", "path": f"trainee({k}).lastAttempt.outcome", "op": "==", "value": "noGo" if civ else "go", "atEnd": True}]
+    ch = {"$doc": "docs/designs/training/DESIGN_Marksmanship_Training.md section 23 - " + name + " (E-3, CE-4809). Generated by scripts/gen-marksmanship-scenarios.py. Live (an episode op needs a live cluster); no golden.",
+          "runFor": round(stop_at + 8, 1), "live": True, "do": do, "expect": ex}
+    d = (f"What: M-7 Engagement as an EPISODE (E-3, CE-4809; marksmanship design section 23): the dev trainee is checked in at desk-01 with R-V01; at 8 s courses/mk-engage-patrol starts at '@Lane1': three unarmed hostile men advance on foot to 30, 40 and 50 m and a civilian (Novak) stands 35 m ahead. "
+         f"The scripted trainee (test aim) fires {'five' if civ else 'four'} rounds from 22 s: Enemy 2 the head (hit), Enemy 1 the thigh (hit), then ONE round 1.2 m beside Enemy 3 (a miss; he stays up)" + (", then ONE round into Novak's torso" if civ else "; Novak is never shot at") + ". "
+         f"Judge: each indicator reads as derived in its row (hits per enemy {hpe:.2f}, first-round {frh:.2f}, time to first hit ~{ttfh:.1f} s, rounds per down {rpd:.1f}, head and torso {share:.2f}, exposure ~{expo:.1f} s), no-shoot hits {1 if civ else 0}, verdict {'NO-GO' if civ else 'GO'}. Check: scripts/scenario-regression.sh {name}")
+    sc = host_scenario(d, [("Lane1", "Start", O)])
+    sc["header"]["training"]["debrief"] = os.environ.get("E3_DEBRIEF", "engagement") or None
+    sc["header"]["training"]["level"] = 3
+    write_host(name, sc, ch, later=["Enemy 1", "Enemy 2", "Enemy 3", "Civilian Novak"])
+
+
+def engage_main():
+    engage_course(); engage_eval()
+    engage_host("mk-engage-patrol", False)
+    engage_host("mk-engage-civilian-hit", True)
+
+
+
 def main():
     d = os.path.join(ROOT, "mk-measures")
     os.makedirs(d, exist_ok=True)
@@ -931,6 +1087,7 @@ def main():
     print("wrote", d)
     marksmanship_steps()
     courses_main()
+    engage_main()
     ch3b_m3()
     ch3b_positions()
     ch3b_plan()

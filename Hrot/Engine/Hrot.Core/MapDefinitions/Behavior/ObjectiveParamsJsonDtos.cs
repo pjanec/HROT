@@ -474,4 +474,67 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>The actions: <c>[{"act":"Message","args":{...},"bind":{...}?}, ...]</c>, run in order (SR-93). ⭐ Typed (SR-94): a step is a <c>BindableNode</c>, so the one param binder reaches its <c>bind</c>.</summary>
         [JsonPropertyName("do")] public System.Collections.Generic.List<Fdp.Toolkit.ScenarioRules.Actions.ActionStep>? Do;
     }
+
+    /// <summary>⭐ E-2 (CE-4809): <c>HitsPerEnemy</c>: mean hits per enemy (all hits on enemies ÷ enemies of the lane); higher is better; default target 1. Scoped to the course run's lane (the measure's own episode tag).</summary>
+    [ParamsDto]
+    public struct HitsPerEnemyParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.HitsPerEnemy;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary>⭐ E-2 (CE-4809): <c>FirstRoundHitRatio</c>: of the enemies fired at, the share whose FIRST round was a hit; higher is better; default target 0.5. Scoped to the course run's lane (the measure's own episode tag).</summary>
+    [ParamsDto]
+    public struct FirstRoundHitRatioParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.FirstRoundHitRatio;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary>⭐ E-2 (CE-4809): <c>TimeToFirstHit</c>: mean seconds from an enemy first seen to the first round that hit him, over the enemies hit; lower is better; default target 3 s. Scoped to the course run's lane (the measure's own episode tag).</summary>
+    [ParamsDto]
+    public struct TimeToFirstHitParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.TimeToFirstHit;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary>⭐ E-2 (CE-4809): <c>RoundsPerDown</c>: mean rounds fired at an enemy that fell (incapacitated or dead), over the enemies that fell; lower is better; default target 3. Scoped to the course run's lane (the measure's own episode tag).</summary>
+    [ParamsDto]
+    public struct RoundsPerDownParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.RoundsPerDown;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary>⭐ E-2 (CE-4809): <c>TorsoHeadShare</c>: the share of the hits on enemies that struck head or torso; higher is better; default target 0.7. Scoped to the course run's lane (the measure's own episode tag).</summary>
+    [ParamsDto]
+    public struct TorsoHeadShareParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.TorsoHeadShare;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary>⭐ E-2 (CE-4809): <c>NoShootHits</c>: how many rounds HIT a no-shoot figure (a civilian); REQUIRED, target 0, lower is better; its reason names the man. Scoped to the course run's lane (the measure's own episode tag).</summary>
+    [ParamsDto]
+    public struct NoShootHitsParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.NoShootHits;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary>⭐ E-2 (CE-4809): <c>ExposureTime</c>: mean seconds an enemy stood seen, from first seen to down (or the run's end), over the enemies seen; lower is better; default target 8 s. Scoped to the course run's lane (the measure's own episode tag).</summary>
+    [ParamsDto]
+    public struct ExposureTimeParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.ExposureTime;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("target")] public float? Target;
+    }
 }

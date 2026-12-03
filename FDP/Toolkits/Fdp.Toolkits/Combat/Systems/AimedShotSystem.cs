@@ -6,6 +6,7 @@ using Fdp.ModuleHost.Abstractions;
 using Fdp.Toolkit.Behavior.Devices;
 using Fdp.Toolkit.Combat.Contracts;
 using Fdp.Toolkit.Combat.Events;
+using Fdp.Toolkit.Physics.BodyParts;
 using Fdp.Toolkit.Replication.Components;
 using Fdp.Toolkit.Tkb.Domain;
 
@@ -30,6 +31,8 @@ namespace Fdp.Toolkit.Combat.Systems
         public const double TraceSeconds = 1.5;
 
         private readonly List<Entity> _open = new();
+        private readonly List<Entity> _figures = new();                 // ⭐ E-1 — the one buffer Engagement.Figures fills (grown, never shrunk: a steady frame allocates nothing)
+        private readonly List<int> _claimed = new();                    // ⭐ E-1 (EF-3) — the marks a strike took this tick (man index << 16 | seq): two rounds on one man in one tick never share one
         private readonly Func<EntityRepository, Entity, Entity>? _deviceOf;   // a rail's stand-in for the weapon → man → rifle device chain
 
         private readonly Func<EntityRepository, Entity, Entity>? _manOf;      // a rail's stand-in for weapon → controlling man
@@ -45,6 +48,7 @@ namespace Fdp.Toolkit.Combat.Systems
             var strikes = repo.Bus.IsRegistered<DetonationNotification>() ? repo.ReadEvents<DetonationNotification>() : default;
             if (fires.Length == 0 && strikes.Length == 0 && _open.Count == 0) return;   // nothing flies, nothing open: free
             double now = repo.HasSingleton<GlobalTime>() ? repo.GetSingleton<GlobalTime>().TotalTime : 0d;
+            _claimed.Clear();
 
             for (int i = 0; i < fires.Length; i++) OnFire(repo, in fires[i], now);
             for (int i = 0; i < strikes.Length; i++) OnStrike(repo, in strikes[i], now);
@@ -64,10 +68,18 @@ namespace Fdp.Toolkit.Combat.Systems
             if (f.Round.IsNull || f.Quantity <= 0 || f.Refusal != FireRefusal.None || f.Velocity.LengthSquared() < 1e-6f) return;
             var dir = Vector3.Normalize(f.Velocity);
             var man = _manOf != null ? _manOf(repo, f.Shooter) : WeaponSystems.ControllerOf(repo, f.Shooter);
-            if (!ClosestFace(repo, f.Origin, dir, SiteOf(repo, man), out var face, out var centre, out var normal, out var right, out var faceDto)) return;
+            int site = SiteOf(repo, man);
+            bool faceFound = ClosestFace(repo, f.Origin, dir, site, out var face, out var centre, out var normal, out var right, out var faceDto, out float faceCos);
+            // ⭐ E-1 (EF-1) — ONE system, two target kinds: the FIGURE the line passes closest to competes with the face; the smaller angle wins (a tie: the face)
+            bool figureFound = ClosestFigure(repo, f.Origin, dir, site, man, out var figure, out var fCentre, out var fNormal, out var fRight, out float figureCos);
+            bool asFigure = figureFound && (!faceFound || figureCos > faceCos);
+            if (!faceFound && !figureFound) return;
+            if (asFigure) { face = figure; centre = fCentre; normal = fNormal; right = fRight; faceDto = null!; }
+            float planeW = asFigure ? FigurePlane.Width : faceDto.Width, planeH = asFigure ? FigurePlane.Height : faceDto.Height;
             var device = _deviceOf != null ? _deviceOf(repo, f.Shooter) : man.IsNull ? Entity.Null : RifleDevices.Of(repo, man);
-            var rec = new AimedShot { Round = f.Round, Shooter = f.Shooter, Man = man, Device = device, Target = face, FiredAt = f.FiredAt, Start = f.Origin, Open = 1, Zone = -1, ReactionTime = -1f };
-            ExposureOf(repo, face, ref rec);
+            var rec = new AimedShot { Round = f.Round, Shooter = f.Shooter, Man = man, Device = device, Target = face, FiredAt = f.FiredAt, Start = f.Origin, Open = 1, Zone = -1, ReactionTime = -1f, MarkSeq = AimedShot.NoMark };
+            if (asFigure) rec.Range = Vector3.Distance(f.Origin, centre);   // ⭐ E-1 (EF-4) — Start → his torso centre at the shot
+            else ExposureOf(repo, face, ref rec);
             // ⭐ P-6 (CE-4813, §21 P6-1) — his stance NOW: read at the shot, never at debrief time (the man has moved on by then)
             if (!man.IsNull && repo.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.StanceStatus>() && repo.IsAlive(man) && repo.HasComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(man))
                 rec.Stance = (byte)repo.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(man).CurrentStance;
@@ -77,11 +89,11 @@ namespace Fdp.Toolkit.Combat.Systems
             {
                 ref readonly var h = ref repo.GetComponentRO<AimHistory>(device);
                 int n = Math.Min((int)h.Count, 7);
-                for (int k = n - 1; k >= 0; k--) AddLine(ref rec, in centre, in normal, in right, faceDto, f.Origin, h.Back(k).Dir);
+                for (int k = n - 1; k >= 0; k--) AddLine(ref rec, in centre, in normal, in right, planeW, planeH, f.Origin, h.Back(k).Dir);
                 rec.LastSampleT = n > 0 ? h.Back(0).T : (double)f.FiredAt;
             }
             rec.ShotIndex = rec.Points;   // the start line is the NEXT point: after the history samples taken above (7 at most)
-            AddLine(ref rec, in centre, in normal, in right, faceDto, f.Origin, dir);
+            AddLine(ref rec, in centre, in normal, in right, planeW, planeH, f.Origin, dir);
             TargetScoring.OnFace(centre, normal, right, f.Origin, dir, out float x, out float y);   // a miss is the start line's place on the plane
             rec.FaceX = AimedShot.Mm(x); rec.FaceY = AimedShot.Mm(y);
             var e = repo.CreateEntity();
@@ -107,9 +119,9 @@ namespace Fdp.Toolkit.Combat.Systems
         }
 
         /// <summary>The face (a <see cref="ScoringTarget"/>) whose centre the line from <paramref name="origin"/> along <paramref name="dir"/> passes closest to (angle), within <see cref="MissConeDegrees"/>° and in front of it.</summary>
-        private static bool ClosestFace(EntityRepository repo, Vector3 origin, Vector3 dir, int site, out Entity face, out Vector3 centre, out Vector3 normal, out Vector3 right, out ScoringFaceDto faceDto)
+        private static bool ClosestFace(EntityRepository repo, Vector3 origin, Vector3 dir, int site, out Entity face, out Vector3 centre, out Vector3 normal, out Vector3 right, out ScoringFaceDto faceDto, out float bestCos)
         {
-            face = Entity.Null; centre = normal = right = default; faceDto = null!;
+            face = Entity.Null; centre = normal = right = default; faceDto = null!; bestCos = 0f;
             float best = MathF.Cos(MissConeDegrees * MathF.PI / 180f);
             var q = repo.Query().With<ScoringTarget>().With<SimTransform>().Build();
             foreach (var t in q)
@@ -124,13 +136,37 @@ namespace Fdp.Toolkit.Combat.Systems
                 if (cos < best) continue;
                 best = cos; face = t; centre = c; normal = n; right = r; faceDto = fd;
             }
+            bestCos = best;
             return !face.IsNull;
         }
 
-        private static void AddLine(ref AimedShot rec, in Vector3 centre, in Vector3 normal, in Vector3 right, ScoringFaceDto face, Vector3 origin, Vector3 dir)
+        /// <summary>
+        /// ⭐ E-1 (EF-1 / EF-2) — the FIGURE (a man of <see cref="Engagement.Figures"/> at <paramref name="site"/>, never the shooter) whose torso centre the line passes closest to (angle), within <see cref="MissConeDegrees"/>° and
+        /// in front of the shooter; its plane is <see cref="FigurePlane"/>'s. ⚠ The angle is measured to the torso centre, so a near man's head or leg may sit outside the cone: such a strike still records (<see cref="OnStrike"/>).
+        /// </summary>
+        private bool ClosestFigure(EntityRepository repo, Vector3 origin, Vector3 dir, int site, Entity shooterMan, out Entity figure, out Vector3 centre, out Vector3 normal, out Vector3 right, out float bestCos)
+        {
+            figure = Entity.Null; centre = normal = right = default;
+            bestCos = MathF.Cos(MissConeDegrees * MathF.PI / 180f);
+            if (Engagement.Figures(repo, site, shooterMan, _figures) == 0) return false;
+            for (int i = 0; i < _figures.Count; i++)
+            {
+                var m = _figures[i];
+                if (!FigurePlane.Of(repo, m, origin, out var c, out var n, out var r)) continue;
+                var to = c - origin;
+                float len = to.Length();
+                if (len < 1e-3f || Vector3.Dot(dir, n) >= 0f) continue;
+                float cos = Vector3.Dot(dir, to / len);
+                if (cos < bestCos) continue;
+                bestCos = cos; figure = m; centre = c; normal = n; right = r;
+            }
+            return !figure.IsNull;
+        }
+
+        private static void AddLine(ref AimedShot rec, in Vector3 centre, in Vector3 normal, in Vector3 right, float width, float height, Vector3 origin, Vector3 dir)
         {
             TargetScoring.OnFace(centre, normal, right, origin, dir, out float x, out float y);
-            rec.AddPoint(x, y, MathF.Abs(x) > face.Width * 0.5f || MathF.Abs(y) > face.Height * 0.5f);
+            rec.AddPoint(x, y, MathF.Abs(x) > width * 0.5f || MathF.Abs(y) > height * 0.5f);
         }
 
         // ── a round strikes ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -141,10 +177,16 @@ namespace Fdp.Toolkit.Combat.Systems
             for (int i = 0; i < _open.Count; i++)
                 if (repo.IsAlive(_open[i]) && repo.GetComponentRO<AimedShot>(_open[i]).Round == d.Round && repo.GetComponentRO<AimedShot>(_open[i]).Outcome == AimedShotOutcome.Pending) { rec = _open[i]; break; }
             bool onFace = !d.Target.IsNull && repo.IsAlive(d.Target) && repo.HasComponent<ScoringTarget>(d.Target);
+            bool onMan = !onFace && Engagement.IsMan(repo, d.Target);   // ⭐ E-1 — a strike on a man
+            if (onMan)
+            {
+                OnFigureStrike(repo, rec, in d, now);
+                return;
+            }
             if (rec.IsNull)
             {
                 if (!onFace) return;   // not fired at a face and not striking one: no record
-                var born = new AimedShot { Round = d.Round, Shooter = d.Shooter, Man = Entity.Null, Device = Entity.Null, FiredAt = (SimInstant)now, Open = 1, Zone = -1, ReactionTime = -1f };
+                var born = new AimedShot { Round = d.Round, Shooter = d.Shooter, Man = Entity.Null, Device = Entity.Null, FiredAt = (SimInstant)now, Open = 1, Zone = -1, ReactionTime = -1f, MarkSeq = AimedShot.NoMark };
                 ExposureOf(repo, d.Target, ref born);
                 rec = repo.CreateEntity();
                 repo.AddComponent(rec, born);
@@ -159,6 +201,58 @@ namespace Fdp.Toolkit.Combat.Systems
             s.Zone = (short)(r.OnFace ? r.Zone : -2); s.Score = (short)(r.OnFace ? r.Score : 0);   // Zone: ≥ 0 a zone · −1 on the face in none · −2 off the face
         }
 
+        /// <summary>
+        /// ⭐ E-1 (EF-3 / EF-5) — a round strikes a MAN. A record already open for that round whose target is a figure (not a face) becomes his HIT; a strike with no record at all makes one (born at the strike, for a man of the
+        /// shooter's own site). The zone is the CLASS of the part the round met (<see cref="DetonationNotification.BodyPart"/>: 0 head · 1 torso · 2 limb), its score <see cref="FigureScoring"/>'s, and <see cref="AimedShot.MarkSeq"/> the
+        /// <c>HitMarks</c> entry that strike wrote (matched by part; two strikes on one man in one tick never share a mark). FaceX / FaceY stay 0: a figure has no face.
+        /// </summary>
+        private void OnFigureStrike(EntityRepository repo, Entity rec, in DetonationNotification d, double now)
+        {
+            if (!rec.IsNull && repo.HasComponent<ScoringTarget>(repo.GetComponentRO<AimedShot>(rec).Target) && repo.IsAlive(repo.GetComponentRO<AimedShot>(rec).Target)) return;   // aimed at a face, struck a man: the face's miss stands
+            if (rec.IsNull)
+            {
+                var man = _manOf != null ? _manOf(repo, d.Shooter) : WeaponSystems.ControllerOf(repo, d.Shooter);
+                if (!Engagement.OfSite(repo, d.Target, SiteOf(repo, man))) return;   // another lane's man: no record here
+                Vector3 start = repo.IsAlive(d.Shooter) && repo.HasComponent<SimTransform>(d.Shooter) ? repo.GetComponentRO<SimTransform>(d.Shooter).Position : default;
+                var born = new AimedShot { Round = d.Round, Shooter = d.Shooter, Man = man, Device = Entity.Null, Target = d.Target, FiredAt = (SimInstant)now, Start = start, Open = 1, Zone = -1, ReactionTime = -1f, MarkSeq = AimedShot.NoMark };
+                if (FigurePlane.TorsoCentre(repo, d.Target, out var tc)) born.Range = Vector3.Distance(start, tc);
+                rec = repo.CreateEntity();
+                repo.AddComponent(rec, born);
+                _open.Add(rec);
+            }
+            bool hasPart = d.HasBodyPart != 0;
+            int zone = Engagement.ZoneOf(hasPart, d.BodyPart);
+            var scoring = Engagement.ScoringOf(repo);
+            ushort mark = MarkOf(repo, d.Target, hasPart, d.BodyPart);
+            ref var s = ref repo.GetComponentRW<AimedShot>(rec);
+            s.Outcome = AimedShotOutcome.Hit; s.Target = d.Target;
+            s.FaceX = 0; s.FaceY = 0;
+            s.Zone = (short)zone; s.Score = scoring.PointsOf(zone);
+            s.MarkSeq = mark;
+        }
+
+        /// <summary>The sequence of the newest <c>HitMarks</c> entry on <paramref name="man"/> that is <paramref name="part"/> and not yet taken by another record this tick; else the newest; <see cref="AimedShot.NoMark"/> when he has none.</summary>
+        private ushort MarkOf(EntityRepository repo, Entity man, bool hasPart, byte part)
+        {
+            if (!repo.IsComponentTypeRegistered<HitMarks>() || !repo.HasComponent<HitMarks>(man)) return AimedShot.NoMark;
+            ref readonly var m = ref repo.GetComponentRO<HitMarks>(man);
+            int next = m.NextSeq;
+            if (next == 0) return AimedShot.NoMark;
+            int newest = -1, matched = -1;
+            for (int k = 1; k <= System.Math.Min(next, HitMarks.Capacity); k++)
+            {
+                int seq = next - k;
+                if (!m.TryGet(seq, out byte p, out _, out _, out _)) continue;
+                int key = (man.Index << 16) | (seq & 0xFFFF);
+                if (_claimed.Contains(key)) continue;
+                if (newest < 0) newest = seq;
+                if (hasPart && p == part) { matched = seq; break; }
+            }
+            int pick = matched >= 0 ? matched : newest >= 0 ? newest : next - 1;
+            _claimed.Add((man.Index << 16) | (pick & 0xFFFF));
+            return (ushort)pick;
+        }
+
         // ── the open records: append the device's new samples, close at 15 points or after TraceSeconds ──────────────────────────────────────
         private void Maintain(EntityRepository repo, double now)
         {
@@ -168,19 +262,33 @@ namespace Fdp.Toolkit.Combat.Systems
                 if (!repo.IsAlive(e) || !repo.HasComponent<AimedShot>(e)) { _open.RemoveAt(i); continue; }
                 ref var s = ref repo.GetComponentRW<AimedShot>(e);
                 double age = now - (double)s.FiredAt;
-                if (!s.Device.IsNull && repo.IsAlive(s.Device) && repo.HasComponent<AimHistory>(s.Device) && s.Points < AimedShot.TraceCapacity && TargetScoring.PlaneOf(repo, s.Target, out var c, out var n, out var rt, out var face))
+                if (!s.Device.IsNull && repo.IsAlive(s.Device) && repo.HasComponent<AimHistory>(s.Device) && s.Points < AimedShot.TraceCapacity && PlaneFor(repo, in s, out var c, out var n, out var rt, out float pw, out float ph))
                 {
                     ref readonly var h = ref repo.GetComponentRO<AimHistory>(s.Device);
                     for (int k = Math.Min((int)h.Count, 8) - 1; k >= 0 && s.Points < AimedShot.TraceCapacity; k--)
                     {
                         var smp = h.Back(k);
                         if (smp.T <= s.LastSampleT) continue;   // only samples newer than the last one taken (at the shot: the ring's newest)
-                        AddLine(ref s, in c, in n, in rt, face, s.Start, smp.Dir);
+                        AddLine(ref s, in c, in n, in rt, pw, ph, s.Start, smp.Dir);
                         s.LastSampleT = smp.T;
                     }
                 }
                 if (s.Points >= AimedShot.TraceCapacity || age >= TraceSeconds) { Close(repo, e); _open.RemoveAt(i); }
             }
+        }
+
+        /// <summary>The plane the record's trace is projected onto NOW: its face's, or — for a figure — <see cref="FigurePlane"/>'s, re-computed (he moves). False when the target is gone.</summary>
+        private static bool PlaneFor(EntityRepository repo, in AimedShot s, out Vector3 centre, out Vector3 normal, out Vector3 right, out float width, out float height)
+        {
+            if (!s.Target.IsNull && repo.IsAlive(s.Target) && repo.HasComponent<ScoringTarget>(s.Target))
+            {
+                width = height = 0f; centre = normal = right = default;
+                if (!TargetScoring.PlaneOf(repo, s.Target, out centre, out normal, out right, out var face)) return false;
+                width = face.Width; height = face.Height;
+                return true;
+            }
+            width = FigurePlane.Width; height = FigurePlane.Height;
+            return FigurePlane.Of(repo, s.Target, s.Start, out centre, out normal, out right);
         }
 
         private static void Close(EntityRepository repo, Entity e)

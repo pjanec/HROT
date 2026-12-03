@@ -138,6 +138,15 @@
       "value": "open",
       "after": "history third go",
       "atEnd": true
+    },
+    {
+      "name": "level 3's M-7 (the engagement) is still locked: only level 1 is held",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).step(M-7).state",
+      "op": "==",
+      "value": "locked",
+      "after": "history third go",
+      "atEnd": true
     }
   ]
 }
