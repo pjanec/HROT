@@ -44,10 +44,10 @@ namespace Hrot.Editor.Director
         /// </summary>
         public static LiveVerifyDriver Attach(Hrot.Editor.DebugApi.DebugApiService service, Func<Fdp.Core.EntityRepository?> world, Func<int, string?> behaviourName,
             Func<Hrot.Training.Station.TrainingHostSlot?>? trainingSlot = null, Action? resetSeats = null, Func<Hrot.Presentation.DebugApi.IClusterMasterControl?>? master = null,
-            Func<bool>? inReview = null, Func<int, Hrot.UI.Common.Panels.IDebriefController?>? debriefOf = null)
+            Func<bool>? inReview = null, Func<int, Hrot.UI.Common.Panels.IDebriefController?>? debriefOf = null, Func<Hrot.Training.Hosting.TrainingHost?>? trainingHost = null, Func<int, IVerifyWorld?>? combatSourceOf = null)
         {
-            var verifyWorld = new EditorVerifyWorld(world, new Hrot.UI.Common.Map3D.Director.WorldUnits(world), behaviourName, () => service, trainingSlot, resetSeats, master, inReview, debriefOf);
-            var driver = new LiveVerifyDriver(verifyWorld, () => service.SimTimeNow, LoadChecksFromSource);
+            var verifyWorld = new EditorVerifyWorld(world, new Hrot.UI.Common.Map3D.Director.WorldUnits(world), behaviourName, () => service, trainingSlot, resetSeats, master, inReview, debriefOf, trainingHost);
+            var driver = new LiveVerifyDriver(verifyWorld, () => service.SimTimeNow, LoadChecksFromSource) { CombatSourceOf = combatSourceOf };
             service.LiveVerify = driver;
             return driver;
         }
@@ -65,16 +65,20 @@ namespace Hrot.Editor.Director
             return problems.Count > 0 ? (null, problems) : (checks, problems);
         }
 
+        /// <summary>Builds the reader of a muscle's combat log from its debug-API port (the runner passes the cluster tier's <c>ClusterVerifyWorld</c> — one router, not two).</summary>
+        public Func<int, IVerifyWorld?>? CombatSourceOf { get; set; }
+
         public bool Running => _state == "running";
 
         /// <summary>Begins the run of <paramref name="scenario"/>'s checks at the node's sim time; null when started, else why not.</summary>
-        public string? Start(string scenario)
+        public string? Start(string scenario, int? musclePort = null)
         {
             if (Running) return $"a live verify of '{_scenario}' is already running (GET /verify/live).";
             if (string.IsNullOrWhiteSpace(scenario)) return "scenario is required.";
             var (checks, problems) = _loadChecks(scenario);
             if (checks is null) return problems.Count > 0 ? string.Join("; ", problems) : $"no checks.json for '{scenario}'.";
             checks = checks with { GoldenEvery = null };   // ⛔ no golden in this tier
+            if (musclePort is { } mp && _world is EditorVerifyWorld ew && CombatSourceOf is { } make) { (ew.CombatSource as IDisposable)?.Dispose(); ew.CombatSource = make(mp); }   // the combat log is the muscle's
             _world.BeginTrainingRun();   // a FRESH training host for the run (as ScenarioVerifyRun does)
             var missing = ScenarioVerification.MissingNames(checks, _world.Units);
             if (missing.Count > 0) { _world.EndTrainingRun(); return string.Join("; ", missing); }

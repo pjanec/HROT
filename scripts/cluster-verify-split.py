@@ -30,7 +30,7 @@ def run(a):
     if r.get("error") or not r.get("ok", True): return t.verdict("load", False, f"load refused: {json.dumps(r)[:300]}")
     if not t.wait_for(lambda: t.data_of(t.http(A, "GET", "/status")).get("clusterState") == "OperatingLive", 180, 2): return t.verdict("load", False, "A never reached OperatingLive")
     t.verdict("load", True, f"{a.scenario} loaded live on A")
-    r = t.http(A, "POST", "/verify/live", {"scenario": a.scenario}, timeout=60)
+    r = t.http(A, "POST", "/verify/live", {"scenario": a.scenario, "muscle": B}, timeout=60)
     if r.get("error") or not r.get("ok", True): return t.verdict("verify start", False, f"POST /verify/live refused: {json.dumps(r)[:400]}")
     t.http(A, "POST", "/sim/play", {})
     st = lambda: t.data_of(t.http(A, "GET", "/verify/live"))
@@ -43,6 +43,7 @@ def run(a):
     for v in verdicts: print(f"  {'ok  ' if v.get('ok') else 'FAIL'} {v.get('name')}  (t={v.get('t')})", flush=True)
     for p in res.get("problems") or []: print(f"  PROBLEM {p}", flush=True)
     t.verdict("verify run", bool(res.get("passed")), f"{len(verdicts) - len(bad)}/{len(verdicts)} verdict rows ok, {len(res.get('problems') or [])} problem(s), sim {res.get('rel')} s")
+    t.measure("A station flow", json.dumps(t.data_of(t.http(A, "GET", "/training/state?station=1")))[:600])
     # who made the records, who holds them
     sa, sb = t.data_of(t.http(A, "GET", "/combat/shots?last=100000")), t.data_of(t.http(B, "GET", "/combat/shots?last=100000"))
     ra, rb = sa.get("records") or [], sb.get("records") or []
@@ -54,6 +55,17 @@ def run(a):
         t.verdict("A holds B's closed records", mine == theirs and len(mine) > 0, f"B closed {len(mine)}; A holds {len(theirs)} copies with originNode {node_b}" + ("" if mine == theirs else f"; differ: B-only {[x for x in mine if x not in theirs][:3]} A-only {[x for x in theirs if x not in mine][:3]}"))
     else:
         t.measure("records", "B closed no record in this scenario (nothing to compare)")
+    if a.scan:   # which entities carry these components on each node (what reached the muscle, what the brain holds)
+        names = [x for x in a.scan.split(",") if x]
+        for nm, port in (("A (brain)", A), ("B (muscle)", B)):
+            found = {}
+            for e in t.http(port, "GET", "/entities").get("data") or []:
+                nid = e.get("networkId")
+                if not nid: continue
+                comps = t.data_of(t.http(port, "GET", f"/entities/{nid}")).get("Components", {})
+                for k in comps:
+                    if any(k.startswith(x) for x in names): found.setdefault(k, []).append(nid)
+            t.measure(f"scan {nm}", json.dumps(found) if found else "none of " + ",".join(names))
     if a.compare:
         ref = json.load(open(a.compare)); rv = {v["name"]: bool(v.get("ok")) for v in (ref.get("verdicts") or [])}
         mine = {v["name"]: bool(v.get("ok")) for v in verdicts}
@@ -65,6 +77,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("scenario")
     ap.add_argument("--compare", help="an all-in-one editor report (<scenario>.json from scenario-regression.sh): every verdict row must agree")
+    ap.add_argument("--scan", help="comma list of component-name prefixes to look for on every entity of both nodes after the run (e.g. Course,TargetMechanism)")
     ap.add_argument("--runner-dll"); ap.add_argument("--domain", type=int, default=random.randint(150, 215))
     ap.add_argument("--port-a", type=int, default=0); ap.add_argument("--port-b", type=int, default=0)
     ap.add_argument("--staging"); ap.add_argument("--logdir")

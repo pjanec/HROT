@@ -2777,6 +2777,9 @@ public sealed class CgfSubsystem : ISubsystem, Hrot.Training.Station.IProvidesTr
     // ── ⭐ CE-4815 C-2b (§19a.6 CF-2 / RV-1): the trainee station on the brain node — the SAME non-UI core and screens bundle the editor composes ──
     private string? _nodeName;
     private Hrot.Training.Station.TrainingStationCore? _trainingCore;
+    private Hrot.Presentation.DebugApi.IClusterMasterControl? _trainingMaster;
+    /// <summary>⭐ CE-3525 — this node's cluster master control (the ONE episode / transition issuer the station core uses), what a live verify run's <c>episode</c> do-row goes through; null before the station core is built.</summary>
+    public Hrot.Presentation.DebugApi.IClusterMasterControl? ClusterMasterControl => _trainingMaster;
     private Hrot.Training.Station.TrainingStationBundle? _trainingStationBundle;
     internal Hrot.Training.Station.TrainingStationBundle? TrainingStationBundleForTest => _trainingStationBundle;
 
@@ -2790,6 +2793,7 @@ public sealed class CgfSubsystem : ISubsystem, Hrot.Training.Station.IProvidesTr
     {
         var ctx = _context!; var bootstrapper = _bootstrapper!;
         var master = new Hrot.Presentation.DebugApi.OrchestrationBusMasterControl(() => _context?.EventBus);
+        _trainingMaster = master;
         var composition = bootstrapper.Training(ctx);   // ⭐ C-1: the ONE composition; the gate, the host and the spooled service are its
         return new Hrot.Training.Station.TrainingStationCore(new Hrot.Training.Station.TrainingStationServices(
             World: () => _context?.World, EntityMap: () => _context?.EntityMap, Geo: () => _context?.GeoTransform, NodeId: () => _context?.NodeId ?? default, NodeName: () => _nodeName ?? "",

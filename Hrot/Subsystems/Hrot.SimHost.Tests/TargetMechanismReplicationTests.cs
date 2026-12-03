@@ -39,6 +39,7 @@ namespace Hrot.SimHost.Tests
         public void TheMusclesChangingState_ReachesTheBrain_AndTheBrainKeepsTheAuthoredSchedule()
         {
             var muscle = new TargetMechanism { Kind = TargetMechanism.PopUp, FallsWhenHit = 1, Count = 2, Up = 1, Armed = 1, Exposure = 1, UpSince = 11.25, Origin = 8.0, DownReason = TargetMechanism.DownByHit };
+            muscle.Rise[0] = 3f; muscle.Rise[1] = 10f; muscle.Hold[0] = 5f; muscle.Hold[1] = 5f;   // the muscle's running mechanism carries the schedule it was built from (BR-6 correction)
             var sample = EntityTargetMechanismEgressTranslator.ToSample(77, muscle);
             var (brain, unit, map) = Node(77, withMechanism: true);
             using (brain)
@@ -48,7 +49,7 @@ namespace Hrot.SimHost.Tests
                 ingress.Apply(in sample, cmd, brain); cmd.Playback(brain);
                 var got = brain.GetComponentRO<TargetMechanism>(unit);
                 Assert.Equal((muscle.Up, muscle.Armed, muscle.Exposure, muscle.UpSince, muscle.Origin, muscle.DownReason), (got.Up, got.Armed, got.Exposure, got.UpSince, got.Origin, got.DownReason));
-                Assert.Equal((TargetMechanism.PopUp, (byte)1, (byte)2, 3f, 10f), (got.Kind, got.FallsWhenHit, got.Count, got.Rise[0], got.Rise[1]));   // the authored schedule stayed
+                Assert.Equal((TargetMechanism.PopUp, (byte)1, (byte)2, 3f, 10f), (got.Kind, got.FallsWhenHit, got.Count, got.Rise[0], got.Rise[1]));   // the schedule arrives with the state
             }
         }
 
@@ -83,10 +84,69 @@ namespace Hrot.SimHost.Tests
                 var s = EntityTargetMechanismEgressTranslator.ToSample(999, new TargetMechanism { Up = 1 });
                 using (var cmd = new EntityCommandBuffer()) { ingress.Apply(in s, cmd, brain); cmd.Playback(brain); }
                 Assert.Equal(1, ingress.DroppedSampleCount);
-                var own = EntityTargetMechanismEgressTranslator.ToSample(79, new TargetMechanism { Up = 1, Exposure = 2, UpSince = 5.5, Armed = 1 });
+                var own = EntityTargetMechanismEgressTranslator.ToSample(79, new TargetMechanism { Kind = TargetMechanism.PopUp, Up = 1, Exposure = 2, UpSince = 5.5, Armed = 1 });
                 for (int i = 0; i < 2; i++) { using var cmd = new EntityCommandBuffer(); ingress.Apply(in own, cmd, brain); cmd.Playback(brain); }
                 var got = brain.GetComponentRO<TargetMechanism>(unit);   // the brain had none: a default pop-up carries the changing fields
                 Assert.Equal((TargetMechanism.PopUp, (byte)1, 2u, 5.5), (got.Kind, got.Up, got.Exposure, got.UpSince));
+            }
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-3525 (BR-6 CORRECTION) — a REAL split: the brain holds the authored mechanism, the muscle's copy of the same entity has NONE (the muscle never loads the scenario; found by the first split run — it
+        /// scored every round). The authored schedule travels brain → muscle ONCE and the muscle ADDS the mechanism from it (Up 0), then owns it: a second sample never overwrites a running one.
+        /// 🔴 Red-proof: the schedule ingress's AddComponent dropped ⇒ the muscle has no mechanism ⇒ red.
+        /// </summary>
+        [Fact]
+        public void TheAuthoredSchedule_TravelsBrainToMuscleOnce_AndTheMuscleAddsTheMechanismFromIt()
+        {
+            var (brain, brainUnit, _) = Node(80, withMechanism: true);
+            var (muscle, muscleUnit, muscleMap) = Node(80, withMechanism: false);
+            using (brain) using (muscle)
+            {
+                Assert.False(muscle.HasComponent<TargetMechanism>(muscleUnit));   // the premise: the muscle starts WITHOUT it
+                var sample = EntityTargetScheduleEgressTranslator.ToSample(80, brain.GetComponentRO<TargetMechanism>(brainUnit));
+                var ingress = new EntityTargetScheduleIngressTranslator(participant: null, muscleMap);
+                using (var cmd = new EntityCommandBuffer()) { Assert.True(ingress.Apply(in sample, cmd, muscle)); cmd.Playback(muscle); }
+                var got = muscle.GetComponentRO<TargetMechanism>(muscleUnit);
+                Assert.Equal((TargetMechanism.PopUp, (byte)1, (byte)2, (byte)0, 3f, 10f, 5f, 5f), (got.Kind, got.FallsWhenHit, got.Count, got.Up, got.Rise[0], got.Rise[1], got.Hold[0], got.Hold[1]));
+                // it runs on the muscle now; a repeated authored sample must not reset it
+                muscle.GetComponentRW<TargetMechanism>(muscleUnit).Up = 1;
+                using (var cmd = new EntityCommandBuffer()) { Assert.True(ingress.Apply(in sample, cmd, muscle)); cmd.Playback(muscle); }
+                Assert.Equal((byte)1, muscle.GetComponentRO<TargetMechanism>(muscleUnit).Up);
+            }
+        }
+
+        [Fact]
+        public void ASchedule_ForAnEntityNotBuiltYet_Waits_AndIsNeverDropped()
+        {
+            var (muscle, muscleUnit, _) = Node(81, withMechanism: false);
+            using (muscle)
+            {
+                var emptyMap = new NetworkEntityMap();   // the entity is not mapped yet
+                var ingress = new EntityTargetScheduleIngressTranslator(participant: null, emptyMap);
+                var m = new TargetMechanism { Kind = TargetMechanism.PopUp, Count = 1 }; m.Rise[0] = 2f;
+                var sample = EntityTargetScheduleEgressTranslator.ToSample(81, m);
+                using (var cmd = new EntityCommandBuffer()) { Assert.False(ingress.Apply(in sample, cmd, muscle)); cmd.Playback(muscle); }
+                Assert.False(muscle.HasComponent<TargetMechanism>(muscleUnit));
+                emptyMap.Register(81, muscleUnit);   // it appears
+                using (var cmd = new EntityCommandBuffer()) { Assert.True(ingress.Apply(in sample, cmd, muscle)); cmd.Playback(muscle); }
+                Assert.Equal(2f, muscle.GetComponentRO<TargetMechanism>(muscleUnit).Rise[0]);
+            }
+        }
+
+        [Fact]
+        public void ACourseWrittenSchedule_OnTheMuscle_ReachesTheBrainWithTheState()
+        {
+            var (brain, unit, map) = Node(82, withMechanism: true);
+            using (brain)
+            {
+                var ingress = new EntityTargetMechanismIngressTranslator(participant: null, map);
+                var running = new TargetMechanism { Kind = TargetMechanism.PopUp, FallsWhenHit = 1, Count = 1, Up = 1, Armed = 1, Exposure = 1, UpSince = 4.0 };
+                running.Rise[0] = 0f; running.Hold[0] = 7f;   // the course wrote ONE exposure into it: rise at 0, hold 7
+                var s = EntityTargetMechanismEgressTranslator.ToSample(82, running);
+                using (var cmd = new EntityCommandBuffer()) { ingress.Apply(in s, cmd, brain); cmd.Playback(brain); }
+                var got = brain.GetComponentRO<TargetMechanism>(unit);
+                Assert.Equal(((byte)1, 0f, 7f, 4.0), (got.Count, got.Rise[0], got.Hold[0], got.UpSince));
             }
         }
     }

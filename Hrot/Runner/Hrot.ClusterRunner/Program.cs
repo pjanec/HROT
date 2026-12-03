@@ -571,7 +571,10 @@ class Program
                 //   while the muscle runs in another process. ⛔ The service is HELD here, so the driver is passed (the silent-default rule). Ticked below, where the API's jobs drain.
                 liveVerify = Hrot.Editor.Director.LiveVerifyDriver.Attach(clusterApiService, () => clusterApiService.ScriptedWorldNow,
                     hash => behaviorRegistryGetter() is { } reg && reg.TryGetName(hash, out var behaviourName) ? behaviourName : null,
-                    resetSeats: () => trainingStationGetter()?.Seats?.Reset());
+                    resetSeats: () => trainingStationGetter()?.Seats?.Reset(),
+                    master: () => subsystems.OfType<Hrot.CGF.CgfSubsystem>().FirstOrDefault()?.ClusterMasterControl,   // the episode do-row's issuer (the station core's own)
+                    trainingHost: () => trainingStationGetter()?.Host,
+                    combatSourceOf: musclePort => new Hrot.ClusterRunner.ClusterVerifyWorld(musclePort));   // the muscle's combat log, read by the cluster tier's own world (one router)   // the brain's one training host (no per-run slot on a CGF)
                 // ⭐ CE-1303 P3 — /director/* on the host that has a director (the Replay Browser's; the editor attaches its own host)
                 if (ClusterDebugApiComposition.Director(subsystems) is { } directorPack) clusterApiHost.AttachDirector(directorPack);
                 clusterApiHost.Start();

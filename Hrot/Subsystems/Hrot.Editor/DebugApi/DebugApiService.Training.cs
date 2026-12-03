@@ -30,10 +30,10 @@ namespace Hrot.Editor.DebugApi
         public double SimTimeNow => _time.TotalTime;
 
         /// <summary>POST /verify/live — begins judging <paramref name="scenario"/>'s checks.json at the node's sim time.</summary>
-        public (JsonNode? Result, string? Error, int Status) StartLiveVerify(string? scenario)
+        public (JsonNode? Result, string? Error, int Status) StartLiveVerify(string? scenario, int? musclePort = null)
         {
             if (LiveVerify is not { } d) return (null, "this host has no live verify driver.", 404);
-            var why = d.Start(scenario ?? "");
+            var why = d.Start(scenario ?? "", musclePort);
             return why is null ? (d.Status(), null, 200) : (null, why, 409);
         }
 

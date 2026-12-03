@@ -263,6 +263,8 @@ namespace Hrot.Map.Common.Translators
             // ⭐ CE-11088 (marksmanship §25 BR-6) — a pop-up target's changing state (the Muscle → every node: the brain's evaluation and gateway read it).
             yield return new EntityTargetMechanismEgressTranslator(participant);
             yield return new EntityTargetMechanismIngressTranslator(participant, entityMap);
+            yield return new EntityTargetScheduleEgressTranslator(participant);   // ⭐ CE-3525 — the authored schedule, brain → muscle, once
+            yield return new EntityTargetScheduleIngressTranslator(participant, entityMap);
             // ⭐ CE-3519 (marksmanship §25 BR-1) — the CLOSED shot records and the engagement ROWS as keyed state (origin node + sequence): the Muscle → the brain's local copies.
             yield return new AimedShotRecordEgressTranslator(participant, localNodeId);
             yield return new AimedShotRecordIngressTranslator(participant, entityMap, localNodeId);

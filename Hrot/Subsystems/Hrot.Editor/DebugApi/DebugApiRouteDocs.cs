@@ -2810,6 +2810,7 @@ namespace Hrot.Editor.DebugApi
             Params: new RouteParam[]
             {
                 new("scenario", "string", true, "The scenario whose checks.json to judge (read from the source tree)"),
+                new("muscle", "number", false, "The muscle node's debug-API port: the rounds are logged where combat resolves, so shot / blast rows are read from there (the cluster tier's ClusterVerifyWorld)"),
             },
             Notes: new[] { "The SAME ScenarioVerification and checks.json as the editor tier, judged in sim time, no golden. The run ticks inside the node's frame; read GET /verify/live. Time rows behave as in the windowed editor tier (load sensitive, CE-3522)." },
             ExampleArgsJson: "{\"scenario\":\"mk-grouping-25\"}",

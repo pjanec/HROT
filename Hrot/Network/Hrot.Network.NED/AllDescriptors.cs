@@ -267,6 +267,7 @@ namespace Hrot.NED.Descriptors
         // ⭐ CE-3519 (marksmanship §25 BR-1) — the CLOSED shot records and the engagement ROWS as keyed state (key = origin node + sequence), the Muscle → the brain; ingress-built local copies. 251 / 252 measured free.
         dtAimedShotRecord             = 251,
         dtEngagementFigureRow         = 252,
+        dtTargetSchedule              = 253,   // ⭐ CE-3525 (marksmanship §25 BR-6 correction) — a pop-up target's AUTHORED schedule, brain (the creator) → the muscle, once
         // etc., all known descriptor types here
     }
 
