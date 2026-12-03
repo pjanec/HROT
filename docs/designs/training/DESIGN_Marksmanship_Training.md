@@ -721,6 +721,18 @@ stateDiagram-v2
 | E9-6 | ⭐ `Draw` allocates nothing: the figure's projection is static, the cards' text is built at `Begin` | the hot-path rule |
 | E9-7 | ⭐ ORDER: the skeleton (`StandardFigure`, `EngagementDebrief.Build` over hand-made rows, the controller, the registration, the frame rails per T11 / T12) NOW; `FromWorld`, `tr-mk-engage-debrief` and `tr-mk-engage-watch` after H-E1 | the handoff's order |
 
+**✅ SKELETON AS BUILT `2026-12-03` (ui, CE-4817; `82f59a0501` + review fix `960034beab`; `Panels/Training/Debrief/{StandardFigure,EngagementDebrief,EngagementDebriefController}.cs`; rails `StandardFigureTests`, `EngagementDebriefTests`, `EngagementDebriefFrameRail` (xvfb), `ScenarioChecksTests.E9_TheEngagementFigureCue_*`):**
+
+| as built | deviation from §9a, and why |
+|---|---|
+| E9-1…E9-6 as written; the model is `EngagementDebrief.Build(rows, figures, runStart)` over plain rows; `EngagementDebriefController.Load(model, runStart)` is the entry the rails (and later `FromWorld`) use; `Begin(run)` loads an empty model until H-E1 | `FromWorld` not built (E9-7) |
+| ⭐ the review found the figure MIRRORED (E9-1's own first text): fixed to front x = +Y, back x = −Y; rail `TheViewsAreSeenAsAPersonSeesHim_…` pins the absolute handedness (the old rails only checked the views mirror EACH OTHER); the T11 / T12 mockup carried the same error and is regenerated | — |
+| the overview card draws FRONT marks only (as the mockup); a Rear mark shows in T12 only; `MarkErrorPx` covers the marks drawn | the mockup's card is front-only |
+| the indicator line shows first-round hits, rounds per enemy down, torso / head share; the mockup's "exposure 14 s" waits for an input row (backend's ④) | no input yet |
+| T12 timings: "exposed at" is from the run's start; "first shot" / "down at" from his exposure; "down at" = his last hit (until E-1 / the incapacitation read) | stand-in |
+| the card strip scrolls with the wheel; no scrollbar | — |
+| frame rails: `MarkErrorPx` ≤ 2 px (T11, T12), mark colours white / red, cards one height at one y, chip fills per outcome, 0 B per steady frame, no decimal comma under cs-CZ | — |
+
 ## 10. Round 11 — the course's DEFINITION and PROGRESS split as the mission plan's; swapping a course *(🔒 user, `2026-11-29`)*
 
 > *"isn't it that the existing mission plans definitions are managed (not recorded) and only the plan progress (recorded) is unmanaged? I remember that the
