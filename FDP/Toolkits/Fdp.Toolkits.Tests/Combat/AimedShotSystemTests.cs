@@ -499,5 +499,26 @@ namespace Fdp.Toolkits.Tests.Combat
             Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
             Assert.Equal(0, Count());
         }
+
+        /// <summary>⭐ CE-4817 (E9-9) — ONE composition and ONE basis: <c>PartPoint(Torso, 0)</c> is <c>TorsoCentre</c>; <c>Basis</c> is <c>Of</c>'s normal and right; a head point is above the torso and moves with the local.</summary>
+        [Fact]
+        public void FigurePlane_PartPoint_IsTheTorsoCentre_AndBasis_IsOfs()
+        {
+            var man = Man(new Vector3(25f, 3f, 0f));
+            Assert.True(FigurePlane.TorsoCentre(_w, man, out var torso));
+            Assert.True(FigurePlane.PartPoint(_w, man, Fdp.Toolkit.Physics.BodyParts.PersonPart.Torso, Vector3.Zero, out var p0));
+            Assert.Equal(torso, p0);
+            var start = new Vector3(0f, 0f, 1.2f);
+            Assert.True(FigurePlane.Of(_w, man, start, out var c, out var n, out var r));
+            FigurePlane.Basis(c, start, out var n2, out var r2);
+            Assert.Equal((n, r), (n2, r2));
+            Assert.True(FigurePlane.PartPoint(_w, man, Fdp.Toolkit.Physics.BodyParts.PersonPart.Head, Vector3.Zero, out var head));
+            Assert.True(head.Z > torso.Z + 0.2f);
+            Assert.True(FigurePlane.PartPoint(_w, man, Fdp.Toolkit.Physics.BodyParts.PersonPart.Head, new Vector3(0f, 0f, 0.5f), out var top));
+            Assert.True(top.Z > head.Z);
+            _w.DestroyEntity(man);
+            Assert.False(FigurePlane.PartPoint(_w, man, Fdp.Toolkit.Physics.BodyParts.PersonPart.Head, Vector3.Zero, out _));
+        }
+
     }
 }

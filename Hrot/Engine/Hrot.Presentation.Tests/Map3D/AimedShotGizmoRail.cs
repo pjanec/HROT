@@ -154,6 +154,77 @@ public sealed class AimedShotGizmoRail
         Assert.True(s != Entity.Null);
     }
 
+    // ═══ ⭐ CE-4817 (E9-9) — a record whose Target is a MAN: the trace on his plane at PlaneOrigin, the strike at FigurePlane.PartPoint ═══
+
+    private static Entity StandingMan(EntityRepository w)
+    {
+        if (!w.IsComponentTypeRegistered<global::CarKinem.Core.VehicleParams>()) w.RegisterComponent<global::CarKinem.Core.VehicleParams>();
+        var m = w.CreateEntity();
+        w.AddComponent(m, new SimTransform { Position = new Vector3(10f, 2f, 0f), Rotation = Quaternion.Identity });
+        w.AddComponent(m, new global::CarKinem.Core.VehicleParams { Class = global::CarKinem.Core.VehicleClass.Pedestrian });
+        return m;
+    }
+
+    private static Entity ManShot(EntityRepository w, Entity shooter, Entity man, bool hit, byte part = Fdp.Toolkit.Physics.BodyParts.PersonPart.Head)
+    {
+        Assert.True(FigurePlane.TorsoCentre(w, man, out var torso));
+        var s = new AimedShot { Man = shooter, Target = man, FiredAt = (SimInstant)1.0, Start = new Vector3(0f, 0f, 1.2f), PlaneOrigin = torso, Outcome = hit ? AimedShotOutcome.Hit : AimedShotOutcome.Miss, ShotIndex = 3, HitPart = hit ? part : AimedShot.NoPart };
+        for (int i = 0; i < 8; i++) s.AddPoint((i - 3) * 0.01f, 0.2f + i * 0.005f, false);
+        var e = w.CreateEntity(); w.AddComponent(e, s);
+        return e;
+    }
+
+    [Fact]
+    public void ARecordOnAMan_DrawsTheStrikeAtThePartPoint_WithTheBoreLine_AndTheTrace_AndSurvivesHisRemoval()
+    {
+        var (w, _, shooter) = World();
+        var man = StandingMan(w);
+        ManShot(w, shooter, man, hit: true);
+        At(w, 1.5);
+        var b = new DebugPrimitiveBuffer(capacity: 1 << 12);
+        var f = Run(w, b);
+        Assert.True(FigurePlane.PartPoint(w, man, Fdp.Toolkit.Physics.BodyParts.PersonPart.Head, Vector3.Zero, out var head));
+        var mark = Assert.Single(f, p => p.Shape == DebugPrimitiveShape.Sphere);
+        Assert.InRange(Vector3.Distance(mark.SphereCenter, head), 0f, 0.01f);                       // the strike is on his head (≤ 1 cm)
+        var bore = Assert.Single(f, p => p.Shape == DebugPrimitiveShape.Line && p.LineStart == new Vector3(0f, 0f, 1.2f));
+        Assert.InRange(Vector3.Distance(bore.LineEnd, head), 0f, 0.01f);
+        Assert.Equal(7, Count(f, DebugPrimitiveShape.Line, AimedShotGizmo.Before) + Count(f, DebugPrimitiveShape.Line, AimedShotGizmo.AtShot) + Count(f, DebugPrimitiveShape.Line, AimedShotGizmo.After));
+        Assert.True(Count(f, DebugPrimitiveShape.Line, new Rgba32(255, 255, 255, 255)) >= 2);       // the number
+
+        w.DestroyEntity(man);                                                                        // gone in the review: trace + bore line only, no throw
+        var g = Run(w, b);
+        Assert.Equal(1, Count(g, DebugPrimitiveShape.Line, new Rgba32(210, 210, 210, 150)));
+        Assert.Equal(7, Count(g, DebugPrimitiveShape.Line, AimedShotGizmo.Before) + Count(g, DebugPrimitiveShape.Line, AimedShotGizmo.AtShot) + Count(g, DebugPrimitiveShape.Line, AimedShotGizmo.After));
+    }
+
+    [Fact]
+    public void AMissOnAMan_AndARecordWithNoPlaneOrigin()
+    {
+        var (w, _, shooter) = World();
+        var man = StandingMan(w);
+        ManShot(w, shooter, man, hit: false);
+        var noOrigin = ManShot(w, shooter, man, hit: true);
+        ref var rec = ref w.GetComponentRW<AimedShot>(noOrigin); rec.PlaneOrigin = default;
+        At(w, 1.5);
+        var f = Run(w, new DebugPrimitiveBuffer(capacity: 1 << 12));
+        Assert.Single(f, p => p.Shape == DebugPrimitiveShape.Sphere);                                // the miss draws (at its start-line point); the origin-less record is skipped
+    }
+
+    [Fact]
+    public void TheManBranch_AllocatesNothing_InTheSteadyState()
+    {
+        var (w, face, shooter) = World();
+        var man = StandingMan(w);
+        ManShot(w, shooter, man, hit: true); Shot(w, shooter, face, 1.0, 10, 10);
+        At(w, 2.0);
+        var b = new DebugPrimitiveBuffer(capacity: 1 << 12);
+        var g = new AimedShotGizmo();
+        for (int i = 0; i < 20; i++) { b.Clear(); g.Draw(w, b); }
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 100; i++) { b.Clear(); g.Draw(w, b); }
+        Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+    }
+
     [Fact]
     public void TheGate_HidesTheLayerFromATraineeOnlyWhileTheRunIsLive()
     {

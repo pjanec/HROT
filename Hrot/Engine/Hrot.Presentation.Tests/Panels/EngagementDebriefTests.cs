@@ -86,7 +86,7 @@ public sealed class EngagementDebriefTests
         var c = new EngagementDebriefController();
         c.Load(EngagementDebrief.Build(rows, figs, RunStart), RunStart);
         Assert.Null(c.TakeReplay());
-        c.WatchCard(1); Assert.Equal(113.4 - 2.0, c.TakeReplay());                 // Enemy 2: his first ROUND (a hit here) − 2 s
+        c.WatchCard(1); Assert.Equal(113.4, c.Summary().SeekShotAt); Assert.Equal(113.4 - 2.0, c.TakeReplay());   // the cue flow(n).review.lead = the round's FiredAt − the review's start = 2 s                 // Enemy 2: his first ROUND (a hit here) − 2 s
         Assert.Null(c.TakeReplay());                                               // one-shot
         c.WatchCard(2); Assert.Equal(124.0 - 2.0, c.TakeReplay());                 // Enemy 3: his first ROUND (a MISS) − 2 s, not his first hit
         c.WatchCard(0); Assert.Equal(RunStart, c.TakeReplay());                    // 101.8 − 2 = 99.8: never before the run's start
