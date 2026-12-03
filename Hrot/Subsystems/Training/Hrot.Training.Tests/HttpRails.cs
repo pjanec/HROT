@@ -128,7 +128,7 @@ public class HttpRails
             Assert.True((await pair.Client.StartAttemptAsync(tok, ServiceEnv.N("N-1"), ServiceEnv.Run(), new AttemptId("att-cz-1"))).Ok);
             var progress = await pair.Client.RecordAttemptAsync(tok, env.Draft("att-cz-1", score: 0.9));
             Assert.True(progress.Ok, progress.Refusal?.Message);
-            Assert.Equal(0.9, progress.Value!.Areas.Single().Skills["navigation.route"], 6);
+            Assert.Equal(0.9, progress.Value!.Areas.Single(a => a.Area == "navigation").Skills["navigation.route"], 6);
 
             // the raw wire carries 0.9, never 0,9 — and the history query's times are ISO, not culture text
             using var http = new HttpClient();
