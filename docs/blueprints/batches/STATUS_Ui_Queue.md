@@ -66,6 +66,8 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 ✅ **CE-6510 BUILT** (task 33, `726f5a1743` + `5fb10ada41`; §47 SE-1…SE-9 matched, deviations: SE-3 decided at Start not Choose; SE-4 no `subject` (the courses use members: site); GiveUp on a self episode = the §42 stop with Keep ⇒ judged, the course's real verdict). Gates: flow rails 45 pass (in chunks — the OOM of repeated editor boots, pre-existing), SelfEpisode_* 3/3 plain + parallel checks, CGF forwarding rails 4/4; **`tr-station-episode-step` 13/13 · `tr-mk-engage-debrief` PASS** · `tr-mk-engage-watch` red on its 3 Seek rows ⇒ **CE-6513** (a second review in one run; cause not settled). Task 34: CloseStation drops a kept host (one `DropKeptHost`, LogOut routed).
 
 ✅ task 34 DONE `f841a2e773` — CloseStation from Choosing drops a kept host (one `DropKeptHost`, LogOut routed through it; nothing in Dispose); rails 6/6 plain + parallel checks. Open: CE-6513 (blocks CE-4817's last 3 rows), CE-6512, CE-6511.
+
+▶ CE-6513: RV-1 BUILT (task 35 `fed2f6a993`; §22) — the run's time holds in a review; 5 review scenarios green; `tr-mk-engage-watch` still red: during its SECOND review the facade never reports Review. Task 36 measures the cluster state the node hears vs the master's.
 IN PROGRESS: [HANDOFF_Coordinator_To_UI_Marksmanship_Views.md](HANDOFF_Coordinator_To_UI_Marksmanship_Views.md) (dispatched `85ba2f638e`, taken
 `2026-12-02 08:20`, scope FROZEN at that sha) — U-1 CE-4806 (targets in 3-D) → U-3 CE-4807 + U-2 CE-4805 (need backend H-1, coordinator H-3) → U-4 CE-4808.
 
