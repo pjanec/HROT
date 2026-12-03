@@ -1036,6 +1036,10 @@ namespace Fdp.Core
         /// <summary><c>AimedShot</c> — B-3: one entity per round fired at or striking a scoring face (recorded, never saved into a scenario).</summary>
         public const int AimedShot = 11;
 
+        /// <summary><c>FigureScoring</c> — E-1 (CE-4809; marksmanship §22 EF-5): the points a hit on a FIGURE scores by part class (head · torso · limb), authored in a scenario. ⚠ 106: the catalogue test
+        /// (<c>ComponentIdCatalogueTests</c>, `2026-12-03`) listed it free; its only other user is a <c>Fdp.ModuleHost.Tests</c> engine fixture (<c>DynCompGamma</c>, <c>DynamicModuleTests</c>), a project that registers no production component.</summary>
+        public const int FigureScoring = 106;
+
         /// <summary><c>TargetMechanism</c> — B-4 (CE-4802; marksmanship §17): a pop-up target's AUTHORED schedule and state (Up, Exposure, UpSince, Rise[8], Hold[8]). ⚠ 12: the catalogue test prints 9 … 19 free; its only other user is a <c>Fdp.Core.Tests</c> fixture (<c>FlightRecorderSchemaTests</c>) that never loads the combat code.</summary>
         public const int TargetMechanism = 12;
 

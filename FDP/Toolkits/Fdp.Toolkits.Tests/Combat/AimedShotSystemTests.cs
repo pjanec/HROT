@@ -310,5 +310,188 @@ namespace Fdp.Toolkits.Tests.Combat
             Assert.Equal(near, Only().Target);                                      // nobody's man: every face, the nearest wins
             sysAny.CloseAll(_w);
         }
+
+        // ═══ ⭐⭐ E-1 (CE-4809; marksmanship §22) — the record for a FIGURE: ClosestFigure beside ClosestFace, FigurePlane, MarkSeq, Range, FigureScoring, Engagement ═══
+
+        private Entity Man(Vector3 at, bool civilian = false)
+        {
+            if (!_w.IsComponentTypeRegistered<global::CarKinem.Core.VehicleParams>()) _w.RegisterComponent<global::CarKinem.Core.VehicleParams>();
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>()) _w.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Physics.BodyParts.HitMarks>()) _w.RegisterComponent<Fdp.Toolkit.Physics.BodyParts.HitMarks>();
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Civilians.CivilianState>()) _w.RegisterComponent<Fdp.Toolkit.Civilians.CivilianState>();
+            if (!_w.IsComponentTypeRegistered<EpisodeTag>()) _w.RegisterComponent<EpisodeTag>();
+            var m = _w.CreateEntity();
+            _w.AddComponent(m, new SimTransform { Position = at, Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI) });   // turned to face a shooter at the origin
+            _w.AddComponent(m, new global::CarKinem.Core.VehicleParams { Class = global::CarKinem.Core.VehicleClass.Pedestrian });
+            _w.AddComponent(m, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 100f });
+            if (civilian) _w.AddComponent(m, new Fdp.Toolkit.Civilians.CivilianState());
+            return m;
+        }
+
+        /// <summary>Fires a round along the line from the shooter's eye at <paramref name="man"/>'s torso centre.</summary>
+        private Entity FireAt(Entity man)
+        {
+            Assert.True(FigurePlane.TorsoCentre(_w, man, out var c));
+            var origin = new Vector3(0f, 0f, 1f);
+            return Fire(c - origin, origin);
+        }
+
+        private void Strike(Entity round, Entity man, byte part, bool mark = true)
+        {
+            if (mark) Fdp.Toolkit.Physics.BodyParts.HitMarksWriter.Mark(_w, man, part, new Vector3(0.1f, 0f, 0.2f), 0, Fdp.Toolkit.Physics.BodyParts.HitMarkKind.Bullet);
+            _w.Bus.Publish(new DetonationNotification { Round = round, Target = man, HasBodyPart = 1, BodyPart = part, HitX = 25f });
+        }
+
+        private AimedShot RecordOf(Entity round)
+        {
+            foreach (var e in _w.Query().With<AimedShot>().Build()) { var r = _w.GetComponentRO<AimedShot>(e); if (r.Round == round) return r; }
+            throw new Xunit.Sdk.XunitException("no record for the round");
+        }
+
+        /// <summary>
+        /// ⭐ EF-1 / EF-2 / EF-4 — a round aimed at a standing MAN opens a record that NAMES HIM (the face, 25 m on the same line, is the competitor: the man is nearer the line, or the smaller angle wins), with his torso-centre
+        /// distance in <c>Range</c>, no mark yet, no face x / y, and a trace on the figure's plane. A miss closes with <c>Target</c> = him, zone −1. 🔴 Red-proof (compiles): <c>ClosestFigure</c> returning false ⇒ no record ⇒ red.
+        /// </summary>
+        [Fact]
+        public void ARoundAtAMan_OpensARecordNamingHim_WithTheRange_AndAMissKeepsHim()
+        {
+            _w.DestroyEntity(_face);
+            var man = Man(new Vector3(25f, 0f, 0f));
+            var round = FireAt(man); Step();
+            var open = RecordOf(round);
+            Assert.Equal(man, open.Target); Assert.Equal(1, open.Open); Assert.Equal(AimedShotOutcome.Pending, open.Outcome);
+            FigurePlane.TorsoCentre(_w, man, out var torso);
+            Assert.Equal(Vector3.Distance(new Vector3(0f, 0f, 1f), torso), open.Range, 3);
+            Assert.Equal(AimedShot.NoMark, open.MarkSeq);
+            Assert.Equal((short)0, open.FaceX); Assert.Equal((short)0, open.FaceY);
+            Assert.Equal(1, open.Points);
+            Assert.True(Math.Abs(open.PointAt(0).X) < 5 && Math.Abs(open.PointAt(0).Y) < 5);   // the start line meets the figure plane at his torso centre
+            for (int i = 0; i < 120; i++) Step();   // no strike on him: it closes
+            var closed = RecordOf(round);
+            Assert.Equal((AimedShotOutcome.Miss, man, (short)-1, (short)0), (closed.Outcome, closed.Target, closed.Zone, closed.Score));
+            Assert.Equal(AimedShot.NoMark, closed.MarkSeq);
+        }
+
+        /// <summary>
+        /// ⭐ EF-3 / EF-5 — a strike on the man closes the record as his HIT: zone = the CLASS of the part met (head 0 · torso 1 · limb 2), the score from <c>FigureScoring</c> (default 5 · 4 · 2, or the scenario's), and
+        /// <c>MarkSeq</c> = the <c>HitMarks</c> entry that strike wrote — it resolves (<c>TryGet</c>) to THAT part. 🔴 Red-proof: <c>MarkSeq</c> not written ⇒ the part lookup fails ⇒ red.
+        /// </summary>
+        [Fact]
+        public void AStrikeOnAMan_IsHisHit_ZoneByPartClass_ScoreFromFigureScoring_AndTheMarkResolvesToThePart()
+        {
+            _w.DestroyEntity(_face);
+            var man = Man(new Vector3(25f, 0f, 0f));
+            (byte Part, short Zone, short Score)[] cases = { (Fdp.Toolkit.Physics.BodyParts.PersonPart.Head, 0, 5), (Fdp.Toolkit.Physics.BodyParts.PersonPart.Torso, 1, 4), (Fdp.Toolkit.Physics.BodyParts.PersonPart.ThighL, 2, 2) };
+            foreach (var c in cases)
+            {
+                var round = FireAt(man); Step();
+                Strike(round, man, c.Part); Step();
+                var r = RecordOf(round);
+                Assert.Equal((AimedShotOutcome.Hit, man, c.Zone, c.Score), (r.Outcome, r.Target, r.Zone, r.Score));
+                Assert.NotEqual(AimedShot.NoMark, r.MarkSeq);
+                Assert.True(_w.GetComponentRO<Fdp.Toolkit.Physics.BodyParts.HitMarks>(man).TryGet(r.MarkSeq, out byte part, out _, out _, out _));
+                Assert.Equal(c.Part, part);
+                Assert.Equal((short)0, r.FaceX);
+            }
+            var scoring = _w.CreateEntity(); _w.RegisterComponent<FigureScoring>(); _w.AddComponent(scoring, new FigureScoring { Head = 10, Torso = 7, Limb = 1 });   // the scenario's own table
+            var again = FireAt(man); Step(); Strike(again, man, Fdp.Toolkit.Physics.BodyParts.PersonPart.Head); Step();
+            Assert.Equal((short)10, RecordOf(again).Score);
+        }
+
+        /// <summary>⭐ EF-3 — two rounds strike the SAME man in ONE tick: each record takes the mark of ITS part (a torso round written after a head round still gets the torso mark), and no two share one.</summary>
+        [Fact]
+        public void TwoStrikesOnOneMan_InOneTick_EachTakesItsOwnMark()
+        {
+            _w.DestroyEntity(_face);
+            var man = Man(new Vector3(25f, 0f, 0f));
+            var a = FireAt(man); var b = FireAt(man); Step();
+            Strike(a, man, Fdp.Toolkit.Physics.BodyParts.PersonPart.Head);    // written first …
+            Strike(b, man, Fdp.Toolkit.Physics.BodyParts.PersonPart.Torso);   // … then the torso, the NEWEST mark
+            Step();
+            var ra = RecordOf(a); var rb = RecordOf(b);
+            Assert.NotEqual(ra.MarkSeq, rb.MarkSeq);
+            ref readonly var marks = ref _w.GetComponentRO<Fdp.Toolkit.Physics.BodyParts.HitMarks>(man);
+            Assert.True(marks.TryGet(ra.MarkSeq, out byte pa, out _, out _, out _)); Assert.Equal(Fdp.Toolkit.Physics.BodyParts.PersonPart.Head, pa);
+            Assert.True(marks.TryGet(rb.MarkSeq, out byte pb, out _, out _, out _)); Assert.Equal(Fdp.Toolkit.Physics.BodyParts.PersonPart.Torso, pb);
+            // two head rounds in one tick: still two different marks
+            var c = FireAt(man); var d = FireAt(man); Step();
+            Strike(c, man, Fdp.Toolkit.Physics.BodyParts.PersonPart.Head); Strike(d, man, Fdp.Toolkit.Physics.BodyParts.PersonPart.Head);
+            Step();
+            Assert.NotEqual(RecordOf(c).MarkSeq, RecordOf(d).MarkSeq);
+        }
+
+        /// <summary>
+        /// ⭐ EF-6 — <c>Engagement.Figures</c>: the live pedestrians of the site (0 = every site) but the shooter, never a scoring face and never a dead man; a man of ANOTHER site is not a candidate, so a round aimed at
+        /// him records nothing for this lane. 🔴 Red-proof: the site filter dropped ⇒ the other lane's man is listed ⇒ red.
+        /// </summary>
+        [Fact]
+        public void Figures_AreTheMenOfTheSite_NotTheShooter_NotAFace_NotTheDead()
+        {
+            var shooter = Man(new Vector3(0f, 0f, 0f)); var mine = Man(new Vector3(25f, 5f, 0f)); var other = Man(new Vector3(25f, -5f, 0f)); var dead = Man(new Vector3(25f, 9f, 0f));
+            _w.AddComponent(mine, new EpisodeTag { SiteNetworkId = 7 }); _w.AddComponent(other, new EpisodeTag { SiteNetworkId = 8 });
+            _w.SetComponent(dead, new Fdp.Toolkit.Combat.Components.Health { Current = 0f, Max = 100f });
+            var buf = new System.Collections.Generic.List<Entity>();
+            Assert.Equal(1, Engagement.Figures(_w, 7, shooter, buf)); Assert.Equal(mine, buf[0]);
+            Assert.Equal(2, Engagement.Figures(_w, 0, shooter, buf));   // every site: mine and the other lane's (the dead and the face are never listed)
+            Assert.DoesNotContain(shooter, buf); Assert.DoesNotContain(_face, buf); Assert.DoesNotContain(dead, buf);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 200; i++) Engagement.Figures(_w, 7, shooter, buf);
+            Assert.True(GC.GetAllocatedBytesForCurrentThread() - before < 200L * 400, "the figures read reuses its buffer");
+        }
+
+        /// <summary>⭐ EF-7 — <c>Engagement.IsNoShoot</c>: a civilian by <c>CivilianState</c>, or by the <c>Civilian</c> DIS class; a plain combatant is not; a gone man is not.</summary>
+        [Fact]
+        public void IsNoShoot_IsACivilianByStateOrByClass()
+        {
+            var soldier = Man(new Vector3(10f, 0f, 0f)); var byState = Man(new Vector3(11f, 0f, 0f), civilian: true); var byClass = Man(new Vector3(12f, 0f, 0f));
+            _w.SetDisType(byClass, new DISEntityType { Kind = Armament.CivilianKind, Domain = Armament.CivilianDomain, Category = Armament.CivilianCategory });
+            Assert.False(Engagement.IsNoShoot(_w, soldier));
+            Assert.True(Engagement.IsNoShoot(_w, byState)); Assert.True(Engagement.IsNoShoot(_w, byClass));
+            _w.DestroyEntity(byState);
+            Assert.False(Engagement.IsNoShoot(_w, byState));
+        }
+
+        /// <summary>⭐ EF-2 — the figure's plane: through his torso centre, level normal TOWARD the shooter, right = up × normal; it follows him when he moves (re-computed, not cached).</summary>
+        [Fact]
+        public void FigurePlane_IsThroughTheTorso_FacingTheShooter_AndFollowsHim()
+        {
+            var man = Man(new Vector3(20f, 10f, 0f));
+            Assert.True(FigurePlane.Of(_w, man, new Vector3(0f, 0f, 1f), out var c, out var n, out var r));
+            FigurePlane.TorsoCentre(_w, man, out var torso);
+            Assert.Equal(torso, c);
+            Assert.True(torso.Z > 0.8f && torso.Z < 1.6f);                                           // a standing torso
+            Assert.Equal(0f, n.Z); Assert.Equal(1f, n.Length(), 4);
+            Assert.True(Vector3.Dot(n, new Vector3(0f, 0f, 1f) - c) > 0f);                           // toward the shooter
+            Assert.Equal(Vector3.Cross(Vector3.UnitZ, n), r);
+            _w.SetComponent(man, new SimTransform { Position = new Vector3(30f, -10f, 0f), Rotation = Quaternion.Identity });
+            Assert.True(FigurePlane.Of(_w, man, new Vector3(0f, 0f, 1f), out var c2, out var n2, out _));
+            Assert.NotEqual(c, c2); Assert.NotEqual(n, n2);
+            _w.DestroyEntity(man);
+            Assert.False(FigurePlane.Of(_w, man, default, out _, out _, out _));
+        }
+
+        /// <summary>⭐ EF-1 — a round that strikes a man with NO open record (a leg shot from the hip, outside the cone) still records HIS hit (born at the strike, Range from the weapon); a man of another site records nothing.</summary>
+        [Fact]
+        public void AStrikeWithNoOpenRecord_OnAMan_MakesOne_ForTheShootersSite()
+        {
+            _w.DestroyEntity(_face);
+            var man = Man(new Vector3(6f, 3f, 0f)); var round = _w.CreateEntity();
+            Strike(round, man, Fdp.Toolkit.Physics.BodyParts.PersonPart.ShinR); Step();
+            var r = RecordOf(round);
+            Assert.Equal((AimedShotOutcome.Hit, man, (short)2, (short)2), (r.Outcome, r.Target, r.Zone, r.Score));
+            Assert.NotEqual(AimedShot.NoMark, r.MarkSeq);
+        }
+
+        /// <summary>⭐ E-1 — a lane full of figures costs a quiet tick NOTHING: no round flies and nothing is open ⇒ the figure scan never runs (0 B per steady frame), and no record is made.</summary>
+        [Fact]
+        public void FiguresStanding_AQuietTick_AllocatesNothing_AndCreatesNothing()
+        {
+            for (int i = 0; i < 5; i++) Man(new Vector3(25f, i, 0f));
+            for (int i = 0; i < 30; i++) Step();
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 1000; i++) Step();
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+            Assert.Equal(0, Count());
+        }
     }
 }
