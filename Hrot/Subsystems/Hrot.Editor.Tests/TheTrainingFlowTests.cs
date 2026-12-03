@@ -1427,4 +1427,38 @@ public sealed class TheTrainingFlowTests
         }
         finally { editor.Shutdown(); }
     }
+
+    /// <summary>⭐ CE-6510 follow-up — a self episode run saved leaves Choosing with the host KEPT; closing the station drops it: exactly ONE unload is sent, the flow is gone and the cluster goes Idle. 🔴 Red-proof: <c>DropKeptHost</c> skipped in <c>CloseStation</c> ⇒ no unload ⇒ red.</summary>
+    [Fact(Timeout = 300_000)]
+    public void SelfEpisode_CloseStation_FromChoosing_DropsTheKeptHost_Once()
+    {
+        var editor = NewEditor();
+        try
+        {
+            EnsureEpisodePlan(editor);
+            var seats = editor.TrainingSeats; seats.Bind(1, Station);
+            var flow = seats.FlowOf(1);
+            int unloads = 0; var real = flow.EnvForTest;
+            flow.EnvForTest = real with { Send = i => { if (i.TargetState == ClusterState.Idle) unloads++; real.Send(i); } };
+            Assert.Null(flow.LogIn("DEV-001", "000000"));
+            Frames(editor, () => flow.State == TrainingFlowState.Choosing, "logged in", () => Where(flow));
+            Assert.Null(flow.Choose(new StepRef(EpisodePlan, 1, EpisodeStep)));
+            Frames(editor, () => flow.State == TrainingFlowState.Briefing, "the briefing", () => Where(flow));
+            Assert.Null(flow.Start());
+            Frames(editor, () => flow.State == TrainingFlowState.OnSite && flow.Episodes.Count == 1 && flow.Episodes[0].Phase == "Running" && flow.Episodes[0].AttemptId.Length > 0, "his attempt runs", () => Where(flow), timeoutMs: 180_000);
+            Assert.Null(flow.GiveUp());
+            Frames(editor, () => flow.State == TrainingFlowState.Debriefing, "debriefing", () => Where(flow));
+            Assert.Null(flow.CloseDebrief());
+            Frames(editor, () => flow.State == TrainingFlowState.Choosing, "choosing", () => Where(flow));
+            Assert.True(flow.HoldsHost);
+            Assert.Equal(0, unloads);
+            var station = new StationSession(seats, 1, () => editor.TrainingHost!.Service);
+            Assert.Null(station.CloseStation());
+            Assert.Null(seats.ExistingFlow(1));
+            Assert.Equal(1, unloads);
+            Frames(editor, () => editor.NodeForTest!.ClusterSlave.View.State == ClusterState.Idle, "the host is unloaded");
+            Assert.False(flow.HoldsHost);
+        }
+        finally { editor.Shutdown(); }
+    }
 }

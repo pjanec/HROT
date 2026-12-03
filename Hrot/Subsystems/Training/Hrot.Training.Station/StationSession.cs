@@ -266,7 +266,8 @@ namespace Hrot.Training.Station
                 or TrainingFlowState.Unloading or TrainingFlowState.OnSite or TrainingFlowState.Starting or TrainingFlowState.Stopping)
                 return "a run is active: finish it before closing the station";
             int n = _n;
-            if (_post is null) _seats.Close(n); else _post("training station: close", () => _seats.Close(n));
+            void Close() { f.DropKeptHost(); _seats.Close(n); }   // ⭐ CE-6510 — a kept episode host goes BEFORE the seat (one action, so the order holds on the sim thread)
+            if (_post is null) Close(); else _post("training station: close", Close);
             return null;
         }
 

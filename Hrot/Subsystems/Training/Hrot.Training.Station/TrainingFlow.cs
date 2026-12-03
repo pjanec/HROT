@@ -304,7 +304,7 @@ namespace Hrot.Training.Station
             if (State != TrainingFlowState.Choosing) return $"the station is {State}";
             if (_call is not null || _env.Service() is not { } service) return "a call is pending";
             var token = _session;
-            void Done() { if (_hostKept) { ReleaseKeptHost(); _env.Send(ScenarioLoadSequence.UnloadIntent()); } _session = default; _trainee = ""; _selfCheckIn = null; _selfCheckInInfo = null; _pickedReplicas = Array.Empty<string>(); _selfCheckInAsked = false; Mode = TrainingFlowMode.None; State = TrainingFlowState.Idle; ListenForCheckIns = true; ResetRun(); }
+            void Done() { DropKeptHost(); _session = default; _trainee = ""; _selfCheckIn = null; _selfCheckInInfo = null; _pickedReplicas = Array.Empty<string>(); _selfCheckInAsked = false; Mode = TrainingFlowMode.None; State = TrainingFlowState.Idle; ListenForCheckIns = true; ResetRun(); }
             // his check-in (made for the run) is closed first — that also ends his session; otherwise the log-out does
             return (_selfCheckIn is { } ci ? Call(service.CheckOutAsync(ci, "logged out"), _ => Done()) : Call(service.LogOutAsync(token), _ => Done())) ? null : "a call is pending";
         }
@@ -407,6 +407,16 @@ namespace Hrot.Training.Station
         }
 
         /// <summary>⭐ CE-6510 — the host kept Live between courses is let go: his man leaves through the seat (the world goes with the next unload / load).</summary>
+        /// <summary>⭐ CE-6510 follow-up — whether the flow holds a host Live between episode courses (his man stands on it).</summary>
+        public bool HoldsHost => _hostKept;
+
+        /// <summary>⭐ CE-6510 follow-up — the ONE way a kept host goes: his man leaves through the seat and the world is unloaded. LogOut and the station's close call it. ⛔ Not from <see cref="Dispose"/>: a seat reset disposes flows and an unload there could race a load.</summary>
+        public void DropKeptHost()
+        {
+            if (!_hostKept) return;
+            ReleaseKeptHost(); _env.Send(ScenarioLoadSequence.UnloadIntent());
+        }
+
         private void ReleaseKeptHost()
         {
             if (!_hostKept) return;
