@@ -6887,3 +6887,22 @@ unify, including the order, the better."*
 | `EntityAttributeSchemaPublisherSystem` (SimHostApp glue, not a bootstrapper hook) is not on the fused node | ⏳ the editor's attribute tools read the schema from the wire — a fused server has no editor attached today; file if a tool needs it |
 | `ReportInbox` left out of the fused set | ✅ the Brain's `StaffInboxSystem` covers it in one world (as the editor) |
 
+
+## ⭐⭐⭐ §4.1ah — **`CE-4815`: TRAINING JOINS THE SEAMS — one `TrainingComposition`, one `TrainingStationCore`, one `TrainingStationBundle` for the editor AND the CGF brain node** `build-state: BUILT` *(`2026-12-03`, ui; 🔒 R-4310; design [trainee §19a.6](designs/training/DESIGN_Trainee_Training_And_Assessment.md))*
+
+> 🔒 **User, `2026-12-02`:** *"we always keep and try to maintain the direction that the bootstrap process is unified and shared … The CGF and the editor should largely share the bootstrap, including the registration of these two"*
+
+**The two divergences, measured `2026-12-02`, and how each ended:**
+
+| divergence | before | after (as built) |
+|---|---|---|
+| the training SERVICE composition was written twice | `CgfTraining.Compose` + the editor's inline gate, slot, HTTP and spool (`EditorSubsystem.cs` ~:477-488, :1659-1668, :1923-1927) | ONE `TrainingComposition` in the new `Hrot.Training.Station` (`56d5b2eb0c`): two phases, `Create` (the gate, before the bootstrap) and `Start` (host / slot / HTTP, after the content seed), because the editor needs both orders. Options: HostRole, `PerRunSlot`, the spool folder, `local` / `joined` server pack. `CgfTraining` DELETED; `new TrainingGate(` has ONE production site (a rail reads the sources) |
+| the trainee STATION was wired inline in the editor only | seats, flow env, port, screens, end owner, tick, routes (`EditorSubsystem.cs` ~:472-515, :3393, :6276) | `TrainingStationCore` (NON-UI: seats, flow, `StationSession`, the end owner, `Tick`, `ITrainingStationHost`), built from ONE `TrainingStationServices` record each host fills, and ticked from the host's own `Update`. `TrainingStationBundle : IUiBundle` registers ONLY the screens. Both hosts compose both (`db5fd14441` editor, `2dada63203` CGF) |
+
+**What this adds to the composition rules:**
+- ⭐ A UI bundle cannot own anything a HEADLESS host needs. The station's seats tick in headless verify runs (about 38 `tr-*` scenarios), so they live in the non-UI core, which the host composes with its other services. The bundle only draws (§3.2 kept).
+- ⭐ A command that must reach every Start surface goes into the SHARED command registration (`ScenarioMenuCommands.Register`, called by the editor, CGF and the orchestrator) as an optional delegate. A host passing none shows it greyed with its reason. ⇒ "on both hosts by construction" without a bundle needing a command registry.
+- ⭐ The per-subsystem debug surface reaches the cluster API through a capability interface the runner finds (`IProvidesTrainingStation` → `ClusterDebugApiComposition.TrainingStation`), as the other per-subsystem services do.
+- ⭐ A DDS deploy server that also hosts a station in its own process composes ONE wire over both transports (`JoinedGameplayWire`), not a second server.
+
+**Proof:** the editor's training scenarios (`tr-station-screens`, `tr-start-self-training`, `tr-nav-go`, `tr-nav-hud`, `tr-mk-watch-replay`) green throughout with no golden moved; composed-once rails on both hosts; and the two-process run `scripts/tr-cgf-self-training.py` (`df33964da5`): a windowed `orchestrator,cgf` + a headless `simhost`, 6/7 verdict lines. ⚠ The 7th — the deployed man's kinematics on the MUSCLE process — fails: the deploy spawner creates him owned by the deploy node (`GameplayServerPack.cs:104`), and no auto-takeover hands his kinematics to the Muscle, unlike the request-path "equal creation" Node Roles verified. Sent to backend: [NOTE_Ui_To_Backend_Deployed_Man_Not_Handed_To_The_Muscle.md](blueprints/batches/NOTE_Ui_To_Backend_Deployed_Man_Not_Handed_To_The_Muscle.md).
