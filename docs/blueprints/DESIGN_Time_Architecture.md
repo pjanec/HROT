@@ -1744,6 +1744,73 @@ timeout) on `GlobalTime.FrameNumber`, as `PerceptionClock` does.
 - Scenario Entity Keys G2: applies to the GUID fix.
 - Paused & Stepped §10 F1 / R-3038: satisfied, measured; not the cause.
 
+### 17.y.1 CE-4794 ① ② — the build: ONE landing rule, `StepLanding` *(coordinator, `2026-12-03`; build-state: BUILDING)*
+
+**The rule (R-3035 extended past the kernel modules, R-4308 ④).** In Deterministic mode (`ParallelEntities.Mode`, R-4218) a result submitted
+off the frame at frame `F` lands:
+- on a **paused** frame, as soon as it is complete. No step runs on a paused frame. Probe ① measured none between two steps of a verify run, and the load (before step 1) needs this: R-243 / R-244 are unchanged;
+- on the **first advancing frame after `F` at the latest**, waited for there if it is not ready.
+
+In Throughput mode it lands as soon as it is complete, as before.
+
+```mermaid
+classDiagram
+  class StepLanding {
+    <<static, Fdp.Core.Jobs>>
+    +FrameOf(EntityRepository?) long
+    +MayLand(Task, long submittedFrame, EntityRepository?) bool
+  }
+  class SimulationModeSelector { <<existing R-4218>> }
+  class GlobalTime { <<existing>> +FrameNumber +IsAdvancing }
+  class StaticObstacleBakeSystem { <<existing>> -_runningFrame -SimOrWallSeconds() }
+  class DeployProcessorSystem { <<existing>> -Validation.Frame }
+  class TrainingFlow { <<existing>> -_callFrame }
+  class ScenarioVerification { <<existing>> +checkIn do-row: settles the station's wait }
+  StepLanding ..> SimulationModeSelector : reads the mode
+  StepLanding ..> GlobalTime : reads the frame
+  StaticObstacleBakeSystem ..> StepLanding : the bake commit
+  DeployProcessorSystem ..> StepLanding : the check-in validation
+  TrainingFlow ..> StepLanding : every service call
+```
+*What the picture shows that the prose hid:* one rule with three callers, and no caller keeps its own copy of it. The check-in long poll
+is NOT a caller (see the sequence below).
+
+| site | submit frame | change |
+|---|---|---|
+| obstacle bake (`StaticObstacleBake.cs:198`) | `_runningFrame` at `StartBake` | the commit lands through `MayLand`. ⭐ The **debounce and the latency cap count sim time** on an advancing frame in Deterministic mode, and wall time otherwise. When the clock domain flips, the timers restart. That flip happens at step 1 in a verify run, so the start step is a sim-time one too. ⛔ A pinned landing alone would still start the bake at a wall-chosen step |
+| `DeployProcessorSystem.PollValidations` (`:542`) | `Validation.Frame` at `ValidateCheckInAsync` | `MayLand` replaces `IsCompleted` |
+| `TrainingFlow.PollCall` (`:167`) | `_callFrame` at `Call` | `MayLand`. The preview and the spool flush are not sim state and are left as they are |
+| ⚠ the check-in **long poll** (`TickIdle`, `:206`) | none: it is armed long before the check-in that completes it | ⛔ `MayLand` cannot pin it, because waiting at the next step would wait for a check-in that has not come. ⭐ Measured: the scenario `checkIn` do-row is already synchronous (`ScenarioVerification.cs:1914`, `GetResult()`), and the core sets the waiter's TCS before returning. The wall-chosen part is ONE hop, the `Task.Run` unwrap proxy in `EmbeddedTrainingService.WaitCheckInAsync` (the core TCS has `RunContinuationsAsynchronously`). ⇒ the do-row **settles the hop**: after the call it waits (bounded, 2 s) until every station flow that listens at that station holds a completed wait. The flow then lands it on its next tick, a fixed frame |
+
+```mermaid
+sequenceDiagram
+  participant D as director (checkIn do-row, step S)
+  participant C as TrainingService core
+  participant P as pool (unwrap proxy)
+  participant F as TrainingFlow (seat at that station)
+  F->>C: WaitCheckInAsync (armed earlier, Task.Run)
+  D->>C: CheckInAsync(...).GetResult()
+  C-->>C: TrySetResult(waiter TCS)
+  C-->>P: proxy continuation queued (async)
+  D->>F: settle: SpinUntil(flow.WaitCompleted, 2 s)
+  P-->>F: proxy completes
+  Note over F: next Tick (fixed frame) — OnWait lands, CallFrame stamped
+  F->>C: next calls — land via StepLanding at the next step
+```
+*What the picture shows that the prose hid:* the only wall-chosen edge is P → F, and the director already stands in the right place to
+close it, because it made the check-in synchronously.
+
+**Live play / Throughput:** unchanged (R-3035). A real trainee's check-in is outside input, like a key press. It lands when it comes.
+
+**Rejected:**
+- Calling the core's `WaitCheckIn` on the frame thread. `Sweep()` can write the store under the same lock (`TrainingService.cs:54-61`), which is a frame hitch (§12 A-2).
+- Making the core's TCS continuations synchronous. The HTTP host's `await` would then write its reply on the thread that checked in.
+- One `StepLanding` object per owner holding state. The submit frame is one `long` per site, and the rule needs no other state.
+
+**Proof (R-4277):** `python3 scripts/stepped-hash.py --verify <s> --threads 1,1`, then `1,4,8`, STATE EQUAL on `ua-tank-ammo` (the bake),
+`tr-episode-late-join` (the polls) and `mk-qualification` (CE-3516). A `StepLanding` rail: Deterministic, not ready ⇒ paused frame false,
+next advancing frame waits and is true; Throughput ⇒ `IsCompleted`.
+
 ## 18. ⭐⭐⭐ `CE-4087` — **A LATE SIMHOST AND A SWALLOWED PLAY: who is in the step set, and a time command is never silent** *(AS-BUILT `2026-10-28`, backend)*
 
 📐 **The measured report (the `CE-4080` run, `2026-10-28`).** Orchestrator + CGF + SimHost started back to back and a live load posted at once: the
