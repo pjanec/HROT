@@ -744,18 +744,6 @@ namespace Hrot.Editor
         private Hrot.Editor.DebugApi.DebugApiService? _debugApiService;
         private Hrot.Editor.Director.LiveVerifyDriver? _liveVerify;
 
-        /// <summary>⭐ CE-3525 — a scenario's checks.json from the source tree (the same lookup the cluster tier uses).</summary>
-        private static (Hrot.Editor.Director.ScenarioChecks? Checks, IReadOnlyList<string> Problems) LoadLiveVerifyChecks(string scenario)
-        {
-            var problems = new List<string>();
-            var root = Hrot.ScenarioEditor.Services.CuratedScenarios.TryFindSourceScenariosDirectory();
-            if (root is null) return (null, new[] { "no source scenarios directory found" });
-            var folder = Fdp.Toolkit.Orchestration.ScenarioFolderIndex.Enumerate(root).FirstOrDefault(f => string.Equals(f.Name, scenario, StringComparison.Ordinal));
-            var path = folder.Directory is null ? null : System.IO.Path.Combine(folder.Directory, Hrot.Editor.Director.ChecksJson.FileName);
-            if (path is null || !System.IO.File.Exists(path)) return (null, new[] { $"no {Hrot.Editor.Director.ChecksJson.FileName} for '{scenario}'" });
-            var checks = Hrot.Editor.Director.ChecksJson.Parse((System.Text.Json.Nodes.JsonObject)System.Text.Json.Nodes.JsonNode.Parse(System.IO.File.ReadAllText(path))!, scenario, problems);
-            return problems.Count > 0 ? (null, problems) : (checks, problems);
-        }
         private Hrot.Training.Http.TrainingHttpEndpoint? _trainingHttp;   // ⭐ CE-4761 — null unless HROT_TRAINING_HTTP_PORT is set
         internal Hrot.Training.Http.TrainingHttpEndpoint? TrainingHttpForTest => _trainingHttp;
         internal Hrot.Training.Station.TrainingHostSlot? TrainingSlotForTest => _trainingSlot;
@@ -2046,18 +2034,11 @@ namespace Hrot.Editor
 
                     _debugApiService = debugService;
                     // ⭐ CE-3525 (DESIGN_Scenario_Regression §11.6) — the multi-process tier: a checks.json judged ON THIS node over its live world (ticked in Update)
-                    _liveVerify = new Hrot.Editor.Director.LiveVerifyDriver(
-                        new Hrot.Editor.Director.EditorVerifyWorld(() => _world, new Hrot.UI.Common.Map3D.Director.WorldUnits(() => _world),
-                            hash => _behaviorRegistry != null && _behaviorRegistry.TryGetName(hash, out var n) ? n : null,
-                            () => _debugApiService,
-                            () => _trainingSlot,
-                            () => _trainingCore?.Seats.Reset(),
-                            () => ClusterMasterControl,
-                            () => _timeTransport is { Mode: Hrot.UI.Common.Facades.TransportMode.Review },
-                            n => n == 1 ? TrainingCore.StationOf1()?.Debrief : null),
-                        () => debugService.SimTimeNow,
-                        LoadLiveVerifyChecks);
-                    debugService.LiveVerify = _liveVerify;
+                    _liveVerify = Hrot.Editor.Director.LiveVerifyDriver.Attach(debugService, () => _world,
+                        hash => _behaviorRegistry != null && _behaviorRegistry.TryGetName(hash, out var n) ? n : null,
+                        () => _trainingSlot, () => _trainingCore?.Seats.Reset(), () => ClusterMasterControl,
+                        () => _timeTransport is { Mode: Hrot.UI.Common.Facades.TransportMode.Review },
+                        n => n == 1 ? TrainingCore.StationOf1()?.Debrief : null);
                     debugService.GizmoLeaseProvider = () => _gizmoLease;   // ⭐ CE-11045 — read lazily: the map pack (and so the lease) is built after the service
                     _debugApiHost.AttachService(debugService);
                     // ⭐ CE-4038 B5/B10 — /director/* and /map/layers reach the same runner and layer control the panel does

@@ -110,6 +110,25 @@ public sealed class DebugApiCompositionTests
           + "behaviour-facing route would silently report the node as having no behaviours.");
     }
 
+    /// <summary>
+    /// ⭐ CE-3525 (DESIGN_Scenario_Regression §11.6) — the silent-default pattern: the runner HOLDS the service it composes, so it must hand it the live verify driver (the SAME one-entry-point
+    /// <c>LiveVerifyDriver.Attach</c> the editor uses) AND tick it where the API's jobs drain — a driver nobody ticks judges nothing. 🔴 Found by the first split-cluster run: the driver was wired
+    /// only in the editor, and the CGF brain answered "this host has no live verify driver".
+    /// Red-proofs (compile): the Attach line removed from Program.cs ⇒ red; one of the three drain sites losing its Tick ⇒ red.
+    /// </summary>
+    [Fact]
+    public void TheClusterHostsGetTheLiveVerifyDriver_ByTheOneEntryPoint_AndTickIt()
+    {
+        var program = File.ReadAllText(RepoFile("Hrot/Runner/Hrot.ClusterRunner/Program.cs"));
+        var editor  = File.ReadAllText(RepoFile("Hrot/Subsystems/Hrot.Editor/EditorSubsystem.cs"));
+        Assert.Contains("LiveVerifyDriver.Attach(clusterApiService", program, StringComparison.Ordinal);
+        Assert.Contains("LiveVerifyDriver.Attach(debugService", editor, StringComparison.Ordinal);
+        Assert.Contains("_liveVerify?.Tick()", editor, StringComparison.Ordinal);
+        // the three places the runner drains the API's jobs: the sim worker, the windowed loop, the headless loop
+        int ticks = System.Text.RegularExpressions.Regex.Matches(program, @"liveVerify\?\.Tick\(\)").Count;
+        Assert.True(ticks >= 3, $"Program.cs ticks the live verify driver at {ticks} of the 3 places the API's jobs drain (sim worker, windowed loop, headless loop).");
+    }
+
     /// <summary>The text of the <c>new DebugApiService(…)</c> call in the cluster's composition root.</summary>
     private static string ClusterDebugApiServiceConstruction()
     {

@@ -1163,6 +1163,8 @@ namespace Hrot.Editor.DebugApi
 
 
         private EntityRepository? ScriptedWorld() => PresentationWorld ?? _world;
+        /// <summary>⭐ CE-3525 — the world a scripted station / live verify run drives on a host that composes its service elsewhere (the runner's brain node): the presentation world, else the node's.</summary>
+        public EntityRepository? ScriptedWorldNow => ScriptedWorld();
         internal EntityRepository? ScriptedWorldForTest => ScriptedWorld();
         private Fdp.Toolkit.Replication.Services.NetworkEntityMap ShownMap => PresentationMap ?? _entityMap;
 

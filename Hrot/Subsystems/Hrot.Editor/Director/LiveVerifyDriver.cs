@@ -38,6 +38,33 @@ namespace Hrot.Editor.Director
             _now = now ?? (() => DateTime.UtcNow);
         }
 
+        /// <summary>
+        /// ⭐ THE ONE ENTRY POINT (shared and unified): every host that serves <c>/verify/live</c> gets its driver HERE — the editor's own service and the CGF brain's runner-composed one — so no host can
+        /// lack it or differ (the silent-default rule: a caller that HOLDS the service passes the driver). The host calls <see cref="Tick"/> once per frame on the thread that owns the world.
+        /// </summary>
+        public static LiveVerifyDriver Attach(Hrot.Editor.DebugApi.DebugApiService service, Func<Fdp.Core.EntityRepository?> world, Func<int, string?> behaviourName,
+            Func<Hrot.Training.Station.TrainingHostSlot?>? trainingSlot = null, Action? resetSeats = null, Func<Hrot.Presentation.DebugApi.IClusterMasterControl?>? master = null,
+            Func<bool>? inReview = null, Func<int, Hrot.UI.Common.Panels.IDebriefController?>? debriefOf = null)
+        {
+            var verifyWorld = new EditorVerifyWorld(world, new Hrot.UI.Common.Map3D.Director.WorldUnits(world), behaviourName, () => service, trainingSlot, resetSeats, master, inReview, debriefOf);
+            var driver = new LiveVerifyDriver(verifyWorld, () => service.SimTimeNow, LoadChecksFromSource);
+            service.LiveVerify = driver;
+            return driver;
+        }
+
+        /// <summary>A scenario's checks.json from the source tree (the lookup the cluster tier uses).</summary>
+        public static (ScenarioChecks? Checks, IReadOnlyList<string> Problems) LoadChecksFromSource(string scenario)
+        {
+            var problems = new List<string>();
+            var root = Hrot.ScenarioEditor.Services.CuratedScenarios.TryFindSourceScenariosDirectory();
+            if (root is null) return (null, new[] { "no source scenarios directory found" });
+            var folder = Fdp.Toolkit.Orchestration.ScenarioFolderIndex.Enumerate(root).FirstOrDefault(f => string.Equals(f.Name, scenario, StringComparison.Ordinal));
+            var path = folder.Directory is null ? null : System.IO.Path.Combine(folder.Directory, ChecksJson.FileName);
+            if (path is null || !System.IO.File.Exists(path)) return (null, new[] { $"no {ChecksJson.FileName} for '{scenario}'" });
+            var checks = ChecksJson.Parse((JsonObject)JsonNode.Parse(System.IO.File.ReadAllText(path))!, scenario, problems);
+            return problems.Count > 0 ? (null, problems) : (checks, problems);
+        }
+
         public bool Running => _state == "running";
 
         /// <summary>Begins the run of <paramref name="scenario"/>'s checks at the node's sim time; null when started, else why not.</summary>

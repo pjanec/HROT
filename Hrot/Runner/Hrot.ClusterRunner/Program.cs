@@ -409,6 +409,7 @@ class Program
         Hrot.Editor.DebugApi.MainThreadJobQueue? clusterApiQueue = null;
         Hrot.Editor.DebugApi.DebugApiHost?       clusterApiHost  = null;
         Hrot.Editor.DebugApi.DebugApiService?    clusterApiService = null;
+        Hrot.Editor.Director.LiveVerifyDriver?   liveVerify = null;   // ⭐ CE-3525 — /verify/live on the brain node; ticked where the API's jobs drain
         Hrot.ClusterRunner.StartupScenarioLoad?  startupLoad = null;   // ⭐ CE-3354 ⑥
         try
         {
@@ -566,6 +567,11 @@ class Program
                     training: () => trainingStationGetter()?.Host,
                     trainingSeats: () => trainingStationGetter()?.Seats);
                 clusterApiHost.AttachService(clusterApiService);
+                // ⭐ CE-3525 (DESIGN_Scenario_Regression §11.6) — the live verify driver, from the ONE entry point the editor uses too: a CGF brain judges a scenario's checks.json over its live world
+                //   while the muscle runs in another process. ⛔ The service is HELD here, so the driver is passed (the silent-default rule). Ticked below, where the API's jobs drain.
+                liveVerify = Hrot.Editor.Director.LiveVerifyDriver.Attach(clusterApiService, () => clusterApiService.ScriptedWorldNow,
+                    hash => behaviorRegistryGetter() is { } reg && reg.TryGetName(hash, out var behaviourName) ? behaviourName : null,
+                    resetSeats: () => trainingStationGetter()?.Seats?.Reset());
                 // ⭐ CE-1303 P3 — /director/* on the host that has a director (the Replay Browser's; the editor attaches its own host)
                 if (ClusterDebugApiComposition.Director(subsystems) is { } directorPack) clusterApiHost.AttachDirector(directorPack);
                 clusterApiHost.Start();
@@ -706,7 +712,7 @@ class Program
                 if (simWorker)
                 {
                     if (clusterApiQueue is not null) clusterApiQueue.UiQueue = clusterUiQueue = new Hrot.Editor.DebugApi.MainThreadJobQueue();
-                    orchestrator.StartSimWorker(() => { startupLoad?.Tick(); clusterApiQueue?.DrainAll(); });
+                    orchestrator.StartSimWorker(() => { startupLoad?.Tick(); clusterApiQueue?.DrainAll(); liveVerify?.Tick(); });
                 }
 
                 while (true)
@@ -718,7 +724,7 @@ class Program
                     if (clusterApiQueue is not null)
                     {
                         if (clusterUiQueue is not null) clusterUiQueue.DrainAll();   // N-13 — the sim-side routes drain on the sim worker
-                        else clusterApiQueue.DrainAll();
+                        else { clusterApiQueue.DrainAll(); liveVerify?.Tick(); }   // ⭐ CE-3525 — a live verify run's frame, on the thread the API's routes ran on
                         Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.ClearCaptured();
                     }
 
@@ -842,6 +848,7 @@ class Program
                     startupLoad?.Tick();   // ⭐ CE-3354 ⑥
                     if (clusterApiQueue is null) return;
                     clusterApiQueue.DrainAll();
+                    liveVerify?.Tick();   // ⭐ CE-3525
                     Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.ClearCaptured();
                 });
             }
