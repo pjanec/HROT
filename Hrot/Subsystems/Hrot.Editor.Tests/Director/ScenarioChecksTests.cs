@@ -1674,6 +1674,30 @@ public sealed class ScenarioChecksTests
         Assert.Null(Read("flow(2).debrief.state")); Assert.Null(Read("flow(1).debrief.state", has: false));   // another station / no controller
     }
 
+    /// <summary>⭐ CE-4817 E9-5 — the <c>flow(n).debrief.figure(i).*</c> paths (the ENGAGEMENT debrief) parse and read the controller's figure rows: name · noShoot · outcome · rounds · hits · marks · markError (null until drawn); 1-based; null out of range / for a controller with no figures.
+    /// 🔴 Red-proof (compiles): <c>outcome</c> read from the name ⇒ the outcome row goes red.</summary>
+    [Fact]
+    public void E9_TheEngagementFigureCue_ParsesItsPaths_AndReadsTheFigures()
+    {
+        Assert.All(new[] { "flow(1).debrief.figure(1).name", "flow(1).debrief.figure(2).noShoot", "flow(1).debrief.figure(1).outcome", "flow(1).debrief.figure(1).rounds", "flow(1).debrief.figure(1).hits", "flow(1).debrief.figure(1).marks", "flow(1).debrief.figure(1).markError" },
+            path => Assert.True(Hrot.Editor.Director.TrainingPath.Parse(path).Ok, path));
+        Assert.All(new[] { "flow(1).debrief.figure.name", "flow(1).debrief.figure(1).state", "flow(1).debrief.figure(a).name" }, path => Assert.False(Hrot.Editor.Director.TrainingPath.Parse(path).Ok, path));
+        var c = new FigureController();
+        object? Read(string path) => Hrot.Editor.Director.TrainingPath.Read(null!, new Hrot.Editor.Director.TrainingAnswers(), Hrot.Editor.Director.TrainingPath.Parse(path), null, false, n => n == 1 ? c : null)?.GetValue<object>();
+        Assert.Equal("Enemy 1", Read("flow(1).debrief.figure(1).name")); Assert.Equal(true, Read("flow(1).debrief.figure(2).noShoot")); Assert.Equal("down", Read("flow(1).debrief.figure(1).outcome"));
+        Assert.Equal(4, Read("flow(1).debrief.figure(1).rounds")); Assert.Equal(2, Read("flow(1).debrief.figure(1).hits")); Assert.Equal(2, Read("flow(1).debrief.figure(1).marks"));
+        Assert.Equal(0.75, Read("flow(1).debrief.figure(1).markError")); Assert.Null(Read("flow(1).debrief.figure(2).markError"));   // not drawn yet
+        Assert.Null(Read("flow(1).debrief.figure(3).name")); Assert.Null(Read("flow(1).debrief.figure(0).name"));
+        Assert.Null(Hrot.Editor.Director.TrainingPath.Read(null!, new Hrot.Editor.Director.TrainingAnswers(), Hrot.Editor.Director.TrainingPath.Parse("flow(1).debrief.figure(1).name"), null, false, n => new SummaryController())?.GetValue<object>());   // marksmanship: no figures
+    }
+
+    private sealed class FigureController : Hrot.UI.Common.Panels.IDebriefController
+    {
+        public string Kind => "engagement"; public bool ShowsHits => true; public void Begin(Hrot.UI.Common.Panels.DebriefRun run) { } public void Draw(System.Numerics.Vector2 size) { } public double? TakeReplay() => null;
+        public Hrot.UI.Common.Panels.DebriefSummary Summary() => new Hrot.UI.Common.Panels.DebriefSummary("overview", System.Array.Empty<Hrot.UI.Common.Panels.DebriefTargetSummary>(), 6, 2, 0)
+        { Figures = new[] { new Hrot.UI.Common.Panels.DebriefFigureSummary("Enemy 1", false, "down", 4, 2, 2, 0.75f), new Hrot.UI.Common.Panels.DebriefFigureSummary("Civilian", true, "unhurt", 2, 0, 0) } };
+    }
+
     /// <summary>⭐ U-3 — the <c>gizmo</c> cue: <c>path</c> is a debug layer (a <c>DebugTraceLayers</c> name or number) with an optional primitive shape, <c>count</c> is [op, n], <c>inReview</c> a bool; every malformed form is a named problem.
     /// 🔴 Red-proof (compiles): <c>GizmoCue.TryParse</c> accepting any layer name ⇒ the "no such layer" row goes red.</summary>
     [Fact]

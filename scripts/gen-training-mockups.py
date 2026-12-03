@@ -453,6 +453,7 @@ def figure(cx, top, k, hits=(), view="front", dim=False):
     parts = {5: (0, 1.62, 0.22, 0.24), 4: (0, 1.24, 0.40, 0.50), 6: (-0.26, 1.30, 0.10, 0.30), 8: (0.26, 1.30, 0.10, 0.30),
              7: (-0.27, 1.00, 0.09, 0.28), 9: (0.27, 1.00, 0.09, 0.28), 0: (-0.10, 0.70, 0.16, 0.46), 2: (0.10, 0.70, 0.16, 0.46),
              1: (-0.10, 0.25, 0.13, 0.44), 3: (0.10, 0.25, 0.13, 0.44)}
+    parts = {k_: (-v[0],) + v[1:] for k_, v in parts.items()}   # ⭐ CE-4817 review: facing him, his LEFT (parts 0, 1, 6, 7) is on the viewer's RIGHT
     fill = "#3A4450" if not dim else "#2A2E34"
     if view == "back": parts = {k_: (-v[0],) + v[1:] for k_, v in parts.items()}   # seen from behind: his right is on the viewer's right
     for pid, (x, z, w, h) in parts.items():

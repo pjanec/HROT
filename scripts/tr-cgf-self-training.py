@@ -329,14 +329,15 @@ def owner_of(d): return find_key(d, ("primaryOwnerId", "ownerNodeId"))
 
 
 def kin_owner(d):
-    """The owner of the kinematics (position / motion) descriptor out of GET /entities/{id}/ownership; else the primary owner."""
+    """The owner of the man's KINEMATICS out of GET /entities/{id}/ownership: the `dtWorldPos` descriptor (descriptorTypeId 2,
+    Hrot.Network.NED/AllDescriptors.cs:10) — its ownerNodeId, else this node's id when ownedByThisNode. ⛔ Never primaryOwnerId:
+    that is the master descriptor's owner, the creator (the brain) by design (backend NOTE, 2026-12-03)."""
     if not isinstance(d, dict): return None
     for de in d.get("descriptors", []) or []:
-        name = json.dumps(de).lower()
-        if "transform" in name or "kinematic" in name or "position" in name:
-            o = de.get("ownerNodeId")
-            if o is not None: return o
-    return d.get("primaryOwnerId")
+        if de.get("descriptorTypeId") == 2:
+            if de.get("ownerNodeId") is not None: return de["ownerNodeId"]
+            if de.get("ownedByThisNode"): return d.get("localNodeId")
+    return None
 
 
 def main():
