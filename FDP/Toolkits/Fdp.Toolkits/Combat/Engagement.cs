@@ -65,19 +65,23 @@ namespace Fdp.Toolkit.Combat
 
         /// <summary>
         /// ⭐ EF-6 — the figures of the course run at <paramref name="site"/> (0 = every figure but <paramref name="except"/>, the shooter), written into <paramref name="into"/> (cleared first; the caller keeps ONE buffer,
-        /// so the steady state allocates nothing). Returns the count. Everything that asks "who is on this lane" — <c>ClosestFigure</c>, the engagement indicators, the debrief — asks here.
+        /// so the steady state allocates nothing). Returns the count. ⭐ E-2: <paramref name="includeDown"/> lists the men who are down too (the indicators count an enemy after he fell). Everything that asks "who is on this lane" — <c>ClosestFigure</c>, the engagement indicators, the debrief — asks here.
         /// </summary>
-        public static int Figures(EntityRepository world, int site, Entity except, List<Entity> into)
+        public static int Figures(EntityRepository world, int site, Entity except, List<Entity> into, bool includeDown = false)
         {
             into.Clear();
             if (!world.IsComponentTypeRegistered<global::CarKinem.Core.VehicleParams>()) return 0;
-            foreach (var e in world.Query().With<global::CarKinem.Core.VehicleParams>().With<SimTransform>().Build())
+            if (!ReferenceEquals(world, t_world) || t_query is null) { t_world = world; t_query = world.Query().With<global::CarKinem.Core.VehicleParams>().With<SimTransform>().Build(); }   // ⭐ E-2 — one cached query per thread: the per-tick readers allocate nothing
+            foreach (var e in t_query)
             {
-                if (e == except || !OfSite(world, e, site) || !IsFigure(world, e)) continue;
+                if (e == except || !OfSite(world, e, site) || !(includeDown ? IsMan(world, e) : IsFigure(world, e))) continue;
                 into.Add(e);
             }
             return into.Count;
         }
+
+        [ThreadStatic] private static EntityRepository? t_world;
+        [ThreadStatic] private static EntityQuery? t_query;
 
         /// <summary>
         /// ⭐ EF-7 — a NO-SHOOT figure: a civilian (<c>CivilianState</c>, or a person of the <c>Civilian</c> class). The ONE predicate: <c>CivilianFearSystem</c>'s "afraid kind" and the engagement's no-shoot hits both ask it,

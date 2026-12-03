@@ -401,6 +401,15 @@ namespace Hrot.Map.Definitions.Behavior
         public const string Hits = "Hits";
         /// <summary>⭐ P-6 (CE-4813, marksmanship §21) — a MEASURE: the mean steadiness (mil, the rifle device's aim spread over the last second at each shot) of the subject's men's CLOSED shot records, optionally on one face and in one stance. LOWER is better.</summary>
         public const string Steadiness = "Steadiness";
+        /// <summary>⭐ E-2 (CE-4809, marksmanship §23 EE-3) — the ENGAGEMENT indicators: MEASURES over the shot records at FIGURES (<c>AimedShot</c> with a man as <c>Target</c>), the lane's figures (<c>Engagement.Figures</c>) and when each was first seen (<c>FigureExposure</c>).
+        /// <c>HitsPerEnemy</c> (mean), <c>FirstRoundHitRatio</c>, <c>TimeToFirstHit</c> (mean over the enemies hit), <c>RoundsPerDown</c> (mean over the enemies that fell), <c>TorsoHeadShare</c>, <c>NoShootHits</c> (a count; required, target 0), <c>ExposureTime</c> (mean).</summary>
+        public const string HitsPerEnemy = "HitsPerEnemy";
+        public const string FirstRoundHitRatio = "FirstRoundHitRatio";
+        public const string TimeToFirstHit = "TimeToFirstHit";
+        public const string RoundsPerDown = "RoundsPerDown";
+        public const string TorsoHeadShare = "TorsoHeadShare";
+        public const string NoShootHits = "NoShootHits";
+        public const string ExposureTime = "ExposureTime";
         public const string ReportLatency = "ReportLatency";
         public const string TimeTo = "TimeTo";
         public const string Sample = "Sample";

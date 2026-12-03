@@ -1040,6 +1040,10 @@ namespace Fdp.Core
         /// (<c>ComponentIdCatalogueTests</c>, `2026-12-03`) listed it free; its only other user is a <c>Fdp.ModuleHost.Tests</c> engine fixture (<c>DynCompGamma</c>, <c>DynamicModuleTests</c>), a project that registers no production component.</summary>
         public const int FigureScoring = 106;
 
+        /// <summary><c>FigureExposure</c> — E-2 (CE-4809; marksmanship §23 EE-1): when the lane's trainee first SAW a figure (stamped once; recorded, never saved into a scenario). ⚠ 105: free in the catalogue test (`2026-12-03`); its only other user is the engine fixture
+        /// <c>DynCompBeta</c> (<c>Fdp.ModuleHost.Tests</c>, which registers no production component).</summary>
+        public const int FigureExposure = 105;
+
         /// <summary><c>TargetMechanism</c> — B-4 (CE-4802; marksmanship §17): a pop-up target's AUTHORED schedule and state (Up, Exposure, UpSince, Rise[8], Hold[8]). ⚠ 12: the catalogue test prints 9 … 19 free; its only other user is a <c>Fdp.Core.Tests</c> fixture (<c>FlightRecorderSchemaTests</c>) that never loads the combat code.</summary>
         public const int TargetMechanism = 12;
 
