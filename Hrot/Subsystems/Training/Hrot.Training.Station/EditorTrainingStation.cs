@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 using Hrot.Training.Contracts;
 using Hrot.UI.Common.Panels;
 
-namespace Hrot.Editor.Director
+namespace Hrot.Training.Station
 {
     /// <summary>
     /// ⭐ 📄 docs/designs/training/DESIGN_Trainee_Training_And_Assessment.md §19a (SS-1…SS-6) — the editor's adapter of <see cref="ITrainingStation"/> over the <see cref="TrainingFlow"/> of seat <c>n</c> of

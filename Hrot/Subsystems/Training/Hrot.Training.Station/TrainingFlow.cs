@@ -16,7 +16,7 @@ using Hrot.Training.Contracts;
 using Hrot.Training.Hosting;
 using Hrot.UI.Common.Rules;
 
-namespace Hrot.Editor.Director
+namespace Hrot.Training.Station
 {
     /// <summary>⭐ CE-4726b (📄 docs/designs/training/DESIGN_Training_Data_And_Rules.md §33 FL-1) — where a station's training flow stands.</summary>
     public enum TrainingFlowState { Idle, Choosing, Briefing, Loading, WaitingLive, Spawning, Running, Debriefing, Saving, Unloading,

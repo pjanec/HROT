@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Fdp.Core;
 using Hrot.Gameplay;
 
-namespace Hrot.Editor.Director
+namespace Hrot.Training.Station
 {
     /// <summary>
     /// ⭐ CE-4726a (📄 docs/designs/training/DESIGN_Training_Data_And_Rules.md §32 SE-2 / SE-4) — the editor's TRAINING SEATS: one <see cref="LocalSeat"/> per training station <c>n</c> (1…), the
