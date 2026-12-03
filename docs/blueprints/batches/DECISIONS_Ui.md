@@ -108,7 +108,7 @@ alone fixes nothing.
 
 ## CE-4815 (RV-2) — on a cluster with SEVERAL CGF brain nodes, which one may host the self-training station? *(asked 2026-12-02)*
 
-**OPEN — building on lean A (reversible).** Context: R-4310 puts self-training on a CGF brain node with its UI. A trainee seat talks to its node's in-process deploy server; only ONE CGF is the cluster's ELECTED deploy server (the lowest node id with the feature on). On a non-elected CGF the seat would wait forever (measured: `LocalSeat.cs:29-33`, `DeployProcessorSystem.cs:188`).
+**DECIDED `2026-12-03` (user): A — the station runs only on the ELECTED brain node** (R-1060). 🔒 User: *"Your lean is fine."* Already built that way (CE-4815 C-2b); nothing to change. Context: R-4310 puts self-training on a CGF brain node with its UI. A trainee seat talks to its node's in-process deploy server; only ONE CGF is the cluster's ELECTED deploy server (the lowest node id with the feature on). On a non-elected CGF the seat would wait forever (measured: `LocalSeat.cs:29-33`, `DeployProcessorSystem.cs:188`).
 
 - **A (lean):** the station runs only on the ELECTED brain node; elsewhere `Self-training…` is greyed with the reason. Cheap, honest, and enough for R-4310's "brain separate from muscle" (one brain).
 - **B:** any brain node, with the seat reaching the elected server over DDS like a Player (needs the DDS self-delivery measured, the station binding carried to the elected gate, and the "server exists" signal real).
