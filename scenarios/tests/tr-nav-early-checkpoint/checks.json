@@ -69,6 +69,24 @@
       "after": "start"
     },
     {
+      "name": "Checkpoints never counts fewer than 3 children",
+      "never": {
+        "on": "training",
+        "path": "rule(Checkpoints).need",
+        "op": "<",
+        "value": 3
+      },
+      "after": "start"
+    },
+    {
+      "name": "Checkpoints counts its 3 children",
+      "on": "training",
+      "path": "rule(Checkpoints).need",
+      "op": "==",
+      "value": 3,
+      "after": "start"
+    },
+    {
       "name": "the flow's verdict is never Go",
       "never": {
         "on": "training",
