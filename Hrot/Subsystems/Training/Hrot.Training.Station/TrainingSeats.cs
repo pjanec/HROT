@@ -72,6 +72,13 @@ namespace Hrot.Training.Station
         /// <summary>The flow of station <paramref name="n"/> if it exists.</summary>
         public TrainingFlow? ExistingFlow(int n) => _flows.TryGetValue(n, out var f) ? f : null;
 
+        /// <summary>⭐ CE-4794 — after an accepted check-in at <paramref name="stationsJsonId"/>, every flow listening there settles its long poll (<see cref="TrainingFlow.SettleCheckInWait"/>).</summary>
+        public void SettleCheckInWaits(string stationsJsonId, int timeoutMs = 2000)
+        {
+            foreach (var f in _flows.Values)
+                if (string.Equals(f.Station, stationsJsonId, StringComparison.Ordinal)) f.SettleCheckInWait(timeoutMs);
+        }
+
         /// <summary>The seat of station <paramref name="n"/> if it exists.</summary>
         public LocalSeat? Existing(int n) => _seats.TryGetValue(n, out var s) ? s : null;
 

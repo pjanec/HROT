@@ -107,7 +107,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     [Fdp.Core.NotState("injected training service and station map (CE-4732)")]
     private readonly TrainingGate? _training;
     /// <summary>⭐ CE-4732 — a trainee request waiting for the service to confirm its check-in (TST-8).</summary>
-    private sealed class Validation { public DeployRequestTopic Request; public Task<Hrot.Training.Contracts.Result<Hrot.Training.Contracts.CheckInInfo>> Task = null!; }
+    private sealed class Validation { public DeployRequestTopic Request; public Task<Hrot.Training.Contracts.Result<Hrot.Training.Contracts.CheckInInfo>> Task = null!; public long Frame; }   // ⭐ CE-4794 — Frame: when it was asked (StepLanding)
     [Fdp.Core.SessionState("the deploy server's training ledger: check-ins being validated by the service; cleaned when a station leaves and at a world load")]
     private readonly List<Validation> _validating = new();
     [Fdp.Core.SessionState("the deploy server's training ledger: every trainee request (station, RequestId) and its answer, so a retry repeats it (TST-7); cleaned when a station leaves")]
@@ -535,7 +535,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         if (_checkIns.TryGetValue(r.CheckIn, out var known) && known.Station == r.StationNodeId && known.Trainee == r.Trainee) { SpawnTrainee(repo, r); return; }
         string? station = _training!.StationIdOf(r.StationNodeId);
         if (station is null) { Answer(r, false, NoCheckIn + ": this station is not a training station", 0, r.UnitNetId); return; }
-        _validating.Add(new Validation { Request = r, Task = service.ValidateCheckInAsync(r.CheckIn, station) });
+        _validating.Add(new Validation { Request = r, Task = service.ValidateCheckInAsync(r.CheckIn, station), Frame = Fdp.Core.Jobs.StepLanding.FrameOf(repo) });
     }
 
     /// <summary>⭐ CE-4732 — each tick: the service's answers that arrived (never waited on — a check-in is IO, §12 A-2).</summary>
@@ -544,7 +544,8 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         for (int i = _validating.Count - 1; i >= 0; i--)
         {
             var v = _validating[i];
-            if (!v.Task.IsCompleted) continue;
+            // ⭐ CE-4794 (Time Architecture §17.y.1) — in Deterministic mode the answer lands by the next step, waited for there: the step he spawns at is the sim's
+            if (!Fdp.Core.Jobs.StepLanding.MayLand(v.Task, v.Frame, repo)) continue;
             _validating.RemoveAt(i);
             var r = v.Request;
             if (!v.Task.IsCompletedSuccessfully) { Answer(r, false, NoCheckIn + ": the training service failed", 0, r.UnitNetId); continue; }
