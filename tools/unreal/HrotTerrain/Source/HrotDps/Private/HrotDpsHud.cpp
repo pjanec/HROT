@@ -271,6 +271,7 @@ namespace
 				V ? *FString::Printf(TEXT("  %s  x%.0f"), SensorWord(V->Sensor), V->Magnification) : TEXT("  (waiting for its view)")), Yellow });
 		}
 		L.Add({ FString::Printf(TEXT("AIM %s%s   unit %d   Esc: let go"), *St->FireMode(), Cam->IsZooming() ? TEXT("  ZOOM") : TEXT(""), Cam->PlayedId()), Grey });
+		if (!St->TrainingLine().IsEmpty()) L.Add({ St->TrainingLine(), Yellow });   // CE-11089: a trainee seat
 		P.Lines(L, 16.f, H - 16.f);
 	}
 
@@ -374,7 +375,12 @@ static void DrawBody(UCanvas* Canvas, AHrotDpsCamera* Cam, APlayerController* PC
 		L.Add({ Line + TEXT("   Esc: cancel"), Yellow });
 	}
 	if (!Cam->NoticeLine().IsEmpty()) L.Add({ Cam->NoticeLine(), Yellow });
-	if (St && !Cam->PendingPossess())   // the playable units HROT offers this station (PlayerSlot.Offers) - a number possesses one
+	if (St && St->IsTraineeSeat())   // CE-11089 (DD-039): a trainee seat follows HROT's training flow - he does not choose a unit; a refusal is the slot's reason
+	{
+		L.Add({ St->TrainingLine(), Yellow });
+		if (!St->SlotReason().IsEmpty()) L.Add({ St->SlotReason(), Grey });
+	}
+	else if (St && !Cam->PendingPossess())   // the playable units HROT offers this station (PlayerSlot.Offers) - a number possesses one
 	{
 		const TArray<int32> Ids = St->OfferIds();
 		if (Ids.Num() == 0) L.Add({ St->SlotState() == TEXT("(no slot)") ? TEXT("No player slot from the station yet") : TEXT("No playable units offered to this station"), Grey });

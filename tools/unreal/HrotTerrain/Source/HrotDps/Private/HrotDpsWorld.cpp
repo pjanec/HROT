@@ -3,6 +3,7 @@
 #include "ProfilingDebugging/CsvProfiler.h"
 #include "HrotDpsStation.h"
 #include "HrotDpsThermal.h"
+#include "HrotDpsTargets.h"
 #include "HrotDpsTrafficKit.h"
 #include "HrotDpsNative.h"
 #include "HrotDpsSubsystem.h"
@@ -365,6 +366,7 @@ bool UHrotDpsWorld::Start(int32 Domain, const FString& Partition)
 	// U-18m — the player station's readers on this fresh client (the old client's went with it)
 	if (UHrotDpsStation* St = UHrotDpsStation::Get(this)) St->Reconnect();
 	if (UHrotDpsThermal* Th = UHrotDpsThermal::Get(this)) Th->Reconnect();   // CE-11084
+	if (UHrotDpsTargets* Tg = UHrotDpsTargets::Get(this)) Tg->Reconnect();   // CE-11089
 	UE_LOG(LogHrotDpsWorld, Display, TEXT("DPS world: joined domain %d partition '%s'"), Domain, *Partition);
 	return true;
 }
@@ -1185,6 +1187,9 @@ void UHrotDpsWorld::OnTkbType(const FHrotDpsSample& S)
 		TEXT("mortar"), TEXT("grenade"), TEXT("bomb"), TEXT("rocket"), TEXT("howitzer"), TEXT("sam") };
 	TArray<FString> Mounts;
 	const TSharedPtr<FJsonValue> Ds = Field(Root, TEXT("descriptors"));
+	// CE-11089 (DD-039): a shooting-range target's face (ScoringFaceDto / ArcheryTargetDto) - its entities, waiting as "domain Other", are drawn now
+	if (UHrotDpsTargets* Tg = UHrotDpsTargets::Get(this); Tg && Ds.IsValid() && Ds->Type == EJson::Array && Tg->OnType(D.TypeId, Ds->AsArray()))
+		for (TPair<int32, FEnt>& It : Ents) if (It.Value.TypeId == D.TypeId && !It.Value.Actor.IsValid()) SpawnIfReady(It.Key, It.Value);
 	if (Ds.IsValid() && Ds->Type == EJson::Array)
 		for (const TSharedPtr<FJsonValue>& V : Ds->AsArray())
 		{
@@ -1537,6 +1542,18 @@ void UHrotDpsWorld::SpawnIfReady(int32 Id, FEnt& E)
 		ApplyObstacleDamage(E);
 		return;
 	}
+	if (E.Domain == SimNetGateway_Protocol_DdsPlayer_DomainOther)   // CE-11089: a shooting-range target (DIS 5, a cultural feature) with a face in its type record
+		if (UHrotDpsTargets* Tg = UHrotDpsTargets::Get(this); Tg && Tg->HasFace(E.TypeId))
+		{
+			AActor* A = Tg->Spawn(Id, E.TypeId, HrotDpsMotion::ToUnreal(E.Shown, OriginCm));
+			if (!A) return;
+#if WITH_EDITOR
+			A->SetActorLabel(FString::Printf(TEXT("DPS_%d_%s"), Id, *E.Name));
+#endif
+			E.Actor = A; E.DrawnAs = TEXT("target face");
+			++Spawned;
+			return;
+		}
 	if (E.Domain == SimNetGateway_Protocol_DdsPlayer_DomainOther) { if (E.DrawnAs.IsEmpty()) Count(TEXT("not drawn: domain Other")); E.DrawnAs = TEXT("not drawn: domain Other"); return; }
 	if (E.Domain == SimNetGateway_Protocol_DdsPlayer_DomainMunition && !E.bRound) { E.DrawnAs = TEXT("(waiting for its Round)"); return; }
 	// CE-12006 (measured, Stechovice flight 2026-11-24): a person's construction script dresses him (SetCharacterDefinition + SetGroomBinding,
