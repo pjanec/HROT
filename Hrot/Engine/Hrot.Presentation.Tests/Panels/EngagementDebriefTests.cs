@@ -86,6 +86,7 @@ public sealed class EngagementDebriefTests
         c.SeekRow(0); Assert.Null(c.TakeReplay());                                 // a row needs the Figure view
         c.OpenFigure(1); Assert.Equal(EngagementDebriefController.View.Figure, c.State); Assert.Equal("figure", c.Summary().State);
         c.SeekRow(1); Assert.Equal(113.9 - 2.0, c.TakeReplay());                   // the MISS row too: its FiredAt − 2 s
+        Assert.Equal(EngagementDebriefController.View.Figure, c.State); Assert.Equal(1, c.FigureIndex);   // ⭐ D-2: asking for the review leaves the opened card as it was — the station keeps THIS controller through the review (TheTrainingFlowTests' same-instance rail), so Back lands here
         Assert.Equal(113.9, c.Summary().SeekShotAt);
         c.SeekRow(3); Assert.Equal(115.0 - 2.0, c.TakeReplay());
         c.WatchFromExposure(); Assert.Equal(110.0, c.TakeReplay());                // his ExposedAt
