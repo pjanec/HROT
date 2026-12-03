@@ -107,6 +107,18 @@ namespace HrotThermal
 		return FMath::Clamp(Heat, 0.f, 1.f);
 	}
 
+	float GearHeat(const FModel& M, const FType& T, const FDrivers& D, float Speed, double Now)
+	{
+		if (!IsEngine(D.SourceState)) return 0.f;
+		const float Ref = T.ReferenceSpeed > 0.f ? T.ReferenceSpeed : float(M.FallbackReferenceSpeed);
+		const float Load = FMath::Clamp(Speed / Ref, 0.f, 1.f);
+		const double WarmRate = T.WarmRatePerSecond > 0.f ? double(T.WarmRatePerSecond) : M.FallbackWarmRate;
+		const double CoolRate = T.CoolRatePerSecond > 0.f ? double(T.CoolRatePerSecond) : M.FallbackCoolRate;
+		const double Motion = Now - D.MotionSince;
+		const float G = D.SourceState == SrcRunning ? Load * WarmF(Motion, WarmRate) : CoolF(Motion, CoolRate);
+		return FMath::Clamp(G, 0.f, 1.f);
+	}
+
 	float BarrelAt(const FMount& B, double Now)
 	{
 		const double Dt = Now - B.LastShotAt;
@@ -127,13 +139,17 @@ namespace HrotThermal
 		const float SurfaceC = T.bHasPowerPlant ? S.HullC() : S.AirC;
 		const float Heat = SourceHeat(M, T, D, LoadSpeed(M, T, D, Speed), Now);
 		FUnitC U;
-		if (T.bHasPowerPlant) { U.Body = SurfaceC; U.HotEnd = SurfaceC + Heat * float(M.EngineRiseK); }
+		if (T.bHasPowerPlant)
+		{
+			U.Body = SurfaceC; U.HotEnd = SurfaceC + Heat * float(M.EngineRiseK);
+			U.Gear = SurfaceC + GearHeat(M, T, D, LoadSpeed(M, T, D, Speed), Now) * float(M.GearRiseK); U.Skin = U.Body;
+		}
 		else if (!FMath::IsNaN(D.DiedAt))
 		{
 			const float K = float(FMath::Exp(-(Now - D.DiedAt) * M.CorpseCoolPerSecond));
-			U.Body = SurfaceC + (float(M.CoreC) - SurfaceC) * K; U.HotEnd = U.Body;
+			U.Body = SurfaceC + (float(M.CoreC) - SurfaceC) * K; U.HotEnd = U.Gear = U.Skin = U.Body;
 		}
-		else { U.Body = float(M.ClothingC) + Heat * float(M.BodyRiseK); U.HotEnd = U.Body; }
+		else { U.Body = float(M.ClothingC) + Heat * float(M.BodyRiseK); U.HotEnd = U.Gear = U.Body; U.Skin = float(M.ExposedSkinC) + Heat * float(M.BodyRiseK); }
 		float B = 0.f; for (const FMount& Mt : D.Mount) B = FMath::Max(B, BarrelAt(Mt, Now));
 		U.Barrel = U.Body + FMath::Clamp(B, 0.f, 1.f) * float(M.BarrelRiseK);
 		const float F01 = Fire(FireSpots, Now);
@@ -141,6 +157,7 @@ namespace HrotThermal
 		{
 			const float Fc = float(M.FireC) * FMath::Min(F01, 1.f);
 			U.Body = FMath::Max(U.Body, Fc); U.HotEnd = FMath::Max(U.HotEnd, Fc); U.Barrel = FMath::Max(U.Barrel, Fc);
+			U.Gear = FMath::Max(U.Gear, Fc); U.Skin = FMath::Max(U.Skin, Fc);
 		}
 		return U;
 	}

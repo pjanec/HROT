@@ -9,6 +9,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "HrotThermal.h"
+#include "HrotDpsThermal.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -52,6 +53,7 @@ namespace HrotThermalRail
 #define HROT_THERMAL_READ(N) M.N = Num(J, TEXT(#N));
 		HROT_THERMAL_CONSTANTS(HROT_THERMAL_READ)
 #undef HROT_THERMAL_READ
+		M.Extensions = uint32(Num(J, TEXT("Extensions")));
 		for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(TEXT("Classes")))
 		{
 			const FObj C = V->AsObject();
@@ -147,6 +149,8 @@ bool FHrotThermalTest::RunTest(const FString&)
 		Expect(Name + TEXT(" body"), U.Body, Num(E, TEXT("BodyC")));
 		Expect(Name + TEXT(" hot end"), U.HotEnd, Num(E, TEXT("HotEndC")));
 		Expect(Name + TEXT(" barrel"), U.Barrel, Num(E, TEXT("BarrelC")));
+		Expect(Name + TEXT(" gear"), U.Gear, Num(E, TEXT("GearC")));
+		Expect(Name + TEXT(" skin"), U.Skin, Num(E, TEXT("SkinC")));
 	}
 
 	// 3. ground marks of every kind and power class, calm, wind and rain (the K a mark reads; warmth x 10 so its 0..1 is checked as tightly)
@@ -165,6 +169,18 @@ bool FHrotThermalTest::RunTest(const FString&)
 
 	AddInfo(FString::Printf(TEXT("thermal vectors: %d numbers checked, %d off by more than %.2f K, the worst %.5f K"), Checked, Failed, Tol, Worst));
 	TestTrue(TEXT("every vector within tolerance"), Failed == 0 && Checked > 1000);
+	return true;
+}
+
+// gateway T-090: which kit parts are running gear - the names the probe of every vehicle kit found (2026-12-03): CitySample wheels, the packs' "_Wheels",
+// the Sherman's tracks and road wheels; never CitySample's wheel-less body, a tracker, a hull
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHrotThermalGearNamesTest, "Hrot.Dps.ThermalGearNames", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FHrotThermalGearNamesTest::RunTest(const FString&)
+{
+	for (const TCHAR* N : { TEXT("SM_Wheel_Front_L_vehCar_vehicle02"), TEXT("SM_FR_leclerc_Wheels"), TEXT("SM_BTR60_Wheels"), TEXT("SM_M4_Track_Full"), TEXT("SM_M4_Wheel_2"), TEXT("MI_Paint_Rubber_Tire") })
+		TestTrue(FString(TEXT("gear: ")) + N, UHrotDpsThermal::IsGearName(N));
+	for (const TCHAR* N : { TEXT("SM_vehCar_vehicle02_No_Wheel"), TEXT("SM_M4_Hull"), TEXT("SM_FR_leclerc_Turret"), TEXT("BP_Tracker"), TEXT("Soundtrack_01") })
+		TestFalse(FString(TEXT("not gear: ")) + N, UHrotDpsThermal::IsGearName(N));
 	return true;
 }
 

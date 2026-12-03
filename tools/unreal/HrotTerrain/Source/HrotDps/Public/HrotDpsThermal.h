@@ -57,15 +57,23 @@ private:
 	TMap<int32, HrotThermal::FDrivers> Drivers;          // by entity id
 	TMap<int32, TArray<HrotThermal::FFireSpot>> Fires;   // by holder entity id
 	int64 StartTicks = 0;
-	bool bOn = false, bTagged = false, bLoggedMissing = false;
+	bool bOn = false, bTagged = false, bLoggedMissing = false, bLoggedFigure = false;
 	int32 SavedCustomDepth = -1;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Mid;
 	TMap<TWeakObjectPtr<class UPrimitiveComponent>, uint8> Tagged;   // what we turned on (turned off again when thermal ends)
 	double LastLog = -100;
 	/** HROT's hot end: per engine unit an oriented box over the hull's front / rear third (Unreal world) at its hot-end deg C; the nearest 16 go to the shader */
-	struct FHotBox { FVector Centre = FVector::ZeroVector; FVector Axis[3]; double Half[3] = { 1, 1, 1 }; float C = 0; double Dist = 0; };
+	struct FHotBox { FVector Centre = FVector::ZeroVector; FVector Axis[3]; double Half[3] = { 1, 1, 1 }; float C = 0; uint8 Stencil = 0; double Dist = 0; };
 	TArray<FHotBox> HotBoxes;
-	int32 BarrelParts = 0;
+	int32 BarrelParts = 0, GearParts = 0, SkinParts = 0;
+	/** a merged figure's face box relative to its "head" bone (cm, the figure's yaw frame): centre offset forward / up, half extents fwd / side / up */
+	FVector FaceBox = FVector(8, 0, 5), FaceHalf = FVector(7, 8, 9);
+public:
+	/** a vehicle's running gear (wheels / tracks / tyres) by its part's mesh or material names; a figure's bare skin = its face component */
+	static bool IsGearName(const FString& Name);
+	static bool IsGearPart(const class UPrimitiveComponent* P);
+	static bool IsSkinPart(const class UPrimitiveComponent* P);
+private:
 	void TagStatic();
 	void Untag();
 	void TagUnits();
