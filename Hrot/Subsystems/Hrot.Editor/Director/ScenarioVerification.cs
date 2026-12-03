@@ -956,6 +956,8 @@ namespace Hrot.Editor.Director
             var parsed = TrainingPath.Parse(c.Path);
             if (parsed.Ok && parsed.Kind.StartsWith("episode", StringComparison.Ordinal))   // ⭐ CE-4767 (§18 ED-3) — read from the WORLD, not the training service
                 return _w.World is { } ew && Compare(EpisodeCue.Read(ew, EpisodeAction.EpisodeIdOf(_checks.Scenario, parsed.Arg1), parsed.Kind), c.Op, c.Value);
+            if (parsed.Ok && parsed.Kind.StartsWith("rule", StringComparison.Ordinal))   // ⭐ CE-4796 — a rule's status by TITLE, from the world
+                return _w.World is { } rw && Compare(RuleCue.Read(rw, parsed.Arg1, parsed.Kind), c.Op, c.Value);
             if (_w.Training is not { } host) return false;
             return parsed.Ok && Compare(TrainingPath.Read(host, TrainingAnswers, parsed, _w.TrainingSeats, _w.InReview, _w.DebriefOf), c.Op, c.Value);
         }
@@ -1910,6 +1912,8 @@ namespace Hrot.Editor.Director
                     tr.Params is null ? null : System.Text.Json.JsonDocument.Parse(tr.Params.ToJsonString()).RootElement.Clone(), tr.Mode,
                     Links: tr.Links.Count > 0 ? tr.Links.ToArray() : null);   // ⭐ CE-4737 LK-1
                 var result = host.Service.CheckInAsync(request).GetAwaiter().GetResult();
+                // ⭐ CE-4794 (Time Architecture §17.y.1) — the station's long poll learns of it through one pool hop; settle it here so the flow lands it on its next tick (a fixed frame)
+                if (result.Ok) _w.TrainingSeats?.SettleCheckInWaits(tr.Station);
                 if (a.Name != null) answers.CheckIns[a.Name] = result;
             }
             else

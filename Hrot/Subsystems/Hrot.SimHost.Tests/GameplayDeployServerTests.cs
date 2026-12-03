@@ -1048,6 +1048,28 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ CE-4792 (DESIGN_Scenario_Regression.md §10-3) — a trainee's man and the devices made with him carry identities DERIVED from his check-in (ED-2's rule),
+        /// never the creation point's random mint: the man is <c>Derive(nil, "trainee-man:&lt;check-in&gt;:1")</c>, each device <c>Derive(man, "device:&lt;i&gt;")</c> ⇒ the same
+        /// check-in gives the same identities in every run (a run after a review compares with the straight run). 🔴 Mutation: the man's EntityGuid not added ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE4792_ATraineesManAndHisDevices_CarryIdentitiesDerivedFromHisCheckIn()
+        {
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(HrotEnvironment.CreateTkb());
+            RoleEntity(300, ForceId.Friend, TkbEntityTypes.Infantry_Rifleman, "Trainee", 0);
+            Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
+            string ci = CheckIn("CZ-1", "lane-1");
+            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = Guid.NewGuid().ToString("N"), StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
+                Devices = new List<DeployDeviceWire> { new() { TkbType = TkbEntityTypes.Device_Binoculars, Replica = "B-V01", Seat = -1 }, new() { TkbType = TkbEntityTypes.Device_LaserRangefinder, Replica = "", Seat = -1 } } });
+            PumpUntil(() => _spawnCalls.Count == 3, "the man and his two devices");
+            Guid GuidOf(int call) => ((Fdp.Toolkit.Scenario.EntityGuid)_spawnCalls[call].Components.First(c => c is Fdp.Toolkit.Scenario.EntityGuid)).Value;
+            var man = Fdp.Toolkit.Scenario.EntityGuidDerivation.Derive(Guid.Empty, "trainee-man:" + ci + ":1");
+            Assert.Equal(man, GuidOf(0));
+            Assert.Equal(Fdp.Toolkit.Scenario.EntityGuidDerivation.Derive(man, "device:0"), GuidOf(1));
+            Assert.Equal(Fdp.Toolkit.Scenario.EntityGuidDerivation.Derive(man, "device:1"), GuidOf(2));
+        }
+
+        /// <summary>
         /// ⭐⭐ CE-4737 (training stations §23 LK-2) — a request whose devices NAME each other (<c>LinkTo</c> on both ends) is made in ONE batch with each end's
         /// <c>DeviceLinks</c> already naming the OTHER's pre-allocated id (never a later edit): the rangefinder's Peer0 is the binoculars' id and the binoculars' is the
         /// rangefinder's; a device with no link (−1) gets no <c>DeviceLinks</c>; a one-sided or unset name (a struct nobody filled reads 0) is no link. 🔴 Mutation: the DeviceLinks write dropped from the batch ⇒ red.

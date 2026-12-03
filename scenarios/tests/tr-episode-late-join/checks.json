@@ -2,6 +2,9 @@
   "$doc": "docs/designs/training/DESIGN_Training_Data_And_Rules.md \\u00a744 (CE-4744): the late joiner. Runs LIVE; a live run records no golden.",
   "runFor": 32,
   "live": true,
+  "review": {
+    "at": 16
+  },
   "sampleEvery": 0.01,
   "do": [
     {

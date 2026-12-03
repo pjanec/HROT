@@ -126,6 +126,8 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     private bool _reseed = true;
     [Fdp.Core.SessionState("a monotonic spawn counter: never reset, a reused number would collide")]
     private readonly Dictionary<int, int> _spawnCounter = new();
+    /// <summary>⭐ CE-4792 — how many men each check-in has been given (a death-continue deploys again under the same check-in): the man's identity key.</summary>
+    private readonly Dictionary<string, int> _checkInDeploys = new(StringComparer.Ordinal);
     [Fdp.Core.FrameScratch("person types list: cleared at 280 before each use")]
     private readonly List<long> _persons = new();   // scratch: the person TKB types present on a side
     private ISimClock? _clock;
@@ -684,13 +686,25 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         var at = new SimTransform { Position = pos, Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, rad) };
         var info = new EntityInfo { Name = new FixedString64($"{roleName} {n}"), ForceId = side };
         object[] comps;
+        // ⭐ CE-4792 (DESIGN_Scenario_Regression.md §10-3) — a TRAINEE's man, and everything made with him, carry an identity DERIVED from his check-in (ED-2's rule,
+        //   EntityGuidDerivation), never the creation point's Guid.NewGuid: the same check-in gives the same man in every run, so a run after a review compares
+        //   with the straight run. A check-in id is unique per exercise (random in production, sequential in a verify run); n = his deploys under it.
+        Guid manGuid = Guid.Empty;
+        if (trainee is { } tk)
+        {
+            string checkInKey = tk.CheckIn.ToString();
+            _checkInDeploys.TryGetValue(checkInKey, out int deploys);
+            _checkInDeploys[checkInKey] = ++deploys;
+            manGuid = Fdp.Toolkit.Scenario.EntityGuidDerivation.Derive(Guid.Empty, "trainee-man:" + checkInKey + ":" + deploys.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
         if (trainee is { } t)
         {
             // ⭐ CE-4732 (TST-4) — his TraineeOf WITH its final value, in his creation components; the site is his spawn point's (E-23)
             if (pointNetId != 0 && _map.TryGetEntity(pointNetId, out var point) && repo.HasComponent<SpawnArea>(point)) t.Site = repo.GetComponentRO<SpawnArea>(point).Site.Ref;
-            comps = cabin is null ? new object[] { info, t }
+            comps = cabin is null ? new object[] { info, t, new Fdp.Toolkit.Scenario.EntityGuid(manGuid) }
                 : new object[] { info, t, new PresetSeatIntent { HostNetworkId = vehicleNetId, Seat = (byte)seat },   // ⭐ CE-4750 — into his seat, in the same batch
-                                 new CabinPosition { Station = (StationId)r.StationNodeId } };                        // ⭐ E-67 — his station operates his seat's device without a body
+                                 new CabinPosition { Station = (StationId)r.StationNodeId },                          // ⭐ E-67 — his station operates his seat's device without a body
+                                 new Fdp.Toolkit.Scenario.EntityGuid(manGuid) };
         }
         else comps = new object[] { info };
         // ⭐ CE-4734 (TST-3, E-30) — every requested device is CHECKED before the man is made: one that cannot be equipped refuses the WHOLE request
@@ -722,7 +736,8 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         if (makeVehicle != 0)
         {
             // ⭐ CE-4750 (E-51) — the FIRST request for this cabin makes its vehicle, CabinOf with its final value; the man's seat intent names its pre-allocated id
-            int made = _spawner(makeVehicle, vehicleAt, new object[] { new EntityInfo { Name = new FixedString64(cabin + " vehicle"), ForceId = side }, new CabinOf { Cabin = new FixedString32(cabin!) } });
+            int made = _spawner(makeVehicle, vehicleAt, new object[] { new EntityInfo { Name = new FixedString64(cabin + " vehicle"), ForceId = side }, new CabinOf { Cabin = new FixedString32(cabin!) },
+                                                                       new Fdp.Toolkit.Scenario.EntityGuid(Fdp.Toolkit.Scenario.EntityGuidDerivation.Derive(manGuid, "cabin-vehicle:" + cabin)) });   // ⭐ CE-4792
             if (made == 0) { Answer(r, false, "spawning unavailable", 0, r.UnitNetId); return; }
             if (made != vehicleNetId)
             {
@@ -744,7 +759,8 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
             for (int d = 0; d < deviceCount; d++)
             {
                 var dev = devices![d];
-                var extra = new List<object>(2);
+                var extra = new List<object>(3);
+                if (manGuid != Guid.Empty) extra.Add(new Fdp.Toolkit.Scenario.EntityGuid(Fdp.Toolkit.Scenario.EntityGuidDerivation.Derive(manGuid, "device:" + d.ToString(System.Globalization.CultureInfo.InvariantCulture))));   // ⭐ CE-4792
                 if (!string.IsNullOrEmpty(dev.Replica)) extra.Add(new Fdp.Toolkit.Behavior.Devices.ReplicaOf { ReplicaId = new FixedString32(dev.Replica) });
                 if (deviceNet is not null && LinkPeers(devices!, d, out int peer0, out int peer1))   // ⭐ CE-4737 — this end's link, with the other's pre-allocated id
                     extra.Add(Fdp.Toolkit.Behavior.Devices.DeviceLinks.To(new Fdp.Toolkit.Replication.EntityRef(deviceNet[peer0]), peer1 >= 0 ? new Fdp.Toolkit.Replication.EntityRef(deviceNet[peer1]) : default));
@@ -757,7 +773,9 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
                     // ⭐ CE-3510 (training §22 RW-4, R-3122) — the replica's real WEAPON in the SAME batch: pre-allocated, boarded into his HANDS (PresetSeatIntent),
                     //   so he CONTROLS it (a carried FireWhileCarried weapon — WeaponSystems.ControllerOf). ⛔ No device → weapon link (§22.6 R-1): the device
                     //   fires whatever weapon is in his hands (his primary, WeaponSystems.PrimaryMount)
-                    Hrot.Common.EntityCreation.DeviceEquip.EquipAtSpawn(repo, unitNetId, personType, side, dev.WeaponTkbType, -1, null, at, ref used, out var weaponComps, out _);
+                    var weaponExtra = manGuid == Guid.Empty ? null
+                        : new List<object>(1) { new Fdp.Toolkit.Scenario.EntityGuid(Fdp.Toolkit.Scenario.EntityGuidDerivation.Derive(manGuid, "weapon:" + d.ToString(System.Globalization.CultureInfo.InvariantCulture))) };   // ⭐ CE-4792
+                    Hrot.Common.EntityCreation.DeviceEquip.EquipAtSpawn(repo, unitNetId, personType, side, dev.WeaponTkbType, -1, weaponExtra, at, ref used, out var weaponComps, out _);
                     (weaponIds ??= new List<int>(1)).Add(_spawner(dev.WeaponTkbType, at, weaponComps));
                 }
             }
