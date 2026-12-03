@@ -9,7 +9,7 @@ related-designs:
 -->
 # HANDOFF coordinator → backend: MARKSMANSHIP ENGAGEMENT — shooting at live figures, the simulation side (CE-4809)
 
-**Dispatched at:** the `coordinator` commit that adds this file. ⭐ Your scope is FROZEN at that sha; documents that change after it are FYI only. A later change that INVALIDATES an item ⇒ stop that item and report it (R-106).
+**Dispatched at:** `b301a1786f` on `coordinator`. ⭐ Your scope is FROZEN at that sha; documents that change after it are FYI only. A later change that INVALIDATES an item ⇒ stop that item and report it (R-106).
 
 🔒 **User, `2026-12-03`:** *"i wish you keep working on the determinism while ui and backend can together work on marksmanship engagement"*. The original ask (`2026-11-29`, §9): *"in the scenarios where the trainee is shooting at enemy soldiers … this is likely different type of scenario which requires different type of debriefing"*.
 

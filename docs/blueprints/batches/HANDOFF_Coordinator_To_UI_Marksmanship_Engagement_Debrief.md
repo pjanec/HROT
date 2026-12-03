@@ -9,7 +9,7 @@ related-designs:
 -->
 # HANDOFF coordinator → ui: MARKSMANSHIP ENGAGEMENT — the debrief cards and the seek into the review (CE-4817)
 
-**Dispatched at:** the `coordinator` commit that adds this file. ⭐ Your scope is FROZEN at that sha; documents that change after it are FYI only. A later change that INVALIDATES an item ⇒ stop that item and report it (R-106).
+**Dispatched at:** `b301a1786f` on `coordinator`. ⭐ Your scope is FROZEN at that sha; documents that change after it are FYI only. A later change that INVALIDATES an item ⇒ stop that item and report it (R-106).
 
 🔒 **User, `2026-12-03`:** *"i wish you keep working on the determinism while ui and backend can together work on marksmanship engagement"*.
 
