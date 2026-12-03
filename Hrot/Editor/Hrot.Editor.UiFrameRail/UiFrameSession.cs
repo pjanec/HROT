@@ -32,6 +32,9 @@ public sealed class UiFrameSession : IDisposable
         UiFrameHarness.OpenOrBind(width, height);
 
         Fdp.Presentation.Raylib.ImGuiRenderer.Setup(true);
+        // ⭐ CE-4814 S-3 — the PRODUCT's fonts, through the ONE loader, as the editor bakes them at startup (RaylibPresentationShell.SetupImGui: EditorFontService.Initialize at the window's DPI, user scale 1):
+        //   ImGui's built-in font is ASCII-only, so a rail's evidence frame drew "?" for any "—" or "⇒" the editor's own fonts carry.
+        new Fdp.Presentation.Fonts.EditorFontService().Initialize(dpiScale: Raylib.GetWindowScaleDPI().X, userScale: 1f);
     }
 
     /// <summary>

@@ -70,6 +70,7 @@ public sealed partial class PossessionStationTests
         //   button designates; ⛔ CE-1219's B hold is gone (D-75)
         Assert.NotNull(Find(EmbodiedKeys.ViewNext, KeyTrigger.Press, EditorKey.B));
         Assert.Equal(KeyModifiers.Shift, Find(EmbodiedKeys.ViewPrevious, KeyTrigger.Press, EditorKey.B)!.Value.Chord.Modifiers);
+        Assert.Equal(KeyModifiers.Alt, Find(EmbodiedKeys.ViewShared, KeyTrigger.Press, EditorKey.B)!.Value.Chord.Modifiers);   // ⭐ CE-4751
         // ⛔ SD-S5v (D-125) — the by-index mouse rows are retired: RMB is only the Zoom hold (through a device: LOOK), no press row on it
         Assert.DoesNotContain(Enumerable.Range(0, map.Count), i => map[i].Chord.Key == EditorKey.MouseRight && map[i].Trigger == KeyTrigger.Press && map[i].WindowKind == EmbodiedKeys.Hat);
         Assert.NotNull(Find(EmbodiedKeys.Designate, KeyTrigger.Press, EditorKey.MouseMiddle));

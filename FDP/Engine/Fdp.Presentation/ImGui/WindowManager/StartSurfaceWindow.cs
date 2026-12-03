@@ -24,7 +24,7 @@ public sealed class StartSurfaceWindow : ManagedWindow
     /// <param name="Icon">⭐ CE-3414 — a coloured glyph drawn at the button's left edge (the Recent rows' ● Live · pen Edit · ▶ AAR); null = text only.</param>
     /// <param name="CommandId">⭐ U-1 — the declared command the menu item runs (K5); the look of an ACTION (icon, short words) is keyed on it, never on the label. Null for a Recent row's button or a closure-only item.</param>
     /// <param name="IconKey">⭐ U-1 — a contributed item's own icon key (the Help ▸ About DTO's <c>status/info</c>), the look's key when there is no command.</param>
-    public sealed record StartButton(string Label, bool Enabled, Action Invoke, string? Why = null, NodeEditor.Core.Widgets.IconGlyph? Icon = null, string? CommandId = null, string? IconKey = null);
+    public sealed record StartButton(string Label, bool Enabled, Action Invoke, string? Why = null, NodeEditor.Core.Widgets.IconGlyph? Icon = null, string? CommandId = null, string? IconKey = null, Func<string?>? Tip = null);
 
     /// <summary>⭐⭐ CE-3414 (AQ108 §0 D31) — one row of the <i>Recent</i> list: the scenario's name, a sub line (<i>Live · 10 min ago</i> · <i>never run</i>) and its three buttons. Pure data, built by the host (the surface owns no action).</summary>
     /// <param name="JustRun">⭐ CE-3414 follow-up (storyboard ⑧) — this scenario\'s run has JUST ended: its box is highlighted.</param>
@@ -80,7 +80,7 @@ public sealed class StartSurfaceWindow : ManagedWindow
         string name = a.Name.Length > 0 ? a.Name : full;
         // ⭐ a host may word the greyed label from a longer name than the item's registered one (the Orchestrator's "New Scenario…" is registered under "Scenario…"): the plain name is then the label up to its reason's parenthesis
         if (!on && !full.StartsWith(name, StringComparison.Ordinal) && full.IndexOf(" (", StringComparison.Ordinal) is > 0 and var cut) name = full.Substring(0, cut);
-        return new StartButton(on ? full : name, on, a.Invoke, on ? null : ReasonOf(name, full), null, a.CommandId, a.IconKey);
+        return new StartButton(on ? full : name, on, a.Invoke, on ? null : ReasonOf(name, full), null, a.CommandId, a.IconKey, a.Tooltip);
     }
 
     /// <summary>⭐ U-1 — the reason a host put after the plain <paramref name="name"/> in a greyed item's <paramref name="full"/> label (<c>"Name (unavailable — why)"</c>, <c>"Name (why)"</c>, or a label that is only the reason), or null when the label is the plain name.</summary>
@@ -321,6 +321,7 @@ public sealed class StartSurfaceWindow : ManagedWindow
         "scenario.new" => ("New scenario...", Fonts.IconsFontAwesome6.Plus),
         "scenario.load" => ("Open scenario...", Fonts.IconsFontAwesome6.FolderOpen),
         "scenario.openRecording" => ("Open recording...", Fonts.IconsFontAwesome6.ClockRotateLeft),
+        "training.self" => ("Self-training...", Fonts.IconsFontAwesome6.PersonRifle),   // ⭐ CE-4814 S-1 — drawn blue, as on T1 (DrawActionButton)
         "scenario.loadCheckpoint" => ("Load checkpoint...", Fonts.IconsFontAwesome6.Flag),
         "scenario.close" => ("Close", Fonts.IconsFontAwesome6.RightFromBracket),
         "shell.exit" => ("Exit", Fonts.IconsFontAwesome6.Xmark),
@@ -330,6 +331,11 @@ public sealed class StartSurfaceWindow : ManagedWindow
             _ => (Drawn(b.Label), null),
         },
     };
+
+    /// <summary>⭐ CE-4814 S-1 — an action's glyph colour: grey, except Self-training… (blue, as the person-rifle on T1).</summary>
+    internal static Vector4 GlyphColour(StartButton b) => b.CommandId == "training.self" ? NodeEditor.Core.Widgets.IconPalette.Blue : NodeEditor.Core.Widgets.IconPalette.Grey;
+    /// <summary>⭐ CE-4814 S-1 rail probe: the colour action <paramref name="i"/>'s glyph was drawn in.</summary>
+    public Vector4 ActionGlyphColour(int i) => GlyphColour(Model().Buttons[i]);
 
     /// <summary>One left-column action as the storyboard draws it: a box, its grey icon at the left, the words after it (left-aligned), greyed when disabled with the reason as the tooltip.</summary>
     private void DrawActionButton(StartButton b, Vector2 size)
@@ -346,7 +352,7 @@ public sealed class StartSurfaceWindow : ManagedWindow
         float glyphRight = float.NaN;
         if (glyph != null)
         {
-            dl.AddText(new Vector2(min.X + BtnPadX, y), Gui.GetColorU32(NodeEditor.Core.Widgets.IconPalette.Grey), glyph);
+            dl.AddText(new Vector2(min.X + BtnPadX, y), Gui.GetColorU32(GlyphColour(b)), glyph);
             glyphRight = min.X + BtnPadX + Gui.CalcTextSize(glyph).X;
             textX = glyphRight + BtnGap;
         }
@@ -355,6 +361,7 @@ public sealed class StartSurfaceWindow : ManagedWindow
         if (clicked) b.Invoke();
         Gui.EndDisabled();
         if (!b.Enabled && b.Why is { } why && Gui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) Gui.SetTooltip(why);
+        else if (b.Enabled && b.Tip?.Invoke() is { Length: > 0 } tip && Gui.IsItemHovered()) Gui.SetTooltip(tip);   // ⭐ CE-4814 S-1 — an enabled action may carry a tooltip
     }
 
     /// <summary>One Recent-row button: opaque, disabled-greyed, the glyph at its left edge then the words at the glyph's width + a gap (⛔ was: the words pushed right with a text-align fraction, which overprinted the glyph when the font was wide), the reason as the tooltip while it is disabled.</summary>

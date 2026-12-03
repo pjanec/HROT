@@ -2207,6 +2207,7 @@ namespace Hrot.UI.Common.Map3D
             // ⭐⭐ S1d-3 (devices §3.6 D-38, Q-5's lean) — B / Shift+B: the view's next / previous source (the plain eye, each device he operates)
             if (_keys.Pressed(EmbodiedKeys.ViewPrevious)) _station.CycleView(-1);
             else if (_keys.Pressed(EmbodiedKeys.ViewNext)) _station.CycleView(+1);
+            if (_keys.Pressed(EmbodiedKeys.ViewShared)) _station.ToggleSharedView();   // ⭐ CE-4751 — Alt+B: own device ⇄ the cabin's shared display
             // ⭐ CE-1210 (§8n MS-3) — G: the next seat (the vehicle's own seat, then each manned gun); one possession, as J
             if (_keys.Pressed(EmbodiedKeys.SeatNext) && _world() is { } gw && SeatSwitch.Next(gw, Unit) is { IsNull: false } seat)
             {
@@ -2415,6 +2416,7 @@ namespace Hrot.UI.Common.Map3D
             if (_keys.Pressed(EmbodiedKeys.Release)) { _station.DismissOperating(); return true; }
             if (_keys.Pressed(EmbodiedKeys.ViewPrevious)) _station.CycleView(-1);
             else if (_keys.Pressed(EmbodiedKeys.ViewNext)) _station.CycleView(+1);
+            if (_keys.Pressed(EmbodiedKeys.ViewShared)) _station.ToggleSharedView();   // ⭐ CE-4751 — Alt+B: own device ⇄ the cabin's shared display
             var delta = new Vector2(_keys.Axis(EmbodiedKeys.LookX), _keys.Axis(EmbodiedKeys.LookY));
             if (_world() is { } panelWorld)
             {

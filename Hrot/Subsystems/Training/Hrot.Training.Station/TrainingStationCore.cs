@@ -1,0 +1,130 @@
+using System;
+using Fdp.Core;
+using Fdp.Toolkit.Orchestration;
+using Hrot.Gameplay;
+using Hrot.Training.Contracts;
+using Hrot.Training.Hosting;
+using Hrot.UI.Common.Facades;
+using Hrot.UI.Common.Panels;
+
+namespace Hrot.Training.Station
+{
+    /// <summary>
+    /// ⭐ CE-4815 C-2a (§19a.6 CF-2 / RV-1) — what the NON-UI station core needs of its host, in ONE record the host builds in ONE place. Every member is a <c>Func</c>: the node, the cluster view and the training
+    /// composition are built after the host is constructed, so each is read when used (the silent-default rule: the host HAS them and passes them).
+    /// </summary>
+    /// <param name="World">The node's world (the sim's).</param>
+    /// <param name="EntityMap">The node's network entity map.</param>
+    /// <param name="Geo">The node's geographic transform.</param>
+    /// <param name="NodeId">This node's id (seat <c>n</c> is <c>StationId.Of(node, n − 1)</c>).</param>
+    /// <param name="NodeName">This node's name (the self-training desk is the one whose stations.json node is this).</param>
+    /// <param name="Gate">The training gate the deploy server asks (from <see cref="TrainingComposition"/>).</param>
+    /// <param name="Cluster">The node's cluster view (<c>State</c> / <c>ExerciseId</c> / <c>LoadedScenario</c> / load outcomes); null while the node does not exist yet ⇒ no flow environment.</param>
+    /// <param name="Send">Sends a transition to the master (the load path).</param>
+    /// <param name="Host">The training host in use (a verify run's fresh one while a run lasts).</param>
+    /// <param name="Service">The service every flow calls: the host's, behind the spool (<see cref="TrainingComposition.SpooledService"/>).</param>
+    /// <param name="TimeTransport">The host's ONE time facade, for Watch replay.</param>
+    /// <param name="RecordingFile">The file the node's ACTIVE recording writes (null = none).</param>
+    /// <param name="UiWorld">The world the run's AimedShots are read from (the UI's, as the gizmos).</param>
+    /// <param name="DebriefBody">The existing trainee debrief window the generic debrief body wraps (SS-5).</param>
+    /// <param name="Staged">Whether the node runs on its own sim thread: then a verb and the seats' tick are POSTED to it.</param>
+    /// <param name="PostToSim">Posts an action to the sim thread (used only when <paramref name="Staged"/>).</param>
+    /// <param name="CourseInstanceGone">The host's finder of an episode's course instance (null ⇒ never gone, see <see cref="TrainingFlowEnv"/>).</param>
+    public sealed record TrainingStationServices(
+        Func<EntityRepository?> World, Func<Fdp.Toolkit.Replication.Services.NetworkEntityMap?> EntityMap, Func<Fdp.Modules.Geographic.IGeographicTransform?> Geo, Func<NodeId> NodeId, Func<string> NodeName,
+        Func<TrainingGate?> Gate, Func<ClusterView?> Cluster, Action<TransitionStateIntent> Send,
+        Func<TrainingHost?> Host, Func<ITrainingService?> Service,
+        Func<ITimeTransportFacade?> TimeTransport, Func<string?> RecordingFile, Func<EntityRepository?> UiWorld, Func<Hrot.Presentation.Windows.TraineeDebriefWindow?> DebriefBody,
+        Func<bool> Staged, Action<string, Action> PostToSim,
+        Func<EntityRepository, Guid, bool>? CourseInstanceGone = null);
+
+    /// <summary>What the debug routes need of a host's training station (CF-3): the host and the seats.</summary>
+    public interface ITrainingStationHost
+    {
+        TrainingHost? Host { get; }
+        TrainingSeats Seats { get; }
+    }
+
+    /// <summary>⭐ CE-4815 C-2b (CF-3) — a subsystem that hosts a trainee station and lets the runner find it, so the cluster debug API serves <c>/training/*</c> from it (<c>ClusterDebugApiComposition</c>).</summary>
+    public interface IProvidesTrainingStation
+    {
+        /// <summary>The station host (null before the node boots).</summary>
+        ITrainingStationHost? TrainingStation { get; }
+    }
+
+    /// <summary>
+    /// ⭐ CE-4815 C-2a (§19a.6 CF-2, RV-1) — the NON-UI trainee station core: the <see cref="TrainingSeats"/>, the port over seat 1 (<see cref="StationSession"/>), the end owner and the seats' tick. ⛔ No window, no bundle:
+    /// a HEADLESS host composes it too (about 38 <c>tr-*</c> scenarios run <c>--headless</c>) and ticks it in its OWN <c>Update</c> (<see cref="Tick"/>: posted to the sim thread when staged). The screens read it through
+    /// <see cref="TrainingStationBundle"/>. One implementation, built from the host's <see cref="TrainingStationServices"/>.
+    /// </summary>
+    public sealed class TrainingStationCore : ITrainingStationHost
+    {
+        private readonly TrainingStationServices _s;
+        private readonly TrainingSeats _seats;
+        private StationSession? _session1;
+        private DebriefControllers? _debriefControllers;
+        private Action? _tickSeats;
+
+        public TrainingStationCore(TrainingStationServices services)
+        {
+            _s = services ?? throw new ArgumentNullException(nameof(services));
+            _seats = new TrainingSeats(_s.World, _s.EntityMap, _s.Geo, () => _s.NodeId(), _s.Gate, FlowEnvironment);
+        }
+
+        public TrainingHost? Host => _s.Host();
+        public TrainingSeats Seats => _seats;
+
+        /// <summary>The flow environment: null while the node does not exist yet.</summary>
+        private TrainingFlowEnv? FlowEnvironment()
+        {
+            if (_s.Cluster() is not { } view) return null;
+            return new TrainingFlowEnv(
+                World: _s.World, State: () => view.State, ExerciseId: () => (Guid)view.ExerciseId, LoadedScenario: () => view.LastLoadScenario,
+                Send: _s.Send,
+                LoadFailed: id => view.OutcomeOf(id) is { } o && o.Status is not (OrchestrationStatusCode.Success or OrchestrationStatusCode.InProgress or OrchestrationStatusCode.Pending) ? (o.Reason ?? o.Status.ToString()) : null,
+                Host: _s.Host, Service: _s.Service,
+                RecordingFile: _s.RecordingFile,   // ⭐ CE-4776 (§43 OS-5) — the host run's recording an episode attempt's window points into
+                CourseInstanceGone: _s.CourseInstanceGone);
+        }
+
+        /// <summary>⭐ U-2 (§5e) — the debrief controllers by kind, built once.</summary>
+        private DebriefControllers Debriefs => _debriefControllers ??= DebriefControllers.Standard(_s.DebriefBody);
+
+        /// <summary>⭐ §19a — the port over seat 1's training flow; null until that flow exists (a non-training host has none). ⛔ Never creates a seat or a flow.</summary>
+        public StationSession? StationOf1()
+        {
+            if (_seats.ExistingFlow(1) is null) return null;
+            return _session1 ??= new StationSession(_seats, 1, _s.Service, _s.Staged() ? _s.PostToSim : null, _s.TimeTransport, _s.UiWorld, Debriefs);   // ⭐ U-4 the ONE time facade · U-2 the world and the debrief controllers
+        }
+
+        /// <summary>⭐ CE-4755 (§19a.2 EP-3) — the station that owns the END of a run: seat 1's session, ONLY while its flow is in SELF mode and past Idle (an instructor-led host keeps its Mission summary); else null.</summary>
+        public IStationFlow? EndOwner()
+            => _seats.ExistingFlow(1) is { Mode: TrainingFlowMode.Self, State: not TrainingFlowState.Idle } ? StationOf1() : null;
+
+        /// <summary>⭐ CE-4726a (SE-2) — the seats' frame, on the thread that owns the node's world (the sim's, when staged). Called from the host's own <c>Update</c>.</summary>
+        public void Tick(float deltaTime)
+        {
+            if (_seats is not { Count: > 0 } seats) return;
+            if (_s.Staged()) _s.PostToSim("training seats", _tickSeats ??= () => seats.Tick()); else seats.Tick(deltaTime);
+        }
+
+        // ── ⭐ CE-4814 S-1 — the Self-training… command's three delegates (ST-2 / ST-3): ONE implementation for every host's Start surface ──
+
+        /// <summary>The desk Self-training… starts at (<see cref="StationPick.Desk"/>), from the training host's stations.json; null when there is no host or no such desk.</summary>
+        public StationRow? SelfTrainingDesk()
+            => (Host?.Equipment as FileStationCatalog)?.Files.Stations.Stations is { } rows ? StationPick.Desk(rows, _s.NodeName()) : null;
+
+        /// <summary>Binds seat 1 to the desk and makes its flow (the debug route's two calls); nothing when there is no desk.</summary>
+        public void StartSelfTraining()
+        {
+            if (SelfTrainingDesk() is { } desk) { _seats.Bind(1, desk.Id); _seats.FlowOf(1); }
+        }
+
+        /// <summary>Why Self-training… is greyed (null = enabled).</summary>
+        public string? SelfTrainingDisabledReason()
+            => Host is null ? "no training host (no NAS training store)" : SelfTrainingDesk() is null ? "no self-training desk in training/stations.json" : null;
+
+        /// <summary>The tooltip text (desk id, name, source); null when there is no desk.</summary>
+        public string? SelfTrainingDeskLabel() => SelfTrainingDesk() is { } d ? $"{d.Id}\n{d.Name} (training/stations.json)" : null;
+    }
+}

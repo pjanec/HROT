@@ -151,7 +151,8 @@ internal sealed class EditorNodeBootstrapper : SharedApplicationBootstrapper
 
     /// <summary>⭐ CE-4732 (training stations TST-8) — the training gate the editor's deploy server checks trainee requests against (set by <c>EditorSubsystem</c>
     /// before the plan resolves; its service is the editor's own training host, resolved per request).</summary>
-    public Hrot.Gameplay.TrainingGate? TrainingGate { get; set; }
+    /// <summary>⭐ CE-4815 C-1 — the editor's ONE training composition: the deploy server's pack (and its gate) come from it. Null = a bootstrapper with no training (a bare test node).</summary>
+    public Hrot.Training.Station.TrainingComposition? Training { get; set; }
 
     public EditorNodeBootstrapper(int editorNodeId, string isolatedTempRoot, DiagnosticEventHistoryService eventHistory,
         Fdp.Toolkit.Navigation.SwitchableNavmeshProvider navmesh, BlueprintRegistry blueprintRegistry,
@@ -297,7 +298,7 @@ internal sealed class EditorNodeBootstrapper : SharedApplicationBootstrapper
             TrajectoryPool = muscle != null ? _trajectoryPool : null,
             InjectedMuscle = injectedMuscleCapabilities,
             Traffic        = TrafficPack,
-            GameplayServer = new Hrot.Gameplay.GameplayServerPack(creation: () => EntityCreation, local: true, training: TrainingGate),   // ⭐ CE-4732 — the editor's training gate   // ⭐ CE-11027 S12-4: no election, the local hub, the editor's creation pack (resolved lazily: built after the plan)
+            GameplayServer = Training?.ServerPack(election: null, creation: () => EntityCreation, local: true) ?? new Hrot.Gameplay.GameplayServerPack(creation: () => EntityCreation, local: true),   // ⭐ CE-4732 — the editor's training gate   // ⭐ CE-11027 S12-4: no election, the local hub, the editor's creation pack (resolved lazily: built after the plan)
         });
 
         ResolvedCapabilities = plan.Resolve(EditorCapabilities.DefaultRole);

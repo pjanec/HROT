@@ -65,7 +65,10 @@ public sealed class TheStartScreenOnTheRealEditorTests
             // the actions are the REAL menu's: the editor's own labels, in its own order
             var model = surface.Model();
             string[] ids = model.Buttons.Select(b => b.CommandId ?? "(" + b.IconKey + ")").ToArray();
-            Assert.Equal(new[] { "scenario.load", "scenario.new", "scenario.loadCheckpoint", "scenario.openRecording", "scenario.close", "shell.exit" }, ids.Take(6).ToArray());
+            Assert.Equal(new[] { "scenario.load", "scenario.new", "scenario.loadCheckpoint", "scenario.openRecording", "training.self", "scenario.close", "shell.exit" }, ids.Take(7).ToArray());   // ⭐ CE-4814 S-1: Self-training… after Open recording…, greyed here (this editor has no training host)
+            var self = model.Buttons.Single(b => b.CommandId == "training.self");
+            Assert.False(self.Enabled);
+            Assert.False(string.IsNullOrEmpty(self.Why));   // the reason (the run gate's, or "no training host") is its tooltip
             Assert.Contains("(status/info)", ids);   // Help ▸ About, a contributed item keyed on its icon
 
             // ① every action has its icon
@@ -106,5 +109,60 @@ public sealed class TheStartScreenOnTheRealEditorTests
             ImGui.GetIO().FontGlobalScale = oldScale;
             editor.Shutdown();
         }
+    }
+
+    /// <summary>A minimal session for the enabled-state frame (the editor's own run gate greys everything until a cluster state arrives, so the ENABLED look is drawn over the shared registration with a start passed).</summary>
+    private sealed class IdleSession : Hrot.Editor.AiShared.Scenarios.IScenarioSession
+    {
+        public Fdp.Toolkit.Orchestration.ClusterState CurrentClusterState => Fdp.Toolkit.Orchestration.ClusterState.Idle;
+        public string? LoadedScenarioName => null;
+        public bool IsDegraded => false;
+        string? Hrot.Editor.AiShared.Scenarios.IScenarioSession.SaveDisabledReason => null;
+        public System.Collections.Generic.IReadOnlyList<Fdp.Core.Serialization.Migrations.SidecarFileInfo> MigrationSidecars => Array.Empty<Fdp.Core.Serialization.Migrations.SidecarFileInfo>();
+        public void Update() { } public void ClearWorld() { } public void Close() { } public void LoadScenario(string name) { } public void RestoreCheckpoint(string label) { }
+        public void LoadForLive(string name) { } public void OpenForEdit(string name) { } public void SaveCurrent() { } public void SaveAs(string name) { } public void SaveTo(string filePath) { }
+        public void TakeCheckpoint() { } public void OpenRecording(Guid exerciseId) { }
+        public System.Collections.Generic.IReadOnlyList<Fdp.Core.Serialization.Migrations.SidecarFileInfo> GetMigrationSidecars() => MigrationSidecars;
+    }
+
+    /// <summary>
+    /// ⭐ CE-4814 S-1 (mockup <c>training-start-self-training.svg</c>, state 1) — with a training start passed, <i>Self-training…</i> is an ENABLED button right after <i>Open recording…</i>: the person-rifle glyph in BLUE (the one icon colour
+    /// that is not grey), the words after it, one column with the others, the tooltip naming the desk; a click runs the start exactly once. Renders <c>s1-start-self-training.png</c> under <c>HROT_RAIL_SHOTS</c>.
+    /// 🔴 Mutation: the blue branch in <c>DrawActionButton</c> reverted to grey ⇒ the glyph-colour row reds.
+    /// </summary>
+    [SkippableFact]
+    public void CE4814_SelfTraining_IsAnEnabledBlueButton_AfterOpenRecording_NamingTheDesk_AndAClickStartsIt()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        using var frame = UiFrameHarness.Begin();
+        var wm = new WM(new IconAtlas(nint.Zero, 1, 1, 16f));
+        int started = 0;
+        Hrot.Editor.AiShared.Scenarios.ScenarioMenuCommands.Register(wm.ShellCommands.Register, wm.GlobalMenu, wm.ShellCommands, new IdleSession(),
+            (k, cb) => { }, cb => { }, openRecordingPicker: () => { }, openNewScenario: () => { }, openCheckpointPicker: cb => { },
+            startSelfTraining: () => started++, selfTrainingDeskLabel: () => "desk-01\nTraining room — desk 1 (training/stations.json)");
+        MenuCommandAdapter.RegisterAction(wm.GlobalMenu, wm.ShellCommands, "shell.exit", "File/Exit", () => { }, allowedInIdle: true);
+        var surface = new StartSurfaceWindow(wm.GlobalMenu, () => StartVariant.Actions, () => wm.StatusBar.Height, recent: () => Rows());
+        wm.RegisterWindow(surface);
+        wm.SwitchPerspective(WM.StartPerspectiveName);
+        frame.StepN(4, () => wm.Render());
+
+        var model = surface.Model();
+        string[] ids = model.Buttons.Select(b => b.CommandId ?? "").ToArray();
+        int at = Array.IndexOf(ids, "training.self");
+        Assert.True(at > 0 && ids[at - 1] == "scenario.openRecording", "Self-training… sits right after Open recording…");
+        var self = model.Buttons[at];
+        Assert.True(self.Enabled);
+        Assert.Equal("Start a self-training at desk-01\nTraining room — desk 1 (training/stations.json)", self.Tip!());
+        var probe = surface.ActionProbes[at];
+        Assert.True(probe.HasGlyph);
+        Assert.InRange(probe.Min.X - surface.ActionProbes[0].Min.X, -0.5f, 0.5f);
+        Assert.InRange(probe.Max.X - surface.ActionProbes[0].Max.X, -0.5f, 0.5f);
+        Assert.Equal(NodeEditor.Core.Widgets.IconPalette.Blue, surface.ActionGlyphColour(at));   // the glyph is blue, as on T1
+        self.Invoke();
+        Assert.Equal(1, started);
+
+        string dir = Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } d ? d : Path.Combine(Path.GetTempPath(), "hrot-start");
+        Directory.CreateDirectory(dir);
+        frame.Screenshot(Path.Combine(dir, "s1-start-self-training.png"));
     }
 }

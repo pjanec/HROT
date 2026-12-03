@@ -11,7 +11,7 @@ namespace Hrot.SimHost.Tests
 {
     /// <summary>
     /// ⭐ CE-4761 part 2 (DESIGN_Training_Data_And_Rules §41 CL-1 / CL-3) — the CGF node's training: the ELECTED deploy server carries the training gate (a trainee check-in spawns there, as on the editor), and the training HTTP host starts
-    /// only when <c>HROT_TRAINING_HTTP_PORT</c> says so. The node cannot stand up headless, so the composition <c>CgfNodeBootstrapper</c> calls — <see cref="CgfTraining.Compose"/> — is what the rails build and read
+    /// only when <c>HROT_TRAINING_HTTP_PORT</c> says so. The node cannot stand up headless, so the composition <c>CgfNodeBootstrapper</c> calls — <see cref="Hrot.Training.Station.TrainingComposition.Compose"/> — is what the rails build and read
     /// (the silent-default rule: asserted on the CONSTRUCTED pack and host); a source check pins that the bootstrapper calls it.
     /// </summary>
     public sealed class CgfTrainingRails : IDisposable
@@ -21,9 +21,9 @@ namespace Hrot.SimHost.Tests
 
         public void Dispose() { foreach (var d in _live) d.Dispose(); try { Directory.Delete(_nas, true); } catch (IOException) { } }
 
-        private CgfTraining Compose(string? port = null, string? webRoot = null)
+        private Hrot.Training.Station.TrainingComposition Compose(string? port = null, string? webRoot = null)
         {
-            var t = CgfTraining.Compose(_nas, nodeId: 4, () => "cgf-4", () => null, port, webRoot, repoRoot: null);
+            var t = Hrot.Training.Station.TrainingComposition.Compose(new Hrot.Training.Station.TrainingCompositionOptions { NasRoot = _nas, HostRole = "cgf", NodeId = 4, NodeName = () => "cgf-4", HttpPort = port, WebRoot = webRoot });
             _live.Add(t);
             return t;
         }
@@ -49,6 +49,23 @@ namespace Hrot.SimHost.Tests
             string src = File.ReadAllText(Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!, "Hrot/Subsystems/Hrot.CGF/CgfNodeBootstrapper.cs"));
             Assert.Contains("Training(context).ServerPack(", src);
             Assert.DoesNotContain("new Hrot.Gameplay.GameplayServerPack(", src);
+        }
+
+        /// <summary>⭐ CE-4815 C-1 — ONE gate construction: <c>new TrainingGate(</c> is written in <c>TrainingComposition</c> and nowhere else in production (the editor's former inline copy and <c>CgfTraining</c> are gone), and neither
+        /// bootstrapper builds a pack by hand around a gate of its own. 🔴 Red-proof (compiles): a second <c>new Hrot.Gameplay.TrainingGate(</c> in any production file ⇒ the count is 2 ⇒ red.</summary>
+        [Fact]
+        public void TheTrainingGate_IsConstructedInOnePlace_TheComposition()
+        {
+            string root = Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!;
+            var hits = new System.Collections.Generic.List<string>();
+            foreach (var f in Directory.EnumerateFiles(Path.Combine(root, "Hrot"), "*.cs", SearchOption.AllDirectories))
+            {
+                string rel = f.Replace('\\', '/');
+                if (rel.Contains("/obj/") || rel.Contains("/bin/") || rel.Contains(".Tests/") || rel.Contains("/Tests/")) continue;
+                foreach (var line in File.ReadLines(f))
+                    if (System.Text.RegularExpressions.Regex.IsMatch(line, @"new\s+(Hrot\.Gameplay\.)?TrainingGate\s*\(") && !line.TrimStart().StartsWith("//") && !line.TrimStart().StartsWith("///")) hits.Add(Path.GetFileName(f));
+            }
+            Assert.Equal(new[] { "TrainingComposition.cs" }, hits.ToArray());
         }
 
         [Fact]

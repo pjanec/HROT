@@ -2,11 +2,12 @@
 state: LIVE
 build-state: DESIGN — initial ideas recorded, OPEN for discussion (user, `2026-11-28`: "lets pls start writing a design document by recording the initial ideas and then we will be thinking about the whole concept and discussing improvements")
 updated: 2026-11-29 (the files / formulas / API / drivability drafted in DESIGN_Training_Data_And_Rules.md) · 2026-11-29 (§26 the FIRST training type for management is CHECKPOINT NAVIGATION — existing objectives, the generic debrief, scripted trainees; marksmanship its own effort) · 2026-11-29 (§25 mockups W1–W4: the instructor web app) · 2026-11-29 (round 10 — the web app on Blazor WebAssembly standalone, served by the one HttpListener host, MudBlazor, shared Contracts; §24) · 2026-11-28 (round 9 — the independent review folded in: §23 WINS over every earlier section (one attempt writer, rehearsal cool-down + re-training, ProgressEvents, instructors in the web app, the training seed, credentials apart, versioning, formulas, the spool, UTC, groups, DAR, the HUD on hud.own-evaluation, one HTTP stack, personal data, slices with proofs)) · 2026-11-28 (round 8 — a debrief CONTROLLER per training type (T-50–T-52), Q-34 / Q-35 approved; §22) · 2026-11-28 (round 7 — the debrief lives in Live · ended and its replay is DAR, the station flow owns the ended phase, the frame is built on TraineeDebrief; MARKSMANSHIP moved to DESIGN_Marksmanship_Training.md (§17, §20.3–§20.4, T9–T10); §21) · 2026-11-28 (round 6 — a 15-point trace in int16 mm face-relative, the recording link optional and no rebuild from it, lanes as own clusters first and a shared world later, several trainees per station, no idle log-out, mockups T9–T10; §20.6–§20.7) · 2026-11-28 (round 5 — the station flow (TrainingFlowSystem, one flow per station, Run ▸ Self-training in the editor, a lane in a cluster), the debrief body per training type, AimedShot entities with the aim trace, aggregates-only to the service, the replay gizmo; §20) · 2026-11-28 (round 4 — the self-training mockups T1–T8, an icon on every indicator, the debrief after every run, one flat range scene; §19) · 2026-11-28 (round 3 — slice 1 is MARKSMANSHIP: the rifle device (devices §3.13g), scoring faces generalising the archery target, target types and mechanisms, the level ladder and the courses M-1–M-11, the HUD bars, validity infinite; §17–§18) · 2026-11-28 (round 2 — the user's answers: invented skill indicators, devices as the measurement channels (sensors, fake devices), training and rehearsal as separate scenarios, the training service as a standalone C# module with an HTTP API and a web app, reached by nodes through one in-process interface that hides embedded vs remote; §12–§16) · 2026-11-28 (round 1 — the user's answers: the run's end, a hashed PIN, indicators and weighted aggregation in the scenario, plan unlock rules, repetition without accumulation, HUD indicators, decay, skills by what he operates, stats and trends; §8–§11) · 2026-11-28 (first draft — the user's ideas, the inventory, the proven approach, a first model, the questions)
-current-answer: ⭐ §19a the station screens AS TO BE BUILT (CE-4754) + §19a.3 the RACK PICK at log-in + §19a.4 self-training STAYS IN THE EDITOR, a demonstrator (R-1059) · ⭐ §26 the first training type (T-108–T-112) · ⭐ §24 the web app (T-92–T-95) · ⭐ §23 the review folded in (T-55–T-73 — WINS where earlier text disagrees; §23.1 the model, §23.2 THE state machine, §23.4 slices) · §22 round 8 (T-50–T-52: a debrief controller per type) · §21 round 7 (T-46–T-49: the debrief in Live · ended, DAR, the ended phase's owner, the split) · §20 round 5 + round 6 (§20.6 lanes / stations / trainees, §20.7 mockups T9–T10) (T-26–T-38: the station flow, the debrief per type, the per-shot record, the replay gizmo) · §19 the self-training sequence + mockups (T-23–T-25) · §17 slice 1 marksmanship (T-18–T-22, the ladder, the courses, the HUD bars, the slices) · §18 round-4 questions · §12 round 2 (decisions T-10–T-17) · §13 more indicators · §14 devices as measurement channels (diagrams) · §15 the training service (diagrams) · §16 round-3 questions · §8 round 1 (decisions T-1–T-9) · §9 the indicator catalogue · §10 stats and trends · §11 round-2 questions · §0 the user's ideas · §1 what exists · §2 the proven approach · §3 the model (diagrams) · §4 the storage API · §5 the trainee station flow · §6 skill and recommendation rules (first cut) · §7 the questions with leans
+current-answer: ⭐ §19a the station screens AS TO BE BUILT (CE-4754) + §19a.3 the RACK PICK at log-in + §19a.4 self-training STAYS IN THE EDITOR, a demonstrator (R-1059) + §19a.5 START SELF-TRAINING from the idle Start surface (READY-TO-BUILD) + §19a.6 SELF-TRAINING ON THE CGF BRAIN NODE, one composition + one station bundle (BUILT, R-4310; the composition side as-built: Subsystem Composition §4.1ah) · ⭐ §26 the first training type (T-108–T-112) · ⭐ §24 the web app (T-92–T-95) · ⭐ §23 the review folded in (T-55–T-73 — WINS where earlier text disagrees; §23.1 the model, §23.2 THE state machine, §23.4 slices) · §22 round 8 (T-50–T-52: a debrief controller per type) · §21 round 7 (T-46–T-49: the debrief in Live · ended, DAR, the ended phase's owner, the split) · §20 round 5 + round 6 (§20.6 lanes / stations / trainees, §20.7 mockups T9–T10) (T-26–T-38: the station flow, the debrief per type, the per-shot record, the replay gizmo) · §19 the self-training sequence + mockups (T-23–T-25) · §17 slice 1 marksmanship (T-18–T-22, the ladder, the courses, the HUD bars, the slices) · §18 round-4 questions · §12 round 2 (decisions T-10–T-17) · §13 more indicators · §14 devices as measurement channels (diagrams) · §15 the training service (diagrams) · §16 round-3 questions · §8 round 1 (decisions T-1–T-9) · §9 the indicator catalogue · §10 stats and trends · §11 round-2 questions · §0 the user's ideas · §1 what exists · §2 the proven approach · §3 the model (diagrams) · §4 the storage API · §5 the trainee station flow · §6 skill and recommendation rules (first cut) · §7 the questions with leans
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §19a.4 (R-1059) — §19a's `PlayerGatewayStation <<LATER — the Player's gateway seat>>`: self-training stays in the editor; no Player station (the gateway is the DPS / Unreal path) · ⛔ SUPERSEDED by §24 — §15's server-rendered HTML web app (T-92: Blazor WebAssembly) · ⛔ SUPERSEDED by §23 — T-14 + the §5 and §15 sequences (one writer: the station flow, T-55) · §6 "retakes not restricted" for rehearsals + Q-6 (T-56) · "the attempt is the one fact" (T-57) · Q-23's in-memory outbox (T-64) · T-7's event and §17.4's hud.indicators (T-68, extend hud.own-evaluation) · the state diagrams of §5, §19, §20.1, §21 (T-69: §23.2) · Q-21's Kestrel lean (T-71) · PlanStep.Area / Level and Indicator.Skill area as sources (T-61) · Q-15/Q-16/Q-17 (T-73) · T-30's "body in a shared frame" and T-48's "frame on TraineeDebrief" are SUPERSEDED by T-50 (a controller per type, shared widgets) · §3's first cut put Training / Rehearsal on the PlanStep — round 2 (T-11) moved it to the scenario (§3 is updated); §4's last rule ("one service") is detailed by §15; §11 Q-18 / Q-19 are answered by T-11 / T-13
 known-conflict: none
 related-designs:
+  - ../../DESIGN_Subsystem_Composition_Unification.md — OWNS host composition (the node bootstrap §2, the UI bundles §2.1 / §3.2 / §3.3, HostDescription §4.1ag); §19a.6 adds the training composition + the station bundle there (CE-4815)
   - PLAN_Training_Build.md — breaks the slices TR-S2a…TR-S5 and the sibling designs into 9 stages and tracked items CE-4716…CE-4755
   - DESIGN_Training_Feature_Scenarios.md — the FEATURE-TEST catalogue: the scenarios and expect rows that prove this design's features work (R-4277)
   - DESIGN_Training_Stations_And_Equipment.md — OWNS the CHECK-IN (trainee + replicas at a station, from an outside system or the T1 screen), the station and replica registries, and how the trainee is outfitted at spawn
@@ -890,6 +891,242 @@ graph TD
 - The verify run reads the sim world from the UI thread: CE-6507 / CE-3517.
 - The composed training host's forwarder drops the long-poll cursor and the tokens; the data design claims `TraineeOf` / `EpisodeTag` replicate, but no translator exists: [NOTE_Ui_To_Backend_Training_Forwarder_And_Replication_Claims.md](../../blueprints/batches/NOTE_Ui_To_Backend_Training_Forwarder_And_Replication_Claims.md).
 
+### 19a.5 START SELF-TRAINING from the idle Start surface — T-28 built at last, READY-TO-BUILD *(ui, `2026-12-02`; CE-4814 S-1, [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_UI_Self_Training_Start.md))*
+
+> 🔒 **User, `2026-12-02`:** *"yes, give ui the menu entry. It should be on the main menu which is shown in the middle of the screen in idle."*
+
+**INVENTORY (§19a.5):**
+- grep:
+  - The Start surface draws every menu item registered with `allowedInIdle: true` as an action button (`Fdp.Presentation/ImGui/WindowManager/StartSurfaceWindow.cs:68, :76-83`). The precedent is `ScenarioMenuCommands.RegisterCommand(…, allowedInIdle: true)` with `dynamicDisplayName: Unavailable(…)` for the greyed reason (`Hrot.Editor.AiShared/Scenarios/ScenarioMenuCommands.cs:195-215`).
+  - The ONE bind path is `TrainingSeats.Bind(n, id)` then `FlowOf(n)` (`Hrot.Editor/Director/TrainingSeats.cs:42, :62`). `POST /training/station` is a guard plus those two calls (`DebugApiService.Training.cs:115-118, :174-177`).
+  - Seat 1's flow existing ⇒ `TrainingStationScreens.Visible` draws T1 full-screen (`TrainingStationScreens.cs:92-100`; `EditorSubsystem.TrainingStationOfSeat1`).
+  - The real Start surface was measured from `TheStartScreenOnTheRealEditorTests` (`u1-start-real-editor-x1.0.png`, `2026-12-02`): actions Open scenario… · New scenario… · Load checkpoint… · Open recording… · Close · Exit · About, plus Recent.
+  - The stations are `training/stations.json`: `desk-01`, `desk-02` (`selfTraining` + `instructorLed`), and `cabin-1`.
+- Coverage could not be checked.
+
+```mermaid
+classDiagram
+  direction LR
+  class SelfTrainingCommand { <<NEW, registered by EditorSubsystem beside the scenario commands>> id training.self · "Self-training…" · menu File/Self-training… (as built) · allowedInIdle · greyed "no training host" when there is none }
+  class StationPick { <<NEW, pure>> Desk(stations, editorNode) → the selfTraining, non-cabin row whose node is this editor's, else the first }
+  class TrainingSeats { <<existing>> Bind(n, id) · FlowOf(n) — THE bind path }
+  class DebugApiService { <<existing>> POST /training/station → the same Bind + FlowOf }
+  class StartSurfaceWindow { <<existing>> draws every allowedInIdle item as a button }
+  class TrainingStationScreens { <<existing>> T1 while seat 1 is Idle (self) }
+  SelfTrainingCommand ..> StationPick
+  SelfTrainingCommand ..> TrainingSeats : Bind(1, desk) · FlowOf(1)
+  DebugApiService ..> TrainingSeats : the same two calls
+  StartSurfaceWindow ..> SelfTrainingCommand : a button
+  TrainingStationScreens ..> TrainingSeats : seat 1's flow exists
+```
+
+*What the picture shows: the button adds NO new path. It is the debug route's two calls behind a menu command, and the Start surface already draws any command so registered.*
+
+```mermaid
+sequenceDiagram
+  participant U as user (idle editor)
+  participant S as Start surface
+  participant C as SelfTrainingCommand
+  participant T as TrainingSeats
+  participant P as T1 page
+  U->>S: click Self-training…
+  S->>C: Invoke
+  C->>T: Bind(1, StationPick.Desk(...)) · FlowOf(1)
+  T-->>P: seat 1's flow exists ⇒ T1 drawn full-screen (the Start surface yields)
+  U->>P: log in · choose · Start ⇒ the flow loads the step's scenario itself (LiveLoadIntent)
+  U->>P: … close the debrief · log out
+  P-->>S: the flow back to Idle, nothing loaded ⇒ the Start surface again
+```
+
+```mermaid
+graph TD
+  ES[EditorSubsystem — registers the command with the scenario commands] --> GM[GlobalMenu: File/Self-training… (as built; was Run/…), allowedInIdle]
+  GM --> SS[StartSurfaceWindow — idle]
+  GM --> MB[the main menu bar Run menu — also reachable while a scenario is loaded]
+  SS -->|click| CMD[SelfTrainingCommand]
+  CMD --> TS[TrainingSeats seat 1]
+```
+
+| # | decision | why |
+|---|---|---|
+| ST-1 | ⭐⭐ **ONE command, `Self-training…`** (id `training.self`, menu `Run/Self-training…`, **`allowedInIdle: true`**), registered INSIDE the shared `ScenarioMenuCommands.Register` as an optional `startSelfTraining` delegate (§19a.6 RV-7): the editor passes it (→ `TrainingSeats.Bind(1, desk)` then `FlowOf(1)`, the debug route's two calls); a host passing none shows it greyed with its reason. ⛔ No second bind path, no second registration | the handoff; ruling 9; every Start surface by construction |
+| ST-2 | ⭐ **the desk:** the `selfTraining` station (not a cabin) whose `node` is this editor's node name, else the FIRST such desk (desk-01). The tooltip names it. ⛔ No chooser | a demonstrator (R-1059); one desk is all the demo needs |
+| ST-3 | ⭐ **greyed with its reason** when there is no training host: the `Unavailable` pattern of Load / New scenario… | the Start surface's existing look |
+| ST-4 | ⭐ **the look:** the person-rifle icon in blue (as T1), placed after *Open recording…*. Mockup `mockups/training-start-self-training.svg` (generator `scripts/gen-training-start-mockup.py`). Only the button and its tooltip are specified; the rest is context (R-4151) | R-4138 / R-4143 |
+| ST-6 | ⭐⭐ **the way BACK: T1 carries `Close the station`** (bottom-left, mockup T1b in `mockups/training-rack-pick.svg`). It closes seat 1 (a new `TrainingSeats.Close(n)`: that seat's flow and seat disposed, its gate binding dropped — the one-seat half of `Reset`, which then reuses it). With no flow, T1 stops drawing ⇒ the Start surface. ⭐ Log-OUT keeps returning to T1 (the desk waits for its next trainee) | 📐 measured by `tr-start-self-training` (`0f1acf6f03`): after log-out seat 1's flow still exists ⇒ T1 redraws (`TrainingStationScreens.cs:103`), and nothing on T1 led back ⇒ a trap, also BEFORE a log-in (a mistaken click). ⇒ the handoff's "log out ⇒ the Start surface" is met as "log out ⇒ T1; Close the station ⇒ the Start surface" |
+| ST-5 | ⚠ **to verify, not assume:** (a) Start from a truly IDLE editor (nothing loaded) loads the step's scenario by itself (`TrainingFlow.cs` ~:354); (b) log-out after a run returns the editor to the Start surface; (c) the verify run can REACH Idle: close its loaded scenario through the Start surface's own *Close* or a ui row, and keep observing. ⛔ If any of these fails, it is a FINDING (report it; extend the runner / the grammar as its own item), never papered over | the handoff's own instruction |
+
+**AS-BUILT (CE-4814 S-1, `2026-12-02`) — three deviations, prior text SUPERSEDED:**
+- ⛔ **SUPERSEDED (ST-1 / ST-4 path): `Run/Self-training…`.** 📐 Measured: the Start surface draws its buttons in MENU-BAR order and *Run* comes after *File*, so a `Run/…` item drew AFTER *Exit* / *About*, not after *Open recording…* as the mockup specifies. ⭐ **As built: `File/Self-training…`** (`FileMenuLayout.SelfTraining`, ranked right after *Open Exercise Recording…*, drawn **only while the cluster is Idle** — a loaded scenario's File menu is unchanged). Registered by the shared `ScenarioMenuCommands.Register` (`startSelfTraining`, `selfTrainingDisabledReason`, `selfTrainingDeskLabel`); the editor passes `TrainingSeats.Bind(1, desk.Id)` + `FlowOf(1)` (`EditorSubsystem.SelfTrainingDesk`, the desk by the pure `StationPick.Desk`).
+- ⭐ **The tooltip on an ENABLED Start button is new machinery** (the surface showed a tooltip only for a disabled one): `MenuItemNode.Tooltip` → `IdleAction.Tooltip` → `StartButton.Tip`, set through `MenuCommandAdapter.Register(…, tooltip:)`; read when drawn (the host may not exist at registration). Text: *Start a self-training at desk-01* + *Training room — desk 1 (training/stations.json)*.
+- ⭐ **The glyph colour:** `StartSurfaceWindow.GlyphColour` — blue for `training.self`, grey for every other action.
+- ✅ **ST-5 MEASURED (`2026-12-03`, scenario `tr-start-self-training`).** (c) had FAILED first — no `ui` row could return a windowed run to Idle (the File popup `##Menu_00` is not a nameable window) — ⇒ ⭐ **a new `ui` row `{"command": "<shell command id>"}`** (`ScenarioChecks.UiActionOf`, `DebugApiService.RunUiAction` → `CommandUi` → the very `InvokeEditorCommand` the `POST /editor/commands/{id}/invoke` route runs; unknown id ⇒ refused naming it, DISABLED ⇒ its reason). `scenario.close` takes the run to Idle (`Perspective Scenario → Start`) and **the verify run keeps observing** (rows judged at 57 s and 90 s). **(a) ✅** from a truly Idle editor the click binds desk-01, T1 draws, and the typed log-in → N-1 → Start loads the step by itself and reaches `running` (21.3 s). **(b) ⚠ NOT as the design assumed:** after the run, the debrief close and the log-out the flow is `idle` (measured), but seat 1's flow still EXISTS and `TrainingStationScreens.Visible` is true for an Idle, non-instructor flow (`TrainingStationScreens.cs:103`) ⇒ the editor shows the **T1 log-in page, not the Start surface**. The Start surface returns only when no flow is drawn; not pixel-measured, derived from that rule + the measured flow state.
+
+- ✅ **ST-6 AS-BUILT (CE-4814, `2026-12-03`).** `TrainingSeats.Close(n)` (flow + seat disposed, gate binding dropped; no-op when absent) and `Reset` loops over it. Port `ITrainingStation.CloseStation()` (default member: refused "this station cannot be closed here"); `EditorTrainingStation` refuses while a run is active (Loading / WaitingLive / Spawning / Running / Saving / Debriefing, **plus Unloading and OnSite** — a deviation from the six named: closing mid-unload or on an instructor-led site would dispose a flow still owning a loaded scenario), else `seats.Close(n)`, posted to the sim thread when staged. T1 draws `##ts_close_station` (170 x 28, 14 px from the left and 18 px from the bottom, grey `Fa.RightFromBracket` — the repo's sign-out glyph, `f08b`; the mockup's `f2f5` is its FA6 twin) whenever it draws; a refusal shows in the error box; `Probe.CloseStationButton`. Proof: `tr-start-self-training` (log-out ⇒ T1 idle · close ⇒ `flow(1).state` null · the Start surface's *Self-training…* clicked again ⇒ idle — the click itself proves the Start surface draws, no new cue needed · closing before a log-in goes back too) and the rails `TrainingStationScreensFrameRail.T1_CloseTheStation_*`, `TheTrainingSeatsTests.Close_*`, `TheTrainingFlowTests.Station_Port_CloseStation_*`.
+
+**Scenario (R-4277) — BUILT as `tr-start-self-training` (the log-out row ends at the flow `idle`, not the Start surface — ST-5 (b)):**
+- `tr-start-self-training` (windowed ui rows): reach Idle; from the Start surface click **Self-training…** ⇒ T1 shows; log in `DEV-001` / `000000` (tick R-V01 only if a step needs it; N-1 does not); choose N-1 (`##ts_step_N-1`); Start; give up; close the debrief ⇒ the step list; log out ⇒ the Start surface again.
+- Expect rows: `flow(1).state` along the way; the Start surface's button present and enabled.
+
+Frame rail: the Start surface with the new button against the mockup (`TheStartScreenOnTheRealEditorTests`' frame, extended); the existing Start-surface rails unchanged.
+
+### 19a.6 SELF-TRAINING ON THE CGF BRAIN NODE — ONE training composition, ONE station bundle, BUILT (`2026-12-03`; the proof 6/7 — see C-3) *(ui, `2026-12-02`; CE-4815, [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_UI_Self_Training_On_The_CGF_Node.md); 🔒 R-4310 refining R-1059; items C-1…C-4 approved)*
+
+> 🔒 **User, `2026-12-02`:** *"It should work also in the situation when the brain node and muscle node are not all in one, but two separated processes. In such a case, the self-training is controlled from the brain node."* · *"we always keep and try to maintain the direction that the bootstrap process is unified and shared"*
+
+**INVENTORY (§19a.6)** (two read-only sweeps plus spot checks, `2026-12-02`):
+- Graph: `search_graph .*UiBundle.*` found 1 interface (`IUiBundle`) and 2 classes (`UiBundleHost`, `UiBundleContext`). `search_graph .*(TrainingComposition|TrainingStationBundle).*` found 0.
+- **Two training compositions:**
+  - CGF: `CgfTraining.Compose` (`Hrot.CGF/CgfTraining.cs:26-36`) builds the host, gate, HTTP host and server pack (`:39-40`).
+  - The editor builds the same inline: the gate at `EditorSubsystem.cs:1659-1668`, the slot at `:1923-1924`, the HTTP host at `:1926-1927`.
+  - The gate's station-id lookup, `ValidateParams`, `CloseEvaluation` and the HTTP start are identical. They differ in HostRole (`"editor"` default vs `"cgf"`), the per-verify-run `TrainingHostSlot` (editor only, `Director/TrainingCue.cs:295-330`), the spool (editor only, `:477-488`) and the server pack (`local: true` vs DDS + election, `GameplayServerPack.cs:80-82`).
+- **The station is wired inline in the editor only:**
+  - seats, flow env, station port, end owner (`EditorSubsystem.cs:472-515`);
+  - screens (`:6276`);
+  - the seats' tick (`:3393`);
+  - the `/training/*` routes through `DebugApiService`'s editor constructor (`DebugApiService.cs:621-627`, passed at `EditorSubsystem.cs:2032-2033`).
+  - The cluster API host builds `DebugApiService` WITHOUT training (`Program.cs:553-563`), so every `/training/*` route on a CGF node answers 404 (`DebugApiService.Training.cs:23,30`).
+- **The bundle seam:** `IUiBundle { Name; RegisterInto(UiBundleContext) }`; the context offers `Windows`, `Menu`, `Toolbar`, `StatusBar`, `RegisterFrameOverlay` (`Fdp.Presentation/ImGui/IUiBundle.cs:36-88`). Each bundle takes its own host-services record (`RulesHostServices`, `RuleEditorServicesFactory.cs:16-41`). The §3.2 constraint: no module, system, translator or participant. `RulesBundle` is composed by both hosts (`EditorSubsystem.cs:5858-5883`, `CgfSubsystem.cs:1341-1364`).
+- **Every station dependency has a CGF equivalent except four:**
+  - recording file: `NodeBootstrapper.RecordReplayController` exists but is private in CGF;
+  - staged posting: CGF is not staged ⇒ null;
+  - the spool;
+  - **the seat's server end**: `LocalSeat` reads the in-process `LocalGameplayHub` (`LocalSeat.cs:29`), which only a `local: true` server pack serves, and CGF's is DDS.
+- `IGameplayWire` is 8 members: 4 server ends, 4 player ends (`GameplayWireContracts.cs`). The processor takes exactly ONE wire (`GameplayServerPack.cs:62-70`).
+- **The multi-process run:** there is no brain / muscle mode. The legal split is `--mode orchestrator,cgf` (windowed, the Brain) plus `--mode simhost --headless` (the MuscleGround) (`HrotRunnerConfiguration.cs:442-445`; `DESIGN_Node_Roles_And_Policies.md:134-135, 362-363`). The precedent harness is `scripts/multiplayer-cycle.py` (stdlib, its own processes and Xvfb, PASS/FAIL per step, 91 s).
+- ⚠ Runbook rot: `RUNBOOK_Cluster_Debugging_Over_Http.md` §1.0 / §1.2 name an `ig` mode that the runner rejects (`HrotRunnerConfiguration.cs:435`). Fixed in C-4.
+- Coverage could not be checked.
+
+| the design rests on | code — how it IS | design — how it was MEANT to be |
+|---|---|---|
+| one place a thing is composed | ⛔ two training compositions; the station editor-only | ✅ ruling 9; Subsystem Composition §2.1 / §3.3 ("a host composes a LIST"); 🔒 user (above) |
+| a remote station's 3 blockers (§19a.4 HISTORY) do not apply | ✅ here the screens, the flow and the world are IN the brain process (CGF loads the scenario, runs the brains, owns the host) | ✅ R-4310 "controlled from the brain node" |
+| a bundle composes UI only | ✅ `IUiBundle.cs:20-29` | ✅ §3.2 |
+| a CGF seat needs a server end in its own process | ⛔ CGF's pack is DDS-only, and `LocalSeat` reads only the hub | ⛔ searched `docs/`, none found ⇒ CF-4 below |
+
+**The proven solution for the class:** *composition root + plug-in modules.* One factory composes a service graph from a host's options, and each host passes its own; the UI half is a list of bundles. Adopted because the repo already has both halves (`SharedApplicationBootstrapper` for the node, `IUiBundle` for the UI) and the divergence is that training never joined them.
+
+```mermaid
+classDiagram
+  direction LR
+  class TrainingComposition { <<NEW, Hrot.Training.Station>> Compose(TrainingCompositionOptions) → Host · Gate · Http? · ServerPack(local | election) · Dispose ; options: HostRole · NasRoot · NodeId + NodeName · Registry() · PerRunSlot? (the editor's) }
+  class TrainingHostSlot { <<MOVED Hrot.Editor → Hrot.Training.Station>> the per-verify-run host — an OPTION of the composition }
+  class TrainingStationBundle { <<NEW IUiBundle, Hrot.Training.Station>> RegisterInto: the Self-training… command (CE-4814) · TrainingStationScreens · the end owner · the seats' tick (frame overlay) }
+  class TrainingStationServices { <<NEW record, the bundle's deps>> World · EntityMap · Geo · NodeId · Gate · ClusterView · MasterControl · Training (host / service) · TimeTransport · RecordingFile? · Post? · DebriefBody }
+  class TrainingSeats { <<MOVED>> }
+  class TrainingFlow { <<MOVED>> }
+  class StationSession { <<MOVED, was EditorTrainingStation (Roslyn rename)>> }
+  class JoinedGameplayWire { <<NEW Hrot.Gameplay>> a server wire over DDS + the node's LocalGameplayHub: requests from both, status / offers / slots to both }
+  class CgfTraining { <<RETIRED → TrainingComposition>> }
+  class EditorSubsystem { <<existing>> composes the bundle; keeps NO training construction }
+  class CgfSubsystem { <<existing>> composes the bundle when windowed }
+  class DebugApiService { <<existing>> /training/* fed from the host's ITrainingStationHost (editor AND cluster constructor) }
+  TrainingComposition --> TrainingHostSlot : optional
+  TrainingStationBundle --> TrainingStationServices
+  TrainingStationBundle --> TrainingSeats
+  TrainingSeats --> TrainingFlow
+  TrainingStationBundle --> StationSession
+  EditorSubsystem ..> TrainingComposition
+  CgfSubsystem ..> TrainingComposition
+  EditorSubsystem ..> TrainingStationBundle
+  CgfSubsystem ..> TrainingStationBundle
+  TrainingComposition ..> JoinedGameplayWire : CGF — a DDS server that also hosts local seats
+  DebugApiService ..> TrainingSeats
+```
+
+*What the picture shows that prose hid:*
+- Everything training-specific moves into ONE assembly that both hosts reference. Each host keeps only the deps it passes.
+- The ONLY new runtime piece is the joined wire. It is what lets a DDS deploy server also serve the seat in its own process; without it, a CGF station spawns nothing.
+
+```mermaid
+sequenceDiagram
+  participant O as orchestrator (process A)
+  participant C as CGF brain with UI (process A)
+  participant M as SimHost muscle (process B)
+  participant H as proof script / trainee
+  H->>C: POST /training/station {n:1,id:desk-01} (or click Self-training…)
+  C->>C: TrainingStationBundle: Bind(1, desk) · FlowOf(1) ⇒ T1
+  H->>C: login · choose N-1 · start
+  C->>O: LiveLoadIntent (MasterControl over the bus)
+  O-->>C: Live (and M loads its half)
+  C->>C: seat 1 RequestTraining over the JOINED wire ⇒ the deploy server (same node) spawns + possesses
+  M-->>C: the man's kinematics (owned by M) replicate
+  H->>C: give up / finish · closeDebrief
+  C->>C: verdict judged (rules on C's world) · attempt recorded ONCE via the host
+  H->>C: GET /training/store/... ⇒ the machine verdict
+```
+
+```mermaid
+graph TD
+  subgraph A["process A — orchestrator,cgf (windowed)"]
+    CB[CgfNodeBootstrapper] -->|TrainingComposition: host + gate + http + server pack on the JOINED wire| GS[deploy server]
+    CS[CgfSubsystem.RegisterWindows] -->|UiBundleHost.Compose| TB[TrainingStationBundle]
+    TB -->|frame overlay, every frame| SEATS[TrainingSeats.Tick]
+    TB --> SCR[TrainingStationScreens + Self-training…]
+    API[ClusterRunner debug API] -->|ITrainingStationHost| SEATS
+  end
+  subgraph E["the editor (all-in-one, unchanged behaviour)"]
+    EB[EditorNodeBootstrapper] -->|TrainingComposition: per-run slot option, local server pack| EGS[deploy server]
+    ES[EditorSubsystem] -->|UiBundleHost.Compose| ETB[TrainingStationBundle]
+    ETB -->|PostToSim when staged| ESEATS[TrainingSeats.Tick]
+  end
+  subgraph B["process B — simhost --headless (muscle)"]
+    SIM[the man's kinematics]
+  end
+  HEADLESS[a HEADLESS CGF]:::dead -.->|RegisterWindows returns early: no bundle, no station| TB
+  classDef dead stroke:#c33,stroke-dasharray:4
+```
+
+*Who ticks the seats each frame: the bundle's frame overlay on the UI thread, or the editor's sim thread when staged (`Post`). A HEADLESS CGF composes no bundle, so it gets no station. That is right: self-training is controlled from a brain node WITH its UI (R-4310).*
+
+| # | decision | why |
+|---|---|---|
+| CF-1 (C-1) | ⭐⭐⭐ **`TrainingComposition`** in a NEW `Hrot.Training.Station` assembly (refs: Training, Training.Http, Gameplay, AI.Behaviors, Presentation). It REPLACES `CgfTraining` and the editor's inline copy. Its options are HostRole, the per-run slot, local / DDS, NodeId and NodeName. `new TrainingGate(` remains at ONE production site | handoff C-1. ⛔ Rejected: `Hrot.CGF` as the home (the editor would compose "CGF" code; CGF must not hold editor-shared station UI) |
+| CF-2 (C-2) | ⭐⭐⭐ **`TrainingStationBundle : IUiBundle`** with its deps record `TrainingStationServices`. It MOVES `TrainingSeats`, `TrainingFlow` and `EditorTrainingStation` (renamed `StationSession` with Roslyn) into `Hrot.Training.Station`. It registers the screens, the end owner, CE-4814's `Self-training…` command and the seats' tick (frame overlay, or `Post` when staged). NO module or system (§3.2). The flow's one CGF call (`TrainingFlow.Episodes.cs:306`) becomes an env `Func` | handoff C-2; ⛔ no `if (host == …)` (ruling 58): each host passes its deps |
+| CF-3 | ⭐⭐ **the `/training/*` routes:** a small `ITrainingStationHost { Host; Seats }` that both hosts expose. `DebugApiService` gets it in its editor AND cluster constructors, and the cluster composition (`Program.cs:553`) finds it on the CGF subsystem | ⭐ a bundle cannot register routes (§3.2); the routes stay in ONE place |
+| CF-4 | ⭐⭐ **`JoinedGameplayWire`** (Hrot.Gameplay): a server wire over DDS + the node's `LocalGameplayHub`. CGF uses it when it hosts the station bundle, so its own seat 1 reaches its own deploy server in-process, and remote clients still reach it over DDS | ⛔ Rejected: a DDS-loopback seat (a second transport path for the node's own seat) and a second deploy server (two servers break the election). ⚠ Cross-lane (`Hrot.Gameplay`), named in the commit |
+| CF-5 | ⭐ **HostRole stays per host** (`"editor"` / `"cgf"`) as a parameter; the run key `<runId>@<role>` keeps telling the hosts apart | the handoff: "`HostRole` a parameter" |
+| CF-6 | ⭐ **the spool** joins the composition as an option (the editor's today). CGF uses it too: a brain node's attempts must survive a service outage the same way | one implementation |
+| CF-7 | ⭐ **the recording file:** CGF exposes its `NodeBootstrapper.RecordReplayController` (now private) as the env's `RecordingFile` | Watch replay needs it |
+| CF-8 (C-3) | ⭐⭐ **the proof is a checked-in script, `scripts/tr-cgf-self-training.py`** (the `multiplayer-cycle.py` precedent): a fresh `FDP_STAGING_ROOT`; process A `--mode orchestrator,cgf` windowed under Xvfb with `HROT_DEBUG_API_PORT`; process B `--mode simhost --headless --no-wait`; it drives the `/training/*` routes on A; the verdict is machine-read — the attempt recorded ONCE (`/training/store/...`), N-2 unlocked, the man's kinematics owner = B's node id (`/entities/{id}/ownership` on both). Exit 0 / 1 | ⛔ Rejected: extending the scenario runner to multi-process (§11.2, designed, no code; the far larger cost) |
+| CF-9 | ⚠ **to measure while building, each a STOP-and-report if it fails:** (a) how the trainee walks N-1's checkpoints over HTTP (the editor's scripted walk is editor-only; `POST /entities/{id}/control` per the runbook §6.1); (b) a load sent from the CGF bus reaches the orchestrator in the same process; (c) the CGF wins the deploy-server election | measured unknowns, never assumed |
+
+**⭐⭐ THE INDEPENDENT REVIEW, FOLDED IN (`2026-12-02`: 2 blockers, 4 major, 3 minor, each verified). These rows WIN over CF-1…CF-9 where they differ:**
+
+| # | finding | the revision |
+|---|---|---|
+| RV-1 | ⛔ BLOCKER: seats in a UI bundle break the HEADLESS editor. About 38 `tr-*` scenarios run `--headless`; no window ⇒ no `RegisterWindows` ⇒ no frame overlay (`Program.cs:582-583`, `WindowManager.cs:914`) | ⭐⭐ the station CORE (`TrainingStationCore`: seats, flow env, the routes' host, the end owner) is NON-UI. Each host composes it with its training composition and ticks it in its OWN `Update` (the editor: `PostToSim` when staged, as today `:3393`; CGF: `CgfSubsystem.Update`). `TrainingStationBundle` keeps ONLY the screens (`TrainingStationScreens.Register`) and reads the core through its deps |
+| RV-2 | ⛔ BLOCKER: a CGF that is NOT the elected deploy server: its seat, gate bind and "server always exists" (`LocalSeat.cs:29-33`, `TrainingSeats.cs:46`) are node-local, and the flow would wait forever | ⭐⭐ **scope: the station runs on the ELECTED deploy-server brain node.** `Self-training…` is greyed elsewhere, with the reason ("this brain node is not the cluster's deploy server"). On the elected node the server is in-process, so the joined wire suffices. ⏳ DECISIONS_Ui: lean A, built on, reversible |
+| RV-3 | MAJOR: CGF never passes the station flow to `RulesBundle` (`CgfSubsystem.cs:1341-1364`), the silent-default pattern | CGF passes `StationFlow`; a forwarding rail asserts it on the constructed bundle |
+| RV-4 | MAJOR: a threaded CGF (`HROT_THREADED_KERNEL=3`) shows no windows (`SubsystemOrchestrator.cs:281`) | RV-1 removes the tick race. ⚠ Stated LIMIT: a threaded CGF has no station screens (and no other windows) |
+| RV-5 | MAJOR: "the joined wire when it hosts the bundle" is a host branch, and too late (the server pack is built at bootstrap, `CgfNodeBootstrapper.cs:198`) | CGF ALWAYS uses the joined wire; an unused hub costs nothing |
+| RV-6 | MAJOR: a mid-run deployed man's kinematics on the SEPARATE muscle process has no precedent (`multiplayer-cycle.py` runs the fused `-m server`) | CF-9(d): measured by the proof; a STOP-and-report if it fails |
+| RV-7 | MINOR: a bundle context has no command registry | the `Self-training…` command is an optional parameter of the SHARED `ScenarioMenuCommands.Register` that the editor, CGF and the orchestrator already call (`EditorSubsystem.cs:5095`, `CgfSubsystem.cs:2470`, `OrchestratorSubsystem.cs:340`). A host that passes none shows it greyed with its reason ⇒ every Start surface has it by construction. ⭐ CE-4814 S-1 is BUILT there from the start |
+| RV-8 | MINOR: the new assembly is optional (`Hrot.Editor` refs `Hrot.CGF`) | kept: `Hrot.Training.Station` holds shared training code, not CGF code; no cycle (verified) |
+| RV-9 | MINOR: the runbook rot is wider | C-4 fixes `ig`, `excon` and `all`'s roster in §1.0 / §1.2 |
+
+- ✅ **C-1 AS BUILT (`2026-12-03`, CE-4815).** New assembly `Hrot.Training.Station` (`Hrot/Subsystems/Training/`, net8.0; refs Training · Contracts · Http · Gameplay · AI.Behaviors · Fdp.Toolkits; ⛔ never Editor / CGF; in `HROT.sln`). `TrainingComposition` has **two phases** — a deviation from "one `Compose`" forced by the editor's build order: `Create(options)` builds the gate (it resolves the host per request through `CurrentHost`), `Start()` builds the host, the optional `TrainingHostSlot` and the opt-in HTTP host once the content seed has run; `Compose` = both (CGF). Options: `HostRole` · `NasRoot` · `NodeId` + `NodeName` (Func) · `Registry` (Func) · `PerRunSlot` · `HttpPort` / `WebRoot` / `RepoRoot` · `SpoolFolder(inRun)` (CF-6: the editor's spool moved in; CGF passes none until C-2) · `ServerPack(election, creation, local)`. `TrainingHostSlot` moved out of `TrainingCue.cs` into the new assembly (namespace `Hrot.Training.Station`). `CgfTraining` is deleted; `CgfNodeBootstrapper.Training(context)` returns the composition (HostRole `"cgf"`, DDS + election, unchanged). The editor builds the gate in `Initialize` (before the bootstrap, `EditorNodeBootstrapper.Training` set) and calls `Start()` in section 8b. `new TrainingGate(` has ONE production site (`TrainingComposition.cs`), pinned by `CgfTrainingRails.TheTrainingGate_IsConstructedInOnePlace_TheComposition`; the editor's forwarding rail `TheTrainingRoutesTests.EditorDeployServerAsksItsTrainingService` asserts the pack's gate is the composition's.
+
+- ✅ **C-2a AS BUILT (`2026-12-03`, CE-4815).** MOVED (`git mv`, namespace `Hrot.Training.Station`) from `Hrot.Editor/Director`: `TrainingFlow` (+ `.Episodes`), `TrainingSeats`, `StationPick`, and `EditorTrainingStation` — the type renamed **`StationSession`** with Roslyn (preview ⇒ apply; 3 files touched). NEW: **`TrainingStationCore`** (non-UI: `Seats`, `StationOf1()`, `EndOwner()` = the old `SelfTrainingStationFlow`, `Tick(dt)`, the three `Self-training…` delegates `StartSelfTraining` / `SelfTrainingDisabledReason` / `SelfTrainingDeskLabel`, and `ITrainingStationHost { Host; Seats }`), its deps record **`TrainingStationServices`** (every member a `Func`; `Staged` + `PostToSim` instead of a nullable `Post`, so a host that learns it is staged late still posts), and **`TrainingStationBundle : IUiBundle`** — `RegisterInto` registers ONLY `TrainingStationScreens` (a windowed host; a headless one registers no windows, so no screens, but composes the core). The editor builds the record in ONE place (`EditorSubsystem.BuildTrainingCore`), ticks the core from `Update` (`_trainingCore?.Tick`), and composes the bundle at the same spot the screens were registered. The flow's one CGF call became **`TrainingFlowEnv.CourseInstanceGone`** (the editor passes `CgfEpisodeLoadHandler.FindCourseInstance(world, id).IsNull`; ⭐ null = never gone ⇒ the attempt keeps waiting for his member instance — no Abort without proof). `Hrot.Training.Station` now also references `Hrot.Presentation` (the ports) and gives `Hrot.Editor.Tests` `InternalsVisibleTo` (the flow's internal helpers). The routes still take `training:` / `trainingSeats:` from the core. Rails: `TheTrainingStationIsComposedOnceTests` (the constructed windowed editor composes the bundle over its ONE core) and `TheEditorBuildsNoStationItselfTests` (source: no `new TrainingSeats(` / `new StationSession(` / `TrainingStationScreens.Register(` left in `EditorSubsystem`).
+
+- ✅ **C-2b AS BUILT (`2026-12-03`, CE-4815).** The CGF brain node composes the SAME station: `CgfSubsystem.BuildTrainingCore` builds ONE `TrainingStationServices` from `_context` (world / map / geo / node id / `ClusterSlave.View` / `OrchestrationBusMasterControl` over `_context.EventBus` — the same class `Via` wraps), the C-1 composition's gate, host and **spooled service** (CGF now has a spool: `…/nodes/node-N/training-spool/own`, CF-6), `_clusterTimeAdapter`, `CgfNodeBootstrapper.RecordReplayController` (CF-7, now public), `_context.PresentationWorld` and `_rulesBundle.TraineeDebrief`; `Staged = false`. ⭐ It ticks in `Update`'s **`beforeKernel`** — inside `_context.Tick`, i.e. on the thread that runs the node frame, threaded or not (RV-4's limit — no screens — is only about windows). `TrainingStationBundle` is composed in `RegisterWindows` beside `RulesBundle`; ⭐ a HEADLESS CGF registers no windows ⇒ it has the core (routes, tick) and **no screens**. RV-3: CGF's `RulesHostServices` passes `StationFlow: () => TrainingCore?.EndOwner()` (`RulesBundle.PassesStationFlow` is the rail's read). RV-7 / RV-2: CGF passes the core's three `Self-training…` delegates to `ScenarioMenuCommands.Register`; the command is greyed with *"this brain node is not the cluster's deploy server"* until `GameplayServerPack.Processor.IsServer` (the processor's last election, re-read ≈ 1 s) is true — ⚠ it reads false for the first frames after boot too. CF-4 / RV-5: **`JoinedGameplayWire`** (`Hrot.Gameplay`): `Requests` and `SlotReader` read DDS + hub, `Status` / `Offers` / `SlotWriter` write both, the player ends are null, a side with no ends leaves the other alone; `GameplayServerPack(joined: true)` (mutually exclusive with `local`) and `TrainingComposition.ServerPack(…, joined:)`; `CgfNodeBootstrapper` ALWAYS asks for it. CF-3: `IProvidesTrainingStation` (implemented by `CgfSubsystem`) + `ClusterDebugApiComposition.TrainingStation`; the cluster `DebugApiService` constructor gained `training:` / `trainingSeats:` and `Program.cs` passes the found host's — the editor's path is unchanged. Rails: `TheCgfComposesTheTrainingStationTests` (core + bundle + `PassesStationFlow` + the joined wire on the constructed windowed CGF; the elected / not-elected greyed state), `JoinedGameplayWireTests`.
+
+- 🟡 **C-3 AS BUILT (`2026-12-03`, CE-4815) — `scripts/tr-cgf-self-training.py`** (stdlib; process A `--mode orchestrator,cgf --no-wait` windowed under a private Xvfb + process B `--mode simhost --headless --no-wait`, one fresh `FDP_STAGING_ROOT`, a random DDS domain, free ports; drives A's `/training/*` routes — bind desk-01, log in DEV-001, choose N-1, start, WALK the man to the three checkpoints by `POST /entities/{id}/control`, close the debrief; `--give-up` plays the other path; always kills both processes and Xvfb). **Verdict, 3 consecutive runs, 62–63 s wall each (the bisect shared the CPU): 6 of 7 lines PASS** — setup (training content seeded by `ContentSeed`; both answer `/status`) · station (Running) · (iv) the CGF won the election · run ends (verdict Go) · **(i)** the attempt is recorded ONCE with outcome `go` · **(ii)** N-2 OPEN (navigation readiness `ready` = the plan's N-2 unlock rule) — with `--give-up`: outcome `aborted`, readiness `notYet` ⇒ N-2 LOCKED, 6/7 as well · ⛔ **(iii) FAILS — and it is a FINDING, not a script bug: the man is NOT owned by the SimHost.** Measured on both nodes: `GET /entities/1006/ownership` → `primaryOwnerId` **400** (the CGF) for every descriptor, the kinematics (`creator` group, components 50 / 65) and the `Brain` group alike; B's node id is 1 and holds none. 📐 Cause: `GameplayServerPack.SpawnerOf` publishes the man's creation with `OwnerAppInstanceId = c.NodeId` (`GameplayServerPack.cs:104`) — the deploy server's OWN node, by design ("one man, owned by THIS node"); a split brain / muscle cluster has no hand-over of a deployed man to the muscle. ⇒ **RV-6 is answered NO**; what the design wanted (muscle owns the man) needs a decision — a ruling or an item for the lane that owns deploy (backend), not a workaround in the script.
+  - **CF-9 measured:** (a) ✅ walking over HTTP works (`yaw` is ABSOLUTE, radians, 0 = +X, counter-clockwise; Position[0..1] = x, y; ~7 s per leg) — ⚠ but **wait ~14 s of sim time first**: the checkpoint objectives arm over the first ~8 s, and a trainee reaching checkpoint 1 earlier is judged on it alone (the WeightedMean closes at once ⇒ an instant, false GO; seen in 2 of 3 early runs) — a defect of the objective engine worth its own item · (b) ✅ the load the flow sends from A's bus reaches the orchestrator in the SAME process: Running after 4 s · (c) ✅ the CGF is the elected deploy server (read from the effect — the man's creator is A's cgf node 400 — because **the cluster API serves no editor-command dispatcher**, so `GET /editor/commands/training.self` is unreadable there: "No editor-command dispatcher is reachable") · (d) ⛔ NO (above).
+  - One code change: `GET /training/state` now carries `manNetId` (`DebugApiService.Training.cs`). Runbook §1.0 / §1.2 corrected from `HrotRunnerConfiguration.cs` (`ig` / `excon` / `ios` are not modes; `all` = `orchestrator,simhost,player,cgf,traffic`; `server` = `orchestrator,cgf`).
+
+**Build order (each green before the next):**
+1. **CE-4814 S-1:** the button, in the editor as designed (§19a.5).
+2. **C-1:** the assembly, `TrainingComposition`, both bootstrappers on it, and the forwarding rails. The editor's behaviour is unchanged.
+3. **C-2:**
+   - the MOVE plus the bundle;
+   - the editor composes the bundle (every editor training scenario green, no golden moved);
+   - CGF composes it;
+   - the joined wire;
+   - the routes on the cluster API.
+4. **C-3:** the proof script.
+5. **C-4:** the as-built here and in `DESIGN_Subsystem_Composition_Unification.md` (a §4.1ah beside §4.1ag), plus the runbook fix.
+
 ## 20. Round 5 — starting self-training, the debrief per training type, the per-shot record, replay gizmos *(🔒 user, `2026-11-28`)*
 
 > *"how to initiate self training mode from editor's UI … i guess it is some sequence of idle cluster-state-machine mode screens which has its own
@@ -978,7 +1215,7 @@ when the debrief closes, and the cluster unloads after that.*
 |---|---|---|
 | T-26 | ⭐⭐ **`TrainingFlowSystem`, one class holding the whole state machine** (the diagram above); the screens T1–T7 only draw it, through `ITrainingFlow`, as `DeployScreen` draws `IDeployFlow`. | ⭐ the deploy flow's proven shape (claim row 1); ⛔ no logic in the screens |
 | T-27 | ⭐⭐ **a station composes AT MOST ONE station flow**: the editor's UI, the deploy flow, or the training flow. A `TrainingClientPack` composes the training flow, switched on by a node feature (`training.self-station`, `DESIGN_Node_Features.md`). The waiting screen draws the composed flow. ⭐ A small shared seam `IStationFlow` (`OwnsIdleScreen`, `DrawIdle`) is implemented by both the deploy and the training flows, so the host has ONE question to ask. | 🔒 user (*"swappable in dependency of what mode we are in"*); R-4102 packs; ruling 9 (one host, not two screens racing) |
-| T-28 | ⭐⭐ **from the editor: `Run ▸ Self-training…`** switches the editor's station to the Player seat with the training flow (embedded service). The editor's authoring UI hides and the station screens fill the window; **Exit self-training** (from the T2 top bar, behind a confirmation) returns to the editor in Edit. The flow drives the run through the editor's own run transport, the path ▶ Live takes. | 🔒 user (*"how to initiate self training mode from editor's UI"*); the all-in-one needs no second process (T-13) |
+| T-28 | ⭐⭐ **from the editor: `Self-training…` on the idle Start surface (as built `File ▸ Self-training…`, Idle only — §19a.5 AS-BUILT; ⛔ SUPERSEDED: `Run ▸ Self-training…`)** switches the editor's station to the Player seat with the training flow (embedded service). The editor's authoring UI hides and the station screens fill the window; **Exit self-training** (from the T2 top bar, behind a confirmation) returns to the editor in Edit. The flow drives the run through the editor's own run transport, the path ▶ Live takes. | 🔒 user (*"how to initiate self training mode from editor's UI"*); the all-in-one needs no second process (T-13) |
 | T-29 | ⭐⭐ **slice 1: each lane is its OWN cluster** — usually ONE all-in-one node (the station, its sim and the training flow in one process), so the station IS its cluster's master and drives the run like the editor's ▶ Live: no orchestrator permission is needed. The shared-world mode is §20.6 (later). | 🔒 user (*"i would start with the each lane individual cluster as it is way more flexible and closer to what we have now"*) |
 
 ### 20.2 The training type selects the debrief — and the debrief has one frame

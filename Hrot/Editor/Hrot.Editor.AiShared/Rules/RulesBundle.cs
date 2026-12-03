@@ -118,6 +118,9 @@ public sealed class RulesBundle : IUiBundle
     /// <summary>How many times the watcher opened a summary (Mission summary on Live start, the end's summaries — a rail reads it). ⭐ CE-4755: an end owned by a station flow opens none.</summary>
     public int SummaryOpenings => _startOpenings + Summaries.Openings;
 
+    /// <summary>⭐ CE-4815 C-2b (RV-3) — whether the host PASSED its station flow (a forwarding rail on the constructed bundle: a host that has a station must hand it over, the silent-default rule).</summary>
+    public bool PassesStationFlow => _host.StationFlow is not null;
+
     /// <summary>⭐ CE-4755 (§19a.2) — who owns the end: the host's station flow when it composed one, else today's summaries.</summary>
     private IStationFlow EndOwner => _host.StationFlow?.Invoke() ?? Summaries;
 

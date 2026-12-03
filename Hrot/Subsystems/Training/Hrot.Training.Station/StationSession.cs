@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 using Hrot.Training.Contracts;
 using Hrot.UI.Common.Panels;
 
-namespace Hrot.Editor.Director
+namespace Hrot.Training.Station
 {
     /// <summary>
     /// ⭐ 📄 docs/designs/training/DESIGN_Trainee_Training_And_Assessment.md §19a (SS-1…SS-6) — the editor's adapter of <see cref="ITrainingStation"/> over the <see cref="TrainingFlow"/> of seat <c>n</c> of
@@ -11,7 +11,7 @@ namespace Hrot.Editor.Director
     /// there; a posted verb's refusal is kept and shown like the flow's own), and the reads (areas · the first area's offer · progress) are ONE task per entry into Choosing through the service the flow uses,
     /// polled, never awaited, never per frame. ⛔ Read-only: it never writes to the service; ⛔ it never creates a seat or a flow.
     /// </summary>
-    public sealed class EditorTrainingStation : ITrainingStation, IStationFlow
+    public sealed class StationSession : ITrainingStation, IStationFlow
     {
         private readonly TrainingSeats _seats;
         private readonly int _n;
@@ -39,7 +39,7 @@ namespace Hrot.Editor.Director
         /// <param name="post">Posts a verb to the thread the seats are ticked on (staged editor); null = call directly.</param>
         /// <param name="world">⭐ U-2 — the world the run's records are read from; null = no debrief controller is made (the screen draws the old body).</param>
         /// <param name="controllers">⭐ U-2 — the debrief controllers by kind; null = none (as above).</param>
-        public EditorTrainingStation(TrainingSeats seats, int n, Func<ITrainingService?> service, Action<string, Action>? post = null, Func<Hrot.UI.Common.Facades.ITimeTransportFacade?>? transport = null,
+        public StationSession(TrainingSeats seats, int n, Func<ITrainingService?> service, Action<string, Action>? post = null, Func<Hrot.UI.Common.Facades.ITimeTransportFacade?>? transport = null,
                                      Func<Fdp.Core.EntityRepository?>? world = null, DebriefControllers? controllers = null)
         {
             _seats = seats ?? throw new ArgumentNullException(nameof(seats)); _n = n; _service = service ?? throw new ArgumentNullException(nameof(service)); _post = post; _transport = transport;
@@ -257,6 +257,19 @@ namespace Hrot.Editor.Director
             }
         }
         public string? LogOut() => Verb("training station: log out", f => f.LogOut());
+
+        /// <summary>⭐ CE-4814 ST-6 (§19a.5) — closes the station (seat <c>n</c>: its flow and seat disposed, its gate binding dropped) so the Start surface shows. Refused while a run is active; posted to the sim thread when staged, like the verbs.</summary>
+        public string? CloseStation()
+        {
+            if (Flow is not { } f) return null;   // already closed
+            if (f.State is TrainingFlowState.Loading or TrainingFlowState.WaitingLive or TrainingFlowState.Spawning or TrainingFlowState.Running or TrainingFlowState.Saving or TrainingFlowState.Debriefing
+                or TrainingFlowState.Unloading or TrainingFlowState.OnSite)
+                return "a run is active: finish it before closing the station";
+            int n = _n;
+            if (_post is null) _seats.Close(n); else _post("training station: close", () => _seats.Close(n));
+            return null;
+        }
+
         public string? Choose(string stepId) => Verb("training station: choose", f => f.Choose(stepId));
         public string? Back() => Verb("training station: back", f => f.Back());
         public string? Start() => Verb("training station: start", f => f.Start());

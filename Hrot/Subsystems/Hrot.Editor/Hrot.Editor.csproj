@@ -33,6 +33,7 @@
     <ProjectReference Include="..\..\..\FDP\Toolkits\Fdp.Toolkits\Fdp.Toolkits.csproj" />
     <ProjectReference Include="..\Hrot.SimHost\Hrot.SimHost.csproj" />
     <ProjectReference Include="..\Training\Hrot.Training\Hrot.Training.csproj" />
+    <ProjectReference Include="..\Training\Hrot.Training.Station\Hrot.Training.Station.csproj" />   <!-- ⭐ CE-4815 C-1: the ONE training composition -->
     <ProjectReference Include="..\Training\Hrot.Training.Http\Hrot.Training.Http.csproj" />   <!-- ⭐ CE-4761 — the editor hosts the training HTTP host (§38) -->   <!-- ⭐ CE-4722 — the editor OWNS the embedded training service (§24 ED-1) -->
     <ProjectReference Include="..\Hrot.CGF\Hrot.CGF.csproj" />
     <ProjectReference Include="..\Hrot.Orchestrator\Hrot.Orchestrator.csproj" />

@@ -16,7 +16,7 @@ using Hrot.Training.Contracts;
 using Hrot.Training.Hosting;
 using Hrot.UI.Common.Rules;
 
-namespace Hrot.Editor.Director
+namespace Hrot.Training.Station
 {
     /// <summary>⭐ CE-4726b (📄 docs/designs/training/DESIGN_Training_Data_And_Rules.md §33 FL-1) — where a station's training flow stands.</summary>
     public enum TrainingFlowState { Idle, Choosing, Briefing, Loading, WaitingLive, Spawning, Running, Debriefing, Saving, Unloading,
@@ -43,8 +43,10 @@ namespace Hrot.Editor.Director
     /// <param name="Host">The editor's training host (its catalogue, its store, its clock — a verify run's fresh one while a run lasts).</param>
     /// <param name="Service">The service the flow calls: the host's, behind the spool (§25).</param>
     /// <param name="RecordingFile">⭐ CE-4776 (§43 OS-5) — the file the node's ACTIVE recording writes (null = none): the host run's recording an episode attempt's window points into.</param>
+    /// <param name="CourseInstanceGone">⭐ CE-4815 C-2a — whether an episode's COURSE instance is gone from the world (the host passes <c>CgfEpisodeLoadHandler.FindCourseInstance(world, id).IsNull</c>); null = never gone ⇒ the attempt keeps waiting for his member instance (the safe default: no Abort without proof).</param>
     public sealed record TrainingFlowEnv(Func<EntityRepository?> World, Func<ClusterState> State, Func<Guid> ExerciseId, Func<string?> LoadedScenario, Action<TransitionStateIntent> Send,
-                                         Func<Guid, string?> LoadFailed, Func<TrainingHost?> Host, Func<ITrainingService?> Service, Func<long>? NowMs = null, Func<string?>? RecordingFile = null);
+                                         Func<Guid, string?> LoadFailed, Func<TrainingHost?> Host, Func<ITrainingService?> Service, Func<long>? NowMs = null, Func<string?>? RecordingFile = null,
+                                         Func<EntityRepository, Guid, bool>? CourseInstanceGone = null);
 
     /// <summary>
     /// ⭐⭐⭐ CE-4726b (§33 FL-1…FL-6; trainee design §23.2; stations §10 / §19) — ONE station's training flow: LoggedOut/Idle → (Choosing → Briefing → Loading) | (WaitingLive) → Spawning → Running → Debriefing → Saving →

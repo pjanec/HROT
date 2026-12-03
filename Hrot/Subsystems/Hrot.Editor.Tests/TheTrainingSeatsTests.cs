@@ -122,6 +122,34 @@ public sealed class TheTrainingSeatsTests
         finally { editor.Shutdown(); }
     }
 
+    /// <summary>⭐ CE-4814 ST-6 (§19a.5) — <c>Close(1)</c> is the one-seat half of <c>Reset</c>: seat 1's seat is gone (its end closed) and its gate binding dropped, while seat 2 is untouched; closing a seat that does not exist is a no-op; the next use makes a fresh seat.
+    /// 🔴 Red-proof (compile): <c>Close</c> not unbinding the gate ⇒ the <c>StationIdOf</c> assertion fails.</summary>
+    [Fact(Timeout = 120_000)]
+    public void Close_RemovesThatSeatAndItsGateBinding_AndLeavesTheOthers()
+    {
+        var editor = NewEditor();
+        try
+        {
+            var seats = editor.TrainingSeats; var gate = editor.TrainingGate!;
+            int s1 = seats.StationOf(1).Value, s2 = seats.StationOf(2).Value;
+            seats.Bind(1, DeskStation); seats.Bind(2, "desk-02");
+            var one = seats.SeatOf(1); var two = seats.SeatOf(2);
+            Assert.Equal(2, seats.Count);
+            seats.Close(1);
+            Assert.Null(seats.Existing(1));
+            Assert.False(one.End.IsOpen);
+            Assert.Equal(1, seats.Count);
+            Assert.NotEqual(DeskStation, gate.StationIdOf(s1));                 // the binding is dropped
+            Assert.Equal("desk-02", gate.StationIdOf(s2));                      // seat 2 is untouched
+            Assert.True(two.End.IsOpen);
+            seats.Close(1); seats.Close(7);                                     // not there: a no-op
+            Assert.Equal(1, seats.Count);
+            seats.Bind(1, DeskStation);
+            Assert.NotSame(one, seats.SeatOf(1));                               // the next use is a fresh seat
+        }
+        finally { editor.Shutdown(); }
+    }
+
     private sealed class NoUnits : Hrot.UI.Common.Map3D.Director.IShotWorld
     {
         public int? Resolve(string who) => null;

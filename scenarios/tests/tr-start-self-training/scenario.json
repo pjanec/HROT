@@ -1,0 +1,13 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "test-town",
+    "description": "What: the SELF-TRAINING entry on the idle Start surface (CE-4814 S-1, design §19a.5): the editor is taken back to Idle through File > Close, the Start surface's own Self-training… button is clicked (no station is bound by hand), the T1 log-in is typed, T2 > T3 > T4 are clicked through, the run is given up, the debrief closed, and the trainee logs out. Judge: the Start surface offers the button enabled; the click makes seat 1's flow (idle at the T1 log-in); the typed log-in reaches choosing; Start runs the step; after the debrief the flow is choosing; log-out ends the flow."
+  },
+  "entities": {}
+}

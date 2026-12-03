@@ -621,7 +621,7 @@ namespace Hrot.Editor.DebugApi
             // ⭐ CE-4722 (§24 ED-2) — the editor's ONE training host (/training/*). ⛔ The editor HOLDS it; ⛔ a player node has none (it answers "not hosted here").
             Func<Hrot.Training.Hosting.TrainingHost?>? training = null,
             // ⭐ CE-4726c (§34 FC-1) — the editor's training seats (the station flows /training/login … drive). ⛔ The editor HOLDS them.
-            Func<Hrot.Editor.Director.TrainingSeats?>? trainingSeats = null)
+            Func<Hrot.Training.Station.TrainingSeats?>? trainingSeats = null)
         {
             _training = training;
             _trainingSeats = trainingSeats;
@@ -714,8 +714,13 @@ namespace Hrot.Editor.DebugApi
             Func<EntityRepository, Hrot.Common.EntityCreation.EntityCreation?>? entityCreation = null,
             // ⭐⭐⭐ CE-476 — the node's AI debug surface, resolved against the ACTIVE perspective's world. A Func for
             //   the same boot-order reason as behaviorRegistry (CGF composes it during Initialize, after this ctor).
-            Func<EntityRepository, Hrot.Editor.AiComposition.AiDebugSurface?>? aiDebugSurface = null)
+            Func<EntityRepository, Hrot.Editor.AiComposition.AiDebugSurface?>? aiDebugSurface = null,
+            // ⭐ CE-4815 C-2b (CF-3) — the brain node's trainee station (/training/*): its training host and seats, as the editor's constructor takes them. A Func (the node boots later); null ⇒ "not hosted here", as before.
+            Func<Hrot.Training.Hosting.TrainingHost?>? training = null,
+            Func<Hrot.Training.Station.TrainingSeats?>? trainingSeats = null)
         {
+            _training = training;
+            _trainingSeats = trainingSeats;
             _dispatcher         = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
             _aiDebugSurfaceGetter = aiDebugSurface;
             _clusterStateGetter = clusterState;
