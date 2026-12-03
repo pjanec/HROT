@@ -1,0 +1,93 @@
+using System;
+using Fdp.Core;
+using Fdp.Toolkit.Combat;
+using Fdp.Toolkit.Perception;
+using Fdp.Toolkit.Replication.Components;
+using Fdp.Toolkit.Replication.Services;
+using Hrot.Map.Common.Replication.Egress;
+using Hrot.Map.Common.Replication.Ingress;
+using Xunit;
+
+namespace Hrot.SimHost.Tests
+{
+    /// <summary>
+    /// ⭐⭐ CE-11088 (marksmanship design §25 BR-6) — a pop-up target's CHANGING state (Up, UpSince, Exposure, DownReason, Origin, Armed) written by the Muscle reaches the brain whole: the egress wire form applied by the ingress on a second world gives the same
+    /// fields, the brain's copy KEEPS its authored schedule (Kind, Count, Rise, Hold, FallsWhenHit), and <c>PhysicalPresence.IsLoweredPopUp</c> on the brain follows the Muscle's Up at every exposure. 🔴 Red-proof (compiles): the ingress not applying <c>Up</c> ⇒ the brain's
+    /// pop-up stays lowered while the Muscle's is up ⇒ red.
+    /// </summary>
+    public sealed class TargetMechanismReplicationTests
+    {
+        private static (EntityRepository World, Entity Unit, NetworkEntityMap Map) Node(int netId, bool withMechanism)
+        {
+            var w = new EntityRepository();
+            w.RegisterComponent<NetworkIdentity>();
+            w.RegisterComponent<TargetMechanism>();
+            var unit = w.CreateEntity();
+            w.AddComponent(unit, new NetworkIdentity { Value = netId });
+            if (withMechanism)   // the brain loaded the scenario: it holds the AUTHORED schedule, not yet armed, down
+            {
+                var m = new TargetMechanism { Kind = TargetMechanism.PopUp, FallsWhenHit = 1, Count = 2 };
+                m.Rise[0] = 3f; m.Rise[1] = 10f; m.Hold[0] = 5f; m.Hold[1] = 5f;
+                w.AddComponent(unit, m);
+            }
+            var map = new NetworkEntityMap();
+            map.Register(netId, unit);
+            return (w, unit, map);
+        }
+
+        [Fact]
+        public void TheMusclesChangingState_ReachesTheBrain_AndTheBrainKeepsTheAuthoredSchedule()
+        {
+            var muscle = new TargetMechanism { Kind = TargetMechanism.PopUp, FallsWhenHit = 1, Count = 2, Up = 1, Armed = 1, Exposure = 1, UpSince = 11.25, Origin = 8.0, DownReason = TargetMechanism.DownByHit };
+            var sample = EntityTargetMechanismEgressTranslator.ToSample(77, muscle);
+            var (brain, unit, map) = Node(77, withMechanism: true);
+            using (brain)
+            {
+                var ingress = new EntityTargetMechanismIngressTranslator(participant: null, map);
+                using var cmd = new EntityCommandBuffer();
+                ingress.Apply(in sample, cmd, brain); cmd.Playback(brain);
+                var got = brain.GetComponentRO<TargetMechanism>(unit);
+                Assert.Equal((muscle.Up, muscle.Armed, muscle.Exposure, muscle.UpSince, muscle.Origin, muscle.DownReason), (got.Up, got.Armed, got.Exposure, got.UpSince, got.Origin, got.DownReason));
+                Assert.Equal((TargetMechanism.PopUp, (byte)1, (byte)2, 3f, 10f), (got.Kind, got.FallsWhenHit, got.Count, got.Rise[0], got.Rise[1]));   // the authored schedule stayed
+            }
+        }
+
+        [Fact]
+        public void TheBrainsPopUp_FollowsTheMusclesUp_AtEveryExposure()
+        {
+            var (brain, unit, map) = Node(78, withMechanism: true);
+            using (brain)
+            {
+                var ingress = new EntityTargetMechanismIngressTranslator(participant: null, map);
+                Assert.True(PhysicalPresence.IsLoweredPopUp(brain, unit));   // starts down
+                for (uint exposure = 1; exposure <= 3; exposure++)
+                {
+                    foreach (byte up in new byte[] { 1, 0 })
+                    {
+                        var s = EntityTargetMechanismEgressTranslator.ToSample(78, new TargetMechanism { Kind = TargetMechanism.PopUp, Up = up, Armed = 1, Exposure = exposure, UpSince = exposure * 10.0 });
+                        using var cmd = new EntityCommandBuffer();
+                        ingress.Apply(in s, cmd, brain); cmd.Playback(brain);
+                        Assert.Equal(up == 0, PhysicalPresence.IsLoweredPopUp(brain, unit));   // up ⇒ not lowered; down ⇒ lowered
+                    }
+                }
+            }
+        }
+
+        [Fact]
+        public void ASampleForAnUnknownEntity_IsDropped_AndASecondSampleIsIdempotent()
+        {
+            var (brain, unit, map) = Node(79, withMechanism: false);
+            using (brain)
+            {
+                var ingress = new EntityTargetMechanismIngressTranslator(participant: null, map);
+                var s = EntityTargetMechanismEgressTranslator.ToSample(999, new TargetMechanism { Up = 1 });
+                using (var cmd = new EntityCommandBuffer()) { ingress.Apply(in s, cmd, brain); cmd.Playback(brain); }
+                Assert.Equal(1, ingress.DroppedSampleCount);
+                var own = EntityTargetMechanismEgressTranslator.ToSample(79, new TargetMechanism { Up = 1, Exposure = 2, UpSince = 5.5, Armed = 1 });
+                for (int i = 0; i < 2; i++) { using var cmd = new EntityCommandBuffer(); ingress.Apply(in own, cmd, brain); cmd.Playback(brain); }
+                var got = brain.GetComponentRO<TargetMechanism>(unit);   // the brain had none: a default pop-up carries the changing fields
+                Assert.Equal((TargetMechanism.PopUp, (byte)1, 2u, 5.5), (got.Kind, got.Up, got.Exposure, got.UpSince));
+            }
+        }
+    }
+}

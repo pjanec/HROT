@@ -1505,6 +1505,22 @@ namespace Hrot.NED.Descriptors
         [DdsManaged] public List<DdsHitMark> Marks;
     }
 
+    // ⭐ CE-11088 (marksmanship §25 BR-6; the HitMarks shape) — a pop-up target's CHANGING state, the Muscle (MuscleGround group: TargetMechanismSystem is composed there) → every node, keyed by the
+    //   entity. The authored schedule (Rise / Hold / Kind / FallsWhenHit / Count) stays scenario data on every node. Reliable + TransientLocal + KeepLast 1: it changes a few times per exposure and a late joiner must see the current state.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityTargetMechanism
+    {
+        [DdsKey] public int EntityId;
+        public byte Up;
+        public byte DownReason;
+        public byte Armed;
+        public uint Exposure;
+        public double UpSince;
+        public double Origin;
+    }
+
     // ⭐ Airborne insertion B-1 (docs/designs/airborne/DESIGN_Airborne_Insertion.md D-1) — a body coming down a rope or under a canopy,
     //   the node that owns his position (MuscleGround group) → every node, keyed by the entity; Kind 0 = his descent is over (the
     //   component removed). Reliable + TransientLocal + KeepLast 1 (the EntityWeaponPosture QoS): it changes a few times per descent and a

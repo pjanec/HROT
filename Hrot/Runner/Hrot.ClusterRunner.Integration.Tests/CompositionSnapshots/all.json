@@ -10,39 +10,39 @@
   "nodeCounts": {
     "simhost": {
       "modules": 11,
-      "systems": 177,
-      "translators": 215,
+      "systems": 180,
+      "translators": 217,
       "capabilities": 10,
       "providers": 1,
       "singletons": 15,
-      "componentTypes": 267
+      "componentTypes": 278
     },
     "player": {
       "modules": 10,
       "systems": 106,
-      "translators": 202,
+      "translators": 204,
       "capabilities": 7,
       "providers": 0,
       "singletons": 7,
-      "componentTypes": 219
+      "componentTypes": 230
     },
     "cgf": {
       "modules": 9,
       "systems": 185,
-      "translators": 224,
+      "translators": 226,
       "capabilities": 7,
       "providers": 0,
       "singletons": 10,
-      "componentTypes": 310
+      "componentTypes": 322
     },
     "traffic": {
       "modules": 6,
       "systems": 58,
-      "translators": 194,
+      "translators": 196,
       "capabilities": 2,
       "providers": 0,
       "singletons": 6,
-      "componentTypes": 195
+      "componentTypes": 206
     }
   }
 }

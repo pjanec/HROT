@@ -262,6 +262,8 @@ namespace Hrot.NED.Descriptors
         //   the flight of the round it launched (GuidedFlight, the Muscle group, written ON THE WEAPON; the device's brain reads it). 248 / 249 measured free on every origin branch 2026-11-29.
         dtFireControl                 = 248,
         dtGuidedFlight                = 249,
+        // ⭐ CE-11088 (marksmanship §25 BR-6) — a pop-up target's CHANGING state (Up, UpSince, Exposure, DownReason, Origin): the Muscle (TargetMechanismSystem) → every node, so the brain's evaluation and gateway read the same state. 250 measured free.
+        dtTargetMechanism             = 250,
         // etc., all known descriptor types here
     }
 

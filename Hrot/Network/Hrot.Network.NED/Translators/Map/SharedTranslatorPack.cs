@@ -260,6 +260,9 @@ namespace Hrot.Map.Common.Translators
             yield return new EntityPartDamageIngressTranslator(participant, entityMap);
             yield return new EntityHitMarksEgressTranslator(participant);
             yield return new EntityHitMarksIngressTranslator(participant, entityMap);
+            // ⭐ CE-11088 (marksmanship §25 BR-6) — a pop-up target's changing state (the Muscle → every node: the brain's evaluation and gateway read it).
+            yield return new EntityTargetMechanismEgressTranslator(participant);
+            yield return new EntityTargetMechanismIngressTranslator(participant, entityMap);
             yield return new EntityDescentEgressTranslator(participant);                  // ⭐ airborne B-1 — a man coming down
             yield return new EntityDescentIngressTranslator(participant, entityMap);
             // ⭐ CE-3110 I-2b (R-224) — a vehicle's passenger list (its owner → every node; each derives the passenger's side).
