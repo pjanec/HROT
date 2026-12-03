@@ -92,6 +92,8 @@ internal sealed class ClusterVerifyWorld : IVerifyWorld, IShotWorld, IDisposable
 
     public JsonArray Shots() => CombatRows("/combat/shots?last=100000", "shots");
 
+    public JsonArray Figures() => CombatRows("/combat/shots?last=1", "figures");   // ⭐ §24 EO-3 — the engagement rows ride the /combat/shots reply
+
     public JsonArray Blasts() => CombatRows("/combat/detonations?last=100000", "detonations");
 
     /// <summary>

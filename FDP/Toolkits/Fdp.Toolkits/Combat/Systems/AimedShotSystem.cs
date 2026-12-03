@@ -77,7 +77,7 @@ namespace Fdp.Toolkit.Combat.Systems
             if (asFigure) { face = figure; centre = fCentre; normal = fNormal; right = fRight; faceDto = null!; }
             float planeW = asFigure ? FigurePlane.Width : faceDto.Width, planeH = asFigure ? FigurePlane.Height : faceDto.Height;
             var device = _deviceOf != null ? _deviceOf(repo, f.Shooter) : man.IsNull ? Entity.Null : RifleDevices.Of(repo, man);
-            var rec = new AimedShot { Round = f.Round, Shooter = f.Shooter, Man = man, Device = device, Target = face, FiredAt = f.FiredAt, Start = f.Origin, Open = 1, Zone = -1, ReactionTime = -1f, MarkSeq = AimedShot.NoMark };
+            var rec = new AimedShot { Round = f.Round, Shooter = f.Shooter, Man = man, Device = device, Target = face, FiredAt = f.FiredAt, Start = f.Origin, Open = 1, Zone = -1, ReactionTime = -1f, HitPart = AimedShot.NoPart };
             if (asFigure) rec.Range = Vector3.Distance(f.Origin, centre);   // ⭐ E-1 (EF-4) — Start → his torso centre at the shot
             else ExposureOf(repo, face, ref rec);
             // ⭐ P-6 (CE-4813, §21 P6-1) — his stance NOW: read at the shot, never at debrief time (the man has moved on by then)
@@ -186,7 +186,7 @@ namespace Fdp.Toolkit.Combat.Systems
             if (rec.IsNull)
             {
                 if (!onFace) return;   // not fired at a face and not striking one: no record
-                var born = new AimedShot { Round = d.Round, Shooter = d.Shooter, Man = Entity.Null, Device = Entity.Null, FiredAt = (SimInstant)now, Open = 1, Zone = -1, ReactionTime = -1f, MarkSeq = AimedShot.NoMark };
+                var born = new AimedShot { Round = d.Round, Shooter = d.Shooter, Man = Entity.Null, Device = Entity.Null, FiredAt = (SimInstant)now, Open = 1, Zone = -1, ReactionTime = -1f, HitPart = AimedShot.NoPart };
                 ExposureOf(repo, d.Target, ref born);
                 rec = repo.CreateEntity();
                 repo.AddComponent(rec, born);
@@ -214,7 +214,7 @@ namespace Fdp.Toolkit.Combat.Systems
                 var man = _manOf != null ? _manOf(repo, d.Shooter) : WeaponSystems.ControllerOf(repo, d.Shooter);
                 if (!Engagement.OfSite(repo, d.Target, SiteOf(repo, man))) return;   // another lane's man: no record here
                 Vector3 start = repo.IsAlive(d.Shooter) && repo.HasComponent<SimTransform>(d.Shooter) ? repo.GetComponentRO<SimTransform>(d.Shooter).Position : default;
-                var born = new AimedShot { Round = d.Round, Shooter = d.Shooter, Man = man, Device = Entity.Null, Target = d.Target, FiredAt = (SimInstant)now, Start = start, Open = 1, Zone = -1, ReactionTime = -1f, MarkSeq = AimedShot.NoMark };
+                var born = new AimedShot { Round = d.Round, Shooter = d.Shooter, Man = man, Device = Entity.Null, Target = d.Target, FiredAt = (SimInstant)now, Start = start, Open = 1, Zone = -1, ReactionTime = -1f, HitPart = AimedShot.NoPart };
                 if (FigurePlane.TorsoCentre(repo, d.Target, out var tc)) born.Range = Vector3.Distance(start, tc);
                 rec = repo.CreateEntity();
                 repo.AddComponent(rec, born);
@@ -223,21 +223,23 @@ namespace Fdp.Toolkit.Combat.Systems
             bool hasPart = d.HasBodyPart != 0;
             int zone = Engagement.ZoneOf(hasPart, d.BodyPart);
             var scoring = Engagement.ScoringOf(repo);
-            ushort mark = MarkOf(repo, d.Target, hasPart, d.BodyPart);
             ref var s = ref repo.GetComponentRW<AimedShot>(rec);
+            CopyMark(repo, d.Target, hasPart, d.BodyPart, ref s);   // ⭐ §24 EO-1 — the entry this strike wrote, copied onto the record (it must outlive the man)
             s.Outcome = AimedShotOutcome.Hit; s.Target = d.Target;
             s.FaceX = 0; s.FaceY = 0;
             s.Zone = (short)zone; s.Score = scoring.PointsOf(zone);
-            s.MarkSeq = mark;
         }
 
-        /// <summary>The sequence of the newest <c>HitMarks</c> entry on <paramref name="man"/> that is <paramref name="part"/> and not yet taken by another record this tick; else the newest; <see cref="AimedShot.NoMark"/> when he has none.</summary>
-        private ushort MarkOf(EntityRepository repo, Entity man, bool hasPart, byte part)
+        /// <summary>
+        /// ⭐ §24 EO-1 — copies onto <paramref name="s"/> the <c>HitMarks</c> entry this strike wrote on <paramref name="man"/>: the newest entry that is <paramref name="part"/> and not yet taken by another record this tick, else the newest not yet taken
+        /// (EF-3's same-tick pick, unchanged); nothing is copied when he has no mark (<see cref="AimedShot.NoPart"/> stays).
+        /// </summary>
+        private void CopyMark(EntityRepository repo, Entity man, bool hasPart, byte part, ref AimedShot s)
         {
-            if (!repo.IsComponentTypeRegistered<HitMarks>() || !repo.HasComponent<HitMarks>(man)) return AimedShot.NoMark;
+            if (!repo.IsComponentTypeRegistered<HitMarks>() || !repo.HasComponent<HitMarks>(man)) return;
             ref readonly var m = ref repo.GetComponentRO<HitMarks>(man);
             int next = m.NextSeq;
-            if (next == 0) return AimedShot.NoMark;
+            if (next == 0) return;
             int newest = -1, matched = -1;
             for (int k = 1; k <= System.Math.Min(next, HitMarks.Capacity); k++)
             {
@@ -250,7 +252,8 @@ namespace Fdp.Toolkit.Combat.Systems
             }
             int pick = matched >= 0 ? matched : newest >= 0 ? newest : next - 1;
             _claimed.Add((man.Index << 16) | (pick & 0xFFFF));
-            return (ushort)pick;
+            if (!m.TryGet(pick, out byte hp, out var local, out byte face, out _)) return;
+            s.HitPart = hp; s.HitX = HitMarks.Quantise(local.X); s.HitY = HitMarks.Quantise(local.Y); s.HitZ = HitMarks.Quantise(local.Z); s.HitFace = face;
         }
 
         // ── the open records: append the device's new samples, close at 15 points or after TraceSeconds ──────────────────────────────────────
@@ -262,6 +265,8 @@ namespace Fdp.Toolkit.Combat.Systems
                 if (!repo.IsAlive(e) || !repo.HasComponent<AimedShot>(e)) { _open.RemoveAt(i); continue; }
                 ref var s = ref repo.GetComponentRW<AimedShot>(e);
                 double age = now - (double)s.FiredAt;
+                if (!s.Target.IsNull && repo.IsAlive(s.Target) && !repo.HasComponent<ScoringTarget>(s.Target) && FigurePlane.TorsoCentre(repo, s.Target, out var torsoNow))
+                    s.PlaneOrigin = torsoNow;   // ⭐ §24 EO-2 — the figure plane's centre each tick the record is open: the last write is the closing tick's
                 if (!s.Device.IsNull && repo.IsAlive(s.Device) && repo.HasComponent<AimHistory>(s.Device) && s.Points < AimedShot.TraceCapacity && PlaneFor(repo, in s, out var c, out var n, out var rt, out float pw, out float ph))
                 {
                     ref readonly var h = ref repo.GetComponentRO<AimHistory>(s.Device);

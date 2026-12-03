@@ -74,14 +74,18 @@ namespace Fdp.Toolkit.Combat
         public TracePoints Trace;
         /// <summary>⭐ P-6 (CE-4813; marksmanship design §21 P6-1) — the shooter's man's stance when the record opened: <c>StanceId</c> as a byte (0 Standing · 1 Crouched · 2 Prone); 0 for a shot with no man or no stance. APPENDED: the older fields keep their offsets.</summary>
         public byte Stance;
-        /// <summary>⭐ E-1 (CE-4809; marksmanship §22 EF-3) — a record at a FIGURE (<see cref="Target"/> is a man): the sequence of the <c>HitMarks</c> entry the strike wrote on him (his <c>HitMarks.TryGet(MarkSeq, …)</c> gives the part and the point in its unit
-        /// box, pose-free); <see cref="NoMark"/> for a miss, a face, or a mark the ring no longer holds. APPENDED.</summary>
-        public ushort MarkSeq;
+        /// <summary>⭐ §24 EO-1 (CE-4809) — a record at a FIGURE that is a HIT: the strike's <c>HitMarks</c> entry COPIED onto the record, so the record outlives the man (a course stop removes him and his ring): the part (<c>PersonPart</c>, <see cref="NoPart"/> for a miss,
+        /// a face, or a strike that wrote no mark), the point INSIDE that part's unit box (<c>HitMarks.Quantise</c>, -0.5...0.5) and the face of the part it entered by. APPENDED; replaces §22 EF-3's <c>MarkSeq</c> (a pointer into the dead man's ring).</summary>
+        public byte HitPart;
+        public short HitX, HitY, HitZ;
+        public byte HitFace;
+        /// <summary>⭐ §24 EO-2 (CE-4809; ui's gizmo NOTE) — a record at a figure: the figure plane's CENTRE (his torso centre) on the last tick the record was open (the tick it closes); each trace point was projected on its own tick's plane, so the gizmo draws the trace on this plane (the stated approximation, T-99). Zero for a face. APPENDED.</summary>
+        public Vector3 PlaneOrigin;
         /// <summary>⭐ E-1 (EF-4) — a record at a figure: the distance (m) from <see cref="Start"/> to his torso centre at the shot. 0 for a face. APPENDED.</summary>
         public float Range;
 
-        /// <summary><see cref="MarkSeq"/> when there is none.</summary>
-        public const ushort NoMark = 0xFFFF;
+        /// <summary><see cref="HitPart"/> when there is none (a part is 0...9).</summary>
+        public const byte NoPart = 0xFF;
 
         /// <summary>Metres → millimetres clamped to int16 (±32.767 m).</summary>
         public static short Mm(float metres)
