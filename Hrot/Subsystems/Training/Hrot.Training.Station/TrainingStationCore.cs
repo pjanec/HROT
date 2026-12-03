@@ -45,6 +45,13 @@ namespace Hrot.Training.Station
         TrainingSeats Seats { get; }
     }
 
+    /// <summary>⭐ CE-4815 C-2b (CF-3) — a subsystem that hosts a trainee station and lets the runner find it, so the cluster debug API serves <c>/training/*</c> from it (<c>ClusterDebugApiComposition</c>).</summary>
+    public interface IProvidesTrainingStation
+    {
+        /// <summary>The station host (null before the node boots).</summary>
+        ITrainingStationHost? TrainingStation { get; }
+    }
+
     /// <summary>
     /// ⭐ CE-4815 C-2a (§19a.6 CF-2, RV-1) — the NON-UI trainee station core: the <see cref="TrainingSeats"/>, the port over seat 1 (<see cref="StationSession"/>), the end owner and the seats' tick. ⛔ No window, no bundle:
     /// a HEADLESS host composes it too (about 38 <c>tr-*</c> scenarios run <c>--headless</c>) and ticks it in its OWN <c>Update</c> (<see cref="Tick"/>: posted to the sim thread when staged). The screens read it through

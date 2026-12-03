@@ -36,6 +36,13 @@ internal static class ClusterDebugApiComposition
             rememberedPerspective: rememberedPerspective);
     }
 
+    /// <summary>
+    /// ⭐ <c>CE-4815</c> C-2b (CF-3) — the trainee station of the subsystem that hosts one (the CGF brain node), so the cluster API serves <c>/training/*</c> from it; null when no subsystem has one (the routes then answer "not hosted here").
+    /// A Func: the node boots after the debug API is constructed.
+    /// </summary>
+    public static Func<Hrot.Training.Station.ITrainingStationHost?> TrainingStation(IEnumerable<object> subsystems)
+        => () => subsystems.OfType<Hrot.Training.Station.IProvidesTrainingStation>().Select(s => s.TrainingStation).FirstOrDefault(h => h is not null);
+
     /// <summary>⭐ <c>CE-1303</c> P3 — the film director of the subsystem that owns one (the Replay Browser), or null.</summary>
     public static Hrot.UI.Common.Map3D.Director.DirectorPack? Director(IEnumerable<object> subsystems)
         => subsystems.OfType<Hrot.UI.Common.Map3D.Director.IProvidesDirector>().Select(s => s.Director).FirstOrDefault(d => d is not null);

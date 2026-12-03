@@ -550,6 +550,7 @@ class Program
                 //   subsystem that OWNS that world answers). 📄 docs/blueprints/DESIGN_Cluster_Ai_Debug_Surface.md §2 D1.
                 var aiDebugSurfaceGetter = ClusterDebugApiComposition.AiDebugSurface(subsystems);
 
+                var trainingStationGetter = ClusterDebugApiComposition.TrainingStation(subsystems);
                 clusterApiService = new Hrot.Editor.DebugApi.DebugApiService(
                     dispatcher,
                     logSinks: () => Fdp.Core.Logging.MessageLogSinks.ForDiagnostics(
@@ -560,7 +561,10 @@ class Program
                     geoTransform: null,
                     // ⭐⭐ CE-515 — the ACTIVE perspective's pack, on every node (was IG only).
                     entityCreation: ClusterDebugApiComposition.EntityCreation(subsystems),
-                    aiDebugSurface: aiDebugSurfaceGetter);
+                    aiDebugSurface: aiDebugSurfaceGetter,
+                    // ⭐ CE-4815 C-2b (CF-3) — /training/* on the brain node: its station's host and seats (null on a node with none ⇒ "not hosted here", as before)
+                    training: () => trainingStationGetter()?.Host,
+                    trainingSeats: () => trainingStationGetter()?.Seats);
                 clusterApiHost.AttachService(clusterApiService);
                 // ⭐ CE-1303 P3 — /director/* on the host that has a director (the Replay Browser's; the editor attaches its own host)
                 if (ClusterDebugApiComposition.Director(subsystems) is { } directorPack) clusterApiHost.AttachDirector(directorPack);

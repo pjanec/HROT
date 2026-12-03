@@ -15,7 +15,7 @@ public sealed class GameplayServerPack : INodeCapability
 
     private readonly Func<HrotNodeContext, DeployServerElection?>? _election;
     private readonly Func<Hrot.Common.EntityCreation.EntityCreation?>? _creation;
-    private readonly bool _local;
+    private readonly bool _local, _joined;
     private readonly TrainingGate? _training;
     /// <summary>⭐ CE-4761 part 2 — the training gate this pack was built with (null = none: trainee requests are refused); a host rail asserts on it.</summary>
     public TrainingGate? Training => _training;
@@ -23,10 +23,13 @@ public sealed class GameplayServerPack : INodeCapability
     /// <param name="creation">⭐ S2 — the node's entity-creation pack (the bootstrapper's <c>EntityCreation</c>, resolved LAZILY: it is built after the capabilities resolve), through which a role's man is spawned; null ⇒ role requests are refused.</param>
     /// <param name="election">Reads the cluster cache of the node being composed (null ⇒ no election: this node always serves). The host passes it because this assembly does not reference the NED network layer.</param>
     /// <param name="local">⭐ CE-11027 S12-4 (Q114 B) — true: the server speaks over the node's IN-PROCESS hub (<see cref="LocalGameplayHub.Of"/>, its server end) instead of DDS — the editor, which is networkless and serves alone (so no election).</param>
+    /// <param name="joined">⭐ CE-4815 C-2b (CF-4 / RV-5) — true: the server speaks over BOTH the DDS wire and the node's in-process hub (<see cref="JoinedGameplayWire"/>): remote players over DDS, the node's own station seat through the hub — a brain node that hosts self-training. Mutually exclusive with <paramref name="local"/>.</param>
     /// <param name="training">⭐ CE-4732 — the training gate a trainee request is checked against (the host that owns a training service passes it); null ⇒ trainee requests are refused <c>NoCheckIn</c>.</param>
     public GameplayServerPack(Func<HrotNodeContext, DeployServerElection?>? election = null, Func<Hrot.Common.EntityCreation.EntityCreation?>? creation = null, bool local = false,
-                              TrainingGate? training = null)
+                              TrainingGate? training = null, bool joined = false)
     {
+        if (local && joined) throw new ArgumentException("a pack is local (hub only) or joined (DDS + hub), not both");
+        _joined = joined;
         _training = training;
         _election = election;
         _creation = creation;
@@ -43,7 +46,7 @@ public sealed class GameplayServerPack : INodeCapability
     public IGameplayWire? WireEnd { get; private set; }
 
     /// <summary>The DDS wire (null before <see cref="PopulateSystems"/>, and on a local pack) — the rails read what was created.</summary>
-    public GameplayWire? Wire => WireEnd as GameplayWire;
+    public GameplayWire? Wire => WireEnd as GameplayWire ?? (WireEnd as JoinedGameplayWire)?.Dds as GameplayWire;
 
     public DeployProcessorSystem? Processor { get; private set; }
 
@@ -78,7 +81,8 @@ public sealed class GameplayServerPack : INodeCapability
         // ⚠ A null context is the SHAPE probe several host rails make; every production host passes its context (TrafficPack's rule).
         if (context is null) return;
         // ⭐ CE-11027 S12-4 — a local pack (the editor) serves over the node's ONE hub, found by its world: the gateway's seats reach the same hub through LocalGameplayHub.Of.
-        if (_local) Compose(LocalGameplayHub.Of(context.World).ServerEnd(), context.EntityMap, context.NodeId.Value, _election?.Invoke(context), input, SpawnerOf(_creation));
+        if (_joined) Compose(new JoinedGameplayWire(new GameplayWire(context.Participant), LocalGameplayHub.Of(context.World).ServerEnd()), context.EntityMap, context.NodeId.Value, _election?.Invoke(context), input, SpawnerOf(_creation));
+        else if (_local) Compose(LocalGameplayHub.Of(context.World).ServerEnd(), context.EntityMap, context.NodeId.Value, _election?.Invoke(context), input, SpawnerOf(_creation));
         else Compose(context.Participant, context.EntityMap, context.NodeId.Value, _election?.Invoke(context), input, SpawnerOf(_creation));
     }
 

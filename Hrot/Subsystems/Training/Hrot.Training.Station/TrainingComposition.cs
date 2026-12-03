@@ -82,9 +82,9 @@ namespace Hrot.Training.Station
             return this;
         }
 
-        /// <summary>The gameplay deploy server (§7c) with this node's training gate — the pack the host composes (<paramref name="local"/>: the editor's in-process server, no election).</summary>
-        public GameplayServerPack ServerPack(Func<Hrot.Common.Infrastructure.HrotNodeContext, DeployServerElection?>? election, Func<Hrot.Common.EntityCreation.EntityCreation?>? creation, bool local = false)
-            => new(election, creation, local, training: Gate);
+        /// <summary>The gameplay deploy server (§7c) with this node's training gate — the pack the host composes (<paramref name="local"/>: the editor's in-process server, no election; <paramref name="joined"/>: DDS + the node's hub — a brain node hosting self-training).</summary>
+        public GameplayServerPack ServerPack(Func<Hrot.Common.Infrastructure.HrotNodeContext, DeployServerElection?>? election, Func<Hrot.Common.EntityCreation.EntityCreation?>? creation, bool local = false, bool joined = false)
+            => new(election, creation, local, training: Gate, joined: joined);
 
         /// <summary>
         /// ⭐ CF-6 — the service every training flow calls: the host's, behind the SPOOL when <see cref="TrainingCompositionOptions.SpoolFolder"/> is set (an attempt is written to disk before it is sent; a verify run's fresh host gets its own folder).

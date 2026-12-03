@@ -714,8 +714,13 @@ namespace Hrot.Editor.DebugApi
             Func<EntityRepository, Hrot.Common.EntityCreation.EntityCreation?>? entityCreation = null,
             // ⭐⭐⭐ CE-476 — the node's AI debug surface, resolved against the ACTIVE perspective's world. A Func for
             //   the same boot-order reason as behaviorRegistry (CGF composes it during Initialize, after this ctor).
-            Func<EntityRepository, Hrot.Editor.AiComposition.AiDebugSurface?>? aiDebugSurface = null)
+            Func<EntityRepository, Hrot.Editor.AiComposition.AiDebugSurface?>? aiDebugSurface = null,
+            // ⭐ CE-4815 C-2b (CF-3) — the brain node's trainee station (/training/*): its training host and seats, as the editor's constructor takes them. A Func (the node boots later); null ⇒ "not hosted here", as before.
+            Func<Hrot.Training.Hosting.TrainingHost?>? training = null,
+            Func<Hrot.Training.Station.TrainingSeats?>? trainingSeats = null)
         {
+            _training = training;
+            _trainingSeats = trainingSeats;
             _dispatcher         = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
             _aiDebugSurfaceGetter = aiDebugSurface;
             _clusterStateGetter = clusterState;
