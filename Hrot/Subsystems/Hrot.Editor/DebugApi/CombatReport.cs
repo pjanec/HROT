@@ -19,6 +19,28 @@ namespace Hrot.Editor.DebugApi
         /// ⭐ §24 EO-3 (CE-4809) — the ENGAGEMENT rows (<c>EngagementFigure</c>): one per figure of a trainee's lane, on an entity of their own, so they are still here after a course stop has removed the figures. <c>seenAt</c> / <c>downAt</c> are null when it has not
         /// happened; <c>alive</c> says whether the figure's entity still stands (false = removed with the course, or dead and gone).
         /// </summary>
+        /// <summary>
+        /// ⭐ §25 (CE-3519) — the CLOSED <see cref="AimedShot"/> records this node holds, by (originNode, recordSeq): a record made here has <c>originNode</c> 0 (<c>copy</c> false); a brain's copy of the
+        /// muscle's carries the muscle's node id. What a split-cluster run reads to show the muscle made the records and the brain holds them (scripts/cluster-verify-split.py).
+        /// </summary>
+        public static JsonArray RecordRows(EntityRepository world, NetworkEntityMap? map)
+        {
+            var rows = new JsonArray();
+            if (!world.IsComponentTypeRegistered<AimedShot>()) return rows;
+            foreach (var e in world.Query().With<AimedShot>().Build())
+            {
+                ref readonly var r = ref world.GetComponentRO<AimedShot>(e);
+                if (r.Open != 0) continue;
+                long? target = r.TargetNet != 0 ? r.TargetNet : map != null && !r.Target.IsNull && world.IsAlive(r.Target) && map.TryGetNetworkId(r.Target, out var tid) ? tid : null;
+                rows.Add(new JsonObject
+                {
+                    ["originNode"] = r.OriginNode, ["recordSeq"] = r.RecordSeq, ["copy"] = r.OriginNode != 0, ["target"] = target, ["outcome"] = r.Outcome.ToString(),
+                    ["zone"] = r.Zone, ["score"] = r.Score, ["faceX"] = r.FaceX, ["faceY"] = r.FaceY, ["shotIndex"] = r.ShotIndex, ["firedAt"] = System.Math.Round((double)r.FiredAt, 4),
+                });
+            }
+            return rows;
+        }
+
         public static JsonArray FigureRows(EntityRepository world, NetworkEntityMap? map)
         {
             var rows = new JsonArray();
@@ -40,7 +62,7 @@ namespace Hrot.Editor.DebugApi
         {
             var log = ShotLog.Peek(world);
             if (log == null)
-                return new JsonObject { ["count"] = 0, ["shots"] = new JsonArray(), ["figures"] = FigureRows(world, map), ["note"] = "no round has been fired on this node (the fire chain runs where combat is composed — SimHost / Editor)" };
+                return new JsonObject { ["count"] = 0, ["shots"] = new JsonArray(), ["figures"] = FigureRows(world, map), ["records"] = RecordRows(world, map), ["note"] = "no round has been fired on this node (the fire chain runs where combat is composed — SimHost / Editor)" };
             long? Id(Entity e) => map != null && map.TryGetNetworkId(e, out var id) ? id : null;
             var arr = new JsonArray();
             var records = AimedShots(world);   // ⭐ B-3 (CE-4799) — the per-shot records by round (null = none on this node)
@@ -112,7 +134,7 @@ namespace Hrot.Editor.DebugApi
                     ["crossings"] = crossings,
                 });
             }
-            return new JsonObject { ["count"] = log.Count, ["returned"] = arr.Count, ["shots"] = arr, ["figures"] = FigureRows(world, map) };
+            return new JsonObject { ["count"] = log.Count, ["returned"] = arr.Count, ["shots"] = arr, ["figures"] = FigureRows(world, map), ["records"] = RecordRows(world, map) };
         }
 
         /// <summary>

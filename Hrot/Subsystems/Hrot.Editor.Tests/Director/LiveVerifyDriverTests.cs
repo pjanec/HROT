@@ -1,0 +1,127 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json.Nodes;
+using Hrot.Editor.Director;
+using Hrot.UI.Common.Map3D.Director;
+using Fdp.Core;
+using Xunit;
+
+namespace Hrot.Editor.Tests;
+
+/// <summary>
+/// ⭐ CE-3525 (docs/DESIGN_Scenario_Regression.md §11.6) — the live verify driver: the SAME ScenarioVerification judging a checks.json ON THE BRAIN node, ticked once per frame by the
+/// node, over a clock the node owns. 🔴 Red-proofs (compile): <c>Tick</c> not calling <c>Observe</c> ⇒ the expectation is never judged ⇒
+/// <c>ARunIsJudgedFromTheNodesClock…</c> red; the wall limit dropped ⇒ <c>AStalledClockEndsWithAProblem</c> red.
+/// </summary>
+public sealed class LiveVerifyDriverTests
+{
+    private sealed class World : IVerifyWorld
+    {
+        EntityRepository? IVerifyWorld.World => null;
+        public IShotWorld Units { get; } = new FakeUnits();
+        public double Level = 100;   // unit A's Health.Current — the test moves it during the run
+        public int Begun, Ended;
+        public readonly JsonArray ShotRows = new();
+        public string? BehaviourName(int hash) => null;
+        public JsonObject? Components(int id) => id == 1000 ? new JsonObject { ["Health"] = new JsonObject { ["Current"] = Level } } : null;
+        public IReadOnlyList<(int Id, string Name)> Named() => new[] { (1000, "A") };
+        public string? NameOfEntityIndex(int index) => null;
+        public JsonArray Shots() => (JsonArray)ShotRows.DeepClone();
+        public JsonArray Blasts() => new();
+        public string? SetComponent(int networkId, string component, JsonObject patch) => null;
+        public void BeginTrainingRun() => Begun++;
+        public void EndTrainingRun() => Ended++;
+    }
+
+    private sealed class FakeUnits : IShotWorld
+    {
+        public int? Resolve(string who) => who == "A" ? 1000 : null;
+        public System.Numerics.Vector3? PositionOf(int networkId) => null;
+        public IReadOnlyCollection<string> Names => new[] { "A" };
+    }
+
+    private static (ScenarioChecks? Checks, IReadOnlyList<string> Problems) Load(string name)
+    {
+        if (name == "mid")
+        {
+            var pr = new List<string>();   // a value that holds ONLY inside its window: 40 between 0.4 and 1.2 s, back to 100 afterwards
+            return (ChecksJson.Parse((JsonObject)JsonNode.Parse("""{"runFor":2,"expect":[{"name":"held mid-run","on":"field","who":"A","path":"Health.Current","op":"==","value":40,"after":0.4,"before":1.2}]}""")!, name, pr), pr);
+        }
+        if (name != "demo") return (null, new[] { $"no checks.json for '{name}'" });
+        var problems = new List<string>();
+        var c = ChecksJson.Parse((JsonObject)JsonNode.Parse("""{"runFor":2,"expect":[{"name":"a round","on":"shot","n":1}]}""")!, name, problems);
+        return (c, problems);
+    }
+
+    [Fact]
+    public void ARunIsJudgedFromTheNodesClock_NotTheWall_AndKeepsItsVerdictsAfterwards()
+    {
+        var w = new World(); double clock = 100;   // the node's sim time does not start at 0 — t0 is where Start found it
+        var d = new LiveVerifyDriver(w, () => clock, Load);
+        Assert.Contains("no checks.json", d.Start("missing"));
+        Assert.Equal("idle", d.Status()["state"]!.ToString());
+        Assert.Null(d.Start("demo"));
+        Assert.Equal(1, w.Begun);
+        Assert.Contains("already running", d.Start("demo"));   // one run at a time
+        clock = 100.5; d.Tick();
+        Assert.Equal("running", d.Status()["state"]!.ToString());
+        Assert.Equal(0.5, (double)d.Status()["rel"]!, 3);
+        w.ShotRows.Insert(0, new JsonObject { ["seq"] = 1L, ["firedAt"] = 101.0, ["shooter"] = 7, ["outcome"] = "Miss" });
+        clock = 101.5; d.Tick();
+        clock = 102.0; d.Tick();   // rel == runFor ⇒ finished
+        var s = d.Status();
+        Assert.Equal("done", s["state"]!.ToString());
+        Assert.True((bool)s["passed"]!, s.ToJsonString());
+        var verdict = Assert.Single(((JsonArray)s["verdicts"]!).OfType<JsonObject>(), v => v["name"]!.ToString() == "a round");
+        Assert.True((bool)verdict["ok"]!);
+        Assert.Equal(1, w.Ended);   // the run's training host is released
+        Assert.Null(d.Start("demo"));   // and a new run may begin
+    }
+
+    [Fact]
+    public void ARunWhoseExpectationNeverHolds_FailsWithTheVerdictNamed()
+    {
+        var w = new World(); double clock = 0;
+        var d = new LiveVerifyDriver(w, () => clock, Load);
+        Assert.Null(d.Start("demo"));
+        for (clock = 0.5; clock <= 2.0; clock += 0.5) d.Tick();   // no round is ever fired
+        var s = d.Status();
+        Assert.Equal("done", s["state"]!.ToString());
+        Assert.False((bool)s["passed"]!);
+    }
+
+    [Fact]
+    public void AStalledClockEndsWithAProblem_NotAnEndlessRun()
+    {
+        var w = new World(); double clock = 5; var now = new DateTime(2026, 12, 3, 12, 0, 0, DateTimeKind.Utc);
+        var d = new LiveVerifyDriver(w, () => clock, Load, () => now);
+        Assert.Null(d.Start("demo"));
+        d.Tick(); Assert.Equal("running", d.Status()["state"]!.ToString());
+        now = now.AddSeconds(120 + 6 * 2 + 1);   // the clock never moved
+        d.Tick();
+        var s = d.Status();
+        Assert.Equal("done", s["state"]!.ToString());
+        Assert.False((bool)s["passed"]!);
+        Assert.Contains("wall limit", ((JsonArray)s["problems"]!).Select(p => p!.ToString()).Single(x => x.Contains("wall limit")));
+    }
+
+    /// <summary>🔴 Red-proof (compile): <c>Tick</c> not calling <c>Observe</c> ⇒ the per-frame sample is never taken ⇒ the value that held only mid-run is judged at the END (100) ⇒ red. A windowed
+    /// (<c>after</c> / <c>before</c>) row is exactly what the cluster's time rows are.</summary>
+    [Fact]
+    public void AValueThatHoldsOnlyMidRun_IsSeenBecauseEveryFrameIsObserved()
+    {
+        var w = new World(); double clock = 10;
+        var d = new LiveVerifyDriver(w, () => clock, Load);
+        Assert.Null(d.Start("mid"));
+        foreach (var (at, level) in new[] { (0.25, 100d), (0.5, 40d), (0.75, 40d), (1.0, 40d), (1.5, 100d), (2.0, 100d) })
+        {
+            clock = 10 + at; w.Level = level; d.Tick();
+        }
+        var s = d.Status();
+        Assert.Equal("done", s["state"]!.ToString());
+        var verdict = Assert.Single(((JsonArray)s["verdicts"]!).OfType<JsonObject>(), v => v["name"]!.ToString() == "held mid-run");
+        Assert.True((bool)verdict["ok"]!, s.ToJsonString());
+        Assert.True((bool)s["passed"]!);
+    }
+}

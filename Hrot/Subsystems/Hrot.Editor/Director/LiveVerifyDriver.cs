@@ -1,0 +1,102 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json.Nodes;
+
+namespace Hrot.Editor.Director
+{
+    /// <summary>
+    /// ⭐ CE-3525 (docs/DESIGN_Scenario_Regression.md §11.6; marksmanship §25) — the MULTI-PROCESS tier's judge: the SAME <see cref="ScenarioVerification"/> over the SAME
+    /// <c>checks.json</c>, run ON THE BRAIN NODE (a CGF with the editor's frame) over its live world, while the muscle runs in another process. A ticker around two existing
+    /// classes: <see cref="Start"/> reads the checks and begins the run at the node's sim time, <see cref="Tick"/> (once per <c>EditorSubsystem.Update</c>, on the thread
+    /// that owns the world) applies the due rows and observes at <c>rel = simTime − t0</c>, <see cref="Status"/> is what <c>GET /verify/live</c> answers.
+    /// ⛔ No golden (a networked run does not repeat, §11.2). ⚠ The time rows behave as in the windowed editor tier — expect load sensitivity (CE-3522).
+    /// </summary>
+    public sealed class LiveVerifyDriver
+    {
+        private readonly IVerifyWorld _world;
+        private readonly Func<double> _simTime;
+        private readonly Func<string, (ScenarioChecks? Checks, IReadOnlyList<string> Problems)> _loadChecks;
+        private readonly Func<DateTime> _now;
+
+        private ScenarioVerification? _run;
+        private ScenarioChecks? _checks;
+        private string _scenario = "";
+        private double _t0, _rel;
+        private long _polls;
+        private DateTime _wallStart;
+        private TimeSpan _wallLimit;
+        private string _state = "idle";
+        private JsonObject? _result;
+        private readonly List<string> _problems = new();
+
+        public LiveVerifyDriver(IVerifyWorld world, Func<double> simTime, Func<string, (ScenarioChecks? Checks, IReadOnlyList<string> Problems)> loadChecks, Func<DateTime>? now = null)
+        {
+            _world = world ?? throw new ArgumentNullException(nameof(world));
+            _simTime = simTime ?? throw new ArgumentNullException(nameof(simTime));
+            _loadChecks = loadChecks ?? throw new ArgumentNullException(nameof(loadChecks));
+            _now = now ?? (() => DateTime.UtcNow);
+        }
+
+        public bool Running => _state == "running";
+
+        /// <summary>Begins the run of <paramref name="scenario"/>'s checks at the node's sim time; null when started, else why not.</summary>
+        public string? Start(string scenario)
+        {
+            if (Running) return $"a live verify of '{_scenario}' is already running (GET /verify/live).";
+            if (string.IsNullOrWhiteSpace(scenario)) return "scenario is required.";
+            var (checks, problems) = _loadChecks(scenario);
+            if (checks is null) return problems.Count > 0 ? string.Join("; ", problems) : $"no checks.json for '{scenario}'.";
+            checks = checks with { GoldenEvery = null };   // ⛔ no golden in this tier
+            _world.BeginTrainingRun();   // a FRESH training host for the run (as ScenarioVerifyRun does)
+            var missing = ScenarioVerification.MissingNames(checks, _world.Units);
+            if (missing.Count > 0) { _world.EndTrainingRun(); return string.Join("; ", missing); }
+            _checks = checks; _scenario = scenario; _t0 = _simTime(); _rel = 0; _polls = 0; _result = null; _problems.Clear();
+            _run = new ScenarioVerification(checks, golden: null, capture: false, _world, _t0);
+            _wallStart = _now(); _wallLimit = TimeSpan.FromSeconds(120 + 6 * checks.RunFor);
+            _state = "running";
+            return null;
+        }
+
+        /// <summary>One frame of the run — call from the thread that owns the world.</summary>
+        public void Tick()
+        {
+            if (_state != "running" || _run is null || _checks is null) return;
+            _rel = _simTime() - _t0;
+            _run.ApplyDue(_rel);
+            _run.Observe(_rel);
+            _polls++;
+            bool over = _rel >= _checks.RunFor;
+            if (!over && _now() - _wallStart > _wallLimit)
+            {
+                _problems.Add($"the run reached sim {_rel:0.##} s of {_checks.RunFor} s in its wall limit ({_wallLimit.TotalSeconds:0} s)");
+                over = true;
+            }
+            if (!over) return;
+            var result = _run.Finish(Math.Min(_rel, _checks.RunFor), _polls);
+            _result = result.ToJson();
+            if (_problems.Count > 0)
+            {
+                var all = _result["problems"] as JsonArray ?? new JsonArray();
+                foreach (var p in _problems) all.Add(p);
+                _result["problems"] = all;
+                _result["passed"] = false;
+            }
+            _world.EndTrainingRun();
+            _run = null; _state = "done";
+        }
+
+        /// <summary><c>GET /verify/live</c>: <c>{state, scenario, rel, runFor, steps, passed?, verdicts?, problems?}</c>.</summary>
+        public JsonObject Status()
+        {
+            var o = new JsonObject
+            {
+                ["state"] = _state, ["scenario"] = _scenario, ["rel"] = Math.Round(_rel, 3),
+                ["runFor"] = _checks?.RunFor, ["steps"] = _polls,
+            };
+            if (_result is { } r)
+                foreach (var (k, v) in r) o[k] = v?.DeepClone();
+            return o;
+        }
+    }
+}

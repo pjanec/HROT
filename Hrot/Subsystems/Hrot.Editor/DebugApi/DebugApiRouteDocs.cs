@@ -2801,6 +2801,29 @@ namespace Hrot.Editor.DebugApi
             ExampleArgsJson: "{\"station\":1}",
             ExampleGist: "close the debrief"),
 
+        [("POST", "/verify/live")] = new RouteDoc(
+            Tool:    "verify_live",
+            Group:   "Y — node diagnostics",
+            Summary: "⭐ CE-3525 (Scenario_Regression §11.6) — judge a scenario's checks.json ON THIS NODE over its live world (the multi-process tier: a CGF brain judges while the muscle runs in another process). Load the scenario first (POST /scenario/load/live), then post this, then POST /sim/play.",
+            Returns: "the run's status (see GET /verify/live): { state: running, scenario, rel, runFor }",
+            Hint:    "Body: scenario. 409 when a run is already going or the checks name what the scenario does not have; 404 on a host with no driver. Example: verify_live({scenario:\"mk-grouping-25\"})",
+            Params: new RouteParam[]
+            {
+                new("scenario", "string", true, "The scenario whose checks.json to judge (read from the source tree)"),
+            },
+            Notes: new[] { "The SAME ScenarioVerification and checks.json as the editor tier, judged in sim time, no golden. The run ticks inside the node's frame; read GET /verify/live. Time rows behave as in the windowed editor tier (load sensitive, CE-3522)." },
+            ExampleArgsJson: "{\"scenario\":\"mk-grouping-25\"}",
+            ExampleGist: "judge a scenario on the brain node"),
+
+        [("GET", "/verify/live")] = new RouteDoc(
+            Tool:    "get_verify_live",
+            Group:   "Y — node diagnostics",
+            Summary: "⭐ CE-3525 — the live verify run's state and, when it is done, its verdicts (the same item shape as the editor tier).",
+            Returns: "{ state: idle|running|done, scenario, rel, runFor, steps, passed?, verdicts?[{name, ok, t, kind}], problems?[] }",
+            Hint:    "Poll until state is done. Example: get_verify_live({})",
+            ExampleArgsJson: "{}",
+            ExampleGist: "read the live verify run"),
+
         [("POST", "/training/station")] = new RouteDoc(
             Tool:    "bind_training_station",
             Group:   "Y — node diagnostics",
