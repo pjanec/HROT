@@ -240,7 +240,9 @@ namespace Fdp.Toolkit.Orchestration
         /// <summary>
         /// Copy a folder (all its files, recursively) from <paramref name="src"/> to <paramref name="dst"/>, each file by
         /// <see cref="ReplaceIfDifferent"/>. Creates <paramref name="dst"/> and any subdirectories; never deletes. ⛔ Skips the temp files the
-        /// atomic write itself leaves beside a target (<c>*.tmp</c>). Appends the label-relative path of every file WRITTEN to
+        /// atomic write itself leaves beside a target (<c>*.tmp</c>), and ⛔ CE-4818 a held lock file (<c>*.lock</c>, e.g. the terrain importer's
+        /// <c>.&lt;name&gt;.import.lock</c>, held <c>FileShare.None</c> for a whole import): a lock is not content, and reading it while held threw and
+        /// killed every host that started during an import. Appends the label-relative path of every file WRITTEN to
         /// <paramref name="written"/> when given.
         /// </summary>
         public static void CopyTree(string src, string dst, string label, List<string>? written)
@@ -248,7 +250,7 @@ namespace Fdp.Toolkit.Orchestration
             Directory.CreateDirectory(dst);
             foreach (var file in Directory.EnumerateFiles(src, "*", SearchOption.AllDirectories))
             {
-                if (file.EndsWith(".tmp", StringComparison.Ordinal)) continue;
+                if (file.EndsWith(".tmp", StringComparison.Ordinal) || file.EndsWith(".lock", StringComparison.Ordinal)) continue;
                 var rel = Path.GetRelativePath(src, file);
                 var target = Path.Combine(dst, rel);
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);

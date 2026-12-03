@@ -63,5 +63,22 @@ namespace Fdp.Toolkit.Runner.Tests
             Assert.False(probe.SawSeededNasAtInitialize);
             Assert.False(Directory.Exists(_nas));
         }
+
+        /// <summary>
+        /// CE-4818 - a lock file held exclusively (the terrain importer's <c>.&lt;name&gt;.import.lock</c>, <c>FileShare.None</c> for a whole import) is not content:
+        /// the seed passes over it. Was: the copy read it and threw, so every host that started during an import died at start (exit 134).
+        /// </summary>
+        [Fact]
+        public void CE4818_AHeldLockFile_IsPassedOver_AndTheRestIsCopied()
+        {
+            var src = Path.Combine(_nas, "src");
+            var dst = Path.Combine(_nas, "dst");
+            Directory.CreateDirectory(src);
+            File.WriteAllText(Path.Combine(src, "a.json"), "{}");
+            using (new FileStream(Path.Combine(src, ".T.import.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+                ContentSeed.CopyTree(src, dst, "t", null);
+            Assert.True(File.Exists(Path.Combine(dst, "a.json")));
+            Assert.False(File.Exists(Path.Combine(dst, ".T.import.lock")));
+        }
     }
 }
