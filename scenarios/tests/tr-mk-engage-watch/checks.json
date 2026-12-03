@@ -71,7 +71,7 @@
       "name": "train marksmanship",
       "at": 4.0,
       "ui": {
-        "imgui": "##mt_training_station/  Train##ts_train1"
+        "imgui": "##mt_training_station/  Train##ts_train1"
       }
     },
     {
@@ -85,7 +85,7 @@
       "name": "start",
       "at": 14.0,
       "ui": {
-        "imgui": "##mt_training_station/  Start##ts_start"
+        "imgui": "##mt_training_station/  Start##ts_start"
       }
     },
     {
@@ -187,10 +187,10 @@
     {
       "name": "back to the debrief",
       "ui": {
-        "imgui": "##mt_training_station_review/  Back to the debrief##ts_backdebrief"
+        "imgui": "##mt_training_station_review/  Back to the debrief##ts_backdebrief"
       },
       "after": "watch Enemy 2",
-      "frames": 120
+      "frames": 1200
     },
     {
       "name": "open Enemy 2's card",
@@ -209,10 +209,10 @@
     {
       "name": "back to the debrief again",
       "ui": {
-        "imgui": "##mt_training_station_review/  Back to the debrief##ts_backdebrief"
+        "imgui": "##mt_training_station_review/  Back to the debrief##ts_backdebrief"
       },
       "after": "seek round 1",
-      "frames": 120
+      "frames": 2400
     },
     {
       "name": "close",
@@ -238,7 +238,7 @@
       "path": "flow(1).review",
       "op": "==",
       "value": true,
-      "after": "watch Enemy 2+1",
+      "after": "watch Enemy 2",
       "before": "back to the debrief"
     },
     {
@@ -247,7 +247,7 @@
       "path": "flow(1).review.state",
       "op": "==",
       "value": "debriefing",
-      "after": "watch Enemy 2+1",
+      "after": "watch Enemy 2",
       "before": "back to the debrief"
     },
     {
@@ -256,7 +256,7 @@
       "path": "flow(1).review.lead",
       "op": ">=",
       "value": 1.98,
-      "after": "watch Enemy 2+1",
+      "after": "watch Enemy 2",
       "before": "back to the debrief"
     },
     {
@@ -265,7 +265,7 @@
       "path": "flow(1).review.lead",
       "op": "<=",
       "value": 2.02,
-      "after": "watch Enemy 2+1",
+      "after": "watch Enemy 2",
       "before": "back to the debrief"
     },
     {
@@ -301,7 +301,7 @@
       "path": "flow(1).review",
       "op": "==",
       "value": true,
-      "after": "seek round 1+1",
+      "after": "seek round 1",
       "before": "back to the debrief again"
     },
     {
@@ -310,7 +310,7 @@
       "path": "flow(1).review.lead",
       "op": ">=",
       "value": 1.98,
-      "after": "seek round 1+1",
+      "after": "seek round 1",
       "before": "back to the debrief again"
     },
     {
@@ -319,7 +319,7 @@
       "path": "flow(1).review.lead",
       "op": "<=",
       "value": 2.02,
-      "after": "seek round 1+1",
+      "after": "seek round 1",
       "before": "back to the debrief again"
     },
     {

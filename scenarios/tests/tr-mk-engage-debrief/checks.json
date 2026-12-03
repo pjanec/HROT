@@ -71,7 +71,7 @@
       "name": "train marksmanship",
       "at": 4.0,
       "ui": {
-        "imgui": "##mt_training_station/  Train##ts_train1"
+        "imgui": "##mt_training_station/  Train##ts_train1"
       }
     },
     {
@@ -85,7 +85,7 @@
       "name": "start",
       "at": 14.0,
       "ui": {
-        "imgui": "##mt_training_station/  Start##ts_start"
+        "imgui": "##mt_training_station/  Start##ts_start"
       }
     },
     {
@@ -435,11 +435,11 @@
       "before": "open Enemy 2's card"
     },
     {
-      "name": "Enemy 1 is down (the thigh hit)",
+      "name": "Enemy 1 is hit but NOT down (the thigh round wounds the leg; EO-5 measured: down only at Health <= 0)",
       "on": "training",
       "path": "flow(1).debrief.figure(1).outcome",
       "op": "==",
-      "value": "down",
+      "value": "hit",
       "after": "finish the course+3",
       "before": "open Enemy 2's card"
     },

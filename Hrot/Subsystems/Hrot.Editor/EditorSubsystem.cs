@@ -492,7 +492,8 @@ namespace Hrot.Editor
                 UiWorld: () => _world,   // ⭐ U-2: the world the run's AimedShots are read from (the UI's, as the gizmos)
                 DebriefBody: () => _rulesBundle?.TraineeDebrief,
                 Staged: () => Staged, PostToSim: PostToSim,
-                CourseInstanceGone: (world, episode) => Hrot.CGF.Orchestration.Handlers.CgfEpisodeLoadHandler.FindCourseInstance(world, episode).IsNull));
+                CourseInstanceGone: (world, episode) => Hrot.CGF.Orchestration.Handlers.CgfEpisodeLoadHandler.FindCourseInstance(world, episode).IsNull,
+            ManageEpisode: master.ManageEpisode));   // ⭐ CE-6510 (§47 SE-1) — the master's ONE episode op
         }
         internal Hrot.Editor.DebugApi.DebugApiService? DebugApiServiceForTest => _debugApiService;
         /// <summary>⭐ U-2 — seat 1's station port as the editor wires it (the world and the debrief controllers it was given): a rail asserts the forwarding.</summary>
