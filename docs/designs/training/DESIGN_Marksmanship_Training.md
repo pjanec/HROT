@@ -655,6 +655,72 @@ and pose-free (part + point in the part), so it CAN be drawn on a standard stand
 |---|---|---|
 | ~~Q-40~~ ✅ | a mockup of the engagement debrief (the enemy cards with the standing figure) | ⭐ yes, before TR-S1d, with the target-course debrief's |
 
+### 9a. D-1 / D-2 — the ENGAGEMENT debrief, AS TO BE BUILT *(ui, CE-4817, `2026-12-03`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_UI_Marksmanship_Engagement_Debrief.md); T-96…T-98; mockups T11 / T12; build-state: READY-TO-BUILD)*
+
+**INVENTORY (§9a):**
+- Graph queries:
+  - `search_graph name_pattern ".*(Figure|Mannequin|Silhouette|PaperDoll|BodyDiagram).*"` for `Class`, total 12. Only the 3-D `BlockFigure*` / `ShapeKit.BlockFigure` and the Stride mannequin binder came back, so there is NO 2-D figure drawer.
+- grep (`scripts/find.sh HitMarks`):
+  - The only non-test reader outside Fdp is the replication translator. ⇒ the card is the FIRST 2-D reader of `HitMarks`.
+  - The debrief seam: `IDebriefController`, `DebriefControllers.Register`, `DebriefRun` and `DebriefSummary` (`Panels/Training/Debrief/DebriefTypes.cs:12-75`). Marksmanship is registered at `:75`.
+  - The man's part boxes: `PersonBody.Boxes(PersonPose.CivilianStanding)` (`PersonBody.Tables.g.cs:102`, arms down, the mockup's figure; frame X forward · Y left · Z up). A mark is a point in its part's unit box (−0.5…0.5) (`BodyPartComponents.cs:70-110`), and its face is `Facing` (`ArmorModel.cs:13`).
+- Coverage could not be checked.
+
+| the decision rests on | code — how it IS | design — how it was MEANT to be |
+|---|---|---|
+| one debrief frame, a second controller | ✅ `DebriefControllers.Register` (`DebriefTypes.cs:59`) | ✅ handoff "Decided"; T-50 |
+| a mark maps onto the standing figure exactly (part + point in the part's box) | ✅ `HitMarks.TryGet` · `PersonBody.Boxes` | ✅ T-97, HL-8 |
+| per round: which mark, the range, the figures, his exposure, who is no-shoot | ⛔ not in `AimedShot` (`AimedShot.cs:50-76`) | ⏳ asked of E-1 / E-2: [NOTE](../../blueprints/batches/NOTE_Ui_To_Backend_Engagement_Record_Needs.md) ①–⑤ |
+| the proven solution for "where was he hit" in debriefs is a body diagram (a paper doll / a casualty card) | — | ⭐ adopted; it is T-97. Drawing it FROM the hit tables (not a picture) makes figure and marks agree by construction |
+
+```mermaid
+classDiagram
+  direction LR
+  class IDebriefController { <<EXISTS>> Kind · Begin · Draw · TakeReplay · Summary · ShowsHits }
+  class DebriefControllers { <<EXISTS>> Register(kind, factory) · For(debrief, area) }
+  class EngagementDebriefController { <<NEW>> Kind "engagement" · states Overview (T11) · Figure(i) (T12) }
+  class EngagementDebrief { <<NEW, pure>> Build(rows, figures) · FromWorld(world, man, since) «after H-E1» · Figures[] · Verdict line }
+  class EngagementFigure { <<NEW record>> Entity · Name · NoShoot · Outcome (Down · Hit · Unhurt) · RangeM · ExposedAt · Rounds · Hits · Marks[] · Shots[] }
+  class StandardFigure { <<NEW, static>> the CivilianStanding boxes projected once (front · back) · Place(part, local, face) → (view, point) · Draw(dl, rect, view) }
+  class PersonBody { <<EXISTS>> Boxes(CivilianStanding) }
+  class HitMarks { <<EXISTS, recorded>> TryGet(seq) }
+  class AimedShot { <<EXISTS + E-1>> Target = the man · MarkSeq · Range }
+  class DebriefSummary { <<EXISTS>> + Figures : DebriefFigureSummary[] «APPENDED, null for marksmanship» }
+  EngagementDebriefController ..|> IDebriefController
+  DebriefControllers --> EngagementDebriefController : registered beside marksmanship
+  EngagementDebriefController --> EngagementDebrief
+  EngagementDebrief --> EngagementFigure
+  EngagementDebrief ..> AimedShot
+  EngagementDebrief ..> HitMarks
+  EngagementDebriefController ..> StandardFigure
+  StandardFigure ..> PersonBody
+  EngagementDebriefController ..> DebriefSummary
+```
+
+*What the picture shows that prose hid: the figure is drawn from the SAME `PersonBody` table that hit resolution uses, so a mark can only land on the part
+that recorded it. The model is pure and built from rows, so the skeleton and its rails run before backend's E-1. Only `FromWorld` waits for H-E1.*
+
+```mermaid
+stateDiagram-v2
+  [*] --> Overview : Begin — verdict (a no-shoot failure first) · one card per figure · indicators
+  Overview --> Figure : a card
+  Figure --> Overview : Back to enemies
+  Overview --> Review : a card's Watch — his first round − 2 s
+  Figure --> Review : a round's row — its FiredAt − 2 s · Watch from exposure — his ExposedAt
+  Review --> Overview
+  Review --> Figure : back where he was (the controller keeps its state, §5c)
+```
+
+| # | decision | why |
+|---|---|---|
+| E9-1 | ⭐⭐ `StandardFigure` projects each `CivilianStanding` box's 8 corners ONCE (static) into a FRONT view (screen x = −Y: his left on the viewer's right) and a BACK view (x = +Y, mirrored). Each part is drawn as the rounded rectangle of its projection. A mark = the box centre + rotation × (local × 2 × half), projected the same way | T-97 "exact WHERE, pose-free"; true by construction |
+| E9-2 | ⭐ a mark's face picks the view: `Rear` ⇒ back, every other face ⇒ front; numbered by firing order (the order of the rounds whose `MarkSeq` it is); a no-shoot figure's marks in red, an enemy's in white (T11) | mockup T11 / T12 |
+| E9-3 | ⭐ outcome chip: Down (green, the existing incapacitation) · Hit (amber) · Unhurt (no chip colour) · a no-shoot figure: "no-shoot" red when hit, else grey | mockup T11 |
+| E9-4 | ⭐ replays through the existing `TakeReplay()` (§5c): a card's watch = his first round − 2 s; a row = its `FiredAt` − 2 s; "Watch from exposure" = `ExposedAt`; never before the run's start | T-98; the marksmanship rule (U2-6) |
+| E9-5 | ⭐ the probe: `DebriefSummary.Figures` (APPENDED, null for marksmanship): per figure name · noShoot · outcome · rounds · hits · marks · `MarkErrorPx` (the largest distance between a drawn mark and `StandardFigure.Place`) ⇒ the cue `flow(n).debrief.figure(i).*` (Scenario Regression cue table) | R-4277: `tr-mk-engage-debrief` is judged by machine |
+| E9-6 | ⭐ `Draw` allocates nothing: the figure's projection is static, the cards' text is built at `Begin` | the hot-path rule |
+| E9-7 | ⭐ ORDER: the skeleton (`StandardFigure`, `EngagementDebrief.Build` over hand-made rows, the controller, the registration, the frame rails per T11 / T12) NOW; `FromWorld`, `tr-mk-engage-debrief` and `tr-mk-engage-watch` after H-E1 | the handoff's order |
+
 ## 10. Round 11 — the course's DEFINITION and PROGRESS split as the mission plan's; swapping a course *(🔒 user, `2026-11-29`)*
 
 > *"isn't it that the existing mission plans definitions are managed (not recorded) and only the plan progress (recorded) is unmanaged? I remember that the
