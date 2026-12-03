@@ -24,6 +24,8 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 ▶ `2026-12-02` night — CE-4814: S-2 `6b99c9b39a` · S-3 `0427424df3` (4 rails re-baselined to the real font; CE-6509 filed) · S-1 `d756523e43` (the command in the shared `ScenarioMenuCommands`, `File/Self-training…`, desk pick, blue icon). ⏳ `tr-start-self-training` needed a grammar item (no ui row could reach Idle) ⇒ worker task 22: the `{"ui":{"command":"<id>"}}` row over `/editor/commands/{id}/invoke`, then the scenario. CE-4815 design reviewed + folded (`0871aeb609`), builds after.
 
 ▶ `2026-12-03` — task 22 done (`0f1acf6f03`: the `{"ui":{"command"}}` row; `tr-start-self-training` passes; ST-5 (a)(c) ✅, (b) log-out returns to T1 ⇒ ST-6 designed `4413d1c812`: Close the station on T1). ⚠ The container RESTARTED and lost the worker mid-task-23 (tree clean, nothing lost). A FRESH worker took task 23 with a self-contained brief (worker id recorded in the session, not here).
+
+✅ **CE-4814 DONE `2026-12-03`** — `88e6ec2e81` (Close the station) completes it; REPORT_Ui_Self_Training_Start.md (`842370d40f`). ▶ **CE-4815 started**: worker task 24 = C-1 one `TrainingComposition` (new `Hrot.Training.Station`; CgfTraining + the editor's inline copy retired; behaviour unchanged). Next: C-2 (the station core + bundle + the joined wire + the routes), C-3 the multi-process proof script, C-4 fold-back.
 IN PROGRESS: [HANDOFF_Coordinator_To_UI_Marksmanship_Views.md](HANDOFF_Coordinator_To_UI_Marksmanship_Views.md) (dispatched `85ba2f638e`, taken
 `2026-12-02 08:20`, scope FROZEN at that sha) — U-1 CE-4806 (targets in 3-D) → U-3 CE-4807 + U-2 CE-4805 (need backend H-1, coordinator H-3) → U-4 CE-4808.
 
