@@ -14,6 +14,9 @@ public sealed record DebriefRun(EntityRepository? World, Entity Man, double RunS
 /// <summary>One target's aggregates of the attempt (T-54; <c>HoleErrorPx</c> = the largest distance, in pixels, between a hole as the target view drew it and where the face's own rectangle puts its FaceX / FaceY — the cue's proof of U2-5, −1 until the view was drawn; <c>Zoomed</c> = the view is the fit on the group): rounds fired at it, hits, points, the group's size (mm), its mean point of impact and its distance from the centre (the miss bias), reaction and steadiness.</summary>
 public sealed record DebriefTargetSummary(string Name, int Type, int Rounds, int Hits, int Points, float GroupMm, Vector2 CentreMm, float BiasMm, float ReactionMin, float ReactionMean, float ReactionMax, float SteadinessMean, float HoleErrorPx = -1f, bool Zoomed = false);
 
+/// <summary>⭐ CE-4817 E9-5 — one FIGURE of an engagement debrief: its name, whether it was a no-shoot figure, its outcome (<c>down</c> · <c>hit</c> · <c>unhurt</c>), rounds, hits, marks, and <c>MarkErrorPx</c> = the largest distance in pixels between a mark as drawn and where <c>StandardFigure.Place</c> puts it through the draw transform (−1 until the figure was drawn).</summary>
+public sealed record DebriefFigureSummary(string Name, bool NoShoot, string Outcome, int Rounds, int Hits, int Marks, float MarkErrorPx = -1f);
+
 /// <summary>What a controller reports of the attempt (T-54; the <c>flow(n).debrief</c> cue reads it): where it stands (<see cref="State"/>), the per-target rows in the order the targets were first fired at, and the totals.</summary>
 public sealed record DebriefSummary(string State, DebriefTargetSummary[] Targets, int Rounds, int Hits, int Points)
 {
@@ -22,6 +25,8 @@ public sealed record DebriefSummary(string State, DebriefTargetSummary[] Targets
     public DebriefIndicator[] Indicators { get; init; } = Array.Empty<DebriefIndicator>();
     /// <summary>⭐ U-4 — the <c>FiredAt</c> (sim s) of the shot whose <i>Seek to this shot</i> last asked for a review; null before one. The cue <c>flow(n).review.lead</c> = this − the sim time the review was asked to open at (2 s for a seek).</summary>
     public double? SeekShotAt { get; init; }
+    /// <summary>⭐ CE-4817 E9-5 — the engagement debrief's figures (APPENDED; null for marksmanship). The cue <c>flow(n).debrief.figure(i).*</c> reads it.</summary>
+    public DebriefFigureSummary[]? Figures { get; init; }
 }
 
 /// <summary>
@@ -72,7 +77,7 @@ public sealed class DebriefControllers
 
     /// <summary>The registry the editor builds: the generic body over <paramref name="trainee"/> (the existing <c>TraineeDebriefWindow</c>) and the marksmanship controller.</summary>
     public static DebriefControllers Standard(Func<Hrot.Presentation.Windows.TraineeDebriefWindow?> trainee)
-        => new DebriefControllers(() => new GenericDebriefController(trainee)).Register(MarksmanshipDebriefController.KindName, () => new MarksmanshipDebriefController());
+        => new DebriefControllers(() => new GenericDebriefController(trainee)).Register(MarksmanshipDebriefController.KindName, () => new MarksmanshipDebriefController()).Register(EngagementDebriefController.KindName, () => new EngagementDebriefController());
 }
 
 /// <summary>⭐ U-2 (§5e) — today's T6 body, moved: draws the existing trainee debrief's content, nothing else. Behaviour identical to the screen's old direct call.</summary>
