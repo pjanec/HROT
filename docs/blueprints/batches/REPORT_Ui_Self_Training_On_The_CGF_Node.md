@@ -7,7 +7,7 @@ related-designs:
   - ../../designs/training/DESIGN_Trainee_Training_And_Assessment.md — §19a.6 (design, the independent review folded in, AS BUILT C-1…C-3)
   - ../../DESIGN_Subsystem_Composition_Unification.md — §4.1ah (the composition side, as built)
 -->
-# REPORT — `ui`: CE-4815 self-training on the CGF brain node — BUILT (proof 6/7)
+# REPORT — `ui`: CE-4815 self-training on the CGF brain node — BUILT (proof 7/7 — `e9ff2eb67a`: line (iii) was a script bug, backend's NOTE_Backend_To_Ui_Deployed_Man_IS_Handed_To_The_Muscle.md; the 6/7 analysis below is SUPERSEDED)
 
 | item | as built | commits |
 |---|---|---|
