@@ -1188,7 +1188,7 @@ public sealed class CgfSubsystem : ISubsystem, Hrot.Training.Station.IProvidesTr
             beforeKernel: () =>
             {
                 _clusterTimeAdapter?.Update();
-                _trainingCore?.Tick(deltaTime);   // ⭐ CE-4815 C-2b — the station core's own tick, on the thread that runs this node's frame
+                TrainingCore?.Tick(deltaTime);   // ⭐ gateway DD-039 (R-165): built on the first frame, so its seats are on the world before any use · ⭐ CE-4815 C-2b — the station core's own tick, on the thread that runs this node's frame
 
                 // ⭐⭐ CE-046 — pump the shared scenario session: it drains ClusterStateUpdateEvent and advances the deferred edit-open
                 //    state machine. ⚠ MUST run after ClusterSlave.Tick (which publishes the state updates) and before the swap (the

@@ -3370,7 +3370,7 @@ namespace Hrot.Editor
             //   (§0, R-3038) — the runner asserts it.
             using (Fdp.Core.AccessTrace.Scope("editor: film director")) _directorPack?.Tick();   // ⭐ A-1
             // ⭐ CE-4726a (SE-2) — the training seats' frame, beside the director's: on the thread that owns the node's world (the sim's, when the node is staged)
-            _trainingCore?.Tick(deltaTime);   // ⭐ CE-4815 C-2a — the station core's own tick (posted to the sim thread when staged)
+            TrainingCore.Tick(deltaTime);   // ⭐ gateway DD-039 (R-165): built on the first frame, so its seats are on the world before any use · ⭐ CE-4815 C-2a — the station core's own tick (posted to the sim thread when staged)
             // ⭐ CE-4042 — --verify: start the run once the editor is Idle; leave with the verdict when it is done
             if (_directorPack != null)
                 _commandLineVerify?.Tick(_directorPack.Runner, _editorApp != null && UiClusterState == Fdp.Toolkit.Orchestration.ClusterState.Idle, _requestAppExit);
