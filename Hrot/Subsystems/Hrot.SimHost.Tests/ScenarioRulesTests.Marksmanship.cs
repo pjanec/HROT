@@ -27,14 +27,14 @@ namespace Hrot.SimHost.Tests
         private static void EnsureShotRegistered(ObjWorld w) { if (!w.Repo.IsComponentTypeRegistered<AimedShot>()) w.Repo.RegisterComponent<AimedShot>(); }
 
         /// <summary>A closed record of <paramref name="man"/>'s round on <paramref name="face"/>: a hit at (right, up) mm scoring <paramref name="score"/> (a miss when <paramref name="hit"/> is false).</summary>
-        private static Entity ShotRecordOf(ObjWorld w, Entity man, Entity face, short right, short up, short score, double at, bool hit = true, float reaction = -1f)
+        private static Entity ShotRecordOf(ObjWorld w, Entity man, Entity face, short right, short up, short score, double at, bool hit = true, float reaction = -1f, float steadiness = 0f, byte stance = 0, bool open = false)
         {
             EnsureShotRegistered(w);
             var e = w.Repo.CreateEntity();
             w.Repo.AddComponent(e, new AimedShot
             {
                 Man = man, Target = face, FiredAt = (SimInstant)at, Start = new Vector3(0f, 0f, 1.7f), Outcome = hit ? AimedShotOutcome.Hit : AimedShotOutcome.Miss,
-                FaceX = right, FaceY = up, Zone = (short)(hit ? 0 : -1), Score = hit ? score : (short)0, ReactionTime = reaction, Points = 15,
+                FaceX = right, FaceY = up, Zone = (short)(hit ? 0 : -1), Score = hit ? score : (short)0, ReactionTime = reaction, Points = 15, Steadiness = steadiness, Stance = stance, Open = (byte)(open ? 1 : 0),
             });
             return e;
         }
@@ -153,6 +153,42 @@ namespace Hrot.SimHost.Tests
             w.Tick(); w.Run(1);
             Assert.Equal(4f, w.S(rounds).Value); Assert.Equal(1f, w.S(rounds).Score);
             Assert.Contains("4 round", w.S(rounds).Reason.ToString());
+        }
+
+        /// <summary>
+        /// ⭐ P-6 (CE-4813; marksmanship §21 P6-2) — Steadiness: the MEAN steadiness (mil) of his men's CLOSED records, filtered by <c>stance</c> (the record's byte: prone 2; the <c>face</c> filter is <c>Collect</c>'s, shared with every measure); another man's, an earlier one and an OPEN
+        /// record are no part of it; lower is better (Score 1 while ≤ target 2, else target / value); no shot in the filter ⇒ Value 0, Score 0 (never a pass). The reason carries a decimal POINT under cs-CZ (R-4221).
+        /// 🔴 Red-proof (compiles): the stance filter dropped from <c>Collect</c> ⇒ the prone mean reads the whole string's ⇒ red.
+        /// </summary>
+        [Fact]
+        public void P6_Steadiness_IsTheMeanOfTheClosedShots_FilteredByStance()
+        {
+            var before = CultureInfo.CurrentCulture;
+            CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = new CultureInfo("cs-CZ");
+            try
+            {
+                var w = new ObjWorld(); EnsureShotRegistered(w);
+                var me = w.Man(Vector3.Zero, ForceId.Friend); var other = w.Man(new Vector3(5, 0, 0), ForceId.Friend); var faceA = Face(w, 25f); var faceB = Face(w, 50f);
+                ShotRecordOf(w, me, faceA, 0, 0, 10, 0.1, steadiness: 99f, stance: 2);                  // before the measure began
+                var prone = w.Objective("Steadiness", MeasureJson(w, me, ",\"stance\":\"prone\""));
+                var standing = w.Objective("Steadiness", MeasureJson(w, me, ",\"stance\":\"standing\""));
+                var kneelingB = w.Objective("Steadiness", MeasureJson(w, me, ",\"stance\":\"kneeling\""));
+                var any = w.Objective("Steadiness", MeasureJson(w, me));
+                w.Run(1);
+                Assert.Equal((0f, 0f), (w.S(prone).Value, w.S(prone).Score));                              // nothing measured is never a pass
+                ShotRecordOf(w, me, faceA, 0, 0, 10, w.Time, steadiness: 1.0f, stance: 2); ShotRecordOf(w, me, faceA, 0, 0, 10, w.Time, steadiness: 2.0f, stance: 2);
+                ShotRecordOf(w, me, faceA, 0, 0, 10, w.Time, steadiness: 4.0f, stance: 0); ShotRecordOf(w, me, faceA, 0, 0, 10, w.Time, steadiness: 6.0f, stance: 0);
+                ShotRecordOf(w, me, faceB, 0, 0, 10, w.Time, steadiness: 3.0f, stance: 1);
+                ShotRecordOf(w, me, faceA, 0, 0, 10, w.Time, steadiness: 100f, stance: 2, open: true);     // still open: no part of it
+                ShotRecordOf(w, other, faceA, 0, 0, 10, w.Time, steadiness: 50f, stance: 2);               // another man's
+                w.Tick(); w.Run(1);
+                Assert.Equal(1.5f, w.S(prone).Value, 3); Assert.Equal(1f, w.S(prone).Score, 3);            // ≤ the 2 mil target
+                Assert.Equal(5f, w.S(standing).Value, 3); Assert.Equal(2f / 5f, w.S(standing).Score, 3);   // lower is better: target / value
+                Assert.Equal(3f, w.S(kneelingB).Value, 3);                                                 // kneeling reads as crouched
+                Assert.Equal((1.0f + 2.0f + 4.0f + 6.0f + 3.0f) / 5f, w.S(any).Value, 3);                  // no filter: every closed shot
+                Assert.Contains("1.50 mil over 2 shot", w.S(prone).Reason.ToString(), StringComparison.Ordinal);   // a decimal point under cs-CZ
+            }
+            finally { CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = before; }
         }
 
         /// <summary>Every number a measure writes is invariant: under cs-CZ the reason carries a decimal POINT, never a comma (R-4221).</summary>

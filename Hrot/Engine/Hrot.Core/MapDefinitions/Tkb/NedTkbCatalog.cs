@@ -293,6 +293,13 @@ namespace Hrot.Map.Definitions.Tkb
                 X = -0.3f, Z = 2.0f, StartWith = TkbEntityTypes.Device_LaserDesignator,              // in the roof ring, at the gunner's eye
                 Exposed = true,
             });
+            // ⭐ CE-4751 (devices §3v-C SV-2) — the COMMANDER seat (8; the saved indices stay), front right, seated, EMPTY: the eyepoint of the cabin's SHARED view
+            //   (stations.json `display.source` = vehicleSeat Commander, eye hatch). No man is made for it; it only has a PLACE the view is taken from
+            dto.Seats.Add(new SeatDto
+            {
+                Role = Fdp.Toolkit.Behavior.Components.SeatRole.Commander,
+                X = 0.35f, Y = -0.45f, Z = 0.55f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit,
+            });
             return dto;
         }
 

@@ -1,0 +1,144 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Training_Feature_Scenarios.md 4.2 tr-checkin-point-taken (CE-4728 TST-1, E-35): a taken point refuses only the second trainee. Live; no golden.",
+  "runFor": 14,
+  "live": true,
+  "do": [
+    {
+      "name": "bound",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "bound 2",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 2,
+          "id": "desk-02"
+        }
+      }
+    },
+    {
+      "name": "A",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            "B-V01"
+          ]
+        }
+      }
+    },
+    {
+      "name": "B",
+      "at": 4,
+      "training": {
+        "checkIn": {
+          "station": "desk-02",
+          "trainee": {
+            "militaryId": "DEV-002"
+          },
+          "replicas": [
+            "B-V02"
+          ]
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "A is accepted",
+      "on": "training",
+      "path": "refusal(A).code",
+      "op": "==",
+      "value": null,
+      "after": "A",
+      "atEnd": true
+    },
+    {
+      "name": "A's man stands on @Start",
+      "on": "near",
+      "who": "trainee:A",
+      "point": [
+        100,
+        100
+      ],
+      "within": 1,
+      "after": "A"
+    },
+    {
+      "name": "B is accepted by the service",
+      "on": "training",
+      "path": "refusal(B).code",
+      "op": "==",
+      "value": null,
+      "after": "B",
+      "atEnd": true
+    },
+    {
+      "name": "B's spawn is refused SpawnTaken",
+      "on": "training",
+      "path": "flow(2).refusal.reason",
+      "op": "contains",
+      "value": "SpawnTaken",
+      "after": "B",
+      "atEnd": true
+    },
+    {
+      "name": "the sentence names the holder (Trainee 1, the man made for A)",
+      "on": "training",
+      "path": "flow(2).refusal.reason",
+      "op": "contains",
+      "value": "Trainee",
+      "after": "B",
+      "atEnd": true
+    },
+    {
+      "name": "no man is made for B",
+      "never": {
+        "on": "field",
+        "who": "trainee:B",
+        "path": "TraineeOf.TraineeKey",
+        "op": "==",
+        "value": "dev-trainee-2"
+      }
+    },
+    {
+      "name": "A's flow still runs him",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "running",
+      "after": "B",
+      "atEnd": true
+    },
+    {
+      "name": "A's man still stands, still his",
+      "on": "field",
+      "who": "trainee:A",
+      "path": "TraineeOf.TraineeKey",
+      "op": "==",
+      "value": "dev-trainee-1",
+      "after": "B",
+      "atEnd": true
+    },
+    {
+      "name": "A still holds B-V01",
+      "on": "training",
+      "path": "replica(B-V01).heldBy",
+      "op": "!=",
+      "value": null,
+      "after": "B",
+      "atEnd": true
+    }
+  ]
+}

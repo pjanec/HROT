@@ -561,9 +561,72 @@ case found has a treatment, ⭐ four of which (share, lease, swap the inside, pe
 
 | table | written by | UI files | treatment |
 |---|---|---|---|
-| `ShotLog`, `DetonationLog`, `SquadReportLog`, `EditOutcomeLog`, `EditJournal` | weapons, squads, the edit apply — the worker | 1–5 each | **forward** — append-only logs: copy the new entries at the sync |
+| `ShotLog`, `DetonationLog`, `SquadReportLog`, `EditOutcomeLog`, `EditJournal` | weapons, squads, the edit apply — the worker | 1–5 each | **forward** — append-only logs: copy the new entries at the sync · ✅ BUILT for the shot, detonation and squad-report logs (CE-3518, §13.2a); ⚠ `EditOutcomeLog` / `EditJournal` not forwarded; a shot record changes after it is added (outcome, end, crossings) ⇒ copied by value |
 | `KillFeed`, `RecentShots`, `StrikeTracker` | `EffectSystems.cs:84-141` — kernel systems that consume combat events | 3–9 | move those systems to the UI side, fed by forwarded events (the experiment's §12 open item) |
 | `LiveRefScope` | a per-world cache rebuilt from the world | 18 | per world — the UI side gets its own, rebuilt from what it copies |
+
+### 13.2a ⭐ The log FORWARD, as designed *(backend, `2026-12-02`, CE-3518; build-state: BUILT)*
+
+**INVENTORY** *(at `backend@3f5f08d8f`; grep + reads)*: no staging code touches the logs (grep `ShotLog|DetonationLog|SquadReportLog` over `Fdp.Core/Threading`,
+`Hrot.Core/Infrastructure`: 0) · ⭐ the mechanism exists: `StagedPresentation.AddReadout<T>(readIfChanged, applyOnUi)` — read on the sim thread after the
+node frame, posted with the publish only when changed, applied on A at the pull, a cached closure (`StagedPresentation.cs:135-155, :251`); callers: the
+session, Run to, the review model, the deploy flow · the ONE composition of every staged host: `SharedApplicationBootstrapper.NewStagedPresentation`
+(`:800`) · the logs: `ShotLog` (ring 256, records CHANGE after `Add` — `End` / `EndCarried` set outcome, end, crossings, `ShotLog.cs:126-150`) ·
+`DetonationLog` (ring 64, add-only, `DetonationLog.cs:61-83`) · `SquadReportLog` (ring 256, `Verdict` a mutable field, `ReportInjection.cs:9-34`) ·
+`EditOutcomeLog` / `EditJournal` — not read by the UI over A today (⛔ not in this slice).
+
+```mermaid
+classDiagram
+  direction LR
+  class StagedPresentation { <<existing>> AddReadout~T~(readIfChanged, applyOnUi) }
+  class NewStagedPresentation { <<existing — the one composition>> + ForwardedLogs.Register(p) }
+  class ForwardedLogs { <<NEW static, Hrot.Common>> Register(p) — one readout per log }
+  class ShotLog { <<existing>> + Revision (bumped by Add / End / EndCarried) · + rec.Rev · + DeltaSince(rev) · + Merge(delta) }
+  class DetonationLog { <<existing>> + DeltaSince(seq) · + Merge(delta) }
+  class SquadReportLog { <<existing>> + Revision · + DeltaSince(rev) · + Merge(delta) }
+  class LogDelta~R~ { <<NEW immutable>> UpTo : long · Records : value COPIES }
+  NewStagedPresentation ..> ForwardedLogs
+  ForwardedLogs ..> StagedPresentation
+  ForwardedLogs ..> ShotLog
+  ForwardedLogs ..> DetonationLog
+  ForwardedLogs ..> SquadReportLog
+  ShotLog ..> LogDelta~R~
+```
+
+```mermaid
+sequenceDiagram
+  participant S as sim thread (Step)
+  participant R as the log readout
+  participant St as staging (publish / pull)
+  participant A as UI thread, world A
+  S->>S: node frame — shots added, rounds ended (Revision moves)
+  S->>R: readIfChanged(last)
+  R->>R: Revision == last.UpTo ⇒ null (0 B) · else DeltaSince(last.UpTo) — value copies
+  R->>St: posted with this publish
+  St->>A: pull ⇒ ShotLog.For(A).Merge(delta) — upsert by Seq, in tick order
+```
+
+*What the picture shows that prose hid:* no new mechanism — each log is one more READOUT on the channel every staged host already has, registered where
+every staged host is composed, so the editor and the Player get it by construction; A keeps its OWN log of copies, never a sim-side object.
+
+| # | decision | rejected — one line |
+|---|---|---|
+| LF-1 | ⭐⭐ **one `AddReadout` per log in `NewStagedPresentation`** | a log hook in `StagingWorlds.Publish`: a second channel beside readouts (ruling 9) |
+| LF-2 | ⭐⭐ **value copies** (`ShotRecord` cloned with its `Crossings`), merged by `Seq` into A's own ring | forwarding the references: the sim keeps writing them (§14.1 "nothing shared that can change in place") |
+| LF-3 | ⭐ **a `Revision` per log** (and `Rev` per shot record) — a record ended later is sent again; a quiet frame reads one long and posts nothing (0 B) | "new since Seq": misses a round that ends a tick later |
+| LF-4 | ⭐ the verify run's `Shots` / `Blasts` / `Reports` then read A (`EditorVerifyWorld` via `ReadShown`, CE-3517) | — |
+
+**Proof:** rails per log (a shot added then ended ⇒ A's copy ends too; a quiet step ⇒ no post, 0 B; A's records are not the sim's objects) · `tr-mk-debrief` and
+`tr-mk-watch-replay` (windowed) pass with the verify run's shot reads on A · `FireTraceGizmo` draws in a threaded editor (a frame rail, `xvfb-run -a`).
+
+**AS BUILT** *(backend, `2026-12-02`, CE-3518)* — built as designed, three small deviations: ① `LogDelta<R>` lives in `Fdp.Toolkits` (`Combat/LogDelta.cs`, namespace
+`Fdp.Toolkit.Combat`), not `Hrot.Common`, because the logs that return it are toolkit classes; ② `ForwardedLogs` carries the three sim-thread reads as public statics
+(`ReadShots` / `ReadDetonations` / `ReadReports`) so a rail can count their allocation without a staged host; ③ `ShotRecord` holds a back-reference to its log
+(`Owner`), because `End` / `EndCarried` are static and take only the record — that is how they bump `ShotLog.Revision`. `DetonationLog`'s revision is its count (add-only;
+`AreaEffectSystem` adds the record last). `SquadReportLog` bumps its revision in `Add` and `Touch(entry)`; ⚠ `Verdict` is set by the inbox in the SAME pass that adds
+the entry, before the readout runs after the node frame, so no later change exists today — a future one must call `Touch`. A's records are the delta's copies, stored
+as received and replaced whole on a later delta (never mutated on A). The verify run's `Shots` / `Blasts` / `Reports` read A through `ReadShown` (LF-4). ⛔ Not built: a
+frame rail for `FireTraceGizmo` in a threaded editor; `EditOutcomeLog` / `EditJournal` are not forwarded.
 
 ### 13.3 What this settles, and what it does not
 
@@ -842,7 +905,7 @@ door and run-to readout are its OWN, fed by the mirrored orchestration bus and t
 | ⭐ the strict world guard: 0 distinct hits over the full session (load … save), with the brains a parallel phase too (session 7) | — | status §2 |
 | ⭐ in a threaded `--mode all` a subsystem with no staging split draws NOTHING on the main thread — neither its `Draw` passes nor the windows / frame overlays it put in the shared `WindowManager` (each subsystem's registrations carry a draw gate, `WindowManager.RegisteringUnder(() => orchestrator.Draws(sub))`). ⛔ SUPERSEDED: until `2026-11-13` the gate covered only the orchestrator's `DrawWorldAll` / `DrawUIAll` — 📌 measured: CGF's rules watcher (a frame overlay) queried CGF's live world on the main thread while the worker ticked it ⇒ `QueryCandidateIndex.Build` faulted on both threads and the process died | one reader of a live world: the thread that ticks it | `SubsystemOrchestrator.Draws` · `LocalWindowController` (D-37) |
 | ⭐ the REVIEW SOURCE is sim-side (`2026-11-13`, CE-4495…CE-4499): it merges a participant group into S at the end of the node frame (one call site, both modes); the UI reads a published `ReviewReadModel` and commands through `ThreadedReviewChannel` (sim jobs; the model carried by the staging) — 0 B steady, strict guard silent. ⛔ SUPERSEDED: it ran from a UI frame overlay and merged into A | the review UI holds no manager (railed) | [DESIGN_Threaded_Review_Source](DESIGN_Threaded_Review_Source.md) §1, §4 |
-| ⭐ the editor's VERIFY RUN reads the SHOWN world A, not S (CE-3517, user `2026-12-02`: approved): its entity / shot / burst / report / memory reads go through `DebugApiService.ReadShown`, a `[ThreadStatic]` scope that resolves the service's world, map and extraction service to A's while the threaded node is engaged; sim-side routes on the worker never see it; a headless (single-threaded) run reads its one world as before. ⛔ SUPERSEDED: they read S from the UI frame — 📌 a UI-thread query rebuilt S's ONE `QueryCandidateIndex` mid-tick (overflow at `QueryCandidateIndex.cs:64` during a review restore, ui's note), which could also hand the sim's own queries a half-built index | one reader of a live world: the thread that ticks it | `DebugApiService.ReadShown` · `EditorVerifyWorld` · rail `CE3517_TheVerifyReads_GoToTheShownWorld…` |
+| ⭐ the editor's VERIFY RUN reads the SHOWN world A, not S (CE-3517, user `2026-12-02`: approved): its entity and memory reads go through `DebugApiService.ReadShown`, a `[ThreadStatic]` scope that resolves the service's world, map and extraction service to A's while the threaded node is engaged; sim-side routes on the worker never see it; a headless (single-threaded) run reads its one world as before. ✅ Its shot / burst / report reads go to A too since CE-3518 (the logs are forwarded, §13.2a). ⛔ SUPERSEDED: they read S from the UI frame — 📌 a UI-thread query rebuilt S's ONE `QueryCandidateIndex` mid-tick (overflow at `QueryCandidateIndex.cs:64` during a review restore, ui's note), which could also hand the sim's own queries a half-built index | one reader of a live world: the thread that ticks it | `DebugApiService.ReadShown` · `EditorVerifyWorld` · rail `CE3517_TheVerifyReads_GoToTheShownWorld…` |
 | ⚠ OPEN: the film director still acts on the world it is given; an unstaged subsystem's windows are absent from a threaded `--mode all` until it has a staging split | — | status §5 |
 
 

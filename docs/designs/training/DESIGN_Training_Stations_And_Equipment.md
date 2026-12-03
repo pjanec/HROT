@@ -1228,7 +1228,7 @@ changes.*
 | TST-8 | I9 an unauthenticated `Trainee` | ⭐⭐ the request carries the **`CheckIn` id**; the server accepts a trainee request only for a check-in the SERVICE confirms is open at that station (the server's node holds an `ITrainingService` client, answers cached for the check-in's life) |
 | TST-9 | I2 the cabin table is session state | ⭐⭐ a cabin's vehicle is FOUND by querying the world for **`CabinOf {cabin}`** (recorded, replicated) — a failover server finds it; never a session table. The man embarks through `PresetSeatIntent{HostNetworkId, Seat}` with the vehicle's pre-allocated id, in the same batch |
 | TST-10 | I1 + 🔒 user: cabin driving | ⭐⭐⭐ **a cabin is NOT `Riding`.** Riding is the game's FPS drive: the station drives the vehicle AND runs its weapons when no gunner is there. **A cabin POSITION OPERATES its seat device** (the built `PossessionMode.Operated`: control without a body); the trainee's man is spawned SEATED and is not possessed as a body. The vehicle takes its drive ONLY from its driver-station device (`DriveControl`); its gunner-station device ONLY from the gunner position (⭐ §20: that device is the laser designator); an unmanned position leaves its function unmanned (or AI crew fill, §17). The drive model gains **`Brake` (0…1) and `Gear` (sbyte)** beside `Forward` / `Steer`, read by the vehicle model when present; a clutch is later. ⛔ SUPERSEDES E-50's "the frame drives a vehicle with no operated device" for cabins (the FPS test mode stays the game's Riding) |
-| TST-11 | 🔒 user: the shared view | ⭐⭐⭐ **a cabin renders ONE view from a VEHICLE EYEPOINT**, shared by every position: the devices §3v mechanism (a view shows a SOURCE — a device, a weapon sight, a cockpit), here the vehicle's eyepoint named in `stations.json` (`display: {source: {vehicleSeat: "Commander", eye: "hatch"}, channels: [{yawDeg: -60, fovDeg: 60}, {yawDeg: 0, …}, {yawDeg: 60, …}]}`) on the cabin's projectors. A position's OWN device view (the gunner's sight) goes on that position's own monitor. No trainee's head drives the shared view |
+| TST-11 | 🔒 user: the shared view | ⭐⭐⭐ **a cabin renders ONE view from a VEHICLE EYEPOINT**, shared by every position: the devices §3v mechanism (a view shows a SOURCE — a device, a weapon sight, a cockpit), here the vehicle's eyepoint named in `stations.json` (`display: {source: {vehicleSeat: "Commander", eye: "hatch"}, channels: [{yawDeg: -60, fovDeg: 60}, {yawDeg: 0, …}, {yawDeg: 60, …}]}`) on the cabin's projectors. A position's OWN device view (the gunner's sight) goes on that position's own monitor. No trainee's head drives the shared view · ⭐ buildable design: [devices §3v-C](../devices/DESIGN_Simulated_Devices.md) (CE-4751, `2026-12-02`) |
 | TST-12 | I6 an invented weapon enum | ⭐⭐ ⛔ no new enum: **the device type names the weapon MOUNT TYPE it fires** (`DeviceDefDto.WeaponMountType`, a TKB weapon id); **the SERVER** (it has the TKB and the world) picks the role's kit whose person type carries that mount, never the station from kit labels. ⛔ SUPERSEDES §13 E-37's `Weapon` category and station-side match |
 | TST-13 | I5 the reload writes the weapon | ⭐⭐ **the man's brain READS the device's `Magazine` element** (the same tick-start read as `WeaponDeviceAim`, devices D-186) and reloads HIS weapon through the `Magazine` rule (a manual reload request); the device never writes the weapon. Devices §3.13g gains the `Magazine` element (D-200); `MagRelease` stays dropped (D-196). ⛔ SUPERSEDES W-5's `WeaponReload` |
 | TST-14 | I7 the wrong validator | ⭐ **`BehaviorParamsValidation.Validate`** (CE-2377, unknown members disallowed): in the service (against the exported schema, E-47) and on the SERVER at spawn (the authority); the station needs no behaviour registry. ⛔ SUPERSEDES E-44's `StepRunner.CheckArgs` |
@@ -1535,7 +1535,7 @@ sequenceDiagram
   F->>D: DeployDeviceWire {649, R-V01, WeaponTkbType 625}
   D->>E: check device (kit seat) then weapon (hands) — refuse the WHOLE request on either
   D->>C: man (2017) · device (seat 4) · weapon (seat 1) — one batch, pre-allocated ids
-  C-->>D: all exist; the weapon's IsEmbarkedTag names the man
+  C-->>D: all exist — the weapon's IsEmbarkedTag names the man
   D->>F: Accepted (DeviceNetIds = the device only)
   Note over D: man dies (Playing → Dead) ⇒ his weapons despawned · check-out ⇒ everything
 ```
@@ -1550,3 +1550,66 @@ replica that also names a weapon finds no free hands and refuses the request (on
 | `…AReplicasWeapon_ThatCannotBeCarried_RefusesTheWholeRequest_BeforeTheManIsMade` · the wire round-trip (`WeaponTkbType`) · `EquipmentRails.AReplicasWeapon_IsATkbType_AndARowWithoutOneWritesNoKey` · `TheRepoDevEquipment_IsValid` (R-V01 → 625) · `TheTrainingFlowTests.Flow_PassesTheReplicasAsDevices` | |
 | scenario `tr-replica-weapon-spawn` (5 rows) | the trainee body · his primary is an M4A1 · in seat 1 · the device in his kit |
 
+
+## 23. A replica SEEN by its station (E-28), and devices LINKED at check-in *(🔒 user, `2026-12-03`; backend; CE-4730, CE-4737; build-state: READY-TO-BUILD)*
+
+> 🔒 **User, `2026-12-03`:** *"Point 1, the tracker 1 approved"* (seen = heard within the signal window, no new source) · *"Approved, go ahead and build both"* (links declared by the check-in).
+
+**INVENTORY** *(at `backend@5af2d4779`; grep + reads)*: `ReplicaInfo.Seen` is passed `true` always (`TrainingService.CheckIns.cs:137`); `RefusalCode.ReplicaNotSeen`
+exists and nothing returns it (`Result.cs:24`); the contract already says *"a virtual one is always seen (E-28)"* (`ServiceShapes.cs:66`) · "heard within
+`DeviceInputMerge.SignalSeconds`" is measured PER DEVICE today (`DeviceInput.cs:236-240`, `DeviceTickSystem.cs:127`) — ⛔ at check-in no device exists yet ·
+the fake replica feeds a DEVICE (`ReplicaFeeds.Apply`: *"no device serves replica"*, `ReplicaFeeds.cs:45-50`) · `trackerHub` has no reader · a link is
+`DeviceLinks {Peer0, Peer1}` — two network ids on the device (`DeviceLink.cs:21-31`), set by authoring and the editor form (`DeviceEquip.SetLink`,
+`DeviceForm.cs:40, :46`) · the deploy server makes the man, his devices and their weapons in ONE batch with pre-allocated ids (`DeployProcessorSystem.cs:717-739`) ·
+`DeployDeviceWire` has no link (`GameplayTopics.cs:65-78`) · `tr-device-equip-at-spawn` checks in `RF-V01` + `B-V01` UNLINKED.
+
+```mermaid
+classDiagram
+  direction LR
+  class CheckInRequest { <<existing>> Replicas[] · + Links : string[][] (pairs of replica ids, this request's only) }
+  class ReplicaSightings { <<NEW, station side>> Heard(replicaId, wallNow) · Seen(replicaId, now) — heard within DeviceInputMerge.SignalSeconds }
+  class IReplicaSighting { <<NEW seam, Hrot.Training>> Seen(station, replicaId) }
+  class TrainingService { <<existing>> CheckIn: a NON-virtual replica not seen ⇒ ReplicaNotSeen · links validated }
+  class DeployDeviceWire { <<existing, DDS>> + LinkTo : sbyte (index into the request's devices; −1 none), APPENDED }
+  class DeployProcessorSystem { <<existing>> the one batch: writes DeviceLinks on BOTH ends with the pre-allocated ids }
+  class ReplicaFeeds { <<existing, verify>> + a feed before any device (heartbeat) ⇒ Heard }
+  TrainingService ..> IReplicaSighting
+  ReplicaSightings ..|> IReplicaSighting
+  ReplicaFeeds ..> ReplicaSightings : Heard
+  CheckInRequest ..> TrainingService
+  TrainingService ..> DeployDeviceWire : the station's deploy entries
+  DeployDeviceWire ..> DeployProcessorSystem
+```
+
+```mermaid
+sequenceDiagram
+  participant H as replica hardware / fake replica
+  participant RS as ReplicaSightings (station node)
+  participant S as TrainingService.CheckIn
+  participant St as station flow (deploy request)
+  participant D as DeployProcessorSystem (one batch)
+  H->>RS: a frame from R-0417 ⇒ Heard(R-0417, now)
+  St->>S: CheckIn {replicas [RF-V01, B-V01], links [[RF-V01, B-V01]]}
+  S->>S: each replica: virtual ⇒ seen · else IReplicaSighting.Seen(station, id) ⇒ false ⇒ ReplicaNotSeen
+  S->>S: each link: both ids in this request, not the same, ≤ 2 per device ⇒ else InvalidParams naming the pair
+  S-->>St: CheckInInfo (replicas + links)
+  St->>D: DeployRequest devices[] — RF-V01 {LinkTo 1}, B-V01 {LinkTo 0}
+  D->>D: pre-allocate both ids · DeviceLinks.Peer0 on each = the other · ONE batch (EquipAtSpawn, not an edit)
+```
+
+*What the pictures show that prose hid:* "seen" needs a record that exists BEFORE the device — the station's, keyed by replica id — and the service asks it
+through a seam the host passes (the silent-default rule: a host that HAS the station's sightings passes them). A link is decided by the check-in and lands in the
+creation batch, so both ends exist with it from their first frame.
+
+| # | decision | rejected — one line |
+|---|---|---|
+| RS-1 | ⭐⭐ **a VIRTUAL replica (`driver.type: virtual`) is always seen**; any other is seen when its station heard it within `DeviceInputMerge.SignalSeconds` | applying it to virtual replicas: every check-in scenario would be refused |
+| RS-2 | ⭐⭐ **`ReplicaSightings`** on the station node, keyed by replica id, fed by every replica input source (today the fake replica; the real adapter when built) — ⭐ the fake replica's `replica` do-row may feed BEFORE a device exists (a heartbeat) | reading the device merge: no device yet |
+| RS-3 | ⭐ **`IReplicaSighting`** passed to the service by the host that composes it (editor, CGF); no sighting source ⇒ the service treats a non-virtual replica as NOT seen and says why | a static: the editor and CGF must not share one |
+| LK-1 | ⭐⭐ **the CHECK-IN declares the links** (`links: [[a, b]]`, both in its own `replicas`) | the replica row: the same hardware is used unlinked (`tr-device-equip-at-spawn`) |
+| LK-2 | ⭐⭐ **`DeployDeviceWire.LinkTo`** (sbyte, APPENDED — every node ships together) = an index into the same request's devices; the server writes `DeviceLinks.Peer0` on both ends in the batch | a link written after spawn: an edit in the undo journal, a frame late |
+| LK-3 | ⭐ only this trainee's devices; a device takes at most two links (Peer0, Peer1) | a link to another trainee's device: needs his ids — later |
+
+**Proof:** `tr-checkin-unseen-replica` (a non-virtual replica with no feed ⇒ `ReplicaNotSeen`, no man; the same replica fed ⇒ accepted) · `tr-device-linked-pair`
+(as `dv-linked-target` through a check-in: SEND ⇒ the binoculars hold the marker's point ±2 m one tick later) · `tr-device-equip-at-spawn` unchanged (no links) ·
+rails: the service refusal (virtual seen, unheard refused, heard accepted), the link validation, the wire round-trip, both ends linked in the batch.

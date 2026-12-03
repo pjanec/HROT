@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "Kind": "macro",
-    "description": "What: the evaluation of M-5 Positions (CH-3b): one Hits measure per block, each over its own face (the faces come in as params from the course), scored against two; the root passes at 0.5. Per-position steadiness waits for a stance record (not built).",
+    "description": "What: the evaluation of M-5 Positions (CH-3b): one Hits measure per block, each over its own face (the faces come in as params from the course), scored against two; the root passes at 0.5. Per-position steadiness (P-6, CE-4813): one Steadiness measure per block (its face + the block's stance), never part of the score.",
     "Anchor": {
       "Position": [
         0,
@@ -71,6 +71,36 @@
           "good": 2,
           "bad": 0,
           "hud": true
+        },
+        {
+          "id": "steadiness-prone",
+          "objective": "@SteadinessProne",
+          "skill": "marksmanship.steadiness",
+          "icon": "hand",
+          "unit": "mil",
+          "good": 1,
+          "bad": 6,
+          "hud": false
+        },
+        {
+          "id": "steadiness-kneeling",
+          "objective": "@SteadinessKneeling",
+          "skill": "marksmanship.steadiness",
+          "icon": "hand",
+          "unit": "mil",
+          "good": 1,
+          "bad": 6,
+          "hud": false
+        },
+        {
+          "id": "steadiness-standing",
+          "objective": "@SteadinessStanding",
+          "skill": "marksmanship.steadiness",
+          "icon": "hand",
+          "unit": "mil",
+          "good": 1,
+          "bad": 6,
+          "hud": false
         },
         {
           "id": "rounds",
@@ -151,6 +181,57 @@
       "Behavior": {
         "Name": "Hits",
         "Params": "{\"common\": {\"title\": \"Hits standing\", \"subject\": \"^subject\", \"parent\": \"f4c60000-0000-4000-8000-000000000030\", \"scored\": true}, \"target\": 2, \"face\": \"^faceStanding\"}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c60000-0000-4000-8000-000000000035": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Steadiness prone",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "SteadinessProne"
+      },
+      "Behavior": {
+        "Name": "Steadiness",
+        "Params": "{\"common\": {\"title\": \"Steadiness prone\", \"subject\": \"^subject\", \"parent\": \"f4c60000-0000-4000-8000-000000000030\", \"scored\": false}, \"face\": \"^faceProne\", \"stance\": \"prone\"}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c60000-0000-4000-8000-000000000036": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Steadiness kneeling",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "SteadinessKneeling"
+      },
+      "Behavior": {
+        "Name": "Steadiness",
+        "Params": "{\"common\": {\"title\": \"Steadiness kneeling\", \"subject\": \"^subject\", \"parent\": \"f4c60000-0000-4000-8000-000000000030\", \"scored\": false}, \"face\": \"^faceKneeling\", \"stance\": \"kneeling\"}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c60000-0000-4000-8000-000000000037": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Steadiness standing",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "SteadinessStanding"
+      },
+      "Behavior": {
+        "Name": "Steadiness",
+        "Params": "{\"common\": {\"title\": \"Steadiness standing\", \"subject\": \"^subject\", \"parent\": \"f4c60000-0000-4000-8000-000000000030\", \"scored\": false}, \"face\": \"^faceStanding\", \"stance\": \"standing\"}",
         "Origin": "Superior"
       }
     },

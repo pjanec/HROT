@@ -22,6 +22,7 @@ public sealed class EquipmentRails
             "spawns": {}, "trackerHub": null, "trackerCalibration": null, "rack": ["B-V01"], "checkIn": { "screen": true, "external": [], "maxTrainees": 1 }, "version": 1 },
           { "id": "cabin-2", "name": "Vehicle cabin 2", "kind": "cabin", "node": "cabin-2", "active": true, "modes": ["selfTraining", "instructorLed"],
             "vehicle": { "type": 122, "spawn": { "training/driving/convoy-route": "@Motorpool" } },
+            "display": { "source": { "vehicleSeat": "Commander", "eye": "hatch" }, "channels": [ { "yawDeg": -60, "fovDeg": 60 }, { "yawDeg": 0, "fovDeg": 60 } ] },
             "positions": [ { "seat": 1, "vehicleSeat": "Driver", "hardware": { "type": "wheel-usb-hid" } },
                            { "seat": 2, "vehicleSeat": "Gunner", "hardware": { "type": "handles-usb-hid" } } ],
             "checkIn": { "screen": true, "external": ["ios-instructor"], "maxTrainees": 2 }, "version": 1 } ] }
@@ -59,6 +60,10 @@ public sealed class EquipmentRails
         Assert.True(c.Station("cabin-2")!.IsCabin);
         Assert.Equal(2, c.Station("cabin-2")!.Positions!.Length);
         Assert.Equal(122L, c.Station("cabin-2")!.Vehicle!.Type);
+        // ⭐ CE-4751 (devices §3v-C SV-3) — the cabin's shared display loads, and reaches the service's view of the station
+        var display = c.ToStationDef("cabin-2")!.Display!;
+        Assert.Equal(("Commander", "hatch", 2), (display.Source.VehicleSeat, display.Source.Eye, display.Channels.Length));
+        Assert.Equal(-60d, display.Channels[0].YawDeg); Assert.Null(c.ToStationDef("desk-07")!.Display);
         Assert.Equal("@Lane3FP", c.Station("lane-3-pc")!.Spawns!["ranges/flat-range"]);
         Assert.Equal(650L, c.Replica("R-0417")!.DeviceType);
         Assert.True(c.Replica("B-V01")!.IsVirtual);
@@ -79,6 +84,9 @@ public sealed class EquipmentRails
     [InlineData("cabin-max", "checkIn.maxTrainees 3 is more than its 2 position(s)")]
     [InlineData("not-cabin", "only a cabin (kind 'cabin') has a vehicle or positions")]
     [InlineData("schema", "stations.json: schemaVersion 2 is not supported (1)")]
+    [InlineData("display-eye", "display.source.eye 'roof' is unknown (seat · hatch)")]
+    [InlineData("display-fov", "display channel fov 200 is outside (0, 180)")]
+    [InlineData("display-not-cabin", "only a cabin (kind 'cabin') has a display")]
     public void AStationsRule_RefusesWithItsSentence(string mutation, string expected)
     {
         string Mut(string j) => mutation switch
@@ -95,6 +103,9 @@ public sealed class EquipmentRails
             "cabin-max" => j.Replace("\"maxTrainees\": 2", "\"maxTrainees\": 3"),
             "not-cabin" => j.Replace("\"rack\": [\"B-V01\"],", "\"rack\": [\"B-V01\"], \"positions\": [ { \"seat\": 1, \"vehicleSeat\": \"Driver\", \"hardware\": null } ],"),
             "schema" => j.Replace("{ \"schemaVersion\": 1, \"stations\"", "{ \"schemaVersion\": 2, \"stations\""),
+            "display-eye" => j.Replace("\"eye\": \"hatch\"", "\"eye\": \"roof\""),
+            "display-fov" => j.Replace("{ \"yawDeg\": 0, \"fovDeg\": 60 }", "{ \"yawDeg\": 0, \"fovDeg\": 200 }"),
+            "display-not-cabin" => j.Replace("\"rack\": [\"B-V01\"],", "\"rack\": [\"B-V01\"], \"display\": { \"source\": { \"vehicleSeat\": \"Commander\", \"eye\": \"hatch\" }, \"channels\": [ { \"yawDeg\": 0, \"fovDeg\": 60 } ] },"),
             _ => j,
         };
         Assert.NotEqual(StationsJson, Mut(StationsJson));   // the mutation applied (anti-vacuity)

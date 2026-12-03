@@ -26,7 +26,9 @@ public sealed record StationRow(
     // §17 E-48 — <c>station</c> (the default) or <c>cabin</c>.
     string? Kind = null,
     CabinVehicleRow? Vehicle = null,
-    CabinPositionRow[]? Positions = null)
+    CabinPositionRow[]? Positions = null,
+    // ⭐ CE-4751 (devices §3v-C SV-3) — the cabin's shared display (cabin only)
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] CabinDisplay? Display = null)
 {
     [System.Text.Json.Serialization.JsonIgnore] public bool IsCabin => string.Equals(Kind, "cabin", StringComparison.Ordinal);
 }
@@ -126,7 +128,7 @@ public sealed class EquipmentCatalog
             string hardware = p.Hardware is { ValueKind: JsonValueKind.Object } h && h.TryGetProperty("type", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() ?? "" : "";
             positions.Add(new PositionDef(p.VehicleSeat, node is { } n ? (long)(uint)n | ((long)p.Seat << 16) : p.Seat, p.VehicleSeat, hardware));
         }
-        return new StationDef(s.Id, s.Active, s.Kind ?? "station", positions.ToArray(), s.Vehicle is { } v ? new CabinVehicleDef(v.Type, v.Spawn) : null, s.Spawns is { Count: > 0 } sp ? sp : null, s.Rack);   // ⭐ CE-4750 — the cabin's vehicle; ⭐ ui RP-5 — the rack
+        return new StationDef(s.Id, s.Active, s.Kind ?? "station", positions.ToArray(), s.Vehicle is { } v ? new CabinVehicleDef(v.Type, v.Spawn) : null, s.Spawns is { Count: > 0 } sp ? sp : null, s.Rack) { Display = s.Display };   // ⭐ CE-4750 — the cabin's vehicle; ⭐ ui RP-5 — the rack
     }
 
     /// <summary>⭐ The service's view of replica <paramref name="id"/>; null when unknown.</summary>
@@ -200,6 +202,14 @@ public sealed class EquipmentCatalog
                     e.Add($"{at}: checkIn.maxTrainees {c.MaxTrainees} is more than its {ps.Length} position(s).");
             }
             else if (s.Positions is { Length: > 0 } || s.Vehicle is not null) e.Add($"{at}: only a cabin (kind 'cabin') has a vehicle or positions.");
+            if (s.Display is { } dsp)
+            {
+                if (!s.IsCabin) e.Add($"{at}: only a cabin (kind 'cabin') has a display.");
+                if (dsp.Source is null || string.IsNullOrWhiteSpace(dsp.Source.VehicleSeat)) e.Add($"{at}: display.source names no vehicleSeat.");
+                else if (dsp.Source.Eye is not ("seat" or "hatch")) e.Add($"{at}: display.source.eye '{dsp.Source.Eye}' is unknown (seat · hatch).");
+                if (dsp.Channels is null || dsp.Channels.Length == 0) e.Add($"{at}: display has no channel.");
+                else foreach (var ch in dsp.Channels) if (!(ch.FovDeg > 0 && ch.FovDeg < 180)) e.Add($"{at}: display channel fov {ch.FovDeg} is outside (0, 180).");
+            }
         }
 
         var rids = new HashSet<string>(StringComparer.Ordinal);

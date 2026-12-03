@@ -52,6 +52,18 @@ namespace Fdp.Toolkit.Combat
         public int TreesFelled { get; set; }
         /// <summary>⭐ <c>CE-3117</c> — every fragment ray, in target order (what the map draws).</summary>
         public List<DetonationRayRecord> Rays { get; } = new();
+
+        /// <summary>⭐ CE-3518 — a VALUE copy (every list too; the effects are immutable records): what the forward hands the presentation world.</summary>
+        internal DetonationRecord CloneValue()
+        {
+            var c = new DetonationRecord
+            {
+                Seq = Seq, Tick = Tick, Shooter = Shooter, Struck = Struck, Burst = Burst, Ammo = Ammo, Warhead = Warhead, WarheadSource = WarheadSource,
+                FragmentRadius = FragmentRadius, BlastInjuryRadius = BlastInjuryRadius, Crater = Crater, TreesFelled = TreesFelled,
+            };
+            c.Effects.AddRange(Effects); c.DoorsBreached.AddRange(DoorsBreached); c.BuildingBreaches.AddRange(BuildingBreaches); c.Rays.AddRange(Rays);
+            return c;
+        }
     }
 
     /// <summary>
@@ -69,6 +81,30 @@ namespace Fdp.Toolkit.Combat
         public static DetonationLog? Peek(EntityRepository world) => s_logs.TryGetValue(world, out var log) ? log : null;
 
         public long Count => _next;
+
+        /// <summary>⭐ CE-3518 — the forward's revision: add-only, so the count (a record is complete when added — <c>AreaEffectSystem</c> adds it last).</summary>
+        public long Revision => _next;
+
+        /// <summary>⭐ CE-3518 (§13.2a) — the records numbered at or after <paramref name="rev"/> as VALUE copies in Seq order; null when none (no allocation).</summary>
+        public LogDelta<DetonationRecord>? DeltaSince(long rev)
+        {
+            if (_next <= rev) return null;
+            long first = Math.Max(rev, Math.Max(0, _next - Capacity));
+            var copies = new DetonationRecord[_next - first];
+            for (long s = first; s < _next; s++) copies[s - first] = _ring[s % Capacity]!.CloneValue();
+            return new LogDelta<DetonationRecord>(_next, copies);
+        }
+
+        /// <summary>⭐ CE-3518 — the presentation world's side: the delta's copies into THIS log's own ring, by Seq.</summary>
+        public void Merge(LogDelta<DetonationRecord> delta)
+        {
+            foreach (var r in delta.Records)
+            {
+                if (r.Seq < _next - Capacity) continue;
+                _ring[r.Seq % Capacity] = r;
+                if (r.Seq >= _next) _next = r.Seq + 1;
+            }
+        }
 
         /// <summary>Takes a sequence number for a new record.</summary>
         public long NextSeq() => _next;

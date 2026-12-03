@@ -80,6 +80,14 @@ namespace Hrot.Editor.Director
         public string Frame { get; init; } = "world";
         /// <summary>⭐ <c>CE-4774</c> <c>heading</c> — the do-row / anchor / expectation whose time the turn is measured FROM.</summary>
         public string? Since { get; init; }
+        /// <summary>⭐ CE-4751 <c>view</c> (SV-6) — the cabin position (scripted station number) whose display is judged.</summary>
+        public int ViewStation { get; init; } = 1;
+        /// <summary>⭐ CE-4751 <c>view</c> — <c>shared</c> (the cabin's picture, from the commander eyepoint) or <c>own</c> (the position's own monitor: the device its seat operates).</summary>
+        public string? Display { get; init; }
+        /// <summary>⭐ CE-4751 <c>view</c> — the unit whose heading the display's yaw is compared with (a name, <c>cabin:&lt;id&gt;</c> the vehicle, <c>trainee:&lt;row&gt;/device:n</c>); null = the label alone is judged.</summary>
+        public string? YawOf { get; init; }
+        /// <summary>⭐ CE-4751 <c>view</c> — how many degrees the display's yaw may differ from <see cref="YawOf"/>'s (default 1).</summary>
+        public double Tol { get; init; } = 1d;
         /// <summary>⭐⭐ CE-4754 <c>hud</c>: <c>"element": "hud.own-evaluation"</c> — read the PLAYER HUD's element (the rows <c>PlayerHudLayer.Compose</c> builds for the man the
         /// source station drives — the same model the HUD draws) instead of a device's HUD run: <c>count</c> = its rows, <c>text</c> = a row's <c>"&lt;name&gt; &lt;value&gt;"</c>.</summary>
         public string? Element { get; init; }
@@ -97,7 +105,7 @@ namespace Hrot.Editor.Director
         /// <summary>The cues a check may use: the take's nine, <c>field</c> and ⭐ <c>knowledge</c> (CE-4624 — what a side knows of a minefield:
         /// <c>"is": "Marked"</c>, or a cell state — <c>Suspected</c> / <c>KnownClear</c> / <c>KnownMined</c> / <c>Unknown</c> — counted and compared by
         /// <c>op</c> / <c>value</c>, default <c>&gt;= 1</c>).</summary>
-        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading", "face", "gizmo" }).ToArray();
+        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading", "face", "gizmo", "view" }).ToArray();
         /// <summary>⭐ <c>CE-4672</c> <c>cover</c>: <c>in</c> — a cover point (the terrain's cover database) within <see cref="M"/> of the unit; <c>open</c> — none.</summary>
         public static readonly IReadOnlyList<string> CoverStates = new[] { "in", "open" };
 
@@ -112,7 +120,8 @@ namespace Hrot.Editor.Director
         public IEnumerable<string> Names() => Spec.Names().Concat(Hit != null ? new[] { Hit } : Array.Empty<string>())
             .Concat(From != null ? new[] { From } : Array.Empty<string>())
             .Concat(To != null ? new[] { To } : Array.Empty<string>())
-            .Concat(Source != null && StationViewOf(Source) is null ? new[] { Source } : Array.Empty<string>());
+            .Concat(Source != null && On != "view" && StationViewOf(Source) is null ? new[] { Source } : Array.Empty<string>())   // ⭐ CE-4751 — a view cue's source is a LABEL, not a unit
+            .Concat(YawOf != null && !TraineeRef.Is(YawOf) && !CabinRef.Is(YawOf) ? new[] { YawOf } : Array.Empty<string>());
 
         /// <summary>⭐ S1e-2 — a <c>hud</c> cue's source naming the station's VIEW (whatever it is bound to now), not a unit. Station 1's; see <see cref="StationViewOf"/>.</summary>
         public const string StationView = "station:1";
@@ -234,7 +243,15 @@ namespace Hrot.Editor.Director
         public string? ReportOf { get; init; }
         public string? ReplicaId { get; init; }
         public bool Lost { get; init; }
+        /// <summary>⭐ backend (CE-4728 / CE-4729 / CE-4732 / CE-4733 scenarios) — <c>deploy</c>: a request through station <see cref="FlowStation"/>'s deploy client (the raw wire the flow itself uses).</summary>
+        public DeployAction? Deploy { get; init; }
     }
+
+    /// <summary>
+    /// ⭐ backend — the <c>deploy</c> row: <c>{station, stationId?, role | implicit, point?, kit?, side?, trainee?, checkIn? | checkInId?, twice?}</c> or <c>{station, leave: true}</c>.
+    /// A GAME request when no <c>trainee</c> (the seat joins as a player); a TRAINEE request carries his key and a check-in (a row's, or a literal id the service does not know).
+    /// </summary>
+    public sealed record DeployAction(int Station, string? StationId, string? Role, long Implicit, string? Point, byte Kit, string? Side, string? Trainee, string? CheckInRow, string? CheckInId, bool Twice, bool Leave);
 
     /// <summary>⭐ CE-4727 MR-1 — one attempt of a <c>history</c> row: <c>ago</c> is relative to the run's (frozen) training clock; <c>scores</c> are indicator id ⇒ score (default: 1 for a go, 0.3 otherwise).</summary>
     public sealed record HistoryAttempt(string Step, string? Plan, Hrot.Training.Contracts.Outcome Outcome, TimeSpan Ago, IReadOnlyDictionary<string, double> Scores);
@@ -748,6 +765,14 @@ namespace Hrot.Editor.Director
         {
             if (a["training"] is not JsonObject t) { problems.Add($"{where}: training is {{checkIn: {{…}}}} or {{checkOut: \"<row name>\"}}"); return null; }
             if (t["history"] is not null) return HistoryActionOf(t, where, problems);
+            if (t["deploy"] is not null) return DeployActionOf(t, where, problems);
+            if (t["stationLost"] is not null)
+            {
+                foreach (var (k, _) in t) if (k != "stationLost") problems.Add($"{where}: training: unknown key '{k}' beside stationLost");
+                if (t["stationLost"] is JsonValue sl && sl.TryGetValue<int>(out int lostN) && lostN is >= 1 and <= ScenarioChecks.MaxScriptedStations) return new TrainingAction { Kind = "stationLost", FlowStation = lostN };
+                problems.Add($"{where}: stationLost is the station number 1…{ScenarioChecks.MaxScriptedStations} whose node departs");
+                return null;
+            }
             if (t["reportReplica"] is not null)
             {
                 foreach (var (k, _) in t) if (k != "reportReplica") problems.Add($"{where}: training: unknown key '{k}' beside reportReplica");
@@ -826,8 +851,50 @@ namespace Hrot.Editor.Director
                 if (t["reason"] is { } rsn && !(rsn is JsonValue rv && rv.TryGetValue<string>(out _))) problems.Add($"{where}: checkOut reason is a string");
                 return new TrainingAction { Kind = "checkOut", CheckOutOf = cname, Reason = t["reason"]?.ToString() };
             }
-            problems.Add($"{where}: training is {{checkIn}}, {{checkOut}}, {{history}}, {{offline}} or a station-flow row (login, logOut, choose, start, back, giveUp, closeDebrief, station)");
+            problems.Add($"{where}: training is {{checkIn}}, {{checkOut}}, {{history}}, {{offline}}, {{deploy}}, {{stationLost}} or a station-flow row (login, logOut, choose, start, back, giveUp, closeDebrief, station)");
             return null;
+        }
+
+        /// <summary>⭐ backend — <c>training: {deploy: {station, stationId?, role | implicit, point?, kit?, side?, trainee?, checkIn? | checkInId?, twice?}}</c> or <c>{deploy: {station, leave: true}}</c>.</summary>
+        private static TrainingAction? DeployActionOf(JsonObject t, string where, List<string> problems)
+        {
+            foreach (var (k, _) in t) if (k != "deploy") problems.Add($"{where}: training: unknown key '{k}' beside deploy");
+            if (t["deploy"] is not JsonObject d) { problems.Add($"{where}: deploy is {{station, role | implicit, trainee?, checkIn?, …}} or {{station, leave: true}}"); return null; }
+            foreach (var (k, _) in d)
+                if (k is not ("station" or "stationId" or "role" or "implicit" or "point" or "kit" or "side" or "trainee" or "checkIn" or "checkInId" or "twice" or "leave")) problems.Add($"{where}: deploy: unknown key '{k}'");
+            string? Str(string key) => d[key] is JsonValue v && v.TryGetValue<string>(out var s) && s.Length > 0 ? s : null;
+            bool Flag(string key) => d[key] is JsonValue v && v.TryGetValue<bool>(out var b) && b;
+            int station = 1;
+            if (d["station"] is { } sn)
+            {
+                if (sn is JsonValue sv && sv.TryGetValue<int>(out int n) && n is >= 1 and <= ScenarioChecks.MaxScriptedStations) station = n;
+                else problems.Add($"{where}: deploy.station is 1…{ScenarioChecks.MaxScriptedStations}");
+            }
+            bool leave = Flag("leave");
+            long implicitType = 0;
+            if (d["implicit"] is { } im)
+            {
+                if (im is JsonValue iv && iv.TryGetValue<long>(out long it) && it > 0) implicitType = it; else problems.Add($"{where}: deploy.implicit is the person's TKB type id");
+            }
+            byte kit = 0;
+            if (d["kit"] is { } kn)
+            {
+                if (kn is JsonValue kv && kv.TryGetValue<int>(out int ki) && ki is >= 0 and <= 255) kit = (byte)ki; else problems.Add($"{where}: deploy.kit is 0…255");
+            }
+            string? role = Str("role"), trainee = Str("trainee"), checkInRow = Str("checkIn"), checkInId = Str("checkInId");
+            if (leave)
+            {
+                foreach (var (k, _) in d) if (k is not ("station" or "leave")) problems.Add($"{where}: deploy.leave stands with station only (not '{k}')");
+            }
+            else if (role is null && implicitType == 0 && d.All(kv => kv.Key is "station" or "stationId")) { }   // OPEN: only creates the station's seat (and binds its id) — a seat takes a request one frame after it exists
+            else
+            {
+                if ((role is null) == (implicitType == 0)) problems.Add($"{where}: deploy needs exactly one of role (a Deploy Role's name) and implicit (a person TKB type)");
+                if (trainee is not null && checkInRow is null && checkInId is null) problems.Add($"{where}: a trainee request carries a check-in: checkIn (a checkIn row's name) or checkInId (a literal id)");
+                if (trainee is null && (checkInRow is not null || checkInId is not null)) problems.Add($"{where}: a check-in goes with a trainee");
+                if (checkInRow is not null && checkInId is not null) problems.Add($"{where}: deploy.checkIn and deploy.checkInId together");
+            }
+            return new TrainingAction { Kind = "deploy", FlowStation = station, Deploy = new DeployAction(station, Str("stationId"), role, implicitType, Str("point"), kit, Str("side"), trainee, checkInRow, checkInId, Flag("twice"), leave) };
         }
 
         private static TimeSpan? AgoOf(JsonNode? n, string where, List<string> problems)
@@ -1156,6 +1223,7 @@ namespace Hrot.Editor.Director
             bool dead = false, upright = false, fighting = false; int men = 2;
             string? truth = null, metric = null; bool squad = false, through = true;   // ⭐ CE-2476
             string? frame = null, since = null;   // ⭐ CE-4774 — heading
+            int viewStation = 1; string? display = null, yawOf = null; double tol = 1d; bool stationGiven = false, tolGiven = false;   // ⭐ CE-4751 — view
             string? memory = null, source = null, element = null; (string, JsonNode?)? text = null, count = null;   // ⭐ S1e-2 · CE-4754 element
             bool? inReview = null;   // ⭐ U-3 — gizmo
             double forSeconds = 0d;
@@ -1183,6 +1251,16 @@ namespace Hrot.Editor.Director
                         break;
                     case "inReview":                                               // ⭐ U-3 — gizmo: only while a review is (not) shown
                         if (v is JsonValue irv && irv.TryGetValue<bool>(out var irb)) inReview = irb; else problems.Add($"{where}: inReview is true or false");
+                        break;
+                    case "station":                                               // ⭐ CE-4751 — view: the scripted station number
+                        stationGiven = true;
+                        if (v is JsonValue svv && svv.TryGetValue<int>(out var sn) && sn is >= 1 and <= ScenarioChecks.MaxScriptedStations) viewStation = sn; else problems.Add($"{where}: station is 1…{ScenarioChecks.MaxScriptedStations}");
+                        break;
+                    case "display": display = v?.ToString(); break;               // ⭐ CE-4751 — view: shared | own
+                    case "yawOf": yawOf = v?.ToString(); break;                   // ⭐ CE-4751 — view: the unit whose heading the yaw follows
+                    case "tol":                                                   // ⭐ CE-4751 — view: degrees
+                        tolGiven = true;
+                        if (v is JsonValue tolv && tolv.TryGetValue<double>(out var td) && td >= 0d && td <= 180d) tol = td; else problems.Add($"{where}: tol is degrees, 0..180");
                         break;
                     case "frame": frame = v?.ToString(); break;                   // ⭐ CE-4774 — heading: mount | world
                     case "since": since = v?.ToString(); break;                   // ⭐ CE-4774 — heading: the named time the turn counts from
@@ -1234,7 +1312,7 @@ namespace Hrot.Editor.Director
             // a take anchor's parser checks the take keys; "field" is the verifier's own, so it is checked here
             var anchorProblems = new List<string>();
             var parsed = TakeJson.ParseAnchor(spec, where, anchorProblems);
-            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading" or "face" or "gizmo") || !p.Contains("is not one of", StringComparison.Ordinal)));
+            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading" or "face" or "gizmo" or "view") || !p.Contains("is not one of", StringComparison.Ordinal)));
             if (on == "training")   // ⭐ CE-4723 part 1 (TG-3) — a value read through the training service; the path grammar is checked at load
             {
                 if (string.IsNullOrWhiteSpace(path) || !TrainingPath.Parse(path).Ok)
@@ -1255,7 +1333,15 @@ namespace Hrot.Editor.Director
                 if (string.IsNullOrWhiteSpace(source)) problems.Add($"{where}: a hud cue needs source (the device or unit a view is bound to)");
                 if (text is null && count is null) problems.Add($"{where}: a hud cue needs text or count ([op, value])");
             }
-            else if (source != null || text != null || (count != null && on != "gizmo")) problems.Add($"{where}: source, text and count belong to a hud cue (count also to a gizmo cue)");
+            else if (on == "view")   // ⭐ CE-4751 (SV-6) — what a cabin position's display shows: its source label, and (with yawOf) which way it looks
+            {
+                if (display is not ("shared" or "own")) problems.Add($"{where}: a view cue's display is shared or own");
+                if (string.IsNullOrWhiteSpace(source)) problems.Add($"{where}: a view cue needs source (the label the display shows, e.g. vehicleSeat:Commander/hatch or LASER DESIGNATOR)");
+                if (text != null || count != null) problems.Add($"{where}: text and count belong to a hud cue");
+            }
+            else if (source != null || text != null || (count != null && on != "gizmo")) problems.Add($"{where}: source, text and count belong to a hud cue (count also to a gizmo cue); source also to a view cue");
+            if (on == "view" && !opGiven) op = "<=";   // the yaw's difference from yawOf is compared with tol: within it by default, `op: ">"` for a view that must have LEFT the unit's heading
+            if (on != "view" && (stationGiven || display != null || yawOf != null || tolGiven)) problems.Add($"{where}: station, display, yawOf and tol belong to a view cue");
             if (on == "heading")   // ⭐ CE-4774 (HC-1) — how far a unit / device turned since a named time, 0..180 degrees the short way round
             {
                 if (parsed.Who == null) problems.Add($"{where}: a heading cue needs who");
@@ -1363,7 +1449,7 @@ namespace Hrot.Editor.Director
             if (where_.Count > 0 && on == "field" && !(path ?? "").Contains(".*.", StringComparison.Ordinal)) problems.Add($"{where}: where on a field cue filters the elements of a path with a * part");
             if (hit != null && on != "shot") problems.Add($"{where}: hit belongs to a shot cue");
             return new CheckCue { Spec = parsed, Where = where_, Hit = hit, Path = path, Op = op, Value = value, Quantifier = quantifier, Elements = elements, Side = side, From = from, To = to, Margin = margin, M = m, Building = building, Dead = dead, Upright = upright, Also = also, For = forSeconds, Fighting = fighting, Men = men,
-                                 Truth = truth, Metric = metric, Squad = squad, Through = through, Memory = memory, Source = source, Element = element, Text = text, Count = count, InReview = inReview, Frame = frame ?? "world", Since = since };
+                                 Truth = truth, Metric = metric, Squad = squad, Through = through, Memory = memory, Source = source, Element = element, Text = text, Count = count, InReview = inReview, Frame = frame ?? "world", Since = since, ViewStation = viewStation, Display = display, YawOf = yawOf, Tol = tol };
         }
     }
 }

@@ -169,4 +169,23 @@ public sealed class TrainingHostForwarderRails
         current = hostA;
         Assert.True((await inst.LogInInstructorAsync("only-in-a", "000000")).Ok);                               // and back
     }
+
+    /// <summary>⭐ ui's NOTE (CE-4812 sweep, `2026-12-02`) — the forwarder passes the caller's token (and the long poll's cursor) through: a held
+    /// <c>WaitCheckInAsync</c> through it ENDS when its token is cancelled — the HTTP host's hold timeout becomes a 204, not a request held forever.
+    /// 🔴 Red-proof (compiles): forward <c>default</c> as the token again ⇒ the wait never ends ⇒ red.</summary>
+    [Fact]
+    public async Task TrainingHostForwarder_PassesTheTokenAndTheCursor()
+    {
+        using var a = new TempStore();
+        var stations = new InMemoryStationCatalog().Add(new StationDef("lane-3", true, "lane", Array.Empty<PositionDef>()));   // a KNOWN station: its wait HOLDS (an unknown one is refused at once)
+        var host = Hrot.Training.Hosting.TrainingHost.ForNas(System.IO.Path.GetDirectoryName(a.Root)!, stations: stations);
+        var fwd = (ITrainingService)new TrainingHostForwarder(() => host);
+        using var cts = new System.Threading.CancellationTokenSource();
+        var wait = fwd.WaitCheckInAsync("lane-3", "ci-0001", cts.Token);
+        await Task.Delay(100);
+        Assert.False(wait.IsCompleted);                                                                       // it is held (nothing checked in)
+        cts.Cancel();
+        var done = await Task.WhenAny(wait, Task.Delay(TimeSpan.FromSeconds(10)));
+        Assert.Same(wait, done);                                                                              // it ended, by the caller's token
+    }
 }
