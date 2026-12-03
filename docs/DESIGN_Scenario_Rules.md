@@ -2,7 +2,7 @@
 state: LIVE
 build-state: ⭐ CONSOLIDATED 2026-11-01 (§00) — S0 READY-TO-BUILD · S1 READY-TO-BUILD after S0 · S2…S6 DESIGN (gaps named in §00.7) ·
   the rules run on the existing HSM / BTree runtime — no rules interpreter (R-4109…R-4111); evaluation (P-4) and the director ride the same brain
-updated: 2026-11-01 (superseded revisions removed — the file states the current design only, every why kept)
+updated: 2026-12-03 (§11a CE-4796 — a composite judges its authored children from the first frame, APPROVED) · 2026-11-01 (superseded revisions removed — the file states the current design only, every why kept)
 current-answer: ⭐ §00 THE BUILD SPEC — read it first. The decision record, by topic: §0 the user's founding rulings · §1–§2 the brain-runtime
   inventory · §4 what a rule is, where it runs, what compiles (SR-1…SR-24) · §8 the objective params rows (SR-31, SR-33) · §9 the objective rows
   §9 carried (SR-37, SR-47…SR-56, SR-61, SR-67, SR-71), §9.4 the two links · ⭐ scenario MACROS — the macro file and instance, params and
@@ -1965,6 +1965,48 @@ ACTION, and actions do not run in replay; the red edge is that dead path, and SR
 - *The full result tree in `ExerciseEnded`* — it copies every status into a second owner.
 - *Display fields parsed from `IntentJson` on each frontend* — every HUD would parse JSON; a projection on the status costs bytes, not owners.
 - *`PlayerMessage` as a state topic (late joiners see history)* — it needs an id-keyed history and disposal; the journal already gives the AAR its history.
+
+## 11a. CE-4796 — a composite judges its AUTHORED children from the first frame *(✅ APPROVED `2026-12-03` — user: *"yes, build the CE-4796 fix that way"*; build-state: READY-TO-BUILD)*
+
+🔒 The defect (ui's NOTE, CE-4815 C-3): navigation N-1 on a CGF brain node closed with a **false GO** — the trainee reached checkpoint 1 before checkpoints 2 and 3
+had begun, and `Checkpoints` (a `WeightedMean`) judged the ONE child it knew. Measured in the editor (`tr-nav-early-checkpoint`'s log): when Checkpoint 1 begins,
+`Checkpoints` reports **"0/1 done"** with three authored children; 2 and 3 begin a frame later. The same root: CE-4788 (a member root closing with zero linked children).
+
+| the fix rests on | code — how it IS | design — how it was MEANT to be |
+|---|---|---|
+| a composite counts only the children that have BEGUN | ✅ `ObjectiveChildren.Of` over `RuleTree.ChildrenOf` (`ObjectiveAggregators.cs:38`), the index over entities WITH `ObjectiveLinks` (`RuleTree.cs:83-91`) | ⛔ SR-115: *"its state is its children's: Pending until any child is active"* — the authored children |
+| `ObjectiveLinks` / `ObjectiveStatus` are added on a rule's FIRST TICK | ✅ `ObjectiveHost.Enter` (`ObjectiveHost.cs:38-50`); first ticks are not simultaneous (a frame apart in the editor, ~8 s apart on ui's CGF run) | Evaluation Cost & Cadence §3 (records it, no reason it must be so) |
+| the authored parent exists from CREATION | ✅ every rule entity (TKB 8860) carries `Behavior.Params` with `common.parent` / `common.subject`; read by `BehaviorParams.JsonOptions` into `ObjectiveCommon` → `ObjectiveCommonBlock.From` → `Parent` / `Subject` (`ObjectiveRules.cs:56-79`) | — |
+| the index is rebuilt SERIALLY before the brains' parallel phase | ✅ `RuleTree.PrepareFrame` (`RuleTree.cs:61-64`, from `BrainPhase`) | CLAUDE.md parallel rule: an index is built in the serial pre-pass |
+| no scenario depends on a composite settling early | ⛔ assumed — the gate is every rules / training scenario | — |
+
+```mermaid
+sequenceDiagram
+  participant BP as BrainPhase (serial pre-pass)
+  participant RT as RuleTree.PrepareFrame
+  participant R as a NEW rule entity (TKB 8860, no ObjectiveLinks yet)
+  participant C as its composite parent
+  BP->>RT: PrepareFrame(world)
+  RT->>R: Behavior.Params → common (BehaviorParams.JsonOptions) → ObjectiveCommonBlock.From
+  RT->>R: Add ObjectiveLinks {Parent, Subject} + ObjectiveStatus {Pending} — WITH their values
+  RT->>RT: rebuild the index — the rule is a child of C in the frame it appears
+  Note over C: the parallel phase: C counts ALL its authored children ("0/3 done"), Pending until one is active (SR-115)
+  Note over R: its own first tick (any later frame): ObjectiveHost.Enter finds the components, adds the rest (RuleControl, RuleEdit, cadence), Begin sets its state
+```
+
+*What the picture shows that prose hid: the fix moves ONE thing — WHEN a rule joins the tree — from its own first tick to the serial pre-pass of the frame it appears in. Nothing else
+about a rule's first tick changes, and the composite's aggregation is untouched: it simply sees the whole authored set.*
+
+| # | decision |
+|---|---|
+| A-1 | ⭐ **the pre-pass links every new rule** (TKB 8860, has `Behavior`, lacks `ObjectiveLinks`) with its authored `Parent` / `Subject` and a `Pending` status, in the frame it appears — the params read through the ONE path the kinds use (`BehaviorParams.JsonOptions` → `ObjectiveCommon` → `ObjectiveCommonBlock.From`); ⛔ no second parser |
+| A-2 | `ObjectiveHost.Enter` is unchanged in effect: it already adds only what is missing; the rule's first tick still runs `Begin` (its real starting state) |
+| A-3 | 0 B steady: the query matches only rules not yet linked; a linked rule is never parsed again |
+| A-4 | CE-4788 is covered by the same change (a member root's children exist from its first frame) — its own rail decides |
+
+**Rejected:** a grace delay before a composite may settle — time-based, still wrong on a slow node · a composite waiting for its macro instance to finish — the scenario's own (non-macro) rules would not have it.
+
+**Proof (R-4277):** `tr-nav-early-checkpoint` gains *"Checkpoints never counts fewer than 3 children"* (its progress need ≥ 3 from its first report) — red before, green after; the whole rules and training scenario set unchanged; a rail on the pre-pass (a composite with three children inserted in one frame, their first ticks on later frames ⇒ the composite reads 0/3, never 0/1); CE-4788's case as a rail.
 
 ## 12. Retired decision ids *(other documents cite them; each line says what replaced it)*
 
