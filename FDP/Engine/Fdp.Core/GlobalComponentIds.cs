@@ -1324,6 +1324,11 @@ namespace Fdp.Core
         /// numbers its next path where the straight run did (restore design §1m).</summary>
         public const int NavigationHandleMark = 456;
 
+        /// <summary>⭐ gateway DD-039 P-5 (R-165; unreal-ig) — <c>TrainingSeats</c>: the node's training seats as a managed world singleton, so a node
+        /// extension (the SimNetGateway's trainee seats) drives HROT's own training flows. Never saved, never replayed. Measured free on every lane
+        /// branch 2026-12-03 (ComponentIdCatalogueTests).</summary>
+        public const int TrainingSeats = 457;
+
         /// <summary>⭐ <c>CE-3337</c> (backend) — <c>RunTokenMark</c>: the world's copy of the behaviour run-token counter, so a restore (a branch
         /// from a replay included) numbers its next run where the straight run did. Backend's block; measured free 2026-10-27.</summary>
         public const int RunTokenMark = 479;

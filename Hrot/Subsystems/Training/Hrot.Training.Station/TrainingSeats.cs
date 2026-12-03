@@ -12,6 +12,8 @@ namespace Hrot.Training.Station
     /// the man the seat took — without possessing again. <see cref="Bind"/> maps a seat's station id to its <c>stations.json</c> id on the <see cref="TrainingGate"/> (the id comes from the caller: the training
     /// grammar's station name). Ticked from the editor's main <c>Update</c> by its owner; <see cref="Reset"/> disposes every seat (and its bindings) so a verify run starts with none (SE-4).
     /// </summary>
+    [Fdp.Core.ComponentId(Fdp.Core.GlobalComponentIds.TrainingSeats)]
+    [Fdp.Core.DataPolicy(Fdp.Core.DataPolicy.NoScenario | Fdp.Core.DataPolicy.NoReplay)]   // ⭐ gateway DD-039 — a node service on the world, never data
     public sealed class TrainingSeats : IDisposable
     {
         private readonly Func<EntityRepository?> _world;
