@@ -303,7 +303,7 @@ namespace Hrot.Training.Station
             double now = SimClockTime(world);
             if (ep.DetachedAtSim < 0d) ep.DetachedAtSim = now;
             if (now - ep.DetachedAtSim < LateJoinSeconds) return false;
-            return Hrot.CGF.Orchestration.Handlers.CgfEpisodeLoadHandler.FindCourseInstance(world, ep.EpisodeId).IsNull;
+            return _env.CourseInstanceGone?.Invoke(world, ep.EpisodeId) ?? false;   // ⭐ C-2a — the host's finder (CGF's); none ⇒ keep waiting
         }
 
         private void JudgeWhenEnded(EntityRepository world, EpisodeAttempt ep)

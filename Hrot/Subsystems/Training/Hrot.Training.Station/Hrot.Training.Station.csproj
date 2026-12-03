@@ -17,6 +17,10 @@
     <ProjectReference Include="..\Hrot.Training.Http\Hrot.Training.Http.csproj" />
     <ProjectReference Include="..\..\..\Engine\Hrot.Gameplay\Hrot.Gameplay.csproj" />
     <ProjectReference Include="..\..\Hrot.AI.Behaviors\Hrot.AI.Behaviors.csproj" />
+    <ProjectReference Include="..\..\..\Engine\Hrot.Presentation\Hrot.Presentation.csproj" />   <!-- the ports the station screens draw through (ITrainingStation, IStationFlow, DebriefControllers) -->
     <ProjectReference Include="..\..\..\..\FDP\Toolkits\Fdp.Toolkits\Fdp.Toolkits.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Hrot.Editor.Tests" />   <!-- the flow's internal helpers (DevicesOf …) were the editor's rails' before the move -->
   </ItemGroup>
 </Project>

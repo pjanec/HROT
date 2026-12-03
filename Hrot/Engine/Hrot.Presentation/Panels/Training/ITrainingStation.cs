@@ -20,7 +20,7 @@ public sealed record TrainingFlowView(StationScreenState State, TrainingStationM
 /// <summary>
 /// ⭐ 📄 docs/designs/training/DESIGN_Trainee_Training_And_Assessment.md §19a (SS-1…SS-6) — the PORT the trainee-station screens draw through, as <c>IDeployFlow</c> is the deploy screen's.
 /// The screens hold NO training logic: every value is the flow's snapshot or a read of the service; a verb answers null when accepted, else why not. Read-only data members are null
-/// while a read is pending (or no session). Editor adapter: <c>Hrot.Editor.Director.EditorTrainingStation</c>.
+/// while a read is pending (or no session). Editor adapter: <c>Hrot.Training.Station.StationSession</c>.
 /// </summary>
 public interface ITrainingStation
 {

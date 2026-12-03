@@ -468,48 +468,35 @@ namespace Hrot.Editor
         internal Hrot.Editor.AiShared.Rules.RulesBundle? RulesBundleForTest => _rulesBundle;
         /// <summary>⭐ CE-4722 — the training service this editor owns (what the debug routes and, later, the station flow talk to).</summary>
         public Hrot.Training.Hosting.TrainingHost? TrainingHost => _trainingSlot?.Current;
-        /// <summary>⭐ CE-4726a (§32 SE-2) — the editor's training seats: a deploy client per training station (the editor composes the server only). Disposed at the start and the end of every verify run (SE-4).</summary>
-        public Hrot.Editor.Director.TrainingSeats TrainingSeats => _trainingSeats ??= new Hrot.Editor.Director.TrainingSeats(
-            () => _node?.World, () => _node?.EntityMap, () => _node?.GeoTransform, () => _node?.NodeId ?? default, () => _trainingGate, TrainingFlowEnvironment);
+        /// <summary>⭐ CE-4726a (§32 SE-2) — the editor's training seats: a deploy client per training station (the editor composes the server only). Disposed at the start and the end of every verify run (SE-4). Owned by <see cref="TrainingCore"/>.</summary>
+        public Hrot.Training.Station.TrainingSeats TrainingSeats => TrainingCore.Seats;
 
-        /// <summary>⭐ CE-4726b — the service every training flow calls: the editor's training host's, behind the SPOOL (§25: an attempt is written to disk before it is sent). The spool lives in this node's staging root, <c>…/nodes/node-N/training-spool/own</c> (a verify run's fresh host gets its own folder, so runs never share a spool).</summary>
-        private Hrot.Training.Contracts.ITrainingService? SpooledTrainingService() => _trainingComposition?.SpooledService();
+        /// <summary>
+        /// ⭐ CE-4815 C-2a (§19a.6 CF-2 / RV-1) — the NON-UI trainee station core (seats, seat 1's session, the end owner, the tick), built ONCE from the editor's <see cref="Hrot.Training.Station.TrainingStationServices"/> — the one
+        /// place the editor says what the station needs. Ticked from <c>Update</c>; its screens are the <see cref="Hrot.Training.Station.TrainingStationBundle"/> composed in <c>RegisterWindows</c>.
+        /// </summary>
+        internal Hrot.Training.Station.TrainingStationCore TrainingCore => _trainingCore ??= BuildTrainingCore();
+        private Hrot.Training.Station.TrainingStationCore? _trainingCore;
+        private Hrot.Training.Station.TrainingStationBundle? _trainingStationBundle;
+        internal Hrot.Training.Station.TrainingStationBundle? TrainingStationBundleForTest => _trainingStationBundle;
 
-        private Hrot.Editor.Director.TrainingFlowEnv? TrainingFlowEnvironment()
+        private Hrot.Training.Station.TrainingStationCore BuildTrainingCore()
         {
-            if (_node is not { } node) return null;
-            var view = node.ClusterSlave.View;
             var master = new Hrot.Presentation.DebugApi.OrchestrationBusMasterControl(() => _orchestrationBus);
-            return new Hrot.Editor.Director.TrainingFlowEnv(
-                World: () => _node?.World, State: () => view.State, ExerciseId: () => (Guid)view.ExerciseId, LoadedScenario: () => view.LastLoadScenario,
-                Send: master.Transition,
-                LoadFailed: id => view.OutcomeOf(id) is { } o && o.Status is not (Fdp.Toolkit.Orchestration.OrchestrationStatusCode.Success or Fdp.Toolkit.Orchestration.OrchestrationStatusCode.InProgress or Fdp.Toolkit.Orchestration.OrchestrationStatusCode.Pending) ? (o.Reason ?? o.Status.ToString()) : null,
-                Host: () => _trainingSlot?.Current, Service: SpooledTrainingService,
-                RecordingFile: () => _clusterHandlers?.RecordReplayController?.ActiveRecordingModule?.FilePath);   // ⭐ CE-4776 (§43 OS-5) — the host run's recording an episode attempt's window points into
+            return new Hrot.Training.Station.TrainingStationCore(new Hrot.Training.Station.TrainingStationServices(
+                World: () => _node?.World, EntityMap: () => _node?.EntityMap, Geo: () => _node?.GeoTransform, NodeId: () => _node?.NodeId ?? default, NodeName: () => NodeName,
+                Gate: () => _trainingGate, Cluster: () => _node?.ClusterSlave.View, Send: master.Transition,
+                Host: () => _trainingSlot?.Current, Service: () => _trainingComposition?.SpooledService(),   // ⭐ CE-4726b — the host's service behind the SPOOL (§25: an attempt is written to disk before it is sent)
+                TimeTransport: () => _timeTransport,   // ⭐ U-4: the editor's ONE time facade, for Watch replay
+                RecordingFile: () => _clusterHandlers?.RecordReplayController?.ActiveRecordingModule?.FilePath,   // ⭐ CE-4776 (§43 OS-5)
+                UiWorld: () => _world,   // ⭐ U-2: the world the run's AimedShots are read from (the UI's, as the gizmos)
+                DebriefBody: () => _rulesBundle?.TraineeDebrief,
+                Staged: () => Staged, PostToSim: PostToSim,
+                CourseInstanceGone: (world, episode) => Hrot.CGF.Orchestration.Handlers.CgfEpisodeLoadHandler.FindCourseInstance(world, episode).IsNull));
         }
-        private Hrot.Editor.Director.TrainingSeats? _trainingSeats;
-        private Hrot.Editor.Director.EditorTrainingStation? _trainingStation1;
-        /// <summary>⭐ U-2 (§5e) — the debrief controllers by kind (the generic body over the existing trainee debrief; marksmanship), built once: the adapter takes them, the rail asserts it does.</summary>
-        private Hrot.UI.Common.Panels.DebriefControllers? _debriefControllersField;
-        private Hrot.UI.Common.Panels.DebriefControllers _debriefControllers => _debriefControllersField ??= Hrot.UI.Common.Panels.DebriefControllers.Standard(() => _rulesBundle?.TraineeDebrief);
-        /// <summary>⭐ CE-4755 (§19a.2 EP-3) — the station that owns the END of a run: seat 1's adapter, ONLY while its flow is in SELF mode and past Idle (an instructor-led editor keeps its Mission summary); else null.</summary>
-        private Hrot.UI.Common.Panels.IStationFlow? SelfTrainingStationFlow()
-            => _trainingSeats?.ExistingFlow(1) is { Mode: Hrot.Editor.Director.TrainingFlowMode.Self, State: not Hrot.Editor.Director.TrainingFlowState.Idle } ? TrainingStationOfSeat1() as Hrot.UI.Common.Panels.IStationFlow : null;
-        /// <summary>⭐ §19a — the port over seat 1's training flow; null until that flow exists (a non-training editor has none).</summary>
-        private Hrot.UI.Common.Panels.ITrainingStation? TrainingStationOfSeat1()
-        {
-            if (_trainingSeats?.ExistingFlow(1) is null) return null;
-            return _trainingStation1 ??= new Hrot.Editor.Director.EditorTrainingStation(_trainingSeats, 1, SpooledTrainingService, Staged ? PostToSim : null, () => _timeTransport,   // ⭐ U-4: the editor's ONE time facade, for Watch replay
-                () => _world, _debriefControllers);   // ⭐ U-2: the world the run's AimedShots are read from (the UI's, as the gizmos) and the debrief controllers
-        }
-        /// <summary>⭐ CE-4814 S-1 (ST-2) — the desk Self-training… starts at (<see cref="Hrot.Editor.Director.StationPick.Desk"/>), from the training host's stations.json; null when there is no host or no such desk.</summary>
-        private Hrot.Training.Contracts.StationRow? SelfTrainingDesk()
-            => (_trainingSlot?.Current?.Equipment as Hrot.Training.FileStationCatalog)?.Files.Stations.Stations is { } rows
-                ? Hrot.Editor.Director.StationPick.Desk(rows, NodeName) : null;
-        private Action? _tickTrainingSeats;
         internal Hrot.Editor.DebugApi.DebugApiService? DebugApiServiceForTest => _debugApiService;
         /// <summary>⭐ U-2 — seat 1's station port as the editor wires it (the world and the debrief controllers it was given): a rail asserts the forwarding.</summary>
-        internal Hrot.UI.Common.Panels.ITrainingStation? TrainingStationForTest => TrainingStationOfSeat1();
+        internal Hrot.UI.Common.Panels.ITrainingStation? TrainingStationForTest => TrainingCore.StationOf1();
         // ⭐ L-2 / CE-4320 — CE-4240's "open Mission summary when the exercise ends" moved INTO the RulesBundle (RulesBundle.WatchTheRun): every host that composes it now does it, and on Live start too
         private Fdp.Presentation.WindowManager.WindowManager? _rulesWindowManager;
         internal Hrot.Presentation.Windows.RulesWindow? RulesWindow => _rulesWindow;
@@ -1887,10 +1874,10 @@ namespace Hrot.Editor
                             hash => _behaviorRegistry != null && _behaviorRegistry.TryGetName(hash, out var n) ? n : null,
                             () => _debugApiService,
                             () => _trainingSlot,   // ⭐ CE-4723 (TG-5) — a verify run begins on a fresh training host through the editor's slot
-                            () => _trainingSeats?.Reset(),
+                            () => _trainingCore?.Seats.Reset(),
                             () => ClusterMasterControl,
                             () => _timeTransport is { Mode: Hrot.UI.Common.Facades.TransportMode.Review },   // ⭐ U-4: flow(n).review — the SAME facade mode the station reads
-                            n => n == 1 ? TrainingStationOfSeat1()?.Debrief : null)),   // ⭐ U-2: flow(n).debrief — the controller seat 1's adapter holds (the one the screen draws)
+                            n => n == 1 ? TrainingCore.StationOf1()?.Debrief : null)),   // ⭐ U-2: flow(n).debrief — the controller seat 1's adapter holds (the one the screen draws)
                             //   ⭐ CE-4767 (§18 ED-1) — the episode do-row's issuer: this editor's own cluster master   // ⭐ CE-4726a (SE-4) — …and with no training seat: each is disposed at the run's start and end
                     WindowTabs: new Hrot.UI.Common.Map3D.Director.IDirectorWindowTab[] { new Hrot.Editor.Director.VerifyTab() },
                     EventAt:   EventAnchorAt,
@@ -2020,8 +2007,8 @@ namespace Hrot.Editor
                         logSinks: () => Fdp.Core.Logging.MessageLogSinks.ForDiagnostics(
                             _wm?.MessageLogRegistry),
                         // ⭐ CE-4722 (§24 ED-2) — the editor's ONE training host, for /training/*. ⛔ The editor HOLDS it (the silent-default rule): a rail asserts it is passed.
-                        training: () => _trainingSlot?.Current,
-                        trainingSeats: () => TrainingSeats);
+                        training: () => TrainingCore.Host,
+                        trainingSeats: () => TrainingCore.Seats);
 
                     // ⭐⭐ MD-002 — the editor path has no PerspectiveScopedDispatcher, so it hands its own
                     //    kernel snapshot over directly. ⛔ On the cluster path this is NOT repeated: there
@@ -3381,7 +3368,7 @@ namespace Hrot.Editor
             //   (§0, R-3038) — the runner asserts it.
             using (Fdp.Core.AccessTrace.Scope("editor: film director")) _directorPack?.Tick();   // ⭐ A-1
             // ⭐ CE-4726a (SE-2) — the training seats' frame, beside the director's: on the thread that owns the node's world (the sim's, when the node is staged)
-            if (_trainingSeats is { Count: > 0 } seats) { if (Staged) PostToSim("training seats", _tickTrainingSeats ??= () => seats.Tick()); else seats.Tick(deltaTime); }
+            _trainingCore?.Tick(deltaTime);   // ⭐ CE-4815 C-2a — the station core's own tick (posted to the sim thread when staged)
             // ⭐ CE-4042 — --verify: start the run once the editor is Idle; leave with the verdict when it is done
             if (_directorPack != null)
                 _commandLineVerify?.Tick(_directorPack.Runner, _editorApp != null && UiClusterState == Fdp.Toolkit.Orchestration.ClusterState.Idle, _requestAppExit);
@@ -5120,9 +5107,9 @@ namespace Hrot.Editor
                         : $"[Git] Saved {written.Count} file(s): " + string.Join(", ", written.Take(8)) + (written.Count > 8 ? ", …" : "");
                 },
                 // ⭐ CE-4814 S-1 (§19a.5 ST-1) — the idle Start surface's Self-training…: bind this editor's desk to seat 1 and make its flow (the debug route's two calls) — seat 1's flow existing is what draws T1 full-screen
-                startSelfTraining: () => { if (SelfTrainingDesk() is { } desk) { TrainingSeats.Bind(1, desk.Id); TrainingSeats.FlowOf(1); } },
-                selfTrainingDisabledReason: () => _trainingSlot?.Current is null ? "no training host (no NAS training store)" : SelfTrainingDesk() is null ? "no self-training desk in training/stations.json" : null,
-                selfTrainingDeskLabel: () => SelfTrainingDesk() is { } d ? $"{d.Id}\n{d.Name} (training/stations.json)" : null,
+                startSelfTraining: () => TrainingCore.StartSelfTraining(),   // ⭐ CE-4815 C-2a — the core's: the same three delegates every host's Start surface gets
+                selfTrainingDisabledReason: () => TrainingCore.SelfTrainingDisabledReason(),
+                selfTrainingDeskLabel: () => TrainingCore.SelfTrainingDeskLabel(),
                 openRecordingPicker: recordingPickerLauncher is null ? null : recordingPickerLauncher.Open,   // ⭐ CE-4098 (File › Load Scenario / Open Recording end in the session's guarded door — CE-4101)
                 // ⭐ CE-1443 — Save Checkpoint is the run choice's (the session's checkpoint + the toast, and ITS reason when it cannot); the host HAS the choice, so it passes it
                 takeCheckpoint:      () => _timeTransport?.RunChoice?.TakeCheckpoint(),
@@ -5873,7 +5860,7 @@ namespace Hrot.Editor
                 },
                 GamePaletteEnabled: () => Hrot.Common.Infrastructure.HudFeatures.IsOn(_node?.Features, Hrot.Common.Infrastructure.HudFeatures.GamePalette),
                 Actions: () => HostActions,   // ⭐ CE-4308 — the map menu's rule entries (silent-default rule: the editor holds them)
-                StationFlow: SelfTrainingStationFlow));   // ⭐ CE-4755 (§19a.2 EP-3) — the end of a run is the station flow's own T6 while seat 1 self-trains
+                StationFlow: () => TrainingCore.EndOwner()));   // ⭐ CE-4755 (§19a.2 EP-3) — the end of a run is the station flow's own T6 while seat 1 self-trains
             _rulesWindow = rules.Rules; _rulesBundle = rules;
             Fdp.Toolkit.Runner.UiBundleHost.Compose(new Fdp.Toolkit.Runner.IUiBundle[] { rules }, new Fdp.Toolkit.Runner.UiBundleContext(windowManager));
 
@@ -6268,7 +6255,9 @@ namespace Hrot.Editor
 
             // ⭐ docs/designs/training/DESIGN_Trainee_Training_And_Assessment.md §19a — the trainee station's pages, drawn through the port over seat 1's flow.
             //   ⛔ never creates a seat to draw: with no seat-1 flow the section draws nothing and allocates nothing.
-            Hrot.UI.Common.Panels.TrainingStationScreens.Register(windowManager.StatusBar, TrainingStationOfSeat1, () => _rulesBundle?.TraineeDebrief);   // SS-5: the debrief body is the existing trainee debrief
+            //   ⭐ CE-4815 C-2a — composed as a UI bundle over the NON-UI station core (RV-1); the debrief body is the existing trainee debrief (SS-5)
+            _trainingStationBundle = new Hrot.Training.Station.TrainingStationBundle(TrainingCore, () => _rulesBundle?.TraineeDebrief);
+            Fdp.Toolkit.Runner.UiBundleHost.Compose(new Fdp.Toolkit.Runner.IUiBundle[] { _trainingStationBundle }, new Fdp.Toolkit.Runner.UiBundleContext(windowManager));
         }
 
         /// <inheritdoc/>

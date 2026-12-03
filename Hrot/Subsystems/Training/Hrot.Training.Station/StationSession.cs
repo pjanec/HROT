@@ -11,7 +11,7 @@ namespace Hrot.Training.Station
     /// there; a posted verb's refusal is kept and shown like the flow's own), and the reads (areas · the first area's offer · progress) are ONE task per entry into Choosing through the service the flow uses,
     /// polled, never awaited, never per frame. ⛔ Read-only: it never writes to the service; ⛔ it never creates a seat or a flow.
     /// </summary>
-    public sealed class EditorTrainingStation : ITrainingStation, IStationFlow
+    public sealed class StationSession : ITrainingStation, IStationFlow
     {
         private readonly TrainingSeats _seats;
         private readonly int _n;
@@ -39,7 +39,7 @@ namespace Hrot.Training.Station
         /// <param name="post">Posts a verb to the thread the seats are ticked on (staged editor); null = call directly.</param>
         /// <param name="world">⭐ U-2 — the world the run's records are read from; null = no debrief controller is made (the screen draws the old body).</param>
         /// <param name="controllers">⭐ U-2 — the debrief controllers by kind; null = none (as above).</param>
-        public EditorTrainingStation(TrainingSeats seats, int n, Func<ITrainingService?> service, Action<string, Action>? post = null, Func<Hrot.UI.Common.Facades.ITimeTransportFacade?>? transport = null,
+        public StationSession(TrainingSeats seats, int n, Func<ITrainingService?> service, Action<string, Action>? post = null, Func<Hrot.UI.Common.Facades.ITimeTransportFacade?>? transport = null,
                                      Func<Fdp.Core.EntityRepository?>? world = null, DebriefControllers? controllers = null)
         {
             _seats = seats ?? throw new ArgumentNullException(nameof(seats)); _n = n; _service = service ?? throw new ArgumentNullException(nameof(service)); _post = post; _transport = transport;

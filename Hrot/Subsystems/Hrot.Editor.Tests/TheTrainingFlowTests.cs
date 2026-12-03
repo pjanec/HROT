@@ -1,3 +1,4 @@
+using Hrot.Training.Station;
 using Fdp.Toolkit.ScenarioRules;
 using System;
 using System.Linq;
@@ -101,7 +102,7 @@ public sealed class TheTrainingFlowTests
         try
         {
             var flow = SelfRun(editor);
-            var station = new EditorTrainingStation(editor.TrainingSeats, 1, () => editor.TrainingHost!.Service);
+            var station = new StationSession(editor.TrainingSeats, 1, () => editor.TrainingHost!.Service);
             Frames(editor, () => flow.AttemptStarted, "the attempt started", () => Where(flow));
             Assert.Null(flow.Preview);
             Assert.Null(flow.GiveUp());
@@ -132,7 +133,7 @@ public sealed class TheTrainingFlowTests
             var mode = Hrot.UI.Common.Facades.TransportMode.Live;
             transport.SetupGet(t => t.Mode).Returns(() => mode);
             var flow = SelfRun(editor);
-            var station = new EditorTrainingStation(editor.TrainingSeats, 1, () => editor.TrainingHost!.Service, null, () => transport.Object);
+            var station = new StationSession(editor.TrainingSeats, 1, () => editor.TrainingHost!.Service, null, () => transport.Object);
             Assert.False(station.CanWatchReplay); Assert.Equal("the run is not at its debrief", station.WatchReplayReason);   // running, not debriefing
             Frames(editor, () => flow.AttemptStarted, "the attempt started", () => Where(flow));
             Assert.Null(flow.GiveUp());
@@ -186,7 +187,7 @@ public sealed class TheTrainingFlowTests
             transport.SetupGet(t => t.Mode).Returns(() => mode);
             var fake = new FakeController();
             var flow = SelfRun(editor);
-            var station = new EditorTrainingStation(editor.TrainingSeats, 1, () => editor.TrainingHost!.Service, null, () => transport.Object,
+            var station = new StationSession(editor.TrainingSeats, 1, () => editor.TrainingHost!.Service, null, () => transport.Object,
                 () => editor.NodeForTest!.World, new Hrot.UI.Common.Panels.DebriefControllers(() => fake));
             Frames(editor, () => flow.AttemptStarted, "the attempt started", () => Where(flow));
             Assert.Null(station.Debrief);                                       // running: no debrief yet
@@ -233,7 +234,7 @@ public sealed class TheTrainingFlowTests
         finally { editor.Shutdown(); }
     }
 
-    /// <summary>⭐ §19a (SS-1…SS-6) — the station screens' PORT over seat 1's flow: <c>EditorTrainingStation</c> maps Idle, its <c>LogIn</c> reaches the flow (the flow leaves Idle for Choosing), and entering Choosing starts the one read of the service (areas arrive). It never makes a seat.</summary>
+    /// <summary>⭐ §19a (SS-1…SS-6) — the station screens' PORT over seat 1's flow: <c>StationSession</c> maps Idle, its <c>LogIn</c> reaches the flow (the flow leaves Idle for Choosing), and entering Choosing starts the one read of the service (areas arrive). It never makes a seat.</summary>
     [Fact(Timeout = 300_000)]
     public void Station_Port_MapsIdle_And_LogInReachesTheFlow()
     {
@@ -241,7 +242,7 @@ public sealed class TheTrainingFlowTests
         try
         {
             var seats = editor.TrainingSeats;
-            var station = new EditorTrainingStation(seats, 1, () => editor.TrainingHost!.Service);
+            var station = new StationSession(seats, 1, () => editor.TrainingHost!.Service);
             Assert.Null(station.Snapshot);   // no flow yet ⇒ nothing (and no seat made by asking)
             Assert.Equal(0, seats.Count);
             seats.Bind(1, Station);
@@ -279,7 +280,7 @@ public sealed class TheTrainingFlowTests
         {
             var seats = editor.TrainingSeats;
             var posted = new System.Collections.Generic.List<(string Label, Action Run)>();
-            var station = new EditorTrainingStation(seats, 1, () => editor.TrainingHost!.Service, (label, run) => posted.Add((label, run)));
+            var station = new StationSession(seats, 1, () => editor.TrainingHost!.Service, (label, run) => posted.Add((label, run)));
             Assert.Null(station.CloseStation());                 // nothing to close ⇒ accepted, nothing posted
             Assert.Empty(posted);
             seats.Bind(1, Station);
@@ -293,7 +294,7 @@ public sealed class TheTrainingFlowTests
             Assert.Null(station.Snapshot);                       // the screens' Visible turns false ⇒ the Start surface shows
 
             // direct (unstaged) host: closes at once; a logged-in station (Choosing) may be closed too — only a run refuses
-            var direct = new EditorTrainingStation(seats, 1, () => editor.TrainingHost!.Service);
+            var direct = new StationSession(seats, 1, () => editor.TrainingHost!.Service);
             seats.Bind(1, Station); flow = seats.FlowOf(1);
             Assert.Null(direct.LogIn("DEV-001", "000000"));
             Frames(editor, () => flow.State == TrainingFlowState.Choosing, "logged in", () => Where(flow));
@@ -435,7 +436,7 @@ public sealed class TheTrainingFlowTests
             var world = editor.NodeForTest!.World;
             var seats = editor.TrainingSeats; seats.Bind(1, Station);
             var flow = seats.FlowOf(1);
-            var station = new EditorTrainingStation(seats, 1, () => editor.TrainingHost!.Service);
+            var station = new StationSession(seats, 1, () => editor.TrainingHost!.Service);
             // the adapter's rack: the station's catalogue rows (active ones), named and kinded; the first picked replica is the T4 weapon
             Assert.Contains(station.Rack!, r => r is { Id: "R-V01", Kind: "rifle", Name: "Rifle (virtual)" });
             Assert.Equal(station.Rack!.Length, station.Rack!.Select(r => r.Id).Distinct().Count());
