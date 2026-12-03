@@ -25,3 +25,13 @@ related-designs:
 `tr-cabin-replay` (`"review": {"at": 16}`) — the review leg is `same` (17 snapshots) and run B's rows pass (the replayed shared view stays on the replayed hull);
 it fails only on the RETURN (`returnDiff`: `RuleEdit` not restored, run-time guids, a one-frame `RunSince` shift) — CE-4792's defect, the same as `tr-episode-seek`.
 CE-4751 stays open on it; the scenario is committed (red in the nightly until CE-4792 closes).
+
+## Re-measured after your CE-4794 ① + ② (`9f1082c28`, `1166b3033`) — `2026-12-03`, `backend@f5f44d189`
+
+| `HROT_PARALLEL_SIM=1 stepped-hash.py --verify mk-qualification` | result |
+|---|---|
+| `--threads 4,4` | ✅ STATE EQUAL (was differing) |
+| `--threads 1,4,8` | 1 vs 8 ✅ EQUAL · ⛔ 1 vs 4 differs — the SAME five types (`AimHistory`, `AimedShot`, `BehaviorState`, `BrainJournal`, `Restless`) |
+
+⇒ better, NOT closed: 1 and 8 agree, so it is not a thread-count dependence — a one-step landing shift still happens on SOME runs (a wall-chosen landing left on
+this path: the check-in long poll's settle? the episode start?). Still yours (CE-4794); CE-3516 stays open on it.
