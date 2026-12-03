@@ -129,6 +129,31 @@
           }
         }
       ]
+    },
+    {
+      "id": "p3",
+      "name": "Level 3",
+      "unlock": {
+        "levelHeld": {
+          "area": "marksmanship",
+          "level": 2
+        }
+      },
+      "steps": [
+        {
+          "id": "M-7",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "courses/mk-engage-patrol",
+            "host": "training/marksmanship/mk-engage-patrol",
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
+        }
+      ]
     }
   ]
 }

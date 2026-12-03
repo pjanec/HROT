@@ -1355,6 +1355,7 @@ every `tr-nav-*` and `tr-episode-*` still pass · plain and under the parallel c
 | CH3-2 M-3 | `rehearsal/marksmanship/mk-basic-check`, 25 m, faces A and B, one string of 5 each, `Dispersion {face}` per string (target 40 mm); evaluation macro `macros/evaluation/marksmanship-m3` | ① scored measures under root `passScore` 0.95, not `required` (a measure never reaches Achieved, so `required` blocks the verdict) · ② the host faces enter the macro as params `^faceA` / `^faceB` (a macro's `@Key` resolves only in its own scenario) · ③ the GO run injects an instructor release at 0.2 s (the plan locks the rehearsal until M-2 is ready) · ④ the NO-GO twin `mk-basic-check-nogo` is step `MK-3` of the `mk-test` fixture (a rehearsal host records an attempt only as a plan step) |
 | CH3-3 M-5 | `courses/mk-positions` + host `training/marksmanship/mk-positions`: prone 150 m, kneeling 100 m, standing 50 m, a cue `Message` at each block's start, `Hits {face}` per block | ⭐ **stance, measured:** the scripted station sets the carrier's stance with a `set` row on `StanceIntent {TargetStance, Version}`; `StanceStatus.CurrentStance` follows within ~0.5 s. `StanceId` has Standing / Crouched / Prone only ⇒ kneeling = Crouched. No new mechanism. ⛔ per-position Steadiness left out (no stance record feeds it) · `Hits` takes one face ⇒ one silhouette per block · the run injects a plan copy with an M-3 GO so level 2 is open |
 | CH3-4 M-6 | kind `rehearsal`; host moved to `scenarios/rehearsal/marksmanship/mk-qualification` (plans and generator follow; `mk-two-lanes`, `mk-course-swap` still pass); NO-GO twin `mk-qualification-nogo` (4 hits of 8) | — |
+| ⭐ CH3-4 M-6 CORRECTION *(backend, `2026-12-03`, found by E-3)* | **SUPERSEDED: the row above authored M-6 (the course macro, both rehearsal hosts) at `level` 1** — a mistake: the step table (§2.3, line 126) gives M-6 level 2, R. `Levels.Held` grants a level only from a counted rehearsal GO's OWN `Level`, so an M-6 GO held level 1 and level 2 could never be held through the plan. E-3 found it: `p3` (M-7, `levelHeld` 2) stayed locked after an M-6 GO in the history. Now `courses/mk-qualification`, `mk-qualification` and `mk-qualification-nogo` are `level` 2 (generator `level=2`); `tr-mk-plan-unlock`'s level-1 rows still hold (M-3 GO ⇒ level 1) | `mk-engage-patrol` |
 | CH3-5 | `tests/tr-mk-plan-unlock` (M-1 GO ⇒ M-2 open; M-2 locked with no GO; the station briefs M-2; M-3 GO ⇒ level 1, M-4 / M-5 open) · `tr-mk-plan-retraining` (M-3 NO-GO 25 h ago: refused `rehearsalGated` with 1 run owed, accepted after it) · `tr-mk-plan-nogo-cooldown` (2 h ago: "rehearsal opens in 22 h · 2 more training runs") | ⚠ authoring trap: a cue name ending in "-N" (`choose M-2`) breaks the checks parser ⇒ prose names |
 
 ⚠ **Seeding:** `ContentSeed` does not overwrite an existing `data/shared/training/trainees/` (gitignored) — a dev machine that has one copies the three trainee files by hand (CE-4797).
@@ -1414,6 +1415,8 @@ empty set ⇒ no value), 0 B per steady frame.
 *Rails:* `AimedShotSystemTests.TheRecord_CarriesTheMansStance_AtTheShot` (prone / crouched / none; kept after he stands up) · `ScenarioRulesTests.P6_Steadiness_IsTheMeanOfTheClosedShots_FilteredByStance` (stance filter, open / other man's / earlier ignored, empty ⇒ no value, decimal point under cs-CZ) — each red-proved by a compiling mutation. Gates: `mk-positions` plain · parallel checks · and the other marksmanship scenarios (see the report). ⚠ cs-CZ: the cloud VM has no `cs_CZ` locale installed, so the scenario run under `LC_ALL=cs_CZ.UTF-8` ran in the invariant culture; the unit rail sets `CurrentCulture = cs-CZ` itself.
 
 ## 22. E-1 — the `AimedShot` for a FIGURE *(backend, `2026-12-03`, CE-4809 E-1; T-99; ui's NOTE `NOTE_Ui_To_Backend_Engagement_Record_Needs.md` ①–⑤ folded in; build-state: BUILT)*
+
+> ⛔ **PARTLY SUPERSEDED by §24 (`2026-12-03`, the coordinator's steer):** EF-3 `MarkSeq` is replaced by the mark COPIED onto the record (§24 EO-1); the debrief reads nothing live of the man.
 
 **INVENTORY** *(at `backend@f5f44d189`; grep + reads)*: `AimedShotSystem` (PostSimulation, `AimedShotSystem.cs:23`) opens a record when a round's start line passes within
 `MissConeDegrees` of a `ScoringTarget` face of the shooter's SITE (`ClosestFace`, `:110-128`, the `EpisodeTag.SiteNetworkId` filter `:117`) and closes it on the round's
@@ -1483,7 +1486,9 @@ Proof as built: `mk-engage-record` passes (head → zone head, 5, `markPart` Hea
 
 `FigurePlane`, `MarkSeq` (two strikes one tick), `IsNoShoot`, 0 B per steady frame · every `mk-*` / `tr-mk-*` unchanged.
 
-## 23. E-2 the ENGAGEMENT INDICATORS and E-3 the scenario FAMILY *(backend, `2026-12-03`, CE-4809 E-2 / E-3; T-96, T-100; ui ④ folded in; build-state: READY-TO-BUILD after E-1)*
+## 23. E-2 the ENGAGEMENT INDICATORS and E-3 the scenario FAMILY *(backend, `2026-12-03`, CE-4809 E-2 / E-3; T-96, T-100; ui ④ folded in; build-state: BUILT — E-2 and E-3 as built below)*
+
+> ⛔ **PARTLY SUPERSEDED by §24:** `FigureExposure` / `FigureExposureSystem` are replaced by the `EngagementFigure` row and its writer (EO-3, EO-4); the measures read rows + records only (EO-7).
 
 **INVENTORY** *(at `backend@69cc2951f`; grep + reads)*: the measures are behaviours over `MarksmanshipEvidence.Collect` (`Brains/Objectives/MarksmanshipMeasures.cs`; CH-1, P-6) · sight now:
 `SightNow.Sees(view, self, target)` — the AI's own rule (a Visual track this frame); a unit with NO sight model answers TRUE (`Perception/ThreatDanger.cs:340-358`) ·
@@ -1530,9 +1535,67 @@ sequenceDiagram
 civilian hit ⇒ NO-GO naming him) · both through the station flow · `tr-mk-plan-unlock` and every `mk-*` unchanged · rails: `FigureExposureSystem` (sight on / off, stamped
 once, 0 B steady), each measure (an empty set ⇒ no value), under the parallel checks.
 
-**AS BUILT — E-2 (backend, `2026-12-03`; E-3 still READY-TO-BUILD).** Built as drawn; deviations and facts the diagram does not carry:
+**AS BUILT — E-2 (backend, `2026-12-03`, `f8610eca6`).** Built as drawn; deviations and facts the diagram does not carry:
 - `FigureExposure { SimInstant FirstSeenAt }` is **component id 105** (`GlobalComponentIds`, next to `FigureScoring` 106), `DataPolicy.NoScenario`, **presence = seen** (no "none" value). `FigureExposureSystem` is serial, `PostSimulation`, registered in `CombatModule` right after `AimedShotSystem`; it skips while a replay is active, skips figures already stamped or carrying `TraineeOf`, and allocates 0 B in a quiet tick (rail). `BrainReads` declares `FigureExposure` as an unmanaged parallel read (`CivilianState` / `TraineeOf` are presence-only reads, not declared).
 - `Engagement.Figures(..., includeDown)` now runs on a thread-static cached query; with `includeDown` it lists every man (`IsMan`), so an enemy is still counted after he fell.
 - The seven measures are behaviours in `Brains/Objectives/EngagementMeasures.cs` (`HitsPerEnemy`, `FirstRoundHitRatio`, `TimeToFirstHit`, `RoundsPerDown`, `TorsoHeadShare`, `NoShootHits`, `ExposureTime`; DTOs in `ObjectiveParamsJsonDtos.cs`), all over ONE pass, `EngagementEvidence.Compute`. Defaults: 1 hit · 0.5 · 3 s (lower) · 3 rounds (lower) · 0.7 · 0 (lower, value 0 is a pass) · 8 s (lower). An empty set gives Value 0 and Score 0 with a "no … yet" reason (never a pass), except `NoShootHits`. `NoShootHits`' reason names the first civilian hit by his `EntityInfo.Name`.
 - Definitions fixed by the build: enemy = a lane figure that is not no-shoot, not the subject's man, not of his side; only DECIDED records count; down = `!Injury.IsInTheFight`, its time = `Health.StateSince`; `TimeToFirstHit` uses the record's `FiredAt` (not the hit's flight); `ExposureTime` runs first seen → down, or the evaluation's now for a man still up.
 - Rails: `FigureExposureSystemTests` (3, `Fdp.Toolkits.Tests`) and `ScenarioRulesTests.Engagement.cs` (`E2_*`, 8, `Hrot.SimHost.Tests`; sight on / off, empty set, parallel checks). Red-proof (compiling): `r.Zone is 0 or 1` → `r.Zone is 0` turns the share rail red (1/3 vs 2/3).
+
+**AS BUILT — E-3 (backend, `2026-12-03`, CE-4809).** Content only (no engine change); generator `scripts/gen-marksmanship-scenarios.py` (`engage_*`).
+- `macros/courses/mk-engage-patrol` (level 3, episode scope): three unarmed hostile men (TKB 2017, 100 HP) appear 60 m ahead at lateral 0 / 6 m / -6 m and ADVANCE at 3 m/s with the existing `MoveToLocation` mission (a person takes a `MissionPlan`; an entity-level `Behavior` on a man is refused as a Sop assignment), stopping at 30 / 40 / 50 m (`arrivalRadius` 0.05); a civilian (TKB 1101, `Idle`, 35 m ahead, 12 m right) is the no-shoot figure. The course has NO end of its own (a `ScenarioTime` trigger is absolute, not relative to the instance): the instructor, or the host's `episode.stop`, ends it. Evaluation `macros/evaluation/marksmanship-engage`: the seven indicators, hits per enemy and no-shoot hits scored, no-shoot hits `required`, root pass 0.5.
+- Plan `mk-basic` part `p3` "Level 3" (`levelHeld` marksmanship 2) step M-7; `training/areas.json` gains level 3 "Engagement" for `marksmanship`. The hosts `scenarios/training/marksmanship/mk-engage-patrol` and `mk-engage-civilian-hit` set `debrief: "engagement"`: ⚠ **no controller is registered for that kind** (ui's D-1 `EngagementDebriefController` owns it); recording is NOT blocked by it (the same run with `debrief` null behaved identically).
+- ⚠ **Found by E-3 and fixed (CE-3521):** M-6 was authored level 1 — see §20.1 CH3-4 M-6 CORRECTION. ⚠ **Why the first runs recorded no attempt:** the hosts had no `history` row, so the trainee held no level, `p3` was locked and M-7 was never offered (a locked step is correctly never started or refused); the history is `mk-basic` + a GO on M-3 and M-6.
+- **Aims** are `control.aim {at: <unit>, offsetMm}` (the unit's live position + 1.0 m, so no arrival precision is needed): torso +180 mm, head +600 mm, thigh [-110, -320] mm (the `CivilianStanding` boxes of `PersonBody`: torso 1.18 m, head 1.60 m, ThighR centre 0.68 m at body-frame y -0.11; the men face -x, so that is the shooter's left), a miss [1200, 180] mm. ⚠ **MEASURED: any aim at a man AFTER a round passed beside him missed** (a head twice, then a torso; the same head aim as a first round hit; standing / prone sway was not the cause — a prone run read the same). So each man gets ONE kind of round: Enemy 2 a head hit, Enemy 1 a thigh hit, Enemy 3 only the near miss (he stays up). A round at a man who is down leaves no record (the record covers men still in the fight).
+- ⚠ **Observed `FigureExposure.FirstSeenAt`** (EE-1; all three men were stamped): Enemy 1 in [8.2, 8.3) s, Enemy 2 in [22.0, 22.2) s, Enemy 3 in [28.0, 28.2) s — i.e. the first tick the scripted aim LOOKED at each (22.0 / 28.0 s), not the course start. Reason (read in `VisualPerception.cs:70-75`; the rest inferred from the values): with the rifle aimed the sensor uses the scope's narrow field of view and longer range, so a man off the line of sight is not a Visual track until the aim turns to him; Enemy 1 is straight ahead. So `TimeToFirstHit` and `ExposureTime` are SHORTER than a course-start derivation; the rows therefore bound them (above 0, at most the course-start derivation + 3 sim ticks of 1/64 s) and bound each hit man's `FirstSeenAt` (at or after 8.2 s, before the round that hit him) instead of fitting a value.
+- Rails: `mk-engage-patrol` (hits per enemy 2/3, first-round 2/3, rounds per down 1.0, head and torso 1/2, `no-shoot hits` 0, GO) and `mk-engage-civilian-hit` (one round into the civilian: `no-shoot hits` 1, NO-GO — ⚠ the NAMING of him is not assertable through the grammar: the attempt record stores no verdict reason; the reason text is proven by `E2_NoShootHits`, the debrief owns showing it). `tr-mk-plan-unlock` gains "M-7 locked at level 1 held". Run plain and with `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`; the 26 `mk-*` / `tr-mk-*` scenarios all pass in parallel.
+
+## 24. The engagement records OUTLIVE the course *(backend, `2026-12-03`, CE-4809; the coordinator's [STEER](../../blueprints/batches/STEER_Coordinator_To_Backend_And_Ui_Engagement_Records_Outlive_The_Course.md) S-1 / S-2 / S-3 + ui's [gizmo NOTE](../../blueprints/batches/NOTE_Ui_To_Backend_Gizmo_Reads_For_A_Figure.md) `PlaneOrigin`; build-state: READY-TO-BUILD)*
+
+**Why:** a course STOP closes, then REMOVES its tagged entities (data-and-rules EP-21 / EP-22, `EpisodeRemovalSystem.cs:74-83`), and the debrief opens after it. ⇒ §22 EF-3 `MarkSeq` (a pointer into the dead man's `HitMarks` ring), §23 `FigureExposure` (a component ON the figure) and every live read of the man (`Engagement.Figures`, `IsNoShoot`, `Injury`, his name) are gone when the card is drawn. ⭐ `AimedShot` records survive: untagged entities of their own (`AimedShotSystem.cs:80`, `:189`, `:217`).
+
+**INVENTORY** *(grep at `backend@9f8fea444`)*: `MarkSeq` — readers: `AimedShotSystem` (write) and `AimedShotSystemTests` only (ui confirms it builds nothing on it) · `FigureExposure` — writer `FigureExposureSystem` (`CombatModule.cs:49`), reader `EngagementMeasures.cs:105-107`, registry `HrotSharedComponentRegistry.cs:296`, rails `ScenarioRulesTests.Engagement.cs` · the trace is projected each tick onto the plane re-computed for THAT tick (`AimedShotSystem.cs:280-291`) · a killed man stays an entity with `Injury` until the course removes him (E-2's `RoundsPerDown` reads it at the close and passes).
+
+```mermaid
+classDiagram
+  direction LR
+  class AimedShot { <<existing, recorded — APPENDED>> HitPart : byte · HitX HitY HitZ : short (HitMarks.Quantise, the part's unit box) · HitFace : byte · PlaneOrigin : Vector3 ⛔ MarkSeq REMOVED }
+  class EngagementFigure { <<NEW unmanaged, recorded, its OWN entity, untagged>> Figure : Entity · Name : FixedString32 · Site : int · NoShoot : byte · FirstSeenAt : SimInstant (none = never) · DownAt : SimInstant (none = up) }
+  class EngagementFigureSystem { <<REPLACES FigureExposureSystem — serial, PostSimulation>> per trainee lane: a row for each figure met · FirstSeenAt by SightNow.Sees · DownAt when he stops being a fighter }
+  class EngagementMeasures { <<existing — re-pointed>> rows + AimedShot records only }
+  class FigureExposure { <<⛔ RETIRED — its value moves to the row>> }
+  EngagementFigureSystem --> EngagementFigure : creates once, stamps
+  EngagementFigureSystem ..> Engagement : Figures · IsNoShoot (while he lives)
+  EngagementMeasures ..> EngagementFigure
+  EngagementMeasures ..> AimedShot : counts by Target
+  AimedShotSystem --> AimedShot : copies the mark on the strike tick
+```
+
+*The picture shows what prose hid: after the stop, only the two record kinds on the right of each arrow still exist — and every reader reads only them.*
+
+```mermaid
+sequenceDiagram
+  participant EF as EngagementFigureSystem (each tick)
+  participant AS as AimedShotSystem
+  participant R as EngagementFigure rows
+  participant ER as EpisodeRemovalSystem
+  participant M as EngagementMeasures / ui card
+  EF->>R: first tick a figure of the lane is met ⇒ row (name, NoShoot, site)
+  EF->>R: first tick the trainee SEES him ⇒ FirstSeenAt
+  AS->>AS: strike ⇒ HitMarks entry ⇒ COPIED onto the AimedShot (part, point, face) + PlaneOrigin
+  EF->>R: first tick he is no longer a fighter ⇒ DownAt
+  Note over ER: STOP ⇒ close ⇒ Ended ⇒ figures destroyed
+  M->>R: rows + AimedShot records (the man is gone) ⇒ indicators / cards
+```
+
+| # | decision | rejected — one line |
+|---|---|---|
+| EO-1 | ⭐⭐ **S-1 as steered:** the strike COPIES its `HitMarks` entry (picked by EF-3's same-tick rule) onto the record — `HitPart`, `HitX/Y/Z`, `HitFace`, appended. ⛔ `MarkSeq` and `NoMark` are REMOVED (born the same day, no reader outside the rail) | keeping `MarkSeq` beside the copy: two sources for one mark |
+| EO-2 | ⭐ **`PlaneOrigin`** (ui's ask) = the figure plane's centre (his torso centre) on the tick the record CLOSES; each trace point was projected on its own tick's plane ⇒ the gizmo draws the trace on the closing tick's plane, the stated approximation (T-99) | recording one origin per trace point: 15 × 12 B per record for a sub-decimetre drift |
+| EO-3 | ⭐⭐ **S-2, deviated: the row is written LIVE, not at the close.** Created the first tick the lane's census (`Engagement.Figures`) meets the figure — name, `NoShoot` (EF-7's ONE predicate, while he lives), site — then stamped. ⭐ It exists before any close, so it cannot race the removal two pre-passes later (EP-22) and needs no close hook | written by the close: an ordering between `ClosePhaseIndex`, the evaluation and `EpisodeRemovalSystem` that every host must keep |
+| EO-4 | ⭐⭐ **the row REPLACES `FigureExposure`** — `FirstSeenAt` moves onto it (E-2's rule unchanged); `FigureExposureSystem` becomes `EngagementFigureSystem`, the ONE writer of both. `FigureExposure`'s id is retired, never reused | the component on the figure: it dies with him |
+| EO-5 | ⭐ **`DownAt`** = the first tick the figure is alive and `!Injury.IsInTheFight` (E-2 EE-4's "down"); a figure that is GONE with no `DownAt` was removed, not downed | `Down` as a flag: `ExposureTime` needs the time |
+| EO-6 | ⭐⭐ **S-2's `Hits` / `Rounds` are NOT stored** — derived from the `AimedShot` records (`Target` == the row's `Figure`; an `Entity` value keeps its generation, so a dead id cannot alias) | a count on the row: a second source beside the records the card also draws |
+| EO-7 | ⭐ **S-3: `EngagementMeasures` reads only rows + records** — the indicators and ui's card cannot disagree | live reads of the man |
+
+**Proof:** rails — a strike on a figure copies part / point / face equal to his `HitMarks` entry, and `PlaneOrigin` is his torso centre on that tick; a row is created once per figure with name + `NoShoot`, stamped seen / down once, and SURVIVES the figure's destroy; each measure computed from rows + records after the figures are destroyed; 0 B steady tick; parallel checks. Scenarios — `mk-engage-record` gains a STOP: after the removal, every hit's `HitPart` as authored and the row of the man with his name; `mk-engage-patrol` reads its rows after the removal (four rows, `NoShoot` on Civilian Novak only, `FirstSeenAt` in E-3's bounds, `DownAt` on the men who fell).
