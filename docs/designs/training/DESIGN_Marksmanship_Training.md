@@ -1389,3 +1389,50 @@ trace, the stance, the steadiness and the site isolation the faces have come for
 **Proof:** `mk-engage-record` — a scripted trainee fires at a standing enemy: a head hit, a torso hit, a miss ⇒ three records naming him; the hits' `MarkSeq` resolve to
 the head and the torso part; the miss's `Target` is him; `Range` within 0.1 m of the authored distance · rails: `ClosestFigure` (site filter, the shooter excluded),
 `FigurePlane`, `MarkSeq` (two strikes one tick), `IsNoShoot`, 0 B per steady frame · every `mk-*` / `tr-mk-*` unchanged.
+
+## 23. E-2 the ENGAGEMENT INDICATORS and E-3 the scenario FAMILY *(backend, `2026-12-03`, CE-4809 E-2 / E-3; T-96, T-100; ui ④ folded in; build-state: READY-TO-BUILD after E-1)*
+
+**INVENTORY** *(at `backend@69cc2951f`; grep + reads)*: the measures are behaviours over `MarksmanshipEvidence.Collect` (`Brains/Objectives/MarksmanshipMeasures.cs`; CH-1, P-6) · sight now:
+`SightNow.Sees(view, self, target)` — the AI's own rule (a Visual track this frame); a unit with NO sight model answers TRUE (`Perception/ThreatDanger.cs:340-358`) ·
+"down" = no longer a fighter: `Injury.IsIncapacitated` / dead (`Combat/Injury.cs:56-63`) · the figure set and the no-shoot predicate are E-1's `Engagement.Figures` /
+`IsNoShoot` (§22 EF-6, EF-7) · a scenario names its debrief in its training block (`TrainingBlocks.cs:36`); the controller registry picks by that kind
+(`DebriefTypes.cs:65`) · course macros run as episodes on a lane (§19, CH-2).
+
+```mermaid
+classDiagram
+  direction LR
+  class FigureExposure { <<NEW unmanaged, recorded, on the FIGURE>> FirstSeenAt : SimInstant (none = never) }
+  class FigureExposureSystem { <<NEW, serial, PostSimulation>> each figure of a lane not yet seen: SightNow.Sees(the lane's trainee man, figure) ⇒ stamp FirstSeenAt }
+  class EngagementMeasures { <<NEW measures, beside CH-1's>> HitsPerEnemy · FirstRoundHitRatio · TimeToFirstHit · RoundsPerDown · TorsoHeadShare · NoShootHits · ExposureTime }
+  class Engagement { <<E-1 — the ONE reader>> Figures(world, site) · IsNoShoot(world, man) }
+  class MarksmanshipEvidence { <<existing>> Collect(... target man) }
+  FigureExposureSystem --> FigureExposure
+  FigureExposureSystem ..> Engagement
+  EngagementMeasures ..> Engagement
+  EngagementMeasures ..> MarksmanshipEvidence
+  EngagementMeasures ..> FigureExposure
+```
+
+```mermaid
+sequenceDiagram
+  participant FX as FigureExposureSystem (each tick)
+  participant F as figure (enemy / civilian)
+  participant R as AimedShot records (E-1)
+  participant M as engagement measures (evaluation)
+  FX->>F: first tick the lane's trainee SEES him ⇒ FigureExposure.FirstSeenAt
+  R-->>M: closed shots naming each figure (Target, Outcome, Zone, FiredAt)
+  M->>M: per enemy: hits · first round a hit? · first hit − FirstSeenAt · rounds fired until down · head / torso share
+  M->>M: civilians (IsNoShoot): hits — required 0 ⇒ else NO-GO naming him
+```
+
+| # | decision | rejected — one line |
+|---|---|---|
+| EE-1 | ⭐⭐ **exposure = the AI's own sight rule** (`SightNow.Sees` from the lane's trainee man), stamped ONCE on the figure (`FigureExposure`, unmanaged, recorded); no sight model ⇒ seen from his first tick — said in the indicator's label | the figure's spawn time: an enemy behind a wall is not exposed |
+| EE-2 | ⭐⭐ **ui ④ reads `FigureExposure`** — the card's "exposed at" and `TimeToFirstHit` are ONE value | the card computing its own |
+| EE-3 | ⭐ **the seven indicators are measures** over E-1's records + `Engagement.Figures`, per course run (the episode's site): HitsPerEnemy (mean), FirstRoundHitRatio, TimeToFirstHit (mean over enemies hit), RoundsPerDown, TorsoHeadShare, NoShootHits (`required`, target 0), ExposureTime (mean, first seen → down or the run's end) | per-enemy values as separate measures: the card reads the records itself |
+| EE-4 | ⭐ **"down" = no longer a fighter** (`Injury`: incapacitated or dead) | a new down flag |
+| ES-1 | ⭐⭐ **E-3 the family**: the training block's `debrief: "engagement"` (the existing field); an engagement COURSE MACRO (`courses/mk-engage-patrol`) whose figures use EXISTING behaviours (advance, take cover — ⛔ no new AI), run as an episode on a lane; a level-3 part in `mk-basic` (unlock `levelHeld` marksmanship 2) | a new scenario kind: the field and the registry exist |
+
+**Proof:** `mk-engage-patrol` (three enemies advancing + one civilian; scripted shots ⇒ every indicator as authored; civilian hits 0 ⇒ GO) · `mk-engage-civilian-hit` (one
+civilian hit ⇒ NO-GO naming him) · both through the station flow · `tr-mk-plan-unlock` and every `mk-*` unchanged · rails: `FigureExposureSystem` (sight on / off, stamped
+once, 0 B steady), each measure (an empty set ⇒ no value), under the parallel checks.
