@@ -142,11 +142,13 @@ public class SeedRails
         Assert.DoesNotContain(written, w => w.Contains("attempts") || w.Contains("events") || w.Contains("progress"));
 
         var store = StoreOf(d);
-        Assert.Equal("navigation", store.Areas().Value!.Areas.Single().Id);
+        Assert.Equal(new[] { "navigation", "marksmanship" }, store.Areas().Value!.Areas.Select(a => a.Id).ToArray());   // two areas are intended (CE-4816): the rails below name the one they test
         var plan = store.Plan("nav-basic").Value!;
         Assert.Equal(new[] { "N-1", "N-2", "N-3", "N-4" }, plan.Parts.SelectMany(p => p.Steps).Select(s => s.Id).ToArray());
         Assert.Equal(Trainees, store.Trainees(includeDeleted: false).Select(t => t.Key).ToArray());
-        Assert.All(store.Trainees(false), t => Assert.Equal(new[] { "nav-basic" }, t.Plans));
+        Assert.Equal(new[] { "nav-basic", "mk-test", "mk-basic" }, store.Trainee("dev-trainee-1").Value!.Plans);   // the seeded plans per dev trainee (navigation, then the marksmanship pair)
+        Assert.Equal(new[] { "nav-basic", "mk-basic" }, store.Trainee("dev-trainee-2").Value!.Plans);
+        Assert.Equal(new[] { "nav-basic", "mk-basic" }, store.Trainee("dev-trainee-3").Value!.Plans);
         Assert.Equal(Instructors.OrderBy(x => x, StringComparer.Ordinal), store.Instructors().Select(i => i.Login));
         Assert.Equal("admin", store.Instructor("dev-admin").Value!.Role);
         Assert.Equal("instructor", store.Instructor("dev-instructor").Value!.Role);
