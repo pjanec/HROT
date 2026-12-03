@@ -32,6 +32,14 @@ public sealed class StandardFigureTests
     }
 
     [Fact]
+    public void TheViewsAreSeenAsAPersonSeesHim_HisLeftArmOnTheViewersRightFromTheFront_HisRightArmOnTheViewersRightFromBehind()
+    {
+        // ⭐ CE-4817 review: the body frame is X forward · Y LEFT · Z up. Facing him, his left (+Y) is on our right; behind him, his right (−Y) is.
+        Assert.True(StandardFigure.Place(PersonPart.UpperArmL, Vector3.Zero, Facing.Front).PointM.X > 0.1f, "front: his LEFT upper arm on the viewer's right");
+        Assert.True(StandardFigure.Place(PersonPart.UpperArmR, Vector3.Zero, Facing.Rear).PointM.X > 0.1f, "back: his RIGHT upper arm on the viewer's right");
+    }
+
+    [Fact]
     public void ARearMark_LandsInTheBackView_MirroredAgainstTheFront()
     {
         var local = new Vector3(0f, 0.25f, 0.1f);   // his LEFT of the torso, a little above its middle
@@ -39,7 +47,7 @@ public sealed class StandardFigureTests
         var (bb, b) = StandardFigure.Place(PersonPart.Torso, local, Facing.Rear);
         Assert.False(fb); Assert.True(bb);
         Assert.Equal(f.Y, b.Y, 4);                       // the same height
-        Assert.Equal(-f.X, b.X, 4); Assert.True(MathF.Abs(f.X) > 0.05f);   // the x sign flipped: his left is on the viewer's right from the front, on the viewer's left from behind
+        Assert.Equal(-f.X, b.X, 4); Assert.True(MathF.Abs(f.X) > 0.05f);   // the x sign flipped between the views
         // every other face is the front view
         foreach (var face in new[] { Facing.Front, Facing.Side, Facing.Top, Facing.Bottom }) Assert.False(StandardFigure.Place(PersonPart.Head, Vector3.Zero, face).Back, face.ToString());
     }

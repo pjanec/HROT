@@ -713,7 +713,7 @@ stateDiagram-v2
 
 | # | decision | why |
 |---|---|---|
-| E9-1 | ⭐⭐ `StandardFigure` projects each `CivilianStanding` box's 8 corners ONCE (static) into a FRONT view (screen x = −Y: his left on the viewer's right) and a BACK view (x = +Y, mirrored). Each part is drawn as the rounded rectangle of its projection. A mark = the box centre + rotation × (local × 2 × half), projected the same way | T-97 "exact WHERE, pose-free"; true by construction |
+| E9-1 | ⭐⭐ `StandardFigure` projects each `CivilianStanding` box's 8 corners ONCE (static) into a FRONT view (screen x = +Y: facing him, his LEFT is on the viewer's right) and a BACK view (x = −Y: behind him, his RIGHT is on the viewer's right) — ⛔ SUPERSEDED: the first text said front x = −Y, which drew a mirror image; caught in review, rail `TheViewsAreSeenAsAPersonSeesHim_…`. Each part is drawn as the rounded rectangle of its projection. A mark = the box centre + rotation × (local × 2 × half), projected the same way | T-97 "exact WHERE, pose-free"; true by construction |
 | E9-2 | ⭐ a mark's face picks the view: `Rear` ⇒ back, every other face ⇒ front; numbered by firing order (the order of the rounds whose `MarkSeq` it is); a no-shoot figure's marks in red, an enemy's in white (T11) | mockup T11 / T12 |
 | E9-3 | ⭐ outcome chip: Down (green, the existing incapacitation) · Hit (amber) · Unhurt (no chip colour) · a no-shoot figure: "no-shoot" red when hit, else grey | mockup T11 |
 | E9-4 | ⭐ replays through the existing `TakeReplay()` (§5c): a card's watch = his first round − 2 s; a row = its `FiredAt` − 2 s; "Watch from exposure" = `ExposedAt`; never before the run's start | T-98; the marksmanship rule (U2-6) |

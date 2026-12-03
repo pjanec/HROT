@@ -43,7 +43,7 @@ public static class StandardFigure
     /// <summary>The figure's height (m).</summary>
     public static float Height => BoundsMax.Y - BoundsMin.Y;
 
-    private static Vector2 Project(Vector3 p, bool back) => new(back ? p.Y : -p.Y, p.Z);
+    private static Vector2 Project(Vector3 p, bool back) => new(back ? -p.Y : p.Y, p.Z);   // front: we face him, his LEFT (+Y) is on our right; back: we stand behind him, his RIGHT (−Y) is on our right
 
     private static PartRect[] Project(bool back)
     {

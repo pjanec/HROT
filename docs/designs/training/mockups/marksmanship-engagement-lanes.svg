@@ -21,18 +21,18 @@
 <rect x='46' y='213.0' width='154' height='300' fill='#2B2F38' rx='5' opacity='1'/>
 <path d='M224 192Q259 192 288 209Q317 226 335 256Q352 286 352 320Q352 354 335 384Q317 414 288 431Q259 448 224 448Q189 448 160 431Q131 414 113 384Q96 354 96 320Q96 286 113 256Q131 226 160 209Q189 192 224 192ZM178 144Q103 142 52 92Q2 41 0 -34Q0 -47 9 -55Q17 -64 30 -64H418Q431 -64 439 -55Q448 -47 448 -34Q446 41 396 92Q345 142 270 144H178Z' fill='#E65555' fill-opacity='1' transform='translate(56,234.654296875) scale(0.025390625,-0.025390625)'/>
 <text x='76' y='235.0' fill='#FFFFFF' font-size='12.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Enemy 1</text>
-<rect x='152.36153846153846' y='222.0' width='39.63846153846154' height='17' fill='#5BD06A' rx='8' opacity='1'/>
+<rect x='152.36153846153846' y='222.0' width='39.638461538461534' height='17' fill='#5BD06A' rx='8' opacity='1'/>
 <text x='172.18076923076922' y='234.5' fill='#0F0F0F' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>down</text>
 <rect x='112.88' y='249.00000000000003' width='20.24' height='22.08' fill='#3A4450' rx='11' stroke='#59626E' stroke-width='1' opacity='1'/>
 <rect x='104.6' y='272.0' width='36.800000000000004' height='46.0' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
-<rect x='94.48' y='275.68000000000006' width='9.200000000000001' height='27.599999999999998' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
 <rect x='142.32' y='275.68000000000006' width='9.200000000000001' height='27.599999999999998' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
-<rect x='94.02' y='304.20000000000005' width='8.28' height='25.76' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
+<rect x='94.48' y='275.68000000000006' width='9.200000000000001' height='27.599999999999998' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
 <rect x='143.7' y='304.20000000000005' width='8.28' height='25.76' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
-<rect x='106.44' y='323.52000000000004' width='14.72' height='42.32' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
+<rect x='94.02' y='304.20000000000005' width='8.28' height='25.76' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
 <rect x='124.84' y='323.52000000000004' width='14.72' height='42.32' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
-<rect x='107.82' y='365.84000000000003' width='11.96' height='40.48' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
+<rect x='106.44' y='323.52000000000004' width='14.72' height='42.32' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
 <rect x='126.22' y='365.84000000000003' width='11.96' height='40.48' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
+<rect x='107.82' y='365.84000000000003' width='11.96' height='40.48' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
 <text x='123' y='420.44000000000005' fill='#8A8A96' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>front</text>
 <circle cx='119.3' cy='283.5' r='4.2' fill='#FFFFFF' stroke='#000' stroke-width='1'/>
 <text x='125.32' y='279.50000000000006' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>1</text>
@@ -47,25 +47,25 @@
 <rect x='208' y='213.0' width='154' height='300' fill='#2B2F38' rx='5' opacity='1'/>
 <path d='M224 192Q259 192 288 209Q317 226 335 256Q352 286 352 320Q352 354 335 384Q317 414 288 431Q259 448 224 448Q189 448 160 431Q131 414 113 384Q96 354 96 320Q96 286 113 256Q131 226 160 209Q189 192 224 192ZM178 144Q103 142 52 92Q2 41 0 -34Q0 -47 9 -55Q17 -64 30 -64H418Q431 -64 439 -55Q448 -47 448 -34Q446 41 396 92Q345 142 270 144H178Z' fill='#E65555' fill-opacity='1' transform='translate(218,234.654296875) scale(0.025390625,-0.025390625)'/>
 <text x='238' y='235.0' fill='#FFFFFF' font-size='12.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Enemy 2</text>
-<rect x='314.3615384615385' y='222.0' width='39.63846153846154' height='17' fill='#5BD06A' rx='8' opacity='1'/>
+<rect x='314.3615384615385' y='222.0' width='39.638461538461534' height='17' fill='#5BD06A' rx='8' opacity='1'/>
 <text x='334.1807692307693' y='234.5' fill='#0F0F0F' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>down</text>
 <rect x='274.88' y='249.00000000000003' width='20.24' height='22.08' fill='#3A4450' rx='11' stroke='#59626E' stroke-width='1' opacity='1'/>
 <rect x='266.6' y='272.0' width='36.800000000000004' height='46.0' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
-<rect x='256.48' y='275.68000000000006' width='9.200000000000001' height='27.599999999999998' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
 <rect x='304.32' y='275.68000000000006' width='9.200000000000001' height='27.599999999999998' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
-<rect x='256.02' y='304.20000000000005' width='8.28' height='25.76' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
+<rect x='256.48' y='275.68000000000006' width='9.200000000000001' height='27.599999999999998' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
 <rect x='305.7' y='304.20000000000005' width='8.28' height='25.76' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
-<rect x='268.44' y='323.52000000000004' width='14.72' height='42.32' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
+<rect x='256.02' y='304.20000000000005' width='8.28' height='25.76' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
 <rect x='286.84' y='323.52000000000004' width='14.72' height='42.32' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
-<rect x='269.82' y='365.84000000000003' width='11.96' height='40.48' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
+<rect x='268.44' y='323.52000000000004' width='14.72' height='42.32' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
 <rect x='288.22' y='365.84000000000003' width='11.96' height='40.48' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
+<rect x='269.82' y='365.84000000000003' width='11.96' height='40.48' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
 <text x='285' y='420.44000000000005' fill='#8A8A96' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>front</text>
 <circle cx='292.4' cy='299.6' r='4.2' fill='#FFFFFF' stroke='#000' stroke-width='1'/>
 <text x='298.36' y='295.6' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>1</text>
 <circle cx='275.8' cy='281.2' r='4.2' fill='#FFFFFF' stroke='#000' stroke-width='1'/>
 <text x='281.8' y='277.20000000000005' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>3</text>
-<circle cx='308.9' cy='284.0' r='4.2' fill='#FFFFFF' stroke='#000' stroke-width='1'/>
-<text x='314.92' y='279.96000000000004' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>4</text>
+<circle cx='261.1' cy='284.0' r='4.2' fill='#FFFFFF' stroke='#000' stroke-width='1'/>
+<text x='267.08' y='279.96000000000004' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>4</text>
 <text x='218' y='445.0' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>range 65 m</text>
 <text x='352' y='445.0' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>hits 3 / 4</text>
 <path d='M176 448Q162 448 153 439Q144 430 144 416Q144 402 153 393Q162 384 176 384H192V350Q116 336 67 280Q18 224 16 144Q18 56 77 -3Q136 -62 224 -64Q312 -62 371 -3Q430 56 432 144Q431 208 399 257L423 281Q432 291 432 304Q432 317 423 327Q413 336 400 336Q387 336 377 327L356 305Q313 340 256 350V384H272Q286 384 295 393Q304 402 304 416Q304 430 295 439Q286 448 272 448H224ZM248 256V128V256V128Q246 106 224 104Q202 106 200 128V256Q202 278 224 280Q246 278 248 256Z' fill='#F2C033' fill-opacity='1' transform='translate(218,464.861328125) scale(0.021484375,-0.021484375)'/>
@@ -79,17 +79,17 @@
 <text x='501.46923076923076' y='234.5' fill='#0F0F0F' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>hit</text>
 <rect x='436.88' y='249.00000000000003' width='20.24' height='22.08' fill='#3A4450' rx='11' stroke='#59626E' stroke-width='1' opacity='1'/>
 <rect x='428.6' y='272.0' width='36.800000000000004' height='46.0' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
-<rect x='418.48' y='275.68000000000006' width='9.200000000000001' height='27.599999999999998' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
 <rect x='466.32' y='275.68000000000006' width='9.200000000000001' height='27.599999999999998' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
-<rect x='418.02' y='304.20000000000005' width='8.28' height='25.76' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
+<rect x='418.48' y='275.68000000000006' width='9.200000000000001' height='27.599999999999998' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
 <rect x='467.7' y='304.20000000000005' width='8.28' height='25.76' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
-<rect x='430.44' y='323.52000000000004' width='14.72' height='42.32' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
+<rect x='418.02' y='304.20000000000005' width='8.28' height='25.76' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
 <rect x='448.84' y='323.52000000000004' width='14.72' height='42.32' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
-<rect x='431.82' y='365.84000000000003' width='11.96' height='40.48' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
+<rect x='430.44' y='323.52000000000004' width='14.72' height='42.32' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
 <rect x='450.22' y='365.84000000000003' width='11.96' height='40.48' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
+<rect x='431.82' y='365.84000000000003' width='11.96' height='40.48' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
 <text x='447' y='420.44000000000005' fill='#8A8A96' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>front</text>
-<circle cx='459.1' cy='340.4' r='4.2' fill='#FFFFFF' stroke='#000' stroke-width='1'/>
-<text x='465.144' y='336.44800000000004' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>2</text>
+<circle cx='440.7' cy='340.4' r='4.2' fill='#FFFFFF' stroke='#000' stroke-width='1'/>
+<text x='446.744' y='336.44800000000004' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>2</text>
 <text x='380' y='445.0' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>range 90 m</text>
 <text x='514' y='445.0' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>hits 1 / 3</text>
 <path d='M176 448Q162 448 153 439Q144 430 144 416Q144 402 153 393Q162 384 176 384H192V350Q116 336 67 280Q18 224 16 144Q18 56 77 -3Q136 -62 224 -64Q312 -62 371 -3Q430 56 432 144Q431 208 399 257L423 281Q432 291 432 304Q432 317 423 327Q413 336 400 336Q387 336 377 327L356 305Q313 340 256 350V384H272Q286 384 295 393Q304 402 304 416Q304 430 295 439Q286 448 272 448H224ZM248 256V128V256V128Q246 106 224 104Q202 106 200 128V256Q202 278 224 280Q246 278 248 256Z' fill='#F2C033' fill-opacity='1' transform='translate(380,464.861328125) scale(0.021484375,-0.021484375)'/>
@@ -99,21 +99,21 @@
 <rect x='532' y='213.0' width='154' height='300' fill='#2B2F38' rx='5' stroke='#E65555' stroke-width='1.6' opacity='1'/>
 <path d='M224 192Q259 192 288 209Q317 226 335 256Q352 286 352 320Q352 354 335 384Q317 414 288 431Q259 448 224 448Q189 448 160 431Q131 414 113 384Q96 354 96 320Q96 286 113 256Q131 226 160 209Q189 192 224 192ZM178 144Q103 142 52 92Q2 41 0 -34Q0 -47 9 -55Q17 -64 30 -64H418Q431 -64 439 -55Q448 -47 448 -34Q446 41 396 92Q345 142 270 144H178Z' fill='#5BD06A' fill-opacity='1' transform='translate(542,234.654296875) scale(0.025390625,-0.025390625)'/>
 <text x='562' y='235.0' fill='#FFFFFF' font-size='12.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Civilian</text>
-<rect x='617.2923076923076' y='222.0' width='60.70769230769231' height='17' fill='#E65555' rx='8' opacity='1'/>
+<rect x='617.2923076923076' y='222.0' width='60.707692307692305' height='17' fill='#E65555' rx='8' opacity='1'/>
 <text x='647.6461538461538' y='234.5' fill='#0F0F0F' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>no-shoot</text>
 <rect x='598.88' y='249.00000000000003' width='20.24' height='22.08' fill='#3A4450' rx='11' stroke='#59626E' stroke-width='1' opacity='1'/>
 <rect x='590.6' y='272.0' width='36.800000000000004' height='46.0' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
-<rect x='580.48' y='275.68000000000006' width='9.200000000000001' height='27.599999999999998' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
 <rect x='628.32' y='275.68000000000006' width='9.200000000000001' height='27.599999999999998' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
-<rect x='580.02' y='304.20000000000005' width='8.28' height='25.76' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
+<rect x='580.48' y='275.68000000000006' width='9.200000000000001' height='27.599999999999998' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
 <rect x='629.7' y='304.20000000000005' width='8.28' height='25.76' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
-<rect x='592.44' y='323.52000000000004' width='14.72' height='42.32' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
+<rect x='580.02' y='304.20000000000005' width='8.28' height='25.76' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
 <rect x='610.84' y='323.52000000000004' width='14.72' height='42.32' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
-<rect x='593.82' y='365.84000000000003' width='11.96' height='40.48' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
+<rect x='592.44' y='323.52000000000004' width='14.72' height='42.32' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
 <rect x='612.22' y='365.84000000000003' width='11.96' height='40.48' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
+<rect x='593.82' y='365.84000000000003' width='11.96' height='40.48' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
 <text x='609' y='420.44000000000005' fill='#8A8A96' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>front</text>
-<circle cx='585.1' cy='295.0' r='4.2' fill='#E65555' stroke='#000' stroke-width='1'/>
-<text x='591.08' y='291.00000000000006' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>1</text>
+<circle cx='632.9' cy='295.0' r='4.2' fill='#E65555' stroke='#000' stroke-width='1'/>
+<text x='638.92' y='291.00000000000006' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>1</text>
 <text x='542' y='445.0' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>range 38 m</text>
 <text x='676' y='445.0' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>hits 1</text>
 <path d='M176 448Q162 448 153 439Q144 430 144 416Q144 402 153 393Q162 384 176 384H192V350Q116 336 67 280Q18 224 16 144Q18 56 77 -3Q136 -62 224 -64Q312 -62 371 -3Q430 56 432 144Q431 208 399 257L423 281Q432 291 432 304Q432 317 423 327Q413 336 400 336Q387 336 377 327L356 305Q313 340 256 350V384H272Q286 384 295 393Q304 402 304 416Q304 430 295 439Q286 448 272 448H224ZM248 256V128V256V128Q246 106 224 104Q202 106 200 128V256Q202 278 224 280Q246 278 248 256Z' fill='#F2C033' fill-opacity='1' transform='translate(542,464.861328125) scale(0.021484375,-0.021484375)'/>
@@ -140,18 +140,18 @@
 <path d='M378 342 501 219 378 342 501 219Q512 208 512 192Q512 176 501 165L378 42Q368 32 354 32Q340 32 330 42Q320 52 320 66V128H192Q178 128 169 137Q160 146 160 160V224Q160 238 169 247Q178 256 192 256H320V318Q320 332 330 342Q340 352 354 352Q368 352 378 342ZM160 352H96H160H96Q82 352 73 343Q64 334 64 320V64Q64 50 73 41Q82 32 96 32H160Q174 32 183 23Q192 14 192 0Q192 -14 183 -23Q174 -32 160 -32H96Q55 -31 28 -4Q1 23 0 64V320Q1 361 28 388Q55 415 96 416H160Q174 416 183 407Q192 398 192 384Q192 370 183 361Q174 352 160 352Z' fill='#A0A0AA' fill-opacity='1' transform='translate(1408,123.2578125) scale(0.0234375,-0.0234375)'/>
 <path d='M224 192Q259 192 288 209Q317 226 335 256Q352 286 352 320Q352 354 335 384Q317 414 288 431Q259 448 224 448Q189 448 160 431Q131 414 113 384Q96 354 96 320Q96 286 113 256Q131 226 160 209Q189 192 224 192ZM178 144Q103 142 52 92Q2 41 0 -34Q0 -47 9 -55Q17 -64 30 -64H418Q431 -64 439 -55Q448 -47 448 -34Q446 41 396 92Q345 142 270 144H178Z' fill='#E65555' fill-opacity='1' transform='translate(766,156.947265625) scale(0.029296875,-0.029296875)'/>
 <text x='788' y='157.5' fill='#FFFFFF' font-size='14' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Enemy 2 · rifleman · 65 m</text>
-<rect x='976' y='144.5' width='39.63846153846154' height='17' fill='#5BD06A' rx='8' opacity='1'/>
+<rect x='976' y='144.5' width='39.638461538461534' height='17' fill='#5BD06A' rx='8' opacity='1'/>
 <text x='995.8192307692308' y='157.0' fill='#0F0F0F' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>down</text>
 <rect x='823.5' y='183.49999999999994' width='33.0' height='36.0' fill='#3A4450' rx='11' stroke='#59626E' stroke-width='1' opacity='1'/>
 <rect x='810.0' y='221.0' width='60.0' height='75.0' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
-<rect x='793.5' y='227.0' width='15.0' height='45.0' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
 <rect x='871.5' y='227.0' width='15.0' height='45.0' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
-<rect x='792.75' y='273.5' width='13.5' height='42.00000000000001' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
+<rect x='793.5' y='227.0' width='15.0' height='45.0' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
 <rect x='873.75' y='273.5' width='13.5' height='42.00000000000001' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
-<rect x='813.0' y='305.0' width='24.0' height='69.0' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
+<rect x='792.75' y='273.5' width='13.5' height='42.00000000000001' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
 <rect x='843.0' y='305.0' width='24.0' height='69.0' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
-<rect x='815.25' y='374.0' width='19.5' height='66.0' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
+<rect x='813.0' y='305.0' width='24.0' height='69.0' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
 <rect x='845.25' y='374.0' width='19.5' height='66.0' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
+<rect x='815.25' y='374.0' width='19.5' height='66.0' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
 <text x='840' y='460.5' fill='#8A8A96' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>front</text>
 <circle cx='852.0' cy='266.0' r='4.2' fill='#FFFFFF' stroke='#000' stroke-width='1'/>
 <text x='858.0' y='262.0' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>1</text>
@@ -159,17 +159,17 @@
 <text x='831.0' y='232.00000000000003' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>3</text>
 <rect x='983.5' y='183.49999999999994' width='33.0' height='36.0' fill='#3A4450' rx='11' stroke='#59626E' stroke-width='1' opacity='1'/>
 <rect x='970.0' y='221.0' width='60.0' height='75.0' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
-<rect x='1031.5' y='227.0' width='15.0' height='45.0' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
 <rect x='953.5' y='227.0' width='15.0' height='45.0' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
-<rect x='1033.75' y='273.5' width='13.5' height='42.00000000000001' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
+<rect x='1031.5' y='227.0' width='15.0' height='45.0' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
 <rect x='952.75' y='273.5' width='13.5' height='42.00000000000001' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
-<rect x='1003.0' y='305.0' width='24.0' height='69.0' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
+<rect x='1033.75' y='273.5' width='13.5' height='42.00000000000001' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
 <rect x='973.0' y='305.0' width='24.0' height='69.0' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
-<rect x='1005.25' y='374.0' width='19.5' height='66.0' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
+<rect x='1003.0' y='305.0' width='24.0' height='69.0' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
 <rect x='975.25' y='374.0' width='19.5' height='66.0' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
+<rect x='1005.25' y='374.0' width='19.5' height='66.0' fill='#3A4450' rx='4' stroke='#59626E' stroke-width='1' opacity='1'/>
 <text x='1000' y='460.5' fill='#8A8A96' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>back</text>
-<circle cx='961.0' cy='240.5' r='4.2' fill='#FFFFFF' stroke='#000' stroke-width='1'/>
-<text x='967.0' y='236.49999999999997' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>4</text>
+<circle cx='1039.0' cy='240.5' r='4.2' fill='#FFFFFF' stroke='#000' stroke-width='1'/>
+<text x='1045.0' y='236.49999999999997' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>4</text>
 <text x='1100' y='187.5' fill='#9FB7D8' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Rounds at him</text>
 <line x1='1192.6' y1='183.5' x2='1414' y2='183.5' stroke='#4A4A55' stroke-width='1'/>
 <rect x='1100' y='201.5' width='314' height='26' fill='#1C1C22' rx='3' opacity='1'/>
@@ -255,7 +255,7 @@
 <rect x='750' y='749.0' width='680' height='440' fill='#0F0F0F' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
 <rect x='750' y='749.0' width='680' height='20' fill='#294A7A' rx='0' opacity='1'/>
 <text x='758' y='763.0' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Details — Lane 3</text>
-<rect x='1333.5153846153846' y='751.0' width='88.48461538461538' height='16' fill='#F2C033' rx='8' opacity='1'/>
+<rect x='1333.5153846153846' y='751.0' width='88.4846153846154' height='16' fill='#F2C033' rx='8' opacity='1'/>
 <text x='1377.7576923076922' y='763.0' fill='#0F0F0F' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>ShootingLane</text>
 <rect x='760' y='783.0' width='660' height='21' fill='#2B2F38' rx='2' opacity='1'/>
 <path d='M766 790.0 l10 0 -5 6 z' fill='#FFFFFF'/>
