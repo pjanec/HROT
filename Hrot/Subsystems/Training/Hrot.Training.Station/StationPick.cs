@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Hrot.Training.Contracts;
 
-namespace Hrot.Editor.Director;
+namespace Hrot.Training.Station;
 
 /// <summary>
 /// ⭐ CE-4814 S-1 (DESIGN_Trainee_Training_And_Assessment §19a.5 ST-2) — which desk the idle Start surface's <i>Self-training…</i> button binds to seat 1: the <c>selfTraining</c>, non-cabin station whose
