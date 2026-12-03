@@ -84,11 +84,7 @@ internal static class VerifyCommand
             var childReport = Path.Combine(dir, s + ".json");
             var log = Path.Combine(dir, s + ".log");
             var psi = CommandLineVerify.SelfStartInfo(keep.Concat(new[] { "--verify", s, "--verify-report", childReport }));
-            // ⭐ a PRIVATE staging root per child: every editor boot seeds the curated scenarios into its working copy, and a sibling
-            //    capturing a golden there made the boot throw "used by another process" (📐 measured, three streams in parallel). The
-            //    golden that is kept goes to the source tree anyway (TakeStore.SaveScenarioJson).
-            var staging = Path.Combine(dir, ".staging", s);
-            psi.Environment["FDP_STAGING_ROOT"] = staging;
+            var staging = PrivateStaging(psi, dir, s);
             var started = Stopwatch.StartNew();
             int code;
             using (var writer = new StreamWriter(log))
@@ -102,7 +98,7 @@ internal static class VerifyCommand
                 if (!p.WaitForExit((int)childLimit.TotalMilliseconds)) { try { p.Kill(entireProcessTree: true); } catch (InvalidOperationException) { } code = 124; }
                 else { p.WaitForExit(); code = p.ExitCode; }
             }
-            try { Directory.Delete(staging, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            DropStaging(staging);
             JsonNode? r = File.Exists(childReport) ? JsonNode.Parse(File.ReadAllText(childReport)) : null;
             // ⭐ a child that never started its scenario ("not started: no checks.json …") writes a report with an EMPTY scenarios array —
             //   ⛔ indexing [0] threw ArgumentOutOfRangeException and the parent crashed instead of printing the failure (found 2026-11-02).
@@ -361,16 +357,40 @@ internal static class VerifyCommand
     {
         var psi = CommandLineVerify.SelfStartInfo(keep.Concat(new[] { "--verify", scenario, "--verify-report", childReport }));
         psi.Environment[variable] = half;
-        using var writer = new StreamWriter(log);
-        using var p = new Process { StartInfo = psi };
-        p.OutputDataReceived += (_, e) => { if (e.Data != null) lock (writer) writer.WriteLine(e.Data); };
-        p.ErrorDataReceived += (_, e) => { if (e.Data != null) lock (writer) writer.WriteLine(e.Data); };
-        p.Start();
-        p.BeginOutputReadLine();
-        p.BeginErrorReadLine();
-        if (!p.WaitForExit((int)limit.TotalMilliseconds)) { try { p.Kill(entireProcessTree: true); } catch (InvalidOperationException) { } return 124; }
-        p.WaitForExit();
-        return p.ExitCode;
+        // ⭐ CE-4819 — the review's / restore's children too (each of the two halves its own): 📐 without it they wrote the repo's data/nodes, and two review
+        //   checks in parallel collided there ("used by another process" in the macro sync ⇒ the load abandoned, the run missing)
+        var staging = PrivateStaging(psi, Path.GetDirectoryName(childReport)!, Path.GetFileNameWithoutExtension(childReport));
+        try
+        {
+            using var writer = new StreamWriter(log);
+            using var p = new Process { StartInfo = psi };
+            p.OutputDataReceived += (_, e) => { if (e.Data != null) lock (writer) writer.WriteLine(e.Data); };
+            p.ErrorDataReceived += (_, e) => { if (e.Data != null) lock (writer) writer.WriteLine(e.Data); };
+            p.Start();
+            p.BeginOutputReadLine();
+            p.BeginErrorReadLine();
+            if (!p.WaitForExit((int)limit.TotalMilliseconds)) { try { p.Kill(entireProcessTree: true); } catch (InvalidOperationException) { } return 124; }
+            p.WaitForExit();
+            return p.ExitCode;
+        }
+        finally { DropStaging(staging); }
+    }
+
+    /// <summary>
+    /// ⭐ The ONE rule for a verify child's working copy: a PRIVATE staging root (<c>FDP_STAGING_ROOT</c> = <c>&lt;dir&gt;/.staging/&lt;name&gt;</c>). Every editor boot seeds
+    /// the curated scenarios and the node trees into its working copy, and a sibling writing the same copy made the boot throw "used by another process"
+    /// (📐 measured, three streams in parallel; CE-4819 the review's halves). The golden that is kept goes to the source tree anyway (TakeStore.SaveScenarioJson).
+    /// </summary>
+    internal static string PrivateStaging(ProcessStartInfo psi, string dir, string name)
+    {
+        var staging = Path.Combine(dir, ".staging", name);
+        psi.Environment["FDP_STAGING_ROOT"] = staging;
+        return staging;
+    }
+
+    private static void DropStaging(string staging)
+    {
+        try { Directory.Delete(staging, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
 
     /// <summary>The arguments without <c>--verify</c> / <c>--verify-report</c> and their values (the parent names each child's own).</summary>
