@@ -67,9 +67,13 @@ for i, (kind, name, rid) in enumerate(RACK):
     ry += 28
 s.rect(fx, ry + 10, 320, 30, C.BTNSEL, rx=4); s.glyph(ARROW_R, cx - 34, ry + 18, C.TXT, 13); s.text(cx - 14, ry + 30, "Log in", C.TXT, 13)
 s.text(fx, ry + 62, "None ticked ⇒ you hold no device; the briefing (T4) warns.", C.NOTE, 11)
+# ⭐ CE-4814 (§19a.5 ST-6) — the way back: close the station, back to the editor's Start surface
+s.rect(x + 14, top + SH - 46, 170, 28, C.BTN, rx=4); s.glyph(0xf2f5, x + 26, top + SH - 39, C.GREY, 12); s.text(x + 46, top + SH - 27, "Close the station", C.TXT, 12.5)
+s.rect(x + 11, top + SH - 49, 176, 34, "none", stroke=C.GREEN, rx=5, sw=1.5)
+s.text(x + 196, top + SH - 27, "⇒ back to the Start screen (the editor)", C.NOTE, 11)
 ly = y + 30 + SH + 22
 s.text(x, ly, "SPECIFIES", C.GREEN, 10.5, weight="bold")
-s.text(x + 66, ly, "one row per rack replica: tick · kind icon in its colour · name · id · none ticked by default · Log in sends the ticked ids", C.SUB, 11)
+s.text(x + 66, ly, "one row per rack replica: tick · kind icon in its colour · name · id · none ticked by default · Log in sends the ticked ids · Close the station (bottom-left) ⇒ the Start screen", C.SUB, 11)
 s.text(x, ly + 16, "⭐ The ticks are kept for the session: every Start's self check-in carries them (TrainingFlow, CheckInMode.SelfTraining).", C.NOTE, 10.5)
 
 # ── T4 · the weapon line ───────────────────────────────────────────────────────────────────────────────────
