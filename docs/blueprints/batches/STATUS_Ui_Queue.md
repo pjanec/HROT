@@ -58,6 +58,8 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 ▶ `2026-12-03` 16:20 — merged coordinator (CE-4792 done; CE-4819) and backend (`724996ce2f`): **§24 BUILT** (`12733b562`: copied mark, PlaneOrigin, EngagementFigure rows 104). Worker task 31: `FromWorld` over the rows + records. NOTE_Ui_To_Backend_Engagement_Rows_Need_A_Run_Scope.md (a row has no episode scope ⇒ a 2nd course on one site recounts the 1st's figures, in the measures too; lean: stamp the episode id). CE-6510 still awaits coordinator / user.
 
 ✅ task 31 DONE `7dc28a7e0c` — `FromWorld` over the rows + records (no live read), Begin loads it; rails 14/0 (+1 display skip) and xvfb 8/0. §9a as built. **CE-4817 now waits only on CE-6510** (the station cannot run an episode step — decision asked) for its two scenarios; then the gizmo's strike on a man (§24 fields + PlaneOrigin).
+
+✅ task 32 DONE `6ee8ad4754` — the review's AimedShotGizmo draws shots at a MAN (E9-9; one plane basis + one part-to-world composition lifted in FigurePlane, cross-lane, said). **CE-4817: every piece built and railed; only the two scenarios remain, blocked on CE-6510** (station episode path — decision asked).
 IN PROGRESS: [HANDOFF_Coordinator_To_UI_Marksmanship_Views.md](HANDOFF_Coordinator_To_UI_Marksmanship_Views.md) (dispatched `85ba2f638e`, taken
 `2026-12-02 08:20`, scope FROZEN at that sha) — U-1 CE-4806 (targets in 3-D) → U-3 CE-4807 + U-2 CE-4805 (need backend H-1, coordinator H-3) → U-4 CE-4808.
 
