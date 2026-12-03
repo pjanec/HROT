@@ -64,6 +64,7 @@ namespace Hrot.Training.Station
         private StationSession? _session1;
         private DebriefControllers? _debriefControllers;
         private Action? _tickSeats;
+        private EntityRepository? _publishedOn;
 
         public TrainingStationCore(TrainingStationServices services)
         {
@@ -104,6 +105,9 @@ namespace Hrot.Training.Station
         /// <summary>⭐ CE-4726a (SE-2) — the seats' frame, on the thread that owns the node's world (the sim's, when staged). Called from the host's own <c>Update</c>.</summary>
         public void Tick(float deltaTime)
         {
+            // ⭐ gateway DD-039 P-5 (R-165) — the seats on the node's world, so a node extension (the SimNetGateway's DPS seats as instructor-led trainee stations)
+            //   drives THESE seats' TrainingFlow, never a second one; the same on the editor and the CGF brain (one core, one place). Re-published for a new world.
+            if (_s.World() is { } world && !ReferenceEquals(world, _publishedOn)) { world.SetSingletonManaged(_seats); _publishedOn = world; }
             if (_seats is not { Count: > 0 } seats) return;
             if (_s.Staged()) _s.PostToSim("training seats", _tickSeats ??= () => seats.Tick()); else seats.Tick(deltaTime);
         }
