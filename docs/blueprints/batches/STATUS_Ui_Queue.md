@@ -60,6 +60,8 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 ✅ task 31 DONE `7dc28a7e0c` — `FromWorld` over the rows + records (no live read), Begin loads it; rails 14/0 (+1 display skip) and xvfb 8/0. §9a as built. **CE-4817 now waits only on CE-6510** (the station cannot run an episode step — decision asked) for its two scenarios; then the gizmo's strike on a man (§24 fields + PlaneOrigin).
 
 ✅ task 32 DONE `6ee8ad4754` — the review's AimedShotGizmo draws shots at a MAN (E9-9; one plane basis + one part-to-world composition lifted in FigurePlane, cross-lane, said). **CE-4817: every piece built and railed; only the two scenarios remain, blocked on CE-6510** (station episode path — decision asked).
+
+▶ **STARTED `2026-12-03` 17:30 — CE-6510 the station's SELF episode path** (coordinator NOTE_Coordinator_To_Ui_CE6510_Approved_A.md: lean A approved, own item, ui, next). Designed data-and-rules **§47** (SE-1…SE-9, state/sequence/module UML): ONE env delegate `ManageEpisode` from the master on every host; the self path reuses the check-in half's scan/judge (one attempt path) and the scenario path's debrief/save (one save path). CE-6512 filed (reset at the lane, P-3). Build → worker task 33.
 IN PROGRESS: [HANDOFF_Coordinator_To_UI_Marksmanship_Views.md](HANDOFF_Coordinator_To_UI_Marksmanship_Views.md) (dispatched `85ba2f638e`, taken
 `2026-12-02 08:20`, scope FROZEN at that sha) — U-1 CE-4806 (targets in 3-D) → U-3 CE-4807 + U-2 CE-4805 (need backend H-1, coordinator H-3) → U-4 CE-4808.
 

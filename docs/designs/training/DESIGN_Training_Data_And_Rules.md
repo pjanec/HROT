@@ -3436,3 +3436,102 @@ graph TD
   - **B-7 content.** `macros/test/tr-pair-steps` (root `Course`, `Step1` a required ReachArea, `deadlineSeconds` 6, indicator `step-1`), `macros/test/tr-episode-pair-course` (`members: site`), host `scenarios/tests/tr-episode-pair`, plan `training/plans/ep-pair.json`, desk-02 spawns `tests/tr-episode-pair` and `tests/tr-episode-verdict-per-trainee` on `@Start2`. ⚠ **Deviation from the B-7 row: the area cannot hold `@Start` and not `@Start2`.** A member macro is inserted AT his man's position, and a literal place is relocated from the macro's anchor to that instance anchor (`EntityRefRemap` RELOCATE), so every man's area sits at the same offset from HIM. The decisive input is therefore a walk: the area is a 3 m circle 6 m north of the man (macro-local `[0,6,0]`), and the scenario sends DEV-001's man there (`body.walk`, station 1, at 7 s); DEV-002's man stays (his area is 36 m from where DEV-001 walked). ⚠ And the course must NOT say `at: "self"`: that turns the macro by the man's heading and the area ended up elsewhere (both failed until it was dropped). A `set SimTransform` teleport was tried first and was not used (the row ran, but the step still failed: the man's own driver is the likelier owner of his position; not investigated).
   - **Scenarios.** `tr-episode-verdict-per-trainee` (`live`, `runFor` 26): rows 1-5 as §46 plus a `near` row proving the decisive walk; green. `tr-episode-seek` (`live`, `runFor` 34, `"review": {"at": 20}`): rows 1-4 green in both H5 runs (review and straight); ⛔ H5's own comparison is RED: `returnDiff` `RuleEdit` absent after the return on 7 rule entities and `afterDiff` the random `EntityGuid`s of the inserted instances: **exactly CE-4792**, not fixed here.
   - **L-2.** Run line `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1 NO_BUILD=1 scripts/scenario-regression.sh tr-episode-verdict-per-trainee`: pass (8 expect rows + the walk row, no read-check throw). `stepped-hash.py --verify tr-episode-verdict-per-trainee --threads 1,4,8`: **STATE EQUAL (EntityGuid excluded)**, 0 types differ at 4 and at 8 threads (simTime 26.0000019 in all three; ticks 1628 / 1626 / 1636 are frames, not steps).
+
+## 47. CE-6510 — the station's SELF episode path: a self-trainee runs an EPISODE step (§15 P-3 … P-7), AS TO BE BUILT *(ui, `2026-12-03`; coordinator NOTE_Coordinator_To_Ui_CE6510_Approved_A.md; build-state: READY-TO-BUILD)*
+
+**INVENTORY (§47):**
+- Graph queries:
+  - `search_graph name_pattern ".*(Episode).*"` for `Class` returned the handlers (`CgfEpisodeLoadHandler`, `ReferenceEpisodeLoadHandler`), `ManageEpisodeIntent`, `EpisodeTag`, `EpisodeId`, `EpisodeSpec`, `EpisodeConsensusAggregator`, `EpisodeRecorderModule` and others.
+  - `search_graph name_pattern ".*MasterControl.*"` returned `IClusterMasterControl` (with `ManageEpisode`, `IClusterMasterControl.cs:55`) and its four implementations, the bus one being `OrchestrationBusMasterControl.ManageEpisode` (`:77`).
+- grep:
+  - The refusal: `TrainingFlow.RequestBriefing` (`TrainingFlow.cs:325`).
+  - The check-in half of the episode path: `TrainingFlow.Episodes.cs` (`TickOnSite`, `ScanForEpisodes`, `StartEpisode`, `Advance`, `JudgeWhenEnded`, `BuildEpisodeDraft`).
+  - The site decision: `TryFindSpawn` (`:542` `_siteNet`), and `TickSpawning` `:470`, where ONLY InstructorLed goes OnSite.
+  - The verify run's episode row: `ScenarioVerification.ApplyEpisode` (`:1826-1840`, an `EpisodeSpec(id, null, course, at, args, true)` through `Master.ManageEpisode`).
+  - The env factory is built ONCE in `TrainingStationCore.FlowEnvironment` (`:78-88`) from `TrainingStationServices` (`Send` only).
+  - The plan runs: `mk-basic` M-4…M-7 `run {episode, host}`.
+  - The host `training/marksmanship/mk-engage-patrol`: `@Start` is a `SpawnArea` whose site is `Lane1`.
+- Coverage could not be checked.
+
+| the design rests on | code — how it IS | design — how it was MEANT to be |
+|---|---|---|
+| the episode half exists, but only for a CHECK-IN: spawn at a site ⇒ OnSite; each member instance of his = one attempt; judged by its `EvaluationClose` | ✅ `TrainingFlow.Episodes.cs:91-329`, `TickSpawning:470` | ✅ §43 OS-3…OS-6 |
+| an episode is started by ONE op on every host: `IClusterMasterControl.ManageEpisode(EpisodeSpec course+at)` | ✅ `IClusterMasterControl.cs:55`, bus `:77`, verify run `:1837` | ✅ §40 EP-14 |
+| the stop is the built two-step close (judge, then remove) | ✅ §42 (CE-4766) | ✅ §42 |
+| ⭐ the proven solution: a flow that OWNS a long-running host world and runs sessions in it — load once, then start / stop SUB-SESSIONS (an arena's rounds, a range's details) | — | ⭐ adopted: it is P-3; the measured reason it fits is that the host load is the expensive step (`LoadTimeoutMs` 180 s) and a course is cheap |
+
+```mermaid
+stateDiagram-v2
+  [*] --> Choosing
+  Choosing --> Briefing : Choose — a scenario step, ⭐ or an EPISODE step (no refusal)
+  Briefing --> Loading : Start — scenario: load it · ⭐ episode: load its HOST (unless the host is already Live, see Choosing ⇒ Starting)
+  Loading --> Spawning : Live
+  Spawning --> Starting : ⭐ an episode step, spawned at a site (the header's start, or the station's spawn on that host)
+  Spawning --> Running : a scenario step (unchanged)
+  Starting --> OnSite : ⭐ the flow sends ManageEpisode(start: course at the site's RefKey, args + subject = his guid)
+  OnSite --> Debriefing : ⭐ SELF: HIS attempt (minted by the scan, ONE path) is Judged ⇒ its draft is the run's
+  Running --> Debriefing : (unchanged)
+  Debriefing --> Saving
+  Saving --> Choosing : ⭐ an episode run: the HOST stays Live, his man stays (P-3)
+  Saving --> Unloading : a scenario run (unchanged)
+  Choosing --> Stopping : ⭐ an episode step on the SAME host while an episode of his is still in the world
+  Stopping --> Starting : the episode's entities are gone (the two-step stop, §42)
+  Choosing --> Unloading : ⭐ Back, a scenario step, or ANOTHER host — the host world goes first
+```
+
+*What the picture shows that prose hid: the self path adds only three states (Starting, Stopping, and OnSite's exit to Debriefing). Everything between "the course is in the world" and "his attempt is judged" is the check-in path, unchanged, so there is ONE way an episode attempt is minted, judged and drafted.*
+
+```mermaid
+sequenceDiagram
+  participant P as Station page (T3 Start)
+  participant F as TrainingFlow (self)
+  participant M as IClusterMasterControl
+  participant W as node world
+  participant S as ITrainingService
+  P->>F: Start (an EpisodeRunStamp step, host H)
+  F->>M: Transition(Live load H) — only when H is not already Live
+  F->>W: spawn at the header's start (a site ⇒ _siteNet)
+  F->>M: ManageEpisode(EpisodeSpec(epi id, course, at = site RefKey, args{subject}, start))
+  W-->>F: an episode-tagged member instance of his (ScanForEpisodes — the check-in path's code)
+  F->>S: StartAttempt(EpisodeRunStamp) (Advance — unchanged)
+  W-->>F: EvaluationClose Ended (JudgeWhenEnded — unchanged) ⇒ draft
+  F->>F: SELF ⇒ Debriefing with that draft (the scenario path's debrief + save)
+  P->>F: Next / Repeat (an episode on H)
+  F->>M: ManageEpisode(stop, epi id) — the two-step close
+  W-->>F: the course's entities gone ⇒ the next start
+```
+
+```mermaid
+graph TD
+  ED[Editor: TrainingStationServices.ManageEpisode = its master.ManageEpisode] --> CORE[TrainingStationCore.FlowEnvironment — ONE env]
+  CGF[CGF brain node: = OrchestrationBusMasterControl.ManageEpisode] --> CORE
+  CORE --> FLOW[TrainingFlow — ticked by TrainingStationCore.Tick in the host's Update]
+  FLOW -->|start / stop| MASTER[ClusterMaster.ProcessManageEpisodeIntents]
+  MASTER --> H[the episode handler on the nodes — §40]
+  HL[a headless host without a master]:::dead -.->|ManageEpisode null ⇒ the step is refused with the reason| FLOW
+  classDef dead stroke:#c33,stroke-dasharray:4
+```
+
+*Who calls what each frame: the flow is ticked by the station core in the host's own Update (CE-4815), never by a sim phase. So the parallel rule's checks apply only to the world reads it already does. A host whose services carry no master refuses an episode step with a reason, and never waits forever.*
+
+| # | decision | why |
+|---|---|---|
+| SE-1 | ⭐⭐ `TrainingStationServices` gains `Action<ManageEpisodeIntent>? ManageEpisode`, passed into `TrainingFlowEnv` by the ONE factory (`FlowEnvironment`); the editor passes its master's `ManageEpisode`, the CGF node `OrchestrationBusMasterControl.ManageEpisode`. ⛔ A caller that holds a master must pass it (the silent-default rule: a rail asserts it on the CONSTRUCTED env, per host) | the one existing op (§40), never a second path |
+| SE-2 | ⭐ `RequestBriefing` accepts an `EpisodeRunStamp`: `_scenarioPath` = its HOST, `_course` / `_courseArgs` from the stamp; with no `ManageEpisode` the step is refused *"this host cannot start an episode"* | the refusal names the reason, never a silent wait (the measured defect: no PROBLEM was raised) |
+| SE-3 | ⭐ Start: when the cluster is Live on the same host (and its exercise is the flow's), go straight to Starting (no reload, P-3); otherwise the Live load of the host as today | P-3: a world load only when it must |
+| SE-4 | ⭐⭐ Spawning: a SELF episode step spawned at a site ⇒ Starting (the `:470` branch, widened to Self when the step is an episode). Starting sends `ManageEpisode` start ONCE: id = a fresh `EpisodeId`, course, `at` = the site's RefKey (`RefKeyOfNet(_siteNet)`), args = the stamp's args + `subject` = his guid; then OnSite. ⛔ The attempt is minted by `ScanForEpisodes` (ONE path) — the flow does not call `StartAttempt` itself | §43's attempt rule stays the only one |
+| SE-5 | ⭐⭐ OnSite in SELF mode: when the attempt of the episode the flow started reaches Judged ⇒ `_draft` = its draft, the episode attempt is marked Done WITHOUT its own record call, and the flow enters Debriefing ⇒ Saving (the scenario path's ONE save) | one save path for a self run; the debrief controller (CE-4817) sees state Debriefing as for a scenario |
+| SE-6 | ⭐ Saving, an episode run ⇒ Choosing with the host Live and his man kept; the next Choose: an episode step on the SAME host ⇒ Stopping (`ManageEpisode` stop of the last episode; wait until its entities are gone, `EpisodeTag` count 0) ⇒ Starting; anything else (Back, a scenario step, another host) ⇒ Unloading first | P-3 |
+| SE-7 | ⭐ his man between courses: kept where he is (⚠ P-3's reset at the lane, the course's `loadout`, is NOT built here: it needs a reset op the deploy server does not have — filed as a follow-up row, not silently skipped) | scope; said |
+| SE-8 | ⭐ the off-frame landing: the episode start's acceptance is observed in the WORLD (the scan), never by a task's `IsCompleted` (CE-4794 `StepLanding` stays the service calls' rule) | the coordinator's note |
+| SE-9 | ⭐ a run id `epi-…` (the existing `RunIds.Episode`); the debrief's `RunStartSim` = the attempt's `SimStart`; the station's recording window per §43 OS-5 | §43 |
+
+**The proof (R-4277):**
+- `tr-station-episode-step`, a self trainee at desk-01 who chooses M-7:
+  - the host loads and the flow reaches OnSite;
+  - his attempt's run id starts `epi-`;
+  - the course's verdict reaches Debriefing;
+  - choosing M-7 again stops the first episode before the second starts (`episode(<first>).entities == 0` before `episode(<second>).entities > 0`).
+- Then `tr-mk-engage-debrief` / `tr-mk-engage-watch` (CE-4817).
+- Rails: `TheTrainingFlowTests` (the flow's own suite) under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`.
+- A forwarding rail per host: the constructed env carries `ManageEpisode`.
