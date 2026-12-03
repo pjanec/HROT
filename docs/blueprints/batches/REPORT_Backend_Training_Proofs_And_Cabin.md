@@ -64,6 +64,10 @@ Built on `backend` (started `4e9cd7f6d`, coordinator `719991585` merged). Sonnet
 | ① E-28 — what tells a station's tracker hub it SEES a replica? (CE-4730) | a replica the station's input has not heard from within `DeviceInputMerge.SignalSeconds` is not seen — no new source |
 | ② linking devices at check-in (CE-4737) | `linkTo` on the replica entry → `DeployDeviceWire.LinkTo`; the server writes `DeviceLinks.Peer0` in the same creation batch |
 
+## 4a. Both decisions BUILT (`2026-12-03`, `65fe7bf68`)
+
+E-28 (CE-4730) and links at check-in (CE-4737), stations §23 AS BUILT: `tr-checkin-unseen-replica`, `tr-device-linked-pair` PASS; every `tr-checkin-*`, `tr-device-*` + `dv-linked-target` 20/20 plain and parallel; `GameplayDeploy*` 137/137; `Hrot.Training.Tests` 11 red = identical at `ddabd1907`. ⚠ `TheTrainingFlowTests` alone: 15/15 then "Test Run Aborted" — the CE-3515 memory class, not proven at base.
+
 ## 5. Ids allocated
 
 none new in this handoff (CE-3517 / CE-3518 came from the ui note, the same night — both DONE: CE-3517 `446b8de27`, CE-3518 `162624d38`, the logs forwarded into A, threaded §13.2a AS BUILT).

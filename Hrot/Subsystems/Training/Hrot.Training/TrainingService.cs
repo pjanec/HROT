@@ -33,10 +33,14 @@ public sealed partial class TrainingService
     private readonly Dictionary<string, SessionState> _sessions = new();
     private readonly Dictionary<string, StartedAttempt> _started = new();
 
-    public TrainingService(ITrainingStore store, IStepCatalog steps, IStationCatalog stations, ITrainingClock clock, TrainingServiceOptions? options = null, ITrainingIds? ids = null)
+    public TrainingService(ITrainingStore store, IStepCatalog steps, IStationCatalog stations, ITrainingClock clock, TrainingServiceOptions? options = null, ITrainingIds? ids = null, IReplicaSighting? sightings = null)
     {
+        _sightings = sightings;
         _ids = ids ?? new RandomTrainingIds(); _store = store; _steps = steps; _stations = stations; _clock = clock; _o = options ?? new TrainingServiceOptions();
     }
+
+    /// <summary>⭐ CE-4730 (stations §23 RS-3) — what the host that composes this service says it has HEARD (null = the host has no sighting source).</summary>
+    private readonly IReplicaSighting? _sightings;
 
     private static string I(int v) => v.ToString(CultureInfo.InvariantCulture);
     private static string When(DateTime utc) => utc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC";

@@ -1641,6 +1641,7 @@ namespace Hrot.Editor
             _trainingComposition = Hrot.Training.Station.TrainingComposition.Create(new Hrot.Training.Station.TrainingCompositionOptions
             {
                 NasRoot = Fdp.Toolkit.Orchestration.ContentLayout.NasRoot, NodeId = EditorNodeId, NodeName = () => NodeName, Registry = () => _behaviorRegistry, PerRunSlot = true,
+                DeviceClock = () => _debugApiService?.InputWorld is { } iw ? Fdp.Toolkit.Behavior.Devices.DeviceClock.Of(iw).Now : 0d,   // ⭐ CE-4730 (stations §23 RS-3) — the replica sightings read the input world's device clock
                 HttpPort = EnvVars.Read(EnvVars.HrotTrainingHttpPort), WebRoot = EnvVars.Read(EnvVars.HrotTrainingWebRoot), RepoRoot = Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree(),
                 SpoolFolder = inRun => System.IO.Path.Combine(Fdp.Toolkit.Orchestration.OrchestrationConstants.GetNodeStagingRoot(EditorNodeId), "training-spool", inRun ? "run-" + Guid.NewGuid().ToString("N") : "own"),
             });

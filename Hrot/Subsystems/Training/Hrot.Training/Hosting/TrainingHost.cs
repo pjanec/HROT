@@ -23,13 +23,16 @@ public sealed class TrainingHost
     public InMemoryStationCatalog Stations { get; }
     /// <summary>⭐ CE-4730 — the installer's files beneath <see cref="Stations"/> (the editor passes a <c>FileStationCatalog</c>); null = none.</summary>
     public IStationCatalog? Equipment { get; }
+    /// <summary>⭐ CE-4730 (stations §23 RS-2 / RS-3) — what this host's station side has HEARD (the fake replica feeds it; the real adapter when built); null = the host has no sighting source (a non-virtual replica is then not seen).</summary>
+    public ReplicaSightings? Sightings { get; }
     public TrainingService Core { get; }
     public EmbeddedTrainingService Service { get; }
     /// <summary>⭐ CE-4727 MR-2 — <see cref="Service"/> behind an <see cref="OfflineSwitch"/>: what the station flow's spool sits on (a scenario flips it).</summary>
     public OfflineSwitch Link { get; }
 
-    private TrainingHost(string nasRoot, TrainingServiceOptions? options, IStationCatalog? stations, string? contentRoot)
+    private TrainingHost(string nasRoot, TrainingServiceOptions? options, IStationCatalog? stations, string? contentRoot, ReplicaSightings? sightings)
     {
+        Sightings = sightings;
         NasRoot = nasRoot;
         Clock = new AdjustableTrainingClock();
         Ids = new AdjustableTrainingIds();
@@ -40,7 +43,7 @@ public sealed class TrainingHost
         Catalogue = new CompositeStepCatalog(Headers, Steps);
         Equipment = stations;
         Stations = new InMemoryStationCatalog(stations);
-        Core = new TrainingService(Store, Catalogue, Stations, Clock, options, Ids);
+        Core = new TrainingService(Store, Catalogue, Stations, Clock, options, Ids, sightings);   // ⭐ CE-4730 RS-3 — the host that HAS the sightings passes them
         Service = new EmbeddedTrainingService(Core);
         Link = new OfflineSwitch(Service);
     }
@@ -69,10 +72,11 @@ public sealed class TrainingHost
 
     /// <summary>Builds the host over a NAS root. Pure construction: nothing is read or written until the first call.</summary>
     /// <param name="contentRoot">⭐ CE-4725 part 2 — where the <c>scenarios/</c> and <c>macros/</c> the header catalogue reads live (default: <paramref name="nasRoot"/>); a verify run's temp host reads the REAL content.</param>
+    /// <param name="sightings">⭐ CE-4730 (stations §23 RS-3) — the replicas this host's station side has heard; null = none (a non-virtual replica is not seen).</param>
     /// <param name="stations">⭐ CE-4730 — the station catalogue (the editor passes a <c>FileStationCatalog</c> over the NAS's <c>stations.json</c> / <c>replicas.json</c>); null = empty.</param>
-    public static TrainingHost ForNas(string nasRoot, TrainingServiceOptions? options = null, IStationCatalog? stations = null, string? contentRoot = null)
+    public static TrainingHost ForNas(string nasRoot, TrainingServiceOptions? options = null, IStationCatalog? stations = null, string? contentRoot = null, ReplicaSightings? sightings = null)
     {
         if (string.IsNullOrWhiteSpace(nasRoot)) throw new ArgumentException("A NAS root is required.", nameof(nasRoot));
-        return new TrainingHost(nasRoot, options, stations, contentRoot);
+        return new TrainingHost(nasRoot, options, stations, contentRoot, sightings);
     }
 }

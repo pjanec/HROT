@@ -472,8 +472,23 @@ namespace Hrot.Training.Station
             var list = new List<DeployDeviceWire>(replicas.Length);
             foreach (var r in replicas)
                 list.Add(new DeployDeviceWire { TkbType = r.DeviceType, Replica = r.Id, ParamsJson = r.Params is { } p && p.ValueKind == System.Text.Json.JsonValueKind.Object ? p.GetRawText() : "", Seat = -1,
-                                                WeaponTkbType = r.Weapon ?? 0 });   // ⭐ CE-3510 (RW-3) — the weapon the replica stands for, made in his hands
+                                                WeaponTkbType = r.Weapon ?? 0, LinkTo = -1, LinkTo2 = -1 });   // ⭐ CE-3510 (RW-3) — the weapon the replica stands for, made in his hands
+            // ⭐ CE-4737 (stations §23 LK-2) — the check-in's links become indexes into THIS request's devices, on both ends (the service already checked the pairs)
+            if (checkIn.Links is { Length: > 0 } links)
+                foreach (var pair in links)
+                {
+                    int a = Array.FindIndex(replicas, x => x.Id == pair[0]), b = Array.FindIndex(replicas, x => x.Id == pair[1]);
+                    if (a < 0 || b < 0 || a == b) continue;
+                    AddLink(list, a, b); AddLink(list, b, a);
+                }
             return list;
+        }
+
+        private static void AddLink(List<DeployDeviceWire> list, int from, int to)
+        {
+            var d = list[from];
+            if (d.LinkTo < 0) d.LinkTo = (sbyte)to; else d.LinkTo2 = (sbyte)to;
+            list[from] = d;
         }
 
         private string CheckInOfSelf() => _selfCheckIn ?? "";

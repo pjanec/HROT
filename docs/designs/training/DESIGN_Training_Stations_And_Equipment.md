@@ -1551,7 +1551,7 @@ replica that also names a weapon finds no free hands and refuses the request (on
 | scenario `tr-replica-weapon-spawn` (5 rows) | the trainee body · his primary is an M4A1 · in seat 1 · the device in his kit |
 
 
-## 23. A replica SEEN by its station (E-28), and devices LINKED at check-in *(🔒 user, `2026-12-03`; backend; CE-4730, CE-4737; build-state: READY-TO-BUILD)*
+## 23. A replica SEEN by its station (E-28), and devices LINKED at check-in *(🔒 user, `2026-12-03`; backend; CE-4730, CE-4737; build-state: BUILT)*
 
 > 🔒 **User, `2026-12-03`:** *"Point 1, the tracker 1 approved"* (seen = heard within the signal window, no new source) · *"Approved, go ahead and build both"* (links declared by the check-in).
 
@@ -1613,3 +1613,16 @@ creation batch, so both ends exist with it from their first frame.
 **Proof:** `tr-checkin-unseen-replica` (a non-virtual replica with no feed ⇒ `ReplicaNotSeen`, no man; the same replica fed ⇒ accepted) · `tr-device-linked-pair`
 (as `dv-linked-target` through a check-in: SEND ⇒ the binoculars hold the marker's point ±2 m one tick later) · `tr-device-equip-at-spawn` unchanged (no links) ·
 rails: the service refusal (virtual seen, unheard refused, heard accepted), the link validation, the wire round-trip, both ends linked in the batch.
+
+**AS BUILT** *(backend, `2026-12-03`, CE-4730 + CE-4737 — built as drawn; deviations named)*: `IReplicaSighting` + `ReplicaSightings` live in `Hrot.Training` (no Fdp reference there — the host passes the window, `DeviceInputMerge.SignalSeconds`, and a clock over `DeviceClock`);
+`TrainingService` takes the seam as its last ctor argument and `TrainingHost.ForNas(…, sightings:)` passes it; the editor passes it for its own host and — through `TrainingHostSlot(own, deviceClock)` — a FRESH one to every verify run's host
+(`BeginRun`; rail `TrainingHostSlot_PassesItsSightings_ToTheRunsService`, asserted on the constructed host); `ReplicaFeeds` takes the run host's sightings and marks every non-dropped feed heard in `Frame`, on the feed's own clock (= `DeviceClock`),
+whether or not a device exists; its `replica` row gained `heartbeat: true` (alone, true only). `ReplicaDef.NeedsHearing` (one reader of `driver.type`: `ReplicaDriver.TypeOf`, also behind `ReplicaRow.DriverType`) is RS-1.
+Deviations: ① **`RefusalCode.InvalidInput`** for a bad link — there is no `InvalidParams` code (the params check uses `InvalidInput`); the sentence names the pair. ② **`LinkTo2` appended beside `LinkTo`** (both sbyte, −1 none): LK-3 allows two links per device
+and `DeviceLinks` has two slots, one field could not carry the second. ③ **A link is honoured only when the peer names it back** (`DeployProcessorSystem.LinkPeers`): an unset sbyte reads 0 on every wire struct nobody filled, which must never become a link; the station flow writes both ends, so a
+real link always agrees. ④ The server needs every device's id before the first is spawned, so `RoleSpawner` gained a trailing `preAllocatedNetId` and `DeployProcessorSystem` an optional `NetIdAllocator` (the pack passes `GameplayServerPack.AllocatorOf(creation)`); without one a linked request is
+refused "links unavailable". ⑤ A replica with NO driver block counts as virtual (nothing physical to hear; the files require `driver.type`, an in-memory def may omit it). ⑥ **CGF passes no sightings** — a CGF node has no replica input source (a station's hardware is heard where the station runs), so a
+non-virtual replica is refused there with *"no replica sighting source"*; the editor's LIVE host has sightings that nothing feeds yet (the real replica adapter is not built), so hardware replicas are refused there until it is.
+Data: `RF-H01` (hardware rangefinder, `replica-usb-hid`, tracker `T-RF01`) added to `training/equipment/replicas.json` (and the git-ignored `data/shared/` copy, CE-4797). Grammar: `docs/DESIGN_Scenario_Regression.md` §14 FR-5 and §13 TG-1 (`checkIn.links`).
+Proof as built: scenarios `tr-checkin-unseen-replica` and `tr-device-linked-pair` pass, plain and under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`, with every `tr-checkin-*`, `tr-device-*` and `dv-linked-target` (20 of 20 both ways).
+

@@ -52,7 +52,7 @@ namespace Hrot.SimHost.Tests
             var calls = new List<Vector3>();
             long ms = 1_000;
             var proc = new DeployProcessorSystem(hub.ServerEnd(), map, Server, election: null, nowMs: () => ms,
-                spawner: (tkb, at, comps) => { calls.Add(at.Position); return 900 + calls.Count; });   // ⭐ no rng: the pack passes none
+                spawner: (tkb, at, comps, _) => { calls.Add(at.Position); return 900 + calls.Count; });   // ⭐ no rng: the pack passes none
             var client = hub.ClientEnd();
             void Frame() { ms += 1_100; w.Bus.SwapBuffers(); proc.Execute(w, 0.016f); }
             Frame();

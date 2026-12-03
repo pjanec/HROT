@@ -33,6 +33,8 @@ public sealed class ReplicaFeedsTests
         public readonly Entity D;
         public readonly ReplicaFeeds Feeds;
         public double Now;
+        /// <summary>⭐ CE-4730 — what the station side has heard (the rig's clock, the real window).</summary>
+        public readonly Hrot.Training.ReplicaSightings Heard;
 
         public Rig()
         {
@@ -55,7 +57,8 @@ public sealed class ReplicaFeedsTests
             W.GetComponentRW<PassengerBuffer>(man).Passengers[3] = D;
             W.AddComponent(D, new IsEmbarkedTag { VehicleEntity = man, Seat = 3 });
             Tick.Execute(W, 0f);   // the walk writes the Operated row
-            Feeds = new ReplicaFeeds(() => W, (_, _) => Type);
+            Heard = new Hrot.Training.ReplicaSightings(() => Now, DeviceInputMerge.SignalSeconds);
+            Feeds = new ReplicaFeeds(() => W, (_, _) => Type, sightings: () => Heard);
         }
 
         public string? Row(ReplicaAction a) { var why = Feeds.Apply(a, Now); if (Feeds.EncoderOf(a.Id) is { } e) e.Clock = () => Now; return why; }
@@ -85,6 +88,38 @@ public sealed class ReplicaFeedsTests
         Assert.Contains("no element 'Nope'", r.Row(new ReplicaAction { Id = "R-0417", Press = new[] { "Nope" } }));
         Assert.Contains("is an axis", r.Row(new ReplicaAction { Id = "R-0417", Press = new[] { "Throttle" } }));
         Assert.Contains("no device serves replica 'R-9'", r.Row(new ReplicaAction { Id = "R-9", Press = new[] { "Trigger" } }));
+    }
+
+    /// <summary>
+    /// ⭐⭐ CE-4730 (stations §23 RS-2, E-28) — what the station HEARS: a <c>heartbeat</c> row feeds BEFORE any device serves the replica (R-0500 has none), and every frame marks it heard on the feed's
+    /// clock; a press on a device-less replica is still refused; a feed that drops goes unheard after <see cref="DeviceInputMerge.SignalSeconds"/>; a replica with a device is heard on its flush too.
+    /// 🔴 Red-proof: the <c>Heard</c> mark dropped from <c>Frame</c> ⇒ the device-less replica is never seen ⇒ red.
+    /// </summary>
+    [Fact]
+    public void ReplicaRow_Heartbeat_FeedsBeforeADeviceExists_AndTheStationHearsIt()
+    {
+        using var r = new Rig();
+        Assert.False(r.Heard.Seen("R-0500", r.Now));
+        Assert.Null(r.Row(new ReplicaAction { Id = "R-0500", Heartbeat = true }));
+        Assert.False(r.Heard.Seen("R-0500", r.Now));                              // the row alone is not a frame: the flush hears it
+        r.Frame();
+        Assert.True(r.Heard.Seen("R-0500", r.Now));
+        Assert.Contains("no device serves replica 'R-0500'", r.Row(new ReplicaAction { Id = "R-0500", Press = new[] { "Trigger" } }));   // an input still needs a device
+
+        Assert.False(r.Heard.Seen("R-0417", r.Now));
+        r.Row(new ReplicaAction { Id = "R-0417", Axes = new[] { ("Throttle", 0.5f) } });
+        r.Frame();
+        Assert.True(r.Heard.Seen("R-0417", r.Now));                               // a replica WITH a device is heard on its flush
+
+        Assert.Null(r.Row(new ReplicaAction { Id = "R-0500", Drop = true }));
+        double dropped = r.Now;
+        r.Now = dropped + DeviceInputMerge.SignalSeconds - 0.5; r.Frame();
+        Assert.True(r.Heard.Seen("R-0500", r.Now));                               // inside the window
+        r.Now = dropped + DeviceInputMerge.SignalSeconds + 0.2; r.Frame();
+        Assert.False(r.Heard.Seen("R-0500", r.Now));                              // silent past it
+        Assert.Null(r.Row(new ReplicaAction { Id = "R-0500", Heartbeat = true, Drop = false }));
+        r.Frame();
+        Assert.True(r.Heard.Seen("R-0500", r.Now));                               // and heard again once it resumes
     }
 
     /// <summary><c>drop: true</c> stops flushing (no zero frame): the replica is not heard for <see cref="DeviceInputMerge.SignalSeconds"/> ⇒ NoSignal; <c>drop: false</c> + an input brings it back.

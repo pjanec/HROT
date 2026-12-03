@@ -21,7 +21,7 @@ namespace Hrot.Editor.Director
         private sealed class Feed
         {
             public readonly DeviceInputEncoder Encoder = new(DeviceInputSource.Replica, 1);
-            public Entity Device;
+            public Entity Device;   // ⭐ CE-4730 — null until a device serves the replica (a heartbeat feeds before any device exists)
             public readonly Entity[] One = new Entity[1];
             public bool Dropped;
             public readonly float[] Axes = new float[DeviceAxes.Count];
@@ -32,11 +32,22 @@ namespace Hrot.Editor.Director
         private readonly Func<EntityRepository?> _world;
         private readonly Func<EntityRepository, Entity, DeviceDefDto?> _typeOf;
         private readonly Dictionary<string, Feed> _feeds = new(StringComparer.Ordinal);
+        private readonly Func<Hrot.Training.ReplicaSightings?>? _sightings;
 
-        public ReplicaFeeds(Func<EntityRepository?> world, Func<EntityRepository, Entity, DeviceDefDto?>? typeOf = null)
+        /// <param name="sightings">⭐ CE-4730 (stations §23 RS-2) — the station side's record of what it has HEARD (the run's training host's): every frame a feed flushes marks its replica heard,
+        /// on the same <see cref="DeviceClock"/> the feed's encoder runs on. Null = nothing records it (a rail without a training host).</param>
+        public ReplicaFeeds(Func<EntityRepository?> world, Func<EntityRepository, Entity, DeviceDefDto?>? typeOf = null, Func<Hrot.Training.ReplicaSightings?>? sightings = null)
         {
             _world = world ?? throw new ArgumentNullException(nameof(world));
             _typeOf = typeOf ?? DeviceTypes.Of;
+            _sightings = sightings;
+        }
+
+        private Feed NewFeed()
+        {
+            var feed = new Feed();
+            feed.Encoder.Clock = () => _world() is { } cw ? DeviceClock.Of(cw).Now : 0d;   // ⭐ R-3120 DCP-7 — the device clock, as the merge's
+            return feed;
         }
 
         /// <summary>How many replica feeds exist (rails).</summary>
@@ -49,16 +60,24 @@ namespace Hrot.Editor.Director
         public string? Apply(ReplicaAction a, double rel)
         {
             if (_world() is not { } w) return "no world";
-            if (!_feeds.TryGetValue(a.Id, out var feed))
+            bool input = a.Press.Count > 0 || a.Axes.Count > 0;
+            Feed? feed;
+            if (!input)
+            {
+                // ⭐ CE-4730 (stations §23 RS-2) — a HEARTBEAT (or a drop / resume): feeds before any device exists, so the station hears the replica at check-in
+                if (!_feeds.TryGetValue(a.Id, out feed)) _feeds[a.Id] = feed = NewFeed();
+                if (feed.Device.IsNull) feed.Device = DeviceOf(w, a.Id);
+            }
+            else if (!_feeds.TryGetValue(a.Id, out feed) || feed.Device.IsNull)
             {
                 var device = DeviceOf(w, a.Id);
                 if (device.IsNull) return $"no device serves replica '{a.Id}' (a check-in with that replica makes one)";
-                _feeds[a.Id] = feed = new Feed { Device = device };
-                feed.Encoder.Clock = () => _world() is { } cw ? DeviceClock.Of(cw).Now : 0d;   // ⭐ R-3120 DCP-7 — the device clock, as the merge's
+                if (feed is null) _feeds[a.Id] = feed = NewFeed();
+                feed.Device = device;
             }
             else if (!w.IsAlive(feed.Device)) { var again = DeviceOf(w, a.Id); if (again.IsNull) return $"the device of replica '{a.Id}' is gone"; feed.Device = again; }
 
-            if (a.Drop is { } drop) feed.Dropped = drop;
+            if (a.Drop is { } drop) feed!.Dropped = drop;
             if (a.Press.Count == 0 && a.Axes.Count == 0) return null;
             var type = _typeOf(w, feed.Device);
             foreach (var name in a.Press)
@@ -81,9 +100,13 @@ namespace Hrot.Editor.Director
         public void Frame(double rel)
         {
             if (_feeds.Count == 0 || _world() is not { } w) return;
-            foreach (var feed in _feeds.Values)
+            var sightings = _sightings?.Invoke();
+            foreach (var (id, feed) in _feeds)
             {
-                if (feed.Dropped || !w.IsAlive(feed.Device)) continue;
+                if (feed.Dropped) continue;   // a dropped feed is silent: not heard, so after the window not seen
+                sightings?.Heard(id, feed.Encoder.Clock());   // ⭐ CE-4730 RS-2 — every flush marks the replica heard (a device need not exist), on the feed's own clock = the device clock
+                if (feed.Device.IsNull) feed.Device = DeviceOf(w, id);   // a heartbeat feed picks its device up once a check-in makes one
+                if (!w.IsAlive(feed.Device)) continue;
                 if (PossessionSystem.HolderOf(w, feed.Device) is not { } holder) continue;
                 if (feed.AxesSet != 0)
                 {

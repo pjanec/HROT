@@ -53,6 +53,7 @@ namespace Hrot.SimHost.Tests
         private readonly List<(bool valid, PlayerSlotTopic slot)> _slotLog = new();
         private readonly Dictionary<int, DeployOfferTopic> _offersSeen = new();
         private readonly List<(long Tkb, SimTransform At, object[] Components, int NetId)> _spawnCalls = new();
+        private int _allocated;   // ⭐ CE-4737 — the allocator's counter (ids 900…)
         private readonly List<(Entity Man, bool Alive, string Reason)> _closed = new();   // ⭐ CE-4733 — the gate's evaluation closes
         // ⭐ CE-4732 — the training service the server asks (H-1's fake): station A is "lane-1", station B "lane-2"; one trainee
         protected readonly Hrot.Training.Testing.FakeTrainingService _training = new(new Hrot.Training.Hosting.AdjustableTrainingClock(),
@@ -92,7 +93,8 @@ namespace Hrot.SimHost.Tests
             _w.RegisterComponent<SimTransform>(); _w.RegisterManagedComponent<EditablePolyline>();
             SetTime(_now);
             _proc = new DeployProcessorSystem(_wire, _map, Server, election: null, nowMs: () => _wallMs,
-                spawner: (tkb, at, comps) => { int id = 200 + _spawnCalls.Count; _spawnCalls.Add((tkb, at, comps.ToArray(), id)); return id; }, rng: new Random(7),
+                spawner: (tkb, at, comps, pre) => { int id = pre != 0 ? pre : 200 + _spawnCalls.Count; _spawnCalls.Add((tkb, at, comps.ToArray(), id)); return id; }, rng: new Random(7),
+                allocateNetId: () => 900 + _allocated++,   // ⭐ CE-4737 — a linked device's id, before it is spawned
                 training: new TrainingGate(_training, station => station == StationA ? "lane-1" : station == StationB ? "lane-2" : null)
                 {
                     ValidateParams = (behavior, json) => Fdp.Toolkit.Behavior.BehaviorParamsValidation.Validate(Registry.Value, behavior, json),   // ⭐ CE-4735 — the production registry's strict check
@@ -280,8 +282,8 @@ namespace Hrot.SimHost.Tests
                 Trainee = "7f3c1e2a-5b0d-4c51-9e3e-1f2a4b6c8d90", CheckIn = "ci-0042",
                 Devices = new List<DeployDeviceWire>
                 {
-                    new() { TkbType = 650, Replica = "R-0417", ParamsJson = "{\"zeroM\":100}", Seat = -1, WeaponTkbType = 625 },   // ⭐ CE-3510 — the replica's weapon, appended
-                    new() { TkbType = 641, Replica = "", ParamsJson = "", Seat = 2 },
+                    new() { TkbType = 650, Replica = "R-0417", ParamsJson = "{\"zeroM\":100}", Seat = -1, WeaponTkbType = 625, LinkTo = 1, LinkTo2 = -1 },   // ⭐ CE-3510 — the replica's weapon, appended · ⭐ CE-4737 — and its link, appended
+                    new() { TkbType = 641, Replica = "", ParamsJson = "", Seat = 2, LinkTo = 0, LinkTo2 = 0 },
                 },
                 Cabin = "cabin-1", VehicleType = 512, VehicleSpawnNetId = 20500, VehicleSeat = "Gunner",
             };
@@ -298,6 +300,7 @@ namespace Hrot.SimHost.Tests
             Assert.Equal((641L, (sbyte)2), (got.Devices[1].TkbType, got.Devices[1].Seat));
             Assert.Equal((625L, 0L), (got.Devices[0].WeaponTkbType, got.Devices[1].WeaponTkbType));   // ⭐ CE-3510 (RW-3) — the appended weapon field crosses the wire
             Assert.True(string.IsNullOrEmpty(got.Devices[1].Replica));
+            Assert.Equal(((sbyte)1, (sbyte)-1, (sbyte)0, (sbyte)0), (got.Devices[0].LinkTo, got.Devices[0].LinkTo2, got.Devices[1].LinkTo, got.Devices[1].LinkTo2));   // ⭐ CE-4737 (LK-2) — the appended link fields cross the wire
             Assert.Equal(("cabin-1", 512L, 20500, "Gunner"), (got.Cabin, got.VehicleType, got.VehicleSpawnNetId, got.VehicleSeat));
 
             _wire.Status!.Write(new DeployStatusTopic
@@ -1042,6 +1045,39 @@ namespace Hrot.SimHost.Tests
             var answer = Answer(id);
             Assert.True(answer.Accepted, answer.Reason);
             Assert.Equal(new[] { _spawnCalls[1].NetId, _spawnCalls[2].NetId }, answer.DeviceNetIds);
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-4737 (training stations §23 LK-2) — a request whose devices NAME each other (<c>LinkTo</c> on both ends) is made in ONE batch with each end's
+        /// <c>DeviceLinks</c> already naming the OTHER's pre-allocated id (never a later edit): the rangefinder's Peer0 is the binoculars' id and the binoculars' is the
+        /// rangefinder's; a device with no link (−1) gets no <c>DeviceLinks</c>; a one-sided or unset name (a struct nobody filled reads 0) is no link. 🔴 Mutation: the DeviceLinks write dropped from the batch ⇒ red.
+        /// </summary>
+        [Fact]
+        public void ALinkedPairOfDevices_IsMadeWithItsLinksOnBothEnds_InTheOneBatch()
+        {
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(HrotEnvironment.CreateTkb());
+            RoleEntity(300, ForceId.Friend, TkbEntityTypes.Infantry_Rifleman, "Trainee", 0);
+            Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
+            string ci = CheckIn("CZ-1", "lane-1");
+            string id = Guid.NewGuid().ToString("N");
+            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = id, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
+                Devices = new List<DeployDeviceWire>
+                {
+                    new() { TkbType = TkbEntityTypes.Device_LaserRangefinder, Replica = "RF-V01", Seat = -1, LinkTo = 1, LinkTo2 = -1 },
+                    new() { TkbType = TkbEntityTypes.Device_Binoculars, Replica = "B-V01", Seat = -1, LinkTo = 0, LinkTo2 = -1 },
+                    new() { TkbType = TkbEntityTypes.Device_Binoculars, Replica = "B-V02", Seat = -1, LinkTo = -1, LinkTo2 = -1 },
+                    new() { TkbType = TkbEntityTypes.Device_Binoculars, Replica = "B-V03", Seat = -1, LinkTo = 0, LinkTo2 = -1 },   // names device 0, which does not name it back: ONE-SIDED
+                } });
+            PumpUntil(() => _spawnCalls.Count == 5, "the man and his four devices");
+            Fdp.Toolkit.Behavior.Devices.DeviceLinks? LinksOf(int call) => _spawnCalls[call].Components.OfType<Fdp.Toolkit.Behavior.Devices.DeviceLinks>().Cast<Fdp.Toolkit.Behavior.Devices.DeviceLinks?>().FirstOrDefault();
+            int rf = _spawnCalls[1].NetId, bin = _spawnCalls[2].NetId, loose = _spawnCalls[3].NetId;
+            Assert.All(new[] { rf, bin, loose }, n => Assert.True(n >= 900, "the devices' ids were pre-allocated by the server"));
+            Assert.Equal(bin, LinksOf(1)!.Value.Peer0.Ref.NetworkId);    // the rangefinder sends to the binoculars
+            Assert.Equal(rf, LinksOf(2)!.Value.Peer0.Ref.NetworkId);     // and the binoculars to the rangefinder, both from their creation
+            Assert.True(LinksOf(1)!.Value.Peer1.IsNone && LinksOf(2)!.Value.Peer1.IsNone);
+            Assert.Null(LinksOf(3));                                      // LinkTo −1: no DeviceLinks at all
+            Assert.Null(LinksOf(4));                                      // a one-sided name (also what an unset struct reads as) is no link
+            Assert.Null(LinksOf(0));                                      // the man
         }
 
         /// <summary>

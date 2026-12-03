@@ -22,6 +22,9 @@ namespace Hrot.Training.Station
         public Func<BehaviorRegistry?> Registry { get; init; } = () => null;
         /// <summary>⭐ The editor's option: a <see cref="TrainingHostSlot"/> so a verify run stands on a fresh host. Off (CGF) = one host for the node's life.</summary>
         public bool PerRunSlot { get; init; }
+        /// <summary>⭐ CE-4730 (stations §23 RS-3) — the device clock the replica feeds run on; the service's replica SIGHTINGS read it. Null = no replica input source on this host
+        /// (a CGF node: a station's hardware is heard where the station runs), so a non-virtual replica is refused there with that reason.</summary>
+        public Func<double>? DeviceClock { get; init; }
         /// <summary><c>HROT_TRAINING_HTTP_PORT</c> / <c>HROT_TRAINING_WEB_ROOT</c> / the source tree: the opt-in HTTP host (unset = nothing listens).</summary>
         public string? HttpPort { get; init; }
         public string? WebRoot { get; init; }
@@ -76,8 +79,8 @@ namespace Hrot.Training.Station
             if (_host is not null) return this;
             if (string.IsNullOrWhiteSpace(_o.NasRoot)) throw new InvalidOperationException("TrainingCompositionOptions.NasRoot is required");
             _host = TrainingHost.ForNas(_o.NasRoot, new TrainingServiceOptions { HostRole = _o.HostRole },
-                stations: TrainingEquipment.Read(System.IO.Path.Combine(_o.NasRoot, "training")));   // ⭐ CE-4730 — the installer's stations / replicas, the ONE reader
-            if (_o.PerRunSlot) Slot = new TrainingHostSlot(_host);
+                stations: TrainingEquipment.Read(System.IO.Path.Combine(_o.NasRoot, "training")), sightings: TrainingHostSlot.SightingsOver(_o.DeviceClock));   // ⭐ CE-4730 — the installer's stations / replicas, the ONE reader
+            if (_o.PerRunSlot) Slot = new TrainingHostSlot(_host, _o.DeviceClock);
             Http = TrainingHttpComposition.Start(() => CurrentHost, _o.HttpPort, _o.WebRoot, _o.RepoRoot);   // ⭐ CE-4761 (§38) — follows the slot's CURRENT host
             return this;
         }

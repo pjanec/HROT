@@ -1784,7 +1784,7 @@ namespace Hrot.Editor.Director
                 if (a.Episode is { } ep) { ApplyEpisode(a, ep, rel); return; }
                 if (a.Replica is { } rp)   // ⭐ FS-G6 — a fake replica's input, through a Replica-source encoder
                 {
-                    _replicas ??= new ReplicaFeeds(() => _w.InputWorld);   // ⭐ backend — the node's world, as the scripted stations' (⛔ the mirror: its bus has no device tick ⇒ never heard)
+                    _replicas ??= new ReplicaFeeds(() => _w.InputWorld, sightings: () => _w.Training?.Sightings);   // ⭐ CE-4730 RS-2 — and the run's training host hears what it feeds   // ⭐ backend — the node's world, as the scripted stations' (⛔ the mirror: its bus has no device tick ⇒ never heard)
                     if (_replicas.Apply(rp, rel) is { } why) ActionProblems.Add($"do at {rel:0.###} s: replica {rp.Id}: {why}");
                     if (a.Name != null) _book.Record(a.Name, rel);
                     return;
@@ -1907,7 +1907,8 @@ namespace Hrot.Editor.Director
             if (tr.Kind == "checkIn")
             {
                 var request = new Hrot.Training.Contracts.CheckInRequest(a.Name ?? Guid.NewGuid().ToString("N"), tr.Station, tr.MilitaryId, tr.Position, tr.Replicas.ToArray(),
-                    tr.Params is null ? null : System.Text.Json.JsonDocument.Parse(tr.Params.ToJsonString()).RootElement.Clone(), tr.Mode);
+                    tr.Params is null ? null : System.Text.Json.JsonDocument.Parse(tr.Params.ToJsonString()).RootElement.Clone(), tr.Mode,
+                    Links: tr.Links.Count > 0 ? tr.Links.ToArray() : null);   // ⭐ CE-4737 LK-1
                 var result = host.Service.CheckInAsync(request).GetAwaiter().GetResult();
                 if (a.Name != null) answers.CheckIns[a.Name] = result;
             }

@@ -32,4 +32,15 @@ public sealed record StationDef(string Id, bool Active, string Kind, PositionDef
 /// <summary>⭐ CE-4735 — <see cref="Params"/>: the replica's own device params (E-43 layer ②); a check-in's params for it override them key by key.</summary>
 /// <summary>⭐ ui (trainee §19a.3 RP-5) — <see cref="Name"/>: the replica's display name (the T1 picker row); null when the row has none.</summary>
 /// <summary>⭐ CE-3510 (training §22 RW-3) — <see cref="Weapon"/>: the carried weapon TKB type this replica stands for (0 = none); the station puts it in the deploy entry.</summary>
-public sealed record ReplicaDef(string Id, string Kind, long DeviceType, bool Active, JsonElement? Driver = null, JsonElement? Calibration = null, JsonElement? Params = null, long Weapon = 0, string? Name = null);
+public sealed record ReplicaDef(string Id, string Kind, long DeviceType, bool Active, JsonElement? Driver = null, JsonElement? Calibration = null, JsonElement? Params = null, long Weapon = 0, string? Name = null)
+{
+    /// <summary>⭐ CE-4730 (stations §23 RS-1, E-28) — true when this replica is physical: its <c>driver.type</c> is something other than <c>virtual</c>, so its station must HEAR it before a check-in may hold it.
+    /// A replica with no driver block has no hardware to hear (the files require one — <c>EquipmentCatalog.Validate</c>; an in-memory def may omit it).</summary>
+    public bool NeedsHearing => ReplicaDriver.TypeOf(Driver) is { } t && !string.Equals(t, "virtual", StringComparison.Ordinal);
+}
+
+/// <summary>⭐ CE-4730 — the one reader of a replica's <c>driver.type</c> (the file row and the service's def both ask it).</summary>
+public static class ReplicaDriver
+{
+    public static string? TypeOf(JsonElement? driver) => driver is { ValueKind: JsonValueKind.Object } d && d.TryGetProperty("type", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
+}

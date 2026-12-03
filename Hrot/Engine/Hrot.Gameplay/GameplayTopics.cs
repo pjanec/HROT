@@ -75,6 +75,11 @@ public partial struct DeployDeviceWire
     /// <summary>⭐ CE-3510 (training §22 RW-3 / RW-4, R-3122) — the WEAPON the replica stands for: a carried weapon-system TKB type the server makes in the man's
     /// HANDS (seat 1) in the same batch; 0 = a device with no weapon. ⚠ APPENDED to a DDS struct: every node ships together (§22.6 R-9).</summary>
     public long WeaponTkbType;
+    /// <summary>⭐ CE-4737 (training §23 LK-2) — LINKED from its first frame to the device at this index of the SAME request's <c>Devices</c> (−1 = none): the server writes
+    /// <c>DeviceLinks.Peer0</c> with that device's pre-allocated id, in the creation batch. ⚠ APPENDED to a DDS struct: every node ships together (§22.6 R-9). An unset (0) is index 0 — a station writes −1.</summary>
+    public sbyte LinkTo;
+    /// <summary>⭐ CE-4737 — a second link (<c>DeviceLinks.Peer1</c>); −1 = none. A device has two link slots.</summary>
+    public sbyte LinkTo2;
 }
 
 /// <summary>The server's answer to the station's last request. Readers filter by <see cref="RequestId"/>.</summary>

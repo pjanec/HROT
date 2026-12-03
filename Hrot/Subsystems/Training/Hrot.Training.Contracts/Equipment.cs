@@ -57,7 +57,7 @@ public sealed record ReplicaRow(
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] long? Weapon = null)
 {
     /// <summary>The driver's <c>type</c> (<c>virtual</c> = no hardware, E-19); null when the row has none.</summary>
-    [System.Text.Json.Serialization.JsonIgnore] public string? DriverType => Driver is { ValueKind: JsonValueKind.Object } d && d.TryGetProperty("type", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
+    [System.Text.Json.Serialization.JsonIgnore] public string? DriverType => ReplicaDriver.TypeOf(Driver);
 
     [System.Text.Json.Serialization.JsonIgnore] public bool IsVirtual => string.Equals(DriverType, "virtual", StringComparison.Ordinal);
 }
