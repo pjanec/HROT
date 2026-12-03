@@ -25,7 +25,7 @@ public sealed class CgfTraining : IDisposable
     /// <param name="registry">The node's behaviour registry (a device's params are checked strictly against its behaviour) — read per request, it is built later.</param>
     public static CgfTraining Compose(string nasRoot, int nodeId, Func<string?> nodeName, Func<BehaviorRegistry?> registry, string? httpPortEnv, string? webRootEnv, string? repoRoot)
     {
-        var host = TrainingHost.ForNas(nasRoot, new TrainingServiceOptions { HostRole = "cgf" }, stations: TrainingEquipment.Read(System.IO.Path.Combine(nasRoot, "training")));   // ⭐ CE-4730 — the installer's stations / replicas, the ONE reader
+        var host = TrainingHost.ForNas(nasRoot, new TrainingServiceOptions { HostRole = "cgf" }, stations: TrainingEquipment.Read(System.IO.Path.Combine(nasRoot, "training")));   // ⭐ CE-4730 — the installer's stations / replicas, the ONE reader. ⭐ §23 RS-3: no `sightings` — a CGF node has no replica input source (a station's hardware is heard where the station runs), so a non-virtual replica is refused there with that reason
         var gate = new TrainingGate(() => host.Service,
             id => (host.Equipment as FileStationCatalog)?.Files.StationIdOf(id, node => node == nodeId ? nodeName() : null))
         {

@@ -1114,7 +1114,7 @@ public sealed class ScenarioChecksTests
                      {"at": 1, "training": {"reportReplica": {"checkIn": "ci"}}}] }
             """, out var bad);
         Assert.Contains(bad, p => p.Contains("replica.id is the replica's id", StringComparison.Ordinal));
-        Assert.Contains(bad, p => p.Contains("replica needs press, axis or drop", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("replica needs press, axis, drop or heartbeat", StringComparison.Ordinal));
         Assert.Contains(bad, p => p.Contains("replica.axis 'Throttle': the value is -1…1", StringComparison.Ordinal));
         Assert.Contains(bad, p => p.Contains("replica.for is seconds (> 0) and goes with axis", StringComparison.Ordinal));
         Assert.Contains(bad, p => p.Contains("replica.drop is true or false", StringComparison.Ordinal));
@@ -1208,6 +1208,89 @@ public sealed class ScenarioChecksTests
         Assert.Contains(bad, p => p.Contains("deploy.leave stands with station only", StringComparison.Ordinal));
         Assert.Contains(bad, p => p.Contains("stationLost is the station number", StringComparison.Ordinal));
         Assert.Contains(bad, p => p.Contains("unknown key 'oops' beside stationLost", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// ⭐ CE-4730 (stations §23 RS-2, grammar §14 FR-5) — <c>replica: {id, heartbeat: true}</c> parses (a feed with no device yet: the station hears the replica at check-in);
+    /// <c>heartbeat</c> goes alone (a press or an axis needs a device) and is only <c>true</c>. 🔴 Red-proof: <c>heartbeat</c> dropped from the key list ⇒ "unknown key" ⇒ red.
+    /// </summary>
+    [Fact]
+    public void ReplicaRow_Heartbeat_Parses()
+    {
+        var c = Parse("""{ "runFor": 5, "do": [{"at": 1, "replica": {"id": "RF-H01", "heartbeat": true}}], "expect": [{"name": "l", "on": "training", "path": "replica(R-1).lost", "value": true}] }""", out var ok);
+        Assert.Empty(ok);
+        Assert.True(c.Do[0].Replica!.Heartbeat); Assert.Equal("RF-H01", c.Do[0].Replica!.Id);
+        Assert.Empty(c.Names());
+        Parse("""
+            { "runFor": 3,
+              "do": [{"at": 1, "replica": {"id": "R", "heartbeat": false}},
+                     {"at": 1, "replica": {"id": "R", "heartbeat": true, "press": "T"}}] }
+            """, out var bad);
+        Assert.Contains(bad, p => p.Contains("replica.heartbeat is true", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("replica.heartbeat goes alone", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// ⭐ CE-4737 (stations §23 LK-1, grammar §13 TG-1) — <c>checkIn.links: [[a, b], …]</c> parses into <c>TrainingAction.Links</c> (pairs of replica ids); anything that is not a list
+    /// of pairs of strings is named. (The service checks the pairs against the request's replicas.) 🔴 Red-proof: <c>links</c> dropped from the key list ⇒ "unknown key" ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CheckInLinks_Parse()
+    {
+        var c = Parse("""
+            { "runFor": 5,
+              "do": [{"name": "ci", "at": 1, "training": {"checkIn": {"station": "lane-3", "trainee": {"militaryId": "DEV-001"}, "replicas": ["RF-V01", "B-V01"], "links": [["RF-V01", "B-V01"]]}}},
+                     {"name": "plain", "at": 2, "training": {"checkIn": {"station": "lane-3", "trainee": {"militaryId": "DEV-001"}, "replicas": ["B-V01"]}}}], "expect": [{"name": "l", "on": "training", "path": "replica(R-1).lost", "value": true}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        Assert.Equal(new[] { "RF-V01", "B-V01" }, Assert.Single(c.Do[0].Training!.Links));
+        Assert.Empty(c.Do[1].Training!.Links);
+        Parse("""
+            { "runFor": 3,
+              "do": [{"name": "a", "at": 1, "training": {"checkIn": {"station": "s", "trainee": {"militaryId": "D"}, "replicas": ["A", "B"], "links": [["A"]]}}},
+                     {"name": "b", "at": 1, "training": {"checkIn": {"station": "s", "trainee": {"militaryId": "D"}, "replicas": ["A", "B"], "links": "A-B"}}},
+                     {"name": "c", "at": 1, "training": {"checkIn": {"station": "s", "trainee": {"militaryId": "D"}, "replicas": ["A", "B"], "links": [["A", 2]]}}}] }
+            """, out var bad);
+        Assert.Equal(3, bad.Count(p => p.Contains("checkIn.links is a list of PAIRS of replica ids", StringComparison.Ordinal)));
+    }
+
+    /// <summary>
+    /// ⭐⭐ CE-4730 (stations §23 RS-3 — the silent-default rule: the host that HAS the sightings must PASS them) — asserted on the CONSTRUCTED object: the slot built over the device clock
+    /// hands every run's FRESH host its own <c>ReplicaSightings</c> (a run starts having heard nothing), and the service that host built asks THEM: a hardware replica is refused
+    /// <c>ReplicaNotSeen</c> until the run's sightings hear it, then accepted; the editor's own host carries sightings too. 🔴 Red-proof: <c>BeginRun</c> not passing <c>sightings:</c> ⇒
+    /// the second check-in is still refused ("no replica sighting source") ⇒ red.
+    /// </summary>
+    [Fact]
+    public void TrainingHostSlot_PassesItsSightings_ToTheRunsService()
+    {
+        string nas = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hrot-sight-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            double now = 50;
+            var own = Hrot.Training.Hosting.TrainingHost.ForNas(nas, sightings: Hrot.Editor.Director.TrainingHostSlot.SightingsOver(() => now));
+            Assert.NotNull(own.Sightings);
+            Assert.True(own.Store.PutAreas(new Hrot.Training.Contracts.AreasRecord { Areas = new[] { new Hrot.Training.Contracts.AreaRecord { Id = "navigation", Name = "Nav" } } }).Ok);
+            Assert.True(own.Store.PutTrainee(new Hrot.Training.Contracts.TraineeRecord { Key = "dev-trainee-1", MilitaryId = "DEV-001", Dev = true, Unit = "dev" }, 0).Ok);
+            var slot = new Hrot.Editor.Director.TrainingHostSlot(own, () => now);
+            var run = slot.BeginRun();
+            Assert.NotNull(run.Sightings); Assert.NotSame(own.Sightings, run.Sightings);   // fresh per run
+            run.Stations.Add(new Hrot.Training.Contracts.StationDef("lane-3", true, "lane", Array.Empty<Hrot.Training.Contracts.PositionDef>()));
+            run.Stations.Add(new Hrot.Training.Contracts.ReplicaDef("RF-H01", "rangefinder", 640, true, Driver: System.Text.Json.JsonDocument.Parse("""{"type":"replica-usb-hid"}""").RootElement.Clone()));
+            Hrot.Training.Contracts.CheckInRequest Req(string id) => new(id, "lane-3", "DEV-001", null, new[] { "RF-H01" }, null, Hrot.Training.Contracts.CheckInMode.SelfTraining);
+            var refused = run.Service.CheckInAsync(Req("a")).Result;
+            Assert.Equal(Hrot.Training.Contracts.RefusalCode.ReplicaNotSeen, refused.Refusal!.Code);
+            Assert.Contains("nothing has been heard", refused.Refusal.Message);        // a sighting source exists; it just heard nothing
+            run.Sightings!.Heard("RF-H01", now);
+            var ok = run.Service.CheckInAsync(Req("b")).Result;
+            Assert.True(ok.Ok, ok.Refusal?.Message);
+            slot.EndRun();
+
+            var bareOwn = Hrot.Training.Hosting.TrainingHost.ForNas(nas + "-bare");
+            Assert.True(bareOwn.Store.PutAreas(new Hrot.Training.Contracts.AreasRecord { Areas = new[] { new Hrot.Training.Contracts.AreaRecord { Id = "navigation", Name = "Nav" } } }).Ok);
+            var bare = new Hrot.Editor.Director.TrainingHostSlot(bareOwn);   // a slot with no device clock: no sighting source (rails)
+            Assert.Null(bare.BeginRun().Sightings);
+        }
+        finally { foreach (var d in new[] { nas, nas + "-bare" }) { try { System.IO.Directory.Delete(d, true); } catch (System.IO.IOException) { } } }
     }
 
     [Fact]

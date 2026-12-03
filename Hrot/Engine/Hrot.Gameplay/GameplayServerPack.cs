@@ -52,8 +52,8 @@ public sealed class GameplayServerPack : INodeCapability
     /// </summary>
     public void Compose(CycloneDDS.Runtime.DdsParticipant? participant, Fdp.Toolkit.Replication.Services.NetworkEntityMap entityMap, int nodeId,
                         DeployServerElection? election, List<Fdp.ModuleHost.Abstractions.IEcsModuleSystem> input,
-                        DeployProcessorSystem.RoleSpawner? spawner = null, Random? rng = null)
-        => Compose(new GameplayWire(participant), entityMap, nodeId, election, input, spawner, rng);
+                        DeployProcessorSystem.RoleSpawner? spawner = null, Random? rng = null, DeployProcessorSystem.NetIdAllocator? allocateNetId = null)
+        => Compose(new GameplayWire(participant), entityMap, nodeId, election, input, spawner, rng, allocateNetId);
 
     /// <summary>
     /// ⭐ CE-11027 S12-4 — the SAME composition over any <see cref="IGameplayWire"/> (the editor passes its hub's server end): ONE body, two entry points.
@@ -61,11 +61,11 @@ public sealed class GameplayServerPack : INodeCapability
     /// </summary>
     public void Compose(IGameplayWire wire, Fdp.Toolkit.Replication.Services.NetworkEntityMap entityMap, int nodeId,
                         DeployServerElection? election, List<Fdp.ModuleHost.Abstractions.IEcsModuleSystem> input,
-                        DeployProcessorSystem.RoleSpawner? spawner = null, Random? rng = null)
+                        DeployProcessorSystem.RoleSpawner? spawner = null, Random? rng = null, DeployProcessorSystem.NetIdAllocator? allocateNetId = null)
     {
         if (WireEnd is not null) throw new InvalidOperationException("GameplayServerPack is composed once per node.");
         WireEnd = wire ?? throw new ArgumentNullException(nameof(wire));
-        Processor = new DeployProcessorSystem(wire, entityMap, nodeId, election, spawner: spawner, rng: rng, training: _training);   // ⭐ CE-4732 — the host's training gate
+        Processor = new DeployProcessorSystem(wire, entityMap, nodeId, election, spawner: spawner, rng: rng, training: _training, allocateNetId: allocateNetId);   // ⭐ CE-4732 — the host's training gate
         input.Add(Processor);
         input.Add(new ServerPlayerSlotReaderSystem(wire));
     }
@@ -78,19 +78,23 @@ public sealed class GameplayServerPack : INodeCapability
         // ⚠ A null context is the SHAPE probe several host rails make; every production host passes its context (TrafficPack's rule).
         if (context is null) return;
         // ⭐ CE-11027 S12-4 — a local pack (the editor) serves over the node's ONE hub, found by its world: the gateway's seats reach the same hub through LocalGameplayHub.Of.
-        if (_local) Compose(LocalGameplayHub.Of(context.World).ServerEnd(), context.EntityMap, context.NodeId.Value, _election?.Invoke(context), input, SpawnerOf(_creation));
-        else Compose(context.Participant, context.EntityMap, context.NodeId.Value, _election?.Invoke(context), input, SpawnerOf(_creation));
+        if (_local) Compose(LocalGameplayHub.Of(context.World).ServerEnd(), context.EntityMap, context.NodeId.Value, _election?.Invoke(context), input, SpawnerOf(_creation), allocateNetId: AllocatorOf(_creation));
+        else Compose(context.Participant, context.EntityMap, context.NodeId.Value, _election?.Invoke(context), input, SpawnerOf(_creation), allocateNetId: AllocatorOf(_creation));
     }
+
+    /// <summary>⭐ CE-4737 — the node's network-id allocator over the creation pack (0 until the pack is there): what a LINKED device's peer is named by before it is spawned.</summary>
+    public static DeployProcessorSystem.NetIdAllocator? AllocatorOf(Func<Hrot.Common.EntityCreation.EntityCreation?>? creation)
+        => creation is null ? null : () => creation()?.AllocateNetworkId() ?? 0;
 
     /// <summary>The spawner over the node's creation pack: one man, owned by THIS node (the Brain that runs the server), his network id
     /// PRE-ALLOCATED so the server knows him from the start (⭐ CE-4266 — the load phase's and traffic's way; nothing about the request stays on
     /// him); 0 when the pack is not there (yet).</summary>
     public static DeployProcessorSystem.RoleSpawner? SpawnerOf(Func<Hrot.Common.EntityCreation.EntityCreation?>? creation)
-        => creation is null ? null : (tkb, at, comps) =>
+        => creation is null ? null : (tkb, at, comps, preAllocated) =>
         {
             var c = creation();
             if (c is null) return 0;
-            int netId = c.AllocateNetworkId();
+            int netId = preAllocated != 0 ? preAllocated : c.AllocateNetworkId();   // ⭐ CE-4737 — a linked device's id was allocated by the server, so its peer could name it
             var components = new List<object>(comps.Count + 1);
             for (int i = 0; i < comps.Count; i++) components.Add(comps[i]);
             components.Add(at);

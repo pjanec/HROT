@@ -1920,8 +1920,11 @@ namespace Hrot.Editor
                 // ⭐ CE-4722 (DESIGN_Training_Data_And_Rules §24 ED-1) — the editor OWNS one embedded training service. Built HERE, after the host start's content seed
                 //   (SubsystemOrchestrator.Initialize / EditorStrideSubsystem seed the NAS before this Initialize), over the NAS the seed filled. The debug API below
                 //   and the coming station flow (CE-4726) share it. ⛔ Not in StrideNodeShell: a player node has no owner (it reaches the service remotely, CE-4752).
+                // ⭐ CE-4730 (stations §23 RS-3) — the device clock the replica feeds run on (the input world's), what the service's sightings read; the slot hands the same to every run's fresh host
+                Func<double> deviceClock = () => _debugApiService?.InputWorld is { } iw ? Fdp.Toolkit.Behavior.Devices.DeviceClock.Of(iw).Now : 0d;
                 _trainingSlot = new Hrot.Editor.Director.TrainingHostSlot(Hrot.Training.Hosting.TrainingHost.ForNas(Fdp.Toolkit.Orchestration.ContentLayout.NasRoot,
-                    stations: Hrot.Training.Http.TrainingEquipment.Read(System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.NasRoot, "training"))));   // ⭐ CE-4730 — the installer's stations / replicas
+                    stations: Hrot.Training.Http.TrainingEquipment.Read(System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.NasRoot, "training")),   // ⭐ CE-4730 — the installer's stations / replicas
+                    sightings: Hrot.Editor.Director.TrainingHostSlot.SightingsOver(deviceClock)), deviceClock);
                 // ⭐ CE-4761 (§38) — HROT_TRAINING_HTTP_PORT starts ONE training HTTP host (REST + the web app) over a forwarder that follows the slot's CURRENT host; unset = nothing listens.
                 _trainingHttp = Hrot.Training.Http.TrainingHttpComposition.Start(() => _trainingSlot?.Current, EnvVars.Read(EnvVars.HrotTrainingHttpPort), EnvVars.Read(EnvVars.HrotTrainingWebRoot),
                     Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree());

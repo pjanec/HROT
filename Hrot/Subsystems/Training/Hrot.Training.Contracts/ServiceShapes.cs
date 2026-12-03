@@ -59,9 +59,11 @@ public sealed record ProgressHistory(Dictionary<string, SeriesPoint[]> Skills, D
 
 public enum CheckInMode { SelfTraining, InstructorLed }
 
-/// <summary>§10.1 / §10.3 / §18.1. <c>Trainee</c> is the military id; <c>Pin</c> only from the station's own screen (checked, never stored or echoed).</summary>
+/// <summary>§10.1 / §10.3 / §18.1. <c>Trainee</c> is the military id; <c>Pin</c> only from the station's own screen (checked, never stored or echoed).
+/// ⭐ CE-4737 (stations §23 LK-1) — <see cref="Links"/>: pairs of replica ids of THIS request's <c>Replicas</c> whose devices are linked from their first frame (null = none).</summary>
 public sealed record CheckInRequest(string RequestId, string Station, string Trainee, string? Position, string[] Replicas, JsonElement? Params,
-                                    CheckInMode Mode, string? Pin = null, string? Spawn = null, string? Role = null);
+                                    CheckInMode Mode, string? Pin = null, string? Spawn = null, string? Role = null,
+                                    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string[][]? Links = null);
 
 /// <summary>"seen": the station's tracker sees the replica; a virtual one is always seen (E-28).</summary>
 /// <summary>⭐ CE-3510 (training §22 RW-3) — <see cref="Weapon"/>: the carried weapon TKB type the replica stands for (null = none) — the station's deploy entry carries it.</summary>
@@ -73,7 +75,8 @@ public sealed record PositionInfo(string Name, long SeatStation, string VehicleS
 
 /// <summary>The answer to a check-in, to <c>WaitCheckInAsync</c> (§10.4) and to the server's <c>ValidateCheckInAsync</c>. State: "ready" | "queued".</summary>
 public sealed record CheckInInfo(string RequestId, string CheckIn, string SessionId, string Station, TraineeInfo Trainee, ReplicaInfo[] Replicas,
-                                 PositionInfo? Position, CheckInMode Mode, string State, DateTime CheckedInUtc);
+                                 PositionInfo? Position, CheckInMode Mode, string State, DateTime CheckedInUtc,
+                                 [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string[][]? Links = null);
 
 /// <summary>The attempt a check-out closed (E-29): only when he left a running scope.</summary>
 public sealed record ClosedAttempt(string Id, Outcome Outcome, string Reason);

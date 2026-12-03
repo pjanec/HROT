@@ -127,6 +127,24 @@
       "version": 1,
       "params": null,
       "weapon": 625
+    },
+    {
+      "id": "RF-H01",
+      "name": "Rangefinder (hardware, dev bench)",
+      "kind": "rangefinder",
+      "deviceType": 640,
+      "active": true,
+      "tracker": {
+        "id": "T-RF01",
+        "hub": "vive-lighthouse"
+      },
+      "calibration": null,
+      "driver": {
+        "type": "replica-usb-hid"
+      },
+      "maintenance": null,
+      "version": 1,
+      "params": null
     }
   ]
 }

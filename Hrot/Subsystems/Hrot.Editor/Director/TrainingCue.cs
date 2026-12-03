@@ -309,7 +309,16 @@ namespace Hrot.Editor.Director
         private TrainingHost? _run;
         private string? _temp;
 
-        public TrainingHostSlot(TrainingHost own) => _own = own ?? throw new ArgumentNullException(nameof(own));
+        private readonly Func<double>? _deviceClock;
+
+        /// <param name="own">The editor's own host.</param>
+        /// <param name="deviceClock">⭐ CE-4730 (stations §23 RS-3) — the device clock the replica feeds run on (the input world's <c>DeviceClock</c>): each run's FRESH host gets its own
+        /// <see cref="ReplicaSightings"/> over it, so a run starts having heard nothing and a verify run's "seen" is reproducible. Null = no sighting source (rails).</param>
+        public TrainingHostSlot(TrainingHost own, Func<double>? deviceClock = null) { _own = own ?? throw new ArgumentNullException(nameof(own)); _deviceClock = deviceClock; }
+
+        /// <summary>⭐ CE-4730 RS-2 — the sightings a host built over <paramref name="deviceClock"/> carries: heard within <c>DeviceInputMerge.SignalSeconds</c> (null clock ⇒ none).</summary>
+        public static ReplicaSightings? SightingsOver(Func<double>? deviceClock)
+            => deviceClock is null ? null : new ReplicaSightings(deviceClock, Fdp.Toolkit.Behavior.Devices.DeviceInputMerge.SignalSeconds);
 
         /// <summary>The host in use: the run's while a verify run lasts, else the editor's own.</summary>
         public TrainingHost Current => _run ?? _own;
@@ -323,7 +332,7 @@ namespace Hrot.Editor.Director
             _temp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hrot-training-run-" + Guid.NewGuid().ToString("N"));
             System.IO.Directory.CreateDirectory(System.IO.Path.Combine(_temp, "training"));
             ContentSeed.SeedTrainingTree(System.IO.Path.Combine(_own.NasRoot, "training"), System.IO.Path.Combine(_temp, "training"));
-            _run = TrainingHost.ForNas(_temp, stations: Hrot.Training.Http.TrainingEquipment.Read(System.IO.Path.Combine(_temp, "training")), contentRoot: _own.NasRoot);   // ⭐ CE-4730 — the run's copy of the stations / replicas
+            _run = TrainingHost.ForNas(_temp, stations: Hrot.Training.Http.TrainingEquipment.Read(System.IO.Path.Combine(_temp, "training")), contentRoot: _own.NasRoot, sightings: SightingsOver(_deviceClock));   // ⭐ CE-4730 — the run's copy of the stations / replicas; ⭐ RS-3 — and what its station side has heard
             _run.Clock.Freeze(RunStartUtc);
             _run.Ids.Sequence();   // ⭐ CE-4791 — and its ids in order: a check-in id is in the recorded TraineeOf, so two identical runs must mint the same
             return _run;

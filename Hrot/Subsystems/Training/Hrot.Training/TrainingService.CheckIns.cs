@@ -124,6 +124,9 @@ public sealed partial class TrainingService
         // ⭐ CE-4735 (E-43 layer ③, user 2026-11-30 "per concrete device") — the check-in's params are keyed by REPLICA id (a cabin's by POSITION, E-56): never one blob for every device
         if (DeviceParamsLayers.ShapeProblem(r.Params, r.Replicas, position?.Name) is { } paramsWhy) return No<CheckInInfo>(RefusalCode.InvalidInput, paramsWhy);
 
+        // ⭐ CE-4737 (stations §23 LK-1) — the links this check-in declares: pairs of its OWN replicas
+        if (LinksProblem(r.Links, r.Replicas) is { } linksWhy) return No<CheckInInfo>(RefusalCode.InvalidInput, linksWhy);
+
         // replicas: all checked before one is held (a refusal holds nothing)
         var infos = new List<ReplicaInfo>();
         foreach (string id in r.Replicas ?? Array.Empty<string>())
@@ -134,6 +137,12 @@ public sealed partial class TrainingService
             var holder = _checkIns.FirstOrDefault(c => Live(c) && c.Info.Replicas.Any(x => x.Id == id));
             if (holder is not null)
                 return No<CheckInInfo>(RefusalCode.ReplicaBusy, $"{rep.Kind} replica {id} is held by {holder.TraineeName} at {holder.Info.Station} since {holder.Info.CheckedInUtc.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)}.");
+            // ⭐ CE-4730 (stations §23 RS-1 / RS-3, E-28) — a virtual replica is always seen; any other must have been heard by the station
+            if (rep.NeedsHearing)
+            {
+                if (_sightings is null) return No<CheckInInfo>(RefusalCode.ReplicaNotSeen, $"{rep.Kind} replica {id} is not seen: this host has no replica sighting source.");
+                if (!_sightings.Seen(r.Station, id)) return No<CheckInInfo>(RefusalCode.ReplicaNotSeen, $"{rep.Kind} replica {id} is not seen at {r.Station}: nothing has been heard from it.");
+            }
             infos.Add(new ReplicaInfo(id, rep.Kind, rep.DeviceType, rep.Driver, rep.Calibration, DeviceParamsLayers.ForReplica(rep.Params, r.Params, id), true, Weapon: rep.Weapon > 0 ? rep.Weapon : null));   // ⭐ CE-3510 — and the weapon it stands for   // ⭐ CE-4735 — the replica's own ← the check-in's for it
         }
 
@@ -144,9 +153,30 @@ public sealed partial class TrainingService
         _sessions[session.Token] = session;
         string ci = Id("ci-");
         session.CheckInId = ci;
-        var info = new CheckInInfo(r.RequestId, ci, session.Token, r.Station, InfoOf(t!), infos.ToArray(), position, r.Mode, "ready", now);
+        var info = new CheckInInfo(r.RequestId, ci, session.Token, r.Station, InfoOf(t!), infos.ToArray(), position, r.Mode, "ready", now, r.Links is { Length: > 0 } ? r.Links : null);
         _checkIns.Add(new CheckInRec { Seq = ++_checkInSeq, Info = info, Phase = CheckInPhase.Open, TraineeKey = t!.Key, TraineeName = info.Trainee.DisplayName, SessionToken = session.Token });
         return Result<CheckInInfo>.Success(info);
+    }
+
+    /// <summary>⭐ CE-4737 LK-1 / LK-3 — null when <paramref name="links"/> are pairs of two DIFFERENT replicas of <paramref name="replicas"/> (this request's), no pair twice, each replica in at most two; else the sentence naming the pair.</summary>
+    private static string? LinksProblem(string[][]? links, string[]? replicas)
+    {
+        if (links is null || links.Length == 0) return null;
+        var own = new HashSet<string>(replicas ?? Array.Empty<string>(), StringComparer.Ordinal);
+        var count = new Dictionary<string, int>(StringComparer.Ordinal);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var link in links)
+        {
+            if (link is not { Length: 2 }) return $"links: a link is a PAIR of replica ids, not [{string.Join(", ", link ?? Array.Empty<string>())}].";
+            string a = link[0], b = link[1], pair = $"[{a}, {b}]";
+            if (string.Equals(a, b, StringComparison.Ordinal)) return $"links: {pair} links a replica to itself.";
+            if (!own.Contains(a) || !own.Contains(b)) return $"links: {pair} names a replica that is not in this check-in's replicas.";
+            if (!seen.Add(string.CompareOrdinal(a, b) < 0 ? a + "\0" + b : b + "\0" + a)) return $"links: {pair} is declared twice.";
+            foreach (var id in link)
+                if (count.TryGetValue(id, out int n) && n >= 2) return $"links: {pair} would give {id} a third link (a device has two link slots).";
+                else count[id] = n + 1;
+        }
+        return null;
     }
 
     private bool PositionHeld(string station, string position) =>

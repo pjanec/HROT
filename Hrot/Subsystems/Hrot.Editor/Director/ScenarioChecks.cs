@@ -222,6 +222,8 @@ namespace Hrot.Editor.Director
         public string MilitaryId { get; init; } = "";
         public string? Position { get; init; }
         public IReadOnlyList<string> Replicas { get; init; } = Array.Empty<string>();
+        /// <summary>⭐ CE-4737 (stations §23 LK-1) — <c>checkIn.links</c>: pairs of this check-in's replica ids whose devices are linked from their first frame.</summary>
+        public IReadOnlyList<string[]> Links { get; init; } = Array.Empty<string[]>();
         public JsonObject? Params { get; init; }
         public Hrot.Training.Contracts.CheckInMode Mode { get; init; } = Hrot.Training.Contracts.CheckInMode.SelfTraining;
         /// <summary><c>checkOut</c>: the NAME of the checkIn row to check out.</summary>
@@ -284,6 +286,8 @@ namespace Hrot.Editor.Director
         public double For { get; init; }
         /// <summary>true: the feed goes silent (no frame at all); false: it resumes; null: unchanged.</summary>
         public bool? Drop { get; init; }
+        /// <summary>⭐ CE-4730 (stations §23 RS-2) — <c>heartbeat: true</c>: the replica feeds BEFORE any device exists (the station hears it, so a check-in sees it); the feed then flushes every run frame, as a live replica's adapter would.</summary>
+        public bool Heartbeat { get; init; }
     }
 
     /// <summary>⭐ A change the check makes to the world at <see cref="At"/> (the old live checks' hand edits — wound a man, set an attribute).</summary>
@@ -722,11 +726,11 @@ namespace Hrot.Editor.Director
             catch (FormatException ex) { problems.Add($"{where}: {ex.Message}"); return null; }
         }
 
-        /// <summary>⭐ FS-G6 FR-1 — <c>replica: {id, press?, axis?: {"Throttle": 0.6}, for?, drop?}</c>.</summary>
+        /// <summary>⭐ FS-G6 FR-1 — <c>replica: {id, press?, axis?: {"Throttle": 0.6}, for?, drop?, heartbeat?}</c> (⭐ CE-4730: <c>heartbeat: true</c> feeds before a device exists).</summary>
         private static ReplicaAction? ReplicaActionOf(JsonNode node, string where, List<string> problems)
         {
-            if (node is not JsonObject ro) { problems.Add($"{where}: replica is {{id, press | axis | drop, for}}"); return null; }
-            foreach (var (k, _) in ro) if (k is not ("id" or "press" or "axis" or "for" or "drop")) problems.Add($"{where}: replica: unknown key '{k}'");
+            if (node is not JsonObject ro) { problems.Add($"{where}: replica is {{id, press | axis | drop | heartbeat, for}}"); return null; }
+            foreach (var (k, _) in ro) if (k is not ("id" or "press" or "axis" or "for" or "drop" or "heartbeat")) problems.Add($"{where}: replica: unknown key '{k}'");
             string? id = ro["id"] is JsonValue iv && iv.TryGetValue<string>(out var ids) && ids.Length > 0 ? ids : null;
             if (id is null) problems.Add($"{where}: replica.id is the replica's id (R-0417)");
             var press = new List<string>();
@@ -753,9 +757,15 @@ namespace Hrot.Editor.Director
             {
                 if (dn is JsonValue dv && dv.TryGetValue<bool>(out var d)) drop = d; else problems.Add($"{where}: replica.drop is true or false");
             }
-            if (press.Count == 0 && axes.Count == 0 && drop is null) problems.Add($"{where}: replica needs press, axis or drop");
+            bool heartbeat = false;
+            if (ro["heartbeat"] is { } hn)
+            {
+                if (hn is JsonValue hv && hv.TryGetValue<bool>(out var h) && h) heartbeat = true; else problems.Add($"{where}: replica.heartbeat is true (the feed starts before any device exists)");
+                if (press.Count > 0 || axes.Count > 0) problems.Add($"{where}: replica.heartbeat goes alone (a press or an axis needs the device a check-in makes)");
+            }
+            if (press.Count == 0 && axes.Count == 0 && drop is null && !heartbeat) problems.Add($"{where}: replica needs press, axis, drop or heartbeat");
             if (id is null) return null;
-            return new ReplicaAction { Id = id, Press = press, Axes = axes, For = forS, Drop = drop };
+            return new ReplicaAction { Id = id, Press = press, Axes = axes, For = forS, Drop = drop, Heartbeat = heartbeat };
         }
 
         private static readonly string[] FlowVerbs = { "start", "back", "giveUp", "closeDebrief", "logOut" };
@@ -800,7 +810,7 @@ namespace Hrot.Editor.Director
                 if (a["name"]?.ToString() is not { Length: > 0 }) problems.Add($"{where}: a checkIn row needs a name (its answer is kept under it; checkOut and the training cue name it)");
                 if (ci is not JsonObject co) { problems.Add($"{where}: checkIn is {{station, trainee: {{militaryId}}, position?, replicas?, params?, mode?}}"); return null; }
                 foreach (var (k, _) in co)
-                    if (k is not ("station" or "trainee" or "position" or "replicas" or "params" or "mode")) problems.Add($"{where}: checkIn: unknown key '{k}'");
+                    if (k is not ("station" or "trainee" or "position" or "replicas" or "links" or "params" or "mode")) problems.Add($"{where}: checkIn: unknown key '{k}'");
                 string? station = co["station"] is JsonValue sv && sv.TryGetValue<string>(out var ss) && ss.Length > 0 ? ss : null;
                 if (station is null) problems.Add($"{where}: checkIn.station is the station's id (a string)");
                 string? mid = co["trainee"] is JsonObject to && to["militaryId"] is JsonValue mv && mv.TryGetValue<string>(out var ms) && ms.Length > 0 ? ms : null;
@@ -835,6 +845,18 @@ namespace Hrot.Editor.Director
                         }
                     else problems.Add($"{where}: checkIn.replicas is a list of replica ids or {{id, params}} entries");
                 }
+                // ⭐ CE-4737 (stations §23 LK-1) — `links`: [[a, b], …], each a PAIR of ids from this check-in's `replicas` (the service checks the rest and names the pair)
+                var links = new List<string[]>();
+                if (co["links"] is { } ln)
+                {
+                    if (ln is JsonArray la)
+                        foreach (var x in la)
+                        {
+                            if (x is JsonArray pa && pa.Count == 2 && pa.All(y => y is JsonValue v && v.TryGetValue<string>(out var t) && t.Length > 0)) links.Add(new[] { pa[0]!.GetValue<string>(), pa[1]!.GetValue<string>() });
+                            else problems.Add($"{where}: checkIn.links is a list of PAIRS of replica ids: [[\"RF-V01\", \"B-V01\"]]");
+                        }
+                    else problems.Add($"{where}: checkIn.links is a list of PAIRS of replica ids: [[\"RF-V01\", \"B-V01\"]]");
+                }
                 var mode = Hrot.Training.Contracts.CheckInMode.SelfTraining;
                 if (co["mode"] is { } mn)
                 {
@@ -842,7 +864,7 @@ namespace Hrot.Editor.Director
                     else problems.Add($"{where}: checkIn.mode is selfTraining or instructorLed");
                 }
                 if (station is null || mid is null) return null;
-                return new TrainingAction { Kind = "checkIn", Station = station, MilitaryId = mid, Position = position, Replicas = replicas, Params = keyed, Mode = mode };
+                return new TrainingAction { Kind = "checkIn", Station = station, MilitaryId = mid, Position = position, Replicas = replicas, Links = links, Params = keyed, Mode = mode };
             }
             if (t["checkOut"] is { } cn)
             {

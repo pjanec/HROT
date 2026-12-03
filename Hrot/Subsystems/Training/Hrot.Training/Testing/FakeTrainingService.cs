@@ -202,7 +202,7 @@ public sealed class FakeTrainingService : ITrainingService, IInstructorService
         string ci = N(++_ci, "ci-"), session = N(++_s, "s-");
         _sessions[session] = t;
         var pos = r.Position is null ? null : new PositionInfo(r.Position, 0, r.Position, "", true);
-        var info = new CheckInInfo(r.RequestId, ci, session, r.Station, Info(t), infos.ToArray(), pos, r.Mode, "ready", _clock.UtcNow);
+        var info = new CheckInInfo(r.RequestId, ci, session, r.Station, Info(t), infos.ToArray(), pos, r.Mode, "ready", _clock.UtcNow, r.Links is { Length: > 0 } ? r.Links : null);
         _checkIns.Add(new OpenCheckIn { Seq = ++_checkInSeq, Info = info, TraineeKey = t.Key, TraineeName = t.DisplayName });
         return Result<CheckInInfo>.Success(info);
     }

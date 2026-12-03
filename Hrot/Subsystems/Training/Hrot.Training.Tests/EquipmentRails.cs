@@ -219,6 +219,100 @@ public sealed class EquipmentRails
             x => x.Contains("replica 'B-V01': params must be an object", StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// ⭐⭐ CE-4730 (stations §23 RS-1 / RS-2 / RS-3, E-28; user 2026-12-03) — "seen" through the REAL service over the files: a VIRTUAL replica is always seen; a hardware one
+    /// (<c>R-0417</c>, a USB-HID driver) is refused <c>ReplicaNotSeen</c> naming it unless the host's sightings HEARD it within the window — with no sighting source at all it is
+    /// refused too, saying so; a refusal holds nothing (the replica stays free) and the same request is accepted once the replica is heard; after the window it is unseen again.
+    /// 🔴 Mutation: the service not asking the sightings (<c>NeedsHearing</c> forced false) ⇒ the unheard row is accepted ⇒ red.
+    /// </summary>
+    [Fact]
+    public void ReplicaSeen_AVirtualOneAlways_AHardwareOneOnlyWhenItsStationHeardIt()
+    {
+        var (st, rp) = Files();
+        var files = new EquipmentCatalog(st, rp);
+        using var env = new ServiceEnv();
+        double now = 100;
+        var sightings = new ReplicaSightings(() => now, windowSeconds: 2);
+        CheckInRequest Req(string id, params string[] replicas) => new(id, "lane-3-pc", "DEV-002", null, replicas, null, CheckInMode.SelfTraining);
+
+        var noSource = new TrainingService(env.Store, env.Steps, new FileStationCatalog(files, _ => null), env.Clock, null);   // a host with no sighting source
+        var none = noSource.CheckIn(Req("a", "R-0417"));
+        Assert.Equal(RefusalCode.ReplicaNotSeen, none.Refusal!.Code);
+        Assert.Contains("R-0417", none.Refusal.Message);
+        Assert.Contains("no replica sighting source", none.Refusal.Message);
+        Assert.True(noSource.CheckIn(Req("v", "B-V01")).Ok);                       // a virtual replica needs none
+        Assert.True(noSource.CheckOut(noSource.ReplicaHolder("B-V01")!, "done").Ok);
+
+        var service = new TrainingService(env.Store, env.Steps, new FileStationCatalog(files, _ => null), env.Clock, null, sightings: sightings);
+        var unheard = service.CheckIn(Req("b", "B-V01", "R-0417"));
+        Assert.Equal(RefusalCode.ReplicaNotSeen, unheard.Refusal!.Code);
+        Assert.Contains("R-0417", unheard.Refusal.Message);
+        Assert.Null(service.ReplicaHolder("B-V01"));                                // a refusal holds nothing
+
+        sightings.Heard("R-0417", now);
+        var heard = service.CheckIn(Req("c", "B-V01", "R-0417"));
+        Assert.True(heard.Ok, heard.Refusal?.Message);
+        Assert.Equal(new[] { "B-V01", "R-0417" }, heard.Value!.Replicas.Select(r => r.Id).ToArray());
+        Assert.True(service.CheckOut(heard.Value.CheckIn, "done").Ok);
+
+        now += 2.5;                                                                 // past the window: silent again
+        Assert.Equal(RefusalCode.ReplicaNotSeen, service.CheckIn(Req("d", "R-0417")).Refusal!.Code);
+    }
+
+    /// <summary><see cref="ReplicaSightings"/>: heard at t is seen until t + window and not after; a replica never heard is not seen; the station argument of the seam does not matter.</summary>
+    [Fact]
+    public void ReplicaSightings_AreSeenWithinTheWindowOfTheLastHearing()
+    {
+        double now = 5;
+        var s = new ReplicaSightings(() => now, 2);
+        Assert.False(s.Seen("R-1", now));
+        s.Heard("R-1", 5);
+        Assert.True(s.Seen("R-1", 5)); Assert.True(s.Seen("R-1", 7)); Assert.False(s.Seen("R-1", 7.01));
+        Assert.False(s.Seen("R-2", 5));
+        IReplicaSighting seam = s;
+        Assert.True(seam.Seen("any-station", "R-1"));
+        now = 8;
+        Assert.False(seam.Seen("any-station", "R-1"));
+        s.Heard("R-1", 8);
+        Assert.True(seam.Seen("any-station", "R-1"));
+    }
+
+    /// <summary>
+    /// ⭐⭐ CE-4737 (stations §23 LK-1 / LK-3) — the check-in's LINKS through the real service: a pair of two DIFFERENT replicas of the request itself is accepted and carried to
+    /// the station in <c>CheckInInfo.Links</c>; anything else is refused <c>InvalidInput</c> naming the pair — not a pair, the same replica twice, a replica the request does not
+    /// hold, the same pair twice, a replica with a third link. 🔴 Mutation: the "in this request" test dropped ⇒ the B-V99 row is accepted ⇒ red.
+    /// </summary>
+    [Fact]
+    public void Links_APairOfTheRequestsOwnReplicas_IsCarried_AnythingElseIsRefusedNamingThePair()
+    {
+        var (st, rp) = Files(replicas: j => j.Replace("\"version\": 1 } ] }", "\"version\": 1 },\n  { \"id\": \"RF-V01\", \"name\": \"rf\", \"kind\": \"rangefinder\", \"deviceType\": 640, \"active\": true, \"tracker\": null, \"calibration\": null, \"driver\": { \"type\": \"virtual\" }, \"maintenance\": null, \"version\": 1 },\n  { \"id\": \"B-V02\", \"name\": \"b2\", \"kind\": \"binoculars\", \"deviceType\": 641, \"active\": true, \"tracker\": null, \"calibration\": null, \"driver\": { \"type\": \"virtual\" }, \"maintenance\": null, \"version\": 1 },\n  { \"id\": \"B-V03\", \"name\": \"b3\", \"kind\": \"binoculars\", \"deviceType\": 641, \"active\": true, \"tracker\": null, \"calibration\": null, \"driver\": { \"type\": \"virtual\" }, \"maintenance\": null, \"version\": 1 } ] }"));
+        var files = new EquipmentCatalog(st, rp);
+        using var env = new ServiceEnv();
+        var service = new TrainingService(env.Store, env.Steps, new FileStationCatalog(files, _ => null), env.Clock, null);
+        CheckInRequest Req(string id, string[][]? links, params string[] replicas) => new(id, "lane-3-pc", "DEV-002", null, replicas, null, CheckInMode.SelfTraining, Links: links);
+        string[][] L(params string[][] pairs) => pairs;
+
+        void Refused(string why, CheckInRequest r, string named)
+        {
+            var a = service.CheckIn(r);
+            Assert.Equal(RefusalCode.InvalidInput, a.Refusal?.Code);
+            Assert.Contains(named, a.Refusal!.Message);
+            Assert.Null(service.ReplicaHolder("B-V01"));   // ⛔ a refused request holds nothing — " + why
+        }
+        Refused("not a pair", Req("a", L(new[] { "RF-V01" }), "RF-V01", "B-V01"), "PAIR");
+        Refused("itself", Req("b", L(new[] { "B-V01", "B-V01" }), "RF-V01", "B-V01"), "[B-V01, B-V01]");
+        Refused("not held", Req("c", L(new[] { "RF-V01", "B-V99" }), "RF-V01", "B-V01"), "[RF-V01, B-V99]");
+        Refused("twice", Req("d", L(new[] { "RF-V01", "B-V01" }, new[] { "B-V01", "RF-V01" }), "RF-V01", "B-V01"), "twice");
+        Refused("third", Req("e", L(new[] { "B-V01", "RF-V01" }, new[] { "B-V01", "B-V02" }, new[] { "B-V01", "B-V03" }), "RF-V01", "B-V01", "B-V02", "B-V03"), "[B-V01, B-V03]");
+
+        var ok = service.CheckIn(Req("f", L(new[] { "RF-V01", "B-V01" }), "RF-V01", "B-V01"));
+        Assert.True(ok.Ok, ok.Refusal?.Message);
+        Assert.Equal(new[] { "RF-V01", "B-V01" }, Assert.Single(ok.Value!.Links!));
+        Assert.True(service.CheckOut(ok.Value.CheckIn, "done").Ok);
+        var plain = service.CheckIn(Req("g", null, "B-V01"));
+        Assert.True(plain.Ok); Assert.Null(plain.Value!.Links);   // no links declared: none carried
+    }
+
     /// <summary>A host with no training has neither file: an EMPTY, VALID catalogue; a file that does not parse is an error naming it.</summary>
     [Fact]
     public void FromBytes_NoFilesIsEmptyAndValid_AnUnparsableFileIsAnError()

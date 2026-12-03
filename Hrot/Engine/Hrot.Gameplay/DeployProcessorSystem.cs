@@ -34,7 +34,10 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     private const long PeriodMs = 1000;
 
     /// <summary>⭐ S2 — a role's man made by the one creation path: (tkb type, where, the components) ⇒ his network id, pre-allocated (CE-4266; 0 = nothing can spawn on this node).</summary>
-    public delegate int RoleSpawner(long personTkbType, SimTransform at, IReadOnlyList<object> components);
+    public delegate int RoleSpawner(long personTkbType, SimTransform at, IReadOnlyList<object> components, int preAllocatedNetId = 0);
+
+    /// <summary>⭐ CE-4737 (training §23 LK-2) — a fresh network id from the node's allocator, for a device whose id a LINK names before it is spawned; 0 = none available.</summary>
+    public delegate int NetIdAllocator();
 
     /// <summary>S2-e — a role's request is answered only once the man EXISTS; this many milliseconds without him ⇒ refused "spawn timed out".</summary>
     public const long SpawnTimeoutMs = 10_000;
@@ -99,6 +102,8 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     [Fdp.Core.FrameScratch("the men spawned for one point: cleared before each use")]
     private readonly List<int> _pointMen = new();
     private readonly RoleSpawner? _spawner;
+    [Fdp.Core.NotState("injected id allocator (CE-4737)")]
+    private readonly NetIdAllocator? _allocateNetId;
     [Fdp.Core.NotState("injected training service and station map (CE-4732)")]
     private readonly TrainingGate? _training;
     /// <summary>⭐ CE-4732 — a trainee request waiting for the service to confirm its check-in (TST-8).</summary>
@@ -144,12 +149,14 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     /// <param name="election">Who serves; null ⇒ this node always does (a single-server test or a node with no cluster cache).</param>
     /// <param name="nowMs">Wall milliseconds, for the 1 s cadences (tests inject).</param>
     /// <param name="spawner">⭐ S2 — how a role's man is made (the pack passes the node's <c>EntityCreation</c>); null ⇒ role requests are refused "spawning unavailable".</param>
+    /// <param name="allocateNetId">⭐ CE-4737 — the node's network-id allocator: a request whose devices are LINKED needs every device's id before the first is spawned (null ⇒ such a request is refused "links unavailable").</param>
     /// <param name="training">⭐ CE-4732 — the training service + station map a TRAINEE request is checked against (TST-8); null ⇒ every trainee request is refused <c>NoCheckIn</c>.</param>
     /// <param name="rng">The spawn point's randomness (tests inject it); null ⇒ ⭐ CE-11027 S12-4 (Q114 J) seeded from the run seed (<see cref="SeededFromRun"/>) at the first spawn of each world, so one scenario replays its spawn points.</param>
     public DeployProcessorSystem(IGameplayWire wire, NetworkEntityMap map, int localNode, DeployServerElection? election = null, Func<long>? nowMs = null,
-                                 RoleSpawner? spawner = null, Random? rng = null, TrainingGate? training = null)
+                                 RoleSpawner? spawner = null, Random? rng = null, TrainingGate? training = null, NetIdAllocator? allocateNetId = null)
     {
         _spawner = spawner;
+        _allocateNetId = allocateNetId;
         _training = training;
         _rng = rng ?? new Random(0);   // replaced at the first spawn by the world's seed (SeededFromRun)
         _rngInjected = rng is not null;
@@ -699,6 +706,17 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
                 && Hrot.Common.EntityCreation.DeviceEquip.EquipAtSpawn(repo, 0, personType, side, devices[d].WeaponTkbType, -1, null, null, ref used, out _, out _) is { } weaponWhy)
             { Answer(r, false, weaponWhy, 0, r.UnitNetId); return; }
         }
+        // ⭐ CE-4737 (training §23 LK-2) — LINKED devices: every device's id is pre-allocated BEFORE the first is made, so each end's DeviceLinks names the other with its
+        //   final value in the creation batch (never a later SetLink edit)
+        int[]? deviceNet = null;
+        for (int d = 0; d < deviceCount && deviceNet is null; d++)
+            if (LinkPeers(devices!, d, out _, out _))
+            {
+                if (_allocateNetId is null) { Answer(r, false, "links unavailable: this node cannot pre-allocate device ids", 0, r.UnitNetId); return; }
+                deviceNet = new int[deviceCount];
+                for (int k = 0; k < deviceCount; k++)
+                    if ((deviceNet[k] = _allocateNetId()) == 0) { Answer(r, false, "spawning unavailable", 0, r.UnitNetId); return; }
+            }
         bool vehicleCreated = false;
         if (makeVehicle != 0)
         {
@@ -727,10 +745,12 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
                 var dev = devices![d];
                 var extra = new List<object>(2);
                 if (!string.IsNullOrEmpty(dev.Replica)) extra.Add(new Fdp.Toolkit.Behavior.Devices.ReplicaOf { ReplicaId = new FixedString32(dev.Replica) });
+                if (deviceNet is not null && LinkPeers(devices!, d, out int peer0, out int peer1))   // ⭐ CE-4737 — this end's link, with the other's pre-allocated id
+                    extra.Add(Fdp.Toolkit.Behavior.Devices.DeviceLinks.To(new Fdp.Toolkit.Replication.EntityRef(deviceNet[peer0]), peer1 >= 0 ? new Fdp.Toolkit.Replication.EntityRef(deviceNet[peer1]) : default));
                 string? deviceParams = WithFireModes(repo, dev);   // ⭐ CE-3512 (RW-8, R-7) — the weapon's selector positions ride the device's params
                 if (!string.IsNullOrWhiteSpace(deviceParams)) extra.Add(new Fdp.Toolkit.Behavior.Devices.DeviceParams { Json = deviceParams });   // ⭐ CE-4735 — its behaviour starts with them
                 Hrot.Common.EntityCreation.DeviceEquip.EquipAtSpawn(repo, unitNetId, personType, side, dev.TkbType, dev.Seat, extra, at, ref used, out var deviceComps, out _);
-                deviceIds.Add(_spawner(dev.TkbType, at, deviceComps));
+                deviceIds.Add(_spawner(dev.TkbType, at, deviceComps, deviceNet?[d] ?? 0));
                 if (dev.WeaponTkbType != 0)
                 {
                     // ⭐ CE-3510 (training §22 RW-4, R-3122) — the replica's real WEAPON in the SAME batch: pre-allocated, boarded into his HANDS (PresetSeatIntent),
@@ -745,6 +765,26 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         _pending.Add(new PendingSpawn { Station = r.StationNodeId, RequestId = r.RequestId ?? "", UnitNetId = unitNetId, RoleNetId = r.UnitNetId, Side = side, RoleName = roleName, DeadlineMs = _nowMs() + SpawnTimeoutMs, PointNetId = pointNetId,
                                      CheckIn = trainee is { } tr ? tr.CheckIn.ToString() : null, DeviceNetIds = deviceIds, WeaponNetIds = weaponIds,
                                      Cabin = cabin, VehicleNetId = vehicleNetId, VehicleCreated = vehicleCreated, Seat = seat });
+    }
+
+    /// <summary>
+    /// ⭐ CE-4737 (training §23 LK-2) — device <paramref name="d"/>'s link peers: the indexes it names in <c>LinkTo</c> / <c>LinkTo2</c> that are another device of the request AND name it
+    /// back (a link is written on BOTH ends by the station flow). ⚠ A one-sided or out-of-range name is no link: an unset <c>LinkTo</c> reads 0 on a struct nobody filled (every other
+    /// writer of this wire), and a link must never appear from a default. <paramref name="peer1"/> is −1 when there is one peer; true when there is at least one.
+    /// </summary>
+    private static bool LinkPeers(List<DeployDeviceWire> devices, int d, out int peer0, out int peer1)
+    {
+        peer0 = peer1 = -1;
+        var dev = devices[d];
+        for (int slot = 0; slot < 2; slot++)
+        {
+            int to = slot == 0 ? dev.LinkTo : dev.LinkTo2;
+            if (to < 0 || to >= devices.Count || to == d) continue;
+            var other = devices[to];
+            if (other.LinkTo != d && other.LinkTo2 != d) continue;
+            if (peer0 < 0) peer0 = to; else if (to != peer0) peer1 = to;
+        }
+        return peer0 >= 0;
     }
 
     /// <summary>Each tick while a spawn is pending: the man exists (his pre-allocated network id is in the map, alive) ⇒ the slot is TakingControl on him and the Player is told; 10 s ⇒ refused.</summary>
