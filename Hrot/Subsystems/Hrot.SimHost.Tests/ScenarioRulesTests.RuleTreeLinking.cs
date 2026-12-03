@@ -62,6 +62,29 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(ObjectiveState.NotObserved, w.S(root).State);
         }
 
+        /// <summary>
+        /// CE-4788 (§44 L-7) — the real course's shape: the steps are NOT past their deadlines (one 30 s, one none) when the member root and its steps appear in a frame the
+        /// exercise is already closing. Never observed once ⇒ each step and the root read NotObserved — never "Failed: not achieved by the end" (which rolled the root up to NO-GO).
+        /// 🔴 Red-proof: the begun-this-tick branch in <c>ObjectiveHost.Enter</c> disabled ⇒ the steps Fail and the root Fails ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE4788_StepsClosedInTheTickTheyBegan_ReadNotObserved_EvenBeforeTheirDeadline()
+        {
+            var w = new ObjWorld();
+            var squad = OutsideSquad(w);
+            w.Run(10);
+            var env = w.Environment();
+            w.Repo.AddComponent(env, new ExerciseResult { Phase = ExercisePhase.Closing, Reason = new FixedString64("test") });
+            ClosePhaseIndex.Invalidate(w.Repo);
+            var root = w.Objective("WeightedMean", $"{{{Common(w, squad)}}}");
+            var withDeadline = w.Objective("ReachArea", $"{{{Common(w, squad, $",\"parent\":{w.Net(root)},\"required\":true,\"deadlineSeconds\":30")},\"area\":{Circle0}}}");
+            var noDeadline = w.Objective("ReachArea", $"{{{Common(w, squad, $",\"parent\":{w.Net(root)},\"required\":true")},\"area\":{Circle0}}}");
+            w.Run(3);
+            Assert.Equal(ObjectiveState.NotObserved, w.S(withDeadline).State);
+            Assert.Equal(ObjectiveState.NotObserved, w.S(noDeadline).State);
+            Assert.Equal(ObjectiveState.NotObserved, w.S(root).State);
+        }
+
         /// <summary>A-3 — 0 B steady: with every rule already linked and no new one, the pre-pass allocates nothing.</summary>
         [Fact]
         public void CE4796_ThePrePass_AllocatesNothing_WhenNoRuleIsNew()

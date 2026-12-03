@@ -1514,6 +1514,9 @@ namespace Fdp.Core
         /// 197 is on the catalogue rail's FREE list (measured by a text scan of every production <c>[ComponentId]</c> 2026-11-30) and its only other user is a Fdp.Core.Tests fixture (<c>ComponentMaskSynchronizationTests</c>),
         /// whose world never loads Hrot.CGF — the 320 / 321 precedent. (Not 322: it collided with <c>ParallelSyncTests</c>.)</summary>
         public const int EpisodeRemoval = 197;
+        /// <summary><c>TrainingSeats</c> — ⭐ CE-4820 (coordinator, <c>2026-12-03</c>): the editor's training seats, published on the node world as a managed
+        /// SERVICE singleton (gateway DD-039 P-5, R-165). ⚠ 198 is a hole beside 197 listed FREE by <c>ComponentIdCatalogueTests</c> on coordinator the same day (the lane blocks are full).</summary>
+        public const int TrainingSeats = 198;
 
         /// <summary><c>LiveTerrainBakeInfo</c> — ⭐ terrain authoring U-3 / U-6 (docs/DESIGN_Terrain_Authoring.md §15a): the editor's live bake published to its views (the block outlines, the dirty rectangles). A node-local managed
         /// singleton, never saved, recorded or sent. ⚠ 496 measured free in backend, ui, behaviors and coordinator 2026-11-11 (the highest in use was 495).</summary>
