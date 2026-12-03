@@ -1388,6 +1388,23 @@ request with no open check-in, the same request twice), a station that is LOST, 
 ⭐ **AS BUILT `2026-12-02`:** `ScenarioChecks.DeployActionOf` / `DeployAction`, `ScenarioVerification.ApplyDeploy` + the `stationLost` branch of `ApplyTraining`, `TrainingPath` kinds `deployState` / `deployRefusal`, `DeployFlowSystem.Resend` (the one production seam). Rail `ScenarioChecksTests.DeployRows_Parse`.
 Scenarios: `tr-checkin-authored-role` · `tr-checkin-unauthenticated` · `tr-checkin-retry` · `tr-game-leave-unchanged` · `tr-station-lost` (the rest of §4.2 need no new row).
 
+## 22. A product REVIEW opened inside a run — the run's time HOLDS *(ui, `2026-12-03`; CE-6513; build-state: READY-TO-BUILD)*
+
+| the rule rests on | code — how it IS | design — how it was MEANT to be |
+|---|---|---|
+| the run's axis `rel` is the director host's `SimTime` = the clock of the PRESENTATION world A | ✅ `EditorDirector.cs:244`, `EditorSubsystem.cs:1810` / `:2276` | — |
+| a During Action Review shows the RECORDING in A ⇒ A's clock goes BACK to the reviewed moment | ✅ (DAR restores the world to its `at`) | — |
+| the verifier already assumes a review STANDS: *"a frame whose sim time STANDS is sampled (a product review freezes the sim time)"* | ✅ `ScenarioVerification.cs:1737` | ⛔ the assumption is false ⇒ a row windowed `after: <the click>` never sees a sample inside the review (it sees the rewound past) — `tr-mk-engage-watch`'s Seek rows (CE-6513) |
+| the verifier already knows a review is up | ✅ `IVerifyWorld.InReview` (the editor's time facade), used by `ReadRows` (`:1114`) and the gizmo / training cues | — |
+
+| # | decision | why |
+|---|---|---|
+| RV-1 | ⭐⭐ **while `_w.InReview`, `ScenarioVerification.Observe` uses the LAST LIVE `rel`** (held at the moment the review opened) for everything it does that frame: the frame-relative actions, the sample, the snapshot gate. Every review frame is therefore a STANDING frame and is sampled (the `:1737` rule, now true) | one rule makes the comment's assumption hold; a row `after` the click is judged inside the review |
+| RV-2 | ⭐ timed actions (`at`) do not land inside a review (the held time does not advance); frame-counted ones (`after` + `frames`) still do — that is how a scenario clicks Back | a review must not advance the scenario's script |
+| RV-3 | ⭐ H5 (§10-3) is unaffected: its review compares SNAPSHOTS taken only when `rel` passes the next snapshot time, which a held `rel` (like a rewound one) never does | measured in `ScenarioVerification.cs:1739` |
+
+**The proof:** `tr-mk-engage-watch` green (its three Seek rows); `tr-mk-watch-replay`, `tr-mk-debrief`, `tr-watch-replay`, `mk-gizmo-visibility` unchanged; a rail on `ScenarioVerification` with a fake world whose clock goes back while `InReview`.
+
 ## ⛔ HISTORY
 
 - **First version (2026-10-22, R-4065):** a Python runner over HTTP (`scripts/scenario-check.py`) as phase 1, the engine as phase 2. ⛔
