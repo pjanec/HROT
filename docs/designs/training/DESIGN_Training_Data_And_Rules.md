@@ -3551,3 +3551,17 @@ graph TD
 | SE-9 | ✅ `RunIds.Episode`; `RunStartSim` = the attempt's `SimStart` |
 
 📐 Cue paths added for the proof (`docs/DESIGN_Scenario_Regression.md`): `flow(n).runId`, `flow(n).episode(i).entities`. Known: `CloseStation` from Choosing with a kept host leaves the host Live (follow-up).
+
+**✅ AS BUILT `2026-12-03` (ui, CE-6510; task 33 `726f5a1743` + `5fb10ada41`, task 34 `f841a2e773`):**
+
+| as built | deviation from §47, and why |
+|---|---|
+| SE-1, SE-2, SE-5, SE-8, SE-9 as written; forwarding rails on the CONSTRUCTED env for the editor and CGF (`TrainingStationCore.PassesManageEpisode`) | — |
+| SE-3: a Live host of the same path with his man Playing is reused; else the load sequence unloads before it loads | decided at **Start** (from Briefing), not at Choose — Choose only briefs; the diagram's Choosing ⇒ Stopping is Briefing ⇒ Stopping |
+| SE-4: ONE start (fresh id, `at` = the site's RefKey, the stamp's args) | ⛔ no `subject` arg: every course (`macros/courses/*`, `macros/test/tr-episode-*`) uses `members: "site"`, as the check-in path does |
+| GiveUp on a self episode = the §42 stop with `Keep` ⇒ the course closes and is JUDGED (its real verdict), not recorded Aborted "gave up" | an engagement has no end of its own: giving up IS its normal end |
+| a never-judged attempt of a stopped course is dropped, not recorded · LogOut / CloseStation from Choosing drop a kept host through ONE `DropKeptHost` (task 34; not in `Dispose`, which a verify run's seat reset calls) | — |
+| cues `flow(n).runId`, `flow(n).episode(i).entities` | the flow mints its own episode id, so no scenario name could address it |
+| SE-7 (the lane reset) not built | ⇒ CE-6512 |
+| proof: `tr-station-episode-step` 13/13; `tr-mk-engage-debrief` PASS; `tr-mk-engage-watch` red on its 3 Seek rows ⇒ CE-6513 (a second review in one verify run) | — |
+
