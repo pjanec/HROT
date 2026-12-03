@@ -101,7 +101,7 @@ namespace Hrot.Training.Station
             => _scenarioPath.Length > 0 && _env.Host()?.Headers.Resolve(_scenarioPath) is { Ok: true } r ? r.Value!.Block : null;
 
         // the one pending service call, and the check-in long poll
-        private Task? _call; private Action? _onCall;
+        private Task? _call; private Action? _onCall; private long _callFrame = -1;   // ⭐ CE-4794 — _callFrame: the frame the call was made on (StepLanding)
         private Task<Result<CheckInInfo>>? _wait; private CancellationTokenSource? _waitCts; private long _waitRetryAt;
         private string? _cursor;
         private CheckInInfo? _checkIn; private long _nextCheck;
@@ -166,7 +166,8 @@ namespace Hrot.Training.Station
 
         private void PollCall()
         {
-            if (_call is not { IsCompleted: true }) return;
+            // ⭐ CE-4794 (Time Architecture §17.y.1) — in Deterministic mode a call's answer lands by the next step, waited for there (StepLanding, the one rule)
+            if (_call is null || !Fdp.Core.Jobs.StepLanding.MayLand(_call, _callFrame, _env.World())) return;
             var then = _onCall; _call = null; _onCall = null;
             then?.Invoke();
         }
@@ -194,7 +195,7 @@ namespace Hrot.Training.Station
         private bool Call<T>(Task<Result<T>> task, Action<Result<T>> then)
         {
             if (_call is not null) return false;
-            _call = task;
+            _call = task; _callFrame = Fdp.Core.Jobs.StepLanding.FrameOf(_env.World());
             _onCall = () => then(task.IsCompletedSuccessfully ? task.Result : Result<T>.Fail(RefusalCode.Unavailable, "The training server cannot be reached."));
             return true;
         }
@@ -212,6 +213,16 @@ namespace Hrot.Training.Station
             if (_env.Service() is not { } service) return;
             _waitCts = new CancellationTokenSource();
             _wait = service.WaitCheckInAsync(Station, _cursor, _waitCts.Token);
+        }
+
+        /// <summary>
+        /// ⭐ CE-4794 (Time Architecture §17.y.1) — the check-in long poll is armed long before the check-in that completes it, so no step rule can pin it; the ONE
+        /// wall-chosen hop is the pool's (the embedded service's <c>Task.Run</c> proxy over the core's waiter). A caller that has just made an ACCEPTED check-in at
+        /// this station synchronously (the scenario's <c>checkIn</c> row) settles that hop here, bounded, so the flow lands it on its next tick — a fixed frame.
+        /// </summary>
+        public void SettleCheckInWait(int timeoutMs = 2000)
+        {
+            if (_wait is { } wait) System.Threading.SpinWait.SpinUntil(() => wait.IsCompleted, timeoutMs);
         }
 
         /// <summary>⭐ CE-4775 — the sentence a check-in after the end is refused with (also the check-out's reason).</summary>
