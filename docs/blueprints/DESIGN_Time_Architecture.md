@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
-build-state: BUILDING
-updated: 2026-12-01 (§17.y: CE-4794 measured, why a verify run is not bit-repeatable: the obstacle bake, the training check-in poll and frame-keyed GUIDs land at a wall-chosen step; lean = CE-3292's step-pinned landing for every frame-polled result, coordinator) · 2026-11-25 (§22: CE-11057 the resume frame is ~3 µs — clock UNCHANGED (change reverted, CE-4689 / CE-4690); motion survives a too-short frame, backend) · 2026-11-21 (§21: CE-11019 a rate change while running re-anchors every slave; CE-11022 the docs describe the anchor model, backend) · 2026-11-10 (§17: CE-3427 C-1 — live play paces slow modules by wall clock from dispatch, backend) · 2026-11-07 (§20: CE-4316 Run to …'s TURBO, the one documented exception, the networkless editor node only; the step a per-run setting, backend) · 2026-10-28 (§18: CE-4087 — a resume to a running master is re-announced and logged, never swallowed; the step set admits a node when it is IN SYNC; the reported stuck clock was NOT reproduced, root cause unproven, backend) · 2026-10-21 (§17: stepped mode is deterministic — sim-time cadence and the step wait for background modules, CE-3292, R-3035, backend) · 2026-10-19 (P8 ① superseded: a module's snapshot carries the frame's clock, CE-3267, backend) · 2026-10-07 (§12a: SnapAndPause is the ONE time discontinuity, takes the whole GlobalTime, keeps the slave roster; ResetForLoadedScenario deleted) · 2026-08-22
+build-state: BUILT
+updated: 2026-12-03 (§17.y.1: CE-4794 BUILT and proven — StepLanding, STATE EQUAL at 1,1 and 1,4,8 on three scenarios, coordinator) · 2026-12-01 (§17.y: CE-4794 measured, why a verify run is not bit-repeatable: the obstacle bake, the training check-in poll and frame-keyed GUIDs land at a wall-chosen step; lean = CE-3292's step-pinned landing for every frame-polled result, coordinator) · 2026-11-25 (§22: CE-11057 the resume frame is ~3 µs — clock UNCHANGED (change reverted, CE-4689 / CE-4690); motion survives a too-short frame, backend) · 2026-11-21 (§21: CE-11019 a rate change while running re-anchors every slave; CE-11022 the docs describe the anchor model, backend) · 2026-11-10 (§17: CE-3427 C-1 — live play paces slow modules by wall clock from dispatch, backend) · 2026-11-07 (§20: CE-4316 Run to …'s TURBO, the one documented exception, the networkless editor node only; the step a per-run setting, backend) · 2026-10-28 (§18: CE-4087 — a resume to a running master is re-announced and logged, never swallowed; the step set admits a node when it is IN SYNC; the reported stuck clock was NOT reproduced, root cause unproven, backend) · 2026-10-21 (§17: stepped mode is deterministic — sim-time cadence and the step wait for background modules, CE-3292, R-3035, backend) · 2026-10-19 (P8 ① superseded: a module's snapshot carries the frame's clock, CE-3267, backend) · 2026-10-07 (§12a: SnapAndPause is the ONE time discontinuity, takes the whole GlobalTime, keeps the slave roster; ResetForLoadedScenario deleted) · 2026-08-22
 merged: T1-T7 + W1/W2 (the drain) are BUILT and MERGED into the coordinator branch. Open per PLAN:
   T4 path-C (debugger->intents) and T5's remaining pause-notion sites. X1/X2 deferred.
 verified: coordinator post-merge run 2026-08-22 (HEAD c7fb299d vs 34deca154^) - TimeControlIntegrationTests
@@ -1744,7 +1744,7 @@ timeout) on `GlobalTime.FrameNumber`, as `PerceptionClock` does.
 - Scenario Entity Keys G2: applies to the GUID fix.
 - Paused & Stepped §10 F1 / R-3038: satisfied, measured; not the cause.
 
-### 17.y.1 CE-4794 ① ② — the build: ONE landing rule, `StepLanding` *(coordinator, `2026-12-03`; build-state: BUILDING)*
+### 17.y.1 CE-4794 ① ② — the build: ONE landing rule, `StepLanding` *(coordinator, `2026-12-03`; build-state: BUILT)*
 
 **The rule (R-3035 extended past the kernel modules, R-4308 ④).** In Deterministic mode (`ParallelEntities.Mode`, R-4218) a result submitted
 off the frame at frame `F` lands:
@@ -1810,6 +1810,12 @@ close it, because it made the check-in synchronously.
 **Proof (R-4277):** `python3 scripts/stepped-hash.py --verify <s> --threads 1,1`, then `1,4,8`, STATE EQUAL on `ua-tank-ammo` (the bake),
 `tr-episode-late-join` (the polls) and `mk-qualification` (CE-3516). A `StepLanding` rail: Deterministic, not ready ⇒ paused frame false,
 next advancing frame waits and is true; Throughput ⇒ `IsCompleted`.
+
+**⭐ AS-BUILT `2026-12-03` — PROVEN** (`9f1082c284` bake + rule, `1166b30337` deploy validation + training call + the settle hooks, `60a42f55ec` the
+director's checkIn do-row settles the flow's long poll). `HROT_PARALLEL_SIM=1 stepped-hash.py --verify` at `1,1` and `1,4,8` ⇒ **STATE EQUAL on all six
+runs** of `ua-tank-ammo`, `tr-episode-late-join`, `mk-qualification` (incl. the 1-vs-4 residual backend measured before the settle line). Rails
+`StepLandingTests` 3/3. ⚠ The run's raw `hash` and its `tick` count still differ — the tick count is wall-paced frames (sim time is equal at runFor)
+and the raw hash includes `EntityGuid` (random per run; ③, the frame-keyed GUIDs, was built earlier at `cf600bb02c`), which the compared state excludes. Built as designed — no deviation.
 
 ## 18. ⭐⭐⭐ `CE-4087` — **A LATE SIMHOST AND A SWALLOWED PLAY: who is in the step set, and a time command is never silent** *(AS-BUILT `2026-10-28`, backend)*
 
