@@ -27,7 +27,8 @@ public sealed class LiveVerifyDriverTests
         public JsonObject? Components(int id) => id == 1000 ? new JsonObject { ["Health"] = new JsonObject { ["Current"] = Level } } : null;
         public IReadOnlyList<(int Id, string Name)> Named() => new[] { (1000, "A") };
         public string? NameOfEntityIndex(int index) => null;
-        public JsonArray Shots() => (JsonArray)ShotRows.DeepClone();
+        public bool ThrowOnShots;
+        public JsonArray Shots() => ThrowOnShots ? throw new System.Text.Json.JsonException("empty answer") : (JsonArray)ShotRows.DeepClone();
         public JsonArray Blasts() => new();
         public string? SetComponent(int networkId, string component, JsonObject patch) => null;
         public void BeginTrainingRun() => Begun++;
@@ -123,5 +124,23 @@ public sealed class LiveVerifyDriverTests
         var verdict = Assert.Single(((JsonArray)s["verdicts"]!).OfType<JsonObject>(), v => v["name"]!.ToString() == "held mid-run");
         Assert.True((bool)verdict["ok"]!, s.ToJsonString());
         Assert.True((bool)s["passed"]!);
+    }
+
+    /// <summary>🔴 Red-proof (compile): the try / catch in <c>Tick</c> removed ⇒ the exception escapes into the node's frame ⇒ red. A node's frame is FATAL on an exception; a verify run must never kill the node it judges
+    /// (found by a split run: the muscle's empty answer threw out of <c>Shots()</c> and took the brain down).</summary>
+    [Fact]
+    public void AWorldThatThrows_EndsTheRunFailedWithTheCauseNamed_AndNeverEscapesTheNodesFrame()
+    {
+        var w = new World(); double clock = 0;
+        var d = new LiveVerifyDriver(w, () => clock, Load);
+        Assert.Null(d.Start("demo"));
+        w.ThrowOnShots = true;   // the muscle answers nothing from now on
+        clock = 0.5;
+        d.Tick();   // must not throw
+        var s = d.Status();
+        Assert.Equal("done", s["state"]!.ToString());
+        Assert.False((bool)s["passed"]!);
+        Assert.Contains(((JsonArray)s["problems"]!).Select(p => p!.ToString()), p => p.Contains("JsonException") && p.Contains("empty answer"));
+        Assert.Equal(1, w.Ended);
     }
 }

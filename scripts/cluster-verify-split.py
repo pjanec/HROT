@@ -35,7 +35,17 @@ def run(a):
     t.http(A, "POST", "/sim/play", {})
     st = lambda: t.data_of(t.http(A, "GET", "/verify/live"))
     first = st(); run_for = first.get("runFor") or 60
-    done = t.wait_for(lambda: st().get("state") == "done", a.run_timeout or 120 + 8 * run_for, 2)
+    # poll; a run whose sim clock stands still for 40 s is stuck — say WHERE (the node's status and the station flow) instead of waiting out the wall limit
+    end = time.time() + (a.run_timeout or 120 + 8 * run_for); last_rel = None; last_move = time.time(); done = False
+    while time.time() < end:
+        cur = st()
+        if cur.get("state") == "done": done = True; break
+        rel = cur.get("rel")
+        if rel != last_rel: last_rel, last_move = rel, time.time()
+        elif time.time() - last_move > 40:
+            t.measure("STUCK", f"sim rel {rel} of {run_for} has not moved for 40 s; A /status {json.dumps(t.data_of(t.http(A, 'GET', '/status')))[:500]}; A /training/state {json.dumps(t.data_of(t.http(A, 'GET', '/training/state?station=1')))[:500]}")
+            break
+        time.sleep(2)
     res = st()
     if not done: return t.verdict("verify run", False, f"the run never finished: state {res.get('state')} rel {res.get('rel')} of {run_for}")
     verdicts = res.get("verdicts") or []
@@ -49,6 +59,7 @@ def run(a):
     ra, rb = sa.get("records") or [], sb.get("records") or []
     t.measure("B (muscle)", f"{len(sb.get('shots') or [])} shot rows, {len(rb)} closed records (originNode {sorted({r.get('originNode') for r in rb})}), {len(sb.get('figures') or [])} figure rows")
     t.measure("A (brain)", f"{len(sa.get('shots') or [])} shot rows, {len(ra)} closed records (originNode {sorted({r.get('originNode') for r in ra})}), {len(sa.get('figures') or [])} figure rows")
+    t.measure("episodes of B's records", json.dumps(sorted({r.get("episode") for r in rb}))); t.measure("episodes of A's copies", json.dumps(sorted({r.get("episode") for r in ra})))
     if rb:
         key = lambda r: (r.get("outcome"), r.get("zone"), r.get("score"), r.get("faceX"), r.get("faceY"), r.get("shotIndex"), r.get("target"), round(r.get("firedAt") or 0, 2))
         mine = sorted(key(r) for r in rb); theirs = sorted(key(r) for r in ra if r.get("copy") and r.get("originNode") == node_b)

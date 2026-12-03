@@ -93,19 +93,30 @@ namespace Hrot.Editor.Director
         public void Tick()
         {
             if (_state != "running" || _run is null || _checks is null) return;
-            _rel = _simTime() - _t0;
-            _run.ApplyDue(_rel);
-            _run.Observe(_rel);
-            _polls++;
-            bool over = _rel >= _checks.RunFor;
+            bool over;
+            try
+            {
+                _rel = _simTime() - _t0;
+                _run.ApplyDue(_rel);
+                _run.Observe(_rel);
+                _polls++;
+                over = _rel >= _checks.RunFor;
+            }
+            catch (Exception e)   // ⛔ never let a verify run kill the node it judges (the host's frame is fatal on an exception): the run ends FAILED with the cause named
+            {
+                _problems.Add($"the live verify run threw at sim {_rel:0.##} s: {e.GetType().Name}: {e.Message}");
+                over = true;
+            }
             if (!over && _now() - _wallStart > _wallLimit)
             {
                 _problems.Add($"the run reached sim {_rel:0.##} s of {_checks.RunFor} s in its wall limit ({_wallLimit.TotalSeconds:0} s)");
                 over = true;
             }
             if (!over) return;
-            var result = _run.Finish(Math.Min(_rel, _checks.RunFor), _polls);
-            _result = result.ToJson();
+            JsonObject? finished = null;
+            try { finished = _run.Finish(Math.Min(_rel, _checks.RunFor), _polls).ToJson(); }
+            catch (Exception e) { _problems.Add($"Finish threw: {e.GetType().Name}: {e.Message}"); }
+            _result = finished ?? new JsonObject { ["passed"] = false, ["verdicts"] = new JsonArray(), ["problems"] = new JsonArray() };
             if (_problems.Count > 0)
             {
                 var all = _result["problems"] as JsonArray ?? new JsonArray();

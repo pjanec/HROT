@@ -235,12 +235,16 @@ namespace Hrot.Map.Common.Replication.Ingress
                 Outcome = d.Outcome, Open = 0, ShotIndex = d.ShotIndex, Stance = d.Stance, HitPart = d.HitPart, HitFace = d.HitFace,
                 FaceX = d.FaceX, FaceY = d.FaceY, Zone = d.Zone, Score = d.Score, HitX = d.HitX, HitY = d.HitY, HitZ = d.HitZ,
                 Steadiness = d.Steadiness, ReactionTime = d.ReactionTime, Range = d.Range, PlaneOrigin = new System.Numerics.Vector3(d.PlaneX, d.PlaneY, d.PlaneZ),
-                Exposure = d.Exposure, Episode = EpisodeOf(d.EpisodeHi, d.EpisodeLo), OriginNode = d.OriginNode, RecordSeq = d.RecordSeq,
+                Exposure = d.Exposure, Episode = BrainEpisode(EpisodeOf(d.EpisodeHi, d.EpisodeLo), target, repo), OriginNode = d.OriginNode, RecordSeq = d.RecordSeq,
                 ShooterNet = d.ShooterNet, ManNet = d.ManNet, DeviceNet = d.DeviceNet, TargetNet = d.TargetNet,
             };
             int n = d.Trace?.Count ?? 0;
             if (n > 0) { var xy = new short[n]; d.Trace!.CopyTo(xy); s.SetTrace(n / 2, xy, d.OffFace); } else s.OffFace = d.OffFace;
-            if (Find(repo, d.OriginNode, d.RecordSeq) is { } existing && !existing.IsNull) { cmd.SetComponent(existing, s); return; }   // a repeated sample: the same copy
+            if (Find(repo, d.OriginNode, d.RecordSeq) is { } existing && !existing.IsNull)   // a repeated sample: the same copy
+            {
+                if (s.Episode.Equals(EpisodeId.Empty)) s.Episode = repo.GetComponentRO<AimedShot>(existing).Episode;   // the target is gone now: the run stamped at first sight stays
+                cmd.SetComponent(existing, s); return;
+            }
             if (!_pending.Add(key)) return;                                                  // twice in one poll: one copy
             var copy = cmd.CreateEntity();
             cmd.AddComponent(copy, s);
@@ -258,6 +262,15 @@ namespace Hrot.Map.Common.Replication.Ingress
         }
 
         private Entity Resolve(int netId, ISimulationView view) => netId != 0 && _entityMap.TryGetEntity(netId, out var e) && view.IsAlive(e) ? e : Entity.Null;
+
+        /// <summary>
+        /// ⭐ CE-3525 (§25 BR-7 on a split) — the run scope is a BRAIN concept (<c>EpisodeTag</c> is added by the brain's episode load and is never replicated: removal stays brain-only). A muscle stamps nothing, so a sample
+        /// with an EMPTY episode takes the brain's own tag on the resolved target / figure at receive time; a non-empty wire value (the all-in-one node, a muscle that knows it) is kept.
+        /// ⚠ Known limit: a late-joining brain whose target is already gone gets no Episode — a live evaluation never needs that copy.
+        /// </summary>
+        internal static EpisodeId BrainEpisode(EpisodeId wire, Entity resolved, EntityRepository repo)
+            => !wire.Equals(EpisodeId.Empty) || resolved.IsNull || !repo.IsAlive(resolved) || !repo.IsComponentTypeRegistered<EpisodeTag>() || !repo.HasComponent<EpisodeTag>(resolved)
+                ? wire : repo.GetComponentRO<EpisodeTag>(resolved).EpisodeId;
 
         internal static EpisodeId EpisodeOf(long hi, long lo)
         {
@@ -327,12 +340,13 @@ namespace Hrot.Map.Common.Replication.Ingress
             var row = new EngagementFigure
             {
                 Figure = figure, Name = new FixedString32(d.Name ?? ""), Site = d.Site, NoShoot = d.NoShoot,
-                FirstSeenAt = (SimInstant)d.FirstSeenAt, DownAt = (SimInstant)d.DownAt, Episode = AimedShotRecordIngressTranslator.EpisodeOf(d.EpisodeHi, d.EpisodeLo),
+                FirstSeenAt = (SimInstant)d.FirstSeenAt, DownAt = (SimInstant)d.DownAt, Episode = AimedShotRecordIngressTranslator.BrainEpisode(AimedShotRecordIngressTranslator.EpisodeOf(d.EpisodeHi, d.EpisodeLo), figure, repo),
                 OriginNode = d.OriginNode, RowSeq = d.RowSeq, FigureNet = d.FigureNet,
             };
             if (Find(repo, d.OriginNode, d.RowSeq) is { } existing && !existing.IsNull)
             {
                 if (figure.IsNull) row.Figure = repo.GetComponentRO<EngagementFigure>(existing).Figure;   // an update after the figure is gone keeps the one it had
+                if (row.Episode.Equals(EpisodeId.Empty)) row.Episode = repo.GetComponentRO<EngagementFigure>(existing).Episode;   // …and the run it was stamped with
                 cmd.SetComponent(existing, row);
                 return;
             }

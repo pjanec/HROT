@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Fdp.Core;
 using Fdp.Toolkit.Combat;
@@ -121,6 +122,42 @@ namespace Hrot.SimHost.Tests
                 Assert.Equal(23.3, (double)got.DownAt);
                 Ingest2(EngagementFigureRowEgressTranslator.ToSample(Brain, 4, in row, 303));   // BR-5: own node ignored
                 Only();
+            }
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-3525 (§25 BR-7 ON A SPLIT) — <c>EpisodeTag</c> is brain-only (the episode load adds it, removal reads it, no translator carries it), so a MUSCLE stamps an EMPTY Episode on its records and rows. The brain's
+        /// ingress then takes the run from ITS OWN tag on the resolved target / figure, or the measure (filtering on the run) finds 0 rounds and the attempt never closes (found by the first <c>mk-grouping-25</c> split run).
+        /// A non-empty wire value stays as it is. 🔴 Red-proof: <c>BrainEpisode</c> returning the wire value ⇒ the copies have no Episode ⇒ red.
+        /// </summary>
+        [Fact]
+        public void AnEmptyEpisodeSample_TakesTheBrainsOwnTagOnTheTargetAndTheFigure_ANonEmptyOneIsKept()
+        {
+            var (brain, map, _, btarget, _) = Node();
+            using (brain)
+            {
+                brain.RegisterComponent<EpisodeTag>();
+                var mine = new EpisodeId(Guid.NewGuid());
+                brain.AddComponent(btarget, new EpisodeTag { EpisodeId = mine });
+                // a record from a muscle that stamps nothing
+                var rec = ClosedRecord(Entity.Null, Entity.Null, Entity.Null); rec.Episode = EpisodeId.Empty;
+                var s1 = AimedShotRecordEgressTranslator.ToSample(Muscle, 1, in rec, 0, 0, 0, 303);
+                Ingest(new AimedShotRecordIngressTranslator(null, map, Brain), in s1, brain);
+                // one that already knows its run (all-in-one, or a muscle that does)
+                var other = new EpisodeId(Guid.NewGuid()); rec.Episode = other;
+                var s2 = AimedShotRecordEgressTranslator.ToSample(Muscle, 2, in rec, 0, 0, 0, 303);
+                Ingest(new AimedShotRecordIngressTranslator(null, map, Brain), in s2, brain);
+                var seen = new Dictionary<int, EpisodeId>();
+                foreach (var e in brain.Query().With<AimedShot>().Build()) { var r = brain.GetComponentRO<AimedShot>(e); if (r.OriginNode != 0) seen[r.RecordSeq] = r.Episode; }
+                Assert.Equal(mine, seen[1]);    // the brain's tag on the resolved target
+                Assert.Equal(other, seen[2]);   // a non-empty wire value is kept
+                // the row, the same rule
+                var row = new EngagementFigure { Figure = Entity.Null, Name = new FixedString32("E"), DownAt = (SimInstant)EngagementFigure.None, Episode = EpisodeId.Empty };
+                var ing = new EngagementFigureRowIngressTranslator(null, map, Brain);
+                using (var cmd = new EntityCommandBuffer()) { ing.Apply(EngagementFigureRowEgressTranslator.ToSample(Muscle, 3, in row, 303), cmd, brain); cmd.Playback(brain); }
+                EpisodeId rowEpisode = default;
+                foreach (var e in brain.Query().With<EngagementFigure>().Build()) if (brain.GetComponentRO<EngagementFigure>(e).OriginNode != 0) rowEpisode = brain.GetComponentRO<EngagementFigure>(e).Episode;
+                Assert.Equal(mine, rowEpisode);
             }
         }
 

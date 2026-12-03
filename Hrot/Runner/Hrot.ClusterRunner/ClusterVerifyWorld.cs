@@ -37,6 +37,7 @@ internal sealed class ClusterVerifyWorld : IVerifyWorld, IShotWorld, IDisposable
         try { return Data(_http.GetStringAsync(path).GetAwaiter().GetResult()); }
         catch (HttpRequestException) { return null; }
         catch (TaskCanceledException) { return null; }
+        catch (System.Text.Json.JsonException) { return null; }   // ⭐ CE-3524 — an EMPTY or half-written answer (a node busy at that instant) is "nothing yet", never a throw: Post already read it so; Get threw JsonReaderException and, run inside a node's frame, killed the node
     }
 
     public (JsonNode? Data, string? Error) Post(string path, JsonNode? body)
@@ -55,6 +56,7 @@ internal sealed class ClusterVerifyWorld : IVerifyWorld, IShotWorld, IDisposable
 
     private static JsonNode? Data(string text)
     {
+        if (string.IsNullOrWhiteSpace(text)) return null;
         var json = JsonNode.Parse(text);
         return json?["ok"]?.GetValue<bool>() == true ? json["data"] : null;
     }

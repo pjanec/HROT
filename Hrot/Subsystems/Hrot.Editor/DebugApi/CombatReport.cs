@@ -35,7 +35,7 @@ namespace Hrot.Editor.DebugApi
                 rows.Add(new JsonObject
                 {
                     ["originNode"] = r.OriginNode, ["recordSeq"] = r.RecordSeq, ["copy"] = r.OriginNode != 0, ["target"] = target, ["outcome"] = r.Outcome.ToString(),
-                    ["zone"] = r.Zone, ["score"] = r.Score, ["faceX"] = r.FaceX, ["faceY"] = r.FaceY, ["shotIndex"] = r.ShotIndex, ["firedAt"] = System.Math.Round((double)r.FiredAt, 4),
+                    ["zone"] = r.Zone, ["score"] = r.Score, ["faceX"] = r.FaceX, ["faceY"] = r.FaceY, ["shotIndex"] = r.ShotIndex, ["firedAt"] = System.Math.Round((double)r.FiredAt, 4), ["episode"] = r.Episode.Value.ToString(),
                 });
             }
             return rows;
