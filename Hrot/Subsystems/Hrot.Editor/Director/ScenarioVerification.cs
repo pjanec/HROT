@@ -1711,9 +1711,9 @@ namespace Hrot.Editor.Director
         /// </summary>
         public void Observe(double rel)
         {
-            // ⭐ CE-6513 (docs/DESIGN_Scenario_Regression.md §22 RV-1) — the run's axis is presentation world A's clock, and a review shows the recording in A: `rel` goes BACK to the reviewed moment. While a review STANDS the run
-            // keeps the LIVE axis (the last rel seen live), so a row windowed `after` the click is sampled inside the review and a frame-counted action still lands
-            if (_w.InReview && _liveRel > double.NegativeInfinity) rel = _liveRel; else _liveRel = rel;
+            // ⭐ CE-6513 (docs/DESIGN_Scenario_Regression.md §22 RV-1) — the run's axis NEVER goes back: a review shows the recording in world A, so its clock jumps back to the reviewed moment — and (measured, task 36) ~1 s BEFORE the review
+            // flag flips, so the rule keys on the CLOCK, not the flag. A row windowed `after` the click is then sampled inside the review, and a frame-counted action still lands
+            if (rel < _liveRel) rel = _liveRel; else _liveRel = rel;
             // ⭐ R-3120 DCP-5 — a verify run's paused frames move EVERY device clock of the process (the input world A's and the node's S) a FIXED step (1/60 s), cleared at Finish — so `atPausedFrame: N` is a reproducible input time
             // (CE-4778's per-world setter folded into this one value)
             if (!_clockFixed) { Fdp.Toolkit.Behavior.Devices.DeviceClock.RunPausedStep = VerifyPausedStep; _clockFixed = true; }
