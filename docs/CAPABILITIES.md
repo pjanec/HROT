@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-11-30 (coordinator: §1d automated testing and bug replication — simulated user input, ui scenario rows, test input through the presentation world, the input flight recorder) · 2026-11-28 (coordinator: §12a simulated devices extended — the drone station, the designator, links and stacking, the virtual panel, the gamepad, the beam on the map; how to use a device in the editor) · 2026-11-28 (coordinator: §12a simulated devices — SD-S1's six scenarios) · 2026-11-26 (coordinator: the bridge-laying engineer is built — the not-built row corrected) · 2026-11-24 (coordinator: §7 the LLM commander — the decision contract, the duel) · 2026-11-22 (behaviors: §5 perception checked against the truth — the pe-* suite) · 2026-11-22 (coordinator: §1b external presentation clients — the linked client, client-server multiplayer through the editor) · 2026-11-19 (coordinator: §1b sensor views + the AI thermal sensor on °C; §12a flame weapons; §9 rotors and smoke dischargers; §3 the civilian mood seen everywhere; §6 the corridor street fight; §9b the engineers answer; §16 the dragon) · 2026-11-18 (coordinator: §1b data for external renderers — thermal drivers, vehicle appearance, the shared look library; §8 glass windows and removing a baked building; §9 vehicle damage / hatches / lights; §16 fixed today and in progress) · 2026-11-17 (backend: §16 bows, birds, the rabbit hunt, the warrior built; outfit data built) · 2026-11-17 (behaviors: a civilian stops on the signal; §3a / §9 firing seats engage on their own) · 2026-11-17 (coordinator: §7 NATO symbols on every unit, §9b the back-out, §13 the status table, §14.2 symbols, §15 merged, §16 being built now) · 2026-11-17 (§9 the vehicle checkpoint and ramming) · 2026-11-16 (§3a animals, §7 the battalion assault, §9 motorcycles, §10 realistic FPV / radar SAM / anti-drone fire, §9b minefields 🚧, §15 the stochastic unit 🧪, §14.7 the terrain editor; §13 refreshed) · 2026-11-15 (§2b dynamic terrain — built, the remainders marked 📐) · 2026-11-14 (§2b dynamic terrain — designed and planned, the 📐 mark; §2a's tree felling and §13 point there) · 2026-11-10 (§2a terrains from real places and at large scale; §1a, §9, §13 and §14.7 — the week's new features, from the tracker and the status files) · 2026-11-06 (§14 authoring, live control and review — what a user can change and when, per mode; from the editing-UX inventory) · 2026-10-30 (§1a running, reviewing and filming — run modes, DAR / AAR, the branch, the timeline index, the film director, scenarios as tests; §1's recorder and filming bullets point there) · 2026-10-21 (first version — coordinator; built from OVERVIEW_Rules_And_Demos.md, the scenario descriptions and a code sweep)
+updated: 2026-12-03 (coordinator: §12b training management and self-training, §12c marksmanship, §12a weapon sights / cockpits / the RWS look — marks from a coordinator run of 89 scenarios, 86 pass, `artifacts/scenario-regression/20261203-080009`) · 2026-11-30 (coordinator: §1d automated testing and bug replication — simulated user input, ui scenario rows, test input through the presentation world, the input flight recorder) · 2026-11-28 (coordinator: §12a simulated devices extended — the drone station, the designator, links and stacking, the virtual panel, the gamepad, the beam on the map; how to use a device in the editor) · 2026-11-28 (coordinator: §12a simulated devices — SD-S1's six scenarios) · 2026-11-26 (coordinator: the bridge-laying engineer is built — the not-built row corrected) · 2026-11-24 (coordinator: §7 the LLM commander — the decision contract, the duel) · 2026-11-22 (behaviors: §5 perception checked against the truth — the pe-* suite) · 2026-11-22 (coordinator: §1b external presentation clients — the linked client, client-server multiplayer through the editor) · 2026-11-19 (coordinator: §1b sensor views + the AI thermal sensor on °C; §12a flame weapons; §9 rotors and smoke dischargers; §3 the civilian mood seen everywhere; §6 the corridor street fight; §9b the engineers answer; §16 the dragon) · 2026-11-18 (coordinator: §1b data for external renderers — thermal drivers, vehicle appearance, the shared look library; §8 glass windows and removing a baked building; §9 vehicle damage / hatches / lights; §16 fixed today and in progress) · 2026-11-17 (backend: §16 bows, birds, the rabbit hunt, the warrior built; outfit data built) · 2026-11-17 (behaviors: a civilian stops on the signal; §3a / §9 firing seats engage on their own) · 2026-11-17 (coordinator: §7 NATO symbols on every unit, §9b the back-out, §13 the status table, §14.2 symbols, §15 merged, §16 being built now) · 2026-11-17 (§9 the vehicle checkpoint and ramming) · 2026-11-16 (§3a animals, §7 the battalion assault, §9 motorcycles, §10 realistic FPV / radar SAM / anti-drone fire, §9b minefields 🚧, §15 the stochastic unit 🧪, §14.7 the terrain editor; §13 refreshed) · 2026-11-15 (§2b dynamic terrain — built, the remainders marked 📐) · 2026-11-14 (§2b dynamic terrain — designed and planned, the 📐 mark; §2a's tree felling and §13 point there) · 2026-11-10 (§2a terrains from real places and at large scale; §1a, §9, §13 and §14.7 — the week's new features, from the tracker and the status files) · 2026-11-06 (§14 authoring, live control and review — what a user can change and when, per mode; from the editing-UX inventory) · 2026-10-30 (§1a running, reviewing and filming — run modes, DAR / AAR, the branch, the timeline index, the film director, scenarios as tests; §1's recorder and filming bullets point there) · 2026-10-21 (first version — coordinator; built from OVERVIEW_Rules_And_Demos.md, the scenario descriptions and a code sweep)
 current-answer: the whole file — WHAT THE ENGINE CAN DO, by chapter, each with the ONE scenario that shows it best
 stale-below: none
 known-rot: the ✅/⚠ marks are a 2026-10-21 snapshot of the live checks; the owning design's demo table wins
@@ -656,6 +656,13 @@ press **B** (Shift+B back) to bind your view to each device he operates, then cl
   hands, else the check-in is refused naming the role and the weapon. ▶ ✅ `tr-replica-weapon-spawn` · ✅ `tr-checkin-no-kit` · ✅ `tr-device-magazine`,
   `dv-rifle-crosshair`, `dv-rifle-window` on a carried M4A1 (all under the parallel checks; the crosshair golden the same at 1 / 4 / 8 threads) · ✅ `tr-replica-pistol` (a Glock 17 replica: the weapon's own fire modes — its AUTO position reads SAFE; also under the parallel checks)
 
+**Weapon sights, cockpits and the remote weapon station** *(SD-S8 CE-4786, backend · CE-4811)*
+- **The view's source follows what he does:** aimed with the camera at its front-most position, the view becomes the weapon's SIGHT (its field of view, its
+  reticle HUD) and returns when he lets go; a weapon carrying a sight DEVICE shows that device; a possessed aircraft's view uses its cockpit HUD.
+  ▶ ✅ `dv-rifle-sight-view` · ✅ `dv-sight-device-view` · ✅ `dv-cockpit-view`
+- **The remote weapon station is aimed like the other devices:** holding the right button and moving the mouse lays the line (beside the stick); the lay
+  holds in a pause and never jumps after it. ▶ ✅ `dv-rws-look-lay` (by look alone onto a truck, then AUTO hits it)
+
 **Seen by others** *(SD-S6a, ui)*
 - **The laser beam and its spots on every 3-D map**, as each viewer's sensor would see them: a visible laser to the eye, the designator faint and a
   near-infrared pointer bright under night vision, nothing in thermal, the eye-safe rangefinder by nobody; brighter in haze.
@@ -665,8 +672,84 @@ press **B** (Shift+B back) to bind your view to each device he operates, then cl
   link / stack / pair from a Device form (backend building on `coordinator`; the ui half handed to the ui lane).
 - 🚧 **Devices drawn as themselves** *(SD-S5d, ui)* — in his hands, at a vehicle station, stacked, lying on the ground.
 - 📐 designed: the launcher sight unit and steering a missile in flight by crosshair or by hand, with the view from the missile *(SD-S4, SD-S4b)*;
-  a control unit for a remote weapon station or a 9K11 box *(SD-S4c)*; the laser-guided bomb homing on the designator's code *(SD-S6b)*; the
+  a 9K11 box *(SD-S4c — the remote weapon station's console is ✅ built: `dv-rws-mg`, `dv-rws-modes`, `dv-rws-paused`)*; the laser-guided bomb homing on the designator's code *(SD-S6b)*; the
   cluster tier *(SD-C)*.
+
+## 12b. Training management and self-training *(added `2026-12-03` — [DESIGN_Trainee_Training_And_Assessment](designs/training/DESIGN_Trainee_Training_And_Assessment.md), [DESIGN_Training_Data_And_Rules](designs/training/DESIGN_Training_Data_And_Rules.md), [DESIGN_Training_Stations_And_Equipment](designs/training/DESIGN_Training_Stations_And_Equipment.md); the plan: [PLAN_Training_Build](designs/training/PLAN_Training_Build.md))*
+
+⭐ How to use it today: on the idle Start surface press **Self-training…**, log in as a seeded dev trainee (`DEV-001`, PIN `000000`), tick what you hold
+from the desk's rack, choose a step, read the briefing, Start. The same runs on a **CGF brain node with its UI** while the muscle runs as a separate
+process (R-4310). Instructors use the **web app** (`HROT_TRAINING_HTTP_PORT`).
+
+**Trainees, plans and progress** *(the training service)*
+- **One training service**, embedded in the brain node or reached over HTTP — the same calls either way (a contract suite on both clients): trainees
+  (military id, names, unit; a PIN kept only as a hash; deleted trainees kept, marked), plans, attempts, progress. All data through the service, never
+  the files. Seeded for development as the scenarios are.
+- **Plans with levels and unlock rules** — a step unlocks after a level is held, a step passed, a proficiency reached or an instructor's release
+  (`allOf` / `anyOf`). ▶ ✅ `tr-nav-level-unlock` · ✅ `tr-nav-level2-go`
+- **Rehearsals are earned:** after a NO-GO the rehearsal is refused for a cool-down (24 h) and until two re-training runs. ▶ ✅ `tr-nav-nogo-cooldown` ·
+  ✅ `tr-nav-retraining-gate`
+- **Proficiency per skill that fades with time, and a recommender** that offers the weakest skill (or the plan's order); a **guided** plan imposes
+  the next step. ▶ ✅ `tr-nav-proficiency-fade` · ✅ `tr-nav-guided` · ✅ `tr-nav-order`
+- **Nothing is lost:** an attempt written while the service is unreachable is kept and stored exactly once when it returns. ▶ ✅ `tr-nav-spool`
+- **The web app** for instructors and trainees (Blazor): browse progress, put a trainee on a plan, release a step. ▶ ✅ the web-app rails (CE-4753)
+
+**The trainee's run** *(the station flow — one composition and one screens bundle shared by the editor and the CGF node, CE-4815)*
+- **Log in → choose → brief → run → debrief → progress**, every page a real screen (§12a). ▶ ✅ `tr-start-self-training` (from the idle Start surface,
+  windowed) · ✅ `tr-station-screens` · ✅ `tr-station-screens-bad-pin`
+- **The first training type, checkpoint navigation** (N-1 … N-4: checkpoints in order, a forbidden area, generous and tight limits) — the whole
+  management stack proven on it, machine-driven. ▶ ✅ `tr-nav-go` · ✅ `tr-nav-give-up` · ✅ `tr-nav-forbidden-area` · ✅ `tr-nav-hud`
+- **On a CGF brain node with its UI, the muscle on another process**: a scripted two-process run records the attempt with its verdict and unlocks
+  the next step. ▶ ✅ `scripts/tr-cgf-self-training.py` (CE-4815)
+
+**Check-in: who is at which station, with what** *(stations.json, replicas.json)*
+- **A trainee checks in at a station with his replicas** (the physical devices and weapons he holds): he is spawned at the station's training site,
+  on its exact spawn point, with his devices made with him and his weapon in his hands; the deploy server checks his check-in and refuses a retry,
+  a busy replica, an inactive one, a missing kit — each refusal names its reason and stops only him. ▶ ✅ `tr-checkin-spawn` · ✅ `tr-checkin-two-sites` ·
+  ✅ `tr-checkin-point-taken` · ✅ `tr-checkin-authored-role` · ✅ `tr-checkin-retry` · ✅ `tr-checkin-unauthenticated` · ✅ `tr-checkin-replica-busy` ·
+  ✅ `tr-checkin-replica-inactive` · ✅ `tr-checkin-no-kit` · ✅ `tr-checkin-after-end`
+- **Device parameters in layers** (the replica's own, then the check-in's), checked strictly against the device's behaviour before he spawns.
+  ▶ ✅ `tr-device-equip-at-spawn` · ✅ `tr-device-params-layers` · ✅ `tr-device-params-typo` · ✅ `tr-device-params-range`
+- **The hardware's input reaches his device and is recorded** (which replica, when it went quiet: *NO SIGNAL*). ▶ ✅ `tr-device-replica-input` ·
+  ✅ `tr-device-replica-drop`
+- **Check-out and a lost station** remove his man and devices and close his attempt; a game player's leave is unchanged. ▶ ✅ `tr-checkout-despawn` ·
+  ✅ `tr-station-lost` · ✅ `tr-game-leave-unchanged`
+
+**Courses as episodes, judged per trainee**
+- **A course run is an EPISODE at a training site**: started and stopped while the exercise runs; stop closes and judges first, then removes;
+  one check-in spans every episode on its site; every trainee gets HIS own verdict. ▶ ✅ `tr-episode-course` · ✅ `tr-episode-keep` ·
+  ✅ `tr-episode-site-two-courses` · ✅ `tr-episode-verdict-per-trainee` · ✅ `tr-run-ids`
+- **A late joiner** is judged as usual over his own time — a step that ended before he came is *not observed*, never a fail. ▶ ✅ `tr-episode-late-join`
+- **Death, respawn and re-check-in:** `onDeath: fail` or `continue` (his next life on the same attempt); a re-check-in is a new attempt; a check-out
+  mid-course closes his. ▶ ✅ `tr-episode-death-fail` · ✅ `tr-episode-death-continue` · ✅ `tr-episode-recheckin` · ✅ `tr-episode-checkout-mid`
+- **Review without a false result:** a replay review during a course records nothing; a restart from a checkpoint opens a new attempt.
+  ▶ ⚠ `tr-episode-seek` (⚠ its return to live differs — CE-4792)
+
+**A two-position vehicle cabin** *(stations §17 / §19, CE-4747 … CE-4751)*
+- **Driver and gunner positions OPERATE their seat devices** (not FPS possession): one vehicle per cabin, found again by the second position; the
+  driver's device drives (throttle, steer, brake, gear), only the gunner's device works the weapon system; a lone driver cannot fire.
+  ▶ ✅ `tr-cabin-checkin` · ✅ `tr-cabin-second-finds-vehicle` · ✅ `tr-cabin-drive` · ✅ `tr-cabin-reverse` · ✅ `tr-cabin-only-driver-drives` ·
+  ✅ `tr-cabin-only-gunner-lases` · ✅ `tr-cabin-driver-alone` · ✅ `tr-cabin-fps-contrast` · ✅ `tr-cabin-ltd-slew` · ✅ `tr-cabin-ltd-marks`
+- **One shared view from the vehicle**, watched by every position, beside each position's own device view (Alt+B). ▶ ✅ `tr-cabin-shared-view` ·
+  ✅ `tr-cabin-own-monitor` · ⚠ `tr-cabin-replay` (⚠ its return — CE-4792)
+- **The last one out takes the vehicle with him.** ▶ ✅ `tr-cabin-checkout-one` · ✅ `tr-cabin-last-out`
+
+## 12c. Marksmanship *(added `2026-12-03` — [DESIGN_Marksmanship_Training](designs/training/DESIGN_Marksmanship_Training.md))*
+
+- **Scoring faces:** one model for every paper target — ringed and zoned faces, five target types, archery routed onto it; a point on the face
+  scores its zone. ▶ ✅ `mk-face-zones` · ✅ `mk-targets-placed` (placed from Add Entity ▸ Targets)
+- **Every shot is recorded** with the hit in face millimetres, the target of a miss, and the last second of aim as a 15-point trace; a review
+  re-reads it. ▶ ✅ `mk-shot-record` · ✅ `mk-shot-record-review`
+- **The measures:** score, group size (extreme spread), miss bias, reaction time, hits, rounds — the attempt's indicators. ▶ ✅ `mk-measures`
+- **Pop-up targets** that rise for an exposure and fall when hit or when it ends. ▶ ✅ `mk-popup` · ✅ `mk-popup-review`
+- **Courses as macros run as episodes on a lane** — the same course on two lanes never mixes, and a course can be swapped. ▶ ✅ `mk-field-fire` ·
+  ✅ `mk-two-lanes` · ✅ `mk-course-swap`
+- **The courses M-1 … M-6 and the marksmanship plan** (grouping, known distance, basic check, field fire, positions, qualification) — training and
+  rehearsal, GO and NO-GO, the plan's unlocks and re-training. ▶ ✅ `mk-grouping-25` · ✅ `mk-kd-100` · ✅ `mk-basic-check` · ✅ `mk-basic-check-nogo` ·
+  ✅ `mk-positions` · ✅ `mk-qualification` · ✅ `mk-qualification-nogo` · ✅ `tr-mk-plan-unlock` · ✅ `tr-mk-plan-retraining` · ✅ `tr-mk-plan-nogo-cooldown`
+- **Tests aim like a person:** a scripted aim at a face offset with a seeded sway. ▶ ✅ `mk-sway`
+- **The debrief, the aim gizmo and watch replay** — §12a. ▶ ⚠ `tr-mk-debrief` (the score cells read empty in the windowed run — ui's CE-3517 note to backend) · ✅ `tr-mk-debrief-holes` · ✅ `mk-gizmo-visibility` · ✅ `tr-mk-watch-replay`
+- ⏳ next: shooting at live figures with a debrief card per enemy (CE-4809); moving targets, shoot / no-shoot, the stress course, wind (CE-4810).
 
 ## 13. Built but not shown, and not built yet
 

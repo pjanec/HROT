@@ -10,6 +10,8 @@
   enterable.
 - **Serious gaming built in** — trainees take the place of any soldier, crew or vehicle and fight alongside and against the AI, in the same
   world, on the same record.
+- **Individual training, managed end to end** — trainee plans with levels and earned rehearsals, proficiency that fades with time, the next step
+  recommended; self-training stations with real weapon and device replicas; marksmanship courses scored shot by shot.
 - **Opposing forces that think for themselves** — a language model can take a commander's seat and plan, adapt and explain its tactics,
   while HROT's soldiers carry them out — a thinking enemy that never fights the same battle twice.
 - **Every exercise recorded, reviewable and resumable** — review during the action, debrief after it, and go live again from any moment.
@@ -41,6 +43,7 @@ HROT publishes everything a renderer needs to show the battle convincingly (§ I
 | **A world that changes** | Breaches, craters, collapsing buildings, burning houses, felled trees, laid and blown bridges and cleared minefield lanes change sight, fire and movement for every unit in the same tick, and survive save, replay and seek. |
 | **Real places, on demand** | An area built from OpenStreetMap or imported from another simulator's terrain — heights, roads, woods, walls and every building enterable — ready for the AI to fight in. |
 | **Trainees in the loop** | Any unit can be played: a trainee joins, picks a side and a unit, and takes it over in first person or over the shoulder — driving, gunning, leading — while the AI runs everyone else and takes the unit back when the trainee leaves. Human and AI units obey the same physics, the same damage and the same rules, and are reviewed the same way. |
+| **Training managed, not just run** | A trainee logs in at a station, holding his real rifle or binoculars replica, and the training service gives him the next step of his plan, briefs him, runs it, judges it against its standards and keeps his progress — every attempt a recorded run he can watch again. Instructors steer it from a web app. |
 | **Review without stopping** | Pause a live exercise, rewind to show the trainee what happened, then carry on live — or branch a new exercise from any recorded moment. |
 | **Echelons from team to battalion** | Higher echelons can run as aggregated units that fight as numbers and **deaggregate into individual soldiers and vehicles on contact**, keeping every identity. |
 | **Objective evaluation** | Exercises are scored by measurable objectives and standards, live and in the debrief, and every score traces back to the recorded moment that earned it. |
@@ -174,6 +177,24 @@ HROT is a serious-gaming engine as well as a CGF: the same simulation that runs 
 | 🚧 **Set up the game** | playable units, deploy roles and kits, spawn areas and respawn delay per scenario (authoring of kits still basic) |
 | ✅ **Mixed teams** | a trainee who takes over a squad leader commands his AI squad from an order wheel; trainees fight AI opponents who see, hear and react to them exactly as to any other unit |
 | ✅ **One record for all** | a trainee's actions are recorded with everyone else's — every shot, hit and order — for the review and the score, and replayed from any point of view — the instructor's free camera or the trainee's own view; any moment can be played again live |
+
+---
+
+## Individual training and self-training
+
+A trainee trains on his own at a station: he logs in, ticks the replicas he holds, and the station takes him through his plan. Every step is judged by
+the same objectives and standards as an exercise, and every attempt is recorded. ([Capabilities §12b–§12c](docs/CAPABILITIES.md))
+
+| | |
+|---|---|
+| ✅ **Plans, levels and earned rehearsals** | steps unlock by level, by a step passed, by proficiency or by an instructor's release; after a NO-GO the rehearsal waits for a cool-down and re-training runs |
+| ✅ **Proficiency and the next step** | a proficiency per skill that fades with time; the weakest skill recommended next, or the plan's order; a guided plan imposes it |
+| ✅ **The trainee station** | log in, choose, briefing, the run with its HUD bars, the debrief with the change in proficiency and a replay of any shot, his progress over the weeks — started from the editor's Start screen, or from a CGF brain node with its UI while the simulation runs on other machines |
+| ✅ **Check-in with real equipment** | a trainee checks in with his physical replicas: he is spawned on his lane with the matching device and his weapon in hand, the replica's input drives the simulated device, and a busy, unseen or unsuitable replica is refused with the reason |
+| ✅ **Courses as episodes** | a course starts and stops on a training site while the exercise runs; each trainee is judged on his own — a late joiner over his own time, a fallen trainee by the course's rule |
+| ✅ **Marksmanship** | paper targets with real scoring faces, pop-up targets, every shot recorded with its aim trace; score, group size, bias and reaction time; courses from grouping to qualification, and a debrief that shows the holes on the target's face |
+| ✅ **Crew cabins** | a driver and a gunner each work their own station device in one vehicle, sharing the view from it |
+| ✅ **The instructor's web app** | trainees, plans and progress in a browser; put a trainee on a plan, release a step |
 
 ---
 
