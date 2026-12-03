@@ -37,6 +37,19 @@ namespace Hrot.Map.Common.Replication.Egress
             ScanState(view, offFrame: false);
         }
 
+
+        // ⭐ CE-3525 — the query is built ONCE per world (never per scan: a build allocates and walks the candidate index on the live world's egress path)
+        private EntityRepository? _queryWorld;
+        private EntityQuery? _query;
+        private EntityQuery QueryOf(ISimulationView view)
+        {
+            if (view is EntityRepository repo)
+            {
+                if (!ReferenceEquals(repo, _queryWorld) || _query is null) { _queryWorld = repo; _query = repo.Query().With<TargetMechanism>().DefaultRoutePublishable().Build(); }
+                return _query;
+            }
+            return view.Query().With<TargetMechanism>().DefaultRoutePublishable().Build();
+        }
         public void BeginFrame(ISimulationView view) => _instances.OnFrame(view);   // a wiped world: every instance this writer published is deleted (CE-4007, 8.3)
 
         /// <summary>The state scan: reads only <paramref name="view"/>'s components and writes nothing to it, so it may run on the off-frame replica. 0 B when nothing changed.</summary>
@@ -44,7 +57,7 @@ namespace Hrot.Map.Common.Replication.Egress
         {
             if (view is EntityRepository r && !r.IsComponentTypeRegistered<TargetMechanism>()) return;
             long packedKey = OwnershipExtensions.PackKey(DescriptorOrdinal, 0);
-            foreach (var e in view.Query().With<TargetMechanism>().DefaultRoutePublishable().Build())
+            foreach (var e in QueryOf(view))
             {
                 if (!view.HasAuthority(e, packedKey)) continue;
                 int netId = view.GetComponentRO<NetworkIdentity>(e).Value;
@@ -94,13 +107,26 @@ namespace Hrot.Map.Common.Replication.Egress
             ScanState(view, offFrame: false);
         }
 
+
+        // ⭐ CE-3525 — the query is built ONCE per world (never per scan: a build allocates and walks the candidate index on the live world's egress path)
+        private EntityRepository? _queryWorld;
+        private EntityQuery? _query;
+        private EntityQuery QueryOf(ISimulationView view)
+        {
+            if (view is EntityRepository repo)
+            {
+                if (!ReferenceEquals(repo, _queryWorld) || _query is null) { _queryWorld = repo; _query = repo.Query().With<TargetMechanism>().DefaultRoutePublishable().Build(); }
+                return _query;
+            }
+            return view.Query().With<TargetMechanism>().DefaultRoutePublishable().Build();
+        }
         public void BeginFrame(ISimulationView view) => _instances.OnFrame(view);
 
         public void ScanState(ISimulationView view, bool offFrame)
         {
             if (view is EntityRepository r && !r.IsComponentTypeRegistered<TargetMechanism>()) return;
             long packedKey = OwnershipExtensions.PackKey(DescriptorOrdinal, 0);
-            foreach (var e in view.Query().With<TargetMechanism>().DefaultRoutePublishable().Build())
+            foreach (var e in QueryOf(view))
             {
                 if (!view.HasAuthority(e, packedKey)) continue;
                 int netId = view.GetComponentRO<NetworkIdentity>(e).Value;

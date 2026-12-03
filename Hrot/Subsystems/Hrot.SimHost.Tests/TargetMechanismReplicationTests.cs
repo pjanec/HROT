@@ -149,5 +149,30 @@ namespace Hrot.SimHost.Tests
                 Assert.Equal(((byte)1, 0f, 7f, 4.0), (got.Count, got.Rise[0], got.Hold[0], got.UpSince));
             }
         }
+
+        /// <summary>
+        /// ⭐ CE-3525 — the two target-mechanism egress scans build their query ONCE per world, never per scan: a build allocates and walks the candidate index on the live world's egress path (the method a split run
+        /// crashed in, <c>QueryCandidateIndex.Build</c>). Steady state 0 B (two back-to-back 1000-scan windows after warm-up; the second must be 0). 🔴 Red-proof: <c>QueryOf</c> building each time ⇒ bytes per scan ⇒ red.
+        /// </summary>
+        [Fact]
+        public void TheTwoEgressScans_AllocateNothing_InTheSteadyState()
+        {
+            var (w, _, _) = Node(90, withMechanism: true);
+            using (w)
+            {
+                var mech = new EntityTargetMechanismEgressTranslator(participant: null);
+                var sched = new EntityTargetScheduleEgressTranslator(participant: null);
+                mech.ScanAndPublish(w); sched.ScanAndPublish(w);
+                Assert.Equal((1L, 1L), (mech.SentSampleCount, sched.SentSampleCount));   // each published the target once
+                mech.ScanAndPublish(w); sched.ScanAndPublish(w);
+                Assert.Equal((1L, 1L), (mech.SentSampleCount, sched.SentSampleCount));   // unchanged: nothing more
+                for (int i = 0; i < 300; i++) { mech.ScanAndPublish(w); sched.ScanAndPublish(w); }
+                long Window(Action scan) { long before = GC.GetAllocatedBytesForCurrentThread(); for (int i = 0; i < 1000; i++) scan(); return GC.GetAllocatedBytesForCurrentThread() - before; }
+                Action a = () => mech.ScanAndPublish(w), b = () => sched.ScanAndPublish(w);
+                Window(a); Window(b);
+                long a1 = Window(a), a2 = Window(a), b1 = Window(b), b2 = Window(b);
+                Assert.True(a2 == 0 && b2 == 0, $"steady scans allocated mechanism {a1} / {a2} B, schedule {b1} / {b2} B (the second of each pair must be 0)");
+            }
+        }
     }
 }

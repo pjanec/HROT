@@ -17,6 +17,20 @@ spec = importlib.util.spec_from_file_location("trcgf", os.path.join(os.path.dirn
 t = importlib.util.module_from_spec(spec); spec.loader.exec_module(t)
 
 
+def scan_nodes(spec, A, B, when):
+    """Which entities carry these components (name prefixes) on each node — what reached the muscle, what the brain holds."""
+    names = [x for x in spec.split(",") if x]
+    for nm, port in (("A (brain)", A), ("B (muscle)", B)):
+        found = {}
+        for e in t.http(port, "GET", "/entities").get("data") or []:
+            nid = e.get("networkId")
+            if not nid: continue
+            comps = t.data_of(t.http(port, "GET", f"/entities/{nid}")).get("Components", {})
+            for k in comps:
+                if any(k.startswith(x) for x in names): found.setdefault(k, []).append(nid)
+        t.measure(f"scan {nm} @{when}", json.dumps(found) if found else "none of " + ",".join(names))
+
+
 def run(a):
     A, B = a.port_a, a.port_b
     t.start("A", ["-m", "orchestrator,cgf", "--no-wait"], A, a)
@@ -30,17 +44,20 @@ def run(a):
     if r.get("error") or not r.get("ok", True): return t.verdict("load", False, f"load refused: {json.dumps(r)[:300]}")
     if not t.wait_for(lambda: t.data_of(t.http(A, "GET", "/status")).get("clusterState") == "OperatingLive", 180, 2): return t.verdict("load", False, "A never reached OperatingLive")
     t.verdict("load", True, f"{a.scenario} loaded live on A")
-    r = t.http(A, "POST", "/verify/live", {"scenario": a.scenario, "muscle": B}, timeout=60)
+    r = t.http(A, "POST", "/verify/live", ({"scenario": a.scenario} if a.no_muscle else {"scenario": a.scenario, "muscle": B}), timeout=60)
     if r.get("error") or not r.get("ok", True): return t.verdict("verify start", False, f"POST /verify/live refused: {json.dumps(r)[:400]}")
     t.http(A, "POST", "/sim/play", {})
     st = lambda: t.data_of(t.http(A, "GET", "/verify/live"))
     first = st(); run_for = first.get("runFor") or 60
     # poll; a run whose sim clock stands still for 40 s is stuck — say WHERE (the node's status and the station flow) instead of waiting out the wall limit
-    end = time.time() + (a.run_timeout or 120 + 8 * run_for); last_rel = None; last_move = time.time(); done = False
+    scanned = False; end = time.time() + (a.run_timeout or 120 + 8 * run_for); last_rel = None; last_move = time.time(); done = False
     while time.time() < end:
         cur = st()
         if cur.get("state") == "done": done = True; break
         rel = cur.get("rel")
+        if a.scan_at is not None and not scanned and rel is not None and rel >= a.scan_at:
+            scanned = True; scan_nodes(a.scan or "EpisodeTag,TraineeOf", A, B, f"sim {rel}")
+            t.measure("A /training/state @mid", json.dumps(t.data_of(t.http(A, "GET", "/training/state?station=1")))[:500])
         if rel != last_rel: last_rel, last_move = rel, time.time()
         elif time.time() - last_move > 40:
             t.measure("STUCK", f"sim rel {rel} of {run_for} has not moved for 40 s; A /status {json.dumps(t.data_of(t.http(A, 'GET', '/status')))[:500]}; A /training/state {json.dumps(t.data_of(t.http(A, 'GET', '/training/state?station=1')))[:500]}")
@@ -66,17 +83,7 @@ def run(a):
         t.verdict("A holds B's closed records", mine == theirs and len(mine) > 0, f"B closed {len(mine)}; A holds {len(theirs)} copies with originNode {node_b}" + ("" if mine == theirs else f"; differ: B-only {[x for x in mine if x not in theirs][:3]} A-only {[x for x in theirs if x not in mine][:3]}"))
     else:
         t.measure("records", "B closed no record in this scenario (nothing to compare)")
-    if a.scan:   # which entities carry these components on each node (what reached the muscle, what the brain holds)
-        names = [x for x in a.scan.split(",") if x]
-        for nm, port in (("A (brain)", A), ("B (muscle)", B)):
-            found = {}
-            for e in t.http(port, "GET", "/entities").get("data") or []:
-                nid = e.get("networkId")
-                if not nid: continue
-                comps = t.data_of(t.http(port, "GET", f"/entities/{nid}")).get("Components", {})
-                for k in comps:
-                    if any(k.startswith(x) for x in names): found.setdefault(k, []).append(nid)
-            t.measure(f"scan {nm}", json.dumps(found) if found else "none of " + ",".join(names))
+    if a.scan: scan_nodes(a.scan, A, B, 'end')
     if a.compare:
         ref = json.load(open(a.compare)); rv = {v["name"]: bool(v.get("ok")) for v in (ref.get("verdicts") or [])}
         mine = {v["name"]: bool(v.get("ok")) for v in verdicts}
@@ -89,6 +96,8 @@ def main():
     ap.add_argument("scenario")
     ap.add_argument("--compare", help="an all-in-one editor report (<scenario>.json from scenario-regression.sh): every verdict row must agree")
     ap.add_argument("--scan", help="comma list of component-name prefixes to look for on every entity of both nodes after the run (e.g. Course,TargetMechanism)")
+    ap.add_argument("--scan-at", type=float, help="also run the --scan once when the run reaches this sim second (the entities are gone by the end)")
+    ap.add_argument("--no-muscle", action="store_true", help="do NOT read shot / blast rows from the muscle's HTTP (isolates that polling; shot rows then read empty on the brain)")
     ap.add_argument("--runner-dll"); ap.add_argument("--domain", type=int, default=random.randint(150, 215))
     ap.add_argument("--port-a", type=int, default=0); ap.add_argument("--port-b", type=int, default=0)
     ap.add_argument("--staging"); ap.add_argument("--logdir")
