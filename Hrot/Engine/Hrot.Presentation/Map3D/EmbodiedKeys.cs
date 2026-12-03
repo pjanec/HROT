@@ -67,6 +67,8 @@ namespace Hrot.UI.Common.Map3D
         public static readonly ActionRef ViewNext = Id("fps.view.next");
         /// <summary>The previous view source.</summary>
         public static readonly ActionRef ViewPrevious = Id("fps.view.previous");
+        /// <summary>⭐ CE-4751 (devices §3v-C) — a training cabin position: its OWN device view ⇄ the cabin's SHARED display (<see cref="PossessionStation.ToggleSharedView"/>); Alt+B.</summary>
+        public static readonly ActionRef ViewShared = Id("fps.view.shared");
         /// <summary>⭐ SD-S7 R-1 (devices §3.13g D-197, mockup <c>devices-hud-rifle.svg</c> panels 33–36) — while a view shows a WEAPON device (a rifle): WEAPON mode (LMB is its
         /// trigger, the mouse aims) ⇄ POINT mode (LMB clicks the HUD). Station-local; a rifle view opens in WEAPON.</summary>
         public static readonly ActionRef WeaponMode = Id("fps.device.weaponmode");
@@ -194,6 +196,7 @@ namespace Hrot.UI.Common.Map3D
             for (int i = 0; i < 4; i++) Press(EditorKey.D1 + i, Weapon(i), "Weapon " + (i + 1));
             Press(EditorKey.B, ViewNext, "View: next source (eye, each device)");                       // ⭐ S1d-3
             Press(EditorKey.B, ViewPrevious, "View: previous source", KeyModifiers.Shift);
+            Press(EditorKey.B, ViewShared, "View: the cabin's shared display / back to your own (a training cabin)", KeyModifiers.Alt);   // ⭐ CE-4751
             Press(EditorKey.P, WeaponMode, "A weapon device (a rifle): WEAPON mode (LMB fires) / POINT mode (LMB clicks the HUD)");   // ⭐ SD-S7 R-1 (D-197)
             Press(EditorKey.MouseMiddle, Designate, "Designate for his men (through a device)");
 

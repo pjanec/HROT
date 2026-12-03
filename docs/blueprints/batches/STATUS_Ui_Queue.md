@@ -34,6 +34,8 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 ▶ CE-4815 **C-2b DONE** `2dada63203` (CGF composes the core + bundle; `JoinedGameplayWire`; `/training/*` on the cluster API; StationFlow to CGF's RulesBundle; greyed until elected). Worker task 27 = **C-3** the multi-process proof script `scripts/tr-cgf-self-training.py` + the runbook mode fix. The `tr-mk-debrief` bisect continues (bad at `06ca572aad`).
 
 ✅ **CE-4815 BUILT `2026-12-03`** — C-3 `df33964da5` (the two-process proof, 6/7: the man's kinematics stay on the brain — NOTE to backend) + C-4 (trainee §19a.6 AS BUILT, Subsystem Composition §4.1ah); REPORT_Ui_Self_Training_On_The_CGF_Node.md. Open for others: the deployed man's muscle hand-over (backend), the false GO (coordinator to route), CE-3517's lost logs (backend), DECISIONS_Ui CE-4815 RV-2 (user). **Queue: idle — waiting for a handoff.**
+
+▶ `2026-12-03` — merged backend (`9573ef0587`); took NOTE_Backend_To_Ui_Cabin_Shared_View_Key.md: **Alt+B** = `EmbodiedKeys.ViewShared` ⇒ `PossessionStation.ToggleSharedView()` in both embodied key frames (a key, no visible control ⇒ no mockup); devices §3v-C SV-5 as built. Judged by `tr-cabin-shared-view`, `tr-cabin-own-monitor`.
 IN PROGRESS: [HANDOFF_Coordinator_To_UI_Marksmanship_Views.md](HANDOFF_Coordinator_To_UI_Marksmanship_Views.md) (dispatched `85ba2f638e`, taken
 `2026-12-02 08:20`, scope FROZEN at that sha) — U-1 CE-4806 (targets in 3-D) → U-3 CE-4807 + U-2 CE-4805 (need backend H-1, coordinator H-3) → U-4 CE-4808.
 
