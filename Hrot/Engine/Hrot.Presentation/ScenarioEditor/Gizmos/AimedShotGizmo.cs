@@ -4,6 +4,7 @@ using Fdp.Core;
 using Fdp.ModuleHost.Abstractions;
 using Fdp.Toolkit.Combat;
 using Fdp.Toolkit.Diagnostics.Gizmos;
+using Fdp.Toolkit.Physics.BodyParts;
 
 namespace Hrot.ScenarioEditor.Gizmos;
 
@@ -69,7 +70,14 @@ public sealed class AimedShotGizmo : IGlobalStatelessGizmo
         for (int i = 0; i < n; i++)
         {
             ref readonly var s = ref repo.GetComponentRO<AimedShot>(_buf[i]);
-            if (!TargetScoring.PlaneOf(repo, s.Target, out var centre, out var normal, out var right, out _)) continue;
+            bool onFace = TargetScoring.PlaneOf(repo, s.Target, out var centre, out var normal, out var right, out _);
+            // ⭐ CE-4817 (E9-9) — a MAN: the record's own PlaneOrigin (his torso centre at the close) and ONE basis (FigurePlane.Basis); no origin ⇒ nothing to draw on
+            if (!onFace)
+            {
+                if (s.PlaneOrigin == default) continue;
+                centre = s.PlaneOrigin;
+                FigurePlane.Basis(centre, s.Start, out normal, out right);
+            }
             var lifted = centre + normal * Lift;
 
             // U3-2 — the hole's number: its order among the same man's records on that target, by FiredAt (ties: the entity order)
@@ -84,7 +92,11 @@ public sealed class AimedShotGizmo : IGlobalStatelessGizmo
             }
 
             DrawTrace(draw, in s, lifted, right);
-            var hole = At(lifted, right, s.FaceX, s.FaceY);
+            Vector3 hole;
+            if (onFace) hole = At(lifted, right, s.FaceX, s.FaceY);
+            else if (s.Outcome == AimedShotOutcome.Hit && FigurePlane.PartPoint(repo, s.Target, s.HitPart, new Vector3(HitMarks.Unquantise(s.HitX), HitMarks.Unquantise(s.HitY), HitMarks.Unquantise(s.HitZ)), out var struck)) hole = struck;
+            else if (s.Points > 0) { var p0 = s.PointAt(Math.Min(s.ShotIndex, s.Points - 1)); hole = At(lifted, right, p0.X, p0.Y); }   // a miss, or he is gone: the start line's point on the plane
+            else hole = lifted;
             draw.DrawLine(s.Start, hole, Bore, 1f, layer: Layer);
             draw.DrawSphere(hole, HoleRadius, HoleRing, layer: Layer, fillColor: HoleFill);
             DrawNumber(draw, hole + right * DigitOffset, right, number);

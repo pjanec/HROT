@@ -105,16 +105,32 @@ namespace Fdp.Toolkit.Combat
 
         /// <summary>His torso centre in the world (the pose's torso box centre; his position when the pose has none); false when he is gone.</summary>
         public static bool TorsoCentre(EntityRepository world, Entity man, out Vector3 centre)
+            => PartPoint(world, man, PersonPart.Torso, Vector3.Zero, out centre);
+
+        /// <summary>
+        /// ⭐ CE-4817 (E9-9) — the ONE composition pose box → the part's point → scale → his transform: the point at <paramref name="local"/> (the part's unit box, −0.5…0.5, as <c>HitMarks</c> stores it) of <paramref name="part"/>
+        /// as he stands. <c>local</c> zero is the box centre; a pose with no such box falls back to his (scaled) body origin. False when he is gone.
+        /// </summary>
+        public static bool PartPoint(EntityRepository world, Entity man, byte part, Vector3 local, out Vector3 point)
         {
-            centre = default;
+            point = default;
             if (man.IsNull || !world.IsAlive(man) || !world.HasComponent<SimTransform>(man)) return false;
             var tf = BodyPartHit.Placed(world.GetComponentRO<SimTransform>(man));
-            var local = Vector3.Zero;
+            var inBody = Vector3.Zero;
             var pose = PersonBody.PoseOf(world, man);
             foreach (var box in PersonBody.Boxes(pose))
-                if (box.Part == PersonPart.Torso) { local = box.Centre; break; }
-            centre = tf.Position + Vector3.Transform(local * PersonBody.ScaleOf(PhysicsColliderReaders.Height(world, man)), tf.Rotation);
+                if (box.Part == part) { inBody = box.Centre + Vector3.Transform(local * 2f * box.Half, box.Rotation); break; }
+            point = tf.Position + Vector3.Transform(inBody * PersonBody.ScaleOf(PhysicsColliderReaders.Height(world, man)), tf.Rotation);
             return true;
+        }
+
+        /// <summary>⭐ CE-4817 (E9-9) — the plane basis for a shot from <paramref name="shooterStart"/> at a plane through <paramref name="centre"/>: level normal toward the shooter, right = up × normal. <see cref="Of"/>'s maths, shared.</summary>
+        public static void Basis(Vector3 centre, Vector3 shooterStart, out Vector3 normal, out Vector3 right)
+        {
+            var n = shooterStart - centre; n.Z = 0f;
+            float l = n.Length();
+            normal = l > 1e-4f ? n / l : Vector3.UnitX;
+            right = Vector3.Cross(Vector3.UnitZ, normal);
         }
 
         /// <summary>The figure's plane for a shot from <paramref name="shooterStart"/>: centre, level normal toward the shooter, right = up × normal. False when he is gone.</summary>
@@ -122,10 +138,7 @@ namespace Fdp.Toolkit.Combat
         {
             normal = right = default;
             if (!TorsoCentre(world, man, out centre)) return false;
-            var n = shooterStart - centre; n.Z = 0f;
-            float l = n.Length();
-            normal = l > 1e-4f ? n / l : Vector3.UnitX;
-            right = Vector3.Cross(Vector3.UnitZ, normal);
+            Basis(centre, shooterStart, out normal, out right);
             return true;
         }
     }
