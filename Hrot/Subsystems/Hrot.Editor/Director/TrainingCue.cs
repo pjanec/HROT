@@ -81,6 +81,7 @@ namespace Hrot.Editor.Director
             // ⭐ CE-4776 (§43 OS-3 / OS-5, the episode path): the n-th attempt of a trainee (oldest first, 1-based) and how the flow stands on the site
             "trainee(<key>).attempt(<n>).runId", "trainee(<key>).attempt(<n>).runKey", "trainee(<key>).attempt(<n>).outcome", "trainee(<key>).attempt(<n>).endReason",
             "trainee(<key>).attempt(<n>).recording", "trainee(<key>).attempt(<n>).recording.windowStart", "trainee(<key>).attempt(<n>).recording.windowEnd", "trainee(<key>).attempt(<n>).joinedAt", "trainee(<key>).attempt(<n>).indicator(<id>).state", "flow(<n>).episodes", "flow(<n>).episode(<i>).phase",
+            "flow(<n>).runId", "flow(<n>).episode(<i>).entities",   // ⭐ CE-6510 (§47): the run id the flow shows (epi-… for a self episode) and the count of an attempt's course entities still in the world (read from the WORLD)
         };
 
         private static readonly (string Kind, Regex Pattern)[] Patterns =
@@ -123,6 +124,8 @@ namespace Hrot.Editor.Director
             ("step", new Regex(@"^trainee\((?<a>[^()]+)\)\.step\((?<b>[^()]+)\)\.state$", RegexOptions.Compiled)),
             ("attemptField", new Regex(@"^trainee\((?<a>[^()]+)\)\.attempt\((?<b>\d+)\)\.(?<c>runId|runKey|outcome|endReason|recording|recording\.windowStart|recording\.windowEnd|joinedAt|indicator\([^()]+\)\.state)$", RegexOptions.Compiled)),
             ("flowEpisodePhase", new Regex(@"^flow\((?<a>\d+)\)\.episode\((?<b>\d+)\)\.phase$", RegexOptions.Compiled)),
+            ("flowRun", new Regex(@"^flow\((?<a>\d+)\)\.runId$", RegexOptions.Compiled)),
+            ("flowEpisodeEntities", new Regex(@"^flow\((?<a>\d+)\)\.episode\((?<b>\d+)\)\.entities$", RegexOptions.Compiled)),
             ("flowEpisodes", new Regex(@"^flow\((?<a>\d+)\)\.episodes$", RegexOptions.Compiled)),
             // ⭐ backend (CE-4732 / CE-4733 scenarios) — a SCRIPTED `deploy` row's request, read from the station's seat: where its deploy client stands (choosing · requesting · takingControl · playing …) and the server's refusal sentence (its code first, e.g. "NoCheckIn: …"); null while none
             ("deployState", new Regex(@"^deploy\((?<a>\d+)\)\.state$", RegexOptions.Compiled)),
@@ -256,7 +259,7 @@ namespace Hrot.Editor.Director
                     var last = LastAttemptOf(host, p.Arg1);
                     return last?.Indicators.FirstOrDefault(i => i.Id == p.Arg2) is { } iv ? JsonValue.Create(Math.Round(iv.Score, 4)) : null;
                 }
-                case "flowState": case "flowVerdict": case "flowAttempt": case "flowRefusal":
+                case "flowState": case "flowVerdict": case "flowAttempt": case "flowRefusal": case "flowRun":
                 {
                     if (seats is null || !int.TryParse(p.Arg1, out int n) || seats.ExistingFlow(n) is not { } flow) return null;
                     return p.Kind switch
@@ -264,6 +267,7 @@ namespace Hrot.Editor.Director
                         "flowState" => JsonValue.Create(Camel(flow.State)),
                         "flowVerdict" => flow.Verdict is { } v ? JsonValue.Create(Camel(v.Outcome)) : null,
                         "flowAttempt" => flow.AttemptId is { } id ? JsonValue.Create(id) : null,
+                        "flowRun" => flow.RunId is { } run ? JsonValue.Create(run) : null,
                         _ => flow.LastRefusalCode.Length > 0 ? JsonValue.Create(Camel(flow.LastRefusalCode)) : null,
                     };
                 }

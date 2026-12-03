@@ -4,6 +4,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Fdp.Core;
+using Fdp.Toolkit.Orchestration;
+using Fdp.Toolkit.Orchestration.Handlers;
 using Fdp.Toolkit.Replication;
 using Fdp.Toolkit.Replication.Components;
 using Fdp.Toolkit.Scenario;
@@ -205,7 +207,7 @@ namespace Hrot.Training.Station
             {
                 InstanceNet = instanceNet, ManNet = _manNet, EpisodeId = episodeId, Course = course, MemberMacro = member.Macro, RunId = RunIds.Episode(episodeId),
                 AttemptId = $"att-{Station}-{now:yyMMddHHmmss}-{_attemptSeq:0000}", ExerciseId = _seenExercise, SimStart = SimClockTime(world), StartedUtc = now, Phase = EpPhase.Running,
-                Step = host is null ? null : FindEpisodeStep(host, _trainee, course),
+                Step = Mode == TrainingFlowMode.Self && _course.Length > 0 ? _step : host is null ? null : FindEpisodeStep(host, _trainee, course),   // ⭐ CE-6510: a self run's step is the one he chose
             };
             JsonElement? argsElement = null;
             if (args != "{}") { try { using var d = JsonDocument.Parse(args); argsElement = d.RootElement.Clone(); } catch (JsonException) { } }
@@ -267,6 +269,7 @@ namespace Hrot.Training.Station
             {
                 case EpPhase.Running: JudgeWhenEnded(world, ep); return false;
                 case EpPhase.Judged:
+                    if (Mode == TrainingFlowMode.Self && _course.Length > 0 && ep.EpisodeId == _episodeId) return SelfJudged(ep);   // ⭐ CE-6510 (§47 SE-5): the scenario path's debrief and ONE save — never Advance's own record
                     if (_call is not null) return true;
                     if (!ep.Started || ep.Draft is null || _env.Service() is not { } service) { Finish(ep, recorded: false, note: null); return false; }
                     // Preview first (the debrief's progress change, stored nowhere), then the record: two calls, one at a time
@@ -352,8 +355,68 @@ namespace Hrot.Training.Station
             if (endedUtc < ep.StartedUtc) endedUtc = ep.StartedUtc;
             double simEnd = SimClockTime(world);
             // ⭐ OS-5 — the recording is the HOST run's file and this attempt's window in it (the scenario path fills none today: the flow asks the node for the file now; EpisodeRecorderModule is NOT wired)
-            RecordingRef? recording = _env.RecordingFile?.Invoke() is { Length: > 0 } file ? new EpisodeRecordingRef(file, _runId, ep.SimStart, simEnd) : null;
+            RecordingRef? recording = _env.RecordingFile?.Invoke() is { Length: > 0 } file ? new EpisodeRecordingRef(file, _hostRunId.Length > 0 ? _hostRunId : _runId, ep.SimStart, simEnd) : null;
             return new AttemptDraft(new AttemptId(ep.AttemptId), ep.Stamp, VerdictSource.MemberRoot, outcome, reason, ep.StartedUtc, endedUtc, ep.SimStart, simEnd, indicators.ToArray(), null, recording, ep.JoinedAt);
+        }
+
+        // ═══════════════════════════════════════════ ⭐ CE-6510 (§47) — the SELF episode path ═══════════════════════════════════════════
+
+        private const long StopWaitMs = 30_000;
+
+        /// <summary>Whether any entity of episode <see cref="_episodeId"/> is still in the world (the course instance, its members, its props).</summary>
+        private bool EpisodeInWorld(EntityRepository? world)
+        {
+            if (world is null || _episodeId == Guid.Empty || !world.IsComponentTypeRegistered<EpisodeTag>()) return false;
+            if (!ReferenceEquals(_epWorld, world) || !_epHave) { _epWorld = world; _epQuery = world.Query().With<EpisodeTag>().Build(); _epHave = true; }
+            foreach (var e in _epQuery!)
+                if ((Guid)world.GetComponentRO<EpisodeTag>(e).EpisodeId == _episodeId) return true;
+            return false;
+        }
+
+        /// <summary>Starting: the ONE start — a fresh episode id, the course at the site's RefKey, the step's args. His member instance is found by the scan (the check-in path's code), never made here.</summary>
+        private void TickStarting()
+        {
+            var world = _env.World();
+            if (world is null || _env.ManageEpisode is not { } manage) return;
+            string at = RefKeyOfNet(world, _siteNet);
+            if (at.Length == 0) { FailEpisode("the site of the host's start has no name"); return; }
+            var id = Guid.NewGuid();
+            var spec = new EpisodeSpec(new EpisodeId(id), null, _course, at, _courseArgs, true);
+            if (spec.Validate() is { } bad) { FailEpisode(bad); return; }
+            _episodeId = id; _runId = RunIds.Episode(id); _manSubject = "";
+            manage(new ManageEpisodeIntent { TransactionId = Guid.NewGuid(), Spec = spec });
+            State = TrainingFlowState.OnSite;
+        }
+
+        /// <summary>Stopping: ONE stop of his last course (the two-step close, §42: judged, then removed), then wait until none of its entities remain; an attempt of it that was never judged is dropped, not recorded.</summary>
+        private void TickStopping()
+        {
+            var world = _env.World();
+            if (world is null || _env.ManageEpisode is not { } manage) return;
+            if (!_stopSent)
+            {
+                _stopSent = true; _stopDeadline = _now() + StopWaitMs;
+                for (int i = 0; i < _episodes.Count; i++) if (_episodes[i].EpisodeId == _episodeId && _episodes[i].Phase != EpPhase.Done) _episodes[i].Phase = EpPhase.Done;
+                manage(new ManageEpisodeIntent { TransactionId = Guid.NewGuid(), Spec = new EpisodeSpec(new EpisodeId(_episodeId), null, null, null, null, false) });
+                return;
+            }
+            if (!EpisodeInWorld(world)) { _stopSent = false; State = TrainingFlowState.Starting; return; }
+            if (_now() > _stopDeadline) FailEpisode("the previous course did not go away");
+        }
+
+        /// <summary>A self episode could not start: back to choosing, the host Live and his man kept.</summary>
+        private void FailEpisode(string why) { LastRefusal = why; _stopSent = false; State = TrainingFlowState.Choosing; }
+
+        /// <summary>SE-5 — HIS attempt of the course the flow started is Judged: its draft IS the run's; Debriefing, and the one save (<see cref="CloseDebrief"/>) records it.</summary>
+        private bool SelfJudged(EpisodeAttempt ep)
+        {
+            if (_call is not null) return true;   // StartAttempt's answer (ep.Started) lands first
+            _draft = ep.Draft; _attemptId = ep.AttemptId; _attemptStarted = ep.Started; _simStart = ep.SimStart; _startedUtc = ep.StartedUtc; _runId = ep.RunId;
+            Verdict = new TrainingVerdict(Enum.TryParse<Outcome>(ep.Outcome, out var o) ? o : Outcome.Aborted, ep.Score, ep.Draft?.EndReason ?? "", false, null);
+            ep.Phase = EpPhase.Done; ep.Recorded = false;
+            EpisodeDebrief = null;
+            State = TrainingFlowState.Debriefing;
+            return false;
         }
 
         private void Finish(EpisodeAttempt ep, bool recorded, string? note)

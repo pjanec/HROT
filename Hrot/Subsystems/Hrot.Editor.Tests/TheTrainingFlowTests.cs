@@ -1315,4 +1315,116 @@ public sealed class TheTrainingFlowTests
         }
         finally { editor.Shutdown(); }
     }
+
+    // ═══════════════ ⭐ CE-6510 (§47 SE-1…SE-9) — the SELF episode path: a self-trainee runs an EPISODE step ═══════════════
+
+    private static int TagCount(EditorSubsystem editor, Guid episode)
+    {
+        var world = editor.NodeForTest!.World; int n = 0;
+        foreach (var e in world.Query().With<EpisodeTag>().Build()) if ((Guid)world.GetComponentRO<EpisodeTag>(e).EpisodeId == episode) n++;
+        return n;
+    }
+
+    private static Guid AnyOtherEpisode(EditorSubsystem editor, Guid not)
+    {
+        var world = editor.NodeForTest!.World;
+        foreach (var e in world.Query().With<EpisodeTag>().Build()) if ((Guid)world.GetComponentRO<EpisodeTag>(e).EpisodeId is var id && id != not) return id;
+        return Guid.Empty;
+    }
+
+    /// <summary>⭐ SE-1: the editor's CONSTRUCTED flow environment carries its master's episode op (the silent-default rule).</summary>
+    [Fact(Timeout = 300_000)]
+    public void SelfEpisode_TheEditorPassesItsMastersEpisodeOp()
+    {
+        var editor = NewEditor();
+        try
+        {
+            Assert.True(editor.TrainingCore.PassesManageEpisode);
+            editor.TrainingSeats.Bind(1, Station);
+            Assert.NotNull(editor.TrainingSeats.FlowOf(1).EnvForTest.ManageEpisode);
+        }
+        finally { editor.Shutdown(); }
+    }
+
+    /// <summary>⭐ SE-2: a host with no master refuses an episode step WITH the reason (never a silent wait).</summary>
+    [Fact(Timeout = 300_000)]
+    public void SelfEpisode_NoMaster_IsRefusedWithTheReason()
+    {
+        var editor = NewEditor();
+        try
+        {
+            EnsureEpisodePlan(editor);
+            var seats = editor.TrainingSeats; seats.Bind(1, Station);
+            var flow = seats.FlowOf(1);
+            Assert.Null(flow.LogIn("DEV-001", "000000"));
+            Frames(editor, () => flow.State == TrainingFlowState.Choosing, "logged in", () => Where(flow));
+            var real = flow.EnvForTest;
+            flow.EnvForTest = real with { ManageEpisode = null };
+            Assert.Null(flow.Choose(new StepRef(EpisodePlan, 1, EpisodeStep)));
+            Frames(editor, () => flow.LastRefusal.Length > 0, "the refusal", () => Where(flow));
+            Assert.Equal(TrainingFlow.EpisodeRefusal, flow.LastRefusal);
+            Assert.Equal(TrainingFlowState.Choosing, flow.State);
+            flow.EnvForTest = real;
+        }
+        finally { editor.Shutdown(); }
+    }
+
+    /// <summary>
+    /// ⭐ SE-2…SE-6 / SE-9 — a self-trainee chooses an EPISODE step: the HOST loads, his man stands at its site, the flow sends ONE start (a fresh episode id, the course at the site) → OnSite; the scan mints ONE attempt
+    /// (run id <c>epi-…</c>); the course's verdict → Debriefing with that draft, NOTHING recorded yet; the one save records ONCE → Choosing with the host still Live and his man kept; choosing again STOPS the first course
+    /// (none of its entities remain) BEFORE the second starts. 🔴 Red-proofs: <c>SelfJudged</c> bypassed (Advance records its own) ⇒ a record exists before the save ⇒ red; the Stopping wait dropped ⇒ the courses overlap ⇒ red.
+    /// </summary>
+    [Fact(Timeout = 300_000)]
+    public void SelfEpisode_StepRunsTheCourse_OneAttempt_OneRecord_AndTheNextChoiceStopsBeforeItStarts()
+    {
+        var editor = NewEditor();
+        try
+        {
+            EnsureEpisodePlan(editor);
+            var seats = editor.TrainingSeats; seats.Bind(1, Station);
+            var flow = seats.FlowOf(1);
+            Assert.Null(flow.LogIn("DEV-001", "000000"));
+            Frames(editor, () => flow.State == TrainingFlowState.Choosing, "logged in", () => Where(flow));
+            Assert.Null(flow.Choose(new StepRef(EpisodePlan, 1, EpisodeStep)));
+            Frames(editor, () => flow.State == TrainingFlowState.Briefing, "the briefing", () => Where(flow));
+            Assert.IsType<EpisodeRunStamp>(flow.Briefing!.Run);
+            Assert.Null(flow.Start());
+            Frames(editor, () => flow.State == TrainingFlowState.OnSite, "on the site", () => Where(flow), timeoutMs: 180_000);
+            Frames(editor, () => flow.Episodes.Count == 1 && flow.Episodes[0].AttemptId.Length > 0 && flow.Episodes[0].Phase == "Running", "his ONE attempt runs", () => Where(flow));
+            var first = flow.Episodes[0].EpisodeId;
+            Assert.Equal(SiteCourse, flow.Episodes[0].Course);
+            Assert.StartsWith("epi-", flow.RunId);
+            Assert.Equal(RunIds.Episode(first), flow.RunId);
+            int man = flow.ManNetId;
+            Assert.NotEqual(0, man); Assert.NotEqual(0, flow.SiteNetId);
+            Assert.True(TagCount(editor, first) > 0);
+
+            Assert.Null(flow.GiveUp());   // ends the course by hand: close + judge, remove nothing
+            Frames(editor, () => flow.State == TrainingFlowState.Debriefing, "debriefing", () => Where(flow) + string.Join(",", flow.Episodes.Select(e => e.Phase)));
+            Assert.NotNull(flow.Verdict);
+            Assert.Empty(Attempts(editor, first));   // SE-5: judged, NOT recorded by Advance — the one save is the debrief's
+            Assert.Null(flow.CloseDebrief());
+            Frames(editor, () => flow.State == TrainingFlowState.Choosing, "choosing again", () => Where(flow));
+            Assert.Single(Attempts(editor, first));
+            Assert.Equal(man, flow.ManNetId);
+            Assert.Equal(ClusterState.OperatingLive, editor.NodeForTest!.ClusterSlave.View.State);   // SE-6: the host stays Live
+
+            Assert.Null(flow.Choose(new StepRef(EpisodePlan, 1, EpisodeStep)));
+            Frames(editor, () => flow.State == TrainingFlowState.Briefing, "the briefing again", () => Where(flow));
+            Assert.Null(flow.Start());
+            bool overlapped = false;
+            Frames(editor, () =>
+            {
+                var second = AnyOtherEpisode(editor, first);
+                if (second != Guid.Empty && TagCount(editor, first) > 0) overlapped = true;
+                return flow.State == TrainingFlowState.OnSite && second != Guid.Empty && flow.Episodes.Count == 2 && flow.Episodes[1].AttemptId.Length > 0;
+            }, "the second course", () => Where(flow), timeoutMs: 60_000);
+            Assert.False(overlapped, "the first course was still in the world when the second started");
+            Assert.Equal(0, TagCount(editor, first));
+            Assert.Equal(man, flow.ManNetId);
+            Assert.NotEqual(first, flow.Episodes[1].EpisodeId);
+            Assert.Single(Attempts(editor, first));   // still ONE record of the first
+        }
+        finally { editor.Shutdown(); }
+    }
 }

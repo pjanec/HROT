@@ -29,6 +29,7 @@ namespace Hrot.Training.Station
     /// <param name="DebriefBody">The existing trainee debrief window the generic debrief body wraps (SS-5).</param>
     /// <param name="Staged">Whether the node runs on its own sim thread: then a verb and the seats' tick are POSTED to it.</param>
     /// <param name="PostToSim">Posts an action to the sim thread (used only when <paramref name="Staged"/>).</param>
+    /// <param name="ManageEpisode">⭐ CE-6510 (§47 SE-1) — the host's master's episode op; a host that holds a master passes it (null ⇒ an episode step is refused with the reason).</param>
     /// <param name="CourseInstanceGone">The host's finder of an episode's course instance (null ⇒ never gone, see <see cref="TrainingFlowEnv"/>).</param>
     public sealed record TrainingStationServices(
         Func<EntityRepository?> World, Func<Fdp.Toolkit.Replication.Services.NetworkEntityMap?> EntityMap, Func<Fdp.Modules.Geographic.IGeographicTransform?> Geo, Func<NodeId> NodeId, Func<string> NodeName,
@@ -36,7 +37,8 @@ namespace Hrot.Training.Station
         Func<TrainingHost?> Host, Func<ITrainingService?> Service,
         Func<ITimeTransportFacade?> TimeTransport, Func<string?> RecordingFile, Func<EntityRepository?> UiWorld, Func<Hrot.Presentation.Windows.TraineeDebriefWindow?> DebriefBody,
         Func<bool> Staged, Action<string, Action> PostToSim,
-        Func<EntityRepository, Guid, bool>? CourseInstanceGone = null);
+        Func<EntityRepository, Guid, bool>? CourseInstanceGone = null,
+        Action<ManageEpisodeIntent>? ManageEpisode = null);
 
     /// <summary>What the debug routes need of a host's training station (CF-3): the host and the seats.</summary>
     public interface ITrainingStationHost
@@ -84,8 +86,12 @@ namespace Hrot.Training.Station
                 LoadFailed: id => view.OutcomeOf(id) is { } o && o.Status is not (OrchestrationStatusCode.Success or OrchestrationStatusCode.InProgress or OrchestrationStatusCode.Pending) ? (o.Reason ?? o.Status.ToString()) : null,
                 Host: _s.Host, Service: _s.Service,
                 RecordingFile: _s.RecordingFile,   // ⭐ CE-4776 (§43 OS-5) — the host run's recording an episode attempt's window points into
-                CourseInstanceGone: _s.CourseInstanceGone);
+                CourseInstanceGone: _s.CourseInstanceGone,
+                ManageEpisode: _s.ManageEpisode);
         }
+
+        /// <summary>⭐ CE-6510 (§47 SE-1) — a forwarding rail: the CONSTRUCTED flow environment carries the host's master's episode op (a host that holds a master must pass it).</summary>
+        public bool PassesManageEpisode => FlowEnvironment()?.ManageEpisode is not null;
 
         /// <summary>⭐ U-2 (§5e) — the debrief controllers by kind, built once.</summary>
         private DebriefControllers Debriefs => _debriefControllers ??= DebriefControllers.Standard(_s.DebriefBody);

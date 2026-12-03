@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Fdp.Core;
 using Fdp.Toolkit.Orchestration;
+using Fdp.Toolkit.Orchestration.Handlers;
 using Fdp.Toolkit.Replication.Components;
 using Fdp.Toolkit.Scenario;
 using Fdp.Toolkit.ScenarioRules;
@@ -21,7 +22,11 @@ namespace Hrot.Training.Station
     /// <summary>⭐ CE-4726b (📄 docs/designs/training/DESIGN_Training_Data_And_Rules.md §33 FL-1) — where a station's training flow stands.</summary>
     public enum TrainingFlowState { Idle, Choosing, Briefing, Loading, WaitingLive, Spawning, Running, Debriefing, Saving, Unloading,
         /// <summary>⭐ CE-4776 (§43 OS-3, E-68 / E-69) — his man STANDS at a site spawn point (spawned ONCE); the flow waits for member instances of his, one attempt each (<see cref="TrainingFlow.Episodes"/>).</summary>
-        OnSite }
+        OnSite,
+        /// <summary>⭐ CE-6510 (§47 SE-4) — a SELF episode step: the host is Live and his man stands at its site; the flow sends the ONE <c>ManageEpisode</c> start, then is <see cref="OnSite"/>.</summary>
+        Starting,
+        /// <summary>⭐ CE-6510 (§47 SE-6) — the next episode step on the SAME host: the last episode's stop is sent (the two-step close, §42) and the flow waits until its entities are gone, then <see cref="Starting"/>.</summary>
+        Stopping }
 
     /// <summary>How the trainee ARRIVED: logged in at the station (<see cref="Self"/>) or checked in from outside while the instructor's scenario runs (<see cref="InstructorLed"/>).</summary>
     public enum TrainingFlowMode { None, Self, InstructorLed }
@@ -43,10 +48,12 @@ namespace Hrot.Training.Station
     /// <param name="Host">The editor's training host (its catalogue, its store, its clock — a verify run's fresh one while a run lasts).</param>
     /// <param name="Service">The service the flow calls: the host's, behind the spool (§25).</param>
     /// <param name="RecordingFile">⭐ CE-4776 (§43 OS-5) — the file the node's ACTIVE recording writes (null = none): the host run's recording an episode attempt's window points into.</param>
+    /// <param name="ManageEpisode">⭐ CE-6510 (§47 SE-1) — the host's master's episode op (the ONE op, §40): a SELF episode step starts and stops its course through it. Null (a host with no master) ⇒ an episode step is refused with the reason.</param>
     /// <param name="CourseInstanceGone">⭐ CE-4815 C-2a — whether an episode's COURSE instance is gone from the world (the host passes <c>CgfEpisodeLoadHandler.FindCourseInstance(world, id).IsNull</c>); null = never gone ⇒ the attempt keeps waiting for his member instance (the safe default: no Abort without proof).</param>
     public sealed record TrainingFlowEnv(Func<EntityRepository?> World, Func<ClusterState> State, Func<Guid> ExerciseId, Func<string?> LoadedScenario, Action<TransitionStateIntent> Send,
                                          Func<Guid, string?> LoadFailed, Func<TrainingHost?> Host, Func<ITrainingService?> Service, Func<long>? NowMs = null, Func<string?>? RecordingFile = null,
-                                         Func<EntityRepository, Guid, bool>? CourseInstanceGone = null);
+                                         Func<EntityRepository, Guid, bool>? CourseInstanceGone = null,
+                                         Action<ManageEpisodeIntent>? ManageEpisode = null);
 
     /// <summary>
     /// ⭐⭐⭐ CE-4726b (§33 FL-1…FL-6; trainee design §23.2; stations §10 / §19) — ONE station's training flow: LoggedOut/Idle → (Choosing → Briefing → Loading) | (WaitingLive) → Spawning → Running → Debriefing → Saving →
@@ -59,10 +66,13 @@ namespace Hrot.Training.Station
         public const long LoadTimeoutMs = 180_000;
         private const long RetryMs = 2_000, CheckInMs = 1_000;
 
-        private readonly TrainingFlowEnv _env;
+        private TrainingFlowEnv _env;
         private readonly LocalSeat _seat;
         private readonly Func<long> _now;
         private readonly ScenarioLoadSequence _sequence;
+
+        /// <summary>⭐ CE-6510 — a rail reads the CONSTRUCTED env (the forwarding rails) and, for the "no master" refusal, swaps it for one without the episode op.</summary>
+        internal TrainingFlowEnv EnvForTest { get => _env; set => _env = value; }
 
         public string Station { get; }
         public TrainingFlowState State { get; private set; } = TrainingFlowState.Idle;
@@ -114,6 +124,9 @@ namespace Hrot.Training.Station
         private Guid _loadExercise, _loadRequest; private long _loadDeadline;
         private int _manNet; private IReadOnlyList<int> _devices = Array.Empty<int>(); private int _seatDevice; private double _simStart; private DateTime _startedUtc;
         private AttemptDraft? _draft;
+        // ⭐ CE-6510 (§47) — the SELF episode path: the step's course and args (the stamp's), the host the flow keeps Live between courses, the course it started
+        private string _course = ""; private string? _courseArgs; private string _hostRunId = "";
+        private bool _hostKept; private string _keptHostPath = ""; private Guid _keptHostExercise; private Guid _episodeId; private bool _stopSent; private long _stopDeadline;
 
         public TrainingFlow(string stationId, LocalSeat seat, TrainingFlowEnv env)
         {
@@ -146,6 +159,8 @@ namespace Hrot.Training.Station
                 case TrainingFlowState.Spawning: TickSpawning(); break;
                 case TrainingFlowState.Running: TickRunning(); break;
                 case TrainingFlowState.OnSite: TickOnSite(); break;
+                case TrainingFlowState.Starting: TickStarting(); break;
+                case TrainingFlowState.Stopping: TickStopping(); break;
                 case TrainingFlowState.Debriefing: AskPreview(); break;
                 case TrainingFlowState.Unloading: if (_env.State() == ClusterState.Idle) State = TrainingFlowState.Choosing; break;
             }
@@ -289,7 +304,7 @@ namespace Hrot.Training.Station
             if (State != TrainingFlowState.Choosing) return $"the station is {State}";
             if (_call is not null || _env.Service() is not { } service) return "a call is pending";
             var token = _session;
-            void Done() { _session = default; _trainee = ""; _selfCheckIn = null; _selfCheckInInfo = null; _pickedReplicas = Array.Empty<string>(); _selfCheckInAsked = false; Mode = TrainingFlowMode.None; State = TrainingFlowState.Idle; ListenForCheckIns = true; ResetRun(); }
+            void Done() { if (_hostKept) { ReleaseKeptHost(); _env.Send(ScenarioLoadSequence.UnloadIntent()); } _session = default; _trainee = ""; _selfCheckIn = null; _selfCheckInInfo = null; _pickedReplicas = Array.Empty<string>(); _selfCheckInAsked = false; Mode = TrainingFlowMode.None; State = TrainingFlowState.Idle; ListenForCheckIns = true; ResetRun(); }
             // his check-in (made for the run) is closed first — that also ends his session; otherwise the log-out does
             return (_selfCheckIn is { } ci ? Call(service.CheckOutAsync(ci, "logged out"), _ => Done()) : Call(service.LogOutAsync(token), _ => Done())) ? null : "a call is pending";
         }
@@ -318,12 +333,25 @@ namespace Hrot.Training.Station
             return RequestBriefing(service, step) ? null : "a call is pending";
         }
 
+        /// <summary>⭐ CE-6510 (§47 SE-2) — why an episode step is refused on a host that has no master.</summary>
+        public const string EpisodeRefusal = "this host cannot start an episode";
+
         private bool RequestBriefing(ITrainingService service, StepRef step) =>
             Call(service.GetBriefingAsync(_session, step), r =>
             {
                 if (!r.Ok) { LastRefusal = r.Refusal!.Message; LastRefusalCode = r.Refusal.Code.ToString(); return; }
+                if (r.Value!.Run is EpisodeRunStamp ep)
+                {
+                    // ⭐ CE-6510 (§47 SE-2) — an EPISODE step: its HOST is what loads (_scenarioPath), its course and args are kept for the start. A host with no master cannot start one: refused WITH the reason
+                    if (_env.ManageEpisode is null) { LastRefusal = EpisodeRefusal; LastRefusalCode = ""; return; }
+                    if (ep.Host.Path.Length == 0) { LastRefusal = "the episode step names no host scenario"; return; }
+                    _step = step; _briefing = r.Value; _scenarioPath = ep.Host.Path; _content = ep.Host; _course = ep.Course.Path;
+                    _courseArgs = ep.Args is { ValueKind: System.Text.Json.JsonValueKind.Object } a ? a.GetRawText() : null;
+                    LastRefusal = ""; LastRefusalCode = ""; State = TrainingFlowState.Briefing;
+                    return;
+                }
                 if (r.Value!.Run is not ScenarioRunStamp stamp) { LastRefusal = "only scenario steps run at a station in this build"; return; }
-                _step = step; _briefing = r.Value; _scenarioPath = stamp.Scenario.Path; _content = stamp.Scenario; LastRefusal = ""; LastRefusalCode = "";
+                _step = step; _briefing = r.Value; _scenarioPath = stamp.Scenario.Path; _content = stamp.Scenario; _course = ""; _courseArgs = null; LastRefusal = ""; LastRefusalCode = "";
                 State = TrainingFlowState.Briefing;
             });
 
@@ -358,6 +386,17 @@ namespace Hrot.Training.Station
                 LastRefusalCode = StepGateCode();
                 return gate;
             }
+            if (_course.Length > 0 && _hostKept && _keptHostPath == _scenarioPath && _env.State() == ClusterState.OperatingLive && _env.ExerciseId() == _keptHostExercise
+                && _seat.Flow.State == DeployFlowState.Playing)
+            {
+                // ⭐ CE-6510 (§47 SE-3 / SE-6, P-3) — the host is still Live with his man on it: no reload. His last course is still in the world ⇒ stop it first
+                _stopSent = false; Verdict = null; _draft = null; _attemptId = ""; _attemptStarted = false; Preview = null; _previewTask = null; _previewAsked = false; ReviewAt = null; EpisodeDebrief = null;
+                LastRefusal = "";
+                State = EpisodeInWorld(_env.World()) ? TrainingFlowState.Stopping : TrainingFlowState.Starting;
+                return null;
+            }
+            ReleaseKeptHost();   // ⭐ CE-6510 — another host / a scenario step: the kept host's world goes first (the load sequence unloads before it loads)
+            ResetEpisodes();
             var intent = ScenarioLoadSequence.LiveLoadIntent(_scenarioPath, startPaused: false);
             _loadExercise = (Guid)intent.ExerciseId; _loadRequest = intent.TransactionId; _loadDeadline = _now() + LoadTimeoutMs;
             ResetRun(keepStep: true);   // the briefing's step and scenario are what we are about to load
@@ -365,6 +404,14 @@ namespace Hrot.Training.Station
             LastRefusal = "";
             State = TrainingFlowState.Loading;
             return null;
+        }
+
+        /// <summary>⭐ CE-6510 — the host kept Live between courses is let go: his man leaves through the seat (the world goes with the next unload / load).</summary>
+        private void ReleaseKeptHost()
+        {
+            if (!_hostKept) return;
+            _hostKept = false; _episodeId = Guid.Empty; _stopSent = false;
+            if (_seat.Flow.State is DeployFlowState.Playing or DeployFlowState.TakingControl) _seat.Flow.Leave();
         }
 
         /// <summary>RehearsalGated when the offer says the chosen step is gated, else StepLocked.</summary>
@@ -404,7 +451,7 @@ namespace Hrot.Training.Station
 
         private void BeginSpawn()
         {
-            _runId = RunIds.Scenario(_env.ExerciseId());   // ⛔ no ScenarioSession counter exists: the load's ExerciseId is the run (FL-3)
+            _runId = _hostRunId = RunIds.Scenario(_env.ExerciseId());   // ⛔ no ScenarioSession counter exists: the load's ExerciseId is the run (FL-3)
             if (_env.Host() is not { } host) { FailSpawn("no training host"); return; }
             if (Mode == TrainingFlowMode.InstructorLed)
             {
@@ -450,6 +497,7 @@ namespace Hrot.Training.Station
                 }
                 if (sf.State != DeployFlowState.Choosing) return;   // the seat reads the server's offers first
                 if (!TryFindSpawn(out var side, out int roleNet, out int pointNet, out string why)) { FailSpawn(why); return; }
+                if (_course.Length > 0 && _siteNet == 0) { FailSpawn("the host's start is not at a site: an episode needs one"); return; }   // ⭐ CE-6510 (§47 SE-4)
                 // ⭐ CE-4750 (backend, cross-lane) — a CABIN check-in (it names a position): the man is seated in the cabin's vehicle and OPERATES his position's
                 //   seat device; never possessed (TST-10). The vehicle: the station's type, at its spawn point for this scenario (made by the first in)
                 if (_checkIn?.Position is { } position)
@@ -467,7 +515,14 @@ namespace Hrot.Training.Station
             if (sf.State == DeployFlowState.Playing)
             {
                 _manNet = sf.UnitNetId; _devices = sf.DeviceNetIds; _seatDevice = sf.SeatDeviceNetId; _wasPlaying = true;
-                if (_siteNet != 0 && Mode == TrainingFlowMode.InstructorLed) { _sawDead = false; _respawning = false; _manSubject = ""; State = TrainingFlowState.OnSite; return; }   // ⭐ CE-4745: also the way back from a respawn — the attempts are kept   // ⭐ CE-4776 — spawned ONCE; no attempt now: each member instance of his is one (TickOnSite)
+                if (_siteNet != 0 && Mode == TrainingFlowMode.Self && _course.Length > 0 && !_respawning)
+                {
+                    // ⭐ CE-6510 (§47 SE-4) — a SELF episode step spawned at a site: the host stays Live between courses; the flow sends the ONE start next tick
+                    _sawDead = false; _manSubject = ""; _hostKept = true; _keptHostPath = _scenarioPath; _keptHostExercise = _env.ExerciseId(); _stopSent = false; _episodeId = Guid.Empty;
+                    State = TrainingFlowState.Starting;
+                    return;
+                }
+                if (_siteNet != 0 && (Mode == TrainingFlowMode.InstructorLed || (Mode == TrainingFlowMode.Self && _course.Length > 0))) { _sawDead = false; _respawning = false; _manSubject = ""; State = TrainingFlowState.OnSite; return; }   // ⭐ CE-4745: also the way back from a respawn — the attempts are kept   // ⭐ CE-4776 — spawned ONCE; no attempt now: each member instance of his is one (TickOnSite)
                 BeginAttempt();
                 State = TrainingFlowState.Running;
                 return;
@@ -595,6 +650,12 @@ namespace Hrot.Training.Station
         /// <summary>The trainee gives up: the attempt is recorded Aborted "gave up".</summary>
         public string? GiveUp()
         {
+            if (State == TrainingFlowState.OnSite && Mode == TrainingFlowMode.Self && _course.Length > 0 && _episodeId != Guid.Empty && _env.ManageEpisode is { } manage)
+            {
+                // ⭐ CE-6510 — ending a SELF course by hand (an engagement has no end of its own): the §42 stop that CLOSES and JUDGES but removes nothing (Keep) — his attempt is judged by its EvaluationClose, as ever
+                manage(new ManageEpisodeIntent { TransactionId = Guid.NewGuid(), Spec = new EpisodeSpec(new EpisodeId(_episodeId), null, null, null, null, false, Keep: true) });
+                return null;
+            }
             if (State != TrainingFlowState.Running) return $"the station is {State}";
             _giveUp = true;
             return null;
@@ -704,6 +765,11 @@ namespace Hrot.Training.Station
             if (Verdict is { } v) Verdict = v with { Recorded = recorded, SaveNote = note };
             if (note is not null && !recorded) LastRefusal = note;
             _draft = null; _attemptStarted = false; _giveUp = false; _wasPlaying = false; _requested = false;
+            if (Mode == TrainingFlowMode.Self && _course.Length > 0 && _hostKept)
+            {
+                State = TrainingFlowState.Choosing;   // ⭐ CE-6510 (§47 SE-6) — an episode run: the HOST stays Live and his man stays (P-3); the next choice stops / starts a course on it
+                return;
+            }
             if (Mode == TrainingFlowMode.Self)
             {
                 if (_seat.Flow.State is DeployFlowState.Playing or DeployFlowState.TakingControl) _seat.Flow.Leave();   // the seat's env is always "live": it would stay Playing on a world that is gone
@@ -741,7 +807,8 @@ namespace Hrot.Training.Station
         private void ResetRun(bool keepStep = false)
         {
             _runId = ""; _attemptId = ""; _manNet = 0; _devices = Array.Empty<int>(); _seatDevice = 0; _replicaSaid = Array.Empty<byte>(); _giveUp = false; _wasPlaying = false; _requested = false; _sawRequesting = false; _attemptStarted = false;
-            if (!keepStep && Mode != TrainingFlowMode.InstructorLed) { _step = null; _briefing = null; _scenarioPath = ""; _content = null; }
+            if (!keepStep && Mode != TrainingFlowMode.InstructorLed) { _step = null; _briefing = null; _scenarioPath = ""; _content = null; _course = ""; _courseArgs = null; }
+            _hostRunId = "";
             Verdict = null; _draft = null; _siteNet = 0; _sawDead = false; _respawning = false;
             Preview = null; _previewTask = null; _previewAsked = false; ReviewAt = null;
         }

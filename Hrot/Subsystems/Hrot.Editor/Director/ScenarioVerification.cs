@@ -965,6 +965,12 @@ namespace Hrot.Editor.Director
             var parsed = TrainingPath.Parse(c.Path);
             if (parsed.Ok && parsed.Kind.StartsWith("episode", StringComparison.Ordinal))   // ⭐ CE-4767 (§18 ED-3) — read from the WORLD, not the training service
                 return _w.World is { } ew && Compare(EpisodeCue.Read(ew, EpisodeAction.EpisodeIdOf(_checks.Scenario, parsed.Arg1), parsed.Kind), c.Op, c.Value);
+            if (parsed.Ok && parsed.Kind == "flowEpisodeEntities")   // ⭐ CE-6510 (§47) — the n-th attempt's course entities still in the WORLD (the flow's own list says WHICH episode)
+            {
+                var eps = _w.TrainingSeats?.ExistingFlow(int.TryParse(parsed.Arg1, out int fn) ? fn : -1)?.Episodes;
+                return eps is not null && int.TryParse(parsed.Arg2, out int ix) && ix >= 1 && ix <= eps.Count && _w.World is { } fw
+                    && Compare(EpisodeCue.Read(fw, eps[ix - 1].EpisodeId, "episodeEntities"), c.Op, c.Value);
+            }
             if (parsed.Ok && parsed.Kind.StartsWith("rule", StringComparison.Ordinal))   // ⭐ CE-4796 — a rule's status by TITLE, from the world
                 return _w.World is { } rw && Compare(RuleCue.Read(rw, parsed.Arg1, parsed.Kind), c.Op, c.Value);
             if (_w.Training is not { } host) return false;

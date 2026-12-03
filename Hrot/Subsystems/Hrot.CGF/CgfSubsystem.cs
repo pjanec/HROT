@@ -2800,7 +2800,8 @@ public sealed class CgfSubsystem : ISubsystem, Hrot.Training.Station.IProvidesTr
             UiWorld: () => _context?.PresentationWorld,
             DebriefBody: () => _rulesBundle?.TraineeDebrief,
             Staged: () => false, PostToSim: static (_, a) => a(),   // ⭐ CGF is not staged: the seats tick on the thread that runs its node frame (Update ⇒ Tick ⇒ beforeKernel)
-            CourseInstanceGone: (world, episode) => Hrot.CGF.Orchestration.Handlers.CgfEpisodeLoadHandler.FindCourseInstance(world, episode).IsNull));
+            CourseInstanceGone: (world, episode) => Hrot.CGF.Orchestration.Handlers.CgfEpisodeLoadHandler.FindCourseInstance(world, episode).IsNull,
+            ManageEpisode: master.ManageEpisode));   // ⭐ CE-6510 (§47 SE-1) — the master's ONE episode op
     }
 
     /// <summary>⭐ RV-2 — whether THIS node is the cluster's ELECTED deploy server (the processor's last election); the station runs there only.</summary>

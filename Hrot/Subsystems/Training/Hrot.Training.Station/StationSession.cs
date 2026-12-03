@@ -85,7 +85,7 @@ namespace Hrot.Training.Station
             TrainingFlowState.Idle => StationScreenState.Idle, TrainingFlowState.Choosing => StationScreenState.Choosing, TrainingFlowState.Briefing => StationScreenState.Briefing,
             TrainingFlowState.Loading => StationScreenState.Loading, TrainingFlowState.WaitingLive => StationScreenState.WaitingLive, TrainingFlowState.Spawning => StationScreenState.Spawning,
             TrainingFlowState.Running => StationScreenState.Running, TrainingFlowState.Debriefing => StationScreenState.Debriefing, TrainingFlowState.Saving => StationScreenState.Saving,
-            TrainingFlowState.Unloading => StationScreenState.Unloading, _ => StationScreenState.OnSite,
+            TrainingFlowState.Unloading => StationScreenState.Unloading, TrainingFlowState.Starting or TrainingFlowState.Stopping => StationScreenState.Spawning, _ => StationScreenState.OnSite,
         };
 
         /// <summary>⭐ CE-4755 (§19a.2 EP-1 / EP-3) — the end of a self-training run: nothing to open — the flow's own Debriefing draws T6.</summary>
@@ -263,7 +263,7 @@ namespace Hrot.Training.Station
         {
             if (Flow is not { } f) return null;   // already closed
             if (f.State is TrainingFlowState.Loading or TrainingFlowState.WaitingLive or TrainingFlowState.Spawning or TrainingFlowState.Running or TrainingFlowState.Saving or TrainingFlowState.Debriefing
-                or TrainingFlowState.Unloading or TrainingFlowState.OnSite)
+                or TrainingFlowState.Unloading or TrainingFlowState.OnSite or TrainingFlowState.Starting or TrainingFlowState.Stopping)
                 return "a run is active: finish it before closing the station";
             int n = _n;
             if (_post is null) _seats.Close(n); else _post("training station: close", () => _seats.Close(n));

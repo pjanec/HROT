@@ -3535,3 +3535,19 @@ graph TD
 - Then `tr-mk-engage-debrief` / `tr-mk-engage-watch` (CE-4817).
 - Rails: `TheTrainingFlowTests` (the flow's own suite) under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`.
 - A forwarding rail per host: the constructed env carries `ManageEpisode`.
+
+⭐ **§47 AS BUILT (`2026-12-03`, ui, CE-6510)** — `TrainingFlow.cs` / `TrainingFlow.Episodes.cs` (`Starting`, `Stopping` states; `TickStarting`, `TickStopping`, `SelfJudged`, `ReleaseKeptHost`), `TrainingStationCore.cs` (`ManageEpisode` on the services and the env), `EditorSubsystem` / `CgfSubsystem` (`ManageEpisode: master.ManageEpisode`), `StationSession.Map` (Starting / Stopping show as Spawning). Rails: `TheTrainingFlowTests.SelfEpisode_*` (3: the editor's env carries the op · no master ⇒ refused with the reason · the whole path, red-proved twice), `TheCgfComposesTheTrainingStationTests.CgfPassesItsMastersEpisodeOpToTheFlow`, scenario `tr-station-episode-step`. Per row:
+
+| row | as built |
+|---|---|
+| SE-1 | ✅ as designed. `TrainingStationServices.ManageEpisode` → `TrainingFlowEnv.ManageEpisode` in the ONE factory; the editor and the CGF node pass `master.ManageEpisode`. The forwarding rail asserts it on the CONSTRUCTED env (`TrainingStationCore.PassesManageEpisode`; the editor also on the flow's env) |
+| SE-2 | ✅ `RequestBriefing` takes an `EpisodeRunStamp` (host = `_scenarioPath`, course + args kept); no op ⇒ *"this host cannot start an episode"* (`TrainingFlow.EpisodeRefusal`) |
+| SE-3 | ✅ Start reuses a Live host of the same path with his man still Playing (`_hostKept`); otherwise the kept host is released and the load sequence unloads before it loads. ⚠ the choice is taken at **Start** (Briefing), not at Choose: Choose only briefs, so "Choosing ⇒ Stopping" of the diagram is "Briefing ⇒ Stopping" |
+| SE-4 | ✅ Spawning ⇒ Starting for a self episode step at a site (not on a respawn: that goes back OnSite); Starting sends ONE start (fresh id, `at` = the site's RefKey, the stamp's args) ⇒ OnSite; the scan mints the attempt. ⚠ **`subject` is NOT added to the args**: the courses use `members: "site"` (`macros/courses/*`, `macros/test/tr-episode-*`), so the member macro's `subject` is filled by the member insertion, exactly as for a check-in; the check-in path passes none either |
+| SE-5 | ✅ `SelfJudged`: `_draft` = the attempt's draft, the attempt is Done without Advance's own record, State = Debriefing; `CloseDebrief` records ONCE. The run id the flow shows is the episode's (`flow(n).runId`); the recording window keeps the HOST run id (`_hostRunId`) |
+| SE-6 | ✅ Saving ⇒ Choosing with the host Live and his man kept; the next Start of an episode on that host with his course still in the world ⇒ Stopping (ONE stop, wait until no `EpisodeTag` of that episode remains, 30 s wall deadline ⇒ back to Choosing with the reason) ⇒ Starting. ⚠ an attempt of the stopped course that was never judged is DROPPED (not recorded). ⚠ added: `GiveUp()` in OnSite of a self episode sends the §42 stop with `Keep` (close and judge, remove nothing) — a patrol has no end of its own; `LogOut` from Choosing with a kept host releases the man and unloads |
+| SE-7 | ✅ his man stays where he is; the lane reset (loadout) is NOT built — follow-up (needs a reset op the deploy server lacks) |
+| SE-8 | ✅ observed in the WORLD (the scan); no task `IsCompleted` is read for the start |
+| SE-9 | ✅ `RunIds.Episode`; `RunStartSim` = the attempt's `SimStart` |
+
+📐 Cue paths added for the proof (`docs/DESIGN_Scenario_Regression.md`): `flow(n).runId`, `flow(n).episode(i).entities`. Known: `CloseStation` from Choosing with a kept host leaves the host Live (follow-up).

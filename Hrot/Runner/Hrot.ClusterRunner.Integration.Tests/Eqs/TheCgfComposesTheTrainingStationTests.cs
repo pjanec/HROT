@@ -51,6 +51,19 @@ public sealed class TheCgfComposesTheTrainingStationTests
         finally { cgf.Shutdown(); }
     }
 
+    /// <summary>⭐ CE-6510 (§47 SE-1) — the CGF node's CONSTRUCTED flow environment carries its master's episode op (a self episode step is refused without it). 🔴 Red-proof: <c>ManageEpisode:</c> dropped from <c>BuildTrainingCore</c> ⇒ false.</summary>
+    [Fact(Timeout = 90_000)]
+    public void CgfPassesItsMastersEpisodeOpToTheFlow()
+    {
+        var cgf = NewCgf();
+        try
+        {
+            cgf.Initialize(new SubsystemConfig { DomainId = DomainBase + Interlocked.Increment(ref _domain), Headless = true });
+            Assert.True(cgf.TrainingCore!.PassesManageEpisode);
+        }
+        finally { cgf.Shutdown(); }
+    }
+
     [Fact(Timeout = 90_000)]
     public void SelfTraining_IsGreyedWithItsReason_UntilThisNodeIsTheElectedDeployServer()
     {
