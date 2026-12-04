@@ -1463,7 +1463,7 @@ request with no open check-in, the same request twice), a station that is LOST, 
 ⭐ **AS BUILT `2026-12-02`:** `ScenarioChecks.DeployActionOf` / `DeployAction`, `ScenarioVerification.ApplyDeploy` + the `stationLost` branch of `ApplyTraining`, `TrainingPath` kinds `deployState` / `deployRefusal`, `DeployFlowSystem.Resend` (the one production seam). Rail `ScenarioChecksTests.DeployRows_Parse`.
 Scenarios: `tr-checkin-authored-role` · `tr-checkin-unauthenticated` · `tr-checkin-retry` · `tr-game-leave-unchanged` · `tr-station-lost` (the rest of §4.2 need no new row).
 
-## 22. A product REVIEW opened inside a run — the run's time HOLDS *(ui, `2026-12-03`; CE-6513; build-state: READY-TO-BUILD)*
+## 22. A product REVIEW opened inside a run — the run's time HOLDS *(ui, `2026-12-03`; CE-6513; build-state: BUILT `fa1c20e800`)*
 
 | the rule rests on | code — how it IS | design — how it was MEANT to be |
 |---|---|---|
@@ -1474,11 +1474,15 @@ Scenarios: `tr-checkin-authored-role` · `tr-checkin-unauthenticated` · `tr-che
 
 | # | decision | why |
 |---|---|---|
-| RV-1 | ⭐⭐ **while `_w.InReview`, `ScenarioVerification.Observe` uses the LAST LIVE `rel`** (held at the moment the review opened) for everything it does that frame: the frame-relative actions, the sample, the snapshot gate. Every review frame is therefore a STANDING frame and is sampled (the `:1737` rule, now true) | one rule makes the comment's assumption hold; a row `after` the click is judged inside the review |
+| RV-1 | ⭐⭐ **the run's axis NEVER GOES BACK: `ScenarioVerification.Observe` uses `max(rel, the largest rel seen)`** for everything it does that frame (the frame-relative actions, the sample, the snapshot gate). A review — and the lag before its flag flips — can only make the axis STAND, so every review frame is a standing frame and is sampled (the `:1737` rule, now true). ⛔ SUPERSEDED (task 35 `fed2f6a993`): *"while `_w.InReview`, hold the last live `rel`"* — measured (task 36): the shown world's clock jumps back ~1 s BEFORE the review flag flips (the master enters review ~1 s before the node's view hears it), so the hold latched the reviewed moment (56.5 s) instead of the live point (89.06 s) | one rule makes the comment's assumption hold, with no dependence on WHEN the flag arrives; a row `after` the click is judged inside the review |
 | RV-2 | ⭐ timed actions (`at`) do not land inside a review (the held time does not advance); frame-counted ones (`after` + `frames`) still do — that is how a scenario clicks Back | a review must not advance the scenario's script |
 | RV-3 | ⭐ H5 (§10-3) is unaffected: its review compares SNAPSHOTS taken only when `rel` passes the next snapshot time, which a held `rel` (like a rewound one) never does | measured in `ScenarioVerification.cs:1739` |
 
+**Measured (task 36, CE-6513):** the 2nd review IS reported as Review (the master `OperatingReview` at +0.0 s, the node's view at +1.0 s; one facade object); the failure was the hold latching during that lag.
+
 **The proof:** `tr-mk-engage-watch` green (its three Seek rows); `tr-mk-watch-replay`, `tr-mk-debrief`, `tr-watch-replay`, `mk-gizmo-visibility` unchanged; a rail on `ScenarioVerification` with a fake world whose clock goes back while `InReview`.
+
+**✅ AS BUILT `2026-12-03` (`fa1c20e800`):** `ScenarioVerification.Observe`: `if (rel < _liveRel) rel = _liveRel; else _liveRel = rel;` · rails `ScenarioChecksTests.CE6513_*` (the measured shape: back to 56.5 for 3 frames with the flag still false, then the review) — red against task 35's flag-keyed hold · `tr-mk-engage-watch` every row; `tr-mk-engage-debrief`, `tr-mk-watch-replay`, `tr-mk-debrief`, `tr-watch-replay`, `mk-gizmo-visibility`, `tr-episode-seek` (H5), `mk-shot-record-review` (H5) unchanged. ⚠ NOT exercised: a checkpoint restore INSIDE one verify run (no scenario does one; R1's restored half is its own run starting at `At`) — the rule would hold such a run's axis at the live point; a future in-run restore must re-anchor `_liveRel`.
 
 ## ⛔ HISTORY
 

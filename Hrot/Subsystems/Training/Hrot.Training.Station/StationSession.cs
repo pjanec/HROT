@@ -56,7 +56,7 @@ namespace Hrot.Training.Station
             var block = f.ScenarioTrainingBlock;
             var man = world is not null && f.ManNetId != 0 ? Fdp.Toolkit.Replication.Services.NetworkIdResolver.ResolveNetworkId(world, f.ManNetId) : Fdp.Core.Entity.Null;
             _debrief = _controllers.For(block?.Debrief, block?.Area);
-            _debrief.Begin(new DebriefRun(world, man, f.RunStartSim, block?.Area));
+            _debrief.Begin(new DebriefRun(world, man, f.RunStartSim, block?.Area, f.EpisodeId));
         }
 
         /// <summary>The flow of the seat, if it exists.</summary>

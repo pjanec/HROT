@@ -100,7 +100,7 @@ public sealed class EngagementDebriefController : IDebriefController
         // no figure reader yet (backend's E-1, §9a E9-7): the empty model; a hand-made model arrives through Load. ⭐ The INDICATORS are real (E-2): read ONCE here through the shared reader (marksmanship's), and the
         // overview's last line lists them; a world with no marked engagement measure keeps the model's own line.
         _indicators = run?.World is { } w ? DebriefIndicators.Read(w, run.Man) : Array.Empty<DebriefIndicator>();
-        Load(run?.World is { } world ? EngagementDebrief.FromWorld(world, run.Man, run.RunStartSim) : EngagementDebrief.Empty, run?.RunStartSim ?? 0d);   // ⭐ §24: the figure rows + the decided records, read AFTER the course's stop
+        Load(run?.World is { } world ? EngagementDebrief.FromWorld(world, run.Man, run.RunStartSim, run.Episode) : EngagementDebrief.Empty, run?.RunStartSim ?? 0d);   // ⭐ §24: the figure rows + the decided records, read AFTER the course's stop
     }
 
     /// <summary>Feeds a model (a rail / the later <c>FromWorld</c>): builds every text once and returns to the Overview.</summary>
