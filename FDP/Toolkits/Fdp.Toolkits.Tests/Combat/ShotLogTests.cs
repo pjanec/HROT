@@ -115,7 +115,7 @@ namespace Fdp.Toolkit.Combat.Tests
         public void ARoundThatOutlivesItsLifetime_IsExpired()
         {
             var (_, shot) = Fire(new Vector3(50, 0, 1.6f), new Vector3(50, 15, 1.6f));
-            _world.SetSingleton(new GlobalTime { FrameNumber = CombatConstants.BulletLifetimeTicks + 1, TimeScale = 1f });
+            _world.SetSingleton(new GlobalTime { FrameNumber = CombatConstants.BulletLifetimeTicks + 1, TotalTime = (CombatConstants.BulletLifetimeTicks + 1) / (double)GuidedRound.TicksPerSecond, TimeScale = 1f });   // ⭐ CE-3539 — the lifetime is sim seconds
             Ballistics();
             Assert.Equal(ShotOutcome.Expired, shot.Outcome);
         }

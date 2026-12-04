@@ -144,7 +144,7 @@ namespace Fdp.Toolkit.Combat.Components
         /// <summary>Damage of one penetrating hit (⭐ <c>CE-3071</c>: the fired mount's <c>DamagePerHit</c>; 0 = unknown munition).</summary>
         public float Damage;
 
-        /// <summary>Tick at which the bullet was spawned (for lifetime check).</summary>
+        /// <summary>Tick at which the bullet was spawned. ⚠ CE-3539 — no longer the lifetime's clock (a tick is not a time: a headless node ticks ~240 Hz); the lifetime reads <see cref="SpawnAt"/>.</summary>
         public uint SpawnTick;
 
         /// <summary>⭐ <c>CE-3064</c> — the last unit this bullet near-missed, so one pass is reported once.</summary>
@@ -218,6 +218,10 @@ namespace Fdp.Toolkit.Combat.Components
         public uint RequestId;
         /// <summary>⭐ CE-3533 — the round's index in its burst (<c>WeaponFireIntent.BurstIndex</c>).</summary>
         public byte BurstIndex;
+        /// <summary>⭐ CE-3539 (APPENDED) — the SIM time the round was fired: its lifetime (<c>BallisticsSystem</c>) is SIM seconds since then — the lifetimes are stated in
+        /// ticks at <see cref="GuidedRound.TicksPerSecond"/> (a bullet's 120 = 2 s), and counted in frames they shrank on a node that ticks faster (📐 the headless SimHost at ~240 Hz:
+        /// an RWS round expired ~220 m out, short of a truck at 600 m).</summary>
+        public SimInstant SpawnAt;
     }
 
     /// <summary>⭐ Stage 6 (<c>CE-1032</c>) — the warhead bits of <see cref="BallisticProjectile.Warhead"/>.</summary>

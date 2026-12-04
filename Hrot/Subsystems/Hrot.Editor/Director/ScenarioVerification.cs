@@ -281,6 +281,7 @@ namespace Hrot.Editor.Director
                 if (e.After is { Anchor: not null } && lo is null) continue;   // its window opens on a beat not seen yet
                 if (e.Never)
                 {
+                    if (SettlesLate(e.Cue)) continue;   // ⭐ CE-3541 — judged on the rows' FINAL state, in Finish
                     if (_broken.ContainsKey(e.Name) || (hi is { } h0 && rel > h0 + 1e-9)) continue;
                     if (When(e.Cue, lo) is { } b && (lo is null || b >= lo - 1e-9) && (hi is null || b <= hi + 1e-9))
                     {
@@ -295,10 +296,29 @@ namespace Hrot.Editor.Director
             }
         }
 
+        /// <summary>
+        /// ⭐ CE-3541 (Scenario Regression §11.6) — a <c>never</c> on a SHOT row (<c>shot</c> / <c>hit</c>) is judged on the row's FINAL state, when the run is over: a round is logged when FIRED and
+        /// its row is completed IN PLACE (the end point while it flies, the outcome when it lands, and — on a split — the brain's record joined in a round trip later). Judged mid-flight, a
+        /// never broke on a row that was not finished yet (📐 <c>mk-engage-record</c> on the split: figureRange null at the shot, 24.006 m in the same row at the end). The break time is the
+        /// row's own <c>firedAt</c>, as before.
+        /// </summary>
+        private static bool SettlesLate(CheckCue c) => c.On is "shot" or "hit";
+
         /// <summary>The run is over: a last sample, then the <c>atEnd</c> expectations.</summary>
         public void Finish(double rel)
         {
             Observe(rel);
+            foreach (var e in _checks.Expect)
+            {
+                if (!e.Never || e.AtEnd || e.AtPausedFrame is not null || !SettlesLate(e.Cue) || _broken.ContainsKey(e.Name)) continue;
+                double? lo = TimeOf(e.After), hi = TimeOf(e.Before);
+                if (e.After is { Anchor: not null } && lo is null) continue;
+                if (When(e.Cue, lo) is { } b && (lo is null || b >= lo - 1e-9) && (hi is null || b <= hi + 1e-9))
+                {
+                    _broken[e.Name] = b;
+                    if (_holder.TryGetValue(e.Cue, out var who) && _nameOf.TryGetValue(who, out var name)) _brokenBy[e.Name] = name;
+                }
+            }
             foreach (var e in _checks.Expect.Where(x => x.AtEnd))
                 if (When(e.Cue) is not null) _times[e.Name] = rel;
         }
