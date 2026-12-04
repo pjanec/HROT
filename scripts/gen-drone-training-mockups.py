@@ -171,7 +171,7 @@ top = screen(x, y, SW, SH3)
 s.rect(x + 16, top + 12, 210, 56, "#1E3A24", rx=5); s.glyph(FA.CIRCLE_CHECK, x + 28, top + 26, C.GREEN, 26)
 s.text(x + 64, top + 36, "GO", C.GREEN, 20, weight="bold"); s.text(x + 64, top + 56, "2 faults handled", C.SUB, 11.5)
 s.text(x + 244, top + 32, "Emergencies 1 · Qualification · attempt 2", C.TXT, 13)
-s.text(x + 244, top + 52, "Level 2 Qualified — passed · run seed 4711 (recorded)", C.SUB, 12)
+s.text(x + 244, top + 52, "Level 2 Qualified — passed · run variant 4711 (recorded)", C.SUB, 12)
 s.separator_text(x + 16, top + 80, "Indicators", x + 330)
 rows = [("batt", "24 %", "≥ 20 %", 0.4, 0.55, True), ("route", "96 %", "≥ 90 %", 0.15, 0.90, True), ("land", "1.4 m", "≤ 3 m", 0.25, 0.80, True),
         ("link", "1", "—", 0.4, 0.70, None), ("react", "6 s · 9 s", "≤ 15 s", 0.35, 0.65, True)]
@@ -230,12 +230,12 @@ btn(x + 16, top + SH3 - 62, 170, "Repeat — new faults", DICE, C.BLUE)
 btn(x + 196, top + SH3 - 62, 150, "Repeat — same", REPEAT, C.BLUE)
 btn(x + 356, top + SH3 - 62, 130, "Watch replay", FA.VIDEO, C.TEAL)
 btn(x + SW - 186, top + SH3 - 62, 170, "Next: Observation", ARROW_R, C.TXT, primary=True)
-y = legend(x, y + SH3 + 14, "the verdict (GO / NO-GO / Aborted) with a one-line reason · the attempt, the level decided, the RUN SEED · the indicator table (as T6) · YOUR FLIGHT: the route "
+y = legend(x, y + SH3 + 14, "the verdict (GO / NO-GO / Aborted) with a one-line reason · the attempt, the level decided, the RUN VARIANT (DR-1) · the indicator table (as T6) · YOUR FLIGHT: the route "
            "corridor, the flown path, home, the landing point with its error, each malfunction numbered where it struck · the BATTERY and LINK lines over the run, each "
            "malfunction a coloured band, the reaction a tick with its time · a card per malfunction: when, where, the standard, what you did, ✓ / ✗, a camera glyph that "
-           "opens the replay at that moment · Repeat with new faults (a new seed) / Repeat the same (the same seed) / Watch replay / Next",
+           "opens the replay at that moment · Repeat with new faults (a new variant) / Repeat the same (the same variant) / Watch replay / Next",
            ["⭐ NO-GO puts the failed malfunction card first, in red, with the standard it missed.",
-            "⭐ 'Repeat — same' re-runs the recorded seed: the same faults at the same moments (lean Q-1: an instructor may also fix it for a re-test).",
+            "⭐ 'Repeat — same' re-runs the recorded variant: the same faults at the same moments (lean Q-1: an instructor may also fix it for a re-test).",
             "PROPOSAL: the map is a schematic top view of the run's area, not the 3-D map; the timeline spans the whole flight."])
 
 # ── D4 · the controls ──────────────────────────────────────────────────────────────────────────────────────
@@ -283,12 +283,12 @@ y = legend(x, y + SH3 + 14, "the input chosen (radio transmitter / gamepad / key
 x, y = COL[0], 1580
 SH5 = 360
 y = head(x, y, "D5 · EDITOR — the scenario's MALFUNCTIONS pool",
-         "Scope: a Details section on the scenario (the training header); the window frame and the other sections are the editor as built.")
-s.rect(x, y, SW, SH5, C.BG, stroke=C.BORDER); s.rect(x, y, SW, 24, C.TITLE); s.text(x + 10, y + 16, "Details — Emergencies 1 (scenario)", C.TXT, 12)
+         "Scope: a Details section on the trainee's drone (DR-2); the window frame and the other sections are the editor as built.")
+s.rect(x, y, SW, SH5, C.BG, stroke=C.BORDER); s.rect(x, y, SW, 24, C.TITLE); s.text(x + 10, y + 16, "Details — Trainee drone (Quad-1)", C.TXT, 12)
 ctx(x + 2, y + 2, SW - 4, 22, "unchanged — the Details window")
 s.header(x + 8, y + 32, SW - 16, "Malfunctions", FA.WARNING, C.AMBER)
 s.text(x + 20, y + 72, "Per run", C.SUB, 11.5); s.chip(x + 80, y + 58, "pick 2", arrow=True); s.text(x + 150, y + 72, "of the enabled rows, by weight", C.NOTE, 11)
-s.text(x + 380, y + 72, "Seed", C.SUB, 11.5); s.chip(x + 418, y + 58, "random", DICE, C.BLUE, arrow=True)
+s.glyph(DICE, x + 384, y + 61, C.BLUE, 12); s.text(x + 402, y + 72, "drawn from the run's variant", C.NOTE, 11)
 btn(x + 570, y + 56, 94, "Preview", DICE, C.BLUE, h=22)
 cols = (("", 20), ("kind", 110), ("weight", 50), ("when", 140), ("where", 90), ("severity", 110), ("standard", 120))
 hx = x + 14; hy = y + 92
@@ -311,16 +311,16 @@ for i, (on, g, gc, kind, wt, when, where, sev, std) in enumerate(rws):
         s.text(cx_ + 4, ry + 14, val, C.SUB if on else C.DIS, 10.5); cx_ += w_
 s.text(x + 20, y + 252, "+ Add a malfunction", C.INFO, 11.5)
 s.rect(x + 14, y + 268, SW - 28, 80, "#16161B", rx=3, stroke=C.BORDER)
-s.glyph(DICE, x + 24, y + 278, C.BLUE, 12); s.text(x + 42, y + 289, "Preview draw (seed 9182) — what one run would get:", C.SUB, 11)
+s.glyph(DICE, x + 24, y + 278, C.BLUE, 12); s.text(x + 42, y + 289, "Preview draw (variant 9182) — what one run would get:", C.SUB, 11)
 s.text(x + 42, y + 309, "① Link loss at 3:41 near (512, 288), for 18 s", C.TXT, 11)
 s.text(x + 42, y + 327, "② Wind gust at 1:12, 10 m/s from 250°", C.TXT, 11)
-s.text(x + 42, y + 343, "the seed is drawn again at every run start and recorded; the preview never changes the scenario", C.NOTE, 10)
-y = legend(x, y + SH5 + 14, "the Malfunctions section: how many per run (pick N), the seed (random each run / fixed), Preview · one row per malfunction: enabled, kind (icon), weight, "
+s.text(x + 42, y + 343, "the variant is drawn at every live start and recorded; variant 0 = the first rows at their window start", C.NOTE, 10)
+y = legend(x, y + SH5 + 14, "the drone's Malfunctions section (DR-2): how many per run (pick N), Preview · one row per malfunction: enabled, kind (icon), weight, "
            "WHEN (a time window, or a flight phase: on the route, after WP n, any time airborne), WHERE (anywhere, a zone, beyond a waypoint), severity, the standard "
            "(the expected reaction and its time limit) · the preview draw",
            ["⭐ The standard on the row is the pass mark the debrief judges (D3); its default comes from the kind (D6), the author may tighten it.",
             "⭐ A qualification scenario only offers kinds its area's training scenarios contain (lean Q-2) — the editor warns otherwise.",
-            "PROPOSAL: a section of the scenario's Details, not a separate window; 'where' picks a zone drawn on the map as the existing zones."])
+            "PROPOSAL: a section of the drone's Details, not a separate window; 'where' picks a zone drawn on the map as the existing zones."])
 
 # ── D6 · the catalogue ─────────────────────────────────────────────────────────────────────────────────────
 x, y = COL[1], 1580
