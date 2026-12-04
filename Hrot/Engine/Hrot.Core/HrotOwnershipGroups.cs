@@ -130,10 +130,13 @@ public static class HrotOwnershipGroups
         brain.SetBit(GlobalComponentIds.MissileDefenceState);
         brain.SetBit(GlobalComponentIds.AirArena);
         // ⭐ devices SD-S2b (§3.13c D-108) — a drone's battery: its brain node's DroneBatterySystem is the one writer; the brain behaviours read it.
-        //   No descriptor carries it yet (the binding links it to the group's anchor, R-165) — the wire topic comes with the ground station's OSD (SD-S2c / S2d).
+        //   ⭐ CE-2502 — it travels as dtDroneBattery (the station's OSD reads it on its own node).
         brain.SetBit(GlobalComponentIds.DroneBattery);
-        // ⭐ devices SD-S2c (§3.13c D-106) — a remotely piloted drone's link: its brain (RemotePilot) writes it on itself. No descriptor yet (as DroneBattery).
+        // ⭐ devices SD-S2c (§3.13c D-106) — a remotely piloted drone's link: its brain (RemotePilot) writes it on itself (dtDroneLink, CE-2502).
         brain.SetBit(GlobalComponentIds.DroneLink);
+        // ⭐ CE-2502 (drone §13.5) — a ground station's command: the station device's own brain writes it (dtRemoteControl); the drone's brain, maybe on another node, reads it.
+        //   DroneBattery / DroneLink above now travel too (dtDroneBattery / dtDroneLink); FlightState's Airborne flag travels from the Muscle (dtFlightState).
+        brain.SetBit(GlobalComponentIds.RemoteControl);
         brain.SetBit(GlobalComponentIds.FireControl);   // SD-S4b - what a fire-control device asks of its weapon: its own brain writes it (dtFireControl), the muscle that flies the round reads it
 
         // ── MuscleGround (§1.2) — dtWorldPos WHOLE (R-170), navigation status, its never-sent state ───

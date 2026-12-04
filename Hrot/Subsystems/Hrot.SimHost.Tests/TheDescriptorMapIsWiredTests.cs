@@ -328,7 +328,10 @@ public class TheDescriptorMapIsWiredTests
                     D(Hrot.NED.Descriptors.EDescriptorType.dtVehicleOpenings),   // ⭐ CE-4670 (VA-S2) — hatches, doors, ramps — the same
                     D(Hrot.NED.Descriptors.EDescriptorType.dtVehicleLights),     // ⭐ CE-4670 (VA-S3) — the lights — the same
                     D(Hrot.NED.Descriptors.EDescriptorType.dtBridgeCarried),
-                    D(Hrot.NED.Descriptors.EDescriptorType.dtFireControl) },   // SD-S4b (248) - a fire-control device's state: its brain writes it, the muscle that flies the round reads it;  ⭐ CE-4693 (BL-S3) — a bridge engineer's span and order (247, sorted by ordinal)
+                    D(Hrot.NED.Descriptors.EDescriptorType.dtFireControl),
+                    D(Hrot.NED.Descriptors.EDescriptorType.dtRemoteControl),     // ⭐ CE-2502 (256) — a ground station's command
+                    D(Hrot.NED.Descriptors.EDescriptorType.dtDroneLink),         // ⭐ CE-2502 (257) — a drone's link + telemetry
+                    D(Hrot.NED.Descriptors.EDescriptorType.dtDroneBattery) },    // ⭐ CE-2502 (258) — a drone's battery   // SD-S4b (248) - a fire-control device's state: its brain writes it, the muscle that flies the round reads it;  ⭐ CE-4693 (BL-S3) — a bridge engineer's span and order (247, sorted by ordinal)
             map.DescriptorsOf(Fdp.Core.NodeRole.Brain).ToArray());
         Assert.Equal(
             new[] { D(Hrot.NED.Descriptors.EDescriptorType.dtWorldPos), D(Hrot.NED.Descriptors.EDescriptorType.dtNavigationStatus),
@@ -343,7 +346,8 @@ public class TheDescriptorMapIsWiredTests
                     D(Hrot.NED.Descriptors.EDescriptorType.dtFighterPilotState),   // ⭐ CE-10000 (AC-2) — a fighter's g / GCAS / live threat
                     D(Hrot.NED.Descriptors.EDescriptorType.dtHeatSource),
                     D(Hrot.NED.Descriptors.EDescriptorType.dtGuidedFlight),      // SD-S4b (249) - the flight of a device's round, written by the muscle on the weapon;  ⭐ CE-4657 (thermal TD-6) — the heat drivers, written where it moves — bound 2026-11-18, never listed
-                    D(Hrot.NED.Descriptors.EDescriptorType.dtTargetMechanism) },   // ⭐ CE-11088 (250) — a pop-up target's changing state, written by the muscle (TargetMechanismSystem). ⛔ CE-3533 — no course here: it runs on the brain
+                    D(Hrot.NED.Descriptors.EDescriptorType.dtTargetMechanism),   // ⭐ CE-11088 (250) — a pop-up target's changing state, written by the muscle
+                    D(Hrot.NED.Descriptors.EDescriptorType.dtFlightState) },     // ⭐ CE-2502 (259) — a flyer's Airborne flag, the muscle → every node (TargetMechanismSystem). ⛔ CE-3533 — no course here: it runs on the brain
             map.DescriptorsOf(Fdp.Core.NodeRole.MuscleGround).ToArray());
         Assert.Equal(
             new[] { D(Hrot.NED.Descriptors.EDescriptorType.dtEqsResult) },

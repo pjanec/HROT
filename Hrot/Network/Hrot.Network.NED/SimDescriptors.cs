@@ -2227,4 +2227,63 @@ namespace Hrot.NED.Descriptors
         public short TargetElevation10;
     }
 
+
+    // ⭐ CE-2502 (DESIGN_Drone_Operator_Training.md §13.5 / §13.10 DT-0b) — a drone ground station's COMMAND (RemoteControl), the Brain group's (the station device's own brain writes
+    //   it), applied on every other node — the DRONE's brain (RemotePilotBehavior) reads it there. Keyed by the station's network id. Whole component, on change. Ordinal 256 (behaviors' reservation).
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityRemoteControl
+    {
+        [DdsKey]
+        public int EntityId;
+        public byte Mode;
+        public float Forward;
+        public float Lateral;
+        public float Yaw;
+        public float Vertical;
+        public float CameraPitch;
+        public uint Seq;
+    }
+
+    // ⭐ CE-2502 — a remotely piloted drone's LINK and telemetry (DroneLink), the Brain group's (its pilot writes it on itself), applied on every other node — the ground station and its OSD
+    //   read it. Keyed by the drone's network id. Whole component, on change. Ordinal 257.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityDroneLink
+    {
+        [DdsKey]
+        public int EntityId;
+        public float Quality;
+        public byte Jammed;
+        public byte Lost;
+        public byte Phase;
+        public uint AckSeq;
+    }
+
+    // ⭐ CE-2502 — a drone's BATTERY (DroneBattery), the Brain group's (DroneBatterySystem on its brain node), applied on every other node — the station's OSD reads it. Keyed by the drone's
+    //   network id. On change. Ordinal 258.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityDroneBattery
+    {
+        [DdsKey]
+        public int EntityId;
+        public float Remaining01;
+    }
+
+    // ⭐ CE-2502 — whether a flyer is AIRBORNE (FlightState.Airborne), the Muscle group's (the motion model on the node that moves it), applied on every other node's copy — the brain's
+    //   pilot and battery, threat evaluation, the 3-D body and the sound read it. ONLY the flag: the rest of FlightState stays the muscle's never-sent state. Keyed by the flyer's network id. On change. Ordinal 259.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityFlightState
+    {
+        [DdsKey]
+        public int EntityId;
+        public byte Airborne;
+    }
+
 }

@@ -1,0 +1,160 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using CycloneDDS.Runtime;
+using Fdp.Core;
+using Fdp.Interfaces;
+using Fdp.Toolkit.Behavior.Devices;
+using Fdp.Toolkit.Motion;
+using Fdp.Toolkit.Replication.Components;
+using Fdp.Toolkit.Replication.Extensions;
+using Fdp.Toolkit.Replication.Services;
+using Hrot.Map.Common.Replication.Egress;
+using Hrot.Map.Common.Replication.Ingress;
+using Hrot.NED.Descriptors;
+using Xunit;
+
+namespace Hrot.SimHost.Tests
+{
+    /// <summary>
+    /// ⭐ CE-2502 (docs/designs/training/DESIGN_Drone_Operator_Training.md §13.5 / §13.10, DT-0b) — THE DRONE AND ITS STATION ACROSS THREE NODES: the station on brain A, the drone's brain on
+    /// brain B, its motion on the muscle M. The station's <see cref="RemoteControl"/> reaches B; the drone's <see cref="DroneLink"/> and <see cref="DroneBattery"/> reach A; the muscle's
+    /// <see cref="FlightState.Airborne"/> reaches B (only the flag — the copy's other fields are kept). ⭐ Descriptors 256 … 259: the FIRST ordinals past 255 on the wire, through the real DDS
+    /// participant, the real translators and the authority key (<c>PackKey</c>). Before this, every one of these stayed on the node that wrote it.
+    /// </summary>
+    [Trait("Category", "Integration")]
+    [Collection("SimHostDds")]
+    public sealed class EntityDroneTranslatorTests
+    {
+        private const int StationId = 7200, DroneId = 7201;
+        private const int A = 1, B = 2, M = 3;
+
+        private static EntityRepository Node(int local, out NetworkEntityMap map, out Entity station, out Entity drone)
+        {
+            var w = new EntityRepository();
+            w.RegisterComponent<NetworkIdentity>();
+            w.RegisterComponent<NetworkAuthority>();
+            w.RegisterComponent<RemoteControl>();
+            w.RegisterComponent<DroneLink>();
+            w.RegisterComponent<DroneBattery>();
+            w.RegisterComponent<FlightState>();
+            w.RegisterManagedComponent<DescriptorOwnership>();
+            var entityMap = new NetworkEntityMap();
+            map = entityMap;
+            Entity Make(int netId, int primary)
+            {
+                var e = w.CreateEntity();
+                w.AddComponent(e, new NetworkIdentity(netId));
+                w.AddComponent(e, new NetworkAuthority(primaryOwnerId: primary, localNodeId: local));
+                entityMap.Register(netId, e);
+                return e;
+            }
+            station = Make(StationId, A);
+            drone = Make(DroneId, B);
+            w.AddComponent(station, new RemoteControl());
+            w.AddComponent(drone, new DroneLink { Lost = 1 });
+            w.AddComponent(drone, new DroneBattery { Remaining01 = 1f });
+            w.AddComponent(drone, new FlightState { Airborne = 0, VerticalSpeed = 0f });
+            // the descriptor owners, as the ownership grants make them: A owns the station's command, B the drone's link and battery, M the drone's flight state
+            w.SetManagedComponent(station, new DescriptorOwnership { Map = new Dictionary<long, int> { [OwnershipExtensions.PackKey((long)EDescriptorType.dtRemoteControl, 0)] = A } });
+            w.SetManagedComponent(drone, new DescriptorOwnership
+            {
+                Map = new Dictionary<long, int>
+                {
+                    [OwnershipExtensions.PackKey((long)EDescriptorType.dtDroneLink, 0)] = B,
+                    [OwnershipExtensions.PackKey((long)EDescriptorType.dtDroneBattery, 0)] = B,
+                    [OwnershipExtensions.PackKey((long)EDescriptorType.dtFlightState, 0)] = M,
+                },
+            });
+            return w;
+        }
+
+        private static void Hop(Action scan, Action<IEntityCommandBuffer> poll, EntityRepository to)
+        {
+            scan();
+            Thread.Sleep(300);
+            using var cmd = new EntityCommandBuffer();
+            poll(cmd);
+            cmd.Playback(to);
+        }
+
+        [Fact]
+        public void CE2502_TheStationAndItsDrone_OnTwoBrainsAndAMuscle_ExchangeTheirState_Ordinals256To259()
+        {
+            Assert.True((long)EDescriptorType.dtRemoteControl >= 256 && (long)EDescriptorType.dtFlightState <= 263);   // behaviors' reservation
+            using var participant = new DdsParticipant(178u);
+            using var a = Node(A, out var aMap, out var aStation, out var aDrone);
+            using var b = Node(B, out var bMap, out var bStation, out var bDrone);
+            using var m = Node(M, out var mMap, out _, out var mDrone);
+            var rcOut = new EntityRemoteControlEgressTranslator(participant);
+            var rcIn = new EntityRemoteControlIngressTranslator(participant, bMap);
+            var linkOut = new EntityDroneLinkEgressTranslator(participant);
+            var linkIn = new EntityDroneLinkIngressTranslator(participant, aMap);
+            var battOut = new EntityDroneBatteryEgressTranslator(participant);
+            var battIn = new EntityDroneBatteryIngressTranslator(participant, aMap);
+            var flightOut = new EntityFlightStateEgressTranslator(participant);
+            var flightIn = new EntityFlightStateIngressTranslator(participant, bMap);
+            Thread.Sleep(200);
+
+            // ① the station on A presses LAND: the command reaches the drone's brain on B
+            var rc = new RemoteControl { Mode = RemoteMode.Land, Forward = 0.25f, Lateral = -0.5f, Yaw = 1.5f, Vertical = -1f, CameraPitch = -20f, Seq = 7 };
+            a.SetComponent(aStation, rc);
+            Hop(() => rcOut.ScanAndPublish(a), cmd => rcIn.PollIngress(cmd, b), b);
+            Assert.Equal(rc, b.GetComponentRO<RemoteControl>(bStation));
+            Assert.Equal(1, rcOut.SentSampleCount);
+            Hop(() => rcOut.ScanAndPublish(a), cmd => rcIn.PollIngress(cmd, b), b);
+            Assert.Equal(1, rcOut.SentSampleCount);   // unchanged: not sent again
+            rcOut.ScanAndPublish(b);
+            Assert.Equal(1, rcOut.SentSampleCount);   // B does not own the command: it never echoes it
+
+            // ② the drone's brain on B acknowledges and reports: link and battery reach the station on A
+            var link = new DroneLink { Quality = 0.75f, Jammed = 0, Lost = 0, Phase = PilotPhase.Land, AckSeq = 7 };
+            b.SetComponent(bDrone, link);
+            b.SetComponent(bDrone, new DroneBattery { Remaining01 = 0.42f });
+            Hop(() => { linkOut.ScanAndPublish(b); battOut.ScanAndPublish(b); }, cmd => { linkIn.PollIngress(cmd, a); battIn.PollIngress(cmd, a); }, a);
+            Assert.Equal(link, a.GetComponentRO<DroneLink>(aDrone));
+            Assert.Equal(0.42f, a.GetComponentRO<DroneBattery>(aDrone).Remaining01);
+            linkOut.ScanAndPublish(a);
+            Assert.Equal(1, linkOut.SentSampleCount);   // A does not own the link
+
+            // ③ the muscle lands it: ONLY the Airborne flag reaches B — B's copy keeps its own VerticalSpeed
+            m.SetComponent(mDrone, new FlightState { Airborne = 1, VerticalSpeed = -3f });
+            b.SetComponent(bDrone, new FlightState { Airborne = 0, VerticalSpeed = 9f });
+            Hop(() => flightOut.ScanAndPublish(m), cmd => flightIn.PollIngress(cmd, b), b);
+            Assert.Equal((byte)1, b.GetComponentRO<FlightState>(bDrone).Airborne);
+            Assert.Equal(9f, b.GetComponentRO<FlightState>(bDrone).VerticalSpeed);
+            m.SetComponent(mDrone, new FlightState { Airborne = 0, VerticalSpeed = -2.9f });
+            Hop(() => flightOut.ScanAndPublish(m), cmd => flightIn.PollIngress(cmd, b), b);
+            Assert.Equal((byte)0, b.GetComponentRO<FlightState>(bDrone).Airborne);   // the touchdown reached the drone's brain
+            m.SetComponent(mDrone, new FlightState { Airborne = 0, VerticalSpeed = -0.1f });
+            flightOut.ScanAndPublish(m);
+            Assert.Equal(2, flightOut.SentSampleCount);   // only the flag travels: a changed vertical speed sends nothing
+            flightOut.ScanAndPublish(b);
+            Assert.Equal(2, flightOut.SentSampleCount);   // the brain does not own the flight state
+        }
+
+        /// <summary>A sample for an entity this node has not built is dropped and counted, never invented; the owner never takes its own sample back.</summary>
+        [Fact]
+        public void CE2502_AnUnknownEntityIsDropped_AndTheOwnerIgnoresItsOwnSample()
+        {
+            using var w = Node(B, out var map, out _, out var drone);
+            var rcIn = new EntityRemoteControlIngressTranslator(null, map);
+            var flightIn = new EntityFlightStateIngressTranslator(null, map);
+            using (var cmd = new EntityCommandBuffer())
+            {
+                rcIn.Apply(new EntityRemoteControl { EntityId = 999, Seq = 1 }, cmd, w);
+                cmd.Playback(w);
+            }
+            Assert.Equal(1, rcIn.DroppedSampleCount);
+            // B is not the flight state's owner here (M is) ⇒ it applies; were B the recorded owner it would not
+            w.SetManagedComponent(drone, new DescriptorOwnership { Map = new Dictionary<long, int> { [OwnershipExtensions.PackKey((long)EDescriptorType.dtFlightState, 0)] = B } });
+            w.SetComponent(drone, new FlightState { Airborne = 1 });
+            using (var cmd = new EntityCommandBuffer())
+            {
+                flightIn.Apply(new EntityFlightState { EntityId = DroneId, Airborne = 0 }, cmd, w);
+                cmd.Playback(w);
+            }
+            Assert.Equal((byte)1, w.GetComponentRO<FlightState>(drone).Airborne);   // the owner keeps its own state
+        }
+    }
+}

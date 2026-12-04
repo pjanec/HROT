@@ -273,6 +273,10 @@ namespace Hrot.NED.Descriptors
         //   DESIGN_Malfunctions.md: dtRemoteControl, dtDroneLink, dtDroneBattery, dtFlightContact (CE-2502), dtMalfunctions (CE-2505), dtAirframeCondition (CE-2509),
         //   dtMalfunctionReactions (CE-2510), one spare. Behaviors allocates inside it as it builds; ⛔ every other lane takes its next ordinal from 264 up.
         //   (Two lanes taking "the next free number" at once is how ids collided before; an ordinal is wire format, never renumbered.)
+        dtRemoteControl               = 256,   // ⭐ CE-2502 (drone §13.5, DT-0b) — a ground station's command, its brain → the drone's brain
+        dtDroneLink                   = 257,   // ⭐ CE-2502 — a drone's link + telemetry, its brain → the station
+        dtDroneBattery                = 258,   // ⭐ CE-2502 — a drone's battery, its brain → the station
+        dtFlightState                 = 259,   // ⭐ CE-2502 — a flyer's Airborne flag ONLY, the Muscle → every node (the reservation's "dtFlightContact": the as-built replicates the flag every reader already reads)
         // etc., all known descriptor types here
     }
 

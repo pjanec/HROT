@@ -1,0 +1,223 @@
+using System;
+using System.Collections.Generic;
+using Hrot.NED.Descriptors;
+using Hrot.Map.Common.Dds;
+using CycloneDDS.Runtime;
+using Fdp.Core;
+using Fdp.Interfaces;
+using Fdp.Toolkit.Behavior.Devices;
+using Fdp.Toolkit.Motion;
+using Fdp.Toolkit.Replication.Components;
+using Fdp.Toolkit.Replication.Extensions;
+using Fdp.Toolkit.Replication.Services;
+using Fdp.ModuleHost.Abstractions;
+
+namespace Hrot.Map.Common.Replication.Egress
+{
+    /// <summary>
+    /// ⭐ CE-2502 (docs/designs/training/DESIGN_Drone_Operator_Training.md §13.5 / §13.10, DT-0b) — the drone ↔ ground-station state that never left its node: a station's
+    /// <see cref="RemoteControl"/> (Brain), a drone's <see cref="DroneLink"/> and <see cref="DroneBattery"/> (Brain), a flyer's <see cref="FlightState.Airborne"/> (Muscle). Each is published
+    /// from the node owning its descriptor, keyed by the entity's network id, ON CHANGE (the <c>EntityFireControlEgressTranslator</c> precedent). A ghost with no authority record never echoes.
+    /// </summary>
+    public abstract class DroneStateEgressTranslator<TSample, TComponent> : IDescriptorTranslator
+        where TSample : unmanaged where TComponent : unmanaged
+    {
+        private readonly Fdp.Network.Cyclone.Translators.PublishedInstances<TSample> _instances;
+        private readonly int[] _targetIds;
+        private readonly long _ordinal;
+
+        public string TopicName { get; } = CycloneDDS.Schema.DdsTopicName.Of<TSample>();
+        public long DescriptorOrdinal => _ordinal;
+        public IReadOnlyList<int> TargetComponentIds => _targetIds;
+        public long ReceivedSampleCount { get; private set; }
+        public long SentSampleCount { get; private set; }
+        public TranslatorDirection Direction => TranslatorDirection.Egress;
+
+        protected DroneStateEgressTranslator(IDdsWriter<TSample>? writer, EDescriptorType ordinal, int componentId, Func<long, TSample> keyOnly)
+        {
+            _ordinal = (long)ordinal;
+            _targetIds = new[] { componentId };
+            _instances = new(writer is null ? null : s => writer.Write(s), writer is null ? null : s => writer.DisposeInstance(s),
+                writer is null ? null : s => writer.UnregisterInstance(s), key => keyOnly(key));
+        }
+
+        /// <summary>The wire form of one entity's component (the test seam).</summary>
+        protected abstract TSample ToSample(int netId, in TComponent c);
+
+        public void PollIngress(IEntityCommandBuffer cmd, ISimulationView view) { }
+
+        public void ScanAndPublish(ISimulationView view)
+        {
+            _instances.OnFrame(view);   // a wiped world: every instance this writer published is deleted
+            if (view is EntityRepository r && !r.IsComponentTypeRegistered<TComponent>()) return;
+            long packedKey = OwnershipExtensions.PackKey(_ordinal, 0);
+            foreach (var e in view.Query().With<TComponent>().DefaultRoutePublishable().Build())
+            {
+                if (!view.HasAuthority(e, packedKey)) continue;
+                if (!view.HasComponent<NetworkAuthority>(e) && view.HasComponent<GhostStateTracker>(e)) continue;
+                int netId = view.GetComponentRO<NetworkIdentity>(e).Value;
+                var sample = ToSample(netId, in view.GetComponentRO<TComponent>(e));
+                if (_instances.TryGetLast(netId, out var prev) && Fdp.Network.Cyclone.Translators.SampleEquality.Same(in prev, in sample)) continue;
+                _instances.Write(netId, sample);
+                SentSampleCount++;
+            }
+        }
+
+        public void Dispose(int networkEntityId) => _instances.Dispose(networkEntityId);
+        public void ReleaseInstance(int networkEntityId, long instanceId) => _instances.Release(networkEntityId);
+        public void ApplyToEntity(Entity entity, object data, EntityRepository repo) { }
+    }
+
+    /// <summary>⭐ CE-2502 — a station's command (dtRemoteControl 256).</summary>
+    public sealed class EntityRemoteControlEgressTranslator : DroneStateEgressTranslator<EntityRemoteControl, RemoteControl>
+    {
+        public EntityRemoteControlEgressTranslator(DdsParticipant? participant) : this(participant is not null ? new DdsWriterAdapter<EntityRemoteControl>(participant) : null) { }
+        internal EntityRemoteControlEgressTranslator(IDdsWriter<EntityRemoteControl>? writer)
+            : base(writer, EDescriptorType.dtRemoteControl, GlobalComponentIds.RemoteControl, static k => new EntityRemoteControl { EntityId = (int)k }) { }
+        protected override EntityRemoteControl ToSample(int netId, in RemoteControl c) => Sample(netId, in c);
+        internal static EntityRemoteControl Sample(int netId, in RemoteControl c) => new()
+        {
+            EntityId = netId, Mode = (byte)c.Mode, Forward = c.Forward, Lateral = c.Lateral, Yaw = c.Yaw, Vertical = c.Vertical, CameraPitch = c.CameraPitch, Seq = c.Seq,
+        };
+    }
+
+    /// <summary>⭐ CE-2502 — a drone's link and telemetry (dtDroneLink 257).</summary>
+    public sealed class EntityDroneLinkEgressTranslator : DroneStateEgressTranslator<EntityDroneLink, DroneLink>
+    {
+        public EntityDroneLinkEgressTranslator(DdsParticipant? participant) : this(participant is not null ? new DdsWriterAdapter<EntityDroneLink>(participant) : null) { }
+        internal EntityDroneLinkEgressTranslator(IDdsWriter<EntityDroneLink>? writer)
+            : base(writer, EDescriptorType.dtDroneLink, GlobalComponentIds.DroneLink, static k => new EntityDroneLink { EntityId = (int)k }) { }
+        protected override EntityDroneLink ToSample(int netId, in DroneLink c) => Sample(netId, in c);
+        internal static EntityDroneLink Sample(int netId, in DroneLink c) => new()
+        {
+            EntityId = netId, Quality = c.Quality, Jammed = c.Jammed, Lost = c.Lost, Phase = (byte)c.Phase, AckSeq = c.AckSeq,
+        };
+    }
+
+    /// <summary>⭐ CE-2502 — a drone's battery (dtDroneBattery 258).</summary>
+    public sealed class EntityDroneBatteryEgressTranslator : DroneStateEgressTranslator<EntityDroneBattery, DroneBattery>
+    {
+        public EntityDroneBatteryEgressTranslator(DdsParticipant? participant) : this(participant is not null ? new DdsWriterAdapter<EntityDroneBattery>(participant) : null) { }
+        internal EntityDroneBatteryEgressTranslator(IDdsWriter<EntityDroneBattery>? writer)
+            : base(writer, EDescriptorType.dtDroneBattery, GlobalComponentIds.DroneBattery, static k => new EntityDroneBattery { EntityId = (int)k }) { }
+        protected override EntityDroneBattery ToSample(int netId, in DroneBattery c) => Sample(netId, in c);
+        internal static EntityDroneBattery Sample(int netId, in DroneBattery c) => new() { EntityId = netId, Remaining01 = c.Remaining01 };
+    }
+
+    /// <summary>⭐ CE-2502 — a flyer's Airborne flag ONLY (dtFlightState 259) — the rest of <see cref="FlightState"/> stays the muscle's never-sent state.</summary>
+    public sealed class EntityFlightStateEgressTranslator : DroneStateEgressTranslator<EntityFlightState, FlightState>
+    {
+        public EntityFlightStateEgressTranslator(DdsParticipant? participant) : this(participant is not null ? new DdsWriterAdapter<EntityFlightState>(participant) : null) { }
+        internal EntityFlightStateEgressTranslator(IDdsWriter<EntityFlightState>? writer)
+            : base(writer, EDescriptorType.dtFlightState, GlobalComponentIds.FlightState, static k => new EntityFlightState { EntityId = (int)k }) { }
+        protected override EntityFlightState ToSample(int netId, in FlightState c) => Sample(netId, in c);
+        internal static EntityFlightState Sample(int netId, in FlightState c) => new() { EntityId = netId, Airborne = c.Airborne };
+    }
+}
+
+namespace Hrot.Map.Common.Replication.Ingress
+{
+    /// <summary>
+    /// ⭐ CE-2502 — applies a published drone / station state to this node's copy (the <c>EntityFireControlIngressTranslator</c> precedent): the recorded owner never takes its own sample
+    /// back; an unknown entity is dropped (the owner resends on its next change); the component is added when the copy has none yet.
+    /// </summary>
+    public abstract class DroneStateIngressTranslator<TSample, TComponent> : IDescriptorTranslator, IDiscardableIngress
+        where TSample : unmanaged where TComponent : unmanaged
+    {
+        private readonly DdsReader<TSample>? _reader;
+        private readonly NetworkEntityMap _entityMap;
+        private readonly long _ordinal;
+
+        public string TopicName { get; } = CycloneDDS.Schema.DdsTopicName.Of<TSample>();
+        public long DescriptorOrdinal => _ordinal;
+        public long ReceivedSampleCount { get; private set; }
+        public long SentSampleCount { get; private set; }
+        public long DroppedSampleCount { get; private set; }
+        public TranslatorDirection Direction => TranslatorDirection.Ingress;
+
+        protected DroneStateIngressTranslator(DdsParticipant? participant, NetworkEntityMap entityMap, EDescriptorType ordinal)
+        {
+            _reader = participant is not null ? new DdsReader<TSample>(participant) : null;
+            _entityMap = entityMap ?? throw new ArgumentNullException(nameof(entityMap));
+            _ordinal = (long)ordinal;
+        }
+
+        /// <summary>The entity id the sample is keyed by.</summary>
+        protected abstract int KeyOf(in TSample s);
+
+        /// <summary>The component this node's copy takes — <paramref name="current"/> is the copy's present value (default when it has none).</summary>
+        protected abstract TComponent FromSample(in TSample s, in TComponent current);
+
+        public int DiscardIngress() => _reader.DiscardAll();
+
+        public void PollIngress(IEntityCommandBuffer cmd, ISimulationView view)
+        {
+            if (_reader is null) return;
+            using var loan = _reader.Take();
+            foreach (var sample in loan)
+            {
+                if (!sample.IsValid || sample.Info.InstanceState != DdsInstanceState.Alive) continue;
+                ReceivedSampleCount++;
+                Apply(sample.Data, cmd, view);
+            }
+        }
+
+        /// <summary>Applies one sample (the test seam).</summary>
+        internal void Apply(in TSample s, IEntityCommandBuffer cmd, ISimulationView view)
+        {
+            if (!_entityMap.TryGetEntity(KeyOf(in s), out var e) || !view.IsAlive(e)) { DroppedSampleCount++; return; }
+            if (view is EntityRepository repo)
+            {
+                if (!repo.IsComponentTypeRegistered<TComponent>()) { DroppedSampleCount++; return; }
+                if (AuthorityExtensions.IsRecordedOwner(repo, e, OwnershipExtensions.PackKey(_ordinal, 0))) return;
+            }
+            var current = view.HasComponent<TComponent>(e) ? view.GetComponentRO<TComponent>(e) : default;
+            cmd.AddComponent(e, FromSample(in s, in current));
+        }
+
+        public void ScanAndPublish(ISimulationView view) { }
+        public void ApplyToEntity(Entity entity, object data, EntityRepository repo) { }
+        public void Dispose(int networkEntityId) { }
+    }
+
+    /// <summary>⭐ CE-2502 — a station's command, applied where the drone's brain reads it.</summary>
+    public sealed class EntityRemoteControlIngressTranslator : DroneStateIngressTranslator<EntityRemoteControl, RemoteControl>
+    {
+        public EntityRemoteControlIngressTranslator(DdsParticipant? participant, NetworkEntityMap entityMap) : base(participant, entityMap, EDescriptorType.dtRemoteControl) { }
+        protected override int KeyOf(in EntityRemoteControl s) => s.EntityId;
+        protected override RemoteControl FromSample(in EntityRemoteControl s, in RemoteControl current) => Component(in s);
+        internal static RemoteControl Component(in EntityRemoteControl s) => new()
+        {
+            Mode = (RemoteMode)s.Mode, Forward = s.Forward, Lateral = s.Lateral, Yaw = s.Yaw, Vertical = s.Vertical, CameraPitch = s.CameraPitch, Seq = s.Seq,
+        };
+    }
+
+    /// <summary>⭐ CE-2502 — a drone's link and telemetry, applied where its station reads it.</summary>
+    public sealed class EntityDroneLinkIngressTranslator : DroneStateIngressTranslator<EntityDroneLink, DroneLink>
+    {
+        public EntityDroneLinkIngressTranslator(DdsParticipant? participant, NetworkEntityMap entityMap) : base(participant, entityMap, EDescriptorType.dtDroneLink) { }
+        protected override int KeyOf(in EntityDroneLink s) => s.EntityId;
+        protected override DroneLink FromSample(in EntityDroneLink s, in DroneLink current) => Component(in s);
+        internal static DroneLink Component(in EntityDroneLink s) => new()
+        {
+            Quality = s.Quality, Jammed = s.Jammed, Lost = s.Lost, Phase = (PilotPhase)s.Phase, AckSeq = s.AckSeq,
+        };
+    }
+
+    /// <summary>⭐ CE-2502 — a drone's battery, applied where its station reads it.</summary>
+    public sealed class EntityDroneBatteryIngressTranslator : DroneStateIngressTranslator<EntityDroneBattery, DroneBattery>
+    {
+        public EntityDroneBatteryIngressTranslator(DdsParticipant? participant, NetworkEntityMap entityMap) : base(participant, entityMap, EDescriptorType.dtDroneBattery) { }
+        protected override int KeyOf(in EntityDroneBattery s) => s.EntityId;
+        protected override DroneBattery FromSample(in EntityDroneBattery s, in DroneBattery current) => new() { Remaining01 = s.Remaining01 };
+    }
+
+    /// <summary>⭐ CE-2502 — a flyer's Airborne flag onto this node's copy of <see cref="FlightState"/>; ⭐ the copy's other fields are KEPT (only the flag travels).</summary>
+    public sealed class EntityFlightStateIngressTranslator : DroneStateIngressTranslator<EntityFlightState, FlightState>
+    {
+        public EntityFlightStateIngressTranslator(DdsParticipant? participant, NetworkEntityMap entityMap) : base(participant, entityMap, EDescriptorType.dtFlightState) { }
+        protected override int KeyOf(in EntityFlightState s) => s.EntityId;
+        protected override FlightState FromSample(in EntityFlightState s, in FlightState current) => Component(in s, in current);
+        internal static FlightState Component(in EntityFlightState s, in FlightState current) { var c = current; c.Airborne = s.Airborne; return c; }
+    }
+}

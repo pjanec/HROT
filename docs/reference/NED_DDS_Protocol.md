@@ -441,6 +441,10 @@ are in §Concepts 8 and 9; "Keyed" names the key *concept* only. Roots scanned: 
 | `Hrot.NED.Descriptors.EntityMineClearing` | descriptor | yes: entity id | S | Hrot.Network.NED | A mine clearer's tool marker — its plough / flail / line charge is working (`dtMineClearing` 195; the `EntityBladeCut` pattern): the brain's, read by the Muscle that clears. ⚠ Meant as the Brain group's (type and component comments), but measured 2026-11-16: `Hrot/Engine/Hrot.Core/HrotOwnershipGroups.cs` sets no Brain bit for `MineClearing` (BladeCut's is at :57), so today the creator's remainder owns it |
 | `Hrot.NED.Descriptors.EntityRamOrder` | descriptor | yes: entity id | S | Hrot.Network.NED | A hull's RAM order (CE-4622 K-2): the target it drives at, active or switched off — Brain group → the node that moves it; read by the mover's avoidance and the breach gate |
 | `Hrot.NED.Descriptors.EntityFireControl` | descriptor | yes: entity id | S | Hrot.Network.NED | A fire-control device's FireControl (SD-S4b): what it asks of its weapon, the guide line, the stick, the launch seq - Brain group, the device's brain writes it; the muscle that flies the round reads it |
+| `Hrot.NED.Descriptors.EntityRemoteControl` | descriptor | yes: entity id | S | Hrot.Network.NED | A drone ground station's command (CE-2502): mode, sticks, camera pitch, seq - Brain group, the station device's brain writes it; the drone's brain reads it |
+| `Hrot.NED.Descriptors.EntityDroneLink` | descriptor | yes: entity id | S | Hrot.Network.NED | A remotely piloted drone's link and telemetry (CE-2502): quality, jammed, lost, phase, ack seq - Brain group, its pilot writes it; the station reads it |
+| `Hrot.NED.Descriptors.EntityDroneBattery` | descriptor | yes: entity id | S | Hrot.Network.NED | A drone's battery (CE-2502) - Brain group, DroneBatterySystem writes it; the station reads it |
+| `Hrot.NED.Descriptors.EntityFlightState` | descriptor | yes: entity id | S | Hrot.Network.NED | A flyer's Airborne flag ONLY (CE-2502) - Muscle group, the motion model writes it; every other node's copy takes the flag (the rest of FlightState is never sent) |
 | `Hrot.NED.Descriptors.EntityGuidedFlight` | descriptor | yes: entity id | S | Hrot.Network.NED | The flight of the round a device launched (SD-S4b), written ON THE WEAPON (keyed by the weapon): the launch echo, the round's network id, live / state, the sight line's offset from the round's heading - Muscle group; the device's brain reads it |
 | `Hrot.NED.Descriptors.EntityTargetMechanism` | descriptor | yes: entity id | S | Hrot.Network.NED | A pop-up target's CHANGING state (CE-11088, marksmanship §25 BR-6): Up, DownReason, Armed, Exposure, UpSince, Origin - Muscle group (TargetMechanismSystem runs there); the authored schedule stays scenario data on every node |
 | `Hrot.NED.Descriptors.EntityAirCombatSteer` | descriptor | yes: entity id | S | Hrot.Network.NED | A fighter's air-combat ORDER — the manoeuvre, the target and the arena (network ids), throttle, the GCAS floor, the g the pilot will pull, his lapse (`dtAirCombatSteer` 216, CE-10000, AC-2): the Brain group's, read every frame by the motion node's `FixedWingModel.Fight` while `NavigationIntent.Mode` = `NAV_AIR_COMBAT` (8) |
@@ -727,6 +731,10 @@ or its number differs.
 | 248 | `dtFireControl` | `Hrot.NED.Descriptors.EntityFireControl` |  |
 | 249 | `dtGuidedFlight` | `Hrot.NED.Descriptors.EntityGuidedFlight` |  |
 | 250 | `dtTargetMechanism` | `Hrot.NED.Descriptors.EntityTargetMechanism` |  |
+| 256 | `dtRemoteControl` | `Hrot.NED.Descriptors.EntityRemoteControl` |  |
+| 257 | `dtDroneLink` | `Hrot.NED.Descriptors.EntityDroneLink` |  |
+| 258 | `dtDroneBattery` | `Hrot.NED.Descriptors.EntityDroneBattery` |  |
+| 259 | `dtFlightState` | `Hrot.NED.Descriptors.EntityFlightState` |  |
 
 ## SUMO traffic — a separate protocol on the same domain
 

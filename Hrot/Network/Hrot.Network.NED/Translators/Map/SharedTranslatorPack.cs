@@ -221,6 +221,15 @@ namespace Hrot.Map.Common.Translators
             // SD-S4b - a fire-control device's FireControl (its brain's state out, the muscle that flies the round in) and the flight of the round it launched, written on the WEAPON (the muscle out, the device's brain in).
             yield return new Hrot.Map.Common.Replication.Egress.EntityFireControlEgressTranslator(participant);
             yield return new Hrot.Map.Common.Replication.Ingress.EntityFireControlIngressTranslator(participant, entityMap);
+            // ⭐ CE-2502 (drone §13.5, DT-0b) - the drone <-> station state and a flyer's Airborne flag (256 … 259)
+            yield return new Hrot.Map.Common.Replication.Egress.EntityRemoteControlEgressTranslator(participant);
+            yield return new Hrot.Map.Common.Replication.Ingress.EntityRemoteControlIngressTranslator(participant, entityMap);
+            yield return new Hrot.Map.Common.Replication.Egress.EntityDroneLinkEgressTranslator(participant);
+            yield return new Hrot.Map.Common.Replication.Ingress.EntityDroneLinkIngressTranslator(participant, entityMap);
+            yield return new Hrot.Map.Common.Replication.Egress.EntityDroneBatteryEgressTranslator(participant);
+            yield return new Hrot.Map.Common.Replication.Ingress.EntityDroneBatteryIngressTranslator(participant, entityMap);
+            yield return new Hrot.Map.Common.Replication.Egress.EntityFlightStateEgressTranslator(participant);
+            yield return new Hrot.Map.Common.Replication.Ingress.EntityFlightStateIngressTranslator(participant, entityMap);
             yield return new Hrot.Map.Common.Replication.Egress.EntityGuidedFlightEgressTranslator(participant);
             yield return new Hrot.Map.Common.Replication.Ingress.EntityGuidedFlightIngressTranslator(participant, entityMap);
             // ⭐ CE-4623 AB-3 — an animal's state and a flock's: its brain node out, every other node (the presentation's pose, gait, birds) in.

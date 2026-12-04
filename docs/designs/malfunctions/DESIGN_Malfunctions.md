@@ -226,7 +226,7 @@ graph TD
   TAB -->|EditRequests change-request| CTRL
   REG -.->|⛔ never — §26| ROTOR
   AC -->|dtAirframeCondition| ROTOR
-  ROTOR -->|dtFlightContact| STEP
+  ROTOR -->|dtFlightState — the Airborne flag| STEP
   REG -->|dtMalfunctions topic| TAB
   RX -->|dtMalfunctionReactions topic| TAB
   DL -->|dtDroneLink — NEW, CE-2502| ST
@@ -369,7 +369,7 @@ stateDiagram-v2
 | `CE-2505` | MF-1c — `dtMalfunctions` + the split proof | 2503, the ordinal-256 proof (2502) |
 | `CE-2506` | MF-2 — the `device.*` kinds | 2503, 2504 |
 | `CE-2507` | MF-5 — the instructor tab | 2503, 2504 |
-| `CE-2502` | DT-0b — the station ↔ drone topics + `FlightContact` (a defect of the built drone) | — |
+| `CE-2502` | DT-0b — the station ↔ drone topics + `FlightState.Airborne` on the wire (a defect of the built drone) | — |
 | `CE-2508` | DT-0a — ATTI + wind | — |
 | `CE-2509` | MF-3 — the drone kinds | 2505, 2508, 2502 |
 | `CE-2510` | MF-4 — the judge, the measure, the cards | 2509 |
