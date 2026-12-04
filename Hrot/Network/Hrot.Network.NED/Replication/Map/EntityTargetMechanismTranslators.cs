@@ -270,6 +270,9 @@ namespace Hrot.Map.Common.Replication.Ingress
         internal bool Apply(in EntityTargetSchedule d, IEntityCommandBuffer cmd, ISimulationView view)
         {
             if (!_entityMap.TryGetEntity(d.EntityId, out var e) || !view.IsAlive(e)) return false;
+            // ⭐⭐ CE-3533 (§26 D-4) — the node that HOLDS the plan (the brain whose course wrote it) gets its own sample back from the bus: applying it would RESTART its own copy
+            //   (Up 0, Exposure 0) and wipe the running state the muscle sent on 250 — so the brain never saw its target up (measured: every fire found the face lowered). Its own plan is skipped.
+            if (view is EntityRepository owner && AuthorityExtensions.IsRecordedOwner(owner, e, OwnershipExtensions.PackKey(OrdinalValue, 0))) return true;
             bool has = view.HasComponent<TargetMechanism>(e);
             if (has && _appliedPlans.TryGetValue(d.EntityId, out var last) && SamePlan(in last, in d)) return true;   // the plan it runs: the running state is the muscle's
             if (has && !_appliedPlans.ContainsKey(d.EntityId) && d.Origin == 0d) { _appliedPlans[d.EntityId] = d; return true; }   // a mechanism it already holds (loaded with the scenario) and an un-started plan: kept

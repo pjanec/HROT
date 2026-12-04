@@ -201,6 +201,30 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ CE-3533 (§26 D-4) — the plan holder gets its OWN plan sample back from the bus (253 reaches every reader). Applying it restarted its copy (Up 0, Exposure 0) and wiped the state the
+        /// muscle sent on 250, so on the split the brain never saw a target up and every shot record lost its fire half (measured: <c>ClosestFace</c> found every face lowered). The holder skips it.
+        /// 🔴 Red-proof (compiles): the owner guard removed ⇒ the sample restarts the copy ⇒ Up 0 ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3533_ThePlanHolder_IgnoresItsOwnPlanSample_AndKeepsTheRunningState()
+        {
+            var (brain, unit, map) = Node(85, withMechanism: true);
+            using (brain)
+            {
+                brain.RegisterComponent<NetworkAuthority>();
+                brain.AddComponent(unit, new NetworkAuthority(primaryOwnerId: 1, localNodeId: 1));   // the creator: it holds the plan
+                ref var m = ref brain.GetComponentRW<TargetMechanism>(unit);
+                m.Count = 1; m.Armed = 1; m.Origin = 30.0; m.Rise[0] = 0f; m.Hold[0] = 8f;   // the course's exposure …
+                m.Up = 1; m.Exposure = 1; m.UpSince = 30.05;                                // … and the muscle's state (250): it is up
+                var own = EntityTargetScheduleEgressTranslator.ToSample(85, brain.GetComponentRO<TargetMechanism>(unit));
+                var ingress = new EntityTargetScheduleIngressTranslator(participant: null, map);
+                using (var cmd = new EntityCommandBuffer()) { Assert.True(ingress.Apply(in own, cmd, brain)); cmd.Playback(brain); }
+                var got = brain.GetComponentRO<TargetMechanism>(unit);
+                Assert.Equal(((byte)1, 1u, 30.05, 30.0), (got.Up, got.Exposure, got.UpSince, got.Origin));
+            }
+        }
+
+        /// <summary>
         /// ⭐ CE-3525 — the two target-mechanism egress scans build their query ONCE per world, never per scan: a build allocates and walks the candidate index on the live world's egress path (the method a split run
         /// crashed in, <c>QueryCandidateIndex.Build</c>). Steady state 0 B (two back-to-back 1000-scan windows after warm-up; the second must be 0). 🔴 Red-proof: <c>QueryOf</c> building each time ⇒ bytes per scan ⇒ red.
         /// </summary>
