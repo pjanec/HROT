@@ -1724,7 +1724,7 @@ namespace Hrot.Editor.Director
             }
             _frame++;
             LandFrameRelativeActions(rel);
-            bool paused = _pauseLeft > 0;
+            bool paused = _pauseLeft > 0 && PauseHeld;   // ⭐ CE-3536 — a live host counts paused frames only once its clock really stands
             if (paused)
             {
                 _pausedFrame++;
@@ -1781,6 +1781,11 @@ namespace Hrot.Editor.Director
 
         /// <summary>⭐ S1e-2 — a pause is in progress (rails).</summary>
         public bool Paused => _pauseLeft > 0;
+
+        /// <summary>⭐ CE-3536 (DESIGN_Scenario_Regression §11.6) — whether the host's clock is HELD this frame while a pause is in progress. The editor tier holds its own
+        /// step at once (<c>HoldsStep</c>), so it is always true there; the live driver asks the CLUSTER to pause, which lands on the barrier a few frames later — until
+        /// the brain's sim time stands, the frames are not paused frames (an <c>atPausedFrame</c> action must not land while the world still runs).</summary>
+        public bool PauseHeld { get; set; } = true;
 
         /// <summary>Each action due by <paramref name="rel"/> is applied now (before this frame's step).</summary>
         public void ApplyDue(double rel)
