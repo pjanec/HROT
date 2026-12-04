@@ -88,7 +88,8 @@ internal static class ClusterVerifyRunner
             if (!Until(() => world.Get("/status")?["canOperate"]?.GetValue<bool>() == true, TimeSpan.FromSeconds(BootSeconds), proc))
                 return Item(scenario, "error", null, new[] { proc.HasExited ? $"the cluster exited (code {proc.ExitCode}) before it could operate" : "the cluster never reported canOperate" }, 0, wall.Elapsed.TotalSeconds);
             // ② load live (a load resets sim time to 0), wait for the settled live state, then the Scenario perspective (the utility check's protocol)
-            var (_, loadError) = world.Post("/scenario/load/live", new JsonObject { ["name"] = scenario, ["waitForReady"] = true });
+            // ⭐ CE-2511 — the SAME variant the editor tier loads: the checks' "variant", else 0 (as authored, AQ108 D24) — without it a live load DRAWS one, so the two tiers judged different runs
+            var (_, loadError) = world.Post("/scenario/load/live", new JsonObject { ["name"] = scenario, ["waitForReady"] = true, ["variant"] = checks.Variant });
             if (!Until(() => world.Get("/status")?["clusterState"]?.ToString() == "OperatingLive", TimeSpan.FromSeconds(120), proc))
                 return Item(scenario, "error", null, new[] { $"the load never reached OperatingLive{(loadError != null ? $" ({loadError})" : "")}" }, 0, wall.Elapsed.TotalSeconds);
             world.Post("/perspective", new JsonObject { ["name"] = "Scenario" });

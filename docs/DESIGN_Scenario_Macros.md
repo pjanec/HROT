@@ -1252,6 +1252,13 @@ classDiagram
 | the authored forms survive an edit load + save: `Pick` through its translator; `$between` restored by the SAVE loop at its path, ⭐ only while the value is still the one the variant wrote (an edit in Edit replaces the range) | ⛔ never in the dump (`SerializeEntity`) — the checks read real numbers there |
 | `Uses` is true for `Pick` and for any `$between` | the round-4 blocker: a scenario whose ONLY variant content is the faults was never prepared |
 
+⭐ **AS-BUILT (CE-2511, `2026-12-04`)** — as drawn (`ScenarioVariants.PickChosen` / `BetweenValue` are the ONE decision both writers ask; `VariantForms.PickJson` /
+`BetweenJson`; `ScenarioSerializer.Serialize` restores ranges on the save loop). Two things the build found: ① the load's behaviour-params check
+(`ScenarioLoadStep`, CE-2377) runs on the AUTHORED file BEFORE this step, so it refused `{"$between": …}` where a number belongs — it now judges a validation copy
+with every range at its lower bound (`ScenarioVariants.WithLowerBounds`); ② a verify run always loads AS AUTHORED (AQ108 D24), so a scenario proving a draw names its
+variant: checks `"variant": N` with `"live": true` ([DESIGN_Scenario_Regression](DESIGN_Scenario_Regression.md) §3). Scenarios `dt-variant-pick` (variant 7: 2 of 4)
+· `dt-variant-zero` (all 4 at the lower bound) · `dt-variant-only-faults` (a file whose only variant content is one range) PASS.
+
 ## 18. A macro's step args remap per instance (CE-4769) *(DESIGN `2026-11-30`, coordinator — build-state: BUILT `2026-12-01`, see AS BUILT at the end of this section)*
 
 🔗 The defect: [`Blueprint_Issues_Tracker.md` CE-4769](blueprints/Blueprint_Issues_Tracker.md) (found building CE-4763, [`DESIGN_Training_Data_And_Rules.md` §39](designs/training/DESIGN_Training_Data_And_Rules.md) NV-2/NV-3).
