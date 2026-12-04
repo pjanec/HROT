@@ -567,5 +567,6 @@ step. ⭐ Every one also runs in the nightly CLUSTER tier.
 | | |
 |---|---|
 | MF-3 needs | MF-1 (the registry, requests, `dtMalfunctions`) · ⭐ DT-0 (ATTI, wind, the three topics) |
+| ⚠ descriptor ordinals | measured after merging backend `2c6715fc5b`: `dtCourseDefinition 254` / `dtCourseProgress 255` are the last used ⇒ the five topics here (`dtRemoteControl`, `dtDroneLink`, `dtDroneBattery`, `dtMalfunctions`, `dtMalfunctionReactions`) are the FIRST past 255. `EDescriptorType` is an `int` and the translators carry a `long` ordinal; grep found no 256 cap — ⭐ DT-0's first rail pins one ordinal ≥ 256 end to end (egress → ingress on a split) before the rest are added, and the numbers are re-measured free on every lane at build time (the ordinals comment's own rule) |
 | MF-4 needs | MF-3 · `DebriefParts` starts here (T-53) |
 | DT-5 (the drone debrief) needs | MF-4's `MalfunctionCards` · the flight map's track source (⏳ `PositionTrack` lives in the replay browser; whether the training station reaches it is measured in DT-5) |
