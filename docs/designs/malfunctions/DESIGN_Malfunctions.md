@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-04 (round 4: the independent review folded — requests ride the existing EditRequests path (the RuleCommands twin); only brains and devices carry malfunctions; the reaction is judged beside the registry, not by its exit; the multi-node map §3c) · 2026-12-04 (round 3: the entity owns its malfunctions; TKB declaration) · rounds 1–2 (how a malfunction ends)
-build-state: DESIGN — round 4, for the user's review (MF-5 mockup: mockups/malfunctions-instructor.svg)
+build-state: READY-TO-BUILD for MF-1, MF-2, MF-5 (round 4 + the readiness pass §8a–§8c); MF-3 / MF-4 wait for the drone design's DT-0 (ATTI + wind, the DroneLink / DroneBattery topics)
 current-answer: the whole file (rounds 1–3 are superseded; they are in git: c05ec79a2c, 53d6d42c48, a2a6a89783)
 stale-below: nothing
 known-rot: round 3's MalfunctionEvent / MalfunctionIntake / MalfunctionRequests inbox (NodeLocal + Transient) — SUPERSEDED by MalfunctionControl through EditRequests (§3, review B1/B2) · round 3's "Generic: true" — SUPERSEDED: every type lists its kinds (M-5) · round 3's "any type may carry it" — SUPERSEDED: only an entity with a brain or a device (user, round 4) · round 3's instructor Isolate — SUPERSEDED: only the entity's own procedure isolates (M-4)
@@ -66,7 +66,7 @@ classDiagram
   class EditOutcomeLog { <<EXISTING>> Pending → Applied / Refused + reason, by RequestId }
   class RuleCommands { <<EXISTING, the precedent>> Control(world, entity, request, origin, ref lastSeq) }
   class MalfunctionCommands { <<NEW, the RuleCommands twin>> Start(world, entity, kind, severity, duration, expected, within, source) · End(world, entity, rowId or kind, source) }
-  class MalfunctionControl { <<NEW unmanaged, the request slot, as RuleControl>> Seq · Done · Op · Source · Kind · RowId · Severity · Duration · Expected · WithinSeconds }
+  class MalfunctionControl { <<NEW unmanaged, the request slot, as RuleControl — BrainLocal>> Seq · Done · Op · Source · Kind · RowId · Severity · Duration · Expected · WithinSeconds }
   class Malfunctions { <<NEW unmanaged, recorded, replicated, NoScenario>> NextRowId · Count · Rows[8] }
   class MalfunctionStep { <<NEW, in the device tick and the brain tick>> the request (Seq > Done) · accept / refuse by the TKB · expiry · device.* kinds }
   class EntityLogic { <<a device's / a brain's own behaviour>> its own kinds · Heal / Clear / Isolate · Mistakes }
@@ -82,7 +82,7 @@ classDiagram
   EditRequests --> MalfunctionControl : applied on the owner
   MalfunctionVerb ..> MalfunctionCommands : Source Trigger
   MalfunctionsDetailsView ..> MalfunctionCommands : Source Instructor
-  MalfunctionStep ..> MalfunctionControl : reads, sets Done (own entity)
+  MalfunctionStep ..> MalfunctionControl : reads, sets Done (own entity, Seq ≠ Done)
   MalfunctionStep --> Malfunctions : writes (own entity)
   MalfunctionStep ..> EditOutcomeLog : Applied / Refused + reason (a follow-up)
   MalfunctionStep ..> MalfunctionsDto : accept or refuse
@@ -131,7 +131,7 @@ sequenceDiagram
   Q->>E: MalfunctionCommands.Start(drone, drone.gps-loss, sev, 40 s) — Seq = Control.Seq + 1
   E->>E: applied to the drone's MalfunctionControl
   O-->>Q: Pending (RequestId)
-  S->>S: Seq 7 > Done 6 ⇒ the type lists drone.gps-loss?
+  S->>S: Seq 7 ≠ Done 6 ⇒ the type lists drone.gps-loss?
   S->>S: yes ⇒ a row Active · Done 7 — no / registry full ⇒ Done 7, no row
   S->>O: Applied (row #4) / Refused ("not in this type's list" · "8 active")
   loop each tick
@@ -183,7 +183,7 @@ restores them without allocating. The request is ONE slot, as `RuleControl` is.*
 |---|---|
 | ⭐⭐ **the KIND: a stable hash of its NAME** | the name is what TKB, scenarios, triggers and the API write; the int is stored. `MalfunctionKinds.Register` accepts the same name again (the behaviours assembly hot-reloads) and throws on a collision of two DIFFERENT names. Off-process readers (the replay browser, the training service) resolve the hash from the TKB's kind names |
 | ⭐⭐ **the ROW: (entity, `RowId`)** | `End` names a row; a trigger's `EndMalfunction` names a kind ⇒ the newest Active / Isolated row of it |
-| ⭐ **the REQUEST: `Seq` vs `Done`** | ⭐ the `RuleControl` rule: `Seq` = the entity's last + 1 (read from the replicated slot), `Done` written only by the entity — ⇒ an ownership move or a checkpoint keeps both (review B2) |
+| ⭐ **the REQUEST: `Seq` vs `Done`** | ⭐ the `RuleControl` rule, measured (`RuleCommands.cs:13-16`, `AttributeVocabulary.cs:74` `BrainLocal: true`): `Seq` = the slot's last + 1 where the sender holds the slot, else the sender's OWN counter; the owner acts on any `Seq` it has not seen (`Seq ≠ Done`), once; `Done` is written only by the entity, never through the attribute path ⇒ an ownership move or a checkpoint never strands a request (review B2) |
 
 | ⭐ the choices | |
 |---|---|
@@ -236,7 +236,7 @@ only.*
 |---|---|
 | ⭐⭐ `Malfunctions` is in the BRAIN ownership group with a flat wire topic `dtMalfunctions` (eight flat rows, the `dtPartDamage` shape) | the muscle reads it for motion effects; the instructor and the measures may sit on any node. ⭐ It changes only when a row starts or ends ⇒ a few samples per run — ⛔ no per-kind "replicate only if needed" switch (a second mechanism for no measurable saving) |
 | ⭐ `MalfunctionReactions` the same way (`dtMalfunctionReactions`) | the measures and the debrief read it |
-| `MalfunctionControl` replicated exactly as `RuleControl` is | a sender on any node reads `Seq` to build the next one |
+| `MalfunctionControl` is `BrainLocal`, exactly as `RuleControl` (`AttributeVocabulary.cs:74`) | not replicated: a sender on another node keeps its own counter; the request travels as an `EditRequests` change-request |
 | ⭐⭐ `DroneLink` (and `DroneBattery`) get their topic — the drone design's DT-0 | 📌 `HrotOwnershipGroups.cs:135`: *"No descriptor yet"*; the station and its HUD read it |
 | ⭐⭐ **proved by a split-node rail**: brain and muscle on separate nodes, the instructor's Start from a third node ⇒ the verdict reaches the sender, the muscle's model sees the motor failure, the station's node sees `Alerts` | in the existing split-authority suite (`SplitAuthoritySpawnTests`), not a new class (T-1) — and the feature scenarios in the nightly cluster run |
 
@@ -324,6 +324,45 @@ stateDiagram-v2
 | **MF-4** | `MalfunctionReactions` + topic · `MalfunctionReaction` · `MalfunctionCards` | each standard met / missed, both kinds of standard | the drone's `dt-reaction-*` · `mf-power-cycle` scored |
 | **MF-5** | the instructor's **Malfunctions** tab in Details — a `DetailsViewDescriptor` (`Requires` `Malfunctions`, `Availability` by run state), sends through `MalfunctionCommands`, shows each request's verdict — ⭐ mockup: [`mockups/malfunctions-instructor.svg`](mockups/malfunctions-instructor.svg) (`scripts/gen-malfunctions-mockup.py`) | `Source Instructor` recorded; only the type's kinds offered; a Refused verdict shown | `mf-instructor-start` |
 | **next** | `rifle.stoppage` — with the weapon draft | the drill | `mf-rifle-stoppage-drill` |
+
+### 8a. MF-1's plumbing — the `RuleControl` registration points, measured `2026-12-04`
+
+⭐ A new attribute-path request touches FIVE places, each with a `RuleControl` line to mirror — ⛔ missing one is a silent no-op (the request never applies):
+
+| # | where | the `RuleControl` precedent |
+|---|---|---|
+| 1 | `AttributeIds` — one id per field (`Malfunction.Op`, `.Kind`, `.RowId`, `.Severity`, `.Duration`, `.Expected`, `.Within`, `.Source`, `.Seq`) | `AttributeIds.cs:145-151` |
+| 2 | `AttributeCompilerFactory` — a value path per field | `AttributeCompilerFactory.cs:119-127` |
+| 3 | `AttributeReaders` — a reader per field | `AttributeReaders.cs:192` |
+| 4 | `AttributeVocabulary` — the names, `BrainLocal: true` | `AttributeVocabulary.cs:74` |
+| 5 | an attribute installer (the handler on `Seq`) | `RuleControlAttributeInstaller.cs:17` |
+
+⭐ The first rail of MF-1 is the forwarding rail: a request written on node A lands in `MalfunctionControl` on the owner node B, every field equal — 📌 the silent-default rule (CLAUDE.md).
+
+### 8b. The feature scenarios — what each proves, and its `checks.json` expect rows *(R-4277: up front)*
+
+⭐ The verifier reads `Malfunctions` from the entity dump; ⭐ MF-1 makes the dump print a row's `Kind` as its NAME (`drone.gps-loss`), so a check names the kind. ⭐ The `[*]` path form exists (R-8320: `elements` / `where`).
+⚠ **Two grammar extensions, built in MF-1** (the rule: a cue the grammar cannot say ⇒ extend it): `do: {"malfunction": {"who", "op": "start" | "end", "kind", "severity"?, "for"?, "row"?}}` — the debug API's request (the instructor's path) · the `request` cue — `{"on": "request", "who", "is": "Applied" | "Refused", "reason"?: [op, text]}` over `EditOutcomeLog`.
+
+| scenario | what happens · how to judge it | expect rows |
+|---|---|---|
+| `mf-passes` | a trigger starts `device.video-loss` on a rangefinder for 10 s; nothing ends it | `{"name": "active", "on": "field", "who": "Rangefinder", "path": "Malfunctions.Rows.*.State", "op": "==", "value": "Active", "where": {"Kind": ["==", "device.video-loss"]}, "before": 12}` · `{"name": "passed", "on": "field", "who": "Rangefinder", "path": "Malfunctions.Rows.*.EndedBy", "op": "==", "value": "Passed", "atEnd": true}` |
+| `mf-refused-kind` | the API asks the rangefinder for `drone.gps-loss` | `{"name": "refused", "on": "request", "who": "Rangefinder", "is": "Refused", "reason": ["contains", "not in this type"]}` · `{"name": "no row", "never": {"on": "field", "who": "Rangefinder", "path": "Malfunctions.Count", "op": ">", "value": 0}}` |
+| `mf-instructor-repair` | a trigger starts `device.power-loss` with no duration; the instructor (do `malfunction end`) ends it at 20 s | `{"name": "still dead", "on": "field", "who": "Rangefinder", "path": "Malfunctions.Rows.*.State", "op": "==", "value": "Active", "after": 15, "before": 19}` · `{"name": "repaired", "on": "field", "who": "Rangefinder", "path": "Malfunctions.Rows.*.EndedBy", "op": "==", "value": "Repaired", "after": 20, "before": 22}` · `{"name": "source", "on": "request", "who": "Rangefinder", "is": "Applied"}` |
+| `mf-power-cycle` (MF-2) | power lost; the scripted trainee presses POWER off, then on | `{"name": "cleared", "on": "field", "who": "Rangefinder", "path": "Malfunctions.Rows.*.EndedBy", "op": "==", "value": "Cleared", "before": 40}` · `{"name": "dark while lost", "never": {"on": "hud", "source": "Rangefinder", "count": [">", 0]}, "after": "lost", "before": "cleared"}` |
+| `mf-device-video-loss` (MF-2) | video lost on the viewed device | `{"name": "no video", "on": "view", "station": 1, "source": ["contains", "NO VIDEO"], "after": "lost"}` |
+| `mf-instructor-start` (MF-5) | the tab's Start (the same debug-API request) on the rangefinder | `{"name": "applied", "on": "request", "who": "Rangefinder", "is": "Applied"}` · `{"name": "instructor", "on": "field", "who": "Rangefinder", "path": "Malfunctions.Rows.*.Source", "op": "==", "value": "Instructor"}` |
+
+⭐ Every scenario also runs in the nightly CLUSTER tier (brain and muscle separated) — the same rows.
+⚠ The exact cue spellings are proposals: MF-1's grammar step fixes them and this table is updated to the as-built (obligation ⑤).
+
+### 8c. Dependencies and lanes
+
+| slice | needs first | lane |
+|---|---|---|
+| MF-1, MF-2, MF-5 | nothing outside this design | ⭐ behaviors (behaviour infra, devices) — the editor tab is UI-lane ground: a cross-lane edit, said in the commit |
+| MF-3 | the drone design's DT-0: ATTI + wind in `RotorcraftModel` · the `DroneLink` / `DroneBattery` topics | motion + cluster wiring — cross-lane |
+| MF-4 | MF-3 (the drone's judge needs the drone kinds) | behaviors + the training measures |
 
 ## 9. The independent review, folded *(round 4, `2026-12-04`)*
 
