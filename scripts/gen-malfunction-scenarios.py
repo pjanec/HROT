@@ -139,3 +139,109 @@ write("mf-instructor-repair", scenario(
                                                      "where": {"Kind": ["==", "device.power-loss"]}}, "before": "repaired"},
     ],
 })
+
+
+# ══ MF-2 (CE-2506, DESIGN_Malfunctions.md §5a) — the generic device kinds act on the device: a scripted trainee possesses the observer and views the device ══════════
+DESIGNATOR = 643
+OP = "is operated"
+
+
+def trainee_world(block, name, tkb):
+    """The observer carrying ONE device (kit station 4), possessed and viewed by a scripted trainee."""
+    ents, dev = world(block)
+    ents[dev]["TkbIdentity"]["TkbType"] = tkb
+    ents[dev]["EntityInfo"]["Name"] = name
+    return ents, dev
+
+
+def trainee_do(device, rows):
+    return [{"name": "possessed", "at": 0.5, "possess": {"who": "Observer", "station": 1}},
+            {"name": "viewed", "at": f"{OP}+0.25", "view": {"station": 1, "source": device}}] + rows
+
+
+ANCHORS = {OP: {"on": "field", "who": "Observer", "path": "PossessedBy.Mode", "op": "!=", "value": "None"}}
+
+
+def press(name, at, button):
+    return {"name": name, "at": f"{OP}+{at}", "control": {"station": 1, "press": button}}
+
+
+def ask(name, at, device, op, kind, **kw):
+    return {"name": name, "at": f"{OP}+{at}", "malfunction": {"who": device, "op": op, "kind": kind, **kw}}
+
+
+def kind_row(name, device, path, op, value, kind, **extra):
+    r = {"name": name, "on": "field", "who": device, "path": f"Malfunctions.Rows.*.{path}", "op": op, "value": value, "where": {"Kind": ["==", kind]}}
+    r.update(extra)
+    return r
+
+
+# ── mf-power-cycle — the designator loses power; the trainee's power cycle (POWER off, on) clears it ────────────────────────────────────────────
+ents, dev = trainee_world(4, "Designator", DESIGNATOR)
+write("mf-power-cycle", scenario(
+    "mf-power-cycle",
+    "Malfunctions MF-2 (DESIGN_Malfunctions §5a). A scripted trainee possesses the Observer and views his laser designator; he powers it on (STANDBY). The instructor "
+    "then gives it a POWER LOSS with no end; the trainee does the procedure: POWER off, POWER on.",
+    "(1) while the power is lost the device is DARK — its view shows no HUD at all, and no exercise marker; (2) the power cycle ends the loss CLEARED (the trainee's own "
+    "procedure, within its 30 s standard); (3) the HUD comes back. Fail: the HUD stays during the loss, the cycle does not clear it, or a press other than POWER acts.",
+    ents), {
+    "runFor": 12, "golden": {"every": 4}, "anchors": ANCHORS,
+    "do": trainee_do("Designator", [
+        press("powered", 1.0, "POWER"),
+        ask("lost", 2.0, "Designator", "start", "device.power-loss", **{"for": 0}),
+        press("off", 3.0, "POWER"),
+        press("on", 4.0, "POWER"),
+    ]),
+    "expect": [
+        {"name": "the designator's HUD shows before the loss", "on": "hud", "source": "station:1", "count": [">", 0], "after": "powered", "before": "lost"},
+        {"name": "the instructor's power loss is applied", "on": "request", "who": "Designator", "is": "Applied", "after": "lost"},
+        {"name": "dark while the power is lost", "never": {"on": "hud", "source": "station:1", "count": [">", 0]}, "after": "lost+0.25", "before": "on"},
+        kind_row("the power cycle clears it", "Designator", "EndedBy", "==", "Cleared", "device.power-loss", after="on", before=40),
+        {"name": "the HUD is back after the cycle", "on": "hud", "source": "station:1", "count": [">", 0], "after": "on+0.25"},
+    ],
+})
+
+# ── mf-device-video-loss — the viewed rangefinder loses its video for 4 s ───────────────────────────────────────────────────────────────────
+ents, dev = trainee_world(5, "Rangefinder", RANGEFINDER)
+write("mf-device-video-loss", scenario(
+    "mf-device-video-loss",
+    "Malfunctions MF-2 (DESIGN_Malfunctions §5a). A scripted trainee possesses the Observer and views his laser rangefinder; the instructor gives it a VIDEO LOSS for 4 s.",
+    "(1) during the loss the view is black with NO VIDEO and the rangefinder's own HUD is gone; (2) when the 4 s pass, the HUD is back (SINGLE) and the row ended "
+    "PASSED. Fail: no banner, the own HUD stays under it, or the view never recovers.",
+    ents), {
+    "runFor": 10, "golden": {"every": 5}, "anchors": ANCHORS,
+    "do": trainee_do("Rangefinder", [ask("lost", 1.5, "Rangefinder", "start", "device.video-loss", **{"for": 4})]),
+    "expect": [
+        {"name": "the view shows the rangefinder before the loss", "on": "hud", "source": "station:1", "text": ["==", "SINGLE"], "after": "viewed", "before": "lost"},
+        {"name": "NO VIDEO during the loss", "on": "hud", "source": "station:1", "text": ["==", "NO VIDEO"], "after": "lost", "before": "lost+3"},
+        {"name": "the own HUD is gone under it", "never": {"on": "hud", "source": "station:1", "text": ["==", "SINGLE"]}, "after": "lost+0.25", "before": "lost+3.5"},
+        {"name": "the HUD is back when it passes", "on": "hud", "source": "station:1", "text": ["==", "SINGLE"], "after": "lost+4.5"},
+        kind_row("it passed", "Rangefinder", "EndedBy", "==", "Passed", "device.video-loss", atEnd=True),
+    ],
+})
+
+# ── mf-input-fault — presses during an input fault change nothing, and are not queued ──────────────────────────────────────────────────────────
+RF_STATE = "RangefinderState"
+ents, dev = trainee_world(6, "Rangefinder", RANGEFINDER)
+write("mf-input-fault", scenario(
+    "mf-input-fault",
+    "Malfunctions MF-2 (DESIGN_Malfunctions §5a). A scripted trainee possesses the Observer and views his laser rangefinder; the instructor gives it an INPUT FAULT for 3 s; "
+    "the trainee presses MENU during the fault, and once more after it.",
+    "(1) the MENU press during the fault changes nothing (the menu stays closed) and is not kept for later; (2) the press after the fault opens the menu — once. Fail: "
+    "the menu opens during the fault, or opens late from the dropped press.",
+    ents), {
+    "runFor": 9, "golden": {"every": 3}, "anchors": ANCHORS,
+    "do": trainee_do("Rangefinder", [
+        ask("faulted", 1.0, "Rangefinder", "start", "device.input-fault", **{"for": 3}),
+        press("menu during", 2.0, "MENU"),
+        press("menu after", 5.0, "MENU"),
+    ]),
+    "expect": [
+        {"name": "the fault is applied", "on": "request", "who": "Rangefinder", "is": "Applied", "after": "faulted"},
+        {"name": "the press during the fault changes nothing", "never": {"on": "field", "who": "Rangefinder", "memory": RF_STATE, "field": "MenuOpen", "op": "==", "value": 1},
+         "after": "menu during", "before": "menu after"},
+        kind_row("the fault passed", "Rangefinder", "EndedBy", "==", "Passed", "device.input-fault", after="faulted+3", before="menu after"),
+        {"name": "the press after the fault opens the menu", "on": "field", "who": "Rangefinder", "memory": RF_STATE, "field": "MenuOpen", "op": "==", "value": 1, "after": "menu after"},
+        {"name": "on MODE — one press, not two (nothing was queued)", "on": "field", "who": "Rangefinder", "memory": RF_STATE, "field": "Menu", "op": "==", "value": "Mode", "after": "menu after"},
+    ],
+})

@@ -19,7 +19,8 @@ namespace Hrot.AI.Behaviors.Devices
             if (view is not EntityRepository w) return false;
             if (!w.GetComponentRO<DeviceInfo>(entity).Behavior.Equals(behavior)) return false;
             if (w.GetComponentRO<PossessedBy>(entity).Mode != PossessionMode.Operated) return false;
-            return w.IsComponentTypeRegistered<BehaviorState>() && w.HasComponent<BehaviorState>(entity) && w.HasAuthority<BehaviorState>(entity);
+            if (!(w.IsComponentTypeRegistered<BehaviorState>() && w.HasComponent<BehaviorState>(entity) && w.HasAuthority<BehaviorState>(entity))) return false;
+            return !Fdp.Toolkit.Malfunctions.DeviceMalfunctions.HidesHud(w, entity);   // ⭐ CE-2506 (malfunctions §5a) — power loss / display fault / video loss: the device's own HUD is not drawn
         }
     }
 }

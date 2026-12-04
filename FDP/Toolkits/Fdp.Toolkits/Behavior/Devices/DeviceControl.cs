@@ -63,6 +63,7 @@ namespace Fdp.Toolkit.Behavior.Devices
             for (int i = 0; i < n; i++) if (diff) moved[i] = (byte)(presses[i] - t.Seen[i]);
             for (int i = 0; i < DevicePresses.Count; i++) t.Seen[i] = presses[i];
             t.Based = 1; t.Epoch = epoch;
+            if (diff) Fdp.Toolkit.Malfunctions.DeviceMalfunctions.FilterPresses(w, self, moved);   // ⭐ CE-2506 (malfunctions §5a) — an input fault / power loss drops the presses (never queued)
         }
     }
 

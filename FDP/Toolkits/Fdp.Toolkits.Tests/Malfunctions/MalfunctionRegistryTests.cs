@@ -128,6 +128,137 @@ namespace Fdp.Toolkit.Malfunctions.Tests
             public void Dispose() => W.Dispose();
         }
 
+        // ── ⭐ CE-2506 (DESIGN_Malfunctions.md §5a, MF-2) — the generic device kinds in the ONE press reader and the ONE HUD rule ─────────────────────────
+
+        private const int PowerChannel = 2;
+
+        /// <summary>A device of <see cref="Type"/> with a press counter set (<see cref="DeviceInput"/>), its POWER button at <see cref="PowerChannel"/>.</summary>
+        private static Entity PressDevice(Rig r)
+        {
+            if (!r.W.IsComponentTypeRegistered<DeviceInput>()) r.W.RegisterComponent<DeviceInput>();
+            MalfunctionCatalog.Of(r.W).SetPowerChannel(Type, PowerChannel);
+            var d = r.Device();
+            r.W.AddComponent(d, default(DeviceInput));
+            return d;
+        }
+
+        private static void Press(Rig r, Entity d, int channel)
+        {
+            ref var input = ref r.W.GetComponentRW<DeviceInput>(d);
+            input.Control.Presses[channel]++;
+        }
+
+        /// <summary>The device's own logic gives itself a live row of <paramref name="kind"/> (what an applied Start makes).</summary>
+        private static void Live(Rig r, Entity d, string kind)
+        {
+            ref var m = ref r.W.GetComponentRW<Malfunctions>(d);
+            int i = m.Count;
+            m.Rows[i] = new MalfunctionRow { Kind = MalfunctionKinds.HashOf(kind), RowId = m.NextRowId++, State = MalfunctionState.Active, StartedAt = r.Now };
+            m.Count++;
+        }
+
+        private static int[] Read(Rig r, Entity d, ref DevicePressTracker t)
+        {
+            var moved = new int[DevicePresses.Count];
+            DevicePressReader.Read(r.W, d, ref t, moved);
+            return moved;
+        }
+
+        /// <summary>⭐ An INPUT FAULT drops every press — ⛔ never queued: a press after the fault ends counts once, not with the ones made during it. 🔴 Red-proof: the
+        /// <c>FilterPresses</c> call out of <c>DevicePressReader.Read</c> ⇒ the presses during the fault reach the device.</summary>
+        [Fact]
+        public void CE2506_AnInputFault_DropsEveryPress_AndNeverQueuesThem()
+        {
+            using var r = new Rig();
+            var d = PressDevice(r);
+            var t = default(DevicePressTracker);
+            Read(r, d, ref t);                                        // based
+            Live(r, d, "device.input-fault");
+            Press(r, d, 0); Press(r, d, 0); Press(r, d, PowerChannel);
+            Assert.All(Read(r, d, ref t), n => Assert.Equal(0, n));   // nothing reaches the device, POWER neither
+            ref var m = ref r.W.GetComponentRW<Malfunctions>(d);
+            MalfunctionOps.EndRow(ref m.Rows[0], MalfunctionExit.Repaired, r.Now, 0);
+            Press(r, d, 0);
+            Assert.Equal(1, Read(r, d, ref t)[0]);                     // one press — the dropped two are gone
+        }
+
+        /// <summary>⭐ A POWER LOSS drops every press but POWER; the second POWER press of the loss (the cycle: off, on) ends it CLEARED. 🔴 Red-proof: the Progress count
+        /// removed ⇒ the row never clears.</summary>
+        [Fact]
+        public void CE2506_APowerLoss_PassesOnlyPower_AndItsPowerCycleClearsIt()
+        {
+            using var r = new Rig();
+            var d = PressDevice(r);
+            var t = default(DevicePressTracker);
+            Read(r, d, ref t);
+            Live(r, d, "device.power-loss");
+            Press(r, d, 0); Press(r, d, PowerChannel);
+            var moved = Read(r, d, ref t);
+            Assert.Equal(0, moved[0]);
+            Assert.Equal(1, moved[PowerChannel]);                       // the device turns itself off
+            Assert.True(MalfunctionOps.IsLive(in r.M(d), DeviceMalfunctions.PowerLoss));
+            Press(r, d, PowerChannel);
+            Assert.Equal(1, Read(r, d, ref t)[PowerChannel]);           // … and on again
+            var row = Row(r.M(d), DeviceMalfunctions.PowerLoss);
+            Assert.Equal(MalfunctionState.Ended, row.State);
+            Assert.Equal(MalfunctionExit.Cleared, row.EndedBy);
+            Press(r, d, 0);
+            Assert.Equal(1, Read(r, d, ref t)[0]);                      // power back: presses act again
+        }
+
+        /// <summary>⭐ A type with NO POWER button has no power cycle: every press is dropped and the loss stays (time or the instructor ends it).</summary>
+        [Fact]
+        public void CE2506_APowerLossOnATypeWithNoPowerButton_DropsEverything_AndStays()
+        {
+            using var r = new Rig();
+            var d = PressDevice(r);
+            MalfunctionCatalog.Of(r.W).SetPowerChannel(Type, -1);
+            var t = default(DevicePressTracker);
+            Read(r, d, ref t);
+            Live(r, d, "device.power-loss");
+            Press(r, d, PowerChannel); Press(r, d, PowerChannel); Press(r, d, 1);
+            Assert.All(Read(r, d, ref t), n => Assert.Equal(0, n));
+            Assert.True(MalfunctionOps.IsLive(in r.M(d), DeviceMalfunctions.PowerLoss));
+        }
+
+        /// <summary>⭐ The HUD rule: power loss, display fault and video loss hide the device's own HUD; an input fault does not; the NO VIDEO banner shows only for a video
+        /// loss with power (a dead device is dark).</summary>
+        [Fact]
+        public void CE2506_TheHudRule_HidesTheHudForPowerDisplayAndVideo_AndTheBannerOnlyForVideoWithPower()
+        {
+            using var r = new Rig();
+            var d = PressDevice(r);
+            Assert.False(DeviceMalfunctions.HidesHud(r.W, d));
+            Live(r, d, "device.input-fault");
+            Assert.False(DeviceMalfunctions.HidesHud(r.W, d));
+            Live(r, d, "device.display-fault");
+            Assert.True(DeviceMalfunctions.HidesHud(r.W, d));
+            Assert.False(DeviceMalfunctions.VideoLost(r.W, d));
+            Live(r, d, "device.video-loss");
+            Assert.True(DeviceMalfunctions.VideoLost(r.W, d));
+            Live(r, d, "device.power-loss");
+            Assert.True(DeviceMalfunctions.HidesHud(r.W, d));
+            Assert.True(DeviceMalfunctions.PowerLost(r.W, d));
+            Assert.False(DeviceMalfunctions.VideoLost(r.W, d));         // dark: not even the banner
+        }
+
+        /// <summary>⭐ 0 B: a press read and the HUD rule on a device with live malfunctions allocate nothing.</summary>
+        [Fact]
+        public void CE2506_TheEffects_AllocateNothing()
+        {
+            using var r = new Rig();
+            var d = PressDevice(r);
+            var t = default(DevicePressTracker);
+            Span<int> moved = stackalloc int[DevicePresses.Count];
+            DevicePressReader.Read(r.W, d, ref t, moved);
+            Live(r, d, "device.input-fault");
+            Live(r, d, "device.video-loss");
+            for (int i = 0; i < 3; i++) { Press(r, d, 0); DevicePressReader.Read(r.W, d, ref t, moved); DeviceMalfunctions.HidesHud(r.W, d); DeviceMalfunctions.VideoLost(r.W, d); }
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 100; i++) { Press(r, d, 0); DevicePressReader.Read(r.W, d, ref t, moved); DeviceMalfunctions.HidesHud(r.W, d); DeviceMalfunctions.VideoLost(r.W, d); }
+            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+
         private static MalfunctionRow Row(in Malfunctions m, int kindHash)
         {
             for (int i = 0; i < Malfunctions.Capacity; i++) if (m.Rows[i].Kind == kindHash) return m.Rows[i];
