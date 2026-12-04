@@ -47,6 +47,27 @@ namespace Fdp.Toolkit.Replication.Systems
         [Fdp.Core.ProtocolCache("once-per-entity prune latch in ack handshake")]
         private readonly HashSet<Entity> _phase1Checked = new();   // the short-timeout prune runs once per entity.
 
+        // ⭐ CE-3529 — a peer's status that reached us BEFORE the entity was deferred. The creator publishes the entity in the frame it
+        //   spawns it and defers it a frame later (the ConstructionOrder is read next frame); a fast peer answers in between. 📌 Measured
+        //   on the CGF + SimHost split: SimHost published Active 95 ms before the CGF deferred ⇒ the status was dropped as "not waiting", the
+        //   60-frame phase-1 probe then pruned the peer (~6 s at the windowed node's 10 fps) and marked it !fdp.reliable-init. Kept here and
+        //   applied in OnDeferred; dropped on completion, destruction, the world boundary, or after EarlyStatusTtlFrames.
+        [Fdp.Core.ProtocolCache("peer statuses received before the entity was deferred, handshake")]
+        private readonly Dictionary<Entity, EarlyStatus> _early = new();
+        [Fdp.Core.NotState("reusable scratch for the early-status age-out sweep")]
+        private readonly List<Entity> _earlyExpired = new();
+
+        /// <summary>⭐ CE-3529 — frames an early status is kept for an entity that is never deferred (one created by another node, a fast
+        /// one acked at once).</summary>
+        public const int EarlyStatusTtlFrames = 600;
+
+        private sealed class EarlyStatus
+        {
+            public readonly HashSet<int> Seen = new();
+            public readonly HashSet<int> Active = new();
+            public uint Frame;
+        }
+
         // CE-289/290 (C3/C4): the persistent creator world, cached at defer time so the reactive completion
         // path (ReceiveLifecycleStatus, called by the transport without a view) can reach the poll-store.
         private EntityRepository? _world;
@@ -91,7 +112,7 @@ namespace Fdp.Toolkit.Replication.Systems
         protected override bool Participates(ISimulationView view, Entity entity, long blueprintId) => true;
 
         /// <inheritdoc/>
-        protected override void OnWorldBoundary() { _pendingPeerAcks.Clear(); _phase1Received.Clear(); _deferFrame.Clear(); _phase1Checked.Clear(); }   // ⭐ CE-3294
+        protected override void OnWorldBoundary() { _pendingPeerAcks.Clear(); _phase1Received.Clear(); _deferFrame.Clear(); _phase1Checked.Clear(); _early.Clear(); }   // ⭐ CE-3294 · CE-3529
 
         /// <summary>Ack immediately unless the entity is a reliable one with peers still to hear from.</summary>
         protected override bool TryImmediateComplete(ISimulationView view, Entity entity)
@@ -112,7 +133,16 @@ namespace Fdp.Toolkit.Replication.Systems
 
             // C2: start the phase-1 clock; no peer has reported Constructing yet.
             _deferFrame[entity] = GetFrame(view);
-            _phase1Received[entity] = new HashSet<int>();
+            var seen = new HashSet<int>();
+            _phase1Received[entity] = seen;
+
+            // ⭐ CE-3529 — what the peers already told us before we were waiting: phase-1 seen, and an Active one needs no more waiting
+            //   (a wait-set emptied here completes in TryComplete this same frame)
+            if (_early.Remove(entity, out var early))
+            {
+                seen.UnionWith(early.Seen);
+                peers.ExceptWith(early.Active);
+            }
 
             // C3: honour the creator's per-entity ReliableInitTimeout (stamped on NetworkAckPeerSet as seconds).
             if (view.HasManagedComponent<NetworkAckPeerSet>(entity))
@@ -138,6 +168,7 @@ namespace Fdp.Toolkit.Replication.Systems
         {
             _pendingPeerAcks.Remove(entity);
             ClearPhase1State(entity);
+            _early.Remove(entity);   // ⭐ CE-3529
             cmd.RemoveComponent<PendingNetworkAck>(entity);
         }
 
@@ -146,6 +177,7 @@ namespace Fdp.Toolkit.Replication.Systems
         {
             _pendingPeerAcks.Remove(entity);
             ClearPhase1State(entity);
+            _early.Remove(entity);   // ⭐ CE-3529
         }
 
         private void ClearPhase1State(Entity entity)
@@ -165,8 +197,9 @@ namespace Fdp.Toolkit.Replication.Systems
         /// </summary>
         protected override bool TryComplete(ISimulationView view, Entity entity)
         {
-            if (_phase1Checked.Contains(entity)) return false;
             if (!_pendingPeerAcks.TryGetValue(entity, out var pending)) return false;
+            if (pending.Count == 0) return ResolveSuccess(view, entity);   // ⭐ CE-3529 — every peer had answered before it was deferred
+            if (_phase1Checked.Contains(entity)) return false;
             if (!_deferFrame.TryGetValue(entity, out var start)) return false;
 
             uint now = GetFrame(view);
@@ -187,6 +220,11 @@ namespace Fdp.Toolkit.Replication.Systems
 
             if (pending.Count != 0) return false;
             // Pruned to empty ⇒ the entity is live and nothing supporting is left to wait for → Success.
+            return ResolveSuccess(view, entity);
+        }
+
+        private bool ResolveSuccess(ISimulationView view, Entity entity)
+        {
             var world = (view as EntityRepository) ?? _world;
             int netId = TryGetNetworkId(view, entity);
             if (netId != 0 && world != null)
@@ -205,7 +243,10 @@ namespace Fdp.Toolkit.Replication.Systems
             IEntityCommandBuffer cmd, uint currentFrame)
         {
             if (!_pendingPeerAcks.TryGetValue(entity, out var pendingPeers))
-                return; // not waiting for this entity
+            {
+                RememberEarly(entity, nodeId, state, currentFrame);   // ⭐ CE-3529 — not waiting YET: keep it for OnDeferred
+                return;
+            }
 
             // C2: any status (Constructing phase-1 OR Active phase-2) proves the peer is participating, so it
             // has passed the short phase-1 probe and must not be pruned as unsupported.
@@ -226,6 +267,28 @@ namespace Fdp.Toolkit.Replication.Systems
                     ConstructionResults.GetOrCreate(_world)
                         .Resolve(netId, ConstructionOutcome.Success, ConstructionFailReason.None, currentFrame);
             }
+        }
+
+        /// <summary>⭐ CE-3529 — keep a status for an entity not (yet) deferred: only one this node may still defer (it carries
+        /// <see cref="PendingNetworkAck"/>, when the world is known), and only for <see cref="EarlyStatusTtlFrames"/>.</summary>
+        private void RememberEarly(Entity entity, int nodeId, EntityLifecycle state, uint currentFrame)
+        {
+            if (nodeId == _localNodeId) return;
+            if (_world != null && (!_world.IsAlive(entity) || !_world.HasComponent<PendingNetworkAck>(entity))) return;
+            if (_early.Count > 0)
+            {
+                _earlyExpired.Clear();
+                foreach (var kv in _early)
+                    if (currentFrame - kv.Value.Frame > (uint)EarlyStatusTtlFrames) _earlyExpired.Add(kv.Key);
+                for (int i = 0; i < _earlyExpired.Count; i++) _early.Remove(_earlyExpired[i]);
+            }
+            if (!_early.TryGetValue(entity, out var e)) _early[entity] = e = new EarlyStatus();
+            e.Frame = currentFrame;
+            e.Seen.Add(nodeId);
+            if (state == EntityLifecycle.Active) e.Active.Add(nodeId);
+            if (FdpLog<NetworkGatewaySystem>.IsDebugEnabled)
+                FdpLog<NetworkGatewaySystem>.Debug("[Node-{0}] Entity {1}: peer {2} reported {3} before the entity was deferred — kept.",
+                    _localNodeId, entity.Index, nodeId, state);
         }
 
         /// <summary>

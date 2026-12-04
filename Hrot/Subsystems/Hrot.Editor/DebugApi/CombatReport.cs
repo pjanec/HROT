@@ -76,7 +76,8 @@ namespace Hrot.Editor.DebugApi
                 string? zone = face.OnFace ? face.ZoneName : null; int? score = face.OnFace ? face.Score : null;
                 double? faceX = face.HasFace ? System.Math.Round(face.X * 1000d, 1) : null, faceY = face.HasFace ? System.Math.Round(face.Y * 1000d, 1) : null;
                 int? trace = null; int? shotIndex = null; long? closest = null; double? reaction = null; uint? exposure = null; int? stance = null; double? steadiness = null; int? hitPart = null; string? markPart = null; double? hitX = null, hitY = null, hitZ = null; double? figureRange = null;
-                if (records != null && records.TryGetValue(s.Bullet, out var rec))
+                // ⭐ CE-3533 (marksmanship §26 D-2) — on a split the record is the BRAIN's and this node holds a copy with no round: the shot row finds it by the SHOT (shooter, request, burst index)
+                if (records != null && (records.TryGetValue(s.Bullet, out var rec) || (s.RequestId != 0 && TryByShot(world, s.Shooter, s.RequestId, s.BurstIndex, out rec))))
                 {
                     trace = rec.Points; shotIndex = rec.ShotIndex; stance = rec.Stance; steadiness = System.Math.Round((double)rec.Steadiness, 3);   // ⭐ P-6 (CE-4813) — the man's stance (0 Standing · 1 Crouched · 2 Prone) and the device's steadiness (mil) at the shot   // ⭐ ui NOTE — which trace point is the round's start line
                     if (rec.ReactionTime >= 0f) { reaction = System.Math.Round((double)rec.ReactionTime, 3); exposure = rec.Exposure; }   // ⭐ B-4 — a shot at a pop-up that was up: the exposure and the reaction time (s)
@@ -268,6 +269,16 @@ namespace Hrot.Editor.DebugApi
         }
 
         /// <summary>⭐ B-3 — the world's <see cref="AimedShot"/> records by their round; null when none exist (the row builder is not a hot path).</summary>
+        private static bool TryByShot(EntityRepository world, Entity shooter, uint requestId, byte burstIndex, out AimedShot rec)
+        {
+            foreach (var e in world.Query().With<AimedShot>().Build())
+            {
+                ref readonly var r = ref world.GetComponentRO<AimedShot>(e);
+                if (r.RequestId == requestId && r.BurstIndex == burstIndex && r.Shooter == shooter) { rec = r; return true; }
+            }
+            rec = default; return false;
+        }
+
         private static Dictionary<Entity, AimedShot>? AimedShots(EntityRepository world)
         {
             if (!world.IsComponentTypeRegistered<AimedShot>()) return null;

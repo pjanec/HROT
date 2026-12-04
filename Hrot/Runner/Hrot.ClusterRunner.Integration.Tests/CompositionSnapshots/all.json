@@ -10,7 +10,7 @@
   "nodeCounts": {
     "simhost": {
       "modules": 11,
-      "systems": 180,
+      "systems": 177,
       "translators": 223,
       "capabilities": 10,
       "providers": 1,
@@ -28,7 +28,7 @@
     },
     "cgf": {
       "modules": 9,
-      "systems": 185,
+      "systems": 188,
       "translators": 232,
       "capabilities": 7,
       "providers": 0,

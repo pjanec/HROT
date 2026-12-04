@@ -409,6 +409,7 @@ namespace Fdp.Toolkit.Combat.Systems
                     ArcLifetimeTicks = arcLifetime,   // ⭐ IF-1 (I5) — 0 = the flat arc lifetime
                     BurnSeconds      = burn,          // ⭐ CE-3236 (B-14) — 0 = not a canister
                     OriginalShooter  = evt.OriginalShooter,   // ⭐ CE-4155 (SR-82) — a thrown-back round keeps its first thrower
+                    RequestId        = evt.RequestId, BurstIndex = evt.BurstIndex,   // ⭐ CE-3533 (§26 D-2) — which shot it is: the strike echoes it
                     RangeLimitM      = pellets > 1 && firedMount != null && firedMount.Category != Fdp.Toolkit.Tkb.Domain.WeaponCategory.SmokeDischarger
                                        ? firedMount.Range : 0f,   // ⭐ CE-2436 AU-7 — a pellet is spent past its range; ⭐ CE-4670 — a discharger's Range is where it BURSTS (its fuze), never a limit
                 };
@@ -524,7 +525,7 @@ namespace Fdp.Toolkit.Combat.Systems
                 {
                     Tick = currentTick, Shooter = shooter, Target = target, Bullet = bullet, WeaponIndex = evt.WeaponIndex,
                     Muzzle = muzzlePos, Aim = targetPos, Ordinal = ordinal, Ammo = roundType, Sigma = sigma, Deflection = theta,
-                    BurstId = evt.BurstId, BurstRounds = evt.BurstRounds, BurstIndex = evt.BurstIndex,   // ⭐ CE-11033
+                    BurstId = evt.BurstId, BurstRounds = evt.BurstRounds, BurstIndex = evt.BurstIndex, RequestId = evt.RequestId,   // ⭐ CE-11033 · ⭐ CE-3533: the shot, for the brain's record
                     Penetration = penetration, PenetrationSource = penetrationSource, Damage = damage,
                     RaisedAt = evt.RaisedAt, FiredAt = (SimInstant)now, CaughtUpSeconds = late * BombBallistics.DefaultDt, CaughtUpFrames = late, OwedFrames = owed, FrameDt = deltaTime,   // ⭐ CE-2180
                 });

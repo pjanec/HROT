@@ -26,6 +26,10 @@ namespace Hrot.NED.Descriptors
         public long EpisodeHi, EpisodeLo;
         /// <summary>The trace: <c>Points</c> x, y pairs, int16 mm.</summary>
         [DdsManaged] public List<short> Trace;
+        /// <summary>⭐ CE-3533 (marksmanship §26 D-2) — APPENDED (R-169): the SHOT the record is (the fire request id and the round's place in its burst), so a node that flew the round
+        /// (the muscle) joins its shot row to the brain's record without a copy of the round.</summary>
+        public uint RequestId;
+        public byte BurstIndex;
     }
 
     /// <summary>

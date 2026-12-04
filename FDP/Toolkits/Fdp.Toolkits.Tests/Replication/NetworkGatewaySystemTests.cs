@@ -283,6 +283,63 @@ namespace Fdp.Toolkit.Replication.Tests
             Assert.True(SawAck(repo, entity), "the local node id was correctly excluded → the one peer completes it");
         }
 
+        // ── CE-3529: a status that arrives BEFORE the creator defers the entity is kept, not dropped ─
+        //   📌 The creator publishes the entity in its spawn frame and defers it a frame later; on the CGF + SimHost split SimHost's Active
+        //   came 95 ms before the deferral, was dropped as "not waiting", and the phase-1 probe pruned the peer ~6 s later.
+
+        [Fact]
+        public void CE3529_APeersActive_BeforeTheDeferral_CompletesTheEntity_WithNoProbeMiss()
+        {
+            using var repo = CreateRepo();
+            var dropped = new System.Collections.Generic.List<int>();
+            var gateway = new NetworkGatewaySystem(GatewayModuleId, LocalNodeId, NewElm(),
+                                                   reliableInitTimeoutFrames: -1, onPeerUnsupported: dropped.Add);
+            var entity = repo.CreateEntity();
+            repo.AddComponent(entity, new PendingNetworkAck { ExpectedType = ReliableInitType.AllPeers });
+            repo.AddComponent(entity, new NetworkIdentity { Value = 7002 });
+            StampPeers(repo, entity, 2);
+
+            // the peer answers phase-1 and Active before this node has read its own ConstructionOrder
+            var early = (EntityCommandBuffer)((ISimulationView)repo).GetCommandBuffer();
+            gateway.ReceiveLifecycleStatus(entity, 2, EntityLifecycle.Constructing, early, 0);
+            gateway.ReceiveLifecycleStatus(entity, 2, EntityLifecycle.Active, early, 0);
+            early.Playback(repo); repo.Bus.SwapBuffers();
+
+            PublishOrder(repo, entity);
+            RunTick(repo, gateway);   // deferred — and already answered
+
+            Assert.True(SawAck(repo, entity), "the peer's Active arrived before the deferral — it must count");
+            Assert.Equal(ConstructionOutcome.Success, ConstructionResults.Get(repo, 7002).Outcome);
+            repo.ResetGlobalVersion((uint)(NetworkGatewaySystem.PHASE1_TIMEOUT_FRAMES + 50));
+            RunTick(repo, gateway);
+            Assert.Empty(dropped);   // ⛔ never pruned or marked !fdp.reliable-init
+        }
+
+        [Fact]
+        public void CE3529_AnEarlyPhase1_KeepsThePeerThroughTheProbe_ASilentOneIsStillPruned()
+        {
+            using var repo = CreateRepo();
+            var dropped = new System.Collections.Generic.List<int>();
+            var gateway = new NetworkGatewaySystem(GatewayModuleId, LocalNodeId, NewElm(),
+                                                   reliableInitTimeoutFrames: -1, onPeerUnsupported: dropped.Add);
+            var entity = repo.CreateEntity();
+            repo.AddComponent(entity, new PendingNetworkAck { ExpectedType = ReliableInitType.AllPeers });
+            repo.AddComponent(entity, new NetworkIdentity { Value = 7003 });
+            StampPeers(repo, entity, 2, 3);
+
+            var early = (EntityCommandBuffer)((ISimulationView)repo).GetCommandBuffer();
+            gateway.ReceiveLifecycleStatus(entity, 2, EntityLifecycle.Constructing, early, 0);   // peer 2: phase-1 only, early
+            early.Playback(repo); repo.Bus.SwapBuffers();
+
+            PublishOrder(repo, entity);
+            RunTick(repo, gateway);
+            repo.ResetGlobalVersion((uint)(NetworkGatewaySystem.PHASE1_TIMEOUT_FRAMES + 50));
+            RunTick(repo, gateway);
+
+            Assert.Equal(new[] { 3 }, dropped.ToArray());   // peer 2 participated (early) — only the silent peer 3 is pruned
+            Assert.False(SawAck(repo, entity), "peer 2 has not reached Active — still waiting on it");
+        }
+
         // ── Base class poll mode (item B): defer until a local condition clears ─
 
         [TickMode(TickPolicy.EveryFrame)]

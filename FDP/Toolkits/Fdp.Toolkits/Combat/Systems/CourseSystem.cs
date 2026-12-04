@@ -6,16 +6,21 @@ using Fdp.Toolkit.Replication;
 namespace Fdp.Toolkit.Combat.Systems
 {
     /// <summary>
-    /// ⭐⭐ CH-2 (CE-4803; docs/designs/training/DESIGN_Marksmanship_Training.md §19 CH2-2) — runs a COURSE: serial, in the combat module's PostSimulation BEFORE <see cref="TargetMechanismSystem"/> (so a row it starts rises in the same tick). For each controller (a <see cref="CourseProgress"/> beside its
+    /// ⭐⭐ CH-2 (CE-4803; docs/designs/training/DESIGN_Marksmanship_Training.md §19 CH2-2) — runs a COURSE: serial, in the BRAIN's Simulation (⭐ CE-3533, §26 D-1: <c>CgfLogicPack</c> — training logic never runs on the muscle), so BEFORE <see cref="TargetMechanismSystem"/>'s PostSimulation (in one world a row it starts rises in the same tick; on a split the plan reaches the muscle by <c>dtTargetSchedule</c>, which restarts its mechanism). For each controller (a <see cref="CourseProgress"/> beside its
     /// <see cref="CourseDefinition"/>): the first tick builds the ORDER (the rows' own order; with <see cref="CourseDefinition.Shuffle"/> the rows of each <see cref="CourseRow.Group"/> &gt; 0 are permuted among the slots the group occupies, by a deterministic xorshift PRNG seeded from the recorded
     /// <see cref="CourseDefinition.Seed"/> and the group — no shared <see cref="Random"/>); then, when the next row's <c>Start</c> after the previous target went down has passed, it writes ONE exposure into that row's target's <see cref="TargetMechanism"/> (<c>Origin</c> = now — B-4's as-built rule: the
     /// exposure rises at <c>Rise[0] = 0</c> after it, holds for the row's <c>Up</c>, falls on a strike when <c>FallsWhenHit</c>); it advances when that target is down again (hit or time up, read from the mechanism) and sets <see cref="CourseProgress.Done"/> after the last row. A target that is gone or has no mechanism is
     /// SKIPPED. Never starts a row while the replay owns the world. ⭐ 0 B in the steady state (a cached query, no list, no closure).
     /// </summary>
-    [UpdateInPhase(SystemPhase.PostSimulation)]
+    [UpdateInPhase(SystemPhase.Simulation)]
     [TickMode(TickPolicy.WhenTimeAdvances)]
     public sealed class CourseSystem : IEcsModuleSystem
     {
+        private readonly bool _gateOnAuthority;
+
+        /// <param name="gateOnAuthority">The brain pack's one execution gate: when set, only the node owning a controller's <see cref="CourseProgress"/> runs it.</param>
+        public CourseSystem(bool gateOnAuthority = false) => _gateOnAuthority = gateOnAuthority;
+
         private EntityRepository? _queryRepo;
         private EntityQuery _query = null!;
 
@@ -29,6 +34,7 @@ namespace Fdp.Toolkit.Combat.Systems
             {
                 ref readonly var p = ref repo.GetComponentRO<CourseProgress>(e);
                 if (p.Done != 0) continue;
+                if (_gateOnAuthority && !repo.HasAuthority<CourseProgress>(e)) continue;
                 if (!repo.HasManagedComponent<CourseDefinition>(e) || ((ISimulationView)repo).GetManagedComponentRO<CourseDefinition>(e) is not { } def) continue;
                 ref var w = ref repo.GetComponentRW<CourseProgress>(e);
                 if (w.Built == 0) { Build(ref w, def, now); Fdp.Core.Logging.FdpLog<CourseSystem>.Info($"[Course] built: {w.Rows} row(s), first start at {w.NextRise:0.0} s"); continue; }

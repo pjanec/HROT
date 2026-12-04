@@ -314,6 +314,11 @@ namespace Hrot.Map.Common
         //   Role = Trigger) that runs the one `Trigger` behaviour — the §10.11 state machine. Never in the palette.
         public const long Trigger = 8861;
 
+        // ⭐ CE-3530 — the TRAINING block 8870–8879, a block like Traffic's and the rules' so two lanes cannot collide. 8870 measured free on every lane 2026-12-04.
+        // ⛔ PERMANENT WIRE VALUE (as above). ⭐ marksmanship §25.1 BR-9b (user-approved 2026-12-04) — a COURSE controller: positionless like the Traffic
+        //   settings, carrying CourseDefinition (authored) + CourseProgress (the Muscle's — its CourseDto puts it in the Muscle group). Never in the palette.
+        public const long Course = 8870;
+
         // ⭐ CE-1041 — Aircraft (400–499): CG-referenced bodies resting on their gear (Body.Geometry).
         //   📄 docs/DESIGN_Body_Geometry_And_Ground_Contact.md G4.
         public const long Heli_UH60  = 400;

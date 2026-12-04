@@ -1541,52 +1541,9 @@ namespace Hrot.NED.Descriptors
         public byte Count;
         public float Rise0, Rise1, Rise2, Rise3, Rise4, Rise5, Rise6, Rise7;
         public float Hold0, Hold1, Hold2, Hold3, Hold4, Hold5, Hold6, Hold7;
-    }
-
-    // ⭐ CE-3526 (marksmanship §25.1 BR-9a) — a COURSE's AUTHORED definition: scenario data the BRAIN loads on the course controller (the creator owns it — no ownership-group entry,
-    //   the dtTargetSchedule shape) → the muscle, whose CourseSystem runs it: the muscle ADDS CourseDefinition + an empty CourseProgress ONCE. A row's target is its network id (the
-    //   EntityLink after the spawn's remap). Reliable + TransientLocal + KeepLast 1: a late or restarted SimHost still gets it.
-    [DdsTopic]
-    [DdsIdlFile("hrot-sim-desc")]
-    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
-    public partial struct EntityCourseDefinition
-    {
-        [DdsKey] public int EntityId;
-        public byte Shuffle;
-        public uint Seed;
-        [DdsManaged] public List<DdsCourseRow> Rows;
-    }
-
-    /// <summary>⭐ CE-3526 — one row of <see cref="EntityCourseDefinition"/>: the target (network id), when it shows after the previous went down, how long it stays up, whether a
-    /// strike brings it down, its shuffle group.</summary>
-    [DdsStruct]
-    public partial struct DdsCourseRow
-    {
-        public int TargetNet;
-        public float Start;
-        public float Up;
-        public byte FallsWhenHit;
-        public int Group;
-    }
-
-    // ⭐ CE-3526 (marksmanship §25.1 BR-9b) — where a course stands, the Muscle (MuscleGround group: CourseSystem runs there) → every node, keyed by the controller, on change: the
-    //   brain's course trigger and its checks read CourseProgress.Done. The 64-slot Order / State are packed into 8 + 8 ulongs (no list per sample: 0 B on the egress path).
-    //   Reliable + TransientLocal + KeepLast 1: a late brain still sees where the course stands.
-    [DdsTopic]
-    [DdsIdlFile("hrot-sim-desc")]
-    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
-    public partial struct EntityCourseProgress
-    {
-        [DdsKey] public int EntityId;
-        public byte Built;
-        public byte Done;
-        public int Rows;
-        public int ActiveSlot;
-        public int NextSlot;
+        // ⭐ CE-3533 (marksmanship §26 D-4; R-169 APPENDED) — the plan's time origin: 0 = the muscle arms the mechanism at its own first tick (an authored target); set = the brain's
+        //   course started this exposure at that sim time. A CHANGED plan (any field, this one included) restarts the muscle's mechanism.
         public double Origin;
-        public double NextRise;
-        public ulong Order0, Order1, Order2, Order3, Order4, Order5, Order6, Order7;
-        public ulong State0, State1, State2, State3, State4, State5, State6, State7;
     }
 
     // ⭐ Airborne insertion B-1 (docs/designs/airborne/DESIGN_Airborne_Insertion.md D-1) — a body coming down a rope or under a canopy,
