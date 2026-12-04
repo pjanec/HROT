@@ -2207,14 +2207,16 @@ def fault(name, at, kind, **kw):
 write("dt-mf-link-loss", scenario(
     "dt-mf-link-loss",
     "Drone malfunctions MF-3 (CE-2509, DESIGN_Drone_Operator_Training §10.2). A scripted trainee flies the recon drone up to its hover from the ground station "
-    "(POWER, ARM, TAKEOFF); a second after it hovers the drone's RADIO fails (drone.link-loss, 12 s) - in range, not jammed. The built failsafe runs: it "
+    "(POWER, ARM, TAKEOFF) and flies it 60 m north; then the drone's RADIO fails (drone.link-loss, 12 s) - in range, not jammed. The built failsafe runs: it "
     "hovers 5 s, then flies home. Once the link is back the trainee sends a NEW command (LAND) and it comes down.",
     "(1) the link is lost while the fault lasts (DroneLink.Lost 1) though the drone is in range; (2) the drone enters its failsafe (DroneLink.Phase "
     "FailsafeHover) and then returns (FailsafeReturn); (3) the station shows LINK LOST with the reason NO SIGNAL - nothing marks the fault as injected; "
     "(4) after the link is back LAND brings it down (FlightState.Airborne 0). Fail: the link holds, the failsafe never runs, or the OSD says something else.",
     drone_station_world(40)), drone_checks({
     "runFor": 45, "golden": {"every": 15},
-    "do": START + [fault("linkloss", "is hovering+1", "drone.link-loss", **{"for": 12}), press("land", "linkloss+15", "LAND")],
+    "do": START + [
+        {"name": "away", "at": "is hovering+0.5", "control": {"axis": {"3": 0.5}, "for": 4}},   # 60 m north: the failsafe's return has somewhere to fly
+        fault("linkloss", "away+5", "drone.link-loss", **{"for": 12}), press("land", "linkloss+15", "LAND")],
     "expect": [
         drone_field("the link is lost (in range: the radio failed)", "DroneLink.Lost", "==", 1, after="linkloss+0.5", before="linkloss+11"),
         drone_field("the failsafe hovers", "DroneLink.Phase", "==", "FailsafeHover", after="linkloss", before="linkloss+5"),

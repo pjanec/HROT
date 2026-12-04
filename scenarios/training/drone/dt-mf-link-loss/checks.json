@@ -44,8 +44,18 @@
       }
     },
     {
+      "name": "away",
+      "at": "is hovering+0.5",
+      "control": {
+        "axis": {
+          "3": 0.5
+        },
+        "for": 4
+      }
+    },
+    {
       "name": "linkloss",
-      "at": "is hovering+1",
+      "at": "away+5",
       "malfunction": {
         "who": "Drone",
         "op": "start",
