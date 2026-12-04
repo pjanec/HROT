@@ -9,6 +9,9 @@
     "terrainName": "berlin",
     "description": "What: Drone operator training DT-0a (CE-2508, DESIGN_Drone_Operator_Training §9.2 DR-0). The dt-pos-wind run (a steady 6 m/s wind from the WEST), and once the drone hovers the trainee presses ATTI on the ground station (its flight mode switch) and leaves the sticks centred: in ATTI (attitude) flight the sticks ask a tilt and nothing holds its position, so the drone levels and the wind carries it east. Judge: (1) ATTI is the station's mode (DroneStationState.Stabilise Atti) and the drone is told so (ManualDrive.Flags 1); (2) within 30 s of the press the drone is more than 20 m from its launch point, (3) downwind - east of it; (4) it still holds its height (above 8 m). Fail: it holds its point like POS, or it drifts against the wind. Check: scripts/scenario-regression.sh dt-atti-wind",
     "world": {
+      "ScenarioClock": {
+        "Start": "2025-06-21T06:00:00+00:00"
+      },
       "WeatherConditions": {
         "GroundTemperatureC": 15,
         "LapseRateKPerKm": 6.5,

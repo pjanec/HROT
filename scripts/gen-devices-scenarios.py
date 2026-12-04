@@ -2142,7 +2142,9 @@ WIND_FROM_W = {
 
 
 def windy(sc):
-    sc["header"]["world"] = {"WeatherConditions": WIND_FROM_W}
+    # ⚠ the World Environment needs its clock too: the global weather is read only from an entity with BOTH (WeatherField.GlobalOf);
+    #   a header world with weather alone loads, and the wind reads calm (measured: dt-atti-wind never moved 1 m)
+    sc["header"]["world"] = {"ScenarioClock": {"Start": "2025-06-21T06:00:00+00:00"}, "WeatherConditions": WIND_FROM_W}
     return sc
 
 

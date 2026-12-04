@@ -9,6 +9,9 @@
     "terrainName": "berlin",
     "description": "What: Drone operator training DT-0a (CE-2508, DESIGN_Drone_Operator_Training §9.2 DR-0). A steady 6 m/s wind from the WEST at every height. A scripted trainee works the ground station as in dv-drone-fly (POWER, ARM, TAKEOFF - each press waiting on the station's state) and leaves the sticks centred in POS (position) flight, the station's default: the drone climbs to its 15 m hover over its launch point and holds it against the wind. Judge: (1) the station flies POS (DroneStationState.Stabilise Pos; the drone's ManualDrive.Flags 0); (2) from the hover on, the drone NEVER strays more than 2 m (horizontally) from its launch point for 30 s; (3) it hovers above 8 m. Fail: the wind carries it off its point, or it never hovers. Check: scripts/scenario-regression.sh dt-pos-wind",
     "world": {
+      "ScenarioClock": {
+        "Start": "2025-06-21T06:00:00+00:00"
+      },
       "WeatherConditions": {
         "GroundTemperatureC": 15,
         "LapseRateKPerKm": 6.5,
