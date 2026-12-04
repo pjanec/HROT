@@ -28,7 +28,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         public struct Block
         {
             public ObjectiveCommonBlock Common; public ObjectiveRun Run;
-            public float Target; public byte Seen; public byte PrevLost; public byte PrevFlying; public int Count; public byte NoDrone; public float ShownValue; public int ShownN;
+            public EntityLink Drone; public float Target; public byte Seen; public byte PrevLost; public byte PrevFlying; public int Count; public byte NoDrone; public float ShownValue; public int ShownN;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -36,7 +36,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
 
         [BehaviorResolver(BehaviorNames.LinkLosses)]
         public static void Resolve(in LinkLossesParamsJsonDto authored, ref LinkLossesBlackboard bb, EntityRepository world, Entity self)
-            => bb.Block = new Block { Common = ObjectiveCommonBlock.From(in authored.Common), Target = authored.Target ?? 0f, ShownValue = float.NaN };
+            => bb.Block = new Block { Common = ObjectiveCommonBlock.From(in authored.Common), Drone = authored.Drone, Target = authored.Target ?? 0f, ShownValue = float.NaN };
 
         [SharedAiAction]
         public static NodeStatus Tick(ref Block b, Entity self, EntityRepository world)
@@ -47,7 +47,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             ref var s = ref world.GetComponentRW<ObjectiveStatus>(self);
             if (f.Evaluate)
             {
-                var drone = OperatedDrones.Of(world, b.Common.Subject.Resolve(world));
+                var drone = OperatedDrones.Of(world, b.Common.Subject.Resolve(world), in b.Drone);
                 b.NoDrone = (byte)(drone.IsNull ? 1 : 0);
                 if (!drone.IsNull)
                 {
@@ -89,7 +89,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         public struct Block
         {
             public ObjectiveCommonBlock Common; public ObjectiveRun Run;
-            public AreaLink Pad; public float Target; public byte Flew; public byte PrevAirborne; public byte Landed; public byte NoDrone; public float Distance; public float ShownValue; public int ShownN;
+            public AreaLink Pad; public EntityLink Drone; public float Target; public byte Flew; public byte PrevAirborne; public byte Landed; public byte NoDrone; public float Distance; public float ShownValue; public int ShownN;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -97,7 +97,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
 
         [BehaviorResolver(BehaviorNames.LandingAccuracy)]
         public static void Resolve(in LandingAccuracyParamsJsonDto authored, ref LandingAccuracyBlackboard bb, EntityRepository world, Entity self)
-            => bb.Block = new Block { Common = ObjectiveCommonBlock.From(in authored.Common), Pad = authored.Pad, Target = authored.Target ?? DefaultTarget, ShownValue = float.NaN };
+            => bb.Block = new Block { Common = ObjectiveCommonBlock.From(in authored.Common), Pad = authored.Pad, Drone = authored.Drone, Target = authored.Target ?? DefaultTarget, ShownValue = float.NaN };
 
         [SharedAiAction]
         public static NodeStatus Tick(ref Block b, Entity self, EntityRepository world)
@@ -108,7 +108,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             ref var s = ref world.GetComponentRW<ObjectiveStatus>(self);
             if (f.Evaluate)
             {
-                var drone = OperatedDrones.Of(world, b.Common.Subject.Resolve(world));
+                var drone = OperatedDrones.Of(world, b.Common.Subject.Resolve(world), in b.Drone);
                 b.NoDrone = (byte)(drone.IsNull ? 1 : 0);
                 if (!drone.IsNull && world.HasComponent<FlightState>(drone) && world.HasComponent<SimTransform>(drone))
                 {
@@ -146,5 +146,115 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         [BTreeDefinition(BehaviorNames.LandingAccuracy, Curated = true, Group = "Library/Objectives", ParamsType = typeof(LandingAccuracyBlackboard))]
         public static BTreeBuilder<LandingAccuracyBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<LandingAccuracyBlackboard, BTreeContext>().Action(bb => bb.Block, Tick);
+    }
+
+    /// <summary>
+    /// ⭐⭐ CE-2519 (docs/designs/training/DESIGN_Drone_Operator_Training.md §9.2c DC-7) — <c>RouteAdherence</c>: did he fly the ROUTE. The route is a <c>RoutePlan</c> ENTITY (its
+    /// waypoints in order, as the map draws it — moved with a kit, CE-2517); while the drone FLIES (its pilot's phase not Grounded, <c>FlightState.Airborne</c>) and NO malfunction is
+    /// live on it (a fault's own deviation is the reaction measure's, DR-8), each tick adds its horizontal distance to the route's polyline, weighted by sim time. Value = the mean
+    /// (m), lower is better (target 5 m); the time outside the <c>corridor</c> is in the reason. Not flown yet ⇒ Value 0, Score 0 (as <c>LandingAccuracy</c>: not flown is no pass).
+    /// Reads the route (<c>RoutePlan</c>, a declared managed read — <c>AiBrainReads</c>) and the drone (declared). 0 B per steady tick (an index loop over the waypoints).
+    /// </summary>
+    public static class RouteAdherenceBehavior
+    {
+        public const string Kind = BehaviorNames.RouteAdherence;
+        public const float DefaultTarget = 5f, DefaultCorridor = 10f;
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct Block
+        {
+            public ObjectiveCommonBlock Common; public ObjectiveRun Run;
+            public EntityLink Route; public EntityLink Drone; public float Target; public float Corridor;
+            public double PrevAt; public byte Seen; public double Flown; public double SumDist; public double Outside; public byte NoDrone; public byte NoRoute;
+            public float ShownValue; public int ShownN;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct RouteAdherenceBlackboard { public Block Block; }
+
+        [BehaviorResolver(BehaviorNames.RouteAdherence)]
+        public static void Resolve(in RouteAdherenceParamsJsonDto authored, ref RouteAdherenceBlackboard bb, EntityRepository world, Entity self)
+            => bb.Block = new Block
+            {
+                Common = ObjectiveCommonBlock.From(in authored.Common), Route = authored.Route, Drone = authored.Drone,
+                Target = authored.Target ?? DefaultTarget, Corridor = authored.Corridor is > 0f ? authored.Corridor.Value : DefaultCorridor, ShownValue = float.NaN,
+            };
+
+        [SharedAiAction]
+        public static NodeStatus Tick(ref Block b, Entity self, EntityRepository world)
+        {
+            var f = ObjectiveHost.Enter(world, self, Kind, ObjectiveRole.Measure, in b.Common, ref b.Run);
+            if (!f.Ready) return NodeStatus.Running;
+            if (f.Reset) { b.Seen = 0; b.Flown = 0; b.SumDist = 0; b.Outside = 0; b.ShownValue = float.NaN; }
+            ref var s = ref world.GetComponentRW<ObjectiveStatus>(self);
+            if (f.Evaluate)
+            {
+                double dt = b.Seen != 0 ? Math.Max(0, f.Now - b.PrevAt) : 0;
+                b.Seen = 1; b.PrevAt = f.Now;
+                var drone = OperatedDrones.Of(world, b.Common.Subject.Resolve(world), in b.Drone);
+                var route = b.Route.Ref.Resolve(world);
+                b.NoDrone = (byte)(drone.IsNull ? 1 : 0);
+                var plan = !route.IsNull && world.IsAlive(route) && world.HasManagedComponent<Hrot.Map.Common.Components.RoutePlan>(route)
+                    ? ((Fdp.ModuleHost.Abstractions.ISimulationView)world).GetManagedComponentRO<Hrot.Map.Common.Components.RoutePlan>(route) : null;
+                b.NoRoute = (byte)(plan == null || plan.Waypoints.Count == 0 ? 1 : 0);
+                if (b.NoDrone == 0 && b.NoRoute == 0 && dt > 0 && Flying(world, drone) && !AnyLive(world, drone))
+                {
+                    var at = world.GetComponentRO<SimTransform>(drone).Position;
+                    float d = DistanceToRoute(new Vector2(at.X, at.Y), plan!);
+                    b.Flown += dt; b.SumDist += d * dt;
+                    if (d > b.Corridor) b.Outside += dt;
+                }
+                float mean = b.Flown > 0 ? (float)(b.SumDist / b.Flown) : 0f;
+                s.Target = b.Target; s.Value = mean;
+                int shape = (b.Flown > 0 ? 4 : 0) + b.NoDrone * 2 + b.NoRoute;
+                if (MeasureHost.Changed(ref b.ShownValue, ref b.ShownN, s.Value, shape + (int)Math.Round(b.Outside) * 8, in s))
+                    ObjectiveHost.Settle(ref s, Kind, ObjectiveState.Active,
+                        b.NoDrone != 0 ? "no drone found for the subject"
+                        : b.NoRoute != 0 ? "no route (the route entity has no waypoints)"
+                        : b.Flown > 0 ? $"{MarksmanshipHost.Num(mean, "0.0")} m off the route on average, {MarksmanshipHost.Num((float)b.Outside, "0")} s outside the corridor" : "not flown yet", f.Now);
+            }
+            ObjectiveRules.WriteScore(ref s, lowerIsBetter: true);
+            if (b.Flown <= 0) s.Score = 0f;   // not flown is not a pass
+            return NodeStatus.Running;
+        }
+
+        private static bool Flying(EntityRepository w, Entity drone)
+            => w.HasComponent<SimTransform>(drone) && w.HasComponent<FlightState>(drone) && w.GetComponentRO<FlightState>(drone).Airborne != 0
+               && w.HasComponent<DroneLink>(drone) && w.GetComponentRO<DroneLink>(drone).Phase != PilotPhase.Grounded;
+
+        /// <summary>Any malfunction live (active or isolated) on the drone — its deviation is the fault's, not the pilot's.</summary>
+        private static bool AnyLive(EntityRepository w, Entity drone)
+        {
+            if (!w.IsComponentTypeRegistered<Malfunctions>() || !w.HasComponent<Malfunctions>(drone)) return false;
+            ref readonly var m = ref w.GetComponentRO<Malfunctions>(drone);
+            for (int i = 0; i < Malfunctions.Capacity; i++) if (m.Rows[i].IsLive) return true;
+            return false;
+        }
+
+        /// <summary>The horizontal distance from <paramref name="p"/> to the route's polyline (its waypoints in order; closed when it loops). 0 B.</summary>
+        public static float DistanceToRoute(Vector2 p, Hrot.Map.Common.Components.RoutePlan plan)
+        {
+            var w = plan.Waypoints;
+            int n = w.Count;
+            if (n == 1) return Vector2.Distance(p, new Vector2(w[0].Position.X, w[0].Position.Y));
+            float best = float.MaxValue;
+            int segs = plan.IsLoop ? n : n - 1;
+            for (int i = 0; i < segs; i++)
+            {
+                var a = new Vector2(w[i].Position.X, w[i].Position.Y);
+                var c = new Vector2(w[(i + 1) % n].Position.X, w[(i + 1) % n].Position.Y);
+                var ab = c - a;
+                float len2 = ab.LengthSquared();
+                float t = len2 > 1e-9f ? Math.Clamp(Vector2.Dot(p - a, ab) / len2, 0f, 1f) : 0f;
+                float d = Vector2.Distance(p, a + ab * t);
+                if (d < best) best = d;
+            }
+            return best;
+        }
+
+        [Behavior(BehaviorNames.RouteAdherence, Params = typeof(RouteAdherenceParamsJsonDto), Categories = BehaviorCategory.Objective)]
+        [BTreeDefinition(BehaviorNames.RouteAdherence, Curated = true, Group = "Library/Objectives", ParamsType = typeof(RouteAdherenceBlackboard))]
+        public static BTreeBuilder<RouteAdherenceBlackboard, BTreeContext> BuildTree()
+            => new BTreeBuilder<RouteAdherenceBlackboard, BTreeContext>().Action(bb => bb.Block, Tick);
     }
 }

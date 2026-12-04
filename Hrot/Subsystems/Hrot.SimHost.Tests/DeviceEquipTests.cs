@@ -255,6 +255,133 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(drone, _w.GetComponentRO<ControlledEntities>(rangefinder).Resolve(_w, 2));
         }
 
+        // ── CE-2518 — the ControlEntity verb, the refusal reasons and the dead-slot clear (drone training §9.2c; devices D-147a) ─────────
+
+        /// <summary>A rule entity whose subject is <paramref name="subject"/> (what a kit's link rule carries: <c>common.subject: ^subject</c>).</summary>
+        private Entity RuleOf(Entity subject)
+        {
+            var r = _w.CreateEntity();
+            _w.AddComponent(r, new Fdp.Toolkit.ScenarioRules.ObjectiveLinks { Subject = EntityRef.Of(_w, subject) });
+            return r;
+        }
+
+        private double _now;
+        private string FailureOf(Entity rule) => Fdp.Toolkit.ScenarioRules.Actions.ActionFailure.TryGet(_w, rule, out var f) ? f.Reason.ToString() : "";
+        private Fbt.NodeStatus Step(ref Hrot.AI.Behaviors.Brains.Objectives.Verbs.ControlEntityParams p, ref Hrot.AI.Behaviors.Brains.Objectives.Verbs.ControlEntityState s, Entity rule, double dt = 0.5)
+        {
+            _now += dt;
+            _w.SetSingleton(new GlobalTime { TotalTime = _now, DeltaTime = (float)dt });
+            ControlledBy.PrepareFrame(_w);   // the brains' serial pre-pass: what the verb reads back
+            return Hrot.AI.Behaviors.Brains.Objectives.Verbs.DeviceVerbs.ControlEntity(ref p, ref s, rule, _w);
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-2518 (§9.2c DC-3/4/6) — a kit's link rule names no device: the verb finds the RULE'S SUBJECT's carried device of the named TKB type (by NAME), sends the
+        /// <c>DeviceControls</c> write once, stays RUNNING until the pre-pass sees the slot, then succeeds — the slot an AUTHORED link (the drone's GUID), as the form writes it.
+        /// ✅ Red-proof (compiles): <c>CarriedOfType</c> ignoring the type ⇒ the binoculars (the first device) are linked ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE2518_ControlEntity_LinksTheSubjectsCarriedStationToTheDrone_RunningUntilVisible()
+        {
+            var man = Man();
+            var binoculars = Equipped(man, TkbEntityTypes.Device_Binoculars);
+            var station = Equipped(man, TkbEntityTypes.Device_DroneStation);
+            var drone = Of(TkbEntityTypes.Infantry_Rifleman, "The kit's drone", new Vector3(5f, 5f, 0f));
+            var rule = RuleOf(man);
+            var p = new Hrot.AI.Behaviors.Brains.Objectives.Verbs.ControlEntityParams { DeviceType = new FixedString64("Drone station"), Entity = new EntityLink(EntityRef.Of(_w, drone)) };
+            var s = default(Hrot.AI.Behaviors.Brains.Objectives.Verbs.ControlEntityState);
+
+            Assert.Equal(Fbt.NodeStatus.Running, Step(ref p, ref s, rule));   // sent; not visible until the next pre-pass
+            Assert.Equal(Fbt.NodeStatus.Success, Step(ref p, ref s, rule));
+            Assert.Equal(drone, _w.GetComponentRO<ControlledEntities>(station).Resolve(_w, 0));
+            Assert.Equal(Fdp.Core.RefForm.Exact, _w.GetComponentRO<ControlledEntities>(station).Entity0.Spec.Form);
+            Assert.False(_w.HasComponent<ControlledEntities>(binoculars) && !_w.GetComponentRO<ControlledEntities>(binoculars).Entity0.IsNone);
+            Assert.Equal(station, ControlledBy.Of(_w, drone));   // the drone finds its station the way the pilot does
+        }
+
+        /// <summary>
+        /// ⭐ CE-2518 (DC-3, review B2) — an entity that is not here yet (a kit still expanding) holds the step RUNNING and nothing is sent; once it appears the link is
+        /// made. Two devices and no type ⇒ it never guesses: after 30 s sim it FAILS naming why. ✅ Red-proof (compiles): the timeout check removed ⇒ Running for ever ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE2518_ControlEntity_WaitsForTheEntity_AndAnAmbiguousHolderFailsAfterTheTimeoutNamingWhy()
+        {
+            var man = Man();
+            Equipped(man, TkbEntityTypes.Device_Binoculars);
+            var station = Equipped(man, TkbEntityTypes.Device_DroneStation);
+            var rule = RuleOf(man);
+            const int Later = 9100;
+            var p = new Hrot.AI.Behaviors.Brains.Objectives.Verbs.ControlEntityParams { DeviceType = new FixedString64(TkbEntityTypes.Device_DroneStation.ToString(System.Globalization.CultureInfo.InvariantCulture)), Entity = new EntityLink(new EntityRef(Later)) };
+            var s = default(Hrot.AI.Behaviors.Brains.Objectives.Verbs.ControlEntityState);
+            for (int i = 0; i < 6; i++) Assert.Equal(Fbt.NodeStatus.Running, Step(ref p, ref s, rule));
+            Assert.Equal(0, s.Sent);
+            Assert.False(_w.HasComponent<ControlledEntities>(station));
+
+            var drone = _w.CreateEntity();   // it arrives
+            _w.AddComponent(drone, new NetworkIdentity { Value = Later });
+            _map.Register(Later, drone);
+            Assert.Equal(Fbt.NodeStatus.Running, Step(ref p, ref s, rule));
+            Assert.Equal(Fbt.NodeStatus.Success, Step(ref p, ref s, rule));
+            Assert.Equal(drone, _w.GetComponentRO<ControlledEntities>(station).Resolve(_w, 0));
+
+            var vague = new Hrot.AI.Behaviors.Brains.Objectives.Verbs.ControlEntityParams { Entity = new EntityLink(new EntityRef(Later)) };
+            var vs = default(Hrot.AI.Behaviors.Brains.Objectives.Verbs.ControlEntityState);
+            var rule2 = RuleOf(man);
+            Fbt.NodeStatus last = Fbt.NodeStatus.Running;
+            for (int i = 0; i < 70 && last == Fbt.NodeStatus.Running; i++) last = Step(ref vague, ref vs, rule2);
+            Assert.Equal(Fbt.NodeStatus.Failure, last);
+            Assert.Contains("name the device type", FailureOf(rule2));
+
+            var unknown = new Hrot.AI.Behaviors.Brains.Objectives.Verbs.ControlEntityParams { DeviceType = new FixedString64("No such device"), Entity = new EntityLink(new EntityRef(Later)) };
+            var us = default(Hrot.AI.Behaviors.Brains.Objectives.Verbs.ControlEntityState);
+            var rule3 = RuleOf(man);
+            Assert.Equal(Fbt.NodeStatus.Failure, Step(ref unknown, ref us, rule3));   // a type the TKB does not know fails at once
+            Assert.Contains("not in the TKB", FailureOf(rule3));
+        }
+
+        /// <summary>
+        /// ⭐ CE-2518 (D-147a, DC-9) — a slot whose entity was DESTROYED is cleared by the device's owner in the pre-pass (a kit removed at <c>StopEpisode</c>); a slot whose
+        /// entity has NOT ARRIVED yet (a load in progress) is kept. ✅ Red-proof (compiles): <c>ClearDestroyed</c> skipped ⇒ the slot still names the dead drone ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE2518_ADestroyedEntitysSlotIsCleared_ANotYetArrivedOneIsKept()
+        {
+            var man = Man();
+            var station = Equipped(man, TkbEntityTypes.Device_DroneStation);
+            const int Later = 9200;
+            _w.AddComponent(station, ControlledEntities.Of(Later));   // authored, the drone not here yet
+            for (int i = 0; i < 3; i++) ControlledBy.PrepareFrame(_w);
+            Assert.False(_w.GetComponentRO<ControlledEntities>(station).Entity0.IsNone);   // kept
+
+            var drone = _w.CreateEntity();
+            _w.AddComponent(drone, new NetworkIdentity { Value = Later });
+            _map.Register(Later, drone);
+            ControlledBy.PrepareFrame(_w);
+            Assert.Equal(station, ControlledBy.Of(_w, drone));
+
+            _map.Unregister(Later, 0);
+            _w.DestroyEntity(drone);
+            ControlledBy.PrepareFrame(_w);
+            Assert.True(_w.GetComponentRO<ControlledEntities>(station).Entity0.IsNone);
+        }
+
+        /// <summary>
+        /// ⭐ CE-2518 (review B2) — the applier SAYS why it refuses: a write naming nothing alive used to return silently and read as Applied.
+        /// ✅ Red-proof (compiles): the <c>ctx.Refusal</c> for "nothing alive" removed ⇒ the outcome is not Refused ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE2518_TheApplierReportsWhyItRefuses()
+        {
+            var man = Man();
+            var station = Equipped(man, TkbEntityTypes.Device_DroneStation);
+            _w.AddComponent(station, new ControlledEntities());   // paired once already: this node owns its pairing, so the write is applied (or refused) HERE
+            _w.SetAuthority<ControlledEntities>(station, true);
+            var t = EditRequests.Write(_w, station, new[] { new Fdp.Toolkit.Replication.Patching.EntityAttributeChange { AttributeId = Fdp.Toolkit.Replication.Patching.AttributeIds.DeviceControls, SubIndex1 = 0, Value = Fdp.Toolkit.Replication.Patching.AttributeValue.FromLong(9300) } });
+            Assert.True(EditOutcomeLog.Of(_w).TryGet(t.RequestId, out var o));
+            Assert.Equal(EditStatus.Refused, o.Status);
+            Assert.Contains("names nothing alive", o.Reason);
+        }
+
         /// <summary>
         /// ⭐⭐ the round trip the ui lane's <c>dv-equip-roundtrip</c> runs in the editor, at the save's own seams: a rifleman Equipped with binoculars and a rangefinder,
         /// the rangefinder linked to the binoculars — the SAVE writes the link as the hand-authored demos hold it (the peer's GUID, <c>EntityLinkJsonConverter</c>), and a

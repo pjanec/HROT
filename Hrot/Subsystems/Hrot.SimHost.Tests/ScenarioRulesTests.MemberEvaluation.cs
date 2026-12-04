@@ -582,6 +582,32 @@ namespace Hrot.SimHost.Tests
             Assert.Contains(Hrot.AI.Behaviors.Brains.Objectives.MemberEvaluationBehavior.Validate(P(",\"at\":\"parent\"")), p => p.Contains("'self'"));
         }
 
+        /// <summary>⭐ CE-2519 (drone §9.2c DC-8) — <c>at: "site"</c> inserts the member's macro at the COURSE instance's own anchor and heading (where the course was placed), wherever
+        /// the man stands — every attempt flies the same geometry; an evaluation inside no placed course refuses (never a silent fallback to the man).
+        /// 🔴 Red-proof (compiles): <c>site</c> parsed as absent ⇒ the macro goes in at the man (30, 40) ⇒ red.</summary>
+        [Fact]
+        public void CE2519_AtSite_UsesTheCoursesAnchorAndHeading()
+        {
+            var w = EvalWorld(Lib("Default"));
+            TraineeMan(w, new Vector3(30, 40, 0));
+            var course = w.Repo.CreateEntity();   // the course instance StartEpisode placed at the site, facing east
+            w.Repo.AddComponent(course, new NetworkIdentity { Value = 8800 });
+            w.Repo.AddComponent(course, new SimTransform { Position = new Vector3(500, 600, 0), Rotation = Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.WithHeadingDeg(Quaternion.Identity, 90f) });
+            var eval = TraineesEvaluation(w, ",\"at\":\"site\"");
+            w.Repo.AddComponent(eval, new MacroOrigin { Instance = new EntityRef(8800) });
+            w.Run(3);
+            var pose = Assert.Single(w.Created).InitialComponents!.OfType<SimTransform>().Single();
+            Assert.Equal((500.0, 600.0), (pose.Position.X, pose.Position.Y));
+            Assert.Equal(90f, Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(pose.Rotation), 2);
+
+            var w2 = EvalWorld(Lib("Default"));
+            TraineeMan(w2, new Vector3(30, 40, 0));
+            TraineesEvaluation(w2, ",\"at\":\"site\"");   // in no course
+            w2.Run(3);
+            Assert.Empty(w2.Created);
+            Assert.Empty(Hrot.AI.Behaviors.Brains.Objectives.MemberEvaluationBehavior.Validate($"{{\"common\":{{\"title\":\"E\"}},\"library\":\"{EvalLibrary}\",\"members\":\"trainees\",\"at\":\"site\"}}"));
+        }
+
         /// <summary>MT-3 — <c>at: "self"</c> inserts the macro at the MEMBER's position and heading; absent = his position, heading 0 (as before).</summary>
         [Fact]
         public void AtSelf_UsesTheMembersPose()

@@ -128,6 +128,42 @@ namespace Hrot.SimHost.Tests
             }
         }
 
+        /// <summary>
+        /// ⭐ CE-2517 (drone training §9.2c item ①, DC-1) — a macro's ROUTE moves with it: every <c>RoutePlan</c> waypoint is moved AND turned from the
+        /// authored anchor to the instance's, exactly as the entity beside it (the one walk, <c>ScenarioEntityWalk.Apply</c>, on the one slice expansion).
+        /// ✅ Red-proof: the walk's <c>RoutePlan</c> arm skipped ⇒ the waypoints stay where they were authored ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE2517_ARoute_MovesAndTurnsWithTheMacro_AsTheEntityBesideIt()
+        {
+            var drone = Guid.NewGuid();
+            var route = Guid.NewGuid();
+            var kit = Wrap("macro", $$$"""
+                "{{{drone:D}}}": { "SimTransform": {"Position": [10, 0, 0], "Rotation": {{{NorthFacing()}}}}, "TkbIdentity": {"TkbType": 8813} },
+                "{{{route:D}}}": { "TkbIdentity": {"TkbType": 8813},
+                                   "RoutePlan": { "Waypoints": [ {"X": 10, "Y": 0, "Z": 5, "TargetSpeed": 0}, {"X": 10, "Y": 50, "Z": 5, "TargetSpeed": 0},
+                                                                 {"X": 60, "Y": 50, "Z": 5, "TargetSpeed": 0} ], "IsLoop": false } }
+                """);
+            var r = Expand(Expander(Library(("test/kit", kit))), "test/kit", Guid.NewGuid(), At(1100, 100, 90));
+
+            Assert.True(r.Ok, r.Failure);
+            var placedDrone = One<SimTransform>(r.Children.Single(c => c.InitialComponents!.OfType<SimTransform>().Any())).Position;
+            var plan = One<Hrot.Map.Common.Components.RoutePlan>(r.Children.Single(c => c.InitialComponents!.OfType<Hrot.Map.Common.Components.RoutePlan>().Any()));
+            // +90° (clockwise) about the anchor (0,0) → (1100,100): x' = 1100 + dy, y' = 100 − dx
+            Assert.Equal(new WorldPoint(1100, 90, 0), placedDrone);
+            var expected = new[] { (1100f, 90f), (1150f, 90f), (1150f, 40f) };
+            Assert.Equal(expected.Length, plan.Waypoints.Count);
+            for (int i = 0; i < expected.Length; i++)
+            {
+                Assert.Equal(expected[i].Item1, plan.Waypoints[i].Position.X, 3);
+                Assert.Equal(expected[i].Item2, plan.Waypoints[i].Position.Y, 3);
+                Assert.Equal(5f, plan.Waypoints[i].Position.Z, 3);
+            }
+            // the first waypoint sits on the drone, as authored
+            Assert.Equal(placedDrone.X, plan.Waypoints[0].Position.X, 3);
+            Assert.Equal(placedDrone.Y, plan.Waypoints[0].Position.Y, 3);
+        }
+
         [Fact]
         public void AnArg_OverridesTheDefault_ThroughTheFilesBindings()
         {

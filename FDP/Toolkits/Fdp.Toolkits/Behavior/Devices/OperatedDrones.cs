@@ -12,6 +12,15 @@ namespace Fdp.Toolkit.Behavior.Devices
     /// </summary>
     public static class OperatedDrones
     {
+        /// <summary>⭐ CE-2519 (§9.2c DC-14) — the drone a measure watches: the one it NAMES (a kit's own drone — found whether or not the man is at his station yet), else the one
+        /// <paramref name="subject"/> flies.</summary>
+        public static Entity Of(EntityRepository w, Entity subject, in Fdp.Toolkit.Replication.EntityLink named)
+        {
+            if (named.IsNone) return Of(w, subject);
+            var d = named.Ref.Resolve(w);
+            return !d.IsNull && w.IsAlive(d) && w.IsComponentTypeRegistered<DroneLink>() && w.HasComponent<DroneLink>(d) ? d : Entity.Null;
+        }
+
         /// <summary>The drone <paramref name="subject"/> flies, or null.</summary>
         public static Entity Of(EntityRepository w, Entity subject)
         {

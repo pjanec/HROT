@@ -254,6 +254,8 @@ namespace Hrot.Map.Definitions.Behavior
     {
         public const string BehaviorId = BehaviorNames.LinkLosses;
         [JsonPropertyName("common")] public ObjectiveCommon Common;
+        /// <summary>⭐ CE-2519 (drone §9.2c DC-14) — the drone to watch (a kit names its own); none = the subject's, through the station he operates.</summary>
+        [JsonPropertyName("drone")] public EntityLink Drone;
         [JsonPropertyName("target")] public float? Target;
     }
 
@@ -265,6 +267,23 @@ namespace Hrot.Map.Definitions.Behavior
         public const string BehaviorId = BehaviorNames.LandingAccuracy;
         [JsonPropertyName("common")] public ObjectiveCommon Common;
         [JsonPropertyName("pad")] public AreaLink Pad;
+        /// <summary>⭐ CE-2519 (drone §9.2c DC-14) — the drone to watch (a kit names its own); none = the subject's, through the station he operates.</summary>
+        [JsonPropertyName("drone")] public EntityLink Drone;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary>⭐ CE-2519 (drone §9.2c DC-7) — <c>RouteAdherence</c>: the MEAN horizontal distance (m) of the drone from the <c>route</c> (a <c>RoutePlan</c> entity: its waypoints in order)
+    /// while it flies with no malfunction live; the time outside the <c>corridor</c> is shown. Lower is better against <c>target</c> (default 5 m). Not flown yet ⇒ Value 0, Score 0.</summary>
+    [ParamsDto]
+    public struct RouteAdherenceParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.RouteAdherence;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("route")] public EntityLink Route;
+        /// <summary>The drone to watch (a kit names its own); none = the subject's, through the station he operates.</summary>
+        [JsonPropertyName("drone")] public EntityLink Drone;
+        /// <summary>Half-width of the corridor (m, default 10).</summary>
+        [JsonPropertyName("corridor")] public float? Corridor;
         [JsonPropertyName("target")] public float? Target;
     }
 
@@ -445,7 +464,7 @@ namespace Hrot.Map.Definitions.Behavior
         [JsonPropertyName("aggregate")] public string? Aggregate;
         /// <summary>⭐ CE-4743 MT-2 — an authored object, merged into every member's macro args beside <c>{subject, parent}</c> (an authored <c>subject</c> / <c>parent</c> is refused).</summary>
         [JsonPropertyName("args")] public System.Text.Json.Nodes.JsonObject? Args;
-        /// <summary>⭐ CE-4743 MT-3 — <c>"self"</c>: the macro is inserted at the MEMBER's position AND heading; absent = at his position, heading 0 (as before).</summary>
+        /// <summary>⭐ CE-4743 MT-3 — <c>"self"</c>: the macro is inserted at the MEMBER's position AND heading; ⭐ CE-2519 <c>"site"</c>: at the COURSE instance's own anchor and heading (the same geometry every attempt); absent = at his position, heading 0 (as before).</summary>
         [JsonPropertyName("at")] public string? At;
         /// <summary>⭐ CE-4745 (§45, TDR-11) — what a trainee's DEATH does to his life of the course (trainee modes only): <c>fail</c> (default: his instance closes "died", his respawned man is not served again in this course) or <c>continue</c> (his life stays open; his next man gets a new life).</summary>
         [JsonPropertyName("onDeath")] public string? OnDeath;

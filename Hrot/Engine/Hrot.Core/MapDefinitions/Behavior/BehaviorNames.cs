@@ -403,6 +403,8 @@ namespace Hrot.Map.Definitions.Behavior
         public const string LinkLosses = "LinkLosses";
         /// <summary>⭐ CE-2512 (drone DR-8) — how far from the landing pad the trainee's drone last touched down (m).</summary>
         public const string LandingAccuracy = "LandingAccuracy";
+        /// <summary>⭐ CE-2519 (drone §9.2c DC-7) — how far the trainee's drone flew from its route (a <c>RoutePlan</c> entity), on average (m).</summary>
+        public const string RouteAdherence = "RouteAdherence";
         /// <summary>⭐ CH-2 (CE-4803) — a MEASURE: how many of the subject's men's rounds STRUCK a scoring face (the shot records that are on the face), the records-based count (not the event-based <c>HitRatio</c>).</summary>
         public const string Hits = "Hits";
         /// <summary>⭐ P-6 (CE-4813, marksmanship §21) — a MEASURE: the mean steadiness (mil, the rifle device's aim spread over the last second at each shot) of the subject's men's CLOSED shot records, optionally on one face and in one stance. LOWER is better.</summary>

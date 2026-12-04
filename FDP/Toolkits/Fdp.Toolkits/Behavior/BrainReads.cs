@@ -71,7 +71,7 @@ namespace Fdp.Toolkit.Behavior
             //   reads the tick-start view. ⚠ It exists from CREATION (MalfunctionTkbTranslator), never added mid-frame.
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Malfunctions.Malfunctions>();
             // ⭐ CE-2510 (drone §13.4) — the MalfunctionReaction measure reads the man's DRONE's reactions (its pilot writes them in its own tick — a tick-start read; present from
-            //   CREATION) and reaches the drone through his station device's ControlledEntities (written at creation / by the loader, never in the phase)
+            //   CREATION) and reaches the drone through his station device's ControlledEntities (written at creation / by the loader / by a rule verb's follow-up and the pre-pass dead-slot clear — CE-2518 — never in the phase)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Malfunctions.MalfunctionReactions>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Devices.ControlledEntities>();
             // ⭐ CE-2512 (drone DR-8) — the drone measures (LinkLosses, LandingAccuracy) and the BatteryLeft input read the man's DRONE: its Airborne flag (FlightState — the muscle

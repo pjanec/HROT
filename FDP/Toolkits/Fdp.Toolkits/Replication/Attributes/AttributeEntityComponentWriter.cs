@@ -121,6 +121,13 @@ public sealed class AttributeEntityComponentWriter : IEntityComponentWriter
             return EntityWriteRoute.Direct;
         }
 
+        // ⭐ CE-2518 — nothing applied, but a handler JUDGED it on this node, which owns the entity: a refusal with its reason (asking the owner would ask ourselves)
+        if (binaryCtx.Refusal != null && Fdp.Toolkit.Replication.Extensions.AuthorityExtensions.HasAuthority(_repo, entity))
+        {
+            LastWriteRefusal = binaryCtx.Refusal;
+            return EntityWriteRoute.Direct;
+        }
+
         // ── Not ours ⇒ ask the owner ───────────────────────────────────────────
         if (_publishRequest == null) return EntityWriteRoute.Refused;
 

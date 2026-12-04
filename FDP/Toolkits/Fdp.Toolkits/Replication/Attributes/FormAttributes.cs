@@ -174,15 +174,18 @@ public static class FormAttributes
     public static void WriteDeviceRef(BinaryPatchContext ctx, ushort attribute, int slot, long networkId)
     {
         var repo = ctx.Repo;
-        if (repo == null || slot < 0 || slot >= DeviceSlots(attribute)) return;
+        if (repo == null) return;
+        // ⭐ CE-2518 — every refusal on a live world SAYS why (the router reports it Refused with this reason; it used to return silently and read as applied)
+        if (slot < 0 || slot >= DeviceSlots(attribute)) { ctx.Refusal = $"slot {slot} out of range (0–{DeviceSlots(attribute) - 1})"; return; }
         var device = ctx.Entity;
-        if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Devices.DeviceInfo>() || !repo.HasComponent<Fdp.Toolkit.Behavior.Devices.DeviceInfo>(device)) return;
+        if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Devices.DeviceInfo>() || !repo.HasComponent<Fdp.Toolkit.Behavior.Devices.DeviceInfo>(device)) { ctx.Refusal = "not a device"; return; }
         var link = Fdp.Toolkit.Replication.EntityLink.None;
         if (networkId != 0)
         {
             var target = networkId is > 0 and <= int.MaxValue ? Fdp.Toolkit.Replication.Services.NetworkIdResolver.FindEntityByNetworkId(repo, (int)networkId) : Entity.Null;
-            if (target.IsNull || !repo.IsAlive(target) || target == device) return;
-            if (attribute == AttributeIds.DeviceLink && !repo.HasComponent<Fdp.Toolkit.Behavior.Devices.DeviceInfo>(target)) return;   // a link joins two devices
+            if (target.IsNull || !repo.IsAlive(target)) { ctx.Refusal = $"network id {networkId} names nothing alive on this node"; return; }
+            if (target == device) { ctx.Refusal = "a device cannot name itself"; return; }
+            if (attribute == AttributeIds.DeviceLink && !repo.HasComponent<Fdp.Toolkit.Behavior.Devices.DeviceInfo>(target)) { ctx.Refusal = "a device links only to another device"; return; }   // a link joins two devices
             var r = new Fdp.Toolkit.Replication.EntityRef((int)networkId);
             link = repo.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.EntityGuid>() && repo.HasComponent<Fdp.Toolkit.Scenario.EntityGuid>(target)
                 ? new Fdp.Toolkit.Replication.EntityLink(r, RefSpec.ByExact(repo.GetComponentRO<Fdp.Toolkit.Scenario.EntityGuid>(target).Value))
@@ -190,13 +193,13 @@ public static class FormAttributes
         }
         if (attribute == AttributeIds.DeviceLink)
         {
-            if (!Ensure<Fdp.Toolkit.Behavior.Devices.DeviceLinks>(ctx, repo, device)) return;
+            if (!Ensure<Fdp.Toolkit.Behavior.Devices.DeviceLinks>(ctx, repo, device)) { ctx.Refusal = "this node may not write the device's links"; return; }
             ref var c = ref ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Behavior.Devices.DeviceLinks>();
             if (slot == 0) c.Peer0 = link; else c.Peer1 = link;
         }
         else
         {
-            if (!Ensure<Fdp.Toolkit.Behavior.Devices.ControlledEntities>(ctx, repo, device)) return;
+            if (!Ensure<Fdp.Toolkit.Behavior.Devices.ControlledEntities>(ctx, repo, device)) { ctx.Refusal = "this node may not write the device's pairing"; return; }
             ref var c = ref ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Behavior.Devices.ControlledEntities>();
             switch (slot) { case 0: c.Entity0 = link; break; case 1: c.Entity1 = link; break; case 2: c.Entity2 = link; break; default: c.Entity3 = link; break; }
         }

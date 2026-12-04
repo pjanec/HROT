@@ -331,6 +331,54 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(ObjectiveState.Skipped, w.S(na).State);
         }
 
+        /// <summary>
+        /// ⭐ CE-2519 (drone §9.2c DC-7 / DC-14) — <c>RouteAdherence</c>: the mean horizontal distance of the NAMED drone (a kit names its own — the man operates nothing here) from the
+        /// route ENTITY's polyline, while it flies and no malfunction is live; time outside the corridor counts. On the route ⇒ ≈ 0; a leg flown 15 m off (corridor 10) raises the mean and
+        /// counts corridor time; on the ground nothing is sampled; not flown ⇒ Score 0. 🔴 Red-proof (compiles): the polyline distance taken to the FIRST waypoint only ⇒ the on-route
+        /// leg reads far off ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE2519_RouteAdherence_TheMeanDistanceFromTheRouteWhileFlying()
+        {
+            var w = new ObjWorld();
+            var man = w.Man(Inside, ForceId.Friend, health: 10f);
+            var drone = w.Man(new Vector3(0f, 0f, 20f), ForceId.Friend);   // a body with a position: the drone
+            w.Repo.AddComponent(drone, new Fdp.Toolkit.Motion.FlightState { Airborne = 0 });
+            w.Repo.AddComponent(drone, new Fdp.Toolkit.Motion.DroneLink { Phase = Fdp.Toolkit.Motion.PilotPhase.Grounded });
+            var route = w.Repo.CreateEntity();
+            w.Repo.AddComponent(route, new NetworkIdentity { Value = 7700 });
+            w.Repo.SetManagedComponent(route, new Hrot.Map.Common.Components.RoutePlan
+            {
+                Waypoints = new[]
+                {
+                    new Hrot.Map.Common.Components.RouteWaypoint { Position = new Vector3(0f, 0f, 20f) },
+                    new Hrot.Map.Common.Components.RouteWaypoint { Position = new Vector3(0f, 100f, 20f) },
+                    new Hrot.Map.Common.Components.RouteWaypoint { Position = new Vector3(100f, 100f, 20f) },
+                },
+            });
+            var m = w.Objective("RouteAdherence", MeasureJson(w, man, $",\"route\":7700,\"drone\":{w.Net(drone)},\"corridor\":10,\"target\":5"));
+            w.Run(2);
+            Assert.Equal(0f, w.S(m).Score);   // not flown is no pass
+            Assert.Contains("not flown yet", w.S(m).Reason.ToString());
+
+            void Fly(Vector3 at) { w.Repo.GetComponentRW<SimTransform>(drone).Position = at; }
+            w.Repo.GetComponentRW<Fdp.Toolkit.Motion.FlightState>(drone).Airborne = 1;
+            w.Repo.GetComponentRW<Fdp.Toolkit.Motion.DroneLink>(drone).Phase = Fdp.Toolkit.Motion.PilotPhase.Manual;
+            for (int y = 10; y <= 90; y += 10) { Fly(new Vector3(0f, y, 20f)); w.Run(0.5); }   // up the first leg, ON the route
+            Assert.InRange(w.S(m).Value, 0f, 0.01f);
+            Assert.Equal(1f, w.S(m).Score, 3);
+            for (int x = 10; x <= 90; x += 10) { Fly(new Vector3(x, 115f, 20f)); w.Run(0.5); }   // the second leg 15 m off
+            Assert.InRange(w.S(m).Value, 5f, 10f);   // half the flown time 15 m off ⇒ ≈ 7.5 m
+            Assert.Contains("outside the corridor", w.S(m).Reason.ToString());
+            Assert.DoesNotContain(" 0 s outside", w.S(m).Reason.ToString());
+            Assert.True(w.S(m).Score < 1f);
+
+            float before = w.S(m).Value;   // grounded: nothing is sampled however far it is
+            w.Repo.GetComponentRW<Fdp.Toolkit.Motion.FlightState>(drone).Airborne = 0;
+            Fly(new Vector3(500f, 500f, 0f)); w.Run(2);
+            Assert.Equal(before, w.S(m).Value, 3);
+        }
+
         private static int Readings(ObjWorld w, Entity e) => int.Parse(Regex.Match(w.S(e).Reason.ToString(), @"over (\d+) reading").Groups[1].Value);
 
         /// <summary>group — <c>common.group</c> reaches the status (and is trimmed by FixedString32); none = empty.</summary>

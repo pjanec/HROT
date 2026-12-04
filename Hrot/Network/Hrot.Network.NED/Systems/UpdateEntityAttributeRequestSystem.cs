@@ -234,7 +234,7 @@ namespace Hrot.Map.Common.Systems
                         var ids = new List<string>();
                         foreach (var rec in req.AttributeRecords!) ids.Add(rec.AttributeId.ToString(System.Globalization.CultureInfo.InvariantCulture));
                         ReportOutcome(repo, entity, req, EditStatus.Refused,
-                            $"not applied: attribute(s) {string.Join(", ", ids)} — no handler accepted them on the owner");
+                            binaryCtx.Refusal ?? $"not applied: attribute(s) {string.Join(", ", ids)} — no handler accepted them on the owner");   // ⭐ CE-2518: the handler's own reason when it gave one
                     }
                     return;
                 }

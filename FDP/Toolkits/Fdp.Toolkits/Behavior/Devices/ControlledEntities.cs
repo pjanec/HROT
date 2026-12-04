@@ -59,6 +59,13 @@ namespace Fdp.Toolkit.Behavior.Devices
         private Entity[] _slotDevice = new Entity[64];
         private int[] _slotSet = new int[16];
         private int _slotSetCount;
+        // ⭐ CE-2518 (D-147a, drone training §9.2c DC-9) — the entity each device slot named LAST frame (by the device's index; never reset), so a slot whose entity was
+        //   DESTROYED since (a kit removed at StopEpisode) is told from one whose entity has not arrived yet (a scenario load): only the first is cleared
+        private Entity[] _lastDevice = new Entity[64];
+        private Entity[] _lastSlot = new Entity[64 * ControlledEntities.Count];
+        private Entity[] _clearDevice = new Entity[4];
+        private int[] _clearSlot = new int[4];
+        private int _clearCount;
 
         /// <summary>Pairings live this frame.</summary>
         public int Count => _setCount;
@@ -94,6 +101,7 @@ namespace Fdp.Toolkit.Behavior.Devices
             _slotSetCount = 0;
             if (!repo.IsComponentTypeRegistered<ControlledEntities>()) return;
             if (_devices == null || !ReferenceEquals(repo, _queryFor)) { _devices = repo.Query().With<ControlledEntities>().Build(); _queryFor = repo; }
+            _clearCount = 0;
             foreach (var d in _devices)
             {
                 var slots = repo.GetComponentRO<ControlledEntities>(d);
@@ -103,6 +111,13 @@ namespace Fdp.Toolkit.Behavior.Devices
                     int n = Math.Max(_slotDevice.Length * 2, di + 1);
                     Array.Resize(ref _slotDevice, n); Array.Resize(ref _slotEntity, n * ControlledEntities.Count);
                 }
+                if (di >= _lastDevice.Length)
+                {
+                    int n = Math.Max(_lastDevice.Length * 2, di + 1);
+                    Array.Resize(ref _lastDevice, n); Array.Resize(ref _lastSlot, n * ControlledEntities.Count);
+                }
+                bool known = _lastDevice[di] == d;
+                _lastDevice[di] = d;
                 _slotDevice[di] = d;
                 if (_slotSetCount == _slotSet.Length) Array.Resize(ref _slotSet, _slotSet.Length * 2);
                 _slotSet[_slotSetCount++] = di;
@@ -110,7 +125,12 @@ namespace Fdp.Toolkit.Behavior.Devices
                 {
                     var e = slots.Resolve(repo, s);
                     _slotEntity[di * ControlledEntities.Count + s] = e;
-                    if (e.IsNull || !repo.IsAlive(e)) continue;
+                    int li = di * ControlledEntities.Count + s;
+                    var prev = known ? _lastSlot[li] : Entity.Null;
+                    bool alive = !e.IsNull && repo.IsAlive(e);
+                    _lastSlot[li] = alive ? e : Entity.Null;
+                    if (!alive && !prev.IsNull && !repo.IsAlive(prev) && !slots.At(s).IsNone) ScheduleClear(d, s);   // its entity was destroyed since last frame
+                    if (!alive) continue;
                     int i = e.Index;
                     if (i >= _controlled.Length)
                     {
@@ -123,6 +143,32 @@ namespace Fdp.Toolkit.Behavior.Devices
                     _set[_setCount++] = i;
                 }
             }
+            ClearDestroyed(repo);
+        }
+
+        private void ScheduleClear(Entity device, int slot)
+        {
+            if (_clearCount == _clearDevice.Length) { Array.Resize(ref _clearDevice, _clearCount * 2); Array.Resize(ref _clearSlot, _clearCount * 2); }
+            _clearDevice[_clearCount] = device; _clearSlot[_clearCount++] = slot;
+        }
+
+        /// <summary>
+        /// ⭐ CE-2518 (D-147a) — a slot naming an entity DESTROYED since last frame is cleared by the device's OWNER, here in the serial pre-pass (after the walk, never
+        /// inside it): no pairing outlives its entity, so a save never writes a GUID that names nothing. ⛔ Never in a replaying world (read-only), never on a node that
+        /// does not own the device. Rare (a removal), so the write is a plain set of the device's own component.
+        /// </summary>
+        private void ClearDestroyed(EntityRepository repo)
+        {
+            if (_clearCount == 0 || Fdp.Toolkit.Replay.ReplayState.IsActive(repo)) return;
+            for (int k = 0; k < _clearCount; k++)
+            {
+                var d = _clearDevice[k];
+                if (!repo.IsAlive(d) || !repo.HasComponent<ControlledEntities>(d) || !Fdp.Toolkit.Replication.Extensions.AuthorityExtensions.HasAuthority(repo, d)) continue;
+                var c = repo.GetComponentRO<ControlledEntities>(d);
+                switch (_clearSlot[k]) { case 0: c.Entity0 = EntityLink.None; break; case 1: c.Entity1 = EntityLink.None; break; case 2: c.Entity2 = EntityLink.None; break; default: c.Entity3 = EntityLink.None; break; }
+                repo.SetComponent(d, c);
+            }
+            _clearCount = 0;
         }
     }
 }

@@ -52,7 +52,8 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             public Ids16 RoleMeans, StandardMeans; public int RoleMeanCount, StandardMeanCount;
             /// <summary>⭐ S7 P-5 — <c>members</c> (0 roster · 1 side · ⭐ CE-4743 2 trainees) and <c>aggregate</c> (0 mean · 1 points).</summary>
             public byte Members, Aggregate;
-            /// <summary>⭐ CE-4743 MT-3 — <c>at: "self"</c>: the macro goes in at the member's position AND heading.</summary>
+            /// <summary>⭐ CE-4743 MT-3 — <c>at: "self"</c>: the macro goes in at the member's position AND heading. ⭐ CE-2519 (drone training §9.2c DC-8) — 2 = <c>at: "site"</c>:
+            /// at the COURSE's own anchor and heading (the instance this evaluation belongs to, where <c>StartEpisode</c> placed it) — every attempt flies the same geometry.</summary>
             public byte AtSelf;
             /// <summary>⭐ CE-4745 (§45) — <c>onDeath</c> (trainee modes): 0 fail (a dead man's instance closes "died"; his next man is not served in this course) · 1 continue (his life stays open; his next man gets a new life).</summary>
             public byte OnDeath;
@@ -77,7 +78,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             {
                 Common = ObjectiveCommonBlock.From(in authored.Common), Library = new FixedString64(Folder(authored.Library)),
                 Members = (byte)(Is(authored.Members, "side") ? 1 : Is(authored.Members, "trainees") ? 2 : Is(authored.Members, "site") ? 3 : 0), Aggregate = (byte)(Is(authored.Aggregate, "points") ? 1 : 0),
-                AtSelf = (byte)(Is(authored.At, "self") ? 1 : 0), OnDeath = (byte)(Is(authored.OnDeath, "continue") ? 1 : 0),
+                AtSelf = (byte)(Is(authored.At, "self") ? 1 : Is(authored.At, "site") ? 2 : 0), OnDeath = (byte)(Is(authored.OnDeath, "continue") ? 1 : 0),
             };
             string overrides = authored.Overrides is { Count: > 0 } ? JsonSerializer.Serialize(authored.Overrides, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed) : "{}";
             string args = authored.Args is { Count: > 0 } ? authored.Args.ToJsonString() : "{}";
@@ -105,7 +106,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 if (!Is(a.OnDeath, "fail") && !Is(a.OnDeath, "continue")) problems.Add($"onDeath '{a.OnDeath}': must be 'fail' or 'continue'.");
                 else if (!Is(a.Members, "trainees") && !Is(a.Members, "site")) problems.Add($"onDeath: only with members 'trainees' or 'site' (a roster / side keeps its casualties' instances, SR-72).");
             }
-            if (!string.IsNullOrWhiteSpace(a.At) && !Is(a.At, "self")) problems.Add($"at '{a.At}': must be 'self' (or absent).");
+            if (!string.IsNullOrWhiteSpace(a.At) && !Is(a.At, "self") && !Is(a.At, "site")) problems.Add($"at '{a.At}': must be 'self' or 'site' (or absent).");
             if (a.Args != null)
                 foreach (var kv in a.Args)
                     if (string.Equals(kv.Key, "subject", StringComparison.OrdinalIgnoreCase) || string.Equals(kv.Key, "parent", StringComparison.OrdinalIgnoreCase))
@@ -257,7 +258,14 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 args["parent"] = world.GetComponentRO<EntityGuid>(self).Value.ToString("D");
                 var at = world.HasComponent<SimTransform>(member) ? world.GetComponentRO<SimTransform>(member).Position : default;
                 Bearing heading = default;   // ⭐ CE-4743 MT-3 — at: self faces the macro the way the member faces; absent = heading 0, as before
-                if (b.AtSelf != 0 && world.HasComponent<SimTransform>(member)) heading = new Bearing(SimTransformHeading(world.GetComponentRO<SimTransform>(member).Rotation));
+                if (b.AtSelf == 1 && world.HasComponent<SimTransform>(member)) heading = new Bearing(SimTransformHeading(world.GetComponentRO<SimTransform>(member).Rotation));
+                if (b.AtSelf == 2)   // ⭐ CE-2519 — at: site: the course instance's own anchor (no instance = refused, never a silent fallback to the man)
+                {
+                    var course = CourseOf(world, self);
+                    if (course.IsNull || !world.HasComponent<SimTransform>(course)) { refused = "at 'site': this evaluation is not inside a placed course"; break; }
+                    ref readonly var ct = ref world.GetComponentRO<SimTransform>(course);
+                    at = ct.Position; heading = new Bearing(SimTransformHeading(ct.Rotation));
+                }
                 string? why = MacroInsertion.Request(world, self, macro, at, heading, args.ToJsonString(), out _, salt: nid.ToString());
                 if (why != null) { refused = why; break; }   // asked again next tick
                 Remember(ref b, nid, key, slot);
@@ -353,6 +361,14 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         {
             for (int i = 0; i < b.ServedCount; i++) if (b.Keys[i] == key) return i;
             return -1;
+        }
+
+        /// <summary>⭐ CE-2519 — the macro instance this evaluation belongs to (its own <c>MacroOrigin</c>), or null.</summary>
+        private static Entity CourseOf(EntityRepository world, Entity self)
+        {
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.MacroOrigin>() || !world.HasComponent<Fdp.Toolkit.Scenario.MacroOrigin>(self)) return Entity.Null;
+            var instance = world.GetComponentRO<Fdp.Toolkit.Scenario.MacroOrigin>(self).Instance.Resolve(world);
+            return !instance.IsNull && world.IsAlive(instance) ? instance : Entity.Null;
         }
 
         /// <summary>⭐ CE-4745 — ends one life: his instance is closed (a serial follow-up: it is another entity's component). <c>CloseFor</c> leaves an instance already closing as it is.</summary>

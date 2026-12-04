@@ -199,6 +199,9 @@ namespace Hrot.Map.Common
         /// engine and a body yes) — the observer of <c>th-idling-tank</c>; the M1 / Bradley carriage stays withdrawn (CE-2349). ⛔ PERMANENT WIRE VALUE.
         /// 215 free on every lane 2026-11-18 (origin/behaviors, ui, coordinator, terrain, backend).</summary>
         public const long Infantry_ThermalObserver = 215;
+        /// <summary>⭐ CE-2520 (drone training §9.2c) — a DRONE OPERATOR: a rifleman whose carry station starts with a drone ground station (642) — what a drone course's trainee
+        /// checks in as. ⛔ PERMANENT WIRE VALUE. 216 free on every lane 2026-12-04 (origin/behaviors, backend, ui, coordinator).</summary>
+        public const long Infantry_DroneOperator = 216;
 
         // Tactical Graphics
         public const long TacGraphic_FireLine = 8801;

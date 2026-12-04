@@ -25,6 +25,7 @@ related-designs:
   - designs/training/DESIGN_Marksmanship_Training.md — §13 T-115: the first EPISODE-scoped evaluation (a course's measures count only its own episode's shots and targets)
   - docs/designs/audio/DESIGN_Ambience.md — SetAmbience joins SR-93's one action vocabulary (AM-3)
   - designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md — the vehicle verbs HeadOut / SetVehicleLights (§6a / §6b): what they ask, and of whom
+  - designs/training/DESIGN_Drone_Operator_Training.md — §9.2c the device verb ControlEntity (a device commands an entity: the pairing written at run time, Running until visible) and the drone course kit
   - DESIGN_Readable_Scenario_Json.md — rule params saved as JSON objects on disk instead of escaped strings
   - UX/DESIGN_Condition_Editor.md — the friendly editor over SearchPredicateDto; adds LogicalOperator.None, InUnit, InTheFight (and E11's PhaseBegins) to the one compiler
   - UX/DESIGN_Initial_State.md — E15 S4: a Point map-graphic type that PointLink's entity form (SR-130 / SR-131) references
@@ -125,7 +126,7 @@ classDiagram
     class Aggregators { <<NEW behaviours>> WeightedMean · AllMustPass · RequiredGateThenWeighted }
     class Trigger { <<NEW behaviour, from the PoC>> Disarmed · Armed · Holding · Waiting · Acting · Fired · Cooldown · Done }
     class RunActions { <<NEW shared action, PoC>> one step at a time, a per-step occurrence slot }
-    class SharedActions { <<existing + NEW>> Order · SetReporting · InsertMacro · Message · SetObjectiveActive · SetSkillAmplifier · EndExercise · MissionCommand · HeadOut · SetVehicleLights }
+    class SharedActions { <<existing + NEW>> Order · SetReporting · InsertMacro · Message · SetObjectiveActive · SetSkillAmplifier · EndExercise · MissionCommand · HeadOut · SetVehicleLights · ControlEntity }
     class ObjectiveStatus { <<NEW component, NoScenario>> Role · State · Progress · Value · Target · Score · Points · Reason · display fields }
     class ObjectiveLinks { <<NEW component>> Subject EntityRef · Parent EntityRef }
     class ExerciseResult { <<NEW component, NoScenario>> Phase · per side outcome · EndedAt · Reason }
