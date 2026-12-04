@@ -29,6 +29,10 @@ namespace Hrot.Editor.DebugApi
         /// <summary>This host's sim time (what <c>GET /status</c> calls simTime) — the live verify run's clock.</summary>
         public double SimTimeNow => _time.TotalTime;
 
+        /// <summary>⭐ CE-3536 — the cluster's pause DECISION as this node's transport sees it (<c>ITimeTransportFacade.IsPaused</c>): the live verify driver pauses a
+        /// clock only when it is running, and resumes only the pause it made (a user's pause outlives the run's).</summary>
+        public bool TimePaused => _time.IsPaused;
+
         /// <summary>POST /verify/live — begins judging <paramref name="scenario"/>'s checks.json at the node's sim time.</summary>
         public (JsonNode? Result, string? Error, int Status) StartLiveVerify(string? scenario, int? musclePort = null)
         {
