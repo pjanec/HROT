@@ -413,13 +413,13 @@
       "after": "c1 halt"
     },
     {
-      "name": "Enemy 2: seenAt before the press 23.05 s",
+      "name": "Enemy 2: seen before press 1 (his press; anchored on the press, never a fixed time — CE-3533: the split's attempt starts later)",
       "on": "figure",
       "who": "Enemy 2",
-      "path": "seenAt",
-      "op": "<",
-      "value": 23.05,
-      "after": "c1 halt"
+      "path": "seen",
+      "op": "==",
+      "value": true,
+      "before": "press 1"
     },
     {
       "name": "after the stop Enemy 2's row has him DOWN (a head round on a 100 HP man: incapacitated or dead, EE-4): downAt at or after the press 23.05 s",
@@ -449,13 +449,13 @@
       "after": "c1 halt"
     },
     {
-      "name": "Enemy 1: seenAt before the press 26.05 s",
+      "name": "Enemy 1: seen before press 2 (his press; anchored on the press, never a fixed time — CE-3533: the split's attempt starts later)",
       "on": "figure",
       "who": "Enemy 1",
-      "path": "seenAt",
-      "op": "<",
-      "value": 26.05,
-      "after": "c1 halt"
+      "path": "seen",
+      "op": "==",
+      "value": true,
+      "before": "press 2"
     },
     {
       "name": "after the stop Enemy 1's row has him NOT down: a leg round leaves a 100 HP man with no injury thresholds in the fight (down = incapacitated or dead only) — he was REMOVED, not downed",
