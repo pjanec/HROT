@@ -1029,7 +1029,7 @@ namespace Hrot.Editor.DebugApi
                 if (!float.TryParse(ctx.Query("x"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var x)
                  || !float.TryParse(ctx.Query("y"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var y))
                     return Task.FromResult(Fail(400, "Query 'x' and 'y' (local metres) are required."));
-                return Task.FromResult(Ok(Service().GetTerrainLevels(x, y)));
+                return RunMain(s => s.GetTerrainLevels(x, y));   // ⭐ CE-5050 — on the main thread (sim side, between ticks): it reads the world
             }));
 
             _routes.Add(new("GET", "/terrain/query", ctx =>
@@ -1046,20 +1046,19 @@ namespace Hrot.Editor.DebugApi
                         return Task.FromResult(Fail(400, $"penetration '{ps}' is not a number (mm RHA)."));
                     if (ctx.Query("damage") is string ds && !float.TryParse(ds, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out dmg))
                         return Task.FromResult(Fail(400, $"damage '{ds}' is not a number."));
-                    return Task.FromResult(Ok(Service().QueryTerrainFire(from, to, pen, dmg)));
+                    return RunMain(s => s.QueryTerrainFire(from, to, pen, dmg));   // ⭐ CE-5050 — on the main thread (sim side, between ticks): it reads the world
                 }
-                return Task.FromResult(Ok(Service().QueryTerrain(from, to)));
+                return RunMain(s => s.QueryTerrain(from, to));
             }));
 
-            _routes.Add(new("GET", "/doors", _ => Task.FromResult(Ok(Service().GetDoors()))));
+            _routes.Add(new("GET", "/doors", _ => RunMain(s => s.GetDoors())));   // ⭐ CE-5050 — on the main thread (sim side, between ticks): it reads the world
 
             // ⭐ Tuning T-4 — line of sight with its evidence (docs/DESIGN_Terrain_Combat_Tuning.md §4).
             _routes.Add(new("GET", "/perception/los", ctx =>
             {
                 if (!int.TryParse(ctx.Query("observer"), out var obs) || !int.TryParse(ctx.Query("target"), out var tgt))
                     return Task.FromResult(Fail(400, "Query 'observer' and 'target' (network ids) are required."));
-                var node = Service().ExplainLos(obs, tgt);
-                return Task.FromResult(node["error"] is JsonNode err ? Fail(404, (string)err!) : Ok(node));
+                return RunMainResult(s => { var node = s.ExplainLos(obs, tgt); return node["error"] is JsonNode err ? Fail(404, (string)err!) : Ok(node); });   // ⭐ CE-5050 — on the main thread (sim side, between ticks): it reads the world
             }));
 
             // ⭐ AQ106 L (R-3050) — hearing with its evidence: every sound near a listener, heard or why not, and the way it took.
@@ -1069,8 +1068,7 @@ namespace Hrot.Editor.DebugApi
                     return Task.FromResult(Fail(400, "Query 'listener' (a network id) is required."));
                 double seconds = double.TryParse(ctx.Query("seconds"), System.Globalization.NumberStyles.Float,
                     System.Globalization.CultureInfo.InvariantCulture, out var sec) && sec > 0 ? sec : 10d;
-                var node = Service().ExplainHearing(who, seconds);
-                return Task.FromResult(node["error"] is JsonNode err ? Fail(404, (string)err!) : Ok(node));
+                return RunMainResult(s => { var node = s.ExplainHearing(who, seconds); return node["error"] is JsonNode err ? Fail(404, (string)err!) : Ok(node); });   // ⭐ CE-5050 — on the main thread (sim side, between ticks): it reads the world
             }));
 
             // ⭐ Tuning T-4 — the shot records the fire chain writes (docs/DESIGN_Terrain_Combat_Tuning.md §4).
@@ -1079,19 +1077,20 @@ namespace Hrot.Editor.DebugApi
                 int last = int.TryParse(ctx.Query("last"), out var l) && l > 0 ? l : 20;
                 int? shooter = int.TryParse(ctx.Query("shooter"), out var sh) ? sh : null;
                 int? target = int.TryParse(ctx.Query("target"), out var tg) ? tg : null;
-                return Task.FromResult(Ok(Service().GetShots(last, shooter, target)));
+                // ⭐⭐ CE-5050 — on the main thread (sim side, between ticks). 📐 It ran on the HTTP thread and read the world while the tick ran: a split
+                //   cluster's verify poll of this route (≈4 Hz) killed SimHost in QueryCandidateIndex.Build in 5 of 8 runs
+                return RunMain(s => s.GetShots(last, shooter, target));
             }));
 
             // ⭐ CE-1032 (W-10) — the warhead bursts the area effect assessed (docs/DESIGN_Building_Interiors.md §3k).
             _routes.Add(new("GET", "/combat/detonations", ctx =>
             {
                 int last = int.TryParse(ctx.Query("last"), out var l) && l > 0 ? l : 10;
-                return Task.FromResult(Ok(Service().GetDetonations(last)));
+                return RunMain(s => s.GetDetonations(last));   // ⭐ CE-5050 — on the main thread (sim side, between ticks): it reads the world
             }));
 
             // Group N — world/coordinate info
-            _routes.Add(new("GET", "/world/info", _ =>
-                Task.FromResult(Ok(Service().GetWorldInfo()))));
+            _routes.Add(new("GET", "/world/info", _ => RunMain(s => s.GetWorldInfo())));   // ⭐ CE-5050 — on the main thread (sim side, between ticks): it reads the world
 
             _routes.Add(new("POST", "/world/geo-to-local", ctx =>
             {
