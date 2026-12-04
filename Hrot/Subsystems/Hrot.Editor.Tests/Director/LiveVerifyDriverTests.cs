@@ -49,6 +49,11 @@ public sealed class LiveVerifyDriverTests
             var pr = new List<string>();   // a value that holds ONLY inside its window: 40 between 0.4 and 1.2 s, back to 100 afterwards
             return (ChecksJson.Parse((JsonObject)JsonNode.Parse("""{"runFor":2,"expect":[{"name":"held mid-run","on":"field","who":"A","path":"Health.Current","op":"==","value":40,"after":0.4,"before":1.2}]}""")!, name, pr), pr);
         }
+        if (name == "paused")
+        {
+            var pr = new List<string>();   // ⭐ CE-3536 — a do: pause and a row judged on its 2nd paused frame: 40 holds only while the cluster's clock really stands
+            return (ChecksJson.Parse((JsonObject)JsonNode.Parse("""{"runFor":2,"do":[{"name":"paused","at":0.5,"pause":{"frames":6}}],"expect":[{"name":"held on paused frame 2","atPausedFrame":2,"on":"field","who":"A","path":"Health.Current","op":"==","value":40}]}""")!, name, pr), pr);
+        }
         if (name != "demo") return (null, new[] { $"no checks.json for '{name}'" });
         var problems = new List<string>();
         var c = ChecksJson.Parse((JsonObject)JsonNode.Parse("""{"runFor":2,"expect":[{"name":"a round","on":"shot","n":1}]}""")!, name, problems);
@@ -162,5 +167,58 @@ public sealed class LiveVerifyDriverTests
         clock = 2; d.Tick();      // runFor reached
         Assert.Equal("done", d.Status()["state"]!.ToString());
         Assert.True(f.On(id));    // put back
+    }
+
+    /// <summary>
+    /// ⭐ CE-3536 (DESIGN_Scenario_Regression §11.6) — a <c>do: pause</c> on a live node PAUSES THE CLUSTER: the driver asks once, counts paused frames only once the sim time
+    /// has stood <see cref="LiveVerifyDriver.StandingFrames"/> frames (the pause lands on the barrier a few frames late), spends them, and resumes the pause it made. The fake
+    /// cluster lands the pause 2 frames after the ask; the value is 40 only while the clock really stands. 🔴 Red-proof (compile): <c>HoldThePause</c> not called ⇒ nobody
+    /// asks to pause, the frames count at once while the clock runs (100) and the paused frames are never spent ⇒ red (no pause asked; the row fails).
+    /// </summary>
+    [Fact]
+    public void ADoPause_PausesTheCluster_JudgesItsFramesWhileTheClockStands_AndResumes()
+    {
+        var w = new World(); double clock = 10; bool asked = false, paused = false; int lag = 0, pauses = 0, resumes = 0;
+        var d = new LiveVerifyDriver(w, () => clock, Load)
+        {
+            ClockPaused = () => asked, PauseClock = () => { asked = true; lag = 2; pauses++; }, ResumeClock = () => { asked = paused = false; resumes++; },
+        };
+        Assert.Null(d.Start("paused"));
+        for (int frame = 0; frame < 400 && d.Running; frame++)
+        {
+            if (asked && !paused && --lag < 0) paused = true;   // the pause lands on the cluster's barrier, 2 frames after the ask
+            if (!paused) clock += 1.0 / 60;
+            w.Level = paused ? 40 : 100;
+            d.Tick();
+        }
+        var s = d.Status();
+        Assert.Equal("done", s["state"]!.ToString());
+        Assert.Equal(1, pauses);
+        Assert.Equal(1, resumes);   // the pause it made, resumed once its frames were spent
+        Assert.False(asked);
+        var verdict = Assert.Single(((JsonArray)s["verdicts"]!).OfType<JsonObject>(), v => v["name"]!.ToString() == "held on paused frame 2");
+        Assert.True((bool)verdict["ok"]!, s.ToJsonString());
+    }
+
+    /// <summary>⭐ CE-3536 — a cluster ALREADY paused (by a user) is not paused again and is not resumed by the run: a user's pause outlives the run's.</summary>
+    [Fact]
+    public void ADoPause_OnAClusterAlreadyPaused_LeavesTheUsersPause()
+    {
+        var w = new World(); double clock = 10; bool userPaused = false; int pauses = 0, resumes = 0;
+        var d = new LiveVerifyDriver(w, () => clock, Load)
+        {
+            ClockPaused = () => userPaused, PauseClock = () => pauses++, ResumeClock = () => resumes++,
+        };
+        Assert.Null(d.Start("paused"));
+        for (int frame = 0; frame < 400 && d.Running; frame++)
+        {
+            if (clock >= 10.4) userPaused = true;   // the user paused just before the run's pause is due; nothing resumes it
+            if (!userPaused) clock += 1.0 / 60;
+            w.Level = userPaused ? 40 : 100;
+            d.Tick();
+            if (frame == 200) { Assert.Equal(0, pauses); Assert.Equal(0, resumes); break; }
+        }
+        Assert.Equal(0, pauses);
+        Assert.Equal(0, resumes);
     }
 }

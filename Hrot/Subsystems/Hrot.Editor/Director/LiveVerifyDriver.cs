@@ -47,7 +47,12 @@ namespace Hrot.Editor.Director
             Func<bool>? inReview = null, Func<int, Hrot.UI.Common.Panels.IDebriefController?>? debriefOf = null, Func<Hrot.Training.Hosting.TrainingHost?>? trainingHost = null, Func<int, IVerifyWorld?>? combatSourceOf = null, Func<Hrot.Common.Infrastructure.NodeFeatures?>? features = null)
         {
             var verifyWorld = new EditorVerifyWorld(world, new Hrot.UI.Common.Map3D.Director.WorldUnits(world), behaviourName, () => service, trainingSlot, resetSeats, master, inReview, debriefOf, trainingHost);
-            var driver = new LiveVerifyDriver(verifyWorld, () => service.SimTimeNow, LoadChecksFromSource) { CombatSourceOf = combatSourceOf, FeaturesOf = features };
+            var driver = new LiveVerifyDriver(verifyWorld, () => service.SimTimeNow, LoadChecksFromSource)
+            {
+                CombatSourceOf = combatSourceOf, FeaturesOf = features,
+                // ⭐ CE-3536 — a do: pause holds the CLUSTER through the node's ONE pause path (PauseTimeIntent, as ⏸ and /sim/pause; the commander's think-pause, CE-4679)
+                ClockPaused = () => service.TimePaused, PauseClock = () => service.Pause(), ResumeClock = () => service.Play(),
+            };
             service.LiveVerify = driver;
             return driver;
         }
@@ -88,6 +93,25 @@ namespace Hrot.Editor.Director
             _held = null;
         }
 
+        /// <summary>
+        /// ⭐ CE-3536 (DESIGN_Scenario_Regression §11.6) — the cluster's clock, for a checks file's <c>do: pause</c>. The editor tier holds its own step for the paused
+        /// frames; a live driver steps no clock, so it PAUSES the cluster (<see cref="PauseClock"/>) when a pause begins, counts the paused frames only once the brain's
+        /// sim time has stood for <see cref="StandingFrames"/> frames (the pause lands on the cluster's barrier, a few frames late), and resumes (<see cref="ResumeClock"/>)
+        /// when they are spent — only a pause it made itself (a user's pause outlives the run). Null ⇒ the pause holds nothing (the old behaviour, a host with no clock).
+        /// </summary>
+        public Func<bool>? ClockPaused { get; set; }
+        /// <summary>⭐ CE-3536 — asks the cluster to pause (see <see cref="ClockPaused"/>).</summary>
+        public Action? PauseClock { get; set; }
+        /// <summary>⭐ CE-3536 — asks the cluster to resume (see <see cref="ClockPaused"/>).</summary>
+        public Action? ResumeClock { get; set; }
+        /// <summary>⭐ CE-3536 — frames the sim time must stand before a requested pause counts as held (the regression tier's "its clock standing (3 frames)").</summary>
+        public const int StandingFrames = 3;
+
+        // ⭐ CE-3536 — the pause in progress: requested by this run · paused by IT (so it resumes) · held (the sim time stands) · the last sim time and how long it stood
+        private bool _pauseAsked, _pausedByUs, _pauseLanded;
+        private double _pauseSim;
+        private int _standing;
+
         public bool Running => _state == "running";
 
         /// <summary>Begins the run of <paramref name="scenario"/>'s checks at the node's sim time; null when started, else why not.</summary>
@@ -117,9 +141,16 @@ namespace Hrot.Editor.Director
             bool over;
             try
             {
-                _rel = _simTime() - _t0;
+                double sim = _simTime();
+                _rel = sim - _t0;
                 _run.ApplyDue(_rel);
+                HoldThePause(sim);
                 _run.Observe(_rel);
+                if (_pauseAsked && _pauseLanded)
+                {
+                    _run.HoldStep();   // one paused frame spent (the editor tier's HoldsStep, here after the frame's Observe as there)
+                    if (!_run.Paused) EndThePause();
+                }
                 _polls++;
                 over = _rel >= _checks.RunFor;
             }
@@ -147,7 +178,34 @@ namespace Hrot.Editor.Director
             }
             _world.EndTrainingRun();
             ReleasePauseOnEnd();
+            if (_pauseAsked) EndThePause();   // ⛔ never leave the cluster paused by a run that ended
             _run = null; _state = "done";
+        }
+
+        /// <summary>⭐ CE-3536 — a pause in progress: ask the cluster once, then mark it held once the sim time has stood <see cref="StandingFrames"/> frames.</summary>
+        private void HoldThePause(double sim)
+        {
+            if (_run is null) return;
+            if (!_run.Paused) { _run.PauseHeld = true; return; }
+            if (!_pauseAsked)
+            {
+                _pauseAsked = true; _pauseLanded = PauseClock is null; _standing = 0; _pauseSim = sim;
+                _pausedByUs = PauseClock is not null && ClockPaused?.Invoke() != true;
+                if (_pausedByUs) PauseClock!();
+            }
+            else if (!_pauseLanded)
+            {
+                if (sim == _pauseSim) { if (++_standing >= StandingFrames) _pauseLanded = true; }
+                else { _pauseSim = sim; _standing = 0; }
+            }
+            _run.PauseHeld = _pauseLanded;
+        }
+
+        /// <summary>⭐ CE-3536 — the paused frames are spent (or the run ended): resume the pause this run made, and only that one.</summary>
+        private void EndThePause()
+        {
+            if (_pausedByUs) ResumeClock?.Invoke();
+            _pauseAsked = _pausedByUs = _pauseLanded = false; _standing = 0;
         }
 
         /// <summary><c>GET /verify/live</c>: <c>{state, scenario, rel, runFor, steps, passed?, verdicts?, problems?}</c>.</summary>

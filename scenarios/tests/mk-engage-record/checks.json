@@ -1,6 +1,6 @@
 {
   "$doc": "mk-engage-record: E-1 (CE-4809) the AimedShot record for a figure; no golden.",
-  "runFor": 8.5,
+  "runFor": 9.5,
   "do": [
     {
       "name": "possessed",
@@ -12,7 +12,7 @@
     },
     {
       "name": "viewed",
-      "at": 1.0,
+      "at": "is operated+0.25",
       "view": {
         "station": 1,
         "source": "Rifle"
@@ -20,7 +20,7 @@
     },
     {
       "name": "aim head",
-      "at": 3.0,
+      "at": "is operated+2.25",
       "control": {
         "station": 1,
         "aim": [
@@ -32,7 +32,7 @@
     },
     {
       "name": "single",
-      "at": 3.2,
+      "at": "is operated+2.45",
       "control": {
         "station": 1,
         "press": "MODE"
@@ -40,7 +40,7 @@
     },
     {
       "name": "press head",
-      "at": 4.05,
+      "at": "is operated+3.3",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -48,7 +48,7 @@
     },
     {
       "name": "aim torso",
-      "at": 4.8,
+      "at": "is operated+4.05",
       "control": {
         "station": 1,
         "aim": [
@@ -60,7 +60,7 @@
     },
     {
       "name": "press torso",
-      "at": 5.25,
+      "at": "is operated+4.5",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -68,7 +68,7 @@
     },
     {
       "name": "aim beside",
-      "at": 6.0,
+      "at": "is operated+5.25",
       "control": {
         "station": 1,
         "aim": [
@@ -80,7 +80,7 @@
     },
     {
       "name": "press beside",
-      "at": 6.45,
+      "at": "is operated+5.7",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -234,5 +234,14 @@
       },
       "after": "press head"
     }
-  ]
+  ],
+  "anchors": {
+    "is operated": {
+      "on": "field",
+      "who": "Observer",
+      "path": "PossessedBy.Mode",
+      "op": "!=",
+      "value": "None"
+    }
+  }
 }
