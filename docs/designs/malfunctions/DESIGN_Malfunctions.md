@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-04 (round 4: the independent review folded — requests ride the existing EditRequests path (the RuleCommands twin); only brains and devices carry malfunctions; the reaction is judged beside the registry, not by its exit; the multi-node map §3c) · 2026-12-04 (round 3: the entity owns its malfunctions; TKB declaration) · rounds 1–2 (how a malfunction ends)
+updated: 2026-12-04 (§3c adapted to backend's split rule: the muscle never reads the registry) · 2026-12-04 (round 4: the independent review folded — requests ride the existing EditRequests path (the RuleCommands twin); only brains and devices carry malfunctions; the reaction is judged beside the registry, not by its exit; the multi-node map §3c) · 2026-12-04 (round 3: the entity owns its malfunctions; TKB declaration) · rounds 1–2 (how a malfunction ends)
 build-state: READY-TO-BUILD for MF-1, MF-2, MF-5 (round 4 + the readiness pass §8a–§8c); MF-3 / MF-4 DESIGNED in the drone design §13, READY-TO-BUILD once its DT-0 lands (ATTI + wind, the RemoteControl / DroneLink / DroneBattery topics)
 current-answer: the whole file (rounds 1–3 are superseded; they are in git: c05ec79a2c, 53d6d42c48, a2a6a89783)
 stale-below: nothing
@@ -223,7 +223,7 @@ graph TD
     TAB["the Malfunctions tab · measures · debrief"]
   end
   TAB -->|EditRequests change-request| CTRL
-  REG -->|dtMalfunctions topic| ROTOR
+  REG -.->|⛔ never — §26: the muscle gets a PHYSICAL condition| ROTOR
   REG -->|dtMalfunctions topic| TAB
   RX -->|dtMalfunctionReactions topic| TAB
   DL -->|dtDroneLink topic — ⚠ NEW, does not exist| ST
@@ -234,7 +234,7 @@ only.*
 
 | ⭐ decision | why |
 |---|---|
-| ⭐⭐ `Malfunctions` is in the BRAIN ownership group with a flat wire topic `dtMalfunctions` (eight flat rows, the `dtPartDamage` shape) | the muscle reads it for motion effects; the instructor and the measures may sit on any node. ⭐ It changes only when a row starts or ends ⇒ a few samples per run — ⛔ no per-kind "replicate only if needed" switch (a second mechanism for no measurable saving) |
+| ⭐⭐ `Malfunctions` is in the BRAIN ownership group with a flat wire topic `dtMalfunctions` (eight flat rows, the `dtPartDamage` shape) | the instructor and the measures may sit on any brain node. ⭐⭐ **The muscle NEVER reads it** (backend's marksmanship §26, 🔒 user: the muscle is "dumb"): an entity whose malfunction changes PHYSICS writes a physical condition the muscle applies (the drone: `AirframeCondition`, drone design §13.10). ⭐ It changes only when a row starts or ends ⇒ a few samples per run — ⛔ no per-kind "replicate only if needed" switch (a second mechanism for no measurable saving) |
 | ⭐ `MalfunctionReactions` the same way (`dtMalfunctionReactions`) | the measures and the debrief read it |
 | `MalfunctionControl` is `BrainLocal`, exactly as `RuleControl` (`AttributeVocabulary.cs:74`) | not replicated: a sender on another node keeps its own counter; the request travels as an `EditRequests` change-request |
 | ⭐⭐ `DroneLink` (and `DroneBattery`) get their topic — the drone design's DT-0 | 📌 `HrotOwnershipGroups.cs:135`: *"No descriptor yet"*; the station and its HUD read it |

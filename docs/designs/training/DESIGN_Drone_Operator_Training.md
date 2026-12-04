@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-04 (round 8: §13 — MF-3 / MF-4, the drone's malfunctions and their judge on malfunction round 4) · 2026-12-04 (round 7: malfunction model round 4 — requests via EditRequests, the reaction judge writes MalfunctionReactions, DroneLink / DroneBattery topics for the cluster) · 2026-12-04 (round 6: malfunction model round 3 — the drone owns its malfunctions; kinds in the TKB) · 2026-12-04 (round 5: the fault model generalised → DESIGN_Malfunctions.md) · 2026-12-04 (round 4: the independent review folded, §9 replaced, §10 the injection path) · 2026-12-04 (round 3: the build design §9) · 2026-12-04 (round 2: leans approved, mockups D1-D6)
+updated: 2026-12-04 (round 9: §13.10 adapted to backend's split rule — AirframeCondition, FlightContact, CE-2502) · 2026-12-04 (round 8: §13 — MF-3 / MF-4, the drone's malfunctions and their judge on malfunction round 4) · 2026-12-04 (round 7: malfunction model round 4 — requests via EditRequests, the reaction judge writes MalfunctionReactions, DroneLink / DroneBattery topics for the cluster) · 2026-12-04 (round 6: malfunction model round 3 — the drone owns its malfunctions; kinds in the TKB) · 2026-12-04 (round 5: the fault model generalised → DESIGN_Malfunctions.md) · 2026-12-04 (round 4: the independent review folded, §9 replaced, §10 the injection path) · 2026-12-04 (round 3: the build design §9) · 2026-12-04 (round 2: leans approved, mockups D1-D6)
 build-state: READY-TO-BUILD — round 4: §9 as reviewed (DR-0–DR-15, slices DT-0–DT-5), §10 how a malfunction is injected end to end, §12 the review folded
 current-answer: §13 for the drone's MALFUNCTIONS and their scoring (MF-3 / MF-4); ⭐ §9 the build design AS REVIEWED · ⭐ §10 the injection path · §3 levels · §6 slice 1 · §7 decisions · §8 mockups · §12 the review
 stale-below: nothing
@@ -444,7 +444,8 @@ classDiagram
   class ManualDrive { <<EXISTING, grows DT-0>> + Flags (Atti) }
   class DroneBatterySystem { <<EXISTING, grows>> drain × severity while drone.fast-drain is Active }
   class AirMotionSystem { <<EXISTING>> muscle }
-  class RotorcraftModel { <<EXISTING, grows DT-0 + MF-3>> ATTI · wind (WeatherField.WindAt) · motor failure · gust }
+  class RotorcraftModel { <<EXISTING, grows DT-0 + MF-3>> ATTI · wind (WeatherField.WindAt) · applies AirframeCondition (thrust, yaw drift, extra wind) — knows NO malfunction }
+  class AirframeCondition { <<NEW unmanaged, brain group, dtAirframeCondition — §13.10>> ThrustFactor · YawDriftDegS · GustMps (x, y) }
   class DroneStationHudGizmo { <<EXISTING, grows>> GPS line · the banner by priority · MOTOR / WIND / GPS LOST }
   class MalfunctionReaction { <<NEW generic measure, MF-4>> subject = the man ⇒ his drone }
   class MalfunctionCards { <<NEW generic debrief part, MF-4>> the first DebriefParts member }
@@ -458,7 +459,8 @@ classDiagram
   RemotePilotBehavior --> ManualDrive : Atti while GPS lost
   DroneBatterySystem ..> Malfunctions : own drone, serial
   AirMotionSystem ..> RotorcraftModel
-  RotorcraftModel ..> Malfunctions : motor failure · gust (replicated to the muscle)
+  RemotePilotBehavior --> AirframeCondition : from its motor-failure / gust rows
+  RotorcraftModel ..> AirframeCondition : replicated to the muscle
   RotorcraftModel ..> ManualDrive : Atti
   DroneStationHudGizmo ..> DroneLink
   MalfunctionReaction ..> MalfunctionReactions : declared read
@@ -508,7 +510,9 @@ graph TD
   DL -->|dtDroneLink — NEW| ST
   DB -->|dtDroneBattery — NEW| ST
   MD -->|dtManualDrive — exists| ROT
-  REG -->|dtMalfunctions — MF-1| ROT
+  PILOT --> AC["AirframeCondition"]
+  AC -->|dtAirframeCondition — NEW| ROT
+  ROT -->|dtFlightContact — NEW: airborne, touchdown| PILOT
   REG -->|dtMalfunctions · dtMalfunctionReactions| MEAS
 ```
 *What the picture shows that prose hid: today only the `ManualDrive` arrow exists. The station ↔ drone pair needs THREE new topics before any malfunction can
@@ -541,7 +545,7 @@ sequenceDiagram
 | # | decision | rests on (code) | design basis |
 |---|---|---|---|
 | MD-1 | ⭐⭐ **the drone's logic kinds and the judge are STEPS of `RemotePilot`'s tick** (`DroneMalfunctions`, `DroneReactions`, static, 0 B per frame) | the pilot already reads the received command and its own phase (`:99-137`) | malfunctions M-1 (the entity writes), M-3 |
-| MD-2 | ⭐⭐ **the physics kinds act in `RotorcraftModel` on the muscle, from the replicated `Malfunctions`** | the motion runs where `SimTransform` is owned (`AirMotionSystem.cs:33`) | malfunctions §3c |
+| MD-2 | ⭐⭐ **the physics kinds act in `RotorcraftModel` on the muscle — through a PHYSICAL condition the drone's brain writes (`AirframeCondition`), never the malfunction registry** *(⛔ SUPERSEDED: "from the replicated `Malfunctions`" — §13.10)* | the motion runs where `SimTransform` is owned (`AirMotionSystem.cs:33`) | ⭐ marksmanship §26 (🔒 user: the muscle is "dumb", training logic never leaks to it) |
 | MD-3 | ⭐ **fast drain in `DroneBatterySystem`** (its own drone, serial) | the battery's one writer (`DroneBattery.cs:262-270`) | §10.2 |
 | MD-4 | ⭐⭐ **`RemoteControl`, `DroneLink`, `DroneBattery` get topics** — in DT-0, before MF-3; `RemoteControl` joins the brain group (its writer is the station device's brain) | `HrotOwnershipGroups.cs:133-136`; RemoteControl in no group | 🔒 user: brain and muscle separated must work |
 | MD-5 | ⭐ **GPS is modelled only as lost / not lost** — `GpsSats` 0 or a fixed 12 (no constellation) | no GPS concept exists (graph: 0) | §10.2 |
@@ -562,11 +566,22 @@ sequenceDiagram
 ⚠ The scenario anchors (`linkloss`, `gpsloss`, `motor`) are the trigger that starts the malfunction; the cue spellings are proposals, fixed in MF-1's grammar
 step. ⭐ Every one also runs in the nightly CLUSTER tier.
 
+### 13.10 Adapted to backend's split rule *(marksmanship §26, `2026-12-04`, CE-3533 — 🔒 user: "SimHost is 'dumb' muscle"; training logic never on the muscle)*
+
+| ours, checked against §26 | verdict | change |
+|---|---|---|
+| the judge, the measures, the cards, the registry's writer | ✅ all on the brain already | none |
+| ⚠ the muscle read `Malfunctions` for motor failure and gust | ⛔ puts malfunction knowledge on the muscle | ⭐ the drone's pilot turns its motor-failure / gust rows into a PHYSICAL condition, `AirframeCondition {ThrustFactor, YawDriftDegS, GustMps}` (brain group, ~16 B, `dtAirframeCondition`, on change) — the `ManualDrive` shape: the brain decides, the muscle applies. ⭐ Any later cause (a hit rotor) writes the same component. `dtMalfunctions` now feeds only brain-side readers (the instructor, the measures) |
+| ⛔⛔ the brain reads `FlightState.Airborne` — the muscle's NEVER-SENT state (`HrotOwnershipGroups.cs:169-172`) | 🐞 a defect of the BUILT drone on a split (**`CE-2502`**): Land → Grounded never happens (`RemotePilotBehavior.cs:255`), the battery's airborne gate is stale, and the judge could not see a touchdown | ⭐ the muscle REPORTS the physical fact: `FlightContact {Airborne, TouchdownAt, TouchdownSpeedMps}` (muscle group, `dtFlightContact`, on change — the `dtTargetMechanism` 250 shape); the pilot, the battery and the judge read it, never `FlightState` |
+| descriptor ordinals | 254 / 255 are RETIRED and never reused (§26 D-5) | ⭐ our new topics are 256+: `dtRemoteControl`, `dtDroneLink`, `dtDroneBattery`, `dtAirframeCondition`, `dtFlightContact`, `dtMalfunctions`, `dtMalfunctionReactions` — re-measured free on every lane at build time |
+
+⭐ All in DT-0 except `AirframeCondition` (MF-3). ⭐ DT-0's split rail adds: the drone lands on the muscle ⇒ the brain's pilot reaches Grounded and the battery stops.
+
 ### 13.9 Dependencies
 
 | | |
 |---|---|
 | MF-3 needs | MF-1 (the registry, requests, `dtMalfunctions`) · ⭐ DT-0 (ATTI, wind, the three topics) |
-| ⚠ descriptor ordinals | measured after merging backend `2c6715fc5b`: `dtCourseDefinition 254` / `dtCourseProgress 255` are the last used ⇒ the five topics here (`dtRemoteControl`, `dtDroneLink`, `dtDroneBattery`, `dtMalfunctions`, `dtMalfunctionReactions`) are the FIRST past 255. `EDescriptorType` is an `int` and the translators carry a `long` ordinal; grep found no 256 cap — ⭐ DT-0's first rail pins one ordinal ≥ 256 end to end (egress → ingress on a split) before the rest are added, and the numbers are re-measured free on every lane at build time (the ordinals comment's own rule) |
+| ⚠ descriptor ordinals | measured after merging backend `2c6715fc5b`: `dtCourseDefinition 254` / `dtCourseProgress 255` are the last used (⭐ since RETIRED, never reused — §13.10) ⇒ the topics here (`dtRemoteControl`, `dtDroneLink`, `dtDroneBattery`, `dtMalfunctions`, `dtMalfunctionReactions`) are the FIRST past 255. `EDescriptorType` is an `int` and the translators carry a `long` ordinal; grep found no 256 cap — ⭐ DT-0's first rail pins one ordinal ≥ 256 end to end (egress → ingress on a split) before the rest are added, and the numbers are re-measured free on every lane at build time (the ordinals comment's own rule) |
 | MF-4 needs | MF-3 · `DebriefParts` starts here (T-53) |
 | DT-5 (the drone debrief) needs | MF-4's `MalfunctionCards` · the flight map's track source (⏳ `PositionTrack` lives in the replay browser; whether the training station reaches it is measured in DT-5) |
