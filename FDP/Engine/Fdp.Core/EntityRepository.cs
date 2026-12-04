@@ -259,17 +259,21 @@ namespace Fdp.Core
                 //   (two builds clearing each other's counts ⇒ IndexOutOfRangeException in Build, the process dead). Another thread walks every
                 //   entity instead; it may still READ an index the owner built fresh in this scope (CE-3427 N-1's parallel scan, after PrepareQueryIndex).
                 if (Environment.CurrentManagedThreadId != _queryIndexThread) return false;
-                if (!index.Build(this))
-                {
-                    long n = Interlocked.Increment(ref _candidateBuildsAborted);
-                    if (n <= 5 || (n & (n - 1)) == 0)   // the first five, then at powers of two: loud, never a flood
-                        Logging.FdpLog<EntityRepository>.Warn("[CE-5050] the query-candidate index was abandoned mid-build ({0} so far): a component mask changed while it was built — another thread wrote this repository during the scan. The queries walk every entity instead.", n);
-                    return false;
-                }
+                if (!index.Build(this)) { ReportAbortedBuild(); return false; }
                 _candidatesBuiltInScope = true;
             }
             else if (Environment.CurrentManagedThreadId != _queryIndexThread && !_candidatesBuiltInScope) return false;   // ⭐ CE-5050 — fresh, but not this scope's: the owner may rebuild it
             return index.Rarest(include, out entities, out from, out count);
+        }
+
+        /// <summary>⭐ CE-5050 — counts an abandoned build and warns (the first five, then at powers of two: loud, never a flood). Its own non-inlined method: the
+        /// cold, logging path stays out of the hot <see cref="TryQueryCandidates"/>.</summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private void ReportAbortedBuild()
+        {
+            long n = Interlocked.Increment(ref _candidateBuildsAborted);
+            if (n <= 5 || (n & (n - 1)) == 0)
+                Logging.FdpLog<EntityRepository>.Warn("[CE-5050] the query-candidate index was abandoned mid-build ({0} so far): a component mask changed while it was built — another thread wrote this repository during the scan. The queries walk every entity instead.", n);
         }
 
         /// <summary>
