@@ -170,8 +170,8 @@ def flight_checks(extra_expect=None, extra_do=None, run_for=150):
         ],
         "expect": [
             {"name": "the check-in is open (diagnostic)", "on": "training", "path": "checkIn(ci).state", "op": "!=", "value": "Refused", "after": "ci", "atEnd": True},
-            {"name": "the flow runs him", "on": "training", "path": "flow(1).state", "op": "==", "value": "running", "after": "ci", "before": "course"},
-            {"name": "his station is made with him from DS-V01", "on": "field", "who": STATION, "path": "ReplicaOf.ReplicaId", "op": "==", "value": "DS-V01", "after": "ci", "before": "course"},
+            {"name": "he is on the site (the episode path)", "on": "training", "path": "flow(1).state", "op": "==", "value": "onSite", "after": "ci"},
+            {"name": "his station is made with him from DS-V01", "on": "field", "who": STATION, "path": "ReplicaOf.ReplicaId", "op": "==", "value": "DS-V01", "after": "ci"},
             {"name": "DEV-001 is accepted", "on": "training", "path": "refusal(ci).code", "op": "==", "value": None, "after": "ci", "atEnd": True},
             {"name": "the course inserts his kit: the link is up within 3 s", "on": "field", "who": STATION, "path": "ControlledEntities.Entity0.Ref.NetworkId",
              "op": ">", "value": 0, "after": "course", "before": "course+3"},

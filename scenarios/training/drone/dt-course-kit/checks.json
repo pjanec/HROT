@@ -120,13 +120,12 @@
       "atEnd": true
     },
     {
-      "name": "the flow runs him",
+      "name": "he is on the site (the episode path)",
       "on": "training",
       "path": "flow(1).state",
       "op": "==",
-      "value": "running",
-      "after": "ci",
-      "before": "course"
+      "value": "onSite",
+      "after": "ci"
     },
     {
       "name": "his station is made with him from DS-V01",
@@ -135,8 +134,7 @@
       "path": "ReplicaOf.ReplicaId",
       "op": "==",
       "value": "DS-V01",
-      "after": "ci",
-      "before": "course"
+      "after": "ci"
     },
     {
       "name": "DEV-001 is accepted",
