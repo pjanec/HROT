@@ -577,6 +577,8 @@ step. ⭐ Every one also runs in the nightly CLUSTER tier.
 
 ⭐ All in DT-0 except `AirframeCondition` (MF-3). ⭐ DT-0's split rail adds: the drone lands on the muscle ⇒ the brain's pilot reaches Grounded and the battery stops.
 
+⭐ **Tracked (`2026-12-04`):** DT-0a `CE-2508` · DT-0b `CE-2502` · MF-3 `CE-2509` · MF-4 `CE-2510` (the generic MF-1/2/5: `CE-2503`…`CE-2507`, malfunctions §8d). ⚠ DT-1…DT-5 (variant draw, OSD, hardware, debrief) are NOT yet reconciled to malfunction round 4 — their rows wait for that pass.
+
 ### 13.9 Dependencies
 
 | | |
