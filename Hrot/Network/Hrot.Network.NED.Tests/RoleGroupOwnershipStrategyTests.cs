@@ -60,6 +60,8 @@ public sealed class RoleGroupOwnershipStrategyTests
         D(EDescriptorType.dtUnitHoldings),    // ⭐ CE-8001 — its holdings
         D(EDescriptorType.dtAirCombatSteer),    // ⭐ CE-10000 (AC-2) — a fighter's order (its brain)
         D(EDescriptorType.dtAirArena),
+        // ⭐ pinned by behaviors at CE-2505 (cross-lane: this rail had gone stale — production grants these to the brain, measured 2026-12-04):
+        D(EDescriptorType.dtFireState), D(EDescriptorType.dtVehicleOpenings), D(EDescriptorType.dtVehicleLights), D(EDescriptorType.dtBridgeCarried), D(EDescriptorType.dtFireControl),
         D(EDescriptorType.dtRemoteControl),     // ⭐ CE-2502 (256) — a ground station's command (its brain)
         D(EDescriptorType.dtDroneLink),         // ⭐ CE-2502 (257) — a drone's link + telemetry
         D(EDescriptorType.dtDroneBattery),      // ⭐ CE-2502 (258) — a drone's battery
@@ -74,6 +76,8 @@ public sealed class RoleGroupOwnershipStrategyTests
         D(EDescriptorType.dtSpawnLevel),   // ⭐ CE-3271 (Q94 D) — the birth level travels with the position
         D(EDescriptorType.dtUnderFire),    // ⭐ CE-1223 — when a man was last under fire, stamped on the Muscle
         D(EDescriptorType.dtFighterPilotState),
+        // ⭐ pinned by behaviors at CE-2505 (cross-lane, the rail was stale — production grants these to the muscle, measured 2026-12-04):
+        D(EDescriptorType.dtHeatSource), D(EDescriptorType.dtGuidedFlight), D(EDescriptorType.dtTargetMechanism),
         D(EDescriptorType.dtFlightState) };   // ⭐ CE-2502 (259) — a flyer's Airborne flag (the muscle)   // ⭐ CE-10000 (AC-2) — a fighter's report, from its motion node
     private static readonly long[] Perception = { D(EDescriptorType.dtEqsResult) };
 
