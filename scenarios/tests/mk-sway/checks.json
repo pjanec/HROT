@@ -1,6 +1,6 @@
 {
   "$doc": "docs/designs/training/DESIGN_Marksmanship_Training.md section 14 - mk-sway (B-1, CE-4801).",
-  "runFor": 17,
+  "runFor": 18,
   "golden": {
     "every": 2
   },
@@ -15,7 +15,7 @@
     },
     {
       "name": "viewed",
-      "at": 1.0,
+      "at": "is operated+0.25",
       "view": {
         "station": 1,
         "source": "Rifle"
@@ -23,7 +23,7 @@
     },
     {
       "name": "phase 1",
-      "at": 1.5,
+      "at": "is operated+0.75",
       "control": {
         "station": 1,
         "aim": {
@@ -42,7 +42,7 @@
     },
     {
       "name": "single",
-      "at": 3.0,
+      "at": "is operated+2.25",
       "control": {
         "station": 1,
         "press": "MODE"
@@ -50,7 +50,7 @@
     },
     {
       "name": "p1 shot 1",
-      "at": 4.0,
+      "at": "is operated+3.25",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -58,7 +58,7 @@
     },
     {
       "name": "p1 shot 2",
-      "at": 4.5,
+      "at": "is operated+3.75",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -66,7 +66,7 @@
     },
     {
       "name": "p1 shot 3",
-      "at": 5.0,
+      "at": "is operated+4.25",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -74,7 +74,7 @@
     },
     {
       "name": "p1 shot 4",
-      "at": 5.5,
+      "at": "is operated+4.75",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -82,7 +82,7 @@
     },
     {
       "name": "p1 shot 5",
-      "at": 6.0,
+      "at": "is operated+5.25",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -90,7 +90,7 @@
     },
     {
       "name": "phase 2",
-      "at": 7.0,
+      "at": "is operated+6.25",
       "control": {
         "station": 1,
         "aim": {
@@ -108,7 +108,7 @@
     },
     {
       "name": "p2 shot 1",
-      "at": 7.5,
+      "at": "is operated+6.75",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -116,7 +116,7 @@
     },
     {
       "name": "p2 up",
-      "at": 8.0,
+      "at": "is operated+7.25",
       "control": {
         "station": 1,
         "aim": {
@@ -134,7 +134,7 @@
     },
     {
       "name": "p2 shot 2",
-      "at": 8.5,
+      "at": "is operated+7.75",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -142,7 +142,7 @@
     },
     {
       "name": "p2 left down",
-      "at": 9.0,
+      "at": "is operated+8.25",
       "control": {
         "station": 1,
         "aim": {
@@ -160,7 +160,7 @@
     },
     {
       "name": "p2 shot 3",
-      "at": 9.5,
+      "at": "is operated+8.75",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -168,7 +168,7 @@
     },
     {
       "name": "phase 3",
-      "at": 11.0,
+      "at": "is operated+10.25",
       "control": {
         "station": 1,
         "aim": {
@@ -191,7 +191,7 @@
     },
     {
       "name": "p3 shot 1",
-      "at": 12.0,
+      "at": "is operated+11.25",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -199,7 +199,7 @@
     },
     {
       "name": "p3 shot 2",
-      "at": 12.45,
+      "at": "is operated+11.7",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -207,7 +207,7 @@
     },
     {
       "name": "p3 shot 3",
-      "at": 12.9,
+      "at": "is operated+12.15",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -215,7 +215,7 @@
     },
     {
       "name": "p3 shot 4",
-      "at": 13.35,
+      "at": "is operated+12.6",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -223,7 +223,7 @@
     },
     {
       "name": "p3 shot 5",
-      "at": 13.8,
+      "at": "is operated+13.05",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -231,7 +231,7 @@
     },
     {
       "name": "done",
-      "at": 15.0,
+      "at": "is operated+14.25",
       "control": {
         "station": 1,
         "aim": {
@@ -636,5 +636,14 @@
       "after": "phase 3",
       "before": "done"
     }
-  ]
+  ],
+  "anchors": {
+    "is operated": {
+      "on": "field",
+      "who": "Observer",
+      "path": "PossessedBy.Mode",
+      "op": "!=",
+      "value": "None"
+    }
+  }
 }

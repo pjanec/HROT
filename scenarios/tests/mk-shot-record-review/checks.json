@@ -1,6 +1,6 @@
 {
   "$doc": "docs/designs/training/DESIGN_Marksmanship_Training.md section 16 - mk-shot-record-review (B-3, CE-4799).",
-  "runFor": 13.8,
+  "runFor": 14.8,
   "do": [
     {
       "name": "possessed",
@@ -12,7 +12,7 @@
     },
     {
       "name": "viewed",
-      "at": 1.0,
+      "at": "is operated+0.25",
       "view": {
         "station": 1,
         "source": "Rifle"
@@ -20,7 +20,7 @@
     },
     {
       "name": "aim 1",
-      "at": 3.0,
+      "at": "is operated+2.25",
       "control": {
         "station": 1,
         "aim": [
@@ -32,7 +32,7 @@
     },
     {
       "name": "single",
-      "at": 3.2,
+      "at": "is operated+2.45",
       "control": {
         "station": 1,
         "press": "MODE"
@@ -40,7 +40,7 @@
     },
     {
       "name": "press 1",
-      "at": 4.05,
+      "at": "is operated+3.3",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -48,7 +48,7 @@
     },
     {
       "name": "aim 2",
-      "at": 4.8,
+      "at": "is operated+4.05",
       "control": {
         "station": 1,
         "aim": [
@@ -60,7 +60,7 @@
     },
     {
       "name": "press 2",
-      "at": 5.25,
+      "at": "is operated+4.5",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -68,7 +68,7 @@
     },
     {
       "name": "aim 3",
-      "at": 6.0,
+      "at": "is operated+5.25",
       "control": {
         "station": 1,
         "aim": [
@@ -80,7 +80,7 @@
     },
     {
       "name": "press 3",
-      "at": 6.45,
+      "at": "is operated+5.7",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -88,7 +88,7 @@
     },
     {
       "name": "aim 4",
-      "at": 7.2,
+      "at": "is operated+6.45",
       "control": {
         "station": 1,
         "aim": [
@@ -100,7 +100,7 @@
     },
     {
       "name": "press 4",
-      "at": 7.65,
+      "at": "is operated+6.9",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -108,7 +108,7 @@
     },
     {
       "name": "aim 5",
-      "at": 8.4,
+      "at": "is operated+7.65",
       "control": {
         "station": 1,
         "aim": [
@@ -120,7 +120,7 @@
     },
     {
       "name": "press 5",
-      "at": 8.85,
+      "at": "is operated+8.1",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -128,7 +128,7 @@
     },
     {
       "name": "aim 6",
-      "at": 9.6,
+      "at": "is operated+8.85",
       "control": {
         "station": 1,
         "aim": [
@@ -140,7 +140,7 @@
     },
     {
       "name": "press 6",
-      "at": 10.05,
+      "at": "is operated+9.3",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -585,5 +585,14 @@
   "live": true,
   "review": {
     "at": 12.3
+  },
+  "anchors": {
+    "is operated": {
+      "on": "field",
+      "who": "Observer",
+      "path": "PossessedBy.Mode",
+      "op": "!=",
+      "value": "None"
+    }
   }
 }
