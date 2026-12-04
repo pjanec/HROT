@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-01 (third session: RW-S1 … S4 BUILT)
+updated: 2026-12-04 (C-1 / C-2 done: courses on the split, CE-3533 training logic on the brain)
 current-answer: §1 (where it stands) → §2 (the next steps, in order). §3–§5 are the reference you build with.
 stale-below: nothing
 related-designs:
@@ -14,6 +14,14 @@ related-designs:
 
 > **RELEARN** first (CLAUDE.md RULE ZERO): `RULINGS.md`, `python3 scripts/design-digest.py`, `python3 scripts/rulings-check.py`.
 > Lane `backend`, branch **`backend`**. Never push to `coordinator`.
+
+## 0. Latest *(`2026-12-04`)* — the [courses-on-the-split handoff](batches/HANDOFF_Coordinator_To_Backend_Courses_On_The_Split.md) is DONE
+
+| | |
+|---|---|
+| C-1 (CE-3526) | ✅ the four courses pass on the CGF + SimHost split and in the editor, at `9333b6e792` — via CE-3533 (training logic moved to the brain, marksmanship §26) and CE-3529 (reliable-init status) |
+| C-2 (CE-5050) | ✅ the debug-API read race fixed (`e74e4057ae`, `7094aa5561`, `64a9785703`) |
+| open, this lane | CE-3534 (the marksmanship scenario generator is behind its output) · CE-3535 (`UrbanCombatCatalogRails` 6 red, pre-existing) · §26 ⚠ unmeasured: the Player node's readers of `AimedShot` / `EngagementFigure` |
 
 ## 1. Where it stands *(`2026-12-01`, third session — user: "ok go to the RW-*", then "use the warm sonnet agent where suitable")*
 
