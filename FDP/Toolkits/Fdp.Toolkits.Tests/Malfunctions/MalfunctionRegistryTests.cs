@@ -156,6 +156,34 @@ namespace Fdp.Toolkit.Malfunctions.Tests
             Assert.Equal(1, r.W.GetComponentRO<MalfunctionControl>(u).Done);
         }
 
+        /// <summary>⑦ the forwarding rail (the silent-default rule): every field a request writes arrives EQUAL in the committed ring entry — no attribute is dropped on the way.</summary>
+        [Fact]
+        public void CE2503_EveryRequestFieldWritten_ArrivesEqualInTheRing()
+        {
+            using var r = new Rig();
+            var u = r.Unit();
+            r.Frame(0.1f);
+            MalfunctionCommands.Start(r.W, u, KindB, severity: 0.25f, durationSeconds: 7.5f, expected: MalfunctionExit.Isolated, withinSeconds: 12.5f, source: MalfunctionSource.Instructor);
+            MalfunctionCommands.End(r.W, u, rowId: 3, kind: KindA, source: MalfunctionSource.Api);
+            var c = r.W.GetComponentRO<MalfunctionControl>(u);
+            Assert.Equal(2, c.Seq);
+            var start = c.Ring[1 % MalfunctionControl.RingSize];
+            Assert.Equal(1, start.Seq);
+            Assert.Equal(MalfunctionOp.Start, start.Op);
+            Assert.Equal(MalfunctionKinds.HashOf(KindB), start.Kind);
+            Assert.Equal(0.25f, start.Severity);
+            Assert.Equal(7.5f, start.DurationSeconds);
+            Assert.Equal(MalfunctionExit.Isolated, start.Expected);
+            Assert.Equal(12.5f, start.WithinSeconds);
+            Assert.Equal(MalfunctionSource.Instructor, start.Source);
+            var end = c.Ring[2 % MalfunctionControl.RingSize];
+            Assert.Equal(2, end.Seq);
+            Assert.Equal(MalfunctionOp.End, end.Op);
+            Assert.Equal((ushort)3, end.RowId);
+            Assert.Equal(MalfunctionKinds.HashOf(KindA), end.Kind);
+            Assert.Equal(MalfunctionSource.Api, end.Source);
+        }
+
         [Fact]
         public void CE2503_TwoRequestsInOneFrame_AreBothHandled_InOrder_AndAFifthWaitingOneIsRefusedAtOnce()
         {

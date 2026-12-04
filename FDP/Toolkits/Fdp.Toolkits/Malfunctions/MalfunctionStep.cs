@@ -227,7 +227,7 @@ namespace Fdp.Toolkit.Malfunctions
             r.State = MalfunctionState.Ended;
             r.EndedBy = how;
             r.EndedAt = now;
-            r.Mistakes = mistakes;
+            r.Mistakes = (byte)Math.Min(byte.MaxValue, r.Mistakes + mistakes);   // the drill's mistakes so far are kept; the ending adds its own
         }
     }
 

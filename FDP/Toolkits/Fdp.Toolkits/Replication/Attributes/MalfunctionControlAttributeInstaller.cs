@@ -27,14 +27,13 @@ public sealed class MalfunctionControlAttributeInstaller : IBinaryAttributeInsta
         builder.RegisterHandler<MalfunctionControl>(AttributeIds.MalfunctionSeq, (ctx, r) =>
         {
             int seq = MalfunctionCommands.Commit(ref ctx.PatchContext.GetUnmanagedComponent<MalfunctionControl>());
-            if (ctx.Repo is not { } repo || ctx.RequestId == System.Guid.Empty) return;
             if (seq == 0)
             {
-                // a full ring: answered at once — never silently dropped
-                EditOutcomes.Report(repo, ctx.RequestId, NetworkIdResolver.RuntimeNetworkIdOf(repo, ctx.Entity), EditStatus.Refused,
-                    MalfunctionStep.Reason(MalfunctionStep.RefusedBusy, 0), EditOutcomes.LocalNodeOf(repo, ctx.Entity) is var n and >= 0 ? n : null);
+                // a full ring: answered at once by the route's own report — never silently dropped
+                ctx.Refusal = MalfunctionStep.Reason(MalfunctionStep.RefusedBusy, 0);
                 return;
             }
+            if (ctx.Repo is not { } repo || ctx.RequestId == System.Guid.Empty) return;
             MalfunctionRequestIds.Set(repo, ctx.Entity, seq, ctx.RequestId);
             ctx.Deferred = true;
         });

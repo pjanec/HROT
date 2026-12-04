@@ -240,7 +240,8 @@ namespace Hrot.Map.Common.Systems
                 }
                 if (req.WantOutcome)   // ⭐ CE-2380 part 2: a deferred handler (a rule's edit / control) → Pending, its judge answers the verdict
                 {
-                    if (binaryCtx.Deferred) ReportOutcome(repo, entity, req, EditStatus.Pending, "taken by the owner; its verdict follows");
+                    if (binaryCtx.Refusal is { } refusal) ReportOutcome(repo, entity, req, EditStatus.Refused, refusal);   // ⭐ CE-2503 — a handler refused it on the owner
+                    else if (binaryCtx.Deferred) ReportOutcome(repo, entity, req, EditStatus.Pending, "taken by the owner; its verdict follows");
                     else ReportOutcome(repo, entity, req, EditStatus.Applied, "applied");
                 }
                 return;
