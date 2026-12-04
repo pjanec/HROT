@@ -165,7 +165,7 @@ def flight_checks(extra_expect=None, extra_do=None, run_for=150):
             press("powered", "viewed+0.5", "POWER"),
             press("armed", "is linked+0.25", "ARM"),
             press("takeoff", "is armed+0.25", "TAKEOFF"),
-            # the route: north 60 m (right stick forward), then east 40 m (right stick right), then land on — the course's own geometry
+            # the route: north 200 m (right stick forward), then east 140 m (right stick right), then land — the course's own geometry
             {"name": "north", "at": "is hovering+1", "control": {"station": 1, "axis": {"3": 0.5}, "for": 14}},
             {"name": "east", "at": "north+15", "control": {"station": 1, "axis": {"2": 0.5}, "for": 10}},
             press("land", "east+11", "LAND"),
