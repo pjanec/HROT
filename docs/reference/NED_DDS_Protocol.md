@@ -447,6 +447,9 @@ are in §Concepts 8 and 9; "Keyed" names the key *concept* only. Roots scanned: 
 | `Hrot.NED.Descriptors.EntityFlightState` | descriptor | yes: entity id | S | Hrot.Network.NED | A flyer's Airborne flag ONLY (CE-2502) - Muscle group, the motion model writes it; every other node's copy takes the flag (the rest of FlightState is never sent) |
 | `Hrot.NED.Descriptors.EntityMalfunctions` | descriptor | yes: entity id | S | Hrot.Network.NED | An entity's malfunction REGISTRY (CE-2505, DESIGN_Malfunctions §3c): next row id, count, eight flat `DdsMalfunctionRow` rows (kind hash, request seq, row id, state, ended by, source, expected, mistakes, severity, within, started / ends / ended at) - Brain group, its own MalfunctionStep writes it; the instructor's tab and the measures read it. ⛔ never read by the muscle (marksmanship §26). On change |
 | `Hrot.NED.Descriptors.EntityAirframeCondition` | descriptor | yes: entity id | S | Hrot.Network.NED | An aircraft's physical condition (CE-2509): thrust factor, yaw drift, gust - Brain group, the drone's pilot writes it from its motor-failure / gust rows; the muscle's motion model applies it (it never reads the malfunction registry) |
+| `Hrot.NED.Descriptors.EntityLaserPointing` | descriptor | yes: entity id | S | Hrot.Network.NED | A device's laser as its logic points it (CE-3538, devices LS-14): on, band, power, direction (device frame), request seq, pulse code - Brain group, the device's own logic writes it; the muscle traces the beam from it (LaserSpotSystem). Whole component, on change. Ordinal 264 |
+| `Hrot.NED.Descriptors.EntityDevicePose` | descriptor | yes: entity id | S | Hrot.Network.NED | Where a device points relative to its mount (CE-3538, D-48): orientation, offset, optic field of view - Brain group, the device writes it from its operator's look; the muscle's beam leaves along it. Whole component, on change. Ordinal 265 |
+| `Hrot.NED.Descriptors.EntityLaserSpot` | descriptor | yes: entity id | S | Hrot.Network.NED | Where a device's laser lands (CE-3538, LS-14): up to 4 points (point, range, strength, the body hit as its network id, part), the request seq it answers, preview - Muscle group (applied to a device by its descriptor, R7-8), written ON THE DEVICE by LaserSpotSystem; the device's brain reads its range. Whole component, on change. Ordinal 266 |
 | `Hrot.NED.Descriptors.EntityBridgeCarried` | descriptor | yes: entity id | S | Hrot.Network.NED | A bridge engineer's span and its lay / recover order (CE-4693 BL-S3, `dtBridgeCarried` 247) - Brain group, its brain writes it; the mover reads the order. *(Row added by behaviors at CE-2505: the reflection rail found it undocumented.)* |
 | `Hrot.NED.Descriptors.EntityTargetSchedule` | descriptor | yes: entity id | S | Hrot.Network.NED | A pop-up target's AUTHORED schedule (CE-3525, marksmanship §25 BR-6, `dtTargetSchedule` 253) - scenario data the brain loads, owned by the creator; the muscle adds the running TargetMechanism from it once. *(Row added by behaviors at CE-2505.)* |
 | `Hrot.NED.Descriptors.EntityUnderFireKnowledge` | descriptor | yes: entity id | S | Hrot.Network.NED | A side's knowledge of ONE place under fire (CE-2468, DESIGN_Minefields §9b, `dtUnderFireKnowledge` 210): the shared place-knowledge header + cause, the frozen point, the range, the enemy strength. Fixed size. *(Row added by behaviors at CE-2505.)* |
@@ -742,6 +745,9 @@ or its number differs.
 | 259 | `dtFlightState` | `Hrot.NED.Descriptors.EntityFlightState` |  |
 | 260 | `dtMalfunctions` | `Hrot.NED.Descriptors.EntityMalfunctions` |  |
 | 261 | `dtAirframeCondition` | `Hrot.NED.Descriptors.EntityAirframeCondition` |  |
+| 264 | `dtLaserPointing` | `Hrot.NED.Descriptors.EntityLaserPointing` |  |
+| 265 | `dtDevicePose` | `Hrot.NED.Descriptors.EntityDevicePose` |  |
+| 266 | `dtLaserSpot` | `Hrot.NED.Descriptors.EntityLaserSpot` |  |
 
 ## SUMO traffic — a separate protocol on the same domain
 

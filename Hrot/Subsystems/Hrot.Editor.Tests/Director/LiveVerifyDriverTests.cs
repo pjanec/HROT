@@ -49,6 +49,11 @@ public sealed class LiveVerifyDriverTests
             var pr = new List<string>();   // a value that holds ONLY inside its window: 40 between 0.4 and 1.2 s, back to 100 afterwards
             return (ChecksJson.Parse((JsonObject)JsonNode.Parse("""{"runFor":2,"expect":[{"name":"held mid-run","on":"field","who":"A","path":"Health.Current","op":"==","value":40,"after":0.4,"before":1.2}]}""")!, name, pr), pr);
         }
+        if (name == "snapback")
+        {
+            var pr = new List<string>();   // ⭐ CE-3546 — the dv-ltd-procedure shape: nothing LIVE (70) at the paused instant, and the live state right after it
+            return (ChecksJson.Parse((JsonObject)JsonNode.Parse("""{"runFor":2,"do":[{"name":"paused","at":0.5,"pause":{"frames":6}}],"expect":[{"name":"nothing live at the paused instant","never":{"on":"field","who":"A","path":"Health.Current","op":"==","value":70},"after":"paused","before":"paused"},{"name":"live right after it","on":"field","who":"A","path":"Health.Current","op":"==","value":70,"after":"paused+0.01","before":"paused+0.5"}]}""")!, name, pr), pr);
+        }
         if (name == "paused")
         {
             var pr = new List<string>();   // ⭐ CE-3536 — a do: pause and a row judged on its 2nd paused frame: 40 holds only while the cluster's clock really stands
@@ -198,6 +203,35 @@ public sealed class LiveVerifyDriverTests
         Assert.False(asked);
         var verdict = Assert.Single(((JsonArray)s["verdicts"]!).OfType<JsonObject>(), v => v["name"]!.ToString() == "held on paused frame 2");
         Assert.True((bool)verdict["ok"]!, s.ToJsonString());
+    }
+
+    /// <summary>
+    /// ⭐ CE-3546 (DESIGN_Scenario_Regression §11.6) — the master freezes its clock when it HANDLES a pause and each node snaps back to that instant when the event arrives
+    /// (measured on the split: 96.547 → 96.373 s). The run's axis follows the cluster back, so the frames re-lived after the resume are new LIVE frames after the paused instant —
+    /// never frames "standing at" it. The fake cluster lands the pause 3 frames after the ask, 0.1 s back; the world reads 70 (live, like a designation) after the resume.
+    /// 🔴 Red-proof (compile): the <c>ClusterPauseSnappedBack</c> call removed ⇒ the CE-6513 clamp holds the re-lived frames at the overrun, the standing-frame rule samples them at
+    /// the paused instant ⇒ "nothing live at the paused instant" red.
+    /// </summary>
+    [Fact]
+    public void AClusterPauseThatSnapsBack_IsFollowed_SoTheReLivedFramesAreNotThePausedInstant()
+    {
+        var w = new World(); double clock = 10; bool asked = false, paused = false, resumed = false; int lag = 0;
+        var d = new LiveVerifyDriver(w, () => clock, Load)
+        {
+            ClockPaused = () => asked, PauseClock = () => { asked = true; lag = 3; }, ResumeClock = () => { asked = paused = false; resumed = true; },
+        };
+        Assert.Null(d.Start("snapback"));
+        for (int frame = 0; frame < 400 && d.Running; frame++)
+        {
+            if (asked && !paused && --lag < 0) { paused = true; clock -= 0.1; }   // the master's earlier instant
+            if (!paused) clock += 1.0 / 60;
+            w.Level = paused ? 40 : resumed ? 70 : 100;
+            d.Tick();
+        }
+        var s = d.Status();
+        Assert.Equal("done", s["state"]!.ToString());
+        foreach (var v in ((JsonArray)s["verdicts"]!).OfType<JsonObject>()) Assert.True((bool)v["ok"]!, s.ToJsonString());
+        Assert.Equal(2, ((JsonArray)s["verdicts"]!).Count);
     }
 
     /// <summary>⭐ CE-3536 — a cluster ALREADY paused (by a user) is not paused again and is not resumed by the run: a user's pause outlives the run's.</summary>

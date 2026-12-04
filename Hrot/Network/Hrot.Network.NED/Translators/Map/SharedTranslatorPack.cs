@@ -238,6 +238,13 @@ namespace Hrot.Map.Common.Translators
             yield return new Hrot.Map.Common.Replication.Ingress.EntityAirframeConditionIngressTranslator(participant, entityMap);
             yield return new Hrot.Map.Common.Replication.Egress.EntityGuidedFlightEgressTranslator(participant);
             yield return new Hrot.Map.Common.Replication.Ingress.EntityGuidedFlightIngressTranslator(participant, entityMap);
+            // ⭐ CE-3538 (devices §3.8 LS-14, R7-8) - a device's laser: where its brain points it and where it looks (264 / 265, Brain -> the muscle that traces it), and where it lands (266, the muscle -> its brain)
+            yield return new Hrot.Map.Common.Replication.Egress.EntityLaserPointingEgressTranslator(participant);
+            yield return new Hrot.Map.Common.Replication.Ingress.EntityLaserPointingIngressTranslator(participant, entityMap);
+            yield return new Hrot.Map.Common.Replication.Egress.EntityDevicePoseEgressTranslator(participant);
+            yield return new Hrot.Map.Common.Replication.Ingress.EntityDevicePoseIngressTranslator(participant, entityMap);
+            yield return new Hrot.Map.Common.Replication.Egress.EntityLaserSpotEgressTranslator(participant);
+            yield return new Hrot.Map.Common.Replication.Ingress.EntityLaserSpotIngressTranslator(participant, entityMap);
             // ⭐ CE-4623 AB-3 — an animal's state and a flock's: its brain node out, every other node (the presentation's pose, gait, birds) in.
             yield return new Hrot.Map.Common.Replication.Egress.EntityAnimalStateEgressTranslator(participant);
             yield return new Hrot.Map.Common.Replication.Ingress.EntityAnimalStateIngressTranslator(participant, entityMap);
