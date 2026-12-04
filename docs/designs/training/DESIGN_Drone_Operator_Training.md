@@ -244,7 +244,7 @@ routed onto it (it had its own copy). Every arrow is a declared tick-start read.
 
 Rails: `DroneStationTests.CE2512_*`, `ScenarioRulesTests.CE2512_Sample_*`. Scenarios: `dt-link-losses-natural` · `dt-landing-accuracy` · `dt-battery-margin-na`.
 
-#### 9.2c The drone course — which drone, which route, which station *(round 19, `2026-12-04`, 🔒 user: "sounds good" to the shape below; round 20: the independent review folded — DC-3/4/8/9 amended, DC-12…15 added; build-state DESIGN until approved)*
+#### 9.2c The drone course — which drone, which route, which station *(round 19, `2026-12-04`, 🔒 user: "sounds good" to the shape below; round 20: the independent review folded — DC-3/4/8/9 amended, DC-12…15 added; build-state READY-TO-BUILD — user-approved `2026-12-04`, CE-2517…2522)*
 
 🔒 User, `2026-12-04`, the rules this section follows: *"route is not data on drone, route is an entity with waypoints on map"* · *"macros should not be needed
 for plain training scenario no matter how trainee registers"* · *"picking was only meant for drone predefined in scenario. if trainee check-in instantiates HIS
@@ -359,7 +359,7 @@ sequenceDiagram
   Note over K: measures read OperatedDrones.Of(subject) and RouteAdherence reads the route
 ```
 
-**Build items** *(proposed — to be tracked under CE-2512 when approved)*:
+**Build items** *(🔒 user-approved `2026-12-04`; tracked: ① CE-2517 · ② CE-2518 · ③ CE-2519 · ④ CE-2520 · ⑤ + ⑥b CE-2521 · ⑥ CE-2522)*:
 
 | item | success condition (a rail or a scenario decides it) |
 |---|---|
