@@ -2323,6 +2323,42 @@ namespace Hrot.NED.Descriptors
         public float Remaining01;
     }
 
+    /// <summary>⭐ CE-2510 — one row of <see cref="EntityMalfunctionReactions"/>, field for field the judge's 40-byte <c>MalfunctionReaction</c>.</summary>
+    [DdsStruct]
+    public partial struct DdsMalfunctionReaction
+    {
+        public ushort RowId;
+        public byte Met;
+        public byte Reserved;
+        public float Seconds;
+        public double ReactedAt;
+        public double Since;
+        public uint AnchorSeq;
+        public float AnchorX;
+        public float AnchorY;
+        public float Within;
+    }
+
+    // ⭐ CE-2510 (docs/designs/training/DESIGN_Drone_Operator_Training.md §13.4, MF-4) — the trainee's REACTIONS to an entity's malfunctions (MalfunctionReactions), the Brain group's
+    //   (the drone's own pilot tick judges them), applied on every other node — the measure and the debrief read them. Eight flat rows. Keyed by the entity; on change (a verdict,
+    //   a clock starting). Ordinal 262.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityMalfunctionReactions
+    {
+        [DdsKey]
+        public int EntityId;
+        public DdsMalfunctionReaction R0;
+        public DdsMalfunctionReaction R1;
+        public DdsMalfunctionReaction R2;
+        public DdsMalfunctionReaction R3;
+        public DdsMalfunctionReaction R4;
+        public DdsMalfunctionReaction R5;
+        public DdsMalfunctionReaction R6;
+        public DdsMalfunctionReaction R7;
+    }
+
     // ⭐ CE-2509 (docs/designs/training/DESIGN_Drone_Operator_Training.md §13.10, MF-3) — an aircraft's PHYSICAL condition (AirframeCondition): the share of its thrust it has,
     //   the yaw it drifts by, a gust on top of the wind. Its brain decides it (a malfunction, later a hit), the muscle's motion model applies it — the muscle never learns
     //   why. Keyed by the entity's network id. On change. Ordinal 261.

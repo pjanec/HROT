@@ -2304,4 +2304,61 @@ write("dt-mf-gust", scenario(
     ],
 }), "MF-3", root=DRONE_TRAINING, doc=MF_DOC)
 
+# ── ⭐ CE-2510 (docs/designs/training/DESIGN_Drone_Operator_Training.md §13.4, §13.8 MF-4) — the reaction judge and its measure: dt-reaction-met / dt-reaction-missed.
+#   The dv-drone-fly start; a second after the hover the drone loses GPS (drone.gps-loss, 90 s); the trainee lands it 20 s later (met: ≤ 60 s) — or never (missed).
+#   A MalfunctionReaction measure whose SUBJECT IS THE MAN (the Operator) reaches his drone through the station he operates (MD-7).
+OBJECTIVE = 8860
+
+
+def reaction_world(block):
+    ents = drone_station_world(block)
+    ents[guid(block, 30)] = {
+        "TkbIdentity": {"TkbType": OBJECTIVE}, "EntityInfo": {"Name": "Malfunction reaction", "ForceId": "Friend"},
+        "Behavior": {"Name": "MalfunctionReaction", "Params": {"common": {"title": "Malfunction reaction", "subject": guid(block, 1)}}, "Origin": "Superior"},
+    }
+    return ents
+
+
+def reaction_row(name, value, **kw):
+    return {"name": name, "on": "field", "who": "Drone", "path": "MalfunctionReactions.Rows.*.Met", "op": "==", "value": value, **kw}
+
+
+def measure_row(name, value, **kw):
+    return {"name": name, "on": "field", "who": "*Malfunction reaction", "path": "ObjectiveStatus.Value", "op": "==", "value": value, **kw}
+
+
+write("dt-reaction-met", scenario(
+    "dt-reaction-met",
+    "Drone malfunctions MF-4 (CE-2510, DESIGN_Drone_Operator_Training §10.3 / §13.4). The recon drone hovers; a second later it loses GPS (drone.gps-loss, 90 s); "
+    "20 s later the trainee presses LAND and it comes down. The drone's own pilot judges the reaction (LAND within 60 s of a GPS loss is the standard); a "
+    "MalfunctionReaction measure whose subject is the MAN (the Operator) reaches his drone through the station he operates.",
+    "(1) the reaction is MET (MalfunctionReactions.Rows.*.Met 1) once LAND is pressed - not before; (2) the measure reads 1 (1 of 1 met) at the end. Fail: the "
+    "reaction stays pending or is missed, or the measure does not reach the drone.",
+    reaction_world(45)), drone_checks({
+    "runFor": 45, "golden": {"every": 15},
+    "do": START + [fault("gpsloss", "is hovering+1", "drone.gps-loss", **{"for": 90}), press("land", "gpsloss+20", "LAND")],
+    "expect": [
+        {"name": "pending until he reacts", "never": reaction_row("", 1), "before": "land"},
+        reaction_row("LAND within 60 s: met", 1, after="land", before="land+2"),
+        measure_row("the measure (subject: the man) reads 1 of 1", 1, atEnd=True),
+    ],
+}), "MF-4", root=DRONE_TRAINING, doc=MF_DOC)
+
+write("dt-reaction-missed", scenario(
+    "dt-reaction-missed",
+    "Drone malfunctions MF-4 (CE-2510, DESIGN_Drone_Operator_Training §10.3 / §13.4). As dt-reaction-met, but the trainee NEVER reacts: the GPS-less drone hovers "
+    "in ATTI and drifts. 60 s after the fault the standard has passed.",
+    "(1) the reaction is MISSED (MalfunctionReactions.Rows.*.Met 2) once 60 s have passed - pending before; (2) the measure reads 0 (0 of 1) at the end. Fail: it "
+    "is met without a reaction, never decided, or the measure reads anything else.",
+    reaction_world(46)), drone_checks({
+    "runFor": 80, "golden": {"every": 20},
+    "do": START + [fault("gpsloss", "is hovering+1", "drone.gps-loss", **{"for": 90})],
+    "expect": [
+        {"name": "never met", "never": reaction_row("", 1)},
+        {"name": "pending within the standard", "never": reaction_row("", 2), "before": "gpsloss+59"},
+        reaction_row("60 s passed: missed", 2, after="gpsloss+60", before="gpsloss+62"),
+        measure_row("the measure reads 0 of 1", 0, atEnd=True),
+    ],
+}), "MF-4", root=DRONE_TRAINING, doc=MF_DOC)
+
 print("wrote", sorted(os.listdir(ROOT)))

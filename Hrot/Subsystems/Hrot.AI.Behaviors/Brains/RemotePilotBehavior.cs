@@ -138,6 +138,8 @@ namespace Hrot.AI.Behaviors.Brains
             if (faults.GpsLost) drive.Flags |= ManualDrive.FlagAtti;   // ⭐ CE-2509 — no position: every phase flies ATTI (the wind carries it)
             WriteDrive(world, self, in drive);
             Fdp.Toolkit.Malfunctions.DroneMalfunctions.WriteAirframe(world, self, in faults.Airframe);
+            // ⭐ CE-2510 (drone §13.4, MD-1) — the reaction judge: a step of this tick, reading only the drone and the command it received
+            Fdp.Toolkit.Malfunctions.DroneReactions.Judge(world, self, st.Phase, st.LastSeq, at, TouchedDown(world, self), gt.TotalTime);
             link.Phase = st.Phase;
             link.AckSeq = st.LastSeq;
             if (faults.GpsLost) link.GpsSats = 0;

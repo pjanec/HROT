@@ -98,6 +98,15 @@ namespace Fdp.Toolkit.Malfunctions
             }
             if (repo.IsComponentTypeRegistered<Malfunctions>() && !repo.HasComponent<Malfunctions>(entity)) repo.AddComponent(entity, new Malfunctions { NextRowId = 1 });
             if (repo.IsComponentTypeRegistered<MalfunctionControl>() && !repo.HasComponent<MalfunctionControl>(entity)) repo.AddComponent(entity, default(MalfunctionControl));
+            // ⭐ CE-2510 (M-8) — a type with a kind some domain JUDGES gets its reactions from creation (the measure reads them as a declared tick-start read: never added mid-frame)
+            if (Judged(dto) && repo.IsComponentTypeRegistered<MalfunctionReactions>() && !repo.HasComponent<MalfunctionReactions>(entity)) repo.AddComponent(entity, default(MalfunctionReactions));
+        }
+
+        /// <summary>⭐ CE-2510 — a type lists a kind a domain judges (today the drone's, <c>DroneReactions</c>).</summary>
+        public static bool Judged(MalfunctionsDto dto)
+        {
+            foreach (var k in dto.Kinds) if (DroneReactions.DefaultWithin(MalfunctionKinds.HashOf(k.Kind)) > 0f) return true;
+            return false;
         }
     }
 }

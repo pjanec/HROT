@@ -70,6 +70,10 @@ namespace Fdp.Toolkit.Behavior
             // ⭐ CE-2503 (DESIGN_Malfunctions.md §3b) — an entity writes its own Malfunctions in its own tick; a measure, a station or a UI reading ANOTHER entity's rows
             //   reads the tick-start view. ⚠ It exists from CREATION (MalfunctionTkbTranslator), never added mid-frame.
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Malfunctions.Malfunctions>();
+            // ⭐ CE-2510 (drone §13.4) — the MalfunctionReaction measure reads the man's DRONE's reactions (its pilot writes them in its own tick — a tick-start read; present from
+            //   CREATION) and reaches the drone through his station device's ControlledEntities (written at creation / by the loader, never in the phase)
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Malfunctions.MalfunctionReactions>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Devices.ControlledEntities>();
             // devices SD-S4 (sec 3.13b D-94) - the weapon's controller (OperatorControlBehavior) reads its fire-control device's FireControl (written by the device tick, its own
             //   system - a tick-start read; the device holds it from CREATION, DeviceTkbTranslator) and the device reads its weapon's deploy state (WeaponDeploySystem writes it, serially)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Devices.FireControl>();

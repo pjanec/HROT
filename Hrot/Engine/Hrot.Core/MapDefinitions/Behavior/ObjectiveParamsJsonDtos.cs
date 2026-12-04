@@ -236,6 +236,17 @@ namespace Hrot.Map.Definitions.Behavior
         [JsonPropertyName("target")] public float? Target;
     }
 
+    /// <summary>⭐ CE-2510 (drone §13, MF-4) — <c>MalfunctionReaction</c>: of the malfunctions of the subject's drone (the subject — the MAN — reaches it through the station device he
+    /// operates; a subject that is itself a drone is read directly), the share he REACTED to within the standard (met ÷ judged; a pending one counts as not met). Higher is better against
+    /// <c>target</c> (default 1). No malfunction yet ⇒ Value 0, Score 0.</summary>
+    [ParamsDto]
+    public struct MalfunctionReactionParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.MalfunctionReaction;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
     /// <summary><c>RoundsFired</c>: the number of the subject's men's shot records (hit or miss) since the measure began; higher is better against <c>target</c> (default 1).</summary>
     [ParamsDto]
     public struct RoundsFiredParamsJsonDto
