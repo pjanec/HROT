@@ -399,6 +399,10 @@ namespace Hrot.Map.Definitions.Behavior
         public const string RoundsFired = "RoundsFired";
         /// <summary>⭐ CE-2510 (drone §13, MF-4) — the share of a trainee's malfunctions he reacted to within the standard (his drone's <c>MalfunctionReactions</c>).</summary>
         public const string MalfunctionReaction = "MalfunctionReaction";
+        /// <summary>⭐ CE-2512 (drone DR-8) — the NATURAL link losses of the trainee's drone in flight (an injected <c>drone.link-loss</c> never counts).</summary>
+        public const string LinkLosses = "LinkLosses";
+        /// <summary>⭐ CE-2512 (drone DR-8) — how far from the landing pad the trainee's drone last touched down (m).</summary>
+        public const string LandingAccuracy = "LandingAccuracy";
         /// <summary>⭐ CH-2 (CE-4803) — a MEASURE: how many of the subject's men's rounds STRUCK a scoring face (the shot records that are on the face), the records-based count (not the event-based <c>HitRatio</c>).</summary>
         public const string Hits = "Hits";
         /// <summary>⭐ P-6 (CE-4813, marksmanship §21) — a MEASURE: the mean steadiness (mil, the rifle device's aim spread over the last second at each shot) of the subject's men's CLOSED shot records, optionally on one face and in one stance. LOWER is better.</summary>

@@ -76,6 +76,9 @@ public static class IconsFontAwesome6
     public const string CircleXmark         = "\uf057"; // error
     public const string CircleQuestion      = "\uf059"; // condition / query
     public const string TriangleExclamation = "\uf071"; // warning
+    public const string BatteryFull         = "\uf240"; // ⭐ CE-2512 — a drone's battery margin (indicator)
+    public const string Signal              = "\uf012"; // ⭐ CE-2512 — a drone's link losses (indicator)
+    public const string PlaneArrival        = "\uf5af"; // ⭐ CE-2512 — a drone's landing accuracy (indicator)
     public const string CircleInfo          = "\uf05a";
     public const string Eye                 = "\uf06e";
     public const string Bolt                = "\uf0e7"; // action / event

@@ -288,6 +288,49 @@ namespace Hrot.SimHost.Tests
             Assert.Contains("no reading of 'NoSuchInputAnywhere'", w.S(ghost).Reason.ToString());
         }
 
+        /// <summary>An input's id: FNV-1a 32 of its name, low 16 bits (the registry's own rule — <c>UtilityIdHash</c> is internal to the toolkit).</summary>
+        private static ushort InputId(string name)
+        {
+            uint h = 0x811C9DC5;
+            foreach (byte c in System.Text.Encoding.UTF8.GetBytes(name)) { h ^= c; h *= 0x01000193; }
+            return (ushort)(h & 0xFFFF);
+        }
+
+        /// <summary>⭐ CE-2512 — a test input that reads the subject's health fraction until the subject's Health drops to zero, then NaN (does not apply).</summary>
+        private static float HealthOrNotApplicable(in Fdp.Toolkit.Utility.UtilityInputCtx ctx)
+        {
+            if (!ctx.Repo.HasComponent<Health>(ctx.Self)) return 0f;
+            var h = ctx.Repo.GetComponentRO<Health>(ctx.Self);
+            return h.Current <= 0f ? float.NaN : h.Current / h.Max;
+        }
+
+        /// <summary>⭐ CE-2512 (drone DR-8) — <c>Sample</c>'s <c>min</c> aggregate (a margin: the lowest reading), and an input reading NaN makes the measure NOT APPLICABLE: Skipped (never
+        /// Failed — excluded from every aggregate), its reason <c>n/a …</c>, and it stays so. 🔴 Red-proof (compiles): NaN read as a number ⇒ Active ⇒ red.</summary>
+        [Fact]
+        public unsafe void CE2512_Sample_Min_AndANaNReading_IsNotApplicable_Skipped()
+        {
+            StandardInputs.RegisterAll();
+            UtilityInputReaderStore.Register(InputId("TestHealthOrNA"), &HealthOrNotApplicable);
+            var w = new ObjWorld();
+            var man = w.Man(Inside, ForceId.Friend, health: 10f);
+            var min = w.Objective("Sample", MeasureJson(w, man, ",\"input\":\"HealthFraction\",\"aggregate\":\"min\""));
+            var na = w.Objective("Sample", MeasureJson(w, man, ",\"input\":\"TestHealthOrNA\",\"aggregate\":\"min\",\"target\":0.2"));
+            w.Run(2);
+            w.Repo.GetComponentRW<Health>(man).Current = 4f;   // 0.4
+            w.Run(2);
+            w.Repo.GetComponentRW<Health>(man).Current = 7f;   // 0.7 — the minimum stays 0.4
+            w.Run(2);
+            Assert.Equal(0.4f, w.S(min).Value, 3);
+            Assert.Equal(ObjectiveState.Active, w.S(na).State);
+            w.Repo.GetComponentRW<Health>(man).Current = 0f;   // NaN: does not apply
+            w.Run(1);
+            Assert.Equal(ObjectiveState.Skipped, w.S(na).State);
+            Assert.StartsWith("n/a", w.S(na).Reason.ToString());
+            w.Repo.GetComponentRW<Health>(man).Current = 9f;   // sticky
+            w.Run(1);
+            Assert.Equal(ObjectiveState.Skipped, w.S(na).State);
+        }
+
         private static int Readings(ObjWorld w, Entity e) => int.Parse(Regex.Match(w.S(e).Reason.ToString(), @"over (\d+) reading").Groups[1].Value);
 
         /// <summary>group — <c>common.group</c> reaches the status (and is trimmed by FixedString32); none = empty.</summary>

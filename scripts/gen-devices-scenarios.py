@@ -2363,4 +2363,73 @@ write("dt-reaction-missed", scenario(
     ],
 }), "MF-4", root=DRONE_TRAINING, doc=MF_DOC)
 
+# ── ⭐ CE-2512 (docs/designs/training/DESIGN_Drone_Operator_Training.md §9 DR-8) — the drone measures, the MAN as subject: dt-link-losses-natural /
+#   dt-landing-accuracy / dt-battery-margin-na. Each authors its measure directly (the objective type), subject = the Operator.
+def measure(block, n, name, behavior, params):
+    return {guid(block, n): {"TkbIdentity": {"TkbType": OBJECTIVE}, "EntityInfo": {"Name": name, "ForceId": "Friend"},
+                             "Behavior": {"Name": behavior, "Params": {"common": {"title": name, "subject": guid(block, 1)}, **params}, "Origin": "Superior"}}}
+
+
+def status_row(name, who, path, op, value, **kw):
+    return {"name": name, "on": "field", "who": who, "path": f"ObjectiveStatus.{path}", "op": op, "value": value, **kw}
+
+
+jam47 = guid(47, 40)
+write("dt-link-losses-natural", scenario(
+    "dt-link-losses-natural",
+    "Drone measures DT-2 (CE-2512, DESIGN_Drone_Operator_Training §9 DR-8). The dv-drone-fly start; once it hovers the drone's radio fails for 3 s (an INJECTED "
+    "drone.link-loss - shorter than the 5 s failsafe hover, so it resumes), then the right stick flies it north into a jammer's 400 m bubble (a NATURAL loss: "
+    "the failsafe brings it home). A LinkLosses measure whose subject is the MAN reaches his drone through the station.",
+    "(1) both losses happen (DroneLink.Lost 1 after each); (2) the measure counts ONLY the natural one: LinkLosses Value 1 at the end (the injected one never "
+    "counts). Fail: 0 or 2.",
+    drone_station_world(47, extra={jam47: {
+        "SimTransform": {"Position": [GX, GY + 700, 0], "Rotation": [0, 0, 0, 1]}, "TkbIdentity": {"TkbType": JAMMER}, "EntityInfo": {"Name": "Jammer", "ForceId": "Neutral"},
+    }, **measure(47, 30, "Link losses", "LinkLosses", {})})), drone_checks({
+    "runFor": 75, "golden": {"every": 15},
+    "do": START + [fault("injected", "is hovering+1", "drone.link-loss", **{"for": 3}),
+                   {"name": "fly", "at": "injected+5", "control": {"axis": {"3": 0.6}, "for": 40}}],
+    "expect": [
+        drone_field("the injected loss", "DroneLink.Lost", "==", 1, after="injected+0.5", before="injected+3"),
+        drone_field("the natural loss (jammed)", "DroneLink.Jammed", "==", 1, after="fly"),
+        status_row("the injected loss does not count", "*Link losses", "Value", "==", 0, after="injected+4", before="fly"),
+        status_row("only the natural one counts: 1", "*Link losses", "Value", "==", 1, atEnd=True),
+    ],
+}), "DT-2", root=DRONE_TRAINING, doc=DRONE_DOC)
+
+PAD = [LAUNCH[0] + 3, LAUNCH[1], 0]
+write("dt-landing-accuracy", scenario(
+    "dt-landing-accuracy",
+    "Drone measures DT-2 (CE-2512, DESIGN_Drone_Operator_Training §9 DR-8). The dv-drone-fly start in calm air; once it hovers over its launch point the "
+    "trainee presses LAND and it comes down where it is - 3 m from the landing pad (a 1 m circle 3 m east of the launch point). A LandingAccuracy measure "
+    "whose subject is the MAN reaches his drone through the station.",
+    "(1) it lands (FlightState.Airborne 0 after LAND); (2) the measure reads 3 m +- 0.5 at the end; (3) before the landing it reads 0 - standing on its feet at "
+    "the start is no landing. Fail: it counts the start, or the distance is wrong.",
+    drone_station_world(48, extra=measure(48, 30, "Landing accuracy", "LandingAccuracy", {"pad": {"circle": {"center": PAD, "radius": 1}}}))), drone_checks({
+    "runFor": 30, "golden": {"every": 10},
+    "do": START + [press("land", "is hovering+1", "LAND")],
+    "expect": [
+        status_row("no landing before LAND (the start is none)", "*Landing accuracy", "Value", "==", 0, before="land"),
+        drone_field("it lands", "FlightState.Airborne", "==", 0, after="land+2"),
+        status_row("3 m from the pad: at least 2.5", "*Landing accuracy", "Value", ">", 2.5, atEnd=True),
+        status_row("... and at most 3.5", "*Landing accuracy", "Value", "<", 3.5, atEnd=True),
+    ],
+}), "DT-2", root=DRONE_TRAINING, doc=DRONE_DOC)
+
+write("dt-battery-margin-na", scenario(
+    "dt-battery-margin-na",
+    "Drone measures DT-2 (CE-2512, DESIGN_Drone_Operator_Training §9 DR-8). The dv-drone-fly start; a second after it hovers its battery drains 30 times "
+    "faster (an INJECTED drone.fast-drain). The battery margin is a Sample of BatteryLeft (min, target 20 %) whose subject is the MAN: after the exercise's "
+    "own fault it does not apply - never penalise it.",
+    "(1) before the drain the margin is measured (Active); (2) after it the measure is Skipped (n/a), never Failed - to the end. Fail: it fails, or keeps "
+    "measuring the drained battery.",
+    drone_station_world(49, extra=measure(49, 30, "Battery margin", "Sample", {"input": "BatteryLeft", "aggregate": "Min", "target": 0.2}))), drone_checks({
+    "runFor": 40, "golden": {"every": 10},
+    "do": START + [fault("drain", "is hovering+1", "drone.fast-drain", severity=30, **{"for": 120})],
+    "expect": [
+        status_row("measured before the drain", "*Battery margin", "State", "==", "Active", after="is hovering", before="drain"),
+        status_row("after the drain: n/a (Skipped)", "*Battery margin", "State", "==", "Skipped", after="drain+1"),
+        {"name": "never Failed", "never": {"on": "field", "who": "*Battery margin", "path": "ObjectiveStatus.State", "op": "==", "value": "Failed"}},
+    ],
+}), "DT-2", root=DRONE_TRAINING, doc=DRONE_DOC)
+
 print("wrote", sorted(os.listdir(ROOT)))

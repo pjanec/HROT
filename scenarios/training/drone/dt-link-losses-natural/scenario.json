@@ -1,0 +1,158 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Drone measures DT-2 (CE-2512, DESIGN_Drone_Operator_Training §9 DR-8). The dv-drone-fly start; once it hovers the drone's radio fails for 3 s (an INJECTED drone.link-loss - shorter than the 5 s failsafe hover, so it resumes), then the right stick flies it north into a jammer's 400 m bubble (a NATURAL loss: the failsafe brings it home). A LinkLosses measure whose subject is the MAN reaches his drone through the station. Judge: (1) both losses happen (DroneLink.Lost 1 after each); (2) the measure counts ONLY the natural one: LinkLosses Value 1 at the end (the injected one never counts). Fail: 0 or 2. Check: scripts/scenario-regression.sh dt-link-losses-natural"
+  },
+  "entities": {
+    "d5e1002f-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          -300,
+          -400,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 642
+      },
+      "EntityInfo": {
+        "Name": "Drone station",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "d5e1002f-0000-4000-8000-000000000001",
+        "Seat": 4
+      },
+      "ControlledEntities": {
+        "Entity0": "d5e1002f-0000-4000-8000-000000000002"
+      }
+    },
+    "d5e1002f-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          -300,
+          -400,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Operator",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "d5e1002f-0000-4000-8000-000000000010"
+        ],
+        "Seats": [
+          4
+        ]
+      }
+    },
+    "d5e1002f-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          -296,
+          -400,
+          0.08
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707107,
+          0.707107
+        ]
+      },
+      "Health": {
+        "Current": 10,
+        "Max": 10
+      },
+      "TkbIdentity": {
+        "TkbType": 407
+      },
+      "EntityInfo": {
+        "Name": "Drone",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "RemotePilot",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "d5e1002f-0000-4000-8000-000000000040": {
+      "SimTransform": {
+        "Position": [
+          -300,
+          300,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 113
+      },
+      "EntityInfo": {
+        "Name": "Jammer",
+        "ForceId": "Neutral"
+      }
+    },
+    "d5e1002f-0000-4000-8000-000000000030": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Link losses",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "LinkLosses",
+        "Params": {
+          "common": {
+            "title": "Link losses",
+            "subject": "d5e1002f-0000-4000-8000-000000000001"
+          }
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

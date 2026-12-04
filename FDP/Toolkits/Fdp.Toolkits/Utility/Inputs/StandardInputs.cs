@@ -70,6 +70,7 @@ namespace Fdp.Toolkit.Utility
         public const ushort StressDamp               = 0x2023;
         /// <summary>⭐ <c>CE-8325</c> — a trained man under a superior's order does not run on his own (<see cref="StandardInputs.UnderOrdersDamp"/>).</summary>
         public const ushort UnderOrdersDamp          = 0x65BE;
+        public const ushort BatteryLeft              = 0xD3DB;   // ⭐ CE-2512 (drone DR-8)
     }
 
     /// <summary>
@@ -623,6 +624,26 @@ namespace Fdp.Toolkit.Utility
             UtilityInputReaderStore.Register(StandardInputIds.AggressionDamp,           &AggressionDamp);
             UtilityInputReaderStore.Register(StandardInputIds.StressDamp,               &StressDamp);
             UtilityInputReaderStore.Register(StandardInputIds.UnderOrdersDamp,          &UnderOrdersDamp);   // ⭐ CE-8325
+            UtilityInputReaderStore.Register(StandardInputIds.BatteryLeft,              &BatteryLeft);       // ⭐ CE-2512
+        }
+
+        /// <summary>
+        /// ⭐ CE-2512 (docs/designs/training/DESIGN_Drone_Operator_Training.md §9 DR-8) — the charge left (0 … 1) of the drone the subject flies (the subject itself when it is one,
+        /// else through his station — <see cref="Fdp.Toolkit.Behavior.Devices.OperatedDrones"/>). ⭐ NaN — NOT APPLICABLE — once the drone has had a <c>drone.fast-drain</c> this run
+        /// (never penalise the exercise's own fault): a <c>Sample</c> reading NaN skips itself. 0 with no drone.
+        /// </summary>
+        [UtilityInput("BatteryLeft")]
+        public static float BatteryLeft(in UtilityInputCtx ctx)
+        {
+            var drone = Fdp.Toolkit.Behavior.Devices.OperatedDrones.Of(ctx.Repo, ctx.Self);
+            if (drone.IsNull) return 0f;
+            if (ctx.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Malfunctions.Malfunctions>() && ctx.Repo.HasComponent<Fdp.Toolkit.Malfunctions.Malfunctions>(drone))
+            {
+                ref readonly var m = ref ctx.Repo.GetComponentRO<Fdp.Toolkit.Malfunctions.Malfunctions>(drone);
+                for (int i = 0; i < Fdp.Toolkit.Malfunctions.Malfunctions.Capacity; i++)
+                    if (m.Rows[i].Kind == Fdp.Toolkit.Malfunctions.DroneMalfunctions.FastDrain) return float.NaN;   // any drain this run (live or ended)
+            }
+            return Fdp.Toolkit.Motion.DroneBatteries.Remaining(ctx.Repo, drone);
         }
 
         // ── Private helpers ──────────────────────────────────────────────────────
