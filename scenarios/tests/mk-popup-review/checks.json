@@ -1,6 +1,6 @@
 {
   "$doc": "docs/designs/training/DESIGN_Marksmanship_Training.md section 17 - mk-popup-review (B-4, CE-4802).",
-  "runFor": 18.5,
+  "runFor": 17.5,
   "do": [
     {
       "name": "possessed",
@@ -40,7 +40,7 @@
     },
     {
       "name": "p1",
-      "at": "is operated+3.35",
+      "at": 4.1,
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -48,7 +48,7 @@
     },
     {
       "name": "p2",
-      "at": "is operated+6.25",
+      "at": 7.0,
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -65,7 +65,7 @@
         "op": "==",
         "value": 1
       },
-      "before": "is operated+2.2"
+      "before": 2.95
     },
     {
       "name": "up at 3 s",
@@ -74,8 +74,8 @@
       "path": "TargetMechanism.Up",
       "op": "==",
       "value": 1,
-      "after": "is operated+2.2",
-      "before": "is operated+2.65"
+      "after": 2.95,
+      "before": 3.4
     },
     {
       "name": "exposure 1",
@@ -84,8 +84,8 @@
       "path": "TargetMechanism.Exposure",
       "op": "==",
       "value": 1,
-      "after": "is operated+2.2",
-      "before": "is operated+2.65"
+      "after": 2.95,
+      "before": 3.4
     },
     {
       "name": "the first round: a hit on the face, reaction 1.2 s (+-0.05), exposure 1",
@@ -178,7 +178,7 @@
         "value": 1
       },
       "after": "p1+0.5",
-      "before": "is operated+9.15"
+      "before": 9.9
     },
     {
       "name": "second exposure rises at 10 s",
@@ -187,8 +187,8 @@
       "path": "TargetMechanism.Exposure",
       "op": "==",
       "value": 2,
-      "after": "is operated+9.2",
-      "before": "is operated+9.65"
+      "after": 9.95,
+      "before": 10.4
     },
     {
       "name": "… up",
@@ -197,8 +197,8 @@
       "path": "TargetMechanism.Up",
       "op": "==",
       "value": 1,
-      "after": "is operated+9.2",
-      "before": "is operated+9.65"
+      "after": 9.95,
+      "before": 10.4
     },
     {
       "name": "not shot: still up just before its hold ends",
@@ -207,8 +207,8 @@
       "path": "TargetMechanism.Up",
       "op": "==",
       "value": 1,
-      "after": "is operated+13.95",
-      "before": "is operated+14.2"
+      "after": 14.7,
+      "before": 14.95
     },
     {
       "name": "never down before 14.9",
@@ -219,8 +219,8 @@
         "op": "==",
         "value": 0
       },
-      "after": "is operated+9.75",
-      "before": "is operated+14.15"
+      "after": 10.5,
+      "before": 14.9
     },
     {
       "name": "down at 15 s",
@@ -229,8 +229,8 @@
       "path": "TargetMechanism.Up",
       "op": "==",
       "value": 0,
-      "after": "is operated+14.15",
-      "before": "is operated+14.75"
+      "after": 14.9,
+      "before": 15.5
     },
     {
       "name": "… DownReason Timeout",
@@ -239,8 +239,8 @@
       "path": "TargetMechanism.DownReason",
       "op": "==",
       "value": 2,
-      "after": "is operated+14.15",
-      "before": "is operated+14.85"
+      "after": 14.9,
+      "before": 15.6
     },
     {
       "name": "exactly two rounds",
