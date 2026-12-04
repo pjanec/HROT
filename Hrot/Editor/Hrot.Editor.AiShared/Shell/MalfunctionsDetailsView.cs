@@ -52,6 +52,11 @@ public sealed class MalfunctionsDetailsView : IDetailsViewInstance
     private readonly string[] _rowKind = new string[Malfunctions.Capacity], _rowState = new string[Malfunctions.Capacity], _rowStarted = new string[Malfunctions.Capacity],
                               _rowFor = new string[Malfunctions.Capacity], _rowSource = new string[Malfunctions.Capacity], _rowStandard = new string[Malfunctions.Capacity],
                               _rowId = new string[Malfunctions.Capacity], _endIds = new string[Malfunctions.Capacity];
+    private readonly NodeEditor.Core.Widgets.IconGlyph[] _rowIcon = new NodeEditor.Core.Widgets.IconGlyph[Malfunctions.Capacity];
+    private static readonly string[] ActiveKeys = Keys("active."), EndedKeys = Keys("ended."), EndKeys = Keys("end."), RequestKeys = Keys("request.");
+    private static string[] Keys(string prefix) { var k = new string[Math.Max(Malfunctions.Capacity, MaxSent)]; for (int i = 0; i < k.Length; i++) k[i] = prefix + i.ToString(CultureInfo.InvariantCulture); return k; }
+    private static readonly string StartLabel = Icons.Get("malfunction/start").Glyph + "  Start";
+    private NodeEditor.Core.Widgets.IconGlyph[] _kindIcons = Array.Empty<NodeEditor.Core.Widgets.IconGlyph>();
     private int _sig = int.MinValue;
     private Entity _sigEntity;
     private string _activeHeader = "", _endedHeader = "";
@@ -97,12 +102,12 @@ public sealed class MalfunctionsDetailsView : IDetailsViewInstance
     {
         long type = w.IsComponentTypeRegistered<TkbIdentity>() && w.HasComponent<TkbIdentity>(e) ? w.GetComponentRO<TkbIdentity>(e).TkbType.Value : 0;
         if (type != _kindsType) LoadKinds(w, type);
-        SectionHeader.Draw("malfunctions.start", "Start a malfunction", "malfunctions/start", ImGuiTreeNodeFlags.DefaultOpen);
+        SectionHeader.Draw("malfunctions.start", "Start a malfunction", "malfunction/start", ImGuiTreeNodeFlags.DefaultOpen);
         if (_kinds.Length == 0) { ImGui.TextDisabled("This type lists no malfunctions (its Gen.Malfunctions)."); return; }
         var s = _kinds[_kindIndex];
 
         FormGrid.BeginField(Form, "Kind");
-        var icon = IconOf(s.Kind);
+        var icon = _kindIcons[_kindIndex];
         ImGui.TextColored(icon.Color, icon.Glyph); ImGui.SameLine();
         ImGui.SetNextItemWidth(KindWidth * Scale);
         ImGui.Combo("##kind", ref _kindIndex, _kindsCombo);
@@ -133,9 +138,8 @@ public sealed class MalfunctionsDetailsView : IDetailsViewInstance
         ImGui.Combo("##expected", ref _expected, ExpectedCombo);
         Rects["expected"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
         ImGui.SameLine();
-        var play = Icons.Get("malfunction/start");
         ImGui.PushStyleColor(ImGuiCol.Button, IconPalette.Blue * new Vector4(1f, 1f, 1f, 0.85f));
-        bool start = ImGui.Button(play.Glyph + "  Start");
+        bool start = ImGui.Button(StartLabel);
         ImGui.PopStyleColor();
         Rects["start"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
         FormGrid.EndField();
@@ -159,6 +163,8 @@ public sealed class MalfunctionsDetailsView : IDetailsViewInstance
             _kindLabels[i] = $"{Label(k.Kind)} — {MalfunctionKinds.NameOf(k.Kind)}\nDuration {range} (the TKB range of this type)"
                              + (k.Expected != MalfunctionExit.None ? $"\nStandard: {k.Expected} within {k.WithinSeconds.ToString("0", CultureInfo.InvariantCulture)} s" : "");
         }
+        _kindIcons = new NodeEditor.Core.Widgets.IconGlyph[_kinds.Length];
+        for (int i = 0; i < _kinds.Length; i++) _kindIcons[i] = IconOf(_kinds[i].Kind);
         var names = new string[_kinds.Length];
         for (int i = 0; i < _kinds.Length; i++) names[i] = Label(_kinds[i].Kind);
         _kindsCombo = string.Join('\0', names) + "\0";
@@ -170,7 +176,7 @@ public sealed class MalfunctionsDetailsView : IDetailsViewInstance
 
     private void DrawRows(EntityRepository w, Entity e, in Malfunctions m, bool active, bool canEnd)
     {
-        SectionHeader.Draw(active ? "malfunctions.active" : "malfunctions.ended", active ? _activeHeader : _endedHeader, active ? "malfunctions/active" : "malfunctions/ended", ImGuiTreeNodeFlags.DefaultOpen);
+        SectionHeader.Draw(active ? "malfunctions.active" : "malfunctions.ended", active ? _activeHeader : _endedHeader, active ? "tab/malfunctions" : "malfunction/applied", ImGuiTreeNodeFlags.DefaultOpen);
         const ImGuiTableFlags flags = ImGuiTableFlags.RowBg | ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.BordersInnerH;
         if (!ImGui.BeginTable(active ? "##active" : "##ended", canEnd ? 8 : 7, flags)) return;
         ImGui.TableSetupColumn("#"); ImGui.TableSetupColumn("kind"); ImGui.TableSetupColumn("state"); ImGui.TableSetupColumn("started");
@@ -185,7 +191,7 @@ public sealed class MalfunctionsDetailsView : IDetailsViewInstance
             ImGui.TableNextRow();
             ImGui.TableNextColumn(); ImGui.TextDisabled(_rowId[i]);
             var rowMin = ImGui.GetItemRectMin();
-            ImGui.TableNextColumn(); var icon = IconOf(r.Kind); ImGui.TextColored(icon.Color, icon.Glyph); ImGui.SameLine(); ImGui.TextUnformatted(_rowKind[i]);
+            ImGui.TableNextColumn(); var icon = _rowIcon[i]; ImGui.TextColored(icon.Color, icon.Glyph); ImGui.SameLine(); ImGui.TextUnformatted(_rowKind[i]);
             ImGui.TableNextColumn(); StateChip(_rowState[i], ChipColour(in r));
             ImGui.TableNextColumn(); ImGui.TextUnformatted(_rowStarted[i]);
             ImGui.TableNextColumn(); ImGui.TextUnformatted(_rowFor[i]);
@@ -195,14 +201,14 @@ public sealed class MalfunctionsDetailsView : IDetailsViewInstance
             {
                 ImGui.TableNextColumn();
                 bool end = ImGui.SmallButton(_endIds[i]);
-                Rects["end." + n] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Rects[EndKeys[n]] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
                 if (end)
                 {
                     var ticket = MalfunctionCommands.End(w, e, r.RowId, null, MalfunctionSource.Instructor);
                     Remember(ticket.RequestId, "End #" + r.RowId.ToString(CultureInfo.InvariantCulture) + " " + _rowKind[i] + " (you)", w);
                 }
             }
-            Rects[(active ? "active." : "ended.") + n] = (rowMin, ImGui.GetItemRectMax());
+            Rects[(active ? ActiveKeys : EndedKeys)[n]] = (rowMin, ImGui.GetItemRectMax());
             n++;
         }
         ImGui.EndTable();
@@ -223,6 +229,7 @@ public sealed class MalfunctionsDetailsView : IDetailsViewInstance
             if (r.IsLive) active++; else ended++;
             _rowId[i] = "#" + r.RowId.ToString(CultureInfo.InvariantCulture);
             _rowKind[i] = Label(r.Kind);
+            _rowIcon[i] = IconOf(r.Kind);
             _rowState[i] = r.State == MalfunctionState.Ended ? r.EndedBy.ToString() : r.State.ToString();
             _rowStarted[i] = Clock(r.StartedAt);
             double length = r.EndsAt > 0d ? r.EndsAt - r.StartedAt : 0d;
@@ -235,8 +242,8 @@ public sealed class MalfunctionsDetailsView : IDetailsViewInstance
                 : "—";
             _endIds[i] = Icons.Get("malfunction/end").Glyph + " End##end" + r.RowId.ToString(CultureInfo.InvariantCulture);
         }
-        _activeHeader = replay ? $"Active at {at}  ({active})###active" : $"Active  ({active})###active";
-        _endedHeader = replay ? $"Ended before {at}  ({ended})###ended" : $"Ended this run  ({ended})###ended";
+        _activeHeader = replay ? $"Active at {at}  ({active})" : $"Active  ({active})";
+        _endedHeader = replay ? $"Ended before {at}  ({ended})" : $"Ended this run  ({ended})";
     }
 
     // ── M1 — the Requests strip: the verdicts of what THIS window sent (EditOutcomeLog) ──────────────────────────────────────────────────────────────
@@ -251,7 +258,7 @@ public sealed class MalfunctionsDetailsView : IDetailsViewInstance
 
     private void DrawRequests(EntityRepository w)
     {
-        SectionHeader.Draw("malfunctions.requests", "Requests  (the verdicts)", "malfunctions/requests", ImGuiTreeNodeFlags.DefaultOpen);
+        SectionHeader.Draw("malfunctions.requests", "Requests  (the verdicts)", "malfunction/pending", ImGuiTreeNodeFlags.DefaultOpen);
         if (_sent.Count == 0) { ImGui.TextDisabled("nothing asked from this window yet"); return; }
         var log = EditOutcomeLog.Of(w);
         for (int i = 0; i < _sent.Count; i++)
@@ -276,7 +283,7 @@ public sealed class MalfunctionsDetailsView : IDetailsViewInstance
                 ImGui.GetWindowDrawList().AddRectFilled(min, min + new Vector2(ImGui.GetContentRegionAvail().X, hgt), ImGui.GetColorU32(IconPalette.Error * new Vector4(1f, 1f, 1f, 0.30f)), 3f);
             }
             ImGui.TextColored(icon.Color, icon.Glyph); ImGui.SameLine(); ImGui.TextUnformatted(s.Line);
-            Rects["request." + i] = (min, ImGui.GetItemRectMax());
+            Rects[RequestKeys[i]] = (min, ImGui.GetItemRectMax());
         }
     }
 
