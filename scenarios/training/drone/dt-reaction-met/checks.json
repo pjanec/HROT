@@ -66,7 +66,6 @@
     {
       "name": "pending until he reacts",
       "never": {
-        "name": "",
         "on": "field",
         "who": "Drone",
         "path": "MalfunctionReactions.Rows.*.Met",

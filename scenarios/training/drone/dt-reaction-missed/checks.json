@@ -58,7 +58,6 @@
     {
       "name": "never met",
       "never": {
-        "name": "",
         "on": "field",
         "who": "Drone",
         "path": "MalfunctionReactions.Rows.*.Met",
@@ -69,7 +68,6 @@
     {
       "name": "pending within the standard",
       "never": {
-        "name": "",
         "on": "field",
         "who": "Drone",
         "path": "MalfunctionReactions.Rows.*.Met",

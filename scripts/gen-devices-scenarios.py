@@ -2320,7 +2320,9 @@ def reaction_world(block):
 
 
 def reaction_row(name, value, **kw):
-    return {"name": name, "on": "field", "who": "Drone", "path": "MalfunctionReactions.Rows.*.Met", "op": "==", "value": value, **kw}
+    row = {"name": name, "on": "field", "who": "Drone", "path": "MalfunctionReactions.Rows.*.Met", "op": "==", "value": value, **kw}
+    if not name: row.pop("name")   # a row inside "never" carries no name of its own
+    return row
 
 
 def measure_row(name, value, **kw):
