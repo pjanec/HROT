@@ -146,5 +146,23 @@ namespace Hrot.Map.Common.Tests
             Assert.NotEmpty(combat);
             Assert.All(combat, t => Assert.True(T.Groups[NodeRole.Brain].AppliesTo(t), $"{t.Name} has Health but no brain"));
         }
+    
+        /// <summary>
+        /// ⭐⭐ <c>CE-3530</c> (marksmanship §25.1 BR-9b; user-approved 2026-12-04: the Course type 8870) — a COURSE controller is in the MUSCLE group:
+        /// <c>CourseSystem</c> runs on the Muscle and writes <c>CourseProgress</c>, which must travel back to the brain whose trigger closes the course.
+        /// Red before: the controller was authored as a <c>TacGraphic_Area</c> (8803) — no Muscle grant, so on the split the brain's progress stayed 0.
+        /// ⭐ and a plain map area is NOT (the marker is on the Course type only).
+        /// </summary>
+        [Fact]
+        public void CE3530_ACourseControllerIsInTheMuscleGroup_SoItsProgressReachesTheBrain_AMapAreaIsNot()
+        {
+            var all = HrotEnvironment.CreateTkb().GetAll();
+            var course = all.Single(t => t.TkbType == Hrot.Map.Common.TkbEntityTypes.Course);
+            Assert.True(T.Groups[NodeRole.MuscleGround].AppliesTo(course));
+            Assert.False(T.Groups[NodeRole.Brain].AppliesTo(course));
+            Assert.Equal(NodeRole.MuscleGround, T.GroupOf(GlobalComponentIds.CourseProgress));
+            var area = all.Single(t => t.TkbType == Hrot.Map.Common.TkbEntityTypes.TacGraphic_Area);
+            Assert.False(T.Groups[NodeRole.MuscleGround].AppliesTo(area));
+        }
     }
 }

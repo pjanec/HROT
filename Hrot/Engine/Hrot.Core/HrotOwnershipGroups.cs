@@ -220,7 +220,10 @@ public static class HrotOwnershipGroups
     //   Without it the turret's pose stays with the node that created the weapon, and on a split cluster the Muscle never fires it.
     private static bool HasKinematics(TkbTemplate t)
         => t.GetDescriptor<VehicleParametersDto>() != null || t.GetDescriptor<FlightParamsDto>() != null
-           || t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WeaponSystemDto>() != null;
+           || t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WeaponSystemDto>() != null
+           // ⭐ CE-3530 (marksmanship §25.1 BR-9b) — and a COURSE controller (TKB 8870): CourseSystem runs on the Muscle and writes its CourseProgress,
+           //   so the Muscle must own it — or its progress (Done) never travels back to the brain whose trigger closes the course.
+           || t.GetDescriptor<Fdp.Toolkit.Combat.CourseDto>() != null;
     // ⭐ AQ93 S2 — the scenario's traffic settings entity (TKB "Traffic") is served by a Traffic node.
     private static bool HasTrafficDemand(TkbTemplate t) => t.GetDescriptor<Fdp.Toolkit.Traffic.TrafficDemandDto>() != null;
 

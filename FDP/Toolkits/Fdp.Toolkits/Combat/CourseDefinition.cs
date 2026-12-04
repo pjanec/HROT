@@ -69,4 +69,13 @@ namespace Fdp.Toolkit.Combat
         public CourseOrder Order;
         public CourseRowStates State;
     }
+
+    /// <summary>
+    /// ⭐ CE-3530 (marksmanship §25.1 BR-9b) — the TKB marker of the "Course" template (8870): it makes the MUSCLE ownership group apply, so the
+    /// Brain that creates a course controller grants its <see cref="CourseProgress"/> to the Muscle that runs <see cref="Systems.CourseSystem"/>,
+    /// whose progress then travels back (dtCourseProgress). It carries no values: the course is authored per macro (<see cref="CourseDefinition"/>).
+    /// The precedent is the Traffic settings' <c>TrafficDemandDto</c>.
+    /// </summary>
+    [Fdp.Toolkit.Tkb.Attributes.TkbDescriptor("Combat.Course")]
+    public sealed record CourseDto;
 }
