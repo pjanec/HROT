@@ -245,3 +245,21 @@ write("mf-input-fault", scenario(
         {"name": "on MODE — one press, not two (nothing was queued)", "on": "field", "who": "Rangefinder", "memory": RF_STATE, "field": "Menu", "op": "==", "value": "Mode", "after": "menu after"},
     ],
 })
+
+
+# ══ MF-5 (CE-2507) — the instructor's tab sends the SAME request the debug API does (MalfunctionCommands, Source Instructor) ══════════════════════════════════════
+ents, rf = world(7)
+write("mf-instructor-start", scenario(
+    "mf-instructor-start",
+    "Malfunctions MF-5 (DESIGN_Malfunctions §8). At 2 s the instructor starts a 20 s DISPLAY FAULT on the laser rangefinder — the request the Malfunctions tab sends (the "
+    "debug API's, the same MalfunctionCommands path).",
+    "(1) the request is APPLIED by the rangefinder; (2) its row says the INSTRUCTOR started it (Source Instructor), Active. Fail: refused, or the row records another source.",
+    ents), {
+    "runFor": 6, "golden": {"every": 3},
+    "do": [{"name": "started", "at": 2, "malfunction": {"who": "Rangefinder", "op": "start", "kind": "device.display-fault", "for": 20}}],
+    "expect": [
+        {"name": "applied", "on": "request", "who": "Rangefinder", "is": "Applied", "after": "started"},
+        row("from the instructor", "Source", "==", "Instructor", "device.display-fault", after="started"),
+        row("active", "State", "==", "Active", "device.display-fault", after="started", before=5),
+    ],
+})

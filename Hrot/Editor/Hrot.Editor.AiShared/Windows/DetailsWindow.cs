@@ -794,6 +794,7 @@ public sealed class DetailsWindow
         "Device"     => NodeEditor.Core.Widgets.Icons.Get("device/binoculars"),   // ⭐ SD-S5e (mockup 30) — a device's tab
         "Block"      => NodeEditor.Core.Widgets.Icons.Get("terrain/block"),   // ⭐ terrain authoring (mockup 2): the placed block's tab
         "Ground"     => NodeEditor.Core.Widgets.Icons.Get("earth/mound"),     // ⭐ CE-4592 (mockup ground-shaping C): a ground shape's tab
+        "Malfunctions" => NodeEditor.Core.Widgets.Icons.Get("tab/malfunctions"),   // ⭐ CE-2507 (malfunctions-instructor.svg) — the instructor's tab
         _ => null,
     };
 
