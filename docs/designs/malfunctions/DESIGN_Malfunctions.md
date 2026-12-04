@@ -319,6 +319,10 @@ device type's own code changes — a new device type gets them by construction.*
 ⭐ Precedence: power loss hides everything (no banner); video loss beats a display fault. ⭐ Only real behaviour: a dead device is dark, a lost feed says so — ⛔ no
 "exercise" marker (M-6). ⭐ Mockup: [`mockups/malfunctions-device.svg`](mockups/malfunctions-device.svg) (`scripts/gen-malfunctions-device-mockup.py`), panels D1–D4.
 ⭐ The laser designator (TKB 643, it HAS a POWER button) lists the four kinds too — each kind on two device types (MF-2 ①).
+⭐ **AS-BUILT (CE-2506, `2026-12-04`)** — as drawn: `DeviceMalfunctions` (Fdp.Toolkits) is called at the end of `DevicePressReader.Read` and from `DeviceHuds.IsVisible`;
+`DeviceVideoLossHudGizmo` (Hrot.AI.Behaviors) draws D1; the NO SIGNAL banner also hides under a power loss. The POWER channel is cached per type at load
+(`MalfunctionCatalog.SetPowerChannel` ← `DeviceDefDto.ButtonOf("POWER")`). `MalfunctionRow.Reserved` was RENAMED `Progress` (Roslyn, and the wire twin), carried on
+`dtMalfunctions`. Scenarios `mf-power-cycle` (designator) · `mf-device-video-loss` · `mf-input-fault` (rangefinder) PASS.
 📐 Correction to §8b (measured): the `view` cue reads a CABIN display's source label (`ScenarioVerification.ViewHolds` → `CabinViews`), not a device's video ⇒
 `mf-device-video-loss` judges the HUD instead: `{"on": "hud", "source": "station:1", "text": ["==", "NO VIDEO"]}`. ⛔ SUPERSEDED: the §8b row's `view` cue.
 
