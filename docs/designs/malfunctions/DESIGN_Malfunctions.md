@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-04 (CE-2504 as-built: the grammar, the dump by name — §8b) · 2026-12-04 (CE-2503 as-built: the owner-numbered request ring, ids, the brain ownership group — §3a) · 2026-12-04 (§3c adapted to backend's split rule: the muscle never reads the registry) · 2026-12-04 (round 4: the independent review folded — requests ride the existing EditRequests path (the RuleCommands twin); only brains and devices carry malfunctions; the reaction is judged beside the registry, not by its exit; the multi-node map §3c) · 2026-12-04 (round 3: the entity owns its malfunctions; TKB declaration) · rounds 1–2 (how a malfunction ends)
+updated: 2026-12-04 (CE-2505 as-built: dtMalfunctions 260, the split proof — §3c) · 2026-12-04 (CE-2504 as-built: the grammar, the dump by name — §8b) · 2026-12-04 (CE-2503 as-built: the owner-numbered request ring, ids, the brain ownership group — §3a) · 2026-12-04 (§3c adapted to backend's split rule: the muscle never reads the registry) · 2026-12-04 (round 4: the independent review folded — requests ride the existing EditRequests path (the RuleCommands twin); only brains and devices carry malfunctions; the reaction is judged beside the registry, not by its exit; the multi-node map §3c) · 2026-12-04 (round 3: the entity owns its malfunctions; TKB declaration) · rounds 1–2 (how a malfunction ends)
 build-state: READY-TO-BUILD for MF-1, MF-2, MF-5 (round 4 + the readiness pass §8a–§8c); MF-3 / MF-4 DESIGNED in the drone design §13, READY-TO-BUILD once its DT-0 lands (ATTI + wind, the RemoteControl / DroneLink / DroneBattery topics)
 current-answer: the whole file (rounds 1–3 are superseded; they are in git: c05ec79a2c, 53d6d42c48, a2a6a89783)
 stale-below: nothing
@@ -247,6 +247,13 @@ only.*
 | `MalfunctionControl` is `BrainLocal`, exactly as `RuleControl` (`AttributeVocabulary.cs:74`) | not replicated: a sender on another node keeps its own counter; the request travels as an `EditRequests` change-request |
 | ⭐⭐ `DroneLink` (and `DroneBattery`) get their topic — the drone design's DT-0 | 📌 `HrotOwnershipGroups.cs:135`: *"No descriptor yet"*; the station and its HUD read it |
 | ⭐⭐ **proved by a split-node rail**: brain and muscle on separate nodes, the instructor's Start from a third node ⇒ the verdict reaches the sender, the muscle's model sees the motor failure, the station's node sees `Alerts` | in the existing split-authority suite (`SplitAuthoritySpawnTests`), not a new class (T-1) — and the feature scenarios in the nightly cluster run |
+
+⭐ **AS-BUILT (CE-2505, `2026-12-04`)** — `dtMalfunctions` = ordinal **260** (`EntityMalfunctions`: next row id, count, eight flat `DdsMalfunctionRow` rows, field for field the
+registry's row), Brain group, on change — through the CE-2502 on-change base (`DroneStateEgressTranslator` / `DroneStateIngressTranslator`; the ingress replaces the copy's registry whole).
+📐 Measured: a NON-owner needs no `MalfunctionControl` of its own — its write is refused by the authority gate and travels as the change-request; the owner's verdict and the registry
+come back (`SplitAuthoritySpawnTests.CE2505_*`: SimHost asks, CGF applies, the Applied verdict and the row reach SimHost; red-proved by dropping the egress). ⛔ The muscle reads it
+NOWHERE — the production readers are the step, the brain tick's declarations, the catalogue, the JSON form and the translators (grep, `2026-12-04`). The cluster tier's verify world
+asks and reads outcomes over HTTP (`ClusterVerifyWorld.Malfunction` / `EditOutcome`). ⏳ `MalfunctionReactions` (`dtMalfunctionReactions`) comes with CE-2510.
 
 ## 4. Declaring what a type supports — the TKB
 
