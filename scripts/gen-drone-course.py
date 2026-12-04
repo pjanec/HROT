@@ -206,6 +206,6 @@ write("dt-course-kit", host(3, "dt-course-kit",
       "(1) the check-in is accepted; (2) his station controls a drone within 3 s of the course start (the link rule, nothing from the host); (3) the rule "
       "succeeded; (4) route adherence is scored and under 10 m; (5) the drone lands and landing accuracy is scored. Fail: no link, the rule fails, the "
       "route is not scored.",
-      (40, 40)), flight_checks())
+      (40, 40), NORTH), flight_checks())
 
 print("wrote the drone course kit, course and dt-course-kit")
