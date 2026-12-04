@@ -15,7 +15,15 @@ related-designs:
 > **RELEARN** first (CLAUDE.md RULE ZERO): `RULINGS.md`, `python3 scripts/design-digest.py`, `python3 scripts/rulings-check.py`.
 > Lane `backend`, branch **`backend`**. Never push to `coordinator`.
 
-## 0. Latest *(`2026-12-04`)* — the [courses-on-the-split handoff](batches/HANDOFF_Coordinator_To_Backend_Courses_On_The_Split.md) is DONE
+## 0. Latest *(`2026-12-04`, later)* — the [drone split-load + flight-model handoff](batches/HANDOFF_Coordinator_To_Backend_Drone_Split_Load_And_Flight_Model.md) is DONE ([report](batches/REPORT_Backend_Drone_Split_Load_And_Flight_Model.md))
+
+| | |
+|---|---|
+| D-1 (CE-2516) | ✅ the HARNESS: the drone scenarios' presses wait on the station's state (anchors); dv-drone-fly 5 / 5 loaded on the split |
+| D-2 (CE-2508) | ✅ POS / ATTI + wind in `RotorcraftModel`; `dt-pos-wind` / `dt-atti-wind` pass in the editor; the `AirframeCondition` seam left for CE-2509 |
+| open, this lane | CE-3536 (a `do: pause` holds nothing on a live split) · CE-3537 (header weather with no clock is ignored) · the OSD ATTI chip · 48 scenarios still on fixed press times (report) |
+
+## 0a. Earlier *(`2026-12-04`)* — the [courses-on-the-split handoff](batches/HANDOFF_Coordinator_To_Backend_Courses_On_The_Split.md) is DONE
 
 | | |
 |---|---|
