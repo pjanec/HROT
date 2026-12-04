@@ -13,7 +13,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives.Verbs
     /// <summary>
     /// ⭐ CE-2518 (docs/designs/training/DESIGN_Drone_Operator_Training.md §9.2c DC-4/6) — <c>ControlEntity</c>'s params: the DEVICE (named, or the device of
     /// <c>DeviceType</c> that <c>Holder</c> carries — no holder = the rule's own subject), the <c>Slot</c> of its <see cref="ControlledEntities"/> (0–3) and the
-    /// <c>Entity</c> it commands (none = clear the slot). <c>DeviceType</c> = a TKB type NAME (as the TKB lists it) or its id; empty = the holder's only device.
+    /// <c>Entity</c> it commands; <c>Clear</c> = empty the slot instead (⛔ an entity that names nothing is a FAILURE, never a silent clear — CE-2520: a link that did not bind read as "cleared" and succeeded). <c>DeviceType</c> = a TKB type NAME (as the TKB lists it) or its id; empty = the holder's only device.
     /// </summary>
     public struct ControlEntityParams : IActionArgsCheck
     {
@@ -22,7 +22,8 @@ namespace Hrot.AI.Behaviors.Brains.Objectives.Verbs
         public FixedString64 DeviceType;
         public int Slot;
         public EntityLink Entity;
-        public ControlEntityParams() { Device = default; Holder = default; DeviceType = default; Slot = 0; Entity = default; }
+        public bool Clear;
+        public ControlEntityParams() { Device = default; Holder = default; DeviceType = default; Slot = 0; Entity = default; Clear = false; }
 
         public readonly string? Check(JsonObject args)
         {
@@ -62,6 +63,8 @@ namespace Hrot.AI.Behaviors.Brains.Objectives.Verbs
                 if (bad != null) return Fail(world, self, bad);
             }
             if (p.Slot < 0 || p.Slot >= ControlledEntities.Count) return Fail(world, self, $"slot {p.Slot} out of range");
+            if (p.Entity.IsNone && !p.Clear) return Fail(world, self, "no entity named (to empty the slot, say clear: true)");
+            if (!p.Entity.IsNone && p.Clear) return Fail(world, self, "an entity AND clear: say one");
 
             string why;
             var device = DeviceOf(in p, s.Type, self, world, out var notFound);

@@ -337,6 +337,12 @@ namespace Hrot.SimHost.Tests
             var rule3 = RuleOf(man);
             Assert.Equal(Fbt.NodeStatus.Failure, Step(ref unknown, ref us, rule3));   // a type the TKB does not know fails at once
             Assert.Contains("not in the TKB", FailureOf(rule3));
+
+            var empty = new Hrot.AI.Behaviors.Brains.Objectives.Verbs.ControlEntityParams { DeviceType = new FixedString64("Drone station") };   // an entity that did not bind
+            var es = default(Hrot.AI.Behaviors.Brains.Objectives.Verbs.ControlEntityState);
+            var rule4 = RuleOf(man);
+            Assert.Equal(Fbt.NodeStatus.Failure, Step(ref empty, ref es, rule4));   // ⛔ never a silent "clear" (CE-2520: it read as success)
+            Assert.Contains("no entity named", FailureOf(rule4));
         }
 
         /// <summary>

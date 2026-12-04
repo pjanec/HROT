@@ -76,7 +76,7 @@ kit = {
                "Behavior": {"Name": "Trigger", "Params": {
                    "common": {"title": "Link his station to his drone", "subject": "^subject"},
                    "when": {"$type": "ScenarioTime", "fromSeconds": 0}, "fireIfTrueWhenArmed": True, "maxFires": 1,
-                   "do": [{"act": "ControlEntity", "args": {"deviceType": STATION_TYPE, "entity": DRONE}}]}, "Origin": "Superior"}},
+                   "do": [{"act": "ControlEntity", "args": {"deviceType": STATION_TYPE, "entity": "@Drone"}}]}, "Origin": "Superior"}},
         **measure(FLIGHT, "Flight", "Flight", "WeightedMean", {}, parent="^parent"),
         **measure(REACT, "Reaction", "Malfunction reaction", "MalfunctionReaction", {}),
         **{LOSSES: {**measure(LOSSES, "LinkLosses", "Link losses", "LinkLosses", {"drone": DRONE})[LOSSES]}},
