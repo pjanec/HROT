@@ -269,6 +269,10 @@ namespace Hrot.NED.Descriptors
         dtEngagementFigureRow         = 252,
         dtTargetSchedule              = 253,   // ⭐ CE-3525 (marksmanship §25 BR-6 correction) — a pop-up target's AUTHORED schedule, brain (the creator) → the muscle, once
         // ⛔ 254 / 255 RETIRED, NEVER REUSE (CE-3533, marksmanship §26 D-5) — CE-3526's dtCourseDefinition / dtCourseProgress: the course runs on the brain, nothing about it crosses the wire.
+        // ⭐ RESERVED 256 … 263 for the BEHAVIORS lane (coordinator, 2026-12-04; user-approved) — the drone + malfunction topics of DESIGN_Drone_Operator_Training.md §13.10 /
+        //   DESIGN_Malfunctions.md: dtRemoteControl, dtDroneLink, dtDroneBattery, dtFlightContact (CE-2502), dtMalfunctions (CE-2505), dtAirframeCondition (CE-2509),
+        //   dtMalfunctionReactions (CE-2510), one spare. Behaviors allocates inside it as it builds; ⛔ every other lane takes its next ordinal from 264 up.
+        //   (Two lanes taking "the next free number" at once is how ids collided before; an ordinal is wire format, never renumbered.)
         // etc., all known descriptor types here
     }
 
