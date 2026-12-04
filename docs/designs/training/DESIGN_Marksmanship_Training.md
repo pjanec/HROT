@@ -1678,7 +1678,7 @@ classDiagram
 
 | | as built |
 |---|---|
-| BR-7 | `EngagementFigure.Episode` and `AimedShot.Episode`, stamped from the figure's `EpisodeTag`; `EngagementMeasures` / `MarksmanshipEvidence` filter rows AND records by it (a record keeps its run after the course removes the figures) |
+| BR-7 | `EngagementFigure.Episode` and `AimedShot.Episode`, stamped from the figure's `EpisodeTag`; `EngagementMeasures` / `MarksmanshipEvidence` filter rows AND records by it (a record keeps its run after the course removes the figures) · ⭐ **CE-4822 (`2026-12-04`): the FILTER is what BR-7 meant** — the record's own run, stamped when it is made (`AimedShotSystem.Maintain`), so it survives the target's removal; the two CH-2 rails (`CH2_AMeasureInAnEpisode_ReadsOnlyTheRecordsAtThatEpisodesFaces`, `CH2_TheTaggedEvidenceReader_AllocatesNothing_InASteadyTick`) built records with no `Episode`, so their fixture (`ShotRecordOf`) now stamps it from the face's `EpisodeTag` as production does |
 | BR-6 (as first built, ⛔ INCOMPLETE — see BR-6′) | `dtTargetMechanism` = 250, `EntityTargetMechanism` (Up, DownReason, Armed, Exposure, UpSince, Origin); owned by the Muscle (`HrotOwnershipGroups`, `NedOwnershipGroupBinding`); the ingress keeps the authored schedule and applies only the changing fields |
 | BR-1..BR-5 | two keyed state topics, `AimedShotRecordWire` = 251 (keys OriginNode, RecordSeq) and `EngagementFigureRowWire` = 252 (keys OriginNode, RowSeq), BrainIntent QoS; `Hrot.Network.NED/MarksmanshipWire.cs`, `Replication/Map/MarksmanshipTranslators.cs`. Egress: a record once when it closes (never a copy, never an open one), a row when seen / down / figure id changes; ingress: ignores its own node and replay, ALWAYS builds the copy by key — an unresolved reference stays `Entity.Null`, the origin ids (`ShooterNet`/`ManNet`/`DeviceNet`/`TargetNet`, `FigureNet`) are stored on the copy and the measures match by them (rail `E2_ACopyWhoseFigureIsGone_StillCountsByTheOriginNetworkId`, `ARepeatedSample_…_AnUnresolvedTargetIsStillBuilt_WithItsOriginIds`) |
 | ⭐ BR-4 measured | **the scoring face IS the entity**: `ScoringTarget` is a tag on the prop (`ScoringTargetTkbTranslator`, `TkbTranslatorSet.cs:109`), so `AimedShot.Target` is a network entity and `TargetNet` alone carries it — no face index on the wire |
@@ -1876,6 +1876,22 @@ Rails: `AimedShotSystemTests.CE3533_*` (two: the join by the shot, the early str
 
 📌 Gate, `9333b6e792`: split `mk-field-fire` 21/21 (reactions 1.55–1.81 s, mean 1.65), `mk-positions` 26/26, `mk-qualification` 8/8, `mk-engage-patrol` 37/37; the same four PASS in the editor. ⚠ `scripts/gen-marksmanship-scenarios.py` emits none of this (CE-3534).
 
-⚠ **Unmeasured, measured as each slice starts:** ~~whether a round has a ghost on the brain~~ (measured: none — see D-2 CORRECTED) · whether `StanceStatus` reaches the brain (the record's stance, §21) · the readers of `AimedShot` / `EngagementFigure` on a Player node.
+⚠ **Unmeasured, measured as each slice starts:** ~~whether a round has a ghost on the brain~~ (measured: none — see D-2 CORRECTED) · whether `StanceStatus` reaches the brain (the record's stance, §21) · ~~the readers of `AimedShot` / `EngagementFigure` on a Player node~~ (measured — the table below).
+
+⭐ **The readers of `AimedShot` / `EngagementFigure`, by node** *(K-4, backend, `2026-12-04`; [cleanup handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_Marksmanship_Cleanup.md))* — 📐 queries: `search_graph name_pattern=".*(AimedShot|EngagementFigure|Debrief).*" label=Class` (9 classes, debrief models only — ⚠ it does not list `AimedShotGizmo` or the measures, so the inventory rests on grep); `search_code "<(AimedShot|EngagementFigure)>"` (regex — returned no file list); `grep -rlE "\bAimedShot\b|\bEngagementFigure\b"` over `Hrot FDP Stride` minus tests: 20 files, the readers below. ⚠ Coverage could not be checked (`check_index_coverage` is not in the CLI).
+
+| reader | reads | composed on | on a Player node (`PlayerApplication`, `NodeRole.Map2D`) |
+|---|---|---|---|
+| `AimedShotSystem` · `EngagementFigureSystem` (the writers) | both | the brain (`CgfLogicPack`, §26 D-1) | ⛔ not composed — and must not be |
+| `MarksmanshipEvidence` · `EngagementMeasures` (the measures) | both | the brain's objectives (CGF, the editor) | ⛔ not composed — the verdict is the brain's |
+| `MarksmanshipDebrief` · `EngagementDebrief` (via `StationSession` → `DebriefRun.World`) | both | `TrainingStationBundle`: `EditorSubsystem`, `CgfSubsystem` | ⛔ not composed — the trainee's debrief runs at the station, on the brain's world |
+| `AimedShotGizmo` (via `LayerControlGizmo`, `MapInteractionPack`) | `AimedShot` | every host with the map: editor, CGF, SimHost visualisation, **Player** (`PlayerApplication.cs:740, 869`) | ✅ composed, and it HAS the data: `SharedTranslatorPack` (every node, `NedReplicationModule.cs:295`) receives 251; every field the gizmo reads (`FaceX/Y`, `Hit*`, `HitPart`, `Start`, `Points`/`PointAt` ← `Trace`, `PlaneOrigin` ← `PlaneX/Y/Z`, `Target`, `Man`, `ShotIndex`, `Outcome`, `FiredAt`) is on the wire. ⭐ `AimGate` hides it from a live trainee (T-38); an instructor / a review on the Player draws it |
+| `CombatReport` (`/combat/shots`) | `AimedShot` | the debug API (editor, CGF, SimHost) | — |
+| `ScenarioVerification` (`shot` / `figure` cues) | both | the verify run (on the brain on a split) | — |
+| `MarksmanshipTranslators` (251 / 252) | both | `SharedTranslatorPack`, every node | ✅ ingress: the copies (`originNode` = the brain) |
+| `BrainReads` (`ParallelReadCheck` declarations) | both | wherever brains run | — |
+
+⇒ ⭐ **No Player-node item to file:** nothing a Player composes needs a record it does not receive. ⚠ Measured by composition and wire shape; a live Player run drawing the gizmo from copies was NOT made.
+
 
 ⛔ **Superseded by this section** (marked in place): §16 / §22 / §23 "in the combat module" placement · §19's "`CourseSystem` … the combat module's PostSimulation" · §25 BR-1 / BR-2's *muscle* as the origin of records and rows · §25.1 BR-9a / BR-9b (254 / 255) and CE-3530's Muscle grant.

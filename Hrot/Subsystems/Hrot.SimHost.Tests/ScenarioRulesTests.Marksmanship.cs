@@ -35,6 +35,8 @@ namespace Hrot.SimHost.Tests
             {
                 Man = man, Target = face, FiredAt = (SimInstant)at, Start = new Vector3(0f, 0f, 1.7f), Outcome = hit ? AimedShotOutcome.Hit : AimedShotOutcome.Miss,
                 FaceX = right, FaceY = up, Zone = (short)(hit ? 0 : -1), Score = hit ? score : (short)0, ReactionTime = reaction, Points = 15, Steadiness = steadiness, Stance = stance, Open = (byte)(open ? 1 : 0),
+                // ⭐ CE-4822 — the record carries its RUN as production stamps it (§25 BR-7, AimedShotSystem.Maintain): the face's EpisodeTag episode; the measures filter by the record's own run
+                Episode = w.Repo.IsComponentTypeRegistered<EpisodeTag>() && w.Repo.HasComponent<EpisodeTag>(face) ? w.Repo.GetComponentRO<EpisodeTag>(face).EpisodeId : EpisodeId.Empty,
             });
             return e;
         }
