@@ -81,10 +81,21 @@ namespace Fdp.Toolkit.Malfunctions
                     if (verdict != ReactionVerdict.Pending)
                     {
                         x.Met = (byte)verdict;
-                        if (verdict == ReactionVerdict.Met) { x.ReactedAt = now; x.Seconds = (float)Math.Max(0d, now - since); }
+                        if (Reacted(in r, in x, phase, ackSeq, at, touchedDown)) { x.ReactedAt = now; x.Seconds = (float)Math.Max(0d, now - since); }   // met, or LATE (the card says how late)
                     }
                 }
             }
+        }
+
+        /// <summary>Whether the trainee has reacted now (the rule's event), whatever the clock says.</summary>
+        private static bool Reacted(in MalfunctionRow r, in MalfunctionReaction x, PilotPhase phase, uint ackSeq, Vector3 at, bool touchedDown)
+        {
+            if (!r.IsLive && r.EndedBy == MalfunctionExit.Repaired && x.ReactedAt == 0d && !StartsAtTheEnd(r.Kind)) return false;
+            if (r.Kind == DroneMalfunctions.LinkLoss) return !r.IsLive && ackSeq != x.AnchorSeq;
+            if (r.Kind == DroneMalfunctions.WindGust) return !r.IsLive && new Vector2(at.X - x.AnchorX, at.Y - x.AnchorY).Length() <= GustBackM;
+            if (r.Kind == DroneMalfunctions.GpsLoss) return phase == PilotPhase.Land || touchedDown;
+            if (r.Kind == DroneMalfunctions.FastDrain) return phase is PilotPhase.ReturnHome or PilotPhase.Land || touchedDown;
+            return touchedDown;
         }
 
         /// <summary>The kinds whose clock starts when the fault ENDS (the trainee can act only then).</summary>

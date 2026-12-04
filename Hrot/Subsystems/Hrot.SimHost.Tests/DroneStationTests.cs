@@ -785,15 +785,16 @@ namespace Hrot.SimHost.Tests
             r.Fault("drone.gps-loss");
             r.Fault("drone.motor-failure", 0.5f);
             r.Run(0.2f);
+            Assert.Equal((0, 2), r.W.GetComponentRO<Fdp.Toolkit.Malfunctions.MalfunctionReactions>(r.Drone).Tally());   // both pending: judged, not met
+            r.Press(DroneStationChannels.Land); r.Run(0.3f);
+            Assert.Equal((1, 2), r.W.GetComponentRO<Fdp.Toolkit.Malfunctions.MalfunctionReactions>(r.Drone).Tally());   // LAND answers the GPS loss; the motor waits for touchdown
+            // the measure's path: the man → the station his station operates → its drone (the rows as the possession walk writes them)
             var man = r.W.CreateEntity();
             Assert.True(Hrot.AI.Behaviors.Brains.Objectives.MalfunctionReactionBehavior.JudgedOf(r.W, man).IsNull);   // operates nothing
-            r.W.AddComponent(man, new Fdp.Toolkit.Behavior.Possession.PossessedBy { StationNodeId = (Fdp.Toolkit.Behavior.Possession.StationId)3, Mode = Fdp.Toolkit.Behavior.Possession.PossessionMode.Fps, Epoch = 1 });
-            r.W.AddComponent(r.Station, new Fdp.Toolkit.Behavior.Possession.PossessedBy { StationNodeId = (Fdp.Toolkit.Behavior.Possession.StationId)3, Mode = Fdp.Toolkit.Behavior.Possession.PossessionMode.Operated, Epoch = 1 });
+            r.W.AddComponent(man, new Fdp.Toolkit.Behavior.Possession.PossessedBy { StationNodeId = (Fdp.Core.StationId)3, Mode = Fdp.Toolkit.Behavior.Possession.PossessionMode.Fps, Epoch = 1 });
+            r.W.AddComponent(r.Station, new Fdp.Toolkit.Behavior.Possession.PossessedBy { StationNodeId = (Fdp.Core.StationId)3, Mode = Fdp.Toolkit.Behavior.Possession.PossessionMode.Operated, Epoch = 1 });
             Assert.Equal(r.Drone, Hrot.AI.Behaviors.Brains.Objectives.MalfunctionReactionBehavior.JudgedOf(r.W, man));
             Assert.Equal(r.Drone, Hrot.AI.Behaviors.Brains.Objectives.MalfunctionReactionBehavior.JudgedOf(r.W, r.Drone));
-            Assert.Equal((0, 2), r.W.GetComponentRO<Fdp.Toolkit.Malfunctions.MalfunctionReactions>(r.Drone).Tally());
-            r.Press(DroneStationChannels.Land); r.Run(0.3f);
-            Assert.Equal((1, 2), r.W.GetComponentRO<Fdp.Toolkit.Malfunctions.MalfunctionReactions>(r.Drone).Tally());
         }
 
         /// <summary>⭐ CE-2510 ⑧ — a judged type gets its reactions from CREATION (the catalog): the station-flown drones list a drone kind; a rangefinder lists none.</summary>
@@ -801,8 +802,8 @@ namespace Hrot.SimHost.Tests
         public void CE2510_ADroneType_IsJudged_ARangefinderIsNot()
         {
             var tkb = HrotEnvironment.CreateTkb();
-            Assert.True(Fdp.Toolkit.Malfunctions.MalfunctionCatalog.Judged(tkb.GetByType(TkbEntityTypes.Drone_Recon)!.GetDescriptor<MalfunctionsDto>()!));
-            Assert.False(Fdp.Toolkit.Malfunctions.MalfunctionCatalog.Judged(tkb.GetByType(TkbEntityTypes.Device_LaserRangefinder)!.GetDescriptor<MalfunctionsDto>()!));
+            Assert.True(Fdp.Toolkit.Malfunctions.MalfunctionTkbTranslator.Judged(tkb.GetByType(TkbEntityTypes.Drone_Recon)!.GetDescriptor<MalfunctionsDto>()!));
+            Assert.False(Fdp.Toolkit.Malfunctions.MalfunctionTkbTranslator.Judged(tkb.GetByType(TkbEntityTypes.Device_LaserRangefinder)!.GetDescriptor<MalfunctionsDto>()!));
         }
     }
 }
