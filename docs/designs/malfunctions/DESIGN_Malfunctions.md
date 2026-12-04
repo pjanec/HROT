@@ -211,10 +211,11 @@ graph TD
     CTRL["MalfunctionControl"] --> STEP["MalfunctionStep + RemotePilot"]
     STEP --> REG["Malfunctions"]
     STEP --> DL["DroneLink (+ GpsSats, Alerts)"]
-    JUDGE["the drone's ReactionJudge"] --> RX["MalfunctionReactions"]
+    STEP --> AC["AirframeCondition"]
+    JUDGE["DroneReactions (in the pilot tick)"] --> RX["MalfunctionReactions"]
   end
   subgraph MUSCLE["muscle node — the drone's motion"]
-    ROTOR["RotorcraftModel: motor failure, ATTI drift, gust"]
+    ROTOR["RotorcraftModel: applies AirframeCondition, ATTI, wind"]
   end
   subgraph STATION["the station's node (may be another brain node)"]
     ST["DroneStationBehavior · its HUD"]
@@ -223,10 +224,13 @@ graph TD
     TAB["the Malfunctions tab · measures · debrief"]
   end
   TAB -->|EditRequests change-request| CTRL
-  REG -.->|⛔ never — §26: the muscle gets a PHYSICAL condition| ROTOR
+  REG -.->|⛔ never — §26| ROTOR
+  AC -->|dtAirframeCondition| ROTOR
+  ROTOR -->|dtFlightContact| STEP
   REG -->|dtMalfunctions topic| TAB
   RX -->|dtMalfunctionReactions topic| TAB
-  DL -->|dtDroneLink topic — ⚠ NEW, does not exist| ST
+  DL -->|dtDroneLink — NEW, CE-2502| ST
+  ST -->|dtRemoteControl — NEW, CE-2502| STEP
 ```
 *What the picture shows that prose hid: three consumers off the brain node need the registry — the muscle (the effect on motion), the instructor (the tab) and the
 measures — so it replicates; and the station reaches faults ONLY through `DroneLink`, which has no topic today: without it the drone training works on one node
@@ -269,7 +273,7 @@ only.*
 | layer | kinds | implemented by |
 |---|---|---|
 | ⭐ **generic device kinds** — listed per device type | `device.power-loss` · `device.display-fault` · `device.input-fault` · `device.video-loss` | the step + the device framework (the press reader, the HUD scope, the view); `device.power-loss` is CLEARED by the device's own power-cycle |
-| **the drone** (brain-hosted) | `drone.link-loss` (⭐ one more input to `RemoteLinks.Of`, beside `DroneJamming`) · `drone.gps-loss` · `drone.fast-drain` · `drone.motor-failure` · `drone.wind-gust` | the drone's own logic + the muscle's `RotorcraftModel` (drone design §10) |
+| **the drone** (brain-hosted) | `drone.link-loss` (⭐ one more input to `RemoteLinks.Of`, beside `DroneJamming`) · `drone.gps-loss` · `drone.fast-drain` · `drone.motor-failure` · `drone.wind-gust` | the drone's own pilot tick (logic kinds) · `DroneBatterySystem` (drain) · `AirframeCondition` applied by the muscle's `RotorcraftModel` (physics) — drone design §13, §13.10 |
 | **weapons** — owned by the weapon draft (CE-4644) | `rifle.stoppage` (next) · a gun jam (AC-12) | the weapon's device logic; the AI's drill and natural occurrence (`Source` Natural) are the draft's |
 | **later** | `rangefinder.no-return` · `designator.laser-fault` · `vehicle.engine-stall` (vs `MobilityKill`) · `radio.comms-loss` | each device's / brain's own logic |
 
