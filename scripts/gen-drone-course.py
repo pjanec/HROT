@@ -144,7 +144,7 @@ def press(name, at, button):
 
 
 ANCHORS = {
-    "is linked to his drone": {"on": "field", "who": STATION, "path": "ControlledEntities.Entity0.Ref.NetworkId", "op": ">", "value": 0},
+    "is linked to his drone": {"on": "field", "who": "*Link his station", "path": "ObjectiveStatus.State", "op": "==", "value": "Achieved"},   # ControlEntity succeeds only once the link is VISIBLE
     "is operated": {"on": "field", "who": STATION, "path": "PossessedBy.Mode", "op": "==", "value": "Operated"},
     "is linked": {"on": "field", "who": STATION, "memory": "DroneStationState", "field": "Mode", "op": "==", "value": "Linked"},
     "is armed": {"on": "field", "who": STATION, "memory": "DroneStationState", "field": "Mode", "op": "==", "value": "Armed"},
@@ -176,8 +176,9 @@ def flight_checks(extra_expect=None, extra_do=None, run_for=150):
             {"name": "he is on the site (the episode path)", "on": "training", "path": "flow(1).state", "op": "==", "value": "onSite", "after": "ci"},
             {"name": "his station is made with him from DS-V01", "on": "field", "who": STATION, "path": "ReplicaOf.ReplicaId", "op": "==", "value": "DS-V01", "after": "ci"},
             {"name": "DEV-001 is accepted", "on": "training", "path": "refusal(ci).code", "op": "==", "value": None, "after": "ci", "atEnd": True},
-            {"name": "the course inserts his kit: the link is up within 3 s", "on": "field", "who": STATION, "path": "ControlledEntities.Entity0.Ref.NetworkId",
-             "op": ">", "value": 0, "after": "course", "before": "course+3"},
+            {"name": "the course inserts his kit: the link is up within 3 s (the link rule's ControlEntity saw it)", "on": "field", "who": "*Link his station",
+             "path": "ObjectiveStatus.State", "op": "==", "value": "Achieved", "after": "course", "before": "course+3"},
+            {"name": "his station names a drone", "on": "field", "who": STATION, "path": "ControlledEntities.Entity0", "op": "!=", "value": None, "after": "course"},
             {"name": "the link rule fired once", "on": "field", "who": "*Link his station", "path": "ObjectiveStatus.FireCount", "op": "==", "value": 1, "atEnd": True},
             {"name": "the link rule never failed", "never": {"on": "field", "who": "*Link his station", "path": "ObjectiveStatus.State", "op": "==", "value": "Failed"}},
             status("route adherence is scored (he flew)", "*Route adherence", "Score", ">", 0, atEnd=True),

@@ -146,14 +146,23 @@
       "atEnd": true
     },
     {
-      "name": "the course inserts his kit: the link is up within 3 s",
+      "name": "the course inserts his kit: the link is up within 3 s (the link rule's ControlEntity saw it)",
       "on": "field",
-      "who": "trainee:ci/device:1",
-      "path": "ControlledEntities.Entity0.Ref.NetworkId",
-      "op": ">",
-      "value": 0,
+      "who": "*Link his station",
+      "path": "ObjectiveStatus.State",
+      "op": "==",
+      "value": "Achieved",
       "after": "course",
       "before": "course+3"
+    },
+    {
+      "name": "his station names a drone",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "ControlledEntities.Entity0",
+      "op": "!=",
+      "value": null,
+      "after": "course"
     },
     {
       "name": "the link rule fired once",
@@ -214,10 +223,10 @@
   "anchors": {
     "is linked to his drone": {
       "on": "field",
-      "who": "trainee:ci/device:1",
-      "path": "ControlledEntities.Entity0.Ref.NetworkId",
-      "op": ">",
-      "value": 0
+      "who": "*Link his station",
+      "path": "ObjectiveStatus.State",
+      "op": "==",
+      "value": "Achieved"
     },
     "is operated": {
       "on": "field",
