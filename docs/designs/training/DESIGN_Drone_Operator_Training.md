@@ -1,11 +1,12 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-04 (round 4: the independent review folded, §9 replaced, §10 the injection path) · 2026-12-04 (round 3: the build design §9) · 2026-12-04 (round 2: leans approved, mockups D1-D6)
+updated: 2026-12-04 (round 5: the fault model generalised → DESIGN_Malfunctions.md) · 2026-12-04 (round 4: the independent review folded, §9 replaced, §10 the injection path) · 2026-12-04 (round 3: the build design §9) · 2026-12-04 (round 2: leans approved, mockups D1-D6)
 build-state: READY-TO-BUILD — round 4: §9 as reviewed (DR-0–DR-15, slices DT-0–DT-5), §10 how a malfunction is injected end to end, §12 the review folded
 current-answer: ⭐ §9 the build design AS REVIEWED · ⭐ §10 the injection path · §3 levels · §6 slice 1 · §7 decisions · §8 mockups · §12 the review
 stale-below: nothing
-known-rot: §4's "MalfunctionSet / MalfunctionScheduler" sketch and its classDiagram — SUPERSEDED by §9 DR-1–DR-3 (triggers fire malfunctions; the variant draws them; DroneFaults on the owner) · §1's row "a per-run random seed … not found" is stale (SimRng.RunSeed exists, CE-8003; not used here — SR-101) · §4's "one seed per run … a per-run seed is a NEW input" — SUPERSEDED by §9.3 DR-1 (the run VARIANT, drawn and recorded by the load, is the seed; no new input)
+known-rot: round 4's DroneFaults / DroneFaultSystem / DroneFaultRequestEvent / FaultReaction names — SUPERSEDED by the generic DESIGN_Malfunctions.md (renamed in §9–§12) · §4's "MalfunctionSet / MalfunctionScheduler" sketch and its classDiagram — SUPERSEDED by §9 DR-1–DR-3 (triggers fire malfunctions; the variant draws them; DroneFaults on the owner) · §1's row "a per-run random seed … not found" is stale (SimRng.RunSeed exists, CE-8003; not used here — SR-101) · §4's "one seed per run … a per-run seed is a NEW input" — SUPERSEDED by §9.3 DR-1 (the run VARIANT, drawn and recorded by the load, is the seed; no new input)
 related-designs:
+  - ../malfunctions/DESIGN_Malfunctions.md — OWNS the GENERIC malfunction model (Malfunctions on any entity, the request, the system, the verb, the judge, the measure); this design adds the drone kinds
   - DESIGN_Trainee_Training_And_Assessment.md — OWNS trainees, skill areas, levels, training vs qualification runs, proficiency, stations, the debrief frame; this adds the DRONE areas into it
   - DESIGN_Marksmanship_Training.md — the worked template this copies (areas, levels, scenario ladder, measures, debrief)
   - ../devices/DESIGN_Simulated_Devices.md — OWNS the drone ground station device (§3.13c SD-S2: modes, link, battery, failsafe, gamepad input)
@@ -157,6 +158,8 @@ the ATTI mode with its drift cue, a MOTOR FAILURE warning, a WIND warning. Link 
 ⚠ Round 3's §9 (commit `e9ec7417bf`) was reviewed independently (2 blockers, 10 major findings, every one checked against code); this section replaces it.
 §12 lists each finding and where it went. ⛔ Do not quote round 3.
 
+> ⭐ **Generalised `2026-12-04`** (🔒 user: *"the component is not named droneFaults but is more generic … malfunctions can be applied to basically any device"*): the fault state, its writer, the request, the verb, the judge and the measure are the GENERIC ones of [`DESIGN_Malfunctions.md`](../malfunctions/DESIGN_Malfunctions.md) — `Malfunctions` on any entity, kinds named `drone.link-loss` …; this design keeps only the drone kinds, their effects (§10.2) and their reaction rules (§10.3). ⛔ Round 4's names `DroneFaults` / `DroneFaultSystem` / `DroneFaultRequestEvent` / `FaultReaction` are superseded.
+
 ### 9.1 INVENTORY — the seams *(grep and file reads `2026-12-04`; the graph was re-indexing — its re-check is DT-0's first step; coverage cannot be checked)*
 
 | seam | as it is | file |
@@ -183,19 +186,19 @@ the ATTI mode with its drift cue, a MOTOR FAILURE warning, a WIND warning. Link 
 | DR-0 | ⭐⭐ **DT-0 first — the flight model gains an ATTI (attitude) mode and WIND.** POS (today's): the sticks ask a velocity, the hold cancels the wind. ATTI: the sticks ask a tilt (an acceleration), no position hold, the wind carries it. `RemoteControl` gains the station's stabilise switch (POS / ATTI); the pilot passes it to `ManualDrive` (a flags byte); GPS loss FORCES ATTI | the review's blocker: level 2, the keyboard cap and GPS loss have nothing to bind to; wind never acted. ⚠ `ManualDrive` and the rotorcraft model are the flight / motion lane's (cross-lane, a wire field) |
 | DR-1 | ⭐⭐ **a malfunction is FIRED BY A TRIGGER** — one trigger entity per possible malfunction: `when` = its anchor (the drone airborne: `DroneLink.Phase`; past a waypoint: a spatial zone), `delay`, `do: Malfunction {target, kind, severity, duration}`. The instructor's Fire on the same trigger = the live inject | triggers already ARE when + delay + fire (round 3's `MalfunctionSystem` duplicated them); SR-101 ③ already planned a drawn delay |
 | DR-2 | ⭐⭐ **the variant draws WHICH and WHEN at load — two generic variant constructs**: `"Pick": {"group": "faults", "count": 2, "weight": 1}` on any entity (exactly N of a group stay) and `{"$between": [a, b]}` for any number in an entity's JSON (a delay, a severity, a duration). Variant 0 = the first N, the lower bounds. `Uses`, `VariantForms` and `PresetInPlace` learn both, through ONE shared draw | generic (useful for every scenario), one mechanism; fixes the blocker (a scenario whose only variant content is the faults was never prepared) |
-| DR-3 | ⭐⭐ **the verb ASKS the drone's owner** — `Malfunction` → `RuleAfterPhase` → `DroneFaultRequestEvent {Drone, Kind, Severity, Duration, Source}` → the interaction transport → **`DroneFaultSystem`** on the node that owns the drone's brain group (serial, Simulation, before the brain tick, registered by the CGF pack beside `DroneBatterySystem`, gated on authority) → **`DroneFaults`** (unmanaged, replicated brain group, recorded, `NoScenario`, 8 rows) | the lights / hatch pattern: one owner, one writer, the replicated component is the answer |
-| DR-4 | ⭐⭐ **the effects stay in their one writers**, each asking `DroneFaults.Active(self, kind)` on ITS OWN entity (§10) | no second writer of the link, battery, drive or motion |
+| DR-3 | ⭐⭐ **the verb ASKS the drone's owner** — `Malfunction` → `RuleAfterPhase` → `MalfunctionRequestEvent {Drone, Kind, Severity, Duration, Source}` → the interaction transport → **`MalfunctionSystem`** on the node that owns the drone's brain group (serial, Simulation, before the brain tick, registered by the CGF pack beside `DroneBatterySystem`, gated on authority) → **`Malfunctions`** (unmanaged, replicated brain group, recorded, `NoScenario`, 8 rows) | the lights / hatch pattern: one owner, one writer, the replicated component is the answer |
+| DR-4 | ⭐⭐ **the effects stay in their one writers**, each asking `Malfunctions.Active(self, kind)` on ITS OWN entity (§10) | no second writer of the link, battery, drive or motion |
 | DR-5 | ⭐ **the station learns it from TELEMETRY only** — the pilot adds `GpsSats` and an `Alerts` bit set (GPS · MOTOR · WIND · BATTERY) to `DroneLink`; the station and its OSD read `DroneLink` as today. Link lost ⇒ the telemetry freezes and LINK LOST shows | D-106: the station shows what the airframe reports — a real station cannot see a fault the radio does not tell it |
 | DR-6 | ⭐ **motor failure is a fault row, not `PartDamage`** | `PartDamage`'s one writer is the hit path (a level = health lost; a catastrophic aircraft zone kills the body) — a motor failure costs no health and must not kill. Folded into body parts if that design grows a no-damage system fault |
-| DR-7 | **`DroneFaultSystem` also JUDGES** each row's reaction (rules §10.3) and keeps the flight tally (natural link losses, touchdown point and battery) | serial, so it may read the station's `RemoteControl` and the drone's phase; one owner of the evidence |
-| DR-8 | **measures**: `FaultReaction` (Value = the share of faults handled to standard; the rows keep the detail) · `LinkLosses` (natural only; 0 is the best) · `LandingAccuracy` (the tally) · route adherence and battery margin = the generic **`Sample`** over two new inputs (`OffRouteMetres`, `BatteryLeft`); battery margin is "n/a" in a run that had a fast drain | the review: `ReactionTime` is taken, one Value per objective, reuse `Sample`, never penalise the exercise's own fault |
+| DR-7 | **`MalfunctionSystem` also JUDGES** each row's reaction (rules §10.3) and keeps the flight tally (natural link losses, touchdown point and battery) | serial, so it may read the station's `RemoteControl` and the drone's phase; one owner of the evidence |
+| DR-8 | **measures**: `MalfunctionReaction` (Value = the share of faults handled to standard; the rows keep the detail) · `LinkLosses` (natural only; 0 is the best) · `LandingAccuracy` (the tally) · route adherence and battery margin = the generic **`Sample`** over two new inputs (`OffRouteMetres`, `BatteryLeft`); battery margin is "n/a" in a run that had a fast drain | the review: `ReactionTime` is taken, one Value per objective, reuse `Sample`, never penalise the exercise's own fault |
 | DR-9 | **the flight path is the recording's `PositionTrack`**; no flight-log entities | reuse |
-| DR-10 | **the debrief** `DroneDebriefController` (kind `drone`): the drone is the trainee man's station's `ControlledEntities` slot 0; it reads `DroneFaults` (replicated to the station) and the run's `PositionTrack` | `DebriefRun` names the man, not the drone |
+| DR-10 | **the debrief** `DroneDebriefController` (kind `drone`): the drone is the trainee man's station's `ControlledEntities` slot 0; it reads `Malfunctions` (replicated to the station) and the run's `PositionTrack` | `DebriefRun` names the man, not the drone |
 | DR-11 | **route and waypoints = the existing zones** in order (`ReachArea`); the ROUTE chip, the waypoint marker, the corridor and the "past waypoint n" anchor all read them | the review: §9 had no route concept. ⏳ re-checked in DT-5 against any route marker the graph finds |
 | DR-12 | **"Repeat — same"**: the station passes `$variant` on its load (today it passes none, `TrainingFlow.cs:400`) and the attempt records it; on the episode path the draw is salted by the course's stable key, not the instance GUID. **Q-2** is enforced by the training PLAN (a qualification is offered only when the trainee's attempts met each fault kind it enables), not at load. A new variant also re-rolls the world's other choices — accepted as more variety | the load cannot see the trainee's history |
 | DR-13 | **hardware**: DT-4 builds the gamepad / joystick read (`IInputProvider` grows, SD-S2's plan); a transmitter in USB-joystick mode is proved on real hardware (the Windows session) before it is claimed; the attempt records `Input` | the review: no production pad read exists |
-| DR-14 | **cluster**: component ids, `HrotSharedComponentRegistry`, the brain ownership group, DDS descriptors for `DroneFaults` and the `DroneLink` additions, an interaction-transport kind for the request | otherwise `HasAuthority` gating and the station's view do not work |
-| DR-15 | **replay**: nothing re-fires — the systems are disabled in replay by the replay handler (`TogglableSimulationGroup.Enabled`, not their tick mode); the recorded `DroneFaults` plays back | the review corrected round 3's reason |
+| DR-14 | **cluster**: component ids, `HrotSharedComponentRegistry`, the brain ownership group, DDS descriptors for `Malfunctions` and the `DroneLink` additions, an interaction-transport kind for the request | otherwise `HasAuthority` gating and the station's view do not work |
+| DR-15 | **replay**: nothing re-fires — the systems are disabled in replay by the replay handler (`TogglableSimulationGroup.Enabled`, not their tick mode); the recorded `Malfunctions` plays back | the review corrected round 3's reason |
 
 ### 9.3 Classes
 
@@ -207,11 +210,11 @@ classDiagram
   class TriggerBehavior { <<existing>> when · Delay · Fire (the instructor's inject) }
   class MalfunctionVerb { <<NEW verb>> Malfunction target kind severity duration }
   class RuleAfterPhase { <<existing>> the serial follow-up }
-  class DroneFaultRequestEvent { <<NEW event>> Drone · Kind · Severity · Duration · Source · IsRemote }
-  class InteractionTransport { <<existing, grows>> + kind DroneFaultRequest }
-  class DroneFaultSystem { <<NEW serial, Simulation, before the brain tick, gated on authority>> apply · end · judge · tally }
-  class DroneFaults { <<NEW unmanaged, replicated brain group, recorded, NoScenario>> Rows[8] Kind Severity StartedAt EndsAt ReactedAt Met · NaturalLinkLosses · TouchdownAt · TouchdownBattery }
-  class MalfunctionKind { <<NEW enum>> LinkLoss · GpsLoss · FastDrain · MotorFailure · WindGust }
+  class MalfunctionRequestEvent { <<NEW event>> Drone · Kind · Severity · Duration · Source · IsRemote }
+  class InteractionTransport { <<existing, grows>> + kind MalfunctionRequest }
+  class MalfunctionSystem { <<NEW serial, Simulation, before the brain tick, gated on authority>> apply · end · judge · tally }
+  class Malfunctions { <<NEW unmanaged, replicated brain group, recorded, NoScenario>> Rows[8] Kind Severity StartedAt EndsAt ReactedAt Met · NaturalLinkLosses · TouchdownAt · TouchdownBattery }
+  class MalfunctionKind { <<NEW, generic>> drone.link-loss · drone.gps-loss · drone.fast-drain · drone.motor-failure · drone.wind-gust }
   class RemoteLinks { <<existing, grows>> Of : LinkLoss ⇒ Lost }
   class DroneBatterySystem { <<existing, grows>> Drain × factor under FastDrain }
   class RemotePilotBehavior { <<existing, grows>> GPS loss ⇒ ATTI forced, RTH and the failsafe return refused · telemetry GpsSats Alerts }
@@ -222,7 +225,7 @@ classDiagram
   class RemoteControl { <<existing, grows DT-0>> + Stabilise (POS / ATTI) }
   class DroneStationBehavior { <<existing>> reads DroneLink only }
   class DroneStationHudGizmo { <<existing, grows>> GPS · the alert banners from DroneLink }
-  class FaultReactionBehavior { <<NEW measure>> }
+  class MalfunctionReaction { <<NEW measure>> }
   class LinkLossesBehavior { <<NEW measure>> }
   class LandingAccuracyBehavior { <<NEW measure>> }
   class SampleBehavior { <<existing measure>> + inputs OffRouteMetres · BatteryLeft }
@@ -230,15 +233,15 @@ classDiagram
   class PositionTrack { <<existing, the recording>> }
   TriggerBehavior ..> MalfunctionVerb : do
   MalfunctionVerb ..> RuleAfterPhase
-  RuleAfterPhase ..> DroneFaultRequestEvent : publishes
-  InteractionTransport ..> DroneFaultRequestEvent : carries to the owner
-  DroneFaultSystem ..> DroneFaultRequestEvent : consumes
-  DroneFaultSystem --> DroneFaults : the one writer
-  DroneFaults --> MalfunctionKind
-  RemoteLinks ..> DroneFaults : self
-  DroneBatterySystem ..> DroneFaults : self
-  RemotePilotBehavior ..> DroneFaults : self
-  RotorcraftModel ..> DroneFaults : self (muscle, replicated)
+  RuleAfterPhase ..> MalfunctionRequestEvent : publishes
+  InteractionTransport ..> MalfunctionRequestEvent : carries to the owner
+  MalfunctionSystem ..> MalfunctionRequestEvent : consumes
+  MalfunctionSystem --> Malfunctions : the one writer
+  Malfunctions --> MalfunctionKind
+  RemoteLinks ..> Malfunctions : self
+  DroneBatterySystem ..> Malfunctions : self
+  RemotePilotBehavior ..> Malfunctions : self
+  RotorcraftModel ..> Malfunctions : self (muscle, replicated)
   RotorcraftModel ..> WeatherField
   RotorcraftModel ..> ManualDrive
   RemotePilotBehavior --> ManualDrive
@@ -246,37 +249,37 @@ classDiagram
   RemotePilotBehavior ..> RemoteControl : the station's command
   DroneStationBehavior ..> DroneLink
   DroneStationHudGizmo ..> DroneLink
-  FaultReactionBehavior ..> DroneFaults
-  LinkLossesBehavior ..> DroneFaults
-  LandingAccuracyBehavior ..> DroneFaults
-  DroneDebriefController ..> DroneFaults
+  MalfunctionReaction ..> Malfunctions
+  LinkLossesBehavior ..> Malfunctions
+  LandingAccuracyBehavior ..> Malfunctions
+  DroneDebriefController ..> Malfunctions
   DroneDebriefController ..> PositionTrack
   ScenarioVariants ..> VariantForms
   PresetInPlace ..> ScenarioVariants : the same draw
 ```
 *What the picture shows that prose hid: a fault enters through ONE door (the request event to the owner) and leaves through the EXISTING writers; the station's
-side never touches `DroneFaults` — it sees only what the drone's telemetry says, exactly as a real ground station.*
+side never touches `Malfunctions` — it sees only what the drone's telemetry says, exactly as a real ground station.*
 
 ### 9.4 Who runs it — the module view
 
 ```mermaid
 graph TD
   LOAD["scenario load — ScenarioParams.Prepare"] --> APPLY["ScenarioVariants.Apply: Pick groups, $between values"]
-  CGF["CgfLogicPack — every brain host (the CGF node, the editor)"] -->|registers, serial, before the brain tick| FAULTS["DroneFaultSystem (NEW)"]
+  CGF["CgfLogicPack — every brain host (the CGF node, the editor)"] -->|registers, serial, before the brain tick| FAULTS["MalfunctionSystem (NEW)"]
   CGF -->|registers, serial| BATT["DroneBatterySystem (grows)"]
   CGF -->|the brain tick, per-entity parallel| BRAIN["BrainTick"]
   BRAIN -->|the trigger entities| TRIG["TriggerBehavior → Malfunction verb"]
-  TRIG -->|RuleAfterPhase follow-up| REQ["DroneFaultRequestEvent"]
+  TRIG -->|RuleAfterPhase follow-up| REQ["MalfunctionRequestEvent"]
   INSTR["instructor screen — Fire"] --> TRIG
   REQ -->|same node| FAULTS
   REQ -->|another node: interaction transport| FAULTS
   BRAIN -->|the drone| PILOT["RemotePilotBehavior (grows)"]
   BRAIN -->|the station device| STATION["DroneStationBehavior"]
-  BRAIN -->|the objective entities| MEAS["FaultReaction · LinkLosses · LandingAccuracy · Sample"]
+  BRAIN -->|the objective entities| MEAS["MalfunctionReaction · LinkLosses · LandingAccuracy · Sample"]
   MUSCLE["the muscle node — motion"] -->|each frame| ROTOR["RotorcraftModel (grows DT-0)"]
   UI["the station adapter"] -->|each frame| HUD["DroneStationHudGizmo (grows)"]
   UI -->|run ended| DEB["DroneDebriefController (NEW)"]
-  REPLAY["replay — the replay handler disables the simulation group"] -.->|nothing re-fires; DroneFaults plays back| FAULTS
+  REPLAY["replay — the replay handler disables the simulation group"] -.->|nothing re-fires; Malfunctions plays back| FAULTS
   classDef dead stroke:#E65555,stroke-dasharray:4 3
   class REPLAY dead
 ```
@@ -288,8 +291,8 @@ by construction; the request reaches it from a trigger on ANY node, and in repla
 | slice | builds | rails | feature scenarios — `checks.json` expect rows |
 |---|---|---|---|
 | **DT-0** | the graph re-check of §9.1 · ATTI + `Stabilise` + `ManualDrive.Flags` · wind in the rotorcraft (POS holds against it, ATTI drifts) | POS holds within 1 m in a 6 m/s wind; ATTI drifts downwind; a steady frame allocates nothing | `dt-atti-wind`: ATTI drifts > 20 m in 30 s at 6 m/s · `dt-pos-wind`: POS stays within 2 m |
-| **DT-1** | `Pick` + `$between` (Apply, Uses, VariantForms, PresetInPlace — one draw) · the `Malfunction` verb · the request event + transport kind · `DroneFaultSystem` apply / end · `DroneFaults` · the effects (§10) · telemetry `GpsSats` / `Alerts` | the draw: one variant = one draw, variant 0 = first N at lower bounds, a scenario with ONLY faults is prepared; the request crosses nodes; each effect on its one writer; parallel checks on | `dt-fault-link-loss` (the failsafe lands it home) · `dt-fault-gps-loss` (ATTI forced, drifts, RTH refused) · `dt-fault-fast-drain` (drains faster) · `dt-fault-motor` (descends, limited control) · `dt-fault-gust` (pushed off, recovers in POS) · `dt-fault-instructor` (a Fire injects the same) |
-| **DT-2** | the judging (§10.3) · the tally · `FaultReaction`, `LinkLosses`, `LandingAccuracy` · the `OffRouteMetres` / `BatteryLeft` inputs for `Sample` | each rule met / missed; natural link losses only | `dt-reaction-met` / `dt-reaction-missed` (a `ScriptedStation` flies them) |
+| **DT-1** | `Pick` + `$between` (Apply, Uses, VariantForms, PresetInPlace — one draw) · the `Malfunction` verb · the request event + transport kind · `MalfunctionSystem` apply / end · `Malfunctions` · the effects (§10) · telemetry `GpsSats` / `Alerts` | the draw: one variant = one draw, variant 0 = first N at lower bounds, a scenario with ONLY faults is prepared; the request crosses nodes; each effect on its one writer; parallel checks on | `dt-fault-link-loss` (the failsafe lands it home) · `dt-fault-gps-loss` (ATTI forced, drifts, RTH refused) · `dt-fault-fast-drain` (drains faster) · `dt-fault-motor` (descends, limited control) · `dt-fault-gust` (pushed off, recovers in POS) · `dt-fault-instructor` (a Fire injects the same) |
+| **DT-2** | the judging (§10.3) · the tally · `MalfunctionReaction`, `LinkLosses`, `LandingAccuracy` · the `OffRouteMetres` / `BatteryLeft` inputs for `Sample` | each rule met / missed; natural link losses only | `dt-reaction-met` / `dt-reaction-missed` (a `ScriptedStation` flies them) |
 | **DT-3** | the OSD additions from telemetry (D2 / D6) | frame rails under `xvfb-run -a` | the `dv-drone-*` stay green |
 | **DT-4** | the pad / joystick read, the transmitter mapping, calibration, the keyboard map, `Input` on the attempt | keymap rails; a keyboard run cannot qualify ATTI rows | `dt-controls-keyboard` |
 | **DT-5** | `DroneDebriefController`, the area (levels 0–2 — ⚠ `areas.json` starts at 1: level 0 is a guided run with no level), the route = zones, `$variant` on the station's load and the stable salt, Q-2 in the plan, the six training / qualification scenarios | `DroneDebriefTests` | each scenario's expect rows |
@@ -306,15 +309,15 @@ sequenceDiagram
   participant T as trigger (brain tick)
   participant F as RuleAfterPhase (serial)
   participant X as interaction transport
-  participant S as DroneFaultSystem (owner node, serial)
+  participant S as MalfunctionSystem (owner node, serial)
   participant P as RemotePilotBehavior (drone brain)
   participant M as RotorcraftModel (muscle)
   participant G as ground station device + OSD
-  participant J as FaultReaction measure
+  participant J as MalfunctionReaction measure
   L->>L: Pick 2 of the "faults" triggers · $between → delay 47 s, duration 18 s
   T->>T: when: the drone is airborne (DroneLink.Phase) → wait 47 s → fire
   T->>F: Malfunction {drone, LinkLoss, 18 s}
-  F->>X: DroneFaultRequestEvent (another node owns the drone)
+  F->>X: MalfunctionRequestEvent (another node owns the drone)
   X->>S: the event on the owner node
   S->>S: a free row ⇐ LinkLoss, StartedAt = now, EndsAt = now + 18 s
   P->>P: RemoteLinks.Of(self): LinkLoss active ⇒ Lost
@@ -327,9 +330,9 @@ sequenceDiagram
   S->>S: the rule: a new mode command after the link is back ⇒ ReactedAt, Met (9 s ≤ 15 s)
   J->>J: Value = faults met ÷ faults fired
 ```
-*What the picture shows that prose hid: the malfunction never touches the station or the HUD directly — it changes ONE thing on the drone (`DroneFaults`), the
+*What the picture shows that prose hid: the malfunction never touches the station or the HUD directly — it changes ONE thing on the drone (`Malfunctions`), the
 drone's existing logic reacts as the real airframe would, and the station learns it only through the drone's telemetry. Every arrow but two (the request event
-and `DroneFaults`) already exists.*
+and `Malfunctions`) already exists.*
 
 ### 10.2 What each kind changes, and where
 
@@ -341,7 +344,7 @@ and `DroneFaults`) already exists.*
 | **MotorFailure** | `RotorcraftModel`: climb capped below hover (it sinks), a yaw drift, the top speed cut | the trainee must put it down | `Alerts.Motor` ⇒ MOTOR FAILURE |
 | **WindGust** | `RotorcraftModel`: a gust vector added to `WindAt` for its duration | POS fights it (a short excursion); ATTI is carried | `Alerts.Wind` ⇒ WIND n m/s |
 
-### 10.3 How the reaction is judged *(`DroneFaultSystem`, serial — it may read the station and the drone)*
+### 10.3 How the reaction is judged *(`MalfunctionSystem`, serial — it may read the station and the drone)*
 
 | kind | `ReactedAt` when … | default standard |
 |---|---|---|
@@ -355,9 +358,9 @@ and `DroneFaults`) already exists.*
 
 | | |
 |---|---|
-| ⭐ parallel | the effects read `DroneFaults` on THEIR OWN entity; `DroneFaults` is written only by a serial system before the brain tick ⇒ a declared stable read for the measures (`AiBrainReads`) |
+| ⭐ parallel | the effects read `Malfunctions` on THEIR OWN entity; `Malfunctions` is written only by a serial system before the brain tick ⇒ a declared stable read for the measures (`AiBrainReads`) |
 | ⭐ determinism | WHICH faults and their numbers are fixed at load by the variant; at run time only WHEN a trigger's `when` holds depends on the trainee — no new random number |
-| ⭐ recording | `DroneFaults` is recorded; replay plays it back, nothing re-fires |
+| ⭐ recording | `Malfunctions` is recorded; replay plays it back, nothing re-fires |
 | ⭐ no exercise tells | nothing on the station marks a fault as injected; the instructor's live Fire goes through the same trigger, so it looks the same |
 | ⭐ hot path | 8 fixed rows, a bit test per effect; a steady frame allocates nothing |
 
@@ -373,7 +376,7 @@ The FPV drone, scenario-rules and marksmanship designs now link here (`related-d
 | 2 | BLOCKER: no ATTI mode; levels, the keyboard cap and GPS loss have nothing to bind to | DR-0, DT-0 |
 | 3 | wind never acts on the drone | DR-0 (wind in the rotorcraft) |
 | 4 | the link-loss rule contradicts the built failsafe; RTH without GPS | §10.3 (a new mode command); DR-4 GpsLoss refuses the failsafe return too |
-| 5 | `ReactionTime` is taken; one Value per objective | DR-8 `FaultReaction` |
+| 5 | `ReactionTime` is taken; one Value per objective | DR-8 `MalfunctionReaction` |
 | 6 | the scheduler duplicates triggers | DR-1 |
 | 7 | duplicates: `Sample`, `PositionTrack`, `PartDamage` | DR-8, DR-9 reuse; DR-6 states why `PartDamage` does not fit |
 | 8 | no route concept | DR-11 |
