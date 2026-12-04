@@ -28,9 +28,20 @@ namespace Fdp.Toolkit.Malfunctions
             ("device.power-loss", "Power loss"), ("device.display-fault", "Display fault"), ("device.input-fault", "Input fault"), ("device.video-loss", "Video loss"),
         };
 
+        /// <summary>
+        /// ⭐ CE-2509 (drone §10.2, MF-3) — the DRONE kinds: the drone's own code implements them (<see cref="DroneMalfunctions"/> — its pilot, its battery, its airframe
+        /// condition). A drone type lists the ones it has in its <c>Gen.Malfunctions</c>.
+        /// </summary>
+        public static readonly IReadOnlyList<(string Name, string Label)> DroneKinds = new[]
+        {
+            ("drone.link-loss", "Link loss"), ("drone.gps-loss", "GPS loss"), ("drone.fast-drain", "Fast battery drain"), ("drone.motor-failure", "Motor failure"),
+            ("drone.wind-gust", "Wind gust"),
+        };
+
         static MalfunctionKinds()
         {
             foreach (var (name, label) in DeviceKinds) Register(name, label);
+            foreach (var (name, label) in DroneKinds) Register(name, label);
         }
 
         /// <summary>Registers a kind the calling code implements; returns its hash.</summary>

@@ -129,12 +129,14 @@ namespace Fdp.Toolkit.Motion
             var pos0 = f.Transform.Position;
             var wind = Fdp.Toolkit.Weather.WeatherField.WindAt(f.World, pos0, f.Ground(pos0.X, pos0.Y)) + air.GustMps;
             float before = YawOf(f.Transform.Rotation);
-            float yaw = TurnToward(before, d.Yaw, p.TurnRateDeg, dt) + air.YawDriftDegS * MathF.PI / 180f * dt;
+            // ⭐ CE-2509 — short of thrust, its yaw authority falls with it; the drift turns it on top (the brain stops holding a heading — it follows the drift)
+            float yaw = TurnToward(before, d.Yaw, p.TurnRateDeg * air.ThrustFactor, dt) + air.YawDriftDegS * MathF.PI / 180f * dt;
             float top = MathF.Max(p.MaxSpeedMps * air.ThrustFactor, 1f);
             float climb = p.ClimbMps * air.ThrustFactor;
             var v = f.Velocity.Linear;
             float step = Accel(in p) * air.ThrustFactor * dt;
-            float vz = v.Z + Math.Clamp(Math.Clamp(d.Vertical, -1f, 1f) * climb - v.Z, -step, step);
+            float sink = (1f - air.ThrustFactor) * SinkShare * p.ClimbMps;   // ⭐ CE-2509 — 0 for a healthy airframe
+            float vz = v.Z + Math.Clamp(Math.Clamp(d.Vertical, -1f, 1f) * climb - sink - v.Z, -step, step);
             var (pitchNow, rollNow) = TiltOf(f.Transform.Rotation);
             float maxPitch = MaxPitchDeg * MathF.PI / 180f, maxRoll = MaxBankDeg * MathF.PI / 180f, tiltStep = TiltRateDeg * MathF.PI / 180f * dt;
             float pitchTarget, rollTarget;
@@ -185,6 +187,9 @@ namespace Fdp.Toolkit.Motion
                 float roll = rollNow + Math.Clamp(Math.Clamp(rollTarget, -maxRoll, maxRoll) - rollNow, -tiltStep, tiltStep);
                 Fly(ref f, yaw, v, dt);
                 f.Transform.Rotation = BodyGeometry.Rotation(yaw, new RestingPose(0f, (Fdp.Core.Angle)(pitch), (Fdp.Core.Angle)(roll)));
+                // ⭐ CE-2509 — the share of a gust the hold cannot cancel moves it (its position only: the velocity the hold works from stays its own)
+                if (air.GustMps != Vector2.Zero)
+                    f.Transform.Position += new Vector3(air.GustMps.X * PosGustSlip * dt, air.GustMps.Y * PosGustSlip * dt, 0f);
             }
             // a body with gear that comes down onto the ground sets down on it (no crash for a gentle landing)
             if (v.Z < 0f && Geometry(f) is { } geo)
@@ -205,10 +210,23 @@ namespace Fdp.Toolkit.Motion
             public static AirframeEffect Healthy => new(1f, 0f, Vector2.Zero);
         }
 
-        /// <summary>⭐⭐ THE SEAM for <c>AirframeCondition</c> (behaviors' <c>CE-2509</c>, drone §13.10 MF-3: unmanaged, the brain group, its own topic
-        /// <c>dtAirframeCondition</c>, fields ThrustFactor / YawDriftDegS / GustMps). ⛔ Not built yet (CE-2508 handoff: leave the seam): every body
-        /// flies a healthy airframe. CE-2509 reads its component here — the ONE place the model takes it — and nothing else in the model changes.</summary>
-        private static AirframeEffect AirframeOf(in MotionFrame f) => AirframeEffect.Healthy;
+        /// <summary>⭐⭐ THE SEAM for <see cref="AirframeCondition"/> (CE-2509, drone §13.10 MF-3: unmanaged, the brain group, its own topic <c>dtAirframeCondition</c> 261):
+        /// the ONE place the model takes it. Absent ⇒ a healthy airframe (every body that never had a fault flies exactly as before).</summary>
+        private static AirframeEffect AirframeOf(in MotionFrame f)
+        {
+            if (!f.World.IsComponentTypeRegistered<AirframeCondition>() || !f.World.HasComponent<AirframeCondition>(f.Self)) return AirframeEffect.Healthy;
+            ref readonly var c = ref f.World.GetComponentRO<AirframeCondition>(f.Self);
+            return new AirframeEffect(Math.Clamp(c.ThrustFactor, 0f, 1f), c.YawDriftDegS, c.GustMps);
+        }
+
+        /// <summary>⭐ CE-2509 — the sink of a body short of thrust: (1 − thrust) × this × its climb rate (m/s) — half its climb rate at half its thrust's loss.
+        /// Below 1 the collective's whole range shifts down by it: centred it sinks, full up it climbs only what is left.</summary>
+        public const float SinkShare = 0.5f;
+
+        /// <summary>⭐ CE-2509 — the share of a GUST the POS hold cannot cancel (m/s carried per m/s of gust). ⚠ The hold is a velocity hold with no position memory,
+        /// so it would cancel any gust below its top speed outright; a real position loop has a finite bandwidth and is pushed off its point — this is that lag,
+        /// simplified to a steady share while the gust blows. ⛔ The hold does not fly back: the trainee does (the wind-gust reaction, §10.3).</summary>
+        public const float PosGustSlip = 0.35f;
 
         // ── the route ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 

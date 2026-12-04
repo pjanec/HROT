@@ -28,6 +28,19 @@ namespace Fdp.Toolkit.Motion
         BatteryDown = 8,
     }
 
+    /// <summary>⭐ CE-2509 (drone §10.2, MF-3) — the airframe's own warnings, sent down the link: what a real station's OSD learns from the drone's telemetry.</summary>
+    [System.Flags]
+    public enum DroneAlerts : byte
+    {
+        None = 0,
+        /// <summary>No satellites: no position — it flies ATTI (GPS LOST — ATTI MODE).</summary>
+        Gps = 1,
+        /// <summary>A motor has failed (MOTOR FAILURE).</summary>
+        Motor = 2,
+        /// <summary>A strong wind (WIND n m/s — <see cref="DroneLink.WindMps"/>).</summary>
+        Wind = 4,
+    }
+
     /// <summary>
     /// ⭐⭐ Simulated devices SD-S2c (docs/designs/devices/DESIGN_Simulated_Devices.md §3.13c D-106) — a remotely piloted drone's LINK to its ground station,
     /// written by the DRONE's own brain on ITSELF each tick (on change): <see cref="Quality"/> 1 inside its type's range (<c>RemoteLinkDto.RangeM</c>) from its
@@ -48,6 +61,12 @@ namespace Fdp.Toolkit.Motion
         public PilotPhase Phase;
         /// <summary>The station's <c>RemoteControl.Seq</c> the pilot last acted on.</summary>
         public uint AckSeq;
+        /// <summary>⭐ CE-2509 (MD-5) — the satellites it sees: <see cref="RemoteLinks.GpsSatsHealthy"/>, or 0 (GPS lost). No constellation is modelled.</summary>
+        public byte GpsSats;
+        /// <summary>⭐ CE-2509 — the airframe's own warnings (<see cref="DroneAlerts"/>).</summary>
+        public DroneAlerts Alerts;
+        /// <summary>⭐ CE-2509 — the gust it reports while <see cref="DroneAlerts.Wind"/> (m/s, rounded).</summary>
+        public byte WindMps;
     }
 
     /// <summary>⭐ SD-S2c (D-106) — the ONE link rule, and the one writer of <see cref="DroneLink"/>.</summary>
@@ -55,6 +74,9 @@ namespace Fdp.Toolkit.Motion
     {
         /// <summary>The share of the range over which the quality falls from 1 to 0.</summary>
         public const float FalloffShare = 0.2f;
+
+        /// <summary>⭐ CE-2509 (MD-5) — the satellites a healthy receiver reports (a fixed number: GPS is modelled only as lost / not lost).</summary>
+        public const byte GpsSatsHealthy = 12;
 
         /// <summary>The quality at <paramref name="distance"/> from the station for a link of <paramref name="rangeM"/>: 1 inside 80 %, falling linearly to 0 at the range.</summary>
         public static float Quality(float distance, float rangeM)
@@ -66,12 +88,14 @@ namespace Fdp.Toolkit.Motion
         }
 
         /// <summary>The link of a drone at <paramref name="at"/> to a station at <paramref name="station"/> (null: none, or off).</summary>
-        public static DroneLink Of(EntityRepository w, Entity drone, Vector3 at, Vector3? station, float rangeM)
+        /// <param name="linkFault">⭐ CE-2509 — the drone's own radio has failed (a <c>drone.link-loss</c> malfunction): lost whatever the range and the jamming say.</param>
+        public static DroneLink Of(EntityRepository w, Entity drone, Vector3 at, Vector3? station, float rangeM, bool linkFault = false)
         {
             var link = new DroneLink();
             link.Quality = station is { } s ? Quality(Vector3.Distance(at, s), rangeM) : 0f;
             link.Jammed = DroneJamming.InBubble(w, drone, at) ? (byte)1 : (byte)0;
-            link.Lost = link.Quality <= 0f || link.Jammed != 0 ? (byte)1 : (byte)0;
+            link.Lost = link.Quality <= 0f || link.Jammed != 0 || linkFault ? (byte)1 : (byte)0;
+            link.GpsSats = GpsSatsHealthy;
             return link;
         }
 
@@ -87,7 +111,8 @@ namespace Fdp.Toolkit.Motion
             if (w.HasComponent<DroneLink>(self))
             {
                 ref readonly var now = ref w.GetComponentRO<DroneLink>(self);
-                if (now.Quality == next.Quality && now.Jammed == next.Jammed && now.Lost == next.Lost && now.Phase == next.Phase && now.AckSeq == next.AckSeq) return;
+                if (now.Quality == next.Quality && now.Jammed == next.Jammed && now.Lost == next.Lost && now.Phase == next.Phase && now.AckSeq == next.AckSeq
+                    && now.GpsSats == next.GpsSats && now.Alerts == next.Alerts && now.WindMps == next.WindMps) return;
                 w.SetComponent(self, next);
             }
             else w.AddComponent(self, next);

@@ -69,13 +69,15 @@ namespace Hrot.Player.Tests.Gizmos
 
         public void Dispose() => _w.Dispose();
 
-        private void Drone(Vector3 at, float headingDeg, Vector3 velocity, float quality, float battery, PilotPhase phase, bool jammed = false, bool lost = false)
+        private void Drone(Vector3 at, float headingDeg, Vector3 velocity, float quality, float battery, PilotPhase phase, bool jammed = false, bool lost = false,
+                           byte gpsSats = RemoteLinks.GpsSatsHealthy, DroneAlerts alerts = DroneAlerts.None, byte windMps = 0)
         {
             var rot = WorldRotation.FromHeadingDeg(headingDeg);
             Set(new SimTransform { Position = at, Rotation = rot });
             _w.SetAuthority<SimTransform>(_drone, true);
             Set(new SimVelocity { Linear = velocity });
-            Set(new DroneLink { Quality = quality, Jammed = jammed ? (byte)1 : (byte)0, Lost = lost || jammed ? (byte)1 : (byte)0, Phase = phase });
+            Set(new DroneLink { Quality = quality, Jammed = jammed ? (byte)1 : (byte)0, Lost = lost || jammed ? (byte)1 : (byte)0, Phase = phase,
+                                GpsSats = gpsSats, Alerts = alerts, WindMps = windMps });
             Set(new DroneBattery { Remaining01 = battery });
         }
 
@@ -318,6 +320,63 @@ namespace Hrot.Player.Tests.Gizmos
             before = GC.GetAllocatedBytesForCurrentThread();
             for (int i = 0; i < 30; i++) { _buf.EndFrame(0f); _sys.Execute(_w, 0f); }
             Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+
+        // ── ⭐ CE-2509 (docs/designs/training/DESIGN_Drone_Operator_Training.md §10.2 MD-6, mockup drone-training.svg D2) — the drone's warnings on the OSD ─────
+
+        /// <summary>⭐ CE-2509 ① — the GPS status right under the battery: <c>GPS 12</c> green; lost ⇒ <c>NO GPS</c> red and the amber banner <c>GPS LOST — ATTI MODE</c> with its
+        /// consequence line, in the one banner slot (y 86, 350 × 48). 🔴 Red-proof (compiles): <c>Gps</c> not drawn ⇒ no "GPS 12" ⇒ red.</summary>
+        [Fact]
+        public void CE2509_TheGpsStatus_AndTheGpsLostBanner()
+        {
+            Drone(new Vector3(0, 300, 40), 24f, Vector3.Zero, 1f, 0.71f, PilotPhase.Manual);
+            Station(DroneStationMode.Hover, RemoteMode.Fly);
+            var run = Frame();
+            var gps = TextOf(run, "GPS 12");
+            Assert.Equal(DroneStationHudGizmo.Good, gps.Color);
+            Assert.Equal(DroneStationHudGizmo.GpsBaseline * K, gps.TextY, 1);
+            Assert.Equal((640 - 14) * K, gps.TextX, 1);
+            Assert.Equal(DroneStationHudGizmo.BannerKind.None, DroneStationHudGizmo.BannerOf(DroneStationHudGizmo.Read(_w, UnitMemory.Get<DroneStationState>(_w, _d))));
+            Drone(new Vector3(0, 300, 40), 24f, Vector3.Zero, 1f, 0.71f, PilotPhase.Manual, gpsSats: 0, alerts: DroneAlerts.Gps);
+            run = Frame();
+            Assert.Equal(DroneStationHudGizmo.Bad, TextOf(run, "NO GPS").Color);
+            var banner = TextOf(run, "GPS LOST — ATTI MODE");
+            Assert.Equal(DroneStationHudGizmo.Warn, banner.Color);
+            Assert.Equal(106 * K, banner.TextY, 1);
+            Assert.Contains("no position hold · the drone drifts with the wind", Texts(run));
+            Assert.Contains(run, p => p.Shape == DebugPrimitiveShape.Box2D && Math.Abs(p.BoxExtentX * 2 - 350 * K) < 0.01f && Math.Abs(p.BoxExtentY * 2 - 48 * K) < 0.01f);
+        }
+
+        /// <summary>⭐ CE-2509 ② (MD-6) — ONE banner slot by priority: MOTOR FAILURE over GPS LOST over BATTERY LOW over WIND. 🔴 Red-proof (compiles): the battery checked
+        /// first ⇒ the motor failure hidden ⇒ red.</summary>
+        [Fact]
+        public void CE2509_TheBannerSlot_ShowsTheMostUrgentWarning()
+        {
+            Station(DroneStationMode.Flying, RemoteMode.Fly);
+            Drone(new Vector3(0, 300, 40), 24f, Vector3.Zero, 1f, 0.10f, PilotPhase.Manual, gpsSats: 0, alerts: DroneAlerts.Gps | DroneAlerts.Motor | DroneAlerts.Wind, windMps: 12);
+            var texts = Texts(Frame());
+            Assert.Contains("MOTOR FAILURE — LAND NOW", texts);
+            foreach (var t in new[] { "GPS LOST — ATTI MODE", "BATTERY LOW — RETURN HOME", "WIND 12 m/s" }) Assert.DoesNotContain(t, texts);
+            Drone(new Vector3(0, 300, 40), 24f, Vector3.Zero, 1f, 0.10f, PilotPhase.Manual, gpsSats: 0, alerts: DroneAlerts.Gps | DroneAlerts.Wind, windMps: 12);
+            Assert.Contains("GPS LOST — ATTI MODE", Texts(Frame()));
+            Drone(new Vector3(0, 300, 40), 24f, Vector3.Zero, 1f, 0.10f, PilotPhase.Manual, alerts: DroneAlerts.Wind, windMps: 12);
+            Assert.Contains("BATTERY LOW — RETURN HOME", Texts(Frame()));
+            Drone(new Vector3(0, 300, 40), 24f, Vector3.Zero, 1f, 0.70f, PilotPhase.Manual, alerts: DroneAlerts.Wind, windMps: 12);
+            var run = Frame();
+            Assert.Equal(DroneStationHudGizmo.Warn, TextOf(run, "WIND 12 m/s").Color);
+            Assert.Contains("hold your position", Texts(run));
+        }
+
+        /// <summary>⭐ CE-2509 ③ — the link lost IN RANGE and not jammed (the drone's own radio failed) says NO SIGNAL — never "fault", nothing marks it as injected.</summary>
+        [Fact]
+        public void CE2509_ALinkLostInRange_SaysNoSignal()
+        {
+            Drone(new Vector3(0, 300, 40), 24f, Vector3.Zero, 1f, 0.71f, PilotPhase.FailsafeHover, lost: true);
+            Station(DroneStationMode.Failsafe, RemoteMode.Fly);
+            var texts = Texts(Frame());
+            Assert.Contains("NO SIGNAL", texts);
+            Assert.DoesNotContain("OUT OF RANGE", texts);
+            Assert.DoesNotContain("GPS 12", texts);   // the GPS status rides the link: unknown while it is lost
         }
     }
 }

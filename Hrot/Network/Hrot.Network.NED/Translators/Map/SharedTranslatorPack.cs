@@ -233,6 +233,9 @@ namespace Hrot.Map.Common.Translators
             // ⭐ CE-2505 (malfunctions §3c) - the malfunction registry (260), its brain -> every node
             yield return new Hrot.Map.Common.Replication.Egress.EntityMalfunctionsEgressTranslator(participant);
             yield return new Hrot.Map.Common.Replication.Ingress.EntityMalfunctionsIngressTranslator(participant, entityMap);
+            // ⭐ CE-2509 (drone §13.10) - an aircraft's physical condition (261), its brain -> the muscle
+            yield return new Hrot.Map.Common.Replication.Egress.EntityAirframeConditionEgressTranslator(participant);
+            yield return new Hrot.Map.Common.Replication.Ingress.EntityAirframeConditionIngressTranslator(participant, entityMap);
             yield return new Hrot.Map.Common.Replication.Egress.EntityGuidedFlightEgressTranslator(participant);
             yield return new Hrot.Map.Common.Replication.Ingress.EntityGuidedFlightIngressTranslator(participant, entityMap);
             // ⭐ CE-4623 AB-3 — an animal's state and a flock's: its brain node out, every other node (the presentation's pose, gait, birds) in.

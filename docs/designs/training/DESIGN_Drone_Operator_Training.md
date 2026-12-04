@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-04 (round 15: CE-2508 DR-0 as built §9.2a — ATTI, wind, the AirframeCondition seam; CE-2516 the split under load §13.5a) · 2026-12-04 (round 14: CE-2502 as built — FlightState.Airborne travels instead of a new FlightContact) · 2026-12-04 (round 13: merged coordinator's handoff — the eight topics allocated in its reservation 256…263; the current FlightLog sealed at touchdown / exercise end instead of its own topic) · 2026-12-04 (round 12: §9.6 the flight history as sealed SEGMENT RECORDS — unlimited, full resolution, user) · 2026-12-04 (round 11: measured the two open steps — the bars draw over the device view; the drone keeps its own FlightLog, §9.6) · 2026-12-04 (round 10: the RECONCILIATION — §9 rewritten as one current build design on malfunction round 4 + §13 + marksmanship §26; §4 / §6 / §8 / §10.1 aligned; DT-1…DT-5 tracked CE-2511…CE-2515) · 2026-12-04 (round 9: §13.10 adapted to backend's split rule — AirframeCondition, FlightContact, CE-2502) · 2026-12-04 (round 8: §13 — MF-3 / MF-4, the drone's malfunctions and their judge on malfunction round 4) · 2026-12-04 (round 7: malfunction model round 4 — requests via EditRequests, the reaction judge writes MalfunctionReactions, DroneLink / DroneBattery topics for the cluster) · 2026-12-04 (round 6: malfunction model round 3 — the drone owns its malfunctions; kinds in the TKB) · 2026-12-04 (round 5: the fault model generalised → DESIGN_Malfunctions.md) · 2026-12-04 (round 4: the independent review folded, §9 replaced, §10 the injection path) · 2026-12-04 (round 3: the build design §9) · 2026-12-04 (round 2: leans approved, mockups D1-D6)
+updated: 2026-12-04 (round 16: CE-2509 MF-3 as built §13.11 — the five drone kinds, AirframeCondition dtAirframeCondition 261, the OSD's GPS status and banner slot) · 2026-12-04 (round 15: CE-2508 DR-0 as built §9.2a — ATTI, wind, the AirframeCondition seam; CE-2516 the split under load §13.5a) · 2026-12-04 (round 14: CE-2502 as built — FlightState.Airborne travels instead of a new FlightContact) · 2026-12-04 (round 13: merged coordinator's handoff — the eight topics allocated in its reservation 256…263; the current FlightLog sealed at touchdown / exercise end instead of its own topic) · 2026-12-04 (round 12: §9.6 the flight history as sealed SEGMENT RECORDS — unlimited, full resolution, user) · 2026-12-04 (round 11: measured the two open steps — the bars draw over the device view; the drone keeps its own FlightLog, §9.6) · 2026-12-04 (round 10: the RECONCILIATION — §9 rewritten as one current build design on malfunction round 4 + §13 + marksmanship §26; §4 / §6 / §8 / §10.1 aligned; DT-1…DT-5 tracked CE-2511…CE-2515) · 2026-12-04 (round 9: §13.10 adapted to backend's split rule — AirframeCondition, FlightContact, CE-2502) · 2026-12-04 (round 8: §13 — MF-3 / MF-4, the drone's malfunctions and their judge on malfunction round 4) · 2026-12-04 (round 7: malfunction model round 4 — requests via EditRequests, the reaction judge writes MalfunctionReactions, DroneLink / DroneBattery topics for the cluster) · 2026-12-04 (round 6: malfunction model round 3 — the drone owns its malfunctions; kinds in the TKB) · 2026-12-04 (round 5: the fault model generalised → DESIGN_Malfunctions.md) · 2026-12-04 (round 4: the independent review folded, §9 replaced, §10 the injection path) · 2026-12-04 (round 3: the build design §9) · 2026-12-04 (round 2: leans approved, mockups D1-D6)
 build-state: READY-TO-BUILD — §9 (round 10) the whole slice, tracked: DT-0a CE-2508 · DT-0b CE-2502 · DT-1 CE-2511 · MF-3 CE-2509 · MF-4 CE-2510 · DT-2 CE-2512 · DT-3 CE-2513 · DT-4 CE-2514 · DT-5 CE-2515 (the generic MF-1/2/5: CE-2503…2507)
-current-answer: ⭐ §9 the build design (round 10, reconciled) · §13 the malfunction detail (MF-3 / MF-4, §13.10 the split rule) · §10.2 / §10.3 the effects and the reaction rules · §3 levels · §7 decisions · §8 mockups
+current-answer: ⭐ §9 the build design (round 10, reconciled) · §13 the malfunction detail (MF-3 / MF-4, §13.10 the split rule, §13.11 MF-3 as built) · §10.2 / §10.3 the effects and the reaction rules · §3 levels · §7 decisions · §8 mockups
 stale-below: nothing
 known-rot: none in the live sections — round 4's §9 (DR-3 event + MalfunctionSystem, DR-7 serial judge, DR-14, the episode salt) is REPLACED (git a7336fd761); round 1's §4 sketch names (MalfunctionSet, MalfunctionScheduler, RunSeed, DroneFaults) are superseded by §4's current diagram; §12 records round 4's review as history
 related-designs:
@@ -668,6 +668,49 @@ the FLAG (only the flag; the copy keeps its other fields — `EntityFlightStateI
 reader changed and no new component. Touchdown time and place are what the pilot / measures observe at the flag's change. The other three topics as designed: `dtRemoteControl`
 256, `dtDroneLink` 257, `dtDroneBattery` 258 (`EntityDroneTranslators.cs`, rail `EntityDroneTranslatorTests`). ⚠ `FlightState.VerticalSpeed` stays muscle-only — no
 off-muscle reader needs it today (`SoundSources.cs:644` reads the copy's: a known, harmless staleness).
+
+### 13.11 MF-3 as built *(CE-2509, `2026-12-04`)*
+
+```mermaid
+graph TD
+  subgraph B["the drone's brain node"]
+    REG["Malfunctions (its own rows)"]
+    PILOT["RemotePilotBehavior.Pilot"] -->|reads once| DM["DroneMalfunctions.Of → DroneFaults"]
+    DM --> REG
+    PILOT -->|"link fault"| RL["RemoteLinks.Of(…, linkFault)"]
+    PILOT -->|"GPS lost: ATTI flag, RTH refused, failsafe lands"| MD["ManualDrive"]
+    PILOT -->|"GpsSats · Alerts · WindMps"| DL["DroneLink"]
+    PILOT -->|"motor / gust"| AC["AirframeCondition (91)"]
+    BATT["DroneBatterySystem.Drain"] -->|"× DrainFactor"| DB["DroneBattery"]
+    BATT --> DM
+  end
+  subgraph M["the muscle node"]
+    ROT["RotorcraftModel.Manual: AirframeOf"]
+  end
+  subgraph S["the station's node"]
+    OSD["DroneStationHudGizmo: GPS status · banner slot · NO SIGNAL"]
+  end
+  AC -->|"dtAirframeCondition 261 — NEW"| ROT
+  MD -->|dtManualDrive| ROT
+  DL -->|"dtDroneLink 257 (+3 fields)"| OSD
+```
+*What the picture shows that prose hid: every kind lands in a writer that already existed — the pilot, the battery, the motion model — and the muscle and the
+station each read ONE physical / telemetry component, never the registry. The only new component and topic is `AirframeCondition`.*
+
+| as built | why (measured) |
+|---|---|
+| `DroneMalfunctions` lives in `Fdp.Toolkits/Malfunctions` beside `DeviceMalfunctions` (not in the behaviours) | the battery (`Fdp.Toolkits`) needs `DrainFactor`; one home for the drone's effects. The kinds are registered in `MalfunctionKinds.DroneKinds` (a static list beside `DeviceKinds` — a static constructor reaching into `DroneMalfunctions` would cycle) |
+| severity per kind: fast drain = the multiplier (2 … 40) · motor failure = the share of thrust lost (0.3 … 0.6; yaw `MotorYawDegS` 40 × it) · gust = m/s (5 … 15), blowing along the wind where it is (calm: east) | the TKB's `Gen.Malfunctions` of all three station-flown types (recon, bomber, FPV — `DroneMalfunctionKinds()`); a motor failure lasts until something ends it |
+| ⭐ a thrust loss SINKS: the collective's range shifts down by `(1 − thrust) × SinkShare (0.5) × climb rate`; the yaw authority falls with the thrust | the model's vertical is a commanded climb rate — without a sink, half the thrust would still hover |
+| ⭐ a failed motor RELEASES the heading hold: the pilot sets its heading to where the nose is each tick | the model turns toward the drive's heading at 120 °/s — any drift below that is cancelled, so the yaw never shows |
+| ⭐ a gust in POS moves it at `PosGustSlip` (0.35) of the gust — its position only, the hold keeps its velocity | the POS hold is a VELOCITY hold with no position memory: it cancels any wind below its top speed (30 m/s) outright. A real position loop is pushed off its point; it does not fly back here — that is the trainee's reaction (§10.3). In ATTI the gust is wind (carried) |
+| GPS loss: ATTI on EVERY phase; RTH refused (it keeps its phase, the sticks still fly it — `DriveFor` takes the sticks while the refused command is RTH); a return flying stops (Manual); the failsafe lands where it is | §10.2; the station shows its own command (RTH) but the drone's phase from the telemetry |
+| `DroneLink` grew `GpsSats` (12 / 0 — MD-5), `Alerts` (`DroneAlerts` Gps · Motor · Wind) and `WindMps`; they travel in `dtDroneLink` | the station learns only through the link (D-106) |
+| the OSD: the GPS status at the mockup's place (right column, baseline 86, `GPS 12` green / `NO GPS` red); ONE banner slot by priority MOTOR > GPS > BATTERY > WIND (`BannerOf`); a two-line banner is 350 × 48 from y 86 (amber for GPS / wind, red for the motor); a link lost IN RANGE and not jammed says NO SIGNAL | ⚠ deviation from mockup D2: its banner sits lower (y 180); MD-6's one slot keeps the built slot's place (the battery banner, panel 13). ⏳ Not built: D2's drift cue and the ATTI mode chip (marked PROPOSAL in the mockup) — CE-2513 (OSD for training) |
+| `AirframeCondition` is registered in `HrotSharedComponentRegistry` | 📌 found by the rail: unregistered, the pilot's write was a silent no-op — on every host |
+
+Rails: `RotorcraftModelTests.CE2509_*` (4), `DroneStationTests.CE2509_*` (6), `EntityDroneTranslatorTests` ④ (the topic across two nodes), `DroneStationHudGizmoTests.CE2509_*` (3).
+Scenarios (`scenarios/training/drone/`): `dt-mf-link-loss` · `dt-mf-gps-loss` · `dt-mf-drain` · `dt-mf-motor` · `dt-mf-gust`.
 
 ### 13.9 Dependencies
 

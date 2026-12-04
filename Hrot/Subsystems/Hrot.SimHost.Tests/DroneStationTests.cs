@@ -135,6 +135,32 @@ namespace Hrot.SimHost.Tests
                 Press(DroneStationChannels.TakeOff); Run(5f);
             }
 
+            /// <summary>⭐ CE-2509 — a live malfunction row on the drone (as its own step leaves one: the request path is MF-1's, rails <c>MalfunctionStepTests</c>).</summary>
+            public void Fault(string kind, float severity = 1f)
+            {
+                if (!W.HasComponent<Fdp.Toolkit.Malfunctions.Malfunctions>(Drone)) W.AddComponent(Drone, new Fdp.Toolkit.Malfunctions.Malfunctions { NextRowId = 1 });
+                ref var m = ref W.GetComponentRW<Fdp.Toolkit.Malfunctions.Malfunctions>(Drone);
+                int slot = 0;
+                while (m.Rows[slot].Kind != 0) slot++;
+                m.Rows[slot] = new Fdp.Toolkit.Malfunctions.MalfunctionRow
+                {
+                    Kind = Fdp.Toolkit.Malfunctions.MalfunctionKinds.HashOf(kind), RowId = m.NextRowId++, State = Fdp.Toolkit.Malfunctions.MalfunctionState.Active,
+                    Severity = severity, StartedAt = Time,
+                };
+                m.Count++;
+            }
+
+            /// <summary>⭐ CE-2509 — ends every live row (the instructor's repair).</summary>
+            public void Repair()
+            {
+                ref var m = ref W.GetComponentRW<Fdp.Toolkit.Malfunctions.Malfunctions>(Drone);
+                for (int i = 0; i < Fdp.Toolkit.Malfunctions.Malfunctions.Capacity; i++)
+                    while (m.Rows[i].IsLive) Fdp.Toolkit.Malfunctions.MalfunctionOps.End(ref m, m.Rows[i].Kind, Fdp.Toolkit.Malfunctions.MalfunctionExit.Repaired, Time);
+            }
+
+            public bool HasAirframe => W.HasComponent<AirframeCondition>(Drone);
+            public ManualDrive Drive => W.GetComponentRO<ManualDrive>(Drone);
+
             public void Dispose() => W.Dispose();
         }
 
@@ -483,6 +509,144 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(DroneStationMode.Flying, r.Gs.Mode);
             for (int i = 0; i < 60; i++) Frame(true);
             Assert.Equal(0, measured);
+        }
+
+        // ── ⭐ CE-2509 (docs/designs/training/DESIGN_Drone_Operator_Training.md §10.2, §13.3, MF-3) — the drone's own malfunctions ─────────────────────
+
+        /// <summary>⭐ CE-2509 ① LINK LOSS — the drone's radio down (in range, not jammed): the link is lost and the BUILT failsafe runs (hover, then home); the airframe and its
+        /// warnings are untouched; repaired, the link is back. 🔴 Red-proof (compiles): <c>RemoteLinks.Of</c> ignoring <c>linkFault</c> ⇒ it never loses the link ⇒ red.</summary>
+        [Fact]
+        public void CE2509_ALinkLoss_LosesTheLinkInRange_TheFailsafeRuns_NothingElseChanges()
+        {
+            using var r = new Rig();
+            r.Launch_();
+            Assert.Equal(PilotPhase.Manual, r.Pilot.Phase);
+            r.Fault("drone.link-loss");
+            r.Run(0.5f);
+            Assert.Equal(1, r.Link.Lost);
+            Assert.Equal(0, r.Link.Jammed);
+            Assert.True(r.Link.Quality > 0.9f, "in range: the quality is the range's — the radio itself failed");
+            Assert.Equal(PilotPhase.FailsafeHover, r.Pilot.Phase);
+            Assert.Equal(DroneAlerts.None, r.Link.Alerts);
+            Assert.False(r.HasAirframe);
+            r.Run(5f);
+            Assert.Contains(r.Pilot.Phase, new[] { PilotPhase.FailsafeReturn, PilotPhase.FailsafeLand });   // the hover ended: home (it hovers over its launch point: at once a landing)
+            r.Repair();
+            r.Run(0.2f);
+            Assert.Equal(0, r.Link.Lost);
+        }
+
+        /// <summary>⭐ CE-2509 ② GPS LOSS — no satellites: the telemetry says <c>GpsSats</c> 0 and <see cref="DroneAlerts.Gps"/>, every drive flies ATTI, an RTH is REFUSED (it stays
+        /// in the sticks' phase and the sticks still fly it), and a link loss under it LANDS WHERE IT IS (no failsafe return). 🔴 Red-proof (compiles): the RTH refusal removed
+        /// (<c>PhaseFor</c> ignoring <c>gpsLost</c>) ⇒ ReturnHome ⇒ red.</summary>
+        [Fact]
+        public void CE2509_AGpsLoss_ForcesAtti_RefusesRth_AndTheFailsafeLandsWhereItIs()
+        {
+            using var r = new Rig();
+            r.Launch_();
+            Assert.Equal(RemoteLinks.GpsSatsHealthy, r.Link.GpsSats);
+            r.Fault("drone.gps-loss");
+            r.Run(0.2f);
+            Assert.Equal(0, r.Link.GpsSats);
+            Assert.Equal(DroneAlerts.Gps, r.Link.Alerts);
+            Assert.Equal(ManualDrive.FlagAtti, r.Drive.Flags & ManualDrive.FlagAtti);
+            Assert.False(r.HasAirframe);
+            r.Press(DroneStationChannels.Rth); r.Run(0.5f);
+            Assert.Equal(PilotPhase.Manual, r.Pilot.Phase);
+            Assert.Equal(r.Gs.Seq, r.Link.AckSeq);   // the command arrived — and was refused
+            var before = r.At;
+            r.Sticks(pitch: 1f); r.Run(2f); r.Sticks();
+            Assert.True(r.At.Y - before.Y > 3f, $"the sticks still fly it after a refused RTH: moved {r.At.Y - before.Y:F1} m north");   // ATTI: the tilt gathers speed (a hold would be 0)
+            r.Fault("drone.link-loss");
+            r.Run(6f);
+            Assert.Equal(PilotPhase.FailsafeLand, r.Pilot.Phase);
+        }
+
+        /// <summary>⭐ CE-2509 ③ FAST DRAIN — the battery's one writer drains × the severity (20 ×), and nothing else changes. 🔴 Red-proof (compiles): the factor dropped ⇒ red.</summary>
+        [Fact]
+        public void CE2509_AFastDrain_DrainsTheBatteryBySeverity_NothingElseChanges()
+        {
+            using var healthy = new Rig();
+            using var r = new Rig();
+            healthy.Launch_(); r.Launch_();
+            r.Fault("drone.fast-drain", 20f);
+            float h0 = healthy.W.GetComponentRO<DroneBattery>(healthy.Drone).Remaining01, f0 = r.W.GetComponentRO<DroneBattery>(r.Drone).Remaining01;
+            healthy.Run(10f); r.Run(10f);
+            float hUsed = h0 - healthy.W.GetComponentRO<DroneBattery>(healthy.Drone).Remaining01, fUsed = f0 - r.W.GetComponentRO<DroneBattery>(r.Drone).Remaining01;
+            Assert.Equal(20f, fUsed / hUsed, 1);
+            Assert.Equal(DroneAlerts.None, r.Link.Alerts);
+            Assert.False(r.HasAirframe);
+            Assert.Equal(0, r.Link.Lost);
+        }
+
+        /// <summary>⭐ CE-2509 ④ MOTOR FAILURE — the pilot hands the muscle a PHYSICAL condition (thrust 1 − severity, a yaw drift) and warns MOTOR; the drone sinks to the ground;
+        /// repaired, the condition goes back to healthy. ⭐ The muscle reads only <see cref="AirframeCondition"/> (§13.10). 🔴 Red-proof (compiles): <c>WriteAirframe</c> not
+        /// called ⇒ no condition ⇒ red.</summary>
+        [Fact]
+        public void CE2509_AMotorFailure_BecomesTheAirframeCondition_ItSinksAndYaws()
+        {
+            using var r = new Rig();
+            r.Launch_();
+            float z0 = r.At.Z;
+            float hdg0 = RemotePilotBehavior.HeadingOf(r.W.GetComponentRO<SimTransform>(r.Drone).Rotation);
+            r.Fault("drone.motor-failure", 0.5f);
+            r.Run(2f);
+            var c = r.W.GetComponentRO<AirframeCondition>(r.Drone);
+            Assert.Equal(0.5f, c.ThrustFactor, 3);
+            Assert.Equal(Fdp.Toolkit.Malfunctions.DroneMalfunctions.MotorYawDegS * 0.5f, c.YawDriftDegS, 3);
+            Assert.Equal(DroneAlerts.Motor, r.Link.Alerts);
+            Assert.True(r.At.Z < z0 - 1f, $"sank only {z0 - r.At.Z:F2} m in 2 s");
+            float hdg = RemotePilotBehavior.HeadingOf(r.W.GetComponentRO<SimTransform>(r.Drone).Rotation);
+            Assert.True(MathF.Abs(MathF.IEEERemainder(hdg - hdg0, 2f * MathF.PI)) > 0.3f, "a failed motor yaws it (no heading hold)");
+            r.Run(15f);
+            Assert.Equal(0, r.W.GetComponentRO<FlightState>(r.Drone).Airborne);
+            r.Repair();
+            r.Run(0.2f);
+            Assert.True(r.W.GetComponentRO<AirframeCondition>(r.Drone).IsHealthy);
+            Assert.Equal(DroneAlerts.None, r.Link.Alerts);
+        }
+
+        /// <summary>⭐ CE-2509 ⑤ WIND GUST — a gust of the severity's m/s, blowing the way the wind blows (calm: east), in the airframe condition; the telemetry warns WIND n;
+        /// POS is pushed off its point while it blows and stays there. 🔴 Red-proof (compiles): the gust left out of the condition ⇒ it holds ⇒ red.</summary>
+        [Fact]
+        public void CE2509_AWindGust_PushesItOff_AndWarnsWind()
+        {
+            using var r = new Rig();
+            r.Launch_();
+            var before = r.At;
+            r.Fault("drone.wind-gust", 10f);
+            r.Run(4f);
+            var c = r.W.GetComponentRO<AirframeCondition>(r.Drone);
+            Assert.Equal(new Vector2(10f, 0f), c.GustMps);
+            Assert.Equal(1f, c.ThrustFactor);
+            Assert.Equal(DroneAlerts.Wind, r.Link.Alerts);
+            Assert.Equal(10, r.Link.WindMps);
+            Assert.True(r.At.X - before.X > 3f, $"pushed only {r.At.X - before.X:F1} m");
+            r.Repair();
+            r.Run(0.5f);
+            var pushed = r.At;
+            r.Run(3f);
+            Assert.True(Vector2.Distance(new Vector2(pushed.X, pushed.Y), new Vector2(r.At.X, r.At.Y)) < 0.5f, "the hold stops it where it is; flying back is the trainee's");
+        }
+
+        /// <summary>⭐ CE-2509 ⑥ (R-2084) — the faults allocate NOTHING: a steady frame of a drone with no GPS and a gust allocates exactly what a healthy drone's frame does in the
+        /// same rig (the rig's own pre-pass is not the subject — <c>SDS2c_EndToEnd_…</c> proves the production ticks at 0 B). 🔴 Red-proof (compiles): a <c>new</c> list per tick
+        /// in <c>DroneMalfunctions.Of</c> ⇒ more ⇒ red.</summary>
+        [Fact]
+        public void CE2509_ASteadyFaultyFrame_AllocatesNoMoreThanAHealthyOne()
+        {
+            using var healthy = new Rig();
+            using var r = new Rig();
+            healthy.Launch_(); r.Launch_();
+            r.Fault("drone.gps-loss");
+            r.Fault("drone.wind-gust", 6f);
+            healthy.Run(1f); r.Run(1f);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            healthy.Run(0.5f);
+            long healthyBytes = GC.GetAllocatedBytesForCurrentThread() - before;
+            before = GC.GetAllocatedBytesForCurrentThread();
+            r.Run(0.5f);
+            Assert.Equal(healthyBytes, GC.GetAllocatedBytesForCurrentThread() - before);
         }
     }
 }

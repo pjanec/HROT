@@ -179,8 +179,9 @@ public static class NedOwnershipGroupBinding
         map.RegisterMapping((long)EDescriptorType.dtRemoteControl, GlobalComponentIds.RemoteControl);             // ⭐ CE-2502 - a ground station's command (Brain)
         map.RegisterMapping((long)EDescriptorType.dtDroneLink, GlobalComponentIds.DroneLink);                     // ⭐ CE-2502 - a drone's link + telemetry (Brain)
         map.RegisterMapping((long)EDescriptorType.dtDroneBattery, GlobalComponentIds.DroneBattery);               // ⭐ CE-2502 - a drone's battery (Brain)
-        map.RegisterMapping((long)EDescriptorType.dtFlightState, GlobalComponentIds.FlightState);
-        map.RegisterMapping((long)EDescriptorType.dtMalfunctions, Fdp.Core.GlobalComponentIds.Malfunctions);             // ⭐ CE-2505 - an entity's malfunction registry (Brain)                 // ⭐ CE-2502 - a flyer's Airborne flag (Muscle)
+        map.RegisterMapping((long)EDescriptorType.dtFlightState, GlobalComponentIds.FlightState);                 // ⭐ CE-2502 - a flyer's Airborne flag (Muscle)
+        map.RegisterMapping((long)EDescriptorType.dtMalfunctions, Fdp.Core.GlobalComponentIds.Malfunctions);       // ⭐ CE-2505 - an entity's malfunction registry (Brain)
+        map.RegisterMapping((long)EDescriptorType.dtAirframeCondition, GlobalComponentIds.AirframeCondition);     // ⭐ CE-2509 - an aircraft's physical condition (Brain)
         map.RegisterMapping((long)EDescriptorType.dtUnderFire, GlobalComponentIds.UnderFire);                   // ⭐ CE-1223 — when a man was last under fire
         // ⭐ CE-3219 part 3 — no group: the cloud's creator keeps it (the dtObstacleShape shape); the mapping makes it INGRESSIBLE.
         map.RegisterMapping((long)EDescriptorType.dtAreaEffectCloud, GlobalComponentIds.AreaEffectCloud);

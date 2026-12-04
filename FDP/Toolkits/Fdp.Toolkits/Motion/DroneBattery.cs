@@ -77,7 +77,9 @@ namespace Fdp.Toolkit.Motion
             if (endurance <= 0f) return;
             float left = repo.GetComponentRO<DroneBattery>(e).Remaining01;
             if (left <= 0f || FlightGround.OnTheGround(repo, e)) return;
-            repo.SetComponent(e, new DroneBattery { Remaining01 = MathF.Max(0f, left - dt / endurance) });
+            // ⭐ CE-2509 (drone §10.2, MD-3) — a fast drain acts HERE, in the battery's one writer: × the malfunction's severity
+            float k = Fdp.Toolkit.Malfunctions.DroneMalfunctions.DrainFactor(repo, e);
+            repo.SetComponent(e, new DroneBattery { Remaining01 = MathF.Max(0f, left - dt * k / endurance) });
         }
     }
 }

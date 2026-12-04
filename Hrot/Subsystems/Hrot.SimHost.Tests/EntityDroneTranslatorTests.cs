@@ -38,6 +38,7 @@ namespace Hrot.SimHost.Tests
             w.RegisterComponent<DroneLink>();
             w.RegisterComponent<DroneBattery>();
             w.RegisterComponent<FlightState>();
+            w.RegisterComponent<AirframeCondition>();   // ⭐ CE-2509
             w.RegisterManagedComponent<DescriptorOwnership>();
             var entityMap = new NetworkEntityMap();
             map = entityMap;
@@ -64,6 +65,7 @@ namespace Hrot.SimHost.Tests
                     [OwnershipExtensions.PackKey((long)EDescriptorType.dtDroneLink, 0)] = B,
                     [OwnershipExtensions.PackKey((long)EDescriptorType.dtDroneBattery, 0)] = B,
                     [OwnershipExtensions.PackKey((long)EDescriptorType.dtFlightState, 0)] = M,
+                    [OwnershipExtensions.PackKey((long)EDescriptorType.dtAirframeCondition, 0)] = B,   // ⭐ CE-2509 — the drone's brain decides it
                 },
             });
             return w;
@@ -94,6 +96,8 @@ namespace Hrot.SimHost.Tests
             var battIn = new EntityDroneBatteryIngressTranslator(participant, aMap);
             var flightOut = new EntityFlightStateEgressTranslator(participant);
             var flightIn = new EntityFlightStateIngressTranslator(participant, bMap);
+            var airOut = new EntityAirframeConditionEgressTranslator(participant);   // ⭐ CE-2509
+            var airIn = new EntityAirframeConditionIngressTranslator(participant, mMap);
             Thread.Sleep(200);
 
             // ① the station on A presses LAND: the command reaches the drone's brain on B
@@ -108,7 +112,8 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(1, rcOut.SentSampleCount);   // B does not own the command: it never echoes it
 
             // ② the drone's brain on B acknowledges and reports: link and battery reach the station on A
-            var link = new DroneLink { Quality = 0.75f, Jammed = 0, Lost = 0, Phase = PilotPhase.Land, AckSeq = 7 };
+            var link = new DroneLink { Quality = 0.75f, Jammed = 0, Lost = 0, Phase = PilotPhase.Land, AckSeq = 7,
+                                       GpsSats = 0, Alerts = DroneAlerts.Gps | DroneAlerts.Wind, WindMps = 11 };   // ⭐ CE-2509 — the GPS status and the warnings travel
             b.SetComponent(bDrone, link);
             b.SetComponent(bDrone, new DroneBattery { Remaining01 = 0.42f });
             Hop(() => { linkOut.ScanAndPublish(b); battOut.ScanAndPublish(b); }, cmd => { linkIn.PollIngress(cmd, a); battIn.PollIngress(cmd, a); }, a);
@@ -131,6 +136,19 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(2, flightOut.SentSampleCount);   // only the flag travels: a changed vertical speed sends nothing
             flightOut.ScanAndPublish(b);
             Assert.Equal(2, flightOut.SentSampleCount);   // the brain does not own the flight state
+
+            // ④ ⭐ CE-2509 (§13.10) — a motor fails and a gust blows: the drone's brain on B hands the muscle M its PHYSICAL condition (dtAirframeCondition 261); M's model
+            //   reads only that (never the registry); the muscle does not own it and never echoes it
+            Assert.Equal(261L, (long)EDescriptorType.dtAirframeCondition);
+            var air = new AirframeCondition { ThrustFactor = 0.5f, YawDriftDegS = 20f, GustMps = new System.Numerics.Vector2(10f, -2f) };
+            b.AddComponent(bDrone, air);
+            Hop(() => airOut.ScanAndPublish(b), cmd => airIn.PollIngress(cmd, m), m);
+            Assert.Equal(air, m.GetComponentRO<AirframeCondition>(mDrone));   // added on the muscle WITH its value
+            b.SetComponent(bDrone, AirframeCondition.Healthy);
+            Hop(() => airOut.ScanAndPublish(b), cmd => airIn.PollIngress(cmd, m), m);
+            Assert.True(m.GetComponentRO<AirframeCondition>(mDrone).IsHealthy);   // repaired: healthy again
+            airOut.ScanAndPublish(m);
+            Assert.Equal(2, airOut.SentSampleCount);
         }
 
         /// <summary>
