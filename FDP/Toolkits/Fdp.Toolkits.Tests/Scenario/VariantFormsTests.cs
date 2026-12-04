@@ -246,6 +246,21 @@ namespace Fdp.Toolkits.Tests.Scenario
             Assert.Equal("faults", ((JsonObject)output[ScenarioVariants.PickKey])["group"]!.GetValue<string>());
         }
 
+        /// <summary>⭐ The load's behaviour check runs on the AUTHORED file, before the variant step: its validation copy reads every range as its lower bound (the authored
+        /// node itself is untouched). Found by the first dt-variant run: the trigger's params refused <c>{"$between": …}</c> where a number belongs.</summary>
+        [Fact]
+        public void CE2511_TheValidationCopy_ReadsEveryRangeAsItsLowerBound_AndLeavesTheFileAlone()
+        {
+            var file = JsonNode.Parse(Faults)!;
+            var copy = ScenarioVariants.WithLowerBounds(file)!;
+            var p = copy["entities"]!["dddd0000-0000-4000-8000-000000000001"]!["Behavior"]!["Params"]!;
+            Assert.Equal(30, p["when"]!["fromSeconds"]!.GetValue<int>());
+            Assert.Equal(10.5, p["do"]![0]!["args"]!["duration"]!.GetValue<double>());
+            Assert.Contains("$between", file.ToJsonString());
+            var plain = JsonNode.Parse("{\"a\": 1}");
+            Assert.Same(plain, ScenarioVariants.WithLowerBounds(plain));   // nothing to lower: no copy
+        }
+
         /// <summary>⭐ P1 — a Preview's preset applied IN PLACE keeps the same Pick members as the load with that preset, for every variant.</summary>
         [Fact]
         public void CE2511_APresetInPlace_KeepsTheSamePickMembersAsTheLoad()

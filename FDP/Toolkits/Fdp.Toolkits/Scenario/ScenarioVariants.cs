@@ -331,6 +331,32 @@ namespace Fdp.Toolkit.Scenario
             return r[0] is JsonValue av && av.TryGetValue<double>(out a) && r[1] is JsonValue bv && bv.TryGetValue<double>(out b);
         }
 
+        /// <summary>
+        /// ⭐ CE-2511 — a VALIDATION copy of <paramref name="node"/> in which every range reads as its lower bound (what variant 0 makes of it): a check that runs on the
+        /// authored file before the variant step (the load's behaviour-params check) judges a range as the number it will be. ⛔ Never what the load builds from.
+        /// </summary>
+        public static JsonNode? WithLowerBounds(JsonNode? node)
+        {
+            if (node == null || !HasBetween(node)) return node;
+            var copy = node.DeepClone();
+            Lower(copy);
+            return copy;
+
+            static void Lower(JsonNode n)
+            {
+                if (n is JsonObject o)
+                {
+                    var names = new List<string>();
+                    foreach (var (k, _) in o) names.Add(k);
+                    foreach (var k in names)
+                        if (IsBetween(o[k], out double a, out _)) o[k] = Number(a); else if (o[k] is { } c) Lower(c);
+                }
+                else if (n is JsonArray arr)
+                    for (int i = 0; i < arr.Count; i++)
+                        if (IsBetween(arr[i], out double a, out _)) arr[i] = Number(a); else if (arr[i] is { } c) Lower(c);
+            }
+        }
+
         private static bool HasBetween(JsonNode? n)
         {
             switch (n)
