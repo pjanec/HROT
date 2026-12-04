@@ -11,6 +11,7 @@ namespace Fdp.Toolkit.Malfunctions
     [StructLayout(LayoutKind.Sequential)]
     public struct MalfunctionRow
     {
+        [System.Text.Json.Serialization.JsonConverter(typeof(MalfunctionKindJsonConverter))]
         public int Kind;
         public uint RequestSeq;
         public ushort RowId;
@@ -30,6 +31,7 @@ namespace Fdp.Toolkit.Malfunctions
     }
 
     [InlineArray(Malfunctions.Capacity)]
+    [System.Text.Json.Serialization.JsonConverter(typeof(MalfunctionRowArrayJsonConverter))]
     public struct MalfunctionRowArray { private MalfunctionRow _element; }
 
     /// <summary>
@@ -55,6 +57,7 @@ namespace Fdp.Toolkit.Malfunctions
     public struct MalfunctionRequest
     {
         public int Seq;
+        [System.Text.Json.Serialization.JsonConverter(typeof(MalfunctionKindJsonConverter))]
         public int Kind;
         public ushort RowId;
         public MalfunctionOp Op;
@@ -67,6 +70,7 @@ namespace Fdp.Toolkit.Malfunctions
     }
 
     [InlineArray(MalfunctionControl.RingSize)]
+    [System.Text.Json.Serialization.JsonConverter(typeof(MalfunctionRequestRingJsonConverter))]
     public struct MalfunctionRequestRing { private MalfunctionRequest _element; }
 
     /// <summary>
@@ -83,6 +87,7 @@ namespace Fdp.Toolkit.Malfunctions
     {
         public const int RingSize = 4;
         // ── the staging fields: the attribute path writes them, the Seq commits them ──
+        [System.Text.Json.Serialization.JsonConverter(typeof(MalfunctionKindJsonConverter))]
         public int StageKind;
         public ushort StageRowId;
         public MalfunctionOp StageOp;

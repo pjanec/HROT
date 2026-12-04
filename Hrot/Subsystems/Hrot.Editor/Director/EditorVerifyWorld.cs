@@ -90,6 +90,21 @@ namespace Hrot.Editor.Director
             return r?["accepted"]?.GetValue<bool>() == true ? null : (r?["detail"] ?? r?["refusal"])?.ToString() ?? "refused";
         }
 
+        /// <summary>⭐ CE-2504 — the <c>POST /entities/{id}/malfunction</c> service (the instructor's request).</summary>
+        public (Guid? RequestId, string? Error) Malfunction(int networkId, JsonObject body)
+        {
+            var (result, error) = Service.RequestMalfunction(networkId, body.DeepClone());
+            if (error != null) return (null, error);
+            return (Guid.TryParse(result?["requestId"]?.ToString(), out var id) ? id : null, null);
+        }
+
+        /// <summary>⭐ CE-2504 — the <c>GET /edits/{requestId}</c> service: the latest outcome this node knows.</summary>
+        public (string Status, string Reason)? EditOutcome(Guid requestId)
+        {
+            var (result, _) = Service.GetEditOutcome(requestId.ToString());
+            return result is null ? null : (result["status"]?.ToString() ?? "", result["reason"]?.ToString() ?? "");
+        }
+
         /// <summary>⭐ CE-3494 F3 — the <c>POST /missions/{id}/resume</c> service (the command lands on the next step).</summary>
         public string? ResumePlan(int networkId) => Service.BeginResumeMission(networkId).error;
 

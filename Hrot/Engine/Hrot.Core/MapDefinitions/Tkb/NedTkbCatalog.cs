@@ -356,6 +356,18 @@ namespace Hrot.Map.Definitions.Tkb
                     Seats = { new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, Z = StackStationZ } },
                     Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Open,
                     DiesWithCarrier = false,
+                })
+                // ⭐ CE-2504 (DESIGN_Malfunctions.md §5) — the generic device malfunctions the rangefinder HAS: power loss lasts until something ends it (the trainee's
+                //   power cycle CLEARS it — MF-2, within 30 s — or the instructor repairs it); the faults last what the scenario asks, 1 s … 10 min.
+                .WithMalfunctions(TkbEntityTypes.Device_LaserRangefinder, new Fdp.Toolkit.Tkb.Domain.MalfunctionsDto
+                {
+                    Kinds =
+                    {
+                        new() { Kind = "device.power-loss", Expected = "Cleared", WithinSeconds = 30f, Label = "Power loss" },
+                        new() { Kind = "device.video-loss", DurationMin = 1f, DurationMax = 600f, Label = "Video loss" },
+                        new() { Kind = "device.display-fault", DurationMin = 1f, DurationMax = 600f, Label = "Display fault" },
+                        new() { Kind = "device.input-fault", DurationMin = 1f, DurationMax = 600f, Label = "Input fault" },
+                    },
                 });   // ⭐ SD-S5e (D-179) — listed: the gallery's Devices group, drawn lying when loose (ui)
             builder.DefineVehicle(TkbEntityTypes.Device_Binoculars, "Binoculars", DevicesFolder)
                 .WithDevice(TkbEntityTypes.Device_Binoculars, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto

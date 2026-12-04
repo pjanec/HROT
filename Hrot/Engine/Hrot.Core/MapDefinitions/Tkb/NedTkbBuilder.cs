@@ -510,6 +510,17 @@ namespace Hrot.Map.Definitions.Tkb
             return this;
         }
 
+        /// <summary>⭐ CE-2504 (docs/designs/malfunctions/DESIGN_Malfunctions.md §4, M-5) — the malfunctions the type HAS (<c>Gen.Malfunctions</c>): every kind listed, with its
+        /// numbers. ⛔ Only a device or a brain-hosted type may carry it (<c>MalfunctionTkbTranslator</c> refuses the load otherwise).</summary>
+        public NedTkbBuilder WithMalfunctions(long tkbId, Fdp.Toolkit.Tkb.Domain.MalfunctionsDto malfunctions)
+        {
+            var template = _db.GetByType(tkbId);
+            if (template == null)
+                throw new InvalidOperationException($"Template {tkbId} not found");
+            template.AddDescriptor(malfunctions ?? throw new ArgumentNullException(nameof(malfunctions)));
+            return this;
+        }
+
         /// <summary>⭐ M9 — what the type gives off to sensors (<c>CE-2106</c>: the sound it makes moving and firing).</summary>
         public NedTkbBuilder WithSignatures(long tkbId, SignaturesDto signatures)
         {

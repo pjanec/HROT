@@ -147,7 +147,7 @@ namespace Hrot.Editor.DebugApi
             ("POST", "/entities/{networkId}/order"), ("DELETE", "/entities/{networkId}/order"),
             ("POST", "/entities/{networkId}/possess"), ("DELETE", "/entities/{networkId}/possess"), ("POST", "/entities/{networkId}/control"),
             ("POST", "/orders"), ("POST", "/orders/side-lock"), ("POST", "/entities/{networkId}/sector"),
-            ("POST", "/entities/{networkId}/attribute"), ("POST", "/entities/{networkId}/component"), ("POST", "/entities/{networkId}/revive"), ("POST", "/objectives/{networkId}/control"),
+            ("POST", "/entities/{networkId}/attribute"), ("POST", "/entities/{networkId}/component"), ("POST", "/entities/{networkId}/revive"), ("POST", "/objectives/{networkId}/control"), ("POST", "/entities/{networkId}/malfunction"),
             ("POST", "/entities/{networkId}/ownership/transfer"), ("POST", "/entities/{networkId}/variable"),
             ("POST", "/entities/{networkId}/attach-blueprint"), ("POST", "/entities/{networkId}/detach-blueprint"),
             ("DELETE", "/entities/{networkId}"), ("POST", "/checkpoint"), ("POST", "/checkpoint/restore"),
@@ -1804,6 +1804,16 @@ namespace Hrot.Editor.DebugApi
                     return Fail(400, "Invalid networkId.");
                 string? request = ctx.Body?["request"] is System.Text.Json.Nodes.JsonValue rv && rv.TryGetValue<string>(out var rs) ? rs : null;
                 var (node, error) = await _jobQueue.RunOnMainThread(() => Service().ControlObjective(id, request)).ConfigureAwait(false);
+                return error != null ? Fail(400, error) : Ok(node);
+            }));
+
+            // ⭐ CE-2504 (DESIGN_Malfunctions.md §3) — the instructor's malfunction request to a device or a brain-hosted entity, through the attribute write path
+            _routes.Add(new("POST", "/entities/{networkId}/malfunction", async ctx =>
+            {
+                if (!int.TryParse(ctx.RouteValue("networkId"), out var id))
+                    return Fail(400, "Invalid networkId.");
+                var body = ctx.Body;
+                var (node, error) = await _jobQueue.RunOnMainThread(() => Service().RequestMalfunction(id, body)).ConfigureAwait(false);
                 return error != null ? Fail(400, error) : Ok(node);
             }));
 

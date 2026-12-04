@@ -1,0 +1,115 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Malfunctions MF-1 (DESIGN_Malfunctions §6). At 2 s a scenario trigger gives the laser rangefinder a POWER LOSS with no end (duration 0: until something ends it); at 12 s the instructor ends it (the debug API's request). Judge: (1) the power loss is active from soon after 2 s and still active just before 12 s — nothing ends it on its own; (2) the instructor's end is APPLIED; (3) the row is then ENDED by REPAIRED (the instructor's end is always honoured). Fail: it passes or ends on its own, or the end is refused. Check: scripts/scenario-regression.sh mf-instructor-repair"
+  },
+  "entities": {
+    "3a1f0003-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Observer",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "3a1f0003-0000-4000-8000-000000000010"
+        ],
+        "Seats": [
+          4
+        ]
+      }
+    },
+    "3a1f0003-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 640
+      },
+      "EntityInfo": {
+        "Name": "Rangefinder",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "3a1f0003-0000-4000-8000-000000000001",
+        "Seat": 4
+      }
+    },
+    "3a1f0003-0000-4000-8000-000000000050": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Power loss at 2 s",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": {
+          "common": {
+            "title": "Power loss at 2 s"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Malfunction",
+              "args": {
+                "target": "3a1f0003-0000-4000-8000-000000000010",
+                "kind": "device.power-loss",
+                "duration": 0
+              }
+            }
+          ]
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

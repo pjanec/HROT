@@ -95,6 +95,8 @@ namespace Hrot.Editor.Director
         public static readonly IReadOnlyList<string> HudElements = new[] { Hrot.Common.Infrastructure.HudFeatures.OwnEvaluation };
         /// <summary>⭐ S1e-2 <c>hud</c>: <c>"text": [op, value]</c> — some text of the run compares (<c>contains</c> …).</summary>
         public (string Op, JsonNode? Value)? Text { get; init; }
+        /// <summary>⭐ CE-2504 — <c>request</c>: the outcome's reason as <c>[op, text]</c> (e.g. <c>["contains", "not in this type"]</c>).</summary>
+        public (string Op, JsonNode? Value)? Reason { get; init; }
         /// <summary>⭐ S1e-2 <c>hud</c>: <c>"count": [op, n]</c> — the run's primitive count compares (<c>[">", 0]</c>: the view shows the source's HUD).</summary>
         public (string Op, JsonNode? Value)? Count { get; init; }
         /// <summary>⭐ U-3 <c>gizmo</c>: <c>"inReview": true | false</c> — the cue holds only while the cluster IS (or is NOT) showing a review (the same read the <c>training</c> cue's <c>flow(n).review</c> makes), so a count is tied to the review frames, whose <c>rel</c> no <c>after</c> row can name.</summary>
@@ -105,7 +107,9 @@ namespace Hrot.Editor.Director
         /// <summary>The cues a check may use: the take's nine, <c>field</c> and ⭐ <c>knowledge</c> (CE-4624 — what a side knows of a minefield:
         /// <c>"is": "Marked"</c>, or a cell state — <c>Suspected</c> / <c>KnownClear</c> / <c>KnownMined</c> / <c>Unknown</c> — counted and compared by
         /// <c>op</c> / <c>value</c>, default <c>&gt;= 1</c>).</summary>
-        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading", "face", "gizmo", "view", "figure" }).ToArray();
+        /// <summary>⭐ CE-2504 — what a <c>request</c> cue's <c>is</c> may name: the edit outcome's status.</summary>
+        public static readonly IReadOnlyList<string> RequestStates = new[] { "Applied", "Refused", "Pending" };
+        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading", "face", "gizmo", "view", "figure", "request" }).ToArray();
         /// <summary>⭐ <c>CE-4672</c> <c>cover</c>: <c>in</c> — a cover point (the terrain's cover database) within <see cref="M"/> of the unit; <c>open</c> — none.</summary>
         public static readonly IReadOnlyList<string> CoverStates = new[] { "in", "open" };
 
@@ -302,6 +306,9 @@ namespace Hrot.Editor.Director
         /// given to every unit <see cref="Who"/> names, through the same service the route uses. The verifier applies actions between steps, so the
         /// order is given while the world is paused — it takes effect at the next step (DESIGN_Unit_Intent.md R1).</summary>
         public JsonObject? Order { get; init; }
+        /// <summary>⭐ CE-2504 (DESIGN_Malfunctions.md §8b) — an INSTRUCTOR's malfunction request: the <c>POST /entities/{id}/malfunction</c> body (<c>op</c>, <c>kind</c>, <c>severity</c>,
+        /// <c>for</c>, <c>within</c>, <c>expected</c>, <c>row</c>) for the unit <see cref="Who"/> names; its request id is kept for the <c>request</c> cue.</summary>
+        public JsonObject? Malfunction { get; init; }
         /// <summary>⭐ CE-3494 F3 — resume the unit's held (or halted) mission plan — the <c>POST /missions/{id}/resume</c> service.</summary>
         public bool Resume { get; init; }
         /// <summary>⭐ CE-11061 — REVIVE the unit (the Unit form's Revive, <c>POST /entities/{id}/revive</c>): back in the fight, through the edit framework.</summary>
@@ -485,11 +492,11 @@ namespace Hrot.Editor.Director
                     var where = $"do[{i}]";
                     if (da[i] is not JsonObject a) { problems.Add($"{where} is not an object"); continue; }
                     foreach (var (k, _) in a)
-                        if (k is not ("name" or "at" or "atPausedFrame" or "after" or "frames" or "set" or "order" or "resume" or "revive" or "possess" or "control" or "view" or "pause" or "click" or "body" or "training" or "clock" or "replica" or "episode" or "ui")) problems.Add($"{where}: unknown key '{k}'");
+                        if (k is not ("name" or "at" or "atPausedFrame" or "after" or "frames" or "set" or "order" or "resume" or "revive" or "possess" or "control" or "view" or "pause" or "click" or "body" or "training" or "clock" or "replica" or "episode" or "ui" or "malfunction")) problems.Add($"{where}: unknown key '{k}'");
                     int kinds = (a["set"] is null ? 0 : 1) + (a["order"] is null ? 0 : 1) + (a["resume"] is null ? 0 : 1) + (a["revive"] is null ? 0 : 1)
                               + (a["possess"] is null ? 0 : 1) + (a["control"] is null ? 0 : 1) + (a["view"] is null ? 0 : 1) + (a["pause"] is null ? 0 : 1)
-                              + (a["click"] is null ? 0 : 1) + (a["body"] is null ? 0 : 1) + (a["training"] is null ? 0 : 1) + (a["clock"] is null ? 0 : 1) + (a["replica"] is null ? 0 : 1) + (a["episode"] is null ? 0 : 1) + (a["ui"] is null ? 0 : 1);
-                    if (kinds != 1) { problems.Add($"{where}: exactly one of set, order, resume, revive, possess, control, view, pause, click, body, training, clock, replica, episode, ui"); continue; }
+                              + (a["click"] is null ? 0 : 1) + (a["body"] is null ? 0 : 1) + (a["training"] is null ? 0 : 1) + (a["clock"] is null ? 0 : 1) + (a["replica"] is null ? 0 : 1) + (a["episode"] is null ? 0 : 1) + (a["ui"] is null ? 0 : 1) + (a["malfunction"] is null ? 0 : 1);
+                    if (kinds != 1) { problems.Add($"{where}: exactly one of set, order, resume, revive, possess, control, view, pause, click, body, training, clock, replica, episode, ui, malfunction"); continue; }
                     // ⭐ S1e-2 — on the n-th paused frame of a pause, instead of at a time (a pause itself starts at a time)
                     int? atPaused = null;
                     if (a["atPausedFrame"] is { } apf)
@@ -559,6 +566,12 @@ namespace Hrot.Editor.Director
                         var item = (JsonObject)ord.DeepClone();
                         item.Remove("who");
                         Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Who = ord["who"]!.ToString(), Order = item });
+                        continue;
+                    }
+                    if (a["malfunction"] is not null)   // ⭐ CE-2504 — {"malfunction": {who, op: start | end, kind, severity?, for?, within?, expected?, row?}}
+                    {
+                        if (MalfunctionActionOf(a["malfunction"]!, where, problems) is not { } mal) continue;
+                        Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Who = mal.Who, Malfunction = mal.Body });
                         continue;
                     }
                     if (a["resume"] is not null)
@@ -1235,6 +1248,24 @@ namespace Hrot.Editor.Director
             return names;
         }
 
+        /// <summary>⭐ CE-2504 — a <c>malfunction</c> do-row: who + the request body; ⛔ an op other than start / end, a start with no kind, an end with neither kind nor row.</summary>
+        private static (string Who, JsonObject Body)? MalfunctionActionOf(JsonNode node, string where, List<string> problems)
+        {
+            if (node is not JsonObject m || m["who"]?.ToString() is not { Length: > 0 } who)
+            { problems.Add($"{where}: malfunction is {{who, op: start | end, kind, severity?, for?, within?, expected?, row?}}"); return null; }
+            foreach (var (k, _) in m)
+                if (k is not ("who" or "op" or "kind" or "severity" or "for" or "within" or "expected" or "row")) { problems.Add($"{where}: malfunction: unknown key '{k}'"); return null; }
+            string op = m["op"]?.ToString() ?? "start";
+            if (op is not ("start" or "end")) { problems.Add($"{where}: malfunction op is start or end"); return null; }
+            bool hasKind = m["kind"]?.ToString() is { Length: > 0 };
+            if (op == "start" && !hasKind) { problems.Add($"{where}: a malfunction start names its kind"); return null; }
+            if (op == "end" && !hasKind && m["row"] is null) { problems.Add($"{where}: a malfunction end names its kind or its row"); return null; }
+            var body = (JsonObject)m.DeepClone();
+            body.Remove("who");
+            body["op"] = op;
+            return (who, body);
+        }
+
         private static CheckCue ParseCue(JsonObject o, string where, List<string> problems, IReadOnlyCollection<string> extra)
         {
             var on = o["on"]?.ToString() ?? "";
@@ -1246,7 +1277,7 @@ namespace Hrot.Editor.Director
             string? truth = null, metric = null; bool squad = false, through = true;   // ⭐ CE-2476
             string? frame = null, since = null;   // ⭐ CE-4774 — heading
             int viewStation = 1; string? display = null, yawOf = null; double tol = 1d; bool stationGiven = false, tolGiven = false;   // ⭐ CE-4751 — view
-            string? memory = null, source = null, element = null; (string, JsonNode?)? text = null, count = null;   // ⭐ S1e-2 · CE-4754 element
+            string? memory = null, source = null, element = null; (string, JsonNode?)? text = null, count = null, reason = null;   // ⭐ S1e-2 · CE-4754 element · CE-2504 reason
             bool? inReview = null;   // ⭐ U-3 — gizmo
             double forSeconds = 0d;
             var also = new List<(string, string, JsonNode?)>();
@@ -1291,6 +1322,10 @@ namespace Hrot.Editor.Director
                         { if (k == "text") text = (hop.ToString(), hp[1]?.DeepClone()); else count = (hop.ToString(), hp[1]?.DeepClone()); }
                         else problems.Add($"{where}: {k} is [op, value] (op one of {string.Join(" ", CheckCue.Ops)})");
                         break;
+                    case "reason":                                                 // ⭐ CE-2504 — request: the outcome's reason, [op, text]
+                        if (v is JsonArray rp && rp.Count == 2 && rp[0] is JsonValue rop && CheckCue.Ops.Contains(rop.ToString())) reason = (rop.ToString(), rp[1]?.DeepClone());
+                        else problems.Add($"{where}: reason is [op, text] (op one of {string.Join(" ", CheckCue.Ops)})");
+                        break;
                     case "op": op = v?.ToString() ?? "=="; opGiven = true; break;
                     case "side": side = v?.ToString(); break;
                     case "from": from = v?.ToString(); break;
@@ -1334,7 +1369,7 @@ namespace Hrot.Editor.Director
             // a take anchor's parser checks the take keys; "field" is the verifier's own, so it is checked here
             var anchorProblems = new List<string>();
             var parsed = TakeJson.ParseAnchor(spec, where, anchorProblems);
-            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading" or "face" or "gizmo" or "view" or "figure") || !p.Contains("is not one of", StringComparison.Ordinal)));
+            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading" or "face" or "gizmo" or "view" or "figure" or "request") || !p.Contains("is not one of", StringComparison.Ordinal)));
             if (on == "training")   // ⭐ CE-4723 part 1 (TG-3) — a value read through the training service; the path grammar is checked at load
             {
                 if (string.IsNullOrWhiteSpace(path) || !TrainingPath.Parse(path).Ok)
@@ -1373,6 +1408,14 @@ namespace Hrot.Editor.Director
             }
             else if (frame != null || since != null) problems.Add($"{where}: frame and since belong to a heading cue");
             if (memory != null && on != "field") problems.Add($"{where}: memory belongs to a field cue");
+            if (on == "request")   // ⭐ CE-2504 (DESIGN_Malfunctions.md §8b) — the latest outcome of the malfunction requests this run's do-rows sent to who
+            {
+                if (parsed.Who == null) problems.Add($"{where}: a request cue needs who (the unit a malfunction do-row asked)");
+                bool isOk = parsed.Is is JsonValue iv && CheckCue.RequestStates.Contains(iv.ToString())
+                            || parsed.Is is JsonArray ia && ia.Count > 0 && ia.All(x => x is JsonValue xv && CheckCue.RequestStates.Contains(xv.ToString()));
+                if (!isOk) problems.Add($"{where}: a request cue's is is one of {string.Join(", ", CheckCue.RequestStates)} (or a list of them)");
+            }
+            else if (reason != null) problems.Add($"{where}: reason belongs to a request cue");
             if (on == "window")
             {
                 if (string.IsNullOrWhiteSpace(building)) problems.Add($"{where}: a window cue needs building (its terrain key or label)");
@@ -1476,7 +1519,7 @@ namespace Hrot.Editor.Director
             if (where_.Count > 0 && on == "field" && !(path ?? "").Contains(".*.", StringComparison.Ordinal)) problems.Add($"{where}: where on a field cue filters the elements of a path with a * part");
             if (hit != null && on != "shot") problems.Add($"{where}: hit belongs to a shot cue");
             return new CheckCue { Spec = parsed, Where = where_, Hit = hit, Path = path, Op = op, Value = value, Quantifier = quantifier, Elements = elements, Side = side, From = from, To = to, Margin = margin, M = m, Building = building, Dead = dead, Upright = upright, Also = also, For = forSeconds, Fighting = fighting, Men = men,
-                                 Truth = truth, Metric = metric, Squad = squad, Through = through, Memory = memory, Source = source, Element = element, Text = text, Count = count, InReview = inReview, Frame = frame ?? "world", Since = since, ViewStation = viewStation, Display = display, YawOf = yawOf, Tol = tol };
+                                 Truth = truth, Metric = metric, Squad = squad, Through = through, Memory = memory, Source = source, Element = element, Text = text, Count = count, Reason = reason, InReview = inReview, Frame = frame ?? "world", Since = since, ViewStation = viewStation, Display = display, YawOf = yawOf, Tol = tol };
         }
     }
 }
