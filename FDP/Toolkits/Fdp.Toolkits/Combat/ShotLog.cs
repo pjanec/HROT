@@ -36,6 +36,8 @@ namespace Fdp.Toolkit.Combat
         public uint BurstId { get; init; }
         public byte BurstRounds { get; init; }
         public byte BurstIndex { get; init; }
+        /// <summary>⭐ CE-3533 (marksmanship §26 D-2) — the fire request this round answers (0 = unasked): with <see cref="BurstIndex"/> the SHOT, which the brain's record names too.</summary>
+        public uint RequestId { get; init; }
         /// <summary>AQ85 σ (rad) and the deflection θ the round was turned by.</summary>
         public float Sigma { get; init; }
         public float Deflection { get; init; }
@@ -75,7 +77,7 @@ namespace Fdp.Toolkit.Combat
             var c = new ShotRecord
             {
                 Seq = Seq, Tick = Tick, Shooter = Shooter, Target = Target, Bullet = Bullet, WeaponIndex = WeaponIndex, Muzzle = Muzzle, Aim = Aim,
-                Ordinal = Ordinal, Ammo = Ammo, BurstId = BurstId, BurstRounds = BurstRounds, BurstIndex = BurstIndex, Sigma = Sigma, Deflection = Deflection,
+                Ordinal = Ordinal, Ammo = Ammo, BurstId = BurstId, BurstRounds = BurstRounds, BurstIndex = BurstIndex, RequestId = RequestId, Sigma = Sigma, Deflection = Deflection,
                 Penetration = Penetration, PenetrationSource = PenetrationSource, Damage = Damage, RaisedAt = RaisedAt, FiredAt = FiredAt,
                 CaughtUpSeconds = CaughtUpSeconds, OwedFrames = OwedFrames, CaughtUpFrames = CaughtUpFrames, FrameDt = FrameDt,
                 Outcome = Outcome, EndTick = EndTick, EndPoint = EndPoint, HitEntity = HitEntity, ArrivingDamage = ArrivingDamage,
@@ -118,7 +120,7 @@ namespace Fdp.Toolkit.Combat
             var record = new ShotRecord
             {
                 Seq = _next, Tick = r.Tick, Shooter = r.Shooter, Target = r.Target, Bullet = r.Bullet, WeaponIndex = r.WeaponIndex,
-                Muzzle = r.Muzzle, Aim = r.Aim, Ordinal = r.Ordinal, Ammo = r.Ammo, BurstId = r.BurstId, BurstRounds = r.BurstRounds, BurstIndex = r.BurstIndex,   // ⭐ CE-11033
+                Muzzle = r.Muzzle, Aim = r.Aim, Ordinal = r.Ordinal, Ammo = r.Ammo, BurstId = r.BurstId, BurstRounds = r.BurstRounds, BurstIndex = r.BurstIndex, RequestId = r.RequestId,   // ⭐ CE-11033 · CE-3533
                  Sigma = r.Sigma, Deflection = r.Deflection,
                 Penetration = r.Penetration, PenetrationSource = r.PenetrationSource, Damage = r.Damage,
                 RaisedAt = r.RaisedAt, FiredAt = r.FiredAt, CaughtUpSeconds = r.CaughtUpSeconds, OwedFrames = r.OwedFrames, CaughtUpFrames = r.CaughtUpFrames, FrameDt = r.FrameDt,

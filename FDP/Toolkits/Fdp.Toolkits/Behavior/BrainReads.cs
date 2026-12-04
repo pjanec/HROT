@@ -46,7 +46,7 @@ namespace Fdp.Toolkit.Behavior
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.EngagementFigure>();
             // ⭐ CH-2 (CE-4803 CH2-4a) — a measure reads its OWN EpisodeTag and its record targets' (the course's isolation): stamped once at the episode load, never written in the phase
             ParallelReadCheck.DeclareUnmanaged<Fdp.Core.EpisodeTag>();
-            // ⭐ CH-2 (CE-4803 CH2-3) — a course's "Course over" trigger reads its controller's Done (OnEntity / PropertyMatch): written ONLY by the serial CourseSystem (PostSimulation), never in the brain phase ⇒ a stable read
+            // ⭐ CH-2 (CE-4803 CH2-3) — a course's "Course over" trigger reads its controller's Done (OnEntity / PropertyMatch): written ONLY by the serial CourseSystem (the brain's Simulation, before the brain phase — CE-3533), never in the brain phase ⇒ a stable read
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.CourseProgress>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.CombatProficiency>(); // CE-2278 — a squad leader asks whether a man is Regular+ (nobody writes it in the phase)
             // ⭐ CE-7035 (X-1) — measured by the drills under HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 (78 of 244 red): a squad play reads its MEMBERS.

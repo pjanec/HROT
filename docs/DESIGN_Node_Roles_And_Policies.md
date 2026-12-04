@@ -44,6 +44,7 @@ related-designs:
   - docs/DESIGN_Node_Features.md — a ROLE sets feature DEFAULTS through composition; a feature declared by a composed capability is switched per node and per cluster (the three tiers)
   - docs/DESIGN_Player_Join.md — R-4102: gameplay (the deploy server and the Player's deploy screens) is composed as optional packs through this file's §3.2–§3.4 mechanism; a military-sim node composes none of it
   - docs/DESIGN_Cluster_Load_Phase.md — §9.2 (CE-4087) OWNS the bootstrap latch's roles half that reads the roles: a scenario load needs a Brain and a MuscleGround node present
+  - docs/designs/training/DESIGN_Marksmanship_Training.md — §26 OWNS the training-logic placement (CE-3533); §3.0b here states the rule per role.
   - docs/DESIGN_World_Survey_Sensor.md — OWNS the brain's only way to the geometry (R-2037); §3.0a here states the rule per role
   - docs/DESIGN_Visual_Effects.md — §10: the RoundImpact pair §3.5 S2 moved to every node.
   - docs/designs/brain-split/BS-1-DESIGN.md — §6.4a: the EntityHitDamage pair §3.5 moved to every node (CE-3246); it owns the hit's route and the one ownership rule.
@@ -160,6 +161,18 @@ a deployment is described by a *set* of roles, not by a node "type".
 | ⭐ **sound OUTPUT** (what an operator hears: `AudioLayer`) | every node with a 3-D map — attached by the ONE shared `MapInteractionPack.AttachMapLayers` (`MapInteractionPack.cs:554`): IG, CGF, the editor, SimHost's map, the replay browser | ⛔ a host wiring its own audio |
 
 ⚠ **Measured `2026-10-25` — the two gaps under the output row:** `AudioLayer` plays shots and bursts only (`SoundEvents.cs`) — not a door's sound nor a voice (the voice clips are ui's AQ105 F handoff; door sounds ⏳ ui), and it hears no wall (the operator's ear ignores §8.8's loss); Stride composes no `MapInteractionPack`. 📄 hearing's own map: [`DESIGN_Thermal_And_Acoustic_Sensing.md`](DESIGN_Thermal_And_Acoustic_Sensing.md) §3, §8.8; the output's: [`designs/audio/DESIGN_FPS_Audio.md`](designs/audio/DESIGN_FPS_Audio.md) §8.
+
+### 3.0b ⭐⭐⭐ TRAINING LOGIC IS ON THE BRAIN, NEVER ON THE MUSCLE *(user, `2026-12-04`, CE-3533)*
+
+> 🔒 **User, verbatim:** *"the training logic moves to CGF — for sure yes, it should have never leaked to muscle node / does not matter how big blast
+> radius it has, it is plain wrong so it needs to be fixed"* · *"SimHost is 'dumb' muscle, it just fires in given direction"*
+
+| concern | where it runs | ⛔ never |
+|---|---|---|
+| ⭐ **training logic** — the course, the shot records, the engagement figure rows, every measure and indicator judged from them | `Brain` (`CgfLogicPack`: `AimedShotSystem` → `EngagementFigureSystem` → `CourseSystem`) | ⛔ on `MuscleGround` — not as a system, not as a `TraineeOf` reader |
+| ⭐ **what physically happened** — the fire, the strike (part, place, travel), a pop-up's rise and fall | `MuscleGround`, published as facts; it echoes the shot identity it was asked for (`RequestId` / `BurstIndex`) | ⛔ a measured or training value on a generic fire / strike message (steadiness, stance, a trainee link) |
+
+📄 The placement, its decisions and as-built: [`designs/training/DESIGN_Marksmanship_Training.md`](designs/training/DESIGN_Marksmanship_Training.md) §26 · the split's principles: [`designs/brain-split/BS-1-DESIGN.md`](designs/brain-split/BS-1-DESIGN.md) §3 principle 6.
 
 ### 3.1 ⭐⭐⭐ A ROLE NEVER DENIES A CAPABILITY — **entity-creation uniformity**
 

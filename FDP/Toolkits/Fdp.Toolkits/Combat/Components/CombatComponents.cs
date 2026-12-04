@@ -212,6 +212,12 @@ namespace Fdp.Toolkit.Combat.Components
         /// <summary>R-2 — the point-mass state velocity (m/s): <c>SimVelocity</c> carries the tick's MEAN velocity (Δpos / dt) so the one position owner moves it
         /// exactly; this keeps the true one.</summary>
         public Vector3 TrueVelocity;
+        /// <summary>⭐ CE-3533 (marksmanship §26 D-2 corrected) — APPENDED: WHICH SHOT this round is, in the brain's own terms — the fire request it answers
+        /// (<c>WeaponFireIntent.RequestId</c>, 0 = unasked) and its place in the burst. The strike echoes them (<c>DetonationNotification</c>, <c>MunitionDetonation</c> 82) so a node
+        /// with no copy of the round (a small-arms round has no network id) can join the strike to its fire.</summary>
+        public uint RequestId;
+        /// <summary>⭐ CE-3533 — the round's index in its burst (<c>WeaponFireIntent.BurstIndex</c>).</summary>
+        public byte BurstIndex;
     }
 
     /// <summary>⭐ Stage 6 (<c>CE-1032</c>) — the warhead bits of <see cref="BallisticProjectile.Warhead"/>.</summary>

@@ -13,15 +13,17 @@ using Fdp.Toolkit.Tkb.Domain;
 namespace Fdp.Toolkit.Combat.Systems
 {
     /// <summary>
-    /// ⭐⭐ B-3 (CE-4799; docs/designs/training/DESIGN_Marksmanship_Training.md §16) — the ONE writer of the per-shot <see cref="AimedShot"/> record: serial, in the combat module's PostSimulation right after
-    /// <see cref="CombatTraceSystem"/>, from events that already exist. A <see cref="WeaponFireNotification"/> whose start line passes within <see cref="MissConeDegrees"/>° of a <see cref="ScoringTarget"/> face's centre opens a
+    /// ⭐⭐ B-3 (CE-4799; docs/designs/training/DESIGN_Marksmanship_Training.md §16) — the ONE writer of the per-shot <see cref="AimedShot"/> record: serial (⭐ CE-3533: in the BRAIN's Simulation — was the combat module's PostSimulation), from events that already exist. A <see cref="WeaponFireNotification"/> whose start line passes within <see cref="MissConeDegrees"/>° of a <see cref="ScoringTarget"/> face's centre opens a
     /// record (the man = the weapon's controller, his device = his rifle device; the trace takes the device's <see cref="AimHistory"/> ring); a <see cref="DetonationNotification"/> whose <c>Round</c> is that round places it
     /// on the face by <see cref="TargetScoring"/> (a strike on a face with no open record makes one); the record's trace fills for <see cref="TraceSeconds"/> more seconds and closes; no strike on a face by then ⇒ a MISS
     /// (the closest face, the start line's place on its plane). A round with no face near costs one event read and nothing else (an empty tick: no query, 0 B).
     /// <para>⚠ Does nothing while a replay is shown (the recording owns the world — <c>ReplayState.IsActive</c>, the gate every combat system takes; its records come from the recording). The origin of a history sample's line is
     /// the ROUND's own start (the man stands where he fired from): the device stores only its placed position (the parallel rule forbids its tick reading the carrier's eye).</para>
     /// </summary>
-    [UpdateInPhase(SystemPhase.PostSimulation)]
+    /// <para>⭐⭐ CE-3533 (§26 D-1 / D-2 / D-3) — it runs on the BRAIN (<c>CgfLogicPack</c>, Simulation): the device's steadiness and aim trace are there. A remote fire or strike has no copy of the
+    /// round (a small-arms round has no network id), so a record and a strike are joined by the SHOT — (shooter, <c>RequestId</c>, <c>BurstIndex</c>) — and by <c>Round</c> only where the round is local;
+    /// a strike that arrives before its fire is adopted by the fire. With the gate on, only shots whose man this node owns are recorded.</para>
+    [UpdateInPhase(SystemPhase.Simulation)]
     [TickMode(TickPolicy.WhenTimeAdvances)]
     public sealed class AimedShotSystem : IEcsModuleSystem
     {
@@ -37,8 +39,16 @@ namespace Fdp.Toolkit.Combat.Systems
 
         private readonly Func<EntityRepository, Entity, Entity>? _manOf;      // a rail's stand-in for weapon → controlling man
 
-        public AimedShotSystem() { }
+        private readonly bool _gateOnAuthority;
+
+        /// <param name="gateOnAuthority">⭐ CE-3533 (§26 D-3) — the brain pack's one execution gate: when set, a shot is recorded only on the node owning its man.</param>
+        public AimedShotSystem(bool gateOnAuthority = false) => _gateOnAuthority = gateOnAuthority;
         internal AimedShotSystem(Func<EntityRepository, Entity, Entity> deviceOf, Func<EntityRepository, Entity, Entity>? manOf = null) { _deviceOf = deviceOf; _manOf = manOf; }
+
+        /// <summary>⭐ CE-3533 — the record and the strike are the same SHOT: the same round where it is local, else the same shooter, request and burst index (a request id 0 is no identity).</summary>
+        private static bool SameShot(in AimedShot r, Entity round, Entity shooter, uint requestId, byte burstIndex)
+            => !round.IsNull ? r.Round == round
+               : requestId != 0 && r.RequestId == requestId && r.BurstIndex == burstIndex && r.Shooter == shooter;
 
         public void Execute(ISimulationView view, float deltaTime)
         {
@@ -65,11 +75,13 @@ namespace Fdp.Toolkit.Combat.Systems
         // ── a round leaves: open a record when it is aimed within the cone of a face ─────────────────────────────────────────────────────────
         private void OnFire(EntityRepository repo, in WeaponFireNotification f, double now)
         {
-            if (f.Round.IsNull || f.Quantity <= 0 || f.Refusal != FireRefusal.None || f.Velocity.LengthSquared() < 1e-6f) return;
+            if ((f.Round.IsNull && f.RequestId == 0) || f.Quantity <= 0 || f.Refusal != FireRefusal.None || f.Velocity.LengthSquared() < 1e-6f) return;   // ⭐ CE-3533 — a remote round is known by its shot
             var dir = Vector3.Normalize(f.Velocity);
             var man = _manOf != null ? _manOf(repo, f.Shooter) : WeaponSystems.ControllerOf(repo, f.Shooter);
+            if (_gateOnAuthority && !man.IsNull && !Fdp.Toolkit.Replication.Extensions.AuthorityExtensions.HasAuthority(repo, man)) return;   // ⭐ D-3 — the brain owning the man records his shots
             int site = SiteOf(repo, man);
-            bool faceFound = ClosestFace(repo, f.Origin, dir, site, out var face, out var centre, out var normal, out var right, out var faceDto, out float faceCos);
+            bool late = f.Round.IsNull;   // ⭐ CE-3533 (§26 D-8) — a REMOTE fire: it may reach this node after the fall its own round caused ⇒ the faces are judged as they were AT the fire
+            bool faceFound = ClosestFace(repo, f.Origin, dir, site, late ? (double)f.FiredAt : double.NaN, out var face, out var centre, out var normal, out var right, out var faceDto, out float faceCos);
             // ⭐ E-1 (EF-1) — ONE system, two target kinds: the FIGURE the line passes closest to competes with the face; the smaller angle wins (a tie: the face)
             bool figureFound = ClosestFigure(repo, f.Origin, dir, site, man, out var figure, out var fCentre, out var fNormal, out var fRight, out float figureCos);
             bool asFigure = figureFound && (!faceFound || figureCos > faceCos);
@@ -77,9 +89,10 @@ namespace Fdp.Toolkit.Combat.Systems
             if (asFigure) { face = figure; centre = fCentre; normal = fNormal; right = fRight; faceDto = null!; }
             float planeW = asFigure ? FigurePlane.Width : faceDto.Width, planeH = asFigure ? FigurePlane.Height : faceDto.Height;
             var device = _deviceOf != null ? _deviceOf(repo, f.Shooter) : man.IsNull ? Entity.Null : RifleDevices.Of(repo, man);
-            var rec = new AimedShot { Round = f.Round, Shooter = f.Shooter, Man = man, Device = device, Target = face, FiredAt = f.FiredAt, Start = f.Origin, Open = 1, Zone = -1, ReactionTime = -1f, HitPart = AimedShot.NoPart };
+            var rec = new AimedShot { Round = f.Round, Shooter = f.Shooter, Man = man, Device = device, Target = face, FiredAt = f.FiredAt, Start = f.Origin, Open = 1, Zone = -1, ReactionTime = -1f, HitPart = AimedShot.NoPart,
+                                      RequestId = f.RequestId, BurstIndex = f.BurstIndex };
             if (asFigure) rec.Range = Vector3.Distance(f.Origin, centre);   // ⭐ E-1 (EF-4) — Start → his torso centre at the shot
-            else ExposureOf(repo, face, ref rec);
+            else ExposureOf(repo, face, late, ref rec);
             // ⭐ P-6 (CE-4813, §21 P6-1) — his stance NOW: read at the shot, never at debrief time (the man has moved on by then)
             if (!man.IsNull && repo.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.StanceStatus>() && repo.IsAlive(man) && repo.HasComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(man))
                 rec.Stance = (byte)repo.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(man).CurrentStance;
@@ -96,17 +109,42 @@ namespace Fdp.Toolkit.Combat.Systems
             AddLine(ref rec, in centre, in normal, in right, planeW, planeH, f.Origin, dir);
             TargetScoring.OnFace(centre, normal, right, f.Origin, dir, out float x, out float y);   // a miss is the start line's place on the plane
             rec.FaceX = AimedShot.Mm(x); rec.FaceY = AimedShot.Mm(y);
+            AdoptEarlyStrike(repo, ref rec);
             var e = repo.CreateEntity();
             repo.AddComponent(e, rec);   // added WITH its value
             _open.Add(e);
         }
 
+        /// <summary>
+        /// ⭐ CE-3533 — on a split the fire (81) and the strike (82) are two topics: the strike can arrive FIRST and start a record of its own (the "born at the strike" path). The fire then takes that
+        /// record's result into the full record it builds (the aim trace, steadiness, stance are the fire's) and the early one is dropped — one record per shot.
+        /// </summary>
+        private void AdoptEarlyStrike(EntityRepository repo, ref AimedShot rec)
+        {
+            if (rec.RequestId == 0) return;
+            for (int i = 0; i < _open.Count; i++)
+            {
+                var early = _open[i];
+                if (!repo.IsAlive(early) || !repo.HasComponent<AimedShot>(early)) continue;
+                ref readonly var o = ref repo.GetComponentRO<AimedShot>(early);
+                if (!o.Round.IsNull || o.RequestId != rec.RequestId || o.BurstIndex != rec.BurstIndex || o.Shooter != rec.Shooter) continue;
+                if (o.Outcome == AimedShotOutcome.Hit)
+                {
+                    rec.Outcome = o.Outcome; rec.Target = o.Target; rec.FaceX = o.FaceX; rec.FaceY = o.FaceY; rec.Zone = o.Zone; rec.Score = o.Score;
+                    rec.HitPart = o.HitPart; rec.HitX = o.HitX; rec.HitY = o.HitY; rec.HitZ = o.HitZ; rec.HitFace = o.HitFace;
+                }
+                repo.DestroyEntity(early);
+                _open.RemoveAt(i);
+                return;
+            }
+        }
+
         /// <summary>⭐ B-4 (§17 B4-4) — the shot at a POP-UP that is up: its exposure and the reaction time = the shot's time − the exposure's <c>UpSince</c>.</summary>
-        private static void ExposureOf(EntityRepository repo, Entity face, ref AimedShot rec)
+        private static void ExposureOf(EntityRepository repo, Entity face, bool late, ref AimedShot rec)
         {
             if (face.IsNull || !repo.IsAlive(face) || !repo.IsComponentTypeRegistered<TargetMechanism>() || !repo.HasComponent<TargetMechanism>(face)) return;
             ref readonly var m = ref repo.GetComponentRO<TargetMechanism>(face);
-            if (m.Kind != TargetMechanism.PopUp || m.Up == 0) return;
+            if (m.Kind != TargetMechanism.PopUp || (late ? !WasUpAt(in m, (double)rec.FiredAt) : m.Up == 0)) return;
             rec.Exposure = m.Exposure;
             rec.ReactionTime = (float)((double)rec.FiredAt - m.UpSince);
         }
@@ -119,7 +157,12 @@ namespace Fdp.Toolkit.Combat.Systems
         }
 
         /// <summary>The face (a <see cref="ScoringTarget"/>) whose centre the line from <paramref name="origin"/> along <paramref name="dir"/> passes closest to (angle), within <see cref="MissConeDegrees"/>° and in front of it.</summary>
-        private static bool ClosestFace(EntityRepository repo, Vector3 origin, Vector3 dir, int site, out Entity face, out Vector3 centre, out Vector3 normal, out Vector3 right, out ScoringFaceDto faceDto, out float bestCos)
+        /// <summary>⭐ CE-3533 (§26 D-8) — a pop-up was UP at sim time <paramref name="t"/>: its current exposure had risen by then and had not yet gone down (<see cref="TargetMechanism.DownAt"/>).</summary>
+        internal static bool WasUpAt(in TargetMechanism m, double t)
+            => m.Exposure > 0 && m.UpSince <= t && (m.Up != 0 || m.DownAt > t);
+
+        /// <param name="at">⭐ CE-3533 — NaN: judge the faces as they are NOW (a local fire, processed in its own frame); a time: as they were THEN (a remote fire that may arrive after its round's strike lowered the face).</param>
+        private static bool ClosestFace(EntityRepository repo, Vector3 origin, Vector3 dir, int site, double at, out Entity face, out Vector3 centre, out Vector3 normal, out Vector3 right, out ScoringFaceDto faceDto, out float bestCos)
         {
             face = Entity.Null; centre = normal = right = default; faceDto = null!; bestCos = 0f;
             float best = MathF.Cos(MissConeDegrees * MathF.PI / 180f);
@@ -127,7 +170,9 @@ namespace Fdp.Toolkit.Combat.Systems
             foreach (var t in q)
             {
                 if (site != 0 && !(repo.HasComponent<EpisodeTag>(t) && repo.GetComponentRO<EpisodeTag>(t).SiteNetworkId == site)) continue;   // ⭐ CH-2 (CH2-4b) — a trainee's rounds see only the faces of his own site
-                if (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(repo, t)) continue;   // ⭐ B-4 — a LOWERED pop-up is no face to fire at (the round passes through)
+                if (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(repo, t)
+                    && !(!double.IsNaN(at) && repo.HasComponent<TargetMechanism>(t) && repo.GetComponentRO<TargetMechanism>(t) is { Kind: TargetMechanism.PopUp } lm && WasUpAt(in lm, at))) continue;   // ⭐ B-4 — a LOWERED pop-up is no face to fire at (the round passes through); ⭐ CE-3533 D-8 — unless it was up at a late fire
+                if (!double.IsNaN(at) && repo.HasComponent<TargetMechanism>(t) && repo.GetComponentRO<TargetMechanism>(t) is { Kind: TargetMechanism.PopUp } um && !WasUpAt(in um, at)) continue;   // ⭐ D-8 — up now, but it rose after the fire
                 if (!TargetScoring.PlaneOf(repo, t, out var c, out var n, out var r, out var fd)) continue;
                 var to = c - origin;
                 float len = to.Length();
@@ -172,10 +217,10 @@ namespace Fdp.Toolkit.Combat.Systems
         // ── a round strikes ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
         private void OnStrike(EntityRepository repo, in DetonationNotification d, double now)
         {
-            if (d.Round.IsNull) return;
+            if (d.Round.IsNull && d.RequestId == 0) return;   // ⭐ CE-3533 — a remote strike is known by its shot
             Entity rec = Entity.Null;
             for (int i = 0; i < _open.Count; i++)
-                if (repo.IsAlive(_open[i]) && repo.GetComponentRO<AimedShot>(_open[i]).Round == d.Round && repo.GetComponentRO<AimedShot>(_open[i]).Outcome == AimedShotOutcome.Pending) { rec = _open[i]; break; }
+                if (repo.IsAlive(_open[i]) && SameShot(in repo.GetComponentRO<AimedShot>(_open[i]), d.Round, d.Shooter, d.RequestId, d.BurstIndex) && repo.GetComponentRO<AimedShot>(_open[i]).Outcome == AimedShotOutcome.Pending) { rec = _open[i]; break; }
             bool onFace = !d.Target.IsNull && repo.IsAlive(d.Target) && repo.HasComponent<ScoringTarget>(d.Target);
             bool onMan = !onFace && Engagement.IsMan(repo, d.Target);   // ⭐ E-1 — a strike on a man
             if (onMan)
@@ -186,8 +231,8 @@ namespace Fdp.Toolkit.Combat.Systems
             if (rec.IsNull)
             {
                 if (!onFace) return;   // not fired at a face and not striking one: no record
-                var born = new AimedShot { Round = d.Round, Shooter = d.Shooter, Man = Entity.Null, Device = Entity.Null, FiredAt = (SimInstant)now, Open = 1, Zone = -1, ReactionTime = -1f, HitPart = AimedShot.NoPart };
-                ExposureOf(repo, d.Target, ref born);
+                var born = new AimedShot { Round = d.Round, Shooter = d.Shooter, Man = Entity.Null, Device = Entity.Null, FiredAt = (SimInstant)now, Open = 1, Zone = -1, ReactionTime = -1f, HitPart = AimedShot.NoPart, RequestId = d.RequestId, BurstIndex = d.BurstIndex };
+                ExposureOf(repo, d.Target, false, ref born);
                 rec = repo.CreateEntity();
                 repo.AddComponent(rec, born);
                 _open.Add(rec);
@@ -214,7 +259,7 @@ namespace Fdp.Toolkit.Combat.Systems
                 var man = _manOf != null ? _manOf(repo, d.Shooter) : WeaponSystems.ControllerOf(repo, d.Shooter);
                 if (!Engagement.OfSite(repo, d.Target, SiteOf(repo, man))) return;   // another lane's man: no record here
                 Vector3 start = repo.IsAlive(d.Shooter) && repo.HasComponent<SimTransform>(d.Shooter) ? repo.GetComponentRO<SimTransform>(d.Shooter).Position : default;
-                var born = new AimedShot { Round = d.Round, Shooter = d.Shooter, Man = man, Device = Entity.Null, Target = d.Target, FiredAt = (SimInstant)now, Start = start, Open = 1, Zone = -1, ReactionTime = -1f, HitPart = AimedShot.NoPart };
+                var born = new AimedShot { Round = d.Round, Shooter = d.Shooter, Man = man, Device = Entity.Null, Target = d.Target, FiredAt = (SimInstant)now, Start = start, Open = 1, Zone = -1, ReactionTime = -1f, HitPart = AimedShot.NoPart, RequestId = d.RequestId, BurstIndex = d.BurstIndex };
                 if (FigurePlane.TorsoCentre(repo, d.Target, out var tc)) born.Range = Vector3.Distance(start, tc);
                 rec = repo.CreateEntity();
                 repo.AddComponent(rec, born);
@@ -224,7 +269,7 @@ namespace Fdp.Toolkit.Combat.Systems
             int zone = Engagement.ZoneOf(hasPart, d.BodyPart);
             var scoring = Engagement.ScoringOf(repo);
             ref var s = ref repo.GetComponentRW<AimedShot>(rec);
-            CopyMark(repo, d.Target, hasPart, d.BodyPart, ref s);   // ⭐ §24 EO-1 — the entry this strike wrote, copied onto the record (it must outlive the man)
+            CopyMark(repo, d.Target, hasPart, d.BodyPart, d.Face, ref s);   // ⭐ §24 EO-1 — the entry this strike wrote, copied onto the record (it must outlive the man)
             s.Outcome = AimedShotOutcome.Hit; s.Target = d.Target;
             s.FaceX = 0; s.FaceY = 0;
             s.Zone = (short)zone; s.Score = scoring.PointsOf(zone);
@@ -234,8 +279,10 @@ namespace Fdp.Toolkit.Combat.Systems
         /// ⭐ §24 EO-1 — copies onto <paramref name="s"/> the <c>HitMarks</c> entry this strike wrote on <paramref name="man"/>: the newest entry that is <paramref name="part"/> and not yet taken by another record this tick, else the newest not yet taken
         /// (EF-3's same-tick pick, unchanged); nothing is copied when he has no mark (<see cref="AimedShot.NoPart"/> stays).
         /// </summary>
-        private void CopyMark(EntityRepository repo, Entity man, bool hasPart, byte part, ref AimedShot s)
+        private void CopyMark(EntityRepository repo, Entity man, bool hasPart, byte part, byte face, ref AimedShot s)
         {
+            // ⭐ CE-3533 (§26 D-2) — on the brain the man's mark arrives (dtHitMarks) after the strike that wrote it (82): the strike's own part and face stand in (no point inside the box)
+            if (hasPart) { s.HitPart = part; s.HitFace = face; }
             if (!repo.IsComponentTypeRegistered<HitMarks>() || !repo.HasComponent<HitMarks>(man)) return;
             ref readonly var m = ref repo.GetComponentRO<HitMarks>(man);
             int next = m.NextSeq;
@@ -250,10 +297,11 @@ namespace Fdp.Toolkit.Combat.Systems
                 if (newest < 0) newest = seq;
                 if (hasPart && p == part) { matched = seq; break; }
             }
-            int pick = matched >= 0 ? matched : newest >= 0 ? newest : next - 1;
+            int pick = matched >= 0 ? matched : hasPart ? -1 : newest >= 0 ? newest : next - 1;   // ⭐ CE-3533 — a strike that names its part takes only a mark of that part (never an older round's)
+            if (pick < 0) return;
             _claimed.Add((man.Index << 16) | (pick & 0xFFFF));
-            if (!m.TryGet(pick, out byte hp, out var local, out byte face, out _)) return;
-            s.HitPart = hp; s.HitX = HitMarks.Quantise(local.X); s.HitY = HitMarks.Quantise(local.Y); s.HitZ = HitMarks.Quantise(local.Z); s.HitFace = face;
+            if (!m.TryGet(pick, out byte hp, out var local, out byte mf, out _)) return;
+            s.HitPart = hp; s.HitX = HitMarks.Quantise(local.X); s.HitY = HitMarks.Quantise(local.Y); s.HitZ = HitMarks.Quantise(local.Z); s.HitFace = mf;
         }
 
         // ── the open records: append the device's new samples, close at 15 points or after TraceSeconds ──────────────────────────────────────

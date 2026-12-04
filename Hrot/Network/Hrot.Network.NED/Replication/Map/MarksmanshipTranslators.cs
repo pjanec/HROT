@@ -90,6 +90,7 @@ namespace Hrot.Map.Common.Replication.Egress
                 FaceX = r.FaceX, FaceY = r.FaceY, Zone = r.Zone, Score = r.Score, HitX = r.HitX, HitY = r.HitY, HitZ = r.HitZ, OffFace = r.OffFace,
                 Steadiness = r.Steadiness, ReactionTime = r.ReactionTime, Range = r.Range, PlaneX = r.PlaneOrigin.X, PlaneY = r.PlaneOrigin.Y, PlaneZ = r.PlaneOrigin.Z,
                 Exposure = r.Exposure, EpisodeHi = BitConverter.ToInt64(g, 0), EpisodeLo = BitConverter.ToInt64(g, 8), Trace = trace,
+                RequestId = r.RequestId, BurstIndex = r.BurstIndex,   // ⭐ CE-3533 — the shot
             };
         }
 
@@ -237,6 +238,7 @@ namespace Hrot.Map.Common.Replication.Ingress
                 Steadiness = d.Steadiness, ReactionTime = d.ReactionTime, Range = d.Range, PlaneOrigin = new System.Numerics.Vector3(d.PlaneX, d.PlaneY, d.PlaneZ),
                 Exposure = d.Exposure, Episode = BrainEpisode(EpisodeOf(d.EpisodeHi, d.EpisodeLo), target, repo), OriginNode = d.OriginNode, RecordSeq = d.RecordSeq,
                 ShooterNet = d.ShooterNet, ManNet = d.ManNet, DeviceNet = d.DeviceNet, TargetNet = d.TargetNet,
+                RequestId = d.RequestId, BurstIndex = d.BurstIndex,   // ⭐ CE-3533 — the shot: the muscle's shot row finds its record by it
             };
             int n = d.Trace?.Count ?? 0;
             if (n > 0) { var xy = new short[n]; d.Trace!.CopyTo(xy); s.SetTrace(n / 2, xy, d.OffFace); } else s.OffFace = d.OffFace;

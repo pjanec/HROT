@@ -483,5 +483,27 @@ namespace Hrot.SimHost.Tests
             w2.Run(2); EndTheExercise(w2); w2.Run(6);
             Assert.Equal((ObjectiveState.Failed, "nobody qualified"), (w2.S(a2).State, w2.S(a2).Reason.ToString()));
         }
+
+        /// <summary>
+        /// CE-3527 — a composite with NOTHING SCORED (a practice course: every child <c>scored: false</c>) that settles Achieved reads score 1 — all that was asked, done —
+        /// so its parent's mean agrees with its verdict. Before, it read "Achieved, score 0.00 of 0.60" and its parent (pass 0.6) Failed on that 0 (<c>mk-grouping-25</c>'s
+        /// Trainee evaluation). 🔴 Red-proof: the nothing-scored branch in <c>WeightedMeanBehavior.Aggregate</c> dropped ⇒ the course scores 0 and the parent Fails ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3527_ACompositeWithNothingScored_ThatPasses_ScoresOne_AndItsParentPasses()
+        {
+            var w = new ObjWorld();
+            var man = w.Man(Inside, ForceId.Friend);
+            var squad = w.Squad(ForceId.Friend, man);
+            var parent = w.Objective("WeightedMean", $"{{{Common(w, squad)},\"passScore\":0.6}}");
+            var course = w.Objective("WeightedMean", $"{{{Common(w, squad, $",\"parent\":{w.Net(parent)}")},\"passScore\":0.6}}");
+            var practice = w.Objective("ReachArea", $"{{{Common(w, squad, $",\"parent\":{w.Net(course)},\"scored\":false")},\"area\":{Circle0}}}");
+            w.Run(6);
+            Assert.Equal(ObjectiveState.Achieved, w.S(practice).State);
+            Assert.Equal(ObjectiveState.Achieved, w.S(course).State);
+            Assert.Equal(1f, w.S(course).Score);
+            Assert.Contains("nothing scored", w.S(course).Reason.ToString());
+            Assert.Equal(ObjectiveState.Achieved, w.S(parent).State);
+        }
     }
 }

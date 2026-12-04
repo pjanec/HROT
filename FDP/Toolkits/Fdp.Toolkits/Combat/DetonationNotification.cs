@@ -86,5 +86,10 @@ namespace Fdp.Toolkit.Combat.Contracts
         /// this man; <see cref="Entity.Null"/> (a scripted burst) ⇒ it guesses the nearest person. Local to the node that runs the trigger and the area effect
         /// (SimHost's core logic) — not on the munition-detonation wire.</summary>
         public Entity TriggeredBy;
+        /// <summary>⭐⭐ <c>CE-3533</c> (marksmanship §26 D-2 corrected) — APPENDED: which SHOT struck — the round's fire request id (<c>BallisticProjectile.RequestId</c>, 0 = unknown / unasked)
+        /// and its index in the burst. ON the munition-detonation wire (82), so the brain joins a remote strike to the fire it asked for (<c>AimedShotSystem</c>) without any copy of the round.</summary>
+        public uint RequestId;
+        /// <summary>⭐ <c>CE-3533</c> — the round's index in its burst.</summary>
+        public byte BurstIndex;
     }
 }

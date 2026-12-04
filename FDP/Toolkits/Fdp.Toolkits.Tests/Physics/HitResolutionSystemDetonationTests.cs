@@ -638,6 +638,22 @@ namespace Fdp.Toolkit.Physics.Tests
             Result(rayId, target, shooter);   // the next frame: the round is torn down
             Assert.Empty(Resolve());
         }
-}
-}
 
+        /// <summary>⭐ CE-3533 (marksmanship §26 D-2) — the strike ECHOES its shot: a round's <c>RequestId</c> and <c>BurstIndex</c> (copied from its fire) come out on the
+        /// <see cref="DetonationNotification"/>, so a node with no copy of the round joins it to the shot. 🔴 Red-proof (compiles): not copying <c>bp.RequestId</c> ⇒ 0 ⇒ red.</summary>
+        [Fact]
+        public void CE3533_TheStrike_EchoesTheRoundsShot()
+        {
+            _world.RegisterComponent<Fdp.Toolkit.Combat.Components.BallisticProjectile>();
+            var bullet = _world.CreateEntity();
+            _world.AddComponent(bullet, new Fdp.Toolkit.Combat.Components.BallisticProjectile { Damage = 45f, Penetration = 4f, RequestId = 77, BurstIndex = 3 });
+            var man = _world.CreateEntity();
+            _world.Bus.Publish(new RaycastResultEvent { Hit = new RaycastHit { HasHit = 1, RayId = PhysicsConstants.PackBulletRayId(bullet.Index), HitEntity = man, Start = Vector3.Zero, End = new Vector3(10, 0, 0), T = 0.5f } });
+            _world.Bus.SwapBuffers();
+            _sys.Execute(_world, 0.016f);
+            _world.Bus.SwapBuffers();
+            var d = Assert.Single(_world.Bus.Read<DetonationNotification>().ToArray());
+            Assert.Equal((77u, (byte)3), (d.RequestId, d.BurstIndex));
+        }
+    }
+}

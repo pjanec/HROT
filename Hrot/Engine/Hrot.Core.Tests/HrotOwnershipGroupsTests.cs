@@ -148,21 +148,16 @@ namespace Hrot.Map.Common.Tests
         }
     
         /// <summary>
-        /// ⭐⭐ <c>CE-3530</c> (marksmanship §25.1 BR-9b; user-approved 2026-12-04: the Course type 8870) — a COURSE controller is in the MUSCLE group:
-        /// <c>CourseSystem</c> runs on the Muscle and writes <c>CourseProgress</c>, which must travel back to the brain whose trigger closes the course.
-        /// Red before: the controller was authored as a <c>TacGraphic_Area</c> (8803) — no Muscle grant, so on the split the brain's progress stayed 0.
-        /// ⭐ and a plain map area is NOT (the marker is on the Course type only).
+        /// ⭐⭐ <c>CE-3533</c> (marksmanship §26 D-5; user ruling 2026-12-04: "the training logic moves to CGF … it should have never leaked to muscle node") — a COURSE controller (CE-3530's
+        /// type 8870, kept) is in NO group: its creator, the brain, runs <c>CourseSystem</c> and keeps <c>CourseProgress</c>. 🔴 Red-proof: CE-3530's <c>CourseDto</c> clause back in <c>HasKinematics</c> ⇒ red.
         /// </summary>
         [Fact]
-        public void CE3530_ACourseControllerIsInTheMuscleGroup_SoItsProgressReachesTheBrain_AMapAreaIsNot()
+        public void CE3533_ACourseControllerStaysWithItsCreator_TheBrain_NoGroupTakesItsProgress()
         {
             var all = HrotEnvironment.CreateTkb().GetAll();
-            var course = all.Single(t => t.TkbType == Hrot.Map.Common.TkbEntityTypes.Course);
-            Assert.True(T.Groups[NodeRole.MuscleGround].AppliesTo(course));
-            Assert.False(T.Groups[NodeRole.Brain].AppliesTo(course));
-            Assert.Equal(NodeRole.MuscleGround, T.GroupOf(GlobalComponentIds.CourseProgress));
-            var area = all.Single(t => t.TkbType == Hrot.Map.Common.TkbEntityTypes.TacGraphic_Area);
-            Assert.False(T.Groups[NodeRole.MuscleGround].AppliesTo(area));
+            var course = all.Single(t => t.TkbType == Hrot.Map.Common.TkbEntityTypes.Course);   // ⭐ CE-3530's type stays
+            Assert.False(T.Groups[NodeRole.MuscleGround].AppliesTo(course));   // ⛔ training logic never on the muscle (marksmanship §26 D-5)
+            Assert.Equal(NodeRole.None, T.GroupOf(GlobalComponentIds.CourseProgress));   // the creator (the brain, whose CourseSystem runs it) keeps it
         }
     }
 }

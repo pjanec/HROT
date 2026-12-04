@@ -264,6 +264,15 @@ namespace Hrot.CGF
             simList.Add(new Fdp.Toolkit.Combat.DetonationMemorySystem());
             // ⭐ CE-3174 (C-7, docs/DESIGN_Entity_Control.md §8d) — the ammunition per mount, mirrored for every station's HUD (dtWeaponAmmo).
             simList.Add(new Fdp.Toolkit.Combat.Systems.WeaponAmmoMirrorSystem());
+            // ⭐⭐ CE-3533 (§26 D-1 / D-2, S3) — the per-shot RECORD: made here from the fire and the strike the muscle reports (joined by RequestId + BurstIndex; a small-arms round has
+            //   no network id), on the brain owning the man; dtAimedShot 251 carries it to the other nodes. ⭐ D-1: the old order holds — record → figures → course (as in CombatModule).
+            simList.Add(new Fdp.Toolkit.Combat.Systems.AimedShotSystem(gateOnAuthority));
+            // ⭐⭐ CE-3533 (§26 D-1, S2) — the engagement ROWS (when the trainee first saw each figure, when it went down): after the sensors above (ActiveSensorTracks), on the brain that holds
+            //   TraineeOf; dtEngagementFigureRow 252 carries the brain's rows to the other nodes (D-6).
+            simList.Add(new Fdp.Toolkit.Combat.Systems.EngagementFigureSystem(gateOnAuthority));
+            // ⭐⭐ CE-3533 (docs/designs/training/DESIGN_Marksmanship_Training.md §26 D-1) — the COURSE is training logic: it runs here, on the brain that created its controller, and writes
+            //   each row's exposure into the target's mechanism PLAN (dtTargetSchedule carries it to the muscle, which actuates). Serial, before the brain phase reads Done.
+            simList.Add(new Fdp.Toolkit.Combat.Systems.CourseSystem(gateOnAuthority));
             simList.Add(_squadCoordinationSystem);   // CE-454: after TargetMemory is boosted, before behaviours read the pool
             // ⭐⭐ CE-2293 CC-C (Command Chain §5) — the staff: compose and send the standing reports, then fold the ones that arrived into
             //   each commander's picture — after the merge (the pool is fresh), before the brain tick (this frame's guards see it).

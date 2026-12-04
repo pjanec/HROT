@@ -178,6 +178,9 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             ObjectiveState next; string reason;
             if (t.Started == 0) { next = ObjectiveState.Pending; reason = "no child active yet"; }
             else if (t.FailedRequired > 0) { next = ObjectiveState.Failed; score = 0f; reason = $"required '{t.FirstFailed}' failed"; }
+            // ⭐ CE-3527 — NOTHING SCORED (a practice course: every child scored: false) and every child done ⇒ it passes with score 1, all that was asked done: its parent's mean then
+            //   agrees with its verdict (before, "Achieved, score 0.00" rolled up into the parent as a real 0 ⇒ mk-grouping-25's Trainee evaluation Failed beside a GO).
+            else if (allFinal && t.Weight <= 0) { next = ObjectiveState.Achieved; score = 1f; reason = "nothing scored, every child done"; }
             else if (allFinal) { next = pass ? ObjectiveState.Achieved : ObjectiveState.Failed; reason = $"score {score:0.00} of {passScore:0.00}"; }
             else { next = ObjectiveState.Active; reason = $"score {score:0.00}, {t.Final}/{t.Count} done"; }
             s.Score = score; s.Value = score; s.Target = passScore;

@@ -8,8 +8,8 @@
     python3 scripts/cluster-verify-split.py mk-popup
     python3 scripts/cluster-verify-split.py mk-grouping-25 --compare artifacts/.../mk-grouping-25.json     # an all-in-one editor report: the verdicts must agree
 
-Flow: POST /scenario/load/live on A -> POST /verify/live {scenario} -> POST /sim/play -> poll GET /verify/live until done -> print every verdict, then read /combat/shots on BOTH nodes: B must
-hold the rounds it fired, A must hold COPIES of B's closed records (originNode = B's node id). Exit 0 only when the run PASSED (and, with --compare, agrees with the reference).
+Flow: POST /scenario/load/live on A -> POST /verify/live {scenario} -> POST /sim/play -> poll GET /verify/live until done -> print every verdict, then read /combat/shots on BOTH nodes: A (the
+brain) makes the closed shot records, B holds COPIES of them and makes none of its own (CE-3533, marksmanship §26 D-1). Exit 0 only when the run PASSED (and, with --compare, agrees with the reference).
 """
 import argparse, importlib.util, json, os, random, shutil, sys, tempfile, time, types
 
@@ -81,13 +81,19 @@ def run(a):
     t.measure("B (muscle)", f"{len(sb.get('shots') or [])} shot rows, {len(rb)} closed records (originNode {sorted({r.get('originNode') for r in rb})}), {len(sb.get('figures') or [])} figure rows")
     t.measure("A (brain)", f"{len(sa.get('shots') or [])} shot rows, {len(ra)} closed records (originNode {sorted({r.get('originNode') for r in ra})}), {len(sa.get('figures') or [])} figure rows")
     t.measure("episodes of B's records", json.dumps(sorted({r.get("episode") for r in rb}))); t.measure("episodes of A's copies", json.dumps(sorted({r.get("episode") for r in ra})))
-    if rb:
-        key = lambda r: (r.get("outcome"), r.get("zone"), r.get("score"), r.get("faceX"), r.get("faceY"), r.get("shotIndex"), r.get("target"), round(r.get("firedAt") or 0, 2))
-        mine = sorted(key(r) for r in rb); theirs = sorted(key(r) for r in ra if r.get("copy") and r.get("originNode") == node_b)
-        t.verdict("A holds B's closed records", mine == theirs and len(mine) > 0, f"B closed {len(mine)}; A holds {len(theirs)} copies with originNode {node_b}" + ("" if mine == theirs else f"; differ: B-only {[x for x in mine if x not in theirs][:3]} A-only {[x for x in theirs if x not in mine][:3]}"))
+    # ⭐ CE-3533 (marksmanship §26 D-1, S3) — the BRAIN makes the shot records (the device's aim trace and steadiness are there); the muscle holds COPIES (dtAimedShot 251).
+    # (the target is left out: a figure the course removed reads null on one node and its id on the other, per when each removed it)
+    key = lambda r: (r.get("outcome"), r.get("zone"), r.get("score"), r.get("faceX"), r.get("faceY"), r.get("shotIndex"), round(r.get("firedAt") or 0, 2))
+    made_b = [r for r in rb if not r.get("copy")]
+    t.verdict("the muscle makes no shot record", not made_b, f"B made {len(made_b)} record(s) of its own")
+    mine = sorted(key(r) for r in ra if not r.get("copy")); origins = sorted({r.get("originNode") for r in rb if r.get("copy")})
+    if mine:
+        theirs = sorted(key(r) for r in rb if r.get("copy"))
+        t.verdict("B holds A's closed records", mine == theirs, f"A made {len(mine)}; B holds {len(theirs)} copies (originNode {origins})" + ("" if mine == theirs else f"; differ: A-only {[x for x in mine if x not in theirs][:3]} B-only {[x for x in theirs if x not in mine][:3]}"))
     else:
-        t.measure("records", "B closed no record in this scenario (nothing to compare)")
+        t.measure("records", "A made no record in this scenario (nothing to compare)")
     if a.scan: scan_nodes(a.scan, A, B, 'end', a.scan_values)
+    for path in a.get or []: t.measure(f"A GET {path}", json.dumps(t.data_of(t.http(A, "GET", path)))[:4000])
     if a.compare:
         ref = json.load(open(a.compare)); rv = {v["name"]: bool(v.get("ok")) for v in (ref.get("verdicts") or [])}
         mine = {v["name"]: bool(v.get("ok")) for v in verdicts}
@@ -103,6 +109,7 @@ def main():
     ap.add_argument("--dump-shots", metavar="DIR", help="write both nodes' /combat/shots rows to DIR/shots-A.json and shots-B.json")
     ap.add_argument("--scan-values", action="store_true", help="with --scan: print each found component's value (truncated), not only who carries it")
     ap.add_argument("--scan-at", type=float, help="also run the --scan once when the run reaches this sim second (the entities are gone by the end)")
+    ap.add_argument("--get", action="append", metavar="PATH", help="after the run, print GET PATH on A (the brain), e.g. /training/store/trainee?key=dev-trainee-1; repeatable")
     ap.add_argument("--no-muscle", action="store_true", help="do NOT read shot / blast rows from the muscle's HTTP (isolates that polling; shot rows then read empty on the brain)")
     ap.add_argument("--runner-dll"); ap.add_argument("--domain", type=int, default=random.randint(150, 215))
     ap.add_argument("--port-a", type=int, default=0); ap.add_argument("--port-b", type=int, default=0)
