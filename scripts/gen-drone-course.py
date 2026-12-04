@@ -32,8 +32,8 @@ def dump(path, obj):
 K = 1
 DRONE, PAD, ROUTE_E, LINK = g(K, 2), g(K, 3), g(K, 4), g(K, 5)
 FLIGHT, REACT, LOSSES, LANDING, BATTERY, ADHERENCE = g(K, 10), g(K, 11), g(K, 12), g(K, 13), g(K, 14), g(K, 15)
-# the route, in the kit's frame (anchor 0,0 facing north): from the pad 60 m north, then 40 m east — flown at its hover height
-WAYPOINTS = [(0, 0), (0, 60), (40, 60)]
+# the route, in the kit's frame (anchor 0,0 facing north): from the pad 200 m north, then 140 m east — flown at its hover height
+WAYPOINTS = [(0, 0), (0, 200), (140, 200)]   # measured: 14 s of 0.5 pitch carries it ~200 m (~14 m/s)
 
 
 def measure(guid, key, title, behavior, params, parent=FLIGHT):
@@ -46,7 +46,7 @@ kit = {
     "header": {
         "subsystemType": "Hrot.Scenario", "schemaVersion": "1.0", "Kind": "macro",
         "description": ("What: the drone course KIT (CE-2520, " + DOC + "): ONE per trainee, inserted by the course at its site. It brings his drone (on the "
-                        "pad), the landing pad (a 4 m square), the ROUTE (a map route: from the pad 60 m north, then 40 m east), the LINK RULE (fires once "
+                        "pad), the landing pad (a 4 m square), the ROUTE (a map route: from the pad 200 m north, then 140 m east), the LINK RULE (fires once "
                         "on its first tick: his carried Drone station controls this drone — ControlEntity, Running until visible) and the evaluation: "
                         "'Flight' (WeightedMean) over malfunction reaction, landing accuracy (the pad), battery margin and route adherence; link losses "
                         "shown. Every measure's subject is the MAN (^subject) and names THIS drone. Nothing comes from the host scenario."),
@@ -201,7 +201,7 @@ def write(name, scen, checks):
 
 write("dt-course-kit", host(3, "dt-course-kit",
       "The drone course, mode B (CE-2520, " + DOC + "): the host has only a site '@Lane1', a spawn point and the role 'Trainee' who checks in with his ground station (the virtual replica DS-V01). DEV-001 checks in at desk-01; at 5 s the course training/drone/basic-route-course starts at '@Lane1' and inserts HIS kit "
-      "there: a drone on a landing pad, a route 60 m north then 40 m east, the link rule and the measures. The link rule makes his carried station control "
+      "there: a drone on a landing pad, a route 200 m north then 140 m east, the link rule and the measures. The link rule makes his carried station control "
       "the kit's drone; he powers, arms and takes off, flies north then east along the route, and lands.",
       "(1) the check-in is accepted; (2) his station controls a drone within 3 s of the course start (the link rule, nothing from the host); (3) the rule "
       "succeeded; (4) route adherence is scored and under 10 m; (5) the drone lands and landing accuracy is scored. Fail: no link, the rule fails, the "

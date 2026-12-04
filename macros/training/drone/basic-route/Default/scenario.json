@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "Kind": "macro",
-    "description": "What: the drone course KIT (CE-2520, docs/designs/training/DESIGN_Drone_Operator_Training.md §9.2c): ONE per trainee, inserted by the course at its site. It brings his drone (on the pad), the landing pad (a 4 m square), the ROUTE (a map route: from the pad 60 m north, then 40 m east), the LINK RULE (fires once on its first tick: his carried Drone station controls this drone — ControlEntity, Running until visible) and the evaluation: 'Flight' (WeightedMean) over malfunction reaction, landing accuracy (the pad), battery margin and route adherence; link losses shown. Every measure's subject is the MAN (^subject) and names THIS drone. Nothing comes from the host scenario.",
+    "description": "What: the drone course KIT (CE-2520, docs/designs/training/DESIGN_Drone_Operator_Training.md §9.2c): ONE per trainee, inserted by the course at its site. It brings his drone (on the pad), the landing pad (a 4 m square), the ROUTE (a map route: from the pad 200 m north, then 140 m east), the LINK RULE (fires once on its first tick: his carried Drone station controls this drone — ControlEntity, Running until visible) and the evaluation: 'Flight' (WeightedMean) over malfunction reaction, landing accuracy (the pad), battery margin and route adherence; link losses shown. Every measure's subject is the MAN (^subject) and names THIS drone. Nothing comes from the host scenario.",
     "Anchor": {
       "Position": [
         0,
@@ -218,14 +218,14 @@
           },
           {
             "X": 0,
-            "Y": 60,
+            "Y": 200,
             "Z": 0,
             "TargetSpeed": 0,
             "HeightAgl": 10
           },
           {
-            "X": 40,
-            "Y": 60,
+            "X": 140,
+            "Y": 200,
             "Z": 0,
             "TargetSpeed": 0,
             "HeightAgl": 10
