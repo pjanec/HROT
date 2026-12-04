@@ -17,7 +17,7 @@
       "debrief": null,
       "role": "Trainee",
       "start": "@Start",
-      "evaluation": null,
+      "evaluation": "@TraineeEvaluation",
       "timeLimitSeconds": 300
     }
   },
@@ -91,6 +91,30 @@
           0,
           1
         ]
+      }
+    },
+    "d5c00003-0000-4000-8000-000000000004": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Trainee evaluation",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "TraineeEvaluation"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Trainee evaluation"
+          },
+          "library": "macros/test/tr-flow-eval",
+          "members": "trainees",
+          "at": "self"
+        },
+        "Origin": "Superior"
       }
     }
   }

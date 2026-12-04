@@ -118,7 +118,7 @@ def host(block, name, what, judge, site_xy, site_heading_quat=(0, 0, 0, 1)):
             "subsystemType": "Hrot.Scenario", "schemaVersion": "1.0", "terrainName": "berlin",
             "description": f"What: {what} Judge: {judge} Check: scripts/scenario-regression.sh {name}",
             "training": {"schemaVersion": 1, "version": 1, "area": "drone", "level": 1, "kind": "training", "debrief": None, "role": "Trainee",
-                         "start": "@Start", "evaluation": None, "timeLimitSeconds": 300},
+                         "start": "@Start", "evaluation": "@TraineeEvaluation", "timeLimitSeconds": 300},
         },
         "entities": {
             g(block, 1): {"TkbIdentity": {"TkbType": ROLE}, "EntityInfo": {"Name": "Role Trainee", "ForceId": "Friend"},
@@ -128,6 +128,9 @@ def host(block, name, what, judge, site_xy, site_heading_quat=(0, 0, 0, 1)):
                           "SpawnArea": {"Side": "Friend", "FacingDeg": 0, "Mode": "Point", "Site": "@Lane1"}},
             g(block, 3): {"TkbIdentity": {"TkbType": AREA}, "EntityInfo": {"Name": "Lane1", "ForceId": "Friend"}, "RefKey": {"Value": "Lane1"},
                           "SimTransform": {"Position": [sx, sy, 0], "Rotation": list(site_heading_quat)}},
+            # the host's own evaluation (every site host has one, as the marksmanship hosts: the catalogue resolves training.evaluation to it); the COURSE scores the flight
+            g(block, 4): {"TkbIdentity": {"TkbType": OBJECTIVE}, "EntityInfo": {"Name": "Trainee evaluation", "ForceId": "Friend"}, "RefKey": {"Value": "TraineeEvaluation"},
+                          "Behavior": {"Name": "MemberEvaluation", "Params": {"common": {"title": "Trainee evaluation"}, "library": "macros/test/tr-flow-eval", "members": "trainees", "at": "self"}, "Origin": "Superior"}},
         },
     }
 
