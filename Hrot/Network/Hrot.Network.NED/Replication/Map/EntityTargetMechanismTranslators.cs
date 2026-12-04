@@ -71,7 +71,7 @@ namespace Hrot.Map.Common.Replication.Egress
         /// <summary>The wire form (the test seam).</summary>
         internal static EntityTargetMechanism ToSample(int netId, in TargetMechanism m)
         {
-            var d = new EntityTargetMechanism { EntityId = netId, Up = m.Up, DownReason = m.DownReason, Armed = m.Armed, Exposure = m.Exposure, UpSince = m.UpSince, Origin = m.Origin, Kind = m.Kind, FallsWhenHit = m.FallsWhenHit, Count = m.Count };
+            var d = new EntityTargetMechanism { EntityId = netId, Up = m.Up, DownReason = m.DownReason, Armed = m.Armed, Exposure = m.Exposure, UpSince = m.UpSince, Origin = m.Origin, Kind = m.Kind, FallsWhenHit = m.FallsWhenHit, Count = m.Count, DownAt = m.DownAt };
             d.Rise0 = m.Rise[0]; d.Rise1 = m.Rise[1]; d.Rise2 = m.Rise[2]; d.Rise3 = m.Rise[3]; d.Rise4 = m.Rise[4]; d.Rise5 = m.Rise[5]; d.Rise6 = m.Rise[6]; d.Rise7 = m.Rise[7];
             d.Hold0 = m.Hold[0]; d.Hold1 = m.Hold[1]; d.Hold2 = m.Hold[2]; d.Hold3 = m.Hold[3]; d.Hold4 = m.Hold[4]; d.Hold5 = m.Hold[5]; d.Hold6 = m.Hold[6]; d.Hold7 = m.Hold[7];
             return d;
@@ -201,11 +201,11 @@ namespace Hrot.Map.Common.Replication.Ingress
             if (has && view.HasAuthority(e, OwnershipExtensions.PackKey((long)EDescriptorType.dtTargetSchedule, 0)))
             {
                 if (m.Armed != 0 && m.Origin != 0d && d.Origin != m.Origin) { DroppedSampleCount++; return; }
-                m.Up = d.Up; m.DownReason = d.DownReason; m.Exposure = d.Exposure; m.UpSince = d.UpSince;
+                m.Up = d.Up; m.DownReason = d.DownReason; m.Exposure = d.Exposure; m.UpSince = d.UpSince; m.DownAt = d.DownAt;
                 cmd.AddComponent(e, m);
                 return;
             }
-            m.Up = d.Up; m.DownReason = d.DownReason; m.Armed = d.Armed; m.Exposure = d.Exposure; m.UpSince = d.UpSince; m.Origin = d.Origin;
+            m.Up = d.Up; m.DownReason = d.DownReason; m.Armed = d.Armed; m.Exposure = d.Exposure; m.UpSince = d.UpSince; m.Origin = d.Origin; m.DownAt = d.DownAt;
             // ⭐ CE-3525 — a node without the plan (a player, an IG) takes the schedule fields too
             m.Kind = d.Kind; m.FallsWhenHit = d.FallsWhenHit; m.Count = d.Count;
             m.Rise[0] = d.Rise0; m.Rise[1] = d.Rise1; m.Rise[2] = d.Rise2; m.Rise[3] = d.Rise3; m.Rise[4] = d.Rise4; m.Rise[5] = d.Rise5; m.Rise[6] = d.Rise6; m.Rise[7] = d.Rise7;

@@ -169,5 +169,30 @@ namespace Hrot.Editor.Tests
             }
             finally { System.Globalization.CultureInfo.CurrentCulture = saved.CurrentCulture; System.Globalization.CultureInfo.CurrentUICulture = saved.CurrentUICulture; }
         }
+
+        /// <summary>
+        /// ⭐⭐ CE-3533 (§26 D-2) — on the split the record is the BRAIN's and the muscle holds a COPY with no round (a round has no network id), so the muscle's shot row finds it by the SHOT: the shooter, the
+        /// request and the burst index. Measured before: every mk-positions stance row failed on the split (the rows had no record). 🔴 Red-proof (compiles): the <c>TryByShot</c> arm removed ⇒ the row has no stance ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3533_AShotRow_FindsTheBrainsCopy_ByTheShot_NotByTheRound()
+        {
+            using var world = new EntityRepository();
+            world.RegisterComponent<SimTransform>(); world.RegisterComponent<AimedShot>();
+            var map = new NetworkEntityMap();
+            var shooter = world.CreateEntity(); map.Register(1, shooter);
+            var log = ShotLog.For(world);
+            var round = world.CreateEntity();
+            var other = log.Add(new ShotRecord { Shooter = shooter, Bullet = world.CreateEntity(), RequestId = 41, BurstIndex = 0 });   // another shot of his: not this copy
+            var row = log.Add(new ShotRecord { Shooter = shooter, Bullet = round, RequestId = 42, BurstIndex = 1 });
+            ShotLog.End(other, ShotOutcome.StoppedByTerrain, 1, new Vector3(60f, 5f, 0f));
+            ShotLog.End(row, ShotOutcome.StoppedByTerrain, 1, new Vector3(60f, 5f, 0f));
+            var copy = world.CreateEntity();   // the brain's record, copied here: no Round
+            world.AddComponent(copy, new AimedShot { Round = Entity.Null, Shooter = shooter, RequestId = 42, BurstIndex = 1, Outcome = AimedShotOutcome.Miss, Zone = -1, Stance = 2, Steadiness = 0.75f, Points = 9, ShotIndex = 6 });
+            var rows = (JsonArray)CombatReport.Shots(world, map, 20, null, null)["shots"]!;
+            var newest = rows[0]!; var older = rows[1]!;
+            Assert.Equal((2, 0.75d, 9, 6), ((int?)newest["stance"], newest["steadiness"]!.GetValue<double>(), (int?)newest["trace"], (int?)newest["shotIndex"]));
+            Assert.Null(older["stance"]);   // request 41 has no record
+        }
     }
 }

@@ -271,10 +271,16 @@ namespace Hrot.Editor.DebugApi
         /// <summary>⭐ B-3 — the world's <see cref="AimedShot"/> records by their round; null when none exist (the row builder is not a hot path).</summary>
         private static bool TryByShot(EntityRepository world, Entity shooter, uint requestId, byte burstIndex, out AimedShot rec)
         {
+            Entity man = Entity.Null; bool manRead = false;
             foreach (var e in world.Query().With<AimedShot>().Build())
             {
                 ref readonly var r = ref world.GetComponentRO<AimedShot>(e);
-                if (r.RequestId == requestId && r.BurstIndex == burstIndex && r.Shooter == shooter) { rec = r; return true; }
+                if (r.RequestId != requestId || r.BurstIndex != burstIndex) continue;
+                if (r.Shooter == shooter) { rec = r; return true; }
+                // ⭐ CE-3533 — a weapon carries no network id, so a brain's COPY names no shooter here: it is the same shot when it names the man holding this weapon
+                if (!r.Shooter.IsNull || r.Man.IsNull) continue;
+                if (!manRead) { man = Fdp.Toolkit.Combat.WeaponSystems.ControllerOf(world, shooter); manRead = true; }
+                if (!man.IsNull && r.Man == man) { rec = r; return true; }
             }
             rec = default; return false;
         }

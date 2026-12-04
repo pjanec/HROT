@@ -1525,6 +1525,8 @@ namespace Hrot.NED.Descriptors
         public byte Count;
         public float Rise0, Rise1, Rise2, Rise3, Rise4, Rise5, Rise6, Rise7;
         public float Hold0, Hold1, Hold2, Hold3, Hold4, Hold5, Hold6, Hold7;
+        // ⭐ CE-3533 (§26 D-8; R-169 APPENDED) — when the current exposure went down: the brain judges a fire that reaches it after the fall by the face's state AT the fire
+        public double DownAt;
     }
 
     // ⭐ CE-3525 (marksmanship §25 BR-6 CORRECTION) — a pop-up target's AUTHORED schedule: scenario data the BRAIN loads (the creator owns it: no ownership-group entry, like dtEntityInfo's creator group,
