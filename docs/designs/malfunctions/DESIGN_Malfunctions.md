@@ -211,10 +211,11 @@ graph TD
     CTRL["MalfunctionControl"] --> STEP["MalfunctionStep + RemotePilot"]
     STEP --> REG["Malfunctions"]
     STEP --> DL["DroneLink (+ GpsSats, Alerts)"]
-    JUDGE["the drone's ReactionJudge"] --> RX["MalfunctionReactions"]
+    STEP --> AC["AirframeCondition"]
+    JUDGE["DroneReactions (in the pilot tick)"] --> RX["MalfunctionReactions"]
   end
   subgraph MUSCLE["muscle node — the drone's motion"]
-    ROTOR["RotorcraftModel: motor failure, ATTI drift, gust"]
+    ROTOR["RotorcraftModel: applies AirframeCondition, ATTI, wind"]
   end
   subgraph STATION["the station's node (may be another brain node)"]
     ST["DroneStationBehavior · its HUD"]
@@ -223,10 +224,13 @@ graph TD
     TAB["the Malfunctions tab · measures · debrief"]
   end
   TAB -->|EditRequests change-request| CTRL
-  REG -.->|⛔ never — §26: the muscle gets a PHYSICAL condition| ROTOR
+  REG -.->|⛔ never — §26| ROTOR
+  AC -->|dtAirframeCondition| ROTOR
+  ROTOR -->|dtFlightContact| STEP
   REG -->|dtMalfunctions topic| TAB
   RX -->|dtMalfunctionReactions topic| TAB
-  DL -->|dtDroneLink topic — ⚠ NEW, does not exist| ST
+  DL -->|dtDroneLink — NEW, CE-2502| ST
+  ST -->|dtRemoteControl — NEW, CE-2502| STEP
 ```
 *What the picture shows that prose hid: three consumers off the brain node need the registry — the muscle (the effect on motion), the instructor (the tab) and the
 measures — so it replicates; and the station reaches faults ONLY through `DroneLink`, which has no topic today: without it the drone training works on one node
@@ -269,7 +273,7 @@ only.*
 | layer | kinds | implemented by |
 |---|---|---|
 | ⭐ **generic device kinds** — listed per device type | `device.power-loss` · `device.display-fault` · `device.input-fault` · `device.video-loss` | the step + the device framework (the press reader, the HUD scope, the view); `device.power-loss` is CLEARED by the device's own power-cycle |
-| **the drone** (brain-hosted) | `drone.link-loss` (⭐ one more input to `RemoteLinks.Of`, beside `DroneJamming`) · `drone.gps-loss` · `drone.fast-drain` · `drone.motor-failure` · `drone.wind-gust` | the drone's own logic + the muscle's `RotorcraftModel` (drone design §10) |
+| **the drone** (brain-hosted) | `drone.link-loss` (⭐ one more input to `RemoteLinks.Of`, beside `DroneJamming`) · `drone.gps-loss` · `drone.fast-drain` · `drone.motor-failure` · `drone.wind-gust` | the drone's own pilot tick (logic kinds) · `DroneBatterySystem` (drain) · `AirframeCondition` applied by the muscle's `RotorcraftModel` (physics) — drone design §13, §13.10 |
 | **weapons** — owned by the weapon draft (CE-4644) | `rifle.stoppage` (next) · a gun jam (AC-12) | the weapon's device logic; the AI's drill and natural occurrence (`Source` Natural) are the draft's |
 | **later** | `rangefinder.no-return` · `designator.laser-fault` · `vehicle.engine-stall` (vs `MobilityKill`) · `radio.comms-loss` | each device's / brain's own logic |
 
@@ -355,6 +359,22 @@ stateDiagram-v2
 
 ⭐ Every scenario also runs in the nightly CLUSTER tier (brain and muscle separated) — the same rows.
 ⚠ The exact cue spellings are proposals: MF-1's grammar step fixes them and this table is updated to the as-built (obligation ⑤).
+
+### 8d. Tracked items *(`2026-12-04`)*
+
+| item | slice | needs |
+|---|---|---|
+| `CE-2503` | MF-1a — registry, request path, TKB, step (one world) | — |
+| `CE-2504` | MF-1b — the grammar (`do malfunction`, the `request` cue) + `mf-passes`, `mf-refused-kind`, `mf-instructor-repair` | 2503 |
+| `CE-2505` | MF-1c — `dtMalfunctions` + the split proof | 2503, the ordinal-256 proof (2502) |
+| `CE-2506` | MF-2 — the `device.*` kinds | 2503, 2504 |
+| `CE-2507` | MF-5 — the instructor tab | 2503, 2504 |
+| `CE-2502` | DT-0b — the station ↔ drone topics + `FlightContact` (a defect of the built drone) | — |
+| `CE-2508` | DT-0a — ATTI + wind | — |
+| `CE-2509` | MF-3 — the drone kinds | 2505, 2508, 2502 |
+| `CE-2510` | MF-4 — the judge, the measure, the cards | 2509 |
+
+⭐ Each row carries its numbered SUCCESS conditions, its feature scenarios with their expect rows, and the common gates (tracker). ⭐ An item is DONE when its scenarios pass (`scripts/scenario-regression.sh`), not when its rails are green.
 
 ### 8c. Dependencies and lanes
 
