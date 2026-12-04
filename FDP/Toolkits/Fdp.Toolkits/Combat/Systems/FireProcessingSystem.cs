@@ -399,6 +399,7 @@ namespace Fdp.Toolkit.Combat.Systems
                     Damage           = damage,
                     Penetration      = penetration,
                     SpawnTick        = currentTick,
+                    SpawnAt          = (SimInstant)Fdp.Toolkit.Time.SimClock.TotalTimeOf(repo),   // ⭐ CE-3539 — the lifetime's clock is sim time
                     Muzzle           = muzzlePos,      // ⭐ R-217 — a hit carries the round from here, whenever it resolves
                     FrontDamage      = damage,
                     FrontPenetration = penetration,

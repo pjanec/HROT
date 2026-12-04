@@ -50,7 +50,23 @@ namespace Fdp.Toolkit.Combat.Tests
         /// <summary>Sets the world's simulated tick via the GlobalTime singleton.</summary>
         private void SetCurrentTick(uint tick)
         {
-            _world.SetSingleton(new GlobalTime { FrameNumber = tick, TimeScale = 1f });
+            _world.SetSingleton(new GlobalTime { FrameNumber = tick, TotalTime = tick / (double)GuidedRound.TicksPerSecond, TimeScale = 1f });   // ⭐ CE-3539 — a 60 Hz node: frame n is n/60 s
+        }
+
+        /// <summary>
+        /// ⭐ CE-3539 — a bullet's lifetime is SIM seconds (2 s), never frames: on a node that ticks 240 Hz (📐 the headless SimHost) 121 frames are 0.5 s and the round still flies; at 2 s
+        /// it is gone. 📌 dv-rws-point on the split: every RWS round expired ~220 m out, short of the truck at 600 m. 🔴 Red-proof: the lifetime counted in frames ⇒ gone at frame 121.
+        /// </summary>
+        [Fact]
+        public void CE3539_ABulletsLifetime_IsSimSeconds_NotFrames_OnANodeThatTicksFaster()
+        {
+            var bullet = SpawnBullet(new Vector3(1f, 0f, 0f), spawnTick: 0);
+            _world.SetSingleton(new GlobalTime { FrameNumber = 121, TotalTime = 121 / 240.0, TimeScale = 1f });
+            _sys.Execute(_world, 1f / 240f);
+            Assert.True(_world.IsAlive(bullet), "121 frames at 240 Hz are 0.5 s: a bullet lives 2 s");
+            _world.SetSingleton(new GlobalTime { FrameNumber = 481, TotalTime = 481 / 240.0, TimeScale = 1f });
+            _sys.Execute(_world, 1f / 240f);
+            Assert.False(_world.IsAlive(bullet), "past 2 s of sim time it is spent");
         }
 
         /// <summary>

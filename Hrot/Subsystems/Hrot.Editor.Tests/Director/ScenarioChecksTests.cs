@@ -2043,6 +2043,36 @@ public sealed class ScenarioChecksTests
     }
 
     /// <summary>
+    /// ⭐ CE-3541 (Scenario Regression §11.6) — a <c>never</c> on a shot row is judged on the row's FINAL state: a round is logged when fired and completed IN PLACE (on a split the brain's
+    /// record joins a round trip later). 📌 <c>mk-engage-record</c> on the split: figureRange null at the shot, 24.006 m in the same row at the end. A row that ENDS with the value still breaks it,
+    /// at its own firedAt. 🔴 Red-proof: judge it per sample (drop the SettlesLate skip in Observe) ⇒ the first round breaks it at 1.25.
+    /// </summary>
+    [Fact]
+    public void CE3541_ANeverOnAShotRow_JudgesTheRowsFinalState_NotItsStateInFlight()
+    {
+        var checks = Parse("""
+            { "runFor": 10, "expect": [{"name": "every round carries a figureRange", "never": {"on": "shot", "by": "Tank", "where": {"figureRange": null}}},
+                                       {"name": "never before 2 s", "never": {"on": "shot", "by": "Tank", "where": {"figureRange": null}}, "before": "2"}] }
+            """, out var problems);
+        Assert.Empty(problems);
+        var w = new FakeWorld().Unit("Tank", 1, 100, 0).Unit("Man", 2, 100, 0);
+        var book = new ConditionBook(checks, w, t0: 100.0);
+        book.Observe(0.0);
+        w.Shot(1, 101.25, 1, 2, 30);                         // logged at the fire: no record joined yet
+        ((JsonObject)w.ShotRows[0]!)["figureRange"] = null;
+        book.Observe(1.5);
+        ((JsonObject)w.ShotRows[0]!)["figureRange"] = 24.006; // the record arrives: the same row, completed in place
+        book.Observe(1.75);
+        w.Shot(2, 102.5, 1, 2, 30);                          // a round whose row ENDS without one
+        ((JsonObject)w.ShotRows[0]!)["figureRange"] = null;
+        book.Finish(3.0);
+        var v = book.Verdicts().ToDictionary(x => x.Name);
+        Assert.False(v["every round carries a figureRange"].Ok);
+        Assert.Equal(2.5, v["every round carries a figureRange"].Time!.Value, 6);
+        Assert.True(v["never before 2 s"].Ok, "the round at 1.25 ended with its figureRange; the one at 2.5 is outside the window");
+    }
+
+    /// <summary>
     /// ⭐ A name matches EVERY unit that carries it — 📌 <c>test-fire</c>'s two "M2 Bradley IFV": the round strikes the SECOND one, which a
     /// one-id-per-name index does not know. 🔒 Red-proof: resolve exact names through <c>Units.Resolve</c> ⇒ the hit is never seen.
     /// </summary>
