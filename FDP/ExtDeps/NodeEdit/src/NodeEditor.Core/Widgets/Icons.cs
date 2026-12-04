@@ -54,6 +54,12 @@ public static class Icons
             case "malfunction/display-fault": icon = new("\uf26c", IconPalette.Violet); return true;  // Tv
             case "malfunction/input-fault": icon = new("\uf00d", IconPalette.Pink); return true;    // Xmark — presses refused (the subset has no Keyboard)
             case "malfunction/video-loss": icon = new("\uf03d", IconPalette.Blue); return true;     // Video
+            // ⭐ CE-2509 / CE-2510 (drone §10.2, mockup drone-training.svg D3 / D6) — the drone kinds
+            case "malfunction/link-loss": icon = new("\uf519", IconPalette.Teal); return true;     // TowerBroadcast — the radio
+            case "malfunction/gps-loss": icon = new("\uf7bf", IconPalette.Amber); return true;     // Satellite
+            case "malfunction/fast-drain": icon = new("\uf243", IconPalette.Orange); return true;  // BatteryQuarter
+            case "malfunction/motor-failure": icon = new("\uf863", IconPalette.Error); return true; // Fan
+            case "malfunction/wind-gust": icon = new("\uf72e", IconPalette.Blue); return true;     // Wind
             case "malfunction/start": icon = new("\uf04b", IconPalette.Blue); return true;          // Play
             case "malfunction/end": icon = new("\uf013", IconPalette.Violet); return true;          // Gear — Repaired (the subset has no Wrench)
             case "malfunction/applied": icon = new("\uf058", IconPalette.Green); return true;       // CircleCheck

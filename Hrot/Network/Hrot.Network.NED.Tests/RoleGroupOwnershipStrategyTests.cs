@@ -67,6 +67,7 @@ public sealed class RoleGroupOwnershipStrategyTests
         D(EDescriptorType.dtDroneBattery),      // ⭐ CE-2502 (258) — a drone's battery
         D(EDescriptorType.dtMalfunctions),      // ⭐ CE-2505 (260)
         D(EDescriptorType.dtAirframeCondition),
+        D(EDescriptorType.dtMalfunctionReactions),   // ⭐ CE-2510 (262) — the reactions to its malfunctions
         D(EDescriptorType.dtLaserPointing), D(EDescriptorType.dtDevicePose) };   // ⭐ CE-3538 (264 / 265) — a device's laser pointing and pose (its brain);   // ⭐ CE-2509 (261) — an aircraft's physical condition. CE-2505 (260) — an entity's malfunction registry        // ⭐ CE-10000 (AC-10) — the arena (its creator's brain)
     private static readonly long[] Muscle     = { D(EDescriptorType.dtWorldPos), D(EDescriptorType.dtNavigationStatus),
         D(EDescriptorType.dtStanceStatus),    // ⭐ CE-2121 — the body's stance report

@@ -182,6 +182,7 @@ public static class NedOwnershipGroupBinding
         map.RegisterMapping((long)EDescriptorType.dtFlightState, GlobalComponentIds.FlightState);                 // ⭐ CE-2502 - a flyer's Airborne flag (Muscle)
         map.RegisterMapping((long)EDescriptorType.dtMalfunctions, Fdp.Core.GlobalComponentIds.Malfunctions);       // ⭐ CE-2505 - an entity's malfunction registry (Brain)
         map.RegisterMapping((long)EDescriptorType.dtAirframeCondition, GlobalComponentIds.AirframeCondition);     // ⭐ CE-2509 - an aircraft's physical condition (Brain)
+        map.RegisterMapping((long)EDescriptorType.dtMalfunctionReactions, Fdp.Core.GlobalComponentIds.MalfunctionReactions);   // ⭐ CE-2510 - the reactions to its malfunctions (Brain)
         map.RegisterMapping((long)EDescriptorType.dtLaserPointing, GlobalComponentIds.LaserPointing);             // ⭐ CE-3538 - a device's laser as its logic points it (Brain)
         map.RegisterMapping((long)EDescriptorType.dtDevicePose, GlobalComponentIds.DevicePose);                   // ⭐ CE-3538 - where a device points (Brain)
         map.RegisterMapping((long)EDescriptorType.dtLaserSpot, GlobalComponentIds.LaserSpot);                     // ⭐ CE-3538 - where its laser lands (Muscle, on the device)

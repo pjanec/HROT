@@ -143,6 +143,8 @@ public static class HrotOwnershipGroups
         brain.SetBit(GlobalComponentIds.RemoteControl);
         // ⭐ CE-2509 (drone §13.10, MF-3) — an aircraft's physical condition: the drone's brain writes it from its motor-failure / gust rows (dtAirframeCondition); the muscle applies it.
         brain.SetBit(GlobalComponentIds.AirframeCondition);
+        // ⭐ CE-2510 (drone §13.4, MF-4) — the reactions to an entity's malfunctions: its own brain's judge writes them (dtMalfunctionReactions); the measure and the debrief read them.
+        brain.SetBit(GlobalComponentIds.MalfunctionReactions);
         brain.SetBit(GlobalComponentIds.FireControl);   // SD-S4b - what a fire-control device asks of its weapon: its own brain writes it (dtFireControl), the muscle that flies the round reads it
         // ⭐ CE-3538 (devices R7-8) — a device's laser as its logic points it and where it points (dtLaserPointing / dtDevicePose): its own logic writes both on the brain; the muscle traces from them.
         brain.SetBit(GlobalComponentIds.LaserPointing);

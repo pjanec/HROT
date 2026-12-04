@@ -236,6 +236,9 @@ namespace Hrot.Map.Common.Translators
             // ⭐ CE-2509 (drone §13.10) - an aircraft's physical condition (261), its brain -> the muscle
             yield return new Hrot.Map.Common.Replication.Egress.EntityAirframeConditionEgressTranslator(participant);
             yield return new Hrot.Map.Common.Replication.Ingress.EntityAirframeConditionIngressTranslator(participant, entityMap);
+            // ⭐ CE-2510 (drone §13.4) - the reactions to an entity's malfunctions (262), its brain -> every node
+            yield return new Hrot.Map.Common.Replication.Egress.EntityMalfunctionReactionsEgressTranslator(participant);
+            yield return new Hrot.Map.Common.Replication.Ingress.EntityMalfunctionReactionsIngressTranslator(participant, entityMap);
             yield return new Hrot.Map.Common.Replication.Egress.EntityGuidedFlightEgressTranslator(participant);
             yield return new Hrot.Map.Common.Replication.Ingress.EntityGuidedFlightIngressTranslator(participant, entityMap);
             // ⭐ CE-3538 (devices §3.8 LS-14, R7-8) - a device's laser: where its brain points it and where it looks (264 / 265, Brain -> the muscle that traces it), and where it lands (266, the muscle -> its brain)

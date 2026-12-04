@@ -136,16 +136,17 @@ namespace Hrot.SimHost.Tests
             }
 
             /// <summary>⭐ CE-2509 — a live malfunction row on the drone (as its own step leaves one: the request path is MF-1's, rails <c>MalfunctionStepTests</c>).</summary>
-            public void Fault(string kind, float severity = 1f)
+            public void Fault(string kind, float severity = 1f, float within = 0f)
             {
                 if (!W.HasComponent<Fdp.Toolkit.Malfunctions.Malfunctions>(Drone)) W.AddComponent(Drone, new Fdp.Toolkit.Malfunctions.Malfunctions { NextRowId = 1 });
+                if (!W.HasComponent<Fdp.Toolkit.Malfunctions.MalfunctionReactions>(Drone)) W.AddComponent(Drone, default(Fdp.Toolkit.Malfunctions.MalfunctionReactions));   // as the catalog gives a judged type
                 ref var m = ref W.GetComponentRW<Fdp.Toolkit.Malfunctions.Malfunctions>(Drone);
                 int slot = 0;
                 while (m.Rows[slot].Kind != 0) slot++;
                 m.Rows[slot] = new Fdp.Toolkit.Malfunctions.MalfunctionRow
                 {
                     Kind = Fdp.Toolkit.Malfunctions.MalfunctionKinds.HashOf(kind), RowId = m.NextRowId++, State = Fdp.Toolkit.Malfunctions.MalfunctionState.Active,
-                    Severity = severity, StartedAt = Time,
+                    Severity = severity, StartedAt = Time, WithinSeconds = within,
                 };
                 m.Count++;
             }
@@ -157,6 +158,14 @@ namespace Hrot.SimHost.Tests
                 for (int i = 0; i < Fdp.Toolkit.Malfunctions.Malfunctions.Capacity; i++)
                     while (m.Rows[i].IsLive) Fdp.Toolkit.Malfunctions.MalfunctionOps.End(ref m, m.Rows[i].Kind, Fdp.Toolkit.Malfunctions.MalfunctionExit.Repaired, Time);
             }
+
+            /// <summary>⭐ CE-2510 — the fault ends by itself (its time ran out): <c>Passed</c>.</summary>
+            public void Pass(string kind)
+                => Fdp.Toolkit.Malfunctions.MalfunctionOps.End(ref W.GetComponentRW<Fdp.Toolkit.Malfunctions.Malfunctions>(Drone), Fdp.Toolkit.Malfunctions.MalfunctionKinds.HashOf(kind),
+                                                               Fdp.Toolkit.Malfunctions.MalfunctionExit.Passed, Time);
+
+            /// <summary>⭐ CE-2510 — the drone's reaction to its first (only) malfunction row.</summary>
+            public Fdp.Toolkit.Malfunctions.MalfunctionReaction Reaction => W.GetComponentRO<Fdp.Toolkit.Malfunctions.MalfunctionReactions>(Drone).Rows[0];
 
             public bool HasAirframe => W.HasComponent<AirframeCondition>(Drone);
             public ManualDrive Drive => W.GetComponentRO<ManualDrive>(Drone);
@@ -647,6 +656,154 @@ namespace Hrot.SimHost.Tests
             before = GC.GetAllocatedBytesForCurrentThread();
             r.Run(0.5f);
             Assert.Equal(healthyBytes, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+
+        // ── ⭐ CE-2510 (docs/designs/training/DESIGN_Drone_Operator_Training.md §10.3, §13.4, MF-4) — the reaction judge, a step of the pilot's own tick ─────────
+
+        private static readonly byte Met = (byte)Fdp.Toolkit.Malfunctions.ReactionVerdict.Met, Missed = (byte)Fdp.Toolkit.Malfunctions.ReactionVerdict.Missed,
+                                     Pending = (byte)Fdp.Toolkit.Malfunctions.ReactionVerdict.Pending;
+
+        /// <summary>⭐ CE-2510 ① GPS LOSS — LAND within the standard is MET (its seconds from the fault's start); with a 2 s standard and no reaction it is MISSED. 🔴 Red-proof (compiles):
+        /// the Land phase not counted ⇒ pending ⇒ red.</summary>
+        [Fact]
+        public void CE2510_GpsLoss_LandIsMet_NoneIsMissed()
+        {
+            using var r = new Rig();
+            r.Launch_();
+            r.Fault("drone.gps-loss");
+            r.Run(3f);
+            Assert.Equal(Pending, r.Reaction.Met);
+            Assert.Equal(Fdp.Toolkit.Malfunctions.DroneReactions.GpsLossWithin, r.Reaction.Within);
+            r.Press(DroneStationChannels.Land); r.Run(0.5f);
+            Assert.Equal(Met, r.Reaction.Met);
+            Assert.InRange(r.Reaction.Seconds, 3f, 3.6f);
+            using var late = new Rig();
+            late.Launch_();
+            late.Fault("drone.gps-loss", within: 2f);
+            late.Run(2.5f);
+            Assert.Equal(Missed, late.Reaction.Met);
+        }
+
+        /// <summary>⭐ CE-2510 ② LINK LOSS — the clock starts when the link is BACK; a NEW command then is MET; none within 15 s is MISSED. 🔴 Red-proof (compiles): the clock
+        /// started at the fault's start ⇒ 6 s, not 1 ⇒ red.</summary>
+        [Fact]
+        public void CE2510_LinkLoss_ANewCommandAfterTheLinkIsBack_IsMet()
+        {
+            using var r = new Rig();
+            r.Launch_();
+            r.Fault("drone.link-loss");
+            r.Run(5f);
+            Assert.Equal(Pending, r.Reaction.Met);
+            r.Pass("drone.link-loss");
+            r.Run(1f);
+            r.Press(DroneStationChannels.Land); r.Run(0.3f);
+            Assert.Equal(Met, r.Reaction.Met);
+            Assert.InRange(r.Reaction.Seconds, 1f, 1.4f);
+            using var none = new Rig();
+            none.Launch_();
+            none.Fault("drone.link-loss");
+            none.Run(2f);
+            none.Pass("drone.link-loss");
+            none.Run(16f);
+            Assert.Equal(Missed, none.Reaction.Met);
+        }
+
+        /// <summary>⭐ CE-2510 ③ FAST DRAIN — RTH within 20 s is MET.</summary>
+        [Fact]
+        public void CE2510_FastDrain_RthIsMet()
+        {
+            using var r = new Rig();
+            r.Launch_();
+            r.Sticks(pitch: 0.5f); r.Run(2f); r.Sticks();   // away from home, so the RTH is a flight
+            r.Fault("drone.fast-drain", 4f);
+            r.Run(4f);
+            r.Press(DroneStationChannels.Rth); r.Run(0.3f);
+            Assert.Equal(Met, r.Reaction.Met);
+            Assert.InRange(r.Reaction.Seconds, 4f, 4.4f);
+        }
+
+        /// <summary>⭐ CE-2510 ④ MOTOR FAILURE — touchdown within 10 s is MET (it sinks; LAND hurries it); with a 1 s standard it is MISSED.</summary>
+        [Fact]
+        public void CE2510_MotorFailure_TouchdownIsMet()
+        {
+            using var r = new Rig();
+            r.Launch_();
+            r.Fault("drone.motor-failure", 0.5f);
+            r.Press(DroneStationChannels.Land);
+            r.Run(10f);
+            Assert.Equal(Met, r.Reaction.Met);
+            using var late = new Rig();
+            late.Launch_();
+            late.Fault("drone.motor-failure", 0.5f, within: 1f);
+            late.Run(2f);
+            Assert.Equal(Missed, late.Reaction.Met);
+        }
+
+        /// <summary>⭐ CE-2510 ⑤ WIND GUST — the clock starts when the gust ENDS: a gust that pushed it under 5 m is MET at once; one that pushed it further and nobody flies it
+        /// back is MISSED 5 s after it ends.</summary>
+        [Fact]
+        public void CE2510_WindGust_BackWithin5m_IsMet_NotBackIsMissed()
+        {
+            using var r = new Rig();
+            r.Launch_();
+            r.Fault("drone.wind-gust", 5f);
+            r.Run(1f);
+            r.Pass("drone.wind-gust");
+            r.Run(0.2f);
+            Assert.Equal(Met, r.Reaction.Met);
+            using var far = new Rig();
+            far.Launch_();
+            far.Fault("drone.wind-gust", 15f);
+            far.Run(4f);
+            far.Pass("drone.wind-gust");
+            far.Run(3f);
+            Assert.Equal(Pending, far.Reaction.Met);
+            far.Run(3f);
+            Assert.Equal(Missed, far.Reaction.Met);
+        }
+
+        /// <summary>⭐ CE-2510 ⑥ — a malfunction the instructor ends (Repaired) before any reaction is NOT met, even though the trainee could no longer react.</summary>
+        [Fact]
+        public void CE2510_ARepairedRowBeforeAReaction_IsMissed()
+        {
+            using var r = new Rig();
+            r.Launch_();
+            r.Fault("drone.gps-loss");
+            r.Run(1f);
+            r.Repair();
+            r.Run(0.2f);
+            Assert.Equal(Missed, r.Reaction.Met);
+        }
+
+        /// <summary>⭐ CE-2510 ⑦ (MD-7) — the measure's subject is the MAN: through the station device he operates (its <c>Operated</c> row names his station) it reaches the drone the
+        /// device controls; a drone subject is read directly; a man operating nothing reaches none. And the tally counts a pending reaction as judged, not met.</summary>
+        [Fact]
+        public void CE2510_TheMeasureReachesTheMansDrone_AndTalliesPendingAsNotMet()
+        {
+            using var r = new Rig();
+            r.Launch_();
+            r.Fault("drone.gps-loss");
+            r.Fault("drone.motor-failure", 0.5f);
+            r.Run(0.2f);
+            Assert.Equal((0, 2), r.W.GetComponentRO<Fdp.Toolkit.Malfunctions.MalfunctionReactions>(r.Drone).Tally());   // both pending: judged, not met
+            r.Press(DroneStationChannels.Land); r.Run(0.3f);
+            Assert.Equal((1, 2), r.W.GetComponentRO<Fdp.Toolkit.Malfunctions.MalfunctionReactions>(r.Drone).Tally());   // LAND answers the GPS loss; the motor waits for touchdown
+            // the measure's path: the man → the station his station operates → its drone (the rows as the possession walk writes them)
+            var man = r.W.CreateEntity();
+            Assert.True(Hrot.AI.Behaviors.Brains.Objectives.MalfunctionReactionBehavior.JudgedOf(r.W, man).IsNull);   // operates nothing
+            r.W.AddComponent(man, new Fdp.Toolkit.Behavior.Possession.PossessedBy { StationNodeId = (Fdp.Core.StationId)3, Mode = Fdp.Toolkit.Behavior.Possession.PossessionMode.Fps, Epoch = 1 });
+            r.W.AddComponent(r.Station, new Fdp.Toolkit.Behavior.Possession.PossessedBy { StationNodeId = (Fdp.Core.StationId)3, Mode = Fdp.Toolkit.Behavior.Possession.PossessionMode.Operated, Epoch = 1 });
+            Assert.Equal(r.Drone, Hrot.AI.Behaviors.Brains.Objectives.MalfunctionReactionBehavior.JudgedOf(r.W, man));
+            Assert.Equal(r.Drone, Hrot.AI.Behaviors.Brains.Objectives.MalfunctionReactionBehavior.JudgedOf(r.W, r.Drone));
+        }
+
+        /// <summary>⭐ CE-2510 ⑧ — a judged type gets its reactions from CREATION (the catalog): the station-flown drones list a drone kind; a rangefinder lists none.</summary>
+        [Fact]
+        public void CE2510_ADroneType_IsJudged_ARangefinderIsNot()
+        {
+            var tkb = HrotEnvironment.CreateTkb();
+            Assert.True(Fdp.Toolkit.Malfunctions.MalfunctionTkbTranslator.Judged(tkb.GetByType(TkbEntityTypes.Drone_Recon)!.GetDescriptor<MalfunctionsDto>()!));
+            Assert.False(Fdp.Toolkit.Malfunctions.MalfunctionTkbTranslator.Judged(tkb.GetByType(TkbEntityTypes.Device_LaserRangefinder)!.GetDescriptor<MalfunctionsDto>()!));
         }
     }
 }

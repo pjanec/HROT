@@ -174,6 +174,23 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(DroneId, EntityMalfunctionsEgressTranslator.Sample(DroneId, in m).EntityId);
         }
 
+        /// <summary>⭐ CE-2510 (drone §13.4) — the reactions (dtMalfunctionReactions 262) cross whole: every field of every one of the eight rows arrives EQUAL (a dropped field is the
+        /// silent-default shape).</summary>
+        [Fact]
+        public void CE2510_TheReactions_RoundTripEveryFieldOfEveryRow()
+        {
+            Assert.Equal(262L, (long)EDescriptorType.dtMalfunctionReactions);
+            var m = new Fdp.Toolkit.Malfunctions.MalfunctionReactions();
+            for (int i = 0; i < Fdp.Toolkit.Malfunctions.MalfunctionReactions.Capacity; i++)
+                m.Rows[i] = new Fdp.Toolkit.Malfunctions.MalfunctionReaction
+                {
+                    RowId = (ushort)(3 + i), Met = (byte)(i % 3), Reserved = (byte)i, Seconds = 1.5f * i, ReactedAt = 20.25 + i, Since = 10.5 + i, AnchorSeq = (uint)(7 + i),
+                    AnchorX = -300f + i, AnchorY = 400f - i, Within = 5f + i,
+                };
+            var back = EntityMalfunctionReactionsIngressTranslator.Component(EntityMalfunctionReactionsEgressTranslator.Sample(DroneId, in m));
+            for (int i = 0; i < Fdp.Toolkit.Malfunctions.MalfunctionReactions.Capacity; i++) Assert.Equal(m.Rows[i], back.Rows[i]);
+        }
+
         /// <summary>A sample for an entity this node has not built is dropped and counted, never invented; the owner never takes its own sample back.</summary>
         [Fact]
         public void CE2502_AnUnknownEntityIsDropped_AndTheOwnerIgnoresItsOwnSample()

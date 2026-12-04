@@ -769,7 +769,9 @@ process (R-4310). Instructors use the **web app** (`HROT_TRAINING_HTTP_PORT`).
   battery drain, a motor failure (it sinks and yaws) and a wind gust (pushed off its point) — each acting where the real thing would, and the station
   learning of it only from the drone's telemetry; on one node or with the brain and the motion on two. ▶ ✅ `dt-mf-link-loss` · ✅ `dt-mf-gps-loss` ·
   ✅ `dt-mf-drain` · ✅ `dt-mf-motor` · ✅ `dt-mf-gust` (and each on the brain / muscle split)
-- ⏳ the reaction judge and its measure (MF-4).
+- **The trainee's reaction to each drone malfunction is judged** (MF-4) — against its standard (re-take control after a lost link, land without GPS, turn back
+  on a fast drain, put a failed drone down, fly back after a gust), by the drone itself; a measure on the trainee scores the share he met, and the debrief's
+  cards say when, what was expected and what he did. ▶ ✅ `dt-reaction-met` · ✅ `dt-reaction-missed` (and on the brain / muscle split)
 
 ## 13. Built but not shown, and not built yet
 
