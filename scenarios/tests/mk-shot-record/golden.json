@@ -2,9 +2,10 @@
   "$doc": "scenario golden — docs/DESIGN_Scenario_Regression.md §4; re-record: Hrot.ClusterRunner --mode editor --headless --verify mk-shot-record --verify-capture (or POST /director/verify {scenario, capture: true})",
   "scenario": "mk-shot-record",
   "meaning": 2,
-  "steps": 829,
+  "steps": 889,
   "times": {
     "possessed": 0.5,
+    "is operated": 0.75,
     "viewed": 1,
     "aim 1": 3,
     "single": 3.2,
@@ -500,7 +501,7 @@
             "LookAtChannelStatus": "215f014ed0246ce3",
             "LookAtExecutorState": "ddb00c66b845dca5",
             "LookState": "4e391f145065fef4",
-            "ManualDrive": "cfb945d520b50a4d",
+            "ManualDrive": "183d6fb0a308a7bc",
             "MapDisplayComponent": "ccfa2677ba8bb11f",
             "MissionAdapterState": "766d4a99664fb12f",
             "MissionPlanQueue": "c9922549cfdc31e6",
@@ -761,7 +762,7 @@
             "LookAtChannelStatus": "215f014ed0246ce3",
             "LookAtExecutorState": "ddb00c66b845dca5",
             "LookState": "331d1cff9a80d5d2",
-            "ManualDrive": "cfb945d520b50a4d",
+            "ManualDrive": "183d6fb0a308a7bc",
             "MapDisplayComponent": "ccfa2677ba8bb11f",
             "MissionAdapterState": "766d4a99664fb12f",
             "MissionPlanQueue": "c9922549cfdc31e6",
@@ -1022,7 +1023,7 @@
             "LookAtChannelStatus": "215f014ed0246ce3",
             "LookAtExecutorState": "ddb00c66b845dca5",
             "LookState": "8e4dc5fbf48e19a4",
-            "ManualDrive": "cfb945d520b50a4d",
+            "ManualDrive": "183d6fb0a308a7bc",
             "MapDisplayComponent": "ccfa2677ba8bb11f",
             "MissionAdapterState": "766d4a99664fb12f",
             "MissionPlanQueue": "c9922549cfdc31e6",
@@ -1283,7 +1284,7 @@
             "LookAtChannelStatus": "215f014ed0246ce3",
             "LookAtExecutorState": "ddb00c66b845dca5",
             "LookState": "099c7a9f7a79a67a",
-            "ManualDrive": "cfb945d520b50a4d",
+            "ManualDrive": "183d6fb0a308a7bc",
             "MapDisplayComponent": "ccfa2677ba8bb11f",
             "MissionAdapterState": "766d4a99664fb12f",
             "MissionPlanQueue": "c9922549cfdc31e6",
@@ -1371,7 +1372,7 @@
       }
     },
     {
-      "t": 13.8,
+      "t": 14.8,
       "units": {
         "Face round": {
           "position": [
@@ -1512,7 +1513,7 @@
           },
           "components": {
             "AcousticEmitter": "78d272e9828bbee5",
-            "ActionStatus": "4d4c6f1d1d4d1463",
+            "ActionStatus": "5dbaf2c417251d9f",
             "ActiveSensorTracks": "b0438f6fac96a015",
             "ActorCapabilityState": "eb254276adbcc26e",
             "AmmoLoadout": "9387361bd7f7d697",
@@ -1544,7 +1545,7 @@
             "LookAtChannelStatus": "215f014ed0246ce3",
             "LookAtExecutorState": "ddb00c66b845dca5",
             "LookState": "099c7a9f7a79a67a",
-            "ManualDrive": "cfb945d520b50a4d",
+            "ManualDrive": "183d6fb0a308a7bc",
             "MapDisplayComponent": "ccfa2677ba8bb11f",
             "MissionAdapterState": "766d4a99664fb12f",
             "MissionPlanQueue": "c9922549cfdc31e6",
@@ -1563,17 +1564,17 @@
             "PossessedBy": "00bd77aefdbe2177",
             "PreviousCapabilities": "eb254276adbcc26e",
             "ResolvedStyle": "c58932ed5da1f213",
-            "Restless": "22f361bf3e8c7024",
+            "Restless": "151dc79e30408358",
             "Roe": "b23a785496f51560",
             "SimTier": "365b00ecaf6d39dc",
             "SimTransform": "9730421bc94162e8",
             "SimVelocity": "bf069ad2ca2ec25a",
             "Sop": "84f835ebedfeb483",
             "SopStartRecord": "739a22630ef9ebc5",
-            "SopState": "85cda856e65d7e4b",
+            "SopState": "44e99bad3a744c05",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "913352713cb7bd57",
-            "Stress": "6530ba91c8885f18",
+            "Stress": "f713504574bc3018",
             "TargetMemory": "236b0dd577e0138f",
             "ThermalState": "e91d8452934c635f",
             "TkbIdentity": "13de8c175ca05646",
@@ -1601,12 +1602,12 @@
             }
           },
           "components": {
-            "AimHistory": "ff985643ca472f8a",
+            "AimHistory": "b4b4cbaa92112f6c",
             "Behavior": "7df14034ec8c8427",
             "BehaviorStartRecord": "856d2698431143a8",
             "BehaviorState": "ed8ce5fe13ac3a8b",
             "BlueprintAssignments": "390633fb115c5404",
-            "BlueprintBlackboard256": "a64327378f407611",
+            "BlueprintBlackboard256": "0fb0a852166f26af",
             "BrainDiagnostics": "dfcfe89f3ad5fe61",
             "CullingState": "9c97051fd4b28240",
             "DeviceInfo": "f7ebe7367236e13e",
@@ -1626,7 +1627,7 @@
             "SimVelocity": "bf069ad2ca2ec25a",
             "TkbIdentity": "c2794cd84e7d67bd",
             "UtilityDecisionLog": "34cba9cb93ee7851",
-            "WeaponDeviceAim": "74a6f7581d15918b"
+            "WeaponDeviceAim": "cf840b7ef35ab47d"
           }
         }
       }
