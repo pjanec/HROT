@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-04 (round 4: the independent review folded — requests ride the existing EditRequests path (the RuleCommands twin); only brains and devices carry malfunctions; the reaction is judged beside the registry, not by its exit; the multi-node map §3c) · 2026-12-04 (round 3: the entity owns its malfunctions; TKB declaration) · rounds 1–2 (how a malfunction ends)
-build-state: READY-TO-BUILD for MF-1, MF-2, MF-5 (round 4 + the readiness pass §8a–§8c); MF-3 / MF-4 wait for the drone design's DT-0 (ATTI + wind, the DroneLink / DroneBattery topics)
+build-state: READY-TO-BUILD for MF-1, MF-2, MF-5 (round 4 + the readiness pass §8a–§8c); MF-3 / MF-4 DESIGNED in the drone design §13, READY-TO-BUILD once its DT-0 lands (ATTI + wind, the RemoteControl / DroneLink / DroneBattery topics)
 current-answer: the whole file (rounds 1–3 are superseded; they are in git: c05ec79a2c, 53d6d42c48, a2a6a89783)
 stale-below: nothing
 known-rot: round 3's MalfunctionEvent / MalfunctionIntake / MalfunctionRequests inbox (NodeLocal + Transient) — SUPERSEDED by MalfunctionControl through EditRequests (§3, review B1/B2) · round 3's "Generic: true" — SUPERSEDED: every type lists its kinds (M-5) · round 3's "any type may carry it" — SUPERSEDED: only an entity with a brain or a device (user, round 4) · round 3's instructor Isolate — SUPERSEDED: only the entity's own procedure isolates (M-4)
@@ -71,7 +71,7 @@ classDiagram
   class MalfunctionStep { <<NEW, in the device tick and the brain tick>> the request (Seq > Done) · accept / refuse by the TKB · expiry · device.* kinds }
   class EntityLogic { <<a device's / a brain's own behaviour>> its own kinds · Heal / Clear / Isolate · Mistakes }
   class MalfunctionReactions { <<NEW unmanaged, optional, recorded, replicated>> Rows[8]: RowId · ReactedAt · Met }
-  class ReactionJudge { <<per DOMAIN, serial>> e.g. the drone's (drone design §10.3) — reads the trainee's commands }
+  class ReactionJudge { <<per DOMAIN>> the drone's = DroneReactions, a step of its own pilot tick (drone design §13.4) — the command as the entity RECEIVED it }
   class MalfunctionVerb { <<NEW trigger verbs>> Malfunction · EndMalfunction }
   class MalfunctionsDetailsView { <<NEW Details tab, MF-5>> }
   class MalfunctionReaction { <<NEW measure>> }
@@ -200,7 +200,7 @@ restores them without allocating. The request is ONE slot, as `RuleControl` is.*
 | a brain that is not running (finished, faulted) | ⚠ handles nothing — ⭐ the instructor's tab shows the request Pending, never Applied |
 | another entity's `Malfunctions` read in the brain phase (a measure, the station) | ⭐ declared in `BrainReads.cs` — served from the tick-start view |
 | a per-type cache (which kinds a type lists) | ⭐ built in the serial pre-pass, never lazily in the phase |
-| a domain's `ReactionJudge` | serial, after the ticks — it may read the station and the drone |
+| a domain's `ReactionJudge` | ⭐ preferably a step of the entity's OWN tick when its rules read only the entity (the drone's do — drone design §13.4); a serial system only when a rule needs another entity |
 | the hook in `BrainTickSystem` | ⚠ a hot path: one branch per entity that carries `Malfunctions`, 0 B per steady frame |
 
 ### 3c. The cluster — brain and muscle on separate nodes *(🔒 user, round 4)*
@@ -320,8 +320,8 @@ stateDiagram-v2
 |---|---|---|---|
 | **MF-1** | `Gen.Malfunctions` + translator (the load refuses a type without device / brain) · `MalfunctionKinds` · `MalfunctionCommands` · `MalfunctionControl` · `Malfunctions` · the step in both ticks · the verbs · `BrainReads` declaration · the `dtMalfunctions` topic | Seq / Done once and in order; a refused kind ⇒ `EditOutcomeLog` Refused; full ⇒ Refused; ownership move keeps Seq; ⭐ the split-node rail (§3c); 0 B per steady frame; the parallel checks on | `mf-refused-kind` · `mf-passes` · `mf-instructor-repair` |
 | **MF-2** | the `device.*` kinds in the device framework; the power-cycle clears `device.power-loss` | two device types per kind | `mf-power-cycle` · `mf-device-video-loss` |
-| **MF-3** | the drone kinds (drone design DT-1), `DroneLink` / `DroneBattery` topics (DT-0) | drone design §9.5 | drone design §9.5 |
-| **MF-4** | `MalfunctionReactions` + topic · `MalfunctionReaction` · `MalfunctionCards` | each standard met / missed, both kinds of standard | the drone's `dt-reaction-*` · `mf-power-cycle` scored |
+| **MF-3** | the drone kinds — ⭐ designed in drone design §13 (`DroneMalfunctions` in the pilot's tick, fast drain in `DroneBatterySystem`, motor / gust in `RotorcraftModel` on the muscle) | drone design §13.8 | drone design §13.8 |
+| **MF-4** | ⭐ designed in drone design §13 — `MalfunctionReactions` + topic · `MalfunctionReaction` · `MalfunctionCards` | each standard met / missed, both kinds of standard | the drone's `dt-reaction-*` · `mf-power-cycle` scored |
 | **MF-5** | the instructor's **Malfunctions** tab in Details — a `DetailsViewDescriptor` (`Requires` `Malfunctions`, `Availability` by run state), sends through `MalfunctionCommands`, shows each request's verdict — ⭐ mockup: [`mockups/malfunctions-instructor.svg`](mockups/malfunctions-instructor.svg) (`scripts/gen-malfunctions-mockup.py`) | `Source Instructor` recorded; only the type's kinds offered; a Refused verdict shown | `mf-instructor-start` |
 | **next** | `rifle.stoppage` — with the weapon draft | the drill | `mf-rifle-stoppage-drill` |
 
@@ -361,7 +361,7 @@ stateDiagram-v2
 | slice | needs first | lane |
 |---|---|---|
 | MF-1, MF-2, MF-5 | nothing outside this design | ⭐ behaviors (behaviour infra, devices) — the editor tab is UI-lane ground: a cross-lane edit, said in the commit |
-| MF-3 | the drone design's DT-0: ATTI + wind in `RotorcraftModel` · the `DroneLink` / `DroneBattery` topics | motion + cluster wiring — cross-lane |
+| MF-3 | the drone design's DT-0: ATTI + wind in `RotorcraftModel` · the `RemoteControl` / `DroneLink` / `DroneBattery` topics (drone §13.5: the station and its drone fail across two brain nodes TODAY) | motion + cluster wiring — cross-lane |
 | MF-4 | MF-3 (the drone's judge needs the drone kinds) | behaviors + the training measures |
 
 ## 9. The independent review, folded *(round 4, `2026-12-04`)*
