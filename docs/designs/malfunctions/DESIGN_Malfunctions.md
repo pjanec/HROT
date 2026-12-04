@@ -157,7 +157,7 @@ classDiagram
   MalfunctionControl *-- MalfunctionRequestRing
   MalfunctionRequestRing "1" *-- "4" MalfunctionRequest
   class MalfunctionReactions { <<unmanaged · 128 B>> MalfunctionReactionArray Rows }
-  class MalfunctionReaction16 { <<16 B>> ushort RowId · byte Met · byte Reserved · float Seconds · double ReactedAt }
+  class MalfunctionReaction16 { <<40 B AS BUILT CE-2510>> ushort RowId · byte Met · byte Reserved · float Seconds · double ReactedAt · double Since · uint AnchorSeq · float AnchorX, AnchorY · float Within }
   Malfunctions *-- MalfunctionRowArray
   MalfunctionRowArray "1" *-- "8" MalfunctionRow
   MalfunctionReactions "1" *-- "8" MalfunctionReaction16
@@ -253,7 +253,7 @@ registry's row), Brain group, on change — through the CE-2502 on-change base (
 📐 Measured: a NON-owner needs no `MalfunctionControl` of its own — its write is refused by the authority gate and travels as the change-request; the owner's verdict and the registry
 come back (`SplitAuthoritySpawnTests.CE2505_*`: SimHost asks, CGF applies, the Applied verdict and the row reach SimHost; red-proved by dropping the egress). ⛔ The muscle reads it
 NOWHERE — the production readers are the step, the brain tick's declarations, the catalogue, the JSON form and the translators (grep, `2026-12-04`). The cluster tier's verify world
-asks and reads outcomes over HTTP (`ClusterVerifyWorld.Malfunction` / `EditOutcome`). ⏳ `MalfunctionReactions` (`dtMalfunctionReactions`) comes with CE-2510.
+asks and reads outcomes over HTTP (`ClusterVerifyWorld.Malfunction` / `EditOutcome`). ⭐ AS BUILT CE-2510: `MalfunctionReactions` travels as `dtMalfunctionReactions` 262 (eight flat 40 B rows; drone design §13.12).
 
 ## 4. Declaring what a type supports — the TKB
 

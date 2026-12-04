@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-04 (round 16: CE-2509 MF-3 as built §13.11 — the five drone kinds, AirframeCondition dtAirframeCondition 261, the OSD's GPS status and banner slot) · 2026-12-04 (round 15: CE-2508 DR-0 as built §9.2a — ATTI, wind, the AirframeCondition seam; CE-2516 the split under load §13.5a) · 2026-12-04 (round 14: CE-2502 as built — FlightState.Airborne travels instead of a new FlightContact) · 2026-12-04 (round 13: merged coordinator's handoff — the eight topics allocated in its reservation 256…263; the current FlightLog sealed at touchdown / exercise end instead of its own topic) · 2026-12-04 (round 12: §9.6 the flight history as sealed SEGMENT RECORDS — unlimited, full resolution, user) · 2026-12-04 (round 11: measured the two open steps — the bars draw over the device view; the drone keeps its own FlightLog, §9.6) · 2026-12-04 (round 10: the RECONCILIATION — §9 rewritten as one current build design on malfunction round 4 + §13 + marksmanship §26; §4 / §6 / §8 / §10.1 aligned; DT-1…DT-5 tracked CE-2511…CE-2515) · 2026-12-04 (round 9: §13.10 adapted to backend's split rule — AirframeCondition, FlightContact, CE-2502) · 2026-12-04 (round 8: §13 — MF-3 / MF-4, the drone's malfunctions and their judge on malfunction round 4) · 2026-12-04 (round 7: malfunction model round 4 — requests via EditRequests, the reaction judge writes MalfunctionReactions, DroneLink / DroneBattery topics for the cluster) · 2026-12-04 (round 6: malfunction model round 3 — the drone owns its malfunctions; kinds in the TKB) · 2026-12-04 (round 5: the fault model generalised → DESIGN_Malfunctions.md) · 2026-12-04 (round 4: the independent review folded, §9 replaced, §10 the injection path) · 2026-12-04 (round 3: the build design §9) · 2026-12-04 (round 2: leans approved, mockups D1-D6)
+updated: 2026-12-04 (round 17: CE-2510 MF-4 as built §13.12 — the judge in the pilot tick, MalfunctionReactions 40 B rows + dtMalfunctionReactions 262, the measure on the man, MalfunctionCards) · 2026-12-04 (round 16: CE-2509 MF-3 as built §13.11 — the five drone kinds, AirframeCondition dtAirframeCondition 261, the OSD's GPS status and banner slot) · 2026-12-04 (round 15: CE-2508 DR-0 as built §9.2a — ATTI, wind, the AirframeCondition seam; CE-2516 the split under load §13.5a) · 2026-12-04 (round 14: CE-2502 as built — FlightState.Airborne travels instead of a new FlightContact) · 2026-12-04 (round 13: merged coordinator's handoff — the eight topics allocated in its reservation 256…263; the current FlightLog sealed at touchdown / exercise end instead of its own topic) · 2026-12-04 (round 12: §9.6 the flight history as sealed SEGMENT RECORDS — unlimited, full resolution, user) · 2026-12-04 (round 11: measured the two open steps — the bars draw over the device view; the drone keeps its own FlightLog, §9.6) · 2026-12-04 (round 10: the RECONCILIATION — §9 rewritten as one current build design on malfunction round 4 + §13 + marksmanship §26; §4 / §6 / §8 / §10.1 aligned; DT-1…DT-5 tracked CE-2511…CE-2515) · 2026-12-04 (round 9: §13.10 adapted to backend's split rule — AirframeCondition, FlightContact, CE-2502) · 2026-12-04 (round 8: §13 — MF-3 / MF-4, the drone's malfunctions and their judge on malfunction round 4) · 2026-12-04 (round 7: malfunction model round 4 — requests via EditRequests, the reaction judge writes MalfunctionReactions, DroneLink / DroneBattery topics for the cluster) · 2026-12-04 (round 6: malfunction model round 3 — the drone owns its malfunctions; kinds in the TKB) · 2026-12-04 (round 5: the fault model generalised → DESIGN_Malfunctions.md) · 2026-12-04 (round 4: the independent review folded, §9 replaced, §10 the injection path) · 2026-12-04 (round 3: the build design §9) · 2026-12-04 (round 2: leans approved, mockups D1-D6)
 build-state: READY-TO-BUILD — §9 (round 10) the whole slice, tracked: DT-0a CE-2508 · DT-0b CE-2502 · DT-1 CE-2511 · MF-3 CE-2509 · MF-4 CE-2510 · DT-2 CE-2512 · DT-3 CE-2513 · DT-4 CE-2514 · DT-5 CE-2515 (the generic MF-1/2/5: CE-2503…2507)
-current-answer: ⭐ §9 the build design (round 10, reconciled) · §13 the malfunction detail (MF-3 / MF-4, §13.10 the split rule, §13.11 MF-3 as built) · §10.2 / §10.3 the effects and the reaction rules · §3 levels · §7 decisions · §8 mockups
+current-answer: ⭐ §9 the build design (round 10, reconciled) · §13 the malfunction detail (MF-3 / MF-4, §13.10 the split rule, §13.11 MF-3 as built, §13.12 MF-4 as built) · §10.2 / §10.3 the effects and the reaction rules · §3 levels · §7 decisions · §8 mockups
 stale-below: nothing
 known-rot: none in the live sections — round 4's §9 (DR-3 event + MalfunctionSystem, DR-7 serial judge, DR-14, the episode salt) is REPLACED (git a7336fd761); round 1's §4 sketch names (MalfunctionSet, MalfunctionScheduler, RunSeed, DroneFaults) are superseded by §4's current diagram; §12 records round 4's review as history
 related-designs:
@@ -711,6 +711,41 @@ station each read ONE physical / telemetry component, never the registry. The on
 
 Rails: `RotorcraftModelTests.CE2509_*` (4), `DroneStationTests.CE2509_*` (6), `EntityDroneTranslatorTests` ④ (the topic across two nodes), `DroneStationHudGizmoTests.CE2509_*` (3).
 Scenarios (`scenarios/training/drone/`): `dt-mf-link-loss` · `dt-mf-gps-loss` · `dt-mf-drain` · `dt-mf-motor` · `dt-mf-gust`.
+
+### 13.12 MF-4 as built *(CE-2510, `2026-12-04`)*
+
+```mermaid
+sequenceDiagram
+  participant S as MalfunctionStep (the drone's own step)
+  participant P as RemotePilot.Pilot (the drone's tick)
+  participant J as DroneReactions.Judge
+  participant RX as MalfunctionReactions (the drone)
+  participant M as MalfunctionReaction (a measure, subject = the man)
+  participant C as MalfunctionCards (the debrief)
+  S->>S: a row starts / ends (Passed · Repaired)
+  P->>P: the phase, the acted-on Seq, touchdown (FlightState.Airborne)
+  P->>J: Judge(phase, ackSeq, pose, touchedDown, now)
+  J->>RX: a new row's slot (the clock, the anchors, the standard) · a verdict — only on change
+  M->>RX: man → the station he operates → ControlledEntities[0] (declared tick-start reads) → Tally: met ÷ judged
+  C->>RX: at the debrief: a card per row of the run, the missed first
+```
+*What the picture shows that prose hid: the judge, the measure and the cards are three readers / one writer of ONE component — nothing else learns of a reaction, and only
+the drone's own tick writes it.*
+
+| as built | why (measured) |
+|---|---|
+| ⭐ a reaction row is **40 B**, not the generic design's 16 B: + the clock's start (`Since`), the standard (`Within`), the anchors (`AnchorSeq`, `AnchorX/Y`) | the judge's own state has to live somewhere that is recorded and replicated; a link loss / gust clock starts at the fault's END and needs the command and the place it started from. `DESIGN_Malfunctions` §3a's 16 B row is SUPERSEDED by this |
+| `Met` is a byte: 0 pending · 1 met · 2 missed (`ReactionVerdict`); a LATE reaction keeps its time (missed, `ReactedAt` set) | a check compares a number; the card says "too late" with the seconds |
+| touchdown = `FlightState.Airborne` 0 (the replicated flag, CE-2502), not the phase | a motor failure sinks it to the ground without the phase ever leaving Manual |
+| a type gets `MalfunctionReactions` at CREATION when it lists a kind a domain judges (`MalfunctionTkbTranslator.Judged`) | the measure reads it as a declared tick-start read — never added mid-frame (`BrainReads`) |
+| ⏳ the §10.3 "authored no-land zone" is not built — searched `docs/` + code: no such zone exists; every touchdown counts | noted on the judge |
+| the measure finds the man's drone: the man's body-mode `PossessedBy` → `OperatedDevices.Of(station)` → a device's `ControlledEntities` slot 0 carrying reactions; a subject that carries them itself is read directly | MD-7; `ControlledEntities` and `MalfunctionReactions` declared in `BrainReads` |
+| ⏳ the measure's indicator row in "the drone evaluation macro" | that macro does not exist yet — it is DT-2's (CE-2512); the row lands there |
+| `MalfunctionCards` (Hrot.Presentation `Panels/Training/Debrief`): a pure model (`Build` from the registry + reactions, `FromWorld` via `Begin`) and its `Draw`; missed cards first; title `#n  KIND · m:ss · duration`; the camera asks a replay 2 s before it struck | ⚠ deviations from mockup D3: `#1` instead of `①` (the UI font has no circled digits); no "near WP n" (the route is DT-3's). ⏳ hosted by the drone debrief controller (DT-5, CE-2515) — its frame fidelity is checked there |
+| the five drone kinds got icons in the one icon map (`malfunction/link-loss` … `wind-gust`) | the Malfunctions tab drew "?" for them |
+
+Rails: `DroneStationTests.CE2510_*` (8 — every rule met and missed, Repaired ⇒ missed, the man → drone path, the tally, the creation rule), `EntityDroneTranslatorTests.CE2510_*`
+(the wire), `MalfunctionCardsTests` (4). Scenarios: `dt-reaction-met` · `dt-reaction-missed`.
 
 ### 13.9 Dependencies
 
