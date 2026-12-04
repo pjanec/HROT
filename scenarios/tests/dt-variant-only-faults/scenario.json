@@ -1,0 +1,120 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Drone training DT-1 (DESIGN_Scenario_Macros §17.2; the round-4 review's blocker). The file's ONLY variant content is ONE fault trigger whose time is a range (2–4 s) — no Presence, Positions, macro choice or Pick. The run is LIVE (it draws a variant). Judge: (1) the run starts and prepares the range — the trigger fires and its power loss starts between 2 and 4 s. Fail: the load refuses the file, or the trigger never fires (an unprepared {\"$between\"} left in its params). Check: scripts/scenario-regression.sh dt-variant-only-faults"
+  },
+  "entities": {
+    "3a1f000a-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Observer",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "3a1f000a-0000-4000-8000-000000000010"
+        ],
+        "Seats": [
+          4
+        ]
+      }
+    },
+    "3a1f000a-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 640
+      },
+      "EntityInfo": {
+        "Name": "Rangefinder",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "3a1f000a-0000-4000-8000-000000000001",
+        "Seat": 4
+      }
+    },
+    "3a1f000a-0000-4000-8000-000000000060": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Fault 1",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": {
+          "common": {
+            "title": "Fault 1: device.power-loss"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": {
+              "$between": [
+                2,
+                4
+              ]
+            }
+          },
+          "do": [
+            {
+              "act": "Malfunction",
+              "args": {
+                "target": "3a1f000a-0000-4000-8000-000000000010",
+                "kind": "device.power-loss",
+                "duration": 0
+              }
+            }
+          ]
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

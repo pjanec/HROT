@@ -263,3 +263,79 @@ write("mf-instructor-start", scenario(
         row("active", "State", "==", "Active", "device.display-fault", after="started", before=5),
     ],
 })
+
+
+# ══ DT-1 (CE-2511, DESIGN_Scenario_Macros §17.2) — the run variant draws WHICH faults and WHEN: Pick groups and $between ════════════════════════════════════
+FAULT_KINDS = ["device.power-loss", "device.video-loss", "device.display-fault", "device.input-fault"]
+
+
+def fault_triggers(block, rf, pick=True, at=(2, 5)):
+    """One trigger per possible fault on the rangefinder: each starts its kind (until ended) at a time drawn in [2, 5] s; with pick, 2 of the 4 are kept."""
+    ents = {}
+    for i, kind in enumerate(FAULT_KINDS):
+        t = {
+            "TkbIdentity": {"TkbType": TRIGGER},
+            "EntityInfo": {"Name": f"Fault {i + 1}", "ForceId": "Friend"},
+            "Behavior": {"Name": "Trigger", "Params": {"common": {"title": f"Fault {i + 1}: {kind}"},
+                                                       "when": {"$type": "ScenarioTime", "fromSeconds": {"$between": list(at)}},
+                                                       "do": [{"act": "Malfunction", "args": {"target": rf, "kind": kind, "duration": 0}}]}, "Origin": "Superior"},
+        }
+        if pick:
+            t["Pick"] = {"group": "faults", "count": 2}
+        ents[guid(block, 60 + i)] = t
+    return ents
+
+
+# ── dt-variant-pick — a LIVE run draws a variant: 2 of the 4 fault triggers stay ──────────────────────────────────────────────────────────
+ents, rf = world(8)
+ents.update(fault_triggers(8, rf))
+write("dt-variant-pick", scenario(
+    "dt-variant-pick",
+    "Drone training DT-1 (DESIGN_Scenario_Macros §17.2). Four fault triggers on the laser rangefinder, one per generic device malfunction, form a Pick group 'faults' "
+    "with count 2; each fires at a time drawn between 2 and 5 s. The run is LIVE, so it draws a variant.",
+    "(1) exactly TWO malfunctions start — the variant kept two of the four triggers; (2) each starts between 2 and 5 s. Fail: four (the group was not drawn), none, or "
+    "one outside its range.",
+    ents), {
+    "runFor": 8, "live": True,
+    "expect": [
+        {"name": "two of the four started", "on": "field", "who": "Rangefinder", "path": "Malfunctions.Count", "op": "==", "value": 2, "atEnd": True},
+        {"name": "none before its range", "never": {"on": "field", "who": "Rangefinder", "path": "Malfunctions.Count", "op": ">", "value": 0}, "before": 1.9},
+        {"name": "both by the range's end", "on": "field", "who": "Rangefinder", "path": "Malfunctions.Count", "op": "==", "value": 2, "after": 5.5, "before": 7},
+    ],
+})
+
+# ── dt-variant-zero — variant 0 is AS AUTHORED: every member, at the lower bound ────────────────────────────────────────────────────────────
+ents, rf = world(9)
+ents.update(fault_triggers(9, rf))
+write("dt-variant-zero", scenario(
+    "dt-variant-zero",
+    "Drone training DT-1 (DESIGN_Scenario_Macros §17.2). The same four fault triggers, loaded AS AUTHORED (variant 0 — what the editor shows and saves).",
+    "(1) every trigger stays — all FOUR malfunctions start; (2) each at its range's LOWER bound, 2 s. Fail: fewer than four (variant 0 dropped a member), or a later "
+    "start (a range was drawn at variant 0).",
+    ents), {
+    "runFor": 5, "golden": {"every": 2},
+    "expect": [
+        {"name": "none before 2 s", "never": {"on": "field", "who": "Rangefinder", "path": "Malfunctions.Count", "op": ">", "value": 0}, "before": 1.9},
+        {"name": "all four at the lower bound", "on": "field", "who": "Rangefinder", "path": "Malfunctions.Count", "op": "==", "value": 4, "after": 2, "before": 2.5},
+        row("each starts at 2 s", "StartedAt", "<", 2.2, "device.input-fault", after=2.5),
+    ],
+})
+
+# ── dt-variant-only-faults — a file whose ONLY variant content is a range is prepared and draws ─────────────────────────────────────────────
+ents, rf = world(10)
+one = fault_triggers(10, rf, pick=False, at=(2, 4))
+first = sorted(one)[0]
+ents[first] = one[first]
+write("dt-variant-only-faults", scenario(
+    "dt-variant-only-faults",
+    "Drone training DT-1 (DESIGN_Scenario_Macros §17.2; the round-4 review's blocker). The file's ONLY variant content is ONE fault trigger whose time is a range "
+    "(2–4 s) — no Presence, Positions, macro choice or Pick. The run is LIVE (it draws a variant).",
+    "(1) the run starts and prepares the range — the trigger fires and its power loss starts between 2 and 4 s. Fail: the load refuses the file, or the trigger "
+    "never fires (an unprepared {\"$between\"} left in its params).",
+    ents), {
+    "runFor": 6, "live": True,
+    "expect": [
+        row("the fault fires within its range", "State", "==", "Active", "device.power-loss", after=1.9, before=4.5),
+        {"name": "not before the range", "never": {"on": "field", "who": "Rangefinder", "path": "Malfunctions.Count", "op": ">", "value": 0}, "before": 1.9},
+    ],
+})
