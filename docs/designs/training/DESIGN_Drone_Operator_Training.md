@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-04 (round 18: CE-2512 DT-2 as built §9.2b — the measures, OperatedDrones, Sample min + n/a, the drone evaluation macro; route adherence OPEN) · 2026-12-04 (round 17: CE-2510 MF-4 as built §13.12 — the judge in the pilot tick, MalfunctionReactions 40 B rows + dtMalfunctionReactions 262, the measure on the man, MalfunctionCards) · 2026-12-04 (round 16: CE-2509 MF-3 as built §13.11 — the five drone kinds, AirframeCondition dtAirframeCondition 261, the OSD's GPS status and banner slot) · 2026-12-04 (round 15: CE-2508 DR-0 as built §9.2a — ATTI, wind, the AirframeCondition seam; CE-2516 the split under load §13.5a) · 2026-12-04 (round 14: CE-2502 as built — FlightState.Airborne travels instead of a new FlightContact) · 2026-12-04 (round 13: merged coordinator's handoff — the eight topics allocated in its reservation 256…263; the current FlightLog sealed at touchdown / exercise end instead of its own topic) · 2026-12-04 (round 12: §9.6 the flight history as sealed SEGMENT RECORDS — unlimited, full resolution, user) · 2026-12-04 (round 11: measured the two open steps — the bars draw over the device view; the drone keeps its own FlightLog, §9.6) · 2026-12-04 (round 10: the RECONCILIATION — §9 rewritten as one current build design on malfunction round 4 + §13 + marksmanship §26; §4 / §6 / §8 / §10.1 aligned; DT-1…DT-5 tracked CE-2511…CE-2515) · 2026-12-04 (round 9: §13.10 adapted to backend's split rule — AirframeCondition, FlightContact, CE-2502) · 2026-12-04 (round 8: §13 — MF-3 / MF-4, the drone's malfunctions and their judge on malfunction round 4) · 2026-12-04 (round 7: malfunction model round 4 — requests via EditRequests, the reaction judge writes MalfunctionReactions, DroneLink / DroneBattery topics for the cluster) · 2026-12-04 (round 6: malfunction model round 3 — the drone owns its malfunctions; kinds in the TKB) · 2026-12-04 (round 5: the fault model generalised → DESIGN_Malfunctions.md) · 2026-12-04 (round 4: the independent review folded, §9 replaced, §10 the injection path) · 2026-12-04 (round 3: the build design §9) · 2026-12-04 (round 2: leans approved, mockups D1-D6)
+updated: 2026-12-04 (round 19: §9.2c the drone course — kit macro per trainee (mode B), check-in pick (mode A), the ControlEntity verb, RouteAdherence on a RoutePlan entity; DESIGN, awaiting approval) · 2026-12-04 (round 18: CE-2512 DT-2 as built §9.2b — the measures, OperatedDrones, Sample min + n/a, the drone evaluation macro; route adherence OPEN) · 2026-12-04 (round 17: CE-2510 MF-4 as built §13.12 — the judge in the pilot tick, MalfunctionReactions 40 B rows + dtMalfunctionReactions 262, the measure on the man, MalfunctionCards) · 2026-12-04 (round 16: CE-2509 MF-3 as built §13.11 — the five drone kinds, AirframeCondition dtAirframeCondition 261, the OSD's GPS status and banner slot) · 2026-12-04 (round 15: CE-2508 DR-0 as built §9.2a — ATTI, wind, the AirframeCondition seam; CE-2516 the split under load §13.5a) · 2026-12-04 (round 14: CE-2502 as built — FlightState.Airborne travels instead of a new FlightContact) · 2026-12-04 (round 13: merged coordinator's handoff — the eight topics allocated in its reservation 256…263; the current FlightLog sealed at touchdown / exercise end instead of its own topic) · 2026-12-04 (round 12: §9.6 the flight history as sealed SEGMENT RECORDS — unlimited, full resolution, user) · 2026-12-04 (round 11: measured the two open steps — the bars draw over the device view; the drone keeps its own FlightLog, §9.6) · 2026-12-04 (round 10: the RECONCILIATION — §9 rewritten as one current build design on malfunction round 4 + §13 + marksmanship §26; §4 / §6 / §8 / §10.1 aligned; DT-1…DT-5 tracked CE-2511…CE-2515) · 2026-12-04 (round 9: §13.10 adapted to backend's split rule — AirframeCondition, FlightContact, CE-2502) · 2026-12-04 (round 8: §13 — MF-3 / MF-4, the drone's malfunctions and their judge on malfunction round 4) · 2026-12-04 (round 7: malfunction model round 4 — requests via EditRequests, the reaction judge writes MalfunctionReactions, DroneLink / DroneBattery topics for the cluster) · 2026-12-04 (round 6: malfunction model round 3 — the drone owns its malfunctions; kinds in the TKB) · 2026-12-04 (round 5: the fault model generalised → DESIGN_Malfunctions.md) · 2026-12-04 (round 4: the independent review folded, §9 replaced, §10 the injection path) · 2026-12-04 (round 3: the build design §9) · 2026-12-04 (round 2: leans approved, mockups D1-D6)
 build-state: READY-TO-BUILD — §9 (round 10) the whole slice, tracked: DT-0a CE-2508 · DT-0b CE-2502 · DT-1 CE-2511 · MF-3 CE-2509 · MF-4 CE-2510 · DT-2 CE-2512 · DT-3 CE-2513 · DT-4 CE-2514 · DT-5 CE-2515 (the generic MF-1/2/5: CE-2503…2507)
 current-answer: ⭐ §9 the build design (round 10, reconciled) · §13 the malfunction detail (MF-3 / MF-4, §13.10 the split rule, §13.11 MF-3 as built, §13.12 MF-4 as built) · §10.2 / §10.3 the effects and the reaction rules · §3 levels · §7 decisions · §8 mockups
 stale-below: nothing
@@ -240,9 +240,128 @@ routed onto it (it had its own copy). Every arrow is a declared tick-start read.
 | `LandingAccuracy`: the LAST touchdown (`FlightState.Airborne` 1 → 0) after the pilot's phase left Grounded, horizontal distance to the `pad` (an `AreaLink`: its entity's position, else its centre); lower is better, target 3 m | the drone's initial `Airborne = 1` (FlightTkbTranslator) settles to 0 at the start — that is no landing |
 | `BatteryLeft` input (a standard input, id 0xD3DB) — NaN once the drone has had a `drone.fast-drain` this run; `Sample` gained `min`, and a NaN reading makes it **Skipped** (excluded from every aggregate), reason *n/a …*, sticky | DR-8 "battery margin n/a in a run that had a fast drain"; an input has no other way to say "does not apply"; Skipped is the aggregates' existing exclusion (`ObjectiveAggregators`) |
 | `macros/evaluation/drone` — root `Flight` (WeightedMean) over reaction, landing (pad: the launch pad 4 m ahead of the trainee, his frame), battery margin; link losses shown; indicators `batt` · `link` · `land` · `react` (icons `battery` / `signal` / `plane-arrival` / `stopwatch`, the mockup's colours) | DR-8; ⏳ it is used by a run once the drone AREA exists (CE-2515) — the HUD bar and the debrief row are proven there |
-| ⏳ **route adherence (`OffRouteMetres`) is NOT built** — DR-11's "route = the zones in order (`ReachArea`)" does not fit as built: `ReachArea` counts the subject's MEN inside, and the man stays at his station; and an input has no params to name "his" route | ⛔ OPEN — asked the user (`2026-12-04`): lean A = the route as authored data on the drone (waypoints + corridor, its brain advances it), read by the measure, DT-3's ROUTE chip and DT-5's map; B = teach `ReachArea`'s census that a man flying a drone is where his drone is |
+| ⏳ **route adherence (`OffRouteMetres`) is NOT built** — DR-11's "route = the zones in order (`ReachArea`)" does not fit as built: `ReachArea` counts the subject's MEN inside, and the man stays at his station; and an input has no params to name "his" route | ✅ ANSWERED by §9.2c (user, `2026-12-04`: *"route is an entity with waypoints on map"*) — a `RouteAdherence` measure over a `RoutePlan` entity. ⛔ SUPERSEDED lean: A = the route as authored data on the drone (waypoints + corridor, its brain advances it), read by the measure, DT-3's ROUTE chip and DT-5's map; B = teach `ReachArea`'s census that a man flying a drone is where his drone is |
 
 Rails: `DroneStationTests.CE2512_*`, `ScenarioRulesTests.CE2512_Sample_*`. Scenarios: `dt-link-losses-natural` · `dt-landing-accuracy` · `dt-battery-margin-na`.
+
+#### 9.2c The drone course — which drone, which route, which station *(round 19, `2026-12-04`, 🔒 user: "sounds good" to the shape below; build-state DESIGN until approved)*
+
+🔒 User, `2026-12-04`, the rules this section follows: *"route is not data on drone, route is an entity with waypoints on map"* · *"macros should not be needed
+for plain training scenario no matter how trainee registers"* · *"picking was only meant for drone predefined in scenario. if trainee check-in instantiates HIS
+OWN drone there is nothing to pick"* · *"macro as a course activated when trainee check in should bring everything, nothing comes from the scenarion that hosts
+the macro"* · *"i need consistency with marksmanship, not a second way"* · *"route from macro MUST move with macro if everything else moves with macro"* ·
+*"action can be specific to linking device and controlled entity together … the trigger calling action verb is generic enough"*.
+
+**INVENTORY** *(`2026-12-04`; graph: `search_graph name_pattern ".*(Carried|Carrier|DeviceEquip|Holder).*" label Class` → 40 rows, the device ones:
+`CarriedDevices`, `CarrierSeats`, `CarrierStations`, `DeviceEquip`; grep + reads for the rest; coverage cannot be checked — no `check_index_coverage` in the CLI)*
+
+| seam | exists | file |
+|---|---|---|
+| the route entity: `RoutePlan` (managed, waypoints `Vector3`, `RoutePlanTranslator`) | ✅ | `Hrot.Core/Components/Map/RoutePlan.cs` |
+| ⭐ a macro's waypoints MOVE with it: `ScenarioEntityWalk.Apply` relocates every `RoutePlan` waypoint (the one walk, run by `SliceExpander` for a macro AND a paste) | ✅ — ⛔ **no rail proves it** | `Hrot.Core/Scenario/Map/ScenarioEntityWalk.cs:47-56` |
+| a macro reaches OUTSIDE itself only through its args (SR-58); siblings by slice reference, remapped at insert | ✅ | `SliceExpander.cs:16-21` |
+| the per-trainee macro gets `subject` (the man) + `parent` | ✅ rail MT-2 | `MemberEvaluationBehavior.cs:254-257` |
+| a man's carried devices (his carry seats that are devices) | ✅ | `DeviceEquip.KitOf` (Hrot.Common) · `CarriedDevices` (Fdp.Toolkits) |
+| a device controls an entity: `ControlledEntities` slot, written by attribute `DeviceControls` (327), ONE applier | ✅ | `FormAttributes.WriteDeviceRef` |
+| the drone finds its station: the device whose `ControlledEntities` names it | ✅ | `RemotePilotBehavior.cs:45` |
+| the man → his drone | ✅ | `OperatedDrones.Of` |
+| a rule verb writing another entity's attribute: `EditRequests.Write` inside `RuleAfterPhase` | ✅ precedent | `RuleCommands`, `MalfunctionCommands` |
+| a rule that fires once, the moment it exists: `ScenarioTime ≥ 0` + `fireIfTrueWhenArmed` + `maxFires 1` | ✅ precedent | `GmOneShot.cs:31-35`, `TriggerBehavior.cs:327` (CE-4166) |
+| ⛔ a VERB that sets a device's controlled entity | ⛔ none — only the editor form (`DeviceEquip.SetControlled`, through the user's edit journal) | — |
+| ⛔ a route-following measure | ⛔ none | — |
+
+**Two modes, one link.**
+
+```mermaid
+graph TD
+  subgraph A["Mode A — a drone the SCENARIO already has (no macro)"]
+    CI["check-in: trainee + his station + the picked drone (one drone = no pick)"] -->|"DeviceControls attribute"| LA["his station controls that drone"]
+    OBJ["objectives authored in the scenario, subject = the drone / the man"]
+  end
+  subgraph B["Mode B — a COURSE macro brings everything"]
+    EP["StartEpisode(course, At = site)"] --> CM["course macro: MemberEvaluation(members: site)"]
+    CM -->|"one per trainee, args: subject, parent"| KM["kit macro: drone · pad · route · link rule · measures · indicators"]
+    KM -->|"link rule: ControlEntity verb → DeviceControls attribute"| LB["his station controls HIS drone"]
+  end
+  LA & LB --> APPLY["FormAttributes.WriteDeviceRef — the ONE applier, on the device's owner"]
+  APPLY --> PILOT["RemotePilotBehavior: its station = the device naming it"]
+  APPLY --> MEAS["measures: OperatedDrones.Of(man)"]
+```
+*What the picture shows that prose hid: both modes end in the SAME attribute and the SAME applier — the check-in, the rule and the editor form are three senders
+of one write, never three mechanisms. Mode A has no macro at all; mode B takes nothing from the host scenario.*
+
+| # | decision | why |
+|---|---|---|
+| DC-1 | ⭐ **the route is a `RoutePlan` ENTITY** (a map route with waypoints), read by the measure through a link — never data on the drone | user; the route already exists as an entity kind, shown on the map and moved by the one walk |
+| DC-2 | ⭐ **mode B = the marksmanship shape**: a course macro at the site, whose `MemberEvaluation(members: "site")` inserts ONE **kit macro per trainee** holding the drone, the pad, the route, the link rule, the measures and the indicators | user: *"consistency with marksmanship"*, *"the macro brings everything"*. Every reference stays INSIDE the kit (siblings), the man comes in as `^subject` (SR-58) — no reference crosses from the course into the kit |
+| DC-3 | ⭐ **the link is a RULE in the kit**: `Trigger { when: ScenarioTime ≥ 0, fireIfTrueWhenArmed, maxFires 1, do: ControlEntity {…} }` — it fires on its own first tick, after every entity of the kit exists | the engine has no "macro inserted" event and needs none — the GM one-shot does exactly this (`GmOneShot.cs`) |
+| DC-4 | ⭐ **`ControlEntity { device \| holder + deviceType, slot = 0, entity }`** — a GENERIC verb: a device (named directly, or the device of `deviceType` that `holder` carries) commands `entity` in a slot; `entity` absent clears it | user: specific to device ↔ controlled entity, never "ground station ↔ drone". `holder` is how a kit names "his station" without knowing it |
+| DC-5 | ⭐ **one write**: the verb, the check-in and the editor form all send `DeviceControls`; the verb through `EditRequests.Write` (the owner applies it, any node — the `MalfunctionCommands` precedent), the form through `Edits.Submit` (the user's journal), as today | shared and unified: one applier (`WriteDeviceRef`), one replicated row |
+| DC-6 | **`deviceType` names the device's TKB type**; absent ⇒ the holder's ONLY carried device; two or more and no type ⇒ the verb fails, naming them | a kit knows the station type it was built for; a vague kit must not guess. ⚠ "can command" cannot be read from the device: `ControlledEntities` is ADDED on the first write (`WriteDeviceRef` doc), so a type is the only filter |
+| DC-7 | ⭐ **`RouteAdherence` measure**: `{ route: <RoutePlan entity>, corridorM, target }` — while the drone is airborne and not in a malfunction's reaction window, the horizontal distance from its position to the route's polyline; score = the mean off-route metres (lower is better), with the time outside the corridor shown; n/a (Skipped) when the drone never flew | DR-8 / DR-11's intent ("did he fly the route"), on the route entity; ⛔ `ReachArea` cannot do it (it counts the subject's MEN) |
+| DC-8 | **the kit lands where the trainee stands** (MemberEvaluation's default, or `at: "self"` for his heading) — so one trainee per site in a drone course | the existing placement; two trainees close together would overlap pads. ⚠ A course-chosen anchor is not built and not needed for slice 1 |
+| DC-9 | **when his evaluation closes** (he leaves, dies, the episode stops) the kit's objectives close (`InstanceClose`, §28); the drone, pad and route STAY until the exercise ends | the existing close does not delete entities; the debrief replays his flight with its route |
+| DC-10 | ⭐ **mode A's pick is a check-in field** (the drone's network id), applied as the same `DeviceControls` write at his spawn — ⇒ a BACKEND handoff; one drone in the scenario ⇒ no field needed (the only one is linked) | user: *"picking was only meant for drone predefined in scenario"*; check-in is backend's |
+| DC-11 | `macros/evaluation/drone` (CE-2512's macro, pad hard-coded 4 m ahead) is **replaced by the kit macro** `macros/training/drone/<course>`; its measures and indicators move into the kit unchanged, the pad becomes the kit's pad entity | ⛔ two drone evaluation macros would be two implementations of one concept |
+
+```mermaid
+classDiagram
+  class ControlEntityParams {
+    EntityLink Device
+    EntityLink Holder
+    FixedString64 DeviceType
+    int Slot
+    EntityLink Entity
+  }
+  class ScenarioVerbs { <<existing, partial>> +ControlEntity(params) NodeStatus }
+  class DeviceCommands { <<new, Fdp.Toolkits>> +Control(world, device, slot, entity) EditTicket +CarriedOfType(world, holder, type) Entity }
+  class EditRequests { <<existing>> +Write(world, entity, changes) }
+  class FormAttributes { <<existing>> +WriteDeviceRef(ctx, attr, slot, netId) }
+  class DeviceEquip { <<existing, editor>> +SetControlled(world, device, slot, entity) }
+  class ControlledEntities { <<existing>> Entity0..3 }
+  class RouteAdherenceBehavior { <<new measure>> route · corridorM · target }
+  class RoutePlan { <<existing>> Waypoints }
+  class OperatedDrones { <<existing>> +Of(world, man) Entity }
+  ScenarioVerbs ..> DeviceCommands : RuleAfterPhase
+  DeviceCommands ..> EditRequests : DeviceControls
+  DeviceEquip ..> FormAttributes : same attribute, through Edits
+  EditRequests ..> FormAttributes : the owner applies
+  FormAttributes --> ControlledEntities : writes
+  RouteAdherenceBehavior ..> RoutePlan : reads (declared)
+  RouteAdherenceBehavior ..> OperatedDrones : the drone
+```
+*What the picture shows that prose hid: the one new writer class (`DeviceCommands`) is the runtime twin of the editor's `DeviceEquip.SetControlled` — both end
+in `WriteDeviceRef`. `DeviceCommands` sits in Fdp.Toolkits because the verb's project (Hrot.AI.Behaviors) does not reference Hrot.Common.*
+
+```mermaid
+sequenceDiagram
+  participant I as instructor / rule
+  participant C as course macro (MemberEvaluation)
+  participant K as kit macro (his)
+  participant T as link rule (in K)
+  participant D as his station (device)
+  participant P as drone pilot
+  I->>C: StartEpisode(course, At = site)
+  Note over C: tick n, the trainee is at the site
+  C->>K: InsertMacro(kit, at = him, args subject + parent)
+  Note over K: tick n+1, drone, pad, route, T, measures exist, moved with the kit
+  T->>T: armed, the when is already true, fires once
+  T->>D: ControlEntity(holder = subject, deviceType, entity = drone) as DeviceControls
+  Note over D: tick n+2, the owner applies it, ControlledEntities.0 = drone
+  P->>D: its station is the device naming it, the link is up
+  Note over K: measures read OperatedDrones.Of(subject) and RouteAdherence reads the route
+```
+
+**Build items** *(proposed — to be tracked under CE-2512 when approved)*:
+
+| item | success condition (a rail or a scenario decides it) |
+|---|---|
+| ① a rail: a macro's `RoutePlan` waypoints move with the macro (and a paste) | inserted at a moved and turned anchor, every waypoint is moved and turned the same way as the drone |
+| ② `DeviceCommands` + the `ControlEntity` verb | holder + type finds his carried device; the attribute lands on the owner; a second node sees `ControlledEntities.0`; ambiguity fails with the names; runs under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1` |
+| ③ `RouteAdherence` measure | on route ⇒ ~0 m; a leg flown 15 m off ⇒ the mean rises and the time outside the corridor counts; never flown ⇒ n/a |
+| ④ the kit macro `macros/training/drone/basic-route` + its course macro, replacing `macros/evaluation/drone` | scenario `dt-course-kit`: the trainee checks in, the course inserts his kit, the link rule fires, he flies the route and lands — expect rows: link up within 3 s, route adherence scored, landing scored; editor AND `cluster-verify-split.py` |
+| ⑤ scenario `dt-course-kit-moved` | the same course at a second site, turned 90° — the same scores (the route moved with the kit) |
+| ⑥ ⇒ BACKEND handoff: mode A's check-in drone field | a scenario drone + check-in with its id ⇒ his station controls it; one drone, no field ⇒ linked |
 
 ### 9.3 Classes — the whole slice *(the malfunction boxes in detail: §13.3)*
 
