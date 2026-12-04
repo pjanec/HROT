@@ -83,6 +83,36 @@ namespace Hrot.SimHost.Tests
         private static void Flip(ObjWorld w, Entity src, bool up) => w.Repo.GetComponentRW<ObjectiveStatus>(src).State = up ? ObjectiveState.Achieved : ObjectiveState.Active;
         private static TriggerState Phase(ObjWorld w, Entity t) => w.S(t).TriggerState;
 
+        /// <summary>
+        /// ⭐ CE-2518 (drone §9.2c DC-3/4) — <c>ControlEntity</c> through the REAL trigger path (the action catalogue, the step's args bound at step start — the drone named
+        /// <c>@Drone</c>, as a kit names it — the brain tick, the follow-up, the attribute write): the rule's SUBJECT's carried station of the named type comes to command the drone;
+        /// the step holds the trigger until the link is visible, then the trigger is Done. 🔴 Red-proof (compiles): the step resolves no entity (Entity left none) ⇒ it FAILS
+        /// "no entity named" ⇒ red (before CE-2520's fix it read Done with no link).
+        /// </summary>
+        [Fact]
+        public void CE2518_ControlEntity_ThroughATrigger_TheSubjectsStationCommandsTheKeyedDrone()
+        {
+            var w = new ObjWorld(); var src = Source(w);
+            if (!w.Repo.IsComponentTypeRegistered<RefKey>()) w.Repo.RegisterComponent<RefKey>();
+            var man = w.Man(new Vector3(0, 0, 0), ForceId.Friend, health: 10f);
+            var station = w.Repo.CreateEntity();
+            w.Repo.AddComponent(station, new NetworkIdentity { Value = 7801 });
+            w.Repo.AddComponent(station, new Fdp.Toolkit.Behavior.Devices.DeviceInfo { DeviceType = TkbEntityTypes.Device_DroneStation });
+            var kit = new Fdp.Toolkit.Behavior.Components.PassengerBuffer();
+            kit.Passengers[0] = station; kit.Count = 1;
+            w.Repo.AddComponent(man, kit);
+            var drone = w.Repo.CreateEntity();
+            w.Repo.AddComponent(drone, new NetworkIdentity { Value = 7802 });
+            w.Repo.AddComponent(drone, new RefKey("Drone"));
+            var t = w.Trigger(TrigJson(w.Net(src), doList: "[{\"act\":\"ControlEntity\",\"args\":{\"deviceType\":\"Drone station\",\"entity\":\"@Drone\"}}]",
+                                       common: "\"title\":\"Link\",\"subject\":" + w.Net(man)));
+            w.Run(2);
+            Flip(w, src, true); w.Run(3);
+            Assert.True(w.Repo.HasComponent<Fdp.Toolkit.Behavior.Devices.ControlledEntities>(station), $"no pairing; the trigger is {Phase(w, t)} / {w.S(t).State}: {w.S(t).Reason}");
+            Assert.Equal(drone, w.Repo.GetComponentRO<Fdp.Toolkit.Behavior.Devices.ControlledEntities>(station).Resolve(w.Repo, 0));
+            Assert.Equal(TriggerState.Done, Phase(w, t));
+        }
+
         /// <summary>T1 — the trigger fires on the RISING EDGE only (never while the condition stays true), reports Role Trigger / unscored (T8), and a repeating
         /// one fires again on the next edge. ✅ Red-proof: <c>cond && Prev == 0</c> relaxed to <c>cond</c> in <c>TriggerBehavior.Step</c> ⇒ the already-true rail below fires
         /// while the condition stays true ⇒ red.</summary>
