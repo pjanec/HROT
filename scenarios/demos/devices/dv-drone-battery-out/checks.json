@@ -14,14 +14,14 @@
     },
     {
       "name": "viewed",
-      "at": 1.0,
+      "at": "is operated+0.25",
       "view": {
         "source": "Drone station"
       }
     },
     {
       "name": "powered",
-      "at": 1.5,
+      "at": "viewed+0.5",
       "control": {
         "station": 1,
         "press": "POWER"
@@ -29,7 +29,7 @@
     },
     {
       "name": "armed",
-      "at": 2.5,
+      "at": "is linked+0.25",
       "control": {
         "station": 1,
         "press": "ARM"
@@ -37,7 +37,7 @@
     },
     {
       "name": "takeoff",
-      "at": 3.5,
+      "at": "is armed+0.25",
       "control": {
         "station": 1,
         "press": "TAKEOFF"
@@ -45,7 +45,7 @@
     },
     {
       "name": "fly",
-      "at": 7.0,
+      "at": "is hovering+0.5",
       "control": {
         "axis": {
           "3": 0.4
@@ -123,5 +123,38 @@
       ],
       "after": "fly"
     }
-  ]
+  ],
+  "anchors": {
+    "is operated": {
+      "on": "field",
+      "who": "Drone station",
+      "path": "PossessedBy.Mode",
+      "op": "==",
+      "value": "Operated"
+    },
+    "is linked": {
+      "on": "field",
+      "who": "Drone station",
+      "memory": "DroneStationState",
+      "field": "Mode",
+      "op": "==",
+      "value": "Linked"
+    },
+    "is armed": {
+      "on": "field",
+      "who": "Drone station",
+      "memory": "DroneStationState",
+      "field": "Mode",
+      "op": "==",
+      "value": "Armed"
+    },
+    "is hovering": {
+      "on": "field",
+      "who": "Drone station",
+      "memory": "DroneStationState",
+      "field": "Mode",
+      "op": "==",
+      "value": "Hover"
+    }
+  }
 }

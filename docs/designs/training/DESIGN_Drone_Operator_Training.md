@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-04 (round 14: CE-2502 as built — FlightState.Airborne travels instead of a new FlightContact) · 2026-12-04 (round 13: merged coordinator's handoff — the eight topics allocated in its reservation 256…263; the current FlightLog sealed at touchdown / exercise end instead of its own topic) · 2026-12-04 (round 12: §9.6 the flight history as sealed SEGMENT RECORDS — unlimited, full resolution, user) · 2026-12-04 (round 11: measured the two open steps — the bars draw over the device view; the drone keeps its own FlightLog, §9.6) · 2026-12-04 (round 10: the RECONCILIATION — §9 rewritten as one current build design on malfunction round 4 + §13 + marksmanship §26; §4 / §6 / §8 / §10.1 aligned; DT-1…DT-5 tracked CE-2511…CE-2515) · 2026-12-04 (round 9: §13.10 adapted to backend's split rule — AirframeCondition, FlightContact, CE-2502) · 2026-12-04 (round 8: §13 — MF-3 / MF-4, the drone's malfunctions and their judge on malfunction round 4) · 2026-12-04 (round 7: malfunction model round 4 — requests via EditRequests, the reaction judge writes MalfunctionReactions, DroneLink / DroneBattery topics for the cluster) · 2026-12-04 (round 6: malfunction model round 3 — the drone owns its malfunctions; kinds in the TKB) · 2026-12-04 (round 5: the fault model generalised → DESIGN_Malfunctions.md) · 2026-12-04 (round 4: the independent review folded, §9 replaced, §10 the injection path) · 2026-12-04 (round 3: the build design §9) · 2026-12-04 (round 2: leans approved, mockups D1-D6)
+updated: 2026-12-04 (round 15: CE-2508 DR-0 as built §9.2a — ATTI, wind, the AirframeCondition seam; CE-2516 the split under load §13.5a) · 2026-12-04 (round 14: CE-2502 as built — FlightState.Airborne travels instead of a new FlightContact) · 2026-12-04 (round 13: merged coordinator's handoff — the eight topics allocated in its reservation 256…263; the current FlightLog sealed at touchdown / exercise end instead of its own topic) · 2026-12-04 (round 12: §9.6 the flight history as sealed SEGMENT RECORDS — unlimited, full resolution, user) · 2026-12-04 (round 11: measured the two open steps — the bars draw over the device view; the drone keeps its own FlightLog, §9.6) · 2026-12-04 (round 10: the RECONCILIATION — §9 rewritten as one current build design on malfunction round 4 + §13 + marksmanship §26; §4 / §6 / §8 / §10.1 aligned; DT-1…DT-5 tracked CE-2511…CE-2515) · 2026-12-04 (round 9: §13.10 adapted to backend's split rule — AirframeCondition, FlightContact, CE-2502) · 2026-12-04 (round 8: §13 — MF-3 / MF-4, the drone's malfunctions and their judge on malfunction round 4) · 2026-12-04 (round 7: malfunction model round 4 — requests via EditRequests, the reaction judge writes MalfunctionReactions, DroneLink / DroneBattery topics for the cluster) · 2026-12-04 (round 6: malfunction model round 3 — the drone owns its malfunctions; kinds in the TKB) · 2026-12-04 (round 5: the fault model generalised → DESIGN_Malfunctions.md) · 2026-12-04 (round 4: the independent review folded, §9 replaced, §10 the injection path) · 2026-12-04 (round 3: the build design §9) · 2026-12-04 (round 2: leans approved, mockups D1-D6)
 build-state: READY-TO-BUILD — §9 (round 10) the whole slice, tracked: DT-0a CE-2508 · DT-0b CE-2502 · DT-1 CE-2511 · MF-3 CE-2509 · MF-4 CE-2510 · DT-2 CE-2512 · DT-3 CE-2513 · DT-4 CE-2514 · DT-5 CE-2515 (the generic MF-1/2/5: CE-2503…2507)
 current-answer: ⭐ §9 the build design (round 10, reconciled) · §13 the malfunction detail (MF-3 / MF-4, §13.10 the split rule) · §10.2 / §10.3 the effects and the reaction rules · §3 levels · §7 decisions · §8 mockups
 stale-below: nothing
@@ -196,6 +196,23 @@ the ATTI mode with its drift cue, a MOTOR FAILURE warning, a WIND warning. Link 
 | DR-14 | ⭐⭐ **the cluster**: `CE-2502` (station ↔ drone topics, `FlightState.Airborne` on the wire — BUILT) + the malfunction topics + `dtAirframeCondition`; every topic ≥ 256 (254 / 255 retired) | §13.5, §13.10 · 🔒 user: brain and muscle separated must work |
 | DR-15 | replay: the simulation group is off — nothing re-fires; the registry, the reactions, `DroneLink` and the positions play back | `TogglableSimulationGroup.Enabled` |
 
+#### 9.2a DR-0 as built *(CE-2508, backend, `2026-12-04`)*
+
+| piece | as built | where |
+|---|---|---|
+| the switch | the station's 8th button **ATTI** (key G) toggles `DroneStationState.Stabilise` (its own state, in pause too); the station writes it into `RemoteControl.Stabilise` (`RemoteStabilise` Pos 0 / Atti 1, APPENDED, rides `dtRemoteControl` 256) | `DroneStationBehavior.cs`, `NedTkbCatalog.cs` (type 642), `RemoteControl.cs` |
+| the drive | the pilot sets `ManualDrive.Flags = FlagAtti` in its Manual phase only — take-off, landing and the return home fly POS (they need the position); GPS loss forcing ATTI is CE-2505's, through the same flag | `RemotePilotBehavior.DriveFor`; `ManualDrive.Flags` APPENDED, rides `dtManualDrive` 128 |
+| POS | unchanged in calm air; the axes ask a GROUND velocity, the airspeed it needs is `ground − wind`, capped at max(top speed, the asked ground speed) — a wind stronger than its top speed carries it at the difference; the tilt is drawn from the AIRSPEED (it leans into the wind to hold) | `RotorcraftModel.Manual` |
+| ATTI | the sticks ask a TILT (full = 20° pitch / 30° bank); the tilt's thrust `g·tan(tilt)` against a drag `k = g·tan(20°) / top speed` (so full stick flies the top speed); airspeed integrates, ground = airspeed + wind; the collective still holds the height | `RotorcraftModel.Manual` |
+| the wind | `WeatherField.WindAt(world, point, ground)` on the muscle (calm when the scenario states no weather ⇒ every flight before is unchanged); ⚠ only the MANUAL flight reads it — autonomous / route flight is unchanged | `RotorcraftModel.Manual` |
+| ⭐ the `AirframeCondition` SEAM | ⛔ **not built** (behaviors' CE-2509 — the handoff's fence): `RotorcraftModel.AirframeOf(in MotionFrame)` returns `AirframeEffect.Healthy` (thrust 1, yaw drift 0, gust 0) and the manual flight already APPLIES all three (thrust × top speed, climb and acceleration; yaw drift; gust + wind). CE-2509 replaces that one method body with a read of its component — nothing else in the model changes | `RotorcraftModel.cs` |
+| ⛔ not done | the OSD shows no POS / ATTI chip yet (the station state carries it; the HUD is the next touch of `DroneStationHudGizmo`) | — |
+
+Rails: `RotorcraftModelTests.CE2508_*` (POS holds ≤ 1 m in 6 m/s and leans into it · ATTI drifts > 20 m in 30 s · ATTI full stick = top speed and coasts · a wind above top
+speed carries POS at the difference · 0 B per steady windy frame) and `DroneStationTests` (the ATTI press → `RemoteControl.Stabilise` → the drive's flag). Feature
+scenarios: [`dt-pos-wind`](../../../scenarios/training/drone/dt-pos-wind/scenario.json) · [`dt-atti-wind`](../../../scenarios/training/drone/dt-atti-wind/scenario.json)
+(generated by `scripts/gen-devices-scenarios.py`).
+
 ### 9.3 Classes — the whole slice *(the malfunction boxes in detail: §13.3)*
 
 ```mermaid
@@ -208,11 +225,11 @@ classDiagram
   class MalfunctionCommands { <<NEW, CE-2503>> EditRequests }
   class Malfunctions { <<NEW, CE-2503>> on the drone }
   class RemotePilotBehavior { <<EXISTING, grows>> DroneMalfunctions · DroneReactions · reads FlightState (replicated flag) }
-  class RemoteControl { <<EXISTING, grows DT-0a>> + Stabilise · topic (CE-2502) }
-  class ManualDrive { <<EXISTING, grows DT-0a>> + Flags }
+  class RemoteControl { <<EXISTING, DT-0a BUILT>> + Stabilise · topic (CE-2502) }
+  class ManualDrive { <<EXISTING, DT-0a BUILT>> + Flags }
   class AirframeCondition { <<NEW, MF-3>> brain → muscle }
   class FlightState { <<EXISTING, CE-2502: its Airborne flag now travels, dtFlightState 259>> muscle → every node }
-  class RotorcraftModel { <<EXISTING, grows>> ATTI · wind · AirframeCondition }
+  class RotorcraftModel { <<EXISTING, DT-0a BUILT>> ATTI · wind · AirframeOf seam }
   class DroneLink { <<EXISTING, grows>> + GpsSats · Alerts · topic }
   class DroneStationHudGizmo { <<EXISTING, grows DT-3>> GPS line · banner priority · ROUTE chip · waypoint marker }
   class MalfunctionReaction { <<NEW measure, MF-4>> }
@@ -570,6 +587,15 @@ graph TD
 *What the picture shows that prose hid: today only the `ManualDrive` arrow exists. The station ↔ drone pair needs THREE new topics before any malfunction can
 work across nodes — that is DT-0's cluster half, not malfunction work, and it is a defect of the built drone (the station and its drone on two brain nodes
 already fail today).*
+
+#### 13.5a The split under CPU load *(CE-2516, backend, `2026-12-04`)* — ⭐ the HARNESS, not the product
+
+📐 Measured on a CGF + SimHost split with one busy loop per core: the station's LINKED arrives **0.5 s** after POWER unloaded and **0.76–0.9 s** loaded
+(first-LINKED 2.02 s vs 2.26 / 2.39 s, POWER at 1.5 s) — the old fixed ARM at 2.5 s raced it, and an ARM before LINKED is DROPPED by design
+(`DroneStationBehavior.Apply`: armed only while linked and grounded). One loaded run also landed the POSSESSION after the fixed 1.0 s view ("device … is not
+operated by this station's man") ⇒ POWER reached nothing. The link itself held in every run (0 problems once the presses landed). ⇒ the drone scenarios'
+presses now wait on the STATE they need — the view on the station being operated, POWER on the view, ARM on LINKED, TAKEOFF on ARMED, the stick on HOVER
+(`gen-devices-scenarios.py` `START` + `START_ANCHORS`; dv-drone-fly / -paused / -jammed / -battery-out, dt-pos-wind / dt-atti-wind).
 
 ### 13.6 The sequence — GPS loss, judged
 
