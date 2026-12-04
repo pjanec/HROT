@@ -3,6 +3,13 @@
   "runFor": 150,
   "live": true,
   "sampleEvery": 0.05,
+  "later": [
+    "Drone station",
+    "Drone",
+    "Link his station",
+    "Route adherence",
+    "Landing accuracy"
+  ],
   "do": [
     {
       "name": "bound",

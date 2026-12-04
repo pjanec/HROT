@@ -152,6 +152,7 @@ def flight_checks(extra_expect=None, extra_do=None, run_for=150):
     return {
         "$doc": DOC + " — runs LIVE (a check-in and an episode need an OperatingLive cluster); a live run records no golden.",
         "runFor": run_for, "live": True, "sampleEvery": 0.05,
+        "later": ["Drone station", "Drone", "Link his station", "Route adherence", "Landing accuracy"],   # the check-in and the course make them during the run
         "do": [
             {"name": "bound", "at": 0.5, "training": {"station": {"n": 1, "id": "desk-01"}}},
             {"name": "ci", "at": 1, "training": {"checkIn": {"station": "desk-01", "trainee": {"militaryId": "DEV-001"}, "replicas": []}}},
