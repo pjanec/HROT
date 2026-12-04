@@ -12,6 +12,11 @@ first `view` / `body` row that follows needs the man to be possessed already ("d
   - `runFor` gains 1 s of slack for the shift.
 A checks dict with no fixed-time possess followed by a fixed-time row is returned unchanged (already anchored, or no possess).
 
+⭐ TWO CLOCKS. A scenario whose WORLD runs a schedule of its own (a pop-up's exposures) must keep the rows that meet that schedule on sim time —
+the presses aimed at an exposure and the windows that judge it. `until=<s>` anchors only the trainee's set-up rows (do-rows whose fixed time is
+before `<s>`), leaves every later row and every expect window as it was, and adds no slack (nothing late moves). Measured on mk-popup-review
+(loaded split, 2026-12-04): anchoring its exposure windows moved "never up before 3 s" past the target's real 3 s exposure.
+
 Used by scripts/gen-devices-scenarios.py at write time; applied ONCE to the hand-authored mk-* checks that have no generator.
 """
 
@@ -28,7 +33,7 @@ def _rel(t, base):
     return f"{ANCHOR}+{round(t - base + LEAD, 3):g}"
 
 
-def anchor_on_possession(checks):
+def anchor_on_possession(checks, until=None):
     do = checks.get("do") or []
     p = next((i for i, a in enumerate(do) if "possess" in a), None)
     if p is None or not _num(do[p].get("at")) or p + 1 >= len(do) or not _num(do[p + 1].get("at")):
@@ -36,14 +41,16 @@ def anchor_on_possession(checks):
     who = do[p]["possess"]["who"]
     base = do[p + 1]["at"]
     for a in do[p + 1:]:
-        if _num(a.get("at")) and a["at"] >= base:
+        if _num(a.get("at")) and a["at"] >= base and (until is None or a["at"] < until):
             a["at"] = _rel(a["at"], base)
+    anchors = checks.setdefault("anchors", {})
+    anchors[ANCHOR] = {"on": "field", "who": who, "path": "PossessedBy.Mode", "op": "!=", "value": "None"}
+    if until is not None:
+        return checks
     for e in checks.get("expect", []):
         for k in ("after", "before"):
             if _num(e.get(k)) and e[k] >= base:
                 e[k] = _rel(e[k], base)
-    anchors = checks.setdefault("anchors", {})
-    anchors[ANCHOR] = {"on": "field", "who": who, "path": "PossessedBy.Mode", "op": "!=", "value": "None"}
     if _num(checks.get("runFor")):
         r = round(checks["runFor"] + SLACK, 3)
         checks["runFor"] = int(r) if r == int(r) else r
