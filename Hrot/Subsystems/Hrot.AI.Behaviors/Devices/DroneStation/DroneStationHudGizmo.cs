@@ -67,8 +67,8 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
             BatteryLowText = new("BATTERY LOW — RETURN HOME"), BatteryEmptyText = new("BATTERY EMPTY"), QueuedText = new("queued"),
             ReturnHomeStep = new("return home"), LandStep = new("land"), FailsafeLanding = new("FAILSAFE: landing"), FailsafeHoverDone = new("FAILSAFE: hover"),
             // ⭐ CE-2509 (drone §10.2, MD-6, mockup drone-training.svg D2) — the airframe's warnings and the GPS status
-            NoSignal = new("NO SIGNAL"), NoGps = new("NO GPS"), MotorText = new("MOTOR FAILURE — LAND NOW"), MotorLine = new("thrust lost · it sinks and yaws"),
-            GpsLostText = new("GPS LOST — ATTI MODE"), GpsLostLine = new("no position hold · the drone drifts with the wind"), WindLine = new("hold your position");
+            NoSignal = new("NO SIGNAL"), NoGps = new("NO GPS"), MotorText = new("MOTOR FAILURE — LAND NOW"), MotorLine = new("it sinks and yaws"),
+            GpsLostText = new("GPS LOST — ATTI MODE"), GpsLostLine = new("no position hold · it drifts"), WindLine = new("hold your position");
 
         /// <summary>⭐ CE-2509 — the amber banner's fill (mockup D2 <c>#3A2A10</c>).</summary>
         private static readonly Rgba32 AmberFill = new(58, 42, 16, 224);

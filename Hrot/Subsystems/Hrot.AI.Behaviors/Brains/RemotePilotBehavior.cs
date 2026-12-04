@@ -125,8 +125,8 @@ namespace Hrot.AI.Behaviors.Brains
                 else
                 {
                     bool fresh = rc.Seq != st.LastSeq;
-                    if (st.Phase == PilotPhase.FailsafeHover) st.Phase = PhaseFor(rc.Mode, ref st, at, heading, FlightGround.OnTheGround(world, self), PilotPhase.Manual, faults.GpsLost);   // a flicker: the mode again
-                    else if (fresh) st.Phase = PhaseFor(rc.Mode, ref st, at, heading, FlightGround.OnTheGround(world, self), st.Phase, faults.GpsLost);   // a new command (ends a failsafe return)
+                    if (st.Phase == PilotPhase.FailsafeHover) st.Phase = PhaseFor(rc.Mode, ref st, at, heading, FlightGround.OnTheGround(world, self), PilotPhase.Manual);   // a flicker: the mode again
+                    else if (fresh) st.Phase = PhaseFor(rc.Mode, ref st, at, heading, FlightGround.OnTheGround(world, self), st.Phase);   // a new command (ends a failsafe return)
                     st.LastSeq = rc.Seq;
                 }
                 Advance(ref st, world, self, at, gt.TotalTime, faults.GpsLost);
@@ -165,8 +165,7 @@ namespace Hrot.AI.Behaviors.Brains
                 ? t?.GetDescriptor<RemoteLinkDto>() : null;
 
         /// <summary>The phase a command asks for: FLY from the ground takes off (the launch point and heading noted), in the air flies the sticks.</summary>
-        /// <param name="gpsLost">⭐ CE-2509 — no position: RTH is REFUSED (it keeps what it was doing; the sticks still fly it — <see cref="DriveFor"/>).</param>
-        private static PilotPhase PhaseFor(RemoteMode mode, ref RemotePilotState st, Vector3 at, float heading, bool onGround, PilotPhase otherwise, bool gpsLost = false)
+        private static PilotPhase PhaseFor(RemoteMode mode, ref RemotePilotState st, Vector3 at, float heading, bool onGround, PilotPhase otherwise)
         {
             switch (mode)
             {
@@ -175,16 +174,14 @@ namespace Hrot.AI.Behaviors.Brains
                     st.Home = at; st.Heading = heading;
                     return PilotPhase.TakeOff;
                 case RemoteMode.Land: return onGround ? PilotPhase.Grounded : PilotPhase.Land;
-                case RemoteMode.ReturnHome:
-                    if (onGround) return PilotPhase.Grounded;
-                    if (gpsLost) return otherwise is PilotPhase.FailsafeHover or PilotPhase.FailsafeReturn or PilotPhase.ReturnHome ? PilotPhase.Manual : otherwise;
-                    return PilotPhase.ReturnHome;
+                case RemoteMode.ReturnHome: return onGround ? PilotPhase.Grounded : PilotPhase.ReturnHome;   // ⭐ CE-2509 — refused without GPS in Advance (the one place)
                 default: return onGround ? PilotPhase.Grounded : (otherwise is PilotPhase.FailsafeReturn or PilotPhase.FailsafeLand ? otherwise : PilotPhase.Manual);
             }
         }
 
         /// <summary>The phase's own progress: the take-off reaches its height, the hover's time ends, the return arrives, the landing touches down.</summary>
-        /// <param name="gpsLost">⭐ CE-2509 — no position: the failsafe LANDS WHERE IT IS (its return refused), and a return already flying stops (it hovers in ATTI).</param>
+        /// <param name="gpsLost">⭐ CE-2509 — no position: the failsafe LANDS WHERE IT IS (its return refused), and an RTH is REFUSED — a return (asked now or already
+        /// flying) becomes the sticks' phase in the same tick, so it never flies a return home (the sticks still fly it — <see cref="DriveFor"/>).</param>
         private static void Advance(ref RemotePilotState st, EntityRepository world, Entity self, Vector3 at, double now, bool gpsLost = false)
         {
             if (gpsLost)

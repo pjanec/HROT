@@ -343,7 +343,7 @@ namespace Hrot.Player.Tests.Gizmos
             var banner = TextOf(run, "GPS LOST — ATTI MODE");
             Assert.Equal(DroneStationHudGizmo.Warn, banner.Color);
             Assert.Equal(106 * K, banner.TextY, 1);
-            Assert.Contains("no position hold · the drone drifts with the wind", Texts(run));
+            Assert.Contains("no position hold · it drifts", Texts(run));   // ⚠ the mockup's longer line does not fit the HUD text (32 bytes)
             Assert.Contains(run, p => p.Shape == DebugPrimitiveShape.Box2D && Math.Abs(p.BoxExtentX * 2 - 350 * K) < 0.01f && Math.Abs(p.BoxExtentY * 2 - 48 * K) < 0.01f);
         }
 
