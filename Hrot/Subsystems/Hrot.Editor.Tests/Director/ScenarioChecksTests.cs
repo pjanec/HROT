@@ -3271,4 +3271,36 @@ public sealed class ScenarioChecksTests
         }
         finally { System.Globalization.CultureInfo.CurrentCulture = saved.CurrentCulture; System.Globalization.CultureInfo.CurrentUICulture = saved.CurrentUICulture; }
     }
+
+    /// <summary>
+    /// ⭐ CE-3539 (DESIGN_Scenario_Regression §11.6) — a stick held <c>for</c> T is integrated over EXACTLY T at any frame rate: each value is integrated over the NEXT frame's dt, and the
+    /// hold's last frame sends only the fraction left (<see cref="ScriptedStation.HoldScale"/>). 📐 The split's brain runs ~18 Hz: whole frames there left a 0.4 s slew away + 0.4 s slew
+    /// back ±0.002 rad apart (dv-rws-point missed its truck at 600 m). Driven here at 60 Hz (the editor — a whole-frame hold is unchanged) and at a jittered 55 ms; 0.09 s (5.4 editor
+    /// frames) is exact too. 🔴 Red-proof (compile): <c>HoldScale</c> returning 1 ⇒ the 18 Hz sum overshoots by up to a frame ⇒ red.
+    /// </summary>
+    [Theory]
+    [InlineData(1.0 / 60, 0.4)]
+    [InlineData(1.0 / 60, 0.09)]
+    [InlineData(0.055, 0.4)]
+    [InlineData(0.055, 0.09)]
+    [InlineData(0.055, 1.333)]
+    public void CE3539_AStickHeldForT_IsIntegratedOverExactlyT_AtAnyFrameRate(double frame, double hold)
+    {
+        var rng = new Random(7);
+        double rel = 6.0, until = rel + hold, integrated = 0d;
+        float liveDt = (float)frame;
+        double nextDt = frame;
+        while (rel < until - 1e-9)
+        {
+            float scale = ScriptedStation.HoldScale(rel, until, liveDt);   // the value sent on this frame …
+            nextDt = frame == 1.0 / 60 ? frame : frame * (0.97 + 0.06 * rng.NextDouble());   // … integrated over the coming frame (the split's dt jitters a few %)
+            integrated += scale * nextDt;
+            rel += nextDt; liveDt = (float)nextDt;
+        }
+        Assert.InRange(integrated, hold - 0.04 * frame, hold + 0.04 * frame);   // within the dt jitter of ONE frame, never a whole frame
+        if (frame == 1.0 / 60 && Math.Abs(hold * 60 - Math.Round(hold * 60)) < 1e-9)
+            Assert.Equal(Math.Round(hold * 60), Math.Round(integrated * 60), 9);   // a whole-frame editor hold: every frame at the full value (unchanged)
+        Assert.Equal(1f, ScriptedStation.HoldScale(rel, double.PositiveInfinity, liveDt));   // a hold with no end
+    }
 }
+
