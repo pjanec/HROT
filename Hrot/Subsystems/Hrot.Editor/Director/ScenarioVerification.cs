@@ -1806,6 +1806,13 @@ namespace Hrot.Editor.Director
         /// <summary>⭐ S1e-2 — a pause is in progress (rails).</summary>
         public bool Paused => _pauseLeft > 0;
 
+        /// <summary>⭐ CE-3546 (docs/DESIGN_Scenario_Regression.md §11.6) — a CLUSTER pause the live driver asked for landed at an EARLIER sim time than the node had run to:
+        /// the master freezes its clock when it handles the pause and every slave snaps back to that instant when the event reaches it (measured on the split: 96.547 → 96.373 s,
+        /// the event's ~4-frame trip). The run's axis follows the cluster there — the paused instant is the one the cluster holds, as the editor tier's held step is — instead of
+        /// the CE-6513 clamp holding it at the overrun, which made the re-lived LIVE frames after the resume look like frames standing at the paused instant.
+        /// ⛔ Only for this: a review's jump back is still clamped.</summary>
+        public void ClusterPauseSnappedBack() => _liveRel = double.NegativeInfinity;
+
         /// <summary>⭐ CE-3536 (DESIGN_Scenario_Regression §11.6) — whether the host's clock is HELD this frame while a pause is in progress. The editor tier holds its own
         /// step at once (<c>HoldsStep</c>), so it is always true there; the live driver asks the CLUSTER to pause, which lands on the barrier a few frames later — until
         /// the brain's sim time stands, the frames are not paused frames (an <c>atPausedFrame</c> action must not land while the world still runs).</summary>
