@@ -260,7 +260,7 @@
       },
       "Behavior": {
         "Name": "Trigger",
-        "Params": "{\"common\": {\"title\": \"Course over\"}, \"when\": {\"$type\": \"OnEntity\", \"ref\": \"f4c80000-0000-4000-8000-000000000001\", \"predicate\": {\"$type\": \"PropertyMatch\", \"componentType\": \"CourseProgress\", \"propertyPath\": \"Done\", \"operator\": \"Equals\", \"predicate\": {\"$type\": \"Numeric\", \"minValue\": 0.5, \"maxValue\": 1.5}}}, \"delay\": 1.0, \"do\": [{\"act\": \"CloseInstance\", \"args\": {}}]}",
+        "Params": "{\"common\": {\"title\": \"Course over\"}, \"when\": {\"$type\": \"OnEntity\", \"ref\": \"f4c80000-0000-4000-8000-000000000001\", \"predicate\": {\"$type\": \"PropertyMatch\", \"componentType\": \"CourseProgress\", \"propertyPath\": \"Done\", \"operator\": \"Equals\", \"predicate\": {\"$type\": \"Numeric\", \"minValue\": 0.5, \"maxValue\": 1.5}}}, \"delay\": 2.5, \"do\": [{\"act\": \"CloseInstance\", \"args\": {}}]}",
         "Origin": "Superior"
       }
     },
