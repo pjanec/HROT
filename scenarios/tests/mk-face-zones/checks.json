@@ -1,6 +1,6 @@
 {
   "$doc": "docs/designs/training/DESIGN_Marksmanship_Training.md section 15 - mk-face-zones (B-2, CE-4798).",
-  "runFor": 32.6,
+  "runFor": 33.6,
   "golden": {
     "every": 5
   },
@@ -15,7 +15,7 @@
     },
     {
       "name": "viewed",
-      "at": 1.0,
+      "at": "is operated+0.25",
       "view": {
         "station": 1,
         "source": "Rifle"
@@ -23,7 +23,7 @@
     },
     {
       "name": "archery 1 aim",
-      "at": 3.0,
+      "at": "is operated+2.25",
       "control": {
         "station": 1,
         "aim": [
@@ -35,7 +35,7 @@
     },
     {
       "name": "single",
-      "at": 3.2,
+      "at": "is operated+2.45",
       "control": {
         "station": 1,
         "press": "MODE"
@@ -43,7 +43,7 @@
     },
     {
       "name": "archery 1 press",
-      "at": 4.05,
+      "at": "is operated+3.3",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -51,7 +51,7 @@
     },
     {
       "name": "archery 2 aim",
-      "at": 4.5,
+      "at": "is operated+3.75",
       "control": {
         "station": 1,
         "aim": [
@@ -63,7 +63,7 @@
     },
     {
       "name": "archery 2 press",
-      "at": 4.95,
+      "at": "is operated+4.2",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -71,7 +71,7 @@
     },
     {
       "name": "archery 3 aim",
-      "at": 5.4,
+      "at": "is operated+4.65",
       "control": {
         "station": 1,
         "aim": [
@@ -83,7 +83,7 @@
     },
     {
       "name": "archery 3 press",
-      "at": 5.85,
+      "at": "is operated+5.1",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -91,7 +91,7 @@
     },
     {
       "name": "archery 4 aim",
-      "at": 6.3,
+      "at": "is operated+5.55",
       "control": {
         "station": 1,
         "aim": [
@@ -103,7 +103,7 @@
     },
     {
       "name": "archery 4 press",
-      "at": 6.75,
+      "at": "is operated+6",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -111,7 +111,7 @@
     },
     {
       "name": "archery 5 aim",
-      "at": 7.2,
+      "at": "is operated+6.45",
       "control": {
         "station": 1,
         "aim": [
@@ -123,7 +123,7 @@
     },
     {
       "name": "archery 5 press",
-      "at": 7.65,
+      "at": "is operated+6.9",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -131,7 +131,7 @@
     },
     {
       "name": "round 1 aim",
-      "at": 8.1,
+      "at": "is operated+7.35",
       "control": {
         "station": 1,
         "aim": [
@@ -143,7 +143,7 @@
     },
     {
       "name": "round 1 press",
-      "at": 8.55,
+      "at": "is operated+7.8",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -151,7 +151,7 @@
     },
     {
       "name": "round 2 aim",
-      "at": 9.0,
+      "at": "is operated+8.25",
       "control": {
         "station": 1,
         "aim": [
@@ -163,7 +163,7 @@
     },
     {
       "name": "round 2 press",
-      "at": 9.45,
+      "at": "is operated+8.7",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -171,7 +171,7 @@
     },
     {
       "name": "round 3 aim",
-      "at": 9.9,
+      "at": "is operated+9.15",
       "control": {
         "station": 1,
         "aim": [
@@ -183,7 +183,7 @@
     },
     {
       "name": "round 3 press",
-      "at": 10.35,
+      "at": "is operated+9.6",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -191,7 +191,7 @@
     },
     {
       "name": "round 4 aim",
-      "at": 10.8,
+      "at": "is operated+10.05",
       "control": {
         "station": 1,
         "aim": [
@@ -203,7 +203,7 @@
     },
     {
       "name": "round 4 press",
-      "at": 11.25,
+      "at": "is operated+10.5",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -211,7 +211,7 @@
     },
     {
       "name": "round 5 aim",
-      "at": 11.7,
+      "at": "is operated+10.95",
       "control": {
         "station": 1,
         "aim": [
@@ -223,7 +223,7 @@
     },
     {
       "name": "round 5 press",
-      "at": 12.15,
+      "at": "is operated+11.4",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -231,7 +231,7 @@
     },
     {
       "name": "full 1 aim",
-      "at": 12.6,
+      "at": "is operated+11.85",
       "control": {
         "station": 1,
         "aim": [
@@ -243,7 +243,7 @@
     },
     {
       "name": "full 1 press",
-      "at": 13.05,
+      "at": "is operated+12.3",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -251,7 +251,7 @@
     },
     {
       "name": "full 2 aim",
-      "at": 13.5,
+      "at": "is operated+12.75",
       "control": {
         "station": 1,
         "aim": [
@@ -263,7 +263,7 @@
     },
     {
       "name": "full 2 press",
-      "at": 13.95,
+      "at": "is operated+13.2",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -271,7 +271,7 @@
     },
     {
       "name": "full 3 aim",
-      "at": 14.4,
+      "at": "is operated+13.65",
       "control": {
         "station": 1,
         "aim": [
@@ -283,7 +283,7 @@
     },
     {
       "name": "full 3 press",
-      "at": 14.85,
+      "at": "is operated+14.1",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -291,7 +291,7 @@
     },
     {
       "name": "full 4 aim",
-      "at": 15.3,
+      "at": "is operated+14.55",
       "control": {
         "station": 1,
         "aim": [
@@ -303,7 +303,7 @@
     },
     {
       "name": "full 4 press",
-      "at": 15.75,
+      "at": "is operated+15",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -311,7 +311,7 @@
     },
     {
       "name": "full 5 aim",
-      "at": 16.2,
+      "at": "is operated+15.45",
       "control": {
         "station": 1,
         "aim": [
@@ -323,7 +323,7 @@
     },
     {
       "name": "full 5 press",
-      "at": 16.65,
+      "at": "is operated+15.9",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -331,7 +331,7 @@
     },
     {
       "name": "half 1 aim",
-      "at": 17.1,
+      "at": "is operated+16.35",
       "control": {
         "station": 1,
         "aim": [
@@ -343,7 +343,7 @@
     },
     {
       "name": "half 1 press",
-      "at": 17.55,
+      "at": "is operated+16.8",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -351,7 +351,7 @@
     },
     {
       "name": "half 2 aim",
-      "at": 18.0,
+      "at": "is operated+17.25",
       "control": {
         "station": 1,
         "aim": [
@@ -363,7 +363,7 @@
     },
     {
       "name": "half 2 press",
-      "at": 18.45,
+      "at": "is operated+17.7",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -371,7 +371,7 @@
     },
     {
       "name": "half 3 aim",
-      "at": 18.9,
+      "at": "is operated+18.15",
       "control": {
         "station": 1,
         "aim": [
@@ -383,7 +383,7 @@
     },
     {
       "name": "half 3 press",
-      "at": 19.35,
+      "at": "is operated+18.6",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -391,7 +391,7 @@
     },
     {
       "name": "half 4 aim",
-      "at": 19.8,
+      "at": "is operated+19.05",
       "control": {
         "station": 1,
         "aim": [
@@ -403,7 +403,7 @@
     },
     {
       "name": "half 4 press",
-      "at": 20.25,
+      "at": "is operated+19.5",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -411,7 +411,7 @@
     },
     {
       "name": "half 5 aim",
-      "at": 20.7,
+      "at": "is operated+19.95",
       "control": {
         "station": 1,
         "aim": [
@@ -423,7 +423,7 @@
     },
     {
       "name": "half 5 press",
-      "at": 21.15,
+      "at": "is operated+20.4",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -431,7 +431,7 @@
     },
     {
       "name": "head 1 aim",
-      "at": 21.6,
+      "at": "is operated+20.85",
       "control": {
         "station": 1,
         "aim": [
@@ -443,7 +443,7 @@
     },
     {
       "name": "head 1 press",
-      "at": 22.05,
+      "at": "is operated+21.3",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -451,7 +451,7 @@
     },
     {
       "name": "head 2 aim",
-      "at": 22.5,
+      "at": "is operated+21.75",
       "control": {
         "station": 1,
         "aim": [
@@ -463,7 +463,7 @@
     },
     {
       "name": "head 2 press",
-      "at": 22.95,
+      "at": "is operated+22.2",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -471,7 +471,7 @@
     },
     {
       "name": "head 3 aim",
-      "at": 23.4,
+      "at": "is operated+22.65",
       "control": {
         "station": 1,
         "aim": [
@@ -483,7 +483,7 @@
     },
     {
       "name": "head 3 press",
-      "at": 23.85,
+      "at": "is operated+23.1",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -491,7 +491,7 @@
     },
     {
       "name": "head 4 aim",
-      "at": 24.3,
+      "at": "is operated+23.55",
       "control": {
         "station": 1,
         "aim": [
@@ -503,7 +503,7 @@
     },
     {
       "name": "head 4 press",
-      "at": 24.75,
+      "at": "is operated+24",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -511,7 +511,7 @@
     },
     {
       "name": "head 5 aim",
-      "at": 25.2,
+      "at": "is operated+24.45",
       "control": {
         "station": 1,
         "aim": [
@@ -523,7 +523,7 @@
     },
     {
       "name": "head 5 press",
-      "at": 25.65,
+      "at": "is operated+24.9",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -531,7 +531,7 @@
     },
     {
       "name": "noshoot 1 aim",
-      "at": 26.1,
+      "at": "is operated+25.35",
       "control": {
         "station": 1,
         "aim": [
@@ -543,7 +543,7 @@
     },
     {
       "name": "noshoot 1 press",
-      "at": 26.55,
+      "at": "is operated+25.8",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -551,7 +551,7 @@
     },
     {
       "name": "noshoot 2 aim",
-      "at": 27.0,
+      "at": "is operated+26.25",
       "control": {
         "station": 1,
         "aim": [
@@ -563,7 +563,7 @@
     },
     {
       "name": "noshoot 2 press",
-      "at": 27.45,
+      "at": "is operated+26.7",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -571,7 +571,7 @@
     },
     {
       "name": "noshoot 3 aim",
-      "at": 27.9,
+      "at": "is operated+27.15",
       "control": {
         "station": 1,
         "aim": [
@@ -583,7 +583,7 @@
     },
     {
       "name": "noshoot 3 press",
-      "at": 28.35,
+      "at": "is operated+27.6",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -591,7 +591,7 @@
     },
     {
       "name": "noshoot 4 aim",
-      "at": 28.8,
+      "at": "is operated+28.05",
       "control": {
         "station": 1,
         "aim": [
@@ -603,7 +603,7 @@
     },
     {
       "name": "noshoot 4 press",
-      "at": 29.25,
+      "at": "is operated+28.5",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -611,7 +611,7 @@
     },
     {
       "name": "noshoot 5 aim",
-      "at": 29.7,
+      "at": "is operated+28.95",
       "control": {
         "station": 1,
         "aim": [
@@ -623,7 +623,7 @@
     },
     {
       "name": "noshoot 5 press",
-      "at": 30.15,
+      "at": "is operated+29.4",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -631,7 +631,7 @@
     },
     {
       "name": "done",
-      "at": 31.1,
+      "at": "is operated+30.35",
       "control": {
         "station": 1,
         "aim": [
@@ -1072,5 +1072,14 @@
       "after": "noshoot 1 press",
       "before": "noshoot 5 press+0.45"
     }
-  ]
+  ],
+  "anchors": {
+    "is operated": {
+      "on": "field",
+      "who": "Observer",
+      "path": "PossessedBy.Mode",
+      "op": "!=",
+      "value": "None"
+    }
+  }
 }
