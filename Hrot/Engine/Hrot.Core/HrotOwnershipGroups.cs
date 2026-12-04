@@ -157,6 +157,8 @@ public static class HrotOwnershipGroups
         muscle.SetBit(GlobalComponentIds.HitMarks);
         // ⭐ CE-11088 (marksmanship §25 BR-6) — a pop-up target's changing state: TargetMechanismSystem is composed on the Muscle (CombatModule), so the Muscle owns it (dtTargetMechanism).
         muscle.SetBit(GlobalComponentIds.TargetMechanism);
+        // ⭐ CE-3526 (marksmanship §25.1 BR-9b) — where a course stands: CourseSystem is composed on the Muscle (CombatModule), so the Muscle owns it (dtCourseProgress).
+        muscle.SetBit(GlobalComponentIds.CourseProgress);
         // ⭐ CE-3252 (LD-1 / LD-2) — where a person looks: the Muscle turns the head and the body (dtLookState).
         muscle.SetBit(GlobalComponentIds.LookState);
         // ⭐ Airborne insertion B-1 (D-1) — a man coming down a rope or under a canopy: moved by the node that owns his position (dtDescent).
