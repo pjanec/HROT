@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-04 (round 11: measured the two open steps — the bars draw over the device view; the drone keeps its own FlightLog, §9.6) · 2026-12-04 (round 10: the RECONCILIATION — §9 rewritten as one current build design on malfunction round 4 + §13 + marksmanship §26; §4 / §6 / §8 / §10.1 aligned; DT-1…DT-5 tracked CE-2511…CE-2515) · 2026-12-04 (round 9: §13.10 adapted to backend's split rule — AirframeCondition, FlightContact, CE-2502) · 2026-12-04 (round 8: §13 — MF-3 / MF-4, the drone's malfunctions and their judge on malfunction round 4) · 2026-12-04 (round 7: malfunction model round 4 — requests via EditRequests, the reaction judge writes MalfunctionReactions, DroneLink / DroneBattery topics for the cluster) · 2026-12-04 (round 6: malfunction model round 3 — the drone owns its malfunctions; kinds in the TKB) · 2026-12-04 (round 5: the fault model generalised → DESIGN_Malfunctions.md) · 2026-12-04 (round 4: the independent review folded, §9 replaced, §10 the injection path) · 2026-12-04 (round 3: the build design §9) · 2026-12-04 (round 2: leans approved, mockups D1-D6)
+updated: 2026-12-04 (round 14: CE-2502 as built — FlightState.Airborne travels instead of a new FlightContact) · 2026-12-04 (round 13: merged coordinator's handoff — the eight topics allocated in its reservation 256…263; the current FlightLog sealed at touchdown / exercise end instead of its own topic) · 2026-12-04 (round 12: §9.6 the flight history as sealed SEGMENT RECORDS — unlimited, full resolution, user) · 2026-12-04 (round 11: measured the two open steps — the bars draw over the device view; the drone keeps its own FlightLog, §9.6) · 2026-12-04 (round 10: the RECONCILIATION — §9 rewritten as one current build design on malfunction round 4 + §13 + marksmanship §26; §4 / §6 / §8 / §10.1 aligned; DT-1…DT-5 tracked CE-2511…CE-2515) · 2026-12-04 (round 9: §13.10 adapted to backend's split rule — AirframeCondition, FlightContact, CE-2502) · 2026-12-04 (round 8: §13 — MF-3 / MF-4, the drone's malfunctions and their judge on malfunction round 4) · 2026-12-04 (round 7: malfunction model round 4 — requests via EditRequests, the reaction judge writes MalfunctionReactions, DroneLink / DroneBattery topics for the cluster) · 2026-12-04 (round 6: malfunction model round 3 — the drone owns its malfunctions; kinds in the TKB) · 2026-12-04 (round 5: the fault model generalised → DESIGN_Malfunctions.md) · 2026-12-04 (round 4: the independent review folded, §9 replaced, §10 the injection path) · 2026-12-04 (round 3: the build design §9) · 2026-12-04 (round 2: leans approved, mockups D1-D6)
 build-state: READY-TO-BUILD — §9 (round 10) the whole slice, tracked: DT-0a CE-2508 · DT-0b CE-2502 · DT-1 CE-2511 · MF-3 CE-2509 · MF-4 CE-2510 · DT-2 CE-2512 · DT-3 CE-2513 · DT-4 CE-2514 · DT-5 CE-2515 (the generic MF-1/2/5: CE-2503…2507)
 current-answer: ⭐ §9 the build design (round 10, reconciled) · §13 the malfunction detail (MF-3 / MF-4, §13.10 the split rule) · §10.2 / §10.3 the effects and the reaction rules · §3 levels · §7 decisions · §8 mockups
 stale-below: nothing
@@ -188,12 +188,12 @@ the ATTI mode with its drift cue, a MOTOR FAILURE warning, a WIND warning. Link 
 | DR-6 | ⭐ motor failure is a malfunction row, not `PartDamage` | `HealthApplicationSystem.cs:130-146` · malfunctions M-7 |
 | DR-7 | ⭐⭐ **the reaction is judged by `DroneReactions`, a step of the pilot's own tick** — every rule reads only the drone and the command it received (§13.4) | §13 · *(⛔ SUPERSEDED: round 4's serial judge in `MalfunctionSystem`)* |
 | DR-8 | ⭐⭐ **measures, all with the MAN as subject**: `MalfunctionReaction` (met ÷ judged) · `LinkLosses` (natural only — no active `drone.link-loss`; its own running state) · `LandingAccuracy` (the touchdown from `FlightContact` vs the landing zone) · route adherence and battery margin = `Sample` over two new inputs `OffRouteMetres`, `BatteryLeft` (read man → drone, declared); battery margin "n/a" in a run that had a fast drain | the readers filter by the man (`PlayerHud.cs:142`) · `ReactionTime` is taken · never penalise the exercise's own fault |
-| DR-9 | ⭐⭐ **the drone keeps its OWN flight log — `FlightLog` (§9.6), the `AimHistory` pattern grown to a whole flight**: written by its pilot tick, recorded, bounded, whole flight at falling resolution with every EVENT exact; the debrief, the cards and the curves read it — ⛔ not the recording | 🔒 user: *"maybe easier is to the drone to keep its flight history (or at least its interesting parts) similarly how marksmanship rifle device remembers their aiming history"* · ⛔ SUPERSEDED: "the recording's `PositionTrack`" — no debrief reads the recording today, and `PositionTrack` carries only the position |
-| DR-10 | ⭐ **the debrief** `DroneDebriefController` (kind `drone`): man → station → slot 0; reads the LIVE drone's `Malfunctions` + `MalfunctionReactions` through `MalfunctionCards` (§13.7 MD-8) and its `FlightLog` (the map's path, the battery / link curves, the event marks) | `StationSession.cs:52-60` |
+| DR-9 | ⭐⭐ **the drone keeps its OWN flight history (§9.6)**: its current segment `FlightLog`, and each full segment sealed into an immutable `FlightSegment` RECORD entity (the `AimedShot` pattern) — unlimited, full resolution, every event exact; the debrief, the cards and the curves read them — ⛔ not the recording | 🔒 user: *"maybe easier is to the drone to keep its flight history (or at least its interesting parts) similarly how marksmanship rifle device remembers their aiming history"* · ⛔ SUPERSEDED: "the recording's `PositionTrack`" — no debrief reads the recording today, and `PositionTrack` carries only the position |
+| DR-10 | ⭐ **the debrief** `DroneDebriefController` (kind `drone`): man → station → slot 0; reads the LIVE drone's `Malfunctions` + `MalfunctionReactions` through `MalfunctionCards` (§13.7 MD-8) and its flight history — the `FlightSegment` records + the current `FlightLog` (the map's path, the curves, the event marks) | `StationSession.cs:52-60` |
 | DR-11 | **route and waypoints = the existing zones in order** (`ReachArea`): the ROUTE chip, the waypoint marker, the corridor, the "past waypoint n" anchor | the review: no route concept existed |
 | DR-12 | ⭐ **"Repeat — same"**: the training flow passes the attempt's variant to the load (`LiveLoadIntent` gains it — today none, `TrainingFlow.cs:399`) and the attempt RECORDS it (`AttemptDraft` / `AttemptRecord` gain `Variant`); **Q-2** is enforced by the training PLAN (a qualification is offered only when his attempts met each kind it enables) | the load cannot see his history · ⛔ the old "episode salt by the course key" is dropped: drone training uses no courses |
 | DR-13 | hardware: the gamepad / joystick read (`IInputProvider` grows); a transmitter in USB-joystick mode is proved on real hardware (the Windows session) before it is claimed; the attempt records `Input` | no production pad read exists |
-| DR-14 | ⭐⭐ **the cluster**: `CE-2502` (station ↔ drone topics, `FlightContact`) + the malfunction topics + `dtAirframeCondition`; every topic ≥ 256 (254 / 255 retired) | §13.5, §13.10 · 🔒 user: brain and muscle separated must work |
+| DR-14 | ⭐⭐ **the cluster**: `CE-2502` (station ↔ drone topics, `FlightState.Airborne` on the wire — BUILT) + the malfunction topics + `dtAirframeCondition`; every topic ≥ 256 (254 / 255 retired) | §13.5, §13.10 · 🔒 user: brain and muscle separated must work |
 | DR-15 | replay: the simulation group is off — nothing re-fires; the registry, the reactions, `DroneLink` and the positions play back | `TogglableSimulationGroup.Enabled` |
 
 ### 9.3 Classes — the whole slice *(the malfunction boxes in detail: §13.3)*
@@ -207,11 +207,11 @@ classDiagram
   class MalfunctionVerb { <<NEW, CE-2503>> Malfunction · EndMalfunction }
   class MalfunctionCommands { <<NEW, CE-2503>> EditRequests }
   class Malfunctions { <<NEW, CE-2503>> on the drone }
-  class RemotePilotBehavior { <<EXISTING, grows>> DroneMalfunctions · DroneReactions · reads FlightContact }
+  class RemotePilotBehavior { <<EXISTING, grows>> DroneMalfunctions · DroneReactions · reads FlightState (replicated flag) }
   class RemoteControl { <<EXISTING, grows DT-0a>> + Stabilise · topic (CE-2502) }
   class ManualDrive { <<EXISTING, grows DT-0a>> + Flags }
   class AirframeCondition { <<NEW, MF-3>> brain → muscle }
-  class FlightContact { <<NEW, CE-2502>> muscle → every node }
+  class FlightState { <<EXISTING, CE-2502: its Airborne flag now travels, dtFlightState 259>> muscle → every node }
   class RotorcraftModel { <<EXISTING, grows>> ATTI · wind · AirframeCondition }
   class DroneLink { <<EXISTING, grows>> + GpsSats · Alerts · topic }
   class DroneStationHudGizmo { <<EXISTING, grows DT-3>> GPS line · banner priority · ROUTE chip · waypoint marker }
@@ -232,14 +232,14 @@ classDiagram
   RemotePilotBehavior --> ManualDrive
   RemotePilotBehavior --> AirframeCondition
   RemotePilotBehavior --> DroneLink
-  RemotePilotBehavior ..> FlightContact
+  RemotePilotBehavior ..> FlightState
   RotorcraftModel ..> ManualDrive
   RotorcraftModel ..> AirframeCondition
-  RotorcraftModel --> FlightContact : reports
+  RotorcraftModel --> FlightState : writes (muscle)
   DroneStationHudGizmo ..> DroneLink
   MalfunctionReaction ..> Malfunctions
   LinkLosses ..> DroneLink
-  LandingAccuracy ..> FlightContact
+  LandingAccuracy ..> FlightState
   DroneDebriefController ..> MalfunctionCards
   TrainingFlow --> AttemptRecord
   TrainingFlow ..> ScenarioVariants : $variant on the load
@@ -270,8 +270,8 @@ graph TD
   STATION -->|dtRemoteControl| PILOT
   PILOT -->|dtDroneLink| STATION
   PILOT -->|dtManualDrive · dtAirframeCondition| ROT
-  ROT -->|dtFlightContact| PILOT
-  ROT -->|dtFlightContact| BATT
+  ROT -->|dtFlightState| PILOT
+  ROT -->|dtFlightState| BATT
   PILOT -->|dtMalfunctions · dtMalfunctionReactions| MEAS
   MEAS --> DEB
   FLOW --> LOAD
@@ -290,7 +290,7 @@ CLUSTER tier · `dv-drone-*` stay green · the design folded to the as-built. �
 | item | slice | builds | feature scenarios — what each proves (expect rows in the tracker row) | needs |
 |---|---|---|---|---|
 | `CE-2508` | DT-0a | ATTI + wind + `AirframeCondition` applied | `dt-pos-wind` POS holds · `dt-atti-wind` ATTI drifts | — |
-| `CE-2502` | DT-0b | the station ↔ drone topics · `FlightContact` · ordinal ≥ 256 | `dt-two-brains` station and drone on two brain nodes: LAND acknowledged, Grounded, the battery stops | — |
+| `CE-2502` | DT-0b | the station ↔ drone topics · `FlightState.Airborne` on the wire · ordinal ≥ 256 | `dv-drone-fly` on the brain / muscle split (LAND ⇒ LANDED, the battery drains) + the three-node rail · ⛔ `dt-two-brains` dropped (user: "two brains is not required") | — |
 | `CE-2503`…`CE-2507` | MF-1 / MF-2 / MF-5 | the generic malfunctions | malfunctions §8b | — |
 | `CE-2511` | DT-1 | `Pick` + `$between` (Apply, Uses, VariantForms, PresetInPlace — one draw) · the drone's fault-trigger authoring | `dt-variant-pick` exactly 2 of 4 fault triggers fire · `dt-variant-zero` variant 0 = the first 2 at their lower bounds · `dt-variant-only-faults` a scenario whose ONLY variant content is the faults is prepared and draws | 2503 |
 | `CE-2509` | MF-3 | the drone kinds | `dt-mf-*` (§13.8) | 2505, 2508, 2502 |
@@ -298,46 +298,69 @@ CLUSTER tier · `dv-drone-*` stay green · the design folded to the as-built. �
 | `CE-2512` | DT-2 | `LinkLosses`, `LandingAccuracy`, inputs `OffRouteMetres` / `BatteryLeft` + the indicator rows | `dt-link-losses-natural` one natural loss + one injected ⇒ `LinkLosses` 1 · `dt-landing-accuracy` lands 3 m from the pad ⇒ the measure reads 3 ± 0.5 · `dt-battery-margin-na` a fast drain ⇒ battery margin n/a, not failed | 2502, 2509 |
 | `CE-2513` | DT-3 | the OSD: ROUTE chip, waypoint marker; ✅ the indicator bars ALREADY draw over the station's view (§9.1, measured) — a frame rail proves they do not cover the OSD's left column, and D1 is updated to the built top-left placement | `dt-osd-route` OFF ROUTE shows outside the corridor (`hud` text) · `dt-osd-bars` the bars show for the man flying through the station (`hud` element) | 2512 |
 | `CE-2514` | DT-4 | the pad / joystick read, Mode 1 / 2, calibration, the keyboard map, `Input` on the attempt | `dt-controls-keyboard` a keyboard run records `Input keyboard` and is not offered an ATTI qualification · ⚠ a real transmitter is proved by hand on the Windows session, not by a scenario | — |
-| `CE-2515` | DT-5 | the area (levels 0–2), `FlightLog` (§9.6) + `dtFlightLog`, `DroneDebriefController`, the variant on the load + the attempt, Q-2 in the plan, the six training / qualification scenarios | `dt-debrief` the debrief opens as `drone` with one card per malfunction (`training` cue paths) · `dt-repeat-same` "Repeat — same" loads the recorded variant (the same triggers fire at the same delays) · `tr-drone-basic` / `-route` / `-emergency` × training / qualification | 2510, 2512, 2513 |
+| `CE-2515` | DT-5 | the area (levels 0–2), the flight history (§9.6: `FlightLog` + `FlightSegment` records, `dtFlightSegment`), `DroneDebriefController`, the variant on the load + the attempt, Q-2 in the plan, the six training / qualification scenarios | `dt-debrief` the debrief opens as `drone` with one card per malfunction (`training` cue paths) · `dt-repeat-same` "Repeat — same" loads the recorded variant (the same triggers fire at the same delays) · `tr-drone-basic` / `-route` / `-emergency` × training / qualification | 2510, 2512, 2513 |
 
 `TargetInView` moves to slice 2 with observation (the camera's frustum against the target).
 
-### 9.6 `FlightLog` — the drone remembers its own flight *(🔒 user, `2026-12-04`; the `AimHistory` pattern)*
+### 9.6 The flight history — the drone's current SEGMENT plus sealed SEGMENT RECORDS *(round 12, 🔒 user: "special flight history entities storing the buffer for segments of flight trajectory, new added when current segment buffer is full … allows unlimited trajectory")*
 
 ```mermaid
 classDiagram
-  class AimHistory { <<EXISTING precedent>> the rifle's own ring · 8 × 7/s · recorded · NoScenario }
-  class FlightLog { <<NEW unmanaged, on the drone, recorded, NoScenario, brain group, ~2.6 KB>> double Origin · byte Count · byte Stride · ushort Reserved · float LastT · float LastX · float LastY · FlightPointArray Points }
-  class FlightPointArray { <<InlineArray 128>> FlightPoint }
+  class AimHistory { <<EXISTING precedent>> the rifle's own ring · recorded · NoScenario }
+  class AimedShot { <<EXISTING precedent>> a record ENTITY created with its final value · published once, keyed node + seq }
+  class FlightLog { <<NEW unmanaged, on the drone, recorded, NoScenario, ~1.3 KB>> double Origin · ushort Segment · byte Count · byte Sealed · float LastT · float LastX · float LastY · FlightPointArray Points }
+  class FlightSegment { <<NEW record ENTITY, unmanaged, recorded, NoScenario, ~1.3 KB>> int DroneNetId · ushort Index · byte Count · int OriginNode · int RecordSeq · double Origin · FlightPointArray Points }
+  class FlightPointArray { <<InlineArray 64>> FlightPoint }
   class FlightPoint { <<20 B>> float T · float X · float Y · float Alt · byte Battery · byte Link · byte Phase · byte Events }
-  class RemotePilotBehavior { <<EXISTING, grows>> FlightLogs.Step(ref log, …) — its own entity }
-  class DroneDebriefController { <<DT-5>> the map's path · battery / link curves · event marks }
-  class MalfunctionCards { <<MF-4>> the moment on the path }
+  class RemotePilotBehavior { <<EXISTING, grows>> FlightLogs.Step — its own entity }
+  class FlightSegmentSeal { <<NEW IPhaseFollowUp, serial>> creates the FlightSegment WITH its final value }
+  class DroneDebriefController { <<DT-5>> segments by Index + the current log }
   FlightLog *-- FlightPointArray
-  FlightPointArray "1" *-- "128" FlightPoint
+  FlightSegment *-- FlightPointArray
   RemotePilotBehavior --> FlightLog : the one writer
+  RemotePilotBehavior ..> FlightSegmentSeal : BatchContext.Later when full
+  FlightSegmentSeal ..> FlightLog : reads (serial)
+  FlightSegmentSeal --> FlightSegment : creates, never changes
+  DroneDebriefController ..> FlightSegment
   DroneDebriefController ..> FlightLog
-  MalfunctionCards ..> FlightLog
-  AimHistory .. FlightLog : the same pattern
+  AimedShot .. FlightSegment : the same record pattern
 ```
-*What the picture shows that prose hid: one flat 2.6 KB value on the drone holds the WHOLE flight — the debrief needs no recording reader and no flight-log
-entities; the rifle keeps one second of aim the same way.*
+*What the picture shows that prose hid: the drone writes only its own small CURRENT segment; a full one becomes an immutable record entity — so the trajectory is
+unlimited, at full resolution, and each sealed segment is recorded and sent exactly once.*
 
-| ⭐ the rule | why |
+```mermaid
+sequenceDiagram
+  participant P as the drone's pilot tick (parallel, own entity)
+  participant F as FlightSegmentSeal (serial follow-up, same frame)
+  participant W as dtFlightSegment (keyed, once)
+  P->>P: append a point — the 64th, a TOUCHDOWN, or the exercise leaving Running ⇒ Sealed = 1 · BatchContext.Later(seal, drone)
+  F->>F: read the drone's FlightLog (the phase is over) ⇒ CreateEntity + AddComponent(FlightSegment WITH its value: Index, points, DroneNetId)
+  F-->>W: published ONCE (node + seq), a copy built from the wire is never re-sent
+  P->>P: next tick: Sealed ⇒ clear, Segment + 1, Sealed = 0 — then append as usual
+```
+
+| ⭐ the rule | why · basis |
 |---|---|
-| **a point** = time since `Origin` (the take-off), position (x, y, altitude above the ground), battery %, link % (255 = lost), the pilot phase, an EVENT bit set (take-off · touchdown · link lost · link back · malfunction started · malfunction ended · GPS lost · GPS back) | everything D3's map and curves draw |
-| **when a point is written** | ⭐ at every EVENT (exact time) · else every `2 s × Stride`, or after 20 m × `Stride` of travel |
-| **full ⇒ COMPACT, never overwrite**: keep every point that carries an event, drop every other plain point, double `Stride` | ⭐ the WHOLE flight always fits — 128 points ≈ 4 min at 2 s, 8.5 min at 4 s, 17 min at 8 s; events stay exact (a ring would forget the take-off) |
-| written by the pilot's OWN tick on the brain (`FlightLogs.Step`, static, 0 B) — reads only the drone: its pose (replicated from the muscle), `FlightContact`, `DroneBattery`, `DroneLink`, `Malfunctions` | the parallel rule; marksmanship §26 (training data is made on the brain) |
-| `NoScenario`, RECORDED (as `AimHistory` — a `NoReplay` component fails the review's return) | a replay and the debrief of a replay show the same flight |
-| changes at most every 2 s ⇒ a 2.6 KB chunk copy per change | cheap for the recorder; unmanaged ⇒ no GC in replay or seek |
-| ⭐ `dtFlightLog` (≥ 256, brain group, on change, the egress reuses its buffer — 0 B per publish) | the debrief may run on another node (the `dtAimedShotRecord` precedent, marksmanship §26 D-6) |
-| a new take-off after a landing continues the same log (the take-off is an event) | one run, one log; a flight longer than ~17 min still fits, coarser |
+| a point: time since `Origin` (the take-off), x, y, altitude above ground, battery %, link % (255 lost), the phase, an EVENT bit set (take-off · touchdown · link lost / back · malfunction started / ended · GPS lost / back) | everything D3's map and curves draw |
+| a point at every EVENT (exact), else every 2 s or after 20 m — ⭐ one fixed resolution, NO compaction | unlimited by segments, so nothing has to be thinned |
+| ⭐⭐ the drone writes ONLY its own `FlightLog`; the SEAL is a serial follow-up (`BatchContext.Later`, `ParallelEntities.cs:204` — a code and the entity, no payload ⇒ 0 B) that creates the record WITH its final value | the parallel rule (no cross-entity write, no add-then-write); 📌 `AimedShotSystem.cs:99-100` |
+| the drone clears its buffer on the tick AFTER the seal (`Sealed` flag) | the follow-up plays at the end of the same phase, so the next tick always finds it done — deterministic, no handshake |
+| a sealed `FlightSegment` NEVER changes | recorded once; no repeated chunk copies; the current log is ~1.3 KB and changes at most every 2 s |
+| ⭐ `dtFlightSegment` — keyed (origin node + seq), published ONCE when created; ⭐ the current `FlightLog` has NO topic: it is also SEALED at every TOUCHDOWN and when the exercise leaves Running, so a debrief (which opens after the landing) reads only sealed segments | ⭐ fits coordinator's reservation 256 … 263 exactly (`AllDescriptors.cs:272`, made before §9.6 existed — it counted seven topics + one spare); one topic fewer, no live partial segment on the wire | 📌 `dtAimedShotRecord` 251 (`MarksmanshipTranslators.cs:19`): publish once, references as network ids, a wire copy never re-sent |
+| the records live for the run, like the shot records | ⛔ no cleanup system for shot records was found — the same lifetime: the scenario's |
+| the debrief / cards read the drone's sealed segments by `DroneNetId`, ordered by `Index` (a same-node live view may add the current log); the path is built ONCE at `Begin` and on a count change | 0 B per steady frame in `Draw` |
+| a flight of 10 min at 2 s ≈ 300 points ⇒ 4 sealed segments + the current one | cheap; an hour is ~29 records |
 
-⭐ SUCCESS (in `CE-2515`): ① a 10-minute flight fits whole, every event exact to its frame; ② compaction never drops an event point; ③ the map's path from the log
-matches the recorded positions within the stride's spacing; ④ 0 B per steady frame; ⑤ the log reaches the debrief's node on a split. Scenario `dt-flight-log`
-(a 10-minute route with a link loss: expect `FlightLog.Count <= 128`, an event point with the link-lost bit at the malfunction's start ± one frame, and the
-first point carrying the take-off bit).
+| ⭐ rejected — one line each | |
+|---|---|
+| one bounded log with compaction (round 11) | caps the resolution of a long flight and rewrites a 2.6 KB value on every compaction |
+| the recording's `PositionTrack` | position only; no debrief reads the recording today |
+| the pilot creating the segment entity itself | a structural change from the parallel phase — ⛔ the per-entity rule; the follow-up IS the sanctioned door |
+
+⭐ SUCCESS (in `CE-2515`): ① a 30-minute flight is kept whole at full resolution (segments + current); ② every event point is exact to its frame; ③ a sealed
+segment never changes and is sent once; ④ 0 B per steady frame (the seal allocates nothing either); ⑤ the sealed segments (a touchdown and the exercise's end seal the partial one) reach the debrief's node
+on a split, in order; ⑥ replay restores the same records. Scenario `dt-flight-log` (a long route with a link loss: expect `FlightSegment` records ≥ 2 for the
+drone, contiguous `Index` 0…n, an event point with the link-lost bit at the malfunction's start ± one frame, the first point carrying the take-off bit).
 
 ## 10. How a malfunction is injected into the device logic — end to end *(🔒 user, `2026-12-04`: "focus on the technical side of how the malfunctions will be injected into the device logic. And explain how it will work.")*
 
@@ -541,7 +564,7 @@ graph TD
   MD -->|dtManualDrive — exists| ROT
   PILOT --> AC["AirframeCondition"]
   AC -->|dtAirframeCondition — NEW| ROT
-  ROT -->|dtFlightContact — NEW: airborne, touchdown| PILOT
+  ROT -->|dtFlightState — NEW: the Airborne flag| PILOT
   REG -->|dtMalfunctions · dtMalfunctionReactions| MEAS
 ```
 *What the picture shows that prose hid: today only the `ManualDrive` arrow exists. The station ↔ drone pair needs THREE new topics before any malfunction can
@@ -588,7 +611,7 @@ sequenceDiagram
 
 | slice | builds | rails | feature scenarios — expect rows |
 |---|---|---|---|
-| **DT-0** *(cross-lane: motion + cluster)* | ATTI (`ManualDrive.Flags`, `RemoteControl.Stabilise`) · wind in `RotorcraftModel` · ⭐ topics `dtRemoteControl`, `dtDroneLink`, `dtDroneBattery` | POS holds within 1 m in 6 m/s; ATTI drifts; ⭐ a split-node rail: station on brain A, drone on brain B, motion on muscle ⇒ takeoff, LAND acknowledged, the OSD reads the link; 0 B per steady frame | `dt-atti-wind` · `dt-pos-wind` · ⭐ `dt-two-brains` (the station flies a drone owned by another brain node — the cluster tier) |
+| **DT-0** *(cross-lane: motion + cluster)* | ATTI (`ManualDrive.Flags`, `RemoteControl.Stabilise`) · wind in `RotorcraftModel` · ⭐ topics `dtRemoteControl`, `dtDroneLink`, `dtDroneBattery` | POS holds within 1 m in 6 m/s; ATTI drifts; ⭐ a split-node rail: station on brain A, drone on brain B, motion on muscle ⇒ takeoff, LAND acknowledged, the OSD reads the link; 0 B per steady frame | `dt-atti-wind` · `dt-pos-wind` · ⛔ `dt-two-brains` dropped (user) — `dv-drone-fly` on the brain / muscle split instead |
 | **MF-3** | `DroneMalfunctions` (link fault into `RemoteLinks.Of`, GPS lost ⇒ ATTI + refusals + telemetry, `Alerts`) · fast drain · motor failure + gust in `RotorcraftModel` · the OSD (banner priority, GPS line) · the drone's `Gen.Malfunctions` record | each kind changes ONLY its writer's output; a malfunction does not reach the station except through `DroneLink`; frame rails under `xvfb-run -a` | `dt-mf-link-loss`: `{"on": "field", "who": "Quad-1", "path": "DroneLink.Phase", "op": "==", "value": "FailsafeHover", "after": "linkloss"}` · `dt-mf-gps-loss`: `{"never": {"on": "field", "who": "Quad-1", "path": "DroneLink.Phase", "op": "==", "value": "FailsafeReturn"}, "after": "gpsloss"}` + `{"on": "field", "who": "Quad-1", "path": "DroneLink.GpsSats", "op": "==", "value": 0, "after": "gpsloss"}` · `dt-mf-motor`: `{"on": "field", "who": "Quad-1", "path": "FlightState.Airborne", "op": "==", "value": 0, "before": "motor+40"}` · `dt-mf-drain` / `dt-mf-gust` — battery < 50 % at 60 s / displaced > 3 m during the gust |
 | **MF-4** | `MalfunctionReactions` (+ topic) · `DroneReactions.Judge` · `MalfunctionReaction` measure (subject the man) + its indicator row in the drone evaluation macro · `MalfunctionCards` | each §13.4 rule met and missed; a Repaired row is not met; the measure's subject is the man and reaches his drone; the read check on (`HROT_READ_CHECK=1`) | `dt-reaction-met` / `dt-reaction-missed` (a `ScriptedStation` presses LAND at 20 s / never): `{"on": "field", "who": "Quad-1", "path": "MalfunctionReactions.Rows.*.Met", "op": "==", "value": 1}` · `{"on": "field", "who": "*Malfunction reaction", "path": "ObjectiveStatus.Value", "op": "==", "value": 1, "atEnd": true}` (missed: `0`) |
 
@@ -608,11 +631,20 @@ step. ⭐ Every one also runs in the nightly CLUSTER tier.
 
 ⭐ **Tracked (`2026-12-04`):** DT-0a `CE-2508` · DT-0b `CE-2502` · MF-3 `CE-2509` · MF-4 `CE-2510` (the generic MF-1/2/5: `CE-2503`…`CE-2507`, malfunctions §8d). ⭐ DT-1…DT-5 reconciled in §9 round 10 and tracked: DT-1 `CE-2511` · DT-2 `CE-2512` · DT-3 `CE-2513` · DT-4 `CE-2514` · DT-5 `CE-2515`.
 
+⭐⭐ **AS BUILT, CE-2502 (`2026-12-04`) — `FlightContact` is SUPERSEDED: `FlightState.Airborne` itself travels (`dtFlightState` 259).** 📐 Measured while building: the
+never-sent `FlightState.Airborne` is read OFF the muscle not only by the drone's pilot and battery but by `ThreatEvaluationSystem.cs:151` (brain perception),
+`DroneReconBehavior.cs:86`, `EntityBodyLayer3D.cs:1528`, `SoundSources.cs:342` and `Hrot.Look/Airborne.cs` — every aircraft's flag was stale off the muscle. ⭐ Replicating
+the FLAG (only the flag; the copy keeps its other fields — `EntityFlightStateIngressTranslator`) makes every existing reader right on every node BY CONSTRUCTION, with no
+reader changed and no new component. Touchdown time and place are what the pilot / measures observe at the flag's change. The other three topics as designed: `dtRemoteControl`
+256, `dtDroneLink` 257, `dtDroneBattery` 258 (`EntityDroneTranslators.cs`, rail `EntityDroneTranslatorTests`). ⚠ `FlightState.VerticalSpeed` stays muscle-only — no
+off-muscle reader needs it today (`SoundSources.cs:644` reads the copy's: a known, harmless staleness).
+
 ### 13.9 Dependencies
 
 | | |
 |---|---|
 | MF-3 needs | MF-1 (the registry, requests, `dtMalfunctions`) · ⭐ DT-0 (ATTI, wind, the three topics) |
-| ⚠ descriptor ordinals | measured after merging backend `2c6715fc5b`: `dtCourseDefinition 254` / `dtCourseProgress 255` are the last used (⭐ since RETIRED, never reused — §13.10) ⇒ the topics here (`dtRemoteControl`, `dtDroneLink`, `dtDroneBattery`, `dtMalfunctions`, `dtMalfunctionReactions`) are the FIRST past 255. `EDescriptorType` is an `int` and the translators carry a `long` ordinal; grep found no 256 cap — ⭐ DT-0's first rail pins one ordinal ≥ 256 end to end (egress → ingress on a split) before the rest are added, and the numbers are re-measured free on every lane at build time (the ordinals comment's own rule) |
+| ⭐ descriptor ordinals — ALLOCATED in coordinator's reservation 256 … 263 (`AllDescriptors.cs:272`) | 256 `dtRemoteControl` · 257 `dtDroneLink` · 258 `dtDroneBattery` · 259 `dtFlightState` (CE-2502, BUILT) · 260 `dtMalfunctions` (CE-2505) · 261 `dtAirframeCondition` (CE-2509) · 262 `dtMalfunctionReactions` (CE-2510) · 263 `dtFlightSegment` (CE-2515) — eight, no spare; re-measured free at build time |
+| ⚠ descriptor ordinals (history) | measured after merging backend `2c6715fc5b`: `dtCourseDefinition 254` / `dtCourseProgress 255` are the last used (⭐ since RETIRED, never reused — §13.10) ⇒ the topics here (`dtRemoteControl`, `dtDroneLink`, `dtDroneBattery`, `dtMalfunctions`, `dtMalfunctionReactions`) are the FIRST past 255. `EDescriptorType` is an `int` and the translators carry a `long` ordinal; grep found no 256 cap — ⭐ DT-0's first rail pins one ordinal ≥ 256 end to end (egress → ingress on a split) before the rest are added, and the numbers are re-measured free on every lane at build time (the ordinals comment's own rule) |
 | MF-4 needs | MF-3 · `DebriefParts` starts here (T-53) |
 | DT-5 (the drone debrief) needs | MF-4's `MalfunctionCards` · the flight map's track source (⏳ `PositionTrack` lives in the replay browser; whether the training station reaches it is measured in DT-5) |
