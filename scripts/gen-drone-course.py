@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """⭐ CE-2520 / CE-2521 (docs/designs/training/DESIGN_Drone_Operator_Training.md §9.2c) — the DRONE COURSE: a course macro, the per-trainee KIT macro
 (drone, landing pad, route, the link rule, the measures, the indicators) and its feature scenarios. Mode B: the course brings everything; the host
-scenario only has a site, a spawn point and a role whose man carries his ground station (Infantry_DroneOperator 216).
+scenario only has a site, a spawn point and a role; the trainee checks in WITH his ground station (a replica, here the virtual DS-V01).
 
     python3 scripts/gen-drone-course.py
 """
@@ -12,7 +12,8 @@ REPO = os.path.join(os.path.dirname(__file__), "..")
 DOC = "docs/designs/training/DESIGN_Drone_Operator_Training.md §9.2c"
 
 OBJECTIVE, TRIGGER, ROUTE, AREA, ROLE, SPAWN = 8860, 8861, 8802, 8803, 8815, 8814
-RECON, STATION_TYPE, OPERATOR = 407, "Drone station", 216
+RECON, STATION_TYPE, SOLDIER = 407, "Drone station", 2002
+STATION = "trainee:ci/device:1"   # his ground station: made with him at check-in from the replica DS-V01 (ReplicaOf)
 NORTH = [0, 0, 0.707107, 0.707107]   # facing +y
 
 
@@ -121,7 +122,7 @@ def host(block, name, what, judge, site_xy, site_heading_quat=(0, 0, 0, 1)):
         },
         "entities": {
             g(block, 1): {"TkbIdentity": {"TkbType": ROLE}, "EntityInfo": {"Name": "Role Trainee", "ForceId": "Friend"},
-                          "DeployRole": {"Side": "Friend", "PersonTkbType": OPERATOR, "Name": "Trainee", "MaxCount": 1}},
+                          "DeployRole": {"Side": "Friend", "PersonTkbType": SOLDIER, "Name": "Trainee", "MaxCount": 1}},
             g(block, 2): {"TkbIdentity": {"TkbType": SPAWN}, "EntityInfo": {"Name": "Start", "ForceId": "Friend"}, "RefKey": {"Value": "Start"},
                           "SimTransform": {"Position": [sx - 8, sy - 8, 0], "Rotation": [0, 0, 0, 1]},
                           "SpawnArea": {"Side": "Friend", "FacingDeg": 0, "Mode": "Point", "Site": "@Lane1"}},
@@ -140,11 +141,11 @@ def press(name, at, button):
 
 
 ANCHORS = {
-    "is linked to his drone": {"on": "field", "who": "Drone station", "path": "ControlledEntities.Entity0.Ref.NetworkId", "op": ">", "value": 0},
-    "is operated": {"on": "field", "who": "Drone station", "path": "PossessedBy.Mode", "op": "==", "value": "Operated"},
-    "is linked": {"on": "field", "who": "Drone station", "memory": "DroneStationState", "field": "Mode", "op": "==", "value": "Linked"},
-    "is armed": {"on": "field", "who": "Drone station", "memory": "DroneStationState", "field": "Mode", "op": "==", "value": "Armed"},
-    "is hovering": {"on": "field", "who": "Drone station", "memory": "DroneStationState", "field": "Mode", "op": "==", "value": "Hover"},
+    "is linked to his drone": {"on": "field", "who": STATION, "path": "ControlledEntities.Entity0.Ref.NetworkId", "op": ">", "value": 0},
+    "is operated": {"on": "field", "who": STATION, "path": "PossessedBy.Mode", "op": "==", "value": "Operated"},
+    "is linked": {"on": "field", "who": STATION, "memory": "DroneStationState", "field": "Mode", "op": "==", "value": "Linked"},
+    "is armed": {"on": "field", "who": STATION, "memory": "DroneStationState", "field": "Mode", "op": "==", "value": "Armed"},
+    "is hovering": {"on": "field", "who": STATION, "memory": "DroneStationState", "field": "Mode", "op": "==", "value": "Hover"},
 }
 
 
@@ -152,12 +153,12 @@ def flight_checks(extra_expect=None, extra_do=None, run_for=150):
     return {
         "$doc": DOC + " — runs LIVE (a check-in and an episode need an OperatingLive cluster); a live run records no golden.",
         "runFor": run_for, "live": True, "sampleEvery": 0.05,
-        "later": ["Drone station", "Drone", "Link his station", "Route adherence", "Landing accuracy"],   # the check-in and the course make them during the run
+        "later": ["Drone", "Link his station", "Route adherence", "Landing accuracy"],   # the check-in and the course make them during the run
         "do": [
             {"name": "bound", "at": 0.5, "training": {"station": {"n": 1, "id": "desk-01"}}},
-            {"name": "ci", "at": 1, "training": {"checkIn": {"station": "desk-01", "trainee": {"militaryId": "DEV-001"}, "replicas": []}}},
+            {"name": "ci", "at": 1, "training": {"checkIn": {"station": "desk-01", "trainee": {"militaryId": "DEV-001"}, "replicas": ["DS-V01"]}}},
             {"name": "course", "at": 5, "episode": {"start": {"name": "c1", "course": "training/drone/basic-route-course", "at": "@Lane1"}}},
-            {"name": "viewed", "at": "is linked to his drone+0.5", "view": {"station": 1, "source": "Drone station"}},
+            {"name": "viewed", "at": "is linked to his drone+0.5", "view": {"station": 1, "source": STATION_TYPE}},
             press("powered", "viewed+0.5", "POWER"),
             press("armed", "is linked+0.25", "ARM"),
             press("takeoff", "is armed+0.25", "TAKEOFF"),
@@ -168,8 +169,11 @@ def flight_checks(extra_expect=None, extra_do=None, run_for=150):
             *(extra_do or []),
         ],
         "expect": [
+            {"name": "the check-in is open (diagnostic)", "on": "training", "path": "checkIn(ci).state", "op": "!=", "value": "Refused", "after": "ci", "atEnd": True},
+            {"name": "the flow runs him", "on": "training", "path": "flow(1).state", "op": "==", "value": "running", "after": "ci", "before": "course"},
+            {"name": "his station is made with him from DS-V01", "on": "field", "who": STATION, "path": "ReplicaOf.ReplicaId", "op": "==", "value": "DS-V01", "after": "ci", "before": "course"},
             {"name": "DEV-001 is accepted", "on": "training", "path": "refusal(ci).code", "op": "==", "value": None, "after": "ci", "atEnd": True},
-            {"name": "the course inserts his kit: the link is up within 3 s", "on": "field", "who": "Drone station", "path": "ControlledEntities.Entity0.Ref.NetworkId",
+            {"name": "the course inserts his kit: the link is up within 3 s", "on": "field", "who": STATION, "path": "ControlledEntities.Entity0.Ref.NetworkId",
              "op": ">", "value": 0, "after": "course", "before": "course+3"},
             {"name": "the link rule fired once", "on": "field", "who": "*Link his station", "path": "ObjectiveStatus.FireCount", "op": "==", "value": 1, "atEnd": True},
             {"name": "the link rule never failed", "never": {"on": "field", "who": "*Link his station", "path": "ObjectiveStatus.State", "op": "==", "value": "Failed"}},
@@ -192,8 +196,7 @@ def write(name, scen, checks):
 
 
 write("dt-course-kit", host(3, "dt-course-kit",
-      "The drone course, mode B (CE-2520, " + DOC + "): the host has only a site '@Lane1', a spawn point and the role 'Trainee' whose man (a Drone operator) "
-      "carries his ground station. DEV-001 checks in at desk-01; at 5 s the course training/drone/basic-route-course starts at '@Lane1' and inserts HIS kit "
+      "The drone course, mode B (CE-2520, " + DOC + "): the host has only a site '@Lane1', a spawn point and the role 'Trainee' who checks in with his ground station (the virtual replica DS-V01). DEV-001 checks in at desk-01; at 5 s the course training/drone/basic-route-course starts at '@Lane1' and inserts HIS kit "
       "there: a drone on a landing pad, a route 60 m north then 40 m east, the link rule and the measures. The link rule makes his carried station control "
       "the kit's drone; he powers, arms and takes off, flies north then east along the route, and lands.",
       "(1) the check-in is accepted; (2) his station controls a drone within 3 s of the course start (the link rule, nothing from the host); (3) the rule "

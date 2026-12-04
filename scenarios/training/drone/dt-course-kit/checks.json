@@ -4,7 +4,6 @@
   "live": true,
   "sampleEvery": 0.05,
   "later": [
-    "Drone station",
     "Drone",
     "Link his station",
     "Route adherence",
@@ -30,7 +29,9 @@
           "trainee": {
             "militaryId": "DEV-001"
           },
-          "replicas": []
+          "replicas": [
+            "DS-V01"
+          ]
         }
       }
     },
@@ -110,6 +111,34 @@
   ],
   "expect": [
     {
+      "name": "the check-in is open (diagnostic)",
+      "on": "training",
+      "path": "checkIn(ci).state",
+      "op": "!=",
+      "value": "Refused",
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "the flow runs him",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "running",
+      "after": "ci",
+      "before": "course"
+    },
+    {
+      "name": "his station is made with him from DS-V01",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "ReplicaOf.ReplicaId",
+      "op": "==",
+      "value": "DS-V01",
+      "after": "ci",
+      "before": "course"
+    },
+    {
       "name": "DEV-001 is accepted",
       "on": "training",
       "path": "refusal(ci).code",
@@ -121,7 +150,7 @@
     {
       "name": "the course inserts his kit: the link is up within 3 s",
       "on": "field",
-      "who": "Drone station",
+      "who": "trainee:ci/device:1",
       "path": "ControlledEntities.Entity0.Ref.NetworkId",
       "op": ">",
       "value": 0,
@@ -187,21 +216,21 @@
   "anchors": {
     "is linked to his drone": {
       "on": "field",
-      "who": "Drone station",
+      "who": "trainee:ci/device:1",
       "path": "ControlledEntities.Entity0.Ref.NetworkId",
       "op": ">",
       "value": 0
     },
     "is operated": {
       "on": "field",
-      "who": "Drone station",
+      "who": "trainee:ci/device:1",
       "path": "PossessedBy.Mode",
       "op": "==",
       "value": "Operated"
     },
     "is linked": {
       "on": "field",
-      "who": "Drone station",
+      "who": "trainee:ci/device:1",
       "memory": "DroneStationState",
       "field": "Mode",
       "op": "==",
@@ -209,7 +238,7 @@
     },
     "is armed": {
       "on": "field",
-      "who": "Drone station",
+      "who": "trainee:ci/device:1",
       "memory": "DroneStationState",
       "field": "Mode",
       "op": "==",
@@ -217,7 +246,7 @@
     },
     "is hovering": {
       "on": "field",
-      "who": "Drone station",
+      "who": "trainee:ci/device:1",
       "memory": "DroneStationState",
       "field": "Mode",
       "op": "==",

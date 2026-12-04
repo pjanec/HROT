@@ -18,7 +18,8 @@
         "B-V02",
         "B-V03",
         "R-V01",
-        "R-V02"
+        "R-V02",
+        "DS-V01"
       ],
       "checkIn": {
         "screen": true,

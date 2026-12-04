@@ -145,6 +145,21 @@
       "maintenance": null,
       "version": 1,
       "params": null
+    },
+    {
+      "id": "DS-V01",
+      "name": "Drone ground station (virtual)",
+      "kind": "droneStation",
+      "deviceType": 642,
+      "active": true,
+      "tracker": null,
+      "calibration": null,
+      "driver": {
+        "type": "virtual"
+      },
+      "maintenance": null,
+      "version": 1,
+      "params": null
     }
   ]
 }
