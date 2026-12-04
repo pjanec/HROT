@@ -334,12 +334,34 @@ namespace Hrot.Editor.Director
                 own.Adapter.Handles(bound, run ? own.Traverse : 0f, run ? own.Elevation : 0f, dt);
                 own.Adapter.Encoder.Flush(w, station, _sources.AsSpan(0, n));   // the adapter's own Replica-source encoder, flushed as the station flushes its own
             }
+            if (dt > 0f) _liveDt = dt;
             if (!bound.IsNull)
-                for (int k = 0; k < DeviceAxes.Count; k++) if ((_axesSet & (1 << k)) != 0) _encoder.SetAxis(bound, k, _axes[k]);
+            {
+                float scale = HoldScale(rel, _axesUntil, _liveDt);   // ⭐ CE-3539 — the hold's last frame sends only what is left of its `for`
+                for (int k = 0; k < DeviceAxes.Count; k++) if ((_axesSet & (1 << k)) != 0) _encoder.SetAxis(bound, k, _axes[k] * scale);
+            }
             _encoder.Flush(w, station, _sources.AsSpan(0, n));
         }
 
         // ── helpers ──────────────────────────────────────────────────────────────────────────────
+
+        private float _liveDt;   // ⭐ CE-3539 — the last LIVE frame's sim dt: the estimate of the frame a stick value set now is integrated over
+
+        /// <summary>
+        /// ⭐ CE-3539 (docs/DESIGN_Scenario_Regression.md §11.6) — an axis held `for` T seconds is integrated by the device over EXACTLY T of sim time, at any frame rate. A value set on a frame
+        /// is integrated over the NEXT frame's dt, so a hold that ends inside the coming frame sends only the part of it that is left: the fraction (until − rel) / dt (the last live dt as
+        /// the estimate). 📐 Measured: the split's windowed brain runs ~18 Hz (dt 50–70 ms), so whole frames made a 0.4 s slew away + 0.4 s slew back leave ±0.002 rad (1.2 m at 600 m —
+        /// `dv-rws-point` missed its truck), where 60 Hz frames cancel exactly. A fraction above 0.999 is a whole frame (float noise on a hold that is a whole number of frames — the editor's
+        /// 1/60 s holds are unchanged); 1 when there is no estimate yet or the hold has no end. One rule for the scripted station and the replica feeds.
+        /// </summary>
+        internal static float HoldScale(double rel, double until, float dt)
+        {
+            if (double.IsInfinity(until) || dt <= 0f) return 1f;
+            double left = until - rel;
+            if (left >= dt) return 1f;
+            float f = (float)Math.Clamp(left / dt, 0d, 1d);
+            return f > 0.999f ? 1f : f;
+        }
 
         private int Sources(EntityRepository w, out StationId station)
         {
