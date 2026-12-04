@@ -2264,6 +2264,50 @@ namespace Hrot.NED.Descriptors
         public uint AckSeq;
     }
 
+    /// <summary>⭐ CE-2505 (DESIGN_Malfunctions.md §3a, §3c) — one malfunction row of <see cref="EntityMalfunctions"/>, field for field the registry's 48-byte row (the kind is its
+    /// name's hash; the enums as bytes).</summary>
+    [DdsStruct]
+    public partial struct DdsMalfunctionRow
+    {
+        public int Kind;
+        public uint RequestSeq;
+        public ushort RowId;
+        public byte State;
+        public byte EndedBy;
+        public byte Source;
+        public byte Expected;
+        public byte Mistakes;
+        public byte Reserved;
+        public float Severity;
+        public float WithinSeconds;
+        public double StartedAt;
+        public double EndsAt;
+        public double EndedAt;
+    }
+
+    // ⭐ CE-2505 (docs/designs/malfunctions/DESIGN_Malfunctions.md §3c, MF-1c) — an entity's MALFUNCTION REGISTRY (Malfunctions), the Brain group's (its own MalfunctionStep writes it),
+    //   applied on every other node — the instructor's tab, the measures and the debrief read it. ⛔ The muscle never reads it (marksmanship §26): a malfunction that changes physics
+    //   travels as a physical condition (AirframeCondition). Eight flat rows (the EntityPartDamage shape). Keyed by the entity; on change — a row starts or ends. Ordinal 260.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityMalfunctions
+    {
+        [DdsKey]
+        public int EntityId;
+        public ushort NextRowId;
+        public byte Count;
+        public byte Reserved;
+        public DdsMalfunctionRow R0;
+        public DdsMalfunctionRow R1;
+        public DdsMalfunctionRow R2;
+        public DdsMalfunctionRow R3;
+        public DdsMalfunctionRow R4;
+        public DdsMalfunctionRow R5;
+        public DdsMalfunctionRow R6;
+        public DdsMalfunctionRow R7;
+    }
+
     // ⭐ CE-2502 — a drone's BATTERY (DroneBattery), the Brain group's (DroneBatterySystem on its brain node), applied on every other node — the station's OSD reads it. Keyed by the drone's
     //   network id. On change. Ordinal 258.
     [DdsTopic]

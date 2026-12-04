@@ -59,7 +59,11 @@ public sealed class RoleGroupOwnershipStrategyTests
         D(EDescriptorType.dtUnitSlotTable),     // ⭐ CE-8001 — its slot table
         D(EDescriptorType.dtUnitHoldings),    // ⭐ CE-8001 — its holdings
         D(EDescriptorType.dtAirCombatSteer),    // ⭐ CE-10000 (AC-2) — a fighter's order (its brain)
-        D(EDescriptorType.dtAirArena) };        // ⭐ CE-10000 (AC-10) — the arena (its creator's brain)
+        D(EDescriptorType.dtAirArena),
+        D(EDescriptorType.dtRemoteControl),     // ⭐ CE-2502 (256) — a ground station's command (its brain)
+        D(EDescriptorType.dtDroneLink),         // ⭐ CE-2502 (257) — a drone's link + telemetry
+        D(EDescriptorType.dtDroneBattery),      // ⭐ CE-2502 (258) — a drone's battery
+        D(EDescriptorType.dtMalfunctions) };    // ⭐ CE-2505 (260) — an entity's malfunction registry        // ⭐ CE-10000 (AC-10) — the arena (its creator's brain)
     private static readonly long[] Muscle     = { D(EDescriptorType.dtWorldPos), D(EDescriptorType.dtNavigationStatus),
         D(EDescriptorType.dtStanceStatus),    // ⭐ CE-2121 — the body's stance report
         D(EDescriptorType.dtTurretPose),      // ⭐ CE-1049 WL-1b — the turret pose, Muscle-owned
@@ -69,7 +73,8 @@ public sealed class RoleGroupOwnershipStrategyTests
         D(EDescriptorType.dtLookState),
         D(EDescriptorType.dtSpawnLevel),   // ⭐ CE-3271 (Q94 D) — the birth level travels with the position
         D(EDescriptorType.dtUnderFire),    // ⭐ CE-1223 — when a man was last under fire, stamped on the Muscle
-        D(EDescriptorType.dtFighterPilotState) };   // ⭐ CE-10000 (AC-2) — a fighter's report, from its motion node
+        D(EDescriptorType.dtFighterPilotState),
+        D(EDescriptorType.dtFlightState) };   // ⭐ CE-2502 (259) — a flyer's Airborne flag (the muscle)   // ⭐ CE-10000 (AC-2) — a fighter's report, from its motion node
     private static readonly long[] Perception = { D(EDescriptorType.dtEqsResult) };
 
     private static RoleGroupOwnershipStrategy Strategy(bool withBrain = true, bool withMuscle = true)

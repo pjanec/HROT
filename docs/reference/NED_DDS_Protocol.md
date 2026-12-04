@@ -445,6 +445,7 @@ are in §Concepts 8 and 9; "Keyed" names the key *concept* only. Roots scanned: 
 | `Hrot.NED.Descriptors.EntityDroneLink` | descriptor | yes: entity id | S | Hrot.Network.NED | A remotely piloted drone's link and telemetry (CE-2502): quality, jammed, lost, phase, ack seq - Brain group, its pilot writes it; the station reads it |
 | `Hrot.NED.Descriptors.EntityDroneBattery` | descriptor | yes: entity id | S | Hrot.Network.NED | A drone's battery (CE-2502) - Brain group, DroneBatterySystem writes it; the station reads it |
 | `Hrot.NED.Descriptors.EntityFlightState` | descriptor | yes: entity id | S | Hrot.Network.NED | A flyer's Airborne flag ONLY (CE-2502) - Muscle group, the motion model writes it; every other node's copy takes the flag (the rest of FlightState is never sent) |
+| `Hrot.NED.Descriptors.EntityMalfunctions` | descriptor | yes: entity id | S | Hrot.Network.NED | An entity's malfunction REGISTRY (CE-2505, DESIGN_Malfunctions §3c): next row id, count, eight flat `DdsMalfunctionRow` rows (kind hash, request seq, row id, state, ended by, source, expected, mistakes, severity, within, started / ends / ended at) - Brain group, its own MalfunctionStep writes it; the instructor's tab and the measures read it. ⛔ never read by the muscle (marksmanship §26). On change |
 | `Hrot.NED.Descriptors.EntityGuidedFlight` | descriptor | yes: entity id | S | Hrot.Network.NED | The flight of the round a device launched (SD-S4b), written ON THE WEAPON (keyed by the weapon): the launch echo, the round's network id, live / state, the sight line's offset from the round's heading - Muscle group; the device's brain reads it |
 | `Hrot.NED.Descriptors.EntityTargetMechanism` | descriptor | yes: entity id | S | Hrot.Network.NED | A pop-up target's CHANGING state (CE-11088, marksmanship §25 BR-6): Up, DownReason, Armed, Exposure, UpSince, Origin - Muscle group (TargetMechanismSystem runs there); the authored schedule stays scenario data on every node |
 | `Hrot.NED.Descriptors.EntityAirCombatSteer` | descriptor | yes: entity id | S | Hrot.Network.NED | A fighter's air-combat ORDER — the manoeuvre, the target and the arena (network ids), throttle, the GCAS floor, the g the pilot will pull, his lapse (`dtAirCombatSteer` 216, CE-10000, AC-2): the Brain group's, read every frame by the motion node's `FixedWingModel.Fight` while `NavigationIntent.Mode` = `NAV_AIR_COMBAT` (8) |
@@ -735,6 +736,7 @@ or its number differs.
 | 257 | `dtDroneLink` | `Hrot.NED.Descriptors.EntityDroneLink` |  |
 | 258 | `dtDroneBattery` | `Hrot.NED.Descriptors.EntityDroneBattery` |  |
 | 259 | `dtFlightState` | `Hrot.NED.Descriptors.EntityFlightState` |  |
+| 260 | `dtMalfunctions` | `Hrot.NED.Descriptors.EntityMalfunctions` |  |
 
 ## SUMO traffic — a separate protocol on the same domain
 
