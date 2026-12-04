@@ -9,11 +9,11 @@
   "counts": {
     "modules": 6,
     "systems": 58,
-    "translators": 220,
+    "translators": 222,
     "capabilities": 2,
     "providers": 0,
     "singletons": 6,
-    "componentTypes": 209
+    "componentTypes": 210
   },
   "modules": [
     "EntityLifecycleModule | name=EntityLifecycleManager | run=Synchronous | data=Direct | hz=60",
@@ -152,6 +152,7 @@
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityFlightState | ordinal=259",
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityMalfunctions | ordinal=260",
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityAirframeCondition | ordinal=261",
+    "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityMalfunctionReactions | ordinal=262",
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityGuidedFlight | ordinal=249",
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityLaserPointing | ordinal=264",
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityDevicePose | ordinal=265",
@@ -262,6 +263,7 @@
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityFlightState | ordinal=259",
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityMalfunctions | ordinal=260",
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityAirframeCondition | ordinal=261",
+    "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityMalfunctionReactions | ordinal=262",
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityGuidedFlight | ordinal=249",
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityLaserPointing | ordinal=264",
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityDevicePose | ordinal=265",
@@ -421,6 +423,7 @@
     "Fdp.Toolkit.Combat.WeaponSystemState",
     "Fdp.Toolkit.Creatures.Demeanour",
     "Fdp.Toolkit.Malfunctions.MalfunctionControl",
+    "Fdp.Toolkit.Malfunctions.MalfunctionReactions",
     "Fdp.Toolkit.Malfunctions.Malfunctions",
     "Fdp.Toolkit.Motion.AirArena",
     "Fdp.Toolkit.Motion.AirCombatState",
