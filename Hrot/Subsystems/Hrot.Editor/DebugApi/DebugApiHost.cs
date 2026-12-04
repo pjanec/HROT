@@ -1457,6 +1457,10 @@ namespace Hrot.Editor.DebugApi
                 return e is null ? Ok(n) : Fail(st, e);
             })));
 
+            // ⭐ CE-3525 (DESIGN_Scenario_Regression §11.6) — the multi-process tier: the brain judges a scenario's checks.json over its live world
+            _routes.Add(new("POST", "/verify/live", ctx => RunMainResult(s => { var (n, e, st) = s.StartLiveVerify(ctx.Body?["scenario"]?.ToString(), int.TryParse(ctx.Body?["muscle"]?.ToString(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var musclePort) ? musclePort : null); return e is null ? Ok(n) : Fail(st, e); })));
+            _routes.Add(new("GET", "/verify/live", _ => RunMainResult(s => { var (n, e, st) = s.GetLiveVerify(); return e is null ? Ok(n) : Fail(st, e); })));
+
             _routes.Add(new("GET", "/selection", async _ =>
             {
                 var node = await _jobQueue.RunOnMainThread(() => Service().GetSelection()).ConfigureAwait(false);

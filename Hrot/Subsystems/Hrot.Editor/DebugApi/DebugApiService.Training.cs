@@ -21,6 +21,26 @@ namespace Hrot.Editor.DebugApi
         /// <summary>The training host this service reads (null: none). A rail reads it to prove the editor passed its own.</summary>
         internal TrainingHost? TrainingHostInUse => _training?.Invoke();
 
+        // ═══════ ⭐ CE-3525 (DESIGN_Scenario_Regression §11.6) — the multi-process tier: a checks.json judged ON THIS node over its live world ═══════
+
+        /// <summary>The live verify driver the editor frame ticks (null on a host that has none). ⛔ The editor HOLDS it.</summary>
+        public Hrot.Editor.Director.LiveVerifyDriver? LiveVerify { get; set; }
+
+        /// <summary>This host's sim time (what <c>GET /status</c> calls simTime) — the live verify run's clock.</summary>
+        public double SimTimeNow => _time.TotalTime;
+
+        /// <summary>POST /verify/live — begins judging <paramref name="scenario"/>'s checks.json at the node's sim time.</summary>
+        public (JsonNode? Result, string? Error, int Status) StartLiveVerify(string? scenario, int? musclePort = null)
+        {
+            if (LiveVerify is not { } d) return (null, "this host has no live verify driver.", 404);
+            var why = d.Start(scenario ?? "", musclePort);
+            return why is null ? (d.Status(), null, 200) : (null, why, 409);
+        }
+
+        /// <summary>GET /verify/live — the run's state and, when done, its verdicts.</summary>
+        public (JsonNode? Result, string? Error, int Status) GetLiveVerify()
+            => LiveVerify is { } d ? (d.Status(), null, 200) : (null, "this host has no live verify driver.", 404);
+
         private const string NotHosted = "training is not hosted here (only the editor owns the training service).";
 
         private static JsonNode? Json<T>(T value) => JsonNode.Parse(TrainingJson.Serialize(value));

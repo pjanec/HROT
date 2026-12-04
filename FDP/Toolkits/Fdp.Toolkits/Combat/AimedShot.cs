@@ -81,6 +81,15 @@ namespace Fdp.Toolkit.Combat
         public byte HitFace;
         /// <summary>⭐ §24 EO-2 (CE-4809; ui's gizmo NOTE) — a record at a figure: the figure plane's CENTRE (his torso centre) on the last tick the record was open (the tick it closes); each trace point was projected on its own tick's plane, so the gizmo draws the trace on this plane (the stated approximation, T-99). Zero for a face. APPENDED.</summary>
         public Vector3 PlaneOrigin;
+        /// <summary>⭐ §25 BR-7 (CE-4809) — the RUN this record belongs to: the <c>EpisodeId</c> of its target's <c>EpisodeTag</c> (a face or a figure of a course run), stamped while the record is open. A measure of that run filters on it — NOT on the live target, which a course stop removes
+        /// (<see cref="EpisodeId.Empty"/> = a target of a plain scenario). APPENDED.</summary>
+        public EpisodeId Episode;
+        /// <summary>⭐ §25 BR-1 / BR-5 (CE-3519) — where the record was MADE: 0 = on this node (the shot system wrote it); otherwise the node id of the Muscle that sent it and <see cref="RecordSeq"/> its key there — a COPY the brain's ingress built from the wire.
+        /// A copy is never sent on again, and a node ignores samples of its own node id. APPENDED.</summary>
+        public int OriginNode, RecordSeq;
+        /// <summary>⭐ §25 BR-4 (CE-3519) — on a COPY: the ORIGIN network ids of the references (the Muscle's shooter, man, device and target), kept even when an id does not resolve on the brain (a late or restarted brain receives a record after the course removed its
+        /// target): <see cref="Target"/> etc. stay <c>Entity.Null</c> then, and a reader groups by <see cref="TargetNet"/>. 0 on a record made here. APPENDED.</summary>
+        public int ShooterNet, ManNet, DeviceNet, TargetNet;
         /// <summary>⭐ E-1 (EF-4) — a record at a figure: the distance (m) from <see cref="Start"/> to his torso centre at the shot. 0 for a face. APPENDED.</summary>
         public float Range;
 
@@ -93,6 +102,14 @@ namespace Fdp.Toolkit.Combat
             float mm = metres * 1000f;
             if (float.IsNaN(mm)) return 0;
             return (short)Math.Clamp(MathF.Round(mm), short.MinValue, short.MaxValue);
+        }
+
+        /// <summary>⭐ §25 — the trace as the wire carries it: <paramref name="count"/> points as x, y pairs of int16 mm (the exact values <see cref="PointAt"/> reads), and the off-face bits. A copy rebuilt from a sample reads the same trace.</summary>
+        public void SetTrace(int count, ReadOnlySpan<short> xy, ushort offFace)
+        {
+            Points = (byte)Math.Clamp(count, 0, TraceCapacity);
+            for (int i = 0; i < Points; i++) Unsafe.Add(ref Unsafe.As<TracePoints, TracePoint>(ref Trace), i) = new TracePoint { X = xy[2 * i], Y = xy[2 * i + 1] };
+            OffFace = offFace;
         }
 
         public readonly TracePoint PointAt(int i) => Unsafe.Add(ref Unsafe.As<TracePoints, TracePoint>(ref Unsafe.AsRef(in Trace)), i);

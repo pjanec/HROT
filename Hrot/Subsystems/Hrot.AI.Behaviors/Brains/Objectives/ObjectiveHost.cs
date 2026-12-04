@@ -86,7 +86,8 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             }
             double courseStart = CourseStartOf(world, self);   // ⭐ CE-4744 L-2 — own component only (the per-entity rule)
             double courseNow = now - courseStart;
-            if (run.Began == 0)
+            bool begunNow = run.Began == 0;
+            if (begunNow)
             {
                 ObjectiveRules.Begin(ref s, ref l, in c, kind, role, now);
                 ObjectiveRules.Timing(ref s, in c, courseStart);
@@ -106,7 +107,13 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             if (l.Parent != linksBefore.Parent || l.Subject != linksBefore.Subject) RuleTree.Invalidate(world);
             // ⭐ SR-116 — the exercise is closing (or ended): this status takes its kind's OnClose rule, once, and nothing changes it afterwards.
             if (close == CloseMode.Own && s.Closed == 0 && ExerciseResult.PhaseOf(world, self) != ExercisePhase.Running)
+            {
+                // ⭐ CE-4788 (§44 L-7) — closed in the very tick it BEGAN: it was never observed once (an episode stopped within a tick of a late join), so no verdict
+                //   is possible — NotObserved, never "not achieved by the end" / "never became active". The same reading as CE-4744's "begins after its own deadline".
+                if (begunNow && !s.IsFinal && role != ObjectiveRole.Measure && !capture)
+                    ObjectiveRules.Settle(ref s, ObjectiveState.NotObserved, "closed before it was observed", now);
                 ObjectiveRules.OnClose(ref s, ObjectiveRules.CloseRuleOf(kind, capture), now);
+            }
             return new Frame { Ready = true, Now = now, CourseNow = courseNow, Dt = dt, Reset = then != 0, Evaluate = s.Closed == 0 && s.State == ObjectiveState.Active, Control = control };
         }
 

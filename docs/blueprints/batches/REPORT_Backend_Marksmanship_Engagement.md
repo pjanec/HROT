@@ -19,7 +19,8 @@ Built on `backend` (started `f5f44d189`, coordinator `1166b3033` merged). The So
 | H-E1 → ui | `3ecd0bef1` | [NOTE](NOTE_Backend_To_Ui_Engagement_E1_Built.md) |
 | E-2 exposure + seven indicators | `f8610eca6` | §23: `FigureExposure` (105), `FigureExposureSystem` (serial, PostSimulation, 0 B steady), `EngagementMeasures` |
 | E-3 the family | `95ce60fc2` | §23: course `mk-engage-patrol`, evaluation `marksmanship-engage`, plan part `p3` / M-7, level 3 in `areas.json`; ⭐ fixes CE-3521 |
-| → ui | this commit | [NOTE](NOTE_Backend_To_Ui_Engagement_E2_E3_Built.md) |
+| → ui | `cbe8fff48` | [NOTE](NOTE_Backend_To_Ui_Engagement_E2_E3_Built.md) |
+| coordinator STEER: records outlive the course | `7cd95940b` (§24 designed), `12733b562` (built) | §24: the mark copied onto `AimedShot` + `PlaneOrigin` (`MarkSeq` removed); `EngagementFigure` rows (104; `FigureExposure` 105 retired) written live by `EngagementFigureSystem`; measures read rows + records only; the `figure` cue; [NOTE ui](NOTE_Backend_To_Ui_Engagement_Steer_Designed.md) |
 
 ## 2. Scenarios and their expect rows
 
@@ -48,13 +49,13 @@ Built on `backend` (started `f5f44d189`, coordinator `1166b3033` merged). The So
 | ⭐ CE-3521 (FIXED) | M-6 was authored at level 1 (the step table, §2.3 line 126, says level 2) ⇒ an M-6 GO never held level 2 ⇒ `p3` could never open. Found because M-7 was never offered |
 | CE-3520 (open) | a figure record's `Range` reads ~0.15 m short on the third round of `mk-engage-record`; cause not found |
 | ⚠ unmeasured | after a round passes beside a man, later aims at him missed (torso too); the same head aim as a FIRST round hits. Fits the enemies reacting under fire (designed behaviour); not measured — the checks could not read their stance. The scenarios give each man one kind of round |
-| ⚠ `tr-mk-debrief` | red once in a 3-way parallel run (score / group rows); green alone twice and in the full parallel run. Not reproduced; not proven at base ⇒ not called flaky |
+| ⚠ `tr-mk-debrief` ⇒ [CE-3522](../Blueprint_Issues_Tracker.md) | red twice, only under load with the `mk-engage-*` scenarios as partners (values off, debrief present); with the base partner set: PASS ×2 at HEAD `736988cd4` and PASS ×2 at base `00d2f1c21` (where two OTHER scenarios failed once) ⇒ load-sensitivity, not an E-1…§24 regression; cause not measured |
 | ⚠ the course has no end of its own | a `ScenarioTime` trigger is absolute, not instance-relative ⇒ the host's `episode.stop` or the instructor ends it |
 | → ui | no `engagement` debrief controller (D-1, yours); the attempt record has no verdict reason |
 
 ## 5. Ids allocated
 
-CE-3520, CE-3521 · components 105 `FigureExposure`, 106 `FigureScoring`. Next free in the backend block: CE-3522.
+CE-3520, CE-3521, CE-3522 · components 105 `FigureExposure`, 106 `FigureScoring`. Next free in the backend block: CE-3523.
 
 ## 6. Open
 

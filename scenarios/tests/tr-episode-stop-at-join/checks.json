@@ -1,0 +1,222 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Training_Data_And_Rules.md \u00a744 (CE-4788): the episode stopped within one tick of a late join. Runs LIVE; a live run records no golden. The stop lands at the anchor 'joined' \u2014 the first frame DEV-001's station flow has started his episode attempt, i.e. the frame the scan found his member instance.",
+  "runFor": 20,
+  "live": true,
+  "sampleEvery": 0.01,
+  "anchors": {
+    "joined": {
+      "on": "training",
+      "path": "flow(1).episodes",
+      "op": ">=",
+      "value": 1
+    }
+  },
+  "do": [
+    {
+      "name": "history",
+      "at": 0.2,
+      "training": {
+        "history": {
+          "trainee": "dev-trainee-1",
+          "plan": {
+            "id": "ep-late-run-1",
+            "from": "ep-late"
+          }
+        }
+      }
+    },
+    {
+      "name": "history 2",
+      "at": 0.2,
+      "training": {
+        "history": {
+          "trainee": "dev-trainee-2",
+          "plan": {
+            "id": "ep-late-run-2",
+            "from": "ep-late"
+          }
+        }
+      }
+    },
+    {
+      "name": "bound",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "bound 2",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 2,
+          "id": "desk-02"
+        }
+      }
+    },
+    {
+      "name": "ci2",
+      "at": 1.5,
+      "training": {
+        "checkIn": {
+          "station": "desk-02",
+          "trainee": {
+            "militaryId": "DEV-002"
+          },
+          "replicas": []
+        }
+      }
+    },
+    {
+      "name": "c1 begin",
+      "at": 6,
+      "episode": {
+        "start": {
+          "name": "c1",
+          "course": "test/tr-episode-late-course",
+          "at": "@Lane1"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 12,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": []
+        }
+      }
+    },
+    {
+      "name": "c1 halt",
+      "episode": {
+        "stop": {
+          "name": "c1"
+        }
+      },
+      "at": "joined"
+    }
+  ],
+  "expect": [
+    {
+      "name": "DEV-001 is accepted",
+      "on": "training",
+      "path": "refusal(ci).code",
+      "op": "==",
+      "value": null,
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "DEV-002 is accepted",
+      "on": "training",
+      "path": "refusal(ci2).code",
+      "op": "==",
+      "value": null,
+      "after": "ci2",
+      "atEnd": true
+    },
+    {
+      "name": "DEV-001 (stopped at his join) is never NO-GO",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).outcome",
+      "op": "!=",
+      "value": "noGo",
+      "after": "c1 halt",
+      "atEnd": true
+    },
+    {
+      "name": "DEV-001's Step 1 is notObserved",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).indicator(step-1).state",
+      "op": "==",
+      "value": "notObserved",
+      "after": "c1 halt",
+      "atEnd": true
+    },
+    {
+      "name": "DEV-001's Step 2 is notObserved",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).indicator(step-2).state",
+      "op": "==",
+      "value": "notObserved",
+      "after": "c1 halt",
+      "atEnd": true
+    },
+    {
+      "name": "DEV-001's Step 3 is notObserved",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).indicator(step-3).state",
+      "op": "==",
+      "value": "notObserved",
+      "after": "c1 halt",
+      "atEnd": true
+    },
+    {
+      "name": "DEV-002's verdict is unchanged: NO-GO (he failed Step 1)",
+      "on": "training",
+      "path": "trainee(dev-trainee-2).attempt(1).outcome",
+      "op": "==",
+      "value": "noGo",
+      "after": "c1 halt",
+      "atEnd": true
+    },
+    {
+      "name": "DEV-002's attempt is an episode run",
+      "on": "training",
+      "path": "trainee(dev-trainee-2).attempt(1).runId",
+      "op": "contains",
+      "value": "epi-",
+      "after": "c1 halt",
+      "atEnd": true
+    },
+    {
+      "name": "DEV-001 has one attempt",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempts",
+      "op": "==",
+      "value": 1,
+      "after": "c1 halt",
+      "atEnd": true
+    },
+    {
+      "name": "DEV-002 has one attempt",
+      "on": "training",
+      "path": "trainee(dev-trainee-2).attempts",
+      "op": "==",
+      "value": 1,
+      "after": "c1 halt",
+      "atEnd": true
+    },
+    {
+      "name": "DEV-001's man stands at his own point (@Start, desk-01)",
+      "on": "near",
+      "who": "trainee:ci",
+      "point": [
+        100,
+        100
+      ],
+      "within": 3,
+      "after": "ci"
+    },
+    {
+      "name": "DEV-002's man stands at his own point (@Start2, desk-02)",
+      "on": "near",
+      "who": "trainee:ci2",
+      "point": [
+        100,
+        130
+      ],
+      "within": 3,
+      "after": "ci2"
+    }
+  ]
+}

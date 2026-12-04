@@ -1,0 +1,166 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json.Nodes;
+
+namespace Hrot.Editor.Director
+{
+    /// <summary>
+    /// ⭐ CE-3525 (docs/DESIGN_Scenario_Regression.md §11.6; marksmanship §25) — the MULTI-PROCESS tier's judge: the SAME <see cref="ScenarioVerification"/> over the SAME
+    /// <c>checks.json</c>, run ON THE BRAIN NODE (a CGF with the editor's frame) over its live world, while the muscle runs in another process. A ticker around two existing
+    /// classes: <see cref="Start"/> reads the checks and begins the run at the node's sim time, <see cref="Tick"/> (once per <c>EditorSubsystem.Update</c>, on the thread
+    /// that owns the world) applies the due rows and observes at <c>rel = simTime − t0</c>, <see cref="Status"/> is what <c>GET /verify/live</c> answers.
+    /// ⛔ No golden (a networked run does not repeat, §11.2). ⚠ The time rows behave as in the windowed editor tier — expect load sensitivity (CE-3522).
+    /// </summary>
+    public sealed class LiveVerifyDriver
+    {
+        private readonly IVerifyWorld _world;
+        private readonly Func<double> _simTime;
+        private readonly Func<string, (ScenarioChecks? Checks, IReadOnlyList<string> Problems)> _loadChecks;
+        private readonly Func<DateTime> _now;
+
+        private ScenarioVerification? _run;
+        private ScenarioChecks? _checks;
+        private string _scenario = "";
+        private double _t0, _rel;
+        private long _polls;
+        private DateTime _wallStart;
+        private TimeSpan _wallLimit;
+        private string _state = "idle";
+        private JsonObject? _result;
+        private readonly List<string> _problems = new();
+
+        public LiveVerifyDriver(IVerifyWorld world, Func<double> simTime, Func<string, (ScenarioChecks? Checks, IReadOnlyList<string> Problems)> loadChecks, Func<DateTime>? now = null)
+        {
+            _world = world ?? throw new ArgumentNullException(nameof(world));
+            _simTime = simTime ?? throw new ArgumentNullException(nameof(simTime));
+            _loadChecks = loadChecks ?? throw new ArgumentNullException(nameof(loadChecks));
+            _now = now ?? (() => DateTime.UtcNow);
+        }
+
+        /// <summary>
+        /// ⭐ THE ONE ENTRY POINT (shared and unified): every host that serves <c>/verify/live</c> gets its driver HERE — the editor's own service and the CGF brain's runner-composed one — so no host can
+        /// lack it or differ (the silent-default rule: a caller that HOLDS the service passes the driver). The host calls <see cref="Tick"/> once per frame on the thread that owns the world.
+        /// </summary>
+        public static LiveVerifyDriver Attach(Hrot.Editor.DebugApi.DebugApiService service, Func<Fdp.Core.EntityRepository?> world, Func<int, string?> behaviourName,
+            Func<Hrot.Training.Station.TrainingHostSlot?>? trainingSlot = null, Action? resetSeats = null, Func<Hrot.Presentation.DebugApi.IClusterMasterControl?>? master = null,
+            Func<bool>? inReview = null, Func<int, Hrot.UI.Common.Panels.IDebriefController?>? debriefOf = null, Func<Hrot.Training.Hosting.TrainingHost?>? trainingHost = null, Func<int, IVerifyWorld?>? combatSourceOf = null, Func<Hrot.Common.Infrastructure.NodeFeatures?>? features = null)
+        {
+            var verifyWorld = new EditorVerifyWorld(world, new Hrot.UI.Common.Map3D.Director.WorldUnits(world), behaviourName, () => service, trainingSlot, resetSeats, master, inReview, debriefOf, trainingHost);
+            var driver = new LiveVerifyDriver(verifyWorld, () => service.SimTimeNow, LoadChecksFromSource) { CombatSourceOf = combatSourceOf, FeaturesOf = features };
+            service.LiveVerify = driver;
+            return driver;
+        }
+
+        /// <summary>A scenario's checks.json from the source tree (the lookup the cluster tier uses).</summary>
+        public static (ScenarioChecks? Checks, IReadOnlyList<string> Problems) LoadChecksFromSource(string scenario)
+        {
+            var problems = new List<string>();
+            var root = Hrot.ScenarioEditor.Services.CuratedScenarios.TryFindSourceScenariosDirectory();
+            if (root is null) return (null, new[] { "no source scenarios directory found" });
+            var folder = Fdp.Toolkit.Orchestration.ScenarioFolderIndex.Enumerate(root).FirstOrDefault(f => string.Equals(f.Name, scenario, StringComparison.Ordinal));
+            var path = folder.Directory is null ? null : System.IO.Path.Combine(folder.Directory, ChecksJson.FileName);
+            if (path is null || !System.IO.File.Exists(path)) return (null, new[] { $"no {ChecksJson.FileName} for '{scenario}'" });
+            var checks = ChecksJson.Parse((JsonObject)JsonNode.Parse(System.IO.File.ReadAllText(path))!, scenario, problems);
+            return problems.Count > 0 ? (null, problems) : (checks, problems);
+        }
+
+        /// <summary>Builds the reader of a muscle's combat log from its debug-API port (the runner passes the cluster tier's <c>ClusterVerifyWorld</c> — one router, not two).</summary>
+        public Func<int, IVerifyWorld?>? CombatSourceOf { get; set; }
+
+        /// <summary>
+        /// ⭐ The node's feature reader, when the host has a real cluster clock. The editor tier steps EVERY frame itself (<c>StepOnce</c>, preview or live), so the exercise's end — <c>exercise.pause-on-end</c>,
+        /// ON by default — pauses a clock the runner steps past anyway. A live driver cannot step a cluster's clock; the SAME rule is to turn pause-on-end OFF for the run (a node override layer, put back when the run ends), so
+        /// both tiers judge one checks file under one rule: time keeps coming after the end (the debrief close, an <c>atEnd</c> row).
+        /// </summary>
+        public Func<Hrot.Common.Infrastructure.NodeFeatures?>? FeaturesOf { get; set; }
+        private Hrot.Common.Infrastructure.NodeFeatures? _held;
+
+        private void HoldPauseOnEndOff()
+        {
+            if (FeaturesOf?.Invoke() is { } f && f.Registry.Available(Hrot.AI.Behaviors.Brains.Objectives.ExercisePauseOnEndSystem.FeatureId))
+            { f.SetNodeOverride(Hrot.AI.Behaviors.Brains.Objectives.ExercisePauseOnEndSystem.FeatureId, "{\"Enabled\":false}"); _held = f; }
+        }
+
+        private void ReleasePauseOnEnd()
+        {
+            _held?.ClearNodeOverrides(Hrot.AI.Behaviors.Brains.Objectives.ExercisePauseOnEndSystem.FeatureId);
+            _held = null;
+        }
+
+        public bool Running => _state == "running";
+
+        /// <summary>Begins the run of <paramref name="scenario"/>'s checks at the node's sim time; null when started, else why not.</summary>
+        public string? Start(string scenario, int? musclePort = null)
+        {
+            if (Running) return $"a live verify of '{_scenario}' is already running (GET /verify/live).";
+            if (string.IsNullOrWhiteSpace(scenario)) return "scenario is required.";
+            var (checks, problems) = _loadChecks(scenario);
+            if (checks is null) return problems.Count > 0 ? string.Join("; ", problems) : $"no checks.json for '{scenario}'.";
+            checks = checks with { GoldenEvery = null };   // ⛔ no golden in this tier
+            if (musclePort is { } mp && _world is EditorVerifyWorld ew && CombatSourceOf is { } make) { (ew.CombatSource as IDisposable)?.Dispose(); ew.CombatSource = make(mp); }   // the combat log is the muscle's
+            _world.BeginTrainingRun();   // a FRESH training host for the run (as ScenarioVerifyRun does)
+            var missing = ScenarioVerification.MissingNames(checks, _world.Units);
+            if (missing.Count > 0) { _world.EndTrainingRun(); return string.Join("; ", missing); }
+            _checks = checks; _scenario = scenario; _t0 = _simTime(); _rel = 0; _polls = 0; _result = null; _problems.Clear();
+            _run = new ScenarioVerification(checks, golden: null, capture: false, _world, _t0);
+            HoldPauseOnEndOff();
+            _wallStart = _now(); _wallLimit = TimeSpan.FromSeconds(120 + 6 * checks.RunFor);
+            _state = "running";
+            return null;
+        }
+
+        /// <summary>One frame of the run — call from the thread that owns the world.</summary>
+        public void Tick()
+        {
+            if (_state != "running" || _run is null || _checks is null) return;
+            bool over;
+            try
+            {
+                _rel = _simTime() - _t0;
+                _run.ApplyDue(_rel);
+                _run.Observe(_rel);
+                _polls++;
+                over = _rel >= _checks.RunFor;
+            }
+            catch (Exception e)   // ⛔ never let a verify run kill the node it judges (the host's frame is fatal on an exception): the run ends FAILED with the cause named
+            {
+                _problems.Add($"the live verify run threw at sim {_rel:0.##} s: {e.GetType().Name}: {e.Message}");
+                over = true;
+            }
+            if (!over && _now() - _wallStart > _wallLimit)
+            {
+                _problems.Add($"the run reached sim {_rel:0.##} s of {_checks.RunFor} s in its wall limit ({_wallLimit.TotalSeconds:0} s)");
+                over = true;
+            }
+            if (!over) return;
+            JsonObject? finished = null;
+            try { finished = _run.Finish(Math.Min(_rel, _checks.RunFor), _polls).ToJson(); }
+            catch (Exception e) { _problems.Add($"Finish threw: {e.GetType().Name}: {e.Message}"); }
+            _result = finished ?? new JsonObject { ["passed"] = false, ["verdicts"] = new JsonArray(), ["problems"] = new JsonArray() };
+            if (_problems.Count > 0)
+            {
+                var all = _result["problems"] as JsonArray ?? new JsonArray();
+                foreach (var p in _problems) all.Add(p);
+                _result["problems"] = all;
+                _result["passed"] = false;
+            }
+            _world.EndTrainingRun();
+            ReleasePauseOnEnd();
+            _run = null; _state = "done";
+        }
+
+        /// <summary><c>GET /verify/live</c>: <c>{state, scenario, rel, runFor, steps, passed?, verdicts?, problems?}</c>.</summary>
+        public JsonObject Status()
+        {
+            var o = new JsonObject
+            {
+                ["state"] = _state, ["scenario"] = _scenario, ["rel"] = Math.Round(_rel, 3),
+                ["runFor"] = _checks?.RunFor, ["steps"] = _polls,
+            };
+            if (_result is { } r)
+                foreach (var (k, v) in r) o[k] = v?.DeepClone();
+            return o;
+        }
+    }
+}

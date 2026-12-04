@@ -1505,6 +1505,44 @@ namespace Hrot.NED.Descriptors
         [DdsManaged] public List<DdsHitMark> Marks;
     }
 
+    // ⭐ CE-11088 (marksmanship §25 BR-6; the HitMarks shape) — a pop-up target's CHANGING state, the Muscle (MuscleGround group: TargetMechanismSystem is composed there) → every node, keyed by the
+    //   entity. The authored schedule (Rise / Hold / Kind / FallsWhenHit / Count) stays scenario data on every node. Reliable + TransientLocal + KeepLast 1: it changes a few times per exposure and a late joiner must see the current state.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityTargetMechanism
+    {
+        [DdsKey] public int EntityId;
+        public byte Up;
+        public byte DownReason;
+        public byte Armed;
+        public uint Exposure;
+        public double UpSince;
+        public double Origin;
+        // ⭐ CE-3525 (BR-6 correction) — the schedule too: the course (CH-2) writes exposures INTO a target's mechanism ON THE MUSCLE, so the brain must see them
+        public byte Kind;
+        public byte FallsWhenHit;
+        public byte Count;
+        public float Rise0, Rise1, Rise2, Rise3, Rise4, Rise5, Rise6, Rise7;
+        public float Hold0, Hold1, Hold2, Hold3, Hold4, Hold5, Hold6, Hold7;
+    }
+
+    // ⭐ CE-3525 (marksmanship §25 BR-6 CORRECTION) — a pop-up target's AUTHORED schedule: scenario data the BRAIN loads (the creator owns it: no ownership-group entry, like dtEntityInfo's creator group,
+    //   component 164) → the muscle, which ADDS the TargetMechanism from it ONCE (Up 0) and from then on owns the running state (dtTargetMechanism). Found by the first split-cluster run: SimHost's Popup had no
+    //   TargetMechanism at all, so it scored every round. Reliable + TransientLocal + KeepLast 1: a late muscle still gets it.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityTargetSchedule
+    {
+        [DdsKey] public int EntityId;
+        public byte Kind;
+        public byte FallsWhenHit;
+        public byte Count;
+        public float Rise0, Rise1, Rise2, Rise3, Rise4, Rise5, Rise6, Rise7;
+        public float Hold0, Hold1, Hold2, Hold3, Hold4, Hold5, Hold6, Hold7;
+    }
+
     // ⭐ Airborne insertion B-1 (docs/designs/airborne/DESIGN_Airborne_Insertion.md D-1) — a body coming down a rope or under a canopy,
     //   the node that owns his position (MuscleGround group) → every node, keyed by the entity; Kind 0 = his descent is over (the
     //   component removed). Reliable + TransientLocal + KeepLast 1 (the EntityWeaponPosture QoS): it changes a few times per descent and a
