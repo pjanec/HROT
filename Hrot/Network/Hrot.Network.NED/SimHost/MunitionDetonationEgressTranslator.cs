@@ -104,6 +104,9 @@ namespace Hrot.Network.NED.SimHost
                     HitY            = evt.HitY,
                     HitZ            = evt.HitZ,
                     MunitionType    = evt.Ammo,
+                    // ⭐ CE-3533 (§26 D-2) — which shot, the part met, the travel: the brain scores the strike from these
+                    RequestId = evt.RequestId, BurstIndex = evt.BurstIndex, HasBodyPart = evt.HasBodyPart, BodyPart = evt.BodyPart, Face = evt.Face,
+                    TravelX = evt.TravelX, TravelY = evt.TravelY, TravelZ = evt.TravelZ,
                 });
                 SentSampleCount++;
             }

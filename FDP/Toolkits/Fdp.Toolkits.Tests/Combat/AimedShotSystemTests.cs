@@ -538,5 +538,49 @@ namespace Fdp.Toolkits.Tests.Combat
             Assert.False(FigurePlane.PartPoint(_w, man, Fdp.Toolkit.Physics.BodyParts.PersonPart.Head, Vector3.Zero, out _));
         }
 
+        /// <summary>
+        /// ⭐⭐ CE-3533 (marksmanship §26 D-2, S3) — on the BRAIN a remote round has no entity (a small-arms round has no network id): the fire and the strike arrive with <c>Round</c> null and name the
+        /// SHOT (shooter, <c>RequestId</c>, <c>BurstIndex</c>). The record keeps the shot, the strike joins it by the shot, and a second round of the same burst stays its own record.
+        /// 🔴 Red-proof (compiles): <c>SameShot</c> comparing only <c>Round</c> ⇒ the strike finds no open record ⇒ a second, strike-born record ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3533_ARemoteFireAndStrike_WithNoRound_JoinByTheShot()
+        {
+            _w.Bus.Publish(new WeaponFireNotification { Shooter = _weapon, Round = Entity.Null, RequestId = 7, BurstIndex = 0, Quantity = 1, Origin = new Vector3(0f, 0f, 1f), Velocity = new Vector3(800f, 0f, 0f), FiredAt = (SimInstant)_now });
+            _w.Bus.Publish(new WeaponFireNotification { Shooter = _weapon, Round = Entity.Null, RequestId = 7, BurstIndex = 1, Quantity = 1, Origin = new Vector3(0f, 0f, 1f), Velocity = new Vector3(800f, 0f, 0f), FiredAt = (SimInstant)_now });
+            Step();
+            Assert.Equal(2, Count());
+            _w.Bus.Publish(new DetonationNotification { Round = Entity.Null, Shooter = _weapon, RequestId = 7, BurstIndex = 1, Target = _face, HitX = 25f, HitY = -0.04f, HitZ = 1.03f, TravelX = 1f });
+            Step();
+            Assert.Equal(2, Count());
+            int hits = 0, pending = 0;
+            foreach (var e in _w.Query().With<AimedShot>().Build())
+            {
+                var r = _w.GetComponentRO<AimedShot>(e);
+                Assert.Equal(7u, r.RequestId);
+                if (r.Outcome == AimedShotOutcome.Hit) { hits++; Assert.Equal((byte)1, r.BurstIndex); Assert.Equal(0.4f, r.Steadiness); Assert.Equal(10, r.Score); }
+                else pending++;
+            }
+            Assert.Equal((1, 1), (hits, pending));
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-3533 (§26 D-2, S3) — the fire (81) and the strike (82) are two topics, so the strike can arrive FIRST and start a record of its own. The fire then ADOPTS it: one record, with the
+        /// fire's steadiness and the strike's place. 🔴 Red-proof (compiles): <c>AdoptEarlyStrike</c> returning at once ⇒ two records ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3533_AStrikeBeforeItsFire_IsAdoptedByTheFire_OneRecord()
+        {
+            _w.Bus.Publish(new DetonationNotification { Round = Entity.Null, Shooter = _weapon, RequestId = 9, BurstIndex = 0, Target = _face, HitX = 25f, HitY = -0.04f, HitZ = 1.03f, TravelX = 1f });
+            Step();
+            Assert.Equal(1, Count());
+            _w.Bus.Publish(new WeaponFireNotification { Shooter = _weapon, Round = Entity.Null, RequestId = 9, BurstIndex = 0, Quantity = 1, Origin = new Vector3(0f, 0f, 1f), Velocity = new Vector3(800f, 0f, 0f), FiredAt = (SimInstant)_now });
+            Step();
+            var r = Only();
+            Assert.Equal(AimedShotOutcome.Hit, r.Outcome); Assert.Equal(40, r.FaceX); Assert.Equal(30, r.FaceY); Assert.Equal(10, r.Score);
+            Assert.Equal(0.4f, r.Steadiness);   // the fire's: the strike-born record had none
+            Assert.Equal(9u, r.RequestId);
+        }
+
     }
 }

@@ -45,7 +45,8 @@ namespace Hrot.SimHost.Modules
                 new GuidedRoundSystem(),   // ⭐ M4 (DESIGN_Missiles_And_Ammo §3) — steer the guided rounds, then sweep them
                 new BallisticsSystem(),
                 new CombatTraceSystem(),   // ⭐ CE-3117 — the recorded traces the map draws, after the systems that end a shot
-                new AimedShotSystem(),     // ⭐ B-3 (CE-4799) — the per-shot record of a round fired at / striking a scoring face (§16), after the systems that end a shot
+                // ⛔ CE-3533 (marksmanship §26 D-1, S3) — AimedShotSystem is NOT here: the shot record is the brain's (the device's steadiness and aim trace live there); it joins the
+                //   muscle's strike by the shot identity the strike echoes (dtMunitionDetonation RequestId / BurstIndex).
                 // ⛔ CE-3533 (marksmanship §26 D-1, S2) — EngagementFigureSystem is NOT here: training logic runs on the brain (CgfLogicPack), which holds TraineeOf, the sight and Health.
                 // ⛔ CE-3533 (marksmanship §26 D-1) — CourseSystem is NOT here: training logic runs on the brain (CgfLogicPack); the muscle only actuates the mechanism it is given.
                 new TargetMechanismSystem(),   // ⭐ B-4 (CE-4802) — pop-up targets rise, fall when hit and time out (§17), after the record has read their state

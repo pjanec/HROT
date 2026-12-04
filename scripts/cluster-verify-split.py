@@ -8,8 +8,8 @@
     python3 scripts/cluster-verify-split.py mk-popup
     python3 scripts/cluster-verify-split.py mk-grouping-25 --compare artifacts/.../mk-grouping-25.json     # an all-in-one editor report: the verdicts must agree
 
-Flow: POST /scenario/load/live on A -> POST /verify/live {scenario} -> POST /sim/play -> poll GET /verify/live until done -> print every verdict, then read /combat/shots on BOTH nodes: B must
-hold the rounds it fired, A must hold COPIES of B's closed records (originNode = B's node id). Exit 0 only when the run PASSED (and, with --compare, agrees with the reference).
+Flow: POST /scenario/load/live on A -> POST /verify/live {scenario} -> POST /sim/play -> poll GET /verify/live until done -> print every verdict, then read /combat/shots on BOTH nodes: A (the
+brain) makes the closed shot records, B holds COPIES of them and makes none of its own (CE-3533, marksmanship §26 D-1). Exit 0 only when the run PASSED (and, with --compare, agrees with the reference).
 """
 import argparse, importlib.util, json, os, random, shutil, sys, tempfile, time, types
 
@@ -81,12 +81,16 @@ def run(a):
     t.measure("B (muscle)", f"{len(sb.get('shots') or [])} shot rows, {len(rb)} closed records (originNode {sorted({r.get('originNode') for r in rb})}), {len(sb.get('figures') or [])} figure rows")
     t.measure("A (brain)", f"{len(sa.get('shots') or [])} shot rows, {len(ra)} closed records (originNode {sorted({r.get('originNode') for r in ra})}), {len(sa.get('figures') or [])} figure rows")
     t.measure("episodes of B's records", json.dumps(sorted({r.get("episode") for r in rb}))); t.measure("episodes of A's copies", json.dumps(sorted({r.get("episode") for r in ra})))
-    if rb:
-        key = lambda r: (r.get("outcome"), r.get("zone"), r.get("score"), r.get("faceX"), r.get("faceY"), r.get("shotIndex"), r.get("target"), round(r.get("firedAt") or 0, 2))
-        mine = sorted(key(r) for r in rb); theirs = sorted(key(r) for r in ra if r.get("copy") and r.get("originNode") == node_b)
-        t.verdict("A holds B's closed records", mine == theirs and len(mine) > 0, f"B closed {len(mine)}; A holds {len(theirs)} copies with originNode {node_b}" + ("" if mine == theirs else f"; differ: B-only {[x for x in mine if x not in theirs][:3]} A-only {[x for x in theirs if x not in mine][:3]}"))
+    # ⭐ CE-3533 (marksmanship §26 D-1, S3) — the BRAIN makes the shot records (the device's aim trace and steadiness are there); the muscle holds COPIES (dtAimedShot 251).
+    key = lambda r: (r.get("outcome"), r.get("zone"), r.get("score"), r.get("faceX"), r.get("faceY"), r.get("shotIndex"), r.get("target"), round(r.get("firedAt") or 0, 2))
+    made_b = [r for r in rb if not r.get("copy")]
+    t.verdict("the muscle makes no shot record", not made_b, f"B made {len(made_b)} record(s) of its own")
+    mine = sorted(key(r) for r in ra if not r.get("copy")); origins = sorted({r.get("originNode") for r in rb if r.get("copy")})
+    if mine:
+        theirs = sorted(key(r) for r in rb if r.get("copy"))
+        t.verdict("B holds A's closed records", mine == theirs, f"A made {len(mine)}; B holds {len(theirs)} copies (originNode {origins})" + ("" if mine == theirs else f"; differ: A-only {[x for x in mine if x not in theirs][:3]} B-only {[x for x in theirs if x not in mine][:3]}"))
     else:
-        t.measure("records", "B closed no record in this scenario (nothing to compare)")
+        t.measure("records", "A made no record in this scenario (nothing to compare)")
     if a.scan: scan_nodes(a.scan, A, B, 'end', a.scan_values)
     if a.compare:
         ref = json.load(open(a.compare)); rv = {v["name"]: bool(v.get("ok")) for v in (ref.get("verdicts") or [])}

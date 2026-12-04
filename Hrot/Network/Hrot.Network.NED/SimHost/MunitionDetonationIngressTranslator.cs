@@ -106,6 +106,9 @@ namespace Hrot.Network.NED.SimHost
                 HitZ    = msg.HitZ,
                 Ammo    = msg.MunitionType,
                 IsRemote = true,
+                // ⭐ CE-3533 (§26 D-2) — which shot, the part met, the travel (Round stays null: the round is not here)
+                RequestId = msg.RequestId, BurstIndex = msg.BurstIndex, HasBodyPart = msg.HasBodyPart, BodyPart = msg.BodyPart, Face = msg.Face,
+                TravelX = msg.TravelX, TravelY = msg.TravelY, TravelZ = msg.TravelZ,
             });
         }
 

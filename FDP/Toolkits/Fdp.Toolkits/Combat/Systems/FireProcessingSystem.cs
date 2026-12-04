@@ -409,6 +409,7 @@ namespace Fdp.Toolkit.Combat.Systems
                     ArcLifetimeTicks = arcLifetime,   // ⭐ IF-1 (I5) — 0 = the flat arc lifetime
                     BurnSeconds      = burn,          // ⭐ CE-3236 (B-14) — 0 = not a canister
                     OriginalShooter  = evt.OriginalShooter,   // ⭐ CE-4155 (SR-82) — a thrown-back round keeps its first thrower
+                    RequestId        = evt.RequestId, BurstIndex = evt.BurstIndex,   // ⭐ CE-3533 (§26 D-2) — which shot it is: the strike echoes it
                     RangeLimitM      = pellets > 1 && firedMount != null && firedMount.Category != Fdp.Toolkit.Tkb.Domain.WeaponCategory.SmokeDischarger
                                        ? firedMount.Range : 0f,   // ⭐ CE-2436 AU-7 — a pellet is spent past its range; ⭐ CE-4670 — a discharger's Range is where it BURSTS (its fuze), never a limit
                 };

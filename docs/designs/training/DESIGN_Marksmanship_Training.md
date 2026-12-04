@@ -1836,7 +1836,7 @@ sequenceDiagram
 has a mechanism is kept. ⭐⭐ **The plan holder keeps `Armed` / `Origin` too** — the brain's 250 ingress takes only `Up`, `UpSince`, `Exposure`, `DownReason` when it holds `dtTargetSchedule` authority:
 an authored target is armed by the MUSCLE at its own first tick, so taking that origin back would change the brain's published plan and restart the muscle's mechanism (a loop). It DROPS a state
 sample whose origin is not its plan's (the previous exposure's fall, still on the wire, would close the course's new row). A node without the plan (a player, an IG) takes every field, as before.
-⚠ **D-7 is deferred to S3** — the 2.5 s `Course over` delay covers the shot-record wire race, which ends only when the records are the brain's own.
+⚠ **D-7 was deferred to S3** (applied there — below).
 Rails: `TargetMechanismReplicationTests.CE3533_*` (two), `HrotOwnershipGroupsTests.CE3533_*`.
 
 ⛔⛔ **D-2 CORRECTED by measurement (`2026-12-04`, before S3): a small-arms round has NO network id.** `WeaponFireNotificationEgressTranslator.cs:94-96` fills `RoundEntityId` only for a
@@ -1844,6 +1844,17 @@ REPLICATED (visible) round, else 0 ⇒ the brain's remote `WeaponFireNotificatio
 anything. ⭐ **D-2 as corrected:** the strike names its SHOT the way the fire already does — the brain's own `RequestId` + `BurstIndex` (on `WeaponFire` 81 since Q94 A-1 / CE-11033). The muscle's
 round keeps them (the projectile component), `MunitionDetonation` 82 APPENDS `RequestId`, `BurstIndex` and the struck part (R-169), the ingress fills them on `DetonationNotification`, and the
 record matches a strike by (shooter, request, burst index) — by `Round` only where the round is a local entity (one world). ⭐ An identity echo, not a measured value: the user's "dumb muscle" rule holds.
+
+⭐ **S2 as built (`2026-12-04`):** `EngagementFigureSystem` is in `CgfLogicPack`'s Simulation list after the sensors (it reads `ActiveSensorTracks` and `TraineeOf` there), gated by the trainee's
+authority, and gone from `CombatModule`; 252 publishes the brain's rows.
+
+⭐ **S3 as built (`2026-12-04`):** `AimedShotSystem` is in `CgfLogicPack`'s Simulation list after `EngagementFigureSystem`, gone from `CombatModule`. ⭐ The shot identity travels as an ECHO:
+`FireProcessingSystem` copies the fire's `RequestId` / `BurstIndex` onto `BallisticProjectile`; `HitResolutionSystem` puts them on `DetonationNotification`; 82 APPENDS them with `HasBodyPart`,
+`BodyPart`, `Face` and the travel (`TravelX/Y/Z`, which the record's face placement reads). ⭐ The record stores the pair (`AimedShot.RequestId` / `BurstIndex`, APPENDED) and a strike joins it by the
+round where the round is local, else by (shooter, request, burst index). ⭐⭐ **A strike can land BEFORE its fire** (81 and 82 are separate topics): it opens a strike-born record, and the fire that
+follows ADOPTS its result into the full record (`AdoptEarlyStrike`) — one record per shot. D-3: with the gate on, a shot is recorded only where its man is owned. ⭐ D-7 applied: `Course over` is
+1.0 s again in `mk-field-fire`, `mk-positions`, `mk-qualification`. ⭐ `cluster-verify-split.py` now asserts the BRAIN makes the records and the muscle makes none, holding copies.
+Rails: `AimedShotSystemTests.CE3533_*` (two: the join by the shot, the early strike adopted), `HitResolutionSystemDetonationTests.CE3533_*`, `MunitionDetonation{Egress,Ingress}TranslatorTests.CE3533_*`.
 
 ⚠ **Unmeasured, measured as each slice starts:** ~~whether a round has a ghost on the brain~~ (measured: none — see D-2 CORRECTED) · whether `StanceStatus` reaches the brain (the record's stance, §21) · the readers of `AimedShot` / `EngagementFigure` on a Player node.
 

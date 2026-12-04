@@ -92,6 +92,10 @@ namespace Fdp.Toolkit.Combat
         public int ShooterNet, ManNet, DeviceNet, TargetNet;
         /// <summary>⭐ E-1 (EF-4) — a record at a figure: the distance (m) from <see cref="Start"/> to his torso centre at the shot. 0 for a face. APPENDED.</summary>
         public float Range;
+        /// <summary>⭐ CE-3533 (marksmanship §26 D-2 corrected) — APPENDED: WHICH SHOT the record is, in the brain's own terms — the fire request id (0 = unasked) and the round's index in
+        /// its burst. A strike from a node that flew the round names the same pair (<c>DetonationNotification.RequestId</c> / <c>BurstIndex</c>), so the record joins it with no copy of the round.</summary>
+        public uint RequestId;
+        public byte BurstIndex;
 
         /// <summary><see cref="HitPart"/> when there is none (a part is 0...9).</summary>
         public const byte NoPart = 0xFF;

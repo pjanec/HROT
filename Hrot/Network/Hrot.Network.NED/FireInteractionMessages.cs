@@ -303,6 +303,15 @@ namespace Hrot.NED.Messages
 
         /// <summary>Node that wrote this sample (CE-1148 S2, Node Roles §3.5): every node reads the topic and drops its own. 0 = unknown.</summary>
         public int SourceNodeId;
+
+        // ⭐⭐ CE-3533 (marksmanship §26 D-2 corrected; R-169 APPENDED) — what PHYSICALLY struck, for a node with no copy of the round: WHICH SHOT (the brain's own fire request id and the
+        //   round's index in its burst — 0 = unknown / unasked), the body part met and the face entered (HasBodyPart 0 = none), and the way the round was travelling (all 0 = unknown).
+        public uint RequestId;
+        public byte BurstIndex;
+        public byte HasBodyPart;
+        public byte BodyPart;
+        public byte Face;
+        public float TravelX, TravelY, TravelZ;
     }
 
     /// <summary>
