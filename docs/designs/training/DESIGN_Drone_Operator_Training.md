@@ -309,7 +309,7 @@ CLUSTER tier · `dv-drone-*` stay green · the design folded to the as-built. �
 | item | slice | builds | feature scenarios — what each proves (expect rows in the tracker row) | needs |
 |---|---|---|---|---|
 | `CE-2508` | DT-0a | ATTI + wind + `AirframeCondition` applied | `dt-pos-wind` POS holds · `dt-atti-wind` ATTI drifts | — |
-| `CE-2502` | DT-0b | the station ↔ drone topics · `FlightState.Airborne` on the wire · ordinal ≥ 256 | `dv-drone-fly` on the brain / muscle split (LAND ⇒ LANDED, the battery drains) + the three-node rail · ⛔ `dt-two-brains` dropped (user: "two brains is not required") | — |
+| `CE-2502` ✅ BUILT | DT-0b | the station ↔ drone topics · `FlightState.Airborne` on the wire · ordinal ≥ 256 | `dv-drone-fly` on the brain / muscle split (LAND ⇒ LANDED, the battery drains) + the three-node rail · ⛔ `dt-two-brains` dropped (user: "two brains is not required") | — |
 | `CE-2503`…`CE-2507` | MF-1 / MF-2 / MF-5 | the generic malfunctions | malfunctions §8b | — |
 | `CE-2511` | DT-1 | `Pick` + `$between` (Apply, Uses, VariantForms, PresetInPlace — one draw) · the drone's fault-trigger authoring | `dt-variant-pick` exactly 2 of 4 fault triggers fire · `dt-variant-zero` variant 0 = the first 2 at their lower bounds · `dt-variant-only-faults` a scenario whose ONLY variant content is the faults is prepared and draws | 2503 |
 | `CE-2509` | MF-3 | the drone kinds | `dt-mf-*` (§13.8) | 2505, 2508, 2502 |
