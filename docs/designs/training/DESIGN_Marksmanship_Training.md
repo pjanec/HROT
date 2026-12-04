@@ -1725,7 +1725,7 @@ graph TD
 
 **Proof:** rails (a real split: the muscle world starts WITHOUT the course components) — the definition round-trips (rows, targets as network ids, shuffle, seed) and is added once, never over a running progress; a sample before the controller exists waits; the progress round-trips every field and is ignored by its owner; 0 B steady on both egresses. Cluster (the handoff's gate): `cluster-verify-split.py` on `mk-field-fire`, `mk-positions`, `mk-qualification`, `mk-engage-patrol` — every row of each scenario's own `checks.json`, judged on the brain; the same scenarios unchanged in the editor.
 
-## 26. TRAINING LOGIC LIVES ON THE BRAIN — the muscle reports what PHYSICALLY happened *(backend, `2026-12-04`; 🔒 user; CE-3533 · supersedes the §16 / §19 / §23 / §25 PLACEMENT; build-state: READY-TO-BUILD)*
+## 26. TRAINING LOGIC LIVES ON THE BRAIN — the muscle reports what PHYSICALLY happened *(backend, `2026-12-04`; 🔒 user; CE-3533 · supersedes the §16 / §19 / §23 / §25 PLACEMENT; build-state: BUILT — S1…S3 + D-8, split gate passed `2026-12-04`)*
 
 > 🔒 **User, verbatim (`2026-12-04`):** *"the training logic moves to CGF — for sure yes, it should have never leaked to muscle node · does not
 > matter how big blast radius it has, it is plain wrong so it needs to be fixed"* · on a proposed fire-request field: *"SimHost is 'dumb' muscle, it
@@ -1864,6 +1864,16 @@ Rails: `AimedShotSystemTests.CE3533_*` (two: the join by the shot, the early str
 - ⭐ **251 APPENDS `RequestId` / `BurstIndex`**, and `ShotLog`'s row carries `RequestId`: the muscle's `/combat/shots` row finds the brain's COPY (no round) by the shot — the shooter, or (a weapon has no network id) the man holding it. Before: every `mk-positions` stance row failed on the split. Rails: `MarksmanshipReplicationTests.AClosedRecord_RoundTripsTheWire_…`, `CombatReportTests.CE3533_AShotRow_FindsTheBrainsCopy_ByTheShot_NotByTheRound`.
 - ⭐ **A strike on a man whose `HitMarks` has not arrived** (dtHitMarks after 82) keeps the strike's own part and face, and never takes an older round's mark of another part. Rail: `AimedShotSystemTests.CE3533_AStrikeWhoseMarkHasNotArrived_KeepsTheStrikesOwnPart`.
 - ⭐⭐ **D-8** (above). Rail: `AimedShotSystemTests.CE3533_ARemoteFireReachingTheBrainAfterItsFall_IsJudgedAtTheFire`.
+
+⭐ **Scenario timing on the split (`2026-12-04`, user-approved per-target anchors):**
+
+| scenario | as built | why |
+|---|---|---|
+| `mk-field-fire` | each aim / press runs from ITS target rising (anchor `up <range>` = `TargetMechanism.Up == 1`; aim +0.25 s, press +1.05 s); the reaction rows read ≥ 1.1 s and ≤ 1.8 s | ⭐ a reaction course measures from what the trainee SEES. 📌 On the split the course starts 0.6–1 s after the attempt anchor, so attempt-anchored presses fired 0.35 s after the first rise |
+| `mk-field-fire` reaction band | the scripted delay plus the HOST's input latency | 📌 measured: the editor adds 0.15–0.2 s (the 0.25 s anchor sampling); the split adds 0.56–0.64 s (the brain sees the rise only after the muscle's 250 sample, and its fire travels back). ⛔ No 0.3 s band fits both. ⛔ A 0.05 s `sampleEvery` broke the editor run (its event readers expired) |
+| `mk-engage-patrol` | the `seenAt` rows read `seen == true` before `press N`, not a fixed time | ⭐ the press is what the row orders the sighting against |
+
+📌 Gate, `9333b6e792`: split `mk-field-fire` 21/21 (reactions 1.55–1.81 s, mean 1.65), `mk-positions` 26/26, `mk-qualification` 8/8, `mk-engage-patrol` 37/37; the same four PASS in the editor. ⚠ `scripts/gen-marksmanship-scenarios.py` emits none of this (CE-3534).
 
 ⚠ **Unmeasured, measured as each slice starts:** ~~whether a round has a ghost on the brain~~ (measured: none — see D-2 CORRECTED) · whether `StanceStatus` reaches the brain (the record's stance, §21) · the readers of `AimedShot` / `EngagementFigure` on a Player node.
 
