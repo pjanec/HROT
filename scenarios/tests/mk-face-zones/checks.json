@@ -712,14 +712,15 @@
       "before": "archery 4 press+0.45"
     },
     {
-      "name": "archery: off the face: zone None score None",
+      "name": "archery: off the face: a hit with zone None score None ring 0",
       "on": "shot",
       "by": "M4A1",
       "n": 1,
       "where": {
+        "outcome": "Hit",
         "zone": null,
         "score": null,
-        "ring": null
+        "ring": 0
       },
       "after": "archery 5 press",
       "before": "archery 5 press+0.45"
@@ -781,11 +782,12 @@
       "before": "round 4 press+0.45"
     },
     {
-      "name": "round: off the face: zone None score None",
+      "name": "round: off the face: a hit with zone None score None",
       "on": "shot",
       "by": "M4A1",
       "n": 1,
       "where": {
+        "outcome": "Hit",
         "zone": null,
         "score": null
       },
@@ -849,11 +851,12 @@
       "before": "full 4 press+0.45"
     },
     {
-      "name": "full: off the face: zone None score None",
+      "name": "full: off the face: a hit with zone None score None",
       "on": "shot",
       "by": "M4A1",
       "n": 1,
       "where": {
+        "outcome": "Hit",
         "zone": null,
         "score": null
       },
@@ -917,11 +920,12 @@
       "before": "half 4 press+0.45"
     },
     {
-      "name": "half: off the face: zone None score None",
+      "name": "half: off the face: a hit with zone None score None",
       "on": "shot",
       "by": "M4A1",
       "n": 1,
       "where": {
+        "outcome": "Hit",
         "zone": null,
         "score": null
       },
@@ -985,11 +989,12 @@
       "before": "head 4 press+0.45"
     },
     {
-      "name": "head: off the face: zone None score None",
+      "name": "head: off the face: a hit with zone None score None",
       "on": "shot",
       "by": "M4A1",
       "n": 1,
       "where": {
+        "outcome": "Hit",
         "zone": null,
         "score": null
       },
@@ -1053,11 +1058,12 @@
       "before": "noshoot 4 press+0.45"
     },
     {
-      "name": "noshoot: off the face: zone None score None",
+      "name": "noshoot: off the face: a hit with zone None score None",
       "on": "shot",
       "by": "M4A1",
       "n": 1,
       "where": {
+        "outcome": "Hit",
         "zone": null,
         "score": null
       },
