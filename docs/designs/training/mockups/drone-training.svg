@@ -508,7 +508,7 @@
 <line x1='132.7' y1='1210.0' x2='694' y2='1210.0' stroke='#4A4A55' stroke-width='1'/>
 <rect x='46' y='1214.0' width='648' height='50' fill='#1A1A20' rx='3' stroke='#F2C033' stroke-width='1' opacity='1'/>
 <text x='56' y='1229.0' fill='#F2C033' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>① GPS LOST · 2:34 · near WP 2</text>
-<text x='56' y='1244.0' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>expected: hold / fly in ATTI, return or land within 60 s</text>
+<text x='56' y='1244.0' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>expected: fly in ATTI by eye and land within 60 s (no RTH without GPS)</text>
 <text x='56' y='1258.0' fill='#C8C8D0' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>you: steadied in 6 s, flew on in ATTI, landed at home ✓</text>
 <path d='M0 320Q1 347 19 365Q37 383 64 384H320Q347 383 365 365Q383 347 384 320V64Q383 37 365 19Q347 1 320 0H64Q37 1 19 19Q1 37 0 64V320ZM559 348Q575 339 576 320V64Q575 45 559 36Q542 27 526 37L430 101L416 111V128V256V273L430 283L526 347Q542 356 559 348Z' fill='#3EC6B0' fill-opacity='1' transform='translate(670,1243.55078125) scale(0.02734375,-0.02734375)'/>
 <rect x='46' y='1268.0' width='648' height='50' fill='#1A1A20' rx='3' stroke='#E65555' stroke-width='1' opacity='1'/>
@@ -677,7 +677,7 @@
 <text x='228' y='1767.5' fill='#C8C8D0' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>on the route</text>
 <text x='368' y='1767.5' fill='#C8C8D0' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>anywhere</text>
 <text x='458' y='1767.5' fill='#C8C8D0' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>lost</text>
-<text x='568' y='1767.5' fill='#C8C8D0' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>ATTI, ≤ 60 s</text>
+<text x='568' y='1767.5' fill='#C8C8D0' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>land, ≤ 60 s</text>
 <rect x='46' y='1780.5' width='19' height='19' fill='#1D2F48' rx='0' opacity='1'/>
 <path d='M50 1790.5 l4 4 l7 -9' stroke='#4296FA' stroke-width='2.2' fill='none'/>
 <path d='M464 288Q479 287 480 272V112Q479 97 464 96H80Q65 97 64 112V272Q65 287 80 288H464ZM80 352Q46 351 23 329Q1 306 0 272V112Q1 78 23 55Q46 33 80 32H464Q498 33 521 55Q543 78 544 112V128Q558 128 567 137Q576 146 576 160V224Q576 238 567 247Q558 256 544 256V272Q543 306 521 329Q498 351 464 352H80ZM448 256H96H448H96V128H448V256Z' fill='#5BD06A' fill-opacity='1' transform='translate(66,1791.2578125) scale(0.0234375,-0.0234375)'/>
@@ -745,10 +745,10 @@
 <text x='872' y='1740.0' fill='#C8C8D0' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>NO GPS, GPS LOST —</text>
 <text x='872' y='1755.0' fill='#C8C8D0' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>ATTI, drift cue</text>
 <text x='1040' y='1740.0' fill='#C8C8D0' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>no position hold,</text>
-<text x='1040' y='1755.0' fill='#C8C8D0' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>drifts with wind</text>
+<text x='1040' y='1755.0' fill='#C8C8D0' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>drifts; no RTH</text>
 <text x='1190' y='1740.0' fill='#C8C8D0' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>fly in ATTI by eye;</text>
-<text x='1190' y='1755.0' fill='#C8C8D0' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>return or land</text>
-<text x='1340' y='1740.0' fill='#C8C8D0' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>steady time,</text>
+<text x='1190' y='1755.0' fill='#C8C8D0' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>land</text>
+<text x='1340' y='1740.0' fill='#C8C8D0' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>time to land,</text>
 <text x='1340' y='1755.0' fill='#C8C8D0' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>landed where</text>
 <path d='M464 288Q479 287 480 272V112Q479 97 464 96H80Q65 97 64 112V272Q65 287 80 288H464ZM80 352Q46 351 23 329Q1 306 0 272V112Q1 78 23 55Q46 33 80 32H464Q498 33 521 55Q543 78 544 112V128Q558 128 567 137Q576 146 576 160V224Q576 238 567 247Q558 256 544 256V272Q543 306 521 329Q498 351 464 352H80ZM448 256H96H448H96V128H448V256Z' fill='#5BD06A' fill-opacity='1' transform='translate(760,1804.654296875) scale(0.025390625,-0.025390625)'/>
 <text x='780' y='1804.0' fill='#FFFFFF' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>Fast drain</text>

@@ -218,7 +218,7 @@ s.glyph(SIGNAL, tx0 + tw - 56, ty0 + 12, C.TEAL, 10); s.text(tx0 + tw - 40, ty0 
 # the malfunctions
 my2 = ty0 + 92
 s.separator_text(x + 16, my2, "Malfunctions", x + SW - 16)
-for i, (col, title, std, you) in enumerate(((C.AMBER, "① GPS LOST · 2:34 · near WP 2", "expected: hold / fly in ATTI, return or land within 60 s", "you: steadied in 6 s, flew on in ATTI, landed at home ✓"),
+for i, (col, title, std, you) in enumerate(((C.AMBER, "① GPS LOST · 2:34 · near WP 2", "expected: fly in ATTI by eye and land within 60 s (no RTH without GPS)", "you: steadied in 6 s, flew on in ATTI, landed at home ✓"),
                                              (C.RED, "② LINK LOST · 4:19 · beyond WP 3, 12 s", "expected: let the failsafe work, no stick fight; re-take control within 15 s of the link back", "you: re-took control 9 s after the link came back ✓"))):
     ry = my2 + 12 + i * 54
     s.rect(x + 16, ry, SW - 32, 50, "#1A1A20", rx=3, stroke=col, sw=1)
@@ -297,7 +297,7 @@ cx_ = hx
 for name, w_ in cols:
     s.text(cx_ + 4, hy + 14, name, C.SUB, 10.5); cx_ += w_
 rws = ((True, FA.LINK, C.TEAL, "Link loss", "2", "120–300 s after take-off", "beyond WP 2", "5–30 s", "failsafe, ≤ 15 s"),
-       (True, SATELLITE, C.AMBER, "GPS loss", "2", "on the route", "anywhere", "lost", "ATTI, ≤ 60 s"),
+       (True, SATELLITE, C.AMBER, "GPS loss", "2", "on the route", "anywhere", "lost", "land, ≤ 60 s"),
        (True, BATT, C.GREEN, "Fast drain", "1", "after WP 1", "anywhere", "−25 % / 60 s", "RTH, ≤ 20 s"),
        (False, FAN, C.RED, "Motor failure", "1", "60–240 s", "open ground", "one motor", "land, ≤ 10 s"),
        (True, WIND, C.BLUE, "Wind gust", "1", "any time airborne", "anywhere", "8–12 m/s", "hold, ≤ 5 s"))
@@ -333,7 +333,7 @@ cx_ = x + 10
 for name, w_ in hdr:
     s.text(cx_, y + 21, name, C.SUB, 10.5, weight="bold"); cx_ += w_
 cat = ((FA.LINK, C.TEAL, "Link loss", ["LINK LOST + reason,", "last picture dark"], ["failsafe: hover,", "then RTH, land"], ["no stick fight; re-take", "control on link back"], ["re-take time"]),
-       (SATELLITE, C.AMBER, "GPS loss", ["NO GPS, GPS LOST —", "ATTI, drift cue"], ["no position hold,", "drifts with wind"], ["fly in ATTI by eye;", "return or land"], ["steady time,", "landed where"]),
+       (SATELLITE, C.AMBER, "GPS loss", ["NO GPS, GPS LOST —", "ATTI, drift cue"], ["no position hold,", "drifts; no RTH"], ["fly in ATTI by eye;", "land"], ["time to land,", "landed where"]),
        (BATT, C.GREEN, "Fast drain", ["battery falls fast,", "BATTERY LOW"], ["flies on; at 0 %", "comes down"], ["return home / land", "at once"], ["time to RTH,", "battery left"]),
        (FAN, C.RED, "Motor failure", ["MOTOR FAILURE,", "the attitude wobbles"], ["descends, yaws;", "limited control"], ["land now, clear of", "people and roads"], ["time to land,", "where"]),
        (WIND, C.BLUE, "Wind gust", ["WIND warning,", "speed and drift"], ["pushed off line"], ["hold position /", "line, keep height"], ["deviation,", "recovery time"]))

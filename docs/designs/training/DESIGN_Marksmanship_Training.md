@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: ⛔ REVISED by DESIGN_Training_Data_And_Rules.md §18 — §13's episode Outcome as a trainee's verdict (each trainee's verdict is his member root, TDR-3) and its single close (per instance, TDR-4); a late joiner is evaluated over his own window (TDR-10) · ⛔ REVISED by DESIGN_Training_Stations_And_Equipment.md §19 — the course lane as a spawn AREA (a Point spawn point, TST-1), the station-side outfitting (TST-3 / TST-4), the reload (TST-13) · ⛔ SUPERSEDED by §7 — §2 claim row 3 + T-21 + T-35's HitMarks (T-75) · §2.1's measures-from-strikes (T-77) · T-37's every-shot bore line (T-85: hovered only) · the rifle's PrecisionMils / flat fire / CrosshairRifleAdapter are devices D-193 / D-194 / D-197
 known-conflict: none
 related-designs:
+  - DESIGN_Drone_Operator_Training.md — the second training domain built on the same template (areas, levels, measures, a debrief controller of its own)
   - ../DESIGN_Scenario_Regression.md — §11.6 the multi-process tier (`LiveVerifyDriver`, `scripts/cluster-verify-split.py`) that judges §25 across CGF + SimHost
   - PLAN_Training_Build.md — stage 10: the tracked items CE-4798…CE-4810 and the scenarios that prove each
   - DESIGN_Training_Stations_And_Equipment.md — the trainee checked in with his replica, outfitted on his lane (kit, rifle device, the replica's adapter)
