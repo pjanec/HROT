@@ -93,17 +93,17 @@ namespace Hrot.SimHost.Tests
         public void CE2518_ControlEntity_ThroughATrigger_TheSubjectsStationCommandsTheKeyedDrone()
         {
             var w = new ObjWorld(); var src = Source(w);
-            if (!w.Repo.IsComponentTypeRegistered<RefKey>()) w.Repo.RegisterComponent<RefKey>();
-            var man = w.Man(new Vector3(0, 0, 0), ForceId.Friend, health: 10f);
+            if (!w.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.RefKey>()) w.Repo.RegisterComponent<Fdp.Toolkit.Scenario.RefKey>();
+            var man = w.Man(new System.Numerics.Vector3(0, 0, 0), ForceId.Friend, health: 10f);
             var station = w.Repo.CreateEntity();
             w.Repo.AddComponent(station, new NetworkIdentity { Value = 7801 });
-            w.Repo.AddComponent(station, new Fdp.Toolkit.Behavior.Devices.DeviceInfo { DeviceType = TkbEntityTypes.Device_DroneStation });
+            w.Repo.AddComponent(station, new Fdp.Toolkit.Behavior.Devices.DeviceInfo { DeviceType = Hrot.Map.Common.TkbEntityTypes.Device_DroneStation });
             var kit = new Fdp.Toolkit.Behavior.Components.PassengerBuffer();
             kit.Passengers[0] = station; kit.Count = 1;
             w.Repo.AddComponent(man, kit);
             var drone = w.Repo.CreateEntity();
             w.Repo.AddComponent(drone, new NetworkIdentity { Value = 7802 });
-            w.Repo.AddComponent(drone, new RefKey("Drone"));
+            w.Repo.AddComponent(drone, new Fdp.Toolkit.Scenario.RefKey("Drone"));
             var t = w.Trigger(TrigJson(w.Net(src), doList: "[{\"act\":\"ControlEntity\",\"args\":{\"deviceType\":\"Drone station\",\"entity\":\"@Drone\"}}]",
                                        common: "\"title\":\"Link\",\"subject\":" + w.Net(man)));
             w.Run(2);
