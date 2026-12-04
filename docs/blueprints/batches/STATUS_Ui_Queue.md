@@ -70,6 +70,8 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 ▶ CE-6513: RV-1 BUILT (task 35 `fed2f6a993`; §22) — the run's time holds in a review; 5 review scenarios green; `tr-mk-engage-watch` still red: during its SECOND review the facade never reports Review. Task 36 measures the cluster state the node hears vs the master's.
 
 ✅ **CE-4817 DONE `2026-12-03`** — `tr-mk-engage-debrief` + `tr-mk-engage-watch` PASS every row (REPORT_Ui_Marksmanship_Engagement_Debrief.md). CE-6510 DONE · CE-6513 FIXED (`fa1c20e800`, §22 RV-1: the run's axis never goes back). Open of mine: CE-6512 (lane reset, lean backend verb), CE-6511 (7th step row, unmeasured). **Queue: idle — waiting for a handoff.**
+
+▶ `2026-12-04` 00:20 — backend answered the run-scope NOTE (BR-7 `e015dcd31a`: `EngagementFigure.Episode`, `AimedShot.Episode`; measures filter on their own run). Merged. Worker task 38: `FromWorld` filters on the run's episode (DebriefRun.Episode from the flow) so the card keeps the verdict's set.
 IN PROGRESS: [HANDOFF_Coordinator_To_UI_Marksmanship_Views.md](HANDOFF_Coordinator_To_UI_Marksmanship_Views.md) (dispatched `85ba2f638e`, taken
 `2026-12-02 08:20`, scope FROZEN at that sha) — U-1 CE-4806 (targets in 3-D) → U-3 CE-4807 + U-2 CE-4805 (need backend H-1, coordinator H-3) → U-4 CE-4808.
 
