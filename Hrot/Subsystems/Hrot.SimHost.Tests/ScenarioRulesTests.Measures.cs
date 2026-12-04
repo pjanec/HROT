@@ -288,6 +288,14 @@ namespace Hrot.SimHost.Tests
             Assert.Contains("no reading of 'NoSuchInputAnywhere'", w.S(ghost).Reason.ToString());
         }
 
+        /// <summary>An input's id: FNV-1a 32 of its name, low 16 bits (the registry's own rule — <c>UtilityIdHash</c> is internal to the toolkit).</summary>
+        private static ushort InputId(string name)
+        {
+            uint h = 0x811C9DC5;
+            foreach (byte c in System.Text.Encoding.UTF8.GetBytes(name)) { h ^= c; h *= 0x01000193; }
+            return (ushort)(h & 0xFFFF);
+        }
+
         /// <summary>⭐ CE-2512 — a test input that reads the subject's health fraction until the subject's Health drops to zero, then NaN (does not apply).</summary>
         private static float HealthOrNotApplicable(in Fdp.Toolkit.Utility.UtilityInputCtx ctx)
         {
@@ -302,7 +310,7 @@ namespace Hrot.SimHost.Tests
         public unsafe void CE2512_Sample_Min_AndANaNReading_IsNotApplicable_Skipped()
         {
             StandardInputs.RegisterAll();
-            UtilityInputReaderStore.Register(Fdp.Toolkit.Behavior.Shared.UtilityIdHash.InputId("TestHealthOrNA"), &HealthOrNotApplicable);
+            UtilityInputReaderStore.Register(InputId("TestHealthOrNA"), &HealthOrNotApplicable);
             var w = new ObjWorld();
             var man = w.Man(Inside, ForceId.Friend, health: 10f);
             var min = w.Objective("Sample", MeasureJson(w, man, ",\"input\":\"HealthFraction\",\"aggregate\":\"min\""));
