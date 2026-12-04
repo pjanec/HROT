@@ -51,7 +51,7 @@
       "at": "is linked to his drone+0.5",
       "view": {
         "station": 1,
-        "source": "Drone station"
+        "source": "trainee:ci/device:1"
       }
     },
     {

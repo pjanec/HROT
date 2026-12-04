@@ -158,7 +158,7 @@ def flight_checks(extra_expect=None, extra_do=None, run_for=150):
             {"name": "bound", "at": 0.5, "training": {"station": {"n": 1, "id": "desk-01"}}},
             {"name": "ci", "at": 1, "training": {"checkIn": {"station": "desk-01", "trainee": {"militaryId": "DEV-001"}, "replicas": ["DS-V01"]}}},
             {"name": "course", "at": 5, "episode": {"start": {"name": "c1", "course": "training/drone/basic-route-course", "at": "@Lane1"}}},
-            {"name": "viewed", "at": "is linked to his drone+0.5", "view": {"station": 1, "source": STATION_TYPE}},
+            {"name": "viewed", "at": "is linked to his drone+0.5", "view": {"station": 1, "source": STATION}},
             press("powered", "viewed+0.5", "POWER"),
             press("armed", "is linked+0.25", "ARM"),
             press("takeoff", "is armed+0.25", "TAKEOFF"),
