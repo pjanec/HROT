@@ -525,7 +525,7 @@ namespace Fdp.Toolkit.Combat.Systems
                 {
                     Tick = currentTick, Shooter = shooter, Target = target, Bullet = bullet, WeaponIndex = evt.WeaponIndex,
                     Muzzle = muzzlePos, Aim = targetPos, Ordinal = ordinal, Ammo = roundType, Sigma = sigma, Deflection = theta,
-                    BurstId = evt.BurstId, BurstRounds = evt.BurstRounds, BurstIndex = evt.BurstIndex,   // ⭐ CE-11033
+                    BurstId = evt.BurstId, BurstRounds = evt.BurstRounds, BurstIndex = evt.BurstIndex, RequestId = evt.RequestId,   // ⭐ CE-11033 · ⭐ CE-3533: the shot, for the brain's record
                     Penetration = penetration, PenetrationSource = penetrationSource, Damage = damage,
                     RaisedAt = evt.RaisedAt, FiredAt = (SimInstant)now, CaughtUpSeconds = late * BombBallistics.DefaultDt, CaughtUpFrames = late, OwedFrames = owed, FrameDt = deltaTime,   // ⭐ CE-2180
                 });

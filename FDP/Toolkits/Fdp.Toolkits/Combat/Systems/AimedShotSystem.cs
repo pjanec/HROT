@@ -261,7 +261,7 @@ namespace Fdp.Toolkit.Combat.Systems
             int zone = Engagement.ZoneOf(hasPart, d.BodyPart);
             var scoring = Engagement.ScoringOf(repo);
             ref var s = ref repo.GetComponentRW<AimedShot>(rec);
-            CopyMark(repo, d.Target, hasPart, d.BodyPart, ref s);   // ⭐ §24 EO-1 — the entry this strike wrote, copied onto the record (it must outlive the man)
+            CopyMark(repo, d.Target, hasPart, d.BodyPart, d.Face, ref s);   // ⭐ §24 EO-1 — the entry this strike wrote, copied onto the record (it must outlive the man)
             s.Outcome = AimedShotOutcome.Hit; s.Target = d.Target;
             s.FaceX = 0; s.FaceY = 0;
             s.Zone = (short)zone; s.Score = scoring.PointsOf(zone);
@@ -271,8 +271,10 @@ namespace Fdp.Toolkit.Combat.Systems
         /// ⭐ §24 EO-1 — copies onto <paramref name="s"/> the <c>HitMarks</c> entry this strike wrote on <paramref name="man"/>: the newest entry that is <paramref name="part"/> and not yet taken by another record this tick, else the newest not yet taken
         /// (EF-3's same-tick pick, unchanged); nothing is copied when he has no mark (<see cref="AimedShot.NoPart"/> stays).
         /// </summary>
-        private void CopyMark(EntityRepository repo, Entity man, bool hasPart, byte part, ref AimedShot s)
+        private void CopyMark(EntityRepository repo, Entity man, bool hasPart, byte part, byte face, ref AimedShot s)
         {
+            // ⭐ CE-3533 (§26 D-2) — on the brain the man's mark arrives (dtHitMarks) after the strike that wrote it (82): the strike's own part and face stand in (no point inside the box)
+            if (hasPart) { s.HitPart = part; s.HitFace = face; }
             if (!repo.IsComponentTypeRegistered<HitMarks>() || !repo.HasComponent<HitMarks>(man)) return;
             ref readonly var m = ref repo.GetComponentRO<HitMarks>(man);
             int next = m.NextSeq;
@@ -287,7 +289,8 @@ namespace Fdp.Toolkit.Combat.Systems
                 if (newest < 0) newest = seq;
                 if (hasPart && p == part) { matched = seq; break; }
             }
-            int pick = matched >= 0 ? matched : newest >= 0 ? newest : next - 1;
+            int pick = matched >= 0 ? matched : hasPart ? -1 : newest >= 0 ? newest : next - 1;   // ⭐ CE-3533 — a strike that names its part takes only a mark of that part (never an older round's)
+            if (pick < 0) return;
             _claimed.Add((man.Index << 16) | (pick & 0xFFFF));
             if (!m.TryGet(pick, out byte hp, out var local, out byte face, out _)) return;
             s.HitPart = hp; s.HitX = HitMarks.Quantise(local.X); s.HitY = HitMarks.Quantise(local.Y); s.HitZ = HitMarks.Quantise(local.Z); s.HitFace = face;
