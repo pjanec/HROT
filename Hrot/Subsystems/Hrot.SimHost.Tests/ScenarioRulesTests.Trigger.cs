@@ -94,7 +94,7 @@ namespace Hrot.SimHost.Tests
         {
             var w = new ObjWorld(); var src = Source(w);
             if (!w.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.RefKey>()) w.Repo.RegisterComponent<Fdp.Toolkit.Scenario.RefKey>();
-            if (!w.Repo.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>()) w.Repo.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(HrotEnvironment.CreateTkb());   // a node has its TKB: the type NAME resolves
+            if (!w.Repo.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>()) w.Repo.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(Hrot.Map.Common.HrotEnvironment.CreateTkb());   // a node has its TKB: the type NAME resolves
             var man = w.Man(new System.Numerics.Vector3(0, 0, 0), ForceId.Friend, health: 10f);
             var station = w.Repo.CreateEntity();
             w.Repo.AddComponent(station, new NetworkIdentity { Value = 7801 });
