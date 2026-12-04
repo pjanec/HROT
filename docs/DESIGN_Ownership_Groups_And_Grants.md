@@ -92,7 +92,7 @@ with the creator. LOCAL components are in no group (each node writes its own cop
 | `FrustrationTicks` | `NavigationExecutionSystem.cs:127-273` | — |
 | `FlightState`, `FlightParams` *(R-3005, `2026-10-14`)* | `AirMotionSystem` / `RotorcraftModel` (a flyer's never-sent state); `FlightParams` INIT only | — *(linked to `dtWorldPos`)* |
 
-⭐ **R-3005 (CE-3199):** there is ONE Muscle role — `MuscleGround` keeps its name and moves every body, ground or air; its group applies to a template with `VehicleParametersDto` **or** `FlightParamsDto` (`HrotOwnershipGroups.HasKinematics`). `Locomotion` is TKB classification on every node and sits in no group.
+⭐ **R-3005 (CE-3199):** there is ONE Muscle role — `MuscleGround` keeps its name and moves every body, ground or air; its group applies to a template with `VehicleParametersDto` **or** `FlightParamsDto` (`HrotOwnershipGroups.HasKinematics`). ⭐ As built since: **or** `WeaponSystemDto` (WS-4 — a weapon system the Muscle aims) **or** `CourseDto` (⭐ CE-3530, `2026-12-04` — a COURSE controller, TKB `Course` 8870: `CourseSystem` runs on the Muscle and its `CourseProgress` must travel back to the brain; ⛔ a map area 8803 is not in the group — the controller was one before, and its progress never left the Muscle on a split). ⇒ ⭐ a positionless entity whose running state a Muscle system writes gets a TYPE of its own with a marker descriptor, as the Traffic settings did (`TrafficDemandDto`, the Traffic group). `Locomotion` is TKB classification on every node and sits in no group.
 
 ### 1.2b Perception-execution-written (SIM writers in the Perception role — today co-hosted on SimHost / Stride)
 

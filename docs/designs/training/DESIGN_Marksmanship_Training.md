@@ -1687,3 +1687,39 @@ classDiagram
 | ⭐ cluster gate (handoff row 8) | judged by the multi-process tier ([Scenario_Regression §11.6](../../DESIGN_Scenario_Regression.md), `scripts/cluster-verify-split.py`): **`mk-popup` 18/18** in every run (the pop-up rises 3.29 s / 10.29 s, falls on the hit, times out; the round at a down target passes; A holds B's closed record, `originNode` 1); **`mk-grouping-25` 9/9** in every run that did not lose the muscle to CE-5050 (15 records on B, 15 copies on A; rounds 15, group 57 mm, bias — the editor's bands). ⛔ `mk-engage-patrol` BLOCKED: courses cannot run on a split (**CE-3526**: `CourseDefinition` / `CourseProgress` are brain-authored and never replicated — the BR-6′ shape, its own item) |
 | ⚠ found on the way | **CE-5050** the muscle's `QueryCandidateIndex.Build` crash, set off by the brain polling `/combat/shots` (reproducer in the row) · **CE-3524** the `--mode all` tier's pre-load throw (an empty muscle answer; done) · **CE-3527** MK-1's parent evaluation reads 0.00 of 0.60 beside a Go verdict — the same on the editor, not §25 · **CE-3523** six Network.NED reds predating §25 |
 
+
+### 25.1 BR-9 — a COURSE on the split *(backend, `2026-12-04`, CE-3526; [HANDOFF](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_Courses_On_The_Split.md) C-1; build-state: BUILDING)*
+
+**INVENTORY** *(grep at `backend@a6b4b5570`; ⚠ the codebase graph was RE-INDEXING when this was written — grep only, re-checked before the build is called done)*: `CourseDefinition` (174, managed, immutable) and `CourseProgress` (175) are touched by `CourseDefinition.cs`, `CourseDefinitionTranslator.cs` (scenario load), `CourseSystem.cs` (the ONE runner, `CombatModule.cs:50` ⇒ the MUSCLE), `HrotSharedComponentRegistry.cs:300`, `BrainReads.cs:50`; authored on the course controller (a TacGraphic_Area 8803) in `macros/courses/*`; read on the BRAIN by the course's `Trigger` (`CourseProgress.Done` ⇒ CloseInstance) and the scenarios' `CourseProgress.Done` rows. ⛔ No translator, no descriptor, no ownership entry for either (grep `Hrot.Network.NED`: none). ⭐ The precedent is §25's own BR-6′: `dtTargetSchedule` 253 (authored, creator → muscle once) + `dtTargetMechanism` 250 (running, Muscle group → every node).
+
+```mermaid
+graph TD
+  subgraph Brain["CGF (Brain) — loads the course macro"]
+    CD[(CourseDefinition on the controller — authored)]
+    CPb[(CourseProgress — the brain's COPY)]
+    TR[Trigger 'Course over' · checks CourseProgress.Done]
+    E1[CourseDefinitionEgress dtCourseDefinition 254]:::new -.creator, once.-> CD
+    I2[CourseProgressIngress]:::new --> CPb
+    CPb --> TR
+  end
+  subgraph Muscle["SimHost (Muscle) — CombatModule"]
+    I1[CourseDefinitionIngress]:::new --> CDm[(CourseDefinition + an empty CourseProgress, added ONCE)]
+    CS[CourseSystem — the ONE runner] --> CPm[(CourseProgress — owned here)]
+    CS --> TM[(TargetMechanism on each row's target)]
+    E2[CourseProgressEgress dtCourseProgress 255]:::new -.Muscle group, on change.-> CPm
+    E3[TargetMechanismEgress dtTargetMechanism 250 — exists] -.-> TM
+  end
+  E1 == "keyed by the controller, Reliable + TransientLocal KeepLast 1 (a late / restarted SimHost still gets it)" ==> I1
+  E2 == "keyed by the controller, on change" ==> I2
+  classDef new fill:#fde68a,stroke:#b45309
+```
+*What the picture shows that prose hid: the course's OUTPUT to the targets already crosses (250 carries the exposures `CourseSystem` writes into each target's mechanism) — only the controller's own two components were missing, and they go opposite ways: the definition (authored, the creator's) down, the progress (running, the muscle's) up. On one node (editor, `--mode all` in one world) the ingresses see their own node's samples and do nothing, as BR-5.*
+
+| # | decision | rejected — one line |
+|---|---|---|
+| BR-9a | ⭐⭐ **`dtCourseDefinition` = 254, the CREATOR's** (no ownership entry — the `dtTargetSchedule` / `dtEntityInfo` creator shape): rows as a sequence `{TargetNet, Start, Up, FallsWhenHit, Group}` (the row's `EntityLink` is a network id after the spawn's remap), `Shuffle`, `Seed`; published when the controller is first seen and again only if its (immutable) record is REPLACED; the muscle's ingress waits for the controller to be built, then ADDS `CourseDefinition` + an empty `CourseProgress` once and never overwrites a running one | a second `CourseSystem` on the brain: two runners (ruling 9, §25's rule for `AimedShot`) · the scenario's JSON on the muscle: the muscle loads no scenario |
+| BR-9b | ⭐⭐ **`dtCourseProgress` = 255, the MUSCLE's** (`HrotOwnershipGroups` muscle bit for 175 + `NedOwnershipGroupBinding` mapping, as 250): every field, the 64-slot `Order` / `State` packed into 8 + 8 `ulong`s (0 B on the wire path — no list per sample); sent on change; the brain's ingress overwrites its copy unless it is the recorded owner. ⛔⛔ **PREMISE MEASURED FALSE `2026-12-04` (CE-3530):** the Muscle group is GRANTED only to a template that `HasKinematics` (`HrotOwnershipGroups.cs` — vehicle / flight / weapon-system descriptors); the controller is a `TacGraphic_Area` 8803 with none ⇒ no grant (the brain logged `DeferredTakeOwnership` for the targets only), the brain stays the owner of 175, the muscle's egress never sends and the brain's copy stays zero (`mk-field-fire` on the split: the muscle's Done = 1, the brain's 0, 7 of 21 rows red). The mapping above is right; the controller needs a type the Muscle group applies to — CE-3530. ⭐ **As built (user-approved `2026-12-04`):** the controller is TKB **`Course` 8870** (the training block 8870–8879), a positionless template carrying `CourseDto`, which `HrotOwnershipGroups.HasKinematics` accepts ⇒ the creator grants it to the Muscle at spawn with the targets; the three `macros/courses/*` controllers moved from 8803. ⚠ With two Muscles the controller and its targets could be granted to different nodes — not met on the split (one SimHost) | a list of slots: an allocation per sample |
+| BR-9c | ⭐ **replay**: as BR-8 — the copies are recorded, the ingresses do nothing while a replay is shown | — |
+| ⚠ premise | **the controller (8803, no position) EXISTS on the muscle** — ⛔ not yet measured; measured by `cluster-verify-split.py mk-field-fire --scan …` before the build is judged | if it does not: the definition would need its own spawn path — a design change, reported, not improvised |
+
+**Proof:** rails (a real split: the muscle world starts WITHOUT the course components) — the definition round-trips (rows, targets as network ids, shuffle, seed) and is added once, never over a running progress; a sample before the controller exists waits; the progress round-trips every field and is ignored by its owner; 0 B steady on both egresses. Cluster (the handoff's gate): `cluster-verify-split.py` on `mk-field-fire`, `mk-positions`, `mk-qualification`, `mk-engage-patrol` — every row of each scenario's own `checks.json`, judged on the brain; the same scenarios unchanged in the editor.

@@ -17,7 +17,7 @@ spec = importlib.util.spec_from_file_location("trcgf", os.path.join(os.path.dirn
 t = importlib.util.module_from_spec(spec); spec.loader.exec_module(t)
 
 
-def scan_nodes(spec, A, B, when):
+def scan_nodes(spec, A, B, when, a_values=False):
     """Which entities carry these components (name prefixes) on each node — what reached the muscle, what the brain holds."""
     names = [x for x in spec.split(",") if x]
     for nm, port in (("A (brain)", A), ("B (muscle)", B)):
@@ -27,7 +27,7 @@ def scan_nodes(spec, A, B, when):
             if not nid: continue
             comps = t.data_of(t.http(port, "GET", f"/entities/{nid}")).get("Components", {})
             for k in comps:
-                if any(k.startswith(x) for x in names): found.setdefault(k, []).append(nid)
+                if any(k.startswith(x) for x in names): found.setdefault(k, []).append(nid if not a_values else {str(nid): json.dumps(comps[k])[:400]})
         t.measure(f"scan {nm} @{when}", json.dumps(found) if found else "none of " + ",".join(names))
 
 
@@ -56,7 +56,7 @@ def run(a):
         if cur.get("state") == "done": done = True; break
         rel = cur.get("rel")
         if a.scan_at is not None and not scanned and rel is not None and rel >= a.scan_at:
-            scanned = True; scan_nodes(a.scan or "EpisodeTag,TraineeOf", A, B, f"sim {rel}")
+            scanned = True; scan_nodes(a.scan or "EpisodeTag,TraineeOf", A, B, f"sim {rel}", a.scan_values)
             t.measure("A /objectives @mid", json.dumps(t.http(A, "GET", "/objectives"))[:2500])
             t.measure("A /training/state @mid", json.dumps(t.data_of(t.http(A, "GET", "/training/state?station=1")))[:500])
         if rel != last_rel: last_rel, last_move = rel, time.time()
@@ -75,6 +75,9 @@ def run(a):
     # who made the records, who holds them
     sa, sb = t.data_of(t.http(A, "GET", "/combat/shots?last=100000")), t.data_of(t.http(B, "GET", "/combat/shots?last=100000"))
     ra, rb = sa.get("records") or [], sb.get("records") or []
+    if a.dump_shots:   # the raw shot rows of both nodes (muzzle, aim, end, outcome) — to compare where each node fired from
+        os.makedirs(a.dump_shots, exist_ok=True)
+        for nm, d in (("A", sa), ("B", sb)): json.dump(d, open(os.path.join(a.dump_shots, f"shots-{nm}.json"), "w"), indent=1)
     t.measure("B (muscle)", f"{len(sb.get('shots') or [])} shot rows, {len(rb)} closed records (originNode {sorted({r.get('originNode') for r in rb})}), {len(sb.get('figures') or [])} figure rows")
     t.measure("A (brain)", f"{len(sa.get('shots') or [])} shot rows, {len(ra)} closed records (originNode {sorted({r.get('originNode') for r in ra})}), {len(sa.get('figures') or [])} figure rows")
     t.measure("episodes of B's records", json.dumps(sorted({r.get("episode") for r in rb}))); t.measure("episodes of A's copies", json.dumps(sorted({r.get("episode") for r in ra})))
@@ -84,7 +87,7 @@ def run(a):
         t.verdict("A holds B's closed records", mine == theirs and len(mine) > 0, f"B closed {len(mine)}; A holds {len(theirs)} copies with originNode {node_b}" + ("" if mine == theirs else f"; differ: B-only {[x for x in mine if x not in theirs][:3]} A-only {[x for x in theirs if x not in mine][:3]}"))
     else:
         t.measure("records", "B closed no record in this scenario (nothing to compare)")
-    if a.scan: scan_nodes(a.scan, A, B, 'end')
+    if a.scan: scan_nodes(a.scan, A, B, 'end', a.scan_values)
     if a.compare:
         ref = json.load(open(a.compare)); rv = {v["name"]: bool(v.get("ok")) for v in (ref.get("verdicts") or [])}
         mine = {v["name"]: bool(v.get("ok")) for v in verdicts}
@@ -97,6 +100,8 @@ def main():
     ap.add_argument("scenario")
     ap.add_argument("--compare", help="an all-in-one editor report (<scenario>.json from scenario-regression.sh): every verdict row must agree")
     ap.add_argument("--scan", help="comma list of component-name prefixes to look for on every entity of both nodes after the run (e.g. Course,TargetMechanism)")
+    ap.add_argument("--dump-shots", metavar="DIR", help="write both nodes' /combat/shots rows to DIR/shots-A.json and shots-B.json")
+    ap.add_argument("--scan-values", action="store_true", help="with --scan: print each found component's value (truncated), not only who carries it")
     ap.add_argument("--scan-at", type=float, help="also run the --scan once when the run reaches this sim second (the entities are gone by the end)")
     ap.add_argument("--no-muscle", action="store_true", help="do NOT read shot / blast rows from the muscle's HTTP (isolates that polling; shot rows then read empty on the brain)")
     ap.add_argument("--runner-dll"); ap.add_argument("--domain", type=int, default=random.randint(150, 215))

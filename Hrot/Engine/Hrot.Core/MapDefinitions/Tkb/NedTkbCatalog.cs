@@ -2071,6 +2071,11 @@ namespace Hrot.Map.Definitions.Tkb
             var traffic = new TkbTemplate("Traffic", TkbEntityTypes.TrafficDemand);
             traffic.AddDescriptor(new Fdp.Toolkit.Traffic.TrafficDemandDto());   // ⭐ AQ93 S2 — makes the Traffic ownership group apply
             tkbDb.Register(traffic);
+            // ⭐ CE-3530 (marksmanship §25.1 BR-9b) — a course controller: a bare template like Traffic's; its CourseDefinition arrives with the
+            //   creation request (the course macro). No SimTransform: it is nowhere. CourseDto makes the Muscle group apply (CourseProgress).
+            var course = new TkbTemplate("Course", TkbEntityTypes.Course);
+            course.AddDescriptor(new Fdp.Toolkit.Combat.CourseDto());
+            tkbDb.Register(course);
             // ⭐ AQ93 R-4038 — a SUMO car's replica: the TYPE only (like an obstacle — ⛔ no TkbMasterDto, so it is not in the Add Entity
             //   picker, and ⛔ no VehicleParametersDto, so no car kinematics fights the mirror that poses it). Its collider comes with it.
             tkbDb.Register(new TkbTemplate("SUMO car", TkbEntityTypes.TrafficCar) { DisType = new DISEntityType { Kind = 1, Domain = 1, Category = 81 } });

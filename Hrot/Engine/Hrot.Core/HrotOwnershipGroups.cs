@@ -157,6 +157,8 @@ public static class HrotOwnershipGroups
         muscle.SetBit(GlobalComponentIds.HitMarks);
         // ⭐ CE-11088 (marksmanship §25 BR-6) — a pop-up target's changing state: TargetMechanismSystem is composed on the Muscle (CombatModule), so the Muscle owns it (dtTargetMechanism).
         muscle.SetBit(GlobalComponentIds.TargetMechanism);
+        // ⭐ CE-3526 (marksmanship §25.1 BR-9b) — where a course stands: CourseSystem is composed on the Muscle (CombatModule), so the Muscle owns it (dtCourseProgress).
+        muscle.SetBit(GlobalComponentIds.CourseProgress);
         // ⭐ CE-3252 (LD-1 / LD-2) — where a person looks: the Muscle turns the head and the body (dtLookState).
         muscle.SetBit(GlobalComponentIds.LookState);
         // ⭐ Airborne insertion B-1 (D-1) — a man coming down a rope or under a canopy: moved by the node that owns his position (dtDescent).
@@ -218,7 +220,10 @@ public static class HrotOwnershipGroups
     //   Without it the turret's pose stays with the node that created the weapon, and on a split cluster the Muscle never fires it.
     private static bool HasKinematics(TkbTemplate t)
         => t.GetDescriptor<VehicleParametersDto>() != null || t.GetDescriptor<FlightParamsDto>() != null
-           || t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WeaponSystemDto>() != null;
+           || t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WeaponSystemDto>() != null
+           // ⭐ CE-3530 (marksmanship §25.1 BR-9b) — and a COURSE controller (TKB 8870): CourseSystem runs on the Muscle and writes its CourseProgress,
+           //   so the Muscle must own it — or its progress (Done) never travels back to the brain whose trigger closes the course.
+           || t.GetDescriptor<Fdp.Toolkit.Combat.CourseDto>() != null;
     // ⭐ AQ93 S2 — the scenario's traffic settings entity (TKB "Traffic") is served by a Traffic node.
     private static bool HasTrafficDemand(TkbTemplate t) => t.GetDescriptor<Fdp.Toolkit.Traffic.TrafficDemandDto>() != null;
 

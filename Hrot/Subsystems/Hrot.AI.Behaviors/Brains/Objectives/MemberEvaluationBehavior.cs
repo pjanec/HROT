@@ -139,7 +139,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 string meansNote = b.Aggregate == 0 ? ServeMeans(ref b, self, world) : "";   // ⭐ S7 P-5: a game score (aggregate points) has no role / standard MEANS — those are the training debrief's (S4 ①)
                 if (note.Length == 0) note = meansNote;
                 if (note.Length == 0 && b.Unmatched > 0) note = $"{b.Unmatched} member(s) without a macro";
-                if (b.Aggregate == 0) WeightedMeanBehavior.Aggregate(world, self, ref s, s.Pass, f.Now, Kind, note, holdOpen: b.Members == 3 && ExerciseResult.PhaseOf(world, self) == ExercisePhase.Running);   // ⭐ CE-4745: a site course keeps serving (a death's next man, a re-check-in, a late joiner) until it is stopped
+                if (b.Aggregate == 0) WeightedMeanBehavior.Aggregate(world, self, ref s, s.Pass, f.Now, Kind, note, holdOpen: b.Members >= 2 && ExerciseResult.PhaseOf(world, self) == ExercisePhase.Running);   // ⭐ CE-4745: a site course keeps serving (a death's next man, a re-check-in, a late joiner) until it is stopped; ⭐ CE-4795: the trainees mode (the scenario path) too — a trainee may check in after the first one finished
                 else AggregatePoints(world, self, ref s, f.Now, note);
             }
             ObjectiveHost.CloseComposite(world, self, ref s, f.Now);

@@ -268,6 +268,10 @@ namespace Hrot.NED.Descriptors
         dtAimedShotRecord             = 251,
         dtEngagementFigureRow         = 252,
         dtTargetSchedule              = 253,   // ⭐ CE-3525 (marksmanship §25 BR-6 correction) — a pop-up target's AUTHORED schedule, brain (the creator) → the muscle, once
+        // ⭐ CE-3526 (marksmanship §25.1 BR-9) — a COURSE on a split: its AUTHORED definition, the creator (the brain) → the muscle, once (BR-9a); where it stands, the Muscle
+        //   (CourseSystem) → every node, on change (BR-9b). 254 / 255 measured free on every lane branch 2026-12-04.
+        dtCourseDefinition            = 254,
+        dtCourseProgress              = 255,
         // etc., all known descriptor types here
     }
 

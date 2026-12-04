@@ -265,6 +265,11 @@ namespace Hrot.Map.Common.Translators
             yield return new EntityTargetMechanismIngressTranslator(participant, entityMap);
             yield return new EntityTargetScheduleEgressTranslator(participant);   // ⭐ CE-3525 — the authored schedule, brain → muscle, once
             yield return new EntityTargetScheduleIngressTranslator(participant, entityMap);
+            // ⭐ CE-3526 (marksmanship §25.1 BR-9) — a course on a split: its authored definition, brain → muscle once; where it stands, the Muscle → every node.
+            yield return new EntityCourseDefinitionEgressTranslator(participant);
+            yield return new EntityCourseDefinitionIngressTranslator(participant, entityMap);
+            yield return new EntityCourseProgressEgressTranslator(participant);
+            yield return new EntityCourseProgressIngressTranslator(participant, entityMap);
             // ⭐ CE-3519 (marksmanship §25 BR-1) — the CLOSED shot records and the engagement ROWS as keyed state (origin node + sequence): the Muscle → the brain's local copies.
             yield return new AimedShotRecordEgressTranslator(participant, localNodeId);
             yield return new AimedShotRecordIngressTranslator(participant, entityMap, localNodeId);

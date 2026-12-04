@@ -343,7 +343,8 @@ public class TheDescriptorMapIsWiredTests
                     D(Hrot.NED.Descriptors.EDescriptorType.dtFighterPilotState),   // ⭐ CE-10000 (AC-2) — a fighter's g / GCAS / live threat
                     D(Hrot.NED.Descriptors.EDescriptorType.dtHeatSource),
                     D(Hrot.NED.Descriptors.EDescriptorType.dtGuidedFlight),      // SD-S4b (249) - the flight of a device's round, written by the muscle on the weapon;  ⭐ CE-4657 (thermal TD-6) — the heat drivers, written where it moves — bound 2026-11-18, never listed
-                    D(Hrot.NED.Descriptors.EDescriptorType.dtTargetMechanism) },   // ⭐ CE-11088 (250) — a pop-up target's changing state, written by the muscle (TargetMechanismSystem)
+                    D(Hrot.NED.Descriptors.EDescriptorType.dtTargetMechanism),     // ⭐ CE-11088 (250) — a pop-up target's changing state, written by the muscle (TargetMechanismSystem)
+                    D(Hrot.NED.Descriptors.EDescriptorType.dtCourseProgress) },    // ⭐ CE-3526 (255) — where a course stands, written by the muscle (CourseSystem)
             map.DescriptorsOf(Fdp.Core.NodeRole.MuscleGround).ToArray());
         Assert.Equal(
             new[] { D(Hrot.NED.Descriptors.EDescriptorType.dtEqsResult) },

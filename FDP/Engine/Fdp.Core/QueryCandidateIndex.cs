@@ -33,7 +33,9 @@ namespace Fdp.Core
             => _builtAtStructure == repo.StructuralChanges && _builtMax == repo.MaxEntityIndex
                && _builtAtVersion == repo.GlobalVersion && _builtAtEpoch == repo.GetEntityIndex().MaskEpoch;
 
-        public void Build(EntityRepository repo)
+        /// <summary>Builds the index; ⭐ CE-5050 — FALSE (and the index void) when the masks moved under the build: pass ② found more bits of a type than
+        /// pass ① counted (another thread changed a mask between the passes). The caller then walks every entity — ⛔ never a throw that kills the process.</summary>
+        public bool Build(EntityRepository repo)
         {
             var index = repo.GetEntityIndex();
             int max = index.MaxIssuedIndex;
@@ -61,6 +63,7 @@ namespace Fdp.Core
                     while (bits != 0)
                     {
                         int t = (w << 6) + BitOperations.TrailingZeroCount(bits);
+                        if (_start[t] + _fill[t] >= _start[t + 1]) { Void(); return false; }   // ⭐ CE-5050 — a mask changed between the passes
                         _entities[_start[t] + _fill[t]++] = i;
                         bits &= bits - 1;
                     }
@@ -70,6 +73,7 @@ namespace Fdp.Core
             _builtMax = max;
             _builtAtVersion = repo.GlobalVersion;
             _builtAtEpoch = index.MaskEpoch;
+            return true;
         }
 
         /// <summary>The candidates of the RAREST type set in <paramref name="include"/>: false when the mask includes nothing.</summary>
