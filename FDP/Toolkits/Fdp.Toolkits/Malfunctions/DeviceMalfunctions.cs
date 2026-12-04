@@ -1,5 +1,6 @@
 using System;
 using Fdp.Core;
+using Fdp.Toolkit.Replication.Components;
 
 namespace Fdp.Toolkit.Malfunctions
 {

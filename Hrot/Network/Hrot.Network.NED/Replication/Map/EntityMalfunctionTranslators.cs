@@ -28,7 +28,7 @@ namespace Hrot.Map.Common.Replication.Egress
         private static DdsMalfunctionRow Row(in MalfunctionRow r) => new()
         {
             Kind = r.Kind, RequestSeq = r.RequestSeq, RowId = r.RowId, State = (byte)r.State, EndedBy = (byte)r.EndedBy, Source = (byte)r.Source, Expected = (byte)r.Expected,
-            Mistakes = r.Mistakes, Severity = r.Severity, WithinSeconds = r.WithinSeconds, StartedAt = r.StartedAt, EndsAt = r.EndsAt, EndedAt = r.EndedAt,
+            Mistakes = r.Mistakes, Progress = r.Progress, Severity = r.Severity, WithinSeconds = r.WithinSeconds, StartedAt = r.StartedAt, EndsAt = r.EndsAt, EndedAt = r.EndedAt,
         };
     }
 }
@@ -53,7 +53,7 @@ namespace Hrot.Map.Common.Replication.Ingress
         private static MalfunctionRow Row(in DdsMalfunctionRow r) => new()
         {
             Kind = r.Kind, RequestSeq = r.RequestSeq, RowId = r.RowId, State = (MalfunctionState)r.State, EndedBy = (MalfunctionExit)r.EndedBy, Source = (MalfunctionSource)r.Source,
-            Expected = (MalfunctionExit)r.Expected, Mistakes = r.Mistakes, Severity = r.Severity, WithinSeconds = r.WithinSeconds, StartedAt = r.StartedAt, EndsAt = r.EndsAt, EndedAt = r.EndedAt,
+            Expected = (MalfunctionExit)r.Expected, Mistakes = r.Mistakes, Progress = r.Progress, Severity = r.Severity, WithinSeconds = r.WithinSeconds, StartedAt = r.StartedAt, EndsAt = r.EndsAt, EndedAt = r.EndedAt,
         };
     }
 }
