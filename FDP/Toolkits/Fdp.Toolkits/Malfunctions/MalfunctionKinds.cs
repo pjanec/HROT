@@ -18,6 +18,21 @@ namespace Fdp.Toolkit.Malfunctions
         private static readonly object Gate = new();
         private static readonly Dictionary<int, Kind> ByHash = new();
 
+        /// <summary>
+        /// ⭐ CE-2504 (§5) — the GENERIC DEVICE kinds: the device layer itself implements them, so they are known wherever a device can be (any device type may list them
+        /// in its <c>Gen.Malfunctions</c>). Their LIFECYCLE (start · expire · repair · the verdicts) is <see cref="MalfunctionStep"/>'s; their EFFECTS on the press reader,
+        /// the HUD and the view are MF-2's (CE-2506) — until then a device carries the row and nothing else changes.
+        /// </summary>
+        public static readonly IReadOnlyList<(string Name, string Label)> DeviceKinds = new[]
+        {
+            ("device.power-loss", "Power loss"), ("device.display-fault", "Display fault"), ("device.input-fault", "Input fault"), ("device.video-loss", "Video loss"),
+        };
+
+        static MalfunctionKinds()
+        {
+            foreach (var (name, label) in DeviceKinds) Register(name, label);
+        }
+
         /// <summary>Registers a kind the calling code implements; returns its hash.</summary>
         public static int Register(string name, string? label = null)
         {
