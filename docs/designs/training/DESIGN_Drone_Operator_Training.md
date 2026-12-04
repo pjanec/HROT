@@ -186,7 +186,7 @@ the ATTI mode with its drift cue, a MOTOR FAILURE warning, a WIND warning. Link 
 | DR-0 | ⭐⭐ **DT-0 first — the flight model gains an ATTI (attitude) mode and WIND.** POS (today's): the sticks ask a velocity, the hold cancels the wind. ATTI: the sticks ask a tilt (an acceleration), no position hold, the wind carries it. `RemoteControl` gains the station's stabilise switch (POS / ATTI); the pilot passes it to `ManualDrive` (a flags byte); GPS loss FORCES ATTI | the review's blocker: level 2, the keyboard cap and GPS loss have nothing to bind to; wind never acted. ⚠ `ManualDrive` and the rotorcraft model are the flight / motion lane's (cross-lane, a wire field) |
 | DR-1 | ⭐⭐ **a malfunction is FIRED BY A TRIGGER** — one trigger entity per possible malfunction: `when` = its anchor (the drone airborne: `DroneLink.Phase`; past a waypoint: a spatial zone), `delay`, `do: Malfunction {target, kind, severity, duration}`. The instructor's Fire on the same trigger = the live inject | triggers already ARE when + delay + fire (round 3's `MalfunctionSystem` duplicated them); SR-101 ③ already planned a drawn delay |
 | DR-2 | ⭐⭐ **the variant draws WHICH and WHEN at load — two generic variant constructs**: `"Pick": {"group": "faults", "count": 2, "weight": 1}` on any entity (exactly N of a group stay) and `{"$between": [a, b]}` for any number in an entity's JSON (a delay, a severity, a duration). Variant 0 = the first N, the lower bounds. `Uses`, `VariantForms` and `PresetInPlace` learn both, through ONE shared draw | generic (useful for every scenario), one mechanism; fixes the blocker (a scenario whose only variant content is the faults was never prepared) |
-| DR-3 | ⭐⭐ **the verb ASKS the drone's owner** — `Malfunction` → `RuleAfterPhase` → `MalfunctionRequestEvent {Drone, Kind, Severity, Duration, Source}` → the interaction transport → **`MalfunctionSystem`** on the node that owns the drone's brain group (serial, Simulation, before the brain tick, registered by the CGF pack beside `DroneBatterySystem`, gated on authority) → **`Malfunctions`** (unmanaged, replicated brain group, recorded, `NoScenario`, 8 rows) | the lights / hatch pattern: one owner, one writer, the replicated component is the answer |
+| DR-3 | ⭐⭐ **the verb ASKS the drone's owner** — `Malfunction` → `RuleAfterPhase` → `MalfunctionEvent {Drone, Kind, Severity, Duration, Source}` → the interaction transport → **`MalfunctionSystem`** on the node that owns the drone's brain group (serial, Simulation, before the brain tick, registered by the CGF pack beside `DroneBatterySystem`, gated on authority) → **`Malfunctions`** (unmanaged, replicated brain group, recorded, `NoScenario`, 8 rows) | the lights / hatch pattern: one owner, one writer, the replicated component is the answer |
 | DR-4 | ⭐⭐ **the effects stay in their one writers**, each asking `Malfunctions.Active(self, kind)` on ITS OWN entity (§10) | no second writer of the link, battery, drive or motion |
 | DR-5 | ⭐ **the station learns it from TELEMETRY only** — the pilot adds `GpsSats` and an `Alerts` bit set (GPS · MOTOR · WIND · BATTERY) to `DroneLink`; the station and its OSD read `DroneLink` as today. Link lost ⇒ the telemetry freezes and LINK LOST shows | D-106: the station shows what the airframe reports — a real station cannot see a fault the radio does not tell it |
 | DR-6 | ⭐ **motor failure is a fault row, not `PartDamage`** | `PartDamage`'s one writer is the hit path (a level = health lost; a catastrophic aircraft zone kills the body) — a motor failure costs no health and must not kill. Folded into body parts if that design grows a no-damage system fault |
@@ -210,7 +210,7 @@ classDiagram
   class TriggerBehavior { <<existing>> when · Delay · Fire (the instructor's inject) }
   class MalfunctionVerb { <<NEW verb>> Malfunction target kind severity duration }
   class RuleAfterPhase { <<existing>> the serial follow-up }
-  class MalfunctionRequestEvent { <<NEW event>> Drone · Kind · Severity · Duration · Source · IsRemote }
+  class MalfunctionEvent { <<NEW event>> Drone · Kind · Severity · Duration · Source · IsRemote }
   class InteractionTransport { <<existing, grows>> + kind MalfunctionRequest }
   class MalfunctionSystem { <<NEW serial, Simulation, before the brain tick, gated on authority>> apply · end · judge · tally }
   class Malfunctions { <<NEW unmanaged, replicated brain group, recorded, NoScenario>> Rows[8] Kind Severity StartedAt EndsAt ReactedAt Met · NaturalLinkLosses · TouchdownAt · TouchdownBattery }
@@ -233,9 +233,9 @@ classDiagram
   class PositionTrack { <<existing, the recording>> }
   TriggerBehavior ..> MalfunctionVerb : do
   MalfunctionVerb ..> RuleAfterPhase
-  RuleAfterPhase ..> MalfunctionRequestEvent : publishes
-  InteractionTransport ..> MalfunctionRequestEvent : carries to the owner
-  MalfunctionSystem ..> MalfunctionRequestEvent : consumes
+  RuleAfterPhase ..> MalfunctionEvent : publishes
+  InteractionTransport ..> MalfunctionEvent : carries to the owner
+  MalfunctionSystem ..> MalfunctionEvent : consumes
   MalfunctionSystem --> Malfunctions : the one writer
   Malfunctions --> MalfunctionKind
   RemoteLinks ..> Malfunctions : self
@@ -269,7 +269,7 @@ graph TD
   CGF -->|registers, serial| BATT["DroneBatterySystem (grows)"]
   CGF -->|the brain tick, per-entity parallel| BRAIN["BrainTick"]
   BRAIN -->|the trigger entities| TRIG["TriggerBehavior → Malfunction verb"]
-  TRIG -->|RuleAfterPhase follow-up| REQ["MalfunctionRequestEvent"]
+  TRIG -->|RuleAfterPhase follow-up| REQ["MalfunctionEvent"]
   INSTR["instructor screen — Fire"] --> TRIG
   REQ -->|same node| FAULTS
   REQ -->|another node: interaction transport| FAULTS
@@ -317,7 +317,7 @@ sequenceDiagram
   L->>L: Pick 2 of the "faults" triggers · $between → delay 47 s, duration 18 s
   T->>T: when: the drone is airborne (DroneLink.Phase) → wait 47 s → fire
   T->>F: Malfunction {drone, LinkLoss, 18 s}
-  F->>X: MalfunctionRequestEvent (another node owns the drone)
+  F->>X: MalfunctionEvent (another node owns the drone)
   X->>S: the event on the owner node
   S->>S: a free row ⇐ LinkLoss, StartedAt = now, EndsAt = now + 18 s
   P->>P: RemoteLinks.Of(self): LinkLoss active ⇒ Lost
