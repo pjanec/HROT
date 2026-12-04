@@ -13,7 +13,7 @@
     "capabilities": 0,
     "providers": 0,
     "singletons": 6,
-    "componentTypes": 252
+    "componentTypes": 254
   },
   "modules": [
     "EntityLifecycleModule | name=EntityLifecycleManager | run=Synchronous | data=Direct | hz=60",
@@ -204,6 +204,8 @@
     "Fdp.Toolkit.Combat.WeaponSystemParams",
     "Fdp.Toolkit.Combat.WeaponSystemState",
     "Fdp.Toolkit.Creatures.Demeanour",
+    "Fdp.Toolkit.Malfunctions.MalfunctionControl",
+    "Fdp.Toolkit.Malfunctions.Malfunctions",
     "Fdp.Toolkit.Motion.AirArena",
     "Fdp.Toolkit.Motion.AirCombatState",
     "Fdp.Toolkit.Motion.AirCombatSteer",
