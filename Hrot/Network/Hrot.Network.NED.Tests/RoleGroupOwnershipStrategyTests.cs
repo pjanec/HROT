@@ -67,7 +67,8 @@ public sealed class RoleGroupOwnershipStrategyTests
         D(EDescriptorType.dtDroneBattery),      // ⭐ CE-2502 (258) — a drone's battery
         D(EDescriptorType.dtMalfunctions),      // ⭐ CE-2505 (260)
         D(EDescriptorType.dtAirframeCondition),
-        D(EDescriptorType.dtMalfunctionReactions) };   // ⭐ CE-2510 (262) — the reactions to its malfunctions   // ⭐ CE-2509 (261) — an aircraft's physical condition. CE-2505 (260) — an entity's malfunction registry        // ⭐ CE-10000 (AC-10) — the arena (its creator's brain)
+        D(EDescriptorType.dtMalfunctionReactions),   // ⭐ CE-2510 (262) — the reactions to its malfunctions
+        D(EDescriptorType.dtLaserPointing), D(EDescriptorType.dtDevicePose) };   // ⭐ CE-3538 (264 / 265) — a device's laser pointing and pose (its brain);   // ⭐ CE-2509 (261) — an aircraft's physical condition. CE-2505 (260) — an entity's malfunction registry        // ⭐ CE-10000 (AC-10) — the arena (its creator's brain)
     private static readonly long[] Muscle     = { D(EDescriptorType.dtWorldPos), D(EDescriptorType.dtNavigationStatus),
         D(EDescriptorType.dtStanceStatus),    // ⭐ CE-2121 — the body's stance report
         D(EDescriptorType.dtTurretPose),      // ⭐ CE-1049 WL-1b — the turret pose, Muscle-owned
@@ -80,7 +81,7 @@ public sealed class RoleGroupOwnershipStrategyTests
         D(EDescriptorType.dtFighterPilotState),
         // ⭐ pinned by behaviors at CE-2505 (cross-lane, the rail was stale — production grants these to the muscle, measured 2026-12-04):
         D(EDescriptorType.dtHeatSource), D(EDescriptorType.dtGuidedFlight), D(EDescriptorType.dtTargetMechanism),
-        D(EDescriptorType.dtFlightState) };   // ⭐ CE-2502 (259) — a flyer's Airborne flag (the muscle)   // ⭐ CE-10000 (AC-2) — a fighter's report, from its motion node
+        D(EDescriptorType.dtFlightState), D(EDescriptorType.dtLaserSpot) };   // ⭐ CE-3538 (266) — where a device's laser lands (the muscle). ⭐ CE-2502 (259) — a flyer's Airborne flag (the muscle)   // ⭐ CE-10000 (AC-2) — a fighter's report, from its motion node
     private static readonly long[] Perception = { D(EDescriptorType.dtEqsResult) };
 
     private static RoleGroupOwnershipStrategy Strategy(bool withBrain = true, bool withMuscle = true)
@@ -221,5 +222,28 @@ public sealed class RoleGroupOwnershipStrategyTests
             Assert.Equal(SimHost, NodeOf(weaponGrants, worldPos, creator));      // and its Muscle group (kinematics: WeaponSystemDto, WS-4) is the man's
             Assert.Equal(SimHost, NodeOf(manGrants, worldPos, creator));
         }
+    }
+
+    /// <summary>
+    /// ⭐ CE-3538 (devices §3.8 LS-14, R7-8: "LaserSpot a muscle-owned group by a device descriptor") — a DEVICE (here the laser rangefinder) gets the Muscle group:
+    /// its <c>dtLaserSpot</c> goes to the muscle node, which traces the beam (LaserSpotSystem) and writes the spot ON the device. ⛔ Before, a device carried no grant at all
+    /// (measured on the split: no ownership map on the device), so its creator — the brain — owned the spot the muscle wrote, and the spot never left the muscle.
+    /// Its pointing and pose (the Brain group) stay where the device's logic runs: the creator (no brain template ⇒ G-5, not granted).
+    /// </summary>
+    [Fact]
+    public void CE3538_ADevice_GetsTheMuscleGroup_ItsLaserSpotGoesToTheMuscle_ItsPointingStaysWithTheBrain()
+    {
+        var strategy = Strategy();
+        var device = HrotEnvironment.CreateTkb().GetByType(TkbEntityTypes.Device_LaserRangefinder)!;
+        Assert.NotNull(device.GetDescriptor<DeviceDefDto>());
+        var grants = strategy.GetInitialGrants(new GrantRequest(default, device, Cgf));
+        static int NodeOf(System.Collections.Generic.IReadOnlyList<Fdp.Toolkit.NetworkSpawning.Events.DescriptorGrant> g, long d, int creator)
+        {
+            foreach (var x in g) if (x.DescriptorTypeId == d) return (int)x.NodeId;
+            return creator;
+        }
+        Assert.Equal(SimHost, NodeOf(grants, D(EDescriptorType.dtLaserSpot), Cgf));
+        Assert.Equal(Cgf, NodeOf(grants, D(EDescriptorType.dtLaserPointing), Cgf));
+        Assert.Equal(Cgf, NodeOf(grants, D(EDescriptorType.dtDevicePose), Cgf));
     }
 }

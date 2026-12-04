@@ -278,8 +278,14 @@ namespace Hrot.NED.Descriptors
         dtDroneBattery                = 258,   // ⭐ CE-2502 — a drone's battery, its brain → the station
         dtFlightState                 = 259,   // ⭐ CE-2502 — a flyer's Airborne flag ONLY, the Muscle → every node (the reservation's "dtFlightContact": the as-built replicates the flag every reader already reads)
         dtMalfunctions                = 260,   // ⭐ CE-2505 (malfunctions §3c, MF-1c) — an entity's malfunction registry, its brain → every node (never read by the muscle, §26)
-        dtAirframeCondition           = 261,
-        dtMalfunctionReactions        = 262,   // ⭐ CE-2510 (drone §13.4, MF-4) — the trainee's reactions to an entity's malfunctions, its brain → every node (the measure, the debrief)   // ⭐ CE-2509 (drone §13.10, MF-3) — an aircraft's physical condition (thrust, yaw drift, gust), its brain → the muscle
+        dtAirframeCondition           = 261,   // ⭐ CE-2509 (drone §13.10, MF-3) — an aircraft's physical condition (thrust, yaw drift, gust), its brain → the muscle
+        dtMalfunctionReactions        = 262,   // ⭐ CE-2510 (drone §13.4, MF-4) — the trainee's reactions to an entity's malfunctions, its brain → every node (the measure, the debrief)
+        // ⭐ CE-3538 (devices §3.8 LS-14, R7-8; backend's ordinals from 264, NOTE_Coordinator_To_Backend_Descriptor_Ordinals_Reserved) — a device's LASER on a split cluster:
+        //   where its logic points it (LaserPointing) and where it looks (DevicePose), its brain (the Brain group) → every node — the muscle traces the beam from them;
+        //   and where the beam lands (LaserSpot), the muscle (the Muscle group, applied to a device by its descriptor) → every node — the device's brain reads its range.
+        dtLaserPointing               = 264,
+        dtDevicePose                  = 265,
+        dtLaserSpot                   = 266,
         // etc., all known descriptor types here
     }
 

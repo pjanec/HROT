@@ -110,6 +110,7 @@ namespace Hrot.Editor.Director
         // ⭐ CE-3536 — the pause in progress: requested by this run · paused by IT (so it resumes) · held (the sim time stands) · the last sim time and how long it stood
         private bool _pauseAsked, _pausedByUs, _pauseLanded;
         private double _pauseSim;
+        private double _lastSim = double.NegativeInfinity;   // ⭐ CE-3546 — the previous frame's sim time (a pause's snap back shows as a drop)
         private int _standing;
 
         public bool Running => _state == "running";
@@ -126,7 +127,7 @@ namespace Hrot.Editor.Director
             _world.BeginTrainingRun();   // a FRESH training host for the run (as ScenarioVerifyRun does)
             var missing = ScenarioVerification.MissingNames(checks, _world.Units);
             if (missing.Count > 0) { _world.EndTrainingRun(); return string.Join("; ", missing); }
-            _checks = checks; _scenario = scenario; _t0 = _simTime(); _rel = 0; _polls = 0; _result = null; _problems.Clear();
+            _checks = checks; _scenario = scenario; _t0 = _simTime(); _lastSim = _t0; _rel = 0; _polls = 0; _result = null; _problems.Clear();
             _run = new ScenarioVerification(checks, golden: null, capture: false, _world, _t0);
             HoldPauseOnEndOff();
             _wallStart = _now(); _wallLimit = TimeSpan.FromSeconds(120 + 6 * checks.RunFor);
@@ -142,6 +143,8 @@ namespace Hrot.Editor.Director
             try
             {
                 double sim = _simTime();
+                if (_pauseAsked && sim < _lastSim) _run.ClusterPauseSnappedBack();   // ⭐ CE-3546 — the pause we asked for landed at the master's earlier instant: the axis follows it
+                _lastSim = sim;
                 _rel = sim - _t0;
                 _run.ApplyDue(_rel);
                 HoldThePause(sim);
