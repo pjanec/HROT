@@ -96,9 +96,14 @@ namespace Hrot.Editor.Director
             return null;
         }
 
+        private double _lastRel = double.NaN;
+        private float _liveDt;
+
         /// <summary>One input frame of every replica feed (every run frame): what its row staged is sent from the station that operates the device; a dropped feed sends nothing.</summary>
         public void Frame(double rel)
         {
+            if (!double.IsNaN(_lastRel) && rel > _lastRel) _liveDt = (float)(rel - _lastRel);   // ⭐ CE-3539 — the last live frame's dt (HoldScale's estimate)
+            _lastRel = rel;
             if (_feeds.Count == 0 || _world() is not { } w) return;
             var sightings = _sightings?.Invoke();
             foreach (var (id, feed) in _feeds)
@@ -111,8 +116,9 @@ namespace Hrot.Editor.Director
                 if (feed.AxesSet != 0)
                 {
                     bool over = rel + 1e-9 >= feed.AxesUntil;
+                    float scale = over ? 0f : ScriptedStation.HoldScale(rel, feed.AxesUntil, _liveDt);   // ⭐ CE-3539 — the hold's last frame sends only what is left of its `for`
                     for (int k = 0; k < DeviceAxes.Count; k++)
-                        if ((feed.AxesSet & (1 << k)) != 0) feed.Encoder.SetAxis(feed.Device, k, over ? 0f : feed.Axes[k]);
+                        if ((feed.AxesSet & (1 << k)) != 0) feed.Encoder.SetAxis(feed.Device, k, feed.Axes[k] * scale);
                     if (over) { Array.Clear(feed.Axes); feed.AxesSet = 0; feed.AxesUntil = double.PositiveInfinity; }
                 }
                 feed.One[0] = feed.Device;
