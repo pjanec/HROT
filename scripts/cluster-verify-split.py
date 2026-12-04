@@ -27,8 +27,11 @@ def scan_nodes(spec, A, B, when, a_values=False):
             if not nid: continue
             comps = t.data_of(t.http(port, "GET", f"/entities/{nid}")).get("Components", {})
             for k in comps:
-                if any(k.startswith(x) for x in names): found.setdefault(k, []).append(nid if not a_values else {str(nid): json.dumps(comps[k])[:400]})
+                if any(k.startswith(x) for x in names): found.setdefault(k, []).append(nid if not a_values else {str(nid): json.dumps(comps[k])[:400] if not os.environ.get("HROT_SCAN_OUT") else json.dumps(comps[k])})
         t.measure(f"scan {nm} @{when}", json.dumps(found) if found else "none of " + ",".join(names))
+        if os.environ.get("HROT_SCAN_OUT"):   # the measure line is truncated; the whole scan goes here
+            os.makedirs(os.environ["HROT_SCAN_OUT"], exist_ok=True)
+            with open(os.path.join(os.environ["HROT_SCAN_OUT"], f"scan-{nm.split()[0]}-{str(when).replace(' ', '_')}.json"), "w") as f: json.dump(found, f, indent=1)
 
 
 def run(a):
