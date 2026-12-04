@@ -15,7 +15,16 @@ related-designs:
 > **RELEARN** first (CLAUDE.md RULE ZERO): `RULINGS.md`, `python3 scripts/design-digest.py`, `python3 scripts/rulings-check.py`.
 > Lane `backend`, branch **`backend`**. Never push to `coordinator`.
 
-## 0. Latest *(`2026-12-04`, later)* — the [drone split-load + flight-model handoff](batches/HANDOFF_Coordinator_To_Backend_Drone_Split_Load_And_Flight_Model.md) is DONE ([report](batches/REPORT_Backend_Drone_Split_Load_And_Flight_Model.md))
+## 0. Latest *(`2026-12-04`, evening)* — the [split-tier handoff](batches/HANDOFF_Coordinator_To_Backend_Split_Tier_Anchors_Pause_Weather.md) is DONE ([report](batches/REPORT_Backend_Split_Tier_Anchors_Pause_Weather.md))
+
+| | |
+|---|---|
+| E-1 (CE-3537) | ✅ `InjectEntity` gives a weather-only header the default clock |
+| E-2 (CE-3536) | ✅ `LiveVerifyDriver` pauses the cluster for a `do: pause`; dv-drone-paused 9/9 split, loaded and unloaded |
+| E-3 | ✅ `scripts/scenario_anchoring.py` (+ `until=` for a world schedule), 48 scenarios, 43 goldens |
+| open, this lane | CE-3538 (laser `LaserPointing` / `LaserSpot` have no wire) · CE-3539–CE-3543 (five split reds) · CE-3544 (load-timing rows) · the OSD ATTI chip |
+
+## 0-prev. *(`2026-12-04`, later)* — the [drone split-load + flight-model handoff](batches/HANDOFF_Coordinator_To_Backend_Drone_Split_Load_And_Flight_Model.md) is DONE ([report](batches/REPORT_Backend_Drone_Split_Load_And_Flight_Model.md))
 
 | | |
 |---|---|
