@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-04 (§3c adapted to backend's split rule: the muscle never reads the registry) · 2026-12-04 (round 4: the independent review folded — requests ride the existing EditRequests path (the RuleCommands twin); only brains and devices carry malfunctions; the reaction is judged beside the registry, not by its exit; the multi-node map §3c) · 2026-12-04 (round 3: the entity owns its malfunctions; TKB declaration) · rounds 1–2 (how a malfunction ends)
+updated: 2026-12-04 (CE-2504 as-built: the grammar, the dump by name — §8b) · 2026-12-04 (CE-2503 as-built: the owner-numbered request ring, ids, the brain ownership group — §3a) · 2026-12-04 (§3c adapted to backend's split rule: the muscle never reads the registry) · 2026-12-04 (round 4: the independent review folded — requests ride the existing EditRequests path (the RuleCommands twin); only brains and devices carry malfunctions; the reaction is judged beside the registry, not by its exit; the multi-node map §3c) · 2026-12-04 (round 3: the entity owns its malfunctions; TKB declaration) · rounds 1–2 (how a malfunction ends)
 build-state: READY-TO-BUILD for MF-1, MF-2, MF-5 (round 4 + the readiness pass §8a–§8c); MF-3 / MF-4 DESIGNED in the drone design §13, READY-TO-BUILD once its DT-0 lands (ATTI + wind, the RemoteControl / DroneLink / DroneBattery topics)
 current-answer: the whole file (rounds 1–3 are superseded; they are in git: c05ec79a2c, 53d6d42c48, a2a6a89783)
 stale-below: nothing
@@ -151,7 +151,11 @@ classDiagram
   class Malfunctions { <<unmanaged · recorded · replicated · NoScenario · 392 B>> ushort NextRowId · byte Count · byte Reserved · uint Reserved2 · MalfunctionRowArray Rows }
   class MalfunctionRowArray { <<InlineArray 8>> MalfunctionRow }
   class MalfunctionRow { <<48 B>> int Kind · uint RequestSeq · ushort RowId · byte State · byte EndedBy · byte Source · byte Expected · byte Mistakes · byte Reserved · float Severity · float WithinSeconds · double StartedAt · double EndsAt · double EndedAt }
-  class MalfunctionControl { <<unmanaged · as RuleControl · 28 B>> int Seq · int Done · int Kind · ushort RowId · byte Op · byte Source · byte Expected · 3 B reserved · float Severity · float DurationSeconds · float WithinSeconds }
+  class MalfunctionControl { <<unmanaged · BrainLocal · id 89>> staging: int StageKind · ushort StageRowId · byte StageOp · byte StageSource · byte StageExpected · float StageSeverity · float StageDuration · float StageWithin — committed: int Seq · int Done · MalfunctionRequestRing Ring }
+  class MalfunctionRequestRing { <<InlineArray 4>> MalfunctionRequest }
+  class MalfunctionRequest { <<28 B>> int Seq · int Kind · ushort RowId · byte Op · byte Source · byte Expected · 3 B · float Severity · float DurationSeconds · float WithinSeconds }
+  MalfunctionControl *-- MalfunctionRequestRing
+  MalfunctionRequestRing "1" *-- "4" MalfunctionRequest
   class MalfunctionReactions { <<unmanaged · 128 B>> MalfunctionReactionArray Rows }
   class MalfunctionReaction16 { <<16 B>> ushort RowId · byte Met · byte Reserved · float Seconds · double ReactedAt }
   Malfunctions *-- MalfunctionRowArray
@@ -161,7 +165,7 @@ classDiagram
   MalfunctionReaction16 ..> MalfunctionRow : by RowId
 ```
 *What the picture shows that prose hid: every piece is a flat value type — no `string`, array, class or `Entity` — so the recorder copies bytes and replay
-restores them without allocating. The request is ONE slot, as `RuleControl` is.*
+restores them without allocating. The request is a RING of four, committed by the owner (as-built CE-2503, below).*
 
 **The row** *(no padding: 4-byte fields, bytes to 16, floats to 24, doubles at 24 / 32 / 40; sizes verified by the review)*
 
@@ -183,12 +187,12 @@ restores them without allocating. The request is ONE slot, as `RuleControl` is.*
 |---|---|
 | ⭐⭐ **the KIND: a stable hash of its NAME** | the name is what TKB, scenarios, triggers and the API write; the int is stored. `MalfunctionKinds.Register` accepts the same name again (the behaviours assembly hot-reloads) and throws on a collision of two DIFFERENT names. Off-process readers (the replay browser, the training service) resolve the hash from the TKB's kind names |
 | ⭐⭐ **the ROW: (entity, `RowId`)** | `End` names a row; a trigger's `EndMalfunction` names a kind ⇒ the newest Active / Isolated row of it |
-| ⭐ **the REQUEST: `Seq` vs `Done`** | ⭐ the `RuleControl` rule, measured (`RuleCommands.cs:13-16`, `AttributeVocabulary.cs:74` `BrainLocal: true`): `Seq` = the slot's last + 1 where the sender holds the slot, else the sender's OWN counter; the owner acts on any `Seq` it has not seen (`Seq ≠ Done`), once; `Done` is written only by the entity, never through the attribute path ⇒ an ownership move or a checkpoint never strands a request (review B2) |
+| ⭐ **the REQUEST: `Seq` vs `Done`** *(⭐ AS-BUILT CE-2503 — the owner numbers it)* | ⭐ the nine attributes land in the STAGING fields; `Malfunction.Seq`, written LAST, makes the OWNER commit them: `Seq = Seq + 1`, copied into `Ring[Seq % 4]` (`MalfunctionCommands.Commit`, `MalfunctionControlAttributeInstaller`). The sender's Seq value is ignored ⇒ no sender counter, and no two senders can collide. A fifth un-handled request is Refused at once (*busy*). The entity's step handles every `Seq > Done` in order; `Done` is written only by the entity. Ids: `Malfunctions` 88, `MalfunctionControl` 89 (reserved 90–93: `MalfunctionReactions`, `AirframeCondition`, `FlightLog`, `FlightSegment`); attributes 340–348. Both components are in the BRAIN ownership group (`HrotOwnershipGroups`) — the authority bit is what lets a request apply directly on the brain node. ⛔ SUPERSEDED: *"`Seq` = the slot's last + 1 where the sender holds the slot, else the sender's OWN counter; the owner acts on `Seq ≠ Done`"* — the RuleControl rule, measured (`RuleCommands.cs:13-16`, `AttributeVocabulary.cs:74` `BrainLocal: true`): `Seq` = the slot's last + 1 where the sender holds the slot, else the sender's OWN counter; the owner acts on any `Seq` it has not seen (`Seq ≠ Done`), once; `Done` is written only by the entity, never through the attribute path ⇒ an ownership move or a checkpoint never strands a request (review B2) |
 
 | ⭐ the choices | |
 |---|---|
 | eight rows; full ⇒ evict the oldest Ended | ⭐ nothing scored is lost: `MalfunctionReaction` tallies when a row ends (its measure state), and the debrief's cards read the RECORDING, where every row lived. A ninth ACTIVE request is Refused *"8 active"* in `EditOutcomeLog` |
-| one request slot | ⚠ as `RuleControl`: two requests to ONE entity in ONE frame — the second overwrites the first before the entity sees it. ⭐ `MalfunctionCommands` holds a second request until the first is `Done` (the verb's follow-up, the tab) — ⏳ MF-1 measures how `EditRequests` applies two writes in a frame and keeps or drops this |
+| a ring of four requests *(AS-BUILT CE-2503)* | 📐 measured: `EditRequests` applies each write at the owner AT ONCE, so a single slot loses the first of two requests in one frame ⇒ the owner commits each into a 4-entry ring; a fifth un-handled one is Refused *busy*, never dropped. ⛔ SUPERSEDED: *one slot, and `MalfunctionCommands` holds a second request until the first is `Done`* |
 | written in place by the entity | unmanaged ⇒ `GetComponentRW` bumps the chunk version ⇒ recorded; the managed in-place trap does not apply |
 
 ### 3b. Where it runs — the parallel rules
@@ -358,7 +362,12 @@ stateDiagram-v2
 | `mf-instructor-start` (MF-5) | the tab's Start (the same debug-API request) on the rangefinder | `{"name": "applied", "on": "request", "who": "Rangefinder", "is": "Applied"}` · `{"name": "instructor", "on": "field", "who": "Rangefinder", "path": "Malfunctions.Rows.*.Source", "op": "==", "value": "Instructor"}` |
 
 ⭐ Every scenario also runs in the nightly CLUSTER tier (brain and muscle separated) — the same rows.
-⚠ The exact cue spellings are proposals: MF-1's grammar step fixes them and this table is updated to the as-built (obligation ⑤).
+⭐ **AS-BUILT (CE-2504, `2026-12-04`)** — the spellings above are the built grammar ([DESIGN_Scenario_Regression](../../DESIGN_Scenario_Regression.md) §3 rows `do` *malfunction* and cue `request`):
+`do: {"malfunction": {who, op, kind, severity?, for?, within?, expected?, row?}}` calls `POST /entities/{id}/malfunction` (Source **Instructor**); the `request` cue reads the
+LATEST outcome of the requests those rows sent (`is` may be a list; `reason: [op, text]`). ⭐ The dump writes a row's `Kind` as its NAME (`MalfunctionKindJsonConverter`) and the
+rows as an ARRAY (`MalfunctionRowArrayJsonConverter` — ⚠ a bare `[InlineArray]` serialises as `{}`, so without it no check could read a row). The rangefinder (TKB 640)
+lists the four generic device kinds, registered by the device layer (`MalfunctionKinds.DeviceKinds`; their EFFECTS are MF-2). Scenarios in `scenarios/tests/`, generated by
+`scripts/gen-malfunction-scenarios.py`; `mf-passes` starts by a TRIGGER (the `Malfunction` verb), the other two by the instructor's row. ⛔ SUPERSEDED: *"the exact cue spellings are proposals"*.
 
 ### 8d. Tracked items *(`2026-12-04`)*
 

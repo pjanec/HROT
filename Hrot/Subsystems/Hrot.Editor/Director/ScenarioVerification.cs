@@ -67,6 +67,12 @@ namespace Hrot.Editor.Director
         /// <summary>⭐ CE-3494 F3 — gives the unit an operator order (a <c>POST /orders</c> item, no <c>networkId</c>); null when accepted, else why not.</summary>
         string? Order(int networkId, JsonObject order) => "this host gives no orders";
 
+        /// <summary>⭐ CE-2504 — the instructor's malfunction request to the unit (a <c>POST /entities/{id}/malfunction</c> body); the request id, or why not.</summary>
+        (Guid? RequestId, string? Error) Malfunction(int networkId, JsonObject body) => (null, "this host asks for no malfunctions");
+
+        /// <summary>⭐ CE-2504 — the LATEST outcome this node knows of an edit request (<c>GET /edits/{requestId}</c>): its status and reason; null when none yet.</summary>
+        (string Status, string Reason)? EditOutcome(Guid requestId) => null;
+
         /// <summary>⭐ CE-3494 F3 — resumes the unit's held mission plan (<c>POST /missions/{id}/resume</c>); null when sent, else why not.</summary>
         string? ResumePlan(int networkId) => "this host resumes no plans";
 
@@ -220,6 +226,12 @@ namespace Hrot.Editor.Director
         private readonly Dictionary<string, string> _brokenBy = new(StringComparer.Ordinal);
 
         /// <param name="t0">The sim time the run started at (rows carry absolute sim times).</param>
+        // ⭐ CE-2504 — the malfunction requests this run's do-rows sent: (the unit's network id, the request id), read by the request cue
+        private readonly List<(int Unit, Guid RequestId)> _requests = new();
+
+        /// <summary>⭐ CE-2504 — a <c>malfunction</c> do-row sent a request to <paramref name="unit"/>; the <c>request</c> cue reads its outcome.</summary>
+        public void Requested(int unit, Guid requestId) => _requests.Add((unit, requestId));
+
         public ConditionBook(ScenarioChecks checks, IVerifyWorld world, double t0)
         {
             _checks = checks ?? throw new ArgumentNullException(nameof(checks));
@@ -314,6 +326,18 @@ namespace Hrot.Editor.Director
                                                         && (c.Hit == null || Is(r["hit"], c.Hit)) && WhereOk(r, c.Where))
                         .Select(r => Rel(r["firedAt"])).Where(t => from is null || t >= from - 1e-9).ToList();
                     return rows.Count >= a.N ? rows[a.N - 1] : null;
+                }
+                case "request":   // ⭐ CE-2504 (DESIGN_Malfunctions.md §8b) — the LATEST outcome of a malfunction request a do-row sent to who: its status is one of is, its reason matches
+                {
+                    var asked = UnitsNamed(a.Who!).ToHashSet();
+                    foreach (var (unit, rid) in _requests)
+                    {
+                        if (!asked.Contains(unit) || _w.EditOutcome(rid) is not { } o) continue;
+                        if (a.Is != null && !KindIs(o.Status, a.Is)) continue;
+                        if (c.Reason is { } why && !Compare(JsonValue.Create(o.Reason), why.Op, why.Value)) continue;
+                        return _rel;
+                    }
+                    return null;
                 }
                 case "figure":   // ⭐ §24 EO-3 (CE-4809) — a state cue on the engagement ROWS (they outlive the figure): a row named <who> whose <path> (name · site · noShoot · seenAt · downAt · alive) compares by op; path "count" = how many rows the name matches
                 {
@@ -1822,6 +1846,13 @@ namespace Hrot.Editor.Director
                 if (ids.Count == 0) ActionProblems.Add($"do at {rel:0.###} s: {NoMan(a.Who, "unit")}");
                 foreach (var id in ids)
                 {
+                    if (a.Malfunction is { } mal)   // ⭐ CE-2504 — the request id is kept for the request cue
+                    {
+                        var (rid, merr) = _w.Malfunction(id, mal);
+                        if (rid is { } g) _book.Requested(id, g);
+                        if (merr != null) ActionProblems.Add($"do at {rel:0.###} s: {a.Who}.malfunction: {merr}");
+                        continue;
+                    }
                     string? why = a.Order is { } order ? _w.Order(id, order)
                                 : a.Resume ? _w.ResumePlan(id)
                                 : a.Revive ? _w.Revive(id)

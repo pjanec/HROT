@@ -3625,6 +3625,27 @@ namespace Hrot.Editor.DebugApi
             ExampleArgsJson: "{\"networkId\":12,\"request\":\"Disarm\"}",
             ExampleGist: "switch the trigger off"),
 
+        [("POST", "/entities/{networkId}/malfunction")] = new RouteDoc(
+            Tool:    "request_malfunction",
+            Group:   "L — Mutation / fault injection",
+            Summary: "The instructor's malfunction request (CE-2504, DESIGN_Malfunctions §3): start a malfunction of a kind on a device or a brain-hosted entity, or end one (Repaired — always honoured). Written through the attribute write path — applied here when this node owns the entity, a change-request to the owner otherwise; the ENTITY decides at its next tick: a kind its type does not list is Refused with the reason, eight live rows refuse a ninth.",
+            Returns: "{ networkId, op, kind, row, requestId, route:'direct'|'requested' } — read GET /edits/{requestId}: Pending, then Applied ('row #n …') or Refused with the reason; the row itself is in the entity dump (Malfunctions.Rows, the kind by name)",
+            Hint:    "Req: networkId (path), op ('start' | 'end'), kind (string, e.g. 'device.power-loss'). Opt: severity, for (seconds; 0 = until ended), within (seconds), expected (Cleared | Isolated | Healed), row (end that row). Example: request_malfunction({networkId:12, op:'start', kind:'device.video-loss', for:10})",
+            Params: new RouteParam[]
+            {
+                new("networkId", "number", true, "Network entity ID of the device or brain-hosted entity"),
+                new("op", "string", false, "start (default) or end"),
+                new("kind", "string", false, "The malfunction's kind name — one its TKB type lists (Gen.Malfunctions). Required to start; to end, the newest live row of this kind"),
+                new("severity", "number", false, "0…1 or the kind's own unit; clamped to the type's range (omitted = the type's maximum)"),
+                new("for", "number", false, "Seconds it lasts (0 = until something ends it; omitted = the type's maximum); a type's range narrows it"),
+                new("within", "number", false, "The time standard in seconds, when the trainee is expected to end it"),
+                new("expected", "string", false, "Cleared, Isolated or Healed — the outcome that meets the standard"),
+                new("row", "number", false, "To end: the row id (Malfunctions.Rows[].RowId) instead of the kind"),
+            },
+            Notes: new[] { "Up to four requests wait at once on an entity; a fifth is Refused at once ('busy'). The Source of the row is Instructor." },
+            ExampleArgsJson: "{\"networkId\":12,\"op\":\"start\",\"kind\":\"device.video-loss\",\"for\":10}",
+            ExampleGist: "make the rangefinder lose its video for ten seconds"),
+
         [("POST", "/objectives/{networkId}/edit")] = new RouteDoc(
             Tool:    "edit_objective",
             Group:   "L — Mutation / fault injection",

@@ -74,6 +74,16 @@ public class TheFourRoutingTablesAgreeTests
         ("Rule.Params",     AttributeIds.RuleParams,       "{\"Rule\":{\"Params\":\"{}\"}}"),
         ("Rule.EditSeq",    AttributeIds.RuleEditSeq,      "{\"Rule\":{\"EditSeq\":1}}"),
         ("Rule.EditOrigin", AttributeIds.RuleEditOrigin,   "{\"Rule\":{\"EditOrigin\":3}}"),
+        // ⭐ CE-2503 (DESIGN_Malfunctions.md §3, §8a) — a malfunction request: the staged fields, then Seq commits them on the owner
+        ("Malfunction.Op",       AttributeIds.MalfunctionOp,       "{\"Malfunction\":{\"Op\":1}}"),
+        ("Malfunction.Kind",     AttributeIds.MalfunctionKind,     "{\"Malfunction\":{\"Kind\":7}}"),
+        ("Malfunction.RowId",    AttributeIds.MalfunctionRowId,    "{\"Malfunction\":{\"RowId\":2}}"),
+        ("Malfunction.Severity", AttributeIds.MalfunctionSeverity, "{\"Malfunction\":{\"Severity\":0.5}}"),
+        ("Malfunction.Duration", AttributeIds.MalfunctionDuration, "{\"Malfunction\":{\"Duration\":10.0}}"),
+        ("Malfunction.Expected", AttributeIds.MalfunctionExpected, "{\"Malfunction\":{\"Expected\":3}}"),
+        ("Malfunction.Within",   AttributeIds.MalfunctionWithin,   "{\"Malfunction\":{\"Within\":30.0}}"),
+        ("Malfunction.Source",   AttributeIds.MalfunctionSource,   "{\"Malfunction\":{\"Source\":2}}"),
+        ("Malfunction.Seq",      AttributeIds.MalfunctionSeq,      "{\"Malfunction\":{\"Seq\":1}}"),
         // ⭐ B-4 / Details forms D2 — the fields a form writes
         ("Health.Current",      AttributeIds.HealthCurrent,      "{\"Health\":{\"Current\":50.0}}"),
         ("Playable.Side",      AttributeIds.PlayableSide,       "{\"Playable\":{\"Side\":\"FORCE_OPPOSING\"}}"),
@@ -155,6 +165,7 @@ public class TheFourRoutingTablesAgreeTests
                            "\"Position\":{\"X\":32.0,\"Y\":34.0,\"Z\":100.0}," +
                            "\"ScenarioStartUtcTicks\":638450000000000000,\"ScenarioUtcOffsetMinutes\":120," +
                            "\"Fear\":1.0,\"FrightFrom\":{\"X\":10.0,\"Y\":20.0,\"Z\":1.0},\"Rule\":{\"Request\":2,\"Seq\":1,\"Origin\":1,\"Params\":\"{}\",\"EditSeq\":1,\"EditOrigin\":3}," +
+                           "\"Malfunction\":{\"Op\":1,\"Kind\":7,\"RowId\":2,\"Severity\":0.5,\"Duration\":10.0,\"Expected\":3,\"Within\":30.0,\"Source\":2,\"Seq\":1}," +
                            "\"Health\":{\"Current\":50.0},\"Playable\":{\"Side\":\"FORCE_OPPOSING\",\"SlotName\":\"Alpha\"},\"SpawnArea\":{\"Side\":\"FORCE_FRIENDLY\",\"FacingDeg\":90.0},\"Ammo\":{\"2\":5},\"Stance\":1," +
                            "\"Weapon\":{\"Posture\":2,\"AimPoint\":{\"0\":12.5},\"AimTarget\":1,\"HeldItem\":1}," +
                            "\"Damage\":{\"Part\":{\"3\":128},\"MobilityKill\":1}," +
@@ -463,6 +474,15 @@ public class TheFourRoutingTablesAgreeTests
         ("Rule.Params", 0, "{\"Rule\":{\"Params\":\"{}\"}}", Want.Text, 0, "{}"),
         ("Rule.EditSeq", 0, "{\"Rule\":{\"EditSeq\":1}}", Want.Number, 1, ""),
         ("Rule.EditOrigin", 0, "{\"Rule\":{\"EditOrigin\":3}}", Want.Number, 3, ""),
+        ("Malfunction.Op", 0, "{\"Malfunction\":{\"Op\":1}}", Want.Number, 1, ""),   // ⭐ CE-2503 — the staged fields
+        ("Malfunction.Kind", 0, "{\"Malfunction\":{\"Kind\":7}}", Want.Number, 7, ""),
+        ("Malfunction.RowId", 0, "{\"Malfunction\":{\"RowId\":2}}", Want.Number, 2, ""),
+        ("Malfunction.Severity", 0, "{\"Malfunction\":{\"Severity\":0.5}}", Want.Number, 0.5, ""),
+        ("Malfunction.Duration", 0, "{\"Malfunction\":{\"Duration\":10.0}}", Want.Number, 10.0, ""),
+        ("Malfunction.Expected", 0, "{\"Malfunction\":{\"Expected\":3}}", Want.Number, 3, ""),
+        ("Malfunction.Within", 0, "{\"Malfunction\":{\"Within\":30.0}}", Want.Number, 30.0, ""),
+        ("Malfunction.Source", 0, "{\"Malfunction\":{\"Source\":2}}", Want.Number, 2, ""),
+        ("Malfunction.Seq", 0, "{\"Malfunction\":{\"Seq\":5}}", Want.Number, 1, ""),   // ⭐ the OWNER numbers it: the sender's 5 commits as 1
         ("Health.Current", 0, "{\"Health\":{\"Current\":50.0}}", Want.Number, 50.0, ""),
         ("Playable.Side", 0, "{\"Playable\":{\"Side\":\"FORCE_OPPOSING\"}}", Want.Text, 0, "FORCE_OPPOSING"),
         ("Playable.SlotName", 0, "{\"Playable\":{\"SlotName\":\"Alpha\"}}", Want.Text, 0, "Alpha"),
@@ -637,6 +657,7 @@ public class TheFourRoutingTablesAgreeTests
             "Playable.Side", "Playable.SlotName", "SpawnArea.Side", "Stance", "Weapon.Posture", "Weapon.AimTarget", "Weapon.HeldItem", "Damage.MobilityKill", "Weather.Precipitation",
             "Aggregate.Resolution", "Aggregate.Pin", "Aggregate.Echelon", "Aggregate.Formation", "Aggregate.Posture", "Aggregate.Prepared",   // ⭐ CE-8015 — codes
             "Device.Link.*", "Device.Controls.*",   // ⭐ SD-S5e — references (network ids)
+            "Malfunction.Op", "Malfunction.Kind", "Malfunction.RowId", "Malfunction.Severity", "Malfunction.Expected", "Malfunction.Source", "Malfunction.Seq",   // ⭐ CE-2503 — codes; a severity is in its kind's own unit
         };
         foreach (var d in AttributeVocabulary.All)
             Assert.True(unitless.Contains(d.JsonPath) == (d.Unit == null), $"'{d.JsonPath}': Unit = {d.Unit ?? "null"}");
@@ -716,6 +737,7 @@ public class TheFourRoutingTablesAgreeTests
         AddOwned(repo, e, default(Fdp.Toolkit.Behavior.Components.CombatProficiency));   // ⭐ Initial state S6 — the AI character settings
         AddOwned(repo, e, default(Fdp.Toolkit.Behavior.Components.CombatTemperament));
         AddOwned(repo, e, default(Fdp.Toolkit.Aggregate.AggregateUnit));   // ⭐ CE-8015 — a stochastic unit's six attributes
+        AddOwned(repo, e, default(Fdp.Toolkit.Malfunctions.MalfunctionControl));   // ⭐ CE-2503 — a malfunction request's nine attributes (brain-local)
         if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.NetworkIdentity>()) repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
         var aimedAt = repo.CreateEntity();   // ⭐ S2 — a unit with network id 1, so Weapon.AimTarget = 1 resolves
         repo.AddComponent(aimedAt, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 1 });

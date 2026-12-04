@@ -224,6 +224,9 @@ namespace Fdp.Toolkit.Behavior.Systems
 
             // ⭐ CE-2382 (DESIGN_Evaluation_Cost_And_Cadence §3.0–§3.2) — ONE clock for the frame (sim time), shared by the task slots' cadence and the SOP slot's.
             double now = repo.HasSingleton<GlobalTime>() ? repo.GetSingleton<GlobalTime>().TotalTime : (_sopClock += deltaTime);
+            // ⭐ CE-2503 (DESIGN_Malfunctions.md §3b) — the malfunction step runs only on a world that registered it (one check a frame, not per entity)
+            _malfunctionsOn = repo.IsComponentTypeRegistered<Fdp.Toolkit.Malfunctions.MalfunctionControl>() && repo.IsComponentTypeRegistered<Fdp.Toolkit.Malfunctions.Malfunctions>();
+            _malfunctionNow = now;
             _history = repo.EventHistory;
             if (++_cadenceSweep >= 300) { _cadenceSweep = 0; SweepStaleCadenceReaders(repo); }
             bool drain = CadenceDrain.TakeRequest(repo);   // ⭐ CE-2385 (D8) — a checkpoint is due: every cadenced slot ticks this frame
@@ -398,6 +401,10 @@ namespace Fdp.Toolkit.Behavior.Systems
         }
 
         private EntityRepository? _phaseRepo;
+        [Fdp.Core.FrameScratch("CE-2503 — whether this world runs the malfunction step, set once a frame before any tick")]
+        private bool _malfunctionsOn;
+        [Fdp.Core.FrameScratch("CE-2503 — the frame's sim time for the serial half's malfunction step")]
+        private double _malfunctionNow;
         [Fdp.Core.FrameScratch("delta copied at the phase start (361) and read only inside the phase")]
         private float _phaseDelta;
         [Fdp.Core.FrameScratch("time copied at the phase start (361) and read only inside the phase")]
@@ -422,6 +429,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                     World = repo, Self = entity, Definition = due.Definition, InstanceId = due.Behavior.InstanceId,
                     Ecb = batch.Commands, DeltaTime = _phaseDelta,
                 };
+                if (_malfunctionsOn) Fdp.Toolkit.Malfunctions.MalfunctionStep.Before(repo, entity, _phaseNow);   // ⭐ CE-2503 — the serial half's twin, own entity
                 var status = due.Runner.Tick(ref ctx, brain, brainBytes, ref block);
                 return status == NodeStatus.Success ? 1 : status == NodeStatus.Failure ? 2 : 0;
             }
@@ -788,6 +796,8 @@ namespace Fdp.Toolkit.Behavior.Systems
             {
                 World = repo, Self = entity, Definition = def, InstanceId = behavior.InstanceId, Ecb = _ecb, DeltaTime = deltaTime,
             };
+            // ⭐ CE-2503 (DESIGN_Malfunctions.md §3, M-3) — the entity's malfunction requests and expiry, in its OWN tick, before its logic (the same in the parallel half)
+            if (_malfunctionsOn) Fdp.Toolkit.Malfunctions.MalfunctionStep.Before(repo, entity, _malfunctionNow);
             var status = runner.Tick(ref ctx, brain, brainBytes, ref block);
 
             if (status == NodeStatus.Success || status == NodeStatus.Failure)

@@ -34,7 +34,10 @@ namespace Fdp.Toolkit.Replication.Edits
             int netId = repo.IsAlive(entity) ? NetworkIdResolver.RuntimeNetworkIdOf(repo, entity) : 0;
             // an unreplicated entity: the router "requested" but PublishOnto had nobody to address (it only warns) ⇒ say so
             if (route == EntityWriteRoute.Requested && netId <= 0) route = EntityWriteRoute.Refused;
-            ReportRoute(repo, id, netId, route, writer.LastWriteDeferred, EditOutcomes.LocalNodeOf(repo, entity), changes.Count == 0 ? "no change was given" : repo.IsAlive(entity) ? null : "the entity is gone");
+            if (route == EntityWriteRoute.Direct && writer.LastWriteRefusal is { } refusal)   // ⭐ CE-2503 — a handler refused it on this node (a full request ring)
+                EditOutcomes.Report(repo, id, netId, EditStatus.Refused, refusal, EditOutcomes.LocalNodeOf(repo, entity));
+            else
+                ReportRoute(repo, id, netId, route, writer.LastWriteDeferred, EditOutcomes.LocalNodeOf(repo, entity), changes.Count == 0 ? "no change was given" : repo.IsAlive(entity) ? null : "the entity is gone");
             return new EditTicket(id, route);
         }
 

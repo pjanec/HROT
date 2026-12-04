@@ -301,6 +301,54 @@ public sealed class ScenarioChecksTests
         Assert.Contains(bad, p => p.Contains("order is {who, kind", StringComparison.Ordinal));
     }
 
+    /// <summary>⭐ CE-2504 (docs/designs/malfunctions/DESIGN_Malfunctions.md §8b) — a <c>malfunction</c> do-row asks the unit through the world's request service at its time (the body is the
+    /// route's: no "who"), and the <c>request</c> cue holds once the LATEST outcome of a request sent to that unit has the status and the reason; every mistake is named.
+    /// 🔴 Red-proof: the malfunction branch removed from <c>ApplyDue</c> ⇒ no call, the request rows fail.</summary>
+    [Fact]
+    public void CE2504_AMalfunctionRowAsksTheUnit_AndTheRequestCueReadsItsOutcome()
+    {
+        var c = Parse("""
+            { "runFor": 10,
+              "do": [{"name": "asked", "at": 2, "malfunction": {"who": "Rf", "op": "start", "kind": "drone.gps-loss", "for": 5}},
+                     {"name": "ended", "at": 6, "malfunction": {"who": "Rf", "op": "end", "kind": "device.power-loss"}}],
+              "expect": [{"name": "refused", "on": "request", "who": "Rf", "is": "Refused", "reason": ["contains", "not in this type"], "after": "asked"},
+                         {"name": "applied", "on": "request", "who": "Rf", "is": ["Applied"], "after": "ended"},
+                         {"name": "never pending", "never": {"on": "request", "who": "Rf", "is": "Pending"}}] }
+            """, out var problems);
+        Assert.Empty(problems);
+        Assert.Null(c.Do[0].Malfunction!["who"]);
+        var w = new FakeWorld().Unit("Rf", 7, 100, 0);
+        var v = new ScenarioVerification(c, null, false, w, 0);
+        for (double t = 0; t <= 10; t += 0.5)
+        {
+            v.ApplyDue(t);
+            if (w.Requests.Count >= 1) w.Outcomes[w.Requests[0]] = ("Refused", "the kind 'drone.gps-loss' is not in this type's list");
+            if (w.Requests.Count >= 2) w.Outcomes[w.Requests[1]] = ("Applied", "row #1 ended: Repaired");
+            v.Observe(t);
+        }
+        var result = v.Finish(10, 20);
+        Assert.Equal(new[] { "malfunction 7 {\"op\":\"start\",\"kind\":\"drone.gps-loss\",\"for\":5}", "malfunction 7 {\"op\":\"end\",\"kind\":\"device.power-loss\"}" }, w.Calls);
+        Assert.Empty(result.Problems);
+        foreach (var verdict in result.Verdicts) Assert.True(verdict.Ok, verdict.Name);
+
+        Parse("""
+            { "runFor": 1,
+              "do": [{"at": 1, "malfunction": {"op": "start", "kind": "x"}}, {"at": 1, "malfunction": {"who": "Rf", "op": "fix"}},
+                     {"at": 1, "malfunction": {"who": "Rf", "op": "start"}}, {"at": 1, "malfunction": {"who": "Rf", "op": "end"}},
+                     {"at": 1, "malfunction": {"who": "Rf", "kind": "x", "colour": 1}}],
+              "expect": [{"name": "a", "on": "request", "is": "Applied"}, {"name": "b", "on": "request", "who": "Rf", "is": "Done"},
+                         {"name": "c", "on": "field", "who": "Rf", "path": "X", "reason": ["contains", "y"]}] }
+            """, out var bad);
+        Assert.Contains(bad, p => p.Contains("malfunction is {who", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("malfunction op is start or end", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("a malfunction start names its kind", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("a malfunction end names its kind or its row", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("malfunction: unknown key 'colour'", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("a request cue needs who", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("a request cue's is is one of Applied, Refused, Pending", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("reason belongs to a request cue", StringComparison.Ordinal));
+    }
+
     // ── ⭐⭐ Simulated devices S1e-2 (docs/designs/devices/DESIGN_Simulated_Devices.md §5a) — the trainee's grammar ─────────────────────────
 
     /// <summary>⭐ S1e-2 — possess / view / control / pause parse into station actions (a press by NAME, an aim at a unit), atPausedFrame on a do row and
@@ -1853,6 +1901,16 @@ public sealed class ScenarioChecksTests
         public readonly List<string> Calls = new();
         public string? Order(int networkId, JsonObject order) { Calls.Add($"order {networkId} {order.ToJsonString()}"); return null; }
         public string? ResumePlan(int networkId) { Calls.Add($"resume {networkId}"); return null; }
+        // ⭐ CE-2504 — the instructor's malfunction request and the outcome log it is answered in
+        public readonly Dictionary<Guid, (string Status, string Reason)> Outcomes = new();
+        public readonly List<Guid> Requests = new();
+        public (Guid? RequestId, string? Error) Malfunction(int networkId, JsonObject body)
+        {
+            Calls.Add($"malfunction {networkId} {body.ToJsonString()}");
+            var id = Guid.NewGuid(); Requests.Add(id);
+            return (id, null);
+        }
+        public (string Status, string Reason)? EditOutcome(Guid requestId) => Outcomes.TryGetValue(requestId, out var o) ? o : null;
         // ⭐ CE-1996 / TI-4 — a host with a window takes ui rows (recorded); without one, the interface's default refuses them
         public bool HasWindow;
         /// <summary>⭐ a review is up (the book reads no rows then).</summary>

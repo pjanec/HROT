@@ -277,6 +277,7 @@ namespace Hrot.NED.Descriptors
         dtDroneLink                   = 257,   // ⭐ CE-2502 — a drone's link + telemetry, its brain → the station
         dtDroneBattery                = 258,   // ⭐ CE-2502 — a drone's battery, its brain → the station
         dtFlightState                 = 259,   // ⭐ CE-2502 — a flyer's Airborne flag ONLY, the Muscle → every node (the reservation's "dtFlightContact": the as-built replicates the flag every reader already reads)
+        dtMalfunctions                = 260,   // ⭐ CE-2505 (malfunctions §3c, MF-1c) — an entity's malfunction registry, its brain → every node (never read by the muscle, §26)
         // etc., all known descriptor types here
     }
 

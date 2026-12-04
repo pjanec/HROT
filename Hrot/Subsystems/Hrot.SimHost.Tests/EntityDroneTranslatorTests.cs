@@ -133,6 +133,29 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(2, flightOut.SentSampleCount);   // the brain does not own the flight state
         }
 
+        /// <summary>
+        /// ⭐ CE-2505 (DESIGN_Malfunctions.md §3c) — the malfunction registry (dtMalfunctions 260) crosses on the same on-change base: every field of every one of the eight rows,
+        /// the row count and the next row id arrive EQUAL (the forwarding rail of the wire form — a dropped field is the silent-default shape).
+        /// </summary>
+        [Fact]
+        public void CE2505_TheMalfunctionRegistry_RoundTripsEveryFieldOfEveryRow()
+        {
+            var m = new Fdp.Toolkit.Malfunctions.Malfunctions { NextRowId = 13, Count = 8 };
+            for (int i = 0; i < Fdp.Toolkit.Malfunctions.Malfunctions.Capacity; i++)
+                m.Rows[i] = new Fdp.Toolkit.Malfunctions.MalfunctionRow
+                {
+                    Kind = 1000 + i, RequestSeq = (uint)(20 + i), RowId = (ushort)(5 + i), State = (Fdp.Toolkit.Malfunctions.MalfunctionState)(1 + i % 3),
+                    EndedBy = (Fdp.Toolkit.Malfunctions.MalfunctionExit)(i % 6), Source = (Fdp.Toolkit.Malfunctions.MalfunctionSource)(1 + i % 4),
+                    Expected = (Fdp.Toolkit.Malfunctions.MalfunctionExit)(i % 2 == 0 ? 3 : 5), Mistakes = (byte)i, Severity = 0.1f * i, WithinSeconds = 2f * i,
+                    StartedAt = 10.5 + i, EndsAt = 40.25 + i, EndedAt = 50.125 + i,
+                };
+            var back = EntityMalfunctionsIngressTranslator.Component(EntityMalfunctionsEgressTranslator.Sample(DroneId, in m));
+            Assert.Equal(m.NextRowId, back.NextRowId);
+            Assert.Equal(m.Count, back.Count);
+            for (int i = 0; i < Fdp.Toolkit.Malfunctions.Malfunctions.Capacity; i++) Assert.Equal(m.Rows[i], back.Rows[i]);
+            Assert.Equal(DroneId, EntityMalfunctionsEgressTranslator.Sample(DroneId, in m).EntityId);
+        }
+
         /// <summary>A sample for an entity this node has not built is dropped and counted, never invented; the owner never takes its own sample back.</summary>
         [Fact]
         public void CE2502_AnUnknownEntityIsDropped_AndTheOwnerIgnoresItsOwnSample()

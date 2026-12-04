@@ -1,0 +1,115 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Malfunctions MF-1 (DESIGN_Malfunctions §3, §6). At 2 s a scenario trigger asks the observer's laser rangefinder for a 10 s VIDEO LOSS (device.video-loss — a kind its type lists); nobody ends it. Judge: (1) the rangefinder's own registry (its Malfunctions component) shows an ACTIVE video-loss row soon after 2 s, from the trigger; (2) it is still active at 10 s; (3) at its end it is ENDED by PASSED (it ran its time, nobody cleared it). Fail: no row, a row that ends early, or one that never ends. Check: scripts/scenario-regression.sh mf-passes"
+  },
+  "entities": {
+    "3a1f0001-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Observer",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "3a1f0001-0000-4000-8000-000000000010"
+        ],
+        "Seats": [
+          4
+        ]
+      }
+    },
+    "3a1f0001-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 640
+      },
+      "EntityInfo": {
+        "Name": "Rangefinder",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "3a1f0001-0000-4000-8000-000000000001",
+        "Seat": 4
+      }
+    },
+    "3a1f0001-0000-4000-8000-000000000050": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Video loss at 2 s",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": {
+          "common": {
+            "title": "Video loss at 2 s"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Malfunction",
+              "args": {
+                "target": "3a1f0001-0000-4000-8000-000000000010",
+                "kind": "device.video-loss",
+                "duration": 10
+              }
+            }
+          ]
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

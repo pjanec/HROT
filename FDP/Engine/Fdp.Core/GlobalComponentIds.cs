@@ -391,6 +391,23 @@ namespace Fdp.Core
         /// suggested camera's caption serial changes). Id measured 2026-11-22: production-free, its only other use a test struct in Fdp.ModuleHost.Tests (never registers Hrot types).</summary>
         public const int FilmCaption             = 87;
 
+        // ⭐⭐ The MALFUNCTIONS + DRONE TRAINING programme (behaviors, CE-2503 …; docs/designs/malfunctions/DESIGN_Malfunctions.md §3a, docs/designs/training/
+        //   DESIGN_Drone_Operator_Training.md §9.6, §13.10). behaviors' block 418–433 is full ⇒ 88–93 taken from the measured FREE run 88–103 (ComponentIdCatalogueTests on behaviors
+        //   2026-12-04: 47 free in 0–495; 88–103 named by no production constant on coordinator, backend, ui, unreal-ig, terrain, convoy, exp/agg-*, showcase-*, dynamic-terrain).
+        //   Named now (R-5069: a reservation is a named constant) — the four not yet built say so.
+        /// <summary>⭐ CE-2503 — <c>Malfunctions</c>: the malfunction registry on a device / brain-hosted entity (recorded, NoScenario; replicated from CE-2505).</summary>
+        public const int Malfunctions            = 88;
+        /// <summary>⭐ CE-2503 — <c>MalfunctionControl</c>: the request slot + ring, brain-local (the <c>RuleControl</c> twin).</summary>
+        public const int MalfunctionControl      = 89;
+        /// <summary>⏳ RESERVED for CE-2510 — <c>MalfunctionReactions</c> (the trainee's reaction per row). Not built yet.</summary>
+        public const int MalfunctionReactions    = 90;
+        /// <summary>⏳ RESERVED for CE-2509 — <c>AirframeCondition</c> (the brain's physical condition the muscle applies). Not built yet.</summary>
+        public const int AirframeCondition       = 91;
+        /// <summary>⏳ RESERVED for CE-2515 — <c>FlightLog</c> (the drone's current flight segment). Not built yet.</summary>
+        public const int FlightLog               = 92;
+        /// <summary>⏳ RESERVED for CE-2515 — <c>FlightSegment</c> (a sealed flight segment record). Not built yet.</summary>
+        public const int FlightSegment           = 93;
+
         /// <summary><c>RamOrder</c> — ⭐ CE-4622 K-2 (DESIGN_Checkpoint_And_Ramming.md RM-2, §5a): a hull's "I am ramming this" (the target, or a crowd): its
         /// avoidance skips the target, its breach gate lets it break a weak barrier. Unmanaged, recorded; Brain group, replicated (<c>dtRamOrder</c>, 196).
         /// ⚠ 126 fixed by the coordinator (127 taken by CheckpointWatch; 128 RELEASED to the air lane — MissileDefenceState, R-4285).</summary>
