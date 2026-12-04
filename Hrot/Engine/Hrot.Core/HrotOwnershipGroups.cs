@@ -144,6 +144,9 @@ public static class HrotOwnershipGroups
         // ⭐ CE-2509 (drone §13.10, MF-3) — an aircraft's physical condition: the drone's brain writes it from its motor-failure / gust rows (dtAirframeCondition); the muscle applies it.
         brain.SetBit(GlobalComponentIds.AirframeCondition);
         brain.SetBit(GlobalComponentIds.FireControl);   // SD-S4b - what a fire-control device asks of its weapon: its own brain writes it (dtFireControl), the muscle that flies the round reads it
+        // ⭐ CE-3538 (devices R7-8) — a device's laser as its logic points it and where it points (dtLaserPointing / dtDevicePose): its own logic writes both on the brain; the muscle traces from them.
+        brain.SetBit(GlobalComponentIds.LaserPointing);
+        brain.SetBit(GlobalComponentIds.DevicePose);
 
         // ── MuscleGround (§1.2) — dtWorldPos WHOLE (R-170), navigation status, its never-sent state ───
         var muscle = default(BitMask512);
@@ -172,6 +175,7 @@ public static class HrotOwnershipGroups
         // ⭐ Airborne insertion B-1 (D-1) — a man coming down a rope or under a canopy: moved by the node that owns his position (dtDescent).
         muscle.SetBit(GlobalComponentIds.Descent);
         muscle.SetBit(GlobalComponentIds.GuidedFlight);   // SD-S4b - the flight of a device's round, written by the muscle ON THE WEAPON (a Muscle-group entity; dtGuidedFlight)
+        muscle.SetBit(GlobalComponentIds.LaserSpot);   // ⭐ CE-3538 (devices LS-14, R7-8) - where a device's laser lands: LaserSpotSystem (CombatModule, the muscle) writes it ON THE DEVICE (dtLaserSpot)
         muscle.SetBit(GlobalComponentIds.WeaponTaskStatus);   // ⭐ WL-2b (W-3) — the muscle's report on a turret's task
         muscle.SetBit(GlobalComponentIds.WeaponMuscleState);  // ⭐ WL-3 — its never-sent fire timing (like FrustrationTicks)
         // ⭐ CE-3199 / R-3005 — ONE Muscle role moves every body, ground or air: a flyer's never-sent flight state and its flight
@@ -228,7 +232,11 @@ public static class HrotOwnershipGroups
     //   Without it the turret's pose stays with the node that created the weapon, and on a split cluster the Muscle never fires it.
     private static bool HasKinematics(TkbTemplate t)
         => t.GetDescriptor<VehicleParametersDto>() != null || t.GetDescriptor<FlightParamsDto>() != null
-           || t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WeaponSystemDto>() != null;
+           || t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WeaponSystemDto>() != null
+           // ⭐ CE-3538 (devices R7-8: "LaserSpot a muscle-owned group by a device descriptor (a device has no kinematics descriptor)") — and a DEVICE: the muscle
+           //   traces its laser (LaserSpotSystem, CombatModule) and writes LaserSpot ON it. Measured on the split before: a device carried no ownership map at all
+           //   (the brain, its creator, owned every descriptor), so the muscle's spot never left it. Its place is set on every node by EmbarkedStateSystem as before.
+           || t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DeviceDefDto>() != null;
     // ⛔ CE-3533 (marksmanship §26 D-5) — a COURSE controller (TKB 8870) is NOT here: the course is training logic and runs on the brain, which keeps its controller
     //   (CE-3530's Muscle clause is retired; the type stays — a positionless template with the CourseDto marker).
     // ⭐ AQ93 S2 — the scenario's traffic settings entity (TKB "Traffic") is served by a Traffic node.

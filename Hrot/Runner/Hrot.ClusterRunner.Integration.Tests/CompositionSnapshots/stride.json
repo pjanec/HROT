@@ -13,7 +13,7 @@
     "capabilities": 0,
     "providers": 0,
     "singletons": 6,
-    "componentTypes": 254
+    "componentTypes": 255
   },
   "modules": [
     "EntityLifecycleModule | name=EntityLifecycleManager | run=Synchronous | data=Direct | hz=60",
@@ -209,6 +209,7 @@
     "Fdp.Toolkit.Motion.AirArena",
     "Fdp.Toolkit.Motion.AirCombatState",
     "Fdp.Toolkit.Motion.AirCombatSteer",
+    "Fdp.Toolkit.Motion.AirframeCondition",
     "Fdp.Toolkit.Motion.Descent",
     "Fdp.Toolkit.Motion.DroneBattery",
     "Fdp.Toolkit.Motion.DroneLink",

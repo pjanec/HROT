@@ -2228,6 +2228,86 @@ namespace Hrot.NED.Descriptors
         public short TargetElevation10;
     }
 
+    // ⭐ CE-3538 (DESIGN_Simulated_Devices §3.8 LS-14, R7-8) — a device's LASER as its logic points it (LaserPointing), the Brain group's (the device's own brain writes it), applied on every other node —
+    //   the MUSCLE traces the beam from it (LaserSpotSystem). Keyed by the device's network id. Whole component, on change. Ordinal 264.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityLaserPointing
+    {
+        [DdsKey]
+        public int EntityId;
+        public byte On;
+        public byte Band;
+        public float Power;
+        public float DirX;
+        public float DirY;
+        public float DirZ;
+        public uint Seq;
+        public ushort Code;
+    }
+
+    // ⭐ CE-3538 (D-48, R7-8) — where a device POINTS relative to its mount (DevicePose), the Brain group's (the device's own logic writes it from its operator's look), applied on every
+    //   other node — the muscle's beam leaves along it (DevicePoses.TryWorld). Keyed by the device's network id. Whole component, on change. Ordinal 265.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityDevicePose
+    {
+        [DdsKey]
+        public int EntityId;
+        public float OrientX;
+        public float OrientY;
+        public float OrientZ;
+        public float OrientW;
+        public float OffsetX;
+        public float OffsetY;
+        public float OffsetZ;
+        public float FovDegrees;
+    }
+
+    // ⭐ CE-3538 (LS-14, R7-8) — where a device's laser LANDS (LaserSpot), the Muscle group's (LaserSpotSystem, on the node that owns the bodies, writes it ON THE DEVICE), applied on every other
+    //   node — the device's brain reads its range / designation, the station draws it. Keyed by the device's network id. Whole component, on change; each point's Hit as its network id (0 = terrain / unknown).
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityLaserSpot
+    {
+        [DdsKey]
+        public int EntityId;
+        public byte Count;
+        public byte Preview;
+        public uint PointingSeq;
+        public float P0X;
+        public float P0Y;
+        public float P0Z;
+        public float P0Range;
+        public float P0Strength;
+        public int   P0HitNetId;
+        public int   P0Part;
+        public float P1X;
+        public float P1Y;
+        public float P1Z;
+        public float P1Range;
+        public float P1Strength;
+        public int   P1HitNetId;
+        public int   P1Part;
+        public float P2X;
+        public float P2Y;
+        public float P2Z;
+        public float P2Range;
+        public float P2Strength;
+        public int   P2HitNetId;
+        public int   P2Part;
+        public float P3X;
+        public float P3Y;
+        public float P3Z;
+        public float P3Range;
+        public float P3Strength;
+        public int   P3HitNetId;
+        public int   P3Part;
+    }
+
 
     // ⭐ CE-2502 (DESIGN_Drone_Operator_Training.md §13.5 / §13.10 DT-0b) — a drone ground station's COMMAND (RemoteControl), the Brain group's (the station device's own brain writes
     //   it), applied on every other node — the DRONE's brain (RemotePilotBehavior) reads it there. Keyed by the station's network id. Whole component, on change. Ordinal 256 (behaviors' reservation).

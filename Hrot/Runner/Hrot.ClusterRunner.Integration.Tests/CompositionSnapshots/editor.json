@@ -13,7 +13,7 @@
     "capabilities": 11,
     "providers": 1,
     "singletons": 14,
-    "componentTypes": 330
+    "componentTypes": 331
   },
   "modules": [
     "AnimationMuscleModule | name=AnimationMuscle | run=Synchronous | data=Direct | hz=60",
@@ -462,6 +462,7 @@
     "Fdp.Toolkit.Motion.AirArena",
     "Fdp.Toolkit.Motion.AirCombatState",
     "Fdp.Toolkit.Motion.AirCombatSteer",
+    "Fdp.Toolkit.Motion.AirframeCondition",
     "Fdp.Toolkit.Motion.Descent",
     "Fdp.Toolkit.Motion.DroneBattery",
     "Fdp.Toolkit.Motion.DroneLink",

@@ -4,7 +4,7 @@ updated: 2026-11-29 (sec 3.13d SD-S6b AS BUILT - Designations muscle index, Guid
 build-state: READY-TO-BUILD (user, `2026-11-27`: "yes, go ahead autonomously" — after the capability cleanup, §3.14; SD-S1 is built as S1a … S1e, §5)
 current-answer: ⭐ §3.13g (SD-S4d the aim methods, the lock, the guidance mode in flight, the view cycle — REFINES D-92 / D-101 / D-149 / D-154 / D-87) · ⭐ §3.13g (SD-S7 the rifle device — DESIGN) · ⭐ §3.10b (SD-S5e Equip — the editor gives a unit a device, links and pairs it) · ⭐ §3.10a (SD-S5d a device drawn in its forms — ui lane) · ⭐ §3.8a (SD-S6a the beam on the 3-D map — the band × sensor table, ui lane) · ⭐ §3.13f (SD-S4c a control unit commanding weapons it is not mounted on — the RWS console and the 9K11 box) · ⭐ §3.13e (SD-S5v the virtual panel — clickable HUD buttons, the mouse/keyboard adapter) · ⭐ §3.13d (SD-S5b link + SD-S5c designator + SD-S6b laser-guided bomb READY-TO-BUILD) · ⭐ §3.13c (SD-S2 READY-TO-BUILD — the gamepad, the drone ground station) · ⭐ §3.13b (SD-S4 + SD-S4b READY-TO-BUILD — the launcher sight unit, the guided flight) · ⭐ §3.14 (what the capability cleanup already built) · ⭐ §3.13 (fire control, D-76–D-79) · ⭐ §2 (the diagrams) · ⭐ §3 (the design by area, §3.1–§3.12) · §4 (rejected) · §5 / §5a (slices, scenarios) · §6 (rules) · §9 (open questions, incl. the unresolved items)
 stale-below: `## ⛔ HISTORY — the decision record` (every amendment round — §3's SD-1…SD-12, §3a … §3bb — the rev 13 diagrams, slices and scenarios) and `## ⛔ HISTORY — rev 1's diagrams and slices`: superseded by §1–§9, never quoted as current
-known-rot: ⛔ SUPERSEDED by training §22 (when built, R-3121) — §3.13g-B1's "a RIFLE DEVICE fires his OWN weapon (mount 0)" ⇒ the weapon in his hands (RW-6, §22.6); one rifle device type for EVERY replica kind (RW-2) · `ValueBinding` (D-17 / D-23, §3.6) is kept as an option and is in no slice (no device needs it yet) · `BeginScope` / `EndScope` (§3.6) may change shape after R7-13's measurement (before SD-S1's ui half) · ⛔ `2026-12-04` (CE-3538, measured): §2c's "LaserPointing replicated" and LS-14's "(unmanaged, replicated, recorded)" are NOT built — no translator names `LaserPointing` or `LaserSpot`, so on the brain / muscle split a rangefinder or designator never gets its spot (10 dv-* scenarios red on the split, all green in the editor)
+known-rot: ⛔ SUPERSEDED by training §22 (when built, R-3121) — §3.13g-B1's "a RIFLE DEVICE fires his OWN weapon (mount 0)" ⇒ the weapon in his hands (RW-6, §22.6); one rifle device type for EVERY replica kind (RW-2) · `ValueBinding` (D-17 / D-23, §3.6) is kept as an option and is in no slice (no device needs it yet) · `BeginScope` / `EndScope` (§3.6) may change shape after R7-13's measurement (before SD-S1's ui half) · ✅ `2026-12-04` CE-3538 BUILT (§3.8 "CE-3538 AS BUILT"): the laser's wire exists — the old note (§2c's "LaserPointing replicated" not built) is history
 known-conflict: ⭐ `2026-12-01` (coordinator, R-4307): the slice "the weapon sight and the cockpit as view sources" (D-66 / D-68 / D-69, §3v) was ALSO called SD-S7 — RENAMED **SD-S8**; SD-S7 is the rifle device only · two sections are numbered 3.13g after the lane merge (2026-11-29) - SD-S4d (this lane: aim methods, lock, guidance mode) and SD-S7 (coordinator: the rifle device); cite them by SLICE NAME, not by number (code comments say 3.13g for S4d, the training designs say 3.13g for SD-S7); D-172..D-181 is likewise used twice (S5e EQUIP in 3.10b, S4d in 3.13g) - cite with the section. ALSO: ../../DESIGN_Player_HUD_And_Debrief.md §1 (every HUD element a `hud.*` feature in ONE overlay) — reconciled by R3-7 (§3.6: the station's view filter applies the `hud.*` features to non-device sources; a device's own HUD is not feature-gated); open until SD-S7 moves the overlay's parts into projectors
 related-designs:
   - ../malfunctions/DESIGN_Malfunctions.md — OWNS malfunctions on ANY entity; its generic device.* kinds (power, display, input, video) act in this design's press reader, HUD scope and device view
@@ -441,6 +441,29 @@ until a scenario places one (S1e). The behaviour declares `[Behavior(Requires = 
 ⑦ `RangefinderState` holds no zoom step (the binoculars, S1d) and no link inbox (SD-S5b). ⑧ The device does NOT yet write `DevicePose` from the
 frame's orientation (R5-13) — it needs the station's look, S1d.
 
+#### CE-3538 AS BUILT (`2026-12-04`) — the laser's wire on a split (R7-8's descriptors, SD-C's laser half)
+
+```mermaid
+sequenceDiagram
+  participant B as brain node (the device's logic: RangefinderBehavior / DesignatorBehavior)
+  participant M as muscle node (CombatModule: LaserSpotSystem)
+  B->>B: LaserPointing (Seq+1, On) and DevicePose (the operator's look), on the device
+  B-->>M: dtLaserPointing 264 + dtDevicePose 265 (Brain group, on change)
+  M->>M: trace from DevicePoses.TryWorld along Direction ⇒ LaserSpot ON the device (PointingSeq = Seq)
+  M-->>B: dtLaserSpot 266 (the Muscle group, which a device has now, Hit as its network id)
+  B->>B: the spot answering Seq ⇒ HasRange / the range on the panel
+```
+*What the picture shows that the prose hid:* the muscle needs the device's POSE as well as its pointing — the beam's direction is in the device's frame,
+composed with `DevicePose` on the node that traces, so the pose crosses too (§2c named only the pointing).
+
+| as built | where | why |
+|---|---|---|
+| ⭐ three descriptors, the `EntityFireControlTranslators` shape (whole component, on change, keyed by the device's network id): `dtLaserPointing` 264, `dtDevicePose` 265 (Brain group), `dtLaserSpot` 266 (Muscle group) | `EntityLaserTranslators.cs`, `SharedTranslatorPack`, `NedOwnershipGroupBinding`, `HrotOwnershipGroups` | LS-14, R7-8 |
+| ⭐ **a device gets the Muscle group** (`HrotOwnershipGroups.HasKinematics`: `DeviceDefDto`) — R7-8's "a muscle-owned group by a device descriptor" | rail `RoleGroupOwnershipStrategyTests.CE3538_…` | 📐 measured on the split before: a device carried **no ownership map** (its creator, the brain, owned every descriptor), so the muscle's spot could never be published. Its place is still set on every node by `EmbarkedStateSystem` (WS-2, as a weapon system's) |
+| `LaserSpotPoint.Hit` crosses as the body's network id (0 = terrain / unknown here), resolved on arrival — deviation ④ above is resolved | `EntityLaserSpotIngressTranslator` | — |
+| ⏳ NOT in this slice: `DevicePanel` (the station is on the brain on every split that exists; a station on another node is SD-C's) · the station's map on a third node (D-162) now gets the beam through the same descriptors | — | handoff F-1 scope |
+| 📐 measured: `dv-range-targets` through `cluster-verify-split.py` **9/9** (was 0/9) and the other nine laser scenarios — see the [report](../../blueprints/batches/REPORT_Backend_Split_Reds.md) | — | — |
+
 ### 3.6 Views and the HUD
 
 | # | decision | why / evidence |
@@ -595,7 +618,7 @@ cycle, `BoundSource`, the FOV, the frames' `Viewed` and look, LMB as the device'
 | D-159 | ⭐⭐ **the band table** — `LaserPointing.Band`: **0 visible** (eye ✓ · NV ✓ bright · thermal ✗) · **1 eye-safe rangefinder** (1 540 nm — none ✗ ✗ ✗: only the device's own HUD knows it fired) · **2 designator** (1 064 nm — eye ✗ · NV ✓ faint, ×0.25 · thermal ✗) · **3 near-IR pointer / illuminator** (≈ 850 nm — eye ✗ · NV ✓ bright · thermal ✗; for aiming lasers and IR illuminators, no device uses it yet) | the proven figures; ⚠ the rangefinder (band 1) is INVISIBLE to every view — the trainee's rangefinder draws no beam; its range shows on its HUD |
 | D-160 | ⭐ **the scatter**: `aerosol = clamp(1 − VisibilityM / 20 km, 0.05, 1)` raised by humidity above 80 % and by fog (`FogVisibilityM`); `Beam = table(band, sensor) × Power × aerosol`, fading along the beam with `exp(−d / VisibilityM)`; the spot does not need aerosol (it is a surface return), its brightness is `table × LaserSpotPoint.Strength` | dust / haze is what makes a beam visible — clean air shows almost nothing |
 | D-161 | ⭐ **drawing**: `LaserLayer3D` (Effects, beside `ProjectileLayer`, every map host): per emitter that is `On`, a segment from its world origin (`DevicePoses.TryWorld` ∘ `Direction`) to the first spot point (or the max range when none), then through the later points — an additive thin line whose alpha is `Beam(...)`; a glow sprite at each spot point of size ~ its range-scaled pixels and alpha `Spot(...)`; under night vision drawn through `SceneSensors.Emissive` (white, saturating, blooming); under thermal nothing (D-159). ⭐ A `Preview` spot (pause) is drawn too — the map is observation (R5-10 forbids a CONSUMER acting on it, not seeing it). ⭐ The trainee's own beam from his local look (D-34); 0 B per steady frame | D-32–D-35 made concrete |
-| D-162 | ⚠ **on a cluster** the station's map sees an emitter only once `LaserPointing` / `LaserSpot` replicate to it — SD-C's descriptors (§5 SD-C). In the editor (one node) and replay they are there. ⇒ SD-S6a is judged in the editor; the cluster row waits for SD-C | measured: no descriptor carries them yet |
+| D-162 | ⚠ **on a cluster** the station's map sees an emitter only once `LaserPointing` / `LaserSpot` replicate to it — ✅ they do since CE-3538 (264 / 266, §3.8 "CE-3538 AS BUILT"); formerly SD-C's descriptors (§5 SD-C). In the editor (one node) and replay they are there. ⇒ SD-S6a is judged in the editor; the cluster row waits for SD-C | measured: no descriptor carries them yet |
 
 ```mermaid
 classDiagram
