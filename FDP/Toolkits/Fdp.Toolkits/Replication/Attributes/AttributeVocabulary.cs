@@ -73,6 +73,16 @@ public static class AttributeVocabulary
         new("Rule.Request",          AttributeIds.RuleRequest,         AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.ScenarioRules.RuleControl), BrainLocal: true),
         new("Rule.Seq",              AttributeIds.RuleSeq,             AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.ScenarioRules.RuleControl), BrainLocal: true),
         new("Rule.Origin",           AttributeIds.RuleOrigin,          AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.ScenarioRules.RuleControl), BrainLocal: true),
+        // ⭐ CE-2503 (DESIGN_Malfunctions.md §3, §8a) — a malfunction request (the Rule.* twin): applied on the node that owns the entity, a change-request elsewhere; brain-local
+        new("Malfunction.Op",        AttributeIds.MalfunctionOp,       AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.Malfunctions.MalfunctionControl), BrainLocal: true),
+        new("Malfunction.Kind",      AttributeIds.MalfunctionKind,     AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.Malfunctions.MalfunctionControl), BrainLocal: true),
+        new("Malfunction.RowId",     AttributeIds.MalfunctionRowId,    AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.Malfunctions.MalfunctionControl), BrainLocal: true),
+        new("Malfunction.Severity",  AttributeIds.MalfunctionSeverity, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Malfunctions.MalfunctionControl), BrainLocal: true),
+        new("Malfunction.Duration",  AttributeIds.MalfunctionDuration, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Malfunctions.MalfunctionControl), BrainLocal: true, Unit: "s"),
+        new("Malfunction.Expected",  AttributeIds.MalfunctionExpected, AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.Malfunctions.MalfunctionControl), BrainLocal: true),
+        new("Malfunction.Within",    AttributeIds.MalfunctionWithin,   AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Malfunctions.MalfunctionControl), BrainLocal: true, Unit: "s"),
+        new("Malfunction.Source",    AttributeIds.MalfunctionSource,   AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.Malfunctions.MalfunctionControl), BrainLocal: true),
+        new("Malfunction.Seq",       AttributeIds.MalfunctionSeq,      AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.Malfunctions.MalfunctionControl), BrainLocal: true),
         // ⭐ rules ② (§00.11a) — a LIVE EDIT of a rule's params: the MANAGED record RuleEdit, replaced whole by each handler (R1); applied by the owner's RuleEditSystem
         new("Rule.Params",           AttributeIds.RuleParams,          AttributeValueKind.CsString,  typeof(Fdp.Toolkit.ScenarioRules.RuleEdit), BrainLocal: true),
         new("Rule.EditSeq",          AttributeIds.RuleEditSeq,         AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.ScenarioRules.RuleEdit), BrainLocal: true),
