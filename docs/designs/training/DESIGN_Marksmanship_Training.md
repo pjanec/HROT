@@ -2,7 +2,7 @@
 state: LIVE
 build-state: READY-TO-BUILD — ⭐⭐ dispatched `2026-12-02`: backend (HANDOFF_Coordinator_To_Backend_Marksmanship_Core.md: CE-4798, 4799, 4801, 4802, 4786) · ui (HANDOFF_Coordinator_To_UI_Marksmanship_Views.md: CE-4805…4808) · coordinator (CE-4741, 4800, 4803, 4804) · the BLOCK IS LIFTED (user, `2026-12-02`: "i am lifting the block, we can implement it now"): the rest is tracked as CE-4798…CE-4810, PLAN_Training_Build.md stage 10 · ⭐ the RIFLE DEVICE (TR-S1a) is LIFTED and dispatched to backend (R-4307, `2026-12-01`: *"lifted, give it to backend, go ahead"* — devices §3.13g-B, CE-4783…CE-4785); the rest not built (user, `2026-11-28`: "no implementation yet")
 updated: 2026-11-29 (known-rot: the second review's revisions — data-and-rules §18, stations §19) · 2026-11-29 (§13 a course run IS an EPISODE: the episode gives lifecycle, isolation and evaluation scope, the macro the relocatable content; the course carries its own evaluation; 1 attempt = 1 episode; supersedes §12's swap) · 2026-11-29 (§12 course swap IN slice 1 — LaneCourse.Set + SetCourse, a macro change is a full replace, the course controller holds the progress; TR-S1e) · 2026-11-29 (§11 mockups T11–T14: the engagement debrief, one enemy opened, lanes in the editor, the Lane form) · 2026-11-29 (§10 the course DEFINITION managed + PROGRESS unmanaged, as the mission plan; the runtime course swap explained; Q-38–Q-40 approved) · 2026-11-29 (§8 lanes and courses as MACROS — ShootingLane = the course's macro instance and the trainee's spawn, CourseSchedule; §9 the ENGAGEMENT family and its debrief — hits on a standard figure from HitMarks, DAR for the 3-D truth) · 2026-11-28 (§7 the independent review folded in — T-74–T-85: the round on the strike, holes from AimedShot (no HitMarks), the face plane, one AimedShot per round for every shooter, record fields, OffFace, TargetMechanism + lanes, testable sway and tracker streams; the rifle device's answers in devices §3.13g-R) · 2026-11-28 (§5a the marksmanship DEBRIEF CONTROLLER — T-50 of the training design; Q-34 approved) · 2026-11-28 (split out of the training design — §2 targets / scoring / levels / courses, §3 the per-shot record, §4 the replay gizmo; §5 the debrief body and the targets' real faces, new)
-current-answer: ⭐ see DESIGN_Training_Stations_And_Equipment.md §6 for the episode/player model (E-10–E-19) · ⭐ §13 episodes (T-113–T-119) · ⭐ §12 (its swap SUPERSEDED by T-113) course swap (T-103–T-107, TR-S1e) · ⭐ §10 (T-101 the course's definition / progress split, T-102 the runtime swap) · ⭐ §8 lanes + courses (T-86–T-91) · ⭐ §9 engagement (T-96–T-100) · ⭐ §7 the review folded in (WINS over earlier text) · §5a the debrief controller · §5 the marksmanship debrief body + the target images (new) · §2 targets, scoring, levels, courses (T-18–T-22) · §3 AimedShot (T-31–T-36) · §4 the replay gizmo (T-37–T-38) · §6 questions
+current-answer: ⭐⭐ §26 WHERE the training logic runs (the brain; the muscle reports physical events — supersedes §25's placement) · ⭐ see DESIGN_Training_Stations_And_Equipment.md §6 for the episode/player model (E-10–E-19) · ⭐ §13 episodes (T-113–T-119) · ⭐ §12 (its swap SUPERSEDED by T-113) course swap (T-103–T-107, TR-S1e) · ⭐ §10 (T-101 the course's definition / progress split, T-102 the runtime swap) · ⭐ §8 lanes + courses (T-86–T-91) · ⭐ §9 engagement (T-96–T-100) · ⭐ §7 the review folded in (WINS over earlier text) · §5a the debrief controller · §5 the marksmanship debrief body + the target images (new) · §2 targets, scoring, levels, courses (T-18–T-22) · §3 AimedShot (T-31–T-36) · §4 the replay gizmo (T-37–T-38) · §6 questions
 stale-below: nothing
 known-rot: ⛔ REVISED by DESIGN_Training_Data_And_Rules.md §18 — §13's episode Outcome as a trainee's verdict (each trainee's verdict is his member root, TDR-3) and its single close (per instance, TDR-4); a late joiner is evaluated over his own window (TDR-10) · ⛔ REVISED by DESIGN_Training_Stations_And_Equipment.md §19 — the course lane as a spawn AREA (a Point spawn point, TST-1), the station-side outfitting (TST-3 / TST-4), the reload (TST-13) · ⛔ SUPERSEDED by §7 — §2 claim row 3 + T-21 + T-35's HitMarks (T-75) · §2.1's measures-from-strikes (T-77) · T-37's every-shot bore line (T-85: hovered only) · the rifle's PrecisionMils / flat fire / CrosshairRifleAdapter are devices D-193 / D-194 / D-197
 known-conflict: none
@@ -1614,7 +1614,7 @@ sequenceDiagram
 - ⚠ **A premise that failed — `mk-engage-record` cannot carry the stop + row proof:** it is a plain scenario with an Observer and no trainee (`TraineeOf`), so no lane exists and no row is ever made; it also has no episode to stop. Its mark rows are re-pointed to `hitPart` (the copy). The after-removal proof is in `mk-engage-patrol` (an episode): after `c1 halt` the three men are gone (`alive` false) and **four rows** remain (the three men + Civilian Novak), `noShoot` is 1 on Novak only, each hit man's `seenAt` is at or after the course start and before his round, Enemy 2's `downAt` is set and Enemy 1 / Enemy 3 are not down, and the shot rows keep the hit parts (Head, ThighR) the aims named.
 - Rails: `EngagementFigureSystemTests` (5: one row per figure with name / site / `NoShoot`, none for the trainee / another lane / the dead / his own side; the row survives `DestroyEntity` of the figure and is not made again; `DownAt` once; sight on / off; 0 B steady), `AimedShotSystemTests` (the copy equals his `HitMarks` entry, `PlaneOrigin` is his torso centre, two same-tick strikes copy their own part), `ScenarioRulesTests.E2_TheMeasures_GiveTheSameValues_AfterTheFiguresAreDestroyed`. 🔴 Red-proof (compiles): the `_known` once-per-figure guard dropped ⇒ two rails red, restored ⇒ green.
 
-## 25. The marksmanship records and the pop-up state on the BRAIN node *(backend, `2026-12-03`; `unreal-ig`'s [HANDOFF](../../blueprints/batches/HANDOFF_UiIntegration_To_Backend_Marksmanship_On_The_Brain.md): CE-3519, CE-11088; ui's [run-scope NOTE](../../blueprints/batches/NOTE_Ui_To_Backend_Engagement_Rows_Need_A_Run_Scope.md); build-state: BUILT — as built at the end of this section; the cluster gate is a finding there)*
+## 25. The marksmanship records and the pop-up state on the BRAIN node *(⛔ PLACEMENT SUPERSEDED `2026-12-04` by §26 — records, rows and the course are now MADE on the brain; the wire shapes below stay where §26 D-6 keeps them; backend, `2026-12-03`; `unreal-ig`'s [HANDOFF](../../blueprints/batches/HANDOFF_UiIntegration_To_Backend_Marksmanship_On_The_Brain.md): CE-3519, CE-11088; ui's [run-scope NOTE](../../blueprints/batches/NOTE_Ui_To_Backend_Engagement_Rows_Need_A_Run_Scope.md); build-state: BUILT — as built at the end of this section; the cluster gate is a finding there)*
 
 🔒 User (gateway R-165): *"It needs to work on the brain node And in the editor … only the muscle would be on different node if we use CGF and SimHost cluster."* · (R-164) *"Holes as state."*
 
@@ -1687,7 +1687,7 @@ classDiagram
 | ⚠ found on the way | **CE-5050** the muscle's `QueryCandidateIndex.Build` crash, set off by the brain polling `/combat/shots` (reproducer in the row) · **CE-3524** the `--mode all` tier's pre-load throw (an empty muscle answer; done) · **CE-3527** MK-1's parent evaluation reads 0.00 of 0.60 beside a Go verdict — the same on the editor, not §25 · **CE-3523** six Network.NED reds predating §25 |
 
 
-### 25.1 BR-9 — a COURSE on the split *(backend, `2026-12-04`, CE-3526; [HANDOFF](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_Courses_On_The_Split.md) C-1; build-state: BUILDING)*
+### 25.1 BR-9 — a COURSE on the split *(⛔ SUPERSEDED `2026-12-04` by §26 D-4 / D-5: the course runs on the BRAIN, 254 / 255 retired · was: backend, CE-3526; [HANDOFF](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_Courses_On_The_Split.md) C-1)*
 
 **INVENTORY** *(grep at `backend@a6b4b5570`; ⚠ the codebase graph was RE-INDEXING when this was written — grep only, re-checked before the build is called done)*: `CourseDefinition` (174, managed, immutable) and `CourseProgress` (175) are touched by `CourseDefinition.cs`, `CourseDefinitionTranslator.cs` (scenario load), `CourseSystem.cs` (the ONE runner, `CombatModule.cs:50` ⇒ the MUSCLE), `HrotSharedComponentRegistry.cs:300`, `BrainReads.cs:50`; authored on the course controller (a TacGraphic_Area 8803) in `macros/courses/*`; read on the BRAIN by the course's `Trigger` (`CourseProgress.Done` ⇒ CloseInstance) and the scenarios' `CourseProgress.Done` rows. ⛔ No translator, no descriptor, no ownership entry for either (grep `Hrot.Network.NED`: none). ⭐ The precedent is §25's own BR-6′: `dtTargetSchedule` 253 (authored, creator → muscle once) + `dtTargetMechanism` 250 (running, Muscle group → every node).
 
@@ -1722,3 +1722,115 @@ graph TD
 | ⚠ premise | **the controller (8803, no position) EXISTS on the muscle** — ⛔ not yet measured; measured by `cluster-verify-split.py mk-field-fire --scan …` before the build is judged | if it does not: the definition would need its own spawn path — a design change, reported, not improvised |
 
 **Proof:** rails (a real split: the muscle world starts WITHOUT the course components) — the definition round-trips (rows, targets as network ids, shuffle, seed) and is added once, never over a running progress; a sample before the controller exists waits; the progress round-trips every field and is ignored by its owner; 0 B steady on both egresses. Cluster (the handoff's gate): `cluster-verify-split.py` on `mk-field-fire`, `mk-positions`, `mk-qualification`, `mk-engage-patrol` — every row of each scenario's own `checks.json`, judged on the brain; the same scenarios unchanged in the editor.
+
+## 26. TRAINING LOGIC LIVES ON THE BRAIN — the muscle reports what PHYSICALLY happened *(backend, `2026-12-04`; 🔒 user; CE-3533 · supersedes the §16 / §19 / §23 / §25 PLACEMENT; build-state: READY-TO-BUILD)*
+
+> 🔒 **User, verbatim (`2026-12-04`):** *"the training logic moves to CGF — for sure yes, it should have never leaked to muscle node · does not
+> matter how big blast radius it has, it is plain wrong so it needs to be fixed"* · on a proposed fire-request field: *"SimHost is 'dumb' muscle, it
+> just fires in given direction … why would we extend generic fire request? it could lead to extending it by any measured variable later."*
+
+**INVENTORY** *(grep + `search_code` at `backend@8c810fca4`)*: `CombatModule` (`Hrot.SimHost/Modules/CombatModule.cs:34-57`) is composed by **`SimHostCoreLogicPack` only** (`SimHostCoreLogicPack.cs:118`; ⚠ its class comment *"present on all node roles"* is stale). Of its 15 systems, 12 are the round path / actuation (turret tasks, fire, raycast, hit resolution, countermeasures, guided rounds, ballistics, traces, laser spot, guided flight, `TargetMechanismSystem`). **Three are training logic:** `AimedShotSystem` (§16, §22, §24), `EngagementFigureSystem` (§23 EO-3…5), `CourseSystem` (§19). The editor composes `CgfLogicPack` AND `SimHostCoreLogicPack` in ONE world (`EditorNodeBootstrapper.cs:286`) ⇒ a system moved between them still runs exactly once there.
+
+*What the picture shows that the prose hid: every split defect of `2026-12-04` (CE-3530, CE-3531, CE-3532, the course-over race) is an edge that only exists because a training system sits on the muscle — the brain's facts go down to it, its results come back up.*
+
+```mermaid
+graph TD
+  subgraph Brain["CGF (Brain) — CgfLogicPack"]
+    RB[RifleBehavior — steadiness, AimHistory]
+    TO[(TraineeOf — DeployProcessorSystem)]
+    H[(Health / Injury — applied here)]
+    CS2[CourseSystem]:::moved
+    EF2[EngagementFigureSystem]:::moved
+    AS2[AimedShotSystem]:::moved
+    M[MarksmanshipEvidence / measures]
+    TR[Trigger 'Course over']
+  end
+  subgraph Muscle["SimHost (Muscle) — CombatModule"]
+    FP[FireProcessing · Ballistics · HitResolution]
+    TM[TargetMechanismSystem — rises / falls / times out]
+  end
+  CS2 -- "the target's PLAN: dtTargetSchedule 253 (on change)" --> TM
+  TM -- "the target's STATE: dtTargetMechanism 250 (exists)" --> CS2
+  FP -- "WeaponFire 81 (exists: round, origin, velocity, RequestId)" --> AS2
+  FP -- "MunitionDetonation 82 (+ round, + body part)" --> AS2
+  FP -- "sensor tracks 62 (exists)" --> EF2
+  RB --> AS2
+  TO --> EF2
+  H --> EF2
+  AS2 --> M
+  CS2 --> TR
+  classDef moved fill:#fde68a,stroke:#b45309
+```
+
+| the design rests on | code — how it IS | design basis |
+|---|---|---|
+| the editor runs both packs in one world | ✅ `EditorNodeBootstrapper.cs:286` | ✅ R-157 / ruling 9 (one implementation) |
+| CGF already receives every shot SimHost fires, with origin, velocity, round and the brain's own `RequestId` | ✅ `WeaponFire` 81 (`FireInteractionMessages.cs:95`), ingress in `SharedTranslatorPack.cs:172` (every node) | ✅ Q94 A-1 (R-3018) |
+| CGF receives every detonation — ⛔ but WITHOUT the round and the struck part | ✅ `MunitionDetonation` 82 (`FireInteractionMessages.cs:283`); the ingress leaves `Round` / `BodyPart` unset (`MunitionDetonationIngressTranslator.cs:100-109`) | — appended here (D-2) |
+| CGF sees what the trainee sees | ✅ `SightNow.Sees` reads `ActiveSensorTracks` (`ThreatDanger.cs:348`), replicated as `dtSensorTrackState` 62 (`PerceptionTranslators.cs:210/549`) | ✅ CE-3036 (perception results publish to the brain) |
+| CGF owns Health and the trainee identity | ✅ `HrotOwnershipGroups` brain group; `DeployProcessorSystem.cs:564` | ✅ D-9 / R-175 |
+| a target's PLAN already travels creator → muscle, on change; the muscle applies only the FIRST | ✅ `EntityTargetScheduleEgressTranslator` (on change) / ingress `:258` (`if HasComponent ⇒ return`) | ✅ §25 BR-6′ (CE-3525) |
+| a target's running STATE already travels muscle → every node | ✅ `dtTargetMechanism` 250 | ✅ §25 BR-6 |
+| the proven solution for this problem class | ⭐ authoritative simulation reports EVENTS (fired, struck, where, which part); scoring / evaluation is a consumer of those events on the node that owns the trainee — never inside the simulation step | adopted: it is exactly the muscle / brain split R-175 already rules for every other unit |
+
+### 26.1 Decisions
+
+| # | decision | rejected — one line |
+|---|---|---|
+| D-1 | ⭐⭐ **`CourseSystem`, `EngagementFigureSystem` and `AimedShotSystem` move from `CombatModule` to `CgfLogicPack`** (same phase order among themselves: AimedShot → EngagementFigure → Course) | patching each gap with a wire field down to the muscle — the user's ruling above |
+| D-2 | ⭐⭐ **`MunitionDetonation` 82 APPENDS the round's network id and the struck body part (`HasBodyPart`, `BodyPart`)** — physical facts of the detonation; the ingress fills `DetonationNotification.Round` / `BodyPart` | steadiness on the fire request (a measured variable on a generic message) · matching by shooter + time (ambiguous in a burst) |
+| D-3 | ⭐⭐ **a record is built only for a shot whose shooter's BRAIN is owned here** (the trainee's man) — two brains never both record one shot | every brain records every remote shot: duplicates |
+| D-4 | ⭐⭐ **the course writes the target's PLAN on the brain's copy; `dtTargetSchedule` 253 APPENDS `Origin` and its ingress applies a CHANGED plan** (a new exposure restarts the mechanism: `Exposure 0`, `Up 0`, `DownReason none`), never the state fields | the muscle running the course (as built in §19 / §25.1) · a separate "expose" command topic (a second carrier for the plan 253 already carries) |
+| D-5 | ⭐⭐ **RETIRED: `dtCourseDefinition` 254, `dtCourseProgress` 255** (⛔ never reuse the ids), the `CourseDto` marker's Muscle clause and the `CourseProgress` muscle bit — the course never leaves the brain. ⭐ The `Course` TKB type 8870 STAYS (a course controller's own type) | keeping them "for later" — two owners for one state |
+| D-6 | ⭐ **`dtAimedShotRecord` 251 / `dtEngagementFigureRow` 252 stay**: they now publish the BRAIN's records / rows (any other node's debrief); `OriginNode` keys unchanged | retiring them: a Player's or a second brain's debrief would lose the records |
+| D-7 | ⭐ **the `Course over` delay returns to 1.0 s** — the record is the brain's own, no wire race | keeping 2.5 s — it treated a symptom of the misplacement |
+
+```mermaid
+classDiagram
+  class CgfLogicPack { +AimedShotSystem +EngagementFigureSystem +CourseSystem }
+  class CombatModule { +FireProcessingSystem +BallisticsSystem +HitResolutionSystem +TargetMechanismSystem }
+  class AimedShotSystem { OnFire(WeaponFireNotification) OnStrike(DetonationNotification) }
+  class DetonationNotification { Entity Round  byte BodyPart  bool IsRemote }
+  class MunitionDetonation { int RoundEntityId  byte HasBodyPart  byte BodyPart }
+  class EntityTargetSchedule { Kind Count Rise Hold  double Origin }
+  class TargetMechanism { plan: Kind Count Origin Rise Hold  state: Up Exposure DownReason UpSince }
+  CgfLogicPack *-- AimedShotSystem
+  CgfLogicPack *-- CourseSystem
+  CgfLogicPack *-- EngagementFigureSystem
+  MunitionDetonation ..> DetonationNotification : ingress fills Round, BodyPart
+  CourseSystem --> TargetMechanism : writes the plan (brain copy)
+  EntityTargetSchedule ..> TargetMechanism : muscle applies a changed plan
+```
+*What the picture shows that the prose hid: `TargetMechanism` is ONE component with two writers — the plan (the course, on the brain) and the state (the mechanism, on the muscle); 253 and 250 already carry exactly those two halves, so no new topic is needed.*
+
+```mermaid
+sequenceDiagram
+  participant R as RifleBehavior (CGF)
+  participant A as AimedShotSystem (CGF)
+  participant F as Fire path (SimHost)
+  participant C as CourseSystem (CGF)
+  participant T as TargetMechanismSystem (SimHost)
+  C->>C: next row due: write the plan on the brain's copy (Origin = now)
+  C-->>T: dtTargetSchedule 253 (changed plan)
+  T->>T: restart, rise at Origin
+  T-->>C: dtTargetMechanism 250 (Up, Exposure)
+  R->>F: WeaponFireRequest 80 (RequestId)
+  F-->>A: WeaponFire 81 (round, origin, velocity, RequestId)
+  A->>A: open the record: steadiness + AimHistory read HERE
+  F-->>A: MunitionDetonation 82 (+ round, + part)
+  A->>A: strike: zone / score, trace until TraceSeconds, then close
+  T-->>C: 250 (Up 0, DownReason Hit)
+  C->>C: row done → next row … Done → 'Course over'
+```
+
+### 26.2 Build slices and proof
+
+| slice | what | proof |
+|---|---|---|
+| S1 | D-4, D-5, D-7 — the course on the brain; 253 carries a changed plan | `CourseSystemTests` unchanged and green on one world; a rail: a second plan reaches a muscle-only world and restarts the mechanism; `cluster-verify-split.py mk-field-fire`, `mk-qualification` |
+| S2 | D-1 for `EngagementFigureSystem` | `EngagementFigureSystemTests`; `mk-engage-patrol` figure rows on the split |
+| S3 | D-1 / D-2 / D-3 / D-6 for `AimedShotSystem` | `AimedShotSystemTests` (+ remote fire / strike rails); `mk-positions` steadiness on the split; every marksmanship scenario in the editor (`scripts/scenario-regression.sh`) |
+
+⚠ **Unmeasured, measured as each slice starts:** whether a round has a ghost on the brain (else the record keys on the round's network id) · whether `StanceStatus` reaches the brain (the record's stance, §21) · the readers of `AimedShot` / `EngagementFigure` on a Player node.
+
+⛔ **Superseded by this section** (marked in place): §16 / §22 / §23 "in the combat module" placement · §19's "`CourseSystem` … the combat module's PostSimulation" · §25 BR-1 / BR-2's *muscle* as the origin of records and rows · §25.1 BR-9a / BR-9b (254 / 255) and CE-3530's Muscle grant.
