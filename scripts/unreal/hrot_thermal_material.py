@@ -9,7 +9,8 @@
 # Parameters (UHrotDpsThermal::Update): Flat0..3 / Gain0..3 / Eps0..3 (the 14 classes, 4 per vector), Sun (Unreal direction xyz, w = sin elevation),
 # Sky (x skyC, y the gain's cold end, z its hot end, w the landscape's class), Enc (x TempBase, y TempStep, z the first unit stencil),
 # Hb0..63: 16 hot-end boxes (HROT: an engine's hot end is a slab over the hull's front / rear third) - per box the centre (camera-relative cm) + its
-# deg C in w (w <= -1000 ends the list), then its three axes divided by their half extents. A tag is used only where custom depth = scene depth.
+# deg C in w (w <= -1000 ends the list), then its three axes divided by their half extents; the first axis's w = the hull's stencil: only those
+# pixels take the box (a wheel at the running gear's deg C or the gun inside the slab keeps its own - gateway T-090). A tag is used only where custom depth = scene depth.
 import json, os, stat, traceback
 import unreal
 
@@ -57,7 +58,7 @@ else if (s >= Enc.z)
         float4 C = hb[4 * b];
         if (C.w <= -1000.0) break;
         float3 d = P - C.xyz;
-        if (abs(dot(d, hb[4 * b + 1].xyz)) <= 1.0 && abs(dot(d, hb[4 * b + 2].xyz)) <= 1.0 && abs(dot(d, hb[4 * b + 3].xyz)) <= 1.0) { T = C.w; break; }
+        if (abs(s - hb[4 * b + 1].w) < 0.5 && abs(dot(d, hb[4 * b + 1].xyz)) <= 1.0 && abs(dot(d, hb[4 * b + 2].xyz)) <= 1.0 && abs(dot(d, hb[4 * b + 3].xyz)) <= 1.0) { T = C.w; break; }
     }
 }
 else

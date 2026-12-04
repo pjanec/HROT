@@ -7,6 +7,7 @@
 #include "HrotDpsWorld.h"
 #include "HrotDpsSubsystem.h"
 #include "HrotDpsClient.h"
+#include "HrotDpsStation.h"
 #include "DpsTopics.h"
 
 #include "Components/LineBatchComponent.h"
@@ -87,6 +88,9 @@ void UHrotDpsWorld::SendGizmoView(double Real)
 	// the asked layers + (only with bWireCards) the label mode's HROT cards (R-143 / DD-024: 2 = UnitCards + UnitSymbols, 3 = also Labels);
 	// without them the cards are the client's own, from entity data (TickCards)
 	TArray<FString> All = GizmoLayers;
+	// CE-11089 (DD-039, the guide's rule): HROT's aim trace and shot numbers are hidden from a trainee during his live run - his own seat never asks
+	if (const UHrotDpsStation* St = UHrotDpsStation::Get(this); St && St->TraineeRunLive() && All.Remove(TEXT("TrainingAim")) > 0)
+		UE_LOG(LogTemp, Display, TEXT("gizmo layer TrainingAim withheld: a trainee's own seat during his live run"));
 	if (bWireCards && LabelMode >= 2) { All.AddUnique(TEXT("UnitCards")); All.AddUnique(TEXT("UnitSymbols")); }
 	if (bWireCards && LabelMode >= 3) All.AddUnique(TEXT("Labels"));
 	if (!bWireCards && WireCards.Num() > 0) { WireCards.Reset(); for (auto& L : GizmoCardPrims) L.Value.Reset(); }   // switched off: back to our own

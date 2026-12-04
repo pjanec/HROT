@@ -96,6 +96,11 @@ public:
 	/** may this station play UnitId? false with the reason (not offered, taken by another station …) */
 	UFUNCTION(BlueprintCallable, Category = "HROT|Player") bool CanPossess(int32 UnitId, FString& Reason) const;
 	UFUNCTION(BlueprintCallable, Category = "HROT|Player") FString SlotReason() const { return Reason; }
+	/** CE-11089: a trainee seat's line for the HUD ("check in at the desk" / "waiting for the instructor" / "you are <trainee>"); empty on a game seat */
+	UFUNCTION(BlueprintCallable, Category = "HROT|Player") FString TrainingLine() const;
+	UFUNCTION(BlueprintCallable, Category = "HROT|Player") bool IsTraineeSeat() const { return Training != 0; }
+	/** a trainee seat whose run is live (spawning, running, on site): the TrainingAim gizmo layer is never asked for it */
+	UFUNCTION(BlueprintCallable, Category = "HROT|Player") bool TraineeRunLive() const { return Training == 6 || Training == 7 || Training == 11; }
 	UFUNCTION(BlueprintCallable, Category = "HROT|Player") int32 OffersCount() const { return Offers.Num(); }
 	/** the units offered to this station (PlayerSlot.Offers): their ids, and "name (free|taken)" */
 	UFUNCTION(BlueprintCallable, Category = "HROT|Player") TArray<int32> OfferIds() const { TArray<int32> R; for (const FOffer& O : Offers) R.Add(O.Id); return R; }
@@ -150,6 +155,9 @@ private:
 	uint8 State = 0;
 	int32 SlotUnit = 0, Requested = 0;
 	FString Reason;
+	/** CE-11089 (DD-039): a TRAINEE seat - HROT's training flow state for this seat (PlayerSlot.Training; 0 = no desk, a game player) and the trainee's key */
+	uint8 Training = 0;
+	FString Trainee;
 	TArray<FOffer> Offers;
 	int32 LoggedOffers = -1;
 	mutable TSet<int32> SaidRefused;   // CanPossess is const (the menu asks every frame) - each refused unit logged once

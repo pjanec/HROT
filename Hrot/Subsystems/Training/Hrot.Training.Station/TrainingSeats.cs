@@ -14,6 +14,7 @@ namespace Hrot.Training.Station
     /// </summary>
     // ⭐ CE-4820 — published as the node world's managed singleton (gateway DD-039 P-5, R-165): a SERVICE handle, never world state — a keyframe must
     //   not carry it and a restore must not replace the live instance (the NetworkEntityMap precedent, R-3043). Without an id every editor run threw at frame 1.
+    //   (unreal-ig fixed the same crash independently, 2127f41ccb; merged here: ONE id — unreal-ig's 457 — with this attribute set.)
     [DataPolicy(DataPolicy.NoScenario | DataPolicy.NoReplay | DataPolicy.NodeLocal)]
     [ComponentId(GlobalComponentIds.TrainingSeats)]
     [SessionState("the editor's training seats: a service published on the node world for node extensions; a restore leaves it")]

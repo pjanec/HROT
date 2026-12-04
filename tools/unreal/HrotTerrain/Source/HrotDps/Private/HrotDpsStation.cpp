@@ -162,6 +162,9 @@ void UHrotDpsStation::OnSlot(const FHrotDpsSample& S)
 	const uint8 Was = State;
 	if (D.UnitId != SlotUnit) Devs.Viewed = 0;   // CE-11079: another unit (a seat switch, a death): back to the eye
 	bSlot = true; State = uint8(D.State); SlotUnit = D.UnitId; Reason = UTF8_TO_TCHAR(D.Reason);
+	const uint8 WasTraining = Training;
+	Training = uint8(D.Training); Trainee = UTF8_TO_TCHAR(D.Trainee);   // CE-11089 (DD-039): appended - 0 = a game seat
+	if (WasTraining != Training) UE_LOG(LogHrotDpsStation, Display, TEXT("training seat: %s"), *TrainingLine());
 	Offers.Reset();
 	for (uint32 I = 0; I < D.Offers._length; ++I)
 	{
@@ -370,3 +373,28 @@ static FAutoConsoleCommandWithWorldAndArgs GDevState(TEXT("hrot.dev.state"), TEX
 			UE_LOG(LogHrotDpsStation, Display, TEXT("[HROT-DEV] laser %d band %d preview %d beam %.2f/%.2f/%.2f fade %.0f max %.0f:%s"), X.Id, X.Band, X.bPreview ? 1 : 0, X.BeamEye, X.BeamNight, X.BeamThermal, X.FadeLengthM, X.MaxRangeM, *S);
 		}
 	}));
+
+FString UHrotDpsStation::TrainingLine() const
+{
+	// CE-11089 (the client guide "Trainee seats"): HROT's own training flow on this seat - the client chooses and deploys nothing; the trainee checks in
+	// at the desk (the armoury kiosk or the instructor's app), the instructor's scenario goes live and HROT spawns him. A refusal is PlayerSlot.Reason
+	switch (Training)
+	{
+	case SimNetGateway_Protocol_DdsPlayer_TrainingFlowStateNone: return FString();
+	case SimNetGateway_Protocol_DdsPlayer_TrainingFlowStateIdle: return TEXT("Trainee seat - check in at the desk");
+	case SimNetGateway_Protocol_DdsPlayer_TrainingFlowStateChoosing:
+	case SimNetGateway_Protocol_DdsPlayer_TrainingFlowStateBriefing:
+	case SimNetGateway_Protocol_DdsPlayer_TrainingFlowStateLoading:
+	case SimNetGateway_Protocol_DdsPlayer_TrainingFlowStateWaitingLive:
+		return Trainee.IsEmpty() ? FString(TEXT("Checked in - waiting for the instructor")) : FString::Printf(TEXT("Checked in as %s - waiting for the instructor"), *Trainee);
+	case SimNetGateway_Protocol_DdsPlayer_TrainingFlowStateSpawning: return TEXT("Deploying - the run is starting");
+	case SimNetGateway_Protocol_DdsPlayer_TrainingFlowStateRunning:
+	case SimNetGateway_Protocol_DdsPlayer_TrainingFlowStateOnSite:
+		return Trainee.IsEmpty() ? FString(TEXT("Training run")) : FString::Printf(TEXT("You are %s"), *Trainee);
+	case SimNetGateway_Protocol_DdsPlayer_TrainingFlowStateDebriefing:
+	case SimNetGateway_Protocol_DdsPlayer_TrainingFlowStateSaving:
+	case SimNetGateway_Protocol_DdsPlayer_TrainingFlowStateUnloading:
+		return TEXT("The run is over - see the instructor");
+	default: return FString::Printf(TEXT("Training state %d"), int32(Training));
+	}
+}

@@ -20,7 +20,8 @@ namespace HrotThermal
 	X(SkyOvercastDropK) X(ClothingC) X(BodyRiseK) X(EngineRiseK) X(BarrelRiseK) X(FireC) X(CoreC) X(CorpseCoolPerSecond) X(FallbackReferenceSpeed) \
 	X(FallbackWarmRate) X(FallbackCoolRate) X(MoveOffSpeed) X(GroundWarmUpSeconds) X(MarkRateNumerator) X(MarkWindRateShare) X(MarkPrecipRateFactor) \
 	X(ColdAfterCarSeconds) X(ColdAfterTruckSeconds) X(ColdAfterDefaultSeconds) X(StandMarkK) X(BurnedMarkK) X(ImprintMarkK) X(StandCoolShare) \
-	X(CloudRiseK) X(DecalRiseK) X(SmokeRiseK) X(DustRiseK) X(FlareTrailRiseK) X(SootRiseK) X(UnownedBodyRiseK)
+	X(CloudRiseK) X(DecalRiseK) X(SmokeRiseK) X(DustRiseK) X(FlareTrailRiseK) X(SootRiseK) X(UnownedBodyRiseK) \
+	X(GearRiseK) X(ExposedSkinC)
 
 	struct FClass { int32 Id = 0; FString Name; float Absorption = 0, InertiaHours = 0, Emissivity = 1, Pin = 0; };
 	struct FModel
@@ -30,6 +31,7 @@ namespace HrotThermal
 #define HROT_THERMAL_FIELD(N) double N = 0;
 		HROT_THERMAL_CONSTANTS(HROT_THERMAL_FIELD)
 #undef HROT_THERMAL_FIELD
+		uint32 Extensions = 0;   // gateway T-090: the parts v1 carries beyond body / hot end / barrel - draw a part only when its bit is set
 		TArray<FClass> Classes;
 		TMap<FString, int32> Materials, Surfaces;   // material / terrain surface -> class id
 		int32 ClassOfMaterial(const FString& M) const { const int32* C = Materials.Find(M); return C ? *C : 1; }   // unknown = concrete
@@ -75,8 +77,12 @@ namespace HrotThermal
 	HROTDPS_API float SourceHeat(const FModel& M, const FType& T, const FDrivers& D, float Speed, double Now);
 	HROTDPS_API float BarrelAt(const FMount& B, double Now);
 	HROTDPS_API float Fire(const TArray<FFireSpot>& Spots, double Now);
-	struct FUnitC { float Body = 0, HotEnd = 0, Barrel = 0; };
-	/** a unit's body, hot end and barrel (deg C); Speed = the HORIZONTAL length of EntityState.LinearVelocity */
+	/** ThermalModel.Extensions bits (gateway T-090, HROT CE-11086/11087): 1 = running gear (wheels / tracks at Gear), 2 = exposed skin (head / hands at Skin) */
+	constexpr uint32 ExtRunningGear = 1u, ExtExposedSkin = 2u;
+	/** an engine's running gear 0..1: driving warms it by the load since it started moving, stopped it cools since it stopped; never moved = cold; a body = 0 */
+	HROTDPS_API float GearHeat(const FModel& M, const FType& T, const FDrivers& D, float Speed, double Now);
+	struct FUnitC { float Body = 0, HotEnd = 0, Barrel = 0, Gear = 0, Skin = 0; };
+	/** a unit's body, hot end, barrel, running gear and exposed skin (deg C); Speed = the HORIZONTAL length of EntityState.LinearVelocity */
 	HROTDPS_API FUnitC Unit(const FModel& M, const FType& T, const FDrivers& D, float Speed, double Now, const TArray<FFireSpot>& Fire, const FThermalScene& S);
 
 	/** a ground mark's warmth 0..1 and its rise (K) over the ground; W = the GLOBAL weather */
