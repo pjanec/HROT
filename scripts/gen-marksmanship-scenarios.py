@@ -206,17 +206,24 @@ def at_from(anchor, t):
     return f"{anchor}+{round(t, 2):g}"
 
 
-def anchored(ch, episode=True):
-    """Rewrite a checks file's do-rows onto the anchors (see ANCHOR_NOTE); a row already anchored (a string) is kept. Returns ch."""
-    begun = False
+def anchored(ch, episode=True, lanes=None):
+    """Rewrite a checks file's do-rows onto the anchors (see ANCHOR_NOTE); a row already anchored (a string) is kept. Returns ch.
+    ⭐ CE-3534 — <lanes> maps a row-name PREFIX to its course's episode (two lanes, a swap): such a row runs from ITS episode's anchor ('attempt' for
+    c1, 'attempt c2' for c2, at the begin + 0.25 s, c1's measured offset); any other row after a begin (a halt, the next begin) from the latest begun episode."""
+    begins, last = {}, None
+    def anchor(ep): return "attempt" if ep == "c1" else f"attempt {ep}"
     for r in ch["do"]:
-        t = r.get("at")
+        t, name = r.get("at"), r.get("name", "")
         if isinstance(t, (int, float)) and t >= ANCHORED_FROM:
-            r["at"] = at_from("attempt", t - ATTEMPT_OFF) if begun else at_from("onsite", t - ONSITE_OFF)
-        if r.get("name") == "c1 begin":
-            begun = True
+            ep = next((e for p, e in (lanes or {}).items() if name.startswith(p)), None)
+            ep = ep if ep in begins else last
+            r["at"] = at_from(anchor(ep), t - begins[ep] - (ATTEMPT_OFF - 8.0)) if ep else at_from("onsite", t - ONSITE_OFF)
+        if name.endswith(" begin") and name.split(" ")[0].startswith("c") and isinstance(t, (int, float)):
+            last = name.split(" ")[0]; begins[last] = t
     ch["$doc"] += ANCHOR_NOTE
-    ch["anchors"] = {"onsite": ANCHOR_ONSITE, **({"attempt": ANCHOR_ATTEMPT} if episode else {})}
+    ch["anchors"] = {"onsite": ANCHOR_ONSITE}
+    for ep in (begins if episode else ()):
+        ch["anchors"][anchor(ep)] = {**ANCHOR_ATTEMPT, "path": f"episode({ep}).entities"}
     return ch
 
 
@@ -617,7 +624,7 @@ def courses_main():
     d2 = ("What: TWO LANES (CH-2, CE-4803; marksmanship design section 19 CH2-4): the same course (courses/mk-qualification) runs as two episodes on two sites - c1 at '@Lane1' for DEV-001 (desk-01, R-V01), c2 at '@Lane2' for DEV-002 (desk-02, R-V02), 30 m apart. "
           "A hits seven of eight (GO); B hits five of eight (NO-GO); each course ends itself (CloseInstance on Done). While A's last silhouette is still up, B fires one extra round at it from his own lane. "
           "Judge: each attempt counts ONLY its own rounds (A 8, B 8 - the round at A's face scores nothing in either episode), the hits differ (7 and 5), A is GO and B is NO-GO. Check: scripts/scenario-regression.sh mk-two-lanes")
-    write_host("mk-two-lanes", host_scenario(d2, [("Lane1", "Start", O1), ("Lane2", "Start2", O2)]), ch2)
+    write_host("mk-two-lanes", host_scenario(d2, [("Lane1", "Start", O1), ("Lane2", "Start2", O2)]), anchored(ch2, lanes={"A ": "c1", "B ": "c2"}))
 
     # ── a course swap: one lane, course 1 stopped half-way, course 2 started ─────────────────────────────────────────────────────────────────────────────────────────────────
     pat_swap1 = [True, True, False]
@@ -647,7 +654,7 @@ def courses_main():
            "runFor": round(stop2s + 9, 1), "live": True, "do": do, "expect": ex}
     ds = ("What: a COURSE SWAP (CH-2, CE-4803; marksmanship design section 19 CH2-4; data-and-rules section 42): one trainee on one lane. Course 1 (courses/mk-field-fire) starts at 8 s, he fires three rounds (two hits) and it is stopped (the two-step stop: closing, then ended, its targets removed); "
           "9 s later course 2 (courses/mk-qualification) starts on the SAME lane and he fires eight rounds (seven hits) and course 2 ends itself (CloseInstance on Done). Judge: course 1's attempt counts three rounds and two hits, course 2's eight and seven - neither carries the other's shots; two attempts, the second GO. Check: scripts/scenario-regression.sh mk-course-swap")
-    write_host("mk-course-swap", host_scenario(ds, [lane1]), chs)
+    write_host("mk-course-swap", host_scenario(ds, [lane1]), anchored(chs, lanes={"1 ": "c1", "2 ": "c2"}))
     return rows4, SEED4, T_BEGIN
 
 
