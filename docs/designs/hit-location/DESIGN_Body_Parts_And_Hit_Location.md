@@ -7,6 +7,7 @@ stale-below: nothing.
 known-rot: HL-5 and S2-7 below say a VEHICLE part is scored on "the face entered" and that "no armour number moves" — SUPERSEDED for vehicles by §9b (CE-2217): a vehicle part's face is the armour model's arc in the part's frame. People keep HL-5.
 known-conflict: none.
 related-designs:
+  - ../malfunctions/DESIGN_Malfunctions.md — the no-damage SYSTEM FAULT beside PartDamage (a malfunction costs no health; M-6)
   - ../training/DESIGN_Marksmanship_Training.md — §9: the engagement debrief draws each HitMarks entry on a standard standing figure (pose-free)
   - ../vehicle-appearance/DESIGN_Vehicle_Appearance_State.md — exposes `PartDamage` to renderers as a per-part visible state (Intact · Damaged · Destroyed · Burning) and adds the kill KIND (`Health.Destruction`) through one reader, `VehicleLook`
   - ../weapons/DESIGN_Bows_And_Crossbows.md — an arrow stuck in a body is a `HitMarks` kind (`Arrow` / `Bolt`), drawn as a shaft in the part frame (BW-5, CE-4649)
