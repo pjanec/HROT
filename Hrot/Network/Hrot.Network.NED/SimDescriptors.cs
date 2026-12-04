@@ -932,6 +932,7 @@ namespace Hrot.NED.Descriptors
         public float Vertical;   // ⭐ CE-2168 (Motion Domains MD-D) — a flyer's climb axis; appended (the handoff's one allowed wire change)
         public float Brake;      // ⭐ CE-4747 (training stations TST-10) — a vehicle's brake pedal 0…1; APPENDED (R-42), an older sender reads 0 = none
         public sbyte Gear;       // ⭐ CE-4747 — a vehicle's gear (0 auto = as before, −1 R, −2 N, 1…n forward); APPENDED
+        public byte Flags;       // ⭐ CE-2508 (drone §9.2 DR-0) — a flyer's ManualDrive.Flags (1 = ATTI); APPENDED, an older sender reads 0 = POS
     }
 
     // ⭐ CE-3172 S4e (§8c, C-3) — which station holds a unit, Brain → every node, keyed by the unit. Reliable + TransientLocal +
@@ -2244,6 +2245,7 @@ namespace Hrot.NED.Descriptors
         public float Vertical;
         public float CameraPitch;
         public uint Seq;
+        public byte Stabilise;   // ⭐ CE-2508 (drone §9.2 DR-0) — RemoteControl.Stabilise (0 POS, 1 ATTI); APPENDED, an older sender reads 0 = POS
     }
 
     // ⭐ CE-2502 — a remotely piloted drone's LINK and telemetry (DroneLink), the Brain group's (its pilot writes it on itself), applied on every other node — the ground station and its OSD

@@ -616,5 +616,102 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.InRange(rest.X, 0.9f * 100f * freeFall, 1.1f * 100f * freeFall);
             Assert.InRange(rest.Y, -0.5f, 0.5f);
         }
-}
+
+        // ── ⭐ CE-2508 (docs/designs/training/DESIGN_Drone_Operator_Training.md §9.2 DR-0) — POS / ATTI and the wind ────────────────────────────
+
+        /// <summary>The World Environment with ONE steady wind blowing toward <paramref name="toward"/> at every height (the scenario's global weather).</summary>
+        private void Wind(Vector2 toward)
+        {
+            _w.RegisterComponent<Fdp.Toolkit.Weather.ScenarioClock>();
+            _w.RegisterComponent<Fdp.Toolkit.Weather.WeatherConditions>();
+            var env = _w.CreateEntity();
+            _w.AddComponent(env, new Fdp.Toolkit.Weather.ScenarioClock { StartUtcTicks = Fdp.Toolkit.Weather.ScenarioClock.DefaultStartUtc.Ticks });
+            _w.AddComponent(env, Fdp.Toolkit.Weather.WeatherConditions.SteadyWind(toward));
+        }
+
+        private Entity Hovering(Vector3 at, byte flags)
+        {
+            var d = Drone(at, accel: 15f);
+            _w.SetComponent(d, new NavigationIntent { Mode = NavigationMode.Manual });
+            _w.SetComponent(d, new ManualDrive { Yaw = 0f, Flags = flags });   // sticks centred, nose east
+            return d;
+        }
+
+        /// <summary>⭐ CE-2508 ① — POS in a 6 m/s wind: the sticks centred, the hover hold cancels the wind — after 30 s it is within 1 m of where it
+        /// was, and it LEANS INTO the wind to hold (nose up, facing downwind). 🔴 Red-proof (compiles): the POS ground speed taken as the airspeed
+        /// (<c>ground = airspeed + wind</c> with the hold's airspeed 0) ⇒ it rides the wind 180 m ⇒ red.</summary>
+        [Fact]
+        public void CE2508_Pos_HoldsItsPoint_InA6MpsWind_LeaningIntoIt()
+        {
+            Wind(new Vector2(6f, 0f));   // toward the east: from behind a drone facing east
+            var d = Hovering(new Vector3(0, 0, 20), 0);
+            var start = _w.GetComponent<SimTransform>(d).Position;
+            Run(60 * 30);
+            var end = _w.GetComponent<SimTransform>(d);
+            Assert.True(Vector3.Distance(start, end.Position) <= 1f, $"drifted {Vector3.Distance(start, end.Position):F2} m");
+            Assert.True(RotorcraftModel.TiltOf(end.Rotation).Pitch > 0.03f, $"pitch {RotorcraftModel.TiltOf(end.Rotation).Pitch:F3}: it must lean back against a tail wind");
+        }
+
+        /// <summary>⭐ CE-2508 ② — ATTI in the same wind: the sticks centred level it and NOTHING holds its point — the wind carries it more than 20 m in 30 s
+        /// (downwind), at its height. 🔴 Red-proof (compiles): the ATTI flag ignored (the POS branch for every drive) ⇒
+        /// it holds ⇒ red.</summary>
+        [Fact]
+        public void CE2508_Atti_DriftsWithA6MpsWind_MoreThan20mIn30s()
+        {
+            Wind(new Vector2(6f, 0f));
+            var d = Hovering(new Vector3(0, 0, 20), ManualDrive.FlagAtti);
+            var start = _w.GetComponent<SimTransform>(d).Position;
+            Run(60 * 30);
+            var end = _w.GetComponent<SimTransform>(d).Position;
+            Assert.True(end.X - start.X > 20f, $"drifted only {end.X - start.X:F1} m downwind");
+            Assert.Equal(0f, end.Y - start.Y, 1);           // straight downwind
+            Assert.Equal(20f, end.Z, 1);                      // ATTI still holds its height (the collective)
+        }
+
+        /// <summary>⭐ CE-2508 — ATTI in still air: full stick forward tilts it to the top pitch, and the drag makes that tilt fly the type's top speed
+        /// (± 5 %) along its nose; centred again it levels and slows to a stop by drag alone (no brake), so it overshoots the POS stop.</summary>
+        [Fact]
+        public void CE2508_Atti_FullStick_FliesTheTopSpeed_AndCoastsToAStop()
+        {
+            var d = Hovering(new Vector3(0, 0, 20), ManualDrive.FlagAtti);
+            _w.SetComponent(d, new ManualDrive { Yaw = 0f, Forward = 1f, Flags = ManualDrive.FlagAtti });
+            Run(60 * 45);   // the drag's time constant is top speed / (g tan 20°) ≈ 8.4 s: 45 s is > 5 of them
+            var v = _w.GetComponent<SimVelocity>(d).Linear;
+            Assert.InRange(v.X, 30f * 0.95f, 30f * 1.05f);
+            Assert.Equal(0f, v.Y, 1);
+            Assert.True(RotorcraftModel.TiltOf(_w.GetComponent<SimTransform>(d).Rotation).Pitch < -0.3f);   // nose down ≈ 20°
+            _w.SetComponent(d, new ManualDrive { Yaw = 0f, Flags = ManualDrive.FlagAtti });
+            Run(60 * 2);
+            Assert.True(_w.GetComponent<SimVelocity>(d).Linear.X > 5f, "ATTI has no brake: two seconds after release it still coasts");
+            Run(60 * 60);
+            Assert.True(_w.GetComponent<SimVelocity>(d).Linear.Length() < 0.5f);
+        }
+
+        /// <summary>⭐ CE-2508 ③ — a wind STRONGER than its top speed beats the POS hold: it is carried at the difference (8 m/s wind, a 5 m/s drone ⇒
+        /// 3 m/s downwind).</summary>
+        [Fact]
+        public void CE2508_Pos_AWindAboveItsTopSpeed_CarriesItAtTheDifference()
+        {
+            Wind(new Vector2(0f, 8f));
+            var d = Drone(new Vector3(0, 0, 20), accel: 15f);
+            _w.SetComponent(d, FlightParams.From(new FlightParamsDto { AccelMps2 = 15f, MaxSpeedMps = 5f }));
+            _w.SetComponent(d, new NavigationIntent { Mode = NavigationMode.Manual });
+            _w.SetComponent(d, new ManualDrive { Yaw = 0f });
+            Run(60 * 5);
+            Assert.Equal(3f, _w.GetComponent<SimVelocity>(d).Linear.Y, 2);
+        }
+
+        /// <summary>⭐ CE-2508 ④ (R-2084) — a steady frame in a wind, POS and ATTI drones together, allocates NOTHING (the wind read, the airframe seam).</summary>
+        [Fact]
+        public void CE2508_ASteadyWindyFrame_AllocatesNothing()
+        {
+            Wind(new Vector2(6f, 2f));
+            Hovering(new Vector3(0, 0, 20), 0);
+            Hovering(new Vector3(50, 0, 20), ManualDrive.FlagAtti);
+            Run(120);   // warm: every path jitted, the weather's entities found
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            Run(60);
+            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+    }
 }

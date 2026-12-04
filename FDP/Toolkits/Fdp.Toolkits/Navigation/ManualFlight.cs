@@ -15,9 +15,10 @@ namespace Fdp.Toolkit.Navigation
         public const float TurnLead = 0.8f;
 
         /// <summary>The drive from the axes: body-frame <paramref name="forward"/> / <paramref name="lateral"/> (+ left), the ABSOLUTE heading <paramref name="yaw"/>,
-        /// <paramref name="vertical"/> (+ climb), a vehicle's <paramref name="steer"/>, a person's <paramref name="gait"/>, the frame number <paramref name="seq"/>.</summary>
-        public static ManualDrive FromAxes(float forward, float lateral, float yaw, float vertical, float steer = 0f, byte gait = 0, uint seq = 0)
-            => new() { Forward = forward, Lateral = lateral, Steer = steer, Yaw = yaw, Vertical = vertical, Gait = gait, Seq = seq };
+        /// <paramref name="vertical"/> (+ climb), a vehicle's <paramref name="steer"/>, a person's <paramref name="gait"/>, the frame number <paramref name="seq"/>,
+        /// a flyer's <paramref name="flags"/> (⭐ CE-2508: <see cref="ManualDrive.FlagAtti"/>).</summary>
+        public static ManualDrive FromAxes(float forward, float lateral, float yaw, float vertical, float steer = 0f, byte gait = 0, uint seq = 0, byte flags = 0)
+            => new() { Forward = forward, Lateral = lateral, Steer = steer, Yaw = yaw, Vertical = vertical, Gait = gait, Seq = seq, Flags = flags };
 
         /// <summary>The heading a flyer is told to turn to: its own <paramref name="heading"/> led <see cref="TurnLead"/> toward <paramref name="side"/> (+1 = left, counter-clockwise).</summary>
         public static float Heading(float heading, float side) => heading + Math.Clamp(side, -1f, 1f) * TurnLead;

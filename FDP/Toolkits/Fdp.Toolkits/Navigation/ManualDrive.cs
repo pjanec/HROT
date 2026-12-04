@@ -46,6 +46,14 @@ namespace Fdp.Toolkit.Navigation
         /// (<see cref="Forward"/> ∈ [0, 1] drives forward — no ratios yet: a clutch and a gearbox are later). A person ignores it. APPENDED.</summary>
         public sbyte Gear;
 
+        /// <summary>⭐ CE-2508 (drone §9.2 DR-0) — how a FLYER's axes are flown: <see cref="FlagAtti"/> set ⇒ the sticks ask a TILT and nothing holds its
+        /// position (the wind carries it); clear (0, the default) ⇒ the sticks ask a velocity and the hover hold cancels the wind (POS — every
+        /// pre-CE-2508 writer). The ground ignores it. APPENDED.</summary>
+        public byte Flags;
+
+        /// <summary>⭐ CE-2508 — <see cref="Flags"/>: ATTI (attitude) flight.</summary>
+        public const byte FlagAtti = 1;
+
         /// <summary>⭐ CE-4747 — <see cref="Gear"/>: the throttle's sign picks the direction (the default; every pre-CE-4747 writer).</summary>
         public const sbyte GearAuto = 0;
         /// <summary>⭐ CE-4747 — <see cref="Gear"/>: reverse.</summary>

@@ -202,7 +202,11 @@ namespace Hrot.AI.Behaviors.Brains
                     if (rc.Mode != RemoteMode.Fly) return ManualFlight.FromAxes(0f, 0f, st.Heading, 0f, seq: st.LastSeq);   // not flown: it holds its hover
                     float yaw = st.Heading;
                     if (MathF.Abs(rc.Yaw) > YawCentred) { yaw = ManualFlight.Heading(heading, rc.Yaw); st.Heading = heading; }
-                    return ManualFlight.FromAxes(rc.Forward, rc.Lateral, yaw, rc.Vertical, seq: st.LastSeq);
+                    // ⭐ CE-2508 (drone §9.2 DR-0) — the station's flight mode switch rides the drive: ATTI ⇒ the sticks ask a tilt, nothing holds it.
+                    //   ⚠ Only the sticks' own phase: take-off, landing and the return home fly POS (they need the position). GPS loss forcing ATTI is
+                    //   a malfunction's (CE-2505) — it sets this same flag
+                    return ManualFlight.FromAxes(rc.Forward, rc.Lateral, yaw, rc.Vertical, seq: st.LastSeq,
+                                                 flags: rc.Stabilise == RemoteStabilise.Atti ? ManualDrive.FlagAtti : (byte)0);
                 case PilotPhase.Land: case PilotPhase.FailsafeLand: case PilotPhase.BatteryDown:
                 {
                     if (TouchedDown(world, self)) return ManualFlight.FromAxes(0f, 0f, st.Heading, 0f, seq: st.LastSeq);
@@ -245,7 +249,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (world.HasComponent<ManualDrive>(self))
             {
                 ref readonly var now = ref world.GetComponentRO<ManualDrive>(self);
-                if (now.Forward == drive.Forward && now.Lateral == drive.Lateral && now.Yaw == drive.Yaw && now.Vertical == drive.Vertical && now.Seq == drive.Seq) return;
+                if (now.Forward == drive.Forward && now.Lateral == drive.Lateral && now.Yaw == drive.Yaw && now.Vertical == drive.Vertical && now.Seq == drive.Seq && now.Flags == drive.Flags) return;
                 world.SetComponent(self, drive);
             }
             else world.AddComponent(self, drive);

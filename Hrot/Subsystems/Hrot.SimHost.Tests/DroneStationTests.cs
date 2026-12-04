@@ -262,6 +262,43 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ CE-2508 (drone §9.2 DR-0) — THE FLIGHT MODE SWITCH through the station, in a 6 m/s wind: hovering in POS (the default) it holds its point; ATTI
+        /// toggles the station's own state, rides <c>RemoteControl.Stabilise</c> and the pilot's <c>ManualDrive.Flags</c>, and the wind carries it; ATTI again is POS
+        /// again; LAND flies POS whatever the switch says (the landing needs the position).
+        /// 🔴 Red-proof (compiles): the pilot's Manual drive without the flag ⇒ ATTI holds like POS ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE2508_TheAttiSwitch_ReachesTheDrive_AndTheWindCarriesIt_PosHolds()
+        {
+            using var r = new Rig();
+            var env = r.W.CreateEntity();
+            r.W.AddComponent(env, new Fdp.Toolkit.Weather.ScenarioClock { StartUtcTicks = Fdp.Toolkit.Weather.ScenarioClock.DefaultStartUtc.Ticks });
+            r.W.AddComponent(env, Fdp.Toolkit.Weather.WeatherConditions.SteadyWind(new Vector2(6f, 0f)));   // toward the east
+            r.Launch_();
+            Assert.Equal(DroneStationMode.Hover, r.Gs.Mode);
+            var hold = r.At;
+            r.Run(5f);
+            Assert.True(Vector2.Distance(new Vector2(hold.X, hold.Y), new Vector2(r.At.X, r.At.Y)) < 1f, $"POS drifted to {r.At}");
+            Assert.Equal(RemoteStabilise.Pos, r.Gs.Stabilise);
+
+            r.Press(DroneStationChannels.Atti); r.Run(0.2f);
+            Assert.Equal(RemoteStabilise.Atti, r.Gs.Stabilise);
+            Assert.Equal(RemoteStabilise.Atti, r.W.GetComponentRO<RemoteControl>(r.Station).Stabilise);
+            Assert.Equal(ManualDrive.FlagAtti, r.W.GetComponentRO<ManualDrive>(r.Drone).Flags);
+            float x = r.At.X;
+            r.Run(10f);
+            Assert.True(r.At.X - x > 10f, $"ATTI: the wind carried it only {r.At.X - x:F1} m");
+
+            r.Press(DroneStationChannels.Atti); r.Run(0.2f);
+            Assert.Equal(RemoteStabilise.Pos, r.Gs.Stabilise);
+            Assert.Equal(0, r.W.GetComponentRO<ManualDrive>(r.Drone).Flags);
+
+            r.Press(DroneStationChannels.Atti); r.Run(0.2f);                     // ATTI again, then LAND: the landing flies POS
+            r.Press(DroneStationChannels.Land); r.Run(0.2f);
+            Assert.Equal(0, r.W.GetComponentRO<ManualDrive>(r.Drone).Flags);
+        }
+
+        /// <summary>
         /// ⭐⭐⭐ D-107 — THE FAILSAFE: the station out of range ⇒ lost: the sticks are ignored, it hovers <c>FailsafeSeconds</c>, then flies home and lands — and the
         /// link coming back during the RETURN does not stop it (no new command); a link back during the HOVER gives the station's mode again; RTH flies home.
         /// 🔴 Red-proof (compiles): the lost branch leaves the phase Manual ⇒ the held stick flies it on ⇒ red.

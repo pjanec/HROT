@@ -77,6 +77,8 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
                 st.Command = st.Power != 0 ? RemoteMode.Idle : RemoteMode.Off;
                 st.Queued = 0;
             }
+            // ⭐ CE-2508 (drone §9.2 DR-0) — the flight mode switch is the station's own state (as the gimbal): it toggles at once, in pause too
+            if ((moved[DroneStationChannels.Atti] & 1) != 0) st.Stabilise = st.Stabilise == RemoteStabilise.Atti ? RemoteStabilise.Pos : RemoteStabilise.Atti;
             int tilt = moved[DroneStationChannels.CamUp] - moved[DroneStationChannels.CamDown];
             if (tilt != 0) st.CameraPitch = Math.Clamp(st.CameraPitch + tilt * PitchStep, PitchMin, 0f);
 
@@ -116,7 +118,7 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
                 bool sticks = st.Power != 0;
                 WriteCommand(world, self, new RemoteControl
                 {
-                    Mode = st.Command, Seq = st.Seq, CameraPitch = st.CameraPitch,
+                    Mode = st.Command, Seq = st.Seq, CameraPitch = st.CameraPitch, Stabilise = st.Stabilise,
                     Forward = sticks ? pitch : 0f, Lateral = sticks ? -roll : 0f, Yaw = sticks ? -yaw : 0f, Vertical = sticks ? vertical : 0f,
                 });
             }
@@ -188,7 +190,7 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
             {
                 ref readonly var now = ref world.GetComponentRO<RemoteControl>(self);
                 if (now.Mode == next.Mode && now.Seq == next.Seq && now.CameraPitch == next.CameraPitch && now.Forward == next.Forward
-                    && now.Lateral == next.Lateral && now.Yaw == next.Yaw && now.Vertical == next.Vertical) return;
+                    && now.Lateral == next.Lateral && now.Yaw == next.Yaw && now.Vertical == next.Vertical && now.Stabilise == next.Stabilise) return;
                 world.SetComponent(self, next);
             }
             else world.AddComponent(self, next);   // added WITH its value (the parallel rule)

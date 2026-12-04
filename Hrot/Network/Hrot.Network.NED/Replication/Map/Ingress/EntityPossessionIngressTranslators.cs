@@ -61,6 +61,7 @@ namespace Hrot.Map.Common.Replication.Ingress
             cmd.AddComponent(unit, new ManualDrive
             {
                 Forward = d.Forward, Lateral = d.Lateral, Steer = d.Steer, Yaw = d.Yaw, Gait = d.Gait, Seq = d.Seq, Vertical = d.Vertical, Brake = d.Brake, Gear = d.Gear,   // ⭐ CE-4747 — + brake and gear
+                Flags = d.Flags,   // ⭐ CE-2508 — + ATTI
             });
         }
 

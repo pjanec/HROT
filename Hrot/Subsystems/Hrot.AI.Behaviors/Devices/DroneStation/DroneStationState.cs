@@ -50,6 +50,8 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
         public Fdp.Core.Entity Drone;
         /// <summary>The press counters last seen (the one tracker, <c>DevicePressReader</c>).</summary>
         public DevicePressTracker Presses;
+        /// <summary>⭐ CE-2508 (drone §9.2 DR-0) — the flight mode switch it sends (<c>RemoteControl.Stabilise</c>): POS or ATTI, toggled by ATTI. APPENDED.</summary>
+        public RemoteStabilise Stabilise;
     }
 
     /// <summary>
@@ -58,8 +60,8 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
     /// </summary>
     public static class DroneStationChannels
     {
-        public const int Count = 7;
-        public const int Power = 0, Arm = 1, TakeOff = 2, Land = 3, Rth = 4, CamUp = 5, CamDown = 6;
+        public const int Count = 8;
+        public const int Power = 0, Arm = 1, TakeOff = 2, Land = 3, Rth = 4, CamUp = 5, CamDown = 6, Atti = 7;   // ⭐ CE-2508 — + ATTI
         /// <summary>The Mode 2 axes: the left stick X / up, the right stick X / up.</summary>
         public const int AxisYaw = 0, AxisThrottle = 1, AxisRoll = 2, AxisPitch = 3;
         /// <summary>The <see cref="DroneStationState.Queued"/> bit of a mode button.</summary>

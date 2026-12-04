@@ -77,7 +77,7 @@ namespace Hrot.Map.Common.Replication.Egress
         protected override EntityRemoteControl ToSample(int netId, in RemoteControl c) => Sample(netId, in c);
         internal static EntityRemoteControl Sample(int netId, in RemoteControl c) => new()
         {
-            EntityId = netId, Mode = (byte)c.Mode, Forward = c.Forward, Lateral = c.Lateral, Yaw = c.Yaw, Vertical = c.Vertical, CameraPitch = c.CameraPitch, Seq = c.Seq,
+            EntityId = netId, Mode = (byte)c.Mode, Forward = c.Forward, Lateral = c.Lateral, Yaw = c.Yaw, Vertical = c.Vertical, CameraPitch = c.CameraPitch, Seq = c.Seq, Stabilise = (byte)c.Stabilise,   /* ⭐ CE-2508 */
         };
     }
 
@@ -188,7 +188,7 @@ namespace Hrot.Map.Common.Replication.Ingress
         protected override RemoteControl FromSample(in EntityRemoteControl s, in RemoteControl current) => Component(in s);
         internal static RemoteControl Component(in EntityRemoteControl s) => new()
         {
-            Mode = (RemoteMode)s.Mode, Forward = s.Forward, Lateral = s.Lateral, Yaw = s.Yaw, Vertical = s.Vertical, CameraPitch = s.CameraPitch, Seq = s.Seq,
+            Mode = (RemoteMode)s.Mode, Forward = s.Forward, Lateral = s.Lateral, Yaw = s.Yaw, Vertical = s.Vertical, CameraPitch = s.CameraPitch, Seq = s.Seq, Stabilise = (RemoteStabilise)s.Stabilise,   /* ⭐ CE-2508 */
         };
     }
 

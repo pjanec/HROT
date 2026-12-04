@@ -39,6 +39,17 @@ namespace Fdp.Toolkit.Behavior.Devices
         public float CameraPitch;
         /// <summary>Bumped on every mode press.</summary>
         public uint Seq;
+        /// <summary>⭐ CE-2508 (drone §9.2 DR-0) — how the sticks fly it: POS (0, the default — every pre-CE-2508 station) or ATTI. APPENDED.</summary>
+        public RemoteStabilise Stabilise;
+    }
+
+    /// <summary>⭐ CE-2508 (drone §9.2 DR-0) — the flight mode switch: what a ground station's sticks ask its drone for.</summary>
+    public enum RemoteStabilise : byte
+    {
+        /// <summary>Position: the sticks ask a velocity over the ground; centred, it holds its point against the wind (GPS).</summary>
+        Pos = 0,
+        /// <summary>Attitude: the sticks ask a tilt; centred, it levels and the wind carries it — nothing holds its point.</summary>
+        Atti = 1,
     }
 
     /// <summary>⭐ SD-S2c (§3.13c D-109) — how a view bound to a device films through <see cref="DeviceView.Entity"/>.</summary>

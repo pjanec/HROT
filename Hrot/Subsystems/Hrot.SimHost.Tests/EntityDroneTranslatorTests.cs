@@ -97,7 +97,7 @@ namespace Hrot.SimHost.Tests
             Thread.Sleep(200);
 
             // ① the station on A presses LAND: the command reaches the drone's brain on B
-            var rc = new RemoteControl { Mode = RemoteMode.Land, Forward = 0.25f, Lateral = -0.5f, Yaw = 1.5f, Vertical = -1f, CameraPitch = -20f, Seq = 7 };
+            var rc = new RemoteControl { Mode = RemoteMode.Land, Forward = 0.25f, Lateral = -0.5f, Yaw = 1.5f, Vertical = -1f, CameraPitch = -20f, Seq = 7, Stabilise = RemoteStabilise.Atti };   // ⭐ CE-2508 — the flight mode switch travels
             a.SetComponent(aStation, rc);
             Hop(() => rcOut.ScanAndPublish(a), cmd => rcIn.PollIngress(cmd, b), b);
             Assert.Equal(rc, b.GetComponentRO<RemoteControl>(bStation));
