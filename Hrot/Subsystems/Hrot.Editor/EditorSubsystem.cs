@@ -742,6 +742,8 @@ namespace Hrot.Editor
         private BehaviorRegistry? _behaviorRegistry;
         /// <summary>The AI-debug service, kept so late-built collaborators can be handed to it.</summary>
         private Hrot.Editor.DebugApi.DebugApiService? _debugApiService;
+        private Hrot.Editor.Director.LiveVerifyDriver? _liveVerify;
+
         private Hrot.Training.Http.TrainingHttpEndpoint? _trainingHttp;   // ⭐ CE-4761 — null unless HROT_TRAINING_HTTP_PORT is set
         internal Hrot.Training.Http.TrainingHttpEndpoint? TrainingHttpForTest => _trainingHttp;
         internal Hrot.Training.Station.TrainingHostSlot? TrainingSlotForTest => _trainingSlot;
@@ -2031,6 +2033,13 @@ namespace Hrot.Editor
                     debugService.AttachTimeline(() => _node is { } timelineNode ? Hrot.Presentation.DebugApi.EcsNodeDebugProvider.TimelineOf(timelineNode) : null);
 
                     _debugApiService = debugService;
+                    // ⭐ CE-3525 (DESIGN_Scenario_Regression §11.6) — the multi-process tier: a checks.json judged ON THIS node over its live world (ticked in Update)
+                    _liveVerify = Hrot.Editor.Director.LiveVerifyDriver.Attach(debugService, () => _world,
+                        hash => _behaviorRegistry != null && _behaviorRegistry.TryGetName(hash, out var n) ? n : null,
+                        () => _trainingSlot, () => _trainingCore?.Seats.Reset(), () => ClusterMasterControl,
+                        () => _timeTransport is { Mode: Hrot.UI.Common.Facades.TransportMode.Review },
+                        n => n == 1 ? TrainingCore.StationOf1()?.Debrief : null,
+                        features: () => _node?.Features);   // the host's own feature reader: pause-on-end is held off for a run HERE too (one behaviour by construction)
                     debugService.GizmoLeaseProvider = () => _gizmoLease;   // ⭐ CE-11045 — read lazily: the map pack (and so the lease) is built after the service
                     _debugApiHost.AttachService(debugService);
                     // ⭐ CE-4038 B5/B10 — /director/* and /map/layers reach the same runner and layer control the panel does
@@ -3370,6 +3379,7 @@ namespace Hrot.Editor
             //   (§0, R-3038) — the runner asserts it.
             using (Fdp.Core.AccessTrace.Scope("editor: film director")) _directorPack?.Tick();   // ⭐ A-1
             // ⭐ CE-4726a (SE-2) — the training seats' frame, beside the director's: on the thread that owns the node's world (the sim's, when the node is staged)
+            _liveVerify?.Tick();   // ⭐ CE-3525 — a live verify run's frame (§11.6), on the thread that owns the world, after the seats' tick
             TrainingCore.Tick(deltaTime);   // ⭐ gateway DD-039 (R-165): built on the first frame, so its seats are on the world before any use · ⭐ CE-4815 C-2a — the station core's own tick (posted to the sim thread when staged)
             // ⭐ CE-4042 — --verify: start the run once the editor is Idle; leave with the verdict when it is done
             if (_directorPack != null)

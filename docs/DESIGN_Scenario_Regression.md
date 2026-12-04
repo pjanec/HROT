@@ -7,6 +7,7 @@ stale-below: none
 known-rot: §10 RH-3 (replay seconds = sim seconds) — SUPERSEDED by R-3056 / R-4086 (the replay clock stays wall; a sim seek is atSimSeconds) · §10-1 "H1b after CE-4051…4053" — those are fixed / ruled; H1b now waits for DAR P1 (§10-2) · §10 RH-1's "EnterReplay through Idle" is no longer the only product path — a REVIEW replays the run in place (H5, §10-2)
 known-conflict: blueprints/DESIGN_Smoke_Suite.md says "do not build a DSL" — written for a different shape (one entity, one behaviour, panel checks; the JSON TestScript kept for cluster/DDS/replay). checks.json EXTENDS the film takes' anchor grammar, which is already built and read by the engine (AnchorBook); it is not a new language. Not reconciled with the Smoke Suite's author — named here so a reader sees both.
 related-designs:
+  - designs/training/DESIGN_Marksmanship_Training.md — §25 is the first feature judged by §11.6's multi-process tier (the brain's records and the muscle's pop-up state across CGF + SimHost)
   - DESIGN_Simulated_User_Input.md — OWNS driving the REAL UI (injected input, HUD / ImGui by name); its §8 moves the scripted station's and the fake replica's input into the presentation world A (TI-1) and adds the `ui:` do-row (TI-4)
   - designs/training/DESIGN_Training_Feature_Scenarios.md — the training feature-test catalogue; §3 asks THIS grammar for training / clock / episode do-actions, the training and view cues, stations 2…N and a fake replica (FS-G1–FS-G8)
   - designs/training/DESIGN_Training_Data_And_Rules.md — §7 D-2 asks for a `training` do-action and a `training` expect row (the flow's state, the training store), so training scenarios are machine-judged
@@ -1055,6 +1056,80 @@ behaviour when the repository is quiet for weeks; DDS multicast on a GitHub runn
 | **RT-8** where it runs | `.github/workflows/scenario-regression.yml`: one `build` job (the runner's bin uploaded as an artifact) → `list` → an editor-tier and a cluster-tier matrix job per scenario (the cluster job installs xvfb + mesa); nightly cron `17 2 * * *` + `workflow_dispatch` (`scenarios`, `tiers`); each job writes `nproc` / `free` to the step summary and the junit through `scripts/junit-summary.py`; `scripts/scenario-regression.sh` gains `TIER=cluster` | ⏳ the first manual run (cores, memory, DDS on a runner) needs the workflow on the default branch |
 | **RT-7** one condition set | all 107 scenarios of `utility-demo-check.py` audited (not 81); ~270 conditions an `expect` row already states retired (6226 → 5905 lines); a condition that drives the run's timing kept as a bare evaluation | ⚠ **partial (R-106):** 407 conditions stay — the grammar has no cue for them (decision winners, time shares / counts, paths, run-spawned units, all three hosts, door states at load, an OR across effects, mid-run injections) — **CE-3466**, with the lean to extend the grammar in that order of reach |
 | **the scenarios with no checks** | 23 new `checks.json` (9 with goldens): 17 PASS, 6 FAIL on the feature (CE-3460…CE-3465); 4 left without (two perf rigs judged by budget scripts, two morale barrages that need a mid-run order); none moved to `showcases/` | the failing rows stay as the descriptions demand |
+
+
+### 11.6 ⭐ The MULTI-PROCESS tier — `LiveVerifyDriver` on the brain *(backend, `2026-12-03`, CE-3525; marksmanship [§25](designs/training/DESIGN_Marksmanship_Training.md); build-state: BUILT — as built below)*
+
+§11.2 plans "a multi-process cluster for a named handful". The two tiers built so far cannot judge a feature that runs on the brain while the muscle runs elsewhere:
+`--mode all` is ONE process (no real split, and `ClusterVerifyWorld` has no station, CE-3524 — it cannot even drive `training` / `control` rows), and the film director
+(`/director/verify`) exists only on the editor and the Replay Browser (measured: a CGF brain answers *"This host has no film director"*). ⭐ The missing piece is the SAME
+`ScenarioVerification` judging the SAME `checks.json`, run ON THE BRAIN NODE over its live world — the muscle on another process.
+
+```mermaid
+classDiagram
+  class LiveVerifyDriver {
+    +Start(scenario) string?
+    +Tick()
+    +Status() JsonObject
+    -ScenarioVerification run
+    -Func~double~ simTime
+  }
+  class ScenarioVerification
+  class IVerifyWorld {
+    <<interface>>
+  }
+  class EditorVerifyWorld
+  class DebugApiService
+  class EditorSubsystem
+  LiveVerifyDriver --> ScenarioVerification : ApplyDue / Observe / Finish
+  LiveVerifyDriver --> IVerifyWorld
+  IVerifyWorld <|.. EditorVerifyWorld : existing (the debug service, scripted stations, training seats)
+  DebugApiService o-- LiveVerifyDriver : POST and GET /verify/live
+  EditorSubsystem ..> LiveVerifyDriver : Attach(...) + Tick() — the editor host
+  class ClusterRunnerProgram
+  ClusterRunnerProgram ..> LiveVerifyDriver : Attach(...) + Tick() at the 3 job-drain sites — the CGF brain host
+  class ClusterVerifyWorld
+  LiveVerifyDriver --> ClusterVerifyWorld : the MUSCLE's combat log (Incremental, PollEvery 4)
+```
+*What it shows that prose hid: nothing new is invented — the driver is a ticker around EXISTING classes (`ScenarioVerification`, `EditorVerifyWorld`, `ClusterVerifyWorld`); both hosts reach it through ONE `Attach`, so no host can lack it or differ.*
+
+```mermaid
+sequenceDiagram
+  participant H as harness (script)
+  participant A as brain A (CGF + editor frame)
+  participant B as muscle B (SimHost)
+  H->>A: POST /scenario/load/live (waitForReady)
+  H->>A: POST /verify/live {scenario}
+  A->>A: Start: checks.json, t0 = simTime, fresh training host
+  H->>A: POST /sim/play
+  loop every Update on A
+    A->>A: Tick: rel = simTime - t0, ApplyDue(rel), Observe(rel)
+    A->>B: control rows reach B as the station's device input / orders (DDS)
+    B-->>A: records, rows, TargetMechanism (DDS)
+  end
+  A->>A: rel >= runFor: Finish, EndTrainingRun, keep the result
+  H->>A: GET /verify/live (state done, verdicts)
+  H->>B: GET /combat/shots (B made the rounds)
+  H->>A: GET /combat/shots (copies carry OriginNode = B)
+```
+
+| rule | |
+|---|---|
+| ⭐ the verdict is the SAME `checks.json` in SIM time, no golden (§11.2) | ⛔ no second condition set |
+| ⚠ the time rows behave as in the WINDOWED editor tier — expect CE-3522-type load sensitivity | a row that fails only under load is reported with evidence, not chased |
+| `POST /verify/live` answers `{started}` and the run ticks inside `Update`; `GET /verify/live` is `{state: idle \| running \| done, scenario, rel, runFor, passed, verdicts[], problems[]}` | a wall limit (`runFor` × 6 + 120 s) ends a stalled clock with a problem |
+| harness | `scripts/cluster-verify-split.py <scenario>` (beside `tr-cgf-self-training.py`) |
+
+**AS BUILT (`2026-12-03`, `fc3948448` … `670fa4691`)** — deviations from the drawing above, and what the first runs found:
+
+| | |
+|---|---|
+| ⚠ the brain does NOT run `EditorSubsystem` | ⛔ the first split run answered *"this host has no live verify driver"*: a `-m orchestrator,cgf` node composes its own `DebugApiService` in `ClusterRunner/Program.cs`. ⭐ `LiveVerifyDriver.Attach(service, world, training, features, …)` is the ONE entry point; the editor and `Program.cs` both call it, and `Program` ticks it where the API's jobs drain (sim worker, windowed loop, headless loop). Rail `DebugApiCompositionTests` (source-checked; the split run is the constructed proof) |
+| ⭐ pause-on-end is held OFF for the run | the editor tier steps every frame itself (`DirectorRunner.cs:1048` `StepOnce`), past the exercise's end; a live clock STOPS at `exercise.pause-on-end` (on by default), so a row timed after the end never got its sim time. The driver sets a node override `{"Enabled":false}` at `Start` and clears it at the end or on failure (`NodeFeatures.ClearNodeOverrides`), on BOTH hosts (the `features:` argument). Rail `ARun_HoldsPauseOnEndOff_AndPutsItBack` |
+| ⭐ the muscle's combat log | shot / blast rows live where combat resolves ⇒ `POST /verify/live {scenario, muscle: <port>}` reads them through `ClusterVerifyWorld` (one router), **incrementally** (the count first, then the newest rows with a 64-row overlap replaced by `seq` — a round read while its record was open has no zone yet), at most every 4th call |
+| ⭐ a verify run never kills its node | `Tick` / `Finish` are guarded: an exception ends the run FAILED with the cause named (rail `AWorldThatThrows_…`, red-proved by a compiling mutation). `ClusterVerifyWorld.Get` treats an empty or half-written answer as "nothing yet" — that empty-answer throw was **CE-3524** (the `--mode all` tier's pre-load crash; done) |
+| ⚠ **CE-5050** — the muscle crashes while it is polled | SimHost dies in `QueryCandidateIndex.Build` (egress) only while the brain polls `/combat/shots`: full reads 5 of 8 runs, incremental 1 of 6, no polling 0 of 3. Cause unproven; the polling sets it off, the race is the muscle's |
+| results | `mk-popup` 18/18 every run; `mk-grouping-25` 9/9 (all runs that did not lose the muscle to CE-5050); a headless editor through the same driver: `mk-grouping-25` done, passed. ⛔ Courses cannot run on a split yet (**CE-3526**) ⇒ `mk-engage-patrol` blocked |
 
 
 ## 12. STATIONS 2…N in the editor tier — FS-G5 *(coordinator, `2026-11-29`; CE-4724; build-state: BUILT)*

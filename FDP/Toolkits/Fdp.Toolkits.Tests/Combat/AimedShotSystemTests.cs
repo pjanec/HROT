@@ -427,6 +427,24 @@ namespace Fdp.Toolkits.Tests.Combat
         }
 
         /// <summary>
+        /// ⭐ §25 BR-7 — the record keeps the RUN its target belonged to (the <c>EpisodeId</c> of the target's <c>EpisodeTag</c>), so a measure of that run still counts it after the course's stop removed the target. 🔴 Red-proof: the stamp dropped ⇒ the id stays empty ⇒ red.
+        /// </summary>
+        [Fact]
+        public void TheRecordKeepsTheRunOfItsTarget_AfterTheTargetIsRemoved()
+        {
+            _w.DestroyEntity(_face);
+            if (!_w.IsComponentTypeRegistered<EpisodeTag>()) _w.RegisterComponent<EpisodeTag>();
+            var man = Man(new Vector3(25f, 0f, 0f));
+            var run = new EpisodeId(Guid.NewGuid());
+            _w.AddComponent(man, new EpisodeTag { EpisodeId = run, SiteNetworkId = 0 });
+            var round = FireAt(man); Step();
+            Assert.Equal(run, RecordOf(round).Episode);
+            _w.DestroyEntity(man);                                     // the course's removal
+            for (int i = 0; i < 120; i++) Step();                      // the record closes
+            Assert.Equal(run, RecordOf(round).Episode);                // still there, still that run's
+        }
+
+        /// <summary>
         /// ⭐ EF-6 — <c>Engagement.Figures</c>: the live pedestrians of the site (0 = every site) but the shooter, never a scoring face and never a dead man; a man of ANOTHER site is not a candidate, so a round aimed at
         /// him records nothing for this lane. 🔴 Red-proof: the site filter dropped ⇒ the other lane's man is listed ⇒ red.
         /// </summary>

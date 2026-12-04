@@ -265,6 +265,8 @@ namespace Fdp.Toolkit.Combat.Systems
                 if (!repo.IsAlive(e) || !repo.HasComponent<AimedShot>(e)) { _open.RemoveAt(i); continue; }
                 ref var s = ref repo.GetComponentRW<AimedShot>(e);
                 double age = now - (double)s.FiredAt;
+                if (s.Episode == EpisodeId.Empty && !s.Target.IsNull && repo.IsAlive(s.Target) && repo.IsComponentTypeRegistered<EpisodeTag>() && repo.HasComponent<EpisodeTag>(s.Target))
+                    s.Episode = repo.GetComponentRO<EpisodeTag>(s.Target).EpisodeId;   // ⭐ §25 BR-7 — the run's id stays on the record (the target will be removed with the course)
                 if (!s.Target.IsNull && repo.IsAlive(s.Target) && !repo.HasComponent<ScoringTarget>(s.Target) && FigurePlane.TorsoCentre(repo, s.Target, out var torsoNow))
                     s.PlaneOrigin = torsoNow;   // ⭐ §24 EO-2 — the figure plane's centre each tick the record is open: the last write is the closing tick's
                 if (!s.Device.IsNull && repo.IsAlive(s.Device) && repo.HasComponent<AimHistory>(s.Device) && s.Points < AimedShot.TraceCapacity && PlaneFor(repo, in s, out var c, out var n, out var rt, out float pw, out float ph))

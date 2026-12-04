@@ -20,6 +20,7 @@ namespace Hrot.Editor.Director
         private readonly Func<int, string?> _behaviourName;
         private readonly Func<DebugApiService?> _service;
         private readonly Func<TrainingHostSlot?>? _trainingSlot;
+        private readonly Func<Hrot.Training.Hosting.TrainingHost?>? _trainingHost;   // ⭐ CE-3525 — a host with no per-run slot (the CGF brain): its one training host
         private readonly Action? _resetSeats;
         private readonly Func<Hrot.Presentation.DebugApi.IClusterMasterControl?>? _master;
         private readonly Func<int, Hrot.UI.Common.Panels.IDebriefController?>? _debriefOf;   // ⭐ U-2 — the station adapter's debrief controller of station n (passed by the editor)
@@ -27,8 +28,9 @@ namespace Hrot.Editor.Director
         private readonly Func<bool>? _inReview;   // ⭐ U-4 — the editor's time facade's Mode == Review (the station's own source)
 
         public EditorVerifyWorld(Func<EntityRepository?> world, IShotWorld units, Func<int, string?> behaviourName, Func<DebugApiService?> service,
-                                 Func<TrainingHostSlot?>? trainingSlot = null, Action? resetSeats = null, Func<Hrot.Presentation.DebugApi.IClusterMasterControl?>? master = null, Func<bool>? inReview = null, Func<int, Hrot.UI.Common.Panels.IDebriefController?>? debriefOf = null)
+                                 Func<TrainingHostSlot?>? trainingSlot = null, Action? resetSeats = null, Func<Hrot.Presentation.DebugApi.IClusterMasterControl?>? master = null, Func<bool>? inReview = null, Func<int, Hrot.UI.Common.Panels.IDebriefController?>? debriefOf = null, Func<Hrot.Training.Hosting.TrainingHost?>? trainingHost = null)
         {
+            _trainingHost = trainingHost;
             _master = master; _inReview = inReview; _debriefOf = debriefOf;
             _trainingSlot = trainingSlot;
             _resetSeats = resetSeats;
@@ -62,9 +64,12 @@ namespace Hrot.Editor.Director
         // ⭐ CE-3518 — shots / bursts / reports read A on a threaded node: their logs are forwarded S → A (ForwardedLogs, Threaded Presentation §13.2a)
         public JsonArray Figures() => Service.ReadShown(() => Service.GetShots(1, null, null))["figures"] as JsonArray ?? new JsonArray();   // ⭐ §24 EO-3 — the engagement rows ride the /combat/shots reply
 
-        public JsonArray Shots() => Service.ReadShown(() => Service.GetShots(int.MaxValue, null, null))["shots"] as JsonArray ?? new JsonArray();
+        /// <summary>⭐ CE-3525 (§11.6) — where the COMBAT log lives when it is not here: on a split cluster the rounds are resolved (and logged) on the muscle, so a live verify run reads <c>Shots</c> / <c>Blasts</c> from the muscle's HTTP (the cluster tier's own <c>ClusterVerifyWorld</c>); null = this node's own log.</summary>
+        public IVerifyWorld? CombatSource { get; set; }
 
-        public JsonArray Blasts() => Service.ReadShown(() => Service.GetDetonations(int.MaxValue))["detonations"] as JsonArray ?? new JsonArray();
+        public JsonArray Shots() => CombatSource is { } cs ? cs.Shots() : Service.ReadShown(() => Service.GetShots(int.MaxValue, null, null))["shots"] as JsonArray ?? new JsonArray();
+
+        public JsonArray Blasts() => CombatSource is { } cs ? cs.Blasts() : Service.ReadShown(() => Service.GetDetonations(int.MaxValue))["detonations"] as JsonArray ?? new JsonArray();
 
         /// <summary>⭐ CE-4676 — the brain node's report log, as <c>GET /squad/reports</c> serves it.</summary>
         public bool CommanderHoldsClock() => Service.ReadShown(Service.AnyCommanderHoldsClock);
@@ -130,7 +135,7 @@ namespace Hrot.Editor.Director
         public bool InReview => _inReview?.Invoke() == true;
         public TrainingSeats? TrainingSeats => _service()?.TrainingSeatsInUse;
 
-        public Hrot.Training.Hosting.TrainingHost? Training => _trainingSlot?.Invoke()?.Current;
+        public Hrot.Training.Hosting.TrainingHost? Training => _trainingSlot?.Invoke()?.Current ?? _trainingHost?.Invoke();
 
         /// <summary>⭐ CE-4723 (TG-5) — every verify run starts on a FRESH training host (the editor's <c>TrainingHost</c> then points at it, and so do the debug routes).</summary>
         public void BeginTrainingRun() { _resetSeats?.Invoke(); _trainingSlot?.Invoke()?.BeginRun(); }
