@@ -2277,7 +2277,7 @@ namespace Hrot.NED.Descriptors
         public byte Source;
         public byte Expected;
         public byte Mistakes;
-        public byte Reserved;
+        public byte Progress;
         public float Severity;
         public float WithinSeconds;
         public double StartedAt;

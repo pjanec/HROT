@@ -20,7 +20,7 @@ namespace Fdp.Toolkit.Malfunctions
         public MalfunctionSource Source;
         public MalfunctionExit Expected;
         public byte Mistakes;
-        public byte Reserved;
+        public byte Progress;
         public float Severity;
         public float WithinSeconds;
         public double StartedAt;
