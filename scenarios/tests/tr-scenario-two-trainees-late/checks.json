@@ -1,5 +1,5 @@
 {
-  "$doc": "docs/designs/training/DESIGN_Training_Data_And_Rules.md §45 (CE-4795) — the scenario path's member evaluation stays open while the exercise runs, so a trainee who checks in after the first one has finished still gets his own evaluation and verdict. Runs LIVE (a scripted check-in spawns only on an OperatingLive world).",
+  "$doc": "docs/designs/training/DESIGN_Training_Data_And_Rules.md §45 (CE-4795) — the scenario path's member evaluation stays open while the exercise runs, so a trainee who checks in after the first one has finished still gets his own evaluation and verdict. Runs LIVE (a scripted check-in spawns only on an OperatingLive world). The scenario path records an attempt only when the trainee confirms his debrief, so a scripted run judges the stations' drafted verdicts (flow(n).verdict).",
   "runFor": 30,
   "live": true,
   "do": [
@@ -70,38 +70,38 @@
       "atEnd": true
     },
     {
-      "name": "DEV-001 (finished first) is GO",
+      "name": "DEV-001's station (he finished first) drafts GO",
       "on": "training",
-      "path": "trainee(dev-trainee-1).attempt(1).outcome",
+      "path": "flow(1).verdict",
       "op": "==",
       "value": "go",
       "after": "ci2",
       "atEnd": true
     },
     {
-      "name": "DEV-002 (checked in after DEV-001 finished) gets his own GO",
+      "name": "DEV-002's station (he checked in after DEV-001 finished) drafts his own GO",
       "on": "training",
-      "path": "trainee(dev-trainee-2).attempt(1).outcome",
+      "path": "flow(2).verdict",
       "op": "==",
       "value": "go",
       "after": "ci2",
       "atEnd": true
     },
     {
-      "name": "DEV-001 has one attempt",
+      "name": "DEV-001's station is in its debrief",
       "on": "training",
-      "path": "trainee(dev-trainee-1).attempts",
+      "path": "flow(1).state",
       "op": "==",
-      "value": 1,
+      "value": "debriefing",
       "after": "ci2",
       "atEnd": true
     },
     {
-      "name": "DEV-002 has one attempt",
+      "name": "DEV-002's station is in its debrief",
       "on": "training",
-      "path": "trainee(dev-trainee-2).attempts",
+      "path": "flow(2).state",
       "op": "==",
-      "value": 1,
+      "value": "debriefing",
       "after": "ci2",
       "atEnd": true
     },
