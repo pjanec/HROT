@@ -464,6 +464,15 @@ composed with `DevicePose` on the node that traces, so the pose crosses too (§2
 | ⏳ NOT in this slice: `DevicePanel` (the station is on the brain on every split that exists; a station on another node is SD-C's) · the station's map on a third node (D-162) now gets the beam through the same descriptors | — | handoff F-1 scope |
 | 📐 measured: `dv-range-targets` through `cluster-verify-split.py` **9/9** (was 0/9) and the other nine laser scenarios — see the [report](../../blueprints/batches/REPORT_Backend_Split_Reds.md) | — | — |
 
+#### CE-3539 AS BUILT (`2026-12-04`) — a round lives SIM seconds, never frames (the RWS at 600 m on a split)
+
+| as built | where | why |
+|---|---|---|
+| ⭐⭐ **a round's lifetime is SIM time since it was fired** — `BallisticProjectile.SpawnAt` (APPENDED, sim instant) vs the lifetimes the code states in ticks at `GuidedRound.TicksPerSecond` (a bullet's 120 = 2 s, an arc round's 3600 = 60 s, `ArcLifetimeTicks`, a missile's `LifetimeTicks`) ÷ 60 | `FireProcessingSystem` (sets it) · `BallisticsSystem` (the expiry) | 📐 measured (`dv-rws-point`, split, `--dump-shots`): every RWS round ended `Expired` 215–230 m out — the headless SimHost ticks ~240 Hz, so 120 FRAMES were ~0.25–0.5 s. A 60 Hz node is unchanged (frame n is n/60 s); ⭐ a pause no longer ages a round either (sim time stands, frames do not) |
+| ⚠ `SpawnTick` stays (the recorded layout) but no longer drives the lifetime; the tick counts that ARE ticks (the raycast lag: `StoppedRoundGraceTicks`, `ContactHitWaitTicks`) are unchanged | `CombatComponents.cs` | a raycast resolves in ticks, not seconds |
+| ⭐ the aim half of CE-3539 is the harness's: a timed stick hold integrates its exact `for` at any frame rate (`ScriptedStation.HoldScale`, [Scenario Regression §11.6](../../DESIGN_Scenario_Regression.md)) | — | the cross landed ±0.002 rad off at the brain's ~18 Hz |
+| 📐 measured: `dv-rws-point` through `cluster-verify-split.py` **10/10** (was 8–9/10); rail `BallisticsSystemTests.CE3539_*` (red-proved: the lifetime counted in frames ⇒ gone at frame 121 at 240 Hz) | | |
+
 ### 3.6 Views and the HUD
 
 | # | decision | why / evidence |

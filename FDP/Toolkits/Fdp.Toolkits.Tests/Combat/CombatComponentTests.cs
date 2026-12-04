@@ -146,7 +146,8 @@ namespace Fdp.Toolkit.Combat.Tests
             // message (MunitionDetonation) is mapped field by field, so the travel never reaches the wire. ⭐ CE-3209 + HasBodyPart,
             // BodyPart, Face (3×byte, Pack = 1) = 63. ⭐ CE-3236 + Round (Entity, local only) = 71.
             // ⭐ CE-4155 — + OriginalShooter (Entity, 8) = 79. ⭐ CE-4654 (D-3) — + TriggeredBy (Entity, 8, local only — the AP mine's trigger man) = 87.
-            Assert.Equal(87, Marshal.SizeOf<DetonationNotification>());
+            // ⭐ CE-3533 (marksmanship §26 D-2) — + RequestId (uint) + BurstIndex (byte): which SHOT the strike answers, echoed on the wire (82) = 92.
+            Assert.Equal(92, Marshal.SizeOf<DetonationNotification>());
         }
 
         /// <summary>
