@@ -29,128 +29,19 @@ s = Svg(W, H, "Simulated devices — the drone ground station's on-screen displa
 def esc(t): return str(t).replace("&", "&amp;").replace("<", "&lt;")
 
 
-def ht(x, y, t, c=WHITE, sz=12, anchor="start", weight="normal", op=1):
-    """HUD text with the station's dark halo (legible on any background)."""
-    s.raw(f"<text x='{x}' y='{y}' fill='{c}' font-size='{sz}' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='{anchor}' font-weight='{weight}' "
-          f"stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='{op}' xml:space='preserve'>{esc(t)}</text>")
-
-
 def hline(x1, y1, x2, y2, c=WHITE, sw=1.2):
     s.line(x1, y1, x2, y2, "#000", sw + 2.2); s.line(x1, y1, x2, y2, c, sw)
 
 
-_n = [0]
-
-
-def camera(x, y, dark=0.0):
-    """The drone's camera picture (illustrative): looking down ~30° over fields, a road, a hamlet and a tree line, the horizon high."""
-    _n[0] += 1; cid = f"d{_n[0]}"
-    s.raw(f"<clipPath id='{cid}'><rect x='{x}' y='{y}' width='{PW}' height='{PH}'/></clipPath><g clip-path='url(#{cid})'>")
-    hz = y + 58
-    s.raw(f"<rect x='{x}' y='{y}' width='{PW}' height='{hz - y}' fill='url(#sky)'/>")
-    s.raw(f"<rect x='{x}' y='{hz}' width='{PW}' height='{PH}' fill='url(#field)'/>")
-    for i in range(7):                                                                          # field strips, converging
-        fx = x + 40 + i * 95
-        s.raw(f"<polygon points='{fx},{y + PH} {fx + 60},{y + PH} {x + PW / 2 + (i - 3) * 22 + 8},{hz} {x + PW / 2 + (i - 3) * 22},{hz}' fill='#74874F' opacity='{0.35 if i % 2 else 0.0}'/>")
-    s.raw(f"<polygon points='{x + 250},{y + PH} {x + 330},{y + PH} {x + 352},{hz} {x + 344},{hz}' fill='#8C8A84'/>")   # the road
-    for hx, hy, w_, h_ in ((x + 380, y + 150, 34, 22), (x + 430, y + 128, 26, 18), (x + 395, y + 112, 22, 14), (x + 140, y + 200, 40, 26)):
-        s.rect(hx, hy, w_, h_, "#B3A893"); s.rect(hx, hy, w_, h_ * 0.45, "#8A4A3A")
-    for i in range(30):
-        s.raw(f"<circle cx='{x + 8 + i * 22}' cy='{hz + 6 + (i % 3)}' r='8' fill='#2F4A2E'/>")
-    s.raw("</g>")
-    if dark > 0: s.rect(x, y, PW, PH, "#000", op=dark)
-    s.rect(x, y, PW, PH, "none", stroke=C.BORDER)
-
-
-def unit_lines(x, y):
-    """CONTEXT: the operator's own unit lines (Hud.Lines) stay bottom-left."""
-    bx, by = x + 10, y + PH - 58
-    s.rect(bx, by, 132, 48, "none", stroke="#8A8A96", dash="4 3")
-    s.text(bx + 132, by - 3, "unchanged — unit lines", "#8A8A96", 9.5, "end")
-    for i in range(3): s.rect(bx + 8, by + 10 + i * 12, 100 - i * 18, 4, "#8A8A96", op=0.7)
-
-
-def mode_chip(x, y, mode, armed=True, c=OK):
-    w = text_width(mode, 13) + 26
-    s.rect(x + 14, y + 14, w, 24, "#000", rx=4, op=0.7, stroke=c, sw=1.4)
-    ht(x + 14 + w / 2, y + 31, mode, c, 13, "middle", "bold")
-    ht(x + 22 + w, y + 31, "ARMED" if armed else "DISARMED", WARN if armed else "#A0A0AA", 11, weight="bold")
-
-
-def battery(x, y, pct, c):
-    g = BATTERY_FULL if pct > 30 else BATTERY_QUARTER
-    s.glyph(g, x + PW - 92, y + 18, c, 16); ht(x + PW - 14, y + 32, f"{pct} %", c, 14, "end", "bold")
-
-
-def link(x, y, bars, c):
-    bx = x + PW - 160
-    for i in range(4):
-        h = 5 + i * 4
-        s.rect(bx + i * 7, y + 34 - h, 5, h, c if i < bars else "#5A5A64", rx=1)
-
-
-def heading_tape(x, y, hdg=24):
-    cx = x + PW / 2
-    s.rect(cx - 130, y + 12, 260, 26, "#000", rx=3, op=0.45)
-    for a in range(hdg - 60 - (hdg % 5), hdg + 61, 5):
-        d = a - hdg; px = cx + d * 2.1
-        if abs(d) > 60: continue
-        big = a % 30 == 0
-        hline(px, y + 38, px, y + (28 if big else 33), WHITE, 1)
-        if big: ht(px, y + 25, {0: "N", 90: "E", 180: "S", 270: "W"}.get(a % 360, str(a % 360)), "#E0E0E8", 10, "middle")
-    s.raw(f"<polygon points='{cx - 5},{y + 44} {cx + 5},{y + 44} {cx},{y + 38}' fill='{GOLD}'/>")
-    ht(cx, y + 58, f"{hdg:03d}", GOLD, 11, "middle", "bold")
-
-
-def gimbal(x, y, pitch=-30):
-    """The gimbal pitch scale, left edge: 0° at the top, −90° straight down; the marker at the camera's pitch."""
-    gx, gy0, gy1 = x + 22, y + 92, y + 252
-    hline(gx, gy0, gx, gy1, "#C8C8D0", 1.2)
-    for a in (0, -30, -60, -90):
-        py = gy0 + (-a / 90) * (gy1 - gy0)
-        hline(gx - 4, py, gx + 4, py, "#C8C8D0", 1); ht(gx + 9, py + 4, f"{a}°", "#C8C8D0", 9.5)
-    py = gy0 + (-pitch / 90) * (gy1 - gy0)
-    s.raw(f"<polygon points='{gx - 9},{py - 5} {gx - 9},{py + 5} {gx - 2},{py}' fill='{GOLD}'/>")
-    ht(gx - 6, gy1 + 18, "CAM", "#A0A0AA", 9.5)
-
-
-def centre(x, y):
-    cx, cy = x + PW / 2, y + PH / 2
-    for sx, sy in ((-1, 0), (1, 0), (0, 1)):
-        hline(cx + sx * 6, cy + sy * 6, cx + sx * 20, cy + sy * 20, WHITE, 1.4)
-    s.raw(f"<circle cx='{cx}' cy='{cy}' r='1.6' fill='{WHITE}'/>")
-
-
-def readouts(x, y, alt=42, spd=8.4, home=180, c=WHITE):
-    yb = y + PH - 20
-    cx = x + PW / 2
-    ht(cx - 150, yb, "ALT", "#A0A0AA", 10.5, "end"); ht(cx - 145, yb, f"{alt} m", c, 15, weight="bold")
-    ht(cx - 20, yb, "SPD", "#A0A0AA", 10.5, "end"); ht(cx - 15, yb, f"{spd:.1f} m/s", c, 15, weight="bold")
-    s.glyph(HOUSE, cx + 98, yb - 13, "#A0A0AA", 13); ht(cx + 118, yb, f"{home} m", c, 15, weight="bold")
-
-
-def commands(x, y, active="", opened=False):
-    names = ("TAKEOFF", "LAND", "RTH")
-    xx = x + PW - 14
-    for nm in reversed(names):
-        w = text_width(nm, 11) + 16; xx -= w
-        on = nm == active
-        s.rect(xx, y + PH - 66, w, 22, "#3369AD" if on else "#000", rx=3, op=0.85 if on else 0.6,
-               stroke=GOLD if (opened and on) else ("#8A8A96" if not on else None), sw=1.2)
-        ht(xx + w / 2, y + PH - 51, nm, WHITE if on else "#C8C8D0", 11, "middle", "bold" if on else "normal")
-        xx -= 6
-
-
-def view_label(x, y, name="DRONE STATION"):
-    lw = text_width("VIEW  " + name, 11) + 34
-    lx = x + PW - 14 - lw
-    s.rect(lx, y + 48, lw, 20, "#000", rx=3, op=0.7); s.glyph(VIDEO, lx + 6, y + 51, C.BLUE, 13)
-    s.text(lx + 24, y + 62.5, "VIEW", "#A0A0AA", 10.5); s.text(lx + 56, y + 62.5, name, WHITE, 11, weight="bold")
+import mockup_hud as hud
+from mockup_hud import (drone_camera as camera, unit_lines, drone_mode_chip as mode_chip, drone_battery as battery, drone_link as link,
+                        drone_heading_tape as heading_tape, drone_gimbal as gimbal, drone_centre as centre, drone_readouts as readouts,
+                        drone_commands as commands, drone_view_label as view_label, ht)
+hud.bind(s)
 
 
 # ── page ───────────────────────────────────────────────────────────────────────────────────────────────
-s.raw("<defs><linearGradient id='sky' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#7FA4C8'/><stop offset='1' stop-color='#C9D9E6'/></linearGradient>"
-      "<linearGradient id='field' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#7C8C58'/><stop offset='1' stop-color='#56683A'/></linearGradient></defs>")
+hud.drone_defs()
 COLX = [30, 750]
 ROWY = [112, 668]
 
