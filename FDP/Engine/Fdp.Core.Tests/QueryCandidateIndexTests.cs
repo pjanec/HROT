@@ -121,6 +121,50 @@ namespace Fdp.Tests
             }
         }
 
+        /// <summary>
+        /// ⭐⭐ CE-5050 — a query on ANOTHER thread while the tick's thread holds the scope never BUILDS the shared index. 📐 The scope is the repository's (a
+        /// depth counter), so a debug-API read on the HTTP thread during the egress's scope rebuilt the one index under the egress: two builds clearing each
+        /// other's counts ⇒ <c>IndexOutOfRangeException</c> in <c>Build</c> and a dead SimHost (5 of 8 split runs). The "tick" thread opens the scope, changes
+        /// the structure (a component on and off ⇒ the index stale) and queries — it rebuilds every pass; a second thread queries the same repository
+        /// without pause. ⭐ Then: no thread throws, and the tick's own answers stay the plain walk's.
+        /// 🔴 Red-proof: the owner check in <c>TryQueryCandidates</c> removed ⇒ the second thread builds too ⇒ an exception (measured).
+        /// </summary>
+        [Fact]
+        public void CE5050_AQueryOnAnotherThread_DuringTheScope_NeverBuildsTheSharedIndex()
+        {
+            var w = World(5050, out var rng);
+            var toggled = new List<Entity>();
+            foreach (var e in w.Query().With<B>().Without<E>().Build()) { toggled.Add(e); if (toggled.Count == 200) break; }
+            var expected = Walk(w.Query().With<A>().With<B>().Build());
+            var stop = new System.Threading.ManualResetEventSlim();
+            Exception? other = null;
+            var reader = new System.Threading.Thread(() =>
+            {
+                try { while (!stop.IsSet) foreach (var q in Queries(w)) foreach (var _ in q) { } }
+                catch (Exception ex) { other = ex; }
+            }) { IsBackground = true };
+            reader.Start();
+            var until = DateTime.UtcNow.AddSeconds(1.5);
+            int passes = 0;
+            try
+            {
+                while (DateTime.UtcNow < until && other == null)
+                {
+                    using (w.QueryIndexScope())
+                    {
+                        var e = toggled[passes++ % toggled.Count];
+                        w.AddComponent(e, new E { AX = 1 });   // ⭐ the structure moves ⇒ the index is stale ⇒ the owner rebuilds it
+                        Assert.Equal(expected, Walk(w.Query().With<A>().With<B>().Build()));
+                        foreach (var q in Queries(w)) foreach (var _ in q) { }
+                        w.RemoveComponent<E>(e);
+                    }
+                }
+            }
+            finally { stop.Set(); reader.Join(5000); }
+            Assert.True(other == null, "the second thread's query threw: " + other);
+            Assert.True(passes > 50, $"the tick ran only {passes} passes");
+        }
+
         [Fact]
         public void CE2418_ASteadyScopeAllocatesNothing()
         {
