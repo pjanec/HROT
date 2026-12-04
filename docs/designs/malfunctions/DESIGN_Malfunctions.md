@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-04 (round 3: the ENTITY owns its malfunctions and decides every request — an inbox + ack; a generic default step; support declared in the TKB, Gen.Malfunctions) · 2026-12-04 (round 2: how a malfunction ends) · 2026-12-04 (round 1)
-build-state: DESIGN — round 3, for the user's review (the instructor section MF-5 needs its mockup before it is built)
+build-state: DESIGN — round 3, for the user's review (MF-5's mockup drawn: mockups/malfunctions-instructor.svg; §3a the unmanaged layout)
 current-answer: the whole file (rounds 1–2 are superseded; they are in git: c05ec79a2c, 53d6d42c48)
 stale-below: nothing
 known-rot: none — ⚠ rounds 1–2 had a separate MalfunctionSystem as the one writer and the entity only REPORTING; superseded by M-1 / M-3 (the entity writes)
@@ -60,7 +60,7 @@ classDiagram
   class MalfunctionRequests { <<NEW unmanaged, on the entity>> Rows[4]: Seq · Op (Start / End / Isolate) · Kind · Severity · Duration · Source }
   class Malfunctions { <<NEW unmanaged, replicated brain group, recorded, NoScenario>> AckSeq · Rows[8]: Kind · State · Severity · StartedAt · EndsAt · EndedBy · EndedAt · Source · Mistakes · Refused }
   class MalfunctionIntake { <<NEW serial, Simulation, before the ticks, gated on authority>> event → the target's MalfunctionRequests (next Seq) }
-  class MalfunctionEvent { <<NEW event>> Target · Op · Kind · Severity · Duration · Source (Trigger / Instructor / Api) · IsRemote }
+  class MalfunctionEvent { <<NEW event>> Target · Op · Kind · RowId (0 = by kind) · Severity · Duration · Expected · Source (Trigger / Instructor / Api) · IsRemote }
   class MalfunctionStep { <<NEW, the generic default step>> Begin(world, self) : the requests newer than AckSeq · expiry · device.* kinds }
   class EntityLogic { <<a device's / drone's own behaviour>> its own kinds · Heal / Clear / Isolate · may refuse }
   class MalfunctionTkbTranslator { <<NEW>> creates Malfunctions + MalfunctionRequests on an entity whose type has Gen.Malfunctions }
@@ -133,6 +133,59 @@ sequenceDiagram
 ```
 *What the picture shows that prose hid: a request is handled ONE frame after it is made, by the entity, in its own tick — and every outcome (accepted, refused,
 passed, healed, cleared, isolated, repaired) lands in the entity's own registry, where the score, the debrief and the station read it.*
+
+### 3a. The layout — unmanaged, fixed size *(🔒 user, `2026-12-04`: "that component is desired to be unmanaged")*
+
+```mermaid
+classDiagram
+  class Malfunctions { <<unmanaged · recorded · replicated brain group · NoScenario · 392 B>> uint AckSeq · ushort NextRowId · byte Count · byte Reserved · MalfunctionRowArray Rows }
+  class MalfunctionRowArray { <<InlineArray 8>> MalfunctionRow }
+  class MalfunctionRow { <<48 B>> int Kind · uint RequestSeq · ushort RowId · byte State · byte EndedBy · byte Source · byte Expected · byte Mistakes · byte Reserved · float Severity · float WithinSeconds · double StartedAt · double EndsAt · double EndedAt }
+  class MalfunctionRequests { <<unmanaged · NodeLocal + Transient · 116 B>> uint NextSeq · MalfunctionRequestArray Rows }
+  class MalfunctionRequestArray { <<InlineArray 4>> MalfunctionRequest }
+  class MalfunctionRequest { <<28 B>> uint Seq · int Kind · ushort RowId · byte Op · byte Source · byte Expected · 3 B reserved · float Severity · float DurationSeconds · float WithinSeconds }
+  Malfunctions *-- MalfunctionRowArray
+  MalfunctionRowArray "1" *-- "8" MalfunctionRow
+  MalfunctionRequests *-- MalfunctionRequestArray
+  MalfunctionRequestArray "1" *-- "4" MalfunctionRequest
+  MalfunctionRequest ..> MalfunctionRow : handled when Seq > AckSeq ⇒ a row (RequestSeq = Seq)
+```
+*What the picture shows that prose hid: both components are flat value types of a fixed size — no `string`, no array, no class, no `Entity` — so the recorder
+copies them as bytes and replay restores them without allocating. A malfunction is a 48-byte row, at most eight per entity.*
+
+**The row, field by field** *(ordered so nothing pads: 4-byte fields, then bytes to 16, floats to 24, doubles at 24 / 32 / 40)*
+
+| offset | field | type | meaning |
+|---|---|---|---|
+| 0 | `Kind` | `int` | ⭐ **the kind's identity** — `BehaviorHash.FromName("drone.gps-loss")` (FNV-1a-32 over the name; 0 = an empty row) |
+| 4 | `RequestSeq` | `uint` | the request that made the row — ties the row to its `MalfunctionEvent` in the record |
+| 8 | `RowId` | `ushort` | ⭐ **the row's identity on this entity** — from `NextRowId`, never reused in a run; the instructor ends *this* row, not "a GPS loss" |
+| 10 | `State` | `byte` | 0 None · 1 Active · 2 Isolated · 3 Ended · 4 Refused |
+| 11 | `EndedBy` | `byte` | 0 — · 1 Passed · 2 Healed · 3 Cleared · 4 Repaired *(Isolated is a State, §6)* |
+| 12 | `Source` | `byte` | 1 Trigger · 2 Instructor · 3 Api — who started it |
+| 13 | `Expected` | `byte` | the exit that is the standard for THIS row (the kind's, or the scenario's for this instance) — an `EndedBy` value |
+| 14 | `Mistakes` | `byte` | what the entity's own logic reported (a wrong step in its drill) |
+| 15 | — | `byte` | reserved |
+| 16 | `Severity` | `float` | 0…1, or the kind's unit (a wind gust's m/s) — the kind says which |
+| 20 | `WithinSeconds` | `float` | the standard's time limit for this row (0 = none) |
+| 24 | `StartedAt` | `double` | sim seconds (the `SimInstant` representation, `SimTime.cs`) |
+| 32 | `EndsAt` | `double` | the drawn duration's end; 0 = until something ends it |
+| 40 | `EndedAt` | `double` | 0 while active |
+
+| ⭐ identification — three keys, each with one job | |
+|---|---|
+| ⭐⭐ **the KIND: a stable 32-bit hash of its NAME** | 📌 the `BehaviorHash.FromName` precedent (FNV-1a-32, 0 = none, golden-value rail). The name (`drone.gps-loss`) is what TKB, scenarios, triggers and the API write; the int is what is stored. ⭐ `MalfunctionKinds.Register(name, …)` throws on a hash collision, so a collision is a startup failure, never a silent mix-up |
+| ⭐⭐ **the ROW: (entity, `RowId`)** | the instructor's End / Isolate name a `RowId`; a trigger's `EndMalfunction` names a kind (`RowId` 0 ⇒ the newest Active row of that kind) |
+| ⭐ **the REQUEST: `Seq`** | per entity, rising; the entity handles `Seq > AckSeq` and sets `AckSeq` — the `RemoteControl.Seq` ↔ `DroneLink.AckSeq` handshake (`RemotePilotBehavior.cs:137`) |
+
+| ⭐ the choices, measured against precedents | |
+|---|---|
+| `[InlineArray(8)]` of a row struct | 📌 `RuleLeaves` (replicated as `dtRuleLeaves`, `AllDescriptors.cs:179`) and `TargetMechanism`'s `ExposureTimes` |
+| ⛔ no `Entity` in a row | the auto-serializer throws on a fixed buffer of `Entity`; a row needs none — the owner is the entity carrying the component |
+| `double` sim times | 📌 `TargetMechanism.UpSince` / `Origin`; `SimInstant` wraps a `double` |
+| eight rows | slice 1 draws one or two per run; a full registry evicts the oldest Ended / Refused row, and a ninth ACTIVE one is Refused (recorded on the request's `MalfunctionEvent` reply, never silently dropped) |
+| `MalfunctionRequests` is `NodeLocal` + `Transient` | it lives only between the intake and the entity's next tick on the owner node; what HAPPENED is in `Malfunctions`, which is recorded. Four slots: more than four requests to one entity in one frame wait in the intake for the next frame |
+| written in place by its owner | ⭐ unmanaged ⇒ `GetComponentRW` on the entity's own tick bumps the chunk version, so every change is recorded — ⛔ the managed-component in-place trap (CLAUDE.md "NEW COMPONENTS") does not apply |
 
 ## 4. Declaring what a type supports — the TKB
 
@@ -210,5 +263,5 @@ loss shows up in the run, never as a silent no-op.*
 | **MF-2** | the `device.*` kinds in the device framework; `device.power-loss` cleared by the device's own power-cycle | two device types for each kind | `mf-power-cycle` (the rangefinder goes dead; POWER off–on clears it) · `mf-device-video-loss` |
 | **MF-3** | the drone kinds in the drone's own logic (drone design DT-1) | drone design §9.5 | drone design §9.5 |
 | **MF-4** | `MalfunctionReaction`, `MalfunctionCards` | each standard met / missed | the drone's `dt-reaction-*` |
-| **MF-5** | the instructor's **Active malfunctions** section (the TKB's kinds for this target · Start · End · Isolate) — ⭐ **mockup first** (R-4143) | `Source Instructor` recorded; only the type's kinds offered | `mf-instructor-start` |
+| **MF-5** | the instructor's **Malfunctions** tab in Details (a `DetailsViewDescriptor` view, the `MinefieldDetailsView` precedent; the TKB's kinds for this target · Start · End · Isolate; read only in replay; the D5 pool while editing) — ⭐ mockup: [`mockups/malfunctions-instructor.svg`](mockups/malfunctions-instructor.svg) (M1–M4, `scripts/gen-malfunctions-mockup.py`) | `Source Instructor` recorded; only the type's kinds offered | `mf-instructor-start` |
 | **next** | `rifle.stoppage` and its drill in the rifle device's logic | the drill | `mf-rifle-stoppage-drill` |
