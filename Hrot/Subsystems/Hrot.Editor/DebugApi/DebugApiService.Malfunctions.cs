@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Text.Json.Nodes;
 using Fdp.Toolkit.Malfunctions;
+using Fdp.Toolkit.Replication.Edits;
 using Fdp.Toolkit.Replication.Patching;
 
 namespace Hrot.Editor.DebugApi

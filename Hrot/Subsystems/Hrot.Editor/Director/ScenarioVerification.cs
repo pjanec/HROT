@@ -226,6 +226,12 @@ namespace Hrot.Editor.Director
         private readonly Dictionary<string, string> _brokenBy = new(StringComparer.Ordinal);
 
         /// <param name="t0">The sim time the run started at (rows carry absolute sim times).</param>
+        // ⭐ CE-2504 — the malfunction requests this run's do-rows sent: (the unit's network id, the request id), read by the request cue
+        private readonly List<(int Unit, Guid RequestId)> _requests = new();
+
+        /// <summary>⭐ CE-2504 — a <c>malfunction</c> do-row sent a request to <paramref name="unit"/>; the <c>request</c> cue reads its outcome.</summary>
+        public void Requested(int unit, Guid requestId) => _requests.Add((unit, requestId));
+
         public ConditionBook(ScenarioChecks checks, IVerifyWorld world, double t0)
         {
             _checks = checks ?? throw new ArgumentNullException(nameof(checks));
@@ -1843,7 +1849,7 @@ namespace Hrot.Editor.Director
                     if (a.Malfunction is { } mal)   // ⭐ CE-2504 — the request id is kept for the request cue
                     {
                         var (rid, merr) = _w.Malfunction(id, mal);
-                        if (rid is { } g) _requests.Add((id, g));
+                        if (rid is { } g) _book.Requested(id, g);
                         if (merr != null) ActionProblems.Add($"do at {rel:0.###} s: {a.Who}.malfunction: {merr}");
                         continue;
                     }
@@ -1860,9 +1866,6 @@ namespace Hrot.Editor.Director
 
         // ⭐ CE-4767 (§18 ED-4) — the episodes this run started and has not stopped (by name)
         private readonly HashSet<string> _runningEpisodes = new(StringComparer.Ordinal);
-
-        // ⭐ CE-2504 — the malfunction requests this run's do-rows sent: (the unit's network id, the request id), read by the request cue
-        private readonly List<(int Unit, Guid RequestId)> _requests = new();
 
         /// <summary>⭐ CE-4767 (§18 ED-2 / ED-4) — an <c>episode</c> row: an <c>EpisodeSpec</c> (the id derived from the scenario and the name) handed to the cluster master through <see cref="IVerifyWorld.Master"/>.
         /// A stop of an unknown name and a second start of a running name are named problems.</summary>
