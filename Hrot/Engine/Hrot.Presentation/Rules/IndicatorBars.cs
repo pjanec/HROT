@@ -93,6 +93,9 @@ public static class IndicatorIcons
         ["person-rifle"] = (Fa.PersonRifle, 0xE65555), // marksmanship — red
         ["binoculars"] = (Fa.Binoculars, 0x3EC6B0),    // observation — teal
         ["video"] = (Fa.Video, 0x5AA9FF),              // drone operation — blue
+        ["battery"] = (Fa.BatteryFull, 0x5BD06A),      // ⭐ CE-2512 — a drone's battery margin — green (mockup drone-training D1 / D3)
+        ["signal"] = (Fa.Signal, 0x3EC6B0),            // ⭐ CE-2512 — link losses — teal
+        ["plane-arrival"] = (Fa.PlaneArrival, 0xB07CF0), // ⭐ CE-2512 — landing accuracy — violet
         ["route"] = (Fa.Route, 0xF29B38),              // navigation — orange
         // ⭐ trainee §19a.3 RP-6 — the kinds of a station's rack replicas (binoculars above): the T1 rack list and the T4 weapon line
         ["rifle"] = (Fa.PersonRifle, 0xE65555),        // a rifle replica — red

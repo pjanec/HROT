@@ -247,6 +247,27 @@ namespace Hrot.Map.Definitions.Behavior
         [JsonPropertyName("target")] public float? Target;
     }
 
+    /// <summary>⭐ CE-2512 (drone DR-8) — <c>LinkLosses</c>: how many times the subject's drone lost its link IN FLIGHT by itself (range, a jammer) — a loss while a <c>drone.link-loss</c>
+    /// malfunction is active is the exercise's own and never counts. Lower is better against <c>target</c> (default 0).</summary>
+    [ParamsDto]
+    public struct LinkLossesParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.LinkLosses;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary>⭐ CE-2512 (drone DR-8) — <c>LandingAccuracy</c>: the horizontal distance (m) from the <c>pad</c>'s centre to where the subject's drone LAST touched down after flying.
+    /// Lower is better against <c>target</c> (default 3 m). Not landed yet ⇒ Value 0, Score 0.</summary>
+    [ParamsDto]
+    public struct LandingAccuracyParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.LandingAccuracy;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("pad")] public AreaLink Pad;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
     /// <summary><c>RoundsFired</c>: the number of the subject's men's shot records (hit or miss) since the measure began; higher is better against <c>target</c> (default 1).</summary>
     [ParamsDto]
     public struct RoundsFiredParamsJsonDto
@@ -335,7 +356,8 @@ namespace Hrot.Map.Definitions.Behavior
     }
 
     /// <summary>How a <c>Sample</c> folds its readings.</summary>
-    public enum SampleAggregate : byte { Mean = 0, Max = 1, TimeAbove = 2 }
+    /// <summary>⭐ CE-2512 — <c>Min</c> added (a margin: the lowest reading, e.g. the battery left at the end of a flight).</summary>
+    public enum SampleAggregate : byte { Mean = 0, Max = 1, TimeAbove = 2, Min = 3 }
 
     /// <summary><c>Sample</c> (SR-20): a registered <c>[UtilityInput("name")]</c> read on the subject every tick it is Active — the <see cref="Aggregate"/> mean / max / seconds above
     /// <see cref="Threshold"/> is the Value. <see cref="Target"/> default 1; <see cref="LowerIsBetter"/> for an input like stress.</summary>

@@ -1,0 +1,163 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "Kind": "macro",
+  "description": "What: the drone operator's evaluation (CE-2512, docs/designs/training/DESIGN_Drone_Operator_Training.md §9 DR-8): a WeightedMean root 'Flight' of the trainee (the MAN - every measure reaches his drone through the station he operates) over 'Malfunction reaction' (met / judged, MF-4), 'Landing accuracy' (m from the pad - by convention the launch pad 4 m ahead of the trainee, in his frame: +y ahead; radius 2 m; target 3 m) and 'Battery margin' (Sample of BatteryLeft, its minimum = the charge at the end; target 20 %; n/a - Skipped, not scored - in a run with an injected fast drain); 'Link losses' (natural losses in flight; an injected link loss never counts) is shown, not scored. Judge: Go when the weighted mean of the scored measures passes. Route adherence waits for the route's representation (CE-2512, an open question).",
+  "Anchor": {
+   "Position": [
+    0,
+    0,
+    0
+   ],
+   "Heading": 0
+  },
+  "Params": [
+   {
+    "Name": "subject",
+    "TypeId": "EntityLink"
+   },
+   {
+    "Name": "parent",
+    "TypeId": "EntityLink"
+   }
+  ],
+  "Training": {
+   "schemaVersion": 1,
+   "root": "@Flight",
+   "indicators": [
+    {
+     "id": "batt",
+     "objective": "@BatteryMargin",
+     "skill": "drone.manage",
+     "icon": "battery",
+     "unit": "ratio",
+     "good": 0.3,
+     "bad": 0,
+     "hud": true
+    },
+    {
+     "id": "link",
+     "objective": "@LinkLosses",
+     "skill": "drone.fly",
+     "icon": "signal",
+     "unit": "",
+     "good": 0,
+     "bad": 3,
+     "hud": true
+    },
+    {
+     "id": "land",
+     "objective": "@Landing",
+     "skill": "drone.fly",
+     "icon": "plane-arrival",
+     "unit": "m",
+     "good": 0,
+     "bad": 10,
+     "hud": false
+    },
+    {
+     "id": "react",
+     "objective": "@Reaction",
+     "skill": "drone.emergencies",
+     "icon": "stopwatch",
+     "unit": "ratio",
+     "good": 1,
+     "bad": 0,
+     "hud": false
+    }
+   ]
+  }
+ },
+ "entities": {
+  "d2e10000-0000-4000-8000-000000000001": {
+   "TkbIdentity": {
+    "TkbType": 8860
+   },
+   "EntityInfo": {
+    "Name": "Flight",
+    "ForceId": "Friend"
+   },
+   "RefKey": {
+    "Value": "Flight"
+   },
+   "Behavior": {
+    "Name": "WeightedMean",
+    "Params": "{\"common\": {\"title\": \"Flight\", \"subject\": \"^subject\", \"parent\": \"^parent\"}}",
+    "Origin": "Superior"
+   }
+  },
+  "d2e10000-0000-4000-8000-000000000002": {
+   "TkbIdentity": {
+    "TkbType": 8860
+   },
+   "EntityInfo": {
+    "Name": "Malfunction reaction",
+    "ForceId": "Friend"
+   },
+   "RefKey": {
+    "Value": "Reaction"
+   },
+   "Behavior": {
+    "Name": "MalfunctionReaction",
+    "Params": "{\"common\": {\"title\": \"Malfunction reaction\", \"subject\": \"^subject\", \"parent\": \"d2e10000-0000-4000-8000-000000000001\"}}",
+    "Origin": "Superior"
+   }
+  },
+  "d2e10000-0000-4000-8000-000000000003": {
+   "TkbIdentity": {
+    "TkbType": 8860
+   },
+   "EntityInfo": {
+    "Name": "Link losses",
+    "ForceId": "Friend"
+   },
+   "RefKey": {
+    "Value": "LinkLosses"
+   },
+   "Behavior": {
+    "Name": "LinkLosses",
+    "Params": "{\"common\": {\"title\": \"Link losses\", \"subject\": \"^subject\", \"parent\": \"d2e10000-0000-4000-8000-000000000001\", \"scored\": false}}",
+    "Origin": "Superior"
+   }
+  },
+  "d2e10000-0000-4000-8000-000000000004": {
+   "TkbIdentity": {
+    "TkbType": 8860
+   },
+   "EntityInfo": {
+    "Name": "Landing accuracy",
+    "ForceId": "Friend"
+   },
+   "RefKey": {
+    "Value": "Landing"
+   },
+   "Behavior": {
+    "Name": "LandingAccuracy",
+    "Params": "{\"common\": {\"title\": \"Landing accuracy\", \"subject\": \"^subject\", \"parent\": \"d2e10000-0000-4000-8000-000000000001\"}, \"pad\": {\"circle\": {\"center\": [0, 4, 0], \"radius\": 2}}, \"target\": 3}",
+    "Origin": "Superior"
+   }
+  },
+  "d2e10000-0000-4000-8000-000000000005": {
+   "TkbIdentity": {
+    "TkbType": 8860
+   },
+   "EntityInfo": {
+    "Name": "Battery margin",
+    "ForceId": "Friend"
+   },
+   "RefKey": {
+    "Value": "BatteryMargin"
+   },
+   "Behavior": {
+    "Name": "Sample",
+    "Params": "{\"common\": {\"title\": \"Battery margin\", \"subject\": \"^subject\", \"parent\": \"d2e10000-0000-4000-8000-000000000001\"}, \"input\": \"BatteryLeft\", \"aggregate\": \"Min\", \"target\": 0.2}",
+    "Origin": "Superior"
+   }
+  }
+ }
+}

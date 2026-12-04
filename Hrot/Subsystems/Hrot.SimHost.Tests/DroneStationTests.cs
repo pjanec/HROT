@@ -805,5 +805,28 @@ namespace Hrot.SimHost.Tests
             Assert.True(Fdp.Toolkit.Malfunctions.MalfunctionTkbTranslator.Judged(tkb.GetByType(TkbEntityTypes.Drone_Recon)!.GetDescriptor<MalfunctionsDto>()!));
             Assert.False(Fdp.Toolkit.Malfunctions.MalfunctionTkbTranslator.Judged(tkb.GetByType(TkbEntityTypes.Device_LaserRangefinder)!.GetDescriptor<MalfunctionsDto>()!));
         }
+
+        // ── ⭐ CE-2512 (docs/designs/training/DESIGN_Drone_Operator_Training.md §9 DR-8) — the man → drone path and the battery input ─────────────────────
+
+        /// <summary>⭐ CE-2512 ① — <c>OperatedDrones.Of</c>, the ONE man → drone path: a drone subject is itself; a man reaches the drone his station operates; a man operating nothing reaches
+        /// none. And <c>BatteryLeft</c> reads its charge — NaN (does not apply) once the drone has had a <c>drone.fast-drain</c>. 🔴 Red-proof (compiles): the drain check removed ⇒ a number ⇒ red.</summary>
+        [Fact]
+        public void CE2512_TheManReachesHisDrone_AndBatteryLeftIsNaAfterAFastDrain()
+        {
+            Fdp.Toolkit.Utility.StandardInputs.RegisterAll();
+            using var r = new Rig(battery: 0.8f);
+            r.Launch_();
+            var man = r.W.CreateEntity();
+            Assert.True(OperatedDrones.Of(r.W, man).IsNull);   // operates nothing
+            r.W.AddComponent(man, new Fdp.Toolkit.Behavior.Possession.PossessedBy { StationNodeId = (Fdp.Core.StationId)3, Mode = Fdp.Toolkit.Behavior.Possession.PossessionMode.Fps, Epoch = 1 });
+            r.W.AddComponent(r.Station, new Fdp.Toolkit.Behavior.Possession.PossessedBy { StationNodeId = (Fdp.Core.StationId)3, Mode = Fdp.Toolkit.Behavior.Possession.PossessionMode.Operated, Epoch = 1 });
+            Assert.Equal(r.Drone, OperatedDrones.Of(r.W, man));
+            Assert.Equal(r.Drone, OperatedDrones.Of(r.W, r.Drone));
+            Assert.True(Fdp.Toolkit.Utility.UtilityInputReaderStore.TryRead(r.W, "BatteryLeft", man, Entity.Null, out float left));
+            Assert.InRange(left, 0.7f, 0.8f);
+            r.Fault("drone.fast-drain", 4f);
+            Assert.True(Fdp.Toolkit.Utility.UtilityInputReaderStore.TryRead(r.W, "BatteryLeft", man, Entity.Null, out float na));
+            Assert.True(float.IsNaN(na), $"after a fast drain the margin does not apply, read {na}");
+        }
     }
 }

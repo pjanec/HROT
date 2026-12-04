@@ -74,6 +74,10 @@ namespace Fdp.Toolkit.Behavior
             //   CREATION) and reaches the drone through his station device's ControlledEntities (written at creation / by the loader, never in the phase)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Malfunctions.MalfunctionReactions>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Devices.ControlledEntities>();
+            // ⭐ CE-2512 (drone DR-8) — the drone measures (LinkLosses, LandingAccuracy) and the BatteryLeft input read the man's DRONE: its Airborne flag (FlightState — the muscle
+            //   writes it, PostSimulation / the wire, never in the brain phase) and its battery (DroneBatterySystem, serial, before the brains) — tick-start reads
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Motion.FlightState>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Motion.DroneBattery>();
             // devices SD-S4 (sec 3.13b D-94) - the weapon's controller (OperatorControlBehavior) reads its fire-control device's FireControl (written by the device tick, its own
             //   system - a tick-start read; the device holds it from CREATION, DeviceTkbTranslator) and the device reads its weapon's deploy state (WeaponDeploySystem writes it, serially)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Devices.FireControl>();

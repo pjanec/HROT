@@ -68,16 +68,8 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         {
             if (subject.IsNull || !w.IsAlive(subject) || !w.IsComponentTypeRegistered<MalfunctionReactions>()) return Entity.Null;
             if (w.HasComponent<MalfunctionReactions>(subject)) return subject;
-            if (OperatedDevices.StationOf(w, subject, null) is not { } station || !w.IsComponentTypeRegistered<ControlledEntities>()) return Entity.Null;
-            Span<Entity> devices = stackalloc Entity[8];
-            int n = OperatedDevices.Of(w, station, devices);
-            for (int i = 0; i < n; i++)
-            {
-                if (!w.HasComponent<ControlledEntities>(devices[i])) continue;
-                var d = w.GetComponentRO<ControlledEntities>(devices[i]).Resolve(w, 0);
-                if (!d.IsNull && w.IsAlive(d) && w.HasComponent<MalfunctionReactions>(d)) return d;
-            }
-            return Entity.Null;
+            var d = OperatedDrones.Of(w, subject);   // ⭐ CE-2512 — the ONE man → drone path
+            return !d.IsNull && w.HasComponent<MalfunctionReactions>(d) ? d : Entity.Null;
         }
 
         [Behavior(BehaviorNames.MalfunctionReaction, Params = typeof(MalfunctionReactionParamsJsonDto), Categories = BehaviorCategory.Objective)]
