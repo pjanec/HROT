@@ -826,5 +826,28 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(ObjectiveState.Achieved, w.S(member).State);
             Assert.Equal(ObjectiveState.Active, w.S(eval).State);
         }
+
+        /// <summary>
+        /// CE-4795 (§45) — the SCENARIO path (<c>members: "trainees"</c>) holds open as the site course does: the first trainee's member root finishing does not settle the
+        /// evaluation, so a trainee who checks in LATER still gets his own instance. 🔴 Red-proof: <c>holdOpen</c> only for <c>site</c> (as before) ⇒ the evaluation settles
+        /// Achieved on the first member and the late trainee is never served ⇒ red.
+        /// </summary>
+        [Fact]
+        public void Trainees_StaysOpen_AndServesALateTrainee_AfterTheFirstMemberIsFinal()
+        {
+            var w = EvalWorld(Lib("Default"));
+            var first = TraineeMan(w, new Vector3(1, 1, 0), "a");
+            var eval = TraineesEvaluation(w);
+            w.Run(4);
+            Assert.Single(w.Created);
+            var member = w.Objective("ReachArea", $"{{\"common\":{{\"title\":\"S\",\"subject\":{w.Net(first)},\"parent\":{w.Net(eval)}}},\"area\":{{\"circle\":{{\"center\":[0,0,0],\"radius\":15}}}}}}");
+            w.Run(6);
+            Assert.Equal(ObjectiveState.Achieved, w.S(member).State);
+            Assert.Equal(ObjectiveState.Active, w.S(eval).State);
+            var late = TraineeMan(w, new Vector3(2, 2, 0), "b");
+            w.Run(4);
+            Assert.Equal(2, w.Created.Count);
+            Assert.Equal(GuidOf(w, late).ToString("D"), ArgsOf(w.Created[1])["subject"]!.GetValue<string>());
+        }
     }
 }
