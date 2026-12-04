@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "berlin",
-    "description": "What: Drone training DT-1 (DESIGN_Scenario_Macros §17.2). Four fault triggers on the laser rangefinder, one per generic device malfunction, form a Pick group 'faults' with count 2; each fires at a time drawn between 2 and 5 s. The run is LIVE, so it draws a variant. Judge: (1) exactly TWO malfunctions start — the variant kept two of the four triggers; (2) each starts between 2 and 5 s. Fail: four (the group was not drawn), none, or one outside its range. Check: scripts/scenario-regression.sh dt-variant-pick"
+    "description": "What: Drone training DT-1 (DESIGN_Scenario_Macros §17.2). Four fault triggers on the laser rangefinder, one per generic device malfunction, form a Pick group 'faults' with count 2; each fires at a time drawn between 2 and 5 s. The run is LIVE at run variant 7 (its checks name it — a verify run is otherwise as authored). Judge: (1) exactly TWO malfunctions start — the variant kept two of the four triggers; (2) each starts between 2 and 5 s. Fail: four (the group was not drawn), none, or one outside its range. Check: scripts/scenario-regression.sh dt-variant-pick"
   },
   "entities": {
     "3a1f0008-0000-4000-8000-000000000001": {

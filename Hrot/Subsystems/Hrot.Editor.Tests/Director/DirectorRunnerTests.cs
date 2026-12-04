@@ -124,7 +124,8 @@ public sealed class DirectorRunnerTests : IDisposable
         private string? _recordingFile;
         private readonly System.Text.Json.Nodes.JsonArray _recorded = new();
 
-        public void LoadLive(string scenario) { LoadScenario(scenario); _liveLoad = true; LiveLoads++; }
+        public int LiveVariant { get; private set; }
+        public void LoadLive(string scenario, int variant = 0) { LoadScenario(scenario); _liveLoad = true; LiveLoads++; LiveVariant = variant; }
         public bool IsOperatingLive { get; private set; }
         public void StopLive() { if (IsOperatingReplay) ReplayStops++; else if (_branched) BranchStops++; else LiveStops++; _stopFrames = 2; }
         public int BranchStops;

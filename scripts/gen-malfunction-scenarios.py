@@ -292,11 +292,11 @@ ents.update(fault_triggers(8, rf))
 write("dt-variant-pick", scenario(
     "dt-variant-pick",
     "Drone training DT-1 (DESIGN_Scenario_Macros §17.2). Four fault triggers on the laser rangefinder, one per generic device malfunction, form a Pick group 'faults' "
-    "with count 2; each fires at a time drawn between 2 and 5 s. The run is LIVE, so it draws a variant.",
+    "with count 2; each fires at a time drawn between 2 and 5 s. The run is LIVE at run variant 7 (its checks name it — a verify run is otherwise as authored).",
     "(1) exactly TWO malfunctions start — the variant kept two of the four triggers; (2) each starts between 2 and 5 s. Fail: four (the group was not drawn), none, or "
     "one outside its range.",
     ents), {
-    "runFor": 8, "live": True,
+    "runFor": 8, "live": True, "variant": 7,
     "expect": [
         {"name": "two of the four started", "on": "field", "who": "Rangefinder", "path": "Malfunctions.Count", "op": "==", "value": 2, "atEnd": True},
         {"name": "none before its range", "never": {"on": "field", "who": "Rangefinder", "path": "Malfunctions.Count", "op": ">", "value": 0}, "before": 1.9},
@@ -329,11 +329,11 @@ ents[first] = one[first]
 write("dt-variant-only-faults", scenario(
     "dt-variant-only-faults",
     "Drone training DT-1 (DESIGN_Scenario_Macros §17.2; the round-4 review's blocker). The file's ONLY variant content is ONE fault trigger whose time is a range "
-    "(2–4 s) — no Presence, Positions, macro choice or Pick. The run is LIVE (it draws a variant).",
+    "(2–4 s) — no Presence, Positions, macro choice or Pick. The run is LIVE at run variant 7 (its checks name it).",
     "(1) the run starts and prepares the range — the trigger fires and its power loss starts between 2 and 4 s. Fail: the load refuses the file, or the trigger "
     "never fires (an unprepared {\"$between\"} left in its params).",
     ents), {
-    "runFor": 6, "live": True,
+    "runFor": 6, "live": True, "variant": 7,
     "expect": [
         row("the fault fires within its range", "State", "==", "Active", "device.power-loss", after=1.9, before=4.5),
         {"name": "not before the range", "never": {"on": "field", "who": "Rangefinder", "path": "Malfunctions.Count", "op": ">", "value": 0}, "before": 1.9},

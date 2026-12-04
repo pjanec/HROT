@@ -1849,9 +1849,9 @@ namespace Hrot.Editor
                     // ⭐ CE-4045 H1a (Scenario Regression §10-1, R-4085) — a LIVE run and its recording: loaded by the SAME load as
                     //   POST /scenario/load/live (the debug service, late-bound as the verify world is), stopped through the editor's master,
                     //   its file named by the ONE recorder, and played back in this process by the product's player
-                    loadLive: name => (_debugApiService ?? throw new InvalidOperationException(
+                    loadLive: (name, variant) => (_debugApiService ?? throw new InvalidOperationException(
                         "a live verify run loads through the debug service — set HROT_DEBUG_API_PORT (--verify sets one)")).LoadScenarioLive(name, startPaused: true, forceRecording: true,
-                            scenarioArgsJson: "{\"" + ScenarioVariants.ArgName + "\":0}"),   // ⭐ CE-4090 D14 — a verify run always records · ⭐ AQ108 D24 — and judges the scenario AS AUTHORED (variant 0), never the live default's random draw
+                            scenarioArgsJson: "{\"" + ScenarioVariants.ArgName + "\":" + variant.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}"),   // ⭐ CE-2511 — a checks' "variant" (else 0)   // ⭐ CE-4090 D14 — a verify run always records · ⭐ AQ108 D24 — and judges the scenario AS AUTHORED (variant 0), never the live default's random draw
                     master: new Hrot.Presentation.DebugApi.OrchestrationBusMasterControl(() => _orchestrationBus),   // ⭐ H5 — stop and review
                     state: () => _editorApp?.CurrentClusterState ?? Fdp.Toolkit.Orchestration.ClusterState.Idle,
                     recordingPath: () => _clusterHandlers!.RecordReplayController?.ActiveRecordingModule?.FilePath,

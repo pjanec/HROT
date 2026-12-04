@@ -37,7 +37,7 @@ public sealed class TheDirectorsStopIsTheOneIdleIntentTests
         var host = new EditorDirectorHost(
             world: () => null, load: _ => { }, operatingEdit: () => false, inPreview: () => false, enterPreview: _ => { }, exitPreview: () => { },
             paused: () => true, pause: () => { }, stepBy: _ => { }, behaviourName: _ => null, takes: null!, slotRunInFlight: () => false,
-            writeCheckpoint: (_, _) => { }, restoreCheckpoint: _ => 0d, loadLive: _ => { }, master: master, state: () => ClusterState.OperatingLive,
+            writeCheckpoint: (_, _) => { }, restoreCheckpoint: _ => 0d, loadLive: (_, _) => { }, master: master, state: () => ClusterState.OperatingLive,
             recordingPath: () => null, openRecording: _ => throw new NotSupportedException());
 
         host.StopLive();
@@ -52,7 +52,7 @@ public sealed class TheDirectorsStopIsTheOneIdleIntentTests
     private static EditorDirectorHost Host(Func<string?> loaded) => new(
         world: () => null, load: _ => { }, operatingEdit: () => true, inPreview: () => false, enterPreview: _ => { }, exitPreview: () => { },
         paused: () => true, pause: () => { }, stepBy: _ => { }, behaviourName: _ => null, takes: null!, slotRunInFlight: () => false,
-        writeCheckpoint: (_, _) => { }, restoreCheckpoint: _ => 0d, loadLive: _ => { }, master: new Master(), state: () => ClusterState.OperatingEdit,
+        writeCheckpoint: (_, _) => { }, restoreCheckpoint: _ => 0d, loadLive: (_, _) => { }, master: new Master(), state: () => ClusterState.OperatingEdit,
         recordingPath: () => null, openRecording: _ => throw new NotSupportedException(), loadedScenario: loaded);
 
     private static Hrot.UI.Common.RunMode.DoorQuestion Q(Hrot.UI.Common.RunMode.DoorQuestionKind kind, Action? discard = null) =>
@@ -119,7 +119,7 @@ public sealed class TheDirectorsStopIsTheOneIdleIntentTests
         var host = new EditorDirectorHost(
             world: () => null, load: _ => { }, operatingEdit: () => false, inPreview: () => false, enterPreview: _ => { }, exitPreview: () => { },
             paused: () => true, pause: () => { }, stepBy: _ => { }, behaviourName: _ => null, takes: null!, slotRunInFlight: () => false,
-            writeCheckpoint: (_, _) => { }, restoreCheckpoint: _ => 0d, loadLive: _ => { }, master: new Master(), state: () => state,
+            writeCheckpoint: (_, _) => { }, restoreCheckpoint: _ => 0d, loadLive: (_, _) => { }, master: new Master(), state: () => state,
             recordingPath: () => null, openRecording: _ => throw new NotSupportedException(),
             door: () => door, gate: () => gate, replayExercise: () => replayed);
         Hrot.Presentation.DebugApi.IRecordingOpener opener = host;
