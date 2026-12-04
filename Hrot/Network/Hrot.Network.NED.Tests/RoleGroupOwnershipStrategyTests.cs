@@ -65,7 +65,8 @@ public sealed class RoleGroupOwnershipStrategyTests
         D(EDescriptorType.dtRemoteControl),     // ⭐ CE-2502 (256) — a ground station's command (its brain)
         D(EDescriptorType.dtDroneLink),         // ⭐ CE-2502 (257) — a drone's link + telemetry
         D(EDescriptorType.dtDroneBattery),      // ⭐ CE-2502 (258) — a drone's battery
-        D(EDescriptorType.dtMalfunctions) };    // ⭐ CE-2505 (260) — an entity's malfunction registry        // ⭐ CE-10000 (AC-10) — the arena (its creator's brain)
+        D(EDescriptorType.dtMalfunctions),      // ⭐ CE-2505 (260)
+        D(EDescriptorType.dtAirframeCondition) };   // ⭐ CE-2509 (261) — an aircraft's physical condition. CE-2505 (260) — an entity's malfunction registry        // ⭐ CE-10000 (AC-10) — the arena (its creator's brain)
     private static readonly long[] Muscle     = { D(EDescriptorType.dtWorldPos), D(EDescriptorType.dtNavigationStatus),
         D(EDescriptorType.dtStanceStatus),    // ⭐ CE-2121 — the body's stance report
         D(EDescriptorType.dtTurretPose),      // ⭐ CE-1049 WL-1b — the turret pose, Muscle-owned

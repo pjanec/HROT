@@ -106,7 +106,9 @@ namespace Hrot.AI.Behaviors.Brains
                 // the radio is where the station is (its SimTransform — placed at its carrier's station each frame; its look offset is centimetres)
                 if (rc.Mode != RemoteMode.Off && world.HasComponent<SimTransform>(station)) stationAt = world.GetComponentRO<SimTransform>(station).Position;
             }
-            var link = RemoteLinks.Of(world, self, at, stationAt, st.RangeM);
+            // ⭐ CE-2509 (drone §10.2, MF-3) — its own malfunctions, read once: the link and GPS kinds act in THIS tick, the motor and gust kinds become its airframe condition
+            var faults = Fdp.Toolkit.Malfunctions.DroneMalfunctions.Of(world, self, at);
+            var link = RemoteLinks.Of(world, self, at, stationAt, st.RangeM, faults.LinkFault);
             bool lost = link.Lost != 0;
             // ② the phase — ⚠ "is it on the ground" asks the world query (not free): only where a decision needs it, never in a steady flying tick (R-2084)
             if (DroneBatteries.Empty(world, self) && !(st.Phase == PilotPhase.Grounded && FlightGround.OnTheGround(world, self))) st.Phase = PilotPhase.BatteryDown;
@@ -127,14 +129,20 @@ namespace Hrot.AI.Behaviors.Brains
                     else if (fresh) st.Phase = PhaseFor(rc.Mode, ref st, at, heading, FlightGround.OnTheGround(world, self), st.Phase);   // a new command (ends a failsafe return)
                     st.LastSeq = rc.Seq;
                 }
-                Advance(ref st, world, self, at, gt.TotalTime);
+                Advance(ref st, world, self, at, gt.TotalTime, faults.GpsLost);
             }
 
             // ③ the drive (its own) and the link (its own)
-            var drive = DriveFor(ref st, world, self, at, heading, in rc, gt.DeltaTime);
+            if (faults.Airframe.YawDriftDegS != 0f) st.Heading = heading;   // ⭐ CE-2509 — a failed motor: no heading hold, it turns with the drift (the yaw stick still steers)
+            var drive = DriveFor(ref st, world, self, at, heading, in rc, gt.DeltaTime, faults.GpsLost);
+            if (faults.GpsLost) drive.Flags |= ManualDrive.FlagAtti;   // ⭐ CE-2509 — no position: every phase flies ATTI (the wind carries it)
             WriteDrive(world, self, in drive);
+            Fdp.Toolkit.Malfunctions.DroneMalfunctions.WriteAirframe(world, self, in faults.Airframe);
             link.Phase = st.Phase;
             link.AckSeq = st.LastSeq;
+            if (faults.GpsLost) link.GpsSats = 0;
+            link.Alerts = faults.Alerts;
+            link.WindMps = faults.WindMps;
             RemoteLinks.Write(world, self, in link);
             return NodeStatus.Running;
         }
@@ -166,21 +174,28 @@ namespace Hrot.AI.Behaviors.Brains
                     st.Home = at; st.Heading = heading;
                     return PilotPhase.TakeOff;
                 case RemoteMode.Land: return onGround ? PilotPhase.Grounded : PilotPhase.Land;
-                case RemoteMode.ReturnHome: return onGround ? PilotPhase.Grounded : PilotPhase.ReturnHome;
+                case RemoteMode.ReturnHome: return onGround ? PilotPhase.Grounded : PilotPhase.ReturnHome;   // ⭐ CE-2509 — refused without GPS in Advance (the one place)
                 default: return onGround ? PilotPhase.Grounded : (otherwise is PilotPhase.FailsafeReturn or PilotPhase.FailsafeLand ? otherwise : PilotPhase.Manual);
             }
         }
 
         /// <summary>The phase's own progress: the take-off reaches its height, the hover's time ends, the return arrives, the landing touches down.</summary>
-        private static void Advance(ref RemotePilotState st, EntityRepository world, Entity self, Vector3 at, double now)
+        /// <param name="gpsLost">⭐ CE-2509 — no position: the failsafe LANDS WHERE IT IS (its return refused), and an RTH is REFUSED — a return (asked now or already
+        /// flying) becomes the sticks' phase in the same tick, so it never flies a return home (the sticks still fly it — <see cref="DriveFor"/>).</param>
+        private static void Advance(ref RemotePilotState st, EntityRepository world, Entity self, Vector3 at, double now, bool gpsLost = false)
         {
+            if (gpsLost)
+            {
+                if (st.Phase == PilotPhase.FailsafeReturn) st.Phase = PilotPhase.FailsafeLand;
+                else if (st.Phase == PilotPhase.ReturnHome) st.Phase = PilotPhase.Manual;
+            }
             switch (st.Phase)
             {
                 case PilotPhase.TakeOff:
                     if (at.Z - st.Home.Z >= HoverHeightM) st.Phase = PilotPhase.Manual;   // above its launch point (no world query)
                     break;
                 case PilotPhase.FailsafeHover:
-                    if (now >= st.FailsafeUntil) st.Phase = PilotPhase.FailsafeReturn;
+                    if (now >= st.FailsafeUntil) st.Phase = gpsLost ? PilotPhase.FailsafeLand : PilotPhase.FailsafeReturn;
                     break;
                 case PilotPhase.ReturnHome: case PilotPhase.FailsafeReturn:
                     if (new Vector2(st.Home.X - at.X, st.Home.Y - at.Y).Length() < ArriveM && HorizontalSpeed(world, self) < 1f)
@@ -192,14 +207,15 @@ namespace Hrot.AI.Behaviors.Brains
             }
         }
 
-        private static ManualDrive DriveFor(ref RemotePilotState st, EntityRepository world, Entity self, Vector3 at, float heading, in RemoteControl rc, float dt)
+        private static ManualDrive DriveFor(ref RemotePilotState st, EntityRepository world, Entity self, Vector3 at, float heading, in RemoteControl rc, float dt, bool gpsLost = false)
         {
             switch (st.Phase)
             {
                 case PilotPhase.TakeOff:
                     return ManualFlight.FromAxes(0f, 0f, st.Heading, 1f, seq: st.LastSeq);
                 case PilotPhase.Manual:
-                    if (rc.Mode != RemoteMode.Fly) return ManualFlight.FromAxes(0f, 0f, st.Heading, 0f, seq: st.LastSeq);   // not flown: it holds its hover
+                    // ⭐ CE-2509 — an RTH refused for want of GPS leaves the sticks flying it
+                    if (rc.Mode != RemoteMode.Fly && !(gpsLost && rc.Mode == RemoteMode.ReturnHome)) return ManualFlight.FromAxes(0f, 0f, st.Heading, 0f, seq: st.LastSeq);   // not flown: it holds its hover
                     float yaw = st.Heading;
                     if (MathF.Abs(rc.Yaw) > YawCentred) { yaw = ManualFlight.Heading(heading, rc.Yaw); st.Heading = heading; }
                     // ⭐ CE-2508 (drone §9.2 DR-0) — the station's flight mode switch rides the drive: ATTI ⇒ the sticks ask a tilt, nothing holds it.

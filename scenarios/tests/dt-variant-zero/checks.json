@@ -6,7 +6,7 @@
   },
   "expect": [
     {
-      "name": "none before 2 s",
+      "name": "none well before 2 s",
       "never": {
         "on": "field",
         "who": "Rangefinder",
@@ -14,7 +14,7 @@
         "op": ">",
         "value": 0
       },
-      "before": 1.9
+      "before": 1.5
     },
     {
       "name": "all four at the lower bound",

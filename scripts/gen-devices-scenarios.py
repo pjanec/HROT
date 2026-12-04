@@ -2194,4 +2194,114 @@ write("dt-atti-wind", windy(scenario(
     ],
 }), "DT-0a", root=DRONE_TRAINING, doc=DRONE_DOC)
 
+# ── ⭐ CE-2509 (docs/designs/training/DESIGN_Drone_Operator_Training.md §10.2, §13.8 MF-3) — the drone's own malfunctions: dt-mf-link-loss / -gps-loss / -drain /
+#   -motor / -gust. The dv-drone-fly start (anchored on the station's state); once it hovers a trigger starts ONE drone malfunction on the recon drone (the instructor's
+#   path: a request, its own step decides). Each scenario judges that the kind acts in ITS writer and the station learns it only through the link's telemetry (the OSD).
+MF_DOC = "docs/designs/training/DESIGN_Drone_Operator_Training.md §13.8 MF-3"
+
+
+def fault(name, at, kind, **kw):
+    return {"name": name, "at": at, "malfunction": {"who": "Drone", "op": "start", "kind": kind, **kw}}
+
+
+write("dt-mf-link-loss", scenario(
+    "dt-mf-link-loss",
+    "Drone malfunctions MF-3 (CE-2509, DESIGN_Drone_Operator_Training §10.2). A scripted trainee flies the recon drone up to its hover from the ground station "
+    "(POWER, ARM, TAKEOFF) and flies it 60 m north; then the drone's RADIO fails (drone.link-loss, 12 s) - in range, not jammed. The built failsafe runs: it "
+    "hovers 5 s, then flies home. Once the link is back the trainee sends a NEW command (LAND) and it comes down.",
+    "(1) the link is lost while the fault lasts (DroneLink.Lost 1) though the drone is in range; (2) the drone enters its failsafe (DroneLink.Phase "
+    "FailsafeHover) and then returns (FailsafeReturn); (3) the station shows LINK LOST with the reason NO SIGNAL - nothing marks the fault as injected; "
+    "(4) after the link is back LAND brings it down (FlightState.Airborne 0). Fail: the link holds, the failsafe never runs, or the OSD says something else.",
+    drone_station_world(40)), drone_checks({
+    "runFor": 45, "golden": {"every": 15},
+    "do": START + [
+        {"name": "away", "at": "is hovering+0.5", "control": {"axis": {"3": 0.5}, "for": 4}},   # 60 m north: the failsafe's return has somewhere to fly
+        fault("linkloss", "away+5", "drone.link-loss", **{"for": 12}), press("land", "linkloss+15", "LAND")],
+    "expect": [
+        drone_field("the link is lost (in range: the radio failed)", "DroneLink.Lost", "==", 1, after="linkloss+0.5", before="linkloss+11"),
+        drone_field("the failsafe hovers", "DroneLink.Phase", "==", "FailsafeHover", after="linkloss", before="linkloss+5"),
+        drone_field("then it returns home", "DroneLink.Phase", "==", "FailsafeReturn", after="linkloss+5", before="linkloss+12"),
+        osd("the OSD: LINK LOST", "contains", "LINK LOST", after="linkloss+0.5", before="linkloss+11"),
+        osd("the reason: NO SIGNAL (never 'fault')", "contains", "NO SIGNAL", after="linkloss+0.5", before="linkloss+11"),
+        {"name": "the airframe is untouched (no condition reaches the muscle)", "never": {"on": "field", "who": "Drone", "path": "AirframeCondition.ThrustFactor", "op": "<", "value": 1}},
+        drone_field("LAND after the link is back brings it down", "FlightState.Airborne", "==", 0, after="land+3"),
+    ],
+}), "MF-3", root=DRONE_TRAINING, doc=MF_DOC)
+
+write("dt-mf-gps-loss", windy(scenario(
+    "dt-mf-gps-loss",
+    "Drone malfunctions MF-3 (CE-2509, DESIGN_Drone_Operator_Training §10.2). The dt-pos-wind run (a steady 6 m/s wind from the WEST); a second after it hovers "
+    "the drone loses GPS (drone.gps-loss, 40 s). With no position it flies ATTI and the wind carries it; the trainee presses RTH (refused - no GPS, no way "
+    "home), then LAND, and it comes down where it is.",
+    "(1) the telemetry says no satellites (DroneLink.GpsSats 0) and the drone is told ATTI (ManualDrive.Flags 1); (2) the OSD shows NO GPS and the banner GPS "
+    "LOST - ATTI MODE; (3) it drifts more than 5 m from its point; (4) RTH is refused: it never flies ReturnHome; (5) LAND brings it down (Airborne 0). Fail: it "
+    "holds its point like POS, flies home without GPS, or the OSD misses the warning.",
+    drone_station_world(41))), drone_checks({
+    "runFor": 45, "golden": {"every": 15},
+    "do": START + [fault("gpsloss", "is hovering+1", "drone.gps-loss", **{"for": 40}), press("rth", "gpsloss+3", "RTH"), press("land", "gpsloss+10", "LAND")],
+    "expect": [
+        drone_field("no satellites", "DroneLink.GpsSats", "==", 0, after="gpsloss+0.5"),
+        drone_field("the drone is told ATTI", "ManualDrive.Flags", "==", 1, after="gpsloss+0.5", before="land"),
+        osd("the OSD: NO GPS", "contains", "NO GPS", after="gpsloss+0.5", before="land"),
+        osd("the banner: GPS LOST — ATTI MODE", "contains", "GPS LOST — ATTI MODE", after="gpsloss+0.5", before="land"),
+        {"name": "ATTI: the wind carries it off its point", "on": "far", "who": "Drone", "point": HOVER, "m": 5, "after": "gpsloss", "before": "land"},
+        {"name": "RTH refused: it never flies home without GPS", "never": {"on": "field", "who": "Drone", "path": "DroneLink.Phase", "op": "==", "value": "ReturnHome"},
+         "after": "gpsloss"},
+        drone_field("LAND brings it down where it is", "FlightState.Airborne", "==", 0, after="land+3"),
+    ],
+}), "MF-3", root=DRONE_TRAINING, doc=MF_DOC)
+
+write("dt-mf-drain", scenario(
+    "dt-mf-drain",
+    "Drone malfunctions MF-3 (CE-2509, DESIGN_Drone_Operator_Training §10.2). The recon drone (a 30 min battery) hovers; a second later its battery starts "
+    "draining 30 times faster (drone.fast-drain, severity 30, 2 min) - the battery's one writer drains it; nothing else changes. The trainee never reacts.",
+    "(1) the battery falls below half within 40 s of the fault (DroneBattery.Remaining01 < 0.5) - a healthy one would lose ~2 %; (2) the OSD shows BATTERY LOW "
+    "once it is at 15 %; (3) empty, it comes down where it is (the built rule; Airborne 0). Fail: the battery drains at its normal rate.",
+    drone_station_world(42)), drone_checks({
+    "runFor": 75, "golden": {"every": 15},
+    "do": START + [fault("drain", "is hovering+1", "drone.fast-drain", severity=30, **{"for": 120})],
+    "expect": [
+        drone_field("the battery falls below half within 40 s", "DroneBattery.Remaining01", "<", 0.5, after="drain", before="drain+40"),
+        osd("the OSD warns BATTERY LOW", "contains", "BATTERY LOW", after="drain+45", before="drain+60"),
+        {"name": "the airframe is untouched", "never": {"on": "field", "who": "Drone", "path": "AirframeCondition.ThrustFactor", "op": "<", "value": 1}},
+        drone_field("empty: down where it is", "FlightState.Airborne", "==", 0, after="drain+68"),
+    ],
+}), "MF-3", root=DRONE_TRAINING, doc=MF_DOC)
+
+write("dt-mf-motor", scenario(
+    "dt-mf-motor",
+    "Drone malfunctions MF-3 (CE-2509, DESIGN_Drone_Operator_Training §10.2, §13.10). The recon drone hovers; a second later a MOTOR fails (drone.motor-failure, "
+    "severity 0.5: half its thrust). Its brain hands the muscle a PHYSICAL condition (AirframeCondition: thrust 0.5, a yaw drift) - the muscle never learns "
+    "why; with the sticks centred it sinks and yaws, and comes down.",
+    "(1) the airframe condition carries the lost thrust (AirframeCondition.ThrustFactor 0.5); (2) the OSD shows MOTOR FAILURE - LAND NOW; (3) it is on the "
+    "ground within 40 s of the failure (FlightState.Airborne 0). Fail: it keeps its hover, or the warning never shows.",
+    drone_station_world(43)), drone_checks({
+    "runFor": 45, "golden": {"every": 15},
+    "do": START + [fault("motor", "is hovering+1", "drone.motor-failure", severity=0.5)],
+    "expect": [
+        drone_field("half its thrust: the airframe condition", "AirframeCondition.ThrustFactor", "==", 0.5, after="motor+0.5"),
+        osd("the OSD: MOTOR FAILURE", "contains", "MOTOR FAILURE", after="motor+0.5", before="motor+5"),
+        drone_field("it sinks below its hover", "SimTransform.Position.2", "<", 10, after="motor", before="motor+10"),
+        drone_field("down within 40 s", "FlightState.Airborne", "==", 0, after="motor", before="motor+40"),
+    ],
+}), "MF-3", root=DRONE_TRAINING, doc=MF_DOC)
+
+write("dt-mf-gust", scenario(
+    "dt-mf-gust",
+    "Drone malfunctions MF-3 (CE-2509, DESIGN_Drone_Operator_Training §10.2). The recon drone hovers in POS in calm air; a second later a 10 m/s GUST blows "
+    "(drone.wind-gust, severity 10, 6 s) - from the west, as there is no wind to blow along. The POS hold cannot cancel all of it: it is pushed east, "
+    "and when the gust ends it stays where it was pushed (flying back is the trainee's reaction - MF-4).",
+    "(1) the airframe condition carries the gust (AirframeCondition.GustMps.0 10); (2) the OSD warns WIND 10 m/s; (3) it is pushed more than 3 m off its point "
+    "during the gust, (4) at its height. Fail: it holds its point, or the warning never shows.",
+    drone_station_world(44)), drone_checks({
+    "runFor": 35, "golden": {"every": 15},
+    "do": START + [fault("gust", "is hovering+1", "drone.wind-gust", severity=10, **{"for": 6})],
+    "expect": [
+        drone_field("the gust in the airframe condition", "AirframeCondition.GustMps.0", "==", 10, after="gust+0.5", before="gust+5"),
+        osd("the OSD warns WIND 10 m/s", "contains", "WIND 10 m/s", after="gust+0.5", before="gust+5"),
+        {"name": "pushed more than 3 m off its point during the gust", "on": "far", "who": "Drone", "point": HOVER, "m": 3, "after": "gust", "before": "gust+7"},
+        drone_field("it keeps its height", "SimTransform.Position.2", ">", 8, after="gust", before="gust+7"),
+    ],
+}), "MF-3", root=DRONE_TRAINING, doc=MF_DOC)
+
 print("wrote", sorted(os.listdir(ROOT)))

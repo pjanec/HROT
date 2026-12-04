@@ -2215,6 +2215,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithFaction(type, 2)
                 .WithBehavior(type)
                 .WithRemoteLink(type, new Fdp.Toolkit.Tkb.Domain.RemoteLinkDto { RangeM = 3000f, FailsafeSeconds = 5f })   // ⭐ SD-S2c (D-106) — flyable from a ground station
+                .WithMalfunctions(type, DroneMalfunctionKinds())   // ⭐ CE-2509 (drone §10.2, MF-3) — a drone flown from a ground station has the five drone kinds
                 .WithDisType(type, new DISEntityType { Kind = 1, Domain = 2, Category = 50 });   // air, 50 = unmanned (generic country)
         }
 
@@ -2223,6 +2224,22 @@ namespace Hrot.Map.Definitions.Tkb
         /// (it does not burst on impact), a 30-minute battery and a camera that sees 1 500 m. It orbits an area (<c>DroneRecon</c>); as a member of
         /// its drone team's squad its sightings merge into the squad's pool, which the staff SPOTs up (the observer chain, unchanged).
         /// </summary>
+        /// <summary>⭐ CE-2509 (docs/designs/training/DESIGN_Drone_Operator_Training.md §10.2, MF-3) — the malfunctions a drone flown from a ground station HAS
+        /// (<c>DroneMalfunctions</c> implements them). Severity: fast drain × 2 … 40; motor failure 0.3 … 0.6 of its thrust lost; wind gust 5 … 15 m/s. A motor failure
+        /// lasts until something ends it; the others last what the scenario asks (link / GPS / drain up to 10 min, a gust up to 30 s). Judged by the trainee's
+        /// REACTION (MF-4, CE-2510), so no Expected exit.</summary>
+        private static Fdp.Toolkit.Tkb.Domain.MalfunctionsDto DroneMalfunctionKinds() => new()
+        {
+            Kinds =
+            {
+                new() { Kind = "drone.link-loss", DurationMin = 1f, DurationMax = 600f, Label = "Link loss" },
+                new() { Kind = "drone.gps-loss", DurationMin = 1f, DurationMax = 600f, Label = "GPS loss" },
+                new() { Kind = "drone.fast-drain", SeverityMin = 2f, SeverityMax = 40f, DurationMin = 1f, DurationMax = 600f, Label = "Fast battery drain" },
+                new() { Kind = "drone.motor-failure", SeverityMin = 0.3f, SeverityMax = 0.6f, Label = "Motor failure" },
+                new() { Kind = "drone.wind-gust", SeverityMin = 5f, SeverityMax = 15f, DurationMin = 1f, DurationMax = 30f, Label = "Wind gust" },
+            },
+        };
+
         private static void DefineReconDrone(NedTkbBuilder builder)
         {
             const long type = TkbEntityTypes.Drone_Recon;
@@ -2243,6 +2260,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithFaction(type, 1)
                 .WithBehavior(type)
                 .WithRemoteLink(type, new Fdp.Toolkit.Tkb.Domain.RemoteLinkDto { RangeM = 5000f, FailsafeSeconds = 5f })   // ⭐ SD-S2c (D-106) — flyable from a ground station
+                .WithMalfunctions(type, DroneMalfunctionKinds())   // ⭐ CE-2509 (drone §10.2, MF-3) — a drone flown from a ground station has the five drone kinds
                 .WithDisType(type, new DISEntityType { Kind = 1, Domain = 2, Category = 50, Subcategory = 2 });   // unmanned, 2 = recon (HROT-local)
         }
 
@@ -2289,6 +2307,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithFaction(type, 2)
                 .WithBehavior(type)
                 .WithRemoteLink(type, new Fdp.Toolkit.Tkb.Domain.RemoteLinkDto { RangeM = 3000f, FailsafeSeconds = 5f })   // ⭐ SD-S2c (D-106) — flyable from a ground station
+                .WithMalfunctions(type, DroneMalfunctionKinds())   // ⭐ CE-2509 (drone §10.2, MF-3) — a drone flown from a ground station has the five drone kinds
                 .WithDisType(type, new DISEntityType { Kind = 1, Domain = 2, Category = 50, Subcategory = 3 });   // unmanned, 3 = bomber (HROT-local)
         }
 

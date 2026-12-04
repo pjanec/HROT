@@ -91,6 +91,7 @@ namespace Hrot.Map.Common.Replication.Egress
         internal static EntityDroneLink Sample(int netId, in DroneLink c) => new()
         {
             EntityId = netId, Quality = c.Quality, Jammed = c.Jammed, Lost = c.Lost, Phase = (byte)c.Phase, AckSeq = c.AckSeq,
+            GpsSats = c.GpsSats, Alerts = (byte)c.Alerts, WindMps = c.WindMps,   // ⭐ CE-2509
         };
     }
 
@@ -102,6 +103,19 @@ namespace Hrot.Map.Common.Replication.Egress
             : base(writer, EDescriptorType.dtDroneBattery, GlobalComponentIds.DroneBattery, static k => new EntityDroneBattery { EntityId = (int)k }) { }
         protected override EntityDroneBattery ToSample(int netId, in DroneBattery c) => Sample(netId, in c);
         internal static EntityDroneBattery Sample(int netId, in DroneBattery c) => new() { EntityId = netId, Remaining01 = c.Remaining01 };
+    }
+
+    /// <summary>⭐ CE-2509 (drone §13.10, MF-3) — an aircraft's physical condition (dtAirframeCondition 261), its brain → the muscle.</summary>
+    public sealed class EntityAirframeConditionEgressTranslator : DroneStateEgressTranslator<EntityAirframeCondition, AirframeCondition>
+    {
+        public EntityAirframeConditionEgressTranslator(DdsParticipant? participant) : this(participant is not null ? new DdsWriterAdapter<EntityAirframeCondition>(participant) : null) { }
+        internal EntityAirframeConditionEgressTranslator(IDdsWriter<EntityAirframeCondition>? writer)
+            : base(writer, EDescriptorType.dtAirframeCondition, GlobalComponentIds.AirframeCondition, static k => new EntityAirframeCondition { EntityId = (int)k }) { }
+        protected override EntityAirframeCondition ToSample(int netId, in AirframeCondition c) => Sample(netId, in c);
+        internal static EntityAirframeCondition Sample(int netId, in AirframeCondition c) => new()
+        {
+            EntityId = netId, ThrustFactor = c.ThrustFactor, YawDriftDegS = c.YawDriftDegS, GustX = c.GustMps.X, GustY = c.GustMps.Y,
+        };
     }
 
     /// <summary>⭐ CE-2502 — a flyer's Airborne flag ONLY (dtFlightState 259) — the rest of <see cref="FlightState"/> stays the muscle's never-sent state.</summary>
@@ -201,6 +215,7 @@ namespace Hrot.Map.Common.Replication.Ingress
         internal static DroneLink Component(in EntityDroneLink s) => new()
         {
             Quality = s.Quality, Jammed = s.Jammed, Lost = s.Lost, Phase = (PilotPhase)s.Phase, AckSeq = s.AckSeq,
+            GpsSats = s.GpsSats, Alerts = (DroneAlerts)s.Alerts, WindMps = s.WindMps,   // ⭐ CE-2509
         };
     }
 
@@ -210,6 +225,18 @@ namespace Hrot.Map.Common.Replication.Ingress
         public EntityDroneBatteryIngressTranslator(DdsParticipant? participant, NetworkEntityMap entityMap) : base(participant, entityMap, EDescriptorType.dtDroneBattery) { }
         protected override int KeyOf(in EntityDroneBattery s) => s.EntityId;
         protected override DroneBattery FromSample(in EntityDroneBattery s, in DroneBattery current) => new() { Remaining01 = s.Remaining01 };
+    }
+
+    /// <summary>⭐ CE-2509 — an aircraft's physical condition, applied where its motion model (the muscle) reads it.</summary>
+    public sealed class EntityAirframeConditionIngressTranslator : DroneStateIngressTranslator<EntityAirframeCondition, AirframeCondition>
+    {
+        public EntityAirframeConditionIngressTranslator(DdsParticipant? participant, NetworkEntityMap entityMap) : base(participant, entityMap, EDescriptorType.dtAirframeCondition) { }
+        protected override int KeyOf(in EntityAirframeCondition s) => s.EntityId;
+        protected override AirframeCondition FromSample(in EntityAirframeCondition s, in AirframeCondition current) => Component(in s);
+        internal static AirframeCondition Component(in EntityAirframeCondition s) => new()
+        {
+            ThrustFactor = s.ThrustFactor, YawDriftDegS = s.YawDriftDegS, GustMps = new System.Numerics.Vector2(s.GustX, s.GustY),
+        };
     }
 
     /// <summary>⭐ CE-2502 — a flyer's Airborne flag onto this node's copy of <see cref="FlightState"/>; ⭐ the copy's other fields are KEPT (only the flag travels).</summary>

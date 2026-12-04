@@ -332,7 +332,8 @@ public class TheDescriptorMapIsWiredTests
                     D(Hrot.NED.Descriptors.EDescriptorType.dtRemoteControl),     // ⭐ CE-2502 (256) — a ground station's command
                     D(Hrot.NED.Descriptors.EDescriptorType.dtDroneLink),         // ⭐ CE-2502 (257) — a drone's link + telemetry
                     D(Hrot.NED.Descriptors.EDescriptorType.dtDroneBattery),      // ⭐ CE-2502 (258)
-                    D(Hrot.NED.Descriptors.EDescriptorType.dtMalfunctions) },    // ⭐ CE-2505 (260) — an entity's malfunction registry; ⭐ CE-2502 (258) — a drone's battery   // SD-S4b (248) - a fire-control device's state: its brain writes it, the muscle that flies the round reads it;  ⭐ CE-4693 (BL-S3) — a bridge engineer's span and order (247, sorted by ordinal)
+                    D(Hrot.NED.Descriptors.EDescriptorType.dtMalfunctions),      // ⭐ CE-2505 (260)
+                    D(Hrot.NED.Descriptors.EDescriptorType.dtAirframeCondition) },   // ⭐ CE-2509 (261) — an aircraft's physical condition (its brain decides, the muscle applies). CE-2505 (260) — an entity's malfunction registry; ⭐ CE-2502 (258) — a drone's battery   // SD-S4b (248) - a fire-control device's state: its brain writes it, the muscle that flies the round reads it;  ⭐ CE-4693 (BL-S3) — a bridge engineer's span and order (247, sorted by ordinal)
             map.DescriptorsOf(Fdp.Core.NodeRole.Brain).ToArray());
         Assert.Equal(
             new[] { D(Hrot.NED.Descriptors.EDescriptorType.dtWorldPos), D(Hrot.NED.Descriptors.EDescriptorType.dtNavigationStatus),

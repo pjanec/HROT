@@ -765,7 +765,11 @@ process (R-4310). Instructors use the **web app** (`HROT_TRAINING_HTTP_PORT`).
   drops presses (never queued), a video loss shows a black frame and NO VIDEO — on every device type. ▶ ✅ `mf-power-cycle` · ✅ `mf-device-video-loss` · ✅ `mf-input-fault`
 - **The instructor's Malfunctions tab** in Details: start a kind the type lists, end one, see each request's verdict; read-only in replay.
   ▶ ✅ `mf-instructor-start`
-- ⏳ the drone's own malfunctions and the reaction judge (MF-3 / MF-4).
+- **The drone's own malfunctions** (MF-3) — a radio failure (the failsafe runs; NO SIGNAL), a GPS loss (ATTI, no RTH, the wind carries it), a fast
+  battery drain, a motor failure (it sinks and yaws) and a wind gust (pushed off its point) — each acting where the real thing would, and the station
+  learning of it only from the drone's telemetry; on one node or with the brain and the motion on two. ▶ ✅ `dt-mf-link-loss` · ✅ `dt-mf-gps-loss` ·
+  ✅ `dt-mf-drain` · ✅ `dt-mf-motor` · ✅ `dt-mf-gust` (and each on the brain / muscle split)
+- ⏳ the reaction judge and its measure (MF-4).
 
 ## 13. Built but not shown, and not built yet
 

@@ -65,7 +65,13 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
         private static readonly HudText Armed = new("ARMED"), Disarmed = new("DISARMED"), AltLabel = new("ALT"), SpdLabel = new("SPD"), Cam = new("CAM"),
             LinkLostText = new("LINK LOST"), JammedText = new("JAMMED"), OutOfRange = new("OUT OF RANGE"), NoDrone = new("NO DRONE"),
             BatteryLowText = new("BATTERY LOW — RETURN HOME"), BatteryEmptyText = new("BATTERY EMPTY"), QueuedText = new("queued"),
-            ReturnHomeStep = new("return home"), LandStep = new("land"), FailsafeLanding = new("FAILSAFE: landing"), FailsafeHoverDone = new("FAILSAFE: hover");
+            ReturnHomeStep = new("return home"), LandStep = new("land"), FailsafeLanding = new("FAILSAFE: landing"), FailsafeHoverDone = new("FAILSAFE: hover"),
+            // ⭐ CE-2509 (drone §10.2, MD-6, mockup drone-training.svg D2) — the airframe's warnings and the GPS status
+            NoSignal = new("NO SIGNAL"), NoGps = new("NO GPS"), MotorText = new("MOTOR FAILURE — LAND NOW"), MotorLine = new("it sinks and yaws"),
+            GpsLostText = new("GPS LOST — ATTI MODE"), GpsLostLine = new("no position hold · it drifts"), WindLine = new("hold your position");
+
+        /// <summary>⭐ CE-2509 — the amber banner's fill (mockup D2 <c>#3A2A10</c>).</summary>
+        private static readonly Rgba32 AmberFill = new(58, 42, 16, 224);
 
         /// <summary>The chip's word for each <see cref="DroneStationMode"/> (the mockup: MANUAL while the sticks fly it, RTH while returning).</summary>
         private static readonly string[] ModeNames = { "OFF", "NO LINK", "STANDBY", "STANDBY", "TAKEOFF", "MANUAL", "HOVER", "LAND", "RTH", "LANDED", "FAILSAFE" };
@@ -116,6 +122,9 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
             public bool HasDrone, Lost, Jammed, HasBattery;
             public float Quality, Battery01, AltM, SpeedMps, HomeM, HeadingDeg;
             public PilotPhase Phase;
+            /// <summary>⭐ CE-2509 — the telemetry's GPS status and the airframe's warnings (<see cref="DroneLink"/>).</summary>
+            public byte GpsSats, WindMps;
+            public DroneAlerts Alerts;
             public double FailsafeLeft;
         }
 
@@ -129,6 +138,7 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
             t.HasDrone = true;
             var link = RemoteLinks.Read(w, drone);
             t.Lost = link.Lost != 0; t.Jammed = link.Jammed != 0; t.Quality = link.Quality; t.Phase = link.Phase;
+            t.GpsSats = link.GpsSats; t.Alerts = link.Alerts; t.WindMps = link.WindMps;   // ⭐ CE-2509
             t.HasBattery = w.IsComponentTypeRegistered<DroneBattery>() && w.HasComponent<DroneBattery>(drone);
             t.Battery01 = t.HasBattery ? w.GetComponentRO<DroneBattery>(drone).Remaining01 : 1f;
             if (w.HasComponent<SimTransform>(drone))
@@ -151,7 +161,7 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
         // ── the held readouts (the last values the link carried) and the number texts, kept until they change ─────────────────────────
         private Entity _heldFor = Entity.Null;
         private float _heldAlt, _heldSpd, _heldHome, _heldHdg;
-        private Cached _alt, _spd, _home, _hdg, _pct, _left;
+        private Cached _alt, _spd, _home, _hdg, _pct, _left, _gps, _wind;
 
         private struct Cached
         {
@@ -186,6 +196,7 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
             ModeChip(draw, st.Mode, ModeColour(st.Mode, in t), armed, showArmed: true);
             if (t.HasBattery) Battery(draw, t.Battery01, frame);
             LinkBars(draw, in t);
+            if (!t.Lost) Gps(draw, in t);   // ⭐ CE-2509 — the GPS status (the link's telemetry: unknown while it is lost)
             var readout = t.Lost ? Label : White;
             Readouts(draw, alt, spd, home, readout);
 
@@ -193,8 +204,55 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
 
             Gimbal(draw, st.CameraPitch * (180f / MathF.PI));
             Centre(draw);
-            if (t.HasBattery && Percent(t.Battery01) <= BatteryLowPct) Banner(draw, t.Battery01 <= 0f ? BatteryEmptyText : BatteryLowText);
+            Warning(draw, in t);
             Commands(draw, view, entity, in st);
+        }
+
+        /// <summary>⭐ CE-2509 (MD-6) — the ONE banner slot's warnings, by priority (LINK LOST has its own screen).</summary>
+        public enum BannerKind : byte { None = 0, Motor = 1, Gps = 2, Battery = 3, Wind = 4 }
+
+        /// <summary>⭐ CE-2509 (MD-6) — the banner the slot shows: MOTOR FAILURE &gt; GPS LOST — ATTI &gt; BATTERY LOW / EMPTY &gt; WIND (public for the rails).</summary>
+        public static BannerKind BannerOf(in Telemetry t)
+        {
+            if ((t.Alerts & DroneAlerts.Motor) != 0) return BannerKind.Motor;
+            if ((t.Alerts & DroneAlerts.Gps) != 0) return BannerKind.Gps;
+            if (t.HasBattery && Percent(t.Battery01) <= BatteryLowPct) return BannerKind.Battery;
+            if ((t.Alerts & DroneAlerts.Wind) != 0) return BannerKind.Wind;
+            return BannerKind.None;
+        }
+
+        private void Warning(IDebugDrawBuilder draw, in Telemetry t)
+        {
+            switch (BannerOf(in t))
+            {
+                case BannerKind.Motor: Banner(draw, in MotorText, in MotorLine, Bad, BannerFill); break;
+                case BannerKind.Gps: Banner(draw, in GpsLostText, in GpsLostLine, Warn, AmberFill); break;
+                case BannerKind.Battery: Banner(draw, t.Battery01 <= 0f ? BatteryEmptyText : BatteryLowText); break;
+                case BannerKind.Wind: Banner(draw, Prefixed(ref _wind, "WIND ", t.WindMps, " m/s"), in WindLine, Warn, AmberFill); break;
+            }
+        }
+
+        /// <summary>⭐ CE-2509 (mockup D2) — the GPS status right-aligned in the right column (baseline 86, the mockup's): the satellite glyph and <c>GPS n</c> (green) / <c>NO GPS</c> (red).</summary>
+        private void Gps(IDebugDrawBuilder draw, in Telemetry t)
+        {
+            var c = t.GpsSats > 0 ? Good : Bad;
+            var text = t.GpsSats > 0 ? Prefixed(ref _gps, "GPS ", t.GpsSats, "") : NoGps;
+            float w = TextWidth(t.GpsSats > 0 ? "GPS 12" : "NO GPS", 12f);
+            SatelliteGlyph(draw, MockupWidth - 14 - w - 20, GpsBaseline - 12, 13, c);
+            draw.EmitRaw(ViewCanvas.Text((MockupWidth - 14) * K, GpsBaseline * K, text, c, 12 * K, L, ViewCanvasAlign.Right, GizmoTextStyle.HaloBold));
+        }
+
+        /// <summary>⭐ CE-2509 — the GPS status's baseline (mockup px).</summary>
+        public const float GpsBaseline = 86f;
+
+        /// <summary>FA satellite as shapes in its box: the body on the diagonal and its two panels.</summary>
+        private static void SatelliteGlyph(IDebugDrawBuilder draw, float x, float y, float sz, Rgba32 c)
+        {
+            float u = sz / 512f;
+            draw.EmitRaw(ViewCanvas.Line(P(x + 40 * u, y + 472 * u), P(x + 472 * u, y + 40 * u), c, 48 * u * K, L));
+            draw.EmitRaw(ViewCanvas.Rect(P(x + 176 * u, y + 176 * u), new Vector2(160 * u, 160 * u) * K, c, default, 0f, L));
+            draw.EmitRaw(ViewCanvas.Rect(P(x + 16 * u, y + 16 * u), new Vector2(150 * u, 150 * u) * K, c, default, 0f, L));
+            draw.EmitRaw(ViewCanvas.Rect(P(x + 346 * u, y + 346 * u), new Vector2(150 * u, 150 * u) * K, c, default, 0f, L));
         }
 
         /// <summary>The battery's whole percent (0 … 100).</summary>
@@ -331,6 +389,16 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
             draw.EmitRaw(ViewCanvas.Rect(P(x + 240 * u, y + 330 * u), new Vector2(96 * u, 150 * u) * K, Black, default, 0f, L));
         }
 
+        /// <summary>⭐ CE-2509 (mockup D2) — a two-line warning in the same slot: 350 × 48 from y 86, the glyph, the words and the consequence line under them.</summary>
+        private static void Banner(IDebugDrawBuilder draw, in HudText text, in HudText line, Rgba32 c, Rgba32 fill)
+        {
+            const float cx = MockupWidth / 2f;
+            draw.EmitRaw(ViewCanvas.Rect(P(cx - 175, 86), new Vector2(350, 48) * K, fill, c, 1.4f * K, L));
+            WarningGlyph(draw, cx - 162, 94, 15, c);
+            draw.EmitRaw(ViewCanvas.Text((cx + 10) * K, 106 * K, text, c, 13 * K, L, ViewCanvasAlign.Centre, GizmoTextStyle.HaloBold));
+            draw.EmitRaw(ViewCanvas.Text((cx + 10) * K, 124 * K, line, TapeText, 11 * K, L, ViewCanvasAlign.Centre));
+        }
+
         /// <summary>The BATTERY LOW / EMPTY banner under the heading tape (170, 86, 300 × 30) with the warning glyph.</summary>
         private static void Banner(IDebugDrawBuilder draw, in HudText text)
         {
@@ -355,7 +423,8 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
             const float cx = MockupWidth / 2f, cy = MockupHeight / 2f;
             VideoSlashGlyph(draw, cx - 16, cy - 62, 30, Bad);
             draw.EmitRaw(ViewCanvas.Text(cx * K, (cy - 4) * K, LinkLostText, Bad, 26 * K, L, ViewCanvasAlign.Centre, GizmoTextStyle.HaloBold));
-            var reason = !t.HasDrone ? NoDrone : t.Jammed ? JammedText : OutOfRange;
+            // ⭐ CE-2509 — lost in range and not jammed: the radio itself (a link-loss malfunction) — NO SIGNAL, as a real station says it (never "fault")
+            var reason = !t.HasDrone ? NoDrone : t.Jammed ? JammedText : t.Quality > 0f ? NoSignal : OutOfRange;
             draw.EmitRaw(ViewCanvas.Text(cx * K, (cy + 20) * K, reason, Warn, 13 * K, L, ViewCanvasAlign.Centre, GizmoTextStyle.HaloBold));
             FailsafeLine(draw, in t, cy + 44);
         }
@@ -511,6 +580,19 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
             Span<char> s = stackalloc char[24];
             if (!value.TryFormat(s, out int len, default, CultureInfo.InvariantCulture)) len = 0;
             for (int i = 0; i < suffix.Length; i++) s[len++] = suffix[i];
+            cache = new Cached { Key = value, Set = true, Text = new HudText(s[..len]) };
+            return cache.Text;
+        }
+
+        /// <summary>⭐ CE-2509 — "<paramref name="prefix"/><paramref name="value"/><paramref name="suffix"/>", invariant, kept until the value changes (0 B).</summary>
+        private static HudText Prefixed(ref Cached cache, string prefix, int value, string suffix)
+        {
+            if (cache.Set && cache.Key == value) return cache.Text;
+            Span<char> s = stackalloc char[31];
+            int len = 0;
+            foreach (char ch in prefix) s[len++] = ch;
+            if (value.TryFormat(s[len..], out int n, default, CultureInfo.InvariantCulture)) len += n;
+            foreach (char ch in suffix) s[len++] = ch;
             cache = new Cached { Key = value, Set = true, Text = new HudText(s[..len]) };
             return cache.Text;
         }

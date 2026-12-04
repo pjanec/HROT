@@ -315,7 +315,7 @@ write("dt-variant-zero", scenario(
     ents), {
     "runFor": 5, "golden": {"every": 2},
     "expect": [
-        {"name": "none before 2 s", "never": {"on": "field", "who": "Rangefinder", "path": "Malfunctions.Count", "op": ">", "value": 0}, "before": 1.9},
+        {"name": "none well before 2 s", "never": {"on": "field", "who": "Rangefinder", "path": "Malfunctions.Count", "op": ">", "value": 0}, "before": 1.5},   # ⚠ the cluster tier reads its sim clock over HTTP, apart from the dump: a 2.0 s start can be sampled at ~1.8 s
         {"name": "all four at the lower bound", "on": "field", "who": "Rangefinder", "path": "Malfunctions.Count", "op": "==", "value": 4, "after": 2, "before": 2.5},
         row("each starts at 2 s", "StartedAt", "<", 2.2, "device.input-fault", after=2.5),
     ],
