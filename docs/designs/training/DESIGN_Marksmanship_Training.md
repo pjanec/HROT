@@ -7,6 +7,8 @@ stale-below: nothing
 known-rot: ⛔ REVISED by DESIGN_Training_Data_And_Rules.md §18 — §13's episode Outcome as a trainee's verdict (each trainee's verdict is his member root, TDR-3) and its single close (per instance, TDR-4); a late joiner is evaluated over his own window (TDR-10) · ⛔ REVISED by DESIGN_Training_Stations_And_Equipment.md §19 — the course lane as a spawn AREA (a Point spawn point, TST-1), the station-side outfitting (TST-3 / TST-4), the reload (TST-13) · ⛔ SUPERSEDED by §7 — §2 claim row 3 + T-21 + T-35's HitMarks (T-75) · §2.1's measures-from-strikes (T-77) · T-37's every-shot bore line (T-85: hovered only) · the rifle's PrecisionMils / flat fire / CrosshairRifleAdapter are devices D-193 / D-194 / D-197
 known-conflict: none
 related-designs:
+  - ../../DESIGN_Node_Roles_And_Policies.md — §3.0b states §26's rule per role (training logic on the Brain, never on MuscleGround)
+  - ../brain-split/BS-1-DESIGN.md — §3 principle 6: the same rule as a principle of the brain / muscle split
   - ../DESIGN_Scenario_Regression.md — §11.6 the multi-process tier (`LiveVerifyDriver`, `scripts/cluster-verify-split.py`) that judges §25 across CGF + SimHost
   - PLAN_Training_Build.md — stage 10: the tracked items CE-4798…CE-4810 and the scenarios that prove each
   - DESIGN_Training_Stations_And_Equipment.md — the trainee checked in with his replica, outfitted on his lane (kit, rifle device, the replica's adapter)
@@ -1784,6 +1786,7 @@ graph TD
 | D-5 | ⭐⭐ **RETIRED: `dtCourseDefinition` 254, `dtCourseProgress` 255** (⛔ never reuse the ids), the `CourseDto` marker's Muscle clause and the `CourseProgress` muscle bit — the course never leaves the brain. ⭐ The `Course` TKB type 8870 STAYS (a course controller's own type) | keeping them "for later" — two owners for one state |
 | D-6 | ⭐ **`dtAimedShotRecord` 251 / `dtEngagementFigureRow` 252 stay**: they now publish the BRAIN's records / rows (any other node's debrief); `OriginNode` keys unchanged | retiring them: a Player's or a second brain's debrief would lose the records |
 | D-7 | ⭐ **the `Course over` delay returns to 1.0 s** — the record is the brain's own, no wire race | keeping 2.5 s — it treated a symptom of the misplacement |
+| D-8 | ⭐⭐ **a REMOTE fire is judged by the face AS IT WAS AT THE FIRE** — `TargetMechanism.DownAt` (APPENDED, set by the muscle's `TargetMechanismSystem`; 250 APPENDS it): up at t ⇔ `UpSince ≤ t` and (still up or `DownAt > t`). A LOCAL fire (one world, the editor) is unchanged | judging by the state held now — measured: the brain hears the 250 fall its own round caused BEFORE the 81 fire, so the hit made only a man-less strike-born record and the attempt counted 5 of 6 rounds · giving the strike-born face record a man (the trace, stance and steadiness would still be lost) |
 
 ```mermaid
 classDiagram
@@ -1793,7 +1796,7 @@ classDiagram
   class DetonationNotification { Entity Round  byte BodyPart  bool IsRemote }
   class MunitionDetonation { int RoundEntityId  byte HasBodyPart  byte BodyPart }
   class EntityTargetSchedule { Kind Count Rise Hold  double Origin }
-  class TargetMechanism { plan: Kind Count Origin Rise Hold  state: Up Exposure DownReason UpSince }
+  class TargetMechanism { plan: Kind Count Origin Rise Hold  state: Up Exposure DownReason UpSince DownAt }
   CgfLogicPack *-- AimedShotSystem
   CgfLogicPack *-- CourseSystem
   CgfLogicPack *-- EngagementFigureSystem
@@ -1855,6 +1858,12 @@ round where the round is local, else by (shooter, request, burst index). ⭐⭐ 
 follows ADOPTS its result into the full record (`AdoptEarlyStrike`) — one record per shot. D-3: with the gate on, a shot is recorded only where its man is owned. ⭐ D-7 applied: `Course over` is
 1.0 s again in `mk-field-fire`, `mk-positions`, `mk-qualification`. ⭐ `cluster-verify-split.py` now asserts the BRAIN makes the records and the muscle makes none, holding copies.
 Rails: `AimedShotSystemTests.CE3533_*` (two: the join by the shot, the early strike adopted), `HitResolutionSystemDetonationTests.CE3533_*`, `MunitionDetonation{Egress,Ingress}TranslatorTests.CE3533_*`.
+
+⭐ **S3 follow-ups, measured on the split (`2026-12-04`):**
+- ⭐⭐ **The plan holder ignores its OWN `dtTargetSchedule` 253 sample** (a topic reaches its writer's node too): applying it restarted the brain's mechanism and wiped the muscle's `Up 1`, so every fire found the face lowered. `EntityTargetMechanismTranslators` skips a sample on the entity's recorded owner. Rail: `TargetMechanismReplicationTests.CE3533_ThePlanHolder_IgnoresItsOwnPlanSample_AndKeepsTheRunningState`.
+- ⭐ **251 APPENDS `RequestId` / `BurstIndex`**, and `ShotLog`'s row carries `RequestId`: the muscle's `/combat/shots` row finds the brain's COPY (no round) by the shot — the shooter, or (a weapon has no network id) the man holding it. Before: every `mk-positions` stance row failed on the split. Rails: `MarksmanshipReplicationTests.AClosedRecord_RoundTripsTheWire_…`, `CombatReportTests.CE3533_AShotRow_FindsTheBrainsCopy_ByTheShot_NotByTheRound`.
+- ⭐ **A strike on a man whose `HitMarks` has not arrived** (dtHitMarks after 82) keeps the strike's own part and face, and never takes an older round's mark of another part. Rail: `AimedShotSystemTests.CE3533_AStrikeWhoseMarkHasNotArrived_KeepsTheStrikesOwnPart`.
+- ⭐⭐ **D-8** (above). Rail: `AimedShotSystemTests.CE3533_ARemoteFireReachingTheBrainAfterItsFall_IsJudgedAtTheFire`.
 
 ⚠ **Unmeasured, measured as each slice starts:** ~~whether a round has a ghost on the brain~~ (measured: none — see D-2 CORRECTED) · whether `StanceStatus` reaches the brain (the record's stance, §21) · the readers of `AimedShot` / `EngagementFigure` on a Player node.
 

@@ -47,5 +47,8 @@ namespace Fdp.Toolkit.Combat
         public double Origin;
         public ExposureTimes Rise;
         public ExposureTimes Hold;
+        /// <summary>⭐ CE-3533 (§26 D-8) — sim time the current exposure went DOWN (0 while up / never down). A node that learns of a fire LATE (the brain on a split: the 81 fire can arrive after the 250
+        /// fall its own round caused) judges "was the face up when he fired" from <c>UpSince</c> and this, never from the state it holds now.</summary>
+        public double DownAt;
     }
 }

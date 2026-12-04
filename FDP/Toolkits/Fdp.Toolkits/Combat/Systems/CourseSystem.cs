@@ -117,7 +117,7 @@ namespace Fdp.Toolkit.Combat.Systems
             }
             // ONE exposure from now (B-4's as-built rule): rises at once (Rise 0), holds Up, falls on a strike when asked
             ref var m2 = ref repo.GetComponentRW<TargetMechanism>(t);
-            m2.Kind = TargetMechanism.PopUp; m2.Count = 1; m2.Exposure = 0; m2.Up = 0; m2.DownReason = TargetMechanism.NoReason;
+            m2.Kind = TargetMechanism.PopUp; m2.Count = 1; m2.Exposure = 0; m2.Up = 0; m2.DownReason = TargetMechanism.NoReason; m2.DownAt = 0d;
             m2.FallsWhenHit = (byte)(next.FallsWhenHit ? 1 : 0); m2.Armed = 1; m2.Origin = now;
             m2.Rise[0] = 0f; m2.Hold[0] = next.Up;
             p.State[slot] = CourseProgress.Exposed; p.ActiveSlot = slot; p.NextSlot++;

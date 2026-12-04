@@ -39,12 +39,12 @@ namespace Fdp.Toolkit.Combat.Systems
                         for (int i = 0; i < strikes.Length; i++)
                             if (strikes[i].Target == e) { reason = TargetMechanism.DownByHit; break; }
                     if (reason == 0 && m.Exposure > 0 && m.Exposure <= TargetMechanism.MaxExposures && now - m.UpSince >= m.Hold[(int)m.Exposure - 1] - 1e-9) reason = TargetMechanism.DownByTimeout;
-                    if (reason != 0) { ref var w = ref repo.GetComponentRW<TargetMechanism>(e); w.Up = 0; w.DownReason = reason; }
+                    if (reason != 0) { ref var w = ref repo.GetComponentRW<TargetMechanism>(e); w.Up = 0; w.DownReason = reason; w.DownAt = now; }
                 }
                 else if (m.Exposure < m.Count && m.Exposure < TargetMechanism.MaxExposures && now - m.Origin >= m.Rise[(int)m.Exposure] - 1e-9)
                 {
                     ref var w = ref repo.GetComponentRW<TargetMechanism>(e);
-                    w.Up = 1; w.UpSince = now; w.Exposure++; w.DownReason = TargetMechanism.NoReason;
+                    w.Up = 1; w.UpSince = now; w.DownAt = 0d; w.Exposure++; w.DownReason = TargetMechanism.NoReason;
                 }
             }
         }

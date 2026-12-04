@@ -80,7 +80,8 @@ namespace Fdp.Toolkit.Combat.Systems
             var man = _manOf != null ? _manOf(repo, f.Shooter) : WeaponSystems.ControllerOf(repo, f.Shooter);
             if (_gateOnAuthority && !man.IsNull && !Fdp.Toolkit.Replication.Extensions.AuthorityExtensions.HasAuthority(repo, man)) return;   // ⭐ D-3 — the brain owning the man records his shots
             int site = SiteOf(repo, man);
-            bool faceFound = ClosestFace(repo, f.Origin, dir, site, out var face, out var centre, out var normal, out var right, out var faceDto, out float faceCos);
+            bool late = f.Round.IsNull;   // ⭐ CE-3533 (§26 D-8) — a REMOTE fire: it may reach this node after the fall its own round caused ⇒ the faces are judged as they were AT the fire
+            bool faceFound = ClosestFace(repo, f.Origin, dir, site, late ? (double)f.FiredAt : double.NaN, out var face, out var centre, out var normal, out var right, out var faceDto, out float faceCos);
             // ⭐ E-1 (EF-1) — ONE system, two target kinds: the FIGURE the line passes closest to competes with the face; the smaller angle wins (a tie: the face)
             bool figureFound = ClosestFigure(repo, f.Origin, dir, site, man, out var figure, out var fCentre, out var fNormal, out var fRight, out float figureCos);
             bool asFigure = figureFound && (!faceFound || figureCos > faceCos);
@@ -91,7 +92,7 @@ namespace Fdp.Toolkit.Combat.Systems
             var rec = new AimedShot { Round = f.Round, Shooter = f.Shooter, Man = man, Device = device, Target = face, FiredAt = f.FiredAt, Start = f.Origin, Open = 1, Zone = -1, ReactionTime = -1f, HitPart = AimedShot.NoPart,
                                       RequestId = f.RequestId, BurstIndex = f.BurstIndex };
             if (asFigure) rec.Range = Vector3.Distance(f.Origin, centre);   // ⭐ E-1 (EF-4) — Start → his torso centre at the shot
-            else ExposureOf(repo, face, ref rec);
+            else ExposureOf(repo, face, late, ref rec);
             // ⭐ P-6 (CE-4813, §21 P6-1) — his stance NOW: read at the shot, never at debrief time (the man has moved on by then)
             if (!man.IsNull && repo.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.StanceStatus>() && repo.IsAlive(man) && repo.HasComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(man))
                 rec.Stance = (byte)repo.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(man).CurrentStance;
@@ -139,11 +140,11 @@ namespace Fdp.Toolkit.Combat.Systems
         }
 
         /// <summary>⭐ B-4 (§17 B4-4) — the shot at a POP-UP that is up: its exposure and the reaction time = the shot's time − the exposure's <c>UpSince</c>.</summary>
-        private static void ExposureOf(EntityRepository repo, Entity face, ref AimedShot rec)
+        private static void ExposureOf(EntityRepository repo, Entity face, bool late, ref AimedShot rec)
         {
             if (face.IsNull || !repo.IsAlive(face) || !repo.IsComponentTypeRegistered<TargetMechanism>() || !repo.HasComponent<TargetMechanism>(face)) return;
             ref readonly var m = ref repo.GetComponentRO<TargetMechanism>(face);
-            if (m.Kind != TargetMechanism.PopUp || m.Up == 0) return;
+            if (m.Kind != TargetMechanism.PopUp || (late ? !WasUpAt(in m, (double)rec.FiredAt) : m.Up == 0)) return;
             rec.Exposure = m.Exposure;
             rec.ReactionTime = (float)((double)rec.FiredAt - m.UpSince);
         }
@@ -156,7 +157,12 @@ namespace Fdp.Toolkit.Combat.Systems
         }
 
         /// <summary>The face (a <see cref="ScoringTarget"/>) whose centre the line from <paramref name="origin"/> along <paramref name="dir"/> passes closest to (angle), within <see cref="MissConeDegrees"/>° and in front of it.</summary>
-        private static bool ClosestFace(EntityRepository repo, Vector3 origin, Vector3 dir, int site, out Entity face, out Vector3 centre, out Vector3 normal, out Vector3 right, out ScoringFaceDto faceDto, out float bestCos)
+        /// <summary>⭐ CE-3533 (§26 D-8) — a pop-up was UP at sim time <paramref name="t"/>: its current exposure had risen by then and had not yet gone down (<see cref="TargetMechanism.DownAt"/>).</summary>
+        internal static bool WasUpAt(in TargetMechanism m, double t)
+            => m.Exposure > 0 && m.UpSince <= t && (m.Up != 0 || m.DownAt > t);
+
+        /// <param name="at">⭐ CE-3533 — NaN: judge the faces as they are NOW (a local fire, processed in its own frame); a time: as they were THEN (a remote fire that may arrive after its round's strike lowered the face).</param>
+        private static bool ClosestFace(EntityRepository repo, Vector3 origin, Vector3 dir, int site, double at, out Entity face, out Vector3 centre, out Vector3 normal, out Vector3 right, out ScoringFaceDto faceDto, out float bestCos)
         {
             face = Entity.Null; centre = normal = right = default; faceDto = null!; bestCos = 0f;
             float best = MathF.Cos(MissConeDegrees * MathF.PI / 180f);
@@ -164,7 +170,9 @@ namespace Fdp.Toolkit.Combat.Systems
             foreach (var t in q)
             {
                 if (site != 0 && !(repo.HasComponent<EpisodeTag>(t) && repo.GetComponentRO<EpisodeTag>(t).SiteNetworkId == site)) continue;   // ⭐ CH-2 (CH2-4b) — a trainee's rounds see only the faces of his own site
-                if (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(repo, t)) continue;   // ⭐ B-4 — a LOWERED pop-up is no face to fire at (the round passes through)
+                if (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(repo, t)
+                    && !(!double.IsNaN(at) && repo.HasComponent<TargetMechanism>(t) && repo.GetComponentRO<TargetMechanism>(t) is { Kind: TargetMechanism.PopUp } lm && WasUpAt(in lm, at))) continue;   // ⭐ B-4 — a LOWERED pop-up is no face to fire at (the round passes through); ⭐ CE-3533 D-8 — unless it was up at a late fire
+                if (!double.IsNaN(at) && repo.HasComponent<TargetMechanism>(t) && repo.GetComponentRO<TargetMechanism>(t) is { Kind: TargetMechanism.PopUp } um && !WasUpAt(in um, at)) continue;   // ⭐ D-8 — up now, but it rose after the fire
                 if (!TargetScoring.PlaneOf(repo, t, out var c, out var n, out var r, out var fd)) continue;
                 var to = c - origin;
                 float len = to.Length();
@@ -224,7 +232,7 @@ namespace Fdp.Toolkit.Combat.Systems
             {
                 if (!onFace) return;   // not fired at a face and not striking one: no record
                 var born = new AimedShot { Round = d.Round, Shooter = d.Shooter, Man = Entity.Null, Device = Entity.Null, FiredAt = (SimInstant)now, Open = 1, Zone = -1, ReactionTime = -1f, HitPart = AimedShot.NoPart, RequestId = d.RequestId, BurstIndex = d.BurstIndex };
-                ExposureOf(repo, d.Target, ref born);
+                ExposureOf(repo, d.Target, false, ref born);
                 rec = repo.CreateEntity();
                 repo.AddComponent(rec, born);
                 _open.Add(rec);
@@ -292,8 +300,8 @@ namespace Fdp.Toolkit.Combat.Systems
             int pick = matched >= 0 ? matched : hasPart ? -1 : newest >= 0 ? newest : next - 1;   // ⭐ CE-3533 — a strike that names its part takes only a mark of that part (never an older round's)
             if (pick < 0) return;
             _claimed.Add((man.Index << 16) | (pick & 0xFFFF));
-            if (!m.TryGet(pick, out byte hp, out var local, out byte face, out _)) return;
-            s.HitPart = hp; s.HitX = HitMarks.Quantise(local.X); s.HitY = HitMarks.Quantise(local.Y); s.HitZ = HitMarks.Quantise(local.Z); s.HitFace = face;
+            if (!m.TryGet(pick, out byte hp, out var local, out byte mf, out _)) return;
+            s.HitPart = hp; s.HitX = HitMarks.Quantise(local.X); s.HitY = HitMarks.Quantise(local.Y); s.HitZ = HitMarks.Quantise(local.Z); s.HitFace = mf;
         }
 
         // ── the open records: append the device's new samples, close at 15 points or after TraceSeconds ──────────────────────────────────────

@@ -402,6 +402,24 @@ namespace Fdp.Toolkits.Tests.Combat
             Assert.Equal((short)10, RecordOf(again).Score);
         }
 
+        /// <summary>
+        /// ⭐ CE-3533 (§26 D-2) — on the brain the man's <c>HitMarks</c> (dtHitMarks) can arrive AFTER the strike that wrote it (82): the record takes the strike's own part and face, and never an OLDER round's mark of
+        /// another part. 🔴 Red-proof (compiles): the <c>hasPart</c> stand-in line removed ⇒ <c>HitPart</c> stays <c>NoPart</c> ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3533_AStrikeWhoseMarkHasNotArrived_KeepsTheStrikesOwnPart()
+        {
+            _w.DestroyEntity(_face);
+            var man = Man(new Vector3(25f, 0f, 0f));
+            var first = FireAt(man); Step();
+            Strike(first, man, Fdp.Toolkit.Physics.BodyParts.PersonPart.Head); Step();   // an older round's HEAD mark is in his ring
+            var round = FireAt(man); Step();
+            _w.Bus.Publish(new DetonationNotification { Round = round, Target = man, HasBodyPart = 1, BodyPart = Fdp.Toolkit.Physics.BodyParts.PersonPart.ThighR, Face = 2, HitX = 25f });   // its mark not yet here
+            Step();
+            var r = RecordOf(round);
+            Assert.Equal((Fdp.Toolkit.Physics.BodyParts.PersonPart.ThighR, (byte)2), (r.HitPart, r.HitFace));
+        }
+
         /// <summary>⭐ EF-3 — two rounds strike the SAME man in ONE tick: each record takes the mark of ITS part (a torso round written after a head round still gets the torso mark), and no two share one.</summary>
         [Fact]
         public void TwoStrikesOnOneMan_InOneTick_EachTakesItsOwnMark()
@@ -580,6 +598,32 @@ namespace Fdp.Toolkits.Tests.Combat
             Assert.Equal(AimedShotOutcome.Hit, r.Outcome); Assert.Equal(40, r.FaceX); Assert.Equal(30, r.FaceY); Assert.Equal(10, r.Score);
             Assert.Equal(0.4f, r.Steadiness);   // the fire's: the strike-born record had none
             Assert.Equal(9u, r.RequestId);
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-3533 (§26 D-8) — on the split the brain can hear of a fire AFTER the 250 fall its own round caused (measured: mk-field-fire's third hit made a man-less, strike-born record and the attempt
+        /// counted 5 of 6 rounds). A REMOTE fire is judged by the face as it was AT the fire (<c>UpSince</c> ≤ t &lt; <c>DownAt</c>): a face lowered after it still gets the full record with its reaction time;
+        /// a face lowered before it, or raised after it, gets none. A LOCAL fire (a round) is unchanged: judged as the face is now.
+        /// 🔴 Red-proof (compiles): <c>ClosestFace</c> called with <c>double.NaN</c> for every fire ⇒ the first remote fire makes no record ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3533_ARemoteFireReachingTheBrainAfterItsFall_IsJudgedAtTheFire()
+        {
+            _w.AddComponent(_face, new TargetMechanism { Kind = TargetMechanism.PopUp, Up = 0, Exposure = 1, UpSince = 10.0, DownAt = 10.5, DownReason = TargetMechanism.DownByHit });
+            _now = 10.7;
+            void RemoteFire(uint req, double at) => _w.Bus.Publish(new WeaponFireNotification { Shooter = _weapon, Round = Entity.Null, RequestId = req, Quantity = 1, Origin = new Vector3(0f, 0f, 1f), Velocity = new Vector3(800f, 0f, 0f), FiredAt = (SimInstant)at });
+            RemoteFire(1, 10.2);   // up at the fire, down now
+            Step(0d);
+            var rec = Only();
+            Assert.Equal(1u, rec.Exposure);
+            Assert.Equal(0.2f, rec.ReactionTime, 3);
+            RemoteFire(2, 10.6);   // fired after the fall: passes through
+            RemoteFire(3, 9.9);    // fired before the rise
+            Step(0d);
+            Assert.Equal(1, Count());
+            Fire(new Vector3(25f, 0f, 0f));   // a LOCAL round at the lowered face: as now ⇒ none
+            Step(0d);
+            Assert.Equal(1, Count());
         }
 
     }
