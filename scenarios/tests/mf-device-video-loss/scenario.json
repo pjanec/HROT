@@ -1,0 +1,83 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Malfunctions MF-2 (DESIGN_Malfunctions §5a). A scripted trainee possesses the Observer and views his laser rangefinder; the instructor gives it a VIDEO LOSS for 4 s. Judge: (1) during the loss the view is black with NO VIDEO and the rangefinder's own HUD is gone; (2) when the 4 s pass, the HUD is back (SINGLE) and the row ended PASSED. Fail: no banner, the own HUD stays under it, or the view never recovers. Check: scripts/scenario-regression.sh mf-device-video-loss"
+  },
+  "entities": {
+    "3a1f0005-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Observer",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "3a1f0005-0000-4000-8000-000000000010"
+        ],
+        "Seats": [
+          4
+        ]
+      }
+    },
+    "3a1f0005-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 640
+      },
+      "EntityInfo": {
+        "Name": "Rangefinder",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "3a1f0005-0000-4000-8000-000000000001",
+        "Seat": 4
+      }
+    }
+  }
+}

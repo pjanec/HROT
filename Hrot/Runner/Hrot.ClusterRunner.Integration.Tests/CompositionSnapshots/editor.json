@@ -13,7 +13,7 @@
     "capabilities": 11,
     "providers": 1,
     "singletons": 14,
-    "componentTypes": 328
+    "componentTypes": 330
   },
   "modules": [
     "AnimationMuscleModule | name=AnimationMuscle | run=Synchronous | data=Direct | hz=60",
@@ -457,6 +457,8 @@
     "Fdp.Toolkit.Creatures.Group",
     "Fdp.Toolkit.Creatures.GroupMember",
     "Fdp.Toolkit.Creatures.Home",
+    "Fdp.Toolkit.Malfunctions.MalfunctionControl",
+    "Fdp.Toolkit.Malfunctions.Malfunctions",
     "Fdp.Toolkit.Motion.AirArena",
     "Fdp.Toolkit.Motion.AirCombatState",
     "Fdp.Toolkit.Motion.AirCombatSteer",

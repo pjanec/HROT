@@ -301,6 +301,20 @@ public sealed class ScenarioChecksTests
         Assert.Contains(bad, p => p.Contains("order is {who, kind", StringComparison.Ordinal));
     }
 
+    /// <summary>⭐ CE-2511 (DESIGN_Scenario_Macros §17.2) — <c>"variant": N</c> names the run variant a LIVE run loads; it needs <c>"live": true</c> and a whole number ≥ 0.</summary>
+    [Fact]
+    public void CE2511_AVariantNamesTheLiveRunsVariant_AndBelongsToALiveRunOnly()
+    {
+        var c = Parse("""{"runFor": 5, "live": true, "variant": 7, "expect": [{"name": "a", "on": "health", "who": "X", "atEnd": true}]}""", out var ok);
+        Assert.Empty(ok);
+        Assert.Equal(7, c.Variant);
+        Assert.Equal(0, Parse("""{"runFor": 5, "live": true, "expect": [{"name": "a", "on": "health", "who": "X", "atEnd": true}]}""", out _).Variant);
+        Parse("""{"runFor": 5, "variant": 7, "expect": [{"name": "a", "on": "health", "who": "X", "atEnd": true}]}""", out var notLive);
+        Assert.Contains(notLive, p => p.Contains("a variant belongs to a live run", StringComparison.Ordinal));
+        Parse("""{"runFor": 5, "live": true, "variant": -1, "expect": [{"name": "a", "on": "health", "who": "X", "atEnd": true}]}""", out var negative);
+        Assert.Contains(negative, p => p.Contains("variant is a whole number", StringComparison.Ordinal));
+    }
+
     /// <summary>⭐ CE-2504 (docs/designs/malfunctions/DESIGN_Malfunctions.md §8b) — a <c>malfunction</c> do-row asks the unit through the world's request service at its time (the body is the
     /// route's: no "who"), and the <c>request</c> cue holds once the LATEST outcome of a request sent to that unit has the status and the reason; every mistake is named.
     /// 🔴 Red-proof: the malfunction branch removed from <c>ApplyDue</c> ⇒ no call, the request rows fail.</summary>

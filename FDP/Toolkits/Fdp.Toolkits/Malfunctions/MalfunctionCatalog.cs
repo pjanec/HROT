@@ -20,6 +20,13 @@ namespace Fdp.Toolkit.Malfunctions
     {
         private static readonly ConditionalWeakTable<EntityRepository, MalfunctionCatalog> PerWorld = new();
         private readonly Dictionary<long, MalfunctionSupport[]> _byType = new();
+        private readonly Dictionary<long, int> _powerChannel = new();
+
+        /// <summary>⭐ CE-2506 (§5a) — the press channel of the type's POWER button (its <c>DeviceDefDto</c> element), or −1: the power cycle that clears a power loss.</summary>
+        public int PowerChannelOf(long tkbType) => _powerChannel.TryGetValue(tkbType, out int c) ? c : -1;
+
+        /// <summary>Records the type's POWER button channel (once per type, serial — at creation).</summary>
+        public void SetPowerChannel(long tkbType, int channel) => _powerChannel[tkbType] = channel;
 
         public static MalfunctionCatalog Of(EntityRepository world) => PerWorld.GetValue(world, static _ => new MalfunctionCatalog());
 
@@ -84,7 +91,11 @@ namespace Fdp.Toolkit.Malfunctions
             if (!device && !brain)
                 throw new InvalidOperationException($"TKB type '{template.Name}': Gen.Malfunctions needs a device (Gen.Device) or a brain (a behaviour profile) — nothing else can deal with a malfunction");
             var catalog = MalfunctionCatalog.Of(repo);
-            if (!catalog.Has(template.TkbType.Value)) catalog.Set(template.TkbType.Value, MalfunctionCatalog.Resolve(dto, device, template.Name));
+            if (!catalog.Has(template.TkbType.Value))
+            {
+                catalog.Set(template.TkbType.Value, MalfunctionCatalog.Resolve(dto, device, template.Name));
+                catalog.SetPowerChannel(template.TkbType.Value, template.GetDescriptor<DeviceDefDto>()?.ButtonOf("POWER") ?? -1);   // ⭐ CE-2506 — the power cycle
+            }
             if (repo.IsComponentTypeRegistered<Malfunctions>() && !repo.HasComponent<Malfunctions>(entity)) repo.AddComponent(entity, new Malfunctions { NextRowId = 1 });
             if (repo.IsComponentTypeRegistered<MalfunctionControl>() && !repo.HasComponent<MalfunctionControl>(entity)) repo.AddComponent(entity, default(MalfunctionControl));
         }

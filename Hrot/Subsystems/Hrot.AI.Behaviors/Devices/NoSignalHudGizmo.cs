@@ -44,6 +44,7 @@ namespace Hrot.AI.Behaviors.Devices
             if (view is not EntityRepository w) return false;
             if (w.GetComponentRO<PossessedBy>(entity).Mode != PossessionMode.Operated) return false;
             if (!w.IsComponentTypeRegistered<BehaviorState>() || !w.HasComponent<BehaviorState>(entity) || !w.HasAuthority<BehaviorState>(entity)) return false;
+            if (Fdp.Toolkit.Malfunctions.DeviceMalfunctions.PowerLost(w, entity)) return false;   // ⭐ CE-2506 — a dead device draws nothing, not even this banner
             return w.GetComponentRO<DeviceInputBinding>(entity).NoSignal;
         }
 

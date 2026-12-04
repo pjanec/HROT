@@ -9,11 +9,11 @@
   "counts": {
     "modules": 9,
     "systems": 188,
-    "translators": 240,
+    "translators": 242,
     "capabilities": 7,
     "providers": 0,
     "singletons": 10,
-    "componentTypes": 322
+    "componentTypes": 324
   },
   "modules": [
     "BehaviorDiagnosticsModule | name=BehaviorDiagnostics | run=Synchronous | data=Direct | hz=60",
@@ -297,6 +297,7 @@
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityDroneLink | ordinal=257",
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityDroneBattery | ordinal=258",
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityFlightState | ordinal=259",
+    "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityMalfunctions | ordinal=260",
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityGuidedFlight | ordinal=249",
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityAnimalState | ordinal=189",
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityFlockState | ordinal=190",
@@ -413,6 +414,7 @@
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityDroneLink | ordinal=257",
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityDroneBattery | ordinal=258",
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityFlightState | ordinal=259",
+    "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityMalfunctions | ordinal=260",
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityGuidedFlight | ordinal=249",
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityAnimalState | ordinal=189",
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityFlockState | ordinal=190",
@@ -634,6 +636,8 @@
     "Fdp.Toolkit.Creatures.Group",
     "Fdp.Toolkit.Creatures.GroupMember",
     "Fdp.Toolkit.Creatures.Home",
+    "Fdp.Toolkit.Malfunctions.MalfunctionControl",
+    "Fdp.Toolkit.Malfunctions.Malfunctions",
     "Fdp.Toolkit.Motion.AirArena",
     "Fdp.Toolkit.Motion.AirCombatState",
     "Fdp.Toolkit.Motion.AirCombatSteer",

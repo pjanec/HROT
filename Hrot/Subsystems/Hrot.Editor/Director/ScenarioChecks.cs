@@ -400,6 +400,9 @@ namespace Hrot.Editor.Director
         /// <summary>⭐ CE-4759 (DESIGN_Scenario_Regression §15 LV-1) — the scenario asks to be loaded LIVE in a verify run (<c>"live": true</c>), as a replay / review item is: a scripted check-in
         /// spawns its man only on an <c>OperatingLive</c> world. ⛔ A live run records no golden (LV-2): <c>live</c> with <c>golden</c> is refused when the checks load.</summary>
         public bool Live { get; init; }
+        /// <summary>⭐ CE-2511 (DESIGN_Scenario_Macros §17.2) — <c>"variant": N</c> with <c>"live": true</c>: the live run loads THAT run variant (the <c>$variant</c> arg) instead of 0 (as
+        /// authored, AQ108 D24) — a scenario that proves a variant's draw names the variant it proves, so the run stays the same every time.</summary>
+        public int Variant { get; init; }
         /// <summary>⭐ CE-4746 B-6 (DESIGN_Training_Data_And_Rules.md §46; Scenario Regression §10-3 H5, §15 LV-1) — <c>"review": {"at": s}</c>: the scenario opts into the REVIEW check as <c>live</c> opts into a live load: the runner reviews the live run from
         /// 0 to <c>at</c> through the master, returns to live, runs on, and judges the review, the return (every component) and the run after it against a straight run. Needs <c>"live": true</c> (a review is of a live run). Null = none.</summary>
         public double? Review { get; init; }
@@ -438,7 +441,7 @@ namespace Hrot.Editor.Director
         public static ScenarioChecks Parse(JsonObject json, string scenario, List<string> problems)
         {
             foreach (var (k, _) in json)
-                if (k is not ("$doc" or "runFor" or "live" or "review" or "windowed" or "golden" or "sampleEvery" or "anchors" or "do" or "expect" or "later"))
+                if (k is not ("$doc" or "runFor" or "live" or "variant" or "review" or "windowed" or "golden" or "sampleEvery" or "anchors" or "do" or "expect" or "later"))
                     problems.Add($"unknown key '{k}'");
 
             double? every = null;
@@ -468,6 +471,12 @@ namespace Hrot.Editor.Director
                 if (lv is JsonValue lvv && lvv.TryGetValue<bool>(out var lb)) live = lb; else problems.Add("live is true or false");
             }
             if (live && every is not null) problems.Add("a live run records no golden (§15 LV-2) — drop `golden`");
+            int variant = 0;   // ⭐ CE-2511 — "variant": N (≥ 0), a live run's $variant
+            if (json["variant"] is { } vn)
+            {
+                if (vn is JsonValue vnv && vnv.TryGetValue<int>(out var vi) && vi >= 0) variant = vi; else problems.Add("variant is a whole number ≥ 0 (the run's $variant)");
+                if (!live) problems.Add("a variant belongs to a live run (\"live\": true) — a preview is as authored");
+            }
             double? review = null;   // ⭐ CE-4746 B-6 — "review": {"at": seconds}
             if (json["review"] is { } reviewNode)
             {
@@ -663,7 +672,7 @@ namespace Hrot.Editor.Director
             return new ScenarioChecks
             {
                 Windowed = windowed,
-                Scenario = scenario, RunFor = runFor, Live = live, Review = review, GoldenEvery = every, GoldenFull = full, SampleEvery = sample,
+                Scenario = scenario, RunFor = runFor, Live = live, Variant = variant, Review = review, GoldenEvery = every, GoldenFull = full, SampleEvery = sample,
                 Anchors = anchors, Do = actions, Expect = expect, Later = later,
             };
         }

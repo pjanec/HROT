@@ -1229,6 +1229,36 @@ list (`VariantForms.MacroListWith(current)`) when the holder exists. `ScenarioSa
 save + a move, the macro list + a Change…, the gate at variants 0 / 3). ⚠ M2 (the SR-168 end-to-end binding rail) and M3 (a macro FILE through `Apply`) not
 measured here — `Apply`'s one call site is `ScenarioParams.Prepare` (grep), so a macro file prepared there is covered by construction.
 
+### 17.2 ⭐ `Pick` groups and `$between` — the run variant draws WHICH and WHEN *(DESIGN `2026-12-04`, behaviors — CE-2511, drone training DR-2)*
+
+```mermaid
+classDiagram
+  class ScenarioVariants { <<EXISTING, grows>> Apply: + the Pick pre-pass + $between · Uses: + Pick / $between · + PickChosen(...) · + BetweenValue(...) }
+  class VariantForms { <<EXISTING holder, grows>> + PickJson · + BetweenJson (path, a, b, wrote) }
+  class VariantFormsTranslator { <<EXISTING>> Extract: + Pick (as authored) }
+  class ScenarioSerializer { <<EXISTING>> Serialize (the SAVE loop): + VariantForms.RestoreBetweens(entityNode) }
+  class PresetInPlace { <<EXISTING>> ApplyVariant: + the same Pick decision · $between through the serializer round trip }
+  ScenarioVariants ..> VariantForms : writes the authored forms
+  ScenarioSerializer ..> VariantForms : restores $between on save only
+  PresetInPlace ..> ScenarioVariants : the same decisions (P1)
+```
+*What the picture shows that prose hid: no second variant mechanism — two new forms ride the holder, the save loop and the Preview writer that Presence / Positions / Macro already use.*
+
+| ⭐ decision | why |
+|---|---|
+| `"Pick": {"group": "faults", "count": 2, "weight": 1}` on any entity: of the PRESENT members of a group, `count` are kept, drawn by weight without replacement — each member's score from its OWN key (`Roll(variant, salt, key, "pick")`, Efraimidis–Spirakis) ⇒ a reordered file draws the same | the SR-101 rule (never an index); `count` must agree across a group, else the load refuses |
+| ⭐⭐ **variant 0 keeps EVERY member** — as authored (§17 B2 ③, SR-101), the editor's layout, and saveable (CE-3389) | ⛔ SUPERSEDES drone design DR-2's *"variant 0 = the first N"*: a first-N variant 0 would delete the other members from the edit world, so the file could never be saved whole. A live run never uses variant 0 by default (AQ108 D24) |
+| `{"$between": [a, b]}` in place of ANY number in an entity's JSON (a trigger's `when.fromSeconds`, a `do` row's `args.duration`): `a` at variant 0, else `a + Roll(…, "between:" + path)·(b − a)`; whole bounds give a whole number | one roll per path ⇒ two ranges on one entity draw apart; ⛔ no other construct's randomness is consumed (each roll is keyed by its own `what`) |
+| the authored forms survive an edit load + save: `Pick` through its translator; `$between` restored by the SAVE loop at its path, ⭐ only while the value is still the one the variant wrote (an edit in Edit replaces the range) | ⛔ never in the dump (`SerializeEntity`) — the checks read real numbers there |
+| `Uses` is true for `Pick` and for any `$between` | the round-4 blocker: a scenario whose ONLY variant content is the faults was never prepared |
+
+⭐ **AS-BUILT (CE-2511, `2026-12-04`)** — as drawn (`ScenarioVariants.PickChosen` / `BetweenValue` are the ONE decision both writers ask; `VariantForms.PickJson` /
+`BetweenJson`; `ScenarioSerializer.Serialize` restores ranges on the save loop). Two things the build found: ① the load's behaviour-params check
+(`ScenarioLoadStep`, CE-2377) runs on the AUTHORED file BEFORE this step, so it refused `{"$between": …}` where a number belongs — it now judges a validation copy
+with every range at its lower bound (`ScenarioVariants.WithLowerBounds`); ② a verify run always loads AS AUTHORED (AQ108 D24), so a scenario proving a draw names its
+variant: checks `"variant": N` with `"live": true` ([DESIGN_Scenario_Regression](DESIGN_Scenario_Regression.md) §3). Scenarios `dt-variant-pick` (variant 7: 2 of 4)
+· `dt-variant-zero` (all 4 at the lower bound) · `dt-variant-only-faults` (a file whose only variant content is one range) PASS.
+
 ## 18. A macro's step args remap per instance (CE-4769) *(DESIGN `2026-11-30`, coordinator — build-state: BUILT `2026-12-01`, see AS BUILT at the end of this section)*
 
 🔗 The defect: [`Blueprint_Issues_Tracker.md` CE-4769](blueprints/Blueprint_Issues_Tracker.md) (found building CE-4763, [`DESIGN_Training_Data_And_Rules.md` §39](designs/training/DESIGN_Training_Data_And_Rules.md) NV-2/NV-3).

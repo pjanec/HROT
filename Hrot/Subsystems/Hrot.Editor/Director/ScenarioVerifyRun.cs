@@ -167,7 +167,7 @@ namespace Hrot.Editor.Director
         //   OperatingEdit) — the only run a golden may be recorded from (Regression_Net §6 ④, CE-3294)
         public void BeforeLoad() => _firstLoad = !_vhost.HasLoadedAScenario;
 
-        public void Load(string scenario) => _vhost.LoadLive(scenario);   // ⭐ H1a — a live run records (R-3053); the preview never does
+        public void Load(string scenario) => _vhost.LoadLive(scenario, LoadChecks(scenario).Value?.Variant ?? 0);   // ⭐ CE-2511 — the run variant the checks name (0 = as authored)   // ⭐ H1a — a live run records (R-3053); the preview never does
         public bool IsLoaded => _vhost.IsOperatingLive;
 
         public RunStart? BeginItem() => RestoringCheckpoint() ? null : BeginVerify();

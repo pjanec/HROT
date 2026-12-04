@@ -425,7 +425,19 @@ namespace Hrot.Map.Definitions.Tkb
                     Magnifications = { 10f },
                     Messages = { "TargetLocation" },
                 })
-                .WithLaserDesignator(TkbEntityTypes.Device_LaserDesignator, new Fdp.Toolkit.Tkb.Domain.LaserDesignatorDto { LaseSeconds = 60f, CoolSeconds = 30f, DefaultCode = 1688 });   // ⭐ SD-S5e (D-179) — listed: the gallery's Devices group, drawn lying when loose (ui)
+                .WithLaserDesignator(TkbEntityTypes.Device_LaserDesignator, new Fdp.Toolkit.Tkb.Domain.LaserDesignatorDto { LaseSeconds = 60f, CoolSeconds = 30f, DefaultCode = 1688 })
+                // ⭐ CE-2506 (DESIGN_Malfunctions.md §5a, MF-2 ①) — the four generic device malfunctions (the second type beside the rangefinder): it HAS a POWER button, so its
+                //   power cycle (POWER off, on) clears a power loss.
+                .WithMalfunctions(TkbEntityTypes.Device_LaserDesignator, new Fdp.Toolkit.Tkb.Domain.MalfunctionsDto
+                {
+                    Kinds =
+                    {
+                        new() { Kind = "device.power-loss", Expected = "Cleared", WithinSeconds = 30f, Label = "Power loss" },
+                        new() { Kind = "device.video-loss", DurationMin = 1f, DurationMax = 600f, Label = "Video loss" },
+                        new() { Kind = "device.display-fault", DurationMin = 1f, DurationMax = 600f, Label = "Display fault" },
+                        new() { Kind = "device.input-fault", DurationMin = 1f, DurationMax = 600f, Label = "Input fault" },
+                    },
+                });   // ⭐ SD-S5e (D-179) — listed: the gallery's Devices group, drawn lying when loose (ui)
             // ⭐⭐ CE-4748 (training stations §21 E-63 / E-64) — the DRIVER DEVICE: four axes (STEER · THROTTLE · BRAKE · CLUTCH — a wheel and pedals, the pad order), the GEAR
             //   switch (D · R · N · 1 · 2 · 3; position 0 = D so a fresh device drives forward) and the dashboard (ENGINE · LIGHTS toggle, HORN held). Its logic writes DriveControl
             //   on itself; the cabin vehicle's own brain drives from it (CabinVehicle). Hotkeys are proposals for the virtual panel (a cabin has no body keys to shadow)

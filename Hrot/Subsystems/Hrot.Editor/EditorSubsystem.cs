@@ -1849,9 +1849,9 @@ namespace Hrot.Editor
                     // ⭐ CE-4045 H1a (Scenario Regression §10-1, R-4085) — a LIVE run and its recording: loaded by the SAME load as
                     //   POST /scenario/load/live (the debug service, late-bound as the verify world is), stopped through the editor's master,
                     //   its file named by the ONE recorder, and played back in this process by the product's player
-                    loadLive: name => (_debugApiService ?? throw new InvalidOperationException(
+                    loadLive: (name, variant) => (_debugApiService ?? throw new InvalidOperationException(
                         "a live verify run loads through the debug service — set HROT_DEBUG_API_PORT (--verify sets one)")).LoadScenarioLive(name, startPaused: true, forceRecording: true,
-                            scenarioArgsJson: "{\"" + ScenarioVariants.ArgName + "\":0}"),   // ⭐ CE-4090 D14 — a verify run always records · ⭐ AQ108 D24 — and judges the scenario AS AUTHORED (variant 0), never the live default's random draw
+                            scenarioArgsJson: "{\"" + ScenarioVariants.ArgName + "\":" + variant.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}"),   // ⭐ CE-2511 — a checks' "variant" (else 0)   // ⭐ CE-4090 D14 — a verify run always records · ⭐ AQ108 D24 — and judges the scenario AS AUTHORED (variant 0), never the live default's random draw
                     master: new Hrot.Presentation.DebugApi.OrchestrationBusMasterControl(() => _orchestrationBus),   // ⭐ H5 — stop and review
                     state: () => _editorApp?.CurrentClusterState ?? Fdp.Toolkit.Orchestration.ClusterState.Idle,
                     recordingPath: () => _clusterHandlers!.RecordReplayController?.ActiveRecordingModule?.FilePath,
@@ -4080,7 +4080,8 @@ namespace Hrot.Editor
             _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.TerrainBlockDetailsViewDescriptor.For(() => _world, Hrot.UI.Common.AddEntity.TerrainPickCatalog.Shipped));
             _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.AnimalAreaDetailsViewDescriptor.For(() => _world));   // ⭐ CE-4623 AU-7 — the animal area's form (species, count, seed, Enclosed)
             _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.MinefieldDetailsViewDescriptor.For(() => _world, field => { if (_world is { } w) _spawnAdapter?.StartLaneAuthoringMode(w, field); }));   // ⭐ CE-4624 MS-U3 — the minefield's form (type, spacing, orientation, seed, anti-handling, known at start, the derived counts, the lanes + Add lane = the area tool in line mode)
-            _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.AirArenaDetailsViewDescriptor.For(() => _world));   // ⭐ CE-4647 AC-15 — the air arena's form (centre, radius, floor, ceiling, shot range, stalemate, lapses off), beside the minefield's
+            _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.AirArenaDetailsViewDescriptor.For(() => _world));
+            _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.MalfunctionsDetailsViewDescriptor.For(() => _world));   // ⭐ CE-2507 (MF-5) — the instructor's Malfunctions tab   // ⭐ CE-4647 AC-15 — the air arena's form (centre, radius, floor, ceiling, shot range, stalemate, lapses off), beside the minefield's
             // ⭐ CE-4592 / CE-4593 (P-5 2b, P-6) — the GROUND / DITCH tab of Details for a placed ground shape (mode, value, the derived skirt, the Effect read-out)
             _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.GroundFeatureDetailsViewDescriptor.For(() => _world, GhostContext.Get));
             // ⭐ CE-5010 (TE-8, mockup E) — the ONE TERRAIN tab of Details for every non-ground feature (a wall's kind · material · height, a wood's density, a row's spacing, a group's count, a scatter's recipe …)

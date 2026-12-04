@@ -139,3 +139,203 @@ write("mf-instructor-repair", scenario(
                                                      "where": {"Kind": ["==", "device.power-loss"]}}, "before": "repaired"},
     ],
 })
+
+
+# ══ MF-2 (CE-2506, DESIGN_Malfunctions.md §5a) — the generic device kinds act on the device: a scripted trainee possesses the observer and views the device ══════════
+DESIGNATOR = 643
+OP = "is operated"
+
+
+def trainee_world(block, name, tkb):
+    """The observer carrying ONE device (kit station 4), possessed and viewed by a scripted trainee."""
+    ents, dev = world(block)
+    ents[dev]["TkbIdentity"]["TkbType"] = tkb
+    ents[dev]["EntityInfo"]["Name"] = name
+    return ents, dev
+
+
+def trainee_do(device, rows):
+    return [{"name": "possessed", "at": 0.5, "possess": {"who": "Observer", "station": 1}},
+            {"name": "viewed", "at": f"{OP}+0.25", "view": {"station": 1, "source": device}}] + rows
+
+
+ANCHORS = {OP: {"on": "field", "who": "Observer", "path": "PossessedBy.Mode", "op": "!=", "value": "None"}}
+
+
+def press(name, at, button):
+    return {"name": name, "at": f"{OP}+{at}", "control": {"station": 1, "press": button}}
+
+
+def ask(name, at, device, op, kind, **kw):
+    return {"name": name, "at": f"{OP}+{at}", "malfunction": {"who": device, "op": op, "kind": kind, **kw}}
+
+
+def kind_row(name, device, path, op, value, kind, **extra):
+    r = {"name": name, "on": "field", "who": device, "path": f"Malfunctions.Rows.*.{path}", "op": op, "value": value, "where": {"Kind": ["==", kind]}}
+    r.update(extra)
+    return r
+
+
+# ── mf-power-cycle — the designator loses power; the trainee's power cycle (POWER off, on) clears it ────────────────────────────────────────────
+ents, dev = trainee_world(4, "Designator", DESIGNATOR)
+write("mf-power-cycle", scenario(
+    "mf-power-cycle",
+    "Malfunctions MF-2 (DESIGN_Malfunctions §5a). A scripted trainee possesses the Observer and views his laser designator; he powers it on (STANDBY). The instructor "
+    "then gives it a POWER LOSS with no end; the trainee does the procedure: POWER off, POWER on.",
+    "(1) while the power is lost the device is DARK — its view shows no HUD at all, and no exercise marker; (2) the power cycle ends the loss CLEARED (the trainee's own "
+    "procedure, within its 30 s standard); (3) the HUD comes back. Fail: the HUD stays during the loss, the cycle does not clear it, or a press other than POWER acts.",
+    ents), {
+    "runFor": 12, "golden": {"every": 4}, "anchors": ANCHORS,
+    "do": trainee_do("Designator", [
+        press("powered", 1.0, "POWER"),
+        ask("lost", 2.0, "Designator", "start", "device.power-loss", **{"for": 0}),
+        press("off", 3.0, "POWER"),
+        press("on", 4.0, "POWER"),
+    ]),
+    "expect": [
+        {"name": "the designator's HUD shows before the loss", "on": "hud", "source": "station:1", "count": [">", 0], "after": "powered", "before": "lost"},
+        {"name": "the instructor's power loss is applied", "on": "request", "who": "Designator", "is": "Applied", "after": "lost"},
+        {"name": "dark while the power is lost", "never": {"on": "hud", "source": "station:1", "count": [">", 0]}, "after": "lost+0.25", "before": "on"},
+        kind_row("the power cycle clears it", "Designator", "EndedBy", "==", "Cleared", "device.power-loss", after="on", before=40),
+        {"name": "the HUD is back after the cycle", "on": "hud", "source": "station:1", "count": [">", 0], "after": "on+0.25"},
+    ],
+})
+
+# ── mf-device-video-loss — the viewed rangefinder loses its video for 4 s ───────────────────────────────────────────────────────────────────
+ents, dev = trainee_world(5, "Rangefinder", RANGEFINDER)
+write("mf-device-video-loss", scenario(
+    "mf-device-video-loss",
+    "Malfunctions MF-2 (DESIGN_Malfunctions §5a). A scripted trainee possesses the Observer and views his laser rangefinder; the instructor gives it a VIDEO LOSS for 4 s.",
+    "(1) during the loss the view is black with NO VIDEO and the rangefinder's own HUD is gone; (2) when the 4 s pass, the HUD is back (SINGLE) and the row ended "
+    "PASSED. Fail: no banner, the own HUD stays under it, or the view never recovers.",
+    ents), {
+    "runFor": 10, "golden": {"every": 5}, "anchors": ANCHORS,
+    "do": trainee_do("Rangefinder", [ask("lost", 1.5, "Rangefinder", "start", "device.video-loss", **{"for": 4})]),
+    "expect": [
+        {"name": "the view shows the rangefinder before the loss", "on": "hud", "source": "station:1", "text": ["==", "SINGLE"], "after": "viewed", "before": "lost"},
+        {"name": "NO VIDEO during the loss", "on": "hud", "source": "station:1", "text": ["==", "NO VIDEO"], "after": "lost", "before": "lost+3"},
+        {"name": "the own HUD is gone under it", "never": {"on": "hud", "source": "station:1", "text": ["==", "SINGLE"]}, "after": "lost+0.25", "before": "lost+3.5"},
+        {"name": "the HUD is back when it passes", "on": "hud", "source": "station:1", "text": ["==", "SINGLE"], "after": "lost+4.5"},
+        kind_row("it passed", "Rangefinder", "EndedBy", "==", "Passed", "device.video-loss", atEnd=True),
+    ],
+})
+
+# ── mf-input-fault — presses during an input fault change nothing, and are not queued ──────────────────────────────────────────────────────────
+RF_STATE = "RangefinderState"
+ents, dev = trainee_world(6, "Rangefinder", RANGEFINDER)
+write("mf-input-fault", scenario(
+    "mf-input-fault",
+    "Malfunctions MF-2 (DESIGN_Malfunctions §5a). A scripted trainee possesses the Observer and views his laser rangefinder; the instructor gives it an INPUT FAULT for 3 s; "
+    "the trainee presses MENU during the fault, and once more after it.",
+    "(1) the MENU press during the fault changes nothing (the menu stays closed) and is not kept for later; (2) the press after the fault opens the menu — once. Fail: "
+    "the menu opens during the fault, or opens late from the dropped press.",
+    ents), {
+    "runFor": 9, "golden": {"every": 3}, "anchors": ANCHORS,
+    "do": trainee_do("Rangefinder", [
+        ask("faulted", 1.0, "Rangefinder", "start", "device.input-fault", **{"for": 3}),
+        press("menu during", 2.0, "MENU"),
+        press("menu after", 5.0, "MENU"),
+    ]),
+    "expect": [
+        {"name": "the fault is applied", "on": "request", "who": "Rangefinder", "is": "Applied", "after": "faulted"},
+        {"name": "the press during the fault changes nothing", "never": {"on": "field", "who": "Rangefinder", "memory": RF_STATE, "field": "MenuOpen", "op": "==", "value": 1},
+         "after": "menu during", "before": "menu after"},
+        kind_row("the fault passed", "Rangefinder", "EndedBy", "==", "Passed", "device.input-fault", after="faulted+3", before="menu after"),
+        {"name": "the press after the fault opens the menu", "on": "field", "who": "Rangefinder", "memory": RF_STATE, "field": "MenuOpen", "op": "==", "value": 1, "after": "menu after"},
+        {"name": "on MODE — one press, not two (nothing was queued)", "on": "field", "who": "Rangefinder", "memory": RF_STATE, "field": "Menu", "op": "==", "value": "Mode", "after": "menu after"},
+    ],
+})
+
+
+# ══ MF-5 (CE-2507) — the instructor's tab sends the SAME request the debug API does (MalfunctionCommands, Source Instructor) ══════════════════════════════════════
+ents, rf = world(7)
+write("mf-instructor-start", scenario(
+    "mf-instructor-start",
+    "Malfunctions MF-5 (DESIGN_Malfunctions §8). At 2 s the instructor starts a 20 s DISPLAY FAULT on the laser rangefinder — the request the Malfunctions tab sends (the "
+    "debug API's, the same MalfunctionCommands path).",
+    "(1) the request is APPLIED by the rangefinder; (2) its row says the INSTRUCTOR started it (Source Instructor), Active. Fail: refused, or the row records another source.",
+    ents), {
+    "runFor": 6, "golden": {"every": 3},
+    "do": [{"name": "started", "at": 2, "malfunction": {"who": "Rangefinder", "op": "start", "kind": "device.display-fault", "for": 20}}],
+    "expect": [
+        {"name": "applied", "on": "request", "who": "Rangefinder", "is": "Applied", "after": "started"},
+        row("from the instructor", "Source", "==", "Instructor", "device.display-fault", after="started"),
+        row("active", "State", "==", "Active", "device.display-fault", after="started", before=5),
+    ],
+})
+
+
+# ══ DT-1 (CE-2511, DESIGN_Scenario_Macros §17.2) — the run variant draws WHICH faults and WHEN: Pick groups and $between ════════════════════════════════════
+FAULT_KINDS = ["device.power-loss", "device.video-loss", "device.display-fault", "device.input-fault"]
+
+
+def fault_triggers(block, rf, pick=True, at=(2, 5)):
+    """One trigger per possible fault on the rangefinder: each starts its kind (until ended) at a time drawn in [2, 5] s; with pick, 2 of the 4 are kept."""
+    ents = {}
+    for i, kind in enumerate(FAULT_KINDS):
+        t = {
+            "TkbIdentity": {"TkbType": TRIGGER},
+            "EntityInfo": {"Name": f"Fault {i + 1}", "ForceId": "Friend"},
+            "Behavior": {"Name": "Trigger", "Params": {"common": {"title": f"Fault {i + 1}: {kind}"},
+                                                       "when": {"$type": "ScenarioTime", "fromSeconds": {"$between": list(at)}},
+                                                       "do": [{"act": "Malfunction", "args": {"target": rf, "kind": kind, "duration": 0}}]}, "Origin": "Superior"},
+        }
+        if pick:
+            t["Pick"] = {"group": "faults", "count": 2}
+        ents[guid(block, 60 + i)] = t
+    return ents
+
+
+# ── dt-variant-pick — a LIVE run draws a variant: 2 of the 4 fault triggers stay ──────────────────────────────────────────────────────────
+ents, rf = world(8)
+ents.update(fault_triggers(8, rf))
+write("dt-variant-pick", scenario(
+    "dt-variant-pick",
+    "Drone training DT-1 (DESIGN_Scenario_Macros §17.2). Four fault triggers on the laser rangefinder, one per generic device malfunction, form a Pick group 'faults' "
+    "with count 2; each fires at a time drawn between 2 and 5 s. The run is LIVE at run variant 7 (its checks name it — a verify run is otherwise as authored).",
+    "(1) exactly TWO malfunctions start — the variant kept two of the four triggers; (2) each starts between 2 and 5 s. Fail: four (the group was not drawn), none, or "
+    "one outside its range.",
+    ents), {
+    "runFor": 8, "live": True, "variant": 7,
+    "expect": [
+        {"name": "two of the four started", "on": "field", "who": "Rangefinder", "path": "Malfunctions.Count", "op": "==", "value": 2, "atEnd": True},
+        {"name": "none before its range", "never": {"on": "field", "who": "Rangefinder", "path": "Malfunctions.Count", "op": ">", "value": 0}, "before": 1.9},
+        {"name": "both by the range's end", "on": "field", "who": "Rangefinder", "path": "Malfunctions.Count", "op": "==", "value": 2, "after": 5.5, "before": 7},
+    ],
+})
+
+# ── dt-variant-zero — variant 0 is AS AUTHORED: every member, at the lower bound ────────────────────────────────────────────────────────────
+ents, rf = world(9)
+ents.update(fault_triggers(9, rf))
+write("dt-variant-zero", scenario(
+    "dt-variant-zero",
+    "Drone training DT-1 (DESIGN_Scenario_Macros §17.2). The same four fault triggers, loaded AS AUTHORED (variant 0 — what the editor shows and saves).",
+    "(1) every trigger stays — all FOUR malfunctions start; (2) each at its range's LOWER bound, 2 s. Fail: fewer than four (variant 0 dropped a member), or a later "
+    "start (a range was drawn at variant 0).",
+    ents), {
+    "runFor": 5, "golden": {"every": 2},
+    "expect": [
+        {"name": "none before 2 s", "never": {"on": "field", "who": "Rangefinder", "path": "Malfunctions.Count", "op": ">", "value": 0}, "before": 1.9},
+        {"name": "all four at the lower bound", "on": "field", "who": "Rangefinder", "path": "Malfunctions.Count", "op": "==", "value": 4, "after": 2, "before": 2.5},
+        row("each starts at 2 s", "StartedAt", "<", 2.2, "device.input-fault", after=2.5),
+    ],
+})
+
+# ── dt-variant-only-faults — a file whose ONLY variant content is a range is prepared and draws ─────────────────────────────────────────────
+ents, rf = world(10)
+one = fault_triggers(10, rf, pick=False, at=(2, 4))
+first = sorted(one)[0]
+ents[first] = one[first]
+write("dt-variant-only-faults", scenario(
+    "dt-variant-only-faults",
+    "Drone training DT-1 (DESIGN_Scenario_Macros §17.2; the round-4 review's blocker). The file's ONLY variant content is ONE fault trigger whose time is a range "
+    "(2–4 s) — no Presence, Positions, macro choice or Pick. The run is LIVE at run variant 7 (its checks name it).",
+    "(1) the run starts and prepares the range — the trigger fires and its power loss starts between 2 and 4 s. Fail: the load refuses the file, or the trigger "
+    "never fires (an unprepared {\"$between\"} left in its params).",
+    ents), {
+    "runFor": 6, "live": True, "variant": 7,
+    "expect": [
+        row("the fault fires within its range", "State", "==", "Active", "device.power-loss", after=1.9, before=4.5),
+        {"name": "not before the range", "never": {"on": "field", "who": "Rangefinder", "path": "Malfunctions.Count", "op": ">", "value": 0}, "before": 1.9},
+    ],
+})

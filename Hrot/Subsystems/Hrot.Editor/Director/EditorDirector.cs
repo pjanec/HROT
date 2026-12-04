@@ -32,7 +32,7 @@ namespace Hrot.Editor.Director
         private readonly Action<string, string> _writeCheckpoint;
         private readonly Func<string, double> _restoreCheckpoint;
         private readonly Func<bool> _slotRunInFlight;
-        private readonly Action<string> _loadLive;
+        private readonly Action<string, int> _loadLive;
         private readonly Hrot.Presentation.DebugApi.IClusterMasterControl _master;
         private readonly Func<Fdp.Toolkit.Orchestration.ClusterState> _state;
         private readonly Func<string?> _recordingPath;
@@ -44,7 +44,7 @@ namespace Hrot.Editor.Director
                                   Action<bool> enterPreview, Action exitPreview, Func<bool> paused, Action pause, Action<float> stepBy,
                                   Func<int, string?> behaviourName, TakeStore takes, Func<bool> slotRunInFlight,
                                   Action<string, string> writeCheckpoint, Func<string, double> restoreCheckpoint,
-                                  Action<string> loadLive, Hrot.Presentation.DebugApi.IClusterMasterControl master, Func<Fdp.Toolkit.Orchestration.ClusterState> state,
+                                  Action<string, int> loadLive, Hrot.Presentation.DebugApi.IClusterMasterControl master, Func<Fdp.Toolkit.Orchestration.ClusterState> state,
                                   Func<string?> recordingPath, Func<string, IRecordedRun> openRecording,
                                   Func<Fdp.Toolkit.Vis3D.Map3DBuild?>? mapBuild = null,
                                   Func<Hrot.UI.Common.RunMode.ScenarioDoor?>? door = null, Func<string?>? loadedScenario = null,
@@ -250,7 +250,7 @@ namespace Hrot.Editor.Director
         public bool SlotRunInFlight => _slotRunInFlight();
 
         // ⭐ CE-4045 H1a — a live run and its recording (Scenario Regression §10-1)
-        public void LoadLive(string scenario) { _loaded = true; _loadLive(scenario); }
+        public void LoadLive(string scenario, int variant = 0) { _loaded = true; _loadLive(scenario, variant); }   // ⭐ CE-2511 — the run variant (0 = as authored)
         public bool IsOperatingLive => _state() == Fdp.Toolkit.Orchestration.ClusterState.OperatingLive;
         // ⭐ CE-4101 — the director stops a LIVE run (no scenario is being edited there, so the door has nothing to ask): the ONE Idle intent, not a hand-built copy
         public void StopLive() => _master.Transition(Fdp.Toolkit.Orchestration.ScenarioLoadSequence.UnloadIntent());

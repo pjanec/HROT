@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-04 (CE-2504 as-built: the grammar, the dump by name — §8b) · 2026-12-04 (CE-2503 as-built: the owner-numbered request ring, ids, the brain ownership group — §3a) · 2026-12-04 (§3c adapted to backend's split rule: the muscle never reads the registry) · 2026-12-04 (round 4: the independent review folded — requests ride the existing EditRequests path (the RuleCommands twin); only brains and devices carry malfunctions; the reaction is judged beside the registry, not by its exit; the multi-node map §3c) · 2026-12-04 (round 3: the entity owns its malfunctions; TKB declaration) · rounds 1–2 (how a malfunction ends)
+updated: 2026-12-04 (MF-2 measured: §5a — the device kinds act in the one press reader and the one HUD rule) · 2026-12-04 (CE-2505 as-built: dtMalfunctions 260, the split proof — §3c) · 2026-12-04 (CE-2504 as-built: the grammar, the dump by name — §8b) · 2026-12-04 (CE-2503 as-built: the owner-numbered request ring, ids, the brain ownership group — §3a) · 2026-12-04 (§3c adapted to backend's split rule: the muscle never reads the registry) · 2026-12-04 (round 4: the independent review folded — requests ride the existing EditRequests path (the RuleCommands twin); only brains and devices carry malfunctions; the reaction is judged beside the registry, not by its exit; the multi-node map §3c) · 2026-12-04 (round 3: the entity owns its malfunctions; TKB declaration) · rounds 1–2 (how a malfunction ends)
 build-state: READY-TO-BUILD for MF-1, MF-2, MF-5 (round 4 + the readiness pass §8a–§8c); MF-3 / MF-4 DESIGNED in the drone design §13, READY-TO-BUILD once its DT-0 lands (ATTI + wind, the RemoteControl / DroneLink / DroneBattery topics)
 current-answer: the whole file (rounds 1–3 are superseded; they are in git: c05ec79a2c, 53d6d42c48, a2a6a89783)
 stale-below: nothing
@@ -248,6 +248,13 @@ only.*
 | ⭐⭐ `DroneLink` (and `DroneBattery`) get their topic — the drone design's DT-0 | 📌 `HrotOwnershipGroups.cs:135`: *"No descriptor yet"*; the station and its HUD read it |
 | ⭐⭐ **proved by a split-node rail**: brain and muscle on separate nodes, the instructor's Start from a third node ⇒ the verdict reaches the sender, the muscle's model sees the motor failure, the station's node sees `Alerts` | in the existing split-authority suite (`SplitAuthoritySpawnTests`), not a new class (T-1) — and the feature scenarios in the nightly cluster run |
 
+⭐ **AS-BUILT (CE-2505, `2026-12-04`)** — `dtMalfunctions` = ordinal **260** (`EntityMalfunctions`: next row id, count, eight flat `DdsMalfunctionRow` rows, field for field the
+registry's row), Brain group, on change — through the CE-2502 on-change base (`DroneStateEgressTranslator` / `DroneStateIngressTranslator`; the ingress replaces the copy's registry whole).
+📐 Measured: a NON-owner needs no `MalfunctionControl` of its own — its write is refused by the authority gate and travels as the change-request; the owner's verdict and the registry
+come back (`SplitAuthoritySpawnTests.CE2505_*`: SimHost asks, CGF applies, the Applied verdict and the row reach SimHost; red-proved by dropping the egress). ⛔ The muscle reads it
+NOWHERE — the production readers are the step, the brain tick's declarations, the catalogue, the JSON form and the translators (grep, `2026-12-04`). The cluster tier's verify world
+asks and reads outcomes over HTTP (`ClusterVerifyWorld.Malfunction` / `EditOutcome`). ⏳ `MalfunctionReactions` (`dtMalfunctionReactions`) comes with CE-2510.
+
 ## 4. Declaring what a type supports — the TKB
 
 ```json
@@ -280,6 +287,44 @@ only.*
 | **the drone** (brain-hosted) | `drone.link-loss` (⭐ one more input to `RemoteLinks.Of`, beside `DroneJamming`) · `drone.gps-loss` · `drone.fast-drain` · `drone.motor-failure` · `drone.wind-gust` | the drone's own pilot tick (logic kinds) · `DroneBatterySystem` (drain) · `AirframeCondition` applied by the muscle's `RotorcraftModel` (physics) — drone design §13, §13.10 |
 | **weapons** — owned by the weapon draft (CE-4644) | `rifle.stoppage` (next) · a gun jam (AC-12) | the weapon's device logic; the AI's drill and natural occurrence (`Source` Natural) are the draft's |
 | **later** | `rangefinder.no-return` · `designator.laser-fault` · `vehicle.engine-stall` (vs `MobilityKill`) · `radio.comms-loss` | each device's / brain's own logic |
+
+### 5a. MF-2 — the generic device kinds in the device framework *(`2026-12-04`, CE-2506; measured before building)*
+
+```mermaid
+classDiagram
+  class DevicePressReader { <<EXISTING, the ONE press reader — 7 device types call it>> Read(w, self, ref DevicePressTracker, Span~int~ moved) }
+  class DeviceHuds { <<EXISTING, the ONE HUD visibility rule — 8 device HUD projectors>> IsVisible(view, entity, behavior) }
+  class NoSignalHudGizmo { <<EXISTING, the banner precedent>> NO SIGNAL while DeviceInputBinding.NoSignal }
+  class DeviceMalfunctions { <<NEW static, 0 B>> FilterPresses(w, self, moved) · HidesHud(w, self) · VideoLost(w, self) }
+  class DeviceVideoLossHudGizmo { <<NEW projector, Hud>> black frame + NO VIDEO while device.video-loss (and not power-loss) }
+  class MalfunctionCatalog { <<EXISTING CE-2503>> + PowerChannelOf(tkbType) — the POWER button's index, from DeviceDefDto at load }
+  class MalfunctionRow { <<EXISTING>> Progress (was Reserved) — the power cycle's presses }
+  DevicePressReader ..> DeviceMalfunctions : after the counters, drops presses
+  DeviceHuds ..> DeviceMalfunctions : HidesHud ⇒ not visible
+  DeviceVideoLossHudGizmo ..> DeviceMalfunctions : VideoLost
+  DeviceMalfunctions ..> MalfunctionCatalog : POWER index
+  DeviceMalfunctions ..> MalfunctionRow : Progress, End(Cleared)
+  DeviceVideoLossHudGizmo ..> NoSignalHudGizmo : the same banner style
+```
+*What the picture shows that prose hid: every device type already passes through ONE press reader and ONE HUD rule, so the four kinds act in two places and no
+device type's own code changes — a new device type gets them by construction.*
+
+| kind | presses (`DevicePressReader`) | HUD (`DeviceHuds`) | how it ends besides time / the instructor |
+|---|---|---|---|
+| `device.power-loss` | every press DROPPED except the type's POWER button (its index from `DeviceDefDto.Elements` at load) | dark — no primitive | ⭐ the trainee's power cycle: the second POWER press (off, on) ends it **Cleared** (`Progress` counts); a type with no POWER button has no cycle |
+| `device.display-fault` | act | dark | — |
+| `device.input-fault` | every press DROPPED — ⛔ never queued (the counters are re-based, as on an epoch change) | unchanged | — |
+| `device.video-loss` | act | the device's own HUD hidden; a black frame and NO VIDEO (`DeviceVideoLossHudGizmo`, the NO SIGNAL banner's style) | — |
+
+⭐ Precedence: power loss hides everything (no banner); video loss beats a display fault. ⭐ Only real behaviour: a dead device is dark, a lost feed says so — ⛔ no
+"exercise" marker (M-6). ⭐ Mockup: [`mockups/malfunctions-device.svg`](mockups/malfunctions-device.svg) (`scripts/gen-malfunctions-device-mockup.py`), panels D1–D4.
+⭐ The laser designator (TKB 643, it HAS a POWER button) lists the four kinds too — each kind on two device types (MF-2 ①).
+⭐ **AS-BUILT (CE-2506, `2026-12-04`)** — as drawn: `DeviceMalfunctions` (Fdp.Toolkits) is called at the end of `DevicePressReader.Read` and from `DeviceHuds.IsVisible`;
+`DeviceVideoLossHudGizmo` (Hrot.AI.Behaviors) draws D1; the NO SIGNAL banner also hides under a power loss. The POWER channel is cached per type at load
+(`MalfunctionCatalog.SetPowerChannel` ← `DeviceDefDto.ButtonOf("POWER")`). `MalfunctionRow.Reserved` was RENAMED `Progress` (Roslyn, and the wire twin), carried on
+`dtMalfunctions`. Scenarios `mf-power-cycle` (designator) · `mf-device-video-loss` · `mf-input-fault` (rangefinder) PASS.
+📐 Correction to §8b (measured): the `view` cue reads a CABIN display's source label (`ScenarioVerification.ViewHolds` → `CabinViews`), not a device's video ⇒
+`mf-device-video-loss` judges the HUD instead: `{"on": "hud", "source": "station:1", "text": ["==", "NO VIDEO"]}`. ⛔ SUPERSEDED: the §8b row's `view` cue.
 
 ## 6. How a malfunction ends
 
@@ -332,6 +377,8 @@ stateDiagram-v2
 | **MF-4** | ⭐ designed in drone design §13 — `MalfunctionReactions` + topic · `MalfunctionReaction` · `MalfunctionCards` | each standard met / missed, both kinds of standard | the drone's `dt-reaction-*` · `mf-power-cycle` scored |
 | **MF-5** | the instructor's **Malfunctions** tab in Details — a `DetailsViewDescriptor` (`Requires` `Malfunctions`, `Availability` by run state), sends through `MalfunctionCommands`, shows each request's verdict — ⭐ mockup: [`mockups/malfunctions-instructor.svg`](mockups/malfunctions-instructor.svg) (`scripts/gen-malfunctions-mockup.py`) | `Source Instructor` recorded; only the type's kinds offered; a Refused verdict shown | `mf-instructor-start` |
 | **next** | `rifle.stoppage` — with the weapon draft | the drill | `mf-rifle-stoppage-drill` |
+
+⭐ **AS-BUILT MF-5 (CE-2507, `2026-12-04`)** — `MalfunctionsDetailsView` (`Hrot.Editor.AiShared/Shell`, registered in `EditorSubsystem` beside the air arena's; rank 32, `Requires` `Malfunctions`, every mode): live = the Start row, Active (End per row) / Ended tables, the Requests strip of what THIS window sent (`EditOutcomeLog`; a refusal on red) · replay = the tables, read-only · edit = *"Start / End need a live run"*. Icons `tab/malfunctions` + one per kind (`malfunction/<name after the dot>`) in the one icon map. ⚠ **Deviations from the mockup, argued:** ① the Start controls are FORM ROWS (Kind · Severity · For + until ended · Expected + Start), label-first like every Details form (`FormGrid`), not one line; ② the kind's icon sits BESIDE its combo (an ImGui combo draws text only); ③ the Ended table's *met (the judge)* column is not drawn until `MalfunctionReactions` exists (CE-2510); ④ the D5 pool (M4) is the drone training's — the tab shows the edit note only. Rails `MalfunctionsDetailsViewTests` (frames rendered under xvfb and read against the mockup, R-4146).
 
 ### 8a. MF-1's plumbing — the `RuleControl` registration points, measured `2026-12-04`
 

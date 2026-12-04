@@ -37,6 +37,11 @@ namespace Fdp.Toolkit.Scenario
         public const string PresenceWithKey = "PresenceWith";
         /// <summary>⭐ SR-101 ④ — the entity-level key of a one-of-N place (<see cref="PositionsOf"/>).</summary>
         public const string PositionsKey = "Positions";
+        /// <summary>⭐ CE-2511 (DESIGN_Scenario_Macros §17.2) — the entity-level key of a group member: <c>{"group", "count", "weight"}</c> — of the group's present members,
+        /// <c>count</c> are kept (variant 0: all, as authored).</summary>
+        public const string PickKey = "Pick";
+        /// <summary>⭐ CE-2511 (§17.2) — <c>{"$between": [a, b]}</c> in place of any number in an entity's JSON: <c>a</c> at variant 0, else a draw in [a, b].</summary>
+        public const string BetweenKey = "$between";
 
         /// <summary>The run's variant in <paramref name="argsJson"/> (0 = as authored, also when absent or unreadable).</summary>
         public static int VariantOf(string? argsJson)
@@ -163,6 +168,7 @@ namespace Fdp.Toolkit.Scenario
         {
             if ((dom["entities"] ?? dom["Entities"]) is not JsonObject entities) return;
             var absent = new List<string>();
+            var dropped = PickPrePass(entities, variant, salt, here);   // ⭐ CE-2511 — which group members stay (decided before anything is stripped)
             foreach (var (key, node) in entities)
             {
                 if (node is not JsonObject entity) continue;
@@ -186,6 +192,14 @@ namespace Fdp.Toolkit.Scenario
                     presence = p;
                     if (!IsPresent(variant, salt, presenceWith ?? key, p)) { absent.Add(key); continue; }   // ⭐ CE-11071 — rolled under the shared key when one is named
                 }
+                string? pickJson = null;
+                if (ComponentJsonPath.FindKey(entity, PickKey) is { } pickKey)
+                {
+                    pickJson = entity[pickKey]!.ToJsonString();
+                    entity.Remove(pickKey);
+                }
+                string? betweenJson = Betweens(entity, variant, salt, key, here);   // ⭐ CE-2511 — every {"$between": [a, b]} becomes its number (⛔ a malformed one is refused even on a dropped member)
+                if (pickJson != null && dropped.Contains(key)) { absent.Add(key); continue; }
                 string? posKey = ComponentJsonPath.FindKey(entity, PositionsKey);
                 if (posKey != null)
                 {
@@ -216,11 +230,11 @@ namespace Fdp.Toolkit.Scenario
                     macroChosen = Pick(weights, variant, salt, key, "macro");
                     mi[macroKey] = choices[macroChosen].Macro;
                 }
-                if (presence != null || positionsJson != null || macroJson != null)
+                if (presence != null || positionsJson != null || macroJson != null || pickJson != null || betweenJson != null)
                     entity[VariantForms.ComponentName] = new VariantForms
                     {
                         Variant = variant, Presence = presence, PresenceWith = presenceWith, PositionsJson = positionsJson, PositionChosen = positionChosen,
-                        MacroChoicesJson = macroJson, MacroChosen = macroChosen,
+                        MacroChoicesJson = macroJson, MacroChosen = macroChosen, PickJson = pickJson, BetweenJson = betweenJson,
                     }.ToJson();
             }
             foreach (var key in absent) entities.Remove(key);
@@ -232,10 +246,180 @@ namespace Fdp.Toolkit.Scenario
             if ((dom["entities"] ?? dom["Entities"]) is not JsonObject entities) return false;
             foreach (var (_, node) in entities)
                 if (node is JsonObject e && (ComponentJsonPath.FindKey(e, PresenceKey) != null || ComponentJsonPath.FindKey(e, PositionsKey) != null
+                    || ComponentJsonPath.FindKey(e, PickKey) != null || HasBetween(e)   // ⭐ CE-2511 — a file whose ONLY variant content is a Pick group or a range is prepared too
                     || (ComponentJsonPath.FindKey(e, MacroInstance.ComponentName) is { } mk && e[mk] is JsonObject mi && ComponentJsonPath.FindKey(mi, "Macro") is { } k && mi[k] is JsonArray)))
                     return true;
             return false;
         }
+
+        // ── ⭐ CE-2511 (DESIGN_Scenario_Macros §17.2) — Pick groups and $between ────────────────────────────────────────────────────────────────
+
+        /// <summary>One member's Pick: its group, the group's count, its weight. ⛔ Throws <see cref="ScenarioParams.ArgsRefused"/> on a malformed one.</summary>
+        public static (string Group, int Count, double Weight) PickOf(JsonNode? node, string key, string here)
+        {
+            if (node is not JsonObject o) throw new ScenarioParams.ArgsRefused($"{here}: entity {key}'s Pick must be {{\"group\", \"count\", \"weight\"}}");
+            string? g = null; int c = -1; double w = 1;
+            foreach (var (k, v) in o)
+            {
+                if (k.Equals("group", StringComparison.OrdinalIgnoreCase) && v is JsonValue gv && gv.TryGetValue<string>(out var gs)) g = gs;
+                else if (k.Equals("count", StringComparison.OrdinalIgnoreCase) && v is JsonValue cv && cv.TryGetValue<int>(out var ci)) c = ci;
+                else if (k.Equals("weight", StringComparison.OrdinalIgnoreCase) && v is JsonValue wv && wv.TryGetValue<double>(out var wd)) w = wd;
+            }
+            if (string.IsNullOrWhiteSpace(g) || c < 0 || w < 0) throw new ScenarioParams.ArgsRefused($"{here}: entity {key}'s Pick needs a group, a count ≥ 0 and a weight ≥ 0");
+            return (g!, c, w);
+        }
+
+        /// <summary>
+        /// ⭐ The ONE Pick decision: of <paramref name="members"/> (each its file key and weight), the keys KEPT — variant 0 ⇒ all (as authored, SR-101); otherwise the
+        /// <paramref name="count"/> best scores, each member's from its OWN key (Efraimidis–Spirakis: <c>−ln u / w</c>, <c>u = Roll(…, "pick")</c>) ⇒ order-free.
+        /// The load (<see cref="Apply"/>) and a Preview (<c>PresetInPlace</c>) both ask it.
+        /// </summary>
+        public static HashSet<string> PickChosen(IReadOnlyList<(string Key, double Weight)> members, int count, int variant, Guid salt)
+        {
+            var kept = new HashSet<string>(StringComparer.Ordinal);
+            if (variant == 0 || count >= members.Count) { foreach (var m in members) kept.Add(m.Key); return kept; }
+            var scored = new List<(double Score, string Key)>(members.Count);
+            foreach (var (k, w) in members)
+            {
+                double u = Math.Max(Roll(variant, salt, k, "pick"), 1e-12);
+                scored.Add((w > 0 ? -Math.Log(u) / w : double.PositiveInfinity, k));
+            }
+            scored.Sort((a, b) => a.Score != b.Score ? a.Score.CompareTo(b.Score) : string.CompareOrdinal(a.Key, b.Key));
+            for (int i = 0; i < count; i++) kept.Add(scored[i].Key);
+            return kept;
+        }
+
+        /// <summary>The members to DROP: groups formed by the PRESENT entities (a failed Presence is out of the pool), each decided by <see cref="PickChosen"/>.</summary>
+        private static HashSet<string> PickPrePass(JsonObject entities, int variant, Guid salt, string here)
+        {
+            var dropped = new HashSet<string>(StringComparer.Ordinal);
+            var groups = new Dictionary<string, (int Count, List<(string, double)> Members)>(StringComparer.Ordinal);
+            foreach (var (key, node) in entities)
+            {
+                if (node is not JsonObject e || ComponentJsonPath.FindKey(e, PickKey) is not { } pk) continue;
+                if (ComponentJsonPath.FindKey(e, PresenceKey) is { } prk && e[prk] is JsonValue pv && pv.TryGetValue<double>(out var p))
+                {
+                    string with = ComponentJsonPath.FindKey(e, PresenceWithKey) is { } wk && e[wk] is JsonValue wv && wv.TryGetValue<string>(out var ws) ? ws : key;
+                    if (!IsPresent(variant, salt, with, p)) continue;
+                }
+                var (g, c, w) = PickOf(e[pk], key, here);
+                if (!groups.TryGetValue(g, out var grp)) groups[g] = grp = (c, new List<(string, double)>());
+                else if (grp.Count != c) throw new ScenarioParams.ArgsRefused($"{here}: Pick group '{g}' names two counts ({grp.Count} and {c})");
+                grp.Members.Add((key, w));
+            }
+            foreach (var (_, (count, members)) in groups)
+            {
+                var kept = PickChosen(members, count, variant, salt);
+                foreach (var (k, _) in members) if (!kept.Contains(k)) dropped.Add(k);
+            }
+            return dropped;
+        }
+
+        /// <summary>The number a range gives: <paramref name="a"/> at variant 0, else a draw in [a, b] keyed by its PATH; whole bounds ⇒ a whole number.</summary>
+        public static double BetweenValue(double a, double b, int variant, Guid salt, string key, string path)
+        {
+            if (variant == 0 || b <= a) return a;
+            double r = Roll(variant, salt, key, "between:" + path);
+            if (Math.Floor(a) == a && Math.Floor(b) == b) return Math.Min(b, a + Math.Floor(r * (b - a + 1)));
+            return a + r * (b - a);
+        }
+
+        private static bool IsBetween(JsonNode? n, out double a, out double b)
+        {
+            a = b = 0;
+            if (n is not JsonObject o || o.Count != 1 || o[BetweenKey] is not JsonArray r || r.Count != 2) return false;
+            return r[0] is JsonValue av && av.TryGetValue<double>(out a) && r[1] is JsonValue bv && bv.TryGetValue<double>(out b);
+        }
+
+        /// <summary>
+        /// ⭐ CE-2511 — a VALIDATION copy of <paramref name="node"/> in which every range reads as its lower bound (what variant 0 makes of it): a check that runs on the
+        /// authored file before the variant step (the load's behaviour-params check) judges a range as the number it will be. ⛔ Never what the load builds from.
+        /// </summary>
+        public static JsonNode? WithLowerBounds(JsonNode? node)
+        {
+            if (node == null || !HasBetween(node)) return node;
+            var copy = node.DeepClone();
+            Lower(copy);
+            return copy;
+
+            static void Lower(JsonNode n)
+            {
+                if (n is JsonObject o)
+                {
+                    var names = new List<string>();
+                    foreach (var (k, _) in o) names.Add(k);
+                    foreach (var k in names)
+                        if (IsBetween(o[k], out double a, out _)) o[k] = Number(a); else if (o[k] is { } c) Lower(c);
+                }
+                else if (n is JsonArray arr)
+                    for (int i = 0; i < arr.Count; i++)
+                        if (IsBetween(arr[i], out double a, out _)) arr[i] = Number(a); else if (arr[i] is { } c) Lower(c);
+            }
+        }
+
+        private static bool HasBetween(JsonNode? n)
+        {
+            switch (n)
+            {
+                case JsonObject o:
+                    if (o.ContainsKey(BetweenKey)) return true;
+                    foreach (var (_, v) in o) if (HasBetween(v)) return true;
+                    return false;
+                case JsonArray a:
+                    foreach (var v in a) if (HasBetween(v)) return true;
+                    return false;
+                default: return false;
+            }
+        }
+
+        /// <summary>Replaces every range in <paramref name="entity"/> by its number; returns the authored ranges (<c>[{"path": [...], "a", "b", "wrote"}]</c>) or null.
+        /// ⛔ A malformed <c>$between</c> (not two numbers, b &lt; a) is refused.</summary>
+        private static string? Betweens(JsonObject entity, int variant, Guid salt, string key, string here)
+        {
+            if (!HasBetween(entity)) return null;
+            var found = new JsonArray();
+            Walk(entity, new List<JsonNode>());
+            return found.Count == 0 ? null : found.ToJsonString();
+
+            void Walk(JsonNode node, List<JsonNode> path)
+            {
+                if (node is JsonObject o)
+                {
+                    var names = new List<string>();
+                    foreach (var (k, _) in o) names.Add(k);
+                    foreach (var k in names)
+                    {
+                        if (k == VariantForms.ComponentName) continue;
+                        var child = o[k];
+                        path.Add(JsonValue.Create(k)!);
+                        if (Range(child, out double v)) o[k] = Number(v); else if (child != null) Walk(child, path);
+                        path.RemoveAt(path.Count - 1);
+                    }
+                }
+                else if (node is JsonArray arr)
+                    for (int i = 0; i < arr.Count; i++)
+                    {
+                        path.Add(JsonValue.Create(i)!);
+                        if (Range(arr[i], out double v)) arr[i] = Number(v); else if (arr[i] != null) Walk(arr[i]!, path);
+                        path.RemoveAt(path.Count - 1);
+                    }
+
+                bool Range(JsonNode? n, out double value)
+                {
+                    value = 0;
+                    if (n is not JsonObject ro || !ro.ContainsKey(BetweenKey)) return false;
+                    if (!IsBetween(ro, out double a, out double b) || b < a)
+                        throw new ScenarioParams.ArgsRefused($"{here}: entity {key}: $between must be [a, b] with two numbers, a ≤ b");
+                    var pathCopy = new JsonArray();
+                    foreach (var p in path) pathCopy.Add(p.DeepClone());
+                    value = BetweenValue(a, b, variant, salt, key, pathCopy.ToJsonString());
+                    found.Add(new JsonObject { ["path"] = pathCopy, ["a"] = a, ["b"] = b, ["wrote"] = value });
+                    return true;
+                }
+            }
+        }
+
+        private static JsonNode Number(double v) => Math.Floor(v) == v && Math.Abs(v) < int.MaxValue ? JsonValue.Create((int)v)! : JsonValue.Create(v)!;
 
         /// <summary>Variant 0 ⇒ the first; otherwise a weighted pick by <see cref="Roll"/>.</summary>
         public static string Choose(IReadOnlyList<(string Macro, double Weight)> choices, int variant, Guid salt, string key)
