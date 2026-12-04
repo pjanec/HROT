@@ -1130,6 +1130,7 @@ sequenceDiagram
 | ⭐ a verify run never kills its node | `Tick` / `Finish` are guarded: an exception ends the run FAILED with the cause named (rail `AWorldThatThrows_…`, red-proved by a compiling mutation). `ClusterVerifyWorld.Get` treats an empty or half-written answer as "nothing yet" — that empty-answer throw was **CE-3524** (the `--mode all` tier's pre-load crash; done) |
 | ⚠ **CE-5050** — the muscle crashes while it is polled | SimHost dies in `QueryCandidateIndex.Build` (egress) only while the brain polls `/combat/shots`: full reads 5 of 8 runs, incremental 1 of 6, no polling 0 of 3. Cause unproven; the polling sets it off, the race is the muscle's |
 | results | `mk-popup` 18/18 every run; `mk-grouping-25` 9/9 (all runs that did not lose the muscle to CE-5050); a headless editor through the same driver: `mk-grouping-25` done, passed. ⛔ Courses cannot run on a split yet (**CE-3526**) ⇒ `mk-engage-patrol` blocked |
+| ⛔ **a `do: pause` holds nothing here** *(CE-3536, `2026-12-04`)* | the editor tier holds its own step for the pause's frames (`ScenarioVerifyRun.HoldsStep` → `ScenarioVerification.HoldStep`); the live driver steps no clock and never calls it ⇒ the paused frames count while the brain's time runs. 📌 `dv-drone-paused` 6 / 9 on the split (its 3 `atPausedFrame` rows), loaded, unloaded and with the pre-anchor checks alike; editor 9 / 9. Until fixed, `atPausedFrame` rows are editor-tier only |
 
 
 ## 12. STATIONS 2…N in the editor tier — FS-G5 *(coordinator, `2026-11-29`; CE-4724; build-state: BUILT)*
