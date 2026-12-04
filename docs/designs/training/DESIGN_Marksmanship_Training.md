@@ -1831,6 +1831,20 @@ sequenceDiagram
 | S2 | D-1 for `EngagementFigureSystem` | `EngagementFigureSystemTests`; `mk-engage-patrol` figure rows on the split |
 | S3 | D-1 / D-2 / D-3 / D-6 for `AimedShotSystem` | `AimedShotSystemTests` (+ remote fire / strike rails); `mk-positions` steadiness on the split; every marksmanship scenario in the editor (`scripts/scenario-regression.sh`) |
 
-⚠ **Unmeasured, measured as each slice starts:** whether a round has a ghost on the brain (else the record keys on the round's network id) · whether `StanceStatus` reaches the brain (the record's stance, §21) · the readers of `AimedShot` / `EngagementFigure` on a Player node.
+⭐ **S1 as built (`2026-12-04`):** `CourseSystem` is in `CgfLogicPack`'s Simulation list (serial, before the brain phase; gated like the pack's other systems) and gone from `CombatModule`.
+253's ingress remembers the LAST PLAN it applied per target and restarts the mechanism only when a received plan differs (`SamePlan`); an un-started plan (`Origin 0`) for a target that already
+has a mechanism is kept. ⭐⭐ **The plan holder keeps `Armed` / `Origin` too** — the brain's 250 ingress takes only `Up`, `UpSince`, `Exposure`, `DownReason` when it holds `dtTargetSchedule` authority:
+an authored target is armed by the MUSCLE at its own first tick, so taking that origin back would change the brain's published plan and restart the muscle's mechanism (a loop). It DROPS a state
+sample whose origin is not its plan's (the previous exposure's fall, still on the wire, would close the course's new row). A node without the plan (a player, an IG) takes every field, as before.
+⚠ **D-7 is deferred to S3** — the 2.5 s `Course over` delay covers the shot-record wire race, which ends only when the records are the brain's own.
+Rails: `TargetMechanismReplicationTests.CE3533_*` (two), `HrotOwnershipGroupsTests.CE3533_*`.
+
+⛔⛔ **D-2 CORRECTED by measurement (`2026-12-04`, before S3): a small-arms round has NO network id.** `WeaponFireNotificationEgressTranslator.cs:94-96` fills `RoundEntityId` only for a
+REPLICATED (visible) round, else 0 ⇒ the brain's remote `WeaponFireNotification.Round` is null and `AimedShotSystem.OnFire` returns at its first line — "append the round's net id" cannot key
+anything. ⭐ **D-2 as corrected:** the strike names its SHOT the way the fire already does — the brain's own `RequestId` + `BurstIndex` (on `WeaponFire` 81 since Q94 A-1 / CE-11033). The muscle's
+round keeps them (the projectile component), `MunitionDetonation` 82 APPENDS `RequestId`, `BurstIndex` and the struck part (R-169), the ingress fills them on `DetonationNotification`, and the
+record matches a strike by (shooter, request, burst index) — by `Round` only where the round is a local entity (one world). ⭐ An identity echo, not a measured value: the user's "dumb muscle" rule holds.
+
+⚠ **Unmeasured, measured as each slice starts:** ~~whether a round has a ghost on the brain~~ (measured: none — see D-2 CORRECTED) · whether `StanceStatus` reaches the brain (the record's stance, §21) · the readers of `AimedShot` / `EngagementFigure` on a Player node.
 
 ⛔ **Superseded by this section** (marked in place): §16 / §22 / §23 "in the combat module" placement · §19's "`CourseSystem` … the combat module's PostSimulation" · §25 BR-1 / BR-2's *muscle* as the origin of records and rows · §25.1 BR-9a / BR-9b (254 / 255) and CE-3530's Muscle grant.

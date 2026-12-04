@@ -53,15 +53,20 @@ namespace Fdp.Toolkit.Combat
 namespace Fdp.Toolkit.Combat.Systems
 {
     /// <summary>
-    /// ⭐⭐ §24 EO-3…EO-5 — the ONE writer of <see cref="EngagementFigure"/>: serial, in the combat module's PostSimulation (after the sensors). For each trainee man (<c>TraineeOf</c>) it meets the figures of his lane
+    /// ⭐⭐ §24 EO-3…EO-5 — the ONE writer of <see cref="EngagementFigure"/>: serial, in the BRAIN's Simulation (⭐ CE-3533, §26 D-1: <c>CgfLogicPack</c>, after the sensors — training logic never runs on the muscle). For each trainee man (<c>TraineeOf</c>) it meets the figures of his lane
     /// (<see cref="Engagement.Figures(EntityRepository, int, Entity, List{Entity}, bool)"/>): the FIRST tick a figure is met a row is created (name, site, <c>NoShoot</c>) — LIVE, so it exists long before any close and cannot race the removal — and
     /// stamped on the same tick if he is already seen; after that, each tick, the row gets <c>FirstSeenAt</c> the first tick the trainee sees him (<see cref="SightNow.Sees"/>; no sight model ⇒ from his first tick) and <c>DownAt</c> the first
     /// tick he is alive and no longer a fighter. A trainee's own men and the men of his own SIDE get no row (they are no one's target). 0 B in a steady tick: cached queries, reused buffers, no LINQ. Does nothing while a replay is shown.
     /// </summary>
-    [UpdateInPhase(SystemPhase.PostSimulation)]
+    [UpdateInPhase(SystemPhase.Simulation)]
     [TickMode(TickPolicy.WhenTimeAdvances)]
     public sealed class EngagementFigureSystem : IEcsModuleSystem
     {
+        private readonly bool _gateOnAuthority;
+
+        /// <param name="gateOnAuthority">⭐ CE-3533 — the brain pack's one execution gate: when set, only the node owning a trainee makes and stamps his rows.</param>
+        public EngagementFigureSystem(bool gateOnAuthority = false) => _gateOnAuthority = gateOnAuthority;
+
         private readonly List<Entity> _figures = new();      // grown, never shrunk
         private readonly List<Entity> _trainees = new();
         private readonly List<int> _traineeSites = new();
@@ -85,7 +90,7 @@ namespace Fdp.Toolkit.Combat.Systems
 
             _trainees.Clear(); _traineeSites.Clear();
             foreach (var trainee in _traineeQuery)
-                if (repo.IsAlive(trainee)) { _trainees.Add(trainee); _traineeSites.Add(repo.GetComponentRO<Hrot.Common.TraineeOf>(trainee).Site.NetworkId); }
+                if (repo.IsAlive(trainee) && (!_gateOnAuthority || Fdp.Toolkit.Replication.Extensions.AuthorityExtensions.HasAuthority(repo, trainee))) { _trainees.Add(trainee); _traineeSites.Add(repo.GetComponentRO<Hrot.Common.TraineeOf>(trainee).Site.NetworkId); }
             if (_trainees.Count == 0) return;
 
             // ── 1) who already has a row ───────────────────────────────────────────────────────────────────────────────────────────────────

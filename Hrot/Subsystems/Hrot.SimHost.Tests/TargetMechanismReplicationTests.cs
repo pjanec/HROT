@@ -48,8 +48,9 @@ namespace Hrot.SimHost.Tests
                 using var cmd = new EntityCommandBuffer();
                 ingress.Apply(in sample, cmd, brain); cmd.Playback(brain);
                 var got = brain.GetComponentRO<TargetMechanism>(unit);
-                Assert.Equal((muscle.Up, muscle.Armed, muscle.Exposure, muscle.UpSince, muscle.Origin, muscle.DownReason), (got.Up, got.Armed, got.Exposure, got.UpSince, got.Origin, got.DownReason));
-                Assert.Equal((TargetMechanism.PopUp, (byte)1, (byte)2, 3f, 10f), (got.Kind, got.FallsWhenHit, got.Count, got.Rise[0], got.Rise[1]));   // the schedule arrives with the state
+                Assert.Equal((muscle.Up, muscle.Exposure, muscle.UpSince, muscle.DownReason), (got.Up, got.Exposure, got.UpSince, got.DownReason));
+                // ⭐ CE-3533 (§26 D-4) — the brain holds the PLAN: it keeps its own schedule, Armed and Origin (taking the muscle's origin back would change the plan it publishes and restart the mechanism)
+                Assert.Equal((TargetMechanism.PopUp, (byte)1, (byte)2, 3f, 10f, (byte)0, 0d), (got.Kind, got.FallsWhenHit, got.Count, got.Rise[0], got.Rise[1], got.Armed, got.Origin));
             }
         }
 
@@ -134,19 +135,68 @@ namespace Hrot.SimHost.Tests
             }
         }
 
+        /// <summary>
+        /// ⭐⭐ CE-3533 (marksmanship §26 D-4) — the course runs on the BRAIN and writes each exposure into the target's PLAN; dtTargetSchedule carries it, with its origin, to the muscle, where a
+        /// CHANGED plan RESTARTS the running mechanism (Exposure 0, Up 0, no reason, armed at the plan's origin) and the same plan again changes nothing.
+        /// 🔴 Red-proof (compiles): the ingress returning early when the muscle already holds a mechanism (CE-3525's "never overwritten") ⇒ the course's second row never reaches the muscle ⇒ red.
+        /// </summary>
         [Fact]
-        public void ACourseWrittenSchedule_OnTheMuscle_ReachesTheBrainWithTheState()
+        public void CE3533_ABrainCourseExposure_RestartsTheMusclesMechanism_AndTheSamePlanAgainChangesNothing()
         {
-            var (brain, unit, map) = Node(82, withMechanism: true);
+            var (brain, brainUnit, _) = Node(83, withMechanism: true);
+            var (muscle, muscleUnit, muscleMap) = Node(83, withMechanism: false);
+            using (brain) using (muscle)
+            {
+                var ingress = new EntityTargetScheduleIngressTranslator(participant: null, muscleMap);
+                var authored = EntityTargetScheduleEgressTranslator.ToSample(83, brain.GetComponentRO<TargetMechanism>(brainUnit));
+                Assert.Equal(0d, authored.Origin);   // an authored target is not armed: no origin, the muscle arms it at its own first tick
+                using (var cmd = new EntityCommandBuffer()) { Assert.True(ingress.Apply(in authored, cmd, muscle)); cmd.Playback(muscle); }
+                ref var running = ref muscle.GetComponentRW<TargetMechanism>(muscleUnit);
+                running.Armed = 1; running.Origin = 1.0; running.Up = 0; running.Exposure = 2; running.DownReason = TargetMechanism.DownByHit;   // it ran: two exposures, the last one hit
+
+                // the brain's course starts a row on it: ONE exposure from now (CourseSystem's write)
+                ref var plan = ref brain.GetComponentRW<TargetMechanism>(brainUnit);
+                plan.Count = 1; plan.Exposure = 0; plan.Up = 0; plan.DownReason = TargetMechanism.NoReason; plan.Armed = 1; plan.Origin = 20.5; plan.Rise[0] = 0f; plan.Hold[0] = 8f;
+                var exposure = EntityTargetScheduleEgressTranslator.ToSample(83, brain.GetComponentRO<TargetMechanism>(brainUnit));
+                Assert.Equal(20.5, exposure.Origin);
+                using (var cmd = new EntityCommandBuffer()) { Assert.True(ingress.Apply(in exposure, cmd, muscle)); cmd.Playback(muscle); }
+                var got = muscle.GetComponentRO<TargetMechanism>(muscleUnit);
+                Assert.Equal(((byte)1, (byte)1, 20.5, 0u, (byte)0, TargetMechanism.NoReason, 0f, 8f), (got.Count, got.Armed, got.Origin, got.Exposure, got.Up, got.DownReason, got.Rise[0], got.Hold[0]));
+
+                muscle.GetComponentRW<TargetMechanism>(muscleUnit).Up = 1;   // it rose on the muscle; the same plan received again must not restart it
+                muscle.GetComponentRW<TargetMechanism>(muscleUnit).Exposure = 1;
+                using (var cmd = new EntityCommandBuffer()) { Assert.True(ingress.Apply(in exposure, cmd, muscle)); cmd.Playback(muscle); }
+                Assert.Equal(((byte)1, 1u), (muscle.GetComponentRO<TargetMechanism>(muscleUnit).Up, muscle.GetComponentRO<TargetMechanism>(muscleUnit).Exposure));
+            }
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-3533 (§26 D-4) — the node holding the plan (the brain) takes the muscle's RUNNING state but keeps its plan, and DROPS a state sample of an OLDER plan (its origin is not the plan's): that
+        /// sample would close the course's new row on the previous row's fall. 🔴 Red-proof (compiles): the origin guard removed ⇒ the older plan's "down by hit" lands ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3533_ThePlanHolder_KeepsItsPlan_TakesTheRunningState_AndDropsTheStateOfAnOlderPlan()
+        {
+            var (brain, unit, map) = Node(84, withMechanism: true);
             using (brain)
             {
+                ref var plan = ref brain.GetComponentRW<TargetMechanism>(unit);
+                plan.Count = 1; plan.Armed = 1; plan.Origin = 30.0; plan.Rise[0] = 0f; plan.Hold[0] = 8f;   // the course's exposure
                 var ingress = new EntityTargetMechanismIngressTranslator(participant: null, map);
-                var running = new TargetMechanism { Kind = TargetMechanism.PopUp, FallsWhenHit = 1, Count = 1, Up = 1, Armed = 1, Exposure = 1, UpSince = 4.0 };
-                running.Rise[0] = 0f; running.Hold[0] = 7f;   // the course wrote ONE exposure into it: rise at 0, hold 7
-                var s = EntityTargetMechanismEgressTranslator.ToSample(82, running);
-                using (var cmd = new EntityCommandBuffer()) { ingress.Apply(in s, cmd, brain); cmd.Playback(brain); }
+
+                var older = new TargetMechanism { Kind = TargetMechanism.PopUp, Count = 1, Armed = 1, Origin = 12.0, Up = 0, Exposure = 1, DownReason = TargetMechanism.DownByHit };
+                var s1 = EntityTargetMechanismEgressTranslator.ToSample(84, older);
+                using (var cmd = new EntityCommandBuffer()) { ingress.Apply(in s1, cmd, brain); cmd.Playback(brain); }
+                Assert.Equal(1, ingress.DroppedSampleCount);
+                Assert.Equal((0u, TargetMechanism.NoReason), (brain.GetComponentRO<TargetMechanism>(unit).Exposure, brain.GetComponentRO<TargetMechanism>(unit).DownReason));
+
+                var current = new TargetMechanism { Kind = TargetMechanism.PopUp, Count = 2, Armed = 1, Origin = 30.0, Up = 1, Exposure = 1, UpSince = 30.05 };
+                current.Hold[0] = 5f;   // a different schedule on the wire must not replace the plan
+                var s2 = EntityTargetMechanismEgressTranslator.ToSample(84, current);
+                using (var cmd = new EntityCommandBuffer()) { ingress.Apply(in s2, cmd, brain); cmd.Playback(brain); }
                 var got = brain.GetComponentRO<TargetMechanism>(unit);
-                Assert.Equal(((byte)1, 0f, 7f, 4.0), (got.Count, got.Rise[0], got.Hold[0], got.UpSince));
+                Assert.Equal(((byte)1, 1u, 30.05), (got.Up, got.Exposure, got.UpSince));
+                Assert.Equal(((byte)1, 8f, 30.0), (got.Count, got.Hold[0], got.Origin));
             }
         }
 
@@ -174,114 +224,5 @@ namespace Hrot.SimHost.Tests
                 Assert.True(a2 == 0 && b2 == 0, $"steady scans allocated mechanism {a1} / {a2} B, schedule {b1} / {b2} B (the second of each pair must be 0)");
             }
         }
-    
-        // ── CE-3526 (marksmanship §25.1 BR-9) — a COURSE on the split ──────────────────────────────────────────────────────────────────────────────
-
-        private static (EntityRepository World, Entity Controller, Entity Target, NetworkEntityMap Map) CourseNode(bool authored)
-        {
-            var w = new EntityRepository();
-            w.RegisterComponent<NetworkIdentity>();
-            w.RegisterComponent<TargetMechanism>();
-            w.RegisterComponent<CourseProgress>();
-            w.RegisterManagedComponent<CourseDefinition>();
-            w.SetSingleton(new Fdp.Core.GlobalTime { TotalTime = 0d });
-            var map = new NetworkEntityMap();
-            var controller = w.CreateEntity(); w.AddComponent(controller, new NetworkIdentity { Value = 90 }); map.Register(90, controller);
-            var target = w.CreateEntity(); w.AddComponent(target, new NetworkIdentity { Value = 91 }); map.Register(91, target);
-            w.AddComponent(target, new TargetMechanism { Kind = TargetMechanism.PopUp });   // the pop-up (its own schedule arrives by 253 — here already built)
-            if (authored)   // the brain loaded the course macro: the controller holds the definition and the empty progress
-            {
-                w.SetManagedComponent(controller, new CourseDefinition
-                {
-                    Rows = { new CourseRow { Target = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(91)), Start = 2f, Up = 8f, FallsWhenHit = true, Group = 1 } },
-                    Shuffle = true, Seed = 7,
-                });
-                w.AddComponent(controller, new CourseProgress());
-            }
-            return (w, controller, target, map);
-        }
-
-        /// <summary>
-        /// ⭐⭐ CE-3526 (BR-9a) — a REAL split: the muscle's copy of the course controller has NEITHER course component (the muscle loads no scenario — found by the first split run: no course
-        /// started). The authored definition travels brain → muscle (rows, each target as its network id, shuffle, seed) and the muscle ADDS it with an empty progress; a sample before the controller
-        /// exists WAITS; a repeated sample never resets a running course. ⭐ The definition egress sends once and is 0 B after (the record is immutable).
-        /// 🔴 Red-proof: the ingress not adding <c>CourseProgress</c> ⇒ <c>CourseSystem</c> (it walks <c>With&lt;CourseProgress&gt;</c>) never runs the course ⇒ red.
-        /// </summary>
-        [Fact]
-        public void CE3526_TheCourseDefinition_TravelsBrainToMuscleOnce_AndTheMuscleAddsItWithAnEmptyProgress()
-        {
-            var (brain, brainCtl, _, _) = CourseNode(authored: true);
-            var (muscle, muscleCtl, _, muscleMap) = CourseNode(authored: false);
-            using (brain) using (muscle)
-            {
-                Assert.False(muscle.HasManagedComponent<CourseDefinition>(muscleCtl));   // the premise: the muscle starts WITHOUT it
-                var sample = EntityCourseDefinitionEgressTranslator.ToSample(90, ((Fdp.ModuleHost.Abstractions.ISimulationView)brain).GetManagedComponentRO<CourseDefinition>(brainCtl));
-                Assert.Equal((91, 2f, 8f, (byte)1, 1, (byte)1, 7u), (sample.Rows[0].TargetNet, sample.Rows[0].Start, sample.Rows[0].Up, sample.Rows[0].FallsWhenHit, sample.Rows[0].Group, sample.Shuffle, sample.Seed));
-
-                var waiting = new EntityCourseDefinitionIngressTranslator(participant: null, new NetworkEntityMap());   // the controller not built yet
-                using (var cmd = new EntityCommandBuffer()) Assert.False(waiting.Apply(in sample, cmd, muscle));
-
-                var ingress = new EntityCourseDefinitionIngressTranslator(participant: null, muscleMap);
-                using (var cmd = new EntityCommandBuffer()) { Assert.True(ingress.Apply(in sample, cmd, muscle)); cmd.Playback(muscle); }
-                var def = ((Fdp.ModuleHost.Abstractions.ISimulationView)muscle).GetManagedComponentRO<CourseDefinition>(muscleCtl);
-                Assert.Equal((91, 2f, 8f, true, 1, true, 7u), (def.Rows[0].Target.Ref.NetworkId, def.Rows[0].Start, def.Rows[0].Up, def.Rows[0].FallsWhenHit, def.Rows[0].Group, def.Shuffle, def.Seed));
-                Assert.True(muscle.HasComponent<CourseProgress>(muscleCtl));
-                Assert.Equal((byte)0, muscle.GetComponentRO<CourseProgress>(muscleCtl).Built);
-
-                muscle.GetComponentRW<CourseProgress>(muscleCtl).Built = 1;   // it runs on the muscle now; a repeated sample must not reset it
-                using (var cmd = new EntityCommandBuffer()) { Assert.True(ingress.Apply(in sample, cmd, muscle)); cmd.Playback(muscle); }
-                Assert.Equal((byte)1, muscle.GetComponentRO<CourseProgress>(muscleCtl).Built);
-                Assert.Same(def, ((Fdp.ModuleHost.Abstractions.ISimulationView)muscle).GetManagedComponentRO<CourseDefinition>(muscleCtl));
-            }
-        }
-
-        /// <summary>
-        /// ⭐⭐ CE-3526 (BR-9b) — where a course stands, written by the muscle's <c>CourseSystem</c>, reaches the brain's COPY whole — the shuffled order and every slot's state through the packed
-        /// words, <c>Done</c> (what the brain's course trigger and checks read), the times — and the owner never takes its own sample back.
-        /// 🔴 Red-proof: the ingress not unpacking <c>State</c> ⇒ the brain's row states stay Pending ⇒ red.
-        /// </summary>
-        [Fact]
-        public void CE3526_TheMusclesCourseProgress_ReachesTheBrainWhole()
-        {
-            var running = new CourseProgress { Built = 1, Done = 1, Rows = 3, ActiveSlot = -1, NextSlot = 3, Origin = 1.5, NextRise = 20.25 };
-            running.Order[0] = 2; running.Order[1] = 0; running.Order[2] = 1; running.Order[63] = 9;
-            running.State[0] = CourseProgress.DownByHit; running.State[1] = CourseProgress.DownByTimeout; running.State[2] = CourseProgress.Skipped; running.State[40] = 4;
-            var sample = EntityCourseProgressEgressTranslator.ToSample(90, running);
-            var (brain, brainCtl, _, map) = CourseNode(authored: true);
-            using (brain)
-            {
-                var ingress = new EntityCourseProgressIngressTranslator(participant: null, map);
-                using (var cmd = new EntityCommandBuffer()) { ingress.Apply(in sample, cmd, brain); cmd.Playback(brain); }
-                var got = brain.GetComponentRO<CourseProgress>(brainCtl);
-                Assert.Equal((running.Built, running.Done, running.Rows, running.ActiveSlot, running.NextSlot, running.Origin, running.NextRise), (got.Built, got.Done, got.Rows, got.ActiveSlot, got.NextSlot, got.Origin, got.NextRise));
-                for (int i = 0; i < CourseProgress.MaxRows; i++) { Assert.Equal(running.Order[i], got.Order[i]); Assert.Equal(running.State[i], got.State[i]); }
-            }
-        }
-
-        /// <summary>
-        /// ⭐⭐ CE-3526 — the loop on the muscle: the replicated definition drives the muscle's ONE <c>CourseSystem</c> — it builds the order and, after the row's Start, writes the exposure into the
-        /// row's target's mechanism (which 250 carries to the brain). ⭐ Without the replicated definition the course never starts (the split run's defect).
-        /// </summary>
-        [Fact]
-        public void CE3526_TheReplicatedDefinition_RunsTheMusclesCourse_AndExposesTheRowsTarget()
-        {
-            var (brain, brainCtl, _, _) = CourseNode(authored: true);
-            var (muscle, muscleCtl, muscleTarget, muscleMap) = CourseNode(authored: false);
-            using (brain) using (muscle)
-            {
-                var system = new Fdp.Toolkit.Combat.Systems.CourseSystem();
-                void Tick(double t) { muscle.SetSingleton(new Fdp.Core.GlobalTime { TotalTime = t }); system.Execute(muscle, 0.05f); }
-                Tick(0.0); Tick(5.0);
-                Assert.Equal((byte)0, muscle.GetComponentRO<TargetMechanism>(muscleTarget).Armed);   // no definition: nothing runs
-                var sample = EntityCourseDefinitionEgressTranslator.ToSample(90, ((Fdp.ModuleHost.Abstractions.ISimulationView)brain).GetManagedComponentRO<CourseDefinition>(brainCtl));
-                using (var cmd = new EntityCommandBuffer()) { new EntityCourseDefinitionIngressTranslator(participant: null, muscleMap).Apply(in sample, cmd, muscle); cmd.Playback(muscle); }
-                Tick(6.0);   // builds the order: the first row may start at 6 + 2
-                Assert.Equal((byte)1, muscle.GetComponentRO<CourseProgress>(muscleCtl).Built);
-                Tick(8.1);
-                var m = muscle.GetComponentRO<TargetMechanism>(muscleTarget);
-                Assert.Equal(((byte)1, 8f), (m.Armed, m.Hold[0]));   // the row's exposure, written into its target on the muscle
-                Assert.Equal(0, muscle.GetComponentRO<CourseProgress>(muscleCtl).ActiveSlot);
-            }
-        }
-}
+    }
 }

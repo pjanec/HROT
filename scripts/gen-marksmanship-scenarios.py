@@ -289,7 +289,7 @@ def xorshift_order(rows, seed, shuffle):
 # ⚠ A macro is authored heading 0 = NORTH (+y); a lane entity with the identity rotation is heading 90 (EAST), so the placement turns the macro by 90 degrees clockwise: "ahead" in the macro is +y, the silhouette faces -y (math yaw -90) and both come out along +x / facing -x in the world.
 def course_macro(name, description, rows, shuffle, seed, library, kind="training", up_default=8.0, level=1):
     """The COURSE macro (episode scope): one controller (CourseDefinition + CourseProgress), one silhouette per row with its authored pop-up mechanism, and the site MemberEvaluation over the course's evaluation library."""
-    ents = {F4(1): {"TkbIdentity": {"TkbType": 8803}, "EntityInfo": {"Name": "Course controller", "ForceId": "Friend"}, "RefKey": {"Value": "Controller"},
+    ents = {F4(1): {"TkbIdentity": {"TkbType": 8870}, "EntityInfo": {"Name": "Course controller", "ForceId": "Friend"}, "RefKey": {"Value": "Controller"},
                     "CourseDefinition": {"Rows": [{"Target": F4(10 + i), "Start": r["start"], "Up": r["up"], "FallsWhenHit": True, "Group": r["group"]} for i, r in enumerate(rows)], "Shuffle": shuffle, "Seed": seed},
                     "CourseProgress": {}}}
     for i, r in enumerate(rows):
@@ -747,7 +747,7 @@ def positions_macro():
                             "EntityInfo": {"Name": f"Face {name} {rng} m", "ForceId": "Hostile"}, "RefKey": {"Value": key}, "TargetMemory": {"Entries": []}, "TargetMechanism": {"Kind": 1, "FallsWhenHit": 1, "Count": 0}}
         for _ in range(2):
             rows.append({"Target": F8(10 + k), "Start": ROW_START, "Up": 8.0, "FallsWhenHit": True, "Group": 0})
-    ents[F8(1)] = {"TkbIdentity": {"TkbType": 8803}, "EntityInfo": {"Name": "Course controller", "ForceId": "Friend"}, "RefKey": {"Value": "Controller"},
+    ents[F8(1)] = {"TkbIdentity": {"TkbType": 8870}, "EntityInfo": {"Name": "Course controller", "ForceId": "Friend"}, "RefKey": {"Value": "Controller"},
                    "CourseDefinition": {"Rows": rows, "Shuffle": False, "Seed": 0}, "CourseProgress": {}}
     cue = lambda n, title, slot, text: (F8(n), {"TkbIdentity": {"TkbType": 8861}, "EntityInfo": {"Name": title, "ForceId": "Friend"},
         "Behavior": {"Name": "Trigger", "Params": json.dumps({"common": {"title": title},
