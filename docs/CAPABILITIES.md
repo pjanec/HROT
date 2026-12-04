@@ -759,8 +759,9 @@ process (R-4310). Instructors use the **web app** (`HROT_TRAINING_HTTP_PORT`).
 - **Started by a scenario trigger** (the `Malfunction` verb) for a time, after which it passes on its own. ▶ ✅ `mf-passes`
 - **The instructor starts or ends one** (`POST /entities/{id}/malfunction`; a scenario's `malfunction` do-row) — an end is always honoured (Repaired).
   ▶ ✅ `mf-instructor-repair`
-- ⏳ **The effects on a device** (power, display, input, video — MF-2), the drone's own malfunctions (MF-3 / MF-4), the instructor's tab (MF-5), the
-  brain and muscle on separate nodes (MF-1c).
+- **Across nodes:** asked from any node, applied by the node that runs the entity's brain; the registry and the verdict reach the others. ▶ ✅ the three
+  scenarios above on a two-process cluster (`scripts/cluster-verify-split.py`)
+- ⏳ **The effects on a device** (power, display, input, video — MF-2), the drone's own malfunctions (MF-3 / MF-4), the instructor's tab (MF-5).
 
 ## 13. Built but not shown, and not built yet
 
