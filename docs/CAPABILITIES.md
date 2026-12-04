@@ -761,7 +761,11 @@ process (R-4310). Instructors use the **web app** (`HROT_TRAINING_HTTP_PORT`).
   ▶ ✅ `mf-instructor-repair`
 - **Across nodes:** asked from any node, applied by the node that runs the entity's brain; the registry and the verdict reach the others. ▶ ✅ the three
   scenarios above on a two-process cluster (`scripts/cluster-verify-split.py`)
-- ⏳ **The effects on a device** (power, display, input, video — MF-2), the drone's own malfunctions (MF-3 / MF-4), the instructor's tab (MF-5).
+- **On the device itself** — a power loss darkens it (only POWER acts; the trainee's power cycle clears it), a display fault hides its HUD, an input fault
+  drops presses (never queued), a video loss shows a black frame and NO VIDEO — on every device type. ▶ ✅ `mf-power-cycle` · ✅ `mf-device-video-loss` · ✅ `mf-input-fault`
+- **The instructor's Malfunctions tab** in Details: start a kind the type lists, end one, see each request's verdict; read-only in replay.
+  ▶ ✅ `mf-instructor-start`
+- ⏳ the drone's own malfunctions and the reaction judge (MF-3 / MF-4).
 
 ## 13. Built but not shown, and not built yet
 

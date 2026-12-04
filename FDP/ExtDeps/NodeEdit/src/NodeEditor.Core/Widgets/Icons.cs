@@ -52,10 +52,10 @@ public static class Icons
             case "tab/malfunctions": icon = new("\uf071", IconPalette.Amber); return true;      // TriangleExclamation
             case "malfunction/power-loss": icon = new("\uf0e7", IconPalette.Orange); return true;   // Bolt
             case "malfunction/display-fault": icon = new("\uf26c", IconPalette.Violet); return true;  // Tv
-            case "malfunction/input-fault": icon = new("\uf11c", IconPalette.Pink); return true;    // Keyboard
+            case "malfunction/input-fault": icon = new("\uf00d", IconPalette.Pink); return true;    // Xmark — presses refused (the subset has no Keyboard)
             case "malfunction/video-loss": icon = new("\uf03d", IconPalette.Blue); return true;     // Video
             case "malfunction/start": icon = new("\uf04b", IconPalette.Blue); return true;          // Play
-            case "malfunction/end": icon = new("\uf0ad", IconPalette.Violet); return true;          // Wrench — Repaired
+            case "malfunction/end": icon = new("\uf013", IconPalette.Violet); return true;          // Gear — Repaired (the subset has no Wrench)
             case "malfunction/applied": icon = new("\uf058", IconPalette.Green); return true;       // CircleCheck
             case "malfunction/refused": icon = new("\uf057", IconPalette.Error); return true;       // CircleXmark
             case "malfunction/pending": icon = new("\uf017", IconPalette.Pending); return true;     // Clock   // ListCheck — ⭐ CE-8612: a stochastic unit's Slots tab
