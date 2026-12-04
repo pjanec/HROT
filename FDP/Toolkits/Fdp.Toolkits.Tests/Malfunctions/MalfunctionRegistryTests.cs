@@ -89,6 +89,9 @@ namespace Fdp.Toolkit.Malfunctions.Tests
                 W.AddComponent(e, new TkbIdentity { TkbType = new TkbTypeId(Type) });
                 W.AddComponent(e, new Malfunctions { NextRowId = 1 });
                 W.AddComponent(e, default(MalfunctionControl));
+                // the brain node owns both (HrotOwnershipGroups' brain group) — so a request applies here directly
+                W.SetAuthority<Malfunctions>(e, true);
+                W.SetAuthority<MalfunctionControl>(e, true);
             }
 
             /// <summary>A brain-hosted entity, already running.</summary>

@@ -94,6 +94,10 @@ public static class HrotOwnershipGroups
         brain.SetBit(GlobalComponentIds.CombatProficiency);   // ⭐ CE-3259 (BR-6) — what a soldier CAN do; the muscle's hit model and perception read it (dtCombatProficiency)
         // ⭐ CE-3210 (hit location HL-6) — the damage per body part, written beside Health by its owner (dtPartDamage).
         brain.SetBit(GlobalComponentIds.PartDamage);
+        // ⭐ CE-2503 (DESIGN_Malfunctions.md §3c) — the malfunction registry and its request slot: written only on the node whose brain ticks the entity
+        //   (its MalfunctionStep). The authority bit is what lets a request apply there directly; anywhere else it is a change-request to that node.
+        brain.SetBit(GlobalComponentIds.Malfunctions);
+        brain.SetBit(GlobalComponentIds.MalfunctionControl);
         // ⭐ CE-3110 I-2b (R-224) — the vehicle's passenger list: its brain's EmbarkationSystem is the one writer (dtPassengerBuffer).
         brain.SetBit(GlobalComponentIds.PassengerBuffer);
         // ⭐ CE-4670 (VA-S2, VA-4) — the hatches / doors / ramps: the passenger list's owner writes them (dtVehicleOpenings).

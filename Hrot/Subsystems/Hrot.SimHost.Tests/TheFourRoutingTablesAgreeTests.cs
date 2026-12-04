@@ -716,6 +716,7 @@ public class TheFourRoutingTablesAgreeTests
         AddOwned(repo, e, default(Fdp.Toolkit.Behavior.Components.CombatProficiency));   // ⭐ Initial state S6 — the AI character settings
         AddOwned(repo, e, default(Fdp.Toolkit.Behavior.Components.CombatTemperament));
         AddOwned(repo, e, default(Fdp.Toolkit.Aggregate.AggregateUnit));   // ⭐ CE-8015 — a stochastic unit's six attributes
+        AddOwned(repo, e, default(Fdp.Toolkit.Malfunctions.MalfunctionControl));   // ⭐ CE-2503 — a malfunction request's nine attributes (brain-local)
         if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.NetworkIdentity>()) repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
         var aimedAt = repo.CreateEntity();   // ⭐ S2 — a unit with network id 1, so Weapon.AimTarget = 1 resolves
         repo.AddComponent(aimedAt, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 1 });
