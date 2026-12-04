@@ -123,13 +123,14 @@ public sealed class EngagementDebrief
     /// (rounds at a figure = decided records whose <c>Target</c> is the row's figure; hits = Outcome Hit), so a card cannot disagree with the indicators. ⚠ No run scope exists yet: EVERY row is taken (as the measures do). Figures:
     /// enemies first, then no-shoot, each by name (ordinal). A record of another man is left out when <paramref name="man"/> is known (else every record), and so is one before <paramref name="runStart"/>.
     /// </summary>
-    public static EngagementDebrief FromWorld(EntityRepository? world, Entity man, double runStart, string title = "")
+    public static EngagementDebrief FromWorld(EntityRepository? world, Entity man, double runStart, Guid episode = default, string title = "")
     {
         if (world is null || !world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.EngagementFigure>()) return Build(Array.Empty<EngagementShotRow>(), Array.Empty<EngagementFigureRow>(), runStart, title);
         var figs = new List<(string Name, bool NoShoot, bool Down, bool Seen, double SeenAt, Entity Figure)>();
         foreach (var e in world.Query().With<Fdp.Toolkit.Combat.EngagementFigure>().Build())
         {
             ref readonly var r = ref world.GetComponentRO<Fdp.Toolkit.Combat.EngagementFigure>(e);
+            if ((Guid)r.Episode != episode) continue;   // ⭐ BR-7 — only the rows of THIS run (Empty with Empty on the scenario path)
             figs.Add((r.Name.ToString(), r.NoShoot != 0, r.Down, r.Seen, r.FirstSeenAt.Seconds, r.Figure));
         }
         figs.Sort((a, b) => a.NoShoot != b.NoShoot ? (a.NoShoot ? 1 : -1) : string.CompareOrdinal(a.Name, b.Name));
@@ -139,6 +140,7 @@ public sealed class EngagementDebrief
             {
                 ref readonly var s = ref world.GetComponentRO<AimedShot>(e);
                 if (s.Outcome == (byte)AimedShotOutcome.Pending || (double)s.FiredAt < runStart) continue;
+                if ((Guid)s.Episode != episode) continue;   // ⭐ BR-7 — and only the records of this run
                 if (!man.IsNull && s.Man != man) continue;
                 records.Add((s.Target, (double)s.FiredAt, e));
             }

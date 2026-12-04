@@ -7,9 +7,9 @@ namespace Hrot.UI.Common.Panels;
 
 /// <summary>
 /// ⭐ U-2 (docs/designs/training/DESIGN_Marksmanship_Training.md §5e) — what a debrief controller is told when the debrief begins: the world the run's records are read from, the trainee's man (<see cref="Entity.Null"/> when the flow cannot
-/// name him: the controller then takes every record of the run — a lane has one shooter, U2-3), the run's start on the sim axis, and the training area.
+/// name him: the controller then takes every record of the run — a lane has one shooter, U2-3), the run's start on the sim axis, the training area, and (CE-4817, BR-7) the run's EPISODE id (default = a plain scenario): the engagement card takes only the rows and records of that run.
 /// </summary>
-public sealed record DebriefRun(EntityRepository? World, Entity Man, double RunStartSim, string? Area);
+public sealed record DebriefRun(EntityRepository? World, Entity Man, double RunStartSim, string? Area, Guid Episode = default);
 
 /// <summary>One target's aggregates of the attempt (T-54; <c>HoleErrorPx</c> = the largest distance, in pixels, between a hole as the target view drew it and where the face's own rectangle puts its FaceX / FaceY — the cue's proof of U2-5, −1 until the view was drawn; <c>Zoomed</c> = the view is the fit on the group): rounds fired at it, hits, points, the group's size (mm), its mean point of impact and its distance from the centre (the miss bias), reaction and steadiness.</summary>
 public sealed record DebriefTargetSummary(string Name, int Type, int Rounds, int Hits, int Points, float GroupMm, Vector2 CentreMm, float BiasMm, float ReactionMin, float ReactionMean, float ReactionMax, float SteadinessMean, float HoleErrorPx = -1f, bool Zoomed = false);

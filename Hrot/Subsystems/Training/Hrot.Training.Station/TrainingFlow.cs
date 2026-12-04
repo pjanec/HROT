@@ -410,6 +410,9 @@ namespace Hrot.Training.Station
         /// <summary>⭐ CE-6510 follow-up — whether the flow holds a host Live between episode courses (his man stands on it).</summary>
         public bool HoldsHost => _hostKept;
 
+        /// <summary>⭐ CE-4817 (BR-7) — the episode this run's course was started as (a self episode step); <see cref="Guid.Empty"/> on the scenario path. The engagement debrief takes only the rows and records of this run.</summary>
+        public Guid EpisodeId => _course.Length > 0 ? _episodeId : Guid.Empty;
+
         /// <summary>⭐ CE-6510 follow-up — the ONE way a kept host goes: his man leaves through the seat and the world is unloaded. LogOut and the station's close call it. ⛔ Not from <see cref="Dispose"/>: a seat reset disposes flows and an unload there could race a load.</summary>
         public void DropKeptHost()
         {

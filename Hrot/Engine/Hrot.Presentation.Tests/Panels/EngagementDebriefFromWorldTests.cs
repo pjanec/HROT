@@ -91,4 +91,27 @@ public sealed class EngagementDebriefFromWorldTests
         Assert.Empty(EngagementDebrief.FromWorld(null, default, RunStart).Figures);
         Assert.Empty(EngagementDebrief.FromWorld(new EntityRepository(), default, RunStart).Figures);
     }
+
+    /// <summary>⭐ CE-4817 (BR-7) — two courses on ONE site leave their rows and records in the world side by side (plus a plain scenario's untagged ones): the card takes only its own run's set — episode A shows A's figures and rounds, B's are not there; Empty shows only the untagged. 🔴 Red-proof: the filter dropped ⇒ every run's figures show ⇒ red.</summary>
+    [Fact]
+    public void TwoEpisodesOnOneSite_EachCardTakesOnlyItsOwnRun()
+    {
+        var w = new EntityRepository(); w.RegisterComponent<Fdp.Toolkit.Combat.EngagementFigure>(); w.RegisterComponent<AimedShot>();
+        var man = w.CreateEntity();
+        var epA = Guid.NewGuid(); var epB = Guid.NewGuid();
+        void Fig(string name, Guid ep, int rounds)
+        {
+            var f = w.CreateEntity();
+            w.AddComponent(w.CreateEntity(), new Fdp.Toolkit.Combat.EngagementFigure { Figure = f, Name = name, FirstSeenAt = (SimInstant)101d, DownAt = (SimInstant)(-1d), Episode = new EpisodeId(ep) });
+            for (int k = 0; k < rounds; k++)
+                w.AddComponent(w.CreateEntity(), new AimedShot { Man = man, Target = f, FiredAt = (SimInstant)(105d + k), Outcome = AimedShotOutcome.Hit, Range = 10f, HitPart = PersonPart.Torso, Episode = new EpisodeId(ep) });
+        }
+        Fig("A1", epA, 2); Fig("A2", epA, 1); Fig("B1", epB, 3); Fig("Plain", Guid.Empty, 1);
+        var a = EngagementDebrief.FromWorld(w, man, RunStart, epA);
+        Assert.Equal(new[] { "A1", "A2" }, System.Linq.Enumerable.Select(a.Figures, f => f.Name)); Assert.Equal(3, a.Rounds);
+        var b = EngagementDebrief.FromWorld(w, man, RunStart, epB);
+        Assert.Equal(new[] { "B1" }, System.Linq.Enumerable.Select(b.Figures, f => f.Name)); Assert.Equal(3, b.Rounds);
+        var plain = EngagementDebrief.FromWorld(w, man, RunStart);
+        Assert.Equal(new[] { "Plain" }, System.Linq.Enumerable.Select(plain.Figures, f => f.Name)); Assert.Equal(1, plain.Rounds);
+    }
 }
