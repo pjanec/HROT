@@ -387,9 +387,11 @@ namespace Hrot.ClusterRunner.Integration.Tests;
                 TkbType            = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Device_LaserRangefinder),
                 InitialComponents  = new System.Collections.Generic.List<object> { new SimTransform { Position = new System.Numerics.Vector3(10, 10, 7) } },
             });
-            Assert.True(PumpBothUntil(simHost, cgf, () => simHost.SimHost.World is { } w && !OfType(w, TkbEntityTypes.Device_LaserRangefinder).IsNull
-                                                         && w.HasComponent<Fdp.Toolkit.Malfunctions.MalfunctionControl>(OfType(w, TkbEntityTypes.Device_LaserRangefinder)), PropagationTimeoutMs),
-                "the rangefinder never reached SimHost with its malfunction components");
+            Assert.True(PumpBothUntil(simHost, cgf, () => !OfType(cgfWorld, TkbEntityTypes.Device_LaserRangefinder).IsNull, PropagationTimeoutMs),
+                "the rangefinder was never created on CGF");
+            // ⭐ the copy needs NO request slot: a non-owner's write is refused by the authority gate and becomes a change-request to the owner
+            Assert.True(PumpBothUntil(simHost, cgf, () => simHost.SimHost.World is { } w && !OfType(w, TkbEntityTypes.Device_LaserRangefinder).IsNull, PropagationTimeoutMs),
+                "the rangefinder never reached SimHost");
             var simWorld = simHost.SimHost.World!;
             var simRf = OfType(simWorld, TkbEntityTypes.Device_LaserRangefinder);
             var cgfRf = OfType(cgfWorld, TkbEntityTypes.Device_LaserRangefinder);

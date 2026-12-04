@@ -180,6 +180,18 @@ internal sealed class ClusterVerifyWorld : IVerifyWorld, IShotWorld, IDisposable
     /// <summary>⭐ CE-11061 — the <c>POST /entities/{id}/revive</c> route.</summary>
     public string? Revive(int networkId) => Post($"/entities/{networkId}/revive", new JsonObject()).Error;
 
+    /// <summary>⭐ CE-2505 — the instructor's malfunction request (<c>POST /entities/{id}/malfunction</c>) on the node this world talks to; its request id, or why not.</summary>
+    public (Guid? RequestId, string? Error) Malfunction(int networkId, JsonObject body)
+    {
+        var (data, error) = Post($"/entities/{networkId}/malfunction", body.DeepClone());
+        if (error != null) return (null, error);
+        return (Guid.TryParse(data?["requestId"]?.ToString(), out var id) ? id : null, null);
+    }
+
+    /// <summary>⭐ CE-2505 — the latest outcome that node knows (<c>GET /edits/{requestId}</c>); null when none yet (404).</summary>
+    public (string Status, string Reason)? EditOutcome(Guid requestId)
+        => Get($"/edits/{requestId}") is { } d ? (d["status"]?.ToString() ?? "", d["reason"]?.ToString() ?? "") : null;
+
     /// <summary>⭐ CE-9021 — the other perspectives that hold a world and may own a component (the Muscle: bodies' poses, health …).</summary>
     private static readonly string[] OwnerPerspectives = { "SimHost" };
 
