@@ -751,6 +751,17 @@ process (R-4310). Instructors use the **web app** (`HROT_TRAINING_HTTP_PORT`).
 - **The debrief, the aim gizmo and watch replay** — §12a. ▶ ⚠ `tr-mk-debrief` (the score cells read empty in the windowed run — ui's CE-3517 note to backend) · ✅ `tr-mk-debrief-holes` · ✅ `mk-gizmo-visibility` · ✅ `tr-mk-watch-replay`
 - ⏳ next: shooting at live figures with a debrief card per enemy (CE-4809); moving targets, shoot / no-shoot, the stress course, wind (CE-4810).
 
+## 12d. Malfunctions on devices and brains *(added `2026-12-04` — [DESIGN_Malfunctions](designs/malfunctions/DESIGN_Malfunctions.md))*
+
+- **A registry of malfunctions per device or brain-hosted entity** — what is active, since when, how it ended (passed, cleared, repaired, isolated); a
+  type lists the kinds it HAS (TKB `Gen.Malfunctions`), and the entity itself decides: a kind its type does not list is refused with the reason.
+  ▶ ✅ `mf-refused-kind`
+- **Started by a scenario trigger** (the `Malfunction` verb) for a time, after which it passes on its own. ▶ ✅ `mf-passes`
+- **The instructor starts or ends one** (`POST /entities/{id}/malfunction`; a scenario's `malfunction` do-row) — an end is always honoured (Repaired).
+  ▶ ✅ `mf-instructor-repair`
+- ⏳ **The effects on a device** (power, display, input, video — MF-2), the drone's own malfunctions (MF-3 / MF-4), the instructor's tab (MF-5), the
+  brain and muscle on separate nodes (MF-1c).
+
 ## 13. Built but not shown, and not built yet
 
 | | what |
