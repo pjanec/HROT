@@ -45,6 +45,7 @@
         "tests/tr-episode-pair": "@Start2",
         "tests/tr-episode-scoped": "@Start2",
         "tests/tr-episode-stop-at-join": "@Start2",
+        "tests/tr-scenario-two-trainees-late": "@Start2",
         "tests/tr-episode-verdict-per-trainee": "@Start2",
         "training/marksmanship/mk-two-lanes": "@Start2"
       },
