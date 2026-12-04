@@ -137,10 +137,8 @@ namespace Hrot.Map.Definitions.Tkb
         /// as mount 0. DIS type the rifleman's (3.1.country.1) — the role rides <c>TacticalDesignation</c>, never the type. ⭐ <c>CE-3254</c>:
         /// the sniper and the marksmen are the same man with a scoped rifle.</summary>
         private static void MachineGunner(NedTkbBuilder builder, long type, string name, WeaponMount lmg, ushort country, byte faction,
-                                          WeaponMount? second = null, float thermalRange = 0f, float thermalMin = 0f, long carry = 0L)
+                                          WeaponMount? second = null, float thermalRange = 0f, float thermalMin = 0f)
         {
-            var carrier = Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PersonCarrier();
-            if (carry != 0L) carrier.Seats[1] = carrier.Seats[1] with { StartWith = carry };   // ⭐ CE-2520 — his carry station starts with a device (SeatPresets, as the MANPADS gunner's launcher)
             builder
                 .DefineVehicle(type, name)
                 .WithVisual(type, v => { v.IconName = "rifleman"; v.SymbolCode = "SFGPUCI--------"; v.ModelPath = "models/soldier.obj"; v.ColorHex = "#556B2F"; v.Scale = 0.6f; })
@@ -153,7 +151,7 @@ namespace Hrot.Map.Definitions.Tkb
                                          c.ThermalRange = thermalRange; c.ThermalMinContrastK = thermalMin; })   // ⭐ CE-4658 — a hand-held thermal sight (0 = none)
                 .WithFaction(type, faction)
                 .WithInjury(type, new Fdp.Toolkit.Tkb.Domain.InjuryDefDto())
-                .WithCarrier(type, carrier)
+                .WithCarrier(type, Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PersonCarrier())
                 .WithBehavior(type, Hrot.Core.Tkb.UrbanCombatTkbCatalog.SoldierSop)   // ⭐ CE-2322 (AQ97 A)
                 // ⭐ CE-3281 — an LMG's report is the 7.62 mm RWS figure; a scoped rifle's the rifle's
                 .WithSignatures(type, Heard(Hrot.Core.Tkb.UrbanCombatTkbCatalog.FootstepsRange, SoundSourceClass.Footsteps,
@@ -1681,7 +1679,6 @@ namespace Hrot.Map.Definitions.Tkb
             MachineGunner(builder, TkbEntityTypes.Infantry_Hunter, "Hunter (12-gauge)", AntiDroneShotgun(), UnitedStates, faction: 1);
             // ⭐ CE-4658 (thermal drivers TD-S2) — the thermal observer: a rifleman with a hand-held thermal sight (th-idling-tank's observer)
             MachineGunner(builder, TkbEntityTypes.Infantry_ThermalObserver, "Observer (thermal sight)", M4Carbine(), UnitedStates, faction: 1, thermalRange: 1500f, thermalMin: 4f);   // ⭐ CE-1987 (R-1058) — 4 K of contrast (was a 0.3 signature)
-            MachineGunner(builder, TkbEntityTypes.Infantry_DroneOperator, "Drone operator", M4Carbine(), UnitedStates, faction: 1, carry: TkbEntityTypes.Device_DroneStation);   // ⭐ CE-2520 (drone §9.2c) — a trainee checks in carrying his ground station
             {   // his standing orders are the hunter's own SOP (the soldier's reaction takes cover in the open and never fires at game)
                 var hunter = tkbDb.GetByType(TkbEntityTypes.Infantry_Hunter)!;
                 hunter.AddDescriptor(hunter.GetDescriptor<Fdp.Toolkit.Tkb.Domain.BehaviorProfileDto>()! with { DefaultSop = Hrot.Map.Definitions.Behavior.BehaviorNames.HunterSop });

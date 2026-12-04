@@ -82,6 +82,45 @@
         "retrainingRuns": 2,
         "validityMonths": null
       }
+    },
+    {
+      "id": "drone",
+      "name": "Drone operator",
+      "domain": "uav",
+      "icon": "plane-arrival",
+      "levels": [
+        {
+          "level": 1,
+          "name": "Basic"
+        },
+        {
+          "level": 2,
+          "name": "Qualified"
+        }
+      ],
+      "skills": [
+        {
+          "id": "drone.fly",
+          "name": "Flying the drone"
+        },
+        {
+          "id": "drone.manage",
+          "name": "Managing the flight"
+        },
+        {
+          "id": "drone.emergencies",
+          "name": "Handling emergencies"
+        }
+      ],
+      "params": {
+        "alpha": 0.3,
+        "fadeHalfLifeDays": 60,
+        "ready": 0.8,
+        "nearly": 0.6,
+        "rehearsalCooldownHours": 24,
+        "retrainingRuns": 2,
+        "validityMonths": null
+      }
     }
   ]
 }
