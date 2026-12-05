@@ -159,6 +159,7 @@ namespace Fdp.Toolkit.Combat.Systems
 
                 ref var proj = ref repo.GetComponentRW<BallisticProjectile>(entity);
                 var shot = shots?.Of(entity);
+                var arcV0 = proj.ArcV0; float arcDt = proj.ArcDt;   // ⭐ CE-3543 — the flight of the tick whose segment is cast below (the step overwrites them)
 
                 // ── ⭐ Stage 6 (CE-1032, W-4) — a warhead round lying where it landed waits for its time fuze, then bursts.
                 if ((proj.Warhead & WarheadRound.Landed) != 0)
@@ -226,12 +227,16 @@ namespace Fdp.Toolkit.Combat.Systems
                     repo.GetComponentRW<SimVelocity>(entity).Linear.Z -= CombatConstants.Gravity * deltaTime;
                 // ⭐⭐ SD-S7 R-2 (CE-4784; §3.13g-B2 B2-2 / B2-3) — a human-aimed round's POINT-MASS flight: RK4 substeps over this tick from its true velocity;
                 //   the position stays LinearKinematicsSystem's (it runs after this one): it is handed the tick's MEAN velocity, so it moves the round exactly Δpos
-                else if (proj.Flight == 1 && deltaTime > 0f && repo.HasComponent<SimVelocity>(entity))
+                else if (proj.Flight == 1 && repo.HasComponent<SimVelocity>(entity))
                 {
-                    var v = proj.TrueVelocity;
-                    var d = Fdp.Toolkit.Combat.PointMass.Step(ref v, deltaTime, proj.DragK);
-                    repo.GetComponentRW<SimVelocity>(entity).Linear = d / deltaTime;
-                    proj.TrueVelocity = v;
+                    proj.ArcV0 = proj.TrueVelocity; proj.ArcDt = deltaTime > 0f ? deltaTime : 0f;   // ⭐ CE-3543 — kept for the arc of this tick's segment (cast next tick)
+                    if (deltaTime > 0f)
+                    {
+                        var v = proj.TrueVelocity;
+                        var d = Fdp.Toolkit.Combat.PointMass.Step(ref v, deltaTime, proj.DragK);
+                        repo.GetComponentRW<SimVelocity>(entity).Linear = d / deltaTime;
+                        proj.TrueVelocity = v;
+                    }
                 }
 
                 uint lifetime = (proj.Warhead & (WarheadRound.Arc | WarheadRound.TimeFuze)) != 0 || proj.Flight == 1   // R-2 — a 1 000 m shot outlives a bullet's 2 s
@@ -347,14 +352,19 @@ namespace Fdp.Toolkit.Combat.Systems
                     }
                 }
 
-                cmd.PublishEvent(new RaycastRequestEvent
-                {
-                    Start        = proj.PreviousPosition,
-                    End          = end,
-                    RayId        = PhysicsConstants.PackBulletRayId(entity),   // ⭐ CE-2204 — with its generation
-                    LayerMask    = ~CombatConstants.BulletCollisionLayer,  // hit everything except other bullets
-                    IgnoreEntity = proj.Shooter,
-                });
+                // ⭐ CE-3543 — a point-mass round's long tick is cast along its ARC (pieces of at most ArcSegmentSeconds, in order: HitResolutionSystem keeps the first hit of a
+                //   round in a frame, CE-2204); a short tick, or one the terrain / ground stopped, stays one segment
+                if (proj.Flight == 1 && arcDt > ArcSegmentSeconds && proj.StoppedTick != (currentTick == 0 ? 1u : currentTick))
+                    CastArc(cmd, entity, proj.PreviousPosition, end, arcV0, arcDt, proj.DragK, proj.Shooter);
+                else
+                    cmd.PublishEvent(new RaycastRequestEvent
+                    {
+                        Start        = proj.PreviousPosition,
+                        End          = end,
+                        RayId        = PhysicsConstants.PackBulletRayId(entity),   // ⭐ CE-2204 — with its generation
+                        LayerMask    = ~CombatConstants.BulletCollisionLayer,  // hit everything except other bullets
+                        IgnoreEntity = proj.Shooter,
+                    });
 
                 // ── 2b. ⭐ CE-3064 (R-206) — near misses along the same swept segment ──
                 if (nearMissGrid.HasValue) ReportNearMisses(repo, cmd, nearMissGrid.Value, ref proj, proj.PreviousPosition, end);
@@ -363,6 +373,31 @@ namespace Fdp.Toolkit.Combat.Systems
                 // Record the bullet's current position so the next frame's raycast
                 // sweeps the correct segment (after LinearKinematicsSystem advances it).
                 proj.PreviousPosition = end;
+            }
+        }
+
+        /// <summary>⭐ CE-3543 (DESIGN_Marksmanship_Training §26) — the longest piece of a point-mass round's tick that is cast as one straight segment: its chord lies at most
+        /// g·dt²/8 under the arc (0.34 mm at 1/60 s; 📐 4.3 mm at a 59 ms stall tick). A tick at or under it is cast as before, so a 60 Hz run's rays are unchanged.</summary>
+        public const float ArcSegmentSeconds = 1f / 60f;
+
+        /// <summary>⭐ CE-3543 — the tick's flight from <paramref name="start"/> at <paramref name="v0"/> over <paramref name="dt"/>, re-flown by <see cref="Fdp.Toolkit.Combat.PointMass.Step"/>
+        /// in equal pieces of at most <see cref="ArcSegmentSeconds"/>, each cast in order; the last ends exactly at <paramref name="end"/> (where the position owner put the round). 0 B.</summary>
+        private static void CastArc(Fdp.Interfaces.IEntityCommandBuffer cmd, Entity entity, System.Numerics.Vector3 start, System.Numerics.Vector3 end, System.Numerics.Vector3 v0, float dt, float dragK, Entity shooter)
+        {
+            int n = (int)MathF.Ceiling(dt / ArcSegmentSeconds);
+            float h = dt / n;
+            var p = start; var v = v0;
+            for (int i = 0; i < n; i++)
+            {
+                var q = i == n - 1 ? end : p + Fdp.Toolkit.Combat.PointMass.Step(ref v, h, dragK);
+                cmd.PublishEvent(new RaycastRequestEvent
+                {
+                    Start = p, End = q,
+                    RayId = PhysicsConstants.PackBulletRayId(entity),
+                    LayerMask = ~CombatConstants.BulletCollisionLayer,
+                    IgnoreEntity = shooter,
+                });
+                p = q;
             }
         }
 

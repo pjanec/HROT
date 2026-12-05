@@ -96,6 +96,49 @@ namespace Fdp.Toolkit.Combat.Tests
         }
 
         /// <summary>
+        /// ⭐ CE-3543 (DESIGN_Marksmanship_Training §26) — a point-mass round's LONG tick is cast along its ARC, not its chord: a 59 ms tick (📐 a first shot's stall) is cast in
+        /// ⌈dt·60⌉ = 4 contiguous pieces whose joints are the RK4 flight's own points, from the segment's start to where the position owner put the round; its middle joint stands
+        /// ~4 mm ABOVE the chord (g·dt²/8 — the chord hit a face 23 m out 2.7 mm low: mk-sway phase 1 outside its ±2.5 mm box). A 1/60 s tick stays ONE segment (a 60 Hz run unchanged).
+        /// 🔴 Red-proof: the arc branch never taken ⇒ one segment ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(0.059f, 4)]
+        [InlineData(1f / 60f, 1)]
+        public void CE3543_APointMassRoundsLongTick_IsCastAlongItsArc_AShortOneStaysOneSegment(float dt, int pieces)
+        {
+            float k = Fdp.Toolkit.Combat.PointMass.DragK(0.151f);
+            var v0 = new Vector3(930f, 0f, 0f);
+            var start = new Vector3(0f, 0f, 1.7f);
+            var pm = SpawnBullet(start, 0, previousPosition: start);
+            ref var proj = ref _world.GetComponentRW<BallisticProjectile>(pm);
+            proj.Flight = 1; proj.DragK = k; proj.TrueVelocity = v0;
+            _world.GetComponentRW<SimVelocity>(pm).Linear = v0;
+            SetCurrentTick(1);
+            _sys.Execute(_world, dt);   // the long tick: the step (its mean velocity), the arc kept
+            ((EntityCommandBuffer)((ISimulationView)_world).GetCommandBuffer()).Playback(_world);
+            _world.Bus.SwapBuffers();
+            var end = start + _world.GetComponent<SimVelocity>(pm).Linear * dt;   // LinearKinematicsSystem's move
+            _world.GetComponentRW<SimTransform>(pm).Position = end;
+            SetCurrentTick(2);
+            _sys.Execute(_world, 1f / 60f);   // casts the long tick's segment
+            ((EntityCommandBuffer)((ISimulationView)_world).GetCommandBuffer()).Playback(_world);
+            _world.Bus.SwapBuffers();
+            var rays = _world.Bus.Read<RaycastRequestEvent>().ToArray();
+            Assert.Equal(pieces, rays.Length);
+            Assert.Equal(start, rays[0].Start);
+            Assert.Equal(end, rays[^1].End);
+            for (int i = 1; i < rays.Length; i++) Assert.Equal(rays[i - 1].End, rays[i].Start);
+            if (pieces == 1) return;
+            var v = v0; float h = dt / pieces;
+            var joint = start + Fdp.Toolkit.Combat.PointMass.Step(ref v, h, k);
+            joint += Fdp.Toolkit.Combat.PointMass.Step(ref v, h, k);
+            Assert.True(Vector3.Distance(joint, rays[1].End) < 1e-4f, $"the joints are the flight's own points: {rays[1].End} vs {joint}");
+            float f = (joint.X - start.X) / (end.X - start.X);
+            float chordZ = start.Z + f * (end.Z - start.Z);
+            Assert.True(rays[1].End.Z - chordZ > 0.003f, $"the arc stands above the chord: {rays[1].End.Z - chordZ:F5} m");
+        }
+
+        /// <summary>
         /// Spawns a bullet entity at the given position with the specified spawn tick and shooter.
         /// </summary>
         private Entity SpawnBullet(Vector3 position, uint spawnTick, Entity shooter = default,
