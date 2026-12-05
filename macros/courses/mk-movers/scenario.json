@@ -1,0 +1,431 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: M-7m Movers (G-4a, CE-4810 part a; marksmanship design section 27 G4-4): one WALKER (1.5 m/s) and five RUNNERS (4 m/s), unarmed hostile men (TKB 2017), cross the lane at 100 m on the existing MoveToLocation mission (no new AI), each starting so as to be on the lane's axis at the moment of his scripted round. The site MemberEvaluation inserts macros/evaluation/marksmanship-movers. Judge: they cross to the shooter's right; none stops before the last round.",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "subject",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      }
+    ],
+    "training": {
+      "scope": "episode",
+      "schemaVersion": 1,
+      "version": 1,
+      "area": "marksmanship",
+      "level": 3,
+      "kind": "training"
+    }
+  },
+  "entities": {
+    "f4a70000-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          -3.675,
+          100.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2017
+      },
+      "EntityInfo": {
+        "Name": "Walker 1",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-4000-8000-000000000000",
+          "tasks": [
+            {
+              "taskId": "f4a70000-0000-4000-8000-000000000040",
+              "executingEngine": "",
+              "behaviorName": "MoveToLocation",
+              "behaviorParams": {
+                "speed": 1.5,
+                "arrivalRadius": 0.05,
+                "target": [
+                  28.5,
+                  100.0,
+                  0
+                ]
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "f4a70000-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          -15.4,
+          100.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2017
+      },
+      "EntityInfo": {
+        "Name": "Runner 1",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-4000-8000-000000000000",
+          "tasks": [
+            {
+              "taskId": "f4a70000-0000-4000-8000-000000000041",
+              "executingEngine": "",
+              "behaviorName": "MoveToLocation",
+              "behaviorParams": {
+                "speed": 4.0,
+                "arrivalRadius": 0.05,
+                "target": [
+                  30.0,
+                  100.0,
+                  0
+                ]
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "f4a70000-0000-4000-8000-000000000012": {
+      "SimTransform": {
+        "Position": [
+          -21.0,
+          100.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2017
+      },
+      "EntityInfo": {
+        "Name": "Runner 2",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-4000-8000-000000000000",
+          "tasks": [
+            {
+              "taskId": "f4a70000-0000-4000-8000-000000000042",
+              "executingEngine": "",
+              "behaviorName": "MoveToLocation",
+              "behaviorParams": {
+                "speed": 4.0,
+                "arrivalRadius": 0.05,
+                "target": [
+                  30.0,
+                  100.0,
+                  0
+                ]
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "f4a70000-0000-4000-8000-000000000013": {
+      "SimTransform": {
+        "Position": [
+          -26.6,
+          100.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2017
+      },
+      "EntityInfo": {
+        "Name": "Runner 3",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-4000-8000-000000000000",
+          "tasks": [
+            {
+              "taskId": "f4a70000-0000-4000-8000-000000000043",
+              "executingEngine": "",
+              "behaviorName": "MoveToLocation",
+              "behaviorParams": {
+                "speed": 4.0,
+                "arrivalRadius": 0.05,
+                "target": [
+                  30.0,
+                  100.0,
+                  0
+                ]
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "f4a70000-0000-4000-8000-000000000014": {
+      "SimTransform": {
+        "Position": [
+          -32.2,
+          100.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2017
+      },
+      "EntityInfo": {
+        "Name": "Runner 4",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-4000-8000-000000000000",
+          "tasks": [
+            {
+              "taskId": "f4a70000-0000-4000-8000-000000000044",
+              "executingEngine": "",
+              "behaviorName": "MoveToLocation",
+              "behaviorParams": {
+                "speed": 4.0,
+                "arrivalRadius": 0.05,
+                "target": [
+                  30.0,
+                  100.0,
+                  0
+                ]
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "f4a70000-0000-4000-8000-000000000015": {
+      "SimTransform": {
+        "Position": [
+          -37.8,
+          100.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2017
+      },
+      "EntityInfo": {
+        "Name": "Runner 5",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-4000-8000-000000000000",
+          "tasks": [
+            {
+              "taskId": "f4a70000-0000-4000-8000-000000000045",
+              "executingEngine": "",
+              "behaviorName": "MoveToLocation",
+              "behaviorParams": {
+                "speed": 4.0,
+                "arrivalRadius": 0.05,
+                "target": [
+                  30.0,
+                  100.0,
+                  0
+                ]
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "f4a70000-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Members",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Members"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Site members",
+            "parent": "^parent"
+          },
+          "library": "macros/evaluation/marksmanship-movers",
+          "members": "site",
+          "at": "self"
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

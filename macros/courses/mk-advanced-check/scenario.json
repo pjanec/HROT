@@ -1,0 +1,257 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: M-9 Advanced check (G-4a, CE-4810 part a; marksmanship design section 27): a REHEARSAL course that joins the movers and the no-shoot figure: a walker (1.5 m/s) and a runner (4 m/s) cross at 100 m, a hostile stands at 60 m, a civilian (Idle: NO-SHOOT) at 75 m, 10 m to the right. The site MemberEvaluation inserts macros/evaluation/marksmanship-advanced. Judge: the movers cross, nobody else moves.",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "subject",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      }
+    ],
+    "training": {
+      "scope": "episode",
+      "schemaVersion": 1,
+      "version": 1,
+      "area": "marksmanship",
+      "level": 3,
+      "kind": "rehearsal"
+    }
+  },
+  "entities": {
+    "f4a90000-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          -3.675,
+          100.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2017
+      },
+      "EntityInfo": {
+        "Name": "Walker",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-4000-8000-000000000000",
+          "tasks": [
+            {
+              "taskId": "f4a90000-0000-4000-8000-000000000040",
+              "executingEngine": "",
+              "behaviorName": "MoveToLocation",
+              "behaviorParams": {
+                "speed": 1.5,
+                "arrivalRadius": 0.05,
+                "target": [
+                  22.2,
+                  100.0,
+                  0
+                ]
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "f4a90000-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          -15.4,
+          100.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2017
+      },
+      "EntityInfo": {
+        "Name": "Runner",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-4000-8000-000000000000",
+          "tasks": [
+            {
+              "taskId": "f4a90000-0000-4000-8000-000000000041",
+              "executingEngine": "",
+              "behaviorName": "MoveToLocation",
+              "behaviorParams": {
+                "speed": 4.0,
+                "arrivalRadius": 0.05,
+                "target": [
+                  30.0,
+                  100.0,
+                  0
+                ]
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "f4a90000-0000-4000-8000-000000000012": {
+      "SimTransform": {
+        "Position": [
+          0.0,
+          60.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2017
+      },
+      "EntityInfo": {
+        "Name": "Hostile",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "Behavior": {
+        "Name": "PersonHold",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "f4a90000-0000-4000-8000-000000000013": {
+      "SimTransform": {
+        "Position": [
+          10.0,
+          75.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Civilian Novak",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Idle",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "f4a90000-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Members",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Members"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Site members",
+            "parent": "^parent"
+          },
+          "library": "macros/evaluation/marksmanship-advanced",
+          "members": "site",
+          "at": "self"
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

@@ -152,6 +152,55 @@
           "unlock": {
             "always": true
           }
+        },
+        {
+          "id": "M-7m",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "courses/mk-movers",
+            "host": "training/marksmanship/mk-movers",
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
+        },
+        {
+          "id": "M-8",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "courses/mk-shoot-noshoot",
+            "host": "training/marksmanship/mk-shoot-noshoot",
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
+        },
+        {
+          "id": "M-9",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "courses/mk-advanced-check",
+            "host": "rehearsal/marksmanship/mk-advanced-check",
+            "args": null
+          },
+          "unlock": {
+            "anyOf": [
+              {
+                "proficiency": {
+                  "skillsOf": "M-8",
+                  "atLeast": "ready"
+                }
+              },
+              {
+                "released": true
+              }
+            ]
+          }
         }
       ]
     }

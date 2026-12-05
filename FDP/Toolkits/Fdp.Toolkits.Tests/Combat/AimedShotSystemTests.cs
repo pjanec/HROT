@@ -373,6 +373,28 @@ namespace Fdp.Toolkits.Tests.Combat
         }
 
         /// <summary>
+        /// ⭐ CE-3520 — <c>Range</c> is read AT THE SHOT, from where his torso centre is on that tick: a man who has stepped nearer between two rounds (idle life, <c>Restlessness</c>, shifts a still man ~6 s after he settled —
+        /// 📐 measured on <c>mk-engage-record</c>: 0.17 m toward the shooter and a 17° turn by the third round, Range 23.859 vs the 24.006 derived for where he STOOD) gives the second record his new distance, the first keeps its own.
+        /// 🔴 Red-proof (compiles): a Range taken once per man (cached at his first record) ⇒ both rounds read the same ⇒ red.
+        /// </summary>
+        [Fact]
+        public void TheRange_IsReadAtTheShot_AManWhoSteppedNearerBetweenTwoRoundsGivesTheSecondHisNewDistance()
+        {
+            _w.DestroyEntity(_face);
+            var man = Man(new Vector3(25f, 0f, 0f));
+            var first = FireAt(man); Step();
+            FigurePlane.TorsoCentre(_w, man, out var c1);
+            _w.SetComponent(man, new SimTransform { Position = new Vector3(24.85f, -0.05f, 0f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI + 0.3f) });   // a step toward the shooter and a turn
+            var second = FireAt(man); Step();
+            FigurePlane.TorsoCentre(_w, man, out var c2);
+            Assert.NotEqual(c1, c2);
+            var eye = new Vector3(0f, 0f, 1f);
+            Assert.Equal(Vector3.Distance(eye, c1), RecordOf(first).Range, 3);
+            Assert.Equal(Vector3.Distance(eye, c2), RecordOf(second).Range, 3);
+            Assert.True(RecordOf(second).Range < RecordOf(first).Range - 0.1f, "he is nearer, so the second round's range is shorter");
+        }
+
+        /// <summary>
         /// ⭐ EF-3 / EF-5 — a strike on the man closes the record as his HIT: zone = the CLASS of the part met (head 0 · torso 1 · limb 2), the score from <c>FigureScoring</c> (default 5 · 4 · 2, or the scenario's), and
         /// the record COPIES the <c>HitMarks</c> entry that strike wrote (§24 EO-1): <c>HitPart</c> / <c>HitX/Y/Z</c> / <c>HitFace</c> equal his entry — so it still reads after he is gone. 🔴 Red-proof: the copy skipped ⇒ <c>HitPart</c> stays <c>NoPart</c> ⇒ red.
         /// </summary>

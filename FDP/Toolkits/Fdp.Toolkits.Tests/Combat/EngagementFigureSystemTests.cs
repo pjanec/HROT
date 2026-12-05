@@ -349,5 +349,82 @@ namespace Fdp.Toolkits.Tests.Combat
             _w.DestroyEntity(other); Step();                                                         // removed with the course
             Assert.False(RowOf(other)!.Value.ExposureOpen);
         }
-}
+
+        // ═══ ⭐⭐ CE-4810 G4-2 (DESIGN_Marksmanship_Training §27) — the RIFLE feeds the tracking ring ═══
+
+        /// <summary>A rifle device carried and OPERATED by <paramref name="operatorMan"/> (a person carrier), in <paramref name="mode"/>, its bore laid <paramref name="offYaw"/> rad off the line from where it IS to <paramref name="aimAt"/>.</summary>
+        private Entity Rifle(Entity operatorMan, byte mode, Vector3 aimAt, float offYaw)
+        {
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PassengerBuffer>()) _w.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PersonCarrier>()) _w.RegisterComponent<Fdp.Toolkit.Behavior.Components.PersonCarrier>();
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>()) _w.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Devices.WeaponDeviceAim>()) _w.RegisterComponent<Fdp.Toolkit.Behavior.Devices.WeaponDeviceAim>();
+            if (!_w.HasComponent<Fdp.Toolkit.Behavior.Components.PersonCarrier>(operatorMan)) { _w.AddComponent(operatorMan, new Fdp.Toolkit.Behavior.Components.PersonCarrier()); _w.AddComponent(operatorMan, new Fdp.Toolkit.Behavior.Components.PassengerBuffer()); }
+            var d = _w.CreateEntity();
+            _w.AddComponent(d, new SimTransform { Position = _w.GetComponentRO<SimTransform>(operatorMan).Position, Rotation = Quaternion.Identity });
+            _w.AddComponent(d, new Fdp.Toolkit.Behavior.Devices.WeaponDeviceAim { Mode = mode });
+            _w.AddComponent(d, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = operatorMan, Seat = 3 });
+            _w.GetComponentRW<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(operatorMan).Passengers[3] = d;
+            Assert.True(Fdp.Toolkit.Behavior.Devices.DevicePoses.TryWorld(_w, d, out var at, out _));   // where the device IS (the carrier's eye)
+            var line = Vector3.Normalize(aimAt - at);
+            var bore = Vector3.Transform(line, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, offYaw));
+            var axis = Vector3.Cross(Vector3.UnitX, bore); float ang = MathF.Acos(Math.Clamp(Vector3.Dot(Vector3.UnitX, bore), -1f, 1f));
+            _w.GetComponentRW<SimTransform>(d).Rotation = Quaternion.CreateFromAxisAngle(Vector3.Normalize(axis), ang);
+            return d;
+        }
+
+        /// <summary>
+        /// ⭐ G4-2 — the RIFLE source of the tracking ring: a rifle device a trainee operates, OFF SAFE, with its bore laid on a lane figure within the cone, samples 4 Hz into THAT figure's row — the same ring and pick as the console (one measure, ruling 9).
+        /// Derived: the truck's plane centre is (30, 0, 1); the bore is turned 0.02 rad about z from the device-to-centre line ⇒ 20 mrad × cos(pitch of the line, ~1 m over 30 m ⇒ 0.9995) = 20.0 mrad (±0.1 for the 0.1 mrad quantum) in every sample;
+        /// 2 s of 0.1 s ticks ⇒ 7–8 samples. SAFE samples nothing; a rifle nobody operates samples nothing; a bore 0.2 rad (11.5° &gt; the 6° cone) off samples nothing.
+        /// 🔴 Red-proof (compiles): the <c>Mode == Safe</c> test dropped ⇒ the safe rifle is sampled ⇒ the first assertion reads 7–8 ⇒ red.
+        /// </summary>
+        [Fact]
+        public void G42_TheRifleSource_SamplesOffSafe_LaidOnAFigure_NotOnSafe_NotUnoperated_NotOutsideTheCone()
+        {
+            var trainee = Man(Vector3.Zero, site: 7, trainee: true, name: "Trainee");
+            var truck = Vehicle(new Vector3(30f, 0f, 0f), name: "Truck 1");
+            var rifle = Rifle(trainee, Fdp.Toolkit.Behavior.Devices.RifleModes.Safe, new Vector3(30f, 0f, 1f), 0.02f);
+            for (int i = 0; i < 12; i++) Step();
+            Assert.Equal(0, RowOf(truck)!.Value.TrackCount);                                       // on SAFE: nothing
+            _w.GetComponentRW<Fdp.Toolkit.Behavior.Devices.WeaponDeviceAim>(rifle).Mode = Fdp.Toolkit.Behavior.Devices.RifleModes.Single;
+            for (int i = 0; i < 20; i++) Step();
+            var row = RowOf(truck)!.Value;
+            Assert.InRange(row.TrackCount, 7, 8);                                                  // 2 s at 4 Hz
+            for (int i = 0; i < row.TrackCount; i++) Assert.InRange(row.TrackAt(i).Mrad10, 199, 201);
+            Assert.Equal(20.0f, row.MeanTrackMrad(), 1);
+            int held = row.TrackCount;
+            _w.GetComponentRW<Fdp.Toolkit.Behavior.Devices.WeaponDeviceAim>(rifle).Mode = Fdp.Toolkit.Behavior.Devices.RifleModes.Auto;   // AUTO samples too
+            for (int i = 0; i < 10; i++) Step();
+            Assert.True(RowOf(truck)!.Value.TrackCount > held);
+            held = RowOf(truck)!.Value.TrackCount;
+            _w.GetComponentRW<SimTransform>(rifle).Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 0.2f);   // 11.5 degrees off the truck: not tracking him
+            for (int i = 0; i < 10; i++) Step();
+            Assert.Equal(held, RowOf(truck)!.Value.TrackCount);
+            // a rifle nobody operates (its man is no trainee): nothing
+            var other = Man(Vector3.Zero, site: 7, name: "Not a trainee", force: ForceId.Friend);
+            var idle = Rifle(other, Fdp.Toolkit.Behavior.Devices.RifleModes.Single, new Vector3(30f, 0f, 1f), 0.02f);
+            _w.GetComponentRW<SimTransform>(rifle).Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 1.5f);   // the trainee's own one turned away
+            held = RowOf(truck)!.Value.TrackCount;
+            for (int i = 0; i < 10; i++) Step();
+            Assert.Equal(held, RowOf(truck)!.Value.TrackCount);
+        }
+
+        /// <summary>⭐ G4-2 / HOT PATH — a steady tick with a rifle off Safe laid on a figure allocates NOTHING (two windows of 400 ticks after warm-up).</summary>
+        [Fact]
+        public void G42_TheRifleSource_AllocatesNothing_InASteadyTick()
+        {
+            var trainee = Man(Vector3.Zero, site: 7, trainee: true, name: "Trainee");
+            var truck = Vehicle(new Vector3(30f, 0f, 0f), name: "Truck 1");
+            Rifle(trainee, Fdp.Toolkit.Behavior.Devices.RifleModes.Single, new Vector3(30f, 0f, 1f), 0.02f);
+            for (int i = 0; i < 300; i++) Step();
+            long a0 = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 400; i++) Step();
+            long a1 = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 400; i++) Step();
+            long a2 = GC.GetAllocatedBytesForCurrentThread();
+            Assert.Equal((0L, 0L), (a1 - a0, a2 - a1));
+            Assert.Equal(64, RowOf(truck)!.Value.TrackCount);
+        }
+    }
 }

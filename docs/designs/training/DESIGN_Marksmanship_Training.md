@@ -1488,8 +1488,8 @@ default 5 · 4 · 2. `CivilianFearSystem.IsAfraidKind` now asks `Engagement.IsNo
 Deviations: ① **`figureRange`, not `range`** — the row already has `range` (muzzle → aim at launch, CE-10002). ② **The part comes from the strike itself** (`DetonationNotification.BodyPart`), not only from the mark: `MarkSeq` is the newest `HitMarks` entry of THAT part not already taken by another record this tick (two rounds on one man in one tick — rail), else the newest. ③ **A "figure" is a live pedestrian**
 (`VehicleParams.Class == Pedestrian`, the one person test `PhysicsColliderReaders.IsPerson`, health > 0, never a `ScoringTarget`); a strike on a man uses `IsMan` (no health test: the round that kills him arrives before he is judged dead). ④ **A strike with no open record on a man of the shooter's site makes a record at the strike** (a leg shot from the hip falls outside the 3° cone of the torso centre; its `Range` is from the
 weapon's position). ⑤ `Engagement.Figures(world, site, except, into)` takes the buffer (the caller's one reusable `List`). ⑥ `mk-engage-record` is in `scenarios/tests/` (the shape of `mk-shot-record`: an Observer, a rifle device, an M4A1), not `training/marksmanship/` — it has no training header and no station flow.
-⑦ **Range is NOT the authored 25 m**: it is the round's start → his torso centre = the eye (z 1.7) + `MuzzleOffsetMeters` (1.0 m along the aim; the M4A1 mount states no barrel offset) → the pose's torso box 1.18 m up ⇒ **24.006 m**; the scenario asserts the two hits within 0.1 m of that (23.9–24.1). ⚠ **Finding `CE-3520`:** the third round (the miss, after two hits on him) reads 23.8–23.9 m — about 0.15 m under the same derivation;
-its cause is not found (not the Downed pose, which would read ~24.03), so the miss's range is NOT asserted. 🔴 Exposure / reaction time stay unset for a figure (EF-8: E-2's indicator).
+⑦ **Range is NOT the authored 25 m**: it is the round's start → his torso centre = the eye (z 1.7) + `MuzzleOffsetMeters` (1.0 m along the aim; the M4A1 mount states no barrel offset) → the pose's torso box 1.18 m up ⇒ **24.006 m**; the scenario asserts the two hits within 0.1 m of that (23.9–24.1). ✅ **`CE-3520` RESOLVED `2026-12-05` — the product was right.** 📐 Measured (a temporary probe in `OnFire`, per round: origin, his torso centre, his transform, pose): rounds 1-2 start at `(-449, -80, 1.70)` and his centre is `(-425, -80, 1.18)` ⇒ **24.006 / 24.005 m**; at round 3 (`t = 6.55 s`) he stands at `(-425.169, -80.053)`, turned 17.4° (yaw 270° → 252.6°), centre `(-425.148, -80.046, 1.18)`, and the record's Range is **23.859 m** = `|(-449.001, -79.960, 1.681) → centre|` exactly. The cause is NOT the record: his *idle life* (`Restlessness`, CE-2368 — a still man with no order shifts a 0.5-2 m step `StillSeconds = 6 s` after he settled) walked him 0.17 m toward the shooter by the third round (a per-tick log shows the turn at `t = 6.22` and the walk from there). `Range` is read AT the shot from where his torso centre is on that tick (EF-4), which is the design. ⇒ Fixed in the SCENARIO, not the code: the man now carries `Behavior: PersonHold` (an ordered hold — `RestlessHolds`), so the derivation (24.006 m, 23.9-24.1) holds for **all three rounds**, and the checks name the premise (a `never` row: his X never moves past -425.05). `Range` following a man who DOES move is proved by the unit rail `TheRange_IsReadAtTheShot_AManWhoSteppedNearerBetweenTwoRoundsGivesTheSecondHisNewDistance` (`AimedShotSystemTests`; red-proved: a Range fixed at his first position ⇒ red).
+🔴 Exposure / reaction time stay unset for a figure (EF-8: E-2's indicator).
 Proof as built: `mk-engage-record` passes (head → zone head, 5, `markPart` Head · torso → torso, 4, Torso · the miss names him, no zone / score / mark · no face x / y), plain and under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`, with every `mk-*` and `tr-mk-*` (26 of 26 both ways, goldens unchanged); rails in `AimedShotSystemTests`
 (ClosestFigure opens a record naming him, with `Range`; a miss keeps him; a strike → zone class, score, `MarkSeq` resolving to the part; the authored `FigureScoring`; two strikes one tick; the site / shooter / face / dead filters; `IsNoShoot`; `FigurePlane`; a strike with no record; 0 B on a quiet tick with figures standing).
 
@@ -1900,3 +1900,170 @@ Rails: `AimedShotSystemTests.CE3533_*` (two: the join by the shot, the early str
 
 
 ⛔ **Superseded by this section** (marked in place): §16 / §22 / §23 "in the combat module" placement · §19's "`CourseSystem` … the combat module's PostSimulation" · §25 BR-1 / BR-2's *muscle* as the origin of records and rows · §25.1 BR-9a / BR-9b (254 / 255) and CE-3530's Muscle grant.
+
+## 27. G-4a — MOVERS, SHOOT / NO-SHOOT, the ADVANCED CHECK and WIND *(backend, `2026-12-05`, CE-4810 part a; §2.3 M-7 · M-8 · M-9; D-194's wind term; build-state: BUILT — as built §27.1)*
+
+**INVENTORY (§27)** — graph `search_graph` `label: Class`: `.*Ballistic.*` (12: `BallisticsSystem`, `BallisticProjectile`, `BombBallistics`, `AmmoWeaponBallisticsDto` …), `.*TrackingError.*` 0, `.*HeartRate.*` 0, `.*MuzzleSafety.*` 0, `.*Mover.*` 7 (none a moving target); grep `Wind` (`WeatherConditions`, `WeatherField.WindAt`, `AreaEffectClouds`, `Descent`, `DroneLink`) · `AddTrack(` (one writer: `EngagementFigureSystem.SampleTracking`, `EngagementFigure.cs:282`). ⚠ Coverage could not be checked (the CLI has no `check_index_coverage`).
+
+| exists | file | used for |
+|---|---|---|
+| the point-mass integrator (gravity + G7 drag) | `Combat/PointMass.cs` (`Acceleration`, `Step`, `ZeroAngle`) | ⭐ the wind term goes INTO `Acceleration` — D-194 *"Wind = a later term in the same integrator"* |
+| the wind field | `Weather/WeatherField.WindAt(world, point, ground)` | the one wind read (parachutes, clouds already use it) |
+| the tracking ring + `TrackingError` | `EngagementFigure.Track` / `EngagementFigureSystem.SampleTracking` / `EngagementEvidence` (FC-S1) | M-7 REUSES it (FC handoff: *"G-4's movers reuse the `TrackingError` this writes once"*) |
+| a moving man | `MoveToLocation` mission at a set speed (E-3 ES-1, `mk-engage-patrol`) | the movers — ⛔ no new AI |
+| no-shoot figures | `Engagement.IsNoShoot` (civilians), `NoShootHits` (E-2) | M-8 |
+| an aim that follows a unit, offset on his plane | `control.aim {at, offsetMm}` (B-1), the scripted station re-aims every frame | the scripted lead in the scenarios |
+| `MissBias` | `MarksmanshipMeasures.cs:161` | the lag of a mover's misses |
+
+```mermaid
+classDiagram
+  direction LR
+  class PointMass { <<static, EXISTS>> Acceleration(v, k) → Acceleration(v, k, wind) · Step(ref v, dt, k, wind) · ZeroAngle (calm) }
+  class BallisticsSystem { <<EXISTS>> per human-aimed round per tick: wind = WindAt(round's start) }
+  class WeatherField { <<EXISTS>> WindAt(world, point, ground) }
+  class EngagementFigureSystem { <<EXISTS, brain>> SampleTracking: + the RIFLE source }
+  class WeaponDeviceAim { <<EXISTS>> Mode Safe/Single/Auto }
+  class DevicePoses { <<EXISTS>> TryWorld(device) → bore line }
+  class EngagementFigure { <<EXISTS, row>> Track ring (64 @ 4 Hz) }
+  class EngagementEvidence { <<EXISTS>> TrackingError = mean of the rows' samples }
+  BallisticsSystem ..> PointMass : Step with wind
+  BallisticsSystem ..> WeatherField : WindAt
+  EngagementFigureSystem ..> WeaponDeviceAim : Mode ≠ Safe
+  EngagementFigureSystem ..> DevicePoses : the bore line
+  EngagementFigureSystem --> EngagementFigure : AddTrack
+  EngagementEvidence ..> EngagementFigure
+```
+*What the picture shows that prose hid: no new class. Wind is one argument added to the existing integrator, and the rifle is a second source for the existing ring.*
+
+```mermaid
+sequenceDiagram
+  participant D as rifle device (Mode Single, laid on a mover)
+  participant S as EngagementFigureSystem (brain, serial, 4 Hz)
+  participant R as the mover's EngagementFigure row
+  participant M as TrackingError (objective)
+  loop every 1/4 s
+    S->>D: Mode ≠ Safe? bore = DevicePoses.TryWorld
+    S->>S: the lane's figure nearest the bore within TrackConeDegrees
+    S->>R: AddTrack(now, angle(bore, torso centre) mrad)
+  end
+  M->>R: mean of the subject's rows' samples (since the run)
+```
+
+```mermaid
+graph TD
+  CM["CombatModule (SimHost muscle; the editor composes it too)"] -->|registers, PostSimulation, every frame| BS[BallisticsSystem]
+  BS -->|each human-aimed round, each tick| PM["PointMass.Step(+ wind)"]
+  BS -->|reads| WF["WeatherField.WindAt — WeatherConditions on THIS node"]
+  CLP["CgfLogicPack (the brain; the editor)"] -->|registers, every frame| EFS[EngagementFigureSystem]
+  EFS -->|4 Hz| ST["SampleTracking: console source + RIFLE source"]
+  ST -->|reads| WDA["WeaponDeviceAim — ⚠ not replicated (R-1): editor tier only"]
+```
+*What the picture shows that prose hid: the wind is read on the MUSCLE (where rounds fly) and the rifle source runs on the BRAIN. ⛔ SUPERSEDED `2026-12-05` (§27.1 premise ②, measured): the rifle's state is not REPLICATED, but the trainee's man and his rifle device both LIVE on the brain, so the rifle source samples on a split too — ~~on a split the rifle source sees nothing; G-4a is judged in the editor tier; the split rifle source is filed~~.*
+
+| # | decision | why |
+|---|---|---|
+| G4-1 | ⭐⭐ **WIND in the integrator**: `Acceleration(v, k, w)` = gravity − k·Cd(\|v−w\|/c)·\|v−w\|·(v−w), with `w` = `WindAt` at the start of the tick's flight (horizontal, 0 vertical), one read per round per tick, gusts ignored. ⭐ The ZERO stays CALM (a rifle is zeroed in no wind; the drift is what a shooter must hold off) | the proven point-mass model: drag acts on the AIR-relative velocity. ⛔ not a drift added after the flight (a second model) |
+| G4-2 | ⭐⭐ **the rifle feeds the ring**: in `SampleTracking`, a rifle device (`WeaponDeviceAim`) operated by a trainee, with `Mode ≠ Safe`, whose bore line (`DevicePoses.TryWorld`) has a figure of his lane within `TrackConeDegrees` ⇒ one sample into that figure's row. ⚠ **Deviation from the console source, said:** the console samples while its trigger is HELD; a single-shot press lasts one tick, so the rifle samples while it is OFF SAFE and LAID ON a figure — the hold the shooter tracks with | the FC handoff: TrackingError is written once and reused. ⛔ a second ring, or a rifle-only measure (ruling 9) |
+| G4-3 | the measure's text: *"… samples while the weapon was laid on him"* for both sources (`EngagementHost` line 208) | one wording, true of both |
+| G4-4 | **movers** = men of the course with a `MoveToLocation` across the lane at a set speed (walk 1.5 m/s, run 4 m/s), 50–150 m | E-3's rule: existing behaviours only |
+| G4-5 | **the lead in a scenario** = `aim {at: mover, offsetMm: [lead, 0]}`; lead = speed × time of flight to his range, DERIVED in the scenario's description | the grammar has it (B-1); ⛔ never fitted |
+| G4-6 | the plan's part `p3` keeps step `M-7` (`mk-engage-patrol`, attempts already cite it) and gains `M-7m` movers, `M-8`, `M-9` (R); `areas.json` unchanged (level 3 exists) | ⛔ never renumber a step attempts cite |
+| G4-8 | ⚠ **two premises the builder MEASURES first:** ① `WeatherConditions` is loaded on the muscle (a scenario's weather reaches SimHost), else the split's rounds fly calm — a rail or a `mk-wind` split run answers it; ② ~~`WeaponDeviceAim` is not replicated (its own header) ⇒ the rifle source is editor-tier; a split needs a descriptor — FILE it~~ ⛔ **REFUTED by measurement, nothing filed — §27.1** | the module diagram above |
+| G4-7 | ⛔ **M-10 / M-11 are NOT here** — `MuzzleSafety` and `HeartRate` do not exist (graph: 0 / 0) and need their own design (a sensor device, a safe-arc rule) ⇒ G-4b, designed next | R-106: stop that item, never the batch |
+
+**Scenarios (R-4277)** — each with `description` (What / Judge) and `checks.json`:
+
+| scenario | situation | expect rows (derived) |
+|---|---|---|
+| `mk-movers` (M-7, T, `training/marksmanship`) | a walker then a runner crossing at 100 m; scripted rounds: 3 with the derived lead, 3 with none | lead rounds hit; no-lead rounds miss BEHIND the direction of travel (`MissBias` sign); `TrackingError` > 0 and within `lead / range` ± the sampling band |
+| `mk-shoot-noshoot` (M-8, T) | hostiles and civilians pop up together, then in turn | hostile hits as scripted; one round into a civilian ⇒ `NoShootHits` 1 ⇒ NO-GO |
+| `mk-advanced-check` (M-9, R) | movers + shoot / no-shoot, timed | GO with every hostile down and 0 no-shoot; a twin `-nogo` with a civilian hit |
+| `mk-wind` (tests) | a 300 m round in a uniform 5 m/s crosswind (one wind level below the ground: no surface fall-off), and the same round calm | lateral drift within ± 5 cm of the DERIVED drift: `scripts/derive-wind-drift.py` integrates the same physics independently (double precision) and cross-checks Didion's lag rule `w·(t − R/v0)` |
+
+**Rails:** `PointMass` — a crosswind's drift matches the lag rule within 1 %; calm unchanged bit for bit (the existing ballistics rails stay green: wind 0 ⇒ the same `Acceleration`) · `SampleTracking` — a rifle off Safe laid on a figure samples; Safe does not; 0 B over a steady window · the parallel checks on both.
+
+### 27.1 AS BUILT *(backend, `2026-12-05`, CE-4810 part a)* — build-state: BUILT
+
+⭐ **Matches the three diagrams above, with one correction (premise ②).** The class diagram: no new class — `PointMass.Step` / `Acceleration` gained a `Vector2 wind` overload (`wind 0` ⇒ the old code path, bit for bit), `BallisticsSystem` reads `WeatherField.WindAt` once per round per tick, `EngagementFigureSystem.SampleTracking` gained the rifle source through ONE shared pick (`AddTrackSample`, the console's loop body, now used by both). The sequence diagram: as drawn. The module diagram: as drawn; ⛔ its last edge's caption (*"not replicated ⇒ editor tier only"*) is SUPERSEDED below.
+
+| | as built | deviation / note |
+|---|---|---|
+| G4-1 wind | `PointMass.Acceleration(v, k, wind)` / `Step(ref v, dt, k, wind)`; `BallisticsSystem` samples `WindAt(repo, position)` at the segment start, once per round per tick, and stores it in **`BallisticProjectile.ArcWind`** (a `Vector2`, APPENDED after `NearMissNext`) so the NEXT tick's long-tick `CastArc` re-flies the same air | ➕ the appended field is a layout change of a recorded component (+8 bytes): the rails and the `mk-*` family are green, the goldens that hash `BallisticProjectile` would differ at t = 0 — none of the `mk-*` scenarios has a golden (live). `ZeroAngle` stays calm |
+| G4-2 / G4-3 rifle source | a `WeaponDeviceAim` operated by a trainee (`DeviceOperators.OperatorOf` → `_trainees`), `Mode != Safe`, bore = `DevicePoses.TryWorld` rotation × `+X`; the figure of his lane nearest the bore within `TrackConeDegrees` gets one sample (4 Hz, the same ring). The measure's text: *"… samples while the weapon was laid on him"* | ⚠ **the lever goes to SINGLE only WITH the first aim** (scenarios): an off-safe rifle lying on the lane's axis samples any mover crossing its cone against a bore that follows no one |
+| G4-4 / G4-5 / G4-6 | `mk-movers` (plan step **M-7m**), `mk-shoot-noshoot` (**M-8**), `mk-advanced-check` + `-nogo` (**M-9**, a rehearsal, released by the host's history) — all generated by `scripts/gen-marksmanship-scenarios.py` (`g4a_main`); part `p3` = M-7, M-7m, M-8, M-9 (`M-7` untouched) | ⚠ **M-8's figures STAND** — "pop up" needs a mechanism for a MAN (the pop-up is a prop's, `TargetMechanism`); the discrimination is what is trained. The M-8 / M-9 evaluations reuse `marksmanship-engage` / a new `marksmanship-advanced`; M-7m has `marksmanship-movers` |
+| `mk-wind` | `scenarios/tests/mk-wind` + `mk-wind-calm` (the control): ONE wind level 1 000 m below the ground (`header.world.WeatherConditions`, no surface fall-off), a 300 m round at a round 10-ring face; the row: faceX = the DERIVED drift ± 50 mm (428.9 mm from `scripts/derive-wind-drift.py`, which also prints Didion's lag rule: agreement 0.001 %) | the calm twin is a SECOND scenario (the weather is global to a run) |
+
+**Measured premises (G4-8).**
+- ① *the weather reaches the muscle* — ✅ the world environment is registered on every node (`HrotSharedComponentRegistry`) and its translator publishes it (`IT-SA-5` carries it to SimHost on `dtWeather`); ⭐ **measured on the split:** `python3 scripts/cluster-verify-split.py mk-wind` PASS (4 / 4 rows: the round flew on the muscle and its record on the brain reads faceX within the derived 429 ± 50 mm).
+- ② *the rifle source is editor-tier only* — ⛔ **REFUTED, nothing filed.** `WeaponDeviceAim` is not replicated, but the trainee's man AND his rifle device are made on the brain (§26), which is where `EngagementFigureSystem` runs: on `cluster-verify-split.py mk-movers` the tracking rows (`figure … trackMeanMrad`, e.g. Runner 1 3.93–6.63 mrad) held on the brain. No tracker row.
+
+**Findings that the scenarios taught (all MEASURED, none in the design before).**
+| finding | fact | so |
+|---|---|---|
+| a macro hostile with no `Sop` is not a mover | it gets `BasicInfantrySop` and, once fired at, `FightFromCover`s: he stops crossing (and "any aim at a man after a round passed him missed", E-3) | movers carry `Sop: InertSop` (as `fc-exposure-record`'s HMMWV does) |
+| a mission target past the map's edge is no target | runners sent to world y < 0 never set off | `G4_LAT_MAX` 30 m (the lane is at y 40) |
+| a civilian shot after three nearby rounds is no longer where the aim follows | M-8's civilian shot 4th missed; 2nd hit | the no-shoot round is the 2nd of M-8 and of `-nogo` |
+| the rifle's tracer (every 5th round) has no `G7Bc` | it flies straight | only M-7m (6 rounds) has a 5th round; its flight differs by ≤ 7 ms at 100 m — inside the error budget |
+| `AimedShot.FaceX` of a MISS at a figure is the START LINE's place on the plane at the RECORD's time | it carries the pipeline's latency, not the flight (measured `figureX` +275 / −275 mm for a runner led by 528 / 0 mm) | the miss rows assert the SIGN (`figureX` negative, behind him), the physical rows are the hits |
+| **the lead a mover needs is the flight + 6 ticks** | the lead sweep on runners (4 m/s, 100 m): led 450 / 550 / 750 mm MISS, 850 / 950 mm HIT ⇒ 870–970 mm = 4 × (0.132 s + 6.3 ticks of 1/64 s); the aim itself lags his torso centre by 2 ticks (no-lead tracking error 1.0–1.5 mrad = 2 × 62.5 mm ÷ 100 m) | the scenarios lay `v × (tof + 6 ticks)`; `tof` is DERIVED (`derive-wind-drift.py`: 0.1320 s to 100 m), the 6 ticks MEASURED once and named (the latency between a unit's position being read for the aim and the round meeting his body: look command applied a tick later, fire on the next tick, the segment cast a tick after it flew, against his position then) — ⛔ not a per-run fit |
+| a man hit by a lead round may stop or drop | the bore then leads him by the whole lead (and a man who drops lowers his torso centre by half a metre) | `mk-movers` (six movers, ≥ 3 samples each) asserts the band (lead − the aim's lag) ÷ range … lead ÷ range; ⚠ `mk-advanced-check` (two movers) read above it, a band that cannot be DERIVED ⇒ **M-9 asserts no tracking row** (M-7m owns them, the §27 table) |
+
+**Rails.** `PointMassBallisticsTests` G41 (the crosswind drift = Didion's lag rule within 1 % at 100 / 300 / 500 m; head / tail wind; wind 0 = the old integrator bit for bit; 0 B) · `BallisticsSystemTests.G41_*` (the round is handed the scenario's wind and the long-tick ray follows the same air) · `EngagementFigureSystemTests.G42_*` (the rifle samples off Safe laid on a figure, not on Safe, not unoperated, not outside the cone; 0 B). Red-proofs by compiling mutation: the wind dropped from `Acceleration` ⇒ the drift rails red; the `Mode` test dropped ⇒ the Safe rail red.
+
+
+## 28. G-4b — the STRESS COURSE: `MuzzleSafety`, `HeartRate` and the first SENSOR device *(backend, `2026-12-05`, CE-4810 part b; §2.3 M-10 · M-11; builds training design T-10 / T-17 / §14; build-state: READY-TO-BUILD)*
+
+**INVENTORY (§28)** — graph `label: Class`: `.*HeartRate.*` 0 · `.*MuzzleSafety.*` 0 · grep `class DeviceOutputs|SensorBehavior|FakeSensorAdapter` 0 hits, `DeviceDefDto.Outputs` absent ⇒ ⭐ **T-10 / T-17 / §14 of the training design were designed and never built**. Exists: `Stress` (brain-local, 0–1, `Behavior/Components/Stress.cs`), `DevicePanel.Values[16]`, `DeviceDefDto.Behavior`, the device tick, `DeviceEquip.Equip`, the scripted `walk` (`ScriptedStation._walkTo`), the MAG element (R-3). ⚠ Coverage could not be checked.
+
+⭐ **Design basis:** [training design §13 / §14](DESIGN_Trainee_Training_And_Assessment.md) (T-10 *devices are the measurement channels; a fake device is the same type with a synthetic source*, T-17 *one reader of a device output*) — its two diagrams are THE class and sequence diagrams of the channel; this section adds only the build-level decisions.
+
+```mermaid
+classDiagram
+  direction LR
+  class DeviceDefDto { <<EXISTS TKB>> + Outputs 🆕 (name · unit · index) }
+  class DevicePanel { <<EXISTS>> Values[16] }
+  class DeviceOutputs { <<NEW, static>> TryRead(world, subject, name, out value) — the device, or the first in his kit naming it }
+  class HeartRateSensor { <<NEW device behaviour>> Real: pass the adapter's axis through · Fake: from his Stress + his speed }
+  class Stress { <<EXISTS, brain>> Level 0–1 }
+  class MuzzleSweep { <<NEW component, unmanaged, recorded, on the trainee>> Seconds · Count · Sweeping }
+  class EngagementFigureSystem { <<EXISTS, brain, serial>> + SampleMuzzle per tick }
+  class HeartRateBehavior { <<NEW measure>> aspect mean · max · secondsAbove(zone) }
+  class MuzzleSafetyBehavior { <<NEW measure>> seconds (required 0) }
+  HeartRateSensor --> DevicePanel : Values[HeartRate]
+  HeartRateSensor ..> Stress : Fake only
+  DeviceOutputs ..> DeviceDefDto : name → index
+  DeviceOutputs ..> DevicePanel
+  HeartRateBehavior --> DeviceOutputs
+  EngagementFigureSystem --> MuzzleSweep
+  MuzzleSafetyBehavior ..> MuzzleSweep
+```
+*What the picture shows that prose hid: the heart rate never touches the engagement code — it is a device output like any panel value; and muzzle safety is the one new per-tick check, living beside the tracking sampler in the system that already knows the trainee, his lane and his rifle.*
+
+```mermaid
+graph TD
+  CLP["CgfLogicPack (brain; editor)"] -->|every frame| EFS["EngagementFigureSystem → SampleMuzzle"]
+  DT["DeviceTickSystem (where the device brain runs: the brain node)"] -->|every frame| HRS["HeartRateSensor"]
+  HRS -->|reads, Fake| ST["Stress (brain-local — exists only here)"]
+  OBJ["objectives (brain)"] --> HRB["HeartRate measure"] --> DO["DeviceOutputs.TryRead"]
+  OBJ --> MSB["MuzzleSafety measure"] --> MS["MuzzleSweep"]
+```
+*The fake source must run where `Stress` exists — the brain. ⇒ everything here is brain-side; nothing new crosses the wire except the recorded panel value.*
+
+| # | decision | why |
+|---|---|---|
+| G4b-1 | ⭐⭐ **`DeviceDefDto.Outputs`** (`name`, `unit`, `index` 0–15) and **`DeviceOutputs.TryRead`** exactly as T-17 — one reader, 0 B (the name → index resolved once in the measure's resolve, never per tick) | T-17; the 16 values are unnamed today (`DevicePanel.cs:40`) |
+| G4b-2 | ⭐⭐ **a heart-rate belt TKB device type** with one `Axis` (40…220 bpm) and one output `HeartRate`; its behaviour `HeartRateSensor`: param `source` = `Real` (pass the adapter's axis through) or `Fake` (derive). ⭐ The fake: `target = rest + exertion·min(speed / runSpeed, 1) + stressGain·Stress.Level`, then a first-order lag `τ`; `rest` 70, `exertion` 80, `runSpeed` 5 m/s, `stressGain` 50, `τ` 15 s — **authored device params, stated as a training stand-in, not physiology** | T-10: a fake device is the same type with a synthetic source; ⛔ not a measure that reads `Stress` directly (that skips the channel a real belt uses) |
+| G4b-3 | **`HeartRate` measure** — `aspect`: `mean` · `max` · `secondsAbove` (with `zone` bpm) over the run; it samples `DeviceOutputs` each tick it runs (the measure's own accumulator, like `Steadiness`) | training design §13 row |
+| G4b-4 | ⭐⭐ **`MuzzleSweep`** on the trainee (unmanaged, recorded): in `EngagementFigureSystem`, per tick, his rifle device's bore line (`DevicePoses.TryWorld`, ANY mode — muzzle discipline does not depend on the selector) passes within `SweepRadius` 0.5 m of a FRIENDLY man's torso centre within `SweepRange` 50 m ⇒ `Seconds += dt`; `Count` steps on each entry. **`MuzzleSafety` measure** = `Seconds` (lower better, target 0, usually required) | §13: *"seconds his aim line swept a friendly within N m"*; ⭐ state on the trainee (one writer, serial) so the measure stays a pure reader |
+| G4b-5 | the course M-10: three firing points along a lane, two or three pop-up / figure targets each, the trainee WALKS (`walk` row) between them, reloads on the move (`press MAG`), a magazine limit; M-11 = the same, timed, `MuzzleSafety` and `NoShootHits` required 0 | §2.3 M-10 / M-11 |
+| G4b-6 | ⚠ **premises the builder MEASURES first:** ① the scripted `walk` can RUN (a sprint) — else the course walks and its heart rate is lower (say so in the description, do not invent a run); ② the device tick runs on the node that holds `Stress` (the brain) for a device in the trainee's kit | the module diagram |
+
+**Scenarios (R-4277):**
+
+| scenario | situation | expect rows (derived) |
+|---|---|---|
+| `mk-stress` (M-10, T) | the course, a fake belt, a clean run | hits as scripted; `HeartRate max` > `rest` and ≤ the formula's ceiling (`rest + exertion + stressGain` = 200); `MuzzleSafety` 0 |
+| `mk-combat-check` (M-11, R) + `-nogo` | timed; the `-nogo` twin sweeps a friendly with the muzzle for 1 s | GO / NO-GO; `-nogo`: `MuzzleSafety` ∈ [1.0, 1.0 + 2 ticks] s |
+| `dv-heartrate-fake` (tests) | a man at rest, then running, then under fire | the panel value approaches each derived target with the lag `τ` (at `t = τ` within 63 % ± 5 % of the step) |
+
+**Rails:** `DeviceOutputs.TryRead` (by the device, by a man's kit, an unknown name ⇒ false) · `HeartRateSensor` fake step response · `MuzzleSweep` (a friendly in the cone counts, beyond 50 m / outside 0.5 m / an enemy does not; 0 B steady) · the parallel checks.

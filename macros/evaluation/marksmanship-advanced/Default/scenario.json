@@ -1,0 +1,190 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: the evaluation of M-9 Advanced check (G-4a, CE-4810): hits per enemy (scored, target 1) and no-shoot hits (scored AND required: target 0, any civilian hit is NO-GO); shown: time to first hit, exposure time and the tracking error. Judge: GO iff no civilian is hit and the scored mean reaches 0.5.",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "subject",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      }
+    ],
+    "Training": {
+      "schemaVersion": 1,
+      "root": "@Course",
+      "indicators": [
+        {
+          "id": "hitsPerEnemy",
+          "objective": "@HitsPerEnemy",
+          "skill": "marksmanship.accuracy",
+          "icon": "bullseye",
+          "unit": "hits",
+          "good": 1,
+          "bad": 0,
+          "hud": true
+        },
+        {
+          "id": "noShootHits",
+          "objective": "@NoShootHits",
+          "skill": "marksmanship.accuracy",
+          "icon": "ban",
+          "unit": "hits",
+          "good": 0,
+          "bad": 1,
+          "hud": true
+        },
+        {
+          "id": "timeToFirstHit",
+          "objective": "@TimeToFirstHit",
+          "skill": "marksmanship.speed",
+          "icon": "stopwatch",
+          "unit": "s",
+          "good": 3,
+          "bad": 12,
+          "hud": true
+        },
+        {
+          "id": "exposureTime",
+          "objective": "@ExposureTime",
+          "skill": "marksmanship.speed",
+          "icon": "stopwatch",
+          "unit": "s",
+          "good": 8,
+          "bad": 30,
+          "hud": true
+        },
+        {
+          "id": "trackingError",
+          "objective": "@TrackingError",
+          "skill": "marksmanship.tracking",
+          "icon": "crosshairs",
+          "unit": "mrad",
+          "good": 3,
+          "bad": 15,
+          "hud": true
+        }
+      ]
+    }
+  },
+  "entities": {
+    "f4ae0000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Course",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Course"
+      },
+      "Behavior": {
+        "Name": "WeightedMean",
+        "Params": "{\"common\": {\"title\": \"Course\", \"subject\": \"^subject\", \"parent\": \"^parent\"}, \"passScore\": 0.5}",
+        "Origin": "Superior"
+      }
+    },
+    "f4ae0000-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Hits per enemy",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "HitsPerEnemy"
+      },
+      "Behavior": {
+        "Name": "HitsPerEnemy",
+        "Params": "{\"common\": {\"title\": \"Hits per enemy\", \"subject\": \"^subject\", \"parent\": \"f4ae0000-0000-4000-8000-000000000001\", \"scored\": true}, \"target\": 1}",
+        "Origin": "Superior"
+      }
+    },
+    "f4ae0000-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "No-shoot hits",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "NoShootHits"
+      },
+      "Behavior": {
+        "Name": "NoShootHits",
+        "Params": "{\"common\": {\"title\": \"No-shoot hits\", \"subject\": \"^subject\", \"parent\": \"f4ae0000-0000-4000-8000-000000000001\", \"scored\": true, \"required\": true}, \"target\": 0}",
+        "Origin": "Superior"
+      }
+    },
+    "f4ae0000-0000-4000-8000-000000000004": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Time to first hit",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "TimeToFirstHit"
+      },
+      "Behavior": {
+        "Name": "TimeToFirstHit",
+        "Params": "{\"common\": {\"title\": \"Time to first hit\", \"subject\": \"^subject\", \"parent\": \"f4ae0000-0000-4000-8000-000000000001\", \"scored\": false}, \"target\": 3}",
+        "Origin": "Superior"
+      }
+    },
+    "f4ae0000-0000-4000-8000-000000000005": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Exposure time",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "ExposureTime"
+      },
+      "Behavior": {
+        "Name": "ExposureTime",
+        "Params": "{\"common\": {\"title\": \"Exposure time\", \"subject\": \"^subject\", \"parent\": \"f4ae0000-0000-4000-8000-000000000001\", \"scored\": false}, \"target\": 8}",
+        "Origin": "Superior"
+      }
+    },
+    "f4ae0000-0000-4000-8000-000000000006": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Tracking error",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "TrackingError"
+      },
+      "Behavior": {
+        "Name": "TrackingError",
+        "Params": "{\"common\": {\"title\": \"Tracking error\", \"subject\": \"^subject\", \"parent\": \"f4ae0000-0000-4000-8000-000000000001\", \"scored\": false}, \"target\": 15}",
+        "Origin": "Superior"
+      }
+    }
+  }
+}

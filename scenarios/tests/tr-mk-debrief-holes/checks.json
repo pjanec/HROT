@@ -1,7 +1,7 @@
 {
   "$doc": "docs/designs/training/DESIGN_Marksmanship_Training.md section 5e (U2-5) - tr-mk-debrief-holes. Windowed, no live: the SELF path, rifle ticked, step M-1 (15 rounds by the test aim of mk-grouping-25); in the debrief's target view the holes lie where the face's own rectangle puts each shot's FaceX / FaceY, within 2 px, in the zoomed and the whole-face view (the cue holeError).",
   "windowed": true,
-  "runFor": 90.55,
+  "runFor": 96.55,
   "do": [
     {
       "name": "bind",
@@ -95,7 +95,7 @@
     },
     {
       "name": "press 1",
-      "at": 21.55,
+      "at": "aim 1+1.05",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -103,7 +103,7 @@
     },
     {
       "name": "aim 2",
-      "at": 22.0,
+      "at": "round 1+0.25",
       "control": {
         "station": 1,
         "aim": [
@@ -115,7 +115,7 @@
     },
     {
       "name": "press 2",
-      "at": 23.05,
+      "at": "aim 2+1.05",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -123,7 +123,7 @@
     },
     {
       "name": "aim 3",
-      "at": 23.5,
+      "at": "round 2+0.25",
       "control": {
         "station": 1,
         "aim": [
@@ -135,7 +135,7 @@
     },
     {
       "name": "press 3",
-      "at": 24.55,
+      "at": "aim 3+1.05",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -143,7 +143,7 @@
     },
     {
       "name": "aim 4",
-      "at": 25.0,
+      "at": "round 3+0.25",
       "control": {
         "station": 1,
         "aim": [
@@ -155,7 +155,7 @@
     },
     {
       "name": "press 4",
-      "at": 26.05,
+      "at": "aim 4+1.05",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -163,7 +163,7 @@
     },
     {
       "name": "aim 5",
-      "at": 26.5,
+      "at": "round 4+0.25",
       "control": {
         "station": 1,
         "aim": [
@@ -175,7 +175,7 @@
     },
     {
       "name": "press 5",
-      "at": 27.55,
+      "at": "aim 5+1.05",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -183,7 +183,7 @@
     },
     {
       "name": "aim 6",
-      "at": 30.0,
+      "at": "round 5+2.25",
       "control": {
         "station": 1,
         "aim": [
@@ -195,7 +195,7 @@
     },
     {
       "name": "press 6",
-      "at": 31.05,
+      "at": "aim 6+1.05",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -203,7 +203,7 @@
     },
     {
       "name": "aim 7",
-      "at": 31.5,
+      "at": "round 6+0.25",
       "control": {
         "station": 1,
         "aim": [
@@ -215,7 +215,7 @@
     },
     {
       "name": "press 7",
-      "at": 32.55,
+      "at": "aim 7+1.05",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -223,7 +223,7 @@
     },
     {
       "name": "aim 8",
-      "at": 33.0,
+      "at": "round 7+0.25",
       "control": {
         "station": 1,
         "aim": [
@@ -235,7 +235,7 @@
     },
     {
       "name": "press 8",
-      "at": 34.05,
+      "at": "aim 8+1.05",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -243,7 +243,7 @@
     },
     {
       "name": "aim 9",
-      "at": 34.5,
+      "at": "round 8+0.25",
       "control": {
         "station": 1,
         "aim": [
@@ -255,7 +255,7 @@
     },
     {
       "name": "press 9",
-      "at": 35.55,
+      "at": "aim 9+1.05",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -263,7 +263,7 @@
     },
     {
       "name": "aim 10",
-      "at": 36.0,
+      "at": "round 9+0.25",
       "control": {
         "station": 1,
         "aim": [
@@ -275,7 +275,7 @@
     },
     {
       "name": "press 10",
-      "at": 37.05,
+      "at": "aim 10+1.05",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -283,7 +283,7 @@
     },
     {
       "name": "aim 11",
-      "at": 39.5,
+      "at": "round 10+2.25",
       "control": {
         "station": 1,
         "aim": [
@@ -295,7 +295,7 @@
     },
     {
       "name": "press 11",
-      "at": 40.55,
+      "at": "aim 11+1.05",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -303,7 +303,7 @@
     },
     {
       "name": "aim 12",
-      "at": 41.0,
+      "at": "round 11+0.25",
       "control": {
         "station": 1,
         "aim": [
@@ -315,7 +315,7 @@
     },
     {
       "name": "press 12",
-      "at": 42.05,
+      "at": "aim 12+1.05",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -323,7 +323,7 @@
     },
     {
       "name": "aim 13",
-      "at": 42.5,
+      "at": "round 12+0.25",
       "control": {
         "station": 1,
         "aim": [
@@ -335,7 +335,7 @@
     },
     {
       "name": "press 13",
-      "at": 43.55,
+      "at": "aim 13+1.05",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -343,7 +343,7 @@
     },
     {
       "name": "aim 14",
-      "at": 44.0,
+      "at": "round 13+0.25",
       "control": {
         "station": 1,
         "aim": [
@@ -355,7 +355,7 @@
     },
     {
       "name": "press 14",
-      "at": 45.05,
+      "at": "aim 14+1.05",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -363,7 +363,7 @@
     },
     {
       "name": "aim 15",
-      "at": 45.5,
+      "at": "round 14+0.25",
       "control": {
         "station": 1,
         "aim": [
@@ -375,7 +375,7 @@
     },
     {
       "name": "press 15",
-      "at": 46.55,
+      "at": "aim 15+1.05",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -383,28 +383,28 @@
     },
     {
       "name": "open the target",
-      "at": 51.55,
+      "at": "press 15+5",
       "ui": {
         "imgui": "##mt_training_station/##ts_debrief_body/##mk_row0"
       }
     },
     {
       "name": "whole face",
-      "at": 56.55,
+      "at": "press 15+10",
       "ui": {
         "imgui": "##mt_training_station/##ts_debrief_body/Whole face##mk_whole"
       }
     },
     {
       "name": "overview",
-      "at": 61.55,
+      "at": "press 15+15",
       "ui": {
         "imgui": "##mt_training_station/##ts_debrief_body/Overview##mk_ovw"
       }
     },
     {
       "name": "close",
-      "at": 64.55,
+      "at": "press 15+18",
       "training": {
         "closeDebrief": true
       }
@@ -499,5 +499,77 @@
       "value": "choosing",
       "atEnd": true
     }
-  ]
+  ],
+  "anchors": {
+    "round 1": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 1
+    },
+    "round 2": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 2
+    },
+    "round 3": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 3
+    },
+    "round 4": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 4
+    },
+    "round 5": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 5
+    },
+    "round 6": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 6
+    },
+    "round 7": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 7
+    },
+    "round 8": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 8
+    },
+    "round 9": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 9
+    },
+    "round 10": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 10
+    },
+    "round 11": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 11
+    },
+    "round 12": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 12
+    },
+    "round 13": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 13
+    },
+    "round 14": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 14
+    }
+  }
 }

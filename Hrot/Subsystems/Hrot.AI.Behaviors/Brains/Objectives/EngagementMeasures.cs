@@ -205,7 +205,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                     if (st.CivilianHits == 0) return "no no-shoot figure hit";
                     string who = st.HasCivilianHit && st.FirstCivilianName.ToString() is { Length: > 0 } nm ? nm : "a no-shoot figure";
                     return $"{st.CivilianHits} no-shoot hit(s): {who}";
-                case EngagementIndicator.TrackingError: return v is { } t ? $"{N(t, "0.#")} mrad mean tracking error ({n} samples while the trigger was held)" : "no tracking sampled yet";
+                case EngagementIndicator.TrackingError: return v is { } t ? $"{N(t, "0.#")} mrad mean tracking error ({n} samples while the weapon was laid on him)" : "no tracking sampled yet";
                 case EngagementIndicator.ExposureUsed: return v is { } eu ? $"{N(eu, "0.##")} of an exposure window used before the hit (mean over {n} closed windows)" : "no exposure window closed yet";
                 case EngagementIndicator.BurstDiscipline: return v is { } bd ? $"{N(bd, "0.##")} round(s) per burst ({n} bursts)" : "no burst fired yet";
                 default: return v is { } g ? $"{N(g, "0.##")} s exposed (mean over {n}; from first seen to down or the run's end)" : "no enemy seen yet";

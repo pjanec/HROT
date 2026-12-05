@@ -1,0 +1,163 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: the evaluation of M-7m Movers (G-4a, CE-4810): hits per enemy (scored, target 0.5 - a man crossing at a run is a hard target), first-round hit ratio, head-and-torso share and the TRACKING ERROR (mrad, the angle between the laid rifle and the mover's centre while it was laid on him: a leading shooter reads it as lead / range). Judge: GO iff the scored mean reaches 0.5.",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "subject",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      }
+    ],
+    "Training": {
+      "schemaVersion": 1,
+      "root": "@Course",
+      "indicators": [
+        {
+          "id": "hitsPerEnemy",
+          "objective": "@HitsPerEnemy",
+          "skill": "marksmanship.accuracy",
+          "icon": "bullseye",
+          "unit": "hits",
+          "good": 1,
+          "bad": 0,
+          "hud": true
+        },
+        {
+          "id": "firstRoundHitRatio",
+          "objective": "@FirstRoundHitRatio",
+          "skill": "marksmanship.accuracy",
+          "icon": "bullseye",
+          "unit": "ratio",
+          "good": 1,
+          "bad": 0,
+          "hud": true
+        },
+        {
+          "id": "torsoHeadShare",
+          "objective": "@TorsoHeadShare",
+          "skill": "marksmanship.accuracy",
+          "icon": "bullseye",
+          "unit": "ratio",
+          "good": 1,
+          "bad": 0,
+          "hud": true
+        },
+        {
+          "id": "trackingError",
+          "objective": "@TrackingError",
+          "skill": "marksmanship.tracking",
+          "icon": "crosshairs",
+          "unit": "mrad",
+          "good": 3,
+          "bad": 15,
+          "hud": true
+        }
+      ]
+    }
+  },
+  "entities": {
+    "f4ae0000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Course",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Course"
+      },
+      "Behavior": {
+        "Name": "WeightedMean",
+        "Params": "{\"common\": {\"title\": \"Course\", \"subject\": \"^subject\", \"parent\": \"^parent\"}, \"passScore\": 0.5}",
+        "Origin": "Superior"
+      }
+    },
+    "f4ae0000-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Hits per enemy",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "HitsPerEnemy"
+      },
+      "Behavior": {
+        "Name": "HitsPerEnemy",
+        "Params": "{\"common\": {\"title\": \"Hits per enemy\", \"subject\": \"^subject\", \"parent\": \"f4ae0000-0000-4000-8000-000000000001\", \"scored\": true}, \"target\": 0.5}",
+        "Origin": "Superior"
+      }
+    },
+    "f4ae0000-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "First round hit",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "FirstRoundHitRatio"
+      },
+      "Behavior": {
+        "Name": "FirstRoundHitRatio",
+        "Params": "{\"common\": {\"title\": \"First round hit\", \"subject\": \"^subject\", \"parent\": \"f4ae0000-0000-4000-8000-000000000001\", \"scored\": false}, \"target\": 0.5}",
+        "Origin": "Superior"
+      }
+    },
+    "f4ae0000-0000-4000-8000-000000000004": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Head and torso share",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "TorsoHeadShare"
+      },
+      "Behavior": {
+        "Name": "TorsoHeadShare",
+        "Params": "{\"common\": {\"title\": \"Head and torso share\", \"subject\": \"^subject\", \"parent\": \"f4ae0000-0000-4000-8000-000000000001\", \"scored\": false}, \"target\": 0.7}",
+        "Origin": "Superior"
+      }
+    },
+    "f4ae0000-0000-4000-8000-000000000005": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Tracking error",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "TrackingError"
+      },
+      "Behavior": {
+        "Name": "TrackingError",
+        "Params": "{\"common\": {\"title\": \"Tracking error\", \"subject\": \"^subject\", \"parent\": \"f4ae0000-0000-4000-8000-000000000001\", \"scored\": false}, \"target\": 15}",
+        "Origin": "Superior"
+      }
+    }
+  }
+}
