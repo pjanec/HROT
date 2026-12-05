@@ -1001,6 +1001,8 @@ Master receives jump/seek request
 
 #### 5.6.5 Deterministic Mode Switching — `DistributedTimeCoordinator` and Future Barrier
 
+> 🔒 **User, `2026-12-05` (R-4312, CE-3547):** *"I would like to use the future barrier in multi node cluster mode only."* ⭐ The single-node editor's controller stops at once; the CLUSTER's stops every node at the barrier — ⚠ step 1 below (the master pauses first) is what CE-3547 found the code doing; behaviors corrects it to the as-built (V-1).
+
 Switching between continuous real-time and deterministic lockstep is **completely
 independent of the DSM**.  It is available at any point while the simulation is in a
 *running* state (`RunningLive`, `RunningReplay`, `RunningDryRun`).  Because a standard
