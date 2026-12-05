@@ -32,6 +32,10 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// inferred from the type's name. Read only by renderers (the 3-D map, the IG).</summary>
         public string Look { get; init; } = "";
 
+        /// <summary>⭐ CE-4810 G-4b (training design T-10 / T-17) — the NAMES of the device's panel values (<see cref="DeviceOutputDto"/>: name, unit, index 0-15 into <c>DevicePanel.Values</c>), so a
+        /// measure reads "HeartRate" through <c>DeviceOutputs.TryRead</c> and never an index. Empty = a device with unnamed outputs (every type before G-4b).</summary>
+        public List<DeviceOutputDto> Outputs { get; init; } = new();
+
         /// <summary>The message kinds the device sends and accepts (SD-S5b — <c>DeviceMessageEvent.Kind</c>); empty in SD-S1.</summary>
         public List<string> Messages { get; init; } = new();
 
@@ -140,6 +144,14 @@ namespace Fdp.Toolkit.Tkb.Domain
 
         /// <summary>The element names, in descriptor order (a refusal's text — allocates).</summary>
         public string Names() => string.Join(", ", Elements.ConvertAll(e => e.Name));
+    }
+
+    /// <summary>⭐ CE-4810 G-4b (T-17) — one NAMED panel value of a device type: <c>Name</c> (e.g. <c>HeartRate</c>), its <c>Unit</c> (<c>bpm</c>) and the <c>Index</c> (0-15) of the slot in <c>DevicePanel.Values</c> it occupies.</summary>
+    public record DeviceOutputDto
+    {
+        public string Name { get; init; } = "";
+        public string Unit { get; init; } = "";
+        public int Index { get; init; }
     }
 
     /// <summary>⭐ SD-S5v (D-142 / D-143) — an input element's kind: a momentary BUTTON (presses + a held level), a latching SWITCH (a position — a

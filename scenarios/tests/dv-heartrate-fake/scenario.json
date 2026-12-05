@@ -1,0 +1,151 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "basic-desert",
+    "description": "What: the heart-rate belt's FAKE source end to end (G-4b, CE-4810 part b; marksmanship design section 28 G4b-2): the dev trainee is checked in at desk-01 with the rifle R-V01 and the belt HR-V01 (params source Fake); he stands for 12 s, WALKS 45 m north (the scripted body row, 1.5 m/s), RUNS 60 m (the same row with gait run: the soldier's 6 m/s) and walks 10 m to a standing place. DERIVED (scripts/derive-hr-lag.py: target = rest 70 + exertion 80 x min(speed / 5, 1) + stress gain 50 x Stress.Level, Level 0 here; first-order lag tau 15 s on sim time; the speed from the body's own motion - acceleration 4 m/s^2, top speed 6 m/s, scripted arrival 0.9 m - over its uncertainty; an independent Euler integration agrees with the closed form to 0.1 bpm). Judge: the belt's value (the field cue HeartRateState.Bpm of the trainee's second device) is the resting 70 before the walk and within the printed bands at 15 s and 28 s of the walk (the 15 s one is 63.2 % of the step), 8 s into the run and 12 s after it ends. ⚠ NOT BUILT: the 'under fire' phase (a gunner firing over his head to raise Stress) - measured, a gunner that fires 10+ rounds over a possessed trainee never sets his Stress.LastFireAt, so his Stress never rises (CE-3557, open); the stress term of the formula is railed in HeartRateDeviceTests, and the stress model's floor rate is derived in scripts/derive-hr-lag.py for when CE-3557 is fixed. Check: scripts/scenario-regression.sh dv-heartrate-fake",
+    "training": {
+      "schemaVersion": 1,
+      "version": 1,
+      "area": "marksmanship",
+      "level": 1,
+      "kind": "training",
+      "debrief": null,
+      "role": "Trainee",
+      "start": "@Start",
+      "evaluation": "@TraineeEvaluation",
+      "timeLimitSeconds": 1800
+    }
+  },
+  "entities": {
+    "f4c50000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8815
+      },
+      "EntityInfo": {
+        "Name": "Role Trainee",
+        "ForceId": "Friend"
+      },
+      "DeployRole": {
+        "Side": "Friend",
+        "PersonTkbType": 2017,
+        "Name": "Trainee",
+        "MaxCount": 4
+      }
+    },
+    "f4c50000-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Trainee evaluation",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "TraineeEvaluation"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Trainee evaluation"
+          },
+          "library": "macros/test/tr-flow-eval",
+          "members": "trainees",
+          "at": "self"
+        },
+        "Origin": "Superior"
+      }
+    },
+    "f4c50000-0000-4000-8000-000000000004": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "The end",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": {
+          "common": {
+            "title": "The end"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 900
+          },
+          "do": [
+            {
+              "act": "EndExercise",
+              "args": {
+                "reason": "time"
+              }
+            }
+          ]
+        },
+        "Origin": "Superior"
+      }
+    },
+    "f4c50000-0000-4000-8000-000000000010": {
+      "TkbIdentity": {
+        "TkbType": 8814
+      },
+      "EntityInfo": {
+        "Name": "Start",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Start"
+      },
+      "SimTransform": {
+        "Position": [
+          80.0,
+          40.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "SpawnArea": {
+        "Side": "Friend",
+        "FacingDeg": 0,
+        "Mode": "Point",
+        "Site": "@Lane1"
+      }
+    },
+    "f4c50000-0000-4000-8000-000000000011": {
+      "TkbIdentity": {
+        "TkbType": 8803
+      },
+      "EntityInfo": {
+        "Name": "Lane1",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Lane1"
+      },
+      "SimTransform": {
+        "Position": [
+          80.0,
+          40.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    }
+  }
+}

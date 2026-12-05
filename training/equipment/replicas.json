@@ -160,6 +160,23 @@
       "maintenance": null,
       "version": 1,
       "params": null
+    },
+    {
+      "id": "HR-V01",
+      "name": "Heart-rate belt (fake: from the wearer's speed and stress)",
+      "kind": "heartrate",
+      "deviceType": 651,
+      "active": true,
+      "tracker": null,
+      "calibration": null,
+      "driver": {
+        "type": "virtual"
+      },
+      "maintenance": null,
+      "version": 1,
+      "params": {
+        "source": "Fake"
+      }
     }
   ]
 }

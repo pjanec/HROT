@@ -194,6 +194,7 @@ namespace Fdp.Toolkit.Combat.Systems
         private readonly Dictionary<Entity, Entity> _rowOf = new();   // ⭐ FC-8 — figure → its row, rebuilt each tick (grown, never shrunk)
         private readonly List<Entity> _traineeConsole = new();      // ⭐ FC-6 — per trainee (the same index): the fire-control device he operates, else Null
         private readonly List<Fdp.Toolkit.World.TraceCrossing> _crossings = new();   // ⭐ FC-6 — SightTrace's scratch
+        private float _dt;                                          // ⭐ CE-4810 G-4b — this tick's sim dt (SampleMuzzle)
         private double _nextTrack;                                   // ⭐ FC-8 — the sim time of the next tracking sample (4 Hz)
         private EntityRepository? _queryWorld;
         private EntityQuery? _traineeQuery, _rowQuery, _consoleQuery, _rifleQuery;   // ⭐ CE-4810 G4-2 — _rifleQuery: the rifle devices (the second tracking source)
@@ -211,6 +212,7 @@ namespace Fdp.Toolkit.Combat.Systems
                 _rifleQuery = repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Devices.WeaponDeviceAim>() ? repo.Query().With<Fdp.Toolkit.Behavior.Devices.WeaponDeviceAim>().Build() : null;
             }
             double now = repo.HasSingleton<GlobalTime>() ? repo.GetSingleton<GlobalTime>().TotalTime : 0d;
+            _dt = deltaTime;
 
             _trainees.Clear(); _traineeSites.Clear();
             foreach (var trainee in _traineeQuery)
@@ -276,6 +278,7 @@ namespace Fdp.Toolkit.Combat.Systems
 
             // ── 4) ⭐ FC-8 — the tracking ring: a held trigger on a fire-control device, sampled at 4 Hz ─────────────────────────────────────────
             SampleTracking(repo, now);
+            SampleMuzzle(repo);   // ⭐ CE-4810 G-4b — muzzle safety, every tick
         }
 
         /// <summary>
@@ -316,6 +319,53 @@ namespace Fdp.Toolkit.Combat.Systems
                     AddTrackSample(repo, now, t, op, origin, Vector3.Normalize(bore));
                 }
         }
+
+        /// <summary>⭐ CE-4810 G-4b (§28 G4b-4) — the bore line may pass this close to a friendly's torso centre (m) …</summary>
+        public const float SweepRadiusM = 0.5f;
+        /// <summary>… within this range (m) before it counts as sweeping him.</summary>
+        public const float SweepRangeM = 50f;
+
+        /// <summary>
+        /// ⭐⭐ CE-4810 G-4b (§28 G4b-4) — MUZZLE SAFETY, every tick: for each trainee with a rifle device (<c>RifleDevices.Of</c>), the bore line (<c>DevicePoses.TryWorld</c> — the SAME bore AddTrackSample uses; ANY mode) against the torso centre
+        /// (<c>FigurePlane.TorsoCentre</c> — the SAME helper) of each FRIENDLY man of his lane (his side, never himself, never another trainee's own man): within <see cref="SweepRadiusM"/> of the line and at 0 &lt; along ≤ <see cref="SweepRangeM"/> ⇒
+        /// <see cref="MuzzleSweep.Seconds"/> += dt, a new <see cref="MuzzleSweep.Count"/> on each entry. Serial, brain; 0 B (cached query, the shared figure list, no closure).
+        /// </summary>
+        private void SampleMuzzle(EntityRepository repo)
+        {
+            if (!repo.IsComponentTypeRegistered<MuzzleSweep>() || _rifleQuery is null) return;
+            foreach (var rifle in _rifleQuery)   // ⭐ the SAME rifle pick as the tracking source (a trainee's operated rifle device) — any mode
+            {
+                var man = Fdp.Toolkit.Behavior.Devices.DeviceOperators.OperatorOf(repo, rifle);
+                if (man.IsNull) continue;
+                int t = _trainees.IndexOf(man);
+                if (t < 0 || !Fdp.Toolkit.Behavior.Devices.DevicePoses.TryWorld(repo, rifle, out var origin, out var rotation)) continue;
+                var bore = Vector3.Transform(Vector3.UnitX, rotation);
+                if (bore.LengthSquared() < 0.5f) continue;
+                bore = Vector3.Normalize(bore);
+                bool sweeping = false;
+                if (Engagement.Figures(repo, _traineeSites[t], man, _figures, includeDown: false) > 0)
+                    for (int i = 0; i < _figures.Count && !sweeping; i++)
+                    {
+                        var f = _figures[i];
+                        if (!SameSide(repo, man, f) || !FigurePlane.TorsoCentre(repo, f, out var c)) continue;
+                        var to = c - origin;
+                        float along = Vector3.Dot(to, bore);
+                        if (along <= 0f || along > SweepRangeM) continue;
+                        if ((to - bore * along).Length() <= SweepRadiusM) sweeping = true;
+                    }
+                if (!repo.HasComponent<MuzzleSweep>(man))
+                {
+                    // created WITH its value, and on the FIRST tick he has a rifle (not at the first sweep): a measure reads it across entities in the brain phase from the last-tick view, and a component
+                    // added this frame is not in that view (measured: mk-combat-check-nogo threw under HROT_READ_CHECK=1 at the first sweep)
+                    repo.AddComponent(man, sweeping ? new MuzzleSweep { Seconds = _dt, Count = 1, Sweeping = 1 } : default(MuzzleSweep));
+                    continue;
+                }
+                ref var ms = ref repo.GetComponentRW<MuzzleSweep>(man);
+                if (sweeping) { ms.Seconds += _dt; if (ms.Sweeping == 0) ms.Count++; ms.Sweeping = 1; }
+                else if (ms.Sweeping != 0) ms.Sweeping = 0;
+            }
+        }
+
 
         /// <summary>⭐ FC-8 / G4-2 — ONE tracking pick for both sources: the figure of trainee <paramref name="t"/>'s lane nearest the line (<paramref name="origin"/>, <paramref name="dir"/>) within <see cref="TrackConeDegrees"/>
         /// gets one sample (the angle to his torso centre, mrad) in its row. 0 B.</summary>

@@ -592,6 +592,22 @@ public sealed class ScenarioChecksTests
     /// frame-paced); the grammar parses <c>body</c> and names its mistakes; with no possession or no control service it says why. ✅ Red-proof (compiles): the
     /// on-change test removed ⇒ 21 frames for 21 unchanged instants ⇒ red.
     /// </summary>
+    /// <summary>⭐ CE-4810 G-4b — <c>body.gait</c>: <c>"run"</c> sends the body's Gait 0 (the type's top speed), <c>"walk"</c> Gait 1; absent leaves the gait as it was; anything else is refused.
+    /// 🔴 Red-proof (compiles): the parse ignoring <c>gait</c> ⇒ <c>Run</c> stays null ⇒ red.</summary>
+    [Fact]
+    public void G4b_TheScriptedBody_TakesAGait_RunOrWalk()
+    {
+        var c = Parse("""
+            { "runFor": 10,
+              "do": [{"name": "r", "at": 1, "body": {"station": 1, "walk": [5, 6], "gait": "run"}}, {"name": "w", "at": 2, "body": {"walk": [7, 8], "gait": "walk"}}, {"name": "n", "at": 3, "body": {"walk": [9, 9]}}],
+              "expect": [{"name": "x", "on": "field", "who": "Device", "path": "IsEmbarkedTag.Seat", "op": "==", "value": 4, "after": "n"}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        Assert.True(c.Do[0].Station!.Run); Assert.False(c.Do[1].Station!.Run); Assert.Null(c.Do[2].Station!.Run);
+        Parse("""{ "runFor": 10, "do": [{"at": 1, "body": {"walk": [1, 1], "gait": "sprint"}}] }""", out var bad);
+        Assert.Contains(bad, p => p.Contains("body.gait is", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void SDS5e_TheScriptedBody_WalksToAUnit_AndPressesUseOnIt_OnChangeOnly()
     {
