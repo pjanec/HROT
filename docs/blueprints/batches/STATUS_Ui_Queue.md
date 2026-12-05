@@ -78,6 +78,8 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 ▶ **STARTED `2026-12-05` 01:20 — CE-4825 the FIRE-CONTROL debrief** ([handoff](HANDOFF_Coordinator_To_UI_Fire_Control_Debrief.md), dispatched `d9a3b4ed3f`, merged; scope FROZEN). ⏸ NOT buildable until backend reports CE-4824 (FC-S1, building). Meanwhile: design + mockup read; one data gap found ⇒ NOTE_Ui_To_Backend_FireControl_Range_Map_Needs_A_Path.md (the range map's per-target path is recorded nowhere; lean: a `Path[64]` ring on the row). Next: the ui design detail (§7a) while FC-S1 builds.
 
 ▶ CE-4825: ui's detail designed — fire-control §7a (F7-1…F7-6, UML): the model = `EngagementDebrief.FromWorld` + bursts / track / exposure / path; the outline sized to the target's plane; the shared rules asked of backend in `Fdp.Toolkits` Combat (NOTE ②: the debrief cannot reference `Hrot.AI.Behaviors`). ⏸ build waits on CE-4824. **Queue: waiting on backend FC-S1.**
+
+▶ `2026-12-05` 02:20 — **FC-S1 reported (backend `32bc8ba617`), merged at `d96917dd3a`; CE-4825 BUILDING** (worker task 35, per §7a). F7-3 done by ui: the grading rules lifted to `Fdp.Toolkits` `Combat/FireControlRules.cs`, `EngagementMeasures.cs` routed to it (cross-lane, backend's file). New gap F7-7: the target's kind and plane size are not recorded ⇒ NOTE_Ui_To_Backend_FireControl_Debrief_Needs_Kind_Plane_Path.md (③ + ① the path, still open). Interim per F7-4 / F7-7.
 IN PROGRESS: [HANDOFF_Coordinator_To_UI_Marksmanship_Views.md](HANDOFF_Coordinator_To_UI_Marksmanship_Views.md) (dispatched `85ba2f638e`, taken
 `2026-12-02 08:20`, scope FROZEN at that sha) — U-1 CE-4806 (targets in 3-D) → U-3 CE-4807 + U-2 CE-4805 (need backend H-1, coordinator H-3) → U-4 CE-4808.
 

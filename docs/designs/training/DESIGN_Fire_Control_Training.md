@@ -220,10 +220,11 @@ classDiagram
 |---|---|---|
 | F7-1 | ⭐⭐ `FireControlDebrief.FromWorld` CALLS `EngagementDebrief.FromWorld` for the cards (hits, rounds, outcome, run scope, never the live target) and adds per target: bursts (`Bursts.Group`), the `Track` series, `Exposure[4]` + exposure used, the path | ruling 9 — the card logic once (FC-11) |
 | F7-2 | ⭐ the outline is a generic side-view vehicle silhouette drawn into the target's PLANE size (FC-3, the hull's side extent × height); a hit / miss lands at `FaceX/Y` on that plane — exact by construction; misses labelled behind / ahead / over / short against the direction of travel (the path's last heading) | the plane IS what the shot was measured on |
-| F7-3 | ⭐ the burst / tracking / exposure rules are CALLED from `Fdp.Toolkits` Combat, never re-derived (asked of backend: NOTE ②) | the debrief cannot reach `FireControlEvidence` (no project reference) |
+| F7-3 | ⭐ the burst / tracking / exposure rules are CALLED from `Fdp.Toolkits` Combat, never re-derived. ✅ **AS BUILT (ui, `2026-12-05`):** `Combat/FireControlRules.cs` — `BurstGapSeconds` · `SameWeapon` · `OpensBurst` · `WindowUsed`; `FireControlEvidence` / `EngagementEvidence.Compute` call them; the tracking mean is the row's own `MeanTrackMrad()` | the debrief cannot reach `FireControlEvidence` (no project reference) |
 | F7-4 | ⏳ the range map's PATHS wait for a recorded path (NOTE ①; lean: `Path[64]` on the row); until then the map draws the firing point, the bands and every shot at its `PlaneOrigin`, with no path line | the debrief opens after the course removed its targets |
 | F7-5 | ⭐ replay through the ONE `TakeReplay` (a card / a burst row / a timeline click ⇒ its time − 2 s) | §5c |
 | F7-6 | ⭐ fidelity per R-4146 — frame rails per F1 / F2 under `xvfb-run -a`, side by side in the report; 0 B per steady `Draw` | the handoff |
+| F7-7 | ⏳ **the target's KIND and PLANE SIZE are not recorded** (measured: `EngagementFigure` / `AimedShot` keep neither; `IsVehicleFigure` / `FigurePlane.Extent` are live-only). Asked of backend: `NOTE_Ui_To_Backend_FireControl_Debrief_Needs_Kind_Plane_Path.md` ③ (lean: row `Kind`, record `PlaneW/H`). Until then: a vehicle outline when a hit has `HitPart == NoPart` or the live figure resolves; size from the live plane, else a box labelled *size unknown* | the debrief opens after the course removed its targets |
 
 ## 8. Feature-test scenarios (R-4277)
 
