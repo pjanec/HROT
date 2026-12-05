@@ -3567,3 +3567,44 @@ graph TD
 | SE-7 (the lane reset) not built | ⇒ CE-6512 |
 | proof: `tr-station-episode-step` 13/13; `tr-mk-engage-debrief` PASS; `tr-mk-engage-watch` red on its 3 Seek rows ⇒ CE-6513 (a second review in one verify run) | — |
 
+
+## 48. CE-6512 — the LANE RESET between two courses on one host (P-3, E-69) *(backend, `2026-12-05`; the queue's G-2; build-state: READY-TO-BUILD)*
+
+**INVENTORY** *(read-only sweep + grep, `2026-12-05`)*: ⛔ no reset, re-equip or teleport operation exists (the deploy server's kinds are flags — `Leave`, `Trainee`, `Observe`, role — `GameplayTopics.cs:25-56`, `DeployProcessorSystem.cs:236-250`); the only runtime moves are TEST hooks (the runner's `move`, `SimHostApp.TestHook_SimulateDrag` — write `SimTransform`, mark WorldPos dirty, `SimHostApp.cs:848-862`) · `SimTransform` is the MUSCLE's (`HrotOwnershipGroups.cs:155`); `StanceIntent` the BRAIN's, written only through `StanceRequest.Set` (`StanceRequest.cs:17-24`) · a body moved from outside is teleported by the physics (Stride notices an external `SimTransform` change, zeroes a vehicle's velocity — `BulletPhysicsBodyService.cs:1257, 1288`) · the brain-decides / muscle-applies precedent: `ManualDrive` (brain group, `dtManualDrive`, `HrotOwnershipGroups.cs:73-75`) and drone `AirframeCondition` · the lane's point: the station flow already resolves it (`Spawns[scenario]` else the header's `Start`, `TrainingFlow.cs:584-612`) · the flow's seam: `TickStopping` waits until the course is gone, then `Starting` (`TrainingFlow.Episodes.cs:392-405`) · ⚠ a course's `loadout` is DESIGN-ONLY (§15 :801-889; `TrainingBlocks.cs` parses no `loadout`; no course macro has one).
+
+```mermaid
+classDiagram
+  direction LR
+  class PlaceRequest { <<NEW unmanaged, recorded, BRAIN group, on the man>> Pos : WorldPoint · Yaw : float · Seq : uint }
+  class PlaceRequestSystem { <<NEW, the MUSCLE (SimTransform's owner), serial>> Seq moved ⇒ write SimTransform (pos, yaw), velocity 0, WorldPos dirty — the drag hook's pattern, ONE writer }
+  class TrainingFlow { <<existing>> + a Resetting step between Stopping and Starting }
+  class StanceRequest { <<existing — the one stance writer>> Set(man, Standing) }
+  class SpawnPoints { <<existing>> the lane's point }
+  TrainingFlow ..> PlaceRequest : Seq + 1, the lane's point (dtPlaceRequest, brain → muscle)
+  TrainingFlow ..> StanceRequest : standing
+  PlaceRequestSystem ..> PlaceRequest : applies once per Seq
+```
+
+```mermaid
+sequenceDiagram
+  participant F as station flow (brain)
+  participant M as his man
+  participant P as PlaceRequestSystem (muscle — the same node on the editor)
+  F->>F: Stopping: the course is gone (EpisodeInWorld false)
+  F->>M: PlaceRequest {lane point, yaw, Seq+1} · StanceRequest.Set(Standing)
+  P->>M: Seq moved ⇒ SimTransform = the point, velocity 0, dirty
+  F->>F: Resetting: wait on STATE — his SimTransform within 0.5 m of the point (deadline 10 s ⇒ the reason names it, the course starts anyway)
+  F->>F: Starting
+```
+
+*What the pictures show that prose hid:* the position is the muscle's, so the brain cannot write it — it writes a REQUEST the owner applies, exactly as `ManualDrive` does; on the editor both ends are one node, so one path serves both hosts by construction; and the flow waits on the man's actual place, never on a time (the D-1 rule).
+
+| # | decision | rejected — one line |
+|---|---|---|
+| LR-1 | ⭐⭐ **`PlaceRequest` (brain group, unmanaged, recorded, `Seq`) + `PlaceRequestSystem` on the `SimTransform` owner** — the ONE way a brain moves a live body | a deploy-server op: the server is not the position's owner either · an event topic: lost by a late joiner · writing `SimTransform` on the brain: the muscle overwrites it |
+| LR-2 | ⭐ **the flow resets in a `Resetting` step** after Stopping (the course gone) and before Starting; the point is the one the flow already resolved for his spawn | resetting at Starting: the old course's figures may still stand there |
+| LR-3 | ⭐ **stance → standing** through `StanceRequest.Set`; a possessed man's next key press takes over as usual | — |
+| LR-4 | ⛔ **loadout: NOT in this slice** — no course declares one (`TrainingBlocks` parses none); when one does, the reset re-equips through `DeviceEquip.EquipAtSpawn` (E-4) | building a re-equip with nothing to read |
+| LR-5 | ⭐ **the wait is on state** (within 0.5 m), deadline 10 s ⇒ a reason, the course still starts | a fixed delay |
+
+**Proof (R-4277):** rails — `PlaceRequestSystem` applies once per `Seq` (a repeated sample does nothing), zero velocity, 0 B steady; the flow's Resetting step (moves, waits, deadline reason); parallel checks; the wire round-trip `dtPlaceRequest` (next free ordinal, measured at build). Scenario `tr-episode-lane-reset` — two courses on one host; the trainee walks 10 m off his lane during course 1; course 2 starts with him within 0.5 m of the lane point and standing — editor AND `cluster-verify-split.py` (if the course runs on the split; CE-3526 may block — then the editor only, said so).
