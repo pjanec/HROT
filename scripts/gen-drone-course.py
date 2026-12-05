@@ -208,4 +208,50 @@ write("dt-course-kit", host(3, "dt-course-kit",
       "route is not scored.",
       (40, 40), NORTH), flight_checks())
 
-print("wrote the drone course kit, course and dt-course-kit")
+# ── ⭐ CE-2521 (§9.2c items ⑤ + ⑥b) — the kit MOVES with its site, and an episode stop removes it and its link ───────────────────────────────────
+EAST = [0, 0, 0, 1]   # an identity rotation faces EAST (compass 90°): the whole kit turns 90° clockwise — north leg → east, east leg → south
+
+write("dt-course-kit-moved", host(4, "dt-course-kit-moved",
+      "The drone course at a SECOND site, turned 90° (CE-2521, " + DOC + " item ⑤): the same host as dt-course-kit, but '@Lane1' stands at (-200, 100) "
+      "facing EAST. The course places the kit at the site's anchor and heading (at: site), so the drone on its pad faces east and the route runs 200 m east, then "
+      "140 m south - the waypoints moved and turned with the kit (CE-2517). The trainee flies the SAME stick inputs (forward, then right: the sticks fly the "
+      "drone's own frame).",
+      "the same verdicts as dt-course-kit: the link within 6 s, route adherence scored and under 10 m, the landing scored. Fail: the route stayed where it was "
+      "authored (a huge deviation), or the kit did not turn.",
+      (-200, 100), EAST), flight_checks())
+
+
+def stop_checks():
+    return {
+        "$doc": DOC + " item ⑥b — runs LIVE; a live run records no golden.",
+        "runFor": 40, "live": True, "sampleEvery": 0.05,
+        "later": ["Drone", "Link his station"],
+        "do": [
+            {"name": "bound", "at": 0.5, "training": {"station": {"n": 1, "id": "desk-01"}}},
+            {"name": "ci", "at": 1, "training": {"checkIn": {"station": "desk-01", "trainee": {"militaryId": "DEV-001"}, "replicas": ["DS-V01"]}}},
+            {"name": "course", "at": 5, "episode": {"start": {"name": "c1", "course": "training/drone/basic-route-course", "at": "@Lane1"}}},
+            {"name": "halt", "at": 15, "episode": {"stop": {"name": "c1"}}},
+            {"name": "again", "at": 22, "episode": {"start": {"name": "c2", "course": "training/drone/basic-route-course", "at": "@Lane1"}}},
+        ],
+        "expect": [
+            {"name": "the first kit links his station", "on": "field", "who": STATION, "path": "ControlledEntities.Entity0", "op": "!=", "value": None,
+             "after": "course", "before": "halt"},
+            {"name": "the stop removes the kit", "on": "training", "path": "episode(c1).entities", "op": "==", "value": 0, "after": "halt", "before": "again"},
+            {"name": "... and his station's link is cleared (no pairing outlives its drone, D-147a)", "on": "field", "who": STATION,
+             "path": "ControlledEntities.Entity0", "op": "==", "value": None, "after": "halt", "before": "again"},
+            {"name": "a new episode links the NEW drone", "on": "field", "who": "*Link his station", "path": "ObjectiveStatus.State", "op": "==", "value": "Achieved",
+             "after": "again", "before": "again+6"},
+            {"name": "... and his station names it", "on": "field", "who": STATION, "path": "ControlledEntities.Entity0", "op": "!=", "value": None, "after": "again"},
+        ],
+    }
+
+
+write("dt-course-kit-stop", host(5, "dt-course-kit-stop",
+      "The drone course STOPPED and started again (CE-2521, " + DOC + " item ⑥b, DC-9): DEV-001 checks in with his ground station; the course starts at 5 s "
+      "and its kit links his station to its drone; at 15 s the episode stops - the kit (drone, pad, route, rule, measures) is destroyed with the episode, and "
+      "the station's pairing to the destroyed drone is cleared by its owner; at 22 s a second episode inserts a NEW kit, whose link rule links the new drone.",
+      "(1) the first kit links his station; (2) the stop removes the kit and clears the link (never a pairing naming a destroyed drone - a save would write a GUID "
+      "that names nothing); (3) the second episode's rule links the new drone within 6 s. Fail: the link survives the stop, or the second kit is not linked.",
+      (40, 40), NORTH), stop_checks())
+
+print("wrote the drone course kit, course, dt-course-kit, dt-course-kit-moved and dt-course-kit-stop")
