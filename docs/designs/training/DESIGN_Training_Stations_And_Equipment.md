@@ -1626,3 +1626,56 @@ non-virtual replica is refused there with *"no replica sighting source"*; the ed
 Data: `RF-H01` (hardware rangefinder, `replica-usb-hid`, tracker `T-RF01`) added to `training/equipment/replicas.json` (and the git-ignored `data/shared/` copy, CE-4797). Grammar: `docs/DESIGN_Scenario_Regression.md` §14 FR-5 and §13 TG-1 (`checkIn.links`).
 Proof as built: scenarios `tr-checkin-unseen-replica` and `tr-device-linked-pair` pass, plain and under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`, with every `tr-checkin-*`, `tr-device-*` and `dv-linked-target` (20 of 20 both ways).
 
+
+## 24. MODE A — the check-in NAMES the scenario drone a station commands *(backend, `2026-12-05`; behaviors' [HANDOFF](../../blueprints/batches/HANDOFF_Behaviors_To_Backend_Drone_CheckIn_Pick.md) PK-1, CE-2522; build-state: READY-TO-BUILD)*
+
+> 🔒 **User, `2026-12-04`:** *"picking was only meant for drone predefined in scenario … trainee/instructor must simply pick the drone to operate and its id must come in checking"* · *"(at most if single drone in scenario then again nothing to pick)"*.
+
+**INVENTORY** *(at `backend@1b3c9d145`; grep + reads)*: the pairing is ONE write — attribute `DeviceControls` 327 slot 0 through `EditRequests.Write`, sent by `DeviceCommands.Control` (`FDP/…/Devices/DeviceCommands.cs:22-38`, "serial callers only") and by the device form; ⛔ no other path to `ControlledEntities` (devices D-147a) · "a drone a station can command" = it carries `DroneLink` (`OperatedDrones.Of`, `OperatedDrones.cs:13-40` — the ONE trainee → drone path every drone measure reads) · the check-in already carries per-replica data keyed by REPLICA id (`params`, CE-4735, `TrainingService.CheckIns.cs:124`) and per-device links on the deploy wire (`DeployDeviceWire.LinkTo` / `LinkTo2`, §23 LK-2, `GameplayTopics.cs:78-82`) · the deploy server makes the devices in ONE batch with pre-allocated ids (`DeployProcessorSystem`, §23 ④) — a device does not exist until that batch lands · the flow surfaces only refusals today (`TrainingFlow.LastRefusal`); a check-in that is ACCEPTED but leaves a station unpaired has nowhere to say so.
+
+```mermaid
+classDiagram
+  direction LR
+  class CheckInRequest { <<existing>> Replicas · Params · Links · + Controls : replica → drone network id }
+  class TrainingService { <<existing>> CheckIn: each Controls key is a replica of THIS request, one entry per replica, id > 0 ⇒ else InvalidInput naming it }
+  class DeployDeviceWire { <<existing, DDS>> + Controls : long (APPENDED) — >0 that drone · −1 the scenario's ONLY drone · 0 none }
+  class DeployProcessorSystem { <<existing, serial, the deploy server's node>> + a pending pairing list: when the device exists ⇒ DeviceCommands.Control(device, 0, drone) }
+  class DeviceCommands { <<existing — THE pairing write>> Control(world, device, slot, entity) }
+  class OperatedDrones { <<existing>> Of(world, man) — the trainee's drone }
+  class TrainingFlow { <<existing>> + Pairing : the station's pairing line (cue flow(n).pairing) }
+  CheckInRequest ..> TrainingService
+  TrainingService ..> DeployDeviceWire : the station flow fills Controls (−1 for a droneStation replica with no entry)
+  DeployDeviceWire ..> DeployProcessorSystem
+  DeployProcessorSystem ..> DeviceCommands : the ONE write
+  TrainingFlow ..> OperatedDrones : paired? names the drone, else "unpaired"
+```
+
+```mermaid
+sequenceDiagram
+  participant St as station flow
+  participant S as TrainingService.CheckIn
+  participant D as DeployProcessorSystem (serial)
+  participant W as world (the deploy server's node — the brain)
+  St->>S: CheckIn {replicas [DS-V01], controls {DS-V01: 1007}}
+  S-->>St: accepted (shape checked only — the service has no world)
+  St->>D: DeployRequest devices[] — DS-V01 {Controls 1007} (no entry and a droneStation ⇒ −1)
+  D->>W: the one creation batch (the device, pre-allocated id)
+  loop each frame until the device exists (bounded)
+    D->>W: device alive? ⇒ resolve the drone: 1007, or −1 ⇒ the ONLY live DroneLink entity
+    D->>W: DeviceCommands.Control(device, 0, drone) — or none (0 drones, ≥ 2 for −1, an id that is not a drone)
+  end
+  St->>W: OperatedDrones.Of(his man) ⇒ Pairing "paired: Drone 2" · else "unpaired: pair it in the device form"
+```
+
+*What the pictures show that prose hid:* the service can only check the SHAPE (it has no world); every world question — does the drone exist, is it a drone, is it the only one — is answered once, on the deploy server's node, the frame the device exists, and the pairing then goes through the existing write. The flow's line is read back from the world, so it cannot disagree with what was written.
+
+| # | decision | rejected — one line |
+|---|---|---|
+| PK-1a | ⭐⭐ **`controls` on the check-in, keyed by REPLICA id** → the drone's network id from the LIVE world (the station UI / instructor picks it); `CheckInRequest.Controls` | an authored network id (S8) · one field for the whole check-in: a check-in may carry two controllers |
+| PK-1b | ⭐⭐ **`DeployDeviceWire.Controls : long`, APPENDED** (every node ships together, §22.6 R-9): `>0` that drone, `−1` the scenario's only drone, `0` none | a separate pairing message: a second channel for one device's birth |
+| PK-1c | ⭐⭐ **the pairing IS `DeviceCommands.Control(device, 0, drone)`**, called by the deploy server the first frame the device exists (a pending list, bounded by the deploy's own timeout) | ⛔ writing `ControlledEntities` in the creation batch like LK-2's `DeviceLinks`: D-147a — one path to `ControlledEntities`, the device form's and the verb's |
+| PK-1d | ⭐ **"only drone"** = exactly one live entity carrying `DroneLink` (the `OperatedDrones` test); `−1` with 0 or ≥ 2 ⇒ no write, the check-in stands | refusing the check-in: the user — *"the station is simply unpaired"*, the instructor pairs it in the device form |
+| PK-1e | ⭐ **the flow's `Pairing` line**, read from `OperatedDrones.Of(his man)` once his man is deployed: `paired: <name>` / `unpaired: …` (a cue `flow(n).pairing`) | a deploy-reply field: a second source for a fact the world holds |
+| PK-1f | ⚠ **where it runs**: the deploy server's node — the brain (mode A: the device and the drone run their brains on one node until SD-C / DC-12) | — |
+
+**Proof (R-4277, editor AND `scripts/cluster-verify-split.py`):** `dt-pick-one` (ONE drone, no field ⇒ `trainee:ci/device:1`'s `ControlledEntities.Entity0 != 0` within 3 s; he powers, arms, takes off — `dt-course-kit`'s press sequence) · `dt-pick-named` (TWO drones, the check-in names the second ⇒ his station names THAT one, never the first) · `dt-pick-none` (TWO drones, no field ⇒ accepted, `Entity0 == 0`, `flow(1).pairing` starts `unpaired`). Rails: the service's shape check (unknown replica, two entries for one replica, id ≤ 0 ⇒ `InvalidInput`), the wire round-trip, the pending pairing (device not yet alive ⇒ waits; alive ⇒ one `DeviceControls` write; `−1` with 0 / 1 / 2 drones), the flow's line. Gates: `DeviceEquipTests` (the pairing) + the check-in suites + every `tr-checkin-*` / `tr-device-*` + `dt-course-kit`.
