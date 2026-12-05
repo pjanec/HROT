@@ -52,6 +52,7 @@ namespace Hrot.Editor.Director
                 CombatSourceOf = combatSourceOf, FeaturesOf = features,
                 // ⭐ CE-3536 — a do: pause holds the CLUSTER through the node's ONE pause path (PauseTimeIntent, as ⏸ and /sim/pause; the commander's think-pause, CE-4679)
                 ClockPaused = () => service.TimePaused, PauseClock = () => service.Pause(), ResumeClock = () => service.Play(),
+                ClusterIdle = () => service.ShowsIdle,   // ⭐ CE-3545 — a run whose scenario was unloaded ends at the unload
             };
             service.LiveVerify = driver;
             return driver;
@@ -113,6 +114,28 @@ namespace Hrot.Editor.Director
         private double _lastSim = double.NegativeInfinity;   // ⭐ CE-3546 — the previous frame's sim time (a pause's snap back shows as a drop)
         private int _standing;
 
+        // ⭐ CE-3545 — a review the run did not ask for: the clock last moved (wall) · a review is up · the clock ran when it opened · resume after it · the sim time it returned at · frames since the last resume asked
+        private DateTime _clockMovedAt;
+        private bool _reviewUp, _reviewFromRunning, _resumeAfterReview;
+        private double _reviewReturnSim;
+        private int _resumeWait;
+        /// <summary>⭐ CE-3545 — frames between two resume asks after a review (the master's snap to L lands a few frames after OperatingLive and pauses again).</summary>
+        public const int ResumeEveryFrames = 15;
+        /// <summary>⭐ CE-3545 — sim seconds past L before the driver stops watching (the snap to L comes ~0.1 s after OperatingLive, measured; a resume before it is undone).</summary>
+        public const double ResumeSettleSeconds = 0.5;
+        /// <summary>⭐ CE-3545 — the clock counts as RUNNING when a review opens if it moved within this wall time (the review pauses on the barrier before the mode turns Review).</summary>
+        public static readonly TimeSpan ReviewFromRunningWithin = TimeSpan.FromSeconds(3);
+
+        /// <summary>
+        /// ⭐ CE-3545 (DESIGN_Scenario_Regression §11.6) — the cluster is Idle. The editor tier steps its own clock on through an empty world to <c>runFor</c>; a live
+        /// cluster that unloaded (a closed debrief ends the episode) has nothing to advance, so a run that saw the cluster loaded ends once it has been Idle
+        /// <see cref="UnloadedAfter"/> of wall time (a step's own reload passes through Idle), judging its end rows THEN (<c>unloadedAt</c> in the result). Null ⇒ the run waits for runFor (the old behaviour).
+        /// </summary>
+        public Func<bool>? ClusterIdle { get; set; }
+        private bool _wentLive; private DateTime? _idleSince; private double? _unloadedAt;
+        /// <summary>⭐ CE-3545 — wall time the cluster must stay Idle before the run counts it as unloaded: a training step's own reload passes through Idle (📐 ~0.4 s, mk-gizmo-visibility on the split), a closed episode stays.</summary>
+        public static readonly TimeSpan UnloadedAfter = TimeSpan.FromSeconds(5);
+
         public bool Running => _state == "running";
 
         /// <summary>Begins the run of <paramref name="scenario"/>'s checks at the node's sim time; null when started, else why not.</summary>
@@ -127,7 +150,7 @@ namespace Hrot.Editor.Director
             _world.BeginTrainingRun();   // a FRESH training host for the run (as ScenarioVerifyRun does)
             var missing = ScenarioVerification.MissingNames(checks, _world.Units);
             if (missing.Count > 0) { _world.EndTrainingRun(); return string.Join("; ", missing); }
-            _checks = checks; _scenario = scenario; _t0 = _simTime(); _lastSim = _t0; _rel = 0; _polls = 0; _result = null; _problems.Clear();
+            _checks = checks; _scenario = scenario; _t0 = _simTime(); _lastSim = _t0; _reviewUp = _reviewFromRunning = _resumeAfterReview = false; _wentLive = false; _idleSince = null; _unloadedAt = null; _lastMovedSim = _t0; _clockMovedAt = _now(); _rel = 0; _polls = 0; _result = null; _problems.Clear();
             _run = new ScenarioVerification(checks, golden: null, capture: false, _world, _t0);
             HoldPauseOnEndOff();
             _wallStart = _now(); _wallLimit = TimeSpan.FromSeconds(120 + 6 * checks.RunFor);
@@ -148,6 +171,7 @@ namespace Hrot.Editor.Director
                 _rel = sim - _t0;
                 _run.ApplyDue(_rel);
                 HoldThePause(sim);
+                FollowTheReview(sim);
                 _run.Observe(_rel);
                 if (_pauseAsked && _pauseLanded)
                 {
@@ -156,6 +180,11 @@ namespace Hrot.Editor.Director
                 }
                 _polls++;
                 over = _rel >= _checks.RunFor;
+                if (!over && ClusterIdle is { } idle)   // ⭐ CE-3545 — the scenario was UNLOADED (a closed debrief ends the episode): no world is left to advance, so the run ends there
+                {
+                    if (!idle()) { _wentLive = true; _idleSince = null; }
+                    else if (_wentLive && (_idleSince ??= _now()) is var since && _now() - since >= UnloadedAfter) { over = true; _unloadedAt = _rel; }
+                }
             }
             catch (Exception e)   // ⛔ never let a verify run kill the node it judges (the host's frame is fatal on an exception): the run ends FAILED with the cause named
             {
@@ -172,6 +201,7 @@ namespace Hrot.Editor.Director
             try { finished = _run.Finish(Math.Min(_rel, _checks.RunFor), _polls).ToJson(); }
             catch (Exception e) { _problems.Add($"Finish threw: {e.GetType().Name}: {e.Message}"); }
             _result = finished ?? new JsonObject { ["passed"] = false, ["verdicts"] = new JsonArray(), ["problems"] = new JsonArray() };
+            if (_unloadedAt is { } ua) _result["unloadedAt"] = Math.Round(ua, 3);   // ⭐ CE-3545 — said, never silent: atEnd was judged at the unload
             if (_problems.Count > 0)
             {
                 var all = _result["problems"] as JsonArray ?? new JsonArray();
@@ -203,6 +233,35 @@ namespace Hrot.Editor.Director
             }
             _run.PauseHeld = _pauseLanded;
         }
+
+        /// <summary>
+        /// ⭐ CE-3545 (DESIGN_Scenario_Regression §11.6) — a review (DAR) opened from a RUNNING live run returns to live PAUSED at L (Replay Time Axis §3c: "Live, paused").
+        /// The editor tier steps its own clock through that; a live driver steps nothing, so the run would stand at L until its wall limit. ⇒ After a review the run did not
+        /// ask for, and only if the clock was running when it opened, the driver resumes the cluster through the node's one pause path (as CE-3536's own pause) — re-asked
+        /// every <see cref="ResumeEveryFrames"/> frames until the sim time is <see cref="ResumeSettleSeconds"/> past L (the snap to L lands after OperatingLive and pauses again). ⛔ A clock the user had
+        /// paused before the review stays paused. 0 B per frame.
+        /// </summary>
+        private void FollowTheReview(double sim)
+        {
+            if (ClockPaused is null || ResumeClock is null || _pauseAsked) return;
+            var now = _now();
+            if (sim != _lastMovedSim) { _lastMovedSim = sim; _clockMovedAt = now; }
+            if (_world.InReview)
+            {
+                if (!_reviewUp) { _reviewUp = true; _reviewFromRunning = now - _clockMovedAt <= ReviewFromRunningWithin; }
+                _resumeAfterReview = false;
+                return;
+            }
+            if (_reviewUp)
+            {
+                _reviewUp = false;
+                _resumeAfterReview = _reviewFromRunning; _reviewReturnSim = sim; _resumeWait = 0;
+            }
+            if (!_resumeAfterReview) return;
+            if (sim >= _reviewReturnSim + ResumeSettleSeconds && !ClockPaused()) { _resumeAfterReview = false; return; }   // past L by enough that the snap to L has landed
+            if (ClockPaused() && _resumeWait-- <= 0) { ResumeClock(); _resumeWait = ResumeEveryFrames; }
+        }
+        private double _lastMovedSim = double.NaN;
 
         /// <summary>⭐ CE-3536 — the paused frames are spent (or the run ended): resume the pause this run made, and only that one.</summary>
         private void EndThePause()

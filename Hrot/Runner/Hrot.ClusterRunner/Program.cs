@@ -569,11 +569,14 @@ class Program
                 clusterApiHost.AttachService(clusterApiService);
                 // ⭐ CE-3525 (DESIGN_Scenario_Regression §11.6) — the live verify driver, from the ONE entry point the editor uses too: a CGF brain judges a scenario's checks.json over its live world
                 //   while the muscle runs in another process. ⛔ The service is HELD here, so the driver is passed (the silent-default rule). Ticked below, where the API's jobs drain.
+                Hrot.UI.Common.RunMode.IProvidesRunControls? runControls = null;   // ⭐ CE-3545 — found once (0 B per frame after)
                 liveVerify = Hrot.Editor.Director.LiveVerifyDriver.Attach(clusterApiService, () => clusterApiService.ScriptedWorldNow,
                     hash => behaviorRegistryGetter() is { } reg && reg.TryGetName(hash, out var behaviourName) ? behaviourName : null,
                     resetSeats: () => trainingStationGetter()?.Seats?.Reset(),
                     master: () => subsystems.OfType<Hrot.CGF.CgfSubsystem>().FirstOrDefault()?.ClusterMasterControl,   // the episode do-row's issuer (the station core's own)
                     trainingHost: () => trainingStationGetter()?.Host,
+                    // ⭐ CE-3545 — the brain's ONE time transport (the CGF's cluster adapter): a review is up ⇒ the gizmo cue's inReview and the driver's return-from-review resume (the editor passes its own facade)
+                    inReview: () => (runControls ??= subsystems.OfType<Hrot.UI.Common.RunMode.IProvidesRunControls>().FirstOrDefault(r => r.Transport is not null))?.Transport is { Mode: Hrot.UI.Common.Facades.TransportMode.Review },
                     combatSourceOf: musclePort => new Hrot.ClusterRunner.ClusterVerifyWorld(musclePort) { Incremental = true, PollEvery = 4 },
                     features: () => subsystems.OfType<Hrot.CGF.CgfSubsystem>().FirstOrDefault()?.NodeFeatures);   // pause-on-end held off for the run, as the editor tier steps past it   // the muscle's combat log, read by the cluster tier's own world (one router)   // the brain's one training host (no per-run slot on a CGF)
                 // ⭐ CE-1303 P3 — /director/* on the host that has a director (the Replay Browser's; the editor attaches its own host)
