@@ -58,9 +58,20 @@ public static class SpawnPoints
                 float dx = m.X - at.X, dy = m.Y - at.Y;
                 if (dx * dx + dy * dy <= PointHoldM * PointHoldM) { reason = SpawnTaken + ": " + NameOf(world, point) + " is taken by " + NameOf(world, man); return false; }
             }
-        float z = Fdp.Toolkit.World.WorldQuery.Of(world)?.GroundHeightAt(at.X, at.Y) ?? at.Z;
-        pos = new Vector3(at.X, at.Y, z); yawDeg = sp.FacingDeg;
+        pos = PlaceOf(world, point, out yawDeg);
         return true;
+    }
+
+    /// <summary>
+    /// ⭐ CE-6512 (training §48 LR-2) — where a spawn POINT puts a man: its position on the ground there (the point's own Z without terrain) and its facing in degrees. The ONE place the spawn
+    /// (<see cref="PickPoint"/>) and the lane reset between two courses (<c>TrainingFlow</c>'s Resetting step) read it from — no checks: the caller has them (side, role, held).
+    /// </summary>
+    public static Vector3 PlaceOf(EntityRepository world, Entity point, out float yawDeg)
+    {
+        var at = world.GetComponentRO<SimTransform>(point).Position;
+        float z = Fdp.Toolkit.World.WorldQuery.Of(world)?.GroundHeightAt(at.X, at.Y) ?? at.Z;
+        yawDeg = world.GetComponentRO<SpawnArea>(point).FacingDeg;
+        return new Vector3(at.X, at.Y, z);
     }
 
     private static string NameOf(EntityRepository world, Entity e)

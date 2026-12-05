@@ -365,6 +365,21 @@ namespace Hrot.NED.Descriptors
         [DdsManaged] public List<DdsClearedLane> Lanes;
     }
 
+    // ⭐ CE-6512 (training §48 LR-1) — a brain's ask to put a body at a point (PlaceRequest), the Brain group's, applied on every other node (the node that owns the body's SimTransform reads it): the ManualDrive shape.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityPlaceRequest
+    {
+        [DdsKey]
+        public int EntityId;
+        public float PosX;
+        public float PosY;
+        public float PosZ;
+        public float Yaw;
+        public uint Seq;
+    }
+
     // ⭐ CE-4622 K-2 — a hull's ram order (RamOrder), the Brain group's, applied on every other node (the node that moves the hull reads it): the MineClearing shape.
     [DdsTopic]
     [DdsIdlFile("hrot-sim-desc")]

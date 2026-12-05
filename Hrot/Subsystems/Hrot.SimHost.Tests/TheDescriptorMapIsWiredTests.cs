@@ -336,7 +336,8 @@ public class TheDescriptorMapIsWiredTests
                     D(Hrot.NED.Descriptors.EDescriptorType.dtAirframeCondition),
                     D(Hrot.NED.Descriptors.EDescriptorType.dtMalfunctionReactions),   // ⭐ CE-2510 (262) — the reactions to its malfunctions
                     D(Hrot.NED.Descriptors.EDescriptorType.dtLaserPointing),     // ⭐ CE-3538 (264) — a device's laser as its logic points it
-                    D(Hrot.NED.Descriptors.EDescriptorType.dtDevicePose) },      // ⭐ CE-3538 (265) — where a device points (its operator's look);   // ⭐ CE-2509 (261) — an aircraft's physical condition (its brain decides, the muscle applies). CE-2505 (260) — an entity's malfunction registry; ⭐ CE-2502 (258) — a drone's battery   // SD-S4b (248) - a fire-control device's state: its brain writes it, the muscle that flies the round reads it;  ⭐ CE-4693 (BL-S3) — a bridge engineer's span and order (247, sorted by ordinal)
+                    D(Hrot.NED.Descriptors.EDescriptorType.dtDevicePose),
+                    D(Hrot.NED.Descriptors.EDescriptorType.dtPlaceRequest) },    // ⭐ CE-6512 (267, training §48) — a brain's ask to put a body at a point;  // ⭐ CE-3538 (265) — where a device points (its operator's look);   // ⭐ CE-2509 (261) — an aircraft's physical condition (its brain decides, the muscle applies). CE-2505 (260) — an entity's malfunction registry; ⭐ CE-2502 (258) — a drone's battery   // SD-S4b (248) - a fire-control device's state: its brain writes it, the muscle that flies the round reads it;  ⭐ CE-4693 (BL-S3) — a bridge engineer's span and order (247, sorted by ordinal)
             map.DescriptorsOf(Fdp.Core.NodeRole.Brain).ToArray());
         Assert.Equal(
             new[] { D(Hrot.NED.Descriptors.EDescriptorType.dtWorldPos), D(Hrot.NED.Descriptors.EDescriptorType.dtNavigationStatus),

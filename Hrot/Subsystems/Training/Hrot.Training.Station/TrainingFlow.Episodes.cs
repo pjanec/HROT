@@ -58,6 +58,8 @@ namespace Hrot.Training.Station
 
         /// <summary>The site the man was spawned at (the spawn point's <c>SpawnArea.Site</c> network id); 0 = the scenario path.</summary>
         public int SiteNetId => _siteNet;
+        /// <summary>⭐ CE-6512 — the network id of the spawn POINT his man was made at (the lane's point the reset puts him back on); 0 before the spawn.</summary>
+        public int PointNetId => _pointNet;
 
         /// <summary>The attempts of this check-in on the site, running and finished (the finished stay for the debrief until the next one starts).</summary>
         public IReadOnlyList<TrainingEpisodeInfo> Episodes
@@ -400,9 +402,47 @@ namespace Hrot.Training.Station
                 manage(new ManageEpisodeIntent { TransactionId = Guid.NewGuid(), Spec = new EpisodeSpec(new EpisodeId(_episodeId), null, null, null, null, false) });
                 return;
             }
-            if (!EpisodeInWorld(world)) { _stopSent = false; State = TrainingFlowState.Starting; return; }
+            if (!EpisodeInWorld(world)) { _stopSent = false; _resetSent = false; State = TrainingFlowState.Resetting; return; }
             if (_now() > _stopDeadline) FailEpisode("the previous course did not go away");
         }
+
+        /// <summary>⭐ CE-6512 (§48 LR-5) — how near the lane point his man must stand before the next course starts (m), and how long the flow waits for it (sim s).</summary>
+        private const float ResetWithinM = 0.5f; private const double ResetWaitS = 10d;
+
+        /// <summary>
+        /// ⭐⭐ CE-6512 (§48 LR-1…LR-5) — Resetting: his last course is gone. ONE <c>PlaceRequest</c> (the lane's point, its facing, <c>Seq</c> + 1) goes on his man — the position is the muscle's, so the flow asks and the owner
+        /// applies it, exactly as a possession asks (<c>ManualDrive</c>) — and <see cref="StanceRequest.Set"/> asks for Standing; then the flow waits on STATE: his <c>SimTransform</c> within <see cref="ResetWithinM"/> of the point
+        /// (never a fixed delay). Not there after <see cref="ResetWaitS"/> sim seconds ⇒ the reason names it in <see cref="LastRefusal"/> and the course starts anyway. A man or point the flow cannot find says so and starts the course too.
+        /// </summary>
+        private void TickResetting()
+        {
+            var world = _env.World();
+            if (world is null) return;
+            if (!_resetSent)
+            {
+                var man = new EntityRef(_manNet).Resolve(world);
+                var point = new EntityRef(_pointNet).Resolve(world);
+                if (man.IsNull || !world.IsAlive(man) || !world.IsComponentTypeRegistered<SimTransform>() || !world.HasComponent<SimTransform>(man)) { StartAfterReset("the lane reset found no man to place"); return; }
+                if (point.IsNull || !world.IsAlive(point) || !SpawnPoints.IsPoint(world, point) || !world.HasComponent<SimTransform>(point)) { StartAfterReset("the lane reset found no lane point"); return; }
+                _resetAt = SpawnPoints.PlaceOf(world, point, out float yawDeg);
+                if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.PlaceRequest>()) { StartAfterReset("this node cannot place a man"); return; }
+                var request = new Fdp.Toolkit.Navigation.PlaceRequest { Pos = _resetAt, Yaw = yawDeg * (MathF.PI / 180f), Seq = 1 };
+                if (world.HasComponent<Fdp.Toolkit.Navigation.PlaceRequest>(man)) { request.Seq = world.GetComponentRO<Fdp.Toolkit.Navigation.PlaceRequest>(man).Seq + 1; world.GetComponentRW<Fdp.Toolkit.Navigation.PlaceRequest>(man) = request; }
+                else world.AddComponent(man, request);   // ⭐ added WITH its final value (the parallel rule: never add, then write)
+                Hrot.MuscleCharacter.Animation.Stance.StanceRequest.Set(world, man, Fdp.Toolkit.Tkb.Domain.StanceId.Standing, 0f);
+                _resetSent = true; _resetDeadline = SimClockTime(world) + ResetWaitS;
+                return;
+            }
+            var self = new EntityRef(_manNet).Resolve(world);
+            if (self.IsNull || !world.IsAlive(self) || !world.HasComponent<SimTransform>(self)) { StartAfterReset("the lane reset lost his man"); return; }
+            var at = world.GetComponentRO<SimTransform>(self).Position;
+            float dx = at.X - _resetAt.X, dy = at.Y - _resetAt.Y;
+            if (dx * dx + dy * dy <= ResetWithinM * ResetWithinM) { StartAfterReset(null); return; }
+            if (SimClockTime(world) > _resetDeadline)
+                StartAfterReset(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"the man was not at the lane point after {ResetWaitS:0} s ({MathF.Sqrt(dx * dx + dy * dy):0.0} m from it); the course starts anyway"));
+        }
+
+        private void StartAfterReset(string? reason) { if (reason is not null) LastRefusal = reason; _resetSent = false; State = TrainingFlowState.Starting; }
 
         /// <summary>A self episode could not start: back to choosing, the host Live and his man kept.</summary>
         private void FailEpisode(string why) { LastRefusal = why; _stopSent = false; State = TrainingFlowState.Choosing; }

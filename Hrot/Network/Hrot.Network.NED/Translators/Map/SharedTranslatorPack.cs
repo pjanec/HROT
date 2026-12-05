@@ -105,6 +105,8 @@ namespace Hrot.Map.Common.Translators
             yield return new EntityBridgeCarriedIngressTranslator(participant, entityMap);
             yield return new EntityRamOrderEgressTranslator(participant);                        // ⭐ CE-4622 K-2 — the hull's ram order (Brain group, the MineClearing pair)
             yield return new EntityRamOrderIngressTranslator(participant, entityMap);
+            yield return new EntityPlaceRequestEgressTranslator(participant);                    // ⭐ CE-6512 (training §48) — a brain's request to put a body at a point (Brain group → the SimTransform owner, the ManualDrive pair)
+            yield return new EntityPlaceRequestIngressTranslator(participant, entityMap);
             // ⭐ CE-4601 (B-4) — a bulldozer's blade-cut marker, its brain → the Muscle that cuts.
             yield return new EntityBladeCutEgressTranslator(participant);
             yield return new EntityBladeCutIngressTranslator(participant, entityMap);

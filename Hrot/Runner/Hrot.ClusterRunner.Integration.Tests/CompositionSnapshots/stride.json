@@ -13,7 +13,7 @@
     "capabilities": 0,
     "providers": 0,
     "singletons": 6,
-    "componentTypes": 256
+    "componentTypes": 257
   },
   "modules": [
     "EntityLifecycleModule | name=EntityLifecycleManager | run=Synchronous | data=Direct | hz=60",
@@ -224,6 +224,7 @@
     "Fdp.Toolkit.Navigation.NavigationApplied",
     "Fdp.Toolkit.Navigation.NavigationIntent",
     "Fdp.Toolkit.Navigation.NavigationStatus",
+    "Fdp.Toolkit.Navigation.PlaceRequest",
     "Fdp.Toolkit.NetworkSpawning.SpawnLevelRequest",
     "Fdp.Toolkit.Perception.Components.HeardTraces",
     "Fdp.Toolkit.Perception.Components.PerceptionReceptor",

@@ -151,7 +151,8 @@ namespace Hrot.SimHost.Tests
             //   DamageAssessmentModule — MinefieldStrikesSystem, PlaceKnowledgeSystem, MinefieldLanesSystem, CE-4624, terrain's own; +3 elsewhere since); +1 GroundHeatMarkSystem ⇒ 23.
             // ⭐ CE-2468 (backend, 2026-11-21) — stale again: +3 the flame lane's NapalmSystem, StructureFlameSystem, GroundFireSystem (CE-3487 / CE-3488, DamageAssessmentModule)
             //   and +2 UnderFireWriter, UnderFireSightSystem (UF-2 / UF-4) ⇒ 28.
-            Assert.Equal(28, pack.SimulationSystems.Count);
+            //   ⭐ CE-6512 (backend, 2026-12-05) — stale again at 29 (red at base f2c18948e, one system since added elsewhere); +1 PlaceRequestSystem in GroundKinematicsModule (a brain's request to put a body somewhere) ⇒ 30.
+            Assert.Equal(30, pack.SimulationSystems.Count);
             // ⭐ CE-2468 — every system the pack registers declares its tick mode (CE-3293): 📌 UnderFireSightSystem shipped without one and every node aborted on its first frame
             //   while the pack's rails stayed green (they never reach the scheduler). 🔴 Red-proof: drop its [TickMode] ⇒ this throws naming it.
             foreach (var s in pack.InputSystems) Fdp.ModuleHost.Abstractions.TickModes.OfSystem(s.GetType());

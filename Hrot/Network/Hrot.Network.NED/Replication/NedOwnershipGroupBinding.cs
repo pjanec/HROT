@@ -131,6 +131,7 @@ public static class NedOwnershipGroupBinding
         map.RegisterMapping((long)EDescriptorType.dtUnderFireKnowledge, GlobalComponentIds.UnderFireKnowledge);   // ⭐ CE-2468 UF-2
         map.RegisterMapping((long)EDescriptorType.dtMinefieldLanes, GlobalComponentIds.MinefieldLanes);        // ⭐ CE-4624 MS-T4 — the runtime lanes record (no group: the clearing node keeps it)
         map.RegisterMapping((long)EDescriptorType.dtRamOrder, GlobalComponentIds.RamOrder);                  // ⭐ CE-4622 K-2 — the hull's ram order: the Brain group's, read by the mover
+        map.RegisterMapping((long)EDescriptorType.dtPlaceRequest, GlobalComponentIds.PlaceRequest);          // ⭐ CE-6512 (training §48) — a brain's request to put a body at a point: the Brain group's, applied by the SimTransform owner
         map.RegisterMapping((long)EDescriptorType.dtBridgeCarried, GlobalComponentIds.BridgeCarried);       // ⭐ CE-4693 (BL-S3) — the engineer's span and order: the Brain group's, read by the mover
         map.RegisterMapping((long)EDescriptorType.dtMineClearing, GlobalComponentIds.MineClearing);          // ⭐ CE-4624 MS-T4 — the clearer's tool marker: the Brain group's, read by the Muscle that clears
         map.RegisterMapping((long)EDescriptorType.dtTreeDamage, GlobalComponentIds.TreeDamage);

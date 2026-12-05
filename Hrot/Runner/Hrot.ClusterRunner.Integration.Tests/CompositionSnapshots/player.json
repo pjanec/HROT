@@ -9,11 +9,11 @@
   "counts": {
     "modules": 10,
     "systems": 106,
-    "translators": 230,
+    "translators": 232,
     "capabilities": 7,
     "providers": 0,
     "singletons": 7,
-    "componentTypes": 234
+    "componentTypes": 235
   },
   "modules": [
     "EntityLifecycleModule | name=EntityLifecycleManager | run=Synchronous | data=Direct | hz=60",
@@ -161,6 +161,7 @@
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityMineClearing | ordinal=195",
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityBridgeCarried | ordinal=247",
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityRamOrder | ordinal=196",
+    "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityPlaceRequest | ordinal=267",
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityBladeCut | ordinal=186",
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityTreeDamage | ordinal=185",
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityGroundHeatMarks | ordinal=242",
@@ -274,6 +275,7 @@
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityMineClearing | ordinal=195",
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityBridgeCarried | ordinal=247",
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityRamOrder | ordinal=196",
+    "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityPlaceRequest | ordinal=267",
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityBladeCut | ordinal=186",
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityTreeDamage | ordinal=185",
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityGroundHeatMarks | ordinal=242",
@@ -513,6 +515,7 @@
     "Fdp.Toolkit.Motion.Locomotion",
     "Fdp.Toolkit.Motion.MissileDefenceState",
     "Fdp.Toolkit.Navigation.ManualDrive",
+    "Fdp.Toolkit.Navigation.PlaceRequest",
     "Fdp.Toolkit.NetworkSpawning.SpawnLevelRequest",
     "Fdp.Toolkit.Perception.Components.PerceptionReceptor",
     "Fdp.Toolkit.Perception.Components.SensorMount",

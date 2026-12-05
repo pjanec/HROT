@@ -9,11 +9,11 @@
   "counts": {
     "modules": 6,
     "systems": 58,
-    "translators": 222,
+    "translators": 224,
     "capabilities": 2,
     "providers": 0,
     "singletons": 6,
-    "componentTypes": 210
+    "componentTypes": 211
   },
   "modules": [
     "EntityLifecycleModule | name=EntityLifecycleManager | run=Synchronous | data=Direct | hz=60",
@@ -104,6 +104,7 @@
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityMineClearing | ordinal=195",
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityBridgeCarried | ordinal=247",
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityRamOrder | ordinal=196",
+    "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityPlaceRequest | ordinal=267",
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityBladeCut | ordinal=186",
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityTreeDamage | ordinal=185",
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityGroundHeatMarks | ordinal=242",
@@ -215,6 +216,7 @@
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityMineClearing | ordinal=195",
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityBridgeCarried | ordinal=247",
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityRamOrder | ordinal=196",
+    "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityPlaceRequest | ordinal=267",
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityBladeCut | ordinal=186",
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityTreeDamage | ordinal=185",
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityGroundHeatMarks | ordinal=242",
@@ -441,6 +443,7 @@
     "Fdp.Toolkit.Navigation.ManualDrive",
     "Fdp.Toolkit.Navigation.NavigationApplied",
     "Fdp.Toolkit.Navigation.NavigationIntent",
+    "Fdp.Toolkit.Navigation.PlaceRequest",
     "Fdp.Toolkit.NetworkSpawning.SpawnLevelRequest",
     "Fdp.Toolkit.Perception.Look.LookState",
     "Fdp.Toolkit.Perception.MapGraphic",

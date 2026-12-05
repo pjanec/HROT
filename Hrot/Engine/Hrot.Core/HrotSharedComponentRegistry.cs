@@ -200,6 +200,7 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.Terrain.BridgeCarried>();   // ⭐ CE-4693 (BL-S3) — a bridge engineer's span and its brain's order (Brain group, dtBridgeCarried): read by the mover's BridgeWorkSystem
         world.RegisterComponent<Fdp.Toolkit.Terrain.MineBreadcrumbs>();   // ⭐ CE-4624 MS-T2 (MR-5) — a unit's back-out track near a field (its brain node writes it)
         world.RegisterComponent<CarKinem.Core.RamOrder>();   // ⭐ CE-4622 K-2 — a hull's ram order (Brain group, dtRamOrder): read by the mover's avoidance and breach gate
+        world.RegisterComponent<Fdp.Toolkit.Navigation.PlaceRequest>();   // ⭐ CE-6512 (training §48) — a brain's request to put a body at a point (Brain group, dtPlaceRequest): applied once per Seq by the SimTransform owner
         world.RegisterComponent<Fdp.Toolkit.Combat.CheckpointWatch>();   // ⭐ CE-4622 K-4 — a checkpoint commander's watch on its approach (brain-local; read by the ladder and the checks)
         world.RegisterEvent<Fdp.Toolkit.Terrain.MineStruck>();
         world.RegisterEvent<Fdp.Toolkit.Terrain.MinefieldCellsSwept>();

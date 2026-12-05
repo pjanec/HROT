@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Fdp.Core;
@@ -26,7 +27,9 @@ namespace Hrot.Training.Station
         /// <summary>⭐ CE-6510 (§47 SE-4) — a SELF episode step: the host is Live and his man stands at its site; the flow sends the ONE <c>ManageEpisode</c> start, then is <see cref="OnSite"/>.</summary>
         Starting,
         /// <summary>⭐ CE-6510 (§47 SE-6) — the next episode step on the SAME host: the last episode's stop is sent (the two-step close, §42) and the flow waits until its entities are gone, then <see cref="Starting"/>.</summary>
-        Stopping }
+        Stopping,
+        /// <summary>⭐ CE-6512 (§48 LR-2) — the lane reset between two courses on one host: his last course is gone; the flow puts his man back at the lane point, standing, and waits until he is there, then <see cref="Starting"/>.</summary>
+        Resetting }
 
     /// <summary>How the trainee ARRIVED: logged in at the station (<see cref="Self"/>) or checked in from outside while the instructor's scenario runs (<see cref="InstructorLed"/>).</summary>
     public enum TrainingFlowMode { None, Self, InstructorLed }
@@ -126,6 +129,7 @@ namespace Hrot.Training.Station
         private AttemptDraft? _draft;
         // ⭐ CE-6510 (§47) — the SELF episode path: the step's course and args (the stamp's), the host the flow keeps Live between courses, the course it started
         private string _course = ""; private string? _courseArgs; private string _hostRunId = "";
+        private int _pointNet; private bool _resetSent; private double _resetDeadline; private Vector3 _resetAt;
         private bool _hostKept; private string _keptHostPath = ""; private Guid _keptHostExercise; private Guid _episodeId; private bool _stopSent; private long _stopDeadline;
 
         public TrainingFlow(string stationId, LocalSeat seat, TrainingFlowEnv env)
@@ -161,6 +165,7 @@ namespace Hrot.Training.Station
                 case TrainingFlowState.OnSite: TickOnSite(); break;
                 case TrainingFlowState.Starting: TickStarting(); break;
                 case TrainingFlowState.Stopping: TickStopping(); break;
+                case TrainingFlowState.Resetting: TickResetting(); break;
                 case TrainingFlowState.Debriefing: AskPreview(); break;
                 case TrainingFlowState.Unloading: if (_env.State() == ClusterState.Idle) State = TrainingFlowState.Choosing; break;
             }
@@ -392,7 +397,7 @@ namespace Hrot.Training.Station
                 // ⭐ CE-6510 (§47 SE-3 / SE-6, P-3) — the host is still Live with his man on it: no reload. His last course is still in the world ⇒ stop it first
                 _stopSent = false; Verdict = null; _draft = null; _attemptId = ""; _attemptStarted = false; Preview = null; _previewTask = null; _previewAsked = false; ReviewAt = null; EpisodeDebrief = null;
                 LastRefusal = "";
-                State = EpisodeInWorld(_env.World()) ? TrainingFlowState.Stopping : TrainingFlowState.Starting;
+                _resetSent = false; State = EpisodeInWorld(_env.World()) ? TrainingFlowState.Stopping : TrainingFlowState.Resetting;   // ⭐ CE-6512 — the lane reset comes after the course is gone, whether or not a stop was needed
                 return null;
             }
             ReleaseKeptHost();   // ⭐ CE-6510 — another host / a scenario step: the kept host's world goes first (the load sequence unloads before it loads)
@@ -510,6 +515,7 @@ namespace Hrot.Training.Station
                 }
                 if (sf.State != DeployFlowState.Choosing) return;   // the seat reads the server's offers first
                 if (!TryFindSpawn(out var side, out int roleNet, out int pointNet, out string why)) { FailSpawn(why); return; }
+                _pointNet = pointNet;   // ⭐ CE-6512 — the lane's point, kept for the reset between two courses
                 if (_course.Length > 0 && _siteNet == 0) { FailSpawn("the host's start is not at a site: an episode needs one"); return; }   // ⭐ CE-6510 (§47 SE-4)
                 // ⭐ CE-4750 (backend, cross-lane) — a CABIN check-in (it names a position): the man is seated in the cabin's vehicle and OPERATES his position's
                 //   seat device; never possessed (TST-10). The vehicle: the station's type, at its spawn point for this scenario (made by the first in)

@@ -276,6 +276,24 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-6512</c> (training §48 LR-1) — a brain's <c>PlaceRequest</c> (the point, the yaw, the <c>Seq</c>) crosses the wire byte for byte on <c>dtPlaceRequest</c> = 267 (component 94); the same sample
+        /// matches its last (no resend), a NEW <c>Seq</c> differs (it is sent) — a repeated request would never move the body twice.
+        /// 🔴 Red-proof: drop the <c>Seq</c> copy in <c>FromSample</c> ⇒ the bytes differ.
+        /// </summary>
+        [Fact]
+        public void CE6512_ThePlaceRequest_RoundTripsByteForByte_OnOrdinal267()
+        {
+            Assert.Equal(267L, (long)Hrot.NED.Descriptors.EDescriptorType.dtPlaceRequest);
+            Assert.Equal(94, GlobalComponentIds.PlaceRequest);
+            var pr = new Fdp.Toolkit.Navigation.PlaceRequest { Pos = new Fdp.Core.WorldPoint(100.5f, -20.25f, 3f), Yaw = 1.25f, Seq = 6512 };
+            var s = EntityPlaceRequestEgressTranslator.ToSample(7107, in pr);
+            Assert.True(EntityPlaceRequestEgressTranslator.Same(in s, in pr));
+            Assert.True(SameBytes(in pr, EntityPlaceRequestIngressTranslator.FromSample(in s)));
+            var next = pr; next.Seq++;
+            Assert.False(EntityPlaceRequestEgressTranslator.Same(in s, in next));
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-4693</c> (bridge laying BL-S3) — a bridge engineer's <c>BridgeCarried</c> (count, order, the span type, both banks, the target) crosses the wire byte for byte
         /// on <c>dtBridgeCarried</c> = 247, component 292; an unchanged one matches its last sample (no resend); a changed order differs (it is sent).
         /// 🔴 Red-proof: drop the far bank's copy in <c>FromSample</c> ⇒ the bytes differ.

@@ -719,6 +719,7 @@ process (R-4310). Instructors use the **web app** (`HROT_TRAINING_HTTP_PORT`).
 - **A course run is an EPISODE at a training site**: started and stopped while the exercise runs; stop closes and judges first, then removes;
   one check-in spans every episode on its site; every trainee gets HIS own verdict. ▶ ✅ `tr-episode-course` · ✅ `tr-episode-keep` ·
   ✅ `tr-episode-site-two-courses` · ✅ `tr-episode-verdict-per-trainee` · ✅ `tr-run-ids`
+- **Between two courses on one host his man is RESET** — put back at his lane point, standing, before the next course starts (a brain's `PlaceRequest`, applied once per `Seq` by the node that owns his position). ▶ ✅ `tr-episode-lane-reset` (editor)
 - **A late joiner** is judged as usual over his own time — a step that ended before he came is *not observed*, never a fail. ▶ ✅ `tr-episode-late-join`
 - **Death, respawn and re-check-in:** `onDeath: fail` or `continue` (his next life on the same attempt); a re-check-in is a new attempt; a check-out
   mid-course closes his. ▶ ✅ `tr-episode-death-fail` · ✅ `tr-episode-death-continue` · ✅ `tr-episode-recheckin` · ✅ `tr-episode-checkout-mid`

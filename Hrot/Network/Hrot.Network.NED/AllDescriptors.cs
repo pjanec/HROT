@@ -286,6 +286,8 @@ namespace Hrot.NED.Descriptors
         dtLaserPointing               = 264,
         dtDevicePose                  = 265,
         dtLaserSpot                   = 266,
+        // ⭐ CE-6512 (training §48 LR-1; backend's ordinals from 264) — a brain's ask to put a body at a point (PlaceRequest), its brain → the node that owns the body's SimTransform (the dtManualDrive shape).
+        dtPlaceRequest                = 267,
         // etc., all known descriptor types here
     }
 

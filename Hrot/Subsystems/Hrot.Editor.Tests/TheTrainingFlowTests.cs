@@ -1325,6 +1325,22 @@ public sealed class TheTrainingFlowTests
         return n;
     }
 
+    /// <summary>⭐ CE-6512 — his man and the lane's point (where the spawn put him), read from the node's world.</summary>
+    private static (Entity Man, System.Numerics.Vector3 Lane) ManAndLane(EditorSubsystem editor, TrainingFlow flow)
+    {
+        var world = editor.NodeForTest!.World;
+        var man = Fdp.Toolkit.Replication.Services.NetworkIdResolver.ResolveNetworkId(world, flow.ManNetId);
+        var point = Fdp.Toolkit.Replication.Services.NetworkIdResolver.ResolveNetworkId(world, flow.PointNetId);
+        Assert.False(man.IsNull); Assert.False(point.IsNull);
+        return (man, SpawnPoints.PlaceOf(world, point, out _));
+    }
+
+    private static float Away(EditorSubsystem editor, Entity man, System.Numerics.Vector3 lane)
+    {
+        var at = editor.NodeForTest!.World.GetComponentRO<SimTransform>(man).Position;
+        return MathF.Sqrt((at.X - lane.X) * (at.X - lane.X) + (at.Y - lane.Y) * (at.Y - lane.Y));
+    }
+
     private static Guid AnyOtherEpisode(EditorSubsystem editor, Guid not)
     {
         var world = editor.NodeForTest!.World;
@@ -1409,13 +1425,21 @@ public sealed class TheTrainingFlowTests
             Assert.Equal(man, flow.ManNetId);
             Assert.Equal(ClusterState.OperatingLive, editor.NodeForTest!.ClusterSlave.View.State);   // SE-6: the host stays Live
 
+            // ⭐ CE-6512 (§48) — between the courses he walked 10 m off his lane and crouched
+            var (manEntity, lane) = ManAndLane(editor, flow);
+            var live = editor.NodeForTest!.World;
+            live.GetComponentRW<SimTransform>(manEntity).Position = lane + new System.Numerics.Vector3(10f, 0f, 0f);
+            bool carriesStance = Hrot.MuscleCharacter.Animation.Stance.StanceRequest.Set(live, manEntity, Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, 0f);
+            Assert.True(Away(editor, manEntity, lane) > 9f);
+
             Assert.Null(flow.Choose(new StepRef(EpisodePlan, 1, EpisodeStep)));
             Frames(editor, () => flow.State == TrainingFlowState.Briefing, "the briefing again", () => Where(flow));
             Assert.Null(flow.Start());
-            bool overlapped = false;
+            bool overlapped = false; float awayAtSecondStart = -1f;
             Frames(editor, () =>
             {
                 var second = AnyOtherEpisode(editor, first);
+                if (second != Guid.Empty && awayAtSecondStart < 0f) awayAtSecondStart = Away(editor, manEntity, lane);   // the frame the second course appears
                 if (second != Guid.Empty && TagCount(editor, first) > 0) overlapped = true;
                 return flow.State == TrainingFlowState.OnSite && second != Guid.Empty && flow.Episodes.Count == 2 && flow.Episodes[1].AttemptId.Length > 0;
             }, "the second course", () => Where(flow), timeoutMs: 60_000);
@@ -1424,6 +1448,59 @@ public sealed class TheTrainingFlowTests
             Assert.Equal(man, flow.ManNetId);
             Assert.NotEqual(first, flow.Episodes[1].EpisodeId);
             Assert.Single(Attempts(editor, first));   // still ONE record of the first
+            // ⭐ CE-6512 — the lane reset: at the second course's start he stands within 0.5 m of the lane point, facing it as the spawn did, standing; ONE request was sent (Seq 1)
+            Assert.InRange(awayAtSecondStart, 0f, 0.5f);
+            Assert.Equal(1u, live.GetComponentRO<Fdp.Toolkit.Navigation.PlaceRequest>(manEntity).Seq);
+            Assert.Equal("", flow.LastRefusal);
+            if (carriesStance) Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Standing, live.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(manEntity).TargetStance);
+        }
+        finally { editor.Shutdown(); }
+    }
+
+    /// <summary>
+    /// ⭐ CE-6512 (§48 LR-5) — the lane reset waits on STATE, never a delay: when his man cannot be placed (here: the node does not own his <c>SimTransform</c>, so no <c>PlaceRequestSystem</c> moves him) the flow waits
+    /// 10 sim seconds, says so in <c>LastRefusal</c> (naming the lane point and the distance) and the second course STARTS ANYWAY. 🔴 Red-proof: the deadline branch dropped ⇒ the course never starts ⇒ red.
+    /// </summary>
+    [Fact(Timeout = 300_000)]
+    public void SelfEpisode_TheLaneResetDeadline_NamesTheReason_AndTheCourseStartsAnyway()
+    {
+        var editor = NewEditor();
+        try
+        {
+            EnsureEpisodePlan(editor);
+            var seats = editor.TrainingSeats; seats.Bind(1, Station);
+            var flow = seats.FlowOf(1);
+            Assert.Null(flow.LogIn("DEV-001", "000000"));
+            Frames(editor, () => flow.State == TrainingFlowState.Choosing, "logged in", () => Where(flow));
+            Assert.Null(flow.Choose(new StepRef(EpisodePlan, 1, EpisodeStep)));
+            Frames(editor, () => flow.State == TrainingFlowState.Briefing, "the briefing", () => Where(flow));
+            Assert.Null(flow.Start());
+            Frames(editor, () => flow.State == TrainingFlowState.OnSite && flow.Episodes.Count == 1 && flow.Episodes[0].Phase == "Running" && flow.Episodes[0].AttemptId.Length > 0, "his attempt runs", () => Where(flow), timeoutMs: 180_000);
+            var first = flow.Episodes[0].EpisodeId;
+            Assert.Null(flow.GiveUp());
+            Frames(editor, () => flow.State == TrainingFlowState.Debriefing, "debriefing", () => Where(flow));
+            Assert.Null(flow.CloseDebrief());
+            Frames(editor, () => flow.State == TrainingFlowState.Choosing, "choosing", () => Where(flow));
+
+            var (man, lane) = ManAndLane(editor, flow);
+            var live = editor.NodeForTest!.World;
+            live.GetComponentRW<SimTransform>(man).Position = lane + new System.Numerics.Vector3(10f, 0f, 0f);
+            live.SetAuthority<SimTransform>(man, false);   // the muscle's body is not this node's: nothing applies the request
+
+            Assert.Null(flow.Choose(new StepRef(EpisodePlan, 1, EpisodeStep)));
+            Frames(editor, () => flow.State == TrainingFlowState.Briefing, "the briefing again", () => Where(flow));
+            Assert.Null(flow.Start());
+            bool waited = false;
+            Frames(editor, () =>
+            {
+                if (flow.State == TrainingFlowState.Resetting) waited = true;
+                return flow.State == TrainingFlowState.OnSite && flow.Episodes.Count == 2;
+            }, "the second course starts anyway", () => Where(flow), timeoutMs: 120_000);
+            Assert.True(waited, "the flow never reached Resetting");
+            Assert.Contains("lane point", flow.LastRefusal);
+            Assert.Contains("10 s", flow.LastRefusal);
+            Assert.True(Away(editor, man, lane) > 9f, "he was not placed");
+            Assert.NotEqual(first, flow.Episodes[1].EpisodeId);
         }
         finally { editor.Shutdown(); }
     }
