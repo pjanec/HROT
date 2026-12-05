@@ -186,6 +186,45 @@ target was), a card per target, the timeline (visibility, bursts, procedure, mal
 misses (labelled behind / ahead / over / short from `FaceX/Y` against its direction of travel), the tracking chart (the row's `Track`), the burst table.
 ⭐ Fidelity per R-4138: the builder renders the real frame next to the mockup and fixes deviations (R-4146).
 
+### 7a. FC-S2 — the debrief, ui's detail *(ui, `2026-12-05`, CE-4825; build-state: DESIGN — buildable when CE-4824 reports)*
+
+**INVENTORY (§7a):** `Panels/Training/Debrief/` — `IDebriefController` / `DebriefControllers.Standard()` (`DebriefTypes.cs`), `DebriefIndicators.Read(world, man)` (the indicator table, shared with marksmanship + engagement), `MalfunctionCards.Build(...)` (stoppage cards and `Clock`), `EngagementDebrief.FromWorld(world, man, runStart, episode)` (the per-figure cards over `EngagementFigure` rows + `AimedShot` records, run-scoped), `StandardFigure` (a person's outline). `search_graph .*(Trail|PathHistory|TrackHistory).*`: `HistoryTrail` only (Player host, display-driven, dies with the entity) ⇒ no recorded path for the range map. `Hrot.Presentation.csproj`: no reference to `Hrot.AI.Behaviors` ⇒ the debrief cannot call `FireControlEvidence`. Coverage could not be checked.
+
+```mermaid
+classDiagram
+  direction LR
+  class IDebriefController { <<EXISTS>> }
+  class FireControlDebriefController { <<NEW>> Kind "firecontrol" · F1 page · F2 target · TakeReplay }
+  class FireControlDebrief { <<NEW, pure>> FromWorld(world, man, runStart, episode) = EngagementDebrief.FromWorld + bursts · track · exposure · path }
+  class EngagementDebrief { <<EXISTS>> FromWorld — the cards, hits, rounds, run scope }
+  class DebriefIndicators { <<EXISTS>> Read — F1 indicator table }
+  class MalfunctionCards { <<EXISTS>> Build — F1 timeline stoppage band }
+  class VehicleOutline { <<NEW>> a side-view silhouette sized to the target's FigurePlane W x H — FaceX/Y land on it exactly }
+  class RangeMap { <<NEW>> top view: firing point, range bands, each path (solid visible / dotted hidden by Exposure[4]), shots at PlaneOrigin }
+  class Timeline { <<NEW>> a lane per target: Exposure windows, bursts (hit / miss), procedure steps, stoppage band }
+  class CombatRules { <<backend, Fdp.Toolkits Combat>> Bursts.Group · TrackingError.Mean · Exposure.Used — ONE copy, the measures call it too }
+  FireControlDebriefController ..|> IDebriefController
+  FireControlDebriefController --> FireControlDebrief
+  FireControlDebrief ..> EngagementDebrief : reuses
+  FireControlDebrief ..> CombatRules
+  FireControlDebriefController ..> DebriefIndicators
+  FireControlDebriefController ..> MalfunctionCards
+  FireControlDebriefController ..> VehicleOutline
+  FireControlDebriefController ..> RangeMap
+  FireControlDebriefController ..> Timeline
+```
+
+*What the picture shows that prose hid: the fire-control model is the engagement model PLUS three derived series. Each series is computed by a rule that lives once in `Fdp.Toolkits`, so the page can never disagree with the indicators. The only new drawing is three widgets.*
+
+| # | decision | why |
+|---|---|---|
+| F7-1 | ⭐⭐ `FireControlDebrief.FromWorld` CALLS `EngagementDebrief.FromWorld` for the cards (hits, rounds, outcome, run scope, never the live target) and adds per target: bursts (`Bursts.Group`), the `Track` series, `Exposure[4]` + exposure used, the path | ruling 9 — the card logic once (FC-11) |
+| F7-2 | ⭐ the outline is a generic side-view vehicle silhouette drawn into the target's PLANE size (FC-3, the hull's side extent × height); a hit / miss lands at `FaceX/Y` on that plane — exact by construction; misses labelled behind / ahead / over / short against the direction of travel (the path's last heading) | the plane IS what the shot was measured on |
+| F7-3 | ⭐ the burst / tracking / exposure rules are CALLED from `Fdp.Toolkits` Combat, never re-derived (asked of backend: NOTE ②) | the debrief cannot reach `FireControlEvidence` (no project reference) |
+| F7-4 | ⏳ the range map's PATHS wait for a recorded path (NOTE ①; lean: `Path[64]` on the row); until then the map draws the firing point, the bands and every shot at its `PlaneOrigin`, with no path line | the debrief opens after the course removed its targets |
+| F7-5 | ⭐ replay through the ONE `TakeReplay` (a card / a burst row / a timeline click ⇒ its time − 2 s) | §5c |
+| F7-6 | ⭐ fidelity per R-4146 — frame rails per F1 / F2 under `xvfb-run -a`, side by side in the report; 0 B per steady `Draw` | the handoff |
+
 ## 8. Feature-test scenarios (R-4277)
 
 | scenario | what happens | expect rows (`checks.json`) |

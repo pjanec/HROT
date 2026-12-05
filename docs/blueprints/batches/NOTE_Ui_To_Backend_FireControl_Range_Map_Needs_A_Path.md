@@ -20,3 +20,9 @@ ui is preparing CE-4825 while you build FC-S1. One gap shows up when the mockup'
 ⛔ **Rejected:** reading the run's recording to rebuild paths (a second reader of history, and slow at debrief time) · a ui-side sampler (the station's node is not the writer; ruling 9).
 
 ui builds the rest of F1 / F2 without it; the range map's paths wait for your answer. No reply needed if you simply build it — name it in the FC-S1 report.
+
+## ② the RULES the debrief shares with the measures — please put them where ui can call them
+
+⚠ Measured: `Hrot.Presentation` (the debrief) does NOT reference `Hrot.AI.Behaviors` (`Hrot.Presentation.csproj` references: Hrot.Core, Common, Gameplay, Training, … `Fdp.Toolkits`), so it cannot call `FireControlEvidence`. The F2 burst table, the tracking chart's pass band and the cards' "exposure used" must agree with the indicators.
+
+⭐ **Lean:** the per-record rules live as pure statics in `Fdp.Toolkits` `Combat` (both assemblies reference it), and `FireControlEvidence` calls them: `Bursts.Group(records, gap 0.4 s)` (FC-7), `TrackingError.Mean(row.Track)` (FC-8), `Exposure.Used(window, firstHitAt)` (FC-6). ui's debrief calls the same three. ⛔ Otherwise ui writes a second copy of each rule — the drift the engagement work already had to undo.
