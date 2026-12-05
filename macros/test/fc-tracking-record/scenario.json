@@ -1,0 +1,152 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: a hostile HMMWV crosses the lane 150 m ahead (lateral -40 to +40 m) at 3 m/s (FC-8, CE-4824).",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "subject",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      }
+    ]
+  },
+  "entities": {
+    "fc5b0000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Course",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Course"
+      },
+      "Behavior": {
+        "Name": "WeightedMean",
+        "Params": "{\"common\": {\"title\": \"Course\", \"subject\": \"^subject\", \"parent\": \"^parent\"}}",
+        "Origin": "Superior"
+      }
+    },
+    "fc5b0000-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Hold",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Hold"
+      },
+      "Behavior": {
+        "Name": "ReachArea",
+        "Params": "{\"common\": {\"title\": \"Hold\", \"subject\": \"^subject\", \"parent\": \"fc5b0000-0000-4000-8000-000000000001\", \"required\": true}, \"area\": {\"circle\": {\"center\": [0, 0, 0], \"radius\": 15}}}",
+        "Origin": "Superior"
+      }
+    },
+    "fc5b0000-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Members",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Members"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Site members",
+            "parent": "^parent"
+          },
+          "library": "macros/test/fc-console-eval",
+          "members": "site",
+          "at": "self"
+        },
+        "Origin": "Superior"
+      }
+    },
+    "fc5b0000-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          -40.0,
+          150.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "EntityInfo": {
+        "Name": "Truck 1",
+        "ForceId": "Hostile"
+      },
+      "Health": {
+        "Current": 350,
+        "Max": 350
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-4000-8000-000000000000",
+          "tasks": [
+            {
+              "taskId": "fc5b0000-0000-4000-8000-000000000040",
+              "executingEngine": "",
+              "behaviorName": "MoveToLocation",
+              "behaviorParams": {
+                "speed": 3.0,
+                "arrivalRadius": 1.0,
+                "target": [
+                  40.0,
+                  150.0,
+                  0
+                ]
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    }
+  }
+}

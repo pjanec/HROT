@@ -167,7 +167,11 @@
       "kind": "cabin",
       "vehicle": {
         "type": 123,
-        "spawn": {},
+        "spawn": {
+          "tests/fc-procedure-record": "@Start",
+          "tests/fc-tracking-record": "@Start",
+          "tests/fc-console-exposure-record": "@Start"
+        },
         "placed": null
       },
       "positions": [
