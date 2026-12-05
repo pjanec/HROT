@@ -37,6 +37,7 @@ namespace Hrot.SimHost.Tests
                 Shooter = shooter, Man = man, Device = device, Target = target, FiredAt = (SimInstant)12.34, Start = new Vector3(1f, 2f, 1.7f), LastSampleT = 12.9,
                 Outcome = AimedShotOutcome.Hit, Open = 0, ShotIndex = 7, FaceX = -57, FaceY = 31, Zone = 3, Score = 9, OffFace = 0b101, Steadiness = 1.5f, Exposure = 4, ReactionTime = 1.25f, Stance = 2,
                 HitPart = 5, HitX = 100, HitY = -200, HitZ = 300, HitFace = 1, Range = 24.5f, PlaneOrigin = new Vector3(5f, 6f, 1.18f), Episode = new EpisodeId(Guid.NewGuid()),
+                PlaneW = 2500, PlaneH = 2400,   // ⭐ CE-4828 — the figure plane's size, mm
                 RequestId = 4711, BurstIndex = 3,   // ⭐ CE-3533 (§26 D-2) — the shot's identity: the muscle's shot rows find the brain's copy by it
             };
             var xy = new short[] { 1, 2, 3, 4, -5, -6 };
@@ -70,6 +71,8 @@ namespace Hrot.SimHost.Tests
                 Assert.Equal((rec.Outcome, rec.ShotIndex, rec.FaceX, rec.FaceY, rec.Zone, rec.Score, rec.OffFace), (got.Outcome, got.ShotIndex, got.FaceX, got.FaceY, got.Zone, got.Score, got.OffFace));
                 Assert.Equal((rec.Steadiness, rec.Exposure, rec.ReactionTime, rec.Stance, rec.Range), (got.Steadiness, got.Exposure, got.ReactionTime, got.Stance, got.Range));
                 Assert.Equal((rec.HitPart, rec.HitX, rec.HitY, rec.HitZ, rec.HitFace, rec.PlaneOrigin, rec.Episode), (got.HitPart, got.HitX, got.HitY, got.HitZ, got.HitFace, got.PlaneOrigin, got.Episode));
+                Assert.Equal((rec.PlaneW, rec.PlaneH), (got.PlaneW, got.PlaneH));   // ⭐ CE-4828 — 252 appends the plane's size
+                Assert.Equal((short)2500, got.PlaneW);
                 Assert.Equal(rec.Points, got.Points);
                 Assert.Equal((rec.RequestId, rec.BurstIndex), (got.RequestId, got.BurstIndex));   // ⭐ CE-3533 — 251 appends the shot
                 for (int i = 0; i < rec.Points; i++) Assert.Equal((rec.PointAt(i).X, rec.PointAt(i).Y), (got.PointAt(i).X, got.PointAt(i).Y));   // the trace, point for point
@@ -107,7 +110,8 @@ namespace Hrot.SimHost.Tests
         public void ARow_RoundTripsTheWire_IsUpdatedByKey_AndIgnoredFromItsOwnNode()
         {
             var (muscle, _, _, figure, _) = Node();
-            var row = new EngagementFigure { Figure = figure, Name = new FixedString32("Enemy 2"), Site = 7, NoShoot = 0, FirstSeenAt = (SimInstant)22.1, DownAt = (SimInstant)EngagementFigure.None, Episode = new EpisodeId(Guid.NewGuid()) };
+            var row = new EngagementFigure { Figure = figure, Name = new FixedString32("Enemy 2"), Site = 7, NoShoot = 0, FirstSeenAt = (SimInstant)22.1, DownAt = (SimInstant)EngagementFigure.None, Episode = new EpisodeId(Guid.NewGuid()), Kind = EngagementFigure.KindVehicle };
+            for (int i = 0; i < 70; i++) row.AddPath(i * 1.5, 100f + i, -50f - i * 2f);   // ⭐ CE-4828 — a wrapped path ring (70 taken, the newest 64 kept)
             var (brain, map, _, bfigure, _) = Node();
             using (muscle) using (brain)
             {
@@ -118,6 +122,8 @@ namespace Hrot.SimHost.Tests
                 var got = Only();
                 Assert.Equal((bfigure, "Enemy 2", 7, (byte)0, 22.1, row.Episode), (got.Figure, got.Name.ToString(), got.Site, got.NoShoot, (double)got.FirstSeenAt, got.Episode));
                 Assert.False(got.Down);
+                Assert.Equal((EngagementFigure.KindVehicle, row.PathTotal, row.PathCount), (got.Kind, got.PathTotal, got.PathCount));   // ⭐ CE-4828 — Kind and the path ring round-trip
+                for (int i = 0; i < row.PathCount; i++) Assert.Equal((row.PathAt(i).At, row.PathAt(i).X, row.PathAt(i).Y), (got.PathAt(i).At, got.PathAt(i).X, got.PathAt(i).Y));
                 row.DownAt = (SimInstant)23.3;                                          // he fell: the SAME key updates the copy
                 Ingest2(EngagementFigureRowEgressTranslator.ToSample(Muscle, 3, in row, 303)); Ingest2(EngagementFigureRowEgressTranslator.ToSample(Muscle, 3, in row, 303));
                 got = Only();
