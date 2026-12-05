@@ -139,9 +139,7 @@ public sealed class EngagementDebrief
             foreach (var e in world.Query().With<AimedShot>().Build())
             {
                 ref readonly var s = ref world.GetComponentRO<AimedShot>(e);
-                if (s.Outcome == (byte)AimedShotOutcome.Pending || (double)s.FiredAt < runStart) continue;
-                if ((Guid)s.Episode != episode) continue;   // ⭐ BR-7 — and only the records of this run
-                if (!man.IsNull && s.Man != man) continue;
+                if (!TakesRecord(in s, man, runStart, episode)) continue;
                 records.Add((s.Target, (double)s.FiredAt, e));
             }
         records.Sort((a, b) => { int c = a.At.CompareTo(b.At); return c != 0 ? c : a.Rec.Index.CompareTo(b.Rec.Index); });
@@ -162,6 +160,10 @@ public sealed class EngagementDebrief
         }
         return Build(shotRows, figureRows, runStart, title);
     }
+
+    /// <summary>⭐ the ONE rule of which records a debrief card takes (also the fire-control debrief's): decided, not before the run, of THIS run (BR-7), and the trainee's own when his man is known.</summary>
+    internal static bool TakesRecord(in AimedShot s, Entity man, double runStart, Guid episode)
+        => s.Outcome != (byte)AimedShotOutcome.Pending && (double)s.FiredAt >= runStart && (Guid)s.Episode == episode && (man.IsNull || s.Man == man);
 
     /// <summary>"— passed 0.3 m left" from the round's start line on the figure plane (the trace's point at <c>ShotIndex</c>, mm; x the shooter's right): T-99's approximation of the miss distance, invariant culture.</summary>
     private static string MissText(in AimedShot s)

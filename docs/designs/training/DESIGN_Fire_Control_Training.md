@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-05 (round 3: FC-Q6 / FC-Q9 approved by the lane lead and BUILT — §11.3: exposure windows from the console optic's line, ExposureUsed, ProcedureOrder; FC-Q10 open) · 2026-12-05 (FC-S1 backend AS BUILT in §11 — B-0 answered NO (SightNow is the man's eye, not the console's sight), B-3's exposure windows held on it; B-1, B-2, B-3 DownAt, B-4, B-5 TrackingError / BurstDiscipline, B-6 Track ring built) · 2026-12-05 (round 2: FQ-1…FQ-5 approved by the user, R-4311 — READY-TO-BUILD; dispatched FC-S1 backend CE-4824, FC-S2 ui CE-4825; FC-S3 coordinator CE-4826) · 2026-12-05 (round 1, coordinator — first design)
+updated: 2026-12-05 (FC-Q10 ANSWERED by the user — R-4313: the RWS training cabin `cabin-fc`; FC-S3 and the cabin to behaviors, R-4314: CE-4826, CE-4827, CE-4828) · 2026-12-05 (round 3: FC-Q6 / FC-Q9 approved by the lane lead and BUILT — §11.3: exposure windows from the console optic's line, ExposureUsed, ProcedureOrder; FC-Q10 open) · 2026-12-05 (FC-S1 backend AS BUILT in §11 — B-0 answered NO (SightNow is the man's eye, not the console's sight), B-3's exposure windows held on it; B-1, B-2, B-3 DownAt, B-4, B-5 TrackingError / BurstDiscipline, B-6 Track ring built) · 2026-12-05 (round 2: FQ-1…FQ-5 approved by the user, R-4311 — READY-TO-BUILD; dispatched FC-S1 backend CE-4824, FC-S2 ui CE-4825; FC-S3 coordinator CE-4826) · 2026-12-05 (round 1, coordinator — first design)
 build-state: BUILDING — FC-S1 BUILT except FC-Q10's three console scenarios (§11, §11.3, §11.4); §9 approved (R-4311); CE-4823 the programme row · CE-4824 FC-S1 backend · CE-4825 FC-S2 ui · CE-4826 FC-S3 coordinator
 current-answer: §3 the decisions (FC-1 … FC-14) · §4 the diagrams · §5 courses · §6 measures · §7 the debrief · §8 scenarios · §9 the open questions with leans
 stale-below: nothing
@@ -185,6 +185,47 @@ graph TD
 target was), a card per target, the timeline (visibility, bursts, procedure, malfunction band); **F2** a target opened — its outline with hits and
 misses (labelled behind / ahead / over / short from `FaceX/Y` against its direction of travel), the tracking chart (the row's `Track`), the burst table.
 ⭐ Fidelity per R-4138: the builder renders the real frame next to the mockup and fixes deviations (R-4146).
+
+### 7a. FC-S2 — the debrief, ui's detail *(ui, `2026-12-05`, CE-4825; build-state: BUILT — `00979492b8`, `7250e5c7a5`; as built in F7-8)*
+
+**INVENTORY (§7a):** `Panels/Training/Debrief/` — `IDebriefController` / `DebriefControllers.Standard()` (`DebriefTypes.cs`), `DebriefIndicators.Read(world, man)` (the indicator table, shared with marksmanship + engagement), `MalfunctionCards.Build(...)` (stoppage cards and `Clock`), `EngagementDebrief.FromWorld(world, man, runStart, episode)` (the per-figure cards over `EngagementFigure` rows + `AimedShot` records, run-scoped), `StandardFigure` (a person's outline). `search_graph .*(Trail|PathHistory|TrackHistory).*`: `HistoryTrail` only (Player host, display-driven, dies with the entity) ⇒ no recorded path for the range map. `Hrot.Presentation.csproj`: no reference to `Hrot.AI.Behaviors` ⇒ the debrief cannot call `FireControlEvidence`. Coverage could not be checked.
+
+```mermaid
+classDiagram
+  direction LR
+  class IDebriefController { <<EXISTS>> }
+  class FireControlDebriefController { <<NEW>> Kind "firecontrol" · F1 page · F2 target · TakeReplay }
+  class FireControlDebrief { <<NEW, pure>> FromWorld(world, man, runStart, episode) = EngagementDebrief.FromWorld + bursts · track · exposure · path }
+  class EngagementDebrief { <<EXISTS>> FromWorld — the cards, hits, rounds, run scope }
+  class DebriefIndicators { <<EXISTS>> Read — F1 indicator table }
+  class MalfunctionCards { <<EXISTS>> Build — F1 timeline stoppage band }
+  class VehicleOutline { <<NEW>> a side-view silhouette sized to the target's FigurePlane W x H — FaceX/Y land on it exactly }
+  class RangeMap { <<NEW>> top view: firing point, range bands, each path (solid visible / dotted hidden by Exposure[4]), shots at PlaneOrigin }
+  class Timeline { <<NEW>> a lane per target: Exposure windows, bursts (hit / miss), procedure steps, stoppage band }
+  class CombatRules { <<backend, Fdp.Toolkits Combat>> Bursts.Group · TrackingError.Mean · Exposure.Used — ONE copy, the measures call it too }
+  FireControlDebriefController ..|> IDebriefController
+  FireControlDebriefController --> FireControlDebrief
+  FireControlDebrief ..> EngagementDebrief : reuses
+  FireControlDebrief ..> CombatRules
+  FireControlDebriefController ..> DebriefIndicators
+  FireControlDebriefController ..> MalfunctionCards
+  FireControlDebriefController ..> VehicleOutline
+  FireControlDebriefController ..> RangeMap
+  FireControlDebriefController ..> Timeline
+```
+
+*What the picture shows that prose hid: the fire-control model is the engagement model PLUS three derived series. Each series is computed by a rule that lives once in `Fdp.Toolkits`, so the page can never disagree with the indicators. The only new drawing is three widgets.*
+
+| # | decision | why |
+|---|---|---|
+| F7-1 | ⭐⭐ `FireControlDebrief.FromWorld` CALLS `EngagementDebrief.FromWorld` for the cards (hits, rounds, outcome, run scope, never the live target) and adds per target: bursts (`Bursts.Group`), the `Track` series, `Exposure[4]` + exposure used, the path | ruling 9 — the card logic once (FC-11) |
+| F7-2 | ⭐ the outline is a generic side-view vehicle silhouette drawn into the target's PLANE size (FC-3, the hull's side extent × height); a hit / miss lands at `FaceX/Y` on that plane — exact by construction; misses labelled behind / ahead / over / short against the direction of travel (the path's last heading) | the plane IS what the shot was measured on |
+| F7-3 | ⭐ the burst / tracking / exposure rules are CALLED from `Fdp.Toolkits` Combat, never re-derived. ✅ **AS BUILT (ui, `2026-12-05`):** `Combat/FireControlRules.cs` — `BurstGapSeconds` · `SameWeapon` · `OpensBurst` · `WindowUsed`; `FireControlEvidence` / `EngagementEvidence.Compute` call them; the tracking mean is the row's own `MeanTrackMrad()` | the debrief cannot reach `FireControlEvidence` (no project reference) |
+| F7-4 | ⏳ the range map's PATHS wait for a recorded path (NOTE ①; lean: `Path[64]` on the row); until then the map draws the firing point, the bands and every shot at its `PlaneOrigin`, with no path line | the debrief opens after the course removed its targets |
+| F7-5 | ⭐ replay through the ONE `TakeReplay` (a card / a burst row / a timeline click ⇒ its time − 2 s) | §5c |
+| F7-6 | ⭐ fidelity per R-4146 — frame rails per F1 / F2 under `xvfb-run -a`, side by side in the report; 0 B per steady `Draw` | the handoff |
+| F7-7 | ⏳ **the target's KIND and PLANE SIZE are not recorded** (measured: `EngagementFigure` / `AimedShot` keep neither; `IsVehicleFigure` / `FigurePlane.Extent` are live-only). Asked of backend: `NOTE_Ui_To_Backend_FireControl_Debrief_Needs_Kind_Plane_Path.md` ③ (lean: row `Kind`, record `PlaneW/H`). Until then: a vehicle outline when a hit has `HitPart == NoPart` or the live figure resolves; size from the live plane, else a box labelled *size unknown* | the debrief opens after the course removed its targets |
+| F7-8 | ✅ **AS BUILT (`2026-12-05`)** — the classes are as in the diagram, with `VehicleOutline` a plain silhouette fitted to the plane box. `RangeMap` / `Timeline` are drawn inside `FireControlDebriefController` (no separate classes: one caller each). `EngagementDebrief.TakesRecord` is the ONE record filter of both debriefs. `DebriefIndicator` gained `Target` / `Met` / `TargetText` (from `ObjectiveStatus.Target` / `Score ≥ 1`, the comparator from the mark's Good/Bad), shared by every debrief. Interim per F7-4 / F7-7; a no-shoot target's windows are not judged. Report: `REPORT_Ui_Fire_Control_Debrief.md` | the diagram's three widgets each have one caller, so inline drawing was not a duplicate |
 
 ## 8. Feature-test scenarios (R-4277)
 

@@ -23,13 +23,13 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
     public static class FireControlEvidence
     {
         /// <summary>FC-7 — rounds of one weapon at one figure less than this many seconds apart are one burst (an authored constant).</summary>
-        public const double BurstGapSeconds = 0.4;
+        public const double BurstGapSeconds = FireControlRules.BurstGapSeconds;   // ⭐ CE-4825 F7-3 — the ONE copy lives in Fdp.Toolkits Combat (the debrief calls it too)
 
         /// <summary>Computes the evidence — <see cref="EngagementEvidence.Compute"/>'s one pass, which carries the fire-control numbers too.</summary>
         public static EngagementEvidence.Stats Compute(EntityRepository world, Entity subject, double since, Entity measure, double now) => EngagementEvidence.Compute(world, subject, since, measure, now);
 
         /// <summary>Is <paramref name="b"/> the weapon <paramref name="a"/> fired from (the entity, or — a copy that did not resolve — the same origin network id)?</summary>
-        internal static bool SameWeapon(in MarksmanshipEvidence.Shot a, in MarksmanshipEvidence.Shot b) => (!a.Shooter.IsNull && a.Shooter == b.Shooter) || (a.ShooterNet != 0 && a.ShooterNet == b.ShooterNet) || (a.Shooter.IsNull && b.Shooter.IsNull && a.ShooterNet == 0 && b.ShooterNet == 0);
+        internal static bool SameWeapon(in MarksmanshipEvidence.Shot a, in MarksmanshipEvidence.Shot b) => FireControlRules.SameWeapon(a.Shooter, a.ShooterNet, b.Shooter, b.ShooterNet);
     }
 
     /// <summary>
@@ -123,7 +123,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                     if (!OfFigure(in r, f, row.FigureNet) || r.Outcome == AimedShotOutcome.Pending) continue;
                     rounds++;
                     // ⭐ FC-7 — a BURST: this round of the same weapon follows the previous round at this figure by less than the gap (the records are oldest first)
-                    if (lastShot < 0 || r.FiredAt - shots[lastShot].FiredAt >= FireControlEvidence.BurstGapSeconds || !FireControlEvidence.SameWeapon(in shots[lastShot], in r)) st.Bursts++;
+                    if (lastShot < 0 || FireControlRules.OpensBurst(shots[lastShot].FiredAt, r.FiredAt, FireControlEvidence.SameWeapon(in shots[lastShot], in r))) st.Bursts++;
                     st.BurstRounds++; lastShot = i;
                     bool hit = r.Outcome == AimedShotOutcome.Hit;
                     if (first) { first = false; firstHit = hit; }
@@ -136,10 +136,10 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 {
                     var win = row.ExposureAt(w);
                     if (win.To.Seconds < 0d) continue;
-                    double from = win.From, to = win.To, len = to - from, hitAt = double.NaN;
+                    double from = win.From, to = win.To, hitAt = double.NaN;
                     for (int i = 0; i < shots.Length && double.IsNaN(hitAt); i++)
                         if (OfFigure(in shots[i], f, row.FigureNet) && shots[i].Outcome == AimedShotOutcome.Hit && shots[i].FiredAt >= from && shots[i].FiredAt <= to) hitAt = shots[i].FiredAt;
-                    st.WindowsN++; st.WindowUsedSum += double.IsNaN(hitAt) ? 1d : len > 1e-9 ? (hitAt - from) / len : 0d;
+                    st.WindowsN++; st.WindowUsedSum += FireControlRules.WindowUsed(from, to, hitAt);
                 }
                 for (int k = 0, n = row.TrackCount; k < n; k++) { st.TrackSumMrad += row.TrackAt(k).Mrad10 / 10.0; st.TrackN++; }   // ⭐ FC-8 — the row's ring: the tracking error while the trigger was held on him
                 if (rounds > 0) { st.EnemiesFiredAt++; if (firstHit) st.FirstRoundHits++; }
