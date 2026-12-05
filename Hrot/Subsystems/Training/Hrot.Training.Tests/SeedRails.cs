@@ -142,7 +142,7 @@ public class SeedRails
         Assert.DoesNotContain(written, w => w.Contains("attempts") || w.Contains("events") || w.Contains("progress"));
 
         var store = StoreOf(d);
-        Assert.Equal(new[] { "navigation", "marksmanship" }, store.Areas().Value!.Areas.Select(a => a.Id).ToArray());   // two areas are intended (CE-4816): the rails below name the one they test
+        Assert.Equal(new[] { "navigation", "marksmanship", "drone" }, store.Areas().Value!.Areas.Select(a => a.Id).ToArray());   // three areas are intended (CE-4816; drone added by CE-2520): the rails below name the one they test
         var plan = store.Plan("nav-basic").Value!;
         Assert.Equal(new[] { "N-1", "N-2", "N-3", "N-4" }, plan.Parts.SelectMany(p => p.Steps).Select(s => s.Id).ToArray());
         Assert.Equal(Trainees, store.Trainees(includeDeleted: false).Select(t => t.Key).ToArray());

@@ -91,7 +91,7 @@ public abstract class TrainingServiceContract
         Assert.Equal(new[] { "nav-basic", "mk-test", "mk-basic" }, login.Value.Plans);   // the seeded plans of dev-trainee-1 (navigation, then the marksmanship pair — CE-4816)
 
         var areas = (await svc.GetAreasAsync(tok)).Value!;
-        Assert.Equal(new[] { "marksmanship", "navigation" }, areas.Select(a => a.Area).OrderBy(x => x, StringComparer.Ordinal).ToArray());   // two seeded areas (CE-4816): this rail tests navigation
+        Assert.Equal(new[] { "drone", "marksmanship", "navigation" }, areas.Select(a => a.Area).OrderBy(x => x, StringComparer.Ordinal).ToArray());   // three seeded areas (CE-4816; drone, CE-2520): this rail tests navigation
         var nav = areas.Single(a => a.Area == "navigation");
         Assert.Equal("navigation", nav.Area); Assert.Equal(0, nav.LevelHeld); Assert.Equal(Readiness.NotYet, nav.Readiness);
 
