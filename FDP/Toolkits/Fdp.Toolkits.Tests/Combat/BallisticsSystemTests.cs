@@ -441,6 +441,46 @@ namespace Fdp.Toolkit.Combat.Tests
             finally { grid.Dispose(); }
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3548</c> — a round's LAST segment still near-misses the man just beyond its end: the round lands (or strikes the man beside him) 1 m
+        /// short of his closest approach and never flies another tick. 📐 Before: CE-4652's UNCLAMPED test dropped him (his projection lies past the segment)
+        /// ⇒ <c>archer-ambush</c>'s patrol never halted under the arrows. 🔴 Red-proof: the unclamped test ⇒ 0.
+        /// </summary>
+        [Fact]
+        public void CE3548_ARoundWhoseFlightEndsJustShortOfAMan_StillNearMissesHim_Once()
+        {
+            _world.RegisterComponent<EntityInfo>();
+            _world.RegisterEvent<Fdp.Toolkit.Combat.Events.NearMissEvent>();
+            var grid = global::CarKinem.Spatial.SpatialHashGrid.Create(100, 100, 5f, 100, Fdp.Core.Collections.Allocator.Persistent);
+            try
+            {
+                grid.Clear();
+                _world.SetSingleton(new global::CarKinem.Spatial.SpatialGridData { Grid = grid });
+                Entity Unit(Vector2 at, ForceId force)
+                {
+                    var e = _world.CreateEntity();
+                    _world.AddComponent(e, new SimTransform { Position = new Vector3(at, 0f), Rotation = Quaternion.Identity });
+                    _world.AddComponent(e, new EntityInfo { ForceId = force });
+                    grid.Add(e, at);
+                    return e;
+                }
+                var shooter = Unit(new Vector2(0f, 0f), ForceId.Friend);
+                var man = Unit(new Vector2(31.5f, 1f), ForceId.Hostile);   // 1 m past the round's last position, 1 m beside its line
+                SpawnBullet(new Vector3(30.5f, 0f, 0f), 0, shooter, previousPosition: new Vector3(10f, 0f, 0f));
+
+                int n = 0;
+                for (int k = 0; k < 2; k++)   // the round stays where it ended (it landed): a second tick has a zero-length segment
+                {
+                    _sys.Execute(_world, 0.016f);
+                    ((EntityCommandBuffer)((ISimulationView)_world).GetCommandBuffer()).Playback(_world);
+                    _world.Bus.SwapBuffers();
+                    foreach (var ev in _world.Bus.Read<Fdp.Toolkit.Combat.Events.NearMissEvent>()) if (ev.Unit == man) n++;
+                }
+                Assert.Equal(1, n);
+            }
+            finally { grid.Dispose(); }
+        }
+
         // ── ⭐ Buildings §3d P2 (R-217) — rounds through the terrain ─────────────────────────────────────────────
 
         /// <summary>A concrete wall at y = 10 (0.2 m), two wooden fences at y = 20 and y = 30 (0.05 m — 3 mm RHA each), a chain-link

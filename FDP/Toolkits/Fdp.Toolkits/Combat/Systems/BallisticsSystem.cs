@@ -555,17 +555,16 @@ namespace Fdp.Toolkit.Combat.Systems
             for (int i = 0; i < n; i++)
             {
                 var unit = near[i].entity;
-                if (unit == proj.Shooter || unit == proj.LastNearMiss || !repo.IsAlive(unit) || !repo.HasComponent<EntityInfo>(unit)) continue;
+                if (unit == proj.Shooter || proj.NearMissedAlready(unit) || !repo.IsAlive(unit) || !repo.HasComponent<EntityInfo>(unit)) continue;
                 if ((int)repo.GetComponentRO<EntityInfo>(unit).ForceId == shooterForce) continue;   // own side's rounds are not "shot at"
                 var p = near[i].pos;
                 var ab = b - a;
                 if (ab.LengthSquared() <= 0f) continue;
-                // ⭐⭐ CE-4652 — ONE near miss per man per pass: only the tick whose segment holds his CLOSEST approach (the unclamped projection in
-                //   (0, 1]) reports him. 📐 Before: the projection was clamped to the segment, so a man just beyond this tick's end was reported now AND
-                //   again next tick, and the one LastNearMiss slot flipped between men standing close together — a team got 2+ per round, the count
-                //   moving with the frame rate (R-2076's "moves with the host's load"); regulars broke under over-head fire (ts-fire-discipline).
-                float t = System.Numerics.Vector2.Dot(p - a, ab) / ab.LengthSquared();
-                if (t <= 0f || t > 1f) continue;
+                // ⭐⭐ CE-4652 / CE-3548 — ONE near miss per man per pass: the projection is CLAMPED to the segment (a man whose closest approach lies past a
+                //   round's LAST segment — it landed, or struck the man beside him — is still reported: 📐 CE-4652's unclamped test dropped him and
+                //   archer-ambush's patrol never halted), and each man is reported once per round by the round's own ring (NearMissed), not by one slot
+                //   that flipped between men standing close together (CE-4652's double count, ts-fire-discipline).
+                float t = Math.Clamp(System.Numerics.Vector2.Dot(p - a, ab) / ab.LengthSquared(), 0f, 1f);
                 var closest = a + ab * t;
                 if (System.Numerics.Vector2.DistanceSquared(p, closest) > CombatConstants.NearMissRadius * CombatConstants.NearMissRadius) continue;
                 float z = start.Z + (end.Z - start.Z) * t;
@@ -573,7 +572,7 @@ namespace Fdp.Toolkit.Combat.Systems
                 //   keeps on the round (CE-3262, DA-14)
                 HitModel.NearMiss(repo, cmd, unit, new System.Numerics.Vector3(closest.X, closest.Y, z),
                     proj.Muzzle != System.Numerics.Vector3.Zero ? (System.Numerics.Vector3)proj.Muzzle : (System.Numerics.Vector3?)null);
-                proj.LastNearMiss = unit;
+                proj.RememberNearMiss(unit);
             }
         }
     }
