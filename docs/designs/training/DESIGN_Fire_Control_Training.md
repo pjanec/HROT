@@ -186,7 +186,7 @@ target was), a card per target, the timeline (visibility, bursts, procedure, mal
 misses (labelled behind / ahead / over / short from `FaceX/Y` against its direction of travel), the tracking chart (the row's `Track`), the burst table.
 ⭐ Fidelity per R-4138: the builder renders the real frame next to the mockup and fixes deviations (R-4146).
 
-### 7a. FC-S2 — the debrief, ui's detail *(ui, `2026-12-05`, CE-4825; build-state: DESIGN — buildable when CE-4824 reports)*
+### 7a. FC-S2 — the debrief, ui's detail *(ui, `2026-12-05`, CE-4825; build-state: BUILT — `00979492b8`, `7250e5c7a5`; as built in F7-8)*
 
 **INVENTORY (§7a):** `Panels/Training/Debrief/` — `IDebriefController` / `DebriefControllers.Standard()` (`DebriefTypes.cs`), `DebriefIndicators.Read(world, man)` (the indicator table, shared with marksmanship + engagement), `MalfunctionCards.Build(...)` (stoppage cards and `Clock`), `EngagementDebrief.FromWorld(world, man, runStart, episode)` (the per-figure cards over `EngagementFigure` rows + `AimedShot` records, run-scoped), `StandardFigure` (a person's outline). `search_graph .*(Trail|PathHistory|TrackHistory).*`: `HistoryTrail` only (Player host, display-driven, dies with the entity) ⇒ no recorded path for the range map. `Hrot.Presentation.csproj`: no reference to `Hrot.AI.Behaviors` ⇒ the debrief cannot call `FireControlEvidence`. Coverage could not be checked.
 
@@ -225,6 +225,7 @@ classDiagram
 | F7-5 | ⭐ replay through the ONE `TakeReplay` (a card / a burst row / a timeline click ⇒ its time − 2 s) | §5c |
 | F7-6 | ⭐ fidelity per R-4146 — frame rails per F1 / F2 under `xvfb-run -a`, side by side in the report; 0 B per steady `Draw` | the handoff |
 | F7-7 | ⏳ **the target's KIND and PLANE SIZE are not recorded** (measured: `EngagementFigure` / `AimedShot` keep neither; `IsVehicleFigure` / `FigurePlane.Extent` are live-only). Asked of backend: `NOTE_Ui_To_Backend_FireControl_Debrief_Needs_Kind_Plane_Path.md` ③ (lean: row `Kind`, record `PlaneW/H`). Until then: a vehicle outline when a hit has `HitPart == NoPart` or the live figure resolves; size from the live plane, else a box labelled *size unknown* | the debrief opens after the course removed its targets |
+| F7-8 | ✅ **AS BUILT (`2026-12-05`)** — the classes are as in the diagram, with `VehicleOutline` a plain silhouette fitted to the plane box. `RangeMap` / `Timeline` are drawn inside `FireControlDebriefController` (no separate classes: one caller each). `EngagementDebrief.TakesRecord` is the ONE record filter of both debriefs. `DebriefIndicator` gained `Target` / `Met` / `TargetText` (from `ObjectiveStatus.Target` / `Score ≥ 1`, the comparator from the mark's Good/Bad), shared by every debrief. Interim per F7-4 / F7-7; a no-shoot target's windows are not judged. Report: `REPORT_Ui_Fire_Control_Debrief.md` | the diagram's three widgets each have one caller, so inline drawing was not a duplicate |
 
 ## 8. Feature-test scenarios (R-4277)
 
