@@ -169,31 +169,35 @@
   ],
   "expect": [
     {
-      "name": "Truck 1 (200 m) is HIT by its burst (a round at it that hit)",
+      "name": "Truck 1 (200 m) is HIT by its burst (a round that hit it)",
       "on": "shot",
       "n": "1",
-      "at": "Truck 1",
       "hit": "Truck 1",
       "after": "burst 1",
       "before": "burst 1+3"
     },
     {
-      "name": "Truck 2 (400 m) is HIT by its burst (a round at it that hit)",
+      "name": "Truck 2 (400 m) is HIT by its burst (a round that hit it)",
       "on": "shot",
       "n": "1",
-      "at": "Truck 2",
       "hit": "Truck 2",
       "after": "burst 2",
       "before": "burst 2+3"
     },
     {
-      "name": "Truck 3 (600 m) is HIT by its burst (a round at it that hit)",
+      "name": "Truck 3 (600 m) is HIT by its burst (a round that hit it)",
       "on": "shot",
       "n": "1",
-      "at": "Truck 3",
       "hit": "Truck 3",
       "after": "burst 3",
       "before": "burst 3+3"
+    },
+    {
+      "name": "the gun FIRES on burst 1 (a shot is recorded)",
+      "on": "shot",
+      "n": "1",
+      "after": "burst 1",
+      "before": "burst 1+3"
     },
     {
       "name": "the gun is ON TARGET before burst 1 (the muscle reports the laid line)",

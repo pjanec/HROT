@@ -297,8 +297,10 @@ def fc_static():
     do, ex = [], []
     for k in (1, 2, 3):
         do += burst(k, f"Truck {k}", 3.0 + 6.0 * (k - 1))
-        ex.append({"name": f"Truck {k} ({[200, 400, 600][k - 1]} m) is HIT by its burst (a round at it that hit)", "on": "shot", "n": "1", "at": f"Truck {k}", "hit": f"Truck {k}",
+        # ⚠ no "at": the RWS fires along the console's laid line, not AT a unit (RemoteOperated, D-149) — its shots name no target
+        ex.append({"name": f"Truck {k} ({[200, 400, 600][k - 1]} m) is HIT by its burst (a round that hit it)", "on": "shot", "n": "1", "hit": f"Truck {k}",
                    "after": f"burst {k}", "before": f"burst {k}+3"})
+    ex.append({"name": "the gun FIRES on burst 1 (a shot is recorded)", "on": "shot", "n": "1", "after": "burst 1", "before": "burst 1+3"})
     ex.append({"name": "the gun is ON TARGET before burst 1 (the muscle reports the laid line)", "on": "field", "who": FC.CONSOLE, "memory": FC.RWSC, "field": "OnTarget", "op": "==", "value": 1, "after": "laid 1+2", "before": "burst 1+1"})
     ex.append({"name": "Hits per enemy reaches its target (1: every truck hit)", "on": "field", "who": "Hits per enemy", "path": "ObjectiveStatus.Value", "op": ">=", "value": 1.0, "after": "burst 3+3"})
     feature("fc-static", "fc-c2-static", do, ex, ["Truck 1", "Truck 2", "Truck 3", "Hits per enemy"],

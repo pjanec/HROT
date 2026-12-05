@@ -299,6 +299,10 @@ namespace Hrot.Map.Definitions.Tkb
         /// </summary>
         private static Fdp.Toolkit.Tkb.Domain.CarrierDefDto CabinRwsSeats(Fdp.Toolkit.Tkb.Domain.CarrierDefDto dto)
         {
+            // ⭐⭐ CE-8333 (devices D-149) — the roof ring's RWS gun (seat 4) is worked by its OWN brain, RemoteOperated, from the console that names it: in the cabin no
+            //   gunner is possessed, so the ring's controller is the host, and the host's brain (CabinVehicle) is an SOP, which must never fire (CE-2084). ⛔ Type 121 keeps
+            //   its possessed gunner's path (no task on its ring).
+            dto.Seats[4] = dto.Seats[4] with { StartTask = Hrot.Map.Definitions.Behavior.BehaviorNames.RemoteOperated, OperatesItself = true };
             CabinDriverStation(dto);
             dto.Seats.Add(new SeatDto
             {

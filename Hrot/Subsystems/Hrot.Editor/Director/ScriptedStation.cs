@@ -385,6 +385,9 @@ namespace Hrot.Editor.Director
         private Quaternion LookFrom(EntityRepository w, Entity device, double rel)
         {
             DevicePoses.TryWorld(w, device, out var from, out _);
+            // ⭐ CE-8333 — a console that views through its weapon's SIGHT looks from where the trainee's camera is (the sight head, the point the muscle ranges from),
+            //   never from the console box: the fire-control cabin's console sits 1 m below the roof gun, and that parallax laid every scripted line over the target
+            if (Hrot.UI.Common.Map3D.PossessionStation.WeaponSightPose(w, device, out var sightEye, out _)) from = sightEye;
             Vector3? to = _aimPoint;
             if (to is null && _aimAt != 0 && w.HasSingletonManaged<NetworkEntityMap>() && w.GetSingletonManaged<NetworkEntityMap>()!.TryGetEntity(_aimAt, out var t)
                 && w.IsAlive(t) && w.HasComponent<SimTransform>(t))
