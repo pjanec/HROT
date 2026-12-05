@@ -2266,7 +2266,7 @@ lay RATE (30 deg/s, live frames only, while powered) turning `FireControl.LayDir
 status copied onto its OWN `FireControl.AimPoint` / memory (on target, the measured range, RNG's latch). `OperatorControlBehavior` (D-94 / D-150) turns `Aim = Line` into the order: `OperatorLine` with
 `LineOrder(LayDir, RangeM)`, `Cap = fired + BurstRounds` for a BURST press, `Trigger` while `FireControl.Trigger` and `Ready` for AUTO. TKB 645 `RWS console`, 620 `RWS 7.62 mm MG` (the sentry's gun,
 uncrewed, no sensor, a pintle), 121 `HMMWV (RWS)` (the crewed HMMWV, no vehicle SOP; ring station 4 = the MG, device station 6 operated by the Gunner = the console).
-**Built - the view and the HUD.** `DeviceViewMode.WeaponSight`; `PossessionStation.WeaponSightPose` puts the camera at the weapon's sight origin (`ShotOrigin.Eye`, where the muscle ranges from)
+**Built - the view and the HUD.** `DeviceViewMode.WeaponSight`; `FpsCameraDriver.WeaponSightPose` (in `PossessionStation.cs`) puts the camera at the weapon's sight origin (`ShotOrigin.Eye`, where the muscle ranges from)
 along `FireControl.LayDir`. `ControlUnitHudGizmo` (`Devices/FireControlUnit/`) draws the mockup's panels 20 (armed, slewing), 21 (AUTO, FIRING, AMMO amber below a quarter of the load) and 23 (paused: READY off, FIRE greyed,
 LAY HELD, MODE "set in pause") plus OFF / TEST / STANDBY, in the mockup's own 640 x 360 numbers; `HudPanel.Switch` is the latching switch's one call (the picture and ONE PanelButton zone of kind Switch), `FireControlUnitHudGizmo`
 draws only Profile != 2. Rails: `FireControlUnitTests` +7, `ControlUnitHudGizmoTests` (14, red-proved; `scripts/render-hud-dump.py` renders the panels), a weapon-sight camera rail, the scripted trainee's
