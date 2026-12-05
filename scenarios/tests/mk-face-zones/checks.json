@@ -670,7 +670,7 @@
         "ring": 10
       },
       "after": "archery 1 press",
-      "before": "archery 1 press+0.45"
+      "before": "archery 2 press"
     },
     {
       "name": "archery: inside the 10 line: zone '10' score 10",
@@ -683,7 +683,7 @@
         "ring": 10
       },
       "after": "archery 2 press",
-      "before": "archery 2 press+0.45"
+      "before": "archery 3 press"
     },
     {
       "name": "archery: outside the 10 line: zone '9' score 9",
@@ -696,7 +696,7 @@
         "ring": 9
       },
       "after": "archery 3 press",
-      "before": "archery 3 press+0.45"
+      "before": "archery 4 press"
     },
     {
       "name": "archery: rim: zone '' score 0",
@@ -709,7 +709,7 @@
         "ring": 0
       },
       "after": "archery 4 press",
-      "before": "archery 4 press+0.45"
+      "before": "archery 5 press"
     },
     {
       "name": "archery: off the face: a hit with zone None score None ring 0",
@@ -723,7 +723,7 @@
         "ring": 0
       },
       "after": "archery 5 press",
-      "before": "archery 5 press+0.45"
+      "before": "round 1 press"
     },
     {
       "name": "archery: exactly five rounds",
@@ -731,7 +731,7 @@
       "by": "M4A1",
       "n": 5,
       "after": "archery 1 press",
-      "before": "archery 5 press+0.45"
+      "before": "round 1 press"
     },
     {
       "name": "round: centre: zone '10' score 10",
@@ -743,7 +743,7 @@
         "score": 10
       },
       "after": "round 1 press",
-      "before": "round 1 press+0.45"
+      "before": "round 2 press"
     },
     {
       "name": "round: inside the 10 line: zone '10' score 10",
@@ -755,7 +755,7 @@
         "score": 10
       },
       "after": "round 2 press",
-      "before": "round 2 press+0.45"
+      "before": "round 3 press"
     },
     {
       "name": "round: outside the 10 line: zone '9' score 9",
@@ -767,7 +767,7 @@
         "score": 9
       },
       "after": "round 3 press",
-      "before": "round 3 press+0.45"
+      "before": "round 4 press"
     },
     {
       "name": "round: rim: zone '' score 0",
@@ -779,7 +779,7 @@
         "score": 0
       },
       "after": "round 4 press",
-      "before": "round 4 press+0.45"
+      "before": "round 5 press"
     },
     {
       "name": "round: off the face: a hit with zone None score None",
@@ -792,7 +792,7 @@
         "score": null
       },
       "after": "round 5 press",
-      "before": "round 5 press+0.45"
+      "before": "full 1 press"
     },
     {
       "name": "round: exactly five rounds",
@@ -800,7 +800,7 @@
       "by": "M4A1",
       "n": 5,
       "after": "round 1 press",
-      "before": "round 5 press+0.45"
+      "before": "full 1 press"
     },
     {
       "name": "full: centre chest: zone 'centre chest' score 10",
@@ -812,7 +812,7 @@
         "score": 10
       },
       "after": "full 1 press",
-      "before": "full 1 press+0.45"
+      "before": "full 2 press"
     },
     {
       "name": "full: inside the chest line: zone 'centre chest' score 10",
@@ -824,7 +824,7 @@
         "score": 10
       },
       "after": "full 2 press",
-      "before": "full 2 press+0.45"
+      "before": "full 3 press"
     },
     {
       "name": "full: outside the chest line: zone 'torso' score 6",
@@ -836,7 +836,7 @@
         "score": 6
       },
       "after": "full 3 press",
-      "before": "full 3 press+0.45"
+      "before": "full 4 press"
     },
     {
       "name": "full: rim: zone '' score 0",
@@ -848,7 +848,7 @@
         "score": 0
       },
       "after": "full 4 press",
-      "before": "full 4 press+0.45"
+      "before": "full 5 press"
     },
     {
       "name": "full: off the face: a hit with zone None score None",
@@ -861,7 +861,7 @@
         "score": null
       },
       "after": "full 5 press",
-      "before": "full 5 press+0.45"
+      "before": "half 1 press"
     },
     {
       "name": "full: exactly five rounds",
@@ -869,7 +869,7 @@
       "by": "M4A1",
       "n": 5,
       "after": "full 1 press",
-      "before": "full 5 press+0.45"
+      "before": "half 1 press"
     },
     {
       "name": "half: centre chest: zone 'centre chest' score 10",
@@ -881,7 +881,7 @@
         "score": 10
       },
       "after": "half 1 press",
-      "before": "half 1 press+0.45"
+      "before": "half 2 press"
     },
     {
       "name": "half: inside the chest line: zone 'centre chest' score 10",
@@ -893,7 +893,7 @@
         "score": 10
       },
       "after": "half 2 press",
-      "before": "half 2 press+0.45"
+      "before": "half 3 press"
     },
     {
       "name": "half: outside the chest line: zone 'torso' score 6",
@@ -905,7 +905,7 @@
         "score": 6
       },
       "after": "half 3 press",
-      "before": "half 3 press+0.45"
+      "before": "half 4 press"
     },
     {
       "name": "half: rim: zone '' score 0",
@@ -917,7 +917,7 @@
         "score": 0
       },
       "after": "half 4 press",
-      "before": "half 4 press+0.45"
+      "before": "half 5 press"
     },
     {
       "name": "half: off the face: a hit with zone None score None",
@@ -930,7 +930,7 @@
         "score": null
       },
       "after": "half 5 press",
-      "before": "half 5 press+0.45"
+      "before": "head 1 press"
     },
     {
       "name": "half: exactly five rounds",
@@ -938,7 +938,7 @@
       "by": "M4A1",
       "n": 5,
       "after": "half 1 press",
-      "before": "half 5 press+0.45"
+      "before": "head 1 press"
     },
     {
       "name": "head: centre: zone 'centre' score 10",
@@ -950,7 +950,7 @@
         "score": 10
       },
       "after": "head 1 press",
-      "before": "head 1 press+0.45"
+      "before": "head 2 press"
     },
     {
       "name": "head: inside the centre line: zone 'centre' score 10",
@@ -962,7 +962,7 @@
         "score": 10
       },
       "after": "head 2 press",
-      "before": "head 2 press+0.45"
+      "before": "head 3 press"
     },
     {
       "name": "head: outside the centre line: zone 'head' score 8",
@@ -974,7 +974,7 @@
         "score": 8
       },
       "after": "head 3 press",
-      "before": "head 3 press+0.45"
+      "before": "head 4 press"
     },
     {
       "name": "head: rim: zone '' score 0",
@@ -986,7 +986,7 @@
         "score": 0
       },
       "after": "head 4 press",
-      "before": "head 4 press+0.45"
+      "before": "head 5 press"
     },
     {
       "name": "head: off the face: a hit with zone None score None",
@@ -999,7 +999,7 @@
         "score": null
       },
       "after": "head 5 press",
-      "before": "head 5 press+0.45"
+      "before": "noshoot 1 press"
     },
     {
       "name": "head: exactly five rounds",
@@ -1007,7 +1007,7 @@
       "by": "M4A1",
       "n": 5,
       "after": "head 1 press",
-      "before": "head 5 press+0.45"
+      "before": "noshoot 1 press"
     },
     {
       "name": "noshoot: torso centre: zone 'torso' score -1",
@@ -1019,7 +1019,7 @@
         "score": -1
       },
       "after": "noshoot 1 press",
-      "before": "noshoot 1 press+0.45"
+      "before": "noshoot 2 press"
     },
     {
       "name": "noshoot: inside the torso line: zone 'torso' score -1",
@@ -1031,7 +1031,7 @@
         "score": -1
       },
       "after": "noshoot 2 press",
-      "before": "noshoot 2 press+0.45"
+      "before": "noshoot 3 press"
     },
     {
       "name": "noshoot: outside the torso line: zone '' score 0",
@@ -1043,7 +1043,7 @@
         "score": 0
       },
       "after": "noshoot 3 press",
-      "before": "noshoot 3 press+0.45"
+      "before": "noshoot 4 press"
     },
     {
       "name": "noshoot: rim: zone '' score 0",
@@ -1055,7 +1055,7 @@
         "score": 0
       },
       "after": "noshoot 4 press",
-      "before": "noshoot 4 press+0.45"
+      "before": "noshoot 5 press"
     },
     {
       "name": "noshoot: off the face: a hit with zone None score None",
@@ -1067,16 +1067,14 @@
         "zone": null,
         "score": null
       },
-      "after": "noshoot 5 press",
-      "before": "noshoot 5 press+0.45"
+      "after": "noshoot 5 press"
     },
     {
       "name": "noshoot: exactly five rounds",
       "on": "shot",
       "by": "M4A1",
       "n": 5,
-      "after": "noshoot 1 press",
-      "before": "noshoot 5 press+0.45"
+      "after": "noshoot 1 press"
     }
   ],
   "anchors": {

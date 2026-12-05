@@ -1828,6 +1828,8 @@ sequenceDiagram
   C->>C: row done → next row … Done → 'Course over'
 ```
 
+⭐ **CE-3544 as built (`2026-12-05`) — the loaded split.** `mk-face-zones` passes loaded: its per-round rows end at the NEXT press (`scripts/scenario_anchoring.py`), not `press+0.45` (a round fires a frame + the trip after its press). `mk-popup` / `-review`: the state rows end at the world's next exposure, "stays down" starts when the target IS down; ⛔ "reaction ≤ 1.25 s" stays red under artificial load only (CE-3550) (press and target rise are both frame-quantised: 1.35–1.48 s measured). `mk-shot-record` ×2: the per-round rows no longer also demand `trace: 15` (own row); ⛔ that row stays red under artificial load only (the aim is sampled only ON a frame; a loaded brain ~8 Hz closes records with 13–14 of 15 points) — `TraceSeconds` stays 1.5 (it is the miss deadline); filed as CE-3550. Scenario Regression §11.6.
+
 ### 26.2 Build slices and proof
 
 | slice | what | proof |

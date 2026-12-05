@@ -474,6 +474,15 @@ composed with `DevicePose` on the node that traces, so the pose crosses too (§2
 | ⭐ the aim half of CE-3539 is the harness's: a timed stick hold integrates its exact `for` at any frame rate (`ScriptedStation.HoldScale`, [Scenario Regression §11.6](../../DESIGN_Scenario_Regression.md)) | — | the cross landed ±0.002 rad off at the brain's ~18 Hz |
 | 📐 measured: `dv-rws-point` through `cluster-verify-split.py` **10/10** (was 8–9/10); rail `BallisticsSystemTests.CE3539_*` (red-proved: the lifetime counted in frames ⇒ gone at frame 121 at 240 Hz) | | |
 
+#### CE-3544 AS BUILT (`2026-12-05`) — the loaded split's timing rows wait on state (7 dv-* scenarios)
+
+| as built | where | why (📐 measured loaded) |
+|---|---|---|
+| ⭐ TRACK waits on `SightHit`; the gun's FIRE and the pause wait on `on lay`; the yaw row waits on the nudge's release | `gen-devices-scenarios.py` `RWS_LOCK_ANCHORS`, `RWS_ON_LAY`, `RWS_NUDGE_*` | TRACK landed 0.5–1 s after the tank passed the cross; 🔴 the overlapping stick holds laid the line 5° down (one `_axesUntil`) so the muscle ranged the ground |
+| ⭐ in-flight presses / windows from the `launched` shot anchor (`dv-steer-manual`, `-view-toggle`, `dv-retarget-in-flight` + its twin `dv-nolink-fixed`); states bounded by the next STATE row, not a fixed offset | same | the round leaves 0.5–1.1 s after FIRE; a VIEW before it flies is refused |
+| ⭐ `dv-switch-devices`: the raise judged from its arrival (`raised`), the never-HUD windows end `-0.01` before the re-bind | same | WeaponPosture is the muscle's; the live driver applies then samples in one frame |
+| ⛔ **not fixable by a wait:** `dv-steer-in-flight`, Shot 2 of `dv-steer-manual`, flight 1 of `dv-steer-view-toggle` | — | the brain aims at the tank's replica 9.7 m (1.1 s) behind and the stick reaches the muscle 1.1 s late; filed as [CE-3550](../../blueprints/Blueprint_Issues_Tracker.md) (loaded-only; no scripted lead, it would mask a real latency) |
+
 ### 3.6 Views and the HUD
 
 | # | decision | why / evidence |

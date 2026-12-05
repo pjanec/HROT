@@ -2,7 +2,7 @@
   "$doc": "scenario golden — docs/DESIGN_Scenario_Regression.md §4; re-record: Hrot.ClusterRunner --mode editor --headless --verify dv-steer-manual --verify-capture (or POST /director/verify {scenario, capture: true})",
   "scenario": "dv-steer-manual",
   "meaning": 2,
-  "steps": 2941,
+  "steps": 3181,
   "times": {
     "loaded": 0.1,
     "possessed": 0.5,
@@ -14,14 +14,16 @@
     "armed": 2,
     "ARM arms the box": 2.25,
     "fire 1": 2.5,
+    "launched 1": 2.6,
     "Shot 1 flies in Stick mode": 2.75,
     "the unsteered Shot 1 hits the boresight decoy": 6.5,
     "fire 2": 41,
+    "launched 2": 41.1,
     "steer right": 41.5,
     "the HUD draws the STICK gauge in flight (panel 11)": 41.75,
     "the HUD shows the stick numbers": 41.75,
     "the stick-steered Shot 2 hits the off-axis tank": 44.75,
-    "emptied after Shot 2: back to STANDBY": 45.5
+    "emptied after Shot 2: back to STANDBY": 45.75
   },
   "shots": [
     {
@@ -2394,7 +2396,7 @@
       }
     },
     {
-      "t": 49,
+      "t": 53,
       "units": {
         "9S415 control box": {
           "position": [
@@ -2415,7 +2417,7 @@
             "BehaviorStartRecord": "f6ed337ccbd59d3d",
             "BehaviorState": "cbea370a9021a0a7",
             "BlueprintAssignments": "390633fb115c5404",
-            "BlueprintBlackboard1024": "a2d8e52276421f16",
+            "BlueprintBlackboard1024": "547f139cff60df6a",
             "BlueprintBlackboard256": "f731f91268fa2dd5",
             "BrainDiagnostics": "941bc6c0a1fb77d8",
             "ControlledEntities": "0ae7871a1fec1413",
@@ -2516,7 +2518,7 @@
             "SimTier": "365b00ecaf6d39dc",
             "SimTransform": "63d9b55a5fd8f1ab",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "TargetMemory": "947042ddb3778b82",
+            "TargetMemory": "1845ed56bf7c0644",
             "ThermalState": "147a06cac2a9348c",
             "TkbIdentity": "5e2e47e1336d8765",
             "UnderFire": "e3804d64395692c6",
@@ -2633,7 +2635,7 @@
           },
           "components": {
             "AcousticEmitter": "173522ce63c41ed4",
-            "ActionStatus": "0c6f31c3ce591e2f",
+            "ActionStatus": "6230d84cc9e8f042",
             "ActorCapabilityState": "c96ce970ba4444ef",
             "Behavior": "b22743500f198bbf",
             "BehaviorStartRecord": "8e239cf6b9d42763",
@@ -2674,7 +2676,7 @@
             "WeaponAmmo": "6b82ba55282e369f",
             "WeaponChannel": "74c90cfe0341e8df",
             "WeaponPosture": "65f4666188dae98e",
-            "WeaponState": "be9f25469441980e",
+            "WeaponState": "eb67afdd270d5832",
             "WeaponSystemParams": "b837218338959a23",
             "WeaponSystemState": "ba2cc4c8c4159bca"
           }
@@ -2755,17 +2757,17 @@
             "PossessedBy": "00bd77aefdbe2177",
             "PreviousCapabilities": "eb254276adbcc26e",
             "ResolvedStyle": "c58932ed5da1f213",
-            "Restless": "fe47711299d7f67d",
+            "Restless": "9ee1ba211a43a643",
             "Roe": "b23a785496f51560",
             "SimTier": "365b00ecaf6d39dc",
             "SimTransform": "17280c1b98375ed3",
             "SimVelocity": "bf069ad2ca2ec25a",
             "Sop": "84f835ebedfeb483",
             "SopStartRecord": "cb1336010b27be2f",
-            "SopState": "88f2dc3447792cf9",
+            "SopState": "c1f43ef6540b4d42",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "913352713cb7bd57",
-            "Stress": "66e0db06de0de7ea",
+            "Stress": "a6dfaf40cecda903",
             "TargetMemory": "236b0dd577e0138f",
             "ThermalState": "e91d8452934c635f",
             "TkbIdentity": "1cf1b11761e25ed8",
@@ -2852,8 +2854,8 @@
             "SimVelocity": "f4a456c2444df99c",
             "Sop": "84f835ebedfeb483",
             "SopStartRecord": "739a22630ef9ebc5",
-            "SopState": "ecd748337928ff56",
-            "TargetMemory": "6aec8119384768db",
+            "SopState": "2a680e7bbc9e8c26",
+            "TargetMemory": "185aac94d79fef14",
             "ThermalState": "0d603d0c4c6592d5",
             "TkbIdentity": "55261ae12e3578c0",
             "UnderFire": "0a72f445be0d12db",
@@ -2881,6 +2883,6 @@
     "the HUD draws the STICK gauge in flight (panel 11)": 41.75,
     "the HUD shows the stick numbers": 41.75,
     "the stick-steered Shot 2 hits the off-axis tank": 44.75,
-    "emptied after Shot 2: back to STANDBY": 45.5
+    "emptied after Shot 2: back to STANDBY": 45.75
   }
 }

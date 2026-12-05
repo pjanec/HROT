@@ -180,14 +180,13 @@
       "by": "M4A1",
       "n": 1,
       "where": {
-        "trace": 15,
         "zone": [
           "!=",
           null
         ]
       },
       "after": "press 1",
-      "before": "press 1+0.45"
+      "before": "press 2"
     },
     {
       "name": "centre: never x more than 5 mm below its offset",
@@ -202,7 +201,7 @@
         }
       },
       "after": "press 1",
-      "before": "press 1+0.45"
+      "before": "press 2"
     },
     {
       "name": "centre: never x more than 5 mm above its offset",
@@ -217,7 +216,7 @@
         }
       },
       "after": "press 1",
-      "before": "press 1+0.45"
+      "before": "press 2"
     },
     {
       "name": "centre: never y more than 5 mm below its offset",
@@ -232,7 +231,7 @@
         }
       },
       "after": "press 1",
-      "before": "press 1+0.45"
+      "before": "press 2"
     },
     {
       "name": "centre: never y more than 5 mm above its offset",
@@ -247,7 +246,7 @@
         }
       },
       "after": "press 1",
-      "before": "press 1+0.45"
+      "before": "press 2"
     },
     {
       "name": "right 100: one hit with a record",
@@ -255,14 +254,13 @@
       "by": "M4A1",
       "n": 1,
       "where": {
-        "trace": 15,
         "zone": [
           "!=",
           null
         ]
       },
       "after": "press 2",
-      "before": "press 2+0.45"
+      "before": "press 3"
     },
     {
       "name": "right 100: never x more than 5 mm below its offset",
@@ -277,7 +275,7 @@
         }
       },
       "after": "press 2",
-      "before": "press 2+0.45"
+      "before": "press 3"
     },
     {
       "name": "right 100: never x more than 5 mm above its offset",
@@ -292,7 +290,7 @@
         }
       },
       "after": "press 2",
-      "before": "press 2+0.45"
+      "before": "press 3"
     },
     {
       "name": "right 100: never y more than 5 mm below its offset",
@@ -307,7 +305,7 @@
         }
       },
       "after": "press 2",
-      "before": "press 2+0.45"
+      "before": "press 3"
     },
     {
       "name": "right 100: never y more than 5 mm above its offset",
@@ -322,7 +320,7 @@
         }
       },
       "after": "press 2",
-      "before": "press 2+0.45"
+      "before": "press 3"
     },
     {
       "name": "left 100 up 50: one hit with a record",
@@ -330,14 +328,13 @@
       "by": "M4A1",
       "n": 1,
       "where": {
-        "trace": 15,
         "zone": [
           "!=",
           null
         ]
       },
       "after": "press 3",
-      "before": "press 3+0.45"
+      "before": "press 4"
     },
     {
       "name": "left 100 up 50: never x more than 5 mm below its offset",
@@ -352,7 +349,7 @@
         }
       },
       "after": "press 3",
-      "before": "press 3+0.45"
+      "before": "press 4"
     },
     {
       "name": "left 100 up 50: never x more than 5 mm above its offset",
@@ -367,7 +364,7 @@
         }
       },
       "after": "press 3",
-      "before": "press 3+0.45"
+      "before": "press 4"
     },
     {
       "name": "left 100 up 50: never y more than 5 mm below its offset",
@@ -382,7 +379,7 @@
         }
       },
       "after": "press 3",
-      "before": "press 3+0.45"
+      "before": "press 4"
     },
     {
       "name": "left 100 up 50: never y more than 5 mm above its offset",
@@ -397,7 +394,7 @@
         }
       },
       "after": "press 3",
-      "before": "press 3+0.45"
+      "before": "press 4"
     },
     {
       "name": "right 30 down 120: one hit with a record",
@@ -405,14 +402,13 @@
       "by": "M4A1",
       "n": 1,
       "where": {
-        "trace": 15,
         "zone": [
           "!=",
           null
         ]
       },
       "after": "press 4",
-      "before": "press 4+0.45"
+      "before": "press 5"
     },
     {
       "name": "right 30 down 120: never x more than 5 mm below its offset",
@@ -427,7 +423,7 @@
         }
       },
       "after": "press 4",
-      "before": "press 4+0.45"
+      "before": "press 5"
     },
     {
       "name": "right 30 down 120: never x more than 5 mm above its offset",
@@ -442,7 +438,7 @@
         }
       },
       "after": "press 4",
-      "before": "press 4+0.45"
+      "before": "press 5"
     },
     {
       "name": "right 30 down 120: never y more than 5 mm below its offset",
@@ -457,7 +453,7 @@
         }
       },
       "after": "press 4",
-      "before": "press 4+0.45"
+      "before": "press 5"
     },
     {
       "name": "right 30 down 120: never y more than 5 mm above its offset",
@@ -472,7 +468,7 @@
         }
       },
       "after": "press 4",
-      "before": "press 4+0.45"
+      "before": "press 5"
     },
     {
       "name": "left 60 down 60: one hit with a record",
@@ -480,14 +476,13 @@
       "by": "M4A1",
       "n": 1,
       "where": {
-        "trace": 15,
         "zone": [
           "!=",
           null
         ]
       },
       "after": "press 5",
-      "before": "press 5+0.45"
+      "before": "press 6"
     },
     {
       "name": "left 60 down 60: never x more than 5 mm below its offset",
@@ -502,7 +497,7 @@
         }
       },
       "after": "press 5",
-      "before": "press 5+0.45"
+      "before": "press 6"
     },
     {
       "name": "left 60 down 60: never x more than 5 mm above its offset",
@@ -517,7 +512,7 @@
         }
       },
       "after": "press 5",
-      "before": "press 5+0.45"
+      "before": "press 6"
     },
     {
       "name": "left 60 down 60: never y more than 5 mm below its offset",
@@ -532,7 +527,7 @@
         }
       },
       "after": "press 5",
-      "before": "press 5+0.45"
+      "before": "press 6"
     },
     {
       "name": "left 60 down 60: never y more than 5 mm above its offset",
@@ -547,7 +542,7 @@
         }
       },
       "after": "press 5",
-      "before": "press 5+0.45"
+      "before": "press 6"
     },
     {
       "name": "the miss: a record whose closest face is the round face (the only one), no zone, no score",
@@ -560,11 +555,9 @@
           null
         ],
         "zone": null,
-        "score": null,
-        "trace": 15
+        "score": null
       },
-      "after": "press 6",
-      "before": "press 6+0.45"
+      "after": "press 6"
     },
     {
       "name": "the five hits name no closest face",
@@ -579,7 +572,7 @@
         }
       },
       "after": "press 1",
-      "before": "press 5+0.45"
+      "before": "press 6"
     }
   ],
   "live": true,

@@ -55,3 +55,101 @@ def anchor_on_possession(checks, until=None):
         r = round(checks["runFor"] + SLACK, 3)
         checks["runFor"] = int(r) if r == int(r) else r
     return checks
+
+
+# ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+# ⭐ CE-3544 (split-reds F-5, DESIGN_Scenario_Regression.md §11.6) — the SECOND half of the rule: a row that judges what ONE press caused
+# must end at the NEXT press, never at a fixed `press+0.45`.
+#
+# A shot row's time is the round's `firedAt` on the MUSCLE: press + the frame the press landed on + the trip to the muscle (and, on a split
+# under load, the join of the brain's record). Measured on a loaded split (2026-12-05, mk-shot-record): the press lands up to a brain frame
+# late (0.1-0.3 s) and the round fires 0.1-0.2 s after that — a window of 0.45 s is met unloaded and missed loaded. What the row judges is
+# "the round THIS press fired"; the state that ends its window is the next press (the next round) — or nothing, for the last.
+# ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+import re as _re
+
+_WINDOW = _re.compile(r"^(?P<base>.+?)\+(?P<off>\d+(?:\.\d+)?)$")
+
+
+def _is_trigger(a):
+    c = a.get("control") or {}
+    return c.get("press") == "TRIGGER"
+
+
+def bound_rows_by_next_press(checks, window=0.45):
+    """Rewrites every expect row whose `before` is `<press>+<window>` to end at the NEXT trigger press (the next round), or to be open-ended for the last.
+    Returns the number of rows changed. Idempotent: a rewritten row no longer matches."""
+    do = checks.get("do") or []
+    presses = [a["name"] for a in do if _is_trigger(a) and a.get("name")]
+    changed = 0
+    for e in checks.get("expect", []):
+        b = e.get("before")
+        m = _WINDOW.match(b) if isinstance(b, str) else None
+        if not m or abs(float(m["off"]) - window) > 1e-9 or m["base"] not in presses:
+            continue
+        i = presses.index(m["base"])
+        if i + 1 < len(presses):
+            e["before"] = presses[i + 1]
+        else:
+            del e["before"]
+        changed += 1
+    return changed
+
+
+STRUCK_OLD = "struck: down within 0.6 s of the press (the round flies ~0.2 s; the field cue samples each 0.25 s)"
+STRUCK = "struck: down after the press"
+
+
+def popup_state_waits(checks, second_exposure=9.9):
+    """mk-popup / mk-popup-review (CE-3544) — the rows after the two presses. The WORLD's schedule (the target's exposures, 3 / 10 / 15 s) stays on sim time; what is
+    judged AFTER a press waits on the state that press causes: the round row ends at the next press (`p1` -> `p2`, `p2` -> open), the target's state rows (down, DownReason Hit)
+    end at the next EXPOSURE (the world's own clock, `second_exposure`), and "stays down" starts when the target IS down — not at a fixed `p1+0.5` (measured on the loaded split:
+    the strike lands 0.1-0.4 s after the press, a frame later when the brain is slow, and `p1+0.5` still saw the target up). Returns the number of rows changed. Idempotent."""
+    changed = 0
+    for e in checks.get("expect", []):
+        b = e.get("before")
+        if isinstance(b, str) and (m := _WINDOW.match(b)) and m["base"] in ("p1", "p2") and e.get("after") == m["base"]:
+            is_shot = (e.get("on") == "shot") or ((e.get("never") or {}).get("on") == "shot")
+            if m["base"] == "p2":
+                del e["before"]
+            else:
+                e["before"] = "p2" if is_shot else second_exposure
+            changed += 1
+        if e.get("name") == STRUCK_OLD:
+            e["name"] = STRUCK
+            changed += 1
+    for e in checks.get("expect", []):
+        if e.get("name") == "stays down until the second exposure" and e.get("after") == "p1+0.5":
+            e["after"] = STRUCK
+            changed += 1
+    return changed
+
+
+def decouple_trace_from_records(checks):
+    """mk-shot-record / -review (CE-3544) — the per-round rows judge ONE thing each. Their `where` also demanded `trace: 15`, which is a second claim
+    (the trace is FULL) already judged by its own row, "every round has a full trace of 15 points". Measured on the loaded split (2026-12-05): the brain
+    samples the aim at 7 Hz of sim time but only on a frame, and a loaded brain runs ~8 Hz, so a record closes at its 1.5 s limit with 13-14 points; each
+    "one hit with a record" row then failed for the trace count, not for the record. Now they judge the record (zone / the miss's closest face) and the
+    trace has its own row. Returns the number of rows changed. Idempotent."""
+    changed = 0
+    for e in checks.get("expect", []):
+        w = e.get("where")
+        if isinstance(w, dict) and w.get("trace") == 15 and (e.get("name", "").endswith(": one hit with a record") or e.get("name", "").startswith("the miss:")):
+            del w["trace"]
+            changed += 1
+    return changed
+
+
+if __name__ == "__main__":
+    # python3 scripts/scenario_anchoring.py <scenario dir>...   — applies bound_rows_by_next_press to each dir's checks.json (the mk-* have no generator)
+    import json, sys
+    for d in sys.argv[1:]:
+        path = d.rstrip("/") + "/checks.json"
+        with open(path, encoding="utf-8") as f:
+            ch = json.load(f)
+        n = bound_rows_by_next_press(ch) + (popup_state_waits(ch) if "popup" in d else 0) + (decouple_trace_from_records(ch) if "shot-record" in d else 0)
+        if n:
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(ch, f, indent=2, ensure_ascii=False)
+                f.write("\n")
+        print(f"{path}: {n} row(s) rewritten (bound by the next press / state waits / trace decoupled)")

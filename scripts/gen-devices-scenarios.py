@@ -226,6 +226,10 @@ write("dv-switch-devices", scenario(
     "on the wrong device, or the binoculars not raised.",
     observer_with(4, [("Binoculars", BINOCULARS, 4), ("Rangefinder", RANGEFINDER, 5)])), {
     "runFor": 9, "golden": {"every": 3},
+    # ⭐ CE-3544 — a "never shows the OTHER device's HUD" window ends STRICTLY before the re-bind (`-0.01`): the live driver applies the do-row and then samples in the SAME frame, so the
+    #   sample AT the switch already reads the new view's HUD (measured on the loaded split: broke at the switch frame, 3.62 / 3.94 s); the editor tier samples first. A frame is >= 1/60 s.
+    # ⭐ CE-3544 — "he keeps the optic raised" is judged from the moment the raise has ARRIVED (WeaponPosture is the muscle's, 0.5-1 s behind on a loaded split), not from a fixed +0.5 s
+    "anchors": {"raised": {"on": "field", "who": "Observer", "path": "WeaponPosture.HeldItem", "op": "==", "value": "Binoculars"}},
     "do": [
         {"name": "possessed", "at": 0.5, "possess": {"who": "Observer"}},
         {"name": "binoculars viewed", "at": 1.5, "view": {"source": "Binoculars"}},
@@ -236,9 +240,9 @@ write("dv-switch-devices", scenario(
     ],
     "expect": [
         {"name": "the view shows the binoculars' HUD", "on": "hud", "source": "station:1", "text": ["==", "BINOCULARS"], "after": "binoculars viewed", "before": "rangefinder viewed"},
-        {"name": "the binoculars' view never shows the rangefinder", "never": {"on": "hud", "source": "station:1", "text": ["==", "LASER RANGEFINDER"]}, "after": "binoculars viewed+0.25", "before": "rangefinder viewed"},
+        {"name": "the binoculars' view never shows the rangefinder", "never": {"on": "hud", "source": "station:1", "text": ["==", "LASER RANGEFINDER"]}, "after": "binoculars viewed+0.25", "before": "rangefinder viewed-0.01"},
         {"name": "after the re-bind the view shows the rangefinder's HUD", "on": "hud", "source": "station:1", "text": ["==", "LASER RANGEFINDER"], "after": "rangefinder viewed", "before": "eye"},
-        {"name": "the rangefinder's view never shows the binoculars", "never": {"on": "hud", "source": "station:1", "text": ["==", "BINOCULARS"]}, "after": "rangefinder viewed+0.25", "before": "eye"},
+        {"name": "the rangefinder's view never shows the binoculars", "never": {"on": "hud", "source": "station:1", "text": ["==", "BINOCULARS"]}, "after": "rangefinder viewed+0.25", "before": "eye-0.01"},
         {"name": "the plain eye shows no device HUD", "on": "hud", "source": "station:1", "count": ["==", 0], "after": "eye+0.25"},
         mem("ZOOM IN steps the binoculars to 10x", "Binoculars", BN, "Zoom", "==", 2, after="zoomed"),
         {"name": "the rangefinder is untouched by the binoculars' press", "never": {"on": "field", "who": "Rangefinder", "memory": RF, "field": "Mode", "op": "!=", "value": "Single"}, "after": "possessed", "before": "moded"},
@@ -246,7 +250,7 @@ write("dv-switch-devices", scenario(
         {"name": "the binoculars are untouched by the rangefinder's press", "never": {"on": "field", "who": "Binoculars", "memory": BN, "field": "Zoom", "op": "!=", "value": 2}, "after": "zoomed+0.5"},
         {"name": "he raises the binoculars while the view shows them", "on": "field", "who": "Observer", "path": "WeaponPosture.HeldItem", "op": "==", "value": "Binoculars", "after": "binoculars viewed", "before": "rangefinder viewed"},
         # ⭐ D-63 as built (S1d-3): every hand-held device he VIEWS is raised the same way (the held item Binoculars) — so it stays up through the re-bind
-        {"name": "the optic stays raised while the view shows a hand-held device", "never": {"on": "field", "who": "Observer", "path": "WeaponPosture.HeldItem", "op": "!=", "value": "Binoculars"}, "after": "binoculars viewed+0.5", "before": "eye"},
+        {"name": "the optic stays raised while the view shows a hand-held device", "never": {"on": "field", "who": "Observer", "path": "WeaponPosture.HeldItem", "op": "!=", "value": "Binoculars"}, "after": "raised", "before": "eye"},
         {"name": "he lowers it when the view returns to the eye", "on": "field", "who": "Observer", "path": "WeaponPosture.HeldItem", "op": "!=", "value": "Binoculars", "after": "eye"},
     ],
 })
@@ -985,7 +989,10 @@ write("dv-steer-manual", scenario(
     "(1) POWER goes straight to STANDBY (no self-test on the 9S415 box); (2) Shot 1 flies straight with GuidedFlight.State == Stick, hits the boresight decoy and NEVER hurts the off-axis tank (Manual never looks at a target); "
     "(3) Shot 2 turns at Steer * TurnRate while the HUD shows STICK and 'turn  X +0.50 - Y +0.00' (panel 11), hits the off-axis tank, and leaves the emptied launcher in STANDBY (NO MISSILE). Fail: a self-test, Shot 1 turning toward the tank, or Shot 2 missing.",
     malyutka_world(31, 131, decoy_on_line=True)), {
-    "runFor": 48, "golden": {"every": 12},
+    "runFor": 52, "golden": {"every": 12},
+    # ⭐ CE-3544 (drone §13.5a) — everything that happens IN a flight is timed from the LAUNCH, never from the FIRE press: on a split under load the round leaves the muscle 0.5-1.1 s
+    #   after the press (the shot row's trip), so a VIEW / stick / window keyed to the press met the flight not yet flying. The reload (38.5 s press to press) is the weapon's own sim time.
+    "anchors": {"launched 1": {"on": "shot", "by": "Malyutka", "n": 1}, "launched 2": {"on": "shot", "by": "Malyutka", "n": 2}},
     "do": [
         {"name": "loaded", "at": 0.1, "set": {"who": "Malyutka", "component": "WeaponState", "patch": {"Ammo": 2, "MaxAmmo": 2, "MagazineRounds": 1}}},
         {"name": "possessed", "at": 0.5, "possess": {"who": "Observer", "station": 1}},
@@ -994,20 +1001,20 @@ write("dv-steer-manual", scenario(
         press("power", 1.5, "POWER"),
         press("armed", 2.0, "ARM"),
         press("fire 1", 2.5, "FIRE"),
-        press("fire 2", 41.0, "FIRE"),
-        {"name": "steer right", "at": 41.5, "control": {"station": 1, "axis": {"0": 0.5, "1": 0.0}, "for": 1.0}},
+        press("fire 2", "launched 1+38.4", "FIRE"),
+        {"name": "steer right", "at": "launched 2+0.4", "control": {"station": 1, "axis": {"0": 0.5, "1": 0.0}, "for": 1.0}},
     ],
     "expect": [
         {"name": "the 9S415 box has no self-test (never TEST)", "never": {"on": "field", "who": BOX_NAME, "memory": FC, "field": "Phase", "op": "==", "value": "Test"}, "after": "viewed"},
         mem("POWER goes straight to STANDBY", BOX_NAME, FC, "Phase", "==", "Standby", after="power+0.1", before="armed"),
         mem("ARM arms the box", BOX_NAME, FC, "Phase", "==", "Armed", after="armed+0.1", before="fire 1"),
-        {"name": "Shot 1 flies in Stick mode", "on": "field", "who": "Malyutka", "path": "GuidedFlight.State", "op": "==", "value": "Stick", "after": "fire 1+0.2", "before": "fire 1+2.0"},
+        {"name": "Shot 1 flies in Stick mode", "on": "field", "who": "Malyutka", "path": "GuidedFlight.State", "op": "==", "value": "Stick", "after": "launched 1", "before": "fire 2"},
         {"name": "the unsteered Shot 1 hits the boresight decoy", "on": "field", "who": "Boresight decoy", "path": "Health.Current", "op": "<", "value": 350, "after": "fire 1", "before": "fire 2"},
         {"name": "the unsteered Shot 1 never hurts the off-axis tank", "never": {"on": "field", "who": "Tank", "path": "Health.Current", "op": "<", "value": 2500}, "before": "fire 2"},
-        {"name": "the HUD draws the STICK gauge in flight (panel 11)", "on": "hud", "source": "station:1", "text": ["==", "STICK"], "after": "steer right+0.2", "before": "steer right+0.8"},
-        {"name": "the HUD shows the stick numbers", "on": "hud", "source": "station:1", "text": ["==", "turn  X +0.50 - Y +0.00"], "after": "steer right+0.2", "before": "steer right+0.8"},
+        {"name": "the HUD draws the STICK gauge in flight (panel 11)", "on": "hud", "source": "station:1", "text": ["==", "STICK"], "after": "steer right+0.2", "before": "the stick-steered Shot 2 hits the off-axis tank"},
+        {"name": "the HUD shows the stick numbers", "on": "hud", "source": "station:1", "text": ["==", "turn  X +0.50 - Y +0.00"], "after": "steer right+0.2", "before": "the stick-steered Shot 2 hits the off-axis tank"},
         {"name": "the stick-steered Shot 2 hits the off-axis tank", "on": "field", "who": "Tank", "path": "Health.Current", "op": "<", "value": 2500, "after": "fire 2"},
-        mem("emptied after Shot 2: back to STANDBY", BOX_NAME, FC, "Phase", "==", "Standby", after="fire 2+4.5"),
+        mem("emptied after Shot 2: back to STANDBY", BOX_NAME, FC, "Phase", "==", "Standby", after="launched 2+4.5"),
     ],
 }, "SD-S4b")
 
@@ -1062,7 +1069,10 @@ write("dv-steer-view-toggle", scenario(
     "crossing tank; (3) VIEW back returns DeviceView to Eyes before flight 1 ends; (4) when flight 2 ends while viewing the missile, the view automatically returns to the shooter (ViewFromRound == 0, Eyes) and the emptied "
     "sight shows STANDBY with NO MISSILE (D-112). Station 3-D camera suggestion Follow -> Operator is pinned in PossessionStationTests. Fail: VIEW stuck, pause toggle ignored, missed target, or NO MISSILE missing.",
     view_toggle_world(33)), {
-    "runFor": 52, "golden": {"every": 13},
+    "runFor": 56, "golden": {"every": 13},
+    # ⭐ CE-3544 (drone §13.5a) — the presses IN a flight are timed from the LAUNCH (the shot row), never from the FIRE press: under load the round leaves the muscle 0.5-1.1 s after the press,
+    #   and a VIEW pressed before it flies is refused. The second round's reload (38.5 s press to press) is the weapon's own sim time.
+    "anchors": {"launched 1": {"on": "shot", "by": "TOW", "n": 1}, "launched 2": {"on": "shot", "by": "TOW", "n": 2}},
     "do": [
         {"name": "loaded 2", "at": 0.1, "set": {"who": "TOW", "component": "WeaponState", "patch": {"Ammo": 2, "MaxAmmo": 2, "MagazineRounds": 1}}},
         {"name": "possessed", "at": 0.5, "possess": {"who": "Gunner", "station": 1}},
@@ -1072,30 +1082,30 @@ write("dv-steer-view-toggle", scenario(
         press("armed", 6.0, "ARM"),
         press("view early", 6.5, "VIEW"),
         press("fire 1", 8.0, "FIRE"),
-        press("view on 1", 8.5, "VIEW"),
-        {"name": "pause in flight", "at": 9.1, "pause": {"frames": 30}},
+        press("view on 1", "launched 1+0.5", "VIEW"),
+        {"name": "pause in flight", "at": "launched 1+1.1", "pause": {"frames": 30}},
         {"name": "view off in pause", "atPausedFrame": 10, "control": {"station": 1, "press": "VIEW"}},
         {"name": "view on in pause", "atPausedFrame": 20, "control": {"station": 1, "press": "VIEW"}},
-        press("view back 1", 9.6, "VIEW"),
-        {"name": "aim second", "at": 45.0, "control": {"aim": "Second target"}},
-        press("fire 2", 46.5, "FIRE"),
-        press("view on 2", 47.0, "VIEW"),
+        press("view back 1", "launched 1+1.6", "VIEW"),
+        {"name": "aim second", "at": "launched 1+37.0", "control": {"aim": "Second target"}},
+        press("fire 2", "launched 1+38.5", "FIRE"),
+        press("view on 2", "launched 2+0.5", "VIEW"),
     ],
     "expect": [
         mem("VIEW before launch is refused", "Launcher sight unit", FC, "ViewFromRound", "==", 0, after="view early+0.1", before="fire 1"),
-        {"name": "VIEW in flight switches DeviceView to Chase", "on": "field", "who": "Launcher sight unit", "path": "DeviceView.Mode", "op": "==", "value": "Chase", "after": "view on 1+0.1", "before": "pause in flight"},
-        {"name": "the missile view HUD shows AIM (panel 10)", "on": "hud", "source": "station:1", "text": ["==", "AIM"], "after": "view on 1+0.1", "before": "pause in flight"},
+        {"name": "VIEW in flight switches DeviceView to Chase", "on": "field", "who": "Launcher sight unit", "path": "DeviceView.Mode", "op": "==", "value": "Chase", "after": "view on 1+0.1", "before": "view back 1"},
+        {"name": "the missile view HUD shows AIM (panel 10)", "on": "hud", "source": "station:1", "text": ["==", "AIM"], "after": "view on 1+0.1", "before": "view back 1"},
         {"name": "VIEW toggles back to shooter inside pause (D-91)", "atPausedFrame": 15, "on": "field", "who": "Launcher sight unit", "memory": FC, "field": "ViewFromRound", "op": "==", "value": 0},
         {"name": "VIEW toggles back to missile inside pause (D-91)", "atPausedFrame": 25, "on": "field", "who": "Launcher sight unit", "path": "DeviceView.Mode", "op": "==", "value": "Chase"},
-        {"name": "VIEW on live frame returns to shooter before impact", "on": "field", "who": "Launcher sight unit", "path": "DeviceView.Mode", "op": "==", "value": "Eyes", "after": "view back 1+0.1", "before": "fire 1+2.2"},
+        {"name": "VIEW on live frame returns to shooter before impact", "on": "field", "who": "Launcher sight unit", "path": "DeviceView.Mode", "op": "==", "value": "Eyes", "after": "view back 1+0.1", "before": "launched 1+2.2"},
         {"name": "steering while in missile view hits the crossing tank (D-90)", "on": "field", "who": "Tank", "path": "Health.Current", "op": "<", "value": 2500, "after": "fire 1", "before": "fire 2"},
-        mem("a round remains after flight 1: returns to ARMED", "Launcher sight unit", FC, "Phase", "==", "Armed", after="fire 1+3.2", before="fire 2"),
-        {"name": "flight 2 enters Chase view", "on": "field", "who": "Launcher sight unit", "path": "DeviceView.Mode", "op": "==", "value": "Chase", "after": "view on 2+0.1", "before": "fire 2+1.8"},
+        mem("a round remains after flight 1: returns to ARMED", "Launcher sight unit", FC, "Phase", "==", "Armed", after="launched 1+3.2", before="fire 2"),
+        {"name": "flight 2 enters Chase view", "on": "field", "who": "Launcher sight unit", "path": "DeviceView.Mode", "op": "==", "value": "Chase", "after": "view on 2+0.1", "before": "launched 2+1.8"},
         {"name": "flight 2 hits the second target", "on": "field", "who": "Second target", "path": "Health.Current", "op": "<", "value": 350, "after": "fire 2"},
-        mem("flight 2 ending resets ViewFromRound to 0 automatically", "Launcher sight unit", FC, "ViewFromRound", "==", 0, after="fire 2+3.5"),
-        {"name": "DeviceView returns to shooter automatically when flight 2 ends", "on": "field", "who": "Launcher sight unit", "path": "DeviceView.Mode", "op": "==", "value": "Eyes", "after": "fire 2+3.5"},
-        mem("emptied after two rounds: STANDBY", "Launcher sight unit", FC, "Phase", "==", "Standby", after="fire 2+3.5"),
-        {"name": "the sight HUD shows NO MISSILE after the second flight ends (D-112)", "on": "hud", "source": "station:1", "text": ["==", "NO MISSILE"], "after": "fire 2+3.5"},
+        mem("flight 2 ending resets ViewFromRound to 0 automatically", "Launcher sight unit", FC, "ViewFromRound", "==", 0, after="launched 2+3.5"),
+        {"name": "DeviceView returns to shooter automatically when flight 2 ends", "on": "field", "who": "Launcher sight unit", "path": "DeviceView.Mode", "op": "==", "value": "Eyes", "after": "launched 2+3.5"},
+        mem("emptied after two rounds: STANDBY", "Launcher sight unit", FC, "Phase", "==", "Standby", after="launched 2+3.5"),
+        {"name": "the sight HUD shows NO MISSILE after the second flight ends (D-112)", "on": "hud", "source": "station:1", "text": ["==", "NO MISSILE"], "after": "launched 2+3.5"},
     ],
 }, "SD-S4b")
 
@@ -1171,16 +1181,29 @@ def rws_ready_rows():
     ]
 
 
+# ⭐ CE-3544 (drone §13.5a) — FIRE waits on the STATE it needs: the muscle's own readback that the gun is on the lay and has ranged the line (OnTarget, the barrel's
+#   AimAz within 2 degrees of the 20-degree lay, MeasuredRange). On a split under load that readback reached the brain 0.5-1 s after the stick ended, past the old fixed FIRE.
+RWS_ON_LAY = {"on": "field", "who": RWS, "memory": RWSC, "field": "OnTarget", "op": "==", "value": 1,
+              "also": [{"path": "LayAz", "op": ">=", "value": 0.33}, {"path": "AimAz", "op": ">=", "value": 0.314}, {"path": "MeasuredRange", "op": ">=", "value": 45}]}
+# ⭐ CE-3544 (measured on the loaded split, 2026-12-05) — the SECOND stick row waits on the FIRST one's release. ScriptedStation keeps ONE `_axesUntil`: a stick row that lands while an earlier
+#   timed hold is still running REPLACES its end and keeps its other axes — the 0.4 s nose-down nudge (-0.1 pitch, a 1.2 degree drop) then lasted through the whole 1.333 s yaw hold and laid the
+#   line 5 degrees DOWN into the ground (WeaponPosture.Point z -89 at 1 000 m), so the muscle ranged the ground, never the truck, and the fire rows failed. Unloaded a frame is 17 ms and the 0.1 s gap
+#   between the nudge's end (+0.4) and the yaw row (+0.5) holds; a loaded brain's frame is 100-130 ms and it does not. The state: the console's own Stick1 (seen off the centre, then back).
+RWS_NUDGE_ANCHORS = {"nudging": {"on": "field", "who": RWS, "memory": RWSC, "field": "Stick1", "op": "!=", "value": 0}}
+RWS_NUDGE_RELEASED = mem("the nose-down nudge is released", RWS, RWSC, "Stick1", "==", 0, after="nudging")
+RWS_ON_LAY_ANCHORS = {"on lay": RWS_ON_LAY, **RWS_NUDGE_ANCHORS}
+
 # ── dv-rws-mg: slew (the stick), ARM, hold FIRE on AUTO ───────────────────────────────────────────────────────────────────────────
 # the truck stands 60 m away 20 degrees to the LEFT of the gun (x 56.4, y 20.5): a stick deflection of 0.5 for 1.333 s turns the lay 20 degrees (rate 30 deg/s), 0.1 down for 0.4 s drops
 # the line 1.2 degrees from the ring's 2.3 m to the truck's body
 RWS_MG_DO = rws_start() + [
     press("mode burst", 4.6, "MODE"), press("mode auto", 4.9, "MODE"),
     stick("nose down", 6.0, pitch=-0.1, seconds=0.4),
-    stick("yaw", 6.5, yaw=-0.5, seconds=1.333),
-    hold("hold fire", 9.0, "FIRE", 2.0),
+    stick("yaw", "the nose-down nudge is released+0.1", yaw=-0.5, seconds=1.333),
+    hold("hold fire", "on lay+1.0", "FIRE", 2.0),
 ]
 RWS_MG_EXPECT = rws_ready_rows() + [
+    RWS_NUDGE_RELEASED,
     mem("MODE twice: AUTO", RWS, RWSC, "FireMode", "==", 2, after="mode auto+0.2"),
     {"name": "never a round before ARMED (FIRE early, FIRE while TEST)", "never": {"on": "shot", "by": GUN}, "before": "hold fire"},
     mem("the lay is 20 degrees left of the gun (the stick's rate x time)", RWS, RWSC, "LayAz", ">=", 0.33, after="yaw+1.6", before="hold fire", also=[{"path": "LayAz", "op": "<=", "value": 0.37}]),
@@ -1207,7 +1230,7 @@ write("dv-rws-mg", scenario(
     "the MUSCLE lays the gun on the sight line within 2 degrees (the line ranged by its own trace: the truck at ~60 m) and reports it on target; (4) AUTO fires while FIRE is held - more than 10 "
     "rounds - the weapon's controller made a sight-LINE order of the console's FireControl and the muscle fired it; the truck is hit; the belt comes down; FIRE let go stops it. Fail: a round before "
     "ARMED, a lay off by more than 2 degrees, no ranging, no hit, or a trigger that does not stop.",
-    rws_world(10, [("Truck", 56.4, 20.5)])), {"runFor": 13, "golden": {"every": 4}, "do": RWS_MG_DO, "expect": RWS_MG_EXPECT}, "SD-S4c")
+    rws_world(10, [("Truck", 56.4, 20.5)])), {"runFor": 16, "golden": {"every": 4}, "anchors": RWS_ON_LAY_ANCHORS, "do": RWS_MG_DO, "expect": RWS_MG_EXPECT}, "SD-S4c")
 
 # ── dv-rws-modes: SINGLE three presses, BURST two, AUTO held ──────────────────────────────────────────────────────────────────────
 RWS_MODES_DO = rws_start() + [
@@ -1245,16 +1268,17 @@ write("dv-rws-modes", scenario(
 RWS_PAUSED_DO = rws_start() + [
     press("mode burst", 4.6, "MODE"), press("mode auto", 4.9, "MODE"),
     stick("nose down", 6.0, pitch=-0.1, seconds=0.4),
-    stick("yaw", 6.5, yaw=-0.5, seconds=1.333),
-    {"name": "paused", "at": 10.0, "pause": {"frames": 90}},
+    stick("yaw", "the nose-down nudge is released+0.1", yaw=-0.5, seconds=1.333),
+    {"name": "paused", "at": "on lay+1.0", "pause": {"frames": 90}},
     {"name": "fire held in the pause", "atPausedFrame": 10, "control": {"station": 1, "hold": "FIRE"}},
     {"name": "stick swung hard in the pause", "atPausedFrame": 20, "control": {"station": 1, "axis": {"0": 1.0}}},
     {"name": "mode stepped in the pause", "atPausedFrame": 30, "control": {"station": 1, "press": "MODE"}},
     {"name": "stick centred", "atPausedFrame": 80, "control": {"station": 1, "axis": {"0": 0.0}}},
-    release("fire let go", 14.0, "FIRE"),
+    release("fire let go", "paused+4.0", "FIRE"),
 ]
 PAUSE_ROW = {"atPausedFrame": 70, "on": "field", "who": RWS, "memory": RWSC}
 RWS_PAUSED_EXPECT = rws_ready_rows() + [
+    RWS_NUDGE_RELEASED,
     mem("the gun is on the line before the pause", RWS, RWSC, "OnTarget", "==", 1, after="yaw+1.8", before="paused"),
     {**PAUSE_ROW, "name": "READY is off in the pause", "field": "Ready", "op": "==", "value": 0},
     {**PAUSE_ROW, "name": "the trigger level is off in the pause (FIRE is held)", "field": "Trigger", "op": "==", "value": 0},
@@ -1275,7 +1299,7 @@ write("dv-rws-paused", scenario(
     "(1) in the pause READY is off, the trigger level is off, the belt is untouched, the lay and the gun's aim have not moved - nothing turns, nothing fires; (2) MODE, a latching switch, "
     "DOES step in the pause (device state); (3) after the pause the unit is still ARMED and, on SINGLE, the held FIRE is a level nobody asked to launch from: no round - a press is never remembered. "
     "Fail: a round in the pause, a lay that moved, MODE refused, or a launch on resume.",
-    rws_world(12, [("Truck", 56.4, 20.5)])), {"runFor": 16, "golden": {"every": 5}, "do": RWS_PAUSED_DO, "expect": RWS_PAUSED_EXPECT}, "SD-S4c")
+    rws_world(12, [("Truck", 56.4, 20.5)])), {"runFor": 19, "golden": {"every": 5}, "anchors": RWS_ON_LAY_ANCHORS, "do": RWS_PAUSED_DO, "expect": RWS_PAUSED_EXPECT}, "SD-S4c")
 
 # ── ⭐ CE-4811 (D-151 / D-123) — dv-rws-look-lay: the RMB LOOK is the LAY — the console aimed by LOOK only (no stick), and the look held in a pause ────────
 # the truck stands 60 m away 20 degrees to the LEFT (as dv-rws-mg); the scripted station's `aim` turns the operator's look onto it (what the RMB drag does in the editor).
@@ -1333,13 +1357,17 @@ LOCK_AT = 8.75
 RWS_LOCK_DO = rws_start() + [
     press("mode burst", 4.6, "MODE"), press("mode auto", 4.9, "MODE"),
     stick("nose down", 6.0, pitch=-0.05, seconds=0.4),
-    press("track", LOCK_AT, "TRACK"),
-    hold("hold fire", LOCK_AT + 1.0, "FIRE", 2.0),
-    press("track again", LOCK_AT + 4.0, "TRACK"),
+    # ⭐ CE-3544 (drone §13.5a, the D-1 rule) — TRACK waits on the STATE it needs, never on the clock: the instant the tank is under the cross is the
+    #   muscle's own sight line naming it (SightHit); on a split under load the press landed 0.5-1 s late and the tank was past the cross. LOCK_AT stays
+    #   the measured editor time (dv-rws-unlocked uses it); the later presses keep their spacing to TRACK.
+    press("track", "sighted", "TRACK"),
+    hold("hold fire", "track+1.0", "FIRE", 2.0),
+    press("track again", "track+4.0", "TRACK"),
 ]
+RWS_LOCK_ANCHORS = {"sighted": {"on": "field", "who": RWS, "memory": RWSC, "field": "SightHit", "op": ">", "value": 0}}
 RWS_LOCK_EXPECT = rws_ready_rows() + [
     mem("nothing is locked before TRACK", RWS, RWSC, "LockState", "==", 0, after="armed+0.2", before="track"),
-    mem("the muscle's sight line named the tank under the cross", RWS, RWSC, "SightHit", ">", 0, after=LOCK_AT - 0.3, before=LOCK_AT + 0.01),
+    mem("the muscle's sight line named the tank under the cross", RWS, RWSC, "SightHit", ">", 0, after="armed+0.2", before="track"),
     mem("TRACK locks it: TRACKING", RWS, RWSC, "LockState", "==", 1, after="track+0.3", before="track again"),
     mem("the unit holds the tank's network id", RWS, RWSC, "TargetNet", ">", 0, after="track+0.3", before="track again"),
     mem("the unit knows how far the tank is (the label's range)", RWS, RWSC, "TargetRange", ">=", 100, after="track+0.3", before="track again", also=[{"path": "TargetRange", "op": "<=", "value": 260}]),
@@ -1370,7 +1398,7 @@ write("dv-rws-lock", scenario(
             "Behavior": {"Name": "MoveToLocation", "Params": {"target": [150, 400, 0]}, "Origin": "Superior"},
             "Sop": {"Name": "InertSop", "Params": {}, "Origin": "Superior"},
         },
-    }), {"runFor": LOCK_AT + 7, "golden": {"every": 4}, "do": RWS_LOCK_DO, "expect": RWS_LOCK_EXPECT}, "SD-S4d")
+    }), {"runFor": LOCK_AT + 10, "golden": {"every": 4}, "anchors": RWS_LOCK_ANCHORS, "do": RWS_LOCK_DO, "expect": RWS_LOCK_EXPECT}, "SD-S4d")
 
 # The twin: the same tank, the same burst, TRACK never pressed - the cross stays where it was laid (the line, D-181) and the tank has driven out of it before the burst: the lock is what makes the hits.
 RWS_UNLOCKED_DO = rws_start() + [
@@ -1705,12 +1733,15 @@ RETARGET_DO = [
     press("armed", 4.5, "ARM"),
     press("track A", 5.5, "TRACK"),
     press("fire", 6.2, "FIRE"),
-    press("view missile", 6.7, "VIEW"),
-    press("guide stick", 7.0, "GUIDE"),
-    stick("turn to B", 7.1, yaw=0.5, seconds=0.90),
-    press("track B", 8.3, "TRACK"),
-    press("guide seeker", 8.9, "GUIDE"),
+    # ⭐ CE-3544 (drone §13.5a) — the presses IN the flight are timed from the LAUNCH (the shot row), never from the FIRE press: under load the round leaves the muscle 0.5-1.1 s after
+    #   it, and a VIEW / GUIDE / TRACK pressed before it flies is refused. (The twin dv-nolink-fixed shares the list and the anchor.)
+    press("view missile", "launched+0.5", "VIEW"),
+    press("guide stick", "launched+0.8", "GUIDE"),
+    stick("turn to B", "launched+0.9", yaw=0.5, seconds=0.90),
+    press("track B", "launched+2.1", "TRACK"),
+    press("guide seeker", "launched+2.7", "GUIDE"),
 ]
+RETARGET_ANCHORS = {"launched": {"on": "shot", "by": "Launcher", "n": 1}}
 
 write("dv-retarget-in-flight", scenario(
     "dv-retarget-in-flight",
@@ -1720,14 +1751,14 @@ write("dv-retarget-in-flight", scenario(
     "(1) FlightState transitions Seeker -> Stick -> Seeker; (2) TRACK in missile view bumps TargetSeq to 2 and shows STICK - TARGET LOCKED on the HUD (panel 30); (3) returning "
     "GUIDE to SEEKER hands the round to Tank B: Tank B is hit and Tank A is never hurt. Fail: Tank A hit, Tank B unhurt, or FlightState never enters Stick / Seeker.",
     lock_missile_world(35, LOCK_LAUNCHER, [("Tank A", 620, 0, T72, 2500), ("Tank B", 620, -170, T72, 2500)], at=(-380, 0))), {
-    "runFor": 17, "golden": {"every": 4},
+    "runFor": 20, "golden": {"every": 4}, "anchors": RETARGET_ANCHORS,
     "do": RETARGET_DO,
     "expect": [
-        mem("launched in Seeker state on Tank A", LMU, FC, "FlightState", "==", "Seeker", after="fire+0.3", before="guide stick"),
-        mem("GUIDE -> STICK switches FlightState to Stick", LMU, FC, "FlightState", "==", "Stick", after="guide stick+0.2", before="guide seeker"),
+        mem("launched in Seeker state on Tank A", LMU, FC, "FlightState", "==", "Seeker", after="launched", before="GUIDE -> STICK switches FlightState to Stick"),
+        mem("GUIDE -> STICK switches FlightState to Stick", LMU, FC, "FlightState", "==", "Stick", after="guide stick+0.2", before="GUIDE -> SEEKER hands the missile back to Seeker on Tank B"),
         mem("TRACK in missile view locks Tank B (TargetSeq == 2)", LMU, FC, "TargetSeq", "==", 2, after="track B+0.2"),
-        {"name": "HUD shows STICK - TARGET LOCKED in missile view (panel 30)", "on": "hud", "source": "station:1", "text": ["==", "STICK - TARGET LOCKED"], "after": "track B+0.2", "before": "guide seeker"},
-        mem("GUIDE -> SEEKER hands the missile back to Seeker on Tank B", LMU, FC, "FlightState", "==", "Seeker", after="guide seeker+0.3", before=12.5),
+        {"name": "HUD shows STICK - TARGET LOCKED in missile view (panel 30)", "on": "hud", "source": "station:1", "text": ["==", "STICK - TARGET LOCKED"], "after": "track B+0.2", "before": "GUIDE -> SEEKER hands the missile back to Seeker on Tank B"},
+        mem("GUIDE -> SEEKER hands the missile back to Seeker on Tank B", LMU, FC, "FlightState", "==", "Seeker", after="guide seeker+0.3"),
         {"name": "the retargeted missile hits Tank B", "on": "field", "who": "Tank B", "path": "Health.Current", "op": "<", "value": 2500, "after": "guide seeker"},
         {"name": "Tank A is never hurt", "never": {"on": "field", "who": "Tank A", "path": "Health.Current", "op": "<", "value": 2500}},
     ],
@@ -1742,7 +1773,7 @@ write("dv-nolink-fixed", scenario(
     "(1) HasLink is 0, Guide never leaves Seeker (0), FlightState never enters Stick, and TargetSeq never moves past 1; (2) the unlinked Javelin flies as launched and hits "
     "Tank A, never Tank B. Fail: Guide or TargetSeq changes in flight, FlightState becomes Stick, or Tank B is hurt.",
     lock_missile_world(36, NOLINK_LAUNCHER, [("Tank A", 620, 0, T72, 2500), ("Tank B", 620, -170, T72, 2500)], at=(-380, 0))), {
-    "runFor": 19, "golden": {"every": 4},
+    "runFor": 22, "golden": {"every": 4}, "anchors": RETARGET_ANCHORS,
     "do": RETARGET_DO,
     "expect": [
         mem("the unit sees no post-launch link on the Javelin munition", LMU, FC, "HasLink", "==", 0, after="armed+0.2"),

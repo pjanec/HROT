@@ -4,6 +4,22 @@
   "golden": {
     "every": 3
   },
+  "anchors": {
+    "raised": {
+      "on": "field",
+      "who": "Observer",
+      "path": "WeaponPosture.HeldItem",
+      "op": "==",
+      "value": "Binoculars"
+    },
+    "is operated": {
+      "on": "field",
+      "who": "Observer",
+      "path": "PossessedBy.Mode",
+      "op": "!=",
+      "value": "None"
+    }
+  },
   "do": [
     {
       "name": "possessed",
@@ -73,7 +89,7 @@
         ]
       },
       "after": "binoculars viewed+0.25",
-      "before": "rangefinder viewed"
+      "before": "rangefinder viewed-0.01"
     },
     {
       "name": "after the re-bind the view shows the rangefinder's HUD",
@@ -97,7 +113,7 @@
         ]
       },
       "after": "rangefinder viewed+0.25",
-      "before": "eye"
+      "before": "eye-0.01"
     },
     {
       "name": "the plain eye shows no device HUD",
@@ -173,7 +189,7 @@
         "op": "!=",
         "value": "Binoculars"
       },
-      "after": "binoculars viewed+0.5",
+      "after": "raised",
       "before": "eye"
     },
     {
@@ -185,14 +201,5 @@
       "value": "Binoculars",
       "after": "eye"
     }
-  ],
-  "anchors": {
-    "is operated": {
-      "on": "field",
-      "who": "Observer",
-      "path": "PossessedBy.Mode",
-      "op": "!=",
-      "value": "None"
-    }
-  }
+  ]
 }
