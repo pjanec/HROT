@@ -168,6 +168,8 @@ public class StoreRails
             Assert.Equal(J(Samples.ScenarioAttempt("a1", tr.Key, started: started)), J(t.Store.Attempts(tr.Key).Value!.Single(a => a.Id == "a1")));
             Assert.Equal(J(Samples.EpisodeAttempt("a2", tr.Key)), J(t.Store.Attempts(tr.Key).Value!.Single(a => a.Id == "a2")));
             Assert.IsType<EpisodeRunStamp>(t.Store.Attempts(tr.Key).Value!.Single(a => a.Id == "a2").Run);
+            Assert.Equal("gamepad", t.Store.Attempts(tr.Key).Value!.Single(a => a.Id == "a2").Input);   // ⭐ CE-2514 (DT4-5) — the input kind round-trips the store
+            Assert.Equal("", t.Store.Attempts(tr.Key).Value!.Single(a => a.Id == "a1").Input);          // ... and an attempt that never had one reads ""
             Assert.Equal(J(Samples.Event("e1", tr.Key, started)), J(t.Store.Events(tr.Key).Value![0]));
             Assert.Equal(J(Samples.Trainee() with { Version = 1 }), J(t.Store.Trainee(tr.Key).Value!));
             Assert.Equal(J(Samples.Instructor() with { Version = 1 }), J(t.Store.Instructor("novak.p").Value!));

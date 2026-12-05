@@ -1378,6 +1378,22 @@ public sealed class TheTrainingFlowTests
         finally { editor.Shutdown(); }
     }
 
+    /// <summary>⭐ CE-2514 (DT4-5): the editor's CONSTRUCTED flow environment carries the station-input fact AND its run-start reset (the silent-default rule: the editor HAS the possession station, so it must pass it).</summary>
+    [Fact(Timeout = 300_000)]
+    public void DT4_TheEditorPassesTheStationInputKind_ToItsFlowEnvironment()
+    {
+        var editor = NewEditor();
+        try
+        {
+            Assert.True(editor.TrainingCore.PassesInputKind);
+            editor.TrainingSeats.Bind(1, Station);
+            var env = editor.TrainingSeats.FlowOf(1).EnvForTest;
+            Assert.NotNull(env.InputKind);
+            Assert.NotNull(env.ResetInput);
+        }
+        finally { editor.Shutdown(); }
+    }
+
     /// <summary>⭐ SE-2: a host with no master refuses an episode step WITH the reason (never a silent wait).</summary>
     [Fact(Timeout = 300_000)]
     public void SelfEpisode_NoMaster_IsRefusedWithTheReason()

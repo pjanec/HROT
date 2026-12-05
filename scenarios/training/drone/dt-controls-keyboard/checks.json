@@ -1,0 +1,265 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Drone_Operator_Training.md §9.2c — runs LIVE (a check-in and an episode need an OperatingLive cluster); a live run records no golden.",
+  "runFor": 70,
+  "live": true,
+  "sampleEvery": 0.05,
+  "later": [
+    "Drone",
+    "Link his station",
+    "Route adherence",
+    "Landing accuracy"
+  ],
+  "do": [
+    {
+      "name": "stop",
+      "at": "land+10",
+      "episode": {
+        "stop": {
+          "name": "c1"
+        }
+      }
+    },
+    {
+      "name": "history 1",
+      "at": 0.2,
+      "training": {
+        "history": {
+          "trainee": "dev-trainee-1",
+          "plan": {
+            "id": "dt-courses-run-1",
+            "from": "dt-courses"
+          }
+        }
+      }
+    },
+    {
+      "name": "bound",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            "DS-V01"
+          ]
+        }
+      }
+    },
+    {
+      "name": "course",
+      "at": 5,
+      "episode": {
+        "start": {
+          "name": "c1",
+          "course": "training/drone/basic-route-course",
+          "at": "@Lane1"
+        }
+      }
+    },
+    {
+      "name": "viewed",
+      "at": "is linked to his drone+0.5",
+      "view": {
+        "station": 1,
+        "source": "trainee:ci/device:1"
+      }
+    },
+    {
+      "name": "powered",
+      "at": "viewed+0.5",
+      "control": {
+        "station": 1,
+        "press": "POWER"
+      }
+    },
+    {
+      "name": "armed",
+      "at": "is linked+0.25",
+      "control": {
+        "station": 1,
+        "press": "ARM"
+      }
+    },
+    {
+      "name": "takeoff",
+      "at": "is armed+0.25",
+      "control": {
+        "station": 1,
+        "press": "TAKEOFF"
+      }
+    },
+    {
+      "name": "north",
+      "at": "is hovering+1",
+      "control": {
+        "station": 1,
+        "axis": {
+          "3": 0.5
+        },
+        "for": 14
+      }
+    },
+    {
+      "name": "east",
+      "at": "north+15",
+      "control": {
+        "station": 1,
+        "axis": {
+          "2": 0.5
+        },
+        "for": 10
+      }
+    },
+    {
+      "name": "land",
+      "at": "east+11",
+      "control": {
+        "station": 1,
+        "press": "LAND"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the check-in is open (diagnostic)",
+      "on": "training",
+      "path": "checkIn(ci).state",
+      "op": "!=",
+      "value": "Refused",
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "he is on the site (the episode path)",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "onSite",
+      "after": "ci"
+    },
+    {
+      "name": "his station is made with him from DS-V01",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "ReplicaOf.ReplicaId",
+      "op": "==",
+      "value": "DS-V01",
+      "after": "ci"
+    },
+    {
+      "name": "DEV-001 is accepted",
+      "on": "training",
+      "path": "refusal(ci).code",
+      "op": "==",
+      "value": null,
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "the course inserts his kit: the link is up within 6 s (the link rule's ControlEntity saw it; measured 0.9 s editor, 3 s on a split)",
+      "on": "field",
+      "who": "*Link his station",
+      "path": "ObjectiveStatus.State",
+      "op": "==",
+      "value": "Achieved",
+      "after": "course",
+      "before": "course+6"
+    },
+    {
+      "name": "his station names a drone",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "ControlledEntities.Entity0",
+      "op": "!=",
+      "value": 0,
+      "after": "course"
+    },
+    {
+      "name": "the link rule never failed",
+      "never": {
+        "on": "field",
+        "who": "*Link his station",
+        "path": "ObjectiveStatus.State",
+        "op": "==",
+        "value": "Failed"
+      }
+    },
+    {
+      "name": "it lands",
+      "on": "field",
+      "who": "Drone",
+      "path": "FlightState.Airborne",
+      "op": "==",
+      "value": 0,
+      "after": "land+3"
+    },
+    {
+      "name": "the course made D-1's attempt (the plan step that names it)",
+      "on": "training",
+      "path": "lastAttempt.step",
+      "op": "==",
+      "value": "D-1",
+      "atEnd": true
+    },
+    {
+      "name": "the scripted station flies with KEYS (its axes are driven as keys): the attempt records Input keyboard",
+      "on": "training",
+      "path": "lastAttempt.input",
+      "op": "==",
+      "value": "keyboard",
+      "atEnd": true
+    }
+  ],
+  "anchors": {
+    "is linked to his drone": {
+      "on": "field",
+      "who": "*Link his station",
+      "path": "ObjectiveStatus.State",
+      "op": "==",
+      "value": "Achieved"
+    },
+    "is operated": {
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "PossessedBy.Mode",
+      "op": "==",
+      "value": "Operated"
+    },
+    "is linked": {
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "memory": "DroneStationState",
+      "field": "Mode",
+      "op": "==",
+      "value": "Linked"
+    },
+    "is armed": {
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "memory": "DroneStationState",
+      "field": "Mode",
+      "op": "==",
+      "value": "Armed"
+    },
+    "is hovering": {
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "memory": "DroneStationState",
+      "field": "Mode",
+      "op": "==",
+      "value": "Hover"
+    }
+  }
+}

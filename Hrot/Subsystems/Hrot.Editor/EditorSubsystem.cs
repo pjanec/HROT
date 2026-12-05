@@ -493,7 +493,10 @@ namespace Hrot.Editor
                 DebriefBody: () => _rulesBundle?.TraineeDebrief,
                 Staged: () => Staged, PostToSim: PostToSim,
                 CourseInstanceGone: (world, episode) => Hrot.CGF.Orchestration.Handlers.CgfEpisodeLoadHandler.FindCourseInstance(world, episode).IsNull,
-            ManageEpisode: master.ManageEpisode));   // ⭐ CE-6510 (§47 SE-1) — the master's ONE episode op
+            ManageEpisode: master.ManageEpisode,   // ⭐ CE-6510 (§47 SE-1) — the master's ONE episode op
+                // ⭐ CE-2514 (drone §9.8 DT4-5) — how the run is flown: a scripted station that drives a device reports keyboard; else the operator's own station (a pad stick that moved the device ⇒ gamepad); none ⇒ ""
+                InputKind: () => _debugApiService?.ScriptedStationAt(1) is { Controlling: true } scripted ? scripted.InputKind : _world is { } uiWorld ? Hrot.UI.Common.Map3D.ViewControl.Of(uiWorld)?.Possession?.InputKind ?? "" : "",
+                ResetInput: () => { if (_world is { } uiWorld) Hrot.UI.Common.Map3D.ViewControl.Of(uiWorld)?.Possession?.ResetInputKind(); }));
         }
         internal Hrot.Editor.DebugApi.DebugApiService? DebugApiServiceForTest => _debugApiService;
         /// <summary>⭐ U-2 — seat 1's station port as the editor wires it (the world and the debrief controllers it was given): a rail asserts the forwarding.</summary>

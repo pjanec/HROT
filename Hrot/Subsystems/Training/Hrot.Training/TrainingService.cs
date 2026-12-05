@@ -368,6 +368,7 @@ public sealed partial class TrainingService
             StartedUtc = Utc(d.StartedUtc), EndedUtc = Utc(d.EndedUtc), Sim = new SimWindow(d.SimStart, d.SimEnd),
             VerdictSource = d.VerdictSource, Outcome = d.Outcome, EndReason = d.EndReason, Indicators = d.Indicators, Summary = d.Summary, Recording = d.Recording,
             JoinedAtSimTime = d.JoinedAtSimTime,   // ⭐ CE-4744 (TDR-10)
+            Input = d.Input ?? "",                  // ⭐ CE-2514 (DT4-5) — how the run was flown
         };
         return Result<AttemptRecord>.Success(rec);
     }

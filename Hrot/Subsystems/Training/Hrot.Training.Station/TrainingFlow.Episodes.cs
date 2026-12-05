@@ -219,6 +219,7 @@ namespace Hrot.Training.Station
                                            _content ?? new ContentRef(_scenarioPath, 0, ""), RefKeyOfNet(world, siteNet), episodeId);
             // ⭐ CE-4744 (§44 Q4, TDR-10) — he joined a course that was ALREADY running: more than LateJoinSeconds after its start (the census tick and the expansion are not "late")
             if (tag.StartedAt > 0d && ep.SimStart - tag.StartedAt > LateJoinSeconds) ep.JoinedAt = ep.SimStart;
+            _env.ResetInput?.Invoke();   // ⭐ CE-2514 (DT4-5) — a run begins: how it is flown is read from here on
             _episodes.Add(ep);
             EpisodeDebrief = null;   // a new attempt starts: the last one's debrief is gone
         }
@@ -358,7 +359,7 @@ namespace Hrot.Training.Station
             double simEnd = SimClockTime(world);
             // ⭐ OS-5 — the recording is the HOST run's file and this attempt's window in it (the scenario path fills none today: the flow asks the node for the file now; EpisodeRecorderModule is NOT wired)
             RecordingRef? recording = _env.RecordingFile?.Invoke() is { Length: > 0 } file ? new EpisodeRecordingRef(file, _hostRunId.Length > 0 ? _hostRunId : _runId, ep.SimStart, simEnd) : null;
-            return new AttemptDraft(new AttemptId(ep.AttemptId), ep.Stamp, VerdictSource.MemberRoot, outcome, reason, ep.StartedUtc, endedUtc, ep.SimStart, simEnd, indicators.ToArray(), null, recording, ep.JoinedAt);
+            return new AttemptDraft(new AttemptId(ep.AttemptId), ep.Stamp, VerdictSource.MemberRoot, outcome, reason, ep.StartedUtc, endedUtc, ep.SimStart, simEnd, indicators.ToArray(), null, recording, ep.JoinedAt, Input: _env.InputKind?.Invoke() ?? "");   // ⭐ CE-2514 — how it was flown
         }
 
         // ═══════════════════════════════════════════ ⭐ CE-6510 (§47) — the SELF episode path ═══════════════════════════════════════════

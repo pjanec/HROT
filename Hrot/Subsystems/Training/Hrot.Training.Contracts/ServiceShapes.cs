@@ -38,7 +38,8 @@ public sealed record Briefing(StepRef Step, RunStamp Run, string Title, string W
 public sealed record AttemptDraft(AttemptId Id, RunStamp Run, VerdictSource VerdictSource, Outcome Outcome, string EndReason,
                                   DateTime StartedUtc, DateTime EndedUtc, double SimStart, double SimEnd,
                                   IndicatorValue[] Indicators, JsonElement? Summary, RecordingRef? Recording,
-                                  double? JoinedAtSimTime = null);   // ⭐ CE-4744 (§44 Q4, TDR-10): the sim time he joined a RUNNING course (null = from its start); the service copies it into the record
+                                  double? JoinedAtSimTime = null,   // ⭐ CE-4744 (§44 Q4, TDR-10): the sim time he joined a RUNNING course (null = from its start); the service copies it into the record
+                                  string Input = "");               // ⭐ CE-2514 (drone §9.8 DT4-5): how the run was flown — "gamepad" | "keyboard" | "" (unknown); the service copies it onto the record
 
 public sealed record AreaProgress(string Area, int Level, Dictionary<string, double> Skills, double Proficiency, Readiness Readiness,
                                   DateTime? RehearsalOpensUtc, int RetrainingOwed);

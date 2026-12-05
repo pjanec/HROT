@@ -96,6 +96,7 @@ course = {
     "$meta": {"docType": "Hrot.Scenario", "schemaVersion": 1},
     "header": {
         "subsystemType": "Hrot.Scenario", "schemaVersion": "1.0", "Kind": "macro",
+        "training": {"scope": "episode", "schemaVersion": 1, "version": 1, "area": "drone", "level": 1, "kind": "training"},   # ⭐ CE-2514: a plan step may name this course (run.episode) — the step catalogue reads its area from here
         "description": ("What: the drone BASIC-ROUTE course (CE-2520, " + DOC + "): ONE 'Members' MemberEvaluation (members: site, at: site, onDeath: fail) "
                         "over macros/training/drone/basic-route - every trainee at the SITE the course was started at gets his own kit, at the course's "
                         "anchor and heading (every attempt flies the same route). One trainee per site."),
@@ -331,5 +332,24 @@ write("dt-flight-log", host(8, "dt-flight-log",
       "(1) at least two sealed FlightSegment records for the drone, contiguous indices 0 … n - 1; (2) the first point carries the take-off bit; (3) an event point carries the link-lost bit within one frame (17 ms) of the loss, and the link-back and the touchdown are points too. "
       "Fail: one record (the 64th point never sealed), a gap in the indices, the link loss between two points.",
       (40, 40), NORTH), flight_log_checks())
+
+# ── ⭐ CE-2514 (DT-4, drone §9.8) — the attempt records HOW it was flown ─────────────────────────────────────────────────────────────────────────────
+def controls_keyboard_checks():
+    ch = flight_checks(run_for=70)
+    drop = ("route adherence is scored", "... and he kept to the route", "landing is scored", "the link rule fired once")   # the stop below destroys the kit: its measures are judged by the attempt, not at the end
+    ch["expect"] = [e for e in ch["expect"] if not e["name"].startswith(drop)]
+    ch["do"] = [{"name": "stop", "at": "land+10", "episode": {"stop": {"name": "c1"}}}] + [{"name": "history 1", "at": 0.2, "training": {"history": {"trainee": "dev-trainee-1", "plan": {"id": "dt-courses-run-1", "from": "dt-courses"}}}}] + ch["do"]
+    ch["expect"] += [
+        {"name": "the course made D-1's attempt (the plan step that names it)", "on": "training", "path": "lastAttempt.step", "op": "==", "value": "D-1", "atEnd": True},
+        {"name": "the scripted station flies with KEYS (its axes are driven as keys): the attempt records Input keyboard", "on": "training", "path": "lastAttempt.input", "op": "==", "value": "keyboard", "atEnd": True},
+    ]
+    return ch
+
+
+write("dt-controls-keyboard", host(9, "dt-controls-keyboard",
+      "The drone's controls (CE-2514, " + DOC + " §9.8 DT4-5): DEV-001 flies the course kit's drone north 200 m and east 140 m with the sticks driven as KEYS (the scripted station is the keyboard: no pad ever moves its device), then lands; 10 s later the episode is stopped (the attempt is drafted and recorded as the course ended). "
+      "The course's attempt carries the step D-1 of plan dt-courses and the input it was flown with.",
+      "(1) the course made the attempt of plan step D-1; (2) its Input is 'keyboard' (a pad-flown attempt reads 'gamepad'). Fail: Input empty (the station-input fact never reached the flow) or 'gamepad'.",
+      (40, 40), NORTH), controls_keyboard_checks())
 
 print("wrote the drone course kit, course, dt-course-kit, dt-course-kit-moved, dt-course-kit-stop, dt-osd-route, dt-osd-bars and dt-flight-log")

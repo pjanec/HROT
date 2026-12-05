@@ -74,7 +74,7 @@ namespace Hrot.Editor.Director
         public static readonly IReadOnlyList<string> Forms = new[]
         {
             "clock.utc", "checkIn(<n>).state", "refusal(<n>).code", "replica(<id>).heldBy", "replica(<id>).lost", "trainee(<key>).attempts", "trainee(<key>).lastAttempt.outcome", "trainee(<key>).step(<id>).state",
-            "flow(<n>).state", "flow(<n>).review", "flow(<n>).review.state", "flow(<n>).review.at", "flow(<n>).review.lead", "flow(<n>).debrief.state", "flow(<n>).debrief.targets", "flow(<n>).debrief.rounds", "flow(<n>).debrief.hits", "flow(<n>).debrief.points", "flow(<n>).debrief.target(<i>).points", "flow(<n>).debrief.target(<i>).holes", "flow(<n>).debrief.target(<i>).hits", "flow(<n>).debrief.target(<i>).group", "flow(<n>).debrief.target(<i>).holeError", "flow(<n>).debrief.target(<i>).zoomed", "flow(<n>).debrief.kind", "flow(<n>).debrief.openFigure", "flow(<n>).debrief.figure(<i>).name", "flow(<n>).debrief.figure(<i>).noShoot", "flow(<n>).debrief.figure(<i>).outcome", "flow(<n>).debrief.figure(<i>).rounds", "flow(<n>).debrief.figure(<i>).hits", "flow(<n>).debrief.figure(<i>).marks", "flow(<n>).debrief.figure(<i>).markError", "flow(<n>).debrief.figure(<i>).bursts", "flow(<n>).debrief.figure(<i>).trackMeanMrad", "flow(<n>).debrief.figure(<i>).windows", "flow(<n>).debrief.figure(<i>).exposureUsed", "flow(<n>).debrief.indicator(<id>).value", "flow(<n>).debrief.indicator(<id>).text", "flow(<n>).verdict", "flow(<n>).attempt", "flow(<n>).refusal.code", "lastAttempt.outcome", "lastAttempt.step", "lastAttempt.endReason",
+            "flow(<n>).state", "flow(<n>).review", "flow(<n>).review.state", "flow(<n>).review.at", "flow(<n>).review.lead", "flow(<n>).debrief.state", "flow(<n>).debrief.targets", "flow(<n>).debrief.rounds", "flow(<n>).debrief.hits", "flow(<n>).debrief.points", "flow(<n>).debrief.target(<i>).points", "flow(<n>).debrief.target(<i>).holes", "flow(<n>).debrief.target(<i>).hits", "flow(<n>).debrief.target(<i>).group", "flow(<n>).debrief.target(<i>).holeError", "flow(<n>).debrief.target(<i>).zoomed", "flow(<n>).debrief.kind", "flow(<n>).debrief.openFigure", "flow(<n>).debrief.figure(<i>).name", "flow(<n>).debrief.figure(<i>).noShoot", "flow(<n>).debrief.figure(<i>).outcome", "flow(<n>).debrief.figure(<i>).rounds", "flow(<n>).debrief.figure(<i>).hits", "flow(<n>).debrief.figure(<i>).marks", "flow(<n>).debrief.figure(<i>).markError", "flow(<n>).debrief.figure(<i>).bursts", "flow(<n>).debrief.figure(<i>).trackMeanMrad", "flow(<n>).debrief.figure(<i>).windows", "flow(<n>).debrief.figure(<i>).exposureUsed", "flow(<n>).debrief.indicator(<id>).value", "flow(<n>).debrief.indicator(<id>).text", "flow(<n>).verdict", "flow(<n>).attempt", "flow(<n>).refusal.code", "lastAttempt.outcome", "lastAttempt.step", "lastAttempt.endReason", "lastAttempt.input",
             "trainee(<key>).recommended", "trainee(<key>).step(<id>).proficiency", "trainee(<key>).level(<area>)", "flow(<n>).refusal.reason", "deploy(<n>).state", "deploy(<n>).refusal", "trainee(<key>).lastAttempt.indicator(<id>).score",
             "trainee(<key>).lastAttempt.indicator(<id>).value", "trainee(<key>).lastAttempt.indicator(<id>).state",   // ⭐ CH-1 (CE-4800, CH1-7): the indicator's measured Value (a group of 57 mm cannot be read from a ratio) and its state
             "episode(<name>).phase", "episode(<name>).root.state", "episode(<name>).root.score", "episode(<name>).entities", "rule(<title>).need", "rule(<title>).cur", "rule(<title>).state",   // ⭐ CE-4796 — a rule read by its title, from the world (RuleCue); // ⭐ CE-4767 (§18 ED-3) — read by EpisodeCue, from the world
@@ -108,6 +108,7 @@ namespace Hrot.Editor.Director
             ("lastAttemptOutcome", new Regex(@"^lastAttempt\.outcome$", RegexOptions.Compiled)),
             ("lastAttemptStep", new Regex(@"^lastAttempt\.step$", RegexOptions.Compiled)),
             ("lastAttemptEndReason", new Regex(@"^lastAttempt\.endReason$", RegexOptions.Compiled)),
+            ("lastAttemptInput", new Regex(@"^lastAttempt\.input$", RegexOptions.Compiled)),   // ⭐ CE-2514 (DT4-5) — how the last attempt was flown: gamepad | keyboard | ""
             ("recommended", new Regex(@"^trainee\((?<a>[^()]+)\)\.recommended$", RegexOptions.Compiled)),
             ("proficiency", new Regex(@"^trainee\((?<a>[^()]+)\)\.step\((?<b>[^()]+)\)\.proficiency$", RegexOptions.Compiled)),
             ("level", new Regex(@"^trainee\((?<a>[^()]+)\)\.level\((?<b>[^()]+)\)$", RegexOptions.Compiled)),
@@ -277,7 +278,7 @@ namespace Hrot.Editor.Director
                         _ => flow.LastRefusalCode.Length > 0 ? JsonValue.Create(Camel(flow.LastRefusalCode)) : null,
                     };
                 }
-                case "lastAttemptOutcome": case "lastAttemptStep": case "lastAttemptEndReason":
+                case "lastAttemptOutcome": case "lastAttemptStep": case "lastAttemptEndReason": case "lastAttemptInput":
                 {
                     var last = LastAttempt(host);
                     if (last is null) return null;
@@ -285,6 +286,7 @@ namespace Hrot.Editor.Director
                     {
                         "lastAttemptOutcome" => JsonValue.Create(Camel(last.Outcome)),
                         "lastAttemptStep" => JsonValue.Create(last.Plan.Step),
+                        "lastAttemptInput" => JsonValue.Create(last.Input),
                         _ => JsonValue.Create(last.EndReason),
                     };
                 }

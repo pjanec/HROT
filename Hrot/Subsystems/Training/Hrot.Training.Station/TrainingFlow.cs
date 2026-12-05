@@ -56,7 +56,8 @@ namespace Hrot.Training.Station
     public sealed record TrainingFlowEnv(Func<EntityRepository?> World, Func<ClusterState> State, Func<Guid> ExerciseId, Func<string?> LoadedScenario, Action<TransitionStateIntent> Send,
                                          Func<Guid, string?> LoadFailed, Func<TrainingHost?> Host, Func<ITrainingService?> Service, Func<long>? NowMs = null, Func<string?>? RecordingFile = null,
                                          Func<EntityRepository, Guid, bool>? CourseInstanceGone = null,
-                                         Action<ManageEpisodeIntent>? ManageEpisode = null);
+                                         Action<ManageEpisodeIntent>? ManageEpisode = null,
+                                         Func<string>? InputKind = null, Action? ResetInput = null);
 
     /// <summary>
     /// ⭐⭐⭐ CE-4726b (§33 FL-1…FL-6; trainee design §23.2; stations §10 / §19) — ONE station's training flow: LoggedOut/Idle → (Choosing → Briefing → Loading) | (WaitingLive) → Spawning → Running → Debriefing → Saving →
@@ -667,6 +668,7 @@ namespace Hrot.Training.Station
         private void BeginAttempt()
         {
             _attemptSeq++;
+            _env.ResetInput?.Invoke();   // ⭐ CE-2514 (DT4-5) — a run begins: how it is flown is read from here on
             var world = _env.World(); var host = _env.Host();
             // the flow's counter restarts with the editor, the service's store does not: the training clock's minute makes the id unique across editor lifetimes (a verify run's clock is frozen, its store fresh)
             _attemptId = $"att-{Station}-{(host?.Clock.UtcNow ?? DateTime.UtcNow):yyMMddHHmmss}-{_attemptSeq:0000}";
@@ -777,7 +779,7 @@ namespace Hrot.Training.Station
             var endedUtc = host?.Clock.UtcNow ?? DateTime.UtcNow;
             if (endedUtc < _startedUtc) endedUtc = _startedUtc;
             Verdict = new TrainingVerdict(outcome, score, reason, false, null);
-            return new AttemptDraft(new AttemptId(_attemptId), stamp, VerdictSource.MemberRoot, outcome, reason, _startedUtc, endedUtc, _simStart, SimClockTime(world), indicators.ToArray(), null, null);
+            return new AttemptDraft(new AttemptId(_attemptId), stamp, VerdictSource.MemberRoot, outcome, reason, _startedUtc, endedUtc, _simStart, SimClockTime(world), indicators.ToArray(), null, null, Input: _env.InputKind?.Invoke() ?? "");   // ⭐ CE-2514 — how it was flown
         }
 
         /// <summary>The macro's indicators read from the statuses under <paramref name="root"/> (the member root): each names an objective INSIDE the evaluation macro by its key; one not found is "Missing".</summary>

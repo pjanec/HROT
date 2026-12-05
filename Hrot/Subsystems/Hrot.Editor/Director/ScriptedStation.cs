@@ -52,6 +52,12 @@ namespace Hrot.Editor.Director
 
         public const int MaxDevices = 8;
 
+        /// <summary>⭐ CE-2514 (drone §9.8 DT4-5) — how this station "flies": a script drives the device's axes as a KEYBOARD would (values, never a pad stick), so a run it drives records <c>keyboard</c>.</summary>
+        public string InputKind => "keyboard";
+
+        /// <summary>⭐ CE-2514 — the script drives something now (a possessed unit or a bound device): the attempt's input is this station's.</summary>
+        public bool Controlling => _bound != 0 || _body != 0;
+
         // ⭐ CE-4777 (DESIGN_Scenario_Regression §19) — a gunner's HANDLES: ONE HandlesLookAdapter per bound device, created on the first handles row. From then on the adapter OWNS that device's look
         //   (the station sends no world look for it) and is fed the rates every run frame. ⚠ A Replica-source adapter (priority 2) holds a device's ORIENTATION against this Script source (priority 1) for
         //   DeviceInputMerge.HoldSeconds (wall) after its last write — so giving the look back (`handles: null` / `aim`) takes effect that long after the adapter goes quiet; harmless, and the merge's own rule.

@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "dt-courses",
+  "version": 1,
+  "name": "Drone operator - courses (DT-4)",
+  "recommend": {
+    "policy": "in-order",
+    "rehearsalWhen": "ready",
+    "maxSuggestions": 3,
+    "staleDays": 21
+  },
+  "guided": false,
+  "parts": [
+    {
+      "id": "p1",
+      "name": "Level 1",
+      "unlock": {
+        "always": true
+      },
+      "steps": [
+        {
+          "id": "D-1",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "training/drone/basic-route-course",
+            "host": "training/drone/dt-controls-keyboard",
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
+        }
+      ]
+    }
+  ]
+}

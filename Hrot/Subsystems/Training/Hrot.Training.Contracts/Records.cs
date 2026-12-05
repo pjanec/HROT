@@ -76,6 +76,8 @@ public sealed record AttemptRecord
     public RecordingRef? Recording { get; init; }
     /// <summary>§18 TDR-10: set when the trainee joined a running course.</summary>
     public double? JoinedAtSimTime { get; init; }
+    /// <summary>⭐ CE-2514 (drone design §9.8 DT4-5) — how the run was flown: <c>gamepad</c> when a pad stick moved the station's device during it, <c>keyboard</c> otherwise, <c>""</c> for a run with no station input (an older record, a headless host). Additive: the schema stays 2.</summary>
+    public string Input { get; init; } = "";
 }
 
 // §4.6 events/<trainee>/<yyyy>/<id>.json — APPEND-ONLY.

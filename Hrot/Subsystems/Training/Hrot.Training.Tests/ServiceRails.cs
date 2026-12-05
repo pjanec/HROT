@@ -367,12 +367,14 @@ public abstract class TrainingServiceContract
         var tok = (await svc.LogInAsync("DEV-001", "000000", "lane-3")).Value!.Token;
         var late = new AttemptId("att-lane-3-0001"); var onTime = new AttemptId("att-lane-3-0002");
         Assert.True((await svc.StartAttemptAsync(tok, ServiceEnv.N("N-1"), ServiceEnv.Run("r-late"), late)).Ok);
-        Assert.True((await svc.RecordAttemptAsync(tok, env.Draft(late.Value, runId: "r-late") with { JoinedAtSimTime = 14.25 })).Ok);
+        Assert.True((await svc.RecordAttemptAsync(tok, env.Draft(late.Value, runId: "r-late") with { JoinedAtSimTime = 14.25, Input = "gamepad" })).Ok);
         Assert.True((await svc.StartAttemptAsync(tok, ServiceEnv.N("N-1"), ServiceEnv.Run("r-on"), onTime)).Ok);
         Assert.True((await svc.RecordAttemptAsync(tok, env.Draft(onTime.Value, runId: "r-on"))).Ok);
         var stored = env.Store.Attempts("dev-trainee-1").Value!;
         Assert.Equal(14.25, stored.Single(a => a.Id == late.Value).JoinedAtSimTime);
         Assert.Null(stored.Single(a => a.Id == onTime.Value).JoinedAtSimTime);
+        Assert.Equal("gamepad", stored.Single(a => a.Id == late.Value).Input);   // ⭐ CE-2514 (DT4-5) — Build copies the draft's Input; 🔴 red-proof: not copied ⇒ "" ⇒ red
+        Assert.Equal("", stored.Single(a => a.Id == onTime.Value).Input);
     }
 
     [Fact]

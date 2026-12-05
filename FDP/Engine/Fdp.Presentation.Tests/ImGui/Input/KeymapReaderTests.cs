@@ -276,6 +276,37 @@ public sealed class KeymapReaderTests
         Assert.Equal(-1f, KeymapReader.ApplyDeadzone(-1.3f));
     }
 
+    private sealed class FixedCalibration : IPadCalibration
+    {
+        public float Calibrate(EditorKey padAxis, float raw) => padAxis == EditorKey.PadRightY ? (raw >= 0.1f ? Math.Min(1f, (raw - 0.1f) / 0.5f) : Math.Max(-1f, (raw - 0.1f) / 0.9f)) : raw;   // Min -0.8 → -1, Centre 0.1 → 0, Max 0.6 → +1
+    }
+
+    /// <summary>
+    /// ⭐ CE-2514 (DT4-4) — a pad axis is CALIBRATED (raw ends and centre → −1 / 0 / +1) BEFORE the one deadzone: a stick whose centre sits at 0.1 rests dead, its raw ends reach ±1, an uncalibrated axis reads as it was.
+    /// 🔴 Red-proof (compiles): the calibration applied AFTER the deadzone ⇒ the resting 0.1 reads as a deflection ⇒ red.
+    /// </summary>
+    [Fact]
+    public void DT4_APadAxis_IsCalibratedBeforeTheOneDeadzone()
+    {
+        var (_, r, hand) = Rig(Row(EditorKey.PadRightY, "pitch", KeyTrigger.Axis, scale: -1f), Row(EditorKey.PadLeftY, "fwd", KeyTrigger.Axis, scale: -1f));
+        r.PadCalibration = new FixedCalibration();
+        hand.Pad(EditorKey.PadRightY, 0.1f);                        // its own centre
+        Assert.Equal(0f, r.Axis(A("pitch")));
+        hand.Pad(EditorKey.PadRightY, -0.8f);                       // its raw top end = full forward
+        Assert.Equal(1f, r.Axis(A("pitch")), 5);
+        hand.Pad(EditorKey.PadRightY, 0.6f);                        // its raw bottom end = full back
+        Assert.Equal(-1f, r.Axis(A("pitch")), 5);
+        hand.Pad(EditorKey.PadRightY, 0.05f);                       // calibrated −0.055: inside the deadzone, dead
+        Assert.Equal(0f, r.Axis(A("pitch")));
+        hand.Pad(EditorKey.PadLeftY, -1f);                          // an axis the calibration does not know: as it was
+        Assert.Equal(1f, r.Axis(A("fwd")), 5);
+        r.PadCalibration = null;                                    // none = the ideal pad
+        hand.Pad(EditorKey.PadRightY, 0.1f);
+        Assert.Equal(0f, r.Axis(A("pitch")));                       // 0.1 is inside the deadzone raw too
+        hand.Pad(EditorKey.PadRightY, -0.8f);
+        Assert.Equal((0.8f - KeymapReader.PadDeadzone) / (1f - KeymapReader.PadDeadzone), r.Axis(A("pitch")), 4);
+    }
+
     /// <summary>
     /// ⭐ SD-S2a (D-102) — the pad's buttons are KEYS: a Press row fires on the frame it goes down, a Hold row while it is held; a trigger is both an axis (its value) and a button (held).
     /// 🔴 Red-proof (compiles): the pad buttons in <c>ProviderChordInput.IsPressed</c> read <c>GamepadButtonDown</c> ⇒ a held A presses every frame ⇒ red.

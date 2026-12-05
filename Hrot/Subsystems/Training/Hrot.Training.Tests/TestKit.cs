@@ -116,6 +116,7 @@ internal static class Samples
         VerdictSource = VerdictSource.EpisodeRoot, Outcome = Outcome.Go, Kind = "training", Sim = new SimWindow(1312.4, 1460.9),
         Summary = Json("""{ "groupMm": { "a": 24.5 } }"""),
         Recording = new EpisodeRecordingRef("episodes/c7e1_node1.fdp", "r-1", 1312.4, 1460.9),
+        Input = "gamepad",   // ⭐ CE-2514 (DT4-5) — how it was flown
     };
 
     public static ProgressEventRecord Event(string id, string trainee, DateTime? utc = null) => new()

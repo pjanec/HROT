@@ -436,9 +436,12 @@ namespace Hrot.Map.Definitions.Tkb
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("CAM UP", "Equals", Fdp.Toolkit.Tkb.Domain.DeviceWheelRole.Up),
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("CAM DOWN", "Minus", Fdp.Toolkit.Tkb.Domain.DeviceWheelRole.Down),
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("ATTI", "G"),   // ⭐ CE-2508 (drone §9.2 DR-0) — the flight mode switch: POS ⇄ ATTI (button 7, appended)
-                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("YAW"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("THROTTLE"),
-                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("ROLL"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("PITCH"),
+                        // ⭐ CE-2514 (drone §9.8 DT4-1 / DT4-2) — the sticks' KEYS: the SIGNS are the station's (DroneStationBehavior: Forward = pitch, Lateral = −roll ⇒ roll + is RIGHT, Yaw = −yaw ⇒ yaw + is clockwise,
+                        //   Vertical = throttle ⇒ + climbs): W / S pitch, A / D roll, Q / E yaw (Q turns left), R / F climb
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("YAW", "E", "Q"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("THROTTLE", "R", "F"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("ROLL", "D", "A"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("PITCH", "W", "S"),
                     },
+                    RcSticks = true,   // ⭐ CE-2514 (DT4-3) — an RC transmitter's sticks: the operator's Mode 1 / 2 applies at the pad
                 });   // ⭐ SD-S5e (D-179) — listed: the gallery's Devices group, drawn lying when loose (ui)
             // ⭐⭐ SD-S5c (§3.13d D-113 / D-114) — the LASER TARGET DESIGNATOR: POWER · LASE · CODE · RANGE (the mockup's chips P · L · C · R — keys the operator does
             //   not need while he looks through a device; the type's own keymap place shadows them only then), 10× (a SOFLAM-class optic), a 60 s lase / 30 s cool
