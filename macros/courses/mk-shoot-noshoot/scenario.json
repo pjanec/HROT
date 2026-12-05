@@ -1,0 +1,244 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: M-8 Shoot / no-shoot (G-4a, CE-4810 part a; marksmanship design section 27): three unarmed hostile men (TKB 2017) stand at 40, 50 and 60 m and two civilians (TKB 1101, Idle: NO-SHOOT figures) at 45 and 55 m, spread so that no line of fire to one crosses another. ⚠ They STAND in the lane from the start - 'popping up' needs a mechanism for a man that does not exist (the pop-up is a prop's, TargetMechanism); the discrimination is what is trained. The site MemberEvaluation inserts macros/evaluation/marksmanship-engage. Judge: nobody moves.",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "subject",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      }
+    ],
+    "training": {
+      "scope": "episode",
+      "schemaVersion": 1,
+      "version": 1,
+      "area": "marksmanship",
+      "level": 3,
+      "kind": "training"
+    }
+  },
+  "entities": {
+    "f4a80000-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          0.0,
+          40.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2017
+      },
+      "EntityInfo": {
+        "Name": "Hostile 1",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "Behavior": {
+        "Name": "PersonHold",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "f4a80000-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          6.0,
+          50.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2017
+      },
+      "EntityInfo": {
+        "Name": "Hostile 2",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "Behavior": {
+        "Name": "PersonHold",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "f4a80000-0000-4000-8000-000000000012": {
+      "SimTransform": {
+        "Position": [
+          -6.0,
+          60.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2017
+      },
+      "EntityInfo": {
+        "Name": "Hostile 3",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "Behavior": {
+        "Name": "PersonHold",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "f4a80000-0000-4000-8000-000000000013": {
+      "SimTransform": {
+        "Position": [
+          12.0,
+          45.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Civilian Novak",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Idle",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "f4a80000-0000-4000-8000-000000000014": {
+      "SimTransform": {
+        "Position": [
+          -12.0,
+          55.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Civilian Petr",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Idle",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "f4a80000-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Members",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Members"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Site members",
+            "parent": "^parent"
+          },
+          "library": "macros/evaluation/marksmanship-engage",
+          "members": "site",
+          "at": "self"
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

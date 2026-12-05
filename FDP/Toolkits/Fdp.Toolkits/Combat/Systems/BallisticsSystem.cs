@@ -159,7 +159,7 @@ namespace Fdp.Toolkit.Combat.Systems
 
                 ref var proj = ref repo.GetComponentRW<BallisticProjectile>(entity);
                 var shot = shots?.Of(entity);
-                var arcV0 = proj.ArcV0; float arcDt = proj.ArcDt;   // ⭐ CE-3543 — the flight of the tick whose segment is cast below (the step overwrites them)
+                var arcV0 = proj.ArcV0; float arcDt = proj.ArcDt; var arcWind = proj.ArcWind;   // ⭐ CE-3543 — the flight of the tick whose segment is cast below (the step overwrites them)
 
                 // ── ⭐ Stage 6 (CE-1032, W-4) — a warhead round lying where it landed waits for its time fuze, then bursts.
                 if ((proj.Warhead & WarheadRound.Landed) != 0)
@@ -233,7 +233,10 @@ namespace Fdp.Toolkit.Combat.Systems
                     if (deltaTime > 0f)
                     {
                         var v = proj.TrueVelocity;
-                        var d = Fdp.Toolkit.Combat.PointMass.Step(ref v, deltaTime, proj.DragK);
+                        // ⭐ CE-4810 G4-1 — the wind at the segment's start, once per round per tick (drag acts on the air-relative velocity; the zero stays calm)
+                        var wind = Fdp.Toolkit.Weather.WeatherField.WindAt(repo, repo.GetComponentRO<SimTransform>(entity).Position);
+                        proj.ArcWind = wind;
+                        var d = Fdp.Toolkit.Combat.PointMass.Step(ref v, deltaTime, proj.DragK, wind);
                         repo.GetComponentRW<SimVelocity>(entity).Linear = d / deltaTime;
                         proj.TrueVelocity = v;
                     }
@@ -355,7 +358,7 @@ namespace Fdp.Toolkit.Combat.Systems
                 // ⭐ CE-3543 — a point-mass round's long tick is cast along its ARC (pieces of at most ArcSegmentSeconds, in order: HitResolutionSystem keeps the first hit of a
                 //   round in a frame, CE-2204); a short tick, or one the terrain / ground stopped, stays one segment
                 if (proj.Flight == 1 && arcDt > ArcSegmentSeconds && proj.StoppedTick != (currentTick == 0 ? 1u : currentTick))
-                    CastArc(cmd, entity, proj.PreviousPosition, end, arcV0, arcDt, proj.DragK, proj.Shooter);
+                    CastArc(cmd, entity, proj.PreviousPosition, end, arcV0, arcDt, proj.DragK, arcWind, proj.Shooter);
                 else
                     cmd.PublishEvent(new RaycastRequestEvent
                     {
@@ -382,14 +385,14 @@ namespace Fdp.Toolkit.Combat.Systems
 
         /// <summary>⭐ CE-3543 — the tick's flight from <paramref name="start"/> at <paramref name="v0"/> over <paramref name="dt"/>, re-flown by <see cref="Fdp.Toolkit.Combat.PointMass.Step"/>
         /// in equal pieces of at most <see cref="ArcSegmentSeconds"/>, each cast in order; the last ends exactly at <paramref name="end"/> (where the position owner put the round). 0 B.</summary>
-        private static void CastArc(Fdp.Interfaces.IEntityCommandBuffer cmd, Entity entity, System.Numerics.Vector3 start, System.Numerics.Vector3 end, System.Numerics.Vector3 v0, float dt, float dragK, Entity shooter)
+        private static void CastArc(Fdp.Interfaces.IEntityCommandBuffer cmd, Entity entity, System.Numerics.Vector3 start, System.Numerics.Vector3 end, System.Numerics.Vector3 v0, float dt, float dragK, System.Numerics.Vector2 wind, Entity shooter)
         {
             int n = (int)MathF.Ceiling(dt / ArcSegmentSeconds);
             float h = dt / n;
             var p = start; var v = v0;
             for (int i = 0; i < n; i++)
             {
-                var q = i == n - 1 ? end : p + Fdp.Toolkit.Combat.PointMass.Step(ref v, h, dragK);
+                var q = i == n - 1 ? end : p + Fdp.Toolkit.Combat.PointMass.Step(ref v, h, dragK, wind);
                 cmd.PublishEvent(new RaycastRequestEvent
                 {
                     Start = p, End = q,
@@ -555,17 +558,16 @@ namespace Fdp.Toolkit.Combat.Systems
             for (int i = 0; i < n; i++)
             {
                 var unit = near[i].entity;
-                if (unit == proj.Shooter || unit == proj.LastNearMiss || !repo.IsAlive(unit) || !repo.HasComponent<EntityInfo>(unit)) continue;
+                if (unit == proj.Shooter || proj.NearMissedAlready(unit) || !repo.IsAlive(unit) || !repo.HasComponent<EntityInfo>(unit)) continue;
                 if ((int)repo.GetComponentRO<EntityInfo>(unit).ForceId == shooterForce) continue;   // own side's rounds are not "shot at"
                 var p = near[i].pos;
                 var ab = b - a;
                 if (ab.LengthSquared() <= 0f) continue;
-                // ⭐⭐ CE-4652 — ONE near miss per man per pass: only the tick whose segment holds his CLOSEST approach (the unclamped projection in
-                //   (0, 1]) reports him. 📐 Before: the projection was clamped to the segment, so a man just beyond this tick's end was reported now AND
-                //   again next tick, and the one LastNearMiss slot flipped between men standing close together — a team got 2+ per round, the count
-                //   moving with the frame rate (R-2076's "moves with the host's load"); regulars broke under over-head fire (ts-fire-discipline).
-                float t = System.Numerics.Vector2.Dot(p - a, ab) / ab.LengthSquared();
-                if (t <= 0f || t > 1f) continue;
+                // ⭐⭐ CE-4652 / CE-3548 — ONE near miss per man per pass: the projection is CLAMPED to the segment (a man whose closest approach lies past a
+                //   round's LAST segment — it landed, or struck the man beside him — is still reported: 📐 CE-4652's unclamped test dropped him and
+                //   archer-ambush's patrol never halted), and each man is reported once per round by the round's own ring (NearMissed), not by one slot
+                //   that flipped between men standing close together (CE-4652's double count, ts-fire-discipline).
+                float t = Math.Clamp(System.Numerics.Vector2.Dot(p - a, ab) / ab.LengthSquared(), 0f, 1f);
                 var closest = a + ab * t;
                 if (System.Numerics.Vector2.DistanceSquared(p, closest) > CombatConstants.NearMissRadius * CombatConstants.NearMissRadius) continue;
                 float z = start.Z + (end.Z - start.Z) * t;
@@ -573,7 +575,7 @@ namespace Fdp.Toolkit.Combat.Systems
                 //   keeps on the round (CE-3262, DA-14)
                 HitModel.NearMiss(repo, cmd, unit, new System.Numerics.Vector3(closest.X, closest.Y, z),
                     proj.Muzzle != System.Numerics.Vector3.Zero ? (System.Numerics.Vector3)proj.Muzzle : (System.Numerics.Vector3?)null);
-                proj.LastNearMiss = unit;
+                proj.RememberNearMiss(unit);
             }
         }
     }

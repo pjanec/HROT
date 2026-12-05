@@ -1,0 +1,151 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "basic-desert",
+    "description": "What: M-7m Movers as an EPISODE (G-4a, CE-4810 part a; marksmanship design section 27): the dev trainee is checked in at desk-01 with R-V01; at 8 s courses/mk-movers starts at '@Lane1': a walker (1.5 m/s) and five runners (4 m/s) cross at 100 m. The scripted trainee (the test aim follows the unit every frame) fires six rounds, 1.4 s apart: at the walker and two runners WITH the derived lead, at three runners with NONE. DERIVED (scripts/derive-wind-drift.py): the 5.56 ball (G7 0.151, 800 m/s) takes 0.1320 s to 100 m, so a man at v m/s moves v x 0.1320 s while it flies: walker 198 mm, runner 528 mm. The lead LAID adds the pipeline's own latency, MEASURED as 6 ticks (the lead sweep: runners led 450 / 550 / 750 mm miss, 850 / 950 mm hit; the aim itself lags his centre by 2 ticks - no-lead rounds read 1.0-1.5 mrad at 100 m): walker 339 mm, runner 903 mm. Judge: the three lead rounds are HITS (the error budget is one tick of his motion, 62 mm for a runner, inside the torso's 120 mm half depth, an arm's edge at 315 mm if he is seen front-on); the three no-lead rounds MISS (the bullet gets none of the lead it needs - outside his arms, 315 mm) and their start line lies behind his centre (figureX negative); hits per enemy 0.50, first-round 0.50; tracking error of a leading round = (lead laid - the aim's lag) / range (7.8 mrad for a runner, 2.9 mrad for the walker), of a no-lead round = the aim's lag / range = 1.25 mrad; verdict GO. Check: scripts/scenario-regression.sh mk-movers",
+    "training": {
+      "schemaVersion": 1,
+      "version": 1,
+      "area": "marksmanship",
+      "level": 3,
+      "kind": "training",
+      "debrief": "engagement",
+      "role": "Trainee",
+      "start": "@Start",
+      "evaluation": "@TraineeEvaluation",
+      "timeLimitSeconds": 1800
+    }
+  },
+  "entities": {
+    "f4c50000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8815
+      },
+      "EntityInfo": {
+        "Name": "Role Trainee",
+        "ForceId": "Friend"
+      },
+      "DeployRole": {
+        "Side": "Friend",
+        "PersonTkbType": 2017,
+        "Name": "Trainee",
+        "MaxCount": 4
+      }
+    },
+    "f4c50000-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Trainee evaluation",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "TraineeEvaluation"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Trainee evaluation"
+          },
+          "library": "macros/test/tr-flow-eval",
+          "members": "trainees",
+          "at": "self"
+        },
+        "Origin": "Superior"
+      }
+    },
+    "f4c50000-0000-4000-8000-000000000004": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "The end",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": {
+          "common": {
+            "title": "The end"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 900
+          },
+          "do": [
+            {
+              "act": "EndExercise",
+              "args": {
+                "reason": "time"
+              }
+            }
+          ]
+        },
+        "Origin": "Superior"
+      }
+    },
+    "f4c50000-0000-4000-8000-000000000010": {
+      "TkbIdentity": {
+        "TkbType": 8814
+      },
+      "EntityInfo": {
+        "Name": "Start",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Start"
+      },
+      "SimTransform": {
+        "Position": [
+          80.0,
+          40.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "SpawnArea": {
+        "Side": "Friend",
+        "FacingDeg": 0,
+        "Mode": "Point",
+        "Site": "@Lane1"
+      }
+    },
+    "f4c50000-0000-4000-8000-000000000011": {
+      "TkbIdentity": {
+        "TkbType": 8803
+      },
+      "EntityInfo": {
+        "Name": "Lane1",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Lane1"
+      },
+      "SimTransform": {
+        "Position": [
+          80.0,
+          40.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    }
+  }
+}

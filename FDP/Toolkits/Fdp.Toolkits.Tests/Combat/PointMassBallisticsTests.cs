@@ -117,5 +117,91 @@ namespace Fdp.Toolkit.Tests.Combat
             for (int i = 0; i < 100; i++) PointMass.Step(ref vv, 1f / 60f, k);
             Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
         }
+
+        // ═══ ⭐⭐ CE-4810 G4-1 (DESIGN_Marksmanship_Training §27) — WIND in the integrator ═══
+
+        /// <summary>The 5.56 ball flown level (no zero) in a steady crosswind <paramref name="wind"/> (m/s toward +Y) to <paramref name="range"/> m downrange (X): the time of flight and the lateral drift (m).</summary>
+        private static (float t, float drift) FlyInWind(float wind, float range, float launch = 0.0007f)
+        {
+            float k = PointMass.DragK(Bc556);
+            var v = new Vector3(V556 * MathF.Cos(launch), 0f, V556 * MathF.Sin(launch)); var p = Vector3.Zero;
+            const float h = 1f / 240f; float t = 0f;
+            for (int i = 0; i < 2400; i++)
+            {
+                var prev = p;
+                p += PointMass.Step(ref v, h, k, new Vector2(0f, wind)); t += h;
+                if (p.X >= range) { float f = (range - prev.X) / (p.X - prev.X); return (t - h * (1f - f), prev.Y + (p.Y - prev.Y) * f); }
+            }
+            throw new InvalidOperationException("never got there");
+        }
+
+        /// <summary>
+        /// ⭐ G4-1 — the crosswind drift is DIDION's lag rule: drift = w · (t − R / v0) (t = the time of flight in the wind, R the range, v0 the muzzle velocity). Derived: with |v − w| ≈ |v| (w ≪ v) the lateral velocity obeys
+        /// dvy/dt = −k·Cd·|v|·(vy − w) and the downrange one dvx/dt = −k·Cd·|v|·vx, so vy = w · (1 − vx / v0) and ∫vy dt = w · (t − R / v0) exactly — for ANY Cd(Mach). Measured for the 5.56 ball in 5 m/s at 100 / 300 / 500 m: within 1 %.
+        /// 🔴 Red-proof (compiles): the wind dropped from <c>Acceleration</c> (rel = v) ⇒ zero drift ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(100f)]
+        [InlineData(300f)]
+        [InlineData(500f)]
+        public void G41_ACrosswindsDrift_IsTheLagRule_Within1Percent(float range)
+        {
+            const float w = 5f;
+            var (t, drift) = FlyInWind(w, range);
+            float lag = w * (t - range / V556);
+            _out.WriteLine($"R={range} t={t:0.0000} s  drift={drift * 100f:0.00} cm  lag-rule={lag * 100f:0.00} cm");
+            Assert.True(drift > 0.01f, "the wind blows it downwind");
+            Assert.InRange(drift / lag, 0.99f, 1.01f);
+            var (_, calm) = FlyInWind(0f, range);
+            Assert.Equal(0f, calm, 4);   // no wind, no lateral motion
+        }
+
+        /// <summary>⭐ G4-1 — a headwind and a tailwind change the flight's TIME and drop (drag acts on the air-relative speed): 10 m/s head ⇒ slower, 10 m/s tail ⇒ faster, at 500 m, and a wind of zero is the calm flight BIT FOR BIT (the old integrator copied here).</summary>
+        [Fact]
+        public void G41_HeadAndTailWind_ChangeTheTime_AndZeroWindIsTheCalmFlightBitForBit()
+        {
+            float k = PointMass.DragK(Bc556);
+            float Time(float windX)
+            {
+                var v = new Vector3(V556, 0f, 0f); var p = Vector3.Zero; float t = 0f; const float h = 1f / 240f;
+                while (p.X < 500f) { p += PointMass.Step(ref v, h, k, new Vector2(windX, 0f)); t += h; }
+                return t;
+            }
+            float calm = Time(0f), head = Time(-10f), tail = Time(10f);   // the wind is the air's velocity: −10 east = a headwind to a round flying east
+            Assert.True(head > calm && calm > tail, $"head {head:0.0000} calm {calm:0.0000} tail {tail:0.0000}");
+            // the pre-wind integrator, verbatim: the calm path must still BE it
+            static Vector3 Old(Vector3 v, float kk)
+            {
+                var a = new Vector3(0f, 0f, -PointMass.Gravity);
+                if (kk <= 0f) return a; float s = v.Length(); if (s <= 0f) return a;
+                return a - v * (kk * PointMass.G7Cd(s / PointMass.SpeedOfSound) * s);
+            }
+            var v1 = new Vector3(V556, 12f, 3f);
+            Assert.Equal(Old(v1, k), PointMass.Acceleration(v1, k));
+            Assert.Equal(Old(v1, k), PointMass.Acceleration(v1, k, Vector2.Zero));
+            var va = v1; var vb = v1; var vOld = v1; var dOld = Vector3.Zero;
+            float hh = (1f / 60f) / 4f;
+            for (int i = 0; i < 4; i++)
+            {
+                var a1 = Old(vOld, k); var a2 = Old(vOld + a1 * (hh * 0.5f), k); var a3 = Old(vOld + a2 * (hh * 0.5f), k); var a4 = Old(vOld + a3 * hh, k);
+                var s1 = vOld; var s2 = vOld + a1 * (hh * 0.5f); var s3 = vOld + a2 * (hh * 0.5f); var s4 = vOld + a3 * hh;
+                dOld += (s1 + s2 * 2f + s3 * 2f + s4) * (hh / 6f); vOld += (a1 + a2 * 2f + a3 * 2f + a4) * (hh / 6f);
+            }
+            var dA = PointMass.Step(ref va, 1f / 60f, k); var dB = PointMass.Step(ref vb, 1f / 60f, k, Vector2.Zero);
+            Assert.Equal((dOld, vOld), (dA, va)); Assert.Equal((dA, va), (dB, vb));
+        }
+
+        /// <summary>⭐ G4-1 / HOT PATH — a step in a wind allocates nothing (two windows of 200 steps).</summary>
+        [Fact]
+        public void G41_AStepInAWind_AllocatesNothing()
+        {
+            float k = PointMass.DragK(Bc556); var v = new Vector3(V556, 0f, 0f); var w = new Vector2(3f, 5f);
+            PointMass.Step(ref v, 1f / 60f, k, w);
+            long a0 = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 200; i++) PointMass.Step(ref v, 1f / 60f, k, w);
+            long a1 = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 200; i++) PointMass.Step(ref v, 1f / 60f, k, w);
+            Assert.Equal((0L, 0L), (a1 - a0, GC.GetAllocatedBytesForCurrentThread() - a1));
+        }
     }
 }

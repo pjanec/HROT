@@ -228,6 +228,42 @@ namespace Fdp.Toolkit.Combat.Components
         /// a first shot's 59 ms stall tick crossed a face 23 m out on its chord, 2.7 mm under the arc (g·dt²/8 at most) — a phase-1 round outside a ±2.5 mm box. ArcDt 0 = a single segment.</summary>
         public Vector3 ArcV0;
         public float ArcDt;
+
+        /// <summary>⭐ CE-3548 (APPENDED) — the units this round has already near-missed (a ring of <see cref="NearMissCapacity"/>, oldest overwritten), so each is
+        /// reported ONCE per pass however the ticks fall (CE-4652's goal) while the clamped test still reports a man whose closest approach lies past a round's
+        /// LAST segment — a round that lands or strikes the man beside him has no next tick (📐 the unclamped CE-4652 test dropped him: <c>archer-ambush</c>).</summary>
+        public NearMissRing NearMissed;
+        /// <summary>The next slot of <see cref="NearMissed"/> to write.</summary>
+        public byte NearMissNext;
+
+        /// <summary>⭐ CE-4810 G4-1 (APPENDED) — the wind (m/s, X east / Y north) the round's LAST tick flew in (<see cref="Flight"/> 1): <c>CastArc</c> re-flies that tick for the raycast
+        /// one tick later and must use the SAME air, or the ray follows a different arc from the flight. Zero = calm.</summary>
+        public Vector2 ArcWind;
+
+        /// <summary>How many already-reported units a round remembers.</summary>
+        public const int NearMissCapacity = 8;
+
+        /// <summary>Whether <paramref name="unit"/> was already near-missed by this round.</summary>
+        public readonly bool NearMissedAlready(Entity unit)
+        {
+            for (int i = 0; i < NearMissCapacity; i++) if (NearMissed[i] == unit) return true;
+            return false;
+        }
+
+        /// <summary>Remembers <paramref name="unit"/> as near-missed (the oldest of the ring is overwritten).</summary>
+        public void RememberNearMiss(Entity unit)
+        {
+            NearMissed[NearMissNext % NearMissCapacity] = unit;
+            NearMissNext = (byte)((NearMissNext + 1) % NearMissCapacity);
+            LastNearMiss = unit;
+        }
+    }
+
+    /// <summary>⭐ CE-3548 — the fixed ring behind <see cref="BallisticProjectile.NearMissed"/> (unmanaged).</summary>
+    [System.Runtime.CompilerServices.InlineArray(BallisticProjectile.NearMissCapacity)]
+    public struct NearMissRing
+    {
+        private Entity _element;
     }
 
     /// <summary>⭐ Stage 6 (<c>CE-1032</c>) — the warhead bits of <see cref="BallisticProjectile.Warhead"/>.</summary>
