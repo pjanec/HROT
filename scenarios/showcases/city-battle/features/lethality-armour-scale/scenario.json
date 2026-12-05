@@ -1,0 +1,119 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "basic-desert",
+    "description": "What: CE-6016 (docs/designs/devices/DESIGN_Simulated_Devices.md §3.13h (CE-6016)) — the bulldozer-armour RPG half: on open basic-desert one RPG man (four rockets) shoots 'Dozer RPG' (TKB 112, inert, Health 1000) from 50 m. At scale 1 the THIRD rocket kills it (sibling scenario bulldozer-armour, pinned without a run by Hrot.Core.Tests BulldozerArmourTests). Here the scenario's World Environment carries LethalitySettings.ArmourScale = 100: the armour the hit model reads is 100 x its TKB's (4 000 mm on the side), a rocket's penetration is far below it (r < 0.8 ⇒ P 0) so a direct hit does NOTHING. Judge: (1) the RPG man hits the dozer 3 times; (2) it is STILL ALIVE after the third rocket and at the end (at scale 1 it is dead after the third). Fail: dead (the knob ignored). Check: scripts/scenario-regression.sh lethality-armour-scale",
+    "world": {
+      "LethalitySettings": {
+        "ArmourScale": 100
+      }
+    }
+  },
+  "entities": {
+    "b6006000-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          700,
+          300,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 112
+      },
+      "EntityInfo": {
+        "Name": "Dozer RPG",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 1000,
+        "Max": 1000
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "b6006000-0000-4000-8000-000000000020": {
+      "SimTransform": {
+        "Position": [
+          700,
+          350,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2003
+      },
+      "EntityInfo": {
+        "Name": "RPG Man",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": [
+          {
+            "Entity": "b6006000-0000-4000-8000-000000000002",
+            "PosX": 700,
+            "PosY": 300,
+            "PosZ": 0,
+            "Score": 500,
+            "Tick": 0,
+            "Modality": 1
+          }
+        ]
+      },
+      "Behavior": {
+        "Name": "CombatPosture",
+        "Params": {
+          "target": "b6006000-0000-4000-8000-000000000002",
+          "advance": {
+            "Objective": [
+              700,
+              350,
+              0
+            ],
+            "Speed": 2,
+            "ArrivalRadius": 3,
+            "CooldownSeconds": 1
+          }
+        },
+        "Origin": "Superior"
+      },
+      "Roe": {
+        "Fire": "FireAtWill",
+        "Reactions": "StayOnTask",
+        "SetBy": "Superior"
+      },
+      "Sop": {
+        "Name": "BasicInfantrySop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    }
+  }
+}

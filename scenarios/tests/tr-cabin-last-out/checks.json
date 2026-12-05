@@ -1,0 +1,111 @@
+{
+  "$doc": "tr-cabin-last-out: live; no golden.",
+  "runFor": 20,
+  "live": true,
+  "do": [
+    {
+      "name": "bound2",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 2,
+          "id": "cabin-1"
+        }
+      }
+    },
+    {
+      "name": "bound3",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 3,
+          "id": "cabin-1"
+        }
+      }
+    },
+    {
+      "name": "drv",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "cabin-1",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "position": "Driver"
+        }
+      }
+    },
+    {
+      "name": "gun",
+      "at": 2,
+      "training": {
+        "checkIn": {
+          "station": "cabin-1",
+          "trainee": {
+            "militaryId": "DEV-002"
+          },
+          "position": "Gunner"
+        }
+      }
+    },
+    {
+      "name": "outd",
+      "at": 6,
+      "training": {
+        "checkOut": "drv"
+      }
+    },
+    {
+      "name": "outg",
+      "at": 11,
+      "training": {
+        "checkOut": "gun"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "on": "field",
+      "who": "cabin:cabin-1",
+      "path": "CabinOf.Cabin",
+      "op": "==",
+      "value": "cabin-1",
+      "name": "the cabin's vehicle exists",
+      "after": "gun",
+      "before": "outd"
+    },
+    {
+      "on": "field",
+      "who": "cabin:cabin-1",
+      "path": "CabinOf.Cabin",
+      "op": "==",
+      "value": "cabin-1",
+      "name": "it stays while the gunner sits in it",
+      "after": "outd+4",
+      "before": "outg"
+    },
+    {
+      "name": "no vehicle from 4 s after the last one out",
+      "never": {
+        "on": "field",
+        "who": "cabin:cabin-1",
+        "path": "CabinOf.Cabin",
+        "op": "==",
+        "value": "cabin-1"
+      },
+      "after": "outg+4"
+    },
+    {
+      "name": "no man of the gunner's check-in from 4 s after",
+      "never": {
+        "on": "field",
+        "who": "trainee:gun",
+        "path": "TraineeOf.TraineeKey",
+        "op": "==",
+        "value": "dev-trainee-2"
+      },
+      "after": "outg+4"
+    }
+  ]
+}

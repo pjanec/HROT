@@ -24,6 +24,8 @@ namespace Fdp.Toolkit.Scenario
         public int Variant { get; init; }
         /// <summary>The authored <c>Presence</c>, null when the entity had none.</summary>
         public double? Presence { get; init; }
+        /// <summary>⭐ CE-11071 — the authored <c>PresenceWith</c> (the guid whose roll this entity shares), null when none.</summary>
+        public string? PresenceWith { get; init; }
         /// <summary>The authored <c>Positions</c> list as JSON text, null when none.</summary>
         public string? PositionsJson { get; init; }
         /// <summary>Which entry of <see cref="PositionsJson"/> the variant chose (variant 0 ⇒ 0).</summary>
@@ -32,14 +34,21 @@ namespace Fdp.Toolkit.Scenario
         public string? MacroChoicesJson { get; init; }
         /// <summary>Which entry of <see cref="MacroChoicesJson"/> the variant chose.</summary>
         public int MacroChosen { get; init; }
+        /// <summary>⭐ CE-2511 (DESIGN_Scenario_Macros §17.2) — the authored <c>Pick</c> object as JSON (written back as is).</summary>
+        public string? PickJson { get; init; }
+        /// <summary>⭐ CE-2511 — the authored ranges: <c>[{"path": [...], "a", "b", "wrote"}]</c> — the SAVE loop puts each back where its value is still the one written.</summary>
+        public string? BetweenJson { get; init; }
 
         /// <summary>The holder as the entity JSON carries it between <c>Apply</c> and the translator.</summary>
         public JsonObject ToJson()
         {
             var o = new JsonObject { [nameof(Variant)] = Variant };
             if (Presence is double p) o[nameof(Presence)] = p;
+            if (PresenceWith != null) o[nameof(PresenceWith)] = PresenceWith;
             if (PositionsJson != null) { o[nameof(PositionsJson)] = PositionsJson; o[nameof(PositionChosen)] = PositionChosen; }
             if (MacroChoicesJson != null) { o[nameof(MacroChoicesJson)] = MacroChoicesJson; o[nameof(MacroChosen)] = MacroChosen; }
+            if (PickJson != null) o[nameof(PickJson)] = PickJson;
+            if (BetweenJson != null) o[nameof(BetweenJson)] = BetweenJson;
             return o;
         }
 
@@ -48,11 +57,57 @@ namespace Fdp.Toolkit.Scenario
         {
             Variant = Int(o, nameof(Variant)),
             Presence = o[nameof(Presence)] is JsonValue pv && pv.TryGetValue<double>(out var p) ? p : null,
+            PresenceWith = Str(o, nameof(PresenceWith)),
             PositionsJson = Str(o, nameof(PositionsJson)),
             PositionChosen = Int(o, nameof(PositionChosen)),
             MacroChoicesJson = Str(o, nameof(MacroChoicesJson)),
             MacroChosen = Int(o, nameof(MacroChosen)),
+            PickJson = Str(o, nameof(PickJson)),
+            BetweenJson = Str(o, nameof(BetweenJson)),
         };
+
+        /// <summary>
+        /// ⭐ CE-2511 (§17.2) — the SAVE loop's step: each authored range goes back to its path in <paramref name="entityNode"/> as <c>{"$between": [a, b]}</c>, ⭐ only while
+        /// the saved value is still the one the variant wrote (an edit replaced the range otherwise). ⛔ Never called for the dump — the checks read real numbers there.
+        /// </summary>
+        public void RestoreBetweens(JsonObject entityNode)
+        {
+            if (BetweenJson == null || JsonNode.Parse(BetweenJson) is not JsonArray list) return;
+            foreach (var item in list)
+            {
+                if (item is not JsonObject r || r["path"] is not JsonArray path || path.Count == 0) continue;
+                JsonNode? parent = entityNode;
+                for (int i = 0; i < path.Count - 1 && parent != null; i++) parent = Step(parent, path[i]);
+                if (parent == null) continue;
+                var last = path[path.Count - 1];
+                var current = Step(parent, last);
+                if (!Num(current, out var now) || !Num(r["wrote"], out var wrote)) continue;
+                if (System.Math.Abs(now - wrote) > 1e-6) continue;   // edited: the plain value stays
+                var range = new JsonObject { [ScenarioVariants.BetweenKey] = new JsonArray(r["a"]!.DeepClone(), r["b"]!.DeepClone()) };
+                if (parent is JsonObject po && last is JsonValue lk && lk.TryGetValue<string>(out var name)) po[FindKey(po, name)] = range;
+                else if (parent is JsonArray pa && last is JsonValue li && li.TryGetValue<int>(out var idx) && idx < pa.Count) pa[idx] = range;
+            }
+
+            static JsonNode? Step(JsonNode node, JsonNode? key) => key switch
+            {
+                JsonValue k when node is JsonObject o && k.TryGetValue<string>(out var name) => o[FindKey(o, name)],
+                JsonValue k when node is JsonArray a && k.TryGetValue<int>(out var i) && i >= 0 && i < a.Count => a[i],
+                _ => null,
+            };
+
+            // ⚠ a number node may be an int or a double node: TryGetValue<double> on an int node is false — read its JSON text
+            static bool Num(JsonNode? n, out double v)
+            {
+                v = 0;
+                return n is JsonValue && double.TryParse(n.ToJsonString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v);
+            }
+
+            static string FindKey(JsonObject o, string name)
+            {
+                foreach (var (k, _) in o) if (string.Equals(k, name, System.StringComparison.OrdinalIgnoreCase)) return k;
+                return name;
+            }
+        }
 
         private static int Int(JsonObject o, string k) => o[k] is JsonValue v && v.TryGetValue<int>(out var i) ? i : 0;
         private static string? Str(JsonObject o, string k) => o[k] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
@@ -100,6 +155,8 @@ namespace Fdp.Toolkit.Scenario
             var vf = ((ISimulationView)repo).GetManagedComponentRO<VariantForms>(entity);
             var output = new Dictionary<string, object>();
             if (vf.Presence is double p) output[ScenarioVariants.PresenceKey] = JsonValue.Create(p)!;
+            if (vf.PresenceWith != null) output[ScenarioVariants.PresenceWithKey] = JsonValue.Create(vf.PresenceWith)!;   // ⭐ CE-11071
+            if (vf.PickJson != null && JsonNode.Parse(vf.PickJson) is JsonObject pick) output[ScenarioVariants.PickKey] = pick;   // ⭐ CE-2511 — as authored
             if (vf.PositionsJson != null && JsonNode.Parse(vf.PositionsJson) is JsonArray places && places.Count > 0)
             {
                 if (repo.IsComponentTypeRegistered<SimTransform>() && repo.HasComponent<SimTransform>(entity))
@@ -127,6 +184,6 @@ namespace Fdp.Toolkit.Scenario
             repo.SetManagedComponent(entity, VariantForms.FromJson(obj));
         }
 
-        public IEnumerable<string> GetOutputDomKeys() => new[] { VariantForms.ComponentName, ScenarioVariants.PresenceKey, ScenarioVariants.PositionsKey };
+        public IEnumerable<string> GetOutputDomKeys() => new[] { VariantForms.ComponentName, ScenarioVariants.PresenceKey, ScenarioVariants.PositionsKey, ScenarioVariants.PickKey };
     }
 }

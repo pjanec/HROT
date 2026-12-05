@@ -1,0 +1,66 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: the test evaluation of fc-exposure-record: one measure, ExposureUsed (FC-6).",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "subject",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      }
+    ]
+  },
+  "entities": {
+    "fc5b0000-0000-4000-8000-000000000020": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Eval course",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Course"
+      },
+      "Behavior": {
+        "Name": "WeightedMean",
+        "Params": "{\"common\": {\"title\": \"Course\", \"subject\": \"^subject\", \"parent\": \"^parent\"}}",
+        "Origin": "Superior"
+      }
+    },
+    "fc5b0000-0000-4000-8000-000000000021": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Exposure used",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "ExposureUsed"
+      },
+      "Behavior": {
+        "Name": "ExposureUsed",
+        "Params": "{\"common\": {\"title\": \"Exposure used\", \"subject\": \"^subject\", \"parent\": \"fc5b0000-0000-4000-8000-000000000020\", \"scored\": false}, \"target\": 0.5}",
+        "Origin": "Superior"
+      }
+    }
+  }
+}

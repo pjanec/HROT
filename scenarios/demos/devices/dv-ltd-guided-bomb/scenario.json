@@ -1,0 +1,169 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Simulated devices SD-S6b (DESIGN_Simulated_Devices 3.13d D-116 - D-118). An A-10C (GBU-12) (TKB 413, carrying GBU-12 Paveway II bombs on PRF code 1688) runs in at 300 m altitude on an area strike order at (600, 0, 0) where Basket Truck stands, while Designated Truck stands 150 m cross-track at (600, 150, 0). A scripted trainee possesses the Observer 450 m west of Designated Truck, powers the laser designator (code 1688) and LASES Designated Truck through the drop. Judge: (1) the designator lases Designated Truck on code 1688; (2) the A-10 drops a GBU-12 on its unguided release cue toward (600, 0, 0), the bomb's laser seeker acquires the live 1688 spot inside its 30 deg cone and steers 150 m cross-track onto Designated Truck (Designated Truck's health drops below 350); (3) Basket Truck at the unguided aim point (600, 0, 0) is never hurt. Fail: no lase, Designated Truck unhurt, or Basket Truck hit. Check: scripts/scenario-regression.sh dv-ltd-guided-bomb"
+  },
+  "entities": {
+    "d5e1001e-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          150,
+          150,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Observer",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "d5e1001e-0000-4000-8000-000000000010"
+        ],
+        "Seats": [
+          4
+        ]
+      }
+    },
+    "d5e1001e-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          150,
+          150,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 643
+      },
+      "EntityInfo": {
+        "Name": "Designator",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "d5e1001e-0000-4000-8000-000000000001",
+        "Seat": 4
+      }
+    },
+    "d5e1001e-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          -2000,
+          0,
+          300
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 413
+      },
+      "EntityInfo": {
+        "Name": "A-10",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "AirPlatformStrike",
+        "Params": {
+          "Location": [
+            600,
+            0,
+            0
+          ],
+          "DangerClose": true
+        },
+        "Origin": "Superior"
+      }
+    },
+    "d5e1001e-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          600,
+          150,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "Health": {
+        "Current": 350,
+        "Max": 350
+      },
+      "EntityInfo": {
+        "Name": "Designated Truck",
+        "ForceId": "Hostile"
+      }
+    },
+    "d5e1001e-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          600,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "Health": {
+        "Current": 350,
+        "Max": 350
+      },
+      "EntityInfo": {
+        "Name": "Basket Truck",
+        "ForceId": "Hostile"
+      }
+    }
+  }
+}

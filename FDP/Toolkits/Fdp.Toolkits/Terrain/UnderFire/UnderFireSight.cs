@@ -228,6 +228,7 @@ namespace Fdp.Toolkit.Terrain
         private int _worldEpoch;
 
         /// <summary>How many snapshots were built (a rail reads it).</summary>
+        [field: Fdp.Core.WorldDerived("diagnostic counter (rails)")]
         public int Builds { get; private set; }
 
         public void Execute(ISimulationView view, float deltaTime)

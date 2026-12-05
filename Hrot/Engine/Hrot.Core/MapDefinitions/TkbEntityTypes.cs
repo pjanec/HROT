@@ -24,6 +24,15 @@ namespace Hrot.Map.Common
         public const long Technical_Zu23 = 110;
         /// <summary>⭐ 2026-10-31 — the HMMWV (102) with NO crew: the M2 in its roof ring, the gunner and driver seats empty (a player takes them).</summary>
         public const long Truck_HMMWV_NoCrew = 111;
+        /// <summary>⭐ Simulated devices S1e-1 (DESIGN_Simulated_Devices §3.2 D-1″) — the OBSERVER HMMWV: the no-crew HMMWV plus a COMMANDER seat (6) and the device
+        /// STATION (7) it operates, which starts with a laser rangefinder (<see cref="Device_LaserRangefinder"/>). 120 measured free on every lane 2026-11-28.</summary>
+        public const long Truck_HMMWV_Observer = 120;
+        /// <summary>SD-S4c (devices sec 3.13f D-155) - the HMMWV with a REMOTE WEAPON STATION: the crewed HMMWV whose roof ring holds an uncrewed 7.62 mm MG (<see cref="WeaponSystem_RwsMg"/>) and whose
+        /// gunner's own device station (6) holds the <see cref="Device_RwsConsole"/> that commands it. 121 measured free on every lane 2026-11-28.</summary>
+        public const long Truck_HMMWV_Rws = 121;
+        /// <summary>⭐ CE-4748 / CE-4749 (training stations §21 E-65, §20 E-59) — the CABIN HMMWV: the HMMWV's seats, its roof ring empty, a DRIVER DEVICE station (6) the Driver seat (5)
+        /// operates and the LASER DESIGNATOR's station (7) the Gunner seat (3) operates; its brain drives from the driver device. 122 measured free 2026-11-29.</summary>
+        public const long Truck_HMMWV_Cabin = 122;
         /// <summary>⭐ <c>CE-6006</c> (showcase world, DESIGN_City_Battle_Showcase §6 / D-6) — the BULLDOZER: a D9-class armoured engineering dozer, tracked, no weapon. ⛔ A permanent wire value: never reuse or renumber it.</summary>
         public const long Engineer_Bulldozer = 112;
         /// <summary>⭐ <c>CE-7014</c> (City Battle §11 R-2) — the HMMWV (102) carrying a DRONE JAMMER (a 400 m bubble, <c>JammerDto</c>): an enemy drone inside
@@ -44,6 +53,13 @@ namespace Hrot.Map.Common
         /// turret flamethrower in place of the gun, the coax and the smoke dischargers kept. DIS 1.1.225.1.20 (a tank; 20 HROT-local). ⛔ A permanent wire
         /// value (117 measured free on every lane 2026-11-19).</summary>
         public const long Tank_FlameM67 = 117;
+        /// <summary>⭐ <c>CE-4693</c> (BL-S3; docs/designs/engineering/DESIGN_Bridge_Laying.md §12) — the ASSAULT BRIDGE LAYER: an M1-chassis bridge launcher (the M104 Wolverine's
+        /// figures) carrying one assault span (8825). DIS 1.1.*.9.3 (beside the dozer 9.1 and the mine clearer 9.2), class <c>"AssaultBridgeLayer"</c>.
+        /// ⛔ A permanent wire value (118 measured free on every lane 2026-11-25).</summary>
+        public const long Engineer_AssaultBridgeLayer = 118;
+        /// <summary>⭐ <c>CE-4693</c> (BL-S4) — the FLOATING-BRIDGE ENGINEER: a wheeled bridge transporter laying a floating span (8826) as long as its river.
+        /// DIS 1.1.*.7.1 (a large wheeled utility vehicle), class <c>"FloatingBridgeEngineer"</c>. ⛔ A permanent wire value (119 measured free on every lane 2026-11-25).</summary>
+        public const long Engineer_FloatingBridge = 119;
 
         // ⛔ PERMANENT WIRE VALUES. ⭐ CE-4623 AB-1 (docs/designs/animals/DESIGN_Animals.md §4a, R-4269) — the ANIMALS: 700…711 the species
         //   (TKB order = AnimalSpecies, the sound block's species index), 712 the domestic animal AREA. 700–799 measured free on every lane 2026-11-16.
@@ -95,6 +111,56 @@ namespace Hrot.Map.Common
         /// <summary>⭐ CE-3233 (B-11b, AW-12; §7.13 ST-8) — an EXPLOSIVE CHARGE: worn in a hidden station, placed, or in a car's cargo
         /// station; never fired, only set off where it stands.</summary>
         public const long WeaponSystem_ExplosiveCharge = 618;
+        /// <summary>SD-S4 (devices sec 3.13b D-98) - the TOW tripod with a SIGHT UNIT in a device station its Gunner seat operates: the trainee variant (the AI TOW stays 607, untouched).</summary>
+        public const long WeaponSystem_TowTripodSight = 619;
+        /// <summary>SD-S4c (devices sec 3.13f D-155) - the REMOTE WEAPON STATION's 7.62 mm MG: uncrewed (<c>NeedsOperator = false</c>), no sensor of its own (it never fights by itself), a pintle in a vehicle's ring;
+        /// commanded by a console (<see cref="Device_RwsConsole"/>). 620 measured free on every lane 2026-11-28.</summary>
+        public const long WeaponSystem_RwsMg = 620;
+        /// <summary>SD-S4b (devices sec 3.13b D-97, sec 3.13f D-155) - the 9M14 MALYUTKA suitcase launcher: uncrewed (<c>NeedsOperator = false</c>), commanded by a <see cref="Device_MalyutkaBox"/> through <c>ControlledEntities</c> + <c>RemoteOperated</c>.</summary>
+        public const long WeaponSystem_Malyutka = 621;
+        /// <summary>SD-S4d (devices sec 3.13g D-176 / D-179) - a tripod ATGM launcher loaded with a linked fire-and-forget missile (<c>TkbSpikeMissile</c>, <c>GuidanceLink.Wire</c>) and a <see cref="Device_LockMissileUnit"/> in its device station.</summary>
+        public const long WeaponSystem_LockLauncher = 622;
+        /// <summary>SD-S4d (devices sec 3.13g D-176) - the twin tripod ATGM launcher loaded with an unlinked fire-and-forget missile (<c>TkbJavelinMissile</c>, <c>GuidanceLink.None</c>) and a <see cref="Device_LockMissileUnit"/>.</summary>
+        public const long WeaponSystem_NoLinkLauncher = 623;
+        /// <summary>SD-S4d (devices sec 3.13g D-178 rule 3) - the AutoView variant of <see cref="WeaponSystem_LockLauncher"/> starting with <see cref="Device_LockMissileUnitAutoView"/>.</summary>
+        public const long WeaponSystem_LockLauncherAuto = 624;
+        /// <summary>⭐ CE-3510 (training §22 RW-1, R-3122) - the M4A1 a trainee's RIFLE replica stands for: a carried weapon in his HANDS (seat 1), the pick-up rifle's
+        /// pattern (616) with the M4A1's numbers; its 5.56 ball flies G7 0.151 (SD-S7 R-2). 625 measured free on every lane 2026-12-01.</summary>
+        public const long WeaponSystem_M4A1 = 625;
+        /// <summary>⭐ CE-3512 (training §22 RW-8, R-7) - the Glock 17 a trainee's PISTOL replica stands for: a carried weapon in his hands, 617's mount (9 mm, 360 m/s) with
+        /// a 17-round magazine and ONE fire mode (semi). 626 measured free on every lane 2026-12-01.</summary>
+        public const long WeaponSystem_Glock17 = 626;
+
+        // ⭐⭐ Simulated devices S1e-1 (docs/designs/devices/DESIGN_Simulated_Devices.md §3.1 R7-4) — DEVICES (640–659, measured free on every lane
+        //   2026-11-28): items a trainee operates whose logic is a behaviour on their own brain (Gen.Device). ⛔ PERMANENT WIRE VALUES.
+        /// <summary>⭐ S1e-1 — a hand-held LASER RANGEFINDER (7×, RANGE / MODE / MENU / SELECT): carried in a kit station or mounted in a device station.</summary>
+        public const long Device_LaserRangefinder = 640;
+        /// <summary>⭐ S1e-1 — BINOCULARS as a device (5× / 7× / 10×, ZOOM IN / ZOOM OUT) — the trainee's optic (D-75 replaced CE-1219's station binoculars).</summary>
+        public const long Device_Binoculars = 641;
+        /// <summary>⭐ SD-S2c (§3.13c D-110) — the drone GROUND STATION (hand-held kit device): POWER · ARM · TAKEOFF · LAND · RTH · CAM UP · CAM DOWN · ATTI (CE-2508) and four
+        /// stick axes (Mode 2); it flies the drone its <c>ControlledEntities</c> slot 0 names.</summary>
+        public const long Device_DroneStation = 642;
+        /// <summary>⭐ SD-S5c (§3.13d D-113) — a LASER TARGET DESIGNATOR (hand-held kit device, 10×): POWER · LASE · CODE · RANGE; lases a coded band-2 beam for at
+        /// most 60 s, then cools 30 s.</summary>
+        public const long Device_LaserDesignator = 643;
+        /// <summary>SD-S4 (sec 3.13b D-92 / D-172) - the launcher SIGHT UNIT (the TOW's TAS): the fire-control unit in its mounted one-weapon profile - POWER - ARM - FIRE - VIEW; the device
+        /// station of <see cref="WeaponSystem_TowTripodSight"/>.</summary>
+        public const long Device_AtgmSight = 644;
+        /// <summary>SD-S4c (sec 3.13f D-154 / D-155 / D-157) - the RWS CONSOLE: the fire-control unit in its CONTROL-UNIT profile - POWER - ARM - FIRE - VIEW - SELECT - ZOOM, the MODE and RNG switches and the stick;
+        /// the device station of <see cref="Truck_HMMWV_Rws"/>. 645 measured free on every lane 2026-11-28.</summary>
+        public const long Device_RwsConsole = 645;
+        /// <summary>SD-S4b (sec 3.13b D-97, sec 3.13f D-155) - the 9S415 MCLOS control box: POWER - ARM - FIRE - VIEW and two stick axes (YAW, PITCH), 8x sight, no self-test (<c>TestSeconds = 0</c>); commands <see cref="WeaponSystem_Malyutka"/>.</summary>
+        public const long Device_MalyutkaBox = 646;
+        /// <summary>SD-S4d (sec 3.13g D-172 - D-180, mockups 28 - 30) - the LOCK-ON MISSILE UNIT: POWER - ARM - FIRE - VIEW - SELECT - ZOOM - TRACK, the GUIDE switch (SEEKER / STICK) and two stick axes; requires a lock before launch.</summary>
+        public const long Device_LockMissileUnit = 647;
+        /// <summary>SD-S4d (sec 3.13g D-178 rule 3) - the AUTO-VIEW variant of <see cref="Device_LockMissileUnit"/> (<c>AutoView = true</c>): switches to the missile's view automatically at launch.</summary>
+        public const long Device_LockMissileUnitAutoView = 648;
+        /// <summary>⭐ CE-4748 (training stations §21 E-63) — the DRIVER DEVICE: steering, throttle, brake, clutch, the GEAR switch, ENGINE · LIGHTS · HORN; it drives the cabin
+        /// vehicle it is mounted in. 650 measured free 2026-11-29 (stations TST-17 named 650–654 as placeholders for the training devices).</summary>
+        public const long Device_DriverControls = 650;
+        /// <summary>⭐ SD-S7 R-1 (CE-4783; devices §3.13g D-185) — the RIFLE device: a trainee's personal weapon aimed and fired by his own hands (the crosshair weapon mode, or a
+        /// replica later). ⭐ 649 — free in the 640–659 device block (training E-3's "rifle 650" was stale: 650 is the driver device).</summary>
+        public const long Device_Rifle = 649;
 
         // Lifeforms
         public const long Infantry_Rifleman = 200;
@@ -170,6 +236,10 @@ namespace Hrot.Map.Common
         //   floor, ceiling, the shot cap, the stalemate). A map graphic, no body. ⛔ PERMANENT WIRE VALUE; 8840 measured free on every origin
         //   branch's TkbEntityTypes.cs and nowhere else in the tree (`git grep 8840`), 2026-11-17.
         public const long AirArena               = 8840;
+        // ⭐ CE-11034 (R-11014; docs/designs/audio/DESIGN_Ambience.md AM-2) — an AMBIENCE LAYER: an entity carrying Ambience { Kind, Intensity, Radius, Until } — positionless (no SimTransform)
+        //   = heard everywhere, with a SimTransform = heard within its Radius. Created by the scenario (an authored layer) or by the SetAmbience action. ⛔ PERMANENT WIRE VALUE;
+        //   8841 measured free on every origin branch's TkbEntityTypes.cs and nowhere else in the tree (`git grep 8841`), 2026-11-22.
+        public const long AmbienceLayer          = 8841;
         // ⭐ CE-5010 (docs/DESIGN_Terrain_Editor_UX.md §5 TE-5, R-4264) — the three clutter-only boxes become obstacle types too, so a row of barrels / jersey barriers / booths is real obstacle ENTITIES.
         //   ⛔ PERMANENT WIRE VALUES; 8820–8822 measured free (no use in any origin branch's TkbEntityTypes.cs, nor anywhere in the tree), 2026-11-16.
         public const long Obstacle_Barrel        = 8820;
@@ -179,6 +249,10 @@ namespace Hrot.Map.Common
         //   ⛔ PERMANENT WIRE VALUES; 8823–8824 measured free on every origin branch's TkbEntityTypes.cs and nowhere else in the tree, 2026-11-18.
         public const long Obstacle_BarrelWater   = 8823;
         public const long Obstacle_BarrelSand    = 8824;
+        /// <summary>⭐ <c>CE-4692</c> BL-1 — a LAID BRIDGE (a walkable-deck static obstacle, docs/designs/engineering/DESIGN_Bridge_Laying.md): the ASSAULT span a bridge-layer
+        /// vehicle launches, and the FLOATING span (pontoon bays). ⚠ Placeholder figures until Q-6 (BL-S3) fills them from open sources.</summary>
+        public const long Obstacle_AssaultBridge  = 8825;
+        public const long Obstacle_FloatingBridge = 8826;
 
         /// <summary>The starter obstacle types (O4; ⭐ CE-5010 adds the barrel, the jersey barrier and the guard booth — seven).</summary>
         public static readonly long[] Obstacles = { Obstacle_Car, Obstacle_SandbagWall, Obstacle_ConcreteBlock, Obstacle_Crate, Obstacle_Barrel, Obstacle_JerseyBarrier, Obstacle_GuardBooth, Obstacle_BarrelWater, Obstacle_BarrelSand };
@@ -240,6 +314,11 @@ namespace Hrot.Map.Common
         //   Role = Trigger) that runs the one `Trigger` behaviour — the §10.11 state machine. Never in the palette.
         public const long Trigger = 8861;
 
+        // ⭐ CE-3530 — the TRAINING block 8870–8879, a block like Traffic's and the rules' so two lanes cannot collide. 8870 measured free on every lane 2026-12-04.
+        // ⛔ PERMANENT WIRE VALUE (as above). ⭐ marksmanship §25.1 BR-9b (user-approved 2026-12-04) — a COURSE controller: positionless like the Traffic
+        //   settings, carrying CourseDefinition (authored) + CourseProgress (the Muscle's — its CourseDto puts it in the Muscle group). Never in the palette.
+        public const long Course = 8870;
+
         // ⭐ CE-1041 — Aircraft (400–499): CG-referenced bodies resting on their gear (Body.Geometry).
         //   📄 docs/DESIGN_Body_Geometry_And_Ground_Contact.md G4.
         public const long Heli_UH60  = 400;
@@ -273,6 +352,14 @@ namespace Hrot.Map.Common
         /// breath on its neck turret, a rider and a firing pillion (411 — the aircraft block, free on every lane <c>2026-11-19</c>; defined by
         /// <c>FunTkbCatalog</c>, R-4281).</summary>
         public const long Dragon = 411;
+
+        /// <summary>⭐⭐ <c>CE-3490</c> BA-9 (docs/designs/air-attack/DESIGN_Breath_Attack.md §7, user 2026-11-19: "Sure i want flame heli") — the FLAME HELICOPTER:
+        /// the AH-64 airframe with a flame projector on its chin turret (the flame tank's fuel, 60 m) in place of the M134, its Hydra-70 pod kept — it breathes on
+        /// what burns (the breath attack) and rockets what does not. DIS 1.2.225.20.0.1 (the AH-64's, specific 1). ⛔ A permanent wire value (412 measured
+        /// free on every lane 2026-11-19).</summary>
+        public const long Heli_AH64Flame = 412;
+        /// <summary>SD-S6b (devices sec 3.13d D-118) - the A-10 with a GBU-12 Paveway II laser-guided bomb rack (munition 6074) in place of the Mk-82s; DIS 1.2.225.2.0.2 (specific 2).</summary>
+        public const long Jet_AttackA10Gbu12 = 413;
 
         // Composite Units
         public const long Unit_TankPlatoon = 301;

@@ -280,7 +280,7 @@ namespace Fdp.Toolkit.Combat.Executors
         public static Fdp.Toolkit.Behavior.Diagnostics.ActionReason ShootAtPoint(EntityRepository world, Entity unit, int mountIndex,
             ref WeaponState weapon, Vector3 point, float cooldownSeconds, float dt, bool obeyRoe, bool obeyArc, long ammo = 0L,
             Entity weaponEntity = default, byte charge = 0, byte highArc = 0, double raisedAt = 0d, float fuzeSeconds = 0f, float burnSeconds = 0f,
-            byte bodyStance = 0, Entity originalShooter = default)
+            byte bodyStance = 0, Entity originalShooter = default, byte human = 0)
         {
             // ⭐ IF-1 (I6) — a controlled weapon system fires as itself (its mount 0); the unit keeps the ROE and the line-of-fire check
             var firing = weaponEntity.IsNull ? unit : weaponEntity;
@@ -314,14 +314,16 @@ namespace Fdp.Toolkit.Combat.Executors
             //   (Running, no round spent). An INDIRECT warhead (a mortar, a thrown grenade) arcs over them — exempt.
             //   ⭐ CE-3230 (H-5) — the warhead of the round that flies: the loaded one when there is one, else the mount's own
             var roundWarhead = ammo != 0 ? CombatTkb.WarheadOf(world, ammo) : CombatTkb.WarheadOf(world, CombatTkb.MountOf(world, firing, mountIndex));
-            if (roundWarhead is not { Indirect: true }
+            //   ⭐ R-11024 (user, 2026-12-02: "Player's shot should ignore friends in the line") — the AI's round only: an OPERATOR (obeyRoe false)
+            //   fires where he aims, a friend under or before his crosshair included (DESIGN_Entity_Control §13.7; AW-23 handles what follows).
+            if (obeyRoe && roundWarhead is not { Indirect: true }
                 && LineOfFire.BlockedByFriendly(world, unit, point, HitModel.Sigma(world, firing, CombatTkb.MountOf(world, firing, mountIndex), HitModel.Now(world))))   // ⭐ CE-8308 — and its spread
                 return Fdp.Toolkit.Behavior.Diagnostics.ActionReason.HoldFriendlyOnLine;
             // ⭐ AW-20 (R-2026) — the AI's direct round neither, while a NEUTRAL person is on the line or in the spread (an operator — obeyRoe
             //   false — decides himself, as for the neutral target, CE-2233)
             if (obeyRoe && CombatTkb.MountOf(world, firing, mountIndex) is var aimed && roundWarhead is not { Indirect: true }
                 && (LineOfFire.BlockedByNeutral(world, unit, point, HitModel.Sigma(world, firing, aimed, HitModel.Now(world)))
-                    || LineOfFire.NeutralInFlame(world, unit, aimed, ammo, point)))   // ⭐ CE-3486 (flame F-9) — a flame: its whole cone
+                    || LineOfFire.NeutralInFlame(world, unit, mountIndex, aimed, ammo, point)))   // ⭐ CE-3486 (flame F-9) — a flame: its whole cone
                 return Fdp.Toolkit.Behavior.Diagnostics.ActionReason.HoldNeutralOnLine;
             // ⭐ CE-2282 DA-L — the AI's round never ends inside a NoFire area of its chain (an operator — obeyRoe false — decides himself)
             if (obeyRoe && Fdp.Toolkit.Behavior.Components.EngagementAreas.IsNoFire(world, unit, point))
@@ -344,6 +346,7 @@ namespace Fdp.Toolkit.Combat.Executors
                 OriginalShooter = originalShooter,   // ⭐ CE-4155 (SR-82) — a thrown-back round's first thrower (Null = a first throw)
                 RequestId = ShotLedger.Ask(ref weapon),   // ⭐⭐ Q94 A-3 (R-3018) — asked; the muscle's answer spends it (CE-3136 P-5's magazine too)
                 BodyStance = bodyStance,   // ⭐ CE-2326 — the point is a remembered body's feet (0 = a plain point)
+                Human = human,   // ⭐ SD-S7 R-1 (D-193) — a rifle device's shot: no spread
             });
             weapon.CooldownSecondsRemaining = cooldownSeconds;
             return Fdp.Toolkit.Behavior.Diagnostics.ActionReason.Firing;

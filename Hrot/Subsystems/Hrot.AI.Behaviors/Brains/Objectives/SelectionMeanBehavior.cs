@@ -110,7 +110,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             {
                 if (e == self || !member(e)) continue;
                 ref readonly var c = ref world.GetComponentRO<ObjectiveStatus>(e);
-                if (c.Scored == 0 || c.State == ObjectiveState.Skipped) continue;
+                if (c.Scored == 0 || c.State is ObjectiveState.Skipped or ObjectiveState.NotObserved) continue;   // ⭐ CE-4744 L-1
                 double w = c.Weight > 0f ? c.Weight : 1f;
                 value += w * c.Value; target += w * c.Target; weight += w;
             }

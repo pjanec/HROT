@@ -1,0 +1,140 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "test-town",
+    "description": "What: the AIMED-SHOT GIZMO's visibility rule (U-3, marksmanship design section 5d, T-38). A scripted Observer on station 2 (an unarmed man with a rifle device and an M4A1, as mk-shot-record) fires three rounds at a 10-ring face 25 m out BEFORE the trainee starts: three AimedShot records, drawn by the TrainingAim layer (a sphere each - the positive control). The trainee flow of tr-watch-replay (bound station 1, step N-1) then starts: his man carries TraineeOf and is driven by this node's station, so AimGate clears the layer's bit from the mask his view is given while the run is live; he gives up and the debrief's Watch replay (a review) gives the bit back. Judge: three holes before, the bit set; the bit clear and no primitive of the layer while he runs; the bit set in the review. Fail: the layer shown to a live trainee, hidden in the review, a hole drawn twice or not at all. Left to the primitive rail AimedShotGizmoRail: the review's holes and traces (the step's own scenario has no face and no shooter until M-2). Check: scripts/scenario-regression.sh mk-gizmo-visibility"
+  },
+  "entities": {
+    "d5e10046-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          150.0,
+          150.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2017
+      },
+      "EntityInfo": {
+        "Name": "Observer",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "PassengerBuffer": {
+        "Count": 2,
+        "Passengers": [
+          "d5e10046-0000-4000-8000-000000000010",
+          "d5e10046-0000-4000-8000-000000000011"
+        ],
+        "Seats": [
+          4,
+          1
+        ]
+      }
+    },
+    "d5e10046-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          150.0,
+          150.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 649
+      },
+      "EntityInfo": {
+        "Name": "Rifle",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "d5e10046-0000-4000-8000-000000000001",
+        "Seat": 4
+      }
+    },
+    "d5e10046-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          150.0,
+          150.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 625
+      },
+      "EntityInfo": {
+        "Name": "M4A1",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "d5e10046-0000-4000-8000-000000000001",
+        "Seat": 1
+      }
+    },
+    "d5e10046-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          175.14999999999998,
+          150.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          1,
+          0
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 2023
+      },
+      "EntityInfo": {
+        "Name": "Face round",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      }
+    }
+  }
+}

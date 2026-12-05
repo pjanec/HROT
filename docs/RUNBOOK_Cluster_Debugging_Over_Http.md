@@ -42,12 +42,13 @@ Every node is a mode of its own; `all` and `server` only combine them.
 
 | `--mode` | hosts | notes |
 |---|---|---|
-| `orchestrator` · `simhost` · `cgf` · `traffic` · `ig` · `excon` | that one node | `ios` = `excon`; ⭐ `player` = `ig` (the user-facing name of the IG node; the internal key, node-id offset 100 and log names stay `ig`) |
-| `server` | `orchestrator,simhost,cgf,traffic` | never waits for anyone — players join it later |
-| `all` (= `demo`) | `orchestrator,simhost,ig,excon,cgf,traffic` | every fine-grained node in one process; never waits |
+| `orchestrator` · `simhost` · `cgf` · `traffic` · `player` | that one node | ⭐ `player` is the user-facing node a player brings along (node-id offset 100). ⛔ `ig`, `excon` and `ios` are NOT modes any more — the runner rejects them (`HrotRunnerConfiguration.Validate`, R-3067 / AQ109 X2) |
+| `server` | `orchestrator,cgf` — the FUSED server: ONE cgf node with the muscle role fused in (CE-4270 B7c) | never waits for anyone — players join it later. `--server-nodes` gives the OLD four worlds in one process: `orchestrator,simhost,cgf,traffic` |
+| `all` (= `demo`) | `orchestrator,simhost,player,cgf,traffic` | every fine-grained node in one process; never waits |
 | `editor` · `replaybrowser` | standalone hosts | not combinable with the above |
+| a comma list, e.g. `orchestrator,cgf` | exactly those nodes in ONE process | ⭐ the legal brain / muscle split is `--mode orchestrator,cgf` (windowed) + `--mode simhost --headless --no-wait` (a second process) |
 
-A single-node launch needs `--no-wait` (or `--wait-for simhost,ig|player,ios`); with no `-n` it asks the cluster master for its node id (`scripts/cluster-node.sh start player <port> auto`).
+A single-node launch needs `--no-wait` (or `--wait-for simhost,player`); with no `-n` it asks the cluster master for its node id (`scripts/cluster-node.sh start player <port> auto`).
 
 ### 1.0 ⭐ `HROT_HIDDEN_WINDOW=1` — no window appears *(CE-4386, `2026-11-10`)*
 
@@ -90,7 +91,7 @@ This is the shape the MCP server cannot give you.
 
 ```bash
 D=/home/user/HROT/Hrot/Runner/Hrot.ClusterRunner/bin/Debug/net8.0/Hrot.ClusterRunner.dll
-for spec in "orchestrator:8100" "cgf:8101" "simhost:8102" "ig:8103"; do
+for spec in "orchestrator:8100" "cgf:8101" "simhost:8102" "player:8103"; do
   m=${spec%%:*}; P=${spec##*:}
   HROT_DEBUG_API_PORT=$P setsid nohup xvfb-run -a --server-args="-screen 0 1280x800x24" \
       dotnet "$D" --mode "$m" --no-wait > /tmp/n-$m.log 2>&1 < /dev/null &
@@ -124,7 +125,7 @@ A healthy line names the port, the mode and the providers:
 
 ```
 [Runner] Debug API listening on 8111 — mode=all,
-  providers=[Orchestrator, SimHost, IG, ExCon, CGF, Traffic], perspectives=[ExCon, IG, Orchestrator, Scenario, SimHost, Traffic].
+  providers=[Orchestrator, SimHost, IG, CGF, Traffic], perspectives=[IG, Orchestrator, Scenario, SimHost, Traffic].
 ```
 *(Measured `2026-10-28`. `perspectives=` here is the providers' routable names; `GET /perspectives` lists only the window-claimed ones, so `POST /perspective {"name":"Traffic"}` is refused.)*
 
@@ -357,7 +358,7 @@ decodes to 65 536 bytes), no topic `ReadError`, `StopReason: Duration`, exit cod
 > and distinct sender PIDs *(cross-process proven)*. ⭐ The two things that made it work: **`--AppSettings:TopicSources`**
 > pointed at the build-output DLLs *(else empty)*, and **one instance / clean port** *(a stale `:5000` crashes the run)*.
 > ⚠ ~~In `--mode all` (single process) there is little cross-process wire traffic to see~~ — ⛔ wrong: everything a node PUBLISHES goes
-> on the domain whatever process reads it. 📌 Measured `2026-10-28`: a single-process cluster (`--mode orchestrator,simhost,ig,excon,cgf,traffic`)
+> on the domain whatever process reads it. 📌 Measured `2026-10-28`: a single-process cluster (`--mode all` = `orchestrator,simhost,player,cgf,traffic`)
 > gave a separate ddsmonitor 13 877 samples of 54 topics in 3 minutes.
 
 ---

@@ -36,6 +36,8 @@
     <!-- Orchestration DDS types and IClusterStateHandler -->
     <ProjectReference Include="..\..\Network\Hrot.Network.Orchestration\Hrot.Network.Orchestration.csproj" />
     <ProjectReference Include="..\..\Engine\Hrot.Common\Hrot.Common.csproj" />
+    <ProjectReference Include="..\Training\Hrot.Training.Station\Hrot.Training.Station.csproj" />    <!-- ⭐ CE-4815 C-1: the ONE training composition (host + gate + HTTP + server pack) -->
+    <ProjectReference Include="..\Training\Hrot.Training.Http\Hrot.Training.Http.csproj" />    <!-- ⭐ CE-4761 part 2 (§41): the deploy server's training host + gate + opt-in HTTP; brings Hrot.Training -->
     <ProjectReference Include="..\..\Engine\Hrot.Gameplay\Hrot.Gameplay.csproj" />    <!-- Player Join §9: GameplayServerPack -->
     <ProjectReference Include="..\..\Engine\Hrot.Traffic\Hrot.Traffic.csproj" />    <!-- AQ93 N6: TrafficPack.Mirroring() -->
     <!-- FdpLog<T> + FdpEventBus -->

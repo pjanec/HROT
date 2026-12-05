@@ -1,0 +1,71 @@
+{
+  "runFor": 12,
+  "live": true,
+  "sampleEvery": 0.01,
+  "do": [
+    {
+      "name": "begin",
+      "at": 1,
+      "episode": {
+        "start": {
+          "name": "c1",
+          "course": "test/tr-episode-course",
+          "at": "@Start"
+        }
+      }
+    },
+    {
+      "name": "halt",
+      "at": 6,
+      "episode": {
+        "stop": {
+          "name": "c1"
+        }
+      }
+    }
+  ],
+  "$doc": "docs/DESIGN_Scenario_Regression.md §18 (CE-4767) — an episode started and stopped by the scenario's own do-rows. Runs LIVE (checks.live, CE-4759): an episode op needs an OperatingLive cluster; a live run records no golden.",
+  "expect": [
+    {
+      "name": "the course makes its entities",
+      "on": "training",
+      "path": "episode(c1).entities",
+      "op": ">=",
+      "value": 2,
+      "after": "begin"
+    },
+    {
+      "name": "the course root is active",
+      "on": "training",
+      "path": "episode(c1).root.state",
+      "op": "==",
+      "value": "Active",
+      "after": "begin",
+      "before": "halt"
+    },
+    {
+      "name": "the stop ends the instance",
+      "on": "training",
+      "path": "episode(c1).phase",
+      "op": "==",
+      "value": "Ended",
+      "after": "halt"
+    },
+    {
+      "name": "the entities still stand when it ends",
+      "on": "training",
+      "path": "episode(c1).entities",
+      "op": ">=",
+      "value": 1,
+      "after": "the stop ends the instance"
+    },
+    {
+      "name": "then they are removed",
+      "on": "training",
+      "path": "episode(c1).entities",
+      "op": "==",
+      "value": 0,
+      "after": "the stop ends the instance"
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Fdp.Core;
 using Fdp.Toolkit.ScenarioRules;
 
@@ -15,6 +16,8 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             public double Now;
             /// <summary>Seconds since this objective's last tick (0 on the first).</summary>
             public double Dt;
+            /// <summary>⭐ CE-4744 (L-2) — COURSE time: <see cref="Now"/> minus the course start of this objective's OWN <c>EpisodeTag</c> (0 without one, so = <see cref="Now"/>). What a deadline is read against.</summary>
+            public double CourseNow;
             /// <summary>Evaluate the kind now: Active and not closed (Inactive = frozen, final = only the links are kept).</summary>
             public bool Evaluate;
             /// <summary>⭐ SR-114 — this tick RESTARTED the objective (a reset was requested): the kind clears its own working state now.</summary>
@@ -33,6 +36,10 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         public enum CloseMode { Own, Composite, Hold }
 
         private sealed class Log { }
+
+        /// <summary>⭐ CE-4744 (L-2) — the sim time the course this objective belongs to STARTED (its own <see cref="EpisodeTag.StartedAt"/>); 0 outside an episode. Reads self's own component: 0 B, parallel-safe.</summary>
+        public static double CourseStartOf(EntityRepository world, Entity self)
+            => world.IsComponentTypeRegistered<EpisodeTag>() && world.HasComponent<EpisodeTag>(self) ? world.GetComponentRO<EpisodeTag>(self).StartedAt : 0d;
 
         public static double Now(EntityRepository world)
             => world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : world.SimulationTime;
@@ -77,11 +84,15 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 }
                 else then = 0;
             }
-            if (run.Began == 0)
+            double courseStart = CourseStartOf(world, self);   // ⭐ CE-4744 L-2 — own component only (the per-entity rule)
+            double courseNow = now - courseStart;
+            bool begunNow = run.Began == 0;
+            if (begunNow)
             {
                 ObjectiveRules.Begin(ref s, ref l, in c, kind, role, now);
-                ObjectiveRules.Timing(ref s, in c);
+                ObjectiveRules.Timing(ref s, in c, courseStart);
                 if (then != 0) s.State = then == 1 ? ObjectiveState.Active : ObjectiveState.Inactive;
+                else ObjectiveRules.BeginsAfterItsDeadline(ref s, in c, role, courseNow, now);   // ⭐ CE-4744 L-3
                 run.Began = 1;
                 Fdp.Core.Logging.FdpLog<Log>.Info($"objective '{s.Title}' {kind}: begins {s.State}");
             }
@@ -89,15 +100,21 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             {
                 ObjectiveRules.CopyLinks(ref l, in c);
                 ObjectiveRules.Display(ref s, in c, kind, role);
-                ObjectiveRules.Timing(ref s, in c);
+                ObjectiveRules.Timing(ref s, in c, courseStart);
                 dt = now > run.LastNow ? now - run.LastNow : 0;
             }
             run.LastNow = now;
             if (l.Parent != linksBefore.Parent || l.Subject != linksBefore.Subject) RuleTree.Invalidate(world);
             // ⭐ SR-116 — the exercise is closing (or ended): this status takes its kind's OnClose rule, once, and nothing changes it afterwards.
-            if (close == CloseMode.Own && s.Closed == 0 && ExerciseResult.PhaseOf(world) != ExercisePhase.Running)
+            if (close == CloseMode.Own && s.Closed == 0 && ExerciseResult.PhaseOf(world, self) != ExercisePhase.Running)
+            {
+                // ⭐ CE-4788 (§44 L-7) — closed in the very tick it BEGAN: it was never observed once (an episode stopped within a tick of a late join), so no verdict
+                //   is possible — NotObserved, never "not achieved by the end" / "never became active". The same reading as CE-4744's "begins after its own deadline".
+                if (begunNow && !s.IsFinal && role != ObjectiveRole.Measure && !capture)
+                    ObjectiveRules.Settle(ref s, ObjectiveState.NotObserved, "closed before it was observed", now);
                 ObjectiveRules.OnClose(ref s, ObjectiveRules.CloseRuleOf(kind, capture), now);
-            return new Frame { Ready = true, Now = now, Dt = dt, Reset = then != 0, Evaluate = s.Closed == 0 && s.State == ObjectiveState.Active, Control = control };
+            }
+            return new Frame { Ready = true, Now = now, CourseNow = courseNow, Dt = dt, Reset = then != 0, Evaluate = s.Closed == 0 && s.State == ObjectiveState.Active, Control = control };
         }
 
         /// <summary>
@@ -121,6 +138,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 case RuleRequest.Deactivate:
                 case RuleRequest.Disarm: refused = ObjectiveRules.SetActive(ref s, false, false, now); break;
                 case RuleRequest.Reset: refused = ObjectiveRules.SetActive(ref s, true, true, now); break;
+                case RuleRequest.Close: refused = CloseInstanceOf(world, self, now, (RuleOrigin)origin); break;   // ⭐ CE-4742 PC-4
                 case RuleRequest.Fire:
                 case RuleRequest.Rearm:
                     if (role == ObjectiveRole.Trigger) forTrigger = request; else refused = $"{request} is a trigger's request";
@@ -134,6 +152,36 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             Fdp.Toolkit.Behavior.Diagnostics.BrainJournalOf.Write(world, self, Fdp.Toolkit.Behavior.Diagnostics.BrainJournalKind.RuleControl,
                 a: (int)request, b: seq, origin: origin, cause: (byte)(refused != null ? 1 : 0));
             return forTrigger;
+        }
+
+        /// <summary>
+        /// ⭐ CE-4742 PC-4 — <see cref="RuleRequest.Close"/>: closes the evaluation INSTANCE <paramref name="self"/> belongs to (its own <c>MacroOrigin</c>) and every instance nested in it. The instance is ANOTHER
+        /// entity, so the write is serial (<see cref="RuleAfterPhase"/>, CE-3448); the instance's rules are woken and take their kind's close rule on their next tick (<c>Enter</c> asks
+        /// <c>PhaseOf(world, self)</c>); the instance becomes Ended once its objectives have all closed (the pre-pass, <c>InstanceClose.Settle</c>). Returns why it was refused, else null.
+        /// </summary>
+        private static string? CloseInstanceOf(EntityRepository world, Entity self, double now, RuleOrigin origin)
+        {
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.MacroOrigin>() || !world.HasComponent<Fdp.Toolkit.Scenario.MacroOrigin>(self)) return "it belongs to no evaluation instance";
+            var instance = world.GetComponentRO<Fdp.Toolkit.Scenario.MacroOrigin>(self).Instance.Resolve(world);
+            if (instance.IsNull) return "its evaluation instance is gone";
+            string reason = $"closed by {origin}";
+            RuleAfterPhase.Run(world, self, w =>
+            {
+                var affected = new List<int>();
+                InstanceClose.Close(w, instance, (SimInstant)now, reason, affected);
+                // ⭐ CH-2 (CE-4803 CH2-3, CE-4776) — a COURSE instance (it carries the episode's tag and is NOT itself a member) closes the episode's per-trainee MEMBER instances beside it, exactly as the course stop does: they are inserted with
+                //   the tag only, not nested. ⛔ A MEMBER also carries the tag: closing ONE trainee's evaluation must never close the others' (the guard).
+                if (w.IsComponentTypeRegistered<EpisodeTag>() && w.HasComponent<EpisodeTag>(instance) && !TraineeEvaluation.IsMemberInstance(w, instance))
+                    TraineeEvaluation.CloseEpisodeMembers(w, w.GetComponentRO<EpisodeTag>(instance).EpisodeId, (SimInstant)now, reason, affected);
+                var rules = RuleTree.Of(w).All;   // wake every rule of a closed instance: a sleeping rule would take its close rule only at its next sample
+                for (int i = 0; i < rules.Count; i++)
+                {
+                    var r = rules[i];
+                    if (w.IsAlive(r) && w.HasComponent<Fdp.Toolkit.Scenario.MacroOrigin>(r) && affected.Contains(w.GetComponentRO<Fdp.Toolkit.Scenario.MacroOrigin>(r).Instance.NetworkId)) RuleCadence.Wake(w, r);
+                }
+                Fdp.Core.Logging.FdpLog<Log>.Info($"evaluation instance closing ({reason}) at {now:0.###} s: {affected.Count} instance(s)");
+            });
+            return null;
         }
 
         /// <summary>⭐ CE-2380 part 2 — reports the verdict of the pending <see cref="RuleControl"/> request of <paramref name="self"/> (its id from <see cref="RuleRequestIds"/>): Applied when <paramref name="refusedWhy"/> is null, else Refused with the text.</summary>
@@ -150,9 +198,12 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         /// <summary>⭐ SR-116 — a composite's close: once the exercise is closing and EVERY child is closed (its own verdict settled first), it is closed too.</summary>
         public static void CloseComposite(EntityRepository world, Entity self, ref ObjectiveStatus s, double now, Func<Entity, bool>? member = null)
         {
-            if (s.Closed != 0 || ExerciseResult.PhaseOf(world) == ExercisePhase.Running) return;
+            if (s.Closed != 0 || ExerciseResult.PhaseOf(world, self) == ExercisePhase.Running) return;
             var t = ObjectiveChildren.Of(world, self, member);
             if (t.Closed < t.Count) return;
+            // ⭐ CE-4744 (L-1) — the ONE roll-up: every child ended before he joined ⇒ the composite still waiting for a child to begin is NotObserved too, never Skipped ("never became active")
+            if (t.Count > 0 && t.NotObserved == t.Count && (s.State == ObjectiveState.Pending || s.State == ObjectiveState.Inactive) && s.Role != ObjectiveRole.Measure)
+                ObjectiveRules.Settle(ref s, ObjectiveState.NotObserved, "every child ended before he joined", now);
             ObjectiveRules.OnClose(ref s, CloseRule.Ordinary, now);
         }
 

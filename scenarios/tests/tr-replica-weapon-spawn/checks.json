@@ -1,0 +1,79 @@
+{
+  "$doc": "tr-replica-weapon-spawn (CE-3510, training §22.4 RW-S1): live (the station flow needs Live); no golden.",
+  "runFor": 10,
+  "live": true,
+  "do": [
+    {
+      "name": "bound",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            "R-V01"
+          ]
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the check-in is accepted",
+      "on": "training",
+      "path": "refusal(ci).code",
+      "op": "==",
+      "value": null,
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "his man is the unarmed trainee body",
+      "on": "field",
+      "who": "trainee:ci",
+      "path": "TkbIdentity.TkbType",
+      "op": "==",
+      "value": 2017,
+      "after": "ci"
+    },
+    {
+      "name": "his primary weapon is an M4A1",
+      "on": "field",
+      "who": "trainee:ci/weapon",
+      "path": "TkbIdentity.TkbType",
+      "op": "==",
+      "value": 625,
+      "after": "ci"
+    },
+    {
+      "name": "… carried in his hands (seat 1)",
+      "on": "field",
+      "who": "trainee:ci/weapon",
+      "path": "IsEmbarkedTag.Seat",
+      "op": "==",
+      "value": 1,
+      "after": "ci"
+    },
+    {
+      "name": "the weapon device is in his kit",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "ReplicaOf.ReplicaId",
+      "op": "==",
+      "value": "R-V01",
+      "after": "ci"
+    }
+  ]
+}

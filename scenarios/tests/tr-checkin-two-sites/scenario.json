@@ -1,0 +1,155 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: training stations CE-4728 (DESIGN_Training_Feature_Scenarios 4.2 tr-checkin-two-sites, TST-1). Two trainees check in at once, DEV-001 at desk-01 (lane 1, point @Start) and DEV-002 at desk-02 (lane 2, point @Start2, 30 m away, set for this scenario in stations.json). Judge: (1) both check-ins are accepted; (2) each man stands on his own lane's point; (3) each man is stamped with his own trainee; (4) neither station was refused a spawn (flow refusal null) and both flows run. Fail: a SpawnTaken or any refusal for either lane, a man on the other lane's point, or one man for both. Check: scripts/scenario-regression.sh tr-checkin-two-sites",
+    "training": {
+      "schemaVersion": 1,
+      "version": 1,
+      "area": "navigation",
+      "level": 1,
+      "kind": "training",
+      "debrief": null,
+      "role": "Trainee",
+      "start": "@Start",
+      "evaluation": "@TraineeEvaluation",
+      "timeLimitSeconds": 60
+    }
+  },
+  "entities": {
+    "f10b0000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8815
+      },
+      "EntityInfo": {
+        "Name": "Role Trainee",
+        "ForceId": "Friend"
+      },
+      "DeployRole": {
+        "Side": "Friend",
+        "PersonTkbType": 2002,
+        "Name": "Trainee",
+        "MaxCount": 4
+      }
+    },
+    "f10b0000-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8814
+      },
+      "EntityInfo": {
+        "Name": "Start",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Start"
+      },
+      "SimTransform": {
+        "Position": [
+          100,
+          100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "SpawnArea": {
+        "Side": "Friend",
+        "FacingDeg": 0,
+        "Mode": "Point"
+      }
+    },
+    "f10b0000-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Trainee evaluation",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "TraineeEvaluation"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Trainee evaluation"
+          },
+          "library": "macros/test/tr-flow-eval",
+          "members": "trainees",
+          "at": "self"
+        },
+        "Origin": "Superior"
+      }
+    },
+    "f10b0000-0000-4000-8000-000000000004": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "The end",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": {
+          "common": {
+            "title": "The end"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 25
+          },
+          "do": [
+            {
+              "act": "EndExercise",
+              "args": {
+                "reason": "time"
+              }
+            }
+          ]
+        },
+        "Origin": "Superior"
+      }
+    },
+    "f10b0000-0000-4000-8000-000000000005": {
+      "TkbIdentity": {
+        "TkbType": 8814
+      },
+      "EntityInfo": {
+        "Name": "Start2",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Start2"
+      },
+      "SimTransform": {
+        "Position": [
+          100,
+          130,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "SpawnArea": {
+        "Side": "Friend",
+        "FacingDeg": 0,
+        "Mode": "Point"
+      }
+    }
+  }
+}

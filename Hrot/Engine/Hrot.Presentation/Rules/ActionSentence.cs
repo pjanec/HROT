@@ -77,6 +77,9 @@ public static class ActionSentence
             case "BeginPhase":
                 b.G("Begin ").C(b.Link("Target"));
                 break;
+            case "CloseInstance":
+                b.G("End this course's evaluation");
+                break;
             case "AddToCounter":
             {
                 double amount = b.Num("Amount");

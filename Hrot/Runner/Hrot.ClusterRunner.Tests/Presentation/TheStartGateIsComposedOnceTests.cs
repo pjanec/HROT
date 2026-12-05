@@ -844,6 +844,7 @@ public class TheStartGateIsComposedOnceTests
         public void CheckUnsaved(Fdp.Toolkit.Orchestration.CheckUnsavedIntent intent) { }
         public void Cancel(Fdp.Toolkit.Orchestration.CancelOperationIntent intent) => Cancelled.Add(intent.TargetRequestId);
         public void Dump(Fdp.Toolkit.Orchestration.ExecuteDiagnosticDumpIntent intent) { }
+        public void ManageEpisode(Fdp.Toolkit.Orchestration.ManageEpisodeIntent intent) { }
     }
 
     /// <summary>The editor-like host: run controls AND the master in its process, its running transfer settable.</summary>

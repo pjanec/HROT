@@ -378,6 +378,7 @@ are in §Concepts 8 and 9; "Keyed" names the key *concept* only. Roots scanned: 
 | Full name | Kind | Keyed | QoS | Assembly | Role |
 |---|---|---|---|---|---|
 | `Hrot.NED.Descriptors.DescriptorOptimisticLock` | descriptor | yes: entity id + descriptor type | SA | Hrot.Network.NED | Version sidecar for optimistic descriptor updates |
+| `Hrot.NED.Descriptors.EntityAmbience` | descriptor | yes: entity id | S | Hrot.Network.NED | One ambience layer (CE-11034, R-11014): `Kind` — a dotted NAME from the one list (`battle.distant`, `alarm.airraid`; never a sample; a renderer plays its nearest known ancestor), `Intensity` 0…1, `Radius` m (a positioned layer; the position is the entity's own `WorldPos`, none = heard everywhere), `Until` sim time s (0 = until removed). The instance is DISPOSED when the layer ends. 📄 designs/audio/DESIGN_Ambience.md |
 | `Hrot.NED.Descriptors.EntityAreaEffectCloud` | descriptor | yes: entity id | S | Hrot.Network.NED | Gas or smoke cloud description (+ who threw it and who threw it first: `CreatorNetworkId`, `OriginalCreatorNetworkId`, CE-4155) |
 | `Hrot.NED.Descriptors.EntityCombatProficiency` | descriptor | yes: entity id | S | Hrot.Network.NED | Soldier's combat proficiency values |
 | `Hrot.NED.Descriptors.EntityCustody` | descriptor | yes: entity id | S | Hrot.Network.NED | Person detained, restrained or searched |
@@ -439,6 +440,24 @@ are in §Concepts 8 and 9; "Keyed" names the key *concept* only. Roots scanned: 
 | `Hrot.NED.Descriptors.EntityMinefieldLanes` | descriptor | yes: entity id | S | Hrot.Network.NED | The lanes a node CLEARED through one field — segment, width, the clearing side (TKB 7208; `dtMinefieldLanes` 194, CE-4624 MS-T4). The clearing node → every node (no group). `[DdsManaged]` |
 | `Hrot.NED.Descriptors.EntityMineClearing` | descriptor | yes: entity id | S | Hrot.Network.NED | A mine clearer's tool marker — its plough / flail / line charge is working (`dtMineClearing` 195; the `EntityBladeCut` pattern): the brain's, read by the Muscle that clears. ⚠ Meant as the Brain group's (type and component comments), but measured 2026-11-16: `Hrot/Engine/Hrot.Core/HrotOwnershipGroups.cs` sets no Brain bit for `MineClearing` (BladeCut's is at :57), so today the creator's remainder owns it |
 | `Hrot.NED.Descriptors.EntityRamOrder` | descriptor | yes: entity id | S | Hrot.Network.NED | A hull's RAM order (CE-4622 K-2): the target it drives at, active or switched off — Brain group → the node that moves it; read by the mover's avoidance and the breach gate |
+| `Hrot.NED.Descriptors.EntityFireControl` | descriptor | yes: entity id | S | Hrot.Network.NED | A fire-control device's FireControl (SD-S4b): what it asks of its weapon, the guide line, the stick, the launch seq - Brain group, the device's brain writes it; the muscle that flies the round reads it |
+| `Hrot.NED.Descriptors.EntityRemoteControl` | descriptor | yes: entity id | S | Hrot.Network.NED | A drone ground station's command (CE-2502): mode, sticks, camera pitch, seq - Brain group, the station device's brain writes it; the drone's brain reads it |
+| `Hrot.NED.Descriptors.EntityDroneLink` | descriptor | yes: entity id | S | Hrot.Network.NED | A remotely piloted drone's link and telemetry (CE-2502): quality, jammed, lost, phase, ack seq; GPS satellites, warnings (GPS / motor / wind), the gust it reports (CE-2509) - Brain group, its pilot writes it; the station reads it |
+| `Hrot.NED.Descriptors.EntityDroneBattery` | descriptor | yes: entity id | S | Hrot.Network.NED | A drone's battery (CE-2502) - Brain group, DroneBatterySystem writes it; the station reads it |
+| `Hrot.NED.Descriptors.EntityFlightState` | descriptor | yes: entity id | S | Hrot.Network.NED | A flyer's Airborne flag ONLY (CE-2502) - Muscle group, the motion model writes it; every other node's copy takes the flag (the rest of FlightState is never sent) |
+| `Hrot.NED.Descriptors.EntityMalfunctions` | descriptor | yes: entity id | S | Hrot.Network.NED | An entity's malfunction REGISTRY (CE-2505, DESIGN_Malfunctions §3c): next row id, count, eight flat `DdsMalfunctionRow` rows (kind hash, request seq, row id, state, ended by, source, expected, mistakes, severity, within, started / ends / ended at) - Brain group, its own MalfunctionStep writes it; the instructor's tab and the measures read it. ⛔ never read by the muscle (marksmanship §26). On change |
+| `Hrot.NED.Descriptors.EntityAirframeCondition` | descriptor | yes: entity id | S | Hrot.Network.NED | An aircraft's physical condition (CE-2509): thrust factor, yaw drift, gust - Brain group, the drone's pilot writes it from its motor-failure / gust rows; the muscle's motion model applies it (it never reads the malfunction registry) |
+| `Hrot.NED.Descriptors.EntityMalfunctionReactions` | descriptor | yes: entity id | S | Hrot.Network.NED | The trainee's REACTIONS to an entity's malfunctions (CE-2510): eight flat `DdsMalfunctionReaction` rows (row id, verdict, seconds, reacted at, the clock's start, the anchors, the standard) - Brain group, the drone's pilot tick judges them; the measure and the debrief read them. On change |
+| `Hrot.NED.Descriptors.EntityLaserPointing` | descriptor | yes: entity id | S | Hrot.Network.NED | A device's laser as its logic points it (CE-3538, devices LS-14): on, band, power, direction (device frame), request seq, pulse code - Brain group, the device's own logic writes it; the muscle traces the beam from it (LaserSpotSystem). Whole component, on change. Ordinal 264 |
+| `Hrot.NED.Descriptors.EntityDevicePose` | descriptor | yes: entity id | S | Hrot.Network.NED | Where a device points relative to its mount (CE-3538, D-48): orientation, offset, optic field of view - Brain group, the device writes it from its operator's look; the muscle's beam leaves along it. Whole component, on change. Ordinal 265 |
+| `Hrot.NED.Descriptors.EntityLaserSpot` | descriptor | yes: entity id | S | Hrot.Network.NED | Where a device's laser lands (CE-3538, LS-14): up to 4 points (point, range, strength, the body hit as its network id, part), the request seq it answers, preview - Muscle group (applied to a device by its descriptor, R7-8), written ON THE DEVICE by LaserSpotSystem; the device's brain reads its range. Whole component, on change. Ordinal 266 |
+| `Hrot.NED.Descriptors.EntityPlaceRequest` | descriptor | yes: entity id | S | Hrot.Network.NED | A brain's ask to PUT a body at a point and facing (CE-6512, training §48): position, yaw, `Seq` — the Brain group's, applied once per `Seq` by the node that owns the body's `SimTransform`. Reliable, transient-local, keep-last 1 |
+| `Hrot.NED.Descriptors.EntityLethalitySettings` | descriptor | yes: entity id | S | Hrot.Network.NED | The scenario's lethality scales on the World Environment (CE-6016, devices §3.13h): `DroneEnduranceScale`, `ArmourScale` (≤ 0 = 1) — the Brain group's, applied on every other node so the muscle resolving damage reads what the brain drains the battery by. Reliable, transient-local, keep-last 1 |
+| `Hrot.NED.Descriptors.EntityBridgeCarried` | descriptor | yes: entity id | S | Hrot.Network.NED | A bridge engineer's span and its lay / recover order (CE-4693 BL-S3, `dtBridgeCarried` 247) - Brain group, its brain writes it; the mover reads the order. *(Row added by behaviors at CE-2505: the reflection rail found it undocumented.)* |
+| `Hrot.NED.Descriptors.EntityTargetSchedule` | descriptor | yes: entity id | S | Hrot.Network.NED | A pop-up target's AUTHORED schedule (CE-3525, marksmanship §25 BR-6, `dtTargetSchedule` 253) - scenario data the brain loads, owned by the creator; the muscle adds the running TargetMechanism from it once. *(Row added by behaviors at CE-2505.)* |
+| `Hrot.NED.Descriptors.EntityUnderFireKnowledge` | descriptor | yes: entity id | S | Hrot.Network.NED | A side's knowledge of ONE place under fire (CE-2468, DESIGN_Minefields §9b, `dtUnderFireKnowledge` 210): the shared place-knowledge header + cause, the frozen point, the range, the enemy strength. Fixed size. *(Row added by behaviors at CE-2505.)* |
+| `Hrot.NED.Descriptors.EntityGuidedFlight` | descriptor | yes: entity id | S | Hrot.Network.NED | The flight of the round a device launched (SD-S4b), written ON THE WEAPON (keyed by the weapon): the launch echo, the round's network id, live / state, the sight line's offset from the round's heading - Muscle group; the device's brain reads it |
+| `Hrot.NED.Descriptors.EntityTargetMechanism` | descriptor | yes: entity id | S | Hrot.Network.NED | A pop-up target's CHANGING state (CE-11088, marksmanship §25 BR-6): Up, DownReason, Armed, Exposure, UpSince, Origin - Muscle group (TargetMechanismSystem runs there); the authored schedule stays scenario data on every node |
 | `Hrot.NED.Descriptors.EntityAirCombatSteer` | descriptor | yes: entity id | S | Hrot.Network.NED | A fighter's air-combat ORDER — the manoeuvre, the target and the arena (network ids), throttle, the GCAS floor, the g the pilot will pull, his lapse (`dtAirCombatSteer` 216, CE-10000, AC-2): the Brain group's, read every frame by the motion node's `FixedWingModel.Fight` while `NavigationIntent.Mode` = `NAV_AIR_COMBAT` (8) |
 | `Hrot.NED.Descriptors.EntityFighterPilotState` | descriptor | yes: entity id | S | Hrot.Network.NED | A fighter's REPORT from its motion node — g, throttle, GCAS (active, count, lowest height), the LIVE threat (inbound rounds, the nearest's bearing, seeker, closure, time to impact), the last-ditch time, rounds defeated, speed (`dtFighterPilotState` 217, CE-10000, AC-2 / AC-9a): the Muscle group's; sent on a change of its rounded values |
 | `Hrot.NED.Descriptors.EntityAirArena` | descriptor | yes: entity id | S | Hrot.Network.NED | The air-combat ARENA — centre, radius, floor, ceiling, the show's shot cap, the stalemate clock and the last hit (`dtAirArena` 218, CE-10000, AC-10): its creator's Brain |
@@ -569,7 +588,7 @@ are in §Concepts 8 and 9; "Keyed" names the key *concept* only. Roots scanned: 
 | `Hrot.Animation.Replication.DdsLookAtChannelIntent` | descriptor | yes: entity id | S | Hrot.Animation.Replication | Look-at channel intent, Brain to Muscle |
 | `Hrot.Animation.Replication.DdsLookAtChannelStatus` | descriptor | yes: entity id | S | Hrot.Animation.Replication | Look-at channel status, Muscle to Brain |
 | `Hrot.Animation.Replication.DdsStanceIntent` | descriptor | yes: entity id | S | Hrot.Animation.Replication | Wanted stance, Brain to Muscle |
-| `Hrot.Animation.Replication.DdsStanceStatus` | descriptor | yes: entity id | S | Hrot.Animation.Replication | Current stance and transition, Muscle to Brain |
+| `Hrot.Animation.Replication.DdsStanceStatus` | descriptor | yes: entity id | S | Hrot.Animation.Replication | Current stance and transition, Muscle to Brain; ⭐ CE-11014 (2026-11-20): + `TransitionStartedAt` (double, sim s), `FromStance` (byte), `TransitionSeconds` (float) — the body's transition start, origin and applied duration, so any reader computes its progress (`StanceTiming.ProgressAt`) |
 
 ### J. Other (FDP library demo topics) — 2
 
@@ -719,6 +738,22 @@ or its number differs.
 | 243 | `dtVehicleOpenings` | `Hrot.NED.Descriptors.EntityVehicleOpenings` |  |
 | 244 | `dtVehicleLights` | `Hrot.NED.Descriptors.EntityVehicleLights` |  |
 | 245 | `dtWindowDamage` | `Hrot.NED.Descriptors.EntityWindowDamage` |  |
+| 246 | `dtAmbience` | `Hrot.NED.Descriptors.EntityAmbience` |  |
+| 248 | `dtFireControl` | `Hrot.NED.Descriptors.EntityFireControl` |  |
+| 249 | `dtGuidedFlight` | `Hrot.NED.Descriptors.EntityGuidedFlight` |  |
+| 250 | `dtTargetMechanism` | `Hrot.NED.Descriptors.EntityTargetMechanism` |  |
+| 256 | `dtRemoteControl` | `Hrot.NED.Descriptors.EntityRemoteControl` |  |
+| 257 | `dtDroneLink` | `Hrot.NED.Descriptors.EntityDroneLink` |  |
+| 258 | `dtDroneBattery` | `Hrot.NED.Descriptors.EntityDroneBattery` |  |
+| 259 | `dtFlightState` | `Hrot.NED.Descriptors.EntityFlightState` |  |
+| 260 | `dtMalfunctions` | `Hrot.NED.Descriptors.EntityMalfunctions` |  |
+| 261 | `dtAirframeCondition` | `Hrot.NED.Descriptors.EntityAirframeCondition` |  |
+| 262 | `dtMalfunctionReactions` | `Hrot.NED.Descriptors.EntityMalfunctionReactions` |  |
+| 264 | `dtLaserPointing` | `Hrot.NED.Descriptors.EntityLaserPointing` |  |
+| 265 | `dtDevicePose` | `Hrot.NED.Descriptors.EntityDevicePose` |  |
+| 266 | `dtLaserSpot` | `Hrot.NED.Descriptors.EntityLaserSpot` |  |
+| 267 | `dtPlaceRequest` | `Hrot.NED.Descriptors.EntityPlaceRequest` |  |
+| 268 | `dtLethalitySettings` | `Hrot.NED.Descriptors.EntityLethalitySettings` |  |
 
 ## SUMO traffic — a separate protocol on the same domain
 

@@ -1,0 +1,33 @@
+@* A tiny trend line (W1 grid, W4 trend): no axes, scaled to its own min…max (flat when all equal). *@
+@{
+    var pts = Points();
+}
+<svg class="sparkline" width="@(Fluid ? "100%" : Width.ToString())" height="@Height" viewBox="0 0 @Width @Height" preserveAspectRatio="@(Fluid ? "none" : "xMidYMid meet")" role="img" aria-label="trend">
+    @if (pts.Length > 1)
+    {
+        <polyline points="@pts" fill="none" stroke="@Stroke" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+    }
+</svg>
+
+@code {
+    [Parameter] public double[] Values { get; set; } = Array.Empty<double>();
+    [Parameter] public int Width { get; set; } = 70;
+    [Parameter] public bool Fluid { get; set; }
+    [Parameter] public int Height { get; set; } = 16;
+    [Parameter] public string Stroke { get; set; } = "#594AE2";
+
+    private string Points()
+    {
+        if (Values.Length < 2) return "";
+        double min = Values.Min(), max = Values.Max(), span = max - min;
+        var sb = new System.Text.StringBuilder();
+        for (int i = 0; i < Values.Length; i++)
+        {
+            double x = 1 + (Width - 2) * i / (double)(Values.Length - 1);
+            double y = span < 1e-9 ? Height / 2.0 : (Height - 3) - (Height - 6) * (Values[i] - min) / span + 1.5;
+            if (i > 0) sb.Append(' ');
+            sb.Append(x.ToString("0.#", CultureInfo.InvariantCulture)).Append(',').Append(y.ToString("0.#", CultureInfo.InvariantCulture));
+        }
+        return sb.ToString();
+    }
+}

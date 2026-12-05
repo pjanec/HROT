@@ -1,0 +1,136 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Drone malfunctions MF-4 (CE-2510, DESIGN_Drone_Operator_Training §10.3 / §13.4). The recon drone hovers; a second later it loses GPS (drone.gps-loss, 90 s); 20 s later the trainee presses LAND and it comes down. The drone's own pilot judges the reaction (LAND within 60 s of a GPS loss is the standard); a MalfunctionReaction measure whose subject is the MAN (the Operator) reaches his drone through the station he operates. Judge: (1) the reaction is MET (MalfunctionReactions.Rows.*.Met 1) once LAND is pressed - not before; (2) the measure reads 1 (1 of 1 met) at the end. Fail: the reaction stays pending or is missed, or the measure does not reach the drone. Check: scripts/scenario-regression.sh dt-reaction-met"
+  },
+  "entities": {
+    "d5e1002d-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          -300,
+          -400,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 642
+      },
+      "EntityInfo": {
+        "Name": "Drone station",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "d5e1002d-0000-4000-8000-000000000001",
+        "Seat": 4
+      },
+      "ControlledEntities": {
+        "Entity0": "d5e1002d-0000-4000-8000-000000000002"
+      }
+    },
+    "d5e1002d-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          -300,
+          -400,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Operator",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "d5e1002d-0000-4000-8000-000000000010"
+        ],
+        "Seats": [
+          4
+        ]
+      }
+    },
+    "d5e1002d-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          -296,
+          -400,
+          0.08
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707107,
+          0.707107
+        ]
+      },
+      "Health": {
+        "Current": 10,
+        "Max": 10
+      },
+      "TkbIdentity": {
+        "TkbType": 407
+      },
+      "EntityInfo": {
+        "Name": "Drone",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "RemotePilot",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "d5e1002d-0000-4000-8000-000000000030": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Malfunction reaction",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "MalfunctionReaction",
+        "Params": {
+          "common": {
+            "title": "Malfunction reaction",
+            "subject": "d5e1002d-0000-4000-8000-000000000001"
+          }
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

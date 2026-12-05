@@ -1,0 +1,62 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Trainee_Training_And_Assessment.md §19 T1: the negative twin of tr-station-screens — a wrong PIN typed through the real T1 fields leaves the flow idle with the service's WrongPin refusal. Windowed (ui rows). No golden.",
+  "windowed": true,
+  "runFor": 12,
+  "do": [
+    {
+      "name": "bind",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "type the id",
+      "at": 1.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_id",
+        "type": "DEV-001"
+      }
+    },
+    {
+      "name": "try a wrong pin",
+      "at": 1.6,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_pin",
+        "type": "999999",
+        "enter": true
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the flow stays idle",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "idle",
+      "atEnd": true
+    },
+    {
+      "name": "the service refused: WrongPin",
+      "on": "training",
+      "path": "flow(1).refusal.code",
+      "op": "==",
+      "value": "wrongPin",
+      "after": "try a wrong pin",
+      "atEnd": true
+    },
+    {
+      "name": "the refusal names the PIN",
+      "on": "training",
+      "path": "flow(1).refusal.reason",
+      "op": "contains",
+      "value": "PIN",
+      "after": "try a wrong pin",
+      "atEnd": true
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "Kind": "macro",
+  "description": "What: the station flow's test evaluation (CE-4726b): a WeightedMean root 'Course' of the trainee with ONE indicator, 'Reach' - a ReachArea the trainee satisfies at once (it is laid out AT him: the evaluation says at: self). Judge: the trainee's member root is Achieved while he stands in the circle, its indicator 'reach' Achieved with score 1.",
+  "Anchor": {
+   "Position": [
+    0,
+    0,
+    0
+   ],
+   "Heading": 0
+  },
+  "Params": [
+   {
+    "Name": "subject",
+    "TypeId": "EntityLink"
+   },
+   {
+    "Name": "parent",
+    "TypeId": "EntityLink"
+   }
+  ],
+  "Training": {
+   "schemaVersion": 1,
+   "root": "@Course",
+   "indicators": [
+    {
+     "id": "reach",
+     "objective": "@Reach",
+     "skill": "navigation.route",
+     "icon": "flag",
+     "unit": "count",
+     "good": 1,
+     "bad": 0,
+     "hud": true
+    }
+   ]
+  }
+ },
+ "entities": {
+  "f10a0000-0000-4000-8000-000000000001": {
+   "TkbIdentity": {
+    "TkbType": 8860
+   },
+   "EntityInfo": {
+    "Name": "Course",
+    "ForceId": "Friend"
+   },
+   "RefKey": {
+    "Value": "Course"
+   },
+   "Behavior": {
+    "Name": "WeightedMean",
+    "Params": "{\"common\": {\"title\": \"Course\", \"subject\": \"^subject\", \"parent\": \"^parent\"}}",
+    "Origin": "Superior"
+   }
+  },
+  "f10a0000-0000-4000-8000-000000000002": {
+   "TkbIdentity": {
+    "TkbType": 8860
+   },
+   "EntityInfo": {
+    "Name": "Reach",
+    "ForceId": "Friend"
+   },
+   "RefKey": {
+    "Value": "Reach"
+   },
+   "Behavior": {
+    "Name": "ReachArea",
+    "Params": "{\"common\": {\"title\": \"Reach\", \"subject\": \"^subject\", \"parent\": \"f10a0000-0000-4000-8000-000000000001\", \"required\": true}, \"area\": {\"circle\": {\"center\": [0, 0, 0], \"radius\": 15}}}",
+    "Origin": "Superior"
+   }
+  }
+ }
+}

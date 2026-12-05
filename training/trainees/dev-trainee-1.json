@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "key": "dev-trainee-1",
+  "militaryId": "DEV-001",
+  "firstName": "Dev",
+  "middleName": null,
+  "lastName": "Trainee 1",
+  "unit": "dev",
+  "plans": [
+    "nav-basic",
+    "mk-test",
+    "mk-basic"
+  ],
+  "active": true,
+  "dev": true,
+  "deleted": null,
+  "version": 1
+}

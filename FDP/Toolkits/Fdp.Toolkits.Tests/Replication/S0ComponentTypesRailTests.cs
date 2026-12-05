@@ -53,6 +53,8 @@ namespace Fdp.Toolkits.Tests.Replication
             ["FakeCrowdAgentState.Velocity"] = "the fake agent's velocity, m/s",
             // ── relative angle / direction ──
             ["TurretPose.Azimuth"] = "the traverse, radians counter-clockwise from the HULL's forward — relative to the hull, not a world bearing",
+            ["WeaponTask.Direction"] = "SD-S4c D-181 a sight LINE's direction: a unit vector (an aim order of the weapon brain), not a place",
+            ["WeaponTaskStatus.AimPoint"] = "SD-S4c D-175 the point the weapon muscle aims at, whole metres: a status read-out for the HUD, nothing flows back through it",
             ["FormationTarget.TargetHeading"] = "a desired forward direction vector (unit), not a place",
             // ── a world XY place, no 2-D point type yet ──
             ["FormationTarget.TargetPosition"] = "world XY place, no 2-D point type yet (S3 relocator) — not invented here",
@@ -71,6 +73,12 @@ namespace Fdp.Toolkits.Tests.Replication
             ["ResolutionPolicy.Area5"] = "SV-15 detail area, as Area0",
             ["ResolutionPolicy.Area6"] = "SV-15 detail area, as Area0",
             ["ResolutionPolicy.Area7"] = "SV-15 detail area, as Area0",
+            ["ControlledEntities.Entity0"] = "SD-S2c D-147 the device pairing, named by a person (the scenario's author: the drone a ground station flies, the weapons a console commands)",
+            ["ControlledEntities.Entity1"] = "SD-S2c D-147, as Entity0",
+            ["ControlledEntities.Entity2"] = "SD-S2c D-147, as Entity0",
+            ["ControlledEntities.Entity3"] = "SD-S2c D-147, as Entity0",
+            ["DeviceLinks.Peer0"] = "SD-S5b D-119 the device link, named by a person (the scenario's author: where a device sends its messages — R-184, an EntityLink like ControlledEntities)",
+            ["DeviceLinks.Peer1"] = "SD-S5b D-119, as Peer0",
         };
 
         /// <summary>S9' (c) — components saved through a GUID-keyed translator (DESIGN_Scenario_Entity_Keys §0a): their entity references are written as GUIDs, so an

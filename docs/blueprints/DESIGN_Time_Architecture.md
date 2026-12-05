@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
-build-state: BUILDING
-updated: 2026-11-10 (§17: CE-3427 C-1 — live play paces slow modules by wall clock from dispatch, backend) · 2026-11-07 (§20: CE-4316 Run to …'s TURBO, the one documented exception, the networkless editor node only; the step a per-run setting, backend) · 2026-10-28 (§18: CE-4087 — a resume to a running master is re-announced and logged, never swallowed; the step set admits a node when it is IN SYNC; the reported stuck clock was NOT reproduced, root cause unproven, backend) · 2026-10-21 (§17: stepped mode is deterministic — sim-time cadence and the step wait for background modules, CE-3292, R-3035, backend) · 2026-10-19 (P8 ① superseded: a module's snapshot carries the frame's clock, CE-3267, backend) · 2026-10-07 (§12a: SnapAndPause is the ONE time discontinuity, takes the whole GlobalTime, keeps the slave roster; ResetForLoadedScenario deleted) · 2026-08-22
+build-state: BUILT
+updated: 2026-12-03 (§17.y.1: CE-4794 BUILT and proven — StepLanding, STATE EQUAL at 1,1 and 1,4,8 on three scenarios, coordinator) · 2026-12-01 (§17.y: CE-4794 measured, why a verify run is not bit-repeatable: the obstacle bake, the training check-in poll and frame-keyed GUIDs land at a wall-chosen step; lean = CE-3292's step-pinned landing for every frame-polled result, coordinator) · 2026-11-25 (§22: CE-11057 the resume frame is ~3 µs — clock UNCHANGED (change reverted, CE-4689 / CE-4690); motion survives a too-short frame, backend) · 2026-11-21 (§21: CE-11019 a rate change while running re-anchors every slave; CE-11022 the docs describe the anchor model, backend) · 2026-11-10 (§17: CE-3427 C-1 — live play paces slow modules by wall clock from dispatch, backend) · 2026-11-07 (§20: CE-4316 Run to …'s TURBO, the one documented exception, the networkless editor node only; the step a per-run setting, backend) · 2026-10-28 (§18: CE-4087 — a resume to a running master is re-announced and logged, never swallowed; the step set admits a node when it is IN SYNC; the reported stuck clock was NOT reproduced, root cause unproven, backend) · 2026-10-21 (§17: stepped mode is deterministic — sim-time cadence and the step wait for background modules, CE-3292, R-3035, backend) · 2026-10-19 (P8 ① superseded: a module's snapshot carries the frame's clock, CE-3267, backend) · 2026-10-07 (§12a: SnapAndPause is the ONE time discontinuity, takes the whole GlobalTime, keeps the slave roster; ResetForLoadedScenario deleted) · 2026-08-22
 merged: T1-T7 + W1/W2 (the drain) are BUILT and MERGED into the coordinator branch. Open per PLAN:
   T4 path-C (debugger->intents) and T5's remaining pause-notion sites. X1/X2 deferred.
 verified: coordinator post-merge run 2026-08-22 (HEAD c7fb299d vs 34deca154^) - TimeControlIntegrationTests
@@ -24,6 +24,7 @@ supersedes: DESIGN_Time_Control_And_Reporting.md and DESIGN_Time_And_Write_Archi
 roadmap: PLAN_Time_System_Refactor.md -- the ORDER. T0 (make the integration net work) blocks
   every task derived from this document.
 related-designs:
+  - ../designs/IG/DESIGN_Linked_Client_Director.md — OWNS the director's LINKED CLIENT (a node extension as the frame sink and sound source, DD-022's HROT half; CE-11017, Q113)
   - docs/DESIGN_Cluster_Load_Phase.md — §9.2 (CE-4087) OWNS the bootstrap latch's roles half: a scenario load waits for a Brain and a MuscleGround node and is refused otherwise; §18 here owns the clock half of the same item
   - ../DESIGN_Replay_Time_Axis_And_Review.md — the replay clock's SIM view (rate per segment, SnapTo over paused stretches) and the review's SnapTo back to the live clock
   - docs/DESIGN_Director_Timeline_Editor.md — TE-19: the shared Timeline panel seeks through ITimeTransportFacade (grown: CanSeek / Seek); in a cluster replay that is this design's ReplaySeek round
@@ -1646,6 +1647,176 @@ in 49 runs (both kernels). ⏳ Windows V-4 measured it with the switch off, alwa
 proven: `POST /sim/step` decides "from edit" with the time facade's mode and "in preview" with the preview adapter, two readers that may
 disagree for a frame (status D-X4a).
 
+### 17.y ⛔ CE-4794 — why a verify run is not bit-repeatable (measured) *(coordinator, `2026-12-01`; build-state: READY-TO-BUILD — the lean (b) APPROVED, R-4308, 🔒 user `2026-12-01`: *"Otherwise approved"*; ③ BUILT `cf600bb02c`)*
+
+**Why here:** this section owns R-3035's rule *"a background job is waited for and applied at the next step"*. CE-4794 is three places
+where a result reaches the simulation **outside** that rule. `DESIGN_Scenario_Regression.md` §15 and training data-and-rules §46 point here.
+
+**Tool used.** A per-frame probe, uncommitted: in `ModuleHostKernel.UpdateInternal`, the world's per-type content hash before and after each kernel
+frame, with a step/paused flag. A marker was added at the bake commit and the training polls. Two `--verify` runs per scenario at 1 thread
+(`HROT_PARALLEL_SIM=1`, kernel 3) were diffed step by step. The graph queries were `search_graph name_pattern=".*(Async|Pending|Worker|Job)[A-Za-z]*$" label=Class`
+and `search_code "IsCompleted"` (94 results, 128 matches; `check_index_coverage` is not available, so this is not proven complete). Grep was
+used for `Task.Run|IsCompleted|TryDequeue`, `RunMode.Asynchronous|SlowBackground`, `\.SimulationTick` and `view.Tick`.
+
+**Measured:**
+① **In a verify run the sim kernel never takes a paused frame between two steps.** Every paused frame comes before step 1 (192 vs 159,
+176 vs 176, 77 vs 69). The director's `WaitFrames` (`DirectorRunner.cs:984`, `:1017`) hold only the director's frame. R-3038 holds.
+② **The kernel's async modules are already pinned.** These are EQS 10 Hz, NavigationSolver 10 Hz and Traffic 20 Hz (`ModuleHostKernel.cs:743`, `:1077`,
+`:1400`). On `ua-tank-ammo` all component types are equal for 1 883 steps (about 188 slots of each 10 Hz module). The first difference is at the bake commit below.
+③ **The first difference is always a result that landed at a step the wall clock chose:**
+
+| scenario | first differing step | what landed, run A / run B | mechanism |
+|---|---|---|---|
+| `test-macro-insert` | 180 (t 3.0), `BlueprintBlackboard1024` of the trigger, bytes 584–599 | the inserted instance's GUID, kept in `InsertMacroState.GuidLo/Hi` (`MacroVerbs.cs:79`) | `MacroInsertion.cs:31` derives it from `insert:{index}:{world.SimulationTick}`. `SimulationTick` counts every kernel frame, paused frames included (`EntityRepository.cs:349`). At step 180 it read 373 in one run and 340 in the other: 192 vs 159 paused frames before step 1 |
+| `ua-tank-ammo` | 1884, `NavigationCorridorMuscle` → `SensorContactList`, `EqsCognitiveBuffer` → `TargetMemory` | the obstacle bake committed at t 31.4167 / 31.4000, and again at 53.4167 / 53.4833 | `StaticObstacleBakeSystem` (`EveryFrame`) waits 0.5 s of WALL clock (`StaticObstacleBake.cs:219-227`), bakes on `Task.Run` (`:274`) and commits on the first frame it finds `IsCompleted` (`:198`, `:341`). The commit publishes the new `TerrainWorld`, the navmesh and the cover provider (`TerrainResidency.cs:688-700`). Then `NavigationExecutionSystem` sees the tile `ChangeSequence` move and replans (`NavigationExecutionSystem.cs:189-190`, `:336-346`). Sight and EQS read the new world |
+| `tr-episode-late-join` | 726, the trainee's components; later `Restless`, `SensorContactList` | the check-in wait landed at t 12.0333 / 12.0167, the spawn at 12.0833 / 12.0667 | `TrainingFlow` polls its service task each frame (`TrainingFlow.cs:150`, `:171`). `DeployProcessorSystem.PollValidations` polls `ValidateCheckInAsync` (`DeployProcessorSystem.cs:477`, `:486`). The man spawns one step later. The small sim-time differences reported earlier are this one-step shift |
+
+```mermaid
+graph TD
+  subgraph FRAME["kernel frame (sim thread), one step per frame in a verify run"]
+    K["ModuleHostKernel.UpdateInternal"]
+    SOB["StaticObstacleBakeSystem (EveryFrame, BeforeSync)"]
+    DPS["DeployProcessorSystem.PollValidations"]
+    MI["MacroInsertion.Request / AmbienceVerbs.Request (brain step)"]
+    NES["NavigationExecutionSystem / perception / EQS (readers)"]
+  end
+  TF["TrainingFlow.Tick (editor frame, per seat)"]
+  W1["worker: BakeObstacles (Task.Run)"]
+  W2["thread pool: training service calls"]
+  WM["worker: EqsModule / NavigationSolver / Traffic"]
+  ST["world.SimulationTick (counts paused frames)"]
+  K -->|"slot step N: dispatch"| WM
+  WM -->|"step N+1: WAITED, then harvested"| K
+  SOB -->|"0.5 s WALL debounce, then start"| W1
+  W1 -.->|"commit on the frame IsCompleted is first true"| SOB
+  SOB -->|"TerrainWorld + navmesh ChangeSequence + cover"| NES
+  TF -->|"WaitCheckInAsync / calls"| W2
+  W2 -.->|"polled IsCompleted"| TF
+  TF -->|"deploy request"| DPS
+  DPS -->|"ValidateCheckInAsync"| W2
+  W2 -.->|"polled IsCompleted, then SpawnTrainee"| DPS
+  ST -.->|"key of the derived GUID"| MI
+  linkStyle 2,3,6,9,10 stroke:#d33,stroke-width:2px
+```
+
+*What the picture shows that the prose hid:* the kernel's own background modules have a step-pinned return edge (dispatch at N, waited at
+N+1). The red edges have none: the step that reads their result is chosen by the wall clock (a debounce, a worker finishing) or by how
+many frames ran before step 1. Nothing in the frame waits for them.
+
+| the lean rests on | code: how it IS | design: how it was MEANT to be |
+|---|---|---|
+| the verify run has no paused frame between steps | ✅ probe ① · `DirectorRunner.cs:984-1017` | ✅ R-3038 / Paused & Stepped §10 F1 |
+| kernel async modules are deterministic in stepped mode | ✅ probe ② · `ModuleHostKernel.cs:743`, `:1077`, `:1400` | ✅ §17, R-3035 |
+| the obstacle bake's commit step is chosen by the wall clock | ✅ probe ③ (marker at the commit) · `StaticObstacleBake.cs:198`, `:219-227`, `:274` | ⚠ R-244 allows the wall debounce *because it "decides nothing the simulation computes"* (Peek & Fire §9.2). Damage, craters, trees, minefields and decks were added later (UTM §8.5 #4, CE-4591, CE-4603, CE-4624, CE-4692) and keep that debounce. Their commits now change the navmesh, sight and cover, with no lifecycle gate (R-243 gates only an obstacle entity). ⇒ **the exemption's premise no longer holds** |
+| the training check-in lands at a step the wall clock chooses | ✅ probe ③ (markers) · `TrainingFlow.cs:150-177`, `DeployProcessorSystem.cs:486` | ⚠ data-and-rules §12 A-2 / FL-1: *"polled in the tick, never awaited"*, a hot-path rule. ⛔ searched: no rule pins the landing step in a verify run. CE-4791 froze the clock and the ids, not the landing |
+| the frame counter keys a runtime GUID | ✅ `MacroInsertion.cs:31`, `AmbienceVerbs.cs:163` · `BehaviorFrame.cs` doc: `SimulationTick` advances while paused | ✅ R-3035: *"its clock the sim step (`GlobalTime.FrameNumber`), not the rendered frame"* · Scenario Entity Keys G2: a macro's identity is *"the same on every node and every load"* · precedent `PerceptionClock.Now` |
+| the classic `stepped-hash.py` is blind to these, not immune | ⛔ assumed: its `_settle` waits 2 frames (`stepped-hash.py:68-80`), never a bake or IO. Its scenario (scale-rig city) is inferred to have no damage, training or runtime insert. Not measured | ⛔ searched, none found |
+| the proven solution for this problem class | lockstep engines, and this kernel's CE-3292, pin async work to the tick: submit at tick N, consume at N+k, block if late. Ids come from the tick or a sequence, never the wall or the frame | adopt for Deterministic mode only. Live play keeps the wall cadence (R-3035, CE-3427 C-1: the rates are for the CPU) |
+
+**Blast radius (the frame-polled background results that reach sim state).**
+- Unpinned, and the cause of CE-4794:
+  - `StaticObstacleBakeSystem`, every rebake: obstacles, damage, craters, felled trees, minefields, decks, overlay.
+  - `TrainingFlow` (wait and calls) → `DeployProcessorSystem.PollValidations`.
+  - Frame-tick keys: `MacroInsertion.cs:31` and `AmbienceVerbs.cs:163`. Also `MacroExpansionSystem.cs:142`, a 3 000-frame failure timeout.
+- Pinned already: the kernel async modules (CE-3292). The LLM commander (`CommanderHoldsClock`, CE-4679).
+- Load-gated, before step 1: the terrain load, the load-time obstacle bake (R-243), `ScenarioLoadStep`'s frame wait (§17 rejected list).
+- Not sim state: replay I/O (`AsyncRecorder`, `FramePrefetcher`), presentation (`BackgroundMeshBuild`, `StagedPresentation`), editor UI polls.
+- Not measured: the `TrafficRuntime` queues.
+
+**Live play:** this is not a live-play defect, because continuous play is not required to repeat (R-3035). It affects every **Deterministic** run (R-4218): verify (preview or `"live"`), manual stepping, Run-to and filming. A filmed take with a crater, a late joiner or a runtime macro insert does not repeat today (R-3038).
+
+**Decision (lean, for the user):** use option **(b) as ONE seam, extending CE-3292's rule beyond the kernel modules.** In Deterministic mode, a
+frame-polled background result is applied on the first step after the step that submitted it, and is waited for if it is not ready. Its
+scheduling delay counts sim time, not wall time. Paused frames hold it, except while a load is gating (R-243, R-244 unchanged there). Adopt
+it at the bake commit, the two training polls and the deploy poll. Separately, key `MacroInsertion` and `AmbienceVerbs` (and the macro
+timeout) on `GlobalTime.FrameNumber`, as `PerceptionClock` does.
+**Cost:** a bake measured 25–36 ms, two per `ua-tank-ammo` run, so under 0.1 s on a run of about 45 s. The training calls are in-process. **Affects:** Deterministic runs only.
+**Rejected:**
+- (a) the verifier waits for outstanding work. It cannot see these tasks, which are private fields of systems. Waiting between frames does not fix which step reads the result.
+- Excluding the types from the hash. That hides a real divergence (R-4277).
+- A synchronous bake always. That is a live hitch, against R-244's reason.
+- A fixed k > 1. It is extra latency with no benefit over k = 1, which the kernel modules already use.
+**Design docs checked:**
+- §17 / R-3035: applies. It is the rule, and the kernel built it only for modules.
+- Peek & Fire §9.2 / R-244: its premise is overtaken (row above). A `known-rot` note belongs there once the user rules.
+- Terrain Import UTM §8.5 #4: it reused the debounce unchanged; it is the origin of the unpinned commit.
+- Training data-and-rules §12 A-2 / FL-1: the poll is right for the hot path. It does not speak to the landing step.
+- Scenario Entity Keys G2: applies to the GUID fix.
+- Paused & Stepped §10 F1 / R-3038: satisfied, measured; not the cause.
+
+### 17.y.1 CE-4794 ① ② — the build: ONE landing rule, `StepLanding` *(coordinator, `2026-12-03`; build-state: BUILT)*
+
+**The rule (R-3035 extended past the kernel modules, R-4308 ④).** In Deterministic mode (`ParallelEntities.Mode`, R-4218) a result submitted
+off the frame at frame `F` lands:
+- on a **paused** frame, as soon as it is complete. No step runs on a paused frame. Probe ① measured none between two steps of a verify run, and the load (before step 1) needs this: R-243 / R-244 are unchanged;
+- on the **first advancing frame after `F` at the latest**, waited for there if it is not ready.
+
+In Throughput mode it lands as soon as it is complete, as before.
+
+```mermaid
+classDiagram
+  class StepLanding {
+    <<static, Fdp.Core.Jobs>>
+    +FrameOf(EntityRepository?) long
+    +MayLand(Task, long submittedFrame, EntityRepository?) bool
+  }
+  class SimulationModeSelector { <<existing R-4218>> }
+  class GlobalTime { <<existing>> +FrameNumber +IsAdvancing }
+  class StaticObstacleBakeSystem { <<existing>> -_runningFrame -SimOrWallSeconds() }
+  class DeployProcessorSystem { <<existing>> -Validation.Frame }
+  class TrainingFlow { <<existing>> -_callFrame }
+  class ScenarioVerification { <<existing>> +checkIn do-row: settles the station's wait }
+  StepLanding ..> SimulationModeSelector : reads the mode
+  StepLanding ..> GlobalTime : reads the frame
+  StaticObstacleBakeSystem ..> StepLanding : the bake commit
+  DeployProcessorSystem ..> StepLanding : the check-in validation
+  TrainingFlow ..> StepLanding : every service call
+```
+*What the picture shows that the prose hid:* one rule with three callers, and no caller keeps its own copy of it. The check-in long poll
+is NOT a caller (see the sequence below).
+
+| site | submit frame | change |
+|---|---|---|
+| obstacle bake (`StaticObstacleBake.cs:198`) | `_runningFrame` at `StartBake` | the commit lands through `MayLand`. ⭐ The **debounce and the latency cap count sim time** on an advancing frame in Deterministic mode, and wall time otherwise. When the clock domain flips, the timers restart. That flip happens at step 1 in a verify run, so the start step is a sim-time one too. ⛔ A pinned landing alone would still start the bake at a wall-chosen step |
+| `DeployProcessorSystem.PollValidations` (`:542`) | `Validation.Frame` at `ValidateCheckInAsync` | `MayLand` replaces `IsCompleted` |
+| `TrainingFlow.PollCall` (`:167`) | `_callFrame` at `Call` | `MayLand`. The preview and the spool flush are not sim state and are left as they are |
+| ⚠ the check-in **long poll** (`TickIdle`, `:206`) | none: it is armed long before the check-in that completes it | ⛔ `MayLand` cannot pin it, because waiting at the next step would wait for a check-in that has not come. ⭐ Measured: the scenario `checkIn` do-row is already synchronous (`ScenarioVerification.cs:1914`, `GetResult()`), and the core sets the waiter's TCS before returning. The wall-chosen part is ONE hop, the `Task.Run` unwrap proxy in `EmbeddedTrainingService.WaitCheckInAsync` (the core TCS has `RunContinuationsAsynchronously`). ⇒ the do-row **settles the hop**: after the call it waits (bounded, 2 s) until every station flow that listens at that station holds a completed wait. The flow then lands it on its next tick, a fixed frame |
+
+```mermaid
+sequenceDiagram
+  participant D as director (checkIn do-row, step S)
+  participant C as TrainingService core
+  participant P as pool (unwrap proxy)
+  participant F as TrainingFlow (seat at that station)
+  F->>C: WaitCheckInAsync (armed earlier, Task.Run)
+  D->>C: CheckInAsync(...).GetResult()
+  C-->>C: TrySetResult(waiter TCS)
+  C-->>P: proxy continuation queued (async)
+  D->>F: settle: SpinUntil(flow.WaitCompleted, 2 s)
+  P-->>F: proxy completes
+  Note over F: next Tick (fixed frame) — OnWait lands, CallFrame stamped
+  F->>C: next calls — land via StepLanding at the next step
+```
+*What the picture shows that the prose hid:* the only wall-chosen edge is P → F, and the director already stands in the right place to
+close it, because it made the check-in synchronously.
+
+**Live play / Throughput:** unchanged (R-3035). A real trainee's check-in is outside input, like a key press. It lands when it comes.
+
+**Rejected:**
+- Calling the core's `WaitCheckIn` on the frame thread. `Sweep()` can write the store under the same lock (`TrainingService.cs:54-61`), which is a frame hitch (§12 A-2).
+- Making the core's TCS continuations synchronous. The HTTP host's `await` would then write its reply on the thread that checked in.
+- One `StepLanding` object per owner holding state. The submit frame is one `long` per site, and the rule needs no other state.
+
+**Proof (R-4277):** `python3 scripts/stepped-hash.py --verify <s> --threads 1,1`, then `1,4,8`, STATE EQUAL on `ua-tank-ammo` (the bake),
+`tr-episode-late-join` (the polls) and `mk-qualification` (CE-3516). A `StepLanding` rail: Deterministic, not ready ⇒ paused frame false,
+next advancing frame waits and is true; Throughput ⇒ `IsCompleted`.
+
+**⭐ AS-BUILT `2026-12-03` — PROVEN** (`9f1082c284` bake + rule, `1166b30337` deploy validation + training call + the settle hooks, `60a42f55ec` the
+director's checkIn do-row settles the flow's long poll). `HROT_PARALLEL_SIM=1 stepped-hash.py --verify` at `1,1` and `1,4,8` ⇒ **STATE EQUAL on all six
+runs** of `ua-tank-ammo`, `tr-episode-late-join`, `mk-qualification` (incl. the 1-vs-4 residual backend measured before the settle line). Rails
+`StepLandingTests` 3/3. ⚠ The run's raw `hash` and its `tick` count still differ — the tick count is wall-paced frames (sim time is equal at runFor)
+and the raw hash includes `EntityGuid` (random per run; ③, the frame-keyed GUIDs, was built earlier at `cf600bb02c`), which the compared state excludes. Built as designed — no deviation.
+
 ## 18. ⭐⭐⭐ `CE-4087` — **A LATE SIMHOST AND A SWALLOWED PLAY: who is in the step set, and a time command is never silent** *(AS-BUILT `2026-10-28`, backend)*
 
 📐 **The measured report (the `CE-4080` run, `2026-10-28`).** Orchestrator + CGF + SimHost started back to back and a live load posted at once: the
@@ -1760,6 +1931,13 @@ graph TD
 | ⛔ rejected: a new `Fdp.Time.Network` assembly | one more project for five files; Cyclone is already the FDP DDS assembly every caller references |
 | gates | `SimTimeSyncIntegrationTests`, `TimeControlIntegrationTests` (filtered, base `8769f1c4b`), `Fdp.Toolkits.Tests` Time, `Fdp.Network.Cyclone.Tests` |
 
+
+**⭐ AS BUILT, part ③ (coordinator build worker, `2026-12-01`) — BUILT; ① and ② untouched (they wait for the user).**
+- `MacroInsertion.Request` (`MacroInsertion.cs:31`) and `AmbienceVerbs.Request` (`AmbienceVerbs.cs:163`) key the derived GUID on `PerceptionClock.Now(world)` = `GlobalTime.FrameNumber` (the existing "sim step" accessor, CE-3292; the verbs' neighbours already use it), not `SimulationTick`. `MacroExpansionSystem` (`:142`, `:202`): the child-wait timeout `ChildWaitLimitTicks` (3000) now counts sim STEPS, by the same accessor (it counted kernel frames, paused ones included; the constant keeps its name; `PublishedAtTick` now stores a step).
+- ⚠ `self.Index` is the inserter's ENTITY SLOT, not a stable identity in principle (a recycled slot differs); it is the same across two loads of one scenario because the load order is, and `inserter`'s own GUID is also in the key. Not redesigned.
+- **Other `SimulationTick` uses** (grep + graph; coverage not checkable): `ScenarioLoadStep.cs:320/364` (load readiness waits kernel frames BY DESIGN: it needs paused frames); `NetworkEntityMap` / `DisposalMonitoringSystem` / `LightweightRoundIdentitySystem` (graveyard stamps, frames by design); `HostedSubtree.cs:350`, `HsmRunner.cs:172/271`, `BTreeRunner.cs:87/120` (`_frameCount` for `IAIContext.FrameCount`; no consumer found; `HsmRunner :172` is a trace stamp); `PublishProbe` and the breakpoint manager (diagnostics). None is an identity or a brain timeout; none changed.
+- **Rails:** `MacroExpanderTests.CE4794_AnInsertedMacrosGuid_IsTheSame_WhateverTheNumberOfPausedFramesBeforeStep1`, `ScenarioRulesTests.SetAmbience_TheLayersGuid_IsTheSame_WhateverTheNumberOfPausedFramesBeforeStep1`; both red with the key back on `SimulationTick`.
+- **Measured:** `stepped-hash.py --verify test-macro-insert --threads 1,1` EQUAL, and `1,4,8` EQUAL (sim 10.000001 s, 45 entities). Goldens: no golden file changed (none was re-captured); the runs' goldens of `test-macro-insert`, `test-macro-two-teams`, `test-director-early/late` read "different" (positions off by up to ~4 m, `NavigationStatus.Phase` Following/Idle, one shot; the same four are already listed as differing at base in CE-4782 (b)); `ambience-air-raid` golden "same".
 ### ⭐ 19.1 AS-BUILT `2026-11-02` — deviations from the picture above
 
 | deviation | why |
@@ -1825,6 +2003,71 @@ landed: 0.3× measured, lifecycle §2.8), the turbo pays ~2 cheap node frames an
 1/60 → 5.49 s wall = 0.9×** (was 0.3× networked-style); **+5 s at 1/20 → 2.68 s wall = 1.9×**. ⚠ Smaller than hoped: a step now costs ≈ 18 ms
 — about **two node frames** (the step's own, plus one more for its ACK to be read) of ≈ 9 ms each, which is the scenario's kernel tick itself.
 ⇒ the remaining levers, ⛔ not built: ① let the ACK land in the step's own frame (halves the cost), ② a bigger step (linear, measured).
+
+## 21. ⭐⭐ `CE-11019` + `CE-11022` — **a rate change re-anchors the slaves; the docs describe the anchor model** *(AS-BUILT `2026-11-21`, backend)*
+
+🔒 Handoff: [`HANDOFF_Ui_To_Backend_Linked_Client.md`](batches/HANDOFF_Ui_To_Backend_Linked_Client.md) task 2 — the linked client's film rate
+depends on every node agreeing on the rate.
+
+```mermaid
+sequenceDiagram
+  participant Op as SetTimeScaleIntent (operator, replay clock, review)
+  participant M as MasterSyncController
+  participant S as SlaveSyncController
+  Op->>M: SetTimeScale(r)
+  alt running (Continuous, no pending barrier) and r changed
+    M->>S: SwitchTimeModeEvent(Continuous, anchor = _lastTickSample, snapshot = _totalTime, TimeScale = r)
+    Note over S: re-baselines and extrapolates at r — ⛔ was: no sample, the slave kept the old rate
+  else paused / mid-barrier / same rate
+    Note over M: no sample — the next resume carries the rate
+  end
+```
+*What the picture shows that prose hid:* a slave has **no pulse** — its only input is the anchor. Before CE-11019 the rate branch had no arrow,
+so the master ran at the new rate while every slave extrapolated the old one.
+
+| fact | where |
+|---|---|
+| the slaves extrapolate `snapshot + (SyncedWallTicks − anchor) / Freq × TimeScale`; no `TimePulseDescriptor`, no PLL, anywhere | `SlaveSyncController.cs` class doc ("No TimePulse or PLL is used"); grep 2026-11-21: `TimePulseDescriptor`, `JitterFilter`, `MasterTimeController`, `SlaveTimeController` have no type left |
+| the anchor is exact: `_totalTime` was last computed at `_lastTickSample`, and the master's next `Update` applies the new rate from that same tick | `MasterSyncController.Update` (the drain runs before the tick sample advances) |
+| six `TimeConfig` fields have **0 production readers**: `PLLGain`, `MaxSlew`, `SnapThresholdMs`, `JitterWindowSize`, `AverageLatencyTicks`, `LockstepTimeoutMs` | named in `FDP.Toolkit.Time.md` (top section). ⚠ Kept, not deleted: they are public config surface — a removal is its own decision |
+
+| rail | |
+|---|---|
+| `MasterSyncControllerTests.CE11019_A_rate_change_while_running_reanchors_the_slaves_and_only_then` | one sample carrying the rate at the master's own sim time and tick; none for the same rate or while paused |
+| `SimTimeSyncIntegrationTests.CE11019_ARateChangeWhileRunning_KeepsAllNodesInSync` (TC-SYNC-7, row-8 suite) | the cluster stays within `MaxDriftSec` one second after a ×0.25 rate change |
+
+⭐ The docs that described the PLL were folded: `FDP/Docs/projects/toolkits/FDP.Toolkit.Time.md` (an AS-BUILT top section, the rest marked
+HISTORY), `.dev/_DONE/time-ctrl-unif/docs/DESIGN.md` §4.6 (SUPERSEDED note), and the stale `TimePulseDescriptor` line in the
+`MasterSyncController.Update` comment.
+
+## 22. ⭐ `CE-11057` — **the resume frame is ~3 µs long; the clock is UNCHANGED, motion survives it** *(`2026-11-25`, backend)*
+
+```mermaid
+sequenceDiagram
+  participant H as host (▶ / POST /sim/play)
+  participant M as MasterSyncController.Update
+  participant S as SlaveSyncController.Update
+  participant W as systems (motion, brains)
+  H->>M: ResumeTimeIntent
+  M->>M: SwitchToContinuous: anchor = now (tick T)
+  M->>S: SwitchTimeModeEvent { BarrierWallTicks = T }
+  M->>M: same Update samples again: dt = now′ − T (~3 µs)
+  M-->>W: the resume frame: dt ≈ 3 µs
+  S->>S: first Update after the event: dt = SyncedNow − T (real time, tiny if it ticks just after T)
+```
+
+*What the picture shows that prose hid: the master's resume frame is the gap between two clock reads in ONE Update — a frame with no meaning —
+and a slave's first frame is real elapsed time from the same tick, which can also be tiny by chance.*
+
+| | as is (measured) | status |
+|---|---|---|
+| ⚠ **master** | the `Update` that drains a resume samples the clock twice (`SwitchToContinuous` anchors, then `Update` samples) ⇒ a ~**3.3 µs** frame (📐 live `fl-napalm-strike`, the editor's single node) | ⏸ **unchanged** — a fix (that frame advances nothing) was built, then REVERTED on the user's call: [`CE-4689`](Blueprint_Issues_Tracker.md) holds the findings and the open questions |
+| ⚠ **slave** | its first frame after the event is `SyncedNow − T` — honest elapsed time, usually ms, tiny if the slave ticks just after the master resumed | ⏸ **unchanged** — the same rule was built and dropped uncommitted: [`CE-4690`](Blueprint_Issues_Tracker.md). Rail `SlaveSyncControllerTests.CE11057_ASlavesFirstFrameAfterAResume_IsTheRealTimeSinceTheMastersResumeTick` pins today's behaviour |
+| ✅ **consumers survive a too-short frame** | `Fdp.Toolkit.Motion.StepVelocity.Of` — a motion model that writes velocity = step ÷ dt KEEPS its velocity on a frame under 0.1 ms (`FixedWingModel.Pose`, `DescentModels`). ⛔ before: ÷ max(dt, 1e-4) wrote 150 m/s × 3 µs ÷ 0.1 ms = **4.9 m/s**, the route read the A-10 as "already flying", clamped it to its 60 m/s stall, and it re-accelerated for ~20 s | ✅ BUILT — this alone fixes the plane, whatever the clock does (rail `FixedWingModelTests.CE11057_*`: 64.9 m/s without it, 150 with it) |
+
+⭐ **User, `2026-11-25`:** *"It is a pretty sensitive change that needs deeper thinking if it cannot break something. What about the stepped
+deterministic timing? … the replay, recording, all those timings? … the future barrier? … Let's be extremely cautious here."* ⇒ the clock
+stays as it was; `CE-4689` / `CE-4690` carry what was measured and what was not.
 
 ## ⭐ WHERE THE TASKS WENT
 

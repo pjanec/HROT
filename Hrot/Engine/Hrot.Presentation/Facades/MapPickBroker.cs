@@ -70,6 +70,37 @@ public sealed class MapPickBroker : IMapPickContext
         });
     }
 
+    /// <summary>
+    /// ⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-174) — the optional TYPE chooser: opens the one type picker (<c>AddEntityAction.OpenTypePick</c>) on a gallery group
+    /// with a title and a footer action, and calls back with the chosen TKB type; answers <c>false</c> when it cannot open now. Null ⇒ a form list offers no type add.
+    /// </summary>
+    public Func<string?, string, string, Action<long>, bool>? TypeList { get; set; }
+
+    private string? _typePath;
+    private long _type;
+
+    /// <inheritdoc/>
+    public bool CanPickTypes => TypeList != null;
+
+    /// <inheritdoc/>
+    /// <remarks>Like the entity list: nothing is pending while the gallery is open; the choice lands for <paramref name="jsonPath"/> and is consumed once.</remarks>
+    public void RequestTypePick(string jsonPath, string? group, string title, string actionLabel)
+    {
+        var open = TypeList;
+        if (open == null) return;
+        open(group, title, actionLabel, type => { _typePath = jsonPath; _type = type; });
+    }
+
+    /// <inheritdoc/>
+    public bool TryConsumeTypePick(string jsonPath, out long tkbType)
+    {
+        tkbType = 0;
+        if (_typePath == null || _typePath != jsonPath) return false;
+        tkbType = _type;
+        _typePath = null;
+        return true;
+    }
+
     /// <inheritdoc/>
     public bool IsPickPendingFor(string jsonPath)
         => _pendingPath == jsonPath && (IsEntityPickPending || IsLocationPickPending || _areaEditTask is { IsCompleted: false });

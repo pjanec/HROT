@@ -1,0 +1,62 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Simulated devices SD-S4c (DESIGN_Simulated_Devices 3.13f D-157). The same HMMWV (RWS) and trainee: the truck dead ahead 60 m, the console armed. On SINGLE he presses FIRE three times; he steps MODE (a 3-position latching switch) to BURST and presses FIRE twice; he steps MODE to AUTO and holds FIRE for 1 s. Judge: (1) SINGLE fires ONE round per press (3 rounds); (2) BURST fires one burst of 5 rounds per press (10 rounds in the two presses, no more - the fixed console burst, the planner plans none for a machine gun, see the AS BUILT note); (3) stepping MODE fires nothing; (4) AUTO fires a run while FIRE is held (at least 8 rounds). Fail: a wrong count at any stage, or a round on a MODE step. Check: scripts/scenario-regression.sh dv-rws-modes"
+  },
+  "entities": {
+    "d5e1000b-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 121
+      },
+      "EntityInfo": {
+        "Name": "RWS vehicle",
+        "ForceId": "Friend"
+      }
+    },
+    "d5e1000b-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          60,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "Health": {
+        "Current": 350,
+        "Max": 350
+      },
+      "EntityInfo": {
+        "Name": "Truck",
+        "ForceId": "Hostile"
+      }
+    }
+  }
+}

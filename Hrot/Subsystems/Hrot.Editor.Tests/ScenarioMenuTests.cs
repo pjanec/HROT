@@ -185,7 +185,7 @@ public sealed class ScenarioMenuTests
         var mine = new[]
         {
             FileMenuLayout.LoadScenario, FileMenuLayout.NewScenario, FileMenuLayout.NewTerrainFromOsm, FileMenuLayout.LoadCheckpoint, FileMenuLayout.OpenExerciseRecording, FileMenuLayout.SaveCheckpoint,
-            FileMenuLayout.SaveScenario, FileMenuLayout.SaveScenarioAs, FileMenuLayout.SaveScenarioAsRecipe, FileMenuLayout.MigrationHistory, FileMenuLayout.SaveCuratedToGit, FileMenuLayout.Close,
+            FileMenuLayout.SaveScenario, FileMenuLayout.SaveScenarioAs, FileMenuLayout.SaveScenarioAsRecipe, FileMenuLayout.MigrationHistory, FileMenuLayout.SaveCuratedToGit, FileMenuLayout.Close, FileMenuLayout.SelfTraining,   // ⭐ CE-4814 S-1
         };
         var registered = LeafPaths(menu).Where(x => !x.Contains("/sep-")).ToArray();
         Assert.Equal(mine.OrderBy(x => x, StringComparer.Ordinal), registered.OrderBy(x => x, StringComparer.Ordinal));
@@ -234,7 +234,7 @@ public sealed class ScenarioMenuTests
     {
         var (_, commands, _) = CreateRegistrar();
 
-        Assert.Equal(12, commands.RegisterCallCount);   // ⭐ CE-4375 — + Terrain from OpenStreetMap…; ⭐ CE-1443 — New Exercise is gone; Load Checkpoint, Close and (B2) Save Scenario as Recipe are new
+        Assert.Equal(13, commands.RegisterCallCount);   // ⭐ CE-4814 S-1 — + Self-training…; ⭐ CE-4375 — + Terrain from OpenStreetMap…; ⭐ CE-1443 — New Exercise is gone; Load Checkpoint, Close and (B2) Save Scenario as Recipe are new
         Assert.NotNull(commands.Get(ScenarioMenuCommands.OpenRecordingId));
         Assert.NotNull(commands.Get(ScenarioMenuCommands.NewId));
         Assert.NotNull(commands.Get(ScenarioMenuCommands.LoadCheckpointId));
@@ -519,6 +519,37 @@ public sealed class ScenarioMenuTests
         Assert.Contains(session.NoSave, commands.Get(ScenarioMenuCommands.SaveAsRecipeId)!.DynamicDisplayName!());
     }
 
+    /// <summary>
+    /// ⭐ CE-4814 S-1 (§19a.5 ST-1/ST-3, RV-7) — <i>Self-training…</i> is registered by the SHARED registration on every host: a host passing no start shows it GREYED with its reason (never missing), one passing it runs it, the
+    /// run gate greys it like every item, and it is offered in Idle (the Start surface draws it). 🔴 Mutation: <c>allowedInIdle: false</c> ⇒ the Idle row reds; <c>isEnabled</c> without the delegate check ⇒ the greyed row reds.
+    /// </summary>
+    [Fact]
+    public void CE4814_SelfTraining_IsGreyedWithItsReasonWithoutAStart_RunsItWithOne_AndIsOfferedInIdle()
+    {
+        var session = new FakeScenarioSession { State = ClusterState.Idle };
+        int started = 0; string? deskReason = null;
+        var bare = new RecordingCommandSet();
+        ScenarioMenuCommands.Register((d, h) => bare.Register(d, h), new GlobalMenuRegistry(), bare, session, (k, cb) => { }, cb => { }, openRecordingPicker: () => { });
+        var grey = bare.Get(ScenarioMenuCommands.SelfTrainingId)!;
+        Assert.False(grey.IsEnabled());
+        Assert.Contains("no training host", grey.DynamicDisplayName!());
+
+        var commands = new RecordingCommandSet();
+        var menu = new GlobalMenuRegistry();
+        ScenarioMenuCommands.Register((d, h) => commands.Register(d, h), menu, commands, session, (k, cb) => { }, cb => { }, openRecordingPicker: () => { },
+            startSelfTraining: () => started++, selfTrainingDisabledReason: () => deskReason, selfTrainingDeskLabel: () => "desk-01");
+        var on = commands.Get(ScenarioMenuCommands.SelfTrainingId)!;
+        Assert.True(on.IsEnabled());
+        Assert.Equal("Self-training…", on.DynamicDisplayName!());
+        commands.Invoke(ScenarioMenuCommands.SelfTrainingId);
+        Assert.Equal(1, started);
+        deskReason = "no self-training desk in training/stations.json";
+        Assert.False(on.IsEnabled());
+
+        var idle = menu.AllowedInIdleItems().Single(i => i.CommandId == ScenarioMenuCommands.SelfTrainingId);
+        Assert.Equal("Start a self-training at desk-01", idle.Tooltip!.Invoke());
+    }
+
     [Fact]
     public void CE1443_TheShellSave_IsDrawnOnlyForADocument_AndTheScenarioItemsNameTheScenario()
     {
@@ -601,6 +632,7 @@ public sealed class ScenarioMenuTests
             foreach (var path in FileMenuLayout.EditingGroup) Assert.Equal(editing, Drawn(path));
             Assert.True(Drawn(FileMenuLayout.NewMacro), $"{state}: Macro… is drawn as it was (Idle-disallowed only)");   // ⭐ CE-4255 — its visibility is today's
             Assert.Equal(live, Drawn(FileMenuLayout.SaveCheckpoint));
+            Assert.Equal(state == ClusterState.Idle, Drawn(FileMenuLayout.SelfTraining));   // ⭐ CE-4814 S-1
             Assert.Equal(editing || live, Drawn(FileMenuLayout.SeparatorBeforeClose));
 
             // the published model is the same truth (it reads the very Offers)
@@ -613,7 +645,7 @@ public sealed class ScenarioMenuTests
         session.State = ClusterState.Idle;
         menu.IdleOnlyWhen = () => true;
         var offered = menu.AllowedInIdleItems().Select(a => a.Path).ToArray();
-        Assert.Equal(new[] { FileMenuLayout.LoadScenario, FileMenuLayout.NewScenario, FileMenuLayout.LoadCheckpoint, FileMenuLayout.OpenExerciseRecording, FileMenuLayout.Close, FileMenuLayout.Exit }, offered);
+        Assert.Equal(new[] { FileMenuLayout.LoadScenario, FileMenuLayout.NewScenario, FileMenuLayout.LoadCheckpoint, FileMenuLayout.OpenExerciseRecording, FileMenuLayout.SelfTraining, FileMenuLayout.Close, FileMenuLayout.Exit }, offered);   // ⭐ CE-4814 S-1: Self-training… drawn in Idle only
         Assert.DoesNotContain(FileMenuLayout.NewMacro, offered);   // ⭐ CE-4255 — Macro… is not allowed in Idle
         foreach (var path in FileMenuLayout.EditingGroup.Append(FileMenuLayout.SaveCheckpoint)) Assert.False(Drawn(path));
         // ⭐ CE-4255 — ONE New node: its six children in the designed order, whatever the registration order was

@@ -1,0 +1,33 @@
+@page "/login"
+@inject IInstructorService Service
+@inject InstructorState State
+@inject NavigationManager Nav
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="pa-6">
+    <MudPaper Class="pa-6 login-card" Elevation="1">
+        <MudText Typo="Typo.h5" Class="mb-4">Instructor sign-in</MudText>
+        <MudTextField @bind-Value="_login" Label="Login" Immediate="true" Class="login-name" />
+        <MudTextField @bind-Value="_password" Label="Password" InputType="InputType.Password" Immediate="true" Class="login-password" />
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mt-3 login-error">@_error</MudAlert>
+        }
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-4 login-go" Disabled="@(_busy || string.IsNullOrWhiteSpace(_login))" OnClick="Go">Sign in</MudButton>
+    </MudPaper>
+</MudContainer>
+
+@code {
+    private string _login = "", _password = "";
+    private string? _error;
+    private bool _busy;
+
+    private async Task Go()
+    {
+        _busy = true; _error = null;
+        var r = await Service.LogInInstructorAsync(_login.Trim(), _password);
+        _busy = false;
+        if (!r.Ok) { _error = r.Refusal!.Message; return; }
+        State.SignIn(r.Value!);
+        Nav.NavigateTo(r.Value!.Units.Length > 0 ? "/units/" + Uri.EscapeDataString(r.Value.Units[0]) : "/units");
+    }
+}

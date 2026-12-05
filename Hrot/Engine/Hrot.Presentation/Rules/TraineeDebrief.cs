@@ -83,11 +83,12 @@ public static class TraineeDebrief
         {
             var s = k.Status;
             string title = MissionSummaryModel.TitleOf(k);
-            string value = s.Role == ObjectiveRole.Measure ? (s.Target != 0f ? $"{s.Value:0.##} · standard {s.Target:0.##}" : $"{s.Value:0.##}") : s.State.ToString();
+            bool notObserved = s.State == ObjectiveState.NotObserved;   // ⭐ CE-4744 L-1: ended before he joined — shown, neither go nor no-go
+            string value = notObserved ? "not observed" : s.Role == ObjectiveRole.Measure ? (s.Target != 0f ? $"{s.Value:0.##} · standard {s.Target:0.##}" : $"{s.Value:0.##}") : s.State.ToString();
             var mean = means.FirstOrDefault(m => m.Status.Title.ToString().Equals(title + " (mean)", StringComparison.OrdinalIgnoreCase));
             string meanText = mean == null ? "" : $"{meanName} mean {mean.Status.Value:0.##}";
-            bool? go = s.Pass > 0f ? s.Score >= s.Pass : null;
-            return new StandardCard(k.NetworkId, title, s.Group.ToString(), value, meanText, s.Score, s.Pass, go, s.Pass > 0f ? s.Score - s.Pass : 0f, s.Required != 0);
+            bool? go = notObserved ? null : s.Pass > 0f ? s.Score >= s.Pass : null;
+            return new StandardCard(k.NetworkId, title, s.Group.ToString(), value, meanText, s.Score, s.Pass, go, s.Pass > 0f && !notObserved ? s.Score - s.Pass : 0f, s.Required != 0);
         }).ToList();
         var groups = cards.GroupBy(c => c.Group).OrderBy(g => g.Key.Length == 0 ? 1 : 0).ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
                           .Select(g => (g.Key.Length == 0 ? "other" : g.Key, (IReadOnlyList<StandardCard>)g.ToList())).ToList();

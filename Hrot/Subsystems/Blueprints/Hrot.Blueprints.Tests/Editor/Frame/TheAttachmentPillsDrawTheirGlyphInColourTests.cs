@@ -92,4 +92,32 @@ public sealed class TheAttachmentPillsDrawTheirGlyphInColourTests
         }
         finally { Raylib.UnloadImage(shot); }
     }
+
+    /// <summary>
+    /// ⭐ CE-4814 S-2 — the nine node badges that were drawn as "?" (device/console, resolution/fusion · merge, orbat/medic · truck · aircraft · down, terrain/make-enterable · add-door): every canvas face of the ladder CARRIES the glyph
+    /// (no fallback needed) and the first one is DRAWN in a real frame — lit pixels, not the "?" the missing glyph used to give. 🔴 Red-proof: a codepoint dropped from <c>EditorFontService.NodeBadgeIcons</c> ⇒ its glyph is absent ⇒ red.
+    /// </summary>
+    [SkippableFact]
+    public unsafe void TheNodeBadgesTheCoverageRailFound_AreBakedIntoTheCanvasFaces_AndDrawn()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        using var frame = UiFrameHarness.Begin(300, 100);
+        var canvas = new ImFontPtr(EditorFontRegistry.ResolveCanvasFont(13f));
+        Assert.True(canvas.NativePtr != null, "a canvas face is baked");
+        foreach (ushort cp in new ushort[] { 0xF26C, 0xF247, 0xF387, 0xF479, 0xF0D1, 0xF533, 0xF54C, 0xF0D0, 0xF52B })
+            Assert.True(canvas.FindGlyphNoFallback(cp).NativePtr != null, $"the canvas face carries U+{cp:X4} (a node badge)");
+        string badge = char.ConvertFromUtf32(0xF26C);
+        void Draw()
+        {
+            ImGui.SetNextWindowPos(Vector2.Zero); ImGui.SetNextWindowSize(new Vector2(300, 100));
+            ImGui.Begin("##badge", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoSavedSettings);
+            ImGui.GetWindowDrawList().AddText(canvas, 32f, new Vector2(20f, 20f), 0xFFFFFFFFu, badge);
+            ImGui.End();
+        }
+        for (int i = 0; i < 4; i++) frame.Step(Draw);
+        if (Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } dir) frame.Screenshot(System.IO.Path.Combine(dir, "node-badge-console.png"));
+        var shot = Raylib.LoadImageFromScreen();
+        try { Assert.True(Count(shot, 20, 20, 60, 60, c => c.R > 200 && c.G > 200 && c.B > 200) >= 30, "the console badge is drawn (lit pixels), not a '?'"); }
+        finally { Raylib.UnloadImage(shot); }
+    }
 }

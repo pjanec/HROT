@@ -272,6 +272,9 @@ namespace Fdp.Toolkit.Scenario
                     entityNode.Add(compName, fieldObj);
                 }
 
+                // ⭐ CE-2511 (DESIGN_Scenario_Macros §17.2) — the authored ranges go back where the variant wrote them (the SAVE loop only — never the dump)
+                if (repo.GetRegisteredComponentTypes().ContainsKey(typeof(VariantForms)) && repo.HasManagedComponent<VariantForms>(entity))
+                    ((Fdp.ModuleHost.Abstractions.ISimulationView)repo).GetManagedComponentRO<VariantForms>(entity).RestoreBetweens(entityNode);
                 entitiesNode.Add(guidStr, entityNode);
             }
 

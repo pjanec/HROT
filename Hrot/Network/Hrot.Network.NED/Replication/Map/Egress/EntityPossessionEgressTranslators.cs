@@ -66,7 +66,8 @@ namespace Hrot.Map.Common.Replication.Egress
         /// <summary>The wire form (the test seam).</summary>
         internal static EntityManualDrive ToSample(int netId, in ManualDrive d) => new()
         {
-            EntityId = netId, Forward = d.Forward, Lateral = d.Lateral, Steer = d.Steer, Yaw = d.Yaw, Gait = d.Gait, Seq = d.Seq, Vertical = d.Vertical,
+            EntityId = netId, Forward = d.Forward, Lateral = d.Lateral, Steer = d.Steer, Yaw = d.Yaw, Gait = d.Gait, Seq = d.Seq, Vertical = d.Vertical, Brake = d.Brake, Gear = d.Gear,   // ⭐ CE-4747 — + brake and gear
+            Flags = d.Flags,   // ⭐ CE-2508 — + ATTI
         };
 
         public void Dispose(int networkEntityId) => _instances.Dispose(networkEntityId);   // ⭐ CE-4007 — the delete goes on the wire

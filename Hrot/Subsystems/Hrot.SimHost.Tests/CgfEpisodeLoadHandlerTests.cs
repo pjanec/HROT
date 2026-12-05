@@ -72,7 +72,7 @@ namespace Hrot.SimHost.Tests
                 TransactionId = txId,
                 TargetNodeId  = (Fdp.Core.NodeId)(0),
                 Operation     = NodeOpType.StartEpisode,
-                DomainPayload = new EpisodeHandlerPayload((Fdp.Core.EpisodeId)(episodeId), scenarioId, IsStart: true),
+                DomainPayload = new EpisodeSpec((Fdp.Core.EpisodeId)(episodeId), scenarioId, IsStart: true),
             };
 
         private static ExecuteNodeOpIntent MakeStopIntent(Guid txId, Guid episodeId)
@@ -81,7 +81,7 @@ namespace Hrot.SimHost.Tests
                 TransactionId = txId,
                 TargetNodeId  = (Fdp.Core.NodeId)(0),
                 Operation     = NodeOpType.StopEpisode,
-                DomainPayload = new EpisodeHandlerPayload((Fdp.Core.EpisodeId)(episodeId), null, IsStart: false),
+                DomainPayload = new EpisodeSpec((Fdp.Core.EpisodeId)(episodeId), null, IsStart: false),
             };
 
         private string SerializeGold()
@@ -126,6 +126,8 @@ namespace Hrot.SimHost.Tests
         }
 
         // ── Test 2: StopEpisode publishes DestroyEntityCommand per entity ─────
+        // ⭐ CE-4766 (§42 EP-21): this is a SCENARIO episode (no course instance — nothing carries a MacroInstance), so it keeps the DIRECT destroy-by-tag below. A COURSE episode's stop is the
+        //   two steps (close, then remove once Ended): EpisodeStopRails.
 
         /// <summary>
         /// World contains 5 entities: 2 belong to the episode (have matching EpisodeTag +

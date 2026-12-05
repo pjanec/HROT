@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using Fdp.Interfaces;
 using Fdp.Toolkit.Tkb;
@@ -133,7 +133,7 @@ namespace Hrot.SimHost.Tests
             int seededCount = seeded.GetAll().Count();
             int urbanOnly   = urbanCombatOnly.GetAll().Count();
 
-            Assert.Equal(17, urbanOnly);         // ⭐ ui CE-4123 (d2bb30299): + the traffic body styles Sedan 1054, Estate 1055, Suv 1056 (was 14) · ⭐ CE-2260 BC-4: AssaultRifleman (2009) added (was 13) · ⛔ CE-3220 part 2: 1001 and 1003 retired, ⭐ UnarmedFighter (2008) added (was 14) — the four remaining templates + ⭐ CE-1032's Grenadier (2004) and MortarTeam (2005) + ⭐ M5's JavelinTeam (2006) and NlawGunner (2007) + ⭐ AQ93 T1's four traffic cars (1050–1053)
+            Assert.Equal(33, urbanOnly);         // ⭐ CE-3535 (backend, 2026-12-04) — re-pinned after reading all 33: the 17 below + TraineeBody (CE-3510 RW-S1), FlamethrowerSoldier, the eight outfit insurgents MiddleEastFighter / MiddleEastFighterRpg / MiddleEastMachineGunner / AfghanFighter / AfghanFighterRpg / AfghanMachineGunner / Archer / Crossbowman, ArcheryTarget, and B-2's five scoring faces RoundTenRing / FullSilhouette / HalfSilhouette / HeadTarget / NoShootSilhouette (CE-4798) · was 17: ⭐ ui CE-4123 (d2bb30299): + the traffic body styles Sedan 1054, Estate 1055, Suv 1056 (was 14) · ⭐ CE-2260 BC-4: AssaultRifleman (2009) added (was 13) · ⛔ CE-3220 part 2: 1001 and 1003 retired, ⭐ UnarmedFighter (2008) added (was 14) — the four remaining templates + ⭐ CE-1032's Grenadier (2004) and MortarTeam (2005) + ⭐ M5's JavelinTeam (2006) and NlawGunner (2007) + ⭐ AQ93 T1's four traffic cars (1050–1053)
             Assert.True(seededCount > urbanOnly,
                 $"CreateTkb() carries {seededCount} templates and UrbanCombat alone is {urbanOnly}. " +
                 "CreateTkb() must ALSO carry NedTkbCatalog's content — equal counts mean a contributor " +
@@ -179,6 +179,38 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(500f, apc.MaxHealth);
             Assert.True(apc.ArmorFront > 5f && apc.ArmorRear > 5f, "a rifle round (5 mm) must not defeat the APC");
             Assert.True(apc.ArmorFront < 300f, "an RPG (300 mm) must");
+        }
+
+        /// <summary>
+        /// ⭐ B-2 (CE-4798; marksmanship §15 B2-5) — the five scoring-face targets are in every host's catalogue, SHOWN in the palette (§5b U1-4), each with a face whose zones lie ON it; the first (inner) zone is the best score;
+        /// the no-shoot silhouette scores every zone −1 and Requires it (0 hits). The ids are the permanent 2023…2027 (a collision with another type would throw at registration).
+        /// </summary>
+        [Theory]
+        [InlineData(UrbanCombatTkbCatalog.TkbRoundTenRing, "RoundTenRing", false)]
+        [InlineData(UrbanCombatTkbCatalog.TkbFullSilhouette, "FullSilhouette", false)]
+        [InlineData(UrbanCombatTkbCatalog.TkbHalfSilhouette, "HalfSilhouette", false)]
+        [InlineData(UrbanCombatTkbCatalog.TkbHeadTarget, "HeadTarget", false)]
+        [InlineData(UrbanCombatTkbCatalog.TkbNoShootSilhouette, "NoShootSilhouette", true)]
+        public void CreateTkb_CarriesTheScoringFaceTargets(int id, string name, bool noShoot)
+        {
+            ITkbDatabase tkb = HrotEnvironment.CreateTkb();
+            Assert.True(tkb.TryGetByType(id, out var t));
+            Assert.Equal(name, t!.Name);
+            Assert.False(t.GetDescriptor<TkbMasterDto>()!.HideFromPalette);   // ⭐ CE-3535 — marksmanship §5b U1-4: the targets are IN the Add Entity palette (ui U-1b lifted HideFromPalette)
+            var body = t.GetDescriptor<BodyGeometryDto>()!;
+            var face = t.GetDescriptor<ScoringFaceDto>()!;
+            Assert.Equal(noShoot, face.NoShoot);
+            Assert.NotEmpty(face.Zones);
+            Assert.True(face.FaceCentreZ - face.Height / 2 >= 0f && face.FaceCentreZ + face.Height / 2 <= body.Height, "the face lies on the prop");
+            Assert.True(face.Width <= body.Width);
+            foreach (var z in face.Zones)
+            {
+                float hx = z.Shape == ZoneShape.Circle ? z.SizeX : z.SizeX, hy = z.Shape == ZoneShape.Circle ? z.SizeX : z.SizeY;
+                Assert.True(MathF.Abs(z.CentreX) + hx <= face.Width / 2 + 1e-4f && MathF.Abs(z.CentreY) + hy <= face.Height / 2 + 1e-4f, $"zone '{z.Name}' lies on the face");
+                if (noShoot) { Assert.Equal(-1, z.Score); Assert.True(z.Required); }
+            }
+            if (!noShoot) Assert.Equal(10, face.Zones.Max(z => z.Score) );
+            if (!noShoot) Assert.Equal(10, face.Zones[0].Score);
         }
     }
 }

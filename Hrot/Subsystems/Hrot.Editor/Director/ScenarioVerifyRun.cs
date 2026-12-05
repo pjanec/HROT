@@ -138,6 +138,9 @@ namespace Hrot.Editor.Director
             foreach (var it in request.Reel.Items)
                 foreach (var p in LoadChecks(it.Scenario).Problems) problems.Add($"{it.Scenario}: {p}");
             if (_verifyWorld == null) problems.Add("this host cannot verify (no entity dump / component edit wired)");
+            if (o.Capture)
+                foreach (var it in request.Reel.Items)
+                    if (LoadChecks(it.Scenario).Value is { Live: true }) problems.Add($"{it.Scenario}: a live run records no golden (§15 LV-2) — drop capture");
             if (o.Replay && (o.Capture || o.R1 != null))
                 problems.Add("a replay check runs LIVE: it records no golden and writes no checkpoint (drop capture / R1)");
             if (o.Review != null && (o.Capture || o.R1 != null || o.Replay))
@@ -148,13 +151,23 @@ namespace Hrot.Editor.Director
         }
 
         /// <summary>⭐ CE-4045 — this item runs LIVE (it records): a replay check (H1a) or either half of a review check (H5).</summary>
-        public bool LoadsLive(PlayRequest request) => request.Plan is VerifyOptions o && (o.Replay || o.Review != null);
+        public bool LoadsLive(PlayRequest request) => request.Plan is VerifyOptions o && (o.Replay || o.Review != null || ScenarioAsksLive());
+
+        // ⭐ CE-4759 (§15 LV-1) — the CURRENT item's checks say `"live": true`. LoadsLive is asked every frame, so the answer is read once per scenario (a cheap file read, before the load).
+        private readonly Dictionary<string, bool> _asksLive = new(StringComparer.Ordinal);
+        private bool ScenarioAsksLive()
+        {
+            string? scenario = _ctx?.Item?.Scenario;
+            if (string.IsNullOrEmpty(scenario)) return false;
+            if (!_asksLive.TryGetValue(scenario, out bool live)) _asksLive[scenario] = live = LoadChecks(scenario).Value is { Live: true };
+            return live;
+        }
 
         // ⭐ a first load in a fresh process: nothing loaded by a runner yet and no scenario open (the editor's own load leaves it
         //   OperatingEdit) — the only run a golden may be recorded from (Regression_Net §6 ④, CE-3294)
         public void BeforeLoad() => _firstLoad = !_vhost.HasLoadedAScenario;
 
-        public void Load(string scenario) => _vhost.LoadLive(scenario);   // ⭐ H1a — a live run records (R-3053); the preview never does
+        public void Load(string scenario) => _vhost.LoadLive(scenario, LoadChecks(scenario).Value?.Variant ?? 0);   // ⭐ CE-2511 — the run variant the checks name (0 = as authored)   // ⭐ H1a — a live run records (R-3053); the preview never does
         public bool IsLoaded => _vhost.IsOperatingLive;
 
         public RunStart? BeginItem() => RestoringCheckpoint() ? null : BeginVerify();
@@ -168,6 +181,11 @@ namespace Hrot.Editor.Director
 
         public bool HoldsStep(double rel, long retired, long issued)
         {
+            // ⭐ CE-4679 — a commander seat's think-pause: a stepped run is held by its stepper (the seat never pauses a stepped clock), so no step
+            //   until the mind has answered — the scripted mind answers inside its frame and never holds
+            if (_verifyWorld?.CommanderHoldsClock() == true) return true;
+            // ⭐ S1e-2 (DESIGN_Simulated_Devices §5a) — a check's `do: pause`: the sim time is held for its frames while the run's frames go on
+            if (_verification?.HoldStep() == true) return true;
             // ⭐ CE-4045 H5 — at the review's time: no step more; once the master has taken every step asked for, look back
             if (Options.Review is { Straight: false } rc && !_reviewDone && rel + 1e-9 >= rc.At)
             {
@@ -215,6 +233,7 @@ namespace Hrot.Editor.Director
                 }
             }
             _verification = null;
+            _verifyWorld?.EndTrainingRun();   // ⭐ CE-4723 — the editor's own training host stands again
             if (ReplayCheck) { BeginReplayCheck(v); return true; }
             r.Result = v;
             r.Status = v.Passed ? "pass" : "fail";
@@ -234,7 +253,7 @@ namespace Hrot.Editor.Director
 
         public void Reset()
         {
-            _verification = null; _phase = "";
+            _verification = null; _phase = ""; _verifyWorld?.EndTrainingRun();
             _r1Target = double.NaN; _r1Frames = 0; _r1Written = false;
             _liveRecording = null; _pendingVerify = null; _recordedSnapshots = null; _checkIndex = 0; CloseRecorded();
             _reviewDone = false; _lookEntered = false; _lookTimes = null; _lookLive = null; _lookIndex = 0; _standing = 0; _lookSnapshots = null; _atLive = null;
@@ -258,6 +277,7 @@ namespace Hrot.Editor.Director
             var loaded = LoadChecks(Item.Scenario);
             if (loaded.Value is not { } checks) { _ctx.Fail(string.Join("; ", loaded.Problems)); return null; }
             _ctx.Units.Reset();
+            _verifyWorld?.BeginTrainingRun();   // ⭐ CE-4723 (TG-5) — a FRESH training host for this run: no check-in, attempt or moved clock inherited
             var missing = ScenarioVerification.MissingNames(checks, _ctx.Units);
             if (missing.Count > 0) { Report.Problems.AddRange(missing); _ctx.Fail("the checks name what this scenario does not have"); return null; }
             // ⭐ CE-4045 H1a — a replay check compares the run with its own recording, not with golden.json (a live run is not the preview

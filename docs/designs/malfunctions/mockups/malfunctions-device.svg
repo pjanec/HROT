@@ -1,0 +1,44 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1400' height='1010' viewBox='0 0 1400 1010'>
+<rect x='0' y='0' width='1400' height='1010' fill='#1B1B1F' rx='0' opacity='1'/>
+<text x='20' y='26' fill='#E8E8EE' font-size='14' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Malfunctions — what a device's view shows  (MF-2, CE-2506, DESIGN_Malfunctions §5a)</text>
+<text x='20' y='44' fill='#8A8A96' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Full colour = SPECIFIED · grey dashed + 'unchanged' = CONTEXT · the scene is illustrative · one rule for EVERY device type.</text>
+<text x='30' y='96' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>D1 · device.video-loss — a black frame and NO VIDEO; the device's own HUD hidden</text>
+<rect x='30' y='110' width='640' height='198.00000000000003' fill='#7F9BB0'/>
+<rect x='30' y='308.0' width='640' height='162.0' fill='#5E7A4E'/>
+<rect x='30' y='110' width='640' height='360' fill='none' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<rect x='30' y='110' width='640' height='360' fill='#000000'/>
+<rect x='230.0' y='132' width='240' height='46' fill='#000000' rx='4' stroke='#F2C033' stroke-width='2' opacity='0.7'/>
+<rect x='230.0' y='132' width='240' height='46' fill='none' rx='4' stroke='#F2C033' stroke-width='2' opacity='1'/>
+<text x='350.0' y='161' fill='#F2C033' font-size='17' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>NO VIDEO</text>
+<text x='730' y='96' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>D2 · device.power-loss — dark: no HUD at all (only POWER still acts)</text>
+<rect x='730' y='110' width='640' height='198.00000000000003' fill='#7F9BB0'/>
+<rect x='730' y='308.0' width='640' height='162.0' fill='#5E7A4E'/>
+<rect x='730' y='110' width='640' height='360' fill='none' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<text x='30' y='546' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>D3 · device.display-fault — no HUD at all (presses still act)</text>
+<rect x='30' y='560' width='640' height='198.00000000000003' fill='#7F9BB0'/>
+<rect x='30' y='758.0' width='640' height='162.0' fill='#5E7A4E'/>
+<rect x='30' y='560' width='640' height='360' fill='none' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<text x='730' y='546' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>D4 · device.input-fault — the HUD unchanged; presses do nothing</text>
+<rect x='730' y='560' width='640' height='198.00000000000003' fill='#7F9BB0'/>
+<rect x='730' y='758.0' width='640' height='162.0' fill='#5E7A4E'/>
+<rect x='730' y='560' width='640' height='360' fill='none' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<rect x='756' y='586' width='588' height='308' fill='none' rx='0' stroke='#8A8A96' stroke-width='1' stroke-dasharray='5 4' opacity='1'/>
+<text x='770' y='610' fill='#A0A0AA' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='0.8' xml:space='preserve'>SINGLE</text>
+<text x='770' y='630' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='0.8' xml:space='preserve'>452 m</text>
+<line x1='1040.0' y1='740.0' x2='1004.0' y2='740.0' stroke='#C8C8D0' stroke-width='1.2' stroke-dasharray='4 3'/>
+<line x1='1060.0' y1='740.0' x2='1096.0' y2='740.0' stroke='#C8C8D0' stroke-width='1.2' stroke-dasharray='4 3'/>
+<line x1='1050.0' y1='730.0' x2='1050.0' y2='694.0' stroke='#C8C8D0' stroke-width='1.2' stroke-dasharray='4 3'/>
+<line x1='1050.0' y1='750.0' x2='1050.0' y2='786.0' stroke='#C8C8D0' stroke-width='1.2' stroke-dasharray='4 3'/>
+<rect x='880' y='864' width='78' height='24' fill='none' rx='4' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='919' y='880' fill='#A0A0AA' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='0.8' xml:space='preserve'>RANGE</text>
+<rect x='968' y='864' width='78' height='24' fill='none' rx='4' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='1007' y='880' fill='#A0A0AA' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='0.8' xml:space='preserve'>MODE</text>
+<rect x='1056' y='864' width='78' height='24' fill='none' rx='4' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='1095' y='880' fill='#A0A0AA' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='0.8' xml:space='preserve'>MENU</text>
+<rect x='1144' y='864' width='78' height='24' fill='none' rx='4' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='1183' y='880' fill='#A0A0AA' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='0.8' xml:space='preserve'>SELECT</text>
+<text x='1362' y='912' fill='#8A8A96' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>the device's own HUD — unchanged (context)</text>
+<text x='30' y='946' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>SPECIFIED D1: a black rect over the whole view (the HUD layer), then the NO SIGNAL box (240 × 46 mockup px, top centre, y 22, black 70 % + amber rim 2) with 'NO VIDEO' bold 17 amber.</text>
+<text x='30' y='960' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>SPECIFIED D2 / D3: the device's HUD projector draws nothing (DeviceHuds.IsVisible is false) — the hud cue's count is 0. D4: the HUD as it is; DevicePressReader drops the presses.</text>
+<text x='30' y='974' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Precedence: power loss hides everything (no banner) · video loss beats a display fault. Judged by mf-power-cycle, mf-device-video-loss, mf-input-fault.</text>
+</svg>

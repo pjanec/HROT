@@ -73,7 +73,7 @@ namespace Hrot.CGF;
 /// Hosts the CGF (Computer Generated Forces) subsystem under the Runner process.
 /// Migrated in EAM-M003 to use <see cref="HrotNodeBuilder"/> instead of the former <c>CgfApplication</c> (deleted, CE-3348).
 /// </summary>
-public sealed class CgfSubsystem : ISubsystem, Fdp.Toolkit.Runner.IMapCameraProvider,
+public sealed class CgfSubsystem : ISubsystem, Hrot.Training.Station.IProvidesTrainingStation, Fdp.Toolkit.Runner.IMapCameraProvider,
     Hrot.Presentation.DebugApi.IProvidesDebugSurface, IWindowRegistrar, Hrot.Common.Diagnostics.Gizmos.IGizmoControllable,
     Hrot.Common.EntityCreation.IEntityCreationHost, Fdp.Toolkit.Runner.IWindowTitleSource,
     Hrot.UI.Common.RunMode.IProvidesRunControls
@@ -1029,6 +1029,7 @@ public sealed class CgfSubsystem : ISubsystem, Fdp.Toolkit.Runner.IMapCameraProv
             });
         }
         // ⭐ CE-4013 D13 — the one node config (Headless controls only the window here, never the network)
+        _nodeName = config.NodeName;   // ⭐ CE-4815 C-2b — the station's desk pick reads it
         var nodeConfig = HrotNodeConfig.ForNode(config.DomainId, cgfNodeId, "CGF", shellParticipant, nodeName: config.NodeName);
 
         _bootstrapper = new CgfNodeBootstrapper(_networkFactory, isolatedTempRoot, _fdpEventHistory, map => _stagingRemap.Publish(map));
@@ -1130,7 +1131,8 @@ public sealed class CgfSubsystem : ISubsystem, Fdp.Toolkit.Runner.IMapCameraProv
             // ⭐ CE-1033 — the shared attach (gizmo layer + draw buffer + the 3-D mode), the same on every host.
             var cgfMapLayers = Hrot.ScenarioEditor.Map.MapInteractionPack.AttachMapLayers(
                 _canvas, _cgfGizmoBuffer!, _cgfInteractionBus!, () => _context.World,
-                featureGate: () => _context?.Features);   // ⭐ CE-4148 — the hud.* features
+                featureGate: () => _context?.Features,   // ⭐ CE-4148 — the hud.* features
+                ownStation: () => _context?.OwnStation);   // ⭐ CE-4771
             _cgfGizmoLayer = cgfMapLayers.GizmoLayer;
             _cgfMap3D = cgfMapLayers.Map3D;   // ⭐ CE-3354 ③ — the node's load chain polls this map when the master's map-in-load set names the node
 
@@ -1186,6 +1188,7 @@ public sealed class CgfSubsystem : ISubsystem, Fdp.Toolkit.Runner.IMapCameraProv
             beforeKernel: () =>
             {
                 _clusterTimeAdapter?.Update();
+                TrainingCore?.Tick(deltaTime);   // ⭐ gateway DD-039 (R-165): built on the first frame, so its seats are on the world before any use · ⭐ CE-4815 C-2b — the station core's own tick, on the thread that runs this node's frame
 
                 // ⭐⭐ CE-046 — pump the shared scenario session: it drains ClusterStateUpdateEvent and advances the deferred edit-open
                 //    state machine. ⚠ MUST run after ClusterSlave.Tick (which publishes the state updates) and before the swap (the
@@ -1291,7 +1294,8 @@ public sealed class CgfSubsystem : ISubsystem, Fdp.Toolkit.Runner.IMapCameraProv
         _cgfMapPick = cgfCanvasAdapter;   // ⭐ also the Watch's entity picker (BuildAiShell)
         if (_cgfMapInteraction != null) _cgfMapInteraction.MenuOrders.PickService = () => _cgfMapPick;   // ⭐ CE-3169 — the menu orders' follow-up picks
         MapPickBroker? cgfPickBroker = cgfCanvasAdapter != null
-            ? new MapPickBroker(cgfCanvasAdapter) { EntityList = Hrot.Presentation.Orders.EntityListSource.Opener(() => _context?.World, () => _shellPickers) }   // ⭐ P-7 7d — + the CE-1059 entity list the retired Mission panel had
+            ? new MapPickBroker(cgfCanvasAdapter) { EntityList = Hrot.Presentation.Orders.EntityListSource.Opener(() => _context?.World, () => _shellPickers),
+                TypeList = Hrot.UI.Common.AddEntity.AddEntityAction.Chooser(() => _cgfMapInteraction?.EntityAuthoring?.AddEntity) }   // ⭐ SD-S5e — a form list's Equip… (the one gallery)   // ⭐ P-7 7d — + the CE-1059 entity list the retired Mission panel had
             : null;
         _cgfPickBroker = cgfPickBroker;   // ⭐ U-23 / D4 — also the Details forms' pick context
 
@@ -1357,9 +1361,13 @@ public sealed class CgfSubsystem : ISubsystem, Fdp.Toolkit.Runner.IMapCameraProv
                 return (w.GetComponentRO<NetworkIdentity>(sel).Value, w.HasComponent<EntityInfo>(sel) ? w.GetComponentRO<EntityInfo>(sel).ForceId : ForceId.Neutral);
             },
             GamePaletteEnabled: () => Hrot.Common.Infrastructure.HudFeatures.IsOn(_context?.Features, Hrot.Common.Infrastructure.HudFeatures.GamePalette),
-            Actions: () => HostActions));   // ⭐ CE-4308 — the map menu's rule entries
+            Actions: () => HostActions,   // ⭐ CE-4308 — the map menu's rule entries
+            StationFlow: () => TrainingCore?.EndOwner()));   // ⭐ CE-4815 C-2b (RV-3) — the host HAS the station: it owns the END of a self-trained run (the silent-default rule)
         _rulesWindow = rules.Rules; _rulesBundle = rules;
         Fdp.Toolkit.Runner.UiBundleHost.Compose(new Fdp.Toolkit.Runner.IUiBundle[] { rules }, new Fdp.Toolkit.Runner.UiBundleContext(windowManager));
+        // ⭐ CE-4815 C-2b — the trainee station's SCREENS beside the rules bundle (RV-1: the core is non-UI and ticks in Update; a headless CGF registers no windows, so it has the core and no screens)
+        _trainingStationBundle = new Hrot.Training.Station.TrainingStationBundle(TrainingCore!, () => _rulesBundle?.TraineeDebrief);
+        Fdp.Toolkit.Runner.UiBundleHost.Compose(new Fdp.Toolkit.Runner.IUiBundle[] { _trainingStationBundle }, new Fdp.Toolkit.Runner.UiBundleContext(windowManager));
 
         // ⭐⭐⭐ PHASE 2 SLICE ② — the FIVE diagnostics sites (inspector, the "Inspect…" wiring, event
         //    browser, architecture diagnostics, system profiler) are now ONE shared bundle,
@@ -2471,6 +2479,10 @@ public sealed class CgfSubsystem : ISubsystem, Fdp.Toolkit.Runner.IMapCameraProv
                 commands:        wm.ShellCommands,
                 closedReason:    () => _clusterTimeAdapter?.RunChoice?.ClosedReason,   // ⭐ CE-1442 — the run gate's reason greys every gated item (the host HAS the choice)
                 session:         _scenarioSession,
+                // ⭐ CE-4815 C-2b (RV-7 / RV-2) — Self-training… on the brain node: the core's three delegates; greyed unless THIS node is the elected deploy server
+                startSelfTraining: () => TrainingCore?.StartSelfTraining(),
+                selfTrainingDisabledReason: SelfTrainingDisabledReason,
+                selfTrainingDeskLabel: () => TrainingCore?.SelfTrainingDeskLabel(),
                 // ⭐⭐⭐ CE-049 (Axis-C E2) — THE TWO NULLS ARE GONE. 📄
                 //    docs/DESIGN_Cgf_Asset_Picker_Shell_Slice.md §3 ③.
                 // ⭐ Slice A's own note said these items "light up for free the day a picker is composed
@@ -2761,6 +2773,51 @@ public sealed class CgfSubsystem : ISubsystem, Fdp.Toolkit.Runner.IMapCameraProv
 
     private Hrot.Presentation.Windows.RulesWindow? _rulesWindow;
     private Hrot.Editor.AiShared.Rules.RulesBundle? _rulesBundle;
+
+    // ── ⭐ CE-4815 C-2b (§19a.6 CF-2 / RV-1): the trainee station on the brain node — the SAME non-UI core and screens bundle the editor composes ──
+    private string? _nodeName;
+    private Hrot.Training.Station.TrainingStationCore? _trainingCore;
+    private Hrot.Presentation.DebugApi.IClusterMasterControl? _trainingMaster;
+    /// <summary>⭐ CE-3525 — this node's cluster master control (the ONE episode / transition issuer the station core uses), what a live verify run's <c>episode</c> do-row goes through; null before the station core is built.</summary>
+    public Hrot.Presentation.DebugApi.IClusterMasterControl? ClusterMasterControl => _trainingMaster;
+    /// <summary>⭐ CE-3525 — this node's Node Features reader (what a live verify run holds <c>exercise.pause-on-end</c> off through); null before the node boots.</summary>
+    public Hrot.Common.Infrastructure.NodeFeatures? NodeFeatures => _context?.Features;
+    private Hrot.Training.Station.TrainingStationBundle? _trainingStationBundle;
+    internal Hrot.Training.Station.TrainingStationBundle? TrainingStationBundleForTest => _trainingStationBundle;
+
+    /// <summary>The station core of this node (built once, on first use), or null before the node boots. ⛔ A HEADLESS node composes the core too (its routes and its tick); only the screens need a window.</summary>
+    internal Hrot.Training.Station.TrainingStationCore? TrainingCore => _context is null || _bootstrapper is null ? null : _trainingCore ??= BuildTrainingCore();
+
+    /// <inheritdoc/>
+    Hrot.Training.Station.ITrainingStationHost? Hrot.Training.Station.IProvidesTrainingStation.TrainingStation => TrainingCore;
+
+    private Hrot.Training.Station.TrainingStationCore BuildTrainingCore()
+    {
+        var ctx = _context!; var bootstrapper = _bootstrapper!;
+        var master = new Hrot.Presentation.DebugApi.OrchestrationBusMasterControl(() => _context?.EventBus);
+        _trainingMaster = master;
+        var composition = bootstrapper.Training(ctx);   // ⭐ C-1: the ONE composition; the gate, the host and the spooled service are its
+        return new Hrot.Training.Station.TrainingStationCore(new Hrot.Training.Station.TrainingStationServices(
+            World: () => _context?.World, EntityMap: () => _context?.EntityMap, Geo: () => _context?.GeoTransform, NodeId: () => _context?.NodeId ?? default, NodeName: () => _nodeName ?? "",
+            Gate: () => composition.Gate, Cluster: () => _context?.ClusterSlave.View, Send: master.Transition,
+            Host: () => composition.CurrentHost, Service: () => composition.SpooledService(),
+            TimeTransport: () => _clusterTimeAdapter,
+            RecordingFile: () => bootstrapper.RecordReplayController?.ActiveRecordingModule?.FilePath,   // ⭐ CF-7
+            UiWorld: () => _context?.PresentationWorld,
+            DebriefBody: () => _rulesBundle?.TraineeDebrief,
+            Staged: () => false, PostToSim: static (_, a) => a(),   // ⭐ CGF is not staged: the seats tick on the thread that runs its node frame (Update ⇒ Tick ⇒ beforeKernel)
+            CourseInstanceGone: (world, episode) => Hrot.CGF.Orchestration.Handlers.CgfEpisodeLoadHandler.FindCourseInstance(world, episode).IsNull,
+            ManageEpisode: master.ManageEpisode));   // ⭐ CE-6510 (§47 SE-1) — the master's ONE episode op
+    }
+
+    /// <summary>⭐ RV-2 — whether THIS node is the cluster's ELECTED deploy server (the processor's last election); the station runs there only.</summary>
+    internal IReadOnlyList<INodeCapability> CapabilitiesForTest => _capabilities;
+    internal bool IsElectedDeployServer => _capabilities.OfType<Hrot.Gameplay.GameplayServerPack>().FirstOrDefault()?.Processor?.IsServer == true;
+
+    /// <summary>⭐ CE-4815 C-2b (RV-2 / RV-7) — the reason Self-training… is greyed on this node, or null: not the elected deploy server, else the core's own (no host / no desk).</summary>
+    internal string? SelfTrainingDisabledReason()
+        => !IsElectedDeployServer ? NotElectedReason : TrainingCore?.SelfTrainingDisabledReason() ?? "this brain node is not booted yet";
+    internal const string NotElectedReason = "this brain node is not the cluster's deploy server";
     /// <summary>⭐ CE-4292 — the rules bundle this host composed (forwarding rails).</summary>
     internal Hrot.Editor.AiShared.Rules.RulesBundle? RulesBundleForTest => _rulesBundle;
     private MapPickBroker? _cgfPickBroker;
@@ -2800,6 +2857,7 @@ public sealed class CgfSubsystem : ISubsystem, Fdp.Toolkit.Runner.IMapCameraProv
         _bpPreTickSnapshot = null;
         _physicsModule?.Dispose();
         _physicsModule = null;
+        _bootstrapper?.DisposeTraining();   // ⭐ CE-4761 part 2 — the training HTTP host, if the port was set
         _bootstrapper?.DisposeResources();   // ⭐ CE-4270 B7b — the node's one-per-world resources (the fused server's trajectory pool); none on a Brain-only node
 
         // Guard the participant disposal.

@@ -142,9 +142,11 @@ namespace Fdp.Toolkit.Behavior.Systems
             //   target's size for the aim point
             public void DeclareStableReads(Fdp.Core.Jobs.PhaseReadSet reads) => reads
                 .Unmanaged<Fdp.Toolkit.Combat.WeaponSystemParams>()
+                .Unmanaged<Fdp.Toolkit.Combat.Mountable>()   // ⭐ C1 — the item facts, split out of WeaponSystemParams
                 .Unmanaged<IsEmbarkedTag>()
                 .Unmanaged<PassengerBuffer>()
                 .Unmanaged<CarrierStations>()
+                .Unmanaged<Fdp.Toolkit.Behavior.Possession.PossessedBy>()   // SD-S4c (found by dv-rws-mg under HROT_READ_CHECK=1) - ControllerOf asks whether the station's gunner / host is possessed (CE-1210 MS-2); the possession systems write it serially
                 .Unmanaged<Fdp.Toolkit.Physics.Components.PhysicsCollider>()
                 .Unmanaged<global::CarKinem.Core.VehicleParams>()
                 // ⭐ CE-4617 (found by sam-site under HROT_READ_CHECK=1: an A-10's bomb cue after a burst) — a release / sight cue builds the

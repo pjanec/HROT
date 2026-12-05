@@ -1,3 +1,4 @@
+using Fdp.Toolkit.Combat;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Fdp.Core;
@@ -19,6 +20,14 @@ namespace Fdp.Toolkit.Squad.Command
         public NodeId OriginNodeId;
         /// <summary>What the inbox did: "folded", "stale" (a late older report dropped), or "not-owned-here".</summary>
         public string Verdict = "";
+        /// <summary>⭐ CE-3518 — the log's revision when this entry was added (what the forward asks "since").</summary>
+        internal long Rev;
+
+        /// <summary>⭐ CE-3518 — a VALUE copy (the report is a struct, the strings immutable).</summary>
+        internal SquadReportLogEntry CloneValue() => new()
+        {
+            Serial = Serial, SeenAt = SeenAt, FromUnit = FromUnit, ToUnit = ToUnit, Report = Report, OriginNodeId = OriginNodeId, Verdict = Verdict, Rev = Rev,
+        };
     }
 
     /// <summary>
@@ -46,7 +55,44 @@ namespace Fdp.Toolkit.Squad.Command
         public void Add(SquadReportLogEntry e)
         {
             e.Serial = ++_next;
+            e.Rev = ++_rev;
             _ring[(int)((e.Serial - 1) % Capacity)] = e;
+        }
+
+        private long _rev;
+
+        /// <summary>⭐ CE-3518 — bumped by <see cref="Add"/> and <see cref="Touch"/>. ⚠ <c>Verdict</c> is set by the inbox in the SAME pass that adds the entry
+        /// (<c>StaffSystems</c>), before the forward's read after the node frame; a later change must call <see cref="Touch"/>.</summary>
+        public long Revision => _rev;
+
+        /// <summary>⭐ CE-3518 — marks <paramref name="e"/> changed after it was added, so the forward sends it again.</summary>
+        public void Touch(SquadReportLogEntry e) => e.Rev = ++_rev;
+
+        /// <summary>⭐ CE-3518 (§13.2a) — the entries added or touched after <paramref name="rev"/> as VALUE copies in Serial order; null when none (no allocation).</summary>
+        public LogDelta<SquadReportLogEntry>? DeltaSince(long rev)
+        {
+            if (_rev == rev) return null;
+            long first = Math.Max(1, _next - Capacity + 1);
+            int n = 0;
+            for (long s = first; s <= _next; s++) if (_ring[(int)((s - 1) % Capacity)] is { } e && e.Rev > rev) n++;
+            var copies = new SquadReportLogEntry[n];
+            int i = 0;
+            for (long s = first; s <= _next; s++) if (_ring[(int)((s - 1) % Capacity)] is { } e && e.Rev > rev) copies[i++] = e.CloneValue();
+            return new LogDelta<SquadReportLogEntry>(_rev, copies);
+        }
+
+        /// <summary>⭐ CE-3518 — the presentation world's side: upsert the delta's copies by Serial into THIS log's own ring.</summary>
+        public void Merge(LogDelta<SquadReportLogEntry> delta)
+        {
+            foreach (var e in delta.Records)
+            {
+                if (e.Serial <= _next - Capacity) continue;
+                int slot = (int)((e.Serial - 1) % Capacity);
+                if (_ring[slot] is { } old && old.Serial > e.Serial) continue;
+                _ring[slot] = e;
+                if (e.Serial > _next) _next = e.Serial;
+            }
+            if (delta.UpTo > _rev) _rev = delta.UpTo;
         }
 
         /// <summary>The newest <paramref name="max"/> entries, newest first.</summary>

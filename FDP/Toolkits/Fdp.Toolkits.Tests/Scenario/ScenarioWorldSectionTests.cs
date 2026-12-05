@@ -86,6 +86,19 @@ namespace Fdp.Toolkit.Scenario.Tests
                 "{\"header\":{\"world\":{\"ScenarioClock\":{\"Start\":\"2025-06-21T12:00:00\"}}},\"entities\":{}}", 8810));   // offset-less: the load fails loudly
         }
 
+        /// <summary>⭐ CE-3537 — a header world with weather and NO clock still becomes a World Environment WITH the C-3 clock: the global weather
+        /// is read only from an entity carrying both (<c>WeatherField.GlobalOf</c>), so without it the authored weather was silently calm.
+        /// 🔴 Red before the fix: the entity had no <c>ScenarioClock</c>.</summary>
+        [Fact]
+        public void CE3537_HeaderWeatherWithoutAClock_GetsTheDefaultClock()
+        {
+            string json = "{\"header\":{\"world\":{\"WeatherConditions\":{\"VisibilityM\":500}}},\"entities\":{}}";
+            var entity = ((JsonObject)JsonNode.Parse(ScenarioWorldSection.InjectEntity(json, 8810))!)["entities"]![ScenarioWorldSection.EntityKey]!;
+            Assert.Equal(Fdp.Toolkit.Weather.ScenarioClock.DefaultStartUtc.Ticks, entity["ScenarioClock"]!["StartUtcTicks"]!.GetValue<long>());
+            Assert.Equal(0, entity["ScenarioClock"]!["DisplayUtcOffsetMinutes"]!.GetValue<int>());
+            Assert.Equal(500, entity["WeatherConditions"]!["VisibilityM"]!.GetValue<int>());
+        }
+
         [Theory]
         [InlineData("ua-night-sensing")]
         [InlineData("ua-weather-regions")]

@@ -41,6 +41,8 @@ namespace Fdp.Core
 
         // ── Product behaviour: ports, paths, hosts, features ──
         public static readonly EnvVar HrotDebugApiPort = new("HROT_DEBUG_API_PORT", EnvCategory.Switch, "port", "", "start the HTTP debug API on this port", "DESIGN_Stride_Node_Modes.md");
+        public static readonly EnvVar HrotTrainingHttpPort = new("HROT_TRAINING_HTTP_PORT", EnvCategory.Switch, "port", "", "the editor serves the training REST API and the instructor web app on this port; unset = off", "DESIGN_Training_Data_And_Rules.md");
+        public static readonly EnvVar HrotTrainingWebRoot = new("HROT_TRAINING_WEBROOT", EnvCategory.Switch, "path", "", "the published instructor web app's wwwroot (default: <repo>/artifacts/training-web/wwwroot if it exists)", "DESIGN_Training_Data_And_Rules.md");
         public static readonly EnvVar HrotPanelCapture = new("HROT_PANEL_CAPTURE", EnvCategory.Switch, "0|1", "1", "panel snapshot capture for the debug API; 0 turns it off", "DESIGN_Replay_Playback_Performance.md");
         public static readonly EnvVar HrotViewFilter = new("HROT_VIEW_FILTER", EnvCategory.Switch, "0|1", "1", "the map view filter; 0 turns it off", "DESIGN_Map_View_Filter.md");
         public static readonly EnvVar HrotAssetAuthoring = new("HROT_ASSET_AUTHORING", EnvCategory.Switch, "string", "", "asset-authoring mode of the cluster load", "DESIGN_Asset_Management.md");
@@ -62,6 +64,7 @@ namespace Fdp.Core
         public static readonly EnvVar HrotVerifyBranchAt = new("HROT_VERIFY_BRANCH_AT", EnvCategory.Switch, "float", "0", "verify: branch the run live at this time", "");
         public static readonly EnvVar HrotVerifyCapture = new("HROT_VERIFY_CAPTURE", EnvCategory.Switch, "0|1", "0", "verify: capture the golden", "");
         public static readonly EnvVar HrotVerifyR1 = new("HROT_VERIFY_R1", EnvCategory.Switch, "json", "", "verify: the restore-check specification", "DESIGN_Checkpoint_And_Dry_Run_Restore.md");
+        public static readonly EnvVar HrotVerifyHashRows = new("HROT_VERIFY_HASH_ROWS", EnvCategory.Switch, "type[:bytes]", "", "verify: add this component type's per-entity row hashes (and with :bytes their bytes) to the result's worldHash", "DESIGN_Training_Data_And_Rules.md");
         public static readonly EnvVar HrotVerifyReplay = new("HROT_VERIFY_REPLAY", EnvCategory.Switch, "0|1", "0", "verify: run live against its own recording", "");
         public static readonly EnvVar HrotVerifyReport = new("HROT_VERIFY_REPORT", EnvCategory.Switch, "path", "", "verify: where to write the report", "");
         public static readonly EnvVar HrotVerifyReview = new("HROT_VERIFY_REVIEW", EnvCategory.Switch, "json", "", "verify: the review-check specification", "DESIGN_Scenario_Regression.md");
@@ -169,10 +172,20 @@ namespace Fdp.Core
         public static readonly EnvVar HrotScaleRig = new("HROT_SCALE_RIG", EnvCategory.Test, "0|1", "0", "run the scale rig rail", "DESIGN_Scale_Rig.md");
         public static readonly EnvVar HrotScaleRigArgs = new("HROT_SCALE_RIG_ARGS", EnvCategory.Test, "string", "--terrain scale-1 --men 1000 --vehicles 50 --aircraft 10", "scale rig rail: node arguments", "");
         public static readonly EnvVar FdpRunPerfTests = new("FDP_RUN_PERF_TESTS", EnvCategory.Test, "0|1", "0", "run the perf tests", "");
+        public static readonly EnvVar HrotWriteTrainingEquipment = new("HROT_WRITE_TRAINING_EQUIPMENT", EnvCategory.Test, "0|1", "0", "EquipmentRails rewrites the dev training equipment files (training/stations.json, training/equipment/replicas.json) through the one serializer", "DESIGN_Training_Stations_And_Equipment.md");
 
         // ── Tools and non-variables ──
         public static readonly EnvVar HrotReachPerSystem = new("HROT_REACH_PER_SYSTEM", EnvCategory.Tool, "string", "", "reach analysis tool: per-system report specification", "N3_Shared_State_Per_System.md");
         public static readonly EnvVar HrotEditorGenerated = new("HROT_EDITOR_GENERATED", EnvCategory.Tool, "marker", "", "NOT an environment variable: marker comment in generated editor code", "Hrot.Utility.Editor.md");
+        // ⭐ CE-4681 / CE-4684 — the LLM commander's chat-model mind (§5a-3, §5c) and its model log
+        public static readonly EnvVar HrotCommanderMind = new("HROT_COMMANDER_MIND", EnvCategory.Switch, "Scripted|External|ChatModel", "", "the commander seats' mind for this run, over the scenario's", "docs/designs/llm-commander/DESIGN_LLM_Commander.md");
+        public static readonly EnvVar HrotCommanderEndpoint = new("HROT_COMMANDER_ENDPOINT", EnvCategory.Switch, "url", "http://localhost:11434", "the chat server the chat-model mind calls (Ollama's /api/chat)", "docs/designs/llm-commander/DESIGN_LLM_Commander.md");
+        public static readonly EnvVar HrotCommanderModel = new("HROT_COMMANDER_MODEL", EnvCategory.Switch, "string", "qwen2.5:7b-instruct", "the model the chat-model mind asks for", "docs/designs/llm-commander/DESIGN_LLM_Commander.md");
+        public static readonly EnvVar HrotCommanderNumCtx = new("HROT_COMMANDER_NUM_CTX", EnvCategory.Switch, "int", "8192", "the context (tokens) the chat server keeps", "docs/designs/llm-commander/DESIGN_LLM_Commander.md");
+        public static readonly EnvVar HrotCommanderKeepAlive = new("HROT_COMMANDER_KEEP_ALIVE", EnvCategory.Switch, "duration", "30m", "how long the chat server keeps the model loaded between calls", "docs/designs/llm-commander/DESIGN_LLM_Commander.md");
+        public static readonly EnvVar HrotCommanderTimeoutS = new("HROT_COMMANDER_TIMEOUT_S", EnvCategory.Switch, "seconds", "120", "how long one chat call may take (wall)", "docs/designs/llm-commander/DESIGN_LLM_Commander.md");
+        public static readonly EnvVar HrotCommanderFormat = new("HROT_COMMANDER_FORMAT", EnvCategory.Switch, "decisions|tools", "decisions", "the answer's shape: one decision object (L-3c) or L-3a's tool calls", "docs/designs/llm-commander/DESIGN_LLM_Commander.md");
+        public static readonly EnvVar HrotCommanderLogDir = new("HROT_COMMANDER_LOG_DIR", EnvCategory.Diagnostic, "path", "", "where the model log goes when the host records nothing (a verify run)", "docs/designs/llm-commander/DESIGN_LLM_Commander.md");
         public static readonly EnvVar Fdp001 = new("FDP_001", EnvCategory.Tool, "diagnostic id", "", "NOT an environment variable: the behaviour parameter size analyzer's diagnostic id", "AI_DEV_GUIDE.md");
     }
 }

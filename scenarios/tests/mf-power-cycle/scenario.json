@@ -1,0 +1,83 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Malfunctions MF-2 (DESIGN_Malfunctions §5a). A scripted trainee possesses the Observer and views his laser designator; he powers it on (STANDBY). The instructor then gives it a POWER LOSS with no end; the trainee does the procedure: POWER off, POWER on. Judge: (1) while the power is lost the device is DARK — its view shows no HUD at all, and no exercise marker; (2) the power cycle ends the loss CLEARED (the trainee's own procedure, within its 30 s standard); (3) the HUD comes back. Fail: the HUD stays during the loss, the cycle does not clear it, or a press other than POWER acts. Check: scripts/scenario-regression.sh mf-power-cycle"
+  },
+  "entities": {
+    "3a1f0004-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Observer",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "3a1f0004-0000-4000-8000-000000000010"
+        ],
+        "Seats": [
+          4
+        ]
+      }
+    },
+    "3a1f0004-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 643
+      },
+      "EntityInfo": {
+        "Name": "Designator",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "3a1f0004-0000-4000-8000-000000000001",
+        "Seat": 4
+      }
+    }
+  }
+}

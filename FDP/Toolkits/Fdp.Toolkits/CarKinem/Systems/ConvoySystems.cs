@@ -29,9 +29,13 @@ namespace CarKinem.Systems
         //   📐 scale-1, 1 000 men: every kinematic body carries a default FormationController (Type 0 = Column) and every slotted man a FormationFollower,
         //   so the per-lead scan over all followers was ~1 060 × ~1 000 a frame — 683 ms of SimHost's 1 069. Order within a leader's list = query order,
         //   so Gather's last-writer-wins on a shared rank is unchanged. Arrays keyed by the leader's entity index, grown and never shrunk (0 B steady).
+        [Fdp.Core.FrameScratch("per-frame index of followers by leader: IndexFollowers fills it from this frame's world before any read; an entry is valid only when _stamp equals this run's _frame")]
         private int[] _stamp = Array.Empty<int>(), _head = Array.Empty<int>(), _tail = Array.Empty<int>();
+        [Fdp.Core.FrameScratch("the followers in query order, written by IndexFollowers for this frame; entries past this frame's count are never read (no list is walked without the stamp)")]
         private Entity[] _col = new Entity[64];
+        [Fdp.Core.FrameScratch("the next-follower links of _col, rebuilt with it every frame")]
         private int[] _next = new int[64];
+        [Fdp.Core.FrameScratch("the stamp counter: only ever compared with _stamp, and it only grows (a stale stamp can never equal a new frame)")]
         private int _frame;
 
         /// <summary>A column's spacing and minimum gap (m) when its <see cref="FormationParams"/> name none.</summary>

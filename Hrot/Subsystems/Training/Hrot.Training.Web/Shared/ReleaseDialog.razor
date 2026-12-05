@@ -1,0 +1,48 @@
+@* W3 — release a level: the instructor names the level and a REQUIRED reason (the service writes a ProgressEvent, T-57). *@
+@inject IInstructorService Service
+@inject InstructorState State
+
+<MudDialog>
+    <DialogContent>
+        <MudText Class="rel-who">@Name · @AreaName</MudText>
+        <MudSelect T="int" @bind-Value="_level" Label="Release" Class="rel-level">
+            @foreach (var l in Offered())
+            {
+                <MudSelectItem T="int" Value="@l">Level @Fmt.Number(l) @Fmt.Level(l, Levels)</MudSelectItem>
+            }
+        </MudSelect>
+        <MudTextField @bind-Value="_reason" Label="Reason (required)" Immediate="true" Class="rel-reason" />
+        @if (_error is not null) { <MudAlert Severity="Severity.Error" Class="dialog-error">@_error</MudAlert> }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => Dialog.Cancel())" Class="dialog-cancel">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="dialog-release" Disabled="@(_busy || string.IsNullOrWhiteSpace(_reason) || _level <= 0)" OnClick="Release">Release</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private MudDialogInstance Dialog { get; set; } = default!;
+    [Parameter] public string Key { get; set; } = "";
+    [Parameter] public string Name { get; set; } = "";
+    [Parameter] public string Area { get; set; } = "";
+    [Parameter] public string AreaName { get; set; } = "";
+    [Parameter] public int Held { get; set; }
+    [Parameter] public Dictionary<int, string> Levels { get; set; } = new();
+
+    private int _level;
+    private string _reason = "";
+    private string? _error;
+    private bool _busy;
+
+    private IEnumerable<int> Offered() => Levels.Keys.Where(l => l > Held).OrderBy(l => l);
+    protected override void OnParametersSet() { if (_level == 0) _level = Offered().FirstOrDefault(); }
+
+    private async Task Release()
+    {
+        if (State.Session is not { } s) return;
+        _busy = true;
+        var r = await Service.ReleaseLevelAsync(s, Key, Area, _level, _reason.Trim());
+        _busy = false;
+        if (r.Ok) Dialog.Close(DialogResult.Ok(true)); else _error = r.Refusal!.Message;
+    }
+}

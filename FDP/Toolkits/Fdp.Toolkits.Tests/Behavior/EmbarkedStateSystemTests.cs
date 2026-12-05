@@ -282,6 +282,36 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.True(Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, b));
         }
     
+        /// <summary>
+        /// ⭐ B-4 (CE-4802, §17 B4-3) — a POP-UP target that is DOWN is hidden by the one rule (no round hits it, no AI sees it); the same one UP, a STATIC mechanism and a plain prop are not. 0 B per call (it runs per candidate in every hot path).
+        /// 🔴 Red-proof: the lowered-pop-up case removed from <c>IsHidden</c> ⇒ red.
+        /// </summary>
+        [Fact]
+        public void B4_ALoweredPopUp_IsHidden_ByTheOneRule_AnUpOne_AStaticOne_AndAPlainProp_AreNot_ZeroBytes()
+        {
+            _world.RegisterComponent<Fdp.Toolkit.Combat.TargetMechanism>();
+            Entity Make(byte kind, byte up)
+            {
+                var e = _world.CreateEntity();
+                _world.AddComponent(e, new Fdp.Toolkit.Combat.TargetMechanism { Kind = kind, Up = up });
+                return e;
+            }
+            var down = Make(Fdp.Toolkit.Combat.TargetMechanism.PopUp, 0);
+            var up = Make(Fdp.Toolkit.Combat.TargetMechanism.PopUp, 1);
+            var stat = Make(Fdp.Toolkit.Combat.TargetMechanism.Static, 0);
+            var plain = _world.CreateEntity();
+            Assert.True(Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, down));
+            Assert.False(Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, up));
+            Assert.False(Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, stat));
+            Assert.False(Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, plain));
+            int sink = 0;
+            for (int i = 0; i < 100; i++) sink += Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, down) ? 1 : 0;
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 10000; i++) sink += (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, down) ? 1 : 0) + (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, up) ? 1 : 0) + (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, plain) ? 1 : 0);
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+            Assert.True(sink > 0);
+        }
+
         // ── ⭐ CE-4622 K-3 (DESIGN_Checkpoint_And_Ramming.md CP-6, KV-1) — the soft-skin rule and the stated driver ─────────────────────────────
 
         private static (EntityRepository W, Entity Car, Entity Driver, Entity Rider) Car(float sideArmourMm)

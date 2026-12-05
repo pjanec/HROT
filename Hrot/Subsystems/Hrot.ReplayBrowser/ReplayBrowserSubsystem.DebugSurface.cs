@@ -412,6 +412,7 @@ public sealed partial class ReplayBrowserSubsystem : IProvidesDebugSurface
         public void CheckUnsaved(CheckUnsavedIntent intent) => throw Offline("unsaved-changes check");
         public void Cancel(CancelOperationIntent intent) => throw Offline("cancel");
         public void Dump(ExecuteDiagnosticDumpIntent intent) => throw Offline("diagnostic dump");
+        public void ManageEpisode(ManageEpisodeIntent intent) => throw Offline("episode start / stop");
 
         private static InvalidOperationException Offline(string what)
             => new($"The Replay Browser is a standalone offline viewer (R-4080): it has no '{what}'. It opens, seeks and closes recordings.");

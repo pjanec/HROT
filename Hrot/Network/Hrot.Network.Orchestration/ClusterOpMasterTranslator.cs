@@ -204,9 +204,7 @@ public sealed class ClusterOpMasterTranslator
                 _bus.PublishManaged(new ManageEpisodeIntent
                 {
                     TransactionId = req.RequestId,
-                    IsStart       = epDto.IsStart,
-                    EpisodeId     = (Fdp.Core.EpisodeId)epDto.EpisodeId.Value,
-                    ScenarioId    = epDto.ScenarioId,
+                    Spec          = epDto.ToSpec(),
                 });
                 break;
             }

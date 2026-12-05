@@ -1,0 +1,104 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Training_Stations_And_Equipment.md §24 (CE-2522, PK-1) — runs LIVE (a check-in spawns its man only on an OperatingLive world); a live run records no golden. Rows after the check-in run from ANCHORS, so the same rows hold on a slower split.",
+  "runFor": 60,
+  "live": true,
+  "sampleEvery": 0.05,
+  "anchors": {
+    "has station": {
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "ReplicaOf.ReplicaId",
+      "op": "==",
+      "value": "DS-V01"
+    },
+    "is paired": {
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "ControlledEntities.Entity0",
+      "op": "!=",
+      "value": 0
+    },
+    "is linked": {
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "memory": "DroneStationState",
+      "field": "Mode",
+      "op": "==",
+      "value": "Linked"
+    },
+    "is armed": {
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "memory": "DroneStationState",
+      "field": "Mode",
+      "op": "==",
+      "value": "Armed"
+    }
+  },
+  "do": [
+    {
+      "name": "bound",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            "DS-V01"
+          ]
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "DEV-001 is accepted",
+      "on": "training",
+      "path": "refusal(ci).code",
+      "op": "==",
+      "value": null,
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "his station is made with him from DS-V01",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "ReplicaOf.ReplicaId",
+      "op": "==",
+      "value": "DS-V01",
+      "after": "ci"
+    },
+    {
+      "name": "it never names one",
+      "after": "has station",
+      "never": {
+        "on": "field",
+        "who": "trainee:ci/device:1",
+        "path": "ControlledEntities.Entity0",
+        "op": "!=",
+        "value": 0
+      }
+    },
+    {
+      "name": "the flow says so: unpaired",
+      "on": "training",
+      "path": "flow(1).pairing",
+      "op": "contains",
+      "value": "unpaired",
+      "after": "has station+3"
+    }
+  ]
+}

@@ -253,6 +253,43 @@ namespace Hrot.NED.Descriptors
         // ⭐ CE-5033 (glass windows GW-2; docs/DESIGN_Glass_Windows.md D-3) — a building's damaged window panes, on its damage entity, the deciding node (no group) → every node.
         //   245 measured free on backend, ui, behaviors, coordinator 2026-11-18 (243 / 244 are backend's). ⚠ the toolkit states it too (BuildingDamageSystem.WindowDescriptorOrdinal; a rail pins it).
         dtWindowDamage                = 245,
+        // ⭐ CE-11034 (R-11014; docs/designs/audio/DESIGN_Ambience.md) — an AMBIENCE LAYER (kind, intensity, radius, end time), its creator → every node (no group; the gateway's DPS row reads it).
+        //   246 measured free on every origin branch's AllDescriptors.cs and nowhere else in the tree, 2026-11-22.
+        dtAmbience                    = 246,
+        // ⭐ CE-4693 (bridge laying BL-S3) — a bridge engineer's span and its brain's order (the Brain group → every node; the mover reads it). 247 measured free on every branch 2026-11-25.
+        dtBridgeCarried               = 247,
+        // SD-S4b (devices sec 3.13b D-82 / D-88, cluster-correct) - a fire-control device's FireControl (the Brain group: what the device asks of its weapon, the guide line, the stick; the muscle that flies the round reads it) and
+        //   the flight of the round it launched (GuidedFlight, the Muscle group, written ON THE WEAPON; the device's brain reads it). 248 / 249 measured free on every origin branch 2026-11-29.
+        dtFireControl                 = 248,
+        dtGuidedFlight                = 249,
+        // ⭐ CE-11088 (marksmanship §25 BR-6) — a pop-up target's CHANGING state (Up, UpSince, Exposure, DownReason, Origin): the Muscle (TargetMechanismSystem) → every node, so the brain's evaluation and gateway read the same state. 250 measured free.
+        dtTargetMechanism             = 250,
+        // ⭐ CE-3519 (marksmanship §25 BR-1) — the CLOSED shot records and the engagement ROWS as keyed state (key = origin node + sequence), the Muscle → the brain; ingress-built local copies. 251 / 252 measured free.
+        dtAimedShotRecord             = 251,
+        dtEngagementFigureRow         = 252,
+        dtTargetSchedule              = 253,   // ⭐ CE-3525 (marksmanship §25 BR-6 correction) — a pop-up target's AUTHORED schedule, brain (the creator) → the muscle, once
+        // ⛔ 254 / 255 RETIRED, NEVER REUSE (CE-3533, marksmanship §26 D-5) — CE-3526's dtCourseDefinition / dtCourseProgress: the course runs on the brain, nothing about it crosses the wire.
+        // ⭐ RESERVED 256 … 263 for the BEHAVIORS lane (coordinator, 2026-12-04; user-approved) — the drone + malfunction topics of DESIGN_Drone_Operator_Training.md §13.10 /
+        //   DESIGN_Malfunctions.md: dtRemoteControl, dtDroneLink, dtDroneBattery, dtFlightContact (CE-2502), dtMalfunctions (CE-2505), dtAirframeCondition (CE-2509),
+        //   dtMalfunctionReactions (CE-2510), one spare. Behaviors allocates inside it as it builds; ⛔ every other lane takes its next ordinal from 264 up.
+        //   (Two lanes taking "the next free number" at once is how ids collided before; an ordinal is wire format, never renumbered.)
+        dtRemoteControl               = 256,   // ⭐ CE-2502 (drone §13.5, DT-0b) — a ground station's command, its brain → the drone's brain
+        dtDroneLink                   = 257,   // ⭐ CE-2502 — a drone's link + telemetry, its brain → the station
+        dtDroneBattery                = 258,   // ⭐ CE-2502 — a drone's battery, its brain → the station
+        dtFlightState                 = 259,   // ⭐ CE-2502 — a flyer's Airborne flag ONLY, the Muscle → every node (the reservation's "dtFlightContact": the as-built replicates the flag every reader already reads)
+        dtMalfunctions                = 260,   // ⭐ CE-2505 (malfunctions §3c, MF-1c) — an entity's malfunction registry, its brain → every node (never read by the muscle, §26)
+        dtAirframeCondition           = 261,   // ⭐ CE-2509 (drone §13.10, MF-3) — an aircraft's physical condition (thrust, yaw drift, gust), its brain → the muscle
+        dtMalfunctionReactions        = 262,   // ⭐ CE-2510 (drone §13.4, MF-4) — the trainee's reactions to an entity's malfunctions, its brain → every node (the measure, the debrief)
+        // ⭐ CE-3538 (devices §3.8 LS-14, R7-8; backend's ordinals from 264, NOTE_Coordinator_To_Backend_Descriptor_Ordinals_Reserved) — a device's LASER on a split cluster:
+        //   where its logic points it (LaserPointing) and where it looks (DevicePose), its brain (the Brain group) → every node — the muscle traces the beam from them;
+        //   and where the beam lands (LaserSpot), the muscle (the Muscle group, applied to a device by its descriptor) → every node — the device's brain reads its range.
+        dtLaserPointing               = 264,
+        dtDevicePose                  = 265,
+        dtLaserSpot                   = 266,
+        // ⭐ CE-6512 (training §48 LR-1; backend's ordinals from 264) — a brain's ask to put a body at a point (PlaceRequest), its brain → the node that owns the body's SimTransform (the dtManualDrive shape).
+        dtPlaceRequest                = 267,
+        // ⭐ CE-6016 (devices §3.13h LS-5; backend's ordinals from 264) — the scenario's lethality scales (LethalitySettings), the Brain group's, applied on every other node (the muscle resolving damage reads it).
+        dtLethalitySettings           = 268,
         // etc., all known descriptor types here
     }
 
@@ -297,6 +334,11 @@ namespace Hrot.NED.Descriptors
         //   does (Details forms Q8: a list — the wind levels, the cloud layers — is not a scalar attribute). One encoding: the dtWeather topic's.
         [DdsCase(EDescriptorType.dtWeather)]
         public EntityWeather Weather;
+
+        // ⭐ CE-11034 — an ambience layer asked for on one node and created on another (owner 0 ⇒ the default processor): the forwarded request must carry the layer,
+        //   or the creator builds a bare type-8841 entity that sounds nothing (the dtAreaEffectCloud shape).
+        [DdsCase(EDescriptorType.dtAmbience)]
+        public EntityAmbience Ambience;
 
     }
 }

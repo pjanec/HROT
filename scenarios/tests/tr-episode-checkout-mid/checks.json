@@ -1,0 +1,135 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Training_Data_And_Rules.md \u00a743 (CE-4776 part B): check-out in the middle of a course. Runs LIVE; a live run records no golden.",
+  "runFor": 26,
+  "live": true,
+  "sampleEvery": 0.01,
+  "do": [
+    {
+      "name": "history",
+      "at": 0.2,
+      "training": {
+        "history": {
+          "trainee": "dev-trainee-1",
+          "plan": {
+            "id": "ep-site-run",
+            "from": "ep-site"
+          }
+        }
+      }
+    },
+    {
+      "name": "bound",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": []
+        }
+      }
+    },
+    {
+      "name": "c1 begin",
+      "at": 6,
+      "episode": {
+        "start": {
+          "name": "c1",
+          "course": "test/tr-episode-site-course",
+          "at": "@Lane1"
+        }
+      }
+    },
+    {
+      "name": "out",
+      "at": 10,
+      "training": {
+        "checkOut": "ci"
+      }
+    },
+    {
+      "name": "c1 halt",
+      "at": 20,
+      "episode": {
+        "stop": {
+          "name": "c1"
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "his attempt is on the site first",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "onSite",
+      "after": "ci",
+      "before": "out"
+    },
+    {
+      "name": "his attempt is recorded when he leaves",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempts",
+      "op": "==",
+      "value": 1,
+      "after": "out",
+      "atEnd": true
+    },
+    {
+      "name": "it is Aborted",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).outcome",
+      "op": "==",
+      "value": "aborted",
+      "after": "out",
+      "atEnd": true
+    },
+    {
+      "name": "it says he left",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).endReason",
+      "op": "contains",
+      "value": "left",
+      "after": "out",
+      "atEnd": true
+    },
+    {
+      "name": "the flow is idle again",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "idle",
+      "after": "out",
+      "atEnd": true
+    },
+    {
+      "name": "the course goes on without him",
+      "on": "training",
+      "path": "episode(c1).phase",
+      "op": "==",
+      "value": "Running",
+      "after": "out+3",
+      "before": "c1 halt"
+    },
+    {
+      "name": "the stop ends it",
+      "on": "training",
+      "path": "episode(c1).phase",
+      "op": "==",
+      "value": "Ended",
+      "after": "c1 halt"
+    }
+  ]
+}

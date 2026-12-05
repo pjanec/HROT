@@ -1,0 +1,13 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "test-town",
+  "description": "What: the attempt spool, end to end (CE-4727, §25). The trainee walks N-1 to a go; the training service goes unreachable (the offline row) before the exercise ends and the debrief is closed while it is away; 10 s later it is back. Judge: nothing is recorded while it is away (the attempt waits in the station's spool), and once it is back exactly ONE attempt exists - the go for N-1."
+ },
+ "entities": {}
+}

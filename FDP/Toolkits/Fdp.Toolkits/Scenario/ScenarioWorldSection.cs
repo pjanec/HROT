@@ -90,6 +90,7 @@ namespace Fdp.Toolkit.Scenario
         /// A scenario JSON whose <c>Header.World</c> has been turned into the World Environment ENTITY the entity extractor already understands
         /// (<c>TkbIdentity</c> = World Environment, the components as stored, the clock back in its runtime form); the text unchanged when there is no section.
         /// THROWS <see cref="FormatException"/> on an offset-less clock — the load fails loudly.
+        /// ⭐ CE-3537 — a section with no clock gets the C-3 default one (<see cref="ScenarioClock.Default"/>), so its weather is the world's.
         /// </summary>
         public static string InjectEntity(string json, long worldEnvironmentTkbType)
         {
@@ -109,6 +110,11 @@ namespace Fdp.Toolkit.Scenario
                 }
                 else entity[kv.Key] = kv.Value?.DeepClone();
             }
+            // ⭐ CE-3537 — the World Environment ALWAYS carries a clock: the global weather is read only from an entity with both (WeatherField.GlobalOf), so a header
+            //   with weather and no clock loaded calm, silently (measured: dt-atti-wind never moved 1 m in a 6 m/s wind). No clock authored ⇒ the C-3 default, as a
+            //   scenario with no World Environment at all gets.
+            if (!entity.ContainsKey(ClockKey))
+                entity[ClockKey] = new JsonObject { ["StartUtcTicks"] = ScenarioClock.DefaultStartUtc.Ticks, ["DisplayUtcOffsetMinutes"] = 0 };
             var entities = (dom!["Entities"] ?? dom["entities"]) as JsonObject;
             entities ??= new JsonObject();
             // FIRST: the header is the authority — a stray World Environment entity in an older or hand-made file is the one C-3 ignores.

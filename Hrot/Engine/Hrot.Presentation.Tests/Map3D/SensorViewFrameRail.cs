@@ -280,6 +280,23 @@ public sealed class SensorViewFrameRail
         Assert.True(n.View.SkyC < n.View.AirC - 15f, "a clear night sky is cold");
     }
 
+    /// <summary>⭐ CE-11086 (DESIGN_Sensor_View §5b) — which figure parts the thermal pass draws at the exposed skin's °C: the head always, bare forearms and the
+    /// thighs under a skirt by the outfit, never a clothed torso; without an outfit, the part painted as skin.</summary>
+    [Fact]
+    public void CE11086_TheBareSkinParts_AreTheHead_AndWhatTheOutfitLeavesBare()
+    {
+        var clothed = new KitPart(PartShape.Box, Vector3.Zero, Vector3.One, ColourRole.Body);
+        var skin = new Hrot.Look.Rgba(200, 160, 130, 255);
+        var o = default(Outfit) with { Top = new Hrot.Look.Rgba(60, 80, 50, 255), Sleeve = new Hrot.Look.Rgba(60, 80, 50, 255), Bottom = new Hrot.Look.Rgba(40, 40, 40, 255), Skin = skin };
+        Assert.True(EntityBodyLayer3D.BareSkin(o, BlockFigure.HeadIndex, in clothed));
+        Assert.False(EntityBodyLayer3D.BareSkin(o, BlockFigure.TorsoIndex, in clothed));
+        Assert.False(EntityBodyLayer3D.BareSkin(o, 7, in clothed));
+        Assert.True(EntityBodyLayer3D.BareSkin(o with { Sleeve = skin }, 7, in clothed), "bare forearms");
+        Assert.True(EntityBodyLayer3D.BareSkin(o with { Legwear = Legwear.Skirt }, 0, in clothed), "the thighs under a skirt");
+        Assert.False(EntityBodyLayer3D.BareSkin(null, 4, in clothed));
+        Assert.True(EntityBodyLayer3D.BareSkin(null, 4, clothed with { Colour = ColourRole.Skin }));
+    }
+
     /// <summary>⭐ TH-4 — a fire saturates in thermal (white-hot ≥ 0.9) and its halo blooms; the ground far away keeps its value.</summary>
     [SkippableFact]
     public void TH4_AFire_SaturatesInThermal()
@@ -355,7 +372,7 @@ public sealed class SensorViewFrameRail
     }
 
     /// <summary>⭐ D-10 — the SPOT METER reads the °C the scene was drawn at under the pointer: on a fresh stand's hot end it reads the bare ground's °C plus
-    /// exactly the stand's rise (<c>MarkWarmth</c> × <see cref="Hrot.UI.Common.Effects.EffectLayer.StandMarkK"/>, ± one code step) — the probe and the additive
+    /// exactly the stand's rise (<c>MarkWarmth</c> × <see cref="Fdp.Toolkit.Perception.Signatures.ThermalScene.StandMarkK"/>, ± one code step) — the probe and the additive
     /// encoding checked against each other. 🔴 Red-proof: <c>SensorPostProcess</c> reading texture row <c>y</c> instead of <c>h − 1 − y</c> ⇒ the probe lands on the
     /// mirrored point (the sky) and the reading is no rise at all.</summary>
     [SkippableFact]
@@ -373,7 +390,7 @@ public sealed class SensorViewFrameRail
         float warm = n.View.SpotC;
         var mark = n.S.World.GetComponentRO<Fdp.Toolkit.Terrain.GroundHeatMarks>(e).Get(0);
         float rise = ThermalDriversOps.MarkWarmth(in mark, n.S.Now, Fdp.Toolkit.Weather.WeatherField.GlobalOf(n.S.World, out _))
-                     * Hrot.UI.Common.Effects.EffectLayer.StandMarkK;
+                     * Fdp.Toolkit.Perception.Signatures.ThermalScene.StandMarkK;
         _out.WriteLine($"spot meter at {at}: bare {bare:0.00} C, on the stand's hot end {warm:0.00} C; expected rise {rise:0.00} K; air {n.View.AirC:0.0} C");
         // and near the TOP of the picture: the clear night sky, read as its own cold °C (a probe that mirrored the rows would read the ground there)
         var sky = new Vector2(at.X, 30f);

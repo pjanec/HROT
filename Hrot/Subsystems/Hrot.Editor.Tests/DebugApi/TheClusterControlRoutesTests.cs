@@ -578,6 +578,7 @@ public sealed class TheClusterControlRoutesTests
         public void CheckUnsaved(CheckUnsavedIntent intent) => throw new InvalidOperationException("no such exercise");
         public void Cancel(CancelOperationIntent intent) => throw new InvalidOperationException("no such exercise");
         public void Dump(ExecuteDiagnosticDumpIntent intent) => throw new InvalidOperationException("no such exercise");
+        public void ManageEpisode(ManageEpisodeIntent intent) => throw new InvalidOperationException("no such exercise");
     }
 
     // ── RB-2 — the seek forms that are lookups over the recording, resolved here for every host ─────────────────────────────────────

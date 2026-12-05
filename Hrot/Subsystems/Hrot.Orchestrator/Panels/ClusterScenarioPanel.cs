@@ -195,9 +195,7 @@ public sealed class ClusterScenarioPanel
             return new ManageEpisodeIntent
             {
                 TransactionId = req.RequestId,
-                IsStart       = dto?.IsStart ?? false,
-                EpisodeId     = (Fdp.Core.EpisodeId)(dto?.EpisodeId ?? Guid.Empty),
-                ScenarioId    = dto?.ScenarioId,
+                Spec          = dto?.ToSpec() ?? default,
             };
         }
         catch { }

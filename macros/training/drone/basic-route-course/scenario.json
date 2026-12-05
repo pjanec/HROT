@@ -1,0 +1,54 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: the drone BASIC-ROUTE course (CE-2520, docs/designs/training/DESIGN_Drone_Operator_Training.md §9.2c): ONE 'Members' MemberEvaluation (members: site, at: site, onDeath: fail) over macros/training/drone/basic-route - every trainee at the SITE the course was started at gets his own kit, at the course's anchor and heading (every attempt flies the same route). One trainee per site.",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      }
+    ]
+  },
+  "entities": {
+    "d5c00002-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Members",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Members"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Drone course",
+            "parent": "^parent"
+          },
+          "library": "macros/training/drone/basic-route",
+          "members": "site",
+          "at": "site",
+          "onDeath": "fail"
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

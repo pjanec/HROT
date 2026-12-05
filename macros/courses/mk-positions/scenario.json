@@ -1,0 +1,298 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: M-5 Positions (CH-3b, CE-4804; marksmanship design section 20 CH3-3): three blocks - PRONE at 150 m, KNEELING at 100 m, STANDING at 50 m - each with its own full silhouette exposed twice (8 s up, 2 s between, in the authored order), a cue Message trigger at the start of each block ('Block n of 3: ...', fired when the controller's active slot reaches the block's first exposure) and the course-over trigger. The site MemberEvaluation inserts the trainee's evaluation (macros/evaluation/marksmanship-m5): Hits per block, each over THAT block's face (passed as args). Judge: the three block cues fire in order; hits per block are counted separately.",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "subject",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      }
+    ],
+    "training": {
+      "scope": "episode",
+      "schemaVersion": 1,
+      "version": 1,
+      "area": "marksmanship",
+      "level": 2,
+      "kind": "training"
+    }
+  },
+  "entities": {
+    "f4c80000-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          0,
+          150.15,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 2024
+      },
+      "EntityInfo": {
+        "Name": "Face prone 150 m",
+        "ForceId": "Hostile"
+      },
+      "RefKey": {
+        "Value": "PosProne"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "TargetMechanism": {
+        "Kind": 1,
+        "FallsWhenHit": 1,
+        "Count": 0
+      }
+    },
+    "f4c80000-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          0,
+          100.15,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 2024
+      },
+      "EntityInfo": {
+        "Name": "Face kneeling 100 m",
+        "ForceId": "Hostile"
+      },
+      "RefKey": {
+        "Value": "PosKneeling"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "TargetMechanism": {
+        "Kind": 1,
+        "FallsWhenHit": 1,
+        "Count": 0
+      }
+    },
+    "f4c80000-0000-4000-8000-000000000012": {
+      "SimTransform": {
+        "Position": [
+          0,
+          50.15,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 2024
+      },
+      "EntityInfo": {
+        "Name": "Face standing 50 m",
+        "ForceId": "Hostile"
+      },
+      "RefKey": {
+        "Value": "PosStanding"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "TargetMechanism": {
+        "Kind": 1,
+        "FallsWhenHit": 1,
+        "Count": 0
+      }
+    },
+    "f4c80000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8870
+      },
+      "EntityInfo": {
+        "Name": "Course controller",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Controller"
+      },
+      "CourseDefinition": {
+        "Rows": [
+          {
+            "Target": "f4c80000-0000-4000-8000-000000000010",
+            "Start": 2.0,
+            "Up": 8.0,
+            "FallsWhenHit": true,
+            "Group": 0
+          },
+          {
+            "Target": "f4c80000-0000-4000-8000-000000000010",
+            "Start": 2.0,
+            "Up": 8.0,
+            "FallsWhenHit": true,
+            "Group": 0
+          },
+          {
+            "Target": "f4c80000-0000-4000-8000-000000000011",
+            "Start": 2.0,
+            "Up": 8.0,
+            "FallsWhenHit": true,
+            "Group": 0
+          },
+          {
+            "Target": "f4c80000-0000-4000-8000-000000000011",
+            "Start": 2.0,
+            "Up": 8.0,
+            "FallsWhenHit": true,
+            "Group": 0
+          },
+          {
+            "Target": "f4c80000-0000-4000-8000-000000000012",
+            "Start": 2.0,
+            "Up": 8.0,
+            "FallsWhenHit": true,
+            "Group": 0
+          },
+          {
+            "Target": "f4c80000-0000-4000-8000-000000000012",
+            "Start": 2.0,
+            "Up": 8.0,
+            "FallsWhenHit": true,
+            "Group": 0
+          }
+        ],
+        "Shuffle": false,
+        "Seed": 0
+      },
+      "CourseProgress": {}
+    },
+    "f4c80000-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Block 1 begins",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": "{\"common\": {\"title\": \"Block 1 begins\"}, \"when\": {\"$type\": \"OnEntity\", \"ref\": \"f4c80000-0000-4000-8000-000000000001\", \"predicate\": {\"$type\": \"PropertyMatch\", \"componentType\": \"CourseProgress\", \"propertyPath\": \"ActiveSlot\", \"operator\": \"Equals\", \"predicate\": {\"$type\": \"Numeric\", \"minValue\": -0.5, \"maxValue\": 0.5}}}, \"do\": [{\"act\": \"Message\", \"args\": {\"text\": \"Block 1 of 3: PRONE at 150 m - take the position, two exposures\", \"seconds\": 8}}]}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c80000-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Block 2 begins",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": "{\"common\": {\"title\": \"Block 2 begins\"}, \"when\": {\"$type\": \"OnEntity\", \"ref\": \"f4c80000-0000-4000-8000-000000000001\", \"predicate\": {\"$type\": \"PropertyMatch\", \"componentType\": \"CourseProgress\", \"propertyPath\": \"ActiveSlot\", \"operator\": \"Equals\", \"predicate\": {\"$type\": \"Numeric\", \"minValue\": 1.5, \"maxValue\": 2.5}}}, \"do\": [{\"act\": \"Message\", \"args\": {\"text\": \"Block 2 of 3: KNEELING at 100 m - take the position, two exposures\", \"seconds\": 8}}]}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c80000-0000-4000-8000-000000000004": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Block 3 begins",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": "{\"common\": {\"title\": \"Block 3 begins\"}, \"when\": {\"$type\": \"OnEntity\", \"ref\": \"f4c80000-0000-4000-8000-000000000001\", \"predicate\": {\"$type\": \"PropertyMatch\", \"componentType\": \"CourseProgress\", \"propertyPath\": \"ActiveSlot\", \"operator\": \"Equals\", \"predicate\": {\"$type\": \"Numeric\", \"minValue\": 3.5, \"maxValue\": 4.5}}}, \"do\": [{\"act\": \"Message\", \"args\": {\"text\": \"Block 3 of 3: STANDING at 50 m - take the position, two exposures\", \"seconds\": 8}}]}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c80000-0000-4000-8000-000000000005": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Course over",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": "{\"common\": {\"title\": \"Course over\"}, \"when\": {\"$type\": \"OnEntity\", \"ref\": \"f4c80000-0000-4000-8000-000000000001\", \"predicate\": {\"$type\": \"PropertyMatch\", \"componentType\": \"CourseProgress\", \"propertyPath\": \"Done\", \"operator\": \"Equals\", \"predicate\": {\"$type\": \"Numeric\", \"minValue\": 0.5, \"maxValue\": 1.5}}}, \"delay\": 1.0, \"do\": [{\"act\": \"CloseInstance\", \"args\": {}}]}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c80000-0000-4000-8000-000000000006": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Members",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Members"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Site members",
+            "parent": "^parent"
+          },
+          "library": "macros/evaluation/marksmanship-m5",
+          "members": "site",
+          "at": "self",
+          "args": {
+            "faceProne": "@PosProne",
+            "faceKneeling": "@PosKneeling",
+            "faceStanding": "@PosStanding"
+          }
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

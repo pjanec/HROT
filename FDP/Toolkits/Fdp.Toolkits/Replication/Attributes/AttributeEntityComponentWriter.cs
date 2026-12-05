@@ -55,6 +55,9 @@ public sealed class AttributeEntityComponentWriter : IEntityComponentWriter
     /// <summary>⭐ CE-2380 part 2 — true when the LAST <see cref="Write(Entity, IReadOnlyList{EntityAttributeChange})"/> landed locally on a handler whose effect is judged later (<see cref="BinaryPatchContext.Deferred"/>).</summary>
     public bool LastWriteDeferred { get; private set; }
 
+    /// <summary>⭐ CE-2503 — the reason a handler refused the LAST write on this node (<see cref="BinaryPatchContext.Refusal"/>), else null.</summary>
+    public string? LastWriteRefusal { get; private set; }
+
     /// <summary>
     /// Creates the writer.
     /// </summary>
@@ -104,6 +107,7 @@ public sealed class AttributeEntityComponentWriter : IEntityComponentWriter
         binaryCtx.Entity = entity;
         binaryCtx.RequestId = RequestId;
         LastWriteDeferred = false;
+        LastWriteRefusal = null;
 
         // ⚠ An array, not `stackalloc`: `AttributeValue` carries a `string?`, so
         //   `EntityAttributeChange` is a MANAGED type and cannot live on the stack. ⭐ One allocation per
@@ -113,6 +117,14 @@ public sealed class AttributeEntityComponentWriter : IEntityComponentWriter
         if (patchCtx.HasAppliedAny)
         {
             LastWriteDeferred = binaryCtx.Deferred;
+            LastWriteRefusal = binaryCtx.Refusal;
+            return EntityWriteRoute.Direct;
+        }
+
+        // ⭐ CE-2518 — nothing applied, but a handler JUDGED it on this node, which owns the entity: a refusal with its reason (asking the owner would ask ourselves)
+        if (binaryCtx.Refusal != null && Fdp.Toolkit.Replication.Extensions.AuthorityExtensions.HasAuthority(_repo, entity))
+        {
+            LastWriteRefusal = binaryCtx.Refusal;
             return EntityWriteRoute.Direct;
         }
 

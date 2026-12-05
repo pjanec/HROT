@@ -7,8 +7,11 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Threading;
 using System.Threading.Tasks;
 using Fdp.Core.Serialization;
+
+using Hrot.CGF.Commander;
 
 namespace Hrot.Editor.DebugApi
 {
@@ -144,7 +147,7 @@ namespace Hrot.Editor.DebugApi
             ("POST", "/entities/{networkId}/order"), ("DELETE", "/entities/{networkId}/order"),
             ("POST", "/entities/{networkId}/possess"), ("DELETE", "/entities/{networkId}/possess"), ("POST", "/entities/{networkId}/control"),
             ("POST", "/orders"), ("POST", "/orders/side-lock"), ("POST", "/entities/{networkId}/sector"),
-            ("POST", "/entities/{networkId}/attribute"), ("POST", "/entities/{networkId}/component"), ("POST", "/objectives/{networkId}/control"),
+            ("POST", "/entities/{networkId}/attribute"), ("POST", "/entities/{networkId}/component"), ("POST", "/entities/{networkId}/revive"), ("POST", "/objectives/{networkId}/control"), ("POST", "/entities/{networkId}/malfunction"),
             ("POST", "/entities/{networkId}/ownership/transfer"), ("POST", "/entities/{networkId}/variable"),
             ("POST", "/entities/{networkId}/attach-blueprint"), ("POST", "/entities/{networkId}/detach-blueprint"),
             ("DELETE", "/entities/{networkId}"), ("POST", "/checkpoint"), ("POST", "/checkpoint/restore"),
@@ -204,14 +207,16 @@ namespace Hrot.Editor.DebugApi
         /// <see cref="Error"/> string.
         /// </param>
         private readonly record struct RouteResult(
-            int Status, JsonNode? Data, string? Error, JsonNode? Hint = null, JsonNode? Fault = null, string? Text = null);
+            int Status, JsonNode? Data, string? Error, JsonNode? Hint = null, JsonNode? Fault = null, string? Text = null,
+            Func<HttpListenerResponse, Task>? Stream = null);   // ⭐ CE-4679 — a route that writes its own response (server-sent events)
 
         private static RouteResult Ok(JsonNode? data) => new(200, data, null);
 
         /// <summary>⭐ CE-3289 — <c>POST /film/shot</c>: a pose, an eye and a target, or a unit to follow (§6ab's shot table).</summary>
         private static RouteResult DirectFilm(JsonNode? body)
         {
-            static float Deg(JsonNode? n, float fallback) => n is null ? fallback : n.GetValue<float>() * MathF.PI / 180f;
+            // CE-11065 (unreal-ig H-5) - the fallback is in DEGREES like the value: it was returned unconverted, so a shot with no pitchDeg had -30 RAD (-1718.87 deg)
+            static float Deg(JsonNode? n, float fallbackDeg) => (n is null ? fallbackDeg : n.GetValue<float>()) * MathF.PI / 180f;
             static System.Numerics.Vector3? V(JsonNode? n) => n is JsonArray { Count: 3 } a
                 ? new System.Numerics.Vector3(a[0]!.GetValue<float>(), a[1]!.GetValue<float>(), a[2]!.GetValue<float>()) : null;
             try
@@ -975,6 +980,18 @@ namespace Hrot.Editor.DebugApi
                 return await AwaitMissionCommitAsync(commit, meta, restart ? "restart" : "run").ConfigureAwait(false);
             }));
 
+            _routes.Add(new("POST", "/missions/{networkId}/resume", async ctx =>   // ⭐ CE-3494 (R-3115)
+            {
+                if (!int.TryParse(ctx.RouteValue("networkId"), out var id))
+                    return Fail(400, "Invalid networkId.");
+                var (commit, meta, error, hint) = await _jobQueue
+                    .RunOnMainThread(() => Service().BeginResumeMission(id))
+                    .ConfigureAwait(false);
+                if (commit is null)
+                    return MissionError(error ?? "Mission could not be resumed.", hint);
+                return await AwaitMissionCommitAsync(commit, meta, "resume").ConfigureAwait(false);
+            }));
+
             // Group M — TKB catalog
             _routes.Add(new("GET", "/tkb/types", ctx =>
             {
@@ -1012,7 +1029,7 @@ namespace Hrot.Editor.DebugApi
                 if (!float.TryParse(ctx.Query("x"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var x)
                  || !float.TryParse(ctx.Query("y"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var y))
                     return Task.FromResult(Fail(400, "Query 'x' and 'y' (local metres) are required."));
-                return Task.FromResult(Ok(Service().GetTerrainLevels(x, y)));
+                return RunMain(s => s.GetTerrainLevels(x, y));   // ⭐ CE-5050 — on the main thread (sim side, between ticks): it reads the world
             }));
 
             _routes.Add(new("GET", "/terrain/query", ctx =>
@@ -1029,20 +1046,19 @@ namespace Hrot.Editor.DebugApi
                         return Task.FromResult(Fail(400, $"penetration '{ps}' is not a number (mm RHA)."));
                     if (ctx.Query("damage") is string ds && !float.TryParse(ds, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out dmg))
                         return Task.FromResult(Fail(400, $"damage '{ds}' is not a number."));
-                    return Task.FromResult(Ok(Service().QueryTerrainFire(from, to, pen, dmg)));
+                    return RunMain(s => s.QueryTerrainFire(from, to, pen, dmg));   // ⭐ CE-5050 — on the main thread (sim side, between ticks): it reads the world
                 }
-                return Task.FromResult(Ok(Service().QueryTerrain(from, to)));
+                return RunMain(s => s.QueryTerrain(from, to));
             }));
 
-            _routes.Add(new("GET", "/doors", _ => Task.FromResult(Ok(Service().GetDoors()))));
+            _routes.Add(new("GET", "/doors", _ => RunMain(s => s.GetDoors())));   // ⭐ CE-5050 — on the main thread (sim side, between ticks): it reads the world
 
             // ⭐ Tuning T-4 — line of sight with its evidence (docs/DESIGN_Terrain_Combat_Tuning.md §4).
             _routes.Add(new("GET", "/perception/los", ctx =>
             {
                 if (!int.TryParse(ctx.Query("observer"), out var obs) || !int.TryParse(ctx.Query("target"), out var tgt))
                     return Task.FromResult(Fail(400, "Query 'observer' and 'target' (network ids) are required."));
-                var node = Service().ExplainLos(obs, tgt);
-                return Task.FromResult(node["error"] is JsonNode err ? Fail(404, (string)err!) : Ok(node));
+                return RunMainResult(s => { var node = s.ExplainLos(obs, tgt); return node["error"] is JsonNode err ? Fail(404, (string)err!) : Ok(node); });   // ⭐ CE-5050 — on the main thread (sim side, between ticks): it reads the world
             }));
 
             // ⭐ AQ106 L (R-3050) — hearing with its evidence: every sound near a listener, heard or why not, and the way it took.
@@ -1052,8 +1068,7 @@ namespace Hrot.Editor.DebugApi
                     return Task.FromResult(Fail(400, "Query 'listener' (a network id) is required."));
                 double seconds = double.TryParse(ctx.Query("seconds"), System.Globalization.NumberStyles.Float,
                     System.Globalization.CultureInfo.InvariantCulture, out var sec) && sec > 0 ? sec : 10d;
-                var node = Service().ExplainHearing(who, seconds);
-                return Task.FromResult(node["error"] is JsonNode err ? Fail(404, (string)err!) : Ok(node));
+                return RunMainResult(s => { var node = s.ExplainHearing(who, seconds); return node["error"] is JsonNode err ? Fail(404, (string)err!) : Ok(node); });   // ⭐ CE-5050 — on the main thread (sim side, between ticks): it reads the world
             }));
 
             // ⭐ Tuning T-4 — the shot records the fire chain writes (docs/DESIGN_Terrain_Combat_Tuning.md §4).
@@ -1062,19 +1077,20 @@ namespace Hrot.Editor.DebugApi
                 int last = int.TryParse(ctx.Query("last"), out var l) && l > 0 ? l : 20;
                 int? shooter = int.TryParse(ctx.Query("shooter"), out var sh) ? sh : null;
                 int? target = int.TryParse(ctx.Query("target"), out var tg) ? tg : null;
-                return Task.FromResult(Ok(Service().GetShots(last, shooter, target)));
+                // ⭐⭐ CE-5050 — on the main thread (sim side, between ticks). 📐 It ran on the HTTP thread and read the world while the tick ran: a split
+                //   cluster's verify poll of this route (≈4 Hz) killed SimHost in QueryCandidateIndex.Build in 5 of 8 runs
+                return RunMain(s => s.GetShots(last, shooter, target));
             }));
 
             // ⭐ CE-1032 (W-10) — the warhead bursts the area effect assessed (docs/DESIGN_Building_Interiors.md §3k).
             _routes.Add(new("GET", "/combat/detonations", ctx =>
             {
                 int last = int.TryParse(ctx.Query("last"), out var l) && l > 0 ? l : 10;
-                return Task.FromResult(Ok(Service().GetDetonations(last)));
+                return RunMain(s => s.GetDetonations(last));   // ⭐ CE-5050 — on the main thread (sim side, between ticks): it reads the world
             }));
 
             // Group N — world/coordinate info
-            _routes.Add(new("GET", "/world/info", _ =>
-                Task.FromResult(Ok(Service().GetWorldInfo()))));
+            _routes.Add(new("GET", "/world/info", _ => RunMain(s => s.GetWorldInfo())));   // ⭐ CE-5050 — on the main thread (sim side, between ticks): it reads the world
 
             _routes.Add(new("POST", "/world/geo-to-local", ctx =>
             {
@@ -1364,6 +1380,22 @@ namespace Hrot.Editor.DebugApi
                 return error is null ? Ok(node) : Fail(409, error);
             })));
 
+            // ⭐⭐ CE-1994 (docs/DESIGN_Simulated_User_Input.md) — simulated user input into the REAL UI path (the window hidden or shown, in parallel with a person)
+            static RouteResult Ui(DebugApiService.UiAnswer a) => a.Error is null ? Ok(a.Node) : Fail(a.Status, a.Error);
+            _routes.Add(new("GET", "/ui/input", _ => RunMainResult(s => Ui(s.GetUiInput()))));
+            _routes.Add(new("POST", "/ui/input", ctx => RunMainResult(s => Ui(s.PostUiInput(ctx.Body)))));
+            _routes.Add(new("GET", "/ui/hud", _ => RunMainResult(s => Ui(s.GetUiHud()))));
+            _routes.Add(new("POST", "/ui/hud/click", ctx => RunMainResult(s => Ui(s.ClickUiHud(ctx.Body)))));
+            _routes.Add(new("POST", "/ui/hud/key", ctx => RunMainResult(s => Ui(s.KeyUiHud(ctx.Body)))));
+            _routes.Add(new("POST", "/ui/input/record", ctx => RunMainResult(s => Ui(s.RecordInput(ctx.Body)))));
+            _routes.Add(new("POST", "/ui/input/replay", ctx => RunMainResult(s => Ui(s.ReplayInput(ctx.Body)))));
+            _routes.Add(new("POST", "/ui/map/menu", ctx => RunMainResult(s => Ui(s.OpenMapMenu(ctx.Body)))));
+            _routes.Add(new("GET", "/ui/map/menu", _ => RunMainResult(s => Ui(s.GetMapMenu()))));
+            _routes.Add(new("POST", "/ui/map/menu/choose", ctx => RunMainResult(s => Ui(s.ChooseMapMenu(ctx.Body)))));
+            _routes.Add(new("POST", "/ui/imgui/activate", ctx => RunMainResult(s => Ui(s.ActivateImGui(ctx.Body)))));
+            _routes.Add(new("POST", "/ui/imgui/type", ctx => RunMainResult(s => Ui(s.TypeImGui(ctx.Body)))));
+            _routes.Add(new("POST", "/ui/imgui/focus", ctx => RunMainResult(s => Ui(s.FocusImGui(ctx.Body)))));
+
             // ⭐ RB-7 (R-4083) — point the operator's panels at a unit, on every host, through SelectEntityCommand → SelectionRequestSystem.
             _routes.Add(new("POST", "/selection", ctx => RunMainResult(s =>
             {
@@ -1387,6 +1419,46 @@ namespace Hrot.Editor.DebugApi
                 var (node, error) = s.AddTimelineLane(ctx.Body);
                 return error is null ? Ok(node) : Fail(400, error);
             })));
+
+            // ⭐ CE-4722 (DESIGN_Training_Data_And_Rules §24 ED-3) — the editor's training service: its clock and a read-only view of the store (never a credential).
+            _routes.Add(new("GET", "/training/clock", _ => RunMainResult(s => { var (n, e, st) = s.GetTrainingClock(); return e is null ? Ok(n) : Fail(st, e); })));
+            _routes.Add(new("POST", "/training/clock", ctx => RunMainResult(s =>
+            {
+                var (n, e, st) = s.SetTrainingClock(ctx.Body?["utc"], ctx.Body?["addHours"]);
+                return e is null ? Ok(n) : Fail(st, e);
+            })));
+            _routes.Add(new("GET", "/training/store/trainees", _ => RunMainResult(s => { var (n, e, st) = s.GetTrainingTrainees(); return e is null ? Ok(n) : Fail(st, e); })));
+            _routes.Add(new("GET", "/training/store/trainee", ctx => RunMainResult(s => { var (n, e, st) = s.GetTrainingTrainee(ctx.Query("key")); return e is null ? Ok(n) : Fail(st, e); })));
+            _routes.Add(new("GET", "/training/store/plans", _ => RunMainResult(s => { var (n, e, st) = s.GetTrainingPlans(); return e is null ? Ok(n) : Fail(st, e); })));
+            _routes.Add(new("GET", "/training/store/progress", ctx => RunMainResult(s => { var (n, e, st) = s.GetTrainingProgress(ctx.Query("key")); return e is null ? Ok(n) : Fail(st, e); })));
+
+            // ⭐ CE-4726c (§34 FC-1) — the station flow, each route the SAME call a screen button makes (the agent never calls the service directly, D-1).
+            _routes.Add(new("GET", "/training/state", ctx => RunMainResult(s => { var (n, e, st) = s.GetTrainingState(ctx.Query("station")); return e is null ? Ok(n) : Fail(st, e); })));
+            _routes.Add(new("POST", "/training/login", ctx => RunMainResult(s =>
+            {
+                var (n, e, st) = s.TrainingLogin(ctx.Body?["station"]?.ToString(), ctx.Body?["militaryId"]?.ToString(), ctx.Body?["pin"]?.ToString());
+                return e is null ? Ok(n) : Fail(st, e);
+            })));
+            _routes.Add(new("POST", "/training/logout", ctx => RunMainResult(s => { var (n, e, st) = s.DriveTrainingFlow(ctx.Body?["station"]?.ToString(), f => f.LogOut()); return e is null ? Ok(n) : Fail(st, e); })));
+            _routes.Add(new("POST", "/training/choose", ctx => RunMainResult(s =>
+            {
+                var (n, e, st) = s.TrainingChoose(ctx.Body?["station"]?.ToString(), ctx.Body?["step"]?.ToString());
+                return e is null ? Ok(n) : Fail(st, e);
+            })));
+            _routes.Add(new("POST", "/training/start", ctx => RunMainResult(s => { var (n, e, st) = s.DriveTrainingFlow(ctx.Body?["station"]?.ToString(), f => f.Start()); return e is null ? Ok(n) : Fail(st, e); })));
+            _routes.Add(new("POST", "/training/back", ctx => RunMainResult(s => { var (n, e, st) = s.DriveTrainingFlow(ctx.Body?["station"]?.ToString(), f => f.Back()); return e is null ? Ok(n) : Fail(st, e); })));
+            _routes.Add(new("POST", "/training/giveup", ctx => RunMainResult(s => { var (n, e, st) = s.DriveTrainingFlow(ctx.Body?["station"]?.ToString(), f => f.GiveUp()); return e is null ? Ok(n) : Fail(st, e); })));
+            _routes.Add(new("POST", "/training/debrief/close", ctx => RunMainResult(s => { var (n, e, st) = s.DriveTrainingFlow(ctx.Body?["station"]?.ToString(), f => f.CloseDebrief()); return e is null ? Ok(n) : Fail(st, e); })));
+            _routes.Add(new("POST", "/training/station", ctx => RunMainResult(s =>
+            {
+                int.TryParse(ctx.Body?["n"]?.ToString(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var num);
+                var (n, e, st) = s.BindTrainingStation(num, ctx.Body?["id"]?.ToString());
+                return e is null ? Ok(n) : Fail(st, e);
+            })));
+
+            // ⭐ CE-3525 (DESIGN_Scenario_Regression §11.6) — the multi-process tier: the brain judges a scenario's checks.json over its live world
+            _routes.Add(new("POST", "/verify/live", ctx => RunMainResult(s => { var (n, e, st) = s.StartLiveVerify(ctx.Body?["scenario"]?.ToString(), int.TryParse(ctx.Body?["muscle"]?.ToString(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var musclePort) ? musclePort : null); return e is null ? Ok(n) : Fail(st, e); })));
+            _routes.Add(new("GET", "/verify/live", _ => RunMainResult(s => { var (n, e, st) = s.GetLiveVerify(); return e is null ? Ok(n) : Fail(st, e); })));
 
             _routes.Add(new("GET", "/selection", async _ =>
             {
@@ -1666,6 +1738,58 @@ namespace Hrot.Editor.DebugApi
                 return RunMain(s => s.GetSquadReports(last, unit));
             }));
 
+            // ⭐⭐ CE-4679 (DESIGN_LLM_Commander §3, L-2) — the commander seats: what the model sees, and its answer. ⭐ Off the main thread except the
+            //   mind switch: the seat's channel is thread-safe, and a long-poll must never hold the frame.
+            _routes.Add(new("GET", "/commanders", _ => Task.FromResult(Ok(Service().GetCommanders()))));
+            _routes.Add(new("GET", "/commanders/{id}/briefing", ctx => Task.FromResult(WithSeat(ctx, seat => Ok(Service().CommanderBriefing(seat))))));
+            _routes.Add(new("GET", "/commanders/{id}/tools", ctx => Task.FromResult(WithSeat(ctx, _ => Ok(new JsonObject { ["tools"] = CommanderTools.Schema() })))));
+            _routes.Add(new("GET", "/commanders/{id}/feed", ctx =>
+            {
+                long after = long.TryParse(ctx.Query("after"), out var a) ? a : 0;
+                double wait = double.TryParse(ctx.Query("wait"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var w) ? w : 0;
+                return Task.Run(() => WithSeat(ctx, seat => Ok(Service().CommanderFeed(seat, after, wait, CancellationToken.None))));
+            }));
+            _routes.Add(new("GET", "/commanders/{id}/stream", ctx =>
+            {
+                long after = long.TryParse(ctx.Query("after"), out var a) ? a : 0;
+                return Task.FromResult(WithSeat(ctx, seat => new RouteResult(200, null, null, Stream: async response =>
+                {
+                    var items = new List<FeedItem>();
+                    while (true)
+                    {
+                        seat.Channel.WaitForItems(after, TimeSpan.FromSeconds(15), CancellationToken.None);
+                        items.Clear();
+                        seat.Channel.ReadAfter(after, items);
+                        var sb = new StringBuilder();
+                        if (items.Count == 0) sb.Append(": keep-alive\n\n");
+                        foreach (var item in items)
+                        {
+                            sb.Append("id: ").Append(item.Seq.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append('\n')
+                              .Append("data: ").Append(DebugApiService.FeedItemJson(item).ToJsonString()).Append("\n\n");
+                            after = item.Seq;
+                        }
+                        var bytes = Encoding.UTF8.GetBytes(sb.ToString());
+                        await response.OutputStream.WriteAsync(bytes, 0, bytes.Length).ConfigureAwait(false);
+                        await response.OutputStream.FlushAsync().ConfigureAwait(false);
+                    }
+                })));
+            }));
+            _routes.Add(new("POST", "/commanders/{id}/act", ctx => Task.FromResult(WithSeat(ctx, seat =>
+            {
+                var (r, st, e) = Service().CommanderAct(seat, ctx.Body);
+                return e is null ? Ok(r) : Fail(st, e);
+            }))));
+            _routes.Add(new("POST", "/commanders/{id}/mind", ctx =>
+            {
+                string? kind = ctx.Body?["kind"] is JsonValue kv && kv.TryGetValue(out string? k) ? k : null;
+                string? mode = ctx.Body?["mode"] is JsonValue mv && mv.TryGetValue(out string? m) ? m : null;
+                return RunMainResult(s => WithSeat(ctx, seat =>
+                {
+                    var (r, st, e) = s.CommanderSwitchMind(seat, kind, mode);
+                    return e is null ? Ok(r) : Fail(st, e);
+                }));
+            }));
+
             // ⭐ rules S1-g — the minimal mission summary: every objective status on this node (replicated ones on a non-Brain node), the tree by Parent
             _routes.Add(new("GET", "/objectives", ctx =>
             {
@@ -1680,6 +1804,16 @@ namespace Hrot.Editor.DebugApi
                     return Fail(400, "Invalid networkId.");
                 string? request = ctx.Body?["request"] is System.Text.Json.Nodes.JsonValue rv && rv.TryGetValue<string>(out var rs) ? rs : null;
                 var (node, error) = await _jobQueue.RunOnMainThread(() => Service().ControlObjective(id, request)).ConfigureAwait(false);
+                return error != null ? Fail(400, error) : Ok(node);
+            }));
+
+            // ⭐ CE-2504 (DESIGN_Malfunctions.md §3) — the instructor's malfunction request to a device or a brain-hosted entity, through the attribute write path
+            _routes.Add(new("POST", "/entities/{networkId}/malfunction", async ctx =>
+            {
+                if (!int.TryParse(ctx.RouteValue("networkId"), out var id))
+                    return Fail(400, "Invalid networkId.");
+                var body = ctx.Body;
+                var (node, error) = await _jobQueue.RunOnMainThread(() => Service().RequestMalfunction(id, body)).ConfigureAwait(false);
                 return error != null ? Fail(400, error) : Ok(node);
             }));
 
@@ -1746,6 +1880,14 @@ namespace Hrot.Editor.DebugApi
                     return Fail(400, "patchJson is required.");
                 var (node, error) = await _jobQueue.RunOnMainThread(() =>
                     Service().PatchEntityAttribute(id, patchJson!)).ConfigureAwait(false);
+                return error != null ? Fail(400, error) : Ok(node);
+            }));
+
+            _routes.Add(new("POST", "/entities/{networkId}/revive", async ctx =>   // ⭐ CE-11061 — the Unit form's Revive as a route
+            {
+                if (!int.TryParse(ctx.RouteValue("networkId"), out var id))
+                    return Fail(400, "Invalid networkId.");
+                var (node, error) = await _jobQueue.RunOnMainThread(() => Service().ReviveEntity(id)).ConfigureAwait(false);
                 return error != null ? Fail(400, error) : Ok(node);
             }));
 
@@ -2013,7 +2155,7 @@ namespace Hrot.Editor.DebugApi
             })));
 
             // ⭐ Player Join S1 — the Player's deploy flow: state, offers, and the request (404 on a node with no gameplay client).
-            _routes.Add(new("GET", "/deploy", _ => RunMainResult(s => { var (r, e, h, st) = s.Deploy(null, post: false); return e is null ? Ok(r) : Fail(st, e, h); })));
+            _routes.Add(new("GET", "/deploy", ctx => RunMainResult(s => { var (r, e, h, st) = s.Deploy(null, post: false, ctx.Query("station")); return e is null ? Ok(r) : Fail(st, e, h); })));
             _routes.Add(new("POST", "/deploy", ctx => RunMainResult(s => { var (r, e, h, st) = s.Deploy(ctx.Body, post: true); return e is null ? Ok(r) : Fail(st, e, h); })));
 
             // ⭐⭐ MD-002 — diagnostics live on the SHARED service so a cluster-limited node (a SimHost
@@ -2742,6 +2884,14 @@ namespace Hrot.Editor.DebugApi
             }
         }
 
+        /// <summary>⭐ CE-4679 — the route's <c>{id}</c> seat, or a 404 that says how to find one.</summary>
+        private RouteResult WithSeat(RequestContext ctx, Func<SeatRuntime, RouteResult> fn)
+        {
+            if (!int.TryParse(ctx.RouteValue("id"), out int id)) return Fail(400, "the commander id is his network id (GET /commanders)");
+            var seat = Service().CommanderSeat(id, out var why);
+            return seat == null ? Fail(404, why!) : fn(seat);
+        }
+
         private Task<RouteResult> RunMain(Func<DebugApiService, JsonNode?> fn)
             => _jobQueue.RunOnMainThread(() => Ok(fn(Service())));
 
@@ -2985,6 +3135,18 @@ namespace Hrot.Editor.DebugApi
                 //    endpoint could not advise a caller that had been served but had asked the wrong
                 //    question — the envelope was structurally incapable of saying "ok, but…". 📐 That is why
                 //    `/logs?limit=400` could return the whole unfiltered ring in silence.
+                if (result.Stream is { } stream && result.Error is null)
+                {
+                    // ⭐ CE-4679 — GET /commanders/{id}/stream: server-sent events, written until the client goes
+                    ctx.Response.StatusCode = 200;
+                    ctx.Response.ContentType = "text/event-stream; charset=utf-8";
+                    ctx.Response.SendChunked = true;
+                    ctx.Response.Headers["Cache-Control"] = "no-cache";
+                    try { await stream(ctx.Response).ConfigureAwait(false); }
+                    catch (Exception ex) when (ex is HttpListenerException or IOException or ObjectDisposedException) { }   // the client went
+                    try { ctx.Response.Close(); } catch (Exception ex) when (ex is HttpListenerException or IOException or ObjectDisposedException) { }
+                    return;
+                }
                 if (result.Text is { } text && result.Error is null)
                 {
                     // ⭐ CE-4525 — a READ for people and agents (GET /help): plain UTF-8 markdown, not a JSON string in the envelope

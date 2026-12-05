@@ -51,6 +51,9 @@ namespace Fdp.Presentation.Editing
             => _inner.TryConsumeLocationPick(Path(jsonPath), out location);
         public bool CanListEntities => _inner.CanListEntities;   // ⭐ CE-1059
         public void RequestEntityListPick(string jsonPath, string[]? filterPresets) => _inner.RequestEntityListPick(Path(jsonPath), filterPresets);
+        public bool CanPickTypes => _inner.CanPickTypes;   // ⭐ SD-S5e — the type chooser (a form list's Equip…)
+        public void RequestTypePick(string jsonPath, string? group, string title, string actionLabel) => _inner.RequestTypePick(Path(jsonPath), group, title, actionLabel);
+        public bool TryConsumeTypePick(string jsonPath, out long tkbType) => _inner.TryConsumeTypePick(Path(jsonPath), out tkbType);
         public Fdp.Toolkit.Scenario.LiveRefScope? References => _inner.References;
         public bool CanShowOnMap => _inner.CanShowOnMap;   // ⭐ CE-4206 R3
         public MapPreview? Preview => _inner.Preview;   // ⭐ U-10 — a form's view shares the host's preview

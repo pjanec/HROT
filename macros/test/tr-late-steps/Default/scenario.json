@@ -1,0 +1,136 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: the late-join test evaluation (CE-4744, DESIGN_Training_Data_And_Rules \\u00a744): a WeightedMean root 'Course' over THREE required steps, each a 15 m ReachArea (Step 2 and 3 AT the trainee, at: self; Step 1 5 km away so only a late start can excuse it) - Step1 ends at course time 4 s, Step2 at 30 s, Step3 never. Judge: a trainee who joins after 4 s of course time has Step1 NotObserved (it ended before he came), Step2 and Step3 Achieved, and his root Achieved (GO); one who joins after the last step has every step NotObserved and a NotObserved root.",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "subject",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      }
+    ],
+    "Training": {
+      "schemaVersion": 1,
+      "root": "@Course",
+      "indicators": [
+        {
+          "id": "step-1",
+          "objective": "@Step1",
+          "skill": "navigation.route",
+          "icon": "flag",
+          "unit": "count",
+          "good": 1,
+          "bad": 0,
+          "hud": true
+        },
+        {
+          "id": "step-2",
+          "objective": "@Step2",
+          "skill": "navigation.route",
+          "icon": "flag",
+          "unit": "count",
+          "good": 1,
+          "bad": 0,
+          "hud": true
+        },
+        {
+          "id": "step-3",
+          "objective": "@Step3",
+          "skill": "navigation.route",
+          "icon": "flag",
+          "unit": "count",
+          "good": 1,
+          "bad": 0,
+          "hud": true
+        }
+      ]
+    }
+  },
+  "entities": {
+    "f10f0000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Course",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Course"
+      },
+      "Behavior": {
+        "Name": "WeightedMean",
+        "Params": "{\"common\": {\"title\": \"Course\", \"subject\": \"^subject\", \"parent\": \"^parent\"}}",
+        "Origin": "Superior"
+      }
+    },
+    "f10f0000-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Step 1",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Step1"
+      },
+      "Behavior": {
+        "Name": "ReachArea",
+        "Params": "{\"common\": {\"title\": \"Step 1\", \"subject\": \"^subject\", \"parent\": \"f10f0000-0000-4000-8000-000000000001\", \"required\": true, \"deadlineSeconds\": 4}, \"area\": {\"circle\": {\"center\": [5000, 0, 0], \"radius\": 15}}}",
+        "Origin": "Superior"
+      }
+    },
+    "f10f0000-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Step 2",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Step2"
+      },
+      "Behavior": {
+        "Name": "ReachArea",
+        "Params": "{\"common\": {\"title\": \"Step 2\", \"subject\": \"^subject\", \"parent\": \"f10f0000-0000-4000-8000-000000000001\", \"required\": true, \"deadlineSeconds\": 30}, \"area\": {\"circle\": {\"center\": [0, 0, 0], \"radius\": 15}}}",
+        "Origin": "Superior"
+      }
+    },
+    "f10f0000-0000-4000-8000-000000000004": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Step 3",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Step3"
+      },
+      "Behavior": {
+        "Name": "ReachArea",
+        "Params": "{\"common\": {\"title\": \"Step 3\", \"subject\": \"^subject\", \"parent\": \"f10f0000-0000-4000-8000-000000000001\", \"required\": true}, \"area\": {\"circle\": {\"center\": [0, 0, 0], \"radius\": 15}}}",
+        "Origin": "Superior"
+      }
+    }
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "areas": [
+    {
+      "id": "navigation",
+      "name": "Checkpoint navigation",
+      "domain": "tactics",
+      "icon": "route",
+      "levels": [
+        {
+          "level": 1,
+          "name": "Basic"
+        },
+        {
+          "level": 2,
+          "name": "Qualified"
+        }
+      ],
+      "skills": [
+        {
+          "id": "navigation.route",
+          "name": "Finding the checkpoints"
+        },
+        {
+          "id": "navigation.pace",
+          "name": "Pace"
+        },
+        {
+          "id": "navigation.discipline",
+          "name": "Keeping out of forbidden ground"
+        }
+      ],
+      "params": {
+        "alpha": 0.3,
+        "fadeHalfLifeDays": 60,
+        "ready": 0.8,
+        "nearly": 0.6,
+        "rehearsalCooldownHours": 24,
+        "retrainingRuns": 2,
+        "validityMonths": null
+      }
+    },
+    {
+      "id": "marksmanship",
+      "name": "Marksmanship",
+      "domain": "weapons",
+      "icon": "bullseye",
+      "levels": [
+        {
+          "level": 1,
+          "name": "Basic"
+        },
+        {
+          "level": 2,
+          "name": "Qualified"
+        },
+        {
+          "level": 3,
+          "name": "Engagement"
+        }
+      ],
+      "skills": [
+        {
+          "id": "marksmanship.accuracy",
+          "name": "Putting the rounds on the aim point"
+        },
+        {
+          "id": "marksmanship.grouping",
+          "name": "Grouping"
+        },
+        {
+          "id": "marksmanship.speed",
+          "name": "Speed of the shot"
+        }
+      ],
+      "params": {
+        "alpha": 0.3,
+        "fadeHalfLifeDays": 60,
+        "ready": 0.8,
+        "nearly": 0.6,
+        "rehearsalCooldownHours": 24,
+        "retrainingRuns": 2,
+        "validityMonths": null
+      }
+    },
+    {
+      "id": "drone",
+      "name": "Drone operator",
+      "domain": "uav",
+      "icon": "plane-arrival",
+      "levels": [
+        {
+          "level": 1,
+          "name": "Basic"
+        },
+        {
+          "level": 2,
+          "name": "Qualified"
+        }
+      ],
+      "skills": [
+        {
+          "id": "drone.fly",
+          "name": "Flying the drone"
+        },
+        {
+          "id": "drone.manage",
+          "name": "Managing the flight"
+        },
+        {
+          "id": "drone.emergencies",
+          "name": "Handling emergencies"
+        }
+      ],
+      "params": {
+        "alpha": 0.3,
+        "fadeHalfLifeDays": 60,
+        "ready": 0.8,
+        "nearly": 0.6,
+        "rehearsalCooldownHours": 24,
+        "retrainingRuns": 2,
+        "validityMonths": null
+      }
+    }
+  ]
+}

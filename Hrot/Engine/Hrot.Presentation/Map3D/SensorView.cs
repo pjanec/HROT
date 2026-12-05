@@ -60,14 +60,37 @@ public sealed class SensorView : IMapLayer
         public NodeEditor.Primitives.KeyModifiers Modifiers => NodeEditor.Primitives.KeyModifiers.None;
         public bool IsDown(NodeEditor.Primitives.EditorKey source) => false;
         public bool IsPressed(NodeEditor.Primitives.EditorKey source, bool allowRepeat = false)
-            => Raylib.IsWindowReady() && Fdp.Presentation.Input.RaylibKeyCodes.Of(source) is var code && code != 0 && Raylib.IsKeyPressed((KeyboardKey)code);
+            => Raylib.IsWindowReady() && Fdp.Presentation.Input.RaylibKeyCodes.Of(source) is var code && code != 0 && global::Fdp.Presentation.Raylib.WindowInput.IsKeyPressed((KeyboardKey)code);
         public float Value(NodeEditor.Primitives.EditorKey source) => 0f;
     }
 
     /// <summary>The shared post-process (the canvas' <see cref="Fdp.Toolkit.Vis2D.MapCanvas.PostProcess"/>).</summary>
     public SensorPostProcess Post { get; } = new();
 
-    public SceneSensor Mode { get; set; }
+    /// <summary>The view's mode now: ⭐ D-71 (the view half; user `2026-11-30`) — while the view looks THROUGH a device whose optic has sensor modes (<see cref="Source"/>),
+    /// the DEVICE's mode (its SENSOR button decides); otherwise the user's own setting (F4, View ▸ Sensor View, <c>POST /view/sensor</c>). ⭐ Setting it always sets the
+    /// USER's mode, so leaving the device returns to what the user chose.</summary>
+    public SceneSensor Mode { get => _following ? _deviceMode : _userMode; set => _userMode = value; }
+    private SceneSensor _userMode, _deviceMode;
+    private bool _following;
+
+    /// <summary>⭐ D-71 — the sensor mode of the device the view looks through, or null (the plain eye, or a device with no modes: the user's setting stays). Wired by
+    /// <c>MapInteractionPack</c> from the station's bound device (<c>DeviceSensors.TryViewOf</c>); read once a frame in <see cref="Update"/>.</summary>
+    public Func<Fdp.Toolkit.Behavior.Devices.ViewSensor?>? Source { get; set; }
+
+    /// <summary>⭐ D-71 — true while the mode is the bound device's, not the user's.</summary>
+    public bool FollowsDevice => _following;
+
+    /// <summary>The user's own mode (what the view returns to when it stops looking through a device with modes).</summary>
+    public SceneSensor UserMode => _userMode;
+
+    /// <summary>The scene mode a device's optic sensor shows.</summary>
+    public static SceneSensor SceneOf(Fdp.Toolkit.Behavior.Devices.ViewSensor sensor) => sensor switch
+    {
+        Fdp.Toolkit.Behavior.Devices.ViewSensor.NightVision => SceneSensor.NightVision,
+        Fdp.Toolkit.Behavior.Devices.ViewSensor.Thermal => SceneSensor.Thermal,
+        _ => SceneSensor.None,
+    };
     /// <summary>Night vision: 0 green (P43), 1 white (P45); thermal: 0 white-hot, 1 black-hot, 2 ironbow.</summary>
     public int Palette { get; set; }
     public bool Halo { get; set; } = true;
@@ -114,6 +137,8 @@ public sealed class SensorView : IMapLayer
 
     public void Update(float dt)
     {
+        if (Source?.Invoke() is { } device) { _deviceMode = SceneOf(device); _following = true; }   // ⭐ D-71 — the device decides while the view looks through it
+        else _following = false;
         Post.ProbePixel = Mode == SceneSensor.Thermal && Pointer?.Invoke() is { } p ? p : null;   // ⭐ CE-1985 — the spot meter, read back by the next frame's post
         if (_keys.Pressed(SensorViewKeys.Next)) Next();   // ⭐ CE-1989 — F4, on the map and in first person
         if (_bus == null) return;
@@ -195,6 +220,10 @@ public sealed class SensorView : IMapLayer
 
     private readonly float[] _flat = new float[LitShader.ThermalClasses], _gain = new float[LitShader.ThermalClasses], _eps = new float[LitShader.ThermalClasses];
     private readonly int[] _codeClass = new int[32];
+    private Fdp.Toolkit.Terrain.TerrainMaterialLibrary? _codesFrom;
+    /// <summary>⭐ CE-11082 ② — the terrain's material library the ground codes are classed by (set each frame by <c>WeatherSkyLayer</c> from the world's terrain; null ⇒ the
+    /// shipped defaults) — the same library the AI's background reads.</summary>
+    public Fdp.Toolkit.Terrain.TerrainMaterialLibrary? Materials { get; set; }
     private bool _codesFilled, _shaderThermal;
     private Fdp.Toolkit.Perception.Signatures.ThermalScene.DayForcing _forcing;
     private DateTime _forcingDay = DateTime.MinValue;
@@ -215,7 +244,7 @@ public sealed class SensorView : IMapLayer
 
     private SceneAtmosphere ApplyThermal(in WeatherSample s, bool hasSample, SceneAtmosphere normal, double lat, double lon, SensorPostSettings settings)
     {
-        if (!_codesFilled) { TerrainLayer3D.ThermalClassTable(_codeClass); _codesFilled = true; }
+        if (!_codesFilled || !ReferenceEquals(_codesFrom, Materials)) { TerrainLayer3D.ThermalClassTable(_codeClass, Materials); _codesFilled = true; _codesFrom = Materials; }   // ⭐ CE-11082 ② — the terrain's own table
         var sample = hasSample ? s : new WeatherSample { Utc = new DateTime(2026, 6, 21, 12, 0, 0, DateTimeKind.Utc), GroundTemperatureC = 15f, TemperatureC = 15f, CloudOctas = 4f };
         float cut = Fdp.Toolkit.Perception.Signatures.ThermalScene.CloudCut(sample.CloudOctasAbove);
         // the sun's daily path, once per sim day and place (and when the cloud above changes) — never per frame
@@ -225,7 +254,7 @@ public sealed class SensorView : IMapLayer
             _forcingDay = sample.Utc.Date; _forcingLat = lat; _forcingLon = lon; _forcingCut = cut;
         }
         Fdp.Toolkit.Perception.Signatures.ThermalScene.ClassTemperatures(sample, _forcing, _flat, _gain, _eps);
-        AirC = sample.GroundTemperatureC;
+        AirC = Fdp.Toolkit.Perception.Signatures.ThermalScene.AirC(in sample);   // ⭐ CE-11082 ① — the one air rule (the AI background's too)
         SkyC = Fdp.Toolkit.Perception.Signatures.ThermalScene.SkyC(sample);
         HullC = ApparentOf(Fdp.Toolkit.Perception.Signatures.ThermalClassId.PaintedMetal);
         float sunSin = (float)Math.Max(0.0, Math.Sin(sample.SunElevationDeg * Math.PI / 180.0));
@@ -261,17 +290,18 @@ public sealed class SensorView : IMapLayer
     /// ⭐ CE-1985 (§5b) — a unit's °C for the body layer: its drivers gathered ONCE (<see cref="Fdp.Toolkit.Perception.Sensors.UnitThermalDrivers"/>, the AI sensor's own
     /// gathering) through <see cref="Fdp.Toolkit.Perception.Signatures.ThermalScene.Unit"/>; an engine's hull at the painted-metal surface °C, its hot end and side from
     /// its type (<see cref="Fdp.Toolkit.Perception.Signatures.ThermalState.HotEnd"/>); a body (a person, an animal) at its clothing / fur; a type with no thermal data
-    /// at the air's. 0 B.
+    /// at the air's. ⭐ CE-11086 — and its running gear's and exposed skin's °C (<see cref="Fdp.Toolkit.Perception.Signatures.ThermalScene.UnitHeat.GearC"/>,
+    /// <see cref="Fdp.Toolkit.Perception.Signatures.ThermalScene.UnitHeat.SkinC"/>). 0 B.
     /// </summary>
-    public (float BodyC, float HotC, int HotSign) UnitHeat(EntityRepository world, Entity e)
+    public (float BodyC, float HotC, int HotSign, float GearC, float SkinC) UnitHeat(EntityRepository world, Entity e)
     {
         if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Signatures.ThermalState>() || !world.HasComponent<Fdp.Toolkit.Perception.Signatures.ThermalState>(e))
-            return (AirC, AirC, 0);
+            return (AirC, AirC, 0, AirC, AirC);
         ref readonly var ts = ref world.GetComponentRO<Fdp.Toolkit.Perception.Signatures.ThermalState>(e);
         double now = Fdp.Toolkit.Time.SimClock.TotalTimeOf(world);   // ⛔ SimClock.Of allocates a clock per call (measured 24 B per unit per frame)
         var heat = Fdp.Toolkit.Perception.Sensors.ThermalPerception.UnitC(world, e, in ts, now, HullC, AirC);   // ⭐ CE-1987 — the sensor's own function
         int sign = !ts.HasPowerPlant ? 0 : ts.HotEnd == (byte)Fdp.Toolkit.Terrain.HeatMarkEnd.Front ? 1 : ts.HotEnd == (byte)Fdp.Toolkit.Terrain.HeatMarkEnd.Rear ? -1 : 0;
-        return (heat.BodyC, MathF.Max(heat.HotEndC, heat.BarrelC), sign);
+        return (heat.BodyC, MathF.Max(heat.HotEndC, heat.BarrelC), sign, heat.GearC, heat.SkinC);
     }
 
     public void Draw(RenderContext ctx) { }
@@ -362,7 +392,7 @@ public sealed class SensorView : IMapLayer
         HoveredUnit = e;
         ref readonly var ts = ref world.GetComponentRO<Fdp.Toolkit.Perception.Signatures.ThermalState>(e);
         double now = Fdp.Toolkit.Time.SimClock.TotalTimeOf(world);
-        var (bodyC, hotC, hotSign) = UnitHeat(world, e);
+        var (bodyC, hotC, hotSign, _, _) = UnitHeat(world, e);
         var d = Fdp.Toolkit.Perception.Sensors.UnitThermalDrivers.Of(world, e, in ts, now,
             world.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Signatures.HeatSource>(), world.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Signatures.FireState>());
         bool observed = !_eyeObserver.IsNull && _eyeObserver == Observer;

@@ -1,0 +1,13 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "test-town",
+    "description": "What: M-7 (the engagement patrol) through the self-training screens, three scripted rounds, then the debrief. Judge: the ENGAGEMENT body is up with four figures (Enemy 1 thigh hit, Enemy 2 head hit, Enemy 3 near miss, Civilian Novak untouched), each figure's hits / rounds / marks / outcome, every mark drawn within 2 px of where the standard figure puts it; Enemy 2's card opens his figure view and Back returns to the overview."
+  },
+  "entities": {}
+}

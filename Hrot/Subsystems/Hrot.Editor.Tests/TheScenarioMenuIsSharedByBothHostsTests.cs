@@ -190,7 +190,7 @@ public sealed class TheScenarioMenuIsSharedByBothHostsTests
     {
         var editor = EditorShape();
         var cgf = CgfShape();
-        var expected = new[] { FileMenuLayout.Close, FileMenuLayout.LoadCheckpoint, FileMenuLayout.LoadScenario, FileMenuLayout.NewScenario, FileMenuLayout.OpenExerciseRecording }
+        var expected = new[] { FileMenuLayout.Close, FileMenuLayout.LoadCheckpoint, FileMenuLayout.LoadScenario, FileMenuLayout.NewScenario, FileMenuLayout.OpenExerciseRecording, FileMenuLayout.SelfTraining }   // ⭐ CE-4814 S-1
             .OrderBy(p => p, StringComparer.Ordinal).ToArray();
 
         foreach (var m in new[] { editor.M, cgf.M })
@@ -292,7 +292,7 @@ public sealed class TheScenarioMenuIsSharedByBothHostsTests
 
         var mine = new[]
         {
-            FileMenuLayout.LoadScenario, FileMenuLayout.NewScenario, FileMenuLayout.NewTerrainFromOsm, FileMenuLayout.LoadCheckpoint, FileMenuLayout.OpenExerciseRecording, FileMenuLayout.SeparatorAfterLoads, FileMenuLayout.SaveCheckpoint,
+            FileMenuLayout.LoadScenario, FileMenuLayout.NewScenario, FileMenuLayout.NewTerrainFromOsm, FileMenuLayout.LoadCheckpoint, FileMenuLayout.OpenExerciseRecording, FileMenuLayout.SelfTraining, FileMenuLayout.SeparatorAfterLoads, FileMenuLayout.SaveCheckpoint,   // ⭐ CE-4814 S-1: after Open Exercise Recording… in the table (drawn in Idle only)
             FileMenuLayout.SaveScenario, FileMenuLayout.SaveScenarioAs, FileMenuLayout.SaveScenarioAsRecipe, FileMenuLayout.MigrationHistory, FileMenuLayout.SaveCuratedToGit, FileMenuLayout.SeparatorBeforeClose, FileMenuLayout.Close,
         };
         Assert.Equal(mine.OrderBy(p => p, StringComparer.Ordinal).ToArray(), MenuPaths(menu));

@@ -1,0 +1,132 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Training_Data_And_Rules.md §34 (CE-4726c): the station flow driven through its do-rows, a trainee walked through the three checkpoints of N-1 by the scripted station. The verdict is the machine's: Go, recorded, N-2 open. No golden: the step's scenario is loaded Live (wall-paced, Continuous), so snapshot and verdict TIMES jitter by milliseconds between runs and a golden is never 'same' — the machine verdict is the expect rows.",
+  "runFor": 120,
+  "do": [
+    {
+      "name": "bind",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "log in",
+      "at": 1.0,
+      "training": {
+        "login": {
+          "militaryId": "DEV-001",
+          "pin": "000000"
+        }
+      }
+    },
+    {
+      "name": "choose",
+      "at": 5.0,
+      "training": {
+        "choose": "N-1"
+      }
+    },
+    {
+      "name": "start",
+      "at": 9.0,
+      "training": {
+        "start": true
+      }
+    },
+    {
+      "name": "to checkpoint 1",
+      "at": 25.0,
+      "body": {
+        "station": 1,
+        "walk": [
+          225,
+          300
+        ]
+      }
+    },
+    {
+      "name": "to checkpoint 2",
+      "at": 45.0,
+      "body": {
+        "station": 1,
+        "walk": [
+          225,
+          330
+        ]
+      }
+    },
+    {
+      "name": "to checkpoint 3",
+      "at": 70.0,
+      "body": {
+        "station": 1,
+        "walk": [
+          200,
+          330
+        ]
+      }
+    },
+    {
+      "name": "close",
+      "at": 105.0,
+      "training": {
+        "closeDebrief": true
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the flow runs the step",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "running",
+      "after": "start",
+      "before": "to checkpoint 1"
+    },
+    {
+      "name": "the attempt ends Go",
+      "on": "training",
+      "path": "lastAttempt.outcome",
+      "op": "==",
+      "value": "go",
+      "atEnd": true
+    },
+    {
+      "name": "the attempt is of step N1",
+      "on": "training",
+      "path": "lastAttempt.step",
+      "op": "==",
+      "value": "N-1",
+      "atEnd": true
+    },
+    {
+      "name": "the flow's verdict is Go",
+      "on": "training",
+      "path": "flow(1).verdict",
+      "op": "==",
+      "value": "go",
+      "after": "to checkpoint 3"
+    },
+    {
+      "name": "N2 opens",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).step(N-2).state",
+      "op": "==",
+      "value": "open",
+      "atEnd": true
+    },
+    {
+      "name": "the flow is back at the step list",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "choosing",
+      "after": "close",
+      "atEnd": true
+    }
+  ]
+}

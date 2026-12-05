@@ -31,7 +31,7 @@ namespace Hrot.Editor.Director
 
         /// <summary>Loads <paramref name="scenario"/> LIVE through the cluster master, paused at 0 (the <c>POST /scenario/load/live</c>
         /// load) — a live run records (R-3053, R-4000); a preview never does.</summary>
-        void LoadLive(string scenario) => throw new NotSupportedException("this host cannot load a live run");
+        void LoadLive(string scenario, int variant = 0) => throw new NotSupportedException("this host cannot load a live run");
 
         bool IsOperatingLive => false;
 

@@ -215,8 +215,8 @@ public class EditorCapabilitiesTests : IDisposable
         // ⭐ CE-6003 — the head is DERIVED from the capability's own list (HealthApplicationSystem first, then BleedOut, ObstacleRemoval), as the tail is
         Type[] expectedSim = HealthApplicationHead()
             .Concat(handSim)
-            .Concat(new[] { typeof(Fdp.Toolkit.Perception.Signatures.ThermalHeatSystem),
-                            typeof(Fdp.Toolkit.Perception.Signatures.SoundEmissionSystem) })
+            .Concat(new[] { typeof(Fdp.Toolkit.Perception.Signatures.HeatSourceSystem),   // ⭐ CE-4658 — the engine / body decision (it was missing here: red at 5c099cf6d3 too)
+                            typeof(Fdp.Toolkit.Perception.Signatures.SoundEmissionSystem) })   // ⭐ CE-11083 — ThermalHeatSystem retired
             // ⭐ The cross-role infrastructure tail, DERIVED from the infrastructure capabilities themselves (CE-4013): ⛔ it used to be
             //   a hand-copied list that reddened every time a lane added an applier to Interactions (WS-1, B-8, CE-3219, CE-3235, B-11/12).
             //   The rail still pins WHERE the tail sits (after the muscle tier and the perception stimuli) and that it is these, in order.

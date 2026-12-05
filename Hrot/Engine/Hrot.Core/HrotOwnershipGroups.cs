@@ -57,7 +57,10 @@ public static class HrotOwnershipGroups
         brain.SetBit(GlobalComponentIds.BladeCut);   // ⭐ CE-4601 (B-4) — the dozer's brain marks where its blade cuts (dtBladeCut); the Muscle reads it
         brain.SetBit(GlobalComponentIds.MineClearing);   // ⭐ CE-4624 MS-T4 — the clearer's tool marker (dtMineClearing), written by its brain's ClearLane (behaviors, cross-lane: it was in no group, so on a
                                                          //   split cluster the brain's write never reached the Muscle that clears)
+        brain.SetBit(GlobalComponentIds.BridgeCarried);   // ⭐ CE-4693 (BL-S3, BL-17) — the bridge engineer's span and order (dtBridgeCarried), written by its brain's LayBridge / RecoverBridge; the mover reads it
         brain.SetBit(GlobalComponentIds.RamOrder);   // ⭐ CE-4622 K-2 — the hull's ram order (dtRamOrder), written by its brain's RamTarget; the mover reads it
+        brain.SetBit(GlobalComponentIds.PlaceRequest);   // ⭐ CE-6512 (training §48 LR-1) — a brain's ask to put a body at a point (dtPlaceRequest, the ManualDrive precedent); the muscle that owns SimTransform applies it once per Seq
+        brain.SetBit(GlobalComponentIds.LethalitySettings);   // ⭐ CE-6016 (devices §3.13h LS-5) — the scenario's lethality scales: the Brain that loads the scenario owns them (dtLethalitySettings); the muscle that resolves damage reads them
         brain.SetBit(GlobalComponentIds.AnimationMontageQueue);
         // ⭐ CE-513 / R-180 — an animation channel crosses nodes, so it is split: the Brain owns the REQUEST.
         brain.SetBit(GlobalComponentIds.AnimationChannel);
@@ -93,6 +96,10 @@ public static class HrotOwnershipGroups
         brain.SetBit(GlobalComponentIds.CombatProficiency);   // ⭐ CE-3259 (BR-6) — what a soldier CAN do; the muscle's hit model and perception read it (dtCombatProficiency)
         // ⭐ CE-3210 (hit location HL-6) — the damage per body part, written beside Health by its owner (dtPartDamage).
         brain.SetBit(GlobalComponentIds.PartDamage);
+        // ⭐ CE-2503 (DESIGN_Malfunctions.md §3c) — the malfunction registry and its request slot: written only on the node whose brain ticks the entity
+        //   (its MalfunctionStep). The authority bit is what lets a request apply there directly; anywhere else it is a change-request to that node.
+        brain.SetBit(GlobalComponentIds.Malfunctions);
+        brain.SetBit(GlobalComponentIds.MalfunctionControl);
         // ⭐ CE-3110 I-2b (R-224) — the vehicle's passenger list: its brain's EmbarkationSystem is the one writer (dtPassengerBuffer).
         brain.SetBit(GlobalComponentIds.PassengerBuffer);
         // ⭐ CE-4670 (VA-S2, VA-4) — the hatches / doors / ramps: the passenger list's owner writes them (dtVehicleOpenings).
@@ -128,6 +135,22 @@ public static class HrotOwnershipGroups
         brain.SetBit(GlobalComponentIds.AirCombatState);
         brain.SetBit(GlobalComponentIds.MissileDefenceState);
         brain.SetBit(GlobalComponentIds.AirArena);
+        // ⭐ devices SD-S2b (§3.13c D-108) — a drone's battery: its brain node's DroneBatterySystem is the one writer; the brain behaviours read it.
+        //   ⭐ CE-2502 — it travels as dtDroneBattery (the station's OSD reads it on its own node).
+        brain.SetBit(GlobalComponentIds.DroneBattery);
+        // ⭐ devices SD-S2c (§3.13c D-106) — a remotely piloted drone's link: its brain (RemotePilot) writes it on itself (dtDroneLink, CE-2502).
+        brain.SetBit(GlobalComponentIds.DroneLink);
+        // ⭐ CE-2502 (drone §13.5) — a ground station's command: the station device's own brain writes it (dtRemoteControl); the drone's brain, maybe on another node, reads it.
+        //   DroneBattery / DroneLink above now travel too (dtDroneBattery / dtDroneLink); FlightState's Airborne flag travels from the Muscle (dtFlightState).
+        brain.SetBit(GlobalComponentIds.RemoteControl);
+        // ⭐ CE-2509 (drone §13.10, MF-3) — an aircraft's physical condition: the drone's brain writes it from its motor-failure / gust rows (dtAirframeCondition); the muscle applies it.
+        brain.SetBit(GlobalComponentIds.AirframeCondition);
+        // ⭐ CE-2510 (drone §13.4, MF-4) — the reactions to an entity's malfunctions: its own brain's judge writes them (dtMalfunctionReactions); the measure and the debrief read them.
+        brain.SetBit(GlobalComponentIds.MalfunctionReactions);
+        brain.SetBit(GlobalComponentIds.FireControl);   // SD-S4b - what a fire-control device asks of its weapon: its own brain writes it (dtFireControl), the muscle that flies the round reads it
+        // ⭐ CE-3538 (devices R7-8) — a device's laser as its logic points it and where it points (dtLaserPointing / dtDevicePose): its own logic writes both on the brain; the muscle traces from them.
+        brain.SetBit(GlobalComponentIds.LaserPointing);
+        brain.SetBit(GlobalComponentIds.DevicePose);
 
         // ── MuscleGround (§1.2) — dtWorldPos WHOLE (R-170), navigation status, its never-sent state ───
         var muscle = default(BitMask512);
@@ -148,10 +171,15 @@ public static class HrotOwnershipGroups
         muscle.SetBit(GlobalComponentIds.TurretPose);
         // ⭐ CE-3210 (hit location HL-8) — where rounds struck a body: the Muscle resolves the hit (dtHitMarks).
         muscle.SetBit(GlobalComponentIds.HitMarks);
+        // ⭐ CE-11088 (marksmanship §25 BR-6) — a pop-up target's changing state: TargetMechanismSystem is composed on the Muscle (CombatModule), so the Muscle owns it (dtTargetMechanism).
+        muscle.SetBit(GlobalComponentIds.TargetMechanism);
+        // ⛔ CE-3533 (marksmanship §26 D-5) — CourseProgress is NOT the Muscle's: the course runs on the brain (CgfLogicPack), which created the controller and keeps it.
         // ⭐ CE-3252 (LD-1 / LD-2) — where a person looks: the Muscle turns the head and the body (dtLookState).
         muscle.SetBit(GlobalComponentIds.LookState);
         // ⭐ Airborne insertion B-1 (D-1) — a man coming down a rope or under a canopy: moved by the node that owns his position (dtDescent).
         muscle.SetBit(GlobalComponentIds.Descent);
+        muscle.SetBit(GlobalComponentIds.GuidedFlight);   // SD-S4b - the flight of a device's round, written by the muscle ON THE WEAPON (a Muscle-group entity; dtGuidedFlight)
+        muscle.SetBit(GlobalComponentIds.LaserSpot);   // ⭐ CE-3538 (devices LS-14, R7-8) - where a device's laser lands: LaserSpotSystem (CombatModule, the muscle) writes it ON THE DEVICE (dtLaserSpot)
         muscle.SetBit(GlobalComponentIds.WeaponTaskStatus);   // ⭐ WL-2b (W-3) — the muscle's report on a turret's task
         muscle.SetBit(GlobalComponentIds.WeaponMuscleState);  // ⭐ WL-3 — its never-sent fire timing (like FrustrationTicks)
         // ⭐ CE-3199 / R-3005 — ONE Muscle role moves every body, ground or air: a flyer's never-sent flight state and its flight
@@ -208,7 +236,13 @@ public static class HrotOwnershipGroups
     //   Without it the turret's pose stays with the node that created the weapon, and on a split cluster the Muscle never fires it.
     private static bool HasKinematics(TkbTemplate t)
         => t.GetDescriptor<VehicleParametersDto>() != null || t.GetDescriptor<FlightParamsDto>() != null
-           || t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WeaponSystemDto>() != null;
+           || t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WeaponSystemDto>() != null
+           // ⭐ CE-3538 (devices R7-8: "LaserSpot a muscle-owned group by a device descriptor (a device has no kinematics descriptor)") — and a DEVICE: the muscle
+           //   traces its laser (LaserSpotSystem, CombatModule) and writes LaserSpot ON it. Measured on the split before: a device carried no ownership map at all
+           //   (the brain, its creator, owned every descriptor), so the muscle's spot never left it. Its place is set on every node by EmbarkedStateSystem as before.
+           || t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DeviceDefDto>() != null;
+    // ⛔ CE-3533 (marksmanship §26 D-5) — a COURSE controller (TKB 8870) is NOT here: the course is training logic and runs on the brain, which keeps its controller
+    //   (CE-3530's Muscle clause is retired; the type stays — a positionless template with the CourseDto marker).
     // ⭐ AQ93 S2 — the scenario's traffic settings entity (TKB "Traffic") is served by a Traffic node.
     private static bool HasTrafficDemand(TkbTemplate t) => t.GetDescriptor<Fdp.Toolkit.Traffic.TrafficDemandDto>() != null;
 

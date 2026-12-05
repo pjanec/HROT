@@ -65,6 +65,8 @@ internal sealed class CgfNodeBootstrapper : SharedApplicationBootstrapper
     public PhysicsToolkitModule? PhysicsModule { get; private set; }
     public IReadOnlyList<INodeCapability> ResolvedCapabilities { get; private set; } = Array.Empty<INodeCapability>();
     public Hrot.Map.Common.Services.TerrainResidency? TerrainResidency => _nodeBootstrapper.TerrainResidency;
+    /// <summary>⭐ CE-4815 C-2b (CF-7) — the node's record / replay controller (the training station's <c>RecordingFile</c> reads its active recording); null before the node boots.</summary>
+    public Hrot.SimHost.Modules.Orchestration.EcsRecordReplayController? RecordReplayController => _nodeBootstrapper.RecordReplayController;
     public Fdp.Core.Serialization.Migrations.MigrationServices? MigrationServices { get; private set; }
 
     /// <summary>⭐ Decision D (R-3074): CGF builds NO post-simulation group; a capability that contributes post-sim systems throws at boot instead of being dropped.
@@ -159,6 +161,18 @@ internal sealed class CgfNodeBootstrapper : SharedApplicationBootstrapper
 
     // ── phase 3c / 4a: the capability plan (registration order is EXECUTION order — see CgfCapabilities) ──
 
+    private Hrot.Training.Station.TrainingComposition? _training;
+
+    /// <summary>⭐ CE-4761 part 2 / CE-4815 C-1 — this node's ONE training composition (host + gate + opt-in HTTP), built on first use and freed by <see cref="DisposeTraining"/>. HostRole <c>"cgf"</c>, one host (no per-run slot), no spool yet (C-2).</summary>
+    public Hrot.Training.Station.TrainingComposition Training(HrotNodeContext context) => _training ??= Hrot.Training.Station.TrainingComposition.Compose(new Hrot.Training.Station.TrainingCompositionOptions
+    {
+        NasRoot = Fdp.Toolkit.Orchestration.ContentLayout.NasRoot, HostRole = "cgf", NodeId = (int)context.NodeId, NodeName = () => BootConfig?.NodeName, Registry = () => _behaviorRegistry,
+        SpoolFolder = _ => System.IO.Path.Combine(Fdp.Toolkit.Orchestration.OrchestrationConstants.GetNodeStagingRoot((int)context.NodeId), "training-spool", "own"),   // ⭐ CE-4815 C-2b (CF-6) — an attempt is written to disk before it is sent, as the editor's
+        HttpPort = Fdp.Core.EnvVars.Read(Fdp.Core.EnvVars.HrotTrainingHttpPort), WebRoot = Fdp.Core.EnvVars.Read(Fdp.Core.EnvVars.HrotTrainingWebRoot), RepoRoot = Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree(),
+    });
+
+    public void DisposeTraining() { _training?.Dispose(); _training = null; }
+
     protected override IReadOnlyList<INodeCapability> ResolveCapabilities(HrotNodeContext context, NodeRole role)
     {
         // ⭐ CE-454 (W3): the one mapper list both Brain hosts share.
@@ -184,9 +198,11 @@ internal sealed class CgfNodeBootstrapper : SharedApplicationBootstrapper
             Traffic        = Muscle != null ? Hrot.Traffic.TrafficPack.Serving() : Hrot.Traffic.TrafficPack.Mirroring(),
             // ⭐ Player Join D-2 / §7c (R-4115): the gameplay deploy SERVER, composed by default. Its feature `gameplay.deploy-server` (ON by default) gates it. One server
             //   per cluster: the lowest node id with the feature on (the cluster cache this node's replication module reads).
-            GameplayServer = new Hrot.Gameplay.GameplayServerPack(ctx =>
+            //   ⭐ CE-4761 part 2 (§41 CL-1): and it carries THIS node's training gate — a trainee check-in spawns on the elected server exactly as on the editor.
+            GameplayServer = Training(context).ServerPack(ctx =>
                 (ctx.NedReplication as Hrot.Network.Replication.NedReplicationModule)?.ClusterCache is { } cache
-                    ? new Hrot.Gameplay.DeployServerElection(cache.AllNodeIds, cache.Supports, cache.FeatureOn) : null, creation: () => EntityCreation),   // ⭐ S2: the node's creation pack, resolved lazily (built after the plan resolves)
+                    ? new Hrot.Gameplay.DeployServerElection(cache.AllNodeIds, cache.Supports, cache.FeatureOn) : null, () => EntityCreation,
+                joined: true),   // ⭐ CE-4815 C-2b (CF-4 / RV-5) — ALWAYS DDS + the node's hub: its own station seat reaches its own deploy server in-process; an unused hub costs nothing   // ⭐ S2: the node's creation pack, resolved lazily (built after the plan resolves)
         });
         ResolvedCapabilities = plan
             .Resolve(role);
@@ -237,7 +253,7 @@ internal sealed class CgfNodeBootstrapper : SharedApplicationBootstrapper
 
         // CGF's own episode handler (the default ReferenceEpisodeLoadHandler would be a second one) — HN-037: authored ids come from the ONE allocator,
         // the node's `context.IdAllocator`.
-        var episodeHandler = new Hrot.CGF.Orchestration.Handlers.CgfEpisodeLoadHandler(
+        var episodeHandlers = Hrot.CGF.Orchestration.Handlers.EpisodeHandlers.For(   // ⭐ CE-4764 — the ONE factory, the editor calls it too
             serializer, scenarioLoader, extractor, context.IdAllocator!, context.World, behaviorRemapper);
 
         var archService   = new Fdp.ModuleHost.Diagnostics.ArchitectureDiagnosticsService(context.Kernel);
@@ -260,7 +276,7 @@ internal sealed class CgfNodeBootstrapper : SharedApplicationBootstrapper
                 InputGroup        = InputGroup,
                 PostSimGroup      = null,   // decision D: none
                 DiagnosticsDump   = diagnosticsDump,
-                ScenarioHandlers  = new IClusterStateHandler[] { episodeHandler },
+                ScenarioHandlers  = episodeHandlers,
                 BehaviorRemapper  = behaviorRemapper,
                 MapBuildStatus    = MapBuildStatus,   // ⭐ CE-3354 ③ — this host HAS a map (CgfSubsystem attaches it)
             });

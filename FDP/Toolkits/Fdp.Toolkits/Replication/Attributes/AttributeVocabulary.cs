@@ -73,6 +73,16 @@ public static class AttributeVocabulary
         new("Rule.Request",          AttributeIds.RuleRequest,         AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.ScenarioRules.RuleControl), BrainLocal: true),
         new("Rule.Seq",              AttributeIds.RuleSeq,             AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.ScenarioRules.RuleControl), BrainLocal: true),
         new("Rule.Origin",           AttributeIds.RuleOrigin,          AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.ScenarioRules.RuleControl), BrainLocal: true),
+        // ⭐ CE-2503 (DESIGN_Malfunctions.md §3, §8a) — a malfunction request (the Rule.* twin): applied on the node that owns the entity, a change-request elsewhere; brain-local
+        new("Malfunction.Op",        AttributeIds.MalfunctionOp,       AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.Malfunctions.MalfunctionControl), BrainLocal: true),
+        new("Malfunction.Kind",      AttributeIds.MalfunctionKind,     AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.Malfunctions.MalfunctionControl), BrainLocal: true),
+        new("Malfunction.RowId",     AttributeIds.MalfunctionRowId,    AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.Malfunctions.MalfunctionControl), BrainLocal: true),
+        new("Malfunction.Severity",  AttributeIds.MalfunctionSeverity, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Malfunctions.MalfunctionControl), BrainLocal: true),
+        new("Malfunction.Duration",  AttributeIds.MalfunctionDuration, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Malfunctions.MalfunctionControl), BrainLocal: true, Unit: "s"),
+        new("Malfunction.Expected",  AttributeIds.MalfunctionExpected, AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.Malfunctions.MalfunctionControl), BrainLocal: true),
+        new("Malfunction.Within",    AttributeIds.MalfunctionWithin,   AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Malfunctions.MalfunctionControl), BrainLocal: true, Unit: "s"),
+        new("Malfunction.Source",    AttributeIds.MalfunctionSource,   AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.Malfunctions.MalfunctionControl), BrainLocal: true),
+        new("Malfunction.Seq",       AttributeIds.MalfunctionSeq,      AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.Malfunctions.MalfunctionControl), BrainLocal: true),
         // ⭐ rules ② (§00.11a) — a LIVE EDIT of a rule's params: the MANAGED record RuleEdit, replaced whole by each handler (R1); applied by the owner's RuleEditSystem
         new("Rule.Params",           AttributeIds.RuleParams,          AttributeValueKind.CsString,  typeof(Fdp.Toolkit.ScenarioRules.RuleEdit), BrainLocal: true),
         new("Rule.EditSeq",          AttributeIds.RuleEditSeq,         AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.ScenarioRules.RuleEdit), BrainLocal: true),
@@ -123,6 +133,10 @@ public static class AttributeVocabulary
         new("Aggregate.Heading",              AttributeIds.AggregateHeading,              AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Aggregate.AggregateUnit), Unit: "deg"),
         new("Weather.PrecipitationMmPerHour", AttributeIds.WeatherPrecipitationMmPerHour, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Weather.WeatherConditions), Unit: "mm/h"),
         new("Weather.FeatherM",               AttributeIds.WeatherFeatherM,               AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Weather.WeatherConditions), Unit: "m"),
+        // ⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-175 / D-183) — a device's authored pairings: the other entity's network id (0 clears); no descriptor
+        //   carries them (scenario-authored, resolved by the load walker) ⇒ BrainLocal. The handler ADDS the component when the device has none yet.
+        new("Device.Link.*",                  AttributeIds.DeviceLink,                    AttributeValueKind.CsInt64,   typeof(Fdp.Toolkit.Behavior.Devices.DeviceLinks), BrainLocal: true),
+        new("Device.Controls.*",              AttributeIds.DeviceControls,                AttributeValueKind.CsInt64,   typeof(Fdp.Toolkit.Behavior.Devices.ControlledEntities), BrainLocal: true),
     };
 
     /// <summary>

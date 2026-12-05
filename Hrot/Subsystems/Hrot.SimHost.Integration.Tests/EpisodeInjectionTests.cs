@@ -222,9 +222,7 @@ public sealed class EpisodeInjectionTests : IDisposable
         var intent  = new ManageEpisodeIntent
         {
             TransactionId = Guid.NewGuid(),
-            IsStart       = true,
-            EpisodeId     = (Fdp.Core.EpisodeId)(Guid.NewGuid()),
-            ScenarioId    = "scenario_01",
+            Spec          = new Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec((Fdp.Core.EpisodeId)(Guid.NewGuid()), "scenario_01", IsStart: true),
         };
 
         // Should reject for any state that is not OperatingLive.
@@ -302,7 +300,7 @@ public sealed class EpisodeInjectionTests : IDisposable
             TransactionId = Guid.NewGuid(),
             TargetNodeId  = (Fdp.Core.NodeId)(0),
             Operation     = (Fdp.Toolkit.Orchestration.NodeOpType)op,
-            DomainPayload = new EpisodeHandlerPayload((Fdp.Core.EpisodeId)(episodeId), scenarioId, IsStart: true),
+            DomainPayload = new EpisodeSpec((Fdp.Core.EpisodeId)(episodeId), scenarioId, IsStart: true),
         };
 
     private static ExecuteNodeOpIntent MakeStopCmd(Guid episodeId) =>
@@ -311,6 +309,6 @@ public sealed class EpisodeInjectionTests : IDisposable
             TransactionId = Guid.NewGuid(),
             TargetNodeId  = (Fdp.Core.NodeId)(0),
             Operation     = Fdp.Toolkit.Orchestration.NodeOpType.StopEpisode,
-            DomainPayload = new EpisodeHandlerPayload((Fdp.Core.EpisodeId)(episodeId), ScenarioId: null, IsStart: false),
+            DomainPayload = new EpisodeSpec((Fdp.Core.EpisodeId)(episodeId), (string?)null, IsStart: false),
         };
 }

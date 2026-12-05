@@ -249,9 +249,7 @@ public sealed class CqrsOrchestrationIntegrationTests
         bus.PublishManaged(new ManageEpisodeIntent
         {
             TransactionId = Guid.NewGuid(),
-            IsStart       = true,
-            EpisodeId     = (Fdp.Core.EpisodeId)(episodeId),
-            ScenarioId    = "test_episode_scenario",  // required when IsStart = true
+            Spec          = new Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec((Fdp.Core.EpisodeId)(episodeId), "test_episode_scenario", IsStart: true),   // a scenario is required when IsStart = true and no course is named
         });
 
         ExecuteNodeOpIntent? fanOut = null;

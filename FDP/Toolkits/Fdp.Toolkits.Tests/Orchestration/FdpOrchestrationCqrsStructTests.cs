@@ -185,14 +185,13 @@ public sealed class FdpOrchestrationCqrsStructTests
             .GetFields(BindingFlags.Public | BindingFlags.Instance)
             .ToDictionary(f => f.Name, f => f.FieldType);
 
-        Assert.True(fields.TryGetValue("IsStart", out var isStartType));
-        Assert.Equal(typeof(bool), isStartType);
-
-        Assert.True(fields.TryGetValue("EpisodeId", out var episodeIdType));
-        Assert.Equal(typeof(EpisodeId), episodeIdType);
-
-        Assert.True(fields.TryGetValue("ScenarioId", out var scenarioIdType));
-        Assert.Equal(typeof(string), scenarioIdType);
+        // ⭐ CE-4764 (§40 EP-11) — the three loose fields are ONE EpisodeSpec now
+        Assert.True(fields.TryGetValue("Spec", out var specType));
+        Assert.Equal(typeof(Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec), specType);
+        var spec = typeof(Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec).GetProperties().ToDictionary(f => f.Name, f => f.PropertyType);
+        Assert.Equal(typeof(bool), spec["IsStart"]);
+        Assert.Equal(typeof(EpisodeId), spec["EpisodeId"]);
+        Assert.Equal(typeof(string), spec["ScenarioId"]);
     }
 
     // ── CMC-S003 → ⭐ CE-3299 B3: TakeCheckpointIntent is RequestId + the checkpoint's Label ─────────────────

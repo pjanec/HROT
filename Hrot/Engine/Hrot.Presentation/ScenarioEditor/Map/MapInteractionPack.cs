@@ -55,7 +55,8 @@ namespace Hrot.ScenarioEditor.Map
         Hrot.UI.Common.Map2D.TerrainLayer2D? Terrain2D = null,
         Fdp.Toolkit.Vis2D.Layers.GridMapLayer? Grid = null,
         MapCursorReadout? Cursor = null,
-        Fdp.Toolkit.Vis3D.Map3DBuild? Map3D = null);
+        Fdp.Toolkit.Vis3D.Map3DBuild? Map3D = null,
+        Hrot.UI.Common.Effects.LaserLayer3D? Lasers = null);
 
     public static class MapInteractionPack
     {
@@ -545,7 +546,8 @@ namespace Hrot.ScenarioEditor.Map
             int layerBitIndex = 31,
             Func<bool>? gridAlsoWhen = null,
             Fdp.Toolkit.Vis3D.Map3DBuildPolicy map3DBuildPolicy = Fdp.Toolkit.Vis3D.Map3DBuildPolicy.OnFirst3DRequest,
-            Func<Fdp.ModuleHost.IFeatureGate?>? featureGate = null)
+            Func<Fdp.ModuleHost.IFeatureGate?>? featureGate = null,
+            Func<Fdp.Core.StationId?>? ownStation = null)
         {
             if (canvas is null) throw new ArgumentNullException(nameof(canvas));
             // ⭐ CE-4388 — FIRST: the layer that writes this map's view snapshot each frame (its Update runs before the kernel's gizmo pass)
@@ -651,6 +653,9 @@ namespace Hrot.ScenarioEditor.Map
                 GroundHeight = viewSwitch.Camera3D.GroundHeight,
             };
             canvas.AddLayer(projectiles);
+            // ⭐ SD-S6a (DESIGN_Simulated_Devices §3.8a D-161) — laser beams and their spots, as this view's sensor sees them (LaserVisibility decides who sees which band).
+            var lasers = new Hrot.UI.Common.Effects.LaserLayer3D(worldProvider, () => viewSwitch.Is3D ? viewSwitch.Camera3D : null);
+            canvas.AddLayer(lasers);
             var viewMode = new Hrot.UI.Common.Map3D.MapViewModeLayer(viewSwitch, bus);
             canvas.AddLayer(viewMode);
             // ⭐ CE-1033 S5 (R-260) — the scenario's camera entity, the same on every host: adopted when the scenario opens, REQUESTED
@@ -680,13 +685,24 @@ namespace Hrot.ScenarioEditor.Map
             //   PossessedBy, so a unit held by this node puts the map into its eyes (camera driver, cursor lock, HUD) and losing it
             //   leaves. Here, so no map host can lack it.
             var possession = new Hrot.UI.Common.Map3D.PossessionStation(viewSwitch, worldProvider, bodies, featureGate);   // ⭐ CE-4148 — the host's gate: the hud.* features   // ⭐ CE-1073 — the drawn heads
+            possession.CabinDisplaySource = new Hrot.UI.Common.Map3D.CabinDisplayReader().Read;   // ⭐ CE-4751 (§3v-C SV-5) — the cabin's shared display source (stations.json display.source): every host, here, so none can lack it
+            possession.OwnStation = ownStation;   // ⭐ CE-4771 (§16 ②) — the host's own station: a body-less cabin seat operates its devices. ⛔ Every live host passes it (HrotNodeContext.OwnStation); a replay host has none
+            // ⭐ U-3 (T-38) — the Training aim layer is hidden from a live trainee: the ONE rule (AimGate), applied where the layer mask is built; the man is the one THIS station drives (the possession station follows PossessedBy / the cabin seat)
+            if (LayerControlOf.TryGetValue(buffer, out var aimGateLayer))
+                aimGateLayer.HideTrainingAim = v => v is EntityRepository w && Hrot.ScenarioEditor.Gizmos.AimGate.HiddenForTrainee(w, possession.Unit);
             stats.Possession = possession;   // ⭐ CE-1262 (AV-1) — the view snapshot names the possessed unit and its crosshair target
+            // ⭐ D-71 (the view half; user 2026-11-30) — a view looking through a device with sensor modes shows the DEVICE's mode (its SENSOR button), the user's own
+            //   setting otherwise. Here, so no map host can lack it. 0 B per frame (DeviceSensors.TryViewOf; the closure is built once).
+            sensorView.Source = () => !possession.BoundDevice.IsNull && worldProvider() is { } sw
+                && Fdp.Toolkit.Behavior.Devices.DeviceSensors.TryViewOf(sw, possession.BoundDevice, out var deviceSensor) ? deviceSensor : null;
+            possession.ViewLayer = gizmoLayer;   // ⭐ S1d-3 (devices D-38 / D-41) — the view's source binds the gizmo layer (only that device's HUD run is drawn)
             canvas.AddLayer(possession);
             // ⭐ CE-1462 (W-B1) — the 2-D map frames its terrain when one is loaded (and when it changes), on EVERY host: here, so no host can lack it. Never a camera the user or a station owns (3-D on screen, a driver, first person).
             canvas.AddLayer(new Hrot.UI.Common.Map2D.TerrainFramingLayer(worldProvider, () => viewSwitch.Camera2D,
                 leaveAlone: () => viewSwitch.Is3D || viewSwitch.Camera3D.Driver != null || possession.InFps, switching: () => viewSwitch.IsSwitching));
             // ⭐ L-12 / CE-4311 (LC-1) — an empty scenario says what to do next, on EVERY map host (here, beside the framing)
             canvas.AddLayer(new Hrot.UI.Common.Map2D.EmptyScenarioHintLayer(worldProvider));
+            viewMode.Possession = possession;   // ⭐ CE-1994 — the /ui/hud routes find the station through the view layer (ViewControl), on every map host
             viewMode.ToggleShoulder = () => possession.OverShoulder = !possession.OverShoulder;   // ⭐ CE-1201 (§8p OS-1)
             // ⭐ CE-1293 (UC-2, UC-10) — watching a unit: the 3-D camera follows it (menu and POST /view/follow; not while possessing)
             viewMode.World = worldProvider;
@@ -709,7 +725,7 @@ namespace Hrot.ScenarioEditor.Map
             // ⭐ CE-3289 (§6ab, R-3032) — the film: a director camera and a clean capture of the scene, on every map host; LAST, so its
             //   update runs after every other layer's (the frame it captures is complete) and its director wins the camera.
             canvas.AddLayer(new Hrot.UI.Common.Map3D.FilmCaptureLayer(canvas, viewSwitch, worldProvider));
-            return new MapLayers(gizmoLayer, viewSwitch, terrain, bodies, effects, projectiles, possession, audio, terrain2D, grid, cursor, map3D);
+            return new MapLayers(gizmoLayer, viewSwitch, terrain, bodies, effects, projectiles, possession, audio, terrain2D, grid, cursor, map3D, lasers);
         }
 
         public static void RegisterGizmoSchemas(GizmoMap.Presentation.GizmoSchemaRegistry registry)

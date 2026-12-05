@@ -24,6 +24,9 @@ namespace Hrot.Map.Definitions.Tkb
         /// </summary>
         public float RateOfFire { get; set; }
 
+        /// <summary>⭐ CE-3512 (RW-8) — the fire modes the weapon has (<c>WeaponMountDto.FireModes</c>); None = undeclared (every mode).</summary>
+        public Fdp.Toolkit.Tkb.Domain.FireModes FireModes { get; set; }
+
         /// <summary>⭐ <c>CE-3071</c> — armour penetration of the round, mm RHA.</summary>
         public float Penetration { get; set; }
 

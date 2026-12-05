@@ -32,15 +32,24 @@ namespace Fdp.Toolkit.Combat
         public static int RingAt(EntityRepository world, Entity target, Vector3 hit) => RingAt(world, target, hit, Vector3.Zero);
 
         /// <summary>⭐ As <see cref="RingAt(EntityRepository, Entity, Vector3)"/>, the offset measured ACROSS the arrow's flight (<paramref name="travel"/>, any length; zero = unknown, the straight distance): the strike point sits on the
-        /// front of the prop's body, in front of its position, and that depth is no miss — only the offset in the face's own plane is. 📌 measured: a dead-centre arrow struck 0.57 m in front of the target's origin and scored ring 0.</summary>
-        public static int RingAt(EntityRepository world, Entity target, Vector3 hit, Vector3 travel)
+        /// front of the prop's body, in front of its position, and that depth is no miss — only the offset in the face's own plane is. 📌 measured: a dead-centre arrow struck 0.57 m in front of the target's origin and scored ring 0.
+        /// ⭐ B-2 (CE-4798, B2-4): routed to <see cref="TargetScoring"/>, the ONE rule — the rings are ten circles of the shorthand's <see cref="TargetScoring.FromArchery"/>, in the plane through the prop's origin; the bullet is a point.</summary>
+        public static int RingAt(EntityRepository world, Entity target, Vector3 hit, Vector3 travel) => RingAt(world, target, hit, travel, 0f);
+
+        /// <summary>⭐ B-2 — as above with the bullet's RADIUS (<see cref="TargetScoring.BulletRadiusM"/>): a ring is hit when the bullet's EDGE touches it (the line-cutter rule, B2-3).</summary>
+        public static int RingAt(EntityRepository world, Entity target, Vector3 hit, Vector3 travel, float radiusM)
         {
             if (target.IsNull || !world.IsAlive(target) || !world.HasComponent<SimTransform>(target)) return -1;
-            if (FaceOf(world, target) is not { } face) return -1;
-            var off = hit - CentreOf(world.GetComponentRO<SimTransform>(target).Position, face);
-            float len2 = travel.LengthSquared();
-            if (len2 > 1e-8f) off -= travel * (Vector3.Dot(off, travel) / len2);
-            return RingOf(off.Length(), face);
+            if (FaceOf(world, target) is null) return -1;   // the shorthand marks an archery target; a silhouette has no ring
+            if (travel.LengthSquared() <= 1e-8f)   // the legacy 3-argument form: no flight known ⇒ the straight distance from the centre (a rail, the old callers), the rings ten circles of the shorthand
+            {
+                var face = TargetScoring.FaceOf(world, target, out _);
+                if (face is null) return -1;
+                float d = (hit - CentreOf(world.GetComponentRO<SimTransform>(target).Position, FaceOf(world, target)!)).Length();
+                return TargetScoring.ZoneAt(face, d, 0f, radiusM, out int zi) && zi >= 0 && face.Zones[zi].Score > 0 ? face.Zones[zi].Score : 0;
+            }
+            var r = TargetScoring.ScoreAt(world, target, hit, travel, radiusM);
+            return r.HasFace && r.Score > 0 ? r.Score : 0;
         }
     }
 }

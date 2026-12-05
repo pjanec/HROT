@@ -672,7 +672,7 @@ namespace Hrot.Editor.DebugApi
                 new("runFor", "number", false, "Sim seconds the run lasts (default 60)"),
                 new("golden", null, false, "{every: seconds} — compare with a golden; false — conditions only (a demo)"),
                 new("anchors", "object", false, "Named cues other times refer to"),
-                new("do", "array", false, "Changes made during the run: [{name?, at, set:{who, component, patch}}]"),
+                new("do", "array", false, "Changes made during the run: [{name?, at, set:{who, component, patch}}] · an operator order [{at, order:{who, kind, …a POST /orders item}}] · resume a held plan [{at, resume: who}]"),
                 new("sampleEvery", "number", false, "Sim seconds between reads of the world (default 0.25)"),
             },
             ExampleArgsJson: "{\"scenario\":\"ua-tank-ammo\",\"runFor\":60,\"expect\":[{\"name\":\"fires\",\"on\":\"shot\",\"by\":\"Tank\"}]}",
@@ -956,8 +956,11 @@ namespace Hrot.Editor.DebugApi
             Group:   "Y — node diagnostics",
             Summary: "The Player's DEPLOY flow on this node (Player Join): its state, why it waits, whether a deploy server exists, the playable units on offer (with who holds them) and the player's slot. 404 on a node with no gameplay client.",
             Returns: "{ state (Waiting|Observing|Choosing|Requesting|TakingControl|Playing), reason, lastRefusal, serverExists, station, offers[{unitNetId, side, slotName, holderStation (0 = free), kind (Placed|Role|Area), count, max, kits[] (a role's kit labels by number, \"\" = unset)}], respawnAt, slot{state, unit} }",
-            Hint:    "No arguments. Example: get_deploy({})",
-            Params: new RouteParam[] { },
+            Hint:    "Example: get_deploy({}) — or get_deploy({ station: \"7/2\" }) for one gateway seat of the editor",
+            Params: new RouteParam[]
+            {
+                new("station", "string", Required: false, Description: "⭐ A further station of this node (a gateway seat): its whole station id (an integer) or node/seat, e.g. 7/2. Omitted = this node's own flow"),
+            },
             Notes: new[]
             {
                 "Only a Player (the Player host) composes the client; every other node answers 404 'no deploy flow on this node'.",
@@ -979,6 +982,7 @@ namespace Hrot.Editor.DebugApi
                 new("observe", "boolean", Required: false, Description: "true ⇒ observe on that side, no unit"),
                 new("kit", "integer", Required: false, Description: "A role's kit 0…3 (0 = the role's own type; see the offer's kits); 400 on anything else"),
                 new("areaNetId", "integer", Required: false, Description: "The spawn area chosen (an offer of kind Area); 0 or omitted = any area of the side"),
+                new("station", "string", Required: false, Description: "A further station of this node (a gateway seat): the whole station id or node/seat (7/2), in the body; omitted = this node's own flow"),
             },
             Notes: new[]
             {
@@ -1899,6 +1903,24 @@ namespace Hrot.Editor.DebugApi
             ExampleArgsJson: "{\"networkId\":1000}",
             ExampleGist: "start entity 1000 executing its mission from the first task"),
 
+        [("POST", "/missions/{networkId}/resume")] = new RouteDoc(
+            Tool:    "resume_mission",
+            Group:   "P — Mission editing",
+            Summary: "Resume an entity's HELD mission plan (an operator's order holds it — CE-3494) or retry a FAULTED one: restarts the plan's current task. For a held plan the order that holds it is ended.",
+            Returns: "{ networkId, task, held, committed:true, version }",
+            Hint:    "Advance the sim (play_simulation or step_simulation): the restarted task starts when time advances.",
+            Params: new RouteParam[]
+            {
+                new("networkId", "integer", true, "Network id of the entity whose plan to resume"),
+            },
+            Notes: new[]
+            {
+                "An operator's order no longer discards the plan (R-3115): it holds it, progress kept; nothing resumes it but this route or the Orders tab's Resume plan.",
+                "Refused when the plan is neither held nor halted — use /run to restart it from the first task.",
+            },
+            ExampleArgsJson: "{\"networkId\":1000}",
+            ExampleGist: "resume entity 1000's mission after an operator's order"),
+
         [("GET", "/entities/{networkId}/variables")] = new RouteDoc(
             Tool:    "list_entity_variables",
             Group:   "O — Variables (the watch, over HTTP)",
@@ -2016,6 +2038,7 @@ namespace Hrot.Editor.DebugApi
             Notes: new[]
             {
                 "truncated tells you the frame was clipped by max — without it a cap would read as the end of the frame.",
+                "⭐ CE-11045 — a HEADLESS editor draws no gizmos until somebody reads them: this route takes a 5 s reference on the gizmo gate. The FIRST read after an idle spell answers the frame published while nothing drew (count 0, drawingStarted:true); the next pulled tick draws, so read again (a poll) for the primitives. A windowed editor draws every frame.",
                 "A shape with no field projection yet is reported by name with a note, never as aliased bytes.",
                 "MOST OF A FRAME IS THE GRID. Measured on --mode all with an EMPTY world: 603 primitives, all "
               + "of them Line. So a non-zero count is NOT evidence that anything is on the map.",
@@ -2637,6 +2660,227 @@ namespace Hrot.Editor.DebugApi
             ExampleArgsJson: "{\"Lane\":{\"Id\":\"dmg\",\"DisplayName\":\"Damage\"},\"When\":{\"$type\":\"PropertyMatch\",\"ComponentType\":\"Health\",\"PropertyPath\":\"Current\",\"Operator\":\"Changed\",\"Predicate\":{\"$type\":\"Numeric\"}}}",
             ExampleGist: "add a lane that marks every health change"),
 
+        // ⭐ CE-4722 (DESIGN_Training_Data_And_Rules §24) — the editor's training service
+        [("GET", "/training/clock")] = new RouteDoc(
+            Tool:    "get_training_clock",
+            Group:   "Y — node diagnostics",
+            Summary: "The training service's clock: its now, the system's, and the offset between them (CE-4722). It is the clock the lockout, the abandon sweep and the rehearsal cool-down read — not the simulation's time.",
+            Returns: "{ utc, systemUtc, offsetSeconds }",
+            Hint:    "No params. Example: get_training_clock({})",
+            Notes: new[] { "Only the editor owns a training service; other hosts answer 404 \"training is not hosted here\"." },
+            ExampleArgsJson: "{}",
+            ExampleGist: "what time the training service thinks it is"),
+
+        [("POST", "/training/clock")] = new RouteDoc(
+            Tool:    "set_training_clock",
+            Group:   "Y — node diagnostics",
+            Summary: "Move the training service's clock (CE-4722): to an absolute time, or forward by hours. Moves ONLY that clock — the simulation's time is untouched. The clock keeps running from the new value.",
+            Returns: "{ utc, systemUtc, offsetSeconds }",
+            Hint:    "Give exactly one of utc (ISO-8601, ending in Z) or addHours (a number, may be negative). Example: set_training_clock({addHours:25})",
+            Params: new RouteParam[]
+            {
+                new("utc", "string", false, "The time the service's clock should read now, ISO-8601 ending in Z"),
+                new("addHours", "number", false, "Move the clock by this many hours"),
+            },
+            Notes: new[] { "Use it to test a lockout that lifts, an attempt abandoned after 24 h, a rehearsal that reopens — without waiting." },
+            ExampleArgsJson: "{\"addHours\":25}",
+            ExampleGist: "jump the training clock a day ahead"),
+
+        [("GET", "/training/state")] = new RouteDoc(
+            Tool:    "get_training_state",
+            Group:   "Y — node diagnostics",
+            Summary: "Where station n's training flow stands: state, mode, check-in, session, trainee, scenario, run and attempt ids, the last refusal and the verdict (CE-4726c).",
+            Returns: "{ station, stationId, state, mode, checkIn, session, trainee, scenario, runId, attemptId, lastRefusal, step, verdict? }",
+            Hint:    "Query: station (default 1). Example: get_training_state({station:1})",
+            Params: new RouteParam[]
+            {
+                new("station", "number", false, "The training station, 1-based (default 1)"),
+            },
+            Notes: new[] { "The agent drives the flow exactly as a screen's buttons do — it never calls the training service itself (CE-4726c, D-1). Calls are asked, not awaited: read GET /training/state for the result." },
+            ExampleArgsJson: "{\"station\":1}",
+            ExampleGist: "read a station's flow state"),
+
+        [("POST", "/training/login")] = new RouteDoc(
+            Tool:    "training_login",
+            Group:   "Y — node diagnostics",
+            Summary: "Log a trainee in at a station, as the station's login screen does (CE-4726c).",
+            Returns: "{ asked, flow }",
+            Hint:    "Body: station, militaryId, pin. 409 when the station is not idle.",
+            Params: new RouteParam[]
+            {
+                new("station", "number", false, "The training station, 1-based (default 1)"),
+                new("militaryId", "string", true, "His military id"),
+                new("pin", "string", true, "His PIN"),
+            },
+            Notes: new[] { "The agent drives the flow exactly as a screen's buttons do — it never calls the training service itself (CE-4726c, D-1). Calls are asked, not awaited: read GET /training/state for the result." },
+            ExampleArgsJson: "{\"station\":1,\"militaryId\":\"1001\",\"pin\":\"1234\"}",
+            ExampleGist: "log a trainee in"),
+
+        [("POST", "/training/logout")] = new RouteDoc(
+            Tool:    "training_logout",
+            Group:   "Y — node diagnostics",
+            Summary: "Log the trainee out of a station (CE-4726c).",
+            Returns: "{ asked, flow }",
+            Hint:    "Body: station.",
+            Params: new RouteParam[]
+            {
+                new("station", "number", false, "The training station, 1-based (default 1)"),
+            },
+            Notes: new[] { "The agent drives the flow exactly as a screen's buttons do — it never calls the training service itself (CE-4726c, D-1). Calls are asked, not awaited: read GET /training/state for the result." },
+            ExampleArgsJson: "{\"station\":1}",
+            ExampleGist: "log out"),
+
+        [("POST", "/training/choose")] = new RouteDoc(
+            Tool:    "training_choose",
+            Group:   "Y — node diagnostics",
+            Summary: "Choose a plan step by id (N-1) at a station: opens its briefing (CE-4726c).",
+            Returns: "{ asked, flow }",
+            Hint:    "Body: station, step.",
+            Params: new RouteParam[]
+            {
+                new("station", "number", false, "The training station, 1-based (default 1)"),
+                new("step", "string", true, "The plan step id, e.g. N-1"),
+            },
+            Notes: new[] { "The agent drives the flow exactly as a screen's buttons do — it never calls the training service itself (CE-4726c, D-1). Calls are asked, not awaited: read GET /training/state for the result." },
+            ExampleArgsJson: "{\"station\":1,\"step\":\"N-1\"}",
+            ExampleGist: "pick a step"),
+
+        [("POST", "/training/start")] = new RouteDoc(
+            Tool:    "training_start",
+            Group:   "Y — node diagnostics",
+            Summary: "Start the briefed step: loads its scenario live and spawns the trainee (CE-4726c).",
+            Returns: "{ asked, flow }",
+            Hint:    "Body: station.",
+            Params: new RouteParam[]
+            {
+                new("station", "number", false, "The training station, 1-based (default 1)"),
+            },
+            Notes: new[] { "The agent drives the flow exactly as a screen's buttons do — it never calls the training service itself (CE-4726c, D-1). Calls are asked, not awaited: read GET /training/state for the result." },
+            ExampleArgsJson: "{\"station\":1}",
+            ExampleGist: "press Start"),
+
+        [("POST", "/training/back")] = new RouteDoc(
+            Tool:    "training_back",
+            Group:   "Y — node diagnostics",
+            Summary: "Leave the briefing for the step list (CE-4726c).",
+            Returns: "{ asked, flow }",
+            Hint:    "Body: station.",
+            Params: new RouteParam[]
+            {
+                new("station", "number", false, "The training station, 1-based (default 1)"),
+            },
+            Notes: new[] { "The agent drives the flow exactly as a screen's buttons do — it never calls the training service itself (CE-4726c, D-1). Calls are asked, not awaited: read GET /training/state for the result." },
+            ExampleArgsJson: "{\"station\":1}",
+            ExampleGist: "press Back"),
+
+        [("POST", "/training/giveup")] = new RouteDoc(
+            Tool:    "training_giveup",
+            Group:   "Y — node diagnostics",
+            Summary: "Give up the running attempt (CE-4726c).",
+            Returns: "{ asked, flow }",
+            Hint:    "Body: station.",
+            Params: new RouteParam[]
+            {
+                new("station", "number", false, "The training station, 1-based (default 1)"),
+            },
+            Notes: new[] { "The agent drives the flow exactly as a screen's buttons do — it never calls the training service itself (CE-4726c, D-1). Calls are asked, not awaited: read GET /training/state for the result." },
+            ExampleArgsJson: "{\"station\":1}",
+            ExampleGist: "press Give up"),
+
+        [("POST", "/training/debrief/close")] = new RouteDoc(
+            Tool:    "training_debrief_close",
+            Group:   "Y — node diagnostics",
+            Summary: "Close the debrief: unload the run and return to the step list (CE-4726c).",
+            Returns: "{ asked, flow }",
+            Hint:    "Body: station.",
+            Params: new RouteParam[]
+            {
+                new("station", "number", false, "The training station, 1-based (default 1)"),
+            },
+            Notes: new[] { "The agent drives the flow exactly as a screen's buttons do — it never calls the training service itself (CE-4726c, D-1). Calls are asked, not awaited: read GET /training/state for the result." },
+            ExampleArgsJson: "{\"station\":1}",
+            ExampleGist: "close the debrief"),
+
+        [("POST", "/verify/live")] = new RouteDoc(
+            Tool:    "verify_live",
+            Group:   "Y — node diagnostics",
+            Summary: "⭐ CE-3525 (Scenario_Regression §11.6) — judge a scenario's checks.json ON THIS NODE over its live world (the multi-process tier: a CGF brain judges while the muscle runs in another process). Load the scenario first (POST /scenario/load/live), then post this, then POST /sim/play.",
+            Returns: "the run's status (see GET /verify/live): { state: running, scenario, rel, runFor }",
+            Hint:    "Body: scenario. 409 when a run is already going or the checks name what the scenario does not have; 404 on a host with no driver. Example: verify_live({scenario:\"mk-grouping-25\"})",
+            Params: new RouteParam[]
+            {
+                new("scenario", "string", true, "The scenario whose checks.json to judge (read from the source tree)"),
+                new("muscle", "number", false, "The muscle node's debug-API port: the rounds are logged where combat resolves, so shot / blast rows are read from there (the cluster tier's ClusterVerifyWorld)"),
+            },
+            Notes: new[] { "The SAME ScenarioVerification and checks.json as the editor tier, judged in sim time, no golden. The run ticks inside the node's frame; read GET /verify/live. Time rows behave as in the windowed editor tier (load sensitive, CE-3522)." },
+            ExampleArgsJson: "{\"scenario\":\"mk-grouping-25\"}",
+            ExampleGist: "judge a scenario on the brain node"),
+
+        [("GET", "/verify/live")] = new RouteDoc(
+            Tool:    "get_verify_live",
+            Group:   "Y — node diagnostics",
+            Summary: "⭐ CE-3525 — the live verify run's state and, when it is done, its verdicts (the same item shape as the editor tier).",
+            Returns: "{ state: idle|running|done, scenario, rel, runFor, steps, passed?, verdicts?[{name, ok, t, kind}], problems?[] }",
+            Hint:    "Poll until state is done. Example: get_verify_live({})",
+            ExampleArgsJson: "{}",
+            ExampleGist: "read the live verify run"),
+
+        [("POST", "/training/station")] = new RouteDoc(
+            Tool:    "bind_training_station",
+            Group:   "Y — node diagnostics",
+            Summary: "Bind training station n to a stations.json id, as the station setting does (CE-4726c).",
+            Returns: "{ station, id }",
+            Hint:    "Body: n, id.",
+            Params: new RouteParam[]
+            {
+                new("n", "number", true, "The training station, 1-based"),
+                new("id", "string", true, "The stations.json id"),
+            },
+            Notes: new[] { "The agent drives the flow exactly as a screen's buttons do — it never calls the training service itself (CE-4726c, D-1). Calls are asked, not awaited: read GET /training/state for the result." },
+            ExampleArgsJson: "{\"n\":1,\"id\":\"desk-01\"}",
+            ExampleGist: "bind a station"),
+
+        [("GET", "/training/store/trainees")] = new RouteDoc(
+            Tool:    "get_training_trainees",
+            Group:   "Y — node diagnostics",
+            Summary: "Every trainee in the training store, the deleted ones included and flagged (CE-4722).",
+            Returns: "{ count, trainees:[{key, militaryId, firstName, lastName, unit, plans, active, dev, deleted, isDeleted, version}] }",
+            Hint:    "No params. Example: get_training_trainees({})",
+            Notes: new[] { "A read-only view; never a credential." },
+            ExampleArgsJson: "{}",
+            ExampleGist: "who is in the training roster"),
+
+        [("GET", "/training/store/trainee")] = new RouteDoc(
+            Tool:    "get_training_trainee",
+            Group:   "Y — node diagnostics",
+            Summary: "One trainee: his record, his attempts and his events (CE-4722).",
+            Returns: "{ trainee, attempts:[…], events:[…] }",
+            Hint:    "Req: key (query; get_training_trainees lists them). Example: get_training_trainee({key:\"dev-trainee-1\"})",
+            Params: new RouteParam[] { new("key", "string", true, "The trainee's key") },
+            Notes: new[] { "404 when there is no such trainee. ⛔ Never a PIN, a salt or a hash: the store does not hand them out." },
+            ExampleArgsJson: "{\"key\":\"dev-trainee-1\"}",
+            ExampleGist: "what the store holds about one trainee"),
+
+        [("GET", "/training/store/plans")] = new RouteDoc(
+            Tool:    "get_training_plans",
+            Group:   "Y — node diagnostics",
+            Summary: "Every training plan in the store (CE-4722), with its parts, steps and unlock rules.",
+            Returns: "{ count, plans:[{id, version, name, recommend, guided, parts:[…]}] }",
+            Hint:    "No params. Example: get_training_plans({})",
+            ExampleArgsJson: "{}",
+            ExampleGist: "what plans the NAS holds"),
+
+        [("GET", "/training/store/progress")] = new RouteDoc(
+            Tool:    "get_training_progress",
+            Group:   "Y — node diagnostics",
+            Summary: "A trainee's progress — per area his level, skills, proficiency, readiness and what re-training is owed — computed by the service core from his attempts and events, with no session (CE-4722).",
+            Returns: "{ trainee, progress:{ areas:[{area, level, skills, proficiency, readiness, rehearsalOpensUtc, retrainingOwed}] } }",
+            Hint:    "Req: key (query). Example: get_training_progress({key:\"dev-trainee-1\"})",
+            Params: new RouteParam[] { new("key", "string", true, "The trainee's key") },
+            Notes: new[] { "Evaluated at the training clock's now (set_training_clock moves it)." },
+            ExampleArgsJson: "{\"key\":\"dev-trainee-1\"}",
+            ExampleGist: "where a trainee stands"),
+
         [("GET", "/entities/{networkId}/journal/history")] = new RouteDoc(
             Tool:    "get_journal_history",
             Group:   "I — Replay",
@@ -2841,6 +3085,175 @@ namespace Hrot.Editor.DebugApi
             Notes: new[] { "A display view only: it changes nothing in the simulation. framesProcessed counts the frames the post-process drew (0 while off or in 2-D)." },
             ExampleArgsJson: "{}",
             ExampleGist: "check what the night-vision view is lit by"),
+
+        [("GET", "/ui/input")] = new RouteDoc(
+            Tool:    "get_ui_input",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "The window's input frame (CE-1994): the frame number, events still pending, the last applied injected events, the pointer (and whether an injected position holds it), the cursor lock.",
+            Returns: "{ frame, pending, applied, lastAppliedFrame, pointer:{x,y,injected}, cursorLocked, last:[{frame, kind, code, x, y, wheel}] }",
+            Hint:    "Example: get_ui_input({})",
+            Params: Array.Empty<RouteParam>(),
+            Notes: new[] { "Drives the REAL UI path (the hit test, ImGui's capture, the key routing, the device encoder, the A→S hop) — exactly as a person; the window may be hidden (HROT_HIDDEN_WINDOW=1 or xvfb-run) and a person may use it at the same time.", "The answer means QUEUED: the effect lands on the next frame(s) — poll the state you expect (GET /ui/hud, the entity, the panel). 501 on a headless host (no window frame loop)." },
+            ExampleArgsJson: "{}",
+            ExampleGist: "check that an injected key landed"),
+
+        [("POST", "/ui/input")] = new RouteDoc(
+            Tool:    "send_ui_input",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "Injects simulated keyboard / mouse input into the window (CE-1994): a key press, a held key, a click at window pixels, a move, the wheel, text — or a list of them, each landing after the previous one.",
+            Returns: "{ queued, frame, note }; 400 for an unknown key or a malformed event; 501 headless.",
+            Hint:    "Example: send_ui_input({key:'B'}) · send_ui_input({click:{x:640,y:360}}) · send_ui_input({events:[{keyDown:'Shift'},{key:'B'},{keyUp:'Shift'}]})",
+            Params: new RouteParam[]
+            {
+                new("key", "string", false, "press: down one frame, up the next — a raylib KeyboardKey name (P, F3, Escape, Enter, Space, LeftShift, Up …), a letter or digit, or Shift / Ctrl / Alt / Esc (body)"),
+                new("keyDown", "string", false, "hold a key (released by keyUp, or after 5 s) (body)"),
+                new("keyUp", "string", false, "release a held key (body)"),
+                new("click", "object", false, "{x, y, button?} window pixels; the pointer moves there, the button goes down the next frame and up the one after (button 0 left, 1 right, 2 middle) (body)"),
+                new("move", "object", false, "{x, y} — the pointer; it stays until the real mouse moves (body)"),
+                new("wheel", "number", false, "wheel notches, + up (body)"),
+                new("text", "string", false, "characters typed into the focused text field (body)"),
+                new("events", "array", false, "a list of the above, in order, each one 3 frames after the previous (body)"),
+            },
+            Notes: new[] { "Drives the REAL UI path (the hit test, ImGui's capture, the key routing, the device encoder, the A→S hop) — exactly as a person; the window may be hidden (HROT_HIDDEN_WINDOW=1 or xvfb-run) and a person may use it at the same time.", "The answer means QUEUED: the effect lands on the next frame(s) — poll the state you expect (GET /ui/hud, the entity, the panel). 501 on a headless host (no window frame loop).", "Keys reach the map only while it has the keyboard (a click on the map takes it) — as for a person." },
+            ExampleArgsJson: "{\"key\":\"B\"}",
+            ExampleGist: "press B (cycle the view to the next device)"),
+
+        [("GET", "/ui/hud")] = new RouteDoc(
+            Tool:    "get_ui_hud",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "The device HUD bound to the first-person view (CE-1994): every element of the device's type by name — its kind, index, hotkey chord, state (Normal / Lit / Disabled / Hidden), and its chip's rectangle in window pixels when drawn — plus the panel's click / hotkey counters.",
+            Returns: "{ device, type, looking, clicks, hotkeyPresses, buttons:[{name, kind, index, hotkey, state, drawn, x, y, w, h}] }; 409 when nothing is possessed or no device is bound (press B).",
+            Hint:    "Example: get_ui_hud({})",
+            Params: Array.Empty<RouteParam>(),
+            Notes: new[] { "Drives the REAL UI path (the hit test, ImGui's capture, the key routing, the device encoder, the A→S hop) — exactly as a person; the window may be hidden (HROT_HIDDEN_WINDOW=1 or xvfb-run) and a person may use it at the same time.", "The answer means QUEUED: the effect lands on the next frame(s) — poll the state you expect (GET /ui/hud, the entity, the panel). 501 on a headless host (no window frame loop)." },
+            ExampleArgsJson: "{}",
+            ExampleGist: "list the designator's HUD buttons"),
+
+        [("POST", "/ui/hud/click")] = new RouteDoc(
+            Tool:    "click_ui_hud",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "Clicks a device HUD button BY NAME (CE-1994): the chip's centre from the frame the panel hit-tests, then an injected click — never coordinates from the caller, never a direct device press.",
+            Returns: "{ element, at:{x,y}, frame, clicksBefore, note }; 404 an element the type lacks (the answer lists them); 409 not drawn / disabled / LOOK held / a latching switch another source owns / nothing bound.",
+            Hint:    "Example: click_ui_hud({element:'POWER'})",
+            Params: new RouteParam[] { new("element", "string", true, "the element's name, as GET /ui/hud lists it (body)") },
+            Notes: new[] { "Drives the REAL UI path (the hit test, ImGui's capture, the key routing, the device encoder, the A→S hop) — exactly as a person; the window may be hidden (HROT_HIDDEN_WINDOW=1 or xvfb-run) and a person may use it at the same time.", "The answer means QUEUED: the effect lands on the next frame(s) — poll the state you expect (GET /ui/hud, the entity, the panel). 501 on a headless host (no window frame loop).", "GET /ui/hud's clicks rises when the press hit a chip; a press that ImGui captured (a panel over the HUD) does not raise it." },
+            ExampleArgsJson: "{\"element\":\"POWER\"}",
+            ExampleGist: "power the designator up through its HUD"),
+
+        [("POST", "/ui/hud/key")] = new RouteDoc(
+            Tool:    "key_ui_hud",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "Presses a device HUD button's HOTKEY by the element's name (CE-1994): the chord the keymap binds to it (modifiers held around the key), injected.",
+            Returns: "{ element, chord, frame, hotkeyPressesBefore }; 404 / 409 as click_ui_hud, and 409 when the element has no keyboard chord.",
+            Hint:    "Example: key_ui_hud({element:'POWER'})",
+            Params: new RouteParam[] { new("element", "string", true, "the element's name (body)") },
+            Notes: new[] { "Drives the REAL UI path (the hit test, ImGui's capture, the key routing, the device encoder, the A→S hop) — exactly as a person; the window may be hidden (HROT_HIDDEN_WINDOW=1 or xvfb-run) and a person may use it at the same time.", "The answer means QUEUED: the effect lands on the next frame(s) — poll the state you expect (GET /ui/hud, the entity, the panel). 501 on a headless host (no window frame loop)." },
+            ExampleArgsJson: "{\"element\":\"POWER\"}",
+            ExampleGist: "power the designator up by its hotkey"),
+
+        [("POST", "/ui/input/record")] = new RouteDoc(
+            Tool:    "record_ui_input",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "Records the PLAYER'S INPUT (CE-1995, §12) — keys, buttons, pointer moves, wheel, text; a person's and injected — to a JSON Lines journal a bug report can attach. start / stop records a session; dump writes the always-on flight recorder's last seconds (default 120). ⚠ The input only — the world is the .fdp recording's.",
+            Returns: "{ path, events, personEvents, frames, seconds, what } (stop / dump); { recording:true, frame } (start); 409 stop with no session.",
+            Hint:    "Example: record_ui_input({action:'dump'}) · record_ui_input({action:'start'}) … record_ui_input({action:'stop', path:'/tmp/bug.jsonl'})",
+            Params: new RouteParam[]
+            {
+                new("action", "string", true, "start · stop · dump (body)", EnumJson: "[\"start\",\"stop\",\"dump\"]"),
+                new("path", "string", false, "where to write (default: <temp>/hrot-input/input-<UTC>.jsonl) (body)"),
+                new("seconds", "number", false, "dump: how many of the last seconds (≤ 120) (body)"),
+            },
+            Notes: new[] { "The flight recorder is always on (a preallocated ring, 0 B per frame): a bug noticed after it happened can still be dumped.", "501 headless." },
+            ExampleArgsJson: "{\"action\":\"dump\"}",
+            ExampleGist: "save the last two minutes of input for a bug report"),
+
+        [("POST", "/ui/input/replay")] = new RouteDoc(
+            Tool:    "replay_ui_input",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "Plays an input journal back as injected input (CE-1995, §12), paced by UI frames; with a person's input merged, or muted (exclusive). Best effort: it reproduces the INPUT, not a real-time run's outcome.",
+            Returns: "{ path, events, frames, exclusive, scenario, note }; { stopped } for {stop:true}; 404 no file; 400 not a journal; 409 recorded in another window size (force:true replays anyway).",
+            Hint:    "Example: replay_ui_input({path:'/tmp/bug.jsonl'})",
+            Params: new RouteParam[]
+            {
+                new("path", "string", false, "the journal (body; not with stop)"),
+                new("exclusive", "boolean", false, "mute the person's hardware while it plays (body)"),
+                new("force", "boolean", false, "replay a journal recorded in another window size (body)"),
+                new("stop", "boolean", false, "stop the replay playing (body)"),
+            },
+            Notes: new[] { "A replay's events are injected events: GET /ui/input shows its progress (journal.replay).", "When the outcome matters, the bug belongs in a scenario's ui rows (TI-4)." },
+            ExampleArgsJson: "{\"path\":\"/tmp/bug.jsonl\"}",
+            ExampleGist: "reproduce a person's input from a bug report"),
+
+        [("POST", "/ui/map/menu")] = new RouteDoc(
+            Tool:    "open_map_menu",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "Right-clicks a unit where the map draws it (CE-1994 §10) — the map's own right-click menu opens, as for a person. The point is the unit's screen point (GET /view lists the units in view).",
+            Returns: "{ unit, at:{x,y}, frame, note }; 409 the unit is not in view, or a panel covers it (named); 501 headless.",
+            Hint:    "Example: open_map_menu({unit:1000})",
+            Params: new RouteParam[] { new("unit", "integer", true, "the unit's networkId (body)") },
+            Notes: new[] { "Drives the REAL UI path exactly as a person; the window may be hidden. The answer means QUEUED — poll the state you expect. 501 headless.", "Then GET /ui/map/menu lists the items and POST /ui/map/menu/choose clicks one — e.g. 'Possess (FPS)' possesses as a person does (⚠ POST /entities/{id}/possess marks the unit HTTP-controlled, and the station then sends no device input — CE-1464)." },
+            ExampleArgsJson: "{\"unit\":1000}",
+            ExampleGist: "open the map menu on a unit"),
+
+        [("GET", "/ui/map/menu")] = new RouteDoc(
+            Tool:    "get_map_menu",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "The open map menu's items as the menu drew them (CE-1994 §10): label, action id, enabled, rectangle in window pixels.",
+            Returns: "{ open:true, items:[{label, action, enabled, x, y, w, h}] }; 409 when no menu is open.",
+            Hint:    "Example: get_map_menu({})",
+            Params: Array.Empty<RouteParam>(),
+            Notes: new[] { "Drives the REAL UI path exactly as a person; the window may be hidden. The answer means QUEUED — poll the state you expect. 501 headless." },
+            ExampleArgsJson: "{}",
+            ExampleGist: "list the open menu's items"),
+
+        [("POST", "/ui/map/menu/choose")] = new RouteDoc(
+            Tool:    "choose_map_menu",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "Clicks an item of the open map menu by its label (CE-1994 §10), at the item's centre — the menu's own click, as a person's.",
+            Returns: "{ item, action, at:{x,y}, frame }; 404 no such item (the answer lists them); 409 disabled, or no menu open.",
+            Hint:    "Example: choose_map_menu({item:'Possess (FPS)'})",
+            Params: new RouteParam[] { new("item", "string", true, "the item's label as GET /ui/map/menu lists it, case-insensitive (body)"), new("unit", "integer", false, "⭐ without an open menu: the unit whose OWN map menu to choose from — its action fired as the popup's click fires it (the pick and the popup skipped) (body)") },
+            Notes: new[] { "Drives the REAL UI path exactly as a person; the window may be hidden. The answer means QUEUED — poll the state you expect. 501 headless." },
+            ExampleArgsJson: "{\"item\":\"Possess (FPS)\"}",
+            ExampleGist: "possess a unit as a person does"),
+
+        [("POST", "/ui/imgui/activate")] = new RouteDoc(
+            Tool:    "activate_imgui",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "Activates an ImGui widget by its ID PATH (CE-1994 §7.2): the window's title, then PushID scopes (#3 for an integer) and child windows, then the label — ImGui activates it on the next frame (a button pressed, a checkbox toggled, a tree node opened, a text field put into editing).",
+            Returns: "{ path, window, id, frame, note }; 404 no such window.",
+            Hint:    "Example: activate_imgui({path:'Properties/Apply'})",
+            Params: new RouteParam[] { new("path", "string", true, "'Window/…/Label' — labels with ## / ### as written in the code (body)") },
+            Notes: new[] { "Drives the REAL UI path (the hit test, ImGui's capture, the key routing, the device encoder, the A→S hop) — exactly as a person; the window may be hidden (HROT_HIDDEN_WINDOW=1 or xvfb-run) and a person may use it at the same time.", "The answer means QUEUED: the effect lands on the next frame(s) — poll the state you expect (GET /ui/hud, the entity, the panel). 501 on a headless host (no window frame loop).", "Unverified: a widget not drawn on the next frame (a clipped list row, a closed header) is not activated, and an unknown LABEL cannot be detected — only an unknown window. GET /panels names the panels." },
+            ExampleArgsJson: "{\"path\":\"Properties/Apply\"}",
+            ExampleGist: "press a panel button by its label"),
+
+        [("POST", "/ui/imgui/type")] = new RouteDoc(
+            Tool:    "type_imgui",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "Activates an ImGui text field by its ID path and types into it (CE-1994 §7.2), optionally pressing Enter.",
+            Returns: "{ path, window, id, typed, frame }; 404 no such window.",
+            Hint:    "Example: type_imgui({path:'Find/##query', text:'tank', enter:true})",
+            Params: new RouteParam[]
+            {
+                new("path", "string", true, "the field's ID path (body)"),
+                new("text", "string", false, "the characters (body)"),
+                new("enter", "boolean", false, "press Enter after (body)"),
+            },
+            Notes: new[] { "Drives the REAL UI path (the hit test, ImGui's capture, the key routing, the device encoder, the A→S hop) — exactly as a person; the window may be hidden (HROT_HIDDEN_WINDOW=1 or xvfb-run) and a person may use it at the same time.", "The answer means QUEUED: the effect lands on the next frame(s) — poll the state you expect (GET /ui/hud, the entity, the panel). 501 on a headless host (no window frame loop)." },
+            ExampleArgsJson: "{\"path\":\"Find/##query\",\"text\":\"tank\"}",
+            ExampleGist: "type into a search field"),
+
+        [("POST", "/ui/imgui/focus")] = new RouteDoc(
+            Tool:    "focus_imgui",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "Focuses an ImGui window by its title (CE-1994 §7.2) — then /ui/input keys go to it.",
+            Returns: "{ window, frame }; 404 no such window.",
+            Hint:    "Example: focus_imgui({window:'Properties'})",
+            Params: new RouteParam[] { new("window", "string", true, "the window's title, ### id included (body)") },
+            Notes: new[] { "Drives the REAL UI path (the hit test, ImGui's capture, the key routing, the device encoder, the A→S hop) — exactly as a person; the window may be hidden (HROT_HIDDEN_WINDOW=1 or xvfb-run) and a person may use it at the same time.", "The answer means QUEUED: the effect lands on the next frame(s) — poll the state you expect (GET /ui/hud, the entity, the panel). 501 on a headless host (no window frame loop)." },
+            ExampleArgsJson: "{\"window\":\"Properties\"}",
+            ExampleGist: "give a panel the keyboard"),
 
         [("POST", "/view/sensor")] = new RouteDoc(
             Tool:    "set_sensor_view",
@@ -3093,6 +3506,96 @@ namespace Hrot.Editor.DebugApi
             ExampleArgsJson: "{\"last\":20}",
             ExampleGist: "the last reports up the chain"),
 
+        // ⭐⭐ CE-4679 (DESIGN_LLM_Commander §3, L-2) — the commander seats: what an outside mind sees, and its answer
+        [("GET", "/commanders")] = new RouteDoc(
+            Tool:    "list_commanders",
+            Group:   "K — AI behavior traces",
+            Summary: "The commander seats (CE-4679): a commander whose orders come from a MIND — scripted, an outside agent (External), a local model — with its side, mind, mode and where its feed is.",
+            Returns: "{ commanders:[{id, name, side, mind, mode, latestSeq, answered, thinking, holdsClock, modelLog}] }",
+            Hint:    "No params. A seat opens when its scenario runs (the CommanderSeat field on the commander).",
+            ExampleGist: "the seats of this node"),
+
+        [("GET", "/commanders/{id}/briefing")] = new RouteDoc(
+            Tool:    "get_commander_briefing",
+            Group:   "K — AI behavior traces",
+            Summary: "⭐ The context exactly as the seat's mind is given it (byte for byte): role, rules, tools, places, the last snapshot, the radio log since it, the commander's notes.",
+            Returns: "{ id, waitingForAnswer, throughSeq, text }",
+            Hint:    "Req: id (path, the commander's network id from list_commanders).",
+            Params: new RouteParam[] { new("id", "integer", true, "The commander (list_commanders)") },
+            ExampleArgsJson: "{\"id\":1001}",
+            ExampleGist: "what the commander knows now"),
+
+        [("GET", "/commanders/{id}/tools")] = new RouteDoc(
+            Tool:    "get_commander_tools",
+            Group:   "K — AI behavior traces",
+            Summary: "The commander's actions as a JSON-schema tool list (order · hold · ask_sitrep · note) — what a mind may answer with.",
+            Returns: "{ tools:[{name, description, parameters}] }",
+            Hint:    "Req: id (path).",
+            Params: new RouteParam[] { new("id", "integer", true, "The commander (list_commanders)") },
+            ExampleArgsJson: "{\"id\":1001}",
+            ExampleGist: "the commander's tools"),
+
+        [("GET", "/commanders/{id}/feed")] = new RouteDoc(
+            Tool:    "get_commander_feed",
+            Group:   "K — AI behavior traces",
+            Summary: "⭐ The seat's feed after a seq — snapshot · report · order-state · event · heartbeat, each with a radio line and its data. A LONG-POLL: at once when there are items, else up to wait s (≤ 60).",
+            Returns: "{ id, items:[{seq, t, kind, wake, radio, data}], latestSeq, waitingForAnswer }",
+            Hint:    "Req: id (path). Optional: after (the last seq you have; default 0), wait (seconds to wait for a new item; default 0).",
+            Params: new RouteParam[]
+            {
+                new("id", "integer", true, "The commander (list_commanders)"),
+                new("after", "integer", false, "The last seq already read (default 0)"),
+                new("wait", "number", false, "Seconds to wait for a new item (default 0, at most 60)"),
+            },
+            Notes: new[] { "⭐ waitingForAnswer true = the seat's External mind waits for POST /commanders/{id}/act; in ThinkPause mode the clock is held meanwhile." },
+            ExampleArgsJson: "{\"id\":1001,\"after\":12,\"wait\":30}",
+            ExampleGist: "wait for the next report"),
+
+        [("GET", "/commanders/{id}/stream")] = new RouteDoc(
+            Tool:    "stream_commander_feed",
+            Group:   "K — AI behavior traces",
+            Summary: "The seat's feed as server-sent events (text/event-stream), from a seq on, for a live view. One event per item: id = seq, data = the item as in get_commander_feed.",
+            Returns: "text/event-stream",
+            Hint:    "Req: id (path). Optional: after (default 0).",
+            Params: new RouteParam[]
+            {
+                new("id", "integer", true, "The commander (list_commanders)"),
+                new("after", "integer", false, "Start after this seq (default 0)"),
+            },
+            ManualVerify: true,
+            ExampleGist: "watch the radio log live"),
+
+        [("POST", "/commanders/{id}/act")] = new RouteDoc(
+            Tool:    "commander_act",
+            Group:   "K — AI behavior traces",
+            Summary: "⭐ An outside mind's answer to the pending wake: a list of actions, each validated like any mind's (his squad, in the fight, an order a squad takes, a place that resolves) and answered by an order-state item in the feed.",
+            Returns: "{ id, queued, note }",
+            Hint:    "Req: id (path), actions — [{tool:'order', squad, kind, where} | {tool:'hold', squad} | {tool:'ask_sitrep', squad} | {tool:'note', text}]. Optional: seq.",
+            Params: new RouteParam[]
+            {
+                new("id", "integer", true, "The commander (list_commanders)"),
+                new("actions", "array", true, "The actions (get_commander_tools)"),
+                new("seq", "integer", false, "The feed seq the answer was made on"),
+            },
+            Notes: new[] { "⛔ 409 when nothing is waiting (long-poll the feed for the next wake) or the seat's mind is not External; 400 when the list is malformed — nothing changes." },
+            ExampleArgsJson: "{\"id\":1001,\"actions\":[{\"tool\":\"order\",\"squad\":\"Alpha Squad\",\"kind\":\"Attack\",\"where\":\"house\"}]}",
+            ExampleGist: "Alpha attacks the house"),
+
+        [("POST", "/commanders/{id}/mind")] = new RouteDoc(
+            Tool:    "set_commander_mind",
+            Group:   "K — AI behavior traces",
+            Summary: "Switch a seat's mind (Scripted · External · Ollama) and / or mode (ThinkPause · Continuous) at run time; the feed goes on.",
+            Returns: "{ id, mind, mode }",
+            Hint:    "Req: id (path). Optional: kind, mode.",
+            Params: new RouteParam[]
+            {
+                new("id", "integer", true, "The commander (list_commanders)"),
+                new("kind", "string", false, "Scripted, External or Ollama"),
+                new("mode", "string", false, "ThinkPause or Continuous"),
+            },
+            ExampleArgsJson: "{\"id\":1001,\"kind\":\"External\",\"mode\":\"ThinkPause\"}",
+            ExampleGist: "hand the commander to an outside agent"),
+
         [("GET", "/objectives")] = new RouteDoc(
             Tool:    "get_objectives",
             Group:   "K — AI behavior traces",
@@ -3103,7 +3606,7 @@ namespace Hrot.Editor.DebugApi
             {
                 new("tree", "number", false, "1 = nest each objective's children as objects"),
             },
-            Notes: new[] { "A state is one of Pending, Active, Achieved, Failed, Inactive, Skipped; Score is 0..1 (a Skipped one is excluded from its parent's mean)." },
+            Notes: new[] { "A state is one of Pending, Active, Achieved, Failed, Inactive, Skipped, NotObserved (a step that ended before the trainee joined); Score is 0..1 (a Skipped one is excluded from its parent's mean)." },
             ExampleArgsJson: "{}",
             ExampleGist: "how is the squad doing against its objectives"),
 
@@ -3121,6 +3624,27 @@ namespace Hrot.Editor.DebugApi
             Notes: new[] { "Fire / Rearm are a trigger's; the others work on any objective (SR-114 rules: a final one needs Reset; a closed one takes nothing — the entity's reason says why)." },
             ExampleArgsJson: "{\"networkId\":12,\"request\":\"Disarm\"}",
             ExampleGist: "switch the trigger off"),
+
+        [("POST", "/entities/{networkId}/malfunction")] = new RouteDoc(
+            Tool:    "request_malfunction",
+            Group:   "L — Mutation / fault injection",
+            Summary: "The instructor's malfunction request (CE-2504, DESIGN_Malfunctions §3): start a malfunction of a kind on a device or a brain-hosted entity, or end one (Repaired — always honoured). Written through the attribute write path — applied here when this node owns the entity, a change-request to the owner otherwise; the ENTITY decides at its next tick: a kind its type does not list is Refused with the reason, eight live rows refuse a ninth.",
+            Returns: "{ networkId, op, kind, row, requestId, route:'direct'|'requested' } — read GET /edits/{requestId}: Pending, then Applied ('row #n …') or Refused with the reason; the row itself is in the entity dump (Malfunctions.Rows, the kind by name)",
+            Hint:    "Req: networkId (path), op ('start' | 'end'), kind (string, e.g. 'device.power-loss'). Opt: severity, for (seconds; 0 = until ended), within (seconds), expected (Cleared | Isolated | Healed), row (end that row). Example: request_malfunction({networkId:12, op:'start', kind:'device.video-loss', for:10})",
+            Params: new RouteParam[]
+            {
+                new("networkId", "number", true, "Network entity ID of the device or brain-hosted entity"),
+                new("op", "string", false, "start (default) or end"),
+                new("kind", "string", false, "The malfunction's kind name — one its TKB type lists (Gen.Malfunctions). Required to start; to end, the newest live row of this kind"),
+                new("severity", "number", false, "0…1 or the kind's own unit; clamped to the type's range (omitted = the type's maximum)"),
+                new("for", "number", false, "Seconds it lasts (0 = until something ends it; omitted = the type's maximum); a type's range narrows it"),
+                new("within", "number", false, "The time standard in seconds, when the trainee is expected to end it"),
+                new("expected", "string", false, "Cleared, Isolated or Healed — the outcome that meets the standard"),
+                new("row", "number", false, "To end: the row id (Malfunctions.Rows[].RowId) instead of the kind"),
+            },
+            Notes: new[] { "Up to four requests wait at once on an entity; a fifth is Refused at once ('busy'). The Source of the row is Instructor." },
+            ExampleArgsJson: "{\"networkId\":12,\"op\":\"start\",\"kind\":\"device.video-loss\",\"for\":10}",
+            ExampleGist: "make the rangefinder lose its video for ten seconds"),
 
         [("POST", "/objectives/{networkId}/edit")] = new RouteDoc(
             Tool:    "edit_objective",
@@ -3257,7 +3781,7 @@ namespace Hrot.Editor.DebugApi
         [("POST", "/entities/{networkId}/order")] = new RouteDoc(
             Tool:    "order_entity",
             Group:   "Z — Entity control (orders)",
-            Summary: "Order a unit, as an operator: move to a point, attack an enemy, hold (stop), run any behaviour, or release it to its own SOP. The unit works out HOW (route, cover, weapon). The order outranks its SOP and mission and clears its mission plan; works from any node (forwarded to the unit's brain owner).",
+            Summary: "Order a unit, as an operator: move to a point, attack an enemy, hold (stop), run any behaviour, or release it to its own SOP. The unit works out HOW (route, cover, weapon). The order outranks its SOP and mission and HOLDS its mission plan (progress kept — POST /missions/{id}/resume restarts the held task, CE-3494); it takes effect only when time advances (an order given while paused waits); works from any node (forwarded to the unit's brain owner).",
             Returns: "{ networkId, accepted:true, detail, behavior?, params?, note } — 404 unknown unit, 409 killed / other side (side lock), 400 malformed.",
             Hint:    "Req: networkId, kind. Move: {kind:'move', x,y} local metres, or lat,lon on a node with a geographic frame (+ speed, arrivalRadius, roadUse). A move whose params would not parse is refused (400), never answered ok. Attack: {kind:'attack', targetId}. Any behaviour: {kind:'behavior', behavior, params} — discover with list_behaviors({entityId}). Then poll get_entity_order. Example: order_entity({networkId:1000, kind:'move', x:120, y:-40})",
             Params: new RouteParam[]
@@ -3512,6 +4036,24 @@ namespace Hrot.Editor.DebugApi
             ExampleArgsJson: "{\"networkId\":1000,\"patchJson\":{\"Name\":\"Alpha\"}}",
             ExampleGist: "rename entity 1000 to Alpha"),
 
+        [("POST", "/entities/{networkId}/revive")] = new RouteDoc(
+            Tool:    "revive_entity",
+            Group:   "L — Mutation / fault injection",
+            Summary: "Revive a unit — put it back in the fight: full health, its wounds, stun and own fire cleared, move and fire given back as its type allows (CE-11061). The Unit form's Revive button as a route.",
+            Returns: "{ networkId, route: direct | requested, requestId } — requested: the node that owns his Health answers; GET /edits/{requestId} reads Applied / Refused.",
+            Hint:    "Raising Health.Current alone does NOT revive (R-11021): the number sets only the number. Use this route to make a dead or wounded unit operational again.",
+            Params: new RouteParam[]
+            {
+                new("networkId", "integer", true, "Network id of the unit to revive"),
+            },
+            Notes: new[]
+            {
+                "Refused (400) in Review / a recording, for an entity with no Health, or when nobody can be asked (an unreplicated entity this node does not own).",
+                "His brain starts idle (its task was dropped at death) and takes the next order; a kill already counted stays counted.",
+            },
+            ExampleArgsJson: "{\"networkId\":1000}",
+            ExampleGist: "revive entity 1000"),
+
         [("POST", "/entities/create-request")] = new RouteDoc(
             Tool:    "create_entity_request",
             Group:   "B — Queries",
@@ -3765,7 +4307,7 @@ namespace Hrot.Editor.DebugApi
             Tool:    "get_combat_shots",
             Group:   "K — AI behavior traces",
             Summary: "The last rounds fired on this node — the inputs each was fired with (penetration and its provenance, AQ85 sigma/deflection) and why it ended (hit, stopped by a wall, expired), with every terrain crossing (tuning T-4).",
-            Returns: "{ count, returned, shots:[{seq, tick, endTick, shooter, target, weaponIndex, muzzle, aim, ordinal, sigmaRad, deflectionRad, penetration, penetrationSource, damage, outcome:InFlight|Hit|StoppedByTerrain|Expired, end, hit, arrivingDamage, arrivingPenetration, raisedAt, firedAt, tripSeconds, caughtUpSeconds, crossings:[{kind, label, material, resistanceMmRha, roundPenetrationMm, chance, passed, at}]}] } — newest first; raisedAt/tripSeconds (CE-2180): the brain's synced sim time and the trip to this node (null when not stamped); caughtUpSeconds: how far a bomb was flown forward to start from its release",
+            Returns: "{ count, returned, shots:[{seq, tick, endTick, shooter, target, weaponIndex, muzzle, aim, ordinal, sigmaRad, deflectionRad, penetration, penetrationSource, damage, outcome:InFlight|Hit|StoppedByTerrain|Expired, end, hit, arrivingDamage, arrivingPenetration, raisedAt, firedAt, tripSeconds, caughtUpSeconds, crossings:[{kind, label, material, resistanceMmRha, roundPenetrationMm, chance, passed, at}]}] } — newest first; raisedAt/tripSeconds (CE-2180): the brain's synced sim time and the trip to this node (null when not stamped); caughtUpSeconds: how far a bomb was flown forward to start from its release Also figures:[{name, site, noShoot, alive, figure, seen, down, seenAt, downAt}] — the engagement rows (EngagementFigure, §24 EO-3): one per figure of a trainee's lane, still here after the course removed the figures.",
             Hint:    "Optional: last (default 20), shooter, target (network ids). Example: get_combat_shots({last:10, shooter:1001})",
             Params: new RouteParam[]
             {

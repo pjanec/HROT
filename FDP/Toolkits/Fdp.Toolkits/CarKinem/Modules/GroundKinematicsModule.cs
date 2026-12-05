@@ -89,6 +89,7 @@ namespace Fdp.Toolkit.CarKinem.Modules
             SimulationSystems = new IEcsModuleSystem[]
             {
                 new TrajectoryRestoreSystem(TrajectoryPool),   // ⭐ R-3039 S2 §7c — first: a restored mover's path is back before anything drives it
+                new PlaceRequestSystem(),   // ⭐ CE-6512 (training §48) — a brain's PlaceRequest applied once per Seq by the node that owns the body's SimTransform, before anything moves it
                 new SpatialHashSystem(),
                 new FormationTargetSystem(FormationTemplates, TrajectoryPool),
                 new ConvoyLeadSystem(),     // ⭐ CE-9001 (C-4, C-6) — the convoy lead's trail and speed cap, then …

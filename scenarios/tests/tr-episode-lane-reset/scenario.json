@@ -1,0 +1,13 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "test-town",
+    "description": "What: CE-6512 (DESIGN_Training_Data_And_Rules \u00a748 LR-1\u2026LR-5) \u2014 the LANE RESET between two courses on ONE host. The dev trainee logs in at desk-01 and runs the episode step E-1 (host tests/tr-episode-site-two-courses: his spawn point '@Start' at (100, 100), facing east, site '@Lane1'; the course tests/tr-episode-site-course). During the first course the checks walk his man 10 m off his lane to (100, 110) and crouch him; the trainee gives up (the course is judged), closes the debrief and runs E-1 again on the same host. Judge: (1) the first course runs with him on the lane and the walk moves him off it; (2) between the two courses the flow passes through Resetting; (3) the second course's entities appear only once his man stands within 0.5 m of the lane point (100, 100), (4) standing (StanceIntent.TargetStance Standing), (5) with no refusal naming the reset; (6) two episodes were started and the host was never reloaded (the flow reads onSite again). Fail: the second course starts with him where he walked to, still crouched, or after a reset that gave up (refusal reason). Check: scripts/scenario-regression.sh tr-episode-lane-reset"
+  },
+  "entities": {}
+}

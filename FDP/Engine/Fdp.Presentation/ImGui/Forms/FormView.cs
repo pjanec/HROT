@@ -150,9 +150,12 @@ public sealed class FormView
 
     private void DrawList(int li, FormList list, EntityRepository world, Entity e, bool editable)
     {
+        if (list.Has != null && !list.Has(world, e)) return;   // ⭐ SD-S5e — not this entity's list (a man with no kit station)
         string id = _listIds[li];
         if (editable && Pick != null && list.Add != null && Pick.TryConsumeEntityPick(id, out var picked) && picked.TryResolve(world, out var pickedEntity))
             _listProblem[li] = list.Add(world, e, pickedEntity);
+        if (editable && Pick != null && list.AddType != null && Pick.TryConsumeTypePick(id, out long pickedType))   // ⭐ SD-S5e — a type chosen in the gallery
+            _listProblem[li] = list.AddType(world, e, pickedType);
         _items.Clear();
         list.Fill(world, e, _items);
         ImGui.PushID(id);
@@ -178,6 +181,7 @@ public sealed class FormView
         if (editable)
         {
             if (op.Kind == ListOpKind.Delete && list.Remove != null && op.Index >= 0 && op.Index < _items.Count && !_items[op.Index].Passive) { list.Remove(world, _items[op.Index]); _listProblem[li] = null; }
+            else if (op.Kind == ListOpKind.Add && list.AddType != null && Pick != null) { RequestType(list, id); _listProblem[li] = null; }
             else if (op.Kind == ListOpKind.Add && list.Add != null && Pick != null) { Pick.RequestEntityPick(id, null); _listProblem[li] = null; }
         }
         if (list.Footer?.Invoke(world, e) is { } footer) ImGui.TextDisabled(footer);
@@ -189,6 +193,10 @@ public sealed class FormView
         if (_listProblem[li] is { } problem) RowMarks.ErrorLine(problem);
         ImGui.PopID();
     }
+
+    /// <summary>⭐ SD-S5e — a TYPE add opens the one type picker on the list's group.</summary>
+    private void RequestType(FormList list, string id)
+        => Pick!.RequestTypePick(id, list.TypeGroup, list.TypeTitle ?? list.Label, list.TypeAction ?? "Add");
 
     /// <summary>A section caption as the forms' mockup draws it: the words in the accent blue, then a rule line (ImGui's SeparatorText).</summary>
     public static void Caption(string text)
@@ -228,6 +236,7 @@ public sealed class FormView
             _listOpts[i] = new ListOptions   // the seats' own edits only: add (a pick) and remove (the list's action); no reorder / insert / copy — the rows are the world's
             {
                 AddLabel = l.AddLabel ?? "Add",
+                NoAdd = l.Add == null && l.AddType == null,   // ⭐ SD-S5e — a list with no add shows no Add chip
                 Disabled = ListCmd.InsertAbove | ListCmd.InsertBelow | ListCmd.Duplicate | ListCmd.MoveUp | ListCmd.MoveDown | ListCmd.Copy | ListCmd.Paste | ListCmd.Reset | (l.Remove == null ? ListCmd.Delete : ListCmd.None),
             };
         }
@@ -258,7 +267,7 @@ public sealed class FormView
             {
                 var e = sel[i];
                 if (!world.IsAlive(e) || (field.Has != null && !field.Has(world, e))) { has = false; break; }   // a row common to ALL the selection only
-                if (field.Kind is FieldKind.Text or FieldKind.Pick or FieldKind.Gauge)
+                if (field.Kind is FieldKind.Text or FieldKind.Pick or FieldKind.Gauge or FieldKind.EntityChoice)   // ⭐ SD-S5e — a choice row SHOWS a text (the chosen entity's name)
                 {
                     if (!field.TryReadText(world, e, out var t)) { has = false; break; }   // ⭐ R-2: the explicit delegate, else the vocabulary's reader (false = the entity has no such value)
                     if (!has) text = t; else if (!t.Equals(text)) mixed = true;
@@ -274,7 +283,7 @@ public sealed class FormView
             if (!s.Has) continue;
             if (field.TypeValue != null) RefreshType(field, s, world, sel);
             double max = field.MaxOf != null && sel.Count == 1 && !mixed ? field.MaxOf(world, sel[0]) : double.NaN;
-            if (s.Known && s.Mixed == mixed && (field.Kind is FieldKind.Text or FieldKind.Pick or FieldKind.Gauge ? s.Text.Equals(text) : s.Number == num) && (s.Max == max || (double.IsNaN(s.Max) && double.IsNaN(max)))) continue;
+            if (s.Known && s.Mixed == mixed && (field.Kind is FieldKind.Text or FieldKind.Pick or FieldKind.Gauge or FieldKind.EntityChoice ? s.Text.Equals(text) : s.Number == num) && (s.Max == max || (double.IsNaN(s.Max) && double.IsNaN(max)))) continue;
             s.Known = true; s.Mixed = mixed; s.Number = num; s.Text = text; s.Max = max;
             s.NumberFormat = double.IsNaN(max) ? null : NumberInput.FormatFor(field.Unit) + " / " + max.ToString("0.##", CultureInfo.InvariantCulture).Replace("%", "%%");
             s.Shown = mixed ? "mixed" : Format(field, num, text) + (double.IsNaN(max) ? "" : " / " + max.ToString("0.##", CultureInfo.InvariantCulture));
@@ -296,6 +305,7 @@ public sealed class FormView
     /// <summary>The value as people read it: <c>60 s</c> · <c>62 %</c> · the choice's word · <c>yes / no</c> · the text.</summary>
     public static string Format(FormField field, double number, in FixedString64 text) => field.Kind switch
     {
+        FieldKind.EntityChoice => text.Length == 0 ? field.NoneWord ?? "" : text.ToString(),   // ⭐ SD-S5e — nothing chosen reads as its none word
         FieldKind.Text or FieldKind.Pick or FieldKind.Gauge => text.ToString(),
         FieldKind.Choice => field.Choices != null && (int)number >= 0 && (int)number < field.Choices.Count ? field.Choices[(int)number] : number.ToString(CultureInfo.InvariantCulture),
         FieldKind.Toggle => number != 0 ? "yes" : "no",
@@ -318,8 +328,10 @@ public sealed class FormView
             for (int k = i + 1; k <= last; k++) { var r = StateOf(_state[k], world, _decl.Fields[k], editable); if (Strongest(in r) != FormMark.None) { rowState = r; break; } }
         string label = field.LabelFor != null && sel.Count > 0 ? field.LabelFor(world, sel[0]) : field.Label;
         FormRow.Begin(s.Id, label, in rowState);
+        bool act = editable && field.Action is { } fa && OfferedFor(fa, world, sel);   // ⭐ CE-11061 — the row's trailing action (Revive)
+        float actW = act ? GlyphWidgets.WidthOf(field.Action!.Icon) + ImGui.GetStyle().ItemSpacing.X : 0f;
         if (last > i) ImGui.SetNextItemWidth(Math.Max(60f, ImGui.GetContentRegionAvail().X * InlineShare));
-        else ImGui.SetNextItemWidth(-1f);
+        else ImGui.SetNextItemWidth(act ? -actW : -1f);
         DrawControl(i, world, sel, editable);
         for (int k = i + 1; k <= last; k++)
         {
@@ -330,6 +342,13 @@ public sealed class FormView
             ImGui.SameLine();
             ImGui.SetNextItemWidth(-1f);
             DrawControl(k, world, sel, editable);
+        }
+        if (act)
+        {
+            ImGui.SameLine();
+            ImGui.PushID(i);
+            if (GlyphWidgets.GlyphButton("##action", field.Action!.Icon, field.Action.Tip)) RunAction(i, world, sel);
+            ImGui.PopID();
         }
         var clicked = FormRow.End(in rowState);
         if (_trailerOn) DrawTrailer(i, field, sel);
@@ -404,6 +423,7 @@ public sealed class FormView
                 if (ImGui.Checkbox("##b", ref b)) Commit(i, world, sel, b ? 1 : 0, null);
                 break;
             case FieldKind.Pick: DrawPick(i, field, s, world, sel, editable); break;
+            case FieldKind.EntityChoice: DrawEntityChoice(field, s, world, sel); break;   // ⭐ SD-S5e
             case FieldKind.Gauge: ImGui.PushStyleVar(ImGuiStyleVar.Alpha, 1f); DrawGauge(field, s, world, sel); ImGui.PopStyleVar(); break;   // ⭐ CE-8612 — a gauge is a reading: never faded by a read-only (live) form
         }
         if (CaptureLayout) _itemRects.Add((i, ImGui.GetItemRectMin(), ImGui.GetItemRectMax()));
@@ -490,6 +510,33 @@ public sealed class FormView
         }
     }
 
+    /// <summary>
+    /// ⭐ SD-S5e (D-175 / D-182) — an ENTITY CHOICE: a combo whose preview is the row's text (or its <see cref="FormField.NoneWord"/>), whose items are <see cref="FormField.NoneWord"/>
+    /// and the candidates <see cref="FormField.EntityChoices"/> gives for this entity; a choice applies through <see cref="FormField.EntityChoiceApply"/> (the domain's one path),
+    /// its refusal shown like any row's. The candidates are read only while the combo is OPEN (a user action), so a closed row costs nothing.
+    /// </summary>
+    private void DrawEntityChoice(FormField field, FieldState s, EntityRepository world, IReadOnlyList<Entity> sel)
+    {
+        if (sel.Count != 1 || field.EntityChoices == null) { ImGui.AlignTextToFramePadding(); ImGui.TextDisabled(s.Mixed ? "mixed" : s.Shown.Length > 0 ? s.Shown : field.NoneWord ?? "-"); return; }
+        ImGui.SetNextItemWidth(-1f);
+        if (!ImGui.BeginCombo("##e", s.Shown.Length > 0 ? s.Shown : field.NoneWord ?? "")) return;
+        if (field.NoneWord != null && ImGui.Selectable(field.NoneWord, s.Shown.Length == 0) && field.EntityChoiceApply != null)
+        { s.Refusal = field.EntityChoiceApply(world, sel[0], Entity.Null); s.Known = false; }
+        Span<Entity> candidates = stackalloc Entity[64];
+        int n = field.EntityChoices(world, sel[0], candidates);
+        for (int c = 0; c < n; c++)
+        {
+            var e = candidates[c];
+            string name = field.EntityChoiceName?.Invoke(world, e)
+                ?? (world.IsComponentTypeRegistered<Fdp.Core.EntityInfo>() && world.HasComponent<Fdp.Core.EntityInfo>(e)
+                    ? world.GetComponentRO<Fdp.Core.EntityInfo>(e).Name.ToString() : "#" + e.Index);
+            ImGui.PushID(c);
+            if (ImGui.Selectable(name, name == s.Shown) && field.EntityChoiceApply != null) { s.Refusal = field.EntityChoiceApply(world, sel[0], e); s.Known = false; }
+            ImGui.PopID();
+        }
+        ImGui.EndCombo();
+    }
+
     private const string PickWords = "Pick on map...";
     private const float ClearWidth = 52f, ListWidth = 56f;
 
@@ -552,6 +599,38 @@ public sealed class FormView
         if (s.Differs) return new FormRowState(DiffersFromType: true, TypeTip: s.TypeTip);   // ⭐ U-24 / S6 — the blue reset arrow
         return default;
     }
+
+    private static bool OfferedFor(FieldAction action, EntityRepository world, IReadOnlyList<Entity> sel)
+    {
+        for (int k = 0; k < sel.Count; k++) if (world.IsAlive(sel[k]) && action.Offered(world, sel[k])) return true;
+        return false;
+    }
+
+    /// <summary>⭐ CE-11061 — the row's action: one <c>Submit</c> per selected entity it is offered for; the tickets mark the row until the owners answer.</summary>
+    private void RunAction(int i, EntityRepository world, IReadOnlyList<Entity> sel)
+    {
+        var field = _decl!.Fields[i]; var s = _state[i];
+        s.Refusal = null;
+        for (int k = 0; k < sel.Count; k++)
+        {
+            if (!world.IsAlive(sel[k]) || !field.Action!.Offered(world, sel[k])) continue;
+            var ticket = Submit(world, field.Action.Op(sel[k]));
+            if (ticket.Route == Fdp.Toolkit.Replication.Patching.EntityWriteRoute.Refused)
+            {
+                s.Refusal = EditOutcomeLog.Of(world).TryGet(ticket.RequestId, out var o) && o.Reason.Length > 0 ? o.Reason : "refused";
+                continue;
+            }
+            if (ticket.Route != Fdp.Toolkit.Replication.Patching.EntityWriteRoute.Direct) s.Tickets.Add(ticket.RequestId);
+        }
+        s.Known = false;
+    }
+
+    /// <summary>Runs field <paramref name="field"/>'s action on <paramref name="selection"/>, as a click would (rails).</summary>
+    public void RunActionForTest(int field, EntityRepository world, IReadOnlyList<Entity> selection) => RunAction(field, world, selection);
+
+    /// <summary>Was field <paramref name="field"/>'s action button drawn on the last frame's selection (rails)? Asks the same test the frame does.</summary>
+    public bool ActionOfferedForTest(int field, EntityRepository world, IReadOnlyList<Entity> selection)
+        => _decl!.Fields[field].Action is { } a && OfferedFor(a, world, selection);
 
     /// <summary>Writes one value to every selected entity (one <c>Submit</c> each); the tickets mark the row until the owners answer.</summary>
     private void Commit(int i, EntityRepository world, IReadOnlyList<Entity> sel, double number, string? text)

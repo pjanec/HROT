@@ -1,12 +1,13 @@
 <!--STATUS
 state: LIVE
-updated: 2026-11-19
+updated: 2026-12-01 (§5g — CE-11086: running gear and exposed skin in ThermalScene.Unit) · 2026-11-30 (§5f — CE-11082 / CE-11083: one rule per thermal fact in ThermalScene / ThermalDriversOps, for the IG gateway; ThermalHeatSystem retired)
 build-state: READY-TO-BUILD
-current-answer: §3 the decisions · §4 night vision · §5 thermal (as built §5d + §5e) · §6 UML · §8 slices · §9 light sources (seen + cheap lighting) · §10 the F4 cycle
+current-answer: §3 the decisions · §4 night vision · §5 thermal (as built §5d + §5e + §5f + §5g) · §6 UML · §8 slices · §9 light sources (seen + cheap lighting) · §10 the F4 cycle
 stale-below: nothing yet
 known-rot: D-4's "they light nothing" is SUPERSEDED by R-1057 (§9): sources may light their surroundings, cheaply, except in thermal
 known-conflict: none
 related-designs:
+  - ../devices/DESIGN_Simulated_Devices.md — SIMULATED DEVICES: a trainee's equipment as entities (carried in this station / scope / view), a generic I/O model with adapters, the logic as a behaviour on the brain with its state in [UnitMemory], its HUD drawn by one view-HUD mechanism (§3v, §3w)
   - ../thermal/DESIGN_Thermal_Drivers.md — owns the HEAT DRIVERS and the calculator (`ThermalDriversOps`): this view only READS them; TD-14's "instructor's thermal-marks layer" is built HERE (§5d)
   - ../../DESIGN_Thermal_And_Acoustic_Sensing.md — owns the AI's thermal SENSOR (signature 0..1, `MinSignature`): the view outlines what it sees; its move to °C contrast is CE-1987, not this design
   - ../weather/DESIGN_Weather_And_Time.md — owns `WeatherSample` (sun, irradiance, clouds, the diurnal ground temperature): the view reads it; the MOON is added to it here (§4a)
@@ -157,6 +158,8 @@ adds the sun-facing term; the expensive part (the sun's daily path) runs once pe
 | ground, walls, roofs | `T_flat[class] + sunGain[class] × (facing − flat)`, facing = N·sun (sunlit slopes, east walls in the morning) |
 | a vehicle hull | `metal` surface + the engine heat at its hot end: `SourceHeat × 60 K` (front / rear by `HotEnd`); a dead one cools by `Dead`'s rate |
 | a person | clothing ≈ 28 °C + `SourceHeat × 6 K` (a man who ran); dead: toward air at `CorpseCoolPerSecond` |
+| ⭐ a person's exposed skin *(§5g)* | 33 °C + `SourceHeat × 6 K`; dead: as the corpse |
+| ⭐ a vehicle's running gear *(§5g)* | the hull + `GearHeat × 20 K` (warmed by driving, cooling after the stop) |
 | a barrel | `BarrelHeat × 120 K` above the hull |
 | fire, jets, burning men | 600 °C (saturates) |
 | ground heat mark | the ground + `MarkWarmth × 15 K` (VehicleStand, hot end brighter); BurnedArea + `MarkWarmth × 30 K` ⇒ ⭐ TD-14's instructor layer, built here |
@@ -212,6 +215,76 @@ palette, the sensor resolution and the noise; its bright pass uses "T above the 
 | no `SensorLegendLayer`: the legend, the spot meter and the outlines are `SensorView.DrawOverlay` | one layer already owns the mode and the post; a second layer would only read it back. §6's class diagram is updated |
 | over the ground the hover readout is the SCENE's °C at the pixel (a GPU read of one texel), not a CPU model of what is under the pointer | it answers what the picture shows, including marks, smoke and every draw nobody adapted; D-8's "no read-back" is about the GAIN, which still reads none. Over a unit it is the mockup's tooltip, computed (the drivers cannot be read from pixels) |
 | the readout's text says "C", not "°C"; separators are " - " | the map's overlays draw with raylib's default font, which has neither "°" nor "·" (the legend strip already does the same, SV-1) |
+
+### 5f. As built — one rule per thermal fact, for the IG gateway *(CE-11082, CE-11083; ui, `2026-11-30`; handoff [`HANDOFF_UiIntegration_To_Ui_Device_And_Thermal_Data_For_Gateway.md`](../../blueprints/batches/HANDOFF_UiIntegration_To_Ui_Device_And_Thermal_Data_For_Gateway.md))*
+
+```mermaid
+graph TD
+  TS["ThermalScene (Fdp.Toolkits) — AirC · SurfaceClass · MarkRiseK · the effect rises"]
+  TD["ThermalDriversOps.StationBarrelHeat (Fdp.Toolkits) — BarrelHeat.At over the station weapon's WeaponAmmo"]
+  SV["SensorView (3-D view)"] --> TS
+  TL["TerrainLayer3D.ThermalClassTable (shader codes)"] --> TS
+  EL["EffectLayer / EntityBodyLayer3D"] --> TS
+  BG["ThermalBackground (AI)"] --> TS
+  TP["ThermalPerception (AI + the view's unit heat)"] --> TD
+  GW["the IG gateway (no raylib)"] -.-> TS
+  GW -.-> TD
+  THS["ThermalHeatSystem — RETIRED"]:::dead
+  classDef dead fill:#fdd,stroke:#c33,color:#900
+```
+*What the picture shows that the prose hid:* every caller — the raylib view, the AI and the gateway — reaches the SAME toolkit rule; nothing thermal is decided in the
+raylib layer any more, and the per-frame barrel copy has no reader left.
+
+| fact | ⭐ the one rule | was | why |
+|---|---|---|---|
+| ① the air °C | `ThermalScene.AirC(sample)` = the air at the GROUND below the sample | the view took `GroundTemperatureC`, the AI `TemperatureC` (the lapse to the sample's height) | the scene's things are on the ground; the view samples at the CAMERA (hundreds of metres up ⇒ K colder), the AI at 1.7 m (≈ 0.01 K) — §2's inventory names `GroundTemperatureC` the air temperature |
+| ② ground → class | `ThermalScene.SurfaceClass(materials, surface)` — the terrain's `surfaceThermalClasses`, else its default; the shader's codes map through it (250 plain ground = `ground`, 249 = `forest`, 255 = `water`) | `TerrainLayer3D` hard-coded 250 = Grass; the data file and the AI said bare ground = soil-dry | ⚠ the 3-D mesh tags no field (`open`) surfaces — its plain ground is the AI grid's bare ground; `SensorView.Materials` is the world terrain's library (`WeatherSkyLayer`), as `ThermalBackground` reads |
+| ③ marks / effects | `ThermalScene.StandMarkK` 15 · `BurnedMarkK` 30 · `ImprintMarkK` 6 · `StandCoolShare` 0.6 · `MarkRiseK(kind)`; `CloudRiseK` 1 · `DecalRiseK` 3 · `SmokeRiseK` 5 · `DustRiseK` 20 · `FlareTrailRiseK` 40 · `SootRiseK` 80 · `UnownedBodyRiseK` 6 | constants in `EffectLayer` / `EntityBodyLayer3D` | values unchanged — only their home |
+| CE-11083 a station weapon's barrel | `ThermalDriversOps.StationBarrelHeat(view, carrier, now)` — the hottest of the carrier's passengers' `WeaponAmmo.HottestBarrelAt(now)` (`BarrelHeat.At`, the unit mounts' rule) | `ThermalHeatSystem` copied `WeaponState.Heat` into `ThermalState.BarrelHeat` every frame | ⭐ a station weapon is a brain-driven weapon system, so `WeaponAmmoMirrorSystem` already writes its burst record (📐 `dv-rws-mg`'s golden: the RWS gun carries `WeaponAmmo`); `ThermalState.BarrelHeat` stays in the layout (118 goldens hash it) and is no longer written |
+
+Rails: `SensorViewTests.CE11082_TheViewReadsTheOneAirRule_AndClassesTheGroundByTheOneSurfaceTable` · `ThermalHeatSystemTests.CE11083_AHotStationWeapon_WarmsItsVehicle_InClosedForm`
+(0 B) · the thermal frame rails `SensorViewFrameRail` (TH-4 / TH-5) under Xvfb.
+
+### 5g. As built — running gear and exposed skin *(CE-11086, R-11023; ui, `2026-12-01`; handoff [`HANDOFF_UiIntegration_To_Ui_Thermal_Running_Gear_And_Skin.md`](../../blueprints/batches/HANDOFF_UiIntegration_To_Ui_Thermal_Running_Gear_And_Skin.md))*
+
+```mermaid
+classDiagram
+  class ThermalScene {
+    +GearRiseK = 20 K
+    +ExposedSkinC = 33 °C
+    +Unit(type, src, speed, now, barrel01, fire01, diedAt, surfaceC) UnitHeat
+  }
+  class UnitHeat {
+    +BodyC +HotEndC +BarrelC
+    +GearC (new)
+    +SkinC (new)
+  }
+  class ThermalDriversOps {
+    +SourceHeat(type, src, speed, now, diedAt) float
+    +GearHeat(type, src, speed, now) float (new)
+  }
+  class SensorView { +UnitHeat(world, e) (BodyC, HotC, HotSign, GearC, SkinC) }
+  class EntityBodyLayer3D { -DrawParts: BareSkin parts at SkinC
+    -DrawGear: at GearC
+    +BareSkin(outfit, index, part)$ bool }
+  ThermalScene ..> ThermalDriversOps : GearHeat
+  ThermalScene --> UnitHeat
+  SensorView ..> ThermalScene : via ThermalPerception.UnitC
+  EntityBodyLayer3D ..> SensorView : UnitHeat delegate
+```
+*What the picture shows that the prose hid:* both new temperatures are outputs of the ONE `Unit` (D-7), with no new component and no per-frame state, so the AI,
+the view and the gateway get them by the same call. ⚠ The AI's detection measure (`ThermalPerception.ContrastOf`: the hottest of body, hot end and barrel) does
+NOT read them yet. Adding skin would raise every man's contrast by about 5 K and move behaviour goldens, so that stays a separate decision.
+
+| | the closed form, verbatim | where |
+|---|---|---|
+| ① gear01 | `Running`: `load · (1 − e^(−(t − MotionSince)·warmRate))`; `Idle / Off / Dead`: `e^(−(t − MotionSince)·coolRate)`; a body: 0. `load = clamp(speed / ReferenceSpeed)`, the type's `RunningHeatPerSecond` / `CooldownPerSecond` (defaults 0.05 / 0.02); a vehicle that never moved (MotionSince −∞) is cold | `ThermalDriversOps.GearHeat` |
+| ① GearC | engine: `hullC + gear01 · GearRiseK` (20 K); a body: `BodyC`; a fire raises it like the rest | `ThermalScene.Unit` |
+| ② SkinC | a living body: `ExposedSkinC + SourceHeat · BodyRiseK` (33 °C + · 6 K); a dead one: `BodyC` (the corpse's cooling); an engine: `BodyC`; a fire raises it | `ThermalScene.Unit` |
+| view | `DrawGear` submits at `GearC`. 📌 **Measured:** before this it drew at the AIR's °C, because the unit's heat was reset to the air after the parts and before `DrawGear`. A man's parts that `BareSkin` names are drawn at `SkinC`: the head, plus what the outfit colours as skin (bare forearms, the thighs under a skirt). ⛔ The figure has no hand boxes; the forearm ends are sleeve-coloured | `EntityBodyLayer3D` |
+
+Rails: `ThermalSceneTests.CE11086_TheRunningGear_WarmsWhileDriving_AndCoolsAfterTheStop` · `…CE11086_ExposedSkin_IsWarmerThanTheClothing_AndADeadFaceCools` ·
+`SV2_TheModel_AllocatesNothing` (0 B, now through `GearHeat`) · `SensorViewFrameRail.CE11086_TheBareSkinParts_AreTheHead_AndWhatTheOutfitLeavesBare` + the TH frame rails under Xvfb.
 
 ## 6. UML
 

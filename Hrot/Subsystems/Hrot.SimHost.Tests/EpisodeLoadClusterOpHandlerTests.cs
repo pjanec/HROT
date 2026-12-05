@@ -57,7 +57,7 @@ namespace Hrot.SimHost.Tests
                 TransactionId = Guid.NewGuid(),
                 TargetNodeId  = (Fdp.Core.NodeId)(0),
                 Operation     = Fdp.Toolkit.Orchestration.NodeOpType.StartEpisode,
-                DomainPayload = new EpisodeHandlerPayload((Fdp.Core.EpisodeId)(Guid.Empty), "s1", IsStart: true),  // EpisodeId is Guid.Empty -> not valid
+                DomainPayload = new EpisodeSpec((Fdp.Core.EpisodeId)(Guid.Empty), "s1", IsStart: true),  // EpisodeId is Guid.Empty -> not valid
             };
 
             await handler.PrepareAsync(cmd, CancellationToken.None);
@@ -85,7 +85,7 @@ namespace Hrot.SimHost.Tests
                 TransactionId = Guid.NewGuid(),
                 TargetNodeId  = (Fdp.Core.NodeId)(0),
                 Operation     = Fdp.Toolkit.Orchestration.NodeOpType.StartEpisode,
-                DomainPayload = new EpisodeHandlerPayload((Fdp.Core.EpisodeId)(Guid.NewGuid()), ScenarioId: null, IsStart: true),  // no ScenarioId
+                DomainPayload = new EpisodeSpec((Fdp.Core.EpisodeId)(Guid.NewGuid()), (string?)null, IsStart: true),  // no ScenarioId
             };
 
             await handler.PrepareAsync(cmd, CancellationToken.None);
@@ -124,7 +124,7 @@ namespace Hrot.SimHost.Tests
                 TransactionId = Guid.NewGuid(),
                 TargetNodeId  = (Fdp.Core.NodeId)(0),
                 Operation     = Fdp.Toolkit.Orchestration.NodeOpType.StartEpisode,
-                DomainPayload = new EpisodeHandlerPayload((Fdp.Core.EpisodeId)(episodeId), scenarioId, IsStart: true),
+                DomainPayload = new EpisodeSpec((Fdp.Core.EpisodeId)(episodeId), scenarioId, IsStart: true),
             };
 
             await handlerNoWorld.PrepareAsync(cmd, CancellationToken.None);
@@ -149,7 +149,7 @@ namespace Hrot.SimHost.Tests
                 TransactionId = Guid.NewGuid(),
                 TargetNodeId  = (Fdp.Core.NodeId)(0),
                 Operation     = Fdp.Toolkit.Orchestration.NodeOpType.StopEpisode,
-                DomainPayload = new EpisodeHandlerPayload((Fdp.Core.EpisodeId)(Guid.Empty), ScenarioId: null, IsStart: false),  // empty EpisodeId
+                DomainPayload = new EpisodeSpec((Fdp.Core.EpisodeId)(Guid.Empty), (string?)null, IsStart: false),  // empty EpisodeId
             };
 
             await handler.PrepareAsync(cmd, CancellationToken.None);
@@ -175,7 +175,7 @@ namespace Hrot.SimHost.Tests
                 TransactionId = Guid.NewGuid(),
                 TargetNodeId  = (Fdp.Core.NodeId)(0),
                 Operation     = Fdp.Toolkit.Orchestration.NodeOpType.StopEpisode,
-                DomainPayload = new EpisodeHandlerPayload((Fdp.Core.EpisodeId)(episodeId), ScenarioId: null, IsStart: false),
+                DomainPayload = new EpisodeSpec((Fdp.Core.EpisodeId)(episodeId), (string?)null, IsStart: false),
             };
 
             await handlerNoWorld.PrepareAsync(cmd, CancellationToken.None);
@@ -187,7 +187,7 @@ namespace Hrot.SimHost.Tests
         }
     }
 
-    [ComponentId(497)]   // ⭐ was 220 = AnimationChannel: collided once SimHost tests registered the animation components (CE-2121 merge). 497: free, test-only, below the 512-bit mask.
+    [ComponentId(508)]   // ⭐ 508 (the test-only 500-511 range, no other fixture): 497 became RadarEmission in production and collided by test order (2026-11-30). Was 497; was 220 = AnimationChannel: collided once SimHost tests registered the animation components (CE-2121 merge). 497: free, test-only, below the 512-bit mask.
     internal struct EpisodeTagForTest
     {
         public float X;

@@ -24,11 +24,15 @@ namespace Fdp.Core
     /// <para><b>⭐ R-2056 (2026-10-19) — NEW ids come from the LANE's block</b> (existing ids are never renumbered):
     /// behaviors 418–433 · backend 434–449 · traffic 450–459 (reserved) · ui 460–475 · coordinator / a new lane 476–495 ·
     /// 496–511 held back (the 512-bit mask). 📄 docs/blueprints/batches/NOTE_Backend_To_All_Lanes_Component_Id_Space.md.</para>
+    /// <para>⭐ R-4303 (2026-11-30, D-1) — the held-back block goes to the COORDINATOR (its 476–495 is full). ⚠ Measured that day: 496–499 were already
+    /// taken (<c>LiveTerrainBakeInfo</c> 496, the radar's 497–499), so the coordinator's NEW ids are <b>500–511</b>; after that the mask must grow.</para>
     /// <para>⭐ R-4276 (2026-11-16) — the EXPERIMENTAL aggregate lanes (`exp/agg-*`, CE-4616) take the free holes 281–289 and 324–329:
     /// the contract 281 AggregateUnit · 282 UnitSlotTable · 283 UnitHoldings · 284 FireAllocation (declared below); then agg-backend 285–289,
     /// agg-behaviors ⭐ 119, 138, 139 (MOVED 2026-11-16: terrain took 324–326 for MinefieldLanes / MineClearing / MineBreadcrumbs before agg-behaviors used any), agg-ui 327–329. ⚠ 280 is a test fixture's (EditLoadClusterOpHandlerTests), 318/319/323 minefields'.</para>
     /// <para>⭐ CE-4628 (ui, 2026-11-19; docs/designs/animals/DESIGN_Animals.md §10a) — the shared creature components take <c>Group</c> 139 (⚠ the agg-behaviors note above listed 139 as reserved for it; no branch declares it — measured 2026-11-19) and <c>AnimalTasks</c> 163 (was <c>InFormationTag</c>'s).</para>
     /// <para>⭐ R-4282 (2026-11-16) — the `convoy` lane (CE-4631, the road convoy) takes 108, 109, 157, 158 (measured free on all eight branches).</para>
+    /// <para>⭐ Simulated devices S1a (coordinator, 2026-11-27) — <c>DeviceInfo</c> takes 219, the toolkit hole beside 218.</para>
+    /// <para>⭐ C1 (coordinator, 2026-11-27; docs/DESIGN_Capability_Components.md CC-1) — <c>Mountable</c> takes 218, a toolkit hole: the coordinator block 476–495 is full and 108 is the convoy lane's (R-4282); measured FREE by <c>ComponentIdCatalogueTests</c> the same day.</para>
     /// <para>⭐ R-10000 (2026-11-17, the `air` lane, CE-10000; docs/designs/air-attack/DESIGN_Air_Combat.md §7) — the air block is 128, 160, 277, 278, 279:
     /// measured by a full scan of every [ComponentId], every *Ids constant (int / ushort / byte) and every literal on coordinator, behaviors, backend,
     /// ui, terrain, convoy and the three exp/agg-* branches — those five were the ONLY ids nobody declares or uses. ⚠ 277–279 sit under NavFakeIds'
@@ -374,6 +378,44 @@ namespace Fdp.Core
 
         /// <summary><c>EffectAnchor</c> — ⭐ CE-1042 E2: the shooter and weapon a muzzle flash / tracer is attached to.</summary>
         public const int EffectAnchor            = 125;
+
+        /// <summary><c>EffectCause</c> — ⭐ CE-11010 (RR-10, R-11004): what an effect made from a HIT struck (surface, material, target, damage, ammo); recorded,
+        /// never saved. Id measured 2026-11-20: production-free on every lane, its only other use a test struct in Fdp.Core.Tests (never registers Hrot types).</summary>
+        public const int EffectCause             = 72;
+
+        /// <summary><c>CameraSuggestion</c> — ⭐ CE-11006 (RR-6, R-11000): the node's CURRENT suggested camera (a world singleton; node-local advice, never recorded,
+        /// replicated or saved). Id measured 2026-11-20: production-free on every lane, its only other use a test struct in Fdp.ModuleHost.Tests (never registers Hrot types).</summary>
+        public const int CameraSuggestion        = 86;
+
+        /// <summary><c>FilmCaption</c> — ⭐ CE-11035 (R-11015): the director's subtitle text on this node (a managed singleton, node-local, never recorded or saved; set only when the
+        /// suggested camera's caption serial changes). Id measured 2026-11-22: production-free, its only other use a test struct in Fdp.ModuleHost.Tests (never registers Hrot types).</summary>
+        public const int FilmCaption             = 87;
+
+        // ⭐⭐ The MALFUNCTIONS + DRONE TRAINING programme (behaviors, CE-2503 …; docs/designs/malfunctions/DESIGN_Malfunctions.md §3a, docs/designs/training/
+        //   DESIGN_Drone_Operator_Training.md §9.6, §13.10). behaviors' block 418–433 is full ⇒ 88–93 taken from the measured FREE run 88–103 (ComponentIdCatalogueTests on behaviors
+        //   2026-12-04: 47 free in 0–495; 88–103 named by no production constant on coordinator, backend, ui, unreal-ig, terrain, convoy, exp/agg-*, showcase-*, dynamic-terrain).
+        //   Named now (R-5069: a reservation is a named constant) — the four not yet built say so.
+        /// <summary>⭐ CE-2503 — <c>Malfunctions</c>: the malfunction registry on a device / brain-hosted entity (recorded, NoScenario; replicated from CE-2505).</summary>
+        public const int Malfunctions            = 88;
+        /// <summary>⭐ CE-2503 — <c>MalfunctionControl</c>: the request slot + ring, brain-local (the <c>RuleControl</c> twin).</summary>
+        public const int MalfunctionControl      = 89;
+        /// <summary>⏳ RESERVED for CE-2510 — <c>MalfunctionReactions</c> (the trainee's reaction per row). Not built yet.</summary>
+        public const int MalfunctionReactions    = 90;
+        /// <summary>⏳ RESERVED for CE-2509 — <c>AirframeCondition</c> (the brain's physical condition the muscle applies). Not built yet.</summary>
+        public const int AirframeCondition       = 91;
+        /// <summary>⏳ RESERVED for CE-2515 — <c>FlightLog</c> (the drone's current flight segment). Not built yet.</summary>
+        public const int FlightLog               = 92;
+        /// <summary>⏳ RESERVED for CE-2515 — <c>FlightSegment</c> (a sealed flight segment record). Not built yet.</summary>
+        public const int FlightSegment           = 93;
+
+        /// <summary><c>PlaceRequest</c> — ⭐ CE-6512 (training Data And Rules §48 LR-1): a brain's ask to PUT a live body at a point and facing (the lane reset between two courses). Unmanaged, recorded;
+        /// Brain group, replicated (<c>dtPlaceRequest</c>, 267); the node that owns the body's <c>SimTransform</c> applies it once per <c>Seq</c>. Id measured FREE 2026-12-05 by
+        /// <c>ComponentIdCatalogueTests</c> (94–103: only Fdp.ModuleHost.Tests fixtures use them — a project that never registers a Hrot type).</summary>
+        public const int PlaceRequest            = 94;
+
+        /// <summary><c>LethalitySettings</c> — ⭐ CE-6016 (devices §3.13h LS-1): the scenario's two LETHALITY scales on the World Environment — the drone battery's endurance and armour. Unmanaged, recorded, saved;
+        /// Brain group, replicated (<c>dtLethalitySettings</c>, 268). Id measured FREE 2026-12-05 by <c>ComponentIdCatalogueTests</c> (95: only an <c>Fdp.ModuleHost.Tests</c> fixture uses it).</summary>
+        public const int LethalitySettings       = 95;
 
         /// <summary><c>RamOrder</c> — ⭐ CE-4622 K-2 (DESIGN_Checkpoint_And_Ramming.md RM-2, §5a): a hull's "I am ramming this" (the target, or a crowd): its
         /// avoidance skips the target, its breach gate lets it break a weak barrier. Unmanaged, recorded; Brain group, replicated (<c>dtRamOrder</c>, 196).
@@ -923,6 +965,131 @@ namespace Fdp.Core
         /// its owner, replicated (<c>dtWeaponSystemState</c>), saved. ⚠ 380 measured free on backend, ui and behaviors 2026-10-14.</summary>
         public const int WeaponSystemState = 380;
 
+        /// <summary><c>Mountable</c> — ⭐ Capability components C1 (docs/DESIGN_Capability_Components.md §4.1, CC-1): the ITEM facts (what it mounts on, how many carry it,
+        /// how it slows the carrier) split out of <c>WeaponSystemParams</c>; every node, never saved or replicated. ⚠ 218 is a toolkit hole, listed FREE by
+        /// <c>ComponentIdCatalogueTests</c> on coordinator 2026-11-27 (the lane blocks 476–495 are full; 108 is the convoy lane's, R-4282).</summary>
+        public const int Mountable = 218;
+
+        /// <summary><c>DeviceInfo</c> — ⭐ Simulated devices S1a (docs/designs/devices/DESIGN_Simulated_Devices.md §3.1): the device marker + the behaviour it
+        /// runs. ⚠ 219 is a toolkit hole listed FREE by <c>ComponentIdCatalogueTests</c> on coordinator 2026-11-27 (the lane blocks are full).</summary>
+        public const int DeviceInfo = 219;
+
+        /// <summary><c>DeviceInput</c> — ⭐ Simulated devices S1b-2: the newest frame a device took. ⚠ 228, a toolkit hole listed FREE by <c>ComponentIdCatalogueTests</c> (2026-11-27).</summary>
+        public const int DeviceInput = 228;
+
+        /// <summary><c>DevicePose</c> — ⭐ Simulated devices S1b-3: a device's orientation and offset relative to where it is carried / mounted. ⚠ 229, a toolkit hole listed FREE (2026-11-27).</summary>
+        public const int DevicePose = 229;
+        /// <summary><c>DeviceSensor</c> — ⭐ CE-11081: a device optic's sensor mode (eye · night vision · thermal), only on a device whose type has modes. ⚠ 107: production-free by ComponentIdCatalogueTests (2026-11-30) and unused as a production id on every lane; its only other use is a test struct in Fdp.ModuleHost.Tests (never registers toolkit or Hrot types).</summary>
+        public const int DeviceSensor = 107;
+
+        /// <summary><c>LaserPointing</c> — ⭐ Simulated devices S1c (§3.8 LS-14): whether a device's laser is on, its band, power, direction (device frame) and request seq. ⚠ 231, a toolkit hole listed FREE (2026-11-27).</summary>
+        public const int LaserPointing = 231;
+
+        /// <summary><c>LaserSpot</c> — ⭐ S1c (§3.8 LS-14): where the laser lands — up to 4 points, each with its range, strength and the entity hit; written by the muscle only. ⚠ 232, FREE (2026-11-27).</summary>
+        public const int LaserSpot = 232;
+
+        /// <summary><c>DevicePanel</c> — ⭐ S1c (§3.7 D-28): a device's generic panel outputs (lamps, blinks, 16 values, 4 text lines), written on change. ⚠ 233, FREE (2026-11-27).</summary>
+        public const int DevicePanel = 233;
+
+        /// <summary><c>DroneBattery</c> — ⭐ Simulated devices SD-S2b (docs/designs/devices/DESIGN_Simulated_Devices.md §3.13c D-108): a drone's ONE battery state (the
+        /// fraction left), drained airborne by <c>DroneBatterySystem</c> (brain group), frozen in pause. ⚠ 234, a toolkit hole listed FREE by <c>ComponentIdCatalogueTests</c> (2026-11-28).</summary>
+        public const int DroneBattery = 234;
+
+        /// <summary><c>ControlledEntities</c> — ⭐ Simulated devices SD-S2c (DESIGN_Simulated_Devices §3.13f D-147, §3.13c D-105): what a DEVICE commands (a drone, up to four
+        /// weapons) — authored on the device; the one pairing. ⚠ 327 — listed FREE by <c>ComponentIdCatalogueTests</c> AND used by no test fixture (2026-11-28; 235 was a fixture's — <c>NetworkSpawningLifecycleTests</c> collided on 241).</summary>
+        public const int ControlledEntities = 327;
+
+        /// <summary><c>RemoteControl</c> — ⭐ SD-S2c (§3.13c D-104): the drone ground station's command on ITSELF (mode, the four sticks, the gimbal, seq), read by the
+        /// paired drone's own brain. ⚠ 328 — listed FREE AND used by no test fixture (2026-11-28; 236 collided with a fixture).</summary>
+        public const int RemoteControl = 328;
+        /// <summary><c>DriveControl</c> — ⭐ CE-4748 (training stations §21 E-63): the DRIVER DEVICE's command on ITSELF (throttle, steer, brake, clutch, gear, the dashboard,
+        /// whether it is operated), read by the cabin vehicle's own brain (<c>CabinVehicle</c>). ⭐ 293 is the first of the run 293–299 the training stages 5 / 6 / 8 take
+        /// (measured FREE by <c>ComponentIdCatalogueTests</c> on `exp/agg-backend` 2026-11-29; the lane blocks are full): TraineeOf · ReplicaOf · DeviceParams · CabinOf ·
+        /// DeviceInputBinding follow.</summary>
+        public const int DriveControl = 293;
+        /// <summary><c>TraineeOf</c> — ⭐ CE-4732 (training stations §19 TST-4): whose man this is (trainee key, check-in, site, run), stamped by the deploy server at
+        /// creation. 294, the second of the training run 293–299.</summary>
+        public const int TraineeOf = 294;
+        /// <summary><c>ReplicaOf</c> — ⭐ CE-4734 (training stations E-31): which physical replica a device serves, written at its creation. 295 (the training run).</summary>
+        public const int ReplicaOf = 295;
+        /// <summary><c>DeviceParams</c> — ⭐ CE-4735 (training stations §16 E-45): a device's params JSON (managed, init-only, set at creation); its behaviour starts with it. 296.</summary>
+        public const int DeviceParams = 296;
+        /// <summary><c>DeviceInputBinding</c> — ⭐ CE-4737 (training stations §19 TST-16): which replica feeds a replica-served device and whether its feed is heard
+        /// (<i>no signal</i>), written by the device on itself, on a change only. Recorded. 297.</summary>
+        public const int DeviceInputBinding = 297;
+        /// <summary><c>CabinOf</c> — ⭐ CE-4750 (training stations §19 TST-9): the cabin a vehicle serves for the run; the vehicle is found by it. 298. ⚠ A test struct of
+        /// <c>Fdp.Toolkits.Tests</c>' ReplayBrowser harness also sits on 298 (CE-3509) — that project must not register this type.</summary>
+        public const int CabinOf = 298;
+        /// <summary><c>CabinPosition</c> — ⭐ CE-4750 (TST-10, E-67): the station controlling a cabin position's seated man (control without a body). 299. ⚠ CE-3509 as for 298.</summary>
+        public const int CabinPosition = 299;
+
+        /// <summary><c>DroneLink</c> — ⭐ SD-S2c (§3.13c D-106): a remotely piloted drone's link (quality, jammed, lost) and its pilot phase, written by the drone on
+        /// itself. ⚠ 329 — listed FREE AND used by no test fixture (2026-11-28; 241 collided with a fixture).</summary>
+        public const int DroneLink = 329;
+
+        /// <summary><c>DeviceView</c> — ⭐ SD-S2c (§3.13c D-109): the entity a view bound to the device films through (the drone's camera), its mode and pitch;
+        /// written by the device on itself. ⚠ 398 — listed FREE AND used by no test fixture (2026-11-28; 242 collided with a fixture).</summary>
+        public const int DeviceView = 398;
+
+        /// <summary><c>FireControl</c> - Simulated devices SD-S4 (DESIGN_Simulated_Devices sec 3.13b D-76 / D-87, grown by sec 3.13f D-151 and sec 3.13g): what a fire-control device asks of
+        /// its weapon (ready, launch seq, the guide line, the stick, the view request, the lay, the lock) - written by the device on ITSELF, read by the weapon's controller and the
+        /// muscle. NOTE: 289 - listed FREE AND used by no test fixture (2026-11-28; 322 collided with <c>ParallelSyncTests</c>).</summary>
+        public const int FireControl = 289;
+
+        /// <summary><c>WeaponDeviceAim</c> — ⭐ SD-S7 R-1 (CE-4783; DESIGN_Simulated_Devices §3.13g D-186 / D-196): a RIFLE DEVICE's trigger state on ITSELF (the press count,
+        /// the held trigger, the MODE lever, its steadiness), read by the man's brain (<c>OperatorControlBehavior</c>) which fires HIS weapon. ⭐ 108 — listed FREE by
+        /// <c>ComponentIdCatalogueTests</c> AND used by no <c>[ComponentId]</c> fixture anywhere (2026-11-30). ⚠ Not 280 (first taken): 280 is a SimHost test fixture's
+        /// (<c>EditLoadClusterOpHandlerTests</c>) and the rifle rails register both ⇒ "Component ID collision" by test order.</summary>
+        public const int WeaponDeviceAim = 108;
+
+        /// <summary><c>OperatorWeaponOrders</c> — ⭐ CE-3511 (training §22 RW-7, §22.6 R-3): the reload and ammo-switch ORDERS an operator's brain gives the weapon he fires
+        /// (monotonic counts on HIMSELF), and the counts his weapon task has APPLIED. ⭐ 176 — FREE by <c>ComponentIdCatalogueTests</c> (2026-12-01); its one
+        /// fixture (<c>EntityLifecycleTests.NetIdentity</c>) is in <c>Fdp.Core.Tests</c>, which never loads the combat code. ⚠ Not 319: <c>MinefieldStrikes</c> holds it
+        /// (declared in a multi-constant line a text scan missed — ask the catalogue test, never a grep).</summary>
+        public const int OperatorWeaponOrders = 176;
+
+        /// <summary><c>GuidedFlight</c> - SD-S4 (sec 3.13b D-88): the flight of the round a fire-control device launched, written ON THE DEVICE by the MUSCLE (the launch echo, the round,
+        /// whether it flies). NOTE: 459 - listed FREE AND used by no test fixture (2026-11-28; 457 / 458 are fixtures').</summary>
+        public const int GuidedFlight = 459;
+        /// <summary>⭐ B-3 (CE-4799; docs/designs/training/DESIGN_Marksmanship_Training.md §16, backend, <c>2026-12-02</c>) — the marksmanship record's three components. ⚠ <b>9, 10, 11</b>: the backend block 434–449 is FULL and 457 / 458 are test fixtures'
+        /// (the traffic hole); the catalogue test (<c>ComponentIdCatalogueTests</c>) printed 9 10 11 free in 0–495 and their only other users are <c>Fdp.Core.Tests</c> fixtures (<c>FlightRecorderSchemaTests</c>) that never load the combat code.
+        /// <c>AimHistory</c> — a rifle device's last 8 aim samples (its own entity; recorded, never saved).</summary>
+        public const int AimHistory = 9;
+
+        /// <summary><c>ScoringTarget</c> — B-3: the tag a type with a scoring face (<c>ScoringFaceDto</c> or the archery shorthand) gets at creation: the faces <c>AimedShotSystem</c> searches.</summary>
+        public const int ScoringTarget = 10;
+
+        /// <summary><c>AimedShot</c> — B-3: one entity per round fired at or striking a scoring face (recorded, never saved into a scenario).</summary>
+        public const int AimedShot = 11;
+
+        /// <summary><c>FigureScoring</c> — E-1 (CE-4809; marksmanship §22 EF-5): the points a hit on a FIGURE scores by part class (head · torso · limb), authored in a scenario. ⚠ 106: the catalogue test
+        /// (<c>ComponentIdCatalogueTests</c>, `2026-12-03`) listed it free; its only other user is a <c>Fdp.ModuleHost.Tests</c> engine fixture (<c>DynCompGamma</c>, <c>DynamicModuleTests</c>), a project that registers no production component.</summary>
+        public const int FigureScoring = 106;
+
+        /// <summary>⛔ RETIRED (§24 EO-4, CE-4809, `2026-12-03`) — never reuse 105. Was <c>FigureExposure</c> (E-2: when the trainee first saw a figure, a component ON the figure — it died with him); its value moved onto <see cref="EngagementFigure"/>.</summary>
+        public const int RetiredFigureExposure = 105;
+
+        /// <summary><c>EngagementFigure</c> — §24 EO-3 (CE-4809; marksmanship design): one row per figure of a trainee's lane on an entity of its own (name, site, no-shoot, first seen, down), so it outlives the course (recorded, never saved into a scenario). ⚠ 104: free in the catalogue test (`2026-12-03`); its only other user is the engine fixture
+        /// <c>DynCompAlpha</c> (<c>Fdp.ModuleHost.Tests</c>, which registers no production component).</summary>
+        public const int EngagementFigure = 104;
+
+        /// <summary><c>TargetMechanism</c> — B-4 (CE-4802; marksmanship §17): a pop-up target's AUTHORED schedule and state (Up, Exposure, UpSince, Rise[8], Hold[8]). ⚠ 12: the catalogue test prints 9 … 19 free; its only other user is a <c>Fdp.Core.Tests</c> fixture (<c>FlightRecorderSchemaTests</c>) that never loads the combat code.</summary>
+        public const int TargetMechanism = 12;
+
+        /// <summary><c>CourseDefinition</c> — CH-2 (CE-4803; marksmanship §19 CH2-1): a COURSE's schedule, authored once on the course controller (a managed immutable record: the rows with their target, timing and group, the shuffle and its seed). ⚠ 174 — listed FREE AND used only by a Fdp.Core.Tests fixture (which loads no toolkit components), 2026-12-02.</summary>
+        public const int CourseDefinition = 174;
+
+        /// <summary><c>CourseProgress</c> — CH-2 (CE-4803; §19 CH2-1): where a course stands (the shuffled order, the active row, each row's state, Done), unmanaged and recorded. ⚠ 175 — as 174.</summary>
+        public const int CourseProgress = 175;
+
+        /// <summary><c>DeviceLinks</c> — ⭐ Simulated devices SD-S5b (docs/designs/devices/DESIGN_Simulated_Devices.md §3.13d D-119): the devices a device SENDS to
+        /// (its peers — an address, scenario-authored). ⚠ 318 — listed FREE AND used by no test fixture (2026-11-28; 235 collided with a fixture, as the drone station's did).</summary>
+        public const int DeviceLinks = 235;   // NOTE: was 318 = Minefield's (the registry threw "Component ID collision" on every world): 235 as origin/coordinator took it (2026-11-28)
+
+        /// <summary><c>DeviceInbox</c> — ⭐ SD-S5b (D-119): the newest two <c>DeviceMessageEvent</c>s addressed to a device, filed by the device tick's serial ingest.
+        /// ⚠ 236, a toolkit hole listed FREE by <c>ComponentIdCatalogueTests</c> (2026-11-28).</summary>
+        public const int DeviceInbox = 236;
+
         /// <summary><c>CarrierStations</c> — ⭐ WS-1: a host type's STATION seats (what each accepts, who operates it, its arc and place), from
         /// <c>Gen.Carrier</c>; every node, never saved or replicated. ⚠ 381 measured free on backend, ui and behaviors 2026-10-14.</summary>
         public const int CarrierStations = 381;
@@ -1143,7 +1310,7 @@ namespace Fdp.Core
 
         /// <summary>⭐ rules ② (behaviors; 📄 docs/DESIGN_Scenario_Rules.md §00.11a) — <c>RuleEdit</c> (MANAGED, an immutable record): a live edit of a rule's params
         /// (<c>Json</c> · <c>Seq</c> · <c>Origin</c>), written through the attribute path (<c>Rule.Params</c> / <c>Rule.EditSeq</c> / <c>Rule.EditOrigin</c>, each handler REPLACING the record) and applied ONCE per
-        /// new Seq by the owner's <c>RuleEditSystem</c>. Brain-local, NoReplay, NoScenario. The last free id of the behaviors block 418–433 (R-2056).</summary>
+        /// new Seq by the owner's <c>RuleEditSystem</c>. Brain-local, recorded (CE-4792: the review's return carries it), NoScenario. The last free id of the behaviors block 418–433 (R-2056).</summary>
         public const int RuleEdit = 433;
 
         /// <summary>⭐ rules S4 E-1 (behaviors; 📄 docs/DESIGN_Scenario_Rules.md §00.11) — <c>IMacroLibrary</c>: the node's macro library as a managed world SINGLETON (a service, never world state — the
@@ -1183,6 +1350,11 @@ namespace Fdp.Core
         /// numbers its next path where the straight run did (restore design §1m).</summary>
         public const int NavigationHandleMark = 456;
 
+        /// <summary>⭐ gateway DD-039 P-5 (R-165; unreal-ig) — <c>TrainingSeats</c>: the node's training seats as a managed world singleton, so a node
+        /// extension (the SimNetGateway's trainee seats) drives HROT's own training flows. Never saved, never replayed. Measured free on every lane
+        /// branch 2026-12-03 (ComponentIdCatalogueTests).</summary>
+        public const int TrainingSeats = 457;
+
         /// <summary>⭐ <c>CE-3337</c> (backend) — <c>RunTokenMark</c>: the world's copy of the behaviour run-token counter, so a restore (a branch
         /// from a replay included) numbers its next run where the straight run did. Backend's block; measured free 2026-10-27.</summary>
         public const int RunTokenMark = 479;
@@ -1210,7 +1382,7 @@ namespace Fdp.Core
         /// <summary>⭐ AQ104 E ③ (backend) — <c>DoorHeard</c>: the door state this node's sound system last heard, so a change makes a
         /// sound once (R-3039: a system's memory is a component). Local, recorded. 448 free on every lane by a census, 2026-10-25.</summary>
         public const int DoorHeard = 448;
-        // ── coordinator / a new lane: 476–495 (R-2056) ──
+        // ── coordinator / a new lane: 476–495 (R-2056) · then 500–511 (R-4303 D-1; 496–499 were already taken) ──
         /// <summary>⭐ CE-4046 ② (backend, for the COORDINATOR's handoff "Replay Recording Fixes"; backend's 434–449 is full) —
         /// <c>AirFollower</c>: an aircraft's follower state on its <c>AirPath</c>, unmanaged, recorded. 476 free on every lane, 2026-10-26.</summary>
         public const int AirFollower = 476;
@@ -1350,12 +1522,29 @@ namespace Fdp.Core
         /// (<c>RPos</c> / <c>RVel</c>) keep private test structs on them — those suites never register these types (the 489–491 precedent).</summary>
         public const int HeatSource = 487, FireState = 488;
 
+        /// <summary><c>Ambience</c> — ⭐ CE-11034 (R-11014; docs/designs/audio/DESIGN_Ambience.md §1): one AMBIENCE LAYER — a kind (a dotted name, never a sample), an intensity, a radius
+        /// and the sim time it ends; positionless = heard everywhere. Recorded, saved (an authored layer is a scenario entity), replicated (<c>dtAmbience</c> 246; no group — its creator keeps it).
+        /// ⚠ 266, the one production-free id no test holds and no comment reserves (measured 2026-11-22: every <c>[ComponentId]</c> literal in tests, every constant, the free list the
+        /// catalogue rail prints); 266 was only NavFakeIds' note "formerly FakePathPoolEntry — not an ECS component". The ui block (460–475) and the new-lane block (476–495) are full.</summary>
+        public const int Ambience = 266;
+
         /// <summary><c>TerrainBlock</c> — ⭐ O-4 (CE-4415, docs/DESIGN_Terrain_Authoring.md §18c): a placed block of terrain features (recipe, seed, heading, fit flags), one saved entity per block;
         /// the <c>OverlayCompiler</c> expands it at save. Unmanaged, authored, recorded and saved. ⚠ 494–495: the backend block (434–449) is full, so these are taken from the TOP of the coordinator / new-lane block (476–495), which allocates upward (highest in use 485, every lane, 2026-11-11) — NOTE_Backend_To_Coordinator_Component_Ids_494_495.md.</summary>
         public const int TerrainBlock = 494;
 
         /// <summary><c>TerrainFeature</c> — ⭐ O-4 (CE-4415, §18c): one placed terrain feature (a house in v1: template, heading, pad); its position is the entity's <c>SimTransform</c>. Authored, saved.</summary>
         public const int TerrainFeature = 495;
+
+        /// <summary><c>EvaluationClose</c> — ⭐ CE-4742 (docs/designs/training/DESIGN_Training_Data_And_Rules.md §28 PC-1): an evaluation macro INSTANCE's own close — Closing / Ended,
+        /// when, why — beside the exercise's <c>ExerciseResult</c>; absent = Running. Unmanaged, recorded, NoScenario, brain-local. ⚠ 492: the coordinator block 476–495 has no other id
+        /// free; 492 is only a test-local struct's (<c>VariantFormsTests.PresetSpeed</c>, left free in production — the 487–491 / 493 precedent; that suite never registers this type).</summary>
+        public const int EvaluationClose = 492;
+
+        /// <summary><c>EpisodeRemoval</c> — ⭐ CE-4746 B-3 (docs/designs/training/DESIGN_Training_Data_And_Rules.md §46, L-5): a stopped course episode's PENDING REMOVAL (deadline, sent), on the course instance — was
+        /// <c>EpisodeRemovalSystem</c>'s own list, which a restore could not see. Unmanaged, recorded, NoScenario, node-local. ⚠ 197: the coordinator block 476–495 is full and 500–511 is R-44's TEST-ONLY range;
+        /// 197 is on the catalogue rail's FREE list (measured by a text scan of every production <c>[ComponentId]</c> 2026-11-30) and its only other user is a Fdp.Core.Tests fixture (<c>ComponentMaskSynchronizationTests</c>),
+        /// whose world never loads Hrot.CGF — the 320 / 321 precedent. (Not 322: it collided with <c>ParallelSyncTests</c>.)</summary>
+        public const int EpisodeRemoval = 197;
 
         /// <summary><c>LiveTerrainBakeInfo</c> — ⭐ terrain authoring U-3 / U-6 (docs/DESIGN_Terrain_Authoring.md §15a): the editor's live bake published to its views (the block outlines, the dirty rectangles). A node-local managed
         /// singleton, never saved, recorded or sent. ⚠ 496 measured free in backend, ui, behaviors and coordinator 2026-11-11 (the highest in use was 495).</summary>
@@ -1391,10 +1580,28 @@ namespace Fdp.Core
         /// sees it. 158 measured free on every branch and in every test (the catalogue rail's FREE list + a grep of ComponentId(158)), 2026-11-21.</summary>
         public const int UnderFireSightHolder = 158;
 
+        /// <summary>⭐ CE-4676 (docs/designs/llm-commander/DESIGN_LLM_Commander.md §5, L-1) — <c>CommanderSeat</c> (Hrot.CGF): a commander whose orders come from a MIND
+        /// (scripted, an outside agent, a local model), not from his own play. Saved with the scenario. ⚠ 217: on the catalogue rail's FREE list (2026-11-22); the only other
+        /// user is a Fdp.Core.Tests fixture (EntityQueryEnumeratorTests), whose world never loads the CGF registry.</summary>
+        public const int CommanderSeat = 217;
+
+        /// <summary>⭐ <c>CE-4680</c> B-2 (Hrot.CGF) — <c>CommanderBrief</c>: a seated commander's mission (Task · Purpose · Constraints · Time), authoring-only
+        /// (unmanaged, NoReplay — auto-serialized with the scenario). ⚠ 320: on the catalogue rail's FREE list (2026-11-22; 318 / 319 are the minefields'); no branch declares it; the only other user is a Fdp.Core.Tests fixture (ParallelSyncTests), whose world never loads the CGF registry.</summary>
+        public const int CommanderBrief = 320;
+
+        /// <summary>⭐ <c>CE-4680</c> B-6 (Hrot.CGF) — <c>PlaceNote</c>: a one-line terrain note on a named place, authoring-only (unmanaged, NoReplay).
+        /// ⚠ 321: on the FREE list, as 320.</summary>
+        public const int PlaceNote = 321;
+
         /// <summary>⭐ CE-4624 MS-T4 (DESIGN_Minefields.md MR-11, MR-15, MR-18) — <c>MinefieldLanes</c> (a runtime record of the lanes a deciding node CLEARED through one field;
         /// <c>dtMinefieldLanes</c> 194, TKB 7208) and <c>MineClearing</c> (a mine-clearer's "my plough / flail / line charge is working": Brain group, <c>dtMineClearing</c> 195 — the
         /// bulldozer's <c>BladeCut</c> pattern). ⚠ 324 / 325 measured free on every lane 2026-11-16.</summary>
         public const int MinefieldLanes = 324, MineClearing = 325;
+
+        /// <summary>⭐ <c>CE-4693</c> (bridge laying BL-S3, BL-17) — <c>BridgeCarried</c>: a bridge engineer's span (count, its brain's order: lay / recover). Brain group,
+        /// replicated (<c>dtBridgeCarried</c> 247). ⚠ backend's block 434–449 is full: 292 measured free on every lane (coordinator, behaviors, ui, terrain, backend, convoy,
+        /// the exp/agg-* branches, air, unreal-ig — every *Ids file and literal [ComponentId]) 2026-11-25.</summary>
+        public const int BridgeCarried = 292;
 
         /// <summary>⭐ CE-4624 MS-T2 (MR-5, R-5049) — <c>MineBreadcrumbs</c>: a unit's own recent track near a minefield (the back-out path), written by its brain node, recorded,
         /// not replicated. ⚠ 326 measured free on every lane 2026-11-16.</summary>
@@ -1516,6 +1723,7 @@ namespace Fdp.Core
         public const int GlobalDebugSettings = 185;
         public const int CanvasContextMenuState = 186;
         public const int InitialBlueprintsIntent = 187;
+        // 241 — RETIRED (was InitialDeviceLinksIntent, SD-S5b WIP): DeviceLinks holds EntityLinks, resolved by the one load walker (R-184). Do not reuse.
         // from NavigationContractsComponentIds
         public const int NavigationIntent = 67;
         public const int NavigationStatus = 68;

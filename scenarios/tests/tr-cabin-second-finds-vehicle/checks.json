@@ -1,0 +1,100 @@
+{
+  "$doc": "tr-cabin-second-finds-vehicle: live; no golden.",
+  "runFor": 44,
+  "live": true,
+  "do": [
+    {
+      "name": "bound2",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 2,
+          "id": "cabin-1"
+        }
+      }
+    },
+    {
+      "name": "bound3",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 3,
+          "id": "cabin-1"
+        }
+      }
+    },
+    {
+      "name": "drv",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "cabin-1",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "position": "Driver"
+        }
+      }
+    },
+    {
+      "name": "gun",
+      "at": 32,
+      "training": {
+        "checkIn": {
+          "station": "cabin-1",
+          "trainee": {
+            "militaryId": "DEV-002"
+          },
+          "position": "Gunner"
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "on": "field",
+      "who": "cabin:cabin-1",
+      "path": "CabinOf.Cabin",
+      "op": "==",
+      "value": "cabin-1",
+      "name": "the cabin has its vehicle before the gunner arrives",
+      "after": "drv",
+      "before": "gun"
+    },
+    {
+      "name": "the gunner's check-in is accepted",
+      "on": "training",
+      "path": "refusal(gun).code",
+      "op": "==",
+      "value": null,
+      "after": "gun",
+      "atEnd": true
+    },
+    {
+      "name": "the gunner is embarked",
+      "on": "field",
+      "who": "trainee:gun",
+      "path": "IsEmbarkedTag.Seat",
+      "op": ">=",
+      "value": 0,
+      "after": "gun"
+    },
+    {
+      "name": "station 3's flow runs him",
+      "on": "training",
+      "path": "flow(3).state",
+      "op": "==",
+      "value": "running",
+      "after": "gun"
+    },
+    {
+      "on": "field",
+      "who": "cabin:cabin-1",
+      "path": "CabinOf.Cabin",
+      "op": "==",
+      "value": "cabin-1",
+      "name": "the cabin's vehicle is still there",
+      "atEnd": true
+    }
+  ]
+}

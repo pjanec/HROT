@@ -171,6 +171,12 @@ public sealed class NodeFeatures : IFeatureGate, IFeatureRecording
     /// <summary>The effective full config of a feature as JSON (for the load payload, the recording and <c>GET /features</c>).</summary>
     public string ConfigJson(FeatureHandle feature) => _registry.All[feature.Index].Ops.ToJson(_slots[feature.Index]);
 
+    /// <summary>⭐ CE-3525 — removes every node override layer of one feature (a verify run that held a switch off puts it back); a no-op when there is none.</summary>
+    public void ClearNodeOverrides(string id)
+    {
+        if (_nodeOverrides.Remove(id)) Recompute();
+    }
+
     /// <summary>F-7 — adds a node override layer (a partial JSON object). Later calls for one feature stack in order.</summary>
     public void SetNodeOverride(string id, string json)
     {

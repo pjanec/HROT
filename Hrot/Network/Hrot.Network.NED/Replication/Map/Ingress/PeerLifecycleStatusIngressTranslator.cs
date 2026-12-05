@@ -20,7 +20,9 @@ namespace Hrot.Map.Common.Replication.Ingress
     /// <para>Late-joiner path (§2a): because the topic is durable (TransientLocal), a node that
     /// subscribes after an entity was created still receives the retained per-node status
     /// instances. Correlation is by network entity id; a status for an entity this node is not
-    /// waiting on is a harmless no-op inside the gateway.</para>
+    /// waiting on is a no-op inside the gateway — ⭐ CE-3529: unless it is one of this node's reliable
+    /// entities not deferred YET (the peer answered inside the creator's one-frame gap), which the
+    /// gateway keeps until it defers it.</para>
     /// </summary>
     public sealed class PeerLifecycleStatusIngressTranslator : IDescriptorTranslator, IDiscardableIngress
     {

@@ -37,7 +37,8 @@ public sealed record RulesHostServices(
     Func<bool>? GamePaletteEnabled = null,                         // the Game master's feature gate (HudFeatures.GamePalette)
     Func<Hrot.Common.Interactions.HostActions?>? Actions = null,   // ⭐ CE-4308 (RX6) — the host's action registry: the map's "Add rule about this unit…" / "When someone enters this area…" land on the bundle
     bool TraineeOnly = false,                                      // ⭐ L-2 (LC-18) — the Player: its own summary only, opened when the exercise ends
-    Func<string, bool>? FeatureOn = null);                         // ⭐ R-6 (PH-8) — is this node feature on (the profile the Player's summary follows); null = every feature on
+    Func<string, bool>? FeatureOn = null,
+    Func<Hrot.UI.Common.Panels.IStationFlow?>? StationFlow = null);   // ⭐ CE-4755 (§19a.2 EP-3) — the host's station flow, when it runs one: it owns the END of the run; null = today's summaries                         // ⭐ R-6 (PH-8) — is this node feature on (the profile the Player's summary follows); null = every feature on
 
 /// <summary>
 /// ⭐ CE-4292 / R2 — THE rule editor services, built ONCE for every host (was the editor's private <c>BuildRuleEditorServices</c> /
@@ -118,7 +119,12 @@ public static class RuleEditorServicesFactory
             CreateRule: (tkb, kind, json) =>
             {
                 if (host.EntityCreation?.Invoke() is not { } creation) return false;
-                creation.RequestEntityCreation(tkb, initialComponents: new object[] { new Fdp.Toolkit.Behavior.Components.BehaviorStartRecord { BehaviorName = kind, JsonParams = json, InstanceId = 1 } });
+                // ⭐⭐ CE-3494 (S4, Rules View §8.3) — a new rule is AUTHORED: its UnitIntent (saved, shown pending, started when time advances).
+                //   ⛔ SUPERSEDED: a bare BehaviorStartRecord — it looked authored but nothing ever started it.
+                creation.RequestEntityCreation(tkb, initialComponents: new object[] { new Fdp.Toolkit.Behavior.Components.UnitIntent
+                {
+                    Behavior = new Fdp.Toolkit.Behavior.Components.IntentSlot { Name = kind, Params = json, Origin = Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Superior },
+                } });
                 return true;
             },
             SeatRefusal: () => SeatRefusal(host.Seat()));

@@ -1,0 +1,182 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Trainee_Training_And_Assessment.md §19a.5 (CE-4814 S-1): the editor goes back to Idle (ui command scenario.close), the Start surface's Self-training… button is clicked, then the station screens by a person's own input (ui imgui rows). ⭐ ST-6: after the log-out T1 is back (flow idle); `Close the station` (##ts_close_station) removes seat 1 (flow(1).state is null) and the Start surface draws again — proved by clicking its Self-training… button once more (the click is a problem if the Start surface is not drawn) ⇒ T1 again; closing BEFORE a log-in goes back too. Windowed; no live (windowed + live stalls, CE-6508). No golden.",
+  "windowed": true,
+  "runFor": 90,
+  "do": [
+    {
+      "name": "close the scenario",
+      "at": 1.0,
+      "ui": {
+        "command": "scenario.close"
+      }
+    },
+    {
+      "name": "click Self-training",
+      "at": 5.0,
+      "ui": {
+        "imgui": "Start###fdp_start_surface/Self-training…/##action"
+      }
+    },
+    {
+      "name": "type the id",
+      "at": 8.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_id",
+        "type": "DEV-001"
+      }
+    },
+    {
+      "name": "log in",
+      "at": 8.6,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_pin",
+        "type": "000000",
+        "enter": true
+      }
+    },
+    {
+      "name": "train",
+      "at": 11.0,
+      "ui": {
+        "imgui": "##mt_training_station/  Train##ts_train0"
+      }
+    },
+    {
+      "name": "select N-1",
+      "at": 14.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_steps/##ts_step_N-1"
+      }
+    },
+    {
+      "name": "open briefing",
+      "at": 17.0,
+      "ui": {
+        "imgui": "##mt_training_station/  Open briefing##ts_brief"
+      }
+    },
+    {
+      "name": "start",
+      "at": 21.0,
+      "ui": {
+        "imgui": "##mt_training_station/  Start##ts_start"
+      }
+    },
+    {
+      "name": "give up",
+      "at": 47.0,
+      "training": {
+        "giveUp": true
+      }
+    },
+    {
+      "name": "close",
+      "at": 57.0,
+      "training": {
+        "closeDebrief": true
+      }
+    },
+    {
+      "name": "log out",
+      "at": 62.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_logout"
+      }
+    },
+    {
+      "name": "close the station",
+      "at": 67.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_close_station"
+      }
+    },
+    {
+      "name": "reopen Self-training",
+      "at": 72.0,
+      "ui": {
+        "imgui": "Start###fdp_start_surface/Self-training…/##action"
+      }
+    },
+    {
+      "name": "close the station again",
+      "at": 77.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_close_station"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the click makes seat 1's flow at the log-in",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "idle",
+      "after": "click Self-training",
+      "before": "log in"
+    },
+    {
+      "name": "the typed log-in reaches choosing",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "choosing",
+      "after": "log in",
+      "before": "open briefing"
+    },
+    {
+      "name": "Start runs the step",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "running",
+      "after": "start",
+      "before": "give up"
+    },
+    {
+      "name": "after the debrief the flow is choosing",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "choosing",
+      "after": "close",
+      "before": "log out"
+    },
+    {
+      "name": "log-out returns to the log-in page (the flow is idle)",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "idle",
+      "after": "log out",
+      "before": "close the station"
+    },
+    {
+      "name": "Close the station removes seat 1 (no flow)",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": null,
+      "after": "close the station",
+      "before": "reopen Self-training"
+    },
+    {
+      "name": "the Start surface is back: its Self-training… click binds seat 1 again",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "idle",
+      "after": "reopen Self-training",
+      "before": "close the station again"
+    },
+    {
+      "name": "closing before any log-in goes back too (no flow)",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": null,
+      "after": "close the station again",
+      "atEnd": true
+    }
+  ]
+}

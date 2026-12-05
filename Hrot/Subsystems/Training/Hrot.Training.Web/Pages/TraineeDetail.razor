@@ -1,0 +1,120 @@
+@page "/trainees/{Key}"
+@inherits InstructorPage
+
+@if (Error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="page-error">@Error</MudAlert>
+}
+@if (_page is { } p)
+{
+    <div class="page-head">
+        <MudText Typo="Typo.h6" Class="page-title">@p.Trainee.DisplayName · @p.Trainee.MilitaryId · @p.Trainee.Unit</MudText>
+        <MudSpacer />
+        <MudButton Variant="Variant.Outlined" Class="reset-pin" OnClick="ResetPin">Reset PIN</MudButton>
+    </div>
+
+    @foreach (var a in p.Progress.Areas)
+    {
+        var label = p.Labels is not null && p.Labels.TryGetValue(a.Area, out var l) ? l : null;
+        p.RehearsalGate.TryGetValue(a.Area, out var gate);
+        <div class="area-row" data-area="@a.Area">
+            <MudPaper Class="pa-4 area-card" Elevation="1">
+                <MudText Typo="Typo.subtitle1" Class="font-weight-bold">@(label?.Name ?? a.Area)</MudText>
+                <div class="mt-2"><MudChip T="string" Size="Size.Small" Color="Color.Success" Class="chip-level ma-0">@(a.Level <= 0 ? "no level yet" : "Level " + Fmt.Number(a.Level) + " · " + Fmt.Level(a.Level, label?.Levels))</MudChip></div>
+                <div class="mt-3"><MudText Typo="Typo.caption" Class="area-prof">proficiency @Fmt.Prof(a.Proficiency) · @Fmt.Readiness(a.Readiness)</MudText></div>
+                <div><MudButton Size="Size.Small" Class="release-level" OnClick="@(() => Release(a, label))">Release a level</MudButton></div>
+            </MudPaper>
+            <MudPaper Class="pa-4 rehearsal-card" Elevation="1">
+                <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Rehearsal</MudText>
+                @if (gate is null) { <MudText Typo="Typo.caption" Class="rehearsal-open">open</MudText> }
+                else { <MudText Typo="Typo.caption" Color="Color.Error" Class="rehearsal-gate">@gate</MudText> }
+            </MudPaper>
+        </div>
+        @if (_history.TryGetValue(a.Area, out var h))
+        {
+            <MudPaper Class="pa-4 mt-4 weekly-card" Elevation="1" data-area="@a.Area">
+                <div class="d-flex"><MudText Typo="Typo.subtitle1" Class="font-weight-bold">Proficiency (weekly)</MudText><MudSpacer /><MudText Typo="Typo.caption" Class="ready-line">ready @Fmt.Prof(label?.Ready ?? 0.8)</MudText></div>
+                @{ var chart = Chart(h, label?.Ready ?? 0.8); }
+                <MudChart ChartType="ChartType.Line" ChartSeries="chart.Series" XAxisLabels="chart.Labels" ChartOptions="_chartOptions" Width="100%" Height="200px" Class="weekly-chart" />
+            </MudPaper>
+        }
+    }
+
+    <MudPaper Class="pa-4 mt-4 attempts-card" Elevation="1">
+        <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Attempts</MudText>
+        <MudDataGrid T="AttemptRecord" Items="Attempts(p)" Dense="true" Class="attempts-grid">
+            <Columns>
+                <TemplateColumn Title="Date (UTC)" SortBy="r => r.EndedUtc"><CellTemplate>@Fmt.When(context.Item.EndedUtc)</CellTemplate></TemplateColumn>
+                <PropertyColumn Property="r => r.Plan.Step" Title="Scenario" />
+                <TemplateColumn Title="Kind"><CellTemplate>@Kind(context.Item.Kind)</CellTemplate></TemplateColumn>
+                <TemplateColumn Title="Result">
+                    <CellTemplate><MudChip T="string" Size="Size.Small" Color="@ResultColour(context.Item.Outcome)" Class="chip-result">@ResultText(context.Item.Outcome)</MudChip></CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="Score"><CellTemplate>@(context.Item.RootScore is { } sc ? Fmt.Number((int)Math.Round(sc * 100)) : "—")</CellTemplate></TemplateColumn>
+            </Columns>
+            <PagerContent><MudDataGridPager T="AttemptRecord" /></PagerContent>
+        </MudDataGrid>
+    </MudPaper>
+}
+
+@code {
+    [Parameter] public string Key { get; set; } = "";
+    [Inject] private IDialogService Dialogs { get; set; } = default!;
+
+    // the chart draws percent (the axis ticks are whole numbers): 0–100 for proficiency 0–1
+    private static readonly ChartOptions _chartOptions = new() { YAxisTicks = 20, MaxNumYAxisTicks = 6, LineStrokeWidth = 2, ChartPalette = new[] { "#594AE2", "#4CAF50", "#8DB43E", "#F28A2E" }, ShowLegend = false };
+
+    private TraineePage? _page;
+    private readonly Dictionary<string, ProgressHistory> _history = new();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Session is not { } s) return;
+        _page = Take(await Service.GetTraineeAsync(s, Key));
+        _history.Clear();
+        if (_page is null) return;
+        foreach (var a in _page.Progress.Areas)
+            if (Take(await Service.GetTraineeHistoryAsync(s, Key, a.Area, Now.AddDays(-7 * 12), Now, HistoryGrain.Week)) is { } h) _history[a.Area] = h;
+    }
+
+    private static AttemptRecord[] Attempts(TraineePage p) => p.Attempts.OrderByDescending(a => a.EndedUtc).ToArray();
+    private static string Kind(string k) => k.Length == 0 ? k : char.ToUpperInvariant(k[0]) + k[1..];
+    private static string ResultText(Outcome o) => o switch { Outcome.Go => "GO", Outcome.NoGo => "NO-GO", _ => o.ToString().ToUpperInvariant() };
+    private static Color ResultColour(Outcome o) => o switch { Outcome.Go => Color.Success, Outcome.NoGo => Color.Error, _ => Color.Default };
+
+    /// <summary>The weekly lines: one per skill on a shared week axis (a week without a point carries the previous value), plus the ready line.</summary>
+    private static (List<ChartSeries> Series, string[] Labels) Chart(ProgressHistory h, double ready)
+    {
+        var days = h.Skills.Values.SelectMany(v => v).Select(p => p.Utc.Date).Distinct().OrderBy(d => d).ToArray();
+        var series = new List<ChartSeries>();
+        foreach (var (skill, pts) in h.Skills.OrderBy(k => k.Key, StringComparer.Ordinal))
+        {
+            var data = new double[days.Length]; double last = pts.Length > 0 ? pts[0].Value : 0; int i = 0;
+            for (int d = 0; d < days.Length; d++)
+            {
+                while (i < pts.Length && pts[i].Utc.Date <= days[d]) last = pts[i++].Value;
+                data[d] = Math.Round(last * 100, 1);
+            }
+            series.Add(new ChartSeries { Name = skill, Data = data });
+        }
+        series.Add(new ChartSeries { Name = "ready", Data = Enumerable.Repeat(Math.Round(ready * 100, 1), days.Length).ToArray() });
+        return (series, days.Select(d => d.ToString("d MMM", CultureInfo.InvariantCulture)).ToArray());
+    }
+
+    private async Task ResetPin()
+    {
+        var p = new DialogParameters<ResetPinDialog> { { x => x.Key, Key }, { x => x.Name, _page?.Trainee.DisplayName ?? Key } };
+        await Dialogs.ShowAsync<ResetPinDialog>("Reset PIN", p);
+    }
+
+    private async Task Release(AreaProgress a, AreaLabel? label)
+    {
+        var p = new DialogParameters<ReleaseDialog>
+        {
+            { x => x.Key, Key }, { x => x.Name, _page?.Trainee.DisplayName ?? Key }, { x => x.Area, a.Area },
+            { x => x.AreaName, label?.Name ?? a.Area }, { x => x.Held, a.Level }, { x => x.Levels, label?.Levels ?? new Dictionary<int, string>() },
+        };
+        var r = await (await Dialogs.ShowAsync<ReleaseDialog>("Release a level", p)).Result;
+        if (r is { Canceled: false }) await OnParametersSetAsync();
+    }
+}

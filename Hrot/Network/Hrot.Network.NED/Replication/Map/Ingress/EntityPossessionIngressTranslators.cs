@@ -60,7 +60,8 @@ namespace Hrot.Map.Common.Replication.Ingress
                 && AuthorityExtensions.IsRecordedOwner(repo, unit, OwnershipExtensions.PackKey(OrdinalValue, 0))) return;
             cmd.AddComponent(unit, new ManualDrive
             {
-                Forward = d.Forward, Lateral = d.Lateral, Steer = d.Steer, Yaw = d.Yaw, Gait = d.Gait, Seq = d.Seq, Vertical = d.Vertical,
+                Forward = d.Forward, Lateral = d.Lateral, Steer = d.Steer, Yaw = d.Yaw, Gait = d.Gait, Seq = d.Seq, Vertical = d.Vertical, Brake = d.Brake, Gear = d.Gear,   // ⭐ CE-4747 — + brake and gear
+                Flags = d.Flags,   // ⭐ CE-2508 — + ATTI
             });
         }
 
@@ -119,7 +120,7 @@ namespace Hrot.Map.Common.Replication.Ingress
                     cmd.RemoveComponent<PossessedBy>(unit);
                 return;
             }
-            cmd.AddComponent(unit, new PossessedBy { StationNodeId = (Fdp.Core.NodeId)(d.StationNodeId), Mode = (PossessionMode)d.Mode, Epoch = d.Epoch });
+            cmd.AddComponent(unit, new PossessedBy { StationNodeId = (Fdp.Core.StationId)(d.StationNodeId), Mode = (PossessionMode)d.Mode, Epoch = d.Epoch });
         }
 
         public void ScanAndPublish(ISimulationView view) { }

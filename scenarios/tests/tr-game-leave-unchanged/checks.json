@@ -1,0 +1,91 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Training_Feature_Scenarios.md 4.2 tr-game-leave-unchanged (CE-4733 TST-6 control): a game player's leave releases his man. Live; no golden.",
+  "runFor": 12,
+  "live": true,
+  "later": [
+    "Trainee 1"
+  ],
+  "do": [
+    {
+      "name": "open",
+      "at": 0,
+      "training": {
+        "deploy": {
+          "station": 1
+        }
+      }
+    },
+    {
+      "name": "join",
+      "at": 2,
+      "training": {
+        "deploy": {
+          "station": 1,
+          "role": "Trainee",
+          "point": "@Start"
+        }
+      }
+    },
+    {
+      "name": "leave",
+      "at": 7,
+      "training": {
+        "deploy": {
+          "station": 1,
+          "leave": true
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the seat plays the man",
+      "on": "training",
+      "path": "deploy(1).state",
+      "op": "==",
+      "value": "playing",
+      "after": "join",
+      "before": "leave"
+    },
+    {
+      "name": "the man is possessed by the player's station",
+      "on": "field",
+      "who": "Trainee 1",
+      "path": "PossessedBy.StationNodeId",
+      "op": "!=",
+      "value": 0,
+      "after": "join",
+      "before": "leave"
+    },
+    {
+      "name": "after the leave the seat is back to choosing",
+      "on": "training",
+      "path": "deploy(1).state",
+      "op": "==",
+      "value": "choosing",
+      "after": "leave",
+      "atEnd": true
+    },
+    {
+      "name": "his man still stands (alive)",
+      "on": "field",
+      "who": "Trainee 1",
+      "path": "Health.Current",
+      "op": ">",
+      "value": 0,
+      "after": "leave",
+      "atEnd": true
+    },
+    {
+      "name": "no station holds him after the leave",
+      "never": {
+        "on": "field",
+        "who": "Trainee 1",
+        "path": "PossessedBy.StationNodeId",
+        "op": "!=",
+        "value": 0
+      },
+      "after": "leave+1"
+    }
+  ]
+}

@@ -20,6 +20,8 @@ known-rot: ⛔ §9.1's `.dds` in-flight capture is WITHDRAWN (R-3041). ⛔ §9.3
 known-conflict: docs/designs/cgf-1/mgmt-DESIGN.md is a 3216-line NEAR-COPY of this 3226-line file (two
   producers for one slot, R-132). A reader can quote the stale half without knowing. Prefer THIS file.
 related-designs:
+  - ../training/DESIGN_Marksmanship_Training.md — §13: a marksmanship COURSE run on a shooting lane IS an episode (content = a relocatable course macro at the lane's anchor; the course's own objectives scored in the episode's scope); asks StartEpisode to take a macro + anchor, and the expander to inherit the episode tag
+  - ../training/DESIGN_Trainee_Training_And_Assessment.md — §20.6 T-39 (b): the shared-world shooting lanes would run each lane's targets as an EPISODE
   - ../../DESIGN_Recording_Storage.md — ⭐ OWNS WHAT HAPPENS TO A RECORDING (since 2026-11-08): when it is archived, complete vs incomplete on the NAS, import, the local cache, discard, the storage job queue every station sees. ⚠ §13.3's layout below (/archives/, .fdprec + .meta.json, drill_manifest.json) is NOT the as-built — read that design's §1. This document keeps the transport (§12.4, §12.6, §13.1)
   - docs/DESIGN_Scenario_Rules.md — §8: objective / evaluation entities; a Story is one more evaluation scope
   - ../../DESIGN_Replay_Time_Axis_And_Review.md — the replay's SIM axis (paused stretches of §8.12's recording collapsed) and the review states Live → Review → Live ⭐ its §12 owns the wire at every replay swap: a DDS dispose per id absent from the new world — §8.10's local ghost purge reaches no external consumer (R-3062)
@@ -998,6 +1000,8 @@ Master receives jump/seek request
 > guaranteeing instant deterministic snap without any slew interpolation artefacts.
 
 #### 5.6.5 Deterministic Mode Switching — `DistributedTimeCoordinator` and Future Barrier
+
+> 🔒 **User, `2026-12-05` (R-4312, CE-3547):** *"I would like to use the future barrier in multi node cluster mode only."* ⭐ The single-node editor's controller stops at once; the CLUSTER's stops every node at the barrier — ⚠ step 1 below (the master pauses first) is what CE-3547 found the code doing; behaviors corrects it to the as-built (V-1).
 
 Switching between continuous real-time and deterministic lockstep is **completely
 independent of the DSM**.  It is available at any point while the simulation is in a

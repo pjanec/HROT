@@ -1,0 +1,67 @@
+{
+  "$doc": "tr-device-params-range: live (the station flow needs Live); no golden.",
+  "runFor": 12,
+  "live": true,
+  "do": [
+    {
+      "name": "bound",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            {
+              "id": "B-V01",
+              "params": {
+                "zoom": 99
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "refused InvalidParams",
+      "on": "training",
+      "path": "flow(1).refusal.reason",
+      "op": "contains",
+      "value": "InvalidParams",
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "the reason names the allowed magnifications",
+      "on": "training",
+      "path": "flow(1).refusal.reason",
+      "op": "contains",
+      "value": "is not one of the binoculars' magnifications: 5, 7, 10",
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "no man is spawned for him",
+      "never": {
+        "on": "field",
+        "who": "trainee:ci",
+        "path": "TraineeOf.TraineeKey",
+        "op": "==",
+        "value": "dev-trainee-1"
+      }
+    }
+  ]
+}

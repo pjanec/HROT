@@ -264,6 +264,10 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             public ObjectiveCommonBlock Common; public ObjectiveRun Run;
             public FixedString64 Input; public SampleAggregate Aggregate; public float Threshold, Target; public byte LowerIsBetter;
             public double Sum, Above; public float Max; public int Readings; public byte Missing; public float ShownValue; public int ShownN;
+            /// <summary>⭐ CE-2512 — the lowest reading (<see cref="SampleAggregate.Min"/>).</summary>
+            public float Min;
+            /// <summary>⭐ CE-2512 — the input read NaN: it does not apply in this run (e.g. battery margin after an injected fast drain) — the measure is Skipped, sticky.</summary>
+            public byte NotApplicable;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -282,17 +286,26 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         {
             var f = ObjectiveHost.Enter(world, self, Kind, ObjectiveRole.Measure, in b.Common, ref b.Run);
             if (!f.Ready) return NodeStatus.Running;   // ⭐ CE-4568 — its components land at the merge; it begins next tick
-            if (f.Reset) { b.Sum = 0; b.Above = 0; b.Max = 0; b.Readings = 0; b.Missing = 0; b.ShownValue = float.NaN; }
+            if (f.Reset) { b.Sum = 0; b.Above = 0; b.Max = 0; b.Min = 0; b.Readings = 0; b.Missing = 0; b.NotApplicable = 0; b.ShownValue = float.NaN; }
             ref var s = ref world.GetComponentRW<ObjectiveStatus>(self);
-            if (f.Evaluate)
+            if (f.Evaluate && b.NotApplicable == 0)
             {
                 s.Target = b.Target;
                 var subject = b.Common.Subject.Resolve(world);
                 b.Missing = 0;
                 if (subject.IsNull || !world.IsAlive(subject) || !UtilityInputReaderStore.TryRead(world, b.Input.ToString(), subject, Entity.Null, out float reading))
                     b.Missing = 1;
+                else if (float.IsNaN(reading))
+                {
+                    // ⭐ CE-2512 (drone DR-8) — the input does not apply in this run: Skipped (excluded from every aggregate), never Failed; sticky until a reset
+                    b.NotApplicable = 1;
+                    s.Value = 0f;
+                    ObjectiveHost.Settle(ref s, Kind, ObjectiveState.Skipped, $"n/a — {b.Input} does not apply in this run", f.Now);
+                    return NodeStatus.Running;
+                }
                 else
                 {
+                    b.Min = b.Readings == 0 ? reading : Math.Min(b.Min, reading);
                     b.Max = b.Readings == 0 ? reading : Math.Max(b.Max, reading);
                     b.Sum += reading; b.Readings++;
                     if (reading > b.Threshold) b.Above += f.Dt;
@@ -300,6 +313,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 s.Value = b.Readings == 0 ? 0f : b.Aggregate switch
                 {
                     SampleAggregate.Max => b.Max,
+                    SampleAggregate.Min => b.Min,
                     SampleAggregate.TimeAbove => (float)b.Above,
                     _ => (float)(b.Sum / b.Readings),
                 };
@@ -307,6 +321,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                     ObjectiveHost.Settle(ref s, Kind, ObjectiveState.Active,
                         b.Missing != 0 ? $"no reading of '{b.Input}' (no subject, or the input is not registered)" : $"{b.Aggregate} of {b.Input} = {s.Value:0.##} over {b.Readings} reading(s)", f.Now);
             }
+            if (b.NotApplicable != 0) return NodeStatus.Running;   // Skipped: its score is not counted
             ObjectiveRules.WriteScore(ref s, lowerIsBetter: b.LowerIsBetter != 0);
             if (b.Readings == 0) s.Score = 0f;
             return NodeStatus.Running;

@@ -131,6 +131,45 @@ public static class AttributeCompilerFactory
                 (ref Fdp.Toolkit.ScenarioRules.RuleControl c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.Origin = (byte)r.GetInt32(),
                 kind: KindOf("Rule.Origin"));
 
+        // ── ⭐ CE-2503 — a MALFUNCTION request (DESIGN_Malfunctions.md §3, §8a): the staged fields, then Malfunction.Seq COMMITS them into the owner's ring ───────
+        builder
+            .RegisterValuePath<Fdp.Toolkit.Malfunctions.MalfunctionControl>(
+                "Malfunction.Op",
+                (ref Fdp.Toolkit.Malfunctions.MalfunctionControl c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.StageOp = (Fdp.Toolkit.Malfunctions.MalfunctionOp)r.GetInt32(),
+                kind: KindOf("Malfunction.Op"))
+            .RegisterValuePath<Fdp.Toolkit.Malfunctions.MalfunctionControl>(
+                "Malfunction.Kind",
+                (ref Fdp.Toolkit.Malfunctions.MalfunctionControl c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.StageKind = r.GetInt32(),
+                kind: KindOf("Malfunction.Kind"))
+            .RegisterValuePath<Fdp.Toolkit.Malfunctions.MalfunctionControl>(
+                "Malfunction.RowId",
+                (ref Fdp.Toolkit.Malfunctions.MalfunctionControl c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.StageRowId = (ushort)r.GetInt32(),
+                kind: KindOf("Malfunction.RowId"))
+            .RegisterValuePath<Fdp.Toolkit.Malfunctions.MalfunctionControl>(
+                "Malfunction.Severity",
+                (ref Fdp.Toolkit.Malfunctions.MalfunctionControl c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.StageSeverity = (float)r.GetDouble(),
+                kind: KindOf("Malfunction.Severity"))
+            .RegisterValuePath<Fdp.Toolkit.Malfunctions.MalfunctionControl>(
+                "Malfunction.Duration",
+                (ref Fdp.Toolkit.Malfunctions.MalfunctionControl c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.StageDuration = (float)r.GetDouble(),
+                kind: KindOf("Malfunction.Duration"))
+            .RegisterValuePath<Fdp.Toolkit.Malfunctions.MalfunctionControl>(
+                "Malfunction.Expected",
+                (ref Fdp.Toolkit.Malfunctions.MalfunctionControl c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.StageExpected = (Fdp.Toolkit.Malfunctions.MalfunctionExit)r.GetInt32(),
+                kind: KindOf("Malfunction.Expected"))
+            .RegisterValuePath<Fdp.Toolkit.Malfunctions.MalfunctionControl>(
+                "Malfunction.Within",
+                (ref Fdp.Toolkit.Malfunctions.MalfunctionControl c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.StageWithin = (float)r.GetDouble(),
+                kind: KindOf("Malfunction.Within"))
+            .RegisterValuePath<Fdp.Toolkit.Malfunctions.MalfunctionControl>(
+                "Malfunction.Source",
+                (ref Fdp.Toolkit.Malfunctions.MalfunctionControl c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.StageSource = (Fdp.Toolkit.Malfunctions.MalfunctionSource)r.GetInt32(),
+                kind: KindOf("Malfunction.Source"))
+            .RegisterValuePath<Fdp.Toolkit.Malfunctions.MalfunctionControl>(
+                "Malfunction.Seq",
+                (ref Fdp.Toolkit.Malfunctions.MalfunctionControl c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => Fdp.Toolkit.Malfunctions.MalfunctionCommands.Commit(ref c),
+                kind: KindOf("Malfunction.Seq"));
+
         // ── RuleEdit — ⭐ rules ② (§00.11a, R1): a live edit of a rule's params; an immutable managed record, each path REPLACES it whole ───────
         builder
             .RegisterReplacePath<Fdp.Toolkit.ScenarioRules.RuleEdit>(
@@ -214,6 +253,16 @@ public static class AttributeCompilerFactory
                 "Weapon.AimTarget",
                 (ref Fdp.Toolkit.Combat.Components.WeaponPosture c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => { r.Skip(); },
                 kind: KindOf("Weapon.AimTarget"))
+            // ⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-175) — a device's pairings name LIVE entities (a network id, resolved where the device lives): as
+            //   Weapon.AimTarget, the creation request consumes and ignores them; the binary handler applies them (FormAttributeInstaller)
+            .RegisterValuePath<Fdp.Toolkit.Behavior.Devices.DeviceLinks>(
+                "Device.Link.*",
+                (ref Fdp.Toolkit.Behavior.Devices.DeviceLinks c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => { r.Skip(); },
+                kind: KindOf("Device.Link.*"))
+            .RegisterValuePath<Fdp.Toolkit.Behavior.Devices.ControlledEntities>(
+                "Device.Controls.*",
+                (ref Fdp.Toolkit.Behavior.Devices.ControlledEntities c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => { r.Skip(); },
+                kind: KindOf("Device.Controls.*"))
             // ⭐ Initial state S5 — the damage per part on a creation request (the live write, with its body / capability judgement, is the binary handler's)
             .RegisterValuePath<Fdp.Toolkit.Physics.BodyParts.PartDamage>(
                 "Damage.Part.*",
@@ -330,6 +379,7 @@ public static class AttributeCompilerFactory
             .AddInstaller(new ScenarioClockAttributeInstaller())    // ⭐ CE-3216 S1-0 — the scenario start time (no geo transform needed)
             .AddInstaller(new CivilianFrightAttributeInstaller())   // ⭐ CE-4024 — a civilian's fright (AQ93 §15 K5)
             .AddInstaller(new RuleControlAttributeInstaller())      // ⭐ rules V-4 — a rule entity's runtime control
+            .AddInstaller(new MalfunctionControlAttributeInstaller())   // ⭐ CE-2503 — a malfunction request (the RuleControl twin)
             .AddInstaller(new RuleEditAttributeInstaller())         // ⭐ rules ② — a live edit of a rule's params (managed, replaced whole)
             .AddInstaller(new FormAttributeInstaller());            // ⭐ B-4 / Details forms D2 — strength, playable, spawn area, ammunition, stance, weather
 

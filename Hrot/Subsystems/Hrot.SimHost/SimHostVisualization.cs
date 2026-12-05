@@ -160,6 +160,9 @@ namespace Hrot.SimHost
         /// <summary>⭐ CE-4148 — the node's feature gate (the host sets it before <see cref="Initialize"/>): the station's hud.* features.</summary>
         public Func<Fdp.ModuleHost.IFeatureGate?>? FeatureGate { get; init; }
 
+        /// <summary>⭐ CE-4771 — the node's own station (<c>HrotNodeContext.OwnStation</c>), for the map's interactive station (a body-less cabin seat).</summary>
+        public Func<Fdp.Core.StationId?>? OwnStation { get; init; }
+
         public void Initialize(
             EntityRepository        repo,
             ModuleHostKernel        kernel,
@@ -354,7 +357,7 @@ namespace Hrot.SimHost
             //   stored nowhere. See DebugGizmoLayer._world.
             // ⭐ CE-1033 — the shared attach (gizmo layer + draw buffer + the 3-D mode), the same on every host.
             var mapLayers = Hrot.ScenarioEditor.Map.MapInteractionPack.AttachMapLayers(
-                _map, _gizmoBuffer, interactionBus ?? repo.Bus, () => _repo, featureGate: FeatureGate);
+                _map, _gizmoBuffer, interactionBus ?? repo.Bus, () => _repo, featureGate: FeatureGate, ownStation: OwnStation);   // ⭐ CE-4771
             _gizmoLayer = mapLayers.GizmoLayer;
             Map3D = mapLayers.Map3D;   // ⭐ CE-3354 ③
             _interactionBus = interactionBus;

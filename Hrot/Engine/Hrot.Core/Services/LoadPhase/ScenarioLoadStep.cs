@@ -181,7 +181,8 @@ public sealed class ScenarioLoadStep : ILoadPartProvider
         //   privately, and its params may carry "^param" bindings that only the extract resolves): covered by the sweep test and, at runtime, ingress.
         if (_behaviors != null)
         {
-            var behaviourProblems = Fdp.Toolkit.Behavior.ScenarioBehaviorSlots.Problems(_behaviors, System.Text.Json.Nodes.JsonNode.Parse(json));
+            // ⭐ CE-2511 (DESIGN_Scenario_Macros §17.2; behaviors, cross-lane) — a {"$between": [a, b]} range is judged as the number it will be (its lower bound): the variant step that resolves it runs below
+            var behaviourProblems = Fdp.Toolkit.Behavior.ScenarioBehaviorSlots.Problems(_behaviors, Fdp.Toolkit.Scenario.ScenarioVariants.WithLowerBounds(System.Text.Json.Nodes.JsonNode.Parse(json)));
             if (behaviourProblems.Count > 0)
                 throw new InvalidOperationException(
                     $"[LoadPhase/Scenario] '{context.ScenarioId}' has {behaviourProblems.Count} behaviour problem(s) — the load is refused:\n - "

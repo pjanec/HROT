@@ -94,22 +94,16 @@ internal static class ClusterOpRequestAdapter
                 $"[ClusterOpRequestAdapter] ManageEpisode payload is not valid JSON: {ex.Message}", ex);
         }
 
-        Guid episodeId = dto.EpisodeId ?? Guid.Empty;
-        if (episodeId == Guid.Empty)
+        var spec = dto.ToSpec();
+        if (spec.EpisodeId == Guid.Empty)
             throw new InvalidOperationException(
                 "[ClusterOpRequestAdapter] ManageEpisode payload missing or invalid 'EpisodeId'.");
 
-        if (dto.IsStart && string.IsNullOrWhiteSpace(dto.ScenarioId))
-            throw new InvalidOperationException(
-                "[ClusterOpRequestAdapter] ManageEpisode Start missing 'ScenarioId'.");
+        // ⭐ CE-4764 (§40 EP-14) — the ONE validation: a start is a scenario OR a course at a place
+        if (spec.Validate() is { } why)
+            throw new InvalidOperationException($"[ClusterOpRequestAdapter] ManageEpisode {(spec.IsStart ? "Start" : "Stop")}: {why}.");
 
-        return new ManageEpisodeIntent
-        {
-            TransactionId = req.RequestId,
-            IsStart       = dto.IsStart,
-            EpisodeId     = (Fdp.Core.EpisodeId)(episodeId),
-            ScenarioId    = dto.ScenarioId,
-        };
+        return new ManageEpisodeIntent { TransactionId = req.RequestId, Spec = spec };
     }
 
     /// <summary>

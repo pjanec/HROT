@@ -1,0 +1,119 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Training_Feature_Scenarios.md 4.3 tr-device-replica-input (CE-4737 TST-16): a replica's press reaches the device through the binding. Live; no golden.",
+  "runFor": 14,
+  "live": true,
+  "do": [
+    {
+      "name": "bound",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            "RF-V01"
+          ]
+        }
+      }
+    },
+    {
+      "name": "viewed",
+      "at": 3,
+      "view": {
+        "station": 1,
+        "source": "trainee:ci/device:1"
+      }
+    },
+    {
+      "name": "aimed",
+      "at": 3.5,
+      "control": {
+        "station": 1,
+        "aim": "Marker 450"
+      }
+    },
+    {
+      "name": "ranged",
+      "at": 5,
+      "replica": {
+        "id": "RF-V01",
+        "press": "RANGE"
+      }
+    },
+    {
+      "name": "virtual press",
+      "at": 5,
+      "control": {
+        "station": 1,
+        "press": "RANGE"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the check-in is accepted",
+      "on": "training",
+      "path": "refusal(ci).code",
+      "op": "==",
+      "value": null,
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "the rangefinder measured the marker",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "memory": "RangefinderState",
+      "field": "LastRange",
+      "op": ">=",
+      "value": 447.0,
+      "after": "ranged",
+      "also": [
+        {
+          "path": "LastRange",
+          "op": "<=",
+          "value": 450.5
+        }
+      ]
+    },
+    {
+      "name": "the device is bound to RF-V01",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "DeviceInputBinding.ReplicaId",
+      "op": "==",
+      "value": "RF-V01",
+      "after": "ranged"
+    },
+    {
+      "name": "it hears the replica source, not the script's",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "DeviceInputBinding.Source",
+      "op": "==",
+      "value": "Replica",
+      "after": "ranged"
+    },
+    {
+      "name": "the signal is on",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "DeviceInputBinding.Signal",
+      "op": "==",
+      "value": 1,
+      "after": "ranged"
+    }
+  ]
+}

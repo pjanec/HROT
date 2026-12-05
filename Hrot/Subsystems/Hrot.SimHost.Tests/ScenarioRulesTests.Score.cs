@@ -231,11 +231,11 @@ namespace Hrot.SimHost.Tests
             w.Run(3);
             Assert.Equal(3, w.Created.Count);                                            // + only `a`
 
-            // aggregate points: the instances' Values sum; the verdict is never Failed
+            // aggregate points: the instances' Values sum; the verdict is never Failed. ⭐ CE-4744 L-3: the deadline is set just AHEAD of the objective's first tick (a deadline already past at its start reads NotObserved, not Failed)
             var m1 = w.Objective("Count", $"{{{Cm("a", w.Net(squad), $",\"parent\":{w.Net(evalSide)}")},\"what\":\"shots\"}}");
             var squad2 = w.Squad(ForceId.Friend, respawned);
             var m2 = w.Objective("Count", $"{{{Cm("b", w.Net(squad2), $",\"parent\":{w.Net(evalSide)}")},\"what\":\"shots\"}}");
-            var failing = w.Objective("ReachArea", $"{{{Cm("r", w.Net(squad2), $",\"parent\":{w.Net(evalSide)},\"deadlineSeconds\":1")},\"area\":{{\"circle\":{{\"center\":[500,500,0],\"radius\":1}}}}}}");
+            var failing = w.Objective("ReachArea", $"{{{Cm("r", w.Net(squad2), $",\"parent\":{w.Net(evalSide)},\"deadlineSeconds\":{(Hrot.AI.Behaviors.Brains.Objectives.ObjectiveHost.Now(w.Repo) + 1.25).ToString(System.Globalization.CultureInfo.InvariantCulture)}")},\"area\":{{\"circle\":{{\"center\":[500,500,0],\"radius\":1}}}}}}");
             w.Run(1);
             Shoot(w, a, 3); Shoot(w, respawned, 2); w.Tick(); w.Tick();
             Assert.Equal(ObjectiveState.Failed, w.S(failing).State);
@@ -482,6 +482,28 @@ namespace Hrot.SimHost.Tests
             var a2 = w2.Objective("Best", $"{{{Cm("Untouchable", 0, $",\"parent\":{w2.Net(root2)},\"scored\":false")},\"among\":{w2.Net(root2)},\"measure\":\"Deaths\",\"min\":0,\"lowerIsBetter\":true,\"also\":{{\"measure\":\"Kills\",\"min\":5}}}}");
             w2.Run(2); EndTheExercise(w2); w2.Run(6);
             Assert.Equal((ObjectiveState.Failed, "nobody qualified"), (w2.S(a2).State, w2.S(a2).Reason.ToString()));
+        }
+
+        /// <summary>
+        /// CE-3527 — a composite with NOTHING SCORED (a practice course: every child <c>scored: false</c>) that settles Achieved reads score 1 — all that was asked, done —
+        /// so its parent's mean agrees with its verdict. Before, it read "Achieved, score 0.00 of 0.60" and its parent (pass 0.6) Failed on that 0 (<c>mk-grouping-25</c>'s
+        /// Trainee evaluation). 🔴 Red-proof: the nothing-scored branch in <c>WeightedMeanBehavior.Aggregate</c> dropped ⇒ the course scores 0 and the parent Fails ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3527_ACompositeWithNothingScored_ThatPasses_ScoresOne_AndItsParentPasses()
+        {
+            var w = new ObjWorld();
+            var man = w.Man(Inside, ForceId.Friend);
+            var squad = w.Squad(ForceId.Friend, man);
+            var parent = w.Objective("WeightedMean", $"{{{Common(w, squad)},\"passScore\":0.6}}");
+            var course = w.Objective("WeightedMean", $"{{{Common(w, squad, $",\"parent\":{w.Net(parent)}")},\"passScore\":0.6}}");
+            var practice = w.Objective("ReachArea", $"{{{Common(w, squad, $",\"parent\":{w.Net(course)},\"scored\":false")},\"area\":{Circle0}}}");
+            w.Run(6);
+            Assert.Equal(ObjectiveState.Achieved, w.S(practice).State);
+            Assert.Equal(ObjectiveState.Achieved, w.S(course).State);
+            Assert.Equal(1f, w.S(course).Score);
+            Assert.Contains("nothing scored", w.S(course).Reason.ToString());
+            Assert.Equal(ObjectiveState.Achieved, w.S(parent).State);
         }
     }
 }

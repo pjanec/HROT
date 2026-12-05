@@ -151,6 +151,28 @@ public static class AttributeIds
     /// <summary>⭐ <c>RuleControl.Origin</c> — who asked (<c>RuleOrigin</c>: 1 debug API, 2 instructor), for the journal. <c>Int32</c>.</summary>
     public const ushort RuleOrigin = 42;
 
+    // ── ⭐ CE-2503 (docs/designs/malfunctions/DESIGN_Malfunctions.md §3, §8a) — a MALFUNCTION request to a device / brain-hosted entity (the RuleControl twin) ──
+    // ⭐ Brain-local, never replicated: applied on the node that owns the entity; one Write carries all nine, Malfunction.Seq LAST (it commits the others into the owner's ring).
+    //   340–348 measured free on coordinator, backend and ui 2026-12-04 (their highest in 200–499 is 327).
+    /// <summary>⭐ <c>MalfunctionControl.StageOp</c> — a <c>MalfunctionOp</c> (1 Start, 2 End). <c>Int32</c>.</summary>
+    public const ushort MalfunctionOp = 340;
+    /// <summary>⭐ <c>MalfunctionControl.StageKind</c> — the kind's hash (<c>MalfunctionKinds</c>). <c>Int32</c>.</summary>
+    public const ushort MalfunctionKind = 341;
+    /// <summary>⭐ <c>MalfunctionControl.StageRowId</c> — the row an End names (0 = the newest live row of the kind). <c>Int32</c>.</summary>
+    public const ushort MalfunctionRowId = 342;
+    /// <summary>⭐ <c>MalfunctionControl.StageSeverity</c> (≤ 0 = the type's). <c>Float64</c>.</summary>
+    public const ushort MalfunctionSeverity = 343;
+    /// <summary>⭐ <c>MalfunctionControl.StageDuration</c> (s; &lt; 0 = the type's, 0 = until ended). <c>Float64</c>.</summary>
+    public const ushort MalfunctionDuration = 344;
+    /// <summary>⭐ <c>MalfunctionControl.StageExpected</c> — a <c>MalfunctionExit</c> (0 = the type's). <c>Int32</c>.</summary>
+    public const ushort MalfunctionExpected = 345;
+    /// <summary>⭐ <c>MalfunctionControl.StageWithin</c> (s; ≤ 0 = the type's). <c>Float64</c>.</summary>
+    public const ushort MalfunctionWithin = 346;
+    /// <summary>⭐ <c>MalfunctionControl.StageSource</c> — a <c>MalfunctionSource</c>. <c>Int32</c>.</summary>
+    public const ushort MalfunctionSource = 347;
+    /// <summary>⭐ <c>Malfunction.Seq</c> — written LAST: COMMITS the staged request into the owner's ring (the owner numbers it). <c>Int32</c>.</summary>
+    public const ushort MalfunctionSeq = 348;
+
     // ── rules ② (docs/DESIGN_Scenario_Rules.md §00.11a) — a LIVE EDIT of a rule's params that keeps its state: RuleEdit (433), a managed record the handlers REPLACE whole ──
 
     /// <summary>⭐ <c>RuleEdit.Json</c> — the rule's new params (a JSON object, the same shape a load takes). <c>String</c>.</summary>
@@ -286,4 +308,16 @@ public static class AttributeIds
     public const ushort AggregateDepth = 288;
     /// <summary><c>Aggregate.Heading</c> — the direction it faces / moves (degrees, 0..360).</summary>
     public const ushort AggregateHeading = 289;
+
+    // ── ⭐ Simulated devices SD-S5e (docs/designs/devices/DESIGN_Simulated_Devices.md §3.10b D-175 / D-183) — a DEVICE's authored pairings ─────────────
+    //   The ids mirror the components' (235 DeviceLinks, 327 ControlledEntities), as 281–289 mirror AggregateUnit's. The VALUE is the other entity's NETWORK id
+    //   (0 = none); the applying node writes an EntityLink with the entity's GUID (RefSpec.ByExact), so the save names it as the hand-authored scenarios do.
+
+    /// <summary><c>DeviceLinks.Peer0 / Peer1</c> — the device this one SENDS to; the slot (0 / 1) is <c>SubIndex1</c> (<c>{"Device":{"Link":{"0":42}}}</c>).
+    /// A network id that names no DEVICE is refused (nothing applied). <c>Int64</c>.</summary>
+    public const ushort DeviceLink = 235;
+
+    /// <summary><c>ControlledEntities.Entity0…3</c> — what the device commands (a drone, a weapon); the slot (0–3) is <c>SubIndex1</c>. A network id that
+    /// names nothing alive is refused. <c>Int64</c>.</summary>
+    public const ushort DeviceControls = 327;
 }

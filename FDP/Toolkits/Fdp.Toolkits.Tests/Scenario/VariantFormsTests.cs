@@ -115,6 +115,180 @@ namespace Fdp.Toolkits.Tests.Scenario
             Assert.Null(ScenarioSaveGate.CanSave(empty));   // nothing built from variant forms ⇒ saveable
         }
 
+        // ── ⭐ CE-2511 (DESIGN_Scenario_Macros §17.2, drone training DR-2) — Pick groups and $between ─────────────────────────────────────────
+
+        private const string Faults = """
+            { "header": {},
+              "entities": {
+                "dddd0000-0000-4000-8000-000000000001": { "EntityInfo": {"Name": "fault a"}, "Pick": {"group": "faults", "count": 2},
+                    "Behavior": {"Name": "Trigger", "Params": {"when": {"$type": "ScenarioTime", "fromSeconds": {"$between": [30, 90]}},
+                                                          "do": [{"act": "Malfunction", "args": {"duration": {"$between": [10.5, 40.5]}}}]}}},
+                "dddd0000-0000-4000-8000-000000000002": { "EntityInfo": {"Name": "fault b"}, "Pick": {"group": "faults", "count": 2, "weight": 3} },
+                "dddd0000-0000-4000-8000-000000000003": { "EntityInfo": {"Name": "fault c"}, "Pick": {"group": "faults", "count": 2} },
+                "dddd0000-0000-4000-8000-000000000004": { "EntityInfo": {"Name": "fault d"}, "Pick": {"group": "faults", "count": 2} },
+                "dddd0000-0000-4000-8000-000000000005": { "EntityInfo": {"Name": "maybe"}, "Presence": 0.5 } } }
+            """;
+
+        private static JsonObject PreparedFaults(int variant, string file = Faults)
+        {
+            var dom = (JsonObject)JsonNode.Parse(file)!;
+            ScenarioParams.Prepare(dom, ScenarioHeaderJson.Read(dom), variant == 0 ? "" : "{\"$variant\": " + variant + "}", null, "scenario 'f'", variant, default);
+            return dom;
+        }
+
+        private static List<string> Kept(JsonObject dom)
+        {
+            var k = new List<string>();
+            foreach (var (key, _) in (JsonObject)dom["entities"]!) if (key.StartsWith("dddd0000", System.StringComparison.Ordinal) && !key.EndsWith("5", System.StringComparison.Ordinal)) k.Add(key);
+            k.Sort(System.StringComparer.Ordinal);
+            return k;
+        }
+
+        /// <summary>⭐ ① ② — variant 0 keeps EVERY member (as authored, SR-101 — the editor's layout, saveable); a variant keeps exactly <c>count</c>, and different variants
+        /// keep different pairs. 🔴 Red-proof: the pre-pass not dropping ⇒ four kept.</summary>
+        [Fact]
+        public void CE2511_APickGroup_KeepsAllAtVariantZero_AndExactlyCountInAVariant()
+        {
+            Assert.Equal(4, Kept(PreparedFaults(0)).Count);
+            var pairs = new HashSet<string>();
+            for (int v = 1; v <= 60; v++)
+            {
+                var kept = Kept(PreparedFaults(v));
+                Assert.Equal(2, kept.Count);
+                pairs.Add(string.Join(",", kept));
+            }
+            Assert.True(pairs.Count >= 4, $"the draw varies with the variant ({pairs.Count} distinct pairs)");
+        }
+
+        /// <summary>⭐ The draw is keyed per entity, never by position: the same file with its entities in another order keeps the same members.</summary>
+        [Fact]
+        public void CE2511_AReorderedFile_DrawsTheSameMembers()
+        {
+            var dom = (JsonObject)JsonNode.Parse(Faults)!;
+            var ents = (JsonObject)dom["entities"]!;
+            var reversed = new JsonObject();
+            var keys = new List<string>(); foreach (var (k, _) in ents) keys.Add(k);
+            keys.Reverse();
+            foreach (var k in keys) reversed[k] = ents[k]!.DeepClone();
+            dom["entities"] = reversed;
+            string file = dom.ToJsonString();
+            for (int v = 1; v <= 30; v++) Assert.Equal(Kept(PreparedFaults(v)), Kept(PreparedFaults(v, file)));
+        }
+
+        /// <summary>⭐ ④ — adding a Pick group draws nothing from another construct: every other entity's Presence decides the same with and without the group.</summary>
+        [Fact]
+        public void CE2511_ThePick_ConsumesNoOtherConstructsRandomness()
+        {
+            var without = (JsonObject)JsonNode.Parse(Faults)!;
+            var ents = (JsonObject)without["entities"]!;
+            foreach (var k in new[] { "dddd0000-0000-4000-8000-000000000001", "dddd0000-0000-4000-8000-000000000002", "dddd0000-0000-4000-8000-000000000003", "dddd0000-0000-4000-8000-000000000004" }) ents.Remove(k);
+            for (int v = 1; v <= 60; v++)
+                Assert.Equal(((JsonObject)PreparedFaults(v, without.ToJsonString())["entities"]!).ContainsKey("dddd0000-0000-4000-8000-000000000005"),
+                             ((JsonObject)PreparedFaults(v)["entities"]!).ContainsKey("dddd0000-0000-4000-8000-000000000005"));
+        }
+
+        /// <summary>⭐ $between: the lower bound at variant 0; a number within [a, b] in a variant (a whole range gives a whole number); two ranges on one entity draw
+        /// apart; the authored forms land in the holder; a malformed range and two counts in one group are refused.</summary>
+        [Fact]
+        public void CE2511_Between_IsTheLowerBoundAtVariantZero_AndADrawInARangeOtherwise()
+        {
+            var e0 = Entity(PreparedFaults(0), "dddd0000-0000-4000-8000-000000000001");
+            Assert.Equal(30, e0["Behavior"]!["Params"]!["when"]!["fromSeconds"]!.GetValue<int>());
+            Assert.Equal(10.5, e0["Behavior"]!["Params"]!["do"]![0]!["args"]!["duration"]!.GetValue<double>());
+            var vf = VariantForms.FromJson((JsonObject)e0[VariantForms.ComponentName]!);
+            Assert.Contains("\"faults\"", vf.PickJson);
+            Assert.Contains("fromSeconds", vf.BetweenJson);
+            bool differs = false;
+            for (int v = 1; v <= 60; v++)
+            {
+                var dom = PreparedFaults(v);
+                if (!((JsonObject)dom["entities"]!).TryGetPropertyValue("dddd0000-0000-4000-8000-000000000001", out var n)) continue;
+                var p = n!["Behavior"]!["Params"]!;
+                int at = p["when"]!["fromSeconds"]!.GetValue<int>();
+                double dur = p["do"]![0]!["args"]!["duration"]!.GetValue<double>();
+                Assert.InRange(at, 30, 90);
+                Assert.InRange(dur, 10.5, 40.5);
+                if (at != 30) differs = true;
+            }
+            Assert.True(differs, "a variant draws the range");
+            Assert.Throws<ScenarioParams.ArgsRefused>(() => PreparedFaults(3, Faults.Replace("[30, 90]", "[90, 30]")));
+            Assert.Throws<ScenarioParams.ArgsRefused>(() => PreparedFaults(3, Faults.Replace("\"count\": 2, \"weight\": 3", "\"count\": 3, \"weight\": 3")));
+        }
+
+        /// <summary>⭐ ③ (the round-4 blocker) — a file whose ONLY variant content is a Pick group, or a range, is prepared (<c>Uses</c> says so).</summary>
+        [Fact]
+        public void CE2511_AFileWhoseOnlyVariantContentIsAPickOrARange_IsPrepared()
+        {
+            Assert.True(ScenarioVariants.Uses((JsonObject)JsonNode.Parse("""{"entities": {"a": {"Pick": {"group": "g", "count": 1}}}}""")!));
+            Assert.True(ScenarioVariants.Uses((JsonObject)JsonNode.Parse("""{"entities": {"a": {"X": {"y": [{"z": {"$between": [1, 2]}}]}}}}""")!));
+            Assert.False(ScenarioVariants.Uses((JsonObject)JsonNode.Parse("""{"entities": {"a": {"X": {"y": 1}}}}""")!));
+        }
+
+        /// <summary>⭐ ① — a SAVE writes the forms back as authored: the Pick object through its translator; an untouched range at its path; an EDITED value stays plain.</summary>
+        [Fact]
+        public void CE2511_ASave_WritesPickAndUntouchedRangesBack_AndAnEditedValueStaysPlain()
+        {
+            var e0 = Entity(PreparedFaults(0), "dddd0000-0000-4000-8000-000000000001");
+            var vf = VariantForms.FromJson((JsonObject)e0[VariantForms.ComponentName]!);
+            var saved = (JsonObject)e0.DeepClone();
+            saved.Remove(VariantForms.ComponentName);
+            vf.RestoreBetweens(saved);
+            Assert.Equal("[30,90]", saved["Behavior"]!["Params"]!["when"]!["fromSeconds"]![ScenarioVariants.BetweenKey]!.ToJsonString());
+            Assert.Equal("[10.5,40.5]", saved["Behavior"]!["Params"]!["do"]![0]!["args"]!["duration"]![ScenarioVariants.BetweenKey]!.ToJsonString());
+            var edited = (JsonObject)e0.DeepClone();
+            edited["Behavior"]!["Params"]!["when"]!["fromSeconds"] = 45;
+            vf.RestoreBetweens(edited);
+            Assert.Equal(45, edited["Behavior"]!["Params"]!["when"]!["fromSeconds"]!.GetValue<int>());
+            using var repo = new EntityRepository();
+            var e = repo.CreateEntity();
+            new VariantFormsTranslator().Inject(repo, e, Data(e0), null!);
+            var output = new VariantFormsTranslator().Extract(repo, e, null!);
+            Assert.Equal("faults", ((JsonObject)output[ScenarioVariants.PickKey])["group"]!.GetValue<string>());
+        }
+
+        /// <summary>⭐ The load's behaviour check runs on the AUTHORED file, before the variant step: its validation copy reads every range as its lower bound (the authored
+        /// node itself is untouched). Found by the first dt-variant run: the trigger's params refused <c>{"$between": …}</c> where a number belongs.</summary>
+        [Fact]
+        public void CE2511_TheValidationCopy_ReadsEveryRangeAsItsLowerBound_AndLeavesTheFileAlone()
+        {
+            var file = JsonNode.Parse(Faults)!;
+            var copy = ScenarioVariants.WithLowerBounds(file)!;
+            var p = copy["entities"]!["dddd0000-0000-4000-8000-000000000001"]!["Behavior"]!["Params"]!;
+            Assert.Equal(30, p["when"]!["fromSeconds"]!.GetValue<int>());
+            Assert.Equal(10.5, p["do"]![0]!["args"]!["duration"]!.GetValue<double>());
+            Assert.Contains("$between", file.ToJsonString());
+            var plain = JsonNode.Parse("{\"a\": 1}");
+            Assert.Same(plain, ScenarioVariants.WithLowerBounds(plain));   // nothing to lower: no copy
+        }
+
+        /// <summary>⭐ P1 — a Preview's preset applied IN PLACE keeps the same Pick members as the load with that preset, for every variant.</summary>
+        [Fact]
+        public void CE2511_APresetInPlace_KeepsTheSamePickMembersAsTheLoad()
+        {
+            for (int v = 1; v <= 100; v++)
+            {
+                var loaded = Kept(PreparedFaults(v));
+                using var repo = new EntityRepository();
+                repo.RegisterComponent<EntityGuid>();
+                var forms = new VariantFormsTranslator();
+                foreach (var (key, n) in (JsonObject)PreparedFaults(0)["entities"]!)
+                {
+                    var e = repo.CreateEntity();
+                    repo.AddComponent(e, new EntityGuid(System.Guid.Parse(key)));
+                    forms.Inject(repo, e, Data((JsonObject)n!), null!);
+                }
+                Assert.Null(PresetInPlace.Apply(repo, "{\"$variant\": " + v + "}").Refused);
+                var inPlace = new List<string>();
+                foreach (var e in repo.Query().With<EntityGuid>().Build())
+                {
+                    string k = repo.GetComponentRO<EntityGuid>(e).Value.ToString();
+                    if (k.StartsWith("dddd0000", System.StringComparison.Ordinal) && !k.EndsWith("5", System.StringComparison.Ordinal)) inPlace.Add(k);
+                }
+                inPlace.Sort(System.StringComparer.Ordinal);
+                Assert.Equal(loaded, inPlace);
+            }
+        }
+
         // ── ⭐ CE-4326 (Presets §9a, gate P1) — a Preview's preset applied IN PLACE = the load with that preset ──────────────────────────────
 
         /// <summary>The world a load builds from <see cref="Prepared"/>(<paramref name="variant"/>): each surviving entity with its GUID, place, macro and forms.</summary>

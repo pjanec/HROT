@@ -1,0 +1,77 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Simulated devices SD-S4d (DESIGN_Simulated_Devices 3.13g D-173 / D-181), the twin of dv-rws-lock. The same HMMWV (RWS), the same crossing T-72 and the same 2 s AUTO burst - but TRACK is never pressed and the burst starts a second later, after the tank has driven out of the cross. Judge: The unlocked RWS aims along the cross's line only (AimMode LINE): it fires - the belt comes down - and nothing hits the tank that is no longer under the cross; nothing is locked; the HUD never says TRACKING. Together with dv-rws-lock it shows the lock, not the stick or the range, put the rounds on the moving tank. Fail: a hit on the tank, or a lock without TRACK. Check: scripts/scenario-regression.sh dv-rws-unlocked"
+  },
+  "entities": {
+    "d5e1000f-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 121
+      },
+      "EntityInfo": {
+        "Name": "RWS vehicle",
+        "ForceId": "Friend"
+      }
+    },
+    "d5e1000f-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          150,
+          -60,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707107,
+          0.707107
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 103
+      },
+      "EntityInfo": {
+        "Name": "Tank",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Behavior": {
+        "Name": "MoveToLocation",
+        "Params": {
+          "target": [
+            150,
+            400,
+            0
+          ]
+        },
+        "Origin": "Superior"
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    }
+  }
+}

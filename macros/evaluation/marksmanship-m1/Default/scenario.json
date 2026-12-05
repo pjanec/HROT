@@ -1,0 +1,177 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: the evaluation of M-1 Grouping 25 m (CH-3a, CE-4804): over the trainee's rounds 'Group' (Dispersion, mm, the extreme spread of ALL fifteen), 'Bias right' / 'Bias up' (MissBias, signed mm) and 'Rounds' (RoundsFired, target 15). Nothing is scored toward a verdict (the step is practice: the indicators are the result); a trigger ends the exercise 1.5 s after the fifteenth round was fired.",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "subject",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      }
+    ],
+    "Training": {
+      "schemaVersion": 1,
+      "root": "@Course",
+      "indicators": [
+        {
+          "id": "group",
+          "objective": "@Group",
+          "skill": "marksmanship.grouping",
+          "icon": "crosshairs",
+          "unit": "mm",
+          "good": 50,
+          "bad": 150,
+          "hud": true
+        },
+        {
+          "id": "bias-x",
+          "objective": "@BiasX",
+          "skill": "marksmanship.accuracy",
+          "icon": "left-right",
+          "unit": "mm",
+          "good": 0,
+          "bad": 100,
+          "hud": false
+        },
+        {
+          "id": "bias-y",
+          "objective": "@BiasY",
+          "skill": "marksmanship.accuracy",
+          "icon": "up-down",
+          "unit": "mm",
+          "good": 0,
+          "bad": 100,
+          "hud": false
+        },
+        {
+          "id": "rounds",
+          "objective": "@Rounds",
+          "skill": "marksmanship.accuracy",
+          "icon": "bullseye",
+          "unit": "rounds",
+          "good": 15,
+          "bad": 0,
+          "hud": true
+        }
+      ]
+    }
+  },
+  "entities": {
+    "f4c30000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Course",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Course"
+      },
+      "Behavior": {
+        "Name": "WeightedMean",
+        "Params": "{\"common\": {\"title\": \"Course\", \"subject\": \"^subject\", \"parent\": \"^parent\"}}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c30000-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Group",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Group"
+      },
+      "Behavior": {
+        "Name": "Dispersion",
+        "Params": "{\"common\": {\"title\": \"Group\", \"subject\": \"^subject\", \"parent\": \"f4c30000-0000-4000-8000-000000000001\", \"scored\": false}, \"unit\": \"mm\", \"target\": 50}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c30000-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Bias right",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "BiasX"
+      },
+      "Behavior": {
+        "Name": "MissBias",
+        "Params": "{\"common\": {\"title\": \"Bias right\", \"subject\": \"^subject\", \"parent\": \"f4c30000-0000-4000-8000-000000000001\", \"scored\": false}, \"axis\": \"right\", \"target\": 25}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c30000-0000-4000-8000-000000000004": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Bias up",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "BiasY"
+      },
+      "Behavior": {
+        "Name": "MissBias",
+        "Params": "{\"common\": {\"title\": \"Bias up\", \"subject\": \"^subject\", \"parent\": \"f4c30000-0000-4000-8000-000000000001\", \"scored\": false}, \"axis\": \"up\", \"target\": 25}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c30000-0000-4000-8000-000000000005": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Rounds",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Rounds"
+      },
+      "Behavior": {
+        "Name": "RoundsFired",
+        "Params": "{\"common\": {\"title\": \"Rounds\", \"subject\": \"^subject\", \"parent\": \"f4c30000-0000-4000-8000-000000000001\", \"scored\": false}, \"target\": 15}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c30000-0000-4000-8000-000000000006": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "All rounds fired",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": "{\"common\": {\"title\": \"All rounds fired\", \"subject\": \"^subject\"}, \"when\": {\"$type\": \"OnEntity\", \"ref\": \"f4c30000-0000-4000-8000-000000000005\", \"predicate\": {\"$type\": \"PropertyMatch\", \"componentType\": \"ObjectiveStatus\", \"propertyPath\": \"Score\", \"operator\": \"Equals\", \"predicate\": {\"$type\": \"Numeric\", \"minValue\": 0.99, \"maxValue\": 1}}}, \"delay\": 1.5, \"do\": [{\"act\": \"EndExercise\", \"args\": {\"reason\": \"all rounds fired\"}}]}",
+        "Origin": "Superior"
+      }
+    }
+  }
+}

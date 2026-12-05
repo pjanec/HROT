@@ -21,6 +21,8 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             public int Count, Started, Achieved, Final, FailedRequired, FailedAny, Closed;
             /// <summary>Skipped children that are not required (SR-117: excluded from aggregation).</summary>
             public int SkippedIgnored;
+            /// <summary>⭐ CE-4744 (L-1) — children that ENDED BEFORE the trainee joined: counted in Count and Final, never in Started, Weight or Failed (even when required).</summary>
+            public int NotObserved;
             /// <summary>Σ w·score and Σ w over the scored children (a Skipped one only when required, as 0).</summary>
             public double WeightedScore, Weight;
             public string FirstFailed;
@@ -42,6 +44,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 if (member is not null && !member(e)) continue;
                 ref readonly var c = ref world.GetComponentRO<ObjectiveStatus>(e);
                 t.Count++;
+                if (c.State == ObjectiveState.NotObserved) { t.NotObserved++; t.Final++; if (c.Closed != 0) t.Closed++; continue; }   // ⭐ CE-4744 L-1: excluded from everything else, required or not
                 if (c.State != ObjectiveState.Pending && c.State != ObjectiveState.Inactive) t.Started++;
                 if (c.State == ObjectiveState.Achieved) t.Achieved++;
                 if (c.State == ObjectiveState.Skipped && c.Required == 0) t.SkippedIgnored++;
@@ -166,15 +169,18 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
 
         /// <summary>⭐ rules S4 E-1 — the ONE weighted-mean verdict over a composite's children (<c>MemberEvaluation</c> calls it too): the tally, the score, the
         /// state and the line. <paramref name="note"/> is appended to the reason (what the caller itself has to say).</summary>
-        public static void Aggregate(EntityRepository world, Entity self, ref ObjectiveStatus s, float passScore, double now, string kind = Kind, string note = "", Func<Entity, bool>? member = null)
+        public static void Aggregate(EntityRepository world, Entity self, ref ObjectiveStatus s, float passScore, double now, string kind = Kind, string note = "", Func<Entity, bool>? member = null, bool holdOpen = false)
         {
             var t = ObjectiveChildren.Of(world, self, member);
             float score = t.Weight > 0 ? (float)(t.WeightedScore / t.Weight) : 0f;
-            bool allFinal = t.Count > 0 && t.Final == t.Count;
+            bool allFinal = !holdOpen && t.Count > 0 && t.Final == t.Count;   // ⭐ CE-4745 (§45): holdOpen — a composite whose members may still ARRIVE (a site course) never settles on the ones it has
             bool pass = t.Weight <= 0 || score >= passScore;
             ObjectiveState next; string reason;
             if (t.Started == 0) { next = ObjectiveState.Pending; reason = "no child active yet"; }
             else if (t.FailedRequired > 0) { next = ObjectiveState.Failed; score = 0f; reason = $"required '{t.FirstFailed}' failed"; }
+            // ⭐ CE-3527 — NOTHING SCORED (a practice course: every child scored: false) and every child done ⇒ it passes with score 1, all that was asked done: its parent's mean then
+            //   agrees with its verdict (before, "Achieved, score 0.00" rolled up into the parent as a real 0 ⇒ mk-grouping-25's Trainee evaluation Failed beside a GO).
+            else if (allFinal && t.Weight <= 0) { next = ObjectiveState.Achieved; score = 1f; reason = "nothing scored, every child done"; }
             else if (allFinal) { next = pass ? ObjectiveState.Achieved : ObjectiveState.Failed; reason = $"score {score:0.00} of {passScore:0.00}"; }
             else { next = ObjectiveState.Active; reason = $"score {score:0.00}, {t.Final}/{t.Count} done"; }
             s.Score = score; s.Value = score; s.Target = passScore;

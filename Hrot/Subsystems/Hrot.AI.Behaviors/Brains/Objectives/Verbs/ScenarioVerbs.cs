@@ -27,6 +27,9 @@ namespace Hrot.AI.Behaviors.Brains.Objectives.Verbs
     /// <summary>⭐ CE-4307 (RX5, mission plan Q4) — <c>BeginPhase</c>'s params: the phase (a trigger whose <c>common.phase</c> &gt; 0, CE-4302).</summary>
     public struct BeginPhaseParams { public EntityLink Target; }
 
+    /// <summary>⭐ CH-2 (CE-4803 CH2-3) — <c>CloseInstance</c>'s params: none (the trigger closes the instance it belongs to).</summary>
+    public struct CloseInstanceParams { }
+
     /// <summary>⭐ S6 G-3 — <c>AddToCounter</c>'s params: the target <c>Counter</c> measure and what to add (negative drains).</summary>
     public struct AddToCounterParams { public EntityLink Target; public float Amount; }
 
@@ -138,6 +141,27 @@ namespace Hrot.AI.Behaviors.Brains.Objectives.Verbs
             return NodeStatus.Success;
         }
 
+        // ═══════════════════════════════════════ CloseInstance (CH-2, CE-4803 CH2-3) ═════════════════
+
+        /// <summary>
+        /// ⭐ CH-2 (CE-4803 CH2-3; 📄 docs/designs/training/DESIGN_Training_Data_And_Rules.md §42: <i>"the course-authored 'end me' verb"</i>) — the trigger closes the evaluation INSTANCE it belongs to (its own <c>MacroOrigin</c>), and every instance nested in it, through the ONE
+        /// control path the instructor's close uses: <c>RuleCommands.Control</c> with <see cref="RuleRequest.Close"/>, origin <see cref="RuleOrigin.Rule"/>, written to the trigger ITSELF — its own owner honours it (<c>ObjectiveHost.CloseInstanceOf</c>), journals it and wakes the
+        /// instance's rules. No params. A trigger that belongs to no instance is REFUSED there, with the reason, in its journal and <c>Reason</c> (the verb itself is instant: Success once asked). The sibling of <see cref="BeginPhase"/>.
+        /// </summary>
+        [SharedAiAction]
+        public static NodeStatus CloseInstance(ref CloseInstanceParams p, ref VerbNoState s, Entity self, EntityRepository world)
+        {
+            if (!world.IsAlive(self)) return Fail(world, self, "no trigger");
+            RuleAfterPhase.Run(world, self, w =>   // ⭐ CE-3448 — the control write lands on a rule (this trigger) from inside its own tick: serially, like BeginPhase
+            {
+                if (!w.IsAlive(self)) return;
+                int seq = 0;
+                RuleCommands.Control(w, self, RuleRequest.Close, RuleOrigin.Rule, ref seq, out _);
+                RuleCadence.Wake(w, self);
+            });
+            return NodeStatus.Success;
+        }
+
         // ═══════════════════════════════════════ AddToCounter (S6 G-3) ═══════════════════════════════════════
 
         /// <summary>⭐ S6 G-3 (📄 DESIGN_Scenario_Rules §00.12) — adds <c>amount</c> to a <c>Counter</c> measure's value (the crate's +15, the drain's −1, the operator's hand edit: one
@@ -200,6 +224,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives.Verbs
                         if (r0.Phase == ExercisePhase.Ended) return;
                         r0.Phase = ExercisePhase.Closing; r0.Reason = reason;
                     }
+                    ClosePhaseIndex.Invalidate(w);   // ⭐ CE-4742 — outside a phase the next objective reads the new phase at once, as the per-call query did
                     Fdp.Core.Logging.FdpLog<Log>.Info($"exercise closing ({reason}) at {now:0.###} s");
                 });
                 s.Began = 1; s.StartedAt = (SimInstant)now;
@@ -220,6 +245,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives.Verbs
                 r.Phase = ExercisePhase.Ended; r.EndedAt = (SimInstant)now;
                 if (!w.Bus.IsRegistered<ExerciseEndedEvent>()) w.Bus.Register<ExerciseEndedEvent>();
                 w.Bus.Publish(new ExerciseEndedEvent { EndedAt = (SimInstant)now });
+                ClosePhaseIndex.Invalidate(w);
                 Fdp.Core.Logging.FdpLog<Log>.Info($"exercise ended at {now:0.###} s: Friend {r.Friend.Outcome} {r.Friend.Score:0.00}, Hostile {r.Hostile.Outcome} {r.Hostile.Score:0.00}");
             });
             return NodeStatus.Success;
@@ -267,6 +293,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives.Verbs
                 if (!links.Parent.IsNone) continue;
                 int side = Math.Min((int)ObjectiveCensus.SideOf(world, links.Subject.Resolve(world)), 2);
                 ref var a = ref acc[side];
+                if (st.State == ObjectiveState.NotObserved) continue;   // ⭐ CE-4744 L-1: ended before he joined — excluded, required or not
                 bool skipped = st.State == ObjectiveState.Skipped;
                 if (skipped && st.Required == 0) continue;
                 a.Roots++;

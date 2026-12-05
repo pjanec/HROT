@@ -1,0 +1,208 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Training_Data_And_Rules.md \u00a743 (CE-4776 part B): one check-in, two episodes, two attempts. Runs LIVE (an episode op needs an OperatingLive cluster); a live run records no golden.",
+  "runFor": 34,
+  "live": true,
+  "do": [
+    {
+      "name": "history",
+      "at": 0.2,
+      "training": {
+        "history": {
+          "trainee": "dev-trainee-1",
+          "plan": {
+            "id": "ep-site-run",
+            "from": "ep-site"
+          }
+        }
+      }
+    },
+    {
+      "name": "bound",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": []
+        }
+      }
+    },
+    {
+      "name": "c1 begin",
+      "at": 6,
+      "episode": {
+        "start": {
+          "name": "c1",
+          "course": "test/tr-episode-site-course",
+          "at": "@Lane1"
+        }
+      }
+    },
+    {
+      "name": "c1 halt",
+      "at": 12,
+      "episode": {
+        "stop": {
+          "name": "c1"
+        }
+      }
+    },
+    {
+      "name": "c2 begin",
+      "at": 18,
+      "episode": {
+        "start": {
+          "name": "c2",
+          "course": "test/tr-episode-site-course",
+          "at": "@Lane1"
+        }
+      }
+    },
+    {
+      "name": "c2 halt",
+      "at": 24,
+      "episode": {
+        "stop": {
+          "name": "c2"
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the check-in is accepted",
+      "on": "training",
+      "path": "refusal(ci).code",
+      "op": "==",
+      "value": null,
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "the flow waits on the site",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "onSite",
+      "after": "ci",
+      "before": "c1 begin"
+    },
+    {
+      "name": "it never takes the scenario path",
+      "never": {
+        "on": "training",
+        "path": "flow(1).state",
+        "op": "==",
+        "value": "running"
+      },
+      "after": "ci"
+    },
+    {
+      "name": "his man stands on @Start",
+      "on": "near",
+      "who": "trainee:ci",
+      "point": [
+        100,
+        100
+      ],
+      "within": 1,
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "the first course makes one attempt",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempts",
+      "op": "==",
+      "value": 1,
+      "after": "c1 halt",
+      "before": "c2 begin"
+    },
+    {
+      "name": "its run is an episode run",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).runId",
+      "op": "contains",
+      "value": "epi-",
+      "after": "c1 halt"
+    },
+    {
+      "name": "its run key ends with the host's role",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).runKey",
+      "op": "contains",
+      "value": "@editor",
+      "after": "c1 halt"
+    },
+    {
+      "name": "its recording is an episode window",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).recording",
+      "op": "==",
+      "value": "episode",
+      "after": "c1 halt"
+    },
+    {
+      "name": "the window starts with the course",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).recording.windowStart",
+      "op": "<",
+      "value": 8,
+      "after": "c1 halt"
+    },
+    {
+      "name": "and ends with it",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).recording.windowEnd",
+      "op": ">",
+      "value": 11,
+      "after": "c1 halt"
+    },
+    {
+      "name": "the second course makes the second attempt",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempts",
+      "op": "==",
+      "value": 2,
+      "after": "c2 halt"
+    },
+    {
+      "name": "it is an episode run too",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(2).runId",
+      "op": "contains",
+      "value": "epi-",
+      "after": "c2 halt"
+    },
+    {
+      "name": "two episodes were judged",
+      "on": "training",
+      "path": "flow(1).episodes",
+      "op": "==",
+      "value": 2,
+      "after": "c2 halt",
+      "atEnd": true
+    },
+    {
+      "name": "the flow is still on the site",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "onSite",
+      "after": "c2 halt",
+      "atEnd": true
+    }
+  ]
+}

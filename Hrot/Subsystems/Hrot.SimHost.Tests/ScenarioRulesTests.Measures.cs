@@ -27,7 +27,7 @@ namespace Hrot.SimHost.Tests
         private static string MeasureJson(ObjWorld w, Entity subject, string extra = "", string common = "")
             => $"{{{Common(w, subject, common)}{extra}}}";
 
-        /// <summary>⭐⭐ <c>CE-4649</c> (BW-11) — ArcheryScore: Σ <c>ArcheryScoring.RingAt</c> over the subject's arrows that struck an archery target: a centre hit (ring 10), a hit 18 cm off (ring 7) and a centre hit struck 0.57 m in front of the target's origin (depth is no miss: ring 10) ⇒ Value 27
+        /// <summary>⭐⭐ <c>CE-4649</c> (BW-11) — ArcheryScore: Σ <c>ArcheryScoring.RingAt</c> over the subject's arrows that struck an archery target: a centre hit (ring 10), a hit 19 cm off (ring 7 - ⭐ B-2: 18 cm is exactly the ring 8 / 7 line, which the arrow's 4 mm RADIUS now touches: the line-cutter rule) and a centre hit struck 0.57 m in front of the target's origin (depth is no miss: ring 10) ⇒ Value 27
         /// over 3 arrows; another archer's arrow, a non-arrow round and a hit on a non-target prop add nothing; no arrow yet ⇒ Value 0, Score 0. ✅ Red-proof: <c>Add</c> counting every shooter's arrows ⇒ 37 ⇒ red.</summary>
         [Fact]
         public void CE4649_ArcheryScore_SumsTheRingsOfTheArrowsThatStruckATarget()
@@ -52,10 +52,12 @@ namespace Hrot.SimHost.Tests
             Strike(archer, target, 0f, Hrot.Core.Tkb.MunitionTkbCatalog.TkbArrow);       // ring 10
             Strike(rival, target, 0f, Hrot.Core.Tkb.MunitionTkbCatalog.TkbArrow);        // another archer's
             w.Tick();
-            Strike(archer, target, 0.18f, Hrot.Core.Tkb.MunitionTkbCatalog.TkbArrow);    // ring 7
+            Strike(archer, target, 0.19f, Hrot.Core.Tkb.MunitionTkbCatalog.TkbArrow);    // ring 7
             Strike(archer, target, 0f, 0);                                                // no munition type: not an arrow
             Strike(archer, wall, 0f, Hrot.Core.Tkb.MunitionTkbCatalog.TkbArrow);         // not an archery target
             // a dead-centre arrow that struck the front of the prop 0.57 m before its origin (travelling +Y): the depth is no miss ⇒ ring 10, not 0
+            // ⭐ B-2: the face plane is the prop's own — turned to face the archer at -y (its front, local +X, points -y), so the arrow's LINE meets the plane through the origin at the centre
+            w.Repo.GetComponentRW<SimTransform>(target).Rotation = System.Numerics.Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -MathF.PI / 2f);
             w.Repo.Bus.Publish(new Fdp.Toolkit.Combat.Contracts.DetonationNotification { Shooter = archer, Target = target, HitX = 30f, HitY = -0.57f, HitZ = 1.0f, TravelY = 1f, Ammo = Hrot.Core.Tkb.MunitionTkbCatalog.TkbArrow });
             w.Tick();
             w.Run(1);
@@ -85,7 +87,7 @@ namespace Hrot.SimHost.Tests
             w.Run(1);
             void Strike(Entity by, float dz)
                 => w.Repo.Bus.Publish(new Fdp.Toolkit.Combat.Contracts.DetonationNotification { Shooter = by, Target = target, HitX = 30f, HitY = 0f, HitZ = 1.0f + dz, Ammo = Hrot.Core.Tkb.MunitionTkbCatalog.TkbArrow });
-            Strike(a1, 0f); Strike(a2, 0.18f);
+            Strike(a1, 0f); Strike(a2, 0.19f);
             w.Tick();
             w.Run(1);
             Assert.Equal(17f, w.S(root).Value);        // 10 + 7
@@ -115,7 +117,7 @@ namespace Hrot.SimHost.Tests
             w.Run(5);
             void Strike(Entity by, float dz)
                 => w.Repo.Bus.Publish(new Fdp.Toolkit.Combat.Contracts.DetonationNotification { Shooter = by, Target = target, HitX = 30f, HitY = 0f, HitZ = 1.0f + dz, Ammo = Hrot.Core.Tkb.MunitionTkbCatalog.TkbArrow });
-            Strike(a1, 0f); Strike(a2, 0.18f);
+            Strike(a1, 0f); Strike(a2, 0.19f);
             w.Tick();
             w.Run(5);
             Strike(a1, 0f);
@@ -284,6 +286,97 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(1f, w.S(lowOk).Score);                                  // max 1 ≤ target 1
             Assert.Equal((0f, 0f), (w.S(ghost).Value, w.S(ghost).Score));
             Assert.Contains("no reading of 'NoSuchInputAnywhere'", w.S(ghost).Reason.ToString());
+        }
+
+        /// <summary>An input's id: FNV-1a 32 of its name, low 16 bits (the registry's own rule — <c>UtilityIdHash</c> is internal to the toolkit).</summary>
+        private static ushort InputId(string name)
+        {
+            uint h = 0x811C9DC5;
+            foreach (byte c in System.Text.Encoding.UTF8.GetBytes(name)) { h ^= c; h *= 0x01000193; }
+            return (ushort)(h & 0xFFFF);
+        }
+
+        /// <summary>⭐ CE-2512 — a test input that reads the subject's health fraction until the subject's Health drops to zero, then NaN (does not apply).</summary>
+        private static float HealthOrNotApplicable(in Fdp.Toolkit.Utility.UtilityInputCtx ctx)
+        {
+            if (!ctx.Repo.HasComponent<Health>(ctx.Self)) return 0f;
+            var h = ctx.Repo.GetComponentRO<Health>(ctx.Self);
+            return h.Current <= 0f ? float.NaN : h.Current / h.Max;
+        }
+
+        /// <summary>⭐ CE-2512 (drone DR-8) — <c>Sample</c>'s <c>min</c> aggregate (a margin: the lowest reading), and an input reading NaN makes the measure NOT APPLICABLE: Skipped (never
+        /// Failed — excluded from every aggregate), its reason <c>n/a …</c>, and it stays so. 🔴 Red-proof (compiles): NaN read as a number ⇒ Active ⇒ red.</summary>
+        [Fact]
+        public unsafe void CE2512_Sample_Min_AndANaNReading_IsNotApplicable_Skipped()
+        {
+            StandardInputs.RegisterAll();
+            UtilityInputReaderStore.Register(InputId("TestHealthOrNA"), &HealthOrNotApplicable);
+            var w = new ObjWorld();
+            var man = w.Man(Inside, ForceId.Friend, health: 10f);
+            var min = w.Objective("Sample", MeasureJson(w, man, ",\"input\":\"HealthFraction\",\"aggregate\":\"min\""));
+            var na = w.Objective("Sample", MeasureJson(w, man, ",\"input\":\"TestHealthOrNA\",\"aggregate\":\"min\",\"target\":0.2"));
+            w.Run(2);
+            w.Repo.GetComponentRW<Health>(man).Current = 4f;   // 0.4
+            w.Run(2);
+            w.Repo.GetComponentRW<Health>(man).Current = 7f;   // 0.7 — the minimum stays 0.4
+            w.Run(2);
+            Assert.Equal(0.4f, w.S(min).Value, 3);
+            Assert.Equal(ObjectiveState.Active, w.S(na).State);
+            w.Repo.GetComponentRW<Health>(man).Current = 0f;   // NaN: does not apply
+            w.Run(1);
+            Assert.Equal(ObjectiveState.Skipped, w.S(na).State);
+            Assert.StartsWith("n/a", w.S(na).Reason.ToString());
+            w.Repo.GetComponentRW<Health>(man).Current = 9f;   // sticky
+            w.Run(1);
+            Assert.Equal(ObjectiveState.Skipped, w.S(na).State);
+        }
+
+        /// <summary>
+        /// ⭐ CE-2519 (drone §9.2c DC-7 / DC-14) — <c>RouteAdherence</c>: the mean horizontal distance of the NAMED drone (a kit names its own — the man operates nothing here) from the
+        /// route ENTITY's polyline, while it flies and no malfunction is live; time outside the corridor counts. On the route ⇒ ≈ 0; a leg flown 15 m off (corridor 10) raises the mean and
+        /// counts corridor time; on the ground nothing is sampled; not flown ⇒ Score 0. 🔴 Red-proof (compiles): the polyline distance taken to the FIRST waypoint only ⇒ the on-route
+        /// leg reads far off ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE2519_RouteAdherence_TheMeanDistanceFromTheRouteWhileFlying()
+        {
+            var w = new ObjWorld();
+            var man = w.Man(Inside, ForceId.Friend, health: 10f);
+            var drone = w.Man(new Vector3(0f, 0f, 20f), ForceId.Friend);   // a body with a position: the drone
+            w.Repo.AddComponent(drone, new Fdp.Toolkit.Motion.FlightState { Airborne = 0 });
+            w.Repo.AddComponent(drone, new Fdp.Toolkit.Motion.DroneLink { Phase = Fdp.Toolkit.Motion.PilotPhase.Grounded });
+            var route = w.Repo.CreateEntity();
+            w.Repo.AddComponent(route, new NetworkIdentity { Value = 7700 });
+            w.Repo.SetManagedComponent(route, new Hrot.Map.Common.Components.RoutePlan
+            {
+                Waypoints = new[]
+                {
+                    new Hrot.Map.Common.Components.RouteWaypoint { Position = new Vector3(0f, 0f, 20f) },
+                    new Hrot.Map.Common.Components.RouteWaypoint { Position = new Vector3(0f, 100f, 20f) },
+                    new Hrot.Map.Common.Components.RouteWaypoint { Position = new Vector3(100f, 100f, 20f) },
+                },
+            });
+            var m = w.Objective("RouteAdherence", MeasureJson(w, man, $",\"route\":7700,\"drone\":{w.Net(drone)},\"corridor\":10,\"target\":5"));
+            w.Run(2);
+            Assert.Equal(0f, w.S(m).Score);   // not flown is no pass
+            Assert.Contains("not flown yet", w.S(m).Reason.ToString());
+
+            void Fly(Vector3 at) { w.Repo.GetComponentRW<SimTransform>(drone).Position = at; }
+            w.Repo.GetComponentRW<Fdp.Toolkit.Motion.FlightState>(drone).Airborne = 1;
+            w.Repo.GetComponentRW<Fdp.Toolkit.Motion.DroneLink>(drone).Phase = Fdp.Toolkit.Motion.PilotPhase.Manual;
+            for (int y = 10; y <= 90; y += 10) { Fly(new Vector3(0f, y, 20f)); w.Run(0.5); }   // up the first leg, ON the route
+            Assert.InRange(w.S(m).Value, 0f, 0.01f);
+            Assert.Equal(1f, w.S(m).Score, 3);
+            for (int x = 10; x <= 90; x += 10) { Fly(new Vector3(x, 115f, 20f)); w.Run(0.5); }   // the second leg 15 m off
+            Assert.InRange(w.S(m).Value, 5f, 10f);   // half the flown time 15 m off ⇒ ≈ 7.5 m
+            Assert.Contains("outside the corridor", w.S(m).Reason.ToString());
+            Assert.DoesNotContain(" 0 s outside", w.S(m).Reason.ToString());
+            Assert.True(w.S(m).Score < 1f);
+
+            float before = w.S(m).Value;   // grounded: nothing is sampled however far it is
+            w.Repo.GetComponentRW<Fdp.Toolkit.Motion.FlightState>(drone).Airborne = 0;
+            Fly(new Vector3(500f, 500f, 0f)); w.Run(2);
+            Assert.Equal(before, w.S(m).Value, 3);
         }
 
         private static int Readings(ObjWorld w, Entity e) => int.Parse(Regex.Match(w.S(e).Reason.ToString(), @"over (\d+) reading").Groups[1].Value);

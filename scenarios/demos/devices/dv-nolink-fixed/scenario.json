@@ -1,0 +1,151 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Simulated devices SD-S4d (DESIGN_Simulated_Devices 3.13g D-176), the no-link twin of dv-retarget-in-flight. The exact same presses on a Javelin tripod launcher (TKB 623, munitions with GuidanceLink.None) at (-380, 0): the trainee launches on Tank A at (620, 0), enters missile view, and tries GUIDE -> STICK, stick deflection toward Tank B, and mid-flight TRACK. Judge: (1) HasLink is 0, Guide never leaves Seeker (0), FlightState never enters Stick, and TargetSeq never moves past 1; (2) the unlinked Javelin flies as launched and hits Tank A, never Tank B. Fail: Guide or TargetSeq changes in flight, FlightState becomes Stick, or Tank B is hurt. Check: scripts/scenario-regression.sh dv-nolink-fixed"
+  },
+  "entities": {
+    "d5e10024-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          -380,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 623
+      },
+      "EntityInfo": {
+        "Name": "Launcher",
+        "ForceId": "Friend"
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "d5e10024-0000-4000-8000-000000000002"
+        ],
+        "Seats": [
+          0
+        ]
+      }
+    },
+    "d5e10024-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          -380,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Gunner",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "d5e10024-0000-4000-8000-000000000001",
+        "Seat": 0
+      }
+    },
+    "d5e10024-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          620,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 103
+      },
+      "Health": {
+        "Current": 2500,
+        "Max": 2500
+      },
+      "EntityInfo": {
+        "Name": "Tank A",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "d5e10024-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          620,
+          -170,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 103
+      },
+      "Health": {
+        "Current": 2500,
+        "Max": 2500
+      },
+      "EntityInfo": {
+        "Name": "Tank B",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    }
+  }
+}

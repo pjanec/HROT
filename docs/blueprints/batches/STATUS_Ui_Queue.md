@@ -1,15 +1,123 @@
 <!--STATUS
-state: LIVE — running HANDOFF_Coordinator_To_Ui_Bug_Queue.md under PROTOCOL_Autonomous_Lanes.md
-updated: 2026-11-19
+state: LIVE — running HANDOFF_Coordinator_To_UI_Marksmanship_Views.md under PROTOCOL_Autonomous_Lanes.md
+updated: 2026-12-02
 current-answer: §1
 -->
 
 # STATUS — ui, the queue
 
-self-wake-up: `ui self-wake-up` (trig_0141R92G1qK6SHY6mh3nnMms, hourly) — KEPT (R-4292); its message is §1a's text verbatim (set 2026-11-18 12:04).
+self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, into session_01LUo7ZUvjqJtXwv1B39x11y) — created 2026-12-01 21:15 (the 2026-11-18 one no longer exists); KEPT (R-4292).
 
 ## 1. Now
-working — ⭐ the DRAGON (CE-4634 D-4, user `2026-11-19`: *"the 3D map visualization for the dragon and his dragon breath. And the passengers riding it"*): the 3-D look BUILT `2026-11-19` (DESIGN_Dragon §8, `DragonModelRail`); next its sounds (wingbeat, roar) and its 2-D symbol. · ⭐ the ui lane owns ALL of thermal (user, `2026-11-19`: *"You are the only one doing thermal"*). CE-1985 DONE `2026-11-19` (+ scenarios `sv-night-and-heat`, `th-vehicle-left-warm-spot`); CE-1987 DONE `2026-11-19` (R-1058, the AI sensor on °C contrast). Then CE-1990 scene lights and CE-1991 the cigarette ember (R-1057, user-approved `2026-11-19`); last: CE-1984 night vision + CE-1989 F4 DONE `2026-11-19`.
+✅ DONE `2026-12-02` — the WIDE set: stopped at the 2 h limit after 164 scenarios, 18 red; ALL 17 re-run at `e4fde490ef` (before task 10) red on the same rows ⇒ none is ui's; NOTE_Ui_To_All_Lanes_Wide_Scenario_Reds_2026_12_02.md. (Was: the WIDE scenario set in the background — task 10's sampling rule (standing / regressing frames are now sampled) touches every scenario (§6a: once per several rows). Partial at 12:16: 27/29 green; reds `ac-attack-evades`, `ac-sam-dodge-route` (green 2026-11-17) — each red will be re-run at the commit before task 10 to tell mine from inherited.
+
+▶ **RESUMED `2026-12-02` — H-3 LANDED** (backend `a84d98bc0`, NOTE_Backend_To_Ui_Marksmanship_H3.md; merged via coordinator at `50a3d25469`; `AimedShot.ShotIndex` `1d01fc6307` too). Worker task 17: gizmo on ShotIndex · U-2 indicator table · the shot cue's `by` for the trainee (backend's grammar-gap note) · `tr-mk-debrief`, `tr-mk-debrief-holes`, `tr-mk-watch-replay`. The hourly self-wake-up stays DISABLED (user).
+
+✅ **BATCH DONE `2026-12-02`** — every item passes its scenarios (U-1 `mk-targets-placed` · U-2 `tr-mk-debrief`, `tr-mk-debrief-holes` · U-3 `mk-gizmo-visibility` · U-4 `tr-watch-replay`, `tr-mk-watch-replay`); the rack pick built (§19a.3, `ea1e9732f0`). Report: REPORT_Ui_Marksmanship_Views.md. Queue: idle — waiting for a handoff.
+
+✅ **CE-4812 CLOSED `2026-12-02` — NOT BUILT, by user ruling R-1059** (self-training is a demonstrator and stays in the editor). The design and the measurements are in trainee §19a.4 (and its HISTORY); the review's findings are filed; NOTE to coordinator. The worker's abandoned move was swept into `364b388e67` by my own commit and is reverted by `b53feaa20b` (the code tree equals `531344f23c`). Queue: idle — waiting for a handoff.
+
+▶ **STARTED `2026-12-02` — CE-4814 start self-training from the idle Start surface** ([handoff](HANDOFF_Coordinator_To_UI_Self_Training_Start.md), dispatched `3a4e66636f`, merged at `52d0d4f89b`). S-1 the menu entry (mockup first, Opus) · S-2 the two font-coverage reds + S-3 the frame rails on the product's fonts (worker task 20).
+
+🌙 **OVERNIGHT `2026-12-02` (user: "once you finish your current job, take this new one and work autonomously overnight")** — the queue, in order: ① CE-4814: S-2 done; S-3 (worker task 20) finishing; S-1 the Start-surface button (designed §19a.5, `79337476f2`) → worker. ② **CE-4815** ([handoff](HANDOFF_Coordinator_To_UI_Self_Training_On_The_CGF_Node.md), dispatched `8d4d13c474`, merged `baca61bf7d`; R-4310): design first (§19a.6 + composition fold-back), then C-1 one `TrainingComposition`, C-2 one `TrainingStationBundle`, C-3 the multi-process proof, C-4 fold-back. The hourly self-wake-up is ENABLED again for the night.
+
+▶ `2026-12-02` night — CE-4814: S-2 `6b99c9b39a` · S-3 `0427424df3` (4 rails re-baselined to the real font; CE-6509 filed) · S-1 `d756523e43` (the command in the shared `ScenarioMenuCommands`, `File/Self-training…`, desk pick, blue icon). ⏳ `tr-start-self-training` needed a grammar item (no ui row could reach Idle) ⇒ worker task 22: the `{"ui":{"command":"<id>"}}` row over `/editor/commands/{id}/invoke`, then the scenario. CE-4815 design reviewed + folded (`0871aeb609`), builds after.
+
+▶ `2026-12-03` — task 22 done (`0f1acf6f03`: the `{"ui":{"command"}}` row; `tr-start-self-training` passes; ST-5 (a)(c) ✅, (b) log-out returns to T1 ⇒ ST-6 designed `4413d1c812`: Close the station on T1). ⚠ The container RESTARTED and lost the worker mid-task-23 (tree clean, nothing lost). A FRESH worker took task 23 with a self-contained brief (worker id recorded in the session, not here).
+
+✅ **CE-4814 DONE `2026-12-03`** — `88e6ec2e81` (Close the station) completes it; REPORT_Ui_Self_Training_Start.md (`842370d40f`). ▶ **CE-4815 started**: worker task 24 = C-1 one `TrainingComposition` (new `Hrot.Training.Station`; CgfTraining + the editor's inline copy retired; behaviour unchanged). Next: C-2 (the station core + bundle + the joined wire + the routes), C-3 the multi-process proof script, C-4 fold-back.
+
+▶ CE-4815: **C-1 DONE** `56d5b2eb0c` (one `TrainingComposition`, `CgfTraining` retired, one gate site; 4/4 scenarios, no golden moved). C-2 split: **C-2a** (worker task 25: the move into `Hrot.Training.Station` + `TrainingStationCore` (non-UI) + `TrainingStationBundle` (screens), editor only, behaviour unchanged) → **C-2b** (CGF composes them; the joined wire; the routes on the cluster API; StationFlow to CGF's RulesBundle; recording file; spool).
+
+▶ `2026-12-03` CE-4815 **C-2a DONE** `db5fd14441` (the station moved into `Hrot.Training.Station`; `TrainingStationCore` non-UI + `TrainingStationBundle` screens; `StationSession` via Roslyn; 5 editor scenarios green, no golden moved). Worker task 26 = **C-2b** (CGF composes core + bundle, `JoinedGameplayWire`, the routes on the cluster API, StationFlow to CGF's RulesBundle, recording file, spool). ⚠ FOUND: `tr-mk-debrief`'s two `shot` rows red at base `348d338b44` (green at `ea1e9732f0`, task 18) — the shot cue sees NO shots while the debrief sees all 10 `AimedShot` (probe, measured); a BISECT runs in a separate worktree.
+
+▶ CE-4815 **C-2b DONE** `2dada63203` (CGF composes the core + bundle; `JoinedGameplayWire`; `/training/*` on the cluster API; StationFlow to CGF's RulesBundle; greyed until elected). Worker task 27 = **C-3** the multi-process proof script `scripts/tr-cgf-self-training.py` + the runbook mode fix. The `tr-mk-debrief` bisect continues (bad at `06ca572aad`).
+
+✅ **CE-4815 BUILT `2026-12-03`** — C-3 `df33964da5` (the two-process proof — 7/7 since `e9ff2eb67a`: the 6/7 was my script reading the wrong owner, backend's NOTE) + C-4 (trainee §19a.6 AS BUILT, Subsystem Composition §4.1ah); REPORT_Ui_Self_Training_On_The_CGF_Node.md. Open for others: the deployed man's muscle hand-over (backend), the false GO (coordinator to route), CE-3517's lost logs (backend), DECISIONS_Ui CE-4815 RV-2 (user). **Queue: idle — waiting for a handoff.**
+
+▶ `2026-12-03` — merged backend (`9573ef0587`); took NOTE_Backend_To_Ui_Cabin_Shared_View_Key.md: **Alt+B** = `EmbodiedKeys.ViewShared` ⇒ `PossessionStation.ToggleSharedView()` in both embodied key frames (a key, no visible control ⇒ no mockup); devices §3v-C SV-5 as built. ✅ DONE `e2d886331d`: Presentation keymap+station rails 104/0; `tr-cabin-shared-view` 6/6, `tr-cabin-own-monitor` 4/4. RV-2 decided A (R-1060).
+
+▶ **STARTED `2026-12-03` 11:20 — CE-4817 the ENGAGEMENT debrief** ([handoff](HANDOFF_Coordinator_To_UI_Marksmanship_Engagement_Debrief.md), dispatched `b301a1786f`, merged at `63da3d1149`; scope FROZEN there). Designed marksmanship §9a; NOTE_Ui_To_Backend_Engagement_Record_Needs.md (5 asks for E-1/E-2). Now: the skeleton (StandardFigure, the model over hand-made rows, the controller, frame rails T11/T12) → worker. D-1's scenario + D-2 after backend's H-E1. Also: the proof script reads the dtWorldPos owner (backend's NOTE) — re-run in flight.
+
+▶ `2026-12-03` — CE-4815 proof now **7/7** (`e9ff2eb67a`, my script read the wrong owner). CE-4817 **skeleton BUILT** (worker task 28 `82f59a0501`; review fix `960034beab`: the figure was mirrored — my E9-1 text and the mockup too): StandardFigure, the model over rows, the controller, the `figure(i)` cue; rails 11/0 (xvfb), marksmanship rails unchanged 7/0, cs-CZ clean. §9a as built. ⏸ **WAITING on backend's H-E1** (E-1 + `mk-engage-record`) for `FromWorld`, `tr-mk-engage-debrief`, D-2 `tr-mk-engage-watch`.
+
+▶ `2026-12-03` — merged coordinator (`STEER_Coordinator_To_Backend_And_Ui_Engagement_Records_Outlive_The_Course.md`) and backend (`9801a729a9`). Steer S-4 folded into §9a E9-8 (`FromWorld` reads the AimedShot rows with the mark copied + the per-figure close records, never a figure entity). The skeleton's input rows ALREADY have that shape (`EngagementShotRow` part/local/face · `EngagementFigureRow` name/noShoot/down/exposedAt) ⇒ no code change; `FromWorld` maps the records 1:1 once backend's S-1/S-2 land. ⏸ still waiting on H-E1.
+
+▶ `2026-12-03` — NOTE_Coordinator_To_Ui_Engagement_Do_Not_Wait.md taken: **D-1 / D-2 mechanics done; scenarios wait for H-E1.** D-2's seek (E9-4) was already built + railed by task 28 (card · row · exposure · never before the start · one-shot); added the row that asking for a review leaves the opened card as it was (the station's same-instance rail covers the return). Fidelity pass done (task 28 + the handedness fix). The steered figure row is already the model's input. NOTE_Ui_To_Backend_Gizmo_Reads_For_A_Figure.md: the gizmo's fields + one ask (`PlaneOrigin`, the trace's plane at the shot). Queue: nothing else — idle until H-E1.
+
+▶ `2026-12-03` 13:20 — **H-E1 arrived** (backend `4d73cfcdc`, NOTE_Backend_To_Ui_Engagement_E1_Built.md; merged). ⚠ It was built BEFORE the coordinator's steer reached backend (`c2df823fab` not in `backend`): `MarkSeq` + the live census, which the steer retires. ⇒ NOTE_Ui_To_Backend_H_E1_Received_Steer_Pending.md. ui does not build `FromWorld` over `MarkSeq`; waiting on S-1 / S-2 (and E-3's `mk-engage-patrol` for the scenarios). Queue: nothing else.
+
+▶ `2026-12-03` 14:30 — merged backend E-2 (`f8610eca6b`: FigureExposure + the seven engagement measures; still WITHOUT the coordinator's steer). Unblocked for ui: the T11 indicator line from the REAL measures ⇒ worker task 29 (one shared indicator reader lifted out of MarksmanshipDebrief, used by both). Still waiting: S-1 / S-2 (the figure data) and E-3 (`mk-engage-patrol`) for `FromWorld` and the scenarios.
+
+✅ task 29 DONE `ecd0281475` — one shared `DebriefIndicators.Read` (marksmanship routed through it), the T11 indicator line from the world's marked measures; rails 12/0 + marksmanship 7/0 unchanged (xvfb). §9a as built. ⏸ CE-4817 still waits on backend S-1 / S-2 + E-3.
+
+▶ `2026-12-03` — merged backend (`ab32631c3b`): **E-3 BUILT** (`mk-engage-patrol`, `mk-engage-civilian-hit`, M-7) and **the steer DESIGNED, not built** (§24 at `7cd95940b`; NOTE_Backend_To_Ui_Engagement_Steer_Designed.md: S-1 copied mark, `PlaneOrigin`, an `EngagementFigure` entity per figure written LIVE from first meet (FirstSeenAt, DownAt), hits/rounds = count AimedShot by Target; `MarkSeq` and `FigureExposure` retired). Worker task 30: author `tr-mk-engage-debrief` + `tr-mk-engage-watch` now (figure rows red until `FromWorld`). `FromWorld` after backend's §24 build NOTE.
+
+⛔ `2026-12-03` — task 30 (`8e8e5758e8`): both scenarios AUTHORED (39 + 14 expect rows; cues `debrief.kind`, `debrief.openFigure`) and RED before the debrief: **the station flow refuses every EPISODE step** (`TrainingFlow.cs:325`, P-3's episode path never built) ⇒ **CE-6510** + NOTE_Ui_To_Coordinator_Station_Cannot_Run_Episode_Steps.md (lean A: ui builds P-3's episode path; asked whether in CE-4817's scope). CE-6511 filed (7th step row click, unconfirmed). R-106: the scenario item stopped; ui designs A meanwhile.
+
+▶ `2026-12-03` 16:20 — merged coordinator (CE-4792 done; CE-4819) and backend (`724996ce2f`): **§24 BUILT** (`12733b562`: copied mark, PlaneOrigin, EngagementFigure rows 104). Worker task 31: `FromWorld` over the rows + records. NOTE_Ui_To_Backend_Engagement_Rows_Need_A_Run_Scope.md (a row has no episode scope ⇒ a 2nd course on one site recounts the 1st's figures, in the measures too; lean: stamp the episode id). CE-6510 still awaits coordinator / user.
+
+✅ task 31 DONE `7dc28a7e0c` — `FromWorld` over the rows + records (no live read), Begin loads it; rails 14/0 (+1 display skip) and xvfb 8/0. §9a as built. **CE-4817 now waits only on CE-6510** (the station cannot run an episode step — decision asked) for its two scenarios; then the gizmo's strike on a man (§24 fields + PlaneOrigin).
+
+✅ task 32 DONE `6ee8ad4754` — the review's AimedShotGizmo draws shots at a MAN (E9-9; one plane basis + one part-to-world composition lifted in FigurePlane, cross-lane, said). **CE-4817: every piece built and railed; only the two scenarios remain, blocked on CE-6510** (station episode path — decision asked).
+
+▶ **STARTED `2026-12-03` 17:30 — CE-6510 the station's SELF episode path** (coordinator NOTE_Coordinator_To_Ui_CE6510_Approved_A.md: lean A approved, own item, ui, next). Designed data-and-rules **§47** (SE-1…SE-9, state/sequence/module UML): ONE env delegate `ManageEpisode` from the master on every host; the self path reuses the check-in half's scan/judge (one attempt path) and the scenario path's debrief/save (one save path). CE-6512 filed (reset at the lane, P-3). Build → worker task 33.
+
+✅ **CE-6510 BUILT** (task 33, `726f5a1743` + `5fb10ada41`; §47 SE-1…SE-9 matched, deviations: SE-3 decided at Start not Choose; SE-4 no `subject` (the courses use members: site); GiveUp on a self episode = the §42 stop with Keep ⇒ judged, the course's real verdict). Gates: flow rails 45 pass (in chunks — the OOM of repeated editor boots, pre-existing), SelfEpisode_* 3/3 plain + parallel checks, CGF forwarding rails 4/4; **`tr-station-episode-step` 13/13 · `tr-mk-engage-debrief` PASS** · `tr-mk-engage-watch` red on its 3 Seek rows ⇒ **CE-6513** (a second review in one run; cause not settled). Task 34: CloseStation drops a kept host (one `DropKeptHost`, LogOut routed).
+
+✅ task 34 DONE `f841a2e773` — CloseStation from Choosing drops a kept host (one `DropKeptHost`, LogOut routed through it; nothing in Dispose); rails 6/6 plain + parallel checks. Open: CE-6513 (blocks CE-4817's last 3 rows), CE-6512, CE-6511.
+
+▶ CE-6513: RV-1 BUILT (task 35 `fed2f6a993`; §22) — the run's time holds in a review; 5 review scenarios green; `tr-mk-engage-watch` still red: during its SECOND review the facade never reports Review. Task 36 measures the cluster state the node hears vs the master's.
+
+✅ **CE-4817 DONE `2026-12-03`** — `tr-mk-engage-debrief` + `tr-mk-engage-watch` PASS every row (REPORT_Ui_Marksmanship_Engagement_Debrief.md). CE-6510 DONE · CE-6513 FIXED (`fa1c20e800`, §22 RV-1: the run's axis never goes back). Open of mine: CE-6512 (lane reset, lean backend verb), CE-6511 (7th step row, unmeasured). **Queue: idle — waiting for a handoff.**
+
+▶ `2026-12-04` 00:20 — backend answered the run-scope NOTE (BR-7 `e015dcd31a`: `EngagementFigure.Episode`, `AimedShot.Episode`; measures filter on their own run). Merged. Worker task 38: `FromWorld` filters on the run's episode (DebriefRun.Episode from the flow) so the card keeps the verdict's set.
+
+✅ task 38 DONE `e2f1d385e4` — the card filters on its run's episode; rails 16/0 + SelfEpisode 4/0; tr-mk-engage-debrief + tr-station-episode-step PASS. §9a as built. **Queue: idle — waiting for a handoff.** (Open of mine: CE-6512, CE-6511.)
+
+▶ **STARTED `2026-12-05` 01:20 — CE-4825 the FIRE-CONTROL debrief** ([handoff](HANDOFF_Coordinator_To_UI_Fire_Control_Debrief.md), dispatched `d9a3b4ed3f`, merged; scope FROZEN). ⏸ NOT buildable until backend reports CE-4824 (FC-S1, building). Meanwhile: design + mockup read; one data gap found ⇒ NOTE_Ui_To_Backend_FireControl_Range_Map_Needs_A_Path.md (the range map's per-target path is recorded nowhere; lean: a `Path[64]` ring on the row). Next: the ui design detail (§7a) while FC-S1 builds.
+
+▶ CE-4825: ui's detail designed — fire-control §7a (F7-1…F7-6, UML): the model = `EngagementDebrief.FromWorld` + bursts / track / exposure / path; the outline sized to the target's plane; the shared rules asked of backend in `Fdp.Toolkits` Combat (NOTE ②: the debrief cannot reference `Hrot.AI.Behaviors`). ⏸ build waits on CE-4824. **Queue: waiting on backend FC-S1.**
+
+▶ `2026-12-05` 02:20 — **FC-S1 reported (backend `32bc8ba617`), merged at `d96917dd3a`; CE-4825 BUILDING** (worker task 35, per §7a). F7-3 done by ui: the grading rules lifted to `Fdp.Toolkits` `Combat/FireControlRules.cs`, `EngagementMeasures.cs` routed to it (cross-lane, backend's file). New gap F7-7: the target's kind and plane size are not recorded ⇒ NOTE_Ui_To_Backend_FireControl_Debrief_Needs_Kind_Plane_Path.md (③ + ① the path, still open). Interim per F7-4 / F7-7.
+
+✅ **CE-4825 BUILT `2026-12-05`** — `00979492b8` + `7250e5c7a5` (two fidelity rounds); REPORT_Ui_Fire_Control_Debrief.md. U-2's recorded-run proof waits on FC-S3 (CE-4826, coordinator); paths / kind / plane wait on backend (NOTE ① ③). Filed CE-6514. Open of mine: CE-6514, CE-6512, CE-6511. **Queue: idle — waiting for a handoff.**
+IN PROGRESS: [HANDOFF_Coordinator_To_UI_Marksmanship_Views.md](HANDOFF_Coordinator_To_UI_Marksmanship_Views.md) (dispatched `85ba2f638e`, taken
+`2026-12-02 08:20`, scope FROZEN at that sha) — U-1 CE-4806 (targets in 3-D) → U-3 CE-4807 + U-2 CE-4805 (need backend H-1, coordinator H-3) → U-4 CE-4808.
+
+⭐ **Sonnet worker** (CLAUDE.md SONNET DELEGATION): agent id `afbef756cab1826e0`, warm — reused by SendMessage. One build at a time.
+
+### Queue 4 — HANDOFF_Coordinator_To_UI_Marksmanship_Views.md
+
+| row | state | sha | rail | scenario |
+|---|---|---|---|---|
+| U-1 CE-4806 the targets in 3-D — design | DONE (marksmanship §5b) | `faaf7c3429` | n/a | n/a |
+| U-1a the Target family, the stand kit, the face-quad drawer (face-independent) | DONE (worker task 7, reviewed) | `d453381815` | `TargetKitsTests` · `TargetFaceQuadFrameRail` (red-proved, xvfb); Presentation 232/0 | n/a |
+| U-1b the face-reading half (VisualFamilies.Of, the ONE face picture, the plane, Add Entity ▸ Targets, thumbnails) | DONE (worker task 11, reviewed; six-target frame checked) | `1624df7450` | `TargetFamilyTests` · `TargetsFrameRail` (red-proved, xvfb, 0 B); `EntityTypeCatalogTests.CE2138_*` red PRE-EXISTING (backend `6edf766f13`) | — |
+| U-1c `mk-targets-placed`: stable gallery tile ids + `ui` mapClick at a world point + a texture-loaded read (+ `mapView` 3-D pose, measured necessary) | DONE (worker task 12, reviewed) | `3139bbfc2c` | `PickerTileIdFrameRail` (red-proved) · `ScenarioChecksTests` 76/0 · Presentation picker/AddEntity/ImGui 193/194 (CE2138 backend's, fixed in its merge) | `mk-targets-placed` 18/18 · `tr-station-screens` 5/5 · `-bad-pin` 3/3 · `tr-watch-replay` 6/6 |
+| U-3 CE-4807 AimedShotGizmo (hidden live, shown in review) | DONE (worker task 13, reviewed) — ⚠ the REVIEW's holes drawn inside a scenario wait for an M-2 step (H-3): a step load drops the pre-step records, N-1 has no face; folded into `tr-mk-debrief` · NOTE to backend: `AimedShot.ShotIndex` | `8c6854e2c5` | `AimedShotGizmoRail` 5/5 (red-proved) · `LayerControlGizmoTests.U3_*` · SimHost gizmo 45/45 · `ScenarioChecksTests` 77/77 · Presentation 419/419 · NodeEditor.UI.Tests picker 76/0 (task 12's owed gate) | `mk-gizmo-visibility` 8/8 · `mk-shot-record` 1/1 golden same |
+| U-2 CE-4805 the marksmanship debrief (controller + body in T6) | BUILT except what waits for H-3 — controller, model, T6 wiring, the `flow(n).debrief` cue (task 14), T9 fidelity: zoom to the group + coloured icons (task 15), a sharp debrief face picture (task 16); all reviewed. ⏳ the indicator table + `tr-mk-debrief` / `-holes` wait for H-3. ⚠ known: the ring digits use the 5×7 pixel font (cosmetic). U-4b (shot-level replay) is in it: Seek = FiredAt − 2 s, Watch this string | `478ee2914e` `72ba74d8e8` `6f4da4f9ae` `6fd84bcdd2` | `MarksmanshipDebrief*` (hole px ±2 both views, 0 B, sharp texture; red-proved ×3) · Presentation filtered 98/0 · `TargetFace*`/`TargetsFrameRail`/`TrainingStationScreensFrameRail` 20/0 · Editor filtered 88/0 | `tr-mk-debrief`, `tr-mk-debrief-holes` (wait for H-3) |
+| U-4 CE-4808 — design (marksmanship §5c) | DONE | `d74e3a9ba7` | n/a | n/a |
+| U-4a the run-level Watch replay (DAR via ITimeTransportFacade) | DONE (worker tasks 8–10, reviewed). The hang: a review makes the verify run's rel stand / regress, so sim-time rows never land and expects were not sampled ⇒ do-rows `after` + `frames`, standing / regressing frames sampled (general rule), cue `flow(n).review` / `.review.state` | `7241ede654` · `3248e92c93` | `U4_WatchReplay_*` · `Station_WatchReplay_*` · `ScenarioChecksTests.CE1996_AfterAndFrames_*` (red-proved) 69/0 | `tr-watch-replay` 6/6 · `tr-station-screens` 5/5 · `dv-drone-paused` 9/9 · `dv-steer-view-toggle` 14/14 |
+| U-4b the shot-level entry (shot n ⇒ FiredAt − 2 s) | TODO — with U-2 (needs H-1) | | | `tr-mk-watch-replay` |
+
+### Queue 3 — 2026-12-01 overnight (HANDOFF_Coordinator_To_UI_Training_Station_Screens.md + the unreal-ig thermal handoff)
+
+| row | state | sha | rail | scenario |
+|---|---|---|---|---|
+| CE-11086 thermal running gear + exposed skin | DONE | `b9e34732b3` | `ThermalSceneTests.CE11086_*` (red-proved), SensorViewFrameRail 16/0 xvfb | n/a (no sim change) |
+| CE-4754 step 1 — the design (trainee §19a) | DONE | `75848f6afa` · `4d8996d7e9` | n/a | n/a |
+| CE-4754 ① IndicatorBars + HUD T5 bars | DONE (scenario run pending — waits for the worker's builds) | `a098d70814` | `PlayerHudTests.CE4754_*` (cs-CZ, 0 B); HudFeaturesAreWired ×2 red PRE-EXISTING (`a7a0cb4fe1`, unreal-ig) | `tr-nav-hud` (new) — TODO run |
+| CE-4754 ② ITrainingStation + editor adapter + T1 | DONE (worker task 1, reviewed) | `d654aaddc8` | `TrainingStationScreensFrameRail.T1_*` (red-proved, xvfb, 0 B) · `TheTrainingFlowTests.Station_Port_*` | |
+| CE-4754 ③a pages T2 + T3 | DONE (worker task 2, reviewed; T3 matches the mockup) | `d4854db9ad` | `TrainingStationScreensFrameRail.T2_*` (red-proved, cs-CZ, 0 B) | |
+| CE-4754 ③b pages T4 + T6 (+ the flow's debrief preview, cross-lane) | DONE (worker task 3, reviewed) | `01947189f9` | `T4_*` · `T6_*` (red-proved, 0 B) · `Station_Debrief_HasAPreview_*` | |
+| CE-4754 ③c page T7 | DONE (worker task 4, reviewed) | `bed375e11e` | `T7_Progress_*` (red-proved, cs-CZ, 0 B) | |
+| CE-4755 the ended phase (IStationFlow, EndOfRunSummaries) | DONE (worker task 4, reviewed: behaviour unchanged) | `bed375e11e` | `ThePlayersSummaryOpensAtTheEndTests` 17/0 unchanged + `CE4755_TheStationFlow_OwnsTheEnd_*` (red-proved) | |
+| CE-4754 ④a scenarios | DONE (worker task 5) | `e11b0eb50e` | n/a | `tr-nav-hud` 6/6 PASS (first run, no fix needed) · `tr-nav-go` 6/6 · `tr-nav-give-up` 6/6 · `tr-station-screens` (windowed: T2 Train → T3 N-1 → Open briefing → T4 Start through the real screens) 5/5 PASS |
+| CE-4754 ④b the ui row TYPES (grammar) + log-in through the T1 fields + a bad-PIN scenario | DONE (worker task 6) | `e5bcf665b3` | `ScenarioChecksTests.CE1996_AnImguiUiRow_CanType_*` (red-proved) 68/0 | `tr-station-screens` 5/5 (typed log-in) · `tr-station-screens-bad-pin` 3/3 · `tr-nav-hud` 6/6 |
+| CE-4754 / CE-4755 close-out | DONE | `f72f1f12fa` | n/a | n/a |
+| CE-4754 ③ pages T1–T4, T6, T7 | TODO | | frame rails per mockup | |
+| CE-4754 ④ windowed ui-row scenario | TODO | | | |
 
 ## 2. The queue (in order)
 

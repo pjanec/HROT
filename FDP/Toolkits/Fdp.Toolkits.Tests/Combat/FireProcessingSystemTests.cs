@@ -386,14 +386,14 @@ namespace Fdp.Toolkit.Combat.Tests
         public void S6d_ADoorGunOnAFlyingHelicopter_ItsRoundKeepsTheHelicoptersVelocity()
         {
             _world.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
-            _world.RegisterComponent<WeaponSystemParams>();
+            _world.RegisterComponent<WeaponSystemParams>(); _world.RegisterComponent<Mountable>();
             _world.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
             var carrier = new Vector3(70f, 0f, 0f);
             var heli = SpawnTarget(new Vector3(0f, 0f, 100f));
             _world.AddComponent(heli, new SimVelocity { Linear = carrier });
             _world.AddComponent(heli, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft });
             var m134 = SpawnShooter(new Vector3(3f, 1.35f, 99.3f), muzzleVelocity: 850f);
-            _world.AddComponent(m134, new WeaponSystemParams { NeedsOperator = 1 });
+            _world.AddComponent(m134, new Fdp.Toolkit.Combat.WeaponSystemParams { NeedsOperator = 1 }); _world.AddComponent(m134, new Fdp.Toolkit.Combat.Mountable());
             _world.AddComponent(m134, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = heli, Seat = 9 });
             var target = SpawnTarget(new Vector3(0f, 400f, 0f));   // abeam to the left
 
@@ -868,6 +868,101 @@ namespace Fdp.Toolkit.Combat.Tests
             Assert.InRange(bearings[0], -58f, -52f);                                                                  // ±55° about east
             Assert.InRange(bearings[^1], 52f, 58f);
             for (int i = 1; i < bearings.Count; i++) Assert.InRange(bearings[i] - bearings[i - 1], 19f, 25f);         // evenly: 22° apart
+        }
+
+        /// <summary>
+        /// ⭐⭐ SD-S7 R-1 (DESIGN_Simulated_Devices §3.13g-R D-193) — a HUMAN-aimed shot (a rifle device, <c>WeaponFireIntent.Human</c>) adds NO spread: every round leaves exactly along
+        /// the aim, while the same rifle's AI / operator shots are deflected by its <c>DispersionMils</c>. 🔴 Red-proof: σ not zeroed for Human ⇒ the human rounds spread ⇒ red.
+        /// </summary>
+        [Fact]
+        public void SDS7_AHumanShot_AddsNoSpread_TheSameRiflesOtherShotsDo()
+        {
+            _world.RegisterComponent<TkbIdentity>();
+            _world.RegisterComponent<ShotOrdinal>();
+            const long Rifle = 9711;
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var rifle = new Fdp.Interfaces.TkbTemplate("rifleman", Rifle);
+            rifle.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto { Mounts = { new Fdp.Toolkit.Tkb.Domain.WeaponMountDto
+                { Category = Fdp.Toolkit.Tkb.Domain.WeaponCategory.SmallArms, InitialAmmunition = 40, DamagePerHit = 25, Penetration = 5, MuzzleVelocity = 900f,
+                  Range = 600f, DispersionMils = 6f } } });
+            db.Register(rifle);
+            _world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            var man = SpawnShooter(Vector3.Zero, muzzleVelocity: 900f);
+            _world.AddComponent(man, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)Rifle });
+            _world.GetComponentRW<WeaponState>(man).Ammo = 40;
+            var aim = new Vector3(300f, 40f, 1.5f);
+
+            System.Collections.Generic.List<Vector3> Fire(byte human)
+            {
+                var dirs = new System.Collections.Generic.List<Vector3>();
+                for (int i = 0; i < 8; i++)
+                {
+                    _world.Bus.Publish(new WeaponFireIntent { Shooter = man, AtPoint = true, TargetPoint = aim, Human = human });
+                    _world.Bus.SwapBuffers();
+                    _sys.Execute(_world, 0.016f);
+                    foreach (var r in Rounds())
+                    {
+                        var from = (Vector3)_world.GetComponent<SimTransform>(r).Position;
+                        dirs.Add(Vector3.Normalize(_world.GetComponent<SimVelocity>(r).Linear));
+                        Assert.True(Vector3.Dot(Vector3.Normalize(aim - from), dirs[^1]) > 0.99f, "along the aim, roughly");
+                        if (human != 0)
+                            Assert.True(Vector3.Distance(Vector3.Normalize(aim - from), dirs[^1]) < 1e-4f, $"a human round leaves exactly along the aim: {dirs[^1]} vs {Vector3.Normalize(aim - from)}");
+                        _world.DestroyEntity(r);
+                    }
+                }
+                return dirs;
+            }
+            var ai = Fire(0);
+            Assert.Equal(8, ai.Count);
+            Assert.True(new System.Collections.Generic.HashSet<Vector3>(ai).Count > 1, "an AI / operator shot is deflected by the mount's dispersion");
+            var human = Fire(1);
+            Assert.Equal(8, human.Count);
+        }
+
+        /// <summary>
+        /// ⭐⭐ SD-S7 R-2 (CE-4784; §3.13g-B2 B2-6, D-199) — a HUMAN round whose ammo states a G7 coefficient is made a POINT-MASS round (<c>Flight</c> 1, its drag factor,
+        /// its true velocity = the launch velocity); the SAME rifle's AI round stays <c>Flight</c> 0 with every new field 0 — AI rounds are untouched. 🔴 Red-proof
+        /// (compile): the Flight assignment removed ⇒ red.
+        /// </summary>
+        [Fact]
+        public void R2_AHumanRound_WithAG7Profile_IsAPointMassRound_AnAiRoundIsUntouched()
+        {
+            _world.RegisterComponent<TkbIdentity>();
+            _world.RegisterComponent<ShotOrdinal>();
+            const long Rifle = 9712, Ball = 9713;
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var ball = new Fdp.Interfaces.TkbTemplate("ball", Ball);
+            ball.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.AmmoWeaponBallisticsDto { WeaponGuid = 0, G7Bc = 0.151f });
+            db.Register(ball);
+            var rifle = new Fdp.Interfaces.TkbTemplate("rifleman", Rifle);
+            rifle.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto { Mounts = { new Fdp.Toolkit.Tkb.Domain.WeaponMountDto
+                { Category = Fdp.Toolkit.Tkb.Domain.WeaponCategory.SmallArms, AmmoGuid = Ball, InitialAmmunition = 40, DamagePerHit = 25, Penetration = 5,
+                  MuzzleVelocity = 930f, Range = 600f, DispersionMils = 6f } } });
+            db.Register(rifle);
+            _world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            var man = SpawnShooter(Vector3.Zero, muzzleVelocity: 930f);
+            _world.AddComponent(man, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)Rifle });
+            _world.GetComponentRW<WeaponState>(man).Ammo = 40;
+            var aim = new Vector3(300f, 0f, 1.5f);
+
+            BallisticProjectile Fire(byte human)
+            {
+                _world.Bus.Publish(new WeaponFireIntent { Shooter = man, AtPoint = true, TargetPoint = aim, Human = human });
+                _world.Bus.SwapBuffers();
+                _sys.Execute(_world, 0.016f);
+                var r = Assert.Single(Rounds());
+                var p = _world.GetComponent<BallisticProjectile>(r);
+                if (human != 0) Assert.Equal(_world.GetComponent<SimVelocity>(r).Linear, p.TrueVelocity);
+                _world.DestroyEntity(r);
+                return p;
+            }
+            var ai = Fire(0);
+            Assert.Equal((byte)0, ai.Flight);
+            Assert.Equal(0f, ai.DragK);
+            Assert.Equal(Vector3.Zero, ai.TrueVelocity);
+            var human = Fire(1);
+            Assert.Equal((byte)1, human.Flight);
+            Assert.Equal(Fdp.Toolkit.Combat.PointMass.DragK(0.151f), human.DragK, 6);
         }
 
         private System.Collections.Generic.List<Entity> Rounds()
@@ -1663,6 +1758,24 @@ namespace Fdp.Toolkit.Combat.Tests
             Assert.Equal(FireRefusal.CannotFire, b.Refusal);
             Assert.Equal(4u, b.RequestId);
             Assert.Equal(0, RoundsFlown());
+        }
+
+        /// <summary>⭐ <c>CE-11033</c> (R-11013; DESIGN_Weapon_Layers §5l) — the muscle copies the brain's burst stamp from the intent to the notification
+        /// (a fired round and a REFUSED one); an intent with none (a player's round) stays 0. ✅ Red-proof: drop the copy ⇒ the stamp reads 0.</summary>
+        [Fact]
+        public void CE11033_TheMuscleCopiesTheBurstStampFromTheIntentToTheNotification()
+        {
+            var shooter = SpawnShooter(Vector3.Zero);
+            var target = SpawnTarget(new Vector3(40f, 0f, 0f));
+            _world.Bus.Publish(new WeaponFireIntent { Shooter = shooter, Target = target, BurstId = 0x1234_0502u, BurstRounds = 3, BurstIndex = 2 });
+            _world.Bus.Publish(new WeaponFireIntent { Shooter = shooter, Target = target });   // a player's round: no burst
+            _world.Bus.SwapBuffers();
+            _sys.Execute(_world, 0.016f);
+            _world.Bus.SwapBuffers();
+            var all = _world.Bus.Read<WeaponFireNotification>().ToArray();
+            Assert.Equal(2, all.Length);
+            Assert.Equal((0x1234_0502u, (byte)3, (byte)2), (all[0].BurstId, all[0].BurstRounds, all[0].BurstIndex));
+            Assert.Equal((0u, (byte)0, (byte)0), (all[1].BurstId, all[1].BurstRounds, all[1].BurstIndex));
         }
     }
 }

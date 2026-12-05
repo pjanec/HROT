@@ -295,12 +295,17 @@ namespace Fdp.Toolkit.Vis3D
             if (code - 224 < codeClass.Length) codeClass[code - 224] = (int)c;
         }
 
-        public static void ThermalClassTable(Span<int> codeClass)
+        public static void ThermalClassTable(Span<int> codeClass) => ThermalClassTable(codeClass, null);
+
+        /// <summary>⭐ CE-11082 ② — the table over the terrain's own material library: the GROUND codes are mapped through THE surface rule
+        /// (<see cref="Fdp.Toolkit.Perception.Signatures.ThermalScene.SurfaceClass"/>, the AI background's too) — 250 plain ground = <c>ground</c> (bare ground: soil-dry by
+        /// default; ⛔ it was a hard-coded Grass here while the data file and the AI said soil-dry), 249 = <c>forest</c>, 255 = <c>water</c>.</summary>
+        public static void ThermalClassTable(Span<int> codeClass, Fdp.Toolkit.Terrain.TerrainMaterialLibrary? materials)
         {
             for (int i = 0; i < codeClass.Length; i++) codeClass[i] = (int)Fdp.Toolkit.Perception.Signatures.ThermalClassId.Concrete;
-            SetClass(codeClass, 255, Fdp.Toolkit.Perception.Signatures.ThermalClassId.Water);
-            SetClass(codeClass, 250, Fdp.Toolkit.Perception.Signatures.ThermalClassId.Grass);              // open ground
-            SetClass(codeClass, 249, Fdp.Toolkit.Perception.Signatures.ThermalClassId.DenseVegetation);    // forest floor
+            SetClass(codeClass, 255, Fdp.Toolkit.Perception.Signatures.ThermalScene.SurfaceClass(materials, "water"));
+            SetClass(codeClass, 250, Fdp.Toolkit.Perception.Signatures.ThermalScene.SurfaceClass(materials, "ground"));    // plain ground (no surface)
+            SetClass(codeClass, 249, Fdp.Toolkit.Perception.Signatures.ThermalScene.SurfaceClass(materials, "forest"));    // forest floor
             SetClass(codeClass, 248, Fdp.Toolkit.Perception.Signatures.ThermalClassId.Brick);
             SetClass(codeClass, 247, Fdp.Toolkit.Perception.Signatures.ThermalClassId.Concrete);
             SetClass(codeClass, 246, Fdp.Toolkit.Perception.Signatures.ThermalClassId.Sand);               // sandbags

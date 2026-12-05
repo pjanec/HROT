@@ -1,0 +1,158 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: the evaluation of M-3 Basic check (CH-3b, CE-4804; a REHEARSAL): the trainee fires one string of five at face A and one of five at face B, 25 m; 'String A' / 'String B' are Dispersion measures over THEIR OWN face (extreme spread, mm, target 40), both scored; the root passes at 0.95, so both strings within the size is GO and one wider is NO-GO. A trigger ends the exercise 1.5 s after the tenth round.",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "subject",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "faceA",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "faceB",
+        "TypeId": "EntityLink"
+      }
+    ],
+    "Training": {
+      "schemaVersion": 1,
+      "root": "@Course",
+      "indicators": [
+        {
+          "id": "group-a",
+          "objective": "@GroupA",
+          "skill": "marksmanship.grouping",
+          "icon": "crosshairs",
+          "unit": "mm",
+          "good": 40,
+          "bad": 80,
+          "hud": true
+        },
+        {
+          "id": "group-b",
+          "objective": "@GroupB",
+          "skill": "marksmanship.grouping",
+          "icon": "crosshairs",
+          "unit": "mm",
+          "good": 40,
+          "bad": 80,
+          "hud": true
+        },
+        {
+          "id": "rounds",
+          "objective": "@Rounds",
+          "skill": "marksmanship.accuracy",
+          "icon": "bullseye",
+          "unit": "rounds",
+          "good": 10,
+          "bad": 0,
+          "hud": true
+        }
+      ]
+    }
+  },
+  "entities": {
+    "f4c30000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Course",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Course"
+      },
+      "Behavior": {
+        "Name": "WeightedMean",
+        "Params": "{\"common\": {\"title\": \"Course\", \"subject\": \"^subject\", \"parent\": \"^parent\"}, \"passScore\": 0.95}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c30000-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "String A",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "GroupA"
+      },
+      "Behavior": {
+        "Name": "Dispersion",
+        "Params": "{\"common\": {\"title\": \"String A\", \"subject\": \"^subject\", \"parent\": \"f4c30000-0000-4000-8000-000000000001\", \"scored\": true}, \"unit\": \"mm\", \"target\": 40, \"face\": \"^faceA\"}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c30000-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "String B",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "GroupB"
+      },
+      "Behavior": {
+        "Name": "Dispersion",
+        "Params": "{\"common\": {\"title\": \"String B\", \"subject\": \"^subject\", \"parent\": \"f4c30000-0000-4000-8000-000000000001\", \"scored\": true}, \"unit\": \"mm\", \"target\": 40, \"face\": \"^faceB\"}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c30000-0000-4000-8000-000000000004": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Rounds",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Rounds"
+      },
+      "Behavior": {
+        "Name": "RoundsFired",
+        "Params": "{\"common\": {\"title\": \"Rounds\", \"subject\": \"^subject\", \"parent\": \"f4c30000-0000-4000-8000-000000000001\", \"scored\": false}, \"target\": 10}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c30000-0000-4000-8000-000000000005": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "All rounds fired",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": "{\"common\": {\"title\": \"All rounds fired\", \"subject\": \"^subject\"}, \"when\": {\"$type\": \"OnEntity\", \"ref\": \"f4c30000-0000-4000-8000-000000000004\", \"predicate\": {\"$type\": \"PropertyMatch\", \"componentType\": \"ObjectiveStatus\", \"propertyPath\": \"Score\", \"operator\": \"Equals\", \"predicate\": {\"$type\": \"Numeric\", \"minValue\": 0.99, \"maxValue\": 1}}}, \"delay\": 1.5, \"do\": [{\"act\": \"EndExercise\", \"args\": {\"reason\": \"all rounds fired\"}}]}",
+        "Origin": "Superior"
+      }
+    }
+  }
+}

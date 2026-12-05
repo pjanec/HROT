@@ -1,0 +1,89 @@
+{
+  "$doc": "tr-device-equip-at-spawn: live (the station flow needs Live); no golden.",
+  "runFor": 12,
+  "live": true,
+  "do": [
+    {
+      "name": "bound",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            "B-V01",
+            "RF-V01"
+          ]
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the check-in is accepted",
+      "on": "training",
+      "path": "refusal(ci).code",
+      "op": "==",
+      "value": null,
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "the flow runs him",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "running",
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "device 1 is bound to B-V01",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "ReplicaOf.ReplicaId",
+      "op": "==",
+      "value": "B-V01",
+      "after": "ci"
+    },
+    {
+      "name": "device 2 is bound to RF-V01",
+      "on": "field",
+      "who": "trainee:ci/device:2",
+      "path": "ReplicaOf.ReplicaId",
+      "op": "==",
+      "value": "RF-V01",
+      "after": "ci"
+    },
+    {
+      "name": "device 1 is in his kit",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "IsEmbarkedTag.Seat",
+      "op": ">=",
+      "value": 0,
+      "after": "ci"
+    },
+    {
+      "name": "device 2 is in his kit",
+      "on": "field",
+      "who": "trainee:ci/device:2",
+      "path": "IsEmbarkedTag.Seat",
+      "op": ">=",
+      "value": 0,
+      "after": "ci"
+    }
+  ]
+}

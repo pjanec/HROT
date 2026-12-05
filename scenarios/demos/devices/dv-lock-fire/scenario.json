@@ -1,0 +1,117 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Simulated devices SD-S4d (DESIGN_Simulated_Devices 3.13g D-174 / D-179 / D-180, mockup 28). A scripted trainee mans a Spike-LR tripod launcher (TKB 622) at (-350, 0) with its Lock-on missile unit (TKB 647, RequiresLock = true), aims at a hostile T-72 800 m ahead at (450, 0), powers and arms the unit, tries FIRE before locking (refused), tries TRACK inside a pause (refused), then presses TRACK on a live frame and FIRE. Judge: (1) while ARMED without a lock, READY is 0 and FIRE launches nothing; (2) TRACK inside a pause is refused (LockState stays Search); (3) live TRACK locks the tank (LockState == 1, Ready == 1) and the HUD shows TRACKING and LOCKED - READY TO FIRE (panel 28); (4) FIRE launches the missile and hits the tank. Fail: a launch before TRACK, a lock in pause, or no hit. Check: scripts/scenario-regression.sh dv-lock-fire"
+  },
+  "entities": {
+    "d5e10021-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          -350,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 622
+      },
+      "EntityInfo": {
+        "Name": "Launcher",
+        "ForceId": "Friend"
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "d5e10021-0000-4000-8000-000000000002"
+        ],
+        "Seats": [
+          0
+        ]
+      }
+    },
+    "d5e10021-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          -350,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Gunner",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "d5e10021-0000-4000-8000-000000000001",
+        "Seat": 0
+      }
+    },
+    "d5e10021-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          450,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 103
+      },
+      "Health": {
+        "Current": 2500,
+        "Max": 2500
+      },
+      "EntityInfo": {
+        "Name": "Tank",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    }
+  }
+}

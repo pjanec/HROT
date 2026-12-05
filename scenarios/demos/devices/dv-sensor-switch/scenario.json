@@ -1,0 +1,111 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Simulated devices D-71 (user 2026-11-30). The Observer carries binoculars (kit 1 - one device with a thermal channel, the thermal binoculars merged in) and a laser designator (kit 2 - with a night-vision channel). A scripted trainee possesses him, binds his view to the binoculars and presses SENSOR twice, then binds it to the designator and presses SENSOR once. Judge: (1) the binoculars start in DAY - no sensor mode recorded; (2) their first SENSOR press puts them in THERMAL, the second back to DAY; (3) the designator's SENSOR puts it in night vision (NV), the binoculars staying in DAY; (4) each HUD draws its SENSOR chip. Fail: a press that does not switch, a mode on the wrong device, or a HUD without its SENSOR chip. Check: scripts/scenario-regression.sh dv-sensor-switch"
+  },
+  "entities": {
+    "d5e10047-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          -450,
+          -300,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Observer",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "PassengerBuffer": {
+        "Count": 2,
+        "Passengers": [
+          "d5e10047-0000-4000-8000-000000000010",
+          "d5e10047-0000-4000-8000-000000000011"
+        ],
+        "Seats": [
+          4,
+          5
+        ]
+      }
+    },
+    "d5e10047-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          -450,
+          -300,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 641
+      },
+      "EntityInfo": {
+        "Name": "Binoculars",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "d5e10047-0000-4000-8000-000000000001",
+        "Seat": 4
+      }
+    },
+    "d5e10047-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          -450,
+          -300,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 643
+      },
+      "EntityInfo": {
+        "Name": "Designator",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "d5e10047-0000-4000-8000-000000000001",
+        "Seat": 5
+      }
+    }
+  }
+}

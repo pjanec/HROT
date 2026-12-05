@@ -1,0 +1,13 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "basic-desert",
+    "description": "What: the marksmanship plan's unlocks (CH-3b, CE-4804; design section 20 CH3-5; DESIGN_Training_Data_And_Rules 35). History: dev-trainee-1 has a GO on M-1. Judge: M-2 is open for him and its briefing opens at the station, locked for a trainee with no GO; level 2 is locked until a rehearsal GO on M-3 is recorded, then level 1 is held and M-4 / M-5 are open. No golden: the flow is live, so the expect rows are the verdict. Check: scripts/scenario-regression.sh tr-mk-plan-unlock"
+  },
+  "entities": {}
+}

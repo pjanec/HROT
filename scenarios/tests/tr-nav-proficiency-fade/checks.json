@@ -1,0 +1,65 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Training_Data_And_Rules.md §35 (CE-4727): the clock row moves the service's clock only; nothing runs.  No golden: the step's scenario is loaded Live (wall-paced, Continuous), so snapshot and verdict TIMES jitter between runs and a golden is never 'same' - the machine verdict is the expect rows.",
+  "runFor": 10,
+  "do": [
+    {
+      "name": "history",
+      "at": 0.2,
+      "training": {
+        "history": {
+          "trainee": "dev-trainee-1",
+          "attempts": [
+            {
+              "step": "N-1",
+              "outcome": "go",
+              "ago": "PT1H"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "60 days later",
+      "at": 3.0,
+      "clock": {
+        "advance": "P60D"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "ready before the fade",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).step(N-1).proficiency",
+      "op": ">=",
+      "value": 0.8,
+      "before": "60 days later"
+    },
+    {
+      "name": "N2 is recommended while he is ready",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).recommended",
+      "op": "==",
+      "value": "N-2",
+      "before": "60 days later"
+    },
+    {
+      "name": "proficiency drops below the ready band",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).step(N-1).proficiency",
+      "op": "<",
+      "value": 0.8,
+      "after": "60 days later",
+      "atEnd": true
+    },
+    {
+      "name": "N1 is recommended once it has faded",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).recommended",
+      "op": "==",
+      "value": "N-1",
+      "after": "60 days later",
+      "atEnd": true
+    }
+  ]
+}

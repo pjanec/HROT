@@ -31,7 +31,11 @@ public static class FpsZoom
     /// <summary>⭐ <c>CE-1216</c> — the entity that fires weapon slot <paramref name="slot"/> of <paramref name="unit"/> and its mount index
     /// there: his own mount, or a controlled weapon system's mount 0 (<see cref="WeaponSystems.IsControlledIndex"/>).</summary>
     public static (Entity Platform, int Mount) PlatformOf(EntityRepository world, Entity unit, int slot)
-        => WeaponSystems.IsControlledIndex(slot) ? (WeaponSystems.ControlledAt(world, unit, slot), 0) : (unit, slot);
+    {
+        // ⭐ B-5 (CE-4786) — slot 0 is "his primary": a man with no weapon of his own (a §22 trainee's hands) fires the weapon he CARRIES, as the sim's PrimaryMount rule says; the sight, the zoom and the HUD follow the same weapon
+        if (slot == 0) slot = WeaponSystems.PrimaryMount(world, unit, out _);
+        return WeaponSystems.IsControlledIndex(slot) ? (WeaponSystems.ControlledAt(world, unit, slot), 0) : (unit, slot);
+    }
 
     /// <summary>The look's mouse sensitivity at <paramref name="fovDegrees"/>: the normal one scaled by the field of view.</summary>
     public static float SensitivityFor(float fovDegrees) => FpsCameraDriverSensitivity * fovDegrees / NormalFovDegrees;

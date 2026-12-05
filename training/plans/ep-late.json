@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "ep-late",
+  "version": 1,
+  "name": "Late-join course (episode step)",
+  "recommend": {
+    "policy": "in-order",
+    "rehearsalWhen": "ready",
+    "maxSuggestions": 3,
+    "staleDays": 21
+  },
+  "guided": false,
+  "parts": [
+    {
+      "id": "p1",
+      "name": "Level 1",
+      "unlock": {
+        "always": true
+      },
+      "steps": [
+        {
+          "id": "E-1",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "test/tr-episode-late-course",
+            "host": "tests/tr-episode-late-join",
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
+        }
+      ]
+    }
+  ]
+}

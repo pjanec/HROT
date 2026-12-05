@@ -193,7 +193,7 @@ namespace Fdp.Toolkit.Combat.Systems
                 //   predictor (TargetLead.Point, behaviors' B13), from the round's origin at its own speed, the target's velocity as this
                 //   node knows it (ReplicatedMotion). Ground targets, guided and arcing rounds are unchanged. ⭐ Here, not on the Brain: a
                 //   shot at a UNIT is aimed by this node at fire time (AimPoint.Middle above) — the Brain's aim point is not used.
-                if (!evt.AtPoint) targetPos = LedAtAircraft(repo, shooter, target, evt, origin, targetPos, weapon.MuzzleVelocity);
+                if (!evt.AtPoint) targetPos = LeadAim.For(repo, shooter, target, evt.WeaponIndex, evt.AmmoGuid, origin, targetPos, weapon.MuzzleVelocity, evt.AimMode);   // SD-S4c (D-175) - the one lead: an aircraft always, a ground target when the order says LED
                 // ⭐ CE-4649 (bows BW-2) — an ARROW is aimed where its target will be: led by the ARC's own flight time
                 if (!evt.AtPoint) targetPos = LedForBow(repo, shooter, target, evt, origin, targetPos);
                 var delta     = targetPos - origin;
@@ -213,7 +213,8 @@ namespace Fdp.Toolkit.Combat.Systems
                 //   that bearing (DischargerPoint), so the arc solve below aims there and never refuses a far threat as out of reach
                 if (firedMount?.Category == Fdp.Toolkit.Tkb.Domain.WeaponCategory.SmokeDischarger)
                     targetPos = DischargerPoint(repo.GetComponent<SimTransform>(shooter).Position, targetPos, firedMount, 1, 0);
-                float sigma = HitModel.Sigma(repo, shooter, firedMount, HitModel.Now(repo));
+                // ⭐ SD-S7 R-1 (devices §3.13g-R D-193) — a HUMAN-aimed shot (a rifle device) adds NO spread: the trainee's hold is the only error
+                float sigma = evt.Human != 0 ? 0f : HitModel.Sigma(repo, shooter, firedMount, HitModel.Now(repo));
                 // ⭐⭐ CE-2436 AU-7 (A-10, R-2110) — at a target in the AIR the aim error is 2-D (the elevation too, on the second stream) and
                 //   widens with the target's speed (HitModel.AirFactor): a small fast drone is hard to track. A ground target is unchanged.
                 bool atAir = !evt.AtPoint && Fdp.Toolkit.Motion.Locomotions.InAir(repo, target);
@@ -304,9 +305,8 @@ namespace Fdp.Toolkit.Combat.Systems
                 //   predicts; any other round adds the carrier's velocity to its own. ⛔ A ground shooter is unchanged.
                 //   ⭐ CE-2173 slice 6d (§9f) — the carrier is the BODY the shot leaves from (HitModel.BodyOf, as the aim above): a door gun
                 //   (a weapon system in the 404's station) has no locomotion of its own, so its round left at the muzzle speed alone.
-                if (Fdp.Toolkit.Motion.Locomotions.InAir(repo, sightBody) && repo.HasComponent<SimVelocity>(sightBody))
+                if (Inherited.TryCarrier(repo, sightBody, out var carrier))   // SD-S4c (D-175) - the ONE inherited-velocity rule, LeadAim's too
                 {
-                    var carrier = repo.GetComponentRO<SimVelocity>(sightBody).Linear;
                     if (firedMount?.Category == Fdp.Toolkit.Tkb.Domain.WeaponCategory.Bomb)
                     {
                         velocity = BombBallistics.Launch(carrier);
@@ -399,6 +399,7 @@ namespace Fdp.Toolkit.Combat.Systems
                     Damage           = damage,
                     Penetration      = penetration,
                     SpawnTick        = currentTick,
+                    SpawnAt          = (SimInstant)Fdp.Toolkit.Time.SimClock.TotalTimeOf(repo),   // ⭐ CE-3539 — the lifetime's clock is sim time
                     Muzzle           = muzzlePos,      // ⭐ R-217 — a hit carries the round from here, whenever it resolves
                     FrontDamage      = damage,
                     FrontPenetration = penetration,
@@ -409,9 +410,20 @@ namespace Fdp.Toolkit.Combat.Systems
                     ArcLifetimeTicks = arcLifetime,   // ⭐ IF-1 (I5) — 0 = the flat arc lifetime
                     BurnSeconds      = burn,          // ⭐ CE-3236 (B-14) — 0 = not a canister
                     OriginalShooter  = evt.OriginalShooter,   // ⭐ CE-4155 (SR-82) — a thrown-back round keeps its first thrower
+                    RequestId        = evt.RequestId, BurstIndex = evt.BurstIndex,   // ⭐ CE-3533 (§26 D-2) — which shot it is: the strike echoes it
                     RangeLimitM      = pellets > 1 && firedMount != null && firedMount.Category != Fdp.Toolkit.Tkb.Domain.WeaponCategory.SmokeDischarger
                                        ? firedMount.Range : 0f,   // ⭐ CE-2436 AU-7 — a pellet is spent past its range; ⭐ CE-4670 — a discharger's Range is where it BURSTS (its fuze), never a limit
                 };
+                // ⭐⭐ SD-S7 R-2 (CE-4784; §3.13g-B2 B2-6, D-194 / D-199) — a HUMAN-aimed single round whose ammo × weapon states a G7 coefficient flies the POINT-MASS
+                //   trajectory (gravity + drag); every other round — every AI round — is untouched (Flight 0)
+                if (evt.Human != 0 && pellets <= 1 && missile == null && (warheadBits & WarheadRound.Arc) == 0 && firedMount != null
+                    && repo.HasSingletonManaged<ITkbDatabase>()
+                    && Fdp.Toolkit.Combat.PointMass.G7BcOf(repo.GetSingletonManaged<ITkbDatabase>(), firedMount, roundType == ammo ? ammo : mountAmmo) is > 0f and var bc)
+                {
+                    projectile.Flight = 1;
+                    projectile.DragK = Fdp.Toolkit.Combat.PointMass.DragK(bc);
+                    projectile.TrueVelocity = velocity;
+                }
                 repo.AddComponent(bullet, projectile);
 
                 // ⭐⭐ LR-2 (§8.5, R-271) — a VISIBLE round (its munition has a look: a shell, a bomb, a grenade, a rocket, a missile, a
@@ -427,12 +439,41 @@ namespace Fdp.Toolkit.Combat.Systems
                     float apex = 0f;
                     bool top = !evt.AtPoint && GuidedRoundSystem.TopAttackFits(missile, velocity.Length(),
                                    new Vector2(targetPos.X - muzzlePos.X, targetPos.Y - muzzlePos.Y).Length(), muzzlePos.Z - targetPos.Z, out apex);
+                    // SD-S4 (DESIGN_Simulated_Devices sec 3.13b D-95) - the launch is the DEVICE's by seq echo: the weapon's fire-control device moved its LaunchSeq past the flight it
+                    //   last echoed => this round is its (the flight is written on the WEAPON); an AI shot names no device and flies today's line. SD-S4b: the device is the one the order NAMED
+                    //   (a network id resolved on this node by the weapon dispatcher) - the muscle node has no brain-side index to search
+                    var fireControl = Fdp.Toolkit.Behavior.Devices.FireControls.ClaimLaunch(repo, shooter, bullet, missile.Guidance, evt.Device, evt.DeviceSeq);
+                    uint fcTargetSeq = 0u;
+                    if (!fireControl.IsNull && repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Devices.FireControl>()
+                        && repo.HasComponent<Fdp.Toolkit.Behavior.Devices.FireControl>(fireControl))
+                    {
+                        ref readonly var fc = ref repo.GetComponentRO<Fdp.Toolkit.Behavior.Devices.FireControl>(fireControl);
+                        fcTargetSeq = fc.TargetSeq;
+                        if (missile.Link != Fdp.Toolkit.Tkb.Domain.GuidanceLink.None && fc.Guide == Fdp.Toolkit.Behavior.Devices.FireControlGuides.Stick)
+                        {
+                            Fdp.Toolkit.Behavior.Devices.FireControls.MarkFlight(repo, shooter, Fdp.Toolkit.Behavior.Devices.GuidedFlightState.Stick);
+                            top = false;
+                        }
+                        else if ((evt.AtPoint || target.IsNull) && !fc.Target.IsNone)
+                        {
+                            var locked = fc.Target.Resolve(repo);
+                            if (!locked.IsNull && repo.IsAlive(locked) && repo.HasComponent<SimTransform>(locked))
+                            {
+                                target = locked;
+                                targetPos = AimPoint.Middle(repo, target, out _, out _);
+                                top = GuidedRoundSystem.TopAttackFits(missile, velocity.Length(),
+                                          new Vector2(targetPos.X - muzzlePos.X, targetPos.Y - muzzlePos.Y).Length(), muzzlePos.Z - targetPos.Z, out apex);
+                            }
+                        }
+                    }
+                    bool motor = missile.MaxG > 0f && (warheadBits & WarheadRound.Arc) == 0;
                     repo.AddComponent(bullet, new GuidedRound
                     {
+                        Device        = fireControl,
                         Guidance      = missile.Guidance,
                         Phase         = top ? GuidedPhase.Climb : GuidedPhase.Cruise,
                         TopAttack     = (byte)(top ? 1 : 0),
-                        Target        = evt.AtPoint ? Entity.Null : target,
+                        Target        = target.IsNull ? Entity.Null : (evt.AtPoint && fireControl.IsNull ? Entity.Null : target),
                         Gunner        = shooter,
                         SpeedMps      = velocity.Length(),
                         LifetimeTicks = missile.MaxFlightSeconds > 0f ? (uint)MathF.Ceiling(missile.MaxFlightSeconds * GuidedRound.TicksPerSecond) : 0u,
@@ -440,7 +481,7 @@ namespace Fdp.Toolkit.Combat.Systems
                         DiveAngleDeg  = missile.DiveAngleDeg,
                         LastSeen      = targetPos,
                         // ⭐ CE-3198 (§3b) — the overfly top attack, at a HULL only (a man is attacked direct)
-                        Overfly       = (byte)(missile.Overfly && missile.Guidance == Fdp.Toolkit.Tkb.Domain.GuidanceKind.FireAndForget && !evt.AtPoint
+                        Overfly       = (byte)(missile.Overfly && missile.Guidance == Fdp.Toolkit.Tkb.Domain.GuidanceKind.FireAndForget && !target.IsNull && (!evt.AtPoint || !fireControl.IsNull)
                                                && Fdp.Toolkit.Physics.Components.PhysicsColliderReaders.HullHeight(repo, target) > 0f ? 1 : 0),
                         OverflyHeightM = missile.OverflyHeightM > 0f ? missile.OverflyHeightM : 1f,
                         // ⭐ CE-2187 / CE-2188 (DESIGN_Missiles_And_Ammo §3c) — the seeker's cone, the proximity fuze, the decoy rejection
@@ -450,15 +491,18 @@ namespace Fdp.Toolkit.Combat.Systems
                         Rejection     = missile.Guidance == Fdp.Toolkit.Tkb.Domain.GuidanceKind.Radar ? missile.ChaffRejection : missile.FlareRejection,
                         TurnRateDegPerSec = missile.TurnRateDegPerSec,   // ⭐ CE-2222 — the profile TopAttackFits just fitted
                         ClimbAngleDeg     = missile.ClimbAngleDeg,
-                        // ⭐ CE-10002 (AC-6) — the motor: from the launcher's own speed to SpeedMps over the burn; the g limit, the coast, the lag
-                        SpeedNow      = missile.MaxG > 0f ? LaunchSpeed(repo, shooter) : 0f,
-                        BurnLeftS     = missile.MaxG > 0f ? missile.BurnSeconds : 0f,
-                        BoostMps2     = missile.MaxG > 0f && missile.BurnSeconds > 0f ? MathF.Max(0f, missile.SpeedMps - LaunchSpeed(repo, shooter)) / missile.BurnSeconds : 0f,
+                        // ⭐ CE-10002 (AC-6) — the motor: from the launcher's own speed to SpeedMps over the burn; the g limit, the coast, the lag (falling Arc bombs keep gravity instead)
+                        SpeedNow      = motor ? LaunchSpeed(repo, shooter) : 0f,
+                        BurnLeftS     = motor ? missile.BurnSeconds : 0f,
+                        BoostMps2     = motor && missile.BurnSeconds > 0f ? MathF.Max(0f, missile.SpeedMps - LaunchSpeed(repo, shooter)) / missile.BurnSeconds : 0f,
                         MaxG          = missile.MaxG,
                         DragPerS      = missile.DragPerS,
                         MinSpeedMps   = missile.MinSpeedMps,
                         SteerLagS     = missile.SteerLagS,
                         SteerDir      = velocity.LengthSquared() > 1e-6f ? Vector3.Normalize(velocity) : Vector3.UnitX,
+                        LaserCode     = missile.LaserCode,
+                        Link          = missile.Link,
+                        TargetSeq     = fcTargetSeq,
                     });
                     // ⭐ CE-2189 (DESIGN_Missiles_And_Ammo §3c, AD4) — a GUIDED missile launched at an aircraft warns it: its brain (local, or
                     //   over the wire) learns where from, the seeker and the flight time. One warning per round, at launch.
@@ -481,7 +525,8 @@ namespace Fdp.Toolkit.Combat.Systems
                 ShotLog.For(repo).Add(new ShotRecord
                 {
                     Tick = currentTick, Shooter = shooter, Target = target, Bullet = bullet, WeaponIndex = evt.WeaponIndex,
-                    Muzzle = muzzlePos, Aim = targetPos, Ordinal = ordinal, Sigma = sigma, Deflection = theta,
+                    Muzzle = muzzlePos, Aim = targetPos, Ordinal = ordinal, Ammo = roundType, Sigma = sigma, Deflection = theta,
+                    BurstId = evt.BurstId, BurstRounds = evt.BurstRounds, BurstIndex = evt.BurstIndex, RequestId = evt.RequestId,   // ⭐ CE-11033 · ⭐ CE-3533: the shot, for the brain's record
                     Penetration = penetration, PenetrationSource = penetrationSource, Damage = damage,
                     RaisedAt = evt.RaisedAt, FiredAt = (SimInstant)now, CaughtUpSeconds = late * BombBallistics.DefaultDt, CaughtUpFrames = late, OwedFrames = owed, FrameDt = deltaTime,   // ⭐ CE-2180
                 });
@@ -522,6 +567,7 @@ namespace Fdp.Toolkit.Combat.Systems
                     Quantity    = 1,
                     FiredAt     = (SimInstant)now,
                     RequestId   = evt.RequestId,   // ⭐ Q94 A-1 (R-3018) — the answer names its request
+                    BurstId     = evt.BurstId, BurstRounds = evt.BurstRounds, BurstIndex = evt.BurstIndex,   // ⭐ CE-11033 (§5l) — the brain's burst, per round
                 });
             }
         }
@@ -549,6 +595,7 @@ namespace Fdp.Toolkit.Combat.Systems
                 FiredAt     = (SimInstant)now,
                 RequestId   = evt.RequestId,
                 Refusal     = why,
+                BurstId     = evt.BurstId, BurstRounds = evt.BurstRounds, BurstIndex = evt.BurstIndex,   // ⭐ CE-11033
             });
 
         /// <summary>⭐ LR-2 (§8.5, R-271) — tags a round whose munition type has a <c>Munition.Visual</c>: <see cref="TkbIdentity"/>
@@ -562,7 +609,7 @@ namespace Fdp.Toolkit.Combat.Systems
             if (db == null || !db.TryGetByType(munitionType, out var type) || type == null
                 || type.GetDescriptor<Fdp.Toolkit.Tkb.Domain.MunitionVisualDto>() == null) return false;
             repo.AddComponent(round, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(munitionType) });
-            repo.AddComponent(round, default(Fdp.Toolkit.Replication.Components.LightweightRound));
+            repo.AddComponent(round, new Fdp.Toolkit.Replication.Components.LightweightRound { LaunchedAt = (SimInstant)Fdp.Toolkit.Time.SimClock.TotalTimeOf(repo) });   // ⭐ CE-11011 (RR-11) — its launch time
             repo.SetDisType(round, type.DisType);
             if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.ScenarioIgnoreTag>())
                 repo.AddComponent(round, new Fdp.Toolkit.Scenario.ScenarioIgnoreTag());
@@ -587,22 +634,9 @@ namespace Fdp.Toolkit.Combat.Systems
         public static Vector3 LedAtAircraft(EntityRepository repo, Entity shooter, Entity target, in WeaponFireIntent evt, Vector3 origin,
                                             Vector3 aim, float weaponMuzzle)
         {
+            // SD-S4c (D-175) - moved into LeadAim.For (ONE lead for the turret's pose and the round); this is its air case, as CE-2183's own rails call it
             if (target.IsNull || !Fdp.Toolkit.Motion.Locomotions.InAir(repo, target)) return aim;
-            var mount = CombatTkb.MountOf(repo, shooter, evt.WeaponIndex);
-            if (mount?.Category == Fdp.Toolkit.Tkb.Domain.WeaponCategory.Bomb) return aim;
-            long ammo = evt.AmmoGuid != 0 ? evt.AmmoGuid : mount != null ? unchecked((long)mount.AmmoGuid) : 0L;
-            if (CombatTkb.WarheadOf(repo, ammo) is { Indirect: true }) return aim;
-            var missile = CombatTkb.MissileOf(repo, ammo);
-            if (missile != null && missile.Guidance != Fdp.Toolkit.Tkb.Domain.GuidanceKind.Unguided) return aim;
-            float speed = missile is { SpeedMps: > 0f } ? missile.SpeedMps
-                        : mount is { MuzzleVelocity: > 0f } ? mount.MuzzleVelocity
-                        : weaponMuzzle;
-            if (!Fdp.Toolkit.Replication.ReplicatedMotion.Of(repo, target, out _, out var targetVelocity)) return aim;
-            // ⭐ CE-2173 slice 6d — the carrier the round inherits (A4, above) is the body it leaves from: a door gun's helicopter
-            var body = HitModel.BodyOf(repo, shooter);
-            var shooterVelocity = Fdp.Toolkit.Motion.Locomotions.InAir(repo, body) && repo.HasComponent<SimVelocity>(body)
-                ? repo.GetComponentRO<SimVelocity>(body).Linear : Vector3.Zero;
-            return TargetLead.Point(origin, shooterVelocity, speed, aim, targetVelocity);
+            return LeadAim.For(repo, shooter, target, evt.WeaponIndex, evt.AmmoGuid, origin, aim, weaponMuzzle, AimModes.Middle);
         }
 
         /// <summary>

@@ -26,9 +26,7 @@ public static class SafeTextFile
         {
             var dir = Path.GetDirectoryName(path);
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-            var tmp = path + ".tmp";
-            File.WriteAllText(tmp, text);
-            File.Move(tmp, path, overwrite: true);
+            global::Fdp.Core.IO.AtomicFile.WriteAllText(path, text, new System.Text.UTF8Encoding(false));   // ⭐ CE-4756 — the ONE atomic write; this wrapper keeps "never throws"
             return true;
         }
         catch (Exception) { return false; }

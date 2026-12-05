@@ -240,10 +240,7 @@ public sealed class NodeOpSlaveTranslator : IOrchestrationTranslator
             {
                 if (!hasPayload) return null;
                 var dto = JsonSerializer.Deserialize<NodeEpisodePayloadDto>(payloadJson!, OrchestrationJsonOptions.Default);
-                return new EpisodeHandlerPayload(
-                    EpisodeId:  (Fdp.Core.EpisodeId)(dto?.EpisodeId ?? Guid.Empty),
-                    ScenarioId: dto?.ScenarioId,
-                    IsStart:    dto?.IsStart ?? false);
+                return dto?.ToSpec() ?? default(EpisodeSpec);
             }
 
             case NedNodeOpType.PrefetchFiles:

@@ -1,0 +1,135 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Trainee_Training_And_Assessment.md \u00a719a (CE-4754): the HUD's indicator bars judged through the hud cue's element read (PlayerHudLayer.Compose for the man station 1 drives \u2014 the model the HUD draws). No golden, as tr-nav-go: the step is loaded Live (wall-paced).",
+  "runFor": 90,
+  "do": [
+    {
+      "name": "bind",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "log in",
+      "at": 1.0,
+      "training": {
+        "login": {
+          "militaryId": "DEV-001",
+          "pin": "000000"
+        }
+      }
+    },
+    {
+      "name": "choose",
+      "at": 5.0,
+      "training": {
+        "choose": "N-1"
+      }
+    },
+    {
+      "name": "start",
+      "at": 9.0,
+      "training": {
+        "start": true
+      }
+    },
+    {
+      "name": "to checkpoint 1",
+      "at": 25.0,
+      "body": {
+        "station": 1,
+        "walk": [
+          225,
+          300
+        ]
+      }
+    },
+    {
+      "name": "close",
+      "at": 75.0,
+      "training": {
+        "giveUp": true
+      }
+    },
+    {
+      "name": "close debrief",
+      "at": 82.0,
+      "training": {
+        "closeDebrief": true
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the flow runs the step",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "running",
+      "after": "start",
+      "before": "to checkpoint 1"
+    },
+    {
+      "name": "while he runs, the HUD shows two indicator bar rows",
+      "on": "hud",
+      "source": "station:1",
+      "element": "hud.own-evaluation",
+      "count": [
+        "==",
+        2
+      ],
+      "after": "start",
+      "before": "close"
+    },
+    {
+      "name": "the checkpoints row is a percentage",
+      "on": "hud",
+      "source": "station:1",
+      "element": "hud.own-evaluation",
+      "text": [
+        "contains",
+        " %"
+      ],
+      "after": "start",
+      "before": "close"
+    },
+    {
+      "name": "the course-time row is a clock",
+      "on": "hud",
+      "source": "station:1",
+      "element": "hud.own-evaluation",
+      "text": [
+        "contains",
+        ":"
+      ],
+      "after": "start",
+      "before": "close"
+    },
+    {
+      "name": "checkpoint 1 reached moves the checkpoints row above 0 %",
+      "on": "hud",
+      "source": "station:1",
+      "element": "hud.own-evaluation",
+      "text": [
+        "contains",
+        "33 %"
+      ],
+      "after": "to checkpoint 1",
+      "before": "close"
+    },
+    {
+      "name": "after the debrief closes the station drives no man: no rows",
+      "on": "hud",
+      "source": "station:1",
+      "element": "hud.own-evaluation",
+      "count": [
+        "==",
+        0
+      ],
+      "atEnd": true
+    }
+  ]
+}

@@ -466,6 +466,38 @@ namespace Hrot.Editor
                 ? w.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(sel).Value : null;
         /// <summary>⭐ CE-4292 — the rules bundle this host composed (forwarding rails).</summary>
         internal Hrot.Editor.AiShared.Rules.RulesBundle? RulesBundleForTest => _rulesBundle;
+        /// <summary>⭐ CE-4722 — the training service this editor owns (what the debug routes and, later, the station flow talk to).</summary>
+        public Hrot.Training.Hosting.TrainingHost? TrainingHost => _trainingSlot?.Current;
+        /// <summary>⭐ CE-4726a (§32 SE-2) — the editor's training seats: a deploy client per training station (the editor composes the server only). Disposed at the start and the end of every verify run (SE-4). Owned by <see cref="TrainingCore"/>.</summary>
+        public Hrot.Training.Station.TrainingSeats TrainingSeats => TrainingCore.Seats;
+
+        /// <summary>
+        /// ⭐ CE-4815 C-2a (§19a.6 CF-2 / RV-1) — the NON-UI trainee station core (seats, seat 1's session, the end owner, the tick), built ONCE from the editor's <see cref="Hrot.Training.Station.TrainingStationServices"/> — the one
+        /// place the editor says what the station needs. Ticked from <c>Update</c>; its screens are the <see cref="Hrot.Training.Station.TrainingStationBundle"/> composed in <c>RegisterWindows</c>.
+        /// </summary>
+        internal Hrot.Training.Station.TrainingStationCore TrainingCore => _trainingCore ??= BuildTrainingCore();
+        private Hrot.Training.Station.TrainingStationCore? _trainingCore;
+        private Hrot.Training.Station.TrainingStationBundle? _trainingStationBundle;
+        internal Hrot.Training.Station.TrainingStationBundle? TrainingStationBundleForTest => _trainingStationBundle;
+
+        private Hrot.Training.Station.TrainingStationCore BuildTrainingCore()
+        {
+            var master = new Hrot.Presentation.DebugApi.OrchestrationBusMasterControl(() => _orchestrationBus);
+            return new Hrot.Training.Station.TrainingStationCore(new Hrot.Training.Station.TrainingStationServices(
+                World: () => _node?.World, EntityMap: () => _node?.EntityMap, Geo: () => _node?.GeoTransform, NodeId: () => _node?.NodeId ?? default, NodeName: () => NodeName,
+                Gate: () => _trainingGate, Cluster: () => _node?.ClusterSlave.View, Send: master.Transition,
+                Host: () => _trainingSlot?.Current, Service: () => _trainingComposition?.SpooledService(),   // ⭐ CE-4726b — the host's service behind the SPOOL (§25: an attempt is written to disk before it is sent)
+                TimeTransport: () => _timeTransport,   // ⭐ U-4: the editor's ONE time facade, for Watch replay
+                RecordingFile: () => _clusterHandlers?.RecordReplayController?.ActiveRecordingModule?.FilePath,   // ⭐ CE-4776 (§43 OS-5)
+                UiWorld: () => _world,   // ⭐ U-2: the world the run's AimedShots are read from (the UI's, as the gizmos)
+                DebriefBody: () => _rulesBundle?.TraineeDebrief,
+                Staged: () => Staged, PostToSim: PostToSim,
+                CourseInstanceGone: (world, episode) => Hrot.CGF.Orchestration.Handlers.CgfEpisodeLoadHandler.FindCourseInstance(world, episode).IsNull,
+            ManageEpisode: master.ManageEpisode));   // ⭐ CE-6510 (§47 SE-1) — the master's ONE episode op
+        }
+        internal Hrot.Editor.DebugApi.DebugApiService? DebugApiServiceForTest => _debugApiService;
+        /// <summary>⭐ U-2 — seat 1's station port as the editor wires it (the world and the debrief controllers it was given): a rail asserts the forwarding.</summary>
+        internal Hrot.UI.Common.Panels.ITrainingStation? TrainingStationForTest => TrainingCore.StationOf1();
         // ⭐ L-2 / CE-4320 — CE-4240's "open Mission summary when the exercise ends" moved INTO the RulesBundle (RulesBundle.WatchTheRun): every host that composes it now does it, and on Live start too
         private Fdp.Presentation.WindowManager.WindowManager? _rulesWindowManager;
         internal Hrot.Presentation.Windows.RulesWindow? RulesWindow => _rulesWindow;
@@ -524,7 +556,8 @@ namespace Hrot.Editor
         private ScenarioMapConfigAdapter?         _mapConfigAdapter;
         private CanvasMapPickAdapter?           _mapPickAdapter;
         /// <summary>⭐ CE-3402 (Y-8) — the Details forms' pick context: ONE broker, built on first use (the map adapter is resolved at request time).</summary>
-        internal Hrot.Presentation.Facades.MapPickBroker FormsPick => _formsPick ??= new Hrot.Presentation.Facades.MapPickBroker(() => _mapPickAdapter) { EntityList = Hrot.Presentation.Orders.EntityListSource.Opener(() => _world, () => _shellPickers) };
+        internal Hrot.Presentation.Facades.MapPickBroker FormsPick => _formsPick ??= new Hrot.Presentation.Facades.MapPickBroker(() => _mapPickAdapter) { EntityList = Hrot.Presentation.Orders.EntityListSource.Opener(() => _world, () => _shellPickers),
+            TypeList = Hrot.UI.Common.AddEntity.AddEntityAction.Chooser(() => _editorMapInteraction?.EntityAuthoring?.AddEntity) };   // ⭐ SD-S5e — a form list's Equip… (the one gallery)
         private Hrot.Presentation.Facades.MapPickBroker? _formsPick;   // ⭐ U-23 / D4 — the Details forms' pick context (a list's add)
         private EditorZoneAdapter?              _zoneAdapter;
         private EditorPreviewController?        _previewController;
@@ -709,6 +742,17 @@ namespace Hrot.Editor
         private BehaviorRegistry? _behaviorRegistry;
         /// <summary>The AI-debug service, kept so late-built collaborators can be handed to it.</summary>
         private Hrot.Editor.DebugApi.DebugApiService? _debugApiService;
+        private Hrot.Editor.Director.LiveVerifyDriver? _liveVerify;
+
+        private Hrot.Training.Http.TrainingHttpEndpoint? _trainingHttp;   // ⭐ CE-4761 — null unless HROT_TRAINING_HTTP_PORT is set
+        internal Hrot.Training.Http.TrainingHttpEndpoint? TrainingHttpForTest => _trainingHttp;
+        internal Hrot.Training.Station.TrainingHostSlot? TrainingSlotForTest => _trainingSlot;
+        internal Hrot.Training.Station.TrainingComposition? TrainingCompositionForTest => _trainingComposition;
+        private Hrot.Training.Station.TrainingComposition? _trainingComposition;   // ⭐ CE-4815 C-1 — the ONE training composition (gate · host · slot · HTTP · spool); the fields below are its parts
+        private Hrot.Training.Station.TrainingHostSlot? _trainingSlot;   // ⭐ CE-4722 — the ONE embedded training service this editor owns (⭐ CE-4723 TG-5: a verify run's fresh one stands in for it for the run's life)
+        private Hrot.Gameplay.TrainingGate? _trainingGate;   // ⭐ CE-4732 — the deploy server's door to the training host
+        /// <summary>⭐ CE-4732 — the editor's training gate (the training grammar binds its stations here, H-2).</summary>
+        public Hrot.Gameplay.TrainingGate? TrainingGate => _trainingGate;
 
         // ?? AI behavior hot-reload coordinator ?????????????????????????????????
 
@@ -955,6 +999,9 @@ namespace Hrot.Editor
         private readonly MapUserConfig     _userConfig     = new();
         private readonly MapCameraViewport _cameraViewport = new();
         private DebugPrimitiveBuffer? _gizmoBuffer;
+        /// <summary>⭐ CE-11045 (HL-1b) — the JSON gizmo feed is built only while the gizmo group runs (always windowed; headless: while a reader holds the gate).</summary>
+        private bool GizmoFeedWanted => _editorMapInteraction == null || _editorMapInteraction.GizmoGroup.Enabled;
+        private Hrot.Presentation.DebugApi.GizmoReadLease? _gizmoLease;   // ⭐ CE-11045 — headless only: GET /panels/_gizmo's timed reference on the gizmo gate
         private DataDrivenGizmoSystem? _editorDataDrivenGizmoSystem;
         private GlobalGizmoManager?  _globalGizmoManager;
 
@@ -1591,6 +1638,20 @@ namespace Hrot.Editor
             string isolatedTempRoot = Fdp.Toolkit.Orchestration.OrchestrationConstants.GetNodeStagingRoot(EditorNodeId);
             _bootstrapper = new EditorNodeBootstrapper(EditorNodeId, isolatedTempRoot, _fdpEventHistory, _navmesh, _blueprintRegistry, MuscleCapabilitiesFactory, TranslatorPlacements);
             _bootstrapper.ApplicationSystemsRegistrar = RegisterHostSystems;
+            // ⭐ CE-4732 (training stations TST-8) — the deploy server asks THIS editor's training service (built later, so resolved per request); a station node id
+            //   maps to a stations.json id by a binding (the training grammar's stations, H-2) or by the files (this editor's node name, a cabin position's seat)
+            //   ⭐ CE-4815 C-1 — built by the ONE TrainingComposition (the gate in this phase; the host, the slot and the HTTP host once the content seed has run — section 8b). The gate resolves the host per request.
+            _trainingComposition = Hrot.Training.Station.TrainingComposition.Create(new Hrot.Training.Station.TrainingCompositionOptions
+            {
+                NasRoot = Fdp.Toolkit.Orchestration.ContentLayout.NasRoot, NodeId = EditorNodeId, NodeName = () => NodeName, Registry = () => _behaviorRegistry, PerRunSlot = true,
+                DeviceClock = () => _debugApiService?.InputWorld is { } iw ? Fdp.Toolkit.Behavior.Devices.DeviceClock.Of(iw).Now : 0d,   // ⭐ CE-4730 (stations §23 RS-3) — the replica sightings read the input world's device clock
+                HttpPort = EnvVars.Read(EnvVars.HrotTrainingHttpPort), WebRoot = EnvVars.Read(EnvVars.HrotTrainingWebRoot), RepoRoot = Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree(),
+                SpoolFolder = inRun => System.IO.Path.Combine(Fdp.Toolkit.Orchestration.OrchestrationConstants.GetNodeStagingRoot(EditorNodeId), "training-spool", inRun ? "run-" + Guid.NewGuid().ToString("N") : "own"),
+            });
+            _trainingGate = _trainingComposition.Gate;
+            _bootstrapper.Training = _trainingComposition;
+            _bootstrapper.ClockRunsFree = () => _timeController?.GetMode() != Fdp.ModuleHost.Time.TimeMode.Deterministic;   // ⭐ CE-4679 — the master steps ⇒ a seat's hold is the stepper's
+            _bootstrapper.RecordingPath = () => _clusterHandlers?.RecordReplayController?.ActiveRecordingModule?.FilePath;   // ⭐ CE-4679 — a commander seat's model log sits beside the recording
             _bootstrapper.MapBuildStatus = () => _map3DBuild;   // ⭐ CE-3354 ③ — lazy: the map layers are attached after the bootstrap
             _node = _bootstrapper.BootstrapNode(
                 new HrotNodeConfig { NodeId = (Fdp.Core.NodeId)(EditorNodeId), SubsystemName = "Editor", Headless = true, NodeName = _nodeName,
@@ -1788,9 +1849,9 @@ namespace Hrot.Editor
                     // ⭐ CE-4045 H1a (Scenario Regression §10-1, R-4085) — a LIVE run and its recording: loaded by the SAME load as
                     //   POST /scenario/load/live (the debug service, late-bound as the verify world is), stopped through the editor's master,
                     //   its file named by the ONE recorder, and played back in this process by the product's player
-                    loadLive: name => (_debugApiService ?? throw new InvalidOperationException(
+                    loadLive: (name, variant) => (_debugApiService ?? throw new InvalidOperationException(
                         "a live verify run loads through the debug service — set HROT_DEBUG_API_PORT (--verify sets one)")).LoadScenarioLive(name, startPaused: true, forceRecording: true,
-                            scenarioArgsJson: "{\"" + ScenarioVariants.ArgName + "\":0}"),   // ⭐ CE-4090 D14 — a verify run always records · ⭐ AQ108 D24 — and judges the scenario AS AUTHORED (variant 0), never the live default's random draw
+                            scenarioArgsJson: "{\"" + ScenarioVariants.ArgName + "\":" + variant.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}"),   // ⭐ CE-2511 — a checks' "variant" (else 0)   // ⭐ CE-4090 D14 — a verify run always records · ⭐ AQ108 D24 — and judges the scenario AS AUTHORED (variant 0), never the live default's random draw
                     master: new Hrot.Presentation.DebugApi.OrchestrationBusMasterControl(() => _orchestrationBus),   // ⭐ H5 — stop and review
                     state: () => _editorApp?.CurrentClusterState ?? Fdp.Toolkit.Orchestration.ClusterState.Idle,
                     recordingPath: () => _clusterHandlers!.RecordReplayController?.ActiveRecordingModule?.FilePath,
@@ -1799,7 +1860,10 @@ namespace Hrot.Editor
                     mapBuild: () => _map3DBuild,   // ⭐ R-1046 — a take waits for the shown map's 3-D build
                     // ⭐ CE-4267 — the director's load goes through the ONE scenario door with its own asker, and knows when it went (the silent-default rule: the editor HAS the door)
                     door: () => Staged ? _uiScenarioSession?.Door : _editorApp?.Door,   // ⭐ D-9 — the director is UI side: the UI's door
-                    loadedScenario: () => UiSession?.LoadedScenarioName);
+                    loadedScenario: () => UiSession?.LoadedScenarioName,
+                    // ⭐ CE-11023 — the load's progress and the cluster's error state (the run gate), and the exercise the cluster replays now
+                    gate: () => _timeTransport?.RunChoice?.Gate,
+                    replayExercise: () => _clusterHandlers?.RecordReplayController?.ActiveReplayModule?.RecordedExerciseId ?? Guid.Empty);
                 // ⭐ CE-1303 P1 (§11j) — the film director is ONE pack (Hrot.Presentation); the editor contributes its host, the verifier
                 //   (CE-4061: the runner's one extension seam — CE-4042: late-bound to the debug service 8b builds below) and the Verify tab
                 _directorPack = Hrot.UI.Common.Map3D.Director.DirectorPack.Attach(new Hrot.UI.Common.Map3D.Director.DirectorPackHost(
@@ -1812,7 +1876,13 @@ namespace Hrot.Editor
                     Extension: new Hrot.Editor.Director.ScenarioVerifyRun(directorHost,
                         units => new Hrot.Editor.Director.EditorVerifyWorld(() => _world, units,
                             hash => _behaviorRegistry != null && _behaviorRegistry.TryGetName(hash, out var n) ? n : null,
-                            () => _debugApiService)),
+                            () => _debugApiService,
+                            () => _trainingSlot,   // ⭐ CE-4723 (TG-5) — a verify run begins on a fresh training host through the editor's slot
+                            () => _trainingCore?.Seats.Reset(),
+                            () => ClusterMasterControl,
+                            () => _timeTransport is { Mode: Hrot.UI.Common.Facades.TransportMode.Review },   // ⭐ U-4: flow(n).review — the SAME facade mode the station reads
+                            n => n == 1 ? TrainingCore.StationOf1()?.Debrief : null)),   // ⭐ U-2: flow(n).debrief — the controller seat 1's adapter holds (the one the screen draws)
+                            //   ⭐ CE-4767 (§18 ED-1) — the episode do-row's issuer: this editor's own cluster master   // ⭐ CE-4726a (SE-4) — …and with no training seat: each is disposed at the run's start and end
                     WindowTabs: new Hrot.UI.Common.Map3D.Director.IDirectorWindowTab[] { new Hrot.Editor.Director.VerifyTab() },
                     EventAt:   EventAnchorAt,
                     TitleBarColor: Hrot.Editor.Windows.EditorWindowColor.TitleBar,
@@ -1820,7 +1890,9 @@ namespace Hrot.Editor
                     Index:     () => _node?.ShownTimeline?.Index,
                     Scenario:  () => _editorLogic?.LoadedScenarioName,
                     IndexComplete: () => _node?.ShownTimeline?.IsComplete ?? false,   // ⭐ CE-4121 — the live source: always complete
-                    History:   EditHistory));   // ⭐ U4 — the take editor's steps ride the editor's ONE history (Edit ▸ Undo / Redo / History)
+                    History:   EditHistory,   // ⭐ U4 — the take editor's steps ride the editor's ONE history (Edit ▸ Undo / Redo / History)
+                    Recordings: directorHost,   // ⭐ CE-11023 — the editor's recording opener (the start screen's door into AAR; the silent-default rule: the editor HAS the door)
+                    LinkedClients: () => _node?.LinkedClients));   // ⭐ CE-11018 — the node's linked client films a job's frames (the silent-default rule: the editor HAS the registry)
                 _commandLineVerify = Hrot.Editor.Director.CommandLineVerify.FromEnvironment();
             }
 
@@ -1829,6 +1901,12 @@ namespace Hrot.Editor
             //    Full surface: the behavior-trace tracer and the record/replay controller are wired below
             //    (own instances, dedicated to the API). See docs/MCP_Integration.md.
             {
+                // ⭐ CE-4722 (DESIGN_Training_Data_And_Rules §24 ED-1) — the editor OWNS one embedded training service. Built HERE, after the host start's content seed
+                //   (SubsystemOrchestrator.Initialize / EditorStrideSubsystem seed the NAS before this Initialize), over the NAS the seed filled. The debug API below
+                //   and the coming station flow (CE-4726) share it. ⛔ Not in StrideNodeShell: a player node has no owner (it reaches the service remotely, CE-4752).
+                _trainingComposition!.Start();   // ⭐ CE-4815 C-1 — the host over the seeded NAS, the per-run slot and (⭐ CE-4761 §38, HROT_TRAINING_HTTP_PORT set) the ONE training HTTP host following the slot's CURRENT host
+                _trainingSlot = _trainingComposition.Slot;
+                _trainingHttp = _trainingComposition.Http;
                 var portEnv = EnvVars.Read(EnvVars.HrotDebugApiPort);
                 if (!string.IsNullOrWhiteSpace(portEnv) && int.TryParse(portEnv, out var debugApiPort) && debugApiPort > 0)
                 {
@@ -1931,7 +2009,10 @@ namespace Hrot.Editor
                         //   RegisterWindows, which has not run yet) — so an eager call would capture
                         //   the empty pre-registration state and get_logs would stay empty forever.
                         logSinks: () => Fdp.Core.Logging.MessageLogSinks.ForDiagnostics(
-                            _wm?.MessageLogRegistry));
+                            _wm?.MessageLogRegistry),
+                        // ⭐ CE-4722 (§24 ED-2) — the editor's ONE training host, for /training/*. ⛔ The editor HOLDS it (the silent-default rule): a rail asserts it is passed.
+                        training: () => TrainingCore.Host,
+                        trainingSeats: () => TrainingCore.Seats);
 
                     // ⭐⭐ MD-002 — the editor path has no PerspectiveScopedDispatcher, so it hands its own
                     //    kernel snapshot over directly. ⛔ On the cluster path this is NOT repeated: there
@@ -1941,7 +2022,8 @@ namespace Hrot.Editor
                     //   already uses — the kernel is replaced across a hot reload, so a captured service
                     //   would answer for a dead one.
                     debugService.RunToControl = _runTo;   // ⭐ CE-4316 — a held dependency is passed (the silent-default rule)
-                    if (Staged) { debugService.PresentationWorld = _world; debugService.PresentationMap = _twPresMap; }   // ⭐ N-8 / R-4211 — the UI-side routes act on the shown world
+                    if (Staged) { debugService.PresentationWorld = _world; debugService.PresentationMap = _twPresMap;
+                                  if (_twPresMap != null) debugService.PresentationExtraction = new Fdp.Toolkit.Diagnostics.EntityStateExtractionService(_world!, _twPresMap, scenarioSerializer); }   // ⭐ CE-3517 — the verify run's reads on A   // ⭐ N-8 / R-4211 — the UI-side routes act on the shown world
                     debugService.AttachArchitectureDiagnostics(
                         () => _kernel is null
                               ? null
@@ -1951,6 +2033,14 @@ namespace Hrot.Editor
                     debugService.AttachTimeline(() => _node is { } timelineNode ? Hrot.Presentation.DebugApi.EcsNodeDebugProvider.TimelineOf(timelineNode) : null);
 
                     _debugApiService = debugService;
+                    // ⭐ CE-3525 (DESIGN_Scenario_Regression §11.6) — the multi-process tier: a checks.json judged ON THIS node over its live world (ticked in Update)
+                    _liveVerify = Hrot.Editor.Director.LiveVerifyDriver.Attach(debugService, () => _world,
+                        hash => _behaviorRegistry != null && _behaviorRegistry.TryGetName(hash, out var n) ? n : null,
+                        () => _trainingSlot, () => _trainingCore?.Seats.Reset(), () => ClusterMasterControl,
+                        () => _timeTransport is { Mode: Hrot.UI.Common.Facades.TransportMode.Review },
+                        n => n == 1 ? TrainingCore.StationOf1()?.Debrief : null,
+                        features: () => _node?.Features);   // the host's own feature reader: pause-on-end is held off for a run HERE too (one behaviour by construction)
+                    debugService.GizmoLeaseProvider = () => _gizmoLease;   // ⭐ CE-11045 — read lazily: the map pack (and so the lease) is built after the service
                     _debugApiHost.AttachService(debugService);
                     // ⭐ CE-4038 B5/B10 — /director/* and /map/layers reach the same runner and layer control the panel does
                     _debugApiHost.AttachDirector(_directorPack!);
@@ -2148,7 +2238,8 @@ namespace Hrot.Editor
                 var editorMapLayers = Hrot.ScenarioEditor.Map.MapInteractionPack.AttachMapLayers(
                     _canvas!, _gizmoBuffer!, interactionBus, () => _world, () => _tkbDatabase,
                     gridAlsoWhen: () => _mapViewConfig?.ShowGrid ?? false,
-                    featureGate: () => _node?.Features);   // ⭐ CE-4148 — the hud.* features
+                    featureGate: () => _node?.Features,   // ⭐ CE-4148 — the hud.* features
+                    ownStation: () => _node?.OwnStation);   // ⭐ CE-4771 — = TrainingSeats.StationOf(1), the map's own station
                 _gizmoLayer = editorMapLayers.GizmoLayer;
                 _map3DBuild = editorMapLayers.Map3D;
 
@@ -2689,7 +2780,10 @@ namespace Hrot.Editor
                     // GZH-003: the editor is interactive and always has a window at startup. It is not
                     // under the cluster runner, so PerspectiveCoordinatorSystem never attaches a viewer
                     // for it — starting disabled would shut its gate permanently (§3.2d ①).
-                    StartEnabled = true,
+                    // ⭐ CE-11045 (HL-1) — ⛔ "always has a window" is false for `--mode editor --headless`: there nobody sees a gizmo, and drawing them was
+                    //   52 % of the main thread on Stechovice (unreal-ig). A headless editor starts disabled like SimHost / CGF ("headless-first"); with no
+                    //   coordinator to attach a viewer, a READER opens the gate instead — GET /panels/_gizmo holds a timed reference (GizmoReadLease, below).
+                    StartEnabled = !_headless,
                     ContributeExtras = regs =>
                     {
                         // ⭐ CE-3123 — the mission and label gizmos are reflected now (Services above).
@@ -2807,6 +2901,12 @@ namespace Hrot.Editor
             //    fixed inbound and S-6 outbound.
             // UXI-23 S2b: the group, its three members and the gate come from the pack.
             _gizmoController = _editorMapInteraction.Gate;
+            // ⭐ CE-11045 — a headless editor's gate starts shut (StartEnabled above); the debug API's gizmo read takes a timed reference on it. A windowed editor starts open
+            //   with no viewer count, so it takes no lease (a release to 0 would shut its group).
+            if (_headless)
+            {
+                _gizmoLease = new Hrot.Presentation.DebugApi.GizmoReadLease(_editorMapInteraction.Gate);
+            }
             // ⭐⭐ UXI-23 S3: report anything constructed but not scheduled (§3.2e).
             foreach (string problem in _editorMapInteraction.Unserviceable(_editorMapInteraction.InteractionSystems))
                 Fdp.Core.Logging.FdpLog<EditorSubsystem>.Info("[Map] {0}", problem);
@@ -3137,7 +3237,7 @@ namespace Hrot.Editor
                     tickWatch.Restart();
                     try
                     {
-                        if (_gizmoBuffer != null) Fdp.Diagnostics.Contracts.Panels.GizmoFramePanel.Publish(_gizmoBuffer, GizmoFeedAddress);
+                        if (_gizmoBuffer != null && GizmoFeedWanted) Fdp.Diagnostics.Contracts.Panels.GizmoFramePanel.Publish(_gizmoBuffer, GizmoFeedAddress);
                         _gizmoBuffer?.EndFrame(dt);
                         k1.Restart();
                         TickNodeFrame(dt);
@@ -3165,7 +3265,7 @@ namespace Hrot.Editor
                     tickWatch.Restart();
                     try
                     {
-                        if (_gizmoBuffer != null)
+                        if (_gizmoBuffer != null && GizmoFeedWanted)
                             Fdp.Diagnostics.Contracts.Panels.GizmoFramePanel.Publish(_gizmoBuffer, GizmoFeedAddress);
                         _gizmoBuffer?.EndFrame(dt);
                         TickNodeFrame(dt);
@@ -3206,6 +3306,7 @@ namespace Hrot.Editor
 
         public void Update(float deltaTime)
         {
+            _gizmoLease?.Tick();   // ⭐ CE-11045 — release the gizmo gate once no reader has read for 5 s
             // ⭐ EXPERIMENT (threaded kernel X-4) — HROT_THREADED_KERNEL=1: the node frame runs on a worker (KernelWorkerLoop); this frame does the
             //   world work only when the drawing thread holds the world (ThreadedKernelGate); otherwise it moves the camera and returns.
             bool threaded = Fdp.ModuleHost.ThreadedKernelGate.Enabled && _node != null && !_headless;
@@ -3277,6 +3378,9 @@ namespace Hrot.Editor
             //   this frame) and before the map's update (its held shot and its capture are served there). ⭐⭐ At most ONE step per frame
             //   (§0, R-3038) — the runner asserts it.
             using (Fdp.Core.AccessTrace.Scope("editor: film director")) _directorPack?.Tick();   // ⭐ A-1
+            // ⭐ CE-4726a (SE-2) — the training seats' frame, beside the director's: on the thread that owns the node's world (the sim's, when the node is staged)
+            _liveVerify?.Tick();   // ⭐ CE-3525 — a live verify run's frame (§11.6), on the thread that owns the world, after the seats' tick
+            TrainingCore.Tick(deltaTime);   // ⭐ gateway DD-039 (R-165): built on the first frame, so its seats are on the world before any use · ⭐ CE-4815 C-2a — the station core's own tick (posted to the sim thread when staged)
             // ⭐ CE-4042 — --verify: start the run once the editor is Idle; leave with the verdict when it is done
             if (_directorPack != null)
                 _commandLineVerify?.Tick(_directorPack.Runner, _editorApp != null && UiClusterState == Fdp.Toolkit.Orchestration.ClusterState.Idle, _requestAppExit);
@@ -3322,7 +3426,7 @@ namespace Hrot.Editor
             //      frame; the publish inherits that placement, so it reports the primitives the
             //      PREVIOUS Update produced — which is exactly what is on screen right now.
             using var traceGizmoFeed = Fdp.Core.AccessTrace.Scope("editor: gizmo feed publish + EndFrame");   // ⭐ A-1
-            if (!threaded && _gizmoBuffer != null)   // ⭐ X-4: in threaded mode the worker publishes and ends the gizmo frame
+            if (!threaded && _gizmoBuffer != null && GizmoFeedWanted)   // ⭐ X-4: in threaded mode the worker publishes and ends the gizmo frame
                 Fdp.Diagnostics.Contracts.Panels.GizmoFramePanel.Publish(
                     _gizmoBuffer,
                     // ⭐ BP-485 — the ADDRESS names the host; the KIND stays shared, so a
@@ -3492,7 +3596,7 @@ namespace Hrot.Editor
             if (_isActiveMapOwner() && !ImGuiNET.ImGui.GetIO().WantCaptureMouse && _canvas != null && _world != null
                 && _canvas.Camera is not Fdp.Toolkit.Vis3D.MapCamera3D { Driver: not null })
             {
-                var mouseWorld = _canvas.Camera.ScreenToWorld(Raylib_cs.Raylib.GetMousePosition());
+                var mouseWorld = _canvas.Camera.ScreenToWorld(global::Fdp.Presentation.Raylib.WindowInput.GetMousePosition());
                 var hovered = _canvas.PickTopmostEntity(mouseWorld);
 
                 if (hovered.HasValue && hovered.Value != Entity.Null)
@@ -3976,7 +4080,8 @@ namespace Hrot.Editor
             _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.TerrainBlockDetailsViewDescriptor.For(() => _world, Hrot.UI.Common.AddEntity.TerrainPickCatalog.Shipped));
             _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.AnimalAreaDetailsViewDescriptor.For(() => _world));   // ⭐ CE-4623 AU-7 — the animal area's form (species, count, seed, Enclosed)
             _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.MinefieldDetailsViewDescriptor.For(() => _world, field => { if (_world is { } w) _spawnAdapter?.StartLaneAuthoringMode(w, field); }));   // ⭐ CE-4624 MS-U3 — the minefield's form (type, spacing, orientation, seed, anti-handling, known at start, the derived counts, the lanes + Add lane = the area tool in line mode)
-            _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.AirArenaDetailsViewDescriptor.For(() => _world));   // ⭐ CE-4647 AC-15 — the air arena's form (centre, radius, floor, ceiling, shot range, stalemate, lapses off), beside the minefield's
+            _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.AirArenaDetailsViewDescriptor.For(() => _world));
+            _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.MalfunctionsDetailsViewDescriptor.For(() => _world));   // ⭐ CE-2507 (MF-5) — the instructor's Malfunctions tab   // ⭐ CE-4647 AC-15 — the air arena's form (centre, radius, floor, ceiling, shot range, stalemate, lapses off), beside the minefield's
             // ⭐ CE-4592 / CE-4593 (P-5 2b, P-6) — the GROUND / DITCH tab of Details for a placed ground shape (mode, value, the derived skirt, the Effect read-out)
             _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.GroundFeatureDetailsViewDescriptor.For(() => _world, GhostContext.Get));
             // ⭐ CE-5010 (TE-8, mockup E) — the ONE TERRAIN tab of Details for every non-ground feature (a wall's kind · material · height, a wood's density, a row's spacing, a group's count, a scatter's recipe …)
@@ -4437,7 +4542,8 @@ namespace Hrot.Editor
                 hash => _behaviorRegistry is { } reg && reg.TryGetDefinition(hash, out var d) ? d : null,
                 registry:   () => _behaviorRegistry,
                 blueprints: () => _blueprintRegistry,
-                embeds:     () => blueprintBrainSections));
+                embeds:     () => blueprintBrainSections,
+                stagedPending: () => _blueprintRegistrar?.StagedWrites?.HasPending == true));   // ⭐ CE-3494 — the ONE staged set (silent-default rule)
             // ─────────────────────────────────────────────────────────────────────────────────────
 
             // ── PU-603/PU-D11: "Save All" callback — FlushNow + SaveAllAiDocumentsCommand ─────────
@@ -5013,6 +5119,10 @@ namespace Hrot.Editor
                         ? "[Git] Nothing saved (not a source checkout, or the repository is already current)."
                         : $"[Git] Saved {written.Count} file(s): " + string.Join(", ", written.Take(8)) + (written.Count > 8 ? ", …" : "");
                 },
+                // ⭐ CE-4814 S-1 (§19a.5 ST-1) — the idle Start surface's Self-training…: bind this editor's desk to seat 1 and make its flow (the debug route's two calls) — seat 1's flow existing is what draws T1 full-screen
+                startSelfTraining: () => TrainingCore.StartSelfTraining(),   // ⭐ CE-4815 C-2a — the core's: the same three delegates every host's Start surface gets
+                selfTrainingDisabledReason: () => TrainingCore.SelfTrainingDisabledReason(),
+                selfTrainingDeskLabel: () => TrainingCore.SelfTrainingDeskLabel(),
                 openRecordingPicker: recordingPickerLauncher is null ? null : recordingPickerLauncher.Open,   // ⭐ CE-4098 (File › Load Scenario / Open Recording end in the session's guarded door — CE-4101)
                 // ⭐ CE-1443 — Save Checkpoint is the run choice's (the session's checkpoint + the toast, and ITS reason when it cannot); the host HAS the choice, so it passes it
                 takeCheckpoint:      () => _timeTransport?.RunChoice?.TakeCheckpoint(),
@@ -5762,7 +5872,8 @@ namespace Hrot.Editor
                     return (w.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(sel).Value, w.HasComponent<EntityInfo>(sel) ? w.GetComponentRO<EntityInfo>(sel).ForceId : ForceId.Neutral);
                 },
                 GamePaletteEnabled: () => Hrot.Common.Infrastructure.HudFeatures.IsOn(_node?.Features, Hrot.Common.Infrastructure.HudFeatures.GamePalette),
-                Actions: () => HostActions));   // ⭐ CE-4308 — the map menu's rule entries (silent-default rule: the editor holds them)
+                Actions: () => HostActions,   // ⭐ CE-4308 — the map menu's rule entries (silent-default rule: the editor holds them)
+                StationFlow: () => TrainingCore.EndOwner()));   // ⭐ CE-4755 (§19a.2 EP-3) — the end of a run is the station flow's own T6 while seat 1 self-trains
             _rulesWindow = rules.Rules; _rulesBundle = rules;
             Fdp.Toolkit.Runner.UiBundleHost.Compose(new Fdp.Toolkit.Runner.IUiBundle[] { rules }, new Fdp.Toolkit.Runner.UiBundleContext(windowManager));
 
@@ -6154,6 +6265,12 @@ namespace Hrot.Editor
                 windowManager.StatusBar.RegisterSection(
                     "msg_log_notify", sortOrder: 90, msgLogSection.Render);
             }
+
+            // ⭐ docs/designs/training/DESIGN_Trainee_Training_And_Assessment.md §19a — the trainee station's pages, drawn through the port over seat 1's flow.
+            //   ⛔ never creates a seat to draw: with no seat-1 flow the section draws nothing and allocates nothing.
+            //   ⭐ CE-4815 C-2a — composed as a UI bundle over the NON-UI station core (RV-1); the debrief body is the existing trainee debrief (SS-5)
+            _trainingStationBundle = new Hrot.Training.Station.TrainingStationBundle(TrainingCore, () => _rulesBundle?.TraineeDebrief);
+            Fdp.Toolkit.Runner.UiBundleHost.Compose(new Fdp.Toolkit.Runner.IUiBundle[] { _trainingStationBundle }, new Fdp.Toolkit.Runner.UiBundleContext(windowManager));
         }
 
         /// <inheritdoc/>
@@ -6242,6 +6359,9 @@ namespace Hrot.Editor
             _zoneAdapter      = null;
             _debugApiHost?.Dispose();
             _debugApiHost     = null;
+            _trainingComposition?.Dispose();
+            _trainingComposition = null;
+            _trainingHttp     = null;
             _previewController  = null;
             _mapViewConfig      = null;
             _spawnerPanel     = null;

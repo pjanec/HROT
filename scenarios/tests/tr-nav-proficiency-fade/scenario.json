@@ -1,0 +1,13 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "test-town",
+  "description": "What: proficiency fades with time (CE-4727, §5.2). History: N-1 passed an hour ago; the training clock then advances 60 days (the area's fade half-life). Judge: N-1's proficiency is above the ready band (0.8) before and below it after, and the recommendation moves from the rehearsal N-2 (open while he is ready) to N-1 (his weakest)."
+ },
+ "entities": {}
+}

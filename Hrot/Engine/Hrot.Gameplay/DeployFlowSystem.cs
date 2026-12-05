@@ -1,5 +1,4 @@
 using System.Runtime.CompilerServices;
-using CycloneDDS.Runtime;
 using Fdp.Core;
 using Fdp.ModuleHost.Abstractions;
 using Fdp.Toolkit.Behavior.Possession;
@@ -53,14 +52,28 @@ public sealed class DeployFlowSystem : IEcsModuleSystem, IDeployFlow
 
     [Fdp.Core.WorldDerived("static per-world registry of the flow system: filled at construction")]
     private static readonly ConditionalWeakTable<EntityRepository, DeployFlowSystem> PerWorld = new();
+    [Fdp.Core.WorldDerived("static per-world list of EVERY flow composed on the world (a node may host several stations): filled at construction")]
+    private static readonly ConditionalWeakTable<EntityRepository, List<DeployFlowSystem>> AllPerWorld = new();
 
-    /// <summary>The flow composed on <paramref name="world"/> (the screen's and the HTTP route's lookup); null when this node has none.</summary>
+    /// <summary>The flow composed on <paramref name="world"/> as its OWN (the screen's and the HTTP route's lookup); null when this node has none. ⭐ CE-11027 — a flow made with <c>register: false</c> (a gateway seat) never becomes it.</summary>
     public static DeployFlowSystem? Of(EntityRepository? world) => world is not null && PerWorld.TryGetValue(world, out var f) ? f : null;
 
-    private readonly GameplayWire _wire;
+    /// <summary>⭐ CE-11027 S12-2 — the flow of <paramref name="station"/> on <paramref name="world"/> (any of the node's stations, registered or not); null when there is none.</summary>
+    public static DeployFlowSystem? Of(EntityRepository? world, int station)
+    {
+        if (world is null || !AllPerWorld.TryGetValue(world, out var list)) return null;
+        for (int i = 0; i < list.Count; i++) if (list[i]._station == station) return list[i];
+        return null;
+    }
+
+    private readonly IGameplayWire _wire;
     private readonly EntityRepository _world;
     private readonly NetworkEntityMap _map;
     private readonly int _station;
+    [Fdp.Core.FrameScratch("offer samples taken this frame: cleared before and after each read")]
+    private readonly List<GameplaySample<DeployOfferTopic>> _takenOffers = new();
+    [Fdp.Core.FrameScratch("status samples taken this frame: cleared before and after each read")]
+    private readonly List<GameplaySample<DeployStatusTopic>> _takenStatus = new();
     [Fdp.Core.NotState("injected DeployFlowEnvironment dependency")]
     private readonly DeployFlowEnvironment _env;
     private readonly Func<long> _now;
@@ -85,7 +98,8 @@ public sealed class DeployFlowSystem : IEcsModuleSystem, IDeployFlow
     [Fdp.Core.SessionState("local station choice to stay observer: client session flow state, not world")]
     private bool _explicitObserver;
 
-    public DeployFlowSystem(GameplayWire wire, EntityRepository world, NetworkEntityMap map, int station, DeployFlowEnvironment env)
+    /// <param name="register">⭐ CE-11027 S12-2 — true (the default): this flow is the world's own (<see cref="Of(EntityRepository?)"/>); false: a further station of the node (a gateway seat) — found by <see cref="Of(EntityRepository?, int)"/> only, it never replaces the world's own.</param>
+    public DeployFlowSystem(IGameplayWire wire, EntityRepository world, NetworkEntityMap map, int station, DeployFlowEnvironment env, bool register = true)
     {
         _wire = wire ?? throw new ArgumentNullException(nameof(wire));
         _world = world ?? throw new ArgumentNullException(nameof(world));
@@ -93,8 +107,20 @@ public sealed class DeployFlowSystem : IEcsModuleSystem, IDeployFlow
         _station = station;
         _env = env ?? throw new ArgumentNullException(nameof(env));
         _now = env.NowMs ?? (() => Environment.TickCount64);
-        PerWorld.AddOrUpdate(world, this);
+        if (register) PerWorld.AddOrUpdate(world, this);
+        AllPerWorld.GetOrCreateValue(world).Add(this);
     }
+
+    /// <summary>⭐ CE-11027 S12-2 — a seat that ended: the flow is forgotten by <see cref="Of(EntityRepository?, int)"/> (and by <see cref="Of(EntityRepository?)"/> when it was the world's own).</summary>
+    public void Unregister()
+    {
+        if (AllPerWorld.TryGetValue(_world, out var list)) list.Remove(this);
+        if (PerWorld.TryGetValue(_world, out var own) && ReferenceEquals(own, this)) PerWorld.Remove(_world);
+    }
+
+    /// <summary>⭐ CE-11027 S12-2 — the side of this station's last request (<see cref="ForceId.Neutral"/> until it asked): what a host (the gateway seat) reports as the seat's side.</summary>
+    [field: Fdp.Core.SessionState("this station's join flow: the side of its last request")]
+    public ForceId Side { get; private set; } = ForceId.Neutral;
 
     /// <summary>⭐ S2 — where the flow reads its own slot (set by the pack to the slot reader); null ⇒ no slot-driven transitions (a test of the S1 flow).</summary>
     public SlotLookup? Slots { get; set; }
@@ -164,8 +190,57 @@ public sealed class DeployFlowSystem : IEcsModuleSystem, IDeployFlow
     public bool Request(ForceId side, int unitNetId, byte kit = 0, int areaNetId = 0)
     {
         if (State != DeployFlowState.Choosing) return false;
+        Trainee = ""; CheckIn = ""; _cabin = null;   // a game request is no trainee's
         return Send(side, unitNetId, observe: false, kit, areaNetId);
     }
+
+    /// <summary>
+    /// ⭐ CE-4732 (training stations §19 TST-7 / TST-8, §10.4) — a TRAINEE's request through this ONE deploy client: the role, the spawn point, his trainee key, the
+    /// check-in the service confirmed at this station and the devices his replicas need (TST-3). Only from Choosing; the server authenticates the check-in
+    /// (<c>NoCheckIn</c> otherwise), spawns and outfits him, and the flow takes control of the man it names, as for a game request. A later <see cref="Leave"/>
+    /// carries the trainee, so the server DESPAWNS what it made for him (TST-6).
+    /// </summary>
+    public bool RequestTraining(ForceId side, int roleNetId, int pointNetId, string trainee, string checkIn, List<DeployDeviceWire>? devices = null, byte kit = 0)
+    {
+        if (State != DeployFlowState.Choosing || string.IsNullOrEmpty(trainee) || string.IsNullOrEmpty(checkIn)) return false;
+        Trainee = trainee; CheckIn = checkIn; _cabin = null;
+        return Send(side, roleNetId, observe: false, kit, pointNetId, devices);
+    }
+
+    /// <summary>
+    /// ⭐ CE-4750 (training stations §18 E-51, §19 TST-10) — a CABIN position's request: the trainee's request plus the cabin, his vehicle seat (Driver, Gunner …) and,
+    /// for the cabin's first position, the vehicle type and its spawn point. The server seats his man in the cabin's ONE vehicle; this station then does NOT possess
+    /// him — it OPERATES the device his seat operates (the server's <c>CabinPosition</c>), and the flow is Playing once that holds.
+    /// </summary>
+    public bool RequestCabin(ForceId side, int roleNetId, string trainee, string checkIn, string cabin, string vehicleSeat, long vehicleType = 0, int vehicleSpawnNetId = 0,
+                             List<DeployDeviceWire>? devices = null)
+    {
+        if (State != DeployFlowState.Choosing || string.IsNullOrEmpty(trainee) || string.IsNullOrEmpty(checkIn) || string.IsNullOrEmpty(cabin)) return false;
+        Trainee = trainee; CheckIn = checkIn;
+        _cabin = (cabin, vehicleSeat, vehicleType, vehicleSpawnNetId);
+        return Send(side, roleNetId, observe: false, 0, 0, devices);
+    }
+
+    [Fdp.Core.SessionState("this station's cabin request (CE-4750): the man is seated and operated, never possessed")]
+    private (string Cabin, string Seat, long Type, int Spawn)? _cabin;
+
+    /// <summary>⭐ CE-4750 — the cabin's vehicle and the device this station's seat operates (its last accepted cabin answer); 0 otherwise.</summary>
+    [field: Fdp.Core.SessionState("this station's cabin deploy: the vehicle and seat device the server answered with")]
+    public int VehicleNetId { get; private set; }
+    /// <inheritdoc cref="VehicleNetId"/>
+    [field: Fdp.Core.SessionState("this station's cabin deploy: the vehicle and seat device the server answered with")]
+    public int SeatDeviceNetId { get; private set; }
+
+    /// <summary>⭐ CE-4732 — the trainee key / check-in of this station's training request (empty for a game player): a <see cref="Leave"/> carries them.</summary>
+    [field: Fdp.Core.SessionState("this station's training deploy: who it asked for, so its Leave despawns him")]
+    public string Trainee { get; private set; } = "";
+    /// <inheritdoc cref="Trainee"/>
+    [field: Fdp.Core.SessionState("this station's training deploy: who it asked for, so its Leave despawns him")]
+    public string CheckIn { get; private set; } = "";
+
+    /// <summary>⭐ CE-4734 — the devices the server made for this station's trainee (its last accepted answer, in request order); empty otherwise.</summary>
+    [field: Fdp.Core.SessionState("this station's training deploy: the devices the server answered with")]
+    public IReadOnlyList<int> DeviceNetIds { get; private set; } = Array.Empty<int>();
 
     /// <summary>Ask to observe on <paramref name="side"/> (D-13): the server makes a Choosing slot of it. From Choosing, or Observing with a server.</summary>
     public bool Observe(ForceId side)
@@ -173,6 +248,20 @@ public sealed class DeployFlowSystem : IEcsModuleSystem, IDeployFlow
         if (State != DeployFlowState.Choosing && !(State == DeployFlowState.Observing && _serverExists)) return false;
         _explicitObserver = true;
         return Send(side, 0, observe: true);
+    }
+
+    /// <summary>
+    /// ⭐ CE-11027 S12-3 (Q114 E) — this station LEAVES the deploy (a seat that ended, a Player that quit): the server frees its slot and answer at once and every unit it holds is released. The flow goes back to Choosing
+    /// (Observing when no server exists). Not from Waiting (nothing was joined). Returns false when it did nothing.
+    /// </summary>
+    public bool Leave()
+    {
+        if (State == DeployFlowState.Waiting) return false;
+        _wire.RequestWriter?.Write(new DeployRequestTopic { RequestId = Guid.NewGuid().ToString("N"), StationNodeId = _station, Leave = true, Trainee = Trainee, CheckIn = CheckIn });   // ⭐ CE-4733 — a trainee's leave despawns
+        Trainee = ""; CheckIn = ""; DeviceNetIds = Array.Empty<int>(); _cabin = null; VehicleNetId = 0; SeatDeviceNetId = 0;
+        Reset();
+        State = _serverExists ? DeployFlowState.Choosing : DeployFlowState.Observing;
+        return true;
     }
 
     /// <summary>The Player stops observing and goes back to choosing (the screen's "Choose a unit" after "keep observing").</summary>
@@ -191,15 +280,33 @@ public sealed class DeployFlowSystem : IEcsModuleSystem, IDeployFlow
     [field: Fdp.Core.SessionState("this station's join flow with the deploy server: the unit it asked for is checked live (IsAlive) before use")]
     public int RequestedAreaNetId { get; private set; }
 
-    private bool Send(ForceId side, int unit, bool observe, byte kit = 0, int areaNetId = 0)
+    private bool Send(ForceId side, int unit, bool observe, byte kit = 0, int areaNetId = 0, List<DeployDeviceWire>? devices = null)
     {
-        RequestedKit = kit; RequestedAreaNetId = areaNetId;
+        RequestedKit = kit; RequestedAreaNetId = areaNetId; Side = side;
         var writer = _wire.RequestWriter;
         _requestId = Guid.NewGuid().ToString("N");
         _pendingUnit = unit; _pendingObserve = observe; LastRefusal = "";
         _deadline = _now() + TimeoutMs;
         State = DeployFlowState.Requesting;
-        writer?.Write(new DeployRequestTopic { RequestId = _requestId, StationNodeId = _station, Side = (byte)side, UnitNetId = unit, Observe = observe, Kit = kit, AreaNetId = areaNetId });
+        var request = new DeployRequestTopic { RequestId = _requestId, StationNodeId = _station, Side = (byte)side, UnitNetId = unit, Observe = observe, Kit = kit, AreaNetId = areaNetId,
+            Trainee = Trainee, CheckIn = CheckIn, Devices = devices!,
+            Cabin = _cabin?.Cabin!, VehicleSeat = _cabin?.Seat!, VehicleType = _cabin?.Type ?? 0, VehicleSpawnNetId = _cabin?.Spawn ?? 0 };   // ⭐ CE-4750
+        _lastRequest = request;
+        writer?.Write(request);
+        return true;
+    }
+
+    [Fdp.Core.SessionState("this station's join flow: the request last sent, so a retry (a kiosk that lost the answer) repeats it with the SAME RequestId")]
+    private DeployRequestTopic? _lastRequest;
+
+    /// <summary>
+    /// ⭐ backend (CE-4732 TST-7, scenario <c>tr-checkin-retry</c>) — sends the request in flight AGAIN with the same <c>RequestId</c>, as a client retrying after a lost answer does. Only while Requesting
+    /// (the answer has not come); the server repeats its first answer and spawns nothing. False otherwise.
+    /// </summary>
+    public bool Resend()
+    {
+        if (State != DeployFlowState.Requesting || _lastRequest is not { } r) return false;
+        _wire.RequestWriter?.Write(r);
         return true;
     }
 
@@ -255,20 +362,20 @@ public sealed class DeployFlowSystem : IEcsModuleSystem, IDeployFlow
     {
         var reader = _wire.OfferReader;
         if (reader is null) return;
-        using var loan = reader.Take();
-        foreach (var s in loan)
+        _takenOffers.Clear();
+        if (reader.TakeInto(_takenOffers) == 0) return;
+        for (int i = 0; i < _takenOffers.Count; i++)
         {
-            if (s.IsValid)
+            var s = _takenOffers[i];
+            if (s.Alive)
             {
                 var o = s.Data;
                 _offers[o.UnitNetId] = new DeployOffer(o.UnitNetId, (ForceId)o.Side, o.SlotName ?? "", o.HolderStation, o.Kind, o.Count, o.Max, o.Kits is { Count: > 0 } k ? k.ToArray() : null);   // ⭐ S3 — no kits ⇒ null, so equality stays value-like
                 _offersDirty = true;
             }
-            else if (s.Info.InstanceState != DdsInstanceState.Alive)
-            {
-                if (_offers.Remove(DdsTypeSupport.FromNative<DeployOfferTopic>(s.NativePtr).UnitNetId)) _offersDirty = true;
-            }
+            else if (_offers.Remove(s.Data.UnitNetId)) _offersDirty = true;   // the key rides in Data
         }
+        _takenOffers.Clear();
     }
 
     /// <summary>
@@ -298,26 +405,32 @@ public sealed class DeployFlowSystem : IEcsModuleSystem, IDeployFlow
         var reader = _wire.StatusReader;
         if (reader is not null)
         {
-            using var loan = reader.Take();
-            foreach (var s in loan)
+            _takenStatus.Clear();
+            reader.TakeInto(_takenStatus);
+            for (int i = 0; i < _takenStatus.Count; i++)
             {
-                if (!s.IsValid) continue;
-                var st = s.Data;
+                if (!_takenStatus[i].Alive) continue;
+                var st = _takenStatus[i].Data;
                 if (st.StationNodeId != _station || st.RequestId != _requestId) continue;
+                _takenStatus.Clear();
                 if (!st.Accepted)
                 {
                     BackToChoosing(st.HolderStation != 0 ? $"{st.Reason} (held by station {st.HolderStation})" : st.Reason ?? "");
                     return;
                 }
                 if (_pendingObserve) { State = DeployFlowState.Observing; return; }
+                DeviceNetIds = st.DeviceNetIds is { Count: > 0 } ids ? ids.ToArray() : Array.Empty<int>();   // ⭐ CE-4734 — what the server made with him
+                VehicleNetId = st.VehicleNetId; SeatDeviceNetId = st.SeatDeviceNetId;                        // ⭐ CE-4750
                 // ⭐ the unit to take is the one the SERVER names: for a placed unit it is the one asked for; for a ROLE it is the man just spawned for it
                 //   (📐 measured live 2026-11-05: possessing the asked id — the role's own entity — timed out every time).
                 if (st.UnitNetId != 0) _pendingUnit = st.UnitNetId;
                 _deadline = now + TimeoutMs;
                 State = DeployFlowState.TakingControl;
-                TryPossess(now);
+                if (_cabin is null) TryPossess(now);
+                else { _possessSent = true; _possessRefusal = ""; }   // ⭐ CE-4750 (TST-10) — a cabin position is OPERATED, never possessed: the server seated him for this station
                 return;
             }
+            _takenStatus.Clear();
         }
         if (now >= _deadline) BackToChoosing(NoAnswer);
     }
@@ -345,14 +458,14 @@ public sealed class DeployFlowSystem : IEcsModuleSystem, IDeployFlow
 
     private void AwaitPossession(long now)
     {
-        if (_map.TryGetEntity(_pendingUnit, out var unit) && _world.IsAlive(unit) && PossessionSystem.HolderOf(_world, unit) == _station)
+        if (_map.TryGetEntity(_pendingUnit, out var unit) && _world.IsAlive(unit) && Hrot.Common.CabinSeats.HeldBy(_world, unit, _station))   // ⭐ CE-4750 — a body hold, or his cabin position
         {
             State = DeployFlowState.Playing;
             _slotSeenPlaying = false;
             return;
         }
         if (now >= _deadline) { BackToChoosing(_possessSent ? "taking control timed out" : _possessRefusal); return; }
-        if (!_possessSent && now >= _nextPossessTry) TryPossess(now);
+        if (!_possessSent && _cabin is null && now >= _nextPossessTry) TryPossess(now);
     }
 
     /// <summary>A refusal or a timeout: back to Choosing with the reason — and no unit (the live run showed the refused unit still reported as the slot's).</summary>

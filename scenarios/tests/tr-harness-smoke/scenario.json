@@ -1,0 +1,48 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: The training harness smoke (DESIGN_Scenario_Regression §13, CE-4723 part 1). One rifleman stands on flat berlin; the scenario drives the editor's training service through its grammar: it checks the dev trainee in at a station that does not exist, and moves the service's clock a day. Every verify run gets a FRESH training host (a temp copy of the NAS training tree, the clock frozen at 2026-01-01T00:00:00Z). Judge: (1) the clock starts at 2026-01-01 and reads 2026-01-02T00:00:00Z after `clock advance P1D` (the sim time untouched); (2) the check-in at no-such-station is refused unknownStation; (3) dev-trainee-1 has no attempts; (4) his first step N-1 of nav-basic is open. Fail: a moved clock inherited from an earlier run, the refusal missing or another code, an attempt that was never made, or a step locked. Check: scripts/scenario-regression.sh tr-harness-smoke"
+  },
+  "entities": {
+    "7a5e0002-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Alpha",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    }
+  }
+}

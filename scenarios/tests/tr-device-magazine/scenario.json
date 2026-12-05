@@ -1,0 +1,125 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: the rifle device's MAGAZINE (devices SD-S7 R-3, CE-4785 / CE-4738; D-200, TST-13; DESIGN_Training_Feature_Scenarios §4.3 tr-device-magazine). The dev trainee is checked in at desk-01 (station 1) with the virtual RIFLE replica R-V01 (TKB 649): the rifle device in his kit, operated by his station; ⭐ CE-3511 (training §22 RW-6 / RW-7) his kit is the unarmed TRAINEE BODY (2017) and the replica's weapon, an M4A1 (625), is made in his HANDS — HIS weapon below is that carried M4A1, reloaded by his weapon task on his brain's order. The scenario's fake replica feed (FS-G6) steps the MODE lever to SINGLE and presses the TRIGGER three times (three rounds from HIS weapon, through his own brain); then the replica reports the MAGAZINE OUT (the MAG switch), a trigger press with no magazine, and the magazine back IN. Judge: (1) the check-in is accepted; (2) the three rounds are fired and counted by the device; (3) with the magazine out the trigger press is REFUSED; (4) the magazine IN starts HIS weapon's reload (his brain reads the device and reloads through the one Magazine rule) and the reload ends; (5) the device never writes the weapon — by construction (its tick writes only itself; the parallel world guard throws otherwise), not judged here. Fail: a round with no magazine, no reload after the magazine goes in, or a reload that never ends.",
+    "training": {
+      "schemaVersion": 1,
+      "version": 1,
+      "area": "navigation",
+      "level": 1,
+      "kind": "training",
+      "debrief": null,
+      "role": "Trainee",
+      "start": "@Start",
+      "evaluation": "@TraineeEvaluation",
+      "timeLimitSeconds": 60
+    }
+  },
+  "entities": {
+    "f10b0000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8815
+      },
+      "EntityInfo": {
+        "Name": "Role Trainee",
+        "ForceId": "Friend"
+      },
+      "DeployRole": {
+        "Side": "Friend",
+        "PersonTkbType": 2017,
+        "Name": "Trainee",
+        "MaxCount": 4
+      }
+    },
+    "f10b0000-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8814
+      },
+      "EntityInfo": {
+        "Name": "Start",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Start"
+      },
+      "SimTransform": {
+        "Position": [
+          100,
+          100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "SpawnArea": {
+        "Side": "Friend",
+        "FacingDeg": 0,
+        "Mode": "Point"
+      }
+    },
+    "f10b0000-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Trainee evaluation",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "TraineeEvaluation"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Trainee evaluation"
+          },
+          "library": "macros/test/tr-flow-eval",
+          "members": "trainees",
+          "at": "self"
+        },
+        "Origin": "Superior"
+      }
+    },
+    "f10b0000-0000-4000-8000-000000000004": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "The end",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": {
+          "common": {
+            "title": "The end"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 25
+          },
+          "do": [
+            {
+              "act": "EndExercise",
+              "args": {
+                "reason": "time"
+              }
+            }
+          ]
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

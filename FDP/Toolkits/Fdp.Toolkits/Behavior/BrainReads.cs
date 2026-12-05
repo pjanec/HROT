@@ -39,7 +39,17 @@ namespace Fdp.Toolkit.Behavior
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Animals.HerdState>();               // ⭐ CE-4623 AB-4 — an animal's herd (the HerdSystem writes it serially, before the phase)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Creatures.Group>();                 // ⭐ CE-4628 — the herd's header (count, centre, lead): the HerdSystem writes it serially, before the phase, with the HerdState
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Animals.AnimalState>();             // ⭐ CE-4623 AB-5 — "is that animal attacking?" (ThreatDanger.IsNeutral), and a guard dog's own; tick-start copy
+            // ⭐ CH-1 (CE-4800) — the marksmanship measures (MarksmanshipEvidence) read the per-shot records: written ONLY by the serial AimedShotSystem (PostSimulation), never in the brain phase ⇒ a stable read
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.AimedShot>();
+            // ⭐ E-2 (CE-4809, marksmanship §23) — the engagement indicators read the lane's figures: FigureExposure (stamped once by the serial FigureExposureSystem, PostSimulation), a figure's Health / EntityInfo / VehicleParams (declared above),
+            //   ⚠ CivilianState and TraineeOf are asked by PRESENCE only (HasComponent — not a value read), so they are not declared
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.EngagementFigure>();
+            // ⭐ CH-2 (CE-4803 CH2-4a) — a measure reads its OWN EpisodeTag and its record targets' (the course's isolation): stamped once at the episode load, never written in the phase
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Core.EpisodeTag>();
+            // ⭐ CH-2 (CE-4803 CH2-3) — a course's "Course over" trigger reads its controller's Done (OnEntity / PropertyMatch): written ONLY by the serial CourseSystem (the brain's Simulation, before the brain phase — CE-3533), never in the brain phase ⇒ a stable read
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.CourseProgress>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.CombatProficiency>(); // CE-2278 — a squad leader asks whether a man is Regular+ (nobody writes it in the phase)
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.LethalitySettings>();   // ⭐ CE-6016 (devices §3.13h LS-6) — the weapon brain's estimate of a hit (AmmoChoice) reads the armour scale; nobody writes it in the phase
             // ⭐ CE-7035 (X-1) — measured by the drills under HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 (78 of 244 red): a squad play reads its MEMBERS.
             //   ⛔ WeaponState was declared only by the weapon dispatcher (another phase) — the brain phase read it undeclared wherever that phase
             //   did not run, and live on a first frame. ⭐ All as tick-start reads: several are written inside the phase (AimAndFireExecutor writes
@@ -47,6 +57,44 @@ namespace Fdp.Toolkit.Behavior
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.Components.WeaponState>();          // SquadGates.Track — a member firing
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.Components.WeaponMountInfo>();      // RoomDrill.FindThrower — a member's grenade mount
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.WeaponSystemParams>();              // SquadDefendPlay.LiftOwnHold — a member's weapon
+            // ⭐ S1d-3 (devices D-63 / R4-3) — the body's brain asks whether he carries a device and whether a view shows it (CarriedDevices): DeviceInfo
+            //   is written once at creation, DeviceInput by the device tick's serial pre-pass (its own system, after the brains) — never in this phase
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Devices.DeviceInfo>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Devices.DeviceInput>();
+            // ⭐ devices SD-S2c (§3.13c D-104 / D-106) — the drone flown through a ground station reads its station's command (RemoteControl: written by the
+            //   device tick, its own system; the station's place is its SimTransform); the station reads its drone's link + telemetry (DroneLink: written by
+            //   the drone's brain on itself) — tick-start reads across the brain and device phases. ⚠ Both exist from CREATION (DeviceTkbTranslator /
+            //   FlightTkbTranslator): a component another phase ADDED this frame is not in the tick-start view, and the read throws (measured, SD-S2c)
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Devices.RemoteControl>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Devices.DriveControl>();   // ⭐ CE-4748 — the cabin vehicle reads its driver device's command
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Motion.DroneLink>();
+            // ⭐ CE-2503 (DESIGN_Malfunctions.md §3b) — an entity writes its own Malfunctions in its own tick; a measure, a station or a UI reading ANOTHER entity's rows
+            //   reads the tick-start view. ⚠ It exists from CREATION (MalfunctionTkbTranslator), never added mid-frame.
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Malfunctions.Malfunctions>();
+            // ⭐ CE-2510 (drone §13.4) — the MalfunctionReaction measure reads the man's DRONE's reactions (its pilot writes them in its own tick — a tick-start read; present from
+            //   CREATION) and reaches the drone through his station device's ControlledEntities (written at creation / by the loader / by a rule verb's follow-up and the pre-pass dead-slot clear — CE-2518 — never in the phase)
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Malfunctions.MalfunctionReactions>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Devices.ControlledEntities>();
+            // ⭐ CE-2512 (drone DR-8) — the drone measures (LinkLosses, LandingAccuracy) and the BatteryLeft input read the man's DRONE: its Airborne flag (FlightState — the muscle
+            //   writes it, PostSimulation / the wire, never in the brain phase) and its battery (DroneBatterySystem, serial, before the brains) — tick-start reads
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Motion.FlightState>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Motion.DroneBattery>();
+            // devices SD-S4 (sec 3.13b D-94) - the weapon's controller (OperatorControlBehavior) reads its fire-control device's FireControl (written by the device tick, its own
+            //   system - a tick-start read; the device holds it from CREATION, DeviceTkbTranslator) and the device reads its weapon's deploy state (WeaponDeploySystem writes it, serially)
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Devices.FireControl>();
+            // ⭐ SD-S7 R-1 (sec 3.13g D-198) - the man's brain reads his RIFLE device's trigger state (written by the device tick on itself, from creation) and its pose (the bore line,
+            //   written by the device tick: DeviceLooks.Follow) - tick-start reads
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Devices.WeaponDeviceAim>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Devices.DevicePose>();
+            // ⭐ SD-S7 R-1 — RifleDevices.Of finds the man's OPERATED rifle device by its PossessedBy (another entity; nobody writes it in the brain phase). 📌 Measured: undeclared ⇒
+            // ParallelReadCheck threw in dv-rifle-crosshair under HROT_READ_CHECK=1.
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Possession.PossessedBy>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.WeaponSystemState>();
+            // devices SD-S4c (sec 3.13f / 3.13g D-175 / D-181) - the control unit copies what the weapon MUSCLE reports of its turret (on target, the measured range, the aim in use) into its own FireControl: a tick-start read
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.Components.WeaponTaskStatus>();
+            // devices SD-S4b - the sight unit reads the flight of its round off its WEAPON (the muscle writes it there; a Muscle-group entity, so it crosses the wire): a tick-start read
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Devices.GuidedFlight>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.Mountable>();                       // ⭐ C1 — is a carried thing an item (Items.IsMountable: checkpoint / stop-at-signal, carry stations, operator use)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.Components.WeaponPosture>();            // CE-7035 — a civilian reads how a forces man holds his weapon (covered / aimed at: CE-2239, CE-2241)
             ParallelReadCheck.DeclareUnmanaged<global::CarKinem.Core.VehicleParams>();               // CE-7035 — a civilian / rioter tells a vehicle from a man (its params)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.Components.AmmoLoadout>();              // CE-7035 — what a forces man's weapon is loaded with (a baton round is no cover, CE-2239)
@@ -63,6 +111,16 @@ namespace Fdp.Toolkit.Behavior
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Perception.Radar.RadarSignature>();    // ⭐ CE-4617 — the radar SAM's salvo reads a target's cross-section (AmmoChoice.InDomain's lock floor); stamped at spawn, written by nothing in the phase
             ParallelReadCheck.DeclareManaged<Fdp.Toolkit.Terrain.TerrainObjectKey>();                 // RoomDrill.OrderFor — a door / room key
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Terrain.DoorState>();                      // RoomDrill.OrderFor — the door's state
+            // ⭐ CE-3490 — the rest of what the world query's door table carries (DoorStates.Of → BuildingDamageTable, CraterTable, FelledTrees,
+            //   PlaceKnowledgeTable, WindowTable): any brain that asks the ground height or a line of sight (WorldQuery.Of) reads them. Each is written
+            //   only by its own system (BuildingDamageSystem, GroundDamageSystem, PlaceKnowledgeSystem), the weapon phase or network ingress — never in
+            //   the brain phase ⇒ tick-start reads. 📐 dr-dragon-village under HROT_READ_CHECK THREW in the air attack's missile defence (latent for any
+            //   brain near a scenario-placed building)
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Terrain.BuildingDamage>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Terrain.WindowDamage>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Terrain.GroundDamage>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Terrain.TreeDamage>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Terrain.MinefieldKnowledge>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.ActorCapabilityState>(); // an HSM condition on a member's capabilities
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.CombatTemperament>();  // TemperamentOf.Has — a member's temperament
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Motion.Descent>();                         // SquadFastRopePlay — a member on the rope

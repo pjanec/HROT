@@ -1,0 +1,83 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Simulated user input TI-5 (CE-1997; CE-1993 - the HUD's presses were lost on the threaded editor, and no scripted scenario could see it). The Observer carries the laser designator (TKB 643, code 1688). The run is WINDOWED (a hidden window under xvfb): a person's input is injected into the real UI - he is possessed through his own map menu ('Possess (FPS)'), B binds the view to the designator, and POWER and then CODE are pressed by the keys the HUD shows for them. Every press goes through the station's own key routing, the device panel, the encoder and the hop to the simulation. Judge: (1) before POWER the designator is OFF; (2) after the HUD's POWER it is STANDBY with code 1688; (3) after the HUD's CODE the code is 1711. Fail: a ui row refused (it names why), the designator still OFF after POWER (the press was lost on its way - CE-1993's shape), or the code unchanged. Check: scripts/scenario-regression.sh dv-hud-click"
+  },
+  "entities": {
+    "d5e1003c-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          -450,
+          -300,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Observer",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "d5e1003c-0000-4000-8000-000000000010"
+        ],
+        "Seats": [
+          4
+        ]
+      }
+    },
+    "d5e1003c-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          -450,
+          -300,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 643
+      },
+      "EntityInfo": {
+        "Name": "Designator",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "d5e1003c-0000-4000-8000-000000000001",
+        "Seat": 4
+      }
+    }
+  }
+}

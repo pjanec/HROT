@@ -1,0 +1,13 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "basic-desert",
+    "description": "What: the retraining gate on the marksmanship plan (CH-3b, CE-4804; design section 20 CH3-5; the shape of tr-nav-retraining-gate). History: M-3 released, then failed 25 h ago, and (dev-trainee-1) one level-1 training run 20 h ago - one run owed; dev-trainee-2 has only the no-go - two owed. Judge: dev-trainee-2's M-3 reads gated; dev-trainee-1's start of M-3 is refused with '1 more training run' and the code rehearsalGated; after a second training run is recorded the same start is accepted and the flow loads the rehearsal. Check: scripts/scenario-regression.sh tr-mk-plan-retraining"
+  },
+  "entities": {}
+}

@@ -1,0 +1,47 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "air-range",
+    "description": "What: Simulated devices SD-S8 (CE-4786; §3v-B S8-6). A scripted trainee possesses an F-16 ('Viper', TKB 401) flying level. The cockpit projector publishes the fighter HUD as the aircraft's HUD run (the g read-out; the missile cue with a missile mount selected). Judge: (1) the Viper publishes a cockpit run (several primitives); (2) it carries the g read-out (the g tag). The missile cue needs a missile mount selected, which this headless station does not do - it is proven by the FighterHud rails. Fail: no run, no g. Check: scripts/scenario-regression.sh dv-cockpit-view"
+  },
+  "entities": {
+    "d5e1005a-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          2200
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "SimVelocity": {
+        "Linear": [
+          0,
+          0,
+          0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 401
+      },
+      "EntityInfo": {
+        "Name": "Viper",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 400,
+        "Max": 400
+      }
+    }
+  }
+}

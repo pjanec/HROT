@@ -19,7 +19,7 @@ public enum ChipLevel
 /// <summary>One gallery group: a name, the DIS masks (side-bearing types) or placement tools (map graphics) it takes.</summary>
 /// <param name="IsRecent">True for the first, virtual group (Recent &amp; favourites): it owns no type, the picker fills it from its stores.</param>
 public sealed record GalleryGroup(string Name, IReadOnlyList<DisTypeMask> Masks, IReadOnlyList<PlacementToolKind> Tools,
-                                  ChipLevel Chips, bool IsRecent, bool IsMacros = false, bool IsTerrain = false);
+                                  ChipLevel Chips, bool IsRecent, bool IsMacros = false, bool IsTerrain = false, bool IsDevices = false, bool IsTargets = false);
 
 /// <summary>
 /// ⭐ <c>CE-4142</c> GL1 (G1 + G2) — the Add Entity gallery's GROUPS, read from ONE data file, <c>assets/thumbnails/groups.json</c>.
@@ -55,6 +55,12 @@ public sealed class GalleryGroups
     /// <summary>The virtual Recent &amp; favourites group's name, or null when the file has none.</summary>
     /// <summary>⭐ CE-4210 MA-7 — the name of the group that lists the macro files, or null when groups.json has none (then macros are listed under <see cref="OtherName"/>).</summary>
     public string? MacrosName => _groups.FirstOrDefault(g => g.IsMacros)?.Name;
+
+    /// <summary>⭐ SD-S5e (D-179) — the name of the group that lists the device types (the one <i>Equip…</i> opens on), or null when groups.json has none.</summary>
+    public string? DevicesName => _groups.FirstOrDefault(g => g.IsDevices)?.Name;
+
+    /// <summary>⭐ CE-4806 (§5b U1-4) — the name of the group that lists the TARGET types (a type with a scoring face), or null when groups.json has none.</summary>
+    public string? TargetsName => _groups.FirstOrDefault(g => g.IsTargets)?.Name;
 
     public string? RecentName => _groups.FirstOrDefault(g => g.IsRecent)?.Name;
 
@@ -114,10 +120,18 @@ public sealed class GalleryGroups
                     throw new FormatException($"groups.json: the macros group '{name}' takes no masks, tools or recent flag.");
                 if (recent && (masks.Count > 0 || tools.Count > 0))
                     throw new FormatException($"groups.json: the recent group '{name}' takes no masks or tools.");
-                if (!recent && !macros && masks.Count == 0 && tools.Count == 0)
+                // ⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-179) — the group of the DEVICE types (Gen.Device): a device has no DIS type, so no mask can list it
+                bool devices = g.TryGetProperty("devices", out var dv) && dv.ValueKind == JsonValueKind.True;
+                if (devices && (recent || macros || masks.Count > 0 || tools.Count > 0))
+                    throw new FormatException($"groups.json: the devices group '{name}' takes no masks, tools, recent or macros flag.");
+                // ⭐ CE-4806 (U-1b) — the group of the TARGET types (a type with a scoring face): a prop's DIS mask (5.*) would take every cultural feature, so it is told by the face
+                bool targets = g.TryGetProperty("targets", out var tg) && tg.ValueKind == JsonValueKind.True;
+                if (targets && (recent || macros || devices || masks.Count > 0 || tools.Count > 0))
+                    throw new FormatException($"groups.json: the targets group '{name}' takes no masks, tools, recent, macros or devices flag.");
+                if (!recent && !macros && !devices && !targets && masks.Count == 0 && tools.Count == 0)
                     throw new FormatException($"groups.json: group '{name}' lists no masks and no tools.");
 
-                groups.Add(new GalleryGroup(name, masks, tools, chips, recent, macros));
+                groups.Add(new GalleryGroup(name, masks, tools, chips, recent, macros, IsDevices: devices, IsTargets: targets));
             }
             return new GalleryGroups(groups);
         }
@@ -143,8 +157,15 @@ public sealed class GalleryGroups
     /// The group (and chip) of a type. <paramref name="hasSide"/> true ⇒ a physical type placed by DIS mask; false ⇒ a map graphic placed
     /// by its <paramref name="tool"/>. A type with no DIS type (<paramref name="dis"/> null or 0) is <see cref="OtherName"/>.
     /// </summary>
-    public (string Group, string? Chip) Classify(DISEntityType? dis, PlacementToolKind tool, bool hasSide, DisNameTable names)
+    /// <param name="device">⭐ SD-S5e (D-179) — a DEVICE type (<c>Gen.Device</c>): it lands in the devices group when the file has one, whatever its DIS type.</param>
+    public (string Group, string? Chip) Classify(DISEntityType? dis, PlacementToolKind tool, bool hasSide, DisNameTable names, bool device = false, bool target = false)
     {
+        if (target)   // ⭐ CE-4806 (§5b U1-4) — a type with a scoring face lands in the targets group when the file has one, whatever its DIS type
+            foreach (var g in _groups)
+                if (g.IsTargets) return (g.Name, null);
+        if (device)
+            foreach (var g in _groups)
+                if (g.IsDevices) return (g.Name, null);
         if (!hasSide)
         {
             foreach (var g in _groups)

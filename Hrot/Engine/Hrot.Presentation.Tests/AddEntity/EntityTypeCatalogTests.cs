@@ -10,6 +10,7 @@ using Hrot.Map.Common;
 using Hrot.Map.Definitions.Tkb;
 using Hrot.UI.Common.AddEntity;
 using Hrot.UI.Common.Facades;
+using NodeEditor.UI.Picker;
 using Xunit;
 
 namespace Hrot.Presentation.Tests.AddEntity;
@@ -345,8 +346,8 @@ public sealed class EntityTypeCatalogTests
         // ⭐ CE-4273 (Next_2 A-10) — the seed's 75 + the Car. ⛔ SUPERSEDED: "slot = position in sorted order" — true of the seed only; §2j says a name
         //   KEEPS its slot and an addition takes the next free one (the Car sorts among the C's and sits in slot 75). The invariant now: one cell per
         //   name, on the grid, inside the pages.
-        Assert.Equal(109, idx.Count);   // ⭐ CE-4648 — + the 6 Afghan civilians and 3 Afghan fighters (R-1066); + the 6 Middle-East civilians and 3 fighters (the Insurgent REPLACED, not added); ⭐ CE-4623 AU-2 — + the 11 animal thumbnails (80cc7fdda); ⭐ CE-6007 — + the bulldozer (page 1, slot 4/1); ⭐ CE-4618 — + the radar SAM truck (page 1, slot 5/1); ⭐ CE-4621 — + the motorcycle (page 1, slot 0/2); ⭐ CE-4624 — + the mine clearer (page 1, slot 2/2)
-        Assert.Equal(109, ThumbnailAtlas.Shared.Count);
+        Assert.Equal(115, idx.Count);   // ⭐ U-1b — + the 6 shooting-range targets (page 1, row 7-8); ⭐ CE-4648 — + the 6 Afghan civilians and 3 Afghan fighters (R-1066); + the 6 Middle-East civilians and 3 fighters (the Insurgent REPLACED, not added); ⭐ CE-4623 AU-2 — + the 11 animal thumbnails (80cc7fdda); ⭐ CE-6007 — + the bulldozer (page 1, slot 4/1); ⭐ CE-4618 — + the radar SAM truck (page 1, slot 5/1); ⭐ CE-4621 — + the motorcycle (page 1, slot 0/2); ⭐ CE-4624 — + the mine clearer (page 1, slot 2/2)
+        Assert.Equal(115, ThumbnailAtlas.Shared.Count);
         Assert.True(idx.TryGet("Car", out _, out _, out _, out _, out _));
 
         var names = idx.Names.ToList();
@@ -551,6 +552,44 @@ public sealed class EntityTypeCatalogTests
         Assert.Throws<FormatException>(() => GalleryGroups.Parse("""{ "groups": [ { "name": "M", "macros": true, "masks": [ "1" ] } ] }"""));
     }
 
+    /// <summary>⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-179; mockup panels 29 / 31) — the gallery's DEVICES group: a device type (no DIS type) lands in it, not in
+    /// <i>Other</i>; the shipped groups file names one; it takes no masks. 🔴 Red-proof: <c>Classify</c> ignoring <c>device</c> ⇒ <i>Other</i> ⇒ red.</summary>
+    [Fact]
+    public void SDS5e_DeviceTypes_AreTheDevicesGroup()
+    {
+        var groups = GalleryGroups.Parse("""{ "groups": [ { "name": "Soldiers", "masks": [ "3" ] }, { "name": "Devices", "devices": true } ] }""");
+        Assert.Equal("Devices", groups.DevicesName);
+        Assert.Equal(("Devices", (string?)null), groups.Classify(null, PlacementToolKind.Point, hasSide: true, DisNameTable.Default, device: true));
+        Assert.Equal(GalleryGroups.OtherName, groups.Classify(null, PlacementToolKind.Point, hasSide: true, DisNameTable.Default).Group);   // not a device: as before
+        Assert.Throws<FormatException>(() => GalleryGroups.Parse("""{ "groups": [ { "name": "D", "devices": true, "masks": [ "1" ] } ] }"""));
+        var shipped = GalleryGroups.Parse(File.ReadAllText(Path.Combine(Fdp.Testing.TestRepo.Root, "assets", "thumbnails", "groups.json")));
+        Assert.Equal("Devices", shipped.DevicesName);
+    }
+
+    /// <summary>⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-174; mockup panel 29) — the type CHOOSER is the same gallery: opened on <i>Devices</i>, titled by the asking list,
+    /// with ONE footer action (<i>Equip</i>, not <i>Place on map</i>); a confirmed pick of a device hands its TYPE back and arms nothing; another action's result is ignored.
+    /// 🔴 Red-proof: <c>OpenTypePick</c> not passing the group ⇒ red.</summary>
+    [Fact]
+    public void SDS5e_TheTypeChooser_IsTheGalleryOnDevices_AndAPickHandsBackTheType()
+    {
+        var tkb = BuiltIn();
+        PickerRequest? opened = null; Action<PickerResult>? confirm = null;
+        var action = new AddEntityAction(() => tkb, () => (r, c) => { opened = r; confirm = c; }, () => null, gallery: () => ShippedGallery());
+        long chosen = 0;
+        Assert.True(action.OpenTypePick("Devices", "Equip a device", "Equip", t => chosen = t));
+        Assert.Equal("Devices", opened!.InitialGroup);
+        Assert.Equal("Equip a device", opened.Title);
+        var footer = Assert.Single(opened.Actions!);
+        Assert.Equal(("Equip", AddEntityAction.ChooseActionId), (footer.Label, footer.Id));
+        var bino = opened.ItemsProvider!().Single(p => p.Tag is EntityTypeEntry e && e.TkbType == Hrot.Map.Common.TkbEntityTypes.Device_Binoculars);
+        Assert.Null(footer.DisabledReason!(bino));
+        confirm!(new PickerResult(new[] { bino }) { ActionId = "place" });
+        Assert.Equal(0, chosen);   // not the chooser's action
+        confirm(new PickerResult(new[] { bino }) { ActionId = AddEntityAction.ChooseActionId });
+        Assert.Equal(Hrot.Map.Common.TkbEntityTypes.Device_Binoculars, chosen);
+        Assert.False(new AddEntityAction(() => tkb, () => (_, _) => { }, () => null).OpenTypePick("Devices", "t", "a", _ => { }));   // no gallery data ⇒ nothing opens
+    }
+
     // ── CE-2138 C2 — the class table must not move a built-in type (handoff Track C §3: a golden taken BEFORE C2) ─────────
 
     /// <summary>Every built-in type's 3-D family, picker folder and fallback icon, one line each, ordered by type.</summary>
@@ -613,6 +652,11 @@ public sealed class EntityTypeCatalogTests
         115 Motorcycle | dis 1.1.0.80.1.0.0 | family Motorcycle | folder Platform/Land/Motorcycle | icon _motorcycle
         116 Mine Clearer (engineer tank) | dis 1.1.225.9.2.0.0 | family MineClearer | folder Platform/Land/United States/Large Tracked Utility Vehicle | icon _tank
         117 M67 flame tank | dis 1.1.225.1.20.0.0 | family Tank | folder Platform/Land/United States/Tank | icon _tank
+        118 Assault Bridge Layer | dis 1.1.225.9.3.0.0 | family BridgeLayer | folder Platform/Land/United States/Large Tracked Utility Vehicle | icon _tank
+        119 Floating Bridge Engineer | dis 1.1.225.7.1.0.0 | family FloatingBridge | folder Platform/Land/United States/Large Wheeled Utility Vehicle | icon _wheeled
+        120 HMMWV (observer, rangefinder) | dis 1.1.225.6.0.0.0 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
+        121 HMMWV (RWS) | dis 1.1.225.6.0.0.0 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
+        122 HMMWV (cabin) | dis 1.1.225.6.0.0.0 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
         200 Rifleman | dis 3.1.225.1.0.0.0 | family Person | folder Life Form/Land/United States/Infantry (HROT) | icon _person
         201 Officer | dis 3.1.225.1.0.0.0 | family Person | folder Life Form/Land/United States/Infantry (HROT) | icon _person
         202 Rifleman (Stinger) | dis 3.1.225.1.0.0.0 | family Person | folder Life Form/Land/United States/Infantry (HROT) | icon _person
@@ -646,7 +690,9 @@ public sealed class EntityTypeCatalogTests
         408 Bomber drone | dis 1.2.0.50.3.0.0 | family Drone | folder Platform/Air/Unmanned Air Vehicle | icon -
         409 MiG-29 Fulcrum | dis 1.2.222.1.200.0.0 | family TwinEngineJet | folder Platform/Air/Russia/Fighter/Air Defense | icon -
         410 A-10C (napalm) | dis 1.2.225.2.0.1.0 | family AttackJet | folder Platform/Air/United States/Attack/Strike | icon -
-        411 Dragon | dis 1.2.0.20.99.0.0 | family AttackHelicopter | folder Platform/Air/Attack Helicopter | icon -
+        411 Dragon | dis 1.2.0.20.99.0.0 | family Dragon | folder Platform/Air/Attack Helicopter | icon -
+        412 AH-64 (flame) | dis 1.2.225.20.0.1.0 | family AttackHelicopter | folder Platform/Air/United States/Attack Helicopter | icon -
+        413 A-10C (GBU-12) | dis 1.2.225.2.0.2.0 | family AttackJet | folder Platform/Air/United States/Attack/Strike | icon -
         600 M2 HMG | dis 1.1.0.50.1.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
         601 DShK HMG | dis 1.1.0.50.1.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
         602 M134 minigun | dis 1.1.0.50.2.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
@@ -666,14 +712,33 @@ public sealed class EntityTypeCatalogTests
         616 Rifle (pick-up) | dis 1.1.0.50.8.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
         617 Pistol (pick-up) | dis 1.1.0.50.9.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
         618 Explosive charge | dis 1.1.0.50.10.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
-        1002 CivilianCar | dis 1.1.0.81.0.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
-        1050 Hatchback | dis 1.1.0.81.0.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
-        1051 DeliveryVan | dis 1.1.0.81.0.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
-        1052 CityBus | dis 1.1.0.81.0.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
-        1053 BoxTruck | dis 1.1.0.81.0.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
-        1054 Sedan | dis 1.1.0.81.0.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
-        1055 Estate | dis 1.1.0.81.0.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
-        1056 Suv | dis 1.1.0.81.0.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
+        619 TOW (tripod, sight unit) | dis 1.1.0.50.3.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
+        620 RWS 7.62 mm MG | dis 1.1.0.50.5.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
+        621 Malyutka (suitcase) | dis 1.1.0.50.3.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
+        622 Spike-LR (tripod, lock unit) | dis 1.1.0.50.3.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
+        623 Javelin (tripod, lock unit) | dis 1.1.0.50.3.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
+        624 Spike-LR (tripod, auto-view) | dis 1.1.0.50.3.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
+        625 M4A1 | dis 1.1.0.50.8.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
+        626 Glock 17 | dis 1.1.0.50.9.0.0 | family WeaponSystem | folder Platform/Land/Weapon System (HROT) | icon -
+        640 Laser rangefinder | dis - | family Device | folder Devices | icon -
+        641 Binoculars | dis - | family Device | folder Devices | icon -
+        642 Drone station | dis - | family Device | folder Devices | icon -
+        643 Laser designator | dis - | family Device | folder Devices | icon -
+        644 Launcher sight unit | dis - | family Device | folder Devices | icon -
+        645 RWS console | dis - | family Device | folder Devices | icon -
+        646 9S415 control box | dis - | family Device | folder Devices | icon -
+        647 Lock-on missile unit | dis - | family Device | folder Devices | icon -
+        648 Lock-on missile unit (auto-view) | dis - | family Device | folder Devices | icon -
+        649 Rifle device | dis - | family Device | folder Devices | icon -
+        650 Driver controls | dis - | family Device | folder Devices | icon -
+        1002 CivilianCar | dis 1.1.0.81.10.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
+        1050 Hatchback | dis 1.1.0.81.52.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
+        1051 DeliveryVan | dis 1.1.0.83.74.0.0 | family WheeledCar | folder Platform/Land/Cargo Truck | icon _wheeled
+        1052 CityBus | dis 1.1.0.82.1.0.0 | family WheeledCar | folder Platform/Land/Bus | icon _wheeled
+        1053 BoxTruck | dis 1.1.0.83.101.0.0 | family WheeledCar | folder Platform/Land/Cargo Truck | icon _wheeled
+        1054 Sedan | dis 1.1.0.81.43.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
+        1055 Estate | dis 1.1.0.81.63.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
+        1056 Suv | dis 1.1.0.81.113.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         1101 CivilianAdultMale | dis 3.1.0.2.0.0.0 | family Person | folder Life Form/Land/Civilian (HROT) | icon _person
         1102 CivilianAdultFemale | dis 3.1.0.2.0.0.0 | family Person | folder Life Form/Land/Civilian (HROT) | icon _person
         1103 CivilianMinor | dis 3.1.0.2.0.0.0 | family Person | folder Life Form/Land/Civilian (HROT) | icon _person
@@ -707,12 +772,18 @@ public sealed class EntityTypeCatalogTests
         2012 MiddleEastMachineGunner | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry (HROT) | icon _person
         2013 Archer | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry (HROT) | icon _person
         2014 Crossbowman | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry (HROT) | icon _person
-        2015 ArcheryTarget | dis 5.0.0.0.0.0.0 | family Unknown | folder Cultural Feature | icon -
+        2015 ArcheryTarget | dis 5.0.0.0.0.0.0 | family Target | folder Cultural Feature | icon -
         2016 Native American warrior | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry (HROT) | icon _person
+        2017 TraineeBody | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry (HROT) | icon _person
         2019 AfghanFighter | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry (HROT) | icon _person
         2020 AfghanFighterRpg | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry (HROT) | icon _person
         2021 AfghanMachineGunner | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry (HROT) | icon _person
         2022 FlamethrowerSoldier | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry (HROT) | icon _person
+        2023 RoundTenRing | dis 5.0.0.0.0.0.0 | family Target | folder Cultural Feature | icon -
+        2024 FullSilhouette | dis 5.0.0.0.0.0.0 | family Target | folder Cultural Feature | icon -
+        2025 HalfSilhouette | dis 5.0.0.0.0.0.0 | family Target | folder Cultural Feature | icon -
+        2026 HeadTarget | dis 5.0.0.0.0.0.0 | family Target | folder Cultural Feature | icon -
+        2027 NoShootSilhouette | dis 5.0.0.0.0.0.0 | family Target | folder Cultural Feature | icon -
         8801 TacGraphic_FireLine | dis - | family Unknown | folder Other | icon -
         8802 TacGraphic_Route | dis - | family Unknown | folder Other | icon -
         8803 TacGraphic_Area | dis - | family Unknown | folder Other | icon -
@@ -736,8 +807,11 @@ public sealed class EntityTypeCatalogTests
         8822 Guard booth | dis 5.0.0.0.0.0.0 | family Unknown | folder Cultural Feature | icon -
         8823 Barrel, water-filled | dis 5.0.0.0.0.0.0 | family Unknown | folder Cultural Feature | icon -
         8824 Barrel, sand-filled | dis 5.0.0.0.0.0.0 | family Unknown | folder Cultural Feature | icon -
+        8825 Assault bridge | dis 5.0.0.0.0.0.0 | family LaidAssaultBridge | folder Cultural Feature | icon -
+        8826 Floating bridge | dis 5.0.0.0.0.0.0 | family LaidFloatingBridge | folder Cultural Feature | icon -
         8830 Minefield | dis 5.0.0.91.0.0.0 | family Unknown | folder Cultural Feature/Minefield (HROT) | icon -
         8840 Air Arena | dis - | family Unknown | folder Other | icon -
+        8841 Ambience Layer | dis - | family Unknown | folder Other | icon -
         8850 Traffic | dis - | family Unknown | folder Other | icon -
         8851 SUMO car | dis 1.1.0.81.0.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         8860 Objective | dis - | family Unknown | folder Other | icon -
@@ -764,6 +838,8 @@ public sealed class EntityTypeCatalogTests
         1.1.*.50 Weapon System (HROT)
         1.1.*.80 Motorcycle
         1.1.*.81 Car
+        1.1.*.82 Bus
+        1.1.*.83 Cargo Truck
         1.2 Air
         1.2.*.1 Fighter/Air Defense
         1.2.*.2 Attack/Strike

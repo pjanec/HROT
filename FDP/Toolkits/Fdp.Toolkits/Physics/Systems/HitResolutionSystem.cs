@@ -119,6 +119,7 @@ namespace Fdp.Toolkit.Physics.Systems
                     float penetration = 0f, damage = 0f;
                     long ammo = 0;   // ⭐ CE-1032 W-2 — the round's munition type, for the area effect
                     Entity originalShooter = Entity.Null;   // ⭐ CE-4155 (SR-82) — a rethrown round's first thrower
+                    uint requestId = 0; byte burstIndex = 0;   // ⭐ CE-3533 — which shot struck
                     System.Numerics.Vector3? muzzle = null;   // ⭐ M1 — for a zero-length segment's travel
                     if (repo.IsAlive(bulletEntity)
                         && repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.BallisticProjectile>()
@@ -132,6 +133,7 @@ namespace Fdp.Toolkit.Physics.Systems
                         damage      = bp.Damage;
                         ammo        = bp.Ammo;
                         originalShooter = bp.OriginalShooter;
+                        requestId = bp.RequestId; burstIndex = bp.BurstIndex;
                         if ((bp.TerrainFlags & 1) != 0) muzzle = bp.Muzzle;
                         // ⭐ Buildings §3d P2 (R-217) — the walls/fences/floors between the MUZZLE and the struck unit: the round is
                         //   carried from where it was fired (its Damage/Penetration are the muzzle values), so this is exact however many
@@ -177,6 +179,7 @@ namespace Fdp.Toolkit.Physics.Systems
                         TravelY     = travel.Y,
                         TravelZ     = travel.Z,
                         Shooter     = hit.IgnoreEntity,
+                        Round       = bulletEntity,   // ⭐ B-3 (CE-4799, B3-3) — the exact join of a strike to its round (the AimedShot record), even in a burst
                         Target      = hit.HitEntity,
                         HitX        = hitPos.X,
                         HitY        = hitPos.Y,
@@ -188,6 +191,7 @@ namespace Fdp.Toolkit.Physics.Systems
                         HasBodyPart = hit.HasBodyPart,   // ⭐ CE-3209 (HL-5) — the part met and the face entered
                         BodyPart    = hit.BodyPart,
                         Face        = hit.Face,
+                        RequestId   = requestId, BurstIndex = burstIndex,   // ⭐ CE-3533 (§26 D-2) — the shot, for a node with no copy of the round
                     });
 
                     // ⭐ CE-3210 (HL-8) — the mark the round left on the part, written here because this node resolved the hit (the

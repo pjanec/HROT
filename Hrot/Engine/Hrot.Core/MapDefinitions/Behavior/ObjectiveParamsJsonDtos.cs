@@ -24,6 +24,15 @@ namespace Hrot.Map.Definitions.Behavior
         [JsonPropertyName("minMen")] public int MinMen;
     }
 
+    /// <summary>⭐ CE-4763 — <c>AvoidArea</c>: Failed the moment any man of the subject is inside <see cref="Area"/>; Achieved at the end otherwise (judged at the end).</summary>
+    [ParamsDto]
+    public struct AvoidAreaParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.AvoidArea;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("area")] public AreaLink Area;
+    }
+
     /// <summary><c>HoldArea</c>: held (≥ MinMen of the subject's men inside, ≤ MaxEnemy enemies) for HoldSeconds; <see cref="Capture"/> never ends.</summary>
     [ParamsDto]
     public struct HoldAreaParamsJsonDto
@@ -179,6 +188,139 @@ namespace Hrot.Map.Definitions.Behavior
         [JsonPropertyName("target")] public float? Target;
     }
 
+    // ⭐ CH-1 (CE-4800; docs/designs/training/DESIGN_Marksmanship_Training.md §18) — the MEASURES over the shot records. Every one: the subject's men's records fired since the measure began, optionally on ONE <c>face</c> (null = any) and only the newest <c>last</c> (null/0 = all).
+
+    /// <summary><c>TargetScore</c>: Σ zone score of the shots on a scoring face (default target 50).</summary>
+    [ParamsDto]
+    public struct TargetScoreParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.TargetScore;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("face")] public EntityLink Face;
+        [JsonPropertyName("last")] public int? Last;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary><c>Dispersion</c>: the extreme spread of the hits on one face — <c>unit</c> "mm" (default, target 50) or "moa" (target 2). Lower is better.</summary>
+    [ParamsDto]
+    public struct DispersionParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.Dispersion;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("face")] public EntityLink Face;
+        [JsonPropertyName("last")] public int? Last;
+        [JsonPropertyName("unit")] public string? Unit;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary><c>MissBias</c>: the mean point of impact from the face's centre along <c>axis</c> "right" (default) or "up", signed mm; Score 1 while |Value| ≤ target (default 25 mm).</summary>
+    [ParamsDto]
+    public struct MissBiasParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.MissBias;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("face")] public EntityLink Face;
+        [JsonPropertyName("last")] public int? Last;
+        [JsonPropertyName("axis")] public string? Axis;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary><c>ReactionTime</c>: the mean reaction time (s) of the shots at pop-ups that were up; lower is better (default target 2 s).</summary>
+    [ParamsDto]
+    public struct ReactionTimeParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.ReactionTime;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("face")] public EntityLink Face;
+        [JsonPropertyName("last")] public int? Last;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary>⭐ CE-2510 (drone §13, MF-4) — <c>MalfunctionReaction</c>: of the malfunctions of the subject's drone (the subject — the MAN — reaches it through the station device he
+    /// operates; a subject that is itself a drone is read directly), the share he REACTED to within the standard (met ÷ judged; a pending one counts as not met). Higher is better against
+    /// <c>target</c> (default 1). No malfunction yet ⇒ Value 0, Score 0.</summary>
+    [ParamsDto]
+    public struct MalfunctionReactionParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.MalfunctionReaction;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary>⭐ CE-2512 (drone DR-8) — <c>LinkLosses</c>: how many times the subject's drone lost its link IN FLIGHT by itself (range, a jammer) — a loss while a <c>drone.link-loss</c>
+    /// malfunction is active is the exercise's own and never counts. Lower is better against <c>target</c> (default 0).</summary>
+    [ParamsDto]
+    public struct LinkLossesParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.LinkLosses;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        /// <summary>⭐ CE-2519 (drone §9.2c DC-14) — the drone to watch (a kit names its own); none = the subject's, through the station he operates.</summary>
+        [JsonPropertyName("drone")] public EntityLink Drone;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary>⭐ CE-2512 (drone DR-8) — <c>LandingAccuracy</c>: the horizontal distance (m) from the <c>pad</c>'s centre to where the subject's drone LAST touched down after flying.
+    /// Lower is better against <c>target</c> (default 3 m). Not landed yet ⇒ Value 0, Score 0.</summary>
+    [ParamsDto]
+    public struct LandingAccuracyParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.LandingAccuracy;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("pad")] public AreaLink Pad;
+        /// <summary>⭐ CE-2519 (drone §9.2c DC-14) — the drone to watch (a kit names its own); none = the subject's, through the station he operates.</summary>
+        [JsonPropertyName("drone")] public EntityLink Drone;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary>⭐ CE-2519 (drone §9.2c DC-7) — <c>RouteAdherence</c>: the MEAN horizontal distance (m) of the drone from the <c>route</c> (a <c>RoutePlan</c> entity: its waypoints in order)
+    /// while it flies with no malfunction live; the time outside the <c>corridor</c> is shown. Lower is better against <c>target</c> (default 5 m). Not flown yet ⇒ Value 0, Score 0.</summary>
+    [ParamsDto]
+    public struct RouteAdherenceParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.RouteAdherence;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("route")] public EntityLink Route;
+        /// <summary>The drone to watch (a kit names its own); none = the subject's, through the station he operates.</summary>
+        [JsonPropertyName("drone")] public EntityLink Drone;
+        /// <summary>Half-width of the corridor (m, default 10).</summary>
+        [JsonPropertyName("corridor")] public float? Corridor;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary><c>RoundsFired</c>: the number of the subject's men's shot records (hit or miss) since the measure began; higher is better against <c>target</c> (default 1).</summary>
+    [ParamsDto]
+    public struct RoundsFiredParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.RoundsFired;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("face")] public EntityLink Face;
+        [JsonPropertyName("last")] public int? Last;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary><c>Hits</c>: the number of the subject's men's shot records that struck a scoring face (on the face, in a zone or between them) since the measure began; higher is better against <c>target</c> (default 1).</summary>
+    [ParamsDto]
+    public struct HitsParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.Hits;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("face")] public EntityLink Face;
+        [JsonPropertyName("last")] public int? Last;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary>⭐ P-6 (CE-4813): <c>Steadiness</c>: the mean steadiness (mil) of the subject's men's closed shot records since the measure began, optionally on one <c>face</c> and in one <c>stance</c> (<c>standing</c> / <c>crouched</c> / <c>prone</c>; <c>kneeling</c> reads as crouched); LOWER is better against <c>target</c> (default 2 mil). No shot yet ⇒ Value 0, Score 0.</summary>
+    [ParamsDto]
+    public struct SteadinessParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.Steadiness;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("face")] public EntityLink Face;
+        [JsonPropertyName("last")] public int? Last;
+        [JsonPropertyName("target")] public float? Target;
+        [JsonPropertyName("stance")] public string? Stance;
+    }
+
     /// <summary>What a <c>Count</c> counts.</summary>
     public enum CountWhat : byte
     {
@@ -233,7 +375,8 @@ namespace Hrot.Map.Definitions.Behavior
     }
 
     /// <summary>How a <c>Sample</c> folds its readings.</summary>
-    public enum SampleAggregate : byte { Mean = 0, Max = 1, TimeAbove = 2 }
+    /// <summary>⭐ CE-2512 — <c>Min</c> added (a margin: the lowest reading, e.g. the battery left at the end of a flight).</summary>
+    public enum SampleAggregate : byte { Mean = 0, Max = 1, TimeAbove = 2, Min = 3 }
 
     /// <summary><c>Sample</c> (SR-20): a registered <c>[UtilityInput("name")]</c> read on the subject every tick it is Active — the <see cref="Aggregate"/> mean / max / seconds above
     /// <see cref="Threshold"/> is the Value. <see cref="Target"/> default 1; <see cref="LowerIsBetter"/> for an input like stress.</summary>
@@ -315,10 +458,16 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>The macro folder, e.g. <c>macros/evaluation/infantry</c> (the leading <c>macros/</c> is optional).</summary>
         [JsonPropertyName("library")] public string Library;
         [JsonPropertyName("overrides")] public Dictionary<string, string>? Overrides;
-        /// <summary>⭐ S7 P-5 — whose men get an instance: <c>roster</c> (default: the subject's <c>UnitRoster</c>) or <c>side</c> (every man of the subject's side as he appears — a respawned bot is in no roster).</summary>
+        /// <summary>⭐ S7 P-5 — whose men get an instance: <c>roster</c> (default: the subject's <c>UnitRoster</c>), <c>side</c> (every man of the subject's side as he appears — a respawned bot is in no roster) or ⭐ CE-4743 <c>trainees</c> (every man carrying <c>TraineeOf</c>; no subject needed).</summary>
         [JsonPropertyName("members")] public string? Members;
         /// <summary>⭐ S7 P-5 — the verdict: <c>mean</c> (default: the weighted mean of the instances) or <c>points</c> (Value = the sum of the instances' <c>Value</c>, the team total; never Failed).</summary>
         [JsonPropertyName("aggregate")] public string? Aggregate;
+        /// <summary>⭐ CE-4743 MT-2 — an authored object, merged into every member's macro args beside <c>{subject, parent}</c> (an authored <c>subject</c> / <c>parent</c> is refused).</summary>
+        [JsonPropertyName("args")] public System.Text.Json.Nodes.JsonObject? Args;
+        /// <summary>⭐ CE-4743 MT-3 — <c>"self"</c>: the macro is inserted at the MEMBER's position AND heading; ⭐ CE-2519 <c>"site"</c>: at the COURSE instance's own anchor and heading (the same geometry every attempt); absent = at his position, heading 0 (as before).</summary>
+        [JsonPropertyName("at")] public string? At;
+        /// <summary>⭐ CE-4745 (§45, TDR-11) — what a trainee's DEATH does to his life of the course (trainee modes only): <c>fail</c> (default: his instance closes "died", his respawned man is not served again in this course) or <c>continue</c> (his life stays open; his next man gets a new life).</summary>
+        [JsonPropertyName("onDeath")] public string? OnDeath;
     }
 
     /// <summary>⭐ rules S4 ① (§00.11) — <c>SelectionMean</c>: the weighted mean (the ONE <c>WeightedMeanBehavior.Aggregate</c>) of a SELECTION of the statuses under the
@@ -376,5 +525,104 @@ namespace Hrot.Map.Definitions.Behavior
         [JsonPropertyName("whileTrue")] public bool WhileTrue;
         /// <summary>The actions: <c>[{"act":"Message","args":{...},"bind":{...}?}, ...]</c>, run in order (SR-93). ⭐ Typed (SR-94): a step is a <c>BindableNode</c>, so the one param binder reaches its <c>bind</c>.</summary>
         [JsonPropertyName("do")] public System.Collections.Generic.List<Fdp.Toolkit.ScenarioRules.Actions.ActionStep>? Do;
+    }
+
+    /// <summary>⭐ E-2 (CE-4809): <c>HitsPerEnemy</c>: mean hits per enemy (all hits on enemies ÷ enemies of the lane); higher is better; default target 1. Scoped to the course run's lane (the measure's own episode tag).</summary>
+    [ParamsDto]
+    public struct HitsPerEnemyParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.HitsPerEnemy;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary>⭐ E-2 (CE-4809): <c>FirstRoundHitRatio</c>: of the enemies fired at, the share whose FIRST round was a hit; higher is better; default target 0.5. Scoped to the course run's lane (the measure's own episode tag).</summary>
+    [ParamsDto]
+    public struct FirstRoundHitRatioParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.FirstRoundHitRatio;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary>⭐ E-2 (CE-4809): <c>TimeToFirstHit</c>: mean seconds from an enemy first seen to the first round that hit him, over the enemies hit; lower is better; default target 3 s. Scoped to the course run's lane (the measure's own episode tag).</summary>
+    [ParamsDto]
+    public struct TimeToFirstHitParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.TimeToFirstHit;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary>⭐ E-2 (CE-4809): <c>RoundsPerDown</c>: mean rounds fired at an enemy that fell (incapacitated or dead), over the enemies that fell; lower is better; default target 3. Scoped to the course run's lane (the measure's own episode tag).</summary>
+    [ParamsDto]
+    public struct RoundsPerDownParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.RoundsPerDown;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary>⭐ E-2 (CE-4809): <c>TorsoHeadShare</c>: the share of the hits on enemies that struck head or torso; higher is better; default target 0.7. Scoped to the course run's lane (the measure's own episode tag).</summary>
+    [ParamsDto]
+    public struct TorsoHeadShareParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.TorsoHeadShare;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary>⭐ E-2 (CE-4809): <c>NoShootHits</c>: how many rounds HIT a no-shoot figure (a civilian); REQUIRED, target 0, lower is better; its reason names the man. Scoped to the course run's lane (the measure's own episode tag).</summary>
+    [ParamsDto]
+    public struct NoShootHitsParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.NoShootHits;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary>⭐ E-2 (CE-4809): <c>ExposureTime</c>: mean seconds an enemy stood seen, from first seen to down (or the run's end), over the enemies seen; lower is better; default target 8 s. Scoped to the course run's lane (the measure's own episode tag).</summary>
+    [ParamsDto]
+    public struct ExposureTimeParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.ExposureTime;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary>⭐ FC-S1 (CE-4824; FC-8): <c>TrackingError</c>: the mean angle (milliradians) between the fire-control device's laid direction and the figure it tracked, over the samples taken at 4 Hz while its trigger was held (the figures' rows' <c>Track</c> rings); lower is better; default target 15 mrad. Scoped to the course run's lane (the measure's own episode tag).</summary>
+    [ParamsDto]
+    public struct TrackingErrorParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.TrackingError;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary>⭐ FC-S1 (CE-4824; FC-7): <c>BurstDiscipline</c>: the mean rounds per BURST (consecutive rounds of one weapon at one figure, each less than 0.4 s after the one before), over the bursts fired at enemies; lower is better; default target 5 rounds. Scoped to the course run's lane.</summary>
+    [ParamsDto]
+    public struct BurstDisciplineParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.BurstDiscipline;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary>⭐ FC-S1 (CE-4824; FC-6): <c>ExposureUsed</c>: the mean share (0…1) of each closed exposure window of an enemy used before the first hit in it (no hit = 1); lower is better; default target 0.5. Scoped to the course run's lane.</summary>
+    [ParamsDto]
+    public struct ExposureUsedParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.ExposureUsed;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary>⭐ FC-S1 (CE-4824; FC-9): <c>ProcedureOrder</c>: the procedure steps taken in order ÷ steps taken (0…1; POWER → ARM no earlier than the self-test's end → FIRE after ARM), read from the operated console's press counters; higher is better; default target 1.</summary>
+    [ParamsDto]
+    public struct ProcedureOrderParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.ProcedureOrder;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("target")] public float? Target;
     }
 }

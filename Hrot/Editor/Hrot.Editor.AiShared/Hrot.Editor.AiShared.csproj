@@ -53,4 +53,8 @@
     <ProjectReference Include="..\..\Diagnostics\Hrot.Diagnostics.Breakpoints\Hrot.Diagnostics.Breakpoints.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- ⭐ CE-4756 — the ONE atomic write (docs/DESIGN_Atomic_File_Write.md): Fdp.Core grants this assembly no InternalsVisibleTo, so the source is linked (never both: CS0436) -->
+    <Compile Include="..\..\..\FDP\Engine\Fdp.Core\IO\AtomicFile.cs" Link="Shared\AtomicFile.cs" />
+  </ItemGroup>
 </Project>

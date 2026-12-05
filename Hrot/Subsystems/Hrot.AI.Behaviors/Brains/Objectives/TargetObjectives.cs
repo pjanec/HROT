@@ -75,7 +75,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 int need = b.Count > 0 ? System.Math.Min(b.Count, b.N) : b.N;
                 bool dirty = gone != s.ProgressCur || need != s.ProgressNeed;
                 s.ProgressCur = gone; s.ProgressNeed = need;
-                var next = gone >= need ? ObjectiveState.Achieved : ObjectiveRules.DeadlinePassed(in b.Common, f.Now) ? ObjectiveState.Failed : ObjectiveState.Active;
+                var next = gone >= need ? ObjectiveState.Achieved : ObjectiveRules.DeadlinePassed(in b.Common, f.CourseNow) ? ObjectiveState.Failed : ObjectiveState.Active;
                 if (next != ObjectiveState.Active || dirty || s.Reason.Length == 0)
                     ObjectiveHost.Settle(ref s, Kind, next, $"{gone}/{need} destroyed", f.Now);
             }
@@ -122,7 +122,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 int survivors = b.N - gone, need = b.MinSurvivors > 0 ? System.Math.Min(b.MinSurvivors, b.N) : b.N;
                 bool dirty = survivors != s.ProgressCur || need != s.ProgressNeed;
                 s.ProgressCur = survivors; s.ProgressNeed = need;
-                var next = survivors < need ? ObjectiveState.Failed : ObjectiveRules.DeadlinePassed(in b.Common, f.Now) ? ObjectiveState.Achieved : ObjectiveState.Active;
+                var next = survivors < need ? ObjectiveState.Failed : ObjectiveRules.DeadlinePassed(in b.Common, f.CourseNow) ? ObjectiveState.Achieved : ObjectiveState.Active;
                 if (next != ObjectiveState.Active || dirty || s.Reason.Length == 0)
                     ObjectiveHost.Settle(ref s, Kind, next, $"{survivors}/{need} survive", f.Now);
             }

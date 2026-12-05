@@ -2,7 +2,7 @@
 state: LIVE
 build-state: BUILT on exp/threaded-build (not merged) — §0a the architecture as it stands; ⏳ the review source (R-4220), the serial-system conversions (CE-4484/4485), the Windows numbers (CE-4489…4494)
 updated: 2026-11-13 (§0a the architecture as it stands + both pictures redrawn to the as-built, coordinator) · 2026-11-12 (§12 the experiment · §13 the shared-state analysis · §13.8 the instruments' answer)
-current-answer: ⭐⭐ §0a THE ARCHITECTURE AS IT STANDS (both pictures, every decision with its ruling and where it is built) · ⭐ §14.8 AS BUILT (the overnight build, exp/threaded-build) · §14 THE TARGET SHAPE (14.4 POC 3: the node COMPOSED over S works — threaded editor green twice, 0 faults; the cost to finish listed · 14.3 POC 2 as built: the sync, pure reads and the published frame proven; S must be COMPOSED as its own node — a retargeted kernel keeps ~26–28 cached queries on A) · ⭐ §13 SHARED STATE (13.8 the instruments' answer: no blocker but ONE precondition — managed reads stamp chunk versions — and publish per consumer · 13.7 the verdict: no blocker; S-1 = take the presentation out of the node frame first) · ⭐ §12 the overnight experiment's answer (invert the worlds — measured, prototyped; the user to rule) · §11 THE CRITICAL REVIEW (23 findings; the cost is large; S-0b first) · §2 the decision · §3 the diagrams · §4 the rules · §5 working memory · §6 pros and cons · §7 the measurements · §8 verification · §9 slices · §10 open
+current-answer: ⭐ §16 HEADLESS: NO UNSEEN DRAWING (CE-11045…11048, READY-TO-BUILD — ui) · ⭐⭐ §0a THE ARCHITECTURE AS IT STANDS (both pictures, every decision with its ruling and where it is built) · ⭐ §14.8 AS BUILT (the overnight build, exp/threaded-build) · §14 THE TARGET SHAPE (14.4 POC 3: the node COMPOSED over S works — threaded editor green twice, 0 faults; the cost to finish listed · 14.3 POC 2 as built: the sync, pure reads and the published frame proven; S must be COMPOSED as its own node — a retargeted kernel keeps ~26–28 cached queries on A) · ⭐ §13 SHARED STATE (13.8 the instruments' answer: no blocker but ONE precondition — managed reads stamp chunk versions — and publish per consumer · 13.7 the verdict: no blocker; S-1 = take the presentation out of the node frame first) · ⭐ §12 the overnight experiment's answer (invert the worlds — measured, prototyped; the user to rule) · §11 THE CRITICAL REVIEW (23 findings; the cost is large; S-0b first) · §2 the decision · §3 the diagrams · §4 the rules · §5 working memory · §6 pros and cons · §7 the measurements · §8 verification · §9 slices · §10 open
 stale-below: §1–§13 and §14.1–§14.7 are the path that led here (POCs, reviews, the target shape) — quote §0a / §14.8 for what is built
 known-rot: none
 known-conflict: FDP/Engine/Fdp.ModuleHost/docs/UserGuide/06_SimulationViewsAndExecutionModes.md shows a two-replica swap in DoubleBufferProvider — the code syncs ONE replica in place (DoubleBufferProvider.cs:63-66); this design does not rely on it
@@ -510,7 +510,7 @@ classDiagram
 |---|---|
 | composition: build the node on S and the presentation on A in the editor and the player (one place each) | the main build item; every `_world` handed to the node vs to the presentation must be chosen once |
 | the presentation mask + singleton policy + a rail that every type the presentation reads is in it | small; the X-2 list is the seed |
-| commands for the ~15 direct writes, the 20 `Edits.Submit`, the drag / rotate previews (a ghost in A) | S-3 of §9 as before — the WRITE half of the migration remains |
+| commands for the ~15 direct writes, the 20 `Edits.Submit`, the drag / rotate previews (a ghost in A) | S-3 of §9 as before — the WRITE half of the migration remains · ✅ `2026-11-25` (ui, CE-11060): `Edits.Submit`'s world-writing kinds and the inspector's `RepositoryAdapter.SetComponent` now run on S (Inventory U-2) |
 | A's own entities (effects) vs the entity-index sync | ⚠ open: an id range, or effects in a store |
 | events and edit outcomes forwarded S → A per tick | ⚠ open: the per-reader queue of R-4 becomes "copy into A's bus at the sync" |
 | ✅ the presentation mask's copy measured (X-1b) | map-wide **1.6 ms / 16 MB** per tick on the VM (~0.8 ms est. on the user's machine) — the sync is cheap enough to hold the lock for |
@@ -561,9 +561,72 @@ case found has a treatment, ⭐ four of which (share, lease, swap the inside, pe
 
 | table | written by | UI files | treatment |
 |---|---|---|---|
-| `ShotLog`, `DetonationLog`, `SquadReportLog`, `EditOutcomeLog`, `EditJournal` | weapons, squads, the edit apply — the worker | 1–5 each | **forward** — append-only logs: copy the new entries at the sync |
+| `ShotLog`, `DetonationLog`, `SquadReportLog`, `EditOutcomeLog`, `EditJournal` | weapons, squads, the edit apply — the worker | 1–5 each | **forward** — append-only logs: copy the new entries at the sync · ✅ BUILT for the shot, detonation and squad-report logs (CE-3518, §13.2a); ⚠ `EditOutcomeLog` / `EditJournal` not forwarded; a shot record changes after it is added (outcome, end, crossings) ⇒ copied by value |
 | `KillFeed`, `RecentShots`, `StrikeTracker` | `EffectSystems.cs:84-141` — kernel systems that consume combat events | 3–9 | move those systems to the UI side, fed by forwarded events (the experiment's §12 open item) |
 | `LiveRefScope` | a per-world cache rebuilt from the world | 18 | per world — the UI side gets its own, rebuilt from what it copies |
+
+### 13.2a ⭐ The log FORWARD, as designed *(backend, `2026-12-02`, CE-3518; build-state: BUILT)*
+
+**INVENTORY** *(at `backend@3f5f08d8f`; grep + reads)*: no staging code touches the logs (grep `ShotLog|DetonationLog|SquadReportLog` over `Fdp.Core/Threading`,
+`Hrot.Core/Infrastructure`: 0) · ⭐ the mechanism exists: `StagedPresentation.AddReadout<T>(readIfChanged, applyOnUi)` — read on the sim thread after the
+node frame, posted with the publish only when changed, applied on A at the pull, a cached closure (`StagedPresentation.cs:135-155, :251`); callers: the
+session, Run to, the review model, the deploy flow · the ONE composition of every staged host: `SharedApplicationBootstrapper.NewStagedPresentation`
+(`:800`) · the logs: `ShotLog` (ring 256, records CHANGE after `Add` — `End` / `EndCarried` set outcome, end, crossings, `ShotLog.cs:126-150`) ·
+`DetonationLog` (ring 64, add-only, `DetonationLog.cs:61-83`) · `SquadReportLog` (ring 256, `Verdict` a mutable field, `ReportInjection.cs:9-34`) ·
+`EditOutcomeLog` / `EditJournal` — not read by the UI over A today (⛔ not in this slice).
+
+```mermaid
+classDiagram
+  direction LR
+  class StagedPresentation { <<existing>> AddReadout~T~(readIfChanged, applyOnUi) }
+  class NewStagedPresentation { <<existing — the one composition>> + ForwardedLogs.Register(p) }
+  class ForwardedLogs { <<NEW static, Hrot.Common>> Register(p) — one readout per log }
+  class ShotLog { <<existing>> + Revision (bumped by Add / End / EndCarried) · + rec.Rev · + DeltaSince(rev) · + Merge(delta) }
+  class DetonationLog { <<existing>> + DeltaSince(seq) · + Merge(delta) }
+  class SquadReportLog { <<existing>> + Revision · + DeltaSince(rev) · + Merge(delta) }
+  class LogDelta~R~ { <<NEW immutable>> UpTo : long · Records : value COPIES }
+  NewStagedPresentation ..> ForwardedLogs
+  ForwardedLogs ..> StagedPresentation
+  ForwardedLogs ..> ShotLog
+  ForwardedLogs ..> DetonationLog
+  ForwardedLogs ..> SquadReportLog
+  ShotLog ..> LogDelta~R~
+```
+
+```mermaid
+sequenceDiagram
+  participant S as sim thread (Step)
+  participant R as the log readout
+  participant St as staging (publish / pull)
+  participant A as UI thread, world A
+  S->>S: node frame — shots added, rounds ended (Revision moves)
+  S->>R: readIfChanged(last)
+  R->>R: Revision == last.UpTo ⇒ null (0 B) · else DeltaSince(last.UpTo) — value copies
+  R->>St: posted with this publish
+  St->>A: pull ⇒ ShotLog.For(A).Merge(delta) — upsert by Seq, in tick order
+```
+
+*What the picture shows that prose hid:* no new mechanism — each log is one more READOUT on the channel every staged host already has, registered where
+every staged host is composed, so the editor and the Player get it by construction; A keeps its OWN log of copies, never a sim-side object.
+
+| # | decision | rejected — one line |
+|---|---|---|
+| LF-1 | ⭐⭐ **one `AddReadout` per log in `NewStagedPresentation`** | a log hook in `StagingWorlds.Publish`: a second channel beside readouts (ruling 9) |
+| LF-2 | ⭐⭐ **value copies** (`ShotRecord` cloned with its `Crossings`), merged by `Seq` into A's own ring | forwarding the references: the sim keeps writing them (§14.1 "nothing shared that can change in place") |
+| LF-3 | ⭐ **a `Revision` per log** (and `Rev` per shot record) — a record ended later is sent again; a quiet frame reads one long and posts nothing (0 B) | "new since Seq": misses a round that ends a tick later |
+| LF-4 | ⭐ the verify run's `Shots` / `Blasts` / `Reports` then read A (`EditorVerifyWorld` via `ReadShown`, CE-3517) | — |
+
+**Proof:** rails per log (a shot added then ended ⇒ A's copy ends too; a quiet step ⇒ no post, 0 B; A's records are not the sim's objects) · `tr-mk-debrief` and
+`tr-mk-watch-replay` (windowed) pass with the verify run's shot reads on A · `FireTraceGizmo` draws in a threaded editor (a frame rail, `xvfb-run -a`).
+
+**AS BUILT** *(backend, `2026-12-02`, CE-3518)* — built as designed, three small deviations: ① `LogDelta<R>` lives in `Fdp.Toolkits` (`Combat/LogDelta.cs`, namespace
+`Fdp.Toolkit.Combat`), not `Hrot.Common`, because the logs that return it are toolkit classes; ② `ForwardedLogs` carries the three sim-thread reads as public statics
+(`ReadShots` / `ReadDetonations` / `ReadReports`) so a rail can count their allocation without a staged host; ③ `ShotRecord` holds a back-reference to its log
+(`Owner`), because `End` / `EndCarried` are static and take only the record — that is how they bump `ShotLog.Revision`. `DetonationLog`'s revision is its count (add-only;
+`AreaEffectSystem` adds the record last). `SquadReportLog` bumps its revision in `Add` and `Touch(entry)`; ⚠ `Verdict` is set by the inbox in the SAME pass that adds
+the entry, before the readout runs after the node frame, so no later change exists today — a future one must call `Touch`. A's records are the delta's copies, stored
+as received and replaced whole on a later delta (never mutated on A). The verify run's `Shots` / `Blasts` / `Reports` read A through `ReadShown` (LF-4). ⛔ Not built: a
+frame rail for `FireTraceGizmo` in a threaded editor; `EditOutcomeLog` / `EditJournal` are not forwarded.
 
 ### 13.3 What this settles, and what it does not
 
@@ -842,6 +905,7 @@ door and run-to readout are its OWN, fed by the mirrored orchestration bus and t
 | ⭐ the strict world guard: 0 distinct hits over the full session (load … save), with the brains a parallel phase too (session 7) | — | status §2 |
 | ⭐ in a threaded `--mode all` a subsystem with no staging split draws NOTHING on the main thread — neither its `Draw` passes nor the windows / frame overlays it put in the shared `WindowManager` (each subsystem's registrations carry a draw gate, `WindowManager.RegisteringUnder(() => orchestrator.Draws(sub))`). ⛔ SUPERSEDED: until `2026-11-13` the gate covered only the orchestrator's `DrawWorldAll` / `DrawUIAll` — 📌 measured: CGF's rules watcher (a frame overlay) queried CGF's live world on the main thread while the worker ticked it ⇒ `QueryCandidateIndex.Build` faulted on both threads and the process died | one reader of a live world: the thread that ticks it | `SubsystemOrchestrator.Draws` · `LocalWindowController` (D-37) |
 | ⭐ the REVIEW SOURCE is sim-side (`2026-11-13`, CE-4495…CE-4499): it merges a participant group into S at the end of the node frame (one call site, both modes); the UI reads a published `ReviewReadModel` and commands through `ThreadedReviewChannel` (sim jobs; the model carried by the staging) — 0 B steady, strict guard silent. ⛔ SUPERSEDED: it ran from a UI frame overlay and merged into A | the review UI holds no manager (railed) | [DESIGN_Threaded_Review_Source](DESIGN_Threaded_Review_Source.md) §1, §4 |
+| ⭐ the editor's VERIFY RUN reads the SHOWN world A, not S (CE-3517, user `2026-12-02`: approved): its entity and memory reads go through `DebugApiService.ReadShown`, a `[ThreadStatic]` scope that resolves the service's world, map and extraction service to A's while the threaded node is engaged; sim-side routes on the worker never see it; a headless (single-threaded) run reads its one world as before. ✅ Its shot / burst / report reads go to A too since CE-3518 (the logs are forwarded, §13.2a). ⛔ SUPERSEDED: they read S from the UI frame — 📌 a UI-thread query rebuilt S's ONE `QueryCandidateIndex` mid-tick (overflow at `QueryCandidateIndex.cs:64` during a review restore, ui's note), which could also hand the sim's own queries a half-built index | one reader of a live world: the thread that ticks it | `DebugApiService.ReadShown` · `EditorVerifyWorld` · rail `CE3517_TheVerifyReads_GoToTheShownWorld…` |
 | ⚠ OPEN: the film director still acts on the world it is given; an unstaged subsystem's windows are absent from a threaded `--mode all` until it has a staging split | — | status §5 |
 
 
@@ -857,6 +921,8 @@ stale index, ⇒ grep only, re-checked below once it is up): `ISimSteppedSubsyst
 — both hosts (`EditorSubsystem.TickNodeFrame`, `PlayerApplication.Update`); `SharedApplicationBootstrapper.BootstrapNode` — both hosts;
 `MapInteractionPack.Build` — both hosts; its threaded split (`NodeSideInteractionSystems`, `RunInteractionBlock`) — editor only;
 `NodeRunControls.For` — both hosts, the editor overriding it in mode 3 with a UI-side mirror.
+
+> ⚠⚠ **A finding, `2026-11-30` (ui, `CE-1993`) — the compose copies S's bus registrations ONCE (`StagedPresentation.Compose`: `a.Bus.CopyRegistrationsFrom(s.Bus)`).** An event a system registers LAZILY on S on its first tick is therefore unknown on A, and a UI writer that publishes only when its event is registered drops silently. 📌 Measured: `DeviceInputEvent` (registered by the device tick) ⇒ every device HUD click and hotkey of the threaded editor was lost. ⭐ The rule: **an event the UI raises is registered at BOOTSTRAP on every world** (`HrotSharedComponentRegistry`) — never only lazily on the sim side. ⚠ Other lazily-registered events were not swept (the uplink's `addMissingStreams` covers S, not A).
 
 ⛔ **Measured, the defect:** the presentation half of the threaded node lives in `EditorSubsystem`; `SubsystemOrchestrator.Draws` draws only an
 `ISimSteppedSubsystem` beside the sim worker ⇒ a threaded player shows blank windows (U-3, `STATUS_Unify_Threaded_Defaults_On.md` D-U3).
@@ -1006,3 +1072,86 @@ forget the presentation, because the bootstrap builds it from the one parameter.
 | ⭐ found by reading: the deploy screen looks the flow up by world (a side table on S) ⇒ `IDeployFlow` / `DeployFlows.Of`, the view staged by the capability that composes the flow | `DeployFlowView.cs`, `GameplayClientPack` |
 | `NodeRunControls.For(node)` is the UI's (the mirror when staged), `ForSimSide(node)` the node's | `NodeRunControls.cs` |
 | rails | `SharedApplicationBootstrapperTests.CE3446_*` (3), `GameplayDeployFlowTests.CE3446_*`, `PerformanceStartupTests` (the player resolves the threaded node) |
+| ⭐ **CE-11047** (`2026-11-23`, handoff ui → backend, measured by ui on headless Stechovice: 45–55 MB/s on the main thread, 74 % in the presentation sync) — ⛔ each `SyncPresentationFrom` BORROWED the twelve SoD singletons (`SyncFromCore`'s list: `SpatialGridData`, `EqsResultPool`, `IEqsTemplateRegistry`, `ICoverProvider`, `INavmeshProvider`, `RaycastBatchData`, `EqsSolverGlobalState`, `TerrainWorld`, `IGeographicTransform`, `SoundEmissionRing`, `WorldEpoch`, `ReplayState`), then `CopySingletonsFrom` replaced each borrowed slot with a NEW table — twelve tables per sync, per world. ⭐ The presentation sync no longer borrows (`borrowSingletons: false`); step 4 copies every singleton into tables the world OWNS, reused. The treatment per §13.1 / D-4: a managed service (`TerrainWorld`, `IGeographicTransform`, `INavmeshProvider`, `ICoverProvider`, `IEqsTemplateRegistry`, `SoundEmissionRing` — its seqlock ring is the same object) is **shared** — the same object in an owned table; an unmanaged per-tick value (`WorldEpoch`, `ReplayState`, `SpatialGridData`, `EqsResultPool`, `RaycastBatchData`, `EqsSolverGlobalState`) is a **copy** taken at the sync. ⛔ Not a borrow: `Publish` runs on the sim thread and `Pull` on the main thread — a borrowed slot would hand the main thread the simulation's live tables. The end state equals the old one (A held copies after every sync); only the rebuilt tables are gone. Plain `SyncFrom` (the SoD module snapshots) still borrows | `EntityRepository.TwoWorlds.cs` · `EntityRepository.Sync.cs`; rail `TwoWorldsTests.CE11047_ASteadyPresentationSync_AllocatesNothing_SharesServices_AndCopiesValues` (0 B over 50 steady syncs; the borrow back ⇒ 7 162 000 B) |
+
+## 16. ⭐ HEADLESS: NO UNSEEN DRAWING — gizmos only while someone reads them; the road overlay cached *(ui, `2026-11-23`; CE-11045 … CE-11047, CE-11048 withdrawn; build-state: BUILT — HL-1 + HL-2 `69a32c820` (§16.1), HL-3 by backend `c77363b9a` (§15.5))*
+
+🔒 User (via `unreal-ig`, [NOTE_UnrealIg_To_Ui_Headless_Performance_Stechovice.md](blueprints/batches/NOTE_UnrealIg_To_Ui_Headless_Performance_Stechovice.md),
+`e8d1a1d5f`): *"headless performance is important (for running with Unreal as presentation layer later)"* · *"it should be way more than 37FPS
+for such small amount of thinking entities."* — then to `ui`: *"follow new NOTE_UnrealIg_To_Ui_Headless_Performance_Stechovice.md"*.
+
+**Measured (`unreal-ig`, Stechovice, Ryzen 6800H, `ui` `96722b016`, 30 s sampled profile, headless editor):** ≈ 23 sim ticks/s; the main
+thread spends **52 %** in `StagedPresentation.Pull → MapPresentationStep.RunPerPulledTick → StatelessGizmoSystem` (gizmos 46 %:
+`RoadNetworkGizmo.Draw` **28.9 %**, of which `TerrainWorld.GroundHeightOf` 19.3 % — a height per curve sample of the whole net every pass;
+`DoorStates.Of` 7.2 % + `DoorLeafGizmo.Draw` 3.7 %; `IsEntityVisible` 3.2 %) and 39.8 % in the simulation (its leaf systems 18.5 ms per tick ⇒
+≈ 50 Hz possible). Garbage: ≈ 2 MB per update + ≈ 1 MB per UI frame (inspector 412 KB, event browser 385 KB, message log 165 KB); a PAUSED
+headless node burns a whole core.
+
+**Measured here (`ui`):** `MapPresentationStep.RunPerPulledTick` (`MapPresentationStep.cs:77`) is not only drawing — it publishes the gizmo
+feed, swaps the interaction bus, runs the context-action ingress, the pack's UI systems (selection, tools, the gizmo group), the host's UI
+systems (gizmo network ingress / egress), then `PublishFrame`. **Headless readers of the drawn buffer:** the debug API's `GET /panels/_gizmo`
+(`DebugApiService._gizmoFeed`) — used by rails and agents. **Not a reader:** the gateway — its `IGizmoSource` runs the product's projectors on its
+own, only while a client asks (DD-017 §3.7), never the host's buffer.
+
+```mermaid
+graph TD
+  P[StagedPresentation.Pull, every pulled tick] --> M[MapPresentationStep.RunPerPulledTick]
+  M --> I[interaction: bus swap, context ingress, selection, tools, host UI systems]
+  M --> G{gizmo DRAWING wanted?}
+  G -->|a visible view, or a reader in the last 5 s| D[StatelessGizmoSystem: every gizmo Draw]
+  G -->|headless, nobody reading| X[skipped: the buffer publishes an empty frame]
+  R[GET /panels/_gizmo] -.->|arms the 5 s keep-alive| G
+  D --> RN[RoadNetworkGizmo: the cached polyline, culled to the view]
+```
+*Caption: what keeps running headless (interaction) and what stops (drawing) — and the ONE reader that switches drawing back on. The red path
+today is the whole of D every tick, with nobody reading it.*
+
+```mermaid
+classDiagram
+  class MapPresentationStep { <<existing>> +RunPerPulledTick(dt) +DrawingWanted Func~bool~ }
+  class GizmoDrawGate { <<existing GZH-003: the TogglablePostSimulationGroup's ref-counted gate>> +Acquire() +Release() StartEnabled }
+  class RoadNetworkGizmo { <<existing>> +Draw() }
+  class RoadPolylineCache { <<new>> +For(roads, terrain) samples with heights, rebuilt on a road or terrain change }
+  class DebugApiService { <<existing>> GET /panels/_gizmo }
+  MapPresentationStep --> GizmoDrawGate
+  DebugApiService ..> GizmoDrawGate : timed Acquire on a read
+  RoadNetworkGizmo --> RoadPolylineCache
+```
+
+**⭐ MEASURED BY `ui` `2026-11-23` (headless editor, Stechovice, 4 cores, clean `b6a0c7f4c` Release; EventPipe sampled profile 30 s, layer toggles over `POST /map/layers`, allocation-tick profile 20 s)** — the
+decisions below were re-scoped on these numbers (the user: *"shouldnt you first measure and only then tell worker what to do?"*):
+
+| premise | measured | verdict |
+|---|---|---|
+| gizmo drawing ≈ half the main thread | gizmo group 41 %, map step 47 % of main-thread samples | ✅ |
+| the road overlay is the big part | `RoadNetworkGizmo` 32 %; road layer off ⇒ **12.6 → 15.5 ticks/s (+23 %)** | ✅ — almost the whole gain |
+| the other overlays (doors 7 %) | 13 more layers off ⇒ 15.0/s, no further gain | ⛔ not measurable here |
+| the group can go off headless | it holds the tool / picker arbiters too (hit-test this frame's drawing, CE-259r); the debug API selects directly, no tool / pick route | ✅ safe headless, small gain |
+| the garbage is the UI panels | 45–55 MB/s: **74 % `SyncPresentationFrom` / `StagingWorlds`** (managed singleton tables re-allocated, new component tables per sync), **21 % `GizmoFramePanel.Describe`** (every primitive as JSON every tick, no reader) | ⛔ wrong source — re-targeted (HL-3) |
+
+| # | decision | rejected (one line) |
+|---|---|---|
+| HL-1 (CE-11045) | ⭐ **REVISED `2026-11-23` — reuse GZH-003's gate, no new class; AND `GizmoFramePanel.Publish` only while the panel is read (same reader signal).** The gizmo systems already sit in a `TogglablePostSimulationGroup` with a ref-counted enable gate (`.dev/_DONE/gizmos-2-headless`; SimHost and CGF start it OFF, "headless-first"). The editor alone starts it ON (`EditorSubsystem.cs:2696`) on the premise "the editor … always has a window at startup" — false for `--mode editor --headless`. ⇒ the editor starts it `!headless`; `GET /panels/_gizmo` holds a TIMED reference (~5 s) so the route still answers; `MapSelfCheckSystem` already treats a disabled group as silent. The Player app (it runs the map step AND publishes its buffer over DDS, `PlayerApplication.cs:895`) is unchanged. ⛔ SUPERSEDED: a new `GizmoDrawGate` — a second gate beside GZH-003's | skipping the whole map step headless (`unreal-ig`'s lean) — it also runs the interaction systems; a new gate class — duplicates GZH-003 (found after the first version; the user asked whether every premise was checked) |
+| HL-2 (CE-11046) | `RoadNetworkGizmo` draws from a polyline cached per road-net generation + the GROUND's change signal (curve samples WITH their ground heights), culled to the view; 0 B and no `GroundHeightOf` on a steady frame. ⚠ the ground changes at runtime (craters / ground patches, dozer shaping, collapses) — the key must be the signal the height queries themselves use (to be found in the build, not assumed) | heights at a coarser step — still a per-frame cost and a visible change |
+| HL-3 (CE-11047) | ⭐ **RE-TARGETED `2026-11-23`**: 74 % of the headless garbage is the staged-presentation copy (`EntityRepository.SyncPresentationFrom`, `StagingWorlds.Publish` / `Pull`: managed singleton tables re-allocated, `NativeChunkTable` built per sync) — `Fdp.Core`, §15's own design ⇒ **backend**, with this profile; 21 % is `GizmoFramePanel.Describe` ⇒ folded into HL-1 (publish only for a reader). ⛔ SUPERSEDED: the three UI panels (Unreal's numbers were the WINDOWED UI) | — |
+| ~~HL-4 (CE-11048)~~ | ⛔ **WITHDRAWN `2026-11-23`** — 🔒 user: *"nothing sleeps, by design many systems run at pause"*. The paused loop stays as it is (`HROT_HEADLESS_MAX_HZ` remains the opt-in cap). ⛔ HISTORY: a PAUSED headless node sleeps between passes | — |
+
+**Rails:** headless with no reader ⇒ no gizmo `Draw` runs (a counting gizmo) and the tick rate rises (Stechovice before / after, reported);
+`GET /panels/_gizmo` still returns primitives (keep-alive); a windowed host draws every frame as before (the existing frame rails under
+`xvfb-run`); `RoadNetworkGizmo` steady frame 0 B and 0 `GroundHeightOf` calls, and its primitives equal the uncached version's (seeded nets);
+each fixed panel 0 B per steady frame.
+
+### 16.1 As-built `2026-11-23` *(ui; CE-11045 reduced, CE-11046 built, CE-11047 → backend, CE-11048 withdrawn by the user)*
+
+⛔ **SUPERSEDED while building:** the new `GizmoDrawGate` class and `StatelessGizmoSystem.DrawingWanted` of the first cut of HL-1 were dropped (one gate, not two): the existing GZH-003 gate is used.
+
+| piece | as built |
+|---|---|
+| HL-1a gate | `EditorSubsystem`: `StartEnabled = !_headless` (headless: the gizmo group starts shut like SimHost / CGF). `Hrot.Presentation/DebugApi/GizmoReadLease.cs`: a TIMED reference on `MapInteraction.Gate` — `GET /panels/_gizmo` (and `GET /panels/<host>/_gizmo`) calls `Touch()` (first read after idle `AddListener()`s), the editor's `Update` calls `Tick()` (releases after 5 s without a read). Built only when headless (a windowed editor starts open with count 0: a release would shut it). The Player is untouched. `MapSelfCheckSystem` needed no change (a disabled group is silent). |
+| HL-1a route | first read after idle answers the frame published while shut (`count 0`, `drawingStarted:true`); the next pulled tick draws, a second read returns the primitives (measured live) |
+| HL-1b feed | `MapPresentationStep.PublishGizmoFeed` (+ the editor's three direct publishes, `GizmoFeedWanted`) publish the JSON feed only while the group is enabled ⇒ no `Describe`, 0 B headless without a reader; readers of the panel address: the debug route `GET /panels/{id}` (touches the lease) and `PanelSnapshot` dumps (windowed hosts: group always enabled, unchanged) |
+| HL-2 | `RoadPolylineCache` (+ `NativeArray.Address`): samples with heights per segment, key = blob block addresses + lengths + `TerrainWorld` reference + its `Height` grid reference. Ground changes at runtime (crater bake, ground patch, breach, obstacle bake) all go through `TerrainResidency.CommitObstacles` → a NEW `TerrainWorld` over a NEW immutable `TerrainHeightGrid` (`Patched` is copy-on-write) ⇒ the key moves. Culled with `GizmoViews` (`Overlaps`), as `TrafficRoadGizmo`. |
+| rails | `GizmoReadLeaseTests` (headless draws nothing until read, 5 s keep-alive, windowed every frame, feed 0 B / not published without a reader, editor source rail), `RoadNetworkGizmoTests` (byte-equal to uncached on seeded nets, 0 B steady frame, rebuild on road / terrain / patched grid, culling) |
+| deviations | the lease is a provider on `DebugApiService` (`GizmoLeaseProvider`), not a constructor argument (the map pack is built after the service); the per-host rail is a source rail (booting the editor needs the DDS harness) |
+
+**Measured** (headless editor, Stechovice, 4 cores, Release, 30 s after play; before = `0328ce417`, after = this tree): BrainTickSystem **12.5 → 37.8 executions/s**; allocation 93 → 104 MB/s wall (3x the ticks ⇒ ≈ 7.5 → 2.75 MB per tick). Not measured here: HL-3 (CE-11047, backend).

@@ -37,5 +37,28 @@ namespace Fdp.Toolkit.Navigation
 
         /// <summary>The control frame this came from (newest wins).</summary>
         public uint Seq;
+
+        /// <summary>⭐ CE-4747 (training stations §19 TST-10) — a VEHICLE's brake pedal ∈ [0, 1] of its <c>MaxDecel</c>, on top of whatever <see cref="Forward"/> does; 0 = none (as before). A person ignores it. APPENDED.</summary>
+        public float Brake;
+
+        /// <summary>⭐ CE-4747 (TST-10) — a VEHICLE's gear: <see cref="GearAuto"/> (0, the default) = today's drive, the throttle's sign picks the direction;
+        /// <see cref="GearReverse"/> = <see cref="Forward"/> ∈ [0, 1] drives BACKWARD; <see cref="GearNeutral"/> = no drive (it coasts); 1…n = a forward gear
+        /// (<see cref="Forward"/> ∈ [0, 1] drives forward — no ratios yet: a clutch and a gearbox are later). A person ignores it. APPENDED.</summary>
+        public sbyte Gear;
+
+        /// <summary>⭐ CE-2508 (drone §9.2 DR-0) — how a FLYER's axes are flown: <see cref="FlagAtti"/> set ⇒ the sticks ask a TILT and nothing holds its
+        /// position (the wind carries it); clear (0, the default) ⇒ the sticks ask a velocity and the hover hold cancels the wind (POS — every
+        /// pre-CE-2508 writer). The ground ignores it. APPENDED.</summary>
+        public byte Flags;
+
+        /// <summary>⭐ CE-2508 — <see cref="Flags"/>: ATTI (attitude) flight.</summary>
+        public const byte FlagAtti = 1;
+
+        /// <summary>⭐ CE-4747 — <see cref="Gear"/>: the throttle's sign picks the direction (the default; every pre-CE-4747 writer).</summary>
+        public const sbyte GearAuto = 0;
+        /// <summary>⭐ CE-4747 — <see cref="Gear"/>: reverse.</summary>
+        public const sbyte GearReverse = -1;
+        /// <summary>⭐ CE-4747 — <see cref="Gear"/>: neutral (no drive).</summary>
+        public const sbyte GearNeutral = -2;
     }
 }

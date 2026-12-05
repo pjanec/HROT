@@ -46,6 +46,9 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<EntityInfo>();                                         // EntityInfoIngressTranslator
         world.RegisterComponent<Hrot.Common.DeployRole>();                             // ⭐ Player Join S2 — a role, a spawn area, the gameplay settings (authored; read by the gameplay server pack)
         world.RegisterComponent<Hrot.Common.SpawnArea>();
+        world.RegisterComponent<Hrot.Common.TraineeOf>();   // ⭐ CE-4732 (training TST-4) — whose man this is, stamped by the deploy server
+        world.RegisterComponent<Hrot.Common.CabinOf>();       // ⭐ CE-4750 (training TST-9) — the cabin a vehicle serves
+        world.RegisterComponent<Hrot.Common.CabinPosition>(); // ⭐ CE-4750 (TST-10, E-67) — the station controlling a seated cabin man
         world.RegisterComponent<Hrot.Common.GameplaySettings>();
         world.RegisterComponent<Hrot.Common.Playable>();                              // ⭐ Player Join D-9 — a unit a Player may deploy into (authored; read by the gameplay server pack)
         world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitSubordinate>();          // read by EntityInfoIngressTranslator
@@ -92,6 +95,10 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
         world.RegisterComponent<Fdp.Toolkit.Motion.FlightParams>();
         world.RegisterComponent<Fdp.Toolkit.Motion.FlightState>();
+        world.RegisterComponent<Fdp.Toolkit.Motion.DroneBattery>();   // ⭐ devices SD-S2b (D-108) — a drone's one battery (DroneBatterySystem, brain group)
+        world.RegisterComponent<Fdp.Toolkit.Motion.AirframeCondition>();
+        world.RegisterComponent<Fdp.Toolkit.Malfunctions.MalfunctionReactions>();   // ⭐ CE-2510 (drone §13.4) — the reactions to an entity's malfunctions (its brain's judge; brain group)   // ⭐ CE-2509 (drone §13.10) — an aircraft's physical condition (its brain writes, the muscle applies; brain group)
+        world.RegisterComponent<Fdp.Toolkit.Motion.DroneLink>();      // ⭐ devices SD-S2c (D-106) — a remotely piloted drone's link + telemetry (its brain, brain group)
         world.RegisterComponent<Fdp.Toolkit.Behavior.Possession.PossessedBy>();
         world.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponAmmo>();   // ⭐ CE-3174 — the HUD's ammunition (dtWeaponAmmo)
         world.RegisterComponent<Fdp.Toolkit.Behavior.Possession.OperatorUseStatus>();   // ⭐ CE-1153 — the use verdict (dtOperatorUseStatus)
@@ -125,6 +132,7 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.Combat.Lean>();                             // ⭐ CE-3257 — a man leaning round a corner (dtLean)
         world.RegisterComponent<Fdp.Toolkit.Civilians.HostileAct>();                    // ⭐ CE-3238 — a man's hostile act (dtHostileAct)
         world.RegisterComponent<Fdp.Toolkit.Combat.AreaEffectCloud>();                  // ⭐ CE-3219 part 3 — a gas / smoke cloud (dtAreaEffectCloud)
+        world.RegisterComponent<Fdp.Toolkit.Ambient.Ambience>();                        // ⭐ CE-11034 (R-11014) — an ambience layer: a kind, intensity, radius, end time (dtAmbience; AUTHORED too: a scenario entity)
         world.RegisterComponent<Fdp.Toolkit.Combat.EffectState>();                      // ⭐ CE-3219 — non-lethal effects (dtEffectState)
         world.RegisterComponent<Fdp.Toolkit.Physics.BodyParts.PartDamage>();   // ⭐ CE-3210 — wounds per body part (dtPartDamage)
         world.RegisterComponent<Fdp.Toolkit.Perception.Look.LookState>();      // ⭐ CE-3252 — where a person looks (dtLookState)
@@ -140,6 +148,7 @@ public static class HrotSharedComponentRegistry
         world.RegisterManagedComponent<Fdp.Toolkit.Scenario.VariantForms>();        // ⭐ CE-3374 (macros §17.1) — the authored variant forms of an instance (NoReplay); a variant scenario's spawn writes it (it threw: never registered)
         world.RegisterComponent<Fdp.Toolkit.Scenario.MacroExpansionStatus>();       // ⭐ macros S3a ③ (SR-175) — the expansion verdict (dtMacroExpansionStatus); NoScenario
         world.RegisterComponent<Fdp.Toolkit.Scenario.MacroOrigin>();                // ⭐ macros S3a ③ (SR-178) — an expanded entity's origin (dtMacroOrigin); NoScenario
+        world.RegisterComponent<Fdp.Core.EpisodeTag>();                             // ⭐ CE-4767 — the episode an entity belongs to (84): the first REAL episode run (an episode do-row on the editor node) crashed the spawn — the component was registered only by the tests
         world.RegisterComponent<Fdp.Toolkit.Motion.EjectionDone>();             // ⭐ R-3039 S1 — this aircraft's crew has ejected (EjectionSystem)
 
         // ── Terrain / zone loading ────────────────────────────────────────────
@@ -188,8 +197,11 @@ public static class HrotSharedComponentRegistry
         world.RegisterEvent<Fdp.Toolkit.Terrain.UnderFireLearned>();         //   and the local event its detectors raise for the writer
         world.RegisterComponent<Fdp.Toolkit.Terrain.MinefieldLanes>();     // ⭐ CE-4624 MS-T4 — the lanes a node cleared (a runtime record), and the clearer's tool marker
         world.RegisterComponent<Fdp.Toolkit.Terrain.MineClearing>();
+        world.RegisterComponent<Fdp.Toolkit.Terrain.BridgeCarried>();   // ⭐ CE-4693 (BL-S3) — a bridge engineer's span and its brain's order (Brain group, dtBridgeCarried): read by the mover's BridgeWorkSystem
         world.RegisterComponent<Fdp.Toolkit.Terrain.MineBreadcrumbs>();   // ⭐ CE-4624 MS-T2 (MR-5) — a unit's back-out track near a field (its brain node writes it)
         world.RegisterComponent<CarKinem.Core.RamOrder>();   // ⭐ CE-4622 K-2 — a hull's ram order (Brain group, dtRamOrder): read by the mover's avoidance and breach gate
+        world.RegisterComponent<Fdp.Toolkit.Navigation.PlaceRequest>();   // ⭐ CE-6512 (training §48) — a brain's request to put a body at a point (Brain group, dtPlaceRequest): applied once per Seq by the SimTransform owner
+        world.RegisterComponent<Fdp.Toolkit.Combat.LethalitySettings>();   // ⭐ CE-6016 (devices §3.13h) — the scenario's drone-endurance and armour scales, on the World Environment (Brain group, dtLethalitySettings)
         world.RegisterComponent<Fdp.Toolkit.Combat.CheckpointWatch>();   // ⭐ CE-4622 K-4 — a checkpoint commander's watch on its approach (brain-local; read by the ladder and the checks)
         world.RegisterEvent<Fdp.Toolkit.Terrain.MineStruck>();
         world.RegisterEvent<Fdp.Toolkit.Terrain.MinefieldCellsSwept>();
@@ -224,6 +236,13 @@ public static class HrotSharedComponentRegistry
         world.RegisterEvent<Fdp.Toolkit.Behavior.Possession.PossessRequestEvent>();
         world.RegisterEvent<Fdp.Toolkit.Behavior.Possession.ReleasePossessionEvent>();
         world.RegisterEvent<Fdp.Toolkit.Behavior.Possession.OperatorControlFrameEvent>();
+        // ⭐ CE-1993 — a station's DEVICE input and a device's message are raised by a station (the UI) as its body's control frame is: registered on EVERY world
+        //   at bootstrap, never only lazily by the device tick on its first run. 🔴 Measured: the threaded presentation world A copies S's bus registrations ONCE at
+        //   compose (StagedPresentation.Compose) — before the device tick's first run registered DeviceInputEvent on S — so A's bus never knew it, the panel's
+        //   encoder (DeviceInputEncoder.Flush: "nothing is published when the event is not registered") dropped every click and hotkey, and no device ever
+        //   powered up from the HUD (user, 2026-11-30: "LMB click does not power the device up … Same when i press the P key … applies to all other devices").
+        world.RegisterEvent<Fdp.Toolkit.Behavior.Devices.DeviceInputEvent>();
+        world.RegisterEvent<Fdp.Toolkit.Behavior.Devices.DeviceMessageEvent>();
         // ⭐ CE-1148 S2 (Node Roles §3.5) — the world events every node now receives (a shot, a burst, a round's mark).
         world.RegisterEvent<Fdp.Toolkit.Combat.Events.WeaponFireNotification>();
         world.RegisterEvent<Fdp.Toolkit.Combat.Contracts.DetonationNotification>();
@@ -258,6 +277,36 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.Behavior.Components.SeatPresetsFilled>();   // ⭐ WS-4 (W-I)
         world.RegisterComponent<Fdp.Toolkit.Behavior.Components.PresetSeatIntent>();    // ⭐ WS-4 (W-I)
         world.RegisterComponent<Fdp.Toolkit.Combat.WeaponSystemParams>();
+        world.RegisterComponent<Fdp.Toolkit.Combat.Mountable>();
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceInfo>();   // ⭐ Simulated devices S1a — the device marker
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceInput>();  // ⭐ S1b-2 — the newest frame a device took
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DevicePose>();   // ⭐ S1b-3 — where a device points, relative to its mount
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceSensor>();   // ⭐ CE-11081 — a device optic's sensor mode (only on a type with modes)
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.LaserPointing>();   // ⭐ S1c — a device's laser as its logic points it
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.LaserSpot>();       // ⭐ S1c — where it lands (the muscle's LaserSpotSystem writes it)
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DevicePanel>();     // ⭐ S1c — a device's generic panel outputs, on change
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.ControlledEntities>();   // ⭐ SD-S2c (D-147) — what a device commands (authored; ControlledBy indexes it)
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.RemoteControl>();        // ⭐ SD-S2c (D-104) — the ground station's command on itself
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DriveControl>();         // ⭐ CE-4748 (training §21 E-63) — the driver device's command on itself
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.ReplicaOf>();            // ⭐ CE-4734 (training E-31) — the replica a device serves
+        world.RegisterManagedComponent<Fdp.Toolkit.Behavior.Devices.DeviceParams>();  // ⭐ CE-4735 (training E-45) — a device's params, set once at creation
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceInputBinding>();   // ⭐ CE-4737 (training TST-16) — which replica feeds the device, and whether it is heard
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceView>();           // ⭐ SD-S2c (D-109) — the entity a view bound to the device films through
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.FireControl>();          // SD-S4 (D-76) - what a fire-control device asks of its weapon (the device writes it on itself)
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.WeaponDeviceAim>();      // ⭐ SD-S7 R-1 (D-186) - a rifle device's trigger state (the device writes it on itself)
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.AimHistory>();           // ⭐ B-3 (CE-4799) - a rifle device's own ring of aim samples
+        world.RegisterComponent<Fdp.Toolkit.Combat.ScoringTarget>();                  // ⭐ B-3 - the tag a scoring-face prop gets at creation
+        world.RegisterComponent<Fdp.Toolkit.Combat.AimedShot>();                      // ⭐ B-3 - the per-shot record (one entity per round fired at or striking a face; recorded)
+        world.RegisterComponent<Fdp.Toolkit.Combat.EngagementFigure>();                 // ⭐ E-2 (CE-4809; marksmanship §23 EE-1) - when the lane's trainee first saw a figure (stamped once, recorded)
+        world.RegisterComponent<Fdp.Toolkit.Combat.FigureScoring>();                  // ⭐ E-1 (CE-4809; marksmanship §22 EF-5) - the points a hit on a figure scores by part class (authored in a scenario)
+        world.RegisterComponent<Fdp.Toolkit.Combat.TargetMechanism>();                // ⭐ B-4 (CE-4802) - a pop-up target's schedule and state (authored in a scenario, recorded)
+        world.RegisterManagedComponent<Fdp.Toolkit.Combat.CourseDefinition>();        // ⭐ CH-2 (CE-4803) - a course's schedule (authored in the course macro, set once)
+        world.RegisterComponent<Fdp.Toolkit.Combat.CourseProgress>();                 // ⭐ CH-2 - where the course stands (recorded)
+        world.RegisterComponent<Fdp.Toolkit.Combat.Components.OperatorWeaponOrders>(); // ⭐ CE-3511 (training §22 RW-7) - an operator's reload / ammo-switch orders, applied by his weapon task
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.GuidedFlight>();         // SD-S4 (D-88) - the flight of the device's round (the muscle writes it on the device)
+
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceLinks>();     // ⭐ SD-S5b — the devices a device sends to (scenario-authored)
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceInbox>();     // ⭐ SD-S5b — the newest two messages addressed to a device
         world.RegisterComponent<Fdp.Toolkit.Combat.WeaponSystemState>();
         // ⭐ CE-3456 (found by ua-moto-parked-bomb) — an ARMED charge's timer (CE-4621 MV-9): armed on the brain's node, ticked by the ChargeSystem
         //   every node runs. ⛔ Only the weapon translator's produced list named it and nothing registered it: ChargeTimers.Arm refused in
@@ -268,9 +317,12 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.ScenarioRules.ObjectiveLinks>();    // ⭐ rules S1-a — an objective's subject / parent, on every node
         world.RegisterComponent<Fdp.Toolkit.ScenarioRules.RuleLeaves>();        // ⭐ rules V-3 — a trigger's when-leaves with their live values, on every node (dtRuleLeaves)
         world.RegisterComponent<Fdp.Toolkit.ScenarioRules.ExerciseResult>();    // ⭐ rules S2-e — the exercise's phase and outcome per side, on every node (dtExerciseResult)
+        world.RegisterComponent<Fdp.Toolkit.ScenarioRules.EvaluationClose>();   // ⭐ CE-4742 — an evaluation instance's own close (492), brain-local, recorded
         world.RegisterManagedComponent<Fdp.Toolkit.ScenarioRules.Actions.ActionArgs>();   // ⭐ rules S2-d — the step lists an entity's actions run (immutable record, 428)
         world.RegisterManagedComponent<Fdp.Toolkit.ScenarioRules.RuleEdit>();              // ⭐ rules ② — a live edit of a rule's params (immutable record, 433), brain-local
         world.RegisterComponent<Fdp.Toolkit.ScenarioRules.RuleControl>();                  // ⭐ rules V-4 — a rule entity's runtime control (430), brain-local
+        world.RegisterComponent<Fdp.Toolkit.Malfunctions.Malfunctions>();                  // ⭐ CE-2503 — the malfunction registry (88), recorded; on the wire from CE-2505
+        world.RegisterComponent<Fdp.Toolkit.Malfunctions.MalfunctionControl>();            // ⭐ CE-2503 — a malfunction request (89), brain-local (the RuleControl twin)
         world.RegisterComponent<Fdp.Toolkit.ScenarioRules.Actions.ActionFailure>();      // ⭐ rules S2-d — the reason a shared action failed (CE-4165, 429)
         world.RegisterComponent<Fdp.Toolkit.Weather.WeatherConditions>();   // ⭐ CE-3216 S1 — authored weather (global and regional), on every node
         world.RegisterComponent<Fdp.Toolkit.Traffic.TrafficDemand>();   // ⭐ AQ93 R-4021 — the scenario's traffic settings, on every node

@@ -51,6 +51,14 @@ namespace Fdp.Toolkit.ScenarioRules
                 return world.GetComponentRO<ExerciseResult>(e).Phase;
             return ExercisePhase.Running;
         }
+
+        /// <summary>
+        /// ⭐ CE-4742 PC-2 — the phase the objective <paramref name="self"/> judges by: the LATER of the exercise's phase and the phase of the evaluation instance in <paramref name="self"/>'s
+        /// own <c>MacroOrigin</c> (an entity with none gets the exercise's). A lookup in <see cref="ClosePhaseIndex"/> — built in the serial pre-pass; no query, no allocation, no other
+        /// entity's component. ⭐ The exercise closing therefore closes EVERY instance with no extra step. (The presentation readers ask about the EXERCISE: <see cref="PhaseOf(ISimulationView)"/>.)
+        /// </summary>
+        public static ExercisePhase PhaseOf(ISimulationView world, Entity self)
+            => world is EntityRepository r ? ClosePhaseIndex.PhaseOf(r, self) : PhaseOf(world);
     }
 
     /// <summary>

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using System.Text.Json.Nodes;
 using Fdp.Core;
+using Fdp.Toolkit.Diagnostics.Gizmos;
 using Fdp.Toolkit.Replication.Components;
 using Hrot.Editor.Director;
 using Hrot.UI.Common.Map3D.Director;
@@ -104,6 +105,42 @@ public sealed class ScenarioChecksTests
 
         Parse(json.Replace("\"if\": \"harm\"", "\"if\": \"nope\""), out var bad);
         Assert.Contains(bad, p => p.Contains("if names 'nope'"));
+    }
+
+    /// <summary>
+    /// ⭐ <c>CE-4693</c> <c>unless</c> — the mirror of <c>if</c>: the row is judged only when the named event did NOT happen, else <c>skipped</c>. Two outcomes
+    /// keyed on one event (📌 <c>bl-river-crossing</c>: no charge ⇒ the bridge held; the charge ⇒ the fall). 🔴 Red-proof: drop the <c>Unless</c> term in
+    /// <c>Verdicts</c> ⇒ the row is judged in the hurt run and FAILS.
+    /// </summary>
+    [Fact]
+    public void CE4693_Unless_ARowIsJudgedOnlyWhenTheEventDidNotHappen()
+    {
+        const string json = """
+            { "runFor": 10, "anchors": {"harm": {"on": "field", "who": "Villager", "path": "Health.Current", "op": "<", "value": 100}},
+              "expect": [{"name": "the village is safe", "on": "field", "who": "Tree", "path": "State", "op": "==", "value": "Safe", "atEnd": true, "unless": "harm"}] }
+            """;
+        var checks = Parse(json, out var problems);
+        Assert.Empty(problems);
+        Assert.Equal("harm", checks.Expect[0].Unless);
+
+        var calm = new FakeWorld().Unit("Villager", 1, 100, 0).Unit("Tree", 2, 100, 0);
+        var book = new ConditionBook(checks, calm, 0);
+        book.Observe(0); book.Finish(10);
+        Assert.False(book.Verdicts().Single().Ok);   // no harm: judged, and the tree never read Safe
+
+        var hurt = new FakeWorld().Unit("Villager", 1, 100, 0).Unit("Tree", 2, 100, 0);
+        var book2 = new ConditionBook(checks, hurt, 0);
+        book2.Observe(0);
+        hurt.Comps[1] = new JsonObject { ["Health"] = new JsonObject { ["Current"] = 40 } };
+        book2.Observe(3);
+        book2.Finish(10);
+        var skipped = book2.Verdicts().Single();
+        Assert.True(skipped.Ok); Assert.Equal("skipped", skipped.Kind);
+
+        Parse(json.Replace("\"unless\": \"harm\"", "\"unless\": \"nope\""), out var bad);
+        Assert.Contains(bad, p => p.Contains("unless names 'nope'"));
+        Parse(json.Replace("\"unless\": \"harm\"", "\"unless\": \"harm\", \"if\": \"harm\""), out var both);
+        Assert.Contains(both, p => p.Contains("if and unless together"));
     }
 
     // ── a world the book reads ────────────────────────────────────────────────────────────────
@@ -240,12 +277,1641 @@ public sealed class ScenarioChecksTests
         Assert.Contains(bad, p => p.Contains("men is an integer >= 2", StringComparison.Ordinal));
     }
 
+    /// <summary>⭐ CE-3494 F3 (DESIGN_Unit_Intent.md R1, R5) — <c>do</c> carries an operator order (a <c>POST /orders</c> item) and a plan
+    /// resume; each lands through the world's own order / resume service at its time, by name, with its time recorded. 🔴 Red-proof: the
+    /// order branch removed from <c>ApplyDue</c> ⇒ no order call.</summary>
+    [Fact]
+    public void CE3494_ADoGivesAnOrderAndResumesAPlan_ThroughTheWorldsServices()
+    {
+        var c = Parse("""{"runFor":10,"do":[{"name":"ordered","at":2,"order":{"who":"Tank","kind":"behavior","behavior":"MoveToLocation","params":{"speed":5}}},{"name":"resumed","at":5,"resume":"Tank"}],"expect":[{"name":"alive","on":"health","who":"Tank","atEnd":true}]}""", out var problems);
+        Assert.Empty(problems);
+        Assert.Null(c.Do[0].Order!["who"]);                                    // the item the route takes: no "who"
+        var w = new FakeWorld().Unit("Tank", 7, 100, 0);
+        var v = new ScenarioVerification(c, null, false, w, 0);
+        v.ApplyDue(1);
+        Assert.Empty(w.Calls);
+        v.ApplyDue(2);
+        Assert.Equal(new[] { "order 7 {\"kind\":\"behavior\",\"behavior\":\"MoveToLocation\",\"params\":{\"speed\":5}}" }, w.Calls);
+        v.ApplyDue(5);
+        Assert.Equal("resume 7", w.Calls[^1]);
+        Assert.Empty(v.ActionProblems);
+        Assert.Equal(2, v.Book.TimeOf(new AtExpr(0, "ordered")));
+        Parse("""{"runFor":1,"do":[{"at":1,"order":{"who":"Tank","kind":"x"},"resume":"Tank"},{"at":1,"order":{"kind":"x"}}]}""", out var bad);
+        Assert.Contains(bad, p => p.Contains("exactly one of set, order, resume", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("order is {who, kind", StringComparison.Ordinal));
+    }
+
+    /// <summary>⭐ CE-2511 (DESIGN_Scenario_Macros §17.2) — <c>"variant": N</c> names the run variant a LIVE run loads; it needs <c>"live": true</c> and a whole number ≥ 0.</summary>
+    [Fact]
+    public void CE2511_AVariantNamesTheLiveRunsVariant_AndBelongsToALiveRunOnly()
+    {
+        var c = Parse("""{"runFor": 5, "live": true, "variant": 7, "expect": [{"name": "a", "on": "health", "who": "X", "atEnd": true}]}""", out var ok);
+        Assert.Empty(ok);
+        Assert.Equal(7, c.Variant);
+        Assert.Equal(0, Parse("""{"runFor": 5, "live": true, "expect": [{"name": "a", "on": "health", "who": "X", "atEnd": true}]}""", out _).Variant);
+        Parse("""{"runFor": 5, "variant": 7, "expect": [{"name": "a", "on": "health", "who": "X", "atEnd": true}]}""", out var notLive);
+        Assert.Contains(notLive, p => p.Contains("a variant belongs to a live run", StringComparison.Ordinal));
+        Parse("""{"runFor": 5, "live": true, "variant": -1, "expect": [{"name": "a", "on": "health", "who": "X", "atEnd": true}]}""", out var negative);
+        Assert.Contains(negative, p => p.Contains("variant is a whole number", StringComparison.Ordinal));
+    }
+
+    /// <summary>⭐ CE-2504 (docs/designs/malfunctions/DESIGN_Malfunctions.md §8b) — a <c>malfunction</c> do-row asks the unit through the world's request service at its time (the body is the
+    /// route's: no "who"), and the <c>request</c> cue holds once the LATEST outcome of a request sent to that unit has the status and the reason; every mistake is named.
+    /// 🔴 Red-proof: the malfunction branch removed from <c>ApplyDue</c> ⇒ no call, the request rows fail.</summary>
+    [Fact]
+    public void CE2504_AMalfunctionRowAsksTheUnit_AndTheRequestCueReadsItsOutcome()
+    {
+        var c = Parse("""
+            { "runFor": 10,
+              "do": [{"name": "asked", "at": 2, "malfunction": {"who": "Rf", "op": "start", "kind": "drone.gps-loss", "for": 5}},
+                     {"name": "ended", "at": 6, "malfunction": {"who": "Rf", "op": "end", "kind": "device.power-loss"}}],
+              "expect": [{"name": "refused", "on": "request", "who": "Rf", "is": "Refused", "reason": ["contains", "not in this type"], "after": "asked"},
+                         {"name": "applied", "on": "request", "who": "Rf", "is": ["Applied"], "after": "ended"},
+                         {"name": "never pending", "never": {"on": "request", "who": "Rf", "is": "Pending"}}] }
+            """, out var problems);
+        Assert.Empty(problems);
+        Assert.Null(c.Do[0].Malfunction!["who"]);
+        var w = new FakeWorld().Unit("Rf", 7, 100, 0);
+        var v = new ScenarioVerification(c, null, false, w, 0);
+        for (double t = 0; t <= 10; t += 0.5)
+        {
+            v.ApplyDue(t);
+            if (w.Requests.Count >= 1) w.Outcomes[w.Requests[0]] = ("Refused", "the kind 'drone.gps-loss' is not in this type's list");
+            if (w.Requests.Count >= 2) w.Outcomes[w.Requests[1]] = ("Applied", "row #1 ended: Repaired");
+            v.Observe(t);
+        }
+        var result = v.Finish(10, 20);
+        Assert.Equal(new[] { "malfunction 7 {\"op\":\"start\",\"kind\":\"drone.gps-loss\",\"for\":5}", "malfunction 7 {\"op\":\"end\",\"kind\":\"device.power-loss\"}" }, w.Calls);
+        Assert.Empty(result.Problems);
+        foreach (var verdict in result.Verdicts) Assert.True(verdict.Ok, verdict.Name);
+
+        Parse("""
+            { "runFor": 1,
+              "do": [{"at": 1, "malfunction": {"op": "start", "kind": "x"}}, {"at": 1, "malfunction": {"who": "Rf", "op": "fix"}},
+                     {"at": 1, "malfunction": {"who": "Rf", "op": "start"}}, {"at": 1, "malfunction": {"who": "Rf", "op": "end"}},
+                     {"at": 1, "malfunction": {"who": "Rf", "kind": "x", "colour": 1}}],
+              "expect": [{"name": "a", "on": "request", "is": "Applied"}, {"name": "b", "on": "request", "who": "Rf", "is": "Done"},
+                         {"name": "c", "on": "field", "who": "Rf", "path": "X", "reason": ["contains", "y"]}] }
+            """, out var bad);
+        Assert.Contains(bad, p => p.Contains("malfunction is {who", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("malfunction op is start or end", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("a malfunction start names its kind", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("a malfunction end names its kind or its row", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("malfunction: unknown key 'colour'", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("a request cue needs who", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("a request cue's is is one of Applied, Refused, Pending", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("reason belongs to a request cue", StringComparison.Ordinal));
+    }
+
+    // ── ⭐⭐ Simulated devices S1e-2 (docs/designs/devices/DESIGN_Simulated_Devices.md §5a) — the trainee's grammar ─────────────────────────
+
+    /// <summary>⭐ S1e-2 — possess / view / control / pause parse into station actions (a press by NAME, an aim at a unit), atPausedFrame on a do row and
+    /// an expect row, the field cue's memory and the hud cue; every mistake is named.</summary>
+    [Fact]
+    public void S1e2_TheTraineeGrammar_Parses_AndNamesEveryMistake()
+    {
+        var c = Parse("""
+            { "runFor": 10,
+              "do": [{"name": "p", "at": 0.5, "possess": {"who": "Obs", "station": 1}},
+                     {"name": "v", "at": 1, "view": {"source": "Rf"}},
+                     {"name": "a", "at": 1.5, "control": {"aim": "Target", "press": ["MENU", "SELECT"], "axis": {"0": 0.5}, "for": 2}},
+                     {"name": "z", "at": 2, "pause": {"frames": 30}},
+                     {"name": "m", "atPausedFrame": 10, "control": {"press": "RANGE"}},
+                     {"name": "h", "at": 3, "control": {"hold": "FIRE", "for": 2.5}},
+                     {"name": "r", "at": 4, "control": {"hold": ["FIRE", "ARM"], "release": "ARM"}}],
+              "expect": [{"name": "menu", "atPausedFrame": 12, "on": "field", "who": "Rf", "memory": "RangefinderState", "field": "MenuOpen", "op": "==", "value": 1},
+                         {"name": "hud", "on": "hud", "source": "station:1", "text": ["contains", "452"]},
+                         {"name": "hud2", "on": "hud", "source": "Rf", "count": [">", 0]}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        Assert.Equal(new[] { "possess", "view", "control", "pause", "control", "control", "control" }, c.Do.Select(d => d.Station!.Kind));
+        Assert.Equal(new[] { "FIRE" }, c.Do[5].Station!.Hold);   // SD-S4c - a trigger held down for 2.5 s, then let go
+        Assert.Equal(2.5, c.Do[5].Station!.For);
+        Assert.Equal(new[] { "FIRE", "ARM" }, c.Do[6].Station!.Hold);
+        Assert.Equal(new[] { "ARM" }, c.Do[6].Station!.Release);
+        Assert.Equal(new[] { "MENU", "SELECT" }, c.Do[2].Station!.Press);
+        Assert.Equal("Target", c.Do[2].Station!.AimAt);
+        Assert.Equal(30, c.Do[3].Station!.Frames);
+        Assert.Equal(10, c.Do[4].AtPausedFrame);
+        Assert.Equal(12, c.Expect[0].AtPausedFrame);
+        Assert.Equal("RangefinderState", c.Expect[0].Cue.Memory);
+        Assert.Equal("MenuOpen", c.Expect[0].Cue.Path);
+        Assert.Contains("Target", c.Names());
+        Assert.DoesNotContain("station:1", c.Names());   // the view, not a unit
+        Assert.DoesNotContain("MenuOpen", c.Paths());     // a memory field is not a component path
+
+        Parse("""
+            { "runFor": 10,
+              "do": [{"at": 1, "possess": {"who": "Obs", "station": 9}},
+                     {"atPausedFrame": 3, "pause": {"frames": 2}},
+                     {"at": 1, "atPausedFrame": 2, "control": {"press": "X"}},
+                     {"at": 1, "control": {}},
+                     {"at": 1, "pause": {"frames": 0}},
+                     {"atPausedFrame": 2, "set": {"who": "A", "component": "Health", "patch": {}}}],
+              "expect": [{"name": "a", "on": "hud", "text": ["==", "x"]},
+                         {"name": "b", "on": "task", "who": "A", "is": "X", "memory": "S"}] }
+            """, out var bad);
+        Assert.Contains(bad, p => p.Contains("station is 1", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("a pause starts at a time", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("at and atPausedFrame together", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("control needs press, axis or aim", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("pause is {\"frames\": n}", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("atPausedFrame belongs to a station action", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("a hud cue needs source", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("memory belongs to a field cue", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// ⭐⭐ S1e-2 — <c>do: pause</c> HOLDS the step for its frames while the run's frames go on; each is a paused frame: its <c>atPausedFrame</c> action lands
+    /// there, the book samples EVERY one (a <c>never</c> broken on paused frame 4 is caught — at the 0.25 s cadence the paused instant is one sample), an
+    /// <c>atPausedFrame</c> row is judged on its frame only; the station sends a frame every frame. 🔴 Red-proof: sampling paused frames on the cadence
+    /// only ⇒ the never row passes.
+    /// </summary>
+    [Fact]
+    public void S1e2_APause_HoldsTheStep_SamplesEveryPausedFrame_AndLandsItsPausedActions()
+    {
+        var c = Parse("""
+            { "runFor": 10,
+              "do": [{"name": "p", "at": 0.1, "possess": {"who": "Obs"}},
+                     {"name": "paused", "at": 0.2, "pause": {"frames": 6}},
+                     {"name": "pressed", "atPausedFrame": 2, "control": {"press": "MENU"}}],
+              "expect": [{"name": "open at paused frame 3", "atPausedFrame": 3, "on": "field", "who": "Rf", "memory": "RangefinderState", "field": "MenuOpen", "op": "==", "value": 1},
+                         {"name": "closed at paused frame 1", "atPausedFrame": 1, "on": "field", "who": "Rf", "memory": "RangefinderState", "field": "MenuOpen", "op": "==", "value": 1},
+                         {"name": "the marker never moves in the pause", "never": {"on": "field", "who": "Rf", "memory": "RangefinderState", "field": "Moved", "op": "==", "value": 1}, "after": "paused", "before": "paused"}] }
+            """, out var problems);
+        Assert.Empty(problems);
+        var w = new FakeWorld().Unit("Obs", 1, 100, 0).Unit("Rf", 2, 100, 0);
+        w.St = new FakeStation();
+        var menu = new JsonObject { ["MenuOpen"] = 0, ["Moved"] = 0 };
+        w.Memories[(2, "RangefinderState")] = menu;
+        var v = new ScenarioVerification(c, null, false, w, 0);
+        double rel = 0;
+        int held = 0;
+        for (int frame = 0; frame < 40; frame++)
+        {
+            v.Observe(rel);
+            if (w.St.Calls.Count >= 2 && menu["MenuOpen"]!.GetValue<int>() == 0) menu["MenuOpen"] = 1;   // the press lands on paused frame 2; the device answers
+            if (held == 3) menu["Moved"] = 1;            // broken on paused frame 4 — between two cadence samples
+            if (held == 4) menu["Moved"] = 0;
+            if (v.HoldStep()) { held++; continue; }      // no step: the sim time stands still
+            v.ApplyDue(rel);
+            rel += 1d / 60d;
+        }
+        Assert.Equal(6, held);
+        Assert.Equal(new[] { "possess 1", "control MENU aim=" }, w.St.Calls);
+        Assert.Equal(40, w.St.Frames);                    // every frame, paused ones too
+        Assert.Equal(0, w.HudFeedKept);                   // no hud row: the gizmo gate is left alone
+        var verdicts = v.Finish(rel, 0).Verdicts.ToDictionary(x => x.Name, x => x.Ok);
+        Assert.True(verdicts["open at paused frame 3"]);
+        Assert.False(verdicts["closed at paused frame 1"], "judged on paused frame 1 only — before the press");
+        Assert.False(verdicts["the marker never moves in the pause"], "every paused frame is sampled");
+    }
+
+    /// <summary>⭐ S1e-2 — the <c>hud</c> cue: a source's run (count, a text that compares) through the world's published frame; <c>"station:1"</c> reads
+    /// whatever the station's view is bound to now (the eye ⇒ nothing); the field cue's <c>also</c> reads the same memory struct.</summary>
+    [Fact]
+    public void S1e2_TheHudCue_JudgesTheSourcesRun_AndTheStationsView()
+    {
+        var c = Parse("""
+            { "runFor": 10,
+              "expect": [{"name": "the rangefinder's run shows 452 m", "on": "hud", "source": "Rf", "text": ["contains", "452"]},
+                         {"name": "the view shows the binoculars", "on": "hud", "source": "station:1", "text": ["==", "BINOCULARS"]},
+                         {"name": "the binoculars draw a run", "on": "hud", "source": "Bn", "count": [">", 1]},
+                         {"name": "a range within", "on": "field", "who": "Rf", "memory": "RangefinderState", "field": "LastRange", "op": ">=", "value": 450, "also": [{"path": "LastRange", "op": "<=", "value": 455}]}] }
+            """, out var problems);
+        Assert.Empty(problems);
+        var w = new FakeWorld().Unit("Rf", 2, 100, 0).Unit("Bn", 3, 100, 0);
+        w.St = new FakeStation();
+        w.Huds[2] = new() { "LAST RANGE", "452 m" };
+        w.Huds[3] = new() { "BINOCULARS", "7×" };
+        w.Memories[(2, "RangefinderState")] = new JsonObject { ["LastRange"] = 460.0 };
+        var v = new ScenarioVerification(c, null, false, w, 0);
+        for (int i = 0; i < 3; i++) v.Observe(0.01 * i);
+        Assert.Equal(3, w.HudFeedKept);                   // ⭐ a run that reads a HUD holds the headless gizmo gate open on EVERY frame (CE-11045)
+        var book = new ConditionBook(c, w, 0);
+        book.Observe(1);
+        Assert.True(book.Times.ContainsKey("the rangefinder's run shows 452 m"));
+        Assert.True(book.Times.ContainsKey("the binoculars draw a run"));
+        Assert.False(book.Times.ContainsKey("the view shows the binoculars"), "the view is the plain eye");
+        Assert.False(book.Times.ContainsKey("a range within"), "460 is outside 450…455 (also)");
+        w.St.BoundSource = 3;
+        w.Memories[(2, "RangefinderState")] = new JsonObject { ["LastRange"] = 452.0 };
+        book.Observe(2);
+        Assert.True(book.Times.ContainsKey("the view shows the binoculars"));
+        Assert.True(book.Times.ContainsKey("a range within"));
+    }
+
+    /// <summary>
+    /// ⭐⭐ S1e-2 — the SCRIPTED STATION on a real world: possessed (the body's row names its station), its view bound to one of the devices that station
+    /// operates, a press by the device type's channel NAME and an aim: one frame per operated device every frame through the shared sender — the press on
+    /// the BOUND device only, Viewed on it only, its look pointing at the aimed unit's centre; a press on an unknown button is refused with the type's
+    /// channels; a steady frame allocates nothing.
+    /// </summary>
+    [Fact]
+    public void S1e2_TheScriptedStation_SendsAFramePerOperatedDevice_PressesByName_AimsTheLook()
+    {
+        using var w = new EntityRepository();
+        w.RegisterComponent<NetworkIdentity>(); w.RegisterComponent<EntityInfo>(); w.RegisterComponent<SimTransform>();
+        w.RegisterComponent<Fdp.Toolkit.Behavior.Possession.PossessedBy>(); w.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceInfo>();
+        w.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DevicePose>();
+        w.Bus.Register<Fdp.Toolkit.Behavior.Devices.DeviceInputEvent>();
+        var map = new Fdp.Toolkit.Replication.Services.NetworkEntityMap();
+        w.SetSingletonManaged(map);
+        var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+        var type = new Fdp.Interfaces.TkbTemplate("Rangefinder", 640);
+        type.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DeviceDefDto { Behavior = "DeviceRangefinder", Elements = { B("RANGE"), B("MODE"), B("MENU"), B("SELECT") } });
+        db.Register(type);
+        w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+        var station = (StationId)9;
+        static Fdp.Toolkit.Tkb.Domain.DeviceElementDto B(string n) => Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button(n);
+        Entity Make(int id, string name, Vector3 at)
+        {
+            var e = w.CreateEntity();
+            w.AddComponent(e, new NetworkIdentity { Value = id });
+            w.AddComponent(e, new EntityInfo { Name = name });
+            w.AddComponent(e, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            map.Register(id, e);
+            return e;
+        }
+        var obs = Make(1, "Obs", Vector3.Zero);
+        var target = Make(5, "Target", new Vector3(100f, 100f, 0f));
+        var rf = Make(2, "Rf", Vector3.Zero); var other = Make(3, "Other", Vector3.Zero);
+        foreach (var d in new[] { rf, other })
+        {
+            w.AddComponent(d, new Fdp.Toolkit.Behavior.Devices.DeviceInfo { DeviceType = 640 });
+            w.AddComponent(d, new Fdp.Toolkit.Behavior.Possession.PossessedBy { StationNodeId = station, Mode = Fdp.Toolkit.Behavior.Possession.PossessionMode.Operated, Epoch = 1 });
+        }
+        var s = new ScriptedStation(() => w, id =>
+        {
+            w.AddComponent(obs, new Fdp.Toolkit.Behavior.Possession.PossessedBy { StationNodeId = station, Mode = Fdp.Toolkit.Behavior.Possession.PossessionMode.Fps, Epoch = 1 });
+            return null;
+        });
+        Assert.NotNull(s.View(2));                                  // nothing possessed yet
+        Assert.Null(s.Possess(1));
+        s.Encoder.Clock = () => 0d;                                  // ⭐ SD-S5v — no wall-clock heal inside this rail
+        Assert.NotNull(s.View(77));                                 // not a device he operates
+        Assert.Null(s.View(2));
+        Assert.Equal(2, s.BoundSource);
+        Assert.Contains("RANGE, MODE, MENU, SELECT", s.Control(new StationAction { Kind = "control", Press = new[] { "FIRE" } }, 0)!);
+        Assert.Null(s.Control(new StationAction { Kind = "control", Press = new[] { "menu" }, AimAt = "Target" }, 0));
+        s.Frame(0);
+        w.Bus.SwapBuffers();
+        var frames = ((Fdp.ModuleHost.Abstractions.ISimulationView)w).ReadEvents<Fdp.Toolkit.Behavior.Devices.DeviceInputEvent>().ToArray();
+        Assert.Equal(2, frames.Length);                             // one per operated device (its first: the look, Viewed)
+        var mine = frames.Single(f => f.Device == rf); var theirs = frames.Single(f => f.Device == other);
+        Assert.Equal(station, mine.Station);
+        Assert.Equal(Fdp.Toolkit.Behavior.Devices.DeviceInputSource.Script, mine.Source);
+        bool Pressed(Fdp.Toolkit.Behavior.Devices.DeviceInputEvent e, int button)
+        {
+            for (int i = 0; i < e.Count; i++)
+                if (e.Changes[i].Kind == Fdp.Toolkit.Behavior.Devices.InputChangeKind.ButtonDown && e.Changes[i].Element == button) return true;
+            return false;
+        }
+        Assert.True(Pressed(mine, 2));                              // MENU = button 2, on the bound device only
+        Assert.False(Pressed(theirs, 2));
+        Assert.NotEqual(0, mine.PoseMask & Fdp.Toolkit.Behavior.Devices.DeviceInputEvent.ViewedOn);
+        Assert.Equal(0, theirs.PoseMask & Fdp.Toolkit.Behavior.Devices.DeviceInputEvent.ViewedOn);
+        var dir = Vector3.Transform(Vector3.UnitX, mine.Orientation);
+        Assert.True(Vector3.Dot(Vector3.Normalize(dir), Vector3.Normalize(new Vector3(100f, 100f, ScriptedStation.AimHeight))) > 0.9999f, $"the look points at the target ({dir})");
+        for (int i = 0; i < 20; i++) { s.Frame(0); w.Bus.SwapBuffers(); }
+        // ⭐ S1e-3 — nothing changed: nothing sent (a device's recorded input must not depend on how many frames a sim instant had — dv-replay-hud)
+        long sent = s.FramesSent;
+        Assert.Equal(2, sent);
+        Assert.Null(s.Control(new StationAction { Kind = "control", Press = new[] { "RANGE" } }, 0));
+        s.Frame(0);
+        Assert.Equal(sent + 1, s.FramesSent);                        // the press: the bound device's frame only
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 50; i++) { s.Frame(0); w.Bus.SwapBuffers(); }
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+    }
+
+    /// <summary>
+    /// ⭐⭐ SD-S5e (docs/designs/devices/DESIGN_Simulated_Devices.md §3.10b D-180, the grammar's <c>do: body</c>) — the scripted trainee drives the possessed BODY
+    /// through its control frames (the host's control service): <c>walk</c> heads him for a unit (forward, facing it) and stops him within
+    /// <see cref="ScriptedStation.ArriveM"/>; <c>use</c> presses USE once on a unit (a new UseSeq, verb 0, the unit's network id); frames go only ON CHANGE (never
+    /// frame-paced); the grammar parses <c>body</c> and names its mistakes; with no possession or no control service it says why. ✅ Red-proof (compiles): the
+    /// on-change test removed ⇒ 21 frames for 21 unchanged instants ⇒ red.
+    /// </summary>
+    [Fact]
+    public void SDS5e_TheScriptedBody_WalksToAUnit_AndPressesUseOnIt_OnChangeOnly()
+    {
+        var c = Parse("""
+            { "runFor": 10,
+              "do": [{"name": "w", "at": 1, "body": {"station": 1, "walk": "Device"}}, {"name": "u", "at": 3, "body": {"use": "Device"}},
+                     {"at": 4, "body": {"walk": [5, 6]}}],
+              "expect": [{"name": "x", "on": "field", "who": "Device", "path": "IsEmbarkedTag.Seat", "op": "==", "value": 4, "after": "u"}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        Assert.Equal(("body", "Device", (string?)null), (c.Do[0].Station!.Kind, c.Do[0].Station!.WalkTo, c.Do[0].Station!.UseOn));
+        Assert.Equal("Device", c.Do[1].Station!.UseOn);
+        Assert.Equal(new Vector3(5f, 6f, 0f), c.Do[2].Station!.WalkPoint);
+        Parse("""{ "runFor": 10, "do": [{"at": 1, "body": {"station": 1}}, {"at": 1, "body": {"use": 3, "jump": 1}}] }""", out var bad);
+        Assert.Contains(bad, p => p.Contains("body needs walk or use", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("body: unknown key 'jump'", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("body.use is a unit's name", StringComparison.Ordinal));
+
+        using var w = new EntityRepository();
+        w.RegisterComponent<NetworkIdentity>(); w.RegisterComponent<EntityInfo>(); w.RegisterComponent<SimTransform>();
+        w.RegisterComponent<Fdp.Toolkit.Behavior.Possession.PossessedBy>();
+        var map = new Fdp.Toolkit.Replication.Services.NetworkEntityMap();
+        w.SetSingletonManaged(map);
+        Entity Make(int id, string name, Vector3 at)
+        {
+            var e = w.CreateEntity();
+            w.AddComponent(e, new NetworkIdentity { Value = id });
+            w.AddComponent(e, new EntityInfo { Name = name });
+            w.AddComponent(e, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            map.Register(id, e);
+            return e;
+        }
+        var man = Make(1, "Man", Vector3.Zero);
+        Make(2, "Device", new Vector3(0f, 6f, 0f));
+        var sent = new List<Fdp.Toolkit.Behavior.Possession.OperatorControlFrameEvent>();
+        var noControl = new ScriptedStation(() => w, _ => null);
+        Assert.Null(noControl.Possess(1));
+        Assert.Contains("no control service", noControl.Body(new StationAction { Kind = "body", WalkTo = "Device" }, 0)!);
+        var s = new ScriptedStation(() => w, _ => null, control: (id, f) => { Assert.Equal(1, id); sent.Add(f); return null; });
+        Assert.Contains("do: possess first", s.Body(new StationAction { Kind = "body", WalkTo = "Device" }, 0)!);
+        Assert.Null(s.Possess(1));
+        Assert.Contains("no unit 'Ghost'", s.Body(new StationAction { Kind = "body", WalkTo = "Ghost" }, 0)!);
+
+        Assert.Null(s.Body(new StationAction { Kind = "body", WalkTo = "Device" }, 0));
+        var walk = Assert.Single(sent);
+        Assert.Equal((1f, MathF.Round(MathF.PI / 2f * 50f) / 50f, (byte)0), (walk.Forward, walk.Yaw, walk.UseSeq));   // north, toward the device
+        for (int i = 0; i < 20; i++) s.Frame(0);
+        Assert.Single(sent);                                                                                        // nothing changed: nothing sent
+        w.GetComponentRW<SimTransform>(man).Position = new Vector3(0f, 5.5f, 0f);                                   // he arrived (within ArriveM)
+        s.Frame(0);
+        Assert.Equal(0f, sent[^1].Forward);
+        Assert.Null(s.Body(new StationAction { Kind = "body", UseOn = "Device" }, 0));
+        Assert.Equal(((byte)1, (byte)0, 2), (sent[^1].UseSeq, sent[^1].UseVerb, sent[^1].UseTarget));             // one use press, the primary, on the device
+        int n = sent.Count;
+        for (int i = 0; i < 20; i++) s.Frame(0);
+        Assert.Equal(n, sent.Count);
+    }
+
+    /// <summary>
+    /// ⭐⭐ SD-S5v (docs/designs/devices/DESIGN_Simulated_Devices.md §3.13e D-122 / D-125 / D-130, the grammar's <c>do: click</c>) — the scripted trainee CLICKS a HUD
+    /// button by its element NAME through the panel's one click path: the button's rectangle is found in the HUD run a view bound to the device keeps (the chip's
+    /// PanelButton, drawn by <c>HudPanel.Button</c>) and its centre is hit-tested — the event is EXACTLY the one <c>press</c> makes (one press, every source); a chip
+    /// the HUD does not draw cannot be clicked, an unknown name is refused with the type's elements; the grammar parses <c>click</c> and names its mistakes.
+    /// 🔴 Red-proof (compiles): <c>Click</c> pressing the element without the hit test (the HUD bypassed) ⇒ the undrawn-chip row passes a click ⇒ red.
+    /// </summary>
+    [Fact]
+    public void SDS5v_AScriptedClick_HitsTheChipsPanelButton_AndIsExactlyAPress()
+    {
+        var c = Parse("""
+            { "runFor": 10,
+              "do": [{"name": "k", "at": 1, "click": {"station": 1, "button": "MENU"}}],
+              "expect": [{"name": "open", "on": "field", "who": "Rf", "memory": "RangefinderState", "field": "MenuOpen", "op": "==", "value": 1, "after": "k"}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        Assert.Equal(("click", "MENU"), (c.Do[0].Station!.Kind, c.Do[0].Station!.Button));
+        Parse("""{ "runFor": 10, "do": [{"at": 1, "click": {"station": 1}}, {"at": 1, "click": {"button": "X", "extra": 1}}] }""", out var bad);
+        Assert.Contains(bad, p => p.Contains("click is {station, button}", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("click: unknown key 'extra'", StringComparison.Ordinal));
+
+        using var w = new EntityRepository();
+        w.RegisterComponent<NetworkIdentity>(); w.RegisterComponent<EntityInfo>(); w.RegisterComponent<SimTransform>();
+        w.RegisterComponent<Fdp.Toolkit.Behavior.Possession.PossessedBy>(); w.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceInfo>();
+        w.Bus.Register<Fdp.Toolkit.Behavior.Devices.DeviceInputEvent>();
+        var map = new Fdp.Toolkit.Replication.Services.NetworkEntityMap();
+        w.SetSingletonManaged(map);
+        var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+        var type = new Fdp.Interfaces.TkbTemplate("Rangefinder", 640);
+        static Fdp.Toolkit.Tkb.Domain.DeviceElementDto B(string n) => Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button(n);
+        type.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DeviceDefDto { Behavior = "DeviceRangefinder", Elements = { B("RANGE"), B("MODE"), B("MENU"), B("SELECT") } });
+        db.Register(type);
+        w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+        var station = (StationId)9;
+        var obs = w.CreateEntity(); w.AddComponent(obs, new NetworkIdentity { Value = 1 }); map.Register(1, obs);
+        var rf = w.CreateEntity(); w.AddComponent(rf, new NetworkIdentity { Value = 2 }); map.Register(2, rf);
+        w.AddComponent(rf, new Fdp.Toolkit.Behavior.Devices.DeviceInfo { DeviceType = 640 });
+        w.AddComponent(rf, new Fdp.Toolkit.Behavior.Possession.PossessedBy { StationNodeId = station, Mode = Fdp.Toolkit.Behavior.Possession.PossessionMode.Operated, Epoch = 1 });
+        // the device's HUD run, as its projector draws it: MENU's chip only (RANGE is not drawn)
+        var hud = new DebugPrimitiveBuffer(64);
+        hud.BeginScope(2);
+        HudPanel.Button(hud, Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button, 2, new Vector2(1000f, 300f), new Vector2(200f, 50f), new Fdp.Toolkit.Diagnostics.Gizmos.FixedString32("MENU"),
+                        HudPanel.Badge("P"), PanelButtonState.Normal, HudPanel.HotkeyCode("P"), DebugTraceLayers.DeviceHud);
+        hud.EndScope();
+        var s = new ScriptedStation(() => w, id =>
+        {
+            w.AddComponent(obs, new Fdp.Toolkit.Behavior.Possession.PossessedBy { StationNodeId = station, Mode = Fdp.Toolkit.Behavior.Possession.PossessionMode.Fps, Epoch = 1 });
+            return null;
+        }, () => hud.GetFrame());
+        s.Encoder.Clock = () => 0d;
+        Assert.Null(s.Possess(1));
+        Assert.Null(s.View(2));
+
+        Fdp.Toolkit.Behavior.Devices.InputChange[] Changes()
+        {
+            s.Frame(0);
+            w.Bus.SwapBuffers();
+            var events = ((Fdp.ModuleHost.Abstractions.ISimulationView)w).ReadEvents<Fdp.Toolkit.Behavior.Devices.DeviceInputEvent>().ToArray().Where(e => e.Device == rf).ToArray();
+            return events.SelectMany(e => Enumerable.Range(0, e.Count).Select(i => e.Changes[i])).ToArray();
+        }
+        Changes();                                                   // the first: the look and Viewed
+        Assert.Null(s.Click(new StationAction { Kind = "click", Button = "MENU" }, 0));
+        var clicked = Changes();
+        Assert.Null(s.Control(new StationAction { Kind = "control", Press = new[] { "MENU" } }, 0));
+        var pressed = Changes();
+        Assert.Equal(pressed, clicked);                              // the same bytes
+        Assert.Equal((Fdp.Toolkit.Behavior.Devices.InputChangeKind.ButtonDown, (byte)2), (clicked[0].Kind, clicked[0].Element));
+        Assert.Contains("no 'RANGE' button", s.Click(new StationAction { Kind = "click", Button = "RANGE" }, 0)!);   // not drawn ⇒ not clickable
+        Assert.Contains("RANGE, MODE, MENU, SELECT", s.Click(new StationAction { Kind = "click", Button = "FIRE" }, 0)!);
+        Assert.Empty(Changes());
+    }
+
+    /// <summary>A world with two devices Operated by stations 2 and 3 (a cabin's driver controls and designator) — and NO body anywhere (TST-10).</summary>
+    private static (EntityRepository W, Entity Drive, Entity Laser) BodylessCabin()
+    {
+        var w = new EntityRepository();
+        w.RegisterComponent<NetworkIdentity>(); w.RegisterComponent<EntityInfo>(); w.RegisterComponent<SimTransform>();
+        w.RegisterComponent<Fdp.Toolkit.Behavior.Possession.PossessedBy>(); w.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceInfo>();
+        w.Bus.Register<Fdp.Toolkit.Behavior.Devices.DeviceInputEvent>();
+        var map = new Fdp.Toolkit.Replication.Services.NetworkEntityMap();
+        w.SetSingletonManaged(map);
+        var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+        var drive = new Fdp.Interfaces.TkbTemplate("Driver controls", 650);
+        drive.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DeviceDefDto { Behavior = "DeviceDriverControls", Elements = { Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("ENGINE"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("THROTTLE") } });
+        db.Register(drive);
+        w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+        Entity Device(int net, long type, int station)
+        {
+            var d = w.CreateEntity(); w.AddComponent(d, new NetworkIdentity { Value = net }); map.Register(net, d);
+            w.AddComponent(d, new Fdp.Toolkit.Behavior.Devices.DeviceInfo { DeviceType = type });
+            w.AddComponent(d, new Fdp.Toolkit.Behavior.Possession.PossessedBy { StationNodeId = (StationId)station, Mode = Fdp.Toolkit.Behavior.Possession.PossessionMode.Operated, Epoch = 1 });
+            return d;
+        }
+        return (w, Device(20, 650, 0x20001), Device(21, 643, 0x30001));
+    }
+
+    private static Fdp.Toolkit.Behavior.Devices.DeviceInputEvent[] Sent(EntityRepository w, ScriptedStation s)
+    {
+        s.Frame(0);
+        w.Bus.SwapBuffers();
+        return ((Fdp.ModuleHost.Abstractions.ISimulationView)w).ReadEvents<Fdp.Toolkit.Behavior.Devices.DeviceInputEvent>().ToArray();
+    }
+
+    /// <summary>
+    /// ⭐ §16 (DESIGN_Scenario_Regression, user-approved 2026-11-30; CE-4750 cabins) — a station WITHOUT a body operates the devices whose <c>Operated</c> row names its
+    /// OWN id: <c>view</c> binds the cabin seat's device, <c>control</c> presses ENGINE and sets THROTTLE on it, and the frames go out under the station's id. With no own
+    /// id it still refuses as before. 🔴 Red-proof: <c>Sources</c> without the own-id fallback (body-only) ⇒ the view is refused ⇒ red.
+    /// </summary>
+    [Fact]
+    public void Scripted_NoBody_OperatesItsStationsDevice()
+    {
+        var (w, drive, _) = BodylessCabin();
+        using var _w = w;
+        Assert.Contains("operates no device", new ScriptedStation(() => w, _ => null).View(20)!);   // no body, no own id: refused as before
+        var s = new ScriptedStation(() => w, _ => "no possess here", ownStation: () => (StationId)0x20001);
+        s.Encoder.Clock = () => 0d;
+        Assert.Null(s.View(20));
+        Assert.Equal(drive, s.BoundDevice);
+        Assert.Null(s.Control(new StationAction { Kind = "control", Press = new[] { "ENGINE" }, Axes = new[] { (0, 0.6f) } }, 0));
+        var sent = Sent(w, s);
+        Assert.NotEmpty(sent);
+        Assert.All(sent, e => Assert.Equal((drive, (StationId)0x20001), (e.Device, e.Station)));   // its device, under its own id
+        Assert.Contains(sent, e => Enumerable.Range(0, e.Count).Any(i => e.Changes[i].Kind == Fdp.Toolkit.Behavior.Devices.InputChangeKind.ButtonDown));
+    }
+
+    /// <summary>
+    /// ⭐ §16 — the device's OWN row is the authority: a body-less station cannot view, press or send to a device Operated by ANOTHER station (the gunner's designator
+    /// from the driver's seat — <c>tr-cabin-driver-alone</c> / <c>-only-gunner-lases</c>). 🔴 Red-proof: <c>Sources</c> ignoring the station (every Operated device) ⇒ red.
+    /// </summary>
+    [Fact]
+    public void Scripted_NoBody_CannotReachAnotherStationsDevice()
+    {
+        var (w, _, laser) = BodylessCabin();
+        using var _w = w;
+        var driverSeat = new ScriptedStation(() => w, _ => "no possess here", ownStation: () => (StationId)0x20001);
+        driverSeat.Encoder.Clock = () => 0d;
+        Assert.Contains("is not operated by this station", driverSeat.View(21)!);   // the designator names station 3
+        Assert.Null(driverSeat.View(20));
+        Assert.Null(driverSeat.Control(new StationAction { Kind = "control", Press = new[] { "ENGINE" } }, 0));
+        Assert.DoesNotContain(Sent(w, driverSeat), e => e.Device == laser);
+    }
+
+    public enum S1e2Mode : byte { One = 0, Two = 1 }
+
+    [UnitMemory]
+    public struct S1e2Memory
+    {
+        public S1e2Mode Mode;
+        public float Range;
+        public Entity Hit;
+    }
+
+    /// <summary>⭐ S1e-2 — the <c>field</c> cue's <c>memory</c> reads a unit's <c>[UnitMemory]</c> struct BY NAME on a real store: enums by name, numbers,
+    /// an entity as the name of the unit it holds; an unknown struct name is null (the row then holds nothing).</summary>
+    [Fact]
+    public void S1e2_UnitMemoryJson_ReadsAStructByName()
+    {
+        using var w = new EntityRepository();
+        w.RegisterComponent<EntityInfo>();
+        Fdp.Toolkit.Blueprints.Partitioning.BlueprintTierTable.RegisterAll(w);
+        var marker = w.CreateEntity();
+        w.AddComponent(marker, new EntityInfo { Name = "Marker 450" });
+        var device = w.CreateEntity();
+        Fdp.Toolkit.Behavior.UnitMemory.Set(w, device, new S1e2Memory { Mode = S1e2Mode.Two, Range = 451.5f, Hit = marker });
+        var json = UnitMemoryJson.Read(w, device, nameof(S1e2Memory))!;
+        Assert.Equal("Two", json["Mode"]!.GetValue<string>());
+        Assert.Equal(451.5, json["Range"]!.GetValue<double>(), 3);
+        Assert.Equal("Marker 450", json["Hit"]!.GetValue<string>());
+        Assert.Null(UnitMemoryJson.Read(w, device, "NoSuchMemory"));
+    }
+
+    /// <summary>⭐ S1e-2 — the HUD reader: the frame as a view BOUND to a source draws it (<c>HudScopes.Keep</c>): that run's texts kept, another source's
+    /// removed, the run's size counted; the plain eye's run is empty.</summary>
+    [Fact]
+    public void S1e2_HudRuns_ReadTheBoundSourcesRun_Only()
+    {
+        static Fdp.Toolkit.Diagnostics.Gizmos.DebugPrimitive Text(string t)
+            => new() { Shape = Fdp.Toolkit.Diagnostics.Gizmos.DebugPrimitiveShape.Text, TextContent = new Fdp.Toolkit.Diagnostics.Gizmos.FixedString32(t) };
+        var frame = new[]
+        {
+            Text("a unit label"),
+            Fdp.Toolkit.Diagnostics.Gizmos.HudScopes.Make(2, 2), Text("LASER RANGEFINDER"), Text("452 m"),
+            Fdp.Toolkit.Diagnostics.Gizmos.HudScopes.Make(3, 1), Text("BINOCULARS"),
+        };
+        Fdp.Toolkit.Diagnostics.Gizmos.DebugPrimitive[] a = Array.Empty<Fdp.Toolkit.Diagnostics.Gizmos.DebugPrimitive>(), b = a;
+        var texts = new List<string>();
+        Assert.Equal(2, HudRuns.Read(frame, 2, texts, ref a, ref b));
+        Assert.Equal(new[] { "a unit label", "LASER RANGEFINDER", "452 m" }, texts);
+        texts.Clear();
+        Assert.Equal(1, HudRuns.Read(frame, 3, texts, ref a, ref b));
+        Assert.DoesNotContain("452 m", texts);
+        texts.Clear();
+        Assert.Equal(0, HudRuns.Read(frame, 0, texts, ref a, ref b));
+    }
+
     private sealed class Units : IShotWorld
     {
         public readonly Dictionary<string, int> Ids = new(StringComparer.Ordinal);
         public int? Resolve(string who) => Ids.TryGetValue(who, out var id) ? id : null;
         public Vector3? PositionOf(int networkId) => null;
         public IReadOnlyCollection<string> Names => Ids.Keys;
+    }
+
+    private sealed class FakeStation : IVerifyStation
+    {
+        public readonly List<string> Calls = new();
+        public int Frames;
+        public long BoundSource { get; set; }
+        public string? Possess(int networkId) { Calls.Add($"possess {networkId}"); return null; }
+        public string? View(long device) { Calls.Add($"view {device}"); BoundSource = device; return null; }
+        public string? Control(StationAction a, double rel) { Calls.Add($"control {string.Join("+", a.Press)} aim={a.AimAt}"); return null; }
+        public void Frame(double rel) => Frames++;
+    }
+
+    /// <summary>
+    /// ⭐ CE-4724 (docs/DESIGN_Scenario_Regression.md §12 ST2-1 / ST2-4) — <c>station</c> accepts 1…8 on every station action and <c>hud</c>'s source reads
+    /// <c>station:n</c>; 0, a negative number and 9 are refused with the range named. 🔴 Red-proof: accepting only 1 again ⇒ red.
+    /// </summary>
+    [Fact]
+    public void StationsTwoToEight_Parse()
+    {
+        var c = Parse("""
+            { "runFor": 5,
+              "do": [{"at": 1, "possess": {"who": "A", "station": 1}},
+                     {"at": 2, "possess": {"who": "B", "station": 2}},
+                     {"at": 3, "body": {"station": 8, "walk": [1, 2]}},
+                     {"at": 3, "view": {"station": 3, "source": "none"}},
+                     {"at": 3, "click": {"station": 4, "button": "X"}},
+                     {"at": 3, "control": {"station": 2, "press": "X"}},
+                     {"at": 4, "possess": {"who": "C"}}],
+              "expect": [{"name": "h2", "on": "hud", "source": "station:2", "count": ["==", 0]},
+                         {"name": "h9", "on": "hud", "source": "station:9", "count": ["==", 0]}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        Assert.Equal(new[] { 1, 2, 8, 3, 4, 2, 1 }, c.Do.Select(d => d.Station!.Station));   // none named ⇒ the node's own, 1
+        Assert.Equal(2, CheckCue.StationViewOf("station:2"));
+        Assert.Equal(8, CheckCue.StationViewOf("station:8"));
+        Assert.Null(CheckCue.StationViewOf("station:9"));
+        Assert.Null(CheckCue.StationViewOf("station:0"));
+        Assert.Null(CheckCue.StationViewOf("Observer"));
+        Assert.DoesNotContain("station:2", c.Names());   // a station's view, not a unit
+        Assert.Contains("station:9", c.Names());          // not a station: it names a unit (that does not exist, and is reported as such at run time)
+
+        foreach (string n in new[] { "0", "9", "-1", "100" })
+        {
+            Parse("{\"runFor\": 3, \"do\": [{\"at\": 1, \"possess\": {\"who\": \"A\", \"station\": " + n + "}}]}", out var bad);
+            Assert.Contains(bad, p => p.Contains("station is 1…8", StringComparison.Ordinal));
+        }
+    }
+
+    // ── ⭐ CE-4723 part 1 (docs/DESIGN_Scenario_Regression.md §13) — the training grammar ─────────────────────────────────────────────────
+
+    /// <summary>⭐ TG-1…TG-4 — the training do-rows, the clock row, the training cue's path grammar and <c>who: "trainee:&lt;n&gt;"</c> parse; the station-flow rows
+    /// parse in the next rail (CE-4726c); a bad path, a bad duration and a nameless check-in are named.</summary>
+    /// <summary>⭐ CE-4726c (§34 FC-2/FC-3) — the station-flow do-rows and the flow cue forms parse; a malformed row is named, never a stub.</summary>
+    [Fact]
+    public void TrainingGrammar_FlowRows()
+    {
+        var c = Parse("""
+            { "runFor": 10,
+              "do": [{"at": 0, "training": {"station": {"n": 2, "id": "lane-3-pc"}}},
+                     {"at": 1, "training": {"login": {"militaryId": "DEV-001", "pin": "000000"}}},
+                     {"at": 2, "training": {"choose": "N-1", "station": 2}},
+                     {"at": 3, "training": {"start": true}},
+                     {"at": 4, "training": {"back": true}},
+                     {"at": 5, "training": {"giveUp": true}},
+                     {"at": 6, "training": {"closeDebrief": true}},
+                     {"at": 7, "training": {"logOut": true, "station": 2}}],
+              "expect": [{"name": "f1", "on": "training", "path": "flow(1).state", "value": "running"},
+                         {"name": "f2", "on": "training", "path": "flow(1).verdict", "value": "go"},
+                         {"name": "f3", "on": "training", "path": "flow(2).attempt", "value": null},
+                         {"name": "f4", "on": "training", "path": "flow(1).refusal.code", "value": "notYours"},
+                         {"name": "f5", "on": "training", "path": "lastAttempt.outcome", "value": "go"},
+                         {"name": "f6", "on": "training", "path": "lastAttempt.step", "value": "N-1"}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        Assert.Equal(new[] { "bind", "login", "choose", "start", "back", "giveUp", "closeDebrief", "logOut" }, c.Do.Select(a => a.Training!.Kind));
+        Assert.Equal(2, c.Do[0].Training!.FlowStation); Assert.Equal("lane-3-pc", c.Do[0].Training!.BindId);
+        Assert.Equal("DEV-001", c.Do[1].Training!.MilitaryId); Assert.Equal("000000", c.Do[1].Training!.Pin); Assert.Equal(1, c.Do[1].Training!.FlowStation);
+        Assert.Equal("N-1", c.Do[2].Training!.StepId); Assert.Equal(2, c.Do[2].Training!.FlowStation);
+        Assert.Equal(2, c.Do[7].Training!.FlowStation);
+        Assert.All(new[] { "flow(1).state", "flow(3).verdict", "flow(2).attempt", "flow(1).refusal.code", "lastAttempt.outcome", "lastAttempt.step", "lastAttempt.endReason" },
+            path => Assert.True(Hrot.Editor.Director.TrainingPath.Parse(path).Ok, path));
+        Assert.False(Hrot.Editor.Director.TrainingPath.Parse("flow(x).state").Ok);
+
+        Parse("""
+            { "runFor": 3,
+              "do": [{"at": 1, "training": {"login": {"militaryId": "D"}}},
+                     {"at": 1, "training": {"choose": ""}},
+                     {"at": 1, "training": {"start": false}},
+                     {"at": 1, "training": {"start": true, "back": true}},
+                     {"at": 1, "training": {"station": {"n": 0, "id": "x"}}},
+                     {"at": 1, "training": {"station": {"n": 2}}},
+                     {"at": 1, "training": {"start": true, "oops": 1}}] }
+            """, out var bad);
+        Assert.Contains(bad, p => p.Contains("login is", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("choose is a plan step id", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("start is true", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("exactly one of login, choose", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("training.station.n is", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("training.station.id is", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("unknown key 'oops'", StringComparison.Ordinal));
+        Assert.DoesNotContain(bad, p => p.Contains("CE-4726", StringComparison.Ordinal));
+    }
+
+    /// <summary>⭐ CE-4727 MR-1 / MR-2 / MR-4 — the <c>history</c> and <c>offline</c> do-rows and the management cue forms parse; a malformed row is named.</summary>
+    [Fact]
+    public void TrainingGrammar_HistoryOfflineAndManagementCues()
+    {
+        var c = Parse("""
+            { "runFor": 10,
+              "do": [{"at": 0, "training": {"history": {"trainee": "dev-trainee-1",
+                        "plan": {"id": "nav-guided", "from": "nav-basic", "guided": true},
+                        "attempts": [{"step": "N-2", "outcome": "noGo", "ago": "PT25H", "scores": {"cp-reached": 0.6}}, {"step": "N-1", "outcome": "go"}],
+                        "events": [{"kind": "levelSet", "area": "navigation", "level": 1, "ago": "P1D"}]}}},
+                     {"at": 1, "training": {"offline": true}},
+                     {"at": 2, "training": {"offline": false}}],
+              "expect": [{"name": "m1", "on": "training", "path": "trainee(dev-trainee-1).recommended", "value": "N-1"},
+                         {"name": "m2", "on": "training", "path": "trainee(dev-trainee-1).step(N-1).proficiency", "op": "<", "value": 0.8},
+                         {"name": "m3", "on": "training", "path": "trainee(dev-trainee-1).level(navigation)", "value": 1},
+                         {"name": "m4", "on": "training", "path": "flow(1).refusal.reason", "op": "contains", "value": "24 h"},
+                         {"name": "m5", "on": "training", "path": "trainee(dev-trainee-1).lastAttempt.indicator(cp-reached).score", "value": 0.6}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        var h = c.Do[0].Training!.History!;
+        Assert.Equal("history", c.Do[0].Training!.Kind); Assert.Equal("dev-trainee-1", h.Trainee);
+        Assert.Equal(("nav-guided", "nav-basic", true), (h.Plan!.Id, h.Plan.From, h.Plan.Guided));
+        Assert.Equal(2, h.Attempts.Count);
+        Assert.Equal((Hrot.Training.Contracts.Outcome.NoGo, TimeSpan.FromHours(25), 0.6), (h.Attempts[0].Outcome, h.Attempts[0].Ago, h.Attempts[0].Scores["cp-reached"]));
+        Assert.Equal(TimeSpan.Zero, h.Attempts[1].Ago);
+        Assert.Equal(("levelSet", "navigation", 1, TimeSpan.FromDays(1)), (h.Events[0].Kind, h.Events[0].Area, h.Events[0].Level, h.Events[0].Ago));
+        Assert.True(c.Do[1].Training!.Offline); Assert.False(c.Do[2].Training!.Offline); Assert.Equal("offline", c.Do[1].Training!.Kind);
+        Assert.All(new[] { "trainee(k).recommended", "trainee(k).step(N-1).proficiency", "trainee(k).level(navigation)", "flow(1).refusal.reason", "trainee(k).lastAttempt.indicator(cp-reached).score",
+                         "trainee(k).lastAttempt.indicator(group).value", "trainee(k).lastAttempt.indicator(group).state" },   // ⭐ CH-1 CH1-7: the indicator's measured value and state
+            path => Assert.True(Hrot.Editor.Director.TrainingPath.Parse(path).Ok, path));
+
+        Parse("""
+            { "runFor": 3,
+              "do": [{"at": 1, "training": {"history": {}}},
+                     {"at": 1, "training": {"history": {"trainee": "k", "attempts": [{"step": "N-1", "outcome": "fine"}]}}},
+                     {"at": 1, "training": {"history": {"trainee": "k", "attempts": [{"outcome": "go"}]}}},
+                     {"at": 1, "training": {"history": {"trainee": "k", "attempts": [{"step": "N-1", "outcome": "go", "ago": "yesterday", "scores": {"a": 3}}]}}},
+                     {"at": 1, "training": {"history": {"trainee": "k", "plan": {"id": "x"}, "oops": 1}}},
+                     {"at": 1, "training": {"offline": "yes"}}] }
+            """, out var bad);
+        Assert.Contains(bad, p => p.Contains("history.trainee is a trainee key", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("outcome is go, noGo, aborted or abandoned", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("step is a plan step id", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("'yesterday' is not an ISO-8601 duration", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("scores.a is a number 0…1", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("history.plan is {id, from, guided?}", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("history: unknown key 'oops'", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("offline is true or false", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// ⭐ CE-4727 MR-1 / MR-4 — the history row writes ONLY the host's store, through <c>ITrainingStore</c>: the catalogue fills area / level / kind / runKey, <c>ago</c> is relative to the
+    /// frozen clock, a plan fixture is a guided COPY the trainee follows alone (the seeded plan is untouched), and the management cue forms read the result through the service.
+    /// </summary>
+    [Fact]
+    public void TrainingHistory_WritesTheRunStore_AndTheCuesReadIt()
+    {
+        string root = AppContext.BaseDirectory;
+        while (root is not null && !(System.IO.Directory.Exists(System.IO.Path.Combine(root, "training")) && System.IO.Directory.Exists(System.IO.Path.Combine(root, "scenarios")))) root = System.IO.Path.GetDirectoryName(root)!;
+        Assert.NotNull(root);
+        string nas = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hrot-hist-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            foreach (string sub in new[] { "plans", "trainees" })
+            {
+                System.IO.Directory.CreateDirectory(System.IO.Path.Combine(nas, "training", sub));
+                foreach (string f in System.IO.Directory.GetFiles(System.IO.Path.Combine(root, "training", sub), sub == "trainees" ? "dev-trainee-1.json" : "*.json"))
+                    System.IO.File.Copy(f, System.IO.Path.Combine(nas, "training", sub, System.IO.Path.GetFileName(f)));
+            }
+            System.IO.File.Copy(System.IO.Path.Combine(root, "training", "areas.json"), System.IO.Path.Combine(nas, "training", "areas.json"));
+            var host = Hrot.Training.Hosting.TrainingHost.ForNas(nas, contentRoot: root);
+            host.Clock.Freeze(Hrot.Training.Station.TrainingHostSlot.RunStartUtc);
+            var now = host.Clock.UtcNow;
+
+            var h = new HistoryAction("dev-trainee-1", new HistoryPlan("nav-guided", "nav-basic", true), new[]
+            {
+                new HistoryAttempt("N-1", null, Hrot.Training.Contracts.Outcome.Go, TimeSpan.FromDays(60), new Dictionary<string, double>()),
+                new HistoryAttempt("N-2", null, Hrot.Training.Contracts.Outcome.NoGo, TimeSpan.FromHours(25), new Dictionary<string, double> { ["cp-reached"] = 0.6 }),
+            }, new[] { new HistoryEvent("levelSet", "navigation", 1, null, TimeSpan.FromHours(2)) });
+            Assert.Empty(Hrot.Editor.Director.TrainingHistory.Apply(host, h));
+
+            var attempts = host.Store.Attempts("dev-trainee-1").Value!;
+            Assert.Equal(2, attempts.Length);
+            var n2 = attempts.Single(a => a.Plan.Step == "N-2");
+            Assert.Equal(("navigation", 1, "rehearsal", Hrot.Training.Contracts.Outcome.NoGo, "nav-guided"), (n2.Area, n2.Level, n2.Kind, n2.Outcome, n2.Plan.Id));
+            Assert.Equal(now - TimeSpan.FromHours(25), n2.EndedUtc);
+            Assert.False(string.IsNullOrEmpty(n2.RunKey));
+            var cp = n2.Indicators.Single(i => i.Id == "cp-reached");
+            Assert.Equal((0.6, "navigation.route"), (cp.Score, cp.Skill));
+            Assert.Equal(1.0, attempts.Single(a => a.Plan.Step == "N-1").Indicators.Single(i => i.Id == "course-time").Score);   // a go with no scores: every indicator 1
+
+            Assert.True(host.Store.Plan("nav-guided").Value!.Guided);
+            Assert.False(host.Store.Plan("nav-basic").Value!.Guided);                                    // the seeded plan is never edited
+            Assert.Equal(new[] { "nav-guided" }, host.Store.Trainee("dev-trainee-1").Value!.Plans);
+
+            // the cue forms read it through the service core
+            object? Read(string path, Hrot.Editor.Director.TrainingAnswers? a = null) => Hrot.Editor.Director.TrainingPath.Read(host, a ?? new Hrot.Editor.Director.TrainingAnswers(), Hrot.Editor.Director.TrainingPath.Parse(path));
+            Assert.Equal(1, ((JsonNode)Read("trainee(dev-trainee-1).level(navigation)")!).GetValue<int>());
+            // ⭐ weakest-skill (nav-basic): the levelSet holds level 1 ⇒ part 2 opens; N-3 (CE-4763's scenario, in the catalogue since then) trains a skill he
+            //   never practised (need 1.0) and outranks N-1 (its skills at ~0.78, need ~0.22). Before CE-4763 N-3 had no header, so N-1 was the answer.
+            Assert.Equal("N-3", ((JsonNode)Read("trainee(dev-trainee-1).recommended")!).GetValue<string>());
+            double prof = ((JsonNode)Read("trainee(dev-trainee-1).step(N-1).proficiency")!).GetValue<double>();
+            Assert.InRange(prof, 0.77, 0.79);                                                           // the MIN of its skills: pace 1.0 → 0.3 (the N-2 no-go's default score) by α 0.3, faded 25 h
+            Assert.Equal(0.6, ((JsonNode)Read("trainee(dev-trainee-1).lastAttempt.indicator(cp-reached).score")!).GetValue<double>());
+            Assert.NotNull(Read("trainee(dev-trainee-1).lastAttempt.indicator(cp-reached).value"));   // ⭐ CH-1 CH1-7 — the record's Value (a seeded history attempt carries 0)
+            Assert.Null(Read("trainee(dev-trainee-1).lastAttempt.indicator(nope).value"));            // an indicator the attempt does not have reads null, never a throw
+
+            // a bad row is a named problem, never a throw
+            Assert.Contains(Hrot.Editor.Director.TrainingHistory.Apply(host, h with { Trainee = "nobody", Plan = null }), p => p.Contains("no trainee 'nobody'", StringComparison.Ordinal));
+            Assert.Contains(Hrot.Editor.Director.TrainingHistory.Apply(host, new HistoryAction("dev-trainee-1", null, new[] { new HistoryAttempt("N-9", null, Hrot.Training.Contracts.Outcome.Go, TimeSpan.Zero, new Dictionary<string, double>()) }, Array.Empty<HistoryEvent>())),
+                p => p.Contains("N-9", StringComparison.Ordinal));
+        }
+        finally { try { System.IO.Directory.Delete(nas, true); } catch (System.IO.IOException) { } }
+    }
+
+    /// <summary>⭐ CE-4759 LV-1 — <c>"live": true</c> parses into <see cref="ScenarioChecks.Live"/> (default false); a non-boolean is named.</summary>
+    [Fact]
+    public void Checks_Live_Parses()
+    {
+        Assert.True(Parse("""{ "runFor": 3, "live": true, "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1}] }""", out var ok).Live);
+        Assert.Empty(ok);
+        Assert.False(Parse("""{ "runFor": 3, "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1}] }""", out var ok2).Live);
+        Assert.Empty(ok2);
+        Assert.False(Parse("""{ "runFor": 3, "live": false, "golden": {"every": 1}, "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1}] }""", out var ok3).Live);   // not live: a golden is fine
+        Assert.Empty(ok3);
+        Parse("""{ "runFor": 3, "live": "yes", "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1}] }""", out var bad);
+        Assert.Contains(bad, p => p.Contains("live is true or false", StringComparison.Ordinal));
+    }
+
+    /// <summary>⭐ CE-4746 B-6 (§46) — <c>"review": {"at": s}</c> parses into <see cref="ScenarioChecks.Review"/> (default null) beside <c>"live": true</c>; a malformed one is named.</summary>
+    [Fact]
+    public void Checks_Review_Parses()
+    {
+        Assert.Equal(20d, Parse("""{ "runFor": 34, "live": true, "review": {"at": 20}, "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1}] }""", out var ok).Review);
+        Assert.Empty(ok);
+        Assert.Null(Parse("""{ "runFor": 3, "live": true, "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1}] }""", out var ok2).Review);
+        Assert.Empty(ok2);
+        Parse("""{ "runFor": 3, "live": true, "review": 20, "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1}] }""", out var bad);
+        Assert.Contains(bad, p => p.Contains("review is {\"at\": seconds}", StringComparison.Ordinal));
+        Parse("""{ "runFor": 3, "live": true, "review": {"at": 5, "to": 1}, "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1}] }""", out var bad2);
+        Assert.Contains(bad2, p => p.Contains("review: unknown key 'to'", StringComparison.Ordinal));
+    }
+
+    /// <summary>⭐ CE-4746 B-6 — a review is of a LIVE run: <c>review</c> without <c>live</c> is refused. 🔴 Red-proof (compiles): dropping the refusal ⇒ red.</summary>
+    [Fact]
+    public void Checks_ReviewWithoutLive_IsRefused()
+    {
+        Parse("""{ "runFor": 3, "review": {"at": 2}, "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1}] }""", out var bad);
+        Assert.Contains(bad, p => p.Contains("a review is of a LIVE run", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// ⭐ CE-4746 B-4 (§46, L-6) — the verify result carries the world hash at <c>runFor</c>: the SAME report <c>GET /world/hash?byType=1</c> answers (<see cref="Hrot.Editor.DebugApi.WorldHashReport"/>, one function), with its per-type folds.
+    /// 🔴 Red-proof (compiles): the line in <c>ScenarioVerification.Finish</c> removed ⇒ null ⇒ red.
+    /// </summary>
+    [Fact]
+    public void Verify_RecordsTheWorldHash_AtRunFor()
+    {
+        using var repo = new EntityRepository();
+        repo.RegisterComponent<Hrot.Common.TraineeOf>();
+        var e = repo.CreateEntity();
+        repo.AddComponent(e, new Hrot.Common.TraineeOf { TraineeKey = new Fdp.Core.FixedString64("k"), CheckIn = new Fdp.Core.FixedString32("ci") });
+        var c = Parse("""{ "runFor": 2, "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1, "atEnd": true}] }""", out var problems);
+        Assert.Empty(problems);
+        var v = new ScenarioVerification(c, null, false, new FakeWorld { World = repo }, 0);
+        var result = v.Finish(2, 4);
+        var expected = Hrot.Editor.DebugApi.WorldHashReport.Of(repo, byType: true);
+        Assert.NotNull(result.WorldHash);
+        Assert.Equal((string?)expected["hash"], (string?)result.WorldHash!["hash"]);
+        Assert.Equal(expected["types"]!.ToJsonString(), result.WorldHash["types"]!.ToJsonString());
+        Assert.Contains("TraineeOf", result.WorldHash["types"]!.AsObject().Select(kv => kv.Key));
+        Assert.Equal((string?)expected["hash"], (string?)result.ToJson()["worldHash"]?["hash"]);
+        Assert.Null(new ScenarioVerification(c, null, false, new FakeWorld(), 0).Finish(2, 4).WorldHash);   // a host with no world of its own records none
+    }
+
+    /// <summary>⭐ CE-4759 LV-2 — <c>live</c> with <c>golden</c> is refused when the checks load, with the §15 sentence. 🔴 Red-proof (compiles): dropping the refusal ⇒ red.</summary>
+    [Fact]
+    public void Checks_LiveWithGolden_IsRefused()
+    {
+        Parse("""{ "runFor": 3, "live": true, "golden": {"every": 1}, "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1}] }""", out var bad);
+        Assert.Contains(bad, p => p.Contains("a live run records no golden (§15 LV-2)", StringComparison.Ordinal));
+        Parse("""{ "runFor": 3, "live": true, "golden": true, "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1}] }""", out var bad2);
+        Assert.Contains(bad2, p => p.Contains("a live run records no golden (§15 LV-2)", StringComparison.Ordinal));
+        Parse("""{ "runFor": 3, "live": true, "golden": false, "expect": [{"name": "e", "on": "field", "who": "R", "path": "Health.Current", "value": 1}] }""", out var ok);   // golden: false is no golden
+        Assert.Empty(ok);
+    }
+
+    /// <summary>⭐ FS-G6 FR-1 / FR-4 — the <c>replica</c> do-row (press · axis + for · drop), the <c>reportReplica</c> training row and the <c>replica(id).lost</c> cue parse; a malformed row is named.</summary>
+    [Fact]
+    public void ReplicaRow_Parses()
+    {
+        var c = Parse("""
+            { "runFor": 10,
+              "do": [{"at": 1, "replica": {"id": "R-0417", "press": "Trigger"}},
+                     {"at": 2, "replica": {"id": "R-0417", "axis": {"Throttle": 0.6}, "for": 3}},
+                     {"at": 3, "replica": {"id": "R-0417", "drop": true}},
+                     {"at": 4, "replica": {"id": "R-0417", "drop": false, "press": ["Trigger", "Mode"]}},
+                     {"name": "ci", "at": 0, "training": {"checkIn": {"station": "s", "trainee": {"militaryId": "D"}, "replicas": ["R-1"]}}},
+                     {"at": 5, "training": {"reportReplica": {"checkIn": "ci", "replica": "R-1", "lost": true}}}],
+              "expect": [{"name": "l", "on": "training", "path": "replica(R-1).lost", "value": true}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        Assert.Equal(new[] { "Trigger" }, c.Do[0].Replica!.Press); Assert.Null(c.Do[0].Replica!.Drop);
+        Assert.Equal(("Throttle", 0.6f), c.Do[1].Replica!.Axes[0]); Assert.Equal(3d, c.Do[1].Replica!.For);
+        Assert.True(c.Do[2].Replica!.Drop); Assert.False(c.Do[3].Replica!.Drop); Assert.Equal(2, c.Do[3].Replica!.Press.Count);
+        Assert.Equal(("reportReplica", "ci", "R-1", true), (c.Do[5].Training!.Kind, c.Do[5].Training!.ReportOf, c.Do[5].Training!.ReplicaId, c.Do[5].Training!.Lost));
+        Assert.True(Hrot.Editor.Director.TrainingPath.Parse("replica(R-1).lost").Ok);
+        Assert.Empty(c.Names());   // ⭐ backend — a replica row names no unit (⛔ before, each gave '' ⇒ "no unit named ''" at load, tr-device-replica-drop)
+
+        Parse("""
+            { "runFor": 3,
+              "do": [{"at": 1, "replica": {}},
+                     {"at": 1, "replica": {"id": "R"}},
+                     {"at": 1, "replica": {"id": "R", "axis": {"Throttle": 3}}},
+                     {"at": 1, "replica": {"id": "R", "for": 2, "press": "T"}},
+                     {"at": 1, "replica": {"id": "R", "drop": "yes"}},
+                     {"at": 1, "replica": {"id": "R", "oops": 1, "drop": true}},
+                     {"at": 1, "replica": {"id": "R", "drop": true}, "control": {"press": "T"}},
+                     {"at": 1, "training": {"reportReplica": {"checkIn": "ci"}}}] }
+            """, out var bad);
+        Assert.Contains(bad, p => p.Contains("replica.id is the replica's id", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("replica needs press, axis, drop or heartbeat", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("replica.axis 'Throttle': the value is -1…1", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("replica.for is seconds (> 0) and goes with axis", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("replica.drop is true or false", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("replica: unknown key 'oops'", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("exactly one of", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("reportReplica.replica is a replica id", StringComparison.Ordinal));
+    }
+
+    /// <summary>⭐ CE-4751 (devices §3v-C SV-6) — the <c>view</c> cue: station, display (shared | own), source label, yawOf + tol (+ op) parse; a malformed row is named.</summary>
+    [Fact]
+    public void ViewCue_Parses()
+    {
+        var c = Parse("""
+            { "runFor": 10,
+              "expect": [{"name": "a", "on": "view", "station": 3, "display": "shared", "source": "vehicleSeat:Commander/hatch", "yawOf": "cabin:cabin-1", "tol": 2.5},
+                         {"name": "b", "never": {"on": "view", "display": "own", "source": "LASER DESIGNATOR", "yawOf": "cabin:cabin-1", "op": ">", "tol": 1}},
+                         {"name": "c", "on": "view", "display": "own", "source": "LASER DESIGNATOR"}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        var a = c.Expect[0].Cue;
+        Assert.Equal((3, "shared", "vehicleSeat:Commander/hatch", "cabin:cabin-1", 2.5, "<="), (a.ViewStation, a.Display, a.Source, a.YawOf, a.Tol, a.Op));   // within by default
+        Assert.Equal(">", c.Expect[1].Cue.Op); Assert.Equal(1, c.Expect[2].Cue.ViewStation); Assert.Null(c.Expect[2].Cue.YawOf);
+
+        Parse("""
+            { "runFor": 3,
+              "expect": [{"name": "a", "on": "view", "display": "both", "source": "x"},
+                         {"name": "b", "on": "view", "display": "own"},
+                         {"name": "c", "on": "view", "display": "own", "source": "x", "station": 9},
+                         {"name": "d", "on": "view", "display": "own", "source": "x", "tol": 400},
+                         {"name": "e", "on": "view", "display": "own", "source": "x", "text": ["==", "x"]},
+                         {"name": "f", "on": "near", "who": "A", "point": [0, 0], "within": 1, "display": "own"}] }
+            """, out var bad);
+        Assert.Contains(bad, p => p.Contains("a view cue's display is shared or own", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("a view cue needs source", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("station is 1", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("tol is degrees", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("text and count belong to a hud cue", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("belong to a view cue", StringComparison.Ordinal));
+    }
+
+    /// <summary>⭐ backend (CE-4728 / 4729 / 4732 / 4733 scenarios) — the <c>deploy</c> and <c>stationLost</c> training rows and the <c>deploy(n).state</c> / <c>.refusal</c> cue parse; a malformed row is named.</summary>
+    [Fact]
+    public void DeployRows_Parse()
+    {
+        var c = Parse("""
+            { "runFor": 10,
+              "do": [{"name": "ci", "at": 0, "training": {"checkIn": {"station": "s", "trainee": {"militaryId": "D"}}}},
+                     {"name": "g", "at": 1, "training": {"deploy": {"station": 2, "role": "Trainee", "point": "@Start"}}},
+                     {"name": "t", "at": 2, "training": {"deploy": {"station": 1, "stationId": "desk-01", "role": "Trainee", "kit": 1, "side": "Foe", "trainee": "dev-trainee-1", "checkIn": "ci", "twice": true}}},
+                     {"name": "u", "at": 3, "training": {"deploy": {"implicit": 2002, "trainee": "k", "checkInId": "no-such"}}},
+                     {"name": "l", "at": 4, "training": {"deploy": {"station": 2, "leave": true}}},
+                     {"name": "lost", "at": 5, "training": {"stationLost": 3}},
+                     {"name": "open", "at": 0, "training": {"deploy": {"station": 2, "stationId": "desk-02"}}}],
+              "expect": [{"name": "s", "on": "training", "path": "deploy(1).state", "value": "playing"},
+                         {"name": "r", "on": "training", "path": "deploy(2).refusal", "op": "contains", "value": "NoCheckIn"}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        var g = c.Do[1].Training!.Deploy!;
+        Assert.Equal(("deploy", 2, "Trainee", "@Start", null, false), (c.Do[1].Training!.Kind, g.Station, g.Role, g.Point, g.Trainee, g.Leave));
+        var t = c.Do[2].Training!.Deploy!;
+        Assert.Equal((1, "desk-01", (byte)1, "Foe", "dev-trainee-1", "ci", true), (t.Station, t.StationId, t.Kit, t.Side, t.Trainee, t.CheckInRow, t.Twice));
+        var u = c.Do[3].Training!.Deploy!;
+        Assert.Equal((1, 2002L, "no-such", (string?)null), (u.Station, u.Implicit, u.CheckInId, u.CheckInRow));
+        Assert.True(c.Do[4].Training!.Deploy!.Leave);
+        Assert.Equal(("desk-02", null, 0L), (c.Do[6].Training!.Deploy!.StationId, c.Do[6].Training!.Deploy!.Role, c.Do[6].Training!.Deploy!.Implicit));   // OPEN: the seat only
+        Assert.Equal(("stationLost", 3), (c.Do[5].Training!.Kind, c.Do[5].Training!.FlowStation));
+        Assert.All(new[] { "deploy(1).state", "deploy(2).refusal" }, path => Assert.True(Hrot.Editor.Director.TrainingPath.Parse(path).Ok, path));
+        Assert.False(Hrot.Editor.Director.TrainingPath.Parse("deploy(x).state").Ok);
+
+        Parse("""
+            { "runFor": 3,
+              "do": [{"at": 1, "training": {"deploy": {"station": 1}}},
+                     {"at": 1, "training": {"deploy": {"station": 9, "role": "R"}}},
+                     {"at": 1, "training": {"deploy": {"role": "R", "implicit": 2002}}},
+                     {"at": 1, "training": {"deploy": {"role": "R", "trainee": "k"}}},
+                     {"at": 1, "training": {"deploy": {"role": "R", "checkIn": "ci"}}},
+                     {"at": 1, "training": {"deploy": {"role": "R", "trainee": "k", "checkIn": "ci", "checkInId": "x"}}},
+                     {"at": 1, "training": {"deploy": {"role": "R", "kit": 300}}},
+                     {"at": 1, "training": {"deploy": {"role": "R", "oops": 1}}},
+                     {"at": 1, "training": {"deploy": {"leave": true, "role": "R"}}},
+                     {"at": 1, "training": {"stationLost": 0}},
+                     {"at": 1, "training": {"stationLost": 1, "oops": 1}}] }
+            """, out var bad);
+        Assert.Contains(bad, p => p.Contains("deploy needs exactly one of role", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("deploy.station is 1", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("a trainee request carries a check-in", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("a check-in goes with a trainee", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("deploy.checkIn and deploy.checkInId together", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("deploy.kit is 0", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("deploy: unknown key 'oops'", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("deploy.leave stands with station only", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("stationLost is the station number", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("unknown key 'oops' beside stationLost", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// ⭐ CE-4730 (stations §23 RS-2, grammar §14 FR-5) — <c>replica: {id, heartbeat: true}</c> parses (a feed with no device yet: the station hears the replica at check-in);
+    /// <c>heartbeat</c> goes alone (a press or an axis needs a device) and is only <c>true</c>. 🔴 Red-proof: <c>heartbeat</c> dropped from the key list ⇒ "unknown key" ⇒ red.
+    /// </summary>
+    [Fact]
+    public void ReplicaRow_Heartbeat_Parses()
+    {
+        var c = Parse("""{ "runFor": 5, "do": [{"at": 1, "replica": {"id": "RF-H01", "heartbeat": true}}], "expect": [{"name": "l", "on": "training", "path": "replica(R-1).lost", "value": true}] }""", out var ok);
+        Assert.Empty(ok);
+        Assert.True(c.Do[0].Replica!.Heartbeat); Assert.Equal("RF-H01", c.Do[0].Replica!.Id);
+        Assert.Empty(c.Names());
+        Parse("""
+            { "runFor": 3,
+              "do": [{"at": 1, "replica": {"id": "R", "heartbeat": false}},
+                     {"at": 1, "replica": {"id": "R", "heartbeat": true, "press": "T"}}] }
+            """, out var bad);
+        Assert.Contains(bad, p => p.Contains("replica.heartbeat is true", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("replica.heartbeat goes alone", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// ⭐ CE-4737 (stations §23 LK-1, grammar §13 TG-1) — <c>checkIn.links: [[a, b], …]</c> parses into <c>TrainingAction.Links</c> (pairs of replica ids); anything that is not a list
+    /// of pairs of strings is named. (The service checks the pairs against the request's replicas.) 🔴 Red-proof: <c>links</c> dropped from the key list ⇒ "unknown key" ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CheckInLinks_Parse()
+    {
+        var c = Parse("""
+            { "runFor": 5,
+              "do": [{"name": "ci", "at": 1, "training": {"checkIn": {"station": "lane-3", "trainee": {"militaryId": "DEV-001"}, "replicas": ["RF-V01", "B-V01"], "links": [["RF-V01", "B-V01"]]}}},
+                     {"name": "plain", "at": 2, "training": {"checkIn": {"station": "lane-3", "trainee": {"militaryId": "DEV-001"}, "replicas": ["B-V01"]}}}], "expect": [{"name": "l", "on": "training", "path": "replica(R-1).lost", "value": true}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        Assert.Equal(new[] { "RF-V01", "B-V01" }, Assert.Single(c.Do[0].Training!.Links));
+        Assert.Empty(c.Do[1].Training!.Links);
+        Parse("""
+            { "runFor": 3,
+              "do": [{"name": "a", "at": 1, "training": {"checkIn": {"station": "s", "trainee": {"militaryId": "D"}, "replicas": ["A", "B"], "links": [["A"]]}}},
+                     {"name": "b", "at": 1, "training": {"checkIn": {"station": "s", "trainee": {"militaryId": "D"}, "replicas": ["A", "B"], "links": "A-B"}}},
+                     {"name": "c", "at": 1, "training": {"checkIn": {"station": "s", "trainee": {"militaryId": "D"}, "replicas": ["A", "B"], "links": [["A", 2]]}}}] }
+            """, out var bad);
+        Assert.Equal(3, bad.Count(p => p.Contains("checkIn.links is a list of PAIRS of replica ids", StringComparison.Ordinal)));
+    }
+
+    /// <summary>
+    /// ⭐ CE-2522 (stations §24 PK-1a, grammar §13 TG-1) — <c>checkIn.controls: {"&lt;replica&gt;": "&lt;drone name&gt;"}</c> parses into <c>TrainingAction.Controls</c> (the verifier resolves the name to the LIVE
+    /// network id, never an authored one — S8); anything that is not an object of strings is named. 🔴 Red-proof: <c>controls</c> dropped from the key list ⇒ "unknown key" ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CheckInControls_Parse()
+    {
+        var c = Parse("""
+            { "runFor": 5,
+              "do": [{"name": "ci", "at": 1, "training": {"checkIn": {"station": "desk-01", "trainee": {"militaryId": "DEV-001"}, "replicas": ["DS-V01"], "controls": {"DS-V01": "Drone 2"}}}},
+                     {"name": "plain", "at": 2, "training": {"checkIn": {"station": "desk-01", "trainee": {"militaryId": "DEV-001"}, "replicas": ["DS-V01"]}}}], "expect": [{"name": "l", "on": "training", "path": "replica(R-1).lost", "value": true}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        Assert.Equal(("DS-V01", "Drone 2"), Assert.Single(c.Do[0].Training!.Controls));
+        Assert.Empty(c.Do[1].Training!.Controls);
+        Parse("""
+            { "runFor": 3,
+              "do": [{"name": "a", "at": 1, "training": {"checkIn": {"station": "s", "trainee": {"militaryId": "D"}, "replicas": ["A"], "controls": {"A": 7}}}},
+                     {"name": "b", "at": 1, "training": {"checkIn": {"station": "s", "trainee": {"militaryId": "D"}, "replicas": ["A"], "controls": ["A"]}}}] }
+            """, out var bad);
+        Assert.Equal(2, bad.Count(p => p.Contains("checkIn.controls maps a replica id to the NAME of a scenario drone", StringComparison.Ordinal)));
+    }
+
+    /// <summary>
+    /// ⭐⭐ CE-4730 (stations §23 RS-3 — the silent-default rule: the host that HAS the sightings must PASS them) — asserted on the CONSTRUCTED object: the slot built over the device clock
+    /// hands every run's FRESH host its own <c>ReplicaSightings</c> (a run starts having heard nothing), and the service that host built asks THEM: a hardware replica is refused
+    /// <c>ReplicaNotSeen</c> until the run's sightings hear it, then accepted; the editor's own host carries sightings too. 🔴 Red-proof: <c>BeginRun</c> not passing <c>sightings:</c> ⇒
+    /// the second check-in is still refused ("no replica sighting source") ⇒ red.
+    /// </summary>
+    [Fact]
+    public void TrainingHostSlot_PassesItsSightings_ToTheRunsService()
+    {
+        string nas = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hrot-sight-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            double now = 50;
+            var own = Hrot.Training.Hosting.TrainingHost.ForNas(nas, sightings: Hrot.Training.Station.TrainingHostSlot.SightingsOver(() => now));
+            Assert.NotNull(own.Sightings);
+            Assert.True(own.Store.PutAreas(new Hrot.Training.Contracts.AreasRecord { Areas = new[] { new Hrot.Training.Contracts.AreaRecord { Id = "navigation", Name = "Nav" } } }).Ok);
+            Assert.True(own.Store.PutTrainee(new Hrot.Training.Contracts.TraineeRecord { Key = "dev-trainee-1", MilitaryId = "DEV-001", Dev = true, Unit = "dev" }, 0).Ok);
+            var slot = new Hrot.Training.Station.TrainingHostSlot(own, () => now);
+            var run = slot.BeginRun();
+            Assert.NotNull(run.Sightings); Assert.NotSame(own.Sightings, run.Sightings);   // fresh per run
+            run.Stations.Add(new Hrot.Training.Contracts.StationDef("lane-3", true, "lane", Array.Empty<Hrot.Training.Contracts.PositionDef>()));
+            run.Stations.Add(new Hrot.Training.Contracts.ReplicaDef("RF-H01", "rangefinder", 640, true, Driver: System.Text.Json.JsonDocument.Parse("""{"type":"replica-usb-hid"}""").RootElement.Clone()));
+            Hrot.Training.Contracts.CheckInRequest Req(string id) => new(id, "lane-3", "DEV-001", null, new[] { "RF-H01" }, null, Hrot.Training.Contracts.CheckInMode.SelfTraining);
+            var refused = run.Service.CheckInAsync(Req("a")).Result;
+            Assert.Equal(Hrot.Training.Contracts.RefusalCode.ReplicaNotSeen, refused.Refusal!.Code);
+            Assert.Contains("nothing has been heard", refused.Refusal.Message);        // a sighting source exists; it just heard nothing
+            run.Sightings!.Heard("RF-H01", now);
+            var ok = run.Service.CheckInAsync(Req("b")).Result;
+            Assert.True(ok.Ok, ok.Refusal?.Message);
+            slot.EndRun();
+
+            var bareOwn = Hrot.Training.Hosting.TrainingHost.ForNas(nas + "-bare");
+            Assert.True(bareOwn.Store.PutAreas(new Hrot.Training.Contracts.AreasRecord { Areas = new[] { new Hrot.Training.Contracts.AreaRecord { Id = "navigation", Name = "Nav" } } }).Ok);
+            var bare = new Hrot.Training.Station.TrainingHostSlot(bareOwn);   // a slot with no device clock: no sighting source (rails)
+            Assert.Null(bare.BeginRun().Sightings);
+        }
+        finally { foreach (var d in new[] { nas, nas + "-bare" }) { try { System.IO.Directory.Delete(d, true); } catch (System.IO.IOException) { } } }
+    }
+
+    [Fact]
+    public void TrainingGrammar_Parses()
+    {
+        var c = Parse("""
+            { "runFor": 10,
+              "do": [{"name": "ci-a", "at": 1, "training": {"checkIn": {"station": "lane-3", "trainee": {"militaryId": "DEV-001"}, "position": "Driver", "replicas": ["R-1"], "params": {"R-1": {"k": 1}}, "mode": "instructorLed"}}},
+                     {"name": "out", "at": 5, "training": {"checkOut": "ci-a", "reason": "returned"}},
+                     {"name": "day", "at": 6, "clock": {"advance": "P1D"}},
+                     {"name": "set", "at": 7, "clock": {"set": "2026-03-01T00:00:00Z"}},
+                     {"at": 8, "clock": {"advance": "PT36H"}},
+                     {"at": 2, "possess": {"who": "trainee:ci-a", "station": 1}}],
+              "expect": [{"name": "c1", "on": "training", "path": "clock.utc", "op": "==", "value": "2026-01-02T00:00:00Z"},
+                         {"name": "c2", "on": "training", "path": "checkIn(ci-a).state", "value": "ready"},
+                         {"name": "c3", "on": "training", "path": "refusal(ci-x).code", "value": "unknownStation"},
+                         {"name": "c4", "on": "training", "path": "replica(R-1).heldBy", "value": null},
+                         {"name": "c5", "on": "training", "path": "trainee(dev-trainee-1).attempts", "value": 0},
+                         {"name": "c6", "on": "training", "path": "trainee(dev-trainee-1).lastAttempt.outcome", "value": "go"},
+                         {"name": "c7", "on": "training", "path": "trainee(dev-trainee-1).step(N-1).state", "value": "open"},
+                         {"name": "c8", "on": "field", "who": "trainee:ci-a", "path": "Health.Current", "op": ">", "value": 0}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        Assert.Equal("checkIn", c.Do[0].Training!.Kind);
+        Assert.Equal("lane-3", c.Do[0].Training!.Station);
+        Assert.Equal("DEV-001", c.Do[0].Training!.MilitaryId);
+        Assert.Equal("Driver", c.Do[0].Training!.Position);
+        Assert.Equal(new[] { "R-1" }, c.Do[0].Training!.Replicas);
+        Assert.Equal(Hrot.Training.Contracts.CheckInMode.InstructorLed, c.Do[0].Training!.Mode);
+        Assert.Equal("ci-a", c.Do[1].Training!.CheckOutOf); Assert.Equal("returned", c.Do[1].Training!.Reason);
+        Assert.Equal(TimeSpan.FromDays(1), c.Do[2].Clock!.Advance);
+        Assert.Equal(new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc), c.Do[3].Clock!.SetUtc);
+        Assert.Equal(TimeSpan.FromHours(36), c.Do[4].Clock!.Advance);
+        Assert.DoesNotContain("trainee:ci-a", c.Names());   // a man resolved at run time, not a unit of the scenario
+        Assert.DoesNotContain("", c.Names());
+        Assert.All(new[] { "clock.utc", "checkIn(ci-a).state", "refusal(x).code", "replica(R-1).heldBy", "trainee(k).attempts", "trainee(k).lastAttempt.outcome", "trainee(k).step(N-1).state", "trainee(k).attempt(1).joinedAt", "trainee(k).attempt(1).indicator(Step1).state" },
+            path => Assert.True(Hrot.Editor.Director.TrainingPath.Parse(path).Ok, path));
+
+        Parse("""
+            { "runFor": 3,
+              "do": [{"at": 1, "training": {"checkIn": {"station": "s", "trainee": {"militaryId": "D"}}}},
+                     {"name": "x", "at": 1, "training": {"checkIn": {"station": "s"}}},
+                     {"name": "y", "at": 1, "training": {"checkIn": {"station": "s", "trainee": {"militaryId": "D"}, "mode": "nope"}}},
+                     {"at": 1, "clock": {"advance": "tomorrow"}},
+                     {"at": 1, "clock": {"set": "soon"}},
+                     {"at": 1, "clock": {"advance": "P1D", "set": "2026-01-01T00:00:00Z"}},
+                     {"at": 1, "clock": {}},
+                     {"at": 1, "training": {"checkOut": ""}},
+                     {"at": 1, "clock": {"advance": "P1D"}, "training": {"checkOut": "x"}}],
+              "expect": [{"name": "a", "on": "training", "path": "clock.now", "value": "x"},
+                         {"name": "b", "on": "training", "value": "x"},
+                         {"name": "c", "on": "training", "path": "trainee(k).step().state", "value": "x"}] }
+            """, out var bad);
+        Assert.Contains(bad, p => p.Contains("a checkIn row needs a name", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("checkIn.trainee is", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("checkIn.mode is selfTraining or instructorLed", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("'tomorrow' is not an ISO-8601 duration", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("'soon' is not an ISO-8601 UTC time", StringComparison.Ordinal));
+        Assert.Equal(2, bad.Count(p => p.Contains("clock takes exactly one of advance and set", StringComparison.Ordinal)));
+        Assert.Contains(bad, p => p.Contains("checkOut is the name of the checkIn row", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("exactly one of set, order", StringComparison.Ordinal));
+        Assert.Equal(3, bad.Count(p => p.Contains("a training cue's path is one of", StringComparison.Ordinal)));
+    }
+
+    /// <summary>
+    /// ⭐ TG-1 / TG-3 — the executor against a host whose station catalogue holds a station: the check-in is accepted (kept under its row name), the cue reads
+    /// <c>checkIn(n).state == ready</c> and <c>replica(id).heldBy</c> = its check-in id THROUGH THE SERVICE, the check-out frees the replica; an unknown station is
+    /// a refusal the cue names (<c>unknownStation</c>), never a row problem; a host with no training service says so.
+    /// </summary>
+    [Fact]
+    public void TrainingDo_CheckIn_AgainstASeededCatalog()
+    {
+        string nas = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hrot-tgrail-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var host = Hrot.Training.Hosting.TrainingHost.ForNas(nas);
+            host.Clock.Freeze(Hrot.Training.Station.TrainingHostSlot.RunStartUtc);
+            host.Stations.Add(new Hrot.Training.Contracts.StationDef("lane-3", true, "lane", Array.Empty<Hrot.Training.Contracts.PositionDef>()))
+                         .Add(new Hrot.Training.Contracts.ReplicaDef("R-1", "rifle", 650, true));
+            Assert.True(host.Store.PutTrainee(new Hrot.Training.Contracts.TraineeRecord { Key = "dev-trainee-1", MilitaryId = "DEV-001", FirstName = "Dev", LastName = "One", Unit = "dev" }, 0).Ok);
+
+            var c = Parse("""
+                { "runFor": 10,
+                  "do": [{"name": "ci-a", "at": 1, "training": {"checkIn": {"station": "lane-3", "trainee": {"militaryId": "DEV-001"}, "replicas": ["R-1"]}}},
+                         {"name": "ci-x", "at": 1.5, "training": {"checkIn": {"station": "no-such-station", "trainee": {"militaryId": "DEV-001"}}}},
+                         {"name": "out", "at": 4, "training": {"checkOut": "ci-a", "reason": "done"}}],
+                  "expect": [{"name": "ready", "on": "training", "path": "checkIn(ci-a).state", "value": "ready", "after": "ci-a", "before": "out"},
+                             {"name": "held", "on": "training", "path": "replica(R-1).heldBy", "op": "!=", "value": null, "after": "ci-a", "before": "out"},
+                             {"name": "refused", "on": "training", "path": "refusal(ci-x).code", "value": "unknownStation", "after": "ci-x"},
+                             {"name": "no refusal for the accepted one", "never": {"on": "training", "path": "refusal(ci-a).code", "op": "!=", "value": null}},
+                             {"name": "freed", "on": "training", "path": "replica(R-1).heldBy", "value": null, "after": "out"},
+                             {"name": "checked out", "on": "training", "path": "checkIn(ci-a).state", "value": "checkedOut", "after": "out", "atEnd": true},
+                             {"name": "the clock stands still", "on": "training", "path": "clock.utc", "value": "2026-01-01T00:00:00Z", "atEnd": true}] }
+                """, out var problems);
+            Assert.Empty(problems);
+            var w = new FakeWorld { TrainingHost = host };
+            var v = new ScenarioVerification(c, null, false, w, 0);
+            for (double t = 0; t <= 10; t += 0.5) { v.ApplyDue(t); v.Observe(t); }
+            var result = v.Finish(10, 20);
+
+            Assert.Empty(result.Problems);
+            foreach (var verdict in result.Verdicts) Assert.True(verdict.Ok, verdict.Name);
+            Assert.Equal(7, result.Verdicts.Count);
+
+            // a host with no training service says so, once per row, and does not pretend
+            var none = new ScenarioVerification(c, null, false, new FakeWorld(), 0);
+            none.ApplyDue(1);
+            Assert.Contains(none.ActionProblems, p => p.Contains("this host has no training service", StringComparison.Ordinal));
+        }
+        finally { try { System.IO.Directory.Delete(nas, true); } catch (System.IO.IOException) { } }
+    }
+
+    /// <summary>
+    /// ⭐ CE-4732 (TG-4) — <c>who: "trainee:&lt;row&gt;"</c> resolves to the man the deploy server STAMPED with that row's check-in: the editor world finds the man whose
+    /// <c>TraineeOf.CheckIn</c> is the service's check-in id, and the verifier maps the row name to that id. 🔴 Red-proof: <c>TraineeManById</c> → null ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE4732_ATraineeRow_ResolvesToTheManStampedWithItsCheckIn()
+    {
+        using var repo = new EntityRepository();
+        repo.RegisterComponent<Hrot.Common.TraineeOf>();
+        repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+        foreach (var (net, ci) in new[] { (501, "ci-other"), (502, "ci-mine") })
+        {
+            var e = repo.CreateEntity();
+            repo.AddComponent(e, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = net });
+            repo.AddComponent(e, new Hrot.Common.TraineeOf { TraineeKey = new Fdp.Core.FixedString64("k"), CheckIn = new Fdp.Core.FixedString32(ci) });
+        }
+        var world = new Hrot.Editor.Director.EditorVerifyWorld(() => repo, new Units(), _ => null, () => null);
+        Assert.Equal(502, world.TraineeManById("ci-mine"));
+        Assert.Null(world.TraineeManById("ci-none"));
+    }
+
+    /// <summary>⭐ CE-4735 (E-43; user 2026-11-30 "per concrete device") — a check-in's params are PER REPLICA: an entry <c>{"id", "params"}</c> and the keyed
+    /// <c>params</c> object both land in the request's Params keyed by replica id; a non-object entry params or a non-object keyed value is named.</summary>
+    [Fact]
+    public void CE4735_ACheckInsParams_ArePerReplica()
+    {
+        var c = Parse("""
+            { "runFor": 5,
+              "do": [{"name": "ci", "at": 1, "training": {"checkIn": {"station": "s", "trainee": {"militaryId": "D"},
+                      "replicas": ["B-V01", {"id": "B-V03", "params": {"zoom": 5}}], "params": {"B-V01": {"zoom": 10}}}}}],
+              "expect": [{"name": "ok", "on": "training", "path": "refusal(ci).code", "value": null, "atEnd": true}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        var tr = c.Do[0].Training!;
+        Assert.Equal(new[] { "B-V01", "B-V03" }, tr.Replicas);
+        Assert.Equal("""{"B-V01":{"zoom":10},"B-V03":{"zoom":5}}""", tr.Params!.ToJsonString());
+        Parse("""
+            { "runFor": 5,
+              "do": [{"name": "ci", "at": 1, "training": {"checkIn": {"station": "s", "trainee": {"militaryId": "D"},
+                      "replicas": [{"id": "B-V03", "params": 5}], "params": {"B-V01": 10}}}}] }
+            """, out var bad);
+        Assert.Contains(bad, p => p.Contains("checkIn.replicas 'B-V03': params is an object", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("checkIn.params.B-V01 is an object", StringComparison.Ordinal));
+    }
+
+    /// <summary>⭐ LV-3 (backend) — <c>trainee:&lt;row&gt;/device:&lt;n&gt;</c>: the row is the check-in's, n its 1-based device; the man himself is device 0; a bad
+    /// number is -1 (resolves to nothing). The end-to-end resolution is judged by <c>tr-checkin-spawn</c> ④.</summary>
+    [Fact]
+    public void LV3_ATraineeDeviceRef_SplitsIntoTheRowAndTheDevice()
+    {
+        Assert.Equal("ci", Hrot.Editor.Director.TraineeRef.CheckInOf("trainee:ci/device:2"));
+        Assert.Equal(2, Hrot.Editor.Director.TraineeRef.DeviceOf("trainee:ci/device:2"));
+        Assert.Equal("flow(1)", Hrot.Editor.Director.TraineeRef.CheckInOf("trainee:flow(1)"));
+        Assert.Equal(0, Hrot.Editor.Director.TraineeRef.DeviceOf("trainee:flow(1)"));
+        Assert.Equal(-1, Hrot.Editor.Director.TraineeRef.DeviceOf("trainee:ci/device:0"));
+        Assert.Equal(-1, Hrot.Editor.Director.TraineeRef.DeviceOf("trainee:ci/device:x"));
+    }
+
+    /// <summary>⭐ CE-4805 (the by-grammar gap, backend NOTE H-3) — a shot cue's <c>by</c> takes the trainee forms the field cues take (<c>trainee:&lt;row&gt;</c>, <c>/weapon</c>, <c>trainee:flow(n)</c>): they parse, and name no unit of the scenario's cast.</summary>
+    [Fact]
+    public void ShotCue_By_TakesATraineeRef()
+    {
+        var c = Parse("""
+            { "runFor": 10,
+              "do": [{"name": "ci-a", "at": 1, "training": {"checkIn": {"station": "lane-3", "trainee": {"militaryId": "DEV-001"}}}}],
+              "expect": [{"name": "ten", "on": "shot", "by": "trainee:ci-a/weapon", "n": 10, "where": {"zone": ["!=", null]}},
+                         {"name": "flow", "on": "shot", "by": "trainee:flow(1)/weapon", "n": 3}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        Assert.DoesNotContain("trainee:ci-a/weapon", c.Names());
+        Assert.DoesNotContain("trainee:flow(1)/weapon", c.Names());
+        Assert.Equal("trainee:flow(1)/weapon", c.Expect[1].Cue.Spec.By);
+    }
+
+    /// <summary>
+    /// ⭐ TG-5 — every verify run gets a FRESH training host: a temp copy of the NAS training tree (definitions and the DEV roster — never an attempt, an event or a
+    /// real trainee), a fresh service, the clock FROZEN at 2026-01-01T00:00:00Z; a second run sees no check-in of the first and the clock reads the fixed start; the
+    /// editor's own host is untouched and stands again at the end. 🔴 Red-proof: the run reusing the editor's host ⇒ red.
+    /// </summary>
+    [Fact]
+    public void TrainingRun_StartsFresh()
+    {
+        string nas = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hrot-tgfresh-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var own = Hrot.Training.Hosting.TrainingHost.ForNas(nas);
+            Assert.True(own.Store.PutAreas(new Hrot.Training.Contracts.AreasRecord { Areas = new[] { new Hrot.Training.Contracts.AreaRecord { Id = "navigation", Name = "Nav" } } }).Ok);
+            Assert.True(own.Store.PutTrainee(new Hrot.Training.Contracts.TraineeRecord { Key = "dev-trainee-1", MilitaryId = "DEV-001", Dev = true, Unit = "dev" }, 0).Ok);
+            Assert.True(own.Store.PutTrainee(new Hrot.Training.Contracts.TraineeRecord { Key = "real-1", MilitaryId = "R-1", Dev = false, Unit = "real" }, 0).Ok);
+            Assert.True(own.Store.AppendAttempt(new Hrot.Training.Contracts.AttemptRecord { Id = "a1", Trainee = "dev-trainee-1", StartedUtc = DateTime.UtcNow, EndedUtc = DateTime.UtcNow }).Ok);
+            var slot = new Hrot.Training.Station.TrainingHostSlot(own);
+            Assert.Same(own, slot.Current);
+
+            var run1 = slot.BeginRun();
+            Assert.NotSame(own, run1);
+            Assert.Same(run1, slot.Current);                                                            // the editor's TrainingHost property points at the run's
+            Assert.Equal(Hrot.Training.Station.TrainingHostSlot.RunStartUtc, run1.Clock.UtcNow);
+            Assert.Equal(new[] { "dev-trainee-1" }, run1.Store.Trainees(true).Select(t => t.Key).ToArray());   // the dev roster, not the real trainee
+            Assert.Empty(run1.Store.Attempts("dev-trainee-1").Value!);                                  // never an attempt
+            run1.Stations.Add(new Hrot.Training.Contracts.StationDef("lane-3", true, "lane", Array.Empty<Hrot.Training.Contracts.PositionDef>()));
+            var ci = run1.Service.CheckInAsync(new Hrot.Training.Contracts.CheckInRequest("r1", "lane-3", "DEV-001", null, Array.Empty<string>(), null, Hrot.Training.Contracts.CheckInMode.SelfTraining)).Result;
+            Assert.True(ci.Ok);
+            run1.Clock.Add(TimeSpan.FromDays(3));
+            Assert.Equal(Hrot.Training.CheckInPhase.Open, run1.Core.PhaseOf(ci.Value!.CheckIn));
+            slot.EndRun();
+            Assert.Same(own, slot.Current);                                                             // the editor's own host stands again
+
+            var run2 = slot.BeginRun();                                                                 // a second run
+            Assert.NotSame(run1, run2); Assert.NotSame(own, run2);
+            Assert.Null(run2.Core.PhaseOf(ci.Value!.CheckIn));                                          // sees no check-in of the first
+            Assert.Equal(Hrot.Training.Station.TrainingHostSlot.RunStartUtc, run2.Clock.UtcNow);                    // the clock reads the fixed start, not run 1's moved one
+            Assert.True(run2.Clock.IsFrozen);
+            Assert.Empty(own.Store.Attempts("real-1").Value!);
+            Assert.Equal(new[] { "a1" }, own.Store.Attempts("dev-trainee-1").Value!.Select(a => a.Id).ToArray());   // the editor's own store keeps its attempt
+            slot.EndRun();
+        }
+        finally { try { System.IO.Directory.Delete(nas, true); } catch (System.IO.IOException) { } }
+    }
+
+    /// <summary>
+    /// ⭐ CE-4778 (TI-1, DESIGN_Simulated_User_Input §8.4; DCP-5) — the verify run's process-wide paused step (<c>DeviceClock.RunPausedStep</c>) reaches the device clock of BOTH worlds when the input world is A and the node's is S:
+    /// on a paused frame each clock moves the run's fixed step, whatever the wall does (S's merge times the hold and the signal window). 🔴 Red-proof: the <c>RunPausedStep</c> assignment in <c>Observe</c> removed ⇒ the step stays unset ⇒ red.
+    /// </summary>
+    [Fact]
+    public void TI1_TheRunsPausedStep_ReachesBothWorldsClocks()
+    {
+        var a = new EntityRepository(); var s = new EntityRepository();
+        var w = new FakeWorld { World = a, InputWorld = a };
+        var v = new ScenarioVerification(Parse("""{"runFor":10,"do":[]}""", out _), null, false, w, 0);
+        // ⭐ backend R-3120 DCP-5 (as merged) — ONE process-wide step (DeviceClock.RunPausedStep) replaces the per-world setter: assert the BEHAVIOUR — on a paused
+        //   frame BOTH worlds' clocks (A, the input world; S, the node's) move the run's fixed step, with a wall that never moves
+        try
+        {
+            v.Observe(0);
+            Assert.Equal(ScenarioVerification.VerifyPausedStep, Fdp.Toolkit.Behavior.Devices.DeviceClock.RunPausedStep);
+            foreach (var world in new[] { a, s })
+            {
+                var c = Fdp.Toolkit.Behavior.Devices.DeviceClock.Of(world);
+                c.Wall = () => 0;
+                world.SetSingleton(new Fdp.Core.GlobalTime { TotalTime = 2.0, DeltaTime = 0f });
+                c.Advance(world);                       // on the paused clock (sim time 2.0)
+                double before = c.Now;
+                c.Advance(world); c.Advance(world);     // two paused frames
+                Assert.Equal(2 * ScenarioVerification.VerifyPausedStep, c.Now - before, 9);
+            }
+        }
+        finally { Fdp.Toolkit.Behavior.Devices.DeviceClock.RunPausedStep = null; }
+    }
+
+    /// <summary>A host with no UI — every member but the ones the interface must have, so its DEFAULT <c>Ui</c> answers.</summary>
+    private sealed class NoWindowWorld : IVerifyWorld
+    {
+        public EntityRepository? World => null;
+        public IShotWorld Units => null!;
+        public string? BehaviourName(int hash) => null;
+        public JsonObject? Components(int id) => null;
+        public IReadOnlyList<(int Id, string Name)> Named() => Array.Empty<(int, string)>();
+        public string? NameOfEntityIndex(int index) => null;
+        public JsonArray Shots() => new();
+        public JsonArray Blasts() => new();
+        public string? SetComponent(int networkId, string component, JsonObject patch) => null;
+    }
+
+    /// <summary>
+    /// ⭐⭐ CE-1996 / TI-4 (DESIGN_Simulated_User_Input §8 TI-4, §11) — the <c>ui</c> do-row: every kind parses (hud · hudKey · key · click · menu · imgui); a scenario with
+    /// one must say <c>"windowed": true</c>; a mistake is named; the row lands at its time through the HOST'S <c>Ui</c> (a menu row's unit resolved by name); a host
+    /// with no window REFUSES it — a problem in the verdict, never a silent skip. 🔴 Red-proof (compiles): the ui branch dropped from <c>Apply</c> ⇒ no call ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE1996_AUiRow_ParsesEveryKind_NeedsWindowed_LandsThroughTheHost_AndHeadlessRefusesIt()
+    {
+        var c = Parse("""{"runFor":6,"windowed":true,"do":[{"name":"possessed","at":0.5,"ui":{"menu":{"who":"Observer","item":"Possess (FPS)"}}},{"name":"viewed","at":1.5,"ui":{"key":"B"}},{"name":"powered","at":2.5,"ui":{"hudKey":"POWER"}},{"at":3,"ui":{"hud":"CODE"}},{"at":3,"ui":{"click":{"x":10,"y":20}}},{"at":3,"ui":{"imgui":"Props/Apply"}},{"at":3,"ui":{"button":"left"}}],"expect":[{"name":"alive","on":"health","who":"Observer","atEnd":true}]}""", out var problems);
+        Assert.Empty(problems);
+        Assert.True(c.Windowed);
+        Assert.Equal(new[] { "menu", "key", "hudKey", "hud", "click", "imgui", "button" }, c.Do.Select(a => a.Ui!.Kind).ToArray());
+        Assert.Equal("left", c.Do[6].Ui!.Value);   // ⭐ SD-S7 R-1 — LMB where the pointer is
+        Assert.Equal(("Observer", "Possess (FPS)"), (c.Do[0].Ui!.Who, c.Do[0].Ui!.Value));
+        Assert.Equal((10f, 20f), (c.Do[4].Ui!.X, c.Do[4].Ui!.Y));
+        Assert.Equal(new[] { "Observer" }, c.Names().ToArray());   // ⭐ only a menu row names a unit (found live: a ui row's empty Who was asked of the cast)
+
+        var w = new FakeWorld().Unit("Observer", 1000, 100, 0);
+        w.HasWindow = true;
+        var v = new ScenarioVerification(c, null, false, w, 0);
+        v.ApplyDue(1);
+        Assert.Equal("ui menu Possess (FPS) 1000", Assert.Single(w.Calls));   // ⭐ the unit by name → its network id
+        v.ApplyDue(1.5); v.ApplyDue(2.5); v.ApplyDue(3);
+        Assert.Equal(7, w.Calls.Count);
+        Assert.Empty(v.ActionProblems);
+        Assert.Equal(2.5, v.Book.TimeOf(new AtExpr(0, "powered")));
+
+        var headless = new FakeWorld().Unit("Observer", 1000, 100, 0);
+        var hv = new ScenarioVerification(c, null, false, headless, 0);
+        hv.ApplyDue(3);
+        Assert.Empty(headless.Calls);
+        Assert.All(hv.ActionProblems, p => Assert.Contains("draws no UI (headless)", p));
+        Assert.Equal(7, hv.ActionProblems.Count);                              // ⭐ every row refused, named — never skipped
+
+        Parse("""{"runFor":1,"do":[{"at":1,"ui":{"key":"B"}}]}""", out var noWindow);
+        Assert.Contains(noWindow, p => p.Contains("\"windowed\": true", StringComparison.Ordinal));
+        Parse("""{"runFor":1,"windowed":true,"do":[{"at":1,"ui":{"key":"B","hud":"X"}},{"at":1,"ui":{"tap":"B"}},{"at":1,"ui":{"menu":{"who":"A"}}},{"at":1,"ui":{"click":{"x":1}}},{"at":1,"ui":{"button":"thumb"}}]}""", out var bad);
+        Assert.Contains(bad, p => p.Contains("exactly one of hud, hudKey, key, click, mapClick, mapView, button, menu, imgui", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("button is left, right or middle", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("ui: unknown key 'tap'", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("menu is {who, item}", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("click is {x, y}", StringComparison.Ordinal));
+        Parse("""{"runFor":1,"windowed":"yes"}""", out var badFlag);
+        Assert.Contains(badFlag, p => p.Contains("windowed is true or false", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// ⭐ CE-4814 (task 22) — the <c>ui</c> row <c>{"command": id}</c> parses to Kind <c>command</c> with the id; an empty or non-string id, or a second kind beside it, is a problem. 🔴 Red-proof (compiles): <c>"command"</c> dropped from the
+    /// allowed-keys list ⇒ the parse row reds with "unknown key 'command'".
+    /// </summary>
+    [Fact]
+    public void CE4814_TheCommandUiRow_ParsesWithItsId_AndABadOneIsAProblem()
+    {
+        var c = Parse("""{"runFor":6,"windowed":true,"do":[{"name":"close","at":0.5,"ui":{"command":"scenario.close"}}],"expect":[{"name":"alive","on":"health","op":">","value":0}]}""", out var problems);
+        Assert.Empty(problems);
+        Assert.Equal(("command", "scenario.close"), (c.Do[0].Ui!.Kind, c.Do[0].Ui!.Value));
+        Parse("""{"runFor":6,"windowed":true,"do":[{"at":1,"ui":{"command":""}},{"at":2,"ui":{"command":7}},{"at":3,"ui":{"command":"a","key":"B"}}],"expect":[{"name":"alive","on":"health","op":">","value":0}]}""", out var bad);
+        Assert.Equal(3, bad.Count(p => p.Contains("ui:", StringComparison.Ordinal)));
+    }
+
+    /// <summary>⭐ The ui row TYPES (§20): <c>{"imgui": path, "type": text, "enter": bool}</c> parses with its text and enter; type / enter without imgui, enter without type, or a non-boolean enter are problems.
+    /// 🔴 Red-proof (compiles): the kind check dropped (type allowed beside any kind) ⇒ the "imgui only" row goes red.</summary>
+    [Fact]
+    public void CE1996_AnImguiUiRow_CanType_ButOnlyAnImguiRow()
+    {
+        var c = Parse("""{"runFor":10,"windowed":true,"do":[{"at":1,"ui":{"imgui":"W/##f","type":"DEV-001","enter":true}},{"at":2,"ui":{"imgui":"W/##g","type":"x"}},{"at":3,"ui":{"imgui":"W/b"}}],"expect":[{"name":"alive","on":"health","who":"Observer","atEnd":true}]}""", out var ok);
+        Assert.True(ok.Count == 0, string.Join(" | ", ok));
+        Assert.Equal(("imgui", "W/##f", "DEV-001", true), (c.Do[0].Ui!.Kind, c.Do[0].Ui!.Value, c.Do[0].Ui!.Type, c.Do[0].Ui!.Enter));
+        Assert.Equal(("x", false), (c.Do[1].Ui!.Type, c.Do[1].Ui!.Enter));
+        Assert.Null(c.Do[2].Ui!.Type);                                       // a plain imgui row still ACTIVATES
+        Parse("""{"runFor":1,"windowed":true,"do":[{"at":1,"ui":{"key":"B","type":"x"}}]}""", out var withKey);
+        Assert.Contains(withKey, p => p.Contains("type and enter go with imgui only", StringComparison.Ordinal));
+        Parse("""{"runFor":1,"windowed":true,"do":[{"at":1,"ui":{"imgui":"W/f","enter":true}},{"at":2,"ui":{"imgui":"W/f","type":"x","enter":"yes"}}]}""", out var bad);
+        Assert.Contains(bad, p => p.Contains("imgui type is the text to type", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("enter is true or false", StringComparison.Ordinal));
+    }
+
+    private sealed class SummaryController : Hrot.UI.Common.Panels.IDebriefController
+    {
+        public string Kind => "fake"; public bool ShowsHits => true;
+        public void Begin(Hrot.UI.Common.Panels.DebriefRun run) { }
+        public void Draw(System.Numerics.Vector2 size) { }
+        public double? TakeReplay() => null;
+        public Hrot.UI.Common.Panels.DebriefSummary Summary() => new("targetView",
+            new[] { new Hrot.UI.Common.Panels.DebriefTargetSummary("A", 2023, 3, 2, 18, 42.43f, default, 0f, -1f, -1f, -1f, 0f), new Hrot.UI.Common.Panels.DebriefTargetSummary("B", 2024, 1, 1, 10, 0f, default, 0f, -1f, -1f, -1f, 0f) }, 4, 3, 28);
+    }
+
+    /// <summary>⭐ U-2 (U2-8) — the <c>flow(n).debrief</c> paths of the <c>training</c> cue parse, and read the debrief controller's summary (the station adapter's, the ONE the screen draws from): the state, the targets, the totals, and per target (1-based) its
+    /// points, holes (rounds), hits and group (mm); null with no controller or an index out of range.
+    /// 🔴 Red-proof (compiles): <c>holes</c> read from <c>Hits</c> instead of <c>Rounds</c> ⇒ the holes row goes red.</summary>
+    [Fact]
+    public void U2_TheDebriefCue_ParsesItsPaths_AndReadsTheControllersSummary()
+    {
+        Assert.All(new[] { "flow(1).debrief.state", "flow(1).debrief.targets", "flow(1).debrief.rounds", "flow(2).debrief.hits", "flow(1).debrief.points", "flow(1).debrief.target(1).points", "flow(1).debrief.target(2).holes", "flow(1).debrief.target(1).hits", "flow(1).debrief.target(1).group" },
+            path => Assert.True(Hrot.Editor.Director.TrainingPath.Parse(path).Ok, path));
+        Assert.All(new[] { "flow(x).debrief.state", "flow(1).debrief.target.points", "flow(1).debrief.target(1).state", "flow(1).debrief.nothing", "flow(1).debrief.target(a).group" },
+            path => Assert.False(Hrot.Editor.Director.TrainingPath.Parse(path).Ok, path));
+        var c = new SummaryController();
+        object? Read(string path, bool has = true) => Hrot.Editor.Director.TrainingPath.Read(null!, new Hrot.Editor.Director.TrainingAnswers(), Hrot.Editor.Director.TrainingPath.Parse(path), null, false, n => has && n == 1 ? c : null)?.GetValue<object>();
+        Assert.Equal("targetView", Read("flow(1).debrief.state")); Assert.Equal(2, Read("flow(1).debrief.targets")); Assert.Equal(4, Read("flow(1).debrief.rounds"));
+        Assert.Equal(3, Read("flow(1).debrief.hits")); Assert.Equal(28, Read("flow(1).debrief.points"));
+        Assert.Equal(18, Read("flow(1).debrief.target(1).points")); Assert.Equal(3, Read("flow(1).debrief.target(1).holes")); Assert.Equal(2, Read("flow(1).debrief.target(1).hits"));
+        Assert.Equal(42.4, Read("flow(1).debrief.target(1).group")); Assert.Equal(10, Read("flow(1).debrief.target(2).points"));
+        Assert.Null(Read("flow(1).debrief.target(3).points"));                       // no third target
+        Assert.Null(Read("flow(1).debrief.target(0).points"));                       // 1-based
+        Assert.Null(Read("flow(2).debrief.state")); Assert.Null(Read("flow(1).debrief.state", has: false));   // another station / no controller
+    }
+
+    /// <summary>⭐ CE-4817 E9-5 — the <c>flow(n).debrief.figure(i).*</c> paths (the ENGAGEMENT debrief) parse and read the controller's figure rows: name · noShoot · outcome · rounds · hits · marks · markError (null until drawn); 1-based; null out of range / for a controller with no figures.
+    /// 🔴 Red-proof (compiles): <c>outcome</c> read from the name ⇒ the outcome row goes red.</summary>
+    [Fact]
+    public void E9_TheEngagementFigureCue_ParsesItsPaths_AndReadsTheFigures()
+    {
+        Assert.All(new[] { "flow(1).debrief.figure(1).name", "flow(1).debrief.figure(2).noShoot", "flow(1).debrief.figure(1).outcome", "flow(1).debrief.figure(1).rounds", "flow(1).debrief.figure(1).hits", "flow(1).debrief.figure(1).marks", "flow(1).debrief.figure(1).markError" },
+            path => Assert.True(Hrot.Editor.Director.TrainingPath.Parse(path).Ok, path));
+        Assert.All(new[] { "flow(1).debrief.figure.name", "flow(1).debrief.figure(1).state", "flow(1).debrief.figure(a).name" }, path => Assert.False(Hrot.Editor.Director.TrainingPath.Parse(path).Ok, path));
+        var c = new FigureController();
+        object? Read(string path) => Hrot.Editor.Director.TrainingPath.Read(null!, new Hrot.Editor.Director.TrainingAnswers(), Hrot.Editor.Director.TrainingPath.Parse(path), null, false, n => n == 1 ? c : null)?.GetValue<object>();
+        Assert.Equal("Enemy 1", Read("flow(1).debrief.figure(1).name")); Assert.Equal(true, Read("flow(1).debrief.figure(2).noShoot")); Assert.Equal("down", Read("flow(1).debrief.figure(1).outcome"));
+        Assert.Equal(4, Read("flow(1).debrief.figure(1).rounds")); Assert.Equal(2, Read("flow(1).debrief.figure(1).hits")); Assert.Equal(2, Read("flow(1).debrief.figure(1).marks"));
+        Assert.Equal(0.75, Read("flow(1).debrief.figure(1).markError")); Assert.Null(Read("flow(1).debrief.figure(2).markError"));   // not drawn yet
+        Assert.Null(Read("flow(1).debrief.figure(3).name")); Assert.Null(Read("flow(1).debrief.figure(0).name"));
+        Assert.Equal("engagement", Read("flow(1).debrief.kind")); Assert.Equal(2, Read("flow(1).debrief.openFigure"));   // which body, which figure is open
+        Assert.Null(Hrot.Editor.Director.TrainingPath.Read(null!, new Hrot.Editor.Director.TrainingAnswers(), Hrot.Editor.Director.TrainingPath.Parse("flow(1).debrief.kind"), null, false, n => new SummaryController())?.GetValue<object>());   // marksmanship: null
+        Assert.Null(Hrot.Editor.Director.TrainingPath.Read(null!, new Hrot.Editor.Director.TrainingAnswers(), Hrot.Editor.Director.TrainingPath.Parse("flow(1).debrief.figure(1).name"), null, false, n => new SummaryController())?.GetValue<object>());   // marksmanship: no figures
+    }
+
+    private sealed class FigureController : Hrot.UI.Common.Panels.IDebriefController
+    {
+        public string Kind => "engagement"; public bool ShowsHits => true; public void Begin(Hrot.UI.Common.Panels.DebriefRun run) { } public void Draw(System.Numerics.Vector2 size) { } public double? TakeReplay() => null;
+        public Hrot.UI.Common.Panels.DebriefSummary Summary() => new Hrot.UI.Common.Panels.DebriefSummary("overview", System.Array.Empty<Hrot.UI.Common.Panels.DebriefTargetSummary>(), 6, 2, 0)
+        { Figures = new[] { new Hrot.UI.Common.Panels.DebriefFigureSummary("Enemy 1", false, "down", 4, 2, 2, 0.75f), new Hrot.UI.Common.Panels.DebriefFigureSummary("Civilian", true, "unhurt", 2, 0, 0) }, Kind = "engagement", OpenFigure = 2 };
+    }
+
+    /// <summary>⭐ U-3 — the <c>gizmo</c> cue: <c>path</c> is a debug layer (a <c>DebugTraceLayers</c> name or number) with an optional primitive shape, <c>count</c> is [op, n], <c>inReview</c> a bool; every malformed form is a named problem.
+    /// 🔴 Red-proof (compiles): <c>GizmoCue.TryParse</c> accepting any layer name ⇒ the "no such layer" row goes red.</summary>
+    [Fact]
+    public void U3_TheGizmoCue_ParsesALayerAndAShapeAndACount_AndRefusesEveryMalformedForm()
+    {
+        var c = Parse("""{"runFor":10,"windowed":true,"do":[{"at":1,"ui":{"key":"B"}}],"expect":[{"name":"a","on":"gizmo","path":"TrainingAim.Sphere","count":["==",3],"inReview":true},{"name":"b","on":"gizmo","path":"34","count":[">=",1]}]}""", out var ok);
+        Assert.True(ok.Count == 0, string.Join(" | ", ok));
+        Assert.Equal(("TrainingAim.Sphere", true), (c.Expect[0].Cue.Path, c.Expect[0].Cue.InReview));
+        Assert.True(Hrot.Editor.Director.GizmoCue.TryParse("TrainingAim.Sphere", out byte layer, out int shape) && layer == Fdp.Toolkit.Diagnostics.Gizmos.DebugTraceLayers.TrainingAim && shape == (int)Fdp.Toolkit.Diagnostics.Gizmos.DebugPrimitiveShape.Sphere);
+        Assert.True(Hrot.Editor.Director.GizmoCue.TryParse("34", out layer, out shape) && layer == 34 && shape == -1);
+        Assert.True(Hrot.Editor.Director.GizmoCue.TryParse("TrainingAim.active", out layer, out shape) && layer == 34 && shape == Hrot.Editor.Director.GizmoCue.ActiveShape);
+        Parse("""{"runFor":10,"expect":[{"name":"a","on":"gizmo","path":"NoSuchLayer","count":["==",1]},{"name":"b","on":"gizmo","path":"TrainingAim.Blob","count":["==",1]},{"name":"c","on":"gizmo","path":"TrainingAim"},{"name":"d","on":"gizmo","count":["==",1]},{"name":"e","on":"gizmo","path":"TrainingAim","count":["==",1],"inReview":"yes"},{"name":"f","on":"field","who":"X","path":"A.B","value":1,"inReview":true}]}""", out var bad);
+        Assert.Contains(bad, p => p.Contains("a gizmo cue's path is", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("a gizmo cue needs count", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("inReview is true or false", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("inReview belongs to a gizmo cue", StringComparison.Ordinal));
+        Assert.True(bad.Count(p => p.Contains("a gizmo cue's path is", StringComparison.Ordinal)) >= 3);   // NoSuchLayer, TrainingAim.Blob, and the missing path
+    }
+
+    /// <summary>⭐ U-1c — the <c>mapClick</c> ui row: <c>{"at":[x,y(,z)],"button"?}</c> parses to the world point (and optional height) and the button; every malformed form is a named problem.
+    /// 🔴 Red-proof (compiles): the point swapped (<c>WorldX</c> taken from <c>at[1]</c>) ⇒ the first row goes red.</summary>
+    [Fact]
+    public void U1c_AMapClickUiRow_ParsesAWorldPoint_AndRefusesEveryMalformedForm()
+    {
+        var c = Parse("""{"runFor":10,"windowed":true,"do":[{"at":1,"ui":{"mapClick":{"at":[-450.5,-80]}}},{"at":2,"ui":{"mapClick":{"at":[1,2,3],"button":"right"}}},{"at":3,"ui":{"mapView":"3d"}},{"at":4,"ui":{"mapView":{"lookAt":[0,-140],"distance":40,"pitchDeg":-50}}}],"expect":[{"name":"alive","on":"health","who":"Observer","atEnd":true}]}""", out var ok);
+        Assert.True(ok.Count == 0, string.Join(" | ", ok));
+        var a = c.Do[0].Ui!;
+        Assert.Equal(("mapClick", -450.5f, -80f, (float?)null, "left"), (a.Kind, a.WorldX, a.WorldY, a.WorldZ, a.MapButton));
+        var b = c.Do[1].Ui!;
+        Assert.Equal((1f, 2f, (float?)3f, "right"), (b.WorldX, b.WorldY, b.WorldZ, b.MapButton));
+        Assert.Equal(("mapView", "3d"), (c.Do[2].Ui!.Kind, c.Do[2].Ui!.Value));
+        Assert.Equal(new MapViewPose(0f, -140f, 0f, 40f, -50f, null), c.Do[3].Ui!.Pose);   // north up (yaw null), the ground height 0
+        Parse("""{"runFor":1,"windowed":true,"do":[{"at":1,"ui":{"mapView":"sideways"}},{"at":2,"ui":{"mapView":{"lookAt":[0],"distance":5}}},{"at":3,"ui":{"mapView":{"lookAt":[0,0],"distance":0}}},{"at":4,"ui":{"mapView":{"lookAt":[0,0],"distance":5,"zoom":2}}}]}""", out var badView);
+        Assert.Equal(4, badView.Count(p => p.Contains("mapView", StringComparison.Ordinal)));   // three bad forms + the unknown key (the pose itself still parses)
+        Assert.Contains(badView, p => p.Contains("mapView is 3d, 2d", StringComparison.Ordinal));
+        Parse("""{"runFor":1,"windowed":true,"do":[{"at":1,"ui":{"mapClick":{"at":[1]}}},{"at":2,"ui":{"mapClick":{"at":[1,2,3,4]}}},{"at":3,"ui":{"mapClick":{"at":["a",2]}}},{"at":4,"ui":{"mapClick":{}}},{"at":5,"ui":{"mapClick":{"at":[1,2],"button":"middle"}}},{"at":6,"ui":{"mapClick":{"at":[1,2],"x":3}}},{"at":7,"ui":{"mapClick":{"at":[1,2]},"key":"B"}}]}""", out var bad);
+        Assert.Equal(7, bad.Count(p => p.Contains("mapClick", StringComparison.Ordinal) || p.Contains("exactly one of", StringComparison.Ordinal)));
+        Assert.Contains(bad, p => p.Contains("mapClick button is left or right", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("mapClick: unknown key 'x'", StringComparison.Ordinal));
+        Parse("""{"runFor":1,"do":[{"at":1,"ui":{"mapClick":{"at":[1,2]}}}]}""", out var noWindow);
+        Assert.Contains(noWindow, p => p.Contains("windowed", StringComparison.Ordinal));   // a mapClick drives the real UI too
+    }
+
+    /// <summary>⭐ A do-row lands N RENDERED frames after another row (<c>"after": "<row>", "frames": N</c>), on any action kind — a product review freezes the sim time, so no <c>at</c> can follow it. Parses with its two fields; every
+    /// mistake is named; and the executor applies it on its frame whatever the sim time does (here the time never moves).
+    /// 🔴 Red-proof (compiles): the frame count off by one (lands a frame early) ⇒ the "not yet" row goes red.</summary>
+    [Fact]
+    public void CE1996_AfterAndFrames_LandAFrameRelativeRow_OnAnyKind_AndNameEveryMistake()
+    {
+        var c = Parse("""{"runFor":10,"windowed":true,"do":[{"name":"a","at":1,"ui":{"imgui":"W/a"}},{"name":"b","after":"a","frames":3,"ui":{"imgui":"W/b"}},{"after":"b","frames":1,"training":{"giveUp":true}}],"expect":[{"name":"alive","on":"health","who":"Observer","atEnd":true}]}""", out var ok);
+        Assert.True(ok.Count == 0, string.Join(" | ", ok));
+        Assert.Equal((null, 0), (c.Do[0].AfterAction, c.Do[0].AfterFrames));
+        Assert.Equal(("a", 3), (c.Do[1].AfterAction, c.Do[1].AfterFrames)); Assert.Equal(("b", 1), (c.Do[2].AfterAction, c.Do[2].AfterFrames));
+
+        Parse("""{"runFor":10,"windowed":true,"do":[{"name":"a","at":1,"ui":{"imgui":"W/a"}},{"after":"a","ui":{"imgui":"W/b"}},{"frames":2,"ui":{"imgui":"W/b"}},{"at":3,"after":"a","frames":2,"ui":{"imgui":"W/b"}},{"after":"zzz","frames":2,"ui":{"imgui":"W/b"}},{"after":"a","frames":0,"ui":{"imgui":"W/b"}},{"atPausedFrame":2,"after":"a","frames":2,"control":{"press":"X"}}]}""", out var bad);
+        Assert.Contains(bad, p => p.Contains("after without frames", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("frames without after", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("instead of at or atPausedFrame, not together", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("no earlier do-row", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("frames is a whole number of frames >= 1", StringComparison.Ordinal));
+        Parse("""{"runFor":10,"windowed":true,"do":[{"after":"later","frames":1,"ui":{"imgui":"W/b"}},{"name":"later","at":1,"ui":{"imgui":"W/a"}}]}""", out var order);
+        Assert.Contains(order, p => p.Contains("no earlier do-row", StringComparison.Ordinal));   // a row counts from an EARLIER one
+
+        var w = new FakeWorld { HasWindow = true };
+        var v = new ScenarioVerification(c, null, false, w, 0);
+        v.ApplyDue(1);
+        Assert.Single(w.Calls);
+        v.Observe(1); v.Observe(1);                                              // the sim time stands still: two frames
+        Assert.Single(w.Calls);                                                   // not yet
+        v.Observe(1);
+        Assert.Equal(2, w.Calls.Count); Assert.Equal("ui imgui W/b ", w.Calls[1].TrimEnd() + " ");   // the third frame after a
+        Assert.Empty(v.ActionProblems);
+        v.Observe(1);                                                             // and one frame after b: the training row lands (this host has no seats ⇒ it says so — proof it was applied)
+        Assert.Contains(v.ActionProblems, p => p.Contains("training", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// ⭐ CE-6513 (DESIGN_Scenario_Regression.md §22 RV-1) — a review shows the recording in world A, so the run's clock goes BACK (here 10.7 s live → 5 s for 3 frames → 11 s). While the review stands the verifier keeps the LIVE axis:
+    /// a row <c>after</c> an anchor (the click at 10.5 s) whose cue is true ONLY inside the review passes (it was sampled there); a timed action <c>at</c> 10.8 s does not land on the review's frames (the clock is back at 5 s) and does
+    /// once live; a frame-counted action (2 frames after the click) lands inside the review. 🔴 Red-proof (compiles): the hold removed ⇒ the review's samples are at 5 s, outside the row's window ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE6513_AReview_KeepsTheLiveAxis_SoRowsAfterTheClickAreSampledInIt()
+    {
+        var c = Parse("""{"runFor":20,"windowed":true,"sampleEvery":0.25,"do":[{"name":"click","at":10.5,"ui":{"imgui":"W/click"}},{"name":"timed","at":10.8,"ui":{"imgui":"W/timed"}},{"name":"framed","after":"click","frames":2,"ui":{"imgui":"W/framed"}}],"expect":[{"name":"seen in the review","on":"field","who":"Villager","path":"Health.Current","op":"==","value":40,"after":"click"}]}""", out var problems);
+        Assert.Empty(problems);
+        var w = new FakeWorld { HasWindow = true }.Unit("Villager", 1, 100, 0);
+        var v = new ScenarioVerification(c, null, false, w, 0);
+        v.ApplyDue(10); v.Observe(10);
+        v.ApplyDue(10.5); v.Observe(10.5);                                    // the click lands (an anchor at 10.5)
+        Assert.Single(w.Calls);
+        v.ApplyDue(10.7); v.Observe(10.7);
+        w.InReviewValue = true; w.Comps[1] = new JsonObject { ["Health"] = new JsonObject { ["Current"] = 40 } };
+        for (int i = 0; i < 3; i++) { v.ApplyDue(5); v.Observe(5); }          // the review: world A's clock is back at 5 s
+        Assert.DoesNotContain(w.Calls, x => x.Contains("W/timed", StringComparison.Ordinal));   // 10.8 does not land while the clock is at 5
+        Assert.Contains(w.Calls, x => x.Contains("W/framed", StringComparison.Ordinal));        // the frame-counted one did
+        w.InReviewValue = false; w.Comps[1] = new JsonObject { ["Health"] = new JsonObject { ["Current"] = 100 } };
+        v.ApplyDue(11); v.Observe(11);
+        Assert.Contains(w.Calls, x => x.Contains("W/timed", StringComparison.Ordinal));          // live again: it lands
+        var result = v.Finish(20, 0);
+        Assert.True(result.Verdicts.Single().Ok, "the row was not sampled inside the review");
+    }
+
+    /// <summary>
+    /// ⭐ CE-6513 RV-1 (the measured shape, task 36) — after the click at the live point (89.06) the shown clock jumps BACK to 56.5 for several frames while <c>InReview</c> is still FALSE, then the flag turns true with the clock at ~39.6 advancing; the axis
+    /// held is the live point throughout, so the row after the click (true only once the review stands) is sampled and PASSES, the timed action does not land, the frame-counted one does. 🔴 Red-proof: the flag-keyed hold (task 35) ⇒ the lag frames
+    /// capture 56.5 as the live axis ⇒ the row is sampled outside its window ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE6513_TheAxisNeverGoesBack_EvenBeforeTheReviewFlagFlips()
+    {
+        var c = Parse("""{"runFor":200,"windowed":true,"sampleEvery":0.25,"do":[{"name":"click","at":89,"ui":{"imgui":"W/click"}},{"name":"timed","at":89.5,"ui":{"imgui":"W/timed"}},{"name":"framed","after":"click","frames":8,"ui":{"imgui":"W/framed"}}],"expect":[{"name":"seen in the review","on":"field","who":"Villager","path":"Health.Current","op":"==","value":40,"after":"click","before":"framed"}]}""", out var problems);
+        Assert.Empty(problems);
+        var w = new FakeWorld { HasWindow = true }.Unit("Villager", 1, 100, 0);
+        var v = new ScenarioVerification(c, null, false, w, 0);
+        v.ApplyDue(88.9); v.Observe(88.9);
+        v.ApplyDue(89.0); v.Observe(89.0);                                       // the click lands at 89.0
+        v.ApplyDue(89.062); v.Observe(89.062);                                   // the live point
+        for (int i = 0; i < 3; i++) { v.ApplyDue(56.5); v.Observe(56.5); }       // the clock is back; the flag has NOT flipped yet
+        w.InReviewValue = true; w.Comps[1] = new JsonObject { ["Health"] = new JsonObject { ["Current"] = 40 } };
+        for (int i = 0; i < 4; i++) { v.ApplyDue(39.6 + i * 0.07); v.Observe(39.6 + i * 0.07); }   // the review stands, the replay clock advances
+        Assert.DoesNotContain(w.Calls, x => x.Contains("W/timed", StringComparison.Ordinal));
+        Assert.Contains(w.Calls, x => x.Contains("W/framed", StringComparison.Ordinal));
+        w.InReviewValue = false; w.Comps[1] = new JsonObject { ["Health"] = new JsonObject { ["Current"] = 100 } };
+        v.ApplyDue(89.5); v.Observe(89.5);
+        var result = v.Finish(200, 0);
+        Assert.True(result.Verdicts.Single().Ok, "the row was not sampled inside the review");
     }
 
     private sealed class FakeWorld : IVerifyWorld
@@ -255,6 +1921,8 @@ public sealed class ScenarioChecksTests
         public readonly JsonArray ShotRows = new();
         public readonly JsonArray BlastRows = new();
         public EntityRepository? World { get; set; }
+        public EntityRepository? InputWorld { get => _input ?? World; set => _input = value; }   // ⭐ CE-4778 — default: the world
+        private EntityRepository? _input;
         public IShotWorld Units => U;
         public string? BehaviourName(int hash) => null;
         public JsonObject? Components(int id) => Comps.TryGetValue(id, out var c) ? c : null;
@@ -264,7 +1932,52 @@ public sealed class ScenarioChecksTests
         public string? NameOfEntityIndex(int index) => U.Ids.FirstOrDefault(kv => kv.Value == index).Key;
         public JsonArray Shots() => (JsonArray)ShotRows.DeepClone();
         public JsonArray Blasts() => (JsonArray)BlastRows.DeepClone();
+        public readonly JsonArray ReportRows = new();
+        public JsonArray Reports() => (JsonArray)ReportRows.DeepClone();
         public string? SetComponent(int networkId, string component, JsonObject patch) => null;
+        public readonly List<string> Calls = new();
+        public string? Order(int networkId, JsonObject order) { Calls.Add($"order {networkId} {order.ToJsonString()}"); return null; }
+        public string? ResumePlan(int networkId) { Calls.Add($"resume {networkId}"); return null; }
+        // ⭐ CE-2504 — the instructor's malfunction request and the outcome log it is answered in
+        public readonly Dictionary<Guid, (string Status, string Reason)> Outcomes = new();
+        public readonly List<Guid> Requests = new();
+        public (Guid? RequestId, string? Error) Malfunction(int networkId, JsonObject body)
+        {
+            Calls.Add($"malfunction {networkId} {body.ToJsonString()}");
+            var id = Guid.NewGuid(); Requests.Add(id);
+            return (id, null);
+        }
+        public (string Status, string Reason)? EditOutcome(Guid requestId) => Outcomes.TryGetValue(requestId, out var o) ? o : null;
+        // ⭐ CE-1996 / TI-4 — a host with a window takes ui rows (recorded); without one, the interface's default refuses them
+        public bool HasWindow;
+        /// <summary>⭐ a review is up (the book reads no rows then).</summary>
+        public bool InReviewValue; public bool InReview => InReviewValue;
+        public string? Ui(UiAction ui, int? unit)
+        {
+            if (!HasWindow) return ((IVerifyWorld)new NoWindowWorld()).Ui(ui, unit);
+            Calls.Add($"ui {ui.Kind} {ui.Value} {unit}");
+            return null;
+        }
+        // ⭐ S1e-2 — a station the checks drive, a unit's memory structs, and the published HUD runs (texts per source network id)
+        public FakeStation? St;
+        public IVerifyStation? Station => St;
+        public Hrot.Presentation.DebugApi.IClusterMasterControl? MasterControl;   // ⭐ CE-4767 — the cluster master an episode row goes through
+        public Hrot.Presentation.DebugApi.IClusterMasterControl? Master => MasterControl;
+        public Hrot.Training.Hosting.TrainingHost? TrainingHost;   // ⭐ CE-4723 — the run's training host (null: this host has none)
+        public Hrot.Training.Hosting.TrainingHost? Training => TrainingHost;
+        public readonly Dictionary<string, int> Men = new();
+        public int? TraineeMan(string checkIn) => Men.TryGetValue(checkIn, out var m) ? m : null;
+        public readonly Dictionary<(int, string), JsonObject> Memories = new();
+        public JsonObject? Memory(int networkId, string type) => Memories.TryGetValue((networkId, type), out var m) ? m : null;
+        public readonly Dictionary<long, List<string>> Huds = new();
+        public int HudFeedKept;
+        public void KeepHudFeed() => HudFeedKept++;
+        public int HudRun(long source, List<string> texts)
+        {
+            if (!Huds.TryGetValue(source, out var t)) return 0;
+            texts.AddRange(t);
+            return t.Count;
+        }
 
         public FakeWorld Unit(string name, int id, double health, double x)
         {
@@ -284,6 +1997,29 @@ public sealed class ScenarioChecksTests
                 ["seq"] = seq, ["firedAt"] = firedAt, ["shooter"] = shooter, ["target"] = target, ["penetration"] = penetration,
                 ["outcome"] = hit is null ? "Miss" : "Hit", ["hit"] = hit,
             });
+    }
+
+    /// <summary>⭐ U-4 — the rows (shots, blasts, reports) ACCUMULATE over the live run and a review restores PAST records: the book reads no rows while a review is up, so a round is never counted twice.
+    /// 🔴 Red-proof: the <c>InReview</c> guard dropped from <c>ReadRows</c> ⇒ the in-review shot is counted ⇒ red.</summary>
+    [Fact]
+    public void Book_ReadsNoRowsWhileAReviewIsUp()
+    {
+        var checks = Parse("""{"runFor":10,"expect":[{"name":"two rounds","on":"shot","n":2}]}""", out var problems);
+        Assert.Empty(problems);
+        bool Holds(bool inReview)
+        {
+            var w = new FakeWorld();
+            var book = new ConditionBook(checks, w, t0: 100.0);
+            book.Observe(0.0);
+            w.Shot(1, 101.0, 1, null, 5);
+            book.Observe(1.5);                                   // live: one round read
+            w.InReviewValue = inReview; w.Shot(2, 101.5, 1, null, 5);
+            book.Observe(2.0);                                   // the second round: read live, NOT read in a review
+            book.Finish(3);
+            return book.Verdicts().Single().Ok;
+        }
+        Assert.True(Holds(false), "control: live, both rounds are read");
+        Assert.False(Holds(true), "a row that appears while a review is up is not counted");
     }
 
     /// <summary>
@@ -327,6 +2063,36 @@ public sealed class ScenarioChecksTests
         Assert.False(v["never hits a friend"].Ok);
         Assert.Equal(2.10, v["never hits a friend"].Time!.Value, 6);
         Assert.True(v["the tank ends alive"].Ok);
+    }
+
+    /// <summary>
+    /// ⭐ CE-3541 (Scenario Regression §11.6) — a <c>never</c> on a shot row is judged on the row's FINAL state: a round is logged when fired and completed IN PLACE (on a split the brain's
+    /// record joins a round trip later). 📌 <c>mk-engage-record</c> on the split: figureRange null at the shot, 24.006 m in the same row at the end. A row that ENDS with the value still breaks it,
+    /// at its own firedAt. 🔴 Red-proof: judge it per sample (drop the SettlesLate skip in Observe) ⇒ the first round breaks it at 1.25.
+    /// </summary>
+    [Fact]
+    public void CE3541_ANeverOnAShotRow_JudgesTheRowsFinalState_NotItsStateInFlight()
+    {
+        var checks = Parse("""
+            { "runFor": 10, "expect": [{"name": "every round carries a figureRange", "never": {"on": "shot", "by": "Tank", "where": {"figureRange": null}}},
+                                       {"name": "never before 2 s", "never": {"on": "shot", "by": "Tank", "where": {"figureRange": null}}, "before": "2"}] }
+            """, out var problems);
+        Assert.Empty(problems);
+        var w = new FakeWorld().Unit("Tank", 1, 100, 0).Unit("Man", 2, 100, 0);
+        var book = new ConditionBook(checks, w, t0: 100.0);
+        book.Observe(0.0);
+        w.Shot(1, 101.25, 1, 2, 30);                         // logged at the fire: no record joined yet
+        ((JsonObject)w.ShotRows[0]!)["figureRange"] = null;
+        book.Observe(1.5);
+        ((JsonObject)w.ShotRows[0]!)["figureRange"] = 24.006; // the record arrives: the same row, completed in place
+        book.Observe(1.75);
+        w.Shot(2, 102.5, 1, 2, 30);                          // a round whose row ENDS without one
+        ((JsonObject)w.ShotRows[0]!)["figureRange"] = null;
+        book.Finish(3.0);
+        var v = book.Verdicts().ToDictionary(x => x.Name);
+        Assert.False(v["every round carries a figureRange"].Ok);
+        Assert.Equal(2.5, v["every round carries a figureRange"].Time!.Value, 6);
+        Assert.True(v["never before 2 s"].Ok, "the round at 1.25 ended with its figureRange; the one at 2.5 is outside the window");
     }
 
     /// <summary>
@@ -585,6 +2351,279 @@ public sealed class ScenarioChecksTests
     /// <c>for</c> on <c>cover</c> counts a man only after HE has been in the open that long — a one-sample break starts his time again.
     /// 🔴 Red-proofs: <c>Lasted</c> ignoring <c>For</c> ⇒ the walker's "still" and the broken "open 10 s" hold ⇒ red; <c>InTheFight</c> always true ⇒ the downed man counts ⇒ red.
     /// </summary>
+    private const string CourseRow = "\"episode\": {\"start\": {\"name\": \"c1\", \"course\": \"test/tr-episode-course\", \"at\": \"@Start\", \"args\": {\"n\": 2}}}";
+
+    /// <summary>⭐ CE-4767 (§18 ED-2 / ED-3) — the episode do-row's grammar and the episode(&lt;name&gt;) cue's paths.</summary>
+    [Fact]
+    public void Episode_Parses()
+    {
+        var ok = Parse("{ \"runFor\": 10, \"do\": [{\"name\": \"go\", \"at\": 1, " + CourseRow + "}, {\"name\": \"scn\", \"at\": 2, \"episode\": {\"start\": {\"name\": \"s1\", \"scenario\": \"tests/x\"}}}, "
+            + "{\"name\": \"end\", \"at\": 3, \"episode\": {\"stop\": {\"name\": \"c1\", \"keep\": true}}}], \"expect\": ["
+            + "{\"name\": \"p\", \"on\": \"training\", \"path\": \"episode(c1).phase\", \"op\": \"==\", \"value\": \"Ended\", \"after\": \"end\"}, {\"name\": \"s\", \"on\": \"training\", \"path\": \"episode(c1).root.state\", \"value\": \"Achieved\"}, "
+            + "{\"name\": \"sc\", \"on\": \"training\", \"path\": \"episode(c1).root.score\", \"op\": \">=\", \"value\": 0.5}, {\"name\": \"n\", \"on\": \"training\", \"path\": \"episode(c1).entities\", \"value\": 0}] }", out var problems);
+        Assert.Empty(problems);
+        Assert.Equal(3, ok.Do.Count);
+        Assert.Equal(("start", "c1", "test/tr-episode-course", "@Start", "{\"n\":2}"), (ok.Do[0].Episode!.Kind, ok.Do[0].Episode!.EpisodeName, ok.Do[0].Episode!.Course, ok.Do[0].Episode!.At, ok.Do[0].Episode!.ArgsJson));
+        Assert.Equal("tests/x", ok.Do[1].Episode!.ScenarioId);
+        Assert.True(ok.Do[2].Episode!.Keep);
+        Parse("{ \"runFor\": 10, \"do\": [{\"at\": 1, \"episode\": {\"start\": {\"name\": \"a\", \"course\": \"m\"}}}, {\"at\": 1, \"episode\": {\"start\": {\"name\": \"b\", \"course\": \"m\", \"scenario\": \"s\", \"at\": \"@P\"}}}, "
+              + "{\"at\": 1, \"episode\": {\"stop\": {\"keep\": true}}}, {\"at\": 1, \"episode\": {\"start\": {\"name\": \"c\"}}}, {\"at\": 1, \"episode\": {\"pause\": {}}}], \"expect\": [{\"name\": \"x\", \"on\": \"training\", \"path\": \"episode(c1).nope\", \"value\": 1}] }", out var bad);
+        Assert.Contains(bad, p => p.Contains("needs at (the RefKey"));
+        Assert.Contains(bad, p => p.Contains("a course OR a scenario"));
+        Assert.Contains(bad, p => p.Contains("an episode row needs a name"));
+        Assert.Contains(bad, p => p.Contains("episode is {start:"));
+        Assert.Contains(bad, p => p.Contains("training cue's path"));
+    }
+
+    /// <summary>⭐ CE-4767 (§18 ED-1 / ED-2 / ED-4) — a start / stop row publishes ONE ManageEpisodeIntent through the master (the spec: course, place, args / keep; the id derived from the scenario and the name); a stop of an unknown name and a second start are named problems.</summary>
+    [Fact]
+    public void ManageEpisode_PublishesTheIntent()
+    {
+        var checks = Parse("{ \"runFor\": 10, \"do\": [{\"name\": \"go\", \"at\": 1, " + CourseRow + "}, {\"at\": 2, \"episode\": {\"start\": {\"name\": \"c1\", \"course\": \"m\", \"at\": \"@P\"}}}, "
+            + "{\"at\": 3, \"episode\": {\"stop\": {\"name\": \"nope\"}}}, {\"name\": \"end\", \"at\": 4, \"episode\": {\"stop\": {\"name\": \"c1\", \"keep\": true}}}], \"expect\": [{\"name\": \"a\", \"on\": \"training\", \"path\": \"episode(c1).entities\", \"value\": 0}] }", out var problems);
+        Assert.Empty(problems);
+        var master = new Hrot.Editor.Tests.DebugApi.RecordingMasterControl();
+        var w = new FakeWorld { MasterControl = master };
+        var v = new ScenarioVerification(checks, null, false, w, 0);
+        for (int t = 0; t <= 4; t++) { v.ApplyDue(t); v.Observe(t); }
+        Assert.Equal(2, master.Sent.Count);
+        var start = (Fdp.Toolkit.Orchestration.ManageEpisodeIntent)master.Sent[0];
+        var stop = (Fdp.Toolkit.Orchestration.ManageEpisodeIntent)master.Sent[1];
+        Assert.True(start.Spec.IsStart);
+        Assert.Equal(("test/tr-episode-course", "@Start", "{\"n\":2}"), (start.Spec.Course, start.Spec.At, start.Spec.ArgsJson));
+        Assert.Equal(EpisodeAction.EpisodeIdOf(checks.Scenario, "c1"), (Guid)start.Spec.EpisodeId);
+        Assert.False(stop.Spec.IsStart);
+        Assert.True(stop.Spec.Keep);
+        Assert.Equal(start.Spec.EpisodeId, stop.Spec.EpisodeId);
+        Assert.Contains(v.ActionProblems, p => p.Contains("already running"));
+        Assert.Contains(v.ActionProblems, p => p.Contains("no running episode of that name"));
+        // no master (a cluster-tier host) ⇒ the row says so
+        var none = new ScenarioVerification(checks, null, false, new FakeWorld(), 0);
+        none.ApplyDue(1);
+        Assert.Contains(none.ActionProblems, p => p.Contains("no cluster master"));
+    }
+
+    /// <summary>⭐ CE-4767 (§18 ED-2) — the id is a pure function of the scenario and the name: the same in a re-run, different for another name or scenario, never empty.</summary>
+    [Fact]
+    public void EpisodeId_IsStableForAName()
+    {
+        var a = EpisodeAction.EpisodeIdOf("tests/s", "c1");
+        Assert.Equal(a, EpisodeAction.EpisodeIdOf("tests/s", "c1"));
+        Assert.NotEqual(a, EpisodeAction.EpisodeIdOf("tests/s", "c2"));
+        Assert.NotEqual(a, EpisodeAction.EpisodeIdOf("tests/t", "c1"));
+        Assert.NotEqual(Guid.Empty, a);
+    }
+
+    /// <summary>⭐ CE-4777 (§19) — the control row's <c>handles</c>: each −1…1, <c>null</c> gives the look back, and it counts as the row's one action.</summary>
+    [Fact]
+    public void Control_Handles_Parses()
+    {
+        var ok = Parse("""
+            { "runFor": 10, "do": [
+              {"name": "h", "at": 1, "control": {"station": 3, "handles": {"traverse": 1, "elevation": -0.5}, "for": 2}},
+              {"name": "t", "at": 2, "control": {"handles": {"traverse": 0.25}}},
+              {"name": "off", "at": 3, "control": {"handles": null}}], "expect": [{"name": "x", "on": "near", "who": "A", "point": [0, 0], "within": 5}] }
+            """, out var problems);
+        Assert.Empty(problems);
+        Assert.Equal((1f, -0.5f), ok.Do[0].Station!.Handles!.Value);
+        Assert.Equal(2d, ok.Do[0].Station!.For);
+        Assert.Equal((0.25f, 0f), ok.Do[1].Station!.Handles!.Value);
+        Assert.True(ok.Do[2].Station!.HandlesSet && ok.Do[2].Station!.Handles is null);
+        Parse("""
+            { "runFor": 10, "do": [
+              {"at": 1, "control": {"handles": {"traverse": 2}}}, {"at": 1, "control": {"handles": {"yaw": 1}}}, {"at": 1, "control": {"handles": 5}}, {"at": 1, "control": {"for": 1}}] }
+            """, out var bad);
+        Assert.Equal(4, bad.Count(p => p.Contains("handles") || p.Contains("control needs")));
+    }
+
+    private static double s_handlesNow;
+
+    private static (EntityRepository W, Entity Carrier, Entity Device, ScriptedStation S) HandlesCabin()
+    {
+        var (w, _, laser) = BodylessCabin();
+        w.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DevicePose>();
+        w.AddComponent(laser, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+        w.AddComponent(laser, new Fdp.Toolkit.Behavior.Devices.DevicePose { Orientation = Quaternion.Identity });
+        var s = new ScriptedStation(() => w, _ => "no possess here", ownStation: () => (StationId)0x30001);
+        s.Encoder.Clock = () => s_handlesNow;   // the run's time as the encoders' wall clock: a heal falls due every second, as in a real run
+        Assert.Null(s.View(21));
+        return (w, laser, laser, s);
+    }
+
+    /// <summary>One run frame: the station's frame at <paramref name="rel"/>, the bus swapped, the events read; the device takes the Replica source's last orientation (as the merge does — priority 2 over the Script's 1).</summary>
+    private static Fdp.Toolkit.Behavior.Devices.DeviceInputEvent[] HandlesFrame(EntityRepository w, ScriptedStation s, Entity device, double rel)
+    {
+        s_handlesNow = rel;
+        s.Frame(rel);
+        w.Bus.SwapBuffers();
+        var events = ((Fdp.ModuleHost.Abstractions.ISimulationView)w).ReadEvents<Fdp.Toolkit.Behavior.Devices.DeviceInputEvent>().ToArray();
+        var pose = w.GetComponentRO<Fdp.Toolkit.Behavior.Devices.DevicePose>(device);
+        foreach (var e in events)
+            if (e.Device == device && e.Source == Fdp.Toolkit.Behavior.Devices.DeviceInputSource.Replica && (e.PoseMask & Fdp.Toolkit.Behavior.Devices.DeviceInputEvent.OrientationPresent) != 0)
+                w.SetComponent(device, pose with { Orientation = e.Orientation });
+        return events;
+    }
+
+    private static float Heading(Quaternion q) => Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(q);
+
+    /// <summary>⭐ CE-4777 — traverse right for 1 s turns the look 30° RELATIVE TO THE MOUNT (a full handle is 30°/s), through the adapter's Replica-source events; the look returns to the station on <c>handles: null</c>.</summary>
+    [Fact]
+    public void Handles_Traverse_TurnsRelativeToTheMount()
+    {
+        var (w, _, dev, s) = HandlesCabin();
+        using var _w = w;
+        HandlesFrame(w, s, dev, 0);
+        float before = Heading(w.GetComponentRO<Fdp.Toolkit.Behavior.Devices.DevicePose>(dev).Orientation);
+        Assert.Null(s.Control(new StationAction { Kind = "control", Handles = (1f, 0f), HandlesSet = true, For = 1d }, 0));
+        var replica = 0;
+        for (int i = 1; i <= 10; i++)
+            foreach (var e in HandlesFrame(w, s, dev, i * 0.1))
+                if (e.Source == Fdp.Toolkit.Behavior.Devices.DeviceInputSource.Replica) replica++;
+        Assert.True(replica > 0, "the adapter's Replica-source encoder was flushed");
+        float after = Heading(w.GetComponentRO<Fdp.Toolkit.Behavior.Devices.DevicePose>(dev).Orientation);
+        Assert.Equal(30f, MathF.Abs(after - before), 1);                       // 30 degrees in 1 s, relative to the mount
+        Assert.True(after > before, "traverse + is right (the heading grows)");
+        for (int i = 11; i <= 20; i++) HandlesFrame(w, s, dev, i * 0.1);          // the `for` is over: 0 / 0 — the look rests
+        Assert.Equal(after, Heading(w.GetComponentRO<Fdp.Toolkit.Behavior.Devices.DevicePose>(dev).Orientation), 1);
+    }
+
+    /// <summary>
+    /// ⭐ CE-4777 — handles STILL ⇒ the device turns WITH the carrier: its mount-relative heading stays put while the carrier turns 90°, so its WORLD heading follows the carrier. Once the adapter owns the
+    /// look the station sends NO world look for that device (a Script-source orientation event after the row would hold the aim in the world and fight the adapter).
+    /// 🔴 Red-proof: send the world look anyway ⇒ Script-source orientation events keep coming ⇒ red.
+    /// </summary>
+    [Fact]
+    public void Handles_Still_DeviceTurnsWithTheCarrier()
+    {
+        var (w, _, dev, s) = HandlesCabin();
+        using var _w = w;
+        HandlesFrame(w, s, dev, 0);
+        Assert.Null(s.Control(new StationAction { Kind = "control", Handles = (0f, 0f), HandlesSet = true }, 0));
+        var scriptLooksAfter = new List<double>();
+        float mount0 = float.NaN, world0 = float.NaN;
+        for (int i = 1; i <= 80; i++)
+        {
+            double rel = i * 0.05;
+            if (i >= 10)   // the carrier turns 90 degrees over 1.5 s while the handles rest; the engine places the embarked device at its carrier's place
+            {
+                float yaw = MathF.Min(i - 10, 30) / 30f * (MathF.PI / 2f);
+                w.SetComponent(dev, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw) });
+            }
+            foreach (var e in HandlesFrame(w, s, dev, rel))
+                if (e.Source == Fdp.Toolkit.Behavior.Devices.DeviceInputSource.Script && (e.PoseMask & Fdp.Toolkit.Behavior.Devices.DeviceInputEvent.OrientationPresent) != 0) scriptLooksAfter.Add(rel);
+            if (i == 9)
+            {
+                mount0 = Heading(w.GetComponentRO<Fdp.Toolkit.Behavior.Devices.DevicePose>(dev).Orientation);
+                Fdp.Toolkit.Behavior.Devices.DevicePoses.TryWorld(w, dev, out _, out var r0); world0 = Heading(r0);
+            }
+        }
+        Assert.Empty(scriptLooksAfter);
+        float mount1 = Heading(w.GetComponentRO<Fdp.Toolkit.Behavior.Devices.DevicePose>(dev).Orientation);
+        Fdp.Toolkit.Behavior.Devices.DevicePoses.TryWorld(w, dev, out _, out var r1);
+        Assert.True(MathF.Abs(mount1 - mount0) < 3f, $"the mount-relative heading stays put ({mount0} -> {mount1})");
+        float turned = MathF.Abs(Heading(r1) - world0); if (turned > 180f) turned = 360f - turned;
+        Assert.True(turned > 80f, $"the world heading follows the carrier ({world0} -> {Heading(r1)})");
+    }
+
+    private const string HeadingDo = "\"do\": [{\"name\": \"go\", \"at\": 2, \"set\": {\"who\": \"Tank\", \"component\": \"Health\", \"patch\": {\"Current\": 99}}}]";
+
+    /// <summary>⭐ CE-4774 (HC-1) — the heading cue's grammar: who, since (a known name), frame, a 0..180 value.</summary>
+    [Fact]
+    public void Heading_Parses()
+    {
+        Parse("{ \"runFor\": 10, " + HeadingDo + ", \"expect\": [{\"name\": \"turned\", \"on\": \"heading\", \"who\": \"Tank\", \"since\": \"go\", \"frame\": \"mount\", \"op\": \">=\", \"value\": 45}] }", out var ok);
+        Assert.Empty(ok);
+        Parse("{ \"runFor\": 10, " + HeadingDo + ", \"expect\": [{\"name\": \"turned\", \"on\": \"heading\", \"who\": \"Tank\", \"since\": \"go\", \"op\": \">\", \"value\": 10}] }", out var dflt);
+        Assert.Empty(dflt);   // frame defaults to world
+        Parse("{ \"runFor\": 10, " + HeadingDo + ", \"expect\": [{\"name\": \"a\", \"on\": \"heading\", \"who\": \"Tank\", \"value\": 10}, {\"name\": \"b\", \"on\": \"heading\", \"who\": \"Tank\", \"since\": \"nope\", \"value\": 10}, "
+              + "{\"name\": \"c\", \"on\": \"heading\", \"who\": \"Tank\", \"since\": \"go\", \"frame\": \"sky\", \"value\": 10}, {\"name\": \"d\", \"on\": \"heading\", \"who\": \"Tank\", \"since\": \"go\", \"value\": 270}, "
+              + "{\"name\": \"e\", \"on\": \"still\", \"who\": \"Tank\", \"m\": 1, \"for\": 1, \"since\": \"go\"}] }", out var bad);
+        Assert.Contains(bad, p => p.Contains("needs since"));
+        Assert.Contains(bad, p => p.Contains("since names 'nope'"));
+        Assert.Contains(bad, p => p.Contains("frame is mount or world"));
+        Assert.Contains(bad, p => p.Contains("0..180"));
+        Assert.Contains(bad, p => p.Contains("belong to a heading cue"));
+    }
+
+    private static (EntityRepository W, Entity Carrier, Entity Device) HeadingWorld(FakeWorld fw)
+    {
+        var w = new EntityRepository();
+        w.RegisterComponent<NetworkIdentity>(); w.RegisterComponent<EntityInfo>(); w.RegisterComponent<SimTransform>();
+        w.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DevicePose>();
+        var map = new Fdp.Toolkit.Replication.Services.NetworkEntityMap();
+        w.SetSingletonManaged(map);
+        Entity Make(int id, string name)
+        {
+            var e = w.CreateEntity();
+            w.AddComponent(e, new NetworkIdentity { Value = id });
+            w.AddComponent(e, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            map.Register(id, e);
+            fw.U.Ids[name] = id;
+            fw.Comps[id] = new JsonObject { ["Health"] = new JsonObject { ["Current"] = 100, ["Max"] = 100 } };
+            return e;
+        }
+        var carrier = Make(1, "Tank");
+        var device = Make(2, "Sight");
+        w.AddComponent(device, new Fdp.Toolkit.Behavior.Devices.DevicePose { Orientation = Quaternion.Identity });
+        fw.World = w;
+        return (w, carrier, device);
+    }
+
+    private static void Face(EntityRepository w, Entity e, float headingDeg)
+    {
+        var t = w.GetComponentRO<SimTransform>(e);
+        w.SetComponent(e, t with { Rotation = Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.HeadingDegToRotation(headingDeg) });
+    }
+
+    /// <summary>⭐ CE-4774 — world frame: the unit's yaw since the named time, the SHORT way round (350 → 10 is 20°, not 340°).</summary>
+    [Fact]
+    public void Heading_World_FollowsTheUnitsTurn()
+    {
+        var checks = Parse("{ \"runFor\": 10, " + HeadingDo + ", \"expect\": ["
+            + "{\"name\": \"turned a quarter\", \"on\": \"heading\", \"who\": \"Tank\", \"since\": \"go\", \"op\": \">=\", \"value\": 80}, "
+            + "{\"name\": \"never turned a half\", \"never\": {\"on\": \"heading\", \"who\": \"Tank\", \"since\": \"go\", \"op\": \">\", \"value\": 100}}] }", out var problems);
+        Assert.Empty(problems);
+        var fw = new FakeWorld();
+        var (w, tank, _) = HeadingWorld(fw);
+        using var _w = w;
+        var book = new ConditionBook(checks, fw, 0);
+        Face(w, tank, 350f);
+        for (int t = 0; t <= 8; t++)
+        {
+            if (t == 2) book.Record("go", 2);
+            if (t >= 5) Face(w, tank, 350f + 90f);   // 80 degrees past north-wrapped: a 90-degree turn from the reference, through 0
+            book.Observe(t);
+        }
+        book.Finish(9);
+        var v = book.Verdicts().ToDictionary(x => x.Name);
+        Assert.True(v["turned a quarter"].Ok);
+        Assert.True(v["never turned a half"].Ok);
+    }
+
+    /// <summary>⭐ CE-4774 — mount frame: relative to the carrier. The carrier turns while the device holds still ⇒ mount ≈ 0, world &gt; 0.</summary>
+    [Fact]
+    public void Heading_Mount_IsRelativeToTheCarrier()
+    {
+        var checks = Parse("{ \"runFor\": 10, " + HeadingDo + ", \"expect\": ["
+            + "{\"name\": \"mount held\", \"on\": \"heading\", \"who\": \"Sight\", \"since\": \"go\", \"frame\": \"mount\", \"op\": \"<\", \"value\": 1, \"atEnd\": true}, "
+            + "{\"name\": \"world turned\", \"on\": \"heading\", \"who\": \"Sight\", \"since\": \"go\", \"frame\": \"world\", \"op\": \">\", \"value\": 40, \"atEnd\": true}] }", out var problems);
+        Assert.Empty(problems);
+        var fw = new FakeWorld();
+        var (w, tank, sight) = HeadingWorld(fw);
+        using var _w = w;
+        var book = new ConditionBook(checks, fw, 0);
+        for (int t = 0; t <= 8; t++)
+        {
+            if (t == 2) book.Record("go", 2);
+            if (t >= 4) { Face(w, tank, 0f); Face(w, sight, 0f); }   // the engine places the embarked device at its carrier's place; its own pose is unchanged
+            book.Observe(t);
+        }
+        book.Finish(9);
+        var v = book.Verdicts().ToDictionary(x => x.Name);
+        Assert.True(v["mount held"].Ok);
+        Assert.True(v["world turned"].Ok);
+    }
+
     [Fact]
     public void CE2455_StillForAndFighting_JudgeAManOverTime()
     {
@@ -853,6 +2892,45 @@ public sealed class ScenarioChecksTests
     }
 
     /// <summary>
+    /// ⭐ <c>CE-4676</c> — the <c>report</c> cue: the n-th report the inbox saw, by its sender, to its addressee, of a kind — at the time the inbox took
+    /// it; a report to someone else or of another kind does not count; an unknown kind is refused at parse.
+    /// 🔴 Mutation: the addressee filter dropped ⇒ "nothing to the company" holds.
+    /// </summary>
+    [Fact]
+    public void CE4676_TheReportCue_FindsTheNthReportBySenderAddresseeAndKind()
+    {
+        var checks = Parse("""
+            { "runFor": 10, "anchors": {"spotted": {"on": "report", "target": "Platoon", "is": ["Spot", "Contact"]}},
+              "expect": [
+                {"name": "alpha reports", "on": "report", "by": "Alpha", "target": "Platoon"},
+                {"name": "bravo's second report", "on": "report", "by": "Bravo", "target": "Platoon", "n": 2},
+                {"name": "nothing to the company", "never": {"on": "report", "target": "Company"}},
+                {"name": "no request", "never": {"on": "report", "is": "Request"}}] }
+            """, out var problems);
+        Assert.Empty(problems);
+        var w = new FakeWorld();
+        w.U.Ids["Platoon"] = 1; w.U.Ids["Alpha"] = 2; w.U.Ids["Bravo"] = 3; w.U.Ids["Company"] = 4;
+        long serial = 0;
+        void Saw(int from, string kind, double at)   // as GET /squad/reports writes a row: newest first
+            => w.ReportRows.Insert(0, new JsonObject { ["serial"] = ++serial, ["seenAt"] = at, ["from"] = from, ["to"] = 1, ["kind"] = kind });
+        var book = new ConditionBook(checks, w, 0);
+        Saw(3, "Sitrep", 1.0);
+        book.Observe(1.5);
+        Saw(2, "Spot", 2.0);
+        Saw(3, "Contact", 2.5);
+        book.Observe(3.0);
+        Assert.Equal(2.0, book.Times["spotted"], 3);
+        var v = book.Verdicts().ToDictionary(x => x.Name);
+        Assert.True(v["alpha reports"].Ok);
+        Assert.Equal(2.5, v["bravo's second report"].Time!.Value, 3);
+        Assert.True(v["nothing to the company"].Ok);
+        Assert.True(v["no request"].Ok);
+
+        Parse("""{ "runFor": 1, "expect": [{"name": "x", "on": "report", "is": "Shout"}] }""", out var bad);
+        Assert.Contains(bad, p => p.Contains("a report cue's is is a report kind", StringComparison.Ordinal));
+    }
+
+    /// <summary>
     /// ⭐ <c>CE-2443</c> — <c>also</c> on a field cue: every extra condition holds on the SAME unit ("a man inside the field's x-span AND above the lane's band");
     /// a man who meets one condition and another man the other does not make it hold. 🔴 Red-proof: judge <c>also</c> on ANY unit ⇒ the split pair holds ⇒ red.
     /// </summary>
@@ -1082,4 +3160,200 @@ public sealed class ScenarioChecksTests
         Assert.Single(result.Warnings);
         Assert.Single(result.ToJson()["warnings"]!.AsArray());
     }
+
+    // ── ⭐ B-1 (CE-4801; DESIGN_Marksmanship_Training §14) — the TEST AIM: an offset on the target face and a seeded sway ─────────────────────────────────────────────
+
+    /// <summary>The grammar: <c>control.aim</c> as <c>{at, offsetMm}</c> and <c>control.sway</c> parse to the row's fields; the old aim forms are untouched; a sway-only row is a control row.</summary>
+    [Fact]
+    public void B1_TheTestAim_Parses_AimObjectAndSway()
+    {
+        var c = Parse("""
+            { "runFor": 10,
+              "do": [{"at": 1, "control": {"aim": {"at": "Face", "offsetMm": [100, -20.5]}, "sway": {"amplitudeMil": 2, "hz": 0.7, "seed": 3}}},
+                     {"at": 2, "control": {"aim": {"at": [10, 20]}}},
+                     {"at": 3, "control": {"sway": null}},
+                     {"at": 4, "control": {"sway": {"amplitudeMil": 0}}},
+                     {"at": 5, "control": {"aim": "Face"}},
+                     {"at": 6, "control": {"aim": [1, 2, 3]}}],
+              "expect": [{"name": "s", "on": "shot", "by": "M"}] }
+            """, out var problems);
+        Assert.Empty(problems);
+        var a = c.Do[0].Station!;
+        Assert.Equal("Face", a.AimAt);
+        Assert.Equal(new Vector2(100f, -20.5f), a.AimOffsetMm);
+        Assert.True(a.SwaySet); Assert.Equal(2f, a.SwayAmplitudeMil); Assert.Equal(0.7f, a.SwayHz); Assert.Equal(3, a.SwaySeed);
+        Assert.Equal(new Vector3(10f, 20f, 0f), c.Do[1].Station!.AimPoint); Assert.Null(c.Do[1].Station!.AimOffsetMm); Assert.False(c.Do[1].Station!.SwaySet);
+        Assert.True(c.Do[2].Station!.SwaySet); Assert.Equal(0f, c.Do[2].Station!.SwayAmplitudeMil);   // null: stop
+        Assert.True(c.Do[3].Station!.SwaySet); Assert.Equal(1, c.Do[3].Station!.SwaySeed);            // the seed defaults to 1
+        Assert.Equal("Face", c.Do[4].Station!.AimAt); Assert.Null(c.Do[4].Station!.AimOffsetMm); Assert.False(c.Do[4].Station!.SwaySet);
+        Assert.Equal(new Vector3(1f, 2f, 3f), c.Do[5].Station!.AimPoint);
+    }
+
+    /// <summary>The grammar names every mistake of the new forms.</summary>
+    [Fact]
+    public void B1_TheTestAim_Rejects_BadForms()
+    {
+        Parse("""
+            { "runFor": 10,
+              "do": [{"at": 1, "control": {"aim": {"offsetMm": [1, 2]}}},
+                     {"at": 1, "control": {"aim": {"at": "F", "offsetMm": [1]}}},
+                     {"at": 1, "control": {"aim": {"at": "F", "offset": [1, 2]}}},
+                     {"at": 1, "control": {"sway": {"amplitudeMil": -1, "hz": 1}}},
+                     {"at": 1, "control": {"sway": {"amplitudeMil": 2, "hz": 0}}},
+                     {"at": 1, "control": {"sway": {"amplitudeMil": 2}}},
+                     {"at": 1, "control": {"sway": {"amplitudeMil": 2, "hz": 1, "seed": 1.5}}},
+                     {"at": 1, "control": {"sway": {"amplitudeMil": 2, "hz": 1, "wobble": 1}}},
+                     {"at": 1, "control": {"sway": 5}}] }
+            """, out var bad);
+        Assert.Contains(bad, p => p.Contains("control.aim needs at", StringComparison.Ordinal));
+        Assert.Equal(1, bad.Count(p => p.Contains("offsetMm is [x, y]", StringComparison.Ordinal)));
+        Assert.Contains(bad, p => p.Contains("control.aim: unknown key 'offset'", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("amplitudeMil is milliradians (>= 0)", StringComparison.Ordinal));
+        Assert.Equal(2, bad.Count(p => p.Contains("control.sway.hz is a frequency (> 0)", StringComparison.Ordinal)));
+        Assert.Contains(bad, p => p.Contains("control.sway.seed is a whole number", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("control.sway: unknown key 'wobble'", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("control.sway is {amplitudeMil, hz, seed} or null", StringComparison.Ordinal));
+    }
+
+    /// <summary>The sway is bounded by its amplitude on each axis (mrad → rad), deterministic per seed, different between seeds, 0 at amplitude 0 — and allocates nothing.</summary>
+    [Fact]
+    public void B1_TestSway_IsBounded_Deterministic_SeedDependent_AndAllocatesNothing()
+    {
+        float maxYaw = 0f, maxPitch = 0f; bool seedsDiffer = false;
+        for (int i = 0; i < 2000; i++)
+        {
+            double t = i * 0.013d;
+            var (y, p) = TestSway.Angles(t, 2f, 1f, 3);
+            Assert.Equal((y, p), TestSway.Angles(t, 2f, 1f, 3));
+            maxYaw = MathF.Max(maxYaw, MathF.Abs(y)); maxPitch = MathF.Max(maxPitch, MathF.Abs(p));
+            if (TestSway.Angles(t, 2f, 1f, 4) != (y, p)) seedsDiffer = true;
+            Assert.Equal((0f, 0f), TestSway.Angles(t, 0f, 1f, 3));
+        }
+        Assert.InRange(maxYaw, 0.0019f, 0.002001f);       // 2 mrad, reached (the sine does swing the whole band)
+        Assert.InRange(maxPitch, 0.0019f, 0.002001f);
+        Assert.True(seedsDiffer);
+        Assert.NotEqual(TestSway.Angles(0.37, 2f, 1f, 1), TestSway.Angles(0.37, 2f, 1f, 2));
+        float sink = 0f;
+        TestSway.Angles(1d, 2f, 1f, 3);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 1000; i++) sink += TestSway.Angles(i * 0.016d, 2f, 1f, 3).Yaw;
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        Assert.NotEqual(float.NaN, sink);
+    }
+
+    private static Vector3 LookDirection(EntityRepository w, ScriptedStation s, Entity device, double rel)
+    {
+        s.Frame(rel);
+        w.Bus.SwapBuffers();
+        foreach (var e in ((Fdp.ModuleHost.Abstractions.ISimulationView)w).ReadEvents<Fdp.Toolkit.Behavior.Devices.DeviceInputEvent>().ToArray())
+            if (e.Device == device && (e.PoseMask & Fdp.Toolkit.Behavior.Devices.DeviceInputEvent.OrientationPresent) != 0) return Vector3.Transform(Vector3.UnitX, e.Orientation);
+        return Vector3.Zero;
+    }
+
+    /// <summary>
+    /// The offset lies on the plane facing the shooter: shooting down +x (Z-up), +x of the offset is his RIGHT (world -y) and +y is UP (+z) — read at the face's plane, 25 m out; an aim row resets
+    /// the offset; the sway moves the look by at most its amplitude. 🔴 Red-proof: the right vector's sign flipped ⇒ the first assertion fails.
+    /// </summary>
+    [Fact]
+    public void B1_TheTestAim_OffsetIsOnTheFace_RightAndUp_AndTheSwayIsBounded()
+    {
+        var (w, _, dev, s) = HandlesCabin();
+        using var _w = w;
+        s_handlesNow = 0d;
+        var face = new Vector3(25f, 0f, 1f);
+        Assert.Null(s.Control(new StationAction { Kind = "control", AimPoint = face, AimOffsetMm = new Vector2(100f, 0f) }, 0d));
+        var d = LookDirection(w, s, dev, 0d);
+        var hit = d * (25f / d.X);                                  // where the look crosses the face's plane
+        Assert.Equal(-0.100f, hit.Y, 0.0005f);                      // +x = to the shooter's right = world -y when he looks down +x
+        Assert.Equal(1.000f, hit.Z, 0.0005f);
+        Assert.Null(s.Control(new StationAction { Kind = "control", AimPoint = face, AimOffsetMm = new Vector2(0f, 100f) }, 1d));
+        hit = LookDirection(w, s, dev, 1d); hit *= 25f / hit.X;
+        Assert.Equal(0f, hit.Y, 0.0005f);
+        Assert.Equal(1.100f, hit.Z, 0.0005f);                       // +y = up
+        Assert.Null(s.Control(new StationAction { Kind = "control", AimPoint = face }, 2d));   // an aim row without an offset resets it
+        hit = LookDirection(w, s, dev, 2d); hit *= 25f / hit.X;
+        Assert.Equal(0f, hit.Y, 0.0005f); Assert.Equal(1f, hit.Z, 0.0005f);
+        // the sway: 2 mrad at 25 m = 50 mm per axis at most; a row without `sway` keeps it, `sway: null` stops it
+        Assert.Null(s.Control(new StationAction { Kind = "control", SwaySet = true, SwayAmplitudeMil = 2f, SwayHz = 1f, SwaySeed = 3 }, 3d));
+        float worst = 0f;
+        for (int i = 0; i < 40; i++)
+        {
+            double t = 3d + i * 0.05d;
+            hit = LookDirection(w, s, dev, t); hit *= 25f / hit.X;
+            Assert.InRange(MathF.Abs(hit.Y), 0f, 0.0502f); Assert.InRange(MathF.Abs(hit.Z - 1f), 0f, 0.0502f);
+            worst = MathF.Max(worst, MathF.Abs(hit.Y));
+        }
+        Assert.True(worst > 0.01f, $"the sway moved the look ({worst} m)");
+        Assert.Null(s.Control(new StationAction { Kind = "control", SwaySet = true }, 5.5d));   // sway: null
+        hit = LookDirection(w, s, dev, 5.55d); hit *= 25f / hit.X;
+        Assert.Equal(0f, hit.Y, 0.0005f); Assert.Equal(1f, hit.Z, 0.0005f);
+    }
+
+    /// <summary>A steady frame under a sway allocates nothing (the look is rebuilt per frame — a struct, no object).</summary>
+    [Fact]
+    public void B1_TheTestAim_AFrameUnderSway_AllocatesNothing()
+    {
+        var (w, _, dev, s) = HandlesCabin();
+        using var _w = w;
+        s_handlesNow = 0d;
+        Assert.Null(s.Control(new StationAction { Kind = "control", AimPoint = new Vector3(25f, 0f, 1f), AimOffsetMm = new Vector2(10f, 10f), SwaySet = true, SwayAmplitudeMil = 2f, SwayHz = 1f, SwaySeed = 3 }, 0d));
+        for (int i = 0; i < 60; i++) { s.Frame(i * 0.016d); w.Bus.SwapBuffers(); }   // warm: first sends, buffers grown
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 60; i < 160; i++) { s.Frame(i * 0.016d); w.Bus.SwapBuffers(); }
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+    }
+
+    /// <summary>The new grammar's problem messages and a sway's numbers are language-neutral: the parse and the look do not depend on the culture (cs-CZ: a decimal comma).</summary>
+    [Fact]
+    public void B1_TheTestAim_IsCultureInvariant()
+    {
+        var saved = (System.Globalization.CultureInfo.CurrentCulture, System.Globalization.CultureInfo.CurrentUICulture);
+        try
+        {
+            var cz = new System.Globalization.CultureInfo("cs-CZ");
+            System.Globalization.CultureInfo.CurrentCulture = cz; System.Globalization.CultureInfo.CurrentUICulture = cz;
+            var c = Parse("""{ "runFor": 10, "do": [{"at": 1, "control": {"aim": {"at": "F", "offsetMm": [1.5, -2.25]}, "sway": {"amplitudeMil": 0.5, "hz": 0.7}}}], "expect": [{"name": "s", "on": "shot", "by": "M"}] }""", out var problems);
+            Assert.Empty(problems);
+            Assert.Equal(new Vector2(1.5f, -2.25f), c.Do[0].Station!.AimOffsetMm);
+            Assert.Equal(0.7f, c.Do[0].Station!.SwayHz);
+            Parse("""{ "runFor": 10, "do": [{"at": 1, "control": {"sway": {"amplitudeMil": -0.5, "hz": 0.7}}}] }""", out var bad);
+            Assert.DoesNotContain(bad, p => p.Contains(',') && p.Contains("0,5"));   // no decimal comma in a message
+            var a = TestSway.Angles(0.37d, 0.5f, 0.7f, 3);
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+            Assert.Equal(a, TestSway.Angles(0.37d, 0.5f, 0.7f, 3));
+        }
+        finally { System.Globalization.CultureInfo.CurrentCulture = saved.CurrentCulture; System.Globalization.CultureInfo.CurrentUICulture = saved.CurrentUICulture; }
+    }
+
+    /// <summary>
+    /// ⭐ CE-3539 (DESIGN_Scenario_Regression §11.6) — a stick held <c>for</c> T is integrated over EXACTLY T at any frame rate: each value is integrated over the NEXT frame's dt, and the
+    /// hold's last frame sends only the fraction left (<see cref="ScriptedStation.HoldScale"/>). 📐 The split's brain runs ~18 Hz: whole frames there left a 0.4 s slew away + 0.4 s slew
+    /// back ±0.002 rad apart (dv-rws-point missed its truck at 600 m). Driven here at 60 Hz (the editor — a whole-frame hold is unchanged) and at a jittered 55 ms; 0.09 s (5.4 editor
+    /// frames) is exact too. 🔴 Red-proof (compile): <c>HoldScale</c> returning 1 ⇒ the 18 Hz sum overshoots by up to a frame ⇒ red.
+    /// </summary>
+    [Theory]
+    [InlineData(1.0 / 60, 0.4)]
+    [InlineData(1.0 / 60, 0.09)]
+    [InlineData(0.055, 0.4)]
+    [InlineData(0.055, 0.09)]
+    [InlineData(0.055, 1.333)]
+    public void CE3539_AStickHeldForT_IsIntegratedOverExactlyT_AtAnyFrameRate(double frame, double hold)
+    {
+        var rng = new Random(7);
+        double rel = 6.0, until = rel + hold, integrated = 0d;
+        float liveDt = (float)frame;
+        double nextDt = frame;
+        while (rel < until - 1e-9)
+        {
+            float scale = ScriptedStation.HoldScale(rel, until, liveDt);   // the value sent on this frame …
+            nextDt = frame == 1.0 / 60 ? frame : frame * (0.97 + 0.06 * rng.NextDouble());   // … integrated over the coming frame (the split's dt jitters a few %)
+            integrated += scale * nextDt;
+            rel += nextDt; liveDt = (float)nextDt;
+        }
+        Assert.InRange(integrated, hold - 0.04 * frame, hold + 0.04 * frame);   // within the dt jitter of ONE frame, never a whole frame
+        if (frame == 1.0 / 60 && Math.Abs(hold * 60 - Math.Round(hold * 60)) < 1e-9)
+            Assert.Equal(Math.Round(hold * 60), Math.Round(integrated * 60), 9);   // a whole-frame editor hold: every frame at the full value (unchanged)
+        Assert.Equal(1f, ScriptedStation.HoldScale(rel, double.PositiveInfinity, liveDt));   // a hold with no end
+    }
 }
+

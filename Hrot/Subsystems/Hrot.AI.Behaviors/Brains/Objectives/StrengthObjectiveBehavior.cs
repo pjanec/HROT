@@ -57,7 +57,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 bool dirty = pct != b.LastPercent || s.ProgressNeed != need;
                 b.LastPercent = pct; s.ProgressCur = pct < 0 ? 0 : pct; s.ProgressNeed = need;
                 var next = st.Known && Met(st.Fraction, b.Threshold, b.Above != 0) ? ObjectiveState.Achieved
-                    : ObjectiveRules.DeadlinePassed(in b.Common, f.Now) ? ObjectiveState.Failed : ObjectiveState.Active;
+                    : ObjectiveRules.DeadlinePassed(in b.Common, f.CourseNow) ? ObjectiveState.Failed : ObjectiveState.Active;
                 if (next != ObjectiveState.Active || dirty || s.Reason.Length == 0)
                     ObjectiveHost.Settle(ref s, Kind, next,
                         st.Known ? $"{pct} % of {st.Authorized} men, needs {(b.Above != 0 ? "at least" : "below")} {need} %" : "no roster yet", f.Now);

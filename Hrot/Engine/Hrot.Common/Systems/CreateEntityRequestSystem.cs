@@ -434,11 +434,23 @@ namespace Hrot.Common.Systems
                     if (seatPresets.Count > 0)
                     {
                         var force = Hrot.Common.EntityCreation.SeatPresets.ForceOf(parentTemplate, allComponents);
+                        // SD-S4c (devices sec 3.13f D-147 / D-155) - every preset's id is known before any is spawned: a preset DEVICE that commands the weapon of another seat (a remote
+                        //   weapon station's console, SeatDto.ControlsSeat) is created with its ControlledEntities naming that weapon's network id
+                        var presetIds = new Dictionary<int, int>();
+                        foreach (var (presetSeat, _) in seatPresets) presetIds[presetSeat] = _idAllocator.AllocateId();
                         foreach (var (seat, presetType) in seatPresets)
                         {
-                            int presetId = _idAllocator.AllocateId();
+                            int presetId = presetIds[seat];
                             _tkbDb.TryGetByType(presetType, out var presetTemplate);
                             ulong presetDis = presetTemplate?.DisType.Value ?? 0UL;
+                            var presetComponents = new List<object>
+                            {
+                                new Fdp.Core.EntityInfo { Name = presetTemplate?.Name ?? $"preset-{seat}", ForceId = force },
+                                new Fdp.Toolkit.Behavior.Components.PresetSeatIntent { HostNetworkId = pending.NetworkId, Seat = (byte)seat },
+                            };
+                            int commanded = Hrot.Common.EntityCreation.SeatPresets.ControlsOf(parentTemplate, seat);
+                            if (commanded >= 0 && presetIds.TryGetValue(commanded, out int commandedId))
+                                presetComponents.Add(Fdp.Toolkit.Behavior.Devices.ControlledEntities.Of(commandedId));
                             repo.Bus.PublishManaged(new SpawnEntityCommand
                             {
                                 NetworkId           = presetId,
@@ -451,11 +463,7 @@ namespace Hrot.Common.Systems
                                 SpawnHeight         = pending.Request.SpawnHeight,
                                 InitialTransform    = initialTransform,
                                 InitialVelocity     = initialVelocity,
-                                InitialComponents   = new List<object>
-                                {
-                                    new Fdp.Core.EntityInfo { Name = presetTemplate?.Name ?? $"preset-{seat}", ForceId = force },
-                                    new Fdp.Toolkit.Behavior.Components.PresetSeatIntent { HostNetworkId = pending.NetworkId, Seat = (byte)seat },
-                                }.WithDerivedGuid(parentGuid, $"seat:{seat}"),   // ⭐ CE-4153 — derived from the host, like a child
+                                InitialComponents   = presetComponents.WithDerivedGuid(parentGuid, $"seat:{seat}"),   // ⭐ CE-4153 — derived from the host, like a child
                                 RequestId           = Guid.NewGuid(),
                             });
                             if (_ownershipStrategy != null)
