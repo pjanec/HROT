@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-05 (round 1, coordinator — first design, from the user's request and the debrief mockup)
-build-state: DESIGN — waits on the user's answers to §9 FQ-1 … FQ-5; then READY-TO-BUILD (CE-4823 the programme row)
+updated: 2026-12-05 (round 2: FQ-1…FQ-5 approved by the user, R-4311 — READY-TO-BUILD; dispatched FC-S1 backend CE-4824, FC-S2 ui CE-4825; FC-S3 coordinator CE-4826) · 2026-12-05 (round 1, coordinator — first design)
+build-state: READY-TO-BUILD — §9 approved (R-4311); CE-4823 the programme row · CE-4824 FC-S1 backend · CE-4825 FC-S2 ui · CE-4826 FC-S3 coordinator
 current-answer: §3 the decisions (FC-1 … FC-14) · §4 the diagrams · §5 courses · §6 measures · §7 the debrief · §8 scenarios · §9 the open questions with leans
 stale-below: nothing
 known-rot: none
@@ -201,7 +201,7 @@ misses (labelled behind / ahead / over / short from `FaceX/Y` against its direct
 ⭐ Every scenario also runs under the parallel checks (`HROT_PARALLEL_SIM=1`, `HROT_READ_CHECK=1`) — FC-8's sampler is a per-entity read of the
 console, declared.
 
-## 9. Open questions — for the user, each with a lean
+## 9. The questions — ✅ APPROVED as leaned (🔒 user, `2026-12-05`: *"Approved."* — R-4311)
 
 | # | question | ⭐ lean | what would change it |
 |---|---|---|---|
@@ -215,6 +215,6 @@ console, declared.
 
 | slice | content | lane | tracker |
 |---|---|---|---|
-| FC-S1 | FC-2 … FC-10: vehicle figures, the plane size, exposure windows, the tracking ring, the evidence reader, four measures, the row's wire growth | backend | CE-4823 (programme) — rows allocated at dispatch |
-| FC-S2 | FC-11: the debrief controller, F1 / F2 per the mockup | ui | — |
-| FC-S3 | FC-1, §5 C1–C9, §8 scenarios, the evaluation macros `macros/evaluation/firecontrol-*` | coordinator | — |
+| FC-S1 | FC-2 … FC-10: vehicle figures, the plane size, exposure windows, the tracking ring, the evidence reader, four measures, the row's wire growth | backend | CE-4824 |
+| FC-S2 | FC-11: the debrief controller, F1 / F2 per the mockup | ui | CE-4825 |
+| FC-S3 | FC-1, §5 C1–C9, §8 scenarios, the evaluation macros `macros/evaluation/firecontrol-*` | coordinator | CE-4826 |
