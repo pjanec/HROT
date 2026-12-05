@@ -137,3 +137,15 @@ public static class ViewReader
         return true;
     }
 }
+
+/// <summary>
+/// ⭐ CE-2514 (drone design §9.8 DT4-5) — how a station's run is flown, read from the possession of the map that draws <c>uiWorld</c>:
+/// <c>gamepad</c> / <c>keyboard</c>, or <c>""</c> when that world draws no map (a headless host). ONE lookup for every host that composes a
+/// training station (the editor, a CGF node) — each passes it as <c>TrainingStationServices.InputKind</c> / <c>ResetInput</c>.
+/// </summary>
+public static class StationInput
+{
+    public static string KindOf(EntityRepository? uiWorld) => uiWorld is { } w ? ViewControl.Of(w)?.Possession?.InputKind ?? "" : "";
+
+    public static void Reset(EntityRepository? uiWorld) { if (uiWorld is { } w) ViewControl.Of(w)?.Possession?.ResetInputKind(); }
+}
