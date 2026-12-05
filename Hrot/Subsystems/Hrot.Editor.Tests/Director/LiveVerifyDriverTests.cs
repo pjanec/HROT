@@ -33,6 +33,8 @@ public sealed class LiveVerifyDriverTests
         public string? SetComponent(int networkId, string component, JsonObject patch) => null;
         public void BeginTrainingRun() => Begun++;
         public void EndTrainingRun() => Ended++;
+        public bool Review;   // ⭐ CE-3545 — a review (DAR) is up
+        bool IVerifyWorld.InReview => Review;
     }
 
     private sealed class FakeUnits : IShotWorld
@@ -254,5 +256,89 @@ public sealed class LiveVerifyDriverTests
         }
         Assert.Equal(0, pauses);
         Assert.Equal(0, resumes);
+    }
+    /// <summary>
+    /// ⭐ CE-3545 — a review opened from a RUNNING live run returns to live PAUSED at L (Replay Time Axis §3c); a live driver steps no clock, so it resumes the cluster
+    /// after the return — and asks again when the master's snap to L pauses it once more — and the run reaches runFor. Red with FollowTheReview skipped (rel stands at L).
+    /// </summary>
+    [Fact]
+    public void AReviewFromARunningRun_ReturnsPaused_TheDriverResumesIt_AndTheRunFinishes()
+    {
+        var w = new World(); double clock = 10; bool paused = false; int resumes = 0, frame = 0; var now = new DateTime(2026, 12, 5);
+        var d = new LiveVerifyDriver(w, () => clock, Load, () => now)
+        {
+            ClockPaused = () => paused, PauseClock = () => paused = true, ResumeClock = () => { resumes++; paused = false; },
+        };
+        Assert.Null(d.Start("demo"));
+        int snapAt = -1;
+        for (; frame < 2000 && d.Running; frame++)
+        {
+            if (frame == 30) paused = true;                 // the review pauses the live run on the barrier …
+            if (frame == 34) w.Review = true;               // … then the mode turns Review
+            if (frame == 94) w.Review = false;              // back to live — PAUSED at L (the design)
+            if (resumes == 1 && snapAt < 0) { snapAt = frame; }
+            if (snapAt >= 0 && frame == snapAt + 2) paused = true;   // the master's snap to L lands a few frames later and pauses again
+            if (!paused) clock += 1.0 / 60;
+            now += TimeSpan.FromSeconds(1.0 / 60);
+            d.Tick();
+        }
+        Assert.False(d.Running);
+        Assert.True(resumes >= 2, $"resumed {resumes}×");
+        Assert.True(d.Status()["passed"] is not null);
+        Assert.Equal(2.0, (double)d.Status()["rel"]!, 1);
+    }
+
+    /// <summary>⭐ CE-3545 — a clock the USER had paused before the review stays paused after it: the driver resumes only a review that interrupted a running clock.</summary>
+    [Fact]
+    public void AReviewFromAUserPausedClock_IsNotResumed()
+    {
+        var w = new World(); double clock = 10; bool paused = false; int resumes = 0; var now = new DateTime(2026, 12, 5);
+        var d = new LiveVerifyDriver(w, () => clock, Load, () => now)
+        {
+            ClockPaused = () => paused, PauseClock = () => paused = true, ResumeClock = () => { resumes++; paused = false; },
+        };
+        Assert.Null(d.Start("demo"));
+        for (int frame = 0; frame < 700; frame++)
+        {
+            if (frame == 30) paused = true;                 // the user pauses …
+            if (frame == 400) w.Review = true;              // … and opens a review 6 s later
+            if (frame == 460) w.Review = false;
+            if (!paused) clock += 1.0 / 60;
+            now += TimeSpan.FromSeconds(1.0 / 60);
+            d.Tick();
+        }
+        Assert.Equal(0, resumes);
+        Assert.True(d.Running);
+    }
+    /// <summary>⭐ CE-3545 — a cluster that UNLOADS mid-run (a closed debrief ends the episode) ends the run at the unload, said in the result; red with the Idle check skipped (the run waits for runFor).</summary>
+    [Fact]
+    public void AClusterThatUnloads_EndsTheRunAtTheUnload_AndSaysSo()
+    {
+        var w = new World(); double clock = 10; bool idle = false; var now = new DateTime(2026, 12, 5);
+        var d = new LiveVerifyDriver(w, () => clock, Load, () => now) { ClusterIdle = () => idle };
+        Assert.Null(d.Start("demo"));
+        for (int frame = 0; frame < 1000 && d.Running; frame++)
+        {
+            if (frame == 30) idle = true;        // a step's reload passes through Idle (0.4 s) — the run goes on
+            if (frame == 54) idle = false;
+            if (frame == 60) idle = true;        // unloaded for good; its clock stands
+            if (!idle) clock += 1.0 / 60;
+            now += TimeSpan.FromSeconds(1.0 / 60);
+            d.Tick();
+            if (frame == 200) Assert.True(d.Running);   // 2.3 s Idle: not yet
+        }
+        Assert.False(d.Running);
+        Assert.Equal(36.0 / 60, (double)d.Status()["unloadedAt"]!, 2);   // 30 frames before the reload + 6 after it
+    }
+
+    /// <summary>⭐ CE-3545 — Idle from the start (never loaded) does not end the run: only an UNLOAD after a loaded stretch does.</summary>
+    [Fact]
+    public void AClusterIdleFromTheStart_DoesNotEndTheRun()
+    {
+        var w = new World(); double clock = 10;
+        var d = new LiveVerifyDriver(w, () => clock, Load) { ClusterIdle = () => true };
+        Assert.Null(d.Start("demo"));
+        for (int frame = 0; frame < 60; frame++) d.Tick();
+        Assert.True(d.Running);
     }
 }

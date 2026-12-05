@@ -771,6 +771,9 @@ namespace Hrot.Editor.DebugApi
         /// <summary>⭐ CE-4090 (AQ108 D22) — the cluster runs a LIVE exercise: the scenario is not saved from it (<c>POST /scenario/save</c> → 409).</summary>
         public bool ShowsLiveRun => CurrentClusterStateOrNull() == ClusterState.OperatingLive;
 
+        /// <summary>⭐ CE-3545 — the cluster is IDLE (nothing loaded): a live verify run whose scenario was unloaded has no world left to judge.</summary>
+        public bool ShowsIdle => CurrentClusterStateOrNull() == ClusterState.Idle;
+
         /// <summary>
         /// ⭐ CE-3329 <c>POST /review {atSeconds? | atSimSeconds?}</c> (R11) — review the LIVE run in place: the cluster pauses, every node
         /// keeps its live point, and the run's own recording is shown from the moment named (else the live point). ONE request, any host.
