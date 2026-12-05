@@ -1981,3 +1981,60 @@ graph TD
 | `mk-wind` (tests) | a 300 m round in a uniform 5 m/s crosswind (one wind level below the ground: no surface fall-off), and the same round calm | lateral drift within ± 5 cm of the DERIVED drift: `scripts/derive-wind-drift.py` integrates the same physics independently (double precision) and cross-checks Didion's lag rule `w·(t − R/v0)` |
 
 **Rails:** `PointMass` — a crosswind's drift matches the lag rule within 1 %; calm unchanged bit for bit (the existing ballistics rails stay green: wind 0 ⇒ the same `Acceleration`) · `SampleTracking` — a rifle off Safe laid on a figure samples; Safe does not; 0 B over a steady window · the parallel checks on both.
+
+## 28. G-4b — the STRESS COURSE: `MuzzleSafety`, `HeartRate` and the first SENSOR device *(backend, `2026-12-05`, CE-4810 part b; §2.3 M-10 · M-11; builds training design T-10 / T-17 / §14; build-state: READY-TO-BUILD)*
+
+**INVENTORY (§28)** — graph `label: Class`: `.*HeartRate.*` 0 · `.*MuzzleSafety.*` 0 · grep `class DeviceOutputs|SensorBehavior|FakeSensorAdapter` 0 hits, `DeviceDefDto.Outputs` absent ⇒ ⭐ **T-10 / T-17 / §14 of the training design were designed and never built**. Exists: `Stress` (brain-local, 0–1, `Behavior/Components/Stress.cs`), `DevicePanel.Values[16]`, `DeviceDefDto.Behavior`, the device tick, `DeviceEquip.Equip`, the scripted `walk` (`ScriptedStation._walkTo`), the MAG element (R-3). ⚠ Coverage could not be checked.
+
+⭐ **Design basis:** [training design §13 / §14](DESIGN_Trainee_Training_And_Assessment.md) (T-10 *devices are the measurement channels; a fake device is the same type with a synthetic source*, T-17 *one reader of a device output*) — its two diagrams are THE class and sequence diagrams of the channel; this section adds only the build-level decisions.
+
+```mermaid
+classDiagram
+  direction LR
+  class DeviceDefDto { <<EXISTS TKB>> + Outputs 🆕 (name · unit · index) }
+  class DevicePanel { <<EXISTS>> Values[16] }
+  class DeviceOutputs { <<NEW, static>> TryRead(world, subject, name, out value) — the device, or the first in his kit naming it }
+  class HeartRateSensor { <<NEW device behaviour>> Real: pass the adapter's axis through · Fake: from his Stress + his speed }
+  class Stress { <<EXISTS, brain>> Level 0–1 }
+  class MuzzleSweep { <<NEW component, unmanaged, recorded, on the trainee>> Seconds · Count · Sweeping }
+  class EngagementFigureSystem { <<EXISTS, brain, serial>> + SampleMuzzle per tick }
+  class HeartRateBehavior { <<NEW measure>> aspect mean · max · secondsAbove(zone) }
+  class MuzzleSafetyBehavior { <<NEW measure>> seconds (required 0) }
+  HeartRateSensor --> DevicePanel : Values[HeartRate]
+  HeartRateSensor ..> Stress : Fake only
+  DeviceOutputs ..> DeviceDefDto : name → index
+  DeviceOutputs ..> DevicePanel
+  HeartRateBehavior --> DeviceOutputs
+  EngagementFigureSystem --> MuzzleSweep
+  MuzzleSafetyBehavior ..> MuzzleSweep
+```
+*What the picture shows that prose hid: the heart rate never touches the engagement code — it is a device output like any panel value; and muzzle safety is the one new per-tick check, living beside the tracking sampler in the system that already knows the trainee, his lane and his rifle.*
+
+```mermaid
+graph TD
+  CLP["CgfLogicPack (brain; editor)"] -->|every frame| EFS["EngagementFigureSystem → SampleMuzzle"]
+  DT["DeviceTickSystem (where the device brain runs: the brain node)"] -->|every frame| HRS["HeartRateSensor"]
+  HRS -->|reads, Fake| ST["Stress (brain-local — exists only here)"]
+  OBJ["objectives (brain)"] --> HRB["HeartRate measure"] --> DO["DeviceOutputs.TryRead"]
+  OBJ --> MSB["MuzzleSafety measure"] --> MS["MuzzleSweep"]
+```
+*The fake source must run where `Stress` exists — the brain. ⇒ everything here is brain-side; nothing new crosses the wire except the recorded panel value.*
+
+| # | decision | why |
+|---|---|---|
+| G4b-1 | ⭐⭐ **`DeviceDefDto.Outputs`** (`name`, `unit`, `index` 0–15) and **`DeviceOutputs.TryRead`** exactly as T-17 — one reader, 0 B (the name → index resolved once in the measure's resolve, never per tick) | T-17; the 16 values are unnamed today (`DevicePanel.cs:40`) |
+| G4b-2 | ⭐⭐ **a heart-rate belt TKB device type** with one `Axis` (40…220 bpm) and one output `HeartRate`; its behaviour `HeartRateSensor`: param `source` = `Real` (pass the adapter's axis through) or `Fake` (derive). ⭐ The fake: `target = rest + exertion·min(speed / runSpeed, 1) + stressGain·Stress.Level`, then a first-order lag `τ`; `rest` 70, `exertion` 80, `runSpeed` 5 m/s, `stressGain` 50, `τ` 15 s — **authored device params, stated as a training stand-in, not physiology** | T-10: a fake device is the same type with a synthetic source; ⛔ not a measure that reads `Stress` directly (that skips the channel a real belt uses) |
+| G4b-3 | **`HeartRate` measure** — `aspect`: `mean` · `max` · `secondsAbove` (with `zone` bpm) over the run; it samples `DeviceOutputs` each tick it runs (the measure's own accumulator, like `Steadiness`) | training design §13 row |
+| G4b-4 | ⭐⭐ **`MuzzleSweep`** on the trainee (unmanaged, recorded): in `EngagementFigureSystem`, per tick, his rifle device's bore line (`DevicePoses.TryWorld`, ANY mode — muzzle discipline does not depend on the selector) passes within `SweepRadius` 0.5 m of a FRIENDLY man's torso centre within `SweepRange` 50 m ⇒ `Seconds += dt`; `Count` steps on each entry. **`MuzzleSafety` measure** = `Seconds` (lower better, target 0, usually required) | §13: *"seconds his aim line swept a friendly within N m"*; ⭐ state on the trainee (one writer, serial) so the measure stays a pure reader |
+| G4b-5 | the course M-10: three firing points along a lane, two or three pop-up / figure targets each, the trainee WALKS (`walk` row) between them, reloads on the move (`press MAG`), a magazine limit; M-11 = the same, timed, `MuzzleSafety` and `NoShootHits` required 0 | §2.3 M-10 / M-11 |
+| G4b-6 | ⚠ **premises the builder MEASURES first:** ① the scripted `walk` can RUN (a sprint) — else the course walks and its heart rate is lower (say so in the description, do not invent a run); ② the device tick runs on the node that holds `Stress` (the brain) for a device in the trainee's kit | the module diagram |
+
+**Scenarios (R-4277):**
+
+| scenario | situation | expect rows (derived) |
+|---|---|---|
+| `mk-stress` (M-10, T) | the course, a fake belt, a clean run | hits as scripted; `HeartRate max` > `rest` and ≤ the formula's ceiling (`rest + exertion + stressGain` = 200); `MuzzleSafety` 0 |
+| `mk-combat-check` (M-11, R) + `-nogo` | timed; the `-nogo` twin sweeps a friendly with the muzzle for 1 s | GO / NO-GO; `-nogo`: `MuzzleSafety` ∈ [1.0, 1.0 + 2 ticks] s |
+| `dv-heartrate-fake` (tests) | a man at rest, then running, then under fire | the panel value approaches each derived target with the lag `τ` (at `t = τ` within 63 % ± 5 % of the step) |
+
+**Rails:** `DeviceOutputs.TryRead` (by the device, by a man's kit, an unknown name ⇒ false) · `HeartRateSensor` fake step response · `MuzzleSweep` (a friendly in the cone counts, beyond 50 m / outside 0.5 m / an enemy does not; 0 B steady) · the parallel checks.
