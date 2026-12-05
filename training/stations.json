@@ -144,6 +144,68 @@
           }
         ]
       }
+    },
+    {
+      "id": "cabin-fc",
+      "name": "Fire-control cabin",
+      "node": "cabin-fc",
+      "active": true,
+      "modes": [
+        "selfTraining",
+        "instructorLed"
+      ],
+      "spawns": null,
+      "trackerHub": null,
+      "trackerCalibration": null,
+      "rack": null,
+      "checkIn": {
+        "screen": true,
+        "external": [],
+        "maxTrainees": 2
+      },
+      "version": 1,
+      "kind": "cabin",
+      "vehicle": {
+        "type": 123,
+        "spawn": {},
+        "placed": null
+      },
+      "positions": [
+        {
+          "seat": 1,
+          "vehicleSeat": "Driver",
+          "hardware": {
+            "type": "virtual"
+          }
+        },
+        {
+          "seat": 2,
+          "vehicleSeat": "Gunner",
+          "hardware": {
+            "type": "virtual"
+          }
+        }
+      ],
+      "display": {
+        "source": {
+          "vehicleSeat": "Commander",
+          "eye": "hatch"
+        },
+        "channels": [
+          {
+            "yawDeg": -60,
+            "fovDeg": 60
+          },
+          {
+            "yawDeg": 0,
+            "fovDeg": 60
+          },
+          {
+            "yawDeg": 60,
+            "fovDeg": 60
+          }
+        ]
+      }
     }
   ]
 }

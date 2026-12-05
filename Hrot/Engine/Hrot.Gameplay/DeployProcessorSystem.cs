@@ -487,6 +487,8 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         {
             if (!stations.IsStation(i) || stations.Seats[i].OperatedBy != seat) continue;
             var device = repo.HasComponent<PassengerBuffer>(vehicle) ? repo.GetComponentRO<PassengerBuffer>(vehicle).Passengers[i] : Entity.Null;
+            // ⭐ CE-4827 — the roof ring may hold a WEAPON (the fire-control cabin's RWS MG, type 123): aboard and alive, but not a DEVICE ⇒ not the seat's device, and nothing to wait for
+            if (!device.IsNull && repo.IsAlive(device) && !Fdp.Toolkit.Behavior.Devices.DeviceMarker.IsDevice(repo, device)) continue;
             if (!device.IsNull && repo.IsAlive(device) && repo.HasComponent<NetworkIdentity>(device))
             {
                 seatDevice = repo.GetComponentRO<NetworkIdentity>(device).Value;

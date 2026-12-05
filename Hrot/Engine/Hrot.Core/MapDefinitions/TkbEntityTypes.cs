@@ -33,6 +33,10 @@ namespace Hrot.Map.Common
         /// <summary>⭐ CE-4748 / CE-4749 (training stations §21 E-65, §20 E-59) — the CABIN HMMWV: the HMMWV's seats, its roof ring empty, a DRIVER DEVICE station (6) the Driver seat (5)
         /// operates and the LASER DESIGNATOR's station (7) the Gunner seat (3) operates; its brain drives from the driver device. 122 measured free 2026-11-29.</summary>
         public const long Truck_HMMWV_Cabin = 122;
+        /// <summary>⭐ <c>CE-4827</c> (training stations §20a E-4798, fire-control FC-Q10, R-4313) — the FIRE-CONTROL CABIN HMMWV: the cabin's seats (<see cref="Truck_HMMWV_Cabin"/>, indices kept), the roof ring holding the uncrewed
+        /// RWS MG (<see cref="WeaponSystem_RwsMg"/>) and the Gunner seat (3) operating the <see cref="Device_RwsConsole"/> at station 7 instead of the laser designator. 123 measured free on every lane 2026-12-05.
+        /// ⛔ A permanent wire value: never reuse or renumber it.</summary>
+        public const long Truck_HMMWV_CabinRws = 123;
         /// <summary>⭐ <c>CE-6006</c> (showcase world, DESIGN_City_Battle_Showcase §6 / D-6) — the BULLDOZER: a D9-class armoured engineering dozer, tracked, no weapon. ⛔ A permanent wire value: never reuse or renumber it.</summary>
         public const long Engineer_Bulldozer = 112;
         /// <summary>⭐ <c>CE-7014</c> (City Battle §11 R-2) — the HMMWV (102) carrying a DRONE JAMMER (a 400 m bubble, <c>JammerDto</c>): an enemy drone inside

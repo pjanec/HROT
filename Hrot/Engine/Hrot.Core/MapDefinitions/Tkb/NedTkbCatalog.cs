@@ -282,25 +282,54 @@ namespace Hrot.Map.Definitions.Tkb
         /// </summary>
         private static Fdp.Toolkit.Tkb.Domain.CarrierDefDto CabinSeats(Fdp.Toolkit.Tkb.Domain.CarrierDefDto dto)
         {
-            dto.Seats.Add(new SeatDto
-            {
-                Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 5,
-                X = 0.75f, Y = 0.45f, Z = 0.9f, StartWith = TkbEntityTypes.Device_DriverControls,   // at the driver's wheel
-            });
+            CabinDriverStation(dto);
             dto.Seats.Add(new SeatDto
             {
                 Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 3,
                 X = -0.3f, Z = 2.0f, StartWith = TkbEntityTypes.Device_LaserDesignator,              // in the roof ring, at the gunner's eye
                 Exposed = true,
             });
-            // ⭐ CE-4751 (devices §3v-C SV-2) — the COMMANDER seat (8; the saved indices stay), front right, seated, EMPTY: the eyepoint of the cabin's SHARED view
-            //   (stations.json `display.source` = vehicleSeat Commander, eye hatch). No man is made for it; it only has a PLACE the view is taken from
+            CabinCommanderSeat(dto);
+            return dto;
+        }
+
+        /// <summary>
+        /// ⭐ CE-4827 (training stations §20a E-4798, R-4313) — the FIRE-CONTROL cabin's seats: the same indices as <see cref="CabinSeats"/> (stations.json positions and the shared view work unchanged) — the HMMWV's (0–5, the roof ring
+        /// (4) holding the uncrewed RWS MG), the DRIVER DEVICE station (6), the RWS CONSOLE's station (7, the Gunner seat (3) operates it, <c>ControlsSeat = 4</c> — as in <see cref="RwsSeats"/>), the Commander seat (8). No laser designator.
+        /// </summary>
+        private static Fdp.Toolkit.Tkb.Domain.CarrierDefDto CabinRwsSeats(Fdp.Toolkit.Tkb.Domain.CarrierDefDto dto)
+        {
+            CabinDriverStation(dto);
+            dto.Seats.Add(new SeatDto
+            {
+                Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 3, ControlsSeat = 4,
+                X = -0.2f, Z = 1.1f, StartWith = TkbEntityTypes.Device_RwsConsole,                   // low in the gunner's well, as RwsSeats
+            });
+            CabinCommanderSeat(dto);
+            return dto;
+        }
+
+        /// <summary>The cabins' DRIVER DEVICE station (6) the Driver seat (5) operates — ONE definition for both cabin types.</summary>
+        private static void CabinDriverStation(Fdp.Toolkit.Tkb.Domain.CarrierDefDto dto)
+        {
+            dto.Seats.Add(new SeatDto
+            {
+                Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 5,
+                X = 0.75f, Y = 0.45f, Z = 0.9f, StartWith = TkbEntityTypes.Device_DriverControls,   // at the driver's wheel
+            });
+        }
+
+        /// <summary>
+        /// ⭐ CE-4751 (devices §3v-C SV-2) — the COMMANDER seat (8; the saved indices stay), front right, seated, EMPTY: the eyepoint of the cabin's SHARED view
+        /// (stations.json `display.source` = vehicleSeat Commander, eye hatch). No man is made for it; it only has a PLACE the view is taken from. ONE definition for both cabin types.
+        /// </summary>
+        private static void CabinCommanderSeat(Fdp.Toolkit.Tkb.Domain.CarrierDefDto dto)
+        {
             dto.Seats.Add(new SeatDto
             {
                 Role = Fdp.Toolkit.Behavior.Components.SeatRole.Commander,
                 X = 0.35f, Y = -0.45f, Z = 0.55f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit,
             });
-            return dto;
         }
 
         /// <summary>
@@ -1115,7 +1144,7 @@ namespace Hrot.Map.Definitions.Tkb
         /// <summary>⭐ <c>CE-4617</c> (RV-17) — the radar SAM's mast: its radar's (and so its sight's) height above the ground, m.</summary>
         public const float RadarSamMastM = 6f;
 
-        private static void Hmmwv(NedTkbBuilder builder, long type, string name, bool crewed, bool observer = false, bool rws = false, bool cabin = false)
+        private static void Hmmwv(NedTkbBuilder builder, long type, string name, bool crewed, bool observer = false, bool rws = false, bool cabin = false, bool cabinRws = false)
         {
             builder
                 .DefineVehicle(type, name)
@@ -1150,8 +1179,8 @@ namespace Hrot.Map.Definitions.Tkb
                     c.SensorRange = 2000;
                 })
                 .WithFaction(type, 1)
-                .WithCarrier(type, cabin ? CabinSeats(HmmwvSeats(crewed, ringWeapon: 0L)) : rws ? RwsSeats(HmmwvSeats(crewed, TkbEntityTypes.WeaponSystem_RwsMg)) : observer ? ObserverSeats(HmmwvSeats(crewed)) : HmmwvSeats(crewed))   // ⭐ CE-2151 three passengers; ⭐ ui P1 + the roof ring; ⭐ 2026-10-31 a driver seat a player can take
-                .WithBehavior(type, cabin ? Hrot.Map.Definitions.Behavior.BehaviorNames.CabinVehicle : crewed && !rws ? Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop : null)   // ⭐ CE-4748 — a cabin vehicle drives from its driver device   // SD-S4c: a remote weapon station is the trainee's, not the vehicle SOP's;  ⭐ CE-8318 — the crewed HMMWV (its roof M2 manned) fights by default
+                .WithCarrier(type, cabinRws ? CabinRwsSeats(HmmwvSeats(crewed, TkbEntityTypes.WeaponSystem_RwsMg)) : cabin ? CabinSeats(HmmwvSeats(crewed, ringWeapon: 0L)) : rws ? RwsSeats(HmmwvSeats(crewed, TkbEntityTypes.WeaponSystem_RwsMg)) : observer ? ObserverSeats(HmmwvSeats(crewed)) : HmmwvSeats(crewed))   // ⭐ CE-2151 three passengers; ⭐ ui P1 + the roof ring; ⭐ 2026-10-31 a driver seat a player can take
+                .WithBehavior(type, cabin || cabinRws ? Hrot.Map.Definitions.Behavior.BehaviorNames.CabinVehicle : crewed && !rws ? Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop : null)   // ⭐ CE-4748 — a cabin vehicle drives from its driver device   // SD-S4c: a remote weapon station is the trainee's, not the vehicle SOP's;  ⭐ CE-8318 — the crewed HMMWV (its roof M2 manned) fights by default
                 .WithSignatures(type, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))   // ⭐ CE-3281 — its M2 reports as its own weapon system
                 .WithDisType(type, new DISEntityType { Kind = 1, Domain = 1, Country = UnitedStates, Category = 6 });   // CE-1017 S0: 6 = small wheeled utility vehicle (SISO-REF-010); 3 read "armored utility vehicle"
         }
@@ -1548,6 +1577,7 @@ namespace Hrot.Map.Definitions.Tkb
             // SD-S4c (devices sec 3.13f D-155) - the HMMWV with a REMOTE WEAPON STATION: its roof ring holds the uncrewed RWS 7.62 mm MG, its gunner's device station the console that commands it
             Hmmwv(builder, TkbEntityTypes.Truck_HMMWV_Rws, "HMMWV (RWS)", crewed: true, rws: true);
             Hmmwv(builder, TkbEntityTypes.Truck_HMMWV_Cabin, "HMMWV (cabin)", crewed: false, cabin: true);   // ⭐ CE-4748 / CE-4749 — the training cabin's vehicle (§21 E-65)
+            Hmmwv(builder, TkbEntityTypes.Truck_HMMWV_CabinRws, "HMMWV (cabin, RWS)", crewed: false, cabinRws: true);   // ⭐ CE-4827 — the fire-control cabin's vehicle: the RWS console on the Gunner seat (§20a E-4798)
             // ⭐ CE-7014 (City Battle R-2) — the HMMWV with a DRONE JAMMER: the crewed HMMWV plus the jammer's bubble; DIS subcategory 9 (HROT-local) tells it apart
             Hmmwv(builder, TkbEntityTypes.Ew_DroneJammer, "HMMWV (drone jammer)", crewed: true);
             builder.WithDisType(TkbEntityTypes.Ew_DroneJammer, new DISEntityType { Kind = 1, Domain = 1, Country = UnitedStates, Category = 6, Subcategory = 9 });
