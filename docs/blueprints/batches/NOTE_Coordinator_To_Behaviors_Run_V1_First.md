@@ -20,4 +20,4 @@ Written at `c4568a6f14`. ⭐ An ORDER change only — it amends no handoff; ever
 
 Why V-1 first: it is self-contained, and backend's CE-3540 is blocked on it.
 
-If V-1 is already mid-way through something else when you read this, finish the item in hand first, then take V-1.
+If you are already mid-way through another item when you read this, finish the item in hand first, then take V-1.
