@@ -703,7 +703,7 @@ namespace Fdp.Toolkits.Tests.Combat
         /// <summary>
         /// ⭐ FC-3 — a round aimed at a vehicle's hull centre opens a record NAMING it with the range to the hull centre (derived: (0,0,1) → (30,0,1.2) = √(900 + 0.04) = 30.0007 m), a trace point on the hull's plane (zero: dead on the centre); a round 1.5 m to the side
         /// (inside the 3° cone at 30 m: 1.57 m; outside the half-breadth 1.25 m) is recorded and its trace point is marked OFF the figure. A strike on it is its HIT in the TORSO zone (4 points, the default) whatever part number the round reports (a vehicle has no head).
-        /// 🔴 Red-proof (compiles): <c>FigurePlane.Extent</c> returning the person's 0.8 m ⇒ the centre round reads off the figure, or the 1.5 m round on it ⇒ red.
+        /// (The hull-size red-proof is the plane rail above's: <c>Extent</c> returning the person's constants ⇒ red.)
         /// </summary>
         [Fact]
         public void FC3_ARoundAtAVehicle_OpensARecordNamingIt_OffTheHullIsMarked_AStrikeIsATorsoHit()
