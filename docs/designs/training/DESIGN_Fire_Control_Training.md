@@ -1,0 +1,220 @@
+<!--STATUS
+state: LIVE
+updated: 2026-12-05 (round 1, coordinator — first design, from the user's request and the debrief mockup)
+build-state: DESIGN — waits on the user's answers to §9 FQ-1 … FQ-5; then READY-TO-BUILD (CE-4823 the programme row)
+current-answer: §3 the decisions (FC-1 … FC-14) · §4 the diagrams · §5 courses · §6 measures · §7 the debrief · §8 scenarios · §9 the open questions with leans
+stale-below: nothing
+known-rot: none
+known-conflict: R-4302 (PLAN_Training_Build.md — "no guided ammunition in any training item or scenario") blocks the guided-missile courses of §5; FQ-1 asks the user
+related-designs:
+  - DESIGN_Marksmanship_Training.md — OWNS AimedShot (§3), the engagement family (§22–§25: EngagementFigure rows, FigurePlane, EngagementEvidence) and its debrief (§9a); this design EXTENDS the engagement family to vehicle figures and a fire-control device
+  - DESIGN_Drone_Operator_Training.md — OWNS the drone areas and the map-plus-curves debrief (D3) whose layout F1 copies; the shared malfunction cards
+  - DESIGN_Trainee_Training_And_Assessment.md — OWNS skill areas, levels, proficiency, the rehearsal gate, the debrief frame (T6) and the controller registry (T-50); this adds the FIRE-CONTROL area
+  - DESIGN_Training_Data_And_Rules.md — OWNS areas.json, plans, the scenario training block and the verdict (§3, §5)
+  - DESIGN_Training_Feature_Scenarios.md — OWNS the feature-test scenario form (checks.json expect rows) §8 follows
+  - ../devices/DESIGN_Simulated_Devices.md — OWNS the fire-control devices (§3.13 FireControl D-76, §3.13f the RWS console, §3.13g aim methods and the lock) the trainee operates
+  - ../vehicle-tactics/DESIGN_Urban_Armour_Tactics.md — OWNS the technicals' move-fire-move behaviour the level-3 fleeting targets reuse
+  - ../malfunctions/DESIGN_Malfunctions.md — OWNS the generic malfunction model (a gun stoppage shown on the timeline is one)
+-->
+
+# Fire-control operator training — courses, measures, debrief
+
+🔒 User, `2026-12-04`, verbatim: *"Can we think about similar training with the device but focused on the fire control device? That means thinking about
+the methodology of the training for the operators of this device. Like some vehicle targets that are stationary at different distances, moving at
+different distances at different speed, in different patterns, building windows as targets, vehicle hiding behind buildings and performing shoot and scoot
+tactics and stuff like that. Reusing all the machinery that was created for drone operators. Just different scenarios, different objectives, and
+different debriefing and evaluation."* · `2026-12-05`: *"Please render the mockup first of the debriefing."* · *"Yes, write a design, please."*
+
+⭐ **The one-sentence design:** a fire-control course is an **engagement course whose figures include vehicles and whose shooter is a device** — the
+shot record, the per-target rows, the evidence reader, the verdict, proficiency and the debrief frame are the ones built for marksmanship and drones;
+what is new is a vehicle's plane, the burst grouping, a tracking sampler, four measures, one debrief controller, and the courses.
+
+## 1. INVENTORY *(`2026-12-05`)*
+
+| query | total | what it found |
+|---|---|---|
+| `search_graph name_pattern .*Debrief.* label Class` | 10 | ⚠ the graph is stale for this area — `IDebriefController`, the marksmanship / engagement controllers missing ⇒ every row below confirmed by grep |
+| `search_graph .*Measure.*` / `.*Indicator.*` / `.*Verdict.*` / `.*Training.*` (Class) | 15 / 15 / 6 / 61 | `ITrainingService`, `ITrainingStore`, `ITrainingStation`, `ITrainingClock`, `ITrainingIds` (Interface, 5) |
+| `search_graph .*(scoot\|hulldown\|evasive).*` | 0 | the behaviour lives in design: Urban Armour §3 `ua-technical-scoot` (⏳ not built) |
+| grep `class AimedShotSystem` | 1 | `FDP/Toolkits/Fdp.Toolkits/Combat/Systems/AimedShotSystem.cs` — the ONE writer of `AimedShot`; opens a record on a face (`ClosestFace`) **or a figure** (`ClosestFigure`, `:86-90`) |
+| grep `struct AimedShot` | 1 | `Combat/AimedShot.cs:48` — Round, Shooter, Man, **Device**, Target, FaceX/Y, Trace[15], Outcome, HitPart, Episode … |
+| grep `struct EngagementFigure` | 1 | `Combat/EngagementFigure.cs:20` — a row per figure: Figure, Name, Site, NoShoot, FirstSeenAt, DownAt; written by `EngagementFigureSystem` |
+| grep `Engagement.Figures` / `IsMan` / `IsNoShoot` | 1 each | `Combat/Engagement.cs:58-96` — ⛔ **persons only** (`PhysicsColliderReaders.IsPerson`); no-shoot = civilian state or civilian class |
+| grep `class FigurePlane` | 1 | `Engagement.cs:101` — ⛔ a fixed **0.8 × 2.0 m** torso plane |
+| grep `EngagementEvidence` | 1 | `Hrot.AI.Behaviors/Brains/Objectives/EngagementMeasures.cs:26` — the ONE reader, seven indicators in one pass, 0 B per tick |
+| grep `struct FireControl` | 1 | `Behavior/Devices/FireControl.cs:25` — Ready, Selected, **Trigger**, FireMode, Aim, Guide, LockState, LaunchSeq, LayDir (D-151) — recorded |
+| `ls Panels/Training/Debrief/` | 8 files | `DebriefTypes.cs` (`IDebriefController :40`, `DebriefControllers :59`), `EngagementDebrief(Controller)`, `MarksmanshipDebrief(Controller)`, `DebriefIndicators`, `MalfunctionCards`, `StandardFigure` |
+| `AllDescriptors.cs` | — | ordinals ≤ 266 taken (264–266 the laser, CE-3538); next free **267** — ⭐ FC-3 needs none |
+| ⛔ `check_index_coverage` | — | not available through the CLI ⇒ the "persons only" and "no vehicle plane" absences above are grep + read, coverage unchecked |
+
+## 2. Claim table
+
+| the design rests on | code — how it IS | design — how it was MEANT to be |
+|---|---|---|
+| the shot record already covers a LIVE figure, not only a paper face | ✅ `AimedShotSystem.cs:86-90` (`asFigure`) | ✅ Marksmanship §22 EF-2, T-99 |
+| a figure is a person only | ✅ `Engagement.cs:58-60` (`IsPerson`) | ⛔ searched Marksmanship §22–§25: persons by design, vehicles never considered ⇒ extending is new, not against a ruling |
+| the shot record names the device that fired | ✅ `AimedShot.Device` (`:53`) | Marksmanship §3 B3-1 (the rifle device) — ⚠ a console as `Device` is NOT measured; FC-2 states it |
+| a fire-control device records the trigger and the laid direction | ✅ `FireControl.Trigger`, `LayDir` (D-151, `FireControl.cs`) | ✅ Simulated Devices §3.13f |
+| when the trainee first SAW a figure is known | ✅ `EngagementFigure.FirstSeenAt` (`SightNow.Sees`) | Marksmanship E-2 — ⛔ **assumed, not measured**: that `SightNow` sees through a console's sight; FC-6 makes it the first rail |
+| the debrief is chosen per area by a registry | ✅ `DebriefControllers` (`DebriefTypes.cs:59`) | ✅ Trainee T-50 / T-51 |
+| a guided round may be used in a training item | — | ⛔ **R-4302 says no** (PLAN_Training_Build header) ⇒ FQ-1 |
+| the proven solution for crew-weapon gunnery training | — | ⭐ a graded **gunnery table** ladder (static → moving → limited exposure → mixed, then a qualification table), scored per engagement on **time to effect, hits, rounds, procedure**; we ADOPT the ladder and the per-engagement scoring because they map 1:1 onto our levels and indicators; we REJECT a fixed points-per-engagement table for now — our verdict is the indicator pass marks (Data & Rules §5), one rule for every area |
+
+## 3. Decisions
+
+| # | decision | why |
+|---|---|---|
+| FC-1 | ⭐⭐ **a new skill area `firecontrol`** in `training/areas.json`, levels 1–4 (§5), plans in `training/plans/fc-*.json` | areas are generic (Data & Rules §3); a measure needs its skill listed (`Proficiency.cs:38`, CH-1) |
+| FC-2 | ⭐⭐ **the shot record is `AimedShot` — no new record.** A round fired by a weapon whose fire control is a device writes `Device` = that device and `Man` = its operator (`DeviceOperators`) | ruling 9 / "shared, never duplicated": the engagement family already records rounds at live figures; ⛔ the earlier chat proposal of a sibling record is WITHDRAWN by this measurement |
+| FC-3 | ⭐⭐ **a figure may be a VEHICLE**: `Engagement.Figures` / `IsMan` / `IsFigure` grow a vehicle arm (a vehicle of the lane: `EpisodeTag` site, not the shooter's own); **`FigurePlane` takes its size from the entity** — a person keeps 0.8 × 2.0 torso; a vehicle uses its hull box's side extent and height, centred on the hull | the plane is what lets a vehicle share the trace, the outline hits and the cards; one composition, two sizes |
+| FC-4 | ⭐ **"down" for a vehicle** = disabled (its `Health` / damage state stops it moving or firing); `DownAt` is written by the same `EngagementFigureSystem` | one row writer |
+| FC-5 | ⭐ **a no-fire vehicle** = `Engagement.IsNoShoot` grows a vehicle arm: a civilian-class vehicle, or a target the course marks no-fire (a scenario flag on the target, recorded on the row's `NoShoot`) | the ONE predicate (EF-7) — a card cannot be red where the verdict is not |
+| FC-6 | ⭐⭐ **exposure = the windows a target is visible from the firing point**: the row gains up to 4 exposure windows `(From, To)` (unmanaged, fixed) written from `SightNow.Sees` by the device's operator; `FirstSeenAt` stays the first `From` | a fleeting target's score is "how much of its window you used"; FirstSeenAt alone cannot tell a second appearance |
+| FC-7 | ⭐ **a BURST is derived, never recorded**: consecutive `AimedShot`s of one weapon at one target with gaps < 0.4 s (an authored constant) form a burst; the evidence reader groups them | no new state; the reader already walks the records in order |
+| FC-8 | ⭐⭐ **tracking error is SAMPLED** while `FireControl.Trigger = 1` and a figure of the lane is within the miss cone of `LayDir`: the angle between `LayDir` and the line to its plane centre, at 4 Hz, into a fixed recorded ring on the figure's ROW (64 samples, unmanaged) | the F2 chart needs a series; per-burst aim error alone comes from `AimedShot.Trace`; a row outlives the figure (EO-3) |
+| FC-9 | ⭐ **procedure order** = the fire-control unit's state transitions (power → self-test done → armed → selected → fire), read from the device's recorded state against the course's authored order; a measure, `ProcedureOrder` | the steps exist (§3.13b's unit procedure); the order is the training content |
+| FC-10 | ⭐⭐ **ONE evidence reader, `FireControlEvidence`**, built ON `EngagementEvidence` (it reuses its pass and adds bursts, tracking, exposure used, procedure) — 0 B per steady tick, thread-static scratch | the measure discipline of §18 / E-2; no indicator re-derives another |
+| FC-11 | ⭐⭐ **the debrief is `FireControlDebriefController`** (F1 page, F2 target) registered in `DebriefControllers.Standard()`; it REUSES `DebriefIndicators`, `MalfunctionCards`, the replay hand-off (`TakeReplay`) and `EngagementDebrief`'s card logic | T-50; the mockup is the acceptance spec (R-4138) |
+| FC-12 | ⭐ **targets move by the EXISTING vehicle behaviours** on authored routes (speed, path); the level-3 fleeting targets reuse Urban Armour's move-fire-move behaviour (`ua-technical-scoot`, ⏳) — ⚠ until it is built, a fleeting target is a ROUTE with a timed halt behind cover | no target-only motion code |
+| FC-13 | ⭐ **window targets are scoring FACES** (Marksmanship §2.1) on a building prop — no new kind | the face model already scores a panel |
+| FC-14 | ⛔ **no guided round in a course until FQ-1 is answered** — the gun courses (RWS console 645) are built first | R-4302 |
+
+## 4. Diagrams
+
+```mermaid
+classDiagram
+  class AimedShot { <<existing, Combat/AimedShot.cs:48>> Round · Shooter · Man · Device · Target · FaceX/Y · Trace[15] · Outcome }
+  class AimedShotSystem { <<existing, grows FC-2>> ClosestFace · ClosestFigure — a console's round names Device and its operator }
+  class EngagementFigure { <<existing, grows FC-6/FC-8>> Figure · Name · Site · NoShoot · FirstSeenAt · DownAt · +Exposure[4] · +Track[64] }
+  class EngagementFigureSystem { <<existing, grows FC-4/FC-6/FC-8>> the ONE row writer }
+  class Engagement { <<existing, grows FC-3/FC-5>> Figures · IsMan · IsNoShoot — +vehicle arm }
+  class FigurePlane { <<existing, grows FC-3>> size from the entity: person torso / vehicle hull }
+  class FireControl { <<existing, devices D-76/D-151>> Trigger · LayDir · Selected · Ready }
+  class EngagementEvidence { <<existing>> one pass, seven indicators }
+  class FireControlEvidence { <<NEW FC-10>> on EngagementEvidence: bursts · tracking · exposure used · procedure }
+  class FireControlMeasures { <<NEW>> TrackingError · BurstDiscipline · ExposureUsed · ProcedureOrder }
+  class IDebriefController { <<existing, DebriefTypes.cs:40>> }
+  class FireControlDebriefController { <<NEW FC-11>> F1 page · F2 target }
+  class DebriefIndicators { <<existing>> }
+  class MalfunctionCards { <<existing>> }
+  AimedShotSystem --> AimedShot : writes
+  AimedShotSystem ..> Engagement : figures of the lane
+  AimedShotSystem ..> FigurePlane : projects onto
+  EngagementFigureSystem --> EngagementFigure : writes
+  EngagementFigureSystem ..> FireControl : reads Trigger, LayDir (FC-8)
+  FireControlEvidence --|> EngagementEvidence : reuses its pass
+  FireControlEvidence ..> AimedShot : reads
+  FireControlEvidence ..> EngagementFigure : reads
+  FireControlMeasures ..> FireControlEvidence : one reader
+  FireControlDebriefController ..|> IDebriefController
+  FireControlDebriefController ..> DebriefIndicators
+  FireControlDebriefController ..> MalfunctionCards
+  FireControlDebriefController ..> AimedShot : shots, bursts
+  FireControlDebriefController ..> EngagementFigure : cards, exposure, tracking
+```
+*What the picture shows that prose hid: there is ONE new record type — none. Every NEW box reads the two existing records; the growth is three
+existing classes learning about vehicles and one row learning two fixed arrays.*
+
+```mermaid
+sequenceDiagram
+  participant Op as Operator (possessed seat)
+  participant FC as FireControl (console, recorded)
+  participant W as Weapon controller (OperatorControlBehavior)
+  participant AS as AimedShotSystem (brain)
+  participant EF as EngagementFigureSystem (brain)
+  participant M as FireControlMeasures (objectives)
+  participant D as FireControlDebriefController
+  Op->>FC: lay, select, FIRE held (Trigger = 1)
+  EF->>FC: read Trigger, LayDir (4 Hz) — FC-8 sample into the row's Track ring
+  FC->>W: Ready + Trigger (D-94 / D-151)
+  W->>AS: WeaponFireNotification (a round)
+  AS->>AS: ClosestFigure (vehicle plane, FC-3) → AimedShot { Device = console, Man = operator }
+  EF->>EF: SightNow.Sees → Exposure window open / close (FC-6), disabled → DownAt
+  M->>M: FireControlEvidence one pass → ObjectiveStatus per indicator
+  Note over M: course ends — rows outlive the figures (EO-3)
+  D->>D: Begin(run): indicators, rows, shots → F1, a card → F2 (Track ring, bursts)
+```
+*What it shows: the sampler (FC-8) and the shot record run on the BRAIN beside each other; the debrief reads only recorded rows, so it works after a
+seek and on a cluster exactly as the engagement debrief does.*
+
+```mermaid
+graph TD
+  CGF[CgfLogicPack — brain node] -->|registers, Simulation phase| AS[AimedShotSystem]
+  CGF -->|registers| EFS[EngagementFigureSystem]
+  OBJ[Objective behaviours — brain] -->|ticks each frame| FCM[FireControlMeasures]
+  DEV[Device pack] -->|ticks| FC[FireControl writer — the console behaviour]
+  WIRE[Hrot.Network.NED] -->|existing topics 251 / 252| REP[shot and row copies on the station's node]
+  STN[Trainee station UI] -->|area = firecontrol| REG[DebriefControllers]
+  REG --> FCD[FireControlDebriefController]
+  classDef new fill:#3a2f12,stroke:#F2C033;
+  class FCM,FCD new;
+```
+*What it shows: nothing new needs its own system registration or wire topic — the rows and shots travel on the engagement's existing topics
+(`dtAimedShotRecord` 251, `dtEngagementFigureRow` 252); ⚠ the row's two new arrays grow topic 252's payload (FC-6 / FC-8), a wire change backend owns.*
+
+## 5. The courses (training T, rehearsal R)
+
+| # | level | kind | targets | indicators judged |
+|---|---|---|---|---|
+| FC-C1 | 1 | T | **Procedure**: power-up, self-test, select, arm, one target | `ProcedureOrder` |
+| FC-C2 | 1 | T | **Static**: parked vehicles at three range bands | hit ratio, first-round hits, time to first hit |
+| FC-C3 | 1 | R | **Static check** | the same, with a time limit |
+| FC-C4 | 2 | T | **Movers**: vehicles crossing at set speeds, straight and curved routes | + `TrackingError`, `BurstDiscipline` |
+| FC-C5 | 2 | T | **Windows**: marked window panels on a range building (faces, FC-13) | hit ratio, time to first hit |
+| FC-C6 | 2 | R | **Movers check**: movers + windows | all of the above |
+| FC-C7 | 3 | T | **Fleeting**: a vehicle visible in short windows between cover (FC-12) | + `ExposureUsed` |
+| FC-C8 | 3 | T | **Mixed**: movers, fleeting, one no-fire vehicle | + no-fire hits (= 0) |
+| FC-C9 | 3 | R | **Qualification** | every indicator, a time limit, no-fire = 0 |
+| FC-C10 | 4 | T/R | **Guided** (Spike 644, the lock) | ⛔ only if FQ-1 lifts R-4302 |
+
+## 6. The measures
+
+| indicator | how it is computed | status |
+|---|---|---|
+| hit ratio · first-round hits · time to first hit | `EngagementEvidence` over vehicle figures (FC-3) | ✅ exists for persons |
+| no-fire hits | `IsNoShoot` vehicle arm (FC-5) | ✅ exists for persons |
+| `ExposureUsed` | time from a window's `From` to the first hit in it ÷ the window's length, averaged | 🆕 |
+| `TrackingError` | mean of the row's `Track` samples (mrad) while the trigger was held | 🆕 (named in Marksmanship, never built — written ONCE here, M-7 reuses it) |
+| `BurstDiscipline` | mean rounds per burst (FC-7), pass = a band | 🆕 (named in Trainee §13) |
+| `ProcedureOrder` | steps done in the authored order ÷ steps | 🆕 |
+
+## 7. The debrief
+
+⭐ **The acceptance spec is the mockup:** [`mockups/fire-control-debrief.svg`](mockups/fire-control-debrief.svg) (generated by
+`scripts/gen-fire-control-training-mockup.py`). **F1** the page — verdict, indicators, the range map (paths visible / hidden, every shot where the
+target was), a card per target, the timeline (visibility, bursts, procedure, malfunction band); **F2** a target opened — its outline with hits and
+misses (labelled behind / ahead / over / short from `FaceX/Y` against its direction of travel), the tracking chart (the row's `Track`), the burst table.
+⭐ Fidelity per R-4138: the builder renders the real frame next to the mockup and fixes deviations (R-4146).
+
+## 8. Feature-test scenarios (R-4277)
+
+| scenario | what happens | expect rows (`checks.json`) |
+|---|---|---|
+| `fc-static` | three parked vehicles; the scripted trainee hits each | every vehicle row has hits ≥ 1; `hit ratio` objective Achieved |
+| `fc-movers` | a mover at 20 km/h; scripted fire with a lagging lay | `TrackingError` value > 0 and within the authored band when the lay is corrected; misses carry `FaceX` behind the direction of travel |
+| `fc-windows` | two window panels; one hit, one miss | the face records: 1 hit, 1 miss |
+| `fc-fleeting` | a vehicle visible twice behind a building | its row has 2 exposure windows; `ExposureUsed` set |
+| `fc-nofire` | a no-fire vehicle hit | verdict NO-GO; reason names it |
+| `fc-procedure` | armed before the self-test ends | `ProcedureOrder` < 1, the step named |
+| `fc-debrief` (ui rail) | F1 / F2 drawn from a recorded run | layout and colours asserted against the mockup |
+
+⭐ Every scenario also runs under the parallel checks (`HROT_PARALLEL_SIM=1`, `HROT_READ_CHECK=1`) — FC-8's sampler is a per-entity read of the
+console, declared.
+
+## 9. Open questions — for the user, each with a lean
+
+| # | question | ⭐ lean | what would change it |
+|---|---|---|---|
+| FQ-1 | lift R-4302 for the fire-control area (guided rounds, the lock, steering) ? | ⭐ **not yet** — build the gun courses (C1–C9) first; decide C10 when they pass | a training customer who needs the missile courses first |
+| FQ-2 | vehicles become engagement FIGURES (FC-3) rather than a new target kind ? | ⭐ **yes** — one record, one reader, one debrief family | a measured case where a vehicle's plane misjudges hits (then a hull box test, still on the same record) |
+| FQ-3 | the tracking series lives on the row (64 × 4 Hz = 16 s) ? | ⭐ **yes**, fixed and unmanaged; a longer engagement keeps the LAST 16 s | the debrief needing the whole engagement (then the replay, not the row) |
+| FQ-4 | the procedure order is AUTHORED per course ? | ⭐ **yes**, from the device's standard procedure as the default | — |
+| FQ-5 | the lanes: backend FC-2…FC-10 (records, measures, wire), ui FC-11 (debrief), coordinator FC-1 + §5 / §8 (area, courses, scenarios) ? | ⭐ **yes**, backend first (the debrief reads its rows) | — |
+
+## 10. Slices
+
+| slice | content | lane | tracker |
+|---|---|---|---|
+| FC-S1 | FC-2 … FC-10: vehicle figures, the plane size, exposure windows, the tracking ring, the evidence reader, four measures, the row's wire growth | backend | CE-4823 (programme) — rows allocated at dispatch |
+| FC-S2 | FC-11: the debrief controller, F1 / F2 per the mockup | ui | — |
+| FC-S3 | FC-1, §5 C1–C9, §8 scenarios, the evaluation macros `macros/evaluation/firecontrol-*` | coordinator | — |

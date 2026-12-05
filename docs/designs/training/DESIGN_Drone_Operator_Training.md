@@ -6,6 +6,7 @@ current-answer: ⭐ §9 the build design (round 10, reconciled) · §13 the malf
 stale-below: nothing
 known-rot: none in the live sections — round 4's §9 (DR-3 event + MalfunctionSystem, DR-7 serial judge, DR-14, the episode salt) is REPLACED (git a7336fd761); round 1's §4 sketch names (MalfunctionSet, MalfunctionScheduler, RunSeed, DroneFaults) are superseded by §4's current diagram; §12 records round 4's review as history
 related-designs:
+  - DESIGN_Fire_Control_Training.md — the fire-control operator area; its debrief copies D3's map-plus-timeline layout
   - ../malfunctions/DESIGN_Malfunctions.md — OWNS the GENERIC malfunction model (Malfunctions on any entity, the request, the system, the verb, the judge, the measure); this design adds the drone kinds
   - DESIGN_Trainee_Training_And_Assessment.md — OWNS trainees, skill areas, levels, training vs qualification runs, proficiency, stations, the debrief frame; this adds the DRONE areas into it
   - DESIGN_Marksmanship_Training.md — the worked template this copies (areas, levels, scenario ladder, measures, debrief)
