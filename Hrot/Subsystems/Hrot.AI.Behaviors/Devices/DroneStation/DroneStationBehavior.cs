@@ -85,6 +85,7 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
             // ④ its drone and the drone's answer
             var drone = DroneOf(world, self);
             st.Drone = drone;
+            st.Route = RouteOf(world, self);   // ⭐ CE-2513 (DT3-1) — its route, by the same pairing as its drone
             var link = RemoteLinks.Read(world, drone);
             bool linked = st.Power != 0 && !drone.IsNull && link.Lost == 0;
 
@@ -136,6 +137,14 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
         public static Entity DroneOf(EntityRepository world, Entity self)
             => world.IsComponentTypeRegistered<ControlledEntities>() && world.HasComponent<ControlledEntities>(self)
                 ? world.GetComponentRO<ControlledEntities>(self).Resolve(world, 0) : Entity.Null;
+
+        /// <summary>⭐ CE-2513 (drone §9.7 DT3-1) — the station's ROUTE: its <c>ControlledEntities</c> slot 1 when that is a live <c>RoutePlan</c>, else none.</summary>
+        public static Entity RouteOf(EntityRepository world, Entity self)
+        {
+            if (!world.IsComponentTypeRegistered<ControlledEntities>() || !world.HasComponent<ControlledEntities>(self)) return Entity.Null;
+            var r = world.GetComponentRO<ControlledEntities>(self).Resolve(world, 1);
+            return !r.IsNull && world.IsAlive(r) && world.HasManagedComponent<Hrot.Map.Common.Components.RoutePlan>(r) ? r : Entity.Null;
+        }
 
         /// <summary>One accepted mode press (D-110): ARM toggles on the ground, TAKEOFF flies an armed drone, LAND and RTH any time in flight. A new command bumps the seq.</summary>
         private static void Apply(ref DroneStationState st, int button, bool linked, PilotPhase phase)

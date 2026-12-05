@@ -48,7 +48,7 @@ kit = {
         "subsystemType": "Hrot.Scenario", "schemaVersion": "1.0", "Kind": "macro",
         "description": ("What: the drone course KIT (CE-2520, " + DOC + "): ONE per trainee, inserted by the course at its site. It brings his drone (on the "
                         "pad), the landing pad (a 4 m square), the ROUTE (a map route: from the pad 200 m north, then 140 m east), the LINK RULE (fires once "
-                        "on its first tick: his carried Drone station controls this drone — ControlEntity, Running until visible) and the evaluation: "
+                        "on its first tick: his carried Drone station controls this drone and holds its route in slot 1 — ControlEntity, Running until visible) and the evaluation: "
                         "'Flight' (WeightedMean) over malfunction reaction, landing accuracy (the pad), battery margin and route adherence; link losses "
                         "shown. Every measure's subject is the MAN (^subject) and names THIS drone. Nothing comes from the host scenario."),
         "Anchor": {"Position": [0, 0, 0], "Heading": 0},
@@ -77,7 +77,9 @@ kit = {
                "Behavior": {"Name": "Trigger", "Params": {
                    "common": {"title": "Link his station to his drone", "subject": "^subject"},
                    "when": {"$type": "ScenarioTime", "fromSeconds": 0}, "fireIfTrueWhenArmed": True, "maxFires": 1,
-                   "do": [{"act": "ControlEntity", "args": {"deviceType": STATION_TYPE, "entity": "@Drone"}}]}, "Origin": "Superior"}},
+                   "do": [{"act": "ControlEntity", "args": {"deviceType": STATION_TYPE, "entity": "@Drone"}},
+                          # ⭐ CE-2513 (drone §9.7 DT3-1) — and its ROUTE in slot 1: the OSD's ROUTE chip and waypoint marker read it
+                          {"act": "ControlEntity", "args": {"deviceType": STATION_TYPE, "entity": "@Route", "slot": 1}}]}, "Origin": "Superior"}},
         **measure(FLIGHT, "Flight", "Flight", "WeightedMean", {}, parent="^parent"),
         **measure(REACT, "Reaction", "Malfunction reaction", "MalfunctionReaction", {}),
         **{LOSSES: {**measure(LOSSES, "LinkLosses", "Link losses", "LinkLosses", {"drone": DRONE})[LOSSES]}},
@@ -255,4 +257,39 @@ write("dt-course-kit-stop", host(5, "dt-course-kit-stop",
       "that names nothing); (3) the second episode's rule links the new drone within 6 s. Fail: the link survives the stop, or the second kit is not linked.",
       (40, 40), NORTH), stop_checks())
 
-print("wrote the drone course kit, course, dt-course-kit, dt-course-kit-moved and dt-course-kit-stop")
+# ── ⭐ CE-2513 (DT-3, drone §9.7) — the OSD's ROUTE chip and next-waypoint marker; the indicator bars over the station ───────────────────────────────
+def osd_route_checks():
+    ch = flight_checks(extra_do=[{"name": "drift", "at": "north+5", "control": {"station": 1, "axis": {"2": 0.6}, "for": 4}}],   # a side drift on the north leg
+                       extra_expect=[
+        {"name": "on the north leg the OSD says ON ROUTE", "on": "hud", "source": "station:1", "text": ["==", "ON ROUTE"], "after": "north", "before": "drift"},
+        {"name": "... and marks the next waypoint, WP 2 (the end of the north leg)", "on": "hud", "source": "station:1", "text": ["==", "WP 2"], "after": "north", "before": "drift"},
+        {"name": "the side drift takes it beyond the 10 m corridor: OFF ROUTE n m", "on": "hud", "source": "station:1", "text": ["contains", "OFF ROUTE"], "after": "drift+2", "before": "east"},
+        {"name": "the chip never says OFF ROUTE before the drift", "never": {"on": "hud", "source": "station:1", "text": ["contains", "OFF ROUTE"]}, "after": "north", "before": "drift"},
+    ])
+    ch["expect"] = [e for e in ch["expect"] if not e["name"].startswith("... and he kept to the route")]   # he leaves it on purpose
+    return ch
+
+
+write("dt-osd-route", host(6, "dt-osd-route",
+      "The drone station's OSD on the course (CE-2513, " + DOC + " §9.7 DT-3, mockup D1): DEV-001 flies the basic route; on the north leg the OSD's ROUTE chip "
+      "says ON ROUTE and the next waypoint (WP 2) is marked in the picture; 5 s into the leg he drifts sideways for 4 s, beyond the 10 m corridor.",
+      "(1) ON ROUTE and WP 2 on the north leg, never OFF ROUTE before the drift; (2) OFF ROUTE n m after it. Fail: no chip (the station has no route — the kit's "
+      "link rule's slot 1), OFF ROUTE on the route, or no OFF ROUTE after the drift.",
+      (40, 40), NORTH), osd_route_checks())
+
+
+def osd_bars_checks():
+    return flight_checks(extra_expect=[
+        {"name": "while he flies, the HUD shows the kit's three HUD indicators as bar rows (route, battery, link)", "on": "hud", "source": "station:1",
+         "element": "hud.own-evaluation", "count": ["==", 3], "after": "north", "before": "land"},
+        {"name": "... the route row reads in metres", "on": "hud", "source": "station:1", "element": "hud.own-evaluation", "text": ["contains", " m"], "after": "north", "before": "land"},
+    ])
+
+
+write("dt-osd-bars", host(7, "dt-osd-bars",
+      "The indicator bars over the drone station's view (CE-2513, " + DOC + " §9.7; §9.1: the player HUD draws over a device view): DEV-001 flies the basic "
+      "route through his ground station; the kit's indicators marked for the HUD (route adherence, battery margin, link losses) show as bar rows.",
+      "(1) three bar rows while he flies; (2) the route row is in metres. Fail: no rows over the station's view, or another count.",
+      (40, 40), NORTH), osd_bars_checks())
+
+print("wrote the drone course kit, course, dt-course-kit, dt-course-kit-moved, dt-course-kit-stop, dt-osd-route and dt-osd-bars")
