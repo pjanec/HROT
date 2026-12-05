@@ -108,7 +108,7 @@ namespace Hrot.Map.Common.Replication.Egress
         private readonly Fdp.Network.Cyclone.Translators.PublishedInstances<EngagementFigureRowWire> _instances;
         private readonly int _node;
         private int _next = 1;
-        private readonly Dictionary<Entity, (int Seq, int FigureNet, double Seen, double Down)> _rows = new();   // what was last SENT: a row is compared to it, no sample is built for an unchanged one
+        private readonly Dictionary<Entity, (int Seq, int FigureNet, double Seen, double Down, uint Track)> _rows = new();   // what was last SENT: a row is compared to it, no sample is built for an unchanged one
         private EntityRepository? _queryWorld;
         private EntityQuery? _query;
 
@@ -143,14 +143,14 @@ namespace Hrot.Map.Common.Replication.Egress
                 ref readonly var r = ref repo.GetComponentRO<EngagementFigure>(e);
                 if (r.OriginNode != 0) continue;
                 bool fresh = !_rows.TryGetValue(e, out var known);
-                if (fresh) known = (_next++, 0, double.NaN, double.NaN);
+                if (fresh) known = (_next++, 0, double.NaN, double.NaN, 0u);
                 int figNet = known.FigureNet != 0 ? known.FigureNet
                     : !r.Figure.IsNull && repo.IsAlive(r.Figure) && repo.HasComponent<NetworkIdentity>(r.Figure) ? repo.GetComponentRO<NetworkIdentity>(r.Figure).Value : 0;
                 double seen = r.FirstSeenAt, down = r.DownAt;
-                if (!fresh && figNet == known.FigureNet && seen == known.Seen && down == known.Down) continue;   // unchanged: nothing is built, nothing allocated (the name, site, no-shoot and run never change after the row is made)
+                if (!fresh && figNet == known.FigureNet && seen == known.Seen && down == known.Down && r.TrackTotal == known.Track) continue;   // unchanged: nothing is built, nothing allocated (the name, site, no-shoot and run never change after the row is made)
                 long key = ((long)_node << 32) | (uint)known.Seq;
                 _instances.Write(key, ToSample(_node, known.Seq, in r, figNet));
-                _rows[e] = (known.Seq, figNet, seen, down);
+                _rows[e] = (known.Seq, figNet, seen, down, r.TrackTotal);
                 SentSampleCount++;
             }
         }
@@ -163,8 +163,13 @@ namespace Hrot.Map.Common.Replication.Egress
             {
                 OriginNode = node, RowSeq = seq, FigureNet = figureNet, Site = r.Site, NoShoot = r.NoShoot, FirstSeenAt = (double)r.FirstSeenAt, DownAt = (double)r.DownAt,
                 EpisodeHi = BitConverter.ToInt64(g, 0), EpisodeLo = BitConverter.ToInt64(g, 8), Name = r.Name.ToString(),
+                TrackTotal = r.TrackTotal, TrackAt = TrackAtOf(in r), TrackMrad10 = TrackMradOf(in r),
             };
         }
+
+        /// <summary>⭐ FC-8 — the retained tracking samples, oldest first, as the wire carries them (built only when the row changed: a steady row sends nothing).</summary>
+        private static List<float> TrackAtOf(in EngagementFigure r) { var l = new List<float>(r.TrackCount); for (int i = 0; i < r.TrackCount; i++) l.Add(r.TrackAt(i).At); return l; }
+        private static List<short> TrackMradOf(in EngagementFigure r) { var l = new List<short>(r.TrackCount); for (int i = 0; i < r.TrackCount; i++) l.Add(r.TrackAt(i).Mrad10); return l; }
 
         public void Dispose(int networkEntityId) { }
         public void ReleaseInstance(int networkEntityId, long instanceId) { }
@@ -345,6 +350,7 @@ namespace Hrot.Map.Common.Replication.Ingress
                 FirstSeenAt = (SimInstant)d.FirstSeenAt, DownAt = (SimInstant)d.DownAt, Episode = AimedShotRecordIngressTranslator.BrainEpisode(AimedShotRecordIngressTranslator.EpisodeOf(d.EpisodeHi, d.EpisodeLo), figure, repo),
                 OriginNode = d.OriginNode, RowSeq = d.RowSeq, FigureNet = d.FigureNet,
             };
+            row.SetTrack(d.TrackTotal, d.TrackAt is null ? default : System.Runtime.InteropServices.CollectionsMarshal.AsSpan(d.TrackAt), d.TrackMrad10 is null ? default : System.Runtime.InteropServices.CollectionsMarshal.AsSpan(d.TrackMrad10));   // ⭐ FC-8 — the copy's ring reads as the original's
             if (Find(repo, d.OriginNode, d.RowSeq) is { } existing && !existing.IsNull)
             {
                 if (figure.IsNull) row.Figure = repo.GetComponentRO<EngagementFigure>(existing).Figure;   // an update after the figure is gone keeps the one it had
