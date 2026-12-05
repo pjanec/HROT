@@ -159,7 +159,7 @@ namespace Fdp.Toolkit.Combat.Systems
 
                 ref var proj = ref repo.GetComponentRW<BallisticProjectile>(entity);
                 var shot = shots?.Of(entity);
-                var arcV0 = proj.ArcV0; float arcDt = proj.ArcDt;   // ⭐ CE-3543 — the flight of the tick whose segment is cast below (the step overwrites them)
+                var arcV0 = proj.ArcV0; float arcDt = proj.ArcDt; var arcWind = proj.ArcWind;   // ⭐ CE-3543 — the flight of the tick whose segment is cast below (the step overwrites them)
 
                 // ── ⭐ Stage 6 (CE-1032, W-4) — a warhead round lying where it landed waits for its time fuze, then bursts.
                 if ((proj.Warhead & WarheadRound.Landed) != 0)
@@ -233,7 +233,10 @@ namespace Fdp.Toolkit.Combat.Systems
                     if (deltaTime > 0f)
                     {
                         var v = proj.TrueVelocity;
-                        var d = Fdp.Toolkit.Combat.PointMass.Step(ref v, deltaTime, proj.DragK);
+                        // ⭐ CE-4810 G4-1 — the wind at the segment's start, once per round per tick (drag acts on the air-relative velocity; the zero stays calm)
+                        var wind = Fdp.Toolkit.Weather.WeatherField.WindAt(repo, repo.GetComponentRO<SimTransform>(entity).Position);
+                        proj.ArcWind = wind;
+                        var d = Fdp.Toolkit.Combat.PointMass.Step(ref v, deltaTime, proj.DragK, wind);
                         repo.GetComponentRW<SimVelocity>(entity).Linear = d / deltaTime;
                         proj.TrueVelocity = v;
                     }
@@ -355,7 +358,7 @@ namespace Fdp.Toolkit.Combat.Systems
                 // ⭐ CE-3543 — a point-mass round's long tick is cast along its ARC (pieces of at most ArcSegmentSeconds, in order: HitResolutionSystem keeps the first hit of a
                 //   round in a frame, CE-2204); a short tick, or one the terrain / ground stopped, stays one segment
                 if (proj.Flight == 1 && arcDt > ArcSegmentSeconds && proj.StoppedTick != (currentTick == 0 ? 1u : currentTick))
-                    CastArc(cmd, entity, proj.PreviousPosition, end, arcV0, arcDt, proj.DragK, proj.Shooter);
+                    CastArc(cmd, entity, proj.PreviousPosition, end, arcV0, arcDt, proj.DragK, arcWind, proj.Shooter);
                 else
                     cmd.PublishEvent(new RaycastRequestEvent
                     {
@@ -382,14 +385,14 @@ namespace Fdp.Toolkit.Combat.Systems
 
         /// <summary>⭐ CE-3543 — the tick's flight from <paramref name="start"/> at <paramref name="v0"/> over <paramref name="dt"/>, re-flown by <see cref="Fdp.Toolkit.Combat.PointMass.Step"/>
         /// in equal pieces of at most <see cref="ArcSegmentSeconds"/>, each cast in order; the last ends exactly at <paramref name="end"/> (where the position owner put the round). 0 B.</summary>
-        private static void CastArc(Fdp.Interfaces.IEntityCommandBuffer cmd, Entity entity, System.Numerics.Vector3 start, System.Numerics.Vector3 end, System.Numerics.Vector3 v0, float dt, float dragK, Entity shooter)
+        private static void CastArc(Fdp.Interfaces.IEntityCommandBuffer cmd, Entity entity, System.Numerics.Vector3 start, System.Numerics.Vector3 end, System.Numerics.Vector3 v0, float dt, float dragK, System.Numerics.Vector2 wind, Entity shooter)
         {
             int n = (int)MathF.Ceiling(dt / ArcSegmentSeconds);
             float h = dt / n;
             var p = start; var v = v0;
             for (int i = 0; i < n; i++)
             {
-                var q = i == n - 1 ? end : p + Fdp.Toolkit.Combat.PointMass.Step(ref v, h, dragK);
+                var q = i == n - 1 ? end : p + Fdp.Toolkit.Combat.PointMass.Step(ref v, h, dragK, wind);
                 cmd.PublishEvent(new RaycastRequestEvent
                 {
                     Start = p, End = q,

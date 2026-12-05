@@ -196,7 +196,7 @@ namespace Fdp.Toolkit.Combat.Systems
         private readonly List<Fdp.Toolkit.World.TraceCrossing> _crossings = new();   // ⭐ FC-6 — SightTrace's scratch
         private double _nextTrack;                                   // ⭐ FC-8 — the sim time of the next tracking sample (4 Hz)
         private EntityRepository? _queryWorld;
-        private EntityQuery? _traineeQuery, _rowQuery, _consoleQuery;
+        private EntityQuery? _traineeQuery, _rowQuery, _consoleQuery, _rifleQuery;   // ⭐ CE-4810 G4-2 — _rifleQuery: the rifle devices (the second tracking source)
 
         public void Execute(ISimulationView view, float deltaTime)
         {
@@ -208,6 +208,7 @@ namespace Fdp.Toolkit.Combat.Systems
                 _traineeQuery = repo.Query().With<Hrot.Common.TraineeOf>().With<SimTransform>().Build();
                 _rowQuery = repo.Query().With<EngagementFigure>().Build();
                 _consoleQuery = repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Devices.FireControl>() ? repo.Query().With<Fdp.Toolkit.Behavior.Devices.FireControl>().Build() : null;
+                _rifleQuery = repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Devices.WeaponDeviceAim>() ? repo.Query().With<Fdp.Toolkit.Behavior.Devices.WeaponDeviceAim>().Build() : null;
             }
             double now = repo.HasSingleton<GlobalTime>() ? repo.GetSingleton<GlobalTime>().TotalTime : 0d;
 
@@ -284,33 +285,55 @@ namespace Fdp.Toolkit.Combat.Systems
         /// </summary>
         private void SampleTracking(EntityRepository repo, double now)
         {
-            if (_consoleQuery is null || now < _nextTrack) return;
+            if ((_consoleQuery is null && _rifleQuery is null) || now < _nextTrack) return;
             double slot = 1d / EngagementFigure.TrackHz;
             _nextTrack = _nextTrack <= 0d || now - _nextTrack > 4d * slot ? now + slot : _nextTrack + slot;   // anchored on its own slots (no drift: 4 Hz, not 1 / (4 Hz rounded up to the tick)); far behind (a pause, a seek) ⇒ restart
-            foreach (var console in _consoleQuery)
-            {
-                ref readonly var fc = ref repo.GetComponentRO<Fdp.Toolkit.Behavior.Devices.FireControl>(console);
-                if (fc.Trigger == 0 || fc.LayDir.LengthSquared() < 0.5f) continue;
-                var op = Fdp.Toolkit.Behavior.Devices.DeviceOperators.OperatorOf(repo, console);
-                if (op.IsNull) continue;
-                int t = _trainees.IndexOf(op);
-                if (t < 0) continue;
-                Vector3 origin = fc.GuideDir.LengthSquared() >= 0.5f ? fc.GuideOrigin : repo.HasComponent<SimTransform>(console) ? repo.GetComponentRO<SimTransform>(console).Position : default;
-                var dir = Vector3.Normalize(fc.LayDir);
-                if (Engagement.Figures(repo, _traineeSites[t], op, _figures) == 0) continue;
-                float bestCos = MathF.Cos(TrackConeDegrees * MathF.PI / 180f); Entity best = Entity.Null;
-                for (int i = 0; i < _figures.Count; i++)
+            if (_consoleQuery is not null)
+                foreach (var console in _consoleQuery)
                 {
-                    if (!_rowOf.ContainsKey(_figures[i]) || !FigurePlane.TorsoCentre(repo, _figures[i], out var c)) continue;
-                    var to = c - origin; float len = to.Length();
-                    if (len < 1e-3f) continue;
-                    float cos = Vector3.Dot(dir, to / len);
-                    if (cos > bestCos) { bestCos = cos; best = _figures[i]; }
+                    ref readonly var fc = ref repo.GetComponentRO<Fdp.Toolkit.Behavior.Devices.FireControl>(console);
+                    if (fc.Trigger == 0 || fc.LayDir.LengthSquared() < 0.5f) continue;
+                    var op = Fdp.Toolkit.Behavior.Devices.DeviceOperators.OperatorOf(repo, console);
+                    if (op.IsNull) continue;
+                    int t = _trainees.IndexOf(op);
+                    if (t < 0) continue;
+                    Vector3 origin = fc.GuideDir.LengthSquared() >= 0.5f ? fc.GuideOrigin : repo.HasComponent<SimTransform>(console) ? repo.GetComponentRO<SimTransform>(console).Position : default;
+                    AddTrackSample(repo, now, t, op, origin, Vector3.Normalize(fc.LayDir));
                 }
-                if (best.IsNull) continue;
-                ref var row = ref repo.GetComponentRW<EngagementFigure>(_rowOf[best]);
-                row.AddTrack(now, MathF.Acos(Math.Clamp(bestCos, -1f, 1f)) * 1000f);
+            // ⭐ CE-4810 G4-2 (§27) — the RIFLE source: a rifle device a trainee operates, OFF SAFE, its bore laid on a figure of his lane. ⚠ Not the console's "trigger held": a single-shot press lasts one tick, so the
+            //   rifle samples while it is off safe and laid on a figure — the hold the shooter tracks with. The same ring, the same pick (AddTrackSample): ⛔ no second measure.
+            if (_rifleQuery is not null)
+                foreach (var rifle in _rifleQuery)
+                {
+                    if (repo.GetComponentRO<Fdp.Toolkit.Behavior.Devices.WeaponDeviceAim>(rifle).Mode == Fdp.Toolkit.Behavior.Devices.RifleModes.Safe) continue;
+                    var op = Fdp.Toolkit.Behavior.Devices.DeviceOperators.OperatorOf(repo, rifle);
+                    if (op.IsNull) continue;
+                    int t = _trainees.IndexOf(op);
+                    if (t < 0) continue;
+                    if (!Fdp.Toolkit.Behavior.Devices.DevicePoses.TryWorld(repo, rifle, out var origin, out var rotation)) continue;
+                    var bore = Vector3.Transform(Vector3.UnitX, rotation);
+                    if (bore.LengthSquared() < 0.5f) continue;
+                    AddTrackSample(repo, now, t, op, origin, Vector3.Normalize(bore));
+                }
+        }
+
+        /// <summary>⭐ FC-8 / G4-2 — ONE tracking pick for both sources: the figure of trainee <paramref name="t"/>'s lane nearest the line (<paramref name="origin"/>, <paramref name="dir"/>) within <see cref="TrackConeDegrees"/>
+        /// gets one sample (the angle to his torso centre, mrad) in its row. 0 B.</summary>
+        private void AddTrackSample(EntityRepository repo, double now, int t, Entity op, Vector3 origin, Vector3 dir)
+        {
+            if (Engagement.Figures(repo, _traineeSites[t], op, _figures) == 0) return;
+            float bestCos = MathF.Cos(TrackConeDegrees * MathF.PI / 180f); Entity best = Entity.Null;
+            for (int i = 0; i < _figures.Count; i++)
+            {
+                if (!_rowOf.ContainsKey(_figures[i]) || !FigurePlane.TorsoCentre(repo, _figures[i], out var c)) continue;
+                var to = c - origin; float len = to.Length();
+                if (len < 1e-3f) continue;
+                float cos = Vector3.Dot(dir, to / len);
+                if (cos > bestCos) { bestCos = cos; best = _figures[i]; }
             }
+            if (best.IsNull) return;
+            ref var row = ref repo.GetComponentRW<EngagementFigure>(_rowOf[best]);
+            row.AddTrack(now, MathF.Acos(Math.Clamp(bestCos, -1f, 1f)) * 1000f);
         }
 
         /// <summary>⭐ FC-8 — the cone around the laid direction a figure must lie in to be the one being tracked: twice the shot's miss cone (<see cref="AimedShotSystem.MissConeDegrees"/>) — a lag above the miss cone is the very error the measure shows, so it must still be sampled.</summary>

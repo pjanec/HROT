@@ -236,6 +236,10 @@ namespace Fdp.Toolkit.Combat.Components
         /// <summary>The next slot of <see cref="NearMissed"/> to write.</summary>
         public byte NearMissNext;
 
+        /// <summary>⭐ CE-4810 G4-1 (APPENDED) — the wind (m/s, X east / Y north) the round's LAST tick flew in (<see cref="Flight"/> 1): <c>CastArc</c> re-flies that tick for the raycast
+        /// one tick later and must use the SAME air, or the ray follows a different arc from the flight. Zero = calm.</summary>
+        public Vector2 ArcWind;
+
         /// <summary>How many already-reported units a round remembers.</summary>
         public const int NearMissCapacity = 8;
 

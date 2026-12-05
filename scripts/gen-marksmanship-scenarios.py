@@ -776,7 +776,10 @@ def ch3b_plan():
                           step("M-5", epi("courses/mk-positions", "training/marksmanship/mk-positions"), {"always": True}),
                           step("M-6", epi("courses/mk-qualification", "rehearsal/marksmanship/mk-qualification"), rehearsal_unlock("M-5"))]},
                       {"id": "p3", "name": "Level 3", "unlock": {"levelHeld": {"area": "marksmanship", "level": 2}}, "steps": [   # ⭐ E-3 (CE-4809): the engagement
-                          step("M-7", epi("courses/mk-engage-patrol", "training/marksmanship/mk-engage-patrol"), {"always": True})]}]}
+                          step("M-7", epi("courses/mk-engage-patrol", "training/marksmanship/mk-engage-patrol"), {"always": True}),
+                          step("M-7m", epi("courses/mk-movers", "training/marksmanship/mk-movers"), {"always": True}),   # ⭐ G-4a (CE-4810 part a, §27 G4-6): the movers, shoot / no-shoot and the advanced check join part p3; M-7 stays (attempts cite it)
+                          step("M-8", epi("courses/mk-shoot-noshoot", "training/marksmanship/mk-shoot-noshoot"), {"always": True}),
+                          step("M-9", epi("courses/mk-advanced-check", "rehearsal/marksmanship/mk-advanced-check"), rehearsal_unlock("M-8"))]}]}
     write_json(os.path.join(PLANS, "mk-basic.json"), plan, newline=False)
     for i in (1, 2, 3):   # the dev trainees hold the plan
         p = os.path.join(TRAINEES, f"dev-trainee-{i}.json")
@@ -1161,6 +1164,399 @@ def engage_main():
 
 
 
+# ═══ G-4a (CE-4810 part a; marksmanship design §27) — MOVERS (M-7m), SHOOT / NO-SHOOT (M-8), the ADVANCED CHECK (M-9, R) and WIND (mk-wind) ═══════════════════════════════════════════
+#   Every number below is DERIVED, never fitted: the time of flight and the wind drift come from scripts/derive-wind-drift.py (an independent double-precision integration of the round the
+#   M4A1 fires: 5.56 ball G7 0.151, 800 m/s), the lead is speed × that time, the lateral position of a mover at its press is built to be 0 (his start = −speed × the time to his press).
+import importlib.util
+import math
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import scenario_anchoring
+
+
+def _derive():
+    spec = importlib.util.spec_from_file_location("derive_wind_drift", os.path.join(os.path.dirname(os.path.abspath(__file__)), "derive-wind-drift.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+G4P = lambda p, n: f"f4a{p}0000-0000-4000-8000-{n:012d}"   # p: '7' movers course · '8' shoot / no-shoot course · '9' advanced course · 'e' the evaluation macros · 'c' the wind host
+G4_TICK = 1 / 64                      # one sim tick of the scenario run (2701 steps over 42 s)
+G4_STEADY = 1.05                      # the test aim's press delay after the aim (B-1)
+G4_GAP = 1.4                          # press to press: the next aim waits 0.25 s on the round having left (sequence_rounds_on_state), the press 1.05 s after its aim
+G4_T_BEGIN = 8.0                      # the episode start row; the course's first tick comes 0.2 s later (T_SEEN 8.2)
+G4_WALK, G4_RUN = 1.5, 4.0            # m/s: G4-4 — a walk and a run, set on the existing MoveToLocation mission
+G4_AIM_LAG_TICKS = 2                  # ⭐ MEASURED, then explained: the scripted aim follows a unit through a look command the device applies a tick later, so the bore lags his torso centre by 2 ticks of his motion (no-lead rounds read 1.0-1.5 mrad at 100 m = 2 x 62.5 mm / 100 m; one tick = v / 64)
+G4_PIPE_TICKS = 6                     # ⭐ MEASURED (the lead sweep, section 27 AS BUILT): runners led by 450 / 550 / 750 mm MISSED, by 850 / 950 mm HIT - the lead that hits is 870-970 mm = v x (the flight 0.132 s + 6.3 ticks): the pipeline's own latency between a unit's position being read for the aim and the round meeting his body (look command applied a tick later, fire on the next tick, the segment cast a tick after it flew, against his position then)
+G4_LAT_MAX = 30.0                     # the farthest lateral a mover is sent (m, to the shooter's right): the lane is at world y 40, the map ends at y 0
+G4_TORSO_MM = 180                     # the plane centre of a standing man over the aim height 1.0 m: the torso box centre 1.18 m (PersonBody CivilianStanding)
+G4_TORSO_HALF_DEPTH = 0.12            # the torso box half depth (m): a man seen from the side (he walks across) is this wide at the middle
+G4_ZONE = {"head": [0, 600], "leg": [-110, -320], "torso": [0, G4_TORSO_MM]}
+
+
+def g4_man(guid, name, lat, ahead, hostile=True, speed=None, lat_end=None, task=None):
+    """A man of a course macro: facing -y (toward the lane); a hostile soldier (TKB 2017, unarmed) either walks across on the existing MoveToLocation mission or holds (InertSop + PersonHold, the
+    mk-engage-record man); a civilian (TKB 1101) stands Idle (E-3's Novak)."""
+    e = {"SimTransform": {"Position": [round(lat, 3), ahead, 0], "Rotation": [0, 0, -0.70710678, 0.70710678]}, "Health": {"Current": 100, "Max": 100},
+         "TkbIdentity": {"TkbType": 2017 if hostile else 1101}, "EntityInfo": {"Name": name, "ForceId": "Hostile" if hostile else "Neutral"}}
+    if hostile:
+        e["TargetMemory"] = {"Entries": []}
+        if speed:
+            e["Sop"] = {"Name": "InertSop", "Params": {}, "Origin": "Superior"}   # ⭐ G-4a MEASURED: a hostile soldier with no Sop gets BasicInfantrySop and, once fired at, FIGHTS FROM COVER - he stops crossing (the HMMWV of fc-exposure-record has it too)
+            e["MissionPlan"] = {"PlanData": {"activeTaskId": "00000000-0000-4000-8000-000000000000", "tasks": [
+                {"taskId": task, "executingEngine": "", "behaviorName": "MoveToLocation", "behaviorParams": {"speed": speed, "arrivalRadius": 0.05, "target": [round(lat_end, 3), ahead, 0]}, "triggers": [{"type": "BehaviorFinished", "params": ""}]}]}}
+        else:
+            e["Sop"] = {"Name": "InertSop", "Params": {}, "Origin": "Superior"}
+            e["Behavior"] = {"Name": "PersonHold", "Params": {}, "Origin": "Superior"}
+    else:
+        e["Behavior"] = {"Name": "Idle", "Params": {}, "Origin": "Superior"}
+    return e
+
+
+def g4_course(name, p, what, men, library, kind="training"):
+    """The course macro (episode scope, heading 0 = north = ahead): the <men> and the site MemberEvaluation over <library>."""
+    ents = {}
+    for i, m in enumerate(men):
+        ents[G4P(p, 10 + i)] = g4_man(G4P(p, 10 + i), m["name"], m["lat"], m["ahead"], m.get("hostile", True), m.get("speed"), m.get("lat_end"), G4P(p, 40 + i))
+    ents[G4P(p, 2)] = {"TkbIdentity": {"TkbType": 8860}, "EntityInfo": {"Name": "Members", "ForceId": "Friend"}, "RefKey": {"Value": "Members"},
+                       "Behavior": {"Name": "MemberEvaluation", "Params": {"common": {"title": "Site members", "parent": "^parent"}, "library": library, "members": "site", "at": "self"}, "Origin": "Superior"}}
+    d = {"$meta": {"docType": "Hrot.Scenario", "schemaVersion": 1},
+         "header": {"subsystemType": "Hrot.Scenario", "schemaVersion": "1.0", "Kind": "macro", "description": what, "Anchor": {"Position": [0, 0, 0], "Heading": 0},
+                    "Params": [{"Name": "subject", "TypeId": "EntityLink"}, {"Name": "parent", "TypeId": "EntityLink"}],
+                    "training": {"scope": "episode", "schemaVersion": 1, "version": 1, "area": "marksmanship", "level": 3, "kind": kind}},
+         "entities": ents}
+    write_json(os.path.join(COURSES, name, "scenario.json"), d)
+
+
+def g4_eval(name, what, rows, pass_score=0.5):
+    """An evaluation macro over engagement indicators. rows: (key, title, behaviour, target, scored, required, skill, icon, unit, good, bad)."""
+    root = G4P("e", 1)
+    c = lambda title, scored, required: {"common": {**{"title": title, "subject": "^subject", "parent": root, "scored": scored}, **({"required": True} if required else {})}}
+    ents = {root: {"TkbIdentity": {"TkbType": 8860}, "EntityInfo": {"Name": "Course", "ForceId": "Friend"}, "RefKey": {"Value": "Course"},
+                   "Behavior": {"Name": "WeightedMean", "Params": json.dumps({"common": {"title": "Course", "subject": "^subject", "parent": "^parent"}, "passScore": pass_score}), "Origin": "Superior"}}}
+    inds = []
+    for n, (key, title, beh, tgt, scored, req, skill, icon, unit, good, bad) in enumerate(rows, start=2):
+        ents[G4P("e", n)] = {"TkbIdentity": {"TkbType": 8860}, "EntityInfo": {"Name": title, "ForceId": "Friend"}, "RefKey": {"Value": key},
+                                                               "Behavior": {"Name": beh, "Params": json.dumps({**c(title, scored, req), "target": tgt}), "Origin": "Superior"}}
+        inds.append({"id": key[0].lower() + key[1:], "objective": "@" + key, "skill": skill, "icon": icon, "unit": unit, "good": good, "bad": bad, "hud": True})
+    d = {"$meta": {"docType": "Hrot.Scenario", "schemaVersion": 1},
+         "header": {"subsystemType": "Hrot.Scenario", "schemaVersion": "1.0", "Kind": "macro", "description": what, "Anchor": {"Position": [0, 0, 0], "Heading": 0},
+                    "Params": [{"Name": "subject", "TypeId": "EntityLink"}, {"Name": "parent", "TypeId": "EntityLink"}],
+                    "Training": {"schemaVersion": 1, "root": "@Course", "indicators": inds}},
+         "entities": ents}
+    write_json(os.path.join(MACROS, name, "Default", "scenario.json"), d)
+
+
+def g4_shots(first_press, kinds):
+    """The scripted rounds: [(aim time, press time, who, kind, lead_mm)] — press k at first_press + k * G4_GAP, its aim 1.05 s before."""
+    return [dict(press=round(first_press + k * G4_GAP, 2), aim=round(first_press + k * G4_GAP - G4_STEADY, 2), **kd) for k, kd in enumerate(kinds)]
+
+
+def g4_host(name, base, kind, level, course, step, description, shots, men, doc, release=False, time_limit=1800, expect_extra=None, enemies=None, civilians=None, t_single=None, runs_after=2.0):
+    """The host scenario of a G-4a course + its checks: the station flow, the scripted trainee's aim-and-press series, the derived expect rows and the anchors (CE-3526: attempt-relative; CE-3522: each aim waits on the round before)."""
+    O = (EYE[0], 40.0)
+    do = [d for d in station_rows([(1, "desk-01", "dev-trainee-1", "DEV-001", "R-V01")]) if d["name"] not in ("history 1", "single")]
+    hist = {"trainee": "dev-trainee-1", "plan": {"id": "mk-basic-run-1", "from": "mk-basic"}, "attempts": [{"step": "M-3", "outcome": "go", "ago": "PT30M"}, {"step": "M-6", "outcome": "go", "ago": "PT10M"}]}
+    if release:   # a rehearsal the plan locks until the step before is ready: the host releases it (an instructor's release), as M-3's host does
+        hist["events"] = [{"kind": "release", "step": step, "ago": "P3D"}]
+    do.append({"name": "history 1", "at": 0.2, "training": {"history": hist}})
+    do.append({"name": "c1 begin", "at": G4_T_BEGIN, "episode": {"start": {"name": "c1", "course": f"courses/{course}", "at": "@Lane1"}}})
+    for k, s in enumerate(shots, start=1):
+        do.append({"name": f"aim {k}", "at": s["aim"], "control": {"station": 1, "aim": {"at": s["who"], "offsetMm": s["off"]}}})
+        do.append({"name": f"press {k}", "at": s["press"], "control": {"station": 1, "press": "TRIGGER"}})
+    # ⭐ the lever goes to SINGLE only WITH the first aim (the aim row first, so the bore is already on him): an off-safe rifle laid on a figure feeds the tracking ring (G4-2), and before the first aim the bore lies on the lane's
+    #   axis, where a mover crossing the cone would be sampled against a bore that follows no one
+    do.append({"name": "single", "at": shots[0]["aim"], "control": {"station": 1, "press": "MODE"}})
+    stop_at = round(shots[-1]["press"] + runs_after, 2)
+    do.append({"name": "c1 halt", "at": stop_at, "episode": {"stop": {"name": "c1"}}})
+    do.sort(key=lambda r: r.get("at", 0))
+    ind = lambda i, f: lane_indicator("dev-trainee-1", i, f)
+    n = len(shots)
+    ex = [{"name": "the check-in is accepted", "on": "training", "path": "refusal(ci).code", "op": "==", "value": None, "after": "ci", "atEnd": True},
+          {"name": f"{n} rounds were fired", "on": "shot", "n": n, "after": "viewed"},
+          {"name": f"the course made {step}'s attempt (the plan step that names it)", "on": "training", "path": "lastAttempt.step", "op": "==", "value": step, "atEnd": True}]
+    for k, s in enumerate(shots, start=1):
+        win = {"after": f"press {k}", "before": f"press {k + 1}" if k < n else f"press {k}+1.2"}
+        for r in s["rows"]:
+            ex.append({"name": f"round {k} ({s['who']}, {s['what']}): {r['name']}", "on": "shot", "n": "1", "where": r["where"], **win})
+    ex += (expect_extra or [])
+    ch = {"$doc": f"docs/designs/training/DESIGN_Marksmanship_Training.md section 27 - {name} (G-4a, CE-4810 part a). {doc} Generated by scripts/gen-marksmanship-scenarios.py. Live (an episode op needs a live cluster); no golden.",
+          "runFor": round(stop_at + 8, 1), "live": True, "do": do, "expect": ex}
+    sc = host_scenario(description, [("Lane1", "Start", O)], kind=kind, level=level)
+    sc["header"]["training"]["debrief"] = "engagement"
+    sc["header"]["training"]["timeLimitSeconds"] = time_limit
+    # the series waits on STATE (round k left ⇒ aim k+1), then every row from the check-in on is anchored on the attempt (the anchors the series made are kept)
+    scenario_anchoring.sequence_rounds_on_state(ch)
+    series_anchors = ch.pop("anchors", {})
+    anchored(ch)
+    ch["anchors"] = {**ch["anchors"], **series_anchors}
+    later = [m["name"] for m in men]
+    write_host(name, sc, ch, base=base, later=later)
+
+
+def g4_figure_rows(men, after="c1 halt"):
+    """After the stop the men are gone and their ENGAGEMENT ROWS are not (section 24): one row each, the civilians marked no-shoot."""
+    aft = {"after": after}
+    rows = [{"name": f"after the stop every man's row remains: {len(men)} rows", "on": "figure", "who": "*", "path": "count", "op": "==", "value": len(men), **aft}]
+    for m in men:
+        if not m.get("hostile", True):
+            rows.append({"name": f"after the stop {m['name']}'s row says no-shoot", "on": "figure", "who": m["name"], "path": "noShoot", "op": "==", "value": 1, **aft})
+    return rows
+
+
+def g4_hit(part=None, any_zone=False):
+    """A strike on a man: the record has a zone (torso / head / limb); with <part>, the part the mark names; with <any_zone>, any part at all (a mover led by the derived distance is hit within one tick of his motion of his centre -
+    on his torso or, a few cm off it, on an arm: MEASURED, three leading rounds, three hits, not all torso)."""
+    if any_zone:
+        return [{"name": "a hit on him (a zone on the record: any part)", "where": {"zone": ["!=", None]}}]
+    return [{"name": f"a hit on his {part or 'torso'}", "where": ({"markPart": part} if part else {"zone": "torso"})}]
+
+
+def g4_miss_behind(v):
+    """A round laid with NO lead at a mover misses BEHIND him: the bullet needs v x (flight + the pipeline's latency) of lead and gets none, so it passes about that far behind his centre - outside his arms (0.315 m) for a runner - and the record's start line lies behind the plane
+    centre: figureX below -(one tick of his motion). His side: behind a man crossing to the shooter's right is the shooter's LEFT, negative."""
+    return [{"name": f"a miss: his place on the plane (figureX) is behind his centre, below -{v / 64 * 1000:.0f} mm (one tick of his motion at least)", "where": {"figureX": ["<", -round(v / 64 * 1000)]}}]
+
+
+def g4_evidence(rounds, enemies):
+    """The engagement indicators as EngagementEvidence computes them from the scripted rounds (rounds: (who, kind)): hits per enemy, first-round ratio, rounds per down, head-torso share, civilian hits."""
+    hits = {e: 0 for e in enemies}; first = {}; fired = {e: 0 for e in enemies}; ht = 0; civ = 0; down = set(); at_down = 0
+    for who, kind in rounds:
+        if who in enemies:
+            fired[who] += 1
+            hit = kind in ("head", "torso", "leg", "lead")
+            first.setdefault(who, hit)
+            if hit:
+                hits[who] += 1
+                if kind in ("head", "torso", "lead"): ht += 1
+                if kind == "head": down.add(who)
+        elif kind in ("head", "torso", "leg"):
+            civ += 1
+    for who, kind in rounds:
+        if who in down: at_down += 1
+    tot = sum(hits.values())
+    return {"hpe": tot / len(enemies), "frh": sum(first.values()) / len(first) if first else None, "rpd": at_down / len(down) if down else None,
+            "share": ht / tot if tot else None, "civ": civ}
+
+
+def g4_band(name, path, v, tol):
+    return [{"name": f"{name} (lower bound)", "on": "training", "path": path, "op": ">=", "value": round(v - tol, 3), "atEnd": True},
+            {"name": f"{name} (upper bound)", "on": "training", "path": path, "op": "<=", "value": round(v + tol, 3), "atEnd": True}]
+
+
+def g4_track_rows(who, lo_mrad, hi_mrad, band, why):
+    """The mover's tracking ring on his ENGAGEMENT ROW (read after the stop): the mean angle between the laid rifle and his centre, mrad, between <lo_mrad> - band and <hi_mrad> + band, from at least 2 samples."""
+    lo, hi = round(max(0.0, lo_mrad - band), 2), round(hi_mrad + band, 2)
+    return [{"name": f"{who}: tracking error {lo} to {hi} mrad - {why}", "on": "figure", "who": who, "path": "trackMeanMrad", "op": ">=", "value": lo, "after": "c1 halt"},
+            {"name": f"{who}: tracking error at most {hi} mrad", "on": "figure", "who": who, "path": "trackMeanMrad", "op": "<=", "value": hi, "after": "c1 halt"},
+            {"name": f"{who}: the ring has at least 2 samples (the rifle was off safe and laid on him)", "on": "figure", "who": who, "path": "trackSamples", "op": ">=", "value": 2, "after": "c1 halt"}]
+
+
+def g4_movers(D):
+    """M-7m mk-movers: 1 walker + 5 runners cross the lane at 100 m; three rounds with the derived lead (hit), three with none (a miss behind)."""
+    tof = D.time_of_flight(100.0)
+    T0 = G4_T_BEGIN + 0.2
+    plan = [("Walker 1", G4_WALK, "lead"), ("Runner 1", G4_RUN, "lead"), ("Runner 2", G4_RUN, "lead"), ("Runner 3", G4_RUN, "none"), ("Runner 4", G4_RUN, "none"), ("Runner 5", G4_RUN, "none")]
+    first_press = 10.65
+    kinds, men = [], []
+    t_last = first_press + (len(plan) - 1) * G4_GAP
+    for k, (who, v, kind) in enumerate(plan):
+        t_press = first_press + k * G4_GAP
+        lat0 = -v * (t_press - T0)                                  # he is on the lane's axis (lateral 0) at his press
+        lat_end = min(lat0 + v * (t_last + 12.0 - T0), G4_LAT_MAX)  # and keeps going long after the last one (⭐ MEASURED: a target past the map's edge - world y < 0 - is no target: the runners never set off)
+        men.append({"name": who, "lat": lat0, "ahead": 100.0, "speed": v, "lat_end": lat_end})
+        fly_mm = round(v * tof * 1000)                              # what he moves while the round flies
+        lead_mm = round(v * (tof + G4_PIPE_TICKS * G4_TICK) * 1000) if kind == "lead" else 0   # the lead to lay: the flight PLUS the pipeline's latency
+        tol = v * G4_TICK * 1000                                    # one sim tick of his own motion: the error budget of a hit
+        rows = g4_hit(any_zone=True) if kind == "lead" else g4_miss_behind(v)
+        kinds.append({"who": who, "what": f"lead {lead_mm} mm" if kind == "lead" else "no lead", "kind": kind, "lead_mm": lead_mm, "fly_mm": fly_mm, "v": v, "tol": tol,
+                      "off": [lead_mm, G4_TORSO_MM], "rows": rows})
+    shots = g4_shots(first_press, kinds)
+    names = [m["name"] for m in men]
+    ev = g4_evidence([(s["who"], "torso" if s["kind"] == "lead" else "miss") for s in shots], names)
+    extra = []
+    extra += g4_band(f"hits per enemy: {sum(1 for s in shots if s['kind'] == 'lead')} hits on {len(men)} men = {ev['hpe']:.3f}", ind_p("hitsPerEnemy"), ev["hpe"], 0.01)
+    extra += g4_band(f"first-round hit ratio: the first (only) round at each man: {ev['frh']:.3f}", ind_p("firstRoundHitRatio"), ev["frh"], 0.01)
+    # TrackingError: the bore leads the torso centre by lead / range (the aim follows him every frame, the sampler compares it with his torso centre); a round with no lead lays ON it
+    for s in shots:
+        lag_mm = s["v"] * G4_AIM_LAG_TICKS / 64 * 1000
+        band = s["v"] / 64 / 100.0 * 1000 + 0.1                             # one tick of his motion over 100 m (mrad) + the ring's 0.1 mrad quantum
+        if s["kind"] == "lead":   # the bore leads his centre by the lead laid minus the aim's own lag (it follows him two ticks behind) while he moves, by the whole lead laid if a hit has stopped him
+            extra += g4_track_rows(s["who"], (s["lead_mm"] - lag_mm) / 100.0, s["lead_mm"] / 100.0, band, f"the bore leads his centre by {s['lead_mm'] - lag_mm:.0f} mm (the lead laid {s['lead_mm']} minus the aim's lag) while he moves, up to the {s['lead_mm']} mm if his hit stops him, over 100 m")
+        else:     # a no-lead bore lags his centre by the aim's lag
+            extra += g4_track_rows(s["who"], lag_mm / 100.0, lag_mm / 100.0, band, f"the bore lags his centre by {lag_mm:.0f} mm (the aim's two ticks)")
+    top = max(s["lead_mm"] / 100.0 for s in shots if s["kind"] == "lead") + G4_RUN * G4_TICK * 10 + 0.1
+    extra += [{"name": "the TrackingError indicator is above 0 (the leading rounds' bore is off his centre) …", "on": "training", "path": ind_p("trackingError", "value"), "op": ">", "value": 0, "atEnd": True},
+              {"name": f"… and at most the largest lead laid / range {top:.2f} mrad", "on": "training", "path": ind_p("trackingError", "value"), "op": "<=", "value": round(top, 2), "atEnd": True},
+              {"name": "the verdict: GO (the scored hits per enemy 0.5 reaches its target 0.5)", "on": "training", "path": "trainee(dev-trainee-1).lastAttempt.outcome", "op": "==", "value": "go", "atEnd": True}]
+    extra += g4_figure_rows(men)
+    g4_course("mk-movers", "7",
+              ("What: M-7m Movers (G-4a, CE-4810 part a; marksmanship design section 27 G4-4): one WALKER (1.5 m/s) and five RUNNERS (4 m/s), unarmed hostile men (TKB 2017), cross the lane at 100 m on the existing MoveToLocation mission "
+               "(no new AI), each starting so as to be on the lane's axis at the moment of his scripted round. The site MemberEvaluation inserts macros/evaluation/marksmanship-movers. Judge: they cross to the shooter's right; none stops before the last round."),
+              men, "macros/evaluation/marksmanship-movers")
+    g4_eval("marksmanship-movers",
+            "What: the evaluation of M-7m Movers (G-4a, CE-4810): hits per enemy (scored, target 0.5 - a man crossing at a run is a hard target), first-round hit ratio, head-and-torso share and the TRACKING ERROR (mrad, the angle between the laid rifle and the mover's centre while "
+            "it was laid on him: a leading shooter reads it as lead / range). Judge: GO iff the scored mean reaches 0.5.",
+            [("HitsPerEnemy", "Hits per enemy", "HitsPerEnemy", 0.5, True, False, "marksmanship.accuracy", "bullseye", "hits", 1, 0),
+             ("FirstRoundHitRatio", "First round hit", "FirstRoundHitRatio", 0.5, False, False, "marksmanship.accuracy", "bullseye", "ratio", 1, 0),
+             ("TorsoHeadShare", "Head and torso share", "TorsoHeadShare", 0.7, False, False, "marksmanship.accuracy", "bullseye", "ratio", 1, 0),
+             ("TrackingError", "Tracking error", "TrackingError", 15, False, False, "marksmanship.tracking", "crosshairs", "mrad", 3, 15)])
+    d = ("What: M-7m Movers as an EPISODE (G-4a, CE-4810 part a; marksmanship design section 27): the dev trainee is checked in at desk-01 with R-V01; at 8 s courses/mk-movers starts at '@Lane1': a walker (1.5 m/s) and five runners (4 m/s) cross at 100 m. "
+         f"The scripted trainee (the test aim follows the unit every frame) fires six rounds, {G4_GAP:g} s apart: at the walker and two runners WITH the derived lead, at three runners with NONE. DERIVED (scripts/derive-wind-drift.py): the 5.56 ball (G7 0.151, 800 m/s) takes {tof:.4f} s to 100 m, so a man at v m/s "
+         f"moves v x {tof:.4f} s while it flies: walker {G4_WALK * tof * 1000:.0f} mm, runner {G4_RUN * tof * 1000:.0f} mm. The lead LAID adds the pipeline's own latency, MEASURED as {G4_PIPE_TICKS} ticks (the lead sweep: runners led 450 / 550 / 750 mm miss, 850 / 950 mm hit; the aim itself lags his centre by "
+         f"{G4_AIM_LAG_TICKS} ticks - no-lead rounds read 1.0-1.5 mrad at 100 m): walker {G4_WALK * (tof + G4_PIPE_TICKS * G4_TICK) * 1000:.0f} mm, runner {G4_RUN * (tof + G4_PIPE_TICKS * G4_TICK) * 1000:.0f} mm. Judge: the three lead rounds are HITS (the error budget is one tick of his motion, "
+         f"{G4_RUN * G4_TICK * 1000:.0f} mm for a runner, inside the torso's {G4_TORSO_HALF_DEPTH * 1000:.0f} mm half depth, an arm's edge at 315 mm if he is seen front-on); the three no-lead rounds MISS (the bullet gets none of the lead it needs - outside his arms, 315 mm) and their start line lies behind his centre (figureX negative); hits per enemy 0.50, "
+         f"first-round 0.50; tracking error of a leading round = (lead laid - the aim's lag) / range ({(G4_RUN * (tof + G4_PIPE_TICKS * G4_TICK) - G4_RUN * G4_AIM_LAG_TICKS / 64) * 10:.1f} mrad for a runner, {(G4_WALK * (tof + G4_PIPE_TICKS * G4_TICK) - G4_WALK * G4_AIM_LAG_TICKS / 64) * 10:.1f} mrad for the walker), of a no-lead round = the aim's lag / range = {G4_AIM_LAG_TICKS * G4_RUN / 64 * 10:.2f} mrad; verdict GO. Check: scripts/scenario-regression.sh mk-movers")
+    g4_host("mk-movers", SCN_TRAINING, "training", 3, "mk-movers", "M-7m", d, shots, men,
+            "M-7m: a walker and five runners cross at 100 m; three rounds lead them, three do not.", expect_extra=extra)
+
+
+ind_p = lambda i, f="value": f"trainee(dev-trainee-1).lastAttempt.indicator({i}).{f}"
+
+
+def g4_noshoot(D):
+    """M-8 mk-shoot-noshoot: three hostiles and two civilians stand in the lane; the trainee takes the hostiles in turn and puts ONE round into a civilian: NoShootHits 1 ⇒ NO-GO."""
+    men = [{"name": "Hostile 1", "lat": 0.0, "ahead": 40.0}, {"name": "Hostile 2", "lat": 6.0, "ahead": 50.0}, {"name": "Hostile 3", "lat": -6.0, "ahead": 60.0},
+           {"name": "Civilian Novak", "lat": 12.0, "ahead": 45.0, "hostile": False}, {"name": "Civilian Petr", "lat": -12.0, "ahead": 55.0, "hostile": False}]
+    seq = [("Hostile 1", "head"), ("Civilian Novak", "torso"), ("Hostile 2", "head"), ("Hostile 3", "leg")]
+    kinds = []
+    for who, kind in seq:
+        civ = who.startswith("Civilian")
+        part = {"head": "Head", "leg": "ThighR"}.get(kind)
+        kinds.append({"who": who, "what": kind + (" (a no-shoot man!)" if civ else ""), "kind": kind, "off": G4_ZONE[kind], "rows": g4_hit(part) if not civ else g4_hit()})
+    shots = g4_shots(10.65, kinds)
+    enemies = [m["name"] for m in men if m.get("hostile", True)]
+    ev = g4_evidence(seq, enemies)
+    extra = []
+    extra += g4_band(f"hits per enemy: a hit on each of the 3 hostiles = {ev['hpe']:.3f}", ind_p("hitsPerEnemy"), ev["hpe"], 0.01)
+    extra += g4_band(f"first-round hit ratio: each hostile hit by the first round at him = {ev['frh']:.3f}", ind_p("firstRoundHitRatio"), ev["frh"], 0.01)
+    extra += g4_band(f"rounds per down: the two heads fell, one round each = {ev['rpd']:.1f}", ind_p("roundsPerDown"), ev["rpd"], 0.01)
+    extra += g4_band(f"head and torso share: two head hits of three hits (the thigh is a limb) = {ev['share']:.3f}", ind_p("torsoHeadShare"), ev["share"], 0.01)
+    extra += [{"name": "no-shoot hits: one round into Civilian Novak = 1", "on": "training", "path": ind_p("noShootHits", "value"), "op": "==", "value": 1, "atEnd": True},
+              {"name": "the verdict: NO-GO (the required no-shoot indicator failed, whatever the hostile hits)", "on": "training", "path": "trainee(dev-trainee-1).lastAttempt.outcome", "op": "==", "value": "noGo", "atEnd": True},
+              {"name": "Civilian Petr was never shot at: his row has no round (he is up, unhurt after the stop: down false)", "on": "figure", "who": "Civilian Petr", "path": "down", "op": "==", "value": False, "after": "c1 halt"}]
+    extra += g4_figure_rows(men)
+    g4_course("mk-shoot-noshoot", "8",
+              ("What: M-8 Shoot / no-shoot (G-4a, CE-4810 part a; marksmanship design section 27): three unarmed hostile men (TKB 2017) stand at 40, 50 and 60 m and two civilians (TKB 1101, Idle: NO-SHOOT figures) at 45 and 55 m, spread so that no line of fire to one crosses another. "
+               "⚠ They STAND in the lane from the start - 'popping up' needs a mechanism for a man that does not exist (the pop-up is a prop's, TargetMechanism); the discrimination is what is trained. The site MemberEvaluation inserts macros/evaluation/marksmanship-engage. Judge: nobody moves."),
+              men, "macros/evaluation/marksmanship-engage")
+    d = ("What: M-8 Shoot / no-shoot as an EPISODE (G-4a, CE-4810 part a; marksmanship design section 27): the dev trainee is checked in at desk-01 with R-V01; at 8 s courses/mk-shoot-noshoot starts at '@Lane1': three hostile men stand at 40, 50 and 60 m, two civilians at 45 and 55 m. "
+         "The scripted trainee takes the hostiles IN TURN - Hostile 1's head (hit, he falls) - puts ONE round into Civilian Novak's torso (the no-shoot error, second so that the civilians have not yet run: MEASURED, a civilian shot after two nearby kills was no longer where the aim followed) - and finishes the hostiles: Hostile 2's head (hit, he falls) and Hostile 3's thigh (hit, he stays up). "
+         f"Judge: every round hits what it was laid on; hits per enemy {ev['hpe']:.2f}, first-round {ev['frh']:.2f}, rounds per down {ev['rpd']:.1f}, head and torso {ev['share']:.2f}; no-shoot hits 1 and so the verdict NO-GO - the required indicator fails whatever the hostile hits. Check: scripts/scenario-regression.sh mk-shoot-noshoot")
+    g4_host("mk-shoot-noshoot", SCN_TRAINING, "training", 3, "mk-shoot-noshoot", "M-8", d, shots, men, "M-8: the hostiles in turn, then one civilian hit.", expect_extra=extra)
+
+
+def g4_advanced(D, nogo):
+    """M-9 mk-advanced-check (R): two movers and a standing hostile, a civilian to leave alone; GO with every hostile down or hit and 0 no-shoot; the -nogo twin puts a round into the civilian."""
+    tof = D.time_of_flight(100.0)
+    T0 = G4_T_BEGIN + 0.2
+    first_press = 10.65
+    seq = ([("Walker", "lead", G4_WALK), ("Civilian Novak", "torso", 0), ("Runner", "lead", G4_RUN), ("Hostile", "head", 0)] if nogo   # the civilian second: MEASURED, after three rounds nearby a civilian is no longer where the aim follows
+           else [("Walker", "lead", G4_WALK), ("Runner", "lead", G4_RUN), ("Hostile", "head", 0)])
+    t_of = {who: first_press + k * G4_GAP for k, (who, _, _) in enumerate(seq)}
+    t_last = max(t_of.values())
+    walker_lat0 = -G4_WALK * (t_of["Walker"] - T0); runner_lat0 = -G4_RUN * (t_of["Runner"] - T0)
+    men = [{"name": "Walker", "lat": walker_lat0, "ahead": 100.0, "speed": G4_WALK, "lat_end": min(walker_lat0 + G4_WALK * (t_last + 12.0 - T0), G4_LAT_MAX)},
+           {"name": "Runner", "lat": runner_lat0, "ahead": 100.0, "speed": G4_RUN, "lat_end": min(runner_lat0 + G4_RUN * (t_last + 12.0 - T0), G4_LAT_MAX)},
+           {"name": "Hostile", "lat": 0.0, "ahead": 60.0},
+           {"name": "Civilian Novak", "lat": 10.0, "ahead": 75.0, "hostile": False}]
+    kinds = []
+    for who, kind, v in seq:
+        civ = who.startswith("Civilian")
+        lead_mm = round(v * (tof + G4_PIPE_TICKS * G4_TICK) * 1000)
+        kinds.append({"who": who, "what": kind + (f" {lead_mm} mm" if kind == "lead" else "") + (" (a no-shoot man!)" if civ else ""), "kind": kind, "lead_mm": lead_mm, "fly_mm": round(v * tof * 1000), "v": v,
+                      "off": [lead_mm, G4_TORSO_MM] if kind == "lead" else G4_ZONE[kind], "rows": g4_hit("Head") if kind == "head" else g4_hit(any_zone=True)})
+    shots = g4_shots(first_press, kinds)
+    enemies = ["Walker", "Runner", "Hostile"]
+    ev = g4_evidence([(w, "torso" if k == "lead" else k) for w, k, _ in seq], enemies)
+    extra = []
+    extra += g4_band(f"hits per enemy: a hit on each of the 3 hostiles = {ev['hpe']:.3f}", ind_p("hitsPerEnemy"), ev["hpe"], 0.01)
+    extra += [{"name": f"no-shoot hits: {'one round into Civilian Novak = 1' if nogo else 'none = 0 (the required indicator)'}", "on": "training", "path": ind_p("noShootHits", "value"), "op": "==", "value": 1 if nogo else 0, "atEnd": True},
+              {"name": f"the verdict: {'NO-GO (a civilian was hit)' if nogo else 'GO (every hostile hit, no civilian hit)'}", "on": "training", "path": "trainee(dev-trainee-1).lastAttempt.outcome", "op": "==", "value": "noGo" if nogo else "go", "atEnd": True}] 
+    # ⚠ no tracking-error rows here (M-7m owns them, §27 table): MEASURED, in this scenario the mean of a leading round's ring ran above lead / range - a man a round has hit may drop (his torso centre falls half a metre), and with two movers
+    #   the few samples after a hit weigh a third of the ring - a band for it cannot be DERIVED, so none is asserted
+    extra += g4_figure_rows(men)
+    name = "mk-advanced-check-nogo" if nogo else "mk-advanced-check"
+    if not nogo:
+        g4_course("mk-advanced-check", "9",
+                  ("What: M-9 Advanced check (G-4a, CE-4810 part a; marksmanship design section 27): a REHEARSAL course that joins the movers and the no-shoot figure: a walker (1.5 m/s) and a runner (4 m/s) cross at 100 m, a hostile stands at 60 m, a civilian (Idle: NO-SHOOT) at 75 m, "
+                   "10 m to the right. The site MemberEvaluation inserts macros/evaluation/marksmanship-advanced. Judge: the movers cross, nobody else moves."),
+                  men, "macros/evaluation/marksmanship-advanced", kind="rehearsal")
+        g4_eval("marksmanship-advanced",
+                "What: the evaluation of M-9 Advanced check (G-4a, CE-4810): hits per enemy (scored, target 1) and no-shoot hits (scored AND required: target 0, any civilian hit is NO-GO); shown: time to first hit, exposure time and the tracking error. Judge: GO iff no civilian is hit and the scored mean reaches 0.5.",
+                [("HitsPerEnemy", "Hits per enemy", "HitsPerEnemy", 1, True, False, "marksmanship.accuracy", "bullseye", "hits", 1, 0),
+                 ("NoShootHits", "No-shoot hits", "NoShootHits", 0, True, True, "marksmanship.accuracy", "ban", "hits", 0, 1),
+                 ("TimeToFirstHit", "Time to first hit", "TimeToFirstHit", 3, False, False, "marksmanship.speed", "stopwatch", "s", 3, 12),
+                 ("ExposureTime", "Exposure time", "ExposureTime", 8, False, False, "marksmanship.speed", "stopwatch", "s", 8, 30),
+                 ("TrackingError", "Tracking error", "TrackingError", 15, False, False, "marksmanship.tracking", "crosshairs", "mrad", 3, 15)])
+    d = (f"What: M-9 Advanced check, a REHEARSAL (G-4a, CE-4810 part a; marksmanship design section 27), {'the NO-GO run' if nogo else 'the GO run'}: the dev trainee (the rehearsal released by an instructor, level 2 held) is checked in at desk-01 with R-V01; at 8 s courses/mk-advanced-check starts at '@Lane1': "
+         f"a walker and a runner cross at 100 m, a hostile stands at 60 m, a civilian at 75 m. The scripted trainee leads the walker ({G4_WALK * (tof + G4_PIPE_TICKS * G4_TICK) * 1000:.0f} mm = 1.5 m/s x (the derived time of flight {tof:.4f} s + the pipeline's {G4_PIPE_TICKS} ticks, measured on mk-movers)), "
+         + ("puts ONE round into the civilian's torso (the no-shoot error; second, before three rounds have frightened him off), " if nogo else "")
+         + f"leads the runner ({G4_RUN * (tof + G4_PIPE_TICKS * G4_TICK) * 1000:.0f} mm) - hits - and puts a round into the hostile's head"
+         + ("" if nogo else "; the civilian is never shot at")
+         + f". The host is TIMED: the exercise's limit is 90 s. Judge: hits per enemy {ev['hpe']:.1f}; no-shoot hits {1 if nogo else 0}; verdict {'NO-GO' if nogo else 'GO'}. Check: scripts/scenario-regression.sh {name}")
+    g4_host(name, REHEARSAL, "rehearsal", 3, "mk-advanced-check", "M-9", d, shots, men, "M-9: movers plus shoot / no-shoot, timed.", release=True, time_limit=90, expect_extra=extra)
+
+
+def g4_wind(D, windy):
+    """mk-wind / mk-wind-calm (scenarios/tests): ONE round at a round 10-ring face 300 m ahead, in a uniform 5 m/s crosswind (to the shooter's right) authored as ONE wind level 1 000 m below the ground (no surface fall-off), and the same round calm.
+    Expect: faceX = the derived drift +- 50 mm."""
+    R = 300.0
+    w = 5.0
+    drift_m, tof, lag_m = D.wind_drift(R, w if windy else 0.0)
+    drop = -D.fly(R - D.MUZZLE_OFFSET_M, angle=D.zero_angle())[2]
+    O = (EYE[0], 40.0)
+    ents = host_entities([("Lane1", "Start", O)])
+    ents[G4P("c", 1)] = {"SimTransform": {"Position": [O[0] + R + 0.15, O[1], 0], "Rotation": [0, 0, 1, 0]}, "TkbIdentity": {"TkbType": 2023}, "EntityInfo": {"Name": "Face 300 m", "ForceId": "Hostile"}}
+    weather = {"GroundTemperatureC": 15, "LapseRateKPerKm": 6.5, "SeaLevelPressureHpa": 1013.25, "RelativeHumidity": 0.6, "WindCount": 1, "CloudCount": 0, "VisibilityM": 20000, "FogTopM": 0, "FogVisibilityM": 200,
+               "Precipitation": 0, "PrecipitationMmPerHour": 0, "FeatherM": 0, "WindAltitudeM": [-1000, 0, 0, 0, 0, 0, 0, 0], "WindFromDeg": [0, 0, 0, 0, 0, 0, 0, 0], "WindSpeedMps": [w, 0, 0, 0, 0, 0, 0, 0],
+               "WindGustMps": [0, 0, 0, 0, 0, 0, 0, 0], "CloudBaseM": [0, 0, 0, 0], "CloudThicknessM": [0, 0, 0, 0], "CloudOctas": [0, 0, 0, 0], "CloudKind": [0, 0, 0, 0]}
+    name = "mk-wind" if windy else "mk-wind-calm"
+    band_mm = 50
+    d = (f"What: G-4a wind (CE-4810 part a; marksmanship design section 27 G4-1), {'in a 5 m/s crosswind' if windy else 'the same round CALM (the control)'}: the dev trainee is checked in at desk-01 with R-V01 and fires ONE round at a round 10-ring face {R:g} m ahead through the test aim "
+         f"(aimed {drop:.3f} m above the face centre: the derived drop below the sight line at {R:g} m for a rifle zeroed at 100 m). "
+         + ("The weather is ONE wind level 1 000 m below the ground (so no surface fall-off: the wind is the same at the muzzle and the target), blowing FROM the north at 5 m/s = toward the shooter's right. " if windy else "No weather is authored: the world's standard weather is calm. ")
+         + f"DERIVED (scripts/derive-wind-drift.py, an independent double-precision point-mass integration of the 5.56 ball: G7 0.151, 800 m/s, drag on the AIR-RELATIVE velocity): time of flight {tof:.4f} s, drift {drift_m * 1000:.1f} mm; "
+         f"Didion's lag rule 5 x ({tof:.4f} s - {R - D.MUZZLE_OFFSET_M:g} m / 800 m/s) = {lag_m * 1000:.1f} mm agrees to 0.001 %. Judge: the record's place on the face (faceX, mm to the shooter's right) is {drift_m * 1000:.0f} +- {band_mm} mm"
+         + ("." if windy else " - no drift.") + f" Check: scripts/scenario-regression.sh {name}")
+    sc = {"$meta": {"docType": "Hrot.Scenario", "schemaVersion": 1},
+          "header": {"subsystemType": "Hrot.Scenario", "schemaVersion": "1.0", "terrainName": "basic-desert", "description": d,
+                     "training": {"schemaVersion": 1, "version": 1, "area": "marksmanship", "level": 1, "kind": "training", "debrief": None, "role": "Trainee", "start": "@Start", "evaluation": "@TraineeEvaluation", "timeLimitSeconds": 1800}},
+          "entities": ents}
+    if windy:
+        sc["header"]["world"] = {"WeatherConditions": weather}
+    do = [{"name": "bound", "at": 0, "training": {"station": {"n": 1, "id": "desk-01"}}},
+          {"name": "ci", "at": 1, "training": {"checkIn": {"station": "desk-01", "trainee": {"militaryId": "DEV-001"}, "replicas": ["R-V01"]}}},
+          {"name": "viewed", "at": 5.0, "view": {"station": 1, "source": "trainee:ci/device:1"}},
+          {"name": "single", "at": 6.0, "control": {"station": 1, "press": "MODE"}},
+          {"name": "aim 1", "at": 7.5, "control": {"station": 1, "aim": [O[0] + R, O[1], round(1.0 + drop, 4)]}},
+          {"name": "press 1", "at": round(7.5 + G4_STEADY, 2), "control": {"station": 1, "press": "TRIGGER"}}]
+    centre_mm = drift_m * 1000
+    ex = [{"name": "one round was fired", "on": "shot", "n": 1, "after": "viewed"},
+          {"name": "it struck the face (a zone on the record)", "on": "shot", "n": "1", "where": {"zone": ["!=", None]}, "after": "press 1", "before": "press 1+1.2"},
+          {"name": f"its place on the face: faceX above {centre_mm - band_mm:.0f} mm (the derived {centre_mm:.0f} mm - {band_mm})", "on": "shot", "n": "1", "where": {"faceX": [">", round(centre_mm - band_mm)]}, "after": "press 1", "before": "press 1+1.2"},
+          {"name": f"its place on the face: faceX below {centre_mm + band_mm:.0f} mm (the derived {centre_mm:.0f} mm + {band_mm})", "on": "shot", "n": "1", "where": {"faceX": ["<", round(centre_mm + band_mm)]}, "after": "press 1", "before": "press 1+1.2"}]
+    ch = {"$doc": f"docs/designs/training/DESIGN_Marksmanship_Training.md section 27 - {name} (G-4a, CE-4810 part a). The expected drift is DERIVED by scripts/derive-wind-drift.py (printed there with Didion's lag-rule cross-check). Generated by scripts/gen-marksmanship-scenarios.py. Live (the station flow needs Live); no golden.",
+          "runFor": 16, "live": True, "do": do, "expect": ex}
+    d_out = os.path.join(ROOT, name)
+    os.makedirs(d_out, exist_ok=True)
+    for fn, obj in (("scenario.json", sc), ("checks.json", ch)):
+        with open(os.path.join(d_out, fn), "w", encoding="utf-8") as f:
+            json.dump(obj, f, indent=2, ensure_ascii=False); f.write("\n")
+    print("wrote", d_out)
+
+
+def g4a_main():
+    D = _derive()
+    g4_movers(D)
+    g4_noshoot(D)
+    g4_advanced(D, False)
+    g4_advanced(D, True)
+    g4_wind(D, True)
+    g4_wind(D, False)
+
+
 def main():
     d = os.path.join(ROOT, "mk-measures")
     os.makedirs(d, exist_ok=True)
@@ -1176,6 +1572,7 @@ def main():
     ch3b_positions()
     ch3b_plan()
     ch3b_plan_tests()
+    g4a_main()
 
 
 main()

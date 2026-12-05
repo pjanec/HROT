@@ -69,7 +69,7 @@ namespace Fdp.Toolkit.Combat
         /// <summary>The round's drag factor k (1/m): its deceleration is <c>k · Cd_G7(M) · |v|²</c>. <c>k = ρ·π / (8 · BC_SI)</c>. 0 for no coefficient.</summary>
         public static float DragK(float g7BcLbPerSqIn) => g7BcLbPerSqIn > 0f ? AirDensity * MathF.PI / (8f * g7BcLbPerSqIn * LbPerSqInToKgPerSqM) : 0f;
 
-        /// <summary>The acceleration of a round at <paramref name="v"/> (gravity + G7 drag).</summary>
+        /// <summary>The acceleration of a round at <paramref name="v"/> (gravity + G7 drag) in CALM air.</summary>
         public static Vector3 Acceleration(Vector3 v, float k)
         {
             var a = new Vector3(0f, 0f, -Gravity);
@@ -80,9 +80,26 @@ namespace Fdp.Toolkit.Combat
             return a - v * drag;
         }
 
+        /// <summary>⭐ CE-4810 G4-1 (marksmanship §27) — the acceleration in a WIND <paramref name="wind"/> (m/s, X east / Y north, the air's own velocity; vertical 0): drag acts on the
+        /// AIR-RELATIVE velocity <c>v − w</c> — <c>g − k·Cd(|v−w|/c)·|v−w|·(v−w)</c>. Wind 0 ⇒ exactly <see cref="Acceleration(Vector3, float)"/> (the same floats).</summary>
+        public static Vector3 Acceleration(Vector3 v, float k, Vector2 wind)
+        {
+            if (wind == Vector2.Zero) return Acceleration(v, k);
+            var a = new Vector3(0f, 0f, -Gravity);
+            if (k <= 0f) return a;
+            var rel = new Vector3(v.X - wind.X, v.Y - wind.Y, v.Z);
+            float speed = rel.Length();
+            if (speed <= 0f) return a;
+            float drag = k * G7Cd(speed / SpeedOfSound) * speed;
+            return a - rel * drag;
+        }
+
         /// <summary>⭐ The flight over <paramref name="dt"/>: RK4 in equal substeps of at most <see cref="MaxSubstep"/>. Returns the displacement; <paramref name="v"/>
         /// becomes the end velocity. 0 B.</summary>
-        public static Vector3 Step(ref Vector3 v, float dt, float k)
+        public static Vector3 Step(ref Vector3 v, float dt, float k) => Step(ref v, dt, k, Vector2.Zero);
+
+        /// <summary>⭐ CE-4810 G4-1 — the same flight in a steady <paramref name="wind"/> (see <see cref="Acceleration(Vector3, float, Vector2)"/>); wind 0 ⇒ the calm flight bit for bit.</summary>
+        public static Vector3 Step(ref Vector3 v, float dt, float k, Vector2 wind)
         {
             if (!(dt > 0f)) return Vector3.Zero;
             int n = (int)MathF.Ceiling(dt / MaxSubstep);
@@ -91,10 +108,10 @@ namespace Fdp.Toolkit.Combat
             var d = Vector3.Zero;
             for (int i = 0; i < n; i++)
             {
-                var v1 = v;                       var a1 = Acceleration(v1, k);
-                var v2 = v + a1 * (h * 0.5f);     var a2 = Acceleration(v2, k);
-                var v3 = v + a2 * (h * 0.5f);     var a3 = Acceleration(v3, k);
-                var v4 = v + a3 * h;              var a4 = Acceleration(v4, k);
+                var v1 = v;                       var a1 = Acceleration(v1, k, wind);
+                var v2 = v + a1 * (h * 0.5f);     var a2 = Acceleration(v2, k, wind);
+                var v3 = v + a2 * (h * 0.5f);     var a3 = Acceleration(v3, k, wind);
+                var v4 = v + a3 * h;              var a4 = Acceleration(v4, k, wind);
                 d += (v1 + v2 * 2f + v3 * 2f + v4) * (h / 6f);
                 v += (a1 + a2 * 2f + a3 * 2f + a4) * (h / 6f);
             }

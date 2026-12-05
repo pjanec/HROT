@@ -743,5 +743,58 @@ namespace Fdp.Toolkit.Combat.Tests
             Assert.Equal(0u, _world.GetComponent<BallisticProjectile>(round).StoppedTick);
             Assert.Equal(0, _world.GetComponent<BallisticProjectile>(round).TerrainFlags);   // untouched without terrain
         }
+
+        /// <summary>The scenario's global weather: ONE steady wind toward <paramref name="toward"/> at every height (the same World Environment a scenario authors).</summary>
+        private void Wind(Vector2 toward)
+        {
+            _world.RegisterComponent<Fdp.Toolkit.Weather.ScenarioClock>();
+            _world.RegisterComponent<Fdp.Toolkit.Weather.WeatherConditions>();
+            var env = _world.CreateEntity();
+            _world.AddComponent(env, new Fdp.Toolkit.Weather.ScenarioClock { StartUtcTicks = Fdp.Toolkit.Weather.ScenarioClock.DefaultStartUtc.Ticks });
+            _world.AddComponent(env, Fdp.Toolkit.Weather.WeatherConditions.SteadyWind(toward));
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-4810 G4-1 (DESIGN_Marksmanship_Training §27) — a point-mass round flies in the scenario's WIND: the tick's mean velocity is <c>PointMass.Step(…, wind)</c>'s, the wind kept on the round (<c>ArcWind</c>), and the NEXT tick's
+        /// long-tick raycast re-flies the SAME air — the arc's joint is the wind-flown flight's own point (a 59 ms tick: 4 pieces), not the calm one 3 mm away. A round in no weather flies calm (the existing rails). Derived: 5 m/s toward +Y,
+        /// the 5.56 ball: over 59 ms the lateral velocity grows by 5·(1 − vx/v0) ≈ 5·0.0066 = 0.033 m/s ⇒ ~1 mm lateral at the end — the joint must carry it, to 1e-4 m.
+        /// 🔴 Red-proof (compiles): the cast arc re-flown calm (<c>arcWind</c> dropped) ⇒ the joint misses the wind-flown point ⇒ red.
+        /// </summary>
+        [Fact]
+        public void G41_APointMassRound_FliesInTheWind_AndItsLongTickRayFollowsTheSameAir()
+        {
+            const float dt = 0.059f; var wind = new Vector2(0f, 5f);
+            Wind(wind);
+            float k = Fdp.Toolkit.Combat.PointMass.DragK(0.151f);
+            var v0 = new Vector3(930f, 0f, 0f); var start = new Vector3(0f, 0f, 1.7f);
+            var pm = SpawnBullet(start, 0, previousPosition: start);
+            ref var proj = ref _world.GetComponentRW<BallisticProjectile>(pm);
+            proj.Flight = 1; proj.DragK = k; proj.TrueVelocity = v0;
+            _world.GetComponentRW<SimVelocity>(pm).Linear = v0;
+            SetCurrentTick(1);
+            _sys.Execute(_world, dt);
+            ((EntityCommandBuffer)((ISimulationView)_world).GetCommandBuffer()).Playback(_world);
+            _world.Bus.SwapBuffers();
+            wind = _world.GetComponent<BallisticProjectile>(pm).ArcWind;   // what the field read (SteadyWind's float trig: 4e-7 east of the 5 m/s north)
+            Assert.True(Vector2.Distance(wind, new Vector2(0f, 5f)) < 1e-5f, $"the round was handed the scenario's wind: {wind}");
+            var vWind = v0; var d = Fdp.Toolkit.Combat.PointMass.Step(ref vWind, dt, k, wind);
+            Assert.Equal(d / dt, _world.GetComponent<SimVelocity>(pm).Linear);
+            Assert.Equal(vWind, _world.GetComponent<BallisticProjectile>(pm).TrueVelocity);
+            Assert.True(_world.GetComponent<SimVelocity>(pm).Linear.Y > 0f, "downwind");
+            var end = start + _world.GetComponent<SimVelocity>(pm).Linear * dt;
+            _world.GetComponentRW<SimTransform>(pm).Position = end;
+            SetCurrentTick(2);
+            _sys.Execute(_world, 1f / 60f);
+            ((EntityCommandBuffer)((ISimulationView)_world).GetCommandBuffer()).Playback(_world);
+            _world.Bus.SwapBuffers();
+            var rays = _world.Bus.Read<RaycastRequestEvent>().ToArray();
+            Assert.Equal(4, rays.Length);
+            var v = v0; float h = dt / 4f;
+            var joint = start + Fdp.Toolkit.Combat.PointMass.Step(ref v, h, k, wind);
+            joint += Fdp.Toolkit.Combat.PointMass.Step(ref v, h, k, wind);
+            Assert.True(Vector3.Distance(joint, rays[1].End) < 1e-5f, $"the ray follows the wind-flown arc: {rays[1].End} vs {joint}");
+            var vc = v0; var calm = start + Fdp.Toolkit.Combat.PointMass.Step(ref vc, h, k); calm += Fdp.Toolkit.Combat.PointMass.Step(ref vc, h, k);
+            Assert.True(Vector3.Distance(calm, joint) > 1e-4f, "(the calm joint is a different point — the rail can tell them apart)");
+        }
     }
 }

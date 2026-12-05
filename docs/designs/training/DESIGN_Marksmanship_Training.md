@@ -1901,7 +1901,7 @@ Rails: `AimedShotSystemTests.CE3533_*` (two: the join by the shot, the early str
 
 ⛔ **Superseded by this section** (marked in place): §16 / §22 / §23 "in the combat module" placement · §19's "`CourseSystem` … the combat module's PostSimulation" · §25 BR-1 / BR-2's *muscle* as the origin of records and rows · §25.1 BR-9a / BR-9b (254 / 255) and CE-3530's Muscle grant.
 
-## 27. G-4a — MOVERS, SHOOT / NO-SHOOT, the ADVANCED CHECK and WIND *(backend, `2026-12-05`, CE-4810 part a; §2.3 M-7 · M-8 · M-9; D-194's wind term; build-state: READY-TO-BUILD)*
+## 27. G-4a — MOVERS, SHOOT / NO-SHOOT, the ADVANCED CHECK and WIND *(backend, `2026-12-05`, CE-4810 part a; §2.3 M-7 · M-8 · M-9; D-194's wind term; build-state: BUILT — as built §27.1)*
 
 **INVENTORY (§27)** — graph `search_graph` `label: Class`: `.*Ballistic.*` (12: `BallisticsSystem`, `BallisticProjectile`, `BombBallistics`, `AmmoWeaponBallisticsDto` …), `.*TrackingError.*` 0, `.*HeartRate.*` 0, `.*MuzzleSafety.*` 0, `.*Mover.*` 7 (none a moving target); grep `Wind` (`WeatherConditions`, `WeatherField.WindAt`, `AreaEffectClouds`, `Descent`, `DroneLink`) · `AddTrack(` (one writer: `EngagementFigureSystem.SampleTracking`, `EngagementFigure.cs:282`). ⚠ Coverage could not be checked (the CLI has no `check_index_coverage`).
 
@@ -1958,7 +1958,7 @@ graph TD
   EFS -->|4 Hz| ST["SampleTracking: console source + RIFLE source"]
   ST -->|reads| WDA["WeaponDeviceAim — ⚠ not replicated (R-1): editor tier only"]
 ```
-*What the picture shows that prose hid: the wind is read on the MUSCLE (where rounds fly) and the rifle source runs on the BRAIN — and the rifle device's state is not replicated, so on a split the rifle source sees nothing. ⇒ G-4a is judged in the editor tier; the split rifle source is filed, not built (G4-8).*
+*What the picture shows that prose hid: the wind is read on the MUSCLE (where rounds fly) and the rifle source runs on the BRAIN. ⛔ SUPERSEDED `2026-12-05` (§27.1 premise ②, measured): the rifle's state is not REPLICATED, but the trainee's man and his rifle device both LIVE on the brain, so the rifle source samples on a split too — ~~on a split the rifle source sees nothing; G-4a is judged in the editor tier; the split rifle source is filed~~.*
 
 | # | decision | why |
 |---|---|---|
@@ -1968,7 +1968,7 @@ graph TD
 | G4-4 | **movers** = men of the course with a `MoveToLocation` across the lane at a set speed (walk 1.5 m/s, run 4 m/s), 50–150 m | E-3's rule: existing behaviours only |
 | G4-5 | **the lead in a scenario** = `aim {at: mover, offsetMm: [lead, 0]}`; lead = speed × time of flight to his range, DERIVED in the scenario's description | the grammar has it (B-1); ⛔ never fitted |
 | G4-6 | the plan's part `p3` keeps step `M-7` (`mk-engage-patrol`, attempts already cite it) and gains `M-7m` movers, `M-8`, `M-9` (R); `areas.json` unchanged (level 3 exists) | ⛔ never renumber a step attempts cite |
-| G4-8 | ⚠ **two premises the builder MEASURES first:** ① `WeatherConditions` is loaded on the muscle (a scenario's weather reaches SimHost), else the split's rounds fly calm — a rail or a `mk-wind` split run answers it; ② `WeaponDeviceAim` is not replicated (its own header) ⇒ the rifle source is editor-tier; a split needs a descriptor — FILE it | the module diagram above |
+| G4-8 | ⚠ **two premises the builder MEASURES first:** ① `WeatherConditions` is loaded on the muscle (a scenario's weather reaches SimHost), else the split's rounds fly calm — a rail or a `mk-wind` split run answers it; ② ~~`WeaponDeviceAim` is not replicated (its own header) ⇒ the rifle source is editor-tier; a split needs a descriptor — FILE it~~ ⛔ **REFUTED by measurement, nothing filed — §27.1** | the module diagram above |
 | G4-7 | ⛔ **M-10 / M-11 are NOT here** — `MuzzleSafety` and `HeartRate` do not exist (graph: 0 / 0) and need their own design (a sensor device, a safe-arc rule) ⇒ G-4b, designed next | R-106: stop that item, never the batch |
 
 **Scenarios (R-4277)** — each with `description` (What / Judge) and `checks.json`:
@@ -1981,6 +1981,35 @@ graph TD
 | `mk-wind` (tests) | a 300 m round in a uniform 5 m/s crosswind (one wind level below the ground: no surface fall-off), and the same round calm | lateral drift within ± 5 cm of the DERIVED drift: `scripts/derive-wind-drift.py` integrates the same physics independently (double precision) and cross-checks Didion's lag rule `w·(t − R/v0)` |
 
 **Rails:** `PointMass` — a crosswind's drift matches the lag rule within 1 %; calm unchanged bit for bit (the existing ballistics rails stay green: wind 0 ⇒ the same `Acceleration`) · `SampleTracking` — a rifle off Safe laid on a figure samples; Safe does not; 0 B over a steady window · the parallel checks on both.
+
+### 27.1 AS BUILT *(backend, `2026-12-05`, CE-4810 part a)* — build-state: BUILT
+
+⭐ **Matches the three diagrams above, with one correction (premise ②).** The class diagram: no new class — `PointMass.Step` / `Acceleration` gained a `Vector2 wind` overload (`wind 0` ⇒ the old code path, bit for bit), `BallisticsSystem` reads `WeatherField.WindAt` once per round per tick, `EngagementFigureSystem.SampleTracking` gained the rifle source through ONE shared pick (`AddTrackSample`, the console's loop body, now used by both). The sequence diagram: as drawn. The module diagram: as drawn; ⛔ its last edge's caption (*"not replicated ⇒ editor tier only"*) is SUPERSEDED below.
+
+| | as built | deviation / note |
+|---|---|---|
+| G4-1 wind | `PointMass.Acceleration(v, k, wind)` / `Step(ref v, dt, k, wind)`; `BallisticsSystem` samples `WindAt(repo, position)` at the segment start, once per round per tick, and stores it in **`BallisticProjectile.ArcWind`** (a `Vector2`, APPENDED after `NearMissNext`) so the NEXT tick's long-tick `CastArc` re-flies the same air | ➕ the appended field is a layout change of a recorded component (+8 bytes): the rails and the `mk-*` family are green, the goldens that hash `BallisticProjectile` would differ at t = 0 — none of the `mk-*` scenarios has a golden (live). `ZeroAngle` stays calm |
+| G4-2 / G4-3 rifle source | a `WeaponDeviceAim` operated by a trainee (`DeviceOperators.OperatorOf` → `_trainees`), `Mode != Safe`, bore = `DevicePoses.TryWorld` rotation × `+X`; the figure of his lane nearest the bore within `TrackConeDegrees` gets one sample (4 Hz, the same ring). The measure's text: *"… samples while the weapon was laid on him"* | ⚠ **the lever goes to SINGLE only WITH the first aim** (scenarios): an off-safe rifle lying on the lane's axis samples any mover crossing its cone against a bore that follows no one |
+| G4-4 / G4-5 / G4-6 | `mk-movers` (plan step **M-7m**), `mk-shoot-noshoot` (**M-8**), `mk-advanced-check` + `-nogo` (**M-9**, a rehearsal, released by the host's history) — all generated by `scripts/gen-marksmanship-scenarios.py` (`g4a_main`); part `p3` = M-7, M-7m, M-8, M-9 (`M-7` untouched) | ⚠ **M-8's figures STAND** — "pop up" needs a mechanism for a MAN (the pop-up is a prop's, `TargetMechanism`); the discrimination is what is trained. The M-8 / M-9 evaluations reuse `marksmanship-engage` / a new `marksmanship-advanced`; M-7m has `marksmanship-movers` |
+| `mk-wind` | `scenarios/tests/mk-wind` + `mk-wind-calm` (the control): ONE wind level 1 000 m below the ground (`header.world.WeatherConditions`, no surface fall-off), a 300 m round at a round 10-ring face; the row: faceX = the DERIVED drift ± 50 mm (428.9 mm from `scripts/derive-wind-drift.py`, which also prints Didion's lag rule: agreement 0.001 %) | the calm twin is a SECOND scenario (the weather is global to a run) |
+
+**Measured premises (G4-8).**
+- ① *the weather reaches the muscle* — ✅ the world environment is registered on every node (`HrotSharedComponentRegistry`) and its translator publishes it (`IT-SA-5` carries it to SimHost on `dtWeather`); `mk-wind` was run on `scripts/cluster-verify-split.py` as well (see the report).
+- ② *the rifle source is editor-tier only* — ⛔ **REFUTED, nothing filed.** `WeaponDeviceAim` is not replicated, but the trainee's man AND his rifle device are made on the brain (§26), which is where `EngagementFigureSystem` runs: on `cluster-verify-split.py mk-movers` the tracking rows (`figure … trackMeanMrad`, e.g. Runner 1 3.93–6.63 mrad) held on the brain. No tracker row.
+
+**Findings that the scenarios taught (all MEASURED, none in the design before).**
+| finding | fact | so |
+|---|---|---|
+| a macro hostile with no `Sop` is not a mover | it gets `BasicInfantrySop` and, once fired at, `FightFromCover`s: he stops crossing (and "any aim at a man after a round passed him missed", E-3) | movers carry `Sop: InertSop` (as `fc-exposure-record`'s HMMWV does) |
+| a mission target past the map's edge is no target | runners sent to world y < 0 never set off | `G4_LAT_MAX` 30 m (the lane is at y 40) |
+| a civilian shot after three nearby rounds is no longer where the aim follows | M-8's civilian shot 4th missed; 2nd hit | the no-shoot round is the 2nd of M-8 and of `-nogo` |
+| the rifle's tracer (every 5th round) has no `G7Bc` | it flies straight | only M-7m (6 rounds) has a 5th round; its flight differs by ≤ 7 ms at 100 m — inside the error budget |
+| `AimedShot.FaceX` of a MISS at a figure is the START LINE's place on the plane at the RECORD's time | it carries the pipeline's latency, not the flight (measured `figureX` +275 / −275 mm for a runner led by 528 / 0 mm) | the miss rows assert the SIGN (`figureX` negative, behind him), the physical rows are the hits |
+| **the lead a mover needs is the flight + 6 ticks** | the lead sweep on runners (4 m/s, 100 m): led 450 / 550 / 750 mm MISS, 850 / 950 mm HIT ⇒ 870–970 mm = 4 × (0.132 s + 6.3 ticks of 1/64 s); the aim itself lags his torso centre by 2 ticks (no-lead tracking error 1.0–1.5 mrad = 2 × 62.5 mm ÷ 100 m) | the scenarios lay `v × (tof + 6 ticks)`; `tof` is DERIVED (`derive-wind-drift.py`: 0.1320 s to 100 m), the 6 ticks MEASURED once and named (the latency between a unit's position being read for the aim and the round meeting his body: look command applied a tick later, fire on the next tick, the segment cast a tick after it flew, against his position then) — ⛔ not a per-run fit |
+| a man hit by a lead round may stop or drop | the bore then leads him by the whole lead (and a man who drops lowers his torso centre by half a metre) | `mk-movers` (six movers, ≥ 3 samples each) asserts the band (lead − the aim's lag) ÷ range … lead ÷ range; ⚠ `mk-advanced-check` (two movers) read above it, a band that cannot be DERIVED ⇒ **M-9 asserts no tracking row** (M-7m owns them, the §27 table) |
+
+**Rails.** `PointMassBallisticsTests` G41 (the crosswind drift = Didion's lag rule within 1 % at 100 / 300 / 500 m; head / tail wind; wind 0 = the old integrator bit for bit; 0 B) · `BallisticsSystemTests.G41_*` (the round is handed the scenario's wind and the long-tick ray follows the same air) · `EngagementFigureSystemTests.G42_*` (the rifle samples off Safe laid on a figure, not on Safe, not unoperated, not outside the cone; 0 B). Red-proofs by compiling mutation: the wind dropped from `Acceleration` ⇒ the drift rails red; the `Mode` test dropped ⇒ the Safe rail red.
+
 
 ## 28. G-4b — the STRESS COURSE: `MuzzleSafety`, `HeartRate` and the first SENSOR device *(backend, `2026-12-05`, CE-4810 part b; §2.3 M-10 · M-11; builds training design T-10 / T-17 / §14; build-state: READY-TO-BUILD)*
 
