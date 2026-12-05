@@ -294,25 +294,66 @@ namespace Hrot.Editor.DebugApi
             });
         }
 
-        /// <summary>⭐ CE-3289 — <c>POST /film/capture</c>: waits for the map on screen to write the scene (30 s at most).</summary>
-        private static async Task<RouteResult> CaptureFilmFrame(JsonNode? body)
+        /// <summary>
+        /// ⭐ CE-3289 — <c>POST /film/capture</c>: waits for the map on screen to write the scene (30 s at most). ⭐ CE-11090 (ST-2) — <c>frames</c>: <c>map</c> (the node's own map,
+        /// directly — the code path as it always was) · <c>auto</c> (the default: the linked client when one can film, else the map) · <c>client</c> (ALWAYS the linked client — refused
+        /// with the reason when none can film). Not <c>map</c> ⇒ ONE <c>Still</c> job of one scene frame through the director pack's ONE sink (<see cref="DirectorCapture"/>); the answer
+        /// names <c>framesTo</c>, so a fallback to the map is never silent.
+        /// </summary>
+        private async Task<RouteResult> CaptureFilmFrame(JsonNode? body)
         {
             var path = body?["path"]?.GetValue<string>();
             if (string.IsNullOrWhiteSpace(path)) return Fail(400, "path is required (a .png file)");
-            var request = new Hrot.UI.Common.Map3D.FilmCaptureRequest(path,
-                body!["width"]?.GetValue<int>() ?? 1280, body["height"]?.GetValue<int>() ?? 720, body["supersample"]?.GetValue<int>() ?? 1);
+            string? framesError = null;
+            var frames = FramesOf(body?["frames"], ref framesError);
+            if (framesError != null) return Fail(400, framesError);
+            int width = body!["width"]?.GetValue<int>() ?? 1280, height = body["height"]?.GetValue<int>() ?? 720, supersample = body["supersample"]?.GetValue<int>() ?? 1;
+            string framesTo = "HROT's map (frames: map)";
+            if (frames != Hrot.Common.Infrastructure.FilmFrames.Map)
+            {
+                var cap = _capture;
+                var choice = cap == null ? null : await _jobQueue.RunOnMainThread(() => cap.Choose(frames)).ConfigureAwait(false);
+                if (choice is { Client: not null } || (frames == Hrot.Common.Infrastructure.FilmFrames.Client && cap != null))
+                    return await CaptureThroughSink(cap!, path, width, height, supersample, frames).ConfigureAwait(false);
+                if (frames == Hrot.Common.Infrastructure.FilmFrames.Client)
+                    return Fail(400, "frames: client — this host has no frame sink (it has no film director, or it is headless), so no linked client can film");
+                framesTo = choice?.Route ?? "HROT's map";   // auto, and no client that can film: the map, as today — and it says so
+            }
+            var request = new Hrot.UI.Common.Map3D.FilmCaptureRequest(path, width, height, supersample);
             var capture = Hrot.UI.Common.Map3D.FilmStudio.Capture(request);
             if (await Task.WhenAny(capture, Task.Delay(TimeSpan.FromSeconds(30))).ConfigureAwait(false) != capture)
                 return Fail(504, "no map drew a frame within 30 s — is a window open (a headless runner has none: run under Xvfb), and the map visible?");
             try
             {
                 var frame = await capture.ConfigureAwait(false);
-                return Ok(new JsonObject { ["path"] = frame.Path, ["width"] = frame.Width, ["height"] = frame.Height, ["simTime"] = frame.SimTime });
+                return Ok(new JsonObject { ["path"] = frame.Path, ["width"] = frame.Width, ["height"] = frame.Height, ["simTime"] = frame.SimTime, ["framesTo"] = framesTo });
             }
             catch (Exception ex)
             {
                 return Fail(400, "capture failed: " + ex.Message);
             }
+        }
+
+        /// <summary>How long a capture through the sink waits for its frame (a linked client may load before it renders).</summary>
+        private const double CaptureThroughSinkSeconds = 60d;
+
+        /// <summary>⭐ CE-11090 (ST-2 / ST-3) — the capture as ONE still job through the pack's sink: Begin and Frame on the main thread, the wait off it, End on it again.</summary>
+        private async Task<RouteResult> CaptureThroughSink(Hrot.UI.Common.Map3D.Director.DirectorCapture cap, string path, int width, int height, int supersample,
+                                                           Hrot.Common.Infrastructure.FilmFrames frames)
+        {
+            var (run, refusal) = await _jobQueue.RunOnMainThread(() => cap.Start(path, width, height, supersample, frames)).ConfigureAwait(false);
+            if (run == null) return Fail(409, refusal!);
+            string? failure = null;
+            var frame = run.Frame;
+            if (await Task.WhenAny(frame, Task.Delay(TimeSpan.FromSeconds(CaptureThroughSinkSeconds))).ConfigureAwait(false) != frame)
+                failure = $"no frame was written within {CaptureThroughSinkSeconds:0} s — is a map drawn (a headless runner has none: run under Xvfb), and the linked client rendering?";
+            else if (frame.IsFaulted) failure = frame.Exception!.GetBaseException().Message;
+            var end = await _jobQueue.RunOnMainThread(() => run.End(failure == null ? Hrot.Common.Infrastructure.FilmJobOutcome.Ok
+                : new Hrot.Common.Infrastructure.FilmJobOutcome(Hrot.Common.Infrastructure.FilmJobEnd.Failed, failure))).ConfigureAwait(false);
+            await Task.WhenAny(end, Task.Delay(TimeSpan.FromSeconds(30))).ConfigureAwait(false);   // the client is told the job ended (a dead one does not hold the answer)
+            if (failure != null)
+                return run.Begin.IsFaulted ? Fail(400, "capture refused: " + failure) : Fail(failure.StartsWith("no frame", StringComparison.Ordinal) ? 504 : 400, "capture failed: " + failure);
+            return Ok(new JsonObject { ["path"] = run.Path, ["width"] = width, ["height"] = height, ["simTime"] = run.SimTime, ["framesTo"] = run.Route });
         }
 
         /// <summary>

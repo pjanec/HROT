@@ -413,4 +413,127 @@ public sealed class DirectorDraftRoutesTests : IDisposable
         var named = new DirectorDrafts(() => index, id => id switch { 1 => "Alpha", 2 => "Bravo", _ => null }, _ => SubjectKind.Vehicle, () => "s-a", session);
         Assert.Equal((0, (string?)null), named.Skips());
     }
+
+    /// <summary>A linked client, faked: every job and frame it is handed.</summary>
+    private sealed class CaptureClient : Hrot.Common.Infrastructure.ILinkedClient
+    {
+        public readonly List<Hrot.Common.Infrastructure.FilmJob> Begins = new();
+        public readonly List<Hrot.Common.Infrastructure.FilmFrame> Frames = new();
+        public readonly List<Hrot.Common.Infrastructure.FilmJobOutcome> Ends = new();
+        public bool Films = true;
+        public string Name => "fake client";
+        public void BeginWorld(Guid loadId) { }
+        public bool IsWorldReady(Guid loadId, out string? failure, out string? step) { failure = null; step = null; return true; }
+        public bool CanFilm => Films;
+        public Task BeginFilm(Hrot.Common.Infrastructure.FilmJob job) { lock (Begins) Begins.Add(job); return Task.CompletedTask; }
+        public Task Frame(Hrot.Common.Infrastructure.FilmFrame frame) { lock (Frames) Frames.Add(frame); return Task.CompletedTask; }
+        public Task<Hrot.Common.Infrastructure.FilmTrack?> EndFilm(Hrot.Common.Infrastructure.FilmJob job, Hrot.Common.Infrastructure.FilmJobOutcome outcome)
+        { lock (Ends) Ends.Add(outcome); return Task.FromResult<Hrot.Common.Infrastructure.FilmTrack?>(null); }
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-11090</c> (ST-1, ST-2, ST-3; DESIGN_Linked_Client_Director.md §5) — <c>POST /film/capture</c> with <c>frames</c>, over a REAL <see cref="DebugApiHost"/> and the pack's ONE sink, the map faked as a thread
+    /// that serves the film studio's mailbox: <c>map</c> = today's direct capture (the map writes it, the client hears nothing; the answer adds <c>framesTo</c>); <c>auto</c> with no client = the map
+    /// as today and says so; <c>client</c> with no client that films = REFUSED with the reason (400), the map untouched; <c>client</c> / <c>auto</c> with one = ONE <c>Still</c> job of one scene
+    /// frame owning no step, the pose the map placed, the answer <c>{path, width, height, simTime, framesTo}</c> naming the client, the job ended Ok; a bad value is 400.
+    /// 🔴 Mutations: the route ignoring <c>frames</c> ⇒ the client rows; <c>Choose</c> mapping Client to the map ⇒ the refusal row; the frame's context carrying a step ⇒ the Step row.
+    /// </summary>
+    [Fact(Timeout = 60_000)]
+    public async Task CE11090_FilmCapture_FramesMap_Auto_Client_ThroughThePacksSink()
+    {
+        Hrot.UI.Common.Map3D.FilmStudio.Reset();
+        var store = new TakeStore(() => _root, () => null);
+        var clients = new Hrot.Common.Infrastructure.LinkedClients();
+        var client = new CaptureClient();
+        var sink = new RoutingFrameSink(new NullSink(), () => clients);
+        var runner = new DirectorRunner(new Host(store), new NoCinema(), new NoLayers(), sink);
+        var stills = new DirectorStills(runner, sink, canSeek: () => false);
+        var renders = new DirectorRenders(runner, stills, sink, () => false, () => store, () => null);
+        var capture = new DirectorCapture(sink, () => runner.Busy || stills.Busy || renders.Busy, () => 7.25);
+
+        int port = DebugApiTestHost.FreePort();
+        var queue = new MainThreadJobQueue();
+        using var host = new DebugApiHost(port, queue, () => { });
+        host.AttachDirector(runner, store, () => null, stills: stills, renders: renders, capture: capture);
+        host.AttachService(new DebugApiService(new Hrot.Presentation.DebugApi.PerspectiveScopedDispatcher(
+            Array.Empty<Hrot.Presentation.DebugApi.ISubsystemDebugProvider>(), () => "Scenario", null)));
+        host.Start();
+        string url = $"http://localhost:{port}";
+        StringContent Json(string s) => new(s, Encoding.UTF8, "application/json");
+
+        // the map: serves every capture the film studio is asked for (a pose-only one hands back its camera, nothing is written)
+        var served = new List<(string Path, bool PoseOnly)>();
+        using var stop = new CancellationTokenSource();
+        var pump = Task.Run(async () =>
+        {
+            while (!stop.IsCancellationRequested)
+            {
+                while (Hrot.UI.Common.Map3D.FilmStudio.TryTake(out var req, out var done))
+                {
+                    lock (served) served.Add((req.Path, req.PoseOnly));
+                    done.TrySetResult(new Hrot.UI.Common.Map3D.FilmFrame(req.Path, req.Width, req.Height, 12.5d)
+                        { Camera = new Hrot.Common.Infrastructure.FilmCamera(new System.Numerics.Vector3(1, 2, 3), System.Numerics.Vector3.UnitX, System.Numerics.Vector3.UnitZ, 55f) });
+                }
+                await Task.Delay(2);
+            }
+        });
+        try
+        {
+            async Task<(HttpStatusCode Status, JsonNode Body)> Capture(string body) => await DebugApiTestHost.Send(queue, _client.PostAsync(url + "/film/capture", Json(body)));
+            string P(string name) => Path.Combine(_root, name + ".png").Replace('\\', '/');
+
+            // map: today's path — the map writes it; the answer is today's four fields plus where the frames went
+            var (st, b) = await Capture($$"""{"path":"{{P("m")}}","frames":"map","width":320,"height":180}""");
+            Assert.True(st == HttpStatusCode.OK, b.ToJsonString());
+            var d = b["data"]!;
+            Assert.Equal((P("m"), 320, 180, 12.5, "HROT's map (frames: map)"), (d["path"]!.GetValue<string>(), d["width"]!.GetValue<int>(), d["height"]!.GetValue<int>(), d["simTime"]!.GetValue<double>(), d["framesTo"]!.GetValue<string>()));
+            lock (served) Assert.Equal((P("m"), false), Assert.Single(served));
+
+            // auto, no client: the map as today, and it says so
+            (st, b) = await Capture($$"""{"path":"{{P("a")}}"}""");
+            Assert.True(st == HttpStatusCode.OK, b.ToJsonString());
+            Assert.Equal("HROT's map (no linked client)", b["data"]!["framesTo"]!.GetValue<string>());
+            Assert.Equal(12.5, b["data"]!["simTime"]!.GetValue<double>());
+            lock (served) Assert.Equal(2, served.Count);
+
+            // client, none connected: refused with the reason — the map is not asked
+            (st, b) = await Capture($$"""{"path":"{{P("c0")}}","frames":"client"}""");
+            Assert.Equal(HttpStatusCode.BadRequest, st);
+            Assert.Contains("no linked client", b["error"]!.GetValue<string>());
+            // client offered but unable to film now: the same refusal, naming it
+            client.Films = false;
+            clients.Offer(client);
+            (st, b) = await Capture($$"""{"path":"{{P("c1")}}","frames":"client"}""");
+            Assert.Equal(HttpStatusCode.BadRequest, st);
+            Assert.Contains("cannot film now", b["error"]!.GetValue<string>());
+            Assert.Empty(client.Begins);
+            lock (served) Assert.Equal(2, served.Count);                                      // the map was never asked
+
+            // client that films: ONE still job, one scene frame owning no step, at the pose the map placed
+            client.Films = true;
+            (st, b) = await Capture($$"""{"path":"{{P("c2")}}","frames":"client","width":640,"height":360}""");
+            Assert.True(st == HttpStatusCode.OK, b.ToJsonString());
+            d = b["data"]!;
+            Assert.Equal((Path.GetFullPath(P("c2")), 640, 360, 7.25, "the linked client 'fake client'"),
+                         (d["path"]!.GetValue<string>(), d["width"]!.GetValue<int>(), d["height"]!.GetValue<int>(), d["simTime"]!.GetValue<double>(), d["framesTo"]!.GetValue<string>()));
+            var job = Assert.Single(client.Begins);
+            Assert.Equal((Hrot.Common.Infrastructure.FilmJobKind.Still, Hrot.Common.Infrastructure.FilmFrames.Client, 640, 360), (job.Kind, job.Frames, job.Width, job.Height));
+            var frame = Assert.Single(client.Frames);
+            Assert.Equal((job.JobId, 0, Hrot.Common.Infrastructure.FilmFrameKind.Scene, 0L), (frame.JobId, frame.Index, frame.Kind, frame.Step));   // ⭐ ST-3 — owns no step
+            Assert.Equal(new System.Numerics.Vector3(1, 2, 3), frame.Camera.Position);                                                               // the pose the map placed
+            Assert.Equal(Hrot.Common.Infrastructure.FilmJobEnd.Ok, Assert.Single(client.Ends).End);
+            lock (served) Assert.Equal((Path.GetFullPath(P("c2")), true), served[^1]);        // asked for the POSE only: nothing drawn by the map
+
+            // auto, a client that films: the same route, a second job
+            (st, b) = await Capture($$"""{"path":"{{P("c3")}}","frames":"auto"}""");
+            Assert.True(st == HttpStatusCode.OK, b.ToJsonString());
+            Assert.Equal("the linked client 'fake client'", b["data"]!["framesTo"]!.GetValue<string>());
+            Assert.Equal(2, client.Begins.Count);
+
+            (st, b) = await Capture($$"""{"path":"{{P("x")}}","frames":"sideways"}""");
+            Assert.Equal(HttpStatusCode.BadRequest, st);
+            Assert.Contains("auto, map or client", b["error"]!.GetValue<string>());
+        }
+        finally { stop.Cancel(); await pump; }
+    }
 }

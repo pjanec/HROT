@@ -4,6 +4,7 @@
 #include "HrotDpsStation.h"
 #include "HrotDpsThermal.h"
 #include "HrotDpsTargets.h"
+#include "HrotDpsHitMarks.h"
 #include "HrotDpsTrafficKit.h"
 #include "HrotDpsNative.h"
 #include "HrotDpsSubsystem.h"
@@ -367,6 +368,7 @@ bool UHrotDpsWorld::Start(int32 Domain, const FString& Partition)
 	if (UHrotDpsStation* St = UHrotDpsStation::Get(this)) St->Reconnect();
 	if (UHrotDpsThermal* Th = UHrotDpsThermal::Get(this)) Th->Reconnect();   // CE-11084
 	if (UHrotDpsTargets* Tg = UHrotDpsTargets::Get(this)) Tg->Reconnect();   // CE-11089
+	if (UHrotDpsHitMarks* Hm = UHrotDpsHitMarks::Get(this)) Hm->Reconnect();   // CE-11089: blood where he was hit
 	UE_LOG(LogHrotDpsWorld, Display, TEXT("DPS world: joined domain %d partition '%s'"), Domain, *Partition);
 	return true;
 }

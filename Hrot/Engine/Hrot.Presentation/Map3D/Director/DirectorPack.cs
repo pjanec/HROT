@@ -60,10 +60,10 @@ namespace Hrot.UI.Common.Map3D.Director
     {
         private DirectorPack(DirectorRunner runner, DirectorTakeSession session, DirectorWindow window, MapLayerOverride layers, WindowCinema cinema, TakeStore takes,
                              Func<Hrot.Common.Diagnostics.Gizmos.LayerControlGizmo?> layerControl, DirectorDrafts? drafts, DirectorStills stills,
-                             TakePromotion promotion, DirectorRenders renders, ReelComposer composer)
+                             TakePromotion promotion, DirectorRenders renders, ReelComposer composer, DirectorCapture capture)
         {
             Takes = takes; Runner = runner; Session = session; Window = window; Layers = layers; Cinema = cinema; LayerControl = layerControl; Drafts = drafts;
-            Stills = stills; Promotion = promotion; Renders = renders; Composer = composer;
+            Stills = stills; Promotion = promotion; Renders = renders; Composer = composer; Capture = capture;
         }
 
         /// <summary>⭐ CE-1306 R4 (§11u) — the RENDER QUEUE: renders run one after another through this runner and these stills (the Director window's
@@ -80,6 +80,8 @@ namespace Hrot.UI.Common.Map3D.Director
         /// <summary>⭐ CE-4059 P3 (§11r) — the stills of a take and their contact sheet, over the same runner and frame sink a film uses (the
         /// <c>/director/stills</c> route); it refuses on a host that cannot seek or has no renderer.</summary>
         public DirectorStills Stills { get; }
+        /// <summary>⭐ CE-11090 — capture NOW through the pack's one sink (<c>POST /film/capture</c> with <c>frames: auto | client</c>).</summary>
+        public DirectorCapture Capture { get; }
 
         /// <summary>⭐ CE-4059 (§11q) — the drafter over this host's shown index (null: the host handed no index): the event menu's item and the editor's routes.</summary>
         public DirectorDrafts? Drafts { get; }
@@ -133,7 +135,7 @@ namespace Hrot.UI.Common.Map3D.Director
             var stills = new DirectorStills(runner, sink, () => h.Host.CanSeek)
             {
                 // ⭐ CE-4130 — a still waits for the shown map's 3-D scene (built after a far jump): ViewTelemetry's last drawn frame says it is 3-D, not waiting on the build and built
-                SceneReady = () => h.Host.World is not { } w || ViewTelemetry.Of(w) is not { } v || (v.Mode != "2D" && !v.Pending3D && v.MapBuilt != false),
+                SceneReady = () => !h.Host.SeekPending && (h.Host.World is not { } w || ViewTelemetry.Of(w) is not { } v || (v.Mode != "2D" && !v.Pending3D && v.MapBuilt != false)),   // ⭐ CE-11090 — and a seek through the cluster has landed
             };
             // ⭐ CE-1306 R4 (§11u D3) — the render queue over the SAME runner and stills (one at a time), and the reel composer (the one reel model)
             var renders = new DirectorRenders(runner, stills, sink, () => h.Host.CanSeek, () => h.Host.Takes, h.Scenario ?? (() => null));
@@ -157,7 +159,8 @@ namespace Hrot.UI.Common.Map3D.Director
                 h.Timeline.EventMenu = drafts.MenuItems;
                 session.Templates = drafts.TemplateCamera;   // ⭐ CE-1305 (§11v T2) — the shot templates: the drafter's rule, through the ONE drafts object
             }
-            return new DirectorPack(runner, session, window, layers, cinema, h.Host.Takes, h.Layers, drafts, stills, promotion, renders, composer);
+            return new DirectorPack(runner, session, window, layers, cinema, h.Host.Takes, h.Layers, drafts, stills, promotion, renders, composer,
+                                    new DirectorCapture(sink as RoutingFrameSink, () => runner.Busy || stills.Busy || renders.Busy, () => h.Host.SimTime));   // ⭐ CE-11090 — capture NOW through the SAME sink
         }
 
         /// <summary>The director's frame: once per host frame, after the routes drained and before the map's update (§0, R-3038). ⭐ CE-4059 — a stills

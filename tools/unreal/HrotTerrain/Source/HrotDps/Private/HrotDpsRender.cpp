@@ -99,6 +99,7 @@ void UHrotDpsRender::ApplyWorld()
 	UWorld* W = World();
 	SetupWorld = W;
 	if (!W) return;
+	if (Capture && IsValid(Capture) && Capture->GetWorld() == W) Capture->Destroy();   // one capture per world: a job's start in the SAME world leaves no orphan
 	Capture = nullptr; bHadFrame = false;   // the capture actor belonged to the old world; the first frame here is a cut (warm-ups)
 	if (bAudio)
 	{
@@ -410,6 +411,9 @@ void UHrotDpsRender::OnFrame(const FHrotDpsSample& S)
 		R.Graphics.Add(MoveTemp(Gr));
 	}
 	R.SeenAt = RenderReal();
+	if (Fps <= 1)   // a stills / capture job (CE-11090): say which camera each still asked for - a few lines per job
+		UE_LOG(LogHrotDpsRender, Display, TEXT("still frame %d (step %lld, sim %.2f): camera at %.1f %.1f %.1f, forward %s, fov %.1f, '%s'"), R.Index, R.StepSeq, R.SimTime,
+			R.P.X, R.P.Y, R.P.Z, *R.Q.RotateVector(FVector3d::ForwardVector).ToString(), R.Fov, *R.File);
 	if (D.LayersOn._length || D.LayersOff._length) UE_LOG(LogHrotDpsRender, Verbose, TEXT("frame %d: layers on/off not drawn by this client"), R.Index);
 	Queue.Add(MoveTemp(R));
 }
@@ -427,7 +431,8 @@ bool UHrotDpsRender::BarrierMet(const FRequest& R, double Now)
 	{
 		// the gateway: "a count above it is a gateway defect - log it and present"
 		++Overcounts;
-		UE_LOG(LogHrotDpsRender, Warning, TEXT("frame %d: step %lld counted %lld world instances/events, the station said %u - presented"), R.Index, R.StepSeq, Got, St->Samples);
+		UE_LOG(LogHrotDpsRender, Warning, TEXT("frame %d: step %lld counted %lld world instances/events, the station said %u - presented [%s]"), R.Index, R.StepSeq, Got, St->Samples,
+			*GEngine->GetEngineSubsystem<UHrotDpsSubsystem>()->Client().DescribeStepCount());
 		return true;
 	}
 	if (Now - R.SeenAt >= BarrierGiveUp)
@@ -528,6 +533,9 @@ void UHrotDpsRender::RenderFrame(const FRequest& R)
 	const double Aspect = double(R.Width) / double(R.Height);
 	const double HFov = 2.0 * FMath::Atan(FMath::Tan(FMath::DegreesToRadians(double(R.Fov)) * 0.5) * Aspect);
 	USceneCaptureComponent2D* C = Capture->GetCaptureComponent2D();
+	// ⛔ ALWAYS the target: a new capture (each job's start drops the old one) with a kept target of the same size had NONE - CaptureScene drew
+	// nowhere and every later job wrote the FIRST job's image (measured 2026-12-05: capture-now and stills byte-identical; proved live by distinct images per camera)
+	if (C->TextureTarget != Target) C->TextureTarget = Target;
 	C->SetWorldLocationAndRotation(At, Rot);
 	C->FOVAngle = float(FMath::RadiansToDegrees(HFov));
 	// a cut (the first frame, a jump, a turn, a new timeline): warm-up captures at this camera first, unrequested and unstepped (Q-4)
