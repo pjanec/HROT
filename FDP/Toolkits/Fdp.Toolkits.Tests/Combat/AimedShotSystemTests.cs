@@ -626,5 +626,149 @@ namespace Fdp.Toolkits.Tests.Combat
             Assert.Equal(1, Count());
         }
 
-    }
+    
+        // ═══ ⭐⭐ FC-S1 (CE-4824; DESIGN_Fire_Control_Training §3 FC-2 / FC-3 / FC-5) — a VEHICLE is a figure of a lane, its plane is its hull, a console's round names the console and its operator ═══
+
+        /// <summary>A lane vehicle of <paramref name="length"/> × <paramref name="width"/> × <paramref name="height"/> m at <paramref name="at"/> heading +x, on the lane <paramref name="site"/> (0 = no lane tag: a plain vehicle).</summary>
+        private Entity Vehicle(Vector3 at, int site = 7, float length = 6f, float width = 2.5f, float height = 2.4f, ForceId force = ForceId.Hostile, global::CarKinem.Core.VehicleClass cls = global::CarKinem.Core.VehicleClass.Truck)
+        {
+            foreach (var _ in new[] { 0 })
+            {
+                if (!_w.IsComponentTypeRegistered<global::CarKinem.Core.VehicleParams>()) _w.RegisterComponent<global::CarKinem.Core.VehicleParams>();
+                if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>()) _w.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+                if (!_w.IsComponentTypeRegistered<EpisodeTag>()) _w.RegisterComponent<EpisodeTag>();
+                if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Physics.Components.PhysicsCollider>()) _w.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+                if (!_w.IsComponentTypeRegistered<EntityInfo>()) _w.RegisterComponent<EntityInfo>();
+                if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>()) _w.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+            }
+            var v = _w.CreateEntity();
+            _w.AddComponent(v, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            _w.AddComponent(v, new global::CarKinem.Core.VehicleParams { Class = cls, Length = length, Width = width });
+            _w.AddComponent(v, new Fdp.Toolkit.Combat.Components.Health { Current = 350f, Max = 350f });
+            _w.AddComponent(v, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 3f, Height = height });
+            _w.AddComponent(v, new EntityInfo { ForceId = force });
+            if (site != 0) _w.AddComponent(v, new EpisodeTag { SiteNetworkId = site });
+            return v;
+        }
+
+        /// <summary>
+        /// ⭐ FC-3 — <c>Engagement.Figures</c> lists a LANE vehicle (a body of the lane's <c>EpisodeTag</c> site, not a pedestrian or an animal), never the shooter's OWN vehicle (the one he sits in), never a vehicle with no lane tag (a battle's trucks are no figures:
+        /// each would open a replicated record per round) and never a part mounted on a body (<c>IsEmbarkedTag</c>). The persons' arm is unchanged (the man is listed beside it). 🔴 Red-proof (compiles): <c>CarriesShooter</c> returning false ⇒ the shooter's own vehicle is a figure ⇒ red.
+        /// </summary>
+        [Fact]
+        public void FC3_ALaneVehicleIsAFigure_TheShootersOwnVehicleIsNot_NorAPlainOne_NorAMountedPart()
+        {
+            var shooter = Man(new Vector3(0f, 0f, 0f));
+            var own = Vehicle(new Vector3(0f, 0f, 0f), site: 7);
+            _w.AddComponent(shooter, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = own, Seat = 3 });
+            var target = Vehicle(new Vector3(30f, 0f, 0f), site: 7);
+            var plain = Vehicle(new Vector3(30f, 10f, 0f), site: 0);
+            var otherLane = Vehicle(new Vector3(30f, -10f, 0f), site: 8);
+            var mounted = Vehicle(new Vector3(30f, 20f, 0f), site: 7); _w.AddComponent(mounted, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = target, Seat = 4 });
+            var man = Man(new Vector3(25f, 5f, 0f)); _w.AddComponent(man, new EpisodeTag { SiteNetworkId = 7 });
+            var animal = Vehicle(new Vector3(30f, 30f, 0f), site: 7, cls: global::CarKinem.Core.VehicleClass.Quadruped);
+            var buf = new System.Collections.Generic.List<Entity>();
+            Assert.Equal(2, Engagement.Figures(_w, 7, shooter, buf));
+            Assert.Contains(target, buf); Assert.Contains(man, buf);
+            Assert.DoesNotContain(own, buf); Assert.DoesNotContain(plain, buf); Assert.DoesNotContain(otherLane, buf); Assert.DoesNotContain(mounted, buf); Assert.DoesNotContain(animal, buf);
+            Assert.True(Engagement.IsFigure(_w, target)); Assert.True(Engagement.IsMan(_w, target)); Assert.False(Engagement.IsFigure(_w, plain));
+            _w.SetComponent(target, new Fdp.Toolkit.Combat.Components.Health { Current = 0f, Max = 350f });
+            Assert.False(Engagement.IsFigure(_w, target)); Assert.True(Engagement.IsMan(_w, target));   // a wreck is no live figure, the round that wrecked it still strikes it
+        }
+
+        /// <summary>
+        /// ⭐ FC-3 — <c>FigurePlane.Extent</c>: a PERSON keeps the fixed 0.8 × 2.0 torso plane; a VEHICLE's plane is its hull side seen from the shooter. Derived for a 6 × 2.5 m hull, 2.4 m tall, heading +x: from dead ahead (shooter at the origin, hull at x 30)
+        /// the right axis is y, the hull's side axis ⇒ width = 2.5 (its breadth); from its flank (shooter at (30, −30)) the right axis is x, the hull's own ⇒ width = 6 (its length); from 45° it is 6·cos45° + 2.5·sin45° = 6.01. Height = the collider's 2.4; its centre is half of it up.
+        /// </summary>
+        [Fact]
+        public void FC3_APersonsPlaneIsUnchanged_AVehiclesIsItsHullSideSeenFromTheShooter()
+        {
+            var man = Man(new Vector3(25f, 0f, 0f));
+            FigurePlane.Extent(_w, man, new Vector3(-1f, 0f, 0f), out float mw, out float mh);
+            Assert.Equal((0.8f, 2.0f), (mw, mh));
+            var v = Vehicle(new Vector3(30f, 0f, 0f), site: 7);
+            Assert.True(FigurePlane.Of(_w, v, new Vector3(0f, 0f, 1f), out var c, out var n, out _));
+            Assert.Equal(new Vector3(30f, 0f, 1.2f), c);
+            FigurePlane.Extent(_w, v, n, out float w0, out float h0);
+            Assert.Equal(2.5f, w0, 3); Assert.Equal(2.4f, h0, 3);
+            Assert.True(FigurePlane.Of(_w, v, new Vector3(30f, -30f, 1f), out _, out var nSide, out _));
+            FigurePlane.Extent(_w, v, nSide, out float w90, out _);
+            Assert.Equal(6f, w90, 3);
+            Assert.True(FigurePlane.Of(_w, v, new Vector3(0f, -30f, 1f), out _, out var nDiag, out _));
+            FigurePlane.Extent(_w, v, nDiag, out float w45, out _);
+            float k = MathF.Cos(MathF.PI / 4f);
+            Assert.Equal(6f * k + 2.5f * k, w45, 2);
+        }
+
+        /// <summary>
+        /// ⭐ FC-3 — a round aimed at a vehicle's hull centre opens a record NAMING it with the range to the hull centre (derived: (0,0,1) → (30,0,1.2) = √(900 + 0.04) = 30.0007 m), a trace point on the hull's plane (zero: dead on the centre); a round 1.5 m to the side
+        /// (inside the 3° cone at 30 m: 1.57 m; outside the half-breadth 1.25 m) is recorded and its trace point is marked OFF the figure. A strike on it is its HIT in the TORSO zone (4 points, the default) whatever part number the round reports (a vehicle has no head).
+        /// 🔴 Red-proof (compiles): <c>FigurePlane.Extent</c> returning the person's 0.8 m ⇒ the centre round reads off the figure, or the 1.5 m round on it ⇒ red.
+        /// </summary>
+        [Fact]
+        public void FC3_ARoundAtAVehicle_OpensARecordNamingIt_OffTheHullIsMarked_AStrikeIsATorsoHit()
+        {
+            _w.DestroyEntity(_face);
+            var v = Vehicle(new Vector3(30f, 0f, 0f), site: 7);
+            Assert.True(FigurePlane.TorsoCentre(_w, v, out var centre));
+            var round = Fire(centre - new Vector3(0f, 0f, 1f), new Vector3(0f, 0f, 1f)); Step();
+            var open = RecordOf(round);
+            Assert.Equal(v, open.Target);
+            Assert.Equal(MathF.Sqrt(30f * 30f + 0.2f * 0.2f), open.Range, 3);
+            Assert.True(Math.Abs(open.PointAt(0).X) < 5 && Math.Abs(open.PointAt(0).Y) < 5);
+            Assert.Equal(0, open.OffFace & (1 << 0));                                              // on the hull plane (half-breadth 1.25 m)
+            Strike(round, v, Fdp.Toolkit.Physics.BodyParts.PersonPart.Head, mark: false); Step();
+            var hit = RecordOf(round);
+            Assert.Equal((AimedShotOutcome.Hit, (short)1, (short)4, AimedShot.NoPart), (hit.Outcome, hit.Zone, hit.Score, hit.HitPart));
+            var side = Fire(new Vector3(30f, 1.5f, 0.2f), new Vector3(0f, 0f, 1f)); Step();   // from the eye, 1.5 m to the hull's side at 30 m
+            var off = RecordOf(side);
+            Assert.Equal(v, off.Target);
+            Assert.NotEqual(0, off.OffFace & (1 << off.ShotIndex));                                // the start line's point lies beyond ±1.25 m: OFF the figure
+        }
+
+        /// <summary>
+        /// ⭐ FC-5 — the ONE no-shoot predicate has a vehicle arm: a lane vehicle on the NEUTRAL side (the flag every unit has) or of the civilian DIS class is a no-fire figure; a hostile lane vehicle is not; a neutral vehicle with no lane tag is no figure at all
+        /// (and so no no-shoot). 🔴 Red-proof (compiles): <c>IsNeutralVehicle</c> returning false ⇒ the neutral lane vehicle reads as a target ⇒ red.
+        /// </summary>
+        [Fact]
+        public void FC5_ANoFireVehicle_IsANeutralOrCivilianClassLaneVehicle()
+        {
+            var hostile = Vehicle(new Vector3(30f, 0f, 0f)); var neutral = Vehicle(new Vector3(30f, 5f, 0f), force: ForceId.Neutral); var untagged = Vehicle(new Vector3(30f, 9f, 0f), site: 0, force: ForceId.Neutral);
+            var civilian = Vehicle(new Vector3(30f, 12f, 0f)); _w.SetDisType(civilian, new DISEntityType { Kind = Armament.CivilianKind, Domain = Armament.CivilianDomain, Category = Armament.CivilianCategory });
+            Assert.False(Engagement.IsNoShoot(_w, hostile));
+            Assert.True(Engagement.IsNoShoot(_w, neutral));
+            Assert.False(Engagement.IsNoShoot(_w, untagged));
+            Assert.True(Engagement.IsNoShoot(_w, civilian));
+        }
+
+        /// <summary>
+        /// ⭐ FC-2 — a round fired through a FIRE-CONTROL device records that device as <c>Device</c> and its OPERATOR (<c>DeviceOperators</c>: the person who carries it here) as <c>Man</c> — NOT the weapon's controller (which is the vehicle while nobody
+        /// possesses the seat) and NOT a rifle device. The same <c>AimedShot</c>, no new record. A weapon with no console keeps its controller and its rifle device. 🔴 Red-proof (compiles): the console branch dropped ⇒ <c>Device</c> is the rifle device and <c>Man</c> the vehicle ⇒ red.
+        /// </summary>
+        [Fact]
+        public void FC2_ARoundThroughAConsole_NamesTheConsoleAndItsOperator()
+        {
+            _w.DestroyEntity(_face);
+            foreach (var t in new[] { typeof(Fdp.Toolkit.Behavior.Components.PassengerBuffer), typeof(Fdp.Toolkit.Behavior.Components.PersonCarrier), typeof(Fdp.Toolkit.Behavior.Components.IsEmbarkedTag), typeof(FireControl) }) { }
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PassengerBuffer>()) _w.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PersonCarrier>()) _w.RegisterComponent<Fdp.Toolkit.Behavior.Components.PersonCarrier>();
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>()) _w.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+            if (!_w.IsComponentTypeRegistered<FireControl>()) _w.RegisterComponent<FireControl>();
+            var vehicle = Vehicle(new Vector3(0f, 0f, 0f), site: 0);                                   // what ControllerOf gives while nobody possesses the seat
+            var operatorMan = Man(new Vector3(0f, 0f, 0f));
+            _w.AddComponent(operatorMan, new Fdp.Toolkit.Behavior.Components.PersonCarrier()); _w.AddComponent(operatorMan, new Fdp.Toolkit.Behavior.Components.PassengerBuffer());
+            var console = _w.CreateEntity(); _w.AddComponent(console, new FireControl());
+            _w.AddComponent(console, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = operatorMan, Seat = 3 });   // carried by him: DeviceOperators ② (the seat chain is the scenarios' proof)
+            _w.GetComponentRW<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(operatorMan).Passengers[3] = console;
+            var target = Vehicle(new Vector3(30f, 0f, 0f), site: 7);
+            var sys = new AimedShotSystem((_, s) => s == _weapon ? _device : Entity.Null, (_, s) => s == _weapon ? vehicle : Entity.Null, (_, s) => s == _weapon ? console : Entity.Null);
+            _now += 0.1; _w.SetSingleton(new GlobalTime { TotalTime = _now, DeltaTime = 0.1f });
+            FigurePlane.TorsoCentre(_w, target, out var c);
+            Fire(c - new Vector3(0f, 0f, 1f), new Vector3(0f, 0f, 1f)); _w.Bus.SwapBuffers(); sys.Execute(_w, 0.1f);
+            var r = Only();
+            Assert.Equal((console, operatorMan, target), (r.Device, r.Man, r.Target));
+            Assert.NotEqual(_device, r.Device); Assert.NotEqual(vehicle, r.Man);
+            sys.CloseAll(_w);
+        }
+}
 }
