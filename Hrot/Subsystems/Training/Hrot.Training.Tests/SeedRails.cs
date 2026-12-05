@@ -147,7 +147,7 @@ public class SeedRails
         Assert.Equal(new[] { "N-1", "N-2", "N-3", "N-4" }, plan.Parts.SelectMany(p => p.Steps).Select(s => s.Id).ToArray());
         Assert.Equal(Trainees, store.Trainees(includeDeleted: false).Select(t => t.Key).ToArray());
         Assert.Equal(new[] { "nav-basic", "mk-test", "mk-basic" }, store.Trainee("dev-trainee-1").Value!.Plans);   // the seeded plans per dev trainee (navigation, then the marksmanship pair)
-        Assert.Equal(new[] { "nav-basic", "mk-basic" }, store.Trainee("dev-trainee-2").Value!.Plans);
+        Assert.Equal(new[] { "nav-basic", "mk-basic", "fc-courses" }, store.Trainee("dev-trainee-2").Value!.Plans);   // ⭐ CE-4826 — the cabin GUNNER of the fire-control feature scenarios: his courses keep attempts
         Assert.Equal(new[] { "nav-basic", "mk-basic" }, store.Trainee("dev-trainee-3").Value!.Plans);
         Assert.Equal(Instructors.OrderBy(x => x, StringComparer.Ordinal), store.Instructors().Select(i => i.Login));
         Assert.Equal("admin", store.Instructor("dev-admin").Value!.Role);
