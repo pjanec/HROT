@@ -201,6 +201,42 @@
               }
             ]
           }
+        },
+        {
+          "id": "M-10",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "courses/mk-stress",
+            "host": "training/marksmanship/mk-stress",
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
+        },
+        {
+          "id": "M-11",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "courses/mk-combat-check",
+            "host": "rehearsal/marksmanship/mk-combat-check",
+            "args": null
+          },
+          "unlock": {
+            "anyOf": [
+              {
+                "proficiency": {
+                  "skillsOf": "M-10",
+                  "atLeast": "ready"
+                }
+              },
+              {
+                "released": true
+              }
+            ]
+          }
         }
       ]
     }

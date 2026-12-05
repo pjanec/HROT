@@ -135,6 +135,16 @@ namespace Fdp.Toolkit.Behavior
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Creatures.Demeanour>();                         // ThreatDanger.ShowsHandsUp — another man's gesture: written in the
                                                                                                        //   phase by CivilianBehavior (own) and AimAndFireExecutor's warning
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.Stress>();
+            // ⭐ CE-4810 G-4b — measured by mk-stress / mk-combat-check under HROT_READ_CHECK=1: a man's stress step (StressModel.EnemyShare → ThreatDanger.Of → Armament.Judge → SeeingConditions.Of → ScenarioTime.TryClock) reads the
+            //   scenario clock entity; ScenarioClock is written only by its attribute installer / the scenario load (never in the brain phase) ⇒ a tick-start read
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Weather.ScenarioClock>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Weather.WeatherConditions>();   // … and the SAME call reads the world environment (WeatherField.GlobalOf → SeeingConditions.Of, Armament.cs:57): written only by its attribute installers / the load
+            // ⭐ CE-4810 G-4b — the HeartRate measure reads the belt's DevicePanel through DeviceOutputs.TryRead (measured: HROT_READ_CHECK=1 threw on mk-stress). Written ONLY by a device's own logic in the device tick
+            //   (DevicePanels.Write: HeartRateSensorBehavior.cs:149, RangefinderBehavior.cs:178; the first write ADDS it, DevicePanel.cs:79) — i.e. in the phase ⇒ a LAST-TICK read (a value one tick old), not a stable one
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Devices.DevicePanel>();
+            // ⭐ CE-4810 G-4b — the MuzzleSafety measure reads the trainee's MuzzleSweep: written ONLY by EngagementFigureSystem.SampleMuzzle (serial, the brain's Simulation phase, before the brain phase) and created zeroed on the
+            //   first tick he has a rifle (so it is in the last-tick view long before a course reads it) ⇒ a tick-start read
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.MuzzleSweep>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Perception.Components.SensorMount>();   // ⭐ CE-4591 (terrain lane, cross-lane) — ThreatDanger → EqsTerrainSight.Mount: a contact's eye point (nobody writes it in the phase); found red by wreck-blocks-street under HROT_READ_CHECK=1             // ⭐ CE-7015 — a platoon asks whether its men are broken (CombatEffective.IsStanding; the stress job writes it in its own phase)
         }
     }

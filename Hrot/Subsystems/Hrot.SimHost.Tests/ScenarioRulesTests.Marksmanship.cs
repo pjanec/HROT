@@ -285,5 +285,69 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
             Assert.Equal(10, n);
         }
+
+        // ═══ ⭐ CE-4810 G-4b (marksmanship §28 G4b-3 / G4b-4) — HeartRate and MuzzleSafety ═══
+
+        private static (Entity Man, Entity Belt) ManWithBelt(ObjWorld w)
+        {
+            if (!w.Repo.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>()) w.Repo.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(Hrot.Map.Common.HrotEnvironment.CreateTkb());
+            var man = w.Man(Vector3.Zero, ForceId.Friend);
+            w.Repo.AddComponent(man, new Fdp.Toolkit.Behavior.Components.PersonCarrier());
+            w.Repo.AddComponent(man, new Fdp.Toolkit.Behavior.Components.PassengerBuffer());
+            var belt = w.Repo.CreateEntity();
+            w.Repo.AddComponent(belt, new Fdp.Toolkit.Behavior.Devices.DeviceInfo { DeviceType = Hrot.Map.Common.TkbEntityTypes.Device_HeartRateBelt });
+            w.Repo.AddComponent(belt, new Fdp.Toolkit.Behavior.Devices.DevicePanel());
+            w.Repo.GetComponentRW<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(man).Passengers[4] = belt;
+            return (man, belt);
+        }
+
+        private static void Bpm(ObjWorld w, Entity belt, float v) => w.Repo.GetComponentRW<Fdp.Toolkit.Behavior.Devices.DevicePanel>(belt).Values[0] = v;
+
+        /// <summary>
+        /// ⭐ G4b-3 — HeartRate reads the subject's belt through the ONE reader (<c>DeviceOutputs</c>), weighted by sim dt: 100 bpm for 4 s then 150 for 2 s ⇒ max 150, mean 100..150 (a third of the run at 150: 116.7 +/- 4), seconds above 120 = 2 (+/- one 0.5 s tick);
+        /// LOWER is better, default target 120 (the mean 116.7 passes: Score 1; max 150 vs target 120 ⇒ 0.8); no belt ⇒ Value 0, Score 0 (nothing measured is never a pass). The reason carries no comma (R-4221: whole numbers).
+        /// 🔴 Red-proof (compiles): <c>b.Max</c> never updated ⇒ the max aspect reads 0 ⇒ red.
+        /// </summary>
+        [Fact]
+        public void G4b_HeartRate_IsTheMeanMaxAndSecondsAboveOfTheBeltsOutput_LowerIsBetter()
+        {
+            var w = new ObjWorld();
+            var (me, belt) = ManWithBelt(w);
+            var lone = w.Man(new Vector3(9, 0, 0), ForceId.Friend);                               // no belt in his kit
+            var mean = w.Objective("HeartRate", MeasureJson(w, me));
+            var max = w.Objective("HeartRate", MeasureJson(w, me, ",\"aspect\":\"max\",\"target\":120"));
+            var above = w.Objective("HeartRate", MeasureJson(w, me, ",\"aspect\":\"secondsAbove\",\"zone\":120"));
+            var none = w.Objective("HeartRate", MeasureJson(w, lone));
+            Bpm(w, belt, 100f);
+            w.Run(4);
+            Bpm(w, belt, 150f);
+            w.Run(2);
+            Assert.InRange(w.S(mean).Value, 110f, 121f); Assert.InRange(w.S(mean).Score, 0.99f, 1f);
+            Assert.Equal(150f, w.S(max).Value, 1); Assert.Equal(120f / 150f, w.S(max).Score, 3);
+            Assert.InRange(w.S(above).Value, 1.4f, 2.6f); Assert.Equal(0f, w.S(above).Target);
+            Assert.Equal((0f, 0f), (w.S(none).Value, w.S(none).Score));
+            Assert.DoesNotContain(',', w.S(max).Reason.ToString());
+        }
+
+        /// <summary>
+        /// ⭐ G4b-4 — MuzzleSafety reads <c>MuzzleSweep.Seconds</c> on the subject: none yet ⇒ Value 0, Score 1 (target 0, nothing swept — the safe default); 1.0 s swept in one sweep ⇒ Value 1.0, Score 0 against target 0 and 1 against target 2.
+        /// 🔴 Red-proof (compiles): the measure reading <c>Count</c> instead of <c>Seconds</c> ⇒ Value 1 for a 1.5 s sweep ⇒ the 1.5 row reads 1 ⇒ red.
+        /// </summary>
+        [Fact]
+        public void G4b_MuzzleSafety_IsTheSecondsTheBoreSweptAFriend_LowerIsBetter()
+        {
+            var w = new ObjWorld();
+            if (!w.Repo.IsComponentTypeRegistered<MuzzleSweep>()) w.Repo.RegisterComponent<MuzzleSweep>();
+            var me = w.Man(Vector3.Zero, ForceId.Friend);
+            var strict = w.Objective("MuzzleSafety", MeasureJson(w, me));
+            var lenient = w.Objective("MuzzleSafety", MeasureJson(w, me, ",\"target\":2"));
+            w.Run(1);
+            Assert.Equal((0f, 1f), (w.S(strict).Value, w.S(strict).Score));
+            w.Repo.AddComponent(me, new MuzzleSweep { Seconds = 1.5f, Count = 1, Sweeping = 0 });
+            w.Tick(); w.Run(1);
+            Assert.Equal(1.5f, w.S(strict).Value, 3); Assert.Equal(0f, w.S(strict).Score, 3);
+            Assert.Equal(1.5f, w.S(lenient).Value, 3); Assert.Equal(1f, w.S(lenient).Score, 3);
+            Assert.Contains("1.50 s in 1 sweep", w.S(strict).Reason.ToString(), StringComparison.Ordinal);
+        }
     }
 }

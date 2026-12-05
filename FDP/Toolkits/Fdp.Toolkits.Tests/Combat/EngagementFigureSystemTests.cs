@@ -505,5 +505,80 @@ namespace Fdp.Toolkits.Tests.Combat
             Assert.Equal((0L, 0L), (a1 - a0, a2 - a1));
             Assert.Equal(64, RowOf(truck)!.Value.TrackCount);
         }
+
+        // ═══ ⭐ CE-4810 G-4b (marksmanship §28 G4b-4) — MuzzleSweep ═══
+
+        private MuzzleSweep? SweepOf(Entity man) => _w.HasComponent<MuzzleSweep>(man) ? _w.GetComponentRO<MuzzleSweep>(man) : null;
+
+        private Vector3 TorsoOf(Entity f) { Assert.True(FigurePlane.TorsoCentre(_w, f, out var c)); return c; }
+
+        private void Turn(Entity rifle, Entity at, float yaw)
+        {
+            Assert.True(Fdp.Toolkit.Behavior.Devices.DevicePoses.TryWorld(_w, rifle, out var origin, out _));
+            var line = Vector3.Normalize(TorsoOf(at) - origin);
+            var bore = Vector3.Transform(line, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw));
+            var axis = Vector3.Cross(Vector3.UnitX, bore); float ang = MathF.Acos(Math.Clamp(Vector3.Dot(Vector3.UnitX, bore), -1f, 1f));
+            _w.GetComponentRW<SimTransform>(rifle).Rotation = Quaternion.CreateFromAxisAngle(Vector3.Normalize(axis), ang);
+        }
+
+        /// <summary>
+        /// ⭐ G4b-4 — the trainee's bore line within 0.5 m of a FRIENDLY man's torso centre, within 50 m, ANY mode (SAFE too), adds the tick's dt to <c>MuzzleSweep.Seconds</c>; <c>Count</c> steps once per entry.
+        /// Derived: a friend at 30 m, the bore turned 0.01 rad off his torso centre passes 30 x 0.01 = 0.30 m from it (inside 0.5), 0.03 rad passes 0.90 m (outside); 10 ticks of 0.1 s ⇒ Seconds 1.0 (+/- one tick); a second entry ⇒ Count 2.
+        /// An ENEMY in the line, a friend beyond 50 m (60 m) and a friend off the line count nothing.
+        /// 🔴 Red-proof (compiles): the <c>SameSide</c> test dropped ⇒ the enemy in the line counts ⇒ the enemy block reads &gt; 0 ⇒ red.
+        /// </summary>
+        [Fact]
+        public void G4b_MuzzleSweep_CountsAFriendInTheLine_AnyMode_NotAnEnemy_NotBeyond50m_NotOutside0p5m()
+        {
+            _w.RegisterComponent<MuzzleSweep>();
+            var trainee = Man(Vector3.Zero, site: 7, trainee: true, name: "Trainee");
+            var friend = Man(new Vector3(30f, 0f, 0f), site: 7, name: "Friend", force: ForceId.Friend);
+            var rifle = Rifle(trainee, Fdp.Toolkit.Behavior.Devices.RifleModes.Safe, TorsoOf(friend), 0.01f);   // SAFE: muzzle discipline does not depend on the selector
+            for (int i = 0; i < 10; i++) Step();
+            Assert.NotNull(SweepOf(trainee));
+            Assert.InRange(SweepOf(trainee)!.Value.Seconds, 0.9f, 1.0001f);
+            Assert.Equal(1, SweepOf(trainee)!.Value.Count);
+            Assert.Equal(1, SweepOf(trainee)!.Value.Sweeping);
+            Turn(rifle, friend, 0.03f);                                                                    // 0.9 m off: outside the radius
+            for (int i = 0; i < 5; i++) Step();
+            Assert.Equal(0, SweepOf(trainee)!.Value.Sweeping);
+            float held = SweepOf(trainee)!.Value.Seconds;
+            for (int i = 0; i < 5; i++) Step();
+            Assert.Equal(held, SweepOf(trainee)!.Value.Seconds);
+            Turn(rifle, friend, 0.01f);                                                                    // back on him: a second entry
+            for (int i = 0; i < 5; i++) Step();
+            Assert.Equal(2, SweepOf(trainee)!.Value.Count);
+            Assert.InRange(SweepOf(trainee)!.Value.Seconds, held + 0.4f, held + 0.5001f);
+            // an ENEMY in the line of a second trainee: nothing
+            var t2 = Man(new Vector3(0f, 100f, 0f), site: 8, trainee: true, name: "Trainee 2");
+            var foe = Man(new Vector3(30f, 100f, 0f), site: 8, name: "Foe", force: ForceId.Hostile);
+            Rifle(t2, Fdp.Toolkit.Behavior.Devices.RifleModes.Single, TorsoOf(foe), 0.0f);
+            for (int i = 0; i < 10; i++) Step();
+            Assert.Equal((0f, 0), (SweepOf(t2)!.Value.Seconds, SweepOf(t2)!.Value.Count));   // it HAS the component (from his first tick with a rifle), zeroed
+            // a friend beyond 50 m: nothing
+            var t3 = Man(new Vector3(0f, 200f, 0f), site: 9, trainee: true, name: "Trainee 3");
+            var far = Man(new Vector3(60f, 200f, 0f), site: 9, name: "Far friend", force: ForceId.Friend);
+            Rifle(t3, Fdp.Toolkit.Behavior.Devices.RifleModes.Single, TorsoOf(far), 0.0f);
+            for (int i = 0; i < 10; i++) Step();
+            Assert.Equal((0f, 0), (SweepOf(t3)!.Value.Seconds, SweepOf(t3)!.Value.Count));
+        }
+
+        /// <summary>⭐ G4b-4 / HOT PATH — a steady tick with a sweeping bore (and the row writer) allocates NOTHING (two windows of 400 ticks after warm-up).</summary>
+        [Fact]
+        public void G4b_MuzzleSweep_AllocatesNothing_InASteadyTick()
+        {
+            _w.RegisterComponent<MuzzleSweep>();
+            var trainee = Man(Vector3.Zero, site: 7, trainee: true, name: "Trainee");
+            var friend = Man(new Vector3(30f, 0f, 0f), site: 7, name: "Friend", force: ForceId.Friend);
+            Rifle(trainee, Fdp.Toolkit.Behavior.Devices.RifleModes.Single, TorsoOf(friend), 0.01f);
+            for (int i = 0; i < 300; i++) Step();
+            long a0 = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 400; i++) Step();
+            long a1 = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 400; i++) Step();
+            long a2 = GC.GetAllocatedBytesForCurrentThread();
+            Assert.Equal((0L, 0L), (a1 - a0, a2 - a1));
+            Assert.True(SweepOf(trainee)!.Value.Seconds > 70f);   // and it really ran (about 800 x 0.1 s)
+        }
     }
 }

@@ -461,5 +461,11 @@ namespace Hrot.Map.Definitions.Behavior
         public const string DeviceRifle = "DeviceRifle";
         /// <summary>⭐ CE-4748 (training stations §21) — a CABIN vehicle's brain: it drives from its driver-station device's <c>DriveControl</c> while that device is operated (never possessed).</summary>
         public const string CabinVehicle = "CabinVehicle";
+        /// <summary>⭐ CE-4810 G-4b (marksmanship §28 G4b-2) — the HEART-RATE BELT device's logic: <c>Real</c> passes an adapter's axis through, <c>Fake</c> derives the rate from his speed and his <c>Stress</c> (first-order lag).</summary>
+        public const string DeviceHeartRate = "DeviceHeartRate";
+        /// <summary>⭐ CE-4810 G-4b (§28 G4b-3) — the <c>HeartRate</c> MEASURE: the trainee's belt output (<c>DeviceOutputs</c>, "HeartRate") as mean · max · secondsAbove(zone) over the run.</summary>
+        public const string HeartRate = "HeartRate";
+        /// <summary>⭐ CE-4810 G-4b (§28 G4b-4) — the <c>MuzzleSafety</c> MEASURE: the seconds his bore line swept a friendly (<c>MuzzleSweep.Seconds</c>); lower is better, target 0.</summary>
+        public const string MuzzleSafety = "MuzzleSafety";
     }
 }

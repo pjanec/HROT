@@ -17,7 +17,8 @@ public sealed class TheDirectorsStopIsTheOneIdleIntentTests
     {
         public readonly System.Collections.Generic.List<TransitionStateIntent> Transitions = new();
         public void Transition(TransitionStateIntent intent) => Transitions.Add(intent);
-        public void SeekReplay(SeekReplayIntent intent) { }
+        public readonly System.Collections.Generic.List<SeekReplayIntent> Seeks = new();
+        public void SeekReplay(SeekReplayIntent intent) => Seeks.Add(intent);
         public void SetReplayAxis(SetReplayAxisIntent intent) { }
         public void SetReplayLoop(SetReplayLoopIntent intent) { }
         public void Storage(ExecuteStorageOpIntent intent) { }
@@ -87,6 +88,54 @@ public sealed class TheDirectorsStopIsTheOneIdleIntentTests
         Assert.False(discarded);                                           // ⛔ never the user's work
         Assert.False(host.LoadMayRetry);
         Assert.Contains("save or discard it in the editor", host.LoadRefusal);
+    }
+
+    /// <summary>
+    /// ⭐⭐ CE-11090 (ST-4) — the editor's director host seeks exactly when the event timeline's cursor does (<c>canSeek</c>: Review / Replay): a LIVE run stays false (R-3034); in a review it is
+    /// true, <c>Seek</c> publishes the ONE seek intent every facade seek builds (the sim target) and is pending until the world shows it, and the recording on screen IS the world — loading the
+    /// scenario would LEAVE the review, so it loads nothing (the door and the editor's load are never touched), the review reads as the edit/preview the runner waits for, and there is no entity
+    /// count to watch. While a verify run holds the director it is false again (its look-back enters review itself).
+    /// 🔴 Mutations: <c>CanSeek</c> ignoring the cursor ⇒ the live row; <c>Seek</c> not calling <c>SeekReview</c> ⇒ no intent; <c>LoadScenario</c> not short-cutting in review ⇒ the editor's load runs and the review is left.
+    /// </summary>
+    [Fact]
+    public void CE11090_TheEditorsHost_SeeksInAReviewOrReplay_AndNotLive()
+    {
+        bool cursorSeeks = false, verifying = false;
+        var master = new Master();
+        var loads = new List<string>();
+        var state = ClusterState.OperatingLive;
+        var host = new EditorDirectorHost(
+            world: () => null, load: loads.Add, operatingEdit: () => false, inPreview: () => false, enterPreview: _ => { }, exitPreview: () => { },
+            paused: () => true, pause: () => { }, stepBy: _ => { }, behaviourName: _ => null, takes: null!, slotRunInFlight: () => false,
+            writeCheckpoint: (_, _) => { }, restoreCheckpoint: _ => 0d, loadLive: (_, _) => { }, master: master, state: () => state,
+            recordingPath: () => null, openRecording: _ => throw new NotSupportedException(),
+            canSeek: () => cursorSeeks, verifyRunning: () => verifying);
+        Hrot.UI.Common.Map3D.Director.IDirectorHost director = host;
+
+        Assert.False(director.CanSeek);                                       // live: a run cannot jump (R-3034)
+        Assert.Throws<NotSupportedException>(() => director.Seek(5d));
+        Assert.Empty(master.Seeks);
+        Assert.False(director.IsOperatingEdit);
+        Assert.False(director.InPreview);
+
+        cursorSeeks = true; state = ClusterState.OperatingReview;
+        Assert.True(director.CanSeek);                                        // a review: the cursor's own
+        Assert.True(director.IsOperatingEdit);                                // the review is the world the director works on
+        Assert.True(director.InPreview);
+        Assert.Null(director.EntityCount);
+        director.LoadScenario("s-a");                                         // loads NOTHING: it would leave the review
+        Assert.Empty(loads);
+        Assert.True(host.LoadWent);
+        Assert.False(director.SeekPending);
+        director.Seek(42.5);
+        var seek = Assert.Single(master.Seeks);
+        Assert.Equal(42.5, seek.TargetSimSeconds);                            // the sim target wins (ReplaySessionIntents.Seek)
+        Assert.True(director.SeekPending);                                    // the master lands it a few frames later: a still waits
+        director.Seek(0d);
+        Assert.False(director.SeekPending);                                   // already there (the world shows sim 0)
+
+        verifying = true;                                                     // a verify run holds the director
+        Assert.False(director.CanSeek);
     }
 
     /// <summary>The raw verbs a door calls (the editor's scenario session), recorded.</summary>

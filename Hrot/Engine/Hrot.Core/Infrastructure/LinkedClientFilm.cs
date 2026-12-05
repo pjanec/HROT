@@ -8,8 +8,9 @@ namespace Hrot.Common.Infrastructure;
 public enum FilmJobKind : byte { Reel = 1, Still = 2 }
 
 /// <summary>⭐ <c>CE-11018</c> (Q113-B) — where a job's scene frames come from: <see cref="Auto"/> = the linked client when one is offered and ready, else the
-/// map; <see cref="Map"/> = always the node's own 3-D map (a take with a 2-D view needs it).</summary>
-public enum FilmFrames : byte { Auto = 0, Map = 1 }
+/// map; <see cref="Map"/> = always the node's own 3-D map (a take with a 2-D view needs it); ⭐ <see cref="Client"/> (CE-11090, ST-1) = ALWAYS the linked client — the
+/// job FAILS with the reason when none can film (never a silent fallback to the map). APPENDED: the wire values of the others do not move.</summary>
+public enum FilmFrames : byte { Auto = 0, Map = 1, Client = 2 }
 
 /// <summary>⭐ <c>CE-11018</c> (Q113-E, built by <c>CE-11021</c>) — whose sound a job's movie carries: HROT's own mix, or the linked client's track.</summary>
 public enum FilmSound : byte { Hrot = 0, Client = 1 }

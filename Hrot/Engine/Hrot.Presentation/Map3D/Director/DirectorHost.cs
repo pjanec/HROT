@@ -82,6 +82,10 @@ namespace Hrot.UI.Common.Map3D.Director
         /// <summary>⭐ CR-3 — puts the source at sim second <paramref name="sourceSim"/>, through the host's ONE seek path (R-3059). Only when
         /// <see cref="CanSeek"/>.</summary>
         void Seek(double sourceSim) => throw new System.NotSupportedException("this host's source cannot seek (a live run)");
+
+        /// <summary>⭐ <c>CE-11090</c> (ST-4) — a seek asked is not yet on screen: a source that seeks THROUGH THE CLUSTER (the editor's review, via the master) lands a few
+        /// frames later, where the Replay Browser's lands at once. A still waits for it (<c>DirectorPack</c> folds it into the stills' scene-ready wait). Default: never pending.</summary>
+        bool SeekPending => false;
     }
 
     /// <summary>

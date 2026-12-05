@@ -533,16 +533,17 @@ namespace Hrot.Editor.DebugApi
             Tool:    "film_capture",
             Group:   "Y — node diagnostics",
             Summary: "⭐ CE-3289 — write the next drawn frame's 3-D SCENE (sky, terrain, bodies, effects, rounds; no panels or HUD) as a PNG, at any size. ⚠ The map's TOGGLED gizmo rows — unit cards (Units.Labels), unit details, vision cones … — are filmed when they are on in the layer set in force; only a take's or a shot's layer override starts clean (the scene rows only: POST /film/shot {spec:{…, layers:{}}}).",
-            Returns: "{ path, width, height, simTime }",
-            Hint:    "Req: path (.png). Optional: width (1280), height (720), supersample (1, up to 4 — renders larger and scales down). Needs a window (Xvfb) and the map on screen; 504 after 30 s otherwise. Pause the sim and step it between captures for a smooth film. Example: film_capture({path:\"/tmp/f/0001.png\"})",
+            Returns: "{ path, width, height, simTime, framesTo } — framesTo says where the picture was made: \"HROT's map (frames: map)\" · \"HROT's map (no linked client)\" · \"HROT's map: the linked client 'dps' cannot film now\" · \"the linked client 'dps'\"",
+            Hint:    "Req: path (.png). Optional: width (1280), height (720), supersample (1, up to 4 — renders larger and scales down), ⭐ CE-11090 frames (auto · map · client). Needs a window (Xvfb) and the map on screen; 504 after 30 s (60 s through the linked client) otherwise. Pause the sim and step it between captures for a smooth film. frames: client = the picture from the LINKED CLIENT (the external player station, e.g. Unreal) at the camera the map would have shown, one Still job owning no step — 400 with the reason when none is connected or it cannot film (never the map instead); the file is written under the client's render root, the answer names the path. Example: film_capture({path:\"/tmp/f/0001.png\", frames:\"client\"})",
             Params: new RouteParam[]
             {
                 new("path", "string", true, "Where to write the PNG"),
                 new("width", "number", false, "Frame width in px (default 1280)"),
                 new("height", "number", false, "Frame height in px (default 720)"),
                 new("supersample", "number", false, "Render this many times larger and scale down, 1-4 (default 1)"),
+                new("frames", "string", false, "⭐ CE-11090 — who makes the picture: auto (default: the linked client when one can film, else the map — framesTo says which) · map (HROT's own 3-D map, directly) · client (ALWAYS the linked client; 400 with the reason when none can film). The sim runs on: the frame owns no step", EnumJson: "[\"auto\",\"map\",\"client\"]"),
             },
-            Notes: new[] { "docs/DESIGN_Map_3D_Mode.md §6ab; scripts/film.py drives it." },
+            Notes: new[] { "docs/DESIGN_Map_3D_Mode.md §6ab; scripts/film.py drives it.", "docs/designs/IG/DESIGN_Linked_Client_Director.md §5 (CE-11090): not map ⇒ ONE Still job through the director pack's one frame sink; refused (409) while a take, stills or a render hold the director." },
             ExampleArgsJson: "{\"path\":\"/tmp/film/0001.png\"}",
             ExampleGist: "capture the scene to a PNG"),
         // ⭐ CE-4038 (docs/DESIGN_Film_Director.md §4) — the film director, the map's layers and the sound
@@ -739,8 +740,8 @@ namespace Hrot.Editor.DebugApi
         [("POST", "/director/stills")] = new RouteDoc(
             Tool:    "director_stills",
             Group:   "Y — node diagnostics",
-            Summary: "⭐ CE-4059 P3 (docs/DESIGN_Director_Timeline_Editor.md §11r) — the STILLS of a take: a PNG of the program's camera at each film second asked (one seek and one frame each — the runner plays from that second and holds it) and a CONTACT SHEET (one PNG, a labelled grid). The Replay Browser with a window only: refused on a host that cannot seek (the editor) and on a headless one (no renderer) — plan:true answers the plan anywhere.",
-            Returns: "{ state (done · failed · running), scenario, take, dir, planned[{ number, filmTime, sourceTime, segment, name }], stills[{ number, name, filmTime, sourceTime, segment, shownSim, path, width, height }], sheet, sheetGrid{ columns, rows, cellWidth, cellHeight, width, height }, problems[] } — with plan:true: { state: planned, dir, planned[], sheetGrid, problems[] }",
+            Summary: "⭐ CE-4059 P3 (docs/DESIGN_Director_Timeline_Editor.md §11r) — the STILLS of a take: a PNG of the program's camera at each film second asked (one seek and one frame each — the runner plays from that second and holds it) and a CONTACT SHEET (one PNG, a labelled grid). The Replay Browser with a window, ⭐ CE-11090 and the EDITOR while it shows a review or a replay (its cursor seeks; a LIVE run does not): refused on a host that cannot seek and on a headless one (no renderer) — plan:true answers the plan anywhere. The frames come through the director's one sink, so with a linked client connected (frames: auto · client) they are made by it.",
+            Returns: "{ state (done · failed · running), scenario, take, dir, framesTo, planned[{ number, filmTime, sourceTime, segment, name }], stills[{ number, name, filmTime, sourceTime, segment, shownSim, path, width, height }], sheet, sheetGrid{ columns, rows, cellWidth, cellHeight, width, height }, problems[] } — with plan:true: { state: planned, dir, planned[], sheetGrid, problems[] }",
             Hint:    "One of: times:[film seconds] · everyKey:true (each camera key once on screen) · neither (the keys that name a still — a documentation take). Default dir: beside the take (takes/<take>.stills/). Then read the sheet (an image). Example: director_stills({recording:\"/…/node_1.fdp\", take:\"main\", everyKey:true})",
             Params: new RouteParam[]
             {
@@ -753,6 +754,7 @@ namespace Hrot.Editor.DebugApi
                 new("height", "integer", false, "Each still's height in px (default 720)"),
                 new("dir", "string", false, "Where the PNGs and contact-sheet.png go (default beside the take: takes/<take>.stills/)"),
                 new("captions", "boolean", false, "Burn the subtitle on screen into each still (default true)"),
+                new("frames", "string", false, "⭐ CE-11090 — who makes the pictures: auto (default: the linked client when one can film, else the map) · map · client (the linked client only: the job fails with the reason when none can film). The answer's framesTo says which", EnumJson: "[\"auto\",\"map\",\"client\"]"),
                 new("plan", "boolean", false, "Only answer the plan (the film → source seconds and the names); nothing is captured — any host"),
                 new("wait", "boolean", false, "Answer when the job is done (default true; false: answer at once, then GET /director/stills)"),
             },

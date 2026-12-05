@@ -7,6 +7,7 @@
                             0 = the front card, blue; 1 = a side card, green), faded out over the flash's life
 /Game/Hrot/Fx/M_HrotTracer  additive, unlit: a hot core fading to the edges, along a short streak (data 0 = intensity)
 /Game/Hrot/Fx/M_HrotTrailSmoke  translucent, lit: a missile trail's puff (data 0 = opacity, 1 = brightness)
+/Game/Hrot/Fx/M_HrotBloodMark   a deferred decal: a hit mark on a body (CE-11089), its colour the "Color" parameter
 Instanced (one draw call per material for every shot of the world): the renderer writes the custom data, no per-shot material state.
 """
 import os
@@ -160,6 +161,31 @@ def trail():
     return m
 
 
+def bloodmark():
+    """/Game/Hrot/Fx/M_HrotBloodMark — a deferred decal (CE-11089, HROT's HitMarks on a body): a round spot with a ragged edge, its colour the
+    "Color" parameter (fresh red / older dark / a burn's char — the client's HrotMark::LookOf). Projected along the hit onto whatever the figure
+    wears there, so the spot lands on the vest or the sleeve, not inside them."""
+    m = fresh("M_HrotBloodMark")
+    m.set_editor_property("material_domain", unreal.MaterialDomain.MD_DEFERRED_DECAL)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_DEFAULT_LIT)
+    E, c1, c3, link, op, one, data = builder(m)
+    tc = E(unreal.MaterialExpressionTextureCoordinate, -1000, 0)
+    centred = op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionSubtract, tc, c1(0.5, -900, 100), -800, 0), c1(2.0, -800, 100), -650, 0)
+    r = one(unreal.MaterialExpressionLength, centred, -500, 0)
+    noise = E(unreal.MaterialExpressionNoise, -650, 250)
+    ragged = op(unreal.MaterialExpressionAdd, r, op(unreal.MaterialExpressionMultiply, noise, c1(0.18, -500, 350), -350, 250), -200, 100)
+    edge = op(unreal.MaterialExpressionSubtract, c1(1.0, -200, 250), ragged, -50, 150)
+    spot = one(unreal.MaterialExpressionSaturate, op(unreal.MaterialExpressionMultiply, edge, c1(4.0, -50, 300), 100, 150), 250, 150)
+    MEL.connect_material_property(op(unreal.MaterialExpressionMultiply, spot, c1(0.95, 250, 300), 400, 150), "", unreal.MaterialProperty.MP_OPACITY)
+    colour = E(unreal.MaterialExpressionVectorParameter, 250, -100)
+    colour.set_editor_property("parameter_name", "Color")
+    colour.set_editor_property("default_value", unreal.LinearColor(0.42, 0.015, 0.015, 1.0))
+    MEL.connect_material_property(colour, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    MEL.connect_material_property(c1(0.35, 400, 400), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    return m
+
+
 def invisible():
     """/Game/Hrot/Fx/M_HrotInvisible — draws nothing (masked, opacity mask 0): hides one material slot of a mesh — the RPG-7's loaded
     rocket once it is fired (the launcher stays)."""
@@ -171,7 +197,7 @@ def invisible():
 
 
 ONLY = [n for n in os.environ.get("HROT_SHOTFX_ONLY", "").split(",") if n]   # e.g. "burnt": build only these
-for mk in (flash, tracer, scorch, burnt, trail, invisible):
+for mk in (flash, tracer, scorch, burnt, trail, invisible, bloodmark):
     if ONLY and mk.__name__ not in ONLY: continue
     m = mk()
     MEL.recompile_material(m)

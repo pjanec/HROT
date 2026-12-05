@@ -1863,7 +1863,11 @@ namespace Hrot.Editor
                     loadedScenario: () => UiSession?.LoadedScenarioName,
                     // ⭐ CE-11023 — the load's progress and the cluster's error state (the run gate), and the exercise the cluster replays now
                     gate: () => _timeTransport?.RunChoice?.Gate,
-                    replayExercise: () => _clusterHandlers?.RecordReplayController?.ActiveReplayModule?.RecordedExerciseId ?? Guid.Empty);
+                    replayExercise: () => _clusterHandlers?.RecordReplayController?.ActiveReplayModule?.RecordedExerciseId ?? Guid.Empty,
+                    // ⭐ CE-11090 (ST-4) — the director's host seeks exactly when the event timeline's cursor does (Review / Replay, through the ONE time facade; MarksCursor is that
+                    //   cursor, built below) — and not while a verify run holds the director (its look-back drives review itself)
+                    canSeek: () => MarksCursor?.CanSeek ?? false,
+                    verifyRunning: () => _directorPack?.Runner is { Busy: true, Request.Mode: Hrot.UI.Common.Map3D.Director.DirectorMode.Plan });
                 // ⭐ CE-1303 P1 (§11j) — the film director is ONE pack (Hrot.Presentation); the editor contributes its host, the verifier
                 //   (CE-4061: the runner's one extension seam — CE-4042: late-bound to the debug service 8b builds below) and the Verify tab
                 _directorPack = Hrot.UI.Common.Map3D.Director.DirectorPack.Attach(new Hrot.UI.Common.Map3D.Director.DirectorPackHost(
@@ -1888,7 +1892,8 @@ namespace Hrot.Editor
                     TitleBarColor: Hrot.Editor.Windows.EditorWindowColor.TitleBar,
                     // ⭐ CE-4059 (§11q D1) — the drafter over the index the Event Timeline shows, a take of the loaded scenario
                     Index:     () => _node?.ShownTimeline?.Index,
-                    Scenario:  () => _editorLogic?.LoadedScenarioName,
+                    // ⭐ CE-11090 — a replay shown names ITS scenario (the recording's metadata), else the one the editor has loaded: stills of an open recording need no `scenario`
+                    Scenario:  () => _clusterHandlers?.RecordReplayController?.ActiveReplayModule?.RecordedScenarioName is { Length: > 0 } recorded && directorHost.IsOperatingReplay ? recorded : _editorLogic?.LoadedScenarioName,
                     IndexComplete: () => _node?.ShownTimeline?.IsComplete ?? false,   // ⭐ CE-4121 — the live source: always complete
                     History:   EditHistory,   // ⭐ U4 — the take editor's steps ride the editor's ONE history (Edit ▸ Undo / Redo / History)
                     Recordings: directorHost,   // ⭐ CE-11023 — the editor's recording opener (the start screen's door into AAR; the silent-default rule: the editor HAS the door)

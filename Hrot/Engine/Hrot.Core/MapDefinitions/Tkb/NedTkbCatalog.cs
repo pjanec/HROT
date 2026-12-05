@@ -509,6 +509,17 @@ namespace Hrot.Map.Definitions.Tkb
                     },
                 })
                 .HiddenFromPalette(TkbEntityTypes.Device_Rifle);   // issued at a check-in (a replica) or by DeviceEquip, never placed alone
+            // ⭐⭐ CE-4810 G-4b (marksmanship §28 G4b-2) — the HEART-RATE BELT: a wearable SENSOR device, the first with a NAMED output (training design T-10 / T-17). One Axis BPM (a replica's belt sends it, 40…220 bpm mapped from -1…1) and the output
+            //   HeartRate (bpm, panel value 0). Its behaviour reads the axis (Real) or derives the rate from his speed and Stress (Fake) — params on the device / replica row. Worn in a kit station like any hand-held device.
+            builder.DefineVehicle(TkbEntityTypes.Device_HeartRateBelt, "Heart-rate belt", DevicesFolder)
+                .WithDevice(TkbEntityTypes.Device_HeartRateBelt, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
+                {
+                    Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceHeartRate,
+                    Look = "Box",
+                    Elements = { Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("BPM", 40f, 220f) },
+                    Outputs = { new Fdp.Toolkit.Tkb.Domain.DeviceOutputDto { Name = "HeartRate", Unit = "bpm", Index = 0 } },
+                })
+                .HiddenFromPalette(TkbEntityTypes.Device_HeartRateBelt);   // issued at a check-in (a replica) or by DeviceEquip, never placed alone
             // SD-S4 (sec 3.13b D-92 / D-93 / D-172) - the launcher SIGHT UNIT (the TOW's TAS): the ONE fire-control unit in its mounted one-weapon profile. Four buttons (the sight
             //   sheet's chips, mockup panels 7-10; the hotkeys are proposals): POWER, ARM, FIRE, VIEW (FireControlUnitChannels); a 10x optic; a 3 s power-up self-test. Its FireControl
             //   and GuidedFlight exist from creation (the weapon's controller and the muscle read / write them across entities)
