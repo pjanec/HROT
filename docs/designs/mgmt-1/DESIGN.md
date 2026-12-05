@@ -1001,7 +1001,40 @@ Master receives jump/seek request
 
 #### 5.6.5 Deterministic Mode Switching — `DistributedTimeCoordinator` and Future Barrier
 
-> 🔒 **User, `2026-12-05` (R-4312, CE-3547):** *"I would like to use the future barrier in multi node cluster mode only."* ⭐ The single-node editor's controller stops at once; the CLUSTER's stops every node at the barrier — ⚠ step 1 below (the master pauses first) is what CE-3547 found the code doing; behaviors corrects it to the as-built (V-1).
+> 🔒 **User, `2026-12-05` (R-4312, CE-3547):** *"I would like to use the future barrier in multi node cluster mode only."* ⭐ The single-node editor's controller stops at once; the CLUSTER's stops every node at the barrier.
+>
+> ⭐⭐ **AS-BUILT `2026-12-05` (behaviors, CE-3547 — the PAUSE path; the frame-counter sketch below is the ORIGINAL design, kept for its rationale — its step 1 is superseded and its `BarrierFrame` was built as a wall instant).**
+> The barrier is a WALL instant on the master's clock (`BarrierWallTicks`, every node reads it through its NTP-synced clock), not an ECS frame number.
+> ⭐⭐ **Narrowed for safety (user, `2026-12-05`: *"We need to be safe here"*): only an OPERATOR's pause of a LIVE cluster runs on** — `PauseTimeIntent.ByOperator`
+> (set by the UI's ⏸ in `ClusterTimeTransportAdapter`, a node's `PauseTime` op in `ClusterOpMasterTranslator`, the `PauseTime` op in `ClusterMaster`) **and**
+> `MasterSyncController.FutureBarrierNow` (set only by `OrchestratorSubsystem`: the cluster is `OperatingLive`). ⛔ Every other pause FREEZES AT ONCE, exactly as
+> before — a seek, a review's entry, a checkpoint restore, a stop / entering Edit, a start-paused load, a replay's end (each is followed by a world restore,
+> a recorder suspend or an unload that nothing may run under) — and **one that arrives during an operator's run-on cancels it** and freezes there:
+>
+> | step | `MasterSyncController` (`TimeConfig.FutureBarrier`, on for the orchestrator only) | each `SlaveSyncController` |
+> |---|---|---|
+> | ① an operator's pause, Live | barrier = now + `LookaheadWallTicks` (0.2 s); **snapshot = the sim time AT the barrier** (`_totalTime + (barrier − lastTick)·scale`); publishes `SwitchTimeModeEvent { Deterministic, BarrierWallTicks, SimTimeSnapshot, RunToBarrier = true }`; a repeat pause in the window re-announces the same barrier | — |
+> | ② the window | **keeps running**, never past the snapshot | on arrival before the barrier: **keeps running**, never past the snapshot |
+> | ③ the barrier | lands exactly on the snapshot (that frame's delta carries the remainder) → Stepping | lands on the snapshot → Stepping |
+> | ④ a LATE event (arrives after the barrier) | — | snaps back to the snapshot — ⛔ the ONLY way a node re-lives sim time; counted (`LateBarrierArrivals`) and logged |
+>
+> | ⑤ any OTHER pause (in the window or not) | freezes now: snapshot = now, `RunToBarrier = false` — the pre-CE-3547 path, unchanged | freezes on arrival, snaps to the snapshot at the barrier (today's accepted latency snap-back) |
+>
+> ⇒ on an operator's pause every node stops at one sim instant and none goes back while its event latency is under the lookahead. ⛔ **Unchanged:** the editor (no gate) freezes at once; a snap / seek / the boot anchor freezes at once; every internal pause freezes at once; a step pressed in the window is queued (T7). Rails: `PauseBarrierSyncTests.CE3547_*` (unit: run-on, late arrival, no gate, an internal pause, an internal pause cancelling a run-on) · `SimTimeSyncIntegrationTests.CE3547_AClusterPause_SendsNoNodeBackInSimTime` (a live cluster, every node sampled every frame).
+>
+
+```mermaid
+sequenceDiagram
+    participant O as Orchestrator (MasterSyncController)
+    participant N as Node (SlaveSyncController)
+    O->>O: operator pause, Live: barrier = now+0.2 s, snapshot = time AT barrier
+    O-->>N: SwitchTimeModeEvent (RunToBarrier, snapshot)
+    O->>O: runs on, clamped to snapshot
+    N->>N: runs on, clamped to snapshot
+    O->>O: barrier reached: time = snapshot, Stepping
+    N->>N: barrier reached: time = snapshot, Stepping
+```
+*What the picture shows that the old step 1 hid: nobody freezes on receipt, so nobody has anything to snap back from.*
 
 Switching between continuous real-time and deterministic lockstep is **completely
 independent of the DSM**.  It is available at any point while the simulation is in a
@@ -1020,9 +1053,8 @@ destroyed.  Blocking the main simulation thread to wait for ACKs is equally unac
 ```
 Request arrives at DistributedTimeCoordinator (Master node)
   │
-  ├─ 1. If sim clock is currently running (TimeScale > 0):
-  │       Call SetTimeScale(0.0) on the active ITimeController to pause first.
-  │       (The coordinator owns time — it pauses before negotiating the barrier.)
+  ├─ 1. ⛔ SUPERSEDED (CE-3547): "pause first" — it made every node snap BACK to the master's early instant.
+  │       As built: the master keeps running and announces the sim time AT the barrier (see the as-built table above).
   │
   ├─ 2. Read current ECS frame counter (e.g. Frame 100).
   │      Add lookahead: BarrierFrame = 100 + N  (e.g. N=10 → BarrierFrame = 110).
